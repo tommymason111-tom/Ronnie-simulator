@@ -17,12 +17,14 @@ class Piece:
     def __init__(s, man, P, W, F, N=None): s.man, s.P, s.F = man, P.copy(), F; s.i, s.w = slim4(W); s.m = None
     def at(s, M):
         A = s.man.full(M); B = (A[s.i] * s.w[..., None, None]).sum(1); return np.einsum('vij,vj->vi', B[:, :, :3], s.P) + B[:, :, 3], B
-def body_shown(man, Q, out):
+def body_shown(man, Q, out, M):
     """the skin that can be seen at all: his head and neck, his arms from a little way up inside the sleeves, his legs from a little way up inside the shorts, his feet"""
     c = Q[man.F].mean(1); a = man.W[man.F][:, :, man.arms].sum((1, 2)) / 3; low = Q[:, 1].min(); keep = np.zeros(len(c), bool); hem = out['shorts']['x'][:, 1].min(); keep |= c[:, 1] < hem + .085
-    s = out['shirt']; M_ = man.stand(ARMS_OUT, LEGS_OUT)
+    s = out['shirt']; M_ = M
     for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at['upperarm' + k], :, 3], M_[man.at['forearm' + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - np.where(inner, .010, .075))      # (nor the inside of it, between his arm and his side)
-    neck = np.hypot(c[:, 0], c[:, 2] + .02); keep |= (c[:, 1] > 1.40) | ((c[:, 1] > 1.355) & (neck < .10) & (a < .4)); return keep
+    neck = np.hypot(c[:, 0], c[:, 2] + .02); 
+    if 'collar' in s: p, v = s['collar']; return keep | (((c - p) @ v > -.022) & (a < .4) & (c[:, 1] > p[1] - .12))      # (all that's above his collar, and a little inside it)
+    return keep | (c[:, 1] > 1.40) | ((c[:, 1] > 1.355) & (neck < .10) & (a < .4))
 def outside(man, Q, out):
     """each cloth's faces that look outwards (not a hem's or a front edge's turned-in side, nor the plain part under the overshirt)"""
     b = Solid(Q[man.one], man.Fw, k=6); o = {}
@@ -30,17 +32,21 @@ def outside(man, Q, out):
     return o
 def begin(man, d):
     """everything ready to be let out: what can be seen of him, which way each cloth faces, and no T-shirt drawn up where the collar hides it anyway"""
-    out = d['out']; M0 = man.stand(ARMS_OUT, LEGS_OUT); Q = man.wear(man.P, man.W, M0); shown = body_shown(man, d['Q'], out); vis = np.zeros(len(man.P), bool); vis[man.F[shown].ravel()] = 1; o = out['tee']; x, y = out['shirt']['x'], o['x']; v = np.unique(o['F']); v = v[y[v, 1] > 1.34]; t = x[out['shirt']['F']]; t = t[(t[:, :, 1].max(1) > 1.31) & (t[:, :, 2].mean(1) > 0)]
+    out = d['out']; M0 = d['M']; Q = man.wear(man.P, man.W, M0); shown = body_shown(man, d['Q'], out, M0); vis = np.zeros(len(man.P), bool); vis[man.F[shown].ravel()] = 1
+    if 'tee' in out: under_collar(out)
+    for o in out.values(): o['out_by'] = np.zeros(len(o['x']))
+    return dict(out=out, shown=shown, vis=vis[man.one], faces=outside(man, Q, out), M=d['M'])
+def under_collar(out):
+    """a T-shirt under an open shirt: not drawn where the collar and the sleeves hide it anyway"""
+    o = out['tee']; x, y = out['shirt']['x'], o['x']; v = np.unique(o['F']); v = v[y[v, 1] > 1.34]; t = x[out['shirt']['F']]; t = t[(t[:, :, 1].max(1) > 1.31) & (t[:, :, 2].mean(1) > 0)]
     def over(p): e1, e2, q = t[:, 1, :2] - t[:, 0, :2], t[:, 2, :2] - t[:, 0, :2], p[None] - t[:, 0, :2]; d = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; d = np.where(np.abs(d) < 1e-12, 1e-12, d); a, b_ = (q[:, 0] * e2[:, 1] - q[:, 1] * e2[:, 0]) / d, (e1[:, 0] * q[:, 1] - e1[:, 1] * q[:, 0]) / d; return ((a >= 0) & (b_ >= 0) & (a + b_ <= 1)).any()
     hid = np.zeros(len(y), bool); hid[v] = [over(y[i, :2]) and over(y[i, :2] - [np.sign(y[i, 0]) * .009, 0]) for i in v]; arm_ = (np.abs(y[:, 0]) > .105) & (y[:, 1] > 1.10); gone = hid[o['F']].all(1) | arm_[o['F']].all(1);      # (nor its sides by his arms, white where a sleeve is looked into)
     print('T-shirt hidden by the collar and beside his arms, left out: %d triangles' % gone.sum())
     for q in ('F', 'uv', 'col', 'tag', 'sv'): o[q] = o[q][~gone]
-    for o in out.values(): o['out_by'] = np.zeros(len(o['x']))
-    return dict(out=out, shown=shown, vis=vis[man.one], faces=outside(man, Q, out), M=d['M'])
 def look(man, d, frames):
     """every picture: how far each point of what's under a cloth stands out past it. (how far each cloth has to be let out and where; the most anything comes through, what's drawn and, for knowing, the skin that's left out)"""
-    out, Fx, vis = d['out'], d['faces'], d['vis']; b = Piece(man, man.P[man.one], man.W[man.one], man.Fw); a = man.W[man.one][:, man.arms].sum(1); C = {k: Piece(man, o['B'], o['W'], o['F']) for k, o in out.items()}; w = out['shirt']['w']; Fs = Fx['shirt']; body_f, slv_f = Fs[w[Fs].max(1) < .5], Fs[w[Fs].min(1) >= .3]; shin = man.W[man.one][:, [i for i, n in enumerate(man.names) if n.startswith(('shin', 'foot', 'toe'))]].sum(1) > .5; calf = np.where(shin)[0]; trunk, arm = np.where((a < .3) & ~shin)[0], np.where(a > .5)[0]; ty = np.unique(out['tee']['F'][out['tee']['tag'] == 'tee']); ty = ty[out['tee']['x'][ty, 1] < 1.375]; sf = np.unique(out['shorts']['F']); need = {k: np.zeros(len(o['x'])) for k, o in out.items()}; T = {}; top = {k: out[k]['x'][:, 1] for k in out}
-    ALL = [('skin through the shorts', 'shorts', Fx['shorts'], 'body', trunk, .0025, 9.), ('skin through the T-shirt', 'tee', Fx['tee'], 'body', trunk, .002, 1.335), ('shorts through the T-shirt', 'tee', Fx['tee'], 'shorts', sf, .002, 9.), ('T-shirt through the overshirt', 'shirt', body_f, 'tee', ty, .0025, 1.325), ('skin through the overshirt', 'shirt', body_f, 'body', trunk, .002, 9.), ('arm through its sleeve', 'shirt', slv_f, 'body', arm, .002, 9.), ('calf through the shorts\' hem', 'shorts', Fx['shorts'], 'body', calf, .002, 9.)]
+    out, Fx, vis = d['out'], d['faces'], d['vis']; b = Piece(man, man.P[man.one], man.W[man.one], man.Fw); a = man.W[man.one][:, man.arms].sum(1); C = {k: Piece(man, o['B'], o['W'], o['F']) for k, o in out.items()}; w = out['shirt']['w']; Fs = Fx['shirt']; body_f, slv_f = Fs[w[Fs].max(1) < .5], Fs[w[Fs].min(1) >= .3]; shin = man.W[man.one][:, [i for i, n in enumerate(man.names) if n.startswith(('shin', 'foot', 'toe'))]].sum(1) > .5; calf = np.where(shin)[0]; trunk, arm = np.where((a < .3) & ~shin)[0], np.where(a > .5)[0]; two = 'tee' in out; ty = np.unique(out['tee']['F'][out['tee']['tag'] == 'tee']) if two else None; ty = ty[out['tee']['x'][ty, 1] < 1.375] if two else None; sf = np.unique(out['shorts']['F']); need = {k: np.zeros(len(o['x'])) for k, o in out.items()}; T = {}; top = {k: out[k]['x'][:, 1] for k in out}
+    ALL = [('skin through the shorts', 'shorts', Fx['shorts'], 'body', trunk, .0025, 9.), ('calf through the shorts\' hem', 'shorts', Fx['shorts'], 'body', calf, .002, 9.), ('skin through the shirt', 'shirt', body_f, 'body', trunk, .002, 9.), ('arm through its sleeve', 'shirt', slv_f, 'body', arm, .002, 9.)] + ([('skin through the T-shirt', 'tee', Fx['tee'], 'body', trunk, .002, 1.335), ('shorts through the T-shirt', 'tee', Fx['tee'], 'shorts', sf, .002, 9.), ('T-shirt through the shirt', 'shirt', body_f, 'tee', ty, .0025, 1.325)] if two else [('shorts through the shirt', 'shirt', body_f, 'shorts', sf, .002, 9.)])
     def note(n, h, m): h = h[~np.isnan(h)]; v = float(h.max()) if len(h) else -9.; q = T.get(n, (-9., '', 0)); T[n] = max(q, (v, m, int((h > .001).sum())))
     for m, M in frames:
         q = {k: c.at(M)[0] for k, c in C.items()}; q['body'] = b.at(M)[0]; N = {k: skin.normals(q[k], C[k].F) for k in C}; N['body'] = skin.normals(q['body'], b.F)
@@ -52,7 +58,7 @@ def look(man, d, frames):
             for c in range(3): np.maximum.at(need[k], F[j[i], c], g[i])
         xa = q['body'][arm]; near_ = cKDTree(q['shirt'][body_f].mean(1)).query(xa, distance_upper_bound=.05)[0] < .05
         if not near_.any(): continue
-        arm_ = arm[near_]; f, z, p, dd = nearest(q['shirt'], body_f, xa[near_]); nn = unit((N['shirt'][body_f[f]] * z[..., None]).sum(1)); h = ((q['body'][arm_] - p) * nn).sum(1); note('arm into the overshirt\'s side', np.where((dd < .03) & ((nn * N['body'][arm_]).sum(1) < -.3) & (dd * dd - h * h < .0025 ** 2) & vis[arm_], -h, np.nan), m)
+        arm_ = arm[near_]; f, z, p, dd = nearest(q['shirt'], body_f, xa[near_]); nn = unit((N['shirt'][body_f[f]] * z[..., None]).sum(1)); h = ((q['body'][arm_] - p) * nn).sum(1); note('arm into the shirt\'s side', np.where((dd < .03) & ((nn * N['body'][arm_]).sum(1) < -.3) & (dd * dd - h * h < .0025 ** 2) & vis[arm_], -h, np.nan), m)
     return need, T
 def move(d, need, say=print):
     """each cloth moved out, smoothly, by the most anything under it ever comes through it"""
@@ -75,7 +81,9 @@ def cloth_painted(g, B, man, shown, out):
         if 'img' in o and 'cuts' not in o: Ht, Wt = o['img'].shape[:2]; yt, xt = room(Wt, Ht); A[yt:yt + Ht, xt:xt + Wt] = o['img']; N[yt:yt + Ht, xt:xt + Wt] = (128, 128, 255); pl[n] = (xt, yt); print('%s: %d by %d dots of the picture at %d, %d' % (n, Wt, Ht, xt, yt))
     def enc(a, q): f = io.BytesIO(); Image.fromarray(a).save(f, 'JPEG', quality=q, subsampling=0); return f.getvalue()
     ims[ic], ims[ib] = enc(A, 93), enc(N, 90)
+    dy, dx = room(24, 24); A[dy:dy + 24, dx:dx + 24] = (52, 26, 38) if 'tee' in out else (38, 44, 54); N[dy:dy + 24, dx:dx + 24] = (128, 128, 255)      # (the dark inside of a sleeve)
     def plain(uv, o, n):      # (what a piece wears from a picture of its own, the overshirt's, comes after his: 1 further along)
+        uv = np.where((uv < 0).all(2, keepdims=True), [(dx + 12) / w, (dy + 12) / h], uv)
         if 'img' not in o: return uv
         a = (o['sv'] + o['img_at'][:2]) * o['img_at'][2]; a = (a + pl[n]) / [w, h] if n in pl else a / o['img'].shape[1::-1] + [10, 0]; return np.where(np.isnan(a), uv, a)
     return ims + [enc(o['img'], 93) for o in out.values() if 'cuts' in o], plain
@@ -98,10 +106,17 @@ def write(path, body, man, shown, out, C, M):
         for on, mt in ((~two, 1), (two, 2)):
             if on.any(): u_, f_ = np.unique(iv[on], return_inverse=True); v_ = v[u_]; pr_.append(prim(C[k].P[v_], N[v_], q[u_, 1:] - [10 * (mt == 2), 0], i[v_], w[v_], f_.reshape(-1, 3), None, mt))
         meshes.append(dict(name=k, primitives=pr_)); tri[k] = len(F)
-    sk = g['skins'][0]; ib = acc(raw(sk['inverseBindMatrices']), 5126, 'MAT4', None); ims = [view(q) for q in pics]; nb = len(g['nodes']); nodes = [dict(q) for q in g['nodes']]; nodes[0] = dict(name='tommy', children=[nb + i for i in range(len(meshes))]); nodes += [dict(name=m['name'], mesh=i, skin=0) for i, m in enumerate(meshes)]; m0 = g['materials'][0]
+    sk = g['skins'][0]; ib = acc(raw(sk['inverseBindMatrices']), 5126, 'MAT4', None); ims = [view(q) for q in pics]; nb = len(g['nodes']); nodes = [dict(q) for q in g['nodes']]; nodes[0] = dict(name='dressed', children=[nb + i for i in range(len(meshes))]); nodes += [dict(name=m['name'], mesh=i, skin=0) for i, m in enumerate(meshes)]; m0 = g['materials'][0]
     j = dict(asset=dict(version='2.0', generator='tools/studio/dressed'), scene=0, scenes=g['scenes'], nodes=nodes, meshes=meshes, skins=[dict(sk, inverseBindMatrices=ib)], materials=[m0, dict(m0, name='clothes', doubleSided=True, pbrMetallicRoughness=dict(m0['pbrMetallicRoughness'], roughnessFactor=.92)), dict(name='clothes', doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(g['textures'])), metallicFactor=0., roughnessFactor=.92))], textures=g['textures'] + [dict(g['textures'][0], source=len(ims) - 1)], images=[dict(bufferView=v, mimeType='image/jpeg') for v in ims], accessors=accs, bufferViews=views, buffers=[dict(byteLength=buf.tell())])
     if 'samplers' in g: j['samplers'] = g['samplers']
     js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); d = buf.getvalue(); open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(d)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(d), b'BIN\0') + d); return tri
+def posed(src, dst, man, M):
+    """the same file with its bones standing as they did when they were dressed (to be drawn beside the original)"""
+    from scipy.spatial.transform import Rotation as Ro
+    b = open(src, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[20 + n:]
+    for q in g['nodes']:
+        if q.get('name') in man.at and 'mesh' not in q: k = q['name']; p = man.par[k]; R = M[man.at[k], :, :3]; q['rotation'] = Ro.from_matrix(R if p is None else M[man.at[p], :, :3].T @ R).as_quat().tolist()
+    j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(dst, 'wb').write(struct.pack('<4sII', b'glTF', 2, 20 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + B)
 if __name__ == '__main__':      # (--still: for a picture of him standing. Otherwise --begin; then as often as wanted --look=1/4 (every fourth picture from the first) and --move; then all four quarters and --write: let.sh)
     body, X, walk, dst = sys.argv[1:5]; o = dict((a[2:].split('=') + [''])[:2] for a in sys.argv[5:]); man = Man(body); L = X + '/let.pkl'; still = 'still' in o; put = lambda q, f: pickle.dump(q, open(X + '/' + f, 'wb')); get = lambda f: pickle.load(open(X + '/' + f, 'rb')); d = begin(man, get('clothes.pkl')) if still or 'begin' in o else get('let.pkl')
     if 'begin' in o or 'look' in o or 'move' in o or 'write' in o or still:
@@ -117,4 +132,4 @@ if __name__ == '__main__':      # (--still: for a picture of him standing. Other
     if 'move' in o: move(d, need); told(T)
     if 'move' in o or 'write' in o: [os.remove(q) for q in fs]
     if 'begin' in o or 'move' in o: put(d, 'let.pkl')
-    if 'write' in o or still: C = {k: Piece(man, q['B'], q['W'], q['F']) for k, q in d['out'].items()}; seen = 1 if still else seen; print('measured on %d of %d pictures:' % (seen, len(ALL))); told(T); tri = write(dst, body, man, d['shown'], d['out'], C, d['M']); print('triangles', tri, 'in all', sum(tri.values()), '| %.1f MB' % (os.path.getsize(dst) / 1e6)); json.dump(dict(poke={n: [round(1000 * v, 2), m, c] for n, (v, m, c) in T.items()}, pictures=seen, triangles=tri), open(dst[:-4] + '.json', 'w'))
+    if 'write' in o or still: C = {k: Piece(man, q['B'], q['W'], q['F']) for k, q in d['out'].items()}; seen = 1 if still else seen; print('measured on %d of %d pictures:' % (seen, len(ALL))); told(T); tri = write(dst, body, man, d['shown'], d['out'], C, d['M']); posed(dst, X + '/posed.glb', man, d['M']); print('triangles', tri, 'in all', sum(tri.values()), '| %.1f MB' % (os.path.getsize(dst) / 1e6)); json.dump(dict(poke={n: [round(1000 * v, 2), m, c] for n, (v, m, c) in T.items()}, pictures=seen, triangles=tri), open(dst[:-4] + '.json', 'w'))
