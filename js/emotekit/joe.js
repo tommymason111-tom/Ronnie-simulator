@@ -207,7 +207,7 @@ export function worm(em, t) {
     // (in the air and on the floor: from the hips' height off the floor)
     const fold = ramp(t, OFF, OFF + 0.24), kick = bump(t, OFF + 0.16, FLOP - 0.04, FLOP + 0.06, FLOP + 0.3), star = bump(t, GO + 0.05, GO + 0.22, SPLAT + 0.12, UP), slap = bump(t, SPLAT - 0.12, SPLAT + 0.02, SPLAT + 0.04, SPLAT + 0.22);
     for (const S of ['L', 'R']) footTo(r, S, lerp(0.2, 1.12, fold));
-    solve(em, spin, 0); const lie = fy + 0.019 * kH - low(r, hull, TRUNK); bob = lie;
+    solve(em, spin, 0); const lie = fy + (0.019 + 0.004 * bump(t, 3.8, 3.94, 4, 4.14) + 0.006 * bump(t, 4.6, 4.76, 4.84, 5)) * kH - low(r, hull, TRUNK); bob = lie;      // (a hair higher as two of the shoves end: his elbow's lowest then, and his sleeve would go in the floor)
     if (t < FLOP) { const u = clamp01((t - OFF) / (FLOP - OFF)), b0 = -0.19 * kH, T = FLOP - OFF; bob = Math.max(lie, b0 + (lie - b0) * u + 4.9 * T * T * u * (1 - u)); }      // (thrown: up a touch and down under gravity)
     else if (t > GO && t < SPLAT) bob = lie + arc(t, GO, SPLAT, 4.9 * (SPLAT - GO) ** 2 / 4);
     else bob += 0.022 * kH * (arc(t, FLOP + 0.03, FLOP + 0.2, 1) + arc(t, SPLAT + 0.03, SPLAT + 0.24, 1.2));      // (a bounce off his belly)
@@ -259,7 +259,7 @@ export function worm(em, t) {
         x = lerp(x, s2.x, g); z = lerp(z, s2.z, g); a = lerp(a, s2.y, g); up = 0.045 * kH * Math.sin(Math.PI * clamp01((t - a1) / (nx[0] - a1))); } else k = nx ? Math.max(1 - ramp(t, a1, a1 + 0.12), ramp(t, nx[0] - 0.2, nx[0])) : 1 - ramp(t, a1, a1 + 0.2); }
       if (nx && k < 1 && t > nx[0] - 0.2) { const s2 = spot(nx[2], _v3); x = s2.x; z = s2.z; a = s2.y; }
       const w = a + -sx * 0.16; _al.set(Math.sin(w), 0, Math.cos(w)); const sp = r.yaw + spin; _pole.set(Math.cos(sp) * sx * 0.75 - Math.sin(sp) * 0.5, 0.95, -Math.sin(sp) * sx * 0.75 - Math.cos(sp) * 0.5).normalize();      // (elbows well up: his arms' own limits lower them a little, and his sleeve would go in the floor)
-      handDown(em, S, spin, bob, x, z, fy, up + 0.005 * kH, _al, _pole, k, H); }      // (and his hands 5 mm up, for the same)
+      handDown(em, S, spin, bob, x, z, fy, up, _al, _pole, k, H); }
   }
   letBack(em);
   // ---- the dust where he lands, his face, what he says
