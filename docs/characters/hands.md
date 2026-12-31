@@ -53,12 +53,12 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
    spec, `js/handrig.js`, `js/handdata.js` or the model.
 8. **In the game** (`js/hands2.js`, `js/rig.js` `rebindDigits`): the file is put on in place of the old hands, the digits
    are bound to the file's joints, the half-turn bones are driven (half the joint's turn), every joint gets limits
-   (`digitPose` → `jointLimits`), the fist is fitted on the new skin, and the thumb gets its own places on a closing
+   (`digitPose` → `fingerRules`, js/fingerrules.js), the fist is fitted on the new skin, and the thumb gets its own places on a closing
    fist (it waits out past the fingers, then lies on them over the last tenth; on the middle finger when pointing).
 9. **Holds** (`js/grips.js`): the hold is fitted to the new skin with each half-turn bone a part of its own
    (`h.model.xi/xw`, `partMaps`), exactly as the skin is drawn; read as half each of the two parts beside it, a bent
    knuckle's skin was 3 mm out and a glass sat that far inside the palm. A digit a hold has keeps the hold's own turns
-   (the hold solver has its own limits, the squad's): `jointLimits` on top cut the thumb back into the glass or off it.
+   (the hold solver has its own limits, the squad's; since then it's fitted inside a real hand's, `js/fingerrules.js`): limits on top cut the thumb back into the glass or off it.
 
 ## Natural still and in motion (2.31.441; what the second pass added)
 
