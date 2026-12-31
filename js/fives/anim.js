@@ -315,7 +315,7 @@ export class Body {
     const CL = name ? CLIPS[name.endsWith('~') ? name.slice(0, -1) : name] : null, feet = !!(CL && CL.f);
     if (name !== this.clip || (this.again && feet)) { this.snap(); const was = this.clip, T = this.tr, g = this.g; this.kept = !name && !lib() && T.on && this.pass(dt); T.on = false; T.gait = !was && !g.reset && g.frame >= r.frameNo - 1; if (this.spun) { this.yaw = wrap(this.yaw + this.spun); this.spun = 0; } this.clip = name; this.k = 0; this.drop = null; if (CL && CL.drop) { this.hv = CL.drop[0]; this.pull = CL.drop[1]; this.hy = this.fbob; } this.kd = !name ? 0.2 : name.startsWith('dive') ? (lib() ? 0.11 : 0.05) : name === 'header' ? (this.nd.on ? 0.08 : 0.05) : name.startsWith('up') ? 0.12 : name === 'sit' ? 0.01 : feet ? CL.rise ? 0.16 : CL.ball ? 0.09 : 0.14 : 0.11; if (!name) { if (lib()) this.resume(); else if (!this.kept) g.reset = true; g.vx = this.vx; g.vz = this.vz; g.vb = this.sp; if (was === 'sit') this.k = 1; } } this.again = false;
     if (this.k < 1) this.k = min(1, this.k + dt / this.kd); this.ct = W ? W[1] : 0;
-    this.jump = 0; this.rest = 0; this.fdt = dt; let spin = 0;
+    this.jump = 0; this.rest = 0; this.fdt = dt; let spin = 0; this.g.plain = !!feet;
     if (name) { spin = this.play(name, this.ct); if (name === this.dv && lib()) this.stretch(name, m); else if (name === 'header' && this.nd.on) this.pitched(this.nd.tip * this.nd.w); this.look(dt, m, ctx, 0.35); }
     else { this.ball(dt, m, ctx); this.g.update(dt, true, 1); this.look(dt, m, ctx, 1); this.legs(dt, m, ctx); this.lay(dt, m, ctx); }
     if (this.k < 1) this.blend(sm(this.k), name, feet && !CL.rise); else if (name && !(feet && !CL.rise)) this.ground(1, null);
