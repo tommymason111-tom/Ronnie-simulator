@@ -126,7 +126,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const qAng = (a, b) => 2 * Math.acos(clamp(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w), 0, 1));
 export function animPost(rag, dt) {
   const st = rag._a2 || (rag._a2 = { raw: null, inert: null, vel: {}, off: {}, t: {} });
-  const P = rag.pose, fresh = !st.raw || !rag._lastP || rag.mode === 'blend' || !(dt > 0);
+  const P = rag.pose, fresh = !st.raw || !rag._lastP || rag.mode === 'blend' || !(dt > 0) || (rag.keyed != null && rag.keyed === rag.frameNo);      // (keyed: a movement that's meant to be that quick, emotekit/moves.js: an arm thrown over his head was held back a sixth of a second)
   if (!st.raw) { st.raw = Object.fromEntries(UPPER.map(n => [n, P[n].clone()])); st.inert = Object.fromEntries(UPPER.map(n => [n, P[n].clone()])); }
   // a. inertialization. Watched on the pose as it comes in (whatever made it): a bone that jumps against where it was
   // going (last frame's turn carried on) is eased from where it was drawn into the new pose over XF_T, following it all

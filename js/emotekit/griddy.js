@@ -102,7 +102,7 @@ function footAt(S, b, k, geo, F) {
   return F;
 }
 // ---- the body's own measures (kept on it)
-function measure(r) {
+export function measure(r) {
   let G = r._griddy; if (G && G.fa === r.footAxes) return G;
   const D = r.parts, k = r.height / 1.68; G = { fa: r.footAxes, leg: {}, arm: {} };
   for (const S of ['L', 'R']) {
@@ -123,7 +123,7 @@ function measure(r) {
 // q: turn the bind direction `from` onto `to`, then twist about `to` so the bind's forward (the front of the knee)
 // faces `fwd` as nearly as it can (as the walking does: gait.js limbQuat)
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
-function limbQuat(q, from, to, fwd) {
+export function limbQuat(q, from, to, fwd) {
   q.setFromUnitVectors(from, to);
   _v.copy(Z).applyQuaternion(q); _v.addScaledVector(to, -_v.dot(to)); _v2.copy(fwd).addScaledVector(to, -fwd.dot(to));
   if (_v.lengthSq() < 1e-8 || _v2.lengthSq() < 1e-8) return q;
@@ -133,7 +133,7 @@ function limbQuat(q, from, to, fwd) {
 // two bones from `root` to `end` (lengths L1, L2), the joint between them bent towards `pole`: the first bone's
 // direction in `d1`, the second's in `d2`
 const _n = new THREE.Vector3(), _p = new THREE.Vector3(), _j = new THREE.Vector3();
-function twoBone(root, end, pole, L1, L2, d1, d2) {
+export function twoBone(root, end, pole, L1, L2, d1, d2) {
   _n.copy(end).sub(root); let d = _n.length(); if (d < 1e-6) { _n.set(0, -1, 0); d = 1e-6; } else _n.multiplyScalar(1 / d);
   d = clamp(d, Math.abs(L1 - L2) + 1e-3, (L1 + L2) * 0.9995);
   const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
@@ -289,9 +289,12 @@ export function griddy2(em, t) {
     }
     // (the wrist: straight on from the forearm but for the goggles, the fingers turned up and what's left of the turn)
     _oa[S] = _ob[S] = null;
+    // (his hands otherwise: the back of each out to its own side as the arm hangs, up as it's flung out, so nobody dances with his palms turned out: Ronnie's hands are made further round than anyone's)
+    const lay = Math.min(1, Math.abs(_d2.x) * 1.15) ** 2; _p3.set(sx * (1 - lay), 0.15 + lay, 0.12).normalize().applyQuaternion(_qa);
+    if (H && !(gog > 0.001)) { _back[S][0] = _p3.x; _back[S][1] = _p3.y; _back[S][2] = _p3.z; _ob[S] = _back[S]; }
     if (H && gog > 0.001) {
       _v.set(sx * 0.1, 1, 0.04).normalize().applyQuaternion(P.head).lerp(_d2, 1 - gog).normalize();      // (the fingers: from the forearm's line to up)
-      _v2.copy(H.palm).negate().applyQuaternion(P['lArm' + S]).applyQuaternion(_q.setFromAxisAngle(_d2, rest * gog));      // (the back of the hand)
+      _v2.copy(H.palm).negate().applyQuaternion(P['lArm' + S]).applyQuaternion(_q.setFromAxisAngle(_d2, rest * gog)).lerp(_p3, 1 - ramp(gog, 0, 0.5)).normalize();      // (the back of the hand)
       _along[S][0] = _v.x; _along[S][1] = _v.y; _along[S][2] = _v.z; _back[S][0] = _v2.x; _back[S][1] = _v2.y; _back[S][2] = _v2.z; _oa[S] = _along[S]; _ob[S] = _back[S];
     }
   }

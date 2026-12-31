@@ -1,190 +1,118 @@
 // EVERYONE'S EMOTES (group A): MIDDLE FINGER, THE GRIDDY, BACKFLIP and SIX SEVEN, for every character (js/emotes.js hands
-// each its turn: finger(em, t) ...). Any build plays them: his own leg lengths, his feet kept on the floor (common.js
-// squat), the goggles round his own eyes.
-// MIDDLE FINGER (3.4s): a look round (anyone watching?), both hands snapped up, BLEEP; jabbed at you three times, a BLEEP
-// each, leaning in with his eyebrows up; a last little waggle.
-// THE GRIDDY (6.5s): the dance, keyed limb by limb (below; Tommy's is made again from the dance itself, griddy.js); his heels tapping the floor on every step.
-// BACKFLIP (2.6s): the dip (arms swung back), the drive (arms up, chest and head back), off the floor under gravity,
-// tucked (hands on his shins) and over, opened out, landed into a deep bend (stomp), and up: arms in a V.
-// SIX SEVEN (4.0s): palms up, weighing it up (six on the right, seven on the left), his shoulders, head and knees going
-// with it.
+// each its turn: finger(em, t) ...). Made again on 31 December 2026 to move like people do (the owner: "look better and more human like ... arms should
+// move normally and not distort at all"):
+//   - his feet stay where he's stood, his legs worked back from them (moves.js plant), so nothing slides or floats
+//   - an arm is a real one: how far the shoulder's forward and out, how far the elbow bends, and that's all (armAt): it can't fold a way an arm doesn't
+//   - nothing moves all at once: the hips go first, then the chest, the shoulder, the elbow, the wrist, the fingers, each a few hundredths of a second
+//     behind the last, and what's thrown up goes a little past and settles (spring)
+//   - what he was doing stood there (breathing, his weight) carries on underneath
+// MIDDLE FINGER (3.4s): a look to the side; his right hand up, BLEEP; his left, BLEEP; both pushed at you, BLEEP; both held up wide, chin up, BLEEP.
+// THE GRIDDY (6.5s): the dance itself, step by step, off the real one: griddy.js.
+// BACKFLIP (2.6s): a real one, recorded: below.
+// SIX SEVEN (4.0s): palms up, weighing it up (six on the right, seven on the left), his weight, shoulders and head going with it.
 import * as THREE from 'three';
 import * as K from './common.js';
-import { griddy2 } from './griddy.js';      // (THE GRIDDY made again from the dance itself: whoever's in NEW_GRIDDY has it)
+import { stood, plant, play } from './moves.js';
+import { FLIP } from './flipdata.js';
+export { griddy2 as griddy } from './griddy.js';
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), TAU = Math.PI * 2;
-const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
-const clamp01 = (x) => Math.max(0, Math.min(1, x)), pulse = (t, at, w) => Math.exp(-(((t - at) / w) ** 2)), mixv = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-const SIDES = [['L', 1], ['R', -1]], LEGS = ['uLegL', 'lLegL', 'uLegR', 'lLegR'];
-const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _sq = LEGS.map(() => new THREE.Quaternion());
-
-// ---- his legs
-// (their own lengths, hip to knee and knee to ankle: every build's are its own)
-function legLen(r) { let L = r._kitLegLen; if (!L) { const U = r.parts.uLegL.def, D = r.parts.lLegL.def; L = [U.a.distanceTo(U.b), D.a.distanceTo(D.b)]; try { r._kitLegLen = L; } catch (e) {} } return L; }
-// (both legs: the thigh a forward of straight down, the knee bent b (radians), splayed o)
-function legsAB(r, a, b, o) { for (const [S, sx] of SIDES) { r.aim('uLeg' + S, sx * o, -Math.cos(a), Math.sin(a)); r.aim('lLeg' + S, sx * o * 0.6, -Math.cos(a - b), Math.sin(a - b)); } }
-// (legs aimed [[thigh, shin] left, [thigh, shin] right]: aimed so, and the hips brought down so the lower foot's on the floor)
-function legsOn(r, legs) {
-  const [T1, T2] = legLen(r); let reach = 0;
-  legs.forEach(([u, l], i) => { const S = i ? 'R' : 'L'; r.aim('uLeg' + S, ...u); r.aim('lLeg' + S, ...l); reach = Math.max(reach, -T1 * u[1] / Math.hypot(...u) - T2 * l[1] / Math.hypot(...l)); });
-  return reach - (T1 + T2);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), TAU = Math.PI * 2, DEG = Math.PI / 180, { sin, cos, exp, max, min } = Math;
+const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d)), lerp = (a, b, k) => a + (b - a) * k;
+const SIDES = [['L', 1], ['R', -1]], _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), _l = new THREE.Vector3(), _p = new THREE.Vector3();
+// thrown somewhere and settling there: 0 before t0, a little past 1, then 1 (how quick: w; how much it's held back: z, 1 none past)
+const spring = (t, t0, w = 17, z = 0.62) => { const x = t - t0; if (x <= 0) return 0; const d = w * Math.sqrt(1 - z * z); return 1 - exp(-z * w * x) * (cos(d * x) + (z * w / d) * sin(d * x)); };
+// turned from how he already is: forward, about his own spine (to his left), over to his left, degrees
+const turnBy = (q, fwd, yaw, side) => q.multiply(_q.setFromAxisAngle(Y, yaw * DEG)).multiply(_q.setFromAxisAngle(X, fwd * DEG)).multiply(_q.setFromAxisAngle(Z, -side * DEG));
+// ---- AN ARM: the upper arm f forward of hanging and o out from his side, the elbow bent e (degrees), the forearm folding up to the front, `inn` in across him.
+// Leaves which way each half points in _u and _l and aims them
+function armAt(em, S, sx, f, o, e, inn) {
+  f *= DEG; o *= DEG; e = max(4, e) * DEG; _u.set(sx * sin(o), -cos(o) * cos(f), cos(o) * sin(f)); _p.set(-sx * inn, 0.25, 1); _p.addScaledVector(_u, -_p.dot(_u)).normalize(); _l.copy(_u).multiplyScalar(cos(e)).addScaledVector(_p, sin(e));
+  const r = em.c.rag; r.aim('uArm' + S, _u.x, _u.y, _u.z); r.aim('lArm' + S, _l.x, _l.y, _l.z); return _l;
 }
-// a smooth curve through keyed values ([t, [values]] ...): Catmull-Rom, so a swing carries on through each key, no stops
-function curve(keys, t) {
-  const n = keys.length; if (t <= keys[0][0]) return keys[0][1]; if (t >= keys[n - 1][0]) return keys[n - 1][1];
-  let i = 0; while (i < n - 2 && t > keys[i + 1][0]) i++;
-  const p0 = keys[Math.max(0, i - 1)][1], p1 = keys[i][1], p2 = keys[i + 1][1], p3 = keys[Math.min(n - 1, i + 2)][1], u = (t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), u2 = u * u, u3 = u2 * u;
-  return p1.map((v, c) => 0.5 * (2 * v + (p2[c] - p0[c]) * u + (2 * p0[c] - 5 * v + 4 * p2[c] - p3[c]) * u2 + (3 * v - p0[c] - 3 * p2[c] + p3[c]) * u3));
-}
+// ---- HIS HANDS: each finger's curl part way from one shape to another; which way the fingers point and the back of the hand faces
+const REST = { thumb: 0.3, index: 0.26, middle: 0.32, ring: 0.36, pinky: 0.4 }, HOOK = { thumb: 0.35, index: 0.5, middle: 0.52, ring: 0.54, pinky: 0.56 }, SPLAY = { thumb: 0.1, index: 0.1, middle: 0.09, ring: 0.12, pinky: 0.16 }, FIST = { thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1 }, SCOOP = { thumb: 0.12, index: 0.14, middle: 0.2, ring: 0.26, pinky: 0.3 };
+const _hand = { L: {}, R: {} }, _al = { L: [0, 0, 0], R: [0, 0, 0] }, _bk = { L: [0, 0, 0], R: [0, 0, 0] }, put3 = (a, x, y, z) => { a[0] = x; a[1] = y; a[2] = z; return a; };
+function shape(S, a, b, k) { const o = _hand[S]; k = max(0, min(1, k)); for (const d in REST) o[d] = a[d] + (b[d] - a[d]) * k; return o; }
+const _feet = { L: { x: 0, z: 0, up: 0, th: 0, yaw: null, air: 0, knee: null }, R: { x: 0, z: 0, up: 0, th: 0, yaw: null, air: 0, knee: null }, sway: 0, bob: 0, shift: 0 };
 
 // ===================================================================== MIDDLE FINGER
 const FINGER_BLEEPS = [0.5, 1.2, 1.86, 2.5];
 export function finger(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH;
-  const peek = bump(t, 0.0, 0.08, 0.3, 0.42), up = ramp(t, 0.38, 0.56), snap = 0.16 * Math.sin(Math.PI * clamp01((t - 0.5) / 0.26)) * (t > 0.5 ? 1 : 0);
-  const jab = pulse(t, 1.22, 0.1) + pulse(t, 1.88, 0.1) * 1.1 + pulse(t, 2.52, 0.12) * 1.3, wag = Math.sin((t - 2.78) * 22) * bump(t, 2.78, 2.86, 3.02, 3.14);
-  // his arms: hanging by his sides, then both hands snapped up beside his face (swung up through the front), jabbed out
-  // at you on each
-  const u = mixv([0.12, -1, 0.06], [0.26, -0.3 + jab * 0.1 + snap * 0.2, 0.75 + jab * 0.32], up), l = mixv([0.1, -1, 0.18], [0.04 + 0.06 * wag, 0.95 + snap, 0.32 + jab * 0.6], up);
-  for (const [S, sx] of SIDES) em.standArms(S, sx, u, l);
-  // weight on one leg, the other knee in
-  const bob = legsOn(r, [[[0.14, -1, 0.05], [0.1, -1, -0.1]], [[-0.05, -1, 0.0], [-0.03, -1, 0.0]]]);
-  P.pelvis.setFromAxisAngle(Z, -0.07).multiply(_q.setFromAxisAngle(Y, 0.08));
-  // leaning in on each jab; a look round first, head tipped, chin up
-  P.chest.setFromAxisAngle(X, 0.05 + jab * 0.16 - snap * 0.1).multiply(_q.setFromAxisAngle(Z, 0.05));
-  P.head.setFromAxisAngle(Y, -0.08 + 0.4 * peek * Math.sin(t * 15)).multiply(_q.setFromAxisAngle(X, -0.2 * up + jab * 0.24)).multiply(_q.setFromAxisAngle(Z, 0.14 * up));
-  K.face(em, { brow: 0.75 * up, jaw: 0.4 * Math.min(1, jab), blink: 0.25 * peek });
+  const r = em.c.rag, P = r.pose, k = em.kH, s = stood(em), out = ramp(t, 2.95, 3.35);
+  // both pushed at you (and back), then up wide with his chin up; a last little waggle
+  const push = (d) => (spring(t, 1.8 + d, 19, 0.7) - spring(t, 2.06 + d, 13, 0.8)), wide = (d) => spring(t, 2.4 + d, 13, 0.62), wag = sin((t - 2.68) * 17) * bump(t, 2.66, 2.76, 2.9, 3.04);
+  // ---- his weight: over on his right leg for the first one, across for the second, into the push, back for the last
+  const over = -spring(t, 0.24, 9, 0.8) * (1 - ramp(t, 0.98, 1.3)) * 0.9 + ramp(t, 0.98, 1.32) * (1 - ramp(t, 1.7, 1.9)) * 0.8, lean = push(-0.05), back = wide(-0.06) * (1 - out);
+  _feet.sway = 0.026 * k * over * (1 - out); _feet.shift = (0.035 * lean - 0.012 * back) * k; _feet.bob = (-0.012 * Math.abs(over) - 0.02 * lean - 0.004) * k;
+  turnBy(P.pelvis, 4 * lean - 1.5 * back, 3 * over, -2.6 * over * (1 - out));
+  turnBy(P.chest, 9 * push(-0.02) - 5 * back + 1.5 * sin(t * 2.1), 7 * over * (1 - out) + 2 * wag, 3 * over * (1 - out));
+  const look = bump(t, 0.02, 0.2, 0.34, 0.52); turnBy(P.head, 6 * push(0.03) - 9 * back + 2.5 * bump(t, 0.4, 0.5, 0.56, 0.7) + 2.5 * bump(t, 1.12, 1.2, 1.26, 1.4), -30 * look + 4 * over, 7 * (spring(t, 0.42, 10, 0.8) * (1 - ramp(t, 1.05, 1.35)) - spring(t, 1.14, 10, 0.8) * (1 - ramp(t, 1.7, 1.9))) + 8 * back);
+  const bob = plant(em, s, _feet);
+  // ---- each arm: the shoulder lifts it, the elbow folds after, the wrist flicks over last and the finger comes up with it
+  for (const [S, sx] of SIDES) { const t0 = S === 'R' ? 0.3 : 1.0, sh = spring(t, t0, 15, 0.72), el = spring(t, t0 + 0.045, 17, 0.66), wr = spring(t, t0 + 0.11, 21, 0.5), fi = ramp(t, t0 + 0.13, t0 + 0.2), pu = push(0.02), pe = push(0.05), wd = wide(S === 'R' ? 0 : 0.05), we = wide(S === 'R' ? 0.04 : 0.09), idle = 1.6 * sin(t * 3.1 + sx) * sh;
+    const l = armAt(em, S, sx, 6 + sh * 26 + pu * 34 + wd * 15 + idle, 9 + sh * 5 + wd * 25 - pu * 4, 10 + el * 118 - pe * 48 - we * 6 + 1.4 * sin(t * 3.7) * sh, lerp(0.12, -0.06, sh) - 0.12 * wd);
+    // (the hand: hung by his leg, the back of it out; up, the back of it to you, thrown back as it arrives, then stood straight up)
+    const flick = (wr - el) * 0.9 - 0.12 * sh + 0.05 * push(0.09) * -1, tw = max(0, min(1, el)); put3(_al[S], l.x + sx * (0.1 * wag * sh - 0.05 * sh), l.y, l.z + flick * 0.8); put3(_bk[S], sx * (1 - tw) + 0.12 * sx * tw, 0.05, tw);
+    const h = shape(S, REST, FIST, ramp(t, t0 + 0.02, t0 + 0.12)); h.middle = lerp(h.middle, 0, fi); }
+  K.face(em, { brow: 0.35 * ramp(t, 0.4, 0.55) + 0.4 * back, jaw: 0.35 * min(1, max(0, push(0))) + 0.12 * back, smile: 0.5 * ramp(t, 0.55, 0.9), blink: 0.3 * bump(t, 0.02, 0.08, 0.12, 0.2) });
   FINGER_BLEEPS.forEach((at, i) => em.at(t, at, 'bleep' + i, () => em.say('', null, 'bleep')));
-  return { hand: up > 0.4 ? { L: 'finger', R: 'finger' } : null, back: { L: [0, 0, 1], R: [0, 0, 1] }, bob };
-}
-
-// ===================================================================== THE GRIDDY
-// keyed limb by limb from the dance (one 6.15 s loop):
-//   0.0-2.5 s  the shuffle: a step every 0.4 s, the right heel strikes at 0.2 s. The standing leg is bent (so the other
-//              heel reaches the floor) and springs a little hop every step; the other leg kicks its heel back (knee bent
-//              ~80°) then swings through to land HEEL FIRST out in front, leg nearly straight, in line, on the spot. Both
-//              arms move TOGETHER: flared out wide (upper arms ~70° out, elbows bent ~90°, fists forward) as the right heel
-//              lands, tucked in to the ribs as the left lands. Loose fists. The body leans ~20° forward, the hips sway and
-//              twist with the lead leg, the head keeps looking ahead and nods on every hop.
-//   2.5-2.9 s  the hunch: a quick dip, knees bent, the chest down to ~45°, head dipping
-//   2.9-3.6 s  the goggles: pop upright, both hands up over the eyes in the OK sign (thumb and first finger in a ring round
-//              each eye, the other three fingers up and fanned), palms to the face, elbows out wide; the feet keep hopping
-//   3.6-6.15 s the shuffle again
-// [q, thigh angle forward from straight down, knee bend] (radians); q = 0: this leg's heel strike out in front, 0.5: the
-// other's (this one under him, bent so that heel reaches the floor too)
-const GRIDDY = [[0, 0.5, 0.06], [0.22, 0.42, 0.1], [0.4, 0.14, 0.5], [0.5, 0.06, 0.72], [0.64, 0.0, 0.46], [0.76, -0.04, 0.42], [0.86, 0.3, 1.4], [0.95, 0.52, 0.55], [1, 0.5, 0.06]];
-const griddyLeg = (q) => { let k = 0; while (k < GRIDDY.length - 2 && q > GRIDDY[k + 1][0]) k++; const [q0, a0, b0] = GRIDDY[k], [q1, a1, b1] = GRIDDY[k + 1], u = ss((q - q0) / (q1 - q0)); return [a0 + (a1 - a0) * u, b0 + (b1 - b0) * u]; };
-const G_UOUT = [0.95, -0.27, 0.16], G_LOUT = [0.5, -0.12, 0.86], G_UIN = [0.2, -0.95, 0.24], G_LIN = [-0.5, 0.14, 0.86], G_UHUN = [0.28, -0.9, 0.35], G_LHUN = [-0.2, -0.1, 0.97];
-const G_UGOG = [0.63, 0.33, 0.7], G_LGOG = [-0.94, 0.3, -0.16];      // (elbows out wide at shoulder height, forearms in across to the cheeks: the OK rings over the eyes)
-// (made again for Tommy first, js/emotekit/griddy.js: everyone else keeps this one until the owner's approved his)
-const NEW_GRIDDY = new Set(['tommy']);
-export function griddy(em, t) {
-  if (NEW_GRIDDY.has(em.c.id)) return griddy2(em, t);
-  const r = em.c.rag, P = r.pose, kH = em.kH, [T1, T2] = legLen(r);
-  const hunch = ramp(t, 2.45, 2.66) * (1 - ramp(t, 2.84, 3.0)), gog = ramp(t, 2.86, 3.04) * (1 - ramp(t, 3.48, 3.68));
-  // ---- legs: each its own 0.8 s cycle; the body down onto the lower foot, a little hop off it once a step
-  const qR = (((t - 0.2) / 0.8) % 1 + 1) % 1, qL = (qR + 0.5) % 1;
-  let lowest = 0;
-  for (const [S, sx, q] of [['L', 1, qL], ['R', -1, qR]]) {
-    let [a, b] = griddyLeg(q); a = a + (0.5 - a) * hunch * 0.6; b = b + (1.15 - b) * hunch;      // (the hunch: both knees well bent)
-    r.aim('uLeg' + S, sx * 0.045, -Math.cos(a), Math.sin(a)); r.aim('lLeg' + S, sx * 0.03, -Math.cos(a - b), Math.sin(a - b));
-    lowest = Math.max(lowest, T1 * Math.cos(a) + T2 * Math.cos(a - b));      // (how far down this foot reaches)
-  }
-  const sp = (((t - 0.2) / 0.4) % 1 + 1) % 1, hop = Math.sin(Math.PI * sp) * 0.022 * kH * (1 - hunch);
-  const bob = lowest - (T1 + T2) + hop;
-  // ---- arms: together, out wide as the right heel lands, in to the ribs as the left lands
-  const o = 0.5 + 0.5 * Math.cos(TAU * qR);
-  for (const [S, sx] of SIDES) {
-    let u = mixv(G_UIN, G_UOUT, o), l = mixv(G_LIN, G_LOUT, o), ug = G_UGOG, lg = G_LGOG;
-    // (the goggles reach for this character's own eyes, whatever their build: the wrist just under and outside each eye)
-    if (gog > 0) { const got = em.reachLocal(S, r.parts.head.def.center.clone().add(_v.set(sx * 0.088, -0.07, 0.15).multiplyScalar(kH)), em.armsDownBind(S) ? [sx * 0.55, -1, 0.35] : [sx, -0.5, 0.1]); if (got) [ug, lg] = got.map(v => [v[0] * sx, v[1], v[2]]); }
-    u = mixv(u, G_UHUN, hunch); l = mixv(l, G_LHUN, hunch); u = mixv(u, ug, gog); l = mixv(l, lg, gog);
-    em.standArms(S, sx, u, l);
-  }
-  // ---- body: leant forward ~20°, down to ~45° in the hunch, upright for the goggles; hips sway and twist with the lead
-  // leg; the head looks ahead, nods on each hop, dips with the hunch and snaps up for the goggles
-  const lead = Math.cos(TAU * qR), land = Math.pow(Math.cos(Math.PI * sp), 8), lean = 0.35 + (0.8 - 0.35) * hunch - 0.27 * gog;
-  P.pelvis.setFromAxisAngle(Y, -lead * 0.12).multiply(_q.setFromAxisAngle(Z, lead * 0.06));
-  P.chest.setFromAxisAngle(X, lean).multiply(_q.setFromAxisAngle(Y, lead * 0.1));
-  P.head.setFromAxisAngle(X, 0.06 + land * 0.1 * (1 - gog) + hunch * 0.35 - gog * 0.16).multiply(_q.setFromAxisAngle(Y, lead * 0.04));
-  em.at(t, 0.2, 'a', () => em.say(' THE GRIDDY', null, 'drum')); em.at(t, 2.95, 'b', () => em.say(' ', null, 'clap'));
-  // ---- his heels on the floor: a tap each step (not in the hunch, nor as it ends)
-  for (let n = 0, at = 0.2; at < 6.1; n++, at += 0.4) if (at < 2.4 || at > 3.1) em.at(t, at, 'step' + n, () => em.say('', null, 'sd_step'));
-  const G = gog > 0.5;      // goggles: fingers straight up (fanned), the backs of the hands out (palms to the face)
-  return { hand: { L: G ? 'ok' : 'grip', R: G ? 'ok' : 'grip' }, back: G ? { L: [0, 0, 1], R: [0, 0, 1] } : null, along: G ? { L: [-0.1, 1, 0.04], R: [0.1, 1, 0.04] } : null, bob };
+  return { hand: _hand, along: _al, back: _bk, bob };
 }
 
 // ===================================================================== BACKFLIP
-// off the floor at BF0, back on it at BF1 (0.66 s in the air: up about half a metre, under gravity); his thighs' angle
-// as his feet touch down
-const BF0 = 0.56, BF1 = 1.22, A_TOUCH = 0.38;
-const bfTuck = (t) => ramp(t, 0.6, 0.76) * (1 - ramp(t, 1.0, 1.15));
-// the turn over, worked out once: quicker tucked up (half as hard to turn), easing as he opens out for the floor
-const BF_N = 96, BF_TURN = (() => { const a = new Float32Array(BF_N + 1); let s = 0;
-  for (let i = 1; i <= BF_N; i++) { const t = BF0 + (BF1 - BF0) * (i - 0.5) / BF_N; s += (1 - 0.65 * ramp(t, BF1 - 0.14, BF1)) / (1 - 0.6 * bfTuck(t)); a[i] = s; }
-  for (let i = 1; i <= BF_N; i++) a[i] /= s; return a; })();
-const bfTurn = (t) => { const u = clamp01((t - BF0) / (BF1 - BF0)) * BF_N, i = Math.min(BF_N - 1, Math.floor(u)); return BF_TURN[i] + (BF_TURN[i + 1] - BF_TURN[i]) * (u - i); };
-// his arms (upper arm, forearm; x out from his side): by his sides; swung back as he dips; through and up over his head as
-// he leaves the floor; down for his shins (his hands put on them, below); out in front for the landing; down; up in a V
-const BF_ARMS = [[0.0, [0.12, -1, 0.05, 0.1, -1, 0.12]], [0.34, [0.14, -0.55, -0.82, 0.1, -0.62, -0.78]], [0.46, [0.16, -0.1, 1, 0.1, 0.2, 0.97]],
-  [0.56, [0.18, 0.97, -0.12, 0.12, 0.99, -0.05]], [0.68, [0.3, 0.45, 0.85, 0.2, -0.3, 0.9]], [1.04, [0.3, 0.45, 0.85, 0.2, -0.3, 0.9]],
-  [1.2, [0.5, -0.05, 0.86, 0.35, 0.1, 0.93]], [1.55, [0.45, -0.3, 0.84, 0.3, -0.05, 0.95]], [1.9, [0.22, -0.92, 0.25, 0.18, -0.85, 0.45]],
-  [2.16, [0.55, 0.83, 0.08, 0.45, 0.89, 0.05]]];
-// [chest, head] tipped forward: the dip; back for the drive; curled up in the tuck; opened; over the landing; up; chin up
-const BF_BODY = [[0.0, [0, 0]], [0.34, [0.5, 0.2]], [0.48, [0.05, -0.2]], [0.58, [-0.22, -0.5]], [0.72, [0.6, 0.45]], [1.02, [0.6, 0.45]],
-  [1.18, [0.28, 0.08]], [1.32, [0.55, 0.15]], [1.55, [0.45, 0.1]], [1.95, [0.0, -0.05]], [2.2, [-0.08, -0.18]]];
-// his thighs on the floor (his feet kept where they are, common.js squat): the dip, the drive; landed into a deep bend, up
-const BF_DIP = [[0.0, [0]], [0.12, [0.05]], [0.34, [1.05]], [0.46, [0.75]], [0.56, [0.0]]];
-const BF_LAND = [[BF1, [A_TOUCH]], [BF1 + 0.12, [1.2]], [BF1 + 0.24, [1.04]], [BF1 + 0.36, [1.1]], [1.95, [0.0]], [2.6, [0.0]]];
+// a real one, recorded (flipdata.js, tools/anim/flip.py): up on his toes with his arms swinging out and behind, down into the dip, arms through and up as his
+// legs drive, off the floor under gravity (0.6 s, his weight up about half a metre), tucked, his hands to his shins, opened out for the floor, down on the balls of
+// his feet into a deep bend, and up. Then his arms go up and out to the sides, the forearms a moment behind. In leg lengths, so everyone clears the floor by as
+// much of themselves, and takes off and lands on the two spots he was stood on.
+const BF = { L: {}, R: {}, o0: null, o1: null }, _pm = new THREE.Vector3(), _bm = new THREE.Vector3(), _kn = { L: new THREE.Vector3(), R: new THREE.Vector3() };
 export function backflip(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, air = t >= BF0 && t < BF1, tk = bfTuck(t);
-  let bob, flip = 0;
-  // ---- legs and hips
-  if (!air) bob = K.squat(r, Math.max(0, curve(t < BF0 ? BF_DIP : BF_LAND, t)[0]), 0.12);
-  else {
-    // up and over: tucked (knees to his chest), then opening out into how his legs meet the floor; his hips on a throw
-    // under gravity from where they left it to where they land
-    const b0 = K.squat(r, 0, 0.12), bT = K.squat(r, A_TOUCH, 0.12); LEGS.forEach((k, i) => _sq[i].copy(r.pose[k]));
-    legsAB(r, 1.95 * tk, 2.25 * tk, 0.05 + 0.08 * tk);
-    const bl = ramp(t, 1.0, 1.17); if (bl > 0) LEGS.forEach((k, i) => r.pose[k].slerp(_sq[i], bl));
-    const T = BF1 - BF0, tau = t - BF0, v0 = (bT - b0 + 4.9 * T * T) / T;
-    bob = b0 + v0 * tau - 4.9 * tau * tau; flip = -TAU * bfTurn(t);
-  }
-  P.pelvis.identity();
-  const [ch, hd] = curve(BF_BODY, t);
-  P.chest.setFromAxisAngle(X, ch); P.head.setFromAxisAngle(X, hd);
-  // ---- arms (keyed), and in the tuck his hands on his shins
-  const A = curve(BF_ARMS, t);
-  for (const [S, sx] of SIDES) em.standArms(S, sx, A.slice(0, 3), A.slice(3));
-  const grab = bump(t, 0.62, 0.74, 0.98, 1.1);
-  if (grab > 0.01 && !em.warm) for (const [S, sx] of SIDES) {
-    const D = r.parts['lLeg' + S].def, shin = _w.copy(D.a).lerp(D.b, 0.3).add(_v.set(0, 0, 0.055 * kH));
-    K.reach(em, S, K.onPart(em, 'lLeg' + S, shin, bob, _v), 0.07, grab, [0.55, 0.35], bob);
-  }
-  K.face(em, { jaw: 0.35 * bump(t, 1.22, 1.3, 1.5, 1.7) + 0.5 * ramp(t, 2.0, 2.15), brow: 0.7 * ramp(t, 2.0, 2.15) + 0.4 * bump(t, 0.42, 0.52, 0.6, 0.7), blink: 0.8 * tk });
-  em.at(t, BF0 - 0.04, 'go', () => em.say('', null, 'whoosh')); em.at(t, BF1, 'land', () => em.say('', null, 'stomp'));
-  const hand = grab > 0.5 ? { L: 'grip', R: 'grip' } : t > 1.15 && t < 1.7 ? { L: 'palm', R: 'palm' } : t > 2.0 ? { L: 'fist', R: 'fist' } : null;
-  return { hand, bob, flip, full: true };
+  const r = em.c.rag, P = r.pose, s = stood(em), D = play(FLIP, t), OFF = FLIP.off, ON = FLIP.on, air = t > OFF && t < ON, pa = r.parts.pelvis.def.a, leg = s.leg;
+  const o0 = BF.o0 || (BF.o0 = play(FLIP, OFF, {})), o1 = BF.o1 || (BF.o1 = play(FLIP, ON, {})), k0 = 1 - ramp(t, OFF, OFF + 0.2), k1 = ramp(t, ON - 0.22, ON);
+  P.pelvis.copy(D.pelvis); P.chest.copy(D.chest); P.head.copy(D.head);
+  // his hips: the middle of the two hip joints goes where the recorded one does
+  _bm.copy(s.G.leg.L.hip).add(s.G.leg.R.hip).multiplyScalar(0.5).sub(pa); _pm.copy(_bm).applyQuaternion(P.pelvis);
+  const o = BF; o.sway = D.hip.x * leg + _bm.x - _pm.x; o.bob = D.hip.y * leg + _bm.y - _pm.y; o.shift = D.hip.z * leg + _bm.z - _pm.z;
+  for (const [S] of SIDES) { const F = o[S], L = s.G.leg[S], a = D['a' + S], th = D['th' + S]; F.yaw = null; F.x = F.z = 0; F.up = 0; F.knee = _kn[S].copy(D['k' + S]);
+    F.th = air ? th : t >= ON ? max(0, th + TAU) : max(0, th);
+    if (!air) { F.air = 0; continue; }
+    // (in the air: the recorded path, led from where this foot really left the floor and to where it's really coming down)
+    const e = (t0, D0, d) => { const h = max(0, t0 < 1 ? D0['th' + S] : D0['th' + S] + TAU), f = L.foot; _w.set(0, f.A0 * (cos(h) - 1) + f.ball * sin(h), f.ball + f.A0 * sin(h) - f.ball * cos(h)); return d === 0 ? -D0['a' + S].x * leg : d === 1 ? _w.y - D0['a' + S].y * leg : _w.z - D0['a' + S].z * leg; };
+    F.air = 1; F.ax = s[S].x + a.x * leg + e(0, o0, 0) * k0 + e(1, o1, 0) * k1; F.ay = L.sole + L.foot.A0 + a.y * leg + e(0, o0, 1) * k0 + e(1, o1, 1) * k1; F.az = s[S].z + a.z * leg + e(0, o0, 2) * k0 + e(1, o1, 2) * k1; }
+  const bob = plant(em, s, o);
+  // ---- his arms: as recorded, his hands on his shins in the tuck; then up and out, a moment's lag in the forearm
+  const up = ramp(t, 1.72, 2.1), upL = ramp(t, 1.79, 2.18), A = (k, out, z) => { const a = (12 + 134 * k) * DEG; return out.set(sin(a), -cos(a), z); };
+  for (const [S, sx] of SIDES) { const u = D['u' + S], l = D['l' + S];
+    if (up > 0) { A(up, _v, 0.12 * sin(Math.PI * up)); _v.x *= sx; u.normalize().lerp(_v, ramp(t, 1.7, 1.86)); }
+    if (upL > 0) { A(upL * 1.04 - 0.02, _v, 0.2 + 0.1 * sin(Math.PI * upL)); _v.x *= sx * 0.92; l.normalize().lerp(_v, ramp(t, 1.72, 1.9)); }
+    r.aim('uArm' + S, u.x, u.y, u.z); r.aim('lArm' + S, l.x, l.y, l.z); }
+  const grab = bump(t, OFF + 0.16, OFF + 0.27, ON - 0.24, ON - 0.12);
+  if (grab > 0.01 && !em.warm) for (const [S] of SIDES) { const B = r.parts['lLeg' + S].def, shin = _w.copy(B.a).lerp(B.b, 0.28).add(_v.set(0, 0, 0.055 * em.kH)); K.reach(em, S, K.onPart(em, 'lLeg' + S, shin, bob, _v), 0.07, grab * 0.85, [0.6, 0.2], bob); }
+  if (up > 0) P.chest.multiply(_q.setFromAxisAngle(X, -0.1 * up)), P.head.multiply(_q.setFromAxisAngle(X, -0.16 * ramp(t, 1.8, 2.15)));
+  K.face(em, { jaw: 0.3 * bump(t, ON, ON + 0.06, 1.5, 1.7) + 0.45 * ramp(t, 1.9, 2.1), brow: 0.6 * ramp(t, 1.9, 2.1) + 0.4 * bump(t, OFF - 0.2, OFF - 0.08, OFF, OFF + 0.1), blink: 0.8 * grab });
+  em.at(t, OFF - 0.04, 'go', () => em.say('', null, 'whoosh')); em.at(t, ON, 'land', () => em.say('', null, 'stomp'));
+  // (his hands: open as he swings, hooked on his shins, spread for the floor. The backs of them outwards, or up when an arm's straight out to the side)
+  const hook = bump(t, OFF + 0.1, OFF + 0.24, ON - 0.24, ON - 0.1), sp = max(bump(t, ON - 0.12, ON, ON + 0.2, ON + 0.45), 0.7 * ramp(t, 1.8, 2.15));
+  for (const [S, sx] of SIDES) { shape(S, REST, hook > sp ? HOOK : SPLAY, max(hook, sp)); const u = Math.abs(D['l' + S].x) / (D['l' + S].length() || 1), q = u * u; _v.set(0, 1, 0).applyQuaternion(P.chest).multiplyScalar(q); put3(_bk[S], sx * (1 - q) + _v.x, _v.y, _v.z + 0.001); }
+  return { hand: _hand, back: _bk, bob, full: true };
 }
 
 // ===================================================================== SIX SEVEN
+// a hand up as the other goes down, a bit over two and a half a second. All of it's one swing, told later and later down the chain
+const SIX = { f: 1.32, t0: 0.32 }, AMP = [1, 0.86, 1.08, 0.92, 1.1, 0.9];      // (no two the same size)
 export function sixseven(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH;
-  const f = 2.3, ph = TAU * f * (t - 0.2), s = Math.sin(ph), c = Math.cos(ph), go = ramp(t, 0.05, 0.3), k = Math.abs(s);
-  // his hands: palms up out in front, one up as the other goes down, in little loops (weighing it up); the elbow by his
-  // side lifting with its hand. "Six" on the right, "seven" on the left
-  for (const [S, sx, sg] of [['L', 1, -1], ['R', -1, 1]]) {
-    const h = sg * s * go;
-    r.aim('uArm' + S, sx * (0.24 + 0.04 * h), -1, 0.12 + 0.1 * h * (h > 0 ? 1 : 0.4));
-    r.aim('lArm' + S, sx * 0.1, 0.05 + 0.62 * h, 1 + 0.22 * sg * c * go);
-  }
-  // shoulders rocking with it, the head tipping to each side, knees bouncing on each beat (feet down)
-  P.chest.setFromAxisAngle(Z, -0.07 * s).multiply(_q.setFromAxisAngle(X, -0.04 + 0.03 * k)).multiply(_q.setFromAxisAngle(Y, -0.05 * s));
-  P.pelvis.setFromAxisAngle(Z, 0.035 * s);
-  P.head.setFromAxisAngle(X, 0.1 * k - 0.04).multiply(_q.setFromAxisAngle(Z, 0.13 * s)).multiply(_q.setFromAxisAngle(Y, -0.08 * s));
-  const bob = K.squat(r, (0.05 + 0.14 * k) * go, 0.1);
-  K.face(em, { brow: 0.45 * go, jaw: 0.32 * Math.pow(k, 6) * go });
-  const beat = Math.floor(f * (t - 0.2) * 2 + 0.5);
-  if (t > 0.3 && beat !== em.lastBeat) { em.lastBeat = beat; const six = beat % 2 === 0, S = six ? 'R' : 'L'; em.say(six ? '6' : '7', r.tip('lArm' + S, new THREE.Vector3())); }
-  return { hand: { L: 'palm', R: 'palm' }, back: { L: [0, -1, 0], R: [0, -1, 0] }, bob };
+  const r = em.c.rag, P = r.pose, k = em.kH, s = stood(em), { f, t0 } = SIX, on = (x) => ramp(x, 0.2, 0.55);
+  const w = (d) => { const x = t - d, c = max(0, (x - t0) * f), i = Math.floor(c), a = lerp(AMP[i % 6], AMP[(i + 1) % 6], ss(c - i)); return sin(TAU * f * (x - t0)) * a * on(x); }, dip = (d) => (0.5 - 0.5 * cos(2 * TAU * f * (t - d - t0))) * on(t - d);      // (w: + his right hand up; dip: once each beat)
+  // ---- his weight goes over to the hand that's down, knees giving a little on each; his chest tips the other way, his head after it
+  _feet.sway = 0.018 * k * w(0); _feet.shift = 0; _feet.bob = (-0.012 - 0.02 * dip(0.04)) * k * on(t + 0.1);
+  turnBy(P.pelvis, 1, -2.5 * w(0.02), 2.2 * w(0.01)); turnBy(P.chest, 2 * on(t) + 1.6 * dip(0.06), -4 * w(0.05), 4.2 * w(0.05)); turnBy(P.head, 1 + 3 * dip(0.1), -6 * w(0.11), 5.5 * w(0.12));
+  const bob = plant(em, s, _feet), up = (d) => spring(t, 0.06 + d, 13, 0.75);
+  for (const [S, sx] of SIDES) { const h = S === 'R' ? 1 : -1, a = h * w(0.03), b = h * w(0.07), c = h * w(0.13);
+    // (the elbow stays by his side: it comes forward and out a touch as the hand lifts, and the forearm does the rest)
+    const l = armAt(em, S, sx, 5 + 3 * up(0) + 7 * a, 9 + 3 * up(0) + 2.5 * a, 10 + 74 * up(0.04) + 19 * b, lerp(0.1, -0.24, up(0.04)));
+    // (the hand's a little late: it hangs back as the forearm lifts, and floats as it drops)
+    const g = min(1, up(0.08)), late = (c - b) * 0.55; put3(_al[S], l.x, l.y + late + 0.06 * g, l.z); put3(_bk[S], sx * (1 - g), -g, 0.1 * (1 - g)); shape(S, REST, SCOOP, g); _hand[S].thumb = lerp(_hand[S].thumb, 0.02, 0.5 * g * (0.5 + 0.5 * c)); }
+  K.face(em, { brow: 0.35 * on(t) + 0.15 * dip(0.08), jaw: 0.3 * Math.pow(dip(0.02), 3), smile: 0.4 * on(t) });
+  const beat = Math.floor(f * (t - t0) * 2 + 0.5);
+  if (t > t0 + 0.1 && t < 3.75 && beat !== em.lastBeat) { em.lastBeat = beat; const seven = beat % 2 === 0, S = seven ? 'L' : 'R'; em.say(seven ? '7' : '6', r.tip('lArm' + S, new THREE.Vector3())); }
+  return { hand: _hand, along: _al, back: _bk, bob };
 }
