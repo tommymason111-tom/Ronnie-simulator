@@ -18,6 +18,8 @@ export const CARDS = { __proto__: null,      // (nobody's called constructor: an
   ben: { c: [66, 75, 77, 74, 58, 54], joke: 'New hair. Same first touch.', sig: ['HAIR IN THE WIND', 'speed', 4.5] },
   joe: { c: [63, 61, 59, 65, 64, 62], joke: 'Best worm in Ireland. Nobody\'s checked.', sig: ['THE WORM', 'worm', 2.6] },
 };
+// how many a side, and on the pitch (docs/kickabout.md): use these, never the number
+export const SIDE = 6, MEN = SIDE * 2;
 export const STAT = ['PAC', 'SHO', 'PAS', 'DRI', 'DEF', 'EAT'];
 const FALL = { c: [65, 65, 65, 65, 65, 65], joke: '', sig: ['HAVE IT', 'rocket', 6] };
 export const cardOf = (id) => CARDS[id] || FALL;

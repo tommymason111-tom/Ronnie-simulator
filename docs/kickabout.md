@@ -1,0 +1,62 @@
+# KICK ABOUT (was 5-A-SIDE): the owner's brief of 31 December 2026, and who builds what
+
+**The owner's words (31 Dec, 18:12 UTC):** "I want you to use another computer or few to work on improving the football game. I want this now just called 'Kick About' now but is 6 a side instead of 5. So bigger pitch again. / I want you to update it using the video above to understand how a football game should run and get closer to something like fifa(fc 27)"
+
+The video (a TikTok by a game developer; never commit it or frames of it) makes one point: blocky football looks wrong for twelve known reasons, and each has a name. They're the plan:
+
+| # | Its name | What it says it fixes | Whose |
+|---|---|---|---|
+| 1 | Grass instancing | "Thousands of individual blades of grass": the ball sits IN the grass, close up | LOOK |
+| 2 | Anisotropic shading | "Those beautiful stripes on a football pitch": mown bands that go light and dark with the way you look at them | LOOK |
+| 3 | Contact shadows | "The ball finally touches the ground": a dark soft patch under ball and boots, no gap | LOOK |
+| 4 | Motion matching | "Players actually run like humans": the next bit of real recorded movement that best fits how they're moving and where they're about to go, picked from a big set | MOVES |
+| 5 | Foot locking | "No more ice-skating": a planted foot stays put | MOVES |
+| 6 | Inverse kinematics | "Every foot adapts to the ground" (knee and hip worked out from it) | MOVES |
+| 7 | Motion warping | "His foot connects perfectly with the ball": the swing's bent so the boot is AT the ball at the moment it goes (29 cm out becomes 0) | MOVES, from RULES' numbers |
+| 8 | Impulse physics | "Every kick has weight and power": the ball's speed comes from the strike (up to ~100 km/h on a full pitch; ours to suit the size) | RULES |
+| 9 | Magnus effect | "Watch that ball bend around the wall": spin bends it in the air, by the real sum | RULES |
+| 10 | Predictive goalkeeping | "The keeper dives where the ball IS GOING": sets, reads the flight, times the dive, one hand or two | RULES decides, MOVES draws |
+| 11 | Cloth simulation | "The net stretches, ripples and snaps back", the ball held in it | LOOK |
+| 12 | Broadcast camera | "Suddenly you're watching Sunday night football": TV angles, a pan that leads the play, cuts for goals and restarts, boards and a crowd behind | LOOK |
+
+"Closer to FC 27" is how it PLAYS and LOOKS: weight, first touches, passes with pace, players in shape, a TV picture. **Never** its name, logo, menus, fonts, sounds, players, kits, commentary, or any file of it or of any other game.
+
+## Settled
+- On screen it's **KICK ABOUT** everywhere 5-A-SIDE was (menus, lobby, boards, loading picture, how-to, trophies, tests' words). Files, saved settings, the mode's id (`fives`) and the place's (`cage`) stay.
+- **Six a side**: a keeper and five. Twelve men, slots 0 to 11, side = slot < 6 ? 0 : 1, index 0 of each side the keeper. Starts 1-2-2-1 or better if you find better; the sides page still sets it by dragging.
+- **The pitch: 28 x 44 m** (`PITCH` W 14, L 22; was 20 x 31), goals 4.2 m wide and 2 m high (GW 2.1, GH 2), box to suit. RULES may move these a little if matches say so; everybody reads them from `PITCH`, nobody types them in.
+- `js/fives/data.js` exports `SIDE = 6` and `MEN = 12`: use them, never a 5, 6, 10 or 12.
+- It must fit a phone held upright first (390 x 844), then a wide screen.
+
+## Three computers, one branch each, off `claude/kickabout`
+Stay in your own files. Need something in somebody else's? Send that computer a message (`send_message`), don't edit it. Push every step that works to your own branch (small commits, `[skip ci]`), and `git fetch` and merge the others' branches when they say something's ready. The chief of staff's session merges to `claude/kickabout` and is the only one who talks to the owner or puts anything live.
+
+**RULES: `claude/kickabout-rules`.** `js/fives/{sim,data,net,index,hud,pitch,cup,board,pad,lines,shout,teamkit,kitpage}.js`, `css/fives.css`, every list the mode's in (menu, lobby, room options, how-to, trophies, leaderboard, fake players), `docs/fives.md`, the tests of all that.
+1. FIRST, and push it as soon as a match runs (the other two are waiting): six a side, the new pitch, the name, the net message for twelve, bots that hold their shape on it.
+2. The contract below. 3. Impulse, bend, keepers. 4. How it plays: the owner's targets in `docs/wiki/requests-2026-12-25-fives.md` still count (scaled to the pitch), and passes, first touch, shielding, runs in behind, a line that moves up and drops off, crosses, one-twos.
+
+**MOVES: `claude/kickabout-moves`.** `js/fives/anim.js` and new files beside it, `js/fives/view.js` only where it drives a body, `assets/fives/` for the movement data, `tools/fives/`.
+Recorded people: the CMU motion capture set (free to use; `tools/studio/bvh.py` and `tools/studio/walk/take.py` read it, from raw.githubusercontent.com): walks, jogs, runs, sprints, turns, stops, side-steps, football kicks. Never Mixamo or anything out of a game. Everybody keeps their own body, arms, hands and way of moving; joints stay inside `js/joints.js`. New bodies for everybody are being made at the moment (`docs/characters/`), so nothing here may depend on one body's sizes. Data small (under ~1.5 MB, loaded with the mode, nothing allocated in play), and twelve men's movement within what ten cost now.
+
+**LOOK: `claude/kickabout-look`.** `js/levels/cage.js`, `js/loadscene/cage*.js`, `js/fives/{turf,chase,warm,crowd,bits,replay,view,tags,kit}.js` (view: everything but the bodies' movement), new files for grass, net and shadows.
+Camera: on an upright phone play still runs UP the screen from high behind (the owner's), smoother and closer to TV; on a wide screen a side-on TV camera like the real thing, with BEHIND as the other choice, and the stick always means what you see (RULES' `input()` asks the camera which way is up). TV cuts only for the walk-out, goals, replays, corners and full time. Nothing in ordinary play ever jolts it.
+Round the pitch: it can grow from a cage into a small floodlit ground (stands, boards, a proper crowd). No friend twice; no real sponsors on shirts; the crowd's chants are never real ones.
+
+## The contract (RULES writes it, the others read it)
+Everything in `docs/fives.md` "The match's contract", plus, on each of `m.men`:
+```js
+man.strike   // null, or a kick on its way: { in: seconds until boot meets ball, x, y, z: where the ball will be then, foot: 'L'|'R'|'H' (head), hard: 0..1, dx, dz: which way it'll go }
+man.save     // null, or a keeper's: { in, x, y, z: where hands and ball meet, hands: 1|2, end: 'catch'|'parry'|'miss' }
+man.touch    // null, or the next dribbling touch: { in, x, z, foot }
+m.ball.wx, wy, wz   // its spin, radians a second: bends it (Magnus), and it's what the ball is drawn turning by
+```
+A kick commits, then the ball goes when `in` runs out: about 0.08 s for a tap, up to 0.22 s for a full shot. Quick enough that the thumb never feels it. All of it goes in the snapshot, so a replay and another phone draw the same.
+
+## The limits: `docs/fives.md` "The limits", unchanged, with twelve on
+Under 500k triangles and 90 draws, 500 MB at the loading peak, no stop over 250 ms on the way in, the match's step under 1 ms, nothing made each frame. So: blades only near the camera, melting into a striped turf further off, not a million. Never by lowering resolution or anybody's detail. If a limit really can't be met, say the number and what it'd cost.
+
+## Rules (all of `docs/modes/RULES.md` and `CLAUDE.md`), and the ones that catch people
+No server changes at all (the live server passes messages on as it is; never test against it, use the tests' own). No pull requests. Never touch the live branch. No GitHub Actions to investigate. No spending: no generated voices, pictures or models. No emojis in the game. Middle of an upright phone stays clear; nothing overlaps. No VR work. One browser test at a time, upright phone first. The players are the owner's real friends: jokes in the game's own style, nothing private about them.
+
+## What the owner gets
+1. As soon as there's something to see: a short film of a match on an upright phone (`tools/` has filming scripts; 30 frames a second, 10 to 20 s), one from each of MOVES and LOOK too, before and now next to each other where it helps. 2. Then a link to play. Nothing goes live until they say so.
