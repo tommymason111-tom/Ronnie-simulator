@@ -7,4 +7,5 @@ def kind(blue, light, c):
 def band(*a):
     """a flat woven band, loose on his wrist"""
     from chloe import on_wrist; return on_wrist('_l', *a, lambda t: 0 * t - .010, [(-.0135, .0008, -.0135), (-.0135, .0022, -.0128), (-.0060, .0025, -.0060), (.0060, .0025, .0060), (.0135, .0022, .0128), (.0135, .0008, .0135)])
-PERSON = dict(cloth=lambda c: c.mean(1) < 70, glb='assets/squad/connor.glb', kind=kind, only=V3(0, 1.1, .1), pieces=dict(shirt=1, shorts=2), waist=.985, shin=1., back=-.022, fork=(.54, .76, .055), iron=11., blades=50, collar_ok=lambda c: np.clip((c.min(1) - 190) / 25, 0, 1) * np.clip((c[:, 2] - c[:, 0] + 12) / 10, 0, 1), arms=3.5, chest=1.28, collar=.030, armhole=(.225, 1.275), cuff=(.84, .074, .064, .086, -.004), held=(1.380, -.050), more=dict(band=band))
+PERSON = dict(cloth=lambda c: c.mean(1) < 70, glb='assets/squad/connor.glb', kind=kind, only=V3(0, 1.1, .1), pieces=dict(shirt=1, shorts=2), waist=.985, shin=1., back=-.022, fork=(.54, .76, .055), iron=11., dark=[176., 174., 182.],      # (up his sleeves: white cloth in shade)
+    blades=50, collar_ok=lambda c: np.clip((c.min(1) - 190) / 25, 0, 1) * np.clip((c[:, 2] - c[:, 0] + 12) / 10, 0, 1), arms=3.5, chest=1.28, collar=.030, armhole=(.225, 1.275), cuff=(.84, .074, .064, .086, -.004), held=(1.380, -.050), more=dict(band=band))
