@@ -44,6 +44,7 @@
 //    most procedural locomotion write-ups.
 import * as THREE from 'three';
 import { FLOOR } from './ragdoll.js';
+import { ease, legFront, limb } from './jointrules.js';      // (how far a knee and an ankle go, for everybody)
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -90,7 +91,7 @@ const SW_KNEE = tri([0, 38, 0.15, 55, 0.32, 63, 0.5, 55, 0.75, 25, 1, 4], [0, 28
 // ball and the heel barely touches.
 const ST_PITCH = tri([0, -18, 0.15, 0, 0.55, 0, 0.8, 14, 1, 36], [0, -8, 0.12, 0, 0.45, 0, 0.75, 14, 1, 32], [0, 7, 0.3, 2, 0.55, 7, 0.8, 24, 1, 44]);
 // (crouched (Search & Destroy): how far the hips sit back as they go down, for a body 1.68m tall)
-const CK_BACK = 0.1;
+const CK_BACK = 0.1, CK_FRONT = 0.15, CK_BEHIND = 0.16, HIP_ROLL = 45 * D;
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _H = new THREE.Vector3(), _T = new THREE.Vector3(), _K = new THREE.Vector3(), _P = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -98,18 +99,6 @@ const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new
 const _F = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const _rk = { x: 0, y: 0, z: 0 }, _rk2 = { x: 0, y: 0, z: 0, yaw: 0 }, _fk = { al: 0, up: 0 };
 const LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], SIDES = ['L', 'R'], FOREARMS = ['lArmL', 'lArmR'], SHINS = ['lLegL', 'lLegR'];
-
-// q: turn bind direction `from` onto `to`, then twist about `to` so the bind's forward (+Z: the front of the knee) faces
-// `fwd` as nearly as it can
-function limbQuat(q, from, to, fwd) {
-  q.setFromUnitVectors(from, to);
-  _v.copy(_Z).applyQuaternion(q); _v.addScaledVector(to, -_v.dot(to));
-  _v2.copy(fwd).addScaledVector(to, -fwd.dot(to));
-  if (_v.lengthSq() < 1e-8 || _v2.lengthSq() < 1e-8) return q;
-  _v.normalize(); _v2.normalize();
-  const ang = Math.atan2(_v3.crossVectors(_v, _v2).dot(to), _v.dot(_v2));
-  return q.premultiply(_q2.setFromAxisAngle(to, ang));
-}
 
 function makeFoot(side) {
   return { side, stance: true, ph: 0, phL: 0, w: 0,
@@ -192,7 +181,7 @@ export class Gait {
     // how far out from the middle each foot lands: walking a little inside the hips, running nearly in a line, a big belly
     // further out (the legs go round it)
     const narrow = mix3(0.035, 0.06, 0.075, run, spr) * kH * mw;
-    const x = foot.side * Math.max(0.02 * kH, Math.abs(leg.ank.x) - narrow + 0.07 * h * kH + 0.01 * (1 - mw) * kH), z = leg.ank.z;
+    const x = foot.side * Math.max(0.02 * kH, Math.abs(leg.ank.x) - narrow + 0.07 * h * kH + 0.01 * (1 - mw) * kH), z = leg.ank.z + (foot.side > 0 ? CK_FRONT : -CK_BEHIND) * kH * clamp(this.c.crouchK || 0, 0, 1) * (1 - mw);      // (down in a crouch, one foot's put out in front, flat, and the other behind, up on its ball: side by side, both ankles would have to bend twice as far as they go)
     const [sx] = this._s;
     const s = Math.sin(yaw), cy = Math.cos(yaw);
     out.x = rx + (x * cy + z * s) * sx; out.z = rz + (-x * s + z * cy) * sx;
@@ -269,7 +258,7 @@ export class Gait {
     // stood still: only step when a foot's been left behind (turning on the spot, a shove) or one's still in the air
     let err = 0;
     if (vb < 0.3) for (const ft of feet) { const n = this.neutral(ft, root.x, root.z, r.yaw, _rk); err = Math.max(err, Math.hypot(n.x - ft.px, n.z - ft.pz) / sx / this.kH, Math.abs(wrap(n.yaw - ft.pyaw)) * 0.25); }
-    this.need = vb > 0.07 || anySwing || err > 0.13;
+    this.need = vb > 0.07 || anySwing || err > 0.13 - 0.06 * clamp(c.crouchK || 0, 0, 1);
     if (this.need && vb < 0.45) f = Math.max(f, 0.85);        // (a step on the spot is a brisk one)
     this.f = f;
     if (this.need) this.ph = frac(this.ph + f * dt);
@@ -560,14 +549,16 @@ export class Gait {
       _n.subVectors(_T, _H); let d = _n.length(); if (d < 1e-6) { _n.set(0, -1, 0); d = 1e-6; } else _n.multiplyScalar(1 / d);
       d = clamp(d, Math.abs(L1 - L2) + 1e-3, (L1 + L2) * 0.9995);
       const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-      // the knee points where the foot does (out a little round a belly)
-      const fy = ft.fyaw - r.yaw;
-      _P.set(Math.sin(fy) + ft.side * 0.25 * this.heavy, 0, Math.cos(fy));
-      _v3.copy(_P).addScaledVector(_n, -_P.dot(_n)); if (_v3.lengthSq() < 1e-6) _v3.set(0, 0, 1); _v3.normalize();
+      // the knee points where the foot does (out a little round a belly), as far as its hip turns that way: past 25 degrees
+      // from the way the hips face it's less and less of it, and the foot does the rest. Which way that is goes round with
+      // the leg as it swings up, as a thigh's front does: a leg out flat ahead has its knee on top (told to point straight
+      // ahead, along the leg, a kick's knee had no way to point and fell out sideways: joint-faults.md 5)
+      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), ky = py + ease(fy + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
+      legFront(_qi.identity(), _n, _v3, _P); _v3.multiplyScalar(Math.cos(ky)).addScaledVector(_P, Math.sin(ky));
       _K.copy(_H).addScaledVector(_n, a).addScaledVector(_v3, hh);
       _u.subVectors(_K, _H).normalize(); _s.copy(_H).addScaledVector(_n, d).sub(_K).normalize();
-      limbQuat(P['uLeg' + S], leg.vT, _u, _P);
-      limbQuat(P['lLeg' + S], leg.vS, _s, _P);
+      limb(P['uLeg' + S], leg.vT, _u, _P.copy(_v3).multiplyScalar(a / L1).addScaledVector(_n, -hh / L1), 0);
+      limb(P['lLeg' + S], leg.vS, _s, _P.copy(_v3).multiplyScalar((d - a) / L2).addScaledVector(_n, hh / L2), 0);
       // the foot: flat on the floor (or rolled to its pitch) whatever the shin's doing, within what an ankle can do
       _v.copy(_Z).applyQuaternion(P['lLeg' + S]); const rigid = Math.atan2(-_v.y, Math.hypot(_v.x, _v.z)); ft.rigid = rigid;
       if (!ft.stance) {        // in the air: the ankle points the toes after toe-off, comes back to neutral, then sets for landing
@@ -581,7 +572,7 @@ export class Gait {
         // (Tommy coming out of a fall: eased from how the foot lay, once a frame (the legs are solved twice a frame), by the
         // frame's own time, never the 0.1s gap the gait saw across the fall)
         if (r.anim2 && r.mode !== 'anim') { if (fp.f !== r.frameNo) { fp.f = r.frameNo; (fp.q0 || (fp.q0 = new THREE.Quaternion())).copy(fp.q); } wasQ = _qb.copy(fp.q0); } _F.setFromAxisAngle(_Y, fy).multiply(_q.setFromAxisAngle(_X, ft.pitch));
-        fp.q.copy(P['lLeg' + S]).invert().multiply(_F);
+        fp.q.copy(P['lLeg' + S]).invert().multiply(_F); if (ft.free) fp.q.slerp(_F.setFromAxisAngle(_Y, clamp(wrap(fy - ky), -0.5, 0.5)), ft.free);      // (a kicking foot, up off the floor (js/fives/anim.js): square on its own shin, turned out from the knee as far as an ankle goes)
         const ang = 2 * Math.acos(clamp(Math.abs(fp.q.w), 0, 1)); if (ang > 0.85) fp.q.slerp(_qi.identity(), 1 - 0.85 / ang);
         // (Tommy getting up: the ankle comes in with the rest of him, not set flat to the floor in one frame off a shin
         // that's still lying down: his feet snapped ~50 degrees on the first frame up)

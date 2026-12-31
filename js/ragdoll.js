@@ -39,6 +39,7 @@ import { holdsPre, holdsPost } from './grips.js';      // (things held in the ha
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { jointRules } from './jointrules.js';
 import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade, readFromSteps, isLent } from './letgo.js';
@@ -1305,6 +1306,7 @@ export class Ragdoll {
     // the legs again from where the body really is now it's moved this frame (gait.js: planted feet stay planted)
     if (this.legIK) this.legIK.late();
     if (this.anim2 && !this.fp) animPost(this, dt);      // (Tommy: jumps eased, arms kept out of his torso: js/tommyanim.js)
+    jointRules(this);      // (nobody's knee, ankle, back or neck past what a real one does: js/jointrules.js)
     this.frameNo = (this.frameNo || 0) + 1;
     const fk = this.computeFK(this._fk);
     let k = 1;
