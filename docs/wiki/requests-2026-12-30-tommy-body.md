@@ -148,5 +148,11 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 "Yes and keep these sizes etc" (31 December, to "Shall I build Tommy's walking body with these hands and sizes?")
 
 - **APPROVED, don't change without asking: upper arm 27 cm, forearm 24, the hand of `tools/studio/photo/arm.py` at 0.93 (curved, knuckles, veins), calves 10 to 12% thinner, hips 87.6 cm up, head and neck as they are, skin as in the picture, shorts 4 cm lower and wide, boxy overshirt with sleeves to the elbow, check 13.4 mm.**
-- [ ] The body with those arms and hands (`claude/tommy-hands`), then his clothes at the photo's width on it (`claude/tommy-body`), then the walking video. Nothing in the game until he's seen it.
+- [x] The body with those arms and hands, his clothes at the photo's width, the walking video: sent, and TURNED DOWN (below).
 
+## 31 December: back to the original's proportions (this overrules the photo's sizes above)
+The walking video in his clothes: "No I said his proportions should be like his original body, this is wrong completely. Arms too long too"
+- **The ORIGINAL model (assets/tommy.glb) is the only judge of size, his and everybody's.** The photo is not. Every sheet of anybody has the original's outline drawn over the new one, same scale.
+- Shoulder to elbow 19.3 cm, elbow to wrist 21.1, wrist to fingertip 14.3, arms as thick as the original's; calves not thinned; shoulders as wide and as high; the original's shirt (its length, short sleeves, big check) and shorts.
+- Kept: the hand's curved shape and curl, the skin, the walk.
+- [ ] The body at those sizes (`claude/tommy-hands`), his clothes to the original's outline within 1 cm (`claude/tommy-body`), a standing picture to the owner FIRST, and only then the walking video.
