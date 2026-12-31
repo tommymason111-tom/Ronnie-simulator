@@ -1,9 +1,35 @@
 // 5-A-SIDE'S VIEW (js/fives/view.js, anim.js, bits.js, crowd.js): a match played by itself on an upright phone, and nothing's announced that isn't there to see: scran on the
 // pitch and in the hand (at the mouth), a crate and a pie for each one sent off. Feet that are down stay where they are, nobody's anywhere
-// that isn't a number, and it's all let go of after. The files it's drawn from (assets/fives) are whole. PRINT=1 says what it counted
+// that isn't a number, and it's all let go of after. The files it's drawn from (assets/fives) are whole. PRINT=1 says what it counted.
+// And tackles: every one of them, and every way of taking one, on three bodies that are nothing like each other (FV=tackle: that by itself, 25 s)
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../assets/fives');
+const TRIO = ['ronnie', 'tommy', 'chloe'];
+// a foot in, a slide (won, and not), each stumble and each fall over a leg, both ways round: none of it's not a number, no foot or hand's under the grass, a stumble's feet both come down. In the page
+const tackles = async (ids) => {
+  const T3 = await import('three'), A = await import(Object.values(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports).find(s => /js\/fives\/anim\.js/.test(s))), f = RS.director.fives, m = f.match, v = f.view, Q = new T3.Vector3(), bad = [], ways = {}, DT = 1 / 30, FY = 0.02; RS.renderer.setAnimationLoop(null); v.skipReplay(); let worst = 9, off = 0, n = 0;
+  const who = ids.map(id => v.bodies.find(o => o && m.men[o.slot].id === id)).filter(o => o && o.ready); if (who.length !== ids.length) return { bad: ['not all of them were there'], ways, n };
+  // the points of their skin that are a hand's or a foot's
+  const skin = who.map(o => { const M = o.r.mesh, P = M.geometry.attributes, B = M.skeleton.bones, out = { L: [], R: [], hand: [] }; for (let i = 0; i < P.position.count; i += 2) { let w = 0, k = 0; for (let j = 0; j < 4; j++) if (P.skinWeight.getComponent(i, j) > w) { w = P.skinWeight.getComponent(i, j); k = P.skinIndex.getComponent(i, j); } const b = B[k].name; if (/foot|toe/i.test(b)) out[/_l(_|$)|L$/.test(b) ? 'L' : 'R'].push(i); else if (/hand|finger|thumb/i.test(b)) out.hand.push(i); } return out; });
+  const low = (o, L) => { const M = o.r.mesh, P = M.geometry.attributes.position; let lo = 9; for (const i of L) { M.applyBoneTransform(i, Q.fromBufferAttribute(P, i)); lo = Math.min(lo, Q.applyMatrix4(M.matrixWorld).y); } return lo - FY; };
+  const kept = [m.ball.owner, m.phase], acts = [['poke', '', 5.8, 0.32], ['poke', '', 3.5, 0.32], ['poke', '', 0, 0.32], ['slide', 'won', 4, 0.75], ['slide', '', 4, 0.75], ...A.STUMBLES.flatMap(k => [['stumble', k, 4.5, 0.7], ['stumble', k, 1.5, 0.7]]), ...['fallS', 'fallT', 'fallL'].map(k => ['fall', k, 3.5, 1.05])]; m.phase = 'play'; m.ball.owner = -1;
+  for (const [act, how, V, L] of acts) for (const turn of [0, 1]) {
+    m.men.forEach((w, i) => Object.assign(w, { x: -9 + i * 0.3, z: 14.5, vx: 0, vz: 0, face: 0, out: 0, fetch: 0, sig: 0, stun: 0, act: 'run', t: 0 })); who.forEach((o, i) => { Object.assign(m.men[o.slot], { x: -5 + i * 5, z: -5, vz: V, act: 'run', t: 1 }); o.force = act === 'slide' ? '' : how; if (turn) o.sn++; o.fresh(); }); m.ball.x = 0; m.ball.y = 0.11;
+    const was = who.map(() => [null, null]), down = who.map(() => [0, 0]), up = who.map(() => [0, 0]); for (let k = Math.round(-0.47 / DT); k < Math.round(1.9 / DT); k++) { const t = k * DT;
+      for (const o of who) { const w = m.men[o.slot]; w.z += w.vz * DT; if (t < 0) w.t = 1 + t; else if (t < L) { if (w.act !== act) { w.act = act; if (act === 'slide') w.vz = V * 0.75 + 3.5; } w.t = t; w.vz *= 1 - (act === 'poke' ? 1 : act === 'fall' ? 4 : 2.1) * DT; } else if ((act === 'fall' || (act === 'slide' && !how)) && t < L + 0.55) { w.act = 'up'; w.t = t - L; w.vz *= 1 - 4 * DT; } else { w.act = 'run'; w.t = t - L; w.vz += (Math.max(V, 1) - w.vz) * 3 * DT; } }
+      m.ball.z = m.men[who[1].slot].z + 0.95; v.update(DT, m, -1); if (t < 0) continue;
+      who.forEach((o, i) => { const c = o.clip || '', id = m.men[o.slot].id, say = (s) => { if (bad.length < 12) bad.push(`${id} ${c || 'the run after ' + act + ' ' + how} at ${t.toFixed(2)}: ${s}`); }; if (c) ways[c] = (ways[c] || 0) + 1; else if (t > L + 0.7) return; n++;
+        for (const P of Object.values(o.r.parts)) { const p = P.body.position, q = P.body.quaternion; if (![p.x, p.y, p.z, q.x, q.y, q.z, q.w].every(Number.isFinite)) { say('it isn\'t a number'); return; } }
+        o.r.group.updateWorldMatrix(true, true); o.r.mesh.skeleton.update(); const S = skin[i], y = [low(o, S.L), low(o, S.R)], h = low(o, S.hand); worst = Math.min(worst, y[0], y[1], h); if (Math.min(y[0], y[1]) < -0.03) say(`the ${y[1] < y[0] ? 'right' : 'left'} foot ${(-Math.min(y[0], y[1]) * 100).toFixed(1)} cm under`); if ((act === 'poke' || (act === 'stumble' && how !== 'stWide')) && o.r.parts.pelvis.body.position.y < 0.42) say(`sat down on the grass, the hips ${o.r.parts.pelvis.body.position.y.toFixed(2)} m up`); if (h < -0.03) say(`a hand ${(-h * 100).toFixed(1)} cm under`);
+        // (a stumble: each foot's picked up and comes down on the grass, and stays there while it's down)
+        if (act === 'stumble' && c) for (const k of [0, 1]) { if (y[k] > 0.03) up[i][k]++; else if (y[k] < 0.025 && up[i][k]) down[i][k]++; } if (o.tr.on && o.clip) for (const k of [0, 1]) { const F = o.tr.f[k], D = o.r.parts['lLeg' + (k ? 'R' : 'L')], p = D.body.position, q = D.body.quaternion; if (F.air || F.posed || F.k < 1) continue; Q.set(...A.points(o.r).ank[k]).applyQuaternion(q).add(p); off = Math.max(off, Math.hypot(Q.x - F.x, Q.z - F.z)); } });
+    }
+    if (act === 'stumble') who.forEach((o, i) => { for (const k of [0, 1]) if (!down[i][k]) bad.push(`${m.men[o.slot].id} ${how}: the ${k ? 'right' : 'left'} foot never came down (${up[i][k]} frames up)`); });
+    await new Promise(r => setTimeout(r, 0));
+  }
+  for (const o of who) o.force = ''; [m.ball.owner, m.phase] = kept; return { bad, ways, n, worst: +(worst * 100).toFixed(1), off: +(off * 100).toFixed(1), pts: skin.map(s => [s.L.length, s.R.length, s.hand.length]) };
+};
 export default async function () {
   const C = checker('fivesview');
   // everybody has their match body, their crowd body and their ref: right mark, right sizes, no point of them metres away
@@ -12,7 +38,9 @@ export default async function () {
     C.ok(h[0] === 0x4e414635 && h[1] === 2 && h[7] > 0 && b.length === 64 + pad(h[4]) + pad(h[5]) + h[6], `${id}.${e} isn't whole`); C.ok(h[3] / 3 < (e === 'ref' ? 15000 : 14000), `${id}.${e}: ${h[3] / 3} triangles`); }
   const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), till = (f, t = 45000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false);
   try {
-    await startGame(p, { place: 'cage', mode: 'fives' }); await till(() => RS.director.fives && RS.director.fives.state === 'pick'); await F(() => { const f = RS.director.fives; f.o.scran = true; f.act('kick'); }); C.ok(await till(() => RS.director.fives.state === 'match'), 'it never kicked off');
+    await startGame(p, { place: 'cage', mode: 'fives' }); await till(() => RS.director.fives && RS.director.fives.state === 'pick'); await F(() => { const f = RS.director.fives; f.o.scran = true; f.sides = [['ben', 'ronnie', 'tommy', 'chloe', 'noah'], ['joe', 'lewis', 'harry', 'dylan', 'connor']]; f.draw(); f.act('kick'); }); C.ok(await till(() => RS.director.fives.state === 'match'), 'it never kicked off');
+    const tk = await F(tackles, TRIO); if (process.env.PRINT) console.log('  ' + JSON.stringify(tk)); for (const s of tk.bad) C.ok(false, 'tackles: ' + s); for (const k of ['poke', 'slide', 'slup', 'upS', 'stTrip', 'stSpin', 'stHop', 'stWide', 'stReel', 'fallS', 'fallT', 'fallL', 'upB', 'upF']) C.ok(tk.ways[k] > 0, `never saw one: ${k}`); C.ok(tk.off < 4, `a foot that's down is ${tk.off} cm from where it was put`); console.log(`  tackles: ${tk.n} looked at, the lowest hand or foot ${tk.worst} cm, feet that are down within ${tk.off} cm of their spot`);
+    if (process.env.FV === 'tackle') { C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | ')); return C.fails; }
     // moved on by hand from here, thirty a second, each frame looked at
     const r = await F(async () => {
       RS.renderer.setAnimationLoop(null); await new Promise(r => setTimeout(r, 60)); const f = RS.director.fives, m = f.match, v = f.view, bad = {}, n = { scran: 0, eat: 0, bin: 0, both: 0, early: 0, steps: 0, feet: 0 }, V = v.root.position.clone(), H = V.clone(), no = (k, s) => { if (!bad[k]) bad[k] = m.t.toFixed(1) + ' ' + s; }, say = m.say; let slip = 0;

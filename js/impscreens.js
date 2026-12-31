@@ -2,6 +2,7 @@
 // after dark, as a police case. THE LINE-UP (the vote: everyone's mugshot card against the height chart) and the CASE
 // FILE at the end (the verdict stamped on it, the imposters' polaroids clipped on, every suspect's role and what
 // happened to them, the jobs tally and the MVP). Drawn with menuart.js; the hit boxes stay where imposter.js says.
+import { draw as sigDraw } from './signal.js';      // (signal bars on the mugshots)
 import { icon, rr, say, grain, layer, paper, stamp, tape, polaroid, clip, tally, ring, button, face, shade, FONT, MONO } from './menuart.js';
 
 const INK = '#2b1b10', PAPER = '#e9d6a7', RED = '#c4161c', BLUE = '#1e4ea8';
@@ -55,7 +56,8 @@ function drawCase(g, d, t) {
     icon(g, 'star', jx + 18, my + 8, 22, '#c8901a'); say(g, 'MOST VALUABLE', jx + 34, my + 8, { size: 11, col: shade(INK, 0.2), align: 'left', maxW: 120, font: MONO, weight: 700 });
     face(g, d.mvp.img, jx + 18, my + 30, 12, { ring: INK, lw: 2 }); say(g, d.mvp.name, jx + 36, my + 30, { size: 15, col: INK, align: 'left', maxW: 110 }); say(g, d.mvp.what, jx + jw - 8, my + 30, { size: 12, col: sideCol, align: 'right', maxW: 70 }); }
   // every suspect: their role, what happened to them, what they did
-  const top = 292; say(g, 'THE SUSPECTS', 34, top - 10, { size: 13, col: INK, align: 'left', maxW: 200, font: MONO, weight: 700 }); g.fillStyle = INK; g.fillRect(34, top, 444, 2);
+  const top = 292; if (d.rival) say(g, d.rival, 478, top - 10, { size: 13, col: RED, align: 'right', maxW: 310 });      // (rivals.js)
+  say(g, 'THE SUSPECTS', 34, top - 10, { size: 13, col: INK, align: 'left', maxW: 200, font: MONO, weight: 700 }); g.fillStyle = INK; g.fillRect(34, top, 444, 2);
   const rows = d.rows, cols = rows.length > 14 ? 3 : rows.length > 5 ? 2 : 1, per = Math.ceil(rows.length / cols), rh = Math.min(28, 124 / Math.max(1, per)), cw = 444 / cols;
   rows.forEach((r, i) => { const c = Math.floor(i / per), x = 34 + c * cw, y = top + 6 + (i % per) * rh + rh / 2, fs = Math.min(15, rh * 0.58), dead = !r.alive;
     if (r.me) { g.fillStyle = 'rgba(255,212,0,0.28)'; g.fillRect(x - 2, y - rh / 2 + 1, cw - 6, rh - 2); }
@@ -83,6 +85,7 @@ function smallCard(g, p, b, d) {
   g.fillStyle = '#fff'; g.fillRect(b.x + 5, b.y + 4, 42, 42); g.fillStyle = '#555'; g.fillRect(b.x + 7, b.y + 6, 38, 38); if (p.img && p.img.complete && p.img.naturalWidth) { if (!p.alive) g.filter = 'grayscale(1) brightness(0.7)'; g.drawImage(p.img, b.x + 7, b.y + 6, 38, 38); g.filter = 'none'; }
   if (!p.alive) { g.strokeStyle = RED; g.lineWidth = 3; g.beginPath(); g.moveTo(b.x + 9, b.y + 8); g.lineTo(b.x + 43, b.y + 42); g.moveTo(b.x + 43, b.y + 8); g.lineTo(b.x + 9, b.y + 42); g.stroke(); }
   say(g, p.name + (p.me ? ' (YOU)' : ''), b.x + 6, b.y + 56, { size: 12, col: !p.alive ? '#4a4438' : INK, align: 'left', maxW: b.w - 12 });
+  sigDraw(g, p.sig, b.x + b.w - 19, b.y + 44, 8);
   if (!p.alive) stamp(g, 'DEAD', b.x + b.w - 33, b.y + 25, { size: 11, col: RED, rot: -0.2, paperCol: '#8d877b' });
   else if (p.mine) stamp(g, 'VOTED', b.x + b.w - 33, b.y + 25, { size: 10, col: '#1d7a2c', rot: -0.15, paperCol: '#efe5cc' });
   if (p.voted && !d.res) { g.fillStyle = '#1d7a2c'; g.beginPath(); g.arc(b.x + b.w - 8, b.y + 8, 8, 0, 7); g.fill(); icon(g, 'check', b.x + b.w - 8, b.y + 8, 11, '#fff'); }
@@ -112,6 +115,7 @@ export function lineUp(g, d, t) {
     g.fillStyle = '#fff'; g.fillRect(b.x + 6, b.y + 4, 48, 48); g.fillStyle = '#555'; g.fillRect(b.x + 8, b.y + 6, 44, 44); if (p.img && p.img.complete && p.img.naturalWidth) { if (!p.alive) g.filter = 'grayscale(1) brightness(0.7)'; g.drawImage(p.img, b.x + 8, b.y + 6, 44, 44); g.filter = 'none'; }
     if (!p.alive) { g.strokeStyle = RED; g.lineWidth = 4; g.beginPath(); g.moveTo(b.x + 10, b.y + 8); g.lineTo(b.x + 50, b.y + 48); g.moveTo(b.x + 50, b.y + 8); g.lineTo(b.x + 10, b.y + 48); g.stroke(); }
     say(g, p.name + (p.me ? ' (YOU)' : ''), b.x + 62, b.y + 30, { size: 16, col: !p.alive ? '#4a4438' : INK, align: 'left', maxW: 126 });
+    sigDraw(g, p.sig, b.x + 63, b.y + 45, 8);
     if (!p.alive) stamp(g, 'DEAD', b.x + b.w - 34, b.y + 30, { size: 12, col: RED, rot: -0.2, paperCol: '#8d877b' });
     else if (p.mine) stamp(g, 'VOTED', b.x + b.w - 36, b.y + 30, { size: 11, col: '#1d7a2c', rot: -0.15, paperCol: '#efe5cc' });
     if (p.voted && !d.res) { g.fillStyle = '#1d7a2c'; g.beginPath(); g.arc(b.x + b.w - 6, b.y + 6, 10, 0, 7); g.fill(); icon(g, 'check', b.x + b.w - 6, b.y + 6, 14, '#fff'); }

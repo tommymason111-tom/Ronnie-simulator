@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { late as turnUp, breath } from './breath.js';
 import { FOODS, TUNING, pickJunk } from './config.js';
-import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps, shareCorners, weld } from './geo.js';
+import { part, merge, vcLambert, cyl, sph, box, sealSolid, sealSolidSteps, solidPiecesSteps, shareCorners, weld } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
 import { lidlLogo } from './brands.js';
 import { batMesh } from './pingpong.js';
@@ -13,10 +13,12 @@ import { roomNum } from './roomopts.js';
 import { pintGeo, pintGeoLow, pintMat, glassMaterial } from './pint.js';
 import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.js';
 import { loadSfx } from './audio.js';
-import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
+import { sp, bev as bevel, turned as lathed, surfMat, WOOD } from './levels/surface.js';
+import { whole } from './levels/standin.js'; const bev = whole(bevel), turned = whole(lathed);
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
 import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf, restModels } from './newitems.js';
 import { hasInside, insidePart, crispMouth, warm } from './inside.js';
+import { wallsNow } from './levels/walls.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -697,6 +699,7 @@ function* opened(a, index, late) {
   if (!index) return a.array; const I = index.array, A = a.array, s = a.itemSize, o = new Float32Array(I.length * s);
   for (let i = 0, w = 0; i < I.length; i++) { if (!(i & 4095) && late()) yield; for (let q = 0, j = I[i] * s; q < s; q++) o[w++] = A[j + q]; } return o;
 }
+function* unprinted(n, late) { const o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i += 2) { if (!(i & 16383) && late()) yield; o[i] = NULL_UV[0]; o[i + 1] = NULL_UV[1]; } if (late()) yield; return o; }
 function* farPrep(hi, P, late) {
   let pre = farPre.get(hi); if (pre) return pre;
   const n = P.length / 3, T = n / 3, Nm = new Float32Array(n * 3), wt = new Float64Array(T);
@@ -729,7 +732,7 @@ function* farPrep(hi, P, late) {
 }
 function* farSteps(hi, late, budget = FAR_TRIS) {
   const P = yield* opened(hi.attributes.position, hi.index, late), Cl = yield* opened(hi.attributes.color, hi.index, late), n = P.length / 3;
-  const UV = !hi.attributes.uv ? null : hi.userData.newModel ? new Float32Array(n * 2).map((_, i) => NULL_UV[i & 1]) : yield* opened(hi.attributes.uv, hi.index, late), SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
+  const UV = !hi.attributes.uv ? null : hi.userData.newModel ? yield* unprinted(n, late) : yield* opened(hi.attributes.uv, hi.index, late), SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
   if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
   const pre = yield* farPrep(hi, P, late), face = pre.face, Nm = pre.Nm, wt = pre.wt;
   const cid = new Int32Array(n); let nc = 0, tris = [];
@@ -785,18 +788,19 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
   if (late()) yield;
   return g;
 }
+const farSealed = function* (hi, budget) { return yield* sealSolidSteps(yield* farSteps(hi, late, budget), true, late); };      // (and solid from every side)
 const farQueued = new Set();
 // (a food's new close-up came in after its far shapes were made from the old one: newitems.js, Item.remodel)
 export function refar(type) { if (!farQueued.has(type)) return; farQueued.delete(type); if (geoCache[type]) geoCache[type].userData.fromClose = false; }
 // (hiNow: asks for the close-up as the job starts, so a job that's waiting isn't what keeps it: restFood)
 function queueFar(type, hiNow) {
   if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type); let hi = null;      // (far: whose it is: restFood)
-  cutJobs.push({ make: () => farSteps(hi = hiNow(), late, RICH.has(type) ? FAR_RICH : FAR_TRIS), far: type, geo: null, done: (g) => {
-    const old = geoCache[type], fresh = sealSolid(g, true); hi = null; if (!old) return;
+  cutJobs.push({ make: () => farSealed(hi = hiNow(), RICH.has(type) ? FAR_RICH : FAR_TRIS), far: type, geo: null, done: (fresh) => {
+    const old = geoCache[type]; hi = null; if (!old) return;
     for (const k of Object.keys(old.attributes)) old.deleteAttribute(k); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.attributes[k]); old.setIndex(fresh.index);
     old.computeBoundingSphere(); old.computeBoundingBox(); old.userData.fromClose = true; old.dispose();      // (in place: the renderer uploads the new one)
     // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
-    cutJobs.push({ make: () => farSteps(hi = hiNow(), late, FAR_DISTANT), far: type, geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); hi = null; } });
+    cutJobs.push({ make: () => farSealed(hi = hiNow(), FAR_DISTANT), far: type, geo: null, done: (d) => { old.userData.distant = d; farPre.delete(hi); hi = null; } });
     // its bitten stages were of the old shape: made again (any cut of it under way starts over)
     biteCache.delete(old); piecesMemo.delete(old); for (const [k, x] of [...biteLRU]) if (x.geo === old) biteDrop(k, x, true); for (const k of [...biteGone.keys()]) if (k.startsWith(old.uuid + ':')) biteGone.delete(k);
     const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }
@@ -964,7 +968,10 @@ export function warmFood() { if (foodRest.hold) return true;
 export function restFood(im) {
   const his = Object.entries(hiCache), was = new Set(his.map(e => e[1])), stages = new Set([...biteLRU.values()].map(x => x.g));
   for (const t of Object.keys(im.pool)) if (HIALL[t]) { for (const it of im.pool[t]) waiting.delete(it); im.pool[t] = []; }
-  for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); }
+  // (every batch nothing left about is drawn with: the far shapes' as well, whose numbers are kept but not their copy on the chip, ~9MB; sent again as each is next
+  // drawn, as the close-ups are. They stayed till they'd been empty for 3,600 frames, a minute or two into the match)
+  const on = new Set(); for (const it of im.items) if (!it.dead) it.obj.traverse(o => { if (o.geometry) on.add(o.geometry); });
+  for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo) || !on.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); try { geo.dispose(); } catch (e) {} }
   for (const [k, x] of [...biteLRU]) biteDrop(k, x);
   // (and the far shapes still to make: one half made has its close-up and all its working lists in it, and nobody finishes it till this game's
   // over. Asked for again the next time each food's shown, from the close-up it's shown with then: left in the queue, they made the old
@@ -1104,7 +1111,7 @@ export class Item {
     this.opened = false;
     this.chug = 0;
     this.thrownByPlayer = false;
-    this.shelf = false; this.fromClutter = false;
+    this.shelf = false; this.fromClutter = false; this.from = null;
     this.incoming = false;      // thrown at Ronnie by a character
     this.foodPass = false;      // ...and it's food (Harry's passes), not veg
     this.thrower = null;
@@ -1147,7 +1154,7 @@ export class ItemManager {
   // drawing). Each food's own shape stays where it was (the game moves it, holds it, scales it as it's eaten), just
   // not drawn itself. The close-up / far-away detail is picked the same way the LOD did (HI_NEAR from the camera).
   syncDraw(camera) {
-    const B = this.batches; for (const b of B.values()) b.n = 0;
+    const B = this.batches, walls = wallsNow(); for (const b of B.values()) b.n = 0;
     const cam = _bc.setFromMatrixPosition(camera.matrixWorld), zoom = camera.zoom || 1;
     _bfr.setFromProjectionMatrix(_bpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));      // (only what this camera can see goes in: the batches draw every copy they're given)
     for (const it of this.items) {
@@ -1161,7 +1168,7 @@ export class ItemManager {
         else if (c.isMesh && !c.isInstancedMesh) m = c;
         if (!m || !isFoodMat(m.material) || !m.geometry) { if (c.isLOD && m) m.visible = true; continue; }      // (any other kind of material: drawn as it was)
         m.visible = false; m.userData.bv = true; m.updateWorldMatrix(true, false);
-        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!_bfr.intersectsSphere(_bsp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld))) continue;
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!_bfr.intersectsSphere(_bsp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)) || (walls && walls.hidesBall(_bsp))) continue;      // (or it's behind a wall: walls.js)
         let b = B.get(m.geometry); if (!b) B.set(m.geometry, b = { im: null, n: 0, cap: 0 });
         if (b.n >= b.cap) this.growBatch(b, m.geometry, Math.max(8, b.cap * 2), m.material);
         b.im.setMatrixAt(b.n++, m.matrixWorld);

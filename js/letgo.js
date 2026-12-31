@@ -36,6 +36,29 @@ export function remade(attr, make, ms = 4000) {
   attr.held = () => !!kept; const up = attr.onUploadCallback; attr.onUploadCallback = function () { up.call(this); sent = true; asked = false; soon(); }; return attr;
 }
 
+// READ OUT OF ANOTHER: a list that's the start of a longer one over again, bar a few places (a loaded model's own points, and the finished
+// body made from them with better hands on: js/ragdoll.js loadModel). attr: a three.js list that nobody writes in; kept: the longer one's numbers, there
+// as long as attr is and never let go of (lend). attr's own numbers are dropped and only the places that differ are noted; whoever asks for them, or for a
+// copy, gets them put together again there and then, the same to the bit. (A hair out nearly everywhere, as a normal made length one a second time is:
+// a byte each says by how much.) More than a third of it different, or another sort of number: left as it is. Returns how many bytes that saved. readFromSteps: a slice at a time (a big body's
+// lists are 20ms of a phone's time in one go), and nothing's changed till the last
+export function readFrom(attr, kept) { const it = readFromSteps(attr, kept); for (let r = it.next(); ; r = it.next()) if (r.done) return r.value; }
+export function* readFromSteps(attr, kept) {
+  const BIT = 16384;
+  const was = attr && attr.array, size = was && was.byteLength;
+  if (!size || !kept || attr.isInterleavedBufferAttribute || was.constructor !== kept.constructor || was.buffer === kept.buffer || kept.length < was.length || size % 4 || was.byteOffset % 4 || kept.byteOffset % 4 || typeof WeakRef === 'undefined') return 0;
+  const n = was.length, words = size / 4, A = new Uint32Array(was.buffer, was.byteOffset, words), B = new Uint32Array(kept.buffer, kept.byteOffset, words); let d = 0, far = 0;
+  for (let i = 0; i < words; i++) { if (i % BIT === 0) yield; const e = A[i] - B[i]; if (e) { d++; if (e > 127 || e < -127) far++; } }
+  const hair = d > words / 8 && far * 8 + words < d * 8 ? new Int8Array(words) : null, m = hair ? far : d; if (m > words / 3) return 0;
+  const at = new Uint32Array(m), own = new Uint32Array(m); let q = 0; for (let i = 0; i < words; i++) { if (i % BIT === 0) yield; const e = A[i] - B[i]; if (!e) continue; if (hair && e <= 127 && e >= -127) hair[i] = e; else { at[q] = i; own[q++] = A[i]; } }
+  const make = () => { const out = kept.slice(0, n), w = new Uint32Array(out.buffer, out.byteOffset, words); if (hair) for (let i = 0; i < words; i++) w[i] += hair[i]; for (let i = 0; i < m; i++) w[at[i]] = own[i]; return out; };
+  if (attr.array !== was) return 0;      // (somebody's put their own in meanwhile)
+  let last = null; const put = (v) => Object.defineProperty(attr, 'array', { configurable: true, enumerable: true, writable: true, value: v });      // (somebody's put their own in: theirs stays, and is what's copied)
+  Object.defineProperty(attr, 'array', { configurable: true, enumerable: true, get() { let x = last && last.deref(); if (!x || !x.length) { x = make(); last = new WeakRef(x); } return x; }, set(v) { delete attr.clone; put(v); } });
+  attr.clone = function () { const b = new this.constructor(make(), this.itemSize, this.normalized); b.name = this.name; b.usage = this.usage; b.gpuType = this.gpuType; return b; };      // (made once and theirs: not made, then copied)
+  return size - at.byteLength * 2 - (hair ? words : 0);
+}
+
 // 2. sweepNow(old): the browser asked to sweep up, until everything in old (WeakRefs) has been. A backup: what matters is let
 //    go of by hand. A page can't order a sweep, but every browser does one once it's been asked for enough memory, so it's
 //    asked for some, a piece at a time, and it's all dropped again. ON A PHONE THAT'S NEARLY FULL this has to be safe, so:

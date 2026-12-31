@@ -20,11 +20,12 @@ const NOTES = () => {
   const cx = [], g0 = HTMLCanvasElement.prototype.getContext, log = window.__steps = []; let st = window.__crashStep;
   HTMLCanvasElement.prototype.getContext = function (t) { const r = g0.apply(this, arguments); if (r && /webgl/.test(t) && !cx.some(w => w.deref() === r)) cx.push(new WeakRef(r)); return r; };
   const chip = () => (window.__glmem ? __glmem.tex + __glmem.buf : 0);
-  window.__note = (k) => { const o = { k, chip: chip(), top: chip(), world: !!(window.__lastScene && __lastScene.deref()), stage: !!(window.__lastStage && __lastStage.deref()), live: cx.filter(w => { const g = w.deref(); return g && !g.isContextLost(); }).length }; log.push(o); return o; };
+  window.__note = (k) => { if (window.gc && /^loading: place/.test(k)) { gc(); gc(); }      // (what's really held, not what the browser hasn't got round to clearing away yet)
+    const o = { k, chip: chip(), top: chip(), world: !!(window.__lastScene && __lastScene.deref()), stage: !!(window.__lastStage && __lastStage.deref()), live: cx.filter(w => { const g = w.deref(); return g && !g.isContextLost(); }).length }; log.push(o); return o; };
   Object.defineProperty(window, '__crashStep', { configurable: true, get: () => st, set(v) { if (v === st) return; const g = window.__glmem, l = log[log.length - 1]; if (l && g) l.top = Math.max(l.top, g.steps[st] || 0); if (g) g.steps[v] = 0; st = v; __note(String(v)); } });
 };
 async function pair(relay) {
-  const bs = [await launch(), await launch()], [H, G] = [await phonePage(bs[0], { dsf: 2 }), await phonePage(bs[1], { dsf: 2 })]; for (const p of [H, G]) { await p.addInitScript(NOTES); await p.addInitScript({ content: LIT }); await openMenu(p, relay); }
+  const gc = { args: ['--js-flags=--expose-gc'] }, bs = [await launch(gc), await launch(gc)], [H, G] = [await phonePage(bs[0], { dsf: 2 }), await phonePage(bs[1], { dsf: 2 })]; for (const p of [H, G]) { await p.addInitScript(NOTES); await p.addInitScript({ content: LIT }); await openMenu(p, relay); }
   const code = await hostRoom(H, 'big_ron', 'ronnie'); await joinRoom(G, code, 'Guesty', 'tommy'); return { H, G, code, close: () => Promise.all(bs.map(b => b.close())) };
 }
 const play = (H) => H.evaluate(() => { MenuCore.setPick('pub', 'everyone'); LobbyUI.act.start(); });

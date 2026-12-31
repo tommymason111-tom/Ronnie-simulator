@@ -9,7 +9,7 @@ export default async function () {
   const C = checker('netfuzz'), b = await launch();
   try {
     // (and the BOSS FIGHT's own messages, in a boss fight, as its host and as a guest following someone else's boss)
-    for (const [asHost, boss] of [[true, false], [false, false], [true, true], [false, true]]) {
+    for (const [asHost, boss] of [[true, false], [false, false], [true, true], [false, true]].filter((_, i) => !process.env.ROUND || +process.env.ROUND === i)) {      // (ROUND=0 to 3: just the one, to keep it under 90 seconds)
       const p = await newPage(b, { width: 640, height: 400 });
       // (every 2D canvas's saves not yet restored, counted: the receipt's below)
       await p.addInitScript(() => { const P = CanvasRenderingContext2D.prototype, sv = P.save, rs = P.restore;

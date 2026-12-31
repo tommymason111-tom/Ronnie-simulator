@@ -1,9 +1,10 @@
 // Level-building kit: furniture made of coloured boxes merged into one mesh,
 // walls, textured floors, signs, food spots and lights. Every level returns the
 // same "room" object the game uses (bounds, colliders, blockers, spawns...).
-import * as THREE from 'three';
-import { part, merge, vcLambert, box, cyl } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './three.js';
+import { PlaneGeometry } from 'three';
+import { part, merge, vcLambert } from '../geo.js';
+import { mergeGeometries, box, cyl } from './three.js';
 import { canvasTex, canvasGone, signTex, signFits, fitText, FONT } from '../textures.js';
 import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
@@ -15,12 +16,14 @@ import '../fastbounds.js';
 import { quality } from '../quality.js';
 import { CORE, crewNow, PACKED } from '../crew.js';
 import { late, breath } from '../breath.js';
+import { MODE, StandIn, track } from './standin.js';
 
 // something kept only while one level's made (carpark.js: the picture all its number plates share): let go of as the level's
 // finished. (Not 'at the end of this turn': a level's made over many of them now, breath.js)
 const ENDS = [];
 export const atFinish = (f) => { ENDS.push(f); };
 
+const GONE = {};      // (a stand-in that's been put away: standin.js)
 export class Kit {
   constructor(scene, bounds) {
     this.scene = scene;
@@ -38,7 +41,7 @@ export class Kit {
   // (separateCoplanar). pick: what the untagged ones are made of, by their colour (surface.js tagAll)
   async putAway(pick = null, all = false) {
     const boxes = all ? null : new Set((this.boxRec || []).map(r => r.g));
-    for (let i = 0; i < this.parts.length; i++) { const g = this.parts[i]; if (isPut(g) || (boxes && boxes.has(g))) continue; if (late()) await breath(); if (pick) tagOne(g, pick); this.parts[i] = putAway(g); }
+    for (let i = 0; i < this.parts.length; i++) { const g = this.parts[i]; if (isPut(g) || (boxes && boxes.has(g))) continue; if (g.isStandIn) { this.parts[i] = GONE; continue; } if (late()) await breath(); if (pick) tagOne(g, pick); this.parts[i] = putAway(g); }
     // (and the leaf cards so far are one shape, as finish makes them anyway: 31,000 little ones in a pub were 45MB while the rest was built)
     for (const l of (this.cards || new Map()).values()) if (l.length > 1) { if (late()) await breath(); l.push(merge(l.splice(0))); }
   }
@@ -50,6 +53,7 @@ export class Kit {
     if (!rot || (!rot[0] && !rot[1] && !rot[2])) (this.boxRec = this.boxRec || []).push({ g, color, off: [0, 0, 0], min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
     if (collide) this.colliders.push({ min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2), max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2) });
     if (block) this.blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: y + h / 2 });
+    if (rot && !rot[0] && !rot[2] && rot[1] && h > 2.4 && y - h / 2 < 0.3) (this.tallTurned = this.tallTurned || []).push([w, h, d, x, y, z, rot[1]]);
     if (rot && !rot[0] && !rot[2] && rot[1] && h > 1.4 && Math.min(w, d) < 0.6) { const L = Math.max(w, d), c = Math.cos(rot[1]), sn = Math.sin(rot[1]), along = w >= d ? [c, -sn] : [sn, c], n = Math.max(1, Math.ceil(L / 0.25)), t = Math.min(w, d) / 2 + 0.06;
       for (let i = 0; i < n; i++) { const k2 = (i + 0.5) / n - 0.5, px = x + along[0] * L * k2, pz = z + along[1] * L * k2, r = L / n / 2 + t; this.shotWalls.push({ min: new THREE.Vector3(px - r, y - h / 2, pz - r), max: new THREE.Vector3(px + r, y + h / 2, pz + r) }); } }
   }
@@ -197,7 +201,7 @@ export class Kit {
       if (!opts.title) font = { W, H: px(h), size, minPx };      // (how its words were laid out, for tests/signread.test.mjs)
     }
     const key = w + 'x' + h;
-    if (!this.geoCache.has(key)) this.geoCache.set(key, new THREE.PlaneGeometry(w, h));
+    if (!this.geoCache.has(key)) this.geoCache.set(key, new PlaneGeometry(w, h));      // (always a real one: how tall it came out went by this device's own letters. standin.js)
     const PO = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
     if (opts.see || /^transparent$|^rgba\([^)]*,\s*0\)$/.test(opts.bg || '')) PO.transparent = true;      // (a see-through background, a marking painted on the ground: drawn solid it came out a black box)
     const mat = opts.glow ? new THREE.MeshBasicMaterial({ map: tex, ...PO }) : new THREE.MeshLambertMaterial({ map: tex, ...PO });
@@ -350,6 +354,8 @@ export class Kit {
     if (late()) await breath(); this.flushInstances();
     this.mergeTexBoxes();
     if (late()) await breath(); this.zfixed = this.separateCoplanar();
+    // (its full-height boxes: walls that may hide what's behind them, once they've been tried: walls.js)
+    const tall = (this.boxRec || []).filter(r => r.max[1] - r.min[1] > 2.4 && r.min[1] < 0.3 && r.max[0] > r.min[0] && r.max[2] > r.min[2]).map(r => [0, 1, 2].map(a => r.max[a] - r.min[a]).concat([0, 1, 2].map(a => (r.max[a] + r.min[a]) / 2), 0)).concat(this.tallTurned || []);
     for (const r of this.boxRec || []) r.g = null;      // (only needed to fix the flicker above; kept the shapes alive)
     // contact shadows on the floor under the low furniture people walk round (tables, sofas, counters, bins)
     for (const b of this.blockers) { const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 ?? 2;
@@ -364,18 +370,19 @@ export class Kit {
     // keeps what's inside its rooms, what's outside and what's in between in patches of their own, so a patch never mixes
     // them (pub.js, sightlines.js: what can be seen from where))
     await this.putAway(null, true);
-    const cells = new Map(), c = new THREE.Vector3(), box = new THREE.Box3();
-    for (const p of this.parts) { if (late()) await breath();
+    const cells = new Map(), c = new THREE.Vector3(), box = new THREE.Box3(), ready = MODE.on === 2;      // (ready: a place that's saved: which patches there are, in order, comes with it: standin.js)
+    if (!ready) for (const p of this.parts) { if (late()) await breath();
       boxOf(p, box).getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, def = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs), key = this.cellKey ? this.cellKey(box, c, def, w) : def; (cells.get(key) || cells.set(key, []).get(key)).push(p); }
     let L = null;
-    if (this.bakeIn) { L = [];
+    if (this.bakeIn && !ready) { L = [];
       for (const [, list] of this.lamps || []) for (const [x, y, z, sz, fy] of list) L.push([x, y, z, fy ? 0.5 : THREE.MathUtils.clamp(sz * 8, 0.35, 1.2), 4.5]);
       L.push(...(this.bakeLamps || []));
       for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]); }
-    const bake = await bakePatches(this.boxRec || [], L, this.bakeIn, this.bakeSpec);
+    const bake = ready ? { finish() {} } : await bakePatches(this.boxRec || [], L, this.bakeIn, this.bakeSpec);
     this.parts = [];
+    if (ready) for (const [key, surf] of MODE.cells) { const g = new StandIn(surf ? ['position', 'normal', 'color', 'surf'] : ['position', 'normal', 'color'], true), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); }
     for (const [key, list] of cells) { if (late()) await breath();
-      const { g, surf, m: made } = layOut(list), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); bake.patch(g, made); cells.delete(key); }      // (the surface material if anything in the patch says what it's made of: surface.js. The shape's lists come with the baking, below)
+      const { g, surf, m: made } = layOut(list), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); bake.patch(g, made); cells.delete(key); if (MODE.on) { track(g); MODE.cells.push([key, surf]); } }      // (the surface material if anything in the patch says what it's made of: surface.js. The shape's lists come with the baking, below)
     putAwayDone();
     const tiled = (this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }));
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
@@ -390,7 +397,7 @@ export class Kit {
     const room = {
       name, big: true,
       colliders: this.colliders, shotWalls: this.shotWalls, blockers: this.blockers, spawns: this.spawns, bounds: this.bounds, seats: this.seats,
-      hemi, sun: dl, start, board, startFood,
+      hemi, sun: dl, start, board, startFood, tall,
       update(dt) {          // flickering lights (fires, candles)
         this.t = (this.t || 0) + dt;
         for (const L of lights) if (L.flicker) L.l.intensity = L.base * (1 - L.flicker * 0.5 + L.flicker * 0.5 * (Math.sin(this.t * 13) * 0.3 + Math.sin(this.t * 7.3) * 0.4 + Math.sin(this.t * 23) * 0.3));
@@ -634,7 +641,7 @@ function streetViewTex0(seed, day) {
 // looks run into darkens it a little. (The sums: bakecore.js. A whole level's are done by the crew: bakePatches, below)
 const boxList = (boxes) => { const B = new Float64Array(boxes.length * 6); boxes.forEach((b, i) => { B.set(b.min, i * 6); B.set(b.max, i * 6 + 3); }); return B; };
 export function bakeAO(parts, boxes, o = {}) {
-  if (!boxes.length) return;
+  if (!boxes.length || parts.every(g => g.isStandIn)) return;
   const B = CORE.baker({ ...o, boxes: boxList(boxes) });
   for (const g of parts) { const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (P && N && C) B.ao(P.array, N.array, C.array, [P.count]); }
 }

@@ -1,4 +1,4 @@
-// ROCKET SALAD: THE BOTS (docs/salad.md). What somebody with nobody at the wheel does: looks where the tomato's going to be (m.path), and whose it is; goes round
+// ROCKET LEAGUE: THE BOTS (docs/salad.md). What somebody with nobody at the wheel does: looks where the ball's going to be (m.path), and whose it is; goes round
 // behind it and through it at their goal, or stays back, or fills up. What comes out is what a person would press: { x, y, gas, boost, jump, slide }. No three.js, no page
 import { LEVELS, bend } from './data.js';
 const { abs, min, max, sqrt, atan2, PI, sign } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = (a, b) => sqrt(a * a + b * b), wrap = (a) => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
@@ -26,7 +26,7 @@ function steer(c, x, z, want, lv, boost) { const I = OUT, a = wrap(atan2(x - c.x
   I.gas = v < w - 0.5 ? 1 : v > w + 2.5 ? -1 : 0; I.boost = boost && c.boost > 0 && abs(a) < 0.22 && v < w - 1.5 && v < 22.4 && c.on ? 1 : 0; return a; }
 
 // nothing puts a car the right way up in the air but its driver: over onto its wheels for whatever's under it, and it's let go just before it lands. On its roof: jump, and the pedal
-function level(m, c) {
+export function level(m, c) {
   const I = OUT, u = c.u, r = c.r, f = c.f; I.gas = 1; if (c.touch && c.air > 0.4 && c.u[1] < -0.2) { I.jump = c.lj ? 0 : 1; return I; } const d = c.near, b = d < 5 ? 1 - d / 5 : 0; let x = c.n0[0] * b, y = 1 - b + c.n0[1] * b, z = c.n0[2] * b; const l = sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l;
   const X = u[1] * z - u[2] * y, Y = u[2] * x - u[0] * z, Z = u[0] * y - u[1] * x, up = u[0] * x + u[1] * y + u[2] * z; let ro = X * f[0] + Y * f[1] + Z * f[2], pi = X * r[0] + Y * r[1] + Z * r[2]; if (up < 0) ro = ro < 0 ? -1 : 1; const wo = c.wx * f[0] + c.wy * f[1] + c.wz * f[2], wp = c.wx * r[0] + c.wy * r[1] + c.wz * r[2];
   I.y = clamp(pi * 3 - wp * 0.5, -1, 1); if (abs(ro) > 0.12 && (d > 0.5 || up < 0.5)) { I.slide = 1; I.x = clamp(ro * 2 - wo * 0.35, -1, 1); } return I;

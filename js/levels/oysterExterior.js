@@ -11,14 +11,14 @@
 // of it: a side door with a maroon sign, a black railing, a white sign board. All the way round (front, sides and
 // back) the same: brick below, black boarding above, orange tiles on top.
 // Everything here is outside the building or above its ceiling, so the inside is just as it was.
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { part } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex } from './kit.js';
 import { bev, turned } from './surface.js';
 import { late, breath } from '../breath.js';
 
-let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+let sd = 11; onReseed(() => { sd = 11; hs = 7; }); const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 
 // ---- textures (each covers 1.2m square of wall / roof), each with its relief: a normal map drawn from a height
 // picture made in the same pass (the same bricks, boards and tiles), hung on the picture as userData.nrm so every

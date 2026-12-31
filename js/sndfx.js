@@ -55,7 +55,7 @@ export const FX = {
     const grp = this.grp;
     // the guns' material (js/weapons): the level's reflections at full strength, its shader built while the level loads, and
     // every gun's model made beforehand (js/gunsahead.js) (nobody's first sight of a gun builds it mid-round)
-    setWeaponEnv(envTex(), 1); grp.add(weaponWarmProbe()); gunsAhead(firstGuns());
+    setWeaponEnv(envTex(), 1); grp.add(weaponWarmProbe()); this.gunsFirst();
     // the bits (a puff when a shot lands, a burst when someone's hit or goes down): one instanced mesh, coloured each
     this.bitM = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.028), new THREE.MeshBasicMaterial({ color: 0xffffff }), N_BITS); this.bitM.count = 0; this.bitM.frustumCulled = false; this.bitM.name = 'sd bits'; this.bitM.setColorAt(0, _c.set(1, 1, 1)); grp.add(this.bitM); this.bits = [];
     // the marks on the walls and floor: one instanced mesh of splats, the oldest painted over first
@@ -76,6 +76,7 @@ export const FX = {
     // what goes off (THE BOMB, rockets, grenades: js/sndblast.js), made now and kept
     this.initBlasts();
   },
+  gunsFirst() { gunsAhead(firstGuns()); },      // (GUN GAME's in its own order: js/gungame.js)
   // a tracer from a to b: a glowing streak flying along it, thinner for your own (the sniper's and the battle rifle's
   // leave a vapour trail hanging in the air too)
   tracer(a, b, G, mine) {

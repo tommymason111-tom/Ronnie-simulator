@@ -6,6 +6,8 @@
 //              finished game is: gone after sweepNow, and how many rounds and how long it took. Three in a row
 //   remade     a list that can be worked out again: kept till it's been sent to the chip, dropped a while after the last who asked, made again the
 //              same for the next, never dropped under somebody using it, and never once somebody's put their own in
+//   out of another  a list read out of a longer one it's the start of: the same to the bit, asked for or copied (a few places moved, a hair out
+//              everywhere, a minus nought); one that's nothing like it left alone; somebody's own put in stays
 //   held       an old world something still holds: sweepNow gives up, quickly, rather than going on for ever
 // and for the log, not a pass or a fail: whether the browser would have swept by itself in 3 seconds, and the other way of asking
 import { launch, newPage, checker, sleep, BROWSER } from './lib/game.mjs';
@@ -26,6 +28,12 @@ export default async function () {
     C.ok(L.n1 === 8e6 && L.a1 === 0 && L.again === 0, `a list let go of is still there: ${JSON.stringify(L)}`);
     C.ok(L.n2 === 8e6 && L.a2 === 0, `a list let go of the older way is still there: ${JSON.stringify(L)}`);
     C.ok(L.n3 >= 512 * 512 * 4 && L.cv === 0 && L.bm === 0 && L.none === 0, `a canvas or a picture let go of is still there: ${JSON.stringify(L)}`);
+    const Q = await p.evaluate(async () => { const { readFrom } = await import('./js/letgo.js'), T = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'), big = Float32Array.from({ length: 90000 }, (_, i) => Math.sin(i * 1.7)), N = 60000, bad = [], saved = {};
+      const same = (a, b) => { const x = new Uint32Array(a.buffer, a.byteOffset, a.length), y = new Uint32Array(b.buffer, b.byteOffset, b.length); return x.length === y.length && x.every((v, i) => v === y[i]); };
+      for (const [what, f] of Object.entries({ same: () => {}, few: (o) => { for (let i = 0; i < N; i += 20) o[i] = i; }, hair: (o, w) => { for (let i = 0; i < N; i++) w[i] += i % 5 - 2; for (let i = 0; i < N; i += 30) o[i] = -0; }, all: (o) => o.fill(7) })) {
+        const own = big.slice(0, N); f(own, new Uint32Array(own.buffer)); const at = new T.BufferAttribute(own.slice(), 3), was = at.array; saved[what] = readFrom(at, big); const c = at.clone(); if (!same(at.array, own) || !same(c.array, own) || c.array === at.array || c.count !== at.count || c.itemSize !== 3) bad.push(what); if ((at.array === was) !== (what === 'all')) bad.push(what + ' let go of'); }
+      const at = new T.BufferAttribute(big.slice(0, N), 3); readFrom(at, big); at.array = new Float32Array(9); if (at.array.length !== 9 || at.clone().array.length !== 9) bad.push('their own put in'); return { bad, saved }; });
+    console.log(`  letgo ${BROWSER}: read out of another ${JSON.stringify(Q.saved)}`); C.ok(!Q.bad.length, 'read out of another, not right: ' + Q.bad.join(', ')); C.ok(Q.saved.same === 240000 && Q.saved.few > 200000 && Q.saved.hair > 150000 && !Q.saved.all, 'read out of another, saved: ' + JSON.stringify(Q.saved));
     const M = await p.evaluate(async () => { const { remade } = await import('./js/letgo.js'), rest = (t) => new Promise(r => setTimeout(r, t)), out = {}; let made = 0;
       const make = () => { made++; return Float32Array.from({ length: 300 }, (_, i) => Math.sin(i)); }, at = { array: make(), count: 100, onUploadCallback() {} }; remade(at, make, 60); out.bytes = at.array.length;
       await rest(250); out.unsent = at.held(); at.onUploadCallback(); const mine = at.array; await rest(300); out.sent = at.held(); out.mine = mine.length; const again = at.array; out.same = again !== mine && again.every((x, i) => x === mine[i]); out.made = made;

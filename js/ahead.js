@@ -9,7 +9,8 @@ import { after, isIn } from './breath.js';
 
 // the game's own code, asked for once; if it can't be got (no signal), again in a moment
 let game = null; const nap = (ms) => new Promise(r => setTimeout(r, ms));
-export const theGame = () => game || (game = (async () => { for (let n = 0; ; n++) try { return await import('./main.js'); } catch (e) { if (n >= 8) throw e; await nap(1000 * (n + 1)); } })());
+// (old and new files mixed: asking again gets the same answer, so the newest page is put on there and then, index.html)
+export const theGame = () => game || (game = (async () => { for (let n = 0; ; n++) try { return await import('./main.js'); } catch (e) { if (window.__mixed) window.__mixed(e && e.message); if (n >= 8) throw e; await nap(1000 * (n + 1)); } })());
 
 // (window.__straight: no title this time, a link straight into a game or a test room, and nothing to wait for. Else breath.js has put
 // 'the title' and 'the pages' in the queue as it was loaded, before anybody could ask)

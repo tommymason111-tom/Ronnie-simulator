@@ -269,5 +269,5 @@
   const spot = (m, side, who) => CAST[m][side].map(c => who === 'joe' && c[0] === 'tommy_pint' ? ['joe_burger', c[1], c[2]] : c);
   const people = (S, m, who) => S.people(spot(m, S.W > S.H ? 'wide' : 'tall', who).map(c => [...c, { k: 1.08 }]));
   const cast = (m, who) => [...new Set([...spot(m, 'wide', who), ...spot(m, 'tall', who)].map(c => c[0]))];
-  window.PLACES.pub = { title: 'THE OYSTERFLEET · THE WHOLE SQUAD', hint: { day: 'Lewis has a mate who knows a guy.', dusk: 'Ethan is mid FIFA rage. Give him a minute.' }, icon: 'pint', draw, high, people, cast };
+  window.PLACES.pub = { title: 'THE OYSTERFLEET · THE WHOLE SQUAD', hint: { day: 'Lewis has a mate who knows a guy.', dusk: 'Ethan is mid FIFA rage. Give him a minute.' }, icon: 'pint', draw, high, people, cast, building: pub };      // (building: the whole pub from a frame of its own, for the car football's car park, bowloyster.js)
 })();

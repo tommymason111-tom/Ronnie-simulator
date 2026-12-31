@@ -69,6 +69,9 @@ while the game is open (online = heard from in the last 45s). Only friends see y
 online, once per 30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies
 are capped (1.5KB, 4KB for the trophies, 30KB for a photo). Tests: `tests/friends.test.mjs`, `tests/username.test.mjs`.
 
+**The 5-A-SIDE kit (deployed 2026-12-28, 10:55 UTC):** `{ a: 'kit', kit?, at? }` keeps your team's kit with your username: seven small values, checked, the newest change kept and
+sent back, 60 an hour. The heartbeat says `kit: 1`; until it does the game keeps the kit on the phone only and never asks (`js/fives/teamkit.js` `sync`). Tests: `tests/friends.test.mjs`.
+
 ## Mode locks (`/locks`)
 
 `GET /locks` returns `{"locked":[...]}`, the games locked for everyone (the game's `js/menu.js` `RSLocks` reads it, and falls
@@ -106,6 +109,38 @@ is the one in the room) and they have a username; 45 s apart on each device and 
 (ties share it); `stats` gives anyone's page (by `id` or `u`, yours with neither); 40 a minute per player. No streaks, no
 rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
 and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
+
+## DEPLOYED 2026-12-28, 15:31 UTC: GUN GAME's numbers and boards (the owner: "yes update gun game", 2026-12-28)
+
+What ran before was the repo's copy at d89471178 byte for byte, and what runs now is this folder's `worker.js` byte for byte. Same bindings and keys, no migration, nobody on in the forty minutes before. Checked after: `/`, `/locks`, `/crashes`, and `/fr`'s boards (`gg_w`, `gg_k`, `gg_bt` answer, a made-up one is refused). For a few seconds after it goes up the friends room still answers as the old one: ask again before worrying.
+- `welcome` says `gungame: 1` and `/fr`'s heartbeat `rec: 4` (it was 3). The game sends nothing for GUN GAME to a server that doesn't say so (`js/progress.js` `SINCE`); live's 2.31.536 only looks for `rec` being there at all
+- match results for `gungame`, capped a match; four numbers in each player's own record (`ggp ggw ggs ggb`); three boards, `gg_w`, `gg_k`, `gg_bt`
+**Rollback:** the same upload with `git show d89471178:server/worker.js`.
+
+## DEPLOYED 2026-12-28, 10:55 UTC: the 5-A-SIDE kit kept with the username (the owner said "Yes", 2026-12-28)
+
+What ran before was the repo's copy at 6d0da0046 byte for byte, and what runs now is this folder's `worker.js` byte for byte. Same bindings and keys, no migration, nobody on in the half hour before. Checked after: `/`, `/fr` (`a: 'kit'` answers, rubbish is refused), two boards, `/locks`, `/crashes`.
+One new request, `/fr` `{a: 'kit', kit?, at?}` (60 an hour a player; the newest change is kept, in the player's own record), and the heartbeat says `kit: 1`. Older games ask for neither.
+**Rollback:** the same upload with `git show 6d0da0046:server/worker.js`.
+
+## DEPLOYED 2026-12-28, 05:16 UTC: ROCKET LEAGUE's numbers and boards, and matches played on your own (the owner said "Yes", 2026-12-28)
+
+What ran before was the repo's copy at b9eb221c1 byte for byte, and what runs now is this folder's `worker.js` byte for byte. Same bindings and keys, no migration, nobody on in the half hour before. Checked after: `/`, `/fr` (`rec: 3`), `/locks`, `/crashes`, and all five new boards and 5-a-side's answer.
+**Rollback:** the same upload with `git show b9eb221c1:server/worker.js`.
+
+What changes in `worker.js`, and nothing else does:
+- a room's `welcome` says `salad: 1`; `/fr`'s heartbeat says `rec: 3` (it was 2). Older games read neither, or read 3 as "at least 2"
+- `STAT_CAP` takes `salad` from a room's host, cut to a match's most, by the same checks as every other game
+- `REC` takes nine more numbers in each player's own record (`sbp sbw sbg sba sbs sbd sbv sbb sbq`), at the same kind of speed limit
+- five boards more: `sb_w`, `sb_gl`, `sb_sv`, `sb_dm`, `sb_b`
+- **`OWN`: 5-A-SIDE's and ROCKET LEAGUE's matches played alone count.** No new request: the server follows the player's own record (`r:<id>`, signed in, each batch counted once), and what's shown
+  is the higher of that and what rooms have said, so a match both of them saw is one match. 40 matches a day for each game, one every 90 s at the fastest, no more wins than matches, a most per match for the rest (`OWN_CAP`).
+  5-a-side played alone before this comes over by itself, once, because those matches are in the record already. ALL GAMES' wins go up with it
+
+**What's stored:** `s:<id>` gets one more part, `o` (under 900 bytes for the lot), beside `m`, which is never rewritten; `r:<id>` gets the nine numbers. Nothing's converted or deleted, no new bindings, no migration.
+**Going back:** the same upload with the file as it is live now. Tried here, new to old to new over the same storage: the old one ignores `o`, keeps it and the nine numbers when it writes, and its boards are what they were.
+**What it can't stop:** somebody who takes the game apart can claim 40 believable matches a day for their own name. Nobody else was there to say otherwise. They can't touch anybody else's.
+Checked here only: `STATS_ONLY=server,own node run.mjs stats`, `TR=server node run.mjs trophies`, `node run.mjs server`.
 
 ## DEPLOYED 2026-12-24, 19:21 UTC: 5-a-side's numbers and boards (the owner said "Update whatever is needed", 2026-12-24)
 

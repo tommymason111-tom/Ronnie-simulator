@@ -10,6 +10,7 @@ export const TYPES = { '.js': 'application/javascript', '.mjs': 'application/jav
 // BROWSER=firefox or webkit (Safari's engine, as on every iPhone) runs the same tests in those instead of Chromium
 export const BROWSER = process.env.BROWSER || 'chromium';
 export async function launch({ args = [] } = {}) {
+  if (process.env.AUTOPLAY) args = [...args, '--autoplay-policy=no-user-gesture-required'];      // (AUTOPLAY=1: sound without a tap first, as Safari's engine has it here)
   if (BROWSER === 'firefox') return firefox.launch({ headless: !process.env.HEADED, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 } });      // (headless Firefox has no WebGL on Linux: run it on a virtual screen, HEADED=1 under xvfb-run)
   if (BROWSER === 'webkit') return warmWebKit(await webkit.launch());
   // (and no way out of this machine for the browser itself: newPage's own blocking lives in this process, so a run cut off part-way
@@ -37,13 +38,16 @@ async function warmWebKit(b) {
 export const VR_ON = process.env.VR === '1' || /export const VR_ENABLED = true/.test(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'));
 export function vrSkip(name) { if (VR_ON) return false; console.log(`skip ${name}: VR disabled (config VR_ENABLED is false; VR=1 runs it with the rs_vr dev toggle)`); return true; }
 // a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes (and its __crashNotes in page.notes)
-export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false, oldmenu = false } = {}) {
+export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false, oldmenu = false, late = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
   const page = await ctx.newPage(); page.errors = []; page.crashes = []; page.notes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
   if (!warm) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nowarm', '1'); } catch (e) {} });
+  if (!late) await page.addInitScript(() => { window.__castNow = true; });      // (late: true = the squad comes in as it does for a player, whoever's in the first picture and then the rest, js/latecomers.js. Every other test wants them all there from the off)
+  // (BUSY_MS=250: a machine as slow at drawing as GitHub's, on this one: from when BUSY_AT's on the page (.dd, DYLAN'S DINGERS) every picture keeps the page itself busy that long, so taps are heard late and nothing's on time)
+  if (process.env.BUSY_MS) await page.addInitScript(([ms, at]) => { const q = window.requestAnimationFrame.bind(window); (function f() { if (document.querySelector(at)) { const t = performance.now(); while (performance.now() - t < ms); } q(f); })(); }, [+process.env.BUSY_MS, process.env.BUSY_AT || '.dd']);
   if (process.env.RS_SS) await page.addInitScript((kv) => { try { for (const p of kv.split(',')) { const [k, v] = p.split('='); sessionStorage.setItem(k, v); } } catch (e) {} }, process.env.RS_SS);      // (RS_SS=rs_x=0,rs_y=1: switches for A/B runs)
   // (RS_SEED=7: the page's Math.random from a seed, so two runs draw the same squad, spawns and spread: what still differs between them is real time, a file arriving sooner or later)
   if (process.env.RS_SEED) await page.addInitScript((seed) => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.env.RS_SEED);
@@ -64,7 +68,7 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
   page.aborted = new Set();
   const unfinished = (t) => { const m = /at (\S+)\. \(Reason: CORS request did not succeed\)|Fetch API cannot load (\S+) due to access control checks\./.exec(t), u = m && (m[1] || m[2]);
     return !!u && (page.aborted.has(u) || (!!m[2] && /^http:\/\/(game\.local|localhost:\d+)\//.test(u))); };
-  page.on('pageerror', e => { if (!(e.name && unfinished(e.name + ':/' + e.message))) page.errors.push('pageerror: ' + e.message); });
+  page.on('pageerror', e => { if (!(e.name && unfinished(e.name + ':/' + e.message))) page.errors.push('pageerror: ' + e.message + (String(e.stack || '').split('\n').slice(1, 5).map(l => (l.match(/[\w.]+\.js[^)]*/) || [''])[0].replace(/\?v=[^:]*/, '')).filter(Boolean).map(l => ' < ' + l).join(''))); });
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t) && !unfinished(t)) page.errors.push('console: ' + t.slice(0, 300)); });
   await page.route('**/*', async (r) => {
     const u = r.request().url(); let f = null;
@@ -98,6 +102,11 @@ export async function startGame(page, { place = 'pub', mode = 'roam', dev = fals
   await page.waitForTimeout(1500);
 }
 export const sleep = (t) => new Promise(r => setTimeout(r, t));
+// another size, and the page has caught up with it: the window, the page inside it, its own resize, and two pictures drawn since. (A fixed wait wasn't enough on a slow machine: things were measured where the last size had left them)
+export async function sized(p, w, h) {
+  await p.setViewportSize({ width: w, height: h }); await p.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h && document.documentElement.clientWidth === w, [w, h], { timeout: 6000, polling: 30 }).catch(() => {});
+  const two = () => p.evaluate(() => new Promise(r => { const t = setTimeout(r, 3000); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); })); await two(); await p.evaluate(() => { dispatchEvent(new Event('resize')); }); await two();
+}
 // little assertion helper: collects failures instead of stopping at the first
 export function checker(name) { const fails = []; return { ok(cond, msg) { if (!cond) { fails.push(msg); if (process.env.SAY) console.log('   x ' + msg); } }, fails, name }; }      // (SAY=1: said as it happens, for a run that's cut off)
 

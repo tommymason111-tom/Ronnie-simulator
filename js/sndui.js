@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { track } from './awards.js';
+import { endLine } from './rivals.js';
 import { rr, txt } from './impgames.js';
 import { MapView } from './minimap.js';
 import { svg } from './menuart.js';
@@ -15,6 +16,8 @@ import { viewW, viewH } from './perf.js';      // (the screen's size without a l
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, gunArtHere, money, TEAMS, SDW } from './sndkit.js';
 import { artReady, ART_W, ART_H } from './gunsahead.js';
 import { myCamo } from './camos.js';
+import { opening } from './band.js';      // (the big words: YOU'RE OUT, ROUND WON, THE BOMB'S DOWN)
+import { HUD_CSS, Board, KillPlate, Small, withA, plain } from './sndhud.js';      // (the scoreboard, who you got, the small messages)
 import { SHOP, gunSheet, gunTraits } from './sndshop.js';      // (the shop's showcase, and a gun's numbers)
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
@@ -70,14 +73,6 @@ body.sd-touch #sd-ui button i { display: none; }
 #sd-hp { position: fixed; left: 50%; bottom: max(10px, calc(env(safe-area-inset-bottom) - 4px)); transform: translateX(-50%); z-index: 44; display: none; align-items: center; gap: 5px; pointer-events: none; font: 900 12px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; } body.snd.flat #sd-hp.on { display: flex; } body.sd-scoped #sd-hp { visibility: hidden; }      /* (on an iPhone's bottom inset it steps up as far as the buttons over it do, #sd-ui's max(14px, inset): '+ 6px' put it 10px higher, onto GUNS) */
 #sd-hp s { display: block; width: min(26vw, 120px); height: 8px; border-radius: 5px; background: rgba(0,0,0,0.55); border: 2px solid #fff; overflow: hidden; text-decoration: none; } #sd-hp s u { display: block; height: 100%; background: #a8d08d; } #sd-hp.low s u { background: #ff3b3b; }
 #sd-ammo u { position: absolute; left: 0; bottom: 0; height: 4px; background: #a8d08d; width: 0; } @keyframes sdshake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-#sd-top { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 50px); transform: translateX(-50%); z-index: 44; display: none; flex-direction: column; align-items: stretch; gap: 4px; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; max-width: 60vw; }
-body.snd.flat #sd-top { display: flex; } #sd-top .bar { display: flex; align-items: stretch; height: 40px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(240,180,64,.85); background: linear-gradient(180deg, rgba(34,53,138,.96), rgba(6,10,34,.96)); box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,243,214,.12); pointer-events: auto; touch-action: none; cursor: pointer; }
-#sd-top .tm { width: auto; height: auto; margin: 0; border-radius: 0; box-shadow: none; vertical-align: baseline; position: relative; display: flex; align-items: center; gap: 3px; padding: 0 8px; font-size: 24px; min-width: 44px; flex: 1; white-space: nowrap; justify-content: center; text-shadow: 0 2px 0 rgba(0,0,0,.45); } #sd-top .tm.R { background: linear-gradient(180deg, #ff8a5a, #ff5a3d 55%, #d8402a); } #sd-top .tm.B { background: linear-gradient(180deg, #6cc0ff, #3da5ff 55%, #2a7fd8); }
-#sd-top .tm .rsi { font-size: 15px; opacity: .9; } @media (max-width: 480px) { #sd-top .tm .rsi { display: none; } } #sd-top .tm.lead::after { content: ""; position: absolute; inset: 3px; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(255,243,214,.75); }
-#sd-top .tm.pop { animation: sdtmpop .5s cubic-bezier(.2,1.8,.4,1); } @keyframes sdtmpop { 40% { transform: scale(1.25); } }
-#sd-top .mid { flex: none; display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; padding: 0 8px; text-align: center; min-width: 74px; } #sd-top .mid small { display: block; font: 900 7.5px Arial, sans-serif; letter-spacing: .08em; color: #f0b440; white-space: nowrap; margin-top: 1px; } #sd-top .mid b { font-size: 19px; line-height: 1; font-variant-numeric: tabular-nums; } #sd-top .mid.bomb b { color: #ff3b3b; animation: sdblink .5s infinite alternate; } #sd-top .mid.hurry b { color: #ff9f1c; }
-@keyframes sdblink { to { opacity: 0.45; } }
-#sd-top .pips { display: flex; justify-content: space-between; gap: 8px; padding: 0 2px; font-size: 9px; } #sd-top .pips span { display: flex; gap: 3px; } #sd-top .pips i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #fff3d6; display: inline-block; box-shadow: 0 1px 0 #000; } #sd-top .pips .R i { background: #ff5a3d; } #sd-top .pips .B i { background: #3da5ff; } #sd-top .pips i.x { background: #333 !important; border-color: #777; opacity: 0.6; }
 #sd-note .role { font-size: 11px; padding: 2px 10px; border-radius: 10px; background: rgba(8,10,22,0.8); white-space: nowrap; } #sd-note .role.att { color: #ff9f1c; } #sd-note .role.def { color: #4fc3ff; } #sd-note .role.dead { color: #9fb3d9; }
 #sd-cross { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 41; pointer-events: none; display: none; } body.snd.flat #sd-cross.on { display: block; }
 #sd-cross .t { position: absolute; background: #fff; box-shadow: 0 0 2px #000, 0 0 1px #000; } #sd-cross .t.u, #sd-cross .t.d { width: 2px; height: 9px; left: -1px; } #sd-cross .t.l, #sd-cross .t.r { width: 9px; height: 2px; top: -1px; }
@@ -97,33 +92,18 @@ body.snd.flat #sd-top { display: flex; } #sd-top .bar { display: flex; align-ite
 #sd-dead { position: fixed; inset: 0; pointer-events: none; z-index: 39; opacity: 0; transition: opacity .6s; background: linear-gradient(rgba(40,40,60,0.15), rgba(10,10,20,0.35)); filter: grayscale(1); } #sd-dead.on { opacity: 1; }
 #sd-prog { position: fixed; left: 50%; top: 77%; transform: translate(-50%, -50%); z-index: 46; display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; font: 900 14px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 2px 3px #000; }
 #sd-prog.on { display: flex; } #sd-prog .ring { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(#a8d08d var(--k, 0%), rgba(0,0,0,0.6) 0); display: flex; align-items: center; justify-content: center; border: 3px solid #fff; } #sd-prog .ring b { font-size: 24px; font-weight: normal; }
-#sd-pop { position: fixed; left: 50%; top: calc(30vh - 26px); transform: translateX(-50%); z-index: 47; pointer-events: none; font: 900 14px "Arial Black", Arial, sans-serif; text-shadow: 0 2px 4px #000, 0 0 2px #000; opacity: 0; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; } #sd-pop.on { animation: sdpop 1.6s ease-out forwards; }
-@keyframes sdpop { 0% { opacity: 0; transform: translateX(-50%) scale(0.6); } 5% { opacity: 1; transform: translateX(-50%) scale(1.08); } 14% { transform: translateX(-50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-18px); } }
-#sd-multi { position: fixed; left: 50%; top: calc(30vh - 52px); transform: translateX(-50%); z-index: 47; pointer-events: none; font: 900 20px "Arial Black", Arial, sans-serif; color: #f0b440; text-shadow: 0 3px 0 #b33, 0 0 12px rgba(255,80,0,0.7); opacity: 0; white-space: nowrap; } #sd-multi.on { animation: sdpop 2s ease-out forwards; }
-#sd-count { position: fixed; left: 50%; top: calc(30vh - 36px); transform: translate(-50%, -50%); z-index: 62; pointer-events: none; font: 900 56px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,0.5), 0 0 24px #ff9f1c; opacity: 0; } #sd-count.on { animation: sdcount .9s ease-out forwards; }
+#sd-count { position: fixed; left: 50%; top: max(calc(30vh - 36px), calc(var(--ly, 0px) + 60px), var(--lb, 0px)); transform: translate(-50%, -50%); z-index: 62; pointer-events: none; font: 900 56px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,0.5), 0 0 24px #ff9f1c; opacity: 0; } #sd-count.on { animation: sdcount .9s ease-out forwards; }
 @keyframes sdcount { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); } }
-#sd-left { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 50px); z-index: 43; display: none; flex-direction: column; gap: 3px; align-items: flex-start; pointer-events: none; max-width: calc(29vw - 8px); font: 900 10px "Arial Black", Arial, sans-serif; color: #fff; }
-body.snd.flat #sd-left { display: flex; } body.snd #chat-log { max-width: 27vw !important; }      /* (the chat lines keep to the left edge: the middle stays clear) */ body.sd-splash-on #sd-left, body.sd-splash-on #mm-mini, body.sd-picking #sd-left, body.sd-scoped #sd-left { visibility: hidden; }
-@media (max-aspect-ratio: 1/1) { body.compact-ui #sd-left { top: calc(max(10px, env(safe-area-inset-top)) + 116px); } }      /* (an upright phone: the notes go under the score bar, which needs the width) */
+#sd-left { position: fixed; left: max(8px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); z-index: 43; display: none; flex-direction: column; gap: 3px; align-items: flex-start; pointer-events: none; max-width: calc(29vw - 8px); font: 900 10px "Arial Black", Arial, sans-serif; color: #fff; }
+body.snd.flat #sd-left { display: flex; } body.snd #chat-log { max-width: 27vw !important; }      /* (the chat lines keep to the left edge: the middle stays clear) */ body.sd-picking #sd-left, body.sd-scoped #sd-left { visibility: hidden; }
 #sd-note { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; max-width: 100%; } #sd-note span { font-size: 10px !important; padding: 2px 8px !important; max-width: 100%; box-sizing: border-box; white-space: normal !important; word-break: keep-all; overflow-wrap: normal; line-height: 1.25; }      /* (a note too wide for the column goes onto a second line at a space: never cut off with ..., never split mid-word) */ #sd-note span.role.dead { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
 #sd-feed { position: fixed; right: max(12px, calc(env(safe-area-inset-right) + 4px)); top: 170px; z-index: 43; display: none; flex-direction: column; gap: 2px; align-items: flex-end; pointer-events: none; font: 900 9px "Arial Black", Arial, sans-serif; color: #fff; max-width: calc(30vw - 16px); } body.snd.flat #sd-feed { display: flex; } body.sd-picking #sd-feed, body.sd-scoped #sd-feed { visibility: hidden; } #sd-feed > div { max-width: calc(30vw - 8px) !important; box-sizing: border-box; min-width: 0; }
 @media (orientation: portrait) { #sd-feed { max-height: max(30px, calc(30vh - 172px)); overflow: hidden; } }      /* (an upright phone: never into the middle of the screen, where the round's banner is; main.js layout sets it from where the feed is put) */
 #sd-feed div { background: rgba(8,10,22,0.78); border-radius: 8px; padding: 3px 8px; overflow-wrap: anywhere; text-align: right; max-width: 100%; transition: opacity .8s; } #sd-feed div.me { border: 2px solid #f0b440; } #sd-feed div.old { opacity: 0; } #sd-feed .R { color: #ff8a70; } #sd-feed .B { color: #7cc4ff; } #sd-feed small { font-size: 10px; opacity: 0.85; }
-#sd-splash { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 96px); transform: translateX(-50%); max-height: calc(30vh - 100px); overflow: hidden; z-index: 48; pointer-events: none; text-align: center; font-family: "Arial Black", Arial, sans-serif; display: none; width: min(560px, 90vw); }
-@media (max-aspect-ratio: 1/1) and (max-width: 700px) { #sd-splash .imgs, #sd-splash .mvp, #sd-splash .rec, #sd-splash .hist, #sd-splash p.sm { display: none !important; } #sd-splash > div { padding: 4px 10px !important; border-width: 3px !important; } #sd-splash h1 { font-size: 20px !important; } #sd-splash p { font-size: 11px !important; margin: 1px 0 !important; } }
-#sd-splash.on { display: block; animation: sdsplash .4s cubic-bezier(.2,1.5,.4,1); } #sd-splash > div { background: rgba(8,10,22,0.86); border: 4px solid currentColor; border-radius: 22px; padding: 14px 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
-#sd-splash h1 { margin: 2px 0; font-size: clamp(22px, 6.5vw, 40px); line-height: 1.05; } #sd-splash p { margin: 4px 0; color: #fff; font-size: 14px; } #sd-splash p.sm { font-size: 12px; color: #c3cad6; } #sd-splash .sc { font-size: 34px; color: #fff; }
-#sd-splash .imgs img { width: 54px; height: 54px; border-radius: 50%; border: 3px solid #fff; margin: 4px; object-fit: cover; background: #222; }
-#sd-splash .hist { display: flex; justify-content: center; gap: 4px; margin: 4px 0; } #sd-splash .hist i { font-style: normal; font-size: 13px; width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; } #sd-splash .hist i.R { background: #ff5a3d; } #sd-splash .hist i.B { background: #3da5ff; }
-#sd-splash .mvp { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 6px auto 2px; padding: 6px 10px; border-radius: 14px; background: rgba(240,180,64,0.14); border: 2px solid #f0b440; max-width: 100%; box-sizing: border-box; } #sd-splash .mvp img { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #f0b440; object-fit: cover; background: #222; flex: none; }
-#sd-splash .mvp div { text-align: left; min-width: 0; } #sd-splash .mvp b { display: block; color: #f0b440; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #sd-splash .mvp span { display: block; color: #fff; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#sd-splash .cash { color: #a8d08d; font-size: 15px; } #sd-splash .rec { display: grid; grid-template-columns: auto auto; gap: 2px 12px; justify-content: center; font-size: 12px; color: #fff; margin: 6px 0 2px; } #sd-splash .rec span:nth-child(odd) { color: #c3cad6; text-align: right; } #sd-splash .rec span:nth-child(even) { text-align: left; }
-@keyframes sdsplash { from { transform: translate(-50%, -50%) scale(0.5); opacity: 0; } }
 #sd-marks { position: fixed; inset: 0; pointer-events: none; z-index: 38; } #sd-marks div { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; font: 900 11px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; white-space: nowrap; }
 #sd-marks b { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: rgba(8,10,22,0.8); border: 2px solid #f0b440; color: #f0b440; font-size: 15px; } #sd-marks .bomb b { border-color: #ff3b3b; color: #fff; background: rgba(160,10,10,0.85); } #sd-marks .bomb.drop b { border-color: #ff9f1c; } #sd-marks .car b { width: 22px; height: 22px; font-size: 12px; border-color: #ff9f1c; }
 #sd-marks i { font-style: normal; font-size: 13px; line-height: 1; margin-bottom: -2px; } #sd-marks .off b { opacity: 0.85; }
 #sd-note .me { font-size: 11px; padding: 2px 10px; border-radius: 10px; color: #fff; white-space: nowrap; border: 2px solid #fff; } #sd-note .me.R { background: #ff5a3d; } #sd-note .me.B { background: #3da5ff; }
-body.sd-team-R #sd-top .bar { border-color: #ff5a3d; } body.sd-team-B #sd-top .bar { border-color: #3da5ff; } body.sd-team-R #sd-ammo { border-color: #ff5a3d; } body.sd-team-B #sd-ammo { border-color: #3da5ff; }
 #sd-cross.mate .t { background: #4fc3ff; } #sd-cross.mate .dot { background: #4fc3ff; } #sd-cross.foe .dot { background: #ff2020; box-shadow: 0 0 4px #f00; } #sd-cross .nf { position: absolute; left: 10px; top: 8px; font: 900 11px Arial, sans-serif; color: #4fc3ff; text-shadow: 0 1px 2px #000; white-space: nowrap; display: none; } #sd-cross.mate .nf { display: block; }
 #sd-scope { position: fixed; inset: 0; z-index: 39; pointer-events: none; display: none; --r: min(44vw, 40vh); background: radial-gradient(circle at center, rgba(120,200,255,0.06) 0, rgba(0,0,0,0) calc(var(--r) - 18px), rgba(0,0,0,0.55) calc(var(--r) - 4px), #000 var(--r)); } #sd-scope.on { display: block; }
 #sd-scope i { position: absolute; left: 50%; top: 50%; display: block; } #sd-scope .rg { width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%; box-shadow: inset 0 0 0 3px #111, inset 0 0 26px 10px rgba(0,0,0,0.7); }
@@ -133,7 +113,7 @@ body.sd-team-R #sd-top .bar { border-color: #ff5a3d; } body.sd-team-B #sd-top .b
 #sd-scope .tk { width: 1px; height: 1px; } #sd-scope .tk b { position: absolute; background: #000; } #sd-scope .rd { left: auto; right: 8px; top: auto; bottom: 46%; font: 900 11px monospace; color: rgba(255,255,255,0.75); }
 #sd-adot { position: fixed; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 2px solid rgba(255,59,59,0.9); box-shadow: 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,0,0,0.5); background: rgba(120,200,255,0.06); z-index: 41; pointer-events: none; display: none; box-sizing: border-box; }
 #sd-adot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #ff2020; box-shadow: 0 0 4px #ff2020; } #sd-adot.on { display: block; }      /* (aimed: a see-through sight, a thin ring and a red dot; the gun itself drops right down) */
-body.sd-scoped #sd-top, body.sd-scoped #sd-feed, body.sd-scoped #sd-ammo, body.sd-scoped #sd-ui .swap, body.sd-scoped #sd-ui .reload, body.sd-scoped #sd-ui .act, body.sd-scoped #sd-ui .guns, body.sd-scoped #sd-pop, body.sd-scoped #sd-multi, body.sd-scoped #sd-dir, body.sd-scoped .hud-top, body.sd-scoped #chat-log, body.sd-scoped #mp-chip, body.sd-scoped #btn-sprint, body.sd-scoped #btn-emote, body.sd-scoped #btn-crouch, body.sd-scoped #sd-mapb, body.sd-scoped #sd-mini, body.sd-scoped #sd-marks, body.sd-scoped #banner, body.sd-scoped .banner, body.sd-scoped #hint, body.sd-scoped #nextAttack, body.sd-scoped #net-stats { visibility: hidden !important; }
+body.sd-scoped #sd-top, body.sd-scoped #sd-feed, body.sd-scoped #sd-ammo, body.sd-scoped #sd-ui .swap, body.sd-scoped #sd-ui .reload, body.sd-scoped #sd-ui .act, body.sd-scoped #sd-ui .guns, body.sd-scoped #sd-pop, body.sd-scoped #sd-dir, body.sd-scoped .hud-top, body.sd-scoped #chat-log, body.sd-scoped #mp-chip, body.sd-scoped #btn-sprint, body.sd-scoped #btn-emote, body.sd-scoped #btn-crouch, body.sd-scoped #sd-mapb, body.sd-scoped #sd-mini, body.sd-scoped #sd-marks, body.sd-scoped #banner, body.sd-scoped .banner, body.sd-scoped #hint, body.sd-scoped #nextAttack, body.sd-scoped #net-stats { visibility: hidden !important; }
 body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, body.sd-scoped #stick, body.sd-scoped #menu-btn, body.sd-scoped #chat-btn, body.sd-scoped #vc-bar { opacity: 0.28 !important; }
 /* THE SHOP (2.31.358 on): the gun on its own in the middle, big, lit like a product shot (sndshop.js draws it on the
    game's canvas, which is lifted over the rest of the HUD while the shop's up: body.sd-shop3d), the round and its clock
@@ -146,7 +126,7 @@ body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, 
 @keyframes shin { from { opacity: 0; transform: translateY(6px); } }
 #sd-pick .pn { background: rgba(12,10,30,0.76); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.28); }
 body.sd-shop3d:not(.paused):not(.rc-on) #app canvas { position: fixed; left: 0; top: 0; z-index: 59; }
-body.sd-picking :is(#touch, #sd-hp, #sd-count, #sd-marks, #sd-left, #sd-pop, #sd-multi, #sd-prog, #sd-dir, #sd-splash:not(.scr), #mp-chip, #roster-pop, #chat-log, #vc-list) { visibility: hidden !important; }
+body.sd-picking :is(#touch, #sd-hp, #sd-count, #sd-marks, #sd-left, #sd-pop, #sd-prog, #sd-dir, #mp-chip, #roster-pop, #chat-log, #vc-list) { visibility: hidden !important; }
 #sd-pick .sa { position: fixed; left: 0; top: 0; width: 0; height: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); visibility: hidden; pointer-events: none; }      /* (the safe area, measured: layoutShop) */
 body.sd-pick-on #chat-box { z-index: 63; } body.paused #sd-pick, body.rc-on #sd-pick { display: none !important; }      /* (the READY card for a new game: the shop sat over its START and CANCEL on an upright phone) */
 /* the round: its number, your side and the score, what you're doing, the clock to LIVE and a bar running down */
@@ -215,16 +195,16 @@ body.sd-pick-on #chat-box { z-index: 63; } body.paused #sd-pick, body.rc-on #sd-
 #sd-teams h1 { margin: 0; font-size: clamp(26px, 8vw, 42px); color: #f0b440; } #sd-teams .vs { display: flex; gap: 12px; align-items: center; font-size: 15px; } #sd-teams .R { color: #ff5a3d; } #sd-teams .B { color: #3da5ff; } #sd-teams i { font-style: normal; color: #c3cad6; font-size: 12px; } #sd-teams p { margin: 0; font-size: 12px; color: #c3cad6; }
 @keyframes sdteams { to { transform: scale(1.12) rotate(-8deg); } }
 @media (max-width: 375px) and (max-aspect-ratio: 1/1) { #sd-ui { --F: 78px; --S: 52px; --R: 76px; } }      /* (a narrow upright phone, 360 wide: the SHOP button sat on the stick) */
-@media (max-width: 340px) and (max-aspect-ratio: 1/1) { #sd-ui { --F: 72px; --S: 48px; --R: 70px; } #sd-top .tm { padding: 0 6px; min-width: 40px; } #sd-top .mid small .bs { display: none; } }      /* (the 320-wide iPhone SE: RELOAD clear of EMOTE; the score bar's blue score was cut off, so no "· SHOP" (the button's showing)) */
-@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #sd-ui { --F: 74px; --S: 50px; --R: 70px; } #sd-top .tm { font-size: 14px; } }
+@media (max-width: 340px) and (max-aspect-ratio: 1/1) { #sd-ui { --F: 72px; --S: 48px; --R: 70px; } }      /* (the 320-wide iPhone SE: RELOAD clear of EMOTE) */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { #sd-ui { --F: 74px; --S: 50px; --R: 70px; } }
 #sd-board { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 58; display: none; width: min(640px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: hidden; box-sizing: border-box; padding: 8px 10px 10px; border-radius: 18px; background: rgba(8,10,22,0.93); border: 3px solid #fff; color: #fff; font-family: "Arial Black", Arial, sans-serif; pointer-events: none; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
 #sd-board.on { display: block; animation: sdbin .15s ease-out; } @keyframes sdbin { from { opacity: 0; transform: translate(-50%, -50%) scale(1.04); } } #sd-board .hd { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; } #sd-board .hd .R { color: #ff8a70; } #sd-board .hd .B { color: #7cc4ff; } #sd-board .hd small { font-size: 10px; color: #c3cad6; display: block; text-align: center; }
 #sd-board .hist { display: flex; justify-content: center; gap: 3px; margin: 4px 0 6px; flex-wrap: wrap; } #sd-board .hist i { font-style: normal; font-size: 11px; width: 20px; height: 20px; border-radius: 5px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; } #sd-board .hist i.R { background: #ff5a3d; } #sd-board .hist i.B { background: #3da5ff; } #sd-board .hist i.n { background: transparent; opacity: 0.35; }
 #sd-board table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; margin-top: 4px; } #sd-board th { font-size: 9px; color: #c3cad6; font-weight: 900; padding: 2px 0; text-align: center; } #sd-board th:first-child { text-align: left; padding-left: 4px; }
 #sd-board td { padding: 2px 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid rgba(255,255,255,0.08); } #sd-board td.n { text-align: left; padding-left: 4px; } #sd-board td.n img { width: 18px; height: 18px; border-radius: 50%; vertical-align: middle; margin-right: 4px; object-fit: cover; background: #222; }
 #sd-board tr.R td.n { color: #ffb0a0; } #sd-board tr.B td.n { color: #a8d8ff; } #sd-board tr.me td { background: rgba(240,180,64,0.16); } #sd-board tr.dead td { opacity: 0.5; } #sd-board .bt { font-size: 8px; background: #555; border-radius: 4px; padding: 0 3px; margin-left: 3px; vertical-align: middle; color: #fff; }
-body.sd-picking #sd-top, body.sd-picking #sd-ui, body.sd-picking #sd-feed, body.sd-picking .hud-top, body.sd-picking #sd-cross, body.sd-over #sd-top, body.sd-over #sd-ui, body.sd-over #sd-feed, body.sd-over #sd-cross, body.sd-over #sd-prog, body.sd-over #sd-pop, body.sd-over #sd-multi, body.sd-over #sd-count, body.sd-over #sd-splash, body.sd-over #sd-dir, body.sd-over #sd-vig, body.sd-over #sd-dead, body.sd-over #sd-scope, body.sd-over #sd-pick, body.sd-over #sd-board, body.snd.gameover #over { display: none !important; }
-#sd-end { position: fixed; left: 50%; top: max(64px, calc(env(safe-area-inset-top) + 58px)); transform: translateX(-50%); z-index: 46; display: none; flex-direction: column; gap: 6px; width: min(640px, calc(100vw - 16px)); max-height: calc(100% - max(64px, calc(env(safe-area-inset-top) + 58px)) - max(10px, env(safe-area-inset-bottom))); box-sizing: border-box; padding: 8px 10px 10px; border-radius: 18px; background: rgba(8,10,22,0.95); border: 3px solid #f0b440; color: #fff; font-family: "Arial Black", Arial, sans-serif; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+body.sd-picking #sd-top, body.sd-picking #sd-ui, body.sd-picking #sd-feed, body.sd-picking .hud-top, body.sd-picking #sd-cross, body.sd-over #sd-top, body.sd-over #sd-ui, body.sd-over #sd-feed, body.sd-over #sd-cross, body.sd-over #sd-prog, body.sd-over #sd-pop, body.sd-over #sd-count, body.sd-over #sd-dir, body.sd-over #sd-vig, body.sd-over #sd-dead, body.sd-over #sd-scope, body.sd-over #sd-pick, body.sd-over #sd-board, body.snd.gameover #over { display: none !important; }
+#sd-end { --et: max(64px, calc(env(safe-area-inset-top) + 58px)); position: fixed; left: 50%; top: var(--et); transform: translateX(-50%); z-index: 46; display: none; flex-direction: column; gap: 6px; width: min(640px, calc(100vw - 16px)); max-height: calc(100% - var(--et) - max(10px, env(safe-area-inset-bottom))); box-sizing: border-box; padding: 8px 10px 10px; border-radius: 18px; background: rgba(8,10,22,0.95); border: 3px solid #f0b440; color: #fff; font-family: "Arial Black", Arial, sans-serif; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
 body.sd-over.flat #sd-end { display: flex; animation: sdein .3s ease-out; } @keyframes sdein { from { opacity: 0; transform: translateX(-50%) scale(0.96); } }      /* (grows in from smaller: never past the screen edge) */ body.sd-over.sd-again #sd-end { display: none; }
 #sd-end .hd { text-align: center; } #sd-end .hd small { display: block; font-size: 10px; color: #c3cad6; letter-spacing: 1px; } #sd-end .hd h2 { margin: 0; font-size: clamp(20px, 6.4vw, 30px); line-height: 1.1; } #sd-end .hd .sc { font-size: 22px; }
 #sd-end .bd { overflow-y: auto; min-height: 0; flex: 0 1 auto; overscroll-behavior: contain; } #sd-end .bd .tt { font-size: 15px; padding: 4px 8px; margin-top: 6px; border-radius: 8px; text-align: left; display: flex; justify-content: space-between; } #sd-end .bd .tt.R { background: rgba(255,90,61,0.3); } #sd-end .bd .tt.B { background: rgba(61,165,255,0.3); }
@@ -235,13 +215,9 @@ body.sd-over.flat #sd-end { display: flex; animation: sdein .3s ease-out; } @key
 #sd-end .bts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } #sd-end .bts button { font: 900 clamp(13px, 3.8vw, 18px) "Arial Black", Arial, sans-serif; padding: 10px 16px; border-radius: 16px; border: 4px solid #111; background: #a8d08d; color: #111; box-shadow: 0 5px 0 rgba(0,0,0,0.4); cursor: pointer; max-width: 100%; }
 #sd-end .bts button.leave { background: #f0b440; } #sd-end .bts button.more { background: #455a64; color: #fff; border-color: #fff; font-size: 12px; padding: 8px 10px; } #sd-end .wait { font-size: 11px; color: #c3cad6; text-align: center; }
 /* the round's end and the death recap are screens: on a tablet or computer, the whole card in the middle, always inside the screen (smaller when it's short) */
-#sd-splash p.nx { color: #f0b440; font-size: 14px; letter-spacing: 1px; margin-top: 6px; } #sd-splash p.nx b { font-size: 1.5em; }
-@media (min-aspect-ratio: 1/1), (min-width: 701px) { #sd-splash.scr { top: 50%; transform: translate(-50%, -50%); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; z-index: 57; } }
-@media (min-width: 701px) and (min-height: 600px) { #sd-splash { max-height: calc(100dvh - 110px); } }      /* (the round's start: under the shop now, its round, side and job in the shop's own top bar) */
-@media (max-height: 600px) and (min-aspect-ratio: 1/1) { #sd-splash.scr > div { padding: 6px 12px; border-width: 3px; } #sd-splash.scr h1 { font-size: 24px; } #sd-splash.scr p { margin: 2px 0; font-size: 12px; } #sd-splash.scr .sc { font-size: 24px; } #sd-splash.scr .imgs img { width: 36px; height: 36px; margin: 2px; } #sd-splash.scr .mvp { margin: 3px auto 0; padding: 3px 8px; } #sd-splash.scr .mvp img { width: 32px; height: 32px; } }
 /* behind any screen: a dark retro tint over the world (a vignette and faint scanlines); PAUSE is over every screen */
 #sd-tint { position: fixed; inset: 0; z-index: 37; pointer-events: none; display: none; background: repeating-linear-gradient(rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.16) 2px 3px), radial-gradient(ellipse at center, rgba(24,10,48,0.22) 35%, rgba(0,0,0,0.72) 100%); }
-body.sd-menu #sd-tint { display: block; animation: sdtint .25s ease-out; } @keyframes sdtint { from { opacity: 0; } } body.paused #sd-board, body.paused #sd-splash.scr { display: none !important; }
+body.sd-menu #sd-tint { display: block; animation: sdtint .25s ease-out; } @keyframes sdtint { from { opacity: 0; } } body.paused #sd-board { display: none !important; }
 #sd-board .tt { font-size: 11px; padding: 3px 4px; margin-top: 4px; border-radius: 8px; text-align: left; }
 #sd-board.big td { padding: 1px 0; } #sd-board.big .hist { margin: 2px 0 3px; } #sd-end .sh { display: none; }
 /* (a room of more than fourteen on an upright phone: the held scoreboard right under the corner's buttons, its rows closer:
@@ -262,7 +238,7 @@ body.sd-over .hud-top, body.sd-over #sd-note, body.sd-over #sd-left { display: n
 
 export const UI = {
   buildUI() {
-    const st = document.createElement('style'); st.id = 'sd-style'; st.textContent = CSS; document.head.appendChild(st); this.style = st;
+    const st = document.createElement('style'); st.id = 'sd-style'; st.textContent = CSS + HUD_CSS; document.head.appendChild(st); this.style = st;
     const ui = document.createElement('div'); ui.id = 'sd-ui';
     ui.innerHTML = `<div id="sd-ammo" role="button" aria-label="Swap guns"><span class="ic">\uE03C</span><div><div class="num"><b>0</b><em>/ 0</em></div><small>GUN</small></div><span class="sl"><span class="p">\uE06B</span><span class="s">\uE03C</span></span><u></u></div>
 <div class="row"><button class="swap" hidden aria-label="Swap guns"><b>\uE006</b>SWAP<i>Q</i></button><button class="aim" hidden aria-label="Aim"><b>\uE06A</b>AIM<i>RMB</i></button><button class="act" hidden aria-label="Plant, defuse or take"><b>\uE026</b><span class="al">PLANT</span><i>E</i></button></div>
@@ -287,22 +263,21 @@ export const UI = {
     const el = (id) => { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); return d; };
     // PICKING TEAMS: up from the start until the first round puts you at your team's spot (so you're never seen standing
     // about somewhere else first); in a headset, a dark room round your head with the card in it
-    this.teamsEl = el('sd-teams'); this.teamsEl.innerHTML = `<div class="tb">\uE080</div><small>SEARCH &amp; DESTROY</small><h1>PICKING TEAMS…</h1><div class="vs"><b class="R">${esc(TEAMS.R.short)}</b><i>VS</i><b class="B">${esc(TEAMS.B.short)}</b></div><p>${this.host ? 'Dealing out the sides' : 'Waiting for the host'}</p>`;
+    this.teamsEl = el('sd-teams'); const W = this.coverWords(); this.teamsEl.innerHTML = `<div class="tb">${W.ico}</div><small>${esc(W.name)}</small><h1>${W.h}</h1><div class="vs">${W.vs}</div><p>${this.host ? W.p : 'Waiting for the host'}</p>`;
     { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d'); c.fillStyle = '#1a0c30'; rr(c, 4, 4, 504, 248, 28); c.fill(); c.lineWidth = 6; c.strokeStyle = '#f0b440'; rr(c, 4, 4, 504, 248, 28); c.stroke();
-      txt(c, '\uE080 SEARCH & DESTROY', 256, 64, 26, '#c3cad6'); txt(c, 'PICKING TEAMS…', 256, 130, 50, '#f0b440'); txt(c, `${TEAMS.R.short}  VS  ${TEAMS.B.short}`, 256, 196, 24, '#fff');
+      txt(c, `${W.ico} ${W.name}`, 256, 64, 26, '#c3cad6'); txt(c, W.h, 256, 130, 50, '#f0b440'); txt(c, W.vr, 256, 196, 24, '#fff');
       const tx = new THREE.CanvasTexture(cv), dark = document.createElement('canvas'); dark.width = dark.height = 4; const dc = dark.getContext('2d'); dc.fillStyle = '#0a0818'; dc.fillRect(0, 0, 4, 4); tx.colorSpace = THREE.SRGBColorSpace;
       const room = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(dark), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })), card = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false }));
       room.renderOrder = 998; card.renderOrder = 999; card.position.set(0, 0, -1.2); this.coverVR = new THREE.Group(); this.coverVR.add(room, card); this.coverVR.traverse(o => { o.frustumCulled = false; }); this.coverVR.visible = false; this.g.camera.add(this.coverVR); }
     this.covering = true; this.coverTick(this.g.renderer.xr.isPresenting);
-    this.topEl = el('sd-top'); this.crossEl = el('sd-cross'); this.crossEl.innerHTML = '<i class="t u"></i><i class="t d"></i><i class="t l"></i><i class="t r"></i><i class="dot"></i><i class="nf">\uE05B TEAM-MATE</i>'; this.hmEl = el('sd-hm'); this.hmEl.innerHTML = '<i></i><i></i><i></i><i></i>';
+    this.topEl = el('sd-top'); this.sb = new Board(this.topEl, this.gg ? this.lights() : 0); this.crossEl = el('sd-cross'); this.crossEl.innerHTML = '<i class="t u"></i><i class="t d"></i><i class="t l"></i><i class="t r"></i><i class="dot"></i><i class="nf">\uE05B TEAM-MATE</i>'; this.hmEl = el('sd-hm'); this.hmEl.innerHTML = '<i></i><i></i><i></i><i></i>';
     this.dirEl = el('sd-dir'); this.vigEl = el('sd-vig'); this.flashEl = el('sd-flash'); this.deadEl = el('sd-dead'); this.progEl = el('sd-prog'); this.progEl.innerHTML = '<div class="ring"><b>\uE026</b></div><span>PLANTING</span>';
-    this.popEl = el('sd-pop'); this.multiEl = el('sd-multi'); this.countEl = el('sd-count'); this.feedEl = el('sd-feed'); this.leftEl = el('sd-left'); this.noteEl = document.createElement('div'); this.noteEl.id = 'sd-note'; this.leftEl.append(this.noteEl); this.hpEl = el('sd-hp'); this.hpEl.innerHTML = '<span>\uE028 <b>150</b></span><s><u></u></s>'; this.splashEl = el('sd-splash'); this.tintEl = el('sd-tint'); this.scopeEl = el('sd-scope'); this.scopeEl.innerHTML = '<i class="rg"></i><i class="h"></i><i class="v"></i>' + [-3, -2, -1, 1, 2, 3].map(k => `<i class="tk" style="transform:translate(${k * 7}vmin,0)"><b style="left:-1px;top:-6px;width:2px;height:12px"></b></i><i class="tk" style="transform:translate(0,${k * 7}vmin)"><b style="left:-6px;top:-1px;width:12px;height:2px"></b></i>`).join('') + '<i class="md"></i><i class="dt"></i><i class="rd">ZOOM ×3.6</i>'; this.adotEl = el('sd-adot'); this.marksEl = el('sd-marks'); this.pickEl = el('sd-pick'); for (const k of ['pointerdown', 'pointermove']) this.pickEl.addEventListener(k, () => { this.shopTouch = this.clock; }, { passive: true });      /* (snd.js botsCome) */ this.boardEl = el('sd-board'); this.endEl = el('sd-end');
-    // (the shop, the scoreboard and the round's splash being up is mirrored onto the body as sd-pick-on / sd-board-on /
-    // sd-splash-on, for the rules that move other things out of their way. Those rules were body:has(#sd-pick.on): with
+    this.popEl = el('sd-pop'); this.sm = new Small(this.popEl); this.killEl = el('sd-kill'); this.kp = new KillPlate(this.killEl); this.footEl = el('sd-foot'); this.laneAt = { x0: 10, x1: innerWidth - 10, y: 120, cx: innerWidth / 2 }; this.countEl = el('sd-count'); this.feedEl = el('sd-feed'); this.leftEl = el('sd-left'); this.noteEl = document.createElement('div'); this.noteEl.id = 'sd-note'; this.leftEl.append(this.noteEl); this.hpEl = el('sd-hp'); this.hpEl.innerHTML = '<span>\uE028 <b>150</b></span><s><u></u></s>'; this.tintEl = el('sd-tint'); this.scopeEl = el('sd-scope'); this.scopeEl.innerHTML = '<i class="rg"></i><i class="h"></i><i class="v"></i>' + [-3, -2, -1, 1, 2, 3].map(k => `<i class="tk" style="transform:translate(${k * 7}vmin,0)"><b style="left:-1px;top:-6px;width:2px;height:12px"></b></i><i class="tk" style="transform:translate(0,${k * 7}vmin)"><b style="left:-6px;top:-1px;width:12px;height:2px"></b></i>`).join('') + '<i class="md"></i><i class="dt"></i><i class="rd">ZOOM ×3.6</i>'; this.adotEl = el('sd-adot'); this.marksEl = el('sd-marks'); this.pickEl = el('sd-pick'); for (const k of ['pointerdown', 'pointermove']) this.pickEl.addEventListener(k, () => { this.shopTouch = this.clock; }, { passive: true });      /* (snd.js botsCome) */ this.boardEl = el('sd-board'); this.endEl = el('sd-end');
+    // (the shop, and the scoreboard being up is mirrored onto the body as sd-pick-on / sd-board-on, for the rules that move other things out of their way. Those rules were body:has(#sd-pick.on): with
     // a :has() on the body, every class or text change anywhere on the page (the HUD's numbers, every frame) made the
     // browser restyle the whole page, three or four times a frame: most of S&D's lag on a phone (2.31.x, tests/sndperf))
-    this.onObs = new MutationObserver(() => { for (const [e, k] of [[this.pickEl, 'sd-pick-on'], [this.boardEl, 'sd-board-on'], [this.splashEl, 'sd-splash-on']]) { const on = !!e && e.classList.contains('on'); if (document.body.classList.contains(k) !== on) document.body.classList.toggle(k, on); } });
-    for (const e of [this.pickEl, this.boardEl, this.splashEl]) this.onObs.observe(e, { attributes: true, attributeFilter: ['class'] });
+    this.onObs = new MutationObserver(() => { for (const [e, k] of [[this.pickEl, 'sd-pick-on'], [this.boardEl, 'sd-board-on']]) { const on = !!e && e.classList.contains('on'); if (document.body.classList.contains(k) !== on) document.body.classList.toggle(k, on); } });
+    for (const e of [this.pickEl, this.boardEl]) this.onObs.observe(e, { attributes: true, attributeFilter: ['class'] });
     ['pointerdown', 'touchstart', 'mousedown', 'wheel'].forEach(k => this.pickEl.addEventListener(k, (e) => e.stopPropagation()));
     // the score bar: held, the scoreboard
     this.topEl.addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('.bar')) return; e.stopPropagation(); e.preventDefault(); try { this.topEl.setPointerCapture(e.pointerId); } catch (er) {} this.showBoard(true); });
@@ -333,18 +308,19 @@ export const UI = {
       else return; e.stopPropagation(); e.preventDefault(); };
     window.addEventListener('keydown', this.onKey, true); window.addEventListener('keyup', this.onKey, true);
     this.g.player.sprint = false;
-    try { SHOP.warm(this.g.renderer); } catch (e) {}      // (the shop's showcase: its shaders built now, off the main thread where it can, so its first opening doesn't stutter)
+    if (!this.gg) try { SHOP.warm(this.g.renderer); } catch (e) {}      // (the shop's showcase: its shaders built now, off the main thread where it can, so its first opening doesn't stutter)
   },
+  coverWords() { return { ico: '\uE080', name: 'SEARCH & DESTROY', h: 'PICKING TEAMS…', vs: `<b class="R">${esc(TEAMS.R.short)}</b><i>VS</i><b class="B">${esc(TEAMS.B.short)}</b>`, vr: `${TEAMS.R.short}  VS  ${TEAMS.B.short}`, p: 'Dealing out the sides' }; },
   coverTick(xr) { const on = !!this.covering; if (this.teamsEl.classList.contains('on') !== (on && !xr)) { this.teamsEl.classList.toggle('on', on && !xr); document.body.classList.toggle('sd-teams', on && !xr); } this.coverVR.visible = on && xr; },
   coverOff() { this.covering = false; this.coverTick(false); },
   // who it's waiting for, and how long for at most (s: seconds from now), counted down
   coverSay(what, s) { this.coverWhat = what; this.coverEnd = s > 0 ? performance.now() + s * 1000 : 0; },
   coverCount() { if (!this.covering || !this.coverWhat || !this.teamsEl) return; const n = this.coverEnd ? Math.ceil((this.coverEnd - performance.now()) / 1000) : 0, t = this.coverWhat + (n > 0 ? ` · ${n}` : '…'); if (t !== this.coverTxt) { this.coverTxt = t; this.teamsEl.querySelector('p').textContent = t; } },
-  disposeUI() { for (const c of CARD_ART.values()) c.remove();      // (the kept gun pictures come off this game's cards: one still on its card kept the whole game in memory)
+  disposeUI() { if (this.sb) this.sb.dispose(); opening.cut(); if (this.logOff) { const e = document.getElementById('chat-log'); if (e) e.classList.remove('lanehid'); } for (const c of CARD_ART.values()) c.remove();      // (the kept gun pictures come off this game's cards: one still on its card kept the whole game in memory)
    
     if (this.map) { this.map.dispose(); this.map = null; }
-    for (const e of [this.teamsEl, this.leftEl, this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.dirEl, this.vigEl, this.flashEl, this.deadEl, this.progEl, this.popEl, this.multiEl, this.countEl, this.feedEl, this.splashEl, this.tintEl, this.scopeEl, this.adotEl, this.marksEl, this.pickEl, this.boardEl, this.endEl, this.crouchEl, this.hmEl]) e && e.remove();
-    if (this.onObs) { this.onObs.disconnect(); this.onObs = null; } document.body.classList.remove('snd', 'sd-touch', 'sd-alive', 'sd-over', 'sd-again', 'sd-picking', 'sd-teams', 'sd-scoped', 'sd-team-R', 'sd-team-B', 'sd-menu', 'sd-pick-on', 'sd-board-on', 'sd-splash-on'); clearInterval(this.againT); window.removeEventListener('keydown', this.onKey, true); window.removeEventListener('keyup', this.onKey, true);
+    for (const e of [this.teamsEl, this.leftEl, this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.dirEl, this.vigEl, this.flashEl, this.deadEl, this.progEl, this.popEl, this.killEl, this.footEl, this.countEl, this.feedEl, this.tintEl, this.scopeEl, this.adotEl, this.marksEl, this.pickEl, this.boardEl, this.endEl, this.crouchEl, this.hmEl]) e && e.remove();
+    if (this.onObs) { this.onObs.disconnect(); this.onObs = null; } document.body.classList.remove('snd', 'sd-touch', 'sd-alive', 'sd-over', 'sd-again', 'sd-picking', 'sd-teams', 'sd-scoped', 'sd-team-R', 'sd-team-B', 'sd-menu', 'sd-pick-on', 'sd-board-on'); clearInterval(this.againT); window.removeEventListener('keydown', this.onKey, true); window.removeEventListener('keyup', this.onKey, true);
     const cv = this.g.renderer.domElement; cv.removeEventListener('pointerdown', this.onMouse); window.removeEventListener('pointerup', this.onMouseUp); cv.removeEventListener('contextmenu', this.onCtx); cv.removeEventListener('wheel', this.onWheel);
     clearInterval(this.pickTimer); clearTimeout(this.amT); clearTimeout(this.boardT); SHOP.close(); document.body.classList.remove('sd-shop3d'); removeEventListener('resize', this.onShopSize); if (window.visualViewport) visualViewport.removeEventListener('resize', this.onShopSize); if (this.coverVR) this.g.camera.remove(this.coverVR);
   },
@@ -542,7 +518,7 @@ export const UI = {
     document.body.classList.remove('sd-picking');
     if (this.pickOpen) { this.shopTouch = this.clock; this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.shopInsp = false; this.stageHeld = false; this.shopLay = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); SHOP.close();
       removeEventListener('resize', this.onShopSize); if (window.visualViewport) visualViewport.removeEventListener('resize', this.onShopSize); try { window.__layoutHud && window.__layoutHud(); } catch (e) {}
-      if (this.introDue) setTimeout(() => !this.disposed && this.introDue && this.introBanner(), this.phase === 'live' ? 1900 : 0); }      // (the intro waits for the shop, and the GO GO GO! splash)
+      if (this.introDue) setTimeout(() => !this.disposed && this.introDue && this.introBanner(), 0); }      // (the intro waits for the shop)
     if (this.panel.open && this.panel.cur && this.panel.cur.sdPick) this.panel.close(true);
   },
   // the same shop on the headset's panel (the right controller points, the trigger buys)
@@ -562,7 +538,8 @@ export const UI = {
   },
 
   // ------------------------------------------------------------------ the scoreboard
-  boardRows() {
+  boardRows() {      // (sg: each person's signal bars, signal.js; bots have none)
+    const sg = (f) => (f.bot || !this.net.connected || !window.RSSig ? '' : window.RSSig.html(this.net, f.id === this.me ? 'me' : f.id)); this.sigOfRow = sg;
     const rows = { R: [], B: [] }; for (const f of this.F.values()) rows[f.team].push(f);
     for (const t in rows) rows[t].sort((a, b) => (b.k || 0) - (a.k || 0) || (b.a || 0) - (a.a || 0) || (a.d || 0) - (b.d || 0)); return rows;
   },
@@ -573,9 +550,9 @@ export const UI = {
     this.only('board'); this.renderBoard(); el.classList.add('on'); this.boardOn = true; if (ms) this.boardT = setTimeout(() => { this.boardPinned = false; this.showBoard(false); }, ms);
   },
   renderBoard() {
-    const el = this.boardEl, mt = this.myTeam(), rows = this.boardRows(); el.classList.toggle('big', this.F.size > 14);      // (a big room: closer rows, clear of the controls)
+    const el = this.boardEl, mt = this.myTeam(), rows = this.boardRows(), sg = this.sigOfRow; el.classList.toggle('big', this.F.size > 14);      // (a big room: closer rows, clear of the controls)
     const row = (f) => { const c = this.cash[f.id], carry = this.bomb.st === 'carried' && this.bomb.id === f.id && (f.team === mt || this.phase === 'over');
-      return `<tr class="${f.team}${f.id === this.me ? ' me' : ''}${f.alive || !this.inRound() ? '' : ' dead'}"><td class="n"><img src="${pic(f.char)}" alt="">${carry ? svg('bomb') : ''}${!f.alive && this.inRound() ? svg('skull') : ''}${pdot(this.net, this.me, f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td>${f.k || 0}</td><td>${f.d || 0}</td><td>${f.mvp || 0}</td><td>${f.a || 0}</td></tr>`; };
+      return `<tr class="${f.team}${f.id === this.me ? ' me' : ''}${f.alive || !this.inRound() ? '' : ' dead'}"><td class="n"><img src="${pic(f.char)}" alt="">${carry ? svg('bomb') : ''}${!f.alive && this.inRound() ? svg('skull') : ''}${pdot(this.net, this.me, f)}${sg(f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td>${f.k || 0}</td><td>${f.d || 0}</td><td>${f.mvp || 0}</td><td>${f.a || 0}</td></tr>`; };
     const head = `<tr><th style="width:50%">PLAYER</th><th>K</th><th>D</th><th>${svg('star')}</th><th style="width:19%">A</th></tr>`;
     const team = (t) => `<div class="tt ${t}">${TM(t)}${TEAMS[t].short} · ${t === this.att ? 'ATTACK' : 'DEFENCE'}</div><table>${head}${rows[t].map(row).join('')}</table>`;
     el.innerHTML = `<div class="hd"><span class="R">${TM('R')} ${this.sc.R}</span><div><small>ROUND ${this.round} · FIRST TO ${this.win}</small>SCOREBOARD</div><span class="B">${this.sc.B} ${TM('B')}</span></div><div class="hist">${this.histHtml()}</div><div class="tms"><div>${team(mt === 'B' ? 'B' : 'R')}</div><div>${team(mt === 'B' ? 'R' : 'B')}</div></div>`;
@@ -585,18 +562,27 @@ export const UI = {
   // lobby or the main menu (the same buttons as every other mode's receipt: main.js's #over-again and #over-leave)
   showEnd() {
     const el = this.endEl; if (!el) return; this.showBoard(false); this.closePicker(); document.body.classList.add('sd-over');
-    const m = this.overMsg || {}, win = m.win === 'B' ? 'B' : 'R', mt = this.myTeam(), rows = this.boardRows(), room = !!this.net.connected, boss = !room || !!this.net.host;
+    const m = this.overMsg || {}, win = m.win === 'B' ? 'B' : 'R', mt = this.myTeam(), rows = this.boardRows(), sg = this.sigOfRow, room = !!this.net.connected, boss = !room || !!this.net.host;
     const st0 = m.st && Array.isArray(m.st[this.me]) ? m.st[this.me] : [], st = (i) => Number.isFinite(st0[i]) ? st0[i] : 0;
     // (simple and big: the winners, then each team in its colours, best first: name, kills, deaths, MVP stars. MORE adds assists and the bomb)
-    const row = (f) => `<tr class="${f.team}${f.id === this.me ? ' me' : ''}"><td class="n">${f.id === this.me ? '\uE004 ' : ''}${pdot(this.net, this.me, f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td class="k">${f.k || 0}</td><td>${f.d || 0}</td><td class="x">${f.a || 0}</td><td class="x">${(f.pl || 0) + (f.df || 0)}</td><td>${f.mvp ? svg('star') + f.mvp : ''}</td></tr>`;
+    const row = (f) => `<tr class="${f.team}${f.id === this.me ? ' me' : ''}"><td class="n">${f.id === this.me ? '\uE004 ' : ''}${pdot(this.net, this.me, f)}${sg(f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td class="k">${f.k || 0}</td><td>${f.d || 0}</td><td class="x">${f.a || 0}</td><td class="x">${(f.pl || 0) + (f.df || 0)}</td><td>${f.mvp ? svg('star') + f.mvp : ''}</td></tr>`;
     const lb = (l, k) => `<span class="lg">${l}</span><span class="sh">${k}</span>`;      // (MORE on an upright phone: K, D, A (DEATHS ran into ASSISTS))
     const head = `<tr><th style="width:52%">PLAYER</th><th>${lb('KILLS', 'K')}</th><th>${lb('DEATHS', 'D')}</th><th class="x">${lb('ASSISTS', 'A')}</th><th class="x">${svg('bomb')}</th><th>MVP</th></tr>`;
     const team = (t) => `<div class="tt ${t}"><b>${TM(t)}${TEAMS[t].short}</b><b>${this.sc[t]}</b></div><table class="${t}">${head}${rows[t].map(row).join('')}</table>`;
     const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${svg('medal')} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^\uE027 /, ''))}</span>`).join('');
-    const lo = win === 'R' ? 'B' : 'R';
-    el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TM(win)}${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? svg('trophy') + ' YOUR TEAM WON' : 'YOUR TEAM LOST') : 'FULL TIME'}</small></div>`
-      + `<div class="bd"><div class="tms"><div>${team(win)}</div><div>${team(lo)}</div></div>${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
-      + `<div class="bts"><button class="more" type="button">MORE \uE053</button>${boss ? `<button class="again" type="button">${svg('play')} ${room ? 'PLAY AGAIN (EVERYONE)' : 'PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? svg('back') + ' RETURN TO LOBBY' : svg('home') + ' MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
+    const lo = win === 'R' ? 'B' : 'R', grudge = endLine();      // (rivals.js: one line, when it's worth saying)
+    el.innerHTML = this.endRes(mt ? (this.sc.R === this.sc.B ? 0 : mt === win ? 1 : -1) : null, `${TEAMS[win].short} WON`)
+      + `<div class="bd"><div class="tms"><div>${team(win)}</div><div>${team(lo)}</div></div>${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${grudge ? `<div class="you rv">${esc(grudge)}</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
+      + this.endBtns(room, boss);
+    this.endWire(el);
+  },
+  // (over it: only whether you won, the owner's words of 2026-12-29. won: 1, -1, 0 a draw, null you weren't on a side)
+  endRes(won, else_) { return `<div class="res ${won === 0 ? 'draw' : won === null || won > 0 ? 'won' : 'lost'}"><h2>${won === null ? esc(else_) : won > 0 ? 'YOU WON' : won < 0 ? 'YOU LOST' : 'A DRAW'}</h2></div>`; },
+  // (the way on, under the scoreboard: GUN GAME's too, js/gungame.js)
+  endBtns(room, boss) {
+    return `<div class="bts"><button class="more" type="button">MORE \uE053</button>${boss ? `<button class="again" type="button">${svg('play')} ${room ? 'PLAY AGAIN (EVERYONE)' : 'PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? svg('back') + ' RETURN TO LOBBY' : svg('home') + ' MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
+  },
+  endWire(el) {
     el.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); const on = el.classList.toggle('more'); e.currentTarget.textContent = on ? 'LESS \uE052' : 'MORE \uE053'; });
     const go = (id) => { sfx('tap', null, 0.5); const b = document.getElementById(id); if (b) b.click(); };
     // (PLAY AGAIN in a room opens everyone's READY card: the board steps out of its way, and comes back if it's called off)
@@ -629,12 +615,12 @@ export const UI = {
   drawHud(me) {
     const B = this.B, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), cap = G.mag, buy = this.phase === 'buy';
     document.body.classList.toggle('sd-alive', alive);      // (EMOTE only once you're out: its corner's needed for the gun's buttons)
-    hide(B.fire, !alive); hide(B.reload, !alive); hide(B.watch, !(me && !me.alive && this.inRound())); hide(B.view, B.watch.hidden || !this.spect); hide(B.guns, !(buy && alive && !this.pickOpen));
+    hide(B.fire, !alive); hide(B.reload, !alive || !!G.hand); hide(B.watch, !(me && !me.alive && this.inRound())); hide(B.view, B.watch.hidden || !this.spect); hide(B.guns, !(buy && alive && !this.pickOpen && !this.gg));
     const other = this.my.slots[this.my.cur === 'P' ? 'S' : 'P']; hide(B.swap, true);      /* (no SWAP button: a tap on the ammo box swaps) */ if (!B.swap.hidden) { const og = GUN[other.g], k = og.id + '|' + this.my.cur; if (k !== this.swapKey) { this.swapKey = k; B.swap.querySelector('b').textContent = og.icon; } }
-    hide(B.aim, !alive); B.aim.classList.toggle('on', !!this.my.ads); if (this.crouchEl) this.crouchEl.classList.toggle('on', !!this.my.crouch);
+    hide(B.aim, !alive || !!G.hand); B.aim.classList.toggle('on', !!this.my.ads); if (this.crouchEl) this.crouchEl.classList.toggle('on', !!this.my.crouch);
     B.fire.classList.toggle('off', this.phase !== 'live'); B.reload.classList.toggle('need', alive && this.my.mag === 0 && this.my.reserve > 0 && !this.my.reloadEnd);
-    const w = alive ? this.actWhat() : null; hide(B.act, !w && !this.my.act); if (!B.act.hidden) { const k = (this.my.act && this.my.act.k) || (w && w.k); B.act.classList.toggle('defuse', k === 'defuse'); B.act.classList.toggle('grab', k === 'grab'); B.act.classList.toggle('on', !!this.my.act);
-      write(B.act.querySelector('b'), k === 'defuse' ? '\uE01A' : k === 'grab' ? (GUN[w.g] || G).icon : '\uE026'); write(B.act.querySelector('.al'), k === 'defuse' ? 'DEFUSE' : k === 'grab' ? 'TAKE' : 'PLANT'); }
+    const w = alive ? this.actWhat() : null; hide(B.act, !w && !this.my.act); if (!B.act.hidden) { const k = (this.my.act && this.my.act.k) || (w && w.k); B.act.classList.toggle('defuse', k === 'defuse'); B.act.classList.toggle('grab', k === 'grab'); if (this.gg) B.act.classList.toggle('bat', k === 'bat'); B.act.classList.toggle('on', !!this.my.act);
+      write(B.act.querySelector('b'), k === 'bat' ? GUN.bat.icon : k === 'defuse' ? '\uE01A' : k === 'grab' ? (GUN[w.g] || G).icon : '\uE026'); write(B.act.querySelector('.al'), k === 'bat' ? 'BAT' : k === 'defuse' ? 'DEFUSE' : k === 'grab' ? 'TAKE' : 'PLANT'); }
     this.ammoEl.style.display = alive ? '' : 'none';
     if (alive) { const mode = this.fireMode(), key = this.my.gun + '|' + this.my.mag + '|' + this.my.reserve + '|' + cap + '|' + mode + '|' + this.my.cur + '|' + (this.my.slots.P && this.my.slots.P.g); if (key !== this.ammoKey) { this.ammoKey = key; this.ammoEl.querySelector('.ic').textContent = G.icon; this.ammoEl.querySelector('.num b').textContent = this.my.mag; this.ammoEl.querySelector('.num em').textContent = '/ ' + this.my.reserve;
         this.ammoEl.querySelector('small').textContent = G.type; const sp = this.ammoEl.querySelector('.sl .p'), ss = this.ammoEl.querySelector('.sl .s'); sp.textContent = this.my.slots.P ? GUN[this.my.slots.P.g].icon : '·'; ss.textContent = GUN[this.my.slots.S.g].icon; sp.classList.toggle('on', this.my.cur === 'P'); ss.classList.toggle('on', this.my.cur === 'S');
@@ -660,20 +646,15 @@ export const UI = {
     // the damage direction arcs: turn with you as you look round
     if (this.dmgDirs.length) { const yaw = this.camYaw(); this.dmgDirs = this.dmgDirs.filter(d => { if (t - d.t > 1.3) { d.el.remove(); return false; } d.el.style.transform = `rotate(${(yaw - d.a) * 180 / Math.PI}deg)`; d.el.style.opacity = String(Math.max(0, 1 - (t - d.t) / 1.3)); return true; }); }
     if (this.boardOn && (this.boardRT = (this.boardRT || 0) - 1) <= 0) { this.boardRT = 15; this.renderBoard(); }
+    this.laneTick(me); this.boardTick(me);
     if ((this.hudT = (this.hudT || 0) - 1) > 0) return; this.hudT = 5;
-    let h = '', nh = '';
-    if (this.phase === 'wait') h = `<div class="bar"><div class="mid"><small>SEARCH &amp; DESTROY</small><b style="font-size:14px">${this.host ? 'PICKING TEAMS...' : 'WAITING FOR THE HOST'}</b></div></div>`;
-    else { const planted = this.bomb.st === 'planted', left = planted ? this.bombAt - t : this.endsAt - t, mid = `<div class="mid${planted ? ' bomb' : this.phase === 'live' && left < 20 ? ' hurry' : ''}"><small>${this.phase === 'buy' && this.goWait ? 'WAITING FOR ' + esc(this.goWait.toUpperCase()) : `R${this.round} · FIRST TO ${this.win}${this.phase === 'buy' ? '<span class="bs"> · SHOP</span>' : ''}`}</small><b>${planted ? '\uE026 ' : ''}${this.phase === 'over' ? 'FT' : fmt(left)}</b></div>`;
-      const ld = this.sc.R > this.sc.B ? 'R' : this.sc.B > this.sc.R ? 'B' : '';      // (the team that's ahead has its block ringed)
-      h = `<div class="bar"><span class="tm R${ld === 'R' ? ' lead' : ''}">${TEAMS.R.ico} ${this.sc.R}</span>${mid}<span class="tm B${ld === 'B' ? ' lead' : ''}">${this.sc.B} ${TEAMS.B.ico}</span></div>`;
-      const pips = (tm) => [...this.F.values()].filter(f => f.team === tm).map(f => `<i class="${f.alive ? '' : 'x'}" title="${esc(f.name)}"></i>`).join('');
-      h += `<div class="pips"><span class="R">${pips('R')}</span><span class="B">${pips('B')}</span></div>`;
-      if (me) nh += `<span class="me ${me.team}">${TEAMS[me.team].ico} ${me.team === this.att ? 'ATTACKING' : 'DEFENDING'}</span>`;
-      if (me) { const att = me.team === this.att, role = !me.alive && this.inRound() ? `<span class="role dead">\uE07E ${esc(this.spect ? this.nameOf(this.spect).replace(/^\uE027 /, '') : '')}</span>` : this.bomb.id === this.me && this.bomb.st === 'carried' ? '<span class="role att">\uE026 PLANT AT A / B</span>'
-          : buy ? `<span class="role ${att ? 'att' : 'def'}">\uE06B PICK YOUR GUNS</span>`
-          : `<span class="role ${att ? 'att' : 'def'}">${att ? (planted ? '\uE026 GUARD THE BOMB' : this.bomb.st === 'dropped' ? '\uE026 GET THE BOMB' : '\uE026 PLANT AT A / B') : planted ? `\uE01A DEFUSE AT ${this.bomb.s || '?'}!` : '\uE097 GUARD A + B'}</span>`;
-        nh += role; } }
-    if (h !== this.topHtml) { this.topHtml = h; this.topEl.innerHTML = h; const was = this.scShown || {}; for (const k of ['R', 'B']) if (this.sc && was[k] != null && this.sc[k] > was[k]) { const e = this.topEl.querySelector('.tm.' + k); e && e.classList.add('pop'); } this.scShown = this.sc ? { ...this.sc } : null; }      // (a round won: that team's score pops)
+    let nh = ''; { const L = [...this.F.values()].map(f => [f.char, pic(f.char)]); this.kp.faces.add(L); if (this.sb.faces) this.sb.faces.add(L); }      // (everybody's face, ready before it's needed: only new ones do anything)
+    if (this.gg) nh = this.topBar(me);      // (GUN GAME: js/gungame.js)
+    else if (this.phase !== 'wait' && me) { const planted = this.bomb.st === 'planted', att = me.team === this.att, out = !me.alive && this.inRound();
+      nh = `<span class="me ${me.team}">${att ? 'Attacking' : 'Defending'}</span>` + (out ? (this.spect ? `<span class="role dead">\uE07E ${esc(this.nameOf(this.spect).replace(/^\uE027 /, ''))}</span>` : '')
+        : this.bomb.id === this.me && this.bomb.st === 'carried' ? '<span class="role att">\uE026 Plant at A or B</span>' : buy ? '<span class="role">\uE06B Pick your guns</span>'
+        : `<span class="role">${att ? (planted ? '\uE026 Guard the bomb' : this.bomb.st === 'dropped' ? '\uE026 Get the bomb' : '\uE026 Plant at A or B') : planted ? `\uE01A Defuse at ${this.bomb.s || '?'}` : '\uE097 Guard A and B'}</span>`); }
+    this.foot(me && !me.alive && this.inRound() ? this.gg ? `Back in ${Math.max(1, Math.ceil((this.backAt || 0) - t - 0.25))}` : 'Back next round' : '');
     if (nh !== this.noteHtml) { this.noteHtml = nh; this.noteEl.innerHTML = nh; }
     // health: a bar along the bottom
     { const on = !!(me && me.alive && this.inRound()); this.hpEl.classList.toggle('on', on); if (on) { const k = Math.max(0, Math.min(1, me.hp / HP)), key = Math.ceil(me.hp); if (key !== this.hpKey) { this.hpKey = key; this.hpEl.querySelector('b').textContent = Math.ceil(me.hp); this.hpEl.querySelector('u').style.width = (k * 100) + '%'; this.hpEl.classList.toggle('low', k < 0.34); } } }
@@ -701,9 +682,9 @@ export const UI = {
       const sp = d.querySelector('span'), txt3 = m.nodist ? '' : Math.round(Math.hypot(m.p.x - my.x, m.p.z - my.z)) + 'm'; if (sp.textContent !== txt3) sp.textContent = txt3; });
   },
   // THE MAP (minimap.js): the small one under the top-left box (it turns with you; tap it, or M, for the big one)
+  mapWords() { const M = this.M, sn = M.spawnNames || {}; return { title: '\uE092 SEARCH & DESTROY', key: `${M.names ? 'A: ' + M.names.A + ' · B: ' + M.names.B + ' · ' : ''}\uE052 YOU · \uE055 YOUR TEAM · A B BOMB SITES · \uE055 SPAWNS (${sn.att || 'ATTACK'}${sn.att2 ? ' or ' + sn.att2 : ''} / ${sn.def || 'DEFEND'}) · \uE026 THE BOMB (when you know where)` }; },
   mapTick(me) {
-    if (this.map === undefined) { const pl = this.g.room.plan, M = this.M, sn = M.spawnNames || {};
-      this.map = pl ? new MapView(pl, { marks: () => this.mapMarks(), title: '\uE092 SEARCH & DESTROY', key: `${M.names ? 'A: ' + M.names.A + ' · B: ' + M.names.B + ' · ' : ''}\uE052 YOU · \uE055 YOUR TEAM · A B BOMB SITES · \uE055 SPAWNS (${sn.att || 'ATTACK'}${sn.att2 ? ' or ' + sn.att2 : ''} / ${sn.def || 'DEFEND'}) · \uE026 THE BOMB (when you know where)` }) : null; }
+    if (this.map === undefined) { const pl = this.g.room.plan; this.map = pl ? new MapView(pl, { marks: () => this.mapMarks(), ...this.mapWords() }) : null; }
     if (!this.map) return; const P = this.g.player, xr = this.g.renderer.xr.isPresenting;
     const show = !!me && P.flatMode && !xr && this.inRound() && this.phase !== 'over' && !this.pickOpen && !this.my.scoped && !document.body.classList.contains('gameover');
     this.map.update(show, P.head, this.camYaw());
@@ -723,7 +704,7 @@ export const UI = {
   // GO in three, two, one (the last seconds of the shop)
   countdown() {
     if (this.phase !== 'buy') { this.countN = null; return; } const n = Math.ceil(this.endsAt - this.clock); if (n > 3 || n < 1 || n === this.countN) return; this.countN = n; sfx('sd_tick', null, 0.8);
-    if (this.g.renderer.xr.isPresenting) { this.g.showBanner(String(n), 'GET READY'); return; } const e = this.countEl; if (!e) return; e.textContent = n; e.className = ''; void e.offsetWidth; e.className = 'on';
+    if (this.g.renderer.xr.isPresenting) { this.g.showBanner(String(n), 'GET READY'); return; } const e = this.countEl; if (!e) return; const b = !opening.mid && opening.box(); e.style.setProperty('--lb', b ? Math.round(b.y1 + 38) + 'px' : '0px'); e.textContent = n; e.className = ''; void e.offsetWidth; e.className = 'on';
   },
   // the top-left box (main.js hudExtras): health, your money, the gun and its ammo, the bomb if you've got it
   hudExtras() {
@@ -735,48 +716,74 @@ export const UI = {
     return { box: { col: hp < 50 ? '#ff3b3b' : col, label: `${TEAMS[me.team].ico} ${me.team === this.att ? 'ATTACK' : 'DEFENCE'} · R${this.round}`, big: String(hp), unit: '\uE028', sub: money(this.cash[this.me] ?? 0), bar: { k: hp / HP, col: hp < 50 ? '#ff3b3b' : hp < 95 ? '#f0b440' : '#a8d08d' }, chips } };
   },
   hudLine() { if (!this.inRound()) return 'SEARCH & DESTROY'; const planted = this.bomb.st === 'planted'; return `R${this.round} ${this.sc.R}-${this.sc.B} · ${planted ? '\uE026 ' : ''}${fmt(planted ? this.bombAt - this.clock : this.endsAt - this.clock)}`; },
+  // ------------------------------------------------------------------ the scoreboard at the top (js/sndhud.js): us on the left, them on
+  // the right, in the teams' own colours; every frame, so a light's out the moment somebody's down (only what's changed is written)
+  boardTick() {
+    const b = this.sb, t = this.clock; if (!b) return; const mt = this.myTeam(), us = mt === 'B' ? 'B' : 'R', th = us === 'R' ? 'B' : 'R', n = { R: 0, B: 0 }, up = { R: 0, B: 0 };
+    for (const f of this.F.values()) if (n[f.team] !== undefined) { n[f.team]++; if (f.alive) up[f.team]++; }
+    b.name(b.nl, 'l', mt ? 'US' : 'RED', us); b.name(b.nr, 'r', mt ? 'THEM' : 'BLUE', th); b.lights(0, us, up[us], n[us]); b.lights(1, th, up[th], n[th]);
+    if (!this.rep.busy() || b.cl.v === null) { b.cl.set(String(this.sc[us])); b.cr.set(String(this.sc[th])); }      // (the winning kill's on, seen again: the card turns over when it's done and you can see it)
+    if (this.phase === 'wait') { b.clock('...', this.host ? 'PICKING TEAMS' : 'WAITING FOR THE HOST', 'wt'); return; }
+    const planted = this.bomb.st === 'planted' && this.phase === 'live', left = (planted ? this.bombAt : this.endsAt) - t, wait = this.phase === 'buy' && this.goWait;
+    b.clock(this.phase === 'over' ? 'FT' : fmt(left), wait ? 'WAITING FOR ' + this.goWait.toUpperCase() : this.phase === 'post' ? (this.lastEnd && this.lastEnd.last ? 'FULL TIME' : 'NEXT ROUND') : this.phase === 'buy' ? `FIRST TO ${this.win}` : `ROUND ${this.round}`, wait ? 'wt' : planted ? 'bomb' : this.phase === 'live' && left < 20 ? 'hurry' : '');
+  },
+  // ---- THE LANE: under the scoreboard, left of the map (main.js layout() says where: laneAt). The big words that open there (the
+  // band, js/band.js) have it first; who you've got comes under them, a small message under that. The notes, the map and the feed
+  // make room for as long as it takes, so nothing's ever on anything
+  laneTick() {
+    const L = this.laneAt, k = this.kp, p = this.sm, b = opening.on ? opening.box() : null, band = opening.on && !opening.mid, tight = innerWidth < 900; let y = L.y, kOn = k.on, pOn = p.on;
+    if (b && (kOn || pOn)) { const hit = b.y0 < y + (kOn ? 58 : 0) + (pOn ? 30 : 0) && b.y1 > y - 4; if (hit && band) y = b.y1 + 8; else if (hit) { k.cut(); p.cut(); kOn = pOn = false; } }
+    const put = (e, w, y1) => { const W = Math.min(w, L.x1 - L.x0), cx = Math.max(L.x0 + W / 2, Math.min(L.x1 - W / 2, L.cx)), v = `translate3d(${Math.round(cx)}px,${Math.round(y1)}px,0) translateX(-50%)`; if (e.style.transform !== v) { e.style.transform = v; e.style.maxWidth = Math.round(L.x1 - L.x0) + 'px'; } return cx - W / 2; };
+    let x = 1e9; if (kOn) { x = put(this.killEl, k.w, y); y += 58; } if (pOn) x = Math.min(x, put(this.popEl, p.w, y));
+    const N = L.notes, off = band && tight, n = off || (x < 1e9 && !!N && x < N.x1 + 4 && N.y0 < y + 30 && N.y1 > L.y - 4);
+    if (this.leftOff !== n) { this.leftOff = n; this.leftEl.classList.toggle('lanehid', n); } if (this.laneOff !== off) { this.laneOff = off; this.feedEl.classList.toggle('lanehid', off); const m = this.map && this.map.mini; if (m) m.classList.toggle('lanehid', off); }
+    // (a room's chat log, where it's in the way: a line stays fifteen seconds, so it's only out of sight for a couple of them)
+    const G = L.log, g = off || (x < 1e9 && (this.logOff || (!!G && x < G.x1 + 4 && G.y0 < y + 30 && G.y1 > L.y - 4))); if (this.logOff !== g) { this.logOff = g; const e = document.getElementById('chat-log'); if (e) e.classList.toggle('lanehid', g); }
+  },
+  foot(s) { const e = this.footEl; if (!e || this.footS === s) return; this.footS = s; if (s) e.textContent = s; e.classList.toggle('on', !!s); },
+  // the big words. k: which ('go', 'out', 'round', 'bomb', 'last'); a headset has its own in the world (g.showBanner)
+  big(k, o) { if (this.g.renderer.xr.isPresenting || !this.g.player.flatMode) return; this.bigK = k; opening.show(o); this.bigSaid = opening.said; if (innerWidth < 900 && !o.mid) this.laneTick(); },
+  bigOn(k) { return opening.on && this.bigSaid === opening.said && (!k || this.bigK === k); },
+  bigOff(...k) { if (k.some(q => this.bigOn(q))) opening.hide(); },
+  bigFace(c) { return `<span class="face"><img src="${pic(c)}" alt="" decoding="sync"></span>`; },
   // ---- little messages
   toast(s) { this.pop(s, '#f0b440'); if (this.g.renderer.xr.isPresenting) this.g.showBanner(s, ''); },
-  pop(s, col) { const e = this.popEl; if (!e) return; e.textContent = s; e.style.color = col || '#fff'; e.className = ''; void e.offsetWidth; e.className = 'on'; },
-  multiKill(n) { if (n < 2) return; const s = SDW.multi[Math.min(5, n)]; sfx('sd_multi', null, 0.9); track('sdMulti'); if (this.g.renderer.xr.isPresenting) { this.g.showBanner(s, ''); return; } const e = this.multiEl; if (!e) return; e.textContent = s; e.className = ''; void e.offsetWidth; e.className = 'on'; },
-  feed(html, mine) { const d = document.createElement('div'); d.innerHTML = html; if (mine) d.className = 'me'; this.feedEl.prepend(d); const most = innerWidth < 760 || innerHeight < 500 ? 3 : 5; while (this.feedEl.children.length > most) this.feedEl.lastChild.remove(); setTimeout(() => d.classList.add('old'), 6500); setTimeout(() => d.remove(), 7400); },
+  pop(s) { if (this.sm) { this.sm.show(s); this.laneTick(); } },
+  // YOU GOT SOMEONE: their face and how. One plate, whatever it was: a headshot, the second in a round
+  gotOne(V, g, hs, n, m0, l) {
+    const m = SDW.multi[Math.min(5, n)] || '', how = g ? (g.hand ? 'BATTED' : SDW.verb[g.id] || (g.slot === 'S' ? 'SHOT' : 'GUNNED DOWN')) : 'BLOWN UP', t = m ? m.replace(/^[^A-Z]+/, '').replace(/!$/, '') : hs ? 'HEADSHOT' : how;
+    this.kp.show(V.char, t, l || `${plain(V)} is out${m && hs ? ', in the head' : ''}`, !!m); this.laneTick();      // (in its place before it's seen)
+  },
+  multiKill(n) { if (n < 2) return; sfx('sd_multi', null, 0.9); track('sdMulti'); if (this.g.renderer.xr.isPresenting) this.g.showBanner(SDW.multi[Math.min(5, n)], ''); },
+  feed(html, mine) { const d = document.createElement('div'); d.innerHTML = html; if (mine) d.className = 'me'; this.feedEl.prepend(d); const most = innerWidth < 760 || innerHeight < 500 ? 3 : 5; while (this.feedEl.children.length > most) this.feedEl.lastChild.remove(); if (innerHeight > innerWidth) { const fh = this.feedEl.clientHeight + 1; for (const c of this.feedEl.children) c.style.visibility = c !== d && c.offsetTop + c.offsetHeight > fh ? 'hidden' : ''; } setTimeout(() => d.classList.add('old'), 6500); setTimeout(() => d.remove(), 7400); },
   feedKill(K, V, ico, hs, as) { const n = (f) => `${pdot(this.net, this.me, f)}<span class="${f.team}">${esc(f.name.replace(/^\uE027 /, '\uE027'))}</span>`; const ass = as && as.length ? ` <small>+ ${as.map(a => esc(a.name.replace(/^\uE027 /, ''))).join(', ')}</small>` : '';
     this.feed(K ? `${n(K)}${ass} ${ico}${hs ? '\uE06A' : ''} ${n(V)}` : `${ico} ${n(V)}`, (K && K.id === this.me) || V.id === this.me || (as || []).some(a => a.id === this.me)); },
-  // (scr: a menu-type screen, the round's end or the death recap, rather than a passing popup; ms 0: up until something else shuts it)
-  splash(col, html, ms, scr) { const sp = this.splashEl; if (!sp) return; if (scr) this.only(scr); this.scr = scr || null; sp.style.color = col; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<div>${html}</div>`; sp.classList.toggle('scr', !!scr); sp.classList.remove('on'); void sp.offsetWidth; sp.classList.add('on'); clearTimeout(this.splashT); if (ms !== 0) this.splashT = setTimeout(() => { sp.classList.remove('on'); this.scr = null; }, ms || 2500); },
-  // ONE SCREEN AT A TIME: a menu-type screen (the shop, the scoreboard, the round's end, the death recap) shuts whichever
-  // other one is up as it opens, never stacks on it; PAUSE is over them all (body.paused hides them, CSS)
+  // ONE SCREEN AT A TIME: the shop and the scoreboard shut each other as they open; PAUSE is over them all (body.paused hides them, CSS)
   only(k) {
     if (k !== 'shop' && this.pickOpen) this.closePicker();
     if (k !== 'board' && this.boardOn) this.showBoard(false);
-    if (this.scr && k !== this.scr && this.splashEl) { this.splashEl.classList.remove('on'); clearTimeout(this.splashT); }
-    this.scr = null;
   },
-  // between rounds (a phone or computer): the round's end screen stays up the whole time, back when the scoreboard's let
-  // go, counting down to the next round (it goes as the next round's shop opens); a dark retro tint behind any screen
+  // between rounds (a phone or computer): ROUND WON, once the winning kill's been seen again, in the middle till the next
+  // round's shop wants it (the scoreboard's counting down to it); a dark tint behind any screen
   screenTick(xr) {
-    const sp = this.splashEl; if (!sp) return;
-    if (this.phase !== 'post') { if (this.scr === 'end') { sp.classList.remove('on'); this.scr = null; } }
-    else if (!xr) { if (this.scr !== 'end' && !this.boardOn && !this.pickOpen && this.endShown) this.splash(...this.endShown, 0, 'end');
-      const b = sp.querySelector('.nx b'), n = String(Math.max(1, Math.ceil(this.endsAt - this.clock))); if (b && b.textContent !== n) b.textContent = n; }
-    const tint = !xr && !!((this.pickOpen && !this.shop3d) || this.boardOn || (this.scr && sp.classList.contains('on')) || this.phase === 'over');
+    if (this.phase !== 'post') { if (this.wonDue) this.wonDue = null; this.bigOff('round'); }
+    else if (!xr && this.wonDue && !this.rep.busy()) { const o = this.wonDue; this.wonDue = null; this.big('round', { ...o, secs: Math.max(1.1, Math.min(3.4, this.endsAt - this.clock - 0.7)) }); }
+    const tint = !xr && !!((this.pickOpen && !this.shop3d) || this.boardOn || this.phase === 'over');
     if (tint !== this.tintOn) { this.tintOn = tint; document.body.classList.toggle('sd-menu', tint); }
     if (xr && this.phase === 'post' && !this.panel.open) { const b = this.boardScreen(); b.sdBoard = false; b.sdPost = true; b.update = () => { if (this.phase !== 'post') b.quit = true; }; this.panel.show(b, { canClose: true }); }      // (a headset: the scoreboard, counting down)
     if (xr && !this.dimVR) { this.dimVR = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false })); this.dimVR.position.z = -0.02; this.dimVR.renderOrder = 63; this.panel.mesh.add(this.dimVR); }      // (and a dim panel behind whatever's on the panel: it goes with it)
   },
-  roundSplash(m) {
-    const me = this.mine(); if (!me) return; const att = me.team === this.att, mates = [...this.F.values()].filter(f => f.team === me.team);
-    const sw = m.sw ? '<p class="sm">HALF TIME: THE SIDES HAVE SWAPPED (AND EVERYONE\'S MONEY\'S BACK TO THE START)</p>' : '';
-    this.splash(att ? '#ff9f1c' : '#4fc3ff', `<p>ROUND ${this.round} · ${TM('R')} ${this.sc.R} – ${this.sc.B} ${TM('B')}</p><h1>${att ? svg('bomb') + ' YOU ARE ATTACKING' : svg('target') + ' YOU ARE DEFENDING'}</h1><p>${att ? 'PLANT THE BOMB AT A OR B' : 'STOP THE BOMB: GUARD A AND B'}</p><p>${TM(me.team)}${TEAMS[me.team].short}</p>${sw}<div class="imgs">${mates.slice(0, 6).map(f => `<img src="${pic(f.char)}" alt="">`).join('')}</div>${this.bomb.id === this.me ? `<p>${svg('bomb')} YOU'RE CARRYING ${SDW.bomb}</p>` : ''}`, 2600);
-    sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner(`ROUND ${this.round} · ${att ? 'ATTACK' : 'DEFEND'}`, 'Y: THE SHOP');
+  // (a new round: the shop's up over it, and says which side you're on and what to do; GO says it again as it shuts)
+  roundSplash() {
+    const me = this.mine(); if (!me) return; this.kp.cut(); this.sm.cut();
+    sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner(`ROUND ${this.round} · ${me.team === this.att ? 'ATTACK' : 'DEFEND'}`, 'Y: THE SHOP');
   },
-  // a round over: who won and how, every round so far, the MVP, what you've earned
-  roundEndSplash(win, why, mvp, mw, earned, last) {
-    const W = { wiped: win === this.att ? 'THE DEFENDERS ARE ALL OUT' : 'THE ATTACKERS ARE ALL OUT', boom: SDW.bomb + ' WENT OFF', defused: SDW.bomb + ' WAS DEFUSED', time: 'TIME! NO PLANT' }[why] || '';
-    this.endShown = [TEAMS[win].col, `<p>ROUND ${this.round} · ${esc(W)}</p><h1>${TM(win)}${TEAMS[win].short} WIN</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><div class="hist">${this.hist.map(e => `<i class="${e[0]}">${WHY[e[1]] || '•'}</i>`).join('')}</div>`
-      + (mvp ? `<div class="mvp"><img src="${pic(mvp.char)}" alt=""><div><b>${svg('star')} ROUND MVP: ${nm(mvp)}</b><span>${esc(mw)}</span></div></div>` : '')
-       + (last ? '' : this.round === this.half ? '<p class="sm">HALF TIME NEXT: SIDES SWAP</p>' : '') + `<p class="nx">${last ? 'FULL TIME IN' : 'NEXT ROUND IN'} <b>${Math.max(1, Math.ceil(this.endsAt - this.clock))}</b></p>`];
-    this.splash(...this.endShown, 0, 'end');
+  // a round over: ROUND WON or LOST, how, and who was best in it
+  roundEnd(win, why, mvp, mw, last) {
+    const mt = this.myTeam(), won = mt === win, L = this.lastKill, who = L && this.F.get(L.by), by = who && who.team === win ? (who.id === this.me ? 'You' : plain(who)) : '', D = this.defBy && this.F.get(this.defBy);
+    const l = why === 'boom' ? 'The bomb went off' : why === 'defused' ? (D ? `${D.id === this.me ? 'You' : plain(D)} defused the bomb` : 'The bomb was defused') : why === 'time' ? 'Out of time, and no bomb down' : by ? `${by} got the last one` : `${won ? 'They’re' : 'You’re'} all out`;
+    const best = mvp ? `Best in it: ${mvp.id === this.me ? 'you' : plain(mvp)}${mw ? ', ' + String(mw).toLowerCase() : ''}` : '', half = !last && this.round === this.half ? 'Half time: the sides swap' : '';
+    this.wonDue = { t: !mt ? `${TEAMS[win].short} WIN` : won ? 'ROUND WON' : 'ROUND LOST', l, s: half || best, tone: won || !mt ? 'won' : 'out', tilt: true, mid: true };      // (screenTick puts it up, when the winning kill's been seen)
     if (mvp && mvp.id === this.me) { sfx('sd_mvp', null, 0.9); track('sdMvp'); }
   },
   // THE HIT MARKER: four little ticks round the middle and a dry tick in your ear, white for a hit, gold for a headshot,
@@ -798,14 +805,11 @@ export const UI = {
     if (from) { const h = P.head, a = Math.atan2(-(from.x - h.x), -(from.z - h.z)), el = document.createElement('div'); el.className = 'arc'; this.dirEl.appendChild(el); this.dmgDirs.push({ el, a, t: this.clock }); while (this.dmgDirs.length > 4) this.dmgDirs.shift().el.remove(); }
     if (this.g.renderer.xr.isPresenting && this.mine()) this.g.showBanner(`\uE028 ${Math.ceil(this.mine().hp)}`, hs ? 'HEADSHOT!' : 'YOU\'RE HIT!');
   },
-  // out: who got you, with what, from how far, how much they had left; what you did to them and they did to you.
-  // Then (a phone or computer) a look at them before you watch your team
-  died(K, g, hs, why, ds) {
+  // out: their face, and what they got you with. Then (a phone or computer) a look at them before you watch your team
+  died(K, g, hs, why) {
     this.my.firing = false; this.my.ads = false; this.endAct(); this.cancelReload(); sfx('sd_dead', null, 1);
-    const verb = why === 'boom' ? SDW.boomBy : why === 'left' ? 'OUT' : g ? SDW.verb[g.id] || (g.slot === 'S' ? 'SHOT' : 'GUNNED DOWN') : 'OUT', who = K && K.id !== this.me ? K.name.replace(/^\uE027 /, '') : null;
-    let rec = ''; if (who) { const gave = this.dmgLog.filter(e => e.by === this.me && e.v === K.id), took = this.dmgLog.filter(e => e.by === K.id && e.v === this.me), sum = (a) => Math.round(a.reduce((s, e) => s + e.d, 0)), zones = (a) => { const z = [0, 0, 0]; a.forEach(e => z[e.z]++); return [z[1] ? `${z[1]} HEAD` : '', z[0] ? `${z[0]} BODY` : '', z[2] ? `${z[2]} LEGS` : ''].filter(Boolean).join(' · ') || '—'; };
-      rec = `<div class="rec"><span>THEY DID</span><span>${sum(took)} IN ${took.length} HIT${took.length === 1 ? '' : 'S'} (${zones(took)})</span><span>YOU DID</span><span>${sum(gave)} IN ${gave.length} HIT${gave.length === 1 ? '' : 'S'}</span><span>THEY'RE ON</span><span>${Math.ceil(K.hp)} \uE028</span></div>`; }
-    this.splash('#ff5252', `<p>\uE065 YOU'RE OUT FOR THE ROUND</p><h1>${verb}${who ? ' BY ' + esc(who.toUpperCase()) : '!'}</h1>${K && K.id !== this.me ? `<div class="imgs"><img src="${pic(K.char)}" alt=""></div><p>${g ? g.icon + ' ' + esc(g.name) : ''}${hs ? ' · \uE06A HEADSHOT' : ''}${ds ? ` · ${ds}m` : ''}</p>${rec}` : ''}<p class="sm">You're watching your team now. Back next round.</p>`, 3600, 'recap');
+    const verb = why === 'boom' ? SDW.boomBy : why === 'left' ? 'OUT' : g ? SDW.verb[g.id] || (g.slot === 'S' ? 'SHOT' : 'GUNNED DOWN') : 'OUT', who = K && K.id !== this.me ? plain(K) : null, me = this.mine();
+    this.kp.cut(); this.sm.cut(); this.big('out', { t: 'YOU’RE OUT', l: why === 'boom' ? 'You were stood too near the bomb' : who ? `${who} got you ${hs ? 'in the head ' : ''}${withA(g)}` : g ? 'You did that one yourself' : 'Out for the round', tone: 'out', tilt: true, mid: true, secs: 2.5, pic: this.bigFace(who ? K.char : me && me.char) });
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(`${verb}${who ? ' BY ' + who.toUpperCase() : ''}`, 'WATCHING · BACK NEXT ROUND');
     this.spect = null; this.deathCam = who && this.g.player.flatMode && !this.g.renderer.xr.isPresenting ? { by: K.id, at: this.g.player.head.clone(), t0: this.clock } : null; if (!this.deathCam) this.doWatch(true);
   },

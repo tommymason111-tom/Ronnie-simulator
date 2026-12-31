@@ -89,7 +89,7 @@ export default async function () {
       const before = { q: la.quaternion.clone() };
       const uq = new T.Quaternion(ua.quaternion.x, ua.quaternion.y, ua.quaternion.z, ua.quaternion.w), bent = uq.clone().multiply(qE);
       la.quaternion.set(bent.x, bent.y, bent.z, bent.w); rag.sync();
-      out.elbowPush = corrAt(/^elbow_corr_l_01_07$/);
+      out.elbowPush = corrAt(/^elbow_corr_l_01_07$/); out.elbowMade = (await (await fetch('./assets/squad/ronnie_rig.glb')).arrayBuffer().then(b => { const n = new DataView(b).getUint32(12, true); return /"armfill":[12]/.test(new TextDecoder().decode(new Uint8Array(b, 20, n))); }));
       // (the elbow's thickness: the skin round it, straight against bent, measured across the joint)
       const m = rag.mesh, g = m.geometry, n = g.attributes.position.count, el = rag.parts.lArmL.def.a, v = new T.Vector3(), vs = [];
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(g.attributes.position, i); if (Math.abs(v.x - el.x) < 0.015 && v.y > 1.3) vs.push(i); }
@@ -114,7 +114,7 @@ export default async function () {
     C.ok(r.follow && r.follow.moving >= 2 && r.follow.settled <= 1, `after a stop the belly carries on, then settles (${JSON.stringify(r.follow)} mm)`);
     C.ok(r.eat && r.eat.maxJaw > 0.5 && r.eat.openAt >= 0 && (r.eat.reachAt < 0 || r.eat.openAt < r.eat.reachAt) && r.eat.chew, `eating: the mouth opens before the hand gets there and chews after (${JSON.stringify(r.eat)})`);
     C.ok(r.fist && r.fist.every(([a, c]) => c > a + 15), `a fist curls over three joints: the end joint turns more than the first (${JSON.stringify(r.fist)} degrees)`);
-    C.ok(r.elbowPush >= 5, `a bent elbow's point is pushed out ${r.elbowPush}mm (its corrective)`);
+    C.ok(r.elbowMade || r.elbowPush >= 5, `a bent elbow's point is pushed out ${r.elbowPush}mm (its corrective; not asked of an arm made round in its file, tools/rig/armfill.mjs PUSH: the thickness below is, and tests/elbows.test.mjs)`);
     C.ok(r.elbowThick && r.elbowThick.bent >= 0.9 * r.elbowThick.straight, `the elbow keeps its thickness bent (${JSON.stringify(r.elbowThick)} mm)`);
     C.ok(r.ms !== undefined && r.ms < 1.5, `the skin bones take ${r.ms} ms a frame (under 1.5)`);
     C.ok(!p.errors.length, `errors: ${p.errors.slice(0, 3).join(' | ')}`);

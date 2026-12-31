@@ -3,6 +3,7 @@
 // each corner of the cut-up box faces, and how far round its bend it is for the picture, only go with how finely it's cut, so
 // they're worked out once for each and only sized here.
 import * as THREE from 'three';
+import { maker } from './standin.js';
 const CUT = new Map();      // (how finely it's cut -> its corners: which side of the middle each is (sx, sy, sz), the way it faces (nx.., and N as it's stored), its picture place (U))
 // (for each of the six sides, its picture's across and up: the axis, the one left out, which length, and whether it runs backwards)
 const SIDES = [[2, 1, 2, 0, 1, 2, 1, 1], [2, 1, 2, 1, 1, 2, 1, 1], [0, 2, 0, 1, 2, 0, 2, 0], [0, 2, 0, 1, 2, 0, 2, 1], [0, 1, 0, 1, 1, 0, 1, 1], [0, 1, 0, 0, 1, 0, 1, 1]];
@@ -15,7 +16,7 @@ function cut(s) {
     for (let q = 0; q < 8; q += 4) { t.copy(v).setComponent(F[q + 1], 0).normalize(); c.U.push(1.0 - (t.angleTo(dir) / (Math.PI / 4)), Math.sign(t.getComponent(F[q])) === 1 ? 1 : 0, F[q + 2], F[q + 3]); } }
   c.U = Float64Array.from(c.U); CUT.set(s, c); return c;
 }
-export class RoundedBoxGeometry extends THREE.BufferGeometry {
+class Rounded extends THREE.BufferGeometry {
   constructor(width = 1, height = 1, depth = 1, segments = 2, radius = 0.1) {
     super(); this.type = 'BoxGeometry'; const s = segments * 2 + 1, c = cut(s), n = c.n, { S, D, U } = c, P = new Float32Array(n * 3), uv = new Float32Array(n * 2);
     radius = Math.min(width / 2, height / 2, depth / 2, radius); const bx = width * (1 / 2) - radius, by = height * (1 / 2) - radius, bz = depth * (1 / 2) - radius;
@@ -27,3 +28,4 @@ export class RoundedBoxGeometry extends THREE.BufferGeometry {
     for (const q of c.groups) this.addGroup(q.start, q.count, q.materialIndex);
   }
 }
+export const RoundedBoxGeometry = maker(Rounded, 'RoundedBoxGeometry');      // (or a stand-in, in a place that's saved ready made: standin.js)

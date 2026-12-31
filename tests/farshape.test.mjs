@@ -17,7 +17,7 @@ export default async function () {
         for (let t = 0; t < p.length / 9; t++) { const a = t * 9, u = new T.Vector3(p[a + 3] - p[a], p[a + 4] - p[a + 1], p[a + 5] - p[a + 2]), v = new T.Vector3(p[a + 6] - p[a], p[a + 7] - p[a + 1], p[a + 8] - p[a + 2]), w = u.cross(v).length();
           for (let q = 0; q < 3; q++) for (let e = 0; e < 3; e++) s[e] += c[a + q * 3 + e] * w; W += 3 * w; } return s.map(x => x / W); };
       for (const type of Object.keys(FOODS)) { if (FOODS[type].drink || FOODS[type].prop) continue; const it = RS.items.spawn(type, new T.Vector3(0, -50, 0)); F.flushCuts();
-        const lod = it.obj.children.find(c => c.isLOD); if (!lod) { RS.items.remove(it); continue; }
+        const lod = it.obj.children.find(c => c.isLOD); if (!lod || !lod.levels[0].object.geometry) { RS.items.remove(it); continue; }      // (one that's a group of parts has no close-up of its own to compare)
         const hi = lod.levels[0].object.geometry, far = lod.levels[lod.levels.length - 1].object.geometry; hi.computeBoundingBox(); far.computeBoundingBox();
         const hs = hi.boundingBox.getSize(new T.Vector3()), fs = far.boundingBox.getSize(new T.Vector3()), hc = hi.boundingBox.getCenter(new T.Vector3()), fc = far.boundingBox.getCenter(new T.Vector3()), big = Math.max(hs.x, hs.y, hs.z);
         const ha = avg(hi), fa = avg(far);

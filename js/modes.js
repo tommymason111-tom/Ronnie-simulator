@@ -10,7 +10,7 @@
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
 import { SquadMember, SQUAD, wormLen } from './squad.js';
-import { soonest, isIn, Latecomers } from './latecomers.js';
+import { soonest, isIn, inSight, firstLook, Latecomers } from './latecomers.js';
 import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout, loadSfx, sfxOff } from './audio.js';
@@ -25,7 +25,8 @@ import { BbqMode } from './bbqmode.js';
 import { pickVeg, pickJunk, FOODS } from './config.js';
 import { RunPub } from './runpub.js';
 import { SpriteLayer } from './perf.js';
-import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
+import { resetAwards, pickAwards, track, planReceipt, drawReceipt, art } from './awards.js';
+import { record as rival, endLine } from './rivals.js';
 import { count, flush, bestOf } from './progress.js';
 import { roomNum } from './roomopts.js';
 import { submitScore, postRanked, scoreId } from './leaderboard.js';
@@ -58,22 +59,26 @@ export const MODES = {
   boss:         { name: 'BOSS FIGHT', desc: 'A giant mate. Eat to power up, throw food to bring them down. Solo or co-op.', time: 0, places: ['pub', 'garden'] },      // (BOSS FIGHT: boss.js)
   // 5-A-SIDE (the cage only; solo with bots or a room): see js/fives/index.js
   fives:        { name: '5-A-SIDE', desc: 'Five a side in the cage, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
-  // ROCKET SALAD (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
-  salad:        { name: 'ROCKET SALAD', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, splat the tomato.', time: 0, place: 'bowl' },
+  // ROCKET LEAGUE (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
+  salad:        { name: 'ROCKET LEAGUE', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, bury it.', time: 0, place: 'bowl' },
+  // TROLLEY RACING (Lidl only; solo with the squad or a room): see js/trolley/index.js. (this.fives holds it as well)
+  trolley:      { name: 'TROLLEY RACING', desc: 'Three laps of Lidl and its car park, sat in a shopping trolley. Slide the bends, bump everybody, use the food.', time: 0, place: 'shop' },
   // PROP HUNT (multiplayer: the pub, Lidl, Lewis's): see prophunt.js
   prophunt:     { name: 'PROP HUNT', desc: 'Multiplayer hide and seek. Hiders turn into things, seekers find them.', time: 0, mp: true, hidden: true },
   // SEARCH AND DESTROY (the pub, Lidl, Lewis's; solo with bots or a room): see snd.js
   snd:          { name: 'SEARCH & DESTROY', desc: 'Two teams, one bomb. Pick a gun each round, plant or defuse the bomb.', time: 0, places: ['pub', 'shop', 'garden'] },
+  // GUN GAME (the same three, its second game; on your own with bots or a room): see gungame.js. The director's mode is 'snd' with gg on
+  gungame:      { name: 'GUN GAME', desc: 'Everybody for themselves. Every kill gives you the next gun: first through them all wins.', time: 0, places: ['pub', 'shop', 'garden'] },
 };
 // a mode id the director can start, its variants included (Run the Pub's nights 'runpub1' / 'runpub3', Free Roam's 'roam0'):
 // what a room's 'restart' / 'warm' name. (Checking MODES alone dropped the nights: a guest never got the host's QUIET NIGHT
 // or CUP FINAL, nor any PLAY AGAIN of one)
 // the recordings a game can't play: not fetched, nor kept decoded, till another starts (audio.js sfxOff)
-export const soundsOff = (id) => id === 'snd' || id === 'fives' || id === 'salad' ? ['food', 'power'] : [];
-export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam'));
+export const soundsOff = (id) => id === 'snd' || id === 'gungame' || id === 'fives' || id === 'salad' || id === 'trolley' ? ['food', 'power'] : [];
+export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam').replace(/^bossme$/, 'boss'));
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {
-  const only = { shop: ['sweep', 'snd', 'roam'], garden: ['bbq', 'boss', 'snd', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'], cage: ['fives'], bowl: ['salad'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)
+  const only = { shop: ['sweep', 'trolley', 'snd', 'gungame', 'roam'], garden: ['bbq', 'boss', 'snd', 'gungame', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'], cage: ['fives'], bowl: ['salad'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)
   if (only) return only;
   return Object.keys(MODES).filter(id => {
     const m = MODES[id];
@@ -210,14 +215,15 @@ export class Director {
   }
 
   get cast() { return this.g.cast; }
-  get fullMode() { return this.noNpc && this.mode === 'roam' ? 'roam0' : this.mode === 'runpub' && this.rpDiff && this.rpDiff !== 2 ? 'runpub' + this.rpDiff : this.mode; }     // (what the host tells everyone: 'roam0' isn't 'roam')
+  get fullMode() { return this.bossMe && this.mode === 'boss' ? 'bossme' : this.noNpc && this.mode === 'roam' ? 'roam0' : this.mode === 'runpub' && this.rpDiff && this.rpDiff !== 2 ? 'runpub' + this.rpDiff : this.gg && this.mode === 'snd' ? 'gungame' : this.mode; }     // (what the host tells everyone: 'roam0' isn't 'roam')
 
   // ------------------------------------------------------------------ starting / ending
   start(id) {
     this.noNpc = id === 'roam0'; if (this.noNpc) id = 'roam';
     if (/^runpub\d$/.test(id)) { this.rpDiff = +id.slice(6); id = 'runpub'; } else if (id === 'runpub') this.rpDiff = 2;      // (Run the Pub: a quiet night, a Friday, the cup final)          // (Free Roam, just you: nobody else about)
+    this.bossMe = id === 'bossme' && !(this.mp && this.mp.net && this.mp.net.connected); if (id === 'bossme') id = 'boss';      // (BE THE BOSS on your own: beboss.js. In a room it's the host's options that say)
     const g = this.g, m = MODES[id];
-    if (!m) return; sfxOff(...soundsOff(id));
+    if (!m) return; sfxOff(...soundsOff(id)); this.gg = id === 'gungame'; if (this.gg) id = 'snd';      // (GUN GAME: Search & Destroy's guns, maps and referee, by its own rules: gungame.js)
     if (id === 'bulkoffr') this.rankedWire();
     this.rkLive = null; this.lastAte = null;
     resetAwards(); this.awardsFor = null; this.awardShown = null; this.awardsStamped = false;      // (the end-of-game awards count this game only)
@@ -241,6 +247,7 @@ export class Director {
     // cast: Tommy always, plus the squad this mode needs
     for (const c of g.cast.slice(1)) c.dispose();
     g.cast.length = 1;
+    this.roamActs = this.roamPool = null;      // (free roam's spots know who's on each: left, they kept its whole squad, bodies and all, through every game after it in the same place, ~27MB. tests/castgone.test.mjs)
     const tommy = g.tommy;
     tommy.attacks = id === 'classic';
     tommy.directed = false; tommy.tripping = 0;
@@ -261,20 +268,25 @@ export class Director {
     if (this.remote) squad = [];                   // (multiplayer: the host's game brings the people)
     // (somebody whose model isn't here yet (a first visit, on 4G) comes in when it is, from round a corner: latecomers.js. Never there and not drawn)
     if (id === 'roam' || id === 'everyone') { const later = squad.filter(s => !isIn(s)); if (later.length) { squad = squad.filter(isIn); this.late = new Latecomers(this, later); } }
-    this.roster = squad;
+    // (and of those who are here, only who you'd see as it begins is put together there and then, and in Lidl whoever's working. All fifteen in one go stopped the game for over a second just as it began, 5 s on a slow phone. __castNow: the tests of something else, which want everybody there from the off)
+    const look = (id === 'roam' || id === 'everyone') && squad.length > 3 && !window.__castNow ? firstLook(g.room, g.player.camera) : null, soon = [];      // (free roam's: startRoam says who, once it's known where everybody'll be)
+    if (look && id === 'roam') { const lidl = g.room.name === 'Lidl', staff = (s) => s === 'oliver' || s === 'aidanw'; if (lidl) squad.sort((a, b) => staff(b) - staff(a)); soon.push(...squad.splice(lidl ? 5 : 1)); }
     // spawn spots: the nearest free hang-out spots around Ronnie (not on top of him)
     const head = g.player.head;
     const spots = g.room.tommySpots.filter(s => Math.hypot(s.x - head.x, s.y - head.z) > 1.6)
       .sort((a, b) => Math.hypot(a.x - head.x, a.y - head.z) - Math.hypot(b.x - head.x, b.y - head.z));
-    squad.forEach((sid, i) => {
-      const s = spots[(i + 1) % spots.length];
+    squad = squad.filter((sid, i) => {
+      const s = spots[(i + 1) % spots.length]; if (look && id === 'everyone' && !inSight(look, g.room, s.x, s.y)) { soon.push(sid); (this.late = this.late || new Latecomers(this, [])).keep(sid, s.x, s.y); return false; }
       const c = new SquadMember(g.scene, g.room, g.physics, sid, [s.x, s.y, Math.atan2(head.x - s.x, head.z - s.y)], this);
       this.hook(c);
-      g.cast.push(c);
-    });
+      g.cast.push(c); return true;
+    }); this.roster = squad;
+    if (soon.length) { this.late = this.late || new Latecomers(this, []); this.late.left.unshift(...soon); this.late.soon = soon; }
     if (this.runpub) { this.runpub.cleanup(); this.runpub = null; }
     const SHORT = { snd: 'PLANT IT. DEFUSE IT. NO RESPAWNS', prophunt: 'HIDE AS ANYTHING. FIND THEM ALL', imposter: 'THERE IS AN IMPOSTER AMONG US', imposter2: 'THERE ARE TWO IMPOSTERS AMONG US', runpub: 'SERVE THE PUNTERS', sweep: 'GRAB THE GREEN GLOWS! DODGE OLIVER & AIDAN W', bbq: 'DON\'T LET IAN FEED YOU', classic: 'EAT EVERYTHING', everyone: 'EVERYONE IS HERE', intervention: 'NOBODY CAN STOP YOU', veggie: 'SWAT THE VEG', catch: 'CATCH IT IN YOUR MOUTH', bulkoff: '60 SECONDS', roam: 'HAVE A LOOK ROUND', bulkoff2: 'PLAYER ' + (this.player2 && this.player2.stage === 1 ? 2 : 1), date: 'DON\'T GET CAUGHT' };
-    if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING');      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
+    // (the line under it on a phone or a computer (js/band.js), where it's not just SHORT without the shouting: the narrator knows SHORT)
+    const LINE = { everyone: 'Everyone’s here to stop you eating', sweep: 'Fill the trolley. Dodge Oliver and Aidan W', bbq: 'Don’t let Ian feed you', bulkoff: '60 seconds. Eat everything', bulkoffr: '60 seconds. Eat everything', bulkoff2: `Player ${this.player2 && this.player2.stage === 1 ? 2 : 1}. 60 seconds`, date: 'Eat when she’s not looking' };
+    if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad' && id !== 'trolley') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING', { l: LINE[id] });      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
     if (id === 'bulkoff2') { this.player2 = this.player2 && this.player2.stage === 1 ? { stage: 2, p1: this.player2.p1 } : { stage: 1 }; }
     else this.player2 = null;
     // IMPOSTER (multiplayer, the Oysterfleet): no food, no squad, no Tommy: see imposter.js
@@ -290,8 +302,9 @@ export class Director {
     if (id === 'snd') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.snd = g.makeSnd ? g.makeSnd() : null; sfx('gamestart', null, 1); return; }
     // 5-A-SIDE (the cage): no food, no squad about, no Tommy; everything's in js/fives/index.js, on every game in a room
-    if (id === 'fives' || id === 'salad') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
+    if (id === 'fives' || id === 'salad' || id === 'trolley') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.fives = g.makeFives ? g.makeFives() : null; return; }
+    this.nextUp = null; if ((id === 'everyone' || id === 'intervention') && g.fx && g.fx.packCards) g.fx.packCards(Object.values(ATTACKS).flat().map(a => a.key));      // (their cards' pieces are fetched now, still packed: js/attackcards.js)
     if (id === 'bbq') this.bbqm = new BbqMode(this);      // (IAN'S BARBECUE: bbqmode.js, on every game in a room)
     if (this.remote) { tommy.attacks = false; tommy.directed = false; if (g.fx) g.fx.setCountdown(null); if (id === 'sweep') this.startSweep(true); else this.removeTrolley(); if (id === 'runpub') g.items.minFood = 0; return; }      // (Run the Pub has no food about: kept so if hosting comes here mid-shift, or the pub filled with 150 bits of food)      // (a guest in the sweep: their own trolley and score; the host runs the food and the squad)
     if (id === 'date') this.startDate();
@@ -335,7 +348,7 @@ export class Director {
   }
 
   end() {
-    if (!this.running || this.mode === 'classic') return;
+    if (!this.running || this.mode === 'classic' || this.fives) return;      // (5-A-SIDE, ROCKET LEAGUE and TROLLEY RACING have a full time of their own, never the receipt)
     this.running = false;
     if (this.g.fx) this.g.fx.setCountdown(null);
     const g = this.g, st = this.stats, m = MODES[this.mode];
@@ -419,7 +432,7 @@ export class Director {
   // ------------------------------------------------------------------ per frame
   update(dt, ctx) {
     if (this.mode === 'bulkoffr' && this.mp && this.mp.net && this.rkWired !== this.mp.net) this.rankedWire();      // (guests answer the host's "what did you score?")
-    if (this.mode === 'bulkoffr' && this.running && this.mp && this.mp.on && (this.rkLT = (this.rkLT || 0) - dt) <= 0) { this.rkLT = 1; this.mp.net.send({ t: 'rkL', s: Math.round(this.stats.bulk) }); }      // (everyone's score as it goes, once a second: the eat-off's YOU vs THE LEADER)
+    if (this.mode === 'bulkoffr' && this.running && this.mp && this.mp.on && (this.rkLT = (this.rkLT || 0) - dt) <= 0) { this.rkLT = 1; this.mp.net.send({ t: 'rkL', s: Math.round(this.stats.bulk), pid: scoreId(), c: this.mp.net.char || 'ronnie' }); }      // (everyone's score as it goes, once a second: the eat-off's YOU vs THE LEADER)
     const g = this.g;
     if (this.imposter) { this.imposter.update(dt); return; }
     if (this.boss) { this.boss.update(dt, ctx); this.updateBubbles(dt, ctx); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } return; }      // (BOSS FIGHT: boss.js)
@@ -697,11 +710,12 @@ export class Director {
     if (this.attackInProgress()) { g.fx && g.fx.setCountdown('ATTACK IN PROGRESS!'); return; }
     if (!roomNum('attacks')) { g.fx && g.fx.setCountdown(null); return; }      // (the room's set SQUAD ATTACKS: OFF)
     this.nextAttackT -= dt;
+    if (this.nextAttackT > 0 && this.nextAttackT < 3.5 && !this.nextUp) this.chooseNext();
     if (this.nextAttackT > 0) { g.fx && g.fx.setCountdown(`NEXT ATTACK IN ${Math.ceil(this.nextAttackT)}`); return; }
     g.fx && g.fx.setCountdown('NEXT ATTACK: ANY SECOND...');
     // anyone who's up and about can be picked (wherever they are: they walk over)
-    const pool = this.cast.filter(c => !c.down && !c.benched && !(c.upAt != null && c.t - c.upAt < 6) && (c.state === 'idle' || c.state === 'walk' || c.state === 'enter') && (c !== g.tommy || g.tommy.attacks));
-    const pick = this.pickAttacker(pool);
+    const pool = this.freeNow(), n = this.nextUp; this.nextUp = null;
+    const pick = n && pool.includes(n.c) && (this.nextAttack(n.c) || {}).key === n.attack.key ? n : this.pickAttacker(pool);      // (whoever was chosen a moment ago, if they still can)
     if (!pick || !this.launch(pick)) return;        // nobody free right now: try again next frame
     sfx('notify', null, 0.6);
     this.nextAttackT = (this.mode === 'everyone' ? 14 + Math.random() * 6 : 16) * roomNum('attacks');      // (CHILL: further apart; CHAOS: one after another)
@@ -714,6 +728,14 @@ export class Director {
 
   attackClock() { return this.attackInProgress() ? 'ATTACK IN PROGRESS!' : this.nextAttackT > 0 ? `NEXT ATTACK IN ${Math.ceil(this.nextAttackT)}s` : 'NEXT ATTACK: ANY SECOND!'; }
 
+  freeNow() { const g = this.g; return this.cast.filter(c => !c.down && !c.benched && !(c.upAt != null && c.t - c.upAt < 6) && (c.state === 'idle' || c.state === 'walk' || c.state === 'enter') && (c !== g.tommy || g.tommy.attacks)); }
+  // who's next is settled a few seconds before (they appear and their card's up on the very same frame), so its pieces are
+  // unpacked and put together a bit at a time while nothing's happening: on your game, or on the game of whoever it'll be
+  // aimed at (js/attackcards.js warm)
+  chooseNext() {
+    const n = this.nextUp = this.pickAttacker(this.freeNow()); if (!n) return;
+    const T = this.mp && this.mp.on && this.mp.host ? this.mp.aimNext(n.attack.key) : null; if (!(T && T.id) && this.g.fx && this.g.fx.warmCard) this.g.fx.warmCard(n.attack.key);
+  }
   // start the picked attack: Tommy trips, the squad intervene
   attackList() { return Object.entries(ATTACKS).flatMap(([who, l]) => l.map(a => [who, a])); }      // (developer mode)
   launch(pick) {
@@ -903,9 +925,9 @@ export class Director {
   // bit, prop up the bar, wander off somewhere, go and chat to someone else (they face each other and natter),
   // play darts or table tennis where there is one. They walk everywhere on proper paths, and change what they're
   // doing every so often, so the place always feels alive.
-  startRoam() {
-    const g = this.g, room = g.room, squad = this.cast.filter(c => c !== g.tommy && !c.tillJob);
-    const people = squad.length + (this.late ? this.late.left.length : 0); let acts = (room.activities || []).map(a => ({ ...a }));
+  // the places there are to be and what's done at each, for this many people: this.roamActs, and this.roamPool, anywhere at all
+  roamSpots(people) {
+    const g = this.g, room = g.room; let acts = (room.activities || []).map(a => ({ ...a }));
     const pool = room.nav ? room.nav.sampleSpots(70, 1.2) : room.tommySpots.slice();
     if (acts.length < people + 3) {
       // spread spots right across the map (farthest-point sampling over the free hang-out spots)
@@ -925,8 +947,23 @@ export class Director {
     for (const b of room.barSpots || []) acts.push({ x: b.x, z: b.z, yaw: b.yaw, pose: 'drink', bar: true });
     this.roamPool = pool;
     this.roamActs = shuffle(acts);
-    for (const c of squad) { const a = this.roamActs.find(a => !a.who && !a.seat); if (!a) break; this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; }
   }
+  startRoam() {
+    const g = this.g, room = g.room, squad = this.cast.filter(c => c !== g.tommy && !c.tillJob); this.roamSpots(squad.length + (this.late ? this.late.left.length : 0));
+    for (const c of squad) { const a = this.roamActs.find(a => !a.who && !a.seat); if (!a) break; this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; }
+    // (who's here but not put together yet: in the picture from where you start, now; anybody else in a moment, in the place that's theirs: latecomers.js)
+    const L = this.late, soon = L && L.soon || []; if (L) L.soon = null; if (soon.length) { const look = firstLook(room, g.player.camera);
+      for (const id of soon) { const a = this.roamActs.find(a => !a.who && !a.seat); if (!a) break; if (!inSight(look, room, a.x, a.z)) { L.keep(id, a.x, a.z, a); continue; }
+        L.left.splice(L.left.indexOf(id), 1); const c = new SquadMember(g.scene, room, g.physics, id, [a.x, a.z, a.yaw || 0], this); this.hook(c); g.cast.push(c); if (this.roster) this.roster.push(id); this.takeAct(c, a, true); c.roamT = 8 + Math.random() * 20; } }
+  }
+  // (the host left while their squad was still coming in, a few ms a frame: whoever isn't about yet comes in on the new host's, latecomers.js)
+  // Free Roam's new host had no places to go either, so all the squad ever did again was stand there (2.31.537): each carries on from where they are, and one by one they find something else to do
+  roamOn() { const g = this.g, T = g.room.tills || [], squad = this.cast.filter(c => c !== g.tommy); this.roamSpots(Object.keys(SQUAD).length);
+    for (const c of squad) { const { x, z } = c.rag.root, off = (a) => Math.hypot(a.x - x, a.z - z), till = g.room.big && T.findIndex(t => Math.hypot(t - 0.74 - x, 10.3 - z) < 0.5);
+      if (T.length && till >= 0) { c.tillJob = { x: T[till] - 0.74, z: 10.3, yaw: Math.PI / 2 }; c.stayPut = true; c.tillT = 6 + Math.random() * 14; continue; }      // (Lidl: they work there)
+      let a = this.roamActs.find(a => !a.who && off(a) < 0.25); if (!a) this.roamActs.push(a = { x, z, yaw: c.faceYaw ?? 0, pose: c.seated ? 'sit' : 'stand', temp: true }); a.who = c; c.roamAct = a; c.roamGoing = false; c.roamT = 2 + Math.random() * 18; } }
+  whoElse() { if (this.mode === 'roam' && this.running && !this.noNpc && !this.roamActs) this.roamOn(); if (!/^(roam|everyone)$/.test(this.mode) || !this.running || this.noNpc || this.late) return; const n = this.g.room.big ? 99 : this.mode === 'roam' ? 6 : 5, about = this.cast.length - 1;
+    const more = Object.keys(SQUAD).filter(s => !/^p\d+$/.test(s) && !SQUAD[s].playerOnly && !(this.mp && this.mp.takenChars().has(s)) && !this.cast.some(c => c.id === s)).slice(0, Math.max(0, n - about)); if (more.length) this.late = new Latecomers(this, soonest(more)); }
   takeAct(c, a, now) {
     for (const o of this.roamActs) if (o.who === c) o.who = null;
     if (c.chatWith) { const o = c.chatWith; c.chatWith = null; if (o.chatWith === c) { o.chatWith = null; o.roamT = Math.min(o.roamT, 2 + Math.random() * 3); } }
@@ -1133,11 +1170,14 @@ export class Director {
     this.g.scene.add(this.receipt);
   }
   showReceipt(lines) {
-    // (drawn in the mode's own look: awards.js's drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
+    // (awards.js's planReceipt and drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
     const all = this.awardsFor || (this.awardsFor = pickAwards({ stage: this.g.stageNo ? this.g.stageNo() : 0, stageName: this.g.stageName ? this.g.stageName() : '' }));
-    if (!this.rc.width) { this.rc.width = 512; this.rc.height = 900; }
-    const awards = { length: drawReceipt(this.rc.getContext('2d'), 512, 900, lines, all, this.awardShown, this.fullMode || this.mode) };
-    this.rtex.needsUpdate = true;
+    // (at the end of a game on a phone or a computer it's on the page (main.js receiptBox: the room there is for it, and how
+    // sharp), as tall as what's on it; in the headset, or player 1's in an eat-off for two, the card held up in the room)
+    const box = this.g.receiptBox ? this.g.receiptBox() : null, P = planReceipt(lines, all, this.fullMode || this.mode, box || { w: 512, h: 900, exact: true }), k = box ? box.k : 1, w = Math.round(P.w * k), h = Math.round(P.h * k);
+    if (this.rc.width !== w || this.rc.height !== h) { this.rc.width = w; this.rc.height = h; this.rtex.dispose(); }
+    const awards = { length: drawReceipt(this.rc.getContext('2d'), P, this.awardShown, k) }; art.onart = () => { if (this.receipt.visible && this.lastLines && !this.stamping) { const t = this.receiptT; this.showReceipt(this.lastLines); this.receiptT = t; } };      // (its pictures have come: drawn again)
+    this.receipt.material.visible = !box; if (box) { this.rcAt = { w: P.w * box.s, h: P.h * box.s, box }; this.g.receiptAt && this.g.receiptAt(this.rcAt); } else { this.rcAt = null; this.rtex.needsUpdate = true; }
     // hold it up in front of Ronnie
     const p = this.g.player;
     if (this.receipt.parent !== this.g.scene) { this.g.placeReceipt && this.g.placeReceipt(); }      // (on the end screen it's held on the camera (main.js gameOver): a redraw (the awards stamping on, the online rank, the ranked placings) placed it in world space as the camera's child, out of sight a moment after the end: the receipt that flashed and went)
@@ -1155,7 +1195,7 @@ export class Director {
   rankedWire() {
     const net = this.mp && this.mp.net; if (!net || this.rkWired === net) return; this.rkWired = net;
     net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.bulk), pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
-    net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))) }); };
+    net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))), pid: /^[a-z0-9]{6,12}$/.test(m.pid) ? m.pid : '', c: String(m.c || '').slice(0, 12) }); };
     net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) { this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); this.rkCheck && this.rkCheck(); } };
     net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) { this.rkRows = null; this.showRanked(m.rows.slice(0, 20)); } };      // (the host's word: a guest's own wait ends)
   }
@@ -1168,15 +1208,17 @@ export class Director {
   // EAT-OFF!"), until the host's word came
   rankedEnd(score) {
     const net = this.mp && this.mp.net; if (!net) return; this.rankedWire();
-    const mine = new Map([[net.id, { pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); this.rkRows = mine; net.send({ t: 'rkask' });
+    const mine = new Map([[net.id, { pid: scoreId(), n: net.name || 'Ronnie', c: net.char || 'ronnie', s: score }]]); this.rkRows = this.rkIds = mine; net.send({ t: 'rkask' });
     const t0 = performance.now(), host = !!net.host, live = this.rkLive;
     const waitFor = () => live ? [...live.keys()].filter(id => net.players.has(id)) : [];
     const go = async () => {
       if (this.rkRows !== mine) { clearInterval(iv); return; }      // (done already, the host's word came, or another game since)
       const t = performance.now() - t0; if (host ? t < 3500 || (t < 10000 && !waitFor().every(id => mine.has(id))) : t < 20000) return;
       clearInterval(iv); this.rkRows = null; this.rkCheck = null;
+      // (anybody still here who hasn't answered goes in with their score as it last went: nobody's missing. An older
+      // version's rkL says no pid: their id in the room is their device's)
+      if (live) for (const [id, v] of live) if (!mine.has(id) && net.players.has(id)) mine.set(id, { pid: v.pid || id, n: v.n, c: v.c || net.players.get(id).char || 'ronnie', s: v.s });
       const rows = [...mine.values()];
-      if (!host && live) for (const [id, v] of live) if (id !== net.id && net.players.has(id)) rows.push({ pid: '', n: v.n, c: 'ronnie', s: v.s });
       const res = host && rows.length >= 2 ? await postRanked(rows, `${net.code}-${Math.round(performance.timeOrigin + performance.now())}`) : null;
       const out = res && res.rows ? res.rows : rows.sort((a, b) => b.s - a.s).map((r, i) => ({ ...r, place: i + 1 }));
       if (host) net.send({ t: 'rkres', rows: out }); this.showRanked(out);
@@ -1189,14 +1231,20 @@ export class Director {
   // with more in): the boss fight's damage and result, everything else a game played
   statsEnd() {
     const mp = this.mp, net = mp && mp.on && mp.host && mp.net, sm = statMode(this.fullMode || this.mode);
-    if (!net || !sm || ['snd', 'imposter', 'prophunt', 'eatoff'].includes(sm)) return;
+    if (!net || !sm || ['snd', 'gungame', 'imposter', 'prophunt', 'eatoff'].includes(sm)) return;
     const ids = [net.id, ...(net.players ? net.players.keys() : [])];
     if (sm === 'boss') { const B = this.boss; if (!B) return; const won = !!(B.result && B.result.won);
-      reportGame(net, 'boss', ids.map(id => ({ id, w: won ? 1 : 0, dmg: id === net.id ? (B.stats && B.stats.dmg) || 0 : ((B.players && B.players.get(id)) || {}).dmg || 0 }))); return; }
+      reportGame(net, 'boss', ids.map(id => ({ id, w: won !== (String(id) === B.be.bp) ? 1 : 0, dmg: id === net.id ? (B.stats && B.stats.dmg) || 0 : ((B.players && B.players.get(id)) || {}).dmg || 0 }))); return; }
     reportGame(net, this.fullMode || this.mode, ids.map(id => ({ id })));
   }
   showRanked(rows) {
     const me = scoreId(), lines = (this.lastLines || []).filter(l => !l[2]), mine = rows.find(r => r.pid === me);
+    // RIVALRIES: who you out-ate and who out-ate you (the room's own ids: by the boards' name for them, else their name if only one has it)
+    const net = this.mp && this.mp.net;
+    if (mine && net && net.players) for (const r of rows) { if (r === mine || r.s === mine.s) continue;
+      let id = r.pid && [...(this.rkIds || [])].find(([, x]) => x.pid === r.pid)?.[0]; if (!id) { const same = [...net.players.values()].filter(p => p.name === r.n); if (same.length === 1) id = same[0].id; }
+      if (id && id !== net.id) rival(net, id, mine.place < r.place ? 'eow' : 'eol'); }
+    const grudge = endLine(); if (grudge) lines.push([`\uE06A ${grudge}`, '', 1]);
     lines.push(['\uE015 RANKED RESULT', '', 1]); const big = rows.length > 10;      // (a big room: the placings in two columns (awards.js), each with its score and the rating's change)
     for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? (big ? ` (${r.d >= 0 ? '+' : ''}${r.d})` : ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})`) : ''}`, 1]);
     const k = this.receiptT; this.showReceipt(lines); this.receiptT = k;

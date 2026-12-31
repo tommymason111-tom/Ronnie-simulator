@@ -1,7 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
-import { NEW_ON as NEW_ITEMS, preload as preloadItems, want as newWant, pictures as newPictures } from './newitems.js';
+import { NEW_ON as NEW_ITEMS, inAlready, preload as preloadItems, want as newWant, pictures as newPictures } from './newitems.js';
 import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf, vrOn } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
@@ -21,6 +21,7 @@ import { AttackFX } from './attackfx.js';
 import { initAudio, sfx, loadSfx, sfxNewGame, sfxOff, titleAhead, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience, soundLoad } from './audio.js';
 import { voiceLine, voicesReset, playSong, fadeSong } from './voices.js';
 import { startRonnie, stopRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
+import { opening, Band, calm } from './band.js';      // (the words that open a game, and whatever else comes up as words: the page's own band)
 import { startNarrator, stopNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
 import { DomPanel } from './vrdom.js';
 import { FONT, drawLater } from './textures.js';
@@ -34,14 +35,17 @@ import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { preloadModels, sooner, folkPictures, FOLK, FLOOR } from './ragdoll.js';
+import { hardness } from './falls.js';
 import { whoFor, urlOf, bring, whileQuick, folkIn, isIn as folkHere } from './latecomers.js';
 import { prepAhead } from './bodyprep.js';
 import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
-import { late, breath, hurry, nobodyFirst, goFirst, isIn, after } from './breath.js';
+import { late, breath, hurry, behind, nobodyFirst, goFirst, isIn, isFirst, after } from './breath.js';
 import { takeOn, letOff } from './crew.js';
+import { haveReady, putUp, isReady } from './readymade.js';
+import { UNWANTED } from './levels/standin.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
@@ -56,22 +60,27 @@ import { materialViews } from './matviews.js';
 import { SAFARI } from './letgo.js';
 import { kitDrop } from './emotekit/common.js';
 import { forgetProducts } from './levels/stock.js';
-import { track, trackMax } from './awards.js';
+import { track, trackMax, stats as awardStats } from './awards.js';
 import { gameDone, bestOf } from './progress.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, packLevel, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadSmall, uploadShaderPics, squeezeLevel, waitsForBlocks, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED } from './memory.js';
+import { cutBlocks, hideBehindWalls, wallsAgain, letGoWalls, blockDraws } from './levels/walls.js';
+import { sweep, packLevel, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadSmall, uploadShaderPics, squeezeLevel, waitsForBlocks, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED, idsNow } from './memory.js';
+import { noteMade, putBack } from './madeplace.js';
 import { restSqueezer, squeezeFolk, squeezePics } from './astc.js';
+import { openKept, restKept } from './keptsheets.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
-import { buildMix, MIX_CSS } from './mixui.js';
+import { buildMix, MIX_CSS, sndOn, setSnd } from './mixui.js';
 import { haptics } from './haptics.js';
 import { juice } from './juice.js';      // (flashes, shakes, pops, hit-stop: every moment reads with the sound off)
 import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy, sndAhead } from './snd.js';      // (SEARCH AND DESTROY)
-import { gunsAhead, firstGuns } from './gunsahead.js';
+import { GunGame, STEPS as GG_STEPS } from './gungame.js';      // (GUN GAME: Search & Destroy's second game)
+const sdMode = (m) => m === 'snd' || m === 'gungame';
+import { gunsAhead, gunsInOrder, firstGuns } from './gunsahead.js';
 import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
@@ -120,14 +129,15 @@ const heapNow = () => { const pm = performance.memory; return pm && pm.usedJSHea
 setInterval(() => { if (renderer) try { reap(renderer); } catch (e) {}      // (what the last game made and nothing holds any more: let go of, memory.js)
   const h = heapNow(); if (h) { MEMNET.heaps.push(h); if (MEMNET.heaps.length > 8) MEMNET.heaps.shift(); if (document.body.classList.contains('ready')) MEMNET.up = true; if (MEMNET.up && !MEMNET.base) MEMNET.low = MEMNET.low ? Math.min(MEMNET.low, h) : h; } }, 4000);
 window.__memNet = (room, place) => {
+  const kept = KEPT && KEPT.place === place && place !== 'cage'; if (KEPT && !kept) dropPlace('somewhere else');      // (the place this game's in is here already: nothing of it's made again, and what it holds is meant to be here)
   const now = heapNow(), heap = now ? Math.min(now, ...MEMNET.heaps) : 0;
   if (renderer) try { reap(renderer); } catch (e) {}
   const m = renderer ? renderer.info.memory : null, prog = renderer ? renderer.info.programs.length : 0;
   let cap = heap ? 16 : navigator.maxTouchPoints > 1 ? 1 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
   const out = { heap: Math.round(heap), geo: m ? m.geometries : 0, tex: m ? m.textures : 0, prog, games: MEMNET.games, places: MEMNET.places.size, limbo: limboSize(), blank: REVIVED.blank, blanks: [...REVIVED.names], why: '' };
   if (!MEMNET.games) return out;      // (never before the first game)
-  if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries, tex: m.textures, prog, heap: heap ? Math.max(heap, MEMNET.low ? Math.min(MEMNET.low, now) : now) : 0 };      // (as it was after the first game: what every game after it should come back to)
-  const b = MEMNET.base, budget = room ? 1250 : 1100;
+  if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries - (kept ? KEPT.P.geos.size : 0), tex: m.textures - (kept ? KEPT.P.texs.size : 0), prog, heap: heap ? Math.max(heap, MEMNET.low ? Math.min(MEMNET.low, now) : now) : 0 };      // (as it was after the first game: what every game after it should come back to)
+  const b = MEMNET.base, budget = room ? 1250 : 1100; if (kept) { out.geo -= KEPT.P.geos.size; out.tex -= KEPT.P.texs.size; if (cap < 4) cap = 4; }      // (an iPhone started its page again before every game after the first: it was a second PLACE going on top of the first that closed it. In the same place, kept: before every fifth)
   if (MEMNET.games >= cap) out.why = MEMNET.games + ' games on this page';
   else if (heap && heap > budget / 2) out.why = 'memory ' + out.heap + 'MB';
   else if (heap && b && b.heap && heap - b.heap > 250) out.why = 'memory up ' + Math.round(heap - b.heap) + 'MB';
@@ -155,96 +165,152 @@ window.__memNet = (room, place) => {
 // loading screen before the next one's built (then for 1.5s at most). As one ends it's done in the gaps, nobody waiting on it: the menus never stop for it. (window.__swept: whoever else wants to start on a clean page)
 function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => clearOut(renderer, [window.__lastScene, window.__lastStage], ms ? { ms: 8000, each: SAFARI ? 4 : 8, nap: 40, stop: () => GAME.busy } : {})).catch(() => -1)); }
 // WHILE THEY'RE ON THE MENUS (the owner, 25 Dec: "everything spawns in before you even look at it"): what the game that's picked needs first comes before everybody else's
-// models and the voices, straight after the menus' own pictures (js/ahead.js): the place's own things, its food, then its people, in the order runGame asks for them. Somewhere else
+// models and the voices, straight after the menus' own pictures (js/ahead.js): the place's own things, its food, then its people, in the order runGame asks for them (and the place itself, when it's saved ready made: readymade.js, upAhead below). Somewhere else
 // picked: that one's, once it's stayed picked for a second. (tests/firstgame.test.mjs, the 'menus' part)
 let aheadOf = '', aheadSeen = ''; const menuFirst = window.__straight === false && !GAME.busy ? goFirst('this game', 30000) : null; async function gameAhead(now) {
   const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place || !p.mode) return;
   const k = p.place + ' ' + p.mode; if (k !== aheadSeen && !now) { aheadSeen = k; return; } if (k === aheadOf) return; aheadOf = aheadSeen = k;
-  const M = window.ronnieMP, N = M && M.net, salad = p.mode === 'salad' || p.place === 'bowl', fives = salad || p.mode === 'fives' || p.place === 'cage', folk = whoFor(salad ? 'salad' : fives ? 'fives' : p.mode, p.place, { me: (N && N.char) || (M && M.char && M.char().id) || 'ronnie', room: N && N.connected ? [...N.players.values()].map(q => q.char).filter(Boolean) : [] });
-  const first = goFirst('this game', 20000), quiet = goFirst('the people', 60000), theirs = [...folk.now, ...folk.then.slice(0, fives ? 10 : folk.some)]; sooner([...folk.now, ...folk.then].map(urlOf));
-  try { if (fives) { await import(salad ? './salad/index.js' : './fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); if (p.mode !== 'snd') await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
+  const M = window.ronnieMP, N = M && M.net, salad = p.mode === 'salad' || p.place === 'bowl', trolley = p.mode === 'trolley', fives = salad || trolley || p.mode === 'fives' || p.place === 'cage', folk = whoFor(salad ? 'salad' : fives && !trolley ? 'fives' : p.mode, p.place, { me: (N && N.char) || (M && M.char && M.char().id) || 'ronnie', room: N && N.connected ? [...N.players.values()].map(q => q.char).filter(Boolean) : [] });
+  const first = goFirst('this game', 45000), quiet = goFirst('the people', 90000), theirs = [...folk.now, ...folk.then.slice(0, fives ? 10 : folk.some)]; sooner([...folk.now, ...folk.then].map(urlOf));
+  try { if (fives) { await import(salad ? './salad/index.js' : trolley ? './trolley/index.js' : './fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); { const R = KEEPS.has(p.place) && haveReady(p.place, true); if (R) await Promise.race([R.here, new Promise(r => setTimeout(r, 25000))]); } if (!sdMode(p.mode)) await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
   finally { first(); bring(theirs); const t0 = performance.now(); (async () => { while (performance.now() - t0 < 50000 && !GAME.busy && aheadOf === k && !theirs.every(folkHere)) await new Promise(r => setTimeout(r, 200)); quiet(); })(); }
 }
-after('the title', 'the pages').then(() => { const go = (now) => gameAhead(now).catch(e => console.warn('ahead', e)); go(true); if (menuFirst && !aheadOf) menuFirst(); setInterval(go, 1000, false); });
+after('the title', 'the pages').then(() => { const go = (now) => gameAhead(now).catch(e => console.warn('ahead', e)); go(true); if (menuFirst && !aheadOf) menuFirst(); setInterval(() => { go(); upTick(); }, 1000, false); });
 const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 'hotdog', 'fries', 'chicken', 'kebab', 'cookie', 'taco', 'pizza', 'burger'];      // (what a small place starts with)
+// THE PLACE IS KEPT FROM ONE GAME TO THE NEXT (the owner, 25 Dec: "everything to happen instantly within 2.5 seconds"). Leaving a game ends it exactly as ever: its people, food, modes, sound,
+// timers and hooks all go, and what it left in the place comes out again (js/madeplace.js putBack: the place is put back piece by piece as it was the moment it was made). The place itself stays,
+// and PLAY in the same place walks straight back in. The making of it (makePlace, below runGame) was most of the wait. ONE at most; let go of when somewhere else is played, after KEEP_MS, when the
+// page has been away for half a minute, when memory's short or the graphics have gone. Not for 5-A-SIDE, ROCKET LEAGUE, the developer's rooms or a headset: those load as they always did, and so
+// does anything this can't take on. window.__keepPlace = false: never (tests, a before-and-after); true: in developer mode too
+const isMatch = (m) => m === 'fives' || m === 'salad' || m === 'trolley';      // (one match on at a time, run by its own index.js and held as director.fives: 5-A-SIDE, ROCKET LEAGUE, TROLLEY RACING)
+const KEEPS = new Set(['pub', 'shop', 'garden', 'bedroom', 'restaurant']), KEEP_MS = 240000; let KEPT = null, keptT = 0, heapT = 0, awayAt = 0;
+const developing = () => { try { return !!window.__fakes || !!sessionStorage.getItem('rs_fakes') || (sessionStorage.getItem('rs_dev') === '1' && window.__keepPlace !== true); } catch (e) { return false; } };
+const canKeep = () => window.__keepPlace !== false && !window.__glLost && !window.__needReload && !vrOn() && !(renderer && renderer.xr.isPresenting) && !developing(), keepable = (W) => !!W.P && canKeep();
+// (short of memory: what the page holds once the game that's just ended has been swept up, as the safety net reads it (__memNet, above))
+function keepPlace(W) { dropPlace(); KEPT = W; clearTimeout(keptT); keptT = setTimeout(() => dropPlace('kept long enough'), KEEP_MS);
+  clearTimeout(heapT); heapT = setTimeout(() => { const h = heapNow(); if (KEPT && h && Math.min(h, ...MEMNET.heaps.slice(-3)) > 520) dropPlace('memory ' + Math.round(h) + 'MB'); }, 15000); }
+// (the one that's been kept, if it's where this game is and it's fit to be played in: otherwise it goes, before anything else is made)
+function takePlace(SEL) {
+  const W = KEPT; if (!W) return null; let why = W.place !== SEL.place ? 'somewhere else' : isMatch(SEL.mode) ? 'a match' : W.tier !== quality.buildTier() ? 'another quality' : !keepable(W) ? 'not now' : '';
+  if (!why) try { const was = REVIVED.blank; revive(renderer, W.scene); if (REVIVED.blank !== was) why = 'something missing: ' + REVIVED.last; } catch (e) { why = String(e); }
+  if (why) { dropPlace(why); return null; }
+  KEPT = null; clearTimeout(keptT); clearTimeout(heapT); window.__placeKept = (window.__placeKept || 0) + 1; return W;
+}
+// (what's the place's, on the graphics chip: noted, made while it was being made, or in it now)
+function placeOwn({ P, since, top, scene }) {
+  const now = new Set(); scene.traverse(o => { if (o.geometry) now.add(o.geometry); for (const m of [].concat(o.material || [])) if (m) { now.add(m); for (const k in m) if (m[k] && m[k].isTexture) now.add(m[k]); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) now.add(v); } } });
+  return (kind, x) => (x.id >= since[kind] && x.id < top[kind]) || now.has(x) || P.geos.has(x) || P.mats.has(x) || P.texs.has(x);
+}
+// (gone: just as a game's own world goes when it ends)
+function dropPlace(why) {
+  const W = KEPT; if (!W) return; KEPT = null; clearTimeout(keptT); clearTimeout(heapT); if (/long enough|away|memory/.test(why || '')) UPS.rest = why; if (why) console.log('the place kept from the last game: gone (' + why + ')');
+  try { letPlaceGo(W, [], [...W.rts], true); if (W.room.drop) W.room.drop(); forgetSigns(); if (!GAME.busy) GAME.clear = sweepUp(300); } catch (e) { console.warn('letting the place go', e); }
+}
+// THE PLACE PUT UP WHILE THEY'RE STILL IN THE MENUS (owner, 28 Dec: "Aim for 1 second or less", from PLAY to playing). One that's saved ready made (readymade.js) takes so little putting up that the one
+// that's picked goes up in the lobby, in the gaps, as soon as its file's here: made, sent to the graphics chip, its shaders built, and kept as the last game's place is (KEPT, above), so PLAY walks straight
+// in. Somewhere else picked, or played: it stops where it is and goes. PLAY before it's done: runGame waits for the making of it and does the rest itself. The same limits as a kept place (canKeep, KEEP_MS,
+// away, memory), and once it's been let go of for one of those it isn't put up again until somebody touches the screen (never, for memory). An iPhone, whose memory can't be read, only has a second place put
+// up on a fresh page. If the page is ever closed in the middle of it, it's not done again this visit. (window.__upStats: tests/upahead.test.mjs)
+const UPS = window.__upStats = { n: 0, done: 0, off: 0, ms: 0, rest: '', bad: new Set() }; let UP = null, upSaw = '', upN = 0;
+try { if (sessionStorage.getItem('rs_upping')) { sessionStorage.removeItem('rs_upping'); sessionStorage.setItem('rs_noup', '1'); } } catch (e) {}
+document.addEventListener('pointerdown', () => { if (UPS.rest && !/memory/.test(UPS.rest)) UPS.rest = ''; }, { capture: true, passive: true });
+function upTick() {
+  const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place || document.querySelector('#loadscreen.on') || isFirst('their car')) return; if (UP && UP.place !== p.place) UP.stop();      // (behind the loading screen and no game going: the phone closed one, and it's on its way back in. Nothing else gets in the way of that. Nor of somebody stood waiting for their car, js/garage3d.js)
+  if (p.place !== upSaw) { upSaw = p.place; upN = 0; return; } if (++upN < 2 || UP || UPS.rest || UPS.bad.has(p.place) || document.hidden || isMatch(p.mode) || !KEEPS.has(p.place) || !isReady(p.place) || KEPT && KEPT.place === p.place || !canKeep() || !inAlready(p.place)) return;
+  if (!heapNow() && MEMNET.games && !MEMNET.places.has(p.place)) return; try { if (sessionStorage.getItem('rs_noup')) return; } catch (e) {}
+  const R = haveReady(p.place, true); if (R && R.whole) upAhead(p.place).catch(e => console.warn('ahead', e));
+}
+async function upAhead(place) {
+  let end = null, W = null, cam = null; const up = UP = { place, off: false, wanted: false, done: new Promise(r => { end = r; }), stop() { up.off = true; if (cam) warmGone(W.scene, cam); }, want() { up.wanted = true; if (cam) warmGone(W.scene, cam); } }, off = () => up.off || document.hidden, enough = () => off() || up.wanted, t0 = performance.now(), step = window.__crashStep, mark = (k) => performance.mark('up: ' + k); mark('begun');
+  UPS.n++; behind(true); try { sessionStorage.setItem('rs_upping', place); } catch (e) {}
+  try {
+    if (KEPT) dropPlace('somewhere else picked'); await GAME.clear; if (enough()) return; window.__crashStep = 'lobby: putting up the ' + place;
+    if (!renderer) renderer = makeRenderer(); asNew(); renderer.domElement.style.display = 'none'; if (quality.PHONE) await squeezePics(renderer, newPictures().map(t => [[t], 'level']), () => !enough()); if (enough()) return; mark('its models\' pictures');
+    W = await makePlace(place, off); mark('made'); const { scene, room, levelMeshes } = W; renderer.shadowMap.enabled = !!room.shadows; if (room.shadows) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    cam = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 40); cam.position.set(room.start.x, 1.6, room.start.z); cam.rotation.set(0, room.start.yaw || 0, 0);
+    quality.attach({ renderer, scene, camera: cam, room }); quality.detach(); hideBehindWalls(renderer, scene, room, levelMeshes); letGoWalls(); await noted(W); mark('noted');
+    // (what's left, in the game's own order, and no further than PLAY: runGame goes on from wherever this got to)
+    if (!enough() && quality.PHONE) { await squeezeLevel(renderer, levelMeshes, () => !enough()); if (!enough()) W.squeezed = true; mark('pictures small'); }
+    if (!enough()) await sendFresh(W, cam, enough); mark('sent'); if (!enough()) { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); await foodsReady(foodFor(room)); if (!sdMode(window.MenuCore.pick().mode)) await foodPictures(enough); }      // (Search & Destroy clears it all away)
+    mark('food');
+    if (!enough()) await warmFirst(renderer, scene, cam); mark('shaders'); if (!enough()) UPS.done++;
+  } catch (e) { if (!off()) { console.warn('the ' + place + ' put up ahead', e); UPS.bad.add(place); } up.off = true; }      // (one that can't be: not asked for over and over)
+  finally { behind(false); if (cam) warmGone(W.scene, cam); UPS.ms = performance.now() - t0; if (off()) UPS.off++; if (W) { keepPlace(W); if (off()) dropPlace('not wanted any more'); } if (window.__crashStep === 'lobby: putting up the ' + place) window.__crashStep = step; try { sessionStorage.removeItem('rs_upping'); } catch (e) {} UP = null; end(); }
+}
+// (how a place is now, with nobody in it yet: how it's put back)
+async function noted(W) { W.P = noteMade(W.scene, W.room); W.rts = new Set([...renderer.__rtUsed].filter(rt => !W.rts0.has(rt))); if (!W.top) W.top = idsNow(); if (late()) await breath(); }
+// (the food's pictures: small and sent, as runGame has them by the time any of it's put out. What they've got to is on the pictures themselves)
+async function foodPictures(stop) {
+  const L = newPictures(); if (quality.PHONE) await squeezePics(renderer, L.map(t => [[t], 'level']), () => !stop());
+  for (const t of L) { if (late()) await breath(); if (stop() || window.__glLost) return; if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await settled(renderer, 4000); if (stop()) return; } if (!renderer.properties.get(t).__webglTexture) renderer.initTexture(t); }
+}
+const foodFor = (room) => [...(room.startFood || []), ...(room.big ? JUNK_TYPES : [])];
+function letPlaceGo(W, more, rts, only = false) {
+  const { scene } = W; warmGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { place: W.top && ((kind, x) => x.id >= W.since[kind] && x.id < W.top[kind]), only });
+  takeApart([scene]); scene.background = null; scene.environment = null; renderer.renderLists.dispose();
+}
+function takeApart(roots) { const all = []; for (const r of roots) if (r && r.traverse) r.traverse(x => all.push(x)); for (const x of all) x.removeFromParent(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { awayAt = performance.now(); setTimeout(() => { if (document.hidden && KEPT && performance.now() - awayAt > 29000) dropPlace('away'); }, 30000); } else if (KEPT && awayAt && performance.now() - awayAt > 30000) dropPlace('away'); });
 async function runGame(SEL) {
+const got = (k) => performance.mark('run: ' + k);      // (how far a load had got, for a test or a trace that finds it slow)
+if (UP) { if (UP.place === SEL.place && !isMatch(SEL.mode)) UP.want(); else UP.stop(); await UP.done; }      // (being put up already: it's finished off, or stopped)
+const kept = takePlace(SEL), saved = !kept && readyFor(SEL) ? haveReady(SEL.place) : null;
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
 // (5-A-SIDE: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
-// (ROCKET SALAD, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
-const saladOn = SEL.mode === 'salad' || SEL.place === 'bowl', MATCH = saladOn ? './salad/index.js' : './fives/index.js', fivesOn = saladOn || SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null;
-const R0 = window.ronnieMP && window.ronnieMP.net, folk = whoFor(saladOn ? 'salad' : fivesOn ? 'fives' : SEL.mode, SEL.place, { me: (R0 && R0.char) || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie', room: R0 && R0.connected ? [...R0.players.values()].map(p => p.char).filter(Boolean) : [] }), t0Folk = performance.now();
+// (ROCKET LEAGUE, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
+const saladOn = SEL.mode === 'salad' || SEL.place === 'bowl', trolleyOn = SEL.mode === 'trolley', MATCH = saladOn ? './salad/index.js' : trolleyOn ? './trolley/index.js' : './fives/index.js', fivesOn = saladOn || trolleyOn || SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null;
+const R0 = window.ronnieMP && window.ronnieMP.net, folk = whoFor(saladOn ? 'salad' : fivesOn && !trolleyOn ? 'fives' : SEL.mode, SEL.place, { me: (R0 && R0.char) || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie', room: R0 && R0.connected ? [...R0.players.values()].map(p => p.char).filter(Boolean) : [] }), t0Folk = performance.now();
 let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirst('the people', 90000); sooner([...folk.now, ...folk.then].map(urlOf)); FOLK.small = null;
  const fivesIn = fivesOn ? import(MATCH).then(m => m.ready()).then(m => { FIVES = m; }).catch(e => { console.error('fives', e); }) : null;
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
   window.__ls && window.__ls('squad');
-  if (SEL.mode === 'snd') setTimeout(() => gunsAhead(firstGuns()), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
-  newWant.food = SEL.mode !== 'snd' && !fivesOn; const newItems = NEW_ITEMS && !fivesOn ? preloadItems(SEL.place) : null; firstFood = newItems && newItems.then(() => preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD])); const inA = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  if (sdMode(SEL.mode)) setTimeout(() => (SEL.mode === 'snd' ? gunsAhead(firstGuns()) : gunsInOrder(GG_STEPS)), 0);      // (Search & Destroy's guns and their pictures: made a gun at a time while the level comes in)
+  newWant.food = !sdMode(SEL.mode) && !fivesOn; const newItems = NEW_ITEMS && (!fivesOn || trolleyOn) ? preloadItems(SEL.place) : null; firstFood = newItems && !fivesOn && newItems.then(() => preloadItems(SEL.place, [...JUNK_TYPES, ...FIRST_FOOD])); const inA = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   // ONE LOT AFTER ANOTHER (js/breath.js, js/latecomers.js), or they all share a phone's line: the place's own things, its food, then this game's people, those it
   // can't start without first, then everybody else and the voices. The place is begun as soon as its own things are here, and the rest comes while it's made
   if (NEW_ITEMS) await inA(newItems, 15000);      // (the new item models a place shows from the start, when they're on: newitems.js)
   if (fivesIn) await inA(fivesIn, 15000);
   const go = () => { theirs(); bring([...folk.now, ...folk.then]); }; if (firstFood) { firstFood.then(go); await inA(firstFood, 500); } else go();
-  if (folk.all) await inA(MODEL_LOAD, 25000); else await whileQuick([...folk.now, ...folk.then]); done = true;
+  if (folk.all) await inA(MODEL_LOAD, 25000); else await whileQuick(kept ? folk.now : [...folk.now, ...folk.then]); done = true;      // (the place is up already: nobody's got on with while they come, so only for those it can't start without)
   // (the place is built in one go next: tick the step and let it be drawn first. The loading animations keep going
   // while it builds; in the headset the page's frames are paused, so don't wait long for one)
   if (GAME.n > 1) { window.__crashStep = 'loading: clearing up'; window.__crashBeat && window.__crashBeat(); }
-  const crew = takeOn();      // (the workers for the level's sums, ready by the time they're wanted: crew.js)
-  await GAME.clear; window.__sweptIn = await sweepUp(); await crew;      // (the last game's: gone before this one's made)
+  const crew = kept || saved ? null : takeOn();      // (the workers for the level's sums, ready by the time they're wanted: crew.js. Not for a place that's saved ready made: they've been done)
+  got('models'); await GAME.clear; window.__sweptIn = kept ? 0 : await sweepUp(); await crew;      // (the last game's: gone before this one's made. With the place kept there's only its people and food to go, and nothing big to make: they go in the gaps)
   if (window.__ls) { window.__ls('place'); await new Promise(r => { let d = false; const go = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); } }
 
 // ---------------- renderer / scene ----------------
 // (a device or browser that can't do 3D at all: say so on the loading screen, instead of LOADING for ever)
 if (!renderer) renderer = makeRenderer();      // (made the first time a game starts, then kept for every game after: makeRenderer, after runGame)
-// every game: the window's size now, and the renderer's settings as a new game expects them (the last game's place can
-// have changed them: its sun's shadows, the weather's exposure, the quality's picture)
-renderer.setPixelRatio(quality.pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = false; renderer.shadowMap.autoUpdate = true;
-renderer.localClippingEnabled = false; renderer.clippingPlanes = []; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(null); renderer.domElement.style.display = '';
-if (quality.PHONE) await squeezeFolk(renderer, folkPictures());      // (everybody's skin and surface detail, a quarter of the size on the chip and their spare copies gone, before the place is built on top: astc.js. A computer keeps its big ones)
+asNew(); renderer.domElement.style.display = '';
+got('cleared'); if (quality.PHONE) await squeezeFolk(renderer, folkPictures()); got('people\'s pictures');      // (everybody's skin and surface detail, a quarter of the size on the chip and their spare copies gone, before the place is built on top: astc.js. A computer keeps its big ones)
 goFirst('the place', 60000);      // (whoever's file comes from here on is unpacked when it's made: ragdoll.js)
 if (quality.PHONE) FOLK.small = () => squeezeFolk(renderer, folkPictures());      // (and made small as they come, till this game ends)
 let picMs = performance.now(); if (quality.PHONE && NEW_ITEMS) await squeezePics(renderer, newPictures().map(t => [[t], 'level'])); picMs = performance.now() - picMs;      // (and the new objects' pictures: newitems.js)
 window.__life.begin();      // (from here on, whatever this game hooks onto the page is noted, and taken off when it ends)
 GAME.xr = xrSnap(renderer);      // (and on the renderer's VR parts, which outlast it too: xrRestore when it ends)
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9db7ff);
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 40);
 camera.position.set(0, 1.6, 0);
-
-const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
-  cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (5-A-SIDE's cage: fetched only by a game that's in it)
-  bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s)).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET SALAD's bowl: the same)
-drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
-if (SEL.place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
-markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
-// THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
-// down to the food. What the room says meanwhile is kept for the game (net.js hold), let go at the very end of runGame.
-// Nothing between here and there may start anything (a timer, a model) that leans on what's made further down
+// What the room says while the place is made is kept for the game (net.js hold), let go at the very end of runGame. Nothing between here and there may start anything (a timer, a model)
+// that leans on what's made further down
 const heldNet = window.ronnieMP && window.ronnieMP.net; if (heldNet) heldNet.hold();
-const room = await (BUILD[SEL.place] || buildRoom)(scene); if (late()) await breath();
-const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
-{ const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${SEL.place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = SEL.place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
-await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t) }); restSqueezer(renderer); drawLater(false); if (late()) await breath(); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
-const learnShader = learnShaders(renderer, scene);
-const levelMeshes = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) levelMeshes.push(o); });      // (the level itself: see memory.js. Not a model that's landed while it was being made: the table tennis player's hand)
-await packLevel(levelMeshes); letOff(); releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
-const weather = await setupWeather({ renderer, scene, room, camera, place: BUILD[SEL.place] ? SEL.place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
+// THE PLACE: the one the last game here was played in, as it was made (keepPlace), or made now (makePlace)
+got('things\' pictures'); const W = kept || await makePlace(SEL.place, null, trolleyOn), { scene, room, tvShows, weather, learnShader, levelMeshes } = W; if (kept) markGame();
 FLOOR.at = room.floorAt || null;
-room.plan = ['pub', 'shop', 'garden'].includes(SEL.place) ? await buildPlan(renderer, scene, room).catch(e => { console.warn('map', e); return null; }) : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
-const photos = () => room.familyPhotos && setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).catch(e => console.warn('photos', e)), 400);   // family photos from the models            // (raised floors: the ragdolls stand on them)
-if (room.shadows) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }     // sunny places get real sun shadows
-room.placeId = BUILD[SEL.place] ? SEL.place : 'bedroom';
-quality.attach({ renderer, scene, camera, room });      // (the tier's picture, shadows and detail: quality.js)
-if (room.warm) await room.warm(renderer, scene, camera);      // (a place that puts itself on the chip a piece at a time, every shader made: levels/cage.js)
+renderer.shadowMap.enabled = !!room.shadows; if (room.shadows) renderer.shadowMap.type = THREE.PCFSoftShadowMap;      // sunny places get real sun shadows
+const photos = () => room.familyPhotos && !W.photos && setTimeout(() => import('./portraits.js').then(m => m.paintPhotos(renderer, room.familyPhotos)).then(() => { W.photos = true; }).catch(e => console.warn('photos', e)), 400);   // family photos from the models
+quality.attach({ renderer, scene, camera, room }, !!kept);      // (the tier's picture, shadows and detail: quality.js)
+if (kept) wallsAgain(room); else hideBehindWalls(renderer, scene, room, levelMeshes);      // (what's behind a wall, or out of the picture, isn't drawn: levels/walls.js)
+if (!kept && room.warm) await room.warm(renderer, scene, camera);      // (a place that puts itself on the chip a piece at a time, every shader made: levels/cage.js)
+if (!kept && KEEPS.has(SEL.place) && !fivesOn) await noted(W);
+if (window.__onMade) window.__onMade(scene, room);      // (the place is made, and nobody's in it yet: tests)
+weather.begin();      // (the clock and the sky, and the pause menu's page: weather.js)
 room.camera = camera;              // (the level's light pool follows whoever's looking)
-room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
-// Tommy turns up a few metres from where you start
-if (room.big) room.tommySpots.sort((a, b) => Math.abs(Math.hypot(a.x - room.start.x, a.y - room.start.z) - 3) - Math.abs(Math.hypot(b.x - room.start.x, b.y - room.start.z) - 3));
 if (late()) await breath();
-const player = new Player(renderer, scene, camera); if (late()) await breath();
+got('place'); const player = new Player(renderer, scene, camera); if (late()) await breath();
 fpArms.attach(camera, renderer, scene);
 player.rig.position.set(room.start.x, 0, room.start.z);
 player.rig.rotation.y = room.start.yaw;
@@ -300,8 +366,8 @@ let time = 0;
 items.viewer = player.head;   // (food outlines show near you)
 items.avoid = () => { const out = [player.head]; try { for (const p of net.players.values()) if (p.pose && p.pose.h) out.push({ x: p.pose.h[0], z: p.pose.h[2] }); } catch (e) {} return out; };   // (net isn't set up yet while the first food goes out)
 // starting food: one of each on the snack station, more around the room
-if (firstFood) { await Promise.race([firstFood, new Promise(r => setTimeout(r, 15000))]); if (quality.PHONE && picMs < 3800) await squeezePics(renderer, newPictures().map(t => [[t], 'level']), undefined, 4000 - picMs); }      // (the food's own models, asked for after the place's: here before any of it's put out, their pictures made small like the rest, in what's left of the same four seconds)
-if (fivesIn) await fivesIn; else await foodsReady([...(room.startFood || []), ...(room.big ? JUNK_TYPES : [])]);      // (their shapes first, a food at a time)
+got('player'); if (firstFood) { await Promise.race([firstFood, new Promise(r => setTimeout(r, 15000))]); if (quality.PHONE && picMs < 3800) await squeezePics(renderer, newPictures().map(t => [[t], 'level']), undefined, 4000 - picMs); }      // (the food's own models, asked for after the place's: here before any of it's put out, their pictures made small like the rest, in what's left of the same four seconds)
+if (fivesIn) await fivesIn; else await foodsReady(foodFor(room));      // (their shapes first, a food at a time)
 if (!fivesOn) for (const t of room.startFood || []) { if (late()) await breath(); items.spawn(t, items.freeSpawn()); }
 // special things placed by the level (the poop in the Oysterfleet toilet)
 const placeExtras = () => (room.extraItems || []).forEach(e => { if (items.items.some(i => i.type === e.type && !i.dead)) return; const it = items.spawn(e.type, e.pos); it.spawnScale = 1; it.obj.scale.setScalar(1); });
@@ -333,13 +399,20 @@ else {
 }
 
 // everybody it can't start without, and whoever's come while the place was made (latecomers.js folkIn); then the voices, once this game's people have the line no longer
-isIn('the place'); await folkIn(folk, Math.max(performance.now() + 6000, t0Folk + 40000)); if (folk.some || (fivesOn && !saladOn)) folkIn({ now: folk.now, then: folk.then, some: fivesOn ? 10 : 99 }, performance.now() + 60000).then(quiet); else quiet();
-if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)
-if (SEL.mode === 'snd') after('the people').then(() => { if (!gone) tommy.load(); }); else if (!fivesOn) tommy.load(); photos();      // (he's not in Search & Destroy: after everybody who is)
+got('food'); isIn('the place'); await folkIn(folk, Math.max(performance.now() + 6000, t0Folk + 40000)); if (folk.some || (fivesOn && !saladOn && !trolleyOn)) folkIn({ now: folk.now, then: folk.then, some: fivesOn ? 10 : 99 }, performance.now() + 60000).then(quiet); else quiet();
+got('people'); if (late()) await breath();      // (the last turn: from here to the end of runGame in one go)
+if (sdMode(SEL.mode)) after('the people').then(() => { if (!gone) tommy.load(); }); else if (!fivesOn) tommy.load(); photos();      // (he's not in Search & Destroy: after everybody who is)
 
 // ---------------- events ----------------
 // a chair picked up: the space it stood in is free again
 room.takenBlocker = (b) => { physics.removeBox(b.x0, b.x1, b.z0, b.z1); const i = room.blockers.indexOf(b); if (i >= 0) room.blockers.splice(i, 1); };
+room.backBlocker = (b) => { if (room.blockers.includes(b)) return; room.blockers.push(b); physics.addBox(b.x0, b.x1, b.z0, b.z1, b.y1); };
+// A NEW GAME IN THE SAME PLACE (GAME MODE, RESTART ROUND) finds the place as it was made: the chairs, the bottles and the shop's displays that were picked up are back where
+// they stood, the mess in the garden too, and a smashed telly's mended. They used to stay as the last game left them, and a chair thrown about was gone for good after Search & Destroy
+function tidyPlace() {
+  for (const k of ['dormant', 'clutter']) if (room[k] && room[k].putBack) try { room[k].putBack(items); } catch (e) { console.warn('tidy ' + k, e); }
+  for (const tv of room.tvs || []) if (tv.broken && tv.whole) { const m = tv.label.material, crack = m.map; m.map = tv.whole; tv.whole = null; tv.broken = false; m.needsUpdate = true; if (crack) crack.dispose(); }
+}
 // a telly hit by something thrown: the screen cracks and goes dark, glass sprays out, a shower of sparks
 items.onTvSmash = (tv, p, u, v) => { track('tvs');
   sfx('smash', p, 1);
@@ -354,7 +427,7 @@ items.onTvSmash = (tv, p, u, v) => { track('tvs');
   for (let r = 8; r < 70; r += 14 + Math.random() * 10) { g.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2, rr = r * (0.8 + Math.random() * 0.4); i ? g.lineTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr) : g.moveTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr); } g.stroke(); }
   g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(hx, hy, 5, 0, 7); g.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  tv.label.material.map = t; tv.label.material.needsUpdate = true;
+  tv.whole = tv.whole || tv.label.material.map; tv.label.material.map = t; tv.label.material.needsUpdate = true;      // (whole: put back by the next game here, tidyPlace)
   const out = p.clone().addScaledVector(tv.n, 1.2); out.y -= 0.6;
   attackFx.spray(p, out, 0xdfeff8, 14); attackFx.spray(p, p.clone().addScaledVector(tv.n, 0.8).setY(p.y + 0.3), 0xffd060, 10);
   words.show('SMASH!', p.clone().addScaledVector(tv.n, 0.3), '#ffffff', 0.12, 1.4);
@@ -628,7 +701,7 @@ function stageUp() {
   setPitchScale(1 / Math.pow(st.scale, 0.8));
   sfx('bwoomp', null, 1); sfx('stageup', null, 1);      // (its own sound: the fanfare is a game starting)
   player.wristKick(0.45); G.meterFlash = 1;
-  showBanner(`STAGE ${G.stage + 1}`, stageNameOf(G.stage).toUpperCase()); bannerSlam = true;      // (the name slams in: below)
+  showBanner(`STAGE ${G.stage + 1}`, stageNameOf(G.stage).toUpperCase()); if (renderer.xr.isPresenting) bannerSlam = true; else juice.shake(0.6, 'slam');      // (the name slams in: below)
   // the big moment: a beat of slow-mo, the belly bounces (squash and stretch), the meter bursts, a golden blink
   juice.slow(0.5, 0.3, 'stageup'); player.bellyVel = (player.bellyVel || 0) + 3; juice.flash(0xffe066, 0.3, 0.5, 'stageup');
   if (player.wrist) juice.pop(player.wrist.getWorldPosition(new THREE.Vector3()), 'meter', [0xffd400, 0x39ff14, 0xffffff], 40, false);
@@ -643,8 +716,14 @@ const _bnUp = new THREE.Vector3();
 const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, transparent: true, depthTest: false, depthWrite: false }));
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
 let bannerT = 0, bannerSlam = false;
-function showBanner(top, big) {
-  if (attackFx.inScene) return attackFx.whenClear(() => showBanner(top, big));      // (an attack's scene is on: the banner waits for it, js/attackscene.js)
+// (on a phone or a computer it's THE WORDS, the page's own band (js/band.js, the owner's pick of 2026-12-29). Only a headset
+// has it in the world, below. o: { t, l } its own words for the band (the narrator still knows it by top and big), tone, secs)
+function showBanner(top, big, o = {}) {
+  if (attackFx.inScene) return attackFx.whenClear(() => showBanner(top, big, o));      // (an attack's scene is on: the banner waits for it, js/attackscene.js)
+  if (!renderer.xr.isPresenting) { banner.visible = false; bannerT = 0; const stage = /^STAGE \d/.test(top);
+    if ((window.__devMode || window.__devPending) && /^FREE ROAM/.test(top)) return opening.show({ t: 'Developer mode', l: 'Tap >_ DEV for everything', tone: 'green', secs: 3.2 });
+    if (!stage) narrator.banner(top, big);
+    opening.show(stage ? { t: big, l: calm(top), ...o } : { t: top, l: calm(big), ...o }); return; }
   if (!bannerCanvas.width) { bannerCanvas.width = 1024; bannerCanvas.height = 384; }
   const g = bannerCanvas.getContext('2d'), w = 1024, h = 384;
   g.clearRect(0, 0, w, h);
@@ -908,12 +987,12 @@ function newGame(id, why) {
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
   player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
   if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); delete document.body.dataset.mt; pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
-    const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; } }
-  setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); }
+    const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; receiptSync(); } }
+  setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); } noteGame(id);
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
   for (const q of net.players.values()) if (q.avatar && q.avatar.fresh) try { q.avatar.fresh(); } catch (e) { console.warn('fresh', e); }      // (nobody left lying about by the last game: SquadPuppet.fresh)
   if (selfBody && selfBody.fresh) try { selfBody.fresh(); } catch (e) {}
-  sfxNewGame(); director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
+  sfxNewGame(); tidyPlace(); director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
   setTimeout(() => { try { sweep(scene); } catch (e) {} }, 1500);      // (Imposter puts everyone round the bell)
   if (why) showBanner(why, (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id.toUpperCase()));
 }
@@ -965,7 +1044,7 @@ function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.bu
   return null; }
 // RANKED EAT-OFF: everyone in the room in order (the top-left ladder, eatoffhud.js)
 function eatOffRows() { const d = director; if (d.mode !== 'bulkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.bulk) || 0);
-  const rows = [{ n: 'YOU', s: me, c: meterFace(), me: true, col: pcolOf(net, 'me') }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie', col: pcolOf(net, id) }); }      // (everyone in the room from the start, on 0 until their first score comes in)
+  const rows = [{ id: 'me', n: 'YOU', s: me, c: meterFace(), me: true, col: pcolOf(net, 'me') }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ id, n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie', col: pcolOf(net, id) }); }      // (everyone in the room from the start, on 0 until their first score comes in)
   return rows.sort((a, b) => b.s - a.s || (a.me ? -1 : 1)); }
 const eoHud = new EatOffHud();
 // THE TOP-LEFT BOX, game by game (tlhud.js, the owner's picks): what it shows, or null (the eat meter, or the game's own)
@@ -985,6 +1064,8 @@ function tlState() {
   return null; }
 function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !window.__devMode && window.RSLocks.blocks(id, room.placeId, !!net.connected)) { showBanner('LOCKED', 'that game is locked for now'); return; }      // (MODE LOCKS: menu.js)
   if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
+// (told the moment it changes, not once its opening's over: a page loaded again in those seconds came back into the game before it, Free Roam mostly)
+function noteGame(m) { if (!m || m === G.notedMode) return; G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} }
 function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
 function startFlat() {
   initAudio();
@@ -1004,12 +1085,12 @@ function startOnce() { window.__gameOn = true; titleMusic(false, 0.8);      // (
 let warm = null;
 const inRoom = () => !!(window.ronnieMP && window.ronnieMP.role);
 function needsWarm(m) { let skip = false; try { skip = sessionStorage.getItem('rs_nowarm') === '1'; } catch (e) {}
-  if (!inRoom() || /^(roam|imposter|prophunt|snd|fives|salad)/.test(m) || window.__devMode || skip) return false;
+  if (!inRoom() || /^(roam|imposter|prophunt|snd|fives|salad|trolley)/.test(m) || window.__devMode || skip) return false;
   // (a guest joining a game that's already going: the host said whether it's still the warm-up; from the lobby, everyone's in it together)
   if (window.ronnieMP.role === 'join' && window.__setupWarm === false && !window.__pendingWarm) return false;
   return true; }      // (rs_nowarm: the test pages that test the modes themselves)
 function enterWarm(mode) {
-  warm = { mode, sayT: 0 }; SEL.mode = mode; director.start('roam'); mpAfterStart(); rewarm(); respawnPlayer();
+  warm = { mode, sayT: 0 }; SEL.mode = mode; noteGame(mode); director.start('roam'); mpAfterStart(); rewarm(); respawnPlayer();
   showBanner(renderer.xr.isPresenting && net.host ? 'WARM-UP · MENU BUTTON → START' : 'WARM-UP', (PAUSE_MODES[mode] ? PAUSE_MODES[mode][1] : mode.toUpperCase()) + ' NEXT'); warmUI.draw(); }
 function warmStart() {
   if (!warm || !net.host) return; const mode = warm.mode; warm = null; warmUI.draw();
@@ -1129,32 +1210,9 @@ window.addEventListener('resize', fitCamera);
 // Drawn in one plain stand-in material (a handful of tiny programs, built once), the pictures sent on their own: drawn in
 // their own materials, this one frame built every shader the level needs in one go (23 to 29 on a first Search & Destroy,
 // a hitch and a peak for a phone: tests/shaderburst.test.mjs). Those are built a beat later, a few at a time (shaderwarm.js)
-const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); UPLOAD_MAT.userData.keep = true;
-// (in turns, js/drawturns.js, and only what's not been sent yet: once behind the loading screen, then again a beat into the
+// (sendFresh, below runGame: in turns, js/drawturns.js, and only what's not been sent yet: once behind the loading screen, then again a beat into the
 // game for whoever's turned up since)
-const uploaded = new WeakSet(), sentPic = new WeakMap();
-async function warmUpload() { G.sending = (G.sending || 0) + 1; try { await sendFresh(); } finally { G.sending--; } }
-async function sendFresh() {
-  // (of the people, only who's in view: the rest go up as each is first seen, as they always did. All of them at once was 45MB more on the
-  // chip behind the loading screen, some of them never met: tests/quickmem.test.mjs)
-  camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
-  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: () => gone }); if (gone) return; } catch (e) { console.warn('warm', e); }
-  // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
-  const pics = new Map(), pic = (t, o) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; const l = pics.get(t); if (l) l.push(o); else pics.set(t, [o]); };
-  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k], o); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value, o); } } }
-  catch (e) { console.warn('warm pictures', e); }
-  // (still on something in the world? Asked again after every wait: Search & Destroy clears the food away as it starts, and throws its pictures
-  // away (foods.js restFood), while these are being sent. The food's, still on the list, went up all the same, for nobody, and nothing was left to
-  // let go of them: up to 78MB on the chip in a Search & Destroy after a game with food, tests/sndpics.test.mjs)
-  const has = (m, t) => { for (const k in m) if (m[k] === t) return true; if (m.uniforms) for (const k in m.uniforms) if (m.uniforms[k] && m.uniforms[k].value === t) return true; return false; };
-  const worn = (t, by) => by.some(o => { let r = o; while (r.parent) r = r.parent; return r === scene && [].concat(o.material || []).some(m => m && has(m, t)); });
-  for (const [t, by] of pics) { if (late()) await breath(); if (gone || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
-    // (a big one goes up once the chip's done with what it's been given: sent on top of that, the page stood waiting in the sending, 1.2 to 1.8 s for one 1024 picture)
-    if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await settled(renderer, 4000); if (gone || window.__glLost) return; }
-    if (!worn(t, by)) { for (const o of by) uploaded.delete(o); continue; }      // (put back later: sent then)
-    try { renderer.initTexture(t); sentPic.set(t, t.version); } catch (e) { console.warn('warm picture', e); } }
-}
+async function warmUpload() { G.sending = (G.sending || 0) + 1; try { await sendFresh(W, camera, () => gone); } finally { G.sending--; } }
 { let released = false, ticks = 0;
   setInterval(() => {
     if (!document.body.classList.contains('ready') || window.__glLost || G.sending || G.firstHeld) return; ticks++;      // (nor while the shapes and pictures are still going up, in turns: one emptied before its turn went up blank, and the graphics error it left turned the glow off)
@@ -1184,20 +1242,20 @@ function resetRonnie() {
 }
 const director = new Director({
   scene, room, physics, player, items, words, G, tommy, cast, onThrow, addBulk, resetRonnie, fx: attackFx, crumbs,
-  showBanner: (a, b) => showBanner(a, b),
-  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(),
+  showBanner: (a, b, o) => showBanner(a, b, o),
+  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(), receiptBox: () => receiptBox(), receiptAt: (at) => receiptAt(at),
   // IMPOSTER (multiplayer): the whole game lives in imposter.js
-  makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, weather, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
+  makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, weather, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o),
     restart: () => hostNewGame(director.fullMode), leave: () => leaveGame() }, n),
   // BOSS FIGHT: the whole fight lives in boss.js
-  makeBoss: () => new BossFight({ scene, room, physics, player, items, words, crumbs, G, cast, director, net, mp, camera, renderer, fx: attackFx, hint: (t) => touch.hint(t), showBanner: (a, b) => showBanner(a, b) }),
+  makeBoss: () => new BossFight({ selfBody: () => selfBody, scene, room, physics, player, items, words, crumbs, G, cast, director, net, mp, camera, renderer, fx: attackFx, hint: (t) => touch.hint(t), showBanner: (a, b) => showBanner(a, b) }),
   // PROP HUNT (multiplayer): the whole game lives in prophunt.js
-  makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
+  makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
-  makeSnd: () => new SearchDestroy({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
+  makeSnd: () => new (director.gg ? GunGame : SearchDestroy)({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
-  makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : 'fives'), pause: () => setPaused(true) });
-    import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && (director.mode === 'fives' || director.mode === 'salad') && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
+  makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
+    import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && isMatch(director.mode) && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
   hint: (t) => touch.hint(t),
   stageName: () => stageNameOf(G.stage), stageNo: () => G.stage,
   // points that pop bubbles / press board buttons: palms, fingertips and held food
@@ -1290,7 +1348,7 @@ body.flat.mpon #chat-log { display: flex; }
     return { ...n, set: (f) => { player.wristFit = f; }, rect: (f) => ({ left: n.left, top: n.top, right: n.left + w * f, bottom: n.top + h * f }) }; };
   const over = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const inset = (k) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;visibility:hidden;padding-${k}:env(safe-area-inset-${k})`; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d)['padding' + k[0].toUpperCase() + k.slice(1)]) || 0; d.remove(); return v; };
-  let insets = null; const ins = () => insets || (insets = { t: inset('top'), r: inset('right'), l: inset('left'), b: inset('bottom') }); addEventListener('resize', () => { insets = null; });
+  let insets = null; const ins = () => insets || (insets = { t: inset('top'), r: inset('right'), l: inset('left'), b: inset('bottom') }); addEventListener('resize', () => { insets = null; }); G.safe = ins;
   const safeT = () => ins().t, safeR = () => ins().r, safeL = () => ins().l, safeB = () => ins().b;
   // the corner's buttons: icons only on a phone (in a row), words as well on a bigger screen
   const labels = () => { const c = document.body.classList.contains('compact-ui'), mb = document.getElementById('menu-btn'); if (mb) { mb.textContent = c ? '\uE04E' : '\uE04E PAUSE'; mb.setAttribute('aria-label', 'Pause'); }
@@ -1315,6 +1373,7 @@ body.flat.mpon #chat-log { display: flex; }
     // takes the width they leave (shrinking again only if it must, never under 0.6). Ian's Barbecue's grill clock in a
     // room on an iPhone: the voice button sat on its KO stars.
     const box = topBox(), btns = ['menu-btn', 'chat-btn', 'vc-btn', 'vc-mute'].map(id => R($(id))).filter(Boolean);
+    const na = $('nextAttack'), nz = na && na.style.display === 'block' && na.classList.contains('ring') ? na.offsetWidth : 0;
     const xr0 = innerWidth - Math.max(10, safeR()), top0 = Math.max(10, safeT()), upright = compact && !side && innerHeight > innerWidth;
     let stack = false;
     if (compact && box && btns.length > 1 && upright) { const rowW = btns.reduce((s, b) => s + b.width, 0) + gap * (btns.length - 1), rowB = top0 + Math.max(...btns.map(b => b.height));
@@ -1334,9 +1393,30 @@ body.flat.mpon #chat-log { display: flex; }
     // (the box's size: the room left beside whichever corner buttons are level with it)
     let m = null;
     if (box) { const btnR = ['menu-btn', 'chat-btn', 'vc-bar'].map(id => R($(id))).filter(b => b && b.top < box.bottom && b.bottom > box.top && b.right > box.left);
-      const f = btnR.length ? Math.max(0.6, Math.min(1, (Math.min(...btnR.map(b => b.left)) - gap - box.left) / (box.right - box.left))) : 1;
+      let f = btnR.length ? Math.max(0.6, Math.min(1, (Math.min(...btnR.map(b => b.left)) - gap - box.left) / (box.right - box.left))) : 1;
+      // (the round clock's in the middle: the box makes a bit of room for it where a bit is all it takes. A wide one (Ian's Barbecue) keeps its size, and the clock goes under it)
+      const nf = nz ? (innerWidth / 2 - nz / 2 - gap - box.left) / (box.right - box.left) : 1; if (nf >= 0.78) f = Math.min(f, nf);
       box.set(f); m = box.rect(f); }
     if (m) placed.push(m);
+    // THE NEXT ATTACK (attackfx.js drawClock): the round clock at the top in the middle, level with the box and PAUSE. In a room on an
+    // upright phone that's where the corner's buttons are, so it goes just under them, and under a wide box; a computer or a phone on
+    // its side: beside what's in the way if there's room, before under it. Everything else keeps off it
+    let naR = null;
+    // SEARCH & DESTROY'S AND GUN GAME'S SCOREBOARD (js/sndhud.js; it's drawn in em, 30.2 by 10.2, so its size is one number). An upright
+    // phone on your own: the top left, beside PAUSE, as wide as that leaves it. In a room the corner's three buttons (and the room chip)
+    // have that row, so it's under them, all the width. A phone on its side, a tablet, a computer: the middle of the top
+    const sb = $('sd-top'), sbr0 = R(sb); let sbR = null;
+    if (sbr0) { const L = Math.max(10, safeL()), up = innerHeight > innerWidth && innerWidth < 700, chip = $('mp-chip'), chipOn = !!chip && chip.classList.contains('on'), beside = rightLeft - gap - 2 - L, own = up && !chipOn && beside >= 214;
+      const top = up && !own ? Math.max(top0, ry || 0) : top0, em = up ? Math.min(own ? beside / 30.2 : (innerWidth - 2 * L) / 30.2, innerHeight < 620 && !own ? 8.6 : 10) : innerHeight < 520 ? 7.7 : innerWidth >= 1100 ? 11 : 10, w = 30.2 * em;
+      const x = up ? L : Math.round(Math.max(L, Math.min(innerWidth / 2 - w / 2, rightLeft - gap - 2 - w))), fs = em.toFixed(2) + 'px'; if (sb.style.fontSize !== fs) sb.style.fontSize = fs; put(sb, x, Math.round(top)); sbR = { left: x, right: x + w, top, bottom: top + 10.2 * em }; placed.push(sbR);
+      { const q = R($('chat-box')); sb.classList.toggle('undr', !!q && q.left < sbR.right && q.right > sbR.left && q.top < sbR.bottom && q.bottom > sbR.top); } }      // (typing: the box opens where the scoreboard is, so it's out of sight till you've sent it, not half behind it)
+    // (Run the Pub's two boxes, Imposter's jobs and a boss's bars go under the box on an upright phone: the round clock there pushed them into the middle of the screen, so it's under them, at the left edge)
+    const naLow = nz && !side && innerHeight > innerWidth && innerWidth < 700 && (!!R($('rp-orders')) || !!R($('imp-tasks')) || !!R($('boss-hud')));
+    if (nz && !naLow) { const w = nz, L0 = Math.round(innerWidth / 2 - w / 2), at = (x, y) => ({ left: x, right: x + w, top: y, bottom: y + w }), clear = (r) => !placed.some(p => p.left < r.right + gap && p.right > r.left - gap && p.top < r.bottom + gap && p.bottom > r.top - gap); let r = at(L0, top0);
+      if (!clear(r) && !upright && m && clear(at(Math.round(m.right + gap + 2), top0)) && m.right + gap + 2 + w < rightLeft - gap) r = at(Math.round(m.right + gap + 2), top0);
+      for (let k = 0; k < 6 && !clear(r); k++) r = at(L0, Math.max(...placed.filter(p => p.left < r.right + gap && p.right > r.left - gap && p.top < r.bottom + gap && p.bottom > r.top - gap).map(p => p.bottom)) + gap + 1);
+      put(na, r.left, Math.round(r.top)); naR = r; placed.push(r); }
+    player.wristPin = naR && m && naR.left - m.right < 60 && naR.top < m.bottom ? naR.left - 8 : 0;
     const rpTight = compact && innerWidth < innerHeight && !(innerWidth >= 760);
     for (const id of compact ? (rpTight ? ['snackscore'] : ['rp-orders', 'snackscore']) : ['menu-btn', 'chat-btn', 'vc-bar', 'rp-orders', 'snackscore']) { const el = $(id), r = R(el); if (!r) continue;
       if (ry !== null) el.style.top = ry + 'px'; const r2 = R(el); ry = r2.bottom + gap; rightLeft = Math.min(rightLeft, r2.left); placed.push(r2); }
@@ -1350,12 +1430,13 @@ body.flat.mpon #chat-log { display: flex; }
     // so the chip shrinks to its head count (the code's in its list) and goes down the edge with the buttons)
     // (and anywhere else the place under the box would be down in the middle of the screen: the eat-off's tall box on a
     // 375x667 phone put the chip at y 195-232, in the clear middle; 2.31.403)
-    { const chip = $('mp-chip'), pop = $('roster-pop'), mini = !!chip && stack && !!m && (!!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3);
+    { const chip = $('mp-chip'), pop = $('roster-pop'), naLo = !!naR && !!m && naR.top > m.bottom - 4, mini = !!chip && !!m && (stack ? !!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3 || naLo : !!naR && !side && innerHeight > innerWidth && innerWidth - 160 < naR.right + gap && naR.bottom + gap + 38 > innerHeight * 0.3);      // (or the round clock's under the box, where it goes; a small phone: it'd be under the clock then, in the middle of the screen)
       if (chip && chip.classList.contains('mini') !== mini) chip.classList.toggle('mini', mini);
       const cr0 = R(chip);
       if (chip && cr0 && chip.classList.contains('on')) {
         const mb = R($('menu-btn')), rowT = mb ? mb.top : Math.max(10, safeT()), rowH = mb ? mb.height : cr0.height, upright = compact && !side && innerHeight > innerWidth;
-        if (!upright) { let cx = Math.round(innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
+        if (!upright) { let cx = Math.round(sbR ? Math.max(10, safeL()) : innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (naR && cx < naR.right + gap && cx + cr0.width > naR.left - gap) cx = naR.right + gap + cr0.width <= rightLeft - gap ? Math.round(naR.right + gap) : m && naR.left - gap - cr0.width >= m.right + gap ? Math.round(naR.left - gap - cr0.width) : cx;      // (beside the round clock)
+          if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
           put(chip, cx, Math.round(rowT + (rowH - cr0.height) / 2)); }
         else if (!m) { put(chip, Math.round(Math.max(10, safeL())), Math.round(rowT + (rowH - cr0.height) / 2)); }      // (no top-left box: the room code takes that corner)
         else if (mini) put(chip, Math.round(xr0 - cr0.width), Math.round(rightBottom));
@@ -1379,11 +1460,8 @@ body.flat.mpon #chat-log { display: flex; }
         placed.push(bhr); } }
     // then the left column, under the Eat Meter: a game's own panel (Imposter's jobs, Prop Hunt's feed, Run the Pub's
     // events), the room chip, the chat lines. Anything that would land on something already there steps down below it
-    // (Search & Destroy's score bar, then its notes: just under anything already placed that they'd sit on (the corner's
-    // PAUSE / CHAT / VOICE row, the room chip, the box), a gap between; then nothing goes on them)
-    for (const id of ['sd-top', 'sd-left']) { const el = $(id); if (!el) continue; if (el.style.top) el.style.top = ''; let r = R(el); if (!r) continue;
-      const hits = placed.filter(p => p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom + gap > r.top);
-      if (hits.length) { el.style.top = Math.round(Math.max(...hits.map(p => p.bottom)) + gap) + 'px'; r = R(el); } placed.push(r); }
+    // (Search & Destroy's notes: top left, just under anything already placed that they'd sit on (the scoreboard, the room chip), a gap between; then nothing goes on them)
+    let sdN = null; { const el = $('sd-left'); if (el && el.getClientRects().length) { if (el.style.top) el.style.top = ''; let r = el.getBoundingClientRect(); for (let k = 0; k < 4; k++) { const hits = placed.filter(p => p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom + gap > r.top); if (!hits.length) break; el.style.top = Math.round(Math.max(...hits.map(p => p.bottom)) + gap) + 'px'; r = el.getBoundingClientRect(); } placed.push(r); sdN = r; } }
     let y = Math.max(m ? m.bottom + gap : Math.max(10, safeT()), chipLeftB); const x = m ? Math.max(6, m.left) : Math.max(10, safeL());
     if (bhr && bhr.left < x + 200) y = Math.max(y, bhr.bottom + gap);      // (nothing on the left goes up under the boss's bar)
     // RUN THE PUB on an upright phone: TO DO (left) and ORDERS (right) side by side under the box, short versions of both
@@ -1391,22 +1469,26 @@ body.flat.mpon #chat-log { display: flex; }
     const rpO = $('rp-orders'), rpE = $('rp-events'), tight = compact && !side && innerHeight > innerWidth && !!R(rpO);
     if (document.body.classList.contains('rp-tight') !== tight) document.body.classList.toggle('rp-tight', tight);
     // (with the corner's buttons stacked down the edge, the two go beside them, under the box and the room chip)
-    if (tight) { const m8 = Math.max(8, safeL()), half = Math.floor(((stack ? rightLeft - gap : innerWidth - m8) - m8 - gap) / 2), top = Math.round(Math.max(m ? m.bottom : 0, stack ? chipB : rightBottom - gap) + gap), cap = Math.max(40, Math.floor(innerHeight * 0.3) - top);
+    if (tight) { const m8 = Math.max(8, safeL()), half = Math.floor(((stack ? rightLeft - gap : innerWidth - m8) - m8 - gap) / 2), top = Math.round(Math.max(m ? m.bottom : 0, naR ? naR.bottom : 0, stack ? chipB : rightBottom - gap) + gap), cap = Math.max(40, Math.floor(innerHeight * 0.3) - top);
       for (const [el, left] of [[rpE, m8], [rpO, m8 + half + gap]]) { if (!el || !R(el)) continue; put(el, left, top); el.style.width = half + 'px'; el.style.maxHeight = cap + 'px'; el.style.overflow = 'hidden'; el.style.boxSizing = 'border-box'; el.dataset.tight = '1'; placed.push(R(el)); }
       y = Math.max(y, top + cap + gap); }
     else for (const el of [rpO, rpE]) if (el && el.dataset.tight) { el.dataset.tight = ''; el.style.width = ''; el.style.maxHeight = ''; el.style.overflow = ''; if (el === rpO) { el.style.width = 'min(230px,52vw)'; unput(el); el.style.right = 'max(10px,env(safe-area-inset-right))'; el.style.top = '62px'; } }
     for (const id of ['ph-top', 'imp-tasks', 'ph-feed', 'rp-events']) { const el = $(id); if (!el) continue; if (id === 'rp-events' && (tight || R($('rp-orders')))) continue;      /* (Run the Pub's TO DO: placed by layout on an upright phone (beside ORDERS), otherwise by pubjobs.js (under ORDERS). Both moving it, it jumped between the two: the flicker) */ if (!narrow || side) { unput(el); const r0 = R(el) && drop(el); if (r0) placed.push(r0); continue; } /* (on its side, a phone's left edge is the joystick's: these keep their own place) */ if (!R(el)) continue; put(el, x, y); const r = drop(el); if (r) { y = r.bottom + gap; placed.push(r); } }
+    if (naLow) { if (bhr) y = Math.max(y, bhr.bottom + gap); put(na, x, Math.round(y)); const r = { left: x, right: x + nz, top: y, bottom: y + nz }; placed.push(r); y = r.bottom + gap; }
     // (a mode's small map, minimap.js: under the box; on a phone on its side there's no room above SPRINT there, so it goes beside the box, the box's height)
     // (an upright phone narrower than ~360, the 320-wide iPhone SE: a little smaller, so it stays right of the middle of the screen)
     { const el = $('mm-mini'), upr = true, mz = upright ? Math.max(64, Math.min(96, Math.floor(innerWidth * 0.3 - Math.max(10, safeR()) - 1))) : 96;
       if (el && R(el) && upr) { el.style.width = el.style.height = mz + 'px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - mz), Math.round(rightBottom + 2)); const r2 = drop(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
         { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto';
           // (an upright phone: never down into the middle of the screen (the round's banner's there): the newest kills are on top, the oldest cut off below, 2.31.283)
-          if (innerHeight > innerWidth) { fd.style.maxHeight = Math.max(30, Math.round(innerHeight * 0.3 - rightBottom - 2)) + 'px'; fd.style.overflow = 'hidden'; } else { fd.style.maxHeight = ''; fd.style.overflow = ''; }
+          if (innerHeight > innerWidth) { fd.style.maxHeight = Math.max(30, Math.round(innerHeight * 0.3 - rightBottom - 2)) + 'px'; fd.style.overflow = 'hidden'; const fh = fd.clientHeight + 1; for (const c of fd.children) { const v = c !== fd.firstElementChild && c.offsetTop + c.offsetHeight > fh ? 'hidden' : ''; if (c.style.visibility !== v) c.style.visibility = v; } /* (one there's only room for half of isn't shown at all) */ } else { fd.style.maxHeight = ''; fd.style.overflow = ''; }
           { const am = R($('sd-ammo')), fr = R(fd); if (am && fr && over(fr, am)) fd.style.right = Math.round(innerWidth - am.left + gap) + 'px'; } } } }      // (top right, under the corner's buttons; Search & Destroy's kill feed under the map; on a phone on its side, the ammo box is just below the map: the feed steps left of it)
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }
+    // (S&D's lane, under its scoreboard and left of the map: who you've got, and the small messages. sndui.js laneTick)
+    if (sbR && director.snd && director.snd.laneAt) { const y0 = Math.round(sbR.bottom + 8), mm = $('mm-mini'), mr = mm && mm.getClientRects().length ? mm.getBoundingClientRect() : null, cx = (sbR.left + sbR.right) / 2; Object.assign(director.snd.laneAt, { x0: Math.max(8, safeL()), x1: mr && mr.top < y0 + 84 && mr.bottom > y0 && mr.left > cx ? mr.left - 8 : innerWidth - Math.max(8, safeR()), y: y0, cx, notes: sdN && { x1: sdN.right, y0: sdN.top, y1: sdN.bottom }, log: null });
+      const c = $('sd-count'); if (c && c.style.getPropertyValue('--ly') !== y0 + 'px') c.style.setProperty('--ly', y0 + 'px'); }
     // (measured shown: R() can't see a hidden box, so a line hidden for want of room was found fitting the next time and
     // shown, then hidden again: it blinked on and off in the middle of an upright phone, every other layout; 2.31.403)
     if (net.connected && window.__fvHud && document.body.classList.contains('fives')) window.__fvHud.corner(log, gap);      // (5-A-SIDE: it has its own place for them, and its screens' headings make room for the buttons: js/fives/hud.js)
@@ -1420,9 +1502,10 @@ body.flat.mpon #chat-log { display: flex; }
       if (lr && upright && lr.left < innerWidth * 0.7 && lr.right > innerWidth * 0.3) ctl = Math.min(ctl, Math.floor(innerHeight * 0.3));      // (and out of the middle of an upright phone: the owner's rule)
       while (lr && log.children.length > 1 && lr.bottom > ctl - gap) { log.firstChild.remove(); lr = R(log); }
       const fits = !lr || lr.bottom <= ctl - gap + 1; log.style.visibility = fits ? '' : 'hidden'; if (!fits) lr = null;
-      if (lr && log.children.length) { y = lr.bottom + gap; placed.push(lr); } }
+      if (lr && log.children.length) { y = lr.bottom + gap; placed.push(lr); }
+      if (lr && director.snd && director.snd.laneAt) director.snd.laneAt.log = { x1: lr.right, y0: lr.top, y1: lr.bottom }; }
     // the middle: the attack pill, hints, Prop Hunt's and Imposter's banners: below anything they'd run into
-    let mid = 0; if (bhr && bhr.top < innerHeight * 0.3) mid = bhr.bottom + gap;      // (BOSS FIGHT: its health bar is along the top, so these go under it)
+    let mid = naR ? naR.bottom + gap : 0; if (bhr && bhr.top < innerHeight * 0.3) mid = Math.max(mid, bhr.bottom + gap);      // (BOSS FIGHT: its health bar is along the top, so these go under it)
     const lane = (el) => { if (!el) return; if (el.dataset.top0 === undefined) el.dataset.top0 = el.style.top; el.style.top = el.dataset.top0; let r = R(el); if (!r) return;
       if (r.top < mid) { el.style.top = mid + 'px'; r = R(el); }
       // (not an upright phone: beside what it would sit on (the eat-off's wide box) where there's room, not under it, where
@@ -1432,7 +1515,8 @@ body.flat.mpon #chat-log { display: flex; }
       if (!upright) { const hit = placed.filter(p => over(r, p)), x = hit.length ? Math.round(Math.max(...hit.map(p => p.right)) + gap) : 0, at = { left: x, right: x + r.width, top: r.top, bottom: r.bottom };
         if (hit.length && at.right <= rightLeft - gap && !placed.some(p => over(at, p))) { el.style.left = x + 'px'; el.style.transform = 'none'; r = R(el); } }
       r = drop(el) || r; mid = r.bottom + gap; placed.push(r); };
-    for (const id of ['warm-bar', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));      // (PROP HUNT's card is top left now, in the column above)
+    if (na && !nz && na.style.left) unput(na);      // (words only, the small strip: placed with the rest here)
+    for (const id of ['warm-bar', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) if (id !== 'nextAttack' || !nz) lane($(id));      // (PROP HUNT's card is top left now, in the column above)
     // RUN THE PUB's new job (pubjobs.js, up for 4s, the middle allowed): under everything already along the top. At its CSS
     // place it sat on the NEXT ATTACK pill on a phone on its side and on TO DO and ORDERS on an upright one, whenever a job
     // came up while they were there (2.31.403). Its box at full size (offsetWidth/Height: it pops in from 0.6 about its
@@ -1494,7 +1578,7 @@ function gameOver(lines) {
   document.body.dataset.mt = modeTheme(director.fullMode || director.mode); if (window.PlayPoster) document.body.style.setProperty('--hud-ac', window.PlayPoster.info(director.fullMode || director.mode).ac);      // (the buttons wear the mode's look: index.html's MODE THEMES)
   document.getElementById('over-leave').innerHTML = leaveTxt; document.getElementById('end-leave').innerHTML = leaveTxt;
   // multiplayer: the host can start the same game again for everyone, right from here (nobody goes back to the menu)
-  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' PLAY AGAIN (EVERYONE)' : ' PLAY AGAIN'); }
+  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' <span>PLAY AGAIN <small>(EVERYONE)</small></span>' : ' PLAY AGAIN'); }
   setTimeout(placeReceipt, 30);
   try { sessionStorage.setItem('rs_was_host', net.connected && net.host ? '1' : ''); } catch (e) {}
   const best = (lines || []).find(l => l[1] !== '' && l[1] !== undefined); document.getElementById('end-where').textContent = best ? `${best[0]}: ${best[1]}` : 'Here\'s how you did';
@@ -1505,11 +1589,30 @@ function gameOver(lines) {
 // either way up, a computer); in the headset, a card in front of you
 function placeReceipt() { const rc = director.receipt; if (!rc || !G.over) return;
   if (renderer.xr.isPresenting) { rc.position.set(-0.3, -0.05, -0.8); rc.scale.setScalar(0.62); return; }
-  const d = 0.62, vh = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), vw = vh * camera.aspect, px = Math.max(200, window.innerHeight);
-  const btn = document.getElementById('over'), bh = (btn && btn.offsetHeight ? btn.offsetHeight : 70) + 28, mb = document.getElementById('menu-btn'), mr = mb && mb.getClientRects().length ? mb.getBoundingClientRect() : null, topGap = Math.max(14, mr ? Math.ceil(mr.bottom) + 8 : 0);      // (the receipt starts below the pause button's row: nothing sits on it)
-  const availH = vh * (1 - (bh + topGap) / px), sc = Math.min(availH / 0.88, (vw * 0.94) / 0.5);
-  rc.scale.setScalar(sc); rc.position.set(0, vh / 2 - (topGap / px) * vh - 0.44 * sc, -d);
-  if (window.RSUI) { const W = window.innerWidth, w = 0.25 * sc / vh * px; window.RSUI.receipt = [W / 2 - w, topGap, W / 2 + w, topGap + 0.88 * sc / vh * px]; } }      // (where it is on the screen: the notifications keep off it)
+  rc.scale.setScalar(0.6); rc.position.set(0, 0, -0.62);      // (on a phone or a computer it isn't drawn in the room at all: it's on the page, receiptAt)
+  const B = receiptBox(), was = director.rcAt; if (!was || !B || B.key !== was.box.key) { if (director.lastLines) { const k = director.receiptT; director.showReceipt(director.lastLines); director.receiptT = k; } } else receiptAt(was); }
+// THE RECEIPT ON THE PAGE (#rs-rcpt, css/ingame.css), sharp whatever the picture behind it is drawn at, over the game with the
+// lights down. receiptBox(): the room there is for it: under the corner's buttons and over #over's on anything upright; a computer
+// or a phone on its side: the wide one, beside them. In the receipt's own units (512 across, 1000 for the wide one), s screen
+// pixels to a unit, k canvas pixels. receiptAt(): put there, at the height it came out
+function receiptBox() {
+  if (!G.over || renderer.xr.isPresenting || !player.flatMode) return null; const W = innerWidth, H = innerHeight, rect = (id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return q.width > 2 && q.height > 2 ? q : null; };
+  const sf = G.safe ? G.safe() : { t: 0, l: 0 }, ov = rect('over'), side = W > H && H <= 520, sl = sf.l, cor = ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip'].map(rect).filter(q => q && q.top < H * 0.5), dpr = Math.min(3, devicePixelRatio || 1); let x, y, w, h, s, wide = W > H * 1.05;
+  const bot = side || !ov ? H - 12 - (ov || side ? 0 : 76) : ov.top - 12;
+  if (!wide) { w = Math.min(W - 24, 480); s = w / 512; x = (W - w) / 2; y = Math.max(12, sf.t, ...cor.map(q => q.bottom + 16)); h = bot - y; }      // (16: a note beside PAUSE is a little taller than PAUSE)
+  else { let x1 = W - 12, x0 = 12 + sl; y = Math.max(12, sf.t); for (const q of cor) if (q.left > W * 0.6) x1 = Math.min(x1, q.left - 10); else y = Math.max(y, q.bottom + 8); if (side && ov) x1 = Math.min(x1, ov.left - 12); h = bot - y; s = Math.min((x1 - x0) / 1000, h / 560, 1.05); w = 1000 * s; x = Math.max(x0, Math.min((W - w) / 2, x1 - w)); }
+  h = Math.max(120, h); const k = Math.min(s * dpr, wide ? 1.7 : 2.1), uh = Math.min(h / s, wide ? 640 : 1300); return { w: wide ? 1000 : 512, h: uh, wide, k, s, x, y, ph: h, key: [Math.round(x), Math.round(y), Math.round(w), Math.round(h), k.toFixed(2)].join() };
+}
+let rcEl = null;
+function receiptAt(at) {
+  if (!at) return; if (!rcEl || !rcEl.isConnected) { rcEl = document.createElement('div'); rcEl.id = 'rs-rcpt'; document.body.appendChild(rcEl); }
+  const c = director.rc, B = at.box, y = B.y + Math.max(0, B.ph - at.h) * 0.4; if (c.parentNode !== rcEl) { rcEl.textContent = ''; rcEl.appendChild(c); c.setAttribute('role', 'img'); } c.setAttribute('aria-label', 'Your receipt: ' + (director.lastLines || []).map(l => (l[1] === '' ? l[0] : l[0] + ' ' + l[1])).join(', '));
+  Object.assign(c.style, { left: B.x + 'px', top: y + 'px', width: at.w + 'px', height: at.h + 'px' });
+  if (window.RSUI) window.RSUI.receipt = [B.x, y, B.x + at.w, y + at.h];      // (where it is on the screen: the notifications keep off it)
+}
+// (up only while the director's receipt is: Search & Destroy's own board has the end to itself first)
+let rcN = 0; function receiptSync() { const now = performance.now(); if (G.over && now - rcN > 300) { rcN = now; placeReceipt(); }      // (the room there is changes: turned round, a room's buttons come up)
+  const on = !!(G.over && director.receipt && director.receipt.visible && director.rcAt && !renderer.xr.isPresenting); if (rcEl && rcEl.classList.contains('on') !== on) rcEl.classList.toggle('on', on); }
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
 const leaveGame = () => exitGame(net.connected && net.code ? 'lobby' : 'title');      // (MAIN MENU at the end: the title, or the room's lobby. No reload: exitGame, at the bottom)
 document.getElementById('over-leave').addEventListener('click', leaveGame);
@@ -1522,17 +1625,35 @@ function setPaused(on) {
   paused = on; player.menuLock = on; pauseEl.classList.toggle('on', on); document.body.classList.toggle('paused', on);      // (body.paused: anything that floats over the game (the dev button, the voice bar...) steps aside for the menu)
   pauseEl.classList.toggle('in-vr', renderer.xr.isPresenting); if (!on) { pauseEl.classList.remove('show-chars', 'show-ctrls', 'show-modes', 'show-music', 'show-tv', 'show-set', 'show-mix'); delete pauseEl.dataset.from; vrPause && vrPause.close(); }
   if (on) { const guest = !!(net.connected && !net.host);   // multiplayer: only the host changes the game or restarts it
-    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ for (const id of ['pause-restart', 'pause-restart2']) { const b = document.getElementById(id); b.style.display = ''; b.textContent = guest ? 'ASK FOR A RESTART' : 'RESTART ROUND'; }      // (its drawn icon is its data-ic: no second one in the words, 2.31.119)      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
-    const t = document.getElementById('ready-tag'); document.getElementById('pause-where').textContent = (t ? t.textContent : '') + (guest ? ' · the host picks the game' : ''); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
-  setMuted(on || soundOff);
+    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ { const b = document.getElementById('pause-restart'); b.style.display = ''; b.textContent = guest ? 'ASK FOR A RESTART' : 'START AGAIN'; document.getElementById('pause-mode').textContent = guest ? 'ASK FOR A GAME' : 'CHANGE GAME'; }      // (its drawn icon is its data-ic: no second one in the words, 2.31.119)      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
+    const t = document.getElementById('ready-tag'); document.getElementById('pause-where').textContent = [...titled(t ? t.textContent : '').split(' · ').reverse(), playedFor()].filter(Boolean).join(', ') + (guest ? '. The host picks the game' : ''); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+  if (!on) pauseViewEnd();
+  { const now = performance.now(); if (on && !G.pauseAt) G.pauseAt = now; else if (!on && G.pauseAt) { G.pausedFor = (G.pausedKey === awardStats.t0 ? G.pausedFor || 0 : 0) + (net.connected ? 0 : now - Math.max(G.pauseAt, awardStats.t0 || 0)); G.pausedKey = awardStats.t0; G.pauseAt = 0; } }
+  setMuted(on);
 }
-let soundOff = false;
+// (the line under PAUSED: the game, the place, how long you've been at it (not the time it's been paused))
+const titled = (s) => String(s || '').toLowerCase().replace(/(^|[\s·(&-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/([a-z]) (The|Of|And) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
+function playedFor() { const t0 = awardStats.t0; if (!t0) return ''; const s = Math.round((performance.now() - t0 - (G.pausedKey === t0 ? G.pausedFor || 0 : 0)) / 1000); return s < 1 || s > 86400 ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} in`; }
+// BEHIND THE PAUSE MENU, on your own (the owner, 2026-12-29: "This should scroll through the maps areas like the start of the game in
+// the background and then live feed in multiplayer"): the camera of the wait before PLAY (menuShot: a slow turn round one spot of the
+// map, then another), with the game itself stopped where it was. Nothing of the game's moves: only that camera, the lamps near it and
+// the sky over it, and they're put back for yours before the next frame of the game. What's yours (your hands, the food in them, the
+// words by your head) is out of the picture meanwhile
+const pauseShot = { on: false, hid: [] };
+function pauseView(dt) {
+  if (!pauseShot.on) { pauseShot.on = true; pauseShot.hid = [player.rig, ...words.live.map(w => w.s)].filter(o => o && o.visible); for (const o of pauseShot.hid) o.visible = false; document.body.classList.add('pause-tour'); if (director.fives && director.fives.aside) director.fives.aside(true); newMenuShot(); }
+  turnMenuShot(dt, true);
+}
+function pauseViewEnd() {
+  if (!pauseShot.on) return; pauseShot.on = false; for (const o of pauseShot.hid) o.visible = true; pauseShot.hid = []; document.body.classList.remove('pause-tour'); if (director.fives && director.fives.aside) try { director.fives.aside(false); } catch (e) { console.warn('pause', e); }
+  try { room.camera = camera; if (room.updateLightPool) for (let i = 0; i < 10; i++) room.updateLightPool(0.05); weather.update(0, camera); } catch (e) { console.warn('pause', e); }
+}
 document.getElementById('menu-btn').addEventListener('click', () => setPaused(true));
 document.getElementById('pause-resume').addEventListener('click', () => { initAudio(); setPaused(false); });
-// RESTART ROUND (on the pause menu and in its SETTINGS too): the host restarts it for everyone; a guest asks the host
+// START AGAIN (once, on the pause menu: it was in its SETTINGS a second time): the host restarts it for everyone; a guest asks the host
 // (a message in the chat, over their head, at most once every 10 seconds)
 const restartTap = () => { if (net.connected && !net.host) { const n = performance.now(); if (n - (G.askRestartAt || -1e9) < 10000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askRestartAt = n; mp.chat('\uE006 Can we restart the round?'); setPaused(false); showBanner('ASKED THE HOST', 'to restart the round'); return; } hostNewGame(curMode()); };
-document.getElementById('pause-restart').addEventListener('click', restartTap); document.getElementById('pause-restart2').addEventListener('click', restartTap);
+document.getElementById('pause-restart').addEventListener('click', restartTap);
 function curMode() { return director.mode ? director.fullMode : chosenMode(); }
 // the FPS / ping display (switched on and off from the pause menu; remembered on this device)
 const statsEl = document.createElement('div'); statsEl.id = 'net-stats';
@@ -1549,15 +1670,16 @@ setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window
 // SOUND & FEEL: the sound mix and the buzz (mixui.js)
 { const st = document.createElement('style'); st.textContent = MIX_CSS; document.head.appendChild(st); }
 // SETTINGS (sound, sound & feel, controls, FPS): their own page; its pages come back to it
-document.getElementById('pause-settings').addEventListener('click', () => { pauseEl.classList.add('show-set'); });
-document.getElementById('pause-set-back').addEventListener('click', () => { pauseEl.classList.remove('show-set'); });
-const backToSettings = () => { if (pauseEl.dataset.from === 'set') { pauseEl.classList.add('show-set'); delete pauseEl.dataset.from; } };
+document.getElementById('pause-settings').addEventListener('click', () => { pauseSnd(); pauseEl.classList.add('show-set'); });
+document.getElementById('pause-set-back').addEventListener('click', () => { pauseEl.classList.remove('show-set'); }); document.getElementById('pause-set-go').addEventListener('click', () => { initAudio(); setPaused(false); });      // (its X goes back to the menu, BACK TO IT to the game)
+const backToSettings = () => { if (pauseEl.dataset.from === 'set') { pauseSnd(); pauseEl.classList.add('show-set'); delete pauseEl.dataset.from; } };
 document.getElementById('pause-mix').addEventListener('click', () => { buildMix(document.getElementById('pause-mix-body')); pauseEl.dataset.from = 'set'; pauseEl.classList.remove('show-set'); pauseEl.classList.add('show-mix'); });
 document.getElementById('pause-mix-back').addEventListener('click', () => { pauseEl.classList.remove('show-mix'); backToSettings(); });
 // the buzz: VR controllers' rumble while in the headset, and where your head is (only your own sounds buzz)
 haptics.hookShake((k) => player.shake(k));
 haptics.hook((strength, ms) => { if (!renderer.xr.isPresenting) return false; for (const h of player.hands) if (h.source && h.pulse) h.pulse(strength, Math.max(20, ms)); return true; }, () => player.head);
-document.getElementById('pause-sound').addEventListener('click', (e) => { soundOff = !soundOff; e.currentTarget.setAttribute('aria-checked', soundOff ? 'false' : 'true'); e.currentTarget.querySelector('.set-lab').dataset.ic = soundOff ? 'mute' : 'sound'; });      // (a switch: on is sound on)
+function pauseSnd() { const b = document.getElementById('pause-sound'), on = sndOn('master'); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.querySelector('.set-lab').dataset.ic = on ? 'sound' : 'mute'; }      // (a switch: on is sound on. The same one as in the menus' SETTINGS: SOUND AND FEEL's first slider, mixui.js)
+document.getElementById('pause-sound').addEventListener('click', () => { setSnd('master', !sndOn('master')); pauseSnd(); });
 document.getElementById('pause-quit').addEventListener('click', () => {
   if (net.connected && !renderer.xr.isPresenting && !window.confirm('Leave the game? You\'ll drop out of the room.')) return;     // (multiplayer: no leaving by accident)
   exitGame('title', { leaveRoom: true }); });
@@ -1574,7 +1696,7 @@ window.__gameBack = () => {
 document.getElementById('pause').addEventListener('click', (e) => { if (performance.now() - (window.__menuOpenAt || 0) < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('pause-controls').addEventListener('click', () => {
   const touchy = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
-  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? (saladOn ? 'sb' : 'fv') + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (5-A-SIDE's buttons are its own, and ROCKET SALAD's)
+  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? (saladOn ? 'sb' : trolleyOn ? 'tr' : 'fv') + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (5-A-SIDE's buttons are its own, and ROCKET LEAGUE's)
   if (pauseEl.classList.contains('show-set')) { pauseEl.dataset.from = 'set'; pauseEl.classList.remove('show-set'); }
   pauseEl.classList.add('show-ctrls');
 });
@@ -1595,12 +1717,15 @@ const PAUSE_MODES = {
   imposter: ['\uE019', 'IMPOSTER · 1 IMPOSTER', 'Multiplayer: do your jobs, find the imposter, vote them out'],
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
+  bossme: ['\uE022', 'BOSS FIGHT · YOU\'RE THE BOSS', 'You\'re the giant. The squad bring the food'],      // (on your own: beboss.js)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
-  salad: ['\uE08D', 'ROCKET SALAD', 'Car football in a salad bowl: boost, jump, splat the tomato'],      // (ROCKET SALAD)
+  salad: ['\uE08D', 'ROCKET LEAGUE', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET LEAGUE)
+  trolley: ['\uE0B6', 'TROLLEY RACING', 'Three laps of Lidl in a shopping trolley: slide, bump, use the food'],      // (TROLLEY RACING)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
+  gungame: ['\uE0B5', 'GUN GAME', 'Everybody for themselves: every kill gives you the next gun, first through them all wins'],      // (GUN GAME)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'], bowl: ['salad'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'bossme', 'prophunt', 'snd', 'gungame', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'trolley', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'bossme', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], cage: ['fives'], bowl: ['salad'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
@@ -1650,7 +1775,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
 let loadedIn = 0, loadedAt = -1e9;      // (how long PLAY took to get into this game, seconds: on the FPS display for its first half a minute)
-function hideLoading() { if (window.__playAt) { loadedIn = (performance.now() - window.__playAt) / 1000; loadedAt = performance.now(); window.__playAt = 0; } hurry(false); const step = () => { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); }; step(); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (SEL.mode === 'snd') loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); step();      /* (__ls says 'loading: go': every crash in a game was being reported as one in the loading) */ setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+function hideLoading() { if (window.__playAt) { loadedIn = (performance.now() - window.__playAt) / 1000; loadedAt = performance.now(); window.__playAt = 0; } hurry(false); const step = () => { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); }; step(); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ try { sessionStorage.removeItem('rs_back'); } catch (e) {}      /* (back in the game after the phone closed it: index.html) */ if (!loadShown) return; loadShown = false; if (sdMode(SEL.mode)) loadSfx('guns');      /* (the guns' sounds asked for the moment loading's done, not at PLAY: on 4G the last of them came after GO) */ const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); step();      /* (__ls says 'loading: go': every crash in a game was being reported as one in the loading) */ setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -1768,7 +1893,7 @@ function selfBodyUpdate(dt) {
   const R0 = side('right'), L0 = side('left'), rh = player.flatMode ? player.flatAnchorPos() : (R0 ? R0.palm : player.head), lh = player.flatMode ? player.head : (L0 ? L0.palm : player.head);
   const live = { h: [player.head.x, player.head.y, player.head.z], q: [q.x, q.y, q.z, q.w], rh: [rh.x, rh.y, rh.z], l: [lh.x, lh.y, lh.z], flat: player.flatMode ? 1 : 0, st: G.stage };
   emoteWalkOff(dt); emoteCamTick(dt);
-  const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!(selfBody.emote && selfBody.emote.active);
+  const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!((selfBody.emote && selfBody.emote.active) || selfBody.film);      // (film: S&D's winning kill, you in it: all of you)
   vrEmoteView(vr && emo, live);
   if (selfBody.c.rag) selfBody.c.rag.hideHead = !(emo && player.flatMode && !renderer.xr.isPresenting) && !vrEC && !(ecRet && ecK > 0.3);      // (the head's back before this frame's pose is made, so the emote camera's first frame has it: emoteCam() used to put it back only after)
   selfBody.update(dt, player.vrEmoteHold ? { ...player.vrEmoteHold, st: G.stage } : live);
@@ -1838,21 +1963,34 @@ function newMenuShot() {
   let s = { x: room.start.x, y: room.start.z };
   // a spot with a clear view (nothing right in front of the lens: a bush, a pillar)
   const meshes = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && o.visible && o.material && !o.material.transparent && !o.userData.cpuFreed), rc = new THREE.Raycaster();
-  for (let tries = 0; tries < 6 && spots.length; tries++) {
-    const c = spots[Math.floor(Math.random() * spots.length)], y = (room.floorAt ? room.floorAt(c.x, c.y) : 0) + 1.65; let ok = true;
+  // (and nobody stood in front of it: a face filled the screen. The spot with the most room, if there's somebody by them all)
+  const near = (c) => { let d = 99; for (const w of Character.ALL) if (w.rag && w.rag.mesh) d = Math.min(d, Math.hypot(w.pos.x - c.x, w.pos.z - c.y)); return d; }; let far = -1e9, looks = 0;
+  for (let tries = 0; tries < 16 && looks < 6 && spots.length; tries++) {
+    const c = spots[Math.floor(Math.random() * spots.length)], y = (room.floorAt ? room.floorAt(c.x, c.y) : 0) + 1.65, d = near(c); let ok = true;
+    if (d < 2.8) { if (d - 100 > far) { s = c; far = d - 100; } continue; }
     for (const b of room.blockers || []) if (c.x > b.x0 - 1 && c.x < b.x1 + 1 && c.y > b.z0 - 1 && c.y < b.z1 + 1 && (b.y1 ?? 2) > 1.2) { ok = false; break; }      // (the level's own shapes: by their footprints)
-    for (let a = 0; a < 6 && ok; a++) { rc.set(_b.set(c.x, y, c.y), new THREE.Vector3(Math.sin(a * 1.047), 0, Math.cos(a * 1.047))); rc.far = 1.0; if (rc.intersectObjects(meshes, false).length) ok = false; }
-    s = c; if (ok) break;
+    if (ok) looks++; for (let a = 0; a < 6 && ok; a++) { rc.set(_b.set(c.x, y, c.y), new THREE.Vector3(Math.sin(a * 1.047), 0, Math.cos(a * 1.047))); rc.far = 1.0; if (rc.intersectObjects(meshes, false).length) ok = false; }
+    if (ok) { s = c; break; } if (d - 50 > far) { s = c; far = d - 50; }
   }
   menuShot.t = 6.5; menuShot.yaw = Math.random() * Math.PI * 2; menuShot.dir = Math.random() < 0.5 ? -1 : 1;
   menuCam.position.set(s.x, (room.floorAt ? room.floorAt(s.x, s.y) : 0) + 1.65, s.y);
+}
+// (still: the pause menu's: the place's own clock and the weather's stand still, the lamps follow the camera)
+function turnMenuShot(dt, still = false) {
+  if ((menuShot.t -= dt) <= 0) newMenuShot();
+  menuShot.yaw += dt * 0.09 * menuShot.dir;
+  menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ');
+  if (menuCam.aspect !== camera.aspect || (still && menuCam.fov !== menuShot.fov)) { menuCam.aspect = camera.aspect; menuShot.fov = menuCam.fov = still ? (camera.aspect < 1 ? 72 : 60) : camera.fov; menuCam.updateProjectionMatrix(); }
+  room.camera = menuCam; room.update(still ? 0 : dt); if (still && room.updateLightPool) room.updateLightPool(dt); room.camera = camera;
+  weather.update(still ? 0 : dt, menuCam);      // (weather.js)
+  renderer.render(scene, menuCam);
 }
 function frame(simDt) {
   foodGlow(performance.now() / 1000);
   chatUI.update(); music.update(Math.min(0.05, 1 / 60)); tvs.update(1 / 60); pauseEl.classList.toggle('playing', !!(music.state.playing && music.state.key));
   if (renderer.xr.isPresenting && simDt == null) { vrMenuButtons(); vrEmote.update(); vrDev.update(1 / 60); }
   if (paused && simDt == null && net.connected) { if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } }
-  else if (paused && simDt == null) { clock.getDelta(); if (director.fives) director.fives.resting(); if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } renderer.render(scene, camera); return; }    // frozen until RESUME
+  else if (paused && simDt == null) { const pd = Math.min(clock.getDelta(), 0.05); if (director.fives) director.fives.resting(); if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); renderer.render(scene, camera); } else pauseView(pd); return; }    // frozen until RESUME
   fpArms.hide();      // (your first-person arms: only in a frame that poses them, just before it's drawn, below)
   const rawDt = simDt ?? Math.min(clock.getDelta(), 0.05), dt = juice.scale(rawDt);      // (hit-stop and slow-mo: juice.js)
   juice.update(rawDt);
@@ -1860,9 +1998,10 @@ function frame(simDt) {
   time += dt;
   // (the game that's on, told to the menu when it changes, for the page's address or the room's mark: a page Safari loads
   // again comes back into this place and game, menu.js __gameNow. The warm-up counts as the game that's coming)
-  { const m = (warm && warm.mode) || director.fullMode || director.mode; if (m && m !== G.notedMode && director.running !== false) { G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} } }
+  { const m = (warm && warm.mode) || director.fullMode || director.mode; if (director.running !== false) noteGame(m); }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
+  if (G.over || rcEl) receiptSync(); opening.tick(dt); if (opening.on && director.fives) opening.place(noteObstacles(), [], viewW(), viewH());      // (the words that open a game: js/band.js. 5-A-SIDE and the cars don't come by arbitrateNotes, which finds them their place in the others)
   if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
   if (loadShown && time > 0.15) hideLoading();
   if (!xr) updateZoom();      // a couple of frames in: the level's there
@@ -1870,14 +2009,7 @@ function frame(simDt) {
   // WAITING (before PLAY): nothing runs, no people, no physics, no food. Just a slow turn round one spot in the map,
   // cutting to a different part of it every few seconds.
   if (!xr && !player.flatMode && simDt == null) {
-    if ((menuShot.t -= dt) <= 0) newMenuShot();
-    menuShot.yaw += dt * 0.09 * menuShot.dir;
-    menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ');
-    if (menuCam.aspect !== camera.aspect) { menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); }
-    room.camera = menuCam; room.update(dt); room.camera = camera;
-    weather.update(dt, menuCam);      // (weather.js)
-    renderer.render(scene, menuCam);
-    return;
+    turnMenuShot(dt); return;
   }
 
   if (director.fives) { fivesFrame(dt, simDt); return; }      // (5-A-SIDE: just the match, the place and the weather. None of the food, bodies and physics of the other games)
@@ -1919,7 +2051,7 @@ function frame(simDt) {
   if (!(director.snd && director.snd.warmHeld && director.snd.warmHeld())) warmEmotes(1);      // (everyone's emote hands and props made beforehand, a millisecond a frame: emotes.js. Not while S&D's bomb goes off or its round changes over: snd.js warmHeld)
   vegAndHits(dt);
   if (xr) slaps();
-  physics.step(dt);
+  physics.step(dt * (director.snd && director.snd.rep ? director.snd.rep.k : 1));      // (S&D's winning kill, seen again: whoever goes down in it goes down as slowly as the rest: sndreplay.js)
   nanGuard();
   if (room.nav) room.nav.spent = 0;      // (each frame's path finding allowance: nav.js)
   for (const c of cast) c.update(dt, mp.ctxFor(c, ctx));
@@ -2045,14 +2177,14 @@ function frame(simDt) {
   if (cineC) { const cp = cineC.position, groups = [selfBody && selfBody.c && selfBody.c.rag.group, ...[...net.players.values()].map(q => q.avatar && q.avatar.c && q.avatar.c.rag.group), ...cast.filter(c => c !== director.boss.c && c.rag).map(c => c.rag.group)];
     for (const gr of groups) { if (!gr || !gr.visible) continue; const near = gr === (selfBody && selfBody.c && selfBody.c.rag.group) || (() => { const w = gr.getWorldPosition(new THREE.Vector3()); return Math.hypot(w.x - cp.x, w.z - cp.z) < 1.5; })(); if (near) { gr.visible = false; cineHid.push(gr); } } }
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
-  const view = simDt == null ? (cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
+  const view = simDt == null ? (cineC || dateC || (director.boss && director.boss.viewCam()) || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
   // (Search & Destroy's shop: its showcase covers the whole screen while it's up, so the world isn't drawn under it at all;
   // while it fades in or out it's drawn over the world. sndshop.js. Not a frame of play for AUTO's frame-rate watch)
   const shopV = simDt == null && director.snd && director.snd.shopLevel ? director.snd.shopLevel() : 0;
   // your own arms and hands (fparms.js): posed last, on whatever they're holding where it is now, so nothing lags
   try { flatHand(player, net.char || 'ronnie', renderer.xr.isPresenting || fpHidden(view), dt, items); } catch (e) { if (!fpErrs++) { window.__crash && window.__crash('frame', e, { where: 'fp hand' }); console.warn('fp hand', e); } }
   try { fpArms.frame(dt, player.flatMode && !renderer.xr.isPresenting); } catch (e) { fpArms.hide(); fpArms.errs = fpErrs + 1; if (!fpErrs++) { window.__crash && window.__crash('frame', e, { where: 'fp arms' }); console.warn('fp arms', e); } }
-  try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
+  try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film)) || (director.snd && director.snd.rep && director.snd.rep.on)), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
   if (simDt == null) { if (shopV < 1) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } } if (shopV > 0) try { director.snd.shopDraw(renderer, shopV < 1); } catch (e) { console.warn('shop', e); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
@@ -2060,11 +2192,13 @@ function frame(simDt) {
 // 5-A-SIDE's frame (js/fives/index.js): the room's words, the match, the place, drawn through the match's own camera (not at all
 // while one of its full screens covers everything)
 function fivesFrame(dt, simDt) {
+  if (player.wrist && player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; }      // (no eat meter: nobody's eating)
   const f = director.fives; net.update(dt, player, G, scene); mp.update(dt); director.update(dt, ctx); room.update(dt); const cam = f.viewCam(), hid = f.covered; weather.update(dt, cam);
   G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
   cam.updateMatrixWorld(); _a.setFromMatrixPosition(cam.matrixWorld); _c.set(0, 0, -1).transformDirection(cam.matrixWorld); _b.set(0, 1, 0).transformDirection(cam.matrixWorld); setListener(_a, _c, _b);
   try { quality.frame(simDt, hid || paused || f.still, cam); } catch (e) { console.warn('quality', e); }
-  if (simDt == null && !hid) renderer.render(scene, cam); learnShader();
+  if (simDt == null && !hid) renderer.render(scene, cam); else if (simDt == null && paused) turnMenuShot(dt, true);      // (paused in a room over one of its full screens: the place going round behind the menu)
+  learnShader();
 }
 // your own emote, on a phone or a computer: the camera swings round in front of you so you can watch your character do
 // it (your own head shows while it does), then eases back to your eyes when it's done. While it plays you can move it
@@ -2166,16 +2300,16 @@ let frameErrs = 0;
 // in turns: in one go it stopped the page for 5 s. Never held longer than 12 s, whatever happens)
 let firstHeld = !renderer.xr.isPresenting; G.firstHeld = firstHeld;
 // (a phone: the level's pictures a quarter of the size before any of that (memory.js squeezeLevel), or they'd all go up plain. It has a limit of its own)
-let squeezed = !quality.PHONE || !firstHeld; const small = async () => { const turn = GAME.n, on = () => GAME.busy && GAME.n === turn; try { await squeezeLevel(renderer, levelMeshes, on); } catch (e) { console.warn('squeeze', e); } squeezed = true; };
+let squeezed = !quality.PHONE || !firstHeld || W.squeezed; const small = async () => { const turn = GAME.n, on = () => GAME.busy && GAME.n === turn; try { await squeezeLevel(renderer, levelMeshes, on); } catch (e) { console.warn('squeeze', e); } squeezed = W.squeezed = true; };
 const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await Promise.all([breath(), holdsFile()]); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); await warmFirst(renderer, scene, menuCam); mark('done'); };
 if (firstHeld) (squeezed ? Promise.resolve() : small()).then(() => Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 30000))]))      // (the warm-up has limits of its own, shaderwarm.js: this is only for one that never ends. At 12 s a slow device ran out in the garden, and had all that was left to do in one 10 s stop)
   .then(() => { firstHeld = G.firstHeld = false; if (gone) return; fitCamera(); FRAMES.on = true; clock.getDelta(); });
-renderer.setAnimationLoop(() => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } });
+const mainLoop = () => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } }; renderer.setAnimationLoop(mainLoop);
 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
-if (SEL.mode === 'snd' && !vrOn()) sndAhead(net.char || 'ronnie');      // (Search & Destroy: your own arms and the bomb, made now and not as PLAY's tapped)
+if (sdMode(SEL.mode) && !vrOn()) sndAhead(net.char || 'ronnie', SEL.mode === 'gungame');      // (Search & Destroy: your own arms and the bomb, made now and not as PLAY's tapped)
 const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
@@ -2251,7 +2385,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
 #roster-pop .p { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 10px; background: rgba(255,255,255,0.08); margin: 4px 0; }
 #roster-pop img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #f0b440; flex: none; } #roster-pop b { display: block; } #roster-pop small { color: #c9d3ff; }`; document.head.appendChild(st);
     const charName = (c) => (c === 'tommy' ? 'Tommy' : (SQUAD[c] && SQUAD[c].name) || 'Ronnie'), esc = (t) => String(t || '').replace(/</g, '&lt;');
-    const row = (name, c, tags, id) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp${window.FACE_V || ''}" onerror="this.style.visibility='hidden'" style="border-color:${pcolOf(net, id) || '#f0b440'}"><div><b style="color:${pcolOf(net, id) || '#fff'}">${pcolDot(net, id)}${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
+    const row = (name, c, tags, id) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp${window.FACE_V || ''}" onerror="this.style.visibility='hidden'" style="border-color:${pcolOf(net, id) || '#f0b440'}"><div><b style="color:${pcolOf(net, id) || '#fff'}">${pcolDot(net, id)}${window.RSSig ? window.RSSig.html(net, id) : ''}${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
     const draw = () => { const orig = net.orig && net.orig !== net.id && net.players.get(net.orig);
       pop.innerHTML = `<h4>\uE009 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 20}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · \uE066 HOST' : ''), 'me') + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · \uE066 HOST' : '', p.id)).join('')
         + (net.host && orig ? `<button id="give-host" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f0b440;color:#111;font:900 13px 'Arial Black',Arial;cursor:pointer">\uE066 GIVE HOST BACK TO ${esc(orig.name || 'THEM').toUpperCase()}</button>` : '');
@@ -2294,7 +2428,7 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '\uE0B1' : '\uE0B1 MUTED') : '\uE0B0';
     const rows = []; if (voice.on) rows.push({ id: 'me', name: (net.name || 'You') + ' (you)', char: net.char, m: voice.muted });
     for (const [id, o] of voice.remoteOn) { const p = net.players.get(id); rows.push({ id, name: p ? p.name || 'Player' : 'Player', char: p && p.char, m: o.muted }); }
-    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp${window.FACE_V || ''}" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}<span></span></div>`).join('');
+    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp${window.FACE_V || ''}" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}${window.RSSig ? window.RSSig.html(net, r.id) : ''}<span></span></div>`).join('');
     [...list.children].forEach((d, i) => { d.querySelector('span').textContent = rows[i].name; d.querySelector('img').onerror = function () { this.style.visibility = 'hidden'; }; });
     list.classList.toggle('any', rows.length > 0); list.classList.toggle('many', rows.length > 10);
     // (a notification (js/uistate.js): it used to sit over the middle of the screen, and under the pause menu (where VOICE is
@@ -2303,7 +2437,7 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     else if (voice.err) { err.textContent = '\uE06C ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
   const pv = document.getElementById('pause-voice');
   if (pv) pv.addEventListener('click', () => btn.click());      // (the pause menu has it too: that's the way in from VR)
-  voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? 'VOICE CHAT: MUTED' : 'VOICE CHAT: ON') : 'VOICE CHAT: OFF'; };      // (short, on one line with its icon: 2.31.119)
+  voice.onChange = () => { draw(); if (pv) { const on = voice.on && !voice.muted; pv.textContent = voice.on ? (voice.muted ? 'Voice chat muted' : 'Voice chat on') : 'Voice chat off'; pv.dataset.ic = on ? 'micon' : 'micoff'; pv.setAttribute('aria-pressed', on ? 'true' : 'false'); } };      // (our mic: green when it's on, red with a line through it when it's not, and the word: the owner, 2026-12-29)
   voice.onChange();
   btn.addEventListener('click', async () => { if (voice.on) { voice.stop(); sfx('mic_off', null, 0.6); } else { draw(); if (await voice.start()) sfx('mic_on', null, 0.6); } draw(); });
   mute.addEventListener('click', () => { voice.setMuted(!voice.muted); });
@@ -2341,14 +2475,14 @@ mp.onChatBlocked = (why) => words.show(why || 'NOT NOW', player.head.clone().add
 // music from the speakers (the DJ booth, the hi-fi, the tannoy): only the host picks, everyone hears it
 // (switched off for now, with the TVs: MEDIA_ON brings both back. The speakers and tellies stay as scenery.)
 const music = new Music({ scene, room, net, player, words, hint: (t) => touch.hint(t), ui: {
-  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-music'); setMuted(soundOff); music.render(); },
+  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-music'); setMuted(false); music.render(); },
   say(t) { const m = document.getElementById('mus-msg'); if (m) { m.textContent = t; clearTimeout(m._t); m._t = setTimeout(() => { m.textContent = ''; }, 2600); } },
 } });
 document.getElementById('mus-close').addEventListener('click', () => { initAudio(); setPaused(false); });
 // the tellies: tap / poke one to put a video on it (only the host chooses in multiplayer)
 if (!MEDIA_ON && music.button) music.button.visible = false;
 const tvs = new TVs({ scene, room, net, player, hint: (t) => touch.hint(t), ui: {
-  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-tv'); setMuted(soundOff); tvs.render(); },
+  open() { window.__menuOpenAt = performance.now(); initAudio(); setPaused(true); pauseEl.classList.add('show-tv'); setMuted(false); tvs.render(); },
   say(t) { const m = document.getElementById('tv-msg'); if (m) { m.textContent = t; clearTimeout(m._t); m._t = setTimeout(() => { m.textContent = ''; }, 2800); } },
 } });
 document.getElementById('tv-close').addEventListener('click', () => { initAudio(); setPaused(false); });
@@ -2785,13 +2919,12 @@ class SquadPuppet {
   setSpeaking(v) { const was = this.speaking > 0.05; this.speaking = v; if ((v > 0.05) !== was && !this.p.self) this.drawTag(); }
   flinch(v) { this.c.flinch(v.clone ? v.clone() : new THREE.Vector3(v.x, 0, v.z), 1); }
   // a proper hit: go limp and fly, same as the NPCs (a light one is just a flinch)
-  knock(v, s, at) {
+  // (at: where it landed. b: how whoever hit them saw it, in three numbers, so every phone sees the same fall: js/falls.js fallSent. Null from an older game)
+  knock(v, s, at, b = null) {
     if (this.down > 0) { const b = this.c.rag.parts.chest; this.c.rag.hit(b, b.body.position, new THREE.Vector3(v.x, 0, v.z).normalize().multiplyScalar(s * 2.2)); return; }
     if (s <= 3.2) { this.flinch(v); return; }
-    const c = this.c, r = c.rag; this.emote.stop(); c.knockOut('hit'); this.down = 2.4;
-    const dir = new THREE.Vector3(v.x, 0, v.z); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
-    const imp = dir.multiplyScalar(s * 2.2); imp.y = s * 0.9;
-    const part = r.parts.head, p = at || part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp);
+    const c = this.c; this.emote.stop(); this.down = 2.4;
+    c.floored('hit', { part: at || b ? '' : 'head', at, x: v.x, z: v.z, k: hardness(s, 3.1, 7.5), ...b });
   }
   doEmote(id) { if (this.down > 0) return; this.emote.start(id); }
   // a new game in the same room (newGame: the host changes the game, PLAY AGAIN): nothing the last game did to this body
@@ -2833,18 +2966,23 @@ function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; c
 function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if (!r || !u || !player.flatMode || renderer.xr.isPresenting) return r; return { x0: r.x0, y0: r.y0, x1: r.x0 + (r.x1 - r.x0) * u[0], y1: r.y0 + (r.y1 - r.y0) * u[1] }; }
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
-const NOTE_DOM = ['bagbox', 'tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo', 'ron-cap'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
+const NOTE_DOM = ['bagbox', 'tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo', 'sd-kill', 'sd-pop', 'ron-cap'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
 // (the notifications (js/uistate.js): the cards and banners keep off them, and they keep off every box here too)
 NOTE_DOM.push('rs-notes'); if (window.RSUI && window.RSUI.avoid) window.RSUI.avoid([...CARD_AVOID, ...NOTE_DOM]);
 // (what a floating word keeps off: every HUD panel and button, the minimap too. Speech bubbles keep off nothing since
 // 2.31.262 (the owner's call): the HUD's drawn over them)
 const WORD_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
 // the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
-function noteObstacles() { const obs = [];
-  for (const id of [...CARD_AVOID, ...NOTE_DOM]) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
-  for (const e of document.querySelectorAll('#dn .dn-title.on, #dn .dn-ready.on, #dn .dn-res.on')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
+function noteObstacles(words) { const obs = [];      // (words: for the big words, which Search & Destroy's kill plate and small message make room for, under them: sndui.js laneTick)
+  for (const id of [...CARD_AVOID, ...NOTE_DOM]) { if (words && (id === 'sd-kill' || id === 'sd-pop')) continue; const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
+  for (const e of document.querySelectorAll('#dn .dn-title.on, #dn .dn-ready.on, #dn .dn-res.on, #boss-intro.on.plate .bi-q, #boss-intro.on.plate .bi-plate')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
   if (player.wrist && player.wrist.visible) { const q = wristBox(); if (q) obs.push(q); }
+  if (director.fives) for (const e of document.querySelectorAll('#fv-score, #sb-qc, #tr-top, #tr-map, #fv .me_, #fv .qm, #fv .fv-b, #fv .fv-msg.on')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2 && e.checkVisibility({ visibilityProperty: true })) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }      // (a match's own: the score, quick chat, the map, the buttons)
+  if (director.snd && opening.on && opening.mid) for (const e of document.querySelectorAll('#sd-ui button:not([hidden]), #sd-foot.on, #sd-hp.on')) { const q = e.getBoundingClientRect(); if (q.width > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }      // (YOU'RE OUT and ROUND WON, in the middle: clear of its buttons too)
   return obs; }
+// a speech bubble's box, its tail too (half its height again under it, near enough)
+const NOWHERE = { x0: -1e6, y0: -1e6, x1: -1e6, y1: -1e6 };
+function bubbleBox(s) { const r = noteBox(s, s.scale.x * BOX_FW, s.scale.y * BOX_FH); if (r) r.y1 += (r.y1 - r.y0) * 0.42; return r; }
 // a box that's already been slid up by up0 px: the smallest slide (up, or down first) that leaves it on the screen and clear of obs -> { up, r }
 function slideClear(r, up0, obs, downFirst) { const H = viewH(), base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
   let best = 0; if (!ok(0)) for (let d = 8, f = false; d <= H && !f; d += 8) for (const u of downFirst ? [-d, d] : [d, -d]) if (ok(u)) { best = u; f = true; break; }
@@ -2868,6 +3006,14 @@ function smallCardSpot() {
       if (noteHit(r, mid, 0) || (m && noteHit(r, m, GAP - 1)) || obs.some(q => noteHit(r, q, 4))) continue;
       R = { r }; break find; } }
   smallCardSpot.c = { key, R }; return R; }
+// YOUR OWN ATTACK CARD, the page's own (js/attackcards.js): in the middle at its full size if it's clear there; if not, the
+// nearest clear place, a bit smaller if that's what it takes. It stays put once it's found one, unless something comes up in it
+function bigCardSpot(P) {
+  const H = viewH(), na = attackFx.cdEl && H < 500 ? attackFx.cdEl.getBoundingClientRect() : null, obs = noteObstacles().filter(q => !(na && Math.abs(q.x0 - na.left) < 1 && Math.abs(q.y0 - na.top) < 1));      // (a short screen: the NEXT ATTACK pill steps out of the way instead)
+  const at = P.fix, clear = (b) => b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 8));
+  if (at && at.w === innerWidth && at.h === innerHeight && clear(P.box())) return P.box();
+  let best = null; for (const f of [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.45]) { const sl = slideClear(P.boxAt(f, 0), 0, obs, false); if (!sl.clear) continue; if (!best) best = { f, up: sl.up }; if (Math.abs(sl.up) < H * 0.14) { best = { f, up: sl.up }; break; } }
+  P.place(best || { f: 0.45, up: 0 }); return P.box(); }
 function arbitrateNotes(dt = 1 / 60) {
   { const ft = player.flatMode && !renderer.xr.isPresenting ? Math.tan(camera.fov * Math.PI / 360) : 0; for (const c of Character.ALL) if (c.bubble) c.bubble.userData.fovT = ft; }
   // (whose speech bubbles show at all: only those you can see, faded in and out: bubblesight.js)
@@ -2879,7 +3025,9 @@ function arbitrateNotes(dt = 1 / 60) {
   if (!player.flatMode || renderer.xr.isPresenting) { if (banner.visible && card) { banner.visible = false; bannerT = 0; } bubbleDom(Character.ALL, talk, null); return; }      // (in a headset too: the card and a banner are in the same place in front of you)
   const notes3d = [];      // (the 3D notes' boxes: a bubble's page picture never sits over one, its sprite's drawn under it there: bubbledom.js)
   if (attackFx.cardSmall && attackFx.cardT >= 0 && player.flatMode && !renderer.xr.isPresenting) { const R = smallCardSpot(); if (R) { if (attackFx.cardPin !== R.r) attackFx.placeMini(R.r); placed.push(R.r); cardR = R.r; } else attackFx.cardPin = null; }      // (someone else's attack: under the eat meter)
-  else if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
+  else if (attackFx.up && attackFx.page.cur) { if (opening.on) opening.cut(); const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
+    cardR = bigCardSpot(attackFx.page); placed.push(cardR); notes3d.push(cardR); }
+  else if (card) { if (opening.on) opening.cut(); const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
     let r = meshBox(attackFx.card); const now = r;
     if (r && !renderer.xr.isPresenting) { const ppm = viewH() / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
@@ -2891,15 +3039,16 @@ function arbitrateNotes(dt = 1 / 60) {
   { const na = attackFx.cdEl; if (na) { let hide = false; if (cardR) { const q = na.style.display !== 'none' && na.getBoundingClientRect();
       if (q && q.width > 2) hide = noteHit(cardR, { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }, 0); }
     if (na.classList.contains('by-card') !== hide) na.classList.toggle('by-card', hide); } }
-  if (banner.visible && document.querySelector('#dn .dn-title.on')) { banner.visible = false; bannerT = 0; }      // (Date Night's film title card says it already)
-  // (the banner: slid up or down clear of the panels, the pills and the eat meter; on a short screen there's often no clear
-  // place at full size (a phone on its side: the meter top left, the NEXT ATTACK pill top middle, THROW and EAT along the
-  // bottom), so it shrinks until there is one)
-  let banR = null; if (banner.visible) { const r = noteBox(banner, banner.scale.x, banner.scale.y); banR = r;
-    if (r) { const f0 = banner.userData.fit || 1, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, hw = (r.x1 - r.x0) * 0.6 / f0, hh = (r.y1 - r.y0) * 0.6 / f0, obs = noteObstacles(), up0 = banner.userData.nudge ? banner.userData.nudge * r.ppm : 0;
-      if (cardR) obs.push(cardR);      // (someone else's little card, top left)
-      let sl = null, f = 1; for (f of [1, 0.85, 0.72, 0.6, 0.5, 0.42]) { sl = slideClear({ x0: cx - hw * f, x1: cx + hw * f, y0: cy - hh * f, y1: cy + hh * f }, up0, obs, true); if (sl.clear) break; }
-      banner.userData.fit = f; banner.userData.nudge = sl.up / r.ppm; placed.push(sl.r); placed.push(r); notes3d.push(sl.r, r); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
+  // THE WORDS (js/band.js): clear of every panel, button and clock, and of whoever's talking. Where there's no room for both
+  // (or a bubble comes along while it's up), the bubble waits, its time stopped with it, until the band's shut: the two are
+  // never on each other (the owner, 2026-12-29: "so you can't read either")
+  let banR = null; if (opening.on && document.querySelector('#dn .dn-title')?.classList.contains('on')) opening.cut();      // (Date Night's film title says it already)
+  if (opening.on) { const obs = noteObstacles(true); if (cardR) obs.push(cardR);      // (someone else's little card, top left)
+    opening.place(obs, talk.filter(s => s.userData.seeK > 0.02).map(bubbleBox).filter(Boolean), viewW(), viewH()); banR = opening.box(); if (banR) placed.push(banR); }
+  opening.hold = false;      // (it waits to open until a bubble that has to go has gone)
+  for (const s of talk) { const u = s.userData, on = !!banR && noteHit(bubbleBox(s) || NOWHERE, banR, opening.shown ? 12 : 3); if (!on && !u.hushK) continue;
+    if (on && !u.hushK && u.seeK < 0.35) u.hushK = 1; if (on && u.hushK < 1) opening.hold = true; u.hushK = Math.max(0, Math.min(1, (u.hushK || 0) + (on ? dt : -dt) / 0.14)); s.material.opacity *= 1 - u.hushK;
+    if (on) { const c = [...Character.ALL].find(q => q.bubble === s); if (c && c.speakT > 0 && (u.hushT = (u.hushT || 0) + dt) < 5) c.speakT += dt; } else u.hushT = 0; }
   // RONNIE'S CAPTION (ronnie.js finds it a gap every 0.3s): a card or banner that's come up on it since, with nowhere clear
   // to go, has it wait out of sight (his voice still plays) until it's gone (a phone on its side: the card on his line)
   { const rc = document.getElementById('ron-cap'); if (rc) { let hide = false; if (rc.classList.contains('on') && (cardR || banR)) { const q = rc.getBoundingClientRect(), b = { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom };
@@ -2942,17 +3091,19 @@ function noteRects() {
     out.push({ k, x0: c[0] - w * ppm / 2, x1: c[0] + w * ppm / 2, y0: c[1] - h * ppm / 2, y1: c[1] + h * ppm / 2 }); };
   const mesh = (k, m) => { if (!m || !visibleUp(m) || (m.material && m.material.opacity < 0.2)) return; const r = meshBox(m); if (r) out.push({ k, ...r }); };
   if (banner.visible) sprite('banner', banner, banner.scale.x, banner.scale.y);
-  mesh('attack card', attackFx.card); { const e = attackFx.miniEl; if (e && e.style.display !== 'none' && +e.style.opacity > 0.2) { const q = e.getBoundingClientRect(); out.push({ k: 'attack card', dom: 'atk-mini', x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); } } if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
+  { const b = !renderer.xr.isPresenting && opening.box(); if (b && !paused && !G.over) out.push({ k: 'banner', dom: 'rs-words', ...b }); }
+  mesh('attack card', attackFx.card); if (attackFx.up && attackFx.page.cur) out.push({ k: 'attack card', dom: 'atk-card', ...attackFx.page.box() }); { const e = attackFx.miniEl; if (e && e.style.display !== 'none' && +e.style.opacity > 0.2) { const q = e.getBoundingClientRect(); out.push({ k: 'attack card', dom: 'atk-mini', x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); } } if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
   for (const c of Character.ALL) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * BOX_FW, c.bubble.scale.y * BOX_FH);
   if (player.wrist && player.wrist.visible && player.flatMode && visibleUp(player.wrist)) { const r = wristBox(); if (r) out.push({ k: 'eat meter', ...r }); }
   for (const sg of SIGNS) sprite('sign', sg, sg.scale.x, sg.scale.y);
-  if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
+  if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; const q = window.RSUI && window.RSUI.receipt; if (q && director.rcAt) out.push({ k: 'receipt', x0: q[0], y0: q[1], x1: q[2], y1: q[3] }); else mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { get squeezing() { return !squeezed; }, warmUpload, fpArms, fpProj, fpHand: flatHand, bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { get made() { return W; },  get squeezing() { return !squeezed; }, warmUpload, fpArms, fpProj, fpHand: flatHand, bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b, o) => showBanner(a, b, o), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
+window.RS.opening = opening; window.RS.menuCam = menuCam; window.RS.loop = mainLoop; window.RS.Band = Band;
 window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle: tests/uistate)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)
@@ -2975,13 +3126,15 @@ window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle
 // level on the chip, its sounds, its people, its listeners and timers: js/lifetime.js) goes.
 let gone = false;
 function exitGame(to = 'title', o = {}) {
-  if (gone) return false; gone = true; window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
+  if (gone) return false; gone = true; const stays = keepable(W);      // (the place is kept for the next game: keepPlace)
+  window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
   const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
   step('loop', () => { renderer.setAnimationLoop(null); FRAMES.on = false; while (FRAMES.q.length) FRAMES.next(); }); step('tune', titleAhead);      // (the menus' tune, if the game let go of it: audio.js)
   step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
   step('modes', () => { const d = director; FOLK.small = null; quiet(); d.running = false; for (const k of ['late', 'imposter', 'boss', 'prophunt', 'snd', 'fives', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
     if (d.runpub) { step('runpub', () => d.runpub.cleanup()); d.runpub = null; } });
   step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
+  if (stays) step('tidy', tidyPlace);
   step('self', () => { if (selfBody) { selfBody.dispose(); selfBody = null; } });
   step('room people', () => { for (const p of net.players.values()) if (p.avatar) { step('avatar', () => p.avatar.dispose()); p.avatar = null; } net.makeAvatar = null; });
   step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); } });
@@ -2991,15 +3144,17 @@ function exitGame(to = 'title', o = {}) {
   step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
   step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
   step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
-    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); handsOver(); foodOver(); fpArms.release(); warmGone(scene); kitDrop(); });
+    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); if (!stays) forgetSigns(); bubbleReset(); handsOver(); foodOver(); fpArms.release(); warmGone(scene, camera); warmGone(scene, menuCam); kitDrop(); letGoWalls(); });
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)
-  step('graphics', () => { window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, camera, banner, director.receipt, menuCam, thirdCam], [...renderer.__rtUsed], renderer); renderer.__rtUsed.clear();
-    const all = []; scene.traverse(x => all.push(x)); for (const x of all) if (x !== scene) x.removeFromParent(); scene.background = null; scene.environment = null; renderer.renderLists.dispose(); });
+  step('graphics', () => { const mine = [banner, director.receipt, menuCam, thirdCam];
+    if (stays) { weather.end(); const out = putBack(W.P, W.from), place = placeOwn(W); window.__lastScene = new WeakRef(player.rig); window.__lastFree = freeGame([...out, camera, ...mine], [...renderer.__rtUsed].filter(rt => !W.rts.has(rt)), renderer, { stays: place }); takeApart([...out, camera, ...mine]); renderer.renderLists.dispose(); }
+    else letPlaceGo(W, [camera, ...mine], [...renderer.__rtUsed]);
+    renderer.__rtUsed.clear(); if (stays) for (const rt of W.rts) renderer.__rtUsed.add(rt); });
   step('canvas', () => { renderer.domElement.style.display = 'none'; });
-  step('place', () => { if (room.drop) room.drop(); });
+  step('place', () => { if (!stays && room.drop) room.drop(); });
   step('page', () => { window.__lastLife = window.__life.end(); });
-  GAME.exit = null; GAME.busy = false; hurry(false); window.__gameOn = false;
+  GAME.exit = null; GAME.busy = false; hurry(false); window.__gameOn = false; if (stays) keepPlace(W);
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });
   if (GAME.left) GAME.left();
   GAME.clear = sweepUp(300);      // (once this one's really over: nothing above still has hold of it)
@@ -3009,6 +3164,71 @@ GAME.exit = exitGame;
 if (heldNet) heldNet.release();
 if (GAME.pending) { const [to, o] = GAME.pending; GAME.pending = null; exitGame(to, o); }
 }      // (runGame)
+
+// (what's not been sent to the graphics chip yet: runGame's warmUpload, and a place put up from the menus, upAhead. stop(): is it over?)
+const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); UPLOAD_MAT.userData.keep = true;
+async function sendFresh({ scene, uploaded, sentPic }, camera, stop) {
+  // (of the people, only who's in view: the rest go up as each is first seen, as they always did. All of them at once was 45MB more on the
+  // chip behind the loading screen, some of them never met: tests/quickmem.test.mjs)
+  camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
+  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: stop }); if (stop()) return; } catch (e) { console.warn('warm', e); }
+  // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
+  const pics = new Map(), pic = (t, o) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; const l = pics.get(t); if (l) l.push(o); else pics.set(t, [o]); };
+  try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k], o); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value, o); } } }
+  catch (e) { console.warn('warm pictures', e); }
+  // (still on something in the world? Asked again after every wait: Search & Destroy clears the food away as it starts, and throws its pictures
+  // away (foods.js restFood), while these are being sent. The food's, still on the list, went up all the same, for nobody, and nothing was left to
+  // let go of them: up to 78MB on the chip in a Search & Destroy after a game with food, tests/sndpics.test.mjs)
+  const has = (m, t) => { for (const k in m) if (m[k] === t) return true; if (m.uniforms) for (const k in m.uniforms) if (m.uniforms[k] && m.uniforms[k].value === t) return true; return false; };
+  const worn = (t, by) => by.some(o => { let r = o; while (r.parent) r = r.parent; return r === scene && [].concat(o.material || []).some(m => m && has(m, t)); });
+  for (const [t, by] of pics) { if (late()) await breath(); if (stop() || window.__glLost) return; if (!t.image || t.image.complete === false) continue;
+    // (a big one goes up once the chip's done with what it's been given: sent on top of that, the page stood waiting in the sending, 1.2 to 1.8 s for one 1024 picture)
+    if ((t.image.width || 0) * (t.image.height || 0) > 250000) { await settled(renderer, 4000); if (stop() || window.__glLost) return; }
+    if (!worn(t, by)) { for (const o of by) uploaded.delete(o); continue; }      // (put back later: sent then)
+    try { renderer.initTexture(t); sentPic.set(t, t.version); } catch (e) { console.warn('warm picture', e); } }
+}
+// the window's size now, and the renderer's settings as a new game expects them (the last game's place can
+// have changed them: its sun's shadows, the weather's exposure, the quality's picture)
+function asNew() {
+renderer.setPixelRatio(quality.pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = false; renderer.shadowMap.autoUpdate = true;
+renderer.localClippingEnabled = false; renderer.clippingPlanes = []; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(null);
+}
+
+// ---------------- THE PLACE, MADE: everything the game's played in, before anybody or anything of the game is put in it. One can be kept from one game to the next (keepPlace, above runGame)
+const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
+  cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (5-A-SIDE's cage: fetched only by a game that's in it)
+  bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s, m.first(window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.connected ? roomNum('sbar') : -1))).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET LEAGUE's bowl: the same)
+const readyFor = ({ place }) => !!BUILD[place] && NEW_ITEMS;      // (a place's shapes are the same at every quality; they were saved with the new objects in)
+// (off: put up from the menus (upAhead): is it still wanted? From its file or not at all, and what it's let go of by is what's in it: the lobby goes on making things of its own meanwhile)
+async function makePlace(place, off = null, race = false) {
+const go = (scene) => { if (off && off()) { warmGone(scene); freeGame([scene], [], renderer, { place: () => false, only: true }); takeApart([scene]); throw new Error(UNWANTED); } }, NONE = { geo: 0, mat: 0, tex: 0 };
+const t0 = performance.now(), scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9db7ff);
+drawLater(true); if (quality.PHONE) openKept(); if (!off) try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
+if (place !== 'shop') dropNow(forgetProducts());      // (Lidl's sheet of products, kept for the next game there: not while we're somewhere else)
+const since = off ? NONE : markGame(), from = new THREE.Object3D().id, rts0 = new Set(renderer.__rtUsed);      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
+// THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
+// down to the food
+// (saved ready made: its shapes come from its file, everything else about it is made as ever, readymade.js; or all of it's made, in a scene of its own)
+performance.mark('place: begun'); let room = null; if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
+if (!room) room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();
+performance.mark('place: made'); const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
+{ const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
+await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t), stop: off }); restSqueezer(renderer); restKept(); drawLater(false); go(scene); if (late()) await breath(); mergeMaterialGroups(scene); if (race) await import('./trolley/open.js').then(m => m.openUp(scene, room)).catch(e => console.warn('trolley', e));      // (TROLLEY RACING's ways through, cut in this one only: js/trolley/open.js)
+      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
+performance.mark('place: signs'); const learnShader = learnShaders(renderer, scene);
+const levelMeshes = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) levelMeshes.push(o); });      // (the level itself: see memory.js. Not a model that's landed while it was being made: the table tennis player's hand)
+go(scene); await packLevel(levelMeshes); await cutBlocks(levelMeshes); letOff(); releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
+performance.mark('place: packed'); go(scene); const weather = await setupWeather({ renderer, scene, room, place: BUILD[place] ? place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
+room.plan = ['pub', 'shop', 'garden'].includes(place) ? await buildPlan(renderer, scene, room).catch(e => { console.warn('map', e); return null; }) : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
+performance.mark('place: map'); go(scene); room.placeId = BUILD[place] ? place : 'bedroom';
+room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
+// Tommy turns up a few metres from where you start
+if (room.big) room.tommySpots.sort((a, b) => Math.abs(Math.hypot(a.x - room.start.x, a.y - room.start.z) - 3) - Math.abs(Math.hypot(b.x - room.start.x, b.y - room.start.z) - 3));
+const W = { place, scene, room, tvShows, weather, learnShader, levelMeshes, since, from, rts0, tier: quality.buildTier(), P: null, rts: null, top: off ? NONE : null, squeezed: false, uploaded: new WeakSet(), sentPic: new WeakMap() }; W.ms = performance.now() - t0; return W;
+}
 
 // the renderer's VR parts (the session's events, the controllers and hands) outlast a game: what one hangs on them
 // (listeners, models) comes off again when it ends, or the old game is held by them, and the next one hears its events
@@ -3037,7 +3257,7 @@ renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 renderer.xr.setFoveation(1);
 document.getElementById('app').appendChild(renderer.domElement);
-renderer.__views = materialViews(renderer);      // (a material drawn two ways in a frame keeps a shader for each: matviews.js)
+blockDraws(renderer); renderer.__views = materialViews(renderer);      // (a material drawn two ways in a frame keeps a shader for each: matviews.js)
 // (every picture drawn into off the screen (shadows, the map, mirrors...) is noted, so a game's own are let go of when it ends: exitGame)
 renderer.__rtUsed = new Set(); { const srt = renderer.setRenderTarget.bind(renderer); renderer.setRenderTarget = (rt, a, b) => { if (rt) renderer.__rtUsed.add(rt); return srt(rt, a, b); }; }
 // iPhones can take the graphics chip's memory back (the app in the background, or short of memory). three.js can't
@@ -3048,7 +3268,7 @@ window.__glLost = false;
 // (the context is lost at once but its 'lost' event comes a moment later: a shader first used in between asked WebGL
 // for its log, got null instead of text, and three.js threw "Cannot read properties of null (reading 'trim')")
 { const gl = renderer.getContext(); for (const f of ['getShaderInfoLog', 'getProgramInfoLog']) { const o = gl[f].bind(gl); gl[f] = (x) => o(x) ?? ''; } }
-renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.__glLost = true; console.warn('graphics context lost'); }, false);
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.__glLost = true; console.warn('graphics context lost'); dropPlace('the graphics gone'); }, false);
 renderer.domElement.addEventListener('webglcontextrestored', () => { window.__glLost = true;      // (a phone that dropped the graphics while the game was in the background: start again, back in your room, or the same place and game)
   // (in the menus, with no game on: not now. The next game's loading screen starts the page again behind it: menu.js)
   if (!GAME.busy) { window.__needReload = 'graphics'; return; }

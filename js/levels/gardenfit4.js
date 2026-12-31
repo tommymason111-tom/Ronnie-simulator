@@ -11,14 +11,14 @@
 //   pavingSlab() / floodlight() / lattice() / cabinCeiling() / cabinRoof() / tvWall() / dartCabinet() / barStool()
 //   coffeeTable() / phone() / cardMachine() / sweetBowl() / lightboxCase() / rugEdge() / pedalBin() / crate()
 //   festoonHolder() (the bin bags are gardenfit8.js rubbishBag)
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { asked, made, onReseed } from './standin.js';
 import { sp, bev, turned, cushion, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0), Z1v = V3(0, 0, 1);
 const lath = (pts, seg = 16) => turned(pts, seg);
 const rotX = (g) => g.rotateX(Math.PI / 2), rotZ = (g) => g.rotateZ(Math.PI / 2);
-let _sd = 41; const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;
+let _sd = 41; onReseed(() => { _sd = 41; }); const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;
 export const reseed4 = (s) => { _sd = s; };
 // a collider (and a blocker) for something built from parts
 export function solid(k, x0, y0, z0, x1, y1, z1, block = true) {
@@ -152,7 +152,7 @@ export function cabinDoors(k, { Z1, d0, d1, dh, t = 0.14, sillY = 0.2, col = 0xb
   }
   // the panes as one sheet (for the level's see-through glass)
   const pos = []; for (const g of glass) { const q = g.toNonIndexed().attributes.position; for (let i = 0; i < q.count; i++) pos.push(q.getX(i), q.getY(i), q.getZ(i)); }
-  const panes = new THREE.BufferGeometry(); panes.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); panes.computeVertexNormals();
+  const panes = made(['position', 'normal'], false, () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; });
   return { lw, zp, panes };
 }
 
@@ -181,7 +181,7 @@ export function cabinCurtains(k, scene, axis, c, a0, a1, d, tex, { top = 2.2, ty
   // the cloth, placed like the parts (onWall's frame), as one textured mesh that merges with the level's others
   const ry = axis === 'x' ? (d > 0 ? Math.PI : 0) : (d > 0 ? -Math.PI / 2 : Math.PI / 2), x = axis === 'x' ? mid : c, z = axis === 'x' ? c : mid;
   for (const g of geos) { g.rotateY(ry); g.translate(x, 0, z); const m = new THREE.Mesh(g, mats.get(tex.uuid)); scene.add(m); (k.texMeshes = k.texMeshes || []).push(m);
-    g.computeBoundingBox(); const b = g.boundingBox; k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round them, not through them)
+    const b = asked(() => { g.computeBoundingBox(); return g.boundingBox; }); k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round them, not through them)
 }
 
 // a riven paving slab (w x d), a worn middle, a chip off a corner

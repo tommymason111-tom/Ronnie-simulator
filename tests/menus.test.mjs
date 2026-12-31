@@ -36,7 +36,7 @@ export default async function () {
         await p.evaluate(() => { document.querySelector('.playbtn').click(); }); await sleep(500);
         await p.evaluate(() => document.querySelector('#pick-solo').click()); await sleep(500);
         await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(600);
-        { const mpOnly = await p.evaluate(() => ['snd', 'imposter', 'prophunt'].filter(id => { const f = document.querySelector('.flip[data-id="' + id + '"]'); return f && f.offsetParent; }));      /* (multiplayer-only games aren't offered on your own) */
+        { const mpOnly = await p.evaluate(() => ['snd', 'imposter', 'prophunt'].filter(id => { const f = document.querySelector('.flip[data-id="' + id + '"]'); return f && f.offsetParent && !(id === 'snd' && /GUN GAME/.test(f.textContent) && !/SEARCH/.test(f.textContent)); }));      /* (multiplayer-only games aren't offered on your own: Search & Destroy's card is GUN GAME then) */
           C.ok(mpOnly.length === 0, `${name}: the solo pub menu offers multiplayer-only games: ${mpOnly.join(', ')}`); }
         await p.evaluate(() => { const f = document.querySelector('.flip[data-id="everyone"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(800);
         const tapped = await tapSel(p, '#lob .play'); await sleep(400);      // (LET'S EAT is the new lobby's PLAY now, js/lobbyui.js)
@@ -74,7 +74,7 @@ export default async function () {
           C.ok(!where.includes(cls) && where.includes('show-set'), `${name}: BACK from ${open} should land on SETTINGS: ${where}`);
         }
         await tapSel(p, '#pause-set-back'); await sleep(400);
-        for (const [open, back, cls] of [['#pause-wx', '#wx-back', 'show-wx'], ['#pause-mode', '#pause-modes-back', 'show-modes']]) {
+        for (const [open, back, cls] of [['#pause-mode', '#pause-modes-back', 'show-modes']]) {
           await tapSel(p, open); await sleep(700);
           const o = await onScreen(p, back);
           C.ok(o.in && o.top, `${name}: ${open} page's BACK isn't on screen or is covered: ${JSON.stringify(o)}`);

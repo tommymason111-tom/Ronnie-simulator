@@ -30,11 +30,11 @@ const PL = process.env.PLACES ? process.env.PLACES.split(',') : null, MO = proce
 const PLAY_S = +(process.env.PLAY_S || 12);
 const want = (place, mode) => (!PL || PL.includes(place)) && (!MO || MO.includes(mode));
 // every solo game each place has (main.js PLACE_GAMES less the room-only ones), and the developer's test grid
-const SOLO = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'boss', 'snd', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], grid: ['roam'] };
+const SOLO = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'boss', 'snd', 'gungame', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'gungame', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], grid: ['roam'] };
 // the whole squad in each place (the game with everyone in it)
 const SQUAD = { pub: 'everyone', shop: 'roam', garden: 'roam', restaurant: 'date' };      // (through the menus: the bedroom's off the picker since 2.31.186, so it's only in the solo parts, by ?go link)
 // every game a room can play in each place (menu.js gameChoices with a room on)
-const ROOM = { pub: ['roam', 'everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoffr', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'] };      // (rooms can't pick the bedroom (off the picker) or La Grande Portion (solo only, menu.js SOLO_ONLY))
+const ROOM = { pub: ['roam', 'everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'gungame', 'bulkoff', 'bulkoffr', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'gungame', 'roam', 'roam0'] };      // (rooms can't pick the bedroom (off the picker) or La Grande Portion (solo only, menu.js SOLO_ONLY))
 const QUICK = { solo: [['pub', 'everyone'], ['garden', 'snd']], room: { pub: ['roam', 'prophunt'] }, rounds: ['everyone', 'snd', 'everyone', 'snd', 'everyone'] };
 const R1 = ['everyone', 'snd', 'runpub', 'boss', 'bulkoff'], ROUNDS = [...R1, ...R1, ...R1, 'everyone'];
 const TOUR = ['pub/everyone', 'shop/sweep', 'garden/bbq', 'restaurant/date', 'shop/snd', 'pub/snd', 'shop/roam', 'garden/snd', 'restaurant/roam', 'pub/everyone'];

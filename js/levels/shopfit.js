@@ -4,7 +4,7 @@
 // and each part saying what it's made of (surface.js): one merged mesh per patch as before, so no draws added.
 // Only what you see is made here: supermarket.js keeps what things do (colliders, blockers, stock, spawns, signs).
 // Every builder works in a local frame: x along the fixture, z out of its front, y up (see frame()).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev as roundBox, moulding, turned, WOOD, METAL, GLAZE, PAINT } from './surface.js';
 // a part's rounded box; but a thin one with a rounding under 3mm (a crate's ribs, a wire, a strip of tape, a key) is a
 // plain box: its rounding is under a pixel from anywhere you can stand, and the shop has thousands of them (108

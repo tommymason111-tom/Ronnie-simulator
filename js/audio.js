@@ -107,12 +107,14 @@ export function setMuffle(k) { muffleK = Math.max(0, Math.min(1, +k || 0)); if (
 const MEDIA = new Set(), HELD = new Set(); let away = false;
 if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.play.__rs) {
   const play0 = HTMLMediaElement.prototype.play;
-  const play = function () { MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
+  const play = function () { forget(); MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
   play.__rs = true; HTMLMediaElement.prototype.play = play;
 }
+// (stopped, and not on the page: nothing to silence. It's known again if it ever plays again. Each game's music player stayed on the list for the rest of the visit)
+function forget() { for (const el of MEDIA) if (el.paused && !el.isConnected && !el.srcObject && !HELD.has(el)) MEDIA.delete(el); }
 function goAway() { if (away) return; away = true;
   try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {}
-  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } else if (!el.isConnected && el.paused && !el.srcObject) MEDIA.delete(el); } }
+  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } } forget(); }
 function comeBack() { if (!away) return; away = false;
   try { if (ctx && ctx.state === 'closed') rebuild(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) {}
   for (const el of HELD) { try { const r = el.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -649,6 +651,13 @@ const SOUNDS = {
     for (let i = 0; i < 4; i++) tone(d, t + 0.1 + i * 0.08 + Math.random() * 0.04, 'sine', 700 + Math.random() * 400, 1500 + Math.random() * 600, 0.025, 0.14, 0.002);
   },
   ratchet(d, t) { for (let i = 0; i < 3; i++) { click(d, t + i * 0.025, 2300 - i * 200, 1.0 - i * 0.2); bell(d, t + i * 0.025, 1200 + i * 150, 0.03, 0.14); } },      // a valve wheel cranked round: clack clack clack
+  // DYLAN'S workshop (js/dingers/dylan.js): what he's got in his hands, all of them quiet
+  dd_mug(d, t) { bell(d, t, 1850, 0.07, 0.16); click(d, t, 900, 0.5); }, dd_sip(d, t) { const f = noise(d, t, 0.46, 'bandpass', 2300, 5, 0.3, 0.16); f.frequency.setValueAtTime(2300, t); f.frequency.exponentialRampToValueAtTime(5200, t + 0.44); for (let i = 0; i < 5; i++) tone(d, t + 0.12 + i * 0.066, 'sine', 620 + i * 90, 980 + i * 120, 0.022, 0.07, 0.002); }, dd_ahh(d, t) { noise(d, t, 0.42, 'bandpass', 900, 0.9, 0.1, 0.06); }, dd_teeth(d, t) { const f = noise(d, t, 1.0, 'bandpass', 4200, 2.2, 0.16, 0.35); f.frequency.setValueAtTime(3300, t); f.frequency.exponentialRampToValueAtTime(5600, t + 1.1); },
+  dd_spanner(d, t) { bell(d, t, 1310, 0.35, 0.16); bell(d, t + 0.012, 2090, 0.2, 0.08); click(d, t, 1600, 0.4); }, dd_strum(d, t) { [147, 220, 294, 370].forEach((f, i) => { tone(d, t + i * 0.018, 'triangle', f, f * 0.997, 0.75, 0.13, 0.003); bell(d, t + i * 0.018, f * 4.1, 0.28, 0.045); }); click(d, t, 2100, 0.5); },
+  dd_rag(d, t) { noise(d, t, 0.16, 'bandpass', 1900, 0.8, 0.12, 0.05); }, dd_board(d, t) { noise(d, t, 0.05, 'bandpass', 1150, 1.6, 0.5, 0.002); tone(d, t, 'triangle', 430, 330, 0.05, 0.22, 0.001); noise(d, t + 0.085, 0.03, 'bandpass', 3100, 4, 0.55, 0.001); bell(d, t + 0.085, 2250, 0.04, 0.09); }, dd_tick(d, t) { noise(d, t, 0.05, 'bandpass', 3600, 2, 0.22, 0.006); noise(d, t + 0.14, 0.12, 'bandpass', 4300, 2, 0.26, 0.012); }, dd_bench(d, t) { tone(d, t, 'sine', 120, 85, 0.08, 0.22, 0.003); noise(d, t, 0.06, 'lowpass', 500, 1, 0.2, 0.004); },
+  dd_knee(d, t) { click(d, t, 1250, 1.3); click(d, t + 0.022, 620, 1.2); tone(d, t, 'sine', 330, 150, 0.03, 0.3, 0.001); click(d, t + 0.06, 1900, 0.4); }, dd_pop(d, t) { tone(d, t, 'sine', 620, 1500, 0.03, 0.26, 0.001); noise(d, t, 0.03, 'highpass', 4000, 1, 0.12, 0.001); },
+  dd_tin(d, t) { click(d, t, 1500, 0.6); bell(d, t, 980, 0.06, 0.12); }, dd_rattle(d, t) { for (let i = 0; i < 6; i++) { const u = t + i * 0.052 + Math.random() * 0.008; click(d, u, i % 2 ? 2500 : 1900, 0.75); bell(d, u, i % 2 ? 2350 : 1780, 0.03, 0.09); } }, dd_spray(d, t) { noise(d, t, 0.44, 'highpass', 3600, 0.7, 0.13, 0.03); }, dd_knock(d, t) { tone(d, t, 'sine', 270, 205, 0.06, 0.34, 0.001); bell(d, t, 690, 0.16, 0.13); click(d, t, 1500, 0.8); },
+  dd_ratchet(d, t) { for (let i = 0; i < 5; i++) { click(d, t + i * 0.034, 2500 + i * 60, 0.7); bell(d, t + i * 0.034, 1700, 0.02, 0.06); } }, dd_thud(d, t) { tone(d, t, 'sine', 165, 74, 0.12, 0.5, 0.002); noise(d, t, 0.05, 'bandpass', 1300, 1.2, 0.4, 0.002); bell(d, t, 410, 0.2, 0.09); tone(d, t + 0.17, 'sine', 150, 80, 0.07, 0.2, 0.002); }, dd_kiss(d, t) { noise(d, t, 0.035, 'bandpass', 2600, 3, 0.4, 0.003); tone(d, t, 'sine', 700, 1300, 0.03, 0.12, 0.002); },
   gas_hiss(d, t) {     // gas let out of a keg: a valve thunk and a falling hiss
     tone(d, t, 'sine', 160, 80, 0.07, 0.4, 0.002); click(d, t, 1400, 0.4);
     const f = noise(d, t + 0.02, 0.6, 'bandpass', 2800, 1.2, 0.55, 0.01); f.frequency.setValueAtTime(2800, t + 0.02); f.frequency.exponentialRampToValueAtTime(1100, t + 0.62);

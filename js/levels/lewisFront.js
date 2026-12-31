@@ -13,9 +13,9 @@
 // clips and gullies, a GRP meter box, chimneys with flaunching and turned pots, feather-edge and lattice fencing on
 // slotted concrete posts, a wrought-iron gate, close-board side fences, a prefab garage with a ribbed up-and-over door
 // and a corrugated roof, a slabbed pavement, kerbs in lengths, a road gully, and a lamp post with a swan neck.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { part } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex, brickTex } from './kit.js';
 import { car } from './carpark.js';
 import { leafyBall, leafyHedge } from './outdoor.js';

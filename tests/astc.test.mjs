@@ -8,12 +8,14 @@
 //   lost   the 3D context lost in a game and given back: into the game again, its sheets made again, not blank
 //   folk   people's pictures: everybody's is a squeezed one, in place, and looks the same as the plain one it was made from (FOLK below); one that's gone
 //          from the chip comes back plain, the right picture, and is squeezed again the next time
+//   kept   the phone's own sheets kept for the next time (js/keptsheets.js; PLACES, the first): on a second visit every one of them's read back, and each is the very same, every pixel, as what was on the chip the first time and as
+//          one squeezed there and then; a sheet with one pixel another shade isn't taken for it; and one that's damaged, a phone with nowhere to keep them, or somewhere that never answers: squeezed as ever, no error, no long wait
 //   level  a place's other pictures (PLACES, as same): every one that's drawn once and big enough is a squeezed one, in place, its canvas let go of, and looks
 //          the same as the plain one it was made from, a see-through one over black and over white (LEVEL below)
 import fs from 'fs';
 import { launch, newPage, checker, sleep, ROOT } from './lib/game.mjs';
 import { phonePage } from './lib/memsweep.mjs';
-const PARTS = (process.env.AS || 'rig,same,lost,folk,level').split(','), PLACES = (process.env.PLACES || 'pub').split(','), PHONE = { width: 390, height: 844, mobile: true };
+const PARTS = (process.env.AS || 'rig,same,kept,lost,folk,level').split(','), PLACES = (process.env.PLACES || 'pub').split(','), PHONE = { width: 390, height: 844, mobile: true };
 const GLMEM = fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8'), GAME = (pl) => `http://game.local/index.html?go=1&place=${pl}&mode=roam`;
 // % of pixels more than 16 out of 255 at full size, at the three smaller sizes (by place: Lidl's little labels, four colours in four pixels, are as near as
 // ASTC gets; what it reaches is 0.19, 0.21, 0.55 and 1.51, and the worst patches were looked at five times life size: no difference to see), and the
@@ -109,6 +111,36 @@ async function folk(C, b) {
   console.log('  astc folk, gone and back:', JSON.stringify(g)); C.ok(g.o.every(([plain, w]) => plain && w <= 1) && g.n === g.o.length && g.again.every(([s, st, db]) => s && !st && (db >= 40 || (db <= 0 && db >= -1))) && g.gl === 0, `folk: a picture gone from the chip didn't come back right: ${JSON.stringify(g)}`);
   C.ok(!p.errors.length, `folk: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
 }
+async function kept(C, b, pl) {
+  const p = await phonePage(b); await p.addInitScript(BACK); await p.addInitScript(() => { window.__worth = 0; window.__keepPlace = false; window.__marks = []; window.__plain = null;
+    const stir = (a) => { let h = 7; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); return h >>> 0; }; window.__looks = (R, t) => [0, 1, 2, 3].map(i => stir(new Uint32Array(__raw(R, t, i, t.image.width >> i, t.image.height >> i).buffer)));
+    window.__squeezed = (R, t, z) => { window.__R = R; __marks.push(z.image.width + 'x' + z.image.height + ' ' + __looks(R, z)); if (!window.__plain) { window.__plain = [t, z]; t.dispose = () => {}; } }; });
+  const look = () => p.evaluate(async () => { const A = await import('./js/astc.js'), K = await import('./js/keptsheets.js'); return { marks: __marks, n: A.MADE.n, kept: A.MADE.kept, K: { ...K.KEPT }, ms: Math.round(A.MADE.by.sign.ms) }; });
+  await p.goto(GAME(pl), { timeout: 280000 }); await p.waitForFunction(() => performance.getEntriesByName('place: signs').length, null, { timeout: 280000 }); await p.waitForFunction(async () => { const A = await import('./js/astc.js'), K = await import('./js/keptsheets.js'); return K.KEPT.why || K.KEPT.put === A.MADE.n; }, null, { timeout: 20000 }).catch(() => {}); const one = await look();
+  await p.goto(GAME(pl), { timeout: 280000 }); await p.waitForFunction(() => performance.getEntriesByName('place: signs').length, null, { timeout: 280000 }); const two = await look(); console.log(`  astc ${pl}, kept: ${one.n} sheets squeezed in ${one.ms} ms, ${one.K.put} put away (${(one.K.bytes / 1e6).toFixed(2)} MB); the next time ${two.kept} of ${two.n} read back, ${two.ms} ms, ${Math.round(two.K.ms)} of it the reading (software drawing, in a hurry)`);
+  C.ok(one.n >= 1 && one.kept === 0 && one.K.put >= 1 && one.K.put >= one.n - 1, `kept: ${one.K.put} of ${one.n} put away the first time (${one.K.why})`); /* (one that comes while the last two are still being put away waits for the next visit: keptsheets.js busy) */ C.ok(two.n === one.n && two.kept === one.K.put, `kept: ${two.kept} of ${two.n} read back the second time (${two.K.why}): is something on a sheet up to chance?`);
+  C.ok(JSON.stringify(one.marks) === JSON.stringify(two.marks), `kept: not the same as the first time:\n${one.marks.join(' | ')}\n${two.marks.join(' | ')}`);
+  // (the first sheet squeezed there and then, from the plain one it was made from)
+  const live = await p.evaluate(async () => { const A = await import('./js/astc.js'), R = window.__R;
+    { const [t, z] = __plain; t.source.data = { width: z.image.width, height: z.image.height }; window.__noKept = true; const n = A.MADE.kept, l = await A.squeeze(R, t); window.__noKept = false; let off = 0, px = 0; for (let i = 0; i < 4; i++) { const a = __raw(R, z, i, z.image.width >> i, z.image.height >> i), b = __raw(R, l, i, z.image.width >> i, z.image.height >> i); for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) off++; px += a.length / 4; } return { off, px, live: A.MADE.kept === n }; } });
+  // (the rest on a page with no game, the same phone's: what's kept is still there)
+  await p.route('http://game.local/__astc', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' + fs.readFileSync(ROOT + '/index.html', 'utf8').match(/<script type="importmap">[\s\S]*?<\/script>/)[0] + '<body>' })); await p.goto('http://game.local/__astc');
+  const r = await p.evaluate(async () => { const T = await import('three'), A = await import('./js/astc.js'), K = await import('./js/keptsheets.js'), R = new T.WebGLRenderer(), out = {}, gl = R.getContext(); window.__squeezed = null;
+    const sheet = (dab) => { const c = document.createElement('canvas'); c.width = 2112; c.height = 1600; const g = c.getContext('2d'); g.fillStyle = '#c0392b'; g.fillRect(0, 0, 2112, 1600); g.fillStyle = '#f4ead2'; g.font = '900 300px Arial'; for (let i = 0; i < 5; i++) g.fillText('PIES ' + i, 60, 300 + i * 290); if (dab) { g.fillStyle = dab; g.fillRect(1700, 900, 1, 1); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.userData.solid = true; return t; };
+    const go = async (dab) => { const n = A.MADE.kept, put = K.KEPT.put, t0 = performance.now(), z = await A.squeeze(R, sheet(dab)), ms = Math.round(performance.now() - t0); for (let i = 0; i < 500 && A.MADE.kept === n && K.KEPT.put === put && !K.KEPT.why; i++) await new Promise(r => setTimeout(r, 50)); const o = { ok: !!z, from: A.MADE.kept > n, ms }; if (z) { o.px = [...__back(R, z, 0, 8, 8).slice(0, 3)]; z.dispose(); } return o; };
+    out.fresh = await go(''); out.again = await go(''); out.dab = await go('#c0392c'); out.dabAgain = await go('#c0392c'); out.first = await go('');
+    // (every one of them damaged: half of it, or something else)
+    const db = await new Promise((y, n) => { const q = indexedDB.open('ronnie-sheets', 1); q.onsuccess = () => y(q.result); q.onerror = n; }), S = () => db.transaction('z', 'readwrite').objectStore('z'), ask = (q) => new Promise((y, n) => { q.onsuccess = () => y(q.result); q.onerror = n; }), names = await ask(S().getAllKeys());
+    out.names = names.length; for (const [i, k] of names.entries()) { const z = await ask(S().get(k)); await ask(S().put(i % 2 ? z.slice(0, z.byteLength >> 1) : new Uint8Array(500).fill(7).buffer, k)); } out.bad = await go(''); out.bad2 = await go('#c0392c'); out.mended = await go(''); db.close();
+    // (nowhere to keep them, or no answer: asked of another copy of the file, with nothing of this one's)
+    const Was = window.Worker; window.Worker = class { postMessage() {} terminate() {} }; { const Q = await import('./js/keptsheets.js?stuck'), t0 = performance.now(), a = await Q.keptSheet('x', 16), ms = performance.now() - t0, t1 = performance.now(), b = await Q.keptSheet('x', 16); out.stuck = { a, b, ms: Math.round(ms), then: Math.round(performance.now() - t1), why: Q.KEPT.why }; }
+    window.Worker = class { constructor() { throw new Error('no'); } }; { const Q = await import('./js/keptsheets.js?none'); out.none = [Q.keeping(), await Q.keptSheet('x', 16), Q.keepSheet('x', new ArrayBuffer(16), 16)]; } window.Worker = Was;
+    out.gl = gl.getError(); out.why = K.KEPT.why; return out; });
+  console.log('  astc kept:', JSON.stringify(live), JSON.stringify(r)); C.ok(live.live && live.off === 0 && live.px > 1e5, `kept: ${live.off} of a kept sheet's values aren't what squeezing it now gives`);
+  const red = (o) => o.ok && Math.abs(o.px[0] - 192) < 3 && Math.abs(o.px[1] - 57) < 3 && Math.abs(o.px[2] - 43) < 3; C.ok([r.fresh, r.again, r.dab, r.dabAgain, r.first, r.bad, r.bad2, r.mended].every(red), 'kept: a sheet that isn\'t the right colour, or isn\'t there');
+  C.ok(!r.fresh.from && r.again.from && r.first.from, `kept: the same sheet again isn't found (${r.why})`); C.ok(!r.dab.from && r.dabAgain.from, 'kept: a sheet with one pixel another shade was taken for the one before it'); C.ok(!r.bad.from && !r.bad2.from && r.mended.from, 'kept: a damaged one was used, or not made again');
+  C.ok(r.stuck.a === null && r.stuck.b === null && r.stuck.ms < 1500 && r.stuck.then < 50 && !!r.stuck.why, 'kept: no answer, and it waited for it'); C.ok(!r.none[0] && r.none[1] === null && !r.none[2], 'kept: nowhere to keep them'); C.ok(r.gl === 0 && !p.errors.length, `kept: ${r.gl} ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close();
+}
 async function level(C, b, pl) {
   const p = await phonePage(b); await p.addInitScript(BACK); await p.addInitScript(() => { Object.defineProperty(window, '__squeezeQuick', { get: () => (window.RS ? 0 : 1), set() {} }); window.__squeezeMs = 1e9; window.__was = new Map(); window.__squeezing = (R, t, kind, ts) => { if (kind === 'level' || kind === 'clear') __was.set(t, { n: ts.length, see: kind === 'clear', l: [0, 1, 2, 3].slice(0, t.generateMipmaps ? 4 : 1).map(i => __seen(R, t, i, t.image.width >> i, t.image.height >> i)) }); }; });
   await start(p, pl); await p.waitForFunction(() => !RS.squeezing, null, { timeout: 60000 });
@@ -124,6 +156,6 @@ async function level(C, b, pl) {
 }
 export default async function () {
   const C = checker('astc'), b = await launch();
-  try { for (const k of PARTS) for (const pl of k === 'same' || k === 'level' ? PLACES : ['']) await ({ same, rig, lost, folk, level })[k](C, b, pl); } catch (e) { C.ok(false, String(e.stack || e).slice(0, 400)); } finally { await b.close(); }
+  try { for (const k of PARTS) for (const pl of k === 'same' || k === 'level' || k === 'kept' ? (k === 'kept' ? PLACES.slice(0, 1) : PLACES) : ['']) await ({ same, rig, kept, lost, folk, level })[k](C, b, pl); } catch (e) { C.ok(false, String(e.stack || e).slice(0, 400)); } finally { await b.close(); }
   return C.fails;
 }

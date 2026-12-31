@@ -3,7 +3,7 @@
 // as it starts, ~85MB. And they come back: the next game on the same page (the pub, whole squad) has every food's close-up, whole, the
 // same as before to the last number, with bites taken out of it and none of anybody black, then S&D again. Upright phone, one page,
 // no errors. And nothing else holds on to what was let go of (2026-12-24: a far shape stopped half made, the last game's food waiting for
-// your hand's grip (js/fphand.js), and its half-bitten food waiting for its cut): the squad's left with a taco half eaten. SMEM= picks how far it goes: 1 (S&D), 2 (and the squad), 3 (and S&D again; the default)
+// your hand's grip (js/fphand.js), and its half-bitten food waiting for its cut; 2026-12-25: every batch the last game's food was drawn in): the squad's left with a taco half eaten. SMEM= picks how far it goes: 1 (S&D), 2 (and the squad), 3 (and S&D again; the default)
 import fs from 'fs'; import path from 'path';
 import { launch, sleep, checker } from './lib/game.mjs';
 import { phonePage, problems } from './lib/memsweep.mjs';
@@ -31,13 +31,14 @@ const HALF = async () => { const F = await import('./js/foods.js'); F.restFood(R
 // not collected yet can look like a leak to the page, and it starts again)
 const TIDY = async (p) => { const c = await p.context().newCDPSession(p); await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.collectGarbage'); await c.detach(); await sleep(4500); };
 const HOLDS = async (p) => { const c = await p.context().newCDPSession(p); await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.collectGarbage'); await sleep(300); const h = await c.send('Runtime.getHeapUsage'); await c.detach();
-  return { mb: Math.round(h.backingStorageSize / 1e6), ...(await p.evaluate(async () => { const F = await import('./js/foods.js'), B = RS.player.bellyModel; return { ...F.closeUps(), bites: F.biteCacheBytes().stages, belly: Object.keys(B.cache).length, on: !!(B.skin.geometry.attributes.position && B.tee.geometry.attributes.position), snd: !!RS.director.snd }; })) }; };
+  return { mb: Math.round(h.backingStorageSize / 1e6), ...(await p.evaluate(async () => { const F = await import('./js/foods.js'), B = RS.player.bellyModel; return { ...F.closeUps(), batches: [...RS.items.batches.values()].filter(b => b.im && !b.n).length, bites: F.biteCacheBytes().stages, belly: Object.keys(B.cache).length, on: !!(B.skin.geometry.attributes.position && B.tee.geometry.attributes.position), snd: !!RS.director.snd }; })) }; };
 export default async () => {
   const C = checker('sndmemory'), b = await launch();
   try { const p = await phonePage(b, { dsf: 1 }); await p.addInitScript(() => { sessionStorage.setItem('rs_dev', '1'); localStorage.setItem('rs_uname', 'big_ron'); }); await p.addInitScript({ content: LIT }); let loads = 0; p.on('load', () => loads++);
     await p.goto('http://game.local/index.html'); await sleep(1500); await p.evaluate(() => document.querySelector('.playbtn').click()); await sleep(1200);
     const match = async (what) => { const ms = await play(p, 'snd'); await sleep(4000); const h = await HOLDS(p); console.log(`  sndmemory ${what}: loaded in ${(ms / 1000).toFixed(1)}s, arrays ${h.mb}MB, close-ups kept ${h.kept} (${h.alive} of ${h.gone} let go of still held by something), bitten ${h.bites}, belly looks ${h.belly}`);
       C.ok(h.snd, `${what}: Search & Destroy never started`); C.ok(h.kept === 0, `${what}: ${h.kept} foods' close-ups kept through a game with no food in it`); C.ok(h.gone >= 15, `${what}: only ${h.gone} close-ups were let go of`); C.ok(!h.alive, `${what}: ${h.alive} of the close-ups let go of are still held by something`); C.ok(!h.bites, `${what}: ${h.bites} bitten shapes kept`); C.ok(!h.begun, `${what}: a far shape half made, and its close-up with it`);
+      C.ok(!h.batches, `${what}: ${h.batches} foods' shapes are still in the world and on the chip, with none of that food about`);
       C.ok(h.belly === 1 && h.on, `${what}: ${h.belly} of the belly's looks kept (only the one you've got)`); };
     await match('S&D, first game');
     if (UPTO > 1) { await out(p); const ms = await play(p, 'everyone'), black = await p.evaluate(() => { for (let i = 0; i < 20; i++) RS.sim(1 / 30); const L = __lit(); return { n: L.length, bad: __black().map(o => o.who) }; }), f = await p.evaluate(FOOD), kinds = Object.keys(f.first), bad = kinds.filter(k => !/ x\d+$/.test(f.first[k])), other = kinds.filter(k => f.first[k] !== f.again[k]);

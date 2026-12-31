@@ -52,13 +52,10 @@ export default async function () {
       { const G = r.geo; c.ok(G.sub.tris === G.base.tris * 4 && G.sub.inRange && Math.abs(G.sub.size - G.base.size) < 0.01 && G.sub.wErr < 1e-4 && G.sub.morph, `smoothing: 4x triangles, same size, weights add to 1 (${JSON.stringify(G.sub)} vs ${JSON.stringify(G.base)})`);
         c.ok(G.dec.tris < G.base.tris * 0.85 && G.dec.inRange && Math.abs(G.dec.size - G.base.size) < 0.03 && G.dec.wErr < 1e-4 && G.dec.morph, `lighter model: fewer triangles, same size (${JSON.stringify(G.dec)})`); }
       c.ok(r.testTier === 'high', `an automated browser plays at HIGH unless ?q= says (${r.testTier})`);
-      // the title screen's SETTINGS: QUALITY's chips (2.31.360; it was a button that stepped through them), one lit, saved, and it fits an upright phone
-      await p.evaluate(() => { document.getElementById('settings').hidden = false; });
-      const before = await p.evaluate(() => [...document.querySelectorAll('#set-quality [data-q].on')].map(b => b.dataset.q).join());
-      await p.click('#set-quality [data-q="medium"]');
-      const after = await p.evaluate(() => ({ t: [...document.querySelectorAll('#set-quality [data-q].on')].map(b => b.dataset.q).join(), ls: localStorage.getItem('rs_quality'), note: document.getElementById('set-quality-note').textContent }));
-      c.ok(before && before !== 'medium' && after.t === 'medium' && after.ls === 'medium', `title QUALITY picks and is saved (${before} -> ${after.t}, saved ${after.ls})`);
-      c.ok(after.note.length > 5, 'the QUALITY note says what it does');
+      // the title screen's SETTINGS: QUALITY says what it's on, and a tap goes to the next one (the pause menu's too), saved
+      await p.evaluate(() => { document.getElementById('settings').hidden = false; }); const qv = () => p.evaluate(() => document.querySelector('#set-quality .set-val').textContent + '/' + (localStorage.getItem('rs_quality') || 'auto')), seen = [await qv()];
+      for (let i = 0; i < 5; i++) { await p.click('#set-quality'); seen.push(await qv()); }
+      c.ok(new Set(seen.slice(1)).size === 5 && seen[5].split('/')[0] === seen[0].split('/')[0] && ['auto', 'ultra', 'high', 'medium', 'low'].every(k => seen.some(s => s.endsWith('/' + k) && s.toLowerCase().startsWith(k))), `title QUALITY goes round all five and keeps each: ${seen}`);
       await p.addScriptTag({ content: BTN }); await p.addScriptTag({ content: TXT });
       for (const x of await p.evaluate(() => window.__btnCheck('#settings'))) c.ok(false, `title settings: ${x.what} ${x.why}`);
       for (const x of (await p.evaluate(() => window.__textCheck(document.querySelector('#settings')))).filter(t => /quality/i.test((t.where || '') + (t.what || '') + (t.text || '')))) c.ok(false, 'title settings text: ' + JSON.stringify(x).slice(0, 160));
@@ -141,7 +138,7 @@ export default async function () {
       await p.screenshot({ path: (process.env.QDIR || '/tmp') + '/settings-pause-390x844.png' }).catch(() => {});
       const r2 = await p.evaluate(() => { window.__quality.setChoice('auto'); const b = document.getElementById('pause-quality'); b.click(); b.click(); b.click();      // AUTO -> ULTRA -> HIGH -> MEDIUM
         return { t: b.textContent, st: window.__quality.state, ls: localStorage.getItem('rs_quality'), pr: RS.renderer.getPixelRatio(), toast: ((window.RSUI && RSUI.notes().find(n => n.key === 'quality')) || {}).text || (document.getElementById('q-toast') || {}).textContent }; });      // (a notification since 2.31.347: js/uistate.js)
-      c.ok(/QUALITY/.test(r1) && /MEDIUM/.test(r2.t) && r2.st.tier === 'medium' && r2.ls === 'medium', `pause QUALITY applies and saves (${r1} -> ${r2.t}, ${r2.st.tier}, ${r2.ls})`);
+      c.ok(/Quality/.test(r1) && /Medium/.test(r2.t) && r2.st.tier === 'medium' && r2.ls === 'medium', `pause QUALITY applies and saves (${r1} -> ${r2.t}, ${r2.st.tier}, ${r2.ls})`);
       c.ok(r2.pr <= 1.25 + 1e-6 && /MEDIUM/.test(r2.toast || ''), `MEDIUM's resolution at once and a toast (${r2.pr}, ${r2.toast})`);
       const w = await p.evaluate(() => {
         const Q = window.__quality; RS.renderer.setAnimationLoop(null); let t = 0; Q.setClock(() => t);

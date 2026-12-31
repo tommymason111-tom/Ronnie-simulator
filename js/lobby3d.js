@@ -12,11 +12,15 @@
 //   S.ready(id), S.onReady(f)                       their model's up, so their picture can go
 //   S.set([{ id, ch, x, y, k, z, v }], ms)          who's in, their feet (x, y) and size (k: pixels a metre) on the page, and v: where the camera is from them
 //                                                   ({ X across, d off, h up: metres, p: radians down}: js/lobbyfit.js high), or null: straight in front, as with four or fewer
+//   S.plates([{ i, x, y, k, z, big, who, dom, v }], ms)   what they stand on (js/lobbyplate.js): i: which place, x, y: its middle, k: pixels a metre, big: yours, who: whose it is
+//                                                   ('' for one that's waiting for somebody: its lights are off till they've stepped up), dom: the page is showing a picture of it for now, v: as above
+//   S.plated                                        they can be drawn: the pictures of the empty ones can go (told: onReady('plates'))
 //   S.tread(dir, seconds)                          the street's sliding past: everybody walks on the spot
 //   S.head(id)                                      the middle of their head, now: { x, y, k } (CSS pixels, and pixels a metre)
 //   S.behind([{ x, y, w, h }])                      boxes on the page an emote's scenery goes behind (the INVITE boxes), CSS pixels
 //   S.size(w, h, ratio), S.pause(), S.resume(), S.dispose()
 //   await S.lend(taken)                             nobody on show: another page draws with this renderer (js/roomlight.js onLoan; the locker's GUN CAMOS), or null.
+//   S.rest(on)                                      a whole page of the menus is over them: nothing's moved or drawn till it's shut, and they're there the moment it is
 //   S.recall()                                      wanted back, this moment: taken() lets go of what it drew, and the canvas is as it was (resume and dispose do it too)
 //
 // NOBODY'S EVER COVERED BY SOMEBODY ELSE'S EMOTE. Its scenery (Ben's plane, Harry's van, a goal, a wall of trophies: anything big,
@@ -31,23 +35,25 @@
 // copy goes with the first renderer that takes it, and whoever came second drew that person as a black shape (own, below).
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { roomLight, onLoan, shadersIn, offPage, dotIn } from './roomlight.js';
+import { roomLight, onLoan, shadersIn, offPage, dotIn, letGo as handsOf } from './roomlight.js';
 import { settled } from './drawturns.js';
-import { turns } from './breath.js';
+import { turns, after } from './breath.js';
 import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
-import { fetchModel, skinsAgain } from './ragdoll.js';
+import { fetchModel, skinsAgain, SKINS_ON } from './ragdoll.js';
 import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes, isIdle } from './emotes.js';
 import { Stand } from './idles.js';      // (how they stand and what they get up to while they wait)
 import { forgetWorld } from './physics.js';
 import { holdsFile } from './grips.js'; holdsFile();      // (how each of them holds what's in their emotes, from a file: never worked out while you watch)
+import { makePlates } from './lobbyplate.js';
 import { sfx } from './audio.js';
 import { voiceLine, playSong, fadeSong } from './voices.js';
 
 const TALL = 9, UP = 1.55, FAR = 14;      // (each person's window: this many metres square, its middle this far off the floor, seen from this far off. Room for a jump, a flag, Harry's van)
 const ROOM = { bounds: { x0: -50, x1: 50, y0: 0, y1: 6, z0: -50, z1: 50 }, blockers: [], tables: [], seats: [], spawns: [[0, 0, 0]], tommySpots: [new THREE.Vector2(0, 0)] };
 const ARM = 7;      // (how fast an idle may turn an arm, radians a second)
+const TIP = Math.asin(window.LobbyFit ? window.LobbyFit.PLATE.lean : 0.17), DOWN = { X: 0, h: FAR * Math.sin(TIP), d: FAR * Math.cos(TIP), p: TIP };      // (a plate's camera: far enough up to see the top of it)
 const LOW = { X: 0, h: UP, d: FAR, p: 0 };      // (the camera from somebody when it's straight in front)
 const lerp = THREE.MathUtils.lerp, ease = (t) => 1 - Math.pow(1 - t, 3), who = (ch) => (ch === 'tommy' || SQUAD[ch] ? ch : 'ronnie');
 
@@ -64,8 +70,21 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   let envRT = null, loan = null; const glow = roomLight(r, () => dead).then(e => { envRT = e; }).catch(e => console.warn('lobby3d: no light', e));      // (nobody's made or drawn till it's there and the chip's done: the first picture on a cold phone stood the page still, 4 s of it on a slow machine)
   // (how this renderer lets go of a picture: found from a tiny one of its own. A skin's own dispose() would take it off the game's renderer too)
   const probe = new THREE.DataTexture(new Uint8Array(4), 1, 1); probe.needsUpdate = true; r.initTexture(probe); const letGo = (probe._listeners && probe._listeners.dispose || [])[0]; probe.dispose();
-  const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [], tread = null;
+  const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [], tread = null, resting = false;
   const onLost = (e) => { e.preventDefault(); if (!dead) lost(); }; canvas.addEventListener('webglcontextlost', onLost);
+
+  // ---- the plates: one of each kind in a scene of its own, drawn once for everybody who has one
+  const pads = new Map(), calm = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; let plates = null;
+  glow.then(async () => {
+    if (dead || !envRT) return; const gone = () => dead, P = makePlates(), turn = turns(); for (const b of [1, 0]) { const sc = P.scene(b); light(sc); sc.environmentIntensity = 0.85; for (const o of sc.children) if (o.isDirectionalLight) o.intensity *= 0.8; }
+    try { for (const t of P.textures) { await turn(true); if (dead) return P.dispose(); r.initTexture(t); } for (const b of [1, 0]) { await after('their car'); if (dead) return P.dispose(); P.set(b, { lit: 1, foot: 1 }); await shadersIn(r, P.scene(b), upCam, gone); } } catch (e) { console.warn('lobby3d: plates', e); } if (dead) return P.dispose();
+    plates = P; told('plates');
+  });
+  function stepPad(q, dt) {
+    if (q.go) { const f = q.go, t = Math.min(1, (f.t += dt) / f.s), e = ease(t); for (const k of ['x', 'y', 'k']) q[k] = lerp(f[k], f.to[k], e); if (f.w !== f.to.w) q.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; if (t >= 1) q.go = null; }
+    const m = q.who && men.get(q.who), on = !m || !m.up ? (q.who && q.dom ? 1 : 0) : Math.max(0, 1 - Math.abs(m.x - q.x) / (0.5 * q.k)); q.foot = on; q.lit += Math.max(-dt * 2.5, Math.min(dt * 2.5, (on > 0.5 ? 1 : 0) - q.lit)); if (q.dom) q.lit = 1;
+  }
+  function drawPad(q, now, mark = 0) { plates.set(q.big, { lit: q.lit, foot: q.foot, t: calm ? 0 : now / 1000, mark }); r.clearDepth(); r.render(plates.scene(q.big), aim(q, q.w, upCam, upCam)); }
 
   function light(sc) {      // a key from the front, a warm edge from the pub's windows and a blue one from the night
     const add = (l, x, y, z) => { l.position.set(x, y, z); sc.add(l); if (l.target) sc.add(l.target); };
@@ -153,11 +172,15 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const upCam = new THREE.PerspectiveCamera();
   const flatCam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(TALL / 2 / FAR)), 1, 1, 60);
   const see = (o) => { let v = o.material; v = v && [].concat(v); return !!v && v.every(x => x.transparent); };
-  function people(list) {
+  // (everybody's own plate is drawn just before they are, and is theirs as far as scenery goes: nobody else's van goes over it)
+  function people(list, now = performance.now()) {
+    const L0 = plates ? [...pads.values()].filter(q => !q.dom && !(men.get(q.who) || {}).hide) : [], own = new Map(L0.filter(q => list.some(m => m.id === q.who)).map(q => [q.who, q])), spare = L0.filter(q => !own.has(q.who)).sort((a, b) => a.z - b.z);
     const gl = r.getContext(), st = r.state.buffers.stencil, col = r.state.buffers.color, on = (f, ref, op) => { st.setTest(true); st.setMask(0xff); st.setFunc(f, ref, 0xff); st.setOp(gl.KEEP, gl.KEEP, op); st.setLocked(true); }, off = () => { st.setLocked(false); st.setTest(false); };
     const sets = list.map(m => (m.up && !m.bad ? scenery(m) : [])), any = sets.some(l => l.length); let no = 200;
     if (any && boxes.length) { const k = r.getPixelRatio(); st.setMask(0xff); gl.enable(gl.SCISSOR_TEST); gl.clearStencil(255); for (const b of boxes) { gl.scissor(Math.round(b.x * k), Math.round((H - b.y - b.h) * k), Math.round(b.w * k), Math.round(b.h * k)); gl.clear(gl.STENCIL_BUFFER_BIT); } gl.clearStencil(0); gl.disable(gl.SCISSOR_TEST); }
+    const pad = (q) => drawPad(q, now, any ? no - 1 : 0);
     list.forEach((m, i) => {
+      while (spare.length && spare[0].z <= m.z) { pad(spare.shift()); no--; } if (own.has(m.id)) pad(own.get(m.id));
       const F = !m.up || m.bad, at = F && m.go ? m.go.to : m, cam = aim(at, at.w || m.w, F ? flatCam : m.cam, upCam), L = sets[i], draw = () => r.render(F ? flat(m.ch).sc : m.sc, cam); r.clearDepth(); if (!any) { draw(); return; }
       no--; if (!L.length) { on(gl.ALWAYS, no, gl.REPLACE); draw(); off(); return; }
       const set = new Set(L), rest = m.sc.children.filter(o => o.visible && !o.isLight && !set.has(o)), show = (A, v) => { for (const o of A) o.visible = v; };
@@ -169,28 +192,42 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
       // the scenery, where nobody else is (everyone drawn before this has a higher number; whoever comes after goes on top)
       show(rest, false); on(gl.GEQUAL, no, gl.KEEP); draw(); off(); show(rest, true);
     });
+    for (const q of spare) { pad(q); no--; }
   }
   function frame(now) {
     raf = on ? requestAnimationFrame(frame) : 0; if (!on || dead || hush) return; if (!envRT) { last = now; return; }
     const dt = Math.min(0.25, Math.max(0.001, (now - last) / 1000)); last = now;      // (a real quarter of a second, not the game's twentieth: walking in, turning round and emotes take as long on a slow phone as on a quick one)
+    const idle = resting && drawn;      // (nobody can see them: only whoever's still on their way is got ready)
     if (queue.length && !busy) { const m = queue.shift(); if (men.get(m.id) === m && !m.gone) { busy = true; try { build(m); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; }
       const wait = () => { if (dead || m.gone || m.bad || m.up || (m.hide && m.c.rag.mesh) || performance.now() - m.t0 > 20000) busy = false; else setTimeout(wait, 60); }; wait(); } }      // (one model at a time: a phone unpacks each in one go. Somebody out of sight is never up: the next one waited 20 s for them, gone to the locker as the lobby opened)
-    if (tread && (tread.t -= dt) <= 0) tread = null;
+    if (idle && !busy) return; if (tread && (tread.t -= dt) <= 0) tread = null;
     const list = [...men.values()].filter(m => m.c && !m.bad && !m.hide).sort((a, b) => a.z - b.z), up = [];
     for (const m of list) { try { step(m, dt); } catch (e) { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); continue; } if (m.up && !m.gone) up.push(m); }
     if (up.some(m => m.em.active)) for (const m of men.values()) if ((!m.up || m.bad) && !m.hide && !m.bye && !(m.go && m.go.walk) && (flat(m.ch) || {}).ok) up.push(m);
-    if (drawn || up.length) r.clear(); drawn = up.length > 0; people(up.sort((a, b) => a.z - b.z)); moved();      // (nobody to draw, and nobody was: the canvas is left alone)
+    for (const q of pads.values()) stepPad(q, dt); const some = up.length > 0 || (!!plates && pads.size > 0);
+    if (drawn || some) r.clear(); drawn = some; people(up.sort((a, b) => a.z - b.z), now); moved();      // (nobody to draw, and nobody was: the canvas is left alone)
     if (!busy && !queue.length && list.length) try { warmEmotes(list.some(m => m.em && m.em.active) ? 0.5 : 3); } catch (e) { /* (props made ahead: only ever a head start) */ }
   }
   const skins = (m) => { const s = new Set(); if (m.sc) m.sc.traverse(o => { for (const t of [].concat(o.material || [])) for (const v of Object.values(t)) if (v && v.isTexture) s.add(v); }); s.delete(envRT.texture); return s; };
+  const held = new Set(); SKINS_ON.set(r, { ours, held, used: () => { const s = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) s.add(t); return s; } });      // (held: Dylan's, while he's in his workshop: js/dingers/dylan.js. One set between the two of him)
   function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
-    const used = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
+    const used = new Set(held); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
+  function hand(taken, now) {
+    if (now && on) S.pause(); if (dead || on || !envRT || r.getContext().isContextLost()) return null; S.recall();
+    const css = canvas.style.cssText, w = canvas.width, h = canvas.height, L = onLoan(r, envRT.texture, () => { loan = null; canvas.remove(); canvas.style.cssText = css; if (W > 1 && (canvas.width !== w || canvas.height !== h)) r.setSize(W, H, false); }); loan = { L, taken }; return L;
+  }
   const S = {
     set(list, ms = 0) { for (const m of [...men.values()]) { const q = list.find(q => q.id === m.id); if (!q && ms && m.up && !m.hide && !m.bye) { m.bye = true; m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to: { x: m.x < canvas.clientWidth / 2 ? -120 : canvas.clientWidth + 120, y: m.y, k: m.k, w: m.w }, t: 0, s: 0.9, walk: 1 }; men.delete(m.id); m.id = 'bye' + m.id + performance.now(); men.set(m.id, m); } else if (!q ? !m.bye : q.ch !== m.ch) drop(m); }
       for (const q of list) { let m = men.get(q.id); const to = { x: q.x, y: q.y, k: q.k, w: q.v || LOW }; if (!m) { m = { id: q.id, ch: q.ch, n: 0, vol: 1, up: false, yaw: 0, face: 0, sp: 0, ww: 0, ...to }; men.set(q.id, m); queue.push(m); if (ms && q.from) m.go = { x: q.from.x, y: q.y, k: q.k, w: to.w, to, t: 0, s: ms / 1000, walk: 1 }; if (m.go) m.x = q.from.x; }
         else if (ms && !m.up && m.go && m.go.walk) Object.assign(m.go, { y: to.y, k: to.k, w: to.w, to });      // (still waiting for their model: they walk to where they stand now)
         else if (ms && m.up && !m.hide && (Math.abs(to.x - (m.go ? m.go.to.x : m.x)) > 0.5 || Math.abs(to.y - (m.go ? m.go.to.y : m.y)) > 0.5 || Math.abs(to.k - (m.go ? m.go.to.k : m.k)) > 0.5)) m.go = { x: m.x, y: m.y, k: m.k, w: m.w, to, t: 0, s: straight(m.w) === straight(to.w) ? 0.7 : 0.9 }; else if (!m.go || !ms || !m.up) { m.go = null; Object.assign(m, to); }
         m.z = q.z || 0; m.hide = !!q.hide; if (m.hide) S.stop(q.id); } },
+    plates(list, ms = 0) {
+      for (const i of [...pads.keys()]) if (!list.some(q => q.i === i)) pads.delete(i);
+      for (const p of list) { const to = { x: p.x, y: p.y, k: p.k, w: p.v || DOWN }; let q = pads.get(p.i); if (!q) pads.set(p.i, q = { ...to, lit: p.who ? 1 : 0, foot: p.foot || 0, go: null }); else { const at = q.go ? q.go.to : q; if (ms && (Math.abs(to.x - at.x) > 0.5 || Math.abs(to.y - at.y) > 0.5 || Math.abs(to.k - at.k) > 0.5)) q.go = { x: q.x, y: q.y, k: q.k, w: q.w, to, t: 0, s: q.w === to.w ? 0.7 : 0.9 }; else if (!ms) { q.go = null; Object.assign(q, to); } }
+        q.z = p.z || 0; q.big = !!p.big; q.who = p.who || ''; q.dom = !!p.dom; } },
+    rest(on) { resting = !!on; },      // a whole page is over them: they're not moved or drawn, and what's on the canvas stays there
+    get plated() { return !!plates; },
     here(id) { const m = men.get(id); if (m && m.go && !m.up) { Object.assign(m, m.go.to); m.go = null; } },
     turn(id, yaw, v = 0) { const m = men.get(id); if (m) { still(m); m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
     spin(id) { const m = men.get(id); if (m) { still(m); m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
@@ -202,15 +239,17 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
     size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
     // (a second context, for the guns, was seconds of the page standing still while the chip finished these people)
-    async lend(taken) {
-      await glow; await settled(r, 8000); if (dead || on || !envRT || r.getContext().isContextLost()) return null; S.recall();
-      const css = canvas.style.cssText, w = canvas.width, h = canvas.height, L = onLoan(r, envRT.texture, () => { loan = null; canvas.remove(); canvas.style.cssText = css; if (W > 1 && (canvas.width !== w || canvas.height !== h)) r.setSize(W, H, false); }); loan = { L, taken }; return L;
-    },
+    // now: this moment, not when the chip's caught up: for whatever's been got ready on it already (chip(), below), or null
+    lend(taken, now) { return now ? hand(taken, true) : glow.then(() => settled(r, 8000)).then(() => hand(taken)); },
+    // something of another page's got ready on the chip while the people are still up (js/garage3d.js), so that page has it as it opens. { r, busy(): somebody's model is on its way and comes first,
+    // still(f): f's awaited with nobody drawn, so whatever it has the chip do, they stand still for it and the page doesn't; dot(scene, cam, gone): drawn once where nobody sees, like that }. null: lent
+    // already, or it isn't there yet
+    chip() { if (dead || loan || !envRT || r.getContext().isContextLost()) return null; handsOf(r); const still = async (f) => { hush = on; try { await f(); } finally { hush = false; } }; return { r, busy: () => busy || queue.length > 0 || hush, still, dot: (sc, cam, gone) => still(() => dotIn(r, sc, cam, off || (off = offPage(true)), gone)) }; },
     recall() { if (!loan) return; const { L, taken } = loan; try { taken(); } catch (e) { console.warn('lobby3d: lent', e); } L.back(); },
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); if (envRT) r.clear(); }, resume() { if (on || dead) return; S.recall(); on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     dispose() { if (dead) return; S.recall(); S.pause(); dead = true; for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them)
       const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
-      for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); if (envRT) envRT.dispose(); if (off) off.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
+      for (const m of [...men.values()]) drop(m); queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); pads.clear(); if (plates) plates.dispose(); plates = null; if (envRT) envRT.dispose(); if (off) off.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
       canvas.width = canvas.height = 1; r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already lost */ } forgetWorld(); },      // (the canvas made tiny FIRST: once its context's lost, an iPhone keeps the picture it had, ~50MB, till it gets round to the canvas)
     // (the tests: how bright somebody is, drawn this moment, from their knees to the top of their head. 0-255; a black shape is under 10)
     lit(id) { const m = men.get(id), g = r.getContext(), k = r.getPixelRatio(), w = Math.round(0.24 * m.k * k), h = Math.round(1.1 * m.k * k), px = new Uint8Array(w * h * 4), cam = aim(m, m.w, m.cam, upCam); r.clear(); r.render(m.sc, cam); g.readPixels(Math.round(m.x * k - w / 2), Math.round((H - m.y + 0.55 * m.k) * k), w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0, t = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { n++; t += px[i] + px[i + 1] + px[i + 2]; } return n ? Math.round(t / n / 3) : -1; },

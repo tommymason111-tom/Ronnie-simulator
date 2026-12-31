@@ -1,4 +1,4 @@
-// ROCKET SALAD's build tools (tools/salad/cars.mjs, bowl.mjs): things said as sums ("how far is this spot from it"), melted together, cut and rounded, then
+// ROCKET LEAGUE's build tools (tools/salad/cars.mjs, bowl.mjs): things said as sums ("how far is this spot from it"), melted together, cut and rounded, then
 // made into triangles, thinned out, shaded by rays and packed small. Node only, nothing the game loads.
 //   MESHOPT=<folder of the meshoptimizer package> if it isn't in tools/node_modules
 import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';

@@ -12,7 +12,7 @@
 // view.replaying / view.skipReplay(), view.stats (draws' worth, the longest warm-up step), view.camera = false to leave the camera alone.
 import * as THREE from 'three';
 import { PITCH } from './sim.js';
-import { cardOf } from './data.js';
+import { cardOf, GOAL } from './data.js';
 import { Warm } from './warm.js';
 import { Kit, fetchLod } from './kit.js';
 import { Bits } from './bits.js';
@@ -23,6 +23,7 @@ import { loadSfx } from '../audio.js';
 import { holdsFile } from '../grips.js';
 import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
 import { Chase } from './chase.js';
+import { Turf } from './turf.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, TAU = PI * 2, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
 const BALL = 1.16;      // (drawn a touch bigger than it is: it has to be seen across the pitch on a phone)
@@ -54,7 +55,7 @@ const CHEER = { ronnie: 'drum', tommy: 'ball', chloe: 'ears', lewis: 'siu', harr
 
 export const ON = { party: true, crowd: true, held: true };      // (what's finished: each goes on as it's been looked at)
 
-export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, cols = ['#ffa133', '#5cc8ff'] }) {
+export function makeView({ scene, camera, renderer, people, crowd = [], ref = null, prize = null, place = null, cols = ['#ffa133', '#5cc8ff'], kits = undefined, names = null }) {
   const root = new THREE.Group(); root.name = 'fives'; scene.add(root); const mine = [];      // (mine: everything to let go of)
   const keep = (o) => { mine.push(o); return o; }, mesh = (g, m, o = 0) => { const x = new THREE.Mesh(keep(g), keep(m)); x.frustumCulled = false; x.renderOrder = o; root.add(x); return x; };
   const bodies = people.map((p, i) => (p ? new Body(p, i) : null)), ids = people.map(p => (p ? whoIs(p) : '')); people = [...people]; const fxWas = people.map(p => (p && p.c.fx ? p.c.fx.visible : null));
@@ -62,8 +63,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
 
   const seen = people.map(p => (p ? p.c.rag.group.visible : true)); let on = false, gone = false, warming = null; const show = (v) => { on = v; root.visible = v; people.forEach((p, i) => { if (p) p.c.rag.group.visible = v && seen[i] !== false; }); }; show(false);      // (made early, while the last match is still up: nothing of it's seen till it's the one being played)
 
-  // ---- bibs, and a lighter body each for across the pitch (js/fives/kit.js)
-  const kit = new Kit(), all = [...bodies], dress = all.map(() => null), lods = people.map(p => (p ? fetchLod(whoIs(p)) : null)), NEAR = 6.2;
+  // ---- shirts, and a lighter body each for across the pitch (js/fives/kit.js). kits, names: what they're wearing, changed at any time by kitted()
+  const kit = new Kit(kits, names), all = [...bodies], dress = all.map(() => null), lods = people.map(p => (p ? fetchLod(whoIs(p)) : null)), NEAR = 6.2;
   const wear = (i, lod) => { const b = all[i]; if (!b || dress[i] || !b.ready || gone) return; dress[i] = kit.dress(b.r, lod, i > 4 ? 1 : 0, i % 5); };
   lods.forEach((l, i) => l && l.then(d => { lods[i] = d; if (on) wear(i, d); }));      // (not waited for by anything: whoever starts without theirs gets it when it comes)
 
@@ -71,22 +72,27 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const vc = new THREE.MeshLambertMaterial({ vertexColors: true }), ball = mesh(ballGeo(), vc), B = { x: 0, y: R, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, owner: -1, hold: 0, th: 0, dph: 0, first: true, px: 0, py: 0, pz: 0 };
   ball.name = 'fives ball';
   const shTex = keep(shadowTex(!(place && place.follow))), shN = 36, shadows = new THREE.InstancedMesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), shN); shadows.frustumCulled = false; shadows.renderOrder = 1; shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(shadows);
-  // (rings on the floor: under me, under anybody whose signature move's on, round the food)
-  const rings = new THREE.InstancedMesh(keep(new THREE.RingGeometry(0.8, 1, 40)), keep(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), 12); rings.frustumCulled = false; rings.renderOrder = 2; rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 12; i++) rings.setColorAt(i, _c.set(0xffffff)); rings.instanceColor.setUsage(THREE.DynamicDrawUsage); root.add(rings); let rgI = 0;
-  const ring = (x, z, r, col) => { if (rgI > 11) return; _m.compose(_v.set(x, FY + 0.012 + rgI * 0.0004, z), FLAT, _s.set(r, r, 1)); rings.setMatrixAt(rgI, _m); rings.setColorAt(rgI++, _c.set(col)); };
-  // (who a held pass is going to: a filled spot with a ring round it. Who you'd be next: four thick corners round their feet, edged dark, or they're lost on the pitch's own white lines. Shapes, not only colours, so neither's taken for the other or for
-  // your own thin ring on a small phone or by somebody who can't tell the colours. There from the start, so warm() readies them with the rest)
+  // (rings on the floor, all of them in one drawing: under anybody whose signature move's on and round the food, thin; under me, thick with a dark edge either side, or it's lost on the pitch's own white lines; and under who I'd be next,
+  // the very same one, only just there. How thick, how wide its edge and how much of it there is go with each one: aK. Drawn by how far out each pixel is, so the thin ones aren't jagged on a phone. Feet stand on it, never under it)
+  const rK = new THREE.InstancedBufferAttribute(new Float32Array(12 * 3), 3).setUsage(THREE.DynamicDrawUsage), rGeo = keep(new THREE.RingGeometry(0.62, 1.12, 40)), rMat = keep(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); rGeo.setAttribute('aK', rK);
+  rMat.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec3 aK; varying vec3 vK; varying vec2 vR;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvK = aK; vR = position.xy;'); s.fragmentShader = 'varying vec3 vK; varying vec2 vR;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat rr = length(vR), rw = fwidth(rr) * 0.75, rb = smoothstep(vK.x - rw, vK.x + rw, rr) * (1.0 - smoothstep(1.0 - rw, 1.0 + rw, rr)), re = vK.y > 0.0 ? smoothstep(vK.x - vK.y - rw, vK.x - vK.y + rw, rr) * (1.0 - smoothstep(1.0 + vK.y - rw, 1.0 + vK.y + rw, rr)) : 0.0; diffuseColor.rgb = mix(vec3(0.006, 0.008, 0.03), diffuseColor.rgb, rb); diffuseColor.a = vK.z * max(rb, re * 0.8);'); }; rMat.customProgramCacheKey = () => 'fives-rings';
+  const rings = new THREE.InstancedMesh(rGeo, rMat, 12); rings.name = 'fives-rings'; rings.frustumCulled = false; rings.renderOrder = 2; rings.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < 12; i++) rings.setColorAt(i, _c.set(0xffffff)); rings.instanceColor.setUsage(THREE.DynamicDrawUsage); root.add(rings); let rgI = 0; const ME = 0xffe14a, on2 = rings.userData; on2.me = on2.next = -1;      // (who's got mine, who's got the faint one: for the tests)
+  const ring = (x, z, r, col, thin = 0.8, edge = 0, a = 0.9) => { if (rgI > 11) return; _m.compose(_v.set(x, FY + 0.012 + rgI * 0.0004, z), FLAT, _s.set(r, r, 1)); rK.setXYZ(rgI, thin, edge, a); rings.setMatrixAt(rgI, _m); rings.setColorAt(rgI++, _c.set(col)); };
+  const mark = (o, w, a) => ring(o.x, o.z, 0.6 + max(0, w.rad - 0.36) * 0.6, ME, 0.76, 0.055, a);
+  // (who a held pass is going to: a filled spot with a ring round it. A shape of its own, so it's not taken for your ring. There from the start, so warm() readies it with the rest)
   const spot = () => { const g = keep(new THREE.BufferGeometry()), P = [], arc = (r0, r1, a, b, n) => { for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n, V = (r, t) => [cos(t) * r, 0, -sin(t) * r]; P.push(...V(r0, p), ...V(r1, p), ...V(r1, q)); if (r0) P.push(...V(r0, p), ...V(r1, q), ...V(r0, q)); } }; return { arc, done: () => { g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g; } }; };
   const flat = (col, o, geo, n) => { const q = mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 2); q.name = n; q.visible = false; return q; };
-  const S1 = spot(), S2 = spot(), S3 = spot(); S1.arc(0, 0.56, 0, 2 * PI, 32); S1.arc(0.7, 0.88, 0, 2 * PI, 40); for (let i = 0; i < 4; i++) { const a = PI / 2 * i; S2.arc(0.5, 0.74, a + 0.42, a + 1.15, 8); S3.arc(0.44, 0.81, a + 0.33, a + 1.24, 8); }
-  const lit = flat(0xffffff, 0.78, S1.done(), 'fives-lit'), edge = flat(0x0a0b1f, 0.8, S3.done(), 'fives-next-edge'), nxt = flat(0xffffff, 1, S2.done(), 'fives-next'); nxt.renderOrder = 3;
+  const S1 = spot(); S1.arc(0, 0.56, 0, 2 * PI, 32); S1.arc(0.7, 0.88, 0, 2 * PI, 40);
+  const lit = flat(0xffffff, 0.78, S1.done(), 'fives-lit');
   const arrow = mesh(chevron(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide }), 9);
   const tp = new Float32Array(TR * 2 * 3), tc = new Float32Array(TR * 2 * 4), th = new Float32Array(TR * 4), ti = []; for (let i = 0; i < TR - 1; i++) ti.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tp, 3).setUsage(THREE.DynamicDrawUsage)); tg.setAttribute('color', new THREE.BufferAttribute(tc, 4).setUsage(THREE.DynamicDrawUsage)); tg.setIndex(ti);
   const trail = mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), 3); trail.visible = false; let trailT = 0, trailN = 0, hot = false;
 
+  // what comes up off the pitch: a slide along it, a ball won (js/fives/turf.js: one drawing, only while there's any)
+  const turf = new Turf({ root, keep, floor: FY });
   // what everybody's posing looks at: one, reused
-  const ctx = { play: false, owner: -1, bx: 0, by: R, bz: 0, bvy: 0, crate: false, cx: 0, cz: 0, lookAt: -1, bodies, phase: '', goalBy: -1, scorer: -1, pt: 0, has: false }, V = { t: 0, on: 0, me: -1, side: 0, match: null, prize: -1 };
+  const ctx = { play: false, owner: -1, bx: 0, by: R, bz: 0, bvy: 0, crate: false, cx: 0, cz: 0, lookAt: -1, bodies, phase: '', goalBy: -1, scorer: -1, pt: 0, has: false, men: null }, V = { t: 0, on: 0, me: -1, side: 0, match: null, prize: -1 };
   const st = { warm: 0, warmWhat: '', piece: 0, pieceWhat: '' }, tape = new Tape(bodies.length); let bits = null, rp = null, back = null;
   // (what's thrown, held and dropped: made once play's on, out of sight, and only there once all of it's ready)
   let made = null; const things = async (Q) => {
@@ -143,8 +149,8 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const SHOT = {
     play: () => shot(false, 9),
     // a goal: held on the ball going in, then round to whoever scored it
-    goal: (dt, m) => { const s = m.scorer >= 0 ? bodies[m.scorer] : null, t = cam.t; if (t < 1.25 || !s) { const sz = B.z > 0 ? 1 : -1; cam.wl.set(B.x * 0.7, 0.8, sz * L); cam.want.set(cam.want.x, 5.6, sz * (L - 7.5)); return shot(false, 3.2); }
-      const a = orbit(s), d = s.party ? 4.7 : 4.2; cam.want.set(clamp(s.x + sin(a) * d, -W + 0.4, W - 0.4), 1.75, clamp(s.z + cos(a) * d, -L + 0.4, L - 0.4)); cam.wl.set(s.x, 1.05 * s.kH, s.z); cam.wf = 46; return shot(t < 1.25 + dt * 1.5, 5); },
+    goal: (dt, m) => { const s = m.scorer >= 0 ? bodies[m.scorer] : null, t = cam.t; if (t < GOAL.turn || !s) { const sz = B.z > 0 ? 1 : -1; cam.wl.set(B.x * 0.7, 0.8, sz * L); cam.want.set(cam.want.x, 5.6, sz * (L - 7.5)); return shot(false, 3.2); }
+      const a = orbit(s), d = s.party ? 4.7 : 4.2; cam.want.set(clamp(s.x + sin(a) * d, -W + 0.4, W - 0.4), 1.75, clamp(s.z + cos(a) * d, -L + 0.4, L - 0.4)); cam.wl.set(s.x, 1.05 * s.kH, s.z); cam.wf = 46; return shot(t < GOAL.turn + dt * 1.5, 5); },
     pens: (dt, m) => { const p = m.pen; if (!p) return shot(false, 6); const A = p.at ? 1 : -1, kp = (1 - p.at) * 5, tk = bodies[p.tk]; if (V.me === kp) { cam.want.set(0.25, 2.9, A * (L - 0.25)); cam.wl.set(0, 0.7, A * (L - 6)); cam.wf = 62; } else { const z = A * (L - 6); cam.want.set(0.95 * -A, 2.15, z - A * 4.6); cam.wl.set(0, 0.95, A * L); cam.wf = 50; } return shot(cam.t <= dt * 1.5 || p.state === 'walk' && p.t <= dt * 1.5, 7); },
     // full time: the winners across the picture, the others behind them
     line: (dt, m) => { const s = m.won === 1 ? -1 : 1, z = s * 3.2, d = (camera.aspect < 0.8 ? 8.2 : 6) - min(0.9, cam.t * 0.22); cam.want.set(sin(cam.t * 0.2) * 0.7 * s, 1.5, z + s * d); cam.wl.set(0, camera.aspect < 0.8 ? 1.25 : 1.05, z); cam.wf = camera.aspect < 0.8 ? 47 : 42; return shot(cam.t <= dt * 1.5, 5); },
@@ -156,15 +162,17 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
 
   // ---------------------------------------------------------------------------------------- a frame
   function drawFrom(dt, m) {
-    ctx.dt = dt; if (ON.party) pile(m);
+    ctx.dt = dt; ctx.men = m.men; if (ON.party) pile(m);
     const b = m.ball; ctx.play = m.phase === 'play'; ctx.owner = b.owner; ctx.phase = m.phase; ctx.goalBy = m.phase === 'full' ? m.won : m.goalBy === undefined ? -1 : m.goalBy; ctx.scorer = m.scorer === undefined ? -1 : m.scorer; ctx.pt = m.pt || 0; ctx.bvy = b.vy; ctx.bx = b.x + (b.ox || 0); ctx.by = b.y + (b.oy || 0); ctx.bz = b.z + (b.oz || 0); ctx.crate = !!bits; ctx.cx = cam.p.x; ctx.cz = cam.p.z; ctx.lookAt = m.phase === 'goal' && ctx.pt > 0.8 ? ctx.scorer : -1; shI = 0; rgI = 0;
-    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; if (w.out > 0) { let n = 0; for (let k = i < 5 ? 0 : 5; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
+    for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; if (w.out > 0) { let n = 0; for (let k = i < 5 ? 0 : 5; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.act === 'slide' && o.at > 0.1 && o.sp > 0.9) { const s = sin(o.yaw), c = cos(o.yaw); turf.scrape(dt, o.x + s * 0.1, o.z + c * 0.1, o.vx, o.vz); }
+      if (rp && o.hit.by >= 0 && o.hit.at <= dt && o.hit.how !== 'barge') turf.won(ctx.bx, ctx.bz, atan2(b.vx, b.vz), o.hit.how === 'slide' ? 1 : 0);      // (a replay hears nothing: it goes by who's just been had)
+      if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
     drawBall(dt, m); shade(B.x, B.z, 0.42, B.y - R);
     if (bits) { bits.update(dt, m, shade); if (m.scr && m.scr.t > 0.7) ring(m.scr.x, m.scr.z, 0.42 + 0.05 * sin(V.t * 6), 0xffffff); }
-    if (fans) fans.update(dt, ctx, shade, m, !!rp);
+    if (fans) fans.update(dt, ctx, shade, m, !!rp); turf.wet = !!(V.match && V.match.o && V.match.o.rain); turf.update(dt, camera);
     shadows.count = shI; shadows.instanceMatrix.needsUpdate = true;
   }
-  const ringsOn = () => { rings.visible = rgI > 0; if (rgI) { rings.count = rgI; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; } };
+  const ringsOn = () => { rings.visible = rgI > 0; if (rgI) { rings.count = rgI; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; rK.needsUpdate = true; } };
   // where a keeper's (or a rugby man's) palms are, for the ball to go in
   function hands(o, w, has) { o.inHands = has && (w.keeper || w.act === 'hold'); if (!o.inHands && !(w.sig > 0 && w.sk === 'charge')) return; const s = sin(o.yaw), c = cos(o.yaw); for (const S of ['L', 'R']) { const p = o.palm[S], n = 'lArm' + S; o.r.parts[n] && o.r.grip(n, p); p.x += s * 0.05; p.z += c * 0.05; } }
 
@@ -204,16 +212,16 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   }
 
   // ---- replays: the tape's cuts one after another, then back to the match
-  function rewind() { for (const b of all) if (b) { if (b.emoting) b.still(); b.fresh(); } B.first = true; trailT = 0; if (bits) bits.clear(); }
+  function rewind() { turf.clear(); for (const b of all) if (b) { if (b.emoting) b.still(); b.fresh(); } B.first = true; trailT = 0; if (bits) bits.clear(); }
   function playBack(dt, m) {
     let c = rp.cuts[rp.i]; const t0 = rp.t; rp.t += dt * speed(c, rp.t); if (t0 < c.g && rp.t >= c.g && place && place.net) place.net(m.goalBy, m.ball.x, m.ball.y, 13); if (rp.t >= c.to) { if (++rp.i >= rp.cuts.length) { endBack(); return false; } c = rp.cuts[rp.i]; rp.t = c.from; rp.cut = true; rewind(); }
-    const G = tape.see(rp.t, m), v = speed(c, rp.t), P = rp.at; if (rp.cut) { const w = G.men[P.slot]; if (w) { P.x = w.x; P.z = w.z; } P.side = P.x > 0 ? -1 : 1; for (let i = 0; i < 3; i++) drawFrom(1 / 60, G); } drawFrom(dt * v, G); rgI = 0; ringsOn(); arrow.visible = lit.visible = nxt.visible = edge.visible = false;
+    const G = tape.see(rp.t, m), v = speed(c, rp.t), P = rp.at; if (rp.cut) { const w = G.men[P.slot]; if (w) { P.x = w.x; P.z = w.z; } P.side = P.x > 0 ? -1 : 1; for (let i = 0; i < 3; i++) drawFrom(1 / 60, G); } drawFrom(dt * v, G); rgI = 0; on2.me = on2.next = -1; ringsOn(); arrow.visible = lit.visible = false;
     cam.wf = eye(c, cam.want, cam.wl, B, null, P); if (rp.cut) { cam.p.copy(cam.want); cam.l.copy(cam.wl); cam.fov = cam.wf; } else { const e = 1 - exp(-dt * 7); cam.p.lerp(cam.want, e); cam.l.lerp(cam.wl, e); cam.fov += (cam.wf - cam.fov) * e; } rp.cut = false; putCam(); levels(); return true;
   }
   function endBack() { rp = null; rewind(); cam.first = true; cam.kind = V.match ? V.match.phase : ''; cam.t = 2; V.did = -1; if (V.match && V.match.phase === 'goal') { drawFrom(0.016, V.match); pile(V.match); for (const o of bodies) if (o && (o.hx || o.hz)) { o.first = true; o.k = 1; } } }
   function levels() { camera.getWorldPosition(_v3); const z = tan(camera.fov * PI / 360) / 0.5; for (let i = 0; i < all.length; i++) { const K = dress[i], b = all[i]; if (!K) { if (b && lods[i] && !lods[i].then) wear(i, lods[i]); continue; } const d = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z; kit.level(K, d < NEAR * (K.lv ? 0.94 : 1.06) ? 0 : 1); } }
   // a goal: their mates pile in on whoever scored, arms round them, all jumping; then they stand back and it's the scorer's own one
-  const PHI = new Float32Array(10), orbit = (s) => s.yaw + 0.5 + max(0, cam.t - 1.25) * 0.16;
+  const PHI = new Float32Array(10), orbit = (s) => s.yaw + 0.5 + max(0, cam.t - GOAL.turn) * 0.16;
   function pile(m) {
     if (m.phase === 'full') { lineUp(m); return; } if (V.line) { V.line = false; V.prize = -1; for (const o of bodies) if (o) { o.fresh(); } }
     const s = m.phase === 'goal' && m.scorer >= 0 ? bodies[m.scorer] : null, S = s ? m.men[m.scorer] : null, there = !!s && s.ready && !s.first && s.sp < 1.2 && m.pt > 0.7, own = !!s && (!!s.emoting || (V.did === m.scorer && s.party === 'knees')), sx = S ? S.x + (S.ox || 0) : 0, sz = S ? S.z + (S.oz || 0) : 0, orb = s ? orbit(s) : 0; let near = 0, N = 0;
@@ -231,7 +239,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   // whoever scored, once they've stopped running: one of their own. At the end, the winners, one after another
   const cheer = (o) => o.learnt === CHEER[ids[o.slot]] && o.emote(o.learnt);      // (not ready yet: down on their knees, arms out)
   function emotes(m) {
-    if (m.phase === 'goal') { const o = m.scorer >= 0 ? bodies[m.scorer] : null; if (o && m.pt > 2.3 && o.sp < 0.9 && !o.emoting && V.did !== m.scorer && m.men[m.scorer].side === m.goalBy) { V.did = m.scorer; if (!cheer(o)) { o.party = 'knees'; } } }
+    if (m.phase === 'goal') { const o = m.scorer >= 0 ? bodies[m.scorer] : null; if (o && m.pt > GOAL.own && o.sp < 0.9 && !o.emoting && V.did !== m.scorer && m.men[m.scorer].side === m.goalBy) { V.did = m.scorer; if (!cheer(o)) { o.party = 'knees'; } } }
     else if (m.phase === 'full') { V.fullT = (V.fullT || 0) + V.dt; const i = (m.won === 1 ? 5 : 0) + (V.star || 0), o = bodies[i]; if (V.prize === i && o) o.lift = max(0, V.fullT - 0.25); else if (m.won >= 0 && V.fullT > 1 && V.did !== i && o && !o.emoting) { V.did = i; cheer(o); } }
     else { if (V.did !== -1) { V.did = -1; V.fullT = 0; for (const o of bodies) if (o) { if (o.emoting) o.still(); o.party = ''; } } }
   }
@@ -242,6 +250,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const api = {
     camera: true, crowd: fans, stats: st, bodies, root, ball: B, cam,
     get replaying() { return !!rp; }, skipReplay() { if (rp) endBack(); },
+    kitted(kits, names) { kit.look(kits, names); }, get kit() { return kit; },
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over
     replay(o = {}) { const cuts = on && !rp ? tape.cuts() : null; if (!cuts) return 0; if (o.cuts) cuts.length = min(cuts.length, o.cuts); const by = tape.by >= 0 ? tape.by : 0, e = B.z > 0 ? 1 : -1; rp = { cuts, i: 0, t: cuts[0].from, cut: true, at: { slot: by, x: 0, z: 0, gx: clamp(B.x, -GW, GW), gz: e, side: 1 } }; rewind(); return lasts(cuts); },
     headY(slot) { const b = bodies[slot]; return b && b.ready && !b.first ? b.headY : 1.75; },
@@ -252,14 +261,15 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       ahead(dt, match); if (rp && playBack(dt, match)) return;
       { const ko = match.phase === 'set' && !!match.set && match.set.kind === 'kickoff'; if (ko && !V.ko) { rewind(); cam.first = true; } V.ko = ko; }      // (a kick-off: they're all put back in their places at once, sim.js toSet, so it's a cut, not a slide)
       drawFrom(dt, match); tape.rec(dt, match); emotes(match); if (prize) carry(match);
-      const me = meSlot >= 0 ? bodies[meSlot] : null; if (me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0)) ring(me.x, me.z, 0.5, 0xffe14a); ringsOn();
+      const me = meSlot >= 0 ? bodies[meSlot] : null;
       // (who a pass would go to, whether it's a held one, and who you'd be next: js/fives/index.js marks)
-      const T = me && look && look.to >= 0 ? bodies[look.to] : null, N = me && look && look.next >= 0 && !T ? bodies[look.next] : null; arrow.visible = !!T && match.phase === 'play' && match.ball.owner === meSlot; lit.visible = arrow.visible && look.held; nxt.visible = edge.visible = !!N && N.ready && match.phase === 'play';
-      if (lit.visible) { const k = 1 + 0.07 * sin(V.t * 9); lit.position.set(T.x, FY + 0.018, T.z); lit.scale.set(k, 1, k); } if (nxt.visible) { nxt.position.set(N.x, FY + 0.02, N.z); edge.position.set(N.x, FY + 0.016, N.z); }
+      const T = me && look && look.to >= 0 ? bodies[look.to] : null, N = me && look && look.next >= 0 && !T ? bodies[look.next] : null; arrow.visible = !!T && match.phase === 'play' && match.ball.owner === meSlot; lit.visible = arrow.visible && look.held;
+      on2.me = me && me.ready && match.phase !== 'full' && !(match.men[meSlot].out > 0) ? meSlot : -1; on2.next = N && N.ready && match.phase === 'play' ? look.next : -1; if (on2.next >= 0) mark(N, match.men[on2.next], 0.2); if (on2.me >= 0) mark(me, match.men[meSlot], 1); ringsOn();
+      if (lit.visible) { const k = 1 + 0.07 * sin(V.t * 9); lit.position.set(T.x, FY + 0.018, T.z); lit.scale.set(k, 1, k); }
       aimCam(dt, match); levels(); if (arrow.visible) { arrow.position.set(T.x, T.r.height + 0.34 + 0.05 * sin(V.t * 7), T.z); camera.getWorldQuaternion(arrow.quaternion); }
       if (arrow.visible) arrow.scale.setScalar(look.held ? 1.45 : 1);
     },
-    events(list) { for (const e of list) { if (fans && V.match) fans.on(e, V.match, bodies); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
+    events(list) { for (const e of list) { if (fans && V.match) fans.on(e, V.match, bodies); const b = e.slot >= 0 ? bodies[e.slot] : null; if (e.k === 'shot') { hot = !!e.rocket || e.v > 27; tape.shot(e.slot); } else if (e.k === 'goal') { tape.goal(e.own ? -1 : e.slot); if (bits) bits.goal(e.side, 0, B.z); } else if (e.k === 'full' && bits && e.won >= 0) for (const s of [-2, 0, 2]) bits.burst(s, 0.4, (e.won ? -1 : 1) * 2.4, 40, [cols[e.won], '#ffffff', '#ffe14a'], 8, 1.6); else if (e.k === 'tackle') { const o = V.match.ball; if (!rp) turf.won(o.x + (o.ox || 0), o.z + (o.oz || 0), b ? b.yaw : 0, e.how === 'slide' || (!e.how && b && b.act === 'slide') ? 1 : 0); } else if (e.k === 'sig' && e.kind === 'flop' && b) b.flop = true; else if (e.k === 'barge' && b && bodies[e.on]) { const o = bodies[e.on]; b.bargeS = sin(atan2(o.x - b.x, o.z - b.z) - b.yaw) >= 0 ? 1 : -1; } } },
     // (the final's won: this one's out in front with the cup, not the star with their celebration. prize: a mesh, its base in the middle and two handles. It's only in the place once it's lifted, so the next match's view, made early, can't take it)
     lift(slot) { if (!prize || !bodies[slot]) return; V.prize = slot; V.line = false; prize.visible = false; root.add(prize); },
     look(kind) { cam.force = kind || null; cam.first = !kind; },
