@@ -13,6 +13,7 @@ import { bubbleSight, bubbleFade, BOX_FW, BOX_FH, sightReset, sightClear } from 
 import { bubbleDom, bubbleEl, bubbleReset } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
+import { backRules } from './jointrules.js';
 import { Player } from './player.js';
 import { face, onFaceLoad, offFaceLoad } from './faces.js';      // (the eat meter's face: fetched early, redrawn when it lands)
 import { Tommy, TOMMY_DEF } from './tommy.js';
@@ -2721,6 +2722,7 @@ class SquadPuppet {
     const hw = em ? 0 : holdAim(this, dt);
     // (the flinch before the arms: leant after them, a bot shot holding the S&D gun took its hands 15cm off it, 2.31.294)
     if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
+    backRules(r);      // (the back no further than one goes, before anything's reached for from it: js/jointrules.js)
     // ...then the gun placed from the chest as it's posed now, and both arms on its grips from this frame's shoulders: the
     // body, the arms, the hands and the gun one thing (it used to be placed from their head and look, and swung round ahead of
     // the body in a turn, rose to the face at a sprint and was carried behind the hips: 2.31.348)
