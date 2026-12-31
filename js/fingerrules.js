@@ -19,7 +19,10 @@ const R = Math.PI / 180, { exp, sin, cos, atan2, sqrt } = Math, asin = (x) => Ma
 // thumb's base out from the first finger's own bone, across in front of the palm (+), its knuckle, its end)
 export const FINGERS = { knuckle: [-20, 90], middle: [0, 105], end: [-5, 80], side: 20, sideBent: 5, out: [0, 60], across: [-20, 45], thumbKnuckle: [-10, 60], thumbEnd: [-15, 80] };
 const IN8 = [cos(8 * R), sin(8 * R)];      // (the first finger's hand bone: 8 degrees towards the thumb from the hand's middle line)
-const ease = (x, lo, hi, e) => (e < 1e-6 ? (x < lo ? lo : x > hi ? hi : x) : x > hi - e ? hi - e * exp((hi - e - x) / e) : x < lo + e ? lo + e * exp((x - lo - e) / e) : x);
+// The numbers what's below shares. One handed to a function or handed back by it is a new object each time, unless the browser
+// folds that function into its caller (it was 1.6 KB a person each picture): so they go in by G.g0, g1.. and come out by G.r
+const G = { g0: .5, g1: .5, g2: .5, g3: .5, r: .5, x: .5, y: .5, z: .5, u: .5, n: .5 };
+function ease() { const x = G.g0, lo = G.g1, hi = G.g2, e = G.g3; G.r = (e < 1e-6 ? (x < lo ? lo : x > hi ? hi : x) : x > hi - e ? hi - e * exp((hi - e - x) / e) : x < lo + e ? lo + e * exp((x - lo - e) / e) : x); }
 const dot = (a, i, b, j) => a[i] * b[j] + a[i + 1] * b[j + 1] + a[i + 2] * b[j + 2];
 const unit = (a, i) => { const l = 1 / (sqrt(dot(a, i, a, i)) || 1); a[i] *= l; a[i + 1] *= l; a[i + 2] *= l; };
 
@@ -42,22 +45,21 @@ function made(D) {
   return m;
 }
 // a hinge's turn (out, four numbers from o) about its own line held between lo and hi: what it had besides is left as it was
-function hinge(out, o, m, f, made, lo, hi, e) {
+function hinge(out, o, m, f) { const made = G.g0, lo = G.g1, hi = G.g2, e = G.g3;
   const x = out[o], y = out[o + 1], z = out[o + 2], w = out[o + 3], fx = m[f], fy = m[f + 1], fz = m[f + 2]; let a = 2 * atan2(x * fx + y * fy + z * fz, w); if (a > Math.PI) a -= 2 * Math.PI; else if (a < -Math.PI) a += 2 * Math.PI;
-  const b = a + made, t = ease(b, lo, hi, e) - b; if (t < 1e-6 && t > -1e-6) return;
+  const b = a + made, t = (G.g0 = b, G.g1 = lo, G.g2 = hi, G.g3 = e, ease(), G.r) - b; if (t < 1e-6 && t > -1e-6) return;
   const s = sin(t / 2), c = cos(t / 2), px = fx * s, py = fy * s, pz = fz * s;
   out[o] = c * x + px * w + py * z - pz * y; out[o + 1] = c * y - px * z + py * w + pz * x; out[o + 2] = c * z + px * y - py * x + pz * w; out[o + 3] = c * w - px * x - py * y - pz * z;
 }
-let vx = 0, vy = 0, vz = 0;
-// a digit's first bone, turned by its first joint (into vx, vy, vz)
+// a digit's first bone, turned by its first joint (into G.x, G.y, G.z)
 function way(out, o, s, i) {
   const x = out[o], y = out[o + 1], z = out[o + 2], w = out[o + 3], a = s[i], b = s[i + 1], c = s[i + 2], tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a);
-  vx = a + w * tx + y * tz - z * ty; vy = b + w * ty + z * tx - x * tz; vz = c + w * tz + x * ty - y * tx;
+  G.x = a + w * tx + y * tz - z * ty; G.y = b + w * ty + z * tx - x * tz; G.z = c + w * tz + x * ty - y * tx;
 }
 // and brought from there to (x, y, z) by the shortest turn, on top of the one it has. share: how much of that at this joint, the rest at
 // the next one along
-function bring(out, o, x, y, z, share = 1) {
-  let px = vy * z - vz * y, py = vz * x - vx * z, pz = vx * y - vy * x, pw = 1 + vx * x + vy * y + vz * z; if (pw < 1e-6) return; const l = 1 / sqrt(px * px + py * py + pz * pz + pw * pw); px *= l; py *= l; pz *= l; pw *= l;
+function bring(out, o) { const x = G.g0, y = G.g1, z = G.g2, share = G.g3;
+  const vx = G.x, vy = G.y, vz = G.z; let px = vy * z - vz * y, py = vz * x - vx * z, pz = vx * y - vy * x, pw = 1 + vx * x + vy * y + vz * z; if (pw < 1e-6) return; const l = 1 / sqrt(px * px + py * py + pz * pz + pw * pw); px *= l; py *= l; pz *= l; pw *= l;
   if (share < 1) { const t = acos(pw) * 2, n = sin(t / 2); if (n < 1e-6) return; const r = sin(t * (1 - share) / 2) / n, rw = cos(t * (1 - share) / 2), s = sin(t * share / 2) / n, X = out[o], Y = out[o + 1], Z = out[o + 2], W = out[o + 3];
     // (the next joint's part: about the same line, as this joint has it before its own part)
     const ax = px * r, ay = py * r, az = pz * r, tx = 2 * (Z * ay - Y * az), ty = 2 * (X * az - Z * ax), tz = 2 * (Y * ax - X * ay), hx = ax + W * tx + Z * ty - Y * tz, hy = ay + W * ty + X * tz - Z * tx, hz = az + W * tz + Y * tx - X * ty;
@@ -66,13 +68,14 @@ function bring(out, o, x, y, z, share = 1) {
   const a = out[o], b = out[o + 1], c = out[o + 2], w = out[o + 3];
   out[o] = pw * a + px * w + py * c - pz * b; out[o + 1] = pw * b - px * c + py * w + pz * a; out[o + 2] = pw * c + px * b - py * a + pz * w; out[o + 3] = pw * w - px * a - py * b - pz * c;
 }
-let U = 0, N = 0;
-// the thumb's base: how far out from the first finger's bone, and across in front of the palm (U, N), from its way in the hand
-function aim(A, al, sd, pm) { const y = sd * IN8[0] - al * IN8[1], h = sqrt(y * y + pm * pm), t = h > 1e-6 ? acos(al * IN8[0] + sd * IN8[1]) / h : 1; U = t * y; N = t * pm; }
-function turnTo(out, A, u, n, share) { const a = sqrt(u * u + n * n), k = a > 1e-6 ? sin(a) / a : 1, c = cos(a), y = u * k, l = c * IN8[0] - y * IN8[1], w = c * IN8[1] + y * IN8[0], p = n * k; bring(out, 0, l * A[0] + w * A[3] + p * A[6], l * A[1] + w * A[4] + p * A[7], l * A[2] + w * A[5] + p * A[8], share); }
-const K = FINGERS, st = (a, b, x) => { const t = x < a ? 0 : x > b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); };
+// the thumb's base: how far out from the first finger's bone, and across in front of the palm (G.u, G.n), from its way in the hand
+function aim(A) { const al = G.g0, sd = G.g1, pm = G.g2; const y = sd * IN8[0] - al * IN8[1], h = sqrt(y * y + pm * pm), t = h > 1e-6 ? acos(al * IN8[0] + sd * IN8[1]) / h : 1; G.u = t * y; G.n = t * pm; }
+function turnTo(out, A) { const u = G.g0, n = G.g1, share = G.g2; const a = sqrt(u * u + n * n), k = a > 1e-6 ? sin(a) / a : 1, c = cos(a), y = u * k, l = c * IN8[0] - y * IN8[1], w = c * IN8[1] + y * IN8[0], p = n * k; G.g0 = l * A[0] + w * A[3] + p * A[6]; G.g1 = l * A[1] + w * A[4] + p * A[7]; G.g2 = l * A[2] + w * A[5] + p * A[8]; G.g3 = share; bring(out, 0); }
+const K = FINGERS;
+function st() { const a = G.g0, b = G.g1, x = G.g2; const t = x < a ? 0 : x > b ? 1 : (x - a) / (b - a); G.r = t * t * (3 - 2 * t); }
 // how far a knuckle swings to the side (radians) with the finger bent b at it: less and less as it's bent over
-export const sideMost = (b) => (K.side + (K.sideBent - K.side) * st(35 * R, 70 * R, b)) * R;
+export const sideMost = (b) => (G.g0 = b, most(), G.r);
+function most() { const b = G.g0; G.r = (K.side + (K.sideBent - K.side) * (G.g0 = 35 * R, G.g1 = 70 * R, G.g2 = b, st(), G.r)) * R; }
 
 // The ways a thumb's base can point, for a hold to try (js/grips.js searchThumb): from how it was made, its line (from) and each way inside its limits
 export function thumbWays(D) {
@@ -86,15 +89,15 @@ export function fingerRules(D, out, held, rest = 0) {
   const m = D.made || made(D), A = m.ax, S = m.s, B = m.b;
   for (let d = 0; d < 5; d++) {
     const h = held ? held[d] : 0, o = d * 12, i = d * 3, e = (1 - h) * 10 * R, e2 = e * 0.4, z = D.own ? h * 3 : 0; way(out, o, S, i);      // (z: your own hand's hold, as it was fitted: the limits out of its way as it takes it)
-    const al = vx * A[0] + vy * A[1] + vz * A[2], sd = vx * A[3] + vy * A[4] + vz * A[5], pm = vx * A[6] + vy * A[7] + vz * A[8];
+    const al = G.x * A[0] + G.y * A[1] + G.z * A[2], sd = G.x * A[3] + G.y * A[4] + G.z * A[5], pm = G.x * A[6] + G.y * A[7] + G.z * A[8];
     if (d) {
-      const b0 = atan2(pm, al), s0 = asin(sd), b = ease(b0, K.knuckle[0] * R - z, K.knuckle[1] * R + z, e), sm = sideMost(b) + z, s = ease(s0, -sm, sm, e < 0.5 * sm ? e : 0.5 * sm);
-      if (b !== b0 || s !== s0) { const c = cos(s), l = c * cos(b), u = sin(s), n = c * sin(b); bring(out, o, l * A[0] + u * A[3] + n * A[6], l * A[1] + u * A[4] + n * A[7], l * A[2] + u * A[5] + n * A[8]); }
-      hinge(out, o + 4, m.fx, i, B[i + 1], K.middle[0] * R - z, K.middle[1] * R + z, e2); hinge(out, o + 8, m.fx, i, B[i + 2], K.end[0] * R - z, K.end[1] * R + z, e2);
+      const b0 = atan2(pm, al), s0 = asin(sd), b = (G.g0 = b0, G.g1 = K.knuckle[0] * R - z, G.g2 = K.knuckle[1] * R + z, G.g3 = e, ease(), G.r), sm = sideMost(b) + z, s = (G.g0 = s0, G.g1 = -sm, G.g2 = sm, G.g3 = e < 0.5 * sm ? e : 0.5 * sm, ease(), G.r);
+      if (b !== b0 || s !== s0) { const c = cos(s), l = c * cos(b), u = sin(s), n = c * sin(b); G.g0 = l * A[0] + u * A[3] + n * A[6]; G.g1 = l * A[1] + u * A[4] + n * A[7]; G.g2 = l * A[2] + u * A[5] + n * A[8]; G.g3 = 1; bring(out, o); }
+      G.g0 = B[i + 1]; G.g1 = K.middle[0] * R - z; G.g2 = K.middle[1] * R + z; G.g3 = e2; hinge(out, o + 4, m.fx, i); G.g0 = B[i + 2]; G.g1 = K.end[0] * R - z; G.g2 = K.end[1] * R + z; G.g3 = e2; hinge(out, o + 8, m.fx, i);
     } else {
-      if (rest > 0) { aim(A, al, sd, pm); const u = U + (ease(U, 0, 36 * R, 14 * R) - U) * rest, n = N + (ease(N, -4 * R, 25 * R, 8 * R) - N) * rest; if (u !== U || n !== N) { turnTo(out, A, u, n, m.share); way(out, 0, S, 0); } }
-      if (!m.loose) { aim(A, vx * A[0] + vy * A[1] + vz * A[2], vx * A[3] + vy * A[4] + vz * A[5], vx * A[6] + vy * A[7] + vz * A[8]); const u = ease(U, K.out[0] * R - z, K.out[1] * R + z, e2), n = ease(N, K.across[0] * R - z, K.across[1] * R + z, e); if (u !== U || n !== N) turnTo(out, A, u, n, 1); }
-      hinge(out, o + 4, m.fx, 0, B[1], K.thumbKnuckle[0] * R - z, K.thumbKnuckle[1] * R + z, e2); hinge(out, o + 8, m.fx, 0, B[2], K.thumbEnd[0] * R - z, K.thumbEnd[1] * R + z, e2);
+      if (rest > 0) { G.g0 = al; G.g1 = sd; G.g2 = pm; aim(A); const U = G.u, N = G.n, u = U + ((G.g0 = U, G.g1 = 0, G.g2 = 36 * R, G.g3 = 14 * R, ease(), G.r) - U) * rest, n = N + ((G.g0 = N, G.g1 = -4 * R, G.g2 = 25 * R, G.g3 = 8 * R, ease(), G.r) - N) * rest; if (u !== U || n !== N) { G.g0 = u; G.g1 = n; G.g2 = m.share; turnTo(out, A); way(out, 0, S, 0); } }
+      if (!m.loose) { G.g0 = G.x * A[0] + G.y * A[1] + G.z * A[2]; G.g1 = G.x * A[3] + G.y * A[4] + G.z * A[5]; G.g2 = G.x * A[6] + G.y * A[7] + G.z * A[8]; aim(A); const U = G.u, N = G.n, u = (G.g0 = U, G.g1 = K.out[0] * R - z, G.g2 = K.out[1] * R + z, G.g3 = e2, ease(), G.r), n = (G.g0 = N, G.g1 = K.across[0] * R - z, G.g2 = K.across[1] * R + z, G.g3 = e, ease(), G.r); if (u !== U || n !== N) (G.g0 = u, G.g1 = n, G.g2 = 1, turnTo(out, A)); }
+      G.g0 = B[1]; G.g1 = K.thumbKnuckle[0] * R - z; G.g2 = K.thumbKnuckle[1] * R + z; G.g3 = e2; hinge(out, o + 4, m.fx, 0); G.g0 = B[2]; G.g1 = K.thumbEnd[0] * R - z; G.g2 = K.thumbEnd[1] * R + z; G.g3 = e2; hinge(out, o + 8, m.fx, 0);
     }
   }
   return out;

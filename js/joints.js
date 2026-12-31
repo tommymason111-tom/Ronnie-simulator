@@ -27,7 +27,7 @@ const N = { fold: 0, sx: .5, sy: .5, sz: .5, D: .5, wx: .5, wy: .5, wz: .5,     
   e0: .5, e1: .5, e2: .5, l0: .5, l1: .5, l2: .5, p0: .5, p1: .5, p2: .5, B0: .5,      // the elbow as posed, the way a straight one faces, where the palm's to be, the bend as posed
   k0_: .5, k1_: .5, k2_: .5, kc: .5, ks: .5, c0: .5, c1: .5, c2: .5,      // a turn about a line, and what it made
   h2: .5, gb: .5, ask: .5, upMax: .5, easy: .5, best: .5, goC: .5, goP: .5, chi0: .5, ph: .5, at: .5, c: .5,
-  g0: .5, g1: .5, g2: .5, g3: .5, r: .5, t0: .5, t1: .5, up: .5, x: .5, y: .5, a: .5, q0: .5, q1: .5, q2: .5, m: .5 };      // what the looking round goes by, and what it found
+  g0: .5, g1: .5, g2: .5, g3: .5, g4: .5, g5: .5, g6: .5, r: .5,  t0: .5, t1: .5, up: .5, x: .5, y: .5, a: .5, q0: .5, q1: .5, q2: .5, m: .5 };      // what the looking round goes by, and what it found
 for (const k in N) N[k] = 0;
 const P3 = new Float64Array(3), U0 = new Float64Array(3), Ln = new Float64Array(3);      // (three numbers at a time: a point or a way, the upper arm's way as posed, a straight arm's elbow's)
 export const LIM = { out: 170, ahead: 170, across: 40, behind: 50, rollIn: 90, rollOut: 70, rollOutUp: 100, elbow: 150, forearm: 80, back: 70, fwd: 75, little: 20, thumb: 30 };
@@ -352,13 +352,13 @@ function armOf(rag, S) {
   const h = F64([0, 0, q * Math.SQRT1_2, Math.SQRT1_2]), al = Math.hypot(...F.along), a = F.along.map(c => c / al), pd = F.palm[0] * a[0] + F.palm[1] * a[1] + F.palm[2] * a[2]; let pm = F.palm.map((c, i) => c - pd * a[i]); const pl = Math.hypot(...pm); pm = pm.map(c => c / pl);
   const x = a.map(c => c * q), y = pm.map(c => -c), z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], KU = F64(4), KF = F64(4), KN = F64(4), CN = F64(4);
   M9.set([...x, ...y, ...z]); fromCols(CN, 0); mul(KU, 0, to(ju, ln[0]), 0, h, 0); mul(KF, 0, to(jf, ln[1]), 0, h, 0); mul(KN, 0, CN, 0, h, 0);
-  const back = (K, v) => { const o = F64(3); turnBy(o, -K[0], -K[1], -K[2], K[3], v[0], v[1], v[2]); return q > 0 ? o : [-o[0], o[1], o[2]]; }, u = back(KU, ju), f = back(KF, jf), hc = rag.handC[n];
+  const back = (K, v) => { const o = F64(3); N.g0 = -K[0]; N.g1 = -K[1]; N.g2 = -K[2]; N.g3 = K[3]; N.g4 = v[0]; N.g5 = v[1]; N.g6 = v[2]; turnBy(o); return q > 0 ? o : [-o[0], o[1], o[2]]; }, u = back(KU, ju), f = back(KF, jf), hc = rag.handC[n];
   if (q < 0) { flip(KU, 0); flip(KF, 0); flip(KN, 0); }
   const A = makeArm({ side: S, L1: Math.hypot(...ju), L2: Math.hypot(...jf), zu: atan2(u[2], -u[1]), zf: atan2(f[2], -f[1]), KU, KF, KN, P: back(q < 0 ? [KN[0], -KN[1], -KN[2], KN[3]] : KN, [hc.x - ax.wrist.x, hc.y - ax.wrist.y, hc.z - ax.wrist.z]), Sx: q * U.a.x, Sy: U.a.y, Sz: U.a.z - C.center.z, size: rag.height / 1.68, midX: ln[2], midZ: ln[3] });
   // (where it's put: u, f the bones' own places in the body's lists; the hand's turn and its wrist's place, in the world)
   return Object.assign(A, { n, iu: rag.list.indexOf(rag.parts['uArm' + S]), il: rag.list.indexOf(rag.parts[n]), up: U, low: L, wr: ax.wrist, D, right: q < 0, live: false, at: -9, qh: new Float64Array(4), q0: new Float64Array(4), pw: new Float64Array(3), p0: new Float64Array(3), tw: 0, tq: new Float64Array(4), tg: new Float64Array(3), tl: new Float64Array(4) }); }
 // v turned by a quaternion, into o
-function turnBy(o, x, y, z, w, a, b, c) { const tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); o[0] = a + w * tx + y * tz - z * ty; o[1] = b + w * ty + z * tx - x * tz; o[2] = c + w * tz + x * ty - y * tx; }
+function turnBy(o) { const x = N.g0, y = N.g1, z = N.g2, w = N.g3, a = N.g4, b = N.g5, c = N.g6; const tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); o[0] = a + w * tx + y * tz - z * ty; o[1] = b + w * ty + z * tx - x * tz; o[2] = c + w * tz + x * ty - y * tx; }
 // A hand told where to be and which way to face, in the world (a gun's grip: js/tphold.js), for this picture: its fingers'
 // way (a), its palm's facing (p), where the middle of its palm goes (at), and the line it may turn about (n) if that suits
 // the arm better, at what cost (fx; under 0: it may not). w: how much, 0 to 1
@@ -377,21 +377,21 @@ function readArm(rag, A, hp, fr, dt) {
   // (told where to be: it comes on over an eighth of a second and lets go over a fifth, kept in the chest's frame, so a hand going to a gun or leaving it for an emote never gets there in one picture)
   const told = fr - hp.toF <= 1 ? hp.to[13] : 0, tw = A.tw = A.fresh ? told : A.tw < told ? min(told, A.tw + dt * 8) : max(told, A.tw - dt * 5), K8 = A.tq, KG = A.tg, KL = A.tl;
   if (told > 0) { const o = hp.to, c0 = -T[0], c1 = -T[1], c2 = -T[2], c3 = T[3], f = A.fa, k = rag.rig.centre[A.iu];
-    turnBy(f, c0, c1, c2, c3, o[0], o[1], o[2]); const a0 = m * f[0], a1 = f[1], a2 = f[2]; turnBy(f, c0, c1, c2, c3, o[3], o[4], o[5]); const n0 = m * f[0], n1 = f[1], n2 = f[2];
+    N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[0]; N.g5 = o[1]; N.g6 = o[2]; turnBy(f); const a0 = m * f[0], a1 = f[1], a2 = f[2]; N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[3]; N.g5 = o[4]; N.g6 = o[5]; turnBy(f); const n0 = m * f[0], n1 = f[1], n2 = f[2];
     M9[0] = -n0; M9[1] = -n1; M9[2] = -n2; M9[3] = -a0; M9[4] = -a1; M9[5] = -a2; M9[6] = n1 * a2 - n2 * a1; M9[7] = n2 * a0 - n0 * a2; M9[8] = n0 * a1 - n1 * a0; fromCols(K8, 0);
-    turnBy(P3, bu.quaternion.x, bu.quaternion.y, bu.quaternion.z, bu.quaternion.w, A.up.a.x - k.x, A.up.a.y - k.y, A.up.a.z - k.z); turnBy(KG, c0, c1, c2, c3, o[6] - bu.position.x - P3[0], o[7] - bu.position.y - P3[1], o[8] - bu.position.z - P3[2]); KG[0] *= m;
-    turnBy(KL, c0, c1, c2, c3, o[9], o[10], o[11]); KL[0] *= m; KL[3] = o[12]; }
+    N.g0 = bu.quaternion.x; N.g1 = bu.quaternion.y; N.g2 = bu.quaternion.z; N.g3 = bu.quaternion.w; N.g4 = A.up.a.x - k.x; N.g5 = A.up.a.y - k.y; N.g6 = A.up.a.z - k.z; turnBy(P3); N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[6] - bu.position.x - P3[0]; N.g5 = o[7] - bu.position.y - P3[1]; N.g6 = o[8] - bu.position.z - P3[2]; turnBy(KG); KG[0] *= m;
+    N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[9]; N.g5 = o[10]; N.g6 = o[11]; turnBy(KL); KL[0] *= m; KL[3] = o[12]; }
   if (tw > 0) { const w = tw < 1 ? tw * tw * (3 - 2 * tw) : tw, s = q[8] * K8[0] + q[9] * K8[1] + q[10] * K8[2] + q[11] * K8[3] < 0 ? -w : w; let l = 0; for (let i = 8; i < 12; i++) { q[i] = q[i] * (1 - w) + K8[i - 8] * s; l += q[i] * q[i]; } l = 1 / sqrt(l); for (let i = 8; i < 12; i++) q[i] *= l;
     for (let i = 0; i < 3; i++) { A.G[i] = KG[i]; A.fa[i] = KL[i]; } A.fx = w > 0.5 ? KL[3] : -1; A.gw = w; A.hold = true; return w; }      // (which way round suits it best is only looked for once it's mostly there)
   const w = hp.askF === fr ? hp.askW : 0, h = rag.holds && rag.holds[A.n]; A.hold = w > 0 || !!(h && !h.out);
-  if (w > 0 && hp.freeF === fr) { const o = hp.free, K = A.KN; turnBy(P3, -K[0], -m * K[1], -m * K[2], K[3], o[0], o[1], o[2]); turnBy(A.fa, q[8], q[9], q[10], q[11], m * P3[0], P3[1], P3[2]); A.len = o[5]; A.way = o[4] >= 0; A.fx = A.way && w < 0.4 && !A.had ? -1 : o[3]; const t = max(0, o[4]), g = 1 / sqrt((1 - t) * (1 - t) + t * t); A.rd[0] = 0; A.rd[1] = t * g; A.rd[2] = (1 - t) * g;
+  if (w > 0 && hp.freeF === fr) { const o = hp.free, K = A.KN; N.g0 = -K[0]; N.g1 = -m * K[1]; N.g2 = -m * K[2]; N.g3 = K[3]; N.g4 = o[0]; N.g5 = o[1]; N.g6 = o[2]; turnBy(P3); N.g0 = q[8]; N.g1 = q[9]; N.g2 = q[10]; N.g3 = q[11]; N.g4 = m * P3[0]; N.g5 = P3[1]; N.g6 = P3[2]; turnBy(A.fa); A.len = o[5]; A.way = o[4] >= 0; A.fx = A.way && w < 0.4 && !A.had ? -1 : o[3]; const t = max(0, o[4]), g = 1 / sqrt((1 - t) * (1 - t) + t * t); A.rd[0] = 0; A.rd[1] = t * g; A.rd[2] = (1 - t) * g;
     // (its bitten end to their mouth, not the palm: the palm goes that far short of it)
     A.flat = o[14] > 0;
     if (A.flat && o[9] > 0) { const c0 = -T[0], c1 = -T[1], c2 = -T[2], c3 = T[3], k = rag.rig.centre[A.iu], G = A.G, g = A.gw = o[9];      // (something level all the way in: the end that's bitten is the point that stays, whichever way it's turned)
-      turnBy(P3, bu.quaternion.x, bu.quaternion.y, bu.quaternion.z, bu.quaternion.w, A.up.a.x - k.x, A.up.a.y - k.y, A.up.a.z - k.z); turnBy(G, c0, c1, c2, c3, o[6] - bu.position.x - P3[0], o[7] - bu.position.y - P3[1], o[8] - bu.position.z - P3[2]); G[0] *= m;
-      turnBy(P3, -K[0], -m * K[1], -m * K[2], K[3], o[11], o[12], o[13]); Po[0] += (m * P3[0] - Po[0]) * g; Po[1] += (P3[1] - Po[1]) * g; Po[2] += (P3[2] - Po[2]) * g; }
-    else if (o[9] > 0) { const c0 = -T[0], c1 = -T[1], c2 = -T[2], c3 = T[3], k = rag.rig.centre[A.iu], G = A.G, f = A.fa, L = o[10]; turnBy(P3, bu.quaternion.x, bu.quaternion.y, bu.quaternion.z, bu.quaternion.w, A.up.a.x - k.x, A.up.a.y - k.y, A.up.a.z - k.z);
-      turnBy(G, c0, c1, c2, c3, o[6] - bu.position.x - P3[0], o[7] - bu.position.y - P3[1], o[8] - bu.position.z - P3[2]); G[0] = G[0] * m - f[0] * L; G[1] -= f[1] * L; G[2] -= f[2] * L; A.gw = o[9]; } }
+      (N.g0 = bu.quaternion.x, N.g1 = bu.quaternion.y, N.g2 = bu.quaternion.z, N.g3 = bu.quaternion.w, N.g4 = A.up.a.x - k.x, N.g5 = A.up.a.y - k.y, N.g6 = A.up.a.z - k.z, turnBy(P3)); N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[6] - bu.position.x - P3[0]; N.g5 = o[7] - bu.position.y - P3[1]; N.g6 = o[8] - bu.position.z - P3[2]; turnBy(G); G[0] *= m;
+      N.g0 = -K[0]; N.g1 = -m * K[1]; N.g2 = -m * K[2]; N.g3 = K[3]; N.g4 = o[11]; N.g5 = o[12]; N.g6 = o[13]; turnBy(P3); Po[0] += (m * P3[0] - Po[0]) * g; Po[1] += (P3[1] - Po[1]) * g; Po[2] += (P3[2] - Po[2]) * g; }
+    else if (o[9] > 0) { const c0 = -T[0], c1 = -T[1], c2 = -T[2], c3 = T[3], k = rag.rig.centre[A.iu], G = A.G, f = A.fa, L = o[10]; N.g0 = bu.quaternion.x; N.g1 = bu.quaternion.y; N.g2 = bu.quaternion.z; N.g3 = bu.quaternion.w; N.g4 = A.up.a.x - k.x; N.g5 = A.up.a.y - k.y; N.g6 = A.up.a.z - k.z; turnBy(P3);
+      N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[6] - bu.position.x - P3[0]; N.g5 = o[7] - bu.position.y - P3[1]; N.g6 = o[8] - bu.position.z - P3[2]; turnBy(G); G[0] = G[0] * m - f[0] * L; G[1] -= f[1] * L; G[2] -= f[2] * L; A.gw = o[9]; } }
   return w; }
 export function armInput(rag, S) { const J = rag.arms2 || (rag.arms2 = { L: null, R: null }); let A = J[S]; if (!A || A.D !== rag.digits[A.n]) A = J[S] = armOf(rag, S); quat(T, 0, rag.bones[rag.list.indexOf(rag.parts.chest)].quaternion); return { A, w: readArm(rag, A, rag.handPose[A.n], rag.frameNo || 0, 1) }; }      // (for tools/studio)
 // both arms of a body, the parts' bones placed and the hands about to go on them. The bodies (the physics, what's hit) stay as they were posed
@@ -405,12 +405,12 @@ export function armsWithin(rag) {
     if (!solveArm(A, w, A.hold, again ? 0 : dt)) continue;
     // back onto the bones: the shoulder where it was, the elbow and wrist moved by dE and dW
     const m = A.right ? -1 : 1, c1 = ctr[A.iu], c2 = ctr[A.il];
-    turnBy(P3, bu.quaternion.x, bu.quaternion.y, bu.quaternion.z, bu.quaternion.w, A.up.a.x - c1.x, A.up.a.y - c1.y, A.up.a.z - c1.z); const s0 = bu.position.x + P3[0], s1 = bu.position.y + P3[1], s2 = bu.position.z + P3[2];
-    turnBy(P3, bl.quaternion.x, bl.quaternion.y, bl.quaternion.z, bl.quaternion.w, A.low.a.x - c2.x, A.low.a.y - c2.y, A.low.a.z - c2.z); let e0 = bl.position.x + P3[0], e1 = bl.position.y + P3[1], e2 = bl.position.z + P3[2];
-    turnBy(P3, bq.x, bq.y, bq.z, bq.w, A.wr.x - A.low.center.x, A.wr.y - A.low.center.y, A.wr.z - A.low.center.z); const w0 = A.p0[0] = b.position.x + P3[0], w1 = A.p0[1] = b.position.y + P3[1], w2 = A.p0[2] = b.position.z + P3[2];
-    turnBy(P3, ch.x, ch.y, ch.z, ch.w, m * A.dE[0], A.dE[1], A.dE[2]); e0 += P3[0]; e1 += P3[1]; e2 += P3[2]; turnBy(P3, ch.x, ch.y, ch.z, ch.w, m * A.dW[0], A.dW[1], A.dW[2]); A.pw[0] = w0 + P3[0]; A.pw[1] = w1 + P3[1]; A.pw[2] = w2 + P3[2];
-    mulInv(T, 8, q, 0, A.KU, 0); if (A.right) flip(T, 8); mul(T, 4, T, 0, T, 8); bu.quaternion.set(T[4], T[5], T[6], T[7]); turnBy(P3, T[4], T[5], T[6], T[7], A.up.a.x - c1.x, A.up.a.y - c1.y, A.up.a.z - c1.z); bu.position.set(s0 - P3[0], s1 - P3[1], s2 - P3[2]);
-    mulInv(T, 8, q, 4, A.KF, 0); if (A.right) flip(T, 8); mul(T, 4, T, 0, T, 8); bl.quaternion.set(T[4], T[5], T[6], T[7]); turnBy(P3, T[4], T[5], T[6], T[7], A.low.a.x - c2.x, A.low.a.y - c2.y, A.low.a.z - c2.z); bl.position.set(e0 - P3[0], e1 - P3[1], e2 - P3[2]);
+    N.g0 = bu.quaternion.x; N.g1 = bu.quaternion.y; N.g2 = bu.quaternion.z; N.g3 = bu.quaternion.w; N.g4 = A.up.a.x - c1.x; N.g5 = A.up.a.y - c1.y; N.g6 = A.up.a.z - c1.z; turnBy(P3); const s0 = bu.position.x + P3[0], s1 = bu.position.y + P3[1], s2 = bu.position.z + P3[2];
+    N.g0 = bl.quaternion.x; N.g1 = bl.quaternion.y; N.g2 = bl.quaternion.z; N.g3 = bl.quaternion.w; N.g4 = A.low.a.x - c2.x; N.g5 = A.low.a.y - c2.y; N.g6 = A.low.a.z - c2.z; turnBy(P3); let e0 = bl.position.x + P3[0], e1 = bl.position.y + P3[1], e2 = bl.position.z + P3[2];
+    N.g0 = bq.x; N.g1 = bq.y; N.g2 = bq.z; N.g3 = bq.w; N.g4 = A.wr.x - A.low.center.x; N.g5 = A.wr.y - A.low.center.y; N.g6 = A.wr.z - A.low.center.z; turnBy(P3); const w0 = A.p0[0] = b.position.x + P3[0], w1 = A.p0[1] = b.position.y + P3[1], w2 = A.p0[2] = b.position.z + P3[2];
+    N.g0 = ch.x; N.g1 = ch.y; N.g2 = ch.z; N.g3 = ch.w; N.g4 = m * A.dE[0]; N.g5 = A.dE[1]; N.g6 = A.dE[2]; turnBy(P3); e0 += P3[0]; e1 += P3[1]; e2 += P3[2]; N.g0 = ch.x; N.g1 = ch.y; N.g2 = ch.z; N.g3 = ch.w; N.g4 = m * A.dW[0]; N.g5 = A.dW[1]; N.g6 = A.dW[2]; turnBy(P3); A.pw[0] = w0 + P3[0]; A.pw[1] = w1 + P3[1]; A.pw[2] = w2 + P3[2];
+    mulInv(T, 8, q, 0, A.KU, 0); if (A.right) flip(T, 8); mul(T, 4, T, 0, T, 8); bu.quaternion.fromArray(T, 4); N.g0 = T[4]; N.g1 = T[5]; N.g2 = T[6]; N.g3 = T[7]; N.g4 = A.up.a.x - c1.x; N.g5 = A.up.a.y - c1.y; N.g6 = A.up.a.z - c1.z; turnBy(P3); bu.position.x = s0 - P3[0]; bu.position.y = s1 - P3[1]; bu.position.z = s2 - P3[2];
+    mulInv(T, 8, q, 4, A.KF, 0); if (A.right) flip(T, 8); mul(T, 4, T, 0, T, 8); bl.quaternion.fromArray(T, 4); N.g0 = T[4]; N.g1 = T[5]; N.g2 = T[6]; N.g3 = T[7]; N.g4 = A.low.a.x - c2.x; N.g5 = A.low.a.y - c2.y; N.g6 = A.low.a.z - c2.z; turnBy(P3); bl.position.x = e0 - P3[0]; bl.position.y = e1 - P3[1]; bl.position.z = e2 - P3[2];
     mulInv(T, 8, q, 8, A.KN, 0); if (A.right) flip(T, 8); mul(A.qh, 0, T, 0, T, 8); A.live = true; } }
 // where a hand really is, for anything put in it or by it (js/anatomy.js handPoint, handQuat; js/ragdoll.js grip, sync): the
 // arm whose hand this pass moved, or null when it's where it was posed

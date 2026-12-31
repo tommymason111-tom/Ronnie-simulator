@@ -1280,6 +1280,7 @@ function simpleBake(rag, side, h) {
 }
 // ---- each frame, inside the body's own update (ragdoll.js sync): first (before the hands are placed) the fingers and
 // the wrist (turned to keep the thing upright or aimed, or to the mouth), then (after) the thing put in the hand
+const HQ = () => new THREE.Quaternion(), HV = () => new THREE.Vector3(), _hT = HQ(), _hw = HQ(), _hc = HQ(), _hf = HQ(), _hQ = HQ(), _hr = HQ(), _hs = HQ(), _hn = HQ(), _ht = HQ(), _hu = HQ(), _hv = HQ(), _h1 = HQ(), _ha = HV(), _hb = HV(), _hd = HV(), _he = HV(), _hg = HV(), _hh = HV();      // (holdsPre's own, for everybody: made new each picture, they were 1 KB a hand)
 const Y = new THREE.Vector3(0, 1, 0), _fx = new THREE.Quaternion(), _v7 = new THREE.Vector3(), _v8 = new THREE.Vector3(), _v9 = new THREE.Vector3();
 const sstep = THREE.MathUtils.smoothstep, ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
 // (when each digit starts to close, after the hand's opened: thumb, then first finger to little; and how long it takes)
@@ -1312,47 +1313,47 @@ export function holdsPre(rag, dt) {
     rag.group.updateWorldMatrix(true, false); const gq = rag.group.getWorldQuaternion(_q4);
     // (the thing's turn now, in the world: the group's, the forearm's, the wrist's, its place in the hand)
     const fq = _q5.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
-    const Tq = new THREE.Quaternion().setFromRotationMatrix(b.T), wq = gq.clone().multiply(fq), cur = wq.clone().multiply(hp.q).multiply(Tq);
-    const fix = new THREE.Quaternion();
-    if (aim && aim.at) { const ax = iAx(aim.axis || '-z').applyQuaternion(cur), hand = rag.grip(side, _v6), want = _v5.copy(aim.at).sub(hand).normalize(); fix.setFromUnitVectors(ax, want);
+    const Tq = _hT.setFromRotationMatrix(b.T), wq = _hw.copy(gq).multiply(fq), cur = _hc.copy(wq).multiply(hp.q).multiply(Tq);
+    const fix = _hf.identity();
+    if (aim && aim.at) { const ax = axTo(aim.axis || '-z', _ha).applyQuaternion(cur), hand = rag.grip(side, _v6), want = _v5.copy(aim.at).sub(hand).normalize(); fix.setFromUnitVectors(ax, want);
       // (and turned about that line so its top is up, as a phone's shown to someone: aim.up, the thing's own axis that's its top)
-      if (aim.up) { const u = iAx(aim.up).applyQuaternion(cur).applyQuaternion(fix), pu = u.addScaledVector(want, -u.dot(want)), py = _v4.copy(Y).addScaledVector(want, -want.y);
-        if (pu.lengthSq() > 1e-4 && py.lengthSq() > 1e-4) { let a = pu.angleTo(py); if (pu.clone().cross(py).dot(want) < 0) a = -a; fix.premultiply(new THREE.Quaternion().setFromAxisAngle(want, a)); } } }
-    else if (up) { const ax = iAx(up).applyQuaternion(cur); fix.setFromUnitVectors(ax, Y); }
+      if (aim.up) { const u = axTo(aim.up, _hb).applyQuaternion(cur).applyQuaternion(fix), pu = u.addScaledVector(want, -u.dot(want)), py = _v4.copy(Y).addScaledVector(want, -want.y);
+        if (pu.lengthSq() > 1e-4 && py.lengthSq() > 1e-4) { let a = pu.angleTo(py); if (_hd.copy(pu).cross(py).dot(want) < 0) a = -a; fix.premultiply(_hQ.setFromAxisAngle(want, a)); } } }
+    else if (up) { const ax = axTo(up, _ha).applyQuaternion(cur); fix.setFromUnitVectors(ax, Y); }
     // (eating: as the hand comes up, a drink tipped to the lips (late: upright most of the way, then tipped as it
     // arrives, Alt Murphy et al. 2006), or the bitten end turned to the mouth (sooner: it leads the way in))
     const eat = rag.clips && rag.clips.cur === 'eat' ? rag.clips.reach() : (o.eat || 0);
     if (eat > 0.001 && (h.spec.drink || h.spec.bite)) {
       const mouth = mouthOf(rag, _v4), hand = rag.grip(side, _v6), to = _v5.copy(mouth).sub(hand).addScaledVector(_in.set(Math.sin(facing(rag)), 0, Math.cos(facing(rag))), -0.1); to.y = 0;      // (from in front: the hand's at the lips by then, and which way they were from it was anybody's guess)
        if (to.lengthSq() < 1e-6) to.set(Math.sin(facing(rag)), 0, Math.cos(facing(rag))); to.normalize();
-      const after = fix.clone().multiply(cur);
-      if (h.spec.drink) { const axis = new THREE.Vector3().crossVectors(Y, to).normalize(); fix.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, h.spec.drink * DEG * sstep(eat, 0.3, 0.95))); }      // (its rim to them, the bottom of it out and up)
+      const after = _hr.copy(fix).multiply(cur);
+      if (h.spec.drink) { const axis = _ha.crossVectors(Y, to).normalize(); fix.premultiply(_hQ.setFromAxisAngle(axis, h.spec.drink * DEG * sstep(eat, 0.3, 0.95))); }      // (its rim to them, the bottom of it out and up)
       else if (up && freeOf(h, b, rag, side).flat) { const f = _v6.copy(h.free.bite).applyQuaternion(_q1.copy(Tq).invert()).applyQuaternion(after), l = side === 'lArmR' ? 0.9 : -0.9, wx = Math.cos(facing(rag)) * l - Math.sin(facing(rag)), wz = -Math.sin(facing(rag)) * l - Math.cos(facing(rag));      // (something with a right way up: only its turn about straight up, so the icing stays on top and nothing falls out of a burger. In from the front and the hand's own side)
         fix.premultiply(_q1.setFromAxisAngle(Y, Math.atan2(f.z * wx - f.x * wz, f.x * wx + f.z * wz) * sstep(eat, 0.05, 0.8))); }
-      else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S), bp = holdPoint({ pt: h.spec.bite }, S); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).addScaledVector(_in, -0.1).addScaledVector(_in.set(Math.cos(facing(rag)), 0, -Math.sin(facing(rag))), side === 'lArmR' ? SIDE : -SIDE).normalize();      // (in from the hand's own side, as people do: straight in from in front takes a wrist folded right back on itself)
-        fix.premultiply(new THREE.Quaternion().identity().slerp(new THREE.Quaternion().setFromUnitVectors(dir, want), sstep(eat, 0.05, 0.8))); } }
+      else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S, _hb), bp = holdPoint({ pt: h.spec.bite }, S, _hd); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).addScaledVector(_in, -0.1).addScaledVector(_in.set(Math.cos(facing(rag)), 0, -Math.sin(facing(rag))), side === 'lArmR' ? SIDE : -SIDE).normalize();      // (in from the hand's own side, as people do: straight in from in front takes a wrist folded right back on itself)
+        fix.premultiply(_hQ.identity().slerp(_hs.setFromUnitVectors(dir, want), sstep(eat, 0.05, 0.8))); } }
     }
     _fx.identity().slerp(fix, Math.max(0, h.fw)); fix.copy(_fx);
     // the turn this needs at the wrist (in the arm's own bind frame), split into the forearm's roll and the wrist's bend:
     // as much as can be done by rolling the forearm is (as a person does), the wrist bends for the rest
-    let want = wq.clone().invert().multiply(fix).multiply(wq).multiply(hp.q);
-    if (!(eat > 0.001 && (h.spec.drink || h.spec.bite)) && !(aim && aim.at && aim.up)) { const fa0 = fl, lu = iAx(aim && aim.at ? aim.axis || '-z' : up || '+y').applyQuaternion(Tq);
-      const u0 = lu.clone().applyQuaternion(hp.q), u1 = lu.clone().applyQuaternion(want);      // (that axis of the thing in the arm's frame: as it is, as it's wanted)
-      const p0 = u0.clone().addScaledVector(fa0, -u0.dot(fa0)), p1 = u1.clone().addScaledVector(fa0, -u1.dot(fa0));
-      if (p0.lengthSq() > 1e-4 && p1.lengthSq() > 1e-4) { let r = p0.angleTo(p1); if (p0.clone().cross(p1).dot(fa0) < 0) r = -r;
-        const roll = new THREE.Quaternion().setFromAxisAngle(fa0, r), rolled = roll.clone().multiply(hp.q), u2 = lu.clone().applyQuaternion(rolled);
-        want = new THREE.Quaternion().setFromUnitVectors(u2, u1).multiply(rolled); } }
+    const want = _hn.copy(wq).invert().multiply(fix).multiply(wq).multiply(hp.q);
+    if (!(eat > 0.001 && (h.spec.drink || h.spec.bite)) && !(aim && aim.at && aim.up)) { const fa0 = fl, lu = axTo(aim && aim.at ? aim.axis || '-z' : up || '+y', _ha).applyQuaternion(Tq);
+      const u0 = _hb.copy(lu).applyQuaternion(hp.q), u1 = _hd.copy(lu).applyQuaternion(want);      // (that axis of the thing in the arm's frame: as it is, as it's wanted)
+      const p0 = _he.copy(u0).addScaledVector(fa0, -u0.dot(fa0)), p1 = _hg.copy(u1).addScaledVector(fa0, -u1.dot(fa0));
+      if (p0.lengthSq() > 1e-4 && p1.lengthSq() > 1e-4) { let r = p0.angleTo(p1); if (_hh.copy(p0).cross(p1).dot(fa0) < 0) r = -r;
+        const rolled = _hs.setFromAxisAngle(fa0, r).multiply(hp.q), u2 = _hh.copy(lu).applyQuaternion(rolled);
+        want.setFromUnitVectors(u2, u1).multiply(rolled); } }
     // (want = swing x twist: the twist about the forearm's own line, the swing what's left; the wrist bends 70 degrees at most)
-    const fa = fl, dd = want.x * fa.x + want.y * fa.y + want.z * fa.z, tw = new THREE.Quaternion(fa.x * dd, fa.y * dd, fa.z * dd, want.w).normalize();
-    const swing = want.clone().multiply(tw.clone().invert()), ang = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
+    const fa = fl, dd = want.x * fa.x + want.y * fa.y + want.z * fa.z, tw = _ht.set(fa.x * dd, fa.y * dd, fa.z * dd, want.w).normalize();
+    const swing = _hu.copy(want).multiply(_hv.copy(tw).invert()), ang = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
     (hp.full || (hp.full = new THREE.Quaternion())).copy(want);      // (all of it, for js/joints.js: how it's shared between the arm and the wrist is its own sum)
-    if (ang > 70 * DEG) swing.slerp(new THREE.Quaternion(), 1 - 70 * DEG / ang);
+    if (ang > 70 * DEG) swing.slerp(_h1, 1 - 70 * DEG / ang);
     hp.q.copy(swing).multiply(tw); freeTurn(h, b, up, aim, eat, hp, rag.frameNo || 0, rag, side);
     // (the forearm rolls with it: its bone turned about its own line, the hand placed on it)
     // (turned about the elbow (its line's other end), so the bone's moved as well as turned: the bind's elbow, from the
     // bone's own middle, less the same turned)
     if (bone) { const c = rag.rig ? rag.rig.centre[rag.list.indexOf(part)] : part.def.center, d = _v8.copy(el).sub(c);
-      bone.position.add(d.sub(_v9.copy(d).applyQuaternion(tw)).applyQuaternion(bone.quaternion)); bone.quaternion.multiply(tw); h.roll = tw; }
+      bone.position.add(d.sub(_v9.copy(d).applyQuaternion(tw)).applyQuaternion(bone.quaternion)); bone.quaternion.multiply(tw); (h.roll || (h.roll = HQ())).copy(tw); }
   }
 }
 // what's held says which way it has to face, and which it needn't: a pint's as upright whichever way round it is, a burger
