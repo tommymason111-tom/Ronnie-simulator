@@ -18,6 +18,8 @@ def parent(C, folder):
     if p['sex'] == 'male':
         skin.target(folder, 'caucasian-male-young', V); y = 'universal-male-young-'; skin.target(folder, y + 'averagemuscle-averageweight', V, (1 - m) * (1 - w))
         for n, k in ((y + 'maxmuscle-averageweight', m * (1 - w)), (y + 'averagemuscle-maxweight', (1 - m) * w), (y + 'maxmuscle-maxweight', m * w)): skin.target(more, n, V, k)
+    else:
+        f = folder.rstrip('/') + '/female'; skin.target(f, 'caucasian-female-young', V); y = 'universal-female-young-averagemuscle-'; skin.target(f, y + 'averageweight', V, 1 - w); skin.target(f, y + 'maxweight', V, w)
     b = np.unique(np.concatenate(quads)); s = C['height'] / np.ptp(V[b, 1]); V = (V - [0, V[b, 1].min(), 0]) * s; k = json.load(open(folder + '/default.mhskel')); J = {n: (V[k['joints'][q['head']]].mean(0), V[k['joints'][q['tail']]].mean(0)) for n, q in k['bones'].items()}
     w = json.load(open(folder + '/default_weights.mhw'))['weights']; W = {}
     for n, l in w.items(): a = np.zeros(len(V)); a[np.array([x[0] for x in l], int)] = [x[1] for x in l]; W[n] = a
@@ -82,6 +84,16 @@ def forearm(C, q):
     return f, el, a
 
 # ---- put together
+def joined(b, part, name, o, d, mk, reach, white, log=print):
+    """one of their own parts on, as one skin"""
+    b0 = dict(b); b, s, i = attach(b0, part, o, d, mk(b['P']), reach); nb = len(b['P']); rim = lambda z, g: sorted([l for l in ringloop(z) if len(l) > 8 and np.median(np.abs((z['P'][l] - o) @ d + g)) < 1e-5], key=lambda l: -len(l)); near = lambda r: np.linalg.norm(r - o, axis=1).max() < .16; lb = rim(s, 0)[0]; la = [l for l in rim(b, .004) if near(b['P'][l])][0]
+    m = join([b, s]); m = zip_rings(m, la, lb + nb, o, d, white, np.ones((len(m['P']), 3)))
+    on = np.r_[mk(b['P']), np.ones(len(s['P']), bool)] & (np.linalg.norm(m['P'] - o, axis=1) < .16); t = np.abs((m['P'] - o) @ d); w = np.where(on, np.clip(1 - t / .016, 0, 1), 0); L = lap(len(w), m['F'])
+    for _ in range(8): m['P'] = m['P'] + (.5 * w)[:, None] * (L @ m['P'])
+    fb = np.isin(np.arange(len(m['P'])), np.unique(m['F'][on[m['F']].all(1)])); m = fair(m, (fb[m['F']] & (np.abs((m['P'] - o) @ d) < .06)[m['F']]).all(1), lambda P: np.abs((P - o) @ d) < .009)
+    w = np.where(on, np.clip(1 - t / .07, 0, 1), 0)
+    for _ in range(45): m['W'] = m['W'] + (.6 * w)[:, None] * (L @ m['W'])
+    log(name, 'moved %.1f mm' % (i['moved'] * 1000), 'girth: own %.1f, the shape before %.1f cm' % tuple(100 * x for x in i['girth'])); return m
 def build(C, src, log=print):
     hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = fit(M, C); b = mesh(Pb, F, W=weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); white = pic.white; parts, joins, maps = {}, [], {}
     nk = C['neck'] - [C['cx'], 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt']))); parts['head'] = dict(hd, P=hd['P'] - [C['cx'], 0, 0], W=np.where(np.arange(len(BN)) == AT['head'], 1., 0.) * np.ones((len(hd['P']), 1))); h = parts['head']; t = smooth(((h['P'] - nk) @ nd) / .05)[:, None]; h['W'] = h['W'] * t + (1 - t) * np.eye(len(BN))[AT['neck']]
@@ -93,14 +105,7 @@ def build(C, src, log=print):
         s = take(rest, ((rest['P'][rest['F']][:, :, 0] * q > .012) & (rest['P'][rest['F']][:, :, 1] < C['cut_leg'] + .03)).all(1)); s = biggest(s); s['tag'][:] = 'leg'; s = denser(s, s['P'][:, 1] > .26, .012, 'leg'); s = relax(s, 30, smooth((s['P'][:, 1] - .28) / .05)); s = level(s, pic, .9 * smooth((s['P'][:, 1] - C['sock_top'] + .01) / .02), tone=C['tone']); s['P'] = s['P'] + C['leg_shift'][q]; W = np.zeros_like(s['W']); y = s['P'][:, 1]; k = smooth((y - C['knee'][1] + .05) / .10); f_ = 1 - smooth((y - C['ankle'][1] + .03) / .06); toe = smooth((s['P'][:, 2] - .07) / .05) * f_; W[:, AT['thigh_' + sd]] = k; W[:, AT['shin_' + sd]] = (1 - k) * (1 - f_); W[:, AT['foot_' + sd]] = (1 - k) * f_ * (1 - toe); W[:, AT['toe_' + sd]] = (1 - k) * f_ * toe; s['W'] = W; parts['leg_' + sd] = s
         joins.append(('leg_' + sd, V3(q * C['knee'][0], C['cut_leg'], C['knee'][2]), -Y, (lambda q: lambda P: (P[:, 0] * q > 0) & (P[:, 1] < C['cut_leg'] + .2) & (P[:, 0] * q < .24))(q), .11))
     for name, o, d, mk, reach in joins:
-        b0 = dict(b); b, s, i = attach(b0, parts[name], o, d, mk(b['P']), reach); nb = len(b['P']); rim = lambda z, g: sorted([l for l in ringloop(z) if len(l) > 8 and np.median(np.abs((z['P'][l] - o) @ d + g)) < 1e-5], key=lambda l: -len(l)); near = lambda r: np.linalg.norm(r - o, axis=1).max() < .16; lb = rim(s, 0)[0]; la = [l for l in rim(b, .004) if near(b['P'][l])][0]
-        m = join([b, s]); m = zip_rings(m, la, lb + nb, o, d, white, np.ones((len(m['P']), 3)))
-        on = np.r_[mk(b['P']), np.ones(len(s['P']), bool)] & (np.linalg.norm(m['P'] - o, axis=1) < .16); t = np.abs((m['P'] - o) @ d); w = np.where(on, np.clip(1 - t / .016, 0, 1), 0); L = lap(len(w), m['F'])
-        for _ in range(8): m['P'] = m['P'] + (.5 * w)[:, None] * (L @ m['P'])
-        fb = np.isin(np.arange(len(m['P'])), np.unique(m['F'][on[m['F']].all(1)])); m = fair(m, (fb[m['F']] & (np.abs((m['P'] - o) @ d) < .06)[m['F']]).all(1), lambda P: np.abs((P - o) @ d) < .009)
-        w = np.where(on, np.clip(1 - t / .07, 0, 1), 0)
-        for _ in range(45): m['W'] = m['W'] + (.6 * w)[:, None] * (L @ m['W'])
-        b = m; log(name, 'moved %.1f mm' % (i['moved'] * 1000), 'girth: own %.1f, the shape before %.1f cm' % tuple(100 * x for x in i['girth']))
+        b = joined(b, parts[name], name, o, d, mk, reach, white, log)
     new = np.isin(b['tag'], NEW); b['uv'][new] = white; return b, dict(maps=maps, joins={n: (o, d) for n, o, d, *_ in joins}, elbow=el, arm=a)
 def biggest(m): l = skin.pieces(len(m['P']), m['F'])[m['F'][:, 0]]; return take(m, l == np.argmax(np.bincount(l)))
 def hand(m, C, q, sd):
@@ -195,9 +200,9 @@ def painted(m, P, C, pic):
     for i in range(14): n += np.sin(P @ kk[i] + ph[i])
     a = 1 - .60 * (1 - ao); f = np.stack([a ** .75, a ** 1.10, a ** 1.18], 1) * (1 + .055 * cv)[:, None] * (1 + warm[:, None] * [.05, -.085, -.095]) * (1 + .006 * n[:, None] * [.6, 1.2, 1.3]) * 1.02; f = 1 + share[:, None] * (f - 1); col = base * f / MEAN; m['col'][oldf] *= f[m['F'][oldf]]; legs = new & (P[m['F']][:, :, 1].mean(1) - low < hy - .02) & (m['W'][m['F']][:, :, ARMCOLS].sum((1, 2)) < 1.5)
     m['col'][new] = col[m['F'][new]]; tiled(m, P, new & ~legs, pic, 0); tiled(m, P, legs, pic, 1); cl = np.isin(m['tag'], ['trunks', 'hem']); m['col'][cl] = (C['cloth'] / MEAN * ((1 - .75 * (1 - ao)) * (1 + .07 * cv))[:, None])[m['F'][cl]]; tiled(m, P, cl, pic, 2); return m
-def trunks(m, P, C, thick=.0022):
+def trunks(m, P, C, thick=.0022, f=None):
     """one plain short pair of trunks, from just under the waist to the top of the thigh, a cloth's thickness proud of the skin, with a turned hem"""
-    y = P[:, 1] - P[:, 1].min(); hy = C['hip'][1]; arm = m['W'][:, ARMCOLS].sum(1); f = hy + C['trunks'][0] - .012 * smooth(P[:, 2] / .10) - y; f = np.minimum(f, y - (hy - C['trunks'][1] + .008 * smooth((np.abs(P[:, 0]) - .06) / .12))); isb = np.isin(np.arange(len(P)), np.unique(m['F'][m['tag'] == 'body'])); f = np.where(isb & (arm < .3), f, -1.); m = dict(m, P=P.copy()); m, f = split(m, f, .15); F = m['F']; on = (f[F].sum(1) > 0) & (m['tag'] == 'body'); m['tag'][on] = 'trunks'; P = m['P']; N = facing(m, P); vs = np.unique(F[on]); edge = np.intersect1d(vs, np.unique(F[~on])); inn = np.setdiff1d(vs, edge); P2 = P.copy(); P2[inn] += N[inn] * thick; n = len(P); mp = np.arange(n); mp[edge] = n + np.arange(len(edge)); F = F.copy(); F[on] = mp[F[on]]; top = P[edge] + N[edge] * thick
+    own = f; y = P[:, 1] - P[:, 1].min(); hy = C['hip'][1]; arm = m['W'][:, ARMCOLS].sum(1); top_, leg_ = C.get('trunks', (0., 0.)); f = hy + top_ - .012 * smooth(P[:, 2] / .10) - y; f = np.minimum(f, y - (hy - leg_ + .008 * smooth((np.abs(P[:, 0]) - .06) / .12))); isb = np.isin(np.arange(len(P)), np.unique(m['F'][m['tag'] == 'body'])); f = np.where(isb & (arm < .3), f, -1.) if own is None else np.where(isb, own, -1.); m = dict(m, P=P.copy()); m, f = split(m, f, .15); F = m['F']; on = (f[F].sum(1) > 0) & (m['tag'] == 'body'); m['tag'][on] = 'trunks'; P = m['P']; N = facing(m, P); vs = np.unique(F[on]); edge = np.intersect1d(vs, np.unique(F[~on])); inn = np.setdiff1d(vs, edge); P2 = P.copy(); P2[inn] += N[inn] * thick; n = len(P); mp = np.arange(n); mp[edge] = n + np.arange(len(edge)); F = F.copy(); F[on] = mp[F[on]]; top = P[edge] + N[edge] * thick
     D = np.r_[m['F'][on][:, [0, 1]], m['F'][on][:, [1, 2]], m['F'][on][:, [2, 0]]]; e = D[np.isin(D, edge).all(1)]; u, inv, c = np.unique(np.sort(e, 1), axis=0, return_inverse=True, return_counts=True); e = e[c[inv.ravel()] == 1]; band = np.array([[a, b, mp[b]] for a, b in e] + [[a, mp[b], mp[a]] for a, b in e]); k = len(band); z = lambda s, x: np.r_[s, np.tile(x, (k, 3, 1))]
     return dict(P=np.r_[P2, top], F=np.r_[F, band], uv=z(m['uv'], [0, 0]), col=z(m['col'], [1, 1, 1]), W=np.r_[m['W'], m['W'][edge]], tag=np.r_[m['tag'], np.array(['hem'] * k, object)])
 def closed(m, pic): return fill(m, pic.white, colours(m, pic))[0]

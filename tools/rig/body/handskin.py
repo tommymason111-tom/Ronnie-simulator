@@ -13,16 +13,21 @@ def tint(C):
 def before(T): g = (T @ [.3, .59, .11])[..., None]; return (g + (T - g) / CALM) / HUE      # (what tint() makes T from)
 class Hands:
     def __init__(s, w, sf, sharp=2., skin_=None):      # (skin_: somebody else's own tone, in their own picture's colours; none: the photo's, which tint() brings it to)
-        s.SKIN, s.un = (SKIN, before) if skin_ is None else (skin_, lambda T: T); s.sf, s.sharp = sf, sharp; m = w['m']; s.X = w['hand']['made'].copy(); BN = w['BN']; s.side = np.where(s.X[:, 0] > 0, 1., -1.); s.N = skin.normals(s.X, m['F']); mm = np.c_[s.side, np.ones((len(s.X), 2))]; s.X, s.N = s.X * mm, s.N * mm; jt = sf.jt; s.arm = m['W'][:, w['I']['armcols']].sum(1); s.hand = m['W'][:, [i for i, b in enumerate(BN) if b.startswith(('hand', *H.ALL))]].sum(1)
-        S_, E = w['hand']['shoulder'], jt['forearm']; W = jt['hand']; t1 = (s.X - S_) @ unit(E - S_) / H.UP; t2 = (s.X - E) @ unit(W - E) / H.FORE; s.down = np.where(t2 > 0, np.maximum(1 + t2, t1), t1); s.tone = smooth((s.down - .30) / .75) * smooth(s.arm / .8)      # (0 at the shoulder: the body's tone; his arm's own from the elbow on)
+        s.soft, s.ink = 1., None; s.SKIN, s.un = (SKIN, before) if skin_ is None else (skin_, lambda T: T); s.sf, s.sharp = sf, sharp; m = w['m']; s.X = w['hand']['made'].copy(); BN = w['BN']; s.side = np.where(s.X[:, 0] > 0, 1., -1.); s.N = skin.normals(s.X, m['F']); mm = np.c_[s.side, np.ones((len(s.X), 2))]; s.X, s.N = s.X * mm, s.N * mm; jt = sf.jt; s.arm = m['W'][:, w['I']['armcols']].sum(1); s.hand = m['W'][:, [i for i, b in enumerate(BN) if b.startswith(('hand', *H.ALL))]].sum(1)
+        S_, E = w['hand']['shoulder'], jt['forearm']; W = jt['hand']; s.S_, s.E_, s.W_ = S_, E, W; t1 = (s.X - S_) @ unit(E - S_) / H.UP; t2 = (s.X - E) @ unit(W - E) / H.FORE; s.down = np.where(t2 > 0, np.maximum(1 + t2, t1), t1); s.tone = smooth((s.down - .30) / .75) * smooth(s.arm / .8)      # (0 at the shoulder: the body's tone; his arm's own from the elbow on)
         up = np.zeros((len(s.X), 3)) + sf.back
         for f in H.ALL:
             for i in (1, 2, 3): k = m['W'][:, [BN.index(f'{f}_0{i}_{q}') for q in 'lr'] + [BN.index(f'{f}_j{i}_{q}') for q in 'lr']].sum(1); up += k[:, None] * (sf.nail_up(f, i) - sf.back) if f != 'thumb' or i > 1 else 0
         g = (s.N * up).sum(1) / np.linalg.norm(up, axis=1); L = lap(len(g), m['F'])
         for _ in range(4): g = g + .5 * (L @ g)
         s.over = g; s.m = m
+    def round_(s, X, down):
+        """how far round the arm each place is, degrees: 0 the front, 90 the outside"""
+        o = np.zeros(len(X))
+        for on, a, b in ((down <= 1, s.S_, s.E_), (down > 1, s.E_, s.W_)): d = unit(b - a); e1 = unit(V3(0, 0, 1) - d * d[2]); e2 = np.cross(e1, d); e2 = e2 if e2[0] > 0 else -e2; r = X[on] - a; o[on] = np.degrees(np.arctan2(r @ e2, r @ e1))
+        return o
     def open(s, ao, m): return np.where(s.hand > .3, 1 - (1 - ao) * .35, ao)      # (he opens and shuts it: little of the shade between the fingers is painted on)
-    def grain(s, amp): return amp * (1 - .38 * smooth(s.arm / .8)) * (1 - .15 * s.hand)      # (his real forearm is smoother than his calf)
+    def grain(s, amp): return amp * s.soft * (1 - .38 * smooth(s.arm / .8)) * (1 - .15 * s.hand)      # (his real forearm is smoother than his calf)
     def pieces(s, part, ix, m):
         F = m['F'][ix]; h = m['tag'][ix] == 'hand'; back = s.over[F].mean(1) > -.05; part = part.copy()
         for q, k in ((1, 5), (-1, 7)):
@@ -35,7 +40,9 @@ class Hands:
         """syn: what's painted at each dot so far, before tint(). -> (the same with his arm's own colour and drawing, how far it stands out)"""
         k = np.where(s.arm[F[t]].max(1) > .05)[0]; f, b = F[t[k]], bc[k]; mix = lambda a: np.einsum('ij,ij...->i...', b, a[f]); X, N, tone, down = mix(s.X), unit(mix(s.N)), mix(s.tone), mix(s.down); up = np.zeros(len(syn)); out = syn.copy()
         r = np.log(s.un(s.SKIN) / s.body)[None] * tone[:, None]; c = out[k] * np.exp(r); far = down > 1.2; d, m_, n, wh = s.sf.fine(X[far], N[far], None); c[far] *= m_; q = s.un(s.SKIN * ([1.09, 1.12, 1.15] + wh[:, None] * [.10, .26, .32])) * np.exp(.35 * np.log(np.clip(c[far] / s.un(s.SKIN), .3, 3))); c[far] = c[far] * (1 - n[:, None]) + q * n[:, None]; out[k] = c; u = np.zeros(len(k)); u[far] = d * RELIEF; up[k] = u
-        f_ = sum(a * noise(X, wv, 70 + i) for i, (wv, a) in enumerate(((.024, .30), (.012, .34), (.0062, .30), (.0031, .24), (.0016, .16)))); out[k] *= np.exp(smooth((down - .4) / .5)[:, None] * (f_ * .075 - .02)[:, None] * [.75, 1.05, 1.1]); return out, up      # (the soft mottling the approved picture had)
+        f_ = sum(a * noise(X, wv, 70 + i) for i, (wv, a) in enumerate(((.024, .30), (.012, .34), (.0062, .30), (.0031, .24), (.0016, .16)))); out[k] *= np.exp(smooth((down - .4) / .5)[:, None] * (f_ * .075 - .02)[:, None] * [.75, 1.05, 1.1])
+        if s.ink is not None: out[k] *= np.exp(-s.ink(mix(s.side), down, s.round_(X, down)))[:, None] ** [.92, 1.05, 1.]      # (their own tattoos)
+        return out, up      # (the soft mottling the approved picture had)
 def body_tone(m, Q, pic, BN):
     """his one tone, read from his own arms and legs as they were (so the trunk keeps its colour with new arms on)"""
     import bake; from body import along_skin, colours

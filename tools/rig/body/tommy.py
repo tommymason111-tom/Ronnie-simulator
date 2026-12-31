@@ -16,13 +16,14 @@ CURL = dict(index=(16, 28, 17), middle=(20, 33, 20), ring=(24, 36, 22), little=(
 RELAXED = {side: dict(forearm=dict(roll=roll), wrist=wrist, thumb=th, **{f: dict(spread=SPREAD[f][0], turn=SPREAD[f][1], knuckle=a + more, middle=b + more, end=c + more) for f, (a, b, c) in CURL.items()}) for side, roll, wrist, th, more in (('left', 14, dict(bend=4, side=7), dict(out=35, forward=22, turn=80, knuckle=16, end=16), 0), ('right', 18, dict(bend=6, side=5), dict(out=34, forward=23, turn=82, knuckle=18, end=13), 1))}
 # how much higher the line over his shoulders goes (how far out: how much, in m), to sit under the original's shirt: 1.3 cm of cloth (measured on arms100, dressed), and the shirt's own lumps left out
 LIFT = B.Pch([0, .055, .075, .10, .13, .16, .18, .20, .215, .235, .5], [0, 0, .009, .0155, .020, .018, .013, .009, .0065, 0, 0])
-def shoulders(w):
+def lifted(m, Q, LIFT=LIFT, foot=1.235, rise=.155, front=None):
     """his shoulders as high and square as the original's: everything over the armpits goes up by its share, neck, head and joints where they were"""
     from scipy.spatial import cKDTree
-    m, Q = w['m'], w['Q'].copy(); at = stood(w); low = Q[:, 1].min(); y, x = Q[:, 1] - low, np.abs(Q[:, 0]); hd = np.unique(m['F'][m['tag'] == 'head']); off = smooth(cKDTree(Q[hd]).query(Q)[0] / .035); out = smooth((x - .15) / .05); w_ = smooth((y - (1.235 - .02 * out)) / (.155 - .02 * out)) * off; Q[:, 1] += LIFT(np.clip(x, 0, .49)) * w_
-    L = lap(len(Q), m['F']); k = (.5 * smooth(LIFT(np.clip(x, 0, .49)) / .006) * smooth((y - 1.25) / .08) * off)[:, None]
+    Q = Q.copy(); low = Q[:, 1].min(); y, x = Q[:, 1] - low, np.abs(Q[:, 0]); hd = np.unique(m['F'][m['tag'] == 'head']); off = smooth(cKDTree(Q[hd]).query(Q)[0] / .035); out = smooth((x - .15) / .05); w_ = smooth((y - (foot - .02 * out)) / (rise - .02 * out)) * off * (1 if front is None else 1 - smooth((Q[:, 2] - front) / .075)); Q[:, 1] += LIFT(np.clip(x, 0, .49)) * w_
+    L = lap(len(Q), m['F']); k = (.5 * smooth(LIFT(np.clip(x, 0, .49)) / .006) * smooth((y - foot - .015) / .08) * off * (1 if front is None else 1 - smooth((Q[:, 2] - front) / .075)))[:, None]
     for _ in range(6): Q += k * (L @ Q); Q -= 1.04 * k * (L @ Q)
-    return rebound(w, Q, at)
+    return Q
+def shoulders(w): return rebound(w, lifted(w['m'], w['Q']), stood(w))
 def armed(w, MHF):
     """w with his new arms on, standing, as one skin; and what the painter needs to know of them"""
     A = H.shaper(); s = H.source(MHF); A.source = lambda: s; at = stood(w); BN, m = w['BN'], w['m']; ix = {b: i for i, b in enumerate(BN)}; hx = unit(np.cross(at['forearm_l'] - at['upperarm_l'], at['hand_l'] - at['forearm_l'])); (P1, P2), _, W, jt, _ = A.place({k: at[k] for k in ('upperarm_l', 'forearm_l', 'hand_l')}, hx, H.UP, H.FORE, H.HAND)
