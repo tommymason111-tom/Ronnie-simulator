@@ -125,6 +125,14 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 
 (with a photo of himself standing with a drink; never commit it) "This is the picture to judge his body type and proportions from"
 
-- The photo's camera worked out from what's seen of him (about 3 m away, 1.6 m up, looking 14 degrees down; `likephoto.py`, `cam.py`), then the body stood the same way in it. His height, shoulders, hips, knees and body width land where they are in the photo. **The arms don't: the model's upper arm is 19.3 cm, his at least 24, about 26.** Forearm about right (21.1, about 22.5), hand a little small (14.3, about 16).
+- The photo's camera worked out from what's seen of him (3.05 m away, 1.29 m up, looking 8 degrees down: the first try said 1.6 m and was wrong), then the body stood the same way in it. His height, shoulders, hips, knees and body width land where they are in the photo. **The arms don't: the model's upper arm is 19.3 cm, his at least 24, about 26.** Forearm about right (21.1, about 22.5), hand a little small (14.3, about 16).
 - So the main body is now `photo`: body 1 (not slimmed) with arms 26 / 22.5 / 16 cm. This replaces "keep the original's arm size" if the owner says yes to the picture (photo, new arms, arms now). Sent, waiting.
 - The original 3D model's arms are short because of how it was made; the other fifteen may be the same. Ask for a photo of each before making their bodies.
+
+"I need the body posed in the exact same way as the photo, keeping proportions etc. keep going until it's perfect, and facing the correct way etc" / "Hand looks big compared to the photo"
+
+- [x] Every joint fitted to the photo, drawn from the photo's own camera (`tools/studio/photo/`). Eyes, mouth, elbow, wrist, fingertips, shoes within about 1 cm. Sheet sent 31 December: photo, model, the model's edge on the photo, the hand close up.
+- **The sizes now (they replace 26 / 22.5 / 16): upper arm 27 cm, forearm 24, hand 0.93 of the MakeHuman (CC0) one.** The hand was 15% too broad and like a mitten: it's a new one with knuckles, nails, faint veins.
+- Calves 10 to 12% thinner; shorts sit 4 cm lower and wider; sleeves wider, to the elbow; the check woven at its real size (13.4 mm); skin less orange.
+- His other arm is behind his mate in the photo: posed by the sleeve, a guess. Head not changed (the game's head is about 6% narrower at the ears). Necklace and sunglasses left off.
+- Not done: these sizes in the walking body and the game's clothes. The picture's clothes are shaped for this one pose. Waiting for the owner's yes.
