@@ -99,3 +99,9 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 - When his clothes go on: the shorts' waistband sits at his belly button (1.00 m), their hems where they were.
 - The other people: their hips came from their clothes the same way. Check each one's hip height against a person of their height before making a body.
 
+
+## The joints, everybody (31 December)
+
+- [x] Legs, feet, backs, fingers, thumbs: `claude/joints-legs` (pushed). Ordinary moves 1,308 faults to 25 (the most by 7 degrees), other people's guns 267 to 0 on the four looked at. Pictures of kicks, crouching and pints sent. Simulated.
+- [ ] Arms, wrists, guns: `claude/joints-arms`.
+- [ ] Before it goes in a release, both together: Aidan's left hand (his thumb's in, but torn skin the old pose hid now shows at its base: that hand's skin needs making again); `grips` (25 holds worked out during play, 9 before: must come down); `floppy` (a fall 4.44 cm through the floor, limit 4, now and then on both); `ronniemodel` (fails, not compared with the live game yet). The only clash between the two branches was `flailPose` in js/character.js: arms from one, legs from the other (done on claude/tommy-emotes).
