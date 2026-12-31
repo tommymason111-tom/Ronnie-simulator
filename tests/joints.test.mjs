@@ -15,13 +15,14 @@
 // JOINTS_WHO=, JOINTS_CLIPS= for others. All sixteen, everything: tools/studio/everybody.mjs and causes.py.
 import fs from 'node:fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
-import { zero, faults, wrung } from './lib/armcheck.mjs';
+import { zero, faults, wrung } from './lib/armcheck.mjs'; import { foodArms } from './lib/foodarms.mjs';
 const MOST = { moves: 0, guns: 0 }, HELD = { moves: 4, guns: 3 }, WRUNG = 30, INTO = 1, LEVEL = { hold: 15, doughnut: 6 }, ROOT = new URL('../', import.meta.url), LIMITS = JSON.parse(fs.readFileSync(new URL('tools/rig/limits.json', ROOT), 'utf8'));
 const WHO = (process.env.JOINTS_WHO || 'connor,chloe,ian,ronnie').split(','), CLIPS = process.env.JOINTS_CLIPS || 'walk,throw,hold:burger,hold:doughnut,hold:apple,emote:sixseven,squad:flail,squad:lounge', GUNS = 'rpg,scotch,brown', WHOLE = !process.env.JOINTS_CLIPS;
 
 export default async function () {
   const C = checker('joints'), J = await import(new URL('js/joints.js', ROOT)), L = J.LIM, t = LIMITS;
   C.ok(L.out === t.shoulder.raise_side.max[1] && L.ahead === t.shoulder.raise_forward.max[1] && L.across === -t.shoulder.raise_side.max[0] && L.behind === -t.shoulder.raise_forward.max[0] && L.rollIn === t.shoulder.roll.max[1] && L.rollOut === -t.shoulder.roll.max[0] && L.rollOutUp === -t.shoulder.roll.out_with_arm_level && L.elbow === t.elbow.bend.max[1] && L.forearm === t.forearm.roll.max[1] && L.back === -t.wrist.bend.max[0] && L.fwd === t.wrist.bend.max[1] && L.little === -t.wrist.side.max[0] && L.thumb === t.wrist.side.max[1], `js/joints.js LIM and tools/rig/limits.json say different things ${JSON.stringify(L)}`);
+  for (const r of await foodArms()) { console.log(`  ${r.who}'s ${r.food} up to the mouth ${r.goes} times, a little different each time: ${r.most.toFixed(0)} degrees off level at the worst`); C.ok(!r.over, `${r.who}'s ${r.food} went over (more than 30 degrees off level in the mouth) ${r.over} times in ${r.goes}, ${r.most.toFixed(0)} degrees at the worst: js/joints.js solveArm`); }
   const b = await launch(); let arms = null;
   try { for (const job of ['moves', 'guns']) {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { try { sessionStorage.setItem('rs_rigall', '1'); } catch (e) {} });      // (every body's skin turned as it's synced)
