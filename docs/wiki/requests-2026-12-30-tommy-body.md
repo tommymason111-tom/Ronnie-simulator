@@ -88,3 +88,14 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 - [ ] The limits on for everybody in the game (needs the owner to see it first: it changes how everyone moves)
 
 **Still to do on Tommy's body before the game (30 Dec):** the owner's pick of shoulders (43, 45 or 47 cm); body colour matched to his own skin, not the face's pink (the body came out more tanned); the knees' skin bends 3 cm below the joint (`tools/studio/walk/knees.py` puts it right in the film's copy only); 124,062 triangles, about twice what the game can use; the walk tried with his clothes on.
+
+## 31 December 2026: the walk's right, the body was too long
+
+"I think the reason Tommy looks strange is torso too long, I was wearing the shorts a bit above my waist like around belly button height maybe. Walking looks good though show me some poses Tommy does and different animations like his 8!emotes in new body rig"
+
+- [x] **The walk is approved** (shown on the first body).
+- [x] His hips 7.5 cm higher (80 to 87.6 cm off the floor; a man his height: about 89), belly button at 1.00 m, crotch 0.69 to 0.76. Height, head, shoulders, arms, knees, feet and every width as before (`tools/rig/body/hips.py`, claude/tommy-body). Picture sent, waiting for the owner's word.
+- [ ] His 8 emotes on that body, filmed, with a sheet of poses (claude/tommy-emotes). MY BALL with shorts and a T-shirt on.
+- When his clothes go on: the shorts' waistband sits at his belly button (1.00 m), their hems where they were.
+- The other people: their hips came from their clothes the same way. Check each one's hip height against a person of their height before making a body.
+
