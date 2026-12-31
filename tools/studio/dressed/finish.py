@@ -26,7 +26,7 @@ def body_shown(man, Q, out, M):
     for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at[far_[0] + k], :, 3], M_[man.at[far_[1] + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - (np.interp((c - o - far[:, None] * d)[:, 0] * q, (-.03, 0, .03), (.02, .045, .10)) if wide else np.where(inner & (not s.get('long')), .010, .035 if s.get('long') else s.get('up', .075))))      # (nor the inside of it, between his arm and his side)
     neck = np.hypot(c[:, 0], c[:, 2] + .02); 
     if 'collar' in s: p, v = s['collar']; return keep | (((c - p) @ v > -.022) & (a < .4) & (c[:, 1] > p[1] - .12))      # (all that's above his collar, and a little inside it)
-    if wide: return keep | (c[:, 1] > 1.45) | ((c[:, 1] > 1.355) & ((neck < .10) | (c[:, 2] > 0) & (c[:, 1] > 1.39)) & (a < .4) & (np.abs(c[:, 0]) < .066))
+    if wide: return keep | (c[:, 1] > 1.45) | ((c[:, 1] > s.get('bare', 1.355)) & ((neck < .10) | (c[:, 2] > 0) & (c[:, 1] > 1.39)) & (a < .4) & (np.abs(c[:, 0]) < .066))
     return keep | (c[:, 1] > 1.40) | ((c[:, 1] > 1.355) & (neck < .10) & (a < .4))
 def outside(man, Q, out):
     """each cloth's faces that look outwards (not a hem's or a front edge's turned-in side, nor the plain part under the overshirt)"""
@@ -58,6 +58,7 @@ def look(man, d, frames):
             if u == 'body': note(n + ', drawn', h[vis[on]], m); note(n + ', all', h, m); h = np.where(vis[on], h, np.nan)      # (skin that isn't drawn needn't be let out for)
             else: note(n, h, m)
             g = np.where(np.isnan(h), 0, np.maximum(h + room, 0)); i = (g > 0) & (top[k][F[j]].max(1) < high)
+            if out['shirt'].get('as_is') and u != 'body': continue      # (an original's own clothes lie over each other as they always did: only he lets them out)
             for c in range(3): np.maximum.at(need[k], F[j[i], c], g[i])
         xa = q['body'][arm]; near_ = cKDTree(q['shirt'][body_f].mean(1)).query(xa, distance_upper_bound=.05)[0] < .05
         if not near_.any(): continue
@@ -89,7 +90,7 @@ def cloth_painted(g, B, man, shown, out):
         uv = np.where((uv < 0).all(2, keepdims=True), [(dx + 12) / w, (dy + 12) / h], uv)
         if 'img' not in o: return uv
         a = (o['sv'] + o['img_at'][:2]) * o['img_at'][2]; a = (a + pl[n]) / [w, h] if n in pl else a / o['img'].shape[1::-1] + [10, 0]; return np.where(np.isnan(a), uv, a)
-    return ims + [enc(i, 93) for i in {id(o['img']): o['img'] for o in out.values() if 'cuts' in o and not o.get('again')}.values()], plain
+    return ims + [q for o in {id(o['img']): o for o in out.values() if 'cuts' in o and not o.get('again')}.values() for q in ([o['jpg'], o['nrm']] if 'jpg' in o else [enc(o['img'], 93)])], plain      # (jpg, nrm: an original's own two pictures, just as they are)
 def write(path, body, man, shown, out, C, M):
     b = open(body, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[28 + n:]; buf = io.BytesIO(); views, accs = [], []; pr = g['meshes'][0]['primitives'][0]['attributes']
     pics, plain = cloth_painted(g, B, man, shown, out)
@@ -109,8 +110,8 @@ def write(path, body, man, shown, out, C, M):
         for on, mt in ((~two, 1), (two, 2)):
             if on.any(): u_, f_ = np.unique(iv[on], return_inverse=True); v_ = v[u_]; pr_.append(prim(C[k].P[v_], N[v_], q[u_, 1:] - [10 * (mt == 2), 0], i[v_], w[v_], f_.reshape(-1, 3), None, mt))
         meshes.append(dict(name=k, primitives=pr_)); tri[k] = len(F)
-    sk = g['skins'][0]; ib = acc(raw(sk['inverseBindMatrices']), 5126, 'MAT4', None); ims = [view(q) for q in pics]; nb = len(g['nodes']); nodes = [dict(q) for q in g['nodes']]; nodes[0] = dict(name='dressed', children=[nb + i for i in range(len(meshes))]); nodes += [dict(name=m['name'], mesh=i, skin=0) for i, m in enumerate(meshes)]; m0 = g['materials'][0]
-    j = dict(asset=dict(version='2.0', generator='tools/studio/dressed'), scene=0, scenes=g['scenes'], nodes=nodes, meshes=meshes, skins=[dict(sk, inverseBindMatrices=ib)], materials=[m0, dict(m0, name='clothes', doubleSided=True, pbrMetallicRoughness=dict(m0['pbrMetallicRoughness'], roughnessFactor=.92)), dict(name='clothes', doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(g['textures'])), metallicFactor=0., roughnessFactor=.92))], textures=g['textures'] + [dict(g['textures'][0], source=len(ims) - 1)], images=[dict(bufferView=v, mimeType='image/jpeg') for v in ims], accessors=accs, bufferViews=views, buffers=[dict(byteLength=buf.tell())])
+    sk = g['skins'][0]; ib = acc(raw(sk['inverseBindMatrices']), 5126, 'MAT4', None); ims = [view(q) for q in pics]; own_ = next((o for o in out.values() if 'jpg' in o), None); nt = len(g['textures']); nb = len(g['nodes']); nodes = [dict(q) for q in g['nodes']]; nodes[0] = dict(name='dressed', children=[nb + i for i in range(len(meshes))]); nodes += [dict(name=m['name'], mesh=i, skin=0) for i, m in enumerate(meshes)]; m0 = g['materials'][0]
+    j = dict(asset=dict(version='2.0', generator='tools/studio/dressed'), scene=0, scenes=g['scenes'], nodes=nodes, meshes=meshes, skins=[dict(sk, inverseBindMatrices=ib)], materials=[m0, dict(m0, name='clothes', doubleSided=True, pbrMetallicRoughness=dict(m0['pbrMetallicRoughness'], roughnessFactor=.92)), dict(name='clothes', doubleSided=True, **(dict(normalTexture=dict(index=nt + 1, scale=own_['bump'])) if own_ else {}), pbrMetallicRoughness=dict(baseColorTexture=dict(index=nt), metallicFactor=0., roughnessFactor=own_['rough'] if own_ else .92))], textures=g['textures'] + ([dict(g['textures'][0], source=len(ims) - 2), dict(g['textures'][0], source=len(ims) - 1)] if own_ else [dict(g['textures'][0], source=len(ims) - 1)]), images=[dict(bufferView=v, mimeType='image/jpeg') for v in ims], accessors=accs, bufferViews=views, buffers=[dict(byteLength=buf.tell())])
     if 'samplers' in g: j['samplers'] = g['samplers']
     js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); d = buf.getvalue(); open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(d)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(d), b'BIN\0') + d); return tri
 def posed(src, dst, man, M):
