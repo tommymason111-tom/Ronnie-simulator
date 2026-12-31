@@ -35,6 +35,17 @@
 | 29 | One finger pushed too far round a thing | knuckle 100 (limit 90): Aidan, lobby: peanut; finger end joint 85 (limit 80): Aidan, lobby: peanut; middle joint 110 (limit 105): Ronnie, lobby: crumb | 5: Aidan, Chloe, Ian, Ronnie, Tommy | 6: lobby: peanut, lobby: crumb, holding: burger, eat your greens, middle finger ... | 2.4 s (59% of the move) |
 | 30 | Straight arms and legs a few degrees past straight | elbow bend -10 (limit 0): Ben, backflip; knee bend -7 (limit 0): Alfie, having a tantrum; leg turned 50 (limit 45): Noah, standing, looking about | 15 people | 43: backflip, singing, having a tantrum, middle finger, one day older ... | 0.6 s (25% of the move) |
 
+## The arms since (`js/joints.js`, 31 December, branch claude/joints-arms: not live yet)
+
+The same moves, all sixteen, in the game: 5,932 arm faults before, 89 now (76 to 90 from one capture to the next; the counts above are from before it). Causes 6, 7, 10, 11, 14, 27 and 30 (arms) are down to 38 between them, 30 of those a gun hand's forearm a few degrees over.
+
+Still over, and why:
+- Emotes, idles and the squad (43): Ben's turkey and waiter, Harry's date (a few degrees, for a second or two), Chloe's ears (0.4 s as her arms go past), Ronnie's loco. Their poses want a turn an arm can't make; each needs its own pose changed.
+- Ronnie's fridge: the cheese goes from shelf to mouth to gone in under half a second, quicker than an arm turns over, so it swings past his face. It needs longer, or another hold.
+- The arm folded flat to the face (5) and lifted too far (3): a tenth of a second or two each, on the way.
+- Palm-up food (burger, hot dog, taco) is carried about 20 degrees off level: a forearm turns 80, not 90. A doughnut can be bitten icing down.
+- Arms in their own body: fewer than before (over 4 cm in, 6.4% of pictures, was 12.3%), and the pass puts one in that was clear in 0.56% (Ian's and Noah's burgers going up, the front hand on a gun at a sprint).
+
 ## Why, as far as I can tell, and where
 
 1. **The upper arm lifted too far across or behind.** The elbow is pushed towards a hint direction with no limit on the shoulder. Code: js/emotekit/alfie.js (topbins, tattoo), chloe.js (ears), harry.js (spike), ben.js, ethan.js (fifa), lewis.js (tall).
@@ -72,5 +83,5 @@
 
 - Known bends put on all sixteen and read back: within 1.3 degrees from the bones for elbow, knee, wrist, forearm, ankle, fingers and thumb. Read from the skin alone: within 3 degrees for elbow and knee, 5 for Chloe's wrist, 2.4 for everybody else's.
 - Not trusted, and left out here (`trust: false` in all.json): the first two joints of Aidan's right thumb, Alfie's left and right thumbs, Connor's right thumb, Dylan's right thumb, Ethan's left and right thumbs, Ian's left thumb, Lewis's left thumb. Their thumb's knuckle joint is in the wrong place in the model. Aidan's right one is past the end of his thumb.
-- The table looks tight in one place: an upper arm held out at shoulder height turns out about 100 degrees on a real person; the table stops at 70. Those are left out here (`tight: true`).
+- An upper arm turns out further the higher it's held: 70 degrees hanging, 100 at shoulder height (`out_with_arm_level` in the table).
 - Not in the game to measure: jumping and landing for other players (their bodies never leave the floor). The five-a-side header is the jump and landing measured here. First-person hands and falls weren't measured.

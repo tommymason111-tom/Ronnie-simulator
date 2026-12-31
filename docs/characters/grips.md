@@ -160,7 +160,8 @@ it curls short of the thing; "tuck": it folds into the palm; "extend": it stays 
   the forearm level in front, hardly swinging (`carry` in `js/gait.js`), so the wrist stays nearly straight; with the
   arm left swinging, keeping the glass upright bent the wrist further sideways than a wrist goes.
 - **Eating and drinking**: the hand lifts it to the mouth; a drink tips at the lips, food turns its bitten side to
-  them (`biteSide` in `js/foods.js`).
+  them (`biteSide` in `js/foods.js`). For everybody else, the bitten end or the glass's rim is put at the mouth itself, from the
+  hand's own side, the elbow wherever an arm can have it (`freeTurn` in `js/grips.js`, then `js/joints.js`).
 - **Everyone**: the squad, punters, remote players, Date Night's cameras, Run the Pub, the BBQ. Old bodies
   (`sessionStorage rs_rig = '0'`, no finger bones) get the simple version: palm turned to the thing, fingers curled by
   the hold's amount, the thing against the palm.
