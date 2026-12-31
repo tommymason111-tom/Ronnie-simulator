@@ -44,8 +44,8 @@ def shoe(rest, pic, C, q, sd):
     # (where the shoe's white stops, going up, all round the ankle)
     up = np.array([seen(c0 + [0, y, 0], d, s, pic) for y in ys]); white = (up[:, :, 0] < 1.35 * up[:, :, 2]) & (up[:, :, 2] < 1.30 * up[:, :, 0])
     for a in range(len(th)): bad = np.where(~white[:-2, a] & ~white[1:-1, a] & ~white[2:, a])[0]; top[a] = ys[bad[0]] if len(bad) else ys[-1]
-    from scipy.ndimage import gaussian_filter1d, median_filter; top = gaussian_filter1d(median_filter(top, 5, mode='wrap'), 1.6, mode='wrap') - .003; print('shoe', sd, 'top edge at the outside, front, inside, back, cm:', np.round(100 * top[[0, 18, 36, 54]], 1)); line = lambda P: np.interp(an(P), np.r_[th, 360.], np.r_[top, top[0]])
-    s = denser(s, np.abs(s['P'][:, 1] - line(s['P'])) < .018, .005, 'leg'); f = line(s['P']) - s['P'][:, 1]; far = np.hypot(s['P'][:, 0] - c0[0], s['P'][:, 2] - c0[2]) > .075; f = np.where(far & (s['P'][:, 1] < .11), np.maximum(f, .01), f)
+    from scipy.ndimage import gaussian_filter1d, median_filter; top = gaussian_filter1d(median_filter(top, 5, mode='wrap'), 1.6, mode='wrap') - .003; top = Pch([-90, 0, 90, 180, 270, 360, 450], [C['shoe_top'][i % 4] for i in (3, 0, 1, 2, 3, 0, 1)])(th) if 'shoe_top' in C else top; print('shoe', sd, 'top edge at the outside, front, inside, back, cm:', np.round(100 * top[[0, 18, 36, 54]], 1)); line = lambda P: np.interp(an(P), np.r_[th, 360.], np.r_[top, top[0]])
+    s = denser(s, np.abs(s['P'][:, 1] - line(s['P'])) < .018, .005, 'leg'); f = line(s['P']) - s['P'][:, 1]; far = np.hypot(s['P'][:, 0] - c0[0], s['P'][:, 2] - c0[2]) > .075; far &= 'shoe_top' not in C; f = np.where(far & (s['P'][:, 1] < .11), np.maximum(f, .01), f)
     s, f = split(s, f, .10); s = W2.biggest(take(s, (f[s['F']].sum(1) > 0))); F = s['F']; E = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]; ec, inv, n = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True); B = E[n[inv.ravel()] == 1]; loops = sorted(ringloop(s), key=len); l = np.array(loops[-1]); B = B[np.isin(B, l).all(1)]; P = s['P']; c = P[l].mean(0); W = None
     # (its top edge evened: a hem, not a row of teeth)
     nx = {a: b for a, b in B}; o = [l[0]]
@@ -53,10 +53,10 @@ def shoe(rest, pic, C, q, sd):
     o = np.array(o); r = P[o].copy()
     for _ in range(12): r = r + .5 * ((np.roll(r, 1, 0) + np.roll(r, -1, 0)) / 2 - r)
     P[o] = r; rings = [o]; N = len(P); new = []; add = []
-    for f_, d in ((.95, -.002), (.88, -.012), (.74, -.032)): v = c + (r - c) * [f_, 0, f_]; v[:, 1] = r[:, 1] + d; new.append(v); rings.append(N + np.arange(len(o))); N += len(o)
+    for f_, d in C.get('shoe_in', ((.95, -.002), (.88, -.012), (.74, -.032))): v = c + (r - c) * [f_, 0, f_]; v[:, 1] = r[:, 1] + d; new.append(v); rings.append(N + np.arange(len(o))); N += len(o)
     for a, b in zip(rings[:-1], rings[1:]):
         for i in range(len(o)): j = (i + 1) % len(o); add += [[a[j], a[i], b[i]], [a[j], b[i], b[j]]]
-    F2 = np.array(add); z = lambda s_, v: np.r_[s_, np.broadcast_to(v, (len(F2), 3, np.shape(v)[-1]))]; s = dict(P=np.r_[P, np.concatenate(new)], F=np.r_[F, F2], uv=z(s['uv'], pic.white), col=z(s['col'], V3(.52, .52, .55)), W=None, tag=np.array(['shoe'] * (len(F) + len(F2)), object)); p = s['P'].copy(); p[:, 0] *= q
+    F2 = np.array(add); z = lambda s_, v: np.r_[s_, np.broadcast_to(v, (len(F2), 3, np.shape(v)[-1]))]; s = dict(P=np.r_[P, np.concatenate(new)], F=np.r_[F, F2], uv=z(s['uv'], pic.white), col=z(s['col'], C.get('shoe_inside', V3(.52, .52, .55))), W=None, tag=np.array(['shoe'] * (len(F) + len(F2)), object)); p = s['P'].copy(); p[:, 0] *= q
     W = np.zeros((len(p), len(W2.BN))); toe = smooth((p[:, 2] - C['ball']) / .05); W[:, W2.AT['foot_' + sd]] = 1 - toe; W[:, W2.AT['toe_' + sd]] = toe; return dict(s, W=W), r[:, 1].min()
 def taut(b, P, on, n, front=None):
     """cloth over it: drawn straight over every hollow (it only moves outwards), then evened"""
@@ -114,6 +114,13 @@ def wear(b, Q, C, I):
     y = Q[:, 1] - Q[:, 1].min(); arm = b['W'][:, W2.ARMCOLS].sum(1); L = lap(len(Q), b['F'][b['tag'] == 'body']); o, d = I['joins']['head']
     for _ in range(70): arm = arm + .5 * (L @ arm)
     return np.minimum.reduce([np.maximum(-((Q - o) @ d) - C['neckline'], np.hypot(Q[:, 0] - o[0], Q[:, 2] - o[2]) - .078), y - C['hem'], (.40 - arm) * .10])
+def ordinary(C, src, log=print):
+    """long trousers and loose clothes (people.py: long=True): an ordinary body of their height and build, whole, between their own head and neck and their own shoes; its own arms till the approved ones go on. Below the knee it wears a dark sock"""
+    hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); b['uv'][:] = pic.white; cx = C['cx']; nk = C['neck'] - [cx, 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt'])))
+    h = dict(hd, P=hd['P'] - [cx, 0, 0], W=np.where(np.arange(len(W2.BN)) == W2.AT['head'], 1., 0.) * np.ones((len(hd['P']), 1))); t = smooth(((h['P'] - nk) @ nd) / .05)[:, None]; h['W'] = h['W'] * t + (1 - t) * np.eye(len(W2.BN))[W2.AT['neck']]
+    b = W2.joined(b, h, 'head', nk, nd, lambda P: (P[:, 1] > C['shoulder'][1] + .05) & (np.abs(P[:, 0]) < .125), .075, pic.white, log); b = keep_side(b, b['P'][:, 1] - C['cut_leg']); c = b['P'][b['F']].mean(1); sock = (c[:, 1] < C['sock_top']) & (b['tag'] == 'body'); b['tag'][sock] = 'sock'; b['col'][sock] = C.get('sock', V3(.030, .030, .034)); maps, parts = {}, [b]
+    for sd, q in (('l', 1), ('r', -1)): maps[sd], el, a = W2.forearm(C, q); s, lo = shoe(rest, pic, C, q, sd); s['P'] = s['P'] + C.get('shoe_shift', V3(0, 0, 0)) * [q, 1, 1] - [cx, 0, 0]; parts.append(s); log('shoe', sd, len(s['F']), 'triangles, its top edge lowest at', round(100 * lo, 1))
+    return join(parts), dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a)
 def build(C, src, log=print):
     hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); u = np.unique(F); wa = wa[u]; b = take(b, np.ones(len(F), bool)); arms = b['W'][:, W2.ARMCOLS].sum(1); b = through(b, arms, C)
     # (smooth from the first: chest, back, waist and hips are cloth)
