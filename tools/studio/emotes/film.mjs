@@ -15,7 +15,7 @@ export const SHOTS = {
   help: [[-.4, 4.8, V(12)]],
   broccoli: [[-.4, 2.6, V(16)], [2.6, 5.0, V(42)]] };
 // (SET=four: the four everyone has, one shot each and shorter, for several people side by side: four.sh)
-if (process.env.SET === 'four') Object.assign(SHOTS, { finger: [[-.5, 4.1, V(12, 4.9, .95)]], griddy: [[-.4, 4.6, V(-16, 5.3, .93)]], sixseven: [[-.4, 4.2, V(10, 4.9, .95)]], backflip: [[-.4, 2.9, V(72, 6.3, 1.16)]] });
+if (process.env.SET === 'four') Object.assign(SHOTS, { finger: [[-.3, 4.3, V(12, 4.9, .95)]], griddy: [[-.4, 4.6, V(-16, 5.3, .93)]], sixseven: [[-.4, 4.2, V(10, 4.9, .95)]], backflip: [[-.3, 3.1, V(72, 6.3, 1.16)]] });
 // the sheet: each one's best moment, then a plain pose or two
 export const POSES = [['finger', 1.9, V(12, 4.4, .87)], ['griddy', 3.6, V(-34, 4.55, .85)], ['sixseven', 1.6, V(14, 4.4, .87)], ['backflip', .8, V(66, 5.1, 1.1)], ['ball', 2.48, V(14, 4.6, .93)], ['older', 3.63, V(14, 4.4, .87)], ['help', 1.8, V(8, 4.55, .92)], ['broccoli', 2.9, V(28, 4.4, .87)]];
 if (process.argv[1].endsWith('film.mjs')) {

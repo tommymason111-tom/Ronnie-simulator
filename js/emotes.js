@@ -36,10 +36,10 @@ import * as ALFIE from './emotekit/alfie.js';      // (Alfie's emotes)
 import * as JOE from './emotekit/joe.js';      // (Joe's emotes)
 
 export const EMOTES = [
-  { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.75 },
+  { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 4.1 },
   { id: 'griddy', name: 'THE GRIDDY', icon: '\uE07A', dur: 6.5 },
   { id: 'sixseven', name: 'SIX SEVEN', icon: '\uE07B', dur: 4.0 },
-  { id: 'backflip', name: 'BACKFLIP', icon: '\uE07A', dur: 2.6 },
+  { id: 'backflip', name: 'BACKFLIP', icon: '\uE07A', dur: 3.0 },
 ];
 // each character's own emotes
 export const CHAR_EMOTES = {

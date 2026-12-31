@@ -2,7 +2,7 @@
 #   python3 tools/anim/flip.py <87_04.bvh> js/emotekit/flipdata.js
 # In turns and leg lengths, facing +z, left +x, 30 pictures a second, so js/emotekit/moves.js can put it on anybody. The file says 120 pictures a second,
 # but his weight falls at 9.8 m/s2 only if it's 60: that's its real speed. What's changed from the recording: he comes down where he went up (it drifts back most of a
-# metre: what's taken off grows evenly, so gravity still has him), he tucks tighter, he lands with his back half as folded and sits deeper into it, his feet stay put on the floor, and both sides are led a little towards each other.
+# metre: what's taken off grows evenly, so gravity still has him), he tucks tighter, he lands with his back a third as folded and sits deeper into it, his feet stay put on the floor, and both sides are led a little towards each other.
 import sys, numpy as np; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)) + '/../studio/walk')
 from take import read, smooth, smooth_rot, axis, unit, SIDE, Ro
 from tracks import mix, ease, MIR
@@ -32,7 +32,7 @@ tuck = 1 - .24 * ease((f - OFF - 6) / 9) * (1 - ease((f - (ON - 17)) / 12)); lif
 ank = {s: hp + lift[s] + [0, H0[1], 0] for s in 'LR'}; flat_y = np.mean([r['ank' + s][st, 1].mean() for s in 'LR']); spread = np.mean([abs(r['ank' + s] - mid)[st, 0].mean() for s in 'LR'])
 for s, q in (('L', 1), ('R', -1)): ank[s] = ank[s] - [q * spread, flat_y, 0]
 # ---- the landing: less folded over, and from there straight up to a stand (the recorded man hops back a step)
-up = ease((f - (ON + 7)) / 30.); eye = np.tile(np.eye(3), (n, 1, 1)); less = ease((f - (ON - 6)) / 10.) * .5
+up = ease((f - (ON + 7)) / 30.); eye = np.tile(np.eye(3), (n, 1, 1)); less = ease((f - (ON - 9)) / 12.) * .68
 for k, w in (('pelvis', less), ('chest', less), ('head', less * 1.6)): r[k] = mix(mix(r[k], eye, w), eye, ease((f - (ON + (7 if k == 'pelvis' else 9 if k == 'chest' else 6))) / 30.))
 hp = hp * (1 - up)[:, None]; hp[:, 2] += .05 * less / .5 * (1 - up); hp[:, 1] -= .09 * ease((f - ON) / 7) * (1 - up)      # (sat a little deeper into it)
 for s in 'LR':      # (an arm goes about 50 degrees behind a back, not the 70 his bones say as he winds up: eased in, the forearm with it)
