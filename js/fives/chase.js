@@ -27,7 +27,7 @@ export class Chase {
         this.sx += (bx - this.sx) * (1 - exp(-h / 0.1)); this.sz += (bz - this.sz) * (1 - exp(-h / 0.1)); this.vz += (K * (tz - this.fz) + D * (this.sz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (this.sx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
     }
     // (you, or whoever's next to it, a long way from it: pulled back a bit, so they're all in the picture)
-    const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.4 - 3.4 - 5 * wide), 0, 7); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
+    const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.55 - 3.2 - 5.2 * wide), 0, 7); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
     const back = 12.2 + 0.6 * wide + this.out * 0.5, up = 8.9 - 1.9 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
     this.p.x = this.l.x = x; this.p.y = up + over * 0.42; this.p.z = z; this.l.y = 0.5; this.l.z = this.fz + A * 2.3; this.fov = 52 - 9 * wide; this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
   }
@@ -36,8 +36,8 @@ export class Chase {
     const bx = clamp(b.vx || 0, -14, 14), bz = clamp(b.vz || 0, -16, 16), K = TV.k, D = 2 * sqrt(K), go = b.owner >= 0 ? (b.owner >= SIDE ? 1 : -1) * 1.6 : 0; if (this.first) this.lead = go; else this.lead += (go - this.lead) * (1 - exp(-dt * 0.9));
     let tx = b.x + bx * 0.1, tz = b.z + bz * 0.2 + this.lead, far = 0; if (me) { far = abs(me.z - b.z); tz += clamp(me.z - tz, -9, 9) * 0.22; tx += clamp(me.x - tx, -8, 8) * 0.2; }
     if (this.first) { this.fx = tx; this.fz = tz; this.vx = this.vz = 0; } else {
-      const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n; for (let i = 0; i < n; i++) { const ez = b.z - this.fz, oz = ez < -TV.side ? ez + TV.side : ez > TV.side ? ez - TV.side : 0, g = min(1, abs(oz) / TV.soft); this.vz += (K * (tz - this.fz) + D * (bz * TV.ff - this.vz) + TV.pull * oz + TV.grip * g * (bz - this.vz)) * h; this.vx += (K * 0.6 * (tx - this.fx) - 2 * sqrt(K * 0.6) * this.vx) * h; this.fx += this.vx * h; this.fz += this.vz * h; } }
+      const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n; for (let i = 0; i < n; i++) { const ez = b.z - this.fz, oz = ez < -TV.side ? ez + TV.side : ez > TV.side ? ez - TV.side : 0, g = min(1, abs(oz) / TV.soft); this.vz += (K * (tz - this.fz) + D * (bz * TV.ff - this.vz) + TV.pull * oz + TV.grip * g * (bz - this.vz)) * h; this.vx += (K * 0.6 * (tx - this.fx) + 9 * max(0, b.x - this.fx - 3.5) - 2 * sqrt(K * 0.6) * this.vx) * h; this.fx += this.vx * h; this.fz += this.vz * h; } }
     const want = clamp(max(far - 6, (men ? this.reach(b, men, 1) : 0) - 5), 0, 8); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 0.9)); this.first = false;
-    const z = clamp(this.fz, 7 - L, L - 7), x = clamp(this.fx, -W + 2, W - 0.5); this.p.x = TV.x; this.p.y = TV.y; this.p.z = z * TV.pan; this.l.x = x * 0.7 - 0.6 + max(0, x - 8) * 0.45; this.l.y = 0.6; this.l.z = z; this.fov = TV.fov + this.out * 0.75; this.up.x = -1; this.up.z = 0;
+    const z = clamp(this.fz, 7 - L, L - 7), x = clamp(this.fx, -W + 2, W - 0.5); this.p.x = TV.x; this.p.y = TV.y; this.p.z = z * TV.pan; this.l.x = x * 0.7 - 0.6 + max(0, x - 7) * 0.75; this.l.y = 0.6; this.l.z = z; this.fov = TV.fov + this.out * 0.75; this.up.x = -1; this.up.z = 0;
   }
 }
