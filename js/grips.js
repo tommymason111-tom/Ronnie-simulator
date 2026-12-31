@@ -1167,7 +1167,8 @@ export function surfaceDone(key) { if (SURFS.has(key)) SURFS.set(key, undefined)
 // follow-through). Let go (not called for a frame or two, or releaseItem), the fingers open off it and relax.
 // opts: up (false: never kept upright), aim ({ axis: '-z', at: a point: that axis of the thing turned to it, e.g. a
 // phone's screen to the eyes}), key (the surface's cache name if not the type), eat (0-1: how far it's come up to the
-// mouth, for a body with no eating clip)
+// mouth, for a body with no eating clip), level (in an emote: kept level as it is in play, EATEN), lips (where they are,
+// where it's known better than from the head)
 // HOW IT'S EATEN, in someone's hand as they play (apart from the holds themselves, that first person's and the ready-made
 // ones are matched by). round: any side of it's bitten, not one end. under: what's pinched flat by its edge has the thumb
 // under it and the fingers on top: thumb on top, the palm's up, and no wrist bends far enough back to have it level at
@@ -1367,7 +1368,7 @@ function freeTurn(h, b, up, aim, eat, hp, f, rag, side) {
   o[14] = 0;
   if (aim) { if (!(aim.at && !aim.up)) return; _v7.copy(iAx(aim.axis || '-z')).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; o[5] = o[9] = 0; }
   else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up && !flat) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; o[5] = flat ? 0 : sips * F.len; o[9] = 0; o[10] = F.len;
-    if (sips > 0) { const k = rag.height / 1.68; rag.animPos('head', _v9); o[6] = _v9.x + Math.sin(facing(rag)) * 0.12 * k; o[7] = _v9.y - 0.09 * k; o[8] = _v9.z + Math.cos(facing(rag)) * 0.12 * k; o[9] = sips * Math.min(1, Math.max(0, h.fw));
+    if (sips > 0) { const k = rag.height / 1.68; rag.animPos('head', _v9); o[6] = _v9.x + Math.sin(facing(rag)) * 0.12 * k; o[7] = _v9.y - 0.09 * k; o[8] = _v9.z + Math.cos(facing(rag)) * 0.12 * k; if (h.opts.lips) { const l = h.opts.lips; o[6] = l.x; o[7] = l.y; o[8] = l.z; } o[9] = sips * Math.min(1, Math.max(0, h.fw));
       if (flat && F.R) { const l = side === 'lArmR' ? -FROM : FROM, n = F.R / Math.hypot(1, FROM); o[6] += (Math.cos(facing(rag)) * l + Math.sin(facing(rag))) * n; o[8] += (Math.cos(facing(rag)) - Math.sin(facing(rag)) * l) * n; } }
     if (flat) { o[11] = F.end.x; o[12] = F.end.y; o[13] = F.end.z; o[14] = F.R ? 2 : 1; } }      // (where their mouth is: main.js mouth. The arm was reached there with the palm, whatever it held going on past)
   hp.freeF = f; o[0] = _v7.x; o[1] = _v7.y; o[2] = _v7.z; }
