@@ -1,4 +1,4 @@
-// KICK ABOUT: REAL PEOPLE'S MOVEMENT (docs/fives.md, How they move). assets/fives/moves.bin is a few minutes of real people running, stopping, cutting,
+// KICK ABOUT: REAL PEOPLE'S MOVEMENT (docs/kickabout/moves.md). assets/fives/moves.bin is a few minutes of real people running, stopping, cutting,
 // side-stepping, backing off and kicking a ball (the CMU motion capture set, free to use; tools/fives/moves.py makes it), all in leg lengths and turns.
 //   - the pick (motion matching): several times a second each player's feet, hips and next 0.7 s of path are held against every moment there is, both ways
 //     round, and they carry on from whichever fits best. What it leaves behind dies away over a tenth of a second or so, so nothing pops
