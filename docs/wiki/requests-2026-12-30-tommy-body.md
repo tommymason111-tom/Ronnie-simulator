@@ -189,8 +189,16 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - **Ian's shoulders are approved**; the same rule for all the others, Lewis and Tommy.
 - Tommy: 3 cm more across the shoulders (47 to 50), his neck, waist and arms unchanged (he said earlier "not this broad, neck is also way too wide").
 - Chloe: read as "make her a tiny bit slimmer" (3 to 4%). Ronnie wasn't mentioned: stays as approved.
-- [x] Lewis broader: picture and walking video sent (16:20, 16:34 UTC). [x] Tommy broader: picture sent (16:31 UTC), video being made. [ ] Chloe slimmer. [ ] Ian's, Connor's films.
+- [x] Lewis broader: picture and walking video sent (16:20, 16:34 UTC). [x] Tommy broader: picture sent (16:31 UTC), walking video sent (about 17:00). [x] Chloe slimmer: picture sent, film being made. [x] Ian's film sent; [x] Connor's film sent (about 16:58).
 
 ## "I also need you to re animate the main 4 emotes like back back so they look better and more human like, understanding arms should move normally and not distort at all" (31 December)
 - The four everybody has: MIDDLE FINGER, THE GRIDDY, BACKFLIP ("back back" read as backflip), SIX SEVEN. For everybody.
 - On `claude/emotes` (`js/emotekit/shared.js`, `moves.js`, `flipdata.js`; `docs/WHERE.md` there). A before-and-after video to the owner first; not live until they say so.
+- [x] The four made again, before-and-after video on the old bodies sent (16:51 UTC).
+
+## 31 December, 16:53 UTC, about that video: fingers, hands, idle arms
+"Fingers need to bend properly too and be together when needed, like for the middle fingers the other fingers should bend back properly and tuck in more but not overlap." / "Some of the hands seem to be random sausage/stick like fingers hanging out of the hand so this should be improved to not be like this and more natural like normal hands" / "In the new animations it looks like the idle hands still hang to the sides which is wrong"
+- The hands in the game today are tubes hinged at the web (torn on Tommy, Lewis, Ian), so no pose of them looks right. The new bodies' hands (approved the same day) are the answer, not a repair of the old ones: the four emotes are now shown on the new bodies.
+- A proper fist for that hand (`tools/studio/emotes/fist.py`, `claude/emotes`): knuckles 83 to 85 degrees, middle joints 95 to 103, fingertips in the palm, fingers side by side, thumb across. Close-ups of Ronnie, Tommy, Lewis before and now sent about 17:20 UTC.
+- Idle: arms by the sides, slight elbow bend, palms to the thighs, fingers loosely curled, wrists straight.
+- [ ] The film of six people doing the four emotes. Not in the game until the owner says so.
