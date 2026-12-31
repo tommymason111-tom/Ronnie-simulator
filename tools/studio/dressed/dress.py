@@ -164,7 +164,7 @@ def turned_in(k, x, W, w, deep=.010, below=1.318):
 XA, YB, YU, LIFT = .155, 1.200, 1.245, .015; FRONT, BACK = ((1.20, 1.25, 1.35, 1.42), (.92, .90, .82, .92)), ((1.20, 1.25, 1.35, 1.42), (.90, .86, .86, .92))      # (where the sleeves are set in; where the piece below his arms starts, and how high it goes under them; how much thinner through the chest the game stands him than the file has him)
 def lined(k, x, W, w):
     """a dark lining across each sleeve, a little way up it round his arm, so nobody sees up it"""
-    for ring, c in k['lining']: n = len(x); r = np.array(ring); m = len(r); p = c + (x[r] - c) * .985; F = np.array([(n + i, n + (i + 1) % m, n + m) for i in range(m)]); h = mesh(np.r_[x, p, [c]], F, None, tag='hem'); near = W[r].mean(0); k = dict(k, P=np.r_[k['P'], p, [c]], F=np.r_[k['F'], h['F']], uv=np.r_[k['uv'], h['uv']], col=np.r_[k['col'], h['col']], tag=np.r_[k['tag'], h['tag']], sv=np.r_[k['sv'], np.tile(k['dark'], (m, 3, 1))], of=np.r_[k['of'], r, r[:1]]); x = h['P']; W = np.r_[W, W[r], [near]]; w = np.r_[w, np.ones(m + 1)]
+    for ring, c in k['lining']: n = len(x); r = np.array(ring); m = len(r); p = c + (x[r] - c) * k.get('lining_in', .985); F = np.array([(n + i, n + (i + 1) % m, n + m) for i in range(m)]); h = mesh(np.r_[x, p, [c]], F, None, tag='hem'); near = W[r].mean(0); k = dict(k, P=np.r_[k['P'], p, [c]], F=np.r_[k['F'], h['F']], uv=np.r_[k['uv'], h['uv']], col=np.r_[k['col'], h['col']], tag=np.r_[k['tag'], h['tag']], sv=np.r_[k['sv'], np.tile(k['dark'], (m, 3, 1))], of=np.r_[k['of'], r, r[:1]]); x = h['P']; W = np.r_[W, W[r], [near]]; w = np.r_[w, np.ones(m + 1)]
     return k, x, W, w
 def path(e, start):
     """edges joined up in order, from the point `start`"""

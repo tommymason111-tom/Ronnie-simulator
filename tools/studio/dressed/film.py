@@ -1,11 +1,13 @@
 # The film of him in his clothes, in parts (film.sh): python3 film.py plan <work folder> <dressed .glb> -> <work>/jobs/*.json; python3 film.py part <work folder> <job .json> <part .mp4> (its pictures are thrown away); python3 film.py join <work folder> <out .mp4>
-import sys, json, os, glob, subprocess; from PIL import Image, ImageDraw
+import sys, json, os, glob, math, subprocess; from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/..'); from sheet import text, F as FT
 do, X = sys.argv[1:3]; WK = X + '/walk'; D = json.load(open(WK + '/film.json')); film, hips, st, N, W, H, TOP = D['film'], D['hips'], D['stride'], 62, 1080, 1440, 132
 i0 = next(i for i, f in enumerate(film) if f[0] == 'walk'); mz = sum(z for (_, _, _, dz, _), (_, _, z) in zip(film[i0:i0 + N], hips[i0:i0 + N])) / N - film[i0][3]      # (the middle of his hips over a stride)
 # what's in it: he starts, walks up to us and stops; then two strides from each side of him
-VIEWS = [('front', 'from the front', range(40, len(film) - 14, 2)), ('side', 'from the side', range(0, 2 * N + 20, 2)), ('q', 'three quarters', range(0, 2 * N + 12, 2)), ('back', 'from behind', range(0, 2 * N + 20, 2))]; TITLE = 'TOMMY WALKING, HIS OWN CLOTHES'
+VIEWS = [('front', 'from the front', range(40, len(film) - 14, 2)), ('side', 'from the side', range(0, 2 * N + 20, 2)), ('q', 'three quarters', range(0, 2 * N + 12, 2)), ('back', 'from behind', range(0, 2 * N + 20, 2))]; WHO = json.load(open(X + '/who.json')) if os.path.exists(X + '/who.json') else dict(title='TOMMY WALKING, HIS OWN CLOTHES', tall=1.68, fill=.77); TITLE = WHO['title']; BIG = WHO['tall'] / 1.68 * .77 / WHO['fill']      # (who it is, how tall, and how much of the picture's height is them: the cameras are set for Tommy, 1.68 m)
 def shot(kind, i):
+    o = view(kind, i); up = WHO['tall'] / 1.68; d = o['at'][1] - .84; mid = WHO['tall'] / 2 + d * up * .77 / WHO['fill']; return dict(o, cam=[o['cam'][0], o['cam'][1] * up, o['cam'][2]], at=[o['at'][0], mid, o['at'][2]], fov=math.degrees(2 * math.atan(math.tan(math.radians(o['fov'] / 2)) * BIG)))
+def view(kind, i):
     o = dict(name=f'{kind}_{i:04d}', w=W, h=H - TOP)
     if kind == 'front': k, j, dx, dz, b = film[i]; x, _, z = hips[i]; ze = hips[-1][2]; return dict(o, cam=[.8, 1.2, .88 * z + .12 * ze + 5.3], at=[x * .5, .88, z], fov=21.2, body=[f'{WK}/{k}.f32', j, dx, dz, b], lit=[x, 0, z])
     j = i % N; g = i // N * st; z = mz + g + (j - (N - 1) / 2) / N * st; body = [f'{WK}/walk.f32', j, 0, g, 0]

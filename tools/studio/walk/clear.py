@@ -22,7 +22,7 @@ def out(c, s, a):
     for k in ('uArm', 'lArm'): c[k + s] = np.einsum('nij,nj->ni', Z, c[k + s])
 def clear(g, p, C, I, gap=.004, hands=None, say=print):
     A = parts(g); base = {}; gap = -.006 if g.get('cloth') else gap      # (cloth gives a little under an arm that hangs against it)
-    for k in ('stand', 'start', 'stop', 'walk'):
+    for k in ('stand', 'walk', 'start', 'stop'):
         c = C[k]; n = len(c['hip']); f = np.arange(0, n, {'stand': 24, 'walk': 3}.get(k, 4)); f = f[(f >= 60) & (f <= 127)] if k == 'walk' else f; tot = {s: np.zeros(n) for s in 'LR'}
         gap_ = gap if k == 'walk' or not g.get('cloth') else -.018      # (standing, as near as he walks: his arm rests on the cloth)
         for it in range(3):
@@ -32,8 +32,9 @@ def clear(g, p, C, I, gap=.004, hands=None, say=print):
                 if k == 'stand': a = np.full(n, need.max())
                 elif k == 'walk': a = np.full(n, need.max())
                 else: x = np.interp(np.arange(n), f, need); w = np.exp(-.5 * (np.arange(-30, 31) / 11.) ** 2); x = np.array([x[max(0, j - 12):j + 13].max() for j in range(n)]); a = np.convolve(np.pad(x, 30, mode='edge'), w / w.sum(), 'valid')
-                if k in ('start', 'stop') and it == 0: j = np.arange(n) if k == 'start' else n - 1 - np.arange(n); a = np.where(j < 45, base[s] + (a - base[s]) * ease(j / 45.), a)      # (it starts, or ends, as the stand has it)
-                elif k in ('start', 'stop'): j = np.arange(n) if k == 'start' else n - 1 - np.arange(n); a = a * ease(j / 25.)
+                if k in ('start', 'stop'):      # (it starts, or ends, as the stand has it, and hands over to the walk, or takes over from it, as the walk has it)
+                    j = np.arange(n); e = ease(j / I['start']['n']) if k == 'start' else 1 - ease((j - I['stop']['first']) / I['stop']['n']); still = base[s] + (walk[s] - base[s]) * e; a = (still if it == 0 else 0) + np.maximum(a - (still if it == 0 else 0), 0) * ease(4 * e) * ease(4 * (1 - e))
                 out(c, s, a); tot[s] += a
         if k == 'stand': base = {s: tot[s][0] for s in 'LR'}
+        if k == 'walk': walk = {s: tot[s][0] for s in 'LR'}
         say(k, 'arms moved out, degrees: left', tot['L'].max().round(1), 'right', tot['R'].max().round(1), '| nearest now, mm', (1000 * v[:, :, 0].min(0)).round(1))
