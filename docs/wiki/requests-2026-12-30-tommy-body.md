@@ -159,3 +159,8 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 "Make the hands look naturally coming out from the wrist, they looked a bit big otherwise... all fingers... shouldn't cross over weirdly or go into each other." (31 December)
 
 - [x] For everybody's hands (`tools/rig/body/hands.py`): wrist into hand one smooth line with a small bone on the outside; the hand 4% smaller (15.0 to 15.2 cm along its bones, the original 15.3); the knuckles' hinges 7 mm back, under the knuckles, so a fist closes at 80/95/50 with the tips just off the palm; at least 1.3 mm of air between every two fingers hanging, touching at most in a fist (`clearance.py`). Picture: $S/studio/body/tommy_wrist.jpg.
+
+"Also work on Ronnie and Chloe too, and then videos too for them" (31 December)
+
+- [x] Ronnie's walking body (`claude/tommy-hands`, `tools/rig/body/person.py ronnie`): his own head, neck, calves, socks and shoes, Tommy's approved arm and hand at his own size, one tone all over (his own hands' colour in his picture, .556/.268/.177). Whole arm the original's length with the elbow where a person's is: 28.2 and 23.4 cm (the game's own joint makes the forearm 17.7, under the sleeve). Beside the original: height 180.0 (179.3), forearm 30.5 round (28.8 to 30.6), calf 43.6 and 42.5 (43.3 and 42.7), knuckles 8.0 wide (8.3), wrist 18.7 round (18.8), neck 13.0 wide (13.0). 101,000 triangles, from 159,000. Sheet: $S/studio/body/ronnie_sizes.jpg. Not walked or dressed yet.
+- [ ] Chloe's, always in a high-necked sports vest and cycling shorts.

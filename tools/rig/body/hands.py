@@ -5,10 +5,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import body as B, skin
 from body import V3, unit, smooth, rot, turn
 FINGERS = ('index', 'middle', 'ring', 'little'); ALL = ('thumb', *FINGERS)
-UP, FORE = .193, .2108      # (shoulder to elbow, elbow to wrist: the original model's, assets/tommy.glb. The owner, 31 December 2026: "his proportions should be like his original body")
-HAND, PALM, LONG = .865, .80, .87      # (his hand against MakeHuman's: how thick; and how long its palm and its fingers are against the approved shape, so that the hand is the original's 15.3 cm along its bones without going thin)
-# how thick the original is (cm round), along the arm: 0 the shoulder, 1 the elbow, 2 the wrist, 3 the knuckles
-ROUND = ((.64, 30.6), (.80, 28.1), (.95, 25.6), (1.05, 25.4), (1.15, 25.2), (1.40, 24.5), (1.70, 18.9), (1.85, 16.5), (1.95, 15.7), (2.05, 15.4), (2.20, 15.1), (2.40, 15.3), (2.65, 16.3), (2.90, 17.5))
+def use(who):
+    """whose arm it is: people.py's sizes (up, fore: shoulder to elbow, elbow to wrist; HAND: his hand's thickness against MakeHuman's; PALM, LONG: how long its palm and fingers are against the approved shape; ROUND: cm round along the arm)"""
+    import people; a = people.PEOPLE[who]['arm']; globals().update(UP=a['up'], FORE=a['fore'], HAND=a['hand'], PALM=a['palm'], LONG=a['long'], ROUND=a['round'])
+use('tommy')
 ASIDE = dict(middle=.0010, ring=-.0009, little=-.0009); FAT = dict(index=.98, middle=1.03, ring=1.06, little=1.0)      # (the knuckles evenly apart, so there's air between every two fingers: the middle and the ring one had grown together at the root)
 def shaper():
     """tools/studio/photo/arm.py, as the picture used it"""

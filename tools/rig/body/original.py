@@ -8,7 +8,7 @@ MAIN = ['hips', 'spine_01', 'spine_02', 'chest', 'neck', 'head'] + [f'{b}_{s}' f
 def home(n):
     """any of the rig's bones -> the main one it goes with"""
     if n in AT: return n
-    m = re.match(r'(.*)_([lr])(_\d+)?$', n); sd = m[2] if m else None; k = m[1] if m else n; q = re.match(r'(index|middle|ring|little|thumb)_(?:0|j|t)?(\d)?', n)
+    m = re.match(r'(.*?)_([lr])((?:_\d+)*)$', n); sd = m[2] if m else None; k = m[1] if m else n; q = re.match(r'(index|middle|ring|little|thumb)_(?:0|j|t)?(\d)?', n)
     if q and sd: return f'{q[1]}_0{min(int(q[2] or 1), 3)}_{sd}'
     for a, b in (('forearm', 'forearm'), ('elbow', 'forearm'), ('upperarm', 'upperarm'), ('deltoid', 'upperarm'), ('clavicle', 'clavicle'), ('hand', 'hand'), ('palm', 'hand'), ('wrist', 'hand'), ('thigh', 'thigh'), ('hip_', 'thigh'), ('knee', 'shin'), ('shin', 'shin'), ('foot', 'foot'), ('heel', 'foot'), ('toe', 'toe')):
         if k.startswith(a) and sd: return f'{b}_{sd}'
@@ -19,6 +19,8 @@ class Original:
         for i, w in enumerate(o['own']):
             for k, v in w.items(): W[i, mp[int(k)]] += v
         s.uv = np.array(o['uv']).reshape(-1, 2)[F]; M, G, inv, ok, ix = skin.weld(M, F); s.low = P[:, 1].min(); s.Q = P[ix] - [0, s.low, 0]; s.made = M; s.F = G[ok]; s.uv = s.uv[ok]; s.W = (W / np.maximum(W.sum(1, keepdims=True), 1e-9))[ix]; s.J = {k: np.array(v['stands']) - [0, s.low, 0] for k, v in o['joints'].items() if not k.endswith('_04' + k[-2:])}; s.tip = {k: np.array(v['stands']) - [0, s.low, 0] for k, v in o['joints'].items() if '_04' in k}; s.Jm = {k: np.array(v['made']) for k, v in o['joints'].items()}
+        if s.J['thigh_l'][0] < 0:      # (stood with his back to us: turned round)
+            t = V3(-1, 1, -1); s.Q = s.Q * t; s.J = {k: v * t for k, v in s.J.items()}; s.tip = {k: v * t for k, v in s.tip.items()}
     def of(s, k, sd=''): return s.W[:, [i for i, b in enumerate(MAIN) if b.startswith(k) and b.endswith(sd)]].sum(1)
 def sizes(Q, F, of, at, heights=(.44, .38, .32, .26)):
     """their sizes, cm, from any body standing (feet at 0): of(names, side) says how much of each point is on those bones, at its standing joints. Used on the original and on the new body alike"""
