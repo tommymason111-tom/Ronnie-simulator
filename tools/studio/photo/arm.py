@@ -29,7 +29,7 @@ def place(a, axis, up, fo, hand=1., thick=1., fthick=1.):
 
 # THE SHAPE OF HIS HAND: a shorter palm and longer, slimmer fingers than the base body's, the back of the hand arched from side to side (the first and little fingers' knuckles lower than the middle ones'), each finger turned a little with the arch
 PALM, LONG, SLIM, ARCH, ROLL = float(os.environ.get('PALM', 1.0)), float(os.environ.get('LONG', 1.12)), (1.09, 1.0, .93), dict(index=.0035, middle=0., ring=.0022, little=.0075), dict(index=-7., middle=0., ring=8., little=17.)
-WIDE = .89; FAT = dict(index=.98, middle=1.05, ring=1.10, little=1.0)
+THUMB_ = 1.05; WIDE = .89; FAT = dict(index=.98, middle=1.05, ring=1.10, little=1.0)
 def turn(ax, deg): t = np.radians(deg); k = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + np.sin(t) * k + (1 - np.cos(t)) * k @ k
 def shaped(P, W, jt):
     w0 = jt['hand']; al = u_(jt['middle_01'] - w0); ac = jt['index_01'] - jt['little_01']; ac = u_(ac - al * (ac @ al)); bk = np.cross(ac, al); bk = bk if bk @ side_of_back(jt) > 0 else -bk
@@ -38,7 +38,7 @@ def shaped(P, W, jt):
     def palm(p): p = np.atleast_2d(p); q = p - w0; t = q @ al; k = np.clip(t / LH, 0, 1.15); k = k * k * (3 - 2 * np.minimum(k, 1.)); return w0 + q - ((q @ ac) * (1 - WIDE) * k)[:, None] * ac + (np.where(t > 0, t * (PALM - 1), 0))[:, None] * al - (np.interp(q @ ac, xs, ys) * k)[:, None] * bk
     out = np.zeros_like(P); nj = dict(jt); tot = np.zeros(len(P))
     for f in ('index', 'middle', 'ring', 'little', 'thumb'):
-        J = [jt[f'{f}_0{i}'] for i in (1, 2, 3)] + [jt[f + '_tip']]; th = f == 'thumb'; lg = 1.05 if th else LONG; N_ = [palm(J[0])[0]]; ax = u_(J[2] - J[0]); R = turn(ax, 0 if th else ROLL[f] * (1 if np.cross(ax, bk) @ ac < 0 else -1))
+        J = [jt[f'{f}_0{i}'] for i in (1, 2, 3)] + [jt[f + '_tip']]; th = f == 'thumb'; lg = THUMB_ if th else LONG; N_ = [palm(J[0])[0]]; ax = u_(J[2] - J[0]); R = turn(ax, 0 if th else ROLL[f] * (1 if np.cross(ax, bk) @ ac < 0 else -1))
         for a, b in zip(J, J[1:]): N_.append(N_[-1] + R @ (b - a) * lg)
         for i in range(3):
             w = W.get(f'{f}_0{i + 1}')

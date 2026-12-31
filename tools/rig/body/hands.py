@@ -5,10 +5,31 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import body as B, skin
 from body import V3, unit, smooth, rot, turn
 FINGERS = ('index', 'middle', 'ring', 'little'); ALL = ('thumb', *FINGERS)
-UP, FORE, HAND = .27, .24, .93      # (shoulder to elbow, elbow to wrist, his hand against MakeHuman's: approved)
+UP, FORE = .193, .2108      # (shoulder to elbow, elbow to wrist: the original model's, assets/tommy.glb. The owner, 31 December 2026: "his proportions should be like his original body")
+HAND, PALM, LONG = .90, .80, .87      # (his hand against MakeHuman's: how thick; and how long its palm and its fingers are against the approved shape, so that wrist to fingertip is the original's 14.3 cm without the hand going thin)
+# how thick the original is (cm round), along the arm: 0 the shoulder, 1 the elbow, 2 the wrist, 3 the knuckles
+ROUND = ((.64, 30.6), (.80, 28.1), (.95, 25.6), (1.05, 25.4), (1.15, 25.2), (1.40, 24.5), (1.70, 18.9), (1.85, 16.5), (1.95, 15.7), (2.05, 15.5), (2.20, 15.5), (2.40, 15.9), (2.65, 17.0), (2.90, 18.2))
 def shaper():
     """tools/studio/photo/arm.py, as the picture used it"""
-    os.environ.setdefault('WORK', ''); p = os.path.dirname(os.path.abspath(__file__)) + '/../../studio/photo'; sys.path.append(p); import arm; sys.path.remove(p); return arm
+    os.environ.setdefault('WORK', ''); p = os.path.dirname(os.path.abspath(__file__)) + '/../../studio/photo'; sys.path.append(p); import arm; sys.path.remove(p); arm.PALM, arm.LONG, arm.THUMB_ = PALM, 1.12 * LONG, 1.05 * LONG; return arm
+def as_thick(X, F, W, jt, SH, Pch=B.Pch):
+    """the arm as thick as the original's all the way down and on into the hand; the fingers go out with their own knuckles, their own size. -> points, joints"""
+    X = X.copy(); jt = dict(jt); EL, WR, KN = jt['forearm'], jt['hand'], jt['middle_01']; P0 = [SH, EL, WR, KN]; D = [unit(b - a) for a, b in zip(P0, P0[1:])]; L = [np.linalg.norm(b - a) for a, b in zip(P0, P0[1:])]; t = lambda P, i: (P - P0[i]) @ D[i] / L[i]
+    def s_of(P): a, b, c = t(P, 0), 1 + t(P, 1), 2 + t(P, 2); k = smooth((a - .85 + b - 1) / .30); v = a * (1 - k) + b * k; k = smooth((v - 1.85) / .3); return v * (1 - k) + np.maximum(c, 1.8) * k
+    dig = {f: sum(W.get(f'{f}_0{i}', 0) for i in (1, 2, 3)) for f in ALL}; free = np.clip(1 - sum(dig.values()), 0, 1); at = np.array([a for a, _ in ROUND]); want = np.array([b for _, b in ROUND]) / 100
+    for _ in range(4):
+        s = s_of(X); g, c = [], []
+        for a in at:
+            i = min(int(a), 2); near = np.abs(s - a) < .5; ok = (near & (dig['thumb'] < .35))[F].all(1); q = B.section(X, F[ok], P0[i] + D[i] * (a - i) * L[i], D[i]); g.append(B.girth(q, D[i])); u = unit(np.cross(D[i], [.2, .1, 1.])); v = np.cross(D[i], u); o = P0[i]; x, y = (q - o) @ u, (q - o) @ v; c.append(o + D[i] * (a - i) * L[i] + u * (x.min() + x.max()) / 2 + v * (y.min() + y.max()) / 2)
+        r = want / np.array(g); c = np.array(c)
+        def go(P): s = np.clip(s_of(P), at[0], at[-1]); m = np.stack([np.interp(s, at, c[:, j]) for j in range(3)], 1); k = smooth((s - .9) / .2)[:, None]; k2 = smooth((s - 1.9) / .2)[:, None]; ax = (D[0] * (1 - k) + D[1] * k) * (1 - k2) + D[2] * k2; ax /= np.linalg.norm(ax, axis=1)[:, None]; e = P - m; e -= (e * ax).sum(1)[:, None] * ax; return (Pch(at, r)(s) - 1)[:, None] * e
+        d = go(X) * free[:, None]; move = {f: go(jt[f + '_01'][None])[0] for f in ALL}
+        for f in ALL: d += np.reshape(dig[f], (-1, 1)) * move[f]
+        X += d
+        for n in jt:
+            for f in ALL:
+                if n.startswith(f): jt[n] = jt[n] + move[f]
+    return X, jt, dict(zip(at.tolist(), np.round(100 * np.array(g), 1).tolist()))
 def source(folder):
     """MakeHuman's left arm, twice smoothed as the picture had it (V, F, W, J: what arm.place() reads), and its own coarse quads: each one's corners, edge middles and middle, as places in V"""
     V, Q, J, W, _ = B.mh(folder); n0 = len(Q) // 4; mine = lambda n: n.endswith('.L') and n.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal')); keep = sum(a for n, a in W.items() if mine(n)) > .3; Q = np.array(Q); q4 = Q.reshape(4, n0, 4); whole = keep[q4].all(2).all(0)
@@ -60,7 +81,7 @@ class Surface:
         lift *= up; nail = np.zeros(len(X)); white = np.zeros(len(X)); palm = np.clip(-(N @ s.back) * 2 - .3, 0, 1); y = {f: s.kn[f][1] for f in FINGERS}
         for pts, wide, hi in (([[.80, y['little'] - .12], [.84, y['ring'] - .04], [.90, y['middle'] - .02], [1.04, (y['middle'] + y['index']) / 2]], .0013, 1.), ([[.56, y['little'] + .04], [.70, y['ring']], [.80, y['middle']], [.86, y['index'] + .12]], .0013, .9), ([[.86, y['index'] + .12], [.76, .14], [.50, .05], [.16, .05]], .0014, 1.), ([[1.0, y['little'] - .10], [1.02, y['ring']], [1.03, y['middle']], [1.0, y['index'] + .10]], .0010, .8), ([[-.04, -.35], [-.02, 0], [-.05, .35]], .0009, .7), ([[-.10, -.35], [-.09, 0], [-.11, .35]], .0009, .5)): g = s.line(co, s.soft(pts), wide) * palm * hi; lift -= .00026 * g; col *= 1 - g[:, None] * [.035, .09, .085]      # (the lines of his palm and wrist)
         for f in ALL:
-            tip, j3 = jt[f + '_tip'], jt[f + '_03']; d = unit(tip - j3); L = np.linalg.norm(tip - j3); n = s.nail_up(f); sd = np.cross(d, n); q = X - j3; a, over, w = q @ d / L, q @ n, q @ sd; near = np.linalg.norm(q - np.outer(np.clip(q @ d, 0, L), d), axis=1) < .013; half = dict(thumb=.0064, index=.0049, middle=.0050, ring=.0049, little=.0042)[f]; a0, a1 = (.49 if f == 'thumb' else .42), 1.0
+            tip, j3 = jt[f + '_tip'], jt[f + '_03']; d = unit(tip - j3); L = np.linalg.norm(tip - j3); n = s.nail_up(f); sd = np.cross(d, n); q = X - j3; a, over, w = q @ d / L, q @ n, q @ sd; near = np.linalg.norm(q - np.outer(np.clip(q @ d, 0, L), d), axis=1) < .013; half = dict(thumb=.0064, index=.0049, middle=.0050, ring=.0049, little=.0042)[f] * HAND / .93; a0, a1 = (.49 if f == 'thumb' else .42), 1.0
             x = np.abs(a - (a0 + a1) / 2) * L; hx, r = (a1 - a0) / 2 * L, half * np.where(a < .72, .9, .8); in_ = r - np.hypot(np.maximum(x - hx + r, 0), np.maximum(np.abs(w) - half + r, 0)) + np.minimum(np.maximum(x - hx + r, np.abs(w) - half + r), 0); face = smooth((N @ n - .30) / .2) * near      # (how far inside the nail's rounded edge)
             nail = np.maximum(nail, smooth((in_ + .0004) / .0009) * face); lift += (.00016 * smooth(in_ / .0011) - .00026 * np.exp(-((in_ + .0001) / .0005) ** 2) * smooth((a1 - .04 - a) / .12)) * face; col *= 1 - (np.exp(-((in_ + .0003) / .0006) ** 2) * face * smooth((a1 - .06 - a) / .14))[:, None] * [.04, .09, .085]      # (the skin's edge round it)
             white = np.maximum(white, smooth(((a - a1 + .06) * L) / .0008) * face)
