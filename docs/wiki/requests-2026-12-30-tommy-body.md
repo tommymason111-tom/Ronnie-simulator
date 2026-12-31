@@ -175,7 +175,7 @@ The walking video in his clothes: "No I said his proportions should be like his 
 
 ## "Sure do all the other models too but more like Ronnie's as that seems better" (31 December, 14:50 UTC)
 - **Tommy, Ronnie approved. The other 13 to be made RONNIE's way**: a natural body at the original's sizes, the original's own clothes cut off it, smooth over the shoulders (not sewn new like Tommy's shirt). Body, clothes, walking video, each checked against the original.
-- [ ] Connor, Noah, Dylan, Ethan, Alfie (`claude/bodies-a`)
-- [ ] Lewis, Aidan W, Harry, Oliver (`claude/bodies-b`)
-- [ ] Ian, Aidan, Ben, Joe (`claude/bodies-c`)
+- [ ] Connor, Noah, Dylan, Ethan, Alfie (`claude/bodies-a`): Connor's first picture sent 31 December 15:50 UTC, film being made
+- [ ] Lewis, Aidan W, Harry, Oliver (`claude/bodies-b`): Lewis's first picture sent, film being made
+- [ ] Ian, Aidan, Ben, Joe (`claude/bodies-c`): Ian's first picture sent, film being made
 - The joined tools are on `claude/bodies`. Not in the game until the owner says so.
