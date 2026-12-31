@@ -201,7 +201,9 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - The hands in the game today are tubes hinged at the web (torn on Tommy, Lewis, Ian), so no pose of them looks right. The new bodies' hands (approved the same day) are the answer, not a repair of the old ones: the four emotes are now shown on the new bodies.
 - A proper fist for that hand (`tools/studio/emotes/fist.py`, `claude/emotes`): knuckles 83 to 85 degrees, middle joints 95 to 103, fingertips in the palm, fingers side by side, thumb across. Close-ups of Ronnie, Tommy, Lewis before and now sent about 17:20 UTC.
 - Idle: arms by the sides, slight elbow bend, palms to the thighs, fingers loosely curled, wrists straight.
-- [ ] The film of six people doing the four emotes. Not in the game until the owner says so.
+- [x] The film of five people (Ronnie, Lewis, Ian, Connor, Chloe) doing the four emotes sent about 18:03 UTC, the fist coiled tighter first (no daylight through it: `daylight.py`). Not in the game until the owner says so.
+- [ ] Tommy's four, once his original clothes are on.
+- [x] Noah's walking video sent about 18:04 UTC (6 of 16).
 
 ## 31 December, about 17:43 UTC: "Tommys new clothes look unrealistic, it needs to be exactly as it was before, update this until perfect too"
 - **Overrules** the sewn-new overshirt (`loose.py`) and the photo as the judge of his clothes. The ORIGINAL model's own clothes, surface and picture, at their original size, on the new (broader) body: small dark check, creases, rolled sleeves, soft collar, the T-shirt's longer hem, the denim shorts. Only what's torn in the original is mended.
