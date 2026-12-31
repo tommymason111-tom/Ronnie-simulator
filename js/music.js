@@ -8,7 +8,9 @@
 // (ADD SONGS) and they're kept on that device. The library below names them; any other song can be added too.
 import * as THREE from 'three';
 import { initAudio, musicBus, put } from './audio.js';
-import { sp, bev, meshOf, PLAIN, FABRIC, LEATHER, METAL, PAINT } from './levels/surface.js';
+import { whole } from './levels/standin.js';
+import { sp, bev as bevel, meshOf, PLAIN, FABRIC, LEATHER, METAL, PAINT } from './levels/surface.js';
+const bev = whole(bevel);
 
 export const LIBRARY = [
   { key: 'supersonic', title: 'Supersonic (Remastered)', artist: 'Oasis', c: '#e53935' },

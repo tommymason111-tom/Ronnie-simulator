@@ -122,3 +122,67 @@ S&D's new start was measured with two real players and eight bots, and looked be
 - (2026-12-25) **A test machine with no graphics chip stops for a second to draw, with the page idle.** The profiler says `(idle)`: that's the drawing, not ours. Judge a stop by the page's own work in it (a long task, a script), or you chase it for a day: three fixes for the title's last stop missed because it wasn't there.
 - (2026-12-25, 2.31.507) **A side that only holds its shape can be ignored.** Slowing 5-a-side down kept the bots in a middle block, and whoever stood still with the ball at their own end was left alone all match. The averages over 60 matches looked right; one match played by touch showed it. Play one, as well as counting. (`FV=goalline` in fivesim times how long they leave you.)
 - (2026-12-25, 2.31.508) **On 4G it's the order things are asked for that's slow, not the size.** Everything asked for at once shares the line evenly, so Ronnie's 1.6 MB head took 28 s behind 60 MB of models and 563 voice clips. `js/ahead.js` says whose turn it is. Test it with `realServer` and `slow4g` (tests/lib/realserver.mjs): game.mjs answers the page itself and hides it.
+- **2026-12-26, no sound in 5-A-SIDE or ROCKET SALAD (the owner):** the crowd's murmur (`js/fives/sound.js`, both modes use it) read one sample past its end: one NaN, and the mixer's filter and limiter give nothing but NaN from then on, so every mode after it was silent too till the page was loaded again. There since the modes were made (24 Dec); no test measured what came out of the speakers, only that sounds were asked for. Fixed in 2.31.518; `sound()` guards every made sound; `tests/matchsound.test.mjs` listens to the output.
+- (2026-12-27) **5-A-SIDE then the pub: the match's scene is still held in memory** (`fivessoak`, "the last game's still held", `scene: true`). On 2.31.524 as well, so older than the tackles. Not found yet.
+- (2026-12-27) **A screen measured where the last size had left it.** After `setViewportSize` a slow machine needs longer than a fixed wait: use `sized(p, w, h)` in `tests/lib/game.mjs` (or `size()` in `fivesui`).
+- (2026-12-27) **`node run.mjs fives` runs every test whose name starts with it** (14 of them, the soak too). One file: `fives.test`.
+- (2026-12-27) **Two people's work on one long line** isn't a real clash: merge word by word (split at spaces and brackets, `git merge-file`, join up again). Five files' clashes came down to two.
+
+## Rocket Salad: a joiner in a different arena from everybody else (27 Dec 2026, fixed 2.31.528)
+`build(m, arena = this.o.arena)` fell back on the phone's OWN pick, and `again()` (somebody turned out to be in another car, or in late) calls it without one, so a joiner who was still loading could be sent back to their own arena. Since 2.31.526; it showed up as a coin toss in the WebKit room test only when something else made loading 0.3 s slower. Now the match's own arena is the default. Lesson: a default that's "mine" is wrong in a room; and compare old against new three times each before calling a room failure flaky (old 3 of 3, new 1 of 3).
+
+## A name shared with 5-a-side, again: `.cd`
+Rocket Salad's page wears css/fives.css. `.cd` there is a pill. Grep fives.css for a class before using it.
+
+## A thumb held down through a replay did nothing at GO
+`mode('watch')` lets go of the stick (`drop()`), and the same thumb never sends another pointerdown. `hud.js again()` picks up fingers already on the screen when the buttons come back. Anything that hides a control under a finger has this.
+
+## 5-a-side: "new shaders in a later match: 38 -> 43" (27 Dec 2026, open)
+Seen once in five runs of fives.test on GitHub at 2.31.529, not in two runs of 2.31.528 (too few to say whether it's new). Perhaps only celebrations being got ready later than usual on a slow machine: view.js ahead() does them while the match is on. The test names the shaders now: read them before guessing.
+
+## fivesui on WebKit: "a goal: ["play", ...]" (27 Dec 2026, the test)
+The test drops a ball in front of goal in the middle of real play, so somebody standing there could stop it. They're moved out of the way first now. Also once in seven runs the page closed at the full-time screen after 200 s: rules soak of 3.6 million steps with a person in it found no hang.
+
+## hudlayout's speech bubbles (everyone, runpub, bulkoffr) are older than 2.31.527
+The same failures on 2.31.524 (run s524h) as on 2.31.527: not car football's doing. Still open.
+
+## "killed by the device during: loading: squad" on 5-a-side and the car game (27 Dec 2026, open)
+Two iPhones: `bowl` on 2.31.519 (reported 09:23), `cage` on 2.31.527 (reported 11:48). It's reported when the game's next opened, not when it happens, and has no memory number. Measured on a phone page here from a fresh start: loading 5-a-side peaks at 439 MB in the tab, the car game 402 MB, the pub 743 MB or more. So loading them isn't heavy by itself: it may be after several games on one page, or somebody closing it on the loading screen. Not a fault till there's more to go on.
+
+## Checks that sit "in_progress" for ten minutes
+GitHub's own step (`npx playwright install --with-deps`) stalls now and then before any test starts (`gh run view <id> --json jobs` shows the step). Push the one job again on a new branch instead of waiting.
+
+## Loading-screen checks that failed only on GitHub (27 Dec 2026, fixed in the tests)
+`loadinstant` (picked first, a guest) and `loadink` scenes waited flat times (4, 4.5, 0.7, 0.4 s) before looking. GitHub's machines take 4 to 10 s to get any place's picture ready on the test's slow line, against about 3 s here. They now wait for the thing itself, with a limit, and print how long it took. "Ready" is `LoadInk.job.pic` (the picture) as well as `.done` (what moves).
+- 2026-12-27: a TEST BRANCH's commit went live by mistake (2.31.532: "CI only: ...", the same game files but the test run's short tests.yml). `pushci2.sh` prints its own commit, one on top of the release's: push the release's commit (`git log claude/salad`), never the one it prints. The next release put the full tests.yml back; pushlive.sh now refuses a "CI only" commit.
+
+## Lewis's glasses not drawn on an iPhone (28 Dec 2026, fixed before it went live, 2.31.537)
+WebKit: "glDrawElementsInstanced: Vertex buffer is not big enough for the draw call". A ready-made map's file (tools/ready.mjs, js/readymade.js) saved everything a shape has as one-a-corner; the labels on his glasses are one-a-copy (`InstancedBufferAttribute`). Chromium drew them wrong and said nothing. The file keeps which is which now (`per`), `tests/readymade` compares it, and `readymodes` on WebKit catches the rest.
+
+## What GitHub's machines can't be asked (28 Dec 2026)
+Two processor cores, and the graphics worked out by the processor. A test that passes here in a minute and fails there on a wait is usually that, so measure before blaming the game: `taskset -c 0,1` (or `-c 0`) runs a test on as little here, for the new version AND the live one. Making the pub's sheets of signs took 94 s there in a room of two (12 s here on two cores; live's the same). `tests/lib/room.mjs` `stuckAt` says how far a page that never got in had got (the `run:` and `place:` marks in main.js).
+
+## The boss jumped 7 m in a frame (28 Dec 2026, fixed in 2.31.537; it was in BOSS FIGHT all along)
+A charge across the beer garden went straight through the round bar, and what keeps the giant out of it put it on whichever side was nearest: the far one, half way across. `boss.js` `roundIt` takes it round. Its own view jolted too, over ridges in the map of how high the camera has to be: eased twice (`beboss.js` `camTick`).
+
+## Eight sheets of signs took over a minute on a busy phone (28 Dec 2026, fixed in 2.31.537; it was in the game before)
+Each sheet is squeezed on the graphics chip a lot at a time, about 12 ms each (`js/astc.js` `squeeze`). Reading a lot back also waits for whatever else the chip's drawing (another page here, the lobby or the loading screen on a phone), so on a busy one the lots went down to the smallest there is, 256 blocks, and a sheet took hundreds of turns. One core, a room of two in the pub: 1,308 lots, 72 s; now never under 4,096 blocks, and longer once turns are dear (`breath.js` `dear`): 127 lots, 55 s for the host and 32 s for the guest, both in about 20 s sooner. The same picture: only how it's cut up changes. Scripts: a room of two with every lot's size and time written down.
+
+## `astc`: a few pictures in the pub squeezed too hard (28 Dec 2026, open, the same on 2.31.536)
+`AS=level node run.mjs astc` fails on live too, with the same numbers: one new item's printed label (768x525, 475 corners) has 5.3% of its pixels more than 16 out and 29% in its smaller copies; another item's body (512x512) 3.2% and 26%. Nobody had run it since the new item models came in. Worth a look at that label up close.
+
+## Free Roam after the host leaves: nobody else came in, and nobody had anything to do (28 Dec 2026, fixed in 2.31.537; live had it)
+Two faults. The new host's game never had a list of places to go (`modes.js` `roamActs`: only `startRoam` made it), so the whole squad stood where they were for good: `roamOn` makes it as hosting changes hands, everybody carries on from where they stand, and Lidl's cashiers stay at their tills. And Aidan W, who's only ever put at a place of his own out of sight, held up everybody behind him in the line when there wasn't one: he steps aside now (`latecomers.js` `aside`). `PARTS=host node run.mjs firstgame`. It was put down to a slow GitHub machine at first; it failed here too, in 150 s.
+
+## A test that never finishes on GitHub tells you nothing (28 Dec 2026)
+`newlobby` was cancelled at its time limit in every run of 2.31.537, and hid that the lobby stopped drawing without a signal meter to read (only in the test, which has a stand-in for the connection; made safe). Run it in parts there: `NL=title,back,name,you,view`, `pages`, `room,friends`, `crowd`, `props`, `heads`, `bots,town,roads`, `game,pulled,bring`. "Cancelled" is not a pass. Older than this version: on the smallest phone the town page cuts off LA GRANDE PORTION, and one button there is 41 px high.
+
+## ROCKET LEAGUE's quick chat was under CHAT in a room (28 Dec 2026, fixed in 2.31.538; live had it)
+On an upright phone the corner's buttons stack down the edge in a room (`hud-col`), and CHAT landed on the quick chat button: nobody in a room could press it. The checks called `quick()` themselves instead of tapping, and `hudoverlap` was only ever run on ROCKET LEAGUE without a room. `saladroom` taps the real buttons now. When a mode's new, run `MODES=<place>/<mode> SOLO=0 LOBBY=0 READY=0 DEV=0 MENUS=0 VRHUD=0 STATES=quiet,chat,notes,spectating node run.mjs hudoverlap`. Its "eat meter in the middle" in the match modes isn't real (it's never drawn there).
+The notes at the top also sat on the trolleys' bar in a room: a mode with a bar of its own puts its id in `uistate.js` `gameObs`.
+
+## A page of big pictures shuts itself on an iPhone (28 Dec 2026, the menus page)
+56 screens, each a sheet 3900 x 1688 of five drafts: 27 MB to download, but 1,770 MB once opened out (width x height x 4), and `loading="lazy"` never lets go of one that's been scrolled past. The owner's phone shut the page. Now one small sheet a screen (2340 x 844), put in by an IntersectionObserver as it gets near and taken out after (55 MB at most), and the full-size one only in the big view. **For any artifact with pictures, add up width x height x 4 first**; `tools/menus/page_test.cjs` checks it.
+
+## `newlobby` on GitHub: "game: never started", now and then (29 Dec 2026)
+`NL=game,pulled,bring` all in one job fails about one time in two, on 2.31.538 as well as 2.31.539, and never yet with one part a job or here. Three pages at once on two cores with no graphics chip is the likely cause, not proven: the failure now says where the page had got to. Run the three parts as three jobs.

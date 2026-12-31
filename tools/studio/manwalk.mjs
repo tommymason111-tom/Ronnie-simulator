@@ -1,0 +1,7 @@
+import fs from 'fs'; import { room } from './lib.mjs'; const OUT = process.argv[2], D = JSON.parse(fs.readFileSync(process.argv[3])), A = D.hs[0], N = D.hs[1] - A, V = (process.env.V || 'side,front,back').split(','), Y = +(process.env.Y || 0); fs.mkdirSync(OUT, { recursive: true });
+const { b, p, save } = await room({ W: 900, H: 1200 }); await p.evaluate(fs.readFileSync(new URL('./man.js', import.meta.url), 'utf8'));
+const see = 'STU.see = (k) => { const c = STU.cam, x = 0, z = 0, y = 0.86;' + fs.readFileSync(new URL('./walk.mjs', import.meta.url), 'utf8').split('STU.see = (k) => {')[1].split('y = 0.86;')[1].split('return STU.shot(); };')[0] + 'return STU.shot(); };'; await p.evaluate(see + ' window.__SH = 1; const { T } = STU;');
+// (one stride of it, its end led into its beginning so it goes round and round)
+const fr = (i) => { const o = { foot0: D.foot0 }, a = D.f[A + i], t = i / N, q = D.f[A + i + N] || null, w = D.f[A + i - N] || null; for (const k in a) { if (!Array.isArray(a[k])) continue; const e = D.f[A + N][k].map((v, n) => v - D.f[A][k][n]); o[k] = a[k].map((v, n) => v - e[n] * (t - .5)); o[k][1] += Y; } return o; };
+for (let i = 0; i < N; i++) { const u = await p.evaluate(([o, V]) => { MAN.pose(o); return V.map(k => STU.see(k)); }, [fr(i), V]); u.forEach((s, k) => save(`${OUT}/${V[k]}_${String(i).padStart(3, '0')}.jpg`, s)); }
+console.log('man', N); await b.close(); process.exit(0);

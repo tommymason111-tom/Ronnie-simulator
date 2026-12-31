@@ -425,6 +425,41 @@
   "tag": "[excited]"
  },
  {
+  "h": "mhvjrq",
+  "t": "Picking a giant. Grab some food",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1telq30",
+  "t": "The boss has gone",
+  "tag": "[excited]"
+ },
+ {
+  "h": "12fncnb",
+  "t": "Last gun",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1nbay6m",
+  "t": "Back in a moment",
+  "tag": "[excited]"
+ },
+ {
+  "h": "14nw0tj",
+  "t": "Go go go! Every kill: the next gun",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1yjb16v",
+  "t": "Gun game. Every kill gives you the next gun",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1oigusv",
+  "t": "Game over",
+  "tag": "[excited]"
+ },
+ {
   "h": "1w95mau",
   "t": "Shhh! You are the imposter",
   "tag": "[excited]"
@@ -522,11 +557,6 @@
  {
   "h": "l86s0i",
   "t": "Knackered! Back in 10s",
-  "tag": "[excited]"
- },
- {
-  "h": "1oigusv",
-  "t": "Game over",
   "tag": "[excited]"
  },
  {
@@ -1052,6 +1082,101 @@
  {
   "h": "1i9e3q4",
   "t": "Out of the cup. Straight to the kebab shop.",
+  "tag": ""
+ },
+ {
+  "h": "djd7ud",
+  "t": "Goal!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "13w6917",
+  "t": "Goal! Get in!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "firvey",
+  "t": "Goal! What a hit!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1pl1gaf",
+  "t": "Goal! Right in the salad!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "971h4d",
+  "t": "Goal. To them.",
+  "tag": ""
+ },
+ {
+  "h": "12kzrqo",
+  "t": "They have scored. Sorry.",
+  "tag": ""
+ },
+ {
+  "h": "1d0u0vo",
+  "t": "Goal. Not yours, though.",
+  "tag": ""
+ },
+ {
+  "h": "v8bzmm",
+  "t": "Own goal! Oh dear.",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1izi0eu",
+  "t": "Own goal! Wrong net!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1d43iid",
+  "t": "You have been written off!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "izhr5p",
+  "t": "You have been demolished!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "f8tug9",
+  "t": "You have been flattened. Completely flattened!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "107cudt",
+  "t": "And you are scrap!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "3momm2",
+  "t": "Demolished!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1cz52h8",
+  "t": "Written off!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "d1y25r",
+  "t": "Absolutely flattened!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "sj5wy9",
+  "t": "Next goal wins!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "1hdzm4a",
+  "t": "You have won it!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "4e5pnh",
+  "t": "You have lost it.",
   "tag": ""
  }
 ]

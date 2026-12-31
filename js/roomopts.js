@@ -15,6 +15,9 @@ export const OPT_DEFS = [
   { k: 'meet', ico: '\uE076', name: 'IMPOSTER: MEETING TIME', vals: [['60', '60s', 60], ['90', '90s', 90], ['120', '120s', 120]], def: '90', imp: true, grp: 'imposter' },
   { k: 'emerg', ico: '\uE01B', name: 'IMPOSTER: EMERGENCY MEETINGS EACH', vals: [['1', '1', 1], ['2', '2', 2], ['3', '3', 3]], def: '1', imp: true, grp: 'imposter' },
   { k: 'ejects', ico: '\uE01E', name: 'IMPOSTER: SAY WHO WAS THE IMPOSTER', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', imp: true, grp: 'imposter' },
+  // BE THE BOSS (js/beboss.js): bbid is somebody in the room, its choices the players there now (only shown when the host's naming them)
+  { k: 'bbwho', ico: '\uE022', name: "BOSS FIGHT: WHO'S THE BOSS", vals: [['squad', 'THE SQUAD', 0], ['us', 'ONE OF US', 1], ['pick', 'HOST PICKS', 2]], def: 'squad', grp: 'boss' },
+  { k: 'bbid', ico: '\uE07A', name: 'BOSS FIGHT: WHICH ONE OF YOU', get vals() { return roomFolk(); }, def: '', grp: 'boss', only: () => roomOpts.bbwho === 'pick' },
   // 5-A-SIDE's own (js/fives/index.js roomO: the same things as its own options screen, and either changes the other)
   { k: 'fvmin', ico: '\uE08E', name: '5-A-SIDE: HOW LONG', vals: [['2', '2 MIN', 2], ['4', '4 MIN', 4], ['6', '6 MIN', 6]], def: '4', grp: 'fives' },
   { k: 'fvlev', ico: '\uE027', name: '5-A-SIDE: THE BOTS', vals: [['0', 'SUNDAY', 0], ['1', 'DECENT', 1], ['2', 'SEMI-PRO', 2], ['3', 'ON FIRE', 3]], def: '1', grp: 'fives' },
@@ -24,17 +27,24 @@ export const OPT_DEFS = [
   { k: 'fvscr', ico: '\uE000', name: '5-A-SIDE: SCRAN', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvrush', ico: '\uE0A7', name: '5-A-SIDE: RUSH KEEPERS', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvgold', ico: '\uE002', name: '5-A-SIDE: GOLDEN GOAL', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', grp: 'fives' },
-  // ROCKET SALAD's own (js/salad/index.js deal)
-  { k: 'sbn', ico: '\uE009', name: 'ROCKET SALAD: A SIDE, AT LEAST', vals: [['1', '1', 1], ['2', '2', 2], ['3', '3', 3], ['4', '4', 4], ['5', '5', 5]], def: '3', grp: 'salad' },
-  { k: 'sbmin', ico: '\uE00B', name: 'ROCKET SALAD: HOW LONG', vals: [['2', '2 MIN', 2], ['3', '3 MIN', 3], ['5', '5 MIN', 5]], def: '5', grp: 'salad' },
-  { k: 'sblev', ico: '\uE027', name: 'ROCKET SALAD: THE BOTS', vals: [['0', 'LEARNER', 0], ['1', 'SUNDAY', 1], ['2', 'BOY RACER', 2], ['3', 'NO LICENCE', 3]], def: '1', grp: 'salad' },
+  // ROCKET LEAGUE's own (js/salad/index.js deal)
+  { k: 'sbn', ico: '\uE009', name: 'ROCKET LEAGUE: A SIDE, AT LEAST', vals: [['1', '1', 1], ['2', '2', 2], ['3', '3', 3], ['4', '4', 4], ['5', '5', 5]], def: '3', grp: 'salad' },
+  { k: 'sbmode', ico: '\uE0A7', name: 'ROCKET LEAGUE: THE GAME', vals: [['0', 'NORMAL', 0], ['1', 'HEAT SEEKER', 1], ['2', 'POWER-UPS', 2], ['3', 'BEACH BALL', 3], ['4', 'MOON GOLF', 4], ['5', 'DODGEMS', 5], ['6', 'BUTTER', 6], ['7', 'CHAOS', 7], ['8', 'MY SILLY RULES', 8]], def: '0', grp: 'salad' },
+  { k: 'sbar', ico: '\uE0A7', name: 'ROCKET LEAGUE: WHERE', vals: [['0', 'SALAD BOWL', 0], ['1', 'OYSTERFLEET', 1], ['2', 'WATERSIDE', 2], ['3', 'ANY OF THEM', 3]], def: '0', grp: 'salad' },
+  { k: 'sbmin', ico: '\uE00B', name: 'ROCKET LEAGUE: HOW LONG', vals: [['2', '2 MIN', 2], ['3', '3 MIN', 3], ['5', '5 MIN', 5]], def: '5', grp: 'salad' },
+  { k: 'sblev', ico: '\uE027', name: 'ROCKET LEAGUE: THE BOTS', vals: [['0', 'LEARNER', 0], ['1', 'SUNDAY', 1], ['2', 'BOY RACER', 2], ['3', 'NO LICENCE', 3]], def: '1', grp: 'salad' },
+  // TROLLEY RACING's own (js/trolley/index.js deal)
+  { k: 'trlev', ico: '\uE027', name: 'TROLLEY RACING: THE COMPUTER', vals: [['0', 'STEADY', 0], ['1', 'PROPER', 1], ['2', 'BLACK FRIDAY', 2]], def: '1', grp: 'trolley' },
 ];
 // the list as the lobby shows it (menu.js, lobbyui.js): everybody's first, then the picked game's own, then the other games' own. head: a game's name, over its first
-const GAMES = { imposter: 'IMPOSTER', fives: '5-A-SIDE', salad: 'ROCKET SALAD' };
+const GAMES = { imposter: 'IMPOSTER', boss: 'BOSS FIGHT', fives: '5-A-SIDE', salad: 'ROCKET LEAGUE', trolley: 'TROLLEY RACING' };
 export function optList(mode) {
   const own = Object.keys(GAMES).sort((a, b) => (b === mode) - (a === mode)), L = OPT_DEFS.filter(d => !d.grp).map(d => ({ d, name: d.name, head: '' }));
-  for (const g of own) OPT_DEFS.filter(d => d.grp === g).forEach((d, i) => L.push({ d, name: d.name.replace(/^[^:]+: /, ''), head: i ? '' : GAMES[g] })); return L;
+  for (const g of own) OPT_DEFS.filter(d => d.grp === g && (!d.only || d.only())).forEach((d, i) => L.push({ d, name: d.name.replace(/^[^:]+: /, ''), head: i ? '' : GAMES[g] })); return L;
 }
+// (you first, then everybody else in the room; their names as plain words)
+function roomFolk() { const m = typeof window !== 'undefined' && window.ronnieMP, n = m && m.net; if (!n || !n.id || !n.players) return []; const nm = (s) => String(s || 'A MATE').replace(/[^\p{L}\p{N} ._'-]/gu, '').replace(/'/g, '\u2019').slice(0, 12).toUpperCase() || 'A MATE';
+  return [[String(n.id), nm(n.name || 'YOU'), 0], ...[...n.players.values()].filter(p => !/^BOT /.test(p.name || '')).map(p => [String(p.id), nm(p.name), 0])]; }
 const DEFAULTS = Object.fromEntries(OPT_DEFS.map(d => [d.k, d.def]));
 export const roomOpts = { ...DEFAULTS };
 // MODE LOCKS (menu.js window.RSLocks): the room's locked games travel with its options. Read by a host (every send spreads
@@ -48,7 +58,7 @@ Object.defineProperty(roomOpts, 'locks', { enumerable: true,
 // only known options with known values get in (a message from anyone could carry anything)
 export function setOpts(o) {
   if (!o || typeof o !== 'object') return roomOpts;
-  for (const d of OPT_DEFS) { const v = o[d.k]; if (typeof v === 'string' && d.vals.some(x => x[0] === v)) roomOpts[d.k] = v; }
+  for (const d of OPT_DEFS) { const v = o[d.k]; if (typeof v === 'string' && (d.k === 'bbid' ? /^[\w-]{0,64}$/.test(v) : d.vals.some(x => x[0] === v))) roomOpts[d.k] = v; }
   if (typeof o.locks === 'string' && o.locks.length < 400) roomOpts.locks = o.locks;
   return roomOpts;
 }

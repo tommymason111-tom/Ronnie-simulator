@@ -1,4 +1,4 @@
-// ROCKET SALAD ONLINE (docs/salad.md), the way 5-a-side does it (js/fives/net.js): one game is the room's word (the host's). It runs the match
+// ROCKET LEAGUE ONLINE (docs/salad.md), the way 5-a-side does it (js/fives/net.js): one game is the room's word (the host's). It runs the match
 // with everybody's buttons and sends the whole of it (under 450 bytes) twelve times a second. Everybody else runs the very same match in
 // between with their own buttons in it at once, so your own car never waits for the line; when the host's word comes it's loaded, the bit
 // since then is driven again, and whatever moved is eased over (ox/oy/oz on the cars and the ball, oq the turn: how far from the truth
@@ -9,8 +9,8 @@ const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i++) s += String.
 const un64 = (s) => { if (typeof s !== 'string' || s.length > 760) return null; try { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; } catch (e) { return null; } };
 const num = (v, a, b) => (typeof v === 'number' && isFinite(v) ? min(b, max(a, v)) : 0), c100 = (v) => Math.round((v || 0) * 100);
 // my buttons, as they're sent: the stick, the pedals, and a bit each for boost, jump and slide. (One of another length is from somebody else's version, and isn't listened to)
-export const pack = (i) => [c100(i.x), c100(i.y), c100(i.gas), (i.boost ? 1 : 0) | (i.jump ? 2 : 0) | (i.slide ? 4 : 0)];
-export const unpack = (a) => (Array.isArray(a) && a.length === 4 ? { x: num(a[0], -100, 100) / 100, y: num(a[1], -100, 100) / 100, gas: num(a[2], -100, 100) / 100, boost: num(a[3], 0, 7) & 1, jump: (num(a[3], 0, 7) >> 1) & 1, slide: (num(a[3], 0, 7) >> 2) & 1 } : null);
+export const pack = (i) => [c100(i.x), c100(i.y), c100(i.gas), (i.boost ? 1 : 0) | (i.jump ? 2 : 0) | (i.slide ? 4 : 0) | (i.spin ? 8 : 0) | (i.use ? 16 : 0)];
+export const unpack = (a) => (Array.isArray(a) && a.length === 4 ? { x: num(a[0], -100, 100) / 100, y: num(a[1], -100, 100) / 100, gas: num(a[2], -100, 100) / 100, boost: num(a[3], 0, 31) & 1, jump: (num(a[3], 0, 31) >> 1) & 1, slide: (num(a[3], 0, 31) >> 2) & 1, spin: (num(a[3], 0, 31) >> 3) & 1, use: (num(a[3], 0, 31) >> 4) & 1 } : null);
 const edge = (a, b) => !a || !b || a[3] !== b[3];
 const slim = (e) => { const o = {}; for (const k in e) { const v = e[k]; o[k] = typeof v === 'number' ? n2(v) : v; } return o; };
 const fromHost = (t, q) => !t.net.hostId || q.f === t.net.hostId;

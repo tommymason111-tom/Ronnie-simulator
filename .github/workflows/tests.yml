@@ -10,12 +10,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: scenes1, t: "loadink", b: chromium, PART: "scenes" }
-          - { n: scenes2, t: "loadink", b: chromium, PART: "scenes" }
-          - { n: wkreal, t: "loadink", b: webkit, PART: "real" }
-          - { n: wkreal2, t: "loadink", b: webkit, PART: "real" }
-          - { n: fives, t: "fives.test", b: chromium }
-          - { n: fives2, t: "fives.test", b: chromium }
+          - { n: mates1, t: "lobby20", b: chromium, LOBBY20_ONLY: "mates" }
+          - { n: mates2, t: "lobby20", b: chromium, LOBBY20_ONLY: "mates" }
+          - { n: l20rest, t: "lobby20", b: chromium, LOBBY20_ONLY: "full,leave,back,spoof,ingame,ver" }
+          - { n: slow1, t: "lobby20", b: chromium, LOBBY20_ONLY: "slow" }
+          - { n: slow2, t: "lobby20", b: chromium, LOBBY20_ONLY: "slow" }
+          - { n: name, t: "newlobby", b: chromium, NL: "name" }
+          - { n: lroom, t: "newlobby", b: chromium, NL: "room,friends" }
+          - { n: lbring, t: "newlobby", b: chromium, NL: "pulled,bring" }
+          - { n: fives, t: "fivesroom", b: chromium }
+          - { n: late, t: "firstgame", b: chromium, PARTS: "late" }
+          - { n: kept, t: "keptroom", b: chromium }
+          - { n: puroom, t: "puroom", b: chromium }
+          - { n: friends, t: "friends", b: chromium }
+          - { n: session, t: "session", b: chromium }
+          - { n: hosty, t: "mpfirst", b: chromium, MPFIRST_MODES: "prophunt" }
+          - { n: cbweb, t: "crashback", b: webkit, CR: "again" }
     defaults:
       run:
         working-directory: tests
@@ -29,4 +39,8 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          PART: ${{ matrix.PART }}
+          CR: ${{ matrix.CR }}
+          LOBBY20_ONLY: ${{ matrix.LOBBY20_ONLY }}
+          MPFIRST_MODES: ${{ matrix.MPFIRST_MODES }}
+          NL: ${{ matrix.NL }}
+          PARTS: ${{ matrix.PARTS }}

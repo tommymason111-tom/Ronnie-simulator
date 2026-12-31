@@ -1,4 +1,4 @@
-"""ROCKET SALAD's drawing kit (tools/salad/atlas.py, decals.py): lettering that fits its box, noise, sheets. Needs Pillow and numpy"""
+"""ROCKET LEAGUE's drawing kit (tools/salad/atlas.py, decals.py): lettering that fits its box, noise, sheets. Needs Pillow and numpy"""
 import json, math, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter

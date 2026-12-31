@@ -8,7 +8,7 @@
 //   doors:   ledgedDoor() (boarded, ledged and braced, T-hinges, a thumb latch, chipped paint), doorCasing()
 //   the loo: dampSkin() (a painted wall with rising damp and a salt tide mark, blooms, mould, flaking paint),
 //            joistCeiling(), cisternWorks() (bearers, the flush pipe with its clips and cone, the lever, the chain)
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { onReseed, together } from './standin.js';
 import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
 import { canvasGone } from '../textures.js';
@@ -17,7 +17,7 @@ import { pipeRun, pipeClip, gutterRun, downpipeRun, ridgeRun, aerial } from './g
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0), ZA = V3(0, 0, 1);
 const lath = (pts, seg = 16) => turned(pts, seg);
 const rotX = (g) => g.rotateX(Math.PI / 2), rotZ = (g) => g.rotateZ(Math.PI / 2);
-let _sd = 53; const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;
+let _sd = 53; onReseed(() => { _sd = 53; }); const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;
 export const reseed5 = (s) => { _sd = s; };
 // a cheap smooth noise (for the stains and the damp): two octaves of value noise on a hashed grid
 const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -503,7 +503,8 @@ export function wingGeo(kind, body = false) {
   for (const p of parts) if (p.index) { const q = p.toNonIndexed(); parts[parts.indexOf(p)] = q; }
   return mergeAll(parts);
 }
-function mergeAll(list) {
+const mergeAll = (list) => together(list, () => mergedUp(list));      // (standin.js)
+function mergedUp(list) {
   let n = 0; for (const g of list) n += g.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
   for (const g of list) { const p = g.attributes.position, nn = g.attributes.normal, u = g.attributes.uv;

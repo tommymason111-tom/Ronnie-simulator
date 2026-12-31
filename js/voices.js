@@ -10,6 +10,7 @@
 // never hear the last bubble's line under the new one.
 // Characters without a voice here are left as they were.
 import { LINES as FIVES } from './fives/lines.js';
+import { LINES as SALAD } from './salad/lines.js';
 import { SONG } from './dylansong.js';
 import { after } from './breath.js';
 import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice, setRetch } from './audio.js';
@@ -34,10 +35,12 @@ const ready = fetch('./assets/voices/manifest.json', { cache: 'no-cache' }).then
 const has = (who, h) => !!(MAN[who] && MAN[who].lines && MAN[who].lines.includes(h));
 const clipURL = (who, h) => `./assets/voices/${who}/${h}.mp3?v=${(MAN[who] && MAN[who].v) || 1}`;
 // (5-a-side's commentary, 1 MB of it, isn't fetched with the rest: only when somebody goes in (js/fives/index.js))
+const saladLines = () => new Set(Object.values(SALAD).flat().map(t => lineHash(cleanLine(t))));      // (ROCKET LEAGUE's few, the same way)
 const fivesLines = () => new Set(Object.values(FIVES).flat().map(t => lineHash(cleanLine(t))));
+export const fetchSalad = () => ready.then(() => after('the people')).then(() => { const L = saladLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
 export const fetchFives = () => ready.then(() => after('the people')).then(() => { const L = fivesLines(); fetchAll(((MAN.narrator && MAN.narrator.lines) || []).filter(h => L.has(h)).map(h => ['narrator', h])); });
 function preload() {
-  const todo = [], later = fivesLines(); for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) if (who !== 'narrator' || !later.has(h)) todo.push([who, h]);
+  const todo = [], later = new Set([...fivesLines(), ...saladLines()]); for (const who of VOICED) for (const h of (MAN[who] && MAN[who].lines) || []) if (who !== 'narrator' || !later.has(h)) todo.push([who, h]);
   fetchAll(todo);
   songBuf(); for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
 }
@@ -141,6 +144,19 @@ export function voiceLine(who, text, pos, { key = who, vol = 1, pri = 2, onStart
 // (kept for old callers: nothing to get ready any more, lines are only ever played from their clips)
 export function warmLine() { return Promise.resolve(); }
 export const cancelLine = (key) => pending.delete(key);
+
+// ---- DYLAN IN HIS WORKSHOP (js/dingers/talk.js; the owner, 2026-12-30): what he says there and nowhere else, so he isn't in VOICED: the rest of the game shows his lines as it always has. A clip's fetched when it's
+// wanted (or just before: shopGet, and it's the same one that's waited for, not got again), never with everybody's as the game loads. One at a time, a new one fading the last out. onStart(seconds) comes as the sound starts, for the bubble; with no clip, no sound yet, somebody
+// else talking, or the clip not here in 0.4 s, it's onStart(0) and that's that: it's never said late
+const SHOP = 'dingers'; let shopN = 0, shopNow = null;
+const shopOn = new Map(), shopClip = (h) => { const k = 'dylan/' + h; if (DEC.has(k)) return Promise.resolve(DEC.get(k)); if (!shopOn.has(k)) shopOn.set(k, fetch(clipURL('dylan', h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab ? decodeClip(ab) : null).then(b => b && remember(k, b)).catch(() => null).finally(() => shopOn.delete(k))); return shopOn.get(k); }, shopId = (text) => { const c = cleanLine(text), h = c && lineHash(c); return h && has('dylan', h) ? h : ''; };
+export const shopGet = (text) => ready.then(() => { const h = shopId(text); return h ? shopClip(h) : null; });
+export function shopHush(secs = 0.12) { shopN++; shopNow = null; if (voicePlaying(SHOP)) { fadeVoice(SHOP, secs); ENDS.set(SHOP, performance.now()); } }
+// how loud he is this moment, 0 to 1, out of the clip itself (so it's right with the sound off): his mouth goes with it. Null: no clip's playing
+export function shopLoud() { const q = shopNow; if (!q || !voicePlaying(SHOP)) return null; const n = Math.round(q.r * 0.04), i = Math.round((q.ctx.currentTime - q.t) * q.r) - (n >> 1); let e = 0, k = 0; for (let j = Math.max(0, i); j < i + n && j < q.d.length; j += 4) { e += q.d[j] * q.d[j]; k++; } return k ? Math.min(1, Math.sqrt(e / k) * 5) : 0; }
+export function shopSay(text, onStart) {
+  shopHush(); const my = shopN, ctx = audioCtx(), h = loaded && ctx && ctx.state === 'running' && !othersTalking([SHOP]) ? shopId(text) : ''; if (!h) { onStart(0); return; } let over = false; const go = (buf) => { if (over || my !== shopN) return; over = true; clearTimeout(late); const t = performance.now(), dur = buf ? playBuffer(buf, null, 0.8, SHOP, 'voices') : 0; shopNow = dur ? { ctx, d: buf.getChannelData(0), r: buf.sampleRate, t: ctx.currentTime } : null; if (dur) { ENDS.set(SHOP, t + dur * 1000); PLAYED.push({ who: 'dylan', key: SHOP, h, t, dur, pri: 2 }); if (PLAYED.length > 50) PLAYED.shift(); } onStart(dur); };
+  const late = setTimeout(() => go(null), 400); shopClip(h).then(go); }
 
 // ---- DYLAN'S SONG (dylansong.js): the recording, fetched and decoded once, played on the voice bus (the voice slider,
 // ducking and positional sound apply) from `pos` (null: you). Registered like a spoken line, so the narrator and the

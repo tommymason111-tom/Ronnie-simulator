@@ -1,4 +1,4 @@
-# Handover: picking the work back up in a new session (2026-12-04)
+# Handover, as it stood on 2026-12-04 (old: start from DEVELOPMENT_STATUS.md)
 
 Start a new session on this repo and type `/chief-of-staff`. CLAUDE.md, docs/WHERE.md and this wiki carry everything; the game's code and git history are the rest. Live game (2026-12-23): 2.31.464 on `claude/ronnie-webxr-quest-x7q4x5`.
 

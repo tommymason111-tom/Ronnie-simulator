@@ -14,6 +14,7 @@ const same = () => { const g = document.getElementById(window.__pickRoot || 'mod
 const fits = async (p, C, id, what) => { for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]]) {
   await p.setViewportSize({ width, height }); await sleep(300);
   await p.evaluate((id) => { const c = document.querySelector(`#mode-grid .flip[data-id="${id}"]`); if (!c.classList.contains('sel') || !document.querySelector('#mode-grid .mp-step:not([hidden])')) c.click(); }, id); await sleep(500);
+  for (let i = 0, was = ''; i < 20; i++) { const now = await p.evaluate(() => { const q = document.querySelector('#mode-grid .mp-step').getBoundingClientRect(); return [q.left, q.right, q.top].map(Math.round).join(); }); if (now === was) break; was = now; await sleep(350); }      // (till it's slid into place: a machine with no graphics chip takes longer over it)
   const r = await p.evaluate(() => { const s = document.querySelector('#mode-grid .mp-step'), q = s.getBoundingClientRect(), out = [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1); });
     return { l: Math.round(q.left), r: Math.round(q.right), vw: innerWidth, wide: s.scrollWidth > s.clientWidth + 1, out: out.map(e => e.textContent.slice(0, 20)).slice(0, 3) }; });
   C.ok(r.l >= 0 && r.r <= r.vw && !r.wide && !r.out.length, `${what} ${width}x${height}: STEP 2 isn't inside the screen: ${JSON.stringify(r)}`);
@@ -30,7 +31,7 @@ export default async function () {
       await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
       await p.waitForFunction(() => window.__menuShow && window.__modePick, null, { timeout: 60000 }); await sleep(800);
       await p.evaluate(() => window.__menuShow('place')); await sleep(700);
-      const pl = await p.evaluate(inked, '#place-track canvas'); C.ok(pl.length >= 5 && pl.every(n => n > 20), `the place cards' pictures aren't drawn: ${pl}`);
+      let pl; for (let i = 0; i < 9; i++) { pl = await p.evaluate(inked, '#place-track canvas'); if (pl.every(n => n > 20)) break; await sleep(400); } C.ok(pl.length >= 5 && pl.every(n => n > 20), `the place cards' pictures aren't drawn: ${pl}`);
       await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const ids = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].map(c => c.dataset.id));
       C.ok(ids.includes('runpub') && ids.includes('eatoff') && ids.includes('roam') && new Set(ids).size === ids.length, `one card a game: ${ids}`);
@@ -50,8 +51,8 @@ export default async function () {
       await p.evaluate(() => window.__menuShow('place')); await sleep(700);
       { const f = await fitsPhone('place'); C.ok(!f.scroll && !f.under.length, `the place picker doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
       const ps = await p.evaluate(async () => { document.querySelector('.screen[data-s="place"] .mp-th[data-id="shop"]').click(); await new Promise(r => setTimeout(r, 500));
-        return { cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, cnt: document.querySelector('.screen[data-s="place"] .mp-sign small').textContent, info: document.getElementById('place-info').textContent }; });
-      C.ok(ps.cur === 'shop' && ps.cnt === 'MAP 3 OF 5' && /LIDL/.test(ps.info), `the map picker didn't pick the place tapped in the strip (five maps show: the bedroom's off the picker, menu.js OFF): ${JSON.stringify(ps)}`);
+        return { cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, cnt: document.querySelector('.screen[data-s="place"] .mp-sign small').textContent, ids: [...document.querySelectorAll('.screen[data-s="place"] .mp-th')].filter(x => x.getClientRects().length).map(x => x.dataset.id), info: document.getElementById('place-info').textContent }; });
+      C.ok(ps.cur === 'shop' && ps.cnt === `MAP ${ps.ids.indexOf('shop') + 1} OF ${ps.ids.length}` && ps.ids.length >= 6 && !ps.ids.includes('bedroom') && /LIDL/.test(ps.info), `the map picker didn't pick the place tapped in the strip (every map but the bedroom shows: menu.js OFF): ${JSON.stringify(ps)}`);
       await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const n = await p.evaluate(watch);
       await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(400);

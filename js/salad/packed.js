@@ -1,4 +1,4 @@
-// ROCKET SALAD: the shapes made ahead (tools/salad/solid.mjs File), read back: a short list of what's in it, then every mesh squeezed by meshopt. The bowl
+// ROCKET LEAGUE: the shapes made ahead (tools/salad/solid.mjs File), read back: a short list of what's in it, then every mesh squeezed by meshopt. The bowl
 // (js/levels/bowl.js) and the cars (cars.js) both use it
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';

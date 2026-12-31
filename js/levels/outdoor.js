@@ -1,11 +1,12 @@
 // Outdoor pieces that need to look real: a sky dome (blue gradient, soft drifting clouds, a bright sun),
 // moving water (ripples, sky reflections that get stronger at a glancing angle, sun glints), and leafy
 // foliage (hedges and trees covered in hundreds of overlapping leaf clumps, not smooth shapes).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { part } from '../geo.js';
 import { canvasGone } from '../textures.js';
 import { tag, GLAZE, STONE } from './surface.js';
 import { groundPatch } from './ground.js';
+import { MODE, made, track, onReseed } from './standin.js';
 
 // ---- the sky: a big sphere that follows the camera, drawn behind everything
 const SKY_VS = `varying vec3 vDir; void main() { vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * 0.99999; }`;
@@ -94,9 +95,9 @@ export function updateOutdoor(t) { for (const m of waters) m.uniforms.uTime.valu
 // Every card in every level comes from ONE small picture (four leaf clusters, painted pale so each card's colour tints
 // it), all drawn in one material that sways a little in the wind (Kit.finish merges them into a few meshes)
 const GREENS = [0x2e5a1e, 0x3a6a24, 0x4a7a2c, 0x56883a, 0x3e7030, 0x6a9a42, 0x2a4e1c], CLEAN = [0x467a2c, 0x4a7e30, 0x52863a];
-let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let seed = 1; onReseed(() => { seed = 1; }); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
-let LEAF_MAT = null;
+let LEAF_MAT = null, CARD0 = null;
 const WIND = { value: 0 };
 function leafMat() {
   if (LEAF_MAT && !canvasGone(LEAF_MAT.map)) return LEAF_MAT;      // (canvasGone: gone with an earlier game on this page: drawn again. The same for each picture below)
@@ -140,6 +141,7 @@ const _cc = new THREE.Color(), CARD = new THREE.BufferAttribute(Uint16Array.of(0
 // one leaf card at (x,y,z), size s, facing a random way, lit as if its normal were n (out of the crown, a bit up)
 // (its four corners written straight in, as three.js's plane has them: there are 31,000 in a pub, and each was several shapes and lists thrown away)
 function card(k, x, y, z, s, col, nx, ny, nz, tip = 0) {
+  if (MODE.on === 2) { rnd(); rnd(); rnd(); rnd(); if (CARD0) MODE.n++; else CARD0 = made(['position', 'uv', 'normal', 'color'], true); const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(CARD0); return; }      // (a place that's saved ready made: one stand-in for them all, standin.js) (kept: it's empty)
   const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5, h = s / 2, g = new THREE.BufferGeometry(), P = Float32Array.of(-h, h, 0, s - h, h, 0, -h, -(s - h), 0, s - h, -(s - h), 0);
   g.index = CARD; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.of(u0, v0 + 0.5, u0 + 0.5, v0 + 0.5, u0, v0, u0 + 0.5, v0), 2));
   _cm.compose(_cv.set(x, y, z), _cq.setFromEuler(_ce.set((rnd() - 0.5) * 1.2, rnd() * 6.283, (rnd() - 0.5) * 1.2)), _cn.set(1, 1, 1)); g.applyMatrix4(_cm);
@@ -149,7 +151,7 @@ function card(k, x, y, z, s, col, nx, ny, nz, tip = 0) {
     const t = tip ? THREE.MathUtils.clamp(((P[i] - x) * nx + (P[i + 1] - y) * ny + (P[i + 2] - z) * nz) / (s * 0.5), -1, 1) : 0, f = 1 + tip * t;   // (tip: the corner out of the clump lighter, the one into it darker)
     C[i] = r * f; C[i + 1] = gr * f; C[i + 2] = b * f; }
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(g);
+  if (MODE.on) track(g); const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(g);
 }
 function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z, jit = 0.4, tone = 1, tip = 0) {
   const col = shade(greens[Math.floor(rnd() * greens.length)], (1.35 + rnd() * jit) * tone);      // (the picture's leaves are pale and gappy: a brighter tint gives the old clumps' green)

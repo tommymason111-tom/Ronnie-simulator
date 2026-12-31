@@ -10,9 +10,9 @@ Ten people from the squad in a floodlit cage by the estuary. On an upright phone
 3. **Real passing**: a tap finds the nearest mate you're pointing at, a hold goes harder along the floor to one further off, slid up it's a lob, two taps put it in behind; one-touch if you press before it arrives.
 4. **Shooting**: hold for power (too long goes over the fence), aim with the stick, bend it by steering as you let go; volleys and headers off a cross.
 5. **Skills**: step-over, drag-back, roulette, and the nutmeg (MEGS!): a double tap of SPRINT with a direction.
-6. **Tackles**: a tap's a foot in, held squares you up and let go it's a lunge; a shoulder barge. Whoever's caught goes over properly (the ragdoll).
+6. **Tackles**: a tap's a foot in, held a bit longer it's a slide, that goes by itself; a shoulder barge. It takes the ball off them, and whoever's caught stumbles or goes over properly (the ragdoll).
 7. **Keepers who dive**: they come off the line, tip it over, parry, hold it, throw it out. RUSH KEEPER as an option.
-8. **You're the nearest one**: on your own you switch to whoever's best placed, by itself or with a tap; in a room you stay yourself.
+8. **You're the nearest one**: on your own you switch to whoever's best placed, by itself or with a tap; in a room you stay yourself. Your keeper once they've got it, till it's gone; never to save one.
 9. **Mates who play**: bots make runs, mark, press, cover, and shout for it. A person with the ball is read a moment late, a sharp turn close to a bot leaves him standing, and so does going in and missing (`track()` in sim.js; `lag`, `foot`, `back`, `nick` in data.js LEVELS), so people can be dribbled past. Four levels: SUNDAY LEAGUE, DECENT, SEMI-PRO, RONNIE'S ON FIRE.
 10. **Player cards**: PAC SHO PAS DRI DEF and **EAT**, an overall and a joke for all sixteen; how each really plays follows from them.
 11. **Pick your five**: captains choose in turn with the cards up, or one tap for SORT IT OUT.
@@ -94,10 +94,12 @@ const m = new Match({ seed, sides: [[ids x5], [ids x5]], opts });   // ids: the 
 m.step(dt, inputs);        // dt fixed at 1/60. inputs: Map(slot 0..9 -> {mx, mz, sprint, pass, shoot, tackle, skill, sig, lob, thr}); mx,mz -1..1 in pitch metres' directions; pass/shoot/tackle: seconds held, let go = the press ends; lob, thr: what kind of pass goes with it; no entry = a bot
 m.phase;                   // 'kickoff' | 'play' | 'goal' | 'set' | 'half' | 'pens' | 'full'
 m.score, m.clock, m.half, m.ball {x,y,z,vx,vy,vz,spin,owner}
+m.kickAt(slot, I)          // the same for a person's keeper with it and SHOOT, his big kick
 m.aimAt(slot, I)           // the slot of the mate PASS would go to if it were let go now, held I.pass seconds and pushed that way, or -1: the same choice the pass makes. Changes nothing, uses no random numbers
 m.men[slot] {id, side, keeper, x,z, vx,vz, face, act, t, stam, meter, scran, down, out}
-   // act: 'run' 'kick' 'pass' 'header' 'slide' 'barge' 'dive' 'hold' 'throw' 'fall' 'up' 'skill' 'sig' 'eat' 'cheer'; t: seconds into it
+   // act: 'run' 'kick' 'pass' 'header' 'slide' 'barge' 'dive' 'hold' 'throw' 'fall' 'up' 'skill' 'sig' 'eat' 'cheer' 'stumble' (tackled, still up, can't play it); t: seconds into it
 m.events                   // [{t, k, ...}] since last step: 'goal' 'shot' 'save' 'post' 'pass' 'meg' 'tackle' 'foul' 'card' 'out' 'whistle' 'half' 'full' 'scran' 'daft' 'sig'
+   // 'tackle': {slot: who won it, on: who had it, how: 'poke' (a foot in) | 'slide', end: 'stumble' | 'fall' | ''}: what's become of whoever had it
 m.snap() -> Uint8Array;  m.load(bytes)      // everything needed to carry on from there: at most 400 bytes
 ```
 The same seed and inputs give the same match, on any machine.
@@ -118,30 +120,36 @@ Where each is done, all in `js/fives/sim.js`:
 - **Whose ball it is:** `hold()` keeps who's had it, how long, how many passes, and whether a break is on (one or nobody left ahead of it). Five times a second it hands out jobs.
 - **With it:** `keep()` gives a short option, a wide one and a safe one behind (`spot()` is where); `offer()` has them stand there 1.6 to 3 s, then move, one move in four a proper run. `onBall()` looks round first (`settle()`), looks after it for a pass and in its own half, and picks between a pass, a shot (`chance()`) and carrying it (`carry()`: flat out only on a break).
 - **Without it:** `chase()` picks one to press, one to cover, two to mark, and changes its mind only for somebody clearly better placed; a person on the move near the ball is the presser. `guard()` and `with()` keep them goal-side at their man's speed, and no further up than a middle block.
+- **After a kick-off** (`KICKOFF`, `m.shy`, `standOff()`, `berth()`; the owner, 2026-12-27: nobody comes and takes it off you from kick-off): whichever side didn't take it, their bots keep their shape in their own half, 4 m off it or more, and don't go in, for 4.5 s of play once it's been tapped; then the 4 m shrinks away over 1.5 s. Sooner if it's been brought well into their half (from 3 m over halfway, gone by 6), lost, or shot. A person goes in when they like. Bots who kicked off knock it about for as long, or they'd walk it through and score. It goes to a joiner in the spare bits of the set's side (`snap()`). Left stood on it, the ball used to be gone within 4 s 75 times in 100; now never, and by 10 s 82.
 - **Keepers:** `keeper()` takes time to see a shot (longer the worse he is) and `saves()` rolls once. Until he's seen it he only stops what hits him, so close in is easier than far out. Throws are short, to whoever's free.
 - **Harder levels** (`LEVELS` in `data.js`) read more and stand better (`see`, `late`, `look`, `off`, `step`); their legs are within 7% of each other.
 
 ### A person's side of it
-What the buttons do (`HOLD` in `sim.js` has the times; under 0.18 s is a tap). It goes by the way the stick was pushed while the button was held, so both thumbs can come off at once.
+What the buttons do (`HOLD` in `sim.js` has the times; under 0.18 s is a tap, and for TACKLE 0.3). It goes by the way the stick was pushed while the button was held, so both thumbs can come off at once.
 | | Tap | Held |
 |---|---|---|
-| PASS | to feet, the nearest one you're aiming at | harder along the floor, to one further off; slid up, a lob over heads; two taps, in behind the same one |
+| PASS | to feet, the nearest one you're aiming at; it locks on to him | harder along the floor, to one further off; slid up, a lob over heads; two taps, in behind the same one |
 | SHOOT | placed, low, 11 m/s | up to 28 m/s, wilder with it; past `HOLD.over`, over the bar |
-| TACKLE | a foot in; they stay up | squared up goal-side till it's let go, then a lunge, further and harder with power; it can miss (on the floor), and from behind it's a foul |
+| TACKLE | a foot in, from 2 m off or nearer; won, it's yours and they stumble (one in five goes over) | the ring's full at 0.3 s and it says SLIDE: they close in and slide by themselves once they're near enough. Won, they get up with it and the other one's on the floor. It can miss, and from behind (they wait till it's been held 1 s) it's a foul. Let go with nobody near enough, nothing |
 
-- `press()` reads the buttons, `mate()` picks who, `lunge()` and `sliding()` do the lunge. A bot mate lets a pass that's for somebody else run by him (`control()`), so whoever's lit up gets it.
-- **Without the ball** (`feet()`): pushed roughly at a loose ball within 4 m, or one meant for them, the run's bent to where it will be; pushed away, never. Anybody near it and not sprinting faces it and side-steps (`m.eyes`). A person's reach is 0.9 m.
+- **A pass locks on** (`PASS`; `m.lock`: 1 to somebody, 2 in behind). `passTo()` works out where he'll be with the ball's own slowing down (`hit()`, `roll()`), next to no error, curled a touch round a man in the lane; `lean()` bends it on to him, never over 0.6 of a degree a step; `feet()` and `meet()` run him on to it whatever the stick's doing (it leans him a little), a lob to where it comes down; `control()` gives him 1.35 m of reach and 0.4 s before it can be nicked. A man stood in the lane still cuts it out. The bots' own passes don't lock.
+- **Tackles** (`TACKLE`): `press()` reads the buttons, `mate()` picks who, `tackle()` and `poking()` are the foot in (a bot's lands a tenth of a second after it starts), `ripe()` says when a slide goes, `lunge()` and `sliding()` do it. `took()` gives the ball to whoever won it, picks the stumble or the fall by how hard it was, and keeps the loser off it for a second. What's said about it is `TACKLED` in `index.js`, up top.
+- **The rings** (`view.js` `mark`): a bold gold one, edged dark, round who you are; the very same one, a fifth of it there, round who SWITCH would make you (never in a room, or while it's yours). Every ring's in the one drawing, with how thick and how faint it is on each (`aK`). The filled spot is who a held pass is going to.
+- **Your keeper** (`inHand()`, `HANDS`, `BIG`; who you are: `best()`, `inGoal` in `index.js`): on your own you're them from the moment they've got it in play, or it's their goal throw, till it's gone; never while a shot's on its way, and SWITCH never gives you them. The stick walks them about inside their own area (the line on the grass), PASS throws it (tap, hold, lob, two taps, as anybody's; the button says THROW), SHOOT kicks it 12 to 17 m up the pitch for whoever's furthest up, or furthest the way you push (KICK). Five seconds of nothing and it goes by itself to whoever's free. Whatever was held as they caught it is forgotten, and so is a press in the first 0.2 s: that was meant for whoever you were. The other side are kept off (`KEEP`). In a room nobody becomes the keeper, but whoever's wearing that shirt has all of this.
+- A bot mate lets a pass that's for somebody else run by him (`control()`), so whoever's lit up gets it.
+- **Without the ball** (`feet()`): pushed roughly at a loose ball within 4 m, or one meant for them, the run's bent to where it will be; pushed away, never. Anybody near it and not sprinting faces it and side-steps (`m.eyes`). A person's reach is 0.9 m for a loose one, 0.34 for a pass between two of theirs.
 - **With it** (`TOUCH`): a touch every 0.68 s, 0.6 m out at a jog, 0.9 at a sprint, slowing up to a tenth in between. The match gives the ball the runner's own speed, and so does `drawBall()` in `view.js`: the camera goes by it, and every touch used to rock it.
+- **Bots go at a person** more than at each other (`guard()`), till they're two up; SEMI-PRO and the top never let up. With a person within 2.6 m they move it on sooner (`pressed()`), and one a goal or two down pushes on (`behind()`): that's what keeps the scores where they were now that passes arrive.
 - **Bots well up on a person take it easy** (`easy()`): three goals up or more, they stand off and knock it about before they go for goal.
 
-**A person's whole match**, by stand-ins (`node tests/lib/fivesperson.mjs [matches] [levels] [kinds]`, held by `FV=person`). *tidy* only runs about and taps, passing to a mate who's free:
-| | Aim | Now (72 to 96 matches) |
+**A person's whole match**, by stand-ins (`node tests/lib/fivesperson.mjs [matches] [levels] [kinds]`, held by `FV=person`). *tidy* only runs about and taps, passing to a mate who's free (nine passes in ten get there; it was 78%). *keen* holds TACKLE instead: 5.4-3.0, 83%, and gives six fouls away:
+| | Aim | Now (72 to 144 matches) |
 |---|---|---|
-| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.4-3.2, 63% |
-| on SUNDAY LEAGUE | wins 75% or more | 6.5-2.1, 94% |
-| on SEMI-PRO | about even | 3.4-3.6 |
-| at the top | loses more than it wins | 3.0-3.2, won 47%, lost 50% |
-| random thumbs on DECENT | let in 8 or fewer | 7.0 |
+| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.7-2.9, 74% |
+| on SUNDAY LEAGUE | wins 75% or more | 8.5-1.7, 100% |
+| on SEMI-PRO | about even | 3.6-3.0, won 56%, lost 41% |
+| at the top | loses more than it wins | 2.4-2.6, won 44%, lost 51% |
+| random thumbs on DECENT | let in 8 or fewer | 5.6 |
 
 ## The limits (they come before any extra)
 Everything here is measured on an emulated iPhone, and is SIMULATED until the owner's phone says so.
@@ -154,4 +162,4 @@ Everything here is measured on an emulated iPhone, and is SIMULATED until the ow
 - HUD: the owner's rules (`CLAUDE.md`): nothing over the middle of an upright phone, nothing over anything else.
 
 ## Tests
-`tests/fivesim.test.mjs` (Node only: 200 matches at every level, every rule happens, nobody and no ball ever out of the pitch or NaN, same seed same match, snapshot and carry on, junk inputs, scores that look like football: 3 to 12 goals in 4 minutes), `tests/fives.test.mjs` (the real game on an upright phone: entry stops, memory, draws, a whole match with the bot playing, ten in a row, every option, HUD overlaps at 360x640, 390x664, 390x844, 430x932), `tests/fivesroom.test.mjs` (two real players and bots on the room server; the host leaves).
+`tests/fivesim.test.mjs` (Node only: 200 matches at every level, every rule happens, nobody and no ball ever out of the pitch or NaN, same seed same match, snapshot and carry on, junk inputs, passes that lock on (`FV=lock`), tackles that win it (`FV=tackle`), nobody coming for it from a kick-off (`FV=kick`), your keeper with it (`FV=keeper`; on the page, and the rings, `fivesgoal.test.mjs`), scores that look like football: 3 to 12 goals in 4 minutes), `tests/fives.test.mjs` (the real game on an upright phone: entry stops, memory, draws, a whole match with the bot playing, ten in a row, every option, HUD overlaps at 360x640, 390x664, 390x844, 430x932), `tests/fivesroom.test.mjs` (two real players and bots on the room server; the host leaves).

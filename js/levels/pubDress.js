@@ -5,8 +5,9 @@
 // pint, a half, a wine glass, a tumbler with ice and a straw), the drink seen through the glass done with colours (no
 // see-through material, no extra draws: they're merged with the furniture). On the wood: rings where glasses stood,
 // a dried spill, scratches, a patch the sun's faded, all faint, as decals (packed into the signs' sheets: perf.js).
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { made, asked } from './standin.js';
+import * as THREE from './three.js';
+import { mergeGeometries } from './three.js';
 import { tag, bev, GLAZE, PAINT, FABRIC, METAL } from './surface.js';
 import { canvasTex, canvasGone } from '../textures.js';
 import { guinnessHarp } from '../brands.js';
@@ -105,10 +106,11 @@ export function glassGeo(kind, drink, level, rnd = Math.random) {
 }
 // a glass stood at (x, y, z), turned by a, into the level's furniture (one of its merged patches: no draw of its own)
 export function putGlass(k, kind, drink, level, x, y, z, a, rnd) {
-  const g = glassGeo(kind, drink, level, rnd); g.rotateY(a); g.translate(x, y, z);
+  let n = 0; const dice = () => { n++; return rnd(); }, g = made(['position', 'normal', 'color'], false, () => glassGeo(kind, drink, level, dice)); g.rotateY(a); g.translate(x, y, z);
+  const [used, bb] = asked(() => { g.computeBoundingBox(); return [n, g.boundingBox]; }); while (n < used) dice();      // (a place that's saved ready made: standin.js. Its dice are thrown as often as ever, so what comes next is the same)
   k.parts.push(tag(g, GLAZE, 0.92, new THREE.Vector3(0, 1, 0)));
   // (solid: food that lands on a glass knocks against it, not through it; its box a little inside the round of it)
-  g.computeBoundingBox(); const bb = g.boundingBox, ix = (bb.max.x - bb.min.x) * 0.12, iz = (bb.max.z - bb.min.z) * 0.12;
+  const ix = (bb.max.x - bb.min.x) * 0.12, iz = (bb.max.z - bb.min.z) * 0.12;
   k.colliders.push({ min: new THREE.Vector3(bb.min.x + ix, y, bb.min.z + iz), max: new THREE.Vector3(bb.max.x - ix, bb.max.y, bb.max.z - iz) });
 }
 export const DRINK_FOR = (kind, rnd) => { const L = GLASSES[kind].drinks; return L[Math.floor(rnd() * L.length)]; };

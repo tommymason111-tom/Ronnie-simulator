@@ -84,7 +84,9 @@ export const FREE_GUN = 'ketchup';
 // damage left at a distance (1 close up, tailing off to fall[2])
 // how far each type of gun really works: past it, the damage drops right off (only a sniper's good across the map)
 export const EFF_RANGE = { PISTOL: 25, SMG: 30, 'CLOSE RANGE': 12, RIFLE: 45, HEAVY: 35, SNIPER: Infinity };
-export const effRange = (G) => EFF_RANGE[G.type] ?? 40;
+export const effRange = (G) => G.eff ?? EFF_RANGE[G.type] ?? 40;
+// a gun by its place on the network (GUN GAME's bat is the one after the last: js/gunbat.js)
+export const gunAt = (i) => GUNS[Number(i)] || (Number(i) === GUNS.length ? GUN.bat : undefined);
 export const falloff = (G, d) => { const [a, b, k] = G.fall || [G.range * 0.5, G.range, 0.5], base = d <= a ? 1 : d >= b ? k : 1 - (1 - k) * (d - a) / (b - a), R = effRange(G); return d <= R ? base : base * Math.max(0.04, 1 - (d - R) / (R * 0.5)); };
 // the most a hit can do (the host's sanity check): every pellet in the head (what goes off isn't a hit: sndblast.js)
 export const maxHit = (G) => G.dmg * G.pellets * Math.max(G.hs, 1) + 1;
@@ -161,6 +163,7 @@ for (const k in PICK_REAL) { const R = PICK_REAL[k]; Object.assign(PICKS[k], { n
 for (const t of ['R', 'B']) { const [name, short, ico] = TEAM_NAMES[t]; Object.assign(TEAMS[t], { name, short, ico }); }
 Object.assign(SDW, SDW_REAL);
 // one gun's model: geometries for its parts and where things are on it (built once each)
+export const gunCached = (id) => gunCache[id] || null;      // (made already, or nothing: js/gunshelf.js)
 export function gunModel(id) { return gunCache[id] || (gunCache[id] = wpnModel(hasWpn(id) ? id : FREE_GUN)); }      // (js/weapons: every gun has its own model)
 // a gun as a thing in the world: a Group of its parts (named body, mag, act, spin) so it can be taken apart.
 // Shiny (the Phong vertex-colour material the game already has)

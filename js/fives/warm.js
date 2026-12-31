@@ -23,7 +23,7 @@ export class Warm {
     for (const m of L) { const mt = [].concat(m.material)[0]; await this.do('shader ' + k + ' ' + (m.name || mt.type), () => this.r.compile(m, this.cam, this.scene)); if (this.gone()) return; let n = 0;
       for (const q of [].concat(m.material)) for (const p of (this.r.properties.get(q).programs || new Map()).values()) if (!this.progs.has(p)) { this.progs.add(p); F.push(p); n++; } if (n && (made += n) >= BATCH) { made = 0; await this.built(L); await settled(this.r); } }
     if (!F.length) return; await this.built(L); await settled(this.r);
-    for (const p of F) { await this.frame(); await settled(this.r); await this.do('first use ' + k + ' ' + p.name, () => { const D = this.r.debug, was = D.checkShaderErrors; D.checkShaderErrors = false; try { p.getUniforms(); p.getAttributes(); } finally { D.checkShaderErrors = was; } }); }
+    for (const p of F) { await this.frame(); await settled(this.r); await this.do('first use ' + k + ' ' + p.name, () => { if (!p.program) return; const D = this.r.debug, was = D.checkShaderErrors; D.checkShaderErrors = false; try { p.getUniforms(); p.getAttributes(); } finally { D.checkShaderErrors = was; } }); }
   }
   async built(L) { for (const t0 = performance.now(); performance.now() - t0 < 6000 && !this.gone();) { if (L.every(m => [].concat(m.material).every(q => { const p = this.r.properties.get(q).currentProgram; return !p || !p.isReady || p.isReady(); }))) return; await this.frame(); } }
   // their pictures, one a frame

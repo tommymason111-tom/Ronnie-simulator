@@ -1,0 +1,15 @@
+// THE BUBBLE CAR: one door, on the front. He's folded in
+import { start, paint, matt, chrome, red as tail, tint, dark, egg, both, cut, join, box, lerp, moved } from '../bodies.mjs';
+const { sin, cos, PI, abs, max, sqrt } = Math, R = paint('#e8443a', 0.93), W = paint('#fff4e0', 0.92), seat = matt('#c9b48a', 0.3);
+export default function () { const K = start('lewis3'), { P, C } = K;
+  const f = both(0.03, join(0.10, egg(0, 0.10, 0.22, 0.425, 0.27, 0.50), egg(0, 0.09, -0.16, 0.36, 0.235, 0.35)), (x, y) => -0.095 - y), door = (x, y, z) => abs(Math.hypot(x / 0.27, (y - 0.12) / 0.185) - 1) * 0.2;
+  K.hull(f, W, { hole: egg(0, 0.46, -0.0, 0.30, 0.34, 0.29), inside: seat, paint: (p, n) => { const [x, y, z] = p; if (z > 0.35 && n[2] > 0.3 && door(x, y, z) < 0.008) return dark; return y < 0.13 - 0.05 * Math.cos((z - 0.12) * 4.2) + (z > 0.5 ? 0 : 0) ? R : null; }, cuts: [(x, y, z) => y - 0.13 + 0.05 * cos((z - 0.12) * 4.2), (x, y, z) => (z > 0.35 ? door(x, y, z) - 0.008 : 1)], tris: 3000, crease: 45 });
+  // the bubble: glass right over his head, a frame round it and down its middle
+  const gx = 0.325, gz = 0.345, gy = 0.43, y0 = 0.262, G = (u, v) => { const a = u * 2 * PI, t = v * PI / 2 * 0.98; return [cos(a) * gx * cos(t), y0 + sin(t) * gy, -0.0 + sin(a) * gz * cos(t)]; }; C.glass((u, v) => G(1 - u, v), 24, 8, 0xcfeaff, 0.12);
+  K.tube(Array.from({ length: 33 }, (_, i) => { const p = G(i / 32, 0); return [p[0] * 1.02, y0 + 0.006, p[2] * 1.02]; }), 0.015, chrome, { seg: 7, caps: false }); P.with({ ghost: 1 }, () => { K.tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * PI; return [cos(a) * gx, y0 + sin(a) * gy, -0.115]; }), 0.009, chrome, { seg: 5 }); });
+  // a speedboat stripe, wheels tucked in, lamps on stalks like a frog's
+  for (const s of [1, -1]) { K.ball(s * 0.355, 0.155, 0.46, 0.062, 0.062, 0.085, R, { seg: 12 }); K.cyl(s * 0.365, 0.158, 0.535, 2, 0.05, 0.012, chrome, { ry: s * 0.25, seg: 14 }); K.cyl(s * 0.367, 0.158, 0.545, 2, 0.042, 0.012, { c: [1, 0.98, 0.9], gloss: 1, em: 0.75 }, { ry: s * 0.25, seg: 14 }); C.glow([s * 0.37, 0.158, 0.57], 0.13, 0xfff0d0, 0.4); }
+  K.tube([[0.205, 0.10, 0.66], [0.205, 0.16, 0.665]], 0.011, chrome); K.brick(0, 0.0, 0.70, 0.30, 0.06, 0.02, W, { rx: -0.5 }); K.sign('oioi', 0, 0.002, 0.713, 0.25, 0.0625, { rx: -0.5 }); C.bar(-0.045, 0.70, 0.36, 0.20, 0.017, chrome); C.bar(-0.03, -0.51, 0.33, 0.16, 0.017, chrome);
+  // a rack on the back with his bag on it
+  for (const x of [-0.13, 0, 0.13]) K.tube([[x, 0.21, -0.40], [x, 0.30, -0.42], [x, 0.30, -0.53]], 0.008, chrome, { seg: 5 }); K.tube([[-0.15, 0.30, -0.53], [0.15, 0.30, -0.53]], 0.008, chrome, { seg: 5 }); K.cyl(0, 0.355, -0.475, 0, 0.055, 0.13, matt('#22252c', 0.3), { seg: 12 }); K.tube([[-0.05, 0.40, -0.475], [0, 0.44, -0.475], [0.05, 0.40, -0.475]], 0.007, R, { seg: 5 });
+  K.wheels({ rim: W, hub: chrome, wall: W }).pipes(0, -0.055, -0.505, 0xffb060, 0.03).in({ id: 'lewis', y: 0.075, z: -0.01 }); C.light(0.22, 0.05, -0.475, 0.028, -1, tail); void tint; void cut; void box; void lerp; void moved; void max; void sqrt; void sin; return C; }

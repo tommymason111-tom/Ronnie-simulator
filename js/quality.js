@@ -73,6 +73,7 @@ const SPEC = {
 export const spec = (t = S.live) => SPEC[t] || SPEC.high;
 // the pictures are made once per model when it loads: at the page's own tier
 export const skinCaps = () => ({ skin: SPEC[S.build].skin, normal: SPEC[S.build].normal, aniso: SPEC[S.build].aniso });
+export const buildTier = () => S.build;
 export const antialias = () => SPEC[S.build].aa;
 export function pixelRatio(t = S.live) { const [lo, hi] = spec(t).pr, d = (typeof window !== 'undefined' && window.devicePixelRatio) || 1; return Math.min(hi, Math.max(lo, d)); }
 
@@ -355,8 +356,10 @@ let R = null;      // { renderer, scene, camera, room }
 // a game ending (2.31.261: one page plays game after game): let go of its world (its renderer is kept: the next game's)
 export const bodies = () => [...RAGS];      // (everyone's body in the world: tests/bodyshare.test.mjs)
 export function detach() { R = null; BLOB = null; relevel = []; RAGS.clear(); }
-export function attach(o) {
+// (again: a place that's been kept from the last game (main.js keepPlace): it has all of its own already, and this only picks it up)
+export function attach(o, again = false) {
   R = o; S.t0 = now(); S.grace = 8;
+  if (again) { o.scene.traverse(x => { if (x.name === 'contact shadows' && x.isInstancedMesh) BLOB = x; }); o.renderer.toneMapping = THREE.CustomToneMapping; vignette(); applyLive(true); try { window.__quality = API; } catch (e) {} return; }
   makeDetail(o.renderer);
   if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
   try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }
@@ -635,19 +638,13 @@ export function setChoice(c) {
   return { tier: S.live, nextGame: needsReload() };
 }
 const needsReload = () => S.live !== S.build && (S.live === 'ultra' || S.build === 'ultra' || spec(S.live).skin !== spec(S.build).skin);
+const cap = (s) => s[0] + s.slice(1).toLowerCase();
 const ORDER = ['auto', 'ultra', 'high', 'medium', 'low'];
 const label = () => `QUALITY: ${S.choice === 'auto' ? 'AUTO · ' + NAMES[S.live] : NAMES[S.choice]}`;
 function refreshUI() {
   if (typeof document === 'undefined') return;
-  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) { if (b.classList.contains('set-chips')) chips(b); else b.textContent = label(); } }
-  const nt = document.getElementById('set-quality-note'); if (nt) nt.textContent = noteText();
+  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) { const v = b.querySelector('.set-val'); if (v) v.textContent = S.choice === 'auto' ? `Auto (${cap(NAMES[S.live])})` : cap(NAMES[S.choice]); else b.textContent = label(); } }
 }
-// (the title's SETTINGS, 2.31.360: a chip for each choice, the one you picked lit, instead of a button that steps through them)
-function chips(el) {
-  if (!el.querySelector('[data-q]')) el.innerHTML = ORDER.map(c => `<button type="button" role="radio" data-q="${c}">${NAMES[c]}</button>`).join('');
-  for (const b of el.querySelectorAll('[data-q]')) { const on = b.dataset.q === S.choice; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
-}
-const noteText = () => (needsReload() && R ? `Characters switch to ${NAMES[S.live]} detail at the next game` : S.choice === 'auto' ? `AUTO picked ${NAMES[DETECTED]} for this device (steps down if it can't keep up)` : `Kept at ${NAMES[S.choice]} (AUTO picks for this device)`);
 function pick(c) {
   const r = setChoice(c);
   if (R && r) toast(r.nextGame ? `Quality: ${NAMES[c]}. Characters change at the next game` : `Quality: ${NAMES[c]}`);
@@ -655,8 +652,7 @@ function pick(c) {
 function cycle() { pick(ORDER[(ORDER.indexOf(S.choice) + 1) % ORDER.length]); }
 function wire() {
   for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (!b || b.__q) continue; b.__q = true;
-    if (b.classList.contains('set-chips')) b.addEventListener('click', (e) => { const c = e.target.closest('[data-q]'); if (c && c.dataset.q !== S.choice) pick(c.dataset.q); });
-    else b.addEventListener('click', cycle); }
+    b.addEventListener('click', cycle); }
   refreshUI();
 }
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire(); }

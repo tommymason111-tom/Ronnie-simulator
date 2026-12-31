@@ -4,7 +4,7 @@
 // waits for everything the graphics chip's been given. So both are done here a bit at a time, and nothing's asked of the chip
 // while it's busy (js/drawturns.js settled).
 //   shadersIn(r, scene, cam, gone, into)   every shader that scene needs, ready to draw with (into: it's a thing going into that scene, by its lights)
-//   onChip(r, scene, cam, gone, into, by)  those, then every picture it's drawn with sent, one a turn (by: runs whatever touches the renderer). The chip may still be at it
+//   onChip(r, scene, cam, gone, into, by, turn)  those, then every picture it's drawn with sent, if it isn't there, one a turn (by: runs whatever touches the renderer. turn: whose turns, breath.js turns). The chip may still be at it
 //                                    after
 //   await dotIn(r, scene, cam, off, gone)   one dot of it drawn where nobody sees (off: offPage()), and the chip left to catch up: a thing's first draw is what makes
 //                                    the chip get it ready, 0.3 s and more, and on the page's own canvas the page waits for it. dispose() off when done with
@@ -18,10 +18,11 @@ import { settled } from './drawturns.js';
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms)), never = () => false;
 export async function shadersIn(r, scene, cam, gone = never, into = null) { const L = started(r, scene, cam, into); await built(r, L, gone); }
-export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f()) {
+export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f(), turn = null) {
   await by(() => shadersIn(r, scene, cam, gone, into)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
   scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const u of Object.values(r.properties.get(m).uniforms || {})) add(u && u.value); } });
-  for (const t of T) { if (t.image.decode) await t.image.decode().catch(() => {}); await wait(0); if (gone()) return; by(() => r.initTexture(t)); }
+  for (const t of T) { const p = r.properties.get(t); if (p.__webglTexture && p.__version === t.version) T.delete(t); } const open = (t) => t.image.decode ? t.image.decode().catch(() => {}) : null; if (turn) await Promise.all([...T].map(open));      // (each opened takes a picture of the page's own: together, where that's a quarter of a second)
+  for (const t of T) { if (!turn) await open(t); await (turn ? turn() : wait(0)); if (gone()) return; by(() => r.initTexture(t)); }
 }
 // (drawn on as if it was the page's own canvas, so with the very same shaders)
 export function offPage(stencilBuffer = false) { const t = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace, stencilBuffer }); t.isXRRenderTarget = true; t.scissor.set(0, 0, 1, 1); t.scissorTest = true; return t; }
@@ -29,8 +30,8 @@ export async function dotIn(r, scene, cam, off, gone = never) { if (gone() || r.
 // (three.js's compileAsync would do, but it throws where nobody can catch it if the page is left meanwhile)
 const started = (r, scene, cam, into = null) => { const had = new Set(r.info.programs || []); r.compile(scene, cam, into); return (r.info.programs || []).filter(q => !had.has(q)); };
 async function built(r, L, gone) { if (!L.length) return;
-  for (const t0 = performance.now(); performance.now() - t0 < 8000 && L.some(q => !q.isReady());) { await wait(8); if (gone()) return; }
-  for (const q of L) { await settled(r, 8000); if (gone() || r.getContext().isContextLost()) return; q.getUniforms(); }      // (one at a time: where they can't be built off to the side, this is what waits for each)
+  for (const t0 = performance.now(); performance.now() - t0 < 8000 && L.some(q => q.program && !q.isReady());) { await wait(8); if (gone()) return; }
+  await settled(r, 8000); let t = 0; for (const q of L) { if (performance.now() - t > 30) { await wait(0); t = performance.now(); } if (gone() || r.getContext().isContextLost()) return; if (q.program) q.getUniforms(); }      // (where they can't be built off to the side, this is what waits for them: once, they've all been asked for by now. It was once for each, and a chip that's a second behind took a second for every shader. Then straight through them, while it's got nothing else to do. No program: whatever wanted it has been let go of since)
 }
 
 export async function roomLight(r, gone = never) {
@@ -45,10 +46,11 @@ export async function roomLight(r, gone = never) {
 
 // how a renderer lets go of a shape, a material and a picture, found from three of its own nobody sees. Something's own dispose()
 // would take it off every other renderer it's on too: these, called with { target: it }, take it off this one alone
-function letGo(r) {
-  const own = (o) => ((o._listeners || {}).dispose || [])[0], tex = new THREE.DataTexture(new Uint8Array(4), 1, 1), geo = new THREE.BufferGeometry(), mat = new THREE.ShaderMaterial({ visible: false }), m = new THREE.Mesh(geo, mat), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
+const HANDS = new WeakMap();      // (one lot a renderer: finding them builds a shader, and every loan waited for that)
+export function letGo(r) {
+  if (HANDS.has(r)) return HANDS.get(r); const own = (o) => ((o._listeners || {}).dispose || [])[0], tex = new THREE.DataTexture(new Uint8Array(4), 1, 1), geo = new THREE.BufferGeometry(), mat = new THREE.ShaderMaterial({ visible: false }), m = new THREE.Mesh(geo, mat), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
   tex.needsUpdate = true; r.initTexture(tex); geo.setAttribute('position', new THREE.Float32BufferAttribute(9, 3)); m.frustumCulled = false; sc.add(m); r.compile(sc, cam); r.render(sc, cam);
-  const f = { geo: own(geo), mat: own(mat), tex: own(tex) }; tex.dispose(); geo.dispose(); mat.dispose(); return f;
+  const f = { geo: own(geo), mat: own(mat), tex: own(tex) }; tex.dispose(); geo.dispose(); mat.dispose(); HANDS.set(r, f); return f;
 }
 // { r, cv, env, letGo, back } and
 //   room(w, h)                       the canvas made at least that many dots, if it isn't (it nearly always is: making it bigger waits for the chip)

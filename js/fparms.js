@@ -541,7 +541,7 @@ export class FPArms {
   }
   // (the game's over: its world let go of. The arms themselves are kept for the next one. Held here, every level played
   // stayed in memory after you'd left it, on the graphics chip too: tests/noreload.test.mjs NR=mem)
-  release() { this.hide(); if (this.root) this.root.removeFromParent(); this.want = { L: null, R: null }; this.scene = this.camera = null; if (this.shows) this.shows.length = 0;
+  release() { this.hide(); if (this.root) this.root.removeFromParent(); this.want = { L: null, R: null }; this.scene = this.camera = null; this.hush = null; if (this.shows) this.shows.length = 0;      // (hush: Search & Destroy's, js/sndguns.js: it held the whole of the last game)
     this.unqueue(); }
   // (holds still to be worked out on things that have gone (fphand.js handsOver, foodHands): asked for again when they're next about. S&D's guns are the same ones every game)
   unqueue() { for (let i = QUEUE.length - 1; i >= 0; i--) if (!/^sd:/.test(QUEUE[i].grip.key)) QUEUE.splice(i, 1); }

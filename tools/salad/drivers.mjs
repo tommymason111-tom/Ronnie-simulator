@@ -1,4 +1,4 @@
-// ROCKET SALAD: everybody sat down at a steering wheel, from the waist up, toy-size: their own model and hands as the game has them, posed once here and kept still
+// ROCKET LEAGUE: everybody sat down at a steering wheel, from the waist up, toy-size: their own model and hands as the game has them, posed once here and kept still
 // (their head turns, on the chip). tools/salad/cars.mjs puts them in their cars.   node tools/salad/drivers.mjs [ids]   (as tools/fives/crowd.mjs: MESHOPT, tests/ npm ci)
 //   tools/salad/drivers/<id>.drv     header, a few sizes, the points (place, way out, picture, how much they're head), the list, meshopt-packed, then their picture
 // Their heads come in a thousand little pieces of picture, which can't be thinned out: each is wrapped in one new picture (round it, and up it; more of it for the face),

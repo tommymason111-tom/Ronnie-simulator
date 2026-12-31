@@ -1,21 +1,23 @@
 // EVERY PAGE OPENS WITH ITS PICTURES ON IT (the owner, 2026-12-25: "I want this to be instant for any page and should already be there when clicking on the page"). At 390x844, on the first
 // frame painted after the tap, every <img>, every background and every 2D canvas in view is really there: got, unpacked, or drawn. PARTS= (all of them, unless said):
 //   menus   a first visit on a phone's 4G, 6 s on the title, then the lobby, GAMES, a game's card, the LOCKER, MATES, PROFILE, CHARACTER, the emotes, who's here, the MAP
-//   camos   the same, then GUN CAMOS, the next camo, ONE GUN, another, TROPHIES, HOW TO PLAY, FRIENDS
+//   camos   the same, then the GUN LOCKER, another kind of gun, its CAMOS, one tapped, TROPHIES, HOW TO PLAY, FRIENDS
 //   sides   5-A-SIDE's sides, the first thing on show in the game: everybody's face
 //   letgo   a game starting lets go of them all (everybody's face stays), and they're got again back in the lobby
-//   made    GUN CAMOS's pictures are files (js/camopics.js, tools/weapons/camopics.mjs): drawn live they're still the same, every camo on every gun, and every pattern
+//   made    the GUN LOCKER's pictures are files (js/camopics.js, tools/weapons/camopics.mjs): drawn live they're still the same, every gun as it comes and in every camo, and every pattern. (made: half of them a run, HALF=1 or 2)
 // A picture somebody adds to a page belongs in js/lobbyui.js picList(), or its own module's ahead(). ROOT_DIR= another copy of the game; WAIT= ms on the title
 import { launch, sleep, checker } from './lib/game.mjs';
 import { realServer, slow4g } from './lib/realserver.mjs';
 const PARTS = (process.env.PARTS || 'menus,camos,sides,letgo,made').split(','), WAIT = +(process.env.WAIT || (process.env.CI ? 12000 : 6000));      // (GitHub's machines take twice as long over everything)
 const act = (a) => `{ const b = document.querySelector('#lob [data-a="${a}"]'); if (b) b.click(); else { const [k, ...v] = '${a}'.split(':'); LobbyUI.act[k](...v); } }`, tap = (q, i = 0) => `document.querySelectorAll('${q}')[${i}].click()`;
 // name ('': only on the way there), the tap, something the page can't be without, how many pictures at least
-const MENUS = [['the lobby', tap('.playbtn'), '#lob .pg.home', 12], ['GAMES', act('tab:games'), '#lob .g2 img', 8], ['SEARCH & DESTROY\'s card', act('mode:snd'), '#lob .whr canvas', 10], ['', act('close')], ['LOCKER', act('tab:squad'), '#lob .heads img', 15], ['the locker, somebody else', act('who:joe'), '#lob .spin', 15],
-  ['the locker\'s EMOTES', act('emo'), '#lob .mv i', 6], ['MATES', act('tab:room'), '#lob .pubs img', 6], ['PROFILE', act('go:pro'), '#lob .pro img', 6], ['CHANGE CHARACTER', act('ov:chr'), '#lob .pvw img', 15], ['', act('close')], ['the lobby again', act('tab:home'), '#lob .pg.home', 12],
-  ['the lobby\'s EMOTE', act('dance'), '#lob .mv i', 12], ['', act('dance')], ['who\'s here', act('ov:lobby'), '#lob .lst', 12], ['', act('close')], ['the MAP', act('town'), '#lob .town', 12]];
-const CAMOS = [['', tap('.playbtn')], ['', act('tab:squad')], ['GUN CAMOS', act('go:camo'), '#lob-camo .gc-o canvas', 10], ['the next camo', tap('#lob-camo [data-m="1"]'), '#lob-camo .gc-o canvas', 10], ['ONE GUN', tap('#lob-camo [data-o]'), '#lob-camo .gc-t canvas', 8], ['another gun', tap('#lob-camo [data-g]', 2), '#lob-camo .gc-t canvas', 8],
-  ['', act('go:scores')], ['TROPHIES', act('board:trophies'), '#lob-lb [class*="tr"]', 6], ['HOW TO PLAY', 'LobbyUI.act.how()', '#start .screen.on[data-s="how"]', 0], ['', "MenuCore.show('title', -1)"], ['FRIENDS', "RSFriends.open('friends')", 'body > .frm, #lob', 1]];
+const MENUS = [['the lobby', tap('.playbtn'), '#lob .pg.home', 12], ['GAMES', act('tab:games'), '#lob .g2 img', 8], ['SEARCH & DESTROY\'s card', act('mode:snd'), '#lob .whr img', 10], ['', act('close')], ['LOCKER', act('tab:squad'), '#lob .ln .heads img', 11], ['the locker, somebody else', act('who:joe'), '#lob .spin', 11],
+  ['the locker\'s EMOTES', act('emo'), '#lob .mv i', 6], ['MATES', act('tab:room'), '#lob .mt3 img', 1], ['PROFILE', act('go:pro'), '#lob .pro img', 1], ['CHANGE CHARACTER', act('ov:chr'), '#lob .bst img', 17], ['', act('close')], ['the lobby again', act('tab:home'), '#lob .pg.home', 12],
+  ['the lobby\'s EMOTE', act('dance'), '#lob .mv i', 12], ['', act('dance')], ['who\'s here', act('ov:lobby'), '#lob .hg img', 12], ['', act('close')], ['the MAP', act('town'), '#lob .town', 12],
+  // (last: its pictures are 0.9 MB, got after everything else's)
+  ['', act('town')], ['', act('tab:squad')], ['ROCKET LEAGUE\'s cars', act('go:cars'), '#lob-cars .lkt img', 4]];
+const CAMOS = [['', tap('.playbtn')], ['', act('tab:squad')], ['the GUN LOCKER', act('go:camo'), '#lob-camo .gc-still, #lob-camo .gc-cv canvas', 7], ['another kind', tap('#lob-camo [data-y]', 3), '#lob-camo .gc-still, #lob-camo .gc-cv canvas', 7], ['its CAMOS', tap('#lob-camo .gc-ft [data-v]'), '#lob-camo .gc-t canvas', 8], ['one tapped', tap('#lob-camo .gc-t', 2), '#lob-camo .gc-t.sel canvas', 8],
+  ['SCORES', act('go:scores'), '#lob .sct img', 6], ['a game\'s list', act('board:salad'), '#lob .bhd img', 1], ['your numbers', act('pstats'), '#lob-per .bhd img', 1], ['TROPHIES', act('board:trophies'), '#lob-lb .tr-c canvas', 5], ['HOW TO PLAY', 'LobbyUI.act.how()', '#start .screen.on[data-s="how"]', 0], ['', "MenuCore.show('title', -1)"], ['FRIENDS', "RSFriends.open('friends')", 'body > .frm, #lob', 1]];
 
 // in the page: what's in view and whether it's there; then a page opened, and looked at after its first frame
 const inPage = () => {
@@ -56,7 +58,7 @@ export default async function () {
       const r = await p.evaluate(() => window.__pagePics('', '#fv .fv-c')); C.ok(r.up && r.n >= 16 && !r.miss.length, `5-A-SIDE's sides: ${r.miss.length} of ${r.n} pictures not there in its first frame: ${r.miss.slice(0, 6).join(', ')}`); await p.context().close();
     }
     if (PARTS.includes('letgo')) {
-      const p = await open('', false); await titled(p); const held = () => p.evaluate(async () => { const f = (await import('/js/camopics.js')).held(); return [LobbyUI.held, f.files, f.big]; }), till = async (f, most = 30000) => { const t0 = Date.now(); let h; do { h = await held(); if (f(h)) break; await sleep(200); } while (Date.now() - t0 < most); return h; }, full = (h) => h[0] > 70 && h[1] === 19 && h[2] >= 4;
+      const p = await open('', false); await titled(p); const held = () => p.evaluate(async () => { const f = (await import('/js/camopics.js')).held(); return [LobbyUI.held, f.files, f.big]; }), till = async (f, most = 30000) => { const t0 = Date.now(); let h; do { h = await held(); if (f(h)) break; await sleep(200); } while (Date.now() - t0 < most); return h; }, full = (h) => h[0] > 70 && h[1] === 2 && h[2] === 2;
       const a = await till(full); C.ok(full(a), `on the title: not everything's been got: ${a.join(', ')} (the menus' pictures, the camos' files, those unpacked)`);
       await p.evaluate(tap('.playbtn')); await sleep(900); await p.evaluate(() => { MenuCore.setPick('cage', 'fives'); LobbyUI.act.start(); }); await p.waitForFunction(() => window.RS && RS.director && !document.documentElement.classList.contains('lob-on'), null, { timeout: 60000, polling: 100 });
       const g = await till(h => h[0] <= 16 && !h[1], 4000); C.ok(g[0] <= 16 && !g[1] && !g[2], `a game's on and the menus' pictures are still held: ${g.join(', ')}`);
@@ -65,18 +67,18 @@ export default async function () {
     }
     if (PARTS.includes('made')) {
       const p = await open('', false, () => { window.__camoLive = 1; }); await titled(p); await sleep(1500); await p.evaluate(() => { document.querySelector('.playbtn').click(); LobbyUI.act.go('camo'); });
-      const far = await p.evaluate(async () => {
+      const far = await p.evaluate(async (half) => {
         const PIC = await import('/js/camopics.js'), PG = await import('/js/camopage.js'), K = await import('/js/camos.js'), { GUN_IDS } = await import('/js/progress.js'), out = [], w = 68, h = 44, mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return g; }, A = mk(), B = mk(), wait = (ms) => new Promise(r => setTimeout(r, ms));
         // (how far apart two small copies are, 0 to 255: over the whole of it, colours dimmed by how see-through they are)
         const apart = () => { const a = A.getImageData(0, 0, w, h).data, b = B.getImageData(0, 0, w, h).data; let t = 0; for (let i = 0; i < a.length; i += 4) { const p = a[i + 3] / 255, q = b[i + 3] / 255; t += Math.abs(a[i + 3] - b[i + 3]); for (let k = 0; k < 3; k++) t += Math.abs(a[i + k] * p - b[i + k] * q); } return t / a.length; };
-        const clear = () => { for (const g of [A, B]) g.clearRect(0, 0, w, h); }; let n = 0, most = 0, who = '', all = 0; const say = (k, d) => { n++; all += d; if (d > most) { most = d; who = k; } if (d > 6) out.push(`${k} (${d.toFixed(1)})`); };
-        for (let k = 0; k < 100 && !document.querySelector('.gc-s'); k++) await wait(100);
-        for (const { id } of K.CAMOS) { await PIC.load(id); document.querySelector(`.gc-s[data-a="${id}"]`).click(); for (let k = 0; k < 200 && !(PG.state().sel === id && PG.state().three === GUN_IDS.length); k++) await wait(50);
-          for (const e of document.querySelectorAll('.gc-o')) { clear(); const c = e.querySelector('canvas'); A.drawImage(c, 0, 0, w, h); if (PIC.gunPic(B, id, e.dataset.o, w, h)) say(`${id} on ${e.dataset.o}`, apart()); else out.push(`${id} on ${e.dataset.o}: no picture`); } }
+        const clear = () => { for (const g of [A, B]) g.clearRect(0, 0, w, h); }; let n = 0, most = 0, who = '', all_ = 0; const say = (k, d) => { n++; all_ += d; if (d > most) { most = d; who = k; } if (d > 6) out.push(`${k} (${d.toFixed(1)})`); };
+        for (let k = 0; k < 200 && !PG.state().live; k++) await wait(100);
+        const all = ['plain', ...K.CAMOS.map(c => c.id)], at = Math.ceil(all.length / 2); for (const id of !half ? all : half === 1 ? all.slice(0, at) : all.slice(at)) { await PIC.load(id); const L = await PG.shoot(id); if (!L) { out.push(id + ': the page wouldn\'t draw it'); continue; } GUN_IDS.forEach((g, i) => { clear(); A.drawImage(L[i], 0, 0, w, h); if (PIC.gunPic(B, id, g, w, h)) say(`${id} on ${g}`, apart()); else out.push(`${id} on ${g}: no picture`); }); }
+        if (half === 1) return { out, n, most: `${most.toFixed(2)} of 255 (${who}), ${(all_ / n).toFixed(2)} on average` };
         await PIC.load('patterns'); for (const key of new Set(K.CAMOS.flatMap(c => GUN_IDS.map(g => K.camoKey(c.id, g))))) { const [id, on] = key.split(':'), big = await K.camoPicture(id, on || 'silenced'); clear(); A.drawImage(big, 0, 0, big.width * 0.92, big.width * 0.92 * 128 / 236, 0, 0, w, h); if (PIC.patPic(B, key, w, h)) say(`the pattern ${key}`, apart()); else out.push(`the pattern ${key}: no picture`); }
-        return { out, n, most: `${most.toFixed(2)} of 255 (${who}), ${(all / n).toFixed(2)} on average` };
-      });
-      C.ok(far.n > 240 && !far.out.length, `${far.out.length} of GUN CAMOS's pictures aren't what's drawn live any more (${far.n} looked at). Run: node tools/weapons/camopics.mjs. ${far.out.slice(0, 6).join(', ')}`); console.log(`   pagepics made: ${far.n} compared, the furthest apart ${far.most}`); await p.context().close();
+        return { out, n, most: `${most.toFixed(2)} of 255 (${who}), ${(all_ / n).toFixed(2)} on average` };
+      }, +process.env.HALF || 0);
+      C.ok(far.n > (process.env.HALF ? 120 : 250) && !far.out.length, `${far.out.length} of the GUN LOCKER's pictures aren't what's drawn live any more (${far.n} looked at). Run: node tools/weapons/camopics.mjs. ${far.out.slice(0, 6).join(', ')}`); console.log(`   pagepics made: ${far.n} compared, the furthest apart ${far.most}`); await p.context().close();
     }
   } finally { await b.close(); await s.close(); }
   return C.fails;

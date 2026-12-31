@@ -2,9 +2,9 @@
 // tilted back cushions, scatter pillows, a throw, little feet), kitchen unit fronts (doors,
 // drawers, handles, kick plinth), a TV with a picture on, stair carpet with brass rods, a
 // boarded fence, wheelie bins.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { RoundedBoxGeometry } from './roundbox.js';
-import { part, cyl } from '../geo.js';
+import { part } from '../geo.js'; import { cyl } from './three.js';
 import { canvasTex, canvasGone } from '../textures.js';
 import { bev, cushion, turned, WOOD, FABRIC, METAL, GLAZE, PAINT } from './surface.js';
 import { put, onWall, framedFront, barHandle } from './gardenfit.js';

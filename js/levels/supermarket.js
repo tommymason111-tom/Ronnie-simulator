@@ -10,7 +10,7 @@
 //   the BAKERY: a wall of bins along the angled wall, and behind the glass the bake-off room with
 //     its ovens and racks of bread; the back stock room (STAFF ONLY) behind the right-hand wall
 // Mostly white, grey and black; prices and signs in blue and yellow; Lidl bags all over (pick one up).
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { boxOf, made } from './standin.js';
 import { Stock, priceTex } from './stock.js';
 import { BRAND, PLUS, BY_KEY, CATS, priceLines, money } from './packaging.js';
 import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
@@ -745,7 +745,7 @@ function widenAisles(k, scene, sceneStart, stock, dorm) {
   const M = widenX, Mz = widenAt, RIGID = 1.0, box = new THREE.Box3();
   const mapRange = (a, b, z) => { if (b - a < RIGID) { const c = (a + b) / 2, d = Mz(c, z) - c; return [a + d, b + d]; } return [M(a), M(b)]; };
   // the merged geometry
-  for (const g of k.parts) {
+  for (const g of k.parts) { if (g.isStandIn) continue;      // (standin.js)
     g.computeBoundingBox(); const bb = g.boundingBox, pa = g.attributes.position;
     const xl = bb.max.x - bb.min.x, signBoard = xl < 4 && bb.max.z - bb.min.z < 0.06 && bb.max.y - bb.min.y > 0.2;    // (sign boards move, they don't stretch)
     if (xl < RIGID || signBoard) { const cx = (bb.min.x + bb.max.x) / 2, d = Mz(cx, (bb.min.z + bb.max.z) / 2) - cx; if (d) g.translate(d, 0, 0); }
@@ -754,7 +754,7 @@ function widenAisles(k, scene, sceneStart, stock, dorm) {
   // meshes already in the scene: signs move, long panels (floors, windows, textured walls, the ceiling) stretch
   for (const o of scene.children.slice(sceneStart)) {
     if (!o.isMesh) continue;
-    o.updateMatrixWorld(true); box.setFromObject(o);
+    o.updateMatrixWorld(true); boxOf(o, box);
     const a = box.min.x, b = box.max.x, cx = (a + b) / 2;
     if (o.userData.sign || b - a < RIGID) { o.position.x += Mz(cx, (box.min.z + box.max.z) / 2) - cx; continue; }
     const r = (M(b) - M(a)) / (b - a); if (Math.abs(r - 1) < 1e-4) { o.position.x += M(cx) - cx; continue; }
@@ -878,8 +878,8 @@ function shopAtlas(k, scene, cartons, WALL) {
     quad(sets[1], [x - (c - sn) / 2, 0.0045, z - (sn + c) / 2], [-sn, 0, c], [c, 0, sn], 3, [0.02, 0.02, 0.48, 0.98], 0xffffff); }
   const mats = [new THREE.MeshLambertMaterial({ map: tex, vertexColors: true }),
     new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })];
-  sets.forEach((st, i) => { if (!st.p.length) return; const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(st.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(st.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(st.c, 3));
+  sets.forEach((st, i) => { if (!st.p.length) return; const g = made(['position', 'normal', 'uv', 'color'], false, () => { const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(st.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(st.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(st.c, 3)); return g; });      // (saved with its lighting: standin.js)
     const m = new THREE.Mesh(g, mats[i]); m.name = i ? 'shop decals' : 'shop atlas'; m.receiveShadow = !i; m.renderOrder = i ? 2 : 0; scene.add(m); (k.bakeMeshes = k.bakeMeshes || []).push(m); });
 }
 
