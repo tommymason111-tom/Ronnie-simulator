@@ -28,7 +28,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - The light plan's text was cut off at "...plus": the rest was never sent.
 
 ## Known faults, live
-- Ronnie as others see him: his lower foot is 7 to 10 cm off the floor for a moment in THE GRIDDY, BACKFLIP and SIX SEVEN (`node run.mjs emotekit_shared`; the same on 2.31.541 and 2.31.543). His new body will want it looked at anyway.
+- Ronnie as others see him: his lower foot is 7 to 10 cm off the floor for a moment in THE GRIDDY, BACKFLIP and SIX SEVEN (`node run.mjs emotekit_shared`): put right in the four emotes made again (`claude/emotes`, not live yet).
 - 5-a-side's scene is still held in memory after going on to another map (`SK=pub node run.mjs fivessoak`; still on 2.31.539).
 - ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment.
 - Opening the locker for the first time can stand still on a slow chip, now and then for seconds (GitHub, five runs each: 0.1 to 5.3 s on 2.31.540, 0.2 to 4.8 s on 2.31.541; 0.13 s here), before anything of the garage's. `PART=lobby node run.mjs garage3d` fails there on it (the first stop it lists).

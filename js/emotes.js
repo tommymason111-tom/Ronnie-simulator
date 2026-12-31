@@ -4,12 +4,13 @@
 //
 // The wheel has two pages: DEFAULT EMOTES (anyone) and the character's own emotes (e.g. "CHLOE'S EMOTES").
 //
-//   MIDDLE FINGER  both hands up in front of the chest, backs of the hands out, middle fingers up. Chin up, cocky hip,
-//                  two little forward pumps with a nod.
-//   THE GRIDDY     the dance, limb by limb (Tommy has it made again: js/emotekit/griddy.js): heel taps out in front while hopping on the other foot, both
-//                  arms flaring out and tucking in together, a hunch, then the OK-sign goggles over the eyes (see griddy())
-//   SIX SEVEN      elbows tucked in, forearms out front palms up, see-sawing ("six" right hand, "seven" left hand)
-//   BACKFLIP       crouch, jump, tucked backwards somersault, land, arms up.
+// (everyone's four, made again 31 Dec 2026: emotekit/shared.js, and what they stand on is emotekit/moves.js)
+//   MIDDLE FINGER  one hand up, then the other, both pushed at you, then wide apart with his chin up.
+//   THE GRIDDY     the dance, limb by limb, studied from the real thing (emotekit/griddy.js).
+//   SIX SEVEN      forearms out front, palms up, weighing one up against the other ("six" right hand, "seven" left hand),
+//                  each part of him a little later than the one before: hips, chest, shoulders, elbows, hands.
+//   BACKFLIP       a real person's, recorded (emotekit/flipdata.js, made by tools/anim/flip.py): swing, jump, a tuck with
+//                  his hands on his shins, landed sat into it, up, arms out.
 import * as THREE from 'three';
 import { HAND_SHAPES, poseHand, releaseHand, anatomy, handPoint, handQuat } from './anatomy.js';      // (each character's own hands: the one source of truth)
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';

@@ -1,5 +1,5 @@
-// THE GRIDDY, made again from the dance itself (Tommy first: shared.js NEW_GRIDDY says who has it; everyone else keeps
-// the old one until his is approved). Studied frame by frame from a 30 fps reference of the dance (what it found is
+// THE GRIDDY, made again from the dance itself (Tommy's from 2.31.440; everybody's since
+// 31 Dec 2026, each on his own leg and arm lengths). Studied frame by frame from a 30 fps reference of the dance (what it found is
 // below; docs/WHERE.md "THE GRIDDY"; tests/griddy.test.mjs), then keyed for our own rig: nothing of the reference is
 // in the game.
 //
