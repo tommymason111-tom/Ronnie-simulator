@@ -1263,10 +1263,11 @@ export function holdsPre(rag, dt) {
     // arrives, Alt Murphy et al. 2006), or the bitten end turned to the mouth (sooner: it leads the way in))
     const eat = rag.clips && rag.clips.cur === 'eat' ? rag.clips.reach() : (o.eat || 0);
     if (eat > 0.001 && (h.spec.drink || h.spec.bite)) {
-      const mouth = mouthOf(rag, _v4), hand = rag.grip(side, _v6), to = _v5.copy(mouth).sub(hand); to.y = 0; if (to.lengthSq() < 1e-6) to.set(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)); to.normalize();
+      const mouth = mouthOf(rag, _v4), hand = rag.grip(side, _v6), to = _v5.copy(mouth).sub(hand).addScaledVector(_in.set(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)), -0.1); to.y = 0;      // (from in front: the hand's at the lips by then, and which way they were from it was anybody's guess)
+       if (to.lengthSq() < 1e-6) to.set(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)); to.normalize();
       const after = fix.clone().multiply(cur);
-      if (h.spec.drink) { const axis = new THREE.Vector3().crossVectors(Y, to).normalize(); fix.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, -h.spec.drink * DEG * sstep(eat, 0.3, 0.95))); }
-      else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S), bp = holdPoint({ pt: h.spec.bite }, S); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).normalize();
+      if (h.spec.drink) { const axis = new THREE.Vector3().crossVectors(Y, to).normalize(); fix.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, h.spec.drink * DEG * sstep(eat, 0.3, 0.95))); }      // (its rim to them, the bottom of it out and up)
+      else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S), bp = holdPoint({ pt: h.spec.bite }, S); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).addScaledVector(_in, -0.1).normalize();
         fix.premultiply(new THREE.Quaternion().identity().slerp(new THREE.Quaternion().setFromUnitVectors(dir, want), sstep(eat, 0.05, 0.8))); } }
     }
     _fx.identity().slerp(fix, Math.max(0, h.fw)); fix.copy(_fx);
@@ -1283,7 +1284,7 @@ export function holdsPre(rag, dt) {
     const fa = fl, dd = want.x * fa.x + want.y * fa.y + want.z * fa.z, tw = new THREE.Quaternion(fa.x * dd, fa.y * dd, fa.z * dd, want.w).normalize();
     const swing = want.clone().multiply(tw.clone().invert()), ang = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
     if (ang > 70 * DEG) swing.slerp(new THREE.Quaternion(), 1 - 70 * DEG / ang);
-    hp.q.copy(swing).multiply(tw);
+    hp.q.copy(swing).multiply(tw); freeTurn(h, b, up, aim, eat, hp, rag.frameNo || 0);
     // (the forearm rolls with it: its bone turned about its own line, the hand placed on it)
     // (turned about the elbow (its line's other end), so the bone's moved as well as turned: the bind's elbow, from the
     // bone's own middle, less the same turned)
@@ -1291,7 +1292,17 @@ export function holdsPre(rag, dt) {
       bone.position.add(d.sub(_v9.copy(d).applyQuaternion(tw)).applyQuaternion(bone.quaternion)); bone.quaternion.multiply(tw); h.roll = tw; }
   }
 }
-const _mo = new THREE.Vector3();
+// what's held says which way it has to face, and which it needn't: a pint's as upright whichever way round it is, a burger
+// goes to the mouth whichever way it's rolled. For js/joints.js (hp.free: that line, in the hand's own frame, what it
+// costs to turn about it, and how far it's gone to the mouth)
+function freeTurn(h, b, up, aim, eat, hp, f) {
+  let F = h.free; if (!F || F.b !== b) { F = h.free = { b, up: new THREE.Vector3(), bite: new THREE.Vector3(), has: false }; const S = BOXES.get(h.key), q = new THREE.Quaternion().setFromRotationMatrix(b.T);
+    F.up.copy(iAx(h.spec.up || '+y')).applyQuaternion(q); if (S && h.spec.bite) { F.has = true; F.bite.copy(holdPoint({ pt: h.spec.bite }, S)).sub(holdPoint(h.spec, S)).normalize().applyQuaternion(q); } }
+  const bites = F.has ? sstep(eat, 0.05, 0.8) : 0, o = hp.free || (hp.free = new Float64Array(5)); hp.askF = f; hp.askW = Math.min(1, Math.max(0, h.fw)) * (up || aim ? 1 : bites);
+  if (aim) { if (!(aim.at && !aim.up)) return; _v7.copy(iAx(aim.axis || '-z')).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; }
+  else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; }
+  hp.freeF = f; o[0] = _v7.x; o[1] = _v7.y; o[2] = _v7.z; }
+const _mo = new THREE.Vector3(), _in = new THREE.Vector3();
 function mouthOf(rag, out) { const k = rag.height / 1.68; rag.pos ? rag.pos('head', out) : out.set(0, 1.5, 0); return out.add(_mo.set(Math.sin(rag.yaw) * 0.1 * k, -0.07 * k, Math.cos(rag.yaw) * 0.1 * k)); }
 // after the hands: each thing into its hand (the hand bone's move of its bind, times the thing's place in it)
 export function holdsPost(rag) {

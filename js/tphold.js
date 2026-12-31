@@ -18,6 +18,7 @@
 // those are used; otherwise the gun's model data.
 import * as THREE from 'three';
 import { swingAt } from './weapons/anim.js';
+import { askHand } from './joints.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -130,7 +131,7 @@ export function holdPlace(av, fk, dt) {
   if (K === 'shoulder') {      // a launcher's tube on the right shoulder (its bore line over the joint, a little behind the grip)
     const M = gm.userData.model || {}, my = M.muzzle ? (M.muzzle.y ?? M.muzzle[1] ?? 0.05) : 0.05;
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
-    _Xa.set(gR.x, my, gR.z + 0.1).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
+    _Xa.set(gR.x, my, gR.z + 0.24 * kH / s).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
   } else if (K === 'rifle') {      // the butt in the right shoulder's pocket (a little in from the joint, under the collarbone)
     _v.set(0.055 * kH, -0.035 * kH, 0.03 * kH).applyQuaternion(C.q).add(_sR);
     _Xa.copy(buttOf(gm)).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
@@ -311,12 +312,33 @@ export function underHand(av, u, w, wristOnly = false) {
   if (u.fit) { const H = av.tpHold; hp.grip = H.fq = u.fit.q; (hp.gw && hp.gw.length === 5 ? hp.gw : (hp.gw = new Float32Array(5))).fill(Math.min(1, w) * (u.gk ?? 1)); hp.open = 0; }
 }
 
+// THE HANDS TURNED TO THE GUN (2026-12-31): each palm on its side of what it's holding, the fingers the way they wrap it,
+// for js/joints.js to bring the forearm and the elbow round to (it says how far a real arm goes). Till then neither hand
+// was turned at all: they came out facing whichever way the arm's reach left them, some backs to the grip, the forearms
+// wrung round. In the gun's own frame (+x its right, +y up, -z the muzzle): a: the fingers, n: the palm's facing, off: how
+// far the middle of the palm is off the grip's own middle, t: the line it may turn about, at what cost (askHand)
+const HOLD = {
+  grip: { a: [0, 0.3, -0.95], n: [-1, 0, 0], off: 0.03, t: [0, 1, 0], fx: 0.3 },      // the firing hand: from the right, the thumb up
+  guard: { a: [0.6, 0.1, -0.79], n: [0.42, 0.9, 0], off: 0.036, t: [0, 0, 1], fx: 0.12 },      // a fore-end: from under it and the left
+  front: { a: [0, 0.35, -0.94], n: [1, 0, 0], off: 0.03, t: [0, 1, 0], fx: 0.06 },      // a grip standing under its front: from the left, in a fist
+  near: { a: [0.9, 0.2, -0.4], n: [0.4, 0, 0.92], off: 0.03, t: [0, 1, 0], fx: 0.06 },      // the same, right by the trigger (the minigun's): round its front, the forearm across from the left
+  mag: { a: [0.3, 0, -0.95], n: [0.75, 0.66, 0], off: 0.03, t: [0, 1, 0], fx: 0.06 },      // a magazine, a pump or a cylinder, in a reload
+  cup: { a: [0.3, 0.05, -0.95], n: [0.85, 0.45, 0.28], off: 0.05, t: [0, 1, 0], fx: 0.12 },      // a pistol's other hand: round the firing hand's fingers
+};
+for (const k in HOLD) { const h = HOLD[k]; h.n = new THREE.Vector3(...h.n).normalize(); h.a = new THREE.Vector3(...h.a); h.a.addScaledVector(h.n, -h.a.dot(h.n)).normalize(); h.t = new THREE.Vector3(...h.t); }
+const _ha = new THREE.Vector3(), _hn = new THREE.Vector3(), _hp = new THREE.Vector3(), _ht = new THREE.Vector3();
+function turnTo(H, r, S, at, w, dt) {
+  const gm = H.gm, nL = gm.userData.nodes && gm.userData.nodes.grip_L, C = S === 'R' ? HOLD.grip : !H.leftFore ? HOLD.mag : nL && nL.userData.kind === 'vgrip' ? (gm.userData.nodes.grip_R && gm.userData.nodes.grip_R.position.z - nL.position.z < 0.18 ? HOLD.near : HOLD.front) : H.kind === 'pistol' ? HOLD.cup : HOLD.guard, was = H['turn' + S] || (H['turn' + S] = { a: C.a.clone(), n: C.n.clone(), off: C.off });
+  const k = was.gm === gm ? 1 - Math.exp(-12 * clamp(dt || 0, 0, 0.1)) : 1; was.gm = gm; was.a.lerp(C.a, k).normalize(); was.n.lerp(C.n, k); was.n.addScaledVector(was.a, -was.n.dot(was.a)).normalize(); was.off += (C.off - was.off) * k;      // (one hold to the next (a reload), not in one frame)
+  const q = gm.quaternion; _hn.copy(was.n).applyQuaternion(q); askHand(r, 'lArm' + S, w, _ha.copy(was.a).applyQuaternion(q), _hn, _hp.copy(at).addScaledVector(_hn, -was.off * r.height / 1.68), _ht.copy(C.t).applyQuaternion(q), C.fx);
+}
 // the hands round what they hold: closed on the grip (the gait's walk and the clips' swing leave the wrists alone)
-export function holdHands(av, w) {
+export function holdHands(av, w, dt) {
   const r = av.c.rag, hp = r.handPose; if (!hp || w <= 0) return;
   const H = av.tpHold, dk = H ? smooth(Math.min(1, (H.de ?? 1) * 4)) : 1;      // (closing on the grip as the gun shows in the hand, not in one frame)
   for (const S of ['R', 'L']) { const p = hp['lArm' + S]; if (!p) continue; const k = S === 'R' ? w * dk : w * (H ? H.lk || 0 : 0); if (k <= 0) continue;
-    p.q.slerp(_q.identity(), k); p.curl += ((S === 'R' ? 0.92 : 0.7) - p.curl) * k; p.mid += ((S === 'R' ? 0.92 : 0.7) - p.mid) * k; p.netF = r.frameNo; }
+    p.q.slerp(_q.identity(), k); p.curl += ((S === 'R' ? 0.92 : 0.7) - p.curl) * k; p.mid += ((S === 'R' ? 0.92 : 0.7) - p.mid) * k; p.netF = r.frameNo;
+    if (H && !(S === 'L' && av.gunHold && av.gunHold.under)) turnTo(H, r, S, S === 'R' ? H.R : H.L, k, dt); }
 }
 
 // the arms off the grips (the gun put away, an emote starting): from where they held it to where they'd be now, over a
