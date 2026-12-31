@@ -21,7 +21,7 @@ Nothing here is in the game: the owner decides from the film. Everything is turn
 
 `bash emotes/make.sh <body.glb> <out folder> [emote ...]`: the eight emotes filmed (`tommy_emotes.mp4`) and the sheet (`poses.jpg`), from any body with the same bones. The game's own page runs them (its emotes, props, holds and joint rules) on a stand-in made from that body, and the body itself is drawn on the stand-in's bones; nothing in the game changes, the files are swapped in that page only (`room.mjs`).
 
-- `body.py`: the stand-in, and the copy that's filmed (knees through `walk/knees.py`, the trunk's weights evened by height, his trunks solid). `clothes.py`: a plain T-shirt and loose shorts off his own skin, for MY BALL. `page.js`: the skin, his back bent at its own joints, his feet kept where they land. `film.mjs`: the cameras and the moments.
+- `body.py`: the stand-in, and the copy that's filmed (knees through `walk/knees.py`, the trunk's weights evened by height, his shoulders' too, his trunks solid). `clothes.py`: a plain T-shirt and loose shorts off his own skin, for MY BALL. `page.js`: the skin, his back bent at its own joints, his feet kept where they land. `film.mjs`: the cameras and the moments.
 - `node emotes/look.mjs <out>/work <sheet.jpg> <emote> <t,t,...> front,side`: moments to look at. `node emotes/measure.mjs <out>/work`: his feet (slides, sinks) and every joint into `<out>/work/m`, then `python3 all.py <out>/work/m`.
 - Before a new body goes in the game, it needs its own line in `js/joints.js` `LINES` (`armlines.py`): on the old body's, his elbows went 9 degrees past straight.
 

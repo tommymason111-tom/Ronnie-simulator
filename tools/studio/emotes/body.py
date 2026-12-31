@@ -31,6 +31,19 @@ def spine(path):
         c = g['accessors'][prim[k]]; bv = g['bufferViews'][c['bufferView']]; t = {5121: '<u1', 5123: '<u2', 5126: '<f4'}[c['componentType']]; v = v if k == 'JOINTS_0' or t == '<f4' else np.round(v * (255 if t == '<u1' else 65535)); r = v.astype(t).tobytes(); o = at + bv.get('byteOffset', 0) + c.get('byteOffset', 0); assert bv.get('byteStride', 0) in (0, len(r) // len(v)); b[o:o + len(r)] = r
     open(path, 'wb').write(b)
 
+def shoulders(path, times=60, far=.2):
+    """the skin round each shoulder shared out evenly between chest, collarbone and arm: as made it jumped by up to a quarter between points 6 mm apart, a ledge down his side and a nick on top with his arms up. Five bones meet there and a point has room for four: the fifth's share comes off all of them, so none is cut off short"""
+    b = bytearray(open(path, 'rb').read()); g, B = head(path); at = 28 + struct.unpack('<I', b[12:16])[0]; pr = g['meshes'][0]['primitives'][0]; prim = pr['attributes']; names = [g['nodes'][i]['name'] for i in g['skins'][0]['joints']]
+    Jo, W, P = attr(g, B, 'JOINTS_0').astype(int), attr(g, B, 'WEIGHTS_0'), attr(g, B, 'POSITION'); W /= W.sum(1, keepdims=True); J = load(path)['J']; full = np.zeros((len(P), len(names))); np.add.at(full, (np.arange(len(P))[:, None], Jo), W)
+    c = g['accessors'][pr['indices']]; v = g['bufferViews'][c['bufferView']]; F = np.frombuffer(bytes(B), {5123: '<u2', 5125: '<u4'}[c['componentType']], c['count'], v.get('byteOffset', 0) + c.get('byteOffset', 0)).reshape(-1, 3)
+    _, one, inv = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); V, X = P[one], full[one]; E = np.unique(np.sort(inv[np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])], 1), axis=0); E = E[E[:, 0] != E[:, 1]]
+    from scipy.sparse import coo_matrix, diags; A = coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(len(V),) * 2).tocsr(); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    d = np.minimum(*(np.linalg.norm(V - J['upperarm_' + s], axis=1) for s in 'lr')); t = np.clip((far - d) / (far * .4), 0, 1); m = (t * t * (3 - 2 * t))[:, None] * .6
+    for _ in range(times): X = X * (1 - m) + (A @ X) * m
+    I = np.argsort(-X, 1); w = np.take_along_axis(X, I[:, :5], 1); w = np.where(m > 0, np.maximum(w[:, :4] - w[:, 4:], 0), w[:, :4]); w /= w.sum(1, keepdims=True); I, w = I[:, :4][inv], w[inv]
+    for k, v in (('JOINTS_0', I), ('WEIGHTS_0', w)):
+        c = g['accessors'][prim[k]]; bv = g['bufferViews'][c['bufferView']]; t = {5121: '<u1', 5123: '<u2', 5126: '<f4'}[c['componentType']]; v = v if k == 'JOINTS_0' or t == '<f4' else np.round(v * (255 if t == '<u1' else 65535)); r = v.astype(t).tobytes(); o = at + bv.get('byteOffset', 0) + c.get('byteOffset', 0); assert bv.get('byteStride', 0) in (0, len(r) // len(v)); b[o:o + len(r)] = r
+    open(path, 'wb').write(b)
 def trunks(path):
     """his trunks solid right through. The seam between his legs is in the picture as slivers beside pieces of skin, so skin showed through it when his knees came up: those triangles get points of
     their own that all read the middle of a clean piece of cloth. And every empty dot of the picture takes the colour of the piece nearest it (drawn small, the gaps' colour leaks in)"""
@@ -48,7 +61,7 @@ def trunks(path):
     open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + bytes(B)); print(f'trunks: {int(on.sum())} triangles of the seam on clean cloth ({A[y, x].tolist()}, the cloth round them {want.astype(int).tolist()}, {deep.max():.0f} dots clear all round)')
 
 def main(src, out):
-    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); spine(out + '/body.glb'); trunks(out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']
+    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); spine(out + '/body.glb'); shoulders(out + '/body.glb'); trunks(out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']
     old, _ = head(ROOT + '/assets/squad/tommy_rig.glb'); rig0 = next(n for n in old['nodes'] if n.get('extras', {}).get('rig'))['extras']['rig']; b0 = {b['name']: b for b in rig0['bones']}
     # ---- arms straight out
     T = {k: np.eye(4) for k in names}; JT = dict(J)
