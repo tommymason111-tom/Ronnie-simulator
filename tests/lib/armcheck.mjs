@@ -33,3 +33,5 @@ export function over(o, L) { const r = L.shoulder.roll, give = (r.max[0] - r.out
 export function faults(n, turns, C, L, { by = 3, secs = 0.1, fps = 30 } = {}) { const out = []; for (const S of ['L', 'R']) { const worst = {}, held = {}, at = {}; for (let i = 0; i < n; i++) { const o = over(arm((k) => turns(i, k), C, S, L), L); for (const k in o) { if (o[k] > 0.05) held[k] = (held[k] || 0) + 1; if (o[k] > (worst[k] || 0)) { worst[k] = o[k]; at[k] = i; } } }
   for (const k in worst) if (worst[k] > by && held[k] / fps >= secs) out.push({ arm: S, what: k, past: Math.round(worst[k]), secs: +(held[k] / fps).toFixed(2), at: at[k] }); }
   return out; }
+// how far a hand's rolled on its own forearm bone, from how it was made, degrees: that's skin wrung round at the wrist, however far the whole forearm may roll
+export function wrung(q4, G, S) { const h = G.hand[S], e = G.parts['lArm' + S].a, ax = unit(h.wrist.map((c, i) => c - e[i])); return Math.abs(rollAbout(rel(ofQuat(...q4('lArm' + S)), ofQuat(...q4('hand' + S))), ax)); }
