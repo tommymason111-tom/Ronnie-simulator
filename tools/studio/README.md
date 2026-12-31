@@ -17,6 +17,14 @@ Nothing here is in the game: the owner decides from the film. Everything is turn
 - `python3 walk/everyone.py <recordings> --limits=...`: the same movements on all sixteen people's own lengths.
 - `python3 walk/film.py plan ...`, `node walk/stage.mjs <job>` for each job, `film.py cut ...`; `stand.py` for the standing sheet; `measure.py` for before, now and the real person; `thigh.py <out>` for how near each hand comes to the body in every picture (3 minutes), `soles.py <out>` for the shoes on the floor.
 
+## His emotes on his new body (`emotes/`)
+
+`bash emotes/make.sh <body.glb> <out folder> [emote ...]`: the eight emotes filmed (`tommy_emotes.mp4`) and the sheet (`poses.jpg`), from any body with the same bones. The game's own page runs them (its emotes, props, holds and joint rules) on a stand-in made from that body, and the body itself is drawn on the stand-in's bones; nothing in the game changes, the files are swapped in that page only (`room.mjs`).
+
+- `body.py`: the stand-in, and the copy that's filmed (knees through `walk/knees.py`, the trunk's weights evened by height, his trunks solid). `clothes.py`: a plain T-shirt and loose shorts off his own skin, for MY BALL. `page.js`: the skin, his back bent at its own joints, his feet kept where they land. `film.mjs`: the cameras and the moments.
+- `node emotes/look.mjs <out>/work <sheet.jpg> <emote> <t,t,...> front,side`: moments to look at. `node emotes/measure.mjs <out>/work`: his feet (slides, sinks) and every joint into `<out>/work/m`, then `python3 all.py <out>/work/m`.
+- Before a new body goes in the game, it needs its own line in `js/joints.js` `LINES` (`armlines.py`): on the old body's, his elbows went 9 degrees past straight.
+
 ## Do the joints bend as a body's do? (`joints.py`, for anybody and any movement)
 
 `node capture.mjs out.json <who>` records it from the game (`SP=` walking speed, `EMOTE=` an emote), then `python3 joints.py out.json`: every joint's lowest and highest angle against `tools/rig/limits.json`, the worst first. It also reads `clips.json` and `tracks.json`. It ends with an error if anything passes `max`.

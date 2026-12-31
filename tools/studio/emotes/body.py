@@ -22,8 +22,27 @@ def similar(A, B):
     a, b = A.mean(0), B.mean(0); U, S, V = np.linalg.svd((A - a).T @ (B - b)); d = np.diag([1, 1, np.sign(np.linalg.det(V.T @ U.T))]); R = V.T @ d @ U.T; s = (S * np.diag(d)).sum() / ((A - a) ** 2).sum(); return R, s, b - s * R @ a
 DIG = ('thumb', 'index', 'middle', 'ring', 'little')
 
+def spine(path):
+    """his trunk's skin shared out between hips, spine and chest by height alone, evenly: as made, the breastbone and the chest either side of it were on different bones at one height, and parted when he bent"""
+    b = bytearray(open(path, 'rb').read()); g, B = head(path); at = 28 + struct.unpack('<I', b[12:16])[0]; prim = g['meshes'][0]['primitives'][0]['attributes']; names = [g['nodes'][i]['name'] for i in g['skins'][0]['joints']]; Jo, W, P = attr(g, B, 'JOINTS_0').astype(int), attr(g, B, 'WEIGHTS_0'), attr(g, B, 'POSITION'); W /= W.sum(1, keepdims=True)
+    J = load(path)['J']; T = [names.index(k) for k in ('hips', 'spine_01', 'spine_02', 'chest')]; full = np.zeros((len(P), len(names))); np.add.at(full, (np.arange(len(P))[:, None], Jo), W); share = full[:, T].sum(1); st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); y = P[:, 1]; a, c, d = (st(J[k][1] - w, J[k][1] + w, y) for k, w in (('spine_01', .07), ('spine_02', .075), ('chest', .09)))
+    full[:, T] = share[:, None] * np.stack([1 - a, a - np.minimum(a, c), np.minimum(a, c) - np.minimum(c, d), np.minimum(c, d)], 1); I = np.argsort(-full, 1)[:, :4]; w = np.take_along_axis(full, I, 1); w /= w.sum(1, keepdims=True)
+    for k, v in (('JOINTS_0', I), ('WEIGHTS_0', w)):
+        c = g['accessors'][prim[k]]; bv = g['bufferViews'][c['bufferView']]; t = {5121: '<u1', 5123: '<u2', 5126: '<f4'}[c['componentType']]; v = v if k == 'JOINTS_0' or t == '<f4' else np.round(v * (255 if t == '<u1' else 65535)); r = v.astype(t).tobytes(); o = at + bv.get('byteOffset', 0) + c.get('byteOffset', 0); assert bv.get('byteStride', 0) in (0, len(r) // len(v)); b[o:o + len(r)] = r
+    open(path, 'wb').write(b)
+
+def trunks(path):
+    """his trunks solid right through: the picture has skin along the seam between his legs and at the very bottom of it, which showed when his knees came up. Every skin-coloured dot on them there gets the nearest dot of cloth"""
+    import io; from PIL import Image, ImageDraw; from scipy.ndimage import distance_transform_edt, binary_dilation
+    b = open(path, 'rb').read(); g, B = head(path); m = g['materials'][0]['pbrMetallicRoughness']; im = g['images'][g['textures'][m['baseColorTexture']['index']]['source']]; v = g['bufferViews'][im['bufferView']]; A = np.array(Image.open(io.BytesIO(B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])).convert('RGB')); h, w = A.shape[:2]; q = load(path); P, F, J = q['P'], q['F'], q['J']; UV = attr(g, B, 'TEXCOORD_0'); C = P[F].mean(1); top = J['thigh_l'][1]
+    x, y = np.abs(C[:, 0]), top - C[:, 1]; on = ((x < .055) & (y < .12) & (y > -.03)) | ((x < .018) & (y < .152) & (y > 0)); d = ImageDraw.Draw(M := Image.new('1', (w, h))); [d.polygon([(x * w, y * h) for x, y in UV[t]], fill=1, outline=1) for t in F[on]]; M = binary_dilation(np.array(M), iterations=5); cloth = A.astype(int).sum(2) < 230; bad = M & binary_dilation(~cloth & M, iterations=3); good = M & cloth & ~bad; i = distance_transform_edt(~good, return_distances=False, return_indices=True); A[bad] = A[i[0][bad], i[1][bad]]
+    # (and the picture's empty gaps beside them: drawn small, their colour leaks in)
+    d = ImageDraw.Draw(U := Image.new('1', (w, h))); [d.polygon([(x * w, y * h) for x, y in UV[t]], fill=1, outline=1) for t in F]; U = np.array(U); near = distance_transform_edt(~M) < 48; gap = near & ~U; A[gap] = A[i[0][gap], i[1][gap]]; edge = near & U & ~M; print('beside them:', int(gap.sum()), 'empty dots filled;', int((edge & ~cloth).sum()), 'dots of his skin are that near')
+    o = io.BytesIO(); Image.fromarray(A).save(o, 'JPEG', quality=94, subsampling=0); raw = o.getvalue(); B = B[:g['buffers'][0]['byteLength']]; B += b'\0' * (-len(B) % 4); im['bufferView'] = len(g['bufferViews']); im['mimeType'] = 'image/jpeg'; g['bufferViews'].append(dict(buffer=0, byteOffset=len(B), byteLength=len(raw))); B += raw + b'\0' * (-len(raw) % 4); g['buffers'][0]['byteLength'] = len(B); j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + B); print(f'trunks: {int(bad.sum())} dots of skin on them painted over')
+
 def main(src, out):
-    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']
+    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); spine(out + '/body.glb'); trunks(out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']
     old, _ = head(ROOT + '/assets/squad/tommy_rig.glb'); rig0 = next(n for n in old['nodes'] if n.get('extras', {}).get('rig'))['extras']['rig']; b0 = {b['name']: b for b in rig0['bones']}
     # ---- arms straight out
     T = {k: np.eye(4) for k in names}; JT = dict(J)
