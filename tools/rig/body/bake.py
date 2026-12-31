@@ -32,16 +32,19 @@ def sample(pic, uv):
     """a picture read smoothly at uv (any shape x 2)"""
     h, w = pic.shape[:2]; s = uv.shape[:-1]; x = np.clip(uv[..., 0].ravel() * w - .5, 0, w - 1.001); y = np.clip(uv[..., 1].ravel() * h - .5, 0, h - 1.001); i, j = y.astype(int), x.astype(int); f, g = (y - i)[:, None], (x - j)[:, None]; return ((pic[i, j] * (1 - g) + pic[i, j + 1] * g) * (1 - f) + (pic[i + 1, j] * (1 - g) + pic[i + 1, j + 1] * g) * f).reshape(*s, -1)
 # ---- the pieces of the new picture
-def unwrap(P, F, part, w=4096, h=2048, gap=10):
-    """the faces laid flat in pieces with little stretch, packed into w x h pixels: (corners x 2 in pixels, y down), pixels a metre. part: which limb each face is on, by number: each is done alone, or an arm would lie over the side of the trunk"""
+def unwrap(P, F, part, w=4096, h=2048, gap=10, flat=(), scale=None):
+    """the faces laid flat in pieces with little stretch, packed into w x h pixels: (corners x 2 in pixels, y down), pixels a metre. part: which limb each face is on, by number: each is done alone, or an arm would lie over the side of the trunk.
+    flat: the parts that are one piece each already (the back of a hand, a palm), laid out whole; scale: {part: how many times as many pixels}"""
     import bpy; u_, F = np.unique(np.c_[F.reshape(-1), np.repeat(part, 3)], axis=0, return_inverse=True); F = F.ravel().reshape(-1, 3); P = P[u_[:, 0]]
     bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('u'); me.from_pydata(P.tolist(), [], F.tolist()); o = bpy.data.objects.new('u', me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=np.radians(72), island_margin=0, area_weight=.6, correct_aspect=False, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
-    uv = np.zeros(len(F) * 6, np.float32); o.data.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2).astype(float); A3 = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) / 2
+    uv = np.zeros(len(F) * 6, np.float32); o.data.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2).astype(float)
+    for k in flat: uv[part == k] = whole_piece(P, F[part == k]) + [k * 9, 0]
+    A3 = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) / 2
     k = np.c_[F.reshape(-1, 1).astype(float), np.round(uv.reshape(-1, 2), 6)]; _, c = np.unique(k, axis=0, return_inverse=True); G = c.ravel().reshape(-1, 3); isl = skin.pieces(G.max() + 1, G)[G[:, 0]]; _, isl = np.unique(isl, return_inverse=True); n = isl.max() + 1; boxes = []
     for i in range(n):
         f = isl == i; q = uv[f]; e, g = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]; a = (e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]) / 2
         if a.sum() < 0: q[..., 0] *= -1
-        q *= np.sqrt(A3[f].sum() / max(np.abs(a).sum(), 1e-12)); p = q.reshape(-1, 2); best = min(((np.ptp(p @ R, 0).prod(), t, R) for t in np.radians(np.arange(0, 90, 3)) for R in [np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])]), key=lambda z: z[0])[2]; q = q @ best
+        q *= np.sqrt(A3[f].sum() / max(np.abs(a).sum(), 1e-12)) * (scale or {}).get(int(part[f][0]), 1.); p = q.reshape(-1, 2); best = min(((np.ptp(p @ R, 0).prod(), t, R) for t in np.radians(np.arange(0, 90, 3)) for R in [np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])]), key=lambda z: z[0])[2]; q = q @ best
         if np.ptp(q[..., 1]) > np.ptp(q[..., 0]): q = q @ np.array([[0, -1], [1, 0]])
         q -= q.reshape(-1, 2).min(0); uv[f] = q; boxes.append(q.reshape(-1, 2).max(0))
     boxes = np.array(boxes); order = np.argsort(-boxes[:, 1])
@@ -61,6 +64,10 @@ def unwrap(P, F, part, w=4096, h=2048, gap=10):
         if r is None: hi = md
         else: lo, at = md, r
     uv = uv * lo + at[isl][:, None]; return uv, lo, n      # (y as it lies in the picture, going down: the pieces are turned over there, put right by the caller's own sign)
+def whole_piece(P, F):
+    """one open piece of skin laid flat in one, with as little stretch as can be"""
+    import bpy; u, G = np.unique(F, return_inverse=True); G = G.reshape(-1, 3); me = bpy.data.meshes.new('w'); me.from_pydata(P[u].tolist(), [], G.tolist()); o = bpy.data.objects.new('w', me); bpy.context.scene.collection.objects.link(o); [x.select_set(False) for x in bpy.context.selected_objects]; bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=0); bpy.ops.object.mode_set(mode='OBJECT'); q = np.zeros(len(G) * 6, np.float32); me.uv_layers.active.data.foreach_get('uv', q); bpy.data.objects.remove(o); return q.reshape(-1, 3, 2).astype(float)
 class Grain:
     """his skin's fine detail as a cloth without end: patches of the unrolled samples at random places, run into each other without losing contrast"""
     def __init__(s, samples, px=1400., cell=.062, seed=5): s.S, s.px, s.cell, s.rng = samples, px, cell, np.random.default_rng(seed); s.T = s.rng.random((4096, 4))
@@ -101,10 +108,11 @@ FLUSH = [((0, 1.375, .06), (.075, .050, .08), .55), ((.045, 1.31, .10), (.07, .0
 PALE = [((0, 1.06, .11), (.11, .11, .08), .75), ((0, .99, -.08), (.13, .09, .08), .60), ((.14, 1.12, .0), (.05, .12, .08), .45), ((.155, 1.22, .0), (.03, .07, .05), .40), ((.075, .64, .0), (.09, .07, .12), .35)]
 CHEST = (.0905, 1.219, .0118, .0096)      # (an ordinary man's: how far out, how high, half its width and height; pale, small and flat)
 DARK = V3(.020, .024, .034)
-def paint(m, Q, src, out, near=.055, w=4096, h=2048, strong=.62, own_seam=5.):
-    """m with its skin repainted: standing at Q. Writes <out>.png and <out>_n.png (4096 x 4096: his picture above, this below) and gives back the mesh with the pieces' places in them"""
+def paint(m, Q, src, out, near=.055, w=4096, h=2048, strong=.62, own_seam=5., hands=None, tint=None, tone=None):
+    """m with its skin repainted: standing at Q. Writes <out>.png and <out>_n.png (4096 x 4096: his picture above, this below) and gives back the mesh with the pieces' places in them.
+    hands (handskin.py): the hands' own pieces and what's drawn on them; tint: the photo's skin colour, from his picture's; tone: his one tone, if it isn't to be read from what's his own here"""
     from PIL import Image
-    r, BN, M, pic, dg, SC, HP, HN = src; low = Q[:, 1].min(); P = Q - [0, low, 0]; F, tag = m['F'], m['tag']; N = facing(m, P); new = np.isin(tag, ['body', 'join', 'trunks']); un = np.zeros(len(P), bool); un[np.unique(F[new])] = 1; ow = np.zeros(len(P), bool); ow[np.unique(F[~new])] = 1; skin_ = np.isin(tag, ['head', 'arm', 'leg', 'body', 'join', 'trunks']); ring = np.where(un & ow)[0]; sock = np.zeros(len(P), bool); sock[np.unique(F[tag == 'sock'])] = 1; ring = ring[~sock[ring]]
+    r, BN, M, pic, dg, SC, HP, HN = src; low = Q[:, 1].min(); P = Q - [0, low, 0]; F, tag = m['F'], m['tag']; N = facing(m, P); new = np.isin(tag, ['body', 'join', 'trunks', 'hand']); un = np.zeros(len(P), bool); un[np.unique(F[new])] = 1; ow = np.zeros(len(P), bool); ow[np.unique(F[~new])] = 1; skin_ = np.isin(tag, ['head', 'arm', 'leg', 'body', 'join', 'trunks', 'hand']); ring = np.where(un & ow)[0]; sock = np.zeros(len(P), bool); sock[np.unique(F[tag == 'sock'])] = 1; ring = ring[~sock[ring]]
     D = along_skin(P, F[skin_], ring); D[ring] = 0; hand = m['W'][:, [i for i, b in enumerate(BN) if b.startswith(('hand', 'thumb', 'index', 'middle', 'ring', 'little'))]].sum(1); arm = tag == 'arm'; new &= ~sock[F].any(1); use = new | (tag == 'leg') | (arm & (hand[F].max(1) < .25)) | ((tag == 'head') & (D[F].min(1) < .045)); ix = np.where(use)[0]
     # by point: the broad tone, his own near a join and carried on from it, then his one tone with its places
     c0 = colours(m, pic); L = lap(len(P), F[skin_]); b = c0.copy(); fix = un & ~ow
@@ -112,13 +120,13 @@ def paint(m, Q, src, out, near=.055, w=4096, h=2048, strong=.62, own_seam=5.):
     Lo = lap(len(P), F[np.isin(tag, ['head', 'arm', 'leg'])]); b[fix] = 0
     for _ in range(14): b[lab] = (b + .6 * (Lo @ b))[lab]
     q = P * [1, 1, 1]; q[:, 0] = np.abs(q[:, 0]); place = lambda T: sum(k * np.exp(-.5 * (((q - c) / s) ** 2).sum(1)) for c, s, k in T); red, pale = place(FLUSH), place(PALE); mott = .55 * noise(P, .11, 1) + .40 * noise(P, .055, 2) + .30 * noise(P, .028, 3); hue = noise(P, .085, 4)
-    far = np.where(fix & (D > .15))[0]; f2 = F[new]; idx, inv = np.unique(f2, return_inverse=True); fx = np.r_[ring, far]; tone = spread(len(idx), inv.reshape(-1, 3), P[idx], np.searchsorted(idx, fx), np.r_[b[ring], np.tile(src_tone(b, D, lab, F, tag), (len(far), 1))], 1); base = b.copy(); base[idx] = tone; into = np.zeros(len(P)); into[idx] = smooth(D[idx] / .07)
-    [base.__setitem__(idx, (base + .5 * (L @ base))[idx]) for _ in range(6)]; ao = light(P, F, np.unique(f2), N); ao = np.where(un, ao, 1.); fold = (1 - ao)[:, None]; s1 = P.copy()
+    far = np.where(fix & (D > .15))[0]; f2 = F[new]; idx, inv = np.unique(f2, return_inverse=True); fx = np.r_[ring, far]; tone = spread(len(idx), inv.reshape(-1, 3), P[idx], np.searchsorted(idx, fx), np.r_[b[ring], np.tile(src_tone(b, D, lab, F, tag) if tone is None else tone, (len(far), 1))], 1); base = b.copy(); base[idx] = tone; into = np.zeros(len(P)); into[idx] = smooth(D[idx] / .07)
+    [base.__setitem__(idx, (base + .5 * (L @ base))[idx]) for _ in range(6)]; ao = light(P, F, np.unique(f2), N); ao = np.where(un, ao, 1.); ao = ao if hands is None else hands.open(ao, m); fold = (1 - ao)[:, None]; s1 = P.copy()
     for _ in range(9): s1 = s1 + .6 * (L @ s1)
     cv = ((P - s1) * N).sum(1) * 1000; [cv.__iadd__(.5 * (L @ cv)) for _ in range(3)]; cv = np.clip(cv, -1.2, .8) * into      # (a shade darker where it dips, lighter where it stands out)
     g = np.exp(into[:, None] * (red[:, None] * [.012, -.085, -.095] + pale[:, None] * [.055, .115, .125] + mott[:, None] * [.020, .034, .036] + hue[:, None] * [.004, -.014, .016] + cv[:, None] * [.045, .060, .062]) - fold * [.20, .33, .36] * np.where(ow, 0, smooth(D / .02))[:, None]); base = base * g
     # the pieces, and what lies under every pixel of them
-    side = lambda k: m['W'][:, [i for i, b_ in enumerate(BN) if b_.startswith(k[0]) and b_.endswith(k[1])]].sum(1); up, lo_ = ('upperarm', 'forearm', 'hand'), ('thigh', 'shin', 'foot'); lim = np.stack([side((up, '_l')), side((up, '_r')), side((lo_, '_l')) * (P[:, 1] < .72), side((lo_, '_r')) * (P[:, 1] < .72)], 1)[F[ix]].mean(1); part = np.where(lim.max(1) > .5, 1 + lim.argmax(1), 0); uv, ppm, n = unwrap(P, F[ix], part, w, h); tri, bc = raster(uv, w, h); yy, xx = np.where(tri >= 0); t = tri[yy, xx]; bc_ = bc[yy, xx].astype(float); f = F[ix][t]; mix = lambda a: np.einsum('ij,ij...->i...', bc_, a[f]); p, nn = mix(P), unit(mix(N)); col = mix(base); Dp = mix(D); tg = tag[ix][t]; mine = np.isin(tg, ['head', 'arm', 'leg']); cloth = tg == 'trunks'; H = np.zeros((h, w)); C = np.zeros((h, w, 3)); NM = np.zeros((h, w, 2))
+    side = lambda k: m['W'][:, [i for i, b_ in enumerate(BN) if b_.startswith(k[0]) and b_.endswith(k[1])]].sum(1); up, lo_ = ('upperarm', 'forearm', 'hand'), ('thigh', 'shin', 'foot'); lim = np.stack([side((up, '_l')), side((up, '_r')), side((lo_, '_l')) * (P[:, 1] < .72), side((lo_, '_r')) * (P[:, 1] < .72)], 1)[F[ix]].mean(1); part = np.where(lim.max(1) > .5, 1 + lim.argmax(1), 0); part, flat, scale = (part, (), None) if hands is None else hands.pieces(part, ix, m); uv, ppm, n = unwrap(P, F[ix], part, w, h, 10, flat, scale); tri, bc = raster(uv, w, h); yy, xx = np.where(tri >= 0); t = tri[yy, xx]; bc_ = bc[yy, xx].astype(float); f = F[ix][t]; mix = lambda a: np.einsum('ij,ij...->i...', bc_, a[f]); p, nn = mix(P), unit(mix(N)); col = mix(base); Dp = mix(D); tg = tag[ix][t]; mine = np.isin(tg, ['head', 'arm', 'leg']); cloth = tg == 'trunks'; H = np.zeros((h, w)); C = np.zeros((h, w, 3)); NM = np.zeros((h, w, 2))
     S_, k = samples(r, SC, HP); G = Grain(S_); amp = np.where(np.abs(p[:, 1] - 1.2) < .45, strong, .9); amp = mix(np.where(m['W'][:, [i for i, b_ in enumerate(BN) if b_.startswith(('upperarm', 'forearm', 'thigh', 'shin'))]].sum(1) > .5, .95, strong)); det = np.zeros_like(p)
     for a in range(0, len(p), 400000): det[a:a + 400000] = G.at(p[a:a + 400000], nn[a:a + 400000], .92)
     rn = np.random.default_rng(8); pore = np.zeros((h, w)); z = gaussian_filter(rn.normal(size=(h, w)), .9); pore = z / z.std(); z = gaussian_filter(rn.normal(size=(h, w)), 2.4); pore = (.6 * pore + .4 * z / z.std())[yy, xx]
@@ -133,15 +141,21 @@ def paint(m, Q, src, out, near=.055, w=4096, h=2048, strong=.62, own_seam=5.):
     # his own picture where it's his own skin, run into the new over a hand's width with a broken edge, and the lines at its seams filled
     own = np.where(mine)[0]; ou = np.einsum('ij,ijk->ik', bc_[own], m['uv'][ix][t[own]]); oc = np.einsum('ij,ijk->ik', bc_[own], m['col'][ix][t[own]]); hd = tg[own] == 'head'; real = np.where(hd[:, None], sample(HN['raw'], ou), sample(HP, ou)) * oc; pl = np.abs(ou - pic.white).max(1) < 1e-4; real[pl] = oc[pl]; ed = HN['edge']; e = ed[np.clip((ou[:, 1] * ed.shape[0]).astype(int), 0, ed.shape[0] - 1), np.clip((ou[:, 0] * ed.shape[1]).astype(int), 0, ed.shape[1] - 1)]
     wide = np.where(tg[own] == 'head', .030, near); k_ = smooth((Dp[own] / wide + .30 * noise(p[own], .022, 31) + .18 * noise(p[own], .009, 32)) / 1.) * np.where(tg[own] == 'head', 1., smooth((e - 2) / own_seam)); syn[own] = np.exp(np.log(np.maximum(syn[own], .004)) * (1 - k_)[:, None] + np.log(np.maximum(real, .004)) * k_[:, None])
+    if hands is not None: syn, up_ = hands.draw(syn, t, bc_, F[ix], base, col); H[yy, xx] += up_
     knit = .5 * np.sin(p[:, 0] * 2 * np.pi / .0016 + 2.5 * nn[:, 0]) * np.sin(p[:, 1] * 2 * np.pi / .0016); syn[cloth] = (DARK * np.exp((.035 * noise(p, .05, 41) + .09 * pore + .05 * knit)[:, None] - fold[f].mean(1) * .25))[cloth]
-    C[yy, xx] = syn; H[yy, xx] += np.where(cloth, .00006 * knit + .00004 * pore, .0011 * lum + .000022 * pore); out_ = tri < 0; j = distance_transform_edt(out_, return_distances=False, return_indices=True); C = C[j[0], j[1]]; H = H[j[0], j[1]]; H = gaussian_filter(H, .6); gx, gy = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * ppm / 2, (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * ppm / 2; seam = distance_transform_edt(~out_); NM = np.stack([-gx, gy], 2) * np.clip((seam - 1) / 2, 0, 1)[..., None]
+    C[yy, xx] = syn; H[yy, xx] += np.where(cloth, .00006 * knit + .00004 * pore, .0011 * lum + .000022 * pore); out_ = tri < 0; j = distance_transform_edt(out_, return_distances=False, return_indices=True); C = C[j[0], j[1]]; H = H[j[0], j[1]]; H = gaussian_filter(H, .6); PM = np.full((h, w), ppm); PM[yy, xx] *= np.array([(scale or {}).get(k, 1.) for k in range(part.max() + 1)])[part[t]]; gx, gy = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * PM / 2, (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * PM / 2; seam = distance_transform_edt(~out_); NM = np.stack([-gx, gy], 2) * np.clip((seam - 1) / 2, 0, 1)[..., None]
     # (his own relief, turned to how the pieces lie now)
     ou_ = m['uv'][ix] * [HN['pic'].shape[1], HN['pic'].shape[0]]; a1, a2 = ou_[:, 1] - ou_[:, 0], ou_[:, 2] - ou_[:, 0]; b1, b2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]; de = a1[:, 0] * a2[:, 1] - a1[:, 1] * a2[:, 0]; de = np.where(np.abs(de) < 1e-9, 1, de); J = np.stack([np.stack([(b1[:, i] * a2[:, 1] - b2[:, i] * a1[:, 1]) / de, (b2[:, i] * a1[:, 0] - b1[:, i] * a2[:, 0]) / de], 1) for i in (0, 1)], 1); an = np.arctan2(J[:, 1, 0] - J[:, 0, 1], J[:, 0, 0] + J[:, 1, 1])[t[own]]
     v = sample(HN['pic'], ou) / 127.5 - 1; vz = np.maximum(v[:, 2], .3); x, y = v[:, 0] / vz, -v[:, 1] / vz; x, y = np.cos(an) * x - np.sin(an) * y, np.sin(an) * x + np.cos(an) * y; o2 = NM[yy[own], xx[own]]; NM[yy[own], xx[own]] = o2 * (1 - k_)[:, None] + np.stack([x, -y], 1) * k_[:, None]
     n3 = np.dstack([NM, np.ones((h, w))]); n3 /= np.linalg.norm(n3, axis=2, keepdims=True); n3 = n3[j[0], j[1]]
     save = lambda top, a, name: Image.fromarray(np.concatenate([np.asarray(top.convert('RGB').resize((w, 4096 - h))), a])).save(name, compress_level=1)
-    save(pic.im, np.clip(SRGB(np.clip(C, 0, 1)) * 255 + rn.uniform(-.5, .5, (h, w, 1)) + .5, 0, 255).astype(np.uint8), out + '.png'); save(pic.nm, np.clip(n3 * 127.5 + 128, 0, 255).astype(np.uint8), out + '_n.png')
-    top = (4096 - h) / 4096; U = m['uv'].copy(); U[..., 1] *= top; U[ix] = uv / [w, 4096] + [0, top]; col = m['col'].copy(); col[ix] = 1; return dict(m, uv=U, col=col), dict(ppm=ppm, pieces=n, detail=k, real=real, ownc=syn[own])
+    top_ = pic.im
+    if tint is not None:      # (his face and neck in the picture above: only where they lie, his clothes' own part of it left as it is)
+        A = np.asarray(pic.im.convert('RGB').resize((w, 4096 - h))).copy(); left = np.setdiff1d(np.where(tag == 'head')[0], ix); k = distance_transform_edt(~mask(m['uv'][left], w, 4096 - h)) < 3; A[k] = np.clip(SRGB(tint(LIN(A[k] / 255.))) * 255 + .5, 0, 255).astype(np.uint8); top_ = Image.fromarray(A); C = tint(C.reshape(-1, 3)).reshape(C.shape)
+    save(top_, np.clip(SRGB(np.clip(C, 0, 1)) * 255 + rn.uniform(-.5, .5, (h, w, 1)) + .5, 0, 255).astype(np.uint8), out + '.png'); save(pic.nm, np.clip(n3 * 127.5 + 128, 0, 255).astype(np.uint8), out + '_n.png')
+    top = (4096 - h) / 4096; U = m['uv'].copy(); U[..., 1] *= top; U[ix] = uv / [w, 4096] + [0, top]; col = m['col'].copy()
+    if tint is not None: k = np.abs(m['uv'] - pic.white).max((1, 2)) < 1e-4; k &= tag == 'head'; col[k] = tint(col[k].reshape(-1, 3)).reshape(-1, 3, 3)
+    col[ix] = 1; return dict(m, uv=U, col=col), dict(ppm=ppm, pieces=n, detail=k, real=real, ownc=syn[own])
 def src_tone(b, D, lab, F, tag):
     """his one tone: the middle of his own arms and legs a little way from the joins"""
     k = np.zeros(len(b), bool); k[np.unique(F[np.isin(tag, ['arm', 'leg'])])] = 1; return np.median(b[k & lab & (D > .01) & (D < .12)], 0)
