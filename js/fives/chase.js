@@ -18,12 +18,13 @@ export class Chase {
   step(dt, b, me, A, wide, tv = false, men = null) {
     if (tv) return this.side(dt, b, me, A, men); const bx = clamp(b.vx || 0, -14, 14), bz = clamp(b.vz || 0, -14, 14), K = T.k, D = 2 * sqrt(K); let tx = b.x + bx * 0.14, tz = b.z + bz * 0.16, far = 0;
     if (me) { far = hypot(me.x - b.x, me.z - b.z); tx += clamp(me.x - tx, -7, 7) * 0.32; tz += clamp(me.z - tz, -8, 8) * 0.18; }
-    if (this.first) { this.fx = tx; this.fz = tz; this.vx = this.vz = this.out = 0; } else {
+    if (this.first) { this.fx = tx; this.fz = tz; this.vx = this.vz = this.out = 0; this.sx = bx; this.sz = bz; } else {
       // (a spring that knows how fast the ball's going, not only where it is: without that it was always half a second behind. And the
       // further the ball gets from the middle of the picture the harder it pulls: a tap about barely moves it, a big clearance does)
+      // (it hears about a kick over a tenth of a second, sx sz, so a hard pass doesn't jolt it)
       const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n, near = T.near + 0.4 * wide, side = T.side + 3 * wide;
       for (let i = 0; i < n; i++) { const ez = (b.z - this.fz) * A, oz = (ez < -near ? ez + near : ez > T.away ? ez - T.away : 0) * A, ex = b.x - this.fx, ox = ex < -side ? ex + side : ex > side ? ex - side : 0, gz = min(1, abs(oz) / T.soft), gx = min(1, abs(ox) / T.soft);
-        this.vz += (K * (tz - this.fz) + D * (bz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (bx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
+        this.sx += (bx - this.sx) * (1 - exp(-h / 0.1)); this.sz += (bz - this.sz) * (1 - exp(-h / 0.1)); this.vz += (K * (tz - this.fz) + D * (this.sz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (this.sx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
     }
     // (you, or whoever's next to it, a long way from it: pulled back a bit, so they're all in the picture)
     const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.4 - 3.4 - 5 * wide), 0, 7); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
@@ -37,6 +38,6 @@ export class Chase {
     if (this.first) { this.fx = tx; this.fz = tz; this.vx = this.vz = 0; } else {
       const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n; for (let i = 0; i < n; i++) { const ez = b.z - this.fz, oz = ez < -TV.side ? ez + TV.side : ez > TV.side ? ez - TV.side : 0, g = min(1, abs(oz) / TV.soft); this.vz += (K * (tz - this.fz) + D * (bz * TV.ff - this.vz) + TV.pull * oz + TV.grip * g * (bz - this.vz)) * h; this.vx += (K * 0.6 * (tx - this.fx) - 2 * sqrt(K * 0.6) * this.vx) * h; this.fx += this.vx * h; this.fz += this.vz * h; } }
     const want = clamp(max(far - 6, (men ? this.reach(b, men, 1) : 0) - 5), 0, 8); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 0.9)); this.first = false;
-    const z = clamp(this.fz, 7 - L, L - 7), x = clamp(this.fx, -W + 2, W - 2); this.p.x = TV.x; this.p.y = TV.y; this.p.z = z * TV.pan; this.l.x = x * 0.7 - 0.6; this.l.y = 0.6; this.l.z = z; this.fov = TV.fov + this.out * 0.75; this.up.x = -1; this.up.z = 0;
+    const z = clamp(this.fz, 7 - L, L - 7), x = clamp(this.fx, -W + 2, W - 0.5); this.p.x = TV.x; this.p.y = TV.y; this.p.z = z * TV.pan; this.l.x = x * 0.7 - 0.6 + max(0, x - 8) * 0.45; this.l.y = 0.6; this.l.z = z; this.fov = TV.fov + this.out * 0.75; this.up.x = -1; this.up.z = 0;
   }
 }
