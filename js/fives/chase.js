@@ -9,7 +9,7 @@ import { SIDE } from './data.js';
 const { min, max, abs, sqrt, hypot, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const { W, L } = PITCH, OUT = 7.2;      // (OUT: how far behind their own goal it may stand: over the heads of whoever's on that terrace)
 // k: how hard it follows; ff: how much it goes by the ball's own speed; near, away, side: how far the ball can go from the middle, back, up and across, before it's pulled after
-export const T = { k: 7, ff: 0.34, near: 1.4, away: 6, side: 1.9, soft: 2, pull: 26, grip: 3 };
+export const T = { k: 7, ff: 0.34, near: 1.4, away: 6, side: 1.9, soft: 2, pull: 24, grip: 3 };
 export const TV = { x: W + 17, y: 12.4, k: 5, ff: 0.42, side: 5.2, soft: 2.5, pull: 20, grip: 2.4, pan: 0.66, fov: 25.5 };
 export class Chase {
   constructor() { this.p = { x: 0, y: 8, z: 12 }; this.l = { x: 0, y: 0.5, z: 0 }; this.up = { x: 0, z: -1 }; this.fov = 53; this.first = true; this.fx = this.fz = this.vx = this.vz = this.out = this.lead = 0; }
@@ -24,11 +24,11 @@ export class Chase {
       // (it hears about a kick over a tenth of a second, sx sz, so a hard pass doesn't jolt it)
       const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n, near = T.near + 0.4 * wide, side = T.side + 3 * wide;
       for (let i = 0; i < n; i++) { const ez = (b.z - this.fz) * A, oz = (ez < -near ? ez + near : ez > T.away ? ez - T.away : 0) * A, ex = b.x - this.fx, ox = ex < -side ? ex + side : ex > side ? ex - side : 0, gz = min(1, abs(oz) / T.soft), gx = min(1, abs(ox) / T.soft);
-        this.sx += (bx - this.sx) * (1 - exp(-h / 0.1)); this.sz += (bz - this.sz) * (1 - exp(-h / 0.1)); this.vz += (K * (tz - this.fz) + D * (this.sz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (this.sx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
+        this.sx += (bx - this.sx) * (1 - exp(-h / 0.12)); this.sz += (bz - this.sz) * (1 - exp(-h / 0.12)); this.vz += (K * (tz - this.fz) + D * (this.sz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (this.sx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
     }
     // (you, or whoever's next to it, a long way from it: pulled back a bit, so they're all in the picture)
     const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.55 - 3.2 - 5.2 * wide), 0, 7); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
-    const back = 12.2 + 0.6 * wide + this.out * 0.5, up = 8.9 - 1.9 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
+    const back = 12.7 + 0.6 * wide + this.out * 0.5, up = 9.25 - 1.9 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
     this.p.x = this.l.x = x; this.p.y = up + over * 0.42; this.p.z = z; this.l.y = 0.5; this.l.z = this.fz + A * 2.3; this.fov = 52 - 9 * wide; this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
   }
   // the TV one: it stands on its gantry and turns, going along a little; a bit ahead of the play, the way whoever's got it is going; closer in when they're all together
