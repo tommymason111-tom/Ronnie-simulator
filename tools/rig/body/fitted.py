@@ -93,6 +93,7 @@ def seen(o, d, m, pic, keep=None):
     F = m['F']; G = np.arange(len(F)) if keep is None else keep; A = m['P'][F[G]]; a = A[:, 0]; e1, e2 = A[:, 1] - a, A[:, 2] - a; h = np.cross(d[:, None], e2[None]); de = (e1[None] * h).sum(2); iv = 1 / np.where(np.abs(de) < 1e-14, 1e9, de); s = o - a; u = (s[None] * h).sum(2) * iv; qv = np.cross(s, e1); v = (d @ qv.T) * iv; t = (e2 * qv).sum(1)[None] * iv; t = np.where((u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > .01), t, -1); j = t.argmax(1); g = np.arange(len(d)); uu, vv = u[g, j], v[g, j]; T = m['uv'][G[j]]; return pic.at(T[:, 0] * (1 - uu - vv)[:, None] + T[:, 1] * uu[:, None] + T[:, 2] * vv[:, None], False) * (t[g, j] > 0)[:, None]
 def tattoos(C, rest, pic):
     """the lines on their own arms, read off their original's picture: how dark at (which side, how far down the arm, how far round it)"""
+    if 'whole' in C['ink']: return sleeve_of_ink(C, rest, pic)
     from scipy.ndimage import grey_closing, grey_dilation, gaussian_filter, map_coordinates, zoom; import bake; P, F = rest['P'], rest['F']; o = {}; ph = np.arange(-40., 110., .25); P_ = type('Smooth', (), {'at': lambda s, uv, soft=False: bake.sample(pic.a, uv)})(); ay, az = C['ink']['axis']
     for sd, q in (('l', 1), ('r', -1)):
         G = np.where((P[F][:, :, 0] * q).min(1) > .18)[0]; A = P[F[G]] * [q, 1, 1]; arm = dict(P=P * [q, 1, 1], F=F[G], uv=rest['uv'][G])
@@ -107,6 +108,21 @@ def tattoos(C, rest, pic):
         x = np.where(down <= 1, S_ + down * up, S_ + up + (down - 1) * fo); r = np.zeros(len(x))
         for sd, q in (('l', 1), ('r', -1)):
             for xs, D in o[sd]: k = np.where((side * q > 0) & (x > xs[0]) & (x < xs[-1]) & (a > ph[0]) & (a < ph[-1]))[0]; r[k] = np.maximum(r[k], map_coordinates(D, [(x[k] - xs[0]) / .0002, (a[k] - ph[0]) / .25], order=1))
+        return r
+    return ink
+def sleeve_of_ink(C, rest, pic):
+    """an arm tattooed all the way round (ink's whole: each side's stretch of it): its picture as it is, colour and all, against the plain skin of the other arm; mirrored on past both ends, faded out above, so no edge shows under a cuff"""
+    from scipy.ndimage import gaussian_filter, map_coordinates; import bake; P, F = rest['P'], rest['F']; k = C['ink']; ay, az = k['axis']; ph = np.arange(-180., 180., .5); P_ = type('Smooth', (), {'at': lambda s, uv, soft=False: bake.sample(pic.a, uv)})(); d = np.stack([0 * ph, np.sin(np.radians(ph)), np.cos(np.radians(ph))], 1); o = {}
+    def round_it(q, xs):
+        G = np.where((P[F][:, :, 0] * q).min(1) > .18)[0]; A = P[F[G]] * [q, 1, 1]; arm = dict(P=P * [q, 1, 1], F=F[G], uv=rest['uv'][G]); return np.stack([seen(V3(x, ay, az), d, arm, P_, np.where((A[:, :, 0].min(1) <= x) & (A[:, :, 0].max(1) >= x))[0]) for x in xs])
+    for sd, q in (('l', 1), ('r', -1)):
+        if sd not in k['whole']: continue
+        lo, hi = k['whole'][sd]; xs = np.arange(lo, hi, .0004); I = np.log(np.maximum(round_it(q, xs), .01)); plain = np.median(np.log(np.maximum(round_it(-q, xs[::10]), .01)), (0, 1)); D = plain - I; D = D - gaussian_filter(D.mean(2), (20, 60), mode=('nearest', 'wrap'))[..., None] * .35 + .35 * float(D.mean()); o[q] = (xs, np.clip(D, -.12, 1.6)); print('tattoo all round', sd, (lo, hi), 'darker by', D.mean((0, 1)).round(2), 'plain skin', np.exp(plain).round(3))      # (.35: some of the light and shade painted in taken out)
+    S_, up, fo = k['from'], C['arm']['up'], C['arm']['fore']
+    def ink(side, down, a):
+        x = np.where(down <= 1, S_ + down * up, S_ + up + (down - 1) * fo); r = np.zeros((len(x), 3))
+        for q, (xs, D) in o.items():
+            n = len(xs); u = (x - xs[0]) / .0004; j = np.where((side * q > 0) & (u > -n * .8) & (u < n * 1.3))[0]; w = np.abs(u[j]); w = np.where(w > n - 1, 2 * (n - 1) - w, w); c = np.stack([map_coordinates(np.concatenate([D, D[:, :1]], 1)[..., i], [w, ((a[j] + 180) % 360) / .5], order=1, mode='nearest') for i in range(3)], 1); r[j] = c * (smooth((u[j] + n * .8) / (.35 * n)) * smooth((n * 1.10 - u[j]) / (.10 * n)))[:, None]
         return r
     return ink
 def wear(b, Q, C, I):

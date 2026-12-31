@@ -56,6 +56,9 @@ def pd_down(R):
     for i in range(1, len(R)): k = np.isnan(R[i]); R[i, k] = R[i - 1, k]
     for i in range(len(R) - 2, -1, -1): k = np.isnan(R[i]); R[i, k] = R[i + 1, k]
     return R
+def knees(R, me, th, ys, y0, much):
+    """no ledge under a knee: the originals stand with theirs bent, their cloth full over it and falling in at once below; here it comes in over a hand's breadth or two, wrinkles kept (the owner's side, 31 December 2026). knee=(how high it is, how much of it)"""
+    d = np.stack([np.sin(th), np.cos(th)], 1); p = me[:, None] + R[..., None] * d; low = lambda s: gaussian_filter1d(p, s, axis=0, mode='nearest'); t = ys - y0; w = ease((t + .27) / .10) * ease((.17 - t) / .10); return R + much * w[:, None] * (.7 + .3 * np.cos(th)) * ((low(11) - low(1.5)) * d).sum(2)
 # ---------------------------------------------------------------- the trousers (fresh: below here the picture is the cloth just above, for a hem that has his shoe's tongue and black creases painted in)
 def legs(w, P, F, hem, folk, pic, uv, sh, cols=(46, 16), rows=54, seat=14):
     """P, F: the original as it stands (its middle at 0), all but its head; hem: where the top ends. -> the trousers, where they hang, and which columns are inside"""
@@ -68,7 +71,7 @@ def legs(w, P, F, hem, folk, pic, uv, sh, cols=(46, 16), rows=54, seat=14):
         soft = gaussian_filter(R, (1.5, 3), mode=('nearest', 'wrap')); g = gaussian_filter(web.astype(float), (2, 5), mode=('nearest', 'wrap')); R = lerp(R, soft, np.clip(1.6 * g, 0, 1)); R = np.minimum(R, lim); Rp = R
         if T.get('own'):      # (own: the picture is read off the trousers alone, not at the depth of whatever hangs or stands over them)
             blue = w['trouser'](pic.of(dict(uv=uv)), P[F].mean(1)); it = F[blue & (Q[F][:, :, 0].max(1) > 0) & (Q[F][:, :, 1].min(1) < top + .06) & (np.abs(Q[F][:, :, 0]).max(1) < .30)]; Rt = rays(Q - mid(Q[:, 1]), it, th, np.repeat(ys[:, None], 144, 1), V3(0, 0, 0)); Rt = np.where(Rt < .03, np.nan, Rt); k = np.isnan(Rt) | web; up = pd_down(np.where(k, np.nan, Rt)); Rp = np.where(web, R, np.where(np.isnan(up), R, np.minimum(up, R + .004)))
-        out[b] = dict(R=R, Rp=Rp, web=web, me=me, foot=foot, R0=R0)
+        out[b] = dict(R=knees(R, me, th, ys, *T.get('knee', (.47, 1.))), Rp=Rp, web=web, me=me, foot=foot, R0=R0)
     zf, zb = (np.nanmean([out[b]['R0'][:, i] for b in (1, -1)], 0) for i in (0, 1)); good = ~np.isnan(zf) & ~np.isnan(zb) & (ys > yc - .16); zm = np.mean([mids[b][:, 1] for b in (1, -1)], 0); zf, zb = (gaussian_filter1d(np.interp(ys, ys[good], q[good]), 3) for q in (zf, zb)); hem_at = lambda x, z: hem(np.arctan2(x, z - w['hem_mid']))
     ring_ = {}
     for b in (1, -1):

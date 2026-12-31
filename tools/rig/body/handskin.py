@@ -41,7 +41,7 @@ class Hands:
         k = np.where(s.arm[F[t]].max(1) > .05)[0]; f, b = F[t[k]], bc[k]; mix = lambda a: np.einsum('ij,ij...->i...', b, a[f]); X, N, tone, down = mix(s.X), unit(mix(s.N)), mix(s.tone), mix(s.down); up = np.zeros(len(syn)); out = syn.copy()
         r = np.log(s.un(s.SKIN) / s.body)[None] * tone[:, None]; c = out[k] * np.exp(r); far = down > 1.2; d, m_, n, wh = s.sf.fine(X[far], N[far], None); c[far] *= m_ ** s.lines; q = s.un(s.SKIN * ([1.09, 1.12, 1.15] + wh[:, None] * [.10, .26, .32])) * np.exp(.35 * np.log(np.clip(c[far] / s.un(s.SKIN), .3, 3))); c[far] = c[far] * (1 - n[:, None]) + q * n[:, None]; out[k] = c; u = np.zeros(len(k)); u[far] = d * RELIEF * s.lines; up[k] = u
         f_ = sum(a * noise(X, wv, 70 + i) for i, (wv, a) in enumerate(((.024, .30), (.012, .34), (.0062, .30), (.0031, .24), (.0016, .16)))); out[k] *= np.exp(smooth((down - .4) / .5)[:, None] * ((f_ * .075 - .02) * s.even)[:, None] * [.75, 1.05, 1.1])
-        if s.ink is not None: out[k] *= np.exp(-s.ink(mix(s.side), down, s.round_(X, down)))[:, None] ** [.92, 1.05, 1.]      # (their own tattoos)
+        if s.ink is not None: d = np.exp(-s.ink(mix(s.side), down, s.round_(X, down))); out[k] *= d if d.ndim == 2 else d[:, None] ** [.92, 1.05, 1.]      # (their own tattoos)
         return out, up      # (the soft mottling the approved picture had)
 def body_tone(m, Q, pic, BN):
     """his one tone, read from his own arms and legs as they were (so the trunk keeps its colour with new arms on)"""
