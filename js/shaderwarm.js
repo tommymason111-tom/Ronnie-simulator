@@ -106,6 +106,8 @@ function unclip(renderer) {
   const rt = renderer.getRenderTarget(), up = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, cut = renderer.localClippingEnabled; renderer.localClippingEnabled = true; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
   try { renderer.setRenderTarget(dot.rt); renderer.render(dot.scene, dot.cam); } finally { renderer.localClippingEnabled = cut; renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = up; renderer.shadowMap.needsUpdate = need; }
 }
+// everything in the scene made ready, a few at a time (trolley/index.js: what's come in since the level's own warm-up)
+export const fewAtATime = async (renderer, scene, camera) => await compileEach(renderer, scene, camera, oneOfEach(scene, false)) && (await waitReady(renderer), true);
 // their programs asked for, a few at a time (false: the game's gone meanwhile)
 async function compileEach(renderer, scene, camera, one) {
   let made = 0; await settled(renderer, 4000); if (gone(scene, camera)) return false; unclip(renderer);      // (its first go builds the dot's own shader and asks about it on the spot: with the chip still busy sending the level up, 1.4 s of the page waiting for the answer)

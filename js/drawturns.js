@@ -13,6 +13,7 @@ const loose = (m) => m.isSkinnedMesh && !m.skeleton;
 // nothing left out for being out of view (it's the sending that counts); o.mat: all in this material; o.settle: each turn's
 // finished by the chip before the next is asked for; o.until: no more after this moment
 // o.every: hidden things too (each shown just for its own turn), with whatever levels of detail they have
+// o.fresh: never more than one program a turn that's not been drawn with yet: a chip finishes making one the first time it's used, a tenth of a second and more each
 // WHILE THE GAME'S ON (FRAMES.on: main.js, from its first frame) a turn into one pixel is drawn just before a frame of the
 // game's own, which goes over it: drawn between two frames, it would be put up by itself, a blank flash
 export const FRAMES = { on: false, q: [], next() { const f = this.q.shift(); if (f) f(); } };
@@ -24,9 +25,9 @@ export async function drawInTurns(renderer, scene, cam, o = {}) {
   if (!o.dot) for (const m of L) { const at = m.boundingSphere !== undefined ? m : m.geometry; if (!at.boundingSphere) at.computeBoundingSphere(); deep.set(m, v.copy(at.boundingSphere.center).applyMatrix4(m.matrixWorld).applyMatrix4(view).z); }
   L.sort((a, b) => { const t = one(a).transparent ? 1 : 0, u = one(b).transparent ? 1 : 0, z = o.dot ? 0 : deep.get(a) - deep.get(b);
     return t - u || a.renderOrder - b.renderOrder || (t ? -z : one(a).id - one(b).id || z) || a.id - b.id; });
-  const pts = (m) => { const P = m.geometry.attributes.position; return P ? P.count : 0; }, most = o.meshes || MESHES;
+  const pts = (m) => { const P = m.geometry.attributes.position; return P ? P.count : 0; }, most = o.meshes || MESHES, met = new Set(), progs = (m) => [].concat(m.material).filter(Boolean).map(x => { const p = renderer.properties.get(x).currentProgram; return p ? p.id : x; }), isNew = (m) => !!o.fresh && progs(m).some(k => !met.has(k));
   for (let i = 0; i < L.length;) { if (late()) await breath(); if (o.until && performance.now() > o.until) { o.over = L.length - i; return; }
-    const turn = new Set(); let n = 0; do { n += pts(L[i]); turn.add(L[i]); i++; } while (i < L.length && turn.size < most && n + pts(L[i]) < POINTS);
+    const turn = new Set(); let n = 0; do { n += pts(L[i]); turn.add(L[i]); if (o.fresh) for (const k of progs(L[i])) met.add(k); i++; } while (i < L.length && turn.size < most && n + pts(L[i]) < POINTS && !isNew(L[i]));
     if (o.dot && FRAMES.on) await new Promise(r => { let done = false; const go = () => { if (done) return; done = true; if (FRAMES.on) try { drawTurn(turn); } catch (e) { console.warn('a turn', e); } r(); };
       FRAMES.q.push(go); setTimeout(go, 150); });      // (no frames coming, the page out of sight say: drawn anyway. The game's over: not at all)
     else drawTurn(turn);

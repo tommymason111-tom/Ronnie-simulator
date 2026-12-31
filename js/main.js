@@ -1213,7 +1213,7 @@ window.addEventListener('resize', fitCamera);
 // a hitch and a peak for a phone: tests/shaderburst.test.mjs). Those are built a beat later, a few at a time (shaderwarm.js)
 // (sendFresh, below runGame: in turns, js/drawturns.js, and only what's not been sent yet: once behind the loading screen, then again a beat into the
 // game for whoever's turned up since)
-async function warmUpload() { G.sending = (G.sending || 0) + 1; try { await sendFresh(W, camera, () => gone); } finally { G.sending--; } }
+async function warmUpload(how = null) { G.sending = (G.sending || 0) + 1; try { await sendFresh(W, camera, () => gone, how); } finally { G.sending--; } }
 { let released = false, ticks = 0;
   setInterval(() => {
     if (!document.body.classList.contains('ready') || window.__glLost || G.sending || G.firstHeld) return; ticks++;      // (nor while the shapes and pictures are still going up, in turns: one emptied before its turn went up blank, and the graphics error it left turned the glow off)
@@ -3169,12 +3169,12 @@ if (GAME.pending) { const [to, o] = GAME.pending; GAME.pending = null; exitGame(
 
 // (what's not been sent to the graphics chip yet: runGame's warmUpload, and a place put up from the menus, upAhead. stop(): is it over?)
 const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); UPLOAD_MAT.userData.keep = true;
-async function sendFresh({ scene, uploaded, sentPic }, camera, stop) {
+async function sendFresh({ scene, uploaded, sentPic }, camera, stop, how = null) {      // (how: smaller turns, each one finished before the next; trolley/index.js)
   // (of the people, only who's in view: the rest go up as each is first seen, as they always did. All of them at once was 45MB more on the
   // chip behind the loading screen, some of them never met: tests/quickmem.test.mjs)
   camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
-  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: stop }); if (stop()) return; } catch (e) { console.warn('warm', e); }
+  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: stop, ...how }); if (stop()) return; } catch (e) { console.warn('warm', e); }
   // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
   const pics = new Map(), pic = (t, o) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; const l = pics.get(t); if (l) l.push(o); else pics.set(t, [o]); };
   try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k], o); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value, o); } } }
@@ -3214,7 +3214,7 @@ const since = off ? NONE : markGame(), from = new THREE.Object3D().id, rts0 = ne
 // THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
 // down to the food
 // (saved ready made: its shapes come from its file, everything else about it is made as ever, readymade.js; or all of it's made, in a scene of its own)
-performance.mark('place: begun'); let room = null; if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
+performance.mark('place: begun'); let room = null; if (race && place === 'shop') await import('./levels/packaging.js').then(m => m.atlasAhead(late, breath)).catch(e => console.warn('trolley', e)); if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
 if (!room) room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();
 performance.mark('place: made'); const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 { const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
