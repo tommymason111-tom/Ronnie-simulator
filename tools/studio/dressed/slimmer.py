@@ -19,4 +19,7 @@ if __name__ == '__main__':
     from scipy.ndimage import gaussian_filter1d; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../../rig/body'); import people; who, body, src, by, b2, dst = sys.argv[1:7]; C = people.PEOPLE[who]; man = Man(body); arm = lambda W: W[:, man.arms].sum(1) / W.sum(1); move = lambda p, W: drawn_in(p, arm(man.W if W is None else W), float(by), man.J, C['trunk'], C['legs']); body_in(body, b2, move); new = Man(b2); d = pickle.load(open(src, 'rb')); M = d['M']; d['Q'] = new.wear(new.P, new.W, M)
     for k, o in d['out'].items():
         if not o.get('stiff'): o['B'] = move(o['B'], o['W']); o['x'] = Piece(new, o['B'], o['W'], o['F']).at(M)[0]
+    from scipy.spatial import cKDTree; same = cKDTree(man.P[man.one]).query(man.P)[1]
+    for o in d['out'].values():      # (which of her hangs outside a cloth is told by the points' order, and that has changed)
+        if 'over' in o: o['over'] = np.asarray(o['over'])[same][new.one]
     pickle.dump(d, open(dst, 'wb')); m = np.linalg.norm(new.P - man.P, axis=1); print('drawn in by up to %.1f mm' % (1000 * m.max()))

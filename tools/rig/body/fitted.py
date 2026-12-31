@@ -118,9 +118,11 @@ def ordinary(C, src, log=print):
     """long trousers and loose clothes (people.py: long=True): an ordinary body of their height and build, whole, between their own head and neck and their own shoes; its own arms till the approved ones go on. Below the knee it wears a dark sock"""
     hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); b['uv'][:] = pic.white; cx = C['cx']; nk = C['neck'] - [cx, 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt'])))
     h = dict(hd, P=hd['P'] - [cx, 0, 0], W=np.where(np.arange(len(W2.BN)) == W2.AT['head'], 1., 0.) * np.ones((len(hd['P']), 1))); t = smooth(((h['P'] - nk) @ nd) / .05)[:, None]; h['W'] = h['W'] * t + (1 - t) * np.eye(len(W2.BN))[W2.AT['neck']]
+    curls = []
+    if C.get('curls'): h, hair = W2.hanging(h, nk, nd, log); curls = [hair]
     b = W2.joined(b, h, 'head', nk, nd, lambda P: (P[:, 1] > C['shoulder'][1] + .05) & (np.abs(P[:, 0]) < .125), .075, pic.white, log); b = keep_side(b, b['P'][:, 1] - C['cut_leg']); c = b['P'][b['F']].mean(1); sock = (c[:, 1] < C['sock_top']) & (b['tag'] == 'body'); b['tag'][sock] = 'sock'; b['col'][sock] = C.get('sock', V3(.030, .030, .034)); maps, parts = {}, [b]
     for sd, q in (('l', 1), ('r', -1)): maps[sd], el, a = W2.forearm(C, q); to = C.get('shoe_shift', V3(0, 0, 0)) * [q, 1, 1] - [cx, 0, 0]; early = C.get('shoe_first'); s, lo = shoe(dict(rest, P=rest['P'] + to) if early else rest, pic, C, q, sd); s['P'] = s['P'] + (0 if early else to); parts.append(s); log('shoe', sd, len(s['F']), 'triangles, its top edge lowest at', round(100 * lo, 1))      # (shoe_first: put where he stands before it's cut, so `ankle` is its middle)
-    return join(parts), dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a)
+    b = join(parts); b = W2.rejoined(b, curls[0], log) if curls else b; return b, dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a, curls=bool(curls))
 def build(C, src, log=print):
     hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); u = np.unique(F); wa = wa[u]; b = take(b, np.ones(len(F), bool)); arms = b['W'][:, W2.ARMCOLS].sum(1); b = through(b, arms, C)
     # (smooth from the first: chest, back, waist and hips are cloth)
