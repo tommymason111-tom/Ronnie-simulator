@@ -30,7 +30,7 @@ def lets_out(man, out, frames, shown, say=print, rounds=3):
     """each cloth moved out, smoothly, by the most anything under it ever comes through it"""
     b = Piece(man, man.P[man.one], man.W[man.one], man.Fw); a = man.W[man.one][:, man.arms].sum(1); C = {k: Piece(man, o['B'], o['W'], o['F']) for k, o in out.items()}; A = {k: around(o['F'], len(o['x'])) for k, o in out.items()}; vis = np.zeros(len(man.P), bool); vis[man.F[shown].ravel()] = 1; vis = vis[man.one]; keep = {k: np.zeros(len(o['x'])) for k, o in out.items()}
     y = out['shorts']['x'][:, 1].min(); yb = man.wear(man.P[man.one], man.W[man.one], man.stand(ARMS_OUT, LEGS_OUT))[:, 1]; trunk = np.where((a < .3) & (yb > y - .02) & (yb < 1.42))[0][::2]; near_arm = np.where(a > .5)[0][::2]; w = out['shirt']['w']; Fx = outside(man, man.wear(man.P, man.W, man.stand(ARMS_OUT, LEGS_OUT)), out); Fs = Fx['shirt']; body_f = Fs[w[Fs].max(1) < .5]; slv_f = Fs[w[Fs].min(1) >= .3]
-    OVER = [('shorts', Fx['shorts'], 'body', trunk, .0025), ('tee', Fx['tee'], 'body', trunk, .002), ('tee', Fx['tee'], 'shorts', None, .002), ('shirt', body_f, 'tee', None, .0025), ('shirt', body_f, 'body', trunk, .002), ('shirt', slv_f, 'body', near_arm, .002)]
+    OVER = [('shorts', Fx['shorts'], 'body', trunk, .0025), ('tee', Fx['tee'][out['tee']['x'][Fx['tee']][:, :, 1].max(1) < 1.335], 'body', trunk, .002), ('tee', Fx['tee'], 'shorts', None, .002), ('shirt', body_f[(yq := out['shirt']['x'][body_f][:, :, 1].max(1)) < 1.325], 'tee', None, .0025), ('shirt', body_f, 'body', trunk, .002), ('shirt', slv_f, 'body', near_arm, .002)]
     for r in range(rounds):
         need = {k: np.zeros(len(o['x'])) for k, o in out.items()}
         for M in frames:
@@ -42,15 +42,21 @@ def lets_out(man, out, frames, shown, say=print, rounds=3):
             d = need[k]; g = d.copy()
             for _ in range(10): g = np.maximum(d, .5 * g + .5 * (A[k] @ g))
             for _ in range(4): g = .5 * g + .5 * (A[k] @ g)
-            n = skin.normals(C[k].P, C[k].F); C[k].P = C[k].P + n * g[:, None]; keep[k] += g; say('  let out %d %s: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (r + 1, k, (d > .0003).sum(), 1000 * d.max(), 1000 * keep[k].max()))
+            o = out[k]; f = o['F'][o['tag'] != 'hem']; n = skin.normals(C[k].P, f); of = o.get('of', np.arange(len(g))); d_ = (n * g[:, None])[of]; g = g[of]; C[k].P = C[k].P + d_; keep[k] += g; say('  let out %d %s: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (r + 1, k, (d > .0003).sum(), 1000 * d.max(), 1000 * keep[k].max()))
     for k in out: out[k]['B'] = C[k].P
+    # up at the collar the overshirt lies right on him: no T-shirt drawn where it's hidden there anyway
+    M = man.stand(ARMS_OUT, LEGS_OUT); x, y = C['shirt'].at(M)[0], C['tee'].at(M)[0]; f = C['tee'].F; v = np.unique(f); v = v[y[v, 1] > 1.34]; t = x[C['shirt'].F]; t = t[(t[:, :, 1].max(1) > 1.31) & (t[:, :, 2].mean(1) > 0)]
+    def over(p): e1, e2, q = t[:, 1, :2] - t[:, 0, :2], t[:, 2, :2] - t[:, 0, :2], p[None] - t[:, 0, :2]; d = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; d = np.where(np.abs(d) < 1e-12, 1e-12, d); a, b_ = (q[:, 0] * e2[:, 1] - q[:, 1] * e2[:, 0]) / d, (e1[:, 0] * q[:, 1] - e1[:, 1] * q[:, 0]) / d; return ((a >= 0) & (b_ >= 0) & (a + b_ <= 1)).any()
+    hid = np.zeros(len(y), bool); hid[v] = [over(y[i, :2]) and over(y[i, :2] - [np.sign(y[i, 0]) * .009, 0]) for i in v]; gone = hid[f].all(1); o = out['tee']; say('  T-shirt hidden by the collar, left out: %d triangles' % gone.sum())
+    for q in ('F', 'uv', 'col', 'tag', 'sv'): o[q] = o[q][~gone]
+    C['tee'].F = o['F']; Fx = outside(man, man.wear(man.P, man.W, M), out)
     return b, C, vis, Fx
 def measured(b, C, frames, vis, Fx, out, a, say=print):
     """the most anything comes through the cloth over it, mm, whole walk: what's drawn, and (for knowing) the skin that's left out"""
     w = out['shirt']['w']; Fs = Fx['shirt']; body_f, slv_f = Fs[w[Fs].max(1) < .5], Fs[w[Fs].min(1) >= .3]; trunk, arm = a < .3, a > .5; T = {}
     for m, M in enumerate(frames):
         q = {k: c.at(M)[0] for k, c in C.items()}; q['body'] = b.at(M)[0]; N = {k: skin.normals(q[k], C[k].F) for k in C}; N['body'] = skin.normals(q['body'], b.F)
-        for n, k, F, u, on_ in (('skin through the shorts, drawn', 'shorts', Fx['shorts'], 'body', trunk & vis), ('skin through the shorts, all', 'shorts', Fx['shorts'], 'body', trunk), ('skin through the T-shirt, drawn', 'tee', Fx['tee'], 'body', trunk & vis), ('skin through the T-shirt, all', 'tee', Fx['tee'], 'body', trunk), ('shorts through the T-shirt', 'tee', Fx['tee'], 'shorts', slice(None)), ('T-shirt through the overshirt', 'shirt', body_f, 'tee', slice(None)), ('skin through the overshirt, all', 'shirt', body_f, 'body', trunk), ('arm through its sleeve, drawn', 'shirt', slv_f, 'body', arm & vis), ('arm through its sleeve, all', 'shirt', slv_f, 'body', arm)):
+        for n, k, F, u, on_ in (('skin through the shorts, drawn', 'shorts', Fx['shorts'], 'body', trunk & vis), ('skin through the shorts, all', 'shorts', Fx['shorts'], 'body', trunk), ('skin through the T-shirt, drawn', 'tee', Fx['tee'], 'body', trunk & vis), ('skin through the T-shirt, all', 'tee', Fx['tee'], 'body', trunk), ('shorts through the T-shirt', 'tee', Fx['tee'], 'shorts', slice(None)), ('T-shirt through the overshirt', 'shirt', body_f, 'tee', (lambda i: i[C['tee'].P[i, 1] < 1.375])(np.unique(C['tee'].F))), ('skin through the overshirt, all', 'shirt', body_f, 'body', trunk), ('arm through its sleeve, drawn', 'shirt', slv_f, 'body', arm & vis), ('arm through its sleeve, all', 'shirt', slv_f, 'body', arm)):
             h = poke(q[k], F, N[k], q[u][on_], N[u][on_])[0]; h = h[~np.isnan(h)]; v = float(h.max()) if len(h) else -9.; T[n] = max(T.get(n, (-9., 0, 0)), (v, m, int((h > .001).sum())))
     [say('  %-34s %6.1f mm (picture %d, %d points past 1 mm)' % (n, 1000 * v, m, c)) for n, (v, m, c) in T.items()]; return {n: round(1000 * v, 2) for n, (v, _, _) in T.items()}
 # ---------------------------------------------------------------- the file
@@ -58,12 +64,16 @@ def cloth_painted(g, B, man, shown, out, dots=1500.):
     """the plain check for the sleeves painted into his picture, where the skin under his clothes was (never seen now): (the two pictures as files, uv -> uv with the sleeves' faces on it)"""
     from PIL import Image, ImageDraw; import check; ims = [B[(v := g['bufferViews'][im['bufferView']]).get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for im in g['images']]; m = g['materials'][0]; ic = g['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']; ib = g['textures'][m['normalTexture']['index']]['source']; A = np.array(Image.open(io.BytesIO(ims[ic])).convert('RGB')); N = np.array(Image.open(io.BytesIO(ims[ib])).convert('RGB')); h, w, _ = A.shape
     s = out['shirt']; on = ~np.isnan(s['sv'][:, 0, 0]); q = s['sv'][on].reshape(-1, 2); lo, hi = q.min(0) - .012, q.max(0) + .012; W_, H_ = (np.ceil((hi - lo) * dots)).astype(int); a = g['accessors'][g['meshes'][0]['primitives'][0]['attributes']['TEXCOORD_0']]; v = g['bufferViews'][a['bufferView']]; uv = np.frombuffer(B, '<f4', a['count'] * 2, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 2)
-    k = Image.new('L', (w // 8, h // 8)); d = ImageDraw.Draw(k); [d.polygon([tuple(p) for p in t], fill=255, outline=255) for t in uv[man.F[shown]] * [w / 8, h / 8]]; u = np.array(k) > 0; u[:h // 16 + 2] = 1; c = np.pad(u, ((1, 0), (1, 0))).astype(int).cumsum(0).cumsum(1); rh, rw = H_ // 8 + 4, W_ // 8 + 4; full = c[rh:, rw:] - c[:-rh, rw:] - c[rh:, :-rw] + c[:-rh, :-rw]; i = np.argwhere(full == 0); assert len(i), 'no room in his picture for the sleeves'; y0, x0 = i[len(i) // 2] * 8 + 16
-    cloth, size = check.straight(Picture(ROOT + '/assets/tommy.glb').a, say=lambda *a: None); per = size / 924.; Y, X = np.mgrid[0:H_, 0:W_] / dots; A[y0:y0 + H_, x0:x0 + W_] = cloth((X + lo[0]) / per, (Y + lo[1]) / per); N[y0:y0 + H_, x0:x0 + W_] = (128, 128, 255); print('sleeves: a check of %.1f mm, %d by %d dots of the picture at %d, %d' % (1000 * per, W_, H_, x0, y0))
+    k = Image.new('L', (w // 8, h // 8)); d = ImageDraw.Draw(k); [d.polygon([tuple(p) for p in t], fill=255, outline=255) for t in uv[man.F[shown]] * [w / 8, h / 8]]; u = np.array(k) > 0; u[:h // 16 + 2] = 1
+    def room(W_, H_):      # (the first free place for a piece of picture that big, kept)
+        c = np.pad(u, ((1, 0), (1, 0))).astype(int).cumsum(0).cumsum(1); rh, rw = H_ // 8 + 4, W_ // 8 + 4; full = c[rh:, rw:] - c[:-rh, rw:] - c[rh:, :-rw] + c[:-rh, :-rw]; i = np.argwhere(full == 0); assert len(i), 'no room in his picture for a piece %d by %d' % (W_, H_); y, x = i[0]; u[y:y + rh, x:x + rw] = 1; return y * 8 + 16, x * 8 + 16
+    t = out['tee']; Ht, Wt = t['img'].shape[:2]; yt, xt = room(Wt, Ht); A[yt:yt + Ht, xt:xt + Wt] = t['img']; N[yt:yt + Ht, xt:xt + Wt] = (128, 128, 255); y0, x0 = room(W_, H_)
+    cloth, size = check.straight(Picture(ROOT + '/assets/tommy.glb').a, say=lambda *a: None); per = size / 924.; Y, X = np.mgrid[0:H_, 0:W_] / dots; A[y0:y0 + H_, x0:x0 + W_] = cloth((X + lo[0]) / per, (Y + lo[1]) / per); N[y0:y0 + H_, x0:x0 + W_] = (128, 128, 255); print('sleeves: a check of %.1f mm, %d by %d dots of the picture at %d, %d; the T-shirt %d by %d at %d, %d' % (1000 * per, W_, H_, x0, y0, Wt, Ht, xt, yt))
     def enc(a, q): f = io.BytesIO(); Image.fromarray(a).save(f, 'JPEG', quality=q, subsampling=0); return f.getvalue()
     ims[ic], ims[ib] = enc(A, 93), enc(N, 90)
     def plain(uv, o):
         if 'sv' not in o: return uv
+        if 'img' in o: return ((o['sv'] + o['img_at'][:2]) * o['img_at'][2] + [xt, yt]) / [w, h]
         uv = uv.copy(); n = ~np.isnan(o['sv'][:, 0, 0]); uv[n] = ((o['sv'][n] - lo) * dots + [x0, y0]) / [w, h]; return uv
     return ims, plain
 def write(path, body, man, shown, out, C, M):
@@ -77,7 +87,7 @@ def write(path, body, man, shown, out, C, M):
         return dict(attributes=at, indices=acc(F.ravel().astype('<u2' if len(P) < 65536 else '<u4'), 5123 if len(P) < 65536 else 5125, 'SCALAR', 34963), material=mat)
     u, inv = np.unique(man.F[shown], return_inverse=True); meshes = [dict(name='body', primitives=[prim(raw(pr['POSITION'])[u], raw(pr['NORMAL'])[u], raw(pr['TEXCOORD_0'])[u], man.g['Jo'][u], man.g['W'][u] / man.g['W'][u].sum(1, keepdims=True), inv.reshape(-1, 3), raw(pr['COLOR_0'])[u])])]; tri = dict(body=int(shown.sum()))
     for k, o in out.items():
-        F, uv = o['F'], o['uv'] * [1, .5]; uv = plain(uv, o); x, _ = C[k].at(M); N = skin.normals(x, F)
+        F, uv = o['F'], o['uv'] * [1, .5]; uv = plain(uv, o); x, _ = C[k].at(M); N = skin.normals(x, F[o['tag'] != 'hem']); h = skin.normals(x, F[o['tag'] == 'hem']) if (o['tag'] == 'hem').any() else N; N = np.where((np.linalg.norm(N, axis=1) > .5)[:, None], N, h)
         if 'sew' in o:      # (the two edges of a cut face the same way)
             I, J_, T_, J2 = o['sew']; m = unit(N[I] + N[J_] * (1 - T_)[:, None] + N[J2] * T_[:, None]); N[I] = m
         A = np.einsum('vb,bij->vij', o['W'], man.full(M))[:, :, :3]; N = unit(np.linalg.solve(A, N[..., None])[..., 0]); key = np.c_[F.ravel(), np.round(uv.reshape(-1, 2), 6)]; q, ix, iv = np.unique(key, axis=0, return_index=True, return_inverse=True); v = q[:, 0].astype(int); i, w = slim4(o['W'])
