@@ -13,6 +13,7 @@ import { bubbleSight, bubbleFade, BOX_FW, BOX_FH, sightReset, sightClear } from 
 import { bubbleDom, bubbleEl, bubbleReset } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
+import { backRules } from './jointrules.js';
 import { Player } from './player.js';
 import { face, onFaceLoad, offFaceLoad } from './faces.js';      // (the eat meter's face: fetched early, redrawn when it lands)
 import { Tommy, TOMMY_DEF } from './tommy.js';
@@ -2336,8 +2337,8 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   const hostMode = () => { const d = director.fullMode || director.mode; return (warm && warm.mode) || (d && d !== 'classic' ? d : SEL.mode); };
   net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
-  // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
-  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
+  // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one. Behind a loading screen (b: js/menu.js rejoin) they're told there's none on)
+  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); else if (net.host && p && p.id && m.b) net.send({ t: 'pick', to: p.id, place: room.placeId, mode: hostMode() }); };
   net.on.leave = () => { chip(); window.__rc && window.__rc.left(); };
   // (back in after a dropped line: the game that's on asks the host how things stand there and then, not at the next frame drawn. After
   // whatever else the room's welcome says: hosting may have moved on)
@@ -2721,10 +2722,11 @@ class SquadPuppet {
     const hw = em ? 0 : holdAim(this, dt);
     // (the flinch before the arms: leant after them, a bot shot holding the S&D gun took its hands 15cm off it, 2.31.294)
     if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
+    backRules(r);      // (the back no further than one goes, before anything's reached for from it: js/jointrules.js)
     // ...then the gun placed from the chest as it's posed now, and both arms on its grips from this frame's shoulders: the
     // body, the arms, the hands and the gun one thing (it used to be placed from their head and look, and swung round ahead of
     // the body in a turn, rose to the face at a sprint and was carried behind the hips: 2.31.348)
-    let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
+    let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1, dt); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
     this.holdIK = !!held;
     for (const [side, h] of [['R', this.rh], ['L', this.lh]]) {
       if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : null;      // (the new hands' left: under the gun, tphold.js underOf)
@@ -2732,7 +2734,7 @@ class SquadPuppet {
           // after this: the hand 10-19cm off the gun. Told the wrist's held (pinArm): it swings the elbow round instead, and the hand's turned again)
           // (and anyone whose shoulders come down with their arms (ragdoll.js girdle): nearer the body, the arm can be turned out)
           if (un) { this.reachArm(side, un.aim || un.wrist, wv, held.oL, un.l2); underHand(this, un, wv); if (wv > 0.6) { this._pinUn = un; this.pinArm(side, un.l2, this._pinFix || (this._pinFix = (sw) => underAfter(this, this._pinUn, sw))); } }
-          else { this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); if ((held.pin || r.girdle) && wv > 0.6) this.pinArm(side, this._reachL2, null); } continue; } }
+          else { this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); if (wv > 0.6) this.pinArm(side, this._reachL2, null); } continue; } }
       if (pose.flat && side === 'L') continue;                 // (phone players only have the one hand)
       // a VR hand: smoothed, with a little dead zone (a still hand is a still arm: tracking jitter and the uneven updates
       // made the arms flap about), and nothing taken from a hand that isn't really there (an untracked controller sends

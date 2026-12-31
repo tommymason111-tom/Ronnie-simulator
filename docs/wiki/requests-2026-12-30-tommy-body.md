@@ -34,3 +34,57 @@ Then: "I don't think legs arms need longening or shortening. But maybe show what
 - [ ] A whole body, no gaps, in plain fitted boxers: the upper arms carry on from his own forearms, the thighs from his own lower legs, the trunk about one width from waist to chest
 - [ ] His shirt on it, smooth, as it was on the original model (`assets/tommy.glb`)
 - [ ] Shown as pictures first. Not in the game until the owner says so
+
+## Seen, 30 December (evening): the owner's words
+
+"Tommys shoulders are broader I need it closer to the original model. / Also show a model next to it with the suggestions of making arms shorter/longer and the other things too"
+
+Measured, original (`assets/tommy.glb`) against the first new body, front, 1.68 m: shirt seam to seam 43 cm against a 28 cm chest; shorts at the waist 38 against 30; the original's shoulder line is higher and squarer. The clothes were being taken in to fit, which is what crumpled the shirt.
+
+- [ ] Body broader, to fit inside the original clothes at their own size (chest and waist 35 to 37 cm, 49 to 51 across the shoulders)
+- [x] Lengths compared: **HIS OWN LENGTHS, decided** (the line-up of six was dropped)
+- [ ] Then the original clothes on it, not taken in, only the sleeves turned down
+
+Then, 30 December: "Okay keep his own lengths the standard lengths are weird. But make his body look more natural like an actual body would not literally just straight up from the torso"
+
+- [ ] A shaped trunk (chest, ribs, a slight waist, collarbones, back), not a tube. This replaces "the same width waist to chest" as a strict rule
+
+## Chloe and Ronnie too (30 December)
+
+"Do the same with Chloe and Ronnie's body showing the body on its own no clothes overlaying and clothes separate"
+
+- [ ] Ronnie: body on its own, clothes on their own (`claude/bodies-two`)
+- [ ] Chloe: body on its own (plain high-necked sports vest and cycling shorts, never less), clothes on their own
+
+Then: "Tommys body looks too wide now, it was okay width wise at the torso not this broad, neck is also way too wide now, base it on original proportions" and "Don't want one with boxers on etc"
+
+- The width came from his loose overshirt, which was wrong. **Measure bare skin only** (neck 11.2 cm on the original); under loose clothes, ordinary proportions for the height. Torso back to 29 to 31 cm, shoulders 44, with 43 / 45 / 47 to pick from
+
+Then: "Use detail still" and "Natural detail everywhere no grey"
+
+- Real skin with natural detail all over, no grey. **Nobody is shown naked** (real friends): Tommy and Ronnie keep one plain short pair of trunks, Chloe a plain sports vest and cycling shorts
+
+Ronnie's first body (v1, 30 December): **"Ronnie's looks okay"**: his build and widths are settled. Left: joins at elbows, knees and ankles, his socks, his hands, then his clothes apart.
+
+## Everybody, but Tommy first (30 December, night)
+
+"Do the same for all bodies actually and normal ways a human would stand for example but still using same proportions of the current model for each person like arm length etc so it looks like them. Don't change neck or head size or anything. I want a new video for each animated correctly walking too. But only do Tommys first so we know it looks right before doing the others. Is Tommy animated better yet or not?"
+
+- **Order: Tommy finished and approved first**, then the other fifteen the same way. Ronnie and Chloe paused where they were
+- Everybody keeps their own proportions: arms, legs, body, **neck and head never changed**
+- [x] Tommy standing the way a person stands: shown 30 Dec, waiting for the owner's word
+- [x] Tommy walking like a person: a video in the white room (`claude/tommy-walk`): shown 30 Dec, waiting for the owner's word. Arms 12° out (were 52°, real 7°), step 59 cm (50, 72), hips up and down 3.7 cm (6.2, 4.8)
+- [ ] Then a body, a natural stand and a walking video for each of the others
+
+On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty good but the only thing is the hands still look a bit strange the thumb is sticking out a lot and not how a normal hand would not sit like this, compare this with a normal hand too at every angle."
+
+- [x] A relaxed hand (palm to the thigh, thumb beside the first finger), shown against a normal hand from six angles: Ronnie and Tommy (`claude/bodies-two`; method in its docs/characters/hands.md). Waiting for the owner's word; then everybody
+
+"The hands mainly but body parts and joints should only be able to move certain ways, for example they shouldn't be able to bend backwards in unnatural ways. But this should be calculated for body parts as a normal thing across all of the people in the game,"
+
+- [x] One table of how far every real joint bends: `tools/rig/limits.json`, `docs/modes/joints.md`
+- [x] Tommy's new stand, walk and hands inside it
+- [ ] Every animation and emote checked against it for all sixteen people, and what breaks it mended
+- [ ] The limits on for everybody in the game (needs the owner to see it first: it changes how everyone moves)
+
+**Still to do on Tommy's body before the game (30 Dec):** the owner's pick of shoulders (43, 45 or 47 cm); body colour matched to his own skin, not the face's pink (the body came out more tanned); the knees' skin bends 3 cm below the joint (`tools/studio/walk/knees.py` puts it right in the film's copy only); 124,062 triangles, about twice what the game can use; the walk tried with his clothes on.

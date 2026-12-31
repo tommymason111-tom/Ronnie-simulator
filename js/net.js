@@ -110,6 +110,10 @@ function okMessage(m) {
 }
 export { okMessage };
 
+// A LIMIT THAT ONLY COUNTS WHILE THIS PAGE IS FREE TO HEAR: f after `ms` of it. A page held up (a slow phone opening, a level being made) hears nothing meanwhile, and what was said is behind it in the
+// queue: by the clock it gave up on a room that had answered. A look every quarter of a second, and half a second at most counted for each. Gives what to call to stop it
+export function spare(ms, f) { let left = ms, at = performance.now(); const t = setInterval(() => { const now = performance.now(); left -= Math.min(now - at, 500); at = now; if (left <= 0) { clearInterval(t); f(); } }, 250); return () => clearInterval(t); }
+
 export class Net {
   constructor() { this.ws = null; this.id = null; this.host = false; this.players = new Map(); this.on = {}; this.code = null; this.sendT = 0; this.status = 'off'; this.rtt = 0; this.lastSent = ''; this.lastSentAt = 0; this.max = 12; this.mates = new Set(); this.out = new Set(); this.meter = new Meter(); }
   get connected() { return this.ws && this.ws.readyState === 1; }
@@ -127,7 +131,7 @@ export class Net {
     this.open();
     // (given up on: the line is closed too. Left open, a slow line got in later anyway, and everyone in the room had a
     // player in their list who'd been told it failed: never there, never ready, holding up START)
-    return new Promise((res, rej) => { this.on.welcome = res; this.on.welcomeFail = rej; setTimeout(() => { if (this.status !== 'connecting') return; this.leave(); rej(new Error('timeout')); }, 8000); });
+    return new Promise((res, rej) => { this.on.welcome = res; this.on.welcomeFail = rej; const ws = this.ws; spare(8000, () => { if (this.status !== 'connecting' || this.ws !== ws) return; this.leave(); rej(new Error('timeout')); }); });
   }
   open() {
     // (c: this try's own mark. The room says which line took over from one it closes: one of ours, or another tab's)
@@ -157,7 +161,12 @@ export class Net {
   recv(data) {
     this.lastMsg = performance.now();
     if (typeof data === 'string' && data.startsWith('{"f":"')) { const q = this.players.get(data.slice(6, data.indexOf('"', 6))); if (q) q.heard = this.lastMsg; }      // (heard from them, even while it's kept for later)
-    if (this.held && !(typeof data === 'string' && data.startsWith('{"t":"pong"'))) { this.held.push(data); return; }
+    if (this.held && !(typeof data === 'string' && data.startsWith('{"t":"pong"'))) {
+      // (WHAT'S ON? is answered there and then, by whoever's the host now (asked: js/menu.js). Kept till this page's own load was over, a mate whose phone had closed the page and loaded it again
+      // sat in the lobby, or behind the loading screen, for all of it, and only then began theirs: minutes, on two slow phones. The room's word on who's the host is noted as it comes in)
+      if (typeof data === 'string') { if (data.startsWith('{"t":"host"')) try { this.heldHost = String(JSON.parse(data).id) === String(this.id); } catch (e) { /* not the room's */ }
+        if (this.heldHost && this.asked && /^\{"f":"[^"]{1,40}","t":"whatgame"/.test(data) && this.asked(data.slice(6, data.indexOf('"', 6)))) return; }
+      this.held.push(data); return; }
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (m && typeof m === 'object' && typeof data === 'string' && data.startsWith('{"f":"')) { m.f = data.slice(6, data.indexOf('"', 6)); if (ROOM_ONLY.has(m.t)) { this.badMsgs = (this.badMsgs || 0) + 1; return; } }
     this.handle(m);
@@ -167,7 +176,7 @@ export class Net {
   // game behind them yet, would have taken it all.) Let go: a slice at a time, anything new joining the end of the queue
   // (one that goes wrong costs itself only, and is still reported, as when it came straight in: the rest are heard. Held
   // again before they're all out (another game already): what's left waits with the new ones)
-  hold() { this.letting = (this.letting || 0) + 1; if (!this.held) this.held = []; }
+  hold() { this.letting = (this.letting || 0) + 1; if (!this.held) { this.held = []; this.heldHost = this.host; } }
   release() { const Q = this.held; if (!Q) return; const me = this.letting = (this.letting || 0) + 1;
     const go = () => { const t0 = performance.now();
       while (Q.length && this.letting === me && performance.now() - t0 < 12) { const d = Q.shift(); this.held = null; try { this.recv(d); } catch (e) { setTimeout(() => { throw e; }); } finally { this.held = Q; } }

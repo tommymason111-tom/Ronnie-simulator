@@ -15,6 +15,7 @@ Read the page for what you're working on, then only the lines of code you need. 
 | Maps, loading, memory, what's drawn | [maps.md](maps.md) | |
 | People, hands, clothes, emotes, falls | [people.md](people.md) | |
 | Voices, the narrator | [voices.md](voices.md) | |
+| How far joints bend, everybody | [joints.md](joints.md) | |
 | Rooms, the server, usernames, stats | [rooms.md](rooms.md) | |
 
 Rules for every helper: [RULES.md](RULES.md). Keep a page under about 60 lines: what's written here is only what the code can't tell you (the owner's calls, traps, the quickest test). A new system still gets its entry in `docs/WHERE.md`.

@@ -39,9 +39,11 @@ import { holdsPre, holdsPost } from './grips.js';      // (things held in the ha
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { jointRules } from './jointrules.js';
 import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade, readFromSteps, isLent } from './letgo.js';
+import { armsWithin, armLive, armsPosing } from './joints.js';      // (what an arm can and can't do, for everybody)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
 
@@ -1299,12 +1301,13 @@ export class Ragdoll {
 
   // Drive the bodies from the animation (anim / blend modes). Call once per frame.
   animate(dt) {
-    this.lastDt = dt;      // (a detailed rig's springs step by it: rig.js)
+    armsPosing(this); this.lastDt = dt;      // (a detailed rig's springs step by it: rig.js)
     if (this.mode === 'ragdoll') { if (this.states) this.states.tick(dt); this.frameNo = (this.frameNo || 0) + 1; return; }
     if (this.constrain) this.constrain(this.root, false, true);
     // the legs again from where the body really is now it's moved this frame (gait.js: planted feet stay planted)
     if (this.legIK) this.legIK.late();
     if (this.anim2 && !this.fp) animPost(this, dt);      // (Tommy: jumps eased, arms kept out of his torso: js/tommyanim.js)
+    jointRules(this);      // (nobody's knee, ankle, back or neck past what a real one does: js/jointrules.js)
     this.frameNo = (this.frameNo || 0) + 1;
     const fk = this.computeFK(this._fk);
     let k = 1;
@@ -1426,6 +1429,8 @@ export class Ragdoll {
     // (an emote's hand shapes, on his own hands: js/anatomy.js poseHand, the forearms' final turns known by now)
     if (this.handsPre) this.handsPre(this);
     if (this.holds) holdsPre(this, Math.min(1 / 15, Math.max(0, this.lastDt || 1 / 60)));
+    // (whoever posed them: both arms inside what a real one does, js/joints.js)
+    armsWithin(this);
     // the hands (and their fingers) ride on the forearms, turned at the wrist and curled at the knuckles as posed
     if (this.extraBones) this.extraBones.forEach((eb, j) => {
       const bone = this.bones[this.defs.length + j]; if (!bone) return; const b = this.parts[eb.name].body, c = this.parts[eb.name].def.center, ax = this.handAxes && this.handAxes[eb.name], hp = this.handPose && this.handPose[eb.name];
@@ -1435,8 +1440,9 @@ export class Ragdoll {
         if (fp && fp.q.w < 0.99999) _hm.multiply(pivotM(fa.ankle, fp.q));
         if (this.partHide && this.partHide[eb.name]) { const w = this.parts[eb.name].def.a; _hm.multiply(_hm3.makeTranslation(w.x, w.y, w.z).multiply(_pmR.makeScale(0.001, 0.001, 0.001)).multiply(_pmT.makeTranslation(-w.x, -w.y, -w.z))); }
         _hm.multiply(_hm2.makeTranslation(c.x, c.y, c.z)); _hm.decompose(bone.position, bone.quaternion, bone.scale); return; }
-      if (ax && hp) {
-        if (hp.q.w < 0.99999) _hm.multiply(pivotM(ax.wrist, hp.q));
+      if (ax && hp) { const A = armLive(this, eb.name);
+        if (A) _hm.compose(_hp.set(A.pw[0], A.pw[1], A.pw[2]), _hq.set(A.qh[0], A.qh[1], A.qh[2], A.qh[3]), _hs.set(1, 1, 1)).multiply(_hm2.makeTranslation(-ax.wrist.x, -ax.wrist.y, -ax.wrist.z));
+        else if (hp.q.w < 0.99999) _hm.multiply(pivotM(ax.wrist, hp.q));
         const curl = this.digits ? 0 : eb.kind === 'fingers' ? hp.curl : eb.kind === 'middle' ? hp.mid : 0;      // (a rig's digits bend at their own joints: rig.js)
         if (curl) _hm.multiply(pivotM(ax.knuckle, _hq2.setFromAxisAngle(ax.width, curl * 1.55 * ax.curlSign)));
       }
