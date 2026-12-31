@@ -1,7 +1,8 @@
 // A BLANK WHITE ROOM with nobody in it but Tommy: the game's own body, clothes and walking code, filmed with a camera of its own
 import fs from 'fs'; import { launch, newPage, startGame, sleep } from '../../tests/lib/game.mjs';
-export async function room({ W = 1080, H = 1350, layers = false } = {}) {
+export async function room({ W = 1080, H = 1350, layers = false, before = null } = {}) {
   const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }); p.on('pageerror', e => console.log('ERR', e.message));
+  if (before) await before(p);      // (files swapped before the game loads: emotes/room.mjs)
   await p.addInitScript((l) => { try { sessionStorage.setItem('rs_rigall', '1'); if (l) sessionStorage.setItem('rs_tommylayers', '1'); } catch (e) {} }, layers);
   await startGame(p, { place: 'grid', mode: 'roam', dev: true });
   const ok = await p.evaluate(async ([W, H]) => { RS.renderer.setAnimationLoop(null); const T = RS.THREE, tom = RS.tommy, r = tom.rag, R = RS.renderer, nap = (t) => new Promise(q => setTimeout(q, t));
