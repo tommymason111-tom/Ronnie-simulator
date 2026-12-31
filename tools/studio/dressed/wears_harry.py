@@ -12,6 +12,7 @@ def blue(c, p):
 PERSON = dict(how='longs', glb='assets/squad/harry.glb', kind=lambda blue, light, c: np.where(c[:, 1] < .9, 2, 1), pieces=dict(shirt=1, shorts=2), arms=2., knee=V3(.122, .503, .044), chest=1.30, here=V3(-.003, 0, 0),
     cloth=lambda c, p: c[:, 0] - c[:, 2] < 22,      # (cloth, not his hands or his chin)
     hem_y=(.85, .94), armhole=(.226, 1.30), hood=(.10, .19), thick=.018, dark=[17., 18., 22.],
-    spots=lambda c, p: (np.abs(p[:, 0]) > .165) & (p[:, 1] > 1.0), spot=lambda c: pale(c) | (c.mean(1) > 95), spot_top=1.60, spots_even=True, trouser=lambda c, p: (p[:, 1] < .90) & (c[:, 2] - c[:, 0] < 18) & (c.mean(1) < 70), plain=lambda c: ~pale(c),      # (the body navy as far as the seam)
+    spots=lambda c, p: (np.abs(p[:, 0]) > .165) & (p[:, 1] > 1.19), spot=lambda c: c.mean(1) > 100, spot_top=1.60, spots_even=True, trouser=lambda c, p: (p[:, 1] < .90) & (c[:, 2] - c[:, 0] < 18) & (c.mean(1) < 70), plain=lambda c: c.mean(1) < 98,      # (the body navy as far as the seam, by the armhole)
+    patches=((lambda p: (p[:, 0] > .10) & (p[:, 1] < 1.21), lambda c: c.mean(1) > 80, lambda c: (c.mean(1) > 45) & (c.mean(1) < 74) & (c[:, 2] - c[:, 0] > 15)),),      # (his left side: the light on it is in the picture, a pale band under his arm that stops dead at the side seam)
     legs=dict(crotch=.77, top=.985, gap=.64, step=.635, ankle=(.150, .29), hems=dict(out=.170, front=.170, back=.170, **{'in': .170})),
     arm=dict(slim=.95, cuff=.680, past=-.030, rib=.030, cap=9, own=blue), more=dict(watch=watch), then=dict(face=face))
