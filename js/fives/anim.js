@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { Gait } from '../gait.js';
 import { PITCH } from './sim.js';
+import { Moves, lib } from './moves.js';
 import { SIDE as TEAM } from './data.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, PI, sign, floor, sqrt, exp, acos } = Math, D = PI / 180, TAU = PI * 2;
@@ -209,7 +210,7 @@ const FIN = { L: 'lArmL', R: 'lArmR' };
 export class Body {
   constructor(p, slot) {
     this.p = p; this.c = p.c; this.slot = slot; const r = this.r = p.c.rag; this.kH = r.height / 1.68;
-    this.g = this.c.gait || (this.c.gait = new Gait(this.c)); r.constrain = null;
+    this.g0 = this.c.gait || new Gait(this.c); this.g = this.c.gait = new Moves(this.c, (p.p && p.p.char) || p.char || ''); r.constrain = null; this.sk = { on: 0, t: 9 };
     this.x = 0; this.z = 0; this.yaw = 0; this.yawV = 0; this.vx = 0; this.vz = 0; this.sp = 0; this.first = true; this.lk = { y: 0, p: 0 };
     this.poses = new Map(); this.act = ''; this.at = 0; this.clip = null; this.ct = 0; this.k = 1; this.kd = 0.2;      // (k: how far from the pose it's coming from into the one it's in)
     this.from = new Float32Array(FN); this.fbob = 0; this.cur = new Float32Array(FN); this.jump = this.rest = this.fdt = this.hv = this.hy = this.pull = 0; this.drop = null; this.gm = 1;
@@ -243,13 +244,13 @@ export class Body {
     if (dt > 1e-4) { const q = 1 - exp(-dt * 22), nx = (this.x - px) / dt, nz = (this.z - pz) / dt; this.vx += (nx - this.vx) * q; this.vz += (nz - this.vz) * q; } this.sp = hypot(this.vx, this.vz);
     // which way they're turned: the match's way, but anybody drifting about without the ball keeps their eyes (and their front) on it: back-pedalling and side-steps
     let to = face; if (ctx.play && !ctx.has && !m.keeper && m.act === 'run' && !(m.sig > 0) && m.out <= 0) { const v = this.sp; this.side_ = this.side_ ? v < 3.1 : v < 2.3; if (this.side_) { const a = atan2(ctx.bx - this.x, ctx.bz - this.z), d = wrap(a - face); to = v < 0.5 ? a : face + clamp(d, -1.9, 1.9) * (1 - ramp(v, 2.2, 3.1)); } }
-    const K = m.act === 'dive' || m.act === 'fall' ? 60 : 190, st = min(dt, 0.04), dy = wrap(to - this.yaw); this.yawV += (K * dy - 2 * sqrt(K) * this.yawV) * st; this.yawV = clamp(this.yawV, -13, 13); this.yaw = wrap(this.yaw + this.yawV * st);
+    { const S = m.strike; if (S && S.foot !== 'H') to += clamp(wrap(atan2(S.dx, S.dz) - to), -0.8, 0.8) * 0.8; } this.g.wantYaw = to; const K = m.act === 'dive' || m.act === 'fall' ? 60 : 190, st = min(dt, 0.04), dy = wrap(to - this.yaw); this.yawV += (K * dy - 2 * sqrt(K) * this.yawV) * st; this.yawV = clamp(this.yawV, -13, 13); this.yaw = wrap(this.yaw + this.yawV * st);
   }
 
   // ---- what they're doing: which clip (if any) and where in it
   begin(m, ctx) {
     const was = this.act, a = m.act, t = m.t || 0; this.act = a; this.at = t; this.n++;
-    if (a === 'kick' || a === 'pass' || a === 'skill') this.startKick(m, ctx, a, t);
+    if (a === 'skill' || ((a === 'kick' || a === 'pass') && !lib())) this.startKick(m, ctx, a, t); else if ((a === 'kick' || a === 'pass') && this.sk.t > 0.35 && t < 0.2) { const g = Math.hypot(ctx.bvx || 0, ctx.bvz || 0) > 1; this.g.meet(a, this.leg(ctx), 0.05, ctx.bx, max(0.11, ctx.by), ctx.bz, g ? ctx.bvx : sin(m.face), g ? ctx.bvz : cos(m.face)); }
     if (a === 'fall' || a === 'stumble') this.goOver(m, ctx, a);
     if (a === 'slide') { this.sl = (this.slot + this.n) & 1 ? 'slide' : 'slide~'; this.fall = 'slide'; this.again = true; }
     if (a === 'poke') { this.pk = this.leg(ctx) ? 'poke' : 'poke~'; this.again = true; }
@@ -312,11 +313,11 @@ export class Body {
     if (this.emoting && (!this.p.emote.active || this.p.emote.t > this.p.emote.dur - 0.08)) this.still(); this.eatK = 0;
     const W = this.emoting ? null : this.want(m, ctx), name = W ? W[0] : null;
     const CL = name ? CLIPS[name.endsWith('~') ? name.slice(0, -1) : name] : null, feet = !!(CL && CL.f);
-    if (name !== this.clip || (this.again && feet)) { this.snap(); const was = this.clip, T = this.tr, g = this.g; this.kept = !name && T.on && this.pass(dt); T.on = false; T.gait = !was && !g.reset && g.frame >= r.frameNo - 1; if (this.spun) { this.yaw = wrap(this.yaw + this.spun); this.spun = 0; } this.clip = name; this.k = 0; this.drop = null; if (CL && CL.drop) { this.hv = CL.drop[0]; this.pull = CL.drop[1]; this.hy = this.fbob; } this.kd = !name ? 0.2 : name.startsWith('dive') || name === 'header' ? 0.05 : name.startsWith('up') ? 0.12 : name === 'sit' ? 0.01 : feet ? CL.rise ? 0.16 : CL.ball ? 0.09 : 0.14 : 0.11; if (!name) { if (!this.kept) g.reset = true; g.vx = this.vx; g.vz = this.vz; g.vb = this.sp; if (was === 'sit') this.k = 1; } } this.again = false;
+    if (name !== this.clip || (this.again && feet)) { this.snap(); const was = this.clip, T = this.tr, g = this.g; this.kept = !name && !lib() && T.on && this.pass(dt); T.on = false; T.gait = !was && !g.reset && g.frame >= r.frameNo - 1; if (this.spun) { this.yaw = wrap(this.yaw + this.spun); this.spun = 0; } this.clip = name; this.k = 0; this.drop = null; if (CL && CL.drop) { this.hv = CL.drop[0]; this.pull = CL.drop[1]; this.hy = this.fbob; } this.kd = !name ? 0.2 : name.startsWith('dive') || name === 'header' ? 0.05 : name.startsWith('up') ? 0.12 : name === 'sit' ? 0.01 : feet ? CL.rise ? 0.16 : CL.ball ? 0.09 : 0.14 : 0.11; if (!name) { if (lib()) this.resume(); else if (!this.kept) g.reset = true; g.vx = this.vx; g.vz = this.vz; g.vb = this.sp; if (was === 'sit') this.k = 1; } } this.again = false;
     if (this.k < 1) this.k = min(1, this.k + dt / this.kd); this.ct = W ? W[1] : 0;
     this.jump = 0; this.rest = 0; this.fdt = dt; let spin = 0;
     if (name) { spin = this.play(name, this.ct); this.look(dt, m, ctx, 0.35); }
-    else { this.g.update(dt, true, 1); this.look(dt, m, ctx, 1); this.legs(dt, m, ctx); this.lay(dt, m, ctx); }
+    else { this.ball(dt, m, ctx); this.g.update(dt, true, 1); this.look(dt, m, ctx, 1); this.legs(dt, m, ctx); this.lay(dt, m, ctx); }
     if (this.k < 1) this.blend(sm(this.k), name, feet && !CL.rise); else if (name && !(feet && !CL.rise)) this.ground(1, null);
     if (feet) { this.spun = wrap(spin); if (spin) r.yaw = this.yaw + spin; this.tread(CL, name.endsWith('~'), this.ct, dt, ctx); } else if (spin) { r.yaw = this.yaw + spin; }
     this.feetGo(dt, feet, name); if (CL && CL.hand) this.prop(CL.hand, name.endsWith('~'), this.ct); this.hit.at += dt;
@@ -342,8 +343,17 @@ export class Body {
   toes(l, r) { const f = this.r.footPose; if (!f) return; if (f.lLegL) f.lLegL.q.setFromAxisAngle(X, l); if (f.lLegR) f.lLegR.q.setFromAxisAngle(X, r); }
   curl(c) { const h = this.r.handPose; if (h) for (const S of ['lArmL', 'lArmR']) if (h[S]) { h[S].curl += (c - h[S].curl) * 0.3; h[S].mid = h[S].curl; if (!(this.r.holds && this.r.holds[S])) h[S].q.slerp(_q.identity(), 0.25); } }
   // how they were last drawn, to come out of
-  snap() { const P = this.r.pose, f = this.r.footPose; for (let j = 0; j < NP; j++) P[PARTS[j]].toArray(this.from, j * 4); this.from[NP * 4] = f && f.lLegL ? 2 * atan2(f.lLegL.q.x, f.lLegL.q.w) : 0; this.from[NP * 4 + 1] = f && f.lLegR ? 2 * atan2(f.lLegR.q.x, f.lLegR.q.w) : 0; this.fbob = this.r.bob; this.fsw = this.r.swayX || 0; this.fsh = this.r.shiftZ || 0; if (this.clip) { this.r.computeFK(this.fk); for (let i = 0; i < 2; i++) this.ankle(i, this.tr.f[i]); } }
+  snap() { this.tr.was = this.tr.on; const P = this.r.pose, f = this.r.footPose; for (let j = 0; j < NP; j++) P[PARTS[j]].toArray(this.from, j * 4); this.from[NP * 4] = f && f.lLegL ? 2 * atan2(f.lLegL.q.x, f.lLegL.q.w) : 0; this.from[NP * 4 + 1] = f && f.lLegR ? 2 * atan2(f.lLegR.q.x, f.lLegR.q.w) : 0; this.fbob = this.r.bob; this.fsw = this.r.swayX || 0; this.fsh = this.r.shiftZ || 0; if (this.clip || lib()) { this.r.computeFK(this.fk); for (let i = 0; i < 2; i++) this.ankle(i, this.tr.f[i]); } }
+  // the ball about to be met (the match says when and where: docs/kickabout.md, the contract), and how low they're to be
+  ball(dt, m, ctx) {
+    const g = this.g, k = this.sk, S = m.strike; k.t += dt; if (!lib()) return; g.low = ctx.play && !(m.sig > 0) && ((m.keeper && !ctx.has && this.act === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 16) || (this.side_ && !ctx.has && ctx.owner >= 0 && ctx.men && ctx.men[ctx.owner].side !== m.side && hypot(ctx.bx - this.x, ctx.bz - this.z) < 4.5 && this.sp > 0.3)) ? 1 : 0;
+    if (S && S.foot !== 'H') { const i = S.foot === 'L' ? 0 : 1, H = g.hit; if (!k.on || S.in > k.in + 0.03) { k.on = 1; g.meet((S.hard ?? 0.6) > 0.5 ? 'kick' : 'pass', i, S.in, S.x, S.y, S.z, S.dx, S.dz, S.hard ?? 0.6); } else if (H.on && H.t > 0) { H.t = S.in + dt; H.x = S.x; H.y = S.y; H.z = S.z; } k.in = S.in; k.t = 0; } else if (k.on) { k.on = 0; k.t = 0; }
+    const U = m.touch, H = g.hit; if (U && !S && !H.on && U.in < 0.2 && U.in > 0) g.touch(U.in, U.x, U.z); else if (U && H.on && H.how === 'touch' && H.t > 0) { H.t = U.in + dt; H.x = U.x; H.z = U.z; }
+  }
+  // the run's to carry on from just how they are now: the feet where they are, the hips as high, turned as they were (moves.js from)
+  resume() { const T = this.tr, on = T.was; for (let i = 0; i < 2; i++) { const f = T.f[i]; if (!on || f.posed) { f.pitch = 0; f.yaw = this.r.yaw; } } this.g.from(this.fbob, T.f, this.from); }
   blend(k, name, feet = false) {
+    if (!name && lib()) { const P = this.r.pose; for (let j = 2; j < 7; j++) { const q = P[PARTS[j]]; _q.copy(q); q.fromArray(this.from, j * 4).slerp(_q, k); } return; }
     const P = this.r.pose, F = this.from, r = this.r, gb = r.bob, kept = !name && this.kept; for (let j = 0; j < (kept ? 7 : NP); j++) { const o = j * 4, q = P[PARTS[j]]; _q.copy(q); q.fromArray(F, o).slerp(_q, k); }
     // (off their own feet's spots and into the run: the feet stay where they were put, the hips come up to the run's over them)
     if (kept) { r.bob = this.fbob + (this.g.bob0 - this.fbob) * k; r.swayX = this.fsw + ((r.swayX || 0) - this.fsw) * k; r.shiftZ = this.fsh + ((r.shiftZ || 0) - this.fsh) * k; const g = this.g; g.solveLegs(true); const d = g.dropNow, y = 0.02 + g.leg[0].ank.y; let more = false; for (let i = 0; i < 2; i++) { const G = g.feet[i]; if (G.stance) continue; g.rocker(G, g.leg[i], G.ax, y, G.az, G.fyaw, clamp(G.pitch, -0.3, 1), _rk); if (G.ay < _rk.y) { G.ay = _rk.y; more = true; } } if (more) g.solveLegs(false); this.own(); g.dropFinal = d; return; } if (feet) return;
@@ -474,7 +484,7 @@ export class Body {
   lay(dt, m, ctx) {
     const t = this.t, at = this.at, a = this.act, sig = m.sig > 0 && a !== 'kick' && a !== 'pass' ? m.sk : '', kH = this.kH, sp = this.sp, sg = m.sig > 0 && m.sl ? m.sl - m.sig : at; let w;
     // the keeper: set, hands out, knees bent; or holding it; or letting go of it
-    const set = m.keeper && !ctx.has && ctx.play && a === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 13; w = this.on('set', set, dt, 7); this.c.crouchK = w * 0.34 + (this.w.wall * 0.12) + this.w.megs * 0.3 + this.w.charge * 0.25;
+    const set = m.keeper && !ctx.has && ctx.play && a === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 13; w = this.on('set', set, dt, 7) * (lib() ? 0.45 : 1); this.c.crouchK = w * 0.34 + (this.w.wall * 0.12) + this.w.megs * 0.3 + this.w.charge * 0.25;
     if (w) { const h = 0.1 * sin(t * 3.1 + this.slot); this.both(0.62, -0.72, 0.42, 0.42, -0.05 + h * 0.3, 0.95, w * 0.9); this.lean(0.14 * w, 0, 0); }
     w = this.on('hold', (a === 'hold' || (m.keeper && ctx.has)) && a !== 'throw', dt, 16); if (w) { const y = (1.02 + 0.02 * sin(t * 2)) * kH, z = 0.36 * kH; this.reach('L', 0.12 * kH, y, z, w); this.reach('R', -0.12 * kH, y, z, w); this.curl(0.18); }
     if (a === 'throw') { const k = ramp(at, 0, 0.06), e = ramp(at, 0.16, 0.4); this.arm('R', -0.35, 0.95 - 1.6 * k, 0.4 + 0.6 * k, -0.15, 0.8 - 1.4 * k, 0.6 + 0.4 * k, 1 - e); this.arm('L', 0.4, -0.2, 0.9, 0.3, 0.1, 1, (1 - k * 0.6) * (1 - e)); this.lean(0.3 * k * (1 - e), 0.3 * k * (1 - e), 0); }
@@ -522,12 +532,12 @@ export class Body {
   // one of their own emotes (js/emotes.js), whole body. Its things are kept for the next time (rather than thrown away and made again)
   emote(id) { const e = this.p.emote; if (!e || this.emoting ) return false; this.snap(); e.start(id); if (e.active) { this.emoting = id; this.k = 0; this.kd = 0.25; } return e.active; }
   stash() { const e = this.p.emote, sp = e.spare || (e.spare = new Map()), id = e.id; for (const k in e.props) { const p = e.props[k]; p.removeFromParent(); sp.set(id + ':' + k, p); } e.props = {}; e.holding = null; }
-  still() { const was = this.emoting; if (was) this.snap(); if (this.p.emote && this.p.emote.active) { this.stash(); this.p.emote.stop(); } this.emoting = null; if (was) { this.k = 0; this.kd = 0.3; this.g.reset = true; } }
+  still() { const was = this.emoting; if (was) this.snap(); if (this.p.emote && this.p.emote.active) { this.stash(); this.p.emote.stop(); } this.emoting = null; if (was) { this.k = 0; this.kd = 0.3; if (lib()) this.resume(); else this.g.reset = true; } }
   // in the sin bin: a pie in the right hand, up for a bite every few seconds, chewing on it in between
   binned(dt) { const u = (this.t * 0.31) % 1, k = bell(u, 0.05, 0.2, 0.42, 0.56), h = this.r.height; this.binT = (this.binT || 0) + dt; const y = this.r.parts.pelvis.body.position.y; this.reach('R', -0.13 * this.kH, y + 0.2 * this.kH, 0.3 * this.kH, 1 - k * 0.999, 0.5); this.mouth('R', k, 0.5 + 0.5 * sin(this.t * 24) * (k > 0.95 ? 1 : 0)); this.nod(0.12 * (1 - k) + 0.03 * sin(this.t * 9) * (u > 0.5 && u < 0.95 ? 1 : 0), 0.35 * sin(this.t * 0.4)); }
   // how high the top of their head is, as drawn (a name to go over it)
   get headY() { const r = this.r, h = r.parts.head.body.position.y + 0.13 * this.kH; return h > 0 && h < 4 ? h : r.height; }
-  dispose() { this.before = null; this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); }
+  dispose() { this.before = null; this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); this.c.gait = r.legIK = this.g0; this.g0.reset = this.g0.hard = true; }
 }
 // which stumbles, by where he came in from (behind, the side, in front), or hardly moving; and how they get up from each way of going down
 const STUMBLES = ['stTrip', 'stSpin', 'stHop', 'stWide', 'stReel'], BACK = ['stTrip', 'stWide', 'stSpin', 'stHop'], SIDE = ['stSpin', 'stTrip', 'stReel', 'stWide'], FRONT = ['stHop', 'stTrip', 'stWide', 'stSpin'], SLOW = ['stReel', 'stHop', 'stWide', 'stSpin'];
