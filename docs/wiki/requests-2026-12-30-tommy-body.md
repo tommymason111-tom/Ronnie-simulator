@@ -136,3 +136,12 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 - Calves 10 to 12% thinner; shorts sit 4 cm lower and wider; sleeves wider, to the elbow; the check woven at its real size (13.4 mm); skin less orange.
 - His other arm is behind his mate in the photo: posed by the sleeve, a guess. Head not changed (the game's head is about 6% narrower at the ears). Necklace and sunglasses left off.
 - Not done: these sizes in the walking body and the game's clothes. The picture's clothes are shaped for this one pose. Waiting for the owner's yes.
+
+"Fingers and hands look flat they should be curved"
+
+- [x] Cause: the fingers' hinges were the wrong way round in the fitting tool, so they bent slightly backwards (15 to 18 degrees at the middle joint, tips towards the camera). Now + curls towards the palm and can't go the other way: 22 to 39 degrees at the middle joints, three quarters of that at the end joints, tips going away round the cup.
+- The hand's shape (`arm.py` shaped()): the back arched from side to side (first finger's knuckle 3.5 mm lower than the middle one's, little finger's 7.5), each finger turned with the arch, fingers 12% longer, the ring and middle ones a little thicker, knuckles 3 mm proud with dips between, veins where his are. **Use this hand in the walking body and the game, never the flat one.**
+- A hand doing nothing hangs curled: 16/28/17 degrees at the first finger's three joints up to 27/36/22 at the little one's. For everybody.
+- Light from the sky, darker from the grass: even light hid the roundness.
+- Sent 31 December: hands (photo, before, now, from above, from the fingertips, the other hand) and the whole of him again.
+

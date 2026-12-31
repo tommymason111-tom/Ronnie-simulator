@@ -12,7 +12,7 @@ def share(name, starts, ends=''): on = np.array([x.startswith(starts) and x.ends
 def normals(P, F, weld=True):
     key = np.unique(np.round(P, 5), axis=0, return_inverse=True)[1].ravel() if weld else np.arange(len(P)); fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); N = np.zeros((key.max() + 1, 3)); [np.add.at(N, key[F[:, k]], fn) for k in range(3)]; N = N[key]; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 cam = None if view == 'photo' else float(view)
-S0 = {k: m.skin(G0, k)[0] for k in m.meshes}; D.start(n, .85)
+S0 = {k: m.skin(G0, k)[0] for k in m.meshes}; D.start(n, C.get('sky', .85), C.get('ground'))
 def smile(Q, much):      # (the corners of his mouth out, up and back a little, the lips a touch thinner, the cheeks lifted)
     k = m.meshes['body']; V0 = r.P0; mo = V0[r.V['mouth']]; Q = Q.copy(); hd = (Q[:, 1] > 1.43) & (Q[:, 2] > .02)
     for q_ in (1, -1):
@@ -43,14 +43,26 @@ for sd in 'lr':
         return high * np.exp(-(g / wide) ** 2)
     kn = {f: np.array([(at(f + '_01') - O) @ al_, (at(f + '_01') - O) @ ac_]) / LH for f in ('index', 'middle', 'ring', 'little')}
     for f in kn: lift += line([[.35, kn[f][1] * .45], kn[f] * [.93, 1]], .0026, .0007)      # tendons
-    for f in kn: lift += .0013 * np.exp(-(np.linalg.norm(X - at(f + '_01') - back * .007, axis=1) / .0085) ** 2)      # knuckles
-    for pts in ([[-.7, .02], [-.35, -.10], [0, -.06], [.30, -.16], [.55, -.10], [.80, (kn['middle'][1] + kn['ring'][1]) / 2]], [[.30, -.16], [.50, -.28], [.82, (kn['ring'][1] + kn['little'][1]) / 2]], [[-.25, .22], [.10, .18], [.38, .10], [.55, -.10]], [[.10, .18], [.45, .30], [.80, (kn['index'][1] + kn['middle'][1]) / 2]]): v_ = line(pts, .0017, .0011) * np.clip(NX @ back * 1.6 - .2, 0, 1); lift += v_; col *= 1 - (v_ / .0011)[:, None] * np.array([.05, .02, .0])      # veins
-    X = X + NX * (lift * np.clip(NX @ back * 1.6 - .2, 0, 1))[:, None]
+    for f in kn: p_ = co_ - kn[f]; lift += (.0030 if f != 'little' else .0022) * np.exp(-((p_[:, 0] * LH + .001) / .0105) ** 2 - (p_[:, 1] * LH / .0072) ** 2)      # knuckles
+    for f, g_ in (('index', 'middle'), ('middle', 'ring'), ('ring', 'little')): p_ = co_ - (kn[f] + kn[g_]) / 2; lift -= .0016 * np.exp(-((p_[:, 0] * LH - .004) / .011) ** 2 - (p_[:, 1] * LH / .0042) ** 2)      # and the dips between them
+    def soft(p):      # (corners rounded off)
+        p = np.array(p, float)
+        for _ in range(3): p = np.concatenate([p[:1]] + [np.array([a0 * .75 + b0 * .25, a0 * .25 + b0 * .75]) for a0, b0 in zip(p[:-1], p[1:])] + [p[-1:]])
+        return p
+    for pts, hi_ in (([[.86, -.25], [.60, -.15], [.44, -.11], [.23, .03], [-.04, .16], [-.35, .24], [-.7, .22]], .00085), ([[.74, -.36], [.58, -.27], [.44, -.13]], .0007), ([[.90, .04], [.76, .14], [.55, .20]], .00055), ([[-.05, -.24], [-.4, -.20], [-.8, -.10]], .0005)): v_ = line(soft(pts), .0021, 1.) * np.clip(NX @ back * 1.6 - .2, 0, 1); lift += v_ * hi_; col *= 1 - v_[:, None] * np.array([.035, .012, .0]) * hi_ / .0008      # veins
+    for f in ('index', 'middle', 'ring', 'little'):
+        for k, hi_ in (('_02', .0015), ('_03', .0008)): a0, b0, c0 = at(f + ('_01' if k == '_02' else '_02')), at(f + k), (tp(f) if k == '_03' else at(f + '_03')); o_ = u(b0 - a0) - u(c0 - b0); o_ = o_ / max(np.linalg.norm(o_), 1e-6); q_ = X - b0 - o_ * .008; lift += hi_ * np.exp(-(np.linalg.norm(q_, axis=1) / .0075) ** 2) * np.clip(NX @ o_ * 1.5, 0, 1)
+    X = X + NX * (lift * np.clip(NX @ back * 1.6 + .1, 0, 1))[:, None]
     for f in ('index', 'middle', 'ring', 'little', 'thumb'):
-        tip, j3 = tp(f), at(f + '_03'); d_ = u(tip - j3); Lb = np.linalg.norm(tip - j3); side = u(np.cross(d_, back)); nb = u(np.cross(side, d_)); nb = nb if nb @ back > 0 else -nb; q_ = X - j3; along_, over, wide_ = q_ @ d_ / Lb, q_ @ nb, q_ @ side; nail = np.clip((along_ - .42) / .06, 0, 1) * np.clip((1.06 - along_) / .06, 0, 1) * np.clip((.0056 - np.abs(wide_)) / .001, 0, 1) * (NX @ nb > .45); col = col * (1 - nail[:, None]) + nail[:, None] * np.array(T_) * [1.12, 1.18, 1.22]
+        tip, j3 = tp(f), at(f + '_03'); d_ = u(tip - j3); Lb = np.linalg.norm(tip - j3); side = u(np.cross(d_, back)); nb = u(np.cross(side, d_)); nb = nb if nb @ back > 0 else -nb; q_ = X - j3; along_, over, wide_ = q_ @ d_ / Lb, q_ @ nb, q_ @ side; nail = np.clip((along_ - .42) / .06, 0, 1) * np.clip((1.06 - along_) / .06, 0, 1) * np.clip((.0056 - np.abs(wide_)) / .001, 0, 1) * (NX @ nb > .45) * (np.abs(over) < .0105); col = col * (1 - nail[:, None]) + nail[:, None] * np.array(T_) * [1.12, 1.18, 1.22]
         for k in ('_02', '_03'):      # creases over the finger's joints
             p_ = at(f + k); d2_ = u(tp(f) - p_); t_ = (X - p_) @ d2_; near = np.linalg.norm(X - p_, axis=1) < .013; cr_ = sum(np.exp(-((t_ - o_) / .0006) ** 2) for o_ in (-.0024, -.0006, .0012, .0028)) * near * np.clip(NX @ nb, 0, 1); X = X - NX * (.00022 * cr_)[:, None]; col *= 1 - .10 * np.clip(cr_, 0, 1)[:, None] * [.6, 1, 1]
     NX = normals(X, F); D.add(X, F, sk, None, NX, col); PP_, F_a, Wa = r.arms[sd]; X_ = arm.moved(PP_, Wa, G, m.ix); ua_ = sum(w for k_, w in Wa.items() if k_.startswith('upperarm')) > .5; ARMS.append((X_, F_a[ua_[F_a].any(1)]))
+CUP = lambda: None
+if os.environ.get('HAND'):      # (only his hand and the cup, close up: as in the photo, from above, from the finger ends, from below)
+    exec(open('cupat.py').read()); D.lights([((-.35, .9, 1.2), C.get('sun', .9), 60)]); K_ = 5; D.shoot(os.path.abspath(out), 240 * K_, 150 * K_, 1, cam=dict(c, F=c['F'] * K_, cx=(c['cx'] - 95) * K_, cy=(c['cy'] - 665) * K_)); mid = (m.at(G, 'middle_01_l') * .7 + m.at(G, 'hand_l') * .3); ims = [out]
+    for k_, (way, up2, mid_) in enumerate(() if os.environ['HAND'] == '1' else (((0, 1, .12), (0, 0, -1), mid), ((-1, .25, .5), (0, 1, 0), mid), ((-.55, .15, 1), (0, 1, 0), m.at(G, 'middle_01_r') * .8 + m.at(G, 'hand_r') * .2))): f_ = out.replace('.png', f'_{k_}.png'); D.look(os.path.abspath(f_), 800, 600, mid_, way, up2, .26); ims.append(f_)
+    P_ = [Image.open(x).convert('RGBA') for x in ims]; w = Image.new('RGBA', (2400, 750 if len(ims) == 1 else 1350), (232, 234, 240, 255)); w.paste(P_[0], (0, 0), P_[0]); ph = Image.open(os.environ['PHOTO']).convert('RGBA').crop((95, 665, 335, 815)).resize((1200, 750), 3); w.paste(ph, (1200, 0)); [w.paste(p, (800 * i, 750), p) for i, p in enumerate(P_[1:])]; w.convert('RGB').save(out.replace('.png', '.jpg'), quality=90); sys.exit()
 # --- the clothes, each edge pulled to where it is in the photo (hang.py)
 import hang as H; F_px = c['F']; cloth = D.material('cloth', os.path.abspath(f'{tag}_tex{m.mats[1]}.jpg'))
 def shift(P, d): z = (np.array([0, c['H'], c['D']]) - P) @ np.array([0, math.sin(c['pit']), math.cos(c['pit'])]); up_ = np.array([0, math.cos(c['pit']), -math.sin(c['pit'])]); return P + (d[:, :1] * np.array([1., 0, 0]) - d[:, 1:] * up_) * (z / F_px)[:, None]
@@ -81,7 +93,7 @@ for on, q_ in ((sl, 1), (sr, -1)): U = Qf[on] * [q_, 1, 1] - a_('upperarm_l'); e
 UV /= per * 4; fm = D.material('check', os.path.abspath('check_tile.png')); crumple(fm, 9, .010); idx = np.arange(len(F) * 3).reshape(-1, 3); D.add(P[F].reshape(-1, 3), idx, fm, UV.reshape(-1, 2), N[F].reshape(-1, 3))
 # --- the cup
 if C.get('cup', 1):
-    zf = np.mean([m.at(G, f'{f}_02_l')[2] for f in ('index', 'middle', 'ring')]); zc = zf - .008 - .037; ray = lambda x, y, z: (lambda o, d: o + d * ((z - o[2]) / d[2]))(np.array([0, c['H'], c['D']]), np.array([(x - c['cx']) / c['F'], 0, 0]) - np.array([0, math.cos(c['pit']), -math.sin(c['pit'])]) * (y - c['cy']) / c['F'] + np.array([0, -math.sin(c['pit']), -math.cos(c['pit'])])); top = ray(154, 631, zc); up_ = u(np.array([.0, 1, .03])); cup.put(top - up_ * .130, up_, D)
-if cam is None: D.lights([((-.35, .9, 1.2), .9, 60)]); D.shoot(os.path.abspath(out), 1012, 1888, sc, cam=c)
-else: D.lights([((-.35, .9, 1.2), .9, 60)]); D.shoot(os.path.abspath(out), 1100, 1888, sc, ortho=(float(v[r.i['x']]) * math.cos(math.radians(cam)), .87, 1.9, cam))
+    exec(open('cupat.py').read())
+if cam is None: D.lights([((-.35, .9, 1.2), C.get('sun', .9), 60)]); D.shoot(os.path.abspath(out), 1012, 1888, sc, cam=c)
+else: D.lights([((-.35, .9, 1.2), C.get('sun', .9), 60)]); D.shoot(os.path.abspath(out), 1100, 1888, sc, ortho=(float(v[r.i['x']]) * math.cos(math.radians(cam)), .87, 1.9, cam))
 im = Image.open(out).convert('RGBA'); w = Image.new('RGBA', im.size, 'white'); w.alpha_composite(im); w.convert('RGB').save(out.replace('.png', '_white.png'))

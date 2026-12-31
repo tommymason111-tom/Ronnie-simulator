@@ -24,8 +24,31 @@ def place(a, axis, up, fo, hand=1., thick=1., fthick=1.):
     for n, (p, q) in J.items():
         if n.startswith('finger'): jt[own(n)] = to(p); 
         if n.startswith('finger') and n[8] == '3': jt[own(n)[:-3] + '_tip'] = to(q)
+    P2, jt = shaped(P2, Wn, jt)
     keep = (t1 * k1 > up * .60); F = s['F'][keep[s['F']].all(1)]; return (P1, P2), F, Wn, jt, bend
 
+# THE SHAPE OF HIS HAND: a shorter palm and longer, slimmer fingers than the base body's, the back of the hand arched from side to side (the first and little fingers' knuckles lower than the middle ones'), each finger turned a little with the arch
+PALM, LONG, SLIM, ARCH, ROLL = float(os.environ.get('PALM', 1.0)), float(os.environ.get('LONG', 1.12)), (1.09, 1.0, .93), dict(index=.0035, middle=0., ring=.0022, little=.0075), dict(index=-7., middle=0., ring=8., little=17.)
+WIDE = .89; FAT = dict(index=.98, middle=1.05, ring=1.10, little=1.0)
+def turn(ax, deg): t = np.radians(deg); k = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + np.sin(t) * k + (1 - np.cos(t)) * k @ k
+def shaped(P, W, jt):
+    w0 = jt['hand']; al = u_(jt['middle_01'] - w0); ac = jt['index_01'] - jt['little_01']; ac = u_(ac - al * (ac @ al)); bk = np.cross(ac, al); bk = bk if bk @ side_of_back(jt) > 0 else -bk
+    s0 = {f: (jt[f + '_01'] - w0) @ ac for f in ARCH}; o = sorted((s0[f], ARCH[f]) for f in ARCH); xs, ys = [x for x, _ in o], [y for _, y in o]; xs = [xs[0] - .012] + xs + [xs[-1] + .012]; ys = [ys[0] * 1.7] + ys + [ys[-1] * 2.2]
+    LH = (jt['middle_01'] - w0) @ al
+    def palm(p): p = np.atleast_2d(p); q = p - w0; t = q @ al; k = np.clip(t / LH, 0, 1.15); k = k * k * (3 - 2 * np.minimum(k, 1.)); return w0 + q - ((q @ ac) * (1 - WIDE) * k)[:, None] * ac + (np.where(t > 0, t * (PALM - 1), 0))[:, None] * al - (np.interp(q @ ac, xs, ys) * k)[:, None] * bk
+    out = np.zeros_like(P); nj = dict(jt); tot = np.zeros(len(P))
+    for f in ('index', 'middle', 'ring', 'little', 'thumb'):
+        J = [jt[f'{f}_0{i}'] for i in (1, 2, 3)] + [jt[f + '_tip']]; th = f == 'thumb'; lg = 1.05 if th else LONG; N_ = [palm(J[0])[0]]; ax = u_(J[2] - J[0]); R = turn(ax, 0 if th else ROLL[f] * (1 if np.cross(ax, bk) @ ac < 0 else -1))
+        for a, b in zip(J, J[1:]): N_.append(N_[-1] + R @ (b - a) * lg)
+        for i in range(3):
+            w = W.get(f'{f}_0{i + 1}')
+            if w is None: continue
+            d = u_(J[i + 1] - J[i]); q = P - J[i]; t = q @ d; L = np.linalg.norm(J[i + 1] - J[i]); far = np.clip(t / L, 0, 1); s0_, s1_ = SLIM[i], SLIM[i + 1] if i < 2 else SLIM[2] * .94; sl = 1. if th else FAT[f] * (s0_ + (s1_ - s0_) * far); X = N_[i] + ((t * lg)[:, None] * d + (q - t[:, None] * d) * np.reshape(sl, (-1, 1))) @ R.T; out += w[:, None] * X; tot += w
+        for i in range(3): nj[f'{f}_0{i + 1}'] = N_[i]
+        nj[f + '_tip'] = N_[3]
+    rest = 1 - tot; hw = W['hand'] / np.maximum(rest, 1e-9); X = P + (palm(P) - P) * np.clip(hw, 0, 1)[:, None]; return out + rest[:, None] * X, nj
+def side_of_back(jt):      # (the fingers bend towards the palm: the back is the other way)
+    a, b, c = jt['middle_01'], jt['middle_02'], jt['middle_tip']; d = u_(c - a); return (b - a) - d * ((b - a) @ d)
 def moved(PP, W, G, ix):
     """the arm's points where the bones' moving matrices G put them: straight from the base body's own pose to the new one"""
     out = 0; h = lambda P: np.c_[P, np.ones(len(P))]; a, b = map(h, PP)
