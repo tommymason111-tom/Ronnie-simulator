@@ -2,8 +2,10 @@
 import numpy as np, skin
 from body import V3, smooth, unit, lap
 import hands as H
+from bake import noise
 SKIN = V3(.575, .295, .245) * [.98, .95, .94]      # (his arms' own colour in the approved picture: clothes.json's, and the middle of its mottling)
 HUE, CALM = V3(.83, .95, 1.13), .86      # (adjust.py's colours())
+RELIEF = 1.65      # (the model's bump map is read at .6 of its height)
 def tint(C):
     """his picture's skin colour -> the photo's (less orange); whites, blues and greys left alone. linear"""
     from body import LIN, SRGB
@@ -20,6 +22,7 @@ class Hands:
         for _ in range(4): g = g + .5 * (L @ g)
         s.over = g; s.m = m
     def open(s, ao, m): return np.where(s.hand > .3, 1 - (1 - ao) * .35, ao)      # (he opens and shuts it: little of the shade between the fingers is painted on)
+    def grain(s, amp): return amp * (1 - .38 * smooth(s.arm / .8)) * (1 - .15 * s.hand)      # (his real forearm is smoother than his calf)
     def pieces(s, part, ix, m):
         F = m['F'][ix]; h = m['tag'][ix] == 'hand'; back = s.over[F].mean(1) > -.05; part = part.copy()
         for q, k in ((1, 5), (-1, 7)):
@@ -31,7 +34,8 @@ class Hands:
     def draw(s, syn, t, bc, F, base, col):
         """syn: what's painted at each dot so far, before tint(). -> (the same with his arm's own colour and drawing, how far it stands out)"""
         k = np.where(s.arm[F[t]].max(1) > .05)[0]; f, b = F[t[k]], bc[k]; mix = lambda a: np.einsum('ij,ij...->i...', b, a[f]); X, N, tone, down = mix(s.X), unit(mix(s.N)), mix(s.tone), mix(s.down); up = np.zeros(len(syn)); out = syn.copy()
-        r = np.log(before(SKIN) / s.body)[None] * tone[:, None]; c = out[k] * np.exp(r); far = down > 1.2; d, m_, n = s.sf.fine(X[far], N[far], None); c[far] *= m_; q = before(SKIN * [1.10, 1.16, 1.20]) * np.exp(.35 * np.log(np.clip(c[far] / before(SKIN), .3, 3))); c[far] = c[far] * (1 - n[:, None]) + q * n[:, None]; out[k] = c; u = np.zeros(len(k)); u[far] = d; up[k] = u; return out, up
+        r = np.log(before(SKIN) / s.body)[None] * tone[:, None]; c = out[k] * np.exp(r); far = down > 1.2; d, m_, n, wh = s.sf.fine(X[far], N[far], None); c[far] *= m_; q = before(SKIN * ([1.09, 1.12, 1.15] + wh[:, None] * [.10, .26, .32])) * np.exp(.35 * np.log(np.clip(c[far] / before(SKIN), .3, 3))); c[far] = c[far] * (1 - n[:, None]) + q * n[:, None]; out[k] = c; u = np.zeros(len(k)); u[far] = d * RELIEF; up[k] = u
+        f_ = sum(a * noise(X, wv, 70 + i) for i, (wv, a) in enumerate(((.024, .30), (.012, .34), (.0062, .30), (.0031, .24), (.0016, .16)))); out[k] *= np.exp(smooth((down - .4) / .5)[:, None] * (f_ * .075 - .02)[:, None] * [.75, 1.05, 1.1]); return out, up      # (the soft mottling the approved picture had)
 def body_tone(m, Q, pic, BN):
     """his one tone, read from his own arms and legs as they were (so the trunk keeps its colour with new arms on)"""
     import bake; from body import along_skin, colours

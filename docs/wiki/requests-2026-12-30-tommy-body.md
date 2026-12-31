@@ -148,5 +148,5 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 "Yes and keep these sizes etc" (31 December, to "Shall I build Tommy's walking body with these hands and sizes?")
 
 - **APPROVED, don't change without asking: upper arm 27 cm, forearm 24, the hand of `tools/studio/photo/arm.py` at 0.93 (curved, knuckles, veins), calves 10 to 12% thinner, hips 87.6 cm up, head and neck as they are, skin as in the picture, shorts 4 cm lower and wide, boxy overshirt with sleeves to the elbow, check 13.4 mm.**
-- [ ] The body with those arms and hands (`claude/tommy-hands`), then his clothes at the photo's width on it (`claude/tommy-body`), then the walking video. Nothing in the game until he's seen it.
-
+- [x] The body with those arms and hands (`claude/tommy-hands`, `tools/rig/body/tommy.py`, 31 December): one closed skin, 4,900 triangles a hand, beside the approved picture its skin is within 3 to 4% and its shape is the same points. The resting angles 16/28/17 to 27/36/22 are from straight (`relaxed_tommy.json`): the approved picture's other hand had about 20 degrees more at each knuckle, which looks clawed on a man standing. Sheet: $S/studio/body/tommy_new.jpg.
+- [ ] His clothes at the photo's width on it (`claude/tommy-body`), then the walking video. Nothing in the game until he's seen it.

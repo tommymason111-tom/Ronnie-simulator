@@ -9,7 +9,7 @@ def shape(w, name):
     jt = w['hand']['joints']; g = lambda k, m, e, sp=1., th=None: {q: dict({f: dict(spread=a * sp, turn=b, knuckle=k, middle=m, end=e) for f, a, b in (('index', 6, 3), ('middle', 0, 0), ('ring', -5, -5), ('little', -10, -11))}, thumb=th or dict(out=45, forward=20, turn=80, knuckle=5, end=0), forearm=dict(roll=0)) for q in ('left', 'right')}
     if name == 'rest': return w['T']
     if name == 'elbow': D_ = {}; [D_.update(T.arms(w, q, 130 - bent_(w), 0)) for q in 'lr']; return T.bend(w, D_)
-    h = dict(fist=g(80, 90, 60, .3, dict(out=26, forward=42, turn=100, knuckle=45, end=45)), flat=g(0, 0, 0, 1.6))[name]; return T.by_angles(w, T.wearer().fingers(T.asked(w), h))
+    h = dict(fist=g(80, 90, 60, .3, dict(out=36, forward=61, turn=100, knuckle=48, end=45)), flat=g(0, 0, 0, 1.6))[name]; return T.by_angles(w, T.wearer().fingers(T.asked(w), h))
 def bent_(w): a = T.stood(w); return float(np.degrees(np.arccos(unit(a['forearm_l'] - a['upperarm_l']) @ unit(a['hand_l'] - a['forearm_l']))))
 def light(n, sky=.96): sc = D.start(n, sky, (.32, .32, .27)); sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; D.lights([((-.35, .9, 1.2), 1., 60)]); return sc
 def put(w, X, name, M, faces=None):
@@ -21,11 +21,12 @@ def white(f):
 if __name__ == '__main__':
     import bpy; X, name, out, n = sys.argv[1:5]; w = pickle.load(open(f'{X}/{name}.pkl', 'rb')); light(int(n)); last = None
     for s in sys.argv[5:]:
-        a, v = s.split(':'); size = 900; a, sd = (a[:-2], 'r') if a.endswith('_r') else (a, 'l'); q = 1 if sd == 'l' else -1; k = 'rest' if a == 'stand' else a
-        if last is None or last[0] != k:
+        a, v = s.split(':'); size = 900; clay = v.startswith('clay'); v = v.replace('clay', ''); a, sd = (a[:-2], 'r') if a.endswith('_r') else (a, 'l'); q = 1 if sd == 'l' else -1; k = 'rest' if a == 'stand' else a
+        if last is None or last[0] != (k, a == 'stand' or sd, clay):      # (close up, his arm alone)
             if last: bpy.data.objects.remove(last[1])
-            M = shape(w, k); o, P = put(w, X, name, M); last = (k, o, P)
+            f_ = None if a == 'stand' else (w['m']['W'][:, w['I']['armcols']].sum(1) * (w['Q'][:, 0] * q > 0) > .5)[w['m']['F']].all(1); M = shape(w, k); o, P = put(w, X, name, M, f_); last = ((k, a == 'stand' or sd, clay), o, P)
+            if clay: o.data.materials[0] = D.plain('clay', (.6, .4, .33), .5)
         at = lambda b: (M[b] @ np.r_[w['J'][b], 1])[:3]; f = f'{out}/{a}_{sd}_{v}.png'
         if a == 'stand': D.shoot(f, 760, 1500, 1, ortho=(0, P[:, 1].min() + .855, 1.75, float(v)))
-        else: mid = at(f'middle_01_{sd}') * .8 + at(f'hand_{sd}') * .2 if a != 'elbow' else at(f'forearm_{sd}'); D.look(f, size, size, mid + ([0, -.025, 0] if a in ('rest', 'flat') else [0, 0, 0]), np.array(WAYS[v]) * [q, 1, 1], (0, 1, 0), .25 if a != 'elbow' else .5)
+        else: mid = at(f'{v[:-3]}_03_{sd}') if v.endswith('tip') else at(f'middle_01_{sd}') * .8 + at(f'hand_{sd}') * .2 if a != 'elbow' else at(f'forearm_{sd}'); D.look(f, size, size, mid + ([0, -.025, 0] if a in ('rest', 'flat') else [0, 0, 0]), np.array(WAYS['out' if v == 'indextip' else 'like' if v == 'thumbtip' else v]) * [q, 1, 1], (0, 1, 0), .07 if v.endswith('tip') else .25 if a != 'elbow' else .5)
         white(f)
