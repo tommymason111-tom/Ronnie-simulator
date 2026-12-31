@@ -7,6 +7,7 @@ PERSON = dict(who='lewis', name='LEWIS', height=1.88, long=True, parent=dict(sex
     elbow=V3(.477, 1.499, -.055), wrist=V3(.710, 1.491, -.013), roll=(0., 0.), across=V3(0, 0, 1),      # (arms straight out, palms down)
     neck=V3(-.018, 1.638, .012), tilt=25., cx=-.018, cut_leg=.075, sock_top=.36, ball=.045, shoe_top=(.077, .091, .073, .077), shoe_in=((.965, .010), (.90, .016), (.80, .004), (.70, -.020)), shoe_inside=V3(.012, .012, .013), shoe_shift=V3(.012, 0, -.002),
     # shoe_top: where his trousers' hem meets each shoe, off the floor: outside, front, inside, back (his shoes and trousers are too alike to find it by colour), a little under it; shoe_in: from there it goes on up inside the trousers
+    broader=.019, fuller=(.009, .007, .008),      # (about half his original's breadth kept, from bone and muscle: README, How broad)
     hand=dict(knuckle=V3(.813, 1.488, .017), along=V3(.998, .05, 0)), tone=V3(.455, .203, .136), grain_from='ronnie', trunks=(.052, .150), belly=0., grain=.0125,
     arm=dict(up=.280, fore=.237,      # (51.7 in all, the original's own, shared 54 to 46)
          hand=1.08, palm=1.005, long=1.0, round=((.64, None), (.80, 32.0), (.95, 31.4), (1.05, 31.9), (1.15, 32.9), (1.25, 32.3), (1.37, 30.5), (1.49, 27.8), (1.62, 24.9), (1.75, 22.2), (1.87, 20.1), (1.95, 19.3), (2.05, 19.1), (2.20, 18.6), (2.40, 18.8), (2.65, 20.0), (2.90, 21.5))))
