@@ -99,14 +99,17 @@ def hdr(p):
                 else: o[y, x:x + n, c] = np.frombuffer(d, np.uint8, n, q); q += n
                 x += n
     e = o[..., 3:].astype(np.float32); return o[..., :3].astype(np.float32) * np.exp2(e - 136) * (e > 0)
-SKY = 'evening_road_01_puresky'; SW, SH, LOW, TOP = 2048, 640, -3.0, 66.0      # (degrees)
-def sky():
+SKIES = (('syferfontein_18d_clear_puresky', 0.62), ('evening_road_01_puresky', 0.38)); SW, SH, LOW, TOP = 2048, 640, -3.0, 66.0      # (degrees)
+def one(SKY):
     a = hdr(get(files(SKY)['hdri']['2k']['hdr']['url'], SKY + '_2k.hdr')); H, W = a.shape[:2]; q = a[: H // 2].sum(2); q = blur(q, 12); y, x = np.unravel_index(q.argmax(), q.shape); el0 = 90 - 180 * y / H; print('its sun', el0, 'up, at', x / W)
     el = TOP - (np.arange(SH) + 0.5) / SH * (TOP - LOW); want = np.degrees(np.arcsin(SUN[1])); k = el0 / want; src = np.where(el < want, el * k, el0 + (el - want) * (90 - el0) / (90 - want)); src = np.maximum(src, 0.7); row = np.clip((90 - src) / 180 * H, 0, H - 1.01)
     az = np.degrees(np.arctan2(SUN[0], SUN[2])) % 360; col = (x + (np.arange(SW) / SW * 360 - az) / 360 * W * 1.0) % W      # (across: which way as three.js turns it, 0 is south, on round to the east)
     r0, c0 = row.astype(int), col.astype(int); fr, fc = (row - r0)[:, None, None], (col - c0)[None, :, None]; g = lambda r, c: a[r % H][:, c % W]; b = (g(r0, c0) * (1 - fc) + g(r0, c0 + 1) * fc) * (1 - fr) + (g(np.minimum(r0 + 1, H - 1), c0) * (1 - fc) + g(np.minimum(r0 + 1, H - 1), c0 + 1) * fc) * fr
-    D3 = np.stack(np.broadcast_arrays(np.cos(np.radians(el))[:, None] * np.sin(np.arange(SW) / SW * 2 * np.pi)[None], np.sin(np.radians(el))[:, None], np.cos(np.radians(el))[:, None] * np.cos(np.arange(SW) / SW * 2 * np.pi)[None]), 2); cs = np.clip((D3 * SUN).sum(2), 0, 1); b = b / np.median(b) * 0.46; lum = b.mean(2, keepdims=True); b = lum + (b - lum) * 1.35; b = np.maximum(b, 0.02)
-    warm = (cs ** 5)[..., None]; low = np.exp(-np.maximum(el, 0) / 11)[:, None, None]; b = b * (1 + warm * (np.array([1.35, 1.02, 0.66]) - 1) * 0.9) * (1 + low * (np.array([1.16, 1.03, 0.86]) - 1)); b += np.array([1.0, 0.74, 0.40]) * (cs ** 900 * 9 + cs ** 90 * 0.75 + cs ** 14 * 0.22)[..., None]
+    return b / np.median(b), el, az
+def sky():
+    L = [(one(k), w) for k, w in SKIES]; b = sum(np.minimum(o[0], 14) * w for o, w in L); el, az = L[0][0][1:]
+    D3 = np.stack(np.broadcast_arrays(np.cos(np.radians(el))[:, None] * np.sin(np.arange(SW) / SW * 2 * np.pi)[None], np.sin(np.radians(el))[:, None], np.cos(np.radians(el))[:, None] * np.cos(np.arange(SW) / SW * 2 * np.pi)[None]), 2); cs = np.clip((D3 * SUN).sum(2), 0, 1); b = b / (1 + b * 0.10) * 0.43; lum = b.mean(2, keepdims=True); b = lum + (b - lum) * 1.12; b = np.maximum(b, 0.02)
+    warm = (cs ** 5)[..., None]; low = np.exp(-np.maximum(el, 0) / 11)[:, None, None]; b = b * (1 + warm * (np.array([1.30, 0.86, 0.40]) - 1) * 0.95) * (1 + low * (np.array([1.42, 1.04, 0.70]) - 1)); b += np.array([1.0, 0.74, 0.40]) * (cs ** 900 * 9 + cs ** 90 * 0.55 + cs ** 14 * 0.12)[..., None]
     f = lambda v: np.clip(v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14), 0, 1); b = f(b * 0.86)
     # (hills: three lines of them, each further off and more the colour of the air)
     rnd = np.random.default_rng(11); th = np.arange(SW) / SW * 2 * np.pi; hz = b[np.argmin(np.abs(el - 1.2))]; hz = np.asarray([np.convolve(np.r_[c[-200:], c, c[:200]], np.ones(401) / 401, 'valid') for c in hz.T]).T
