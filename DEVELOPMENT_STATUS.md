@@ -18,7 +18,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 | Cars in a real 3D garage, pinch to zoom on cars and guns (owner, 28 Dec) | **live in 2.31.539** (`js/garage3d.js`, `js/garageroom.js`, `js/turner.js`; `tests/garage3d.test.mjs`) |
 | Maps' sign sheets kept on the phone for next time | **live in 2.31.539**: a map played before draws its signs in 3.7 s instead of 9 (simulated); a first visit is the same, because saved sheets would change the lettering |
 | Splitting `js/main.js` (346 KB) | not started; nothing holds it up now |
-| Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts |
+| Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts; Lewis's Griddy on his in-game body: his right hand 5 cm high at the goggles, two frames late on beat 15, a knee at 4.84 m/s (the same before 31 December: look again on his new body) |
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.
