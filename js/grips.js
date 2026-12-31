@@ -1315,13 +1315,13 @@ export function holdsPre(rag, dt) {
     // arrives, Alt Murphy et al. 2006), or the bitten end turned to the mouth (sooner: it leads the way in))
     const eat = rag.clips && rag.clips.cur === 'eat' ? rag.clips.reach() : (o.eat || 0);
     if (eat > 0.001 && (h.spec.drink || h.spec.bite)) {
-      const mouth = mouthOf(rag, _v4), hand = rag.grip(side, _v6), to = _v5.copy(mouth).sub(hand).addScaledVector(_in.set(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)), -0.1); to.y = 0;      // (from in front: the hand's at the lips by then, and which way they were from it was anybody's guess)
-       if (to.lengthSq() < 1e-6) to.set(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)); to.normalize();
+      const mouth = mouthOf(rag, _v4), hand = rag.grip(side, _v6), to = _v5.copy(mouth).sub(hand).addScaledVector(_in.set(Math.sin(facing(rag)), 0, Math.cos(facing(rag))), -0.1); to.y = 0;      // (from in front: the hand's at the lips by then, and which way they were from it was anybody's guess)
+       if (to.lengthSq() < 1e-6) to.set(Math.sin(facing(rag)), 0, Math.cos(facing(rag))); to.normalize();
       const after = fix.clone().multiply(cur);
       if (h.spec.drink) { const axis = new THREE.Vector3().crossVectors(Y, to).normalize(); fix.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, h.spec.drink * DEG * sstep(eat, 0.3, 0.95))); }      // (its rim to them, the bottom of it out and up)
-      else if (up && freeOf(h, b, rag, side).flat) { const f = _v6.copy(h.free.bite).applyQuaternion(_q1.copy(Tq).invert()).applyQuaternion(after), l = side === 'lArmR' ? 0.9 : -0.9, wx = Math.cos(rag.yaw) * l - Math.sin(rag.yaw), wz = -Math.sin(rag.yaw) * l - Math.cos(rag.yaw);      // (something with a right way up: only its turn about straight up, so the icing stays on top and nothing falls out of a burger. In from the front and the hand's own side)
+      else if (up && freeOf(h, b, rag, side).flat) { const f = _v6.copy(h.free.bite).applyQuaternion(_q1.copy(Tq).invert()).applyQuaternion(after), l = side === 'lArmR' ? 0.9 : -0.9, wx = Math.cos(facing(rag)) * l - Math.sin(facing(rag)), wz = -Math.sin(facing(rag)) * l - Math.cos(facing(rag));      // (something with a right way up: only its turn about straight up, so the icing stays on top and nothing falls out of a burger. In from the front and the hand's own side)
         fix.premultiply(_q1.setFromAxisAngle(Y, Math.atan2(f.z * wx - f.x * wz, f.x * wx + f.z * wz) * sstep(eat, 0.05, 0.8))); }
-      else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S), bp = holdPoint({ pt: h.spec.bite }, S); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).addScaledVector(_in, -0.1).addScaledVector(_in.set(Math.cos(rag.yaw), 0, -Math.sin(rag.yaw)), side === 'lArmR' ? SIDE : -SIDE).normalize();      // (in from the hand's own side, as people do: straight in from in front takes a wrist folded right back on itself)
+      else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S), bp = holdPoint({ pt: h.spec.bite }, S); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).addScaledVector(_in, -0.1).addScaledVector(_in.set(Math.cos(facing(rag)), 0, -Math.sin(facing(rag))), side === 'lArmR' ? SIDE : -SIDE).normalize();      // (in from the hand's own side, as people do: straight in from in front takes a wrist folded right back on itself)
         fix.premultiply(new THREE.Quaternion().identity().slerp(new THREE.Quaternion().setFromUnitVectors(dir, want), sstep(eat, 0.05, 0.8))); } }
     }
     _fx.identity().slerp(fix, Math.max(0, h.fw)); fix.copy(_fx);
@@ -1367,12 +1367,14 @@ function freeTurn(h, b, up, aim, eat, hp, f, rag, side) {
   o[14] = 0;
   if (aim) { if (!(aim.at && !aim.up)) return; _v7.copy(iAx(aim.axis || '-z')).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; o[5] = o[9] = 0; }
   else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up && !flat) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; o[5] = flat ? 0 : sips * F.len; o[9] = 0; o[10] = F.len;
-    if (sips > 0) { const k = rag.height / 1.68; rag.animPos('head', _v9); o[6] = _v9.x + Math.sin(rag.yaw) * 0.12 * k; o[7] = _v9.y - 0.09 * k; o[8] = _v9.z + Math.cos(rag.yaw) * 0.12 * k; o[9] = sips * Math.min(1, Math.max(0, h.fw));
-      if (flat && F.R) { const l = side === 'lArmR' ? -FROM : FROM, n = F.R / Math.hypot(1, FROM); o[6] += (Math.cos(rag.yaw) * l + Math.sin(rag.yaw)) * n; o[8] += (Math.cos(rag.yaw) - Math.sin(rag.yaw) * l) * n; } }
+    if (sips > 0) { const k = rag.height / 1.68; rag.animPos('head', _v9); o[6] = _v9.x + Math.sin(facing(rag)) * 0.12 * k; o[7] = _v9.y - 0.09 * k; o[8] = _v9.z + Math.cos(facing(rag)) * 0.12 * k; o[9] = sips * Math.min(1, Math.max(0, h.fw));
+      if (flat && F.R) { const l = side === 'lArmR' ? -FROM : FROM, n = F.R / Math.hypot(1, FROM); o[6] += (Math.cos(facing(rag)) * l + Math.sin(facing(rag))) * n; o[8] += (Math.cos(facing(rag)) - Math.sin(facing(rag)) * l) * n; } }
     if (flat) { o[11] = F.end.x; o[12] = F.end.y; o[13] = F.end.z; o[14] = F.R ? 2 : 1; } }      // (where their mouth is: main.js mouth. The arm was reached there with the palm, whatever it held going on past)
   hp.freeF = f; o[0] = _v7.x; o[1] = _v7.y; o[2] = _v7.z; }
 const _mo = new THREE.Vector3(), _in = new THREE.Vector3(), SIDE = 0.09, FROM = 0.9;      // (FROM: how far round to the hand's own side food comes in from, to so much from in front)
-function mouthOf(rag, out) { const k = rag.height / 1.68; rag.pos ? rag.pos('head', out) : out.set(0, 1.5, 0); return out.add(_mo.set(Math.sin(rag.yaw) * 0.1 * k, -0.07 * k, Math.cos(rag.yaw) * 0.1 * k)); }
+// (which way they're facing: an emote that turns them right round does it to the pose alone, emotes.js out.spin)
+const facing = (rag) => rag.yaw + (rag.frameNo - rag.spunF < 2 ? rag.spun : 0);
+function mouthOf(rag, out) { const k = rag.height / 1.68; rag.pos ? rag.pos('head', out) : out.set(0, 1.5, 0); return out.add(_mo.set(Math.sin(facing(rag)) * 0.1 * k, -0.07 * k, Math.cos(facing(rag)) * 0.1 * k)); }
 // (level food rocks on the palm or the fingertips by as much as it can, about where it's held, before it's seen to tip)
 function rock(h, at, q) { const F = h.free, u = _v5.copy(iAx(h.spec.up)).applyQuaternion(q), a = Math.acos(Math.min(1, Math.max(-1, u.y))), l = Math.hypot(u.x, u.z); if (l < 1e-4) return;
   const t = Math.min(a, (GIVE[h.spec.site] || 0) * DEG) * Math.min(1, h.fw), k = _q1.setFromAxisAngle(_v5.set(-u.z / l, 0, u.x / l), t); _v6.copy(F.at).applyQuaternion(q); at.add(_v6); at.sub(_v6.applyQuaternion(k)); q.premultiply(k); }

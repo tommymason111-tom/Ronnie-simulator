@@ -270,8 +270,8 @@ function fridgePlan(em) {
 }
 // each thing: [prop, its grip, its spot in the fridge (the fridge's frame), its turn there, the end that goes in his mouth,
 // in his hand, in his mouth (a bite), gone (after a second bite)]
-const FOOD = [['drumstick', 'chicken', [-0.17, 1.262, 0.16], -0.6, [0, 0, 0.06], 1.02, 1.42, 1.76], ['cake', 'pizza', [-0.08, 1.527, 0.115], 0, [0, 0.01, -0.06], 2.04, 2.45, 2.8],
-  ['cheese', 'pizza', [-0.1, 0.977, 0.17], 0.5, [0, 0, -0.06], 3.08, 3.34, 3.46], ['milk', 'bottle2l', [-0.19, 0.955, 0.05], 0.4, [0, 0.214, 0], 3.7, 4.0, 99]];
+const FOOD = [['drumstick', 'chicken', [-0.17, 1.262, 0.16], -0.6, [0, 0, 0.06], 1.02, 1.42, 1.76], ['cake', 'pizza', [-0.08, 1.527, 0.115], 0, [0, 0.01, -0.06], 2.04, 2.45, 2.72],
+  ['cheese', 'pizza', [-0.1, 0.977, 0.17], 0.5, [0, 0, -0.06], 3.02, 3.34, 3.42], ['milk', 'bottle2l', [-0.19, 0.955, 0.05], 0.4, [0, 0.214, 0], 3.7, 4.0, 99]];
 export function fridge(em, t0) {
   const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, D = em.dur || 5.5, t = t0 - FT;      // (t: from when he's facing it)
   const fr = em.prop('fridge', fridgeModel), food = FOOD.map(([k]) => em.prop(k, foodModel(k))), puff = K.puff(em, 'fpuff', 10), crumbs = K.puff(em, 'crumbs', 6);
@@ -309,8 +309,9 @@ export function fridge(em, t0) {
   if (!warm) {
     em.standArms(G, G === 'L' ? 1 : -1, [0.2, -1, 0.1], [0.1, -1, 0.2]); em.standArms(O, G === 'L' ? -1 : 1, [0.2, -1, 0.05], [0.12, -1, 0.15]);
     if (f) { const item = fr.localToWorld(_b.set(...f[2])), lips = cur === 3 ? lipsFK(em, 0, _c).addScaledVector(milkAx, -0.12 * kH).add(c) : lipsFK(em, 0, _c).addScaledVector(K.fwdOf(r, _d), 0.08 * kH).add(c);
-      const put = cur === 3 ? ramp(t, 4.28, 4.45) : 0, w = item.clone().lerp(lips, ramp(t, f[5] + 0.06, f[6] - 0.06) * (1 - put));
-      K.reach(em, G, w, 0.07, ramp(t, f[5] - 0.3, f[5] - 0.02) * (1 - ramp(t, cur === 3 ? 4.45 : f[7] - 0.05, cur === 3 ? 4.55 : f[7] + 0.25)), [0.6, 0.3]); }
+      // (straight from his mouth to the next thing: let drop to his side between them, his hand went through his ribs)
+      const put = cur === 3 ? ramp(t, 4.28, 4.45) : 0, out = ramp(t, f[5] - 0.3, f[5] - 0.02), w = item.clone().lerp(lips, t < f[5] ? (cur > 0 ? 1 - out : 0) : ramp(t, f[5] + 0.06, f[6] - 0.06) * (1 - put));
+      K.reach(em, G, w, 0.07, (cur > 0 ? 1 : out) * (1 - ramp(t, cur === 3 ? 4.45 : f[7] - 0.05, cur === 3 ? 4.55 : f[7] + 0.25)), [0.6, 0.3]); }
     if (shut > 0) K.reach(em, G, door.localToWorld(_a.set(-FR.W + 0.08, 1.16, -0.02)), 0.04, shut, [0.6, 0.4]);
     const yB = r.parts.uLegL.def.a.y + 0.17 * kH, B = K.surface(r, -sx * 0.02 * kH, yB, 0.03 * kH), bp = bodyAt(em, B.p, 0, _a), rub = 0.035 * kH, side2 = K.leftOf(r, new THREE.Vector3());
     bp.addScaledVector(_b.copy(B.n).applyQuaternion(K.fk(em, 'pelvis', 0).q), 0.03 * kH).addScaledVector(side2, Math.cos(t * 7) * rub).addScaledVector(Y, Math.sin(t * 7) * rub * 0.8);
@@ -330,7 +331,7 @@ export function fridge(em, t0) {
     if (!took) { if (s.held) { K.letGo(em, G); s.held = false; }
       if (fd.visible) { if (fd.parent !== em.scene) em.scene.attach(fd); fr.localToWorld(fd.position.set(...spot)); fd.quaternion.copy(fr.quaternion).multiply(_q.setFromAxisAngle(Y, -sx * rot)); fd.scale.setScalar(sc); } return; }
     if (!s.held) { s.p0 = fd.position.clone(); s.q0 = fd.quaternion.clone(); s.t0 = t; }
-    s.held = K.hold(em, G, fd, grip, i === 3 ? { key: grip + '#fr' + i, aim: { at: K.endAt(em, 'lArm' + G, 'b', 0, _b).add(milkAx), axis: '+y' } } : { key: grip + '#fr' + i, eat: mouth * 0.8 }); held = held || s.held;
+    s.held = K.hold(em, G, fd, grip, i === 3 ? { key: grip + '#fr' + i, aim: { at: K.endAt(em, 'lArm' + G, 'b', 0, _b).add(milkAx), axis: '+y' } } : { key: grip + '#fr' + i, eat: mouth * 0.8, level: i > 0 }); held = held || s.held;
     K.late(em, () => { const e = ramp(t, s.t0, s.t0 + 0.12); if (e < 1) { fd.position.lerpVectors(s.p0, fd.position, e); fd.quaternion.slerpQuaternions(s.q0, _q2.copy(fd.quaternion), e); } fd.scale.setScalar(kH); });
     toLips(em, c, fd, biteEnd(key, end, k, _d), mouth * (i === 3 && t > 4.3 ? 0 : 1));      // (what's left of it to his lips)
     if (i < 3 && t > tm && t < tm + 0.5) K.late(em, () => { fd.updateWorldMatrix(true, false); K.puffAt(crumbs, fd.localToWorld(biteEnd(key, end, k, _a)), 0.12 * kH, (t - tm) / 0.45); });

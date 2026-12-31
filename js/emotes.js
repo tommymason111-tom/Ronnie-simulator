@@ -229,7 +229,7 @@ export class EmotePlayer {
     this.glasses = null; this.post = null;      // (post: this frame's after-the-body-moves jobs, e.g. a prop held in the jointed hand: emotekit/kitb.js late())
     const own = IDLE.get(this.id), out = (own ? own.f(this, t) : this[this.id](t, vr)) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
     for (const k in r.pose) { if (vr && !out.full && /Arm/.test(k)) { r.pose[k].copy(base[k]); continue; } r.pose[k].copy(base[k].slerp(r.pose[k], w)); }
-    if (out.spin) { _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
+    if (out.spin) { r.spun = out.spin * w; r.spunF = r.frameNo; _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
     if (out.flip) { _q.setFromAxisAngle(X, out.flip * (out.flipNoBlend ? 1 : w)); for (const k in r.pose) r.pose[k].premultiply(_q); }      // ...or over (round the hips)
     r.bob = bob0 + (out.bob || 0) * w;
     // stretched tall (and thin), from the floor up
