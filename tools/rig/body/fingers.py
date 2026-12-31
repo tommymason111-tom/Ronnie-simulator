@@ -100,7 +100,8 @@ def same(a, b, say=True):
         if not any(c.get('bufferView') == A.g['bufferViews'].index(v) for c in A.g['accessors']): o = v.get('byteOffset', 0); assert A.b[A.o + o:A.o + o + v['byteLength']] == B.b[B.o + o:B.o + o + v['byteLength']]
     other = [A.g['nodes'][i]['name'] for i in range(len(A.g['nodes'])) if A.g['nodes'][i] != B.g['nodes'][i] and not (A.g['nodes'][i]['name'][-2:] in ('_l', '_r') and A.g['nodes'][i]['name'].split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'little'))]
     assert not above and not other, (above, other)
-    from scipy.spatial import cKDTree; i = next(p['attributes']['POSITION'] for m in A.g['meshes'] for p in m['primitives']); two = lambda G, k: (lambda P: 1000 * cKDTree(P[P[:, 0] > 0]).query(P[P[:, 0] < 0] * [-1, 1, 1])[0].max())(G.get(i)[k]); k = np.where((A.get(i) != B.get(i)).any(1))[0]; a_, b_ = two(A, k), two(B, k)
+    from scipy.spatial import cKDTree; pr = A.g['meshes'][0]['primitives'][0]['attributes']; top = np.take_along_axis(A.get(pr['JOINTS_0']).astype(int), A.get(pr['WEIGHTS_0']).argmax(1)[:, None], 1)[:, 0]; of = lambda sd: np.isin(top, [i for i, n in enumerate(name) if n.endswith('_' + sd) and n.split('_')[0] in ('hand', 'thumb', 'index', 'middle', 'ring', 'little')])
+    two = lambda G: (lambda P: 1000 * cKDTree(P[of('l')]).query(P[of('r')] * [-1, 1, 1])[0].max())(G.get(pr['POSITION'])); a_, b_ = two(A), two(B)      # (every point of both hands, moved or not)
     assert b_ < a_ + .5, f'the two hands no longer match: {b_:.1f} mm, {a_:.1f} before'      # (31 December 2026: the left palm was worked out from the right hand's numbers and stayed behind, a crack across the knuckles)
     if say: print(f'  {moved} of {n} points moved, none above the wrist; every other point, all shading, colours, weights, triangles and pictures, and every other bone: identical')
 if __name__ == '__main__':
