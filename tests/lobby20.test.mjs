@@ -183,14 +183,14 @@ export default async function () {
     }
     if (ONLY.includes('slow')) {
       const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis');
-      const S = await newPage(b, PHONE); S.pname = 'SLOW'; pages.push(S); await openMenu(S, host.url + '/net/9000/0');      // (nine seconds each way: past the eight the join waits)
+      const S = await newPage(b, PHONE); S.pname = 'SLOW'; pages.push(S); await openMenu(S, host.url + '/net/30000/0');      // (half a minute each way: past the eight seconds the join waits, counted only while the page can hear: two to three times that on a busy machine. It was nine seconds, and a busy page really did get in, on the live game too)
       await ev(S, () => document.querySelector('.playbtn').click()); await sleep(300); await ev(S, () => document.querySelector('#pick-multi').click()); await sleep(300);
       await ev(S, () => { localStorage.setItem('rs_uname', 'SLOWCOACH'); document.querySelector('#char-next').click(); }); await sleep(300);
       await ev(S, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
-      await sleep(30000);
+      await S.waitForFunction(() => /\w/.test(document.querySelector('#mp-status2').textContent.replace(/(Joining|Connecting).*/, '')) && !document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 60000, polling: 500 }).catch(() => {}); const gave = await ev(S, () => document.querySelector('#mp-status2').textContent); await sleep(36000);      // (its line would be answered by now)
       const s = await ev(S, () => ({ msg: document.querySelector('#mp-status2').textContent, inRoom: !!document.querySelector('.screen.on[data-s="room"]') }));
       const n = await ev(H, () => [...ronnieMP.net.players.values()].map(p => p.name));
-      C.ok(!s.inRoom && !n.length, `a join that gave up got into the room anyway: the slow page says ${JSON.stringify(s)}, the host has ${JSON.stringify(n)}`);
+      console.log('  gave up:', gave); C.ok(!!gave && !/Joining|Connecting/.test(gave), `the slow join never gave up: ${gave}`); C.ok(!s.inRoom && !n.length, `a join that gave up got into the room anyway: the slow page says ${JSON.stringify(s)}, the host has ${JSON.stringify(n)}`);
       await done();
     }
   } finally { for (const x of bots) x.stop(); await b.close(); await host.close(); }
