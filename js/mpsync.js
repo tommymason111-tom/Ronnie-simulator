@@ -226,7 +226,7 @@ export class MPSync {
   // after everything else that moves things (the smoothing above). Their body's arm comes up to carry it (main.js)
   placeHeld() {
     const now = performance.now(), P = this.net.players;
-    if (P) for (const p of P.values()) { const av = p.avatar; if (!av || av.foods) continue; if (!av.asked) { av.asked = true; foodHolds(p.char); } const k = av.c && av.c.rag && av.c.rag.digits ? av.c.rag.modelKey : null; if (k) av.foods = foodHolds(k); }      // (how each of them holds things, 20 kB: asked for with their body, so it's in first and nothing hangs beside them)
+    if (P) for (const p of P.values()) { if (p.char && p.fedAs !== p.char) foodHolds(p.fedAs = p.char); const av = p.avatar; if (!av || av.foods) continue; const k = av.c && av.c.rag && av.c.rag.digits ? av.c.rag.modelKey : null; if (k) av.foods = foodHolds(k); }      // (how each of them holds things, 20 kB: asked for as soon as who they are is known, before their body, so it's in first and nothing hangs beside them)
     for (const it of this.items.items) {
       const id = it.handOf; if (!id) continue;
       const p = P && P.get(id), av = p && p.avatar, rag = av && av.c && av.c.rag;
