@@ -115,9 +115,10 @@ async function variant(b, name, flag, C, who = 'tommy') {
       if (up < 0.03) { say(`no hop in beats ${c * 2} to ${c * 2 + 2}: his lower foot gets ${(up * 1000).toFixed(0)} mm off the floor`); break; } }
     // ---- the goggles: his hands at his own eyes
     { let bad = '';
-      for (const turn of [0, 1]) for (let n = 8.6; n <= 9.5 && !bad; n += 0.15) { const f = F[at(t0 + (n + 16 * turn) * BEAT / 30)];
+      for (const turn of [0, 1]) for (let n = 8.6; n <= 9.5 && (!bad || process.env.GRIDDY_LOG); n += 0.15) { const f = F[at(t0 + (n + 16 * turn) * BEAT / 30)];
         for (const S of ['L', 'R']) { const h = f.hands[S], sx = S === 'L' ? 1 : -1; if (!h) { bad = 'no hand to measure'; break; }
           const mid = h.wr.map((x, j) => x + 0.5 * info.handLen * h.along[j]), dy = mid[1] - f.eye[1], dx = sx * mid[0] - f.eye[0], dz = mid[2] - f.eye[2];
+          if (process.env.GRIDDY_LOG && !turn) console.log(`  ${name}: goggles ${n.toFixed(2)} ${S} outside ${(dx * 100).toFixed(1)} up ${(dy * 100).toFixed(1)} front ${(dz * 100).toFixed(1)} hand ${(info.handLen * 100).toFixed(1)} eye ${f.eye.map(x => (x * 100).toFixed(1))}`);
           if (Math.abs(dy) > 0.05) bad = `his ${S} hand's middle is ${(dy * 100).toFixed(0)} cm ${dy > 0 ? 'above' : 'below'} his eyes`;
           else if (dz < 0.02 || dz > 0.13) bad = `his ${S} hand is ${(dz * 100).toFixed(0)} cm in front of his eyes (want 2 to 13)`;
           else if (dx < 0 || dx > 0.14) bad = `his ${S} hand is ${(dx * 100).toFixed(0)} cm outside his eye (want 0 to 14)`;

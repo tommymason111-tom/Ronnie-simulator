@@ -44,6 +44,23 @@ def shoulders(path, m=0, q=0, times=60, far=.2):
     for k, v in (('JOINTS_0', I), ('WEIGHTS_0', w)):
         c = g['accessors'][prim[k]]; bv = g['bufferViews'][c['bufferView']]; t = {5121: '<u1', 5123: '<u2', 5126: '<f4'}[c['componentType']]; v = v if k == 'JOINTS_0' or t == '<f4' else np.round(v * (255 if t == '<u1' else 65535)); r = v.astype(t).tobytes(); o = at + bv.get('byteOffset', 0) + c.get('byteOffset', 0); assert bv.get('byteStride', 0) in (0, len(r) // len(v)); b[o:o + len(r)] = r
     open(path, 'wb').write(b)
+def gutters(path):
+    """every empty dot of each picture sheet takes the colour of the piece nearest it: left pale, it leaked in along the seams as thin light lines (Lewis's armpits)"""
+    import io; from PIL import Image, ImageDraw; from scipy.ndimage import distance_transform_edt
+    g, B = head(path); B = bytearray(B[:g['buffers'][0]['byteLength']]); use = {}
+    for x in g['meshes'][1:]:
+        for pr in x['primitives']:
+            t = g['materials'][pr['material']]['pbrMetallicRoughness'].get('baseColorTexture')
+            if t: use.setdefault(g['textures'][t['index']]['source'], []).append(pr)
+    for n, prs in use.items():
+        im = g['images'][n]; v = g['bufferViews'][im['bufferView']]; o = v.get('byteOffset', 0); I = Image.open(io.BytesIO(bytes(B[o:o + v['byteLength']]))).convert('RGB'); w, h = I.size
+        if w * h > 5e6: continue      # (the body's own sheet: all skin to its edges)
+        A = np.array(I); U = Image.new('1', (w, h)); d = ImageDraw.Draw(U)
+        for pr in prs:
+            c = g['accessors'][pr['indices']]; bv = g['bufferViews'][c['bufferView']]; F = np.frombuffer(bytes(B), {5121: '<u1', 5123: '<u2', 5125: '<u4'}[c['componentType']], c['count'], bv.get('byteOffset', 0) + c.get('byteOffset', 0)).reshape(-1, 3); UV = attr(g, bytes(B), 'TEXCOORD_0', pr); [d.polygon([(a * w, b * h) for a, b in UV[t]], fill=1) for t in F]
+        U = np.array(U); i = distance_transform_edt(~U, return_distances=False, return_indices=True); A[~U] = A[i[0][~U], i[1][~U]]; o = io.BytesIO(); Image.fromarray(A).save(o, 'JPEG', quality=94, subsampling=0); B.extend(b'\0' * (-len(B) % 4)); g['bufferViews'].append(dict(buffer=0, byteOffset=len(B), byteLength=len(o.getvalue()))); B.extend(o.getvalue()); im.update(bufferView=len(g['bufferViews']) - 1, mimeType='image/jpeg'); print(f'gutters: {100 * (~U).mean():.0f}% of a {w} x {h} sheet filled')
+    B.extend(b'\0' * (-len(B) % 4)); g['buffers'][0]['byteLength'] = len(B); j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
+    open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + bytes(B))
 def trunks(path):
     """his trunks solid right through. The seam between his legs is in the picture as slivers beside pieces of skin, so skin showed through it when his knees came up: those triangles get points of
     their own that all read the middle of a clean piece of cloth. And every empty dot of the picture takes the colour of the piece nearest it (drawn small, the gaps' colour leaks in)"""
@@ -73,8 +90,18 @@ def relaxed(g, T, s):
     from scipy.spatial.transform import Rotation as Ro; loc = lambda k: Ro.from_quat(g['still'][k]); own = lambda k: Ro.identity() if k.startswith('hand_') else own(g['par'][k]) * loc(k); H = Ro.from_matrix(T['hand_' + s][:3, :3]); o = []
     for d in DIG: c = [H * own(f'{d}_0{q}_{s}') * H.inv() for q in (1, 2, 3)]; o.append([c[0].as_quat().tolist(), (c[0].inv() * c[1]).as_quat().tolist(), (c[1].inv() * c[2]).as_quat().tolist()])
     return o
+def sleeved(J, names, P, N, UV, Jo, W, F):
+    """long sleeves: the arm inside is gone from the file, and the game measures its lines off the skin. A plain arm in its place, in the stand-in only (nobody sees it)"""
+    for s in 'lr':
+        for a, b, r0, r1 in (('upperarm_', 'forearm_', .058, .046), ('forearm_', 'hand_', .046, .031)):
+            p, q = J[a + s], J[b + s]; d = unit(q - p); y = (P - p) @ d / np.linalg.norm(q - p); near = (np.linalg.norm(P - p - np.outer(y * np.linalg.norm(q - p), d), axis=1) < .09) & (np.sign(P[:, 0]) == np.sign(p[0]))
+            if all((near & (y > z) & (y < z + .2)).sum() > 20 for z in (.1, .3, .5, .7)): continue      # (skin all the way along)
+            u = unit(np.cross(d, [0, 0, 1.])); v = np.cross(d, u); t = np.linspace(0, 2 * np.pi, 16, endpoint=False); c = np.cos(t)[:, None] * u + np.sin(t)[:, None] * v; h = np.linspace(.04, .97, 12); i = len(P); n = len(t)
+            P = np.r_[P, np.concatenate([p + (q - p) * x + c * (r0 + (r1 - r0) * x) for x in h])]; N = np.r_[N, np.tile(c, (len(h), 1))]; UV = np.r_[UV, np.zeros((n * len(h), 2))]; jo = np.zeros((n * len(h), Jo.shape[1]), Jo.dtype); jo[:, 0] = names.index(a + s); w = np.zeros((n * len(h), W.shape[1])); w[:, 0] = 1; Jo = np.r_[Jo, jo]; W = np.r_[W, w]
+            F = np.r_[F, np.array([[i + y * n + e, i + y * n + (e + 1) % n, i + (y + 1) * n + e] for y in range(len(h) - 1) for e in range(n)] + [[i + y * n + (e + 1) % n, i + (y + 1) * n + (e + 1) % n, i + (y + 1) * n + e] for y in range(len(h) - 1) for e in range(n)], F.dtype)]; print('a plain arm in his sleeve:', a + s)
+    return P, N, UV, Jo, W, F
 def main(src, out):
-    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); M = head(out + '/body.glb')[0]['meshes']; [f(out + '/body.glb', m, q) for m, x in enumerate(M) for q in range(len(x['primitives'])) for f in ((spine, shoulders) if m == 0 else (spine,))]; len(M) > 1 or trunks(out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']
+    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); M = head(out + '/body.glb')[0]['meshes']; [f(out + '/body.glb', m, q) for m, x in enumerate(M) for q in range(len(x['primitives'])) for f in ((spine, shoulders) if m == 0 else (spine,))]; (gutters if len(M) > 1 else trunks)(out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']; P, N, UV, Jo, W, g['F'] = sleeved(J, names, P, N, UV, Jo, W, g['F'])
     old, _ = head(ROOT + '/assets/squad/tommy_rig.glb'); rig0 = next(n for n in old['nodes'] if n.get('extras', {}).get('rig'))['extras']['rig']; b0 = {b['name']: b for b in rig0['bones']}
     # ---- arms straight out
     T = {k: np.eye(4) for k in names}; JT = dict(J)

@@ -6,7 +6,7 @@ const [dir, out, ids] = process.argv.slice(2), id = ids, W = +(process.env.W || 
 export const NAME = { finger: 'MIDDLE FINGER', griddy: 'THE GRIDDY', sixseven: 'SIX SEVEN', backflip: 'BACKFLIP', ball: 'MY BALL', older: 'ONE DAY OLDER', help: 'JUST TRYING TO HELP', broccoli: 'EAT YOUR GREENS' };
 const V = (deg, D = 5.1, at = .98, fov = 27, x = 0) => ({ cam: [Math.sin(deg * DEG) * D + x, at + .12, Math.cos(deg * DEG) * D], at: [x, at, 0], fov });
 export const SHOTS = {
-  finger: [[-.4, 3.8, V(14)]],
+  finger: [[-.4, 4.1, V(14)]],
   griddy: [[-.4, 3.0, V(-14)], [3.0, 4.75, V(-38, 4.6)], [4.75, 6.9, V(-14)]],
   sixseven: [[-.4, 4.4, V(14)]],
   backflip: [[-.5, 3.0, V(20, 5.9, 1.16)], [-.1, 2.9, V(82, 5.9, 1.16)]],
@@ -15,7 +15,7 @@ export const SHOTS = {
   help: [[-.4, 4.8, V(12)]],
   broccoli: [[-.4, 2.6, V(16)], [2.6, 5.0, V(42)]] };
 // (SET=four: the four everyone has, one shot each and shorter, for several people side by side: four.sh)
-if (process.env.SET === 'four') Object.assign(SHOTS, { finger: [[-.5, 3.7, V(12, 4.9, .95)]], griddy: [[-.4, 4.6, V(-16, 5.3, .93)]], sixseven: [[-.4, 4.2, V(10, 4.9, .95)]], backflip: [[-.4, 2.9, V(72, 6.3, 1.16)]] });
+if (process.env.SET === 'four') Object.assign(SHOTS, { finger: [[-.5, 4.1, V(12, 4.9, .95)]], griddy: [[-.4, 4.6, V(-16, 5.3, .93)]], sixseven: [[-.4, 4.2, V(10, 4.9, .95)]], backflip: [[-.4, 2.9, V(72, 6.3, 1.16)]] });
 // the sheet: each one's best moment, then a plain pose or two
 export const POSES = [['finger', 1.9, V(12, 4.4, .87)], ['griddy', 3.6, V(-34, 4.55, .85)], ['sixseven', 1.6, V(14, 4.4, .87)], ['backflip', .8, V(66, 5.1, 1.1)], ['ball', 2.48, V(14, 4.6, .93)], ['older', 3.63, V(14, 4.4, .87)], ['help', 1.8, V(8, 4.55, .92)], ['broccoli', 2.9, V(28, 4.4, .87)]];
 if (process.argv[1].endsWith('film.mjs')) {

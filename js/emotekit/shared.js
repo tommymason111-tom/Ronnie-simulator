@@ -38,9 +38,9 @@ const _feet = { L: { x: 0, z: 0, up: 0, th: 0, yaw: null, air: 0, knee: null }, 
 // ===================================================================== MIDDLE FINGER
 const FINGER_BLEEPS = [0.5, 1.2, 1.86, 2.5];
 export function finger(em, t) {
-  const r = em.c.rag, P = r.pose, k = em.kH, s = stood(em), out = ramp(t, 2.95, 3.35);
+  const r = em.c.rag, P = r.pose, k = em.kH, s = stood(em), out = ramp(t, 3.0, 3.45);
   // both pushed at you (and back), then up wide with his chin up; a last little waggle
-  const push = (d) => (spring(t, 1.8 + d, 19, 0.7) - spring(t, 2.06 + d, 13, 0.8)), wide = (d) => spring(t, 2.4 + d, 13, 0.62), wag = sin((t - 2.68) * 17) * bump(t, 2.66, 2.76, 2.9, 3.04);
+  const push = (d) => (spring(t, 1.8 + d, 19, 0.7) - spring(t, 2.06 + d, 13, 0.8)), wide = (d) => spring(t, 2.4 + d, 13, 0.62), wag = sin((t - 2.68) * 17) * bump(t, 2.66, 2.76, 2.92, 3.08);
   // ---- his weight: over on his right leg for the first one, across for the second, into the push, back for the last
   const over = -spring(t, 0.24, 9, 0.8) * (1 - ramp(t, 0.98, 1.3)) * 0.9 + ramp(t, 0.98, 1.32) * (1 - ramp(t, 1.7, 1.9)) * 0.8, lean = push(-0.05), back = wide(-0.06) * (1 - out);
   _feet.sway = 0.026 * k * over * (1 - out); _feet.shift = (0.035 * lean - 0.012 * back) * k; _feet.bob = (-0.012 * Math.abs(over) - 0.02 * lean - 0.004) * k;
@@ -49,11 +49,13 @@ export function finger(em, t) {
   const look = bump(t, 0.02, 0.2, 0.34, 0.52); turnBy(P.head, 6 * push(0.03) - 9 * back + 2.5 * bump(t, 0.4, 0.5, 0.56, 0.7) + 2.5 * bump(t, 1.12, 1.2, 1.26, 1.4), -30 * look + 4 * over, 7 * (spring(t, 0.42, 10, 0.8) * (1 - ramp(t, 1.05, 1.35)) - spring(t, 1.14, 10, 0.8) * (1 - ramp(t, 1.7, 1.9))) + 8 * back);
   const bob = plant(em, s, _feet);
   // ---- each arm: the shoulder lifts it, the elbow folds after, the wrist flicks over last and the finger comes up with it
-  for (const [S, sx] of SIDES) { const t0 = S === 'R' ? 0.3 : 1.0, sh = spring(t, t0, 15, 0.72), el = spring(t, t0 + 0.045, 17, 0.66), wr = spring(t, t0 + 0.11, 21, 0.5), fi = ramp(t, t0 + 0.13, t0 + 0.2), pu = push(0.02), pe = push(0.05), wd = wide(S === 'R' ? 0 : 0.05), we = wide(S === 'R' ? 0.04 : 0.09), idle = 1.6 * sin(t * 3.1 + sx) * sh;
+  // (and down the way they came: the upper arm drops, the elbow opens after it, the fist lets go on the way. Left to the emote's own fade they folded in through the chest)
+  for (const [S, sx] of SIDES) { const t0 = S === 'R' ? 0.3 : 1.0, z = S === 'R' ? 3.0 : 3.05, dn = 1 - ramp(t, z, z + 0.42), de = 1 - ramp(t, z + 0.03, z + 0.5), df = 1 - ramp(t, z + 0.02, z + 0.26);
+    const sh = spring(t, t0, 15, 0.72) * dn, el = spring(t, t0 + 0.045, 17, 0.66) * de, wr = spring(t, t0 + 0.11, 21, 0.5) * de, fi = ramp(t, t0 + 0.13, t0 + 0.2) * df, pu = push(0.02), pe = push(0.05), wd = wide(S === 'R' ? 0 : 0.05) * dn, we = wide(S === 'R' ? 0.04 : 0.09) * de, idle = 1.6 * sin(t * 3.1 + sx) * sh;
     const l = armAt(em, S, sx, 6 + sh * 26 + pu * 34 + wd * 15 + idle, 9 + sh * 5 + wd * 25 - pu * 4, 10 + el * 118 - pe * 48 - we * 6 + 1.4 * sin(t * 3.7) * sh, lerp(0.12, -0.06, sh) - 0.12 * wd);
     // (the hand: hung by his leg, the back of it out; up, the back of it to you, thrown back as it arrives, then stood straight up)
     const flick = (wr - el) * 0.9 - 0.12 * sh + 0.05 * push(0.09) * -1, tw = max(0, min(1, el)); put3(_al[S], l.x + sx * (0.1 * wag * sh - 0.05 * sh), l.y, l.z + flick * 0.8); put3(_bk[S], sx * (1 - tw) + 0.12 * sx * tw, 0.05, tw);
-    const h = shape(S, REST, FIST, ramp(t, t0 + 0.02, t0 + 0.12)); h.middle = lerp(h.middle, 0, fi); }
+    const h = shape(S, REST, FIST, ramp(t, t0 + 0.02, t0 + 0.12) * df); h.middle = lerp(h.middle, 0, fi); }
   K.face(em, { brow: 0.35 * ramp(t, 0.4, 0.55) + 0.4 * back, jaw: 0.35 * min(1, max(0, push(0))) + 0.12 * back, smile: 0.5 * ramp(t, 0.55, 0.9), blink: 0.3 * bump(t, 0.02, 0.08, 0.12, 0.2) });
   FINGER_BLEEPS.forEach((at, i) => em.at(t, at, 'bleep' + i, () => em.say('', null, 'bleep')));
   return { hand: _hand, along: _al, back: _bk, bob };
