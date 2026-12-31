@@ -6,6 +6,7 @@ import { CUTS } from './track.js';
 const { min, max } = Math, EPS = 1e-4;
 
 export function openUp(scene, room, cuts = CUTS) {
+  { const f = scene.getObjectByName('ground: rough'); if (f) f.removeFromParent(); }      // (the field all round it: the race has its own country, land.js)
   scene.updateMatrixWorld(true); const all = [], used = new Map(); scene.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) { all.push(o); used.set(o.geometry, (used.get(o.geometry) || 0) + 1); } }); const say = { gone: 0, cut: 0, tris: 0, copies: 0, walls: 0 };
   const B = new THREE.Box3(), M = new THREE.Matrix4(), v = new THREE.Vector3(), BX = cuts.map(c => new THREE.Box3(new THREE.Vector3(c[0], c[1], c[2]), new THREE.Vector3(c[3], c[4], c[5])));
   for (const o of all) { const g = o.geometry; if (!g.attributes.position.array) continue; if (!g.boundingBox) g.computeBoundingBox();

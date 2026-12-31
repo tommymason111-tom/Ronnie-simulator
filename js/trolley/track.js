@@ -150,8 +150,8 @@ const inFord = (x, z) => { const u = (x - FORD.x) * FORD.tx + (z - FORD.z) * FOR
 // (how high a plank is, over a spot: it goes up along it and stops dead at the end)
 const plank = (x, z) => { let y = 0; for (const j of JUMPS) { const X = x - j.x, Z = z - j.z, u = X * j.sx + Z * j.sz; if (u < 0 || u > j.len || abs(Z * j.sx - X * j.sz) > j.w / 2) continue; const t = u / j.len; y = max(y, j.h * t * (0.6 + 0.4 * t)); } return y; };
 export const out = (x, z) => z > 46 || x < -33.5;
-export function groundY(x, z) {
-  if (out(x, z)) { const L = LAND, u = (x - L.x0) / G, v = (z - L.z0) / G; if (u < 0 || v < 0 || u >= L.nx - 1 || v >= L.nz - 1) return 0; const i = floor(u), j = floor(v), a = u - i, b = v - j, o = j * L.nx + i, h = L.h; let y = (h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + L.nx] * (1 - a) + h[o + L.nx + 1] * a) * b; const f = inFord(x, z); if (f) y -= 0.30 * min(1, f / 1.1); return y + plank(x, z); }
+export function groundY(x, z, bare = false) {      // (bare: without the planks)
+  if (out(x, z)) { const L = LAND, u = (x - L.x0) / G, v = (z - L.z0) / G; if (u < 0 || v < 0 || u >= L.nx - 1 || v >= L.nz - 1) return 0; const i = floor(u), j = floor(v), a = u - i, b = v - j, o = j * L.nx + i, h = L.h; let y = (h[o] * (1 - a) + h[o + 1] * a) * (1 - b) + (h[o + L.nx] * (1 - a) + h[o + L.nx + 1] * a) * b; const f = inFord(x, z); if (f) y -= 0.30 * min(1, f / 1.1); return bare ? y : y + plank(x, z); }
   if (z > 14 && x < 10) return 0.125 * ramp(z, 14.05, 14.75) * (1 - ramp(z, 17.95, 19.05));
   if (x > 13 && z < 18) return 0.125 * ramp(x, 13.95, 14.65) * (1 - ramp(x, 17.85, 18.95));
   return 0;
