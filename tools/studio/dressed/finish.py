@@ -19,11 +19,12 @@ class Piece:
         A = s.man.full(M); B = (A[s.i] * s.w[..., None, None]).sum(1); return np.einsum('vij,vj->vi', B[:, :, :3], s.P) + B[:, :, 3], B
 def body_shown(man, Q, out, M):
     """the skin that can be seen at all: his head and neck, his arms from a little way up inside the sleeves, his legs from a little way up inside the shorts, his feet"""
-    c = Q[man.F].mean(1); a = man.W[man.F][:, :, man.arms].sum((1, 2)) / 3; low = Q[:, 1].min(); keep = np.zeros(len(c), bool); hem = out['shorts']['x'][:, 1].min(); keep |= c[:, 1] < hem + .085
+    c = Q[man.F].mean(1); a = man.W[man.F][:, :, man.arms].sum((1, 2)) / 3; low = Q[:, 1].min(); keep = np.zeros(len(c), bool); hem = out['shorts']['x'][:, 1].min(); wide = out['shirt'].get('wide'); keep |= c[:, 1] < hem + (.13 if wide else .085)      # (wide: loose sleeves and legs, looked into further)
     s = out['shirt']; M_ = M
-    for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at['upperarm' + k], :, 3], M_[man.at['forearm' + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - np.where(inner, .010, .075))      # (nor the inside of it, between his arm and his side)
+    for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at['upperarm' + k], :, 3], M_[man.at['forearm' + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - (np.interp((c - o - far[:, None] * d)[:, 0] * q, (-.03, 0, .03), (.02, .045, .10)) if wide else np.where(inner, .010, .075)))      # (nor the inside of it, between his arm and his side)
     neck = np.hypot(c[:, 0], c[:, 2] + .02); 
     if 'collar' in s: p, v = s['collar']; return keep | (((c - p) @ v > -.022) & (a < .4) & (c[:, 1] > p[1] - .12))      # (all that's above his collar, and a little inside it)
+    if wide: return keep | (c[:, 1] > 1.45) | ((c[:, 1] > 1.355) & ((neck < .10) | (c[:, 2] > 0) & (c[:, 1] > 1.39)) & (a < .4) & (np.abs(c[:, 0]) < .066))
     return keep | (c[:, 1] > 1.40) | ((c[:, 1] > 1.355) & (neck < .10) & (a < .4))
 def outside(man, Q, out):
     """each cloth's faces that look outwards (not a hem's or a front edge's turned-in side, nor the plain part under the overshirt)"""

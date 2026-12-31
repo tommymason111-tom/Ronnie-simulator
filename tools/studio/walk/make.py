@@ -11,7 +11,8 @@ want = {s: c_['roll'] for s, c_ in C['stand']['hang'].items()} if hands else {}
 for _ in range(3 * bool(hands)):      # (this body's own hand sits a little turned on its forearm: the forearm's roll is set so the back of the hand really comes that far round, standing)
     m = wear(g, solve(p, C['stand']), C['stand']['breath'], hands)[0]
     for s, q in (('L', 1), ('R', -1)): d = want[s] - back(m, s.lower(), q); [c['hang'][s].__setitem__('roll', c['hang'][s]['roll'] + d) for c in C.values()]
-clear(g, p, C, I, hands=hands); SPAN = dict(stand=(0, 480), start=(0, I['start']['n']), walk=(N + 3, 2 * N + 3), stop=(I['stop']['first'], I['stop']['first'] + I['stop']['n'])); GAME = .815      # (the hips above the ankles of the body clips.json's places are written for)
+g['most'] = float(kw.get('most', 90)); clear(g, p, C, I, hands=hands);      # (--most=3: no arm moved out by more than that, degrees, whatever it touches)
+SPAN = dict(stand=(0, 480), start=(0, I['start']['n']), walk=(N + 3, 2 * N + 3), stop=(I['stop']['first'], I['stop']['first'] + I['stop']['n'])); GAME = .815      # (the hips above the ankles of the body clips.json's places are written for)
 OUTB = {}; R = {}; T = {}
 for k, c in C.items():
     r = R[k] = solve(p, c); M = OUTB[k] = wear(g, r, c['breath'], hands); a, b = SPAN[k]; M[a:b + (k in ('start', 'stop'))].astype('<f4').tofile(f'{out}/{k}.f32'); q = {x: r[x][a:b + 1 if k != 'stand' else b] for x in ('pelvis', 'chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR', 'handL', 'handR', 'footL', 'footR', 'toeL', 'toeR')}

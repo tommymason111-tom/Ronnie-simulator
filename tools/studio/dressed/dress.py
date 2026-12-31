@@ -1,8 +1,7 @@
 # TOMMY'S OWN CLOTHES ON HIS NEW BODY: python3 dress.py <body.glb> <work folder>
-# The original model's overshirt, T-shirt and shorts (assets/tommy.glb), the same cloth and the same picture, at the size the game shows them on him: within a centimetre of its outline, front, side
-# and back (SHAPE, TEE and OLD hold it). The overshirt's chest, shoulders, back and collar are the original's own cloth, settled on him (cloth.py). Below his arms it's one even piece on that outline,
-# with a clean hem and front edges, and the sleeves are set in at the shoulder, to a clean cuff: overshirt(). The original's picture is laid on both place by place. Everything here is worked out
-# once: what's written is a still shape and how it follows his bones.
+# Bigger than him and hanging loose (the owner, 2026-12-31: his body stays slim, "his clothes should be bigger ... like the picture"). The overshirt is sewn new, from its own flat pieces, in a
+# woven check: loose.py. The T-shirt and the shorts are the original model's (assets/tommy.glb), the same cloth and the same picture, let out: the T-shirt as wide as TEE, straight down; the
+# shorts the original's own size (OLD), each leg let out round his thigh (LEGS_WIDE). Everything here is worked out once: what's written is a still shape and how it follows his bones.
 from cloth import *
 import json, pickle
 import importlib.util as iu; _s = iu.spec_from_file_location("rig_clothes", HERE + "/../../rig/body/clothes.py"); K = iu.module_from_spec(_s); _s.loader.exec_module(K)
@@ -53,15 +52,13 @@ def outline_old(O):
         for j, a in enumerate(AN): d = V3(np.sin(a), np.cos(a), 0)[:2]; den = d[0] * e[:, 1] - d[1] * e[:, 0]; den = np.where(np.abs(den) < 1e-12, 1e-12, den); t = (h[:, 0] * e[:, 1] - h[:, 1] * e[:, 0]) / den; u = (h[:, 0] * d[1] - h[:, 1] * d[0]) / den; R[i, j] = t[(u >= -1e-6) & (u <= 1 + 1e-6)].max()
     return smoothed(R, 2, 5)
 #   height, half as wide, forwards, back: how the clothes hang on him
-#   (the game's own model as he stands in it, assets/tommy.glb with his arms down: every width within a centimetre)
-SHAPE = np.array([[.84, .180, .150, -.121], [.92, .174, .147, -.127], [1.00, .168, .142, -.121], [1.08, .158, .139, -.117], [1.17, .163, .136, -.115], [1.22, .167, .132, -.117]])
-TEE = np.array([[.84, .184, .155, -.103], [.88, .190, .152, -.109], [.92, .178, .149, -.112], [1.00, .162, .144, -.112], [1.08, .152, .137, -.108], [1.17, .157, .130, -.107], [1.22, .160, .126, -.109]])
-def outline_new(shape=SHAPE, n=2.35):
+TEE = np.array([[.84, .190, .156, -.132], [.88, .189, .154, -.133], [.92, .187, .152, -.133], [1.00, .177, .146, -.128], [1.08, .168, .141, -.117], [1.17, .163, .134, -.112], [1.22, .163, .128, -.110]])
+def outline_new(shape, n=2.35):
     from scipy.interpolate import PchipInterpolator as Pc
     a, f, b = (Pc(shape[:, 0], shape[:, i])(YS)[:, None] for i in (1, 2, 3)); s, c = np.sin(AN)[None], np.cos(AN)[None]; d = np.where(c > 0, f, -b); mid = 0; return smoothed((np.abs(s / a) ** n + np.abs(c / d) ** n) ** (-1 / n), 1, 3)
 class Trunk:
     """from the original's outline to the new one, along the cloth: the same distance along it from the middle of his front, and from the middle of his back"""
-    def __init__(s, O, shape=SHAPE):
+    def __init__(s, O, shape):
         s.old, s.new = outline_old(O), outline_new(shape); s.so, s.sn = s.along(s.old), s.along(s.new); s.TEE = 1.
     def along(s, R):
         """how far round from the middle of the front, each way (- to his right)"""
@@ -115,12 +112,6 @@ def rims(F, n):
 def outer(m, at, keep=None, k=.0):
     """without the faces that look inwards (hems and edges turned in: a second layer that shows through the first). at: the middle each face should look away from"""
     f = m['P'][m['F']]; c = f.mean(1); n = unit(np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])); on = (n * unit(c - at(c))).sum(1) > k; on = on if keep is None else on | keep(c); q = take(m, on); l = skin.pieces(len(q['P']), q['F'])[q['F'][:, 0]]; q = take(q, l == np.argmax(np.bincount(l))); print('  %d turned-in faces left out' % (len(on) - len(q['F']))); return dict(m, **q)
-def trimmed(s):
-    """the overshirt's front edges and its hem cut clean, just inside where the cloth is turned in"""
-    big = lambda k: (lambda l: take(k, l == np.argmax(np.bincount(l))))(skin.pieces(len(k['P']), k['F'])[k['F'][:, 0]]); P = s['P']; x, y, z = P[:, 0] - CX, P[:, 1], P[:, 2]; from scipy.ndimage import gaussian_filter1d; a = np.arctan2(x, z); g = np.linspace(-np.pi, np.pi, 145); L = np.array([min([1.] + y[(np.abs((a - u + np.pi) % (2 * np.pi) - np.pi) < .045) & (y < 1.) & (np.abs(x) < .24)].tolist()) for u in g]); has = (L < .99).astype(float); ok = np.where(has > 0)[0]; mid = np.where((has == 0) & (np.abs(g) < 1.2))[0]; L[mid[0] - 4:mid[0]] = L[mid[0] - 5]; L[mid[-1] + 1:mid[-1] + 5] = L[mid[-1] + 5]; L = gaussian_filter1d(L * has, 2., mode='wrap') / np.maximum(gaussian_filter1d(has, 2., mode='wrap'), 1e-6); L = np.interp(g, g[has > 0], L[has > 0]); f = np.where((y < 1.) & (np.abs(x) < .26), y - np.interp(a, g, L) - .0065, .1); s, f = split(s, f, .12); s = take(s, f[s['F']].sum(1) > 0)
-    for q, top in ((1, 1.350), (-1, 1.362)):
-        P = s['P']; x, y, z = (P[:, 0] - CX) * q, P[:, 1], P[:, 2]; g = np.arange(.91, 1.40, .006); on = (z > .02) & (x < .2) & (x > .012); E = np.array([x[on & (np.abs(y - u) < .011)].min() if (on & (np.abs(y - u) < .011)).any() else np.nan for u in g]); E = np.interp(g, g[~np.isnan(E)], E[~np.isnan(E)]); E = gaussian_filter1d(E, 4.); f = np.where((z > .0) & (x < .2) & (x > .0), x - np.interp(y, g, E) - .0050 + .02 * ease((y - top) / .02), .1); s, f = split(s, f, .12); s = take(s, f[s['F']].sum(1) > 0)
-    n = len(s['F']); s = big(s); print('overshirt trimmed: %d turned-in faces gone' % (n - len(s['F']))); return s
 def filled(s, most=14):
     """small tears in it closed"""
     F = s['F']; u, c = skin.edge_count(F); S = {tuple(e) for e in u[c == 1].tolist()}; nx = {}; uv = {}
@@ -140,18 +131,7 @@ def own_tee(t, pic):
     """the T-shirt that shows: its sides trimmed back a little (the overshirt's shadow is printed along them), a clean neckline, nothing printed on it but itself"""
     big = lambda k: (lambda l: take(k, l == np.argmax(np.bincount(l))))(skin.pieces(len(k['P']), k['F'])[k['F'][:, 0]]); c = pic.of(t); k = big(take(t, ~(c[:, 0] > c[:, 2] * 1.22))); P = k['P']; r = rims(k['F'], len(P)); lows = {i: P[r == i, 1].mean() for i in set(r) - {-1} if (r == i).sum() > 40}; hem = min(lows, key=lows.get); top = (P[:, 1] > 1.374) & (np.abs(P[:, 0] - .012) < .046); e = (r >= 0) & np.isin(r, list(lows)) & (r != hem) & ~top; d = cKDTree(P[e]).query(P)[0]
     yn = np.median(P[(r >= 0) & top, 1]); f = np.minimum(d - .0055, np.interp(np.abs(P[:, 0] - .012), [0, .03, .06], [yn - .003, yn - .001, yn + .008]) - P[:, 1]); k, f = split(k, f, .1); k = big(take(k, f[k['F']].sum(1) > 0)); c = pic.of(k); off = (c.min(1) < 150) | (c[:, 0] > 1.08 * c[:, 2]); i = np.argmin(np.linalg.norm(k['P'][k['F']].mean(1) - [.02, 1.02, .16], axis=1)); k['white'] = k['uv'][i].mean(0); k['neck'] = yn; k['uv'] = np.where(off[:, None, None], k['white'], k['uv']); print('T-shirt: %d faces with something else printed on them; its neck %.3f up' % (off.sum(), yn)); k = outer(k, lambda c: np.c_[c[:, 0] * .5, c[:, 1], c[:, 2] * 0 - .0]); return k
-def own_pieces(O, pic):
-    """the three garments made ready: no lining with his arm printed on it, straight cuffs, the skin at the T-shirt's neck gone, no pale line down the overshirt's front edges"""
-    s, t = K.unlined(O['shirt']), O['tee']; tee = own_tee(t, pic)
-    for q in (1, -1):      # (each cuff cut straight, just inside its frayed edge)
-        r = rim(s['F'], len(s['P'])) & ((s['P'][:, 0] - CX) * q > .29); e = s['P'][r]; g = np.c_[np.ones(len(e)), e[:, 1] - 1.335, e[:, 2] + .03]; v = (e[:, 0] - CX) * q; w = np.linalg.lstsq(g, v, rcond=None)[0]
-        for _ in range(8): d = v - g @ w; h = 1 / (np.abs(d) + .003); w = np.linalg.lstsq(g * h[:, None], v * h, rcond=None)[0]
-        print('cuff', q, 'reaches %.3f, slant %.2f %.2f, frayed by %.1f mm' % (w[0], w[1], w[2], 1000 * np.abs(v - g @ w).max())); P = s['P']; f = w[0] + w[1] * (P[:, 1] - 1.335) + w[2] * (P[:, 2] + .03) - .007 - (P[:, 0] - CX) * q; f = np.where(((P[:, 0] - CX) * q > .26) & (P[:, 1] > 1.17), f, 1.); s, f = split(s, f, .1); s = take(s, f[s['F']].sum(1) > 0)
-    l = skin.pieces(len(s['P']), s['F'])[s['F'][:, 0]]; s = take(s, l == np.argmax(np.bincount(l))); s = filled(trimmed(outer(s, lambda c: np.c_[np.clip(c[:, 0], -.10, .10), c[:, 1] * 1., c[:, 2] * 0 - .01], keep=lambda c: (c[:, 1] > 1.22) | (c[:, 2] < .02), k=-.05))); c = pic.of(s); mid = s['P'][s['F']].mean(1); r = rim(s['F'], len(s['P'])); A = around(s['F'], len(r)); near = r.astype(float)
-    for _ in range(3): near = np.maximum(near, (A @ near > 0).astype(float))
-    pale = (c[:, 2] > c[:, 0] * .95) & (c[:, 1] > 95) & (mid[:, 2] > .0) & (np.abs(mid[:, 0]) < .15) & (near[s['F']].min(1) > 0); skin_ = ((c[:, 0] > 1.3 * c[:, 1]) & (c[:, 1] > c[:, 2] * 1.04)) | ((np.abs(mid[:, 0]) > .28) & (c[:, 1] > c[:, 2] * .97) & (c[:, 0] > 1.12 * c[:, 1])); print('overshirt: faces with the T-shirt or his skin printed on them', pale.sum(), skin_.sum()); grey = np.array([(lambda t: ((t[:, 0] - t[:, 1] < 12) & (t.max(1) < 205)).mean())(pic.tri(q)) for q in s['uv']]) > .55; button = (mid[:, 2] > .03) & (np.abs(mid[:, 0]) < .13) & (mid[:, 1] < 1.32); s['pale'] = (grey | (pale & (c[:, 2] > c[:, 0]))) & ~button; print('grey or pale faces', s['pale'].sum()); return borrow(s, skin_ | s['pale'], pic), tee
 # ---------------------------------------------------------------- the overshirt, made as a real one is
-def fitted(X, y, k, ridge=1e-7): A = X * k[:, None]; return np.linalg.solve(A.T @ X + ridge * k.sum() * np.eye(X.shape[1]), A.T @ y)      # (a smooth surface through what's near)
 def turned_in(k, x, W, w, deep=.010, below=1.318):
     """front edges, hem and cuffs turned in, so the cloth has a thickness; what's turned in wears the picture beside it"""
     F = k['F']; n = len(x); N = skin.normals(x, F); u, c = skin.edge_count(F); S = {tuple(e) for e in u[c == 1].tolist()}; D = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]; own = np.tile(np.arange(len(F)), 3); g = np.array([tuple(sorted(d)) in S and max(x[d[0], 1], x[d[1], 1]) < below for d in D.tolist()]); e, own = D[g], own[g]; v = np.unique(e); at = {int(a): i for i, a in enumerate(v)}; o = np.zeros((n, 3)); t = unit(x[e[:, 1]] - x[e[:, 0]]); q = np.cross(N[e].mean(1), t); [np.add.at(o, e[:, i], q) for i in (0, 1)]; into = unit(o[v]); g = Solid(x, F, k=4); p = x[v] + into * deep; h, nn, _ = g.near(p); R = [x[v] - N[v] * .0016, p - nn * (h + .0030)[:, None]]; m = len(v); ix = lambda a, r: a if r == 0 else n + (r - 1) * m + at[int(a)]; Fn, Un, Sn = [], [], []
@@ -161,7 +141,6 @@ def turned_in(k, x, W, w, deep=.010, below=1.318):
             for T in ((ix(b, r), ix(a, r), ix(a, r + 1)), (ix(b, r), ix(a, r + 1), ix(b, r + 1))):
                 pl = np.array([x[c_] + into[at[c_]] * (0, .002, deep)[z] for c_, z in (((b, r), (a, r), (a, r + 1)) if len(Fn) % 2 == 0 else ((b, r), (a, r + 1), (b, r + 1)))]); st = (pl - A[0]) @ E.T; Fn.append(T); [l.append(z[f][0] + st @ np.stack([z[f][1] - z[f][0], z[f][2] - z[f][0]])) for l, z in ((Un, k['uv']), (Sn, k['sv']))]
     h = mesh(np.r_[x, R[0], R[1]], np.array(Fn), np.array(Un), tag='hem'); return dict(k, P=np.r_[k['P'], k['P'][v], k['P'][v]], F=np.r_[F, h['F']], uv=np.r_[k['uv'], h['uv']], col=np.r_[k['col'], h['col']], tag=np.r_[k['tag'], h['tag']], sv=np.r_[k['sv'], np.array(Sn)], of=np.r_[np.arange(n), v, v]), h['P'], np.r_[W, W[v], W[v]], np.r_[w, w[v], w[v]]
-XA, YB, YU, LIFT = .155, 1.200, 1.245, .015; FRONT, BACK = ((1.20, 1.25, 1.35, 1.42), (.92, .90, .82, .92)), ((1.20, 1.25, 1.35, 1.42), (.90, .86, .86, .92))      # (where the sleeves are set in; where the piece below his arms starts, and how high it goes under them; how much thinner through the chest the game stands him than the file has him)
 def lined(k, x, W, w):
     """a dark lining across each sleeve, a little way up it round his arm, so nobody sees up it"""
     for ring, c in k['lining']: n = len(x); r = np.array(ring); m = len(r); p = c + (x[r] - c) * k.get('lining_in', .985); F = np.array([(n + i, n + (i + 1) % m, n + m) for i in range(m)]); h = mesh(np.r_[x, p, [c]], F, None, tag='hem'); near = W[r].mean(0); k = dict(k, P=np.r_[k['P'], p, [c]], F=np.r_[k['F'], h['F']], uv=np.r_[k['uv'], h['uv']], col=np.r_[k['col'], h['col']], tag=np.r_[k['tag'], h['tag']], sv=np.r_[k['sv'], np.tile(k['dark'], (m, 3, 1))], of=np.r_[k['of'], r, r[:1]]); x = h['P']; W = np.r_[W, W[r], [near]]; w = np.r_[w, np.ones(m + 1)]
@@ -183,10 +162,6 @@ class Sheets:      # (pieces of picture put together on one, a little apart)
         """a piece w by h metres: paint(across, down) gives its colours. -> where its corner is, metres"""
         W, H = int(w * s.dots) + 16, int(h * s.dots) + 16; u, v = np.meshgrid(np.clip((np.arange(W) + .5 - 8) / s.dots, 0, w), np.clip((np.arange(H) + .5 - 8) / s.dots, 0, h)); s.im.append((s.at, paint(u.ravel(), v.ravel()).reshape(H, W, 3))); y = s.at + 8; s.at += H; return np.array([8 / s.dots, y / s.dots])
     def whole(s): W = max(i.shape[1] for _, i in s.im); o = np.full((s.at, W, 3), 200.); [o.__setitem__((slice(y, y + i.shape[0]), slice(0, i.shape[1])), i) for y, i in s.im]; return o.clip(0, 255).astype(np.uint8)
-def chest(k, folk, under):
-    """what's kept of the original's own overshirt: its chest, shoulders, back and collar, as far as the sleeves and down to under the arms. (the piece, where it goes, its place in the file)"""
-    s = dict(k, P=k['P'] - [CX, 0, 0], W=None); s, f = split(s, XA - np.abs(s['P'][:, 0]), .15); s = take(s, f[s['F']].sum(1) > 0); s, f = split(s, np.where(np.abs(s['P'][:, 0]) < .3, s['P'][:, 1] - YB, 1), 0.); s = take(s, f[s['F']].sum(1) > 0); l = skin.pieces(len(s['P']), s['F'])[s['F'][:, 0]]; s = take(s, l == np.argmax(np.bincount(l))); P = s['P']; n = len(P); x = np.abs(P[:, 0]); G = P.copy(); G[:, 2] = (P[:, 2] + .02) * np.where(P[:, 2] > -.02, np.interp(P[:, 1], *FRONT), np.interp(P[:, 1], *BACK)) - .02; e = rim(s['F'], n); G = evened(G, s['F'], 14, ease((x - .06) / .05) * (P[:, 1] < 1.44)); neck = np.hypot(P[:, 0], P[:, 2] + .02) < .10
-    G = settle_plain(s, G, lambda q: [folk.trunk.hit(q, ~neck, .009), folk.trunk.hit(q, neck, .002), under.hit(q, q[:, 1] < 1.37, .005)], 600., bend=.010, lo=.9, hi=1.08, times=80); G[:, 1] += LIFT * ease((np.abs(G[:, 0]) - .055) / .05) * ease((G[:, 1] - 1.33) / .07); return s, G, P
 def sleeve(L, b, under, middle, o, e, folk, cuff, size, src, colour, along=10):
     """a sleeve from an armhole down to a clean cuff, hanging round his arm.
     L: the armhole's points in order (over the shoulder to the back, then under the arm, `under` the middle of that); b: 1 his left, -1 his right; middle: the armhole's; o, e: his shoulder and elbow; cuff: how high it ends;
@@ -209,80 +184,6 @@ def sewn(q, ring, at, o):
     for r in range(along):
         for j in range(n): a, b, c, d = (mid[j], L[r]), (mid[j + 1], L[r]), (mid[j + 1], L[r + 1]), (mid[j], L[r + 1]); F += [(ix(r, j), ix(r, j + 1), ix(r + 1, j + 1)), (ix(r, j), ix(r + 1, j + 1), ix(r + 1, j))]; V += [np.array((a, b, c)) + o, np.array((a, c, d)) + o]
     return F, V, np.repeat(ease((np.arange(1, along + 1) / along - .05) / .65), n)
-def overshirt(k, T, man, M, folk, under, pic, cuff, cols=76, rows=13, along=10, dots=1700.):
-    """the overshirt: the original's chest and collar; one even piece below his arms, on the outline the game shows; sleeves set in at the shoulder and hanging to a clean cuff. The original's picture lies on it place by place, its checks at their own size"""
-    top, G, P0 = chest(k, folk, under); n = len(G); u, c = skin.edge_count(top['F']); e = u[c == 1]; lo, ho = np.abs(P0[:, 1] - YB) < 1e-7, np.abs(np.abs(P0[:, 0]) - XA) < 1e-7; el = e[lo[e].all(1)]; q = np.sign(P0[:, 0]); ends = np.bincount(el.ravel(), minlength=n) == 1; z = P0[:, 2]; front = {b: next(i for i in np.where(ends & (q == b) & (z > 0) & ~ho)[0]) for b in (1, -1)}; fr = {b: path(el.tolist(), front[b]) for b in (1, -1)}; bk = path(el.tolist(), next(i for i in np.where(ends & (q == -1) & (z < 0) & ho)[0])); arm = {b: path(e[(ho & (q == b))[e].all(1)].tolist(), fr[b][-1]) for b in (1, -1)}; assert arm[1][-1] == bk[-1] and arm[-1][-1] == bk[0], 'the armholes do not meet the back'
-    D = np.zeros((n, 3)); on = np.zeros(n, bool)
-    for b in (1, -1):      # (each armhole an even curve, the cloth beside it with it)
-        i = np.array(arm[b]); q_ = G[i].copy(); l_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P0[i], axis=0), axis=1))]
-        for h_ in range(len(i)): K_ = np.exp(-((l_ - l_[h_]) / .030) ** 2 / 2); q_[h_] = fitted(np.c_[np.ones(len(l_)), l_ - l_[h_], (l_ - l_[h_]) ** 2], G[i], K_)[0]
-        D[i[1:-1]] = (q_ - G[i])[1:-1]; on[i] = 1
-    for b in (1, -1):      # (and each front edge, from his collar down)
-        i = np.array(path(e[~(lo | ho)[e].any(1) | np.isin(e, fr[b][0]).any(1) & ~lo[e].all(1)].tolist(), fr[b][0])); i = i[: int(np.argmax(G[i, 1] > 1.37)) or len(i)]; y_ = G[i, 1]; f_ = 1 - ease((y_ - 1.31) / .05); q_ = G[i].copy()
-        for h_ in range(len(i)): K_ = np.exp(-((y_ - y_[h_]) / .045) ** 2 / 2); q_[h_] = fitted(np.c_[np.ones(len(y_)), y_ - y_[h_]], G[i], K_)[0]
-        q_[:, 1] = y_; D[i] = (q_ - G[i]) * f_[:, None]; on[i] = 1; print('front edge', b, 'evened by at most %.0f mm over %d points' % (1000 * np.linalg.norm(D[i], axis=1).max(), len(i)))
-    As = around(top['F'], n); E_ = D.copy()
-    for _ in range(10): E_ = np.where(on[:, None], D, .93 * (As @ E_))
-    G = G + E_
-    ang = lambda p: np.arctan2(p[..., 0], p[..., 2]); new = lambda y, a: T.look(T.new, np.clip(y, Y0, Y1), (a + np.pi) % (2 * np.pi) - np.pi)
-    # under each arm: new points from the chest round to the back, a little higher in the middle
-    X = [G]; count = n; arc = {}; m_ = 13
-    for b in (1, -1):
-        i, j = fr[b][-1], (bk[-1] if b > 0 else bk[0]); a0, a1 = ang(G[i]), ang(G[j]); a1 = a1 if a1 * b > 0 else a1 + 2 * np.pi * b; t = np.linspace(0, 1, m_ + 2)[1:-1]; a = a0 + (a1 - a0) * t; ri, rj = np.hypot(*G[i, [0, 2]]) - new(YB, a0), np.hypot(*G[j, [0, 2]]) - new(YB, a1); r = new(np.full(m_, YB), a) + ri * (1 - ease(t / .3)) + rj * ease((t - .7) / .3); y = YB + (YU - YB) * np.sin(np.pi * t) ** .7; X.append(np.c_[np.sin(a) * r, y, np.cos(a) * r]); arc[b] = list(range(count, count + m_)); count += m_
-    ch = np.array(fr[-1] + arc[-1] + bk + arc[1][::-1] + fr[1][::-1]); X = np.concatenate(X); C = X[ch]; ca = np.unwrap(ang(C)); ca = ca if ca[-1] < ca[0] else ca - 0; nr = len(ch)
-    # the piece below: its front edges and its hem as the original's, moved with the cloth
-    F0, Pk = k['F'], k['P'] - [CX, 0, 0]; R_ = rim(F0, len(Pk)); ak, sk, out, Hk, Hn = T.where(k['P']); e_ = {b: np.where(R_ & (ak * b > 0) & (np.abs(ak) < 1.1) & (Pk[:, 1] > .96) & (Pk[:, 1] < 1.26) & (Pk[:, 2] > .05))[0] for b in (1, -1)}; hm = np.where(R_ & (Pk[:, 1] < .99) & (np.abs(Pk[:, 0]) < .27) & (sk > .13))[0]
-    def new_angle(sn, y, b):      # (the angle that far round the new outline from the front)
-        lo_, hi_ = np.zeros(np.shape(sn)), np.full(np.shape(sn), np.pi)
-        for _ in range(30): m = (lo_ + hi_) / 2; v = np.abs(T.look(T.sn, np.clip(y, Y0, Y1), m * b)); lo_, hi_ = np.where(v < sn, m, lo_), np.where(v < sn, hi_, m)
-        return lo_ * b
-    line = lambda xs, ys, at, wide: np.array([fitted(np.c_[np.ones(len(xs)), xs - h], ys, np.exp(-((xs - h) / wide) ** 2 / 2) + 1e-6)[0] for h in np.ravel(at)]).reshape(np.shape(at)); yy = np.linspace(.88, YB, 40); ea = {b: new_angle(T.strip(line(Pk[e_[b], 1], sk[e_[b]], yy, .07)), yy, b) for b in (1, -1)}; fade = lambda y, w=.07: np.exp(-(np.maximum(YB - y, 0) / w) ** 2); edge = lambda b, y: np.interp(y, yy, ea[b]) + (ang(G[fr[b][0]]) - ea[b][-1]) * fade(y)
-    hs = np.where(sk[hm] < T.side(k['P'][hm]), T.strip(sk[hm]), Hn[hm] - (Hk[hm] - sk[hm])) * np.sign(ak[hm]); ha = np.array([new_angle(np.array(abs(v)), np.array(.92), np.sign(v)) for v in hs]); hx = np.r_[ha - 2 * np.pi, ha, ha + 2 * np.pi]; hy = np.tile(Pk[hm, 1], 3); hem = lambda a: line(hx, hy, a, .16)
-    tt = np.linspace(0, 1, cols + 1); span = lambda y: (edge(-1, y), edge(1, y) - 2 * np.pi); tc = (ca - ca[0]) / (ca[-1] - ca[0]); tc = np.maximum.accumulate(tc + np.arange(nr) * 1e-9); ah = -.6 - tt * (2 * np.pi - 1.2)
-    for _ in range(4): h = hem(ah); a0, a1 = span(h); ah = a0 + tt * (a1 - a0)
-    yc = np.interp(tt, tc, C[:, 1]); v = ((np.arange(rows) + 1) / rows); Y = yc - .010 + (h - yc + .010) * ((v[:, None] - v[0]) / (1 - v[0])); a0, a1 = span(Y); A = a0 + tt * (a1 - a0); up = A * 0 + np.interp(tt, tc, ca); g_ = np.exp(-((yc - Y) / .05) ** 2); A = A * (1 - g_) + up * g_; R = new(Y, A); off = np.interp(tt, tc, np.hypot(C[:, 0], C[:, 2])) - new(np.full(cols + 1, YB), np.interp(tt, tc, ca)); R = R + off * np.exp(-((yc - Y) / .04) ** 2)
-    R0 = R.copy()
-    for _ in range(6):      # (over him and his T-shirt, evenly)
-        p = np.stack([R * np.sin(A), Y, R * np.cos(A)], -1).reshape(-1, 3); D = np.max([np.where((q_ := o_.near(p))[2] < .035, np.clip(m_ - q_[0], 0, .010), 0) for o_, m_ in ((folk.trunk, .009), (under, .005))], 0).reshape(R.shape); Z = D.copy()
-        for _ in range(16): z_ = np.pad(Z, 1, 'edge'); Z = np.maximum(D, (z_[:-2, 1:-1] + z_[2:, 1:-1] + z_[1:-1, :-2] + z_[1:-1, 2:]) / 4)
-        R = R + Z
-    print('below his arms: angles', A[:, 0].round(2)[[0, -1]], A[:, -1].round(2)[[0, -1]], 'pushed out at most %.0f mm' % (1000 * (R - R0).max()), 'half width', [round(100 * float(np.abs(R[i] * np.sin(A[i])).max()), 1) for i in range(rows)], 'front/back', [(round(100 * float((R[i] * np.cos(A[i])).max()), 1), round(100 * float((R[i] * np.cos(A[i])).min()), 1)) for i in range(rows)])
-    B = np.stack([R * np.sin(A), Y, R * np.cos(A)], -1); nb = len(X); at = lambda i, j: nb + i * (cols + 1) + j; Fo, St = [], []; i = j = 0
-    top_ = np.stack([np.interp(tt, tc, C[:, c_]) for c_ in range(3)], -1); full = np.concatenate([top_[None], B]); V = np.r_[0, np.cumsum(np.linalg.norm(np.diff(full, axis=0), axis=2).mean(1))]; L = np.linalg.norm(np.diff(B[rows // 2], axis=0), axis=1).sum(); sh = Sheets(dots)
-    # its picture: how far round the cloth each place is, and the original's own cloth that far round from its front, or from its back
-    ga = np.concatenate([np.interp(tt, tc, ca)[None], A]); gy = full[..., 1]; wr = (ga + np.pi) % (2 * np.pi) - np.pi; sg = np.abs(T.look(T.sn, np.clip(gy, Y0, Y1), wr)); Hg = np.abs(T.look(T.sn, np.clip(gy, Y0, Y1), np.sign(wr) * np.pi * .99999)); Hf = np.abs(T.look(T.so, np.clip(gy, Y0, Y1), np.sign(wr) * np.pi * .99999)); e105 = .105 * T.TEE; fro = np.where(sg < e105, sg / T.TEE, sg - e105 + .105); bac = Hf - (Hg - sg); isf = np.cos(wr) * T.look(T.new, np.clip(gy, Y0, Y1), wr) > -.012
-    own = lambda i: sk_top[i]; at_, sk_top, _, _, _ = T.where(top['P'] + [CX, 0, 0]); cs = np.array([sk_top[i] if i < n else np.nan for i in ch]); cf = np.array([i < n for i in ch]); fix = np.where(cf, cs, 0); fg = np.interp(tc, tt, np.where(isf[0], fro[0], bac[0])); dl = np.interp(tt, tc[cf], (cs - fg)[cf]); fall = np.exp(-((gy[0] - gy) / .06) ** 2); fro, bac = fro + dl * fall * isf[0], bac + dl * fall * ~isf[0]
-    trunk = np.where((np.abs(Pk[F0][:, :, 0]).max(1) < .262))[0]
-    ta, ty = np.linspace(-np.pi, np.pi, 361), np.linspace(.88, 1.26, 77); Rt = rays(Pk, F0[trunk], ta[:-1], np.repeat(ty[:, None], 360, 1), V3(0, 0, 0)); ro = T.look(T.old, np.clip(np.repeat(ty[:, None], 360, 1), Y0, Y1), np.repeat(ta[None, :-1], 77, 0)); low = np.where(np.isnan(Rt[:30]), ty[:30, None], 0).max(0) + .008; low = np.array([np.take(low, range(q - 4, q + 5), mode='wrap').max() for q in range(361)]); Rt = np.where(np.isnan(Rt) | (np.abs(Rt - ro) > .03), ro, Rt); Rt = np.c_[Rt, Rt[:, :1]]
-    def file_at(s_, y, b):      # (the file's place: the ray at the angle that far round its outline)
-        lo_, hi_ = np.zeros(len(s_)), np.full(len(s_), np.pi)
-        for _ in range(26): m = (lo_ + hi_) / 2; v_ = np.abs(T.look(T.so, np.clip(y, Y0, Y1), m * b)); lo_, hi_ = np.where(v_ < s_, m, lo_), np.where(v_ < s_, hi_, m)
-        l_ = np.interp(lo_ * b, ta, low); y = np.where(y < l_, 2 * l_ - y, y); r = grid_at(Rt[..., None], (y - ty[0]) / (ty[1] - ty[0]), (lo_ * b + np.pi) / (2 * np.pi) * 360)[:, 0]; return np.c_[np.sin(lo_) * b * r + CX, y, np.cos(lo_) * r]
-    lft = ga > -np.pi; Hs = lambda y, b: np.abs(T.look(T.so, np.clip(y, Y0, Y1), b * np.pi * .99999)); mid_ = lambda d: np.where(lft, d - Hs(gy, -1), Hs(gy, 1) - d)      # (measured from the middle of his back, so it runs on across it)
-    def paint(u_, v_): i_, j_ = np.interp(v_, V, np.arange(rows + 1)), u_ / L * cols; q_ = grid_at(np.stack([mid_(fro), mid_(bac), gy, isf.astype(float)], -1), i_, j_); m = np.where(q_[:, 3] > .5, q_[:, 0], q_[:, 1]); b = np.where(m < 0, -1, 1); return colours(pic, k, trunk, file_at(Hs(q_[:, 2], b) - np.abs(m), q_[:, 2], b))
-    o1 = sh.add(L, V[-1], paint); i = j = 0; ts = tc * L; tg = tt * L
-    while i < nr - 1 or j < cols:
-        if j == cols or (i < nr - 1 and tc[i + 1] < tt[j + 1]): Fo.append((ch[i], ch[i + 1], at(0, j))); St.append(((ts[i], 0), (ts[i + 1], 0), (tg[j], V[1]))); i += 1
-        else: Fo.append((ch[i], at(0, j + 1), at(0, j))); St.append(((ts[i], 0), (tg[j + 1], V[1]), (tg[j], V[1]))); j += 1
-    for i in range(rows - 1):
-        for j in range(cols): a_, b_, c_, d_ = (tg[j], V[i + 1]), (tg[j + 1], V[i + 1]), (tg[j + 1], V[i + 2]), (tg[j], V[i + 2]); Fo += [(at(i, j), at(i, j + 1), at(i + 1, j + 1)), (at(i, j), at(i + 1, j + 1), at(i + 1, j))]; St += [(a_, b_, c_), (a_, c_, d_)]
-    X = np.r_[X, B.reshape(-1, 3)]; w = np.zeros(len(X)); body_n = len(Fo); St = [np.array(z_) + o1 for z_ in St]
-    def flat(p, b, i):      # (in front of his armpit and behind it the cloth is his chest's, not the sleeve's: which points, and where that is in the file)
-        a = np.arctan2(p[:, 0], p[:, 2]); y = np.clip(p[:, 1], Y0, Y1); sg = np.abs(T.look(T.sn, y, a)); e_ = .105 * T.TEE; q_ = np.sign(a); f_ = np.where(sg < e_, sg / T.TEE, sg - e_ + .105); g_ = Hs(y, b) - (np.abs(T.look(T.sn, y, q_ * np.pi * .99999)) - sg); return (p[:, 1] < 1.262) & (p[:, 0] * b < XA + .05) & (i < .62 * along), file_at(np.where(np.cos(a) > 0, f_, g_), np.minimum(p[:, 1], 1.258), q_)
-    # the sleeves, set into the armholes
-    lining = []
-    src = dict(P=Pk, F=F0, y=1.335, z=-.03, low=1.16, armhole=XA, cuff=CUFF_AT, far=.345, round=ROUND)
-    for b, sd in ((1, '_l'), (-1, '_r')):
-        ring = arm[b] + arc[b][::-1]; q_ = sleeve(X[ring], b, len(arm[b]) + len(arc[b]) // 2, V3(b * XA, 1.325, -.02), M[man.at['upperarm' + sd], :, 3], M[man.at['forearm' + sd], :, 3], folk, cuff, (CUFF_OUT, CUFF_IN, CUFF_DEEP, CUFF_BACK), src, lambda p, sl, at, i: np.where((z_ := flat(at, b, i))[0][:, None], colours(pic, k, trunk, z_[1]), colours(pic, k, sl, p + [CX, 0, 0])), along)
-        F_, S_, w_ = sewn(q_, ring, len(X), sh.add(q_['mid'][-1], q_['long'][-1], q_['paint'])); lining.append(([len(X) + (along - 5) * len(ring) + j for j in range(len(ring))], q_['S'][along - 4].mean(0) + q_['d'] * .012)); X = np.r_[X, q_['S'][1:].reshape(-1, 3)]; w = np.r_[w, w_]; Fo += F_; St += S_
-    o3 = sh.add(.01, .01, lambda u_, v_: np.tile([[52., 26., 38.]], (len(u_), 1))) + .005
-    Fo, St = np.array(Fo), np.array(St); g = X[Fo]; nn = np.cross(g[:, 1] - g[:, 0], g[:, 2] - g[:, 0]); m = g.mean(1)
-    for lo_, hi_ in ((0, body_n), (body_n, (body_n + len(Fo)) // 2), ((body_n + len(Fo)) // 2, len(Fo))):      # (every piece the right way out)
-        c_ = m[lo_:hi_].mean(0) * ([0, 1, 0] if lo_ == 0 else 1); turn = np.median(((m[lo_:hi_] - c_) * [1, 0, 1] * nn[lo_:hi_]).sum(1)) < 0
-        if turn: Fo[lo_:hi_] = Fo[lo_:hi_][:, ::-1]; St[lo_:hi_] = St[lo_:hi_][:, ::-1]
-    new_ = mesh(X, Fo, None, tag='body'); new_['tag'][body_n:] = 'sleeve'; print('overshirt made: %d of the original\'s own triangles, %d below his arms, %d in the sleeves; hem %.3f to %.3f up; picture %d by %d' % (len(top['F']), body_n, len(Fo) - body_n, h.min(), h.max(), *sh.whole().shape[1::-1]))
-    return dict(P=X, F=np.r_[top['F'], Fo], uv=np.r_[top['uv'], new_['uv']], col=np.r_[top['col'], new_['col']], tag=np.r_[top['tag'], new_['tag']], W=None, sv=np.r_[np.full((len(top['F']), 3, 2), np.nan), St], img=sh.whole(), img_at=(0., 0., dots), cuts=[(y_, *i_.shape[:2]) for y_, i_ in sh.im], lining=lining, dark=o3), X, w
-CUFF_OUT, CUFF_IN, CUFF_DEEP, CUFF_BACK, CUFF_AT, ROUND = .053, .050, .070, -.004, .338, 1.9      # (the cuff round his arm: out from the bone, in towards him, front and back; how far out the file has a clean cuff; how far round its sleeve's picture is good)
 # ---------------------------------------------------------------- the T-shirt and the shorts
 OLD = np.array([[.50, .92, 1., 1.], [.55, .918, .99, .945], [.65, .90, 1.01, .93], [.75, .865, .93, 1.04], [.82, .857, .97, .88], [.86, .847, .945, .82]])      # (height, and how much of the file's width, front and back the game shows)
 def own_size(s): P = s['P'].copy(); y = P[:, 1]; a, f, b = (np.interp(y, OLD[:, 0], OLD[:, i]) for i in (1, 2, 3)); P[:, 0] = CX + (P[:, 0] - CX) * a; g = ease((P[:, 2] + .02) / .04); P[:, 2] *= f * g + b * (1 - g); return dict(s, P=P)
@@ -312,13 +213,16 @@ def rays(P, F, th, Y, c, inner=False):
         if not len(f): continue
         q = np.stack(q, 1); q = q[~np.isnan(q[..., 0])].reshape(-1, 2, 3) - c * [1, 0, 1]; r, y = q @ d, q[..., 1]; t = (Y[:, j, None] - y[:, 0]) / np.where(np.abs(y[:, 1] - y[:, 0]) < 1e-9, 1e-9, y[:, 1] - y[:, 0]); h = r[:, 0] + t * (r[:, 1] - r[:, 0]); ok = (t >= 0) & (t <= 1) & (h > .02); m = np.where(ok, h, 9).min(1) if inner else np.where(ok, h, -1).max(1); R[:, j] = np.where((m > 0) & (m < 9), m, np.nan)
     return R
-def tube(t, x, pic, body, shorts, shirt, neck, dots=800.):
+def tube(t, x, pic, body, shorts, shirt, neck, dots=800., shape=None):
     """the T-shirt made again as one clean piece where the settled one lies: all round him from its hem to a little way up under the overshirt, and his front up to the neck. Its picture is the original's,
     laid on it place by place (plain where the overshirt covered it). body, shorts, shirt: (points, faces) it lies over and under"""
     c = V3(0, 0, -.01); front = np.radians(np.arange(-66, 66.1, 2.75)); back = np.radians(np.linspace(66, 294, 49)[1:-1]); th = np.r_[front, back]; nf, nt = len(front), len(th); wrap = lambda d: (d + np.pi) % (2 * np.pi) - np.pi; F = t['F']; r = rims(F, len(x)); lows = {i: x[r == i, 1].mean() for i in set(r) - {-1} if (r == i).sum() > 40}; e = np.where(r == min(lows, key=lows.get))[0]; a = np.arctan2(x[e, 0], x[e, 2] - c[2]); g = np.exp(-(wrap(a[None] - th[:, None]) / .30) ** 2 / 2); hem = (g * x[e, 1]).sum(1) / g.sum(1) - .001
     low, high = np.array([0, .3, .62, 1.]), np.linspace(0, 1, 32)[1:]; mid = .985; rim_ = r >= 0; good = F[~rim_[F].any(1)]; yn = np.full(nt, neck)
     for it in range(3): Y = np.r_[hem + low[:, None] * (mid - hem), mid + high[:, None] * (yn - mid)]; R = rays(x, good, th, Y, c); xx = np.abs(np.where(np.isnan(R[-1]), .1, R[-1]) * np.sin(th)); lo = np.fmax(np.nan_to_num(rays(*body, th, Y, c)) + .005, np.nan_to_num(rays(*shorts, th, Y, c)) + .0045); xx = np.abs(np.maximum(lo[-1], .05) * np.sin(th)); yn = neck - .010 + .090 - np.sqrt(.090 ** 2 - np.minimum(xx, .050) ** 2) - np.interp(xx, [0, .050, .058, .073], [0, 0, .022, .064])      # (a round neck as the original's: part of a ring 18 cm across, his collar over the rest)
-    hi = rays(*shirt, th, Y, c, True) - .005; floor = np.nan_to_num(rays(*body, th, Y, c)) + .0015; hi = np.where(np.isnan(hi), np.inf, hi); known = ~np.isnan(R); R = np.where(known, R, np.nan); live = np.ones(R.shape, bool); live[4:, nf:] = 0; Z = np.where(known, R, np.where(np.isfinite(hi), np.minimum(lo + .006, hi), lo + .004))
+    hi = rays(*shirt, th, Y, c, True) - .005; floor = np.nan_to_num(rays(*body, th, Y, c)) + .0015; hi = np.where(np.isnan(hi), np.inf, hi); known = ~np.isnan(R); R = np.where(known, R, np.nan)
+    if shape is not None:      # (its sides and its back hang as wide as they're told to)
+        S_ = outline_new(shape); q_ = np.stack([S_ * np.sin(AN) - c[0], S_ * np.cos(AN) - c[2]], -1); pa, pr = np.arctan2(q_[..., 0], q_[..., 1]), np.hypot(q_[..., 0], q_[..., 1]); O_ = np.array([[(lambda o: np.interp(wrap(t_), pa[i_][o], pr[i_][o], period=2 * np.pi))(np.argsort(pa[i_])) for t_ in th] for i_ in np.clip(np.round((Y[:, 0] - Y0) / (Y1 - Y0) * (NY - 1)).astype(int), 0, NY - 1)]); f_ = ease((np.abs(wrap(th)) - .75) / .45)[None] * ease((1.20 - Y) / .12); R = np.where(np.isnan(R), np.where(f_ > 0, O_, np.nan), R * (1 - f_) + O_ * f_); known = ~np.isnan(R)
+    known &= np.isfinite(R); live = np.ones(R.shape, bool); live[4:, nf:] = 0; Z = np.where(known, R, np.where(np.isfinite(hi), np.minimum(lo + .006, hi), lo + .004))
     def nb(Z): w = np.pad(live, 1).astype(float); w[:, 0], w[:, -1] = w[:, -2], w[:, 1]; q = np.pad(np.where(live, Z, 0), 1); q[:, 0], q[:, -1] = q[:, -2], q[:, 1]; s_ = lambda q: q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]; return s_(q) / np.maximum(s_(w), 1)
     for it in range(400): Z = np.where(known & live, Z, nb(Z)); Z = np.minimum(np.maximum(Z, lo), np.maximum(hi, floor))
     for it in range(4): Z = .6 * Z + .4 * nb(Z); Z = np.minimum(np.maximum(Z, lo), np.maximum(hi, floor))
@@ -362,16 +266,23 @@ def follow_shorts(man, Q, m, x):
     for sd in '_l_r'.split('_')[1:]: W[:, man.at['thigh_' + sd]] += W[:, man.at['shin_' + sd]]; W[:, man.at['shin_' + sd]] = 0
     return W      # (they end above his knee, so they go with his thighs alone: what's above a bending knee and goes with the shin swings the other way, into his leg)
 def four(W): i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w /= w.sum(1, keepdims=True); o = np.zeros_like(W); np.put_along_axis(o, i, w, 1); return o
+def wider(x):
+    """the shorts' legs let out all round, most at the hem, so each stands clear of his thigh"""
+    q = np.where(x[:, 0] > 0, 1, -1); d = np.c_[x[:, 0] - q * np.interp(x[:, 1], (.50, .84), (.118, .095)), x[:, 2] - .006]; return x + np.insert(unit(d), 1, 0, 1) * (np.interp(x[:, 1], *LEGS_WIDE) * (.35 + .65 * ease((x[:, 0] * q - .015) / .05)))[:, None]
+LEGS_WIDE = (.50, .60, .72, .85), (.0075, .0065, .0045, 0)
 def dress(body, say=20):
-    man = Man(body); M = man.stand(ARMS_OUT, LEGS_OUT); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); O = K.original(ROOT + '/assets/tommy.glb'); pic = Picture(ROOT + '/assets/tommy.glb'); T, Tt = Trunk(O), Trunk(O, TEE); shirt, tee = own_pieces(O, pic); out = {}
+    man = Man(body); M = man.stand(ARMS_OUT, LEGS_OUT); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); O = K.original(ROOT + '/assets/tommy.glb'); pic = Picture(ROOT + '/assets/tommy.glb'); Tt = Trunk(O, TEE); tee = own_tee(O['tee'], pic); out = {}
     # the shorts: as they were in the game, their legs over his
-    s = own_size(leg_cloth(O['shorts'], pic)); G = s['P'] - [CX, 0, 0]; one = lambda n: np.ones(n, bool); x = settle_plain(s, G, lambda x: [folk.trunk.hit(x, one(len(x)), .005)], 1500.); print('shorts moved by at most %.0f mm' % (1000 * np.linalg.norm(x - G, axis=1).max())); s, x = waist(s, x, folk, WAIST); x = x + np.c_[np.sign(x[:, 0]) * np.interp(x[:, 1], (.50, .56, .66, .80), (.016, .015, .013, 0)) * ease((np.abs(x[:, 0]) - .085) / .07), 0 * x[:, 1:]]; out['shorts'] = dict(s, x=x, W=four(follow_shorts(man, Q, s, x)))
+    s = own_size(leg_cloth(O['shorts'], pic)); G = s['P'] - [CX, 0, 0]; one = lambda n: np.ones(n, bool); x = settle_plain(s, G, lambda x: [folk.trunk.hit(x, one(len(x)), .005)], 1500.); print('shorts moved by at most %.0f mm' % (1000 * np.linalg.norm(x - G, axis=1).max())); s, x = waist(s, x, folk, WAIST); x = x + np.c_[np.sign(x[:, 0]) * np.interp(x[:, 1], (.50, .56, .66, .80), (.016, .015, .013, 0)) * ease((np.abs(x[:, 0]) - .085) / .07), 0 * x[:, 1:]]; x = wider(x); out['shorts'] = dict(s, x=x, W=four(follow_shorts(man, Q, s, x)))
     # the T-shirt
     pants = Solid(x, s['F']); G = tee_guess(tee, Tt); x = settle_plain(tee, G, lambda x: [folk.trunk.hit(x, one(len(x)), .004), pants.hit(x, x[:, 1] < WAIST + .02, .004)], 900.); print('T-shirt moved by at most %.0f mm' % (1000 * np.linalg.norm(x - G, axis=1).max())); tx = x
     # the overshirt
-    under = Solid(tx, tee['F']); T.TEE = .87; k, sx, w = overshirt(shirt, T, man, M, folk, under, pic, CUFF); body_f = k['F'][w[k['F']].max(1) < .4]; q = Q[man.one]; ar = man.W[man.one][:, man.arms].sum(1); tee, x = tube(tee, tx, pic, (q, man.Fw[ar[man.Fw].max(1) < .5]), (out['shorts']['x'], out['shorts']['F']), (sx, body_f), tee['neck']); out['tee'] = dict(tee, x=x, W=four(follow_shirt(man, Q, tee, x, np.zeros(len(x)))))
-    k, hx, hW, w = lined(*turned_in(k, sx, follow_shirt(man, Q, k, sx, w), w)); out['shirt'] = dict(k, x=hx, w=w, W=four(hW)); return man, M, Q, folk, out
-ARMS_OUT, LEGS_OUT, WAIST, CUFF = 0., 3., 1.0, 1.258
+    import loose
+    under = Solid(tx, tee['F']); q = Q[man.one]; ar = man.W[man.one][:, man.arms].sum(1); k, sx, w = loose.overshirt(man, M, folk, under, [(q, man.Fw[ar[man.Fw].max(1) < .5]), (tx, tee['F'])], mesh, turned_in); body_f = k['F'][(w[k['F']].max(1) < .4) & (k['tag'] != 'collar')]; tee, x = tube(tee, tx, pic, (q, man.Fw[ar[man.Fw].max(1) < .5]), (out['shorts']['x'], out['shorts']['F']), (sx, body_f), tee['neck'], shape=TEE); out['tee'] = dict(tee, x=x, W=four(follow_shirt(man, Q, tee, x, np.zeros(len(x)))))
+    k, hx, hW, w = loose.lined(*turned_in(k, sx, follow_shirt(man, Q, k, sx, w, LAP), w, below=9.), mesh)
+    for sd in ('_l', '_r'): on = [i for i, n in enumerate(man.names) if n.endswith(sd) and i in man.arms and not n.startswith('upperarm')]; hW[:, man.at['upperarm' + sd]] += hW[:, on].sum(1); hW[:, on] = 0      # (the sleeves end above his elbow: they go with his upper arms alone)
+    out['shirt'] = dict(k, x=hx, w=w, W=four(hW)); return man, M, Q, folk, out
+ARMS_OUT, LEGS_OUT, WAIST, LAP = 2., 3., 1.0, .40
 def bind(man, M, o):
     """a piece as it's kept in the file: its points as the bones are bound, and which way they face"""
     F = o['F']; N = skin.normals(o['x'], F); A = np.einsum('vb,bij->vij', o['W'], man.full(M))[:, :, :3]; return dict(o, B=man.bare(o['x'], o['W'], M), NB=unit(np.linalg.solve(A, N[..., None])[..., 0]))

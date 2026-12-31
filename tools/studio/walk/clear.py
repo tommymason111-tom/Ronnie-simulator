@@ -34,7 +34,7 @@ def clear(g, p, C, I, gap=.004, hands=None, say=print):
                 else: x = np.interp(np.arange(n), f, need); w = np.exp(-.5 * (np.arange(-30, 31) / 11.) ** 2); x = np.array([x[max(0, j - 12):j + 13].max() for j in range(n)]); a = np.convolve(np.pad(x, 30, mode='edge'), w / w.sum(), 'valid')
                 if k in ('start', 'stop'):      # (it starts, or ends, as the stand has it, and hands over to the walk, or takes over from it, as the walk has it)
                     j = np.arange(n); e = ease(j / I['start']['n']) if k == 'start' else 1 - ease((j - I['stop']['first']) / I['stop']['n']); still = base[s] + (walk[s] - base[s]) * e; a = (still if it == 0 else 0) + np.maximum(a - (still if it == 0 else 0), 0) * ease(4 * e) * ease(4 * (1 - e))
-                out(c, s, a); tot[s] += a
+                a = np.minimum(a, g.get('most', 90.) - tot[s]); out(c, s, a); tot[s] += a
         if k == 'stand': base = {s: tot[s][0] for s in 'LR'}
         if k == 'walk': walk = {s: tot[s][0] for s in 'LR'}
         say(k, 'arms moved out, degrees: left', tot['L'].max().round(1), 'right', tot['R'].max().round(1), '| nearest now, mm', (1000 * v[:, :, 0].min(0)).round(1))
