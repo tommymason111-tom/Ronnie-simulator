@@ -328,7 +328,7 @@ export class Gait {
     return out;
   }
   land(ft) {
-    ft.stance = true; ft.w = 0; ft.px = ft.tx; ft.pz = ft.tz; ft.py = ft.ty; ft.pyaw = ft.tyaw;
+    ft.stance = true; ft.w = 0; ft.up = 0; ft.upF = -1; ft.px = ft.tx; ft.pz = ft.tz; ft.py = ft.ty; ft.pyaw = ft.tyaw;
     // (a running foot near you kicks up a little dust: main.js's puffs)
     const e = Gait.eye; if (Gait.onLand && this.run > 0.45 && e && Math.abs(ft.px - e.x) + Math.abs(ft.pz - e.z) < 16) Gait.onLand(ft.px, this.floorAt(ft.px, ft.pz), ft.pz, this.run + this.spr);
     this.thudV -= (0.05 + 0.3 * this.heavy) * Math.min(1.5, this.vb * 0.6) * this.kH;
@@ -481,7 +481,9 @@ export class Gait {
         const bk = this.back, pu = bk > 0.001 ? ev3(ST_PITCH, u, this.run, this.spr) * (1 - bk) + ev3(ST_PITCH, 1 - u, this.run, this.spr) * bk : ev3(ST_PITCH, u, this.run, this.spr);
         let pitch = pu * (1 - this.idleW) * Math.min(1, this.moveW * 2 + 0.3);
         if (!leg.foot) pitch = clamp(ft.rigid, -0.5, 0.6);        // (no ankle in this body: the whole foot rolls as the shin tips)
-        else pitch = this.heelUp(ft, leg, pitch);
+        else { const p = this.heelUp(ft, leg, pitch), f = r.frameNo; if (ft.upF !== f) { ft.upF = f; ft.upWas = ft.up || 0; }
+          // (and it goes back down no faster than ~2.5 rad/s: a runner's heel, up in the middle of a step, dropped just as the leg needed its length to push off, and the foot was dragged)
+          ft.up = Math.max(p - pitch, ft.upWas - 2.5 * (this.dtLast || 0.016)); pitch = Math.min(Math.max(p, 1.1), pitch + ft.up); }
         this.rocker(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, pitch, _rk);
         ft.ax = _rk.x; ft.ay = _rk.y; ft.az = _rk.z; ft.pitch = pitch; ft.fyaw = ft.pyaw; { const tw = wrap(ft.fyaw - r.yaw); if (Math.abs(tw) > 0.75) ft.fyaw = r.yaw + Math.sign(tw) * 0.75; }
       } else {
@@ -544,7 +546,9 @@ export class Gait {
           if (behind) { need = Math.min(need, 0.085 * this.kH);       // (a trailing leg never drags the hips right down: it's about to lift)
             // (and lifts a couple of frames early rather than late: near full stretch what it needs grows fast)
             const dh = Math.sqrt(dh2) + this.vb * 0.012, nAhead = dh < L ? _H.y - (_T.y + Math.sqrt(L * L - dh * dh)) : 1;
-            if (pass === 0 && nAhead > 0.075 * this.kH) ft.stretch = true; }
+            if (pass === 0 && nAhead > 0.075 * this.kH) ft.stretch = true;
+            // (running, with the heel up: it's in reach until the very last, then all at once it isn't, and the hips only come down so fast. Lifted while it still reaches, not dragged a frame)
+            if (pass === 0 && this.run > 0.5 && ft.up > 0.05) { const st = this.dtLast || 0.016, dn = Math.sqrt(dh2) + this.vb * st; if (dn >= L || _H.y - (_T.y + Math.sqrt(L * L - dn * dn)) > (this.dropPrev || 0) + 2 * st + 0.004) ft.stretch = true; } }
           drop = Math.max(drop, need * wk); }
       }
       // (lowered no faster than ~2 m/s more than last frame: a foot left far behind (another player catching up after a stall)
