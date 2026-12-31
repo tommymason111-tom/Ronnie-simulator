@@ -9,16 +9,17 @@
 // when the host's match starts coming. So nothing's asked of the server, and a phone that's gone to sleep only holds it up for a bit.
 import * as THREE from 'three';
 import { Warmup } from './warmup.js';
+import { fetchOut, makeOut } from '../levels/groundout.js';
 
 const { min, max, abs, sin, cos, PI, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const LATE = 15, INTO = 1.5, KEY = 'rs_fvseen';      // (INTO: how long it takes to come down into the match's camera, seconds)
 const UP = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 // ---- THE FLIGHT. Where it goes, a smooth line through these; how fast (m/s, only against each other) at each moment; and what it's looking at when
-const FLY = { T: 6.4, IN: 2.9,      // (IN: where the short one joins it)
-  path: [[-80, 25, 70], [-64, 19.5, 57], [-49, 12.8, 44.5], [-37.5, 9.4, 34], [-29.5, 9.5, 26], [-22.5, 10.1, 19.5], [-16.5, 9.0, 15], [-12.4, 6.6, 12.2], [-10.4, 5.0, 10.6]],
-  speed: [[0, 5], [0.8, 9], [2, 25], [3, 25], [4, 17], [5, 10], [5.8, 5], [6.4, 1.6]],
-  look: [[0, -8, 2, 4], [1.6, -13, 3, 6], [3, -12, 3.5, 5], [4, -5, 1.6, -1], [5, -0.5, 0.4, -7], [6.4, 0.6, 0.7, -8.5]] };
+const FLY = { T: 7.1, IN: 3.4, REAL: 3.2, NEAR: 4.7,      // (IN: where the short one joins it. REAL: the twelve themselves, till then they're as small as anybody. NEAR: the blades of grass, and the friends at the boards)
+  path: [[-83, 26, 73.5], [-65, 19.5, 57.6], [-49, 12.8, 44.5], [-37.5, 9.4, 34], [-29.5, 9.5, 26], [-22.5, 10.1, 19.5], [-16.5, 9.0, 15], [-12.4, 6.6, 12.2], [-10.4, 5.0, 10.6]],
+  speed: [[0, 5.5], [0.9, 8.5], [2.3, 24], [3.5, 25], [4.5, 17], [5.6, 9], [6.4, 5], [7.1, 2]],
+  look: [[0, -16, 1, 11], [1.8, -16, 2.6, 9], [3.4, -12, 3.5, 5], [4.5, -5, 1.6, -1], [5.6, -0.5, 0.4, -7], [7.1, 0.6, 0.7, -8.5]] };
 class Line {      // (a centripetal curve through points, by how far along it)
   constructor(P) { this.c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p)), false, 'centripetal'); this.c.arcLengthDivisions = 400; this.len = this.c.getLength(); }
   at(k, out) { return this.c.getPointAt(clamp(k, 0, 1), out); }
@@ -28,21 +29,25 @@ function run(S, T, N = 256) { const v = (t) => { let i = 0; while (i < S.length 
 // numbers with times on, joined up smoothly (each keeps the slope of its neighbours)
 export function keyed(K, t, out) { const n = K.length; if (t <= K[0][0]) return out.set(K[0][1], K[0][2], K[0][3]); if (t >= K[n - 1][0]) return out.set(K[n - 1][1], K[n - 1][2], K[n - 1][3]); let i = 0; while (t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, s = (j, k) => (j <= 0 || j >= n - 1 ? 0 : (K[j + 1][k] - K[j - 1][k]) / (K[j + 1][0] - K[j - 1][0])), f = (k) => { const m0 = s(i, k) * h, m1 = s(i + 1, k) * h, p = a[k], q = b[k]; return (((2 * p - 2 * q + m0 + m1) * u + 3 * q - 3 * p - 2 * m0 - m1) * u + m0) * u + p; }; return out.set(f(1), f(2), f(3)); }
 
-let seen = 0;
+let seen = 0, out = null, asked = 0;
+const off = () => ss('rs_fvopen') === '0';
+// outside, got ready while the line-up's up: the file as soon as the mode's on (no F), then on to the chip as a match is made. Not there in time: they get the short one, from over the stand
+export function ahead(F) { if (off()) return; if (!F) { fetchOut(); return; } drop(); const me = ++asked; makeOut(F.g.renderer, F.g.scene, F.cam, () => me !== asked).then(o => { if (me === asked) out = o; else if (o) o.dispose(); }).catch(e => console.warn('outside', e)); }
+function drop() { asked++; const o = out; out = null; if (o) o.dispose(); }
 const ss = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
 // has this phone had the whole of it, this time out? (the next match gets the short one)
 export const short = () => !!seen || ss(KEY) === '1';
 export function open(F) {
-  if (ss('rs_fvopen') === '0' || !F.view || !F.view.cam || !F.match) return null;      // (rs_fvopen: the tests of the match itself go straight to it)
-  if (F.room && !F.host && F.N && F.N.heard > 2) return null;      // (it's already being played: they've come in late)
-  try { return new Opening(F); } catch (e) { console.error('fives opening', e); return null; }
+  if (off() || !F.view || !F.view.cam || !F.match) { drop(); return null; }      // (rs_fvopen: the tests of the match itself go straight to it)
+  if (F.room && !F.host && F.N && F.N.heard > 2) { drop(); return null; }      // (it's already being played: they've come in late)
+  try { return new Opening(F); } catch (e) { console.error('fives opening', e); drop(); return null; }
 }
 
 class Opening {
   constructor(F) {
-    this.F = F; this.view = F.view; this.cam = F.cam; this.t = 0; this.w = 0; this.over = false; this.gone = false; this.tellT = 0; this.waitT = 0; this.brief = F.info_ && F.info_.brief !== undefined ? !!F.info_.brief : short(); this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); this.fov = 50; this.p0 = new THREE.Vector3(); this.l0 = new THREE.Vector3(); this.f0 = 50; this.cut = true;
+    this.F = F; this.view = F.view; this.cam = F.cam; this.t = 0; this.w = 0; this.over = false; this.gone = false; this.tellT = 0; this.waitT = 0; this.brief = F.info_ && F.info_.brief !== undefined ? !!F.info_.brief : short(); if (!out) this.brief = true; this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); this.fov = 50; this.p0 = new THREE.Vector3(); this.l0 = new THREE.Vector3(); this.f0 = 50; this.cut = true;
     this.line = FLY.line || (FLY.line = new Line(FLY.path)); this.along = FLY.along || (FLY.along = run(FLY.speed, FLY.T));
-    this.W = new Warmup(F); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
+    this.W = new Warmup(F); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
     this.dom(); this.offs = []; const on = (e, f) => { window.addEventListener(e, f, { capture: true, passive: true }); this.offs.push(() => window.removeEventListener(e, f, { capture: true })); };
     // (the tap that starts the match, or closes the line-up, isn't one to skip it)
     const t0 = performance.now(), mine = (e) => performance.now() - t0 > 350 && !document.body.classList.contains('paused') && !(e.target && e.target.closest && e.target.closest('button, a, input, #pause, #hud-corner, .icon-btn') && !e.target.closest('#fvo'));
@@ -50,19 +55,28 @@ class Opening {
   }
   dom() { const d = this.el = document.createElement('div'); d.id = 'fvo'; d.innerHTML = '<div class="fvo-n"></div><div class="fvo-s">SKIP</div>'; const s = document.createElement('style'); s.textContent = CSS; d.appendChild(s); document.body.appendChild(d); document.body.classList.add('fv-open'); this.name = d.firstChild; this.say = d.children[1]; }
 
+  // everything outside comes on, and what can't be made out from out there goes off (in layers: the view turns things on and off itself).
+  outside() {
+    this.hid = []; this.real = !out; if (!out) return; const F = this.F; out.show(true); out.kits([F.cols[0], '#1c1f28', F.cols[1], '#e8e8e4']); const hide = (m, k) => { if (m.isMesh || m.isSprite) { this.hid.push([m, m.layers.mask, k]); m.layers.mask = 0; } };
+    F.g.scene.traverse(m => { if (m.name === 'cage blades' || m.name === 'fives crowd') hide(m, 'late'); });
+    for (const b of this.view.bodies) if (b) b.r.group.traverse(m => hide(m, 'men')); F.g.scene.traverse(m => { if (m.name === 'fives bib' && m.layers.mask) hide(m, 'men'); });
+  }
+  bring(k) { this.hid = this.hid.filter(([m, l, q]) => { if (k && q !== k) return true; m.layers.mask = l; return false; }); if (k !== 'late' && !this.real) { this.real = true; if (out) out.far = false; } }
+  inside() { this.bring(''); drop(); }
+
   get tall() { return innerWidth / innerHeight < 0.8; }
   // (from the top again: the filming's, tools/fives/opening.mjs)
-  restart() { this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.cut = true; this.W.restart(this.t); }
+  restart() { this.bring(''); if (out) { out.far = true; this.outside(); } this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.cut = true; this.W.restart(this.t); }
   // ---- where the camera is in each shot, `t` seconds into the whole thing
-  fly(t) { this.line.at(this.along(t), this.p); keyed(FLY.look, t, this.l); this.fov = this.tall ? 54 : 37; }
+  fly(t) { this.line.at(this.along(t), this.p); keyed(FLY.look, t, this.l); const k = sm(t / 3.2); this.fov = this.tall ? 62 - 8 * k : 40 - 3 * k; }
   put() { const c = this.cam; c.position.copy(this.p); _m.lookAt(this.p, this.l, UP); c.quaternion.setFromRotationMatrix(_m); if (abs(c.fov - this.fov) > 1e-3) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
 
   skip() { if (this.over || this.gone) return; if (this.shot !== 'last') { this.last(true); } }
   // the teams in their places, and down into the match's own camera (quick: straight there)
-  last(quick) { this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
+  last(quick) { this.inside(); this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
   update(dt) {
     if (this.gone) return true; const F = this.F, v = this.view, place = F.cage; dt = min(dt, 0.1); this.t += dt;
-    if (this.shot === 'fly') { if (this.t >= FLY.T) { this.last(false); } else { this.fly(this.t); this.put(); this.W.step(dt, this); v.update(dt, this.W.m, -1); } }
+    if (this.shot === 'fly') { if (this.t >= FLY.T) { this.last(false); } else { this.fly(this.t); this.put(); this.W.step(dt, this); v.update(dt, this.W.m, -1); if (out) { out.step(this.t); if (!this.real) { out.men(this.W.m.men); if (this.t > FLY.REAL) this.bring('men'); } if (this.t > FLY.NEAR) { this.bring('late'); out.past(); } } } }
     if (this.shot === 'last') {
       if (this.w === 0) { v.update(0.001, F.match, F.me); v.cam.first = true; } v.update(dt, F.match, F.me); const c = v.cam;
       // (low down behind the ball on its spot, the way they'll be going, then up and back)
@@ -79,7 +93,7 @@ class Opening {
     if (this.waitT > 0.6) { this.name.textContent = 'WAITING FOR THE OTHERS'; this.name.className = 'fvo-n on wait'; } return false;
   }
   end() { this.over = true; this.dispose(); return true; }
-  dispose() { if (this.gone) return; this.gone = true; for (const f of this.offs) f(); this.view.camera = true; this.el.remove(); document.body.classList.remove('fv-open'); this.W.dispose(); }
+  dispose() { if (this.gone) return; this.gone = true; this.inside(); for (const f of this.offs) f(); this.view.camera = true; this.el.remove(); document.body.classList.remove('fv-open'); this.W.dispose(); }
 }
 const CSS = `
 #fvo { position: fixed; inset: 0; z-index: 30; pointer-events: none; font-family: inherit; color: #fff; }

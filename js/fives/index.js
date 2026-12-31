@@ -65,7 +65,7 @@ const SEEN = 4.2, GOALT = 7;
 const ROOM = { mins: 'fvmin', level: 'fvlev', scran: 'fvscr', rush: 'fvrush', rain: 'fvrain', dusk: 'fvsky', golden: 'fvgold' };
 
 class Fives {
-  constructor(g) { fetchFives();
+  constructor(g) { fetchFives(); OPEN.ahead();
     this.g = g; const net = g.net; this.room = !!(net && net.connected && Net); this.saved = load(); if (!this.saved.v) { this.saved.v = 1; if (this.saved.o) delete this.saved.o.scran; }      // (off unless you ask for it since 2.31.505: nothing lands in the middle of a match)
     this.o = cleanOpts(this.saved.o); this.char = CARDS[net && net.char] ? net.char : 'ronnie';
     this.state = ''; this.t = 0; this.st = 0; this.acc = 0; this.ev = []; this.me = -1; this.side = 0; this.match = null; this.view = null; this.N = null; this.people = new Map(); this.how = 'shuffle'; this.sel = null; this.turn = -1; this.cup = null; this.goals = []; this.covered = true; this.still = true; this.replay = null; this.capAt = 0; this.queue = []; this.caps = this.draft = this.capWas = null; this.crewN = 0; this.pv = !!this.saved.pv; this.ps = null; this.call = { had: 0, next: 0, look: 0, end: 0, backs: 0, slot: -1 };
@@ -198,7 +198,7 @@ class Fives {
   // ---------------------------------------------------------------- a match: made, everybody readied behind the line-up, then off
   info() { const o = { ...this.o }, Q = this.kits(), K = this.room ? {} : { K: Q.k }; if (this.cup && this.tie) o.level = this.tie.level; return { id: floor(random() * 1e9), seed: floor(random() * 4e9), sides: this.sides.map(s => s.slice()), opts: o, names: this.whoNames(), cup: this.cup && this.tie ? this.tie.name : '', kits: Q.k.map(TK.pack), away: Q.changed ? 1 : 0, brief: OPEN.short() ? 1 : 0, ...K }; }
   begin(info = this.info()) {
-    this.endMatch(); this.caps = this.draft = null; this.info_ = info; this.noKit(); this.K = info.K || this.safeKits(info.kits); this.team(this.K); const o = info.opts; this.sides = info.sides; this.match = new Match({ seed: info.seed, sides: info.sides, opts: { ...o, levels: [max(1, o.level), o.level], goalT: GOALT } });
+    this.endMatch(); OPEN.ahead(this); this.caps = this.draft = null; this.info_ = info; this.noKit(); this.K = info.K || this.safeKits(info.kits); this.team(this.K); const o = info.opts; this.sides = info.sides; this.match = new Match({ seed: info.seed, sides: info.sides, opts: { ...o, levels: [max(1, o.level), o.level], goalT: GOALT } });
     if (this.room && this.host) { if (this.N) this.N.dispose(); this.N = this.net(this.shirts, info); } else if (this.N) { this.N.m = this.match; this.N.info = info; this.match.ghost = !this.host; }      // (info: if they're the host by and by, it's what they tell a latecomer)
     this.me = this.room ? this.N.me : this.match.best(0, -1); this.side = this.me >= SIDE ? 1 : 0; this.goals = []; this.goldAt = 0; this.lifting = false; this.push = 0; this.clapOn = false; this.st0 = 0; this.acc = 0; this.done = null; this.warned = false; this.first = true; newRivals(); this.half = 1; this.letGo();
     this.go('line'); this.covered = true; const nm = this.names(); this.hud.mode(''); this.hud.names(nm[0], nm[1]); this.hud.score(0, 0); this.hud.clock(this.match.len, '1ST'); this.hud.pens(null); this.tags.names(this.backs(), this.cols, -1);
