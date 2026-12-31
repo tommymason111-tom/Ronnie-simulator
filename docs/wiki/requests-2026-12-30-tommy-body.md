@@ -179,3 +179,8 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - [ ] Lewis, Aidan W, Harry, Oliver (`claude/bodies-b`): Lewis's first picture sent, film being made
 - [ ] Ian, Aidan, Ben, Joe (`claude/bodies-c`): Ian's first picture sent, film being made
 - The joined tools are on `claude/bodies`. Not in the game until the owner says so.
+
+## 31 December, 16:00 UTC: shoulders (about Connor's, Lewis's and Ian's first pictures)
+"Good but I think should sort of keep some broadness in the shoulders because it looks like Lewis and Ian are now not as broad as before now, but make it look natural like the new version"
+- Measured over the sleeves, front view, three quarters of the way up: Lewis 65.3 cm on the original, 54.5 new; Ian 68.7, 57; Connor 66.8, 60.8; Ronnie (approved) 64.4, 57.
+- The rule from now on, for all 13: about HALF of that given back (Lewis 60 to 61, Ian 62 to 63, Connor 63 to 64), from a broader frame and fuller shoulders, never puffed cloth. Arm length, neck, head, waist unchanged. Ronnie, Tommy and Chloe stay as approved or sent unless the owner says.
