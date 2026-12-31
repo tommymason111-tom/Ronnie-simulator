@@ -20,6 +20,7 @@ class Piece:
 def body_shown(man, Q, out, M):
     """the skin that can be seen at all: his head and neck, his arms from a little way up inside the sleeves, his legs from a little way up inside the shorts, his feet"""
     c = Q[man.F].mean(1); a = man.W[man.F][:, :, man.arms].sum((1, 2)) / 3; low = Q[:, 1].min(); keep = np.zeros(len(c), bool); hem = out['shorts']['x'][:, 1].min(); wide = out['shirt'].get('wide'); keep |= c[:, 1] < hem + (.13 if wide else .085)      # (wide: loose sleeves and legs, looked into further)
+    if 'shows' in out['shorts']: lo, hi = out['shorts']['shows']; keep |= (c[:, 1] > lo) & (c[:, 1] < hi) & (a < .3)      # (and between a short top and what's below it)
     s = out['shirt']; M_ = M
     for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at['upperarm' + k], :, 3], M_[man.at['forearm' + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - (np.interp((c - o - far[:, None] * d)[:, 0] * q, (-.03, 0, .03), (.02, .045, .10)) if wide else np.where(inner, .010, .075)))      # (nor the inside of it, between his arm and his side)
     neck = np.hypot(c[:, 0], c[:, 2] + .02); 
@@ -33,7 +34,7 @@ def outside(man, Q, out):
     return o
 def begin(man, d):
     """everything ready to be let out: what can be seen of him, which way each cloth faces, and no T-shirt drawn up where the collar hides it anyway"""
-    out = d['out']; M0 = d['M']; Q = man.wear(man.P, man.W, M0); shown = body_shown(man, d['Q'], out, M0); vis = np.zeros(len(man.P), bool); vis[man.F[shown].ravel()] = 1
+    out = d['out']; M0 = d['M']; Q = man.wear(man.P, man.W, M0); shown = body_shown(man, d['Q'], out, M0); vis = np.zeros(len(man.P), bool); vis[man.F[shown].ravel()] = 1; vis[man.one[out['shirt'].get('over', [])]] = 0      # (over: what hangs outside it)
     if 'tee' in out: under_collar(out)
     for o in out.values(): o['out_by'] = np.zeros(len(o['x']))
     return dict(out=out, shown=shown, vis=vis[man.one], faces=outside(man, Q, out), M=d['M'])
