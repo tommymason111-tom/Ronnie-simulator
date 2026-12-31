@@ -1,6 +1,6 @@
 // THE CAGE FROM THE TOUCHLINE, its second loading picture: dusk, stood on the pitch at halfway looking off it at the HOME dugout. The bench is what
-// it is, the oranges have gone (Ronnie), the only ball's on the roof, and the manager's got a plan with one arrow on it. Behind them, through the
-// green mesh and over the sea wall: the estuary with the evening going down in it, the pier with its lamps on, the refinery and its flame.
+// it is, the oranges have gone (Ronnie), the only ball's on the roof, and the manager's got a plan with one arrow on it. Behind them there's
+// the paddock, stood along the rail, and over the sea wall: the estuary with the evening going down in it, the pier with its lamps on, the refinery and its flame.
 // Laid out straight on to us (no corner in this one): x across from the middle, z away. The bits it shares with the gates are in cagekit.js.
 (function () {
   const K9 = () => window.CAGEKIT, SAN = '900 $px Arial, "Liberation Sans", sans-serif', HAND = 'italic 700 $px "Comic Sans MS", "Chalkboard SE", "Liberation Sans", Arial, sans-serif';
@@ -19,7 +19,7 @@
     // ================= OVER THE WALL
     estuary(S, { foot: (V.h - 0.2) * V.f / Z.wall + 4, k: wide ? 1.0 : 1.12, pier: [Math.min(V.pier[0], -V.half - 40), V.pier[1]], works: V.works, flare: V.flare }); yield; seaWall(S, hw); for (const [q0, h, d] of V.mast) { const q = wide && V.half > 1100 ? q0 * 1.17 : q0; CAGE.mast(S, ax(q, 27), 27, h, d); } yield;      // (a very wide one's stand clear of the moon)
     // ================= THE MESH, what's along the foot of it and what's hung on it
-    ground(S, hw); CAGE.fence(S, M, -hw - 2, ax(V.dug[1], Z.mesh) + 0.2 + Math.ceil(hw * 2 / 2.5) * 2.5, [], false); yield; adverts(S, hw);
+    ground(S, hw); paddock(S, hw); yield; adverts(S, hw);
     { const [q, w, b] = V.sb, x = ax(q, Z.mesh); score(S, M, x, b, w, 1.18, [['HOME', 0.2, 0.7, 0.17], ['AWAY', 0.8, 0.7, 0.17], ['0', 0.2, 0.2, 0.36, '#ffcf4a'], ['11', 0.8, 0.2, 0.36, '#ffcf4a'], ['4:12', 0.5, 0.34, 0.2, '#ff5a3c'], ['1ST HALF', 0.5, 0.12, 0.085, '#ff8a4a']], 0.14); } plan(S); if (V.half > 620) crowd(S); yield;
     // ================= THE DUGOUT, and what's been left about
     dugout(S); yield; for (const [k, q] of V.stuff) { const z = k === 'bucket' ? 19.75 : k === 'bottles' ? 19.55 : k === 'cone' ? 18.95 : 19.7, x = ax(q, z); ({ bucket: () => bucket(S, x, z, ['MAGIC', 'SPONGE']), bottles: () => bottles(S, x, z), cone: () => cone(S, x, z), cones: () => cone(S, x, z, '#ff7a1c', 4), bag: () => bag(S, x, z, '#c8283c', { t: 'SPARE KIT' }) })[k](); }
@@ -44,10 +44,15 @@
     S.stroke([[-n, 0, Z.turf], [n, 0, Z.turf]], ink(0.85), 2 * U);
     S.pool(ax(V.dug[0] * 0.5 + V.dug[1] * 0.5, 19), 19, 4.4, 2.6, '#fff2c8', 0.3); S.pool(ax(V.ian, 19), 19, 3.4, 2.4, '#ffe2a0', 0.26); }
 
-  // the adverts along the foot of the mesh; nothing behind the dugout
+  // who's stood along the rail, on two low steps, behind a brick wall with the adverts on it; the posts the scoreboard and the plan are up on
+  function paddock(S, hw) { const { V, M, X, col, rect, fill, trim, ink, stroke } = S, ax = (q) => K9().across(S, q, Z.mesh), n = hw + 1; for (let r = 1; r >= 0; r--) { trim(rect(M, -n, 0, n * 2, 0.3 + r * 0.36, -0.95 - r * 0.75), '#8d8a90', 'W', 1); } S.gpoly([[-n, Z.mesh], [n, Z.mesh], [n, Z.mesh + 0.95], [-n, Z.mesh + 0.95]], col('#77747c', 'ground'));
+    for (const [x0, x1, h] of [[ax(V.sb[0]) + 0.25, ax(V.sb[0]) + V.sb[1] - 0.25, V.sb[2] + 0.3], [ax(V.plan[0]) + 0.16, ax(V.plan[1]) - 0.16, V.plan[2] + 0.3]]) for (const x of [x0, x1]) X.tube([M(x, 0, 0.02), M(x, h, 0.02)], 0.09, '#5b636f', 'W', 0.4);
+    CAGE.brick(S, M, -n, n, 1.12, { seed: 7 }); X.tube([M(-n, 1.42, 0.05), M(n, 1.42, 0.05)], 0.055, '#dfe5ec', 'W', 0.5); for (let x = -Math.ceil(n); x < n; x += 1.9) X.tube([M(x, 1.14, 0.05), M(x, 1.42, 0.05)], 0.05, '#aeb6c0', 'W', 0.4);
+    CAGE.paddock(S, M, -hw, hw, { rows: 2, y: 0.3, wall: 1.18, seed: 21, skip: [[ax(V.dug[0]) - 0.1, ax(V.dug[1]) + 0.1]] }); }
+  // the adverts along the wall; nothing behind the dugout
   function adverts(S, hw) { const { V, M } = S, ax = (q) => K9().across(S, q, Z.mesh), w = 3.0, L = ['harry', 'worm', 'noah', 'leg', 'album', 'fleet'], R = ['worm', 'harry', 'album', 'leg', 'noah', 'tackle']; let i = 0; for (let x = ax(V.dug[1]) - 0.3; x < hw; x += w) CAGE.advert(S, M, x + 0.03, w - 0.06, R[i++ % R.length], 0.06, 0.96); i = 0; for (let x = ax(V.dug[1]) - 0.3 - w; x > -hw - w; x -= w) CAGE.advert(S, M, x + 0.03, w - 0.06, ['album', 'leg', 'noah', 'fleet', 'worm', 'harry'][i++ % 6], 0.06, 0.96); }
 
-  // THE PLAN, tied to the mesh with cable ties: us, them, and one arrow
+  // THE PLAN, up on two posts: us, them, and one arrow
   function plan(S) { const { V, M, trim, rect, fill, stroke, raw, ink, text, P, g, path, lwAt } = S, x = K9().across(S, V.plan[0], Z.mesh), w = K9().across(S, V.plan[1], Z.mesh) - x, [, , y, h] = V.plan, d = 0.2, q = (a, b) => M(x + a * w, y + b * h, d + 0.012), lw = lwAt(P(q(0, 0))[2]), F = (a, b, c, e) => [q(a, b), q(c, b), q(c, e), q(a, e)];
     trim(rect(M, x - 0.06, y - 0.06, w + 0.12, h + 0.12, d - 0.02), '#b7bec8', 'W', 2.4); fill(rect(M, x, y, w, h, d), raw('#f3ecf0')); fill([q(0, 0.6), q(1, 0.9), q(1, 1), q(0, 1)], raw('#ffffff', 0.55)); path(rect(M, x, y, w, h, d)); g.strokeStyle = ink(0.8); g.lineWidth = lw; g.stroke();
     for (const [a, b] of [[0.03, 1.02], [0.97, 1.02], [0.03, -0.02], [0.97, -0.02]]) stroke([q(a - 0.012, b - 0.06), q(a + 0.012, b + 0.06)], ink(), lw * 2.4);
@@ -88,7 +93,9 @@
   const people = (S) => { const { V, P } = S, ax = K9().across, k = V.wide ? 1.1 : 1.08; S.people([['ian_boss', ax(S, V.ian, 19.2), 19.2, { k }], ['connor_orange', ax(S, V.conn, 19.5), 19.5, { k }], ['joe_flag', ax(S, V.joe, 19.35), 19.35, { k }]]);
     for (const [n, q] of [['lewis_sub', V.sat[0]], ['oliver_sub', V.sat[1]]]) { const x = ax(S, q, Z.seat), p = P([x, 0.1, Z.seat - 0.1]); S.shadow(x, Z.seat - 0.5, 0.36, 0.14, 0.5); S.live.folk.push({ n, x: p[0], y: p[1], s: p[2] * k * 1.02, d: S.depth(x, Z.seat - 0.1) }); } movers(S, k); };
   const POKE = 2000;      // (Joe's poke, tools/loadcast/poses.mjs joe_flag: at 1620 the pole's up)
-  function movers(S, k) { const { V, P, X, U, live, ink, raw } = S, ax = K9().across, { flame, moths, wall } = K9(); live.movers = live.movers || []; flame(S);
+  function movers(S, k) { const { V, P, X, U, live, ink, raw } = S, ax = K9().across, { flame, moths, wall } = K9(); live.movers = live.movers || [];
+    { const at = (pl, x0, y0, x1, y1) => { const a = P(pl(x0, y1)), b = P(pl(x1, y0)); return [a[0], a[1], b[0], b[1]]; }, F = wall(S, Z.front), x = (q) => ax(S, q, Z.mesh), sx = x(V.sb[0]); CAGE.crowd(S, [at(F, ax(S, V.dug[0], Z.front) - 0.2, 0, ax(S, V.dug[1], Z.front) + 0.2, 2.75), at(S.M, x(V.plan[0]) - 0.1, V.plan[2] - 0.1, x(V.plan[1]) + 0.1, V.plan[2] + V.plan[3] + 0.1), at(S.M, sx - 0.12, V.sb[2] - 0.12, sx + V.sb[1] + 0.12, V.sb[2] + 1.3)]); }
+    flame(S);
     // THE BALL, on the dugout's roof: prodded, it rolls along and rolls back
     { const x = ax(S, V.dug[0], Z.front) + 0.13, z = Z.front + 0.25, p = P([x, 2.33, z]), r = 0.137 * p[2] * k, s = Math.ceil(r + 4 * U), c = InkStreet.MKCV(s * 2, s * 2); X.ball(c.getContext('2d', { willReadFrequently: true }), s, s, r, 14, 1.25 * p[2] / 100); const go = 0.5 * p[2], T = (d) => d * go / r * 57.3; live.movers.push({ n: 'ball', c, x: p[0] - s, y: p[1] - r - s, w: s * 2, h: s * 2, d: S.depth(x, z), ms: POKE, keys: [[0, 0.86], [0.1, 0.66], [0.22, 0.3], [0.32, 0.05], [0.37, -0.03], [0.43, 0.02], [0.48, 0], [0.8, 0], [0.85, 0.34], [0.91, 0.68], [0.96, 0.84], [1, 0.86]].map(([t, d]) => [t, d * go, 0, T(d)]) }); }
     // Oliver, well away: up from his cap, gone behind the roof
