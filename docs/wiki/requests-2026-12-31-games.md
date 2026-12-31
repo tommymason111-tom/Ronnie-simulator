@@ -8,7 +8,8 @@
 ## About 18:20 UTC, with a video: RACE A MATE
 "Also I want you to make an update to the trolley racing game and just name it 'Race a mate' I want you to also make the map longer. You should also use this video above to understand how this should be updated. Only take the relevant bits."
 - The brief, what's taken from the video and what isn't: `docs/raceamate.md` on `claude/raceamate`. One extra computer from 18:23.
-- [x] First drive round, filmed. [x] Before and now, sent about 20:00 UTC (first draft, 57a5630f5). [ ] Live, on their word.
+- [x] First drive round, filmed. [x] Before and now, sent about 20:00 UTC (first draft, 57a5630f5).
+- First draft finished about 20:50 UTC (`claude/raceamate` 2b9233b2f; its own figures, simulated): outside 119 drawn / 415,000 triangles, no extra memory, computer racers never stuck; over its limits inside Lidl (216 / 984,000, was 292 / 1,176,000) and on the longest stop while loading (about 800 ms, was 970; limit 250). [ ] Those two, then the look's second draft and a new film. [ ] Live, on the owner's word. Developer mode: a spoken caption covers the DEV tag (old fault). [ ] Live, on their word.
 
 ## About 18:40 UTC: every animation is a first draft first
 "When you're done with the animations, treat it as your first draft"
