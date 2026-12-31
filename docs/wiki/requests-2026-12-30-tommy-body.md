@@ -106,3 +106,9 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 - [x] Legs, feet, backs, fingers, thumbs: `claude/joints-legs` (pushed). Ordinary moves 1,308 faults to 25 (the most by 7 degrees), other people's guns 267 to 0 on the four looked at. Pictures of kicks, crouching and pints sent. Simulated.
 - [ ] Arms, wrists, guns: `claude/joints-arms`.
 - [ ] Before it goes in a release, both together: Aidan's left hand (his thumb's in, but torn skin the old pose hid now shows at its base: that hand's skin needs making again); `grips` (25 holds worked out during play, 9 before: must come down); `floppy` (a fall 4.44 cm through the floor, limit 4, now and then on both); `ronniemodel` (fails, not compared with the live game yet). The only clash between the two branches was `flailPose` in js/character.js: arms from one, legs from the other (done on claude/tommy-emotes).
+
+## 31 December: dressed
+
+"Show Tommys walking animation with his normal original clothes on"
+
+- [ ] The same walk in his own overshirt, T-shirt and shorts, on the shorter body (claude/tommy-body, `$S/studio/dressed/`). A film and one picture next to the original.
