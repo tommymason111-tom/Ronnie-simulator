@@ -186,11 +186,12 @@ def placed(P, X, F, p):
 DARK = [38., 44., 54.]
 def dress_whole(body, who, stands):
     w = WEARS[who]; man = Man(body); o = Original(stands); pic = Picture(ROOT + '/' + w['glb']); lab = cut(o, pic, w['kind'], w.get('least', 220)); flat = man.stand(); off = np.mean([o.J[k] - flat[man.at[k], :, 3] for k in ('thigh_l', 'head')], 0) * [0, 0, 1] + V3(0, 0, w.get('back', 0));
+    if 'here' in w: off = w['here']      # (made where his original stands: only this much aside)
     if 'only' in w: l = skin.pieces(len(o.M), o.F)[o.F[:, 0]]; lab = np.where(l == l[np.argmin(np.abs(o.M[o.F].mean(1) - w['only']).sum(1))], lab, 0)
     print('the original stands %.1f cm further forward: moved back' % (100 * off[2])); at = {k: v - off for k, v in o.J.items()}
-    M = man.like(at, arms=w['arms']); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); q = Q[man.one]; nq = skin.normals(q, man.Fw); a = man.W[man.one][:, man.arms].sum(1); all_ = mesh(o.Q - off, o.F, o.uv); piece = {k: dict(take(all_, lab == i), made=o.M[np.unique(o.F[lab == i])]) for k, i in w['pieces'].items()}; out = {}; one = lambda n: np.ones(n, bool)
+    M = man.stand(w['arms']) if w.get('as_made') else man.like(at, arms=w['arms']); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); q = Q[man.one]; nq = skin.normals(q, man.Fw); a = man.W[man.one][:, man.arms].sum(1); all_ = mesh(o.Q - off, o.F, o.uv); piece = {k: dict(take(all_, lab == i), made=o.M[np.unique(o.F[lab == i])] - (off if 'here' in w else 0)) for k, i in w['pieces'].items()}; out = {}; one = lambda n: np.ones(n, bool)
     for k, m in piece.items(): print(k, len(m['F']), 'triangles; its edges:', [(len(r), (m['P'][r].mean(0)).round(2).tolist()) for r in edges_of(m['F'], len(m['P']))])
-    if w.get('how'): from importlib import import_module as im; return man, M, Q, folk, im(w['how']).dress(w, piece, dict(all_, made=o.M), o.JM, man, M, Q, folk, pic, q, nq)
+    if w.get('how'): from importlib import import_module as im; return man, M, Q, folk, im(w['how']).dress(w, piece, dict(all_, made=o.M - (off if 'here' in w else 0)), o.JM, man, M, Q, folk, pic, q, nq)
     # the shorts
     s = piece['shorts']; c = pic.of(s); y = s['P'][s['F']].mean(1); g = (np.abs(y[:, 0]) < .11) & (y[:, 1] < .84); g[g] = [w['cloth'](pic.tri(q)).mean() < .97 for q in s['uv'][g]]; s = clean(s, g | (~w['cloth'](c) & (np.abs(y[:, 0]) < .10) & (y[:, 1] < .84)), pic, w['cloth'])
     for sd in (1, -1): r = [r for r in edges_of(s['F'], len(s['P'])) if s['P'][r, 1].mean() < .7 and s['P'][r, 0].mean() * sd > 0][0]; s, _, _ = trimmed(s, s['P'], s['P'], r, 0, .012)
