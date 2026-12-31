@@ -171,4 +171,4 @@ The walking video in his clothes: "No I said his proportions should be like his 
 ## "Ronnie looks good but Tommys cloths should be bigger, his body is slim but clothes still the exact same size as original body and like picture" (31 December, afternoon)
 - **Ronnie is approved** (body, clothes, walk).
 - **Tommy's body stays as it is; his clothes get bigger and looser**: never smaller than the original model's, cut like the ones in the owner's photo. So the photo judges the CLOTHES' cut again, and the original model still judges the BODY's sizes.
-- [ ] Wide sleeves to just above the elbow, front panels as wide as the original's, a boxy shirt, a loose T-shirt, wide shorts, a flat open collar (`claude/tommy-clothes`), then his walking video again.
+- [x] Wide sleeves to just above the elbow, front panels as wide as the original's, a boxy shirt sewn new (`tools/studio/dressed/loose.py`), a loose T-shirt, wide shorts, a flat open collar (`claude/tommy-clothes`): walking video sent 14:42 UTC, waiting for the word.
