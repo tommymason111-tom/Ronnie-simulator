@@ -112,3 +112,10 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 "Show Tommys walking animation with his normal original clothes on"
 
 - [ ] The same walk in his own overshirt, T-shirt and shorts, on the shorter body (claude/tommy-body, `$S/studio/dressed/`). A film and one picture next to the original.
+
+## 31 December: his arms
+
+(on the older, longer body, from the side) "I think Tommys body proportions seem off, his arms look tiny compared to his body. Is his body too big? I need his arms the same size still as the original model"
+
+- Measured: tip to tip 144.6 cm on both (most people: about their height, 168). But the new arms had come out thinner than the original's: up to a tenth at the elbow, 3% at the forearm. **Put back to the original's thickness** (forearm 25.5 cm round, elbow 25.2, upper arm 31): `arms.py` thicker().
+- [ ] Which body beside them: 1 as it was (chest 89 cm round), 2 a bit slimmer (84), 3 slimmer (78). Picture sent; 2 suggested. **Never make his arms longer or shorter.**
