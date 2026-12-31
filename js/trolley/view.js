@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { Fleet, CLOSE, prefetch, warm as warmRiders, drop as dropRiders, pictures } from './riders.js';
 import { Props, fetchFood, dropFood } from './props.js';
-import { Look } from './look.js';
-import { groundY, TALL, START, MAIN, N, LAP } from './track.js';
+import { Look, fetchLook, sunlit } from './look.js';
+import { out, groundY, TALL, START, MAIN, N, LAP } from './track.js';
 import { SEATS, F, GO, wrap, clamp } from './sim.js';
 const { sin, cos, min, max, abs, hypot, exp, atan2, PI, random, tan, sign } = Math, RAD = PI / 180;
-export { pictures };
+export { pictures, Look, fetchLook };
 export const fetchAll = (ids) => Promise.all([prefetch(ids), fetchFood()]);
 export const COLOURS = [0xffc400, 0xe8302a, 0x2f7bff, 0x35b24a, 0xff7a1a, 0x9b4dff, 0x18b7c9, 0xff5fa8, 0xf4f4f0, 0x8c5a2b, 0x1f3fae, 0xa8d516, 0x7d1330, 0x5a6470, 0xffa98a, 0x0f7f63, 0xd9b2ff, 0xb8860b, 0x7fd0ff, 0x2a2c33];
 
@@ -32,9 +32,10 @@ class Names {
 
 const spring = (o, to, k, c, dt) => { o.v += ((to - o.x) * k - o.v * c) * dt; o.x += o.v * dt; return o.x; }, sp_ = () => ({ x: 0, v: 0 }), DUST = [0.72, 0.68, 0.62], FOAM = [0.96, 0.94, 0.88], RED = [0.55, 0.02, 0.01], HOT = [1.0, 0.55, 0.12], WHITE = [1, 1, 0.92], GOLD = [1.0, 0.82, 0.25];
 export class View {
-  constructor(g, food) { this.g = g; this.root = new THREE.Group(); this.root.name = 'trolley racing'; g.scene.add(this.root); this.fleet = new Fleet(SEATS); this.props = new Props(food); this.bits = new Bits(); this.names = new Names(); this.look = new Look(); this.root.add(this.look.obj, this.props.obj, this.fleet.obj, this.bits.mesh, this.names.mesh);
+  constructor(g, food, look) { this.g = g; this.root = new THREE.Group(); this.root.name = 'trolley racing'; g.scene.add(this.root); this.fleet = new Fleet(SEATS); this.props = new Props(food); this.bits = new Bits(); this.names = new Names(); this.look = look; this.root.add(this.look.obj, this.props.obj, this.fleet.obj, this.bits.mesh, this.names.mesh); this.sun();
     this.D = Array.from({ length: SEATS }, (_, i) => ({ on: false, x: 0, y: 0, z: 0, a: 0, vx: 0, vz: 0, side: sp_(), fwd: sp_(), up: sp_(), roll: sp_(), pit: sp_(), jx: 0, jz: 0, hy: 0, hp: 0, hz: 0, la: 0, ra: 0, armT: 0, wheel: 0, castor: 0, sp0: 0, spin: 0, t: i * 1.7, v0: 0, puff: 0, tilt: 0, h: {} })); this.cy = START.a; this.cv = 0; this.dist = 2.6; this.dv = 0; this.cx = this.cz = this.sx = this.sz = this.ux = this.uz = this.vs = 0; this.gy = this.gv = this.slope = 0; this.fresh = true; this.push = 0; this.eye = 0; this.orbit = 0; this.first = false; }
-  crew(r, names) { r.cars.forEach((c, i) => { this.fleet.seat(i, c && !c.gone ? c.id : null, COLOURS[i]); }); for (let i = r.cars.length; i < SEATS; i++) this.fleet.seat(i, null); this.names.say(Array.from({ length: SEATS }, (_, i) => (r.cars[i] ? names[i] || '' : '')), COLOURS); }
+  crew(r, names) { r.cars.forEach((c, i) => { this.fleet.seat(i, c && !c.gone ? c.id : null, COLOURS[i]); }); for (let i = r.cars.length; i < SEATS; i++) this.fleet.seat(i, null); this.names.say(Array.from({ length: SEATS }, (_, i) => (r.cars[i] ? names[i] || '' : '')), COLOURS); this.sun(); this.look.cast(this.fleet); }
+  sun() { this.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m) sunlit(m); }); }      // (everything of ours in the same light: look.js)
   shown(i) { const d = this.D[i]; return d.on ? d : null; }
   // something's happened (sim.js events): what it looks like
   on(e) { const d = e.slot !== undefined ? this.D[e.slot] : null, B = this.bits, r = () => random() - 0.5;
@@ -49,7 +50,7 @@ export class View {
   // a frame. me: whose eyes (a slot), o: { ahead: what's left over since the last step, s; intro: how long till GO; free: nobody's driving it: go round them; first: out of their own eyes }
   update(dt, r, me, o) {
     this.me = me; const n = r.cars.length, run = r.phase !== 'count', ah = run ? o.ahead || 0 : 0;
-    for (let i = 0; i < SEATS; i++) { const c = i < n ? r.cars[i] : null, d = this.D[i]; if (!c || c.gone) { if (d.on) { this.fleet.hide(i); d.on = false; } this.names.put(i, 0, 0, 0, false); continue; } d.t += dt; d.on = true; const s0 = d.y;
+    for (let i = 0; i < SEATS; i++) { const c = i < n ? r.cars[i] : null, d = this.D[i]; if (!c || c.gone) { if (d.on) { this.fleet.hide(i); this.look.throw(i, 0, 0, 0, 0, false); d.on = false; } this.names.put(i, 0, 0, 0, false); continue; } d.t += dt; d.on = true; const s0 = d.y;
       d.x = c.x + (c.ox || 0) + c.vx * ah; d.z = c.z + (c.oz || 0) + c.vz * ah; const a = c.a + (c.oa || 0) + (c.sp > 0 ? 0 : c.w * ah), s = sin(a), k = cos(a), f = c.vx * s + c.vz * k, l = c.vx * k - c.vz * s, v = hypot(c.vx, c.vz); d.vx = c.vx; d.vz = c.vz; const e = GO.long, g0 = c.air ? c.y + c.vy * ah : groundY(d.x, d.z); let y1 = groundY(d.x + s * e, d.z + k * e), y2 = groundY(d.x - s * e, d.z - k * e); if (c.air) { const q = clamp(c.vy * 0.05, -0.16, 0.16); y1 = g0 + q; y2 = g0 - q; } else if (abs(y1 - g0) > 0.24) y1 = 2 * g0 - y2; else if (abs(y2 - g0) > 0.24) y2 = 2 * g0 - y1; d.y = (y1 + y2) / 2; void s0;
       // round and round: a full turn (or two) that ends up facing the way it was
       if (c.sp > 0) { if (c.sp > d.sp0) d.sp0 = c.sp; const u = 1 - c.sp / d.sp0; d.spin = c.spn * 2 * PI * (d.sp0 > 0.9 ? 2 : 1) * (1 - (1 - u) * (1 - u)); } else { d.sp0 = 0; d.spin = 0; } d.a = a + d.spin;
@@ -61,9 +62,9 @@ export class View {
       // bits off it
       d.puff += dt; if (d.puff > 0.035) { d.puff = 0; const bx = d.x - s * 0.4, bz = d.z - k * 0.4, r2 = random() - 0.5; if (c.sl && v > 2.5) { const hot = c.ch > 1 ? HOT : c.ch > 0.45 ? GOLD : null; for (const w of [0.21, -0.21]) { const x = bx + k * w, z = bz - s * w; if (hot) this.bits.add(x, d.y + 0.05, z, -c.vx * 0.12 + r2 * 1.5, 0.7 + random() * 0.8, -c.vz * 0.12 + r2, 0.014, 0, 0.3, 6, hot, 1, true); else this.bits.add(x, d.y + 0.06, z, r2 * 0.4, 0.25, r2 * 0.4, 0.05, 0.35, 0.45, 0, DUST, 0.35); } }
         if (c.pt > 0 && c.fk !== F.fizz) this.bits.add(bx + r2 * 0.3, d.y + 0.16, bz + r2 * 0.3, c.vx * 0.25, 0.3 + random() * 0.4, c.vz * 0.25, 0.07, 0.42, 0.38, -0.5, c.pv > 0.38 ? HOT : DUST, c.pv > 0.38 ? 0.8 : 0.4); if (c.fk === F.fizz) for (let j = 0; j < 4; j++) this.bits.add(d.x - s * 0.7, d.y + 0.84, d.z - k * 0.7, c.vx * 0.4 - s * (4 + random() * 3) + (random() - 0.5) * 2.4, 0.8 + random() * 1.8, c.vz * 0.4 - k * (4 + random() * 3) + (random() - 0.5) * 2.4, 0.045 + random() * 0.05, 0.09, 0.75, 6, FOAM, 0.95, true); if (c.wet > 0 && random() < 0.5) this.bits.add(d.x + r2 * 0.5, d.y + 0.9, d.z + r2 * 0.5, c.vx * 0.5, 0.2, c.vz * 0.5, 0.03, 0, 0.5, 6, FOAM, 0.9, true); if (c.fk === F.energy) this.bits.add(d.x + r2 * 0.7, d.y + 0.3 + random() * 0.8, d.z + (random() - 0.5) * 0.7, c.vx * 0.5, 0.9, c.vz * 0.5, 0.022, 0, 0.45, -1, [0.45, 1.0, 0.25], 1, true); }
-      this.names.put(i, d.x, d.y + 1.62 + (R ? R.info.top - 1.02 : 0), d.z, i !== me && !o.quiet); }
-    for (let i = n; i < SEATS; i++) if (this.D[i].on) { this.D[i].on = false; this.fleet.hide(i); }
-    this.camera(dt, r, me, o); this.fleet.done(); this.props.update(dt, r, (i) => this.shown(i)); this.bits.update(dt); this.names.at.needsUpdate = true; }
+      { const g1 = groundY(d.x, d.z), up = d.y - g1; this.look.throw(i, d.x + 2.374 * up, g1, d.z - 1.663 * up, d.a, out(d.x, d.z) || d.z > 15.5 || d.x > 15.5, groundY(d.x + 3.28, d.z - 2.3)); } this.names.put(i, d.x, d.y + 1.62 + (R ? R.info.top - 1.02 : 0), d.z, i !== me && !o.quiet); }
+    for (let i = n; i < SEATS; i++) if (this.D[i].on) { this.D[i].on = false; this.fleet.hide(i); this.look.throw(i, 0, 0, 0, 0, false); }
+    this.camera(dt, r, me, o); this.fleet.done(); this.props.update(dt, r, (i) => this.shown(i)); this.bits.update(dt); this.look.update(dt, o.cam); this.names.at.needsUpdate = true; }
 
   // ---- the camera: behind them, over their head, looking where they're going. It follows a spot that catches them up, turns no quicker than it can be eased round to, and nothing kicks it: not a wall,
   // not a bump, not a spin (it goes on looking the way they were facing)
