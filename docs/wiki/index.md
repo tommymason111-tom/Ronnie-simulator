@@ -22,3 +22,4 @@ Dated history, not a description of the present: every claim has a date or a com
 - `requests-2026-12-25-smooth-cars.md`: everything within 2.5 seconds; the car football game.
 - requests-2026-12-28-ideas.md: 50 ideas the owner is picking from (where their ticks are kept)
 - [requests-2026-12-29-menus.md](requests-2026-12-29-menus.md): which new look the owner picked for every menu and pop-up, with their words (29 Dec), ticked as each is built and live.
+- [requests-2026-12-31-games.md](requests-2026-12-31-games.md): KICK ABOUT (six a side, was 5-A-SIDE) and RACE A MATE (was TROLLEY RACING), on extra computers

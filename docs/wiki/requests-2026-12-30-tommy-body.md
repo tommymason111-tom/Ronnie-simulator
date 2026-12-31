@@ -209,3 +209,14 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - **Overrules** the sewn-new overshirt (`loose.py`) and the photo as the judge of his clothes. The ORIGINAL model's own clothes, surface and picture, at their original size, on the new (broader) body: small dark check, creases, rolled sleeves, soft collar, the T-shirt's longer hem, the denim shorts. Only what's torn in the original is mended.
 - Still in force: clothes stay the original's size on the slimmer body ("clothes still the exact same size as original body").
 - [ ] Picture (original next to new, close-ups), then the walking video: `claude/bodies-b`.
+
+- [x] First picture sent about 18:17 UTC (`tommy_original_clothes.jpg`): turned down, see next.
+
+## 31 December, 18:12 to 18:24 UTC: fingers, Tommy's clothes again
+"The fingers seem quite long, I need these adjusted by the height of the character."
+- Measured: middle finger, knuckle to tip, was 5.6 to 6.5% of their height (a real one about 5.2%). Now 5.1% for everybody, palm 5.5% at most (`tools/rig/body/fingers.py`, `claude/emotes`; on a finished model, in seconds). Tommy: `.047 .046`. Not longer for anybody.
+- [ ] Before and now to the owner; the emotes' and later walking videos with these.
+"No I mean Tommys old old original body, if you don't have this then use the previous one with the shirt you made because this current one with the ruffeled sleeves look bad", then a picture of today's model (`assets/tommy.glb`) with its arms straight out: "This model clothes seem the best", "So use this".
+- **What holds:** the clothes of today's model AS THEY LOOK ARMS OUT: straight flat short sleeves, collar, open check shirt, white T-shirt, light denim shorts. The ruffled, rolled sleeves were never his clothes, only what the bones do to that sleeve when the arm comes down. The sleeve must hang flat with his arms by his sides.
+- The older model (10 November to 13 December: navy shorts, `git show 257571daf:assets/squad/tommy_rig.glb`) was shown to him at 18:22; he picked today's.
+- [ ] Picture, then the walking video.
