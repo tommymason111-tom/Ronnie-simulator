@@ -1168,6 +1168,21 @@ export function surfaceDone(key) { if (SURFS.has(key)) SURFS.set(key, undefined)
 // opts: up (false: never kept upright), aim ({ axis: '-z', at: a point: that axis of the thing turned to it, e.g. a
 // phone's screen to the eyes}), key (the surface's cache name if not the type), eat (0-1: how far it's come up to the
 // mouth, for a body with no eating clip)
+// HOW IT'S EATEN, in someone's hand as they play (apart from the holds themselves, that first person's and the ready-made
+// ones are matched by). round: any side of it's bitten, not one end. under: what's pinched flat by its edge has the thumb
+// under it and the fingers on top: thumb on top, the palm's up, and no wrist bends far enough back to have it level at
+// the mouth (it went in icing down). about: what lies along the palm turned end for end in it, and rolled so many degrees
+// that the palm's behind it, the fingers up and the elbow low: flat on the palm, its end was only ever at the mouth with
+// the elbow up by the ear or the hand in their own chest. lean: what stands on the palm rolled so many degrees into the
+// fingers, so they're up behind it (dead flat on the palm it was only level at the mouth with
+// the arm through the chest). GIVE: how far something level rocks on the fingers before the hand has to turn for it
+const LEVEL = { level: true }, UNDER = { level: true, under: true }, ABOUT = { level: true, about: 55 }, NO = {}, GIVE = { pinch: 15, platform: 12, cradle: 12 };
+const EATEN = { burger: { level: true, round: true, lean: 30 }, doughnut: { level: true, round: true, under: true }, cookie: { level: true, round: true, under: true }, waffle: UNDER, swirl: UNDER, croissant: UNDER, pizza: UNDER, hotdog: ABOUT, taco: ABOUT, icedbun: ABOUT, sausageroll: ABOUT, pancakes: LEVEL };
+const eaten = (h) => ((h.opts.eat === undefined || h.opts.level) && EATEN[h.type]) || NO;
+function turnedOver(b, spec, S, s, how, side) { const p = holdPoint(spec, S).clone().multiplyScalar(s), R = new THREE.Matrix4().makeRotationAxis(iAx(how.under ? spec.into || '-x' : '+y'), how.lean ? 0 : Math.PI), T = b.T.clone().multiply(new THREE.Matrix4().makeTranslation(p)).multiply(R).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
+  if (how.about) { const c = holdPoint({ pt: [0.5, 0.5, 0.5] }, S).clone().multiplyScalar(s); T.multiply(new THREE.Matrix4().makeTranslation(c)).multiply(new THREE.Matrix4().makeRotationAxis(iAx('+x'), (side === 'lArmR' ? how.about : -how.about) * DEG)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); }
+  if (how.lean) { const c = holdPoint({ pt: [0.5, 0.5, 0.5] }, S).clone().multiplyScalar(s); T.multiply(new THREE.Matrix4().makeTranslation(c)).multiply(new THREE.Matrix4().makeRotationAxis(iAx('+x'), (side === 'lArmR' ? -how.lean : how.lean) * DEG)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); }
+  return { ...b, T }; }
 const BAKES = new Map(), _m4 = new THREE.Matrix4(), _m42 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _s4 = new THREE.Vector3();
 export const gripStats = { bakes: 0, ms: 0, worst: 0, ready: 0, made: (() => { try { return sessionStorage.getItem('rs_holdsmade') === '1' ? [] : null; } catch (e) { return null; } })() };      // (ready: taken from a file, holdsAhead)
 // (sessionStorage rs_grips = '0': none of it, the way things were held before 2.31.274: placed at the hand, as it is)
@@ -1203,6 +1218,7 @@ function bakeFor(rag, side, h) {
     if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
     if (gripStats.made) gripStats.made.push({ key, type: h.type, spec: JSON.stringify(h.spec), looks: thingLooks(h.obj), hand: handLooks(D), b });      // (tools/hands/allholds.mjs)
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }
+  if (eaten(h).under || eaten(h).about || eaten(h).lean) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null), k = key + '|eaten'; if (S) { let o = BAKES.get(k); if (!o || o.of !== b) { o = turnedOver(b, h.spec, S, s, eaten(h), side); o.of = b; BAKES.set(k, o); } b = o; } }
   h.bake = b; h.scale = s; return b;
 }
 // A THING'S HOLDS WORKED OUT BEFOREHAND, one for everybody's hand (assets/squad/<thing>_holds.prep, made by tools/hands/holds.mjs: S&D's bomb, in
@@ -1303,6 +1319,8 @@ export function holdsPre(rag, dt) {
        if (to.lengthSq() < 1e-6) to.set(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)); to.normalize();
       const after = fix.clone().multiply(cur);
       if (h.spec.drink) { const axis = new THREE.Vector3().crossVectors(Y, to).normalize(); fix.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, h.spec.drink * DEG * sstep(eat, 0.3, 0.95))); }      // (its rim to them, the bottom of it out and up)
+      else if (up && freeOf(h, b, rag, side).flat) { const f = _v6.copy(h.free.bite).applyQuaternion(_q1.copy(Tq).invert()).applyQuaternion(after), l = side === 'lArmR' ? 0.9 : -0.9, wx = Math.cos(rag.yaw) * l - Math.sin(rag.yaw), wz = -Math.sin(rag.yaw) * l - Math.cos(rag.yaw);      // (something with a right way up: only its turn about straight up, so the icing stays on top and nothing falls out of a burger. In from the front and the hand's own side)
+        fix.premultiply(_q1.setFromAxisAngle(Y, Math.atan2(f.z * wx - f.x * wz, f.x * wx + f.z * wz) * sstep(eat, 0.05, 0.8))); }
       else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S), bp = holdPoint({ pt: h.spec.bite }, S); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).addScaledVector(_in, -0.1).addScaledVector(_in.set(Math.cos(rag.yaw), 0, -Math.sin(rag.yaw)), side === 'lArmR' ? SIDE : -SIDE).normalize();      // (in from the hand's own side, as people do: straight in from in front takes a wrist folded right back on itself)
         fix.premultiply(new THREE.Quaternion().identity().slerp(new THREE.Quaternion().setFromUnitVectors(dir, want), sstep(eat, 0.05, 0.8))); } }
     }
@@ -1321,7 +1339,7 @@ export function holdsPre(rag, dt) {
     const swing = want.clone().multiply(tw.clone().invert()), ang = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
     (hp.full || (hp.full = new THREE.Quaternion())).copy(want);      // (all of it, for js/joints.js: how it's shared between the arm and the wrist is its own sum)
     if (ang > 70 * DEG) swing.slerp(new THREE.Quaternion(), 1 - 70 * DEG / ang);
-    hp.q.copy(swing).multiply(tw); freeTurn(h, b, up, aim, eat, hp, rag.frameNo || 0, rag);
+    hp.q.copy(swing).multiply(tw); freeTurn(h, b, up, aim, eat, hp, rag.frameNo || 0, rag, side);
     // (the forearm rolls with it: its bone turned about its own line, the hand placed on it)
     // (turned about the elbow (its line's other end), so the bone's moved as well as turned: the bind's elbow, from the
     // bone's own middle, less the same turned)
@@ -1333,17 +1351,31 @@ export function holdsPre(rag, dt) {
 // goes to the mouth whichever way it's rolled. For js/joints.js (hp.free: that line, in the hand's own frame, what it
 // costs to turn about it, how far it's gone to the mouth, and how far along that line the bitten end is: that's what stays at
 // the mouth then, more than the palm)
-function freeTurn(h, b, up, aim, eat, hp, f, rag) {
-  let F = h.free; if (!F || F.b !== b) { F = h.free = { b, up: new THREE.Vector3(), bite: new THREE.Vector3(), has: false, len: 0 }; const S = BOXES.get(h.key), q = new THREE.Quaternion().setFromRotationMatrix(b.T);
-    F.up.copy(iAx(h.spec.up || '+y')).applyQuaternion(q); if (S && h.spec.bite) { F.has = true; F.bite.copy(holdPoint({ pt: h.spec.bite }, S)).sub(holdPoint(h.spec, S)); F.len = Math.min(0.12, F.bite.length()); F.bite.normalize().applyQuaternion(q); }
-    else if (S && h.spec.drink) F.len = Math.min(0.12, Math.abs(_v7.copy(holdPoint({ pt: [0.5, 1, 0.5] }, S)).sub(holdPoint(h.spec, S)).dot(iAx(h.spec.up || '+y')))); }      // (a drink's rim)
-  const bites = F.has ? sstep(eat, 0.05, 0.8) : 0, o = hp.free || (hp.free = new Float64Array(11)), sips = h.spec.drink ? sstep(eat, 0.3, 0.95) : bites; hp.askF = f; hp.askW = Math.min(1, Math.max(0, h.fw)) * (up || aim ? 1 : bites);
+// (h.free: its up and which way its bitten end is from the palm, in the hand's own frame; end: that end itself, from the wrist;
+// flat: it's bitten from the side, not the top, so it can stay level all the way in)
+function freeOf(h, b, rag, side) {
+  let F = h.free; if (F && F.b === b) return F;
+  F = h.free = { b, up: new THREE.Vector3(), bite: new THREE.Vector3(), end: new THREE.Vector3(), at: new THREE.Vector3(), R: 0, has: false, flat: false, len: 0 }; const S = BOXES.get(h.key), q = new THREE.Quaternion().setFromRotationMatrix(b.T), ax = rag.handAxes && rag.handAxes[side];
+  F.up.copy(iAx(h.spec.up || '+y')).applyQuaternion(q);
+  if (S && h.spec.bite) { const bp = holdPoint({ pt: h.spec.bite }, S), sc = h.obj && h.obj.scale ? h.obj.scale.x : 1; F.has = true; F.bite.copy(bp).sub(holdPoint(h.spec, S)); F.at.copy(holdPoint(h.spec, S)).multiplyScalar(sc); F.len = Math.min(0.12, F.bite.length()); F.bite.normalize().applyQuaternion(q); F.flat = !!(eaten(h).level && ax);
+    // (round: whichever side of it's nearest is bitten, so it's its middle that's to be a bite away from the mouth)
+    if (ax) { if (eaten(h).round) { const c = holdPoint({ pt: [0.5, h.spec.bite[1], 0.5] }, S); F.R = c.distanceTo(bp) * sc; bp.copy(c); } F.end.copy(bp).multiplyScalar(sc).applyMatrix4(b.T).sub(ax.wrist); } }
+  else if (S && h.spec.drink) F.len = Math.min(0.12, Math.abs(_v7.copy(holdPoint({ pt: [0.5, 1, 0.5] }, S)).sub(holdPoint(h.spec, S)).dot(iAx(h.spec.up || '+y'))));      // (a drink's rim)
+  return F; }
+function freeTurn(h, b, up, aim, eat, hp, f, rag, side) {
+  const F = freeOf(h, b, rag, side), flat = F.flat && !!up, bites = F.has ? sstep(eat, 0.05, 0.8) : 0, o = hp.free || (hp.free = new Float64Array(15)), sips = h.spec.drink ? sstep(eat, 0.3, 0.95) : bites; hp.askF = f; hp.askW = Math.min(1, Math.max(0, h.fw)) * (up || aim ? 1 : bites);
+  o[14] = 0;
   if (aim) { if (!(aim.at && !aim.up)) return; _v7.copy(iAx(aim.axis || '-z')).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; o[5] = o[9] = 0; }
-  else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; o[5] = sips * F.len; o[9] = 0; o[10] = F.len;
-    if (sips > 0) { const k = rag.height / 1.68; rag.animPos('head', _v9); o[6] = _v9.x + Math.sin(rag.yaw) * 0.12 * k; o[7] = _v9.y - 0.09 * k; o[8] = _v9.z + Math.cos(rag.yaw) * 0.12 * k; o[9] = sips * Math.min(1, Math.max(0, h.fw)); } }      // (where their mouth is: main.js mouth. The arm was reached there with the palm, whatever it held going on past)
+  else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up && !flat) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; o[5] = flat ? 0 : sips * F.len; o[9] = 0; o[10] = F.len;
+    if (sips > 0) { const k = rag.height / 1.68; rag.animPos('head', _v9); o[6] = _v9.x + Math.sin(rag.yaw) * 0.12 * k; o[7] = _v9.y - 0.09 * k; o[8] = _v9.z + Math.cos(rag.yaw) * 0.12 * k; o[9] = sips * Math.min(1, Math.max(0, h.fw));
+      if (flat && F.R) { const l = side === 'lArmR' ? -FROM : FROM, n = F.R / Math.hypot(1, FROM); o[6] += (Math.cos(rag.yaw) * l + Math.sin(rag.yaw)) * n; o[8] += (Math.cos(rag.yaw) - Math.sin(rag.yaw) * l) * n; } }
+    if (flat) { o[11] = F.end.x; o[12] = F.end.y; o[13] = F.end.z; o[14] = F.R ? 2 : 1; } }      // (where their mouth is: main.js mouth. The arm was reached there with the palm, whatever it held going on past)
   hp.freeF = f; o[0] = _v7.x; o[1] = _v7.y; o[2] = _v7.z; }
-const _mo = new THREE.Vector3(), _in = new THREE.Vector3(), SIDE = 0.09;
+const _mo = new THREE.Vector3(), _in = new THREE.Vector3(), SIDE = 0.09, FROM = 0.9;      // (FROM: how far round to the hand's own side food comes in from, to so much from in front)
 function mouthOf(rag, out) { const k = rag.height / 1.68; rag.pos ? rag.pos('head', out) : out.set(0, 1.5, 0); return out.add(_mo.set(Math.sin(rag.yaw) * 0.1 * k, -0.07 * k, Math.cos(rag.yaw) * 0.1 * k)); }
+// (level food rocks on the palm or the fingertips by as much as it can, about where it's held, before it's seen to tip)
+function rock(h, at, q) { const F = h.free, u = _v5.copy(iAx(h.spec.up)).applyQuaternion(q), a = Math.acos(Math.min(1, Math.max(-1, u.y))), l = Math.hypot(u.x, u.z); if (l < 1e-4) return;
+  const t = Math.min(a, (GIVE[h.spec.site] || 0) * DEG) * Math.min(1, h.fw), k = _q1.setFromAxisAngle(_v5.set(-u.z / l, 0, u.x / l), t); _v6.copy(F.at).applyQuaternion(q); at.add(_v6); at.sub(_v6.applyQuaternion(k)); q.premultiply(k); }
 // after the hands: each thing into its hand (the hand bone's move of its bind, times the thing's place in it)
 export function holdsPost(rag) {
   const H = rag.holds; if (!H) return;
@@ -1354,6 +1386,7 @@ export function holdsPost(rag) {
     const c = rag.rig ? rag.rig.centre[hb] : rag.parts[side].def.center;
     _m4.compose(bone.position, bone.quaternion, _s4.set(1, 1, 1)).multiply(_m42.makeTranslation(-c.x, -c.y, -c.z)).premultiply(rag.group.matrixWorld).multiply(b.T);
     const o = h.obj; _m4.decompose(_v4, _q4, _s4);
+    if (h.free && h.free.flat && h.fw > 0) rock(h, _v4, _q4);
     if (o.parent && o.parent.matrixWorld && !o.parent.isScene) { o.parent.updateWorldMatrix(true, false); _m42.copy(o.parent.matrixWorld).invert(); _m4.premultiply(_m42); _m4.decompose(_v4, _q4, _s4); }
     o.position.copy(_v4); o.quaternion.copy(_q4);
     if (o.matrixAutoUpdate === false) o.updateMatrix();
