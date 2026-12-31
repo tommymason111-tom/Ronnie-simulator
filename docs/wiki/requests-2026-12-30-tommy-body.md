@@ -161,3 +161,7 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - The standing picture isn't waited for any more: straight to Tommy's walking video.
 - [ ] Ronnie: body at his original's sizes, his own clothes, walking video.
 - [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture).
+
+"Make the hands look naturally coming out from the wrist, they looked a bit big otherwise, and show me all fingers bending and their bend limits too, they shouldn't cross over weirdly or go into eachother" (31 December)
+- [ ] The wrist runs into the hand as one smooth line, the whole hand 15.3 cm long as the original's (it was 15.9), the knuckle hinges under the knuckles (they were about 1 cm too far forward): `tools/rig/body/hands.py`, for everybody.
+- [ ] A film of each finger bending to its limit with the angles shown, then side to side, then a fist; every picture measured, nothing going into anything by more than about half a millimetre.
