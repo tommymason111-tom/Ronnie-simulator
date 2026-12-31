@@ -90,7 +90,7 @@ export function vestSpec(rag) {
 // the armband round his upper left arm: black elastic, a bound edge top and bottom
 export function bandSpec(rag) {
   const kH = rag.height / 1.68, U = rag.defs.find(d => d.name === 'uArmL'), a = U.a, ax = U.b.clone().sub(U.a), L2 = ax.lengthSq(), L = Math.sqrt(L2);
-  return { cut: (p, w) => { const t = ((p.x - a.x) * ax.x + (p.y - a.y) * ax.y + (p.z - a.z) * ax.z) / L2; return Math.min((t - 0.3) * L, (0.52 - t) * L, (w.uArmL - 0.6) * 0.2); },
+  return { cut: (p, w) => { const t = ((p.x - a.x) * ax.x + (p.y - a.y) * ax.y + (p.z - a.z) * ax.z) / L2; let o = 1; for (const k in w) o -= w[k]; return Math.min((t - 0.3) * L, (0.52 - t) * L, (w.uArmL + Math.max(0, o) - 0.6) * 0.2); },      // (o: moved by a bone that's none of the game's own parts: a new body's upper arm has one for its twist)
     off: 0.006, size: 128, color: '#151515', inner: '#202020', shininess: 8, specular: 0x111111, rim: { r: 0.0026, w: 0.0035, color: '#0c0c0c', stitch: '#2a2a2a' }, smooth: 2 };
 }
 
@@ -226,8 +226,8 @@ export function security(em, t) {
       const any = (g, f, x, y, z, nx) => f || (g.verts && (f = g.near(_v.set(x, y, z))) && f.n.lengthSq() > 0.1 ? f : { p: new THREE.Vector3(x, y, nx ? z : V.cz + 0.14 * kH), n: new THREE.Vector3(nx || 0, 0, nx ? 0 : 1) });
       const f = any(G, G.frame(frontS(G.P, 0.125 * kH), V.U2 + 0.12 * kH), 0.125 * kH, V.U2 + 0.12 * kH, 0.6), f2 = any(G, null, 0.45 * kH, (V.L1 + V.L2) / 2 + 0.035 * kH, 0.03 * kH, 1), f3 = any(G, G.frame(frontS(G.P, -0.062 * kH), V.U2 + 0.062 * kH), -0.062 * kH, V.U2 + 0.062 * kH, 0.6);
       // (the card on the outside of his arm, whichever way his arm hangs in his own model: straight down, or held out to the side)
-      const U = r.defs.find(d => d.name === 'uArmL'), c = U.a.clone().lerp(U.b, 0.41), d = U.b.clone().sub(U.a).normalize(), o = new THREE.Vector3(-d.y, d.x, 0).normalize(), f4 = any(B, null, c.x + 0.3 * o.x, c.y + 0.3 * o.y, c.z + 0.03, 1);
-      clipAt.userData.b = onSurface(f.p, f.n, 0.0125 + 0.0045); radAt.userData.b = onSurface(f2.p, f2.n, 0.0215); patch.userData.b = onSurface(f3.p, f3.n, 0.0016); card.userData.b = onSurface(f4.p, f4.n, 0.0024, d.negate());
+      const U = r.defs.find(d => d.name === 'uArmL'), c = U.a.clone().lerp(U.b, 0.41), d = U.b.clone().sub(U.a).normalize(), o = new THREE.Vector3(-d.y, d.x, 0).normalize(), f4 = any(B, null, c.x + 0.3 * o.x, c.y + 0.3 * o.y, c.z + 0.03, 1); f4.p.addScaledVector(d, -_v2.copy(f4.p).sub(c).dot(d)); f4.n.addScaledVector(d, -f4.n.dot(d)).normalize();      // (in the middle of the band, flat along his arm)
+      clipAt.userData.b = onSurface(f.p, f.n, 0.0125 + 0.0045); radAt.userData.b = onSurface(f2.p, f2.n, 0.0215); patch.userData.b = onSurface(f3.p, f3.n, 0.0016); card.userData.b = onSurface(f4.p, f4.n, 0.005, d.negate());
     }
     K.pin(em, clipAt, 'chest', clipAt.userData.b.p, clipAt.userData.b.q); K.pin(em, radAt, 'pelvis', radAt.userData.b.p, radAt.userData.b.q);
     K.pin(em, patch, 'chest', patch.userData.b.p, patch.userData.b.q); K.pin(em, card, 'uArmL', card.userData.b.p, card.userData.b.q);
