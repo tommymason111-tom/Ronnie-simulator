@@ -62,13 +62,18 @@ def look(man, d, frames):
         if not near_.any(): continue
         arm_ = arm[near_]; f, z, p, dd = nearest(q['shirt'], body_f, xa[near_]); nn = unit((N['shirt'][body_f[f]] * z[..., None]).sum(1)); h = ((q['body'][arm_] - p) * nn).sum(1); note('arm into the shirt\'s side', np.where((dd < .03) & ((nn * N['body'][arm_]).sum(1) < -.3) & (dd * dd - h * h < .0025 ** 2) & vis[arm_], -h, np.nan), m)
     return need, T
+def tucked(o, f):
+    """a hem's turned-in edge back inside the cloth it was turned in from (f: that cloth's triangles), where letting it out brought it through"""
+    from dress import Solid; B = o['B'].copy(); v = np.setdiff1d(np.unique(o['F'][o['tag'] == 'hem']), np.unique(f)); S = Solid(B, f, k=4)
+    for _ in range(3): h, n, _d = S.near(B[v]); B[v] -= n * np.maximum(h + .0028, 0)[:, None]
+    return B
 def move(d, need, say=print):
     """each cloth moved out, smoothly, by the most anything under it ever comes through it"""
     for k, o in d['out'].items():
         n = need[k]; g = n.copy(); A = around(o['F'], len(g))
         for _ in range(10 * o.get('spread', 1)): g = np.maximum(n, .5 * g + .5 * (A @ g))      # (spread: more for a cloth of smaller triangles)
         for _ in range(4 * o.get('spread', 1)): g = .5 * g + .5 * (A @ g)
-        f = o['F'][~np.isin(o['tag'], ['hem', 'button'])]; N = skin.normals(o['B'], f); N = N if 'spread' not in o else [N := unit(N + A @ N) for _ in range(12)][-1]; of = o.get('of', np.arange(len(g))); o['B'] = o['B'] + (N * g[:, None])[of]; o['out_by'] += g[of]; say('  %s let out: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (k, (n > .0003).sum(), 1000 * n.max(), 1000 * o['out_by'].max()))
+        f = o['F'][~np.isin(o['tag'], ['hem', 'button'])]; N = skin.normals(o['B'], f); N = N if 'spread' not in o else [N := unit(N + A @ N) for _ in range(12)][-1]; of = o.get('of', np.arange(len(g))); o['B'] = o['B'] + (N * g[:, None])[of]; o['B'] = o['B'] if k != 'shirt' or 'spread' not in o else tucked(o, f); o['out_by'] += g[of]; say('  %s let out: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (k, (n > .0003).sum(), 1000 * n.max(), 1000 * o['out_by'].max()))
 def told(T, say=print): [say('  %-36s %6.1f mm (%s, %d points past 1 mm)' % (n, 1000 * v, m, c) if v > -9 else '  %-36s never near it' % n) for n, (v, m, c) in T.items()]
 # ---------------------------------------------------------------- the file
 def cloth_painted(g, B, man, shown, out):

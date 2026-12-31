@@ -27,7 +27,7 @@ def shading(C, m, Q, rest, pic):
             for _ in range(4): b_ = S(L, sk, .014); sk = K * (L > b_ - .10)
             s = np.stack([S(A[..., e], K, .0004) - S(A[..., e], sk, .014) for e in range(3)], 2); line_ = smooth((-s.mean(2) - .10) / .15)[..., None]; s = s * line_ + (S(L, sk, .0028) - S(L, sk, c['wide']))[..., None] * hue * (1 - line_); s = np.clip(s, -2.2, .40)
         else: s = np.clip((S(L, K, c['fine']) - S(L, K, c['wide'])), -.9, .40)[..., None] * hue
-        near = smooth(S(K, np.ones_like(K), .004) / .5); s = s * near[..., None] * smooth((ys[:, None] - top - .004) / .012)[..., None]; e = int((hem - .008 - .05) / STEP); s *= smooth((hem - .006 - ys) / c['fade'])[:, None, None] if c['fade'] else 1.; s[e:] = s[e - 4:e].mean(0) * np.exp(-((ys[e:] - ys[e]) / .022) ** 2)[:, None, None]
+        near = smooth(S(K, np.ones_like(K), .004) / .5); s = s * near[..., None] * smooth((ys[:, None] - top - .004) / .012)[..., None]; e = int((hem - .008 - .05) / STEP); s *= smooth((hem - .006 - ys) / c['fade'])[:, None, None] if c['fade'] else 1.; s[e:] = (s[np.maximum(2 * e - 1 - np.arange(e, len(s)), 0)] if ink else s[e - 4:e].mean(0)) * np.exp(-((ys[e:] - ys[e]) / .022) ** 2)[:, None, None]
         deep = np.zeros(s.shape[:2]) if ink else S(s.mean(2), np.ones_like(K), .003) * c['relief']; g = s.mean(2)[K > 0]; print('   light and shade there, from %.2f to %.2f, middle half %.2f to %.2f' % (*np.percentile(g, [1, 99]), *np.percentile(g, [25, 75]))); o[q] = (mid, s * c['much'], deep, len(ys), STEP, n_)
     def at(p):
         s, d = np.zeros((len(p), 3)), np.zeros(len(p))

@@ -32,6 +32,7 @@ Build plain first and measure it dressed, then set these: each side gets `broade
 | `person_sizes.py`: height, bare forearm, calf, neck | within 1 cm |
 | `clearance.py X/<who>.pkl rest fist` | no fingers inside each other at rest |
 | the build's last line | `open edges 0`, about 100,000 to 125,000 triangles |
+| `fingers.py measure <.glb>` | middle finger 5.10% of their height, palm 5.5% at most, both hands the same |
 | `checks.py bend` (mid-stride) | no tears or dents |
 | women: `fitted.py plain()` | stops the build by itself if the vest isn't plain |
 | skin, `checks.py close` | one tone face to hands to legs, no grey, no lines at the joins |
@@ -48,3 +49,5 @@ If you touch shared code (`bake.py`, `handskin.py`, `tommy.py`, `fitted.py`, `wh
 - **Shoe cut in the wrong place:** find its edge by looking in from outside all round (`fitted.shoe()`), not by colour.
 - **A limb bone counted as the head:** names like `thigh_l_01_02`; add the pattern to `original.py home()`.
 - **Bad numbers from an original:** use the standing one (`old_<who>.glb`), not `<who>_rig.glb`.
+
+Bare lower legs: `shins=` in `people_<who>.py` brings back the kneecap, the shin and the calf's shade off their original's own picture, and a leg's tattoo with `ink=True` (`shins.py` says what each number is). No socks: `bare=`.
