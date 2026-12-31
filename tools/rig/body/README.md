@@ -1,6 +1,6 @@
 # A walking body for somebody new
 
-`person.py` makes one from their entry in `people.py`. Tommy, Ronnie and Chloe are done. Still to do: aidan, aidanw, alfie, ben, connor, dylan, ethan, harry, ian, joe, lewis, noah, oliver. None are in the game yet.
+`person.py` makes one from their entry in `people.py`. Tommy, Ronnie, Chloe, Ian, Lewis, Aidan W, Harry and Oliver are done here. Still to do: aidan, alfie, ben, connor, dylan, ethan, joe, noah. None are in the game yet.
 
 **Rules**
 - They're real friends. In every model and picture, working ones too, men wear plain short dark trunks and women a plain high-necked sports vest and cycling shorts. Nothing anatomical. Plain front, side and back views.
@@ -25,6 +25,10 @@ Below, `R` is `tools/rig/body` and `X` a work folder outside the repo. `MH` hold
 Build plain first and measure it dressed, then set these: each side gets `broader` plus about the first `fuller`. In their `wears_<who>.py` move `armhole`'s first number out by `broader` too, or the sleeve seam sits on the chest. A close top then needs its sides wider under the arms as well, or a gap shows between sleeve and ribs (`trousered.py`: `sides=(.014, 1.18, 1.36)`, 1.4 cm wider at the armpit running out to nothing near the waist). Then check `hung` (whole arm unchanged), the armpit, the T-shirt's back and the arm swing. If it reads as padded or as a bodybuilder, take `fuller` down before `broader`.
 
 Tommy was already as wide as his original but sloped: his are squarer rather than broad (`tommy.py SQUARER`: joints 1.1 cm out, 2.7 cm more in all, nothing below the armpits). His overshirt's seams go out with them (`loose.py WIDER`). `PLAIN=1` before `tommy.py`, `WIDER=0` before `dress.py`: him as he was first approved.
+
+## Fingers and skin (the owner, 31 December 2026)
+- **Fingers by height:** the middle finger, knuckle to tip, is 5.1% of their height, the palm 5.5% at most. Before building, set `palm` and `long` with `fingers.by_height(height, hand, palm, long)`; on a finished model, `python3 fingers.py in.glb out.glb` (Tommy: `.047 .046`), before the walk is made.
+- **One tone, the face's:** the face is the original's own picture, never tinted. Arms, legs and neck are toned to its cheeks, not to a photo or to pale hands.
 
 ## What has to be true
 | Check | Limit |
