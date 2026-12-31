@@ -56,9 +56,9 @@ function fromCols(o, i) { const xx = M9[0], xy = M9[1], xz = M9[2], yx = M9[3], 
 // ---------------------------------------------------------------- an arm: what never changes about it, and where it is
 // Everything's worked out as if it were a left arm hanging down: x out from the body, y up, z ahead, the elbow bending
 // ahead, the palm to the thigh. `zu`, `zf`: how far the line between the joints is ahead of the middle of the skin there.
-export function makeArm(o) { return { side: o.side, L1: o.L1, L2: o.L2, cu: cos(o.zu), su: sin(o.zu), cf: cos(o.zf), sf: sin(o.zf), fore: FORE - min(10 * DEG, abs(o.zf)), b0: o.zf - o.zu, tilt: DEG + 0.8 * abs(o.zf), KU: Float64Array.from(o.KU), KF: Float64Array.from(o.KF), KN: Float64Array.from(o.KN), P: Float64Array.from(o.P), Sx: o.Sx, Sy: o.Sy, Sz: o.Sz, size: o.size || 1,
+export function makeArm(o) { return { side: o.side, L1: o.L1, L2: o.L2, cu: cos(o.zu), su: sin(o.zu), cf: cos(o.zf), sf: sin(o.zf), fore: FORE - min(10 * DEG, abs(o.zf)), b0: o.zf - o.zu, tilt: DEG + 0.8 * abs(o.zf), KU: Float64Array.from(o.KU), KF: Float64Array.from(o.KF), KN: Float64Array.from(o.KN), P: Float64Array.from(o.P), Sx: o.Sx, Sy: o.Sy, Sz: o.Sz, size: o.size || 1, midX: o.midX || 0.24, midZ: o.midZ || 0.19,
   q: new Float64Array(16), e: new Float64Array(3), w: new Float64Array(3), dE: new Float64Array(3), dW: new Float64Array(3),      // q: upper arm, forearm, hand (in the chest's frame), and one spare; e, w: from the shoulder to the elbow and the wrist
-  fl: 0, bb: 0, ss: 0, H: new Float64Array(4), R: new Float64Array(12), goC: 0, goP: 0, wn: 0, odd: false, sp: 0.4, sc: 0.3, wb: 0, wc: 0, wp: 0, off: new Float64Array(3), act: false, fresh: true, X: new Float64Array(3), W: new Float64Array(3), U: new Float64Array(3), O: new Float64Array(3), Of: new Float64Array(3), F: new Float64Array(3), T: new Float64Array(3), S: new Float64Array(3), V: new Float64Array(3),      // (the last picture's: the forearm's roll and the wrist, which way its elbow would face straight, and did, the upper arm, and as posed, the line to the wrist, the elbow's side of it)
+  fl: 0, bb: 0, ss: 0, H: new Float64Array(4), R: new Float64Array(12), goC: 0, goP: 0, wn: 0, had: false, len: 0, sh: new Float64Array(3), odd: false, sp: 0.4, sc: 0.3, wb: 0, wc: 0, wp: 0, off: new Float64Array(3), act: false, fresh: true, X: new Float64Array(3), W: new Float64Array(3), U: new Float64Array(3), O: new Float64Array(3), Of: new Float64Array(3), F: new Float64Array(3), T: new Float64Array(3), S: new Float64Array(3), V: new Float64Array(3),      // (the last picture's: the forearm's roll and the wrist, which way its elbow would face straight, and did, the upper arm, and as posed, the line to the wrist, the elbow's side of it)
   gw: 0, G: new Float64Array(3), Po: Float64Array.from(o.P), fx: -1, fa: new Float64Array(3), way: false, rd: new Float64Array(3), hold: false }; }
 
 // (where the arm is with its elbow swung `ph` round: numbers shared by the functions below)
@@ -189,6 +189,7 @@ export function solveArm(A, wants, grip, dt) {
   if (!grip || !A.act || fresh) A.off[0] = A.off[1] = A.off[2] = 0;
   // (where the palm is, to stay, or where it's to go)
   { const g = A.gw; N.p0 += w0; N.p1 += w1; N.p2 += w2; if (g > 0) { N.p0 += (A.G[0] - N.p0) * g; N.p1 += (A.G[1] - N.p1) * g; N.p2 += (A.G[2] - N.p2) * g; } }
+  if (fresh || !free) A.sh[0] = A.sh[1] = A.sh[2] = 0; else { N.p0 += A.sh[0]; N.p1 += A.sh[1]; N.p2 += A.sh[2]; }      // (at the mouth it's the bitten end that has to be there: the palm goes over by as much as that came out off it)
   for (let it = 0; it < 4; it++) {
     // (the hand's come out turned otherwise than it was asked to be: the wrist again for the palm to stay)
     if (it) { const a = N.wx, c = N.wy, d = N.wz; N.wx = L1 * N.ux + L2 * N.fx; N.wy = L1 * N.uy + L2 * N.fy; N.wz = L1 * N.uz + L2 * N.fz; const k0 = N.wx, k1 = N.wy, k2 = N.wz; place(A); if (abs(N.wx - k0) + abs(N.wy - k1) + abs(N.wz - k2) < 0.003 || abs(N.wx - a) + abs(N.wy - c) + abs(N.wz - d) < 0.0015) { N.wx = k0; N.wy = k1; N.wz = k2; break; } }
@@ -197,12 +198,15 @@ export function solveArm(A, wants, grip, dt) {
     reach(A); let from = 0; if (!fresh) { N.q0 = N.sx; N.q1 = N.sy; N.q2 = N.sz; carry(A.S, A.V); from = atan2(N.c0 * N.bx + N.c1 * N.by + N.c2 * N.bz, N.c0 * N.px + N.c1 * N.py + N.c2 * N.pz); }
     let to = 0; if (it) to = ph;
     else if (fresh) { if (free || (N.at = 0, cost(A), N.c > 0.0004)) { A.wn = 0; wide(A, free, 99); chi = wrap(N.goC - N.chi0); ph = N.goP; aim(A, chi, free); to = dip(A, false, ph); if (free) { N.ph = to; chi = dip(A, true, chi); aim(A, chi, true); to = dip(A, false, to); } } }
-    else if (A.goP || A.goC) { const m = 4 * st, c = clamp(A.goC, -m, m), p = clamp(A.goP, -m, m); A.goC -= c; A.goP -= p; if (abs(A.goC) + abs(A.goP) < 0.02) A.goC = A.goP = 0; chi = c; aim(A, chi, free); to = from + p; }
+    // (just taken hold of something: looked right round at once for how best to have it, and off there as the hand closes)
+    else if (free && !A.had) { const ask = N.ask; N.ask = 0.8; A.wn = 0; wide(A, true, 99); N.ask = ask; A.goC = wrap(N.goC - N.chi0); A.goP = wrap(N.goP - from) || 1e-9; to = from; aim(A, 0, true); }
+    else if (A.goP || A.goC) { const m = 6 * st, c = clamp(A.goC, -m, m), p = clamp(A.goP, -m, m); A.goC -= c; A.goP -= p; if (abs(A.goC) + abs(A.goP) < 0.02) A.goC = A.goP = 0; chi = c; aim(A, chi, free); to = from + p; }
     else if (free || (N.at = 0, cost(A), N.c > 0.0004)) {
       // (one that's free to turn: the hand's turn looked for in one picture, the elbow's place in the next)
-      if (free && (A.odd = !A.odd)) { N.ph = to = from; chi = clamp(dip(A, true, 0), -8 * st, 8 * st); aim(A, chi, true); N.at = from; cost(A); N.best = N.c; } else to = dip(A, false, from);
+      if (free && (A.odd = !A.odd)) { N.ph = to = from; chi = clamp(dip(A, true, 0), -8 * st, 8 * st); aim(A, chi, true); } else to = dip(A, false, from);
       // (stuck somewhere poor: looked right round, a bit each picture, and headed for anywhere much better, all the way there)
-      if (N.best > 0.12) { const was = N.best; if (wide(A, free, free ? 12 : 6)) { if (N.best < was * 0.6) { A.goC = free ? wrap(N.goC - N.chi0 - chi) : 0; A.goP = wrap(N.goP - to) || 1e-9; } } aim(A, chi, free); } else A.wn = 0; }
+      if (free) { N.at = to; N.easy = 0.1; cost(A); N.easy = 0; N.best = N.c + stray(A, N.chi0 + chi); }
+      if (N.best > 0.15) { const was = N.best; if (wide(A, free, free ? 12 : 6)) { if (N.best < was * 0.8) { A.goC = free ? wrap(N.goC - N.chi0 - chi) : 0; A.goP = wrap(N.goP - to) || 1e-9; } } aim(A, chi, free); } else A.wn = 0; }
     { const d = wrap(to - from), m = fresh ? 9 : 8 * st; ph = abs(d) <= m ? to : from + (d > 0 ? m : -m); }
     N.at = ph; swing(A); shoulder(A); if (N.eUp > -1.5 * DEG || N.eRoll > -A.tilt / max(0.35, N.sb)) moved = within(A) || moved;
     // (and the upper arm and the forearm each turned no faster than an arm goes, past what they were posed to do: what's in reach can change in one picture)
@@ -224,6 +228,9 @@ export function solveArm(A, wants, grip, dt) {
     act = moved || abs(r - N.ro) + abs(b - N.bd) + abs(s - N.sd) > 1e-3; if (!fresh && (act || A.act)) { let m = 8 * st + own, d = 0; { const c = cos(r), z = sin(r), x0 = c * X[3] - z * X[0], x1 = c * X[4] - z * X[1], x2 = c * X[5] - z * X[2]; N.q0 = N.fx; N.q1 = N.fy; N.q2 = N.fz; carry(A.F, A.T); d = atan2((N.c1 * x2 - N.c2 * x1) * N.fx + (N.c2 * x0 - N.c0 * x2) * N.fy + (N.c0 * x1 - N.c1 * x0) * N.fz, N.c0 * x0 + N.c1 * x1 + N.c2 * x2); } if (abs(d) > m) { r = wrap(r - d + (d > 0 ? m : -m)); act = true; } m = 6.5 * st + ownH; d = b - A.bb; if (abs(d) > m) { b = A.bb + (d > 0 ? m : -m); act = true; } d = s - A.ss; if (abs(d) > m) { s = A.ss + (d > 0 ? m : -m); act = true; } }
     if (act) turnHand(A, r, b, s); if (!grip) break;
   }
+  if (free) { const f0 = A.fa[0], f1 = A.fa[1], f2 = A.fa[2], x = N.h0 * f0 + N.h1 * f1 + N.h2_ * f2, y = N.i0 * f0 + N.i1 * f1 + N.i2 * f2, z = N.j0 * f0 + N.j1 * f1 + N.j2 * f2, S = A.sh;
+    const gx = x * N.nx + y * N.mx + z * N.ox, gy = x * N.ny + y * N.my + z * N.oy, gz = x * N.nz + y * N.mz + z * N.oz, n = A.len * up2((f0 * gx + f1 * gy + f2 * gz - 0.5) * 2.5 < 1 ? (f0 * gx + f1 * gy + f2 * gz - 0.5) * 2.5 : 1);      // (tipped right over, going across after it would only put the arm round the back of the head)
+    const a = n * (f0 - gx) - S[0], c = n * (f1 - gy) - S[1], d = n * (f2 - gz) - S[2], l = sqrt(a * a + c * c + d * d), k = l > st ? st / l : 1; S[0] += a * k; S[1] += c * k; S[2] += d * k; }
   if (grip) { const a = N.nx, c = N.ny, d = N.nz, e = N.mx, g = N.my, h = N.mz, i = N.ox, j = N.oy, k = N.oz; asked(); if (chi) spin(A, chi); place(A); A.off[0] = L1 * N.ux + L2 * N.fx - N.wx; A.off[1] = L1 * N.uy + L2 * N.fy - N.wy; A.off[2] = L1 * N.uz + L2 * N.fz - N.wz; const o = A.off, P = A.Po, l = sqrt((o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) / (P[0] * P[0] + P[1] * P[1] + P[2] * P[2] + 1e-9)); if (l > 1.2) { o[0] *= 1.2 / l; o[1] *= 1.2 / l; o[2] *= 1.2 / l; } N.nx = a; N.ny = c; N.nz = d; N.mx = e; N.my = g; N.mz = h; N.ox = i; N.oy = j; N.oz = k; }
   { const c = cos(r), z = sin(r); A.F[0] = N.fx; A.F[1] = N.fy; A.F[2] = N.fz; A.T[0] = c * X[3] - z * X[0]; A.T[1] = c * X[4] - z * X[1]; A.T[2] = c * X[5] - z * X[2]; }
   N.cx = k0; N.cy = k1; N.cz = k2;
@@ -237,6 +244,7 @@ export function solveArm(A, wants, grip, dt) {
     M9[0] = V[0]; M9[1] = V[1]; M9[2] = V[2]; M9[3] = -V[3]; M9[4] = -V[4]; M9[5] = -V[5]; M9[6] = V[6]; M9[7] = V[7]; M9[8] = V[8]; fromCols(Q, 4); }
   M9[0] = N.nx; M9[1] = N.ny; M9[2] = N.nz; M9[3] = N.mx; M9[4] = N.my; M9[5] = N.mz; M9[6] = N.ox; M9[7] = N.oy; M9[8] = N.oz; fromCols(Q, 8); { const H = A.H; if (wants > 0) { asked(); if (chi) spin(A, chi); M9[0] = N.nx; M9[1] = N.ny; M9[2] = N.nz; M9[3] = N.mx; M9[4] = N.my; M9[5] = N.mz; M9[6] = N.ox; M9[7] = N.oy; M9[8] = N.oz; fromCols(H, 0); } else { H[0] = Q[8]; H[1] = Q[9]; H[2] = Q[10]; H[3] = Q[11]; } }
   A.dE[0] = L1 * N.ux - N.e0; A.dE[1] = L1 * N.uy - N.e1; A.dE[2] = L1 * N.uz - N.e2; A.dW[0] = L1 * N.ux + L2 * N.fx - w0; A.dW[1] = L1 * N.uy + L2 * N.fy - w1; A.dW[2] = L1 * N.uz + L2 * N.fz - w2;
+  A.had = free;
   const near = (i) => abs(Q[i] * q[i] + Q[i + 1] * q[i + 1] + Q[i + 2] * q[i + 2] + Q[i + 3] * q[i + 3]) > 0.9999985;      // (within a fifth of a degree)
   if (near(0) && near(4) && near(8) && abs(A.dE[0]) + abs(A.dE[1]) + abs(A.dE[2]) < 4e-4) return false;
   for (let i = 0; i < 12; i++) q[i] = Q[i]; return true;
@@ -254,14 +262,15 @@ function nearest(A, H) { const x = H[0], y = H[1], z = H[2], w = H[3], a = A.fa[
 // (what that costs: from how it was asked for; or, held things (A.way), from the fingers pointing ahead, or up at the mouth, if that's nearer)
 function stray(A, a) { a = wrap(a); const k = a * a; if (!A.way) return A.fx * k;
   // (and what's held kept out of their belly: it's that far past the palm, the fingers' way)
-  const x = (A.Sx + N.p0 - N.mx * 0.13) / (0.25 * A.size), z = (A.Sz + N.p2 - N.mz * 0.13) / (0.26 * A.size), d = N.p1 - N.my * 0.13 < 0 ? max(0, 1 - sqrt(x * x + z * z)) : 0;
-  return A.fx * (min(k, 0.15 + 1.2 * (1 + N.mx * A.rd[0] + N.my * A.rd[1] + N.mz * A.rd[2])) + 6 * d); }
+  const x = (A.Sx + N.p0 - N.mx * 0.17) / (A.midX + 0.02), z = (A.Sz + N.p2 - N.mz * 0.17) / (A.midZ + 0.06), d = N.p1 - N.my * 0.17 < 0 ? max(0, 1 - sqrt(x * x + z * z)) : 0;
+  // (nor carried with the elbow stuck out: that's for the last of the way up to the mouth)
+  return A.fx * (min(k, 0.15 + 1.2 * (1 + N.mx * A.rd[0] + N.my * A.rd[1] + N.mz * A.rd[2])) + 9 * d) + 2 * (1 - A.rd[1]) * up2(N.up - 45 * DEG); }
 function turned(A, ph, a) { aim(A, a, true); N.easy = 0.1; N.at = ph; cost(A); N.c += stray(A, N.chi0 + a); N.easy = 0; }
 function aim(A, a, free) { if (!free) return; spin(A, a); if (held) { put(A); reach(A); } }
 // looked for right round, the hand's turn and the elbow's together, `n` places at a time: true once it's been all the way
 // round, with N.goC, N.goP the best (from how the hand was asked for, and the elbow was posed), and N.best how wrong it is there
 function wide(A, free, n) { const all = free ? 96 : 12; if (A.wn === 0) A.wb = 1e9;
-  while (n-- > 0 && A.wn < all) { const i = (A.wn / 12) | 0, a = wrap(i * TAU / 8 - N.chi0), p = wrap((A.wn % 12) * TAU / 12); if (free) aim(A, a, true); N.at = p; cost(A); const c = N.c + (free ? stray(A, N.chi0 + a) : 0); if (c < A.wb) { A.wb = c; A.wc = a + N.chi0; A.wp = p; } A.wn++; }
+  while (n-- > 0 && A.wn < all) { const i = (A.wn / 12) | 0, a = wrap(i * TAU / 8 - N.chi0), p = wrap((A.wn % 12) * TAU / 12); if (free) { aim(A, a, true); N.easy = 0.1; } N.at = p; cost(A); N.easy = 0; const c = N.c + (free ? stray(A, N.chi0 + a) : 0); if (c < A.wb) { A.wb = c; A.wc = a + N.chi0; A.wp = p; } A.wn++; }
   if (A.wn < all) return false; A.wn = 0; N.goC = A.wc; N.goP = A.wp; N.best = A.wb; return true; }
 // the hand turned with its forearm, from the way that ran (a) to the way it does now: all of it, less what's been asked of the hand
 function follow(P, k) { shortest(P); if (N.ks < 1e-5) return; const a = atan2(N.ks, N.kc) * (1 - k); N.kc = cos(a); N.ks = sin(a);
@@ -287,8 +296,9 @@ export const MATHS = { mul, mulInv, invMul, flip };
 // ================================================================ ON A BODY (js/ragdoll.js sync: after everything's posed it)
 // How each person was made: which way the middle of their upper arm and forearm runs in their model, degrees ahead of
 // straight out (their own skin cut across from joint to joint: tools/studio/everybody.py skinline). Some people's elbow
-// joints are 3 or 4 cm off it, so the joints alone would call a straight arm bent. `python3 tools/studio/armlines.py`
-export const LINES = { aidan: [-0.5, 3.4], aidanw: [2.2, 15.3], alfie: [7.3, 20.8], ben: [-3.1, 4.8], chloe: [-0.7, 6.7], connor: [-5.4, -2.2], dylan: [2.5, 12.2], ethan: [-4.5, 13.2], harry: [-8.9, 2.5], ian: [-2.8, -5.5], joe: [-0.9, 10.7], lewis: [1, 10.1], noah: [-5.5, -2.5], oliver: [-2.7, -0.5], ronnie: [-7, -12.5], tommy: [3.8, 1.8] };
+// joints are 3 or 4 cm off it, so the joints alone would call a straight arm bent. Then how wide and how deep their
+// middle is, metres, for what they carry to keep clear of. `python3 tools/studio/armlines.py`
+export const LINES = { aidan: [-0.5, 3.4, 0.28, 0.18], aidanw: [2.2, 15.3, 0.22, 0.17], alfie: [7.3, 20.8, 0.22, 0.17], ben: [-3.1, 4.8, 0.3, 0.17], chloe: [-0.7, 6.7, 0.21, 0.19], connor: [-5.4, -2.2, 0.27, 0.21], dylan: [2.5, 12.2, 0.2, 0.15], ethan: [-4.5, 13.2, 0.22, 0.19], harry: [-8.9, 2.5, 0.23, 0.2], ian: [-2.8, -5.5, 0.27, 0.23], joe: [-0.9, 10.7, 0.26, 0.2], lewis: [1, 10.1, 0.23, 0.18], noah: [-5.5, -2.5, 0.31, 0.22], oliver: [-2.7, -0.5, 0.26, 0.18], ronnie: [-7, -12.5, 0.26, 0.19], tommy: [3.8, 1.8, 0.26, 0.17] };
 export const ARMS = { on: true };      // (off: the tests' "before")
 const quat = (o, i, a) => { o[i] = a.x; o[i + 1] = a.y; o[i + 2] = a.z; o[i + 3] = a.w; };
 const T = new Float64Array(16);
@@ -303,7 +313,7 @@ function armOf(rag, S) {
   M9.set([...x, ...y, ...z]); fromCols(CN, 0); mul(KU, 0, to(ju, ln[0]), 0, h, 0); mul(KF, 0, to(jf, ln[1]), 0, h, 0); mul(KN, 0, CN, 0, h, 0);
   const back = (K, v) => { const o = F64(3); turnBy(o, -K[0], -K[1], -K[2], K[3], v[0], v[1], v[2]); return q > 0 ? o : [-o[0], o[1], o[2]]; }, u = back(KU, ju), f = back(KF, jf), hc = rag.handC[n];
   if (q < 0) { flip(KU, 0); flip(KF, 0); flip(KN, 0); }
-  const A = makeArm({ side: S, L1: Math.hypot(...ju), L2: Math.hypot(...jf), zu: atan2(u[2], -u[1]), zf: atan2(f[2], -f[1]), KU, KF, KN, P: back(q < 0 ? [KN[0], -KN[1], -KN[2], KN[3]] : KN, [hc.x - ax.wrist.x, hc.y - ax.wrist.y, hc.z - ax.wrist.z]), Sx: q * U.a.x, Sy: U.a.y, Sz: U.a.z - C.center.z, size: rag.height / 1.68 });
+  const A = makeArm({ side: S, L1: Math.hypot(...ju), L2: Math.hypot(...jf), zu: atan2(u[2], -u[1]), zf: atan2(f[2], -f[1]), KU, KF, KN, P: back(q < 0 ? [KN[0], -KN[1], -KN[2], KN[3]] : KN, [hc.x - ax.wrist.x, hc.y - ax.wrist.y, hc.z - ax.wrist.z]), Sx: q * U.a.x, Sy: U.a.y, Sz: U.a.z - C.center.z, size: rag.height / 1.68, midX: ln[2], midZ: ln[3] });
   // (where it's put: u, f the bones' own places in the body's lists; the hand's turn and its wrist's place, in the world)
   return Object.assign(A, { n, iu: rag.list.indexOf(rag.parts['uArm' + S]), il: rag.list.indexOf(rag.parts[n]), up: U, low: L, wr: ax.wrist, D, right: q < 0, live: false, at: -9, qh: new Float64Array(4), q0: new Float64Array(4), pw: new Float64Array(3), p0: new Float64Array(3) }); }
 // v turned by a quaternion, into o
@@ -320,7 +330,7 @@ function readArm(rag, A, hp, fr) {
   quat(T, 4, bu.quaternion); invMul(T, 8, T, 0, T, 4); if (A.right) flip(T, 8); mul(q, 0, T, 8, A.KU, 0);
   quat(T, 4, bl.quaternion); invMul(T, 8, T, 0, T, 4); if (A.right) flip(T, 8); mul(q, 4, T, 8, A.KF, 0);
   quat(T, 4, b.quaternion); quat(T, 12, hp.q); mul(A.q0, 0, T, 4, T, 12); invMul(T, 8, T, 0, A.q0, 0); if (A.right) flip(T, 8); mul(q, 8, T, 8, A.KN, 0);
-  A.fx = -1; A.gw = 0; A.way = false; Po[0] = P[0]; Po[1] = P[1]; Po[2] = P[2];
+  A.fx = -1; A.gw = 0; A.way = false; A.len = 0; Po[0] = P[0]; Po[1] = P[1]; Po[2] = P[2];
   if (fr - hp.toF <= 1) { const o = hp.to, w = o[13], c0 = -T[0], c1 = -T[1], c2 = -T[2], c3 = T[3], f = A.fa, g = A.G, k = rag.rig.centre[A.iu]; if (!(w > 0)) return 0;
     turnBy(f, c0, c1, c2, c3, o[0], o[1], o[2]); const a0 = m * f[0], a1 = f[1], a2 = f[2]; turnBy(f, c0, c1, c2, c3, o[3], o[4], o[5]); const n0 = m * f[0], n1 = f[1], n2 = f[2];
     M9[0] = -n0; M9[1] = -n1; M9[2] = -n2; M9[3] = -a0; M9[4] = -a1; M9[5] = -a2; M9[6] = n1 * a2 - n2 * a1; M9[7] = n2 * a0 - n0 * a2; M9[8] = n0 * a1 - n1 * a0; fromCols(T, 8);
@@ -328,7 +338,7 @@ function readArm(rag, A, hp, fr) {
     turnBy(P3, bu.quaternion.x, bu.quaternion.y, bu.quaternion.z, bu.quaternion.w, A.up.a.x - k.x, A.up.a.y - k.y, A.up.a.z - k.z); turnBy(g, c0, c1, c2, c3, o[6] - bu.position.x - P3[0], o[7] - bu.position.y - P3[1], o[8] - bu.position.z - P3[2]); g[0] *= m;
     turnBy(f, c0, c1, c2, c3, o[9], o[10], o[11]); f[0] *= m; A.fx = o[12]; A.way = false; A.gw = w; A.hold = true; return w; }
   const w = hp.askF === fr ? hp.askW : 0, h = rag.holds && rag.holds[A.n]; A.hold = w > 0 || !!(h && !h.out);
-  if (w > 0 && hp.freeF === fr) { const o = hp.free, K = A.KN; turnBy(P3, -K[0], -m * K[1], -m * K[2], K[3], o[0], o[1], o[2]); turnBy(A.fa, q[8], q[9], q[10], q[11], m * P3[0], P3[1], P3[2]); A.fx = o[3]; A.way = o[4] >= 0; const t = max(0, o[4]), g = 1 / sqrt((1 - t) * (1 - t) + t * t); A.rd[0] = 0; A.rd[1] = t * g; A.rd[2] = (1 - t) * g; }
+  if (w > 0 && hp.freeF === fr) { const o = hp.free, K = A.KN; turnBy(P3, -K[0], -m * K[1], -m * K[2], K[3], o[0], o[1], o[2]); turnBy(A.fa, q[8], q[9], q[10], q[11], m * P3[0], P3[1], P3[2]); A.len = o[5]; A.fx = o[3]; A.way = o[4] >= 0; const t = max(0, o[4]), g = 1 / sqrt((1 - t) * (1 - t) + t * t); A.rd[0] = 0; A.rd[1] = t * g; A.rd[2] = (1 - t) * g; }
   return w; }
 export function armInput(rag, S) { const J = rag.arms2 || (rag.arms2 = { L: null, R: null }); let A = J[S]; if (!A || A.D !== rag.digits[A.n]) A = J[S] = armOf(rag, S); quat(T, 0, rag.bones[rag.list.indexOf(rag.parts.chest)].quaternion); return { A, w: readArm(rag, A, rag.handPose[A.n], rag.frameNo || 0) }; }      // (for tools/studio)
 // both arms of a body, the parts' bones placed and the hands about to go on them. The bodies (the physics, what's hit) stay as they were posed

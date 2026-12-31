@@ -1294,13 +1294,14 @@ export function holdsPre(rag, dt) {
 }
 // what's held says which way it has to face, and which it needn't: a pint's as upright whichever way round it is, a burger
 // goes to the mouth whichever way it's rolled. For js/joints.js (hp.free: that line, in the hand's own frame, what it
-// costs to turn about it, and how far it's gone to the mouth)
+// costs to turn about it, how far it's gone to the mouth, and how far along that line the bitten end is: that's what stays at
+// the mouth then, more than the palm)
 function freeTurn(h, b, up, aim, eat, hp, f) {
-  let F = h.free; if (!F || F.b !== b) { F = h.free = { b, up: new THREE.Vector3(), bite: new THREE.Vector3(), has: false }; const S = BOXES.get(h.key), q = new THREE.Quaternion().setFromRotationMatrix(b.T);
-    F.up.copy(iAx(h.spec.up || '+y')).applyQuaternion(q); if (S && h.spec.bite) { F.has = true; F.bite.copy(holdPoint({ pt: h.spec.bite }, S)).sub(holdPoint(h.spec, S)).normalize().applyQuaternion(q); } }
-  const bites = F.has ? sstep(eat, 0.05, 0.8) : 0, o = hp.free || (hp.free = new Float64Array(5)); hp.askF = f; hp.askW = Math.min(1, Math.max(0, h.fw)) * (up || aim ? 1 : bites);
-  if (aim) { if (!(aim.at && !aim.up)) return; _v7.copy(iAx(aim.axis || '-z')).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; }
-  else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; }
+  let F = h.free; if (!F || F.b !== b) { F = h.free = { b, up: new THREE.Vector3(), bite: new THREE.Vector3(), has: false, len: 0 }; const S = BOXES.get(h.key), q = new THREE.Quaternion().setFromRotationMatrix(b.T);
+    F.up.copy(iAx(h.spec.up || '+y')).applyQuaternion(q); if (S && h.spec.bite) { F.has = true; F.bite.copy(holdPoint({ pt: h.spec.bite }, S)).sub(holdPoint(h.spec, S)); F.len = Math.min(0.12, F.bite.length()); F.bite.normalize().applyQuaternion(q); } }
+  const bites = F.has ? sstep(eat, 0.05, 0.8) : 0, o = hp.free || (hp.free = new Float64Array(6)); hp.askF = f; hp.askW = Math.min(1, Math.max(0, h.fw)) * (up || aim ? 1 : bites);
+  if (aim) { if (!(aim.at && !aim.up)) return; _v7.copy(iAx(aim.axis || '-z')).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; o[5] = 0; }
+  else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; o[5] = bites * F.len; }
   hp.freeF = f; o[0] = _v7.x; o[1] = _v7.y; o[2] = _v7.z; }
 const _mo = new THREE.Vector3(), _in = new THREE.Vector3();
 function mouthOf(rag, out) { const k = rag.height / 1.68; rag.pos ? rag.pos('head', out) : out.set(0, 1.5, 0); return out.add(_mo.set(Math.sin(rag.yaw) * 0.1 * k, -0.07 * k, Math.cos(rag.yaw) * 0.1 * k)); }
