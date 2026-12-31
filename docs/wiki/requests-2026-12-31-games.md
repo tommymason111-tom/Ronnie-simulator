@@ -25,3 +25,9 @@
 - RULES finished (`claude/kickabout-rules` d9a1af66e): players spread out (two of a side within 3 m: 69% of the time, now 31%), the stick follows the picture on every camera, a CAMERA choice (TV or BEHIND) on a wide screen, the opening's wait tested with two phones.
 - LOOK has RULES and MOVES' first draft merged in, and the upright camera's fix (`claude/kickabout-look` 293a99d3e: nearest man off the picture 5.6 to 5.7% of the time, limit 6). Its chat waits for the owner to allow one message to RULES (only news of that fix; nothing depends on it).
 - MOVES (second draft not saved yet) waits for "Yes to all", the OPENING for "Carry on". When both are in: merge the opening into LOOK, measure memory again (518 MB, limit 500), then one film for the owner.
+
+## "Also re animate all emote to be the same amount of animation as the current emotes" (31 December, 22:42 UTC)
+- Taken as: everybody's OWN emotes (64: four each) made again to the standard of the four everybody has. The jokes, words, props and sounds stay.
+- The standard, with numbers: `tools/studio/emotes/README.md` on `claude/emotes` (body 260 degrees a second or more, never still, weight and feet moving). Before: Ian's and Tommy's own ones 30 to 145.
+- Three helpers: `claude/emotes-a` (Tommy, Ronnie, Chloe, Lewis, Ian), `-b` (Connor, Noah, Dylan, Ethan, Alfie), `-c` (Harry, Oliver, Aidan, Aidan W, Ben, Joe). A film a person goes to the owner as it's done.
+- Not in the game until the owner says so.
