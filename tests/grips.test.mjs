@@ -100,10 +100,11 @@ export default async function () {
   const grips = fs.readFileSync(path.join(ROOT, 'js/grips.js'), 'utf8'), config = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
   const foods = [...config.slice(config.indexOf('export const FOODS')).split('\n};')[0].matchAll(/^\s{2}(\w+):\s*\{/gm)].map(m => m[1]);
   const holds = [...grips.slice(grips.indexOf('export const GRIPS')).split('\n};')[0].matchAll(/^\s{2}(\w+): H\(/gm)].map(m => m[1]);
+  const EATS = (grips.match(/export const EATEN = \{(.*)\};/) || ['', ''])[1].split('}, ').join(', ').match(/\b\w+(?=: (?:\{|UNDER|ABOUT))/g) || []; C.ok(EATS.length > 8, `only ${EATS.length} foods held their own way to be eaten (js/grips.js EATEN)`);
   const missing = foods.concat(Object.keys(PROPS)).filter(t => !holds.includes(t)), spare = holds.filter(t => !foods.includes(t) && !PROPS[t]);
   C.ok(foods.length > 50 && !missing.length, `no hold for ${missing.join(', ') || 'the foods (none found in js/config.js)'} (js/grips.js GRIPS)`);
   C.ok(!spare.length, `holds for nothing in the game: ${spare.join(', ')} (add them to PROPS here)`);
-  const WHO = process.env.GRIP_WHO ? process.env.GRIP_WHO.split(',') : RIGGED, ITEMS = process.env.GRIP_ITEMS ? process.env.GRIP_ITEMS.split(',') : foods.concat(Object.keys(PROPS));
+  const WHO = process.env.GRIP_WHO ? process.env.GRIP_WHO.split(',') : RIGGED, ITEMS = process.env.GRIP_ITEMS ? process.env.GRIP_ITEMS.split(',') : foods.concat(Object.keys(PROPS), EATS.map(t => t + '~'));
   const LEFTS = LEFT.filter(t => ITEMS.includes(t));
   C.ok(RIGGED.length >= 10, `only ${RIGGED.length} rigged characters found`);
 
@@ -159,14 +160,14 @@ export default async function () {
         const stopClip = () => { const cl = rag.clips; if (cl && cl.cur) { cl.acts[cl.cur].stop(); cl.cur = null; cl.curW = 0; } };
         for (const [side, list] of [['lArmR', ITEMS], ['lArmL', LEFTS]]) {
           const hd = handOf(side), L = side === 'lArmL', sx = L ? -1 : 1;
-          for (const type of list) {
+          for (const typ of list) { const type = typ.replace('~', '');      // (~: as it's held to be eaten, js/grips.js EATEN)
             const spec = G.gripOf(type); if (!spec) { out.push({ type, side, err: 'no hold' }); continue; }
             const obj = make(type); RS.scene.add(obj); obj.scale.setScalar(1); obj.traverse(o => { o.visible = true; });
-            const opts = KEYS[type] ? { key: KEYS[type] } : {};
-            const res = { type, side, spec: { site: spec.site, bears: spec.site === 'palm' && !spec.off, need: G.gripNeeds(spec), eats: !!(spec.drink || spec.bite) } };
+            const opts = KEYS[type] ? { key: KEYS[type] } : {}; if (typ !== type) opts.level = true;
+            const res = { type: typ, side, spec: { site: spec.site, bears: spec.site === 'palm' && !spec.off, need: G.gripNeeds(spec), eats: !!(spec.drink || spec.bite) } };
             for (const ph of ['hold', 'eat']) {
               // hold: the forearm out in front; eat: the eat clip lifting it to the mouth (right hand), measured at the top
-              if (ph === 'hold') for (let i = 0; i < 14; i++) { rag.aim(L ? 'uArmL' : 'uArmR', -0.15 * sx, -1, 0.3); rag.aim(side, -0.05 * sx, 0.1, 1); G.holdItem(rag, side, obj, type, opts); rag.animate(1 / 30); rag.sync(); }
+              if (ph === 'hold') for (let i = 0; i < 40; i++) { rag.aim(L ? 'uArmL' : 'uArmR', -0.15 * sx, -1, 0.3); rag.aim(side, -0.05 * sx, 0.1, 1); G.holdItem(rag, side, obj, type, opts); rag.animate(1 / 30); rag.sync(); }
               else { if (!res.spec.eats || L) break; stopClip(); let top = 0;
                 for (let i = 0; i < 90; i++) { G.holdItem(rag, side, obj, type, opts); av.update(1 / 30, eatPose); top = rag.clips.reach(); if (top > 0.97 || (i > 20 && !rag.clips.busy())) break; }
                 if (top < 0.9) { res[ph] = { err: 'never got it to the mouth (' + top.toFixed(2) + ')' }; continue; } }

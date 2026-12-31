@@ -22,13 +22,14 @@ import { track } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { juice } from './juice.js';
 import { NEW_ON } from './newitems.js';
-import { holdItem, holdsPost } from './grips.js';      // (what other players hold, in their bodies' hands)
+import { holdItem, holdsPost, foodHolds } from './grips.js';      // (what other players hold, in their bodies' hands)
 
 const TYPES = Object.keys(FOODS);
 const PLAIN = { lager: 'pint', crushed: 'can' };      // (the new item models' own things, js/newitems.js: what somebody without them switched on sees instead)
 const SNAP_HZ = 20;             // (the host's word on everything, 20 times a second: only what's changed, the whole lot once a second)
 const q3 = (v) => Math.round(v * 1000) / 1000, q2 = (v) => Math.round(v * 100) / 100;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const EATING = { level: true };      // (what's in their hand is food first: kept level, icing up, js/grips.js EATEN)
 
 // (speech, knock-outs and hits on the host's people go over the network: put on Character once, out here so they hold no
 // game (made in the constructor they kept the first game alive for ever), talking to whichever game is on: MPSync.cur)
@@ -225,13 +226,15 @@ export class MPSync {
   // after everything else that moves things (the smoothing above). Their body's arm comes up to carry it (main.js)
   placeHeld() {
     const now = performance.now(), P = this.net.players;
+    if (P) for (const p of P.values()) { const av = p.avatar, k = av && !av.foods && av.c && av.c.rag && av.c.rag.digits ? av.c.rag.modelKey : null; if (k) av.foods = foodHolds(k); }      // (how each of them holds things: asked for as they come in)
     for (const it of this.items.items) {
       const id = it.handOf; if (!id) continue;
       const p = P && P.get(id), av = p && p.avatar, rag = av && av.c && av.c.rag;
       if (it.dead || it.ownedHere || now - (it.handAt || 0) > 600 || !rag || rag.mode === 'ragdoll' || !it.obj.visible) { it.handOf = null; continue; }
       // (a headset player's: whichever hand it's nearest)
       const side = !p.pose || p.pose.flat || !av.lh || !av.rh || it.handP.distanceTo(av.rh) <= it.handP.distanceTo(av.lh) ? 'lArmR' : 'lArmL';
-      if (!holdItem(rag, side, it.obj, it.type)) { it.handOf = null; continue; }
+      if (rag.digits && !av.foods) { it.handOf = null; continue; }
+      if (!holdItem(rag, side, it.obj, it.type, EATING)) { it.handOf = null; continue; }
       holdsPost(rag); av.carry = now;
     }
   }

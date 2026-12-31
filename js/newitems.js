@@ -120,6 +120,7 @@ export function specOf(type, v = 0) { const I = ITEMS[type]; if (!NEW_ON || !I) 
 export const modelsOf = (type) => { const I = ITEMS[type]; if (!I) return []; if (I.food) return [I.food]; const s = new Set(); for (let v = 0; v < (I.n || 6); v++) { const x = I.at(v); if (x) s.add(x.model); } return [...s]; };
 // a random variant, for an item placed without one (a pub table gets a mix)
 export function pickNew(type) { const I = ITEMS[type]; return I && I.n ? Math.floor(Math.random() * I.n) : 0; }
+export const variants = (type) => (ITEMS[type] && ITEMS[type].n) || 1;      // (how many there are of it: tools/hands/foodholds.mjs)
 if (NEW_ON) {      // (their holds: a pint of lager round the glass like a pint, a crushed can like a can; a squeeze bottle stands on its cap, so it's held that way up)
   defineGrip('lager', 'wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }); defineGrip('crushed', 'wrap', { pt: [0.5, 0.5, 0.5], up: '+y', spread: [0, 0, 1, 2] });
   if (GRIPS.condiment) GRIPS.condiment = { ...GRIPS.condiment, up: '+y' };

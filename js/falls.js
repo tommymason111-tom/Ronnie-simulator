@@ -190,7 +190,7 @@ export function fallStep(rag) {
   for (const p of rag.list) { const v = p.body.velocity, l = v.x * v.x + v.y * v.y + v.z * v.z; if (l > 64) { const f = 8 / Math.sqrt(l); v.x *= f; v.y *= f; v.z *= f; } }      // (nothing's flung faster than an arm goes)
   if (F.land >= 0 && since > 0.15) { const v = Math.hypot(pel.velocity.x, pel.velocity.y, pel.velocity.z); if ((v < 1.2 || since > 0.6) && (Math.max(up, ch.position.y - F.low) < 0.42 * kH || F.tap > 0.5 || since > 0.7)) F.calm = Math.min(1, F.calm + DT * (v < 0.6 ? 3 : 1.6)); else if (t > 1.35) F.calm = Math.min(1, F.calm + DT * 1.8); if (F.calm > 0) settle(rag, F.calm); }
   // (what's still creeping after that, an arm sliding off a knee, is eased to a stop over a third of a second)
-  if (F.calm >= 1 && (!F.dead || t > 2.4 || F.tap < 0.05)) { F.hush = Math.min(0.5, F.hush + DT * 1.5); const f = 1 - F.hush; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; v.x *= f; v.y *= f; v.z *= f; w.x *= f; w.y *= f; w.z *= f; } }
+  if (F.calm >= 1 && (!F.dead || t > 2.4 || F.tap < 0.05)) { F.hush = Math.min(0.5, F.hush + DT * 1.5); const f = 1 - F.hush; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; v.x *= f; v.y *= f; v.z *= f; w.x *= f; w.y *= f; w.z *= f; } drawIn(rag); }
   // and once nothing of them's moving, nothing's worked out for them till they get up or something hits them (ragdoll.js rest): no joints, no skin. (Those
   // staying down are left as they lie by restWhenStill: they've a slump to do first)
   if (F.calm >= 1 && !F.dead) { let m = 0; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity; m = Math.max(m, v.x * v.x + v.y * v.y + v.z * v.z, (w.x * w.x + w.y * w.y + w.z * w.z) * 0.02); } F.quiet = m < 0.03 ? F.quiet + 4 : F.hush >= 0.5 ? F.quiet + 1 : 0; if (F.quiet > 36) rag.restNow(); }      // (an arm trapped under them, still fidgeting after all that, is let be too)
@@ -235,6 +235,12 @@ function upright(F, pel, ch, c) { c *= ss((ch.position.y - pel.position.y) / F.s
 function thud(b, v, k) { v = clamp(-v, 0, 5); if (v > 0.8) b.velocity.y = Math.max(b.velocity.y, v * k); }
 // (what's twitching or creeping is stopped; a leg still on its way down is left to flop)
 function settle(rag, k) { k *= k; for (const p of rag.list) { const v = p.body.velocity, w = p.body.angularVelocity, l = v.x * v.x + v.y * v.y + v.z * v.z, f = 1 - k * (0.03 + 0.11 * (1 - Math.min(1, l * 1.8))); v.x *= f; v.z *= f; if (v.y > 0) v.y *= f; w.x *= f; w.y *= f; w.z *= f; } }
+
+// (a joint that what they've landed on has pulled apart, an arm shut tight under them, is drawn together again as they're eased to a stop: that
+// stopped the joint pulling itself together too, and it stayed as it was, an elbow 4 cm from its forearm)
+const _ja = new THREE.Vector3(), _jb = new THREE.Vector3();
+function drawIn(rag) { for (const j of rag.joints) { const a = j.A.position, b = j.B.position, pa = j.c.pivotA, pb = j.c.pivotB; _ja.set(pa.x, pa.y, pa.z).applyQuaternion(j.A.quaternion).add(a); _jb.set(pb.x, pb.y, pb.z).applyQuaternion(j.B.quaternion).add(b).sub(_ja);
+  const l = _jb.length(); if (l < 0.012) continue; const k = 0.25 * (l - 0.01) / l, m = j.A.mass / (j.A.mass + j.B.mass), n = (1 - m) * k; b.x -= _jb.x * m * k; b.z -= _jb.z * m * k; a.x += _jb.x * n; a.z += _jb.z * n; if (_jb.y < 0) b.y -= _jb.y * k; else a.y += _jb.y * k; } }      // (up, never down: there's the floor)
 
 // ---------------------------------------------------------------- and up again (ragdoll.js getUp, blendFK)
 // From how they lay to stood up they go through two shapes a person really would. The first is by which way up they are:

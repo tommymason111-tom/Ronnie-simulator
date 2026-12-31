@@ -538,6 +538,7 @@ function tilted(D, f1, spec) {
 }
 function hAx(D, nm) { const s = nm[0] === '-' ? -1 : 1, k = nm.replace(/^[+-]/, ''); const v = k === 'a' ? D.along : k === 'w' ? D.across : D.palm; return v.clone().multiplyScalar(s); }
 const IAX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+const axTo = (nm, o) => o.copy(IAX[nm[nm.length - 1]]).multiplyScalar(nm[0] === '-' ? -1 : 1);      // (iAx into one there already)
 function iAx(nm) { const s = nm[0] === '-' ? -1 : 1; return IAX[nm.replace(/^[+-]/, '')].clone().multiplyScalar(s); }
 // the thing's point a hold is centred on (its own frame, at scale 1)
 export function holdPoint(spec, S, out = new THREE.Vector3()) {
@@ -550,6 +551,8 @@ function boxPoint(spec, S, f, out = new THREE.Vector3()) { return spec.abs ? out
 function aPt(m, v, out = new THREE.Vector3()) { return out.set(m[0] * v.x + m[1] * v.y + m[2] * v.z + m[9], m[3] * v.x + m[4] * v.y + m[5] * v.z + m[10], m[6] * v.x + m[7] * v.y + m[8] * v.z + m[11]); }
 function aDir(m, v, out = new THREE.Vector3()) { return out.set(m[0] * v.x + m[1] * v.y + m[2] * v.z, m[3] * v.x + m[4] * v.y + m[5] * v.z, m[6] * v.x + m[7] * v.y + m[8] * v.z); }
 // (the turn taking the thing's axis e1 onto the hand's f1, and e2 as near onto f2 as it then can: its rows)
+// (roll: the thing rolled so many degrees in the hand about its m1 axis, towards the fingertips; eatSpec)
+function rolled(spec, D) { const v = iAx(spec.m2[0]); return spec.roll ? v.applyAxisAngle(iAx(spec.m1[0].replace('-', '+')), -spec.roll * DEG * D.h.frame.thumbSign) : v; }
 function rowsFrom(e1, f1, e2, f2) {
   e1 = e1.clone().normalize(); f1 = f1.clone().normalize();
   e2 = e2.clone().addScaledVector(e1, -e2.dot(e1)).normalize(); f2 = f2.clone().addScaledVector(f1, -f2.dot(f1)).normalize();
@@ -601,7 +604,7 @@ export function fitGrip(D, S, spec, s = 1) {
   // touches; the thumb aimed, the fingers shut on it
   const siteF = spec.site === 'fingers' ? siteOf(D, [4, 7], [0.25, 0.7]) : null;
   const attempt = (shift, Fr, bound = Infinity, side = 0, open = false) => {
-    const Rr = rowsFrom(iAx(spec.m1[0]), tilted(Fr, hAx(Fr, spec.m1[1]), spec), iAx(spec.m2[0]), hAx(Fr, spec.m2[1])), rg = rowsMul(Rr, gp);
+    const Rr = rowsFrom(iAx(spec.m1[0]), tilted(Fr, hAx(Fr, spec.m1[1]), spec), rolled(spec, D), hAx(Fr, spec.m2[1])), rg = rowsMul(Rr, gp);
     const support = spec.site === 'palm' ? Fr.sup : fit.fing, T = { R: Rr, t: [0, 0, 0] }, N = Fr.palm;
     const st = start(open), Ms = partMaps(D, jointQs(D, st, [])), trk = [tracker(D, S, T, s, support), tracker(D, S, T, s, fit.bear)];
     if (open) trk.push(tracker(D, S, T, s, fit.roots));
@@ -1169,21 +1172,20 @@ export function surfaceDone(key) { if (SURFS.has(key)) SURFS.set(key, undefined)
 // phone's screen to the eyes}), key (the surface's cache name if not the type), eat (0-1: how far it's come up to the
 // mouth, for a body with no eating clip), level (in an emote: kept level as it is in play, EATEN), lips (where they are,
 // where it's known better than from the head)
-// HOW IT'S EATEN, in someone's hand as they play (apart from the holds themselves, that first person's and the ready-made
-// ones are matched by). round: any side of it's bitten, not one end. under: what's pinched flat by its edge has the thumb
-// under it and the fingers on top: thumb on top, the palm's up, and no wrist bends far enough back to have it level at
-// the mouth (it went in icing down). about: what lies along the palm turned end for end in it, and rolled so many degrees
-// that the palm's behind it, the fingers up and the elbow low: flat on the palm, its end was only ever at the mouth with
-// the elbow up by the ear or the hand in their own chest. lean: what stands on the palm rolled so many degrees into the
-// fingers, so they're up behind it (dead flat on the palm it was only level at the mouth with
-// the arm through the chest). GIVE: how far something level rocks on the fingers before the hand has to turn for it
-const LEVEL = { level: true }, UNDER = { level: true, under: true }, ABOUT = { level: true, about: 55 }, NO = {}, GIVE = { pinch: 15, platform: 12, cradle: 12 };
-const EATEN = { burger: { level: true, round: true, lean: 30 }, doughnut: { level: true, round: true, under: true }, cookie: { level: true, round: true, under: true }, waffle: UNDER, swirl: UNDER, croissant: UNDER, pizza: UNDER, hotdog: ABOUT, taco: ABOUT, icedbun: ABOUT, sausageroll: ABOUT, pancakes: LEVEL };
-const eaten = (h) => ((h.opts.eat === undefined || h.opts.level) && EATEN[h.type]) || NO;
-function turnedOver(b, spec, S, s, how, side) { const p = holdPoint(spec, S).clone().multiplyScalar(s), R = new THREE.Matrix4().makeRotationAxis(iAx(how.under ? spec.into || '-x' : '+y'), how.lean ? 0 : Math.PI), T = b.T.clone().multiply(new THREE.Matrix4().makeTranslation(p)).multiply(R).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
-  if (how.about) { const c = holdPoint({ pt: [0.5, 0.5, 0.5] }, S).clone().multiplyScalar(s); T.multiply(new THREE.Matrix4().makeTranslation(c)).multiply(new THREE.Matrix4().makeRotationAxis(iAx('+x'), (side === 'lArmR' ? how.about : -how.about) * DEG)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); }
-  if (how.lean) { const c = holdPoint({ pt: [0.5, 0.5, 0.5] }, S).clone().multiplyScalar(s); T.multiply(new THREE.Matrix4().makeTranslation(c)).multiply(new THREE.Matrix4().makeRotationAxis(iAx('+x'), (side === 'lArmR' ? -how.lean : how.lean) * DEG)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); }
-  return { ...b, T }; }
+// HOW IT'S EATEN, in somebody else's hand as they play (opts.level): a hold of its own, turned from the thing's own so that
+// it can be level at the mouth with the elbow low and out of the body, and fitted as any other. The thing's own hold stays
+// for everything else (first person's, a food carried or thrown in a mode). round: any side of it's bitten, not one end.
+// under: what's pinched flat by its edge has the thumb under it and the fingers on top: thumb on top, the palm's up, and no
+// wrist bends far enough back to have it level at the mouth (it went in icing down). about: what lies along the palm turned
+// end for end in it, and rolled so many degrees that the palm's behind it, the fingers up: flat on the palm, its end was only
+// ever at the mouth with the elbow up by the ear or the hand in their own chest. lean: what stands on the palm rolled so many
+// degrees into the fingers, so they're up behind it (dead flat on the palm it was only level at the mouth with the arm
+// through the chest). GIVE: how far something level rocks on the fingers before the hand has to turn for it
+const LEVEL = { level: true }, UNDER = { level: true, under: true }, ABOUT = { level: true, about: 100 }, NO = {}, GIVE = { pinch: 2, platform: 12, cradle: 12 };
+export const EATEN = { burger: { level: true, round: true, lean: 40 }, doughnut: { level: true, round: true, under: true }, cookie: { level: true, round: true, under: true }, waffle: UNDER, swirl: UNDER, croissant: UNDER, pizza: UNDER, hotdog: ABOUT, taco: ABOUT, icedbun: ABOUT, sausageroll: { level: true, about: 110 }, pancakes: LEVEL };
+const eaten = (h) => (h.opts.level && EATEN[h.type]) || NO, EATS = new Map();
+function eatSpec(h) { const E = eaten(h); if (!(E.under || E.about || E.lean)) return h.spec; let e = EATS.get(h.type); if (e && e.of === h.spec) return e.spec; const s = { ...h.spec }, o = (a) => (a[0] === '-' ? '+' : '-') + a[1];
+  if (E.under) s.face = o(s.face || '-y'); else { if (E.about) s.m1 = [o(s.m1[0]), s.m1[1]]; if (E.lean) s.pt = [0.5, 0.5, 0.5]; s.roll = E.lean || -E.about; } EATS.set(h.type, e = { of: h.spec, spec: s }); return s; }
 const BAKES = new Map(), _m4 = new THREE.Matrix4(), _m42 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _s4 = new THREE.Vector3();
 export const gripStats = { bakes: 0, ms: 0, worst: 0, ready: 0, made: (() => { try { return sessionStorage.getItem('rs_holdsmade') === '1' ? [] : null; } catch (e) { return null; } })() };      // (ready: taken from a file, holdsAhead)
 // (sessionStorage rs_grips = '0': none of it, the way things were held before 2.31.274: placed at the hand, as it is)
@@ -1213,13 +1215,12 @@ function bakeFor(rag, side, h) {
   const s = Math.round(h.obj.scale.x * 20) / 20 || 1;
   if (h.bake && h.scale === s) return h.bake;
   const D = rag.digits && rag.digits[side]; if (!D) return null;
-  const key = rag.modelKey + '|' + side + '|' + h.key + '|' + s;
-  let b = BAKES.get(key) || aheadOf(rag.modelKey, side, h.key, s, D) || fromAll(key, h, D); if (b) BAKES.set(key, b);
-  if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, h.spec, s);
+  const spec = eatSpec(h), eats = spec !== h.spec, key = rag.modelKey + '|' + side + '|' + h.key + (eats ? '~' : '') + '|' + s;
+  let b = BAKES.get(key) || (!eats && aheadOf(rag.modelKey, side, h.key, s, D)) || fromAll(key, h, D, spec); if (b) BAKES.set(key, b);
+  if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, spec, s);
     if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
-    if (gripStats.made) gripStats.made.push({ key, type: h.type, spec: JSON.stringify(h.spec), looks: thingLooks(h.obj), hand: handLooks(D), b });      // (tools/hands/allholds.mjs)
+    if (gripStats.made) gripStats.made.push({ key, type: h.type + (eats ? '~' : ''), spec: JSON.stringify(spec), looks: thingLooks(h.obj), hand: handLooks(D), box: [...S.box.min.toArray(), ...S.box.max.toArray()], b });      // (tools/hands/allholds.mjs)
     gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }
-  if (eaten(h).under || eaten(h).about || eaten(h).lean) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null), k = key + '|eaten'; if (S) { let o = BAKES.get(k); if (!o || o.of !== b) { o = turnedOver(b, h.spec, S, s, eaten(h), side); o.of = b; BAKES.set(k, o); } b = o; } }
   h.bake = b; h.scale = s; return b;
 }
 // A THING'S HOLDS WORKED OUT BEFOREHAND, one for everybody's hand (assets/squad/<thing>_holds.prep, made by tools/hands/holds.mjs: S&D's bomb, in
@@ -1248,8 +1249,14 @@ function aheadOf(who, side, key, s, D) { const F = AHEAD.get(key), e = F && F[wh
 const ALLH = [], allP = new Map(), LOOKS = new WeakMap();
 export function holdsFile(name = 'all') { let P = allP.get(name); if (!P) allP.set(name, P = (async () => { try { if (OFF || typeof DecompressionStream === 'undefined' || sessionStorage.getItem('rs_holdfile') === '0') return;
   const res = await fetch('./assets/squad/' + name + '_holds.prep' + VER); if (!res.ok) { allP.delete(name); return; } ALLH.push(readPrep(new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))); } catch (e) { allP.delete(name); } })()); return P; }
-function fromAll(key, h, D) { const F = ALLH.find(f => f && f.at[key]), e = F && F.at[key]; if (!e || F.spec[e.type] !== JSON.stringify(h.spec) || !near(e.hand, handLooks(D), 2.5e-4)) return null;
-  let l = LOOKS.get(h.obj); if (!l) LOOKS.set(h.obj, l = thingLooks(h.obj)); if (!near(e.looks, l, 1e-3)) return null; gripStats.ready++; return { ...e.b, T: new THREE.Matrix4().fromArray(e.b.T), ms: 0 }; }
+function fromAll(key, h, D, spec) { const F = ALLH.find(f => f && f.at[key]), e = F && F.at[key]; if (!e || F.spec[e.type] !== JSON.stringify(spec) || !near(e.hand || F.hand, handLooks(D), 2.5e-4)) return null;
+  let l = LOOKS.get(h.obj); if (!l) LOOKS.set(h.obj, l = thingLooks(h.obj)); if (!near(e.looks, l, 1e-3)) return null; gripStats.ready++; if (h.opts.level && e.box && !BOXES.get(h.key)) BOXES.set(h.key, { box: new THREE.Box3(new THREE.Vector3(...e.box), new THREE.Vector3(...e.box.slice(3))) });      // (where it's bitten goes by its size)
+  const b = e.b || { q: Float32Array.from(e.q, v => v / 32767), T: e.T, pen: 0, out: 0, contact: [], tuck: [] }; return { ...b, T: new THREE.Matrix4().fromArray(b.T), ms: 0 }; }
+// EVERYTHING THERE IS TO EAT AND DRINK, in one person's hand as somebody plays them (assets/squad/foods/<who>_holds.prep, tools/hands/foodholds.mjs):
+// asked for when somebody comes in as them (js/mpsync.js), so nobody else's game stops for the first burger each of them picks up. True once it's
+// in, or there isn't one, or it's been two seconds: till then what they hold is where their own screen has it
+const FOODF = new Map();
+export function foodHolds(who) { let f = FOODF.get(who); if (!f) { FOODF.set(who, f = { in: false, t: performance.now() }); holdsFile('foods/' + who).finally(() => { f.in = true; }); } return f.in || performance.now() - f.t > 2000; }
 // the old bodies' hold (no finger bones: one curl for the fingers): the thing against the palm, the palm turned to it,
 // and, round something (a glass, a ball, a handle), the fingers curled as far as wraps them round it: a finger's
 // length round a circle its radius (a pint: about half way; a thin handle: a fist). Anything else, the hold's own curl
@@ -1366,7 +1373,7 @@ function freeOf(h, b, rag, side) {
 function freeTurn(h, b, up, aim, eat, hp, f, rag, side) {
   const F = freeOf(h, b, rag, side), flat = F.flat && !!up, bites = F.has ? sstep(eat, 0.05, 0.8) : 0, o = hp.free || (hp.free = new Float64Array(15)), sips = h.spec.drink ? sstep(eat, 0.3, 0.95) : bites; hp.askF = f; hp.askW = Math.min(1, Math.max(0, h.fw)) * (up || aim ? 1 : bites);
   o[14] = 0;
-  if (aim) { if (!(aim.at && !aim.up)) return; _v7.copy(iAx(aim.axis || '-z')).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; o[5] = o[9] = 0; }
+  if (aim) { if (!(aim.at && !aim.up)) return; axTo(aim.axis || '-z', _v7).applyQuaternion(_q4.setFromRotationMatrix(b.T)); o[3] = 0.1; o[4] = -1; o[5] = o[9] = 0; }
   else { if (up) _v7.copy(F.up); else _v7.copy(F.bite); if (bites && up && !flat) _v7.lerp(F.bite, bites).normalize(); o[3] = 0.25; o[4] = bites; o[5] = flat ? 0 : sips * F.len; o[9] = 0; o[10] = F.len;
     if (sips > 0) { const k = rag.height / 1.68; rag.animPos('head', _v9); o[6] = _v9.x + Math.sin(facing(rag)) * 0.12 * k; o[7] = _v9.y - 0.09 * k; o[8] = _v9.z + Math.cos(facing(rag)) * 0.12 * k; if (h.opts.lips) { const l = h.opts.lips; o[6] = l.x; o[7] = l.y; o[8] = l.z; } o[9] = sips * Math.min(1, Math.max(0, h.fw));
       if (flat && F.R) { const l = side === 'lArmR' ? -FROM : FROM, n = F.R / Math.hypot(1, FROM); o[6] += (Math.cos(facing(rag)) * l + Math.sin(facing(rag))) * n; o[8] += (Math.cos(facing(rag)) - Math.sin(facing(rag)) * l) * n; } }
@@ -1377,7 +1384,7 @@ const _mo = new THREE.Vector3(), _in = new THREE.Vector3(), SIDE = 0.09, FROM = 
 const facing = (rag) => rag.yaw + (rag.frameNo - rag.spunF < 2 ? rag.spun : 0);
 function mouthOf(rag, out) { const k = rag.height / 1.68; rag.pos ? rag.pos('head', out) : out.set(0, 1.5, 0); return out.add(_mo.set(Math.sin(facing(rag)) * 0.1 * k, -0.07 * k, Math.cos(facing(rag)) * 0.1 * k)); }
 // (level food rocks on the palm or the fingertips by as much as it can, about where it's held, before it's seen to tip)
-function rock(h, at, q) { const F = h.free, u = _v5.copy(iAx(h.spec.up)).applyQuaternion(q), a = Math.acos(Math.min(1, Math.max(-1, u.y))), l = Math.hypot(u.x, u.z); if (l < 1e-4) return;
+function rock(h, at, q) { const F = h.free, u = axTo(h.spec.up, _v5).applyQuaternion(q), a = Math.acos(Math.min(1, Math.max(-1, u.y))), l = Math.hypot(u.x, u.z); if (l < 1e-4) return;
   const t = Math.min(a, (GIVE[h.spec.site] || 0) * DEG) * Math.min(1, h.fw), k = _q1.setFromAxisAngle(_v5.set(-u.z / l, 0, u.x / l), t); _v6.copy(F.at).applyQuaternion(q); at.add(_v6); at.sub(_v6.applyQuaternion(k)); q.premultiply(k); }
 // after the hands: each thing into its hand (the hand bone's move of its bind, times the thing's place in it)
 export function holdsPost(rag) {
