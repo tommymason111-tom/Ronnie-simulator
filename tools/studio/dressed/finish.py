@@ -22,7 +22,8 @@ def body_shown(man, Q, out, M):
     c = Q[man.F].mean(1); a = man.W[man.F][:, :, man.arms].sum((1, 2)) / 3; low = Q[:, 1].min(); keep = np.zeros(len(c), bool); hem = out['shorts']['x'][:, 1].min(); wide = out['shirt'].get('wide'); keep |= c[:, 1] < hem + (.13 if wide else .085)      # (wide: loose sleeves and legs, looked into further)
     if 'shows' in out['shorts']: lo, hi = out['shorts']['shows']; keep |= (c[:, 1] > lo) & (c[:, 1] < hi) & (a < .3)      # (and between a short top and what's below it)
     s = out['shirt']; M_ = M
-    for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at['upperarm' + k], :, 3], M_[man.at['forearm' + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - (np.interp((c - o - far[:, None] * d)[:, 0] * q, (-.03, 0, .03), (.02, .045, .10)) if wide else np.where(inner, .010, .075)))      # (nor the inside of it, between his arm and his side)
+    far_ = ('forearm', 'hand') if s.get('long') else ('upperarm', 'forearm')
+    for q, k in ((1, '_l'), (-1, '_r')): o, e = M_[man.at[far_[0] + k], :, 3], M_[man.at[far_[1] + k], :, 3]; d = unit(e - o); i = (s['w'] > .9) & (s['x'][:, 0] * q > 0); t = np.sort((s['x'][i] - o) @ d); end = t[-len(t) // 40]; far = (c - o) @ d; inner = ((c - o - far[:, None] * d)[:, 0] * q < -.012); keep |= (a > .5) & (c[:, 0] * q > 0) & (far > end - (np.interp((c - o - far[:, None] * d)[:, 0] * q, (-.03, 0, .03), (.02, .045, .10)) if wide else np.where(inner & (not s.get('long')), .010, .035 if s.get('long') else s.get('up', .075))))      # (nor the inside of it, between his arm and his side)
     neck = np.hypot(c[:, 0], c[:, 2] + .02); 
     if 'collar' in s: p, v = s['collar']; return keep | (((c - p) @ v > -.022) & (a < .4) & (c[:, 1] > p[1] - .12))      # (all that's above his collar, and a little inside it)
     if wide: return keep | (c[:, 1] > 1.45) | ((c[:, 1] > 1.355) & ((neck < .10) | (c[:, 2] > 0) & (c[:, 1] > 1.39)) & (a < .4) & (np.abs(c[:, 0]) < .066))
@@ -88,7 +89,7 @@ def cloth_painted(g, B, man, shown, out):
         uv = np.where((uv < 0).all(2, keepdims=True), [(dx + 12) / w, (dy + 12) / h], uv)
         if 'img' not in o: return uv
         a = (o['sv'] + o['img_at'][:2]) * o['img_at'][2]; a = (a + pl[n]) / [w, h] if n in pl else a / o['img'].shape[1::-1] + [10, 0]; return np.where(np.isnan(a), uv, a)
-    return ims + [enc(i, 93) for i in {id(o['img']): o['img'] for o in out.values() if 'cuts' in o}.values()], plain
+    return ims + [enc(i, 93) for i in {id(o['img']): o['img'] for o in out.values() if 'cuts' in o and not o.get('again')}.values()], plain
 def write(path, body, man, shown, out, C, M):
     b = open(body, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[28 + n:]; buf = io.BytesIO(); views, accs = [], []; pr = g['meshes'][0]['primitives'][0]['attributes']
     pics, plain = cloth_painted(g, B, man, shown, out)
