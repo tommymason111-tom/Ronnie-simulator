@@ -24,7 +24,7 @@ const N = { sx: .5, sy: .5, sz: .5, D: .5, wx: .5, wy: .5, wz: .5,      // the l
   e0: .5, e1: .5, e2: .5, l0: .5, l1: .5, l2: .5, p0: .5, p1: .5, p2: .5, B0: .5,      // the elbow as posed, the way a straight one faces, where the palm's to be, the bend as posed
   k0_: .5, k1_: .5, k2_: .5, kc: .5, ks: .5, c0: .5, c1: .5, c2: .5,      // a turn about a line, and what it made
   h2: .5, gb: .5, ask: .5, upMax: .5, easy: .5, best: .5, goC: .5, goP: .5, chi0: .5, ph: .5, at: .5, c: .5,
-  t0: .5, t1: .5, t2: .5, up: .5, x: .5, y: .5, a: .5, q0: .5, q1: .5, q2: .5, m: .5 };      // what the looking round goes by, and what it found
+  t0: .5, t1: .5, up: .5, x: .5, y: .5, a: .5, q0: .5, q1: .5, q2: .5, m: .5 };      // what the looking round goes by, and what it found
 for (const k in N) N[k] = 0;
 const P3 = new Float64Array(3), U0 = new Float64Array(3), Ln = new Float64Array(3);      // (three numbers at a time: a point or a way, the upper arm's way as posed, a straight arm's elbow's)
 export const LIM = { out: 170, ahead: 170, across: 40, behind: 50, rollIn: 90, rollOut: 70, rollOutUp: 100, elbow: 150, forearm: 80, back: 70, fwd: 75, little: 20, thumb: 30 };
@@ -135,8 +135,8 @@ const CLEAR = 1.25;
 function cost(A) { swing(A); shoulder(A); const ph = N.at, up = N.up; let c = 6 * up2(N.eDir + NEAR) + 4 * up2(N.eRoll + max(NEAR, A.tilt + 3 * DEG)) + N.h2 * ph * ph + 4 * up2(up - N.upMax);
   // (the elbow kept out of the body: its trunk's an oval from hip to shoulder)
   const ex = (A.Sx + A.L1 * N.ux) / (0.2 * A.size), ez = (A.Sz + A.L1 * N.uz) / (0.16 * A.size), in2 = ex * ex + ez * ez; if (in2 < 1 && N.uy < 0.1) c += 1.5 * (1 - sqrt(in2)) * (1 - sqrt(in2));
-  // (...and the whole of the arm no further into their own body than it was posed)
-  { const a = A.L1, k = 0.7 * a, f = 0.25 * A.L2; c += (A.gw > 0 && !A.way ? 0.6 : 1.4) * (up2(N.t0 - clear(A, k * N.ux, k * N.uy, k * N.uz)) + up2(N.t1 - clear(A, a * N.ux, a * N.uy, a * N.uz)) + up2(N.t2 - clear(A, a * N.ux + f * N.fx, a * N.uy + f * N.fy, a * N.uz + f * N.fz))); }
+  // (...and the upper arm no further into their own body than it was posed)
+  { const a = A.L1, k = 0.7 * a; c += (A.gw > 0 && !A.way ? 0.6 : 1.4) * (up2(N.t0 - clear(A, k * N.ux, k * N.uy, k * N.uz)) + up2(N.t1 - clear(A, a * N.ux, a * N.uy, a * N.uz))); }
   if (N.ask > 0) { hand(A, 1); c += N.ask * ((A.way ? 3 : 1.5) * up2(abs(N.ro) - A.fore + NEAR) + 1.5 * (up2(N.sd - LIM.thumb * DEG) + up2(-N.sd - LIM.little * DEG)) + up2(N.bd - LIM.fwd * DEG + NEAR) + up2(-N.bd - LIM.back * DEG + NEAR) + (A.way ? 0.2 * up2(N.bd - 18 * DEG) : 0) + N.easy * (up2(abs(N.ro) - 45 * DEG) + up2(abs(N.bd) - 35 * DEG) + 2 * up2(abs(N.sd) - 8 * DEG))); }
   N.c = c; }
 // the way round that's least wrong, from where it was (a new arm looks all the way round first): a look either side, and on to the
@@ -195,7 +195,7 @@ export function solveArm(A, wants, grip, dt) {
   { N.dy = A.cu * N.uy - A.su * N.cy; const up = acos(clamp(-N.dy, -1, 1)), r = rolledTo(A), free = 9 * sst(140 * DEG, 152 * DEG, up), over = abs(N.ro) - 55 * DEG, want = clamp(r + (wants > 0 && over > 0 ? (N.ro > 0 ? over : -over) * wants : 0), -(outLim(up) - 8 * DEG) - free, R_IN - 8 * DEG + free); if (want !== r) { turn(want - r); N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; } }
   if (!fresh) { N.q0 = u0; N.q1 = u1; N.q2 = u2; carry(A.O, A.X); const d = atan2((N.c1 * N.cz - N.c2 * N.cy) * N.ux + (N.c2 * N.cx - N.c0 * N.cz) * N.uy + (N.c0 * N.cy - N.c1 * N.cx) * N.uz, N.cx * N.c0 + N.cy * N.c1 + N.cz * N.c2), m = 9 * st; if (abs(d) > m) { N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; turn(d > 0 ? m : -m); N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; } }
   N.l0 = Ln[0] = N.cx; N.l1 = Ln[1] = N.cy; N.l2 = Ln[2] = N.cz; U0[0] = u0; U0[1] = u1; U0[2] = u2; N.e0 = L1 * u0; N.e1 = L1 * u1; N.e2 = L1 * u2; N.B0 = acos(clamp(u0 * f0 + u1 * f1 + u2 * f2, -1, 1));
-  { const k = 0.7 * L1, f = 0.25 * L2; N.t0 = min(CLEAR, clear(A, k * u0, k * u1, k * u2)); N.t1 = min(CLEAR, clear(A, L1 * u0, L1 * u1, L1 * u2)); N.t2 = min(CLEAR, clear(A, L1 * u0 + f * f0, L1 * u1 + f * f1, L1 * u2 + f * f2)); }      // (how clear of the body it was posed)
+  { const k = 0.7 * L1; N.t0 = min(CLEAR, clear(A, k * u0, k * u1, k * u2)); N.t1 = min(CLEAR, clear(A, L1 * u0, L1 * u1, L1 * u2)); }      // (how clear of the body it was posed)
   // (what it had hold of let go of: the wrist goes back to where it's posed, never in one picture)
   A.gb = fresh ? (grip ? 1 : 0) : grip ? 1 : max(0, A.gb - dt * 8); N.gb = A.gb; held = grip || A.gb > 0;
   const w0 = N.e0 + L2 * f0, w1 = N.e1 + L2 * f1, w2 = N.e2 + L2 * f2; let ph = 0, r = 0, b = 0, s = 0, k0 = 0, k1 = 0, k2 = 1, act = false, moved = false, good = false; N.ask = wants * (A.way ? 0.8 : 1);      // (something held can tip a little before the whole arm goes round for it)
