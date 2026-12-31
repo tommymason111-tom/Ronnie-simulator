@@ -21,7 +21,7 @@ import { LAWN, BLADES, Blades, FEET } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 
-const MADE = 'ff19a4bb27';      // (tools/cage/build.mjs writes it: the three files go together)
+const MADE = '5a284d4d91';      // (tools/cage/build.mjs writes it: the three files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -53,6 +53,8 @@ const SH = {
   void main() { vec4 w = modelMatrix * vec4(position, 1.0);
     // (the camera's out behind this end: its boards go down out of the way, or a ball up against them can't be seen)
     float az = abs(w.z); if (az > ${num(L - 0.05)} && az < ${num(L + 2.0)} && abs(w.x) < ${num(W + 0.4)} && w.y < 1.35) w.y *= 1.0 - 0.97 * (w.z > 0.0 ? uOut.x : uOut.y);
+    // (and the side television's on: only a low kerb of it, or the back of a board's a black bar across the picture)
+    if (w.x > ${num(W - 0.05)} && w.x < ${num(W + 0.3)} && w.y < 1.4) w.y *= 1.0 - 0.86 * smoothstep(${num(W + 1.0)}, ${num(W + 4.0)}, cameraPosition.x);
     vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vK = vec3(dot(aL * aL, uF), aX.x * aX.x, aX.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + `uniform sampler2D uAtlas; varying vec2 vU; varying vec4 vC; varying vec3 vK;
   void main() { vec3 t = texture2D(uAtlas, vU).rgb * vC.rgb; vec3 c = t * (uAmb * vC.a + uFC * vK.x + uWarm * vK.y) * (1.0 - 0.22 * uWet); gl_FragColor = vec4(mix(c, t * 1.7, vK.z), 1.0);` + OUT],
@@ -79,7 +81,7 @@ const SH = {
   void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vC = vec4(aC.rgb * aC.rgb, aC.a); vK = vec3(dot(aL * aL, uF), aX.x * aX.x, aX.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + NOISE + GLINT + `uniform sampler2D uTurf; varying vec3 vP; varying vec4 vC; varying vec3 vK;
   void main() { vec2 p = vP.xz; vec3 t = texture2D(uTurf, p / 2.1).rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1)) * 18.0, mid = vn(p * 1.7), big = vn(p * 0.33 + 3.0), g = smoothstep(0.35, 0.65, vK.z + (mid - 0.5) * 0.35);
-    vec3 tar = vC.rgb * (0.55 + 0.42 * lum) * (0.72 + 0.5 * big), gr = t * 2.2 * vec3(1.05, 0.92, 0.75) * (0.55 + 0.9 * big); vec3 li = uAmb * vC.a + uFC * vK.x + uWarm * vK.y, V = normalize(cameraPosition - vP);
+    vec3 tar = vC.rgb * (0.55 + 0.42 * lum) * (0.72 + 0.5 * big), gr = mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))), t, 0.55) * 0.95 * vec3(1.05, 0.95, 0.8) * (0.45 + 0.9 * big); vec3 li = uAmb * vC.a + uFC * vK.x + uWarm * vK.y, V = normalize(cameraPosition - vP);
     float pud = smoothstep(0.66 - 0.2 * uWet, 0.72 - 0.2 * uWet, big * 0.75 + mid * 0.25) * (1.0 - g), F = 0.05 + 0.95 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
     vec3 c = mix(tar, gr, g) * (1.0 - (0.35 * uWet + 0.4 * pud)) * li; c += uFC * glint(vP, V, vec2(lum - 0.8, mid - 0.5) * mix(0.10, 0.006, pud), mix(40.0, 700.0, pud)) * mix(0.012 + 0.07 * uWet, 0.8, pud) * vC.a * (1.0 - 0.8 * g); c += pud * F * (uAmb * 0.9 + uWarm * vK.y * 0.5);
     gl_FragColor = vec4(c, 1.0);` + OUT],
@@ -89,7 +91,7 @@ const SH = {
   void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vC = mix(aC.rgb * aC.rgb, aD.rgb * aD.rgb, uDusk); vK = vec2(aC.a, aD.a); gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = gl_Position.w * 0.9999; }`,
   NOISE + `uniform float uT, uDusk, uRain; uniform vec3 uHaze; varying vec3 vC, vP; varying vec2 vK;
   void main() { vec3 c = vC, d = normalize(vP);
-    if (vK.x > 0.5) { float q = vn(vec2(vP.x * 0.35 + uT * 0.25, vP.z * 0.9)) + 0.5 * vn(vP.xz * vec2(0.9, 2.1) - uT * 0.4); c *= 0.62 + 0.55 * q; }      // (the water)
+    if (vK.x > 0.5) { float q = vn(vec2(vP.x * 0.35 + uT * 0.25, vP.z * 0.9)) + 0.5 * vn(vP.xz * vec2(0.9, 2.1) - uT * 0.4); c = c * (0.7 + 0.6 * q) + mix(vec3(0.010, 0.016, 0.026), vec3(0.05, 0.03, 0.03), uDusk) * smoothstep(0.80, 1.15, q); }      // (the water)
     else if (vK.x > 0.2) { vec2 s = d.xz / (d.y + 0.16); float n = vn(s * vec2(1.1, 2.6) + uT * 0.006) * 0.62 + vn(s * vec2(2.7, 6.0) - uT * 0.004) * 0.38; float k = smoothstep(0.5, 0.86, n + 0.22 * uRain) * smoothstep(0.0, 0.12, d.y); c = mix(c, c * 1.35 + mix(vec3(0.012, 0.014, 0.024), vec3(0.24, 0.10, 0.08), uDusk), k * 0.8); }      // (cloud)
     c = mix(c, uHaze, uRain * 0.45 * (1.0 - smoothstep(0.0, 0.5, d.y)));
     gl_FragColor = vec4(c, 1.0);` + OUT],
@@ -108,8 +110,8 @@ const SH = {
 
   // a player's four shadows, one from each floodlight
   shade: [`attribute vec2 aI; uniform vec4 uMen[${MEN}], uF; uniform vec3 uTow[4]; varying vec3 vK; varying float vS;
-  void main() { vec4 m = uMen[int(aI.x + 0.5)]; vec3 T = uTow[int(aI.y + 0.5)]; vec2 d = m.xy - T.xz; float l = max(0.1, length(d)); d /= l; float len = min(3.6, 0.85 * m.z * l / max(1.0, T.y - m.z)); vec2 s = vec2(-d.y, d.x), p = m.xy + d * (position.x * len - 0.06) + s * position.y * m.w * 1.5;
-    vK = vec3(position.x, position.y * 1.5, uF[int(aI.y + 0.5)] * 0.58 / (1.0 + l * l / 260.0)); vS = m.z; gl_Position = m.z > 0.01 ? projectionMatrix * viewMatrix * vec4(p.x, 0.047, p.y, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+  void main() { vec4 m = uMen[int(aI.x + 0.5)]; vec3 T = uTow[int(aI.y + 0.5)]; vec2 d = m.xy - T.xz; float l = max(0.1, length(d)); d /= l; float len = min(4.2, 0.92 * m.z * l / max(1.0, T.y - m.z)); vec2 s = vec2(-d.y, d.x), p = m.xy + d * (position.x * len - 0.06) + s * position.y * m.w * 1.5;
+    vK = vec3(position.x, position.y * 1.5, uF[int(aI.y + 0.5)] * 0.66 / (1.0 + l * l / 1000.0)); vS = m.z; gl_Position = m.z > 0.01 ? projectionMatrix * viewMatrix * vec4(p.x, 0.047, p.y, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
   // (the shape of somebody: two legs, a body, a head; sharp at their feet, softer the further out it gets)
   `varying vec3 vK; varying float vS; float blob(float d, float s) { return 1.0 - smoothstep(-s, s, d); }
   void main() { float u = vK.x, v = abs(vK.y), s = 0.10 + 0.42 * u, low = step(vS, 0.8), w = u < 0.46 ? 0.42 : 0.42 + 0.30 * smoothstep(0.46, 0.62, u); w *= 1.0 - smoothstep(0.80, 0.86, u); float legs = blob(abs(v - 0.27 + 0.16 * u) - 0.22, s * 0.6) * (1.0 - smoothstep(0.42, 0.56, u)), trunk = blob(v - w, s) * smoothstep(0.38, 0.5, u) * (1.0 - smoothstep(0.80, 0.90, u)), head = blob(length(vec2((u - 0.92) * 5.2, v)) - 0.30, s * 0.8);
@@ -132,7 +134,7 @@ function write(px, s, x, y, k = 1) { for (const ch of s) { const d = DOTS[ch] ||
 
 // ---------------------------------------------------------------- the moods
 const MOOD = {
-  night: { amb: [0.085, 0.105, 0.175], flood: [0.98, 0.98, 0.95], sky: 0x9fb2dc, floor: 0x3f5a38, hemi: 1.5, key: 0xfff3dc, keyI: 2.3, rim: 0xd8e6ff, rimI: 1.35 },
+  night: { amb: [0.085, 0.105, 0.175], flood: [0.84, 0.85, 0.84], sky: 0x9fb2dc, floor: 0x3f5a38, hemi: 1.5, key: 0xfff3dc, keyI: 2.3, rim: 0xd8e6ff, rimI: 1.35 },
   dusk: { amb: [0.44, 0.31, 0.36], flood: [0.56, 0.54, 0.5], sky: 0xc79cb0, floor: 0x5a5a3c, hemi: 2.1, key: 0xffdcb4, keyI: 2.0, rim: 0xffa870, rimI: 1.3 },
 };
 
@@ -159,7 +161,7 @@ export async function buildCage(scene) {
   await breath(); let grass, nets, stands;
   step('grass', () => { grass = new Blades(U, null); const m = up('blades', grass.geo, { side: THREE.DoubleSide }, 1.5); m.frustumCulled = false; });
   await breath(); step('nets', () => { nets = new Nets({ L, GW, GH }); up('nets', nets.geo, thin, 5).frustumCulled = false; });
-  await breath(); step('crowd', () => { stands = new Stands(head.fans, (o, t, n) => new T[t](buf, head.at + o, n), U); let m = null; for (const g of stands.g) { const q = up('fans', g, {}, 0.5); if (m) q.material = m; else m = q.material; } });
+  await breath(); step('crowd', () => { stands = new Stands(head.fans, (o, t, n) => new T[t](buf, head.at + o, n), U); let m = null; for (const g of stands.g) { const q = up('fans', g, {}, 0.5); if (m) q.material = m; else m = q.material; } for (const g of stands.near) { const q = up('fans', g, {}, 0.5); q.material = m; q.frustumCulled = false; } });
   await breath();
   const quad = (xy) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(xy), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); g.boundingBox = new THREE.Box3(new THREE.Vector3(-40, 0, -40), new THREE.Vector3(40, 12, 40)); return g; };
   let rain, shade;
@@ -214,7 +216,7 @@ export const cage = {
   },
   follow(match) { if (off()) return; S.match = match || null; S.shade.visible = !!match; if (!match) this.eye(0); if (!match) for (const v of S.U.uMen.value) v.z = 0; },
   // each time the camera's moved: the grass goes where it's looking, and the net you're looking through from behind a goal is fainter
-  see(camera, cut = false) { if (off()) return; S.grass.see(camera, cut); S.stands.see(EYE.setFromMatrixPosition(camera.matrixWorld), Math.tan(camera.fov * Math.PI / 360) / 0.5); const z = camera.matrixWorld.elements[14]; this.eye(z); },
+  see(camera, cut = false) { if (off()) return; S.grass.see(camera, cut); S.stands.see(EYE.setFromMatrixPosition(camera.matrixWorld), Math.tan(camera.fov * Math.PI / 360) / 0.5, camera.matrixWorld.elements); const z = camera.matrixWorld.elements[14]; this.eye(z); },
   eye(z) { if (off()) return 0; const k = Math.min(1, Math.max(0, (Math.abs(z) - L + 0.3) / 1.9)); S.U.uOut.value.set(z > 0 ? k : 0, z < 0 ? k : 0); return k; },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {

@@ -35,6 +35,8 @@ try {
     end: () => shot('end', async () => { const { W, L } = (await import('./js/fives/sim.js')).PITCH; return snap([0, 5, L * 0.4], [0, 2.2, -L - 2], 55); }),
     up: () => shot('up', async () => { const { W, L } = (await import('./js/fives/sim.js')).PITCH; return snap([W + 22, 26, L + 20], [0, 0, 0], 52); }),
     stand: () => shot('stand', async () => { const { W, L } = (await import('./js/fives/sim.js')).PITCH; return snap([W - 7, 1.7, 3], [W + 4, 2.2, -5], 50); }),
+    fans: () => shot('fans', async () => { const { W, L } = (await import('./js/fives/sim.js')).PITCH; return snap([W - 3, 2.6, -L - 0.5], [W - 9, 1.7, -L - 5], 42); }),
+    seats: () => shot('seats', async () => { const { W } = (await import('./js/fives/sim.js')).PITCH; return snap([-W + 1, 3, 4], [-W - 5, 2.6, 7], 42); }),
     stand2: () => shot('stand2', async () => { const { W, L } = (await import('./js/fives/sim.js')).PITCH; return snap([-W + 7, 1.7, -3], [-W - 4, 2.2, 6], 50); }),
   };
   // TOP=1: what each picture's triangles go on
