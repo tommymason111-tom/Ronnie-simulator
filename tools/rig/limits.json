@@ -9,7 +9,7 @@
  "finger_knuckle": {"bend": {"easy": [0, 80], "max": [-20, 90]}, "side": {"easy": [-10, 10], "max": [-20, 20], "when_bent_past_70": [-3, 3]}},
  "finger_middle": {"hinge": true, "bend": {"easy": [5, 95], "max": [0, 105]}},
  "finger_end": {"hinge": true, "bend": {"easy": [3, 60], "max": [-5, 80]}, "follows": "about two thirds of the middle joint's bend"},
- "thumb_base": {"out": {"easy": [0, 35], "max": [0, 60]}, "across": {"easy": [-10, 15], "max": [-20, 45]}},
+ "thumb_base": {"note": "out: how far the thumb's own hand bone stands away from the first finger's hand bone, in the flat of the palm. across: how far it stands out in front of the palm (+), or behind it (-). Both are of its first bone, wrist to knuckle; the first finger's hand bone is taken as 8 degrees towards the thumb from the hand's middle line", "out": {"easy": [0, 35], "max": [0, 60]}, "across": {"easy": [-10, 15], "max": [-20, 45]}},
  "thumb_knuckle": {"bend": {"easy": [0, 40], "max": [-10, 60]}},
  "thumb_end": {"hinge": true, "bend": {"easy": [0, 60], "max": [-15, 80]}},
  "hip": {"bend": {"easy": [-20, 95], "max": [-30, 120]}, "side": {"easy": [-10, 25], "max": [-30, 45]}, "roll": {"easy": [-20, 30], "max": [-45, 45]}},

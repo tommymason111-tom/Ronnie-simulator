@@ -6,3 +6,28 @@ One person on plain white with nothing and nobody else, the game's own body and 
 - `node manwalk.mjs <folder> person_walk.json`: the normal person's walk through the same camera. A real person's recorded walk (CMU motion capture 07_01, free to use; `bvh.py` puts it on a body of standard proportions, 1.68 m), one stride, 65 pictures.
 - `node stand.mjs <folder>`: standing, front, side and back; `LAYERS=1` for his body without the shirts.
 - `pics.py`, `film.py`, `sheet.py`: the sheets and the video (paths in them are this chat's scratch folder: `s1`, `s2`, `w1`, `m1` next to the script).
+
+## His stand and walk, from recorded people (`walk/`)
+
+Nothing here is in the game: the owner decides from the film. Everything is turns and leg lengths, so it fits anybody.
+
+- `walk/tracks.json`: the four movements (stand 8 s, first steps, walk one stride, last steps), in the form `assets/anim/clips.json` has, plus feet, toes, when and where each foot is down, and breathing. The first steps begin on the stand's first picture and end 3 pictures into the stride; the last steps begin half a stride later and end on the stand's first picture.
+- The recordings (CMU, free to use, each a T-pose first): 07_01 the walk, 82_08 the stand and the first steps, 16_33 the last steps, from `https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/<016>/<16_33>.bvh`.
+- `python3 walk/make.py <recordings> <body.glb, through knees.py first> <out> --hands=<relaxed.json> --limits=<limits.json>`: makes it all again and measures it. `tracks.py` is the movements, `fit.py` puts them on a person (feet that never slide, knees never locked), `clear.py` keeps the arms off the body, `wear.py` turns every bone, `knees.py` mends where the new body's knees bend.
+- `python3 walk/everyone.py <recordings> --limits=...`: the same movements on all sixteen people's own lengths.
+- `python3 walk/film.py plan ...`, `node walk/stage.mjs <job>` for each job, `film.py cut ...`; `stand.py` for the standing sheet; `measure.py` for before, now and the real person; `thigh.py <out>` for how near each hand comes to the body in every picture (3 minutes), `soles.py <out>` for the shoes on the floor.
+
+## Do the joints bend as a body's do? (`joints.py`, for anybody and any movement)
+
+`node capture.mjs out.json <who>` records it from the game (`SP=` walking speed, `EMOTE=` an emote), then `python3 joints.py out.json`: every joint's lowest and highest angle against `tools/rig/limits.json`, the worst first. It also reads `clips.json` and `tracks.json`. It ends with an error if anything passes `max`.
+
+## Everybody at once (`everybody.mjs`)
+
+All sixteen, out of the game, 30 pictures a second on our own clock, about a minute for five or six people. One browser at a time.
+
+- `node everybody.mjs check <dir> <who,who...>`, then `python3 straight.py read <dir>`: known bends put on each person and read back, from the bones and from the skin alone. `PICS=1` photographs their hands laid straight. Run it again when somebody's model or hands change.
+- `node everybody.mjs clips <dir> <who,who...>`: standing, walking, crouching, eating, throwing, every food in the hand, every emote, the lobby, the squad standing about, five-a-side (`everybody.clips.js`; `CLIPS=eat,emote` for some). `node everybody.mjs guns ...`: every Search & Destroy gun, aimed, fired and reloaded, as others see it.
+- `python3 all.py <dir> <out>` writes `all.json` (without `<out>` it prints a summary); `python3 causes.py <out>` groups it by cause into `table.md` (`-v` prints it).
+- `node everybody.mjs shots <dir> <list.json>`: pictures of anybody at any moment of any clip, and how far the pose is from what was measured.
+
+An angle is from a straight limb, never from how the model was made: the arm's straight line is the middle of its own skin (`everybody.py` `zero`), because some people's elbow joints are 3 or 4 cm off it. A bent elbow or knee says which way the limb above it must be turned; `off_its_hinge` is how far the elbow is drawn from that.

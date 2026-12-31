@@ -3,7 +3,7 @@
 **Files.** `js/menu.js` (what screen you're on, the pickers `makePicker`, joining a room `mpConnect`, starting a game, going back `__menuBack`), `js/updates.js` (the update notes, nothing else), `js/lobbyui.js` (the title and lobby you see), `js/lobbydata.js`, `js/lobbyfit.js` (what goes where on each size), `js/lobby3d.js` (the people), `js/lobbyplate.js` (the plates under them), `js/lobbytown.js` (the map), `js/lobbylife.js` (the street), `css/lobby.css`, `js/howto.js` (HOW TO PLAY's pictures), `js/leaderboard.js` and `js/trophypage.js` (scores), `js/camopage.js`, `js/friends.js`. Settings, pause and most other markup: `index.html`.
 
 **The owner's calls**
-- Every page is there at once, pictures included.
+- Every page is there at once, pictures too.
 - THE RONNIE SIMULATOR sign: tap anywhere on it and it's eaten; left alone 6 or 7 seconds it grows back. "10+ more" sits under the logo, never over it.
 - Up to 4 in the lobby: you at the front, a mate either side and one over your left shoulder (`js/lobbyfit.js` `four`), everybody on a proper lit plate (yours has a step more), an empty one with INVITE over it for each mate who could come (2026-12-29). From 5 the camera's higher and further back. Feet on the ground, name tags touch nothing, an emote's big objects behind everybody.
 - Pictures of games and places are shown whole, at their own shape (`m_*` 4:3, `tn_*` 360 by 244): never cropped, never squashed (2026-12-29). The picked looks: `docs/wiki/requests-2026-12-29-menus.md`.
@@ -14,7 +14,7 @@
 - What's said is a bubble over that person, never on the logo. Chat shows three lines.
 - Changing map: the round MAP button, a van drives there, the street slides, for guests too.
 - Long names shrink and wrap, never cut off, never under 9px.
-- Our icons, never emojis. Navy, brass and cream. A locked game's grey, at the end, and can't be picked.
+- Our icons, never emojis. Navy, brass and cream. A locked game's grey, last, can't be picked.
 - No "come back every day" features.
 - Paused (2026-12-29): big words at the bottom left, RESUME gold, behind it the map's areas going round (on your own) or the live game (in a room), a little greyed, never blurred. One START AGAIN. Voice chat: our mic, green on, red with a line through it off. The receipt: the game's picture, one big number, a line to each figure (`css/ingame.css`; map entry "In every game, one look"). Test: `ingame`.
 - The locker, YOUR CHARACTER, the guns and the cars (2026-12-29, `requests-2026-12-29-menus.md` section 2): the person, gun or car is the main thing and the choices are ONE line at the bottom. EMOTES swaps the squad's line for the emotes, the same height, and nothing else moves a pixel (`newlobby` `NL=locker`). The guns' kinds and a person's four cars never scroll. CAMOS, and TRAILS & BALLS, are a button bottom right that opens over the bottom part with the gun or car still up; BACK shuts that first.
