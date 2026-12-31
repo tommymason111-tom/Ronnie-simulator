@@ -56,7 +56,9 @@ def shoe(rest, pic, C, q, sd):
     for f_, d in C.get('shoe_in', ((.95, -.002), (.88, -.012), (.74, -.032))): v = c + (r - c) * [f_, 0, f_]; v[:, 1] = r[:, 1] + d; new.append(v); rings.append(N + np.arange(len(o))); N += len(o)
     for a, b in zip(rings[:-1], rings[1:]):
         for i in range(len(o)): j = (i + 1) % len(o); add += [[a[j], a[i], b[i]], [a[j], b[i], b[j]]]
-    F2 = np.array(add); z = lambda s_, v: np.r_[s_, np.broadcast_to(v, (len(F2), 3, np.shape(v)[-1]))]; s = dict(P=np.r_[P, np.concatenate(new)], F=np.r_[F, F2], uv=z(s['uv'], pic.white), col=z(s['col'], C.get('shoe_inside', V3(.52, .52, .55))), W=None, tag=np.array(['shoe'] * (len(F) + len(F2)), object)); p = s['P'].copy(); p[:, 0] *= q
+    F2 = np.array(add); z = lambda s_, v: np.r_[s_, np.broadcast_to(v, (len(F2), 3, np.shape(v)[-1]))]; s = dict(P=np.r_[P, np.concatenate(new)], F=np.r_[F, F2], uv=z(s['uv'], pic.white), col=z(s['col'], C.get('shoe_inside', V3(.52, .52, .55))), W=None, tag=np.array(['shoe'] * (len(F) + len(F2)), object))
+    if 'shoe_not' in C: k = np.where((s['P'][s['F']][:, :, 1].mean(1) > min(C['shoe_top']) - .03) & np.r_[(lambda v: v[:, 2] > C['shoe_not'] * v[:, 0])(pic.at(s['uv'][:len(F)]).mean(1)), np.zeros(len(F2), bool)])[0]; s['uv'][k] = pic.white; s['col'][k] = V3(.66, .66, .69); print('shoe', sd, 'cloth on its edge made white:', len(k), 'triangles')      # (shoe_not: this much bluer than it's red is the jeans', not the shoe's)
+    p = s['P'].copy(); p[:, 0] *= q
     W = np.zeros((len(p), len(W2.BN))); toe = smooth((p[:, 2] - C['ball']) / .05); W[:, W2.AT['foot_' + sd]] = 1 - toe; W[:, W2.AT['toe_' + sd]] = toe
     if 'sock_bend' in C: lo, hi = C['sock_bend']; t = smooth((p[:, 1] - lo) / (hi - lo)); W *= (1 - t)[:, None]; W[:, W2.AT['shin_' + sd]] += t      # (their own sock comes with the shoe: from the one height to the other it goes over from the foot to the shin)
     return dict(s, W=W), r[:, 1].min()
