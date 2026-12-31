@@ -1,6 +1,6 @@
 # all.json (all.py) grouped by what causes each fault: python3 causes.py <folder with all.json> -> table.md there. A fault counts when it's more than 3 degrees past max for a tenth of a second or more.
 import sys, json, re, numpy as np; from collections import defaultdict
-D = sys.argv[1]; J = json.load(open(D + '/all.json')); F = [r for r in J['faults'] if r['past_max'] > 3 and r['secs_past_max'] >= .1 and r.get('trust') is not False and not r.get('tight')]; BIG = ('rpg', 'xbow', 'flamer', 'gravy', 'scotch')
+D = sys.argv[1]; J = json.load(open(D + '/all.json')); F = [r for r in J['faults'] if r['past_max'] > 3 and r['secs_past_max'] >= .1 and r.get('trust') is not False]; BIG = ('rpg', 'xbow', 'flamer', 'gravy', 'scotch')
 ARM = lambda r: (r['j'], r['way']) in (('elbow', 'off_its_hinge'), ('forearm', 'roll'), ('shoulder', 'roll')); gun = lambda r: r['kind'] == 'gun'; big = lambda r: gun(r) and r['clip'].split(':')[1] in BIG; own = lambda r: r['kind'] in ('emote', 'lobby'); held = lambda r: r['joint'][-1] in r['holding'] or r['kind'] == 'hold'; plus = lambda r: r['worst'] > 0
 AIM = 'an arm is pointed with `rag.aim()` (js/ragdoll.js:1361): the shortest turn from the T-pose, which knows nothing of which way the elbow or palm then faces'
 # (what's wrong in plain words | whose fault it is, the first that fits | where the code is | a guess at the cause)

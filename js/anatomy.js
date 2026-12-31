@@ -31,6 +31,7 @@
 import * as THREE from 'three';
 import { lend } from './letgo.js';
 import { numbers } from './geo.js';
+import { armLive } from './joints.js';
 
 // how far each digit curls for each hand shape (0 straight .. 1 a tight fist). The thumb's curl swings it across the
 // palm (rig.js digitPose); pinky is the little finger. Since 2.31.360 the hands are fine enough to close all the way
@@ -256,6 +257,7 @@ export function poseHand(rag, side, shape, w = 1, along = null, back = null) {
   const c = (typeof shape === 'object' && shape) ? shape : HAND_SHAPES[shape] || HAND_SHAPES.open;
   const fc = hp.fc && hp.fc.length === 5 ? hp.fc : (hp.fc = new Float32Array(5));
   for (let d = 0; d < 5; d++) fc[d] = (c[DIG[d]] ?? (d === 4 ? c.little : 0) ?? 0) * w;
+  if (along || back) { hp.askF = rag.frameNo || 0; hp.askW = w; }      // (somebody's asked for it to face this way: js/joints.js keeps it wherever an arm can)
   hp.ownPose = rag.frameNo || 0; hp.pw = w; hp.pwFc = fc;      // (how much of the hand the pose has: the rest is at rest, js/rig.js digitPose)
   // the wrist: turned so the fingers point along `along` and the back of the hand faces `back` (world)
   if (!along && !back) { hp.q.identity(); return; }
@@ -306,11 +308,13 @@ export function thumbIK(D, T, p, w, out, amax = 0.6) {
 // a bind-pose point of the hand where it is now (world, before the body's drawn bigger: emotes' drawProps does that)
 export function handPoint(rag, side, p, out = new THREE.Vector3()) {
   const part = rag.parts[side], b = part.body, hp = rag.handPose && rag.handPose[side], A = anatomy(rag), H = A && A.hands[side.slice(-1)];
+  const J = armLive(rag, side); if (J && H) return out.copy(p).sub(J.wr).applyQuaternion(_q.set(J.qh[0], J.qh[1], J.qh[2], J.qh[3])).add(_a.set(J.pw[0], J.pw[1], J.pw[2]));      // (moved by js/joints.js since it was posed)
   out.copy(p); if (hp && H && hp.q.w < 0.99999) out.sub(H.wrist).applyQuaternion(hp.q).add(H.wrist);
   return out.sub(part.def.center).applyQuaternion(_q.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w)).add(_a.set(b.position.x, b.position.y, b.position.z));
 }
 // the hand's turn now (world): the forearm's, then the wrist's
 export function handQuat(rag, side, out = new THREE.Quaternion()) {
+  const J = armLive(rag, side); if (J) return out.set(J.qh[0], J.qh[1], J.qh[2], J.qh[3]);
   const b = rag.parts[side].body, hp = rag.handPose && rag.handPose[side]; out.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
   return hp ? out.multiply(hp.q) : out;
 }

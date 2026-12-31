@@ -92,8 +92,8 @@ export function hairline(em, t) {
   let alongR = [0, -1, 0.2], backR = [-1, 0, 0], kind = 'open';
   if (point > 0) { const tip = onHead(em, -0.62 + 0.5 * ss((t - 0.7) / 0.7), 0.5, 0.012, _v); alongR = [1, 0.12, -0.25]; backR = [0.1, 0.35, 1]; kind = 'point';
     K.reach(em, 'R', tip, [0.0, -0.005, -0.175], alongR, backR, K.dirW(em, -1, -0.5, 0, _v4), point); }
-  if (brushK > 0) { const pp = 0.55 + u * 1.3, pt = pp <= Math.PI / 2 ? onHead(em, -0.12, pp, lift, _v) : onHead(em, -Math.PI + 0.12, Math.PI - pp, lift, _v);
-    alongR = mixv([0.05, 0.82, -0.57], [0.05, -0.3, -0.95], u); backR = mixv([-0.1, 0.57, 0.82], [-0.1, 0.95, -0.3], u); kind = K.GRIP.flat;
+  if (brushK > 0) { const pp = 0.55 + u * 1.3, pt = pp <= Math.PI / 2 ? onHead(em, -0.5, pp, lift, _v) : onHead(em, -Math.PI + 0.5, Math.PI - pp, lift, _v);
+    alongR = mixv([0.95, 0.3, -0.1], [1, -0.2, -0.1], u); backR = mixv([-0.2, 0.6, 0.75], [0.1, 0.95, -0.3], u); kind = K.GRIP.flat;
     K.reach(em, 'R', pt, [0.0, -0.02, -0.085], alongR, backR, K.dirW(em, -1, -0.15, 0.25, _v4), brushK); }
   // the mirror, and his new hairline (on from the start: he's showing it off)
   const m = em.prop('mirror', mirrorMesh); m.visible = show > 0.02; m.userData.k = Math.max(0.01, outBack(lin(t, 0.05, 0.3)) * (1 - lin(t, D - 0.45, D - 0.2)));
@@ -325,8 +325,8 @@ export function windy(em, t) {
   em.standArms('R', -1, mixv([0.3, -0.85, 0.2], [0.4, 0.75 + Math.sin(t * 8) * 0.2, 0.5], chase), mixv([0.25, -0.8, 0.4], [0.2, 0.9, 0.4], chase));
   em.standArms('L', 1, mixv([0.28, -0.9, 0.15], [0.4, 0.5 + Math.cos(t * 8) * 0.2, 0.6], chase), mixv([0.2, -0.9, 0.3], [0.2, 0.8, 0.5], chase));
   const proudK = proud * ramp(t, 0.02, 0.15), handR = Math.max(horror, proudK), along = {}, back = {};
-  if (proudK > 0.01) { const u = ss((t - 0.1) / 0.45), pp = 0.55 + u * 1.25, pt = pp <= Math.PI / 2 ? onHead(em, -0.3, pp, 0.006, _v) : onHead(em, -Math.PI + 0.3, Math.PI - pp, 0.006, _v);      // (one hand back through it, front to back)
-    along.R = mixv([0.05, 0.82, -0.57], [0.05, -0.3, -0.95], u); back.R = mixv([-0.25, 0.55, 0.8], [-0.25, 0.95, -0.3], u);
+  if (proudK > 0.01) { const u = ss((t - 0.1) / 0.45), pp = 0.55 + u * 1.25, pt = pp <= Math.PI / 2 ? onHead(em, -0.5, pp, 0.006, _v) : onHead(em, -Math.PI + 0.5, Math.PI - pp, 0.006, _v);      // (one hand back through it, front to back)
+    along.R = mixv([0.95, 0.3, -0.1], [1, -0.2, -0.1], u); back.R = mixv([-0.2, 0.6, 0.75], [0.1, 0.95, -0.3], u);
     K.reach(em, 'R', pt, [0.0, -0.02, -0.085], along.R, back.R, K.dirW(em, -1, -0.15, 0.25, _v4), proudK); }
   if (horror > 0.01) for (const [S, sx] of [['R', -1], ['L', 1]]) { const pt = onHead(em, sx * 0.8, 0.95, 0.006, _v);      // (both hands flat on his head, elbows out)
     along[S] = [-sx * 0.3, 0.5, -0.55]; back[S] = [sx * 0.8, 0.55, 0.0];
