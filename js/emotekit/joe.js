@@ -17,6 +17,7 @@ import * as K from './common.js';
 import * as KC from './kitc.js';
 import { anyHit, floorAt } from './space.js';
 import { anatomy } from '../anatomy.js';
+import { backRules } from '../jointrules.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const SIDES = [['L', 1], ['R', -1]], RAD = Math.PI / 180;
@@ -191,6 +192,7 @@ export function worm(em, t) {
   const bounce = bump(t, 0.02, 0.1, 1.2, 1.35) * Math.abs(Math.sin(t * 8.5));
   tip(P.pelvis, PEL(t) * RAD, wob * 0.5 + 0.1 * look * sL); tip(P.chest, (CHE(t) + puffed) * RAD, wob + 0.38 * look * sL + 0.12 * Math.sin(t * 8.5) * clearIt);
   tip(P.head, (HEA(t) + nod) * RAD, wob * 1.4 + 1.12 * look * sL + 0.35 * Math.sin(t * 4.6) * clearIt + 0.3 * Math.sin((t - KNEEL - 1.0) * 5.2) * bump(t, KNEEL + 1.0, KNEEL + 1.15, STAND - 0.35, STAND - 0.15));
+  backRules(r);      // (as far as a back goes, before he's laid on the floor and his hands are put on it)
   // ---- his legs, and how high his hips are. Stood: feet planted (turning side-on they step round). On the floor: the lowest
   // of his trunk is on it, then each knee is laid on it, then each foot. Getting up: his knees stay where they are
   const kneeling = t >= UP && t < STAND, stood = t < OFF || t >= STAND, H = { along: {}, back: {} }, h0 = D.pelvis.a.y;
