@@ -2,8 +2,8 @@
 // standing in the way is taken out of its shapes (track.js CUTS: the freezers, a till's queue, a stretch of the front window, the foyer's wall). What goes right through the edge of a cut is
 // trimmed at it. Our own barriers, ramps and frames (props.js) go over the edges. main.js makePlace calls it for this mode only, and a place that's been opened up is never kept for another
 import * as THREE from 'three';
-import { CUTS } from './track.js'; import { sunlit } from './look.js'; import { late, breath } from '../breath.js';
-const { min, max } = Math, EPS = 1e-4;
+import { CUTS } from './track.js'; import { sunlit } from './look.js'; import { thin, joinPlain, joinSigns } from './thin.js'; import { late, breath } from '../breath.js';
+const { min, max } = Math, EPS = 1e-4, tris = (o) => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
 
 export async function openUp(scene, room, cuts = CUTS) {
   { const f = scene.getObjectByName('ground: rough'); if (f) f.removeFromParent(); }      // (the field all round it: the race has its own country, land.js)
@@ -15,8 +15,12 @@ export async function openUp(scene, room, cuts = CUTS) {
     if (hit.some(b => b.min.x - 0.03 <= B.min.x && b.max.x + 0.03 >= B.max.x && b.min.y - 0.03 <= B.min.y && b.max.y + 0.03 >= B.max.y && b.min.z - 0.03 <= B.min.z && b.max.z + 0.03 >= B.max.z)) { o.removeFromParent(); say.gone++; continue; }
     if (used.get(g) > 1) { used.set(g, used.get(g) - 1); o.geometry = g.clone(); } if (await trim(o, hit, say)) say.cut++; }
   // (its walls, as what hides what's behind them knows them: levels/walls.js)
-  const inn = (t) => { const x = [t[3] - t[0] / 2, t[4] - t[1] / 2, t[5] - t[2] / 2, t[3] + t[0] / 2, t[4] + t[1] / 2, t[5] + t[2] / 2]; return cuts.some(c => min(x[3], c[3]) - max(x[0], c[0]) > 0.02 && min(x[4], c[4]) - max(x[1], c[1]) > 0.3 && min(x[5], c[5]) - max(x[2], c[2]) > 0.02); }; if (room.tall) { const n = room.tall.length; room.tall = room.tall.filter(t => !inn(t)); say.walls = n - room.tall.length; } scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m) sunlit(m); });      // (told about the race's sun now, so that their shaders are made once: look.js)
-  room.opened = true; return say;
+  const inn = (t) => { const x = [t[3] - t[0] / 2, t[4] - t[1] / 2, t[5] - t[2] / 2, t[3] + t[0] / 2, t[4] + t[1] / 2, t[5] + t[2] / 2]; return cuts.some(c => min(x[3], c[3]) - max(x[0], c[0]) > 0.02 && min(x[4], c[4]) - max(x[1], c[1]) > 0.3 && min(x[5], c[5]) - max(x[2], c[2]) > 0.02); }; if (room.tall) { const n = room.tall.length; room.tall = room.tall.filter(t => !inn(t)); say.walls = n - room.tall.length; } 
+  try { say.thin = await thin(scene); if (say.thin.pools) { say.plain = joinPlain(scene, o => o.isInstancedMesh && tris(o) === 12).length; say.signs = joinSigns(scene); } } catch (e) { console.warn('trolley thin', e); }      // (what nobody can see, gone, and the rest joined: thin.js)
+  for (const o of scene.children) { const m = o.isMesh && !Array.isArray(o.material) && o.material; if (m && m.isMeshLambertMaterial && m.map && !m.transparent) { const b = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox); if (b.max.x - b.min.x > 60 && b.max.z - b.min.z > 60 && b.max.y - b.min.y < 0.1) m.userData.rm = 'tar'; } }
+  scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m) sunlit(m); });      // (told about the race's sun now, so that their shaders are made once: look.js)
+  if (typeof window !== 'undefined' && window.__thinBake) await window.__thinBake(scene);
+  room.opened = say; return say;
 }
 
 // one shape: its triangles inside a cut gone, and the ones across its edge trimmed to it
