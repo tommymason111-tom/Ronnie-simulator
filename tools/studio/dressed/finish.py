@@ -24,7 +24,7 @@ def body_shown(man, Q, out):
 def outside(man, Q, out):
     """each cloth's faces that look outwards (not a hem's or a front edge's turned-in side, nor the plain part under the overshirt)"""
     b = Solid(Q[man.one], man.Fw, k=6); o = {}
-    for k, c in out.items(): f = c['x'][c['F']]; n = unit(np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])); o[k] = c['F'][((n * b.near(f.mean(1))[1]).sum(1) > .1) & ~np.isin(c['tag'], ['hem', 'under', 'seam'])]
+    for k, c in out.items(): f = c['x'][c['F']]; n = unit(np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])); o[k] = c['F'][((n * b.near(f.mean(1))[1]).sum(1) > .1) & ~np.isin(c['tag'], ['hem', 'under', 'seam', 'button'])]
     return o
 def lets_out(man, out, frames, shown, say=print, rounds=3):
     """each cloth moved out, smoothly, by the most anything under it ever comes through it"""
@@ -42,7 +42,7 @@ def lets_out(man, out, frames, shown, say=print, rounds=3):
             d = need[k]; g = d.copy()
             for _ in range(10): g = np.maximum(d, .5 * g + .5 * (A[k] @ g))
             for _ in range(4): g = .5 * g + .5 * (A[k] @ g)
-            o = out[k]; f = o['F'][o['tag'] != 'hem']; n = skin.normals(C[k].P, f); of = o.get('of', np.arange(len(g))); d_ = (n * g[:, None])[of]; g = g[of]; C[k].P = C[k].P + d_; keep[k] += g; say('  let out %d %s: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (r + 1, k, (d > .0003).sum(), 1000 * d.max(), 1000 * keep[k].max()))
+            o = out[k]; f = o['F'][~np.isin(o['tag'], ['hem', 'button'])]; n = skin.normals(C[k].P, f); of = o.get('of', np.arange(len(g))); d_ = (n * g[:, None])[of]; g = g[of]; C[k].P = C[k].P + d_; keep[k] += g; say('  let out %d %s: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (r + 1, k, (d > .0003).sum(), 1000 * d.max(), 1000 * keep[k].max()))
     for k in out: out[k]['B'] = C[k].P
     # up at the collar the overshirt lies right on him: no T-shirt drawn where it's hidden there anyway
     M = man.stand(ARMS_OUT, LEGS_OUT); x, y = C['shirt'].at(M)[0], C['tee'].at(M)[0]; f = C['tee'].F; v = np.unique(f); v = v[y[v, 1] > 1.34]; t = x[C['shirt'].F]; t = t[(t[:, :, 1].max(1) > 1.31) & (t[:, :, 2].mean(1) > 0)]
@@ -60,22 +60,22 @@ def measured(b, C, frames, vis, Fx, out, a, say=print):
             h = poke(q[k], F, N[k], q[u][on_], N[u][on_])[0]; h = h[~np.isnan(h)]; v = float(h.max()) if len(h) else -9.; T[n] = max(T.get(n, (-9., 0, 0)), (v, m, int((h > .001).sum())))
     [say('  %-34s %6.1f mm (picture %d, %d points past 1 mm)' % (n, 1000 * v, m, c)) for n, (v, m, c) in T.items()]; return {n: round(1000 * v, 2) for n, (v, _, _) in T.items()}
 # ---------------------------------------------------------------- the file
-def cloth_painted(g, B, man, shown, out, dots=1500.):
-    """the plain check for the sleeves painted into his picture, where the skin under his clothes was (never seen now): (the two pictures as files, uv -> uv with the sleeves' faces on it)"""
-    from PIL import Image, ImageDraw; import check; ims = [B[(v := g['bufferViews'][im['bufferView']]).get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for im in g['images']]; m = g['materials'][0]; ic = g['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']; ib = g['textures'][m['normalTexture']['index']]['source']; A = np.array(Image.open(io.BytesIO(ims[ic])).convert('RGB')); N = np.array(Image.open(io.BytesIO(ims[ib])).convert('RGB')); h, w, _ = A.shape
-    s = out['shirt']; on = ~np.isnan(s['sv'][:, 0, 0]); q = s['sv'][on].reshape(-1, 2); lo, hi = q.min(0) - .012, q.max(0) + .012; W_, H_ = (np.ceil((hi - lo) * dots)).astype(int); a = g['accessors'][g['meshes'][0]['primitives'][0]['attributes']['TEXCOORD_0']]; v = g['bufferViews'][a['bufferView']]; uv = np.frombuffer(B, '<f4', a['count'] * 2, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 2)
+def cloth_painted(g, B, man, shown, out):
+    """the T-shirt's picture put into his, where the skin under his clothes was (never seen now), and the woven check, a picture of its own that repeats: (the pictures as files, a piece's uv -> uv)"""
+    from PIL import Image, ImageDraw; ims = [B[(v := g['bufferViews'][im['bufferView']]).get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for im in g['images']]; m = g['materials'][0]; ic = g['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']; ib = g['textures'][m['normalTexture']['index']]['source']; A = np.array(Image.open(io.BytesIO(ims[ic])).convert('RGB')); N = np.array(Image.open(io.BytesIO(ims[ib])).convert('RGB')); h, w, _ = A.shape
+    a = g['accessors'][g['meshes'][0]['primitives'][0]['attributes']['TEXCOORD_0']]; v = g['bufferViews'][a['bufferView']]; uv = np.frombuffer(B, '<f4', a['count'] * 2, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 2)
     k = Image.new('L', (w // 8, h // 8)); d = ImageDraw.Draw(k); [d.polygon([tuple(p) for p in t], fill=255, outline=255) for t in uv[man.F[shown]] * [w / 8, h / 8]]; u = np.array(k) > 0; u[:h // 16 + 2] = 1
     def room(W_, H_):      # (the first free place for a piece of picture that big, kept)
         c = np.pad(u, ((1, 0), (1, 0))).astype(int).cumsum(0).cumsum(1); rh, rw = H_ // 8 + 4, W_ // 8 + 4; full = c[rh:, rw:] - c[:-rh, rw:] - c[rh:, :-rw] + c[:-rh, :-rw]; i = np.argwhere(full == 0); assert len(i), 'no room in his picture for a piece %d by %d' % (W_, H_); y, x = i[0]; u[y:y + rh, x:x + rw] = 1; return y * 8 + 16, x * 8 + 16
-    t = out['tee']; Ht, Wt = t['img'].shape[:2]; yt, xt = room(Wt, Ht); A[yt:yt + Ht, xt:xt + Wt] = t['img']; N[yt:yt + Ht, xt:xt + Wt] = (128, 128, 255); y0, x0 = room(W_, H_)
-    cloth, size = check.straight(Picture(ROOT + '/assets/tommy.glb').a, say=lambda *a: None); per = size / 924.; Y, X = np.mgrid[0:H_, 0:W_] / dots; A[y0:y0 + H_, x0:x0 + W_] = cloth((X + lo[0]) / per, (Y + lo[1]) / per); N[y0:y0 + H_, x0:x0 + W_] = (128, 128, 255); print('sleeves: a check of %.1f mm, %d by %d dots of the picture at %d, %d; the T-shirt %d by %d at %d, %d' % (1000 * per, W_, H_, x0, y0, Wt, Ht, xt, yt))
+    t = out['tee']; Ht, Wt = t['img'].shape[:2]; yt, xt = room(Wt, Ht); A[yt:yt + Ht, xt:xt + Wt] = t['img']; N[yt:yt + Ht, xt:xt + Wt] = (128, 128, 255)
+    from dress import PER; n = 130 * 4; x = (np.arange(n) + .5) % 130 / 130; c = np.array([[66, 14, 30], [240, 224, 238], [112, 98, 122], [240, 224, 238]], float); T = (c / 255)[np.select([x < .42, x < .60, x < .80], [0, 1, 2], 3)] ** 2.2; tile = (np.sqrt(T[:, None] * T[None]) * .72 + .28 * (T[:, None] + T[None]) / 2) ** (1 / 2.2) * 255; tile = np.array(Image.fromarray(np.tile(tile.clip(0, 255).astype(np.uint8), (3, 3, 1))).resize((n * 3, n * 3), 1))[n:2 * n, n:2 * n]; print('his check: woven, %.1f mm to a repeat (tools/studio/photo/adjust.py tile); the T-shirt %d by %d dots of the picture at %d, %d' % (1000 * PER, Wt, Ht, xt, yt))
     def enc(a, q): f = io.BytesIO(); Image.fromarray(a).save(f, 'JPEG', quality=q, subsampling=0); return f.getvalue()
     ims[ic], ims[ib] = enc(A, 93), enc(N, 90)
     def plain(uv, o):
         if 'sv' not in o: return uv
         if 'img' in o: return ((o['sv'] + o['img_at'][:2]) * o['img_at'][2] + [xt, yt]) / [w, h]
-        uv = uv.copy(); n = ~np.isnan(o['sv'][:, 0, 0]); uv[n] = ((o['sv'][n] - lo) * dots + [x0, y0]) / [w, h]; return uv
-    return ims, plain
+        return o['sv'] / (PER * 4)
+    f = io.BytesIO(); Image.fromarray(tile).save(f, 'PNG'); return ims + [f.getvalue()], plain
 def write(path, body, man, shown, out, C, M):
     b = open(body, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[28 + n:]; buf = io.BytesIO(); views, accs = [], []; pr = g['meshes'][0]['primitives'][0]['attributes']
     pics, plain = cloth_painted(g, B, man, shown, out)
@@ -87,14 +87,14 @@ def write(path, body, man, shown, out, C, M):
         return dict(attributes=at, indices=acc(F.ravel().astype('<u2' if len(P) < 65536 else '<u4'), 5123 if len(P) < 65536 else 5125, 'SCALAR', 34963), material=mat)
     u, inv = np.unique(man.F[shown], return_inverse=True); meshes = [dict(name='body', primitives=[prim(raw(pr['POSITION'])[u], raw(pr['NORMAL'])[u], raw(pr['TEXCOORD_0'])[u], man.g['Jo'][u], man.g['W'][u] / man.g['W'][u].sum(1, keepdims=True), inv.reshape(-1, 3), raw(pr['COLOR_0'])[u])])]; tri = dict(body=int(shown.sum()))
     for k, o in out.items():
-        F, uv = o['F'], o['uv'] * [1, .5]; uv = plain(uv, o); x, _ = C[k].at(M); N = skin.normals(x, F[o['tag'] != 'hem']); h = skin.normals(x, F[o['tag'] == 'hem']) if (o['tag'] == 'hem').any() else N; N = np.where((np.linalg.norm(N, axis=1) > .5)[:, None], N, h)
+        F, uv = o['F'], o['uv'] * [1, .5]; uv = plain(uv, o); x, _ = C[k].at(M); N = skin.normals(x, F[~np.isin(o['tag'], ['hem', 'button'])]); h = skin.normals(x, F[np.isin(o['tag'], ['hem', 'button'])]) if np.isin(o['tag'], ['hem', 'button']).any() else N; N = np.where((np.linalg.norm(N, axis=1) > .5)[:, None], N, h)
         if 'sew' in o:      # (the two edges of a cut face the same way)
             I, J_, T_, J2 = o['sew']; m = unit(N[I] + N[J_] * (1 - T_)[:, None] + N[J2] * T_[:, None]); N[I] = m
         A = np.einsum('vb,bij->vij', o['W'], man.full(M))[:, :, :3]; N = unit(np.linalg.solve(A, N[..., None])[..., 0]); key = np.c_[F.ravel(), np.round(uv.reshape(-1, 2), 6)]; q, ix, iv = np.unique(key, axis=0, return_index=True, return_inverse=True); v = q[:, 0].astype(int); i, w = slim4(o['W'])
-        meshes.append(dict(name=k, primitives=[prim(C[k].P[v], N[v], q[:, 1:], i[v], w[v], iv.reshape(-1, 3), None, 1)])); tri[k] = len(F)
+        meshes.append(dict(name=k, primitives=[prim(C[k].P[v], N[v], q[:, 1:], i[v], w[v], iv.reshape(-1, 3), None, 2 if k == 'shirt' else 1)])); tri[k] = len(F)
     sk = g['skins'][0]; ib = acc(raw(sk['inverseBindMatrices']), 5126, 'MAT4', None); ims = [view(q) for q in pics]; nb = len(g['nodes']); nodes = [dict(q) for q in g['nodes']]; nodes[0] = dict(name='tommy', children=[nb + i for i in range(len(meshes))]); nodes += [dict(name=m['name'], mesh=i, skin=0) for i, m in enumerate(meshes)]; m0 = g['materials'][0]
-    j = dict(asset=dict(version='2.0', generator='tools/studio/dressed'), scene=0, scenes=g['scenes'], nodes=nodes, meshes=meshes, skins=[dict(sk, inverseBindMatrices=ib)], materials=[m0, dict(m0, name='clothes', doubleSided=True, pbrMetallicRoughness=dict(m0['pbrMetallicRoughness'], roughnessFactor=.92))], textures=g['textures'], images=[dict(bufferView=v, mimeType='image/jpeg') for v in ims], accessors=accs, bufferViews=views, buffers=[dict(byteLength=buf.tell())])
-    if 'samplers' in g: j['samplers'] = g['samplers']
+    j = dict(asset=dict(version='2.0', generator='tools/studio/dressed'), scene=0, scenes=g['scenes'], nodes=nodes, meshes=meshes, skins=[dict(sk, inverseBindMatrices=ib)], materials=[m0, dict(m0, name='clothes', doubleSided=True, pbrMetallicRoughness=dict(m0['pbrMetallicRoughness'], roughnessFactor=.92)), dict(name='check', doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=len(g['textures'])), metallicFactor=0., roughnessFactor=.92))], textures=g['textures'] + [dict(source=len(ims) - 1, sampler=len(g.get('samplers', [])))], images=[dict(bufferView=v, mimeType='image/jpeg') for v in ims[:-1]] + [dict(bufferView=ims[-1], mimeType='image/png')], accessors=accs, bufferViews=views, buffers=[dict(byteLength=buf.tell())])
+    j['samplers'] = g.get('samplers', []) + [dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)]
     js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); d = buf.getvalue(); open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(d)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(d), b'BIN\0') + d); return tri
 if __name__ == '__main__':
     body, X, walk, dst = sys.argv[1:5]; still = '--still' in sys.argv; man = Man(body); d = pickle.load(open(X + '/clothes.pkl', 'rb')); out = d['out']; S = clips(walk, man.names); fr = [S['walk'][i] for i in range(0, len(S['walk']), 5)] + [S['start'][i] for i in range(0, len(S['start']), 9)] + [S['stop'][i] for i in range(0, len(S['stop']), 11)] + [S['stand'][i] for i in range(0, len(S['stand']), 120)]
