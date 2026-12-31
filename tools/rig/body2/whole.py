@@ -53,13 +53,17 @@ def home(n):
     for a, b in (('forearm', 'forearm'), ('elbow', 'forearm'), ('upperarm', 'upperarm'), ('deltoid', 'upperarm'), ('hand', 'hand'), ('palm', 'hand'), ('wrist', 'hand'), ('thigh', 'thigh'), ('hip_', 'thigh'), ('knee', 'shin'), ('shin', 'shin'), ('foot', 'foot'), ('heel', 'foot'), ('toe', 'toe')):
         if k.startswith(a) and sd: return f'{b}_{sd}'
     return 'neck' if n.startswith('neck') else 'chest' if n.startswith(('trunk', 'armpit', 'shoulder', 'spine', 'chest')) else 'head'
-def original(path):
+def original(path, curls=False):
     """the original model's skin with points in one place made one, their weights over our bones: (head, everything else)"""
     g = skin.load_glb(path); P, G, inv, ok, ix = skin.weld(g['P'], g['F']); a = g['json']['meshes'][0]['primitives'][0]['attributes']; W = None
     if 'JOINTS_0' in a:
         names = [g['json']['nodes'][i]['name'] for i in g['json']['skins'][0]['joints']]; mp = np.array([AT[home(n)] for n in names]); w = g['acc'](a['WEIGHTS_0']).astype(float); j = g['acc'](a['JOINTS_0']).astype(int); W0 = np.zeros((len(g['P']), len(BN))); [np.add.at(W0, (np.arange(len(W0)), mp[j[:, k]]), w[:, k]) for k in range(4)]; W = (W0 / W0.sum(1, keepdims=True))[ix]
     F0 = g['F'][ok]; m = mesh(P, G[ok], g['uv'][F0], None, W); l = skin.pieces(len(P), m['F'])[m['F'][:, 0]]; top = np.array([P[np.unique(m['F'][l == k])][:, 1].max() if (l == k).any() else -9 for k in range(l.max() + 1)]); cnt = np.bincount(l); h = max(np.where(cnt > 1000)[0], key=lambda k: top[k])
-    return dict(take(m, l == h), tag=np.array(['head'] * int((l == h).sum()), object)), take(m, l != h), m
+    on = l == h
+    if curls:
+        from scipy.spatial import cKDTree      # (loose bits of hair, each a piece of its own)
+        c = np.bincount(l); ce = np.stack([np.bincount(l, m['P'][m['F']].mean(1)[:, i], len(c)) for i in range(3)], 1) / np.maximum(c, 1)[:, None]; on |= ((c > 0) & (c < 1000) & (ce[:, 1] > 1.47) & (cKDTree(m['P'][np.unique(m['F'][l == h])]).query(ce)[0] < .05))[l]
+    return dict(take(m, on), tag=np.array(['head'] * int(on.sum()), object)), take(m, ~on), m
 def blur(m, pic, n, k=.6):
     c = colours(m, pic); L = lap(len(c), m['F']); b = c.copy()
     for _ in range(n): b = b + k * (L @ b)
