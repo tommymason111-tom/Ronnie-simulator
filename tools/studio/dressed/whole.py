@@ -10,6 +10,11 @@ def ronnie(blue, light, c): y = c[:, 1]; o = np.where(blue > 17, 1, np.where(blu
 def chloe(blue, light, c): y = c[:, 1]; o = np.where((blue > 14) & (y > .09) & (y < 1.10), 2, np.where((blue > -24) & (y > .99), 1, 0)); return np.where(np.abs(c[:, 0]) > .30, 0, o)
 WEARS = dict(ronnie=dict(cloth=lambda c: (c.mean(1) > 88) & (np.abs(c[:, 2] - c[:, 0] - 2) < 13), glb='assets/squad/ronnie.glb', kind=ronnie, pieces=dict(shirt=1, shorts=2), waist=.99, arms=3.5, chest=1.28, collar=.030, armhole=(.205, 1.275), cuff=(.74, .062, .050, .072, -.002), held=(1.375, -.035)),
     chloe=dict(how='chloe', glb='assets/squad/chloe.glb', kind=chloe, least=60, only=V3(0, .5, 0), pieces=dict(shirt=1, shorts=2), back=.0155, arms=3.5, chest=1.24, armhole=(.165, 1.27), cuff=(.25, .072, .040, .070, -.005), held=(1.375, -.035)))      # (how: her own file does it; only: the part of the original that's cut, the one with this place on it; back: how much further back the original's put than its hips and head say; arms: how many degrees further out than bare, round the shirt; collar: how wide; armhole: how far out, and how low, on the shirt held straight out; cuff: how far down the upper arm, then its size as sleeve() takes it; held: the middle of the held-out sleeve, up and forward)
+# somebody new gets a file of their own beside this one, wears_<who>.py, with PERSON = dict(kind=..., pieces=..., ...) in it (as Ronnie's above), so two people can be dressed at once
+import re as _re, importlib as _im
+for _f in sorted(os.listdir(HERE)):
+    _m = _re.fullmatch(r'wears_(\w+)\.py', _f)
+    if _m: WEARS[_m[1]] = _im.import_module(_f[:-3]).PERSON
 class Original:
     """their original model as the game stands it, facing us, feet on the floor"""
     def __init__(s, path):

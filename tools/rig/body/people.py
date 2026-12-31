@@ -33,3 +33,9 @@ CHLOE = dict(who='chloe', name='CHLOE', height=1.70, parent=dict(sex='female', m
    
     arm=dict(up=.2695, fore=.2245, hand=.93, palm=.965, long=.985, round=((.64, None), (.77, 30.8), (.885, 29.8), (1.0, 30.2), (1.134, 29.8), (1.27, 28.2), (1.40, 26.4), (1.536, 24.4), (1.67, 22.4), (1.80, 20.0), (1.90, 18.4), (2.0, 17.5), (2.10, 17.0), (2.25, 16.7), (2.45, 16.8), (2.68, 17.8), (2.90, 19.0))))
 PEOPLE = dict(tommy=TOMMY, ronnie=RONNIE, chloe=CHLOE)
+# somebody new gets a file of their own, people_<who>.py beside this one, with PERSON = dict(...) in it: nothing here changes, and two people can be made at once
+import os as _os, re as _re, importlib as _im, sys as _sys
+_here = _os.path.dirname(_os.path.abspath(__file__)); _sys.path.insert(0, _here)
+for _f in sorted(_os.listdir(_here)):
+    _m = _re.fullmatch(r'people_(\w+)\.py', _f)
+    if _m: PEOPLE[_m[1]] = _im.import_module(_f[:-3]).PERSON
