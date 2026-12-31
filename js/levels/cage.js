@@ -49,8 +49,11 @@ const GLINT = `
     for (int i = 0; i < 4; i++) { vec3 D = uTow[i] - p; float l = length(D); s += uF[i] * pow(max(0.0, dot(N, normalize(V + D / l))), sharp) * (14.0 / (6.0 + l)); } return s; }
 `;
 const SH = {
-  world: [`attribute vec2 aU; attribute vec4 aC, aL, aX; uniform vec4 uF; varying vec2 vU; varying vec4 vC; varying vec3 vK;
-  void main() { vec4 w = modelMatrix * vec4(position, 1.0); vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vK = vec3(dot(aL * aL, uF), aX.x * aX.x, aX.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  world: [`attribute vec2 aU; attribute vec4 aC, aL, aX; uniform vec4 uF; uniform vec2 uOut; varying vec2 vU; varying vec4 vC; varying vec3 vK;
+  void main() { vec4 w = modelMatrix * vec4(position, 1.0);
+    // (the camera's out behind this end: its boards go down out of the way, or a ball up against them can't be seen)
+    float az = abs(w.z); if (az > ${num(L - 0.05)} && az < ${num(L + 2.0)} && abs(w.x) < ${num(W + 0.4)} && w.y < 1.35) w.y *= 1.0 - 0.97 * (w.z > 0.0 ? uOut.x : uOut.y);
+    vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vK = vec3(dot(aL * aL, uF), aX.x * aX.x, aX.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + `uniform sampler2D uAtlas; varying vec2 vU; varying vec4 vC; varying vec3 vK;
   void main() { vec3 t = texture2D(uAtlas, vU).rgb * vC.rgb; vec3 c = t * (uAmb * vC.a + uFC * vK.x + uWarm * vK.y) * (1.0 - 0.22 * uWet); gl_FragColor = vec4(mix(c, t * 1.7, vK.z), 1.0);` + OUT],
 

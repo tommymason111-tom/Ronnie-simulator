@@ -37,6 +37,6 @@ export class Chase {
     if (this.first) { this.fx = tx; this.fz = tz; this.vx = this.vz = 0; } else {
       const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n; for (let i = 0; i < n; i++) { const ez = b.z - this.fz, oz = ez < -TV.side ? ez + TV.side : ez > TV.side ? ez - TV.side : 0, g = min(1, abs(oz) / TV.soft); this.vz += (K * (tz - this.fz) + D * (bz * TV.ff - this.vz) + TV.pull * oz + TV.grip * g * (bz - this.vz)) * h; this.vx += (K * 0.6 * (tx - this.fx) - 2 * sqrt(K * 0.6) * this.vx) * h; this.fx += this.vx * h; this.fz += this.vz * h; } }
     const want = clamp(max(far - 6, (men ? this.reach(b, men, 1) : 0) - 5), 0, 8); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 0.9)); this.first = false;
-    const z = clamp(this.fz, 7 - L, L - 7), x = clamp(this.fx, -W + 2, W - 2); this.p.x = TV.x; this.p.y = TV.y; this.p.z = z * TV.pan; this.l.x = x * 0.6 - 0.4; this.l.y = 0.6; this.l.z = z; this.fov = TV.fov + this.out * 0.75; this.up.x = -1; this.up.z = 0;
+    const z = clamp(this.fz, 7 - L, L - 7), x = clamp(this.fx, -W + 2, W - 2); this.p.x = TV.x; this.p.y = TV.y; this.p.z = z * TV.pan; this.l.x = x * 0.7 - 0.6; this.l.y = 0.6; this.l.z = z; this.fov = TV.fov + this.out * 0.75; this.up.x = -1; this.up.z = 0;
   }
 }
