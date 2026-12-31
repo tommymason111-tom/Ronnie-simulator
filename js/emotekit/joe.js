@@ -258,8 +258,8 @@ export function worm(em, t) {
       if (t > a1) { if (nx && nx[0] - a1 < 0.5) { const hop = nx[0] - a1, g = ramp(t, a1 + 0.2 * hop, nx[0] - 0.2 * hop), s2 = spot(nx[2], _v3);      // (up off the floor first, then along, then straight down: it never drags)
         x = lerp(x, s2.x, g); z = lerp(z, s2.z, g); a = lerp(a, s2.y, g); up = 0.045 * kH * Math.sin(Math.PI * clamp01((t - a1) / (nx[0] - a1))); } else k = nx ? Math.max(1 - ramp(t, a1, a1 + 0.12), ramp(t, nx[0] - 0.2, nx[0])) : 1 - ramp(t, a1, a1 + 0.2); }
       if (nx && k < 1 && t > nx[0] - 0.2) { const s2 = spot(nx[2], _v3); x = s2.x; z = s2.z; a = s2.y; }
-      const w = a + -sx * 0.16; _al.set(Math.sin(w), 0, Math.cos(w)); const sp = r.yaw + spin; _pole.set(Math.cos(sp) * sx * 0.75 - Math.sin(sp) * 0.5, 0.75, -Math.sin(sp) * sx * 0.75 - Math.cos(sp) * 0.5).normalize();
-      handDown(em, S, spin, bob, x, z, fy, up, _al, _pole, k, H); }
+      const w = a + -sx * 0.16; _al.set(Math.sin(w), 0, Math.cos(w)); const sp = r.yaw + spin; _pole.set(Math.cos(sp) * sx * 0.75 - Math.sin(sp) * 0.5, 0.95, -Math.sin(sp) * sx * 0.75 - Math.cos(sp) * 0.5).normalize();      // (elbows well up: his arms' own limits lower them a little, and his sleeve would go in the floor)
+      handDown(em, S, spin, bob, x, z, fy, up + 0.005 * kH, _al, _pole, k, H); }      // (and his hands 5 mm up, for the same)
   }
   letBack(em);
   // ---- the dust where he lands, his face, what he says
