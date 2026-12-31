@@ -1,0 +1,19 @@
+{
+ "_": "HOW FAR A REAL BODY BENDS, for everybody in the game (the owner, 30 Dec 2026: joints 'should only be able to move certain ways... calculated for body parts as a normal thing across all of the people in the game'). Degrees from standing straight, arms by the sides, palms to the thighs. [back/out-of-the-way end, forward/bending end]. max: never past this, whatever's playing. easy: where it sits in ordinary moves (standing, walking, eating); between the two only for a big move. hinge: turns about its one axis only. What each is from: docs/modes/joints.md",
+ "neck": {"bend": {"easy": [-30, 35], "max": [-45, 45]}, "side": {"easy": [-25, 25], "max": [-45, 45]}, "turn": {"easy": [-50, 50], "max": [-70, 70]}},
+ "spine": {"bend": {"easy": [-10, 45], "max": [-25, 80]}, "side": {"easy": [-15, 15], "max": [-35, 35]}, "turn": {"easy": [-20, 20], "max": [-45, 45]}},
+ "shoulder": {"raise_forward": {"easy": [-30, 120], "max": [-50, 170]}, "raise_side": {"easy": [0, 90], "max": [-40, 170]}, "roll": {"easy": [-45, 60], "max": [-70, 90]}},
+ "elbow": {"hinge": true, "bend": {"easy": [5, 135], "max": [0, 150]}},
+ "forearm": {"roll": {"easy": [-60, 60], "max": [-80, 80]}},
+ "wrist": {"bend": {"easy": [-35, 40], "max": [-70, 75]}, "side": {"easy": [-10, 20], "max": [-20, 30]}},
+ "finger_knuckle": {"bend": {"easy": [0, 80], "max": [-20, 90]}, "side": {"easy": [-10, 10], "max": [-20, 20], "when_bent_past_70": [-3, 3]}},
+ "finger_middle": {"hinge": true, "bend": {"easy": [5, 95], "max": [0, 105]}},
+ "finger_end": {"hinge": true, "bend": {"easy": [3, 60], "max": [-5, 80]}, "follows": "about two thirds of the middle joint's bend"},
+ "thumb_base": {"note": "out: how far the thumb's own hand bone stands away from the first finger's hand bone, in the flat of the palm. across: how far it stands out in front of the palm (+), or behind it (-). Both are of its first bone, wrist to knuckle; the first finger's hand bone is taken as 8 degrees towards the thumb from the hand's middle line", "out": {"easy": [0, 35], "max": [0, 60]}, "across": {"easy": [-10, 15], "max": [-20, 45]}},
+ "thumb_knuckle": {"bend": {"easy": [0, 40], "max": [-10, 60]}},
+ "thumb_end": {"hinge": true, "bend": {"easy": [0, 60], "max": [-15, 80]}},
+ "hip": {"bend": {"easy": [-20, 95], "max": [-30, 120]}, "side": {"easy": [-10, 25], "max": [-30, 45]}, "roll": {"easy": [-20, 30], "max": [-45, 45]}},
+ "knee": {"hinge": true, "bend": {"easy": [2, 120], "max": [0, 145]}},
+ "ankle": {"bend": {"easy": [-30, 15], "max": [-45, 25]}, "side": {"easy": [-8, 10], "max": [-15, 35]}},
+ "toes": {"bend": {"easy": [-10, 45], "max": [-40, 70]}}
+}

@@ -20,3 +20,14 @@ Nothing here is in the game: the owner decides from the film. Everything is turn
 ## Do the joints bend as a body's do? (`joints.py`, for anybody and any movement)
 
 `node capture.mjs out.json <who>` records it from the game (`SP=` walking speed, `EMOTE=` an emote), then `python3 joints.py out.json`: every joint's lowest and highest angle against `tools/rig/limits.json`, the worst first. It also reads `clips.json` and `tracks.json`. It ends with an error if anything passes `max`.
+
+## Everybody at once (`everybody.mjs`)
+
+All sixteen, out of the game, 30 pictures a second on our own clock, about a minute for five or six people. One browser at a time.
+
+- `node everybody.mjs check <dir> <who,who...>`, then `python3 straight.py read <dir>`: known bends put on each person and read back, from the bones and from the skin alone. `PICS=1` photographs their hands laid straight. Run it again when somebody's model or hands change.
+- `node everybody.mjs clips <dir> <who,who...>`: standing, walking, crouching, eating, throwing, every food in the hand, every emote, the lobby, the squad standing about, five-a-side (`everybody.clips.js`; `CLIPS=eat,emote` for some). `node everybody.mjs guns ...`: every Search & Destroy gun, aimed, fired and reloaded, as others see it.
+- `python3 all.py <dir> <out>` writes `all.json` (without `<out>` it prints a summary); `python3 causes.py <out>` groups it by cause into `table.md` (`-v` prints it).
+- `node everybody.mjs shots <dir> <list.json>`: pictures of anybody at any moment of any clip, and how far the pose is from what was measured.
+
+An angle is from a straight limb, never from how the model was made: the arm's straight line is the middle of its own skin (`everybody.py` `zero`), because some people's elbow joints are 3 or 4 cm off it. A bent elbow or knee says which way the limb above it must be turned; `off_its_hinge` is how far the elbow is drawn from that.
