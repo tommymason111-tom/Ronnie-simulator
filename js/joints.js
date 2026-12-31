@@ -129,7 +129,7 @@ const NEAR = 5 * DEG, up2 = (x) => (x > 0 ? x * x : 0);
 function cost(A) { swing(A); shoulder(A); const ph = N.at, up = N.up; let c = 6 * up2(N.eDir + NEAR) + 4 * up2(N.eRoll + max(NEAR, A.tilt + 3 * DEG)) + N.h2 * ph * ph + 4 * up2(up - N.upMax);
   // (the elbow kept out of the body: its trunk's an oval from hip to shoulder)
   const ex = (A.Sx + A.L1 * N.ux) / (0.2 * A.size), ez = (A.Sz + A.L1 * N.uz) / (0.16 * A.size), in2 = ex * ex + ez * ez; if (in2 < 1 && N.uy < 0.1) c += 1.5 * (1 - sqrt(in2)) * (1 - sqrt(in2));
-  if (N.ask > 0) { hand(A, 1); c += N.ask * (1.5 * up2(abs(N.ro) - A.fore + NEAR) + 1.5 * (up2(N.sd - LIM.thumb * DEG) + up2(-N.sd - LIM.little * DEG)) + up2(N.bd - LIM.fwd * DEG + NEAR) + up2(-N.bd - LIM.back * DEG + NEAR) + N.easy * (up2(abs(N.ro) - 45 * DEG) + up2(abs(N.bd) - 35 * DEG) + 2 * up2(abs(N.sd) - 8 * DEG))); }
+  if (N.ask > 0) { hand(A, 1); c += N.ask * (1.5 * up2(abs(N.ro) - A.fore + NEAR) + 1.5 * (up2(N.sd - LIM.thumb * DEG) + up2(-N.sd - LIM.little * DEG)) + up2(N.bd - LIM.fwd * DEG + NEAR) + up2(-N.bd - LIM.back * DEG + NEAR) + (A.fx >= 0 && A.gw === 0 ? 0.2 * up2(N.bd - 18 * DEG) : 0) + N.easy * (up2(abs(N.ro) - 45 * DEG) + up2(abs(N.bd) - 35 * DEG) + 2 * up2(abs(N.sd) - 8 * DEG))); }
   N.c = c; }
 // the way round that's least wrong, from where it was (a new arm looks all the way round first): a look either side, and on to the
 // bottom of the dip the three make. How far apart they are is kept from picture to picture: wide while it's on the move,
