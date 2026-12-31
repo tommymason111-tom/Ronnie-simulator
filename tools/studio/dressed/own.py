@@ -1,143 +1,98 @@
-# TOMMY IN HIS ORIGINAL MODEL'S CLOTHES, EXACTLY AS THEY ARE ON IT (the owner, 2026-12-31: "it needs to be exactly as it was before"): python3 own.py <body.glb> <work folder> <the original, standing .glb>
-# Every point of the overshirt, the T-shirt and the shorts stays where the original has it, with the original's own picture and its own fine creases (its normal map): nothing sewn, smoothed or
-# taken in, though he's slimmer than it was. The new body is stood exactly as the original stands, inside them. Only what's broken on the original is mended:
-#   the overshirt   the plain smears in the armpits and at the side hems, where arm, sleeve and side were one skin: pulled flat and given its own cloth, copied off its back
-#   the T-shirt     the spikes of its hem under his hands; the bits of neck printed on its corners; and what was never there (it's a strip and a band): a plain white one behind, only seen if the overshirt swings open
-# finish.py then lets out only the few places where the new body would come through, writes the original's two pictures as they are, and make.py / film.sh do the walk.
+# TOMMY IN HIS ORIGINAL'S OWN CLOTHES, AS THEY LOOK WITH ITS ARMS OUT: python3 own.py <body.glb> <work folder>
+# (The owner, 31 December 2026, of assets/tommy.glb standing with its arms straight out: "This model clothes seem the best"; of the same shirt as the game's bones bring its arms down: "ruffeled sleeves look bad".)
+# The overshirt's body, its collar, front edges, buttons and hem, the T-shirt and the shorts: that file's own surface and picture, not moved but where his shoulders and hanging arms are.
+# The sleeves: cut off at the armholes and set in new, hanging plain and loose to just above the elbow, one straight cuff all round, in cloth from the shirt's own right front, where the check is truest and most even,
+# as light and dark as the original's sleeve was at the same place. What was never there (the T-shirt behind the overshirt) is plain white.
 from whole import *
+from longs import dropped_shoulders, gaussian_filter, gaussian_filter1d
 import io, struct
-from PIL import Image
+from PIL import Image, ImageDraw
 def raw(g, B, i):
     a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; dt = {5121: '<u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}[a['componentType']]; k = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
     r = np.frombuffer(B, dt, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k); return r / {5121: 255., 5123: 65535.}[a['componentType']] if a.get('normalized') else r
-class Standing:
-    """a model as its own file stands it: its points, its picture's places, how much each goes with its arms, where its joints are, its two pictures untouched"""
+class Out:
+    """the file as it is: its three garments, its two pictures"""
     def __init__(s, path):
-        b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[28 + n:]; m = g['meshes'][0]['primitives'][0]; A = m['attributes']; P = raw(g, B, A['POSITION']).astype(float); J = raw(g, B, A['JOINTS_0']).astype(int); W = raw(g, B, A['WEIGHTS_0']).astype(float); W /= W.sum(1, keepdims=True); sk = g['skins'][0]; IB = raw(g, B, sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); up = {c: k for k, q in enumerate(g['nodes']) for c in q.get('children', [])}
-        def turn(q): x, y, z, w = q; return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-        def here(k):
-            q = g['nodes'][k]; L = np.eye(4); L[:3, :3] = turn(q.get('rotation', (0, 0, 0, 1))) * np.array(q.get('scale', (1, 1, 1))); L[:3, 3] = q.get('translation', (0, 0, 0)); L = np.array(q['matrix']).reshape(4, 4).T if 'matrix' in q else L; return here(up[k]) @ L if k in up else L
-        G = np.array([here(k) for k in sk['joints']]); T = np.einsum('vk,vkij->vij', W, (G @ IB)[J]); Q = np.einsum('vij,vj->vi', T[:, :3, :3], P) + T[:, :3, 3]; names = [g['nodes'][k]['name'] for k in sk['joints']]; arm = np.isin(np.array(names)[J], [n_ for n_ in names if n_.startswith(('upperarm', 'forearm'))])
-        F = raw(g, B, m['indices']).reshape(-1, 3).astype(int); s.P, V, inv, ok, ix = skin.weld(Q, F); s.F = V[ok]; s.uv = raw(g, B, A['TEXCOORD_0']).astype(float)[F[ok]]; s.arm = (W * arm).sum(1)[ix]; s.J = {n_: G[i][:3, 3] for i, n_ in enumerate(names)}
-        pic = lambda t: (lambda v: bytes(B[v.get('byteOffset', 0):][:v['byteLength']]))(g['bufferViews'][g['images'][g['textures'][t['index']]['source']]['bufferView']]); mt = g['materials'][0]; s.jpg, s.nrm, s.bump, s.rough = pic(mt['pbrMetallicRoughness']['baseColorTexture']), pic(mt['normalTexture']), mt['normalTexture'].get('scale', 1.), mt['pbrMetallicRoughness'].get('roughnessFactor', 1.)
-        s.img = np.asarray(Image.open(io.BytesIO(s.jpg)).convert('RGB')); l = skin.pieces(len(s.P), s.F)[s.F[:, 0]]; k = np.argsort(-np.bincount(l)); s.part = lambda i: s.take(l == k[i])
-    def take(s, on): u, f = np.unique(s.F[on], return_inverse=True); return dict(P=s.P[u].copy(), F=f.reshape(-1, 3), uv=s.uv[on].copy(), arm=s.arm[u])
+        O = K.original(path); s.shirt, s.tee, s.shorts = (dict(O[k], W=None) for k in ('shirt', 'tee', 'shorts')); b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[28 + n:]; mt = g['materials'][0]
+        pic = lambda t: np.array(Image.open(io.BytesIO((lambda v: bytes(B[v.get('byteOffset', 0):][:v['byteLength']]))(g['bufferViews'][g['images'][g['textures'][t['index']]['source']]['bufferView']]))).convert('RGB')); s.img, s.nor = pic(mt['pbrMetallicRoughness']['baseColorTexture']), pic(mt['normalTexture']); s.bump, s.rough = mt['normalTexture'].get('scale', 1.), mt['pbrMetallicRoughness'].get('roughnessFactor', 1.); s.a = s.img.astype(float); s.cloth = Cloth(s)
+    def room(s, used, w, h):
+        """a place in the picture that none of the garments' triangles use (his face and skin were there), w by h dots -> its corner"""
+        H, W = s.img.shape[:2]
+        if not hasattr(s, 'free'): k = Image.new('L', (W // 8, H // 8)); d = ImageDraw.Draw(k); [d.polygon([tuple(p) for p in t], fill=255, outline=255) for u in used for t in u * [W / 8, H / 8]]; s.free = np.array(k) == 0
+        c = np.pad(~s.free, ((1, 0), (1, 0))).astype(int).cumsum(0).cumsum(1); rh, rw = h // 8 + 5, w // 8 + 5; full = c[rh:, rw:] - c[:-rh, rw:] - c[rh:, :-rw] + c[:-rh, :-rw]; i = np.argwhere(full == 0); assert len(i), 'no room for a sleeve'; y, x = i[0]; s.free[y:y + rh, x:x + rw] = 0; return x * 8 + 16, y * 8 + 16
+    def done(s): enc = lambda a, q: (lambda f: (Image.fromarray(a).save(f, 'JPEG', quality=q, subsampling=0), f.getvalue())[1])(io.BytesIO()); return enc(s.img, 95), enc(s.nor, 92)
 def dots(o, m): return o.img[np.clip((m['uv'][..., 1] * o.img.shape[0]).astype(int), 0, o.img.shape[0] - 1), np.clip((m['uv'][..., 0] * o.img.shape[1]).astype(int), 0, o.img.shape[1] - 1)].astype(float)
-def thin(o, m):
-    """how thickly each triangle's picture lies on it, in its thinnest direction, against the whole garment's (1: as the rest; 0: one dot smeared right across)"""
-    T, U = m['P'][m['F']], m['uv'] * o.img.shape[1::-1]; L = np.linalg.norm(T - np.roll(T, -1, 1), axis=2); D = np.linalg.norm(U - np.roll(U, -1, 1), axis=2); s = D / np.maximum(L, 1e-9); return s.min(1) / np.median(s)
-# ---------------------------------------------------------------- the smears: pulled flat, and given the cloth of its own back
-def spread(F, on, n, times=1):
-    for _ in range(times): v = np.zeros(n, bool); v[F[on]] = 1; on = on | (v[F].sum(1) >= 2)
-    return on
-def finer(m, on, longest=.012):
-    """the triangles in `on` split until no side of theirs is longer than that; whatever shares a side with one is split straight across, so nothing opens and nothing else moves -> the piece, which triangles are in `on` now"""
-    P, F, uv, arm = m['P'], m['F'], m['uv'], m['arm']; own_, on = np.arange(len(F)), on.copy()
-    for _ in range(6):
-        D = np.sort(np.stack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1).reshape(-1, 2), 1); E, inv = np.unique(D, axis=0, return_inverse=True); inv = inv.reshape(-1, 3); mine = np.zeros(len(E), bool); mine[inv[on]] = 1; cut = mine & (np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1) > longest)
-        if not cut.any(): break
-        at = np.full(len(E), -1); at[cut] = len(P) + np.arange(cut.sum()); P = np.r_[P, P[E[cut]].mean(1)]; arm = np.r_[arm, arm[E[cut]].mean(1)]; c = at[inv]; Fn, Un, On, Ow = [], [], [], []
-        for f, g, u, o, w in zip(F, c, uv, on, own_):
-            h = [(u[i] + u[(i + 1) % 3]) / 2 for i in range(3)]; k = (g >= 0).sum(); a = [(f[i], u[i]) for i in range(3)]; b = [(g[i], h[i]) for i in range(3)]
-            if k == 0: t = [a]
-            elif k == 3: t = [[a[0], b[0], b[2]], [b[0], a[1], b[1]], [b[2], b[1], a[2]], b]
-            elif k == 1: r = int(np.argmax(g >= 0)); t = [[a[r], b[r], a[(r + 2) % 3]], [b[r], a[(r + 1) % 3], a[(r + 2) % 3]]]
-            else: r = (int(np.argmin(g >= 0)) + 1) % 3; q = (r + 1) % 3; z = (r + 2) % 3; t = [[b[r], a[q], b[q]], [a[r], b[r], b[q]], [a[r], b[q], a[z]]]
-            for q in t: Fn.append([x[0] for x in q]); Un.append([x[1] for x in q]); On.append(o); Ow.append(w)
-        F, uv, on, own_ = np.array(Fn), np.array(Un), np.array(On), np.array(Ow)
-    return dict(m, P=P, F=F, uv=uv, arm=arm), on
-def charts(uv):
-    """which island of the picture each triangle is on"""
-    k = np.round(uv.reshape(-1, 2) * 1e5).astype(int); _, i = np.unique(k, axis=0, return_inverse=True); f = i.reshape(-1, 3); return skin.pieces(f.max() + 1, f)[f[:, 0]]
-class Back:
-    """the cloth of its own back, seen straight on: any flat bit of it, by how far across and how high -> its place in the picture"""
-    def __init__(s, m, box=(-.135, .135, 1.00, 1.34), step=.0025):
-        T = m['P'][m['F']]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); on = np.where((n[:, 2] < -.6 * np.linalg.norm(n, axis=1)) & (T[:, :, 2].max(1) < -.05) & (thin(OLD_, m) > .6))[0]; s.xs, s.ys = np.arange(box[0], box[1], step), np.arange(box[2], box[3], step); s.step = step; ch = charts(m['uv']); s.uv = np.full((len(s.ys), len(s.xs), 2), np.nan); s.ch = np.full(s.uv.shape[:2], -1)
-        for i in on:
-            p = T[i][:, :2]; a, b = np.floor((p.min(0) - [s.xs[0], s.ys[0]]) / step).astype(int), np.ceil((p.max(0) - [s.xs[0], s.ys[0]]) / step).astype(int) + 1; X, Y = np.meshgrid(np.arange(max(a[0], 0), min(b[0], len(s.xs))), np.arange(max(a[1], 0), min(b[1], len(s.ys)))); q = np.stack([s.xs[X.clip(0, len(s.xs) - 1)], s.ys[Y.clip(0, len(s.ys) - 1)]], -1).reshape(-1, 2)
-            if not len(q): continue
-            e1, e2, d = p[1] - p[0], p[2] - p[0], q - p[0]; k = e1[0] * e2[1] - e1[1] * e2[0]
-            if abs(k) < 1e-12: continue
-            u, v = (d[:, 0] * e2[1] - d[:, 1] * e2[0]) / k, (e1[0] * d[:, 1] - e1[1] * d[:, 0]) / k; w = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6); y, x = Y.ravel()[w], X.ravel()[w]; s.uv[y, x] = m['uv'][i][0] + np.c_[u[w]] * (m['uv'][i][1] - m['uv'][i][0]) + np.c_[v[w]] * (m['uv'][i][2] - m['uv'][i][0]); s.ch[y, x] = ch[i]
-    def bit(s, q):
-        """q (n x 3 x 2, metres): laid on the back wherever the whole of it is one island -> its uv (None: too big)"""
-        q = q - q.reshape(-1, 2).min(0); hi = q.reshape(-1, 2).max(0); j = np.round(q / s.step).astype(int); ny, nx = s.ch.shape
-        for y0 in range(4, ny - int(hi[1] / s.step) - 4, 6):
-            for x0 in range(4, nx - int(hi[0] / s.step) - 4, 6):
-                c = s.ch[y0 + j[..., 1], x0 + j[..., 0]]
-                if c.min() == c.max() >= 0: return s.uv[y0 + j[..., 1], x0 + j[..., 0]]
-def patched(m, bad, back):
-    """the bad triangles, a few at a time, laid flat and cut out of the back's cloth: the check's own size, its lines level"""
-    P, F, uv = m['P'], m['F'], m['uv'].copy(); T = P[F]; left = set(np.where(bad)[0].tolist()); E = {}; missed = 0
-    for i in left: [E.setdefault(tuple(sorted((F[i][a], F[i][(a + 1) % 3]))), []).append(i) for a in range(3)]
-    near = {i: [k for a in range(3) for k in E[tuple(sorted((F[i][a], F[i][(a + 1) % 3])))] if k != i] for i in left}; N = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]))
-    while left:
-        i = max(left, key=lambda k: T[k, :, 1].max()); left.discard(i)
-        for wide in (.20, .14, .10, .07, .045):      # (as big a piece as the back has whole)
-            g = [i]; q = [i]; n = N[i]; lo_, hi_ = T[i].min(0), T[i].max(0); got = {i}
-            while q:
-                for k in near[q.pop(0)]:
-                    if k in left and k not in got and N[k] @ n > .5 and (np.maximum(hi_, T[k].max(0)) - np.minimum(lo_, T[k].min(0))).max() < wide: got.add(k); g.append(k); q.append(k); lo_, hi_ = np.minimum(lo_, T[k].min(0)), np.maximum(hi_, T[k].max(0))
-            n = unit(N[g].mean(0)); up = unit(V3(0, 1, 0) - n * n[1]) if abs(n[1]) < .95 else unit(V3(0, 0, 1) - n * n[2]); side = np.cross(up, n); r = back.bit(np.stack([T[g] @ side, T[g] @ up], -1))
-            if r is not None: break
-        left -= set(g)
-        if r is None:
-            for k in g: r1 = back.bit(np.stack([T[k:k + 1] @ side, T[k:k + 1] @ up], -1)); missed += r1 is None; uv[k] = uv[k] if r1 is None else r1[0]
-        else: uv[g] = r
-    print('   cloth from its back on %d triangles, %.0f square cm; %d too big for it' % (bad.sum(), 1e4 * .5 * np.linalg.norm(np.cross(T[bad][:, 1] - T[bad][:, 0], T[bad][:, 2] - T[bad][:, 0]), axis=1).sum(), missed)); return dict(m, uv=uv)
-def flatter(P, F, on, times=900):
-    """the points inside the smears drawn into one plain web between what's round them, which stays where it is; an open edge of it (under his arm) drawn straight"""
-    n = len(P); o = np.zeros(n, bool); o[F[~on]] = 1; v = np.zeros(n, bool); v[F[on]] = 1; free = v & ~o; A = around(F, n).tolil(); ed = np.zeros(n, bool)
-    for r in edges_of(F, n, 3):
-        for a, b, c in zip(np.roll(r, 1), r, np.roll(r, -1)):
-            if free[b]: A[b] = 0; A[b, a] = A[b, c] = .5; ed[b] = 1
-    A = A.tocsr(); k = np.where(free)[0]; x = P.copy(); B = A[k]
-    for _ in range(times): x[k] += .9 * (B @ x - x[k])
-    return x, len(k)
-def shirt_of(o):
-    m = o.part(3); m['was'] = m['P'].copy(); n0 = len(m['F']); t = thin(o, m); y = m['P'][m['F']].mean(1); ax = np.abs(y[:, 0]); web = (t < .6) & (ax > .115) & (ax < .21) & (y[:, 1] > 1.10) & (y[:, 1] < 1.262); web = spread(m['F'], web, len(m['P'])) & (ax > .11) & (y[:, 1] < 1.262); low = np.zeros(len(m['P']), bool); [low.__setitem__(q[m['P'][q][:, 1] < 1.236], True) for q in edges_of(m['F'], len(m['P']), 3) if len(q) < 40]; web = spread(m['F'], web | low[m['F']].any(1), len(m['P'])) & (y[:, 1] < 1.262)      # (low: where the cuff's own edge hangs down under his arm in rags)
-    for sg in (1, -1):      # (one web to an armpit: single thin triangles elsewhere are only creases, and stay)
-        i = np.where(web & (y[:, 0] * sg > 0))[0]; u, f = np.unique(m['F'][i], return_inverse=True); l = skin.pieces(len(u), f.reshape(-1, 3))[f.reshape(-1, 3)[:, 0]]; web[i[l != np.argmax(np.bincount(l))]] = 0
-    hem = ((t < .35) | (dots(o, m).mean((1, 2)) < 26)) & (ax > .10) & (y[:, 1] < .97); print('the overshirt: %d triangles, of them %d in the armpits smears, %d black or smeared at the side hems' % (n0, web.sum(), hem.sum())); back = Back(m); m = patched(m, hem, back); m, web = finer(m, web); q = m['P'].copy(); t = (m['arm'] > .85) & (q[:, 1] < 1.236) & (np.abs(q[:, 0]) > .14); q[t, 1] = 1.236 + .2 * (q[t, 1] - 1.236); m['P'] = q; x, k = flatter(q, m['F'], web);      # (t: the rags at the back of each cuff, up to the cuff)
-    print('   the webs in the armpits: %d points pulled flat, by up to %.0f mm' % (k, 1000 * np.linalg.norm(x - m['P'], axis=1).max())); return dict(patched(dict(m, P=x), web, back), web=web)
+# ---------------------------------------------------------------- the overshirt
+ARMHOLE, UNDER = .205, 1.225      # (where the sleeves are cut off: how far out, and how high under the arm)
+MID = .007      # (the file's clothes' own middle)
+def trunk_of(o, man, Q, folk):
+    """its body, cut at the armholes, the shoulders let down onto his and smooth, its sides pressed in where his arms hang"""
+    m = o.shirt; P = m['P']; m, X, _ = cut_at(m, P, P, np.clip(np.maximum(ARMHOLE - np.abs(P[:, 0] - MID), np.minimum(UNDER - P[:, 1], .262 + .06 * ease((1.12 - P[:, 1]) / .05) - np.abs(P[:, 0] - MID))), -.5, .5)); made = m['P'].copy(); m = filled(m, made, 16); F = m['F']; q = Q[man.one]; a = man.W[man.one][:, man.arms].sum(1)
+    X = dropped_shoulders(X, made, q[a < .7], a, dict(armhole=(ARMHOLE, UNDER), hood=(.075, .16), thick=.008, neck_top=1.47, squash=1.20)); arm = lambda p: abs(p[:, 0].mean()) > .12; ax = np.abs(made[:, 0] - MID); top = ease((ax - .085) / .05) * ease((X[:, 1] - 1.30) / .05); near = ease((ax - ARMHOLE + .05) / .035) * ease((made[:, 1] - UNDER + .05) / .05)
+    X = even_edges(X, F, .035, 14, arm, 1); X = evened(X, F, 30, np.maximum(top, near)); X = calmed(X, F, 8, top); X = beside(X, F, man, Q, .008); side = ease((ax - .15) / .04) * ease((made[:, 1] - .93) / .03); X = evened(X, F, 10, side * .8); X = unfolded(X, F, 60, .4, lambda x: ease((np.abs(x[:, 0]) - .08) / .03)); one = np.ones(len(X), bool)
+    hem = ease((ax - .13) / .03) * ease((1.0 - made[:, 1]) / .06); X = X + (even_edges(X, F, .03, 8, lambda p: abs(p[:, 0].mean()) < .1) - X) * hem[:, None]; X = evened(X, F, 8, hem * .7); X = eased_out(X, F, [(folk.trunk, one, .006)], 8); X = even_edges(X, F, .03, 6, arm, 1); d = np.linalg.norm(X - made, axis=1); front = (ax < .13) & (made[:, 1] < 1.3); print('the overshirt: %d triangles; its body moved by at most %.0f mm (shoulders and under his arms), its front and back below the shoulders by at most %.1f, half of it under %.2f' % (len(F), 1000 * d.max(), 1000 * d[front].max(), 1000 * np.median(d[front]))); return m, X
+def blurred(o, m, on, at, soft):
+    """the middle colour of a garment's triangles (on) round places on them. at(their middles) and the places in the same measure"""
+    c = dots(o, take(m, on)).mean(1); y = m['P'][m['F'][on]].mean(1); T = m['P'][m['F'][on]]; A = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); k = cKDTree(at(y)); return lambda q: (lambda d, i: (lambda g: (c[i] * g[..., None]).sum(1) / g.sum(1, keepdims=True))(np.exp(-(d / soft) ** 2 / 2) * A[i] + 1e-12))(*k.query(q, k=60))
+class Cloth:
+    """the shirt's own check, flat: a strip of its right front, between his buttons and his side. Its lines lean and wander with the shirt, so each is followed and laid straight; past the strip's ends it's folded back on a line, which a check doesn't show"""
+    def __init__(s, o):
+        from scipy.ndimage import map_coordinates as mc; sh = o.shirt; T = sh['P'][sh['F']]; s.y = y = T.mean(1); s.n = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])); H, W = o.img.shape[:2]; on = np.where((s.n[:, 2] > .3) & (y[:, 0] > -.235) & (y[:, 0] < -.03) & (y[:, 1] > .89) & (y[:, 1] < 1.36) & (y[:, 2] > 0))[0]; kd = cKDTree(y[on][:, :2])
+        flat = lambda x, y_: (lambda d, i: np.c_[x, y_, (y[on][i][..., 2] / (d + .004) ** 2).sum(1) / (1 / (d + .004) ** 2).sum(1)])(*kd.query(np.c_[x, y_], k=6)); a3, a2 = np.linalg.norm(np.cross(T[on][:, 1] - T[on][:, 0], T[on][:, 2] - T[on][:, 0]), axis=1), (lambda u: np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 1, 1] - u[:, 0, 1]) * (u[:, 2, 0] - u[:, 0, 0])))(sh['uv'][on] * [W, H]); s.D = float(np.sqrt(np.median(a2 / a3)))
+        xs = np.linspace(-.23, -.05, 70); zs = gaussian_filter1d(np.mean([flat(xs, np.full(70, v))[:, 2] for v in np.linspace(.95, 1.28, 12)], 0), 2, mode='nearest'); arc = np.r_[0, np.cumsum(np.hypot(np.diff(xs), np.diff(zs)))]; a0, a1 = np.interp(PANEL[:2], xs, arc); g = .001; A, Z = np.meshgrid(np.arange(a0, a1, g), np.arange(-PANEL[3], PANEL[3], g)); pic = lambda A, Z: colours(o, sh, on, flat(np.interp(A.ravel(), arc, xs), PANEL[2] + Z.ravel())).reshape(*A.shape, 3); I = pic(A, Z).mean(2)
+        def wander(I):      # (how far each row's lines are along from the middle row's: strip against strip, half a check at a time)
+            m = I - gaussian_filter1d(I, 14, axis=1, mode='nearest'); n = 7; rows = [m[k:k + 2 * n].mean(0) for k in range(0, len(m) - 2 * n, n)]; sh_ = [0.]
+            for a, b in zip(rows, rows[1:]): q = [np.corrcoef(a[4:-4], np.roll(b, -k)[4:-4])[0, 1] for k in range(-3, 4)]; k = int(np.argmax(q)); p = 0 if k in (0, 6) else (q[k - 1] - q[k + 1]) / (2 * (q[k - 1] - 2 * q[k] + q[k + 1])); sh_.append(sh_[-1] + (k - 3 + p))
+            v = gaussian_filter1d(np.array(sh_), 1.5, mode='nearest'); v = np.interp(np.arange(len(m)), np.arange(len(v)) * n + n, v); return v - v[len(v) // 2]
+        u = wander(I) * g; J = pic(A + u[:, None], Z).mean(2); v = wander(J.T) * g; s.pic = pic(A + u[:, None], Z + v[None]); K = s.pic.mean(2); lines = lambda p: (lambda p: [k for k in range(3, len(p) - 3) if p[k] == p[k - 3:k + 4].min() and p[k] < 0])(gaussian_filter1d(p, 1.2) - gaussian_filter1d(p, 14)); c, r = lines(K.mean(0)), lines(K.mean(1)); s.c, s.r = (c[0], c[-1], c[len(c) // 2]), (r[0], r[-1], r[len(r) // 2]); s.g = g; s.tone = gaussian_filter(s.pic, (30, 30, 0), mode='reflect'); s.mc = mc
+        print('the cloth for the sleeves and sides: %d by %d lines, one every %.1f and %.1f mm; followed over %.0f and %.0f mm' % (len(c), len(r), np.mean(np.diff(c)), np.mean(np.diff(r)), 1000 * np.ptp(u), 1000 * np.ptp(v)))
+    def at(s, q, z):
+        """its colours that far along and up (metres, from a dark line in its middle; along: from its end), and its middle colour there"""
+        f = lambda v, e, at: e[0] + np.abs((v / s.g + at - e[0] + (e[1] - e[0])) % (2 * (e[1] - e[0])) - (e[1] - e[0])); r = np.stack([f(np.asarray(z), s.r, s.r[2]), f(q, s.c, s.c[0])]); return tuple(np.stack([s.mc(I[..., k], r, order=1, mode='nearest') for k in range(3)], -1) for I in (s.pic, s.tone))
+def copied(o, uv, spot, w, h, else_):
+    """the original's picture as it lies on some triangles, drawn where they are on a new sheet (spot: their corners there, dots), so where the two meet nothing shows; else_: what's under it"""
+    from scipy.ndimage import map_coordinates as mc; O = else_.copy(); H, W = o.a.shape[:2]
+    for t, u in zip(spot, uv):
+        x0, y0 = np.maximum(np.floor(t.min(0) - 1.5).astype(int), 0); x1, y1 = np.minimum(np.ceil(t.max(0) + 1.5).astype(int), [w - 1, h - 1]); A = np.stack([t[1] - t[0], t[2] - t[0]], 1); dt = np.linalg.det(A)
+        if abs(dt) < 1e-6 or x1 < x0 or y1 < y0: continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); b = np.stack([gx.ravel() + .5 - t[0, 0], gy.ravel() + .5 - t[0, 1]], 1) @ np.linalg.inv(A).T; k = (b.min(1) > -1.2 / np.sqrt(abs(dt))) & (b.sum(1) < 1 + 1.2 / np.sqrt(abs(dt))); b = b[k]; p = u[0] + b @ (u[1:] - u[0]); O[gy.ravel()[k], gx.ravel()[k]] = np.stack([mc(o.a[..., c], [p[:, 1] * H - .5, p[:, 0] * W - .5], order=1, mode='nearest') for c in range(3)], -1)
+    return O
+def sided(o, m, used):
+    """under his arms, where its picture is crushed: the same cloth laid straight down his sides, running out into the original's own towards the front and the back, as light and dark as it was there. (Laid flat by how far round him each point is, on the shirt's own middle outline.)"""
+    P, F = m['P'], m['F']; D = o.cloth.D; uv = m['uv'].copy(); size = np.array(o.img.shape[1::-1], float); n = 0
+    for b in (1, -1):
+        T = (P[F] - [MID, 0, BACK]) * [b, 1, 1]; y = T.mean(1); N = unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]) * b); an = np.arctan2(T[..., 0], T[..., 2]); rd = np.hypot(T[..., 0], T[..., 2]); mid = np.arctan2(y[:, 0], y[:, 2]); out = (N * unit(y * [1, 0, 1])).sum(1) > .05; k = out & (y[:, 1] > .95) & (y[:, 1] < 1.2); th = np.radians(np.arange(10, 171, 2.)); R = np.array([np.percentile(v, 70) if len(v := rd.mean(1)[k & (np.abs(mid - t) < .06)]) else np.nan for t in th]); R = gaussian_filter1d(np.interp(th, th[~np.isnan(R)], R[~np.isnan(R)]), 2, mode='nearest'); u = np.r_[0, np.cumsum(np.hypot(np.diff(R), (R[1:] + R[:-1]) / 2 * np.diff(th)))]; u -= np.interp(np.pi / 2, th, u); U = np.interp(an, th, u)
+        on = np.where(out & (np.abs(U).min(1) < WIDE) & (np.ptp(U, axis=1) < .06) & (mid > .3) & (mid < 2.85) & (rd.mean(1) > .75 * np.interp(mid, th, R)) & (T[..., 1].max(1) < 1.30))[0]; q = np.stack([U[on], T[on][..., 1]], -1); lo, hi = q.min((0, 1)) - .004, q.max((0, 1)) + .004; pw, ph = ((hi - lo) * D).astype(int) + 17; ox, oy = o.room(used, pw, ph); A, Y = np.meshgrid(lo[0] + (np.arange(pw) + .5 - 8) / D, hi[1] - (np.arange(ph) + .5 - 8) / D); A, Y = A.ravel(), Y.ravel()
+        d, i = cKDTree(np.c_[U[on].mean(1), y[on, 1]]).query(np.c_[A, Y], k=6); g = 1 / (d + .003) ** 2; rr = (rd[on].mean(1)[i] * g).sum(1) / g.sum(1); a_ = np.interp(A, u, th); was = colours(o, m, on, np.c_[MID + b * rr * np.sin(a_), Y, BACK + rr * np.cos(a_)]).reshape(ph, pw, 3); spot = np.stack([(q[..., 0] - lo[0]) * D + 8, (hi[1] - q[..., 1]) * D + 8], -1); was = copied(o, m['uv'][on], spot, pw, ph, was); cl, tone = o.cloth.at(A + .5, Y - 1.1); soft = np.stack([gaussian_filter(was[..., k], .02 * D, mode='nearest') for k in range(3)], -1); light = np.clip(soft.mean(2, keepdims=True) / tone.reshape(ph, pw, 3).mean(2, keepdims=True), .88, 1.15)
+        a = ((1 - ease((np.abs(A) - WIDE + .035) / .03)) * ease((Y - lo[1] - .014) / .012) * (1 - ease((Y - 1.225) / .035))).reshape(ph, pw, 1); o.img[oy:oy + ph, ox:ox + pw] = np.clip(was * (1 - a) + cl.reshape(ph, pw, 3) * light * a, 0, 255).round().astype(np.uint8); o.nor[oy:oy + ph, ox:ox + pw] = (128, 128, 255); uv[on] = (spot + [ox, oy]) / size; n += len(on)
+    print('   its sides: %d triangles in straight cloth' % n); return uv
+BACK, WIDE = -.005, .135      # (the middle of his sides, and how far round to the front and the back they go)
+def loose(L, b, middle, o, e, folk, cuff):
+    """the sleeve's rows of points, from the armhole L to its cuff: over the shoulder and straight down, loose round his arm"""
+    n = len(L); d = unit(e - o); c = o + d * ((o[1] - cuff) / -d[1]); psi = np.unwrap(np.arctan2(L[:, 2] - middle[2], L[:, 1] - middle[1])); co, si = np.cos(psi), np.sin(psi); outw = unit(V3(b, 0, 0) - d * (d[0] * b)); fwd = np.cross(outw, d) * b; fwd = fwd if fwd[2] > 0 else -fwd; end = c + outw * (np.where(co > 0, ROUND[0], ROUND[1]) * co)[:, None] + fwd * (ROUND[2] * si + ROUND[3])[:, None]; dist = np.linalg.norm(end - L, axis=1)
+    t0 = unit(np.c_[np.full(n, b * 1.), -SLOPE * np.maximum(co, 0) - .5 * np.maximum(-co, 0), .25 * si]); t = np.linspace(0, 1, ALONG + 1)[:, None, None]; S = (1 - t) ** 3 * L + 3 * (1 - t) ** 2 * t * (L + t0 * (.34 * dist)[:, None]) + 3 * (1 - t) * t ** 2 * (end - d * (.42 * dist)[:, None]) + t ** 3 * end
+    for q in range(10):      # (clear of his arm, and even again)
+        for r in range(1, ALONG + 1): h, nn, _ = folk.all.near(S[r]); S[r] = S[r] + nn * np.where((co > -.55) & (h < .008), .008 - h, 0)[:, None]
+        Z = S.copy(); Z[1:-1] = .5 * S[1:-1] + .125 * (S[:-2] + S[2:] + np.roll(S, 1, 1)[1:-1] + np.roll(S, -1, 1)[1:-1]); Z[-1] = .6 * S[-1] + .2 * (np.roll(S[-1], 1, 0) + np.roll(S[-1], -1, 0)); S = Z if q < 9 else S
+    print('sleeve', 'left' if b > 0 else 'right', 'round, row by row, cm:', [round(100 * float(np.linalg.norm(np.diff(np.r_[z, z[:1]], axis=0), axis=1).sum())) for z in S], 'long', (100 * np.percentile(np.linalg.norm(np.diff(S, axis=0), axis=2).sum(0), (2, 50, 98))).round(1), 'widest %.1f out' % (100 * np.abs(S[..., 0]).max())); return S
+def sleeves(o, m, X, man, M, folk, used):
+    """a plain loose sleeve set in at each armhole -> the shirt's points, its triangles, their places in the picture (dots), how much each point is the arm's"""
+    F = m['F']; sh = o.shirt; y, n_ = o.cloth.y, o.cloth.n; D = o.cloth.D; x, w, Fo, Sv = X, np.zeros(len(X)), [], []
+    rings = [r for r in edges_of(F, len(X)) if abs(X[r, 0].mean()) > .12]; print('   its armholes:', [(len(r), X[r].mean(0).round(2).tolist()) for r in rings])
+    for r in [max((r for r in rings if X[r, 0].mean() * b_ > 0), key=len) for b_ in (1, -1)]:
+        b = 1 if X[r, 0].mean() > 0 else -1; sd = '_l' if b > 0 else '_r'; c = X[r].mean(0); a = np.arctan2(X[r, 2] - c[2], X[r, 1] - c[1]); r = np.roll(r, -int(np.argmin(np.abs(np.abs(a) - np.pi)))); a = np.unwrap(np.arctan2(X[r, 2] - c[2], X[r, 1] - c[1])); r = r[::-1] if a[-1] > a[0] else r; k = len(r) // 8; r = np.roll(r, -k); s0, e0 = M[man.at['upperarm' + sd], :, 3], M[man.at['forearm' + sd], :, 3]; cuff = s0[1] + (e0[1] - s0[1]) * LONG
+        S = loose(X[r], b, c, s0, e0, folk, cuff); d = unit(e0 - s0); mid_ = S[-1].mean(0); into = lambda h, g: mid_ + (S[-1] - mid_) * (1 - h / np.linalg.norm(S[-1] - mid_, axis=1, keepdims=True)) - d * g; S = np.concatenate([S, into(.0022, .0002)[None], into(.0045, .016)[None]]); n = len(r)      # (the last two: its cuff turned in)
+        ln = np.concatenate([np.zeros((1, n)), np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=2), 0)]); long = ln.max(1); up = ln[ALONG] - ln; cum = np.c_[np.zeros(len(S)), np.cumsum(np.linalg.norm(np.roll(S, -1, 1) - S, axis=2), 1)]; mid = cum[ALONG // 2]; psi = np.unwrap(np.arctan2(X[r, 2] - c[2], X[r, 1] - c[1])); j0 = int(np.argmin(np.abs((psi + np.pi) % (2 * np.pi) - np.pi))); rnd = cum - cum[:, [j0]]; fw = 1 if np.sin(psi[max(j0 - 3, 0)]) > 0 else -1; pw, ph = int(mid[-1] * D) + 16, int(long[-1] * D) + 16; ox, oy = o.room(used, pw, ph); U, V = np.meshgrid(np.clip((np.arange(pw) + .5 - 8) / D, 0, mid[-1]), np.clip((np.arange(ph) + .5 - 8) / D, 0, long[-1])); j, i = np.interp(U.ravel(), mid, np.arange(n + 1)), np.interp(V.ravel(), long, np.arange(len(S)))
+        c1 = np.interp(i, np.arange(len(S)), cum[:, -1]); g = grid_at(np.stack([np.c_[up, up[:, :1]], rnd], -1), i, j); q, z = np.abs(g[:, 0]), g[:, 1]; z = (z + c1 / 2) % c1 - c1 / 2; cloth, tone = o.cloth.at(q, z)      # (how far up from the cuff, and how far round from the top)
+        an = g[:, 1] / c1 * 2 * np.pi; an = (an + np.pi) % (2 * np.pi) - np.pi; k_ = dots(o, sh).mean(1); own_ = np.where(((y[:, 0] - MID) * b > ARMHOLE + .01) & (y[:, 1] > 1.2) & (k_[:, 0] - k_[:, 2] < 30) & (k_.mean(1) > 60) & ((n_ * unit((y - [0, 1.328, -.017]) * [0, 1, 1])).sum(1) > .2))[0]; put = lambda x_, t: np.c_[x_, .075 * np.cos(t), .075 * np.sin(t)]; was = blurred(o, sh, own_, lambda p: put(np.abs(p[:, 0] - MID), np.arctan2(p[:, 2] + .017, p[:, 1] - 1.328)), .035)
+        light = was(put(.366 - q * (.366 - ARMHOLE) / up.max(), -fw * an)) / tone; light = np.clip(light.mean(1, keepdims=True), .85, 1.2); o.img[oy:oy + ph, ox:ox + pw] = np.clip(cloth * light, 0, 255).reshape(ph, pw, 3).round().astype(np.uint8); o.nor[oy:oy + ph, ox:ox + pw] = (128, 128, 255)
+        Fs, Vs, Ws = sewn(dict(S=S, mid=mid, long=long), r, len(x), np.array([8 / D, 8 / D])); Fs, Vs = np.array(Fs), np.array(Vs) * D + [ox, oy]; x = np.r_[x, S[1:].reshape(-1, 3)]; t = x[Fs]; k = np.repeat(np.arange(len(S) - 1), 2 * n) < ALONG; way = (np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]) * (t.mean(1) - (s0 + (e0 - s0) * .4))).sum(1)[k]; Fs, Vs = (Fs, Vs) if np.median(way) > 0 else (Fs[:, ::-1], Vs[:, ::-1]); Fo.append(Fs); Sv.append(Vs); w = np.r_[w, np.where(np.arange(n * (len(S) - 1)) >= n * ALONG, 1., Ws)]
+    return x, np.concatenate(Fo), np.concatenate(Sv), w
+PANEL = (-.187, -.100, 1.105, .180)      # (the cloth the sleeves are cut from, on his right front: from, to across him; its middle's height; how far up and down from it)
+LONG, ROUND, ALONG, SLOPE = .90, (.058, .054, .068, .002), 14, .85      # (how far down his upper arm the cuff is; how far the cuff is out from the bone, in towards him, front and back, and forward; rows to a sleeve; how steeply it leaves the shoulder)
 # ---------------------------------------------------------------- the T-shirt
-def tee_of(o, shirt):
-    m = o.part(5); c = dots(o, m).mean(1); y = m['P'][m['F']].mean(1); neck = (c[:, 0] - c[:, 2] > 8) & (y[:, 1] > 1.3); an = np.degrees(np.arctan2(y[:, 0], y[:, 2] - .012)); torn = (np.abs(an) > SIDE[0]) & (np.abs(an) < SIDE[1]) & (y[:, 1] < .97); print('the T-shirt: %d triangles; left out: %d of his neck printed on its corners, %d of the torn sides of its hem' % (len(m['F']), neck.sum(), torn.sum())); P2, F2, V2 = sides(o, m, torn, shirt); keep = ~neck & ~torn; u, f = np.unique(m['F'][keep], return_inverse=True); f = f.reshape(-1, 3); X = m['P'][u]; X = X + (even_edges(X, f, .010, 3) - X) * ease((X[:, 1:2] - 1.36) / .02)      # (its neckline's two corners evened, where the bits of neck came off)
-    return dict(P=np.r_[X, P2], F=np.r_[f, F2 + len(X)], uv=np.r_[m['uv'][keep], V2])
-SIDE = (52., 134.)      # (how far round from the front, each side, the hem is torn)
-def hit(T, th, y, zero=(0., .012)):
-    """the outermost of these triangles in each direction (th) from the middle of him, at each height (y) -> which, how far out"""
-    o = np.stack([np.full(len(y), zero[0]), y, np.full(len(y), zero[1])], 1); d = np.stack([np.sin(th), 0 * th, np.cos(th)], 1); a = T[:, 0]; e1, e2 = T[:, 1] - a, T[:, 2] - a; J, R = np.full(len(y), -1), np.full(len(y), np.nan)
-    for i in range(len(y)):
-        h = np.cross(d[i], e2); k = (e1 * h).sum(1); iv = 1 / np.where(np.abs(k) < 1e-14, 1e9, k); s = o[i] - a; u = (s * h).sum(1) * iv; q = np.cross(s, e1); v = (q @ d[i]) * iv; t = (e2 * q).sum(1) * iv; g = np.where((u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > .01))[0]
-        if len(g): J[i] = g[t[g].argmax()]; R[i] = t[J[i]]
-    return J, R
-def on_plane(T, th, y, zero=(0., .012)):
-    """where a line that way meets each triangle's own plane, as shares of its corners (outside it too)"""
-    o = np.stack([np.full(len(y), zero[0]), y, np.full(len(y), zero[1])], 1); d = np.stack([np.sin(th), 0 * th, np.cos(th)], 1); a = T[:, 0]; e1, e2 = T[:, 1] - a, T[:, 2] - a; h = np.cross(d, e2); iv = 1 / (e1 * h).sum(1); s = o - a; u = (s * h).sum(1) * iv; v = (np.cross(s, e1) * d).sum(1) * iv; return np.stack([1 - u - v, u, v], 1)
-def sides(o, m, torn, shirt, step=np.radians(3.), rows=15, top=.962):
-    """the hem's two torn stretches, under his hands, made again: from where it's sound in front round to where it's sound behind, the line of the hem and the roundness of the cloth carried across, in the cloth beside them (mirrored: the same white, its stitching the same height from the edge)"""
-    from scipy.ndimage import gaussian_filter1d
-    T = m['P'][m['F']]; good = np.where(~torn & (T[:, :, 1].max(1) < 1.02))[0]; G = T[good]; P, F, V = [], [], []; n = 0
-    def low(a): c = np.degrees(np.arctan2(G[..., 0], G[..., 2] - .012)); k = np.abs(c - a) < 5; return G[..., 1][k].min()
-    for sg in (1, -1):
-        a0, a1 = np.radians(SIDE[0] - 2.5) * sg, np.radians(SIDE[1] + 2.5) * sg; nc = int(round(abs(a1 - a0) / step)); th = np.linspace(a0, a1, nc + 1); t = np.linspace(0, 1, nc + 1); lo = [np.degrees(a0), np.degrees(a1)]; y0, y1 = low(np.degrees(a0) - 3 * sg), low(np.degrees(a1) + 3 * sg); line = y0 + (y1 - y0) * ease(t); u = np.linspace(0, 1, rows + 1); Y = line[None] + u[:, None] * (top - line)[None]
-        # how far out: at either end as the sound cloth is, between them one round corner, inside the overshirt
-        ends = [np.array([np.nanmedian(hit(G, np.radians(np.array([a - 4, a - 2, a, a + 2, a + 4])), np.full(5, y))[1]) for y in Y[:, c]]) for a, c in ((np.degrees(a0) - 4 * sg, 0), (np.degrees(a1) + 4 * sg, -1))]; ends = [gaussian_filter1d(np.interp(np.arange(rows + 1), np.where(~np.isnan(e))[0], e[~np.isnan(e)]), 1.5, mode='nearest') for e in ends]
-        sup = lambda a, b, a_: (np.abs(np.sin(a) / a_) ** 2.5 + np.abs(np.cos(a) / b) ** 2.5) ** (-1 / 2.5); R = np.zeros_like(Y); wide = WIDE
-        for i in range(rows + 1): b0, b1 = [((e[i] ** -2.5 - np.abs(np.sin(a) / wide) ** 2.5)) for e, a in zip(ends, (a0, a1))]; b0, b1 = [np.abs(np.cos(a)) / max(b, 1e-3) ** (1 / 2.5) for b, a in ((b0, a0), (b1, a1))]; b = np.where(np.abs(th) < np.pi / 2, b0, b1); r = sup(th, b, wide); r += (ends[0][i] - r[0]) * (1 - ease(t / .25)) + (ends[1][i] - r[-1]) * ease((t - .75) / .25); R[i] = r
-        rs = rays(shirt['P'], shirt['F'], th, Y, V3(0, 0, .012)); R = np.fmin(R, gaussian_filter1d(np.where(np.isnan(rs), 9., rs), .1, axis=0) - .004); 
-        for _ in range(6): R[1:-1, 1:-1] = np.minimum(R[1:-1, 1:-1], .5 * R[1:-1, 1:-1] + .125 * (R[:-2, 1:-1] + R[2:, 1:-1] + R[1:-1, :-2] + R[1:-1, 2:])) if False else .5 * R[1:-1, 1:-1] + .125 * (R[:-2, 1:-1] + R[2:, 1:-1] + R[1:-1, :-2] + R[1:-1, 2:])
-        X = np.stack([R * np.sin(th), Y, .012 + R * np.cos(th)], -1); inn = [np.stack([(R[0] - d) * np.sin(th), Y[0] + h, .012 + (R[0] - d) * np.cos(th)], -1) for d, h in ((.0016, .0004), (.0040, .012))]; X = np.concatenate([inn[1][None], inn[0][None], X]); mid = (a0 + a1) / 2; src = lambda a: np.where(np.abs(a) < np.abs(mid), 2 * a0 - a, 2 * a1 - a); lows = np.array([low(np.degrees(a)) for a in src(th)]); ix = n + np.arange(X.size // 3).reshape(X.shape[:2]); up_ = np.concatenate([[.012], [.0], *[(Y[i] - line)[None].mean(1) for i in range(rows + 1)]]); lift = np.concatenate([np.full((1, nc + 1), .012), np.full((1, nc + 1), .001), Y - line])
-        for i in range(X.shape[0] - 1):
-            for j in range(nc):
-                for q in (((i, j), (i, j + 1), (i + 1, j + 1)), ((i, j), (i + 1, j + 1), (i + 1, j))):
-                    a = np.array([th[k[1]] for k in q]); s = src(a) if np.abs(a).min() >= np.abs(mid) - 1e-9 or np.abs(a).max() <= np.abs(mid) + 1e-9 else src(np.full(3, a.mean())); yy = np.array([lift[k] for k in q]) + np.interp(np.degrees(np.abs(s)), *(lambda z: (z[0], z[1]))(sorted_(np.degrees(np.abs(src(th))), lows))); J, _ = hit(G, s.mean(keepdims=True), np.maximum(yy.mean(keepdims=True), yy.min() + .002)); J = J if J[0] >= 0 else hit(G, s.mean(keepdims=True), yy.mean(keepdims=True) + .012)[0]
-                    w = on_plane(np.repeat(G[J], 3, 0), s, yy) if J[0] >= 0 else np.full((3, 3), 1 / 3); w = w if np.abs(w).max() < 6 else np.full((3, 3), 1 / 3); F.append([ix[k] for k in q]); V.append(w @ m['uv'][good[J[0]]])
-        P.append(X.reshape(-1, 3)); n += X.size // 3
-    P, F, V = np.concatenate(P), np.array(F), np.array(V); c = P[F].mean(1); N = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); w = (N * (c - [0, 0, .012]) * [1, 0, 1]).sum(1); k = w < 0; F[k], V[k] = F[k][:, ::-1], V[k][:, ::-1]; col = dots(o, dict(uv=V)).mean(1); white = np.median(dots(o, m).mean(1), 0); odd = np.abs(col - white).max(1) > 40; V[odd] = clean_bit(o, m, m['P']); print('   made again: %d triangles, %d of them given plain white' % (len(F), odd.sum())); return P, F, V
-def sorted_(a, b): i = np.argsort(a); return a[i], b[i]
-WIDE = .184      # (how far out it is at his sides, m)
+def tee_of(o):
+    m = o.tee; c = dots(o, m).mean(1); y = m['P'][m['F']].mean(1); neck = (c[:, 0] - c[:, 2] > 8) & (y[:, 1] > 1.3); u, f = np.unique(m['F'][~neck], return_inverse=True); f = f.reshape(-1, 3); X = m['P'][u]; X = X + (even_edges(X, f, .010, 3) - X) * ease((X[:, 1:2] - 1.36) / .02); uv = m['uv'][~neck].copy(); y = X[f].mean(1); c = c[~neck]; odd = (np.abs(c - np.median(c, 0)).max(1) > 45) & (y[:, 1] < .97); m = dict(P=X, F=f, uv=uv); uv[odd] = clean_bit(o, m, X); print('the T-shirt: %d triangles; left out %d of his neck printed on its corners; %d by its hem printed with something else, white now' % (len(neck), neck.sum(), odd.sum())); return m
 def clean_bit(o, m, X):
     """one small plain triangle of its own white, from the middle of the chest"""
     y = X[m['F']].mean(1); c = dots(o, m); e = np.abs(c.mean(1) - np.median(c.mean(1), 0)).max(1) + np.ptp(c, axis=1).max(1); e[(y[:, 1] < 1.0) | (y[:, 1] > 1.3) | (y[:, 2] < .05)] = 1e9; q = m['uv'][int(e.argmin())]; return q.mean(0) + (q - q.mean(0)) * .2
@@ -153,22 +108,19 @@ def behind(o, tee, shirt, body, step=.012, na=96):
             for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])): F.append([ix[a] for a in t]); V.append(cu)
     F, V = np.array(F), np.array(V); P = X.reshape(-1, 3); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); out = (n * (P[F].mean(1) - zero) * [1, 0, 1]).sum(1); F[out < 0] = F[out < 0][:, ::-1]; print('   behind it, never seen on the original: %d plain triangles' % len(F)); return P, F, V
 # ---------------------------------------------------------------- on him
-OLD_ = None
-def dress_own(body, path):
-    global OLD_
-    o = OLD_ = Standing(path); man = Man(body); M = man.like(o.J); Q = man.wear(man.P, man.W, M); q = Q[man.one]; a = man.W[man.one][:, man.arms].sum(1); trunk = (q, man.Fw[a[man.Fw].max(1) < .5]); size = np.array(o.img.shape[1::-1], float); pic = dict(img=o.img, jpg=o.jpg, nrm=o.nrm, bump=o.bump, rough=o.rough, img_at=(0., 0., 1.), cuts=True)
-    piece = lambda m, tag, **k: dict(P=m['P'], x=m['P'].copy(), F=m['F'], uv=np.zeros_like(m['uv']), sv=m['uv'] * size, col=np.ones((len(m['F']), 3, 3)), tag=np.array([tag] * len(m['F']), object), **pic, **k)
-    sh = shirt_of(o); t = tee_of(o, sh); st = o.part(4); st['was'] = st['P'].copy(); print('the shorts: %d triangles, untouched' % len(st['F']))
-    # how each goes with him: the sleeves with his upper arms, as the original's do, handed over smoothly across the shoulder and the armpit; all else as whole.py's clothes
-    w = ease((sh['arm'] - .06) / .74); A = around(sh['F'], len(w))
-    for _ in range(12): w = w + .5 * (A @ w - w)
-    s = piece(sh, 'shirt'); s['tag'][sh['web']] = 'seam'; W = follow_shirt(man, Q, s, sh['P'], w, LAP)
-    for sd in ('_l', '_r'): on = [i for i, n in enumerate(man.names) if n.endswith(sd) and i in man.arms and not n.startswith('upperarm')]; W[:, man.at['upperarm' + sd]] += W[:, on].sum(1); W[:, on] = 0
-    P2, F2, V2 = behind(o, t, sh, trunk); n = len(t['P']); t2 = dict(P=np.r_[t['P'], P2], F=np.r_[t['F'], F2 + n], uv=np.r_[t['uv'], V2]); u, f = np.unique(t2['F'], return_inverse=True); t2 = dict(t2, P=t2['P'][u], F=f.reshape(-1, 3)); tp = piece(t2, 'tee', again=True); tp['tag'][len(t['F']):] = 'under'; Wt = follow_shirt(man, Q, tp, t2['P'], np.zeros(len(t2['P'])), LAP); sp = piece(st, 'shorts', again=True)
-    out = dict(shorts=dict(sp, W=four(follow_shorts(man, Q, sp, st['P']))), tee=dict(tp, W=four(Wt)), shirt=dict(s, w=w, W=four(W), wide=True, as_is=True, bare=1.388)); return man, M, Q, out
+def dress_own(body, path=ROOT + '/assets/tommy.glb'):
+    o = Out(path); man = Man(body); M = man.stand(2., 1.9); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); q = Q[man.one]; a = man.W[man.one][:, man.arms].sum(1); trunk = (q, man.Fw[a[man.Fw].max(1) < .5]); size = np.array(o.img.shape[1::-1], float); t = tee_of(o); st = o.shorts; print('the shorts: %d triangles, untouched' % len(st['F'])); t['P'] = beside(t['P'], t['F'], man, Q, .014); m, X = trunk_of(o, man, Q, folk)
+    c = dots(o, m).mean(1); y = m['P'][m['F']].mean(1); e_, ec = skin.edge_count(m['F']); rim_ = np.zeros(len(m['P']), bool); rim_[e_[ec == 1]] = 1; by = m['P'][m['F']]; way = unit(np.cross(by[:, 1] - by[:, 0], by[:, 2] - by[:, 0])); inward = (way * unit((y - [MID, 0, .0]) * [1, 0, 1])).sum(1) < -.2; beside_ = rim_[m['F']].any(1); beside_ |= np.isin(m['F'], np.unique(m['F'][beside_])).any(1); pale = ((c[:, 2] - c[:, 0] > 14) | (c[:, 0] - c[:, 2] > 45)) & (beside_ | inward); g = np.where((dots(o, m).mean((1, 2)) < 115) & (np.ptp(dots(o, m), axis=1).max(1) < 40) & ~pale)[0]; m['uv'] = m['uv'].copy(); m['uv'][pale] = m['uv'][g[np.argmin(np.abs(y[g] - [0, 1.1, -.12]).sum(1))]].mean(0); print('   its inside edges, printed with the T-shirt or his skin: %d triangles, plain dark red now' % pale.sum())
+    used = [m['uv'], t['uv'], st['uv']]; sides_ = sided(o, m, used); x, Fs, Vs, w = sleeves(o, m, X, man, M, folk, used); m['uv'] = sides_; n = len(m['F']); sh = dict(P=x, F=np.r_[m['F'], Fs]); jpg, nrm = o.done(); pic = dict(img=o.img, jpg=jpg, nrm=nrm, bump=o.bump, rough=o.rough, img_at=(0., 0., 1.), cuts=True)
+    piece = lambda P, F, sv, tag, **k: dict(P=P, x=P.copy(), F=F, uv=np.zeros((len(F), 3, 2)), sv=sv, col=np.ones((len(F), 3, 3)), tag=np.array([tag] * len(F), object), **pic, **k); s = piece(sh['P'], sh['F'], np.r_[m['uv'] * size, Vs], 'shirt'); s['tag'][n:] = 'sleeve'; dd, ii = cKDTree(q).query(x, k=16); g_ = 1 / (dd + .01) ** 2; near = (a[ii] * g_).sum(1) / g_.sum(1); top = ease((np.abs(x[:, 0]) - .13) / .04) * ease((x[:, 1] - 1.25) / .05); w = np.maximum(w, near * top); A_ = around(s['F'], len(x)); keep = (w > .999)
+    for _ in range(8): w = np.where(keep, w, w + .5 * (A_ @ w - w))      # (over the shoulder: as much the arm's as his skin under it, so it lies on him with the arm up too)
+    W = follow_shirt(man, Q, s, x, w, LAP)
+    for sd in ('_l', '_r'): on = [i for i, n_ in enumerate(man.names) if n_.endswith(sd) and i in man.arms and not n_.startswith('upperarm')]; W[:, man.at['upperarm' + sd]] += W[:, on].sum(1); W[:, on] = 0      # (a sleeve goes with his upper arm)
+    P2, F2, V2 = behind(o, t, sh, trunk); k = len(t['P']); u, f = np.unique(np.r_[t['F'], F2 + k], return_inverse=True); P2 = np.r_[t['P'], P2][u]; tp = piece(P2, f.reshape(-1, 3), np.r_[t['uv'], V2] * size, 'tee', again=True); tp['tag'][len(t['F']):] = 'under'; Wt = follow_shirt(man, Q, tp, P2, np.zeros(len(P2)), LAP); sp = piece(st['P'], st['F'], st['uv'] * size, 'shorts', again=True)
+    return man, M, Q, dict(shorts=dict(sp, W=four(follow_shorts(man, Q, sp, st['P']))), tee=dict(tp, W=four(Wt)), shirt=dict(s, w=w, W=four(W), wide=True, as_is=True, bare=1.388))
 LAP = .40
 if __name__ == '__main__':
-    body, X, path = sys.argv[1:4]; man, M, Q, out = dress_own(body, path); out = {k: bind(man, M, o) for k, o in out.items()}; pickle.dump(dict(out=out, M=M, Q=Q), open(X + '/clothes.pkl', 'wb')); P, F, J, W, n = [], [], [], [], 0
+    body, X = sys.argv[1:3]; man, M, Q, out = dress_own(body); out = {k: bind(man, M, o) for k, o in out.items()}; pickle.dump(dict(out=out, M=M, Q=Q), open(X + '/clothes.pkl', 'wb')); P, F, J, W, n = [], [], [], [], 0
     for k, o in out.items():      # (what his arms are kept clear of: the shirt's sides, the T-shirt and the shorts, seen from outside)
         f = o['F'] if k != 'shirt' else o['F'][o['w'][o['F']].max(1) < .25]; c = o['x'][f]; q = c.mean(1) * [1, 0, 1]; f = f[(unit(np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])) * unit(q)).sum(1) > .4]; i, w = slim4(o['W']); P.append(o['B']); F.append(f + n); J.append(i); W.append(w); n += len(i)
     np.savez(X + '/clothes.npz', P=np.concatenate(P), F=np.concatenate(F), Jo=np.concatenate(J), W=np.concatenate(W)); print({k: len(o['F']) for k, o in out.items()}, 'triangles')

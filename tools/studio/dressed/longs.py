@@ -51,6 +51,10 @@ def quads(ix, uv, F, V, flip=False):
             a, b, c, d = (i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)
             for t in ((a, b, c), (a, c, d)): t = t[::-1] if flip else t; F.append([ix[k] for k in t]); V.append([uv[k] for k in t])
 # ---------------------------------------------------------------- the trousers
+def stepped(t, T, yc, low):
+    """shorts over leggings (legs' `step`: the height of the shorts' hem): two rows set close together there, so the hem is an edge and not a slope"""
+    if 'step' not in T: return t
+    t = t.copy(); a, b = ((yc - (T['step'] + d)) / (yc - low) for d in (.004, -.004)); i = int(np.clip(np.argmin(np.abs(t - (a + b) / 2)), 2, len(t) - 3)); i -= t[i] > (a + b) / 2; t[i], t[i + 1] = a, b; return t
 def legs(w, P, F, hem, folk, pic, uv, sh, cols=(46, 16), rows=54, seat=14):
     """P, F: the original as it stands (its middle at 0), all but its head; hem: where the top ends. -> the trousers, where they hang, and which columns are inside"""
     T = w['legs']; yc, top = T['crotch'], T['top']; no, ni = cols; Pn, Fo, sv = [], [], []; n0 = 0; ys = np.arange(.03, top + .03, .005); out = {}; z0 = .0; tag = []; mids = {}
@@ -64,7 +68,7 @@ def legs(w, P, F, hem, folk, pic, uv, sh, cols=(46, 16), rows=54, seat=14):
     ring_ = {}
     for b in (1, -1):
         o = out[b]; R, me = o['R'], o['me']; at = lambda y: (y - ys[0]) / .005; xm, zc = (lambda y: np.interp(y, ys, me[:, 0])), (lambda y: np.interp(y, ys, me[:, 1])); af = lambda y: np.arctan2(-xm(y), np.interp(y, ys, zm + zf) - zc(y)); ab = lambda y: np.arctan2(-xm(y), np.interp(y, ys, zm - zb) - zc(y)) + TAU; t0, t1 = -np.radians(48), np.radians(228)
-        y_ = np.r_[np.linspace(top, yc, seat, endpoint=False), np.full(rows + 1, yc)]; t_ = np.r_[np.zeros(seat), np.linspace(0, 1, rows + 1)]; S, SM, SM2, bad = [], [], [], []; an = []
+        y_ = np.r_[np.linspace(top, yc, seat, endpoint=False), np.full(rows + 1, yc)]; t_ = np.r_[np.zeros(seat), stepped(np.linspace(0, 1, rows + 1), T, yc, float(o['foot'](0.)))]; S, SM, SM2, bad = [], [], [], []; an = []
         for y, t in zip(y_, t_):
             yy = np.full(no + ni, y)
             for _ in range(3): k = ease((yc - yy) / .20); a0, a1 = lerp(af(yy), t0, k), lerp(ab(yy), t1, k); i = np.arange(no + ni); a = np.where(i <= no, a0 + (a1 - a0) * i / no, a1 + (a0 + TAU - a1) * (i - no) / ni); yy = lerp(yc, o['foot'](a), t) if t > 0 else yy
@@ -167,4 +171,4 @@ def dress(w, piece, all_, old, man, M, Q, folk, pic, q, nq):
     w = dict(w, trunk_low=w['hem_y'][0]); sk = P[F]; trunk = F[(np.abs(made[F][:, :, 0]) < .30).all(1)]; w['hem_mid'] = w.get('hem_mid', .01); hem = hem_line(P, trunk, *w['hem_y'], w['hem_mid'], w.get('hem')); w['trunk_low'] = float(hem(np.linspace(-np.pi, np.pi, 72)).min()); w.setdefault('trouser', lambda c, p: p[:, 1] < hem(np.arctan2(p[:, 0], p[:, 2] - w['hem_mid'])) - .004); w.setdefault('cloth_', w['cloth']); sh = Sheets(DOTS); made = made - [w.get('cx', 0.), 0, 0] * (np.abs(made[:, :1]) < .30)
     s, x, hems = trousers(w, P, F, uv, hem, man, Q, folk, pic, q, nq, sh); Ws = follow_trousers(man, Q, s, x, w['legs'].get('rides')); s = dict(s, P=x); pants = Solid(x, s['F'])
     t, xt, w_, neck = top_of(w, P, made, F, uv, hem, man, M, Q, folk, pants, pic, q, nq, sh); r = neck; p = xt[r]; v = np.linalg.svd(p - p.mean(0))[2][2]; Wt = follow_top(man, Q, t, xt, w_, w)
-    s, x, Ws, _ = turned_in(s, x, Ws, np.zeros(len(x)), deep=.012, below=.4); t, xt, Wt, w_ = lined(*turned_in(t, xt, Wt, w_, below=1.25)); im = dict(img=sh.whole(), img_at=(0., 0., DOTS), cuts=True); print('their sheets: %d by %d dots' % im['img'].shape[1::-1]); return dict(shorts=dict(s, x=x, W=four(Ws), **im, again=True), shirt=dict(t, x=xt, w=w_, W=four(Wt), collar=(p.mean(0), v * np.sign(v[1])), long='cuffs' not in w, **im))
+    s, x, Ws, _ = turned_in(s, x, Ws, np.zeros(len(x)), deep=.012, below=.4); t, xt, Wt, w_ = lined(*turned_in(t, xt, Wt, w_, below=1.25)); im = dict(img=sh.whole(), img_at=(0., 0., DOTS), cuts=True); print('their sheets: %d by %d dots' % im['img'].shape[1::-1]); out = dict(shorts=dict(s, x=x, W=four(Ws), **im, again=True), shirt=dict(t, x=xt, w=w_, W=four(Wt), collar=(p.mean(0), v * np.sign(v[1])), long='cuffs' not in w, **im)); whole_ = dict(all_, made=all_['made'] + w.get('here', 0.)); [out.update({n: f(whole_, old, pic, man, M, q, man.W[man.one][:, man.arms].sum(1))}) for n, f in w.get('more', {}).items()]; [out.update({n: f(out, whole_, old, pic, man, M)}) for n, f in w.get('then', {}).items()]; return out

@@ -1,0 +1,12 @@
+# HARRY'S CLOTHES (longs.py says what each number is): his navy hoodie with pale blue sleeves pushed up, its hood down his back, a black neck warmer in its collar and long black sleeves under it; black shorts over black leggings (one garment: the shorts' hem is a step in it), white socks and his trainers his own; a black sports watch on his left wrist
+import numpy as np
+V3 = lambda *a: np.array(a, float)
+def watch(*a):
+    """its strap, 2.3 cm wide, at the end of his sleeve (chloe.py on_wrist(); where it is: his original's wrist laid flat)"""
+    from chloe import on_wrist; return on_wrist('_l', *a, lambda t: -.0225 - .0095 * np.cos(t), [(-.0112, .0004, -.0100), (-.0108, .0022, -.0096), (-.0090, .0034, -.0080), (0, .0038, 0), (.0090, .0034, .0080), (.0108, .0022, .0096), (.0112, .0004, .0100)])
+def face(out, *a): from trousered import dial; return dial('_l', out['watch'], *a, (50, 134, -.0440, .0020), .040, .040, .0070, -.0215, 90, p=2.4)
+PERSON = dict(how='longs', glb='assets/squad/harry.glb', kind=lambda blue, light, c: np.where(c[:, 1] < .9, 2, 1), pieces=dict(shirt=1, shorts=2), arms=2., own_legs=True, chest=1.30, here=V3(-.003, 0, 0),
+    cloth=lambda c, p: c[:, 0] - c[:, 2] < 22,      # (cloth, not his hands or his chin)
+    hem_y=(.85, .94), armhole=(.226, 1.30), hood=(.10, .19), thick=.018, dark=[17., 18., 22.],
+    legs=dict(crotch=.77, top=.985, gap=.64, step=.635, hems=dict(out=.170, front=.170, back=.170, **{'in': .170})),
+    arm=dict(slim=.95, cuff=.680, past=-.030, rib=.030, cap=9), more=dict(watch=watch), then=dict(face=face))

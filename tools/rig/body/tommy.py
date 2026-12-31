@@ -78,12 +78,17 @@ def by_angles(w, q, rolled=(0, 0)):
     for n in q: tn[n] = (np.eye(3) if PA[n].startswith('hand') else q[PA[n]]).T @ q[n]
     for sd, r in zip('lr', rolled): a = unit(J['hand_' + sd] - J['forearm_' + sd]); g = 1 if sd == 'l' else -1; tn['forearm_twist_' + sd] = rot(a, g * r * .75) @ tn['forearm_twist_' + sd]; tn['hand_' + sd] = rot(a, g * r) @ tn['hand_' + sd]
     M = {}; done = lambda n: M[n] if n in M else M.setdefault(n, (done(PA[n]) if PA[n] else np.eye(4)) @ about(J[n], tn[n])); return {n: done(n) for n in J}
+TONE = V3(.71, .240, .180)      # (his arms, legs and neck: his own face's cheeks, .69 .23 .19 linear. The owner, 31 December 2026: next to the original he was paler and greyer; before that the whole of him, face too, was shifted to a photo's colours)
+def warmed(w, pic):
+    """his own calves and his neck brought to that tone, the detail in them kept; his face, above the jaw, is not touched"""
+    m, Q = w['m'], w['Q']; y0 = Q[:, 1].min(); c = B.colours(m, pic); F, tag = m['F'], m['tag']; m['col'] = m['col'].copy(); leg = tag == 'leg'; skin_ = c[:, 0] > 1.3 * c[:, 2]; v = np.unique(F[leg]); v = v[skin_[v]]; own = np.median(c[v], 0); m['col'][leg] *= np.where(skin_[F[leg]][..., None], TONE / own, 1.)
+    h = tag == 'head'; P = Q[F[h]] - [0, y0, 0]; jaw = smooth((P[..., 2] - .035) / .02) * smooth((P[..., 1] - 1.425) / .012); k = (smooth((1.485 - P[..., 1]) / .045) * (1 - jaw) * skin_[F[h]])[..., None]; v = np.unique(F[h]); v = v[skin_[v] & (np.abs(Q[v, 1] - y0 - 1.42) < .02)]; nk = np.median(c[v], 0); hue = (TONE / TONE[0]) / (nk / nk[0]); m['col'][h] *= 1 + k * (hue - 1); print('his calves', own.round(3), 'and neck', nk.round(3), 'to', TONE)
 def rested(w, hands=None):
     """standing with his hands doing nothing"""
     hands = hands or RELAXED; T = by_angles(w, wearer().fingers(asked(w), hands), (hands['left']['forearm']['roll'], hands['right']['forearm']['roll'])); return dict(w, T=T, Q=posed(w['m'], w['BN'], T)), hands
 if __name__ == '__main__':
     import handskin; X, MHF, out = sys.argv[1:4]; hj = sys.argv[4] if len(sys.argv) > 4 else X + '/tommy_relaxed.json'; name = 'tommy'
-    w = shoulders(thicker(raised(pickle.load(open(X + '/unpainted.pkl', 'rb')), UPHIPS))); w = w if os.environ.get('PLAIN') else squarer(w); src = bake.ready(X, B.sources(X, MHF), B.SCAN); tone = handskin.body_tone(w['m'], w['Q'], src[3], w['BN']) if not os.environ.get('TONE') else B.V3(*map(float, os.environ['TONE'].split(','))); print('his tone', np.round(tone, 3)); w, sf, fr = armed(w, MHF); w['hand']['shoulder'] = stood(w)['upperarm_l']; w, hd = rested(w)
+    w = shoulders(thicker(raised(pickle.load(open(X + '/unpainted.pkl', 'rb')), UPHIPS))); w = w if os.environ.get('PLAIN') else squarer(w); src = bake.ready(X, B.sources(X, MHF), B.SCAN); tone = TONE; warmed(w, src[3]); w, sf, fr = armed(w, MHF); w['hand']['shoulder'] = stood(w)['upperarm_l']; w, hd = rested(w)
     json.dump(dict(json.load(open(os.path.dirname(hj) + '/relaxed.json')) if os.path.exists(os.path.dirname(hj) + '/relaxed.json') else {}, **{'from': FROM}, **hd), open(hj, 'w'), indent=1)
     g = climb(UPHIPS); lift = lambda T_: [((c[0], c[1] + float(g(c[1])), c[2]), s, k) for c, s, k in T_ if abs(c[1] - 1.085) > 1e-6]; e = stood(w)['forearm_l'] - [0, w['Q'][:, 1].min(), 0]; bake.FLUSH, bake.PALE = lift(bake.FLUSH) + [((e[0], e[1] - .005, e[2] - .035), (.05, .045, .035), .85)], lift(bake.PALE)
     if os.environ.get('SHAPE'): pickle.dump(w, open(os.environ['SHAPE'], 'wb')); sys.exit()      # (only his shape, for a quick look: 15 s)
