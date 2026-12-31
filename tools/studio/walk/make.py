@@ -1,9 +1,9 @@
-# TOMMY'S STAND AND WALK, all of it: python3 make.py <recordings> <body.glb> <out> [--hands=relaxed.json] [--limits=limits.json]
+# TOMMY'S STAND AND WALK, all of it: python3 make.py <recordings> <body.glb> <out> [--hands=relaxed.json] [--limits=limits.json] [--clothes=clothes.npz: the arms kept clear of his clothes, not only his skin] [--shoe=-.048,.198: where the sole touches at the heel and at the tip, from the ankle, metres: Tommy's] [--give=.006,.018: how far his arms may sink into his clothes, walking and standing, metres: less for close trousers, below 0 for room]
 # Out: tracks.json (the four movements, clips.json's form), <name>.f32 (every bone, 60 pictures a second, for stage.mjs) and film.json (which picture of which follows which), and what was measured, printed.
 import os, sys, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/..')
 from tracks import *; from fit import *; from glb import load; from wear import *; from clear import clear, gaps; import joints
 kw = dict(x[2:].split('=', 1) for x in sys.argv[1:] if x.startswith('--') and '=' in x); src, body, out = [x for x in sys.argv[1:] if not x.startswith('--')]; np.set_printoptions(linewidth=200, precision=1, suppress=True)
-hands = json.load(open(kw['hands'])) if kw.get('hands') and os.path.exists(kw['hands']) else None; g = load(body); p = Person(g['J'], heel=-.048, tip=.198); C, I = make(src)
+hands = json.load(open(kw['hands'])) if kw.get('hands') and os.path.exists(kw['hands']) else None; g = load(body); g['cloth'] = dict(np.load(kw['clothes'])) if kw.get('clothes') else None; g['give'] = [float(x) for x in kw.get('give', '.006,.018').split(',')]; p = Person(g['J'], *(float(x) for x in kw.get('shoe', '-.048,.198').split(','))); C, I = make(src)
 for c in C.values(): c['hang'] = {s: dict(roll=hands[k]['forearm']['roll'], **hands[k]['wrist']) for s, k in (('L', 'left'), ('R', 'right'))} if hands else {}
 if not hands: [c.pop('hang') for c in C.values()]
 def back(M, s, q): J = g['J']; b = unit(np.cross(J['index_01_' + s] - J['little_01_' + s], J['middle_01_' + s] - J['hand_' + s])) * q; w = M[g['names'].index('hand_' + s), :, :3] @ b; w = w * np.sign(w[0] * q); return float(np.degrees(np.arctan2(w[2], w[0] * q)))
@@ -11,7 +11,8 @@ want = {s: c_['roll'] for s, c_ in C['stand']['hang'].items()} if hands else {}
 for _ in range(3 * bool(hands)):      # (this body's own hand sits a little turned on its forearm: the forearm's roll is set so the back of the hand really comes that far round, standing)
     m = wear(g, solve(p, C['stand']), C['stand']['breath'], hands)[0]
     for s, q in (('L', 1), ('R', -1)): d = want[s] - back(m, s.lower(), q); [c['hang'][s].__setitem__('roll', c['hang'][s]['roll'] + d) for c in C.values()]
-clear(g, p, C, I, hands=hands); SPAN = dict(stand=(0, 480), start=(0, I['start']['n']), walk=(N + 3, 2 * N + 3), stop=(I['stop']['first'], I['stop']['first'] + I['stop']['n'])); GAME = .815      # (the hips above the ankles of the body clips.json's places are written for)
+g['most'] = float(kw.get('most', 90)); clear(g, p, C, I, hands=hands);      # (--most=3: no arm moved out by more than that, degrees, whatever it touches)
+SPAN = dict(stand=(0, 480), start=(0, I['start']['n']), walk=(N + 3, 2 * N + 3), stop=(I['stop']['first'], I['stop']['first'] + I['stop']['n'])); GAME = .815      # (the hips above the ankles of the body clips.json's places are written for)
 OUTB = {}; R = {}; T = {}
 for k, c in C.items():
     r = R[k] = solve(p, c); M = OUTB[k] = wear(g, r, c['breath'], hands); a, b = SPAN[k]; M[a:b + (k in ('start', 'stop'))].astype('<f4').tofile(f'{out}/{k}.f32'); q = {x: r[x][a:b + 1 if k != 'stand' else b] for x in ('pelvis', 'chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR', 'handL', 'handR', 'footL', 'footR', 'toeL', 'toeR')}
