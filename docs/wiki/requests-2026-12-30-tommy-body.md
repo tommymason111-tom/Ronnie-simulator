@@ -183,4 +183,14 @@ The walking video in his clothes: "No I said his proportions should be like his 
 ## 31 December, 16:00 UTC: shoulders (about Connor's, Lewis's and Ian's first pictures)
 "Good but I think should sort of keep some broadness in the shoulders because it looks like Lewis and Ian are now not as broad as before now, but make it look natural like the new version"
 - Measured over the sleeves, front view, three quarters of the way up: Lewis 65.3 cm on the original, 54.5 new; Ian 68.7, 57; Connor 66.8, 60.8; Ronnie (approved) 64.4, 57.
-- The rule from now on, for all 13: about HALF of that given back (Lewis 60 to 61, Ian 62 to 63, Connor 63 to 64), from a broader frame and fuller shoulders, never puffed cloth. Arm length, neck, head, waist unchanged. Ronnie, Tommy and Chloe stay as approved or sent unless the owner says.
+- The rule from now on, for all 13: about HALF of that given back (Lewis 60 to 61, Ian 62 to 63, Connor 63 to 64), from a broader frame and fuller shoulders, never puffed cloth. Arm length, neck, head, waist unchanged. Ronnie, Tommy and Chloe stay as approved (Tommy and Chloe since changed, below) or sent unless the owner says.
+
+## 31 December, about 16:15 UTC: "Yes Ian looks good do same for other and also Tommy and Lewis / Chloe is a tiny bit slimmer"
+- **Ian's shoulders are approved**; the same rule for all the others, Lewis and Tommy.
+- Tommy: 3 cm more across the shoulders (47 to 50), his neck, waist and arms unchanged (he said earlier "not this broad, neck is also way too wide").
+- Chloe: read as "make her a tiny bit slimmer" (3 to 4%). Ronnie wasn't mentioned: stays as approved.
+- [x] Lewis broader: picture and walking video sent (16:20, 16:34 UTC). [x] Tommy broader: picture sent (16:31 UTC), video being made. [ ] Chloe slimmer. [ ] Ian's, Connor's films.
+
+## "I also need you to re animate the main 4 emotes like back back so they look better and more human like, understanding arms should move normally and not distort at all" (31 December)
+- The four everybody has: MIDDLE FINGER, THE GRIDDY, BACKFLIP ("back back" read as backflip), SIX SEVEN. For everybody.
+- On `claude/emotes` (`js/emotekit/shared.js`, `moves.js`, `flipdata.js`; `docs/WHERE.md` there). A before-and-after video to the owner first; not live until they say so.
