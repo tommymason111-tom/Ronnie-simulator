@@ -20,3 +20,8 @@
 "I want an animation like fifa where it starts outside the stadium and zooms in to see players warming up and cuts to different players doing different things too"
 - The brief: `docs/kickabout-opening.md` on `claude/kickabout-opening` (a fourth football computer, from 18:52). Ideas from football games only: our own ground, people and art.
 - [x] First fly-in sent about 20:00 UTC (outside still empty, everybody stood still: the second draft has the street, the crowd arriving and four or five warm-up cuts). [ ] Second film. [ ] Merged with the rest of KICK ABOUT. [ ] Live, on their word.
+
+## Where the football's three computers are (31 December, 22:00 UTC)
+- RULES finished (`claude/kickabout-rules` d9a1af66e): players spread out (two of a side within 3 m: 69% of the time, now 31%), the stick follows the picture on every camera, a CAMERA choice (TV or BEHIND) on a wide screen, the opening's wait tested with two phones.
+- LOOK has RULES and MOVES' first draft merged in, and the upright camera's fix (`claude/kickabout-look` 293a99d3e: nearest man off the picture 5.6 to 5.7% of the time, limit 6). Its chat waits for the owner to allow one message to RULES (only news of that fix; nothing depends on it).
+- MOVES (second draft not saved yet) waits for "Yes to all", the OPENING for "Carry on". When both are in: merge the opening into LOOK, measure memory again (518 MB, limit 500), then one film for the owner.
