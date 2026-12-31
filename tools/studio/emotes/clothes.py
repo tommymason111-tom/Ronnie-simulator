@@ -41,7 +41,7 @@ def tube(X, P, axis0, axis1, off, r0=0.0, n=48):
 
 def garment(f, lo, cuts, relax=6):
     """the surface of field f, open where it's cut. cuts: [point, way out, how far round it reaches]"""
-    f = gaussian_filter(f, 1.6); X = grid(lo, lo + (np.array(f.shape) - 1) * VOX)[:f.shape[0], :f.shape[1], :f.shape[2]]
+    f = gaussian_filter(f, 2.4); X = grid(lo, lo + (np.array(f.shape) - 1) * VOX)[:f.shape[0], :f.shape[1], :f.shape[2]]
     for p, n, near in cuts: h = (X - p) @ n; f = np.where(near(X), np.maximum(f, h), f)
     V, F = nets(f, lo); keep = np.ones(len(F), bool)
     for p, n, near in cuts: on = ((V - p) @ n > -.35 * VOX) & near(V); keep &= ~on[F].all(1)
@@ -71,7 +71,7 @@ def main(d):
     V, T, Ai, edge = garment(f, lo, [(np.array([0, top, 0.]), np.array([0, 1., 0]), everywhere), (np.array([0, end, 0.]), np.array([0, -1., 0]), everywhere)]); out['shorts'] = (V, T, *weights(V, Ai, P[m], W[m]), edge); cover = (P[:, 1] < top - .02) & (P[:, 1] > end + .03) & (fore + arm < .3)
     # ---- the T-shirt
     hem = hip - .012; sh, el = J['upperarm_l'], J['forearm_l']; lo = np.array([-.36, hem - .03, -.19]); X = grid(lo, [.36, J['neck'][1] + .06, .2]); y = X[..., 1]; ua = (el - sh) / np.linalg.norm(el - sh); sl = .68 * np.linalg.norm(el - sh); along = lambda X, q: (X - sh * [q, 1, 1]) @ (ua * [q, 1, 1])
-    m = (P[:, 1] > hem - .06) & (fore < .5) & ~face & (leg < .8) & (np.maximum(along(P, 1), along(P, -1)) < sl + .06 + 9 * (arm < .5)); far = lambda X, q: np.linalg.norm(X - sh * [q, 1, 1] - along(X, q)[..., None] * (ua * [q, 1, 1]), axis=-1); mt = m & (arm < .5); f = dist(X, P[mt], N[mt]) - (.013 + .010 * st(hip + .2, hip + .06, y)); ma = m & (arm > .35); tr = m & (arm < .4) & (P[:, 1] < sh[1] - .06); f = smin(f, np.maximum(tube(X, P[tr], np.array([0, sh[1] - .05, 0.]), np.array([0, hem - .04, 0.]), lambda t: .012 + .013 * ys(t)), y - (sh[1] - .07)), .03)
+    m = (P[:, 1] > hem - .06) & (fore < .5) & ~face & (leg < .8) & (np.maximum(along(P, 1), along(P, -1)) < sl + .06 + 9 * (arm < .5)); far = lambda X, q: np.linalg.norm(X - sh * [q, 1, 1] - along(X, q)[..., None] * (ua * [q, 1, 1]), axis=-1); mt = m & ((arm < .5) | (np.where(P[:, 0] > 0, along(P, 1), along(P, -1)) < .075)); f = dist(X, P[mt], N[mt]) - (.013 + .010 * st(hip + .2, hip + .06, y)); ma = m & (arm > .35); tr = m & (arm < .4) & (P[:, 1] < sh[1] - .06); f = smin(f, np.maximum(tube(X, P[tr], np.array([0, sh[1] - .05, 0.]), np.array([0, hem - .04, 0.]), lambda t: .012 + .013 * ys(t)), y - (sh[1] - .07)), .03)
     for q in (1, -1): k = m & (P[:, 0] * q > 0) & (arm > .5) & (along(P, q) > .05); a = sh * [q, 1, 1]; d_ = ua * [q, 1, 1]; kk = ma & (P[:, 0] * q > 0); sleeve = smin(dist(X, P[kk], N[kk]) - .013, np.maximum(tube(X, P[k], a + d_ * .05, a + d_ * (sl + .05), lambda t: .012 + .010 * ys(t)), .07 - along(X, q)), .02); f = smin(f, np.maximum(np.maximum(sleeve, along(X, q) - sl - .03), np.maximum(-.02 - along(X, q), far(X, q) - .095)), .045)
     nk = J['neck']; cuts = [(np.array([0, hem, 0.]), np.array([0, -1., 0]), everywhere), (nk + [0, .006, .035], (lambda v: v / np.linalg.norm(v))(np.array([0, 1., .42])), lambda X: np.abs(X[..., 0]) < .105)]
     for q in (1, -1): cuts.append((sh * [q, 1, 1] + ua * [q, 1, 1] * sl, ua * [q, 1, 1], lambda X, q=q: (far(X, q) < .083) & (along(X, q) < sl + .06) & (X[..., 0] * q > .17)))
