@@ -39,9 +39,9 @@ def tube(X, P, axis0, axis1, off, r0=0.0, n=48):
     for i in range(1, len(T)): R[i] = np.maximum(R[i], R[i - 1] - .0012)
     Y = X.reshape(-1, 3) - axis0; ty = Y @ a / L; k = np.clip((ty + .1) / 1.2 * 39, 0, 38.999); j = k.astype(int); f = (k - j)[:, None]; H = R[j] * (1 - f) + R[j + 1] * f; return ((Y @ D.T - H).max(1) - off(ty)).reshape(X.shape[:-1])
 
-def garment(f, lo, cuts, relax=6):
+def garment(f, lo, cuts, relax=6, even=2.4):
     """the surface of field f, open where it's cut. cuts: [point, way out, how far round it reaches]"""
-    f = gaussian_filter(f, 2.4); X = grid(lo, lo + (np.array(f.shape) - 1) * VOX)[:f.shape[0], :f.shape[1], :f.shape[2]]
+    f = gaussian_filter(f, even); X = grid(lo, lo + (np.array(f.shape) - 1) * VOX)[:f.shape[0], :f.shape[1], :f.shape[2]]
     for p, n, near in cuts: h = (X - p) @ n; f = np.where(near(X), np.maximum(f, h), f)
     V, F = nets(f, lo); keep = np.ones(len(F), bool)
     for p, n, near in cuts: on = ((V - p) @ n > -.35 * VOX) & near(V); keep &= ~on[F].all(1)
@@ -66,9 +66,9 @@ def main(d):
     everywhere = lambda X: np.ones(X.shape[:-1], bool)
     # ---- the shorts
     top, end = hip + .062, J['shin_l'][1] + .105; lo = np.array([-.235, end - .03, -.17]); X = grid(lo, [.235, top + .03, .19]); m = (P[:, 1] < top + .06) & (P[:, 1] > end - .06) & (fore + arm < .3); y = X[..., 1]
-    f = dist(X, P[m], N[m]) - (.011 + .004 * st(top, hip - .05, y)); tr = P[m & (P[:, 1] > hip - .12)]; hipbox = tube(X, tr, np.array([0, top + .03, 0.]), np.array([0, hip - .125, 0.]), lambda t: .009 + .004 * ys(t)); f = smin(f, np.maximum(hipbox, (hip - .10) - y), .02)
-    for s, q in (('l', 1), ('r', -1)): k = m & (P[:, 0] * q > 0) & (P[:, 1] < hip - .10); a, b = J['thigh_' + s], J['shin_' + s]; ax = lambda yy: a + (b - a) * (a[1] - yy) / (a[1] - b[1]); f = smin(f, np.maximum(tube(X, P[k], ax(hip - .08), ax(end - .03), lambda t: .012 + .014 * ys(t)), y - (hip - .085)), .022)
-    V, T, Ai, edge = garment(f, lo, [(np.array([0, top, 0.]), np.array([0, 1., 0]), everywhere), (np.array([0, end, 0.]), np.array([0, -1., 0]), everywhere)]); out['shorts'] = (V, T, *weights(V, Ai, P[m], W[m]), edge); cover = (P[:, 1] < top - .02) & (P[:, 1] > end + .03) & (fore + arm < .3)
+    f = np.where(y > hip - .12, dist(X, P[m], N[m]) - (.011 + .004 * st(top, hip - .05, y)), .05); tr = P[m & (P[:, 1] > hip - .12)]; hipbox = tube(X, tr, np.array([0, top + .03, 0.]), np.array([0, hip - .125, 0.]), lambda t: .009 + .004 * ys(t)); f = smin(f, np.maximum(hipbox, (hip - .10) - y), .02)
+    for s, q in (('l', 1), ('r', -1)): k = m & (P[:, 0] * q > 0) & (P[:, 1] < hip - .10); a, b = J['thigh_' + s], J['shin_' + s]; ax = lambda yy: a + (b - a) * (a[1] - yy) / (a[1] - b[1]); f = smin(f, np.maximum(tube(X, P[k], ax(hip - .08), ax(end - .03), lambda t: .012 + .014 * ys(t)), np.maximum(y - (hip - .085), .009 + .012 * ys((hip - .14 - y) / .2) - X[..., 0] * q)), .012)
+    V, T, Ai, edge = garment(f, lo, [(np.array([0, top, 0.]), np.array([0, 1., 0]), everywhere), (np.array([0, end, 0.]), np.array([0, -1., 0]), everywhere)], even=1.5); out['shorts'] = (V, T, *weights(V, Ai, P[m], W[m]), edge); cover = (P[:, 1] < top - .02) & (P[:, 1] > end + .03) & (fore + arm < .3)
     # ---- the T-shirt
     hem = hip - .012; sh, el = J['upperarm_l'], J['forearm_l']; lo = np.array([-.36, hem - .03, -.19]); X = grid(lo, [.36, J['neck'][1] + .06, .2]); y = X[..., 1]; ua = (el - sh) / np.linalg.norm(el - sh); sl = .68 * np.linalg.norm(el - sh); along = lambda X, q: (X - sh * [q, 1, 1]) @ (ua * [q, 1, 1])
     m = (P[:, 1] > hem - .06) & (fore < .5) & ~face & (leg < .8) & (np.maximum(along(P, 1), along(P, -1)) < sl + .06 + 9 * (arm < .5)); far = lambda X, q: np.linalg.norm(X - sh * [q, 1, 1] - along(X, q)[..., None] * (ua * [q, 1, 1]), axis=-1); mt = m & ((arm < .5) | (np.where(P[:, 0] > 0, along(P, 1), along(P, -1)) < .075)); f = dist(X, P[mt], N[mt]) - (.013 + .010 * st(hip + .2, hip + .06, y)); ma = m & (arm > .35); tr = m & (arm < .4) & (P[:, 1] < sh[1] - .06); f = smin(f, np.maximum(tube(X, P[tr], np.array([0, sh[1] - .05, 0.]), np.array([0, hem - .04, 0.]), lambda t: .012 + .013 * ys(t)), y - (sh[1] - .07)), .03)
