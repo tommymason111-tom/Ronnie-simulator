@@ -16,7 +16,7 @@ export const LAWN = ({ W, L, AREA, BOX, PEN }) => {
   vec2 lie(vec2 p) { float w = (vn(p * 3.1) - 0.5) * 0.07; vec2 s = sin(3.14159265 * vec2((p.y + ${num(L)}) / ${num(BZ)} + w, (p.x + ${num(W)}) / ${num(BX)} + w)); return clamp(s * 14.0, -1.0, 1.0); }
   // lying away from you it shows you its sides, and they're lit; lying towards you, you see down between the tips. -1 to 1. V: to the camera
   float mown(vec2 l, vec3 V) { float f = length(V.xz); return -dot(V.xz / max(f, 0.001), l * vec2(0.8, 1.0)) * smoothstep(0.12, 0.8, f); }
-  vec3 band(float m) { return mix(vec3(0.735, 0.80, 0.86), vec3(1.235, 1.18, 1.06), clamp(m * 0.5 + 0.5, 0.0, 1.0)); }
+  vec3 band(float m) { return mix(vec3(0.735, 0.80, 0.86), vec3(1.15, 1.13, 1.06), clamp(m * 0.5 + 0.5, 0.0, 1.0)); }
   // the painted lines, 10 cm wide
   float lines(vec2 p, vec2 f) { vec2 a = abs(p); float r = length(p), fr = dot(a, f) / max(r, 0.01), fc = max(f.x, f.y), w = 0.05;
     float l = max(max(mark(a.y, w, f.y), mark(abs(a.y - ${num(L - 0.06)}), w, f.y)), max(mark(abs(a.x - ${num(W - 0.1)}), w, f.x), mark(abs(r - 3.0), w, fr)));
@@ -58,7 +58,7 @@ export const BLADES = (P) => [`attribute vec4 aG; uniform vec4 uF, uPatch, uGrow
   }`];
 
 // how it's laid, by how far off what's being looked at is: [this near, how wide the patch is across what you see, and along it, how tall a blade, half how wide, how many]
-const LAY = [[3.4, 3.4, 3.8, 0.036, 0.0024, 26000], [8.5, 7, 9, 0.04, 0.0036, 26000], [1e9, 13, 17, 0.052, 0.0075, 15000]], MOST = 26000;
+const LAY = [[3.4, 3.4, 3.8, 0.036, 0.0024, 26000], [8.5, 7, 9, 0.04, 0.0036, 26000], [22, 13, 17, 0.052, 0.0075, 15000], [1e9, 15, 19, 0.054, 0.0095, 8000]], MOST = 26000;
 export class Blades {
   constructor(U, mat) {
     this.U = U; const n = Math.ceil(Math.sqrt(MOST)), G = new Float32Array(n * n * 4), O = new Uint32Array(n * n); let s = 9137; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -70,7 +70,7 @@ export class Blades {
   set(k) { this.lay = k; const l = LAY[k], P = this.U.uPatch.value, G = this.U.uGrow.value; if (this.dir) P.set(P.x, P.y, l[2], l[1]); else P.set(P.x, P.y, l[1], l[2]); G.x = l[3]; G.y = l[4]; this.geo.instanceCount = l[5]; }
   // where it's seen from: the patch goes where the middle of the picture meets the pitch. Another laying of it only as the picture cuts, or it's down before it changes and up again after
   see(c, cut = false) {
-    const e = c.matrixWorld.elements, x = e[12], y = e[13], z = e[14], fx = -e[8], fy = -e[9], fz = -e[10], h = hypot(fx, fz) || 1, t = fy < -0.02 ? y / -fy : 60, tan = Math.tan(c.fov * Math.PI / 360), k = t < LAY[0][0] ? 0 : t < LAY[1][0] ? 1 : 2, dir = abs(fx) > abs(fz) * 1.1 ? 1 : abs(fz) > abs(fx) * 1.1 ? 0 : this.dir, l = LAY[k];
+    const e = c.matrixWorld.elements, x = e[12], y = e[13], z = e[14], fx = -e[8], fy = -e[9], fz = -e[10], h = hypot(fx, fz) || 1, t = fy < -0.02 ? y / -fy : 60, tan = Math.tan(c.fov * Math.PI / 360), k = t < LAY[0][0] ? 0 : t < LAY[1][0] ? 1 : t < LAY[2][0] ? 2 : 3, dir = abs(fx) > abs(fz) * 1.1 ? 1 : abs(fz) > abs(fx) * 1.1 ? 0 : this.dir, l = LAY[k];
     // (low down the ground runs off to the sky: then it's the nearest of it, from the bottom of the picture on)
     const low = Math.atan2(-fy, h) + Math.atan(tan), n0 = low > 0.05 ? y / Math.tan(min(1.5, low)) : 8, far = min(t * h, n0 + l[2] * 0.44); this.x = x + fx / h * far; this.z = z + fz / h * far; this.want = k; this.wdir = dir; this.d = t; this.U.uGrow.value.w = 0.62 * tan / 844 * 1.0;      // (never thinner than about half a pixel: that's what twinkles)
     if (cut || (this.grow < 0.03 && (k !== this.lay || dir !== this.dir))) { this.dir = dir; this.set(k); if (cut) this.grow = 1; } const P = this.U.uPatch.value; P.x = this.x; P.y = this.z;

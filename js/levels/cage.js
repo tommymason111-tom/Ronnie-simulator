@@ -214,7 +214,7 @@ export const cage = {
   },
   follow(match) { if (off()) return; S.match = match || null; S.shade.visible = !!match; if (!match) this.eye(0); if (!match) for (const v of S.U.uMen.value) v.z = 0; },
   // each time the camera's moved: the grass goes where it's looking, and the net you're looking through from behind a goal is fainter
-  see(camera, cut = false) { if (off()) return; S.grass.see(camera, cut); S.stands.see(EYE.setFromMatrixPosition(camera.matrixWorld)); const z = camera.matrixWorld.elements[14]; this.eye(z); },
+  see(camera, cut = false) { if (off()) return; S.grass.see(camera, cut); S.stands.see(EYE.setFromMatrixPosition(camera.matrixWorld), Math.tan(camera.fov * Math.PI / 360) / 0.5); const z = camera.matrixWorld.elements[14]; this.eye(z); },
   eye(z) { if (off()) return 0; const k = Math.min(1, Math.max(0, (Math.abs(z) - L + 0.3) / 1.9)); S.U.uOut.value.set(z > 0 ? k : 0, z < 0 ? k : 0); return k; },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {
