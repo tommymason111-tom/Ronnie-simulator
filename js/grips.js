@@ -457,7 +457,9 @@ function jointQs(D, st, out) {
   for (let d = 1; d < 5; d++) { const f = st.f[d - 1];
     out.push(new THREE.Quaternion().setFromAxisAngle(D.palm, f.spread).multiply(_q1.setFromAxisAngle(D.ax[d * 3], f.b[0])),
       new THREE.Quaternion().setFromAxisAngle(D.ax[d * 3 + 1], f.b[1]), new THREE.Quaternion().setFromAxisAngle(D.ax[d * 3 + 2], f.b[2])); }
-  // (inside what a real hand's joints do, as it's shown: js/fingerrules.js)
+  // (inside what a real hand's joints do, as it's shown: js/fingerrules.js. Not your own hands, seen from your own eyes (js/fparms.js): there the thumb
+  // coming all the way round the near side of a can is most of what you see of the hold, and it's kept as it was)
+  if (D.own) return out;
   const n = out.length - 15; for (let k = 0; k < 15; k++) { const q = out[n + k]; _jq[k * 4] = q.x; _jq[k * 4 + 1] = q.y; _jq[k * 4 + 2] = q.z; _jq[k * 4 + 3] = q.w; }
   fingerRules(D, _jq, ALLHELD); for (let k = 0; k < 15; k++) out[n + k].fromArray(_jq, k * 4);
   return out;
@@ -742,7 +744,7 @@ export function fitGrip(D, S, spec, s = 1) {
     // (one that should be on it and isn't, or is on it a long way from where it should be, or is inside it (where it
     // started: the ball of the thumb in a broccoli's head): searched for, every way it can swing; failing that, shut
     // alongside the first finger (never left sticking out in the air))
-    const wants = job !== 'rest' && job !== 'side'; if (wants && aim && (stopped(D, st) || overRim(D, S, T, s, st, spec) > 0.004)) { const c0 = res.contact.filter(c => c.d !== 0); if (lastThumb(D, fit, S, T, s, st, spec, aim, res, 0.001, 9)) res.contact = [...c0, { d: 0, seg: 2 }]; }
+    const wants = job !== 'rest' && job !== 'side'; if (wants && aim && !D.own && (stopped(D, st) || overRim(D, S, T, s, st, spec) > 0.004)) { const c0 = res.contact.filter(c => c.d !== 0); if (lastThumb(D, fit, S, T, s, st, spec, aim, res, 0.001, 9)) res.contact = [...c0, { d: 0, seg: 2 }]; }
     let tm = thumbAt();
     // (its root on it, its end bent as far as the hold bends it and still off a thin thing (Lewis's round a beer's
     // neck): bent on, as far as a thumb bends, until its end's on it)
@@ -759,7 +761,7 @@ export function fitGrip(D, S, spec, s = 1) {
       const keep = on && !inside ? { axis: st.th.axis.clone(), ang: st.th.ang, roll: st.th.roll, p: st.th.p, b: st.th.b.slice(), dir: st.th.dir.clone(), contact: res.contact.slice() } : null;
       if (!searchThumb(D, fit, S, T, s, st, aim || thumbTip(D, st), res, keep ? far : Infinity)) {
         if (keep) { Object.assign(st.th, { axis: keep.axis, ang: keep.ang, roll: keep.roll, p: keep.p, b: keep.b, dir: keep.dir }); res.contact = keep.contact; }
-        else if (!wants || !lastThumb(D, fit, S, T, s, st, spec, aim || thumbTip(D, st), res, 0.0015)) { tuckThumb(D, fit, S, T, s, st); if (Math.min(...thumbAt()) > -0.002 || !lastThumb(D, fit, S, T, s, st, spec, aim || thumbTip(D, st), res, -Math.min(...thumbAt()))) (res.tuck || (res.tuck = [])).push(0); }
+        else if (D.own || !wants || !lastThumb(D, fit, S, T, s, st, spec, aim || thumbTip(D, st), res, 0.0015)) { tuckThumb(D, fit, S, T, s, st); if (D.own || Math.min(...thumbAt()) > -0.002 || !lastThumb(D, fit, S, T, s, st, spec, aim || thumbTip(D, st), res, -Math.min(...thumbAt()))) (res.tuck || (res.tuck = [])).push(0); }
       }
     }
   };
@@ -798,7 +800,7 @@ export function fitGrip(D, S, spec, s = 1) {
   const B = { q, T: Tm, pen: -pen, out: res.out || 0, contact: res.contact, tuck: res.tuck || [], ms: performance.now() - t0, sds: SDN - n0, st, frame: fit.frames.indexOf(A.Fr), rim: overRim(D, S, T, s, st, spec) };
   // (a drink with the thumb still up over its rim, in the way of the mouth (Ronnie's round a pint: a long hand, and no thumb goes as far round as his
   // did): taken lower down the glass by that much, if it's held as well there)
-  if (B.rim > 0.006 && job === 'wrap' && !spec.abs && !spec.low) { const h = (S.box.max.y - S.box.min.y) * s, C = fitGrip(D, S, { ...spec, low: true, pt: [spec.pt[0], Math.max(0.2, spec.pt[1] - Math.min(0.03, B.rim) / h), spec.pt[2]] }, s);
+  if (B.rim > 0.006 && !D.own && job === 'wrap' && !spec.abs && !spec.low) { const h = (S.box.max.y - S.box.min.y) * s, C = fitGrip(D, S, { ...spec, low: true, pt: [spec.pt[0], Math.max(0.2, spec.pt[1] - Math.min(0.03, B.rim) / h), spec.pt[2]] }, s);
     if (C && C.rim < B.rim - 0.003 && C.tuck.length <= B.tuck.length && C.pen <= Math.max(0.001, B.pen)) { C.ms += B.ms; C.sds += B.sds; return C; } }
   return B;
 }

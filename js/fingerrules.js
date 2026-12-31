@@ -12,7 +12,8 @@
 //     bent over in a fist, the fingers lie side by side.
 //   - THE THUMB'S base swings out from the first finger and forward across the palm so far and no further; its two joints bend.
 // Eased into over the last few degrees (e), so nothing stops dead; a digit that's holding something has none of that (it
-// was fitted inside the limits to begin with, and a nudge would take it off the thing). Nothing is made here each picture.
+// was fitted inside the limits to begin with, and a nudge would take it off the thing). Your own hands, from your own eyes,
+// hold things as they did before this (D.own). Nothing is made here each picture.
 const R = Math.PI / 180, { exp, sin, cos, atan2, sqrt } = Math, asin = (x) => Math.asin(x > 1 ? 1 : x < -1 ? -1 : x), acos = (x) => Math.acos(x > 1 ? 1 : x < -1 ? -1 : x);
 // (degrees: finger knuckle, middle, end [least, most]; side to side when straight and when it's bent right over; the
 // thumb's base out from the first finger's own bone, across in front of the palm (+), its knuckle, its end)
@@ -32,11 +33,11 @@ function made(D) {
   for (let d = 0; d < 5; d++) { const f = d ? F[['index', 'middle', 'ring', 'little'][d - 1]] : th, P = d ? [f.mcp, f.pip, f.dip, f.tip] : [f.cmc, f.mcp, f.ip, f.tip], o = d * 3;
     for (let k = 0; k < 3; k++) { m.fx[o + k] = f.fx[k]; for (let i = 0; i < 3; i++) T[i * 3 + k] = P[i + 1][k] - P[i][k]; } unit(m.fx, o); for (let i = 0; i < 9; i += 3) unit(T, i);
     m.b[o + 1] = bent(0, 3, o); m.b[o + 2] = bent(3, 6, o);
-    // (a dozen of the models have a thumb's knuckle in the wrong place, bent a long way in a flat hand where a real one's
+    // (nine of the hands have a thumb's knuckle in the wrong place, bent a long way in a flat hand where a real one's
     // about straight: that thumb's way is taken from its root to its tip instead. share: how much of the turn that brings a resting thumb in is at its root,
     // the rest at its knuckle, where the round part goes into the hand: all at the root left the skin round it behind, standing out as a stump.
     // Aidan's right has its knuckle out past its end: it turns at the root, and has no limits there to measure, only the rest of it)
-    const off = dot(T, 0, T, 3); if (!d && off < cos(15 * R)) { if (off < 0) { m.share = 1; m.loose = true; } for (let k = 0; k < 3; k++) T[k] = P[3][k] - P[0][k]; unit(T, 0); if (Math.abs(m.b[1]) > 15 * R) m.b[1] = 5 * R; }
+    if (!d && Math.abs(m.b[1]) > 15 * R) { if (dot(T, 0, T, 3) < 0) { m.share = 1; m.loose = true; } for (let k = 0; k < 3; k++) T[k] = P[3][k] - P[0][k]; unit(T, 0); m.b[1] = 5 * R; }
     m.s[o] = T[0]; m.s[o + 1] = T[1]; m.s[o + 2] = T[2]; }
   return m;
 }
@@ -84,16 +85,16 @@ export function thumbWays(D) {
 export function fingerRules(D, out, held, rest = 0) {
   const m = D.made || made(D), A = m.ax, S = m.s, B = m.b;
   for (let d = 0; d < 5; d++) {
-    const o = d * 12, i = d * 3, e = (held ? 1 - held[d] : 1) * 10 * R, e2 = e * 0.4; way(out, o, S, i);
+    const h = held ? held[d] : 0, o = d * 12, i = d * 3, e = (1 - h) * 10 * R, e2 = e * 0.4, z = D.own ? h * 3 : 0; way(out, o, S, i);      // (z: your own hand's hold, as it was fitted: the limits out of its way as it takes it)
     const al = vx * A[0] + vy * A[1] + vz * A[2], sd = vx * A[3] + vy * A[4] + vz * A[5], pm = vx * A[6] + vy * A[7] + vz * A[8];
     if (d) {
-      const b0 = atan2(pm, al), s0 = asin(sd), b = ease(b0, K.knuckle[0] * R, K.knuckle[1] * R, e), sm = sideMost(b), s = ease(s0, -sm, sm, e < 0.5 * sm ? e : 0.5 * sm);
+      const b0 = atan2(pm, al), s0 = asin(sd), b = ease(b0, K.knuckle[0] * R - z, K.knuckle[1] * R + z, e), sm = sideMost(b) + z, s = ease(s0, -sm, sm, e < 0.5 * sm ? e : 0.5 * sm);
       if (b !== b0 || s !== s0) { const c = cos(s), l = c * cos(b), u = sin(s), n = c * sin(b); bring(out, o, l * A[0] + u * A[3] + n * A[6], l * A[1] + u * A[4] + n * A[7], l * A[2] + u * A[5] + n * A[8]); }
-      hinge(out, o + 4, m.fx, i, B[i + 1], K.middle[0] * R, K.middle[1] * R, e2); hinge(out, o + 8, m.fx, i, B[i + 2], K.end[0] * R, K.end[1] * R, e2);
+      hinge(out, o + 4, m.fx, i, B[i + 1], K.middle[0] * R - z, K.middle[1] * R + z, e2); hinge(out, o + 8, m.fx, i, B[i + 2], K.end[0] * R - z, K.end[1] * R + z, e2);
     } else {
       if (rest > 0) { aim(A, al, sd, pm); const u = U + (ease(U, 0, 36 * R, 14 * R) - U) * rest, n = N + (ease(N, -4 * R, 25 * R, 8 * R) - N) * rest; if (u !== U || n !== N) { turnTo(out, A, u, n, m.share); way(out, 0, S, 0); } }
-      if (!m.loose) { aim(A, vx * A[0] + vy * A[1] + vz * A[2], vx * A[3] + vy * A[4] + vz * A[5], vx * A[6] + vy * A[7] + vz * A[8]); const u = ease(U, K.out[0] * R, K.out[1] * R, e2), n = ease(N, K.across[0] * R, K.across[1] * R, e); if (u !== U || n !== N) turnTo(out, A, u, n, 1); }
-      hinge(out, o + 4, m.fx, 0, B[1], K.thumbKnuckle[0] * R, K.thumbKnuckle[1] * R, e2); hinge(out, o + 8, m.fx, 0, B[2], K.thumbEnd[0] * R, K.thumbEnd[1] * R, e2);
+      if (!m.loose) { aim(A, vx * A[0] + vy * A[1] + vz * A[2], vx * A[3] + vy * A[4] + vz * A[5], vx * A[6] + vy * A[7] + vz * A[8]); const u = ease(U, K.out[0] * R - z, K.out[1] * R + z, e2), n = ease(N, K.across[0] * R - z, K.across[1] * R + z, e); if (u !== U || n !== N) turnTo(out, A, u, n, 1); }
+      hinge(out, o + 4, m.fx, 0, B[1], K.thumbKnuckle[0] * R - z, K.thumbKnuckle[1] * R + z, e2); hinge(out, o + 8, m.fx, 0, B[2], K.thumbEnd[0] * R - z, K.thumbEnd[1] * R + z, e2);
     }
   }
   return out;

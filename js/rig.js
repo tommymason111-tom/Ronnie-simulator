@@ -360,7 +360,7 @@ function* bindDigits(rag, rig, geo, k) {
     // thickness off the skin, nothing of it through the palm. The same fixed angles for every hand left long fingers in a
     // ring round air and ones bent at the knuckle in the scan (Harry, Aidan O, Noah) in hooks past the palm)
     const fist = fistFit(h, geo, FIST_POSE[rig.who] && FIST_POSE[rig.who][S]);
-    rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist, restF, fist, pack: fist && fist.pack };
+    rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist, restF, fist, pack: fist && fist.pack, own: !!rag.fp };      // (own: your own arms, seen from your eyes: js/fingerrules.js)
   }
   if (!Object.keys(rag.digits).length) rag.digits = null;
 }
