@@ -24,6 +24,7 @@ import { holdsFile } from '../grips.js';
 import { Body, clamp, sm, ramp, wrap, forget } from './anim.js';
 import { Chase } from './chase.js';
 import { Turf } from './turf.js';
+import { loadMoves } from './moves.js';
 
 const { W, L, GW, GH, R } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, exp, tan, sqrt } = Math, TAU = PI * 2, FY = 0.02;      // (FY: how high the floor's drawn: everybody's feet are on it)
 const BALL = 1.16;      // (drawn a touch bigger than it is: it has to be seen across the pitch on a phone)
@@ -163,7 +164,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   // ---------------------------------------------------------------------------------------- a frame
   function drawFrom(dt, m) {
     ctx.dt = dt; ctx.men = m.men; if (ON.party) pile(m);
-    const b = m.ball; ctx.play = m.phase === 'play'; ctx.owner = b.owner; ctx.phase = m.phase; ctx.goalBy = m.phase === 'full' ? m.won : m.goalBy === undefined ? -1 : m.goalBy; ctx.scorer = m.scorer === undefined ? -1 : m.scorer; ctx.pt = m.pt || 0; ctx.bvy = b.vy; ctx.bx = b.x + (b.ox || 0); ctx.by = b.y + (b.oy || 0); ctx.bz = b.z + (b.oz || 0); ctx.crate = !!bits; ctx.cx = cam.p.x; ctx.cz = cam.p.z; ctx.lookAt = m.phase === 'goal' && ctx.pt > 0.8 ? ctx.scorer : -1; shI = 0; rgI = 0;
+    const b = m.ball; ctx.play = m.phase === 'play'; ctx.owner = b.owner; ctx.phase = m.phase; ctx.goalBy = m.phase === 'full' ? m.won : m.goalBy === undefined ? -1 : m.goalBy; ctx.scorer = m.scorer === undefined ? -1 : m.scorer; ctx.pt = m.pt || 0; ctx.bvy = b.vy; ctx.bvx = b.vx; ctx.bvz = b.vz; ctx.bx = b.x + (b.ox || 0); ctx.by = b.y + (b.oy || 0); ctx.bz = b.z + (b.oz || 0); ctx.crate = !!bits; ctx.cx = cam.p.x; ctx.cz = cam.p.z; ctx.lookAt = m.phase === 'goal' && ctx.pt > 0.8 ? ctx.scorer : -1; shI = 0; rgI = 0;
     for (let i = 0; i < bodies.length; i++) { const o = bodies[i], w = m.men[i]; if (!o || !w || !o.ready) continue; if (w.out > 0) { let n = 0; for (let k = i < 5 ? 0 : 5; k < i; k++) if (m.men[k].out > 0) n++; o.seat = n * 0.95 * (w.z < 0 ? -1 : 1); } o.step(dt, w, ctx); hands(o, w, b.owner === i); shade(o.x, o.z, o.clip && !o.sat ? 1.5 : 1.25, o.jump); const D = drawn.men[i]; D.x = o.x; D.z = o.z; D.act = w.act; D.rad = w.rad; D.out = w.out; if (w.act === 'slide' && o.at > 0.1 && o.sp > 0.9) { const s = sin(o.yaw), c = cos(o.yaw); turf.scrape(dt, o.x + s * 0.1, o.z + c * 0.1, o.vx, o.vz); }
       if (rp && o.hit.by >= 0 && o.hit.at <= dt && o.hit.how !== 'barge') turf.won(ctx.bx, ctx.bz, atan2(b.vx, b.vz), o.hit.how === 'slide' ? 1 : 0);      // (a replay hears nothing: it goes by who's just been had)
       if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
@@ -178,7 +179,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
 
   // ---------------------------------------------------------------------------------------- got ready, a piece at a time (warm.js)
   async function warm() {
-    const Q = new Warm(renderer, scene, camera, () => gone), cx = { ...ctx, play: true, bodies: all, bz: -3 }; st.steps = Q.steps;
+    const Q = new Warm(renderer, scene, camera, () => gone), cx = { ...ctx, play: true, bodies: all, bz: -3 }; st.steps = Q.steps; await loadMoves();
     // what's ours first: small, and the same for everybody
     const like = prize ? new THREE.Mesh(prize.geometry, prize.material) : null; if (like) { like.name = 'cup'; root.add(like); } const ours = Q.meshes(root); arrow.visible = false; if (like) like.visible = false;      // (a stand-in for the cup, with its points and its paint)
     await Q.shaders('', ours); await Q.pictures('', ours); await Q.send(ours); if (like) root.remove(like);
