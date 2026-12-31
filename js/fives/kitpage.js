@@ -61,7 +61,7 @@ class Mirror {
     try {
       const p = this.p = o.person(); if (!p) return; if (p.tag) p.tag.visible = false; if (p.c.fx) p.c.fx.visible = false; p.c.active = false; const r = p.c.rag; r.group.visible = false; const b = new Body(p, 2);
       const [lod] = await Promise.all([fetchLod(o.char), (async () => { for (const t0 = performance.now(); !b.ready && !gone() && performance.now() - t0 < 30000;) await Q.frame(); })()]); if (gone() || !b.ready) return;
-      await Q.do('dress', () => { this.kit = new Kit([this.k, this.k], this.names()); const K = this.kit.dress(r, lod, 0, 4); if (!K.bib) this.kit.dispose(); }); if (gone() || !this.kit.on.length) return;
+      await Q.do('dress', () => { this.kit = new Kit([this.k, this.k], this.names()); const K = this.kit.dress(r, lod, 0, 5); if (!K.bib) this.kit.dispose(); }); if (gone() || !this.kit.on.length) return;
       // (seen by its own camera only, under the place's own lamps, so the shaders are the match's)
       o.scene.traverse(q => { if (q.isLight) q.layers.enable(LAYER); }); r.group.visible = true; r.group.traverse(q => q.layers.set(LAYER)); this.body = b; b.step(1 / 60, this.man, this.ctx); const L = Q.meshes(r.group).filter(m => m.visible); await Q.pictures('kit', L); await Q.shaders('kit', L); if (gone()) return;
       this.ready = true; this.a = 0; this.t = 0; if (this.box) this.box.classList.add('live');
