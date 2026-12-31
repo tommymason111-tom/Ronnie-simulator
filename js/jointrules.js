@@ -72,7 +72,7 @@ const shinWay = (f) => { legFront(_qp, _s, _f, _r); return atan2(f.dot(_r), f.do
 // how far round from the way the knee bends (way) a bone's front ends up: off, it was; all, from straight ahead of the hip; k: how bent the leg is
 const twist = (off, all, way, k) => { const o = wrap(all - way); return (k < 1 ? (1 - k) * wrap(ease(all, -ROLL, ROLL) - way) : 0) + (k > 0 ? k * ease(abs(o) < abs(off) ? o : off, -HINGE, HINGE) : 0); };
 
-function leg(rag, o) {
+function leg(rag, o, own) {
   const P = rag.pose, U = P[o.u], L = P[o.l], fp = o.foot && rag.footPose ? rag.footPose[o.l] : null; let dirty = false;
   _H.copy(o.hip).applyQuaternion(_qp).add(rag._legs.pel); _u.copy(o.dt).applyQuaternion(U); _s.copy(o.ds).applyQuaternion(L); _A.copy(_H).addScaledVector(_u, o.L1).addScaledVector(_s, o.L2);
   _n.subVectors(_A, _H); const d = _n.length(); if (d < 0.02) return; _n.multiplyScalar(1 / d); const bw = st(10 * R, 25 * R, Math.acos(cl(_u.dot(_s), -1, 1))); if (fp) _F.copy(L).multiply(fp.q);
@@ -83,15 +83,20 @@ function leg(rag, o) {
   const wu = thighWay(_uf), tu = round(U, _u, _uf), ts = round(L, _s, _sf), vs = shinWay(_sf); phi = w + kneeWay(wu) - wu;
   if (abs(phi - w) > 0.001 && h * o.L1 > 0.0005) { reach(o, _A); const w2 = thighWay(_uf), c = kneeWay(w2, ROLL * 0.98) - w2; if (abs(w2) > ROLL - EASE && abs(c) > 0.01) { phi += c; reach(o, _A); } dirty = true; } else phi = w;
   // 2. the ankle
-  if (fp) { _X.set(1, 0, 0).applyQuaternion(_F); _y.copy(_Y.set(0, 1, 0).applyQuaternion(_F)); _z.copy(_Z.set(0, 0, 1).applyQuaternion(_F)); const b0 = up(), t = ease(b0, DOWN, UP, b0 < 0 ? EASE * 0.5 : EASE), z0 = side(o.q, _X, _Y);
+  if (fp) { _X.set(1, 0, 0).applyQuaternion(_F); _y.copy(_Y.set(0, 1, 0).applyQuaternion(_F)); _z.copy(_Z.set(0, 0, 1).applyQuaternion(_F)); const b0 = up(), t = b0 < 0 ? ease(b0, DOWN, UP, EASE * 0.5) : own ? ease(b0, DOWN, UP + 0.02, 0.03) : ease(b0, DOWN, UP), z0 = side(o.q, _X, _Y);
     if (abs(b0 - t) > 0.001 || z0 > IN - EASE || z0 < OUT + EASE * 0.7) {
       _B.copy(_A).addScaledVector(_Y, o.by).addScaledVector(_Z, o.bz); const p = 1 - st(0.03, 0.11, _B.y + rag.bob);
-      if (abs(b0 - t) > 0.001) { let d0 = 0, e0 = b0 - t, d1 = e0 * (1 + 0.6 * p); for (let i = 0; i < 5; i++) { d1 = cl(d1, -HEEL, HEEL); reach(o, tip(o, d1, p)); const e1 = up() - t; if (abs(e1) < 0.004 || abs(e1 - e0) < 1e-5) break; const n = d1 - e1 * (d1 - d0) / (e1 - e0); d0 = d1; e0 = e1; d1 = n; }
+      // (a heel coming up bends the knee, which leans the shin further over it: with the leg nearly straight that can cost
+      // more than it gives. So it comes up by no more than so much for each degree it's over, and what's left the ankle takes)
+      if (abs(b0 - t) > 0.001) { const most = b0 > 0 ? 1.6 * (b0 - UP + (own ? 0.01 : EASE)) : HEEL; let d = b0 - t; for (let i = 0; i < 6; i++) { reach(o, tip(o, d, p)); const e = up() - t; if (abs(e) < 0.002) break; d = cl(d + e * 1.2, -HEEL, Math.min(HEEL, most)); }
+        reach(o, tip(o, d, p));
         _A.copy(_a); _Y.copy(_y); _Z.copy(_z); dirty = true; }
       const z = side(o.q, _X, _Y), sd = -o.q * (ease(z, OUT, IN, EASE * 0.7) - z);
       if (abs(sd) > 0.001) { const c = cos(sd), s = sin(sd), e = (sd > 0 ? -0.035 : 0.035) * rag._legs.kH;      // (rolled onto the edge that goes down)
         _x.copy(_X).multiplyScalar(c).addScaledVector(_Y, s); _y.copy(_Y).multiplyScalar(c).addScaledVector(_X, -s);
-        _A.addScaledVector(_X, e * p).addScaledVector(_x, -e * p).addScaledVector(_Y, o.by * p).addScaledVector(_y, -o.by * p); _X.copy(_x); _Y.copy(_y); reach(o, _A); dirty = true; } } }
+        _A.addScaledVector(_X, e * p).addScaledVector(_x, -e * p).addScaledVector(_Y, o.by * p).addScaledVector(_y, -o.by * p); _X.copy(_x); _Y.copy(_y); reach(o, _A); dirty = true; }
+      // (what's still over)
+      if (dirty) { _z.copy(_Z); const e = up() - UP; if (e > 0) { const c = cos(e), s = sin(e); _y.copy(_Y); _Y.multiplyScalar(c).addScaledVector(_Z, s); _Z.multiplyScalar(c).addScaledVector(_y, -s); } } } }
   // 3. the thigh and shin turned to bend the way the knee does (a hinge); nearly straight, as they were, the thigh as far as its hip lets it
   const w1 = thighWay(_uf), v1 = shinWay(_sf), u1 = twist(tu, wrap(wu + tu), w1, bw), s1 = twist(ts, wrap(vs + ts), v1, bw); if (!dirty && abs(u1 - tu) < 0.001 && abs(s1 - ts) < 0.001) return;
   limb(U, o.dt, _u, _uf, u1); limb(L, o.ds, _s, _sf, s1); if (fp) { _m.makeBasis(_X, _Y, _Z); fp.q.setFromRotationMatrix(_m).premultiply(_q.copy(L).invert()).normalize(); }
@@ -107,6 +112,7 @@ export function jointRules(rag) {
   // (a pose nobody's touched since the last picture has been through here)
   let i = 0, eq = true; for (; i < 7; i++) if (!same(P[NAMES[i]], W[i])) { eq = false; break; } if (eq && fp && L.L.foot) eq = same(fp.lLegL.q, W[7]) && same(fp.lLegR.q, W[8]); if (eq && L.bob === rag.bob) return;
   back(P.pelvis, P.chest, LIMITS.spine); if (P.head) back(P.chest, P.head, LIMITS.neck); _qp.copy(P.pelvis);
-  const off = rag.partHide; if (!off || !(off.uLegL || off.lLegL)) leg(rag, L.L); if (!off || !(off.uLegR || off.lLegR)) leg(rag, L.R);
+  const g = rag.legIK, own = !!(g && g.owns && g.owns('uLegL') && g.owns('lLegL') && g.owns('uLegR') && g.owns('lLegR'));      // (legs the walk has just made (js/gait.js) have had their ankles eased already)
+  const off = rag.partHide; if (!off || !(off.uLegL || off.lLegL)) leg(rag, L.L, own); if (!off || !(off.uLegR || off.lLegR)) leg(rag, L.R, own);
   for (i = 0; i < 7; i++) W[i].copy(P[NAMES[i]]); if (fp && L.L.foot) { W[7].copy(fp.lLegL.q); W[8].copy(fp.lLegR.q); } L.bob = rag.bob;
 }

@@ -504,8 +504,9 @@ export class Character {
     const r = this.rag;
     r.aim('uArmL', Math.cos(t * 9), Math.sin(t * 9), 0.3); r.aim('lArmL', Math.cos(t * 9 + 1), Math.sin(t * 9 + 1), 0.3);
     r.aim('uArmR', -Math.cos(t * 8), Math.sin(t * 8), 0.3); r.aim('lArmR', -Math.cos(t * 8 + 1), Math.sin(t * 8 + 1), 0.3);
-    r.aim('uLegL', 0.1, -1, Math.sin(t * 12) * 0.9); r.aim('uLegR', -0.1, -1, -Math.sin(t * 12) * 0.9);
-    r.aim('lLegL', 0, -1, Math.sin(t * 12 + 1) * 0.6); r.aim('lLegR', 0, -1, -Math.sin(t * 12 + 1) * 0.6);
+    // (the legs pedalling: up in front further than they go behind, as hips do, and the shin always somewhere behind the thigh)
+    const s = Math.sin(t * 12), b = 0.55 + 0.45 * Math.sin(t * 12 + 1), c = 0.55 - 0.45 * Math.sin(t * 12 + 1), f = s * (s > 0 ? 0.9 : 0.5), g = -s * (s < 0 ? 0.9 : 0.5);
+    r.aim('uLegL', 0.1, -1, f); r.aim('uLegR', -0.1, -1, g); r.aim('lLegL', 0.06, -1, f - b); r.aim('lLegR', -0.06, -1, g - c);
   }
   // winding up: weight back on the rear leg, the chest turned away, the throwing arm cocked back, the other arm out front aiming
   windupPose() {

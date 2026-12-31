@@ -191,7 +191,7 @@ export function syncRig(rag) {
       moveOf(rag, o.foot, M);
       // the toes stay flat on the floor when the heel comes up (the foot pitched toes-down about the ball)
       const fq = rag.bones[o.foot].quaternion; _v.set(0, 0, 1).applyQuaternion(fq);
-      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); let lim = Math.min(1, 0.7 / Math.max(1e-3, _v.angleTo(_v2)));
+      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); let lim = Math.min(1, ((fq.x * fq.y - fq.z * fq.w) * _v2.x + (fq.y * fq.z + fq.x * fq.w) * _v2.z > 0 ? 1.15 : 0.66) / Math.max(1e-3, _v.angleTo(_v2)));      // (toes bend back 66 degrees at most, and under 38: at 40 a heel right up in a crouch dug them into the floor)
         // (Tommy getting up: the toes flatten as he comes up, not in the first frame off the floor: js/tommyanim.js)
         if (rag.anim2 && rag.mode === 'blend') { const t = Math.min(1, (rag.blendT || 0) / (rag.blendDur || 1)); lim *= t * t * (3 - 2 * t); }
         _q.setFromUnitVectors(_v, _v2); if (lim < 1) _q.slerp(I, 1 - lim);
