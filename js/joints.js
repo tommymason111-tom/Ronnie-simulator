@@ -75,10 +75,11 @@ function shoulder(A) {
   rolled(A); N.roll = N.a; rollOver(); }
 // the whole arm brought back about its shoulder to what a shoulder does (when no swing of the elbow gets it there: then it's
 // the hand that gives way), and its forearm brought round the upper arm to where that can be rolled
-function within(A) { let any = false;
-  for (let i = 0; i < 8 && N.eUp > -1.5 * DEG; i++) { const dx = A.cu * N.ux - A.su * N.cx, dz = A.cu * N.uz - A.su * N.cz, h = sqrt(dx * dx + dz * dz), up = acos(clamp(-N.dy, -1, 1)), F = min(20 * DEG, (N.eUp + 2 * DEG) / (1 + N.gUp * N.gUp)), u2 = max(0, up - F), t = atan2(dz, dx) + clamp(F * N.gUp / max(0.12, h), -0.5, 0.5), s2 = sin(u2), n0 = s2 * cos(t), n1 = -cos(u2), n2 = s2 * sin(t);
-    P3[0] = dx; P3[1] = N.dy; P3[2] = dz; N.q0 = n0; N.q1 = n1; N.q2 = n2; whole(P3); shoulder(A); any = true; }
-  const o = N.eRoll + A.tilt / max(0.35, N.sb); if (o > 0 && N.sb > 0.02) { const a = N.roll > 0 ? -o : o;      // (a little inside: the forearm's own skin runs a few degrees off its bones, and shows a nearly straight elbow bent further round than it is)
+// (never by more than so much: a hand on somebody's head that ends up out in the air is a worse picture than a shoulder a bit past its limit)
+function within(A) { let any = false, left = 0.9;
+  for (let i = 0; i < 8 && N.eUp > -1.5 * DEG && left > 0.001; i++) { const dx = A.cu * N.ux - A.su * N.cx, dz = A.cu * N.uz - A.su * N.cz, h = sqrt(dx * dx + dz * dz), up = acos(clamp(-N.dy, -1, 1)), F = min(left, 20 * DEG, (N.eUp + 2 * DEG) / (1 + N.gUp * N.gUp)), u2 = max(0, up - F), t = atan2(dz, dx) + clamp(F * N.gUp / max(0.12, h), -0.5, 0.5), s2 = sin(u2), n0 = s2 * cos(t), n1 = -cos(u2), n2 = s2 * sin(t);
+    P3[0] = dx; P3[1] = N.dy; P3[2] = dz; N.q0 = n0; N.q1 = n1; N.q2 = n2; whole(P3); shoulder(A); left -= F; any = true; }
+  const o = N.eRoll + A.tilt / max(0.35, N.sb); if (o > 0 && N.sb > 0.02) { const a = clamp(N.roll > 0 ? -o : o, -1.2, 1.2);      // (a little inside: the forearm's own skin runs a few degrees off its bones, and shows a nearly straight elbow bent further round than it is)
      turn(a); N.cx = N.c0; N.cy = N.c1; N.cz = N.c2; N.fx = N.cb * N.ux + N.sb * N.cx; N.fy = N.cb * N.uy + N.sb * N.cy; N.fz = N.cb * N.uz + N.sb * N.cz; shoulder(A); any = true; }
   return any; }
 // (upper arm, its elbow's inside and forearm turned as one, by the shortest turn from P to q)
@@ -200,15 +201,15 @@ export function solveArm(A, wants, grip, dt) {
     else if (fresh) { if (free || (N.at = 0, cost(A), N.c > 0.0004)) { A.wn = 0; wide(A, free, 99); chi = wrap(N.goC - N.chi0); ph = N.goP; aim(A, chi, free); to = dip(A, false, ph); if (free) { N.ph = to; chi = dip(A, true, chi); aim(A, chi, true); to = dip(A, false, to); } } }
     // (just taken hold of something: looked right round at once for how best to have it, and off there as the hand closes)
     else if (free && !A.had) { const ask = N.ask; N.ask = 0.8; A.wn = 0; wide(A, true, 99); N.ask = ask; A.goC = wrap(N.goC - N.chi0); A.goP = wrap(N.goP - from) || 1e-9; to = from; aim(A, 0, true); }
-    else if (A.goP || A.goC) { const m = 6 * st, c = clamp(A.goC, -m, m), p = clamp(A.goP, -m, m); A.goC -= c; A.goP -= p; if (abs(A.goC) + abs(A.goP) < 0.02) A.goC = A.goP = 0; chi = c; aim(A, chi, free); to = from + p; }
+    else if (A.goP || A.goC) { const m = 6 * st, c = clamp(A.goC, -m, m), p = clamp(A.goP, -m, m); A.goC -= c; A.goP -= p; if (abs(A.goC) + abs(A.goP) < 0.02) A.goC = A.goP = 0; chi = c; aim(A, chi, free); to = from + p; if (!free && wide(A, false, 6)) { const g = wrap(N.goP - to); A.goP = abs(g) > 150 * DEG && g * p < 0 ? g + (p > 0 ? TAU : -TAU) : g || 1e-9; } }      // (looked round again on the way: a pose that's moving moves where it's best)
     else if (free || (N.at = 0, cost(A), N.c > 0.0004)) {
       // (one that's free to turn: the hand's turn looked for in one picture, the elbow's place in the next)
       if (free && (A.odd = !A.odd)) { N.ph = to = from; chi = clamp(dip(A, true, 0), -8 * st, 8 * st); aim(A, chi, true); } else to = dip(A, false, from);
       // (stuck somewhere poor: looked right round, a bit each picture, and headed for anywhere much better, all the way there)
       if (free) { N.at = to; N.easy = 0.1; cost(A); N.easy = 0; N.best = N.c + stray(A, N.chi0 + chi); }
       if (N.best > 0.15) { const was = N.best; if (wide(A, free, free ? 12 : 6)) { if (N.best < was * 0.8) { A.goC = free ? wrap(N.goC - N.chi0 - chi) : 0; A.goP = wrap(N.goP - to) || 1e-9; } } aim(A, chi, free); } else A.wn = 0; }
-    { const d = wrap(to - from), m = fresh ? 9 : 8 * st; ph = abs(d) <= m ? to : from + (d > 0 ? m : -m); }
-    N.at = ph; swing(A); shoulder(A); good = N.best < 0.3 && N.eUp < 6 * DEG && N.eRoll < 0 && !free; if (good) { const c = cos(ph), z = sin(ph); A.S[0] = N.sx; A.S[1] = N.sy; A.S[2] = N.sz; A.V[0] = c * N.px + z * N.bx; A.V[1] = c * N.py + z * N.by; A.V[2] = c * N.pz + z * N.bz; }      // (a good place chosen is what's kept for next time, not where the margins below leave it: that crept, a bit each picture, off the good place and over the edge)
+    { const d = wrap(to - from), m = fresh ? 9 : 8 * st; good = own + ownU < 1.5 * DEG && (abs(d) > 2 * m || A.goP !== 0 || A.goC !== 0); ph = abs(d) <= m ? to : from + (d > 0 ? m : -m); if (A.goP) A.goP = wrap(A.goP + to - ph) || 1e-9; }
+    N.at = ph; swing(A); shoulder(A); good = good || (N.best < 0.3 && N.eUp < 6 * DEG && N.eRoll < 0 && !free); if (good) { const c = cos(ph), z = sin(ph); A.S[0] = N.sx; A.S[1] = N.sy; A.S[2] = N.sz; A.V[0] = c * N.px + z * N.bx; A.V[1] = c * N.py + z * N.by; A.V[2] = c * N.pz + z * N.bz; }      // (a good place chosen is what's kept for next time, not where the margins below leave it: that crept, a bit each picture, off the good place and over the edge)
     if (N.eUp > -1.5 * DEG || N.eRoll > -A.tilt / max(0.35, N.sb)) moved = within(A) || moved;
     // (and the upper arm and the forearm each turned no faster than an arm goes, past what they were posed to do: what's in reach can change in one picture)
     if (!fresh && (moved || A.act || abs(ph) > 1e-3)) { N.q0 = u0; N.q1 = u1; N.q2 = u2; N.m = 10 * st; if (late(A.O, A.U, UX)) { P3[0] = N.ux; P3[1] = N.uy; P3[2] = N.uz; N.q0 = N.c0; N.q1 = N.c1; N.q2 = N.c2; whole(P3); moved = true; }
