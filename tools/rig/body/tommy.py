@@ -24,6 +24,10 @@ def lifted(m, Q, LIFT=LIFT, foot=1.235, rise=.155, front=None):
     for _ in range(6): Q += k * (L @ Q); Q -= 1.04 * k * (L @ Q)
     return Q
 def shoulders(w): return rebound(w, lifted(w['m'], w['Q']), stood(w))
+SQUARER = dict(broader=.011, low=1.19, over=.13, fuller=(.004, .004, .006))      # (the owner, the same evening: "do same for Tommy": his shoulder joints 1.1 cm further out, their caps and his upper back 4 mm fuller, the outer end of the line over them 1.3 cm higher (half of that is only the line carried outward); nothing under the armpits, so his chest, waist, neck and arms are the ones approved)
+def squarer(w):
+    """a slim man's shoulders, squarer and a little broader (person.py broader() and fuller(): README, How broad)"""
+    import person; k = SQUARER; return person.fuller(person.broader(w, k['broader'], k['low'], k['over']), *k['fuller'])
 def armed(w, MHF):
     """w with his new arms on, standing, as one skin; and what the painter needs to know of them"""
     A = H.shaper(); s = H.source(MHF); A.source = lambda: s; at = stood(w); BN, m = w['BN'], w['m']; ix = {b: i for i, b in enumerate(BN)}; hx = unit(np.cross(at['forearm_l'] - at['upperarm_l'], at['hand_l'] - at['forearm_l'])); (P1, P2), _, W, jt, _ = A.place({k: at[k] for k in ('upperarm_l', 'forearm_l', 'hand_l')}, hx, H.UP, H.FORE, H.HAND)
@@ -74,15 +78,20 @@ def by_angles(w, q, rolled=(0, 0)):
     for n in q: tn[n] = (np.eye(3) if PA[n].startswith('hand') else q[PA[n]]).T @ q[n]
     for sd, r in zip('lr', rolled): a = unit(J['hand_' + sd] - J['forearm_' + sd]); g = 1 if sd == 'l' else -1; tn['forearm_twist_' + sd] = rot(a, g * r * .75) @ tn['forearm_twist_' + sd]; tn['hand_' + sd] = rot(a, g * r) @ tn['hand_' + sd]
     M = {}; done = lambda n: M[n] if n in M else M.setdefault(n, (done(PA[n]) if PA[n] else np.eye(4)) @ about(J[n], tn[n])); return {n: done(n) for n in J}
+TONE = V3(.71, .240, .180)      # (his arms, legs and neck: his own face's cheeks, .69 .23 .19 linear. The owner, 31 December 2026: next to the original he was paler and greyer; before that the whole of him, face too, was shifted to a photo's colours)
+def warmed(w, pic):
+    """his own calves and his neck brought to that tone, the detail in them kept; his face, above the jaw, is not touched"""
+    m, Q = w['m'], w['Q']; y0 = Q[:, 1].min(); c = B.colours(m, pic); F, tag = m['F'], m['tag']; m['col'] = m['col'].copy(); leg = tag == 'leg'; skin_ = c[:, 0] > 1.3 * c[:, 2]; v = np.unique(F[leg]); v = v[skin_[v]]; own = np.median(c[v], 0); m['col'][leg] *= np.where(skin_[F[leg]][..., None], TONE / own, 1.)
+    h = tag == 'head'; P = Q[F[h]] - [0, y0, 0]; jaw = smooth((P[..., 2] - .035) / .02) * smooth((P[..., 1] - 1.425) / .012); k = (smooth((1.485 - P[..., 1]) / .045) * (1 - jaw) * skin_[F[h]])[..., None]; v = np.unique(F[h]); v = v[skin_[v] & (np.abs(Q[v, 1] - y0 - 1.42) < .02)]; nk = np.median(c[v], 0); hue = (TONE / TONE[0]) / (nk / nk[0]); m['col'][h] *= 1 + k * (hue - 1); print('his calves', own.round(3), 'and neck', nk.round(3), 'to', TONE)
 def rested(w, hands=None):
     """standing with his hands doing nothing"""
     hands = hands or RELAXED; T = by_angles(w, wearer().fingers(asked(w), hands), (hands['left']['forearm']['roll'], hands['right']['forearm']['roll'])); return dict(w, T=T, Q=posed(w['m'], w['BN'], T)), hands
 if __name__ == '__main__':
     import handskin; X, MHF, out = sys.argv[1:4]; hj = sys.argv[4] if len(sys.argv) > 4 else X + '/tommy_relaxed.json'; name = 'tommy'
-    w = shoulders(thicker(raised(pickle.load(open(X + '/unpainted.pkl', 'rb')), UPHIPS))); src = bake.ready(X, B.sources(X, MHF), B.SCAN); tone = handskin.body_tone(w['m'], w['Q'], src[3], w['BN']); print('his tone', np.round(tone, 3)); w, sf, fr = armed(w, MHF); w['hand']['shoulder'] = stood(w)['upperarm_l']; w, hd = rested(w)
+    w = shoulders(thicker(raised(pickle.load(open(X + '/unpainted.pkl', 'rb')), UPHIPS))); w = w if os.environ.get('PLAIN') else squarer(w); src = bake.ready(X, B.sources(X, MHF), B.SCAN); tone = TONE; warmed(w, src[3]); w, sf, fr = armed(w, MHF); w['hand']['shoulder'] = stood(w)['upperarm_l']; w, hd = rested(w)
     json.dump(dict(json.load(open(os.path.dirname(hj) + '/relaxed.json')) if os.path.exists(os.path.dirname(hj) + '/relaxed.json') else {}, **{'from': FROM}, **hd), open(hj, 'w'), indent=1)
     g = climb(UPHIPS); lift = lambda T_: [((c[0], c[1] + float(g(c[1])), c[2]), s, k) for c, s, k in T_ if abs(c[1] - 1.085) > 1e-6]; e = stood(w)['forearm_l'] - [0, w['Q'][:, 1].min(), 0]; bake.FLUSH, bake.PALE = lift(bake.FLUSH) + [((e[0], e[1] - .005, e[2] - .035), (.05, .045, .035), .85)], lift(bake.PALE)
     if os.environ.get('SHAPE'): pickle.dump(w, open(os.environ['SHAPE'], 'wb')); sys.exit()      # (only his shape, for a quick look: 15 s)
-    hs = handskin.Hands(w, sf); hs.body = tone; new = f'{X}/_{name}'; m, i = bake.paint(w['m'], w['Q'], src, new, hands=hs, tint=handskin.tint, tone=tone); w = dict(w, m=m); pickle.dump(w, open(new + '.pkl', 'wb')); glb.write(out + '.new', m, src[1], w['J'], w['PA'], w['T'], X, '_' + name); [os.replace(new + e_, f'{X}/{name}{e_}') for e_ in ('.png', '_n.png', '.pkl')]; os.replace(out + '.new', out)      # (all put in place at once: somebody may be reading the last one)
+    hs = handskin.Hands(w, sf, skin_=tone); hs.body = tone; new = f'{X}/_{name}'; m, i = bake.paint(w['m'], w['Q'], src, new, hands=hs, tone=tone); w = dict(w, m=m); pickle.dump(w, open(new + '.pkl', 'wb')); glb.write(out + '.new', m, src[1], w['J'], w['PA'], w['T'], X, '_' + name); [os.replace(new + e_, f'{X}/{name}{e_}') for e_ in ('.png', '_n.png', '.pkl')]; os.replace(out + '.new', out)      # (all put in place at once: somebody may be reading the last one)
     a = stood(w)
     print({k: round(100 * float(np.linalg.norm(a[p] - a[q])), 2) for k, p, q in (('upper', 'upperarm_l', 'forearm_l'), ('fore', 'forearm_l', 'hand_l'), ('wrist to middle knuckle', 'hand_l', 'middle_01_l'), ('hip up', 'thigh_l', 'thigh_l'))}, 'hips up', round(100 * float(a['thigh_l'][1] - w['Q'][:, 1].min()), 1), '| triangles', len(m['F']), 'a hand', int((m['tag'] == 'hand').sum() / 2), '| open edges', int((skin.edge_count(m['F'])[1] == 1).sum()), '| dots a metre', round(i['ppm']))

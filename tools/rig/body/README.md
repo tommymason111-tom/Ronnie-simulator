@@ -18,11 +18,13 @@ Below, `R` is `tools/rig/body` and `X` a work folder outside the repo. `MH` hold
 5. **The whole thing, 3 minutes:** the same without `SHAPE=`. Then `python3 R/person_sizes.py <who> X/<who>.pkl X/<who>.glb X/old_<who>.glb X X/<who>_sizes.jpg` and `checks.py close`.
 
 ## How broad (the owner, 31 December 2026)
-"Keep some broadness in the shoulders, but make it look natural." So: **across the shoulders over the sleeves, about half way between the original's width and what a plain natural body gives** (Lewis: original 65, plain 54.5, wanted 60 to 61 cm at 76 to 78% of his height, front and back alike). It comes from the frame and the muscle, never from puffed cloth. Two lines in `people_<who>.py`, metres, nothing else to touch:
-- `broader=.019`: bone. Each shoulder joint that much further out; chest and back spread to carry it. Arm length, hands, neck, waist and hips stay as they were. 1.5 to 2 cm for most (`person.py broader()`).
-- `fuller=(.009, .007, .008)`: muscle. The caps of the shoulders out, the upper back out, the line from neck to shoulder up. No joint moves (`person.py fuller()`).
+"Keep some broadness in the shoulders, but make it look natural." So: **across the shoulders over the sleeves, about half way between the original's width and what a plain natural body gives** (Lewis: original 65, plain 55, made 60 cm at 76 to 78% of his height, front and back alike). It comes from the frame and the muscle, never from puffed cloth. Two lines in `people_<who>.py`, metres, nothing else to touch:
+- `broader=.023`: bone. Each shoulder joint that much further out; chest and back spread to carry it. Arm length, hands, neck, waist and hips stay as they were. 1.5 to 2 cm for most (`person.py broader()`).
+- `fuller=(.010, .008, .008)`: muscle. The caps of the shoulders out, the upper back out, the line from neck to shoulder up. No joint moves (`person.py fuller()`).
 
-Build plain first and measure it dressed, then set these: each side gets `broader` plus about the first `fuller`. In their `wears_<who>.py` move `armhole` and `held` out by `broader` too, or the sleeve seam sits on the chest. Then check `hung` (whole arm unchanged), the armpit, the T-shirt's back and the arm swing. If it reads as padded or as a bodybuilder, take `fuller` down before `broader`.
+Build plain first and measure it dressed, then set these: each side gets `broader` plus about the first `fuller`. In their `wears_<who>.py` move `armhole`'s first number out by `broader` too, or the sleeve seam sits on the chest. A close top then needs its sides wider under the arms as well, or a gap shows between sleeve and ribs (`trousered.py`: `sides=(.014, 1.18, 1.36)`, 1.4 cm wider at the armpit running out to nothing near the waist). Then check `hung` (whole arm unchanged), the armpit, the T-shirt's back and the arm swing. If it reads as padded or as a bodybuilder, take `fuller` down before `broader`.
+
+Tommy was already as wide as his original but sloped: his are squarer rather than broad (`tommy.py SQUARER`: joints 1.1 cm out, 2.7 cm more in all, nothing below the armpits). His overshirt's seams go out with them (`loose.py WIDER`). `PLAIN=1` before `tommy.py`, `WIDER=0` before `dress.py`: him as he was first approved.
 
 ## What has to be true
 | Check | Limit |

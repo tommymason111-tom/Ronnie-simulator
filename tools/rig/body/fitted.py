@@ -39,7 +39,7 @@ def through(b, wa, C):
     print('upper arm, the shape before, cm round', out[1]); return dict(b, P=P)
 def shoe(rest, pic, C, q, sd):
     """one of their own shoes, cut off along its own top edge, turned in at the top and closed inside"""
-    c = rest['P'][rest['F']]; s = take(rest, ((c[:, :, 0] * q > .003) & (c[:, :, 1] < .17)).all(1)); s['tag'][:] = 'leg';
+    c = rest['P'][rest['F']]; s = take(rest, ((c[:, :, 0] * q > .003) & (c[:, :, 1] < C.get('shoe_upto', .17))).all(1)); s['tag'][:] = 'leg';
     c0 = V3(C['ankle'][0] * q, 0, C['ankle'][2]); an = lambda P: np.degrees(np.arctan2(P[:, 2] - c0[2], (P[:, 0] - c0[0]) * q)) % 360; th = np.arange(0, 360, 5.); ys = np.arange(.068, .150, .0015); top = np.zeros(len(th)); d = np.stack([np.cos(np.radians(th)) * q, 0 * th, np.sin(np.radians(th))], 1)
     # (where the shoe's white stops, going up, all round the ankle)
     up = np.array([seen(c0 + [0, y, 0], d, s, pic) for y in ys]); white = (up[:, :, 0] < 1.35 * up[:, :, 2]) & (up[:, :, 2] < 1.30 * up[:, :, 0])
@@ -57,7 +57,9 @@ def shoe(rest, pic, C, q, sd):
     for a, b in zip(rings[:-1], rings[1:]):
         for i in range(len(o)): j = (i + 1) % len(o); add += [[a[j], a[i], b[i]], [a[j], b[i], b[j]]]
     F2 = np.array(add); z = lambda s_, v: np.r_[s_, np.broadcast_to(v, (len(F2), 3, np.shape(v)[-1]))]; s = dict(P=np.r_[P, np.concatenate(new)], F=np.r_[F, F2], uv=z(s['uv'], pic.white), col=z(s['col'], C.get('shoe_inside', V3(.52, .52, .55))), W=None, tag=np.array(['shoe'] * (len(F) + len(F2)), object)); p = s['P'].copy(); p[:, 0] *= q
-    W = np.zeros((len(p), len(W2.BN))); toe = smooth((p[:, 2] - C['ball']) / .05); W[:, W2.AT['foot_' + sd]] = 1 - toe; W[:, W2.AT['toe_' + sd]] = toe; return dict(s, W=W), r[:, 1].min()
+    W = np.zeros((len(p), len(W2.BN))); toe = smooth((p[:, 2] - C['ball']) / .05); W[:, W2.AT['foot_' + sd]] = 1 - toe; W[:, W2.AT['toe_' + sd]] = toe
+    if 'sock_bend' in C: lo, hi = C['sock_bend']; t = smooth((p[:, 1] - lo) / (hi - lo)); W *= (1 - t)[:, None]; W[:, W2.AT['shin_' + sd]] += t      # (their own sock comes with the shoe: from the one height to the other it goes over from the foot to the shin)
+    return dict(s, W=W), r[:, 1].min()
 def taut(b, P, on, n, front=None):
     """cloth over it: drawn straight over every hollow (it only moves outwards), then evened"""
     F = b['F']; L = lap(len(P), F[(on > 0)[F].all(1)]); N = facing(b, P); p = P.copy()
@@ -132,7 +134,10 @@ def wear(b, Q, C, I):
     return np.minimum.reduce([np.maximum(-((Q - o) @ d) - C['neckline'], np.hypot(Q[:, 0] - o[0], Q[:, 2] - o[2]) - .078), y - C['hem'], (.40 - arm) * .10])
 def ordinary(C, src, log=print):
     """long trousers and loose clothes (people.py: long=True): an ordinary body of their height and build, whole, between their own head and neck and their own shoes; its own arms till the approved ones go on. Below the knee it wears a dark sock"""
-    hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); b['uv'][:] = pic.white; cx = C['cx']; nk = C['neck'] - [cx, 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt'])))
+    hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); b['uv'][:] = pic.white; cx = C['cx']
+    if 'legs_under' in C:      # (slimmer by this share, from the one height up to the other, about their own bones: nobody sees them, and tight leggings lie where the original's do)
+        k, lo, hi = C['legs_under']; p = b['P']; j = np.array([C['ankle'], C['knee'], C['hip']]); sx = np.sign(p[:, 0]); at = np.stack([np.interp(p[:, 1], j[:, 1], j[:, 0]) * sx, p[:, 1], np.interp(p[:, 1], j[:, 1], j[:, 2])], 1); g = (1 - k) * (1 - smooth((p[:, 1] - lo) / (hi - lo))) * (1 - b['W'][:, W2.ARMCOLS].sum(1)); b['P'] = p + (at - p) * g[:, None]
+    nk = C['neck'] - [cx, 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt'])))
     h = dict(hd, P=hd['P'] - [cx, 0, 0], W=np.where(np.arange(len(W2.BN)) == W2.AT['head'], 1., 0.) * np.ones((len(hd['P']), 1))); t = smooth(((h['P'] - nk) @ nd) / .05)[:, None]; h['W'] = h['W'] * t + (1 - t) * np.eye(len(W2.BN))[W2.AT['neck']]
     curls = []
     if C.get('curls'): h, hair = W2.hanging(h, nk, nd, log); curls = [hair]
