@@ -14,5 +14,7 @@ RONNIE = dict(who='ronnie', name='RONNIE', height=1.80,
     tone=V3(.556, .268, .177), new_calves=True, fine=.009,      # (his own hands' colour in his picture: the nearest to his face)
     windows=(('l', (30, 330, 0, 195)), ('r', (45, 340, 0, 182)), ('r', (45, 330, 118, 300))),      # (his calves' clean patches, laid flat: the skin's fine detail comes off them)
     trunks=(.052, .150), belly=.012, grain=.0135,
-    arm=dict(up=.2815, fore=.2345, hand=1.04, palm=.945, long=.93, round=((.64, None), (.95, 30.6), (1.05, 30.6), (1.15, 30.5), (1.40, 27.6), (1.70, 21.6), (1.85, 19.3), (1.95, 18.6), (2.05, 18.5), (2.20, 17.9), (2.40, 18.1), (2.65, 19.3), (2.90, 20.7))))
+    broader=.020,      # (his original's shoulder joint is 22.1 cm from the middle, some of it bunched sleeve: 20.2 here)
+    arm=dict(up=.261, fore=.217,      # (47.8 in all, the original's own: with arms hung alike its fingertips are 77 to 79 cm up)
+         hand=1.04, palm=.945, long=.93, round=((.64, None), (.95, 30.6), (1.05, 30.6), (1.15, 30.5), (1.40, 27.6), (1.70, 21.6), (1.85, 19.3), (1.95, 18.6), (2.05, 18.5), (2.20, 17.9), (2.40, 18.1), (2.65, 19.3), (2.90, 20.7))))
 PEOPLE = dict(tommy=TOMMY, ronnie=RONNIE)
