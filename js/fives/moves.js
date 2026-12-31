@@ -1,4 +1,4 @@
-// KICK ABOUT: REAL PEOPLE'S MOVEMENT (docs/fives.md, How they move). assets/fives/moves.bin is a few minutes of real people running, stopping, cutting,
+// KICK ABOUT: REAL PEOPLE'S MOVEMENT (docs/kickabout/moves.md). assets/fives/moves.bin is a few minutes of real people running, stopping, cutting,
 // side-stepping, backing off and kicking a ball (the CMU motion capture set, free to use; tools/fives/moves.py makes it), all in leg lengths and turns.
 //   - the pick (motion matching): several times a second each player's feet, hips and next 0.7 s of path are held against every moment there is, both ways
 //     round, and they carry on from whichever fits best. What it leaves behind dies away over a tenth of a second or so, so nothing pops
@@ -73,7 +73,7 @@ export class Moves extends Gait {
     this.hit = { on: 0, i: 0, t: 0, x: 0, y: 0, z: 0, how: 0, len: 0, w: 0, off: 9, dx: 0, dz: 1, out: 0.16, cx: 0, cy: 0, cz: 0, miss: 0 }; this.force = 0; this.co = { on: false, bob: 0, q: new Float32Array(9) }; this.dropBase = 0;
   }
   // the run's going again from however they are (the feet as f.x, f.y, f.z say, the hips at bob): the next frame's from there
-  from(bob, F, was) { const co = this.co; co.on = true; co.bob = bob; for (let j = 0; j < 8; j++) co.q[j] = was ? was[j] : 0; co.q[8] = was ? 1 : 0; for (let i = 0; i < 2; i++) { const l = this.lk[i], f = F[i]; l.cx = f.x; l.cy = f.y; l.cz = f.z; l.cp = clamp(f.pitch || 0, -0.5, 1.2); l.cyaw = f.yaw; } this.seen = false; }
+  from(bob, F, was, sw = 0, sh = 0, vb = 0) { const co = this.co; co.on = true; co.bob = bob; co.sw = sw; co.sh = sh; co.vb = vb; for (let j = 0; j < 8; j++) co.q[j] = was ? was[j] : 0; co.q[8] = was ? 1 : 0; for (let i = 0; i < 2; i++) { const l = this.lk[i], f = F[i]; l.cx = f.x; l.cy = f.y; l.cz = f.z; l.cp = clamp(f.pitch || 0, -0.5, 1.2); l.cyaw = f.yaw; } this.seen = false; }
   lift(ft) { const l = this.lk[ft.side > 0 ? 0 : 1]; if (l.on) this.let(l); ft.stance = false; }
   let(l) { l.on = false; l.st = 0; }
 
@@ -87,7 +87,7 @@ export class Moves extends Gait {
   costOf(i, m, top) { const L = LIB, F = L.F, o = (m ? i + L.n : i) * ND; let s = (L.low[i] ? (this.low > 0 ? 0 : 2.4) : this.low > 0 ? 4 : 0) + (L.low[i] !== this.wasLow && !this.low === !this.wasLow ? 0.9 : 0); for (let j = 8; j < ND; j++) { const d = F[o + j] - Q[j]; s += d * d; } if (s > top) return s; for (let j = 0; j < 8; j++) { const d = F[o + j] - Q[j]; s += d * d; } return s; }
   pick() {
     const L = LIB, n = L.n, cur = this.ci >= 0 ? L.clips[this.ci].at + (this.fr | 0) : -1, end = this.ci >= 0 && this.fr > L.clips[this.ci].len - 3; let best = -1, bm = 0, bd = 1e9, cc = 1e9; if (cur >= 0 && !end && L.clips[this.ci].tag !== 'k') cc = this.costOf(cur, this.mir, 1e9);
-    for (let m = 0; m < 2; m++) for (let i = m; i < n; i += 3) { if (!L.ok[i]) continue; const d = this.costOf(i, m, bd * 1.25); if (d < bd) { bd = d; best = i; bm = m; } }
+    for (let m = 0; m < 2; m++) for (let i = m; i < n; i += 4) { if (!L.ok[i]) continue; const d = this.costOf(i, m, bd * 1.25); if (d < bd) { bd = d; best = i; bm = m; } }
     if (best < 0) return; for (let i = max(0, best - 2), e = min(n - 1, best + 2), c0 = L.clip[best]; i <= e; i++) if (L.ok[i] && L.clip[i] === c0) { const d = this.costOf(i, bm, bd); if (d < bd) { bd = d; best = i; } }
     this.cost = min(cc, bd); if (bd > (cur >= 0 && !L.low[cur] === this.low > 0 ? cc * 0.95 : cc * (this.age < 0.18 ? 0.45 : 0.72) - 0.12)) return; const c = L.clip[best], f = best - L.clips[c].at; if (c === this.ci && bm === this.mir && abs(f - this.fr) < 5) return; this.jump(c, f, bm);
   }
@@ -112,14 +112,14 @@ export class Moves extends Gait {
     // how fast it's played and how long the strides are, so the feet go over the ground at just the speed they're going
     const vd = hypot(S1[VEL], S1[VEL + 1]) * this.L, q = v > 0.35 && vd > 0.35 ? clamp(v / vd, 0.45, 2) : 1, st = this.o.st * (1 - 0.12 * this.heavy), k = dt > 0 ? 1 - exp(-dt / 0.09) : 1; if (this.force <= 0) { const rt = clamp(q ** 0.45 / (v > 1 ? st : 1), 0.75, 1.35); this.rate += (rt - this.rate) * k; }
     this.stride += (clamp(q / max(0.4, this.rate), 0.5, 1.5) - this.stride) * k; { const a = v > 0.8 && vd > 0.8 ? clamp(wrap(atan2(this.vx, this.vz) - yaw - atan2(S1[VEL], S1[VEL + 1])), -0.7, 0.7) : 0; this.dir += (a - this.dir) * k; }
-    this.fr += dt * c.fps * this.rate; if (this.force > 0) { this.force -= dt; if (this.force <= 0) this.next = 0; } const done = this.fr >= c.len - 2; if (done || (this.force <= 0 && this.next <= 0)) { this.query(yaw); this.pick(); this.next = v < 0.2 ? 0.22 : 0.1; if (done && this.fr >= LIB.clips[this.ci].len - 2) this.fr = LIB.clips[this.ci].len - 2; }
+    this.fr += dt * c.fps * this.rate; if (this.force > 0) { this.force -= dt; if (this.force <= 0) this.next = 0; } const done = this.fr >= c.len - 2; if (done || (this.force <= 0 && this.next <= 0)) { this.query(yaw); this.pick(); this.next = v < 0.2 ? 0.24 : 0.12; if (done && this.fr >= LIB.clips[this.ci].len - 2) this.fr = LIB.clips[this.ci].len - 2; }
     sample(this.ci, this.fr, this.mir, S1);
     // (what's left of how they were: critically damped, halved every HL seconds)
     const o = this.off, ov = this.offv, d = 1.3863 / HL, e = exp(-d * dt); for (let j = 0; j < OFF; j++) { const j0 = o[j], j1 = ov[j] + d * j0; o[j] = (j0 + j1 * dt) * e; ov[j] = (ov[j] - j1 * dt * d) * e; const was = y[j]; y[j] = S1[j] + o[j]; if (dt > 0) this.pv[j] = this.has ? (y[j] - was) / dt : 0; }
     for (let j = OFF; j < W; j++) y[j] = S1[j]; this.has = true; this.feetOn(dt, yaw);
   }
   pick2(yaw, co) { for (let j = 0; j < 8; j++) Q[j] = 0; this.has = false; if (this.next > 0) this.next = 0; const y = this.y; if (!co) { y[HIP + 1] = 0.97; } this.query(yaw); this.ci = -1; this.pick(); sample(this.ci, this.fr, this.mir, this.y); sample(this.ci, this.fr, this.mir, S1); this.off.fill(0); this.offv.fill(0); this.next = 0.12; this.has = true;
-    if (co) { const len = this.L, s = sin(yaw), c = cos(yaw), H = this.leg[0].hip.y, an = this.leg[0].ank.y; this.off[HIP + 1] = (co.bob + H - an) / len - this.y[HIP + 1]; for (let i = 0; i < 2; i++) { const l = this.lk[i], p = FT[i], sd = i ? -1 : 1, x = (l.cx - this.r.root.x) / len, z = (l.cz - this.r.root.z) / len; this.off[p] = x * c - z * s - sd * this.hipx / len - this.y[p]; this.off[p + 1] = x * s + z * c - this.y[p + 1]; this.off[p + 2] = max(0, (l.cy - 0.02 - an) / len) - this.y[p + 2]; this.off[p + 3] = l.cp - this.y[p + 3]; this.off[p + 4] = clamp(wrap(l.cyaw - yaw), -1, 1) - this.y[p + 4]; } if (co.q[8]) for (let q = 0; q < 8; q += 4) { let d = 0; for (let j = q; j < q + 4; j++) d += co.q[j] * this.y[j]; for (let j = q; j < q + 4; j++) this.off[j] = (d < 0 ? -1 : 1) * co.q[j] - this.y[j]; } for (let j = 0; j < OFF; j++) this.y[j] += this.off[j]; } }
+    if (co) { const len = this.L, s = sin(yaw), c = cos(yaw), H = this.leg[0].hip.y, an = this.leg[0].ank.y; this.off[HIP + 1] = (co.bob + H - an) / len - this.y[HIP + 1]; this.off[HIP] = co.sw / len / (1 + this.heavy) - this.y[HIP]; this.off[HIP + 2] = co.sh / len - this.y[HIP + 2]; this.offv[HIP + 1] = clamp(co.vb / len, -2.5, 1.5); for (let i = 0; i < 2; i++) { const l = this.lk[i], p = FT[i], sd = i ? -1 : 1, x = (l.cx - this.r.root.x) / len, z = (l.cz - this.r.root.z) / len; this.off[p] = x * c - z * s - sd * this.hipx / len - this.y[p]; this.off[p + 1] = x * s + z * c - this.y[p + 1]; this.off[p + 2] = max(0, (l.cy - 0.02 - an) / len) - this.y[p + 2]; this.off[p + 3] = l.cp - this.y[p + 3]; this.off[p + 4] = clamp(wrap(l.cyaw - yaw), -1, 1) - this.y[p + 4]; } if (co.q[8]) for (let q = 0; q < 8; q += 4) { let d = 0; for (let j = q; j < q + 4; j++) d += co.q[j] * this.y[j]; for (let j = q; j < q + 4; j++) this.off[j] = (d < 0 ? -1 : 1) * co.q[j] - this.y[j]; } for (let j = 0; j < OFF; j++) this.y[j] += this.off[j]; } }
 
   // ---- the feet: where each would be flat on the pitch (wx, wz), how far off it (h) and how it's tipped (p). Down: held to the spot it came down on
   feetOn(dt, yaw) {
@@ -131,7 +131,7 @@ export class Moves extends Gait {
       if (l.on) { const lim = busy ? 0.8 : v < 0.5 ? 0.1 : 0.42, tw = abs(wrap(l.yaw - yaw - fy)); if (!down) { this.let(l); this.keep(l, dx, dz, yaw + fy); l.hl = clamp(this.till(i) * 0.24, 0.045, 0.1); } else if (((l.again && !busy) || far > lim * len || tw > (v < 0.5 ? 0.45 : 0.9)) && !other.st && (v > 0.5 || other.on)) { this.let(l); this.keep(l, dx, dz, yaw + fy); l.st = l.sd = v < 0.5 ? 0.26 : 0.2; l.up = v < 0.5 ? 0.035 : 0.05; l.again = 0; } }
       if (l.st > 0) { l.st -= dt; if (l.st <= 0) { l.st = 0; } }
       if (!l.on) { // (what's left of where it was held dies away as it swings; put in a step, over the length of it)
-        const d = 1.3863 / (l.sd > 0 && l.st > 0 ? l.sd * 0.28 : l.hl || FHL), e = exp(-d * dt), g = (o, u) => { const k = u + d * o; _rk.x = (o + k * dt) * e; _rk.y = (u - k * dt * d) * e; }; g(l.ox, l.vx); l.ox = _rk.x; l.vx = _rk.y; g(l.oz, l.vz); l.oz = _rk.x; l.vz = _rk.y; l.oy *= e;
+        const d = 1.3863 / (l.sd > 0 && l.st > 0 ? l.sd * 0.28 : l.hl || FHL), e = exp(-d * dt), kx = l.vx + d * l.ox, kz = l.vz + d * l.oz; l.ox = (l.ox + kx * dt) * e; l.vx = (l.vx - kx * dt * d) * e; l.oz = (l.oz + kz * dt) * e; l.vz = (l.vz - kz * dt * d) * e; l.oy *= e;
         l.wx = X0 + l.ox; l.wz = Z0 + l.oz; l.wy = yaw + fy + l.oy; l.h = max(0, y[p + 2]) * len; if (l.st > 0) l.h = max(l.h, l.up * this.kH * sin(PI * (1 - l.st / l.sd)));
         if (down && !l.st && l.h < 0.03 * len) { l.on = true; l.x = l.wx; l.z = l.wz; l.yaw = l.wy; }
       }
