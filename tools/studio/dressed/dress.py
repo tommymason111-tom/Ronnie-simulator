@@ -260,10 +260,14 @@ def follow_shirt(man, Q, m, x, w, lap=.55, chest=1.22):      # (lap: how much it
     a = man.W[man.one][:, man.arms].sum(1); up = ease((x[:, 1] - chest) / .10)[:, None]; body_ = near_share(man, Q, x, a < .5); body_[:, man.arms] *= .6; L = [i for q in man.legs.values() for i in q]; body_[:, L] = 0; body_ /= body_.sum(1, keepdims=True); W = height_share(man, x[:, 1]) * (1 - up) + body_ * up; s = near_share(man, Q, x, a > .5); t = w[:, None]; l = lap * ease((.96 - x[:, 1]) / .10) * (1 - w); q = ease((x[:, 0] + .05) / .10); W *= 1 - l[:, None]; W[:, man.at['thigh_l']] += l * q; W[:, man.at['thigh_r']] += l * (1 - q); W = W * (1 - t) + s * t; A = around(m['F'], len(x)); r = rim(m['F'], len(x))
     for _ in range(25): W = W + .5 * (A @ W - W)
     return W
-def follow_shorts(man, Q, m, x):
+def follow_shorts(man, Q, m, x, shin=0.):
     a = man.W[man.one][:, man.arms].sum(1); W = near_share(man, Q, x, a < .2, 16, .03); A = around(m['F'], len(x)); T = height_share(man, x[:, 1]); u = ease((x[:, 1] - .86) / .05)[:, None]; W[:, man.arms] = 0; W /= W.sum(1, keepdims=True); W = W * (1 - u) + T * u
     for _ in range(40): W = W + .5 * (A @ W - W)
-    for sd in '_l_r'.split('_')[1:]: W[:, man.at['thigh_' + sd]] += W[:, man.at['shin_' + sd]]; W[:, man.at['shin_' + sd]] = 0
+    if shin:      # (a hem as low as his knee: near it the cloth goes as the skin under it does, by this much of what the shin does there)
+        V = near_share(man, Q, x, a < .2, 10, .012); V[:, man.arms] = 0; V /= V.sum(1, keepdims=True); K = np.mean([Q[man.one][man.W[man.one][:, man.at['shin_' + sd]] > .9, 1].max() for sd in 'lr']); f = ease((K + .13 - x[:, 1]) / .08)[:, None]
+        for _ in range(6): V = V + .5 * (A @ V - V)
+        W = W * (1 - f) + V * f
+    for sd in 'lr': W[:, man.at['thigh_' + sd]] += (1 - shin) * W[:, man.at['shin_' + sd]]; W[:, man.at['shin_' + sd]] *= shin
     return W      # (they end above his knee, so they go with his thighs alone: what's above a bending knee and goes with the shin swings the other way, into his leg)
 def four(W): i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w /= w.sum(1, keepdims=True); o = np.zeros_like(W); np.put_along_axis(o, i, w, 1); return o
 def wider(x):

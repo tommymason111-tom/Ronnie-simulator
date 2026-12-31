@@ -66,9 +66,9 @@ def move(d, need, say=print):
     """each cloth moved out, smoothly, by the most anything under it ever comes through it"""
     for k, o in d['out'].items():
         n = need[k]; g = n.copy(); A = around(o['F'], len(g))
-        for _ in range(10): g = np.maximum(n, .5 * g + .5 * (A @ g))
-        for _ in range(4): g = .5 * g + .5 * (A @ g)
-        f = o['F'][~np.isin(o['tag'], ['hem', 'button'])]; N = skin.normals(o['B'], f); of = o.get('of', np.arange(len(g))); o['B'] = o['B'] + (N * g[:, None])[of]; o['out_by'] += g[of]; say('  %s let out: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (k, (n > .0003).sum(), 1000 * n.max(), 1000 * o['out_by'].max()))
+        for _ in range(10 * o.get('spread', 1)): g = np.maximum(n, .5 * g + .5 * (A @ g))      # (spread: more for a cloth of smaller triangles)
+        for _ in range(4 * o.get('spread', 1)): g = .5 * g + .5 * (A @ g)
+        f = o['F'][~np.isin(o['tag'], ['hem', 'button'])]; N = skin.normals(o['B'], f); N = N if 'spread' not in o else [N := unit(N + A @ N) for _ in range(12)][-1]; of = o.get('of', np.arange(len(g))); o['B'] = o['B'] + (N * g[:, None])[of]; o['out_by'] += g[of]; say('  %s let out: %d points through or too near, by up to %.1f mm; moved up to %.1f mm in all' % (k, (n > .0003).sum(), 1000 * n.max(), 1000 * o['out_by'].max()))
 def told(T, say=print): [say('  %-36s %6.1f mm (%s, %d points past 1 mm)' % (n, 1000 * v, m, c) if v > -9 else '  %-36s never near it' % n) for n, (v, m, c) in T.items()]
 # ---------------------------------------------------------------- the file
 def cloth_painted(g, B, man, shown, out):
