@@ -390,8 +390,8 @@ def height_share(man, y):
     J = man.J; st = lambda a, w: ease((y - J[a][1] + w) / (2 * w)); a, c, d = st('spine_01', .07), st('spine_02', .075), st('chest', .09); W = np.zeros((len(y), len(man.names))); W[:, man.at['hips']] = 1 - a; W[:, man.at['spine_01']] = a - np.minimum(a, c); W[:, man.at['spine_02']] = np.minimum(a, c) - np.minimum(c, d); W[:, man.at['chest']] = np.minimum(c, d); return W
 def near_share(man, Q, x, on, k=10, soft=.015):
     q = Q[man.one]; W = man.W[man.one]; i = np.where(on)[0]; d, j = cKDTree(q[i]).query(x, k=k); g = 1 / (d + soft) ** 2; g /= g.sum(1, keepdims=True); return (W[i][j] * g[..., None]).sum(1)
-def follow_shirt(man, Q, m, x, w, say=0):
-    a = man.W[man.one][:, man.arms].sum(1); up = ease((x[:, 1] - 1.22) / .10)[:, None]; body_ = near_share(man, Q, x, a < .5); body_[:, man.arms] *= .6; L = [i for q in man.legs.values() for i in q]; body_[:, L] = 0; body_ /= body_.sum(1, keepdims=True); W = height_share(man, x[:, 1]) * (1 - up) + body_ * up; s = near_share(man, Q, x, a > .5); t = w[:, None]; W = W * (1 - t) + s * t; A = around(m['F'], len(x)); r = rim(m['F'], len(x))
+def follow_shirt(man, Q, m, x, w, lap=.55):      # (lap: how much its hem, that lies on his thighs, goes with them)
+    a = man.W[man.one][:, man.arms].sum(1); up = ease((x[:, 1] - 1.22) / .10)[:, None]; body_ = near_share(man, Q, x, a < .5); body_[:, man.arms] *= .6; L = [i for q in man.legs.values() for i in q]; body_[:, L] = 0; body_ /= body_.sum(1, keepdims=True); W = height_share(man, x[:, 1]) * (1 - up) + body_ * up; s = near_share(man, Q, x, a > .5); t = w[:, None]; l = lap * ease((.96 - x[:, 1]) / .10) * (1 - w); q = ease((x[:, 0] + .05) / .10); W *= 1 - l[:, None]; W[:, man.at['thigh_l']] += l * q; W[:, man.at['thigh_r']] += l * (1 - q); W = W * (1 - t) + s * t; A = around(m['F'], len(x)); r = rim(m['F'], len(x))
     for _ in range(25): W = W + .5 * (A @ W - W)
     return W
 def follow_shorts(man, Q, m, x):
