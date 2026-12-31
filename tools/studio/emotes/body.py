@@ -1,4 +1,4 @@
-# TOMMY'S NEW BODY AS THE GAME WANTS HIS BODY: python3 body.py <body.glb> <out folder>
+# A NEW BODY AS THE GAME WANTS A BODY: python3 body.py <body.glb, or the dressed one (its clothes come too)> <out folder>
 # The game's emotes, holds and joint limits run on a stand-in made here from the new body (stood with his arms straight out, as the
 # game's people are made; its bones in the game's order; the game's own remade hands' joints put where this body's are): <out>/game.glb. What's
 # filmed is the new body itself, moved by that one's bones: <out>/body.glb (his knees through walk/knees.py), and <out>/body.json has
@@ -14,27 +14,27 @@ def between(a, b):
 def about(p, R, to=None): M = np.eye(4); M[:3, :3] = R; M[:3, 3] = (p if to is None else to) - R @ p; return M
 def head(path):
     b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), b[28 + n:]
-def attr(g, B, name):
-    a = g['accessors'][g['meshes'][0]['primitives'][0]['attributes'][name]]; v = g['bufferViews'][a['bufferView']]; dt = {5121: '<u1', 5123: '<u2', 5126: '<f4'}[a['componentType']]; k = {'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+def attr(g, B, name, pr=None):
+    a = g['accessors'][(pr or g['meshes'][0]['primitives'][0])['attributes'][name]]; v = g['bufferViews'][a['bufferView']]; dt = {5121: '<u1', 5123: '<u2', 5126: '<f4'}[a['componentType']]; k = {'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
     return np.frombuffer(B, dt, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k).astype(float)
 def similar(A, B):
     """the turn, size and place that bring points A nearest B"""
     a, b = A.mean(0), B.mean(0); U, S, V = np.linalg.svd((A - a).T @ (B - b)); d = np.diag([1, 1, np.sign(np.linalg.det(V.T @ U.T))]); R = V.T @ d @ U.T; s = (S * np.diag(d)).sum() / ((A - a) ** 2).sum(); return R, s, b - s * R @ a
 DIG = ('thumb', 'index', 'middle', 'ring', 'little')
 
-def spine(path):
+def spine(path, m=0, q=0):
     """his trunk's skin shared out between hips, spine and chest by height alone, evenly: as made, the breastbone and the chest either side of it were on different bones at one height, and parted when he bent"""
-    b = bytearray(open(path, 'rb').read()); g, B = head(path); at = 28 + struct.unpack('<I', b[12:16])[0]; prim = g['meshes'][0]['primitives'][0]['attributes']; names = [g['nodes'][i]['name'] for i in g['skins'][0]['joints']]; Jo, W, P = attr(g, B, 'JOINTS_0').astype(int), attr(g, B, 'WEIGHTS_0'), attr(g, B, 'POSITION'); W /= W.sum(1, keepdims=True)
+    b = bytearray(open(path, 'rb').read()); g, B = head(path); at = 28 + struct.unpack('<I', b[12:16])[0]; pr = g['meshes'][m]['primitives'][q]; prim = pr['attributes']; names = [g['nodes'][i]['name'] for i in g['skins'][0]['joints']]; Jo, W, P = attr(g, B, 'JOINTS_0', pr).astype(int), attr(g, B, 'WEIGHTS_0', pr), attr(g, B, 'POSITION', pr); W /= W.sum(1, keepdims=True)
     J = load(path)['J']; T = [names.index(k) for k in ('hips', 'spine_01', 'spine_02', 'chest')]; full = np.zeros((len(P), len(names))); np.add.at(full, (np.arange(len(P))[:, None], Jo), W); share = full[:, T].sum(1); st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); y = P[:, 1]; a, c, d = (st(J[k][1] - w, J[k][1] + w, y) for k, w in (('spine_01', .07), ('spine_02', .075), ('chest', .09)))
     full[:, T] = share[:, None] * np.stack([1 - a, a - np.minimum(a, c), np.minimum(a, c) - np.minimum(c, d), np.minimum(c, d)], 1); I = np.argsort(-full, 1)[:, :4]; w = np.take_along_axis(full, I, 1); w /= w.sum(1, keepdims=True)
     for k, v in (('JOINTS_0', I), ('WEIGHTS_0', w)):
         c = g['accessors'][prim[k]]; bv = g['bufferViews'][c['bufferView']]; t = {5121: '<u1', 5123: '<u2', 5126: '<f4'}[c['componentType']]; v = v if k == 'JOINTS_0' or t == '<f4' else np.round(v * (255 if t == '<u1' else 65535)); r = v.astype(t).tobytes(); o = at + bv.get('byteOffset', 0) + c.get('byteOffset', 0); assert bv.get('byteStride', 0) in (0, len(r) // len(v)); b[o:o + len(r)] = r
     open(path, 'wb').write(b)
 
-def shoulders(path, times=60, far=.2):
+def shoulders(path, m=0, q=0, times=60, far=.2):
     """the skin round each shoulder shared out evenly between chest, collarbone and arm: as made it jumped by up to a quarter between points 6 mm apart, a ledge down his side and a nick on top with his arms up. Five bones meet there and a point has room for four: the fifth's share comes off all of them, so none is cut off short"""
-    b = bytearray(open(path, 'rb').read()); g, B = head(path); at = 28 + struct.unpack('<I', b[12:16])[0]; pr = g['meshes'][0]['primitives'][0]; prim = pr['attributes']; names = [g['nodes'][i]['name'] for i in g['skins'][0]['joints']]
-    Jo, W, P = attr(g, B, 'JOINTS_0').astype(int), attr(g, B, 'WEIGHTS_0'), attr(g, B, 'POSITION'); W /= W.sum(1, keepdims=True); J = load(path)['J']; full = np.zeros((len(P), len(names))); np.add.at(full, (np.arange(len(P))[:, None], Jo), W)
+    b = bytearray(open(path, 'rb').read()); g, B = head(path); at = 28 + struct.unpack('<I', b[12:16])[0]; pr = g['meshes'][m]['primitives'][q]; prim = pr['attributes']; names = [g['nodes'][i]['name'] for i in g['skins'][0]['joints']]
+    Jo, W, P = attr(g, B, 'JOINTS_0', pr).astype(int), attr(g, B, 'WEIGHTS_0', pr), attr(g, B, 'POSITION', pr); W /= W.sum(1, keepdims=True); J = load(path)['J']; full = np.zeros((len(P), len(names))); np.add.at(full, (np.arange(len(P))[:, None], Jo), W)
     c = g['accessors'][pr['indices']]; v = g['bufferViews'][c['bufferView']]; F = np.frombuffer(bytes(B), {5123: '<u2', 5125: '<u4'}[c['componentType']], c['count'], v.get('byteOffset', 0) + c.get('byteOffset', 0)).reshape(-1, 3)
     _, one, inv = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); V, X = P[one], full[one]; E = np.unique(np.sort(inv[np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])], 1), axis=0); E = E[E[:, 0] != E[:, 1]]
     from scipy.sparse import coo_matrix, diags; A = coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(len(V),) * 2).tocsr(); A = diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
@@ -60,8 +60,21 @@ def trunks(path):
     c = g['accessors'][pr['indices']]; c.update(bufferView=put(F.astype('<u4').tobytes()), byteOffset=0, componentType=5125); o = io.BytesIO(); Image.fromarray(A).save(o, 'JPEG', quality=94, subsampling=0); im.update(bufferView=put(o.getvalue()), mimeType='image/jpeg'); B.extend(b'\0' * (-len(B) % 4)); g['buffers'][0]['byteLength'] = len(B); j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
     open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(B)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(B), b'BIN\0') + bytes(B)); print(f'trunks: {int(on.sum())} triangles of the seam on clean cloth ({A[y, x].tolist()}, the cloth round them {want.astype(int).tolist()}, {deep.max():.0f} dots clear all round)')
 
+def frame_of(G, fr, S, s, JT, P, Jo, W, names):
+    """a hand's joints, hinges and lines, all this body's own (the fitted ones were up to 2 cm out, on the little finger, and tore it as it closed): each finger's hinge is square to the loose curl it was made with, its tip the end of its skin"""
+    j = lambda k: np.array(JT[k + '_' + s]); w = j('hand'); al = unit(j('middle_01') - w); ac = j('index_01') - j('little_01'); ac = unit(ac - al * (ac @ al)); pm = np.cross(al, ac); pm *= np.sign(pm @ np.array(fr['palm'])); fr.update(wrist=w.tolist(), along=al.tolist(), across=ac.tolist(), palm=pm.tolist(), knuckle=j('middle_01').tolist())
+    for d in DIG:
+        p = [j(f'{d}_0{q}') for q in (1, 2, 3)]; i = names.index(f'{d}_03_{s}'); V = P[((Jo == i) * W).sum(1) > .8]; e = unit(p[2] - p[1]); r = (V - p[2]) @ e; tip = V[r > r.max() - .006].mean(0); u = [unit(p[1] - p[0]), e, unit(tip - p[2])]; fx = unit(np.cross(u[0], u[1]) + np.cross(u[1], u[2])); f = G[d]; f.update(dict(zip(('cmc', 'mcp', 'ip') if d == 'thumb' else ('mcp', 'pip', 'dip'), (q.tolist() for q in p))), tip=tip.tolist(), fx=fx.tolist(), d=u[0].tolist())
+        f['r'] = float(np.median(np.linalg.norm(np.cross(V - p[2], u[2]), axis=1)))
+        if d == 'thumb': f['pad'] = unit(np.cross(fx, u[2])).tolist()
+        if 'L' in f: f['L'] = float(sum(np.linalg.norm(b_ - a_) for a_, b_ in zip(p, [*p[1:], tip])))
+def relaxed(g, T, s):
+    """his hand at rest, as the file has it (the relaxed hand the owner approved): each digit's three turns [x, y, z, w], as the game keeps them"""
+    from scipy.spatial.transform import Rotation as Ro; loc = lambda k: Ro.from_quat(g['still'][k]); own = lambda k: Ro.identity() if k.startswith('hand_') else own(g['par'][k]) * loc(k); H = Ro.from_matrix(T['hand_' + s][:3, :3]); o = []
+    for d in DIG: c = [H * own(f'{d}_0{q}_{s}') * H.inv() for q in (1, 2, 3)]; o.append([c[0].as_quat().tolist(), (c[0].inv() * c[1]).as_quat().tolist(), (c[1].inv() * c[2]).as_quat().tolist()])
+    return o
 def main(src, out):
-    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); spine(out + '/body.glb'); shoulders(out + '/body.glb'); trunks(out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']
+    os.makedirs(out, exist_ok=True); knees.fix(src, out + '/body.glb'); M = head(out + '/body.glb')[0]['meshes']; [f(out + '/body.glb', m, q) for m, x in enumerate(M) for q in range(len(x['primitives'])) for f in ((spine, shoulders) if m == 0 else (spine,))]; len(M) > 1 or trunks(out + '/body.glb'); g = load(out + '/body.glb'); hg, B = head(out + '/body.glb'); J = g['J']; N = attr(hg, B, 'NORMAL'); UV = attr(hg, B, 'TEXCOORD_0'); P, Jo, W = g['P'], g['Jo'], g['W'] / g['W'].sum(1, keepdims=True); names = g['names']
     old, _ = head(ROOT + '/assets/squad/tommy_rig.glb'); rig0 = next(n for n in old['nodes'] if n.get('extras', {}).get('rig'))['extras']['rig']; b0 = {b['name']: b for b in rig0['bones']}
     # ---- arms straight out
     T = {k: np.eye(4) for k in names}; JT = dict(J)
@@ -72,7 +85,7 @@ def main(src, out):
             r = k[:-2]
             if r in ('upperarm', 'upperarm_twist'): T[k] = about(sh, Ru)
             elif r in ('forearm', 'forearm_twist'): T[k] = about(el, Rf, e2)
-            elif r == 'hand' or r.split('_')[0] in DIG: T[k] = about(wr, Rf, w2)
+            elif r == 'hand' or r.split('_')[0] in DIG: T[k] = about(wr, between(Rf @ (J['middle_01_' + s] - wr), x) @ Rf, w2)      # (and the hand in line with the forearm: the body's made with it drooping 20 degrees at the wrist, and hung that much bent)
             else: continue
             JT[k] = (T[k] @ np.r_[J[k], 1])[:3]
     A = np.array([T[k] for k in names]); H = np.c_[P, np.ones(len(P))]; PT = np.einsum('vk,vkij,vj->vi', W, A[Jo], H)[:, :3]; NT = np.einsum('vk,vkij,vj->vi', W, A[Jo][..., :3, :3], N); NT /= np.linalg.norm(NT, axis=1, keepdims=True) + 1e-9
@@ -93,7 +106,8 @@ def main(src, out):
         pt = lambda v: (k * R @ np.array(v) + t).tolist(); dr = lambda v: (R @ np.array(v)).tolist(); print(f'hand {S}: {k:.3f} times the size, {1000 * off:.1f} mm off at most, turned {np.degrees(np.arccos((np.trace(R) - 1) / 2)):.1f} degrees')
         def dig(f): return {c: (pt(v) if c in ('cmc', 'mcp', 'pip', 'dip', 'ip', 'tip') else dr(v) if isinstance(v, list) and len(v) == 3 else v * k if isinstance(v, (int, float)) and c in ('r', 'len', 'w', 'L') else v) for c, v in f.items()}
         fr0 = json.load(open(HERE + '/hand_frame.json'))[S]; fr = {c: (pt(v) if c in ('wrist', 'knuckle') else dr(v) if isinstance(v, list) else v * k if c == 'HL' else v) for c, v in fr0.items()}; fr['wrist'] = JT['hand_' + s].tolist()
-        J2[S] = dict(j, fingers={d: dig(F[d]) for d in DIG[1:]}, thumb=dig(j['thumb']), HL=j['HL'] * k, half=[at[f'{d}_j{q}_{s}'] for d in DIG for q in (1, 2, 3)], v=[n0, n0 + nl] if S == 'L' else [n0 + nl, len(P)]); tip[S] = J2[S]['fingers']['middle']['tip']
+        G = {d: dig(F[d]) for d in DIG}; frame_of(G, fr, S, s, JT, PT, Jo, W, names)
+        J2[S] = dict(j, relax=relaxed(g, T, s), fingers={d: G[d] for d in DIG[1:]}, thumb=G['thumb'], HL=j['HL'] * k, half=[at[f'{d}_j{q}_{s}'] for d in DIG for q in (1, 2, 3)], v=[n0, n0 + nl] if S == 'L' else [n0 + nl, len(P)]); tip[S] = J2[S]['fingers']['middle']['tip']
         HA[S] = dict(S=S, frame=fr, fingers=J2[S]['fingers'], thumb=J2[S]['thumb'], roles={f'{d}{q}': at[f'{d}_0{q + 1}_{s}'] for d in DIG for q in range(3)}, hand=at['hand_' + s], stats={})
     # ---- the stand-in's file
     m = {names.index(k): at[k] for k in names}; J1 = np.vectorize(m.get)(Jo)[seq].astype(np.uint8); W1 = np.round(W[seq] * 255).astype(int); W1[np.arange(len(W1)), W1.argmax(1)] += 255 - W1.sum(1); F1 = inv[g['F']]
@@ -116,4 +130,5 @@ def main(src, out):
              materials=[dict(name='tommy', doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicFactor=0, roughnessFactor=.85))], textures=[dict(source=0)], images=[dict(bufferView=len(views) - 1, mimeType='image/jpeg')], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))]); G['scenes'][0]['nodes'] = list(range(0, len(bones) + 1))
     js = json.dumps(G).encode(); js += b' ' * (-len(js) % 4); open(out + '/game.glb', 'wb').write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(buf)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(buf), 0x004E4942) + buf)
     json.dump(dict(src=os.path.abspath(src), bind=bind, names=names, turn={k: T[k][:3].round(7).ravel().tolist() for k in names}, J={k: up(v) for k, v in J.items()}, hands=J2, found=HA, n0=n0, sc=up(J['clavicle_l'])), open(out + '/body.json', 'w')); print(f"{len(P)} points, {len(bones)} bones; hips {hip[1]:.3f} m, knees {kn[1]:.3f}, shoulders {L('upperarm')[1]:.3f}; {out}/game.glb {os.path.getsize(out + '/game.glb') / 1e6:.1f} MB")
-if __name__ == '__main__': main(*sys.argv[1:3])
+if __name__ == '__main__':
+    main(*sys.argv[1:3]); import subprocess; subprocess.run([sys.executable, HERE + '/fist.py', sys.argv[2]], check=True)      # (and his hands' shapes: open, at rest, shut)
