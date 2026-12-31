@@ -159,7 +159,7 @@ The walking video in his clothes: "No I said his proportions should be like his 
 
 "Make video now" (Tommy) and "Also work on Ronnie and Chloe too, and then videos too for them" (31 December, midday)
 - The standing picture isn't waited for any more: straight to Tommy's walking video.
-- [ ] Ronnie: body at his original's sizes, his own clothes, walking video.
+- [x] Ronnie: body at his original's sizes, his own clothes, walking video (sent 31 December 13:41 UTC: waiting for the word).
 - [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture).
 
 "Make the hands look naturally coming out from the wrist, they looked a bit big otherwise, and show me all fingers bending and their bend limits too, they shouldn't cross over weirdly or go into eachother" (31 December)
