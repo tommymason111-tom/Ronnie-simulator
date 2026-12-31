@@ -17,6 +17,14 @@ Nothing here is in the game: the owner decides from the film. Everything is turn
 - `python3 walk/everyone.py <recordings> --limits=...`: the same movements on all sixteen people's own lengths.
 - `python3 walk/film.py plan ...`, `node walk/stage.mjs <job>` for each job, `film.py cut ...`; `stand.py` for the standing sheet; `measure.py` for before, now and the real person; `thigh.py <out>` for how near each hand comes to the body in every picture (3 minutes), `soles.py <out>` for the shoes on the floor.
 
+## Him in his own clothes, walking (`dressed/`)
+
+Pictures and film only: nothing here is in the game. `bash dressed/make.sh <body .pkl> <out> <recordings> <relaxed hands .json> [still|film] [his picture in the game now]` makes `<name>_dressed.glb`, a still sheet and the film (`<name>_walk_dressed.mp4`): about 9 minutes, no step over one. `LOCK=` names another browser lock.
+
+- **The original model is the judge of his size** (the owner, 31 December): `dress.py`'s `SHAPE`, `TEE` and `OLD` are the outline of `assets/tommy.glb` with its arms down, and `CUFF` where its sleeves end. To check: draw both at one scale from the front, side and back and compare their widths.
+- `prepare.py` body `.pkl` -> `.glb`; `dress.py` puts the clothes on (`cloth.py` settles cloth); `../walk/make.py` makes the walk with his arms kept off the cloth (6 mm into it is allowed: cloth gives); `finish.py` lets the cloth out where he'd come through it on the walk, measures it and writes the model (`let.sh` in steps); `film.py` + `film.sh` film it.
+- The shorts end above his knee, so they follow his thighs only. A hem below the knee would need some of the shin.
+
 ## His emotes on his new body (`emotes/`)
 
 `bash emotes/make.sh <body.glb> <out folder> [emote ...]`: the eight emotes filmed (`tommy_emotes.mp4`) and the sheet (`poses.jpg`), from any body with the same bones. The game's own page runs them (its emotes, props, holds and joint rules) on a stand-in made from that body, and the body itself is drawn on the stand-in's bones; nothing in the game changes, the files are swapped in that page only (`room.mjs`).

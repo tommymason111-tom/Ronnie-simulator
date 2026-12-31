@@ -21,7 +21,7 @@ def out(c, s, a):
     q = 1 if s == 'L' else -1; Z = Ro.from_rotvec(np.outer(np.radians(np.broadcast_to(a, len(c['hip']))) * q, FW)).as_matrix()
     for k in ('uArm', 'lArm'): c[k + s] = np.einsum('nij,nj->ni', Z, c[k + s])
 def clear(g, p, C, I, gap=.004, hands=None, say=print):
-    A = parts(g); base = {}
+    A = parts(g); base = {}; gap = -.006 if g.get('cloth') else gap      # (cloth gives a little under an arm that hangs against it)
     for k in ('stand', 'start', 'stop', 'walk'):
         c = C[k]; n = len(c['hip']); f = np.arange(0, n, {'stand': 24, 'walk': 3}.get(k, 4)); f = f[(f >= 60) & (f <= 127)] if k == 'walk' else f; tot = {s: np.zeros(n) for s in 'LR'}
         for it in range(3):

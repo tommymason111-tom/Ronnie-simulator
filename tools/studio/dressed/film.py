@@ -7,10 +7,10 @@ i0 = next(i for i, f in enumerate(film) if f[0] == 'walk'); mz = sum(z for (_, _
 VIEWS = [('front', 'from the front', range(40, len(film) - 14, 2)), ('side', 'from the side', range(0, 2 * N + 20, 2)), ('q', 'three quarters', range(0, 2 * N + 12, 2)), ('back', 'from behind', range(0, 2 * N + 20, 2))]; TITLE = 'TOMMY WALKING, HIS OWN CLOTHES'
 def shot(kind, i):
     o = dict(name=f'{kind}_{i:04d}', w=W, h=H - TOP)
-    if kind == 'front': k, j, dx, dz, b = film[i]; x, _, z = hips[i]; ze = hips[-1][2]; return dict(o, cam=[.8, 1.2, .72 * z + .28 * ze + 5.3], at=[x * .5, .90 - .01 * z / ze, z], fov=23.5, body=[f'{WK}/{k}.f32', j, dx, dz, b], lit=[x, 0, z])
+    if kind == 'front': k, j, dx, dz, b = film[i]; x, _, z = hips[i]; ze = hips[-1][2]; return dict(o, cam=[.8, 1.2, .88 * z + .12 * ze + 5.3], at=[x * .5, .88, z], fov=21.2, body=[f'{WK}/{k}.f32', j, dx, dz, b], lit=[x, 0, z])
     j = i % N; g = i // N * st; z = mz + g + (j - (N - 1) / 2) / N * st; body = [f'{WK}/walk.f32', j, 0, g, 0]
-    if kind == 'side': z0 = mz + (N + 10 - (N - 1) / 2) / N * st; c = z0 + (z - z0) * .74; return dict(o, cam=[5.2, 1.0, c], at=[0, .87, c], fov=25, body=body, lit=[0, 0, z])
-    return dict(o, **dict(q=dict(cam=[3.1, 1.25, z + 3.5], at=[0, .88, z], fov=26), back=dict(cam=[-1.1, 1.3, z - 4.7], at=[0, .88, z], fov=26))[kind], body=body, lit=[0, 0, z])
+    if kind == 'side': z0 = mz + (N + 10 - (N - 1) / 2) / N * st; c = z0 + (z - z0) * .90; return dict(o, cam=[5.2, 1.0, c], at=[0, .87, c], fov=21.6, body=body, lit=[0, 0, z])
+    return dict(o, **dict(q=dict(cam=[3.1, 1.25, z + 3.5], at=[0, .87, z], fov=24.0), back=dict(cam=[-1.1, 1.3, z - 4.7], at=[0, .87, z], fov=23.2))[kind], body=body, lit=[0, 0, z])
 if do == 'plan':
     os.makedirs(X + '/jobs', exist_ok=True); [os.remove(f) for f in glob.glob(X + '/jobs/*')]; n = 0; one = sys.argv[4].split(',') if len(sys.argv) > 4 else None
     for a, (kind, _, r) in enumerate(VIEWS):
