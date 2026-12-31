@@ -222,3 +222,9 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - [ ] Picture, then the walking video.
 - "This model clothes seem the best", "So use this" (that picture's clothes): the picture with them on the new body, sleeves flat, sent about 18:55 UTC. [x] Walking film sent about 19:58 UTC. [x] Second film sent about 20:35 (the shorts came through the T-shirt's hem as a leg lifted: put right). [ ] The owner's word on it.
 - Aidan's walking film sent about 19:03 UTC (7 of 16 filmed). Aidan W's and Dylan's about 19:58 Oliver's and Harry's about 20:20 (12 of 16). Pictures right and films coming: Ben, Ethan. Still to make: Alfie, Joe. `tools/rig/body/under.py` (`claude/emotes`): last step on every finished model, skin under the clothes left out so nothing comes through.
+
+## Fingers by height, everybody (31 December, about 21:00 UTC)
+- [x] Everybody finished so far has a middle finger of 5.10% of their height and a palm of 5.5% at most (Tommy 4.7% / 4.1%, from his own original). Before-and-now picture of eight people's hands sent about 21:00.
+- The first `fingers.py` left the LEFT palm behind when a palm was shortened: a crack across the left knuckles (Connor, Noah, Aidan W badly; Aidan, Harry, Lewis slightly), so it can be seen in films sent before 21:00. Mended on `claude/bodies-b` 2fc148052 and `claude/emotes` ce728b8b4: it now stops if the two hands don't match.
+- The finished model of each person is `<who>_dressed_f.glb` (Tommy, Ben: `<who>_dressed.glb`), then `under.py`. The walking films of the first eight show the older, longer fingers.
+- [ ] The four emotes filmed again on these hands, everybody. [ ] Alfie, Joe.
