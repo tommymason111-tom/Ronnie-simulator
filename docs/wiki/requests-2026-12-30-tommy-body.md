@@ -160,7 +160,9 @@ The walking video in his clothes: "No I said his proportions should be like his 
 "Make video now" (Tommy) and "Also work on Ronnie and Chloe too, and then videos too for them" (31 December, midday)
 - The standing picture isn't waited for any more: straight to Tommy's walking video.
 - [x] Ronnie: body at his original's sizes, his own clothes, walking video (sent 31 December 13:41 UTC: waiting for the word).
-- [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture).
+- [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture). Body and skin done and sent (31 December 14:00 UTC); clothes and video being made.
+- Tommy's video again with his shirt mended, sent 13:52 UTC.
+- The other 13: `tools/rig/body/README.md` (on `claude/tommy-hands`) has the steps and checks; not started until the owner has said yes to Tommy and Ronnie.
 
 "Make the hands look naturally coming out from the wrist, they looked a bit big otherwise, and show me all fingers bending and their bend limits too, they shouldn't cross over weirdly or go into eachother" (31 December)
 - [x] The wrist runs into the hand as one smooth line, the whole hand 15.3 cm long as the original's (it was 15.9), the knuckle hinges under the knuckles (they were about 1 cm too far forward): `tools/rig/body/hands.py`, for everybody.
