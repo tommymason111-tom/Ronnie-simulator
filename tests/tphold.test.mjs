@@ -16,7 +16,7 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await startGame(p, { place: 'garden', mode: 'snd' });
-    const r = await p.evaluate(async () => {
+    const r = await p.evaluate(async () => { const { handPoint: HP } = await import('./js/anatomy.js');
       RS.renderer.setAnimationLoop(null); const s = RS.director.snd, T = RS.THREE; s.startT = 0;
       for (let i = 0; i < 200 && s.phase !== 'live'; i++) { RS.sim(1 / 30); if (s.phase === 'buy') { s.closePicker && s.closePicker(); s.H.ends = s.clock; } }
       for (let k = 0; k < 160; k++) { const all = [...s.puppets.values()]; if (all.length && all.every(a => a.c.rag.mesh && a.c.rag.bones)) break; await new Promise(res => setTimeout(res, 250)); RS.sim(1 / 60, 1 / 60); }
@@ -34,14 +34,14 @@ export default async function () {
       av.first = true; for (let i = 0; i < 30; i++) RS.sim(1 / 60, 1 / 60);
       const bone = (n) => rag.bones[rag.list.indexOf(rag.parts[n])];
       const ptOf = (n, pt) => { const bn = bone(n); return pt.clone().sub(rag.parts[n].def.center).applyQuaternion(bn.quaternion).add(bn.position); };
-      const palm = (S) => { const d = rag.parts['lArm' + S].def, kH = rag.height / 1.68, len = d.a.distanceTo(d.b), L2 = Math.max(0.12, len - 0.085 * kH); return ptOf('lArm' + S, d.b.clone().sub(d.a).multiplyScalar(L2 / len).add(d.a)); };
+      const palm = (S) => HP(rag, 'lArm' + S, rag.handC['lArm' + S]), off = (d, mm) => Math.max(0, d * 1000 - mm * rag.height / 1.68);      // (the middle of the palm, on the hand as it's drawn: round what it holds, so that far off the middle of it)
       const out = { walk: [], left: [], right: [], turn: 0, sprint: 0, frames: 0 }; let prev = null;
       for (let fi = 0; fi < 264; fi++) {
         RS.sim(1 / 60, 1 / 60); tt += 1 / 60; const gm = s.rGuns.get(id); if (!gm || !gm.visible) { prev = null; continue; } out.frames++;
         gm.updateMatrixWorld(true); const cb = bone('chest'), CI = new T.Matrix4().compose(cb.position, cb.quaternion, new T.Vector3(1, 1, 1)).invert();
         const rel = CI.multiply(gm.matrixWorld), gp = new T.Vector3().setFromMatrixPosition(rel);
         if (tt > 0.6 && tt < 1.5 && prev) out.walk.push(gp.distanceTo(prev) * 1000); prev = gp;
-        if (av.gunHold && tt > 0.6 && tt < 1.5) { if (av.gunHold.L) out.left.push(palm('L').distanceTo(av.gunHold.L) * 1000); const gn = gm.getObjectByName('grip_R'); out.right.push(palm('R').distanceTo(gn ? gn.getWorldPosition(new T.Vector3()) : gm.localToWorld(new T.Vector3(0, -0.03, 0.02))) * 1000); }
+        if (av.gunHold && tt > 0.6 && tt < 1.5) { if (av.gunHold.L) out.left.push(off(palm('L').distanceTo(av.gunHold.L), 50)); const gn = gm.getObjectByName('grip_R'); out.right.push(off(palm('R').distanceTo(gn ? gn.getWorldPosition(new T.Vector3()) : gm.localToWorld(new T.Vector3(0, -0.03, 0.02))), 36)); }
         // the gun's way against the chest's (the shoulders' line turned a quarter), flat
         const sL = ptOf('uArmL', rag.parts.uArmL.def.a), sR = ptOf('uArmR', rag.parts.uArmR.def.a), cf = sL.sub(sR).cross(new T.Vector3(0, 1, 0)).setY(0).normalize();
         const gf = new T.Vector3(0, 0, -1).transformDirection(gm.matrixWorld).setY(0).normalize(), deg = Math.acos(Math.max(-1, Math.min(1, cf.dot(gf)))) * 57.3;
