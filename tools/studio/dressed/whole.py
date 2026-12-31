@@ -185,10 +185,10 @@ def placed(P, X, F, p):
     f, b, _, _ = nearest(P, F, p); return (X[F[f]] * b[..., None]).sum(1)
 DARK = [38., 44., 54.]
 def dress_whole(body, who, stands):
-    w = WEARS[who]; man = Man(body); o = Original(stands); pic = Picture(ROOT + '/' + w['glb']); lab = cut(o, pic, w['kind'], w.get('least', 220)); flat = man.stand(); off = np.mean([o.J[k] - flat[man.at[k], :, 3] for k in ('thigh_l', 'head')], 0) * [0, 0, 1] + V3(0, 0, w.get('back', 0));
+    w = WEARS[who]; man = Man(body); o = Original(stands); pic = Picture(ROOT + '/' + w['glb']); lab = cut(o, pic, w['kind'], w.get('least', 220)); flat = man.stand(); off = np.mean([o.J[k] - flat[man.at[k], :, 3] for k in ('thigh_l', 'head')], 0) * [0, 0, 1] + V3(w.get('cx', 0), 0, w.get('back', 0));
     if 'only' in w: l = skin.pieces(len(o.M), o.F)[o.F[:, 0]]; lab = np.where(l == l[np.argmin(np.abs(o.M[o.F].mean(1) - w['only']).sum(1))], lab, 0)
     print('the original stands %.1f cm further forward: moved back' % (100 * off[2])); at = {k: v - off for k, v in o.J.items()}
-    M = man.like(at, arms=w['arms']); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); q = Q[man.one]; nq = skin.normals(q, man.Fw); a = man.W[man.one][:, man.arms].sum(1); all_ = mesh(o.Q - off, o.F, o.uv); piece = {k: dict(take(all_, lab == i), made=o.M[np.unique(o.F[lab == i])]) for k, i in w['pieces'].items()}; out = {}; one = lambda n: np.ones(n, bool)
+    M = man.stand(w['arms']) if w.get('own_legs') else man.like(at, arms=w['arms']); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); q = Q[man.one]; nq = skin.normals(q, man.Fw); a = man.W[man.one][:, man.arms].sum(1); all_ = mesh(o.Q - off, o.F, o.uv); piece = {k: dict(take(all_, lab == i), made=o.M[np.unique(o.F[lab == i])]) for k, i in w['pieces'].items()}; out = {}; one = lambda n: np.ones(n, bool)
     for k, m in piece.items(): print(k, len(m['F']), 'triangles; its edges:', [(len(r), (m['P'][r].mean(0)).round(2).tolist()) for r in edges_of(m['F'], len(m['P']))])
     if w.get('how'): from importlib import import_module as im; return man, M, Q, folk, im(w['how']).dress(w, piece, dict(all_, made=o.M), o.JM, man, M, Q, folk, pic, q, nq)
     # the shorts
