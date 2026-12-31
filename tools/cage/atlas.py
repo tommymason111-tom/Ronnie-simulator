@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""THE CAGE's pictures: assets/cage/atlas.webp (1024: the sponsors' boards, the hut's signs, what things are made of) and
-assets/cage/turf.webp (512: the 3G, and it repeats). Then tools/cage/build.mjs. Needs Pillow and numpy.  python3 tools/cage/atlas.py"""
+"""THE CAGE's pictures: assets/cage/atlas.webp (1024 x 1536: the sponsors' boards, the hut's signs, what things are made of) and
+assets/cage/turf.webp (512: the grass from above, and it repeats; how tall each bit is in how light it is). Then tools/cage/build.mjs. Needs Pillow and numpy.  python3 tools/cage/atlas.py"""
 import json, math, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
@@ -122,6 +122,30 @@ def boards():
         def heart(x, y, r, c): d.ellipse((x - r, y - r, x, y), fill=c); d.ellipse((x, y - r, x + r, y), fill=c); d.polygon([(x - r * 0.95, y - r * 0.3), (x + r * 0.95, y - r * 0.3), (x, y + r)], fill=c)
         heart(50 * S, 62 * S, 34 * S, (255, 255, 255)); heart(76 * S, 78 * S, 24 * S, (150, 14, 60)); say(d, 'HARRY & CO.', 'round', 116, 10, 400, 66, (255, 255, 255), align='l', shadow=(120, 10, 50)); say(d, 'DATING ADVICE. NO REFUNDS.', 'bold', 118, 78, 496, 104, (255, 230, 238))
     b((232, 50, 104), harry)
+    # the six who hadn't one (31 Dec 2026: a bigger pitch)
+    def chloe(d, im):
+        d.rectangle((0, 0, 512 * S, 9 * S), fill=(255, 150, 60)); d.rectangle((0, 119 * S, 512 * S, 128 * S), fill=(255, 150, 60)); say(d, 'CHLOE COUNTS', 'black', 16, 16, 350, 74, (255, 255, 255), align='l'); say(d, 'THAT PIE? 540. THE CHIPS? DON\'T.', 'bold', 18, 84, 496, 108, (255, 214, 170), align='l')
+        for i in range(3): d.rounded_rectangle(((372 + i * 44) * S, 24 * S, (410 + i * 44) * S, 72 * S), 5 * S, fill=(12, 40, 44)); say(d, '999'[i], 'black', 378 + i * 44, 30, 404 + i * 44, 66, (255, 90, 60))
+    b((14, 118, 122), chloe)
+    def connor(d, im):
+        for i, c in enumerate([(22, 155, 98), (246, 246, 240), (255, 136, 62)]): d.polygon([((i * 34 - 20) * S, 128 * S), ((i * 34 + 14) * S, 128 * S), ((i * 34 + 46) * S, 0), ((i * 34 + 12) * S, 0)], fill=c)
+        say(d, "CONNOR'S JIG SCHOOL", 'round', 146, 10, 500, 70, (22, 100, 60)); say(d, 'ARMS STILL. FEET LETHAL.', 'bold', 150, 80, 494, 106, (220, 100, 30))
+    b((246, 244, 232), connor)
+    def ethan(d, im):
+        w, h = im.size; X = np.linspace(0, 1, w)[None, :, None]; a = (np.array([14, 30, 110]) * (1 - X) + np.array([30, 120, 235]) * X) * np.ones((h, 1, 1)); im.paste(Image.fromarray(a.astype('uint8'))); d = ImageDraw.Draw(im)
+        say(d, "ETHAN'S RAGE ROOM", 'blacki', 14, 12, 498, 72, (255, 255, 255), shadow=(6, 12, 60)); say(d, 'BRING YOUR OWN CONTROLLER. YOU\'LL NEED A SPARE.', 'bold', 18, 84, 494, 106, (150, 230, 255))
+    b((14, 30, 110), ethan)
+    def oliver(d, im):
+        d.rounded_rectangle((16 * S, 22 * S, 128 * S, 70 * S), 9 * S, fill=(230, 24, 50)); d.ellipse((28 * S, 40 * S, 41 * S, 53 * S), fill=(255, 255, 255)); say(d, 'LIVE', 'black', 48, 30, 120, 62, (255, 255, 255)); say(d, 'OLIVER IS FILMING THIS', 'black', 142, 16, 500, 72, (255, 255, 255)); say(d, '3 WATCHING. TWO OF THEM ARE HIM.', 'bold', 18, 84, 494, 108, (200, 200, 214))
+    b((22, 18, 30), oliver)
+    def alfie(d, im):
+        d.arc((22 * S, 18 * S, 122 * S, 200 * S), 180, 360, fill=(255, 236, 214), width=15 * S); x, y = 72 * S, 102 * S; d.ellipse((x - 15 * S, y - 15 * S, x + 15 * S, y + 15 * S), fill=(255, 255, 255)); d.regular_polygon((x, y, 6 * S), 5, fill=(20, 20, 20))
+        say(d, "ALFIE'S NUTMEGS", 'black', 142, 12, 500, 70, (255, 226, 60), shadow=(60, 20, 0)); say(d, 'SHUT YOUR LEGS. TOO LATE.', 'bold', 146, 80, 496, 106, (255, 255, 255))
+    b((158, 70, 22), alfie)
+    def aidanw(d, im):
+        d.rectangle((26 * S, 46 * S, 102 * S, 82 * S), fill=(255, 255, 255)); d.rectangle((46 * S, 26 * S, 82 * S, 102 * S), fill=(255, 255, 255)); d.rectangle((30 * S, 50 * S, 98 * S, 78 * S), fill=(30, 140, 90)); d.rectangle((50 * S, 30 * S, 78 * S, 98 * S), fill=(30, 140, 90))
+        say(d, "AIDAN W. KNEE CLINIC", 'round', 124, 12, 500, 68, (20, 70, 130)); say(d, "THE KNEE'S FINE. THE KNEE'S NOT FINE.", 'bold', 128, 80, 498, 104, (214, 40, 48))
+    b((226, 238, 244), aidanw)
     return L
 
 # ---------------------------------------------------------------- what things are made of
@@ -167,12 +191,12 @@ def door(): im = planks((60, 88, 110), 5, 128, 96, up=False).rotate(90, expand=T
 def sign(w, h, bg, f, dirt=0.5):
     im = new(w, h, bg); d = ImageDraw.Draw(im); f(d); n = noise(*im.size, 40); return lay(mul(im, 0.88 + 0.16 * n), (70, 64, 48), np.clip((noise(*im.size, 26) - 0.62) * 4, 0, 1) * dirt)
 
-R = {}; sheet = Image.new('RGB', (1024 * S, 1024 * S), (128, 128, 128))
+R = {}; HS = 1536; sheet = Image.new('RGB', (1024 * S, HS * S), (128, 128, 128))
 def put(name, im, x, y):
-    w, h = im.size[0] // S, im.size[1] // S; assert x + w <= 1024 and y + h <= 1024, name
+    w, h = im.size[0] // S, im.size[1] // S; assert x + w <= 1024 and y + h <= HS, name
     for o, (a, b, c, e) in R.items(): assert x >= a + c or a >= x + w or y >= b + e or b >= y + h, (name, o)
     sheet.paste(im, (x * S, y * S)); R[name] = [x, y, w, h]
-for i, im in enumerate(boards()): put('b%d' % i, im, (i % 2) * 512, (i // 2) * 128)
+for i, im in enumerate(boards()): put('b%d' % i, im, (i % 2) * 512, (i if i < 10 else i + 6) // 2 * 128)
 def hut(d):
     d.rectangle((6 * S, 6 * S, 506 * S, 90 * S), outline=(246, 214, 120), width=3 * S); say(d, 'THE HALF-TIME TEA HUT', 'serif', 18, 12, 494, 58, (255, 236, 180), shadow=(40, 6, 8)); say(d, 'CASH ONLY. NO CARDS, RED OR YELLOW.', 'bold', 24, 64, 488, 82, (246, 214, 120))
 put('hutsign', sign(512, 96, (120, 22, 26), hut, 0.2), 0, 640)
@@ -191,7 +215,7 @@ put('gate', sign(128, 96, (250, 204, 40), gate, 0.5), 160, 928)
 put('window', window(), 288, 800); put('lamps', lamps(), 288, 928); put('door', door(), 416, 800); put('plain', plain(), 416, 928)
 put('planks', planks((92, 104, 78), 3), 512, 640); put('timber', planks((214, 206, 190), 8, gap=0.5), 640, 640); put('corr', corr((150, 158, 160)), 768, 640); put('brick', brick(), 896, 640)
 put('concrete', concrete(), 512, 768); put('paint', paint(), 640, 768); put('shelf', shelf(), 768, 768)
-def cage(d): say(d, 'THE CAGE', 'black', 10, 6, 246, 42, (255, 212, 0), shadow=(0, 0, 0)); say(d, 'CANVEY ISLAND SIX A SIDE (OR 7, IF RONNIE STANDS SIDEWAYS)', 'bold', 8, 47, 248, 57, (240, 240, 240))
+def cage(d): say(d, 'THE CAGE', 'black', 10, 6, 246, 42, (255, 212, 0), shadow=(0, 0, 0)); say(d, 'CANVEY ISLAND SIX-A-SIDE (SEVEN, IF RONNIE STANDS SIDEWAYS)', 'bold', 8, 47, 248, 57, (240, 240, 240))
 put('cage', sign(256, 64, (22, 26, 34), cage, 0.25), 512, 896)
 def rules(d): say(d, 'NO DOGS. NO GLASS. NO SULKING.', 'black', 8, 8, 248, 26, (255, 255, 255)); say(d, 'LOST BALLS: ASK THE ESTUARY', 'bold', 14, 36, 242, 54, (190, 230, 255))
 put('rules', sign(256, 64, (26, 84, 140), rules, 0.4), 512, 960)
@@ -199,25 +223,37 @@ def bin_(d): d.rectangle((0, 0, 128 * S, 36 * S), fill=(236, 190, 20)); say(d, '
 put('sinbin', sign(128, 128, (244, 242, 232), bin_, 0.4), 768, 896)
 def kiosk(d): say(d, 'LUCKY', 'blacki', 14, 10, 114, 34, (255, 240, 120)); say(d, 'NUMBER 5', 'blacki', 10, 40, 118, 66, (255, 255, 255)); say(d, 'half-time raffle', 'semi', 14, 76, 114, 92, (255, 255, 255)); say(d, 'PRIZE: A PIE', 'black', 12, 98, 116, 116, (255, 240, 120))
 put('raffle', sign(128, 128, (40, 120, 70), kiosk, 0.4), 896, 896)
-sheet.resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, 'atlas.webp'), quality=88, method=6)
+# ---- the stands' own: the sign along the main stand's roof, seats, banners, the backs of the terraces (31 Dec 2026)
+def fascia(d): d.rectangle((0, 0, 1024 * S, 5 * S), fill=(255, 212, 0)); d.rectangle((0, 59 * S, 1024 * S, 64 * S), fill=(255, 212, 0)); say(d, 'THE CAGE', 'black', 330, 9, 694, 56, (255, 255, 255)); say(d, 'UP THE CAGE', 'bold', 40, 20, 260, 44, (255, 212, 0)); say(d, 'DOWN THE PUB', 'bold', 764, 20, 984, 44, (255, 212, 0))
+put('fascia', sign(1024, 64, (20, 44, 92), fascia, 0.18), 0, 1408)
+def seats():
+    """a row of tip-up seats from in front, four across: it repeats"""
+    im = new(128, 64, (34, 38, 46)); d = ImageDraw.Draw(im)
+    for i in range(4): x = i * 32; c = (24, 74, 160); d.rounded_rectangle(((x + 3) * S, 4 * S, (x + 29) * S, 40 * S), 5 * S, fill=c, outline=(12, 40, 96), width=S); d.rounded_rectangle(((x + 6) * S, 7 * S, (x + 26) * S, 13 * S), 3 * S, fill=(62, 118, 210)); d.rounded_rectangle(((x + 3) * S, 40 * S, (x + 29) * S, 52 * S), 3 * S, fill=(18, 56, 124)); d.rectangle(((x + 14) * S, 52 * S, (x + 18) * S, 64 * S), fill=(70, 74, 80))
+    return mul(im, 0.86 + 0.2 * noise(*im.size, 24))
+put('seats', seats(), 0, 1472); put('steps', mul(new(128, 64, (142, 140, 132)), np.repeat(np.concatenate([np.full(10, 1.35), np.linspace(1.0, 0.7, 64 * S - 10)])[:, None], 128 * S, 1) * (0.8 + 0.34 * noise(128 * S, 64 * S, 30))), 128, 1472)
+def ban(a, b, bg, fg, k='black'): return lambda d: (say(d, a, k, 8, 6, 184, 34, fg), say(d, b, 'bold', 10, 40, 182, 57, fg))
+for i, (a, b, bg, fg) in enumerate([("RONNIE'S BARMY ARMY", 'WE FOLLOW HIM. SLOWLY.', (250, 206, 40), (150, 20, 26)), ('ONE MORE PINT', 'AWAY DAYS DEPT.', (18, 58, 40), (236, 214, 130)), ("IAN'S LEFT FOOT", "IT'S ON THE WRONG LEG", (240, 240, 236), (22, 96, 150)), ('ESTUARY END', 'BRING A COAT', (176, 24, 30), (255, 255, 255))]): put('ban%d' % i, sign(192, 64, bg, ban(a, b, bg, fg), 0.25), 256 + i * 192, 1472)
+sheet.resize((1024, HS), Image.LANCZOS).save(os.path.join(OUT, 'atlas.webp'), quality=88, method=6)
 json.dump(R, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'atlas.json'), 'w'))
 
-# ---------------------------------------------------------------- the 3G: plastic grass lying every way, black rubber in between. It repeats
+# ---------------------------------------------------------------- the grass, from above: blades lying all ways over the soil, lit at the tips. It repeats
 def turf(N=512, K=2):
-    n = N * K; im = Image.new('RGB', (n, n), (26, 32, 18)); d = ImageDraw.Draw(im)
+    n = N * K; im = Image.new('RGB', (n, n), (34, 38, 16)); d = ImageDraw.Draw(im)
     def every(x, y, r, f):
         for ox in ((0, n) if x < r else (0, -n) if x > n - r else (0,)):
             for oy in ((0, n) if y < r else (0, -n) if y > n - r else (0,)): f(x + ox, y + oy)
-    def crumb(k, lo, hi):
-        for _ in range(k): c = random.randint(lo, hi); s = random.uniform(1.0, 2.4); every(random.uniform(0, n), random.uniform(0, n), 6, lambda x, y: d.ellipse((x - s, y - s, x + s, y + s), fill=(c, c, c + 2)))
-    crumb(26000, 8, 44); B = 34000
+    B = 30000
     for i in range(B):
-        t = i / B; x, y = random.uniform(0, n), random.uniform(0, n); a = random.gauss(-math.pi / 2, 0.95) + (math.pi if random.random() < 0.3 else 0); l = random.uniform(12, 30); b = a + random.gauss(0, 0.5); g = 0.5 + 0.62 * t + random.gauss(0, 0.1); h = random.random()
-        c = (52, 98, 30) if h < 0.55 else (72, 110, 36) if h < 0.82 else (34, 82, 38) if h < 0.95 else (128, 136, 72); c = tuple(int(max(0, min(255, v * g))) for v in c); w = random.choice([2, 2, 3])
-        every(x, y, 40, lambda x, y: (d.line((x, y, x + math.cos(a) * l * 0.5, y + math.sin(a) * l * 0.5, x + math.cos(a) * l * 0.5 + math.cos(b) * l * 0.5, y + math.sin(a) * l * 0.5 + math.sin(b) * l * 0.5), fill=c, width=w)))
-    crumb(5200, 14, 52); a = np.asarray(im.resize((N, N), Image.LANCZOS), float)
+        t = i / B; x, y = random.uniform(0, n), random.uniform(0, n); a = random.uniform(0, 2 * math.pi); l = random.uniform(16, 40) * (0.7 + 0.5 * t); b = a + random.gauss(0, 0.55); g = 0.42 + 0.72 * t + random.gauss(0, 0.09); h = random.random()
+        c = (74, 112, 36) if h < 0.5 else (92, 124, 42) if h < 0.8 else (54, 98, 36) if h < 0.95 else (138, 138, 78); w = random.choice([3, 3, 4, 5]) if t < 0.7 else random.choice([2, 3, 4])
+        def blade(x, y):
+            x1, y1 = x + math.cos(a) * l * 0.55, y + math.sin(a) * l * 0.55; x2, y2 = x1 + math.cos(b) * l * 0.45, y1 + math.sin(b) * l * 0.45
+            d.line((x, y, x1, y1), fill=tuple(int(min(255, v * g * 0.82)) for v in c), width=w); d.line((x1, y1, x2, y2), fill=tuple(int(min(255, v * g * 1.12)) for v in c), width=max(1, w - 1))
+        every(x, y, 60, blade)
+    a = np.asarray(im.resize((N, N), Image.LANCZOS), float)
     # (no big light or dark patches: they'd show as a pattern when it repeats)
-    f = np.fft.fftfreq(N) * N; q = np.exp(-(f[:, None] ** 2 + f[None] ** 2) / (2 * 5.0 ** 2)); L = a.mean(2); low = np.real(np.fft.ifft2(np.fft.fft2(L) * q)); a *= (L.mean() / low)[..., None]
+    f = np.fft.fftfreq(N) * N; q = np.exp(-(f[:, None] ** 2 + f[None] ** 2) / (2 * 6.0 ** 2)); L = a.mean(2); low = np.real(np.fft.ifft2(np.fft.fft2(L) * q)); a *= (L.mean() / low)[..., None]
     return Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
 t = turf(); t.save(os.path.join(OUT, 'turf.webp'), quality=80, method=6); print('turf mean', np.asarray(t, float).mean((0, 1)))
 for f in ('atlas.webp', 'turf.webp'): print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
