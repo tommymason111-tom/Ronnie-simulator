@@ -128,6 +128,7 @@ export default async function () {
         const make = (type) => { const k = PROPS[type];
           return k === 'squad' ? SQ.makeProp(type, 1) : k === 'attack' ? SQ.attackProp(type) : k === 'snd' ? IT.itemMesh(type) : k === 'punter' ? PL.handProp(type === 'phoneb' ? 'phone' : 'note')
             : type === 'spatula' ? BB.spatula() : type === 'plate' ? BB.healthyBurger() : new F.Item(type).obj; };
+        { const L = Object.keys(G.GRIPS).filter(t => !PROPS[t] && !['spatula', 'plate'].includes(t)).map(t => { try { return new F.Item(t); } catch (e) { return {}; } }); for (let i = 0; i < 600 && L.some(it => it.waiting); i++) await new Promise(r => setTimeout(r, 20)); }      // (their models in first: a thing isn't drawn, nor held (js/mpsync.js), till its is)
         const at = P.head.clone().add(new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize().multiplyScalar(3)); at.y = 0;
         const av = RS.net.makeAvatar({ id: 'gt_' + who, name: who, char: who });
         const pose = { t: 'p', c: who, h: [at.x, 1.62, at.z], q: [0, 0, 0, 1], l: [at.x, 1, at.z], rh: [at.x - 0.3, 0.9, at.z], s: 1, st: 0, flat: 1 };
@@ -230,7 +231,7 @@ export default async function () {
           const at0 = P.head.clone().addScaledVector(fw, 3); at0.y = 0; const pos = at0.clone(); let t = 0;
           for (const [v, secs] of [[0, 0.5], [1.4, 2.5], [3.5, 1.5]]) for (let f = 0; f < secs * 60; f++) {
             const dt = 1 / 60; t += dt; pos.addScaledVector(fw, -v * dt); RS.sim(dt, dt);
-            for (const a of arms) G.holdItem(rag, a.side, a.o, a.type, KEYS[a.type] ? { key: KEYS[a.type] } : undefined);
+            for (const a of arms) G.holdItem(rag, a.side, a.o, a.type, KEYS[a.type] ? { key: KEYS[a.type] } : a.type === 'burger' ? { level: true } : undefined);      // (food as the others in a room are seen with it, js/mpsync.js)
             const hh = pos.clone(); hh.y = 1.62;
             av.update(dt, { t: 'p', c: who, h: hh.toArray(), q: q.toArray(), l: hh.clone().add(new T.Vector3(-0.2, -0.55, 0.1)).toArray(), rh: hh.clone().add(new T.Vector3(0.2, -0.55, 0.1)).toArray(), s: 1, st: v > 2 ? 1 : 0, flat: 1 });
             if (f % 2 || (v === 0 && f < 20)) continue;

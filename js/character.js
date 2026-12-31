@@ -603,7 +603,7 @@ export class Character {
         this.turnTo(toPlayerYaw, dt, 6);
         this.windupPose();
         // (in the hand, the fingers round it as it's held: js/grips.js. It's placed with the hand, after the body)
-        if (this.heldItem && foodHolds(r.modelKey)) { this.heldItem.visible = true; holdItem(r, 'lArmR', this.heldItem, this.heldItemType); }      // (how they hold it, off their file: working out a broccoli was a second's stop the first time each of them threw one)
+        if (this.heldItem && foodHolds(r.modelKey) && !(this.heldIt && this.heldIt.waiting)) { this.heldItem.visible = true; holdItem(r, 'lArmR', this.heldItem, this.heldItemType); }      // (how they hold it, off their file: working out a broccoli was a second's stop the first time each of them threw one)
         if (this.stateT >= (this.throwSpec?.windup ?? 0.9)) this.release(ctx);
         break;
       case 'throw':
@@ -872,7 +872,7 @@ export class Character {
     this.throwSpec = spec;
     if (!this.heldItem || this.heldItemType !== spec.item) {
       if (this.heldItem) this.scene.remove(this.heldItem);
-      this.heldItem = new Item(spec.item).obj; this.heldItem.scale.setScalar(1); this.scene.add(this.heldItem);
+      this.heldIt = new Item(spec.item); this.heldItem = this.heldIt.obj; this.heldItem.scale.setScalar(1); this.scene.add(this.heldItem);
       this.heldItemType = spec.item;
     }
     this.heldItem.visible = false;

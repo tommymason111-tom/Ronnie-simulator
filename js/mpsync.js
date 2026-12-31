@@ -233,7 +233,7 @@ export class MPSync {
       if (it.dead || it.ownedHere || now - (it.handAt || 0) > 600 || !rag || rag.mode === 'ragdoll' || !it.obj.visible) { it.handOf = null; continue; }
       // (a headset player's: whichever hand it's nearest)
       const side = !p.pose || p.pose.flat || !av.lh || !av.rh || it.handP.distanceTo(av.rh) <= it.handP.distanceTo(av.lh) ? 'lArmR' : 'lArmL';
-      if (rag.digits && !av.foods) { it.handOf = null; continue; }
+      if (rag.digits && (!av.foods || it.waiting)) { it.handOf = null; continue; }      // (waiting: its model's not in and it isn't drawn: held as it'll be, never fitted to the stand-in)
       if (!holdItem(rag, side, it.obj, it.type, EATING)) { it.handOf = null; continue; }
       holdsPost(rag); av.carry = now;
     }
