@@ -5,7 +5,7 @@ export const place = (i, flip = false) => { const r = ROLE[i]; if (!r) return 'i
 // from the far end to the near one: whoever's nearer is drawn over whoever's behind
 export const ORDER = ROLE.map((_, i) => i).sort((a, b) => (ROLE[b] ? ROLE[b][1] : 0) - (ROLE[a] ? ROLE[a][1] : 0));
 // across the pitch, -1 to 1, and up it, 0 our own line to 1 the other lot's. (Spread out a bit more than the match has them, so nobody's stood on the one behind)
-const UP = [[0, 0.05], [0.22, 0.285], [0.5, 0.55], [0.76, 0.75], [1, 0.95]], up = (d) => { let i = 1; while (i < UP.length - 1 && UP[i][0] < d) i++; const [a, p] = UP[i - 1], [b, q] = UP[i]; return p + (q - p) * (d - a) / (b - a); };
+const UP = [[0, 0.05], [0.22, 0.3], [0.5, 0.585], [0.76, 0.75], [1, 0.95]], up = (d) => { let i = 1; while (i < UP.length - 1 && UP[i][0] < d) i++; const [a, p] = UP[i - 1], [b, q] = UP[i]; return p + (q - p) * (d - a) / (b - a); };
 export const SPOT = ROLE.map(r => (r ? [r[0], up(r[1])] : [0, up(0)]));
 // 2-2-1, from the back: however many stand level
 export const SHAPE = Object.values(ROLE.slice(1).reduce((o, [, d]) => { o[Math.round(d * 100)] = (o[Math.round(d * 100)] || 0) + 1; return o; }, {})).join('-');
