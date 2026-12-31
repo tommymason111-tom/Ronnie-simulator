@@ -202,3 +202,8 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - A proper fist for that hand (`tools/studio/emotes/fist.py`, `claude/emotes`): knuckles 83 to 85 degrees, middle joints 95 to 103, fingertips in the palm, fingers side by side, thumb across. Close-ups of Ronnie, Tommy, Lewis before and now sent about 17:20 UTC.
 - Idle: arms by the sides, slight elbow bend, palms to the thighs, fingers loosely curled, wrists straight.
 - [ ] The film of six people doing the four emotes. Not in the game until the owner says so.
+
+## 31 December, about 17:43 UTC: "Tommys new clothes look unrealistic, it needs to be exactly as it was before, update this until perfect too"
+- **Overrules** the sewn-new overshirt (`loose.py`) and the photo as the judge of his clothes. The ORIGINAL model's own clothes, surface and picture, at their original size, on the new (broader) body: small dark check, creases, rolled sleeves, soft collar, the T-shirt's longer hem, the denim shorts. Only what's torn in the original is mended.
+- Still in force: clothes stay the original's size on the slimmer body ("clothes still the exact same size as original body").
+- [ ] Picture (original next to new, close-ups), then the walking video: `claude/bodies-b`.
