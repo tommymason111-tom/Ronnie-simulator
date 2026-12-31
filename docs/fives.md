@@ -112,16 +112,28 @@ The same seed and inputs give the same match, on any machine.
 
 ## How it should play (the owner's brief, 2026-12-25: `docs/wiki/requests-2026-12-25-fives.md`)
 Like FIFA: slower, passed about, one man pressing. `node tests/lib/fivesplay.mjs [matches=60] [level=1] [seed=1]` measures it, no page. On DECENT, on seeds it wasn't tuned on too. Everything here is SIMULATED: bots, and stand-ins for a person, in Node.
-| What | Target | Now (45 matches) |
+| What | Target | Now (60 matches) |
 |---|---|---|
-| The ball changes sides | 10 a minute or fewer | 9.4 |
-| Middle time on the ball | 0.8 s or more | 1.20 |
-| Passes that get there | 78 to 85% | 81% |
-| Goals a match | 4 to 8 | 6.2 |
-| End to end | under 3.5 a minute | 3.2 |
-| A person's ordinary shot (3.5 to 11.5 m, nobody near, a middling press at a corner) | 40 to 50% in | 45% (48% saved, 7% off) |
+| The ball changes sides | 10 a minute or fewer | 9.6 |
+| Middle time on the ball | 0.8 s or more | 1.18 |
+| Passes that get there | 78 to 85% | 82% |
+| Goals a match | 4 to 8 | 6.8 |
+| End to end | under 3.5 a minute | 3.5 (on the line: longer passes since the sides spread out) |
+| A person's ordinary shot (3.5 to 11.5 m, nobody near, a middling press at a corner) | 40 to 50% in | 46% (47% saved, 7% off) |
 
-And a match has 17 shots, 6 saves, 1.6 crosses, 0.7 corners, 2.2 one-twos, 8 balls in behind, 1.7 heavy first touches; the back two are 2.5 m apart (how far up, not across).
+And a match has 21 shots, 6.5 saves, 2.6 crosses, 0.6 corners, 2.9 one-twos, 10 balls in behind, 1.5 heavy first touches; the back two are 3.3 m apart (how far up, not across).
+
+**The sides fill the pitch** (2026-12-31; they used to bunch up). `node tests/lib/fivesspace.mjs [matches=24] [level=1]`, held by `FV=space`. Keepers left out, DECENT:
+| What | Before | Now |
+|---|---|---|
+| The nearest mate, on average | 4.8 m | 6.1 m |
+| A side has two within 3 m (passing each other counts) | 69% of the time | 31% |
+| Two that have stood that near over 1.5 s | 34% | 7% |
+| People within 4 m of the ball | 3.1 | 2.6 |
+| Five or more there | 20% | 6% |
+| Width with it, without it | 13.9 m, 12.4 m | 17.1 m, 14.5 m |
+
+How: `spot()` puts them wider and further from the ball, `apart()` moves anybody off who's within `APART` metres of a mate, and a marker whose man's a long way from goal keeps partly to his own place (`HOLDS`). What's left is mostly runs across each other and the last few metres in front of goal, where they're meant to be together.
 
 Where each is done, all in `js/fives/sim.js`:
 - **Pace:** `LEGS`, `top()`, and the legs in `man()` (a jog unless there's a reason, pulling up in time, sharp turns cost).
@@ -132,6 +144,8 @@ Where each is done, all in `js/fives/sim.js`:
 - **Going forward:** one-twos (`giveAndGo()`), balls in behind, switches in the air, crosses and corners for whoever's arriving, all in `onBall()`; the wide ones' places are in `spot()`.
 - **Whose ball it is:** `hold()` keeps who's had it, how long, how many passes, and whether a break is on (one or nobody left ahead of it). Five times a second it hands out jobs.
 - **With it:** `keep()` gives a short option, a wide one and a safe one behind (`spot()` is where); `offer()` has them stand there 1.6 to 3 s, then move, one move in four a proper run. `onBall()` looks round first (`settle()`), looks after it for a pass and in its own half, and picks between a pass, a shot (`chance()`) and carrying it (`carry()`: flat out only on a break).
+- **The stick** goes by the picture: `input()` in `index.js` reads `view.up` every frame (up the screen, on whichever camera). OPTIONS, CAMERA (wide screens only): TV or BEHIND, this phone's own (`rs_fives_cam`), never the room's. Held by `fivesui.test.mjs` `ONLY=stick`.
+- **Before the kick-off** the opening holds the match: `kickOff()` in `index.js` hands over to `js/fives/opening.js` (KICK ABOUT 4's, on `claude/kickabout-opening` till the branches are put together), which doesn't step it till everybody in the room's done, 15 s at the most.
 - **Without it:** `chase()` picks one to press, one to cover, two to mark, and changes its mind only for somebody clearly better placed; a person on the move near the ball is the presser. `guard()` and `with()` keep them goal-side at their man's speed, and no further up than a middle block.
 - **After a kick-off** (`KICKOFF`, `m.shy`, `standOff()`, `berth()`; the owner, 2026-12-27: nobody comes and takes it off you from kick-off): whichever side didn't take it, their bots keep their shape in their own half, 4 m off it or more, and don't go in, for 4.5 s of play once it's been tapped; then the 4 m shrinks away over 1.5 s. Sooner if it's been brought well into their half (from 3 m over halfway, gone by 6), lost, or shot. A person goes in when they like. Bots who kicked off knock it about for as long, or they'd walk it through and score. It goes to a joiner in the spare bits of the set's side (`snap()`). Left stood on it, the ball used to be gone within 4 s 75 times in 100; now never, and by 10 s 82.
 - **Keepers:** set as the foot goes back, they read where it's going with an error that shrinks as it comes (`foresee()`, `m.rx`), and dive to be there when it is. `judge()` settles it once, by `odds()`: how far, how hard, how soon, how good he is, and `saves()` keeps to it. Close in there's less time, so it's likelier in. Throws are short, to whoever's free.
@@ -156,13 +170,13 @@ What the buttons do (`HOLD` in `sim.js` has the times; under 0.18 s is a tap, an
 - **Bots well up on a person take it easy** (`easy()`): three goals up or more, they stand off and knock it about before they go for goal.
 
 **A person's whole match**, by stand-ins (`node tests/lib/fivesperson.mjs [matches] [levels] [kinds]`, held by `FV=person`). *tidy* only runs about and taps, passing to a mate who's free (nine passes in ten get there; it was 78%). *keen* holds TACKLE instead: 5.5-3.0, 79%:
-| | Aim | Now (24 to 72 matches) |
+| | Aim | Now (48 to 192 matches) |
 |---|---|---|
-| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.4-3.4, 63% |
-| on SUNDAY LEAGUE | wins 75% or more | 6.6-1.3, 100% |
-| on SEMI-PRO | about even | 3.6-3.8, won 50%, lost 50% |
-| at the top | loses more than it wins | 3.0-3.8, won 31%, lost 67% |
-| random thumbs on DECENT | let in 8 or fewer | 5.1 |
+| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.6-3.8, 60% |
+| on SUNDAY LEAGUE | wins 75% or more | 7.3-2.0, 98% |
+| on SEMI-PRO | about even | 4.0-3.9, won 45%, lost 53% |
+| at the top | loses more than it wins | 2.8-4.1, won 23%, lost 74% |
+| random thumbs on DECENT | let in 8 or fewer | 5.7 |
 
 ## The limits (they come before any extra)
 Everything here is measured on an emulated iPhone, and is SIMULATED until the owner's phone says so.
