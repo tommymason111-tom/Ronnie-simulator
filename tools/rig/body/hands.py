@@ -6,12 +6,13 @@ import body as B, skin
 from body import V3, unit, smooth, rot, turn
 FINGERS = ('index', 'middle', 'ring', 'little'); ALL = ('thumb', *FINGERS)
 UP, FORE = .193, .2108      # (shoulder to elbow, elbow to wrist: the original model's, assets/tommy.glb. The owner, 31 December 2026: "his proportions should be like his original body")
-HAND, PALM, LONG = .90, .80, .87      # (his hand against MakeHuman's: how thick; and how long its palm and its fingers are against the approved shape, so that wrist to fingertip is the original's 14.3 cm without the hand going thin)
+HAND, PALM, LONG = .865, .80, .87      # (his hand against MakeHuman's: how thick; and how long its palm and its fingers are against the approved shape, so that the hand is the original's 15.3 cm along its bones without going thin)
 # how thick the original is (cm round), along the arm: 0 the shoulder, 1 the elbow, 2 the wrist, 3 the knuckles
-ROUND = ((.64, 30.6), (.80, 28.1), (.95, 25.6), (1.05, 25.4), (1.15, 25.2), (1.40, 24.5), (1.70, 18.9), (1.85, 16.5), (1.95, 15.7), (2.05, 15.5), (2.20, 15.5), (2.40, 15.9), (2.65, 17.0), (2.90, 18.2))
+ROUND = ((.64, 30.6), (.80, 28.1), (.95, 25.6), (1.05, 25.4), (1.15, 25.2), (1.40, 24.5), (1.70, 18.9), (1.85, 16.5), (1.95, 15.7), (2.05, 15.4), (2.20, 15.1), (2.40, 15.3), (2.65, 16.3), (2.90, 17.5))
+ASIDE = dict(middle=.0010, ring=-.0009, little=-.0009); FAT = dict(index=.98, middle=1.03, ring=1.06, little=1.0)      # (the knuckles evenly apart, so there's air between every two fingers: the middle and the ring one had grown together at the root)
 def shaper():
     """tools/studio/photo/arm.py, as the picture used it"""
-    os.environ.setdefault('WORK', ''); p = os.path.dirname(os.path.abspath(__file__)) + '/../../studio/photo'; sys.path.append(p); import arm; sys.path.remove(p); arm.PALM, arm.LONG, arm.THUMB_ = PALM, 1.12 * LONG, 1.05 * LONG; return arm
+    os.environ.setdefault('WORK', ''); p = os.path.dirname(os.path.abspath(__file__)) + '/../../studio/photo'; sys.path.append(p); import arm; sys.path.remove(p); arm.PALM, arm.LONG, arm.THUMB_ = PALM, 1.12 * LONG, 1.05 * LONG; arm.ASIDE, arm.FAT = {f: k * HAND for f, k in ASIDE.items()}, FAT; return arm
 def as_thick(X, F, W, jt, SH, Pch=B.Pch):
     """the arm as thick as the original's all the way down and on into the hand; the fingers go out with their own knuckles, their own size. -> points, joints"""
     X = X.copy(); jt = dict(jt); EL, WR, KN = jt['forearm'], jt['hand'], jt['middle_01']; P0 = [SH, EL, WR, KN]; D = [unit(b - a) for a, b in zip(P0, P0[1:])]; L = [np.linalg.norm(b - a) for a, b in zip(P0, P0[1:])]; t = lambda P, i: (P - P0[i]) @ D[i] / L[i]
@@ -30,6 +31,18 @@ def as_thick(X, F, W, jt, SH, Pch=B.Pch):
             for f in ALL:
                 if n.startswith(f): jt[n] = jt[n] + move[f]
     return X, jt, dict(zip(at.tolist(), np.round(100 * np.array(g), 1).tolist()))
+def flowing(X, F, W, jt, up=.034, down=(.026, .046)):
+    """the wrist running into the hand as one line (the owner, 31 December 2026: "naturally coming out from the wrist"): the skin from above the wrist to where the thumb's mound is full (on the other edge nearly to the knuckle) drawn again as smooth as it can be between the two; then the small bone on the outside of the wrist"""
+    O, al = jt['hand'], unit(jt['middle_01'] - jt['hand']); ac = jt['index_01'] - jt['little_01']; ac = unit(ac - al * (ac @ al)); bk = np.cross(ac, al); bk = bk if bk @ shaper().side_of_back(jt) > 0 else -bk; q = X - O; t, y = q @ al, q @ ac; dig = sum(W.get(f'{f}_0{i}', 0) for f in ALL for i in (2, 3)) + sum(W.get(f + '_01', 0) for f in FINGERS); dig = np.maximum(dig - .5, 0)      # (all that's more palm than finger)
+    k = smooth((y + .022) / .030); on = (t > -up) & (t < down[1] * (1 - k) + down[0] * k) & (dig < .02); near = (t > -up - .05) & (t < .09); f2 = F[near[F].all(1)]; idx, inv = np.unique(f2, return_inverse=True); fx = np.where(~on[idx])[0]; X = X.copy(); X[idx] = B.spread(len(idx), inv.reshape(-1, 3), X[idx], fx, X[idx][fx], 2)
+    # (both edges by a line: straight down from the forearm, then easing out; as wide where they start and end as the arm and the palm are there. And the wrist's depth back, which being drawn smooth takes off it)
+    E = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]; E = E[(dig[E] < .02).all(1)]
+    def edges(X, at): q = np.c_[(X - O) @ al, (X - O) @ ac, (X - O) @ bk]; a, b = q[E[:, 0]], q[E[:, 1]]; r = [(lambda k: a[k] + (b[k] - a[k]) * ((v - a[k, 0]) / (b[k, 0] - a[k, 0]))[:, None])((a[:, 0] - v) * (b[:, 0] - v) < 0) for v in at]; return np.array([(z[:, 1].min(), z[:, 1].max(), z[:, 2].min(), z[:, 2].max()) for z in r]).T
+    ramp = lambda t, a, w: (lambda k: np.where(t > a + w, t - a, 2 * w * (k ** 3 - k ** 4 / 2)))(np.clip((t - a + w) / (2 * w), 0, 1)); q = X - O; t, y = q @ al, q @ ac; f = []
+    for side, end, a, w, lean in ((0, down[1], -.004, .016, .02), (1, down[0] + .006, .000, .024, -.09)):
+        v = np.linspace(-up, end, 25); now = edges(X, v)[side]; g = 1 if side else -1; y0, y1 = g * now[0], g * now[-1]; want = y0 + lean * np.minimum(v + up, a + up + .5 * np.maximum(v - a, 0)); want += (y1 - want[-1]) * ramp(v, a, w) / ramp(v[-1:], a, w); f.append(np.interp(t, v, want / (g * now), 1, 1))
+    k = smooth((y / .026 + 1) / 2); fac = f[0] * (1 - k) + f[1] * k; mid = ((lambda z: (z[2] + z[3]) / 2)(edges(X, [-.012, 0, .012]))).mean(); keep = smooth((.5 - dig) / .5) * (dig < .02); X = X + (keep * y * (fac - 1))[:, None] * ac + (keep * .10 * np.exp(-((t + .002) / .019) ** 2) * (q @ bk - mid))[:, None] * bk
+    N = skin.normals(X, F); q = X - O; d = unit(bk * .75 - ac); a = q - al * -.016; a = a - np.outer(a @ d, d); return X + N * (.0014 * np.exp(-(np.linalg.norm(a, axis=1) / .0095) ** 2) * np.clip(N @ d * 1.4 - .2, 0, 1))[:, None]
 def source(folder):
     """MakeHuman's left arm, twice smoothed as the picture had it (V, F, W, J: what arm.place() reads), and its own coarse quads: each one's corners, edge middles and middle, as places in V"""
     V, Q, J, W, _ = B.mh(folder); n0 = len(Q) // 4; mine = lambda n: n.endswith('.L') and n.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metacarpal')); keep = sum(a for n, a in W.items() if mine(n)) > .3; Q = np.array(Q); q4 = Q.reshape(4, n0, 4); whole = keep[q4].all(2).all(0)
@@ -91,6 +104,17 @@ class Surface:
                 u = np.exp(-((t + (.0004 if k == '_02' else 0)) / .0007) ** 2) * m * np.clip(-(N @ n) - .1, 0, 1); lift -= .00025 * u; col *= 1 - .10 * u[:, None] * [.5, 1, 1]      # and across the inside of them
         return lift, col, nail, white
 # ---- how the bones move it
+BACK = dict(index=.0072, middle=.0076, ring=.0074, little=.0066); UNDER = .37      # (how far the hinge goes back from the base body's, which sits at the web, to under the knuckle's own bump; how deep under the back of the hand it lies, against the hand's thickness there)
+def knuckles(X, N, W, jt, F):
+    """the knuckles' hinges under their own bumps, and who moves the skin round them: from the hinge on it goes with its finger, half way over a round of about a centimetre, so a bent knuckle rounds over. The outside doesn't change. -> weights, joints"""
+    jt = dict(jt); W = dict(W); O = jt['hand']; al = unit(jt['middle_01'] - O); bk = Surface(jt).back; ac = unit(np.cross(al, bk)); ac = ac if ac @ (jt['index_01'] - jt['little_01']) > 0 else -ac; K = HAND / .865
+    own = {f: sum(W[f'{f}_0{i}'] for i in (1, 2, 3)) for f in FINGERS}; th = sum(W[f'thumb_0{i}'] for i in (1, 2, 3)); dig = sum(own.values()); lat, s, d = {}, {}, {}
+    for f in FINGERS:
+        p = jt[f + '_01'] - unit(jt[f + '_02'] - jt[f + '_01']) * BACK[f] * K; q = X - p; near = (np.abs(q @ al) < .004) & (np.abs(q @ ac) < .005) & (th < .2); h = q[near] @ bk; hi, lo = np.percentile(h, 92), np.percentile(h, 8); jt[f + '_01'] = p + bk * (hi - UNDER * (hi - lo)); d[f] = unit(jt[f + '_02'] - jt[f + '_01']); q = X - jt[f + '_01']; u = q @ d[f]; lat[f] = q @ unit(ac - d[f] * (ac @ d[f])); r = .0085 * K; z = np.clip(-(q @ bk), 0, .022); s[f] = smooth((u - .40 * z + r) / (2 * r));      # (lower down in the palm the bend starts further along, or the finger's root would push out through its edge)
+        print(f, 'knuckle: hand', round(1000 * (hi - lo), 1), 'mm thick there')
+    g = {f: np.exp(-(lat[f] / (.0078 * K)) ** 2) + 1e-12 for f in FINGERS}; tot = sum(g.values()); far = smooth((lat['index'] - .012 * K) / (.010 * K)); k = smooth((dig - .45) / .4)      # (between the hinge and the web, each point goes with the finger it's in line with; past the web, with its own; the fold to the thumb stays with the hand)
+    for f in FINGERS: share = g[f] / tot * (1 - k) + own[f] / np.maximum(dig, 1e-9) * k; a = share * s[f] * (1 - far * (1 - k)) * np.clip(1 - th, 0, 1); a = np.maximum(a, own[f] * k); W[f + '_01'] = np.maximum(a - W[f + '_02'] - W[f + '_03'], 0)
+    n = sum(W[f'{f}_0{i}'] for f in FINGERS for i in (1, 2, 3)); fore = sum(v for b, v in W.items() if b.startswith(('forearm', 'upperarm'))); W['hand'] = np.clip(1 - n - th - fore, 0, 1); t = W['hand'] + n + th + fore; return {b: v / t for b, v in W.items()}, jt
 def chained(W):
     """W: {bone: how much} from the base body -> the same with the helper bones in: a point part way over a joint goes with the bone that turns half as far (_j), so a bend keeps its thickness"""
     n = len(next(iter(W.values()))); o = {}; hand = np.clip(W['hand'], 0, 1); tot = np.zeros(n)

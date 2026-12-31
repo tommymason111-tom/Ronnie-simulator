@@ -9,7 +9,7 @@ def shape(w, name):
     jt = w['hand']['joints']; g = lambda k, m, e, sp=1., th=None: {q: dict({f: dict(spread=a * sp, turn=b, knuckle=k, middle=m, end=e) for f, a, b in (('index', 6, 3), ('middle', 0, 0), ('ring', -5, -5), ('little', -10, -11))}, thumb=th or dict(out=45, forward=20, turn=80, knuckle=5, end=0), forearm=dict(roll=0)) for q in ('left', 'right')}
     if name == 'rest': return w['T']
     if name == 'elbow': D_ = {}; [D_.update(T.arms(w, q, 130 - bent_(w), 0)) for q in 'lr']; return T.bend(w, D_)
-    h = dict(fist=g(80, 90, 60, .3, dict(out=36, forward=61, turn=100, knuckle=48, end=45)), flat=g(0, 0, 0, 1.6))[name]; return T.by_angles(w, T.wearer().fingers(T.asked(w), h))
+    h = dict(fist={q: dict({f: dict(spread=a, turn=b, knuckle=80, middle=95, end=50) for f, a, b in zip(H.FINGERS, (2, 0, -2, -4), (-5, -1, 1, -2))}, thumb=dict(out=56, forward=22, turn=45, knuckle=24, end=60), forearm=dict(roll=0)) for q in ('left', 'right')}, flat=g(0, 0, 0, 1.6))[name]; return T.by_angles(w, T.wearer().fingers(T.asked(w), h))
 def bent_(w): a = T.stood(w); return float(np.degrees(np.arccos(unit(a['forearm_l'] - a['upperarm_l']) @ unit(a['hand_l'] - a['forearm_l']))))
 def light(n, sky=.96): sc = D.start(n, sky, (.32, .32, .27)); sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; D.lights([((-.35, .9, 1.2), 1., 60)]); return sc
 def put(w, X, name, M, faces=None):
