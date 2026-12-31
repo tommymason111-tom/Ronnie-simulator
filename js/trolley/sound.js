@@ -1,4 +1,4 @@
-// TROLLEY RACING's own sounds, worked out here (no recordings): small hard wheels on a shop floor, the one that squeaks, a slide, wire baskets banging together, boxes going everywhere, and what the
+// RACE A MATE's own sounds, worked out here (no recordings): small hard wheels on a shop floor, the one that squeaks, a slide, wire baskets banging together, boxes going everywhere, and what the
 // food does. Each is made once a page, one a frame, before the off (index.js), and kept. The countdown's beeps are ROCKET LEAGUE's (js/salad/sound.js)
 import { audioCtx, playBuffer, fxOut } from '../audio.js';
 import { MAKE as SB } from '../salad/sound.js';

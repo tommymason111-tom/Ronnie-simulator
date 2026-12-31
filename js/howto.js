@@ -342,7 +342,7 @@ function saladPic(g, W, H, page, device) {
   else { floor(300); car(150, 306, 1.35, 0, A, true); path('M430 178 462 226 520 196 506 256 574 262 520 296 556 346 490 330 462 380 436 330 372 350 404 298 348 270 412 256 396 200z', '#ffd45a', INK, 6); tx('CRUNCH', 462, 280, 32, '#fff'); for (const [x, y, a] of [[330, 180, 0.4], [600, 170, -0.5], [600, 340, 0.9]]) { g.save(); g.translate(x, y); g.rotate(a); path('M-16 0q16-20 32 0-16 20-32 0z', '#58a44a', INK, 4); g.restore(); } tx('BACK IN 3', 462, 100, 28); }
   g.restore();
 }
-// TROLLEY RACING (js/trolley/index.js): three of them down an aisle, the buttons, a tight bend with a slide on, the food. Drawn here, like the rest
+// RACE A MATE (js/trolley/index.js): three of them down an aisle, the buttons, a tight bend with a slide on, the food. Drawn here, like the rest
 function trolleyPic(g, W, H, page, device) {
   const k = Math.min(W / 640, H / 400), T = Math.PI * 2, INK = '#0a0b1f'; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.translate(W / 2 - 320 * k, H / 2 - 200 * k); g.scale(k, k); g.lineJoin = g.lineCap = 'round';
   const L = -(W / k - 640) / 2 - 4, R = 640 - L, U = -(H / k - 400) / 2 - 4, D = 400 - U, path = (d, f, s, w = 4) => { const p = new Path2D(d); if (f) { g.fillStyle = f; g.fill(p); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(p); } }, dot = (x, y, r, f, s, w = 4) => { g.beginPath(); g.arc(x, y, r, 0, T); if (f) { g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(); } };

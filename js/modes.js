@@ -61,8 +61,8 @@ export const MODES = {
   fives:        { name: '5-A-SIDE', desc: 'Five a side in the cage, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
   // ROCKET LEAGUE (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
   salad:        { name: 'ROCKET LEAGUE', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, bury it.', time: 0, place: 'bowl' },
-  // TROLLEY RACING (Lidl only; solo with the squad or a room): see js/trolley/index.js. (this.fives holds it as well)
-  trolley:      { name: 'TROLLEY RACING', desc: 'Three laps of Lidl and its car park, sat in a shopping trolley. Slide the bends, bump everybody, use the food.', time: 0, place: 'shop' },
+  // RACE A MATE (Lidl only; solo with the squad or a room): see js/trolley/index.js. (this.fives holds it as well)
+  trolley:      { name: 'RACE A MATE', desc: 'Three laps of Lidl and its car park, sat in a shopping trolley. Slide the bends, bump everybody, use the food.', time: 0, place: 'shop' },
   // PROP HUNT (multiplayer: the pub, Lidl, Lewis's): see prophunt.js
   prophunt:     { name: 'PROP HUNT', desc: 'Multiplayer hide and seek. Hiders turn into things, seekers find them.', time: 0, mp: true, hidden: true },
   // SEARCH AND DESTROY (the pub, Lidl, Lewis's; solo with bots or a room): see snd.js
@@ -348,7 +348,7 @@ export class Director {
   }
 
   end() {
-    if (!this.running || this.mode === 'classic' || this.fives) return;      // (5-A-SIDE, ROCKET LEAGUE and TROLLEY RACING have a full time of their own, never the receipt)
+    if (!this.running || this.mode === 'classic' || this.fives) return;      // (5-A-SIDE, ROCKET LEAGUE and RACE A MATE have a full time of their own, never the receipt)
     this.running = false;
     if (this.g.fx) this.g.fx.setCountdown(null);
     const g = this.g, st = this.stats, m = MODES[this.mode];

@@ -1,4 +1,4 @@
-// TROLLEY RACING: THE COMPUTER'S RACERS (docs/modes/trolley.md). Each has their own way round: how wide they go, how brave they are about the gaps, how often they get it
+// RACE A MATE: THE COMPUTER'S RACERS (docs/modes/trolley.md). Each has their own way round: how wide they go, how brave they are about the gaps, how often they get it
 // wrong. think(race, c) says what they do with the trolley this step, as a thumb would. Nothing here but numbers: it runs in plain Node
 import { MAIN, SIDE, LAP, N, PADS, SOFT } from './track.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, round, sign } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => (a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a);

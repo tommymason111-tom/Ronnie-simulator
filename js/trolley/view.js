@@ -1,4 +1,4 @@
-// TROLLEY RACING: WHAT'S SEEN (docs/modes/trolley.md): everybody put where the race says, leaning, looking round and flapping about; bits of dust and foam; their names; and the camera, which nothing
+// RACE A MATE: WHAT'S SEEN (docs/modes/trolley.md): everybody put where the race says, leaning, looking round and flapping about; bits of dust and foam; their names; and the camera, which nothing
 // ever jolts. Nothing's made here while it's being raced: it's all made and drawn once before the off (make, warm)
 import * as THREE from 'three';
 import { Fleet, CLOSE, prefetch, warm as warmRiders, drop as dropRiders, pictures } from './riders.js';

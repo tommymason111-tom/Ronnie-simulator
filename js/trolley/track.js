@@ -1,4 +1,4 @@
-// TROLLEY RACING: THE TRACK (docs/modes/trolley.md). Lidl as it is, with a few things out of the way (CUTS: js/trolley/open.js) and barriers of ours in
+// RACE A MATE: THE TRACK (docs/modes/trolley.md). Lidl as it is, with a few things out of the way (CUTS: js/trolley/open.js) and barriers of ours in
 // (RAILS: view.js draws them). No three.js in here: the race (sim.js) runs on it in plain Node. Metres, x east, z south, as the shop is once its aisles
 // have been widened (js/levels/supermarket.js, lidlExterior.js).
 // The lap: the start's on the tarmac at the bottom of the car park, going west; up its left side, in between the parked cars, through the front window,

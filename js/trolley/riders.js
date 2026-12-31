@@ -1,4 +1,4 @@
-// TROLLEY RACING: WHO'S IN THE TROLLEYS (docs/modes/trolley.md). Everybody's own body, sat down once and saved (tools/trolley/riders.mjs -> assets/trolley/<id>.rdr), and moved on the chip: they lean into
+// RACE A MATE: WHO'S IN THE TROLLEYS (docs/modes/trolley.md). Everybody's own body, sat down once and saved (tools/trolley/riders.mjs -> assets/trolley/<id>.rdr), and moved on the chip: they lean into
 // a bend, look round it, and let go of the rim with either arm. One draw each. The trolleys are one draw for the lot of them, their wire's another, and so are the shadows under them.
 //   await prefetch(ids)    their files; await warm(renderer): on the chip, one a turn
 //   const F = new Fleet(n) { obj, seat(slot, id, colour), put(slot, x, y, z, a, how), done(), dispose() }

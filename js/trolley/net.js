@@ -1,4 +1,4 @@
-// TROLLEY RACING ONLINE (docs/modes/trolley.md), the way ROCKET LEAGUE does it (js/salad/net.js): one game is the room's word (the host's). It runs the race with everybody's thumbs and sends the
+// RACE A MATE ONLINE (docs/modes/trolley.md), the way ROCKET LEAGUE does it (js/salad/net.js): one game is the room's word (the host's). It runs the race with everybody's thumbs and sends the
 // whole of it (about 700 bytes for twenty) ten times a second. Everybody else runs the very same race in between with their own thumbs in it at once, so your own trolley never waits for the line; when the
 // host's word comes it's loaded, the bit since then is raced again, and whatever moved is eased over (ox, oz, oa on the trolleys: how far from the truth they're drawn). If the host goes, whoever the
 // room picks carries on from their own copy. Where everybody came is the host's word too, so it's the same on every phone

@@ -1,4 +1,4 @@
-// TROLLEY RACING: LIDL WITH A WAY ROUND IT (docs/modes/trolley.md). The place is made just as it is for any other game; then, before it's packed up and sent to the graphics chip, what's
+// RACE A MATE: LIDL WITH A WAY ROUND IT (docs/modes/trolley.md). The place is made just as it is for any other game; then, before it's packed up and sent to the graphics chip, what's
 // standing in the way is taken out of its shapes (track.js CUTS: the freezers, a till's queue, a stretch of the front window, the foyer's wall). What goes right through the edge of a cut is
 // trimmed at it. Our own barriers, ramps and frames (props.js) go over the edges. main.js makePlace calls it for this mode only, and a place that's been opened up is never kept for another
 import * as THREE from 'three';

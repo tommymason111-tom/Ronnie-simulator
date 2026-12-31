@@ -1,4 +1,4 @@
-// TROLLEY RACING's card in the lobby (assets/home/m_trolley.webp, 1000 x 750), in the others' style: Lidl's front as it's drawn for the lobby (wd_shop), our boards, and four of them in their trolleys.
+// RACE A MATE's card in the lobby (assets/home/m_trolley.webp, 1000 x 750), in the others' style: Lidl's front as it's drawn for the lobby (wd_shop), our boards, and four of them in their trolleys.
 //   node tools/trolley/card.mjs
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath } from 'url'; import { createRequire } from 'module'; import { execFileSync } from 'child_process'; import { figure, bodyDefs } from '../loadcast/cast.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), { chromium } = createRequire(path.join(ROOT, 'tests/x.js'))('playwright'), H = path.join(ROOT, 'assets/home'), INK = '#14101f', I = `stroke="${INK}" stroke-linejoin="round" stroke-linecap="round"`, defs = new Map(), f64 = (f, t) => `data:${t};base64,` + fs.readFileSync(path.join(H, f)).toString('base64');

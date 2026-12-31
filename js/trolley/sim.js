@@ -1,4 +1,4 @@
-// TROLLEY RACING: THE RACE (docs/modes/trolley.md). Trolleys, bumps, food and who's where, in steps of a sixtieth of a second. No three.js, no page: it runs in
+// RACE A MATE: THE RACE (docs/modes/trolley.md). Trolleys, bumps, food and who's where, in steps of a sixtieth of a second. No three.js, no page: it runs in
 // plain Node (tests/trolley.test.mjs). The same race runs on every phone in a room: the host's is the word (net.js), everybody else's fills in between.
 //   const r = new Race({ racers: [{ id, level }], laps, seed })    racers: up to 20, level null: a person. Where they are in the list is where they start
 //   r.step(inputs) -> what happened (events)                       inputs: Map of slot -> { x: -1 left to 1 right, y: -1 to 1 go, slide, use }
