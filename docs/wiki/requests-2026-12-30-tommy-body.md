@@ -155,7 +155,7 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - **The ORIGINAL model (assets/tommy.glb) is the only judge of size, his and everybody's.** The photo is not. Every sheet of anybody has the original's outline drawn over the new one, same scale.
 - Shoulder to elbow 19.3 cm, elbow to wrist 21.1, wrist to fingertip 14.3, arms as thick as the original's; calves not thinned; shoulders as wide and as high; the original's shirt (its length, short sleeves, big check) and shorts.
 - Kept: the hand's curved shape and curl, the skin, the walk.
-- [ ] The body at those sizes (`claude/tommy-hands`), his clothes to the original's outline within 1 cm (`claude/tommy-body`), a standing picture to the owner FIRST, and only then the walking video.
+- [ ] The body at those sizes (`claude/tommy-hands`), his clothes to the original's outline within 1 cm (`claude/tommy-body`), a standing picture to the owner FIRST, and only then the walking video. (Both made and the video sent 31 December 12:32 UTC: waiting for the owner's word.)
 
 "Make video now" (Tommy) and "Also work on Ronnie and Chloe too, and then videos too for them" (31 December, midday)
 - The standing picture isn't waited for any more: straight to Tommy's walking video.
@@ -163,5 +163,5 @@ The walking video in his clothes: "No I said his proportions should be like his 
 - [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture).
 
 "Make the hands look naturally coming out from the wrist, they looked a bit big otherwise, and show me all fingers bending and their bend limits too, they shouldn't cross over weirdly or go into eachother" (31 December)
-- [ ] The wrist runs into the hand as one smooth line, the whole hand 15.3 cm long as the original's (it was 15.9), the knuckle hinges under the knuckles (they were about 1 cm too far forward): `tools/rig/body/hands.py`, for everybody.
-- [ ] A film of each finger bending to its limit with the angles shown, then side to side, then a fist; every picture measured, nothing going into anything by more than about half a millimetre.
+- [x] The wrist runs into the hand as one smooth line, the whole hand 15.3 cm long as the original's (it was 15.9), the knuckle hinges under the knuckles (they were about 1 cm too far forward): `tools/rig/body/hands.py`, for everybody.
+- [x] (sent 31 December, `tools/studio/fingers/`) A film of each finger bending to its limit with the angles shown, then side to side, then a fist; every picture measured, nothing going into anything by more than about half a millimetre.
