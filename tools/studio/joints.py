@@ -38,12 +38,16 @@ def over(v, t):
     """degrees past easy and past max, picture by picture"""
     if isinstance(v, dict): return v['v'], np.maximum(0, v['v'] - v['easy']), np.maximum(0, v['v'] - v['max'])
     v = np.nan_to_num(v, nan=(t['easy'][0] + t['easy'][1]) / 2); return v, *(np.maximum(0, np.maximum(t[k][0] - v, v - t[k][1])) for k in ('easy', 'max'))
+def give(mv, m, v, t):
+    """an upper arm turns further out the higher it's lifted (the table's out_with_arm_level): its roll less what that adds"""
+    if isinstance(v, dict) or 'out_with_arm_level' not in t: return v
+    return np.where(v < 0, np.minimum(0, v + (t['max'][0] - t['out_with_arm_level']) * np.clip(mv['raise']['v'] / 90, 0, 1)), v)
 def check(A, L):
     """one line a joint's move: how low, how high, how far outside easy and max (degrees), and in which picture. The worst first"""
     o = []
     for j, mv in A.items():
         for m, v in mv.items():
-            t = HINGE if m == 'off_its_hinge' else dict(easy=[0, 0], max=[0, 0]) if isinstance(v, dict) else L[j.split()[0]][m]; x, e, k = over(v, t); at = int((k * 1000 + e).argmax()) if e.max() > 0 else int(x.argmax()); lim = {n: [0, round(float(v[n][at]))] if isinstance(v, dict) else t[n] for n in ('easy', 'max')}; lo, hi = float(x.min()), float(x.max()); room = min(lo - lim['easy'][0], lim['easy'][1] - hi); o.append(dict(joint=j, move=m, low=round(lo, 1), high=round(hi, 1), angle=round(float(x[at]), 1), easy=lim['easy'], max=lim['max'], over_easy=round(float(e.max()), 1), over_max=round(float(k.max()), 1), share_max=round(float((k > .05).mean()), 3), room=round(room, 1), at=at, verdict='max' if k.max() > .05 else 'easy' if e.max() > .05 else 'ok'))
+            t = HINGE if m == 'off_its_hinge' else dict(easy=[0, 0], max=[0, 0]) if isinstance(v, dict) else L[j.split()[0]][m]; x, e, k = over(give(mv, m, v, t), t); x = v['v'] if isinstance(v, dict) else np.where(np.isnan(v), x, v); at = int((k * 1000 + e).argmax()) if e.max() > 0 else int(x.argmax()); lim = {n: [0, round(float(v[n][at]))] if isinstance(v, dict) else t[n] for n in ('easy', 'max')}; lo, hi = float(x.min()), float(x.max()); room = min(lo - lim['easy'][0], lim['easy'][1] - hi); o.append(dict(joint=j, move=m, low=round(lo, 1), high=round(hi, 1), angle=round(float(x[at]), 1), easy=lim['easy'], max=lim['max'], over_easy=round(float(e.max()), 1), over_max=round(float(k.max()), 1), share_max=round(float((k > .05).mean()), 3), room=round(room, 1), at=at, verdict='max' if k.max() > .05 else 'easy' if e.max() > .05 else 'ok'))
     return sorted(o, key=lambda x: (-x['over_max'], -x['over_easy'], x['room']))
 def mats(q): return Ro.from_quat(np.asarray(q, float).reshape(-1, 4)).as_matrix()
 def read(path, only=None):
