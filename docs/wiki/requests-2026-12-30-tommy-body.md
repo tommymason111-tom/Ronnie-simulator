@@ -118,5 +118,13 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 (on the older, longer body, from the side) "I think Tommys body proportions seem off, his arms look tiny compared to his body. Is his body too big? I need his arms the same size still as the original model"
 
 - Measured: tip to tip 144.6 cm on both (most people: about their height, 168). But the new arms had come out thinner than the original's: up to a tenth at the elbow, 3% at the forearm. **Put back to the original's thickness** (forearm 25.5 cm round, elbow 25.2, upper arm 31): `arms.py` thicker().
-- [ ] Which body beside them: 1 as it was (chest 89 cm round), 2 a bit slimmer (84), 3 slimmer (78). Picture sent; 2 suggested. **Never make his arms longer or shorter.**
+- [ ] Which body beside them: 1 as it was (chest 89 cm round), 2 a bit slimmer (84), 3 slimmer (78). Picture sent; 2 suggested. (Overtaken by the photo, below.)
 - "Need to see Tommy with his clothes on in each model, clarify which is the current model size of arms": all three have the game's own arm size; the three bodies dressed, next to the live model ($S/studio/dressed/three.jpg).
+
+## 31 December: the photo to go by
+
+(with a photo of himself standing with a drink; never commit it) "This is the picture to judge his body type and proportions from"
+
+- The photo's camera worked out from what's seen of him (about 3 m away, 1.6 m up, looking 14 degrees down; `likephoto.py`, `cam.py`), then the body stood the same way in it. His height, shoulders, hips, knees and body width land where they are in the photo. **The arms don't: the model's upper arm is 19.3 cm, his at least 24, about 26.** Forearm about right (21.1, about 22.5), hand a little small (14.3, about 16).
+- So the main body is now `photo`: body 1 (not slimmed) with arms 26 / 22.5 / 16 cm. This replaces "keep the original's arm size" if the owner says yes to the picture (photo, new arms, arms now). Sent, waiting.
+- The original 3D model's arms are short because of how it was made; the other fifteen may be the same. Ask for a photo of each before making their bodies.
