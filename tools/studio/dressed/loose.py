@@ -3,14 +3,15 @@
 # its threads straight, and that flat piece is what the check is drawn on: so the squares are all one size, and straight, whatever the cloth does. Then the pieces, sewn together, settle on him with
 # next to no stretch (Sewn). Everything's worked out once: a still shape, and how it follows his bones.
 from cloth import *
-import skin
+import os, skin
 from scipy.spatial import Delaunay
 from scipy.ndimage import gaussian_filter1d, gaussian_filter, distance_transform_edt, map_coordinates
 from scipy.interpolate import PchipInterpolator as Pc
 #   how it hangs: height, half as wide, forwards, back, how square. (Beside his arms it's as wide as they leave it: they brush it as he walks.)
 HANG = np.array([[.90, .206, .158, -.150, 2.5], [.95, .202, .155, -.146, 2.5], [1.00, .196, .151, -.141, 2.6], [1.05, .188, .147, -.138, 2.7], [1.10, .182, .144, -.136, 2.8], [1.17, .176, .138, -.134, 2.9], [1.225, .174, .131, -.133, 2.9]])
 OPEN = np.array([[.90, .066], [1.00, .060], [1.15, .053], [1.30, .047], [1.37, .046], [1.42, .046]])      # (height, and how far each front edge is from the middle)
-YA, HEM, TIP, PITCH = 1.225, .917, .208, .0115      # (the bottom of the armholes; the hem; how far out the shoulder seam ends, a little down his arm; the size of a triangle)
+WIDER = float(os.environ.get('WIDER', .011))      # (his shoulder joints went this much further out: tools/rig/body/tommy.py SQUARER; the seams over his shoulders go with them, all else is cut as it was. 0: the shirt as it was first approved)
+YA, HEM, TIP, PITCH = 1.225, .917, .208 + WIDER, .0115      # (the bottom of the armholes; the hem; how far out the shoulder seam ends, a little down his arm; the size of a triangle)
 AIR, REACH = dict(out=.040, into=.008, deep=.030), .026      # (the cuff: this much further from his arm than its skin, outside, inside, front and back; and how far above the elbow it ends)
 CHECK = .0150      # (one light and one dark stripe of the check, metres: the original's is 12 to 13 mm, the picture's a little bigger)
 class Hang:
@@ -38,7 +39,7 @@ class Panels:
         s.U = np.arange(0, .262, .004); nq = 41; s.G = {}; s.len = {}
         A = {'front': hang.angle(np.full(len(s.U), y), s.U * side), 'back': hang.angle(np.full(len(s.U), y), (full - s.U) * side)}; B = {k: np.stack(hang.at(np.full(len(s.U), y), v), 1) * [side, 1] for k, v in A.items()}; F_, K_ = [], []
         for i, u in enumerate(s.U):      # (each thread up the front and down the back, in the slanting slice its two ends and the shoulder make)
-            xt = TIP * np.minimum(u / .213, 1.12); xb = (B['front'][i, 0] + B['back'][i, 0]) / 2; yt = np.interp(xt, (0, .07, .12, .15, .18, .208, .24), (1.43, 1.435, 1.427, 1.415, 1.391, 1.353, 1.29)); f = (s.P[:, 1] - YA) / (yt - YA); xx = xb + (xt - xb) * np.clip(f, 0, 1.1); on = (np.abs(s.P[:, 0] - xx) < .005) & (s.P[:, 1] > YA - .01); c = over(s.P[on][:, [2, 1]], np.array([B['front'][i, 1], YA]), np.array([B['back'][i, 1], YA])); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; zt = np.interp(u, (.06, .22), (-.026, -.016)); top = int(np.argmax(c[:, 1])); at = np.interp(-zt, -c[max(top - 60, 0):, 0], l[max(top - 60, 0):])
+            xt = TIP * np.minimum(u / UT, 1.12); xb = (B['front'][i, 0] + B['back'][i, 0]) / 2; yt = np.interp(xt, (0, .07, .12 + .5 * WIDER, .15 + .8 * WIDER, .18 + WIDER, .208 + WIDER, .24 + WIDER), (1.43, 1.435, 1.427 + .3 * WIDER, 1.415 + .4 * WIDER, 1.391 + .5 * WIDER, 1.353 + .4 * WIDER, 1.29)); f = (s.P[:, 1] - YA) / (yt - YA); xx = xb + (xt - xb) * np.clip(f, 0, 1.1); on = (np.abs(s.P[:, 0] - xx) < .005) & (s.P[:, 1] > YA - .01); c = over(s.P[on][:, [2, 1]], np.array([B['front'][i, 1], YA]), np.array([B['back'][i, 1], YA])); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; zt = np.interp(u, (.06, .22), (-.026, -.016)); top = int(np.argmax(c[:, 1])); at = np.interp(-zt, -c[max(top - 60, 0):, 0], l[max(top - 60, 0):])
             for lst, rng in ((F_, np.linspace(0, at, nq)), (K_, np.linspace(l[-1], at, nq))): z_, y_ = np.interp(rng, l, c[:, 0]), np.interp(rng, l, c[:, 1]); f = np.clip((y_ - YA) / (yt - YA), 0, 1.1); lst.append(np.stack([xb + (xt - xb) * f, y_, z_], 1))
         for k, g in (('front', F_), ('back', K_)):
             g = np.array(g); g = gaussian_filter1d(np.pad(g, ((8, 8), (0, 0), (0, 0)), 'reflect', reflect_type='odd'), 2.2, axis=0)[8:-8]; e = np.interp(np.linspace(0, 1, nq), (0, .3), (1, 0))[:, None]; d = np.c_[B[k][:, 0], np.full(len(s.U), YA), B[k][:, 1]] - g[:, 0]; g = g + d[:, None] * e; s.G[k] = g
@@ -102,7 +103,7 @@ def sleeve(ring, top, b, o, e, arm, rows=15):
     low = int(np.argmin(R[:, 1])); fwd_first = R[max(2, n // 8), 2] > R[-max(2, n // 8), 2]; f = np.where(np.arange(n) <= low, l[:-1] / l[low], 1 + (l[:-1] - l[low]) / (l[-1] - l[low]))      # (0 the shoulder seam, 1 under the arm, 2 the shoulder seam again)
     h = np.where(f <= 1, f, 2 - f) * L_[-1]; X_, Z_ = np.interp(h, L_, el[:, 0]), np.interp(h, L_, el[:, 1]) * np.where((f <= 1) == fwd_first, 1, -1); end = o + d * far + out_ * (cx + X_)[:, None] + fwd * (cz + Z_)[:, None]
     c = np.cos(np.pi * f); out0 = unit(out_ * np.maximum(c, .25)[:, None] + d * (.62 + .50 * np.maximum(c, 0) + .5 * np.maximum(-c, 0))[:, None] + fwd * (.35 * np.sin(np.pi * f) * (1 if fwd_first else -1))[:, None]); D = np.linalg.norm(end - R, axis=1)[:, None]; t = np.linspace(0, 1, rows + 1)[:, None, None]; S = (1 - t) ** 3 * R + 3 * (1 - t) ** 2 * t * (R + out0 * D * .30) + 3 * (1 - t) * t ** 2 * (end - unit(d + out_ * np.maximum(c, 0)[:, None] * .18) * D * .33) + t ** 3 * end; return np.roll(S, top, 1), dict(d=d, end=o + d * far, out=out_, fwd=fwd)
-UT, UN, FRONT_U, BACK_U = .213, .073, .199, .206      # (along the shoulder from the middle: where its seam ends and where the neck starts; how far in the armholes go, front and back)
+UT, UN, FRONT_U, BACK_U = .213 + WIDER, .073, .199 + .6 * WIDER, .206 + .6 * WIDER      # (along the shoulder from the middle: where its seam ends and where the neck starts; how far in the armholes go, front and back)
 def cut(body, hang):
     """the front panels and the back cut out where they hang on him: (points, each piece's triangles, their names, the numbers along each edge, how round the back is)"""
     pan = {b: Panels(hang, body, b) for b in (1, -1)}; seam, half = pan[1].seam, pan[1].half; bs = half - seam; long = lambda q: np.linalg.norm(np.diff(q, axis=0), axis=1).sum(); steps = lambda q: int(round(long(q) / PITCH)); hem = lambda u, w: HEM - YA + .006 * ease((u - (w - .12)) / .12); X, F, T, E_, n = [], [], [], {}, 0; t = np.linspace(0, 1, 60); hole = lambda u0, us: u0 + (us - u0) * np.clip(1 - t / .52, 0, 1) ** 2.3 + (UT - u0) * ease((t - .30) / .70)

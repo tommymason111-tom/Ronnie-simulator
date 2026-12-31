@@ -24,6 +24,8 @@ Below, `R` is `tools/rig/body` and `X` a work folder outside the repo. `MH` hold
 
 Build plain first and measure it dressed, then set these: each side gets `broader` plus about the first `fuller`. In their `wears_<who>.py` move `armhole`'s first number out by `broader` too, or the sleeve seam sits on the chest. A close top then needs its sides wider under the arms as well, or a gap shows between sleeve and ribs (`trousered.py`: `sides=(.014, 1.18, 1.36)`, 1.4 cm wider at the armpit running out to nothing near the waist). Then check `hung` (whole arm unchanged), the armpit, the T-shirt's back and the arm swing. If it reads as padded or as a bodybuilder, take `fuller` down before `broader`.
 
+Tommy was already as wide as his original but sloped: his are squarer rather than broad (`tommy.py SQUARER`: joints 1.1 cm out, 2.7 cm more in all, nothing below the armpits). His overshirt's seams go out with them (`loose.py WIDER`). `PLAIN=1` before `tommy.py`, `WIDER=0` before `dress.py`: him as he was first approved.
+
 ## What has to be true
 | Check | Limit |
 |---|---|

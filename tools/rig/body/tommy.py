@@ -24,6 +24,10 @@ def lifted(m, Q, LIFT=LIFT, foot=1.235, rise=.155, front=None):
     for _ in range(6): Q += k * (L @ Q); Q -= 1.04 * k * (L @ Q)
     return Q
 def shoulders(w): return rebound(w, lifted(w['m'], w['Q']), stood(w))
+SQUARER = dict(broader=.011, low=1.19, over=.13, fuller=(.004, .004, .006))      # (the owner, the same evening: "do same for Tommy": his shoulder joints 1.1 cm further out, their caps and his upper back 4 mm fuller, the outer end of the line over them 1.3 cm higher (half of that is only the line carried outward); nothing under the armpits, so his chest, waist, neck and arms are the ones approved)
+def squarer(w):
+    """a slim man's shoulders, squarer and a little broader (person.py broader() and fuller(): README, How broad)"""
+    import person; k = SQUARER; return person.fuller(person.broader(w, k['broader'], k['low'], k['over']), *k['fuller'])
 def armed(w, MHF):
     """w with his new arms on, standing, as one skin; and what the painter needs to know of them"""
     A = H.shaper(); s = H.source(MHF); A.source = lambda: s; at = stood(w); BN, m = w['BN'], w['m']; ix = {b: i for i, b in enumerate(BN)}; hx = unit(np.cross(at['forearm_l'] - at['upperarm_l'], at['hand_l'] - at['forearm_l'])); (P1, P2), _, W, jt, _ = A.place({k: at[k] for k in ('upperarm_l', 'forearm_l', 'hand_l')}, hx, H.UP, H.FORE, H.HAND)
@@ -79,7 +83,7 @@ def rested(w, hands=None):
     hands = hands or RELAXED; T = by_angles(w, wearer().fingers(asked(w), hands), (hands['left']['forearm']['roll'], hands['right']['forearm']['roll'])); return dict(w, T=T, Q=posed(w['m'], w['BN'], T)), hands
 if __name__ == '__main__':
     import handskin; X, MHF, out = sys.argv[1:4]; hj = sys.argv[4] if len(sys.argv) > 4 else X + '/tommy_relaxed.json'; name = 'tommy'
-    w = shoulders(thicker(raised(pickle.load(open(X + '/unpainted.pkl', 'rb')), UPHIPS))); src = bake.ready(X, B.sources(X, MHF), B.SCAN); tone = handskin.body_tone(w['m'], w['Q'], src[3], w['BN']); print('his tone', np.round(tone, 3)); w, sf, fr = armed(w, MHF); w['hand']['shoulder'] = stood(w)['upperarm_l']; w, hd = rested(w)
+    w = shoulders(thicker(raised(pickle.load(open(X + '/unpainted.pkl', 'rb')), UPHIPS))); w = w if os.environ.get('PLAIN') else squarer(w); src = bake.ready(X, B.sources(X, MHF), B.SCAN); tone = handskin.body_tone(w['m'], w['Q'], src[3], w['BN']); print('his tone', np.round(tone, 3)); w, sf, fr = armed(w, MHF); w['hand']['shoulder'] = stood(w)['upperarm_l']; w, hd = rested(w)
     json.dump(dict(json.load(open(os.path.dirname(hj) + '/relaxed.json')) if os.path.exists(os.path.dirname(hj) + '/relaxed.json') else {}, **{'from': FROM}, **hd), open(hj, 'w'), indent=1)
     g = climb(UPHIPS); lift = lambda T_: [((c[0], c[1] + float(g(c[1])), c[2]), s, k) for c, s, k in T_ if abs(c[1] - 1.085) > 1e-6]; e = stood(w)['forearm_l'] - [0, w['Q'][:, 1].min(), 0]; bake.FLUSH, bake.PALE = lift(bake.FLUSH) + [((e[0], e[1] - .005, e[2] - .035), (.05, .045, .035), .85)], lift(bake.PALE)
     if os.environ.get('SHAPE'): pickle.dump(w, open(os.environ['SHAPE'], 'wb')); sys.exit()      # (only his shape, for a quick look: 15 s)
