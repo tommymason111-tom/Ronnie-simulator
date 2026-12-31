@@ -1,4 +1,4 @@
-// 5-A-SIDE IN A ROOM, for real: two pages in one room on a local room server (docs/fives.md). The host picks, everybody lands in the
+// KICK ABOUT IN A ROOM, for real: two pages in one room on a local room server (docs/fives.md). The host picks, everybody lands in the
 // same line-up and the same match, each in a shirt of their own on opposite sides; both screens agree on the score, the clock and
 // (near enough) the ball; the joiner's stick moves the joiner's man on the host's screen; a goal's a goal on both. Then the host
 // leaves mid-match: the joiner takes it over and it plays on from the same score. SHOTS=dir keeps pictures

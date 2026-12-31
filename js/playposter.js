@@ -24,7 +24,7 @@ const INFO = {
   imposter: { ac: '#d8464a', vs: 'THE FAITHFUL vs THE IMPOSTER', stub: '3-20', f: [['knife', 'Find the imposter'], ['spanner', 'Do your jobs'], ['bell', 'Call a meeting']] },
   prophunt: { ac: '#9a7ae0', vs: 'HIDERS vs SEEKERS', stub: '2-20', f: [['mask', 'Become anything'], ['magnifier', 'Find the hiders'], ['horn', 'Taunt for points']] },
   boss:     { ac: '#c8323c', vs: 'THE SQUAD vs A GIANT MATE', stub: 'CO-OP', f: [['monster', 'Giant boss'], ['throw', 'Throw food'], ['coop', 'Solo or co-op']] },
-  fives:    { ac: '#4fb35a', vs: 'YOUR LOT vs THEIR LOT', stub: '1-20', f: [['ball', 'Pick your five'], ['clock', '4 minutes'], ['trophy', 'The Ronnie Cup']] },
+  fives:    { ac: '#4fb35a', vs: 'YOUR LOT vs THEIR LOT', stub: '1-20', f: [['ball', 'Pick your six'], ['clock', '4 minutes'], ['trophy', 'The Ronnie Cup']] },
   salad:    { ac: '#e0503a', vs: 'ORANGE vs BLUE', stub: '1-10', f: [['car', 'Your own car'], ['fire', 'Boost and flip'], ['clock', '3 minutes']] },
   trolley:  { ac: '#e8b21c', vs: 'YOU vs EVERYBODY ELSE', stub: '1-20', f: [['trolley', 'Three laps'], ['burger', 'Food to use'], ['trophy', 'First one home']] },
   snd:      { ac: '#e0832a', vs: 'ATTACKERS vs DEFENDERS', stub: '1-20', f: [['blaster', 'Buy guns'], ['bomb', 'Plant or defuse'], ['robot', 'Bots fill teams']] },

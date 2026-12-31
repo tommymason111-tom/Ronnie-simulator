@@ -1,4 +1,4 @@
-/* TROLLEY RACING (js/trolley/hud.js): what isn't already 5-a-side's (css/fives.css, the same #fv). Fetched with the mode (loadCss). One strip along the top beside PAUSE (in a room it's a row lower:
+/* TROLLEY RACING (js/trolley/hud.js): what isn't already Kick About's (css/fives.css, the same #fv). Fetched with the mode (loadCss). One strip along the top beside PAUSE (in a room it's a row lower:
    CHAT and VOICE are up there too), the map under it on the right and the words to the left of that, so nothing's ever over anything else, and the middle of an upright phone is clear */
 @font-face { font-family: "Barlow Thin"; font-weight: 400; src: url(../assets/home/fonts/barlow-latin-300-normal.woff2) format("woff2"); font-display: swap; }
 #fv.tr .tr-top { position: absolute; left: calc(10px + var(--sl)); top: calc(10px + var(--st)); height: 54px; width: min(calc(100vw - 86px), 340px); display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; border: 2px solid transparent; border-radius: 20px; background: linear-gradient(#22358a, #0d164f) padding-box, var(--edge) border-box; box-shadow: 0 0 0 1px var(--ink), 0 3px 8px rgba(3,4,22,.38); }

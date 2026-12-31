@@ -155,7 +155,7 @@ export function warmEmotes(ms = 1) {
   }
   emoteStats.warmMs += performance.now() - t0; emoteStats.ready = true; return false;
 }
-// just the one emote for just this body, a moment a turn, for whoever's asking (5-a-side: js/fives/view.js, while the match is on): its clothes, then its props
+// just the one emote for just this body, a moment a turn, for whoever's asking (Kick About: js/fives/view.js, while the match is on): its clothes, then its props
 export function* warmOne(ep, id) {
   const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) return; if (r.handPose && !ep.anat) { ep.anat = anatomy(r); yield; } ep.warmed = ep.warmed || new Set(); if (ep.warmed.has(id)) return;
   for (const g = harvest(ep, id); ;) { while (kitBusy()) { warmKit(2); yield; } if (g.next().done) break; yield; } ep.warmed.add(id);

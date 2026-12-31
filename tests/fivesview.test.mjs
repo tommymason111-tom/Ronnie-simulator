@@ -1,4 +1,4 @@
-// 5-A-SIDE'S VIEW (js/fives/view.js, anim.js, bits.js, crowd.js): a match played by itself on an upright phone, and nothing's announced that isn't there to see: scran on the
+// KICK ABOUT'S VIEW (js/fives/view.js, anim.js, bits.js, crowd.js): a match played by itself on an upright phone, and nothing's announced that isn't there to see: scran on the
 // pitch and in the hand (at the mouth), a crate and a pie for each one sent off. Feet that are down stay where they are, nobody's anywhere
 // that isn't a number, and it's all let go of after. The files it's drawn from (assets/fives) are whole. PRINT=1 says what it counted.
 // And tackles: every one of them, and every way of taking one, on three bodies that are nothing like each other (FV=tackle: that by itself, 25 s)

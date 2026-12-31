@@ -1,4 +1,4 @@
-// 5-A-SIDE: WHAT COMES UP OFF THE PITCH. A slide along it (dust, bits of grass and the black rubber crumb that's in all 3G), and a ball won: a burst of
+// KICK ABOUT: WHAT COMES UP OFF THE PITCH. A slide along it (dust, bits of grass and the black rubber crumb that's in all 3G), and a ball won: a burst of
 // the same and a quick ring on the floor round it, so it's plain the ball's changed feet. One mesh, one drawing, and only while there's any of it
 // up. Everything's made once, when the view is; nothing's made in play. Only for looking at: nobody's told, and a replay throws up its own.
 //   const t = new Turf({ root, keep, floor }); t.won(x, z, way, hard); t.scrape(dt, x, z, vx, vz); t.update(dt, camera); t.clear();

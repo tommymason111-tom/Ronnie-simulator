@@ -1,6 +1,6 @@
 // SOMETHING HIDDEN THAT ISN'T JOINED TO ANYBODY'S BONES YET (a garment or a neckerchief made ahead, js/emotekit) doesn't lose the turn it's
 // drawn ahead in (js/drawturns.js): it's left out, and the rest of the turn's drawn. Joined, it's drawn like anything else. An iPad's
-// report from 5-a-side, 2.31.502: "a turn: undefined is not an object (evaluating 'skeleton.update')"
+// report from Kick About, 2.31.502: "a turn: undefined is not an object (evaluating 'skeleton.update')"
 import { launch, newPage, checker } from './lib/game.mjs';
 export default async function () {
   const C = checker('turnloose'), b = await launch(); try {

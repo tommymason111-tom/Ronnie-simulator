@@ -1,5 +1,5 @@
-// ROCKET LEAGUE's own sounds, worked out here (no recordings): the engine, the boost, the ball being hit, the bang when it's in the net (the net itself is 5-a-side's),
-// a pad, a jump, and everybody's horn. The crowd, the whistle and the drum are 5-a-side's (js/fives/sound.js). Each is made once a page, one
+// ROCKET LEAGUE's own sounds, worked out here (no recordings): the engine, the boost, the ball being hit, the bang when it's in the net (the net itself is Kick About's),
+// a pad, a jump, and everybody's horn. The crowd, the whistle and the drum are Kick About's (js/fives/sound.js). Each is made once a page, one
 // a frame, before anybody's driven anywhere (index.js's getting ready), and kept
 import { audioCtx, playBuffer, fxOut } from '../audio.js';
 import { makeSounds as crowdSounds, sound } from '../fives/sound.js';

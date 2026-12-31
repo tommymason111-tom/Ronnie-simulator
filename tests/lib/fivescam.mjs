@@ -1,9 +1,9 @@
-// How well 5-a-side's camera (js/fives/chase.js) keeps the ball in the picture, measured on whole matches of bots, no page:
+// How well Kick About's camera (js/fives/chase.js) keeps the ball in the picture, measured on whole matches of bots, no page:
 // node tests/lib/fivescam.mjs [matches=6]. Upright phone and wide, looking up the pitch from either end. `see` is also tests/fivescam.test.mjs's
 import { fileURLToPath } from 'node:url';
 import { Match, PITCH } from '../../js/fives/sim.js';
-import { CARDS } from '../../js/fives/data.js';
-const IDS = Object.keys(CARDS), five = (k) => [0, 1].map(s => Array.from({ length: 5 }, (_, i) => IDS[(k * 7 + s * 5 + i * 3) % IDS.length]));
+import { CARDS, SIDE } from '../../js/fives/data.js';
+const IDS = Object.keys(CARDS), five = (k) => [0, 1].map(s => Array.from({ length: SIDE }, (_, i) => IDS[(k * 7 + (s * SIDE + i) * 3) % IDS.length]));
 // where a point on the pitch is on the screen, 0..1 across and down (how the page's own camera has it)
 export function spot(c, x, y, z, aspect) {
   const f = [c.l.x - c.p.x, c.l.y - c.p.y, c.l.z - c.p.z], n = Math.hypot(...f), F = f.map(v => v / n), r = Math.hypot(F[0], F[2]), R = [-F[2] / r, 0, F[0] / r], U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]], d = [x - c.p.x, y - c.p.y, z - c.p.z], dot = (a) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2], w = dot(F), t = Math.tan(c.fov * Math.PI / 360);

@@ -1,4 +1,4 @@
-// 5-A-SIDE'S CAMERA KEEPS UP (js/fives/chase.js; the owner, 2026-12-25: "if it goes to the bottom you can't see anything, it catches up too
+// KICK ABOUT'S CAMERA KEEPS UP (js/fives/chase.js; the owner, 2026-12-25: "if it goes to the bottom you can't see anything, it catches up too
 // slow"). Whole matches by sums first: the ball's hardly ever off the picture or down under your thumbs, at your own end too, and it's moved
 // gently. Then on the page: with the ball on either goal line, seen from that end, it's up out of the way of the buttons and seen through
 // the cage, on an upright phone and a wide one. Live's camera before it: 65% of play at your own end lost upright, 85% wide. SHOTS=dir keeps pictures

@@ -1,4 +1,4 @@
-// 5-A-SIDE: everything the view needs, on the graphics chip and in the shaders' cache before the whistle, one small thing a turn (behind the line-up
+// KICK ABOUT: everything the view needs, on the graphics chip and in the shaders' cache before the whistle, one small thing a turn (behind the line-up
 // screen): no first time for anything once play's on. Used by view.js warm().
 import { breath } from '../breath.js';
 import { drawInTurns, settled } from '../drawturns.js';

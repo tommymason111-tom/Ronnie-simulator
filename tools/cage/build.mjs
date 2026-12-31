@@ -5,7 +5,7 @@ import { Pile, Rays, hemi, frame, sub, add, dot, norm, len, rnd, hex } from './s
 import { dress, backdrop, outward } from './dress.mjs';
 import { PITCH } from '../../js/fives/sim.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..'), A = JSON.parse(fs.readFileSync(HERE + '/atlas.json', 'utf8')), { PI, sin, cos, abs, min, max, hypot, round, sqrt, pow } = Math, t0 = Date.now();
-const { W, L, GW, GH, BOARD: B, FENCE: H } = PITCH, ox = outward(9, W), oz = outward(14, L);      // (ox, oz: dress.mjs. A new size of pitch: change PITCH, run this, look at it all the way round)
+const { W, L, GW, GH, PEN, BOARD: B, FENCE: H } = PITCH, ox = outward(9, W), oz = outward(14, L);      // (ox, oz: dress.mjs. A new size of pitch: change PITCH, run this, look at it all the way round)
 export const TOW = [[-10.9, 9.6, -9.4], [10.9, 9.6, -9.4], [-10.9, 9.6, 9.4], [10.9, 9.6, 9.4]].map(([x, y, z]) => [+ox(x).toFixed(3), y, +oz(z).toFixed(3)]);
 const GREEN = 0x1f4a36, STEEL = 0xe9edf0;
 const SIDE = { px: 1, nx: 2, pz: 3, nz: 4 };
@@ -30,15 +30,15 @@ const rail = (ax, u0, u1, y, side, r = 0.022) => world.pole(ax(u0, y, 0.09), ax(
     for (const u of [-0.62, 0.62]) post(ax, u, H, s, 0.045); for (const y of [B, 2.15]) rail(ax, -0.62, 0.62, y, s, 0.026); world.box(0.09, 0.05, 0.12, ...(() => { const [x, , z] = ax(0.46, 0, -0.03); return [x, 1.12, z]; })(), { side: s, uv: 'paint', c: 0xc8ccd0 });
     for (let u = -L; u <= L + 0.01; u += (L - 0.62) / 6) if (abs(u) > 0.7 && u < 0) { post(ax, u, H, s); post(ax, -u, H, s); }
     mesh(ax, -L, -0.62, B, H, s); mesh(ax, 0.62, L, B, H, s); mesh(ax, -0.62, 0.62, B, H, s); rail(ax, -L, L, H - 0.02, s); rail(ax, -L, L, 2.6, s, 0.016); void n; }
-  for (const [i, k] of [[0, 'nz'], [1, 'pz']]) { const ax = along[k], s = SIDE[k], G = 2.12, w = (W - G) / 2, nm = [['b8', 'b1', 'b4', 'b3'], ['b5', 'b9', 'b7', 'b6']][i];
+  for (const [i, k] of [[0, 'nz'], [1, 'pz']]) { const ax = along[k], s = SIDE[k], G = +(GW + 0.27).toFixed(2), TOP = GH + 0.17, w = (W - G) / 2, nm = [['b8', 'b1', 'b4', 'b3'], ['b5', 'b9', 'b7', 'b6']][i];
     for (let j = 0; j < 4; j++) { const a = j < 2 ? -W + j * w : G + (j - 2) * w; board(nm[j], ax, a, a + w, s); }
     // the goal's own corner of the cage, set back
     const D = 1.16; for (const m of [-1, 1]) { const P = (d, y, o) => ax(m * (G + o), y, d); const q = (o, y0, y1, uv, back, c) => { const a = P(0, y0, o), b = P(D, y0, o), e = P(D, y1, o), f = P(0, y1, o); (m > 0) === !!back ? world.quad(a, b, e, f, { uv, m: 1.2, side: s, c }) : world.quad(b, a, f, e, { uv, m: 1.2, side: s, c }); };
-      q(0, 0, B, 'planks', false, 0x8aa090); q(0.05, 0, B, 'planks', true, 0xb8b0a0); post(ax, m * G, H, s, 0.04); { const [x, , z] = ax(m * (G + 0.03), 0, D + 0.03); world.box(0.07, 1.95, 0.07, x, 0.975, z, { side: s, uv: 'paint', c: GREEN }); }
-      fence.push({ side: s, nu: 1, nv: 1, at: (u, v) => ax(m * (G + 0.03), B + (1.92 - B) * v, D * u), u: [0, D], y: [B, 1.92], n: [m, 0, 0] }); }
+      q(0, 0, B, 'planks', false, 0x8aa090); q(0.05, 0, B, 'planks', true, 0xb8b0a0); post(ax, m * G, H, s, 0.04); { const [x, , z] = ax(m * (G + 0.03), 0, D + 0.03); world.box(0.07, TOP + 0.03, 0.07, x, TOP / 2 + 0.015, z, { side: s, uv: 'paint', c: GREEN }); }
+      fence.push({ side: s, nu: 1, nv: 1, at: (u, v) => ax(m * (G + 0.03), B + (TOP - B) * v, D * u), u: [0, D], y: [B, TOP], n: [m, 0, 0] }); }
     world.quad(ax(-G, 0, D), ax(G, 0, D), ax(G, B, D), ax(-G, B, D), { uv: 'planks', m: 1.2, side: s, c: 0x8aa090 }); world.quad(ax(G, 0, D + 0.05), ax(-G, 0, D + 0.05), ax(-G, B, D + 0.05), ax(G, B, D + 0.05), { uv: 'planks', m: 1.2, side: s, c: 0xb8b0a0 });
-    fence.push({ side: s, nu: 4, nv: 1, at: (u, v) => ax(-G + 2 * G * u, B + (1.92 - B) * v, D + 0.03), u: [-G, G], y: [B, 1.92], n: sub(ax(0, 0, 0), ax(0, 0, 1)) }); fence.push({ side: s, nu: 4, nv: 1, at: (u, v) => ax(-G + 2 * G * u, 1.92, D * v), u: [-G, G], y: [0, D], n: [0, -1, 0] });
-    rail(ax, -W, W, H - 0.02, s); rail(ax, -G, G, 1.94, s, 0.03); for (const u of [-W, -G - w, G + w, W]) post(ax, u, H, s); mesh(ax, -W, -G, B, H, s); mesh(ax, G, W, B, H, s); mesh(ax, -G, G, 1.94, H, s);
+    fence.push({ side: s, nu: 4, nv: 1, at: (u, v) => ax(-G + 2 * G * u, B + (TOP - B) * v, D + 0.03), u: [-G, G], y: [B, TOP], n: sub(ax(0, 0, 0), ax(0, 0, 1)) }); fence.push({ side: s, nu: 4, nv: 1, at: (u, v) => ax(-G + 2 * G * u, TOP, D * v), u: [-G, G], y: [0, D], n: [0, -1, 0] });
+    rail(ax, -W, W, H - 0.02, s); rail(ax, -G, G, TOP + 0.02, s, 0.03); for (const u of [-W, -G - w, G + w, W]) post(ax, u, H, s); mesh(ax, -W, -G, B, H, s); mesh(ax, G, W, B, H, s); mesh(ax, -G, G, TOP + 0.02, H, s);
     // THE GOAL: a real one (the posts just outside what the match calls the goal), and its net
     const z = (d) => ax(0, 0, d)[2], r = 0.05, X = GW + r, Y = GH + r, po = { uv: 'plain', c: STEEL, gl: 0.8, cell: 0.6 }; for (const m of [-1, 1]) { world.pole([m * X, 0, z(0)], [m * X, Y + r * 0.6, z(0)], r, r, 10, po); world.pole([m * X, Y - 0.03, z(0.05)], [m * X, 1.62, z(0.62)], 0.022, 0.022, 6, po); world.pole([m * X, 1.62, z(0.62)], [m * X, 0.02, z(1.02)], 0.022, 0.022, 6, po); world.pole([m * X, 0.03, z(0.02)], [m * X, 0.03, z(1.02)], 0.022, 0.022, 6, po); }
     world.pole([-X, Y, z(0)], [X, Y, z(0)], r, r, 10, po); world.pole([-X, 0.03, z(1.02)], [X, 0.03, z(1.02)], 0.022, 0.022, 6, po); world.pole([-X, 1.62, z(0.62)], [X, 1.62, z(0.62)], 0.018, 0.018, 6, po);
@@ -47,12 +47,12 @@ const rail = (ax, u0, u1, y, side, r = 0.022) => world.pole(ax(u0, y, 0.09), ax(
     for (const m of [-1, 1]) N((u, v) => { const y = Y * (1 - v), d = y > 1.62 ? 0.04 + 0.56 * (Y - y) / (Y - 1.62) : 0.6 + 0.4 * (1.62 - y) / 1.62; return [m * X, y, z(0.02 + (d - 0.02) * u)]; }, 5, 9, [m, 0, 0], 0.95, Y);
   } }
 
-// ---------------------------------------------------------------- the pitch: squares, small along the boards (no corner of one under a goalpost, 1.85 to 1.95 across: its shadow would be a yard wide)
+// ---------------------------------------------------------------- the pitch: squares, small along the boards (no corner of one under a goalpost, GW to GW + 0.1 across: its shadow would be a yard wide)
 const pitch = new Pile(A); { const cut = (E, step) => { const l = [], F = E - 1.2, K = round(F / step); for (let k = 0; k < K; k++) l.push(F * k / K); l.push(E - 1.2, E - 0.75, E - 0.42, E - 0.2, E - 0.08, E); return [...l.slice(1).map(v => -v).reverse(), 0, ...l.slice(1)]; }, xs = cut(W, 0.6), zs = cut(L, 0.65), idx = xs.map(() => []);
   xs.forEach((x, i) => zs.forEach((z, j) => { idx[i][j] = pitch.v.length; pitch.v.push({ p: [x, 0, z], n: [0, 1, 0], uv: [0, 0], c: [1, 1, 1] }); })); for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = idx[i][j], b = idx[i][j + 1], c = idx[i + 1][j + 1], d = idx[i + 1][j]; pitch.i.push(a, b, c, a, c, d); }
-  for (const s of [-1, 1]) { const k = pitch.v.length, X = 2.12; for (const [x, z] of [[-X, L], [-X, L + 1.16], [0, L], [0, L + 1.16], [X, L], [X, L + 1.16]]) pitch.v.push({ p: [x, 0, s * z], n: [0, 1, 0], uv: [0, 0], c: [1, 1, 1] }); const q = (a, b, c, d) => s > 0 ? pitch.i.push(a, b, c, a, c, d) : pitch.i.push(a, c, b, a, d, c); q(k, k + 1, k + 3, k + 2); q(k + 2, k + 3, k + 5, k + 4); }
+  for (const s of [-1, 1]) { const k = pitch.v.length, X = GW + 0.27; for (const [x, z] of [[-X, L], [-X, L + 1.16], [0, L], [0, L + 1.16], [X, L], [X, L + 1.16]]) pitch.v.push({ p: [x, 0, s * z], n: [0, 1, 0], uv: [0, 0], c: [1, 1, 1] }); const q = (a, b, c, d) => s > 0 ? pitch.i.push(a, b, c, a, c, d) : pitch.i.push(a, c, b, a, d, c); q(k, k + 1, k + 3, k + 2); q(k + 2, k + 3, k + 5, k + 4); }
   // how worn it is: the goalmouths, the spot, down the middle, along the boards where everybody turns
-  for (const v of pitch.v) { const [x, , z] = v.p, az = abs(z), g = Math.exp(-((x / 2.0) ** 2) - (((L - 0.2 - az) / 1.7) ** 2)), sp = Math.exp(-(x * x + (az - L + 6) ** 2) / 0.8), c = Math.exp(-(x * x + z * z) / 3.2), mid = 0.22 * Math.exp(-((x / 3.4) ** 2)), wi = 0.28 * Math.exp(-(((W - 0.9 - abs(x)) / 0.7) ** 2)); v.wear = min(1, g * 1.05 + sp * 0.5 + c * 0.55 + mid + wi); } }
+  for (const v of pitch.v) { const [x, , z] = v.p, az = abs(z), g = Math.exp(-((x / 2.0) ** 2) - (((L - 0.2 - az) / 1.7) ** 2)), sp = Math.exp(-(x * x + (az - L + PEN) ** 2) / 0.8), c = Math.exp(-(x * x + z * z) / 3.2), mid = 0.22 * Math.exp(-((x / 3.4) ** 2)), wi = 0.28 * Math.exp(-(((W - 0.9 - abs(x)) / 0.7) ** 2)); v.wear = min(1, g * 1.05 + sp * 0.5 + c * 0.55 + mid + wi); } }
 
 const ground = new Pile(A); const extra = dress({ world, ground, TOW, H, L, W, ox, oz });      // (everything outside: dress.mjs)
 const { sky, glow, warm } = backdrop({ TOW, extra });

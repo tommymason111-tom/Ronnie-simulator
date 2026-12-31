@@ -1,4 +1,4 @@
-// 5-A-SIDE IN A FULL ROOM (js/fakeplayers.js, developer mode's test room): ten in shirts and the rest watching. A goal's replay comes on, the fakes have had
+// KICK ABOUT IN A FULL ROOM (js/fakeplayers.js, developer mode's test room): ten in shirts and the rest watching. A goal's replay comes on, the fakes have had
 // enough after a couple of seconds and it says how many; left to run or skipped by everybody, they're kicking off on time. Then the sides for the next one: the winners
 // stay on, whoever was watching is on. FAKES=12 (that's 13 in the room)
 import { launch, newPage, sleep, checker } from './lib/game.mjs';

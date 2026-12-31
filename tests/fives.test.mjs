@@ -1,4 +1,4 @@
-// 5-A-SIDE, ENTERED FOR REAL on an upright phone (docs/fives.md, the limits). The owner's main measure: NO LAG ON ENTRY.
+// KICK ABOUT, ENTERED FOR REAL on an upright phone (docs/fives.md, the limits). The owner's main measure: NO LAG ON ENTRY.
 //   entry   the page opened, PLAY, KICK OFF, the line-up, play: no single stop over STOP ms from PLAY on (more only for a slower machine,
 //           by the same fixed sum as tests/loadstops.test.mjs), kick-off soon after the line-up, and a frame's triangles and draws
 //           (KICK OFF is pressed 0.7 s in here, as nobody would: given 5 s on the sides, the line-up's ready at once)

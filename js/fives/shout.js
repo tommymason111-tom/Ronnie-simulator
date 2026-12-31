@@ -1,4 +1,4 @@
-// 5-A-SIDE: YOUR MATES SHOUT FOR IT. You've got the ball and one of your own is on their own with a way through to them, or there's a man on your back: somebody
+// KICK ABOUT: YOUR MATES SHOUT FOR IT. You've got the ball and one of your own is on their own with a way through to them, or there's a man on your back: somebody
 // says so, over their head where their name was (js/fives/tags.js) and out loud (js/fives/sound.js). Only the computer's do: a real person's got a voice of
 // their own. It's only ever for whoever has the ball, on their own phone, and it changes nothing in the match (js/fives/index.js calling)
 import { PITCH } from './sim.js';

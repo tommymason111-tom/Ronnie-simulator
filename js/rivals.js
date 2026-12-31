@@ -16,7 +16,7 @@ export const KINDS = [
   ['phc', 'phd', 'Prop Hunt', (u, n) => `${u} has found you ${n} times. Worst pint ever`, (u, n) => `You've found ${u} ${n} times. Hides like a bus`],
   ['imk', 'imd', 'Imposter kills', (u, n) => `${u} has done you in ${n} times`, (u, n) => `You've done ${u} in ${n} times. No witnesses`],
   ['imv', 'imvd', 'Imposter votes', (u, n) => `${u} has voted you out ${n} times. Personal`, (u, n) => `You've voted ${u} out ${n} times. On a hunch`],
-  ['fvw', 'fvl', '5-a-side', (u, n) => `${u} has beaten you ${n} times at 5-a-side`, (u, n) => `You've beaten ${u} ${n} times at 5-a-side`],
+  ['fvw', 'fvl', 'Kick About', (u, n) => `${u} has beaten you ${n} times at Kick About`, (u, n) => `You've beaten ${u} ${n} times at Kick About`],
   ['rlw', 'rll', 'Rocket League', (u, n) => `${u} has beaten you ${n} times in the cars`, (u, n) => `${n} wins over ${u} in the cars. Take the bus, mate`],
   ['trw', 'trl', 'Trolley Racing', (u, n) => `${u} has beaten you ${n} times in the trolleys`, (u, n) => `You've beaten ${u} ${n} times in the trolleys. Mind the tins`],
   ['bow', 'bol', 'Boss fights', (u, n) => `${u} has beaten you ${n} times in the boss fight`, (u, n) => `You've beaten ${u} ${n} times in the boss fight. Giant or not`],

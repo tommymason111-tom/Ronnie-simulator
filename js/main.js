@@ -181,9 +181,9 @@ const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 
 // THE PLACE IS KEPT FROM ONE GAME TO THE NEXT (the owner, 25 Dec: "everything to happen instantly within 2.5 seconds"). Leaving a game ends it exactly as ever: its people, food, modes, sound,
 // timers and hooks all go, and what it left in the place comes out again (js/madeplace.js putBack: the place is put back piece by piece as it was the moment it was made). The place itself stays,
 // and PLAY in the same place walks straight back in. The making of it (makePlace, below runGame) was most of the wait. ONE at most; let go of when somewhere else is played, after KEEP_MS, when the
-// page has been away for half a minute, when memory's short or the graphics have gone. Not for 5-A-SIDE, ROCKET LEAGUE, the developer's rooms or a headset: those load as they always did, and so
+// page has been away for half a minute, when memory's short or the graphics have gone. Not for KICK ABOUT, ROCKET LEAGUE, the developer's rooms or a headset: those load as they always did, and so
 // does anything this can't take on. window.__keepPlace = false: never (tests, a before-and-after); true: in developer mode too
-const isMatch = (m) => m === 'fives' || m === 'salad' || m === 'trolley';      // (one match on at a time, run by its own index.js and held as director.fives: 5-A-SIDE, ROCKET LEAGUE, TROLLEY RACING)
+const isMatch = (m) => m === 'fives' || m === 'salad' || m === 'trolley';      // (one match on at a time, run by its own index.js and held as director.fives: KICK ABOUT, ROCKET LEAGUE, TROLLEY RACING)
 const KEEPS = new Set(['pub', 'shop', 'garden', 'bedroom', 'restaurant']), KEEP_MS = 240000; let KEPT = null, keptT = 0, heapT = 0, awayAt = 0;
 const developing = () => { try { return !!window.__fakes || !!sessionStorage.getItem('rs_fakes') || (sessionStorage.getItem('rs_dev') === '1' && window.__keepPlace !== true); } catch (e) { return false; } };
 const canKeep = () => window.__keepPlace !== false && !window.__glLost && !window.__needReload && !vrOn() && !(renderer && renderer.xr.isPresenting) && !developing(), keepable = (W) => !!W.P && canKeep();
@@ -257,8 +257,8 @@ const got = (k) => performance.mark('run: ' + k);      // (how far a load had go
 if (UP) { if (UP.place === SEL.place && !isMatch(SEL.mode)) UP.want(); else UP.stop(); await UP.done; }      // (being put up already: it's finished off, or stopped)
 const kept = takePlace(SEL), saved = !kept && readyFor(SEL) ? haveReady(SEL.place) : null;
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
-// (5-A-SIDE: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
-// (ROCKET LEAGUE, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
+// (KICK ABOUT: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
+// (ROCKET LEAGUE, js/salad/index.js, is held and treated just as KICK ABOUT is: a match with its own cars or people, camera and page. MATCH: whose files)
 const saladOn = SEL.mode === 'salad' || SEL.place === 'bowl', trolleyOn = SEL.mode === 'trolley', MATCH = saladOn ? './salad/index.js' : trolleyOn ? './trolley/index.js' : './fives/index.js', fivesOn = saladOn || trolleyOn || SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null;
 const R0 = window.ronnieMP && window.ronnieMP.net, folk = whoFor(saladOn ? 'salad' : fivesOn && !trolleyOn ? 'fives' : SEL.mode, SEL.place, { me: (R0 && R0.char) || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie', room: R0 && R0.connected ? [...R0.players.values()].map(p => p.char).filter(Boolean) : [] }), t0Folk = performance.now();
 let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirst('the people', 90000); sooner([...folk.now, ...folk.then].map(urlOf)); FOLK.small = null;
@@ -383,7 +383,7 @@ room.onPayout = (m) => {
   }, 150 + i * 160);
 };
 // big places: loads more food, every kind, and it keeps topping up
-if (fivesOn) { items.minFood = 0; items.topUpEvery = 1e9; }      // (5-A-SIDE: no food about, its own scran comes over the fence)
+if (fivesOn) { items.minFood = 0; items.topUpEvery = 1e9; }      // (KICK ABOUT: no food about, its own scran comes over the fence)
 else if (room.big) {
   // spread round every table, counter and bench in the place (each spot used once before any doubles up)
   const spots = room.spawns.slice().sort(() => Math.random() - 0.5);
@@ -1122,7 +1122,7 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
 
 // once a game's people are in: build their shaders (and their shadows') now, not the first time each is seen (shaderwarm.js)
 // (a character's model has just loaded: once the last of a batch is in, build its shaders too)
-{ let t = null; window.__onModelReady = () => { if (director.fives) return;      /* (5-A-SIDE readies its own people: js/fives/warm.js) */ clearTimeout(t); window.__shaderWarm = null; ++warmGen; t = setTimeout(rewarm, 500); }; }
+{ let t = null; window.__onModelReady = () => { if (director.fives) return;      /* (KICK ABOUT readies its own people: js/fives/warm.js) */ clearTimeout(t); window.__shaderWarm = null; ++warmGen; t = setTimeout(rewarm, 500); }; }
 // (then your own first-person arms and what they'd hold through their lens (fparms.js warmUp): built with the level's,
 // not the first time a hand's wanted in play (food picked up, a knock-down), and counted in the same warm-up. The last
 // one asked for says when it's done (warmGen, up top): an earlier one's arms finishing later never says so for it)
@@ -1130,7 +1130,7 @@ const fpWarm = () => { if (fivesOn || !player.flatMode || renderer.xr.isPresenti
   const seen = new Set(), things = []; for (const it of items.items) { if (it.dead || !it.obj || seen.has(it.type)) continue; seen.add(it.type); things.push(it.obj); }
   return fpArms.warmUp(net.char || 'ronnie', things).catch(() => {}); };
 function warmAll() { const gen = ++warmGen; return warmShaders(renderer, scene, camera).then(r => fpWarm().then(() => r)).then(r => { if (gen === warmGen) window.__shaderWarm = r; return r; }); }
-function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (fivesOn || renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; }      /* (5-A-SIDE readies all it shows itself, js/fives/warm.js: 45 stand-ins built side by side with it held up its line-up) */ warmAll().catch(() => {}); }, 300); }
+function rewarm() { window.__shaderWarm = null; ++warmGen; setTimeout(() => { if (fivesOn || renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; }      /* (KICK ABOUT readies all it shows itself, js/fives/warm.js: 45 stand-ins built side by side with it held up its line-up) */ warmAll().catch(() => {}); }, 300); }
 function chosenMode() { const m = ['classic', 'intervention', 'veggie', 'catch'].includes(SEL.mode) || !SEL.mode ? 'everyone' : SEL.mode; return /^(imposter|prophunt)/.test(m) && !(window.ronnieMP && window.ronnieMP.role) ? 'everyone' : m; }   // old links still work
 { const pf = document.getElementById('play-flat'); pf.addEventListener('click', startFlat); pf.disabled = false; pf.innerHTML = (window.PlayPoster ? window.PlayPoster.label('play') : 'PLAY'); }
 
@@ -1190,7 +1190,7 @@ window.addEventListener('resize', fitCamera);
 // Things that take a while to make the first time (each of the belly's looks) are made beforehand, one piece at a time,
 // while nothing much is happening (before PLAY, or when a frame finishes early), not the moment they're needed (growing
 // a size stopped the game dead for a third of a second on a phone)
-{ const jobs = fivesOn ? [] : [() => player.bellyModel ? player.bellyModel.warm() : true, warmFood];      // (5-A-SIDE: no belly of yours to see, no food about to be bitten)
+{ const jobs = fivesOn ? [] : [() => player.bellyModel ? player.bellyModel.warm() : true, warmFood];      // (KICK ABOUT: no belly of yours to see, no food about to be bitten)
       // (no belly yet: keep the job for later)
   const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 3000 }) : (f) => setTimeout(() => f({ timeRemaining: () => 8 }), 400);
   let lastDone = performance.now();
@@ -1254,7 +1254,7 @@ const director = new Director({
   makePropHunt: () => new PropHunt({ scene, room, player, net, mp, words, renderer, camera, items, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), leave: () => leaveGame(), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
   makeSnd: () => new (director.gg ? GunGame : SearchDestroy)({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
-  // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
+  // KICK ABOUT (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
   makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
     import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && isMatch(director.mode) && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
   hint: (t) => touch.hint(t),
@@ -1339,7 +1339,7 @@ body.flat.mpon #chat-log { display: flex; }
   // meter (a 3D box: player.wristFit). Each grows from its top-left corner. -> its rect at full size (fit 1), set(fit),
   // rect(fit) (where it is at that size), or null
   const topBox = () => {
-    for (const [id, v, on] of [['tl-hud', '--tlfit', (e) => e.classList.contains('on')], ['eo-hud', '--eofit', () => document.body.classList.contains('eo-on')], ['fv-score', '--fvfit', () => document.body.classList.contains('fives')]]) {      // (5-A-SIDE's score, js/fives/hud.js)
+    for (const [id, v, on] of [['tl-hud', '--tlfit', (e) => e.classList.contains('on')], ['eo-hud', '--eofit', () => document.body.classList.contains('eo-on')], ['fv-score', '--fvfit', () => document.body.classList.contains('fives')]]) {      // (KICK ABOUT's score, js/fives/hud.js)
       const el = document.getElementById(id); if (!el || !on(el)) continue; const r = R(el); if (!r) continue;
       const f0 = parseFloat(el.style.getPropertyValue(v)) || 1;
       return { left: r.left, top: r.top, right: r.left + r.width / f0, bottom: r.top + r.height / f0, set: (f) => { if (Math.abs(f - f0) > 0.002) el.style.setProperty(v, f.toFixed(3)); }, rect: () => R(el) };
@@ -1492,7 +1492,7 @@ body.flat.mpon #chat-log { display: flex; }
       const c = $('sd-count'); if (c && c.style.getPropertyValue('--ly') !== y0 + 'px') c.style.setProperty('--ly', y0 + 'px'); }
     // (measured shown: R() can't see a hidden box, so a line hidden for want of room was found fitting the next time and
     // shown, then hidden again: it blinked on and off in the middle of an upright phone, every other layout; 2.31.403)
-    if (net.connected && window.__fvHud && document.body.classList.contains('fives')) window.__fvHud.corner(log, gap);      // (5-A-SIDE: it has its own place for them, and its screens' headings make room for the buttons: js/fives/hud.js)
+    if (net.connected && window.__fvHud && document.body.classList.contains('fives')) window.__fvHud.corner(log, gap);      // (KICK ABOUT: it has its own place for them, and its screens' headings make room for the buttons: js/fives/hud.js)
     else if (net.connected) { log.style.left = x + 'px'; log.style.top = y + 'px'; if (log.style.visibility) log.style.visibility = ''; let lr = log.children.length ? drop(log) : null;
       // (never down into the touch controls: on a landscape phone there's little room, so the oldest lines go first)
       // (the touch buttons it would run into: a phone on its side has SPRINT up beside it, so the lines go below any it'd
@@ -1697,7 +1697,7 @@ window.__gameBack = () => {
 document.getElementById('pause').addEventListener('click', (e) => { if (performance.now() - (window.__menuOpenAt || 0) < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('pause-controls').addEventListener('click', () => {
   const touchy = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
-  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? (saladOn ? 'sb' : trolleyOn ? 'tr' : 'fv') + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (5-A-SIDE's buttons are its own, and ROCKET LEAGUE's)
+  document.querySelectorAll('#pause .clist').forEach(l => l.classList.toggle('on', l.dataset.d === (renderer.xr.isPresenting ? 'vr' : director.fives ? (saladOn ? 'sb' : trolleyOn ? 'tr' : 'fv') + (director.fives.padB ? 'pad' : touchy ? 'touch' : 'pc') : touchy ? 'touch' : 'pc')));      // (KICK ABOUT's buttons are its own, and ROCKET LEAGUE's)
   if (pauseEl.classList.contains('show-set')) { pauseEl.dataset.from = 'set'; pauseEl.classList.remove('show-set'); }
   pauseEl.classList.add('show-ctrls');
 });
@@ -1719,7 +1719,7 @@ const PAUSE_MODES = {
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
   bossme: ['\uE022', 'BOSS FIGHT · YOU\'RE THE BOSS', 'You\'re the giant. The squad bring the food'],      // (on your own: beboss.js)
-  fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
+  fives: ['\uE08E', 'KICK ABOUT', 'Six a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (KICK ABOUT)
   salad: ['\uE08D', 'ROCKET LEAGUE', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET LEAGUE)
   trolley: ['\uE0B6', 'TROLLEY RACING', 'Three laps of Lidl in a shopping trolley: slide, bump, use the food'],      // (TROLLEY RACING)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
@@ -2002,7 +2002,7 @@ function frame(simDt) {
   { const m = (warm && warm.mode) || director.fullMode || director.mode; if (director.running !== false) noteGame(m); }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
-  if (G.over || rcEl) receiptSync(); opening.tick(dt); if (opening.on && director.fives) opening.place(noteObstacles(), [], viewW(), viewH());      // (the words that open a game: js/band.js. 5-A-SIDE and the cars don't come by arbitrateNotes, which finds them their place in the others)
+  if (G.over || rcEl) receiptSync(); opening.tick(dt); if (opening.on && director.fives) opening.place(noteObstacles(), [], viewW(), viewH());      // (the words that open a game: js/band.js. KICK ABOUT and the cars don't come by arbitrateNotes, which finds them their place in the others)
   if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
   if (loadShown && time > 0.15) hideLoading();
   if (!xr) updateZoom();      // a couple of frames in: the level's there
@@ -2013,7 +2013,7 @@ function frame(simDt) {
     turnMenuShot(dt); return;
   }
 
-  if (director.fives) { fivesFrame(dt, simDt); return; }      // (5-A-SIDE: just the match, the place and the weather. None of the food, bodies and physics of the other games)
+  if (director.fives) { fivesFrame(dt, simDt); return; }      // (KICK ABOUT: just the match, the place and the weather. None of the food, bodies and physics of the other games)
 
   // growth tween (0.6s elastic "boing")
   if (G.scaleT < 1) {
@@ -2190,7 +2190,7 @@ function frame(simDt) {
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }
-// 5-A-SIDE's frame (js/fives/index.js): the room's words, the match, the place, drawn through the match's own camera (not at all
+// KICK ABOUT's frame (js/fives/index.js): the room's words, the match, the place, drawn through the match's own camera (not at all
 // while one of its full screens covers everything)
 function fivesFrame(dt, simDt) {
   if (player.wrist && player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; }      // (no eat meter: nobody's eating)
@@ -3200,7 +3200,7 @@ renderer.localClippingEnabled = false; renderer.clippingPlanes = []; renderer.au
 
 // ---------------- THE PLACE, MADE: everything the game's played in, before anybody or anything of the game is put in it. One can be kept from one game to the next (keepPlace, above runGame)
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid,
-  cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (5-A-SIDE's cage: fetched only by a game that's in it)
+  cage: (s) => import('./levels/cage.js').then(m => m.buildCage(s)).catch(e => { console.warn('cage', e && e.message); return buildGrid(s); }),      // (KICK ABOUT's cage: fetched only by a game that's in it)
   bowl: (s) => import('./levels/bowl.js').then(m => m.buildBowl(s, m.first(window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.connected ? roomNum('sbar') : -1))).catch(e => { console.warn('bowl', e && e.message); return buildGrid(s); }) };      // (ROCKET LEAGUE's bowl: the same)
 const readyFor = ({ place }) => !!BUILD[place] && NEW_ITEMS;      // (a place's shapes are the same at every quality; they were saved with the new objects in)
 // (off: put up from the menus (upAhead): is it still wanted? From its file or not at all, and what it's let go of by is what's in it: the lobby goes on making things of its own meanwhile)

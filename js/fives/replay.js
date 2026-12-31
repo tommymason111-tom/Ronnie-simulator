@@ -1,10 +1,11 @@
-// 5-A-SIDE: REPLAYS. The last few seconds of a match's state, twenty times a second, in arrays made once; a goal's played back from them in slow
+// KICK ABOUT: REPLAYS. The last few seconds of a match's state, twenty times a second, in arrays made once; a goal's played back from them in slow
 // motion from two places, by the same bodies, through the same drawing (js/fives/view.js): a replay is just a match that's already happened.
 import { ACTS, PITCH } from './sim.js';
+import { MEN } from './data.js';
 
 const { W, L } = PITCH, { sin, cos, abs, min, max, hypot, atan2, PI, floor } = Math, HZ = 20, SECS = 6, N = HZ * SECS, F = 12, G = 9, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => a - PI * 2 * Math.round(a / (PI * 2));
 export class Tape {
-  constructor(men = 10) { this.n = men; this.a = new Float32Array(N * men * F); this.k = new Uint8Array(N * men * 2); this.b = new Float32Array(N * G); this.o = new Int8Array(N); this.t = new Float32Array(N); this.ghost = null; this.clear(); }
+  constructor(men = MEN) { this.n = men; this.a = new Float32Array(N * men * F); this.k = new Uint8Array(N * men * 2); this.b = new Float32Array(N * G); this.o = new Int8Array(N); this.t = new Float32Array(N); this.ghost = null; this.clear(); }
   clear() { this.i = 0; this.c = 0; this.at = 0; this.next = 0; this.shotAt = this.goalAt = -1; this.stop = 1e9; this.by = -1; }
   bytes() { return this.a.byteLength + this.k.byteLength + this.b.byteLength + this.o.byteLength + this.t.byteLength; }
   // every frame of play: a picture of the match each twentieth of a second

@@ -1,4 +1,4 @@
-// 5-A-SIDE: HOW EVERYBODY MOVES. One Body for each person on the pitch: their own avatar (main.js SquadPuppet: their own body, clothes and
+// KICK ABOUT: HOW EVERYBODY MOVES. One Body for each person on the pitch: their own avatar (main.js SquadPuppet: their own body, clothes and
 // hands), driven by the match's state (js/fives/sim.js) and nothing else, so a live match, a replay and somebody else's phone all draw the same.
 //   - running about (any speed, any direction): js/gait.js, whose planted feet are locked to the pitch. It's told how fast they're DRAWN moving
 //   - kicks, passes and step-overs: the gait's own leg borrowed (its ankle sent to the ball and through it), then handed back
@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { Gait } from '../gait.js';
 import { PITCH } from './sim.js';
 import { Moves, lib } from './moves.js';
+import { SIDE as TEAM } from './data.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, PI, sign, floor, sqrt, exp, acos } = Math, D = PI / 180, TAU = PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, ramp = (t, a, b) => sm((t - a) / (b - a)), wrap = (a) => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
@@ -225,7 +226,7 @@ export class Body {
   *prepare() { points(this.r); yield; for (const n in CLIPS) { const C = CLIPS[n]; for (const k of C.k) { this.pose(k[1]); if (C.m) this.pose(k[1] + '~'); } yield; } }
   // every move done once out of sight, a frame of each: nothing about a body is for the first time in play. ctx: a stand-in match's
   *rehearse(ctx, sig) {
-    const m = { slot: this.slot, id: (this.p.p && this.p.p.char) || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot > 4 ? 1 : 0, keeper: this.slot % 5 === 0, out: 0, stun: 0, sig: 0, sk: sig[1], sl: sig[2], hs: 0, dx: 1, dt: 0.3, stam: 1 };
+    const m = { slot: this.slot, id: (this.p.p && this.p.p.char) || '', x: this.slot, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, side: this.slot >= TEAM ? 1 : 0, keeper: this.slot % TEAM === 0, out: 0, stun: 0, sig: 0, sk: sig[1], sl: sig[2], hs: 0, dx: 1, dt: 0.3, stam: 1 };
     const go = (act, t, o) => { m.act = act; m.t = t; m.sig = act === 'sig' ? max(0.1, m.sl - t) : 0; m.sc = act === 'eat' ? 'burger' : ''; Object.assign(m, o); this.step(1 / 60, m, ctx); }; for (const a of ['run', 'kick', 'pass', 'header', 'slide', 'fall', 'up', 'sig', 'dive', 'hold', 'throw', 'poke', 'skill', 'barge', 'eat', 'cheer', 'sulk', 'run']) { go(a, 0, { vz: a === 'run' || a === 'sig' ? 4 : 0 }); go(a, 0.1, null); yield; go(a, 0.3, null); yield; }
     for (const n of STUMBLES) { go('run', 0, { vz: 3 }); this.force = n; go('stumble', 0, null); go('stumble', 0.3, null); yield; } for (const n of ['fallS', 'fallT', 'fallL']) { this.force = n; go('run', 0, null); go('fall', 0, null); go('fall', 0.3, null); yield; } this.force = '';
     { go('run', 0, { stun: 0.9 }); m.stun = 0; yield; this.first = true; go('run', 0, { out: 5 }); m.out = 0; yield; go('eat', 0.1, { sc: 'can' }); yield; } go('run', 0, null); this.fresh();
