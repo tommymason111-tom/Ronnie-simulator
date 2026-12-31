@@ -12,7 +12,7 @@
 
 ## About 18:40 UTC: every animation is a first draft first
 "When you're done with the animations, treat it as your first draft"
-- In force for all animation work: when it's done, go through it frame by frame, write down what's off, do it again, film it again, and only then call it done. The emotes', the walking films', the football's and the race's makers have been told. Extra computers are told never to use rm: it waits for the owner's OK (two stood still for 20 to 45 minutes over tidying up).
+- In force for all animation work: when it's done, go through it frame by frame, write down what's off, do it again, film it again, and only then call it done. The emotes', the walking films', the football's and the race's makers have been told. Extra computers are told never to use rm: it waits for the owner's OK (two stood still for 20 to 45 minutes over tidying up). Never interrupt a session that's waiting for an OK: it takes the stop as the owner saying no, and then waits for the owner's own word (31 December, KICK ABOUT 2 and 4). Tell the owner which chat is waiting instead.
 - What the emotes' first draft had wrong: legs locked and feet nailed down, a stiff body; the backflip landed bent double, arms hanging; only the hands moved in SIX SEVEN; shoulders came through the sleeves with the arms out. Second draft on `claude/emotes` (e0bc7e500), every test passed on Ronnie and Tommy. [x] Second film sent 31 December about 19:58 UTC (Ronnie, Lewis, Ian, Connor, Chloe) and Tommy's about 20:05. [ ] Live, on their word.
 
 ## About 18:50 UTC: KICK ABOUT's opening
