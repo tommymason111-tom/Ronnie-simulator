@@ -293,12 +293,13 @@ const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
 // fifteen of the hand's own skin bones (three a digit), so each finger bends at its own joints. rag.digits[side]: the
 // joints (bind space) and their axes, for this file's skin and for js/grips.js. Off with sessionStorage rs_digits = '0'.
 const HANDS = new WeakMap();
+const regular = (rag, S) => { const TL = (rag.remakeFingers.thumbLine || {})[S]; return TL ? { regular: true, thumbLine: TL } : { regular: true }; };
 const _pr = new Int32Array(4), _pw = new Float64Array(4);
 function* bindDigits(rag, rig, geo, k) {
   if (ss('rs_digits') === '0' || !geo || !geo.index) return;
   const names = rig.bones.map(b => b.name), ND = k.ND;
   let A = HANDS.get(rig);
-  if (!A) { A = handsOf({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints, who: rig.who }, rag.remakeFingers ? { L: { regular: true }, R: { regular: true } } : {}, analyseHands); HANDS.set(rig, A); }      // (from its file, if that's here: js/bodyprep.js)      // (fingers made again: their lines laid out again where the scan's make no hand, handrig.js over.regular)
+  if (!A) { A = handsOf({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints, who: rig.who }, rag.remakeFingers ? { L: regular(rag, 'L'), R: regular(rag, 'R') } : {}, analyseHands); HANDS.set(rig, A); }      // (from its file, if that's here: js/bodyprep.js)      // (fingers made again: their lines laid out again where the scan's make no hand, handrig.js over.regular)
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   rag.digits = {}; rag.modelKey = rig.who || names.length + ':' + rig.joints.tip.join(',');
   for (const S of ['L', 'R']) {

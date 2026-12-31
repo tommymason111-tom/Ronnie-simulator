@@ -112,7 +112,7 @@ export const SQUAD = {
   },
   aidan: {
     name: 'Aidan O', color: '#2E7D32', voicePitch: 0.8,
-    model: './assets/squad/aidan.glb', modelBody: { h: 1.78, remakeFingers: true, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
+    model: './assets/squad/aidan.glb', modelBody: { h: 1.78, remakeFingers: { L: ['index', 'middle', 'ring', 'little'], R: ['index', 'middle', 'ring', 'little'], ownThumb: 'L', plug: true, thumbLine: { L: [[0.15, 0.4, 0.02], [0.25, 0.655, -0.015]] } }, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/aidan_rig.glb', bind: { sh: [0.218, 1.384, 0.01], el: [0.514, 1.379, -0.011], ha: [0.89, 1.419, -0.009], wr: [0.692, 1.408, -0.011], hipX: 0.1, hipY: 0.89, kneeY: 0.49, kneeZ: -0.002, kneeX: 0.108, ankX: 0.141, neckY: 1.52, topY: 1.78, headZ: 0.032, zOff: 0.036, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     body: { h: 1.78, sw: 1.0, girth: 1.0, limb: 1.0 },

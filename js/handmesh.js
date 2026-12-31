@@ -476,8 +476,19 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
     // (`lin`, as the fingers); the scan's thumb skin (found along the skin from its own points, never a finger's or past
     // the thumb's web) laid onto it and drawn in, its weights eased from the hand's onto the thumb's over the web
     // (refineBound shares them over the thumb's three bones by where they are along it)
+    // (which.plug: a rounded lump of his own skin inside the hand, just under its surface behind the first finger's knuckle, for a scan
+    // with a gap there on the back and in the palm that daylight came through (Aidan's, both hands): it goes with the hand)
+    if (which.plug && lin && fins.length) { const C = [0.475, 0.205], R = [0.1, 0.085], W = fr.wrist, ac = acH.map(x => x * Math.sign(dot3(sub3(h.fingers.index.mcp, h.fingers.little.mcp), acH))), top = [], und = [], NU = 12, NV = 20, pw = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.6);
+      for (const i of h.skin) { const v = sub3([P.getX(i), P.getY(i), P.getZ(i)], W), a = dot3(v, fr.along) / HL, c = dot3(v, ac) / HL, f = NA.getX(i) * fr.palm[0] + NA.getY(i) * fr.palm[1] + NA.getZ(i) * fr.palm[2]; if (Math.abs(a - C[0]) < 0.2 && Math.abs(c - C[1]) < 0.16 && Math.abs(f) > 0.5) (f > 0 ? und : top).push([a, c, dot3(v, fr.palm) / HL]); }
+      // (how high the hand's skin is there: the back's, the palm's, each evened out over what's round about)
+      const skinAt = (L, a, c) => { let z = 0, w = 1e-9; for (const q of L) { const k = Math.exp(-((q[0] - a) ** 2 + (q[1] - c) ** 2) / 0.0008); z += k * q[2]; w += k; } return z / w; };
+      const at = (u, v) => { const e = Math.PI * u / NU - Math.PI / 2, t = 2 * Math.PI * v / NV, x = pw(Math.sin(e)), y = pw(Math.cos(e)) * pw(Math.cos(t)), z = pw(Math.cos(e)) * pw(Math.sin(t)), a = C[0] + x * R[0], c = C[1] + y * R[1], b0 = skinAt(top, a, c), b1 = skinAt(und, a, c), p = (b0 + b1) / 2 + z * Math.max(0.01, (b1 - b0) / 2 - 0.014);
+        const nn = [0, 1, 2].map(q => fr.along[q] * x * 0.4 + ac[q] * y * 0.4 + fr.palm[q] * z), l = Math.hypot(...nn) || 1; return [[0, 1, 2].map(q => W[q] + HL * (fr.along[q] * a + ac[q] * c + fr.palm[q] * p)), nn.map(x => x / l), lin(0.5 + 0.4 * x, 0.8 * y)]; };
+      const s0 = h.skin[0], put = (...L) => { for (const p of L) tube.push([p, s0, h.hand, p[2]]); };
+      if (top.length > 8 && und.length > 8) for (let u = 0; u < NU; u++) for (let v = 0; v < NV; v++) { const a = at(u, v), b = at(u, v + 1), c = at(u + 1, v), d = at(u + 1, v + 1), way = a[1].map((x, q) => x + d[1][q]), out = dot3(cross3(sub3(b[0], a[0]), sub3(d[0], a[0])), way) + dot3(cross3(sub3(d[0], a[0]), sub3(c[0], a[0])), way) > 0;
+        if (out) { put(a, b, d); put(a, d, c); } else { put(a, d, b); put(a, c, d); } } }
     let thb = null;
-    if (o.thumb !== false && !THUMB_OLD && fins.length && h.thumb && h.roles.thumb1 != null) { const th = h.thumb, tL = Math.hypot(...sub3(th.tip, th.mcp)) || 0.05, td = sub3(th.tip, th.mcp).map(x => x / tL);
+    if (o.thumb !== false && !THUMB_OLD && !String(which.ownThumb || '').includes(S) && fins.length && h.thumb && h.roles.thumb1 != null) { const th = h.thumb, tL = Math.hypot(...sub3(th.tip, th.mcp)) || 0.05, td = sub3(th.tip, th.mcp).map(x => x / tL);
       let tx = (th.fx || acH).slice(); { const k = dot3(tx, td); tx = tx.map((x, q) => x - k * td[q]); const l = Math.hypot(...tx) || 1; tx = tx.map(x => x / l); }
       const ty = cross3(td, tx), tb = new Set([h.roles.thumb1, h.roles.thumb2]), b1 = h.roles.thumb1;
       const loc = (p) => { const v = sub3(p, th.mcp); return [dot3(v, td) / tL, dot3(v, tx), dot3(v, ty)]; };

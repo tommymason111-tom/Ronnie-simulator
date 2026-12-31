@@ -73,12 +73,12 @@
    ]
   },
   "assets/squad/aidan_rig.hands": {
-   "print": 3484533674,
-   "kb": 458,
-   "ms": 751,
+   "print": 292397804,
+   "kb": 471,
+   "ms": 995,
    "tris": [
     50613,
-    73524
+    75703
    ]
   },
   "assets/squad/alfie_rig.hands": {
@@ -154,6 +154,6 @@
    ]
   }
  },
- "src": "b7d6a9ae28c4",
+ "src": "eec290481a0d",
  "note": "tools/hands/build.mjs: each model's finished hands (js/handdata.js). Run it again when js/handmesh.js, handrig.js, handdata.js or a model changes"
 }
