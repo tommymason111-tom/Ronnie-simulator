@@ -5,7 +5,9 @@
 from whole import *
 from chloe import laid_flat, two_halves, wavy
 from scipy.ndimage import gaussian_filter1d, gaussian_filter, median_filter
-lines = lambda L: (lambda a: np.interp((np.degrees(a) + 180) % 360 - 180, np.r_[[v[0] - 360 for v in L], [v[0] for v in L], [v[0] + 360 for v in L]], np.r_[[[v[1] for v in L]] * 3].ravel()))      # ([(degrees round from the front, + to his left, how high)] -> how high at any angle)
+def lines(L, soft=3.):
+    """[(degrees round from the front, + to his left, how high)] -> how high at any angle, its corners softened over so many degrees"""
+    d = np.arange(-180, 180.); k = np.array(L, float); v = gaussian_filter1d(np.interp(d, k[:, 0], k[:, 1], period=360), soft, mode='wrap'); return lambda a: np.interp(np.degrees(a), d, v, period=360)
 middling = lambda R, z: median_filter(np.pad(R, ((0, 0), (6, 6)), 'wrap'), z, mode='nearest')[:, 6:-6]      # (each number the middle one of those round it)
 def slice_(P, F, y):
     """what a level cut through a surface looks like from above: its short lines, n x 2 x 2 (across, forward)"""
@@ -62,7 +64,7 @@ def made_again(w, s, crotch, m=34, k=11, step=.0145):
     for z in belt[::-1][1:]: y = top(a) - z; d = trunk(y, a); hip.append(np.stack([np.sin(a) * d, y, np.cos(a) * d], 1))
     hip = np.array(hip); L = legs_of(w, P, F, crotch); legs = {}; new = {}
     for b in (1, -1):
-        yy, C, th_, D, N = L[b]; hem = lines(w['hems'][b][1]); low = w['hems'][b][0]; n = int(np.ceil((crotch - low) / step)); o, fresh = [], []; D2 = np.c_[D, D[:, :1]]; N2 = np.c_[N, N[:, :1]] * 1.; z0 = hip[0][0], hip[0][m]
+        yy, C, th_, D, N = L[b]; hem = lines(w['hems'][b][1], 7.); low = w['hems'][b][0]; n = int(np.ceil((crotch - low) / step)); o, fresh = [], []; D2 = np.c_[D, D[:, :1]]; N2 = np.c_[N, N[:, :1]] * 1.; z0 = hip[0][0], hip[0][m]
         for i in range(n + 1):
             y = crotch - (crotch - low) * i / n; j = np.clip((y - yy[0]) / .004, 0, len(yy) - 1); c = np.array([np.interp(j, np.arange(len(yy)), C[:, q]) for q in (0, 1)]); at = lambda a, y_=y: (lambda r: np.stack([c[0] + np.sin(a) * r, c[1] + np.cos(a) * r], 1))(grid_at(D2[..., None], np.clip((y_ - yy[0]) / .004, 0, len(yy) - 1) + 0 * a, (a % (2 * np.pi)) / (2 * np.pi) * 120)[:, 0])
             if i == 0: out = hip[0][:m + 1] if b > 0 else hip[0][np.r_[0, np.arange(2 * m - 1, m - 1, -1)]]; a0, a1 = (np.arctan2((q[0] * b - c[0]), q[2] - c[1]) for q in z0); a0, a1 = a0 % (2 * np.pi) - 2 * np.pi, a1 % (2 * np.pi); A0, A1 = a0, a1; z = np.linspace(0, 1, k + 2)[1:-1]; inn = z0[1] + (z0[0] - z0[1]) * z[:, None] - np.outer(.016 * np.sin(np.pi * z) ** .7, [0, 1, 0]); o.append(np.r_[out, inn]); fresh.append(np.r_[np.zeros(m + 1), np.ones(k)]); continue
@@ -81,7 +83,7 @@ def sewn_up(hip, legs, m, k):
     return np.concatenate(P), np.concatenate(F), V, at
 def trousers(w, all_, man, Q, folk, pic, q, nq):
     P, M_ = all_['P'], all_['made']; F = all_['F']; top = lines(w['waist']); a = man.W[man.one][:, man.arms].sum(1); ang = np.arctan2(M_[:, 0], M_[:, 2]); near = np.abs(M_[:, 0]) < .32; f = np.where(near, top(ang) - M_[:, 1], -1.)
-    for b in (1, -1): c = w['hem_mid']; k = (M_[:, 0] * b > 0) & (M_[:, 1] < .2); f = np.where(k, M_[:, 1] - lines(w['hems'][b][1])(np.arctan2(M_[:, 0] - c[0] * b, M_[:, 2] - c[1])) - .0015, f)
+    for b in (1, -1): c = w['hem_mid']; k = (M_[:, 0] * b > 0) & (M_[:, 1] < .2); f = np.where(k, M_[:, 1] - lines(w['hems'][b][1], 7.)(np.arctan2(M_[:, 0] - c[0] * b, M_[:, 2] - c[1])) - .0015, f)
     s, f = split(dict(all_, W=None), f, .15); s = take(s, f[s['F']].sum(1) > 1e-9); l = skin.pieces(len(s['P']), s['F'])[s['F'][:, 0]]; s = take(s, l == np.argmax(np.bincount(l)))
     m, k = 34, 11; hip, legs, new = made_again(w, s, w['crotch'], m, k); X, T, V, at = sewn_up(hip, legs, m, k); print('trousers: %d triangles; made of rows %d (hips) and %d, %d (legs)' % (len(T), len(hip), len(legs[1]), len(legs[-1])))
     # what it wears: the original's picture, place by place; the insides of the thighs: plain cloth of the same leg
@@ -116,7 +118,7 @@ def outline(P, F, ys, cz):
     R = gaussian_filter(middling(np.pad(R, ((4, 4), (0, 0)), 'edge'), (3, 3)), 1.2, mode=('nearest', 'wrap'))[4:-4]; R = np.c_[R, R[:, :1]]; dy = ys[1] - ys[0]; return lambda p: grid_at(R[..., None], np.clip((p[:, 1] - ys[0]) / dy, 0, len(ys) - 1), (np.arctan2(p[:, 0], p[:, 2] - cz) + np.pi) / (2 * np.pi) * 96)[:, 0]
 def shell(w, t, folk, a, q, F, sy, low):
     """the top's body: (the piece, how it hangs, its armholes, its collar): his skin moved out, from `low` as far as his arms and up to the original's neck edge"""
-    mid = V3(0, 0, w['neck_mid']); ang = lambda p: np.arctan2(p[:, 0], p[:, 2] - mid[2]); top = lambda a_: lines(w['neck'])(a_); g = ease((q[:, 1] - sy + .01) / .03) * ease((sy + .16 - q[:, 1]) / .03) * ease((.14 - np.abs(q[:, 0])) / .03) * (a < .5); A = around(F, len(q)); b = q.copy(); cz = w.get('mid', .015)
+    mid = V3(0, 0, w['neck_mid']); ang = lambda p: np.arctan2(p[:, 0], p[:, 2] - mid[2]); top = lambda a_: lines(w['neck'], 16.)(a_); g = ease((q[:, 1] - sy + .01) / .03) * ease((sy + .16 - q[:, 1]) / .03) * ease((.14 - np.abs(q[:, 0])) / .03) * (a < .5); A = around(F, len(q)); b = q.copy(); cz = w.get('mid', .015)
     for _ in range(30): b = b + .5 * g[:, None] * (A @ b - b)      # (his neck's own creases aren't the shirt's)
     under = Solid(b, F[a[F].max(1) < .55]); f = np.minimum(np.minimum(.5 - a, (q[:, 1] - low + .01) * 8), np.where((np.abs(q[:, 0]) < .14) & (q[:, 1] > sy - .02), (top(ang(q)) - q[:, 1]) * 8, np.where(q[:, 1] > sy + .12, -1, 1))); k, g = split(dict(mesh(b, F), W=None), f, .3); k = take(k, g[k['F']].sum(1) > 1e-9); l = skin.pieces(len(k['P']), k['F'])[k['F'][:, 0]]; k = take(k, l == np.argmax(np.bincount(l))); b = k['P']; n = len(b); F = k['F']; A = around(F, n)
     R = edges_of(F, n); collar = max(R, key=lambda r: b[r, 1].mean()); arms = [r for r in R if np.abs(b[r, 0].mean()) > .1]; old = Solid(t['P'], t['F'], k=4); D = skin.normals(b, F); far_ = outline(t['made'], t['F'][(np.abs(t['made'][t['F']][:, :, 0]) < w['armhole'][0] - .005).all(1)], np.arange(low, sy + .001, .01), cz); off = w.get('collar_off', .0055)
@@ -148,10 +150,22 @@ def top_of(w, t, man, M, Q, folk, pants, pic, q, nq):
     dark = sh.add(.01, .01, lambda a, b: np.tile([w.get('dark', DARK)], (len(a), 1))) + .005
     s = dict(h, W=None, sv=np.r_[St, np.array(Sl)], img=sh.whole(), img_at=(0., 0., sh.dots), lining=lining, lining_in=.9, dark=dark); W = follow_shirt(man, Q, s, x, w_, lap=0, chest=sy - .125); r = max(edges_of(s['F'], len(x)), key=lambda r: x[r, 1].mean()); p = x[r]; v = np.linalg.svd(p - p.mean(0))[2][2]; nb = len(np.unique(F)); f = ease((x[:, 1] - sy) / .03) * ease((.15 - np.abs(x[:, 0])) / .02); i = np.where(f > 0)[0]; d, j = cKDTree(x).query(x[i], k=90); g = np.exp(-(d / .012) ** 2 / 2); g = g / g.sum(1, keepdims=True); W[i] = W[i] * (1 - f[i, None]) + (W[j] * g[..., None]).sum(1) * f[i, None]
     s, x, W, w_ = lined(*turned_in(s, x, W, w_, below=9.)); u = line(np.arctan2(x[:, 0], x[:, 2])); return dict(s, x=x, w=w_, W=four(W), collar=(p.mean(0), v * np.sign(v[1])), tucked=np.where((x[:, 1] < u - .004) & (w_ < .01))[0])
+def dial(sd, strap, all_, old, pic, man, M, look, w_, h_, high, t0, a0, turn=0., dots=4000.):
+    """a watch's face, on its strap (chloe.py on_wrist()): a flat plate w_ round the wrist by h_ along it, rounded at the corners, `high` off the strap. a0, t0: the angle round his wrist and how far along it the face's middle is; look: (angles from, to; along from, to) of the original's picture it wears"""
+    from chloe import wrist
+    b = 1 if sd == '_l' else -1; h0, R0 = wrist(*(old[k + sd] for k in ('forearm', 'hand', 'index_01', 'little_01')), b); L = (all_['made'] - h0) @ R0; fo = all_['F']; tr = np.where((L[fo][:, :, 1].max(1) > -.05) & (L[fo][:, :, 1].min(1) < .04) & (np.hypot(L[fo][:, :, 0], L[fo][:, :, 2]).max(1) < .09))[0]; c = section(L, fo[tr], V3(0, -.03, 0), V3(0, 1, 0)); c = (c.min(0) + c.max(0)) / 2 * [1, 0, 1]
+    at = {n: M[i, :, 3] for n, i in man.at.items()}; h1, R1 = wrist(*(at[k + sd] for k in ('forearm', 'hand', 'index_01', 'little_01')), b); z = (strap['x'] - h1) @ R1; m = z.mean(0) * [1, 0, 1]; a0 = np.radians(a0); out, e, side = V3(np.sin(a0), 0, np.cos(a0)), V3(0, 1, 0), V3(np.cos(a0), 0, -np.sin(a0)); r = ((z - m) @ out).max(); g = np.radians(turn); u, v = side * np.cos(g) + e * np.sin(g), e * np.cos(g) - side * np.sin(g)
+    n = 40; th = np.linspace(0, 2 * np.pi, n + 1)[:-1]; p = 4.5; q = np.stack([np.sign(np.cos(th)) * np.abs(np.cos(th)) ** (2 / p), np.sign(np.sin(th)) * np.abs(np.sin(th)) ** (2 / p)], 1) / 2 * [w_, h_]; R = [(1., -.012), (1., high - .0022), (.965, high - .0006), (.90, high), (.86, high - .0006), (.80, high - .0006), (.45, high - .0003), (.12, high - .0002)]      # (its section: up its side, over the rim, down to the glass)
+    X = np.concatenate([m + out * (r + d) + (q * k) @ np.stack([u, v]) + e * t0 for k, d in R]); w0, w1, l0, l1 = look; sh = Sheets(dots)
+    def paint(x, y): A, T = np.radians(w0 + (w1 - w0) * x / w_), l0 + (l1 - l0) * y / h_; f = rays(L, fo[tr], np.linspace(-np.pi, np.pi, 91)[:-1], np.repeat(np.linspace(-.04, .035, 26)[:, None], 90, 1), c); f = np.where(np.isnan(f), np.nanmedian(f), f); f = np.c_[f, f[:, :1]]; r_ = grid_at(f[..., None], (T + .04) / .003, (A + np.pi) / (2 * np.pi) * 90)[:, 0]; k = (np.abs(2 * x / w_ - 1) ** p + np.abs(2 * y / h_ - 1) ** p) ** (1 / p); return colours(pic, dict(P=L, F=fo, uv=all_['uv']), tr, c + np.stack([r_ * np.sin(A), T, r_ * np.cos(A)], 1)) * (1 - .72 * np.exp(-((k - .84) / .035) ** 2))[:, None]      # (the dark line round the glass)
+    o = sh.add(w_, h_, paint); sh.im[0] = (sh.im[0][0], median_filter(sh.im[0][1], (3, 3, 1))); F, V = [], []; uv = np.concatenate([q * k + [w_ / 2, h_ / 2] for k, _ in R]) + o
+    for i in range(len(R) - 1):
+        for j in range(n): k = (j + 1) % n; F += [(i * n + j, i * n + k, (i + 1) * n + k), (i * n + j, (i + 1) * n + k, (i + 1) * n + j)]
+    F += [((len(R) - 1) * n, (len(R) - 1) * n + j, (len(R) - 1) * n + j + 1) for j in range(1, n - 1)]; F = np.array(F); T = X[F]; bad = np.median((np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])[-20:] @ out)) < 0; x = h1 + X @ R1.T; F = F[:, [0, 2, 1]] if bad != (np.linalg.det(R1) < 0) else F; return dict(mesh(x, F, None, tag='stiff'), x=x, W=np.tile(strap['W'][0], (len(x), 1)), sv=uv[F], img=sh.whole(), img_at=(0., 0., dots), stiff=True)
 def together(out, names):
     """their garments' pictures as one of its own beside his (finish.py: cuts), each garment knowing where its part of it is"""
     I = [out[n]['img'] for n in names]; big = np.full((max(i.shape[0] for i in I), sum(i.shape[1] for i in I), 3), 60, np.uint8); x = 0
     for n, i in zip(names, I): big[:i.shape[0], x:x + i.shape[1]] = i; d = out[n]['img_at'][2]; out[n].update(img_at=(x / d, 0., d), cuts=[1]); x += i.shape[1]
     for n in names: out[n]['img'] = big
 def dress(w, piece, all_, old, man, M, Q, folk, pic, q, nq):
-    s, x, W = trousers(w, all_, man, Q, folk, pic, q, nq); out = {'shorts': dict(s, x=x, W=four(W))}; out['shirt'] = top_of(w, piece['shirt'], man, M, Q, folk, (x, s['F']), pic, q, nq); together(out, ('shorts', 'shirt')); [out.update({n: f(all_, old, pic, man, M, q, man.W[man.one][:, man.arms].sum(1))}) for n, f in w.get('more', {}).items()]; return out
+    s, x, W = trousers(w, all_, man, Q, folk, pic, q, nq); out = {'shorts': dict(s, x=x, W=four(W))}; out['shirt'] = top_of(w, piece['shirt'], man, M, Q, folk, (x, s['F']), pic, q, nq); together(out, ('shorts', 'shirt')); [out.update({n: f(dict(all_, made=all_['made'] + w['here']), old, pic, man, M, q, man.W[man.one][:, man.arms].sum(1))}) for n, f in w.get('more', {}).items()]; [out.update({n: f(out, dict(all_, made=all_['made'] + w['here']), old, pic, man, M)}) for n, f in w.get('then', {}).items()]; return out
