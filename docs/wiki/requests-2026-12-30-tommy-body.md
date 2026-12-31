@@ -88,3 +88,65 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 - [ ] The limits on for everybody in the game (needs the owner to see it first: it changes how everyone moves)
 
 **Still to do on Tommy's body before the game (30 Dec):** the owner's pick of shoulders (43, 45 or 47 cm); body colour matched to his own skin, not the face's pink (the body came out more tanned); the knees' skin bends 3 cm below the joint (`tools/studio/walk/knees.py` puts it right in the film's copy only); 124,062 triangles, about twice what the game can use; the walk tried with his clothes on.
+
+## 31 December 2026: the walk's right, the body was too long
+
+"I think the reason Tommy looks strange is torso too long, I was wearing the shorts a bit above my waist like around belly button height maybe. Walking looks good though show me some poses Tommy does and different animations like his 8!emotes in new body rig"
+
+- [x] **The walk is approved** (shown on the first body).
+- [x] His hips 7.5 cm higher (80 to 87.6 cm off the floor; a man his height: about 89), belly button at 1.00 m, crotch 0.69 to 0.76. Height, head, shoulders, arms, knees, feet and every width as before (`tools/rig/body/hips.py`, claude/tommy-body). Picture sent, waiting for the owner's word.
+- [x] His 8 emotes on that body, filmed, with a sheet of poses (`tools/studio/emotes/make.sh`, claude/tommy-emotes). MY BALL with shorts and a T-shirt on. Sent 31 December, waiting for the owner's word.
+- Before this body goes in the game: its own `LINES` entry in js/joints.js, the back bending at three joints, the foot holds, the skin weights evened at the armpits (all in tools/studio/emotes/), emotes starting and ending in his new stand (they still use the old one, arms held out), ONE DAY OLDER's right hand onto his waist, the SIX SEVEN "7" clear of his shoulder, shoulder tops that dip with his arms right up, the backs of his knees.
+- When his clothes go on: the shorts' waistband sits at his belly button (1.00 m), their hems where they were.
+- The other people: their hips came from their clothes the same way. Check each one's hip height against a person of their height before making a body.
+
+
+## The joints, everybody (31 December)
+
+- [x] Legs, feet, backs, fingers, thumbs: `claude/joints-legs` (pushed). Ordinary moves 1,308 faults to 25 (the most by 7 degrees), other people's guns 267 to 0 on the four looked at. Pictures of kicks, crouching and pints sent. Simulated.
+- [ ] Arms, wrists, guns: `claude/joints-arms`.
+- [ ] Before it goes in a release, both together: Aidan's left hand (his thumb's in, but torn skin the old pose hid now shows at its base: that hand's skin needs making again); `grips` (25 holds worked out during play, 9 before: must come down); `floppy` (a fall 4.44 cm through the floor, limit 4, now and then on both); `ronniemodel` (fails, not compared with the live game yet). The only clash between the two branches was `flailPose` in js/character.js: arms from one, legs from the other (done on claude/tommy-emotes).
+
+## 31 December: dressed
+
+"Show Tommys walking animation with his normal original clothes on"
+
+- [ ] The same walk in his own overshirt, T-shirt and shorts, on the shorter body (claude/tommy-body, `$S/studio/dressed/`). A film and one picture next to the original.
+
+## 31 December: his arms
+
+(on the older, longer body, from the side) "I think Tommys body proportions seem off, his arms look tiny compared to his body. Is his body too big? I need his arms the same size still as the original model"
+
+- Measured: tip to tip 144.6 cm on both (most people: about their height, 168). But the new arms had come out thinner than the original's: up to a tenth at the elbow, 3% at the forearm. **Put back to the original's thickness** (forearm 25.5 cm round, elbow 25.2, upper arm 31): `arms.py` thicker().
+- [ ] Which body beside them: 1 as it was (chest 89 cm round), 2 a bit slimmer (84), 3 slimmer (78). Picture sent; 2 suggested. (Overtaken by the photo, below.)
+- "Need to see Tommy with his clothes on in each model, clarify which is the current model size of arms": all three have the game's own arm size; the three bodies dressed, next to the live model ($S/studio/dressed/three.jpg).
+
+## 31 December: the photo to go by
+
+(with a photo of himself standing with a drink; never commit it) "This is the picture to judge his body type and proportions from"
+
+- The photo's camera worked out from what's seen of him (3.05 m away, 1.29 m up, looking 8 degrees down: the first try said 1.6 m and was wrong), then the body stood the same way in it. His height, shoulders, hips, knees and body width land where they are in the photo. **The arms don't: the model's upper arm is 19.3 cm, his at least 24, about 26.** Forearm about right (21.1, about 22.5), hand a little small (14.3, about 16).
+- So the main body is now `photo`: body 1 (not slimmed) with arms 26 / 22.5 / 16 cm. This replaces "keep the original's arm size" if the owner says yes to the picture (photo, new arms, arms now). Sent, waiting.
+- The original 3D model's arms are short because of how it was made; the other fifteen may be the same. Ask for a photo of each before making their bodies.
+
+"I need the body posed in the exact same way as the photo, keeping proportions etc. keep going until it's perfect, and facing the correct way etc" / "Hand looks big compared to the photo"
+
+- [x] Every joint fitted to the photo, drawn from the photo's own camera (`tools/studio/photo/`). Eyes, mouth, elbow, wrist, fingertips, shoes within about 1 cm. Sheet sent 31 December: photo, model, the model's edge on the photo, the hand close up.
+- **The sizes now (they replace 26 / 22.5 / 16): upper arm 27 cm, forearm 24, hand 0.93 of the MakeHuman (CC0) one.** The hand was 15% too broad and like a mitten: it's a new one with knuckles, nails, faint veins.
+- Calves 10 to 12% thinner; shorts sit 4 cm lower and wider; sleeves wider, to the elbow; the check woven at its real size (13.4 mm); skin less orange.
+- His other arm is behind his mate in the photo: posed by the sleeve, a guess. Head not changed (the game's head is about 6% narrower at the ears). Necklace and sunglasses left off.
+- Not done: these sizes in the walking body and the game's clothes. The picture's clothes are shaped for this one pose. Waiting for the owner's yes.
+
+"Fingers and hands look flat they should be curved"
+
+- [x] Cause: the fingers' hinges were the wrong way round in the fitting tool, so they bent slightly backwards (15 to 18 degrees at the middle joint, tips towards the camera). Now + curls towards the palm and can't go the other way: 22 to 39 degrees at the middle joints, three quarters of that at the end joints, tips going away round the cup.
+- The hand's shape (`arm.py` shaped()): the back arched from side to side (first finger's knuckle 3.5 mm lower than the middle one's, little finger's 7.5), each finger turned with the arch, fingers 12% longer, the ring and middle ones a little thicker, knuckles 3 mm proud with dips between, veins where his are. **Use this hand in the walking body and the game, never the flat one.**
+- A hand doing nothing hangs curled: 16/28/17 degrees at the first finger's three joints up to 27/36/22 at the little one's. For everybody.
+- Light from the sky, darker from the grass: even light hid the roundness.
+- Sent 31 December: hands (photo, before, now, from above, from the fingertips, the other hand) and the whole of him again.
+
+"Yes and keep these sizes etc" (31 December, to "Shall I build Tommy's walking body with these hands and sizes?")
+
+- **APPROVED, don't change without asking: upper arm 27 cm, forearm 24, the hand of `tools/studio/photo/arm.py` at 0.93 (curved, knuckles, veins), calves 10 to 12% thinner, hips 87.6 cm up, head and neck as they are, skin as in the picture, shorts 4 cm lower and wide, boxy overshirt with sleeves to the elbow, check 13.4 mm.**
+- [ ] The body with those arms and hands (`claude/tommy-hands`), then his clothes at the photo's width on it (`claude/tommy-body`), then the walking video. Nothing in the game until he's seen it.
+
