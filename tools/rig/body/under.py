@@ -1,7 +1,8 @@
 # WHAT'S UNDER THE CLOTHES (31 December 2026: Ronnie's shoulders came through his sleeves in the Griddy, arms out):
 #   python3 under.py <in.glb> <out.glb>
 # On a finished, dressed model: skin well under cloth isn't drawn at all (nobody can see it, and it can't come through), and what's left just inside a sleeve,
-# a hem or a collar is drawn in by up to a centimetre. What shows doesn't change. Head, neck and hands are never touched.
+# a hem or a collar is drawn in by up to a centimetre. What shows doesn't change. Head and hands are never touched, nor any skin that shows (the neck's root under a collar is
+# drawn in too: it came through Ronnie's as he leaned back).
 import sys, numpy as np
 from scipy.spatial import cKDTree
 from fingers import Glb
@@ -14,7 +15,7 @@ def dots(P, F, gap=.005):
 def under(src, dst):
     g = Glb(src); M = g.g['meshes']; names = [g.g['nodes'][i]['name'] for i in g.g['skins'][0]['joints']]; body = M[0]['primitives'][0]; A = body['attributes']; P, N = g.get(A['POSITION']), g.get(A['NORMAL']); F = g.get(body['indices']).astype(int).reshape(-1, 3)
     C = [dots(g.get(p['attributes']['POSITION']), g.get(p['indices']).astype(int).reshape(-1, 3)) for m in M[1:] for p in m['primitives'] if m.get('name') in ('shirt', 'shorts', 'trousers', 'jacket', 'tshirt', 'hood', 'overshirt')]; tree = cKDTree(np.concatenate(C))
-    J, W = g.get(A['JOINTS_0']).astype(int), g.get(A['WEIGHTS_0']); own = np.array([any(k in n for k in ('head', 'neck', 'hand', 'thumb', 'index', 'middle', 'ring', 'little', 'pinky', 'foot', 'toe')) for n in names]); mine = (W * own[J]).sum(1) / np.maximum(W.sum(1), 1e-9) > .25
+    J, W = g.get(A['JOINTS_0']).astype(int), g.get(A['WEIGHTS_0']); own = np.array([any(k in n for k in ('head', 'hand', 'thumb', 'index', 'middle', 'ring', 'little', 'pinky', 'foot', 'toe')) for n in names]); mine = (W * own[J]).sum(1) / np.maximum(W.sum(1), 1e-9) > .25
     N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); over = np.zeros(len(P), bool)
     for s in np.arange(0, REACH, .004): i = np.flatnonzero(~over & ~mine); d, _ = tree.query(P[i] + N[i] * s, distance_upper_bound=.0055); over[i[np.isfinite(d)]] = True
     open_ = cKDTree(P[~over]); far = open_.query(P)[0]; far[~over] = 0; gone = far > KEEP; f = gone[F].all(1); t = np.clip(far / .025, 0, 1); X = P - N * (IN * (t * t * (3 - 2 * t)) * over)[:, None]; g.put(A['POSITION'], X)
