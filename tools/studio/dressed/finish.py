@@ -88,6 +88,12 @@ def cloth_painted(g, B, man, shown, out):
     for n, o in out.items():
         if 'img' in o and 'cuts' not in o: Ht, Wt = o['img'].shape[:2]; yt, xt = room(Wt, Ht); A[yt:yt + Ht, xt:xt + Wt] = o['img']; N[yt:yt + Ht, xt:xt + Wt] = (128, 128, 255); pl[n] = (xt, yt); print('%s: %d by %d dots of the picture at %d, %d' % (n, Wt, Ht, xt, yt))
     def enc(a, q): f = io.BytesIO(); Image.fromarray(a).save(f, 'JPEG', quality=q, subsampling=0); return f.getvalue()
+    for o in out.values():
+        if 'toned' in o:      # (some of its picture made darker: each triangle by how much; the original's sheet is the top half of this one)
+            from scipy.ndimage import gaussian_filter; tu, tg = o['toned']; up = [Image.new('F', (w, h), 0.) for _ in range(3)]; ds = [ImageDraw.Draw(i) for i in up]; km = Image.new('L', (w, h)); dk = ImageDraw.Draw(km)
+            for t, v in zip(tu * [w, h / 2], tg.mean(1)): q_ = [tuple(p) for p in t]; dk.polygon(q_, fill=255, outline=255, width=3); [d_.polygon(q_, fill=float(v[i]), outline=float(v[i]), width=3) for i, d_ in enumerate(ds)]
+            on = (np.array(km) > 0).astype(np.float32); wt = gaussian_filter(on, 5.) + 1e-6
+            for i in range(3): gn = gaussian_filter(np.array(up[i]) * on, 5.) / wt; A[..., i] = np.where(on > 0, np.clip(A[..., i] * gn, 0, 255), A[..., i]).astype(np.uint8)
     ims[ic], ims[ib] = enc(A, 93), enc(N, 90)
     dy, dx = room(24, 24); A[dy:dy + 24, dx:dx + 24] = (52, 26, 38) if 'tee' in out else (38, 44, 54); N[dy:dy + 24, dx:dx + 24] = (128, 128, 255)      # (the dark inside of a sleeve)
     def plain(uv, o, n):      # (what a piece wears from a picture of its own, the overshirt's, comes after his: 1 further along)
