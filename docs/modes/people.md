@@ -27,4 +27,6 @@
 - A body's speed set in the physics' `preStep` bypasses its joints (elbows came off their hinges): `postStep`, as `js/falls.js` does.
 - Measure an arm by its bones, not by eye in one picture; look from the front and the side.
 
+**Emotes, the standard (31 December 2026):** every emote moves as much as the four everybody has: the numbers, the rules and how to film one on a new body are in `tools/studio/emotes/README.md`; the tools are `js/emotekit/act.js` and `moves.js`.
+
 **Quickest tests.** `floppy` (`FL_ONLY=lab`: 480 falls in plain Node, 16 s), `anatomy`, `arms`, `getup`, `emotesb`, `emotesc`, `blackbody`, `idles`; more: `python3 tools/where.py <the emote or person>`.

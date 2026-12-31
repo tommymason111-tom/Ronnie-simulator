@@ -14,27 +14,13 @@
 import * as THREE from 'three';
 import * as K from './common.js';
 import { stood, plant, play } from './moves.js';
+import * as A from './act.js';
+import { DEG, SIDES, ss, ramp, bump, lerp, spring, turnBy, armAt, REST, HOOK, SPLAY, FIST, SCOOP, put3, hands, feet } from './act.js';
 import { FLIP } from './flipdata.js';
 export { griddy2 as griddy } from './griddy.js';
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), TAU = Math.PI * 2, DEG = Math.PI / 180, { sin, cos, exp, max, min } = Math;
-const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d)), lerp = (a, b, k) => a + (b - a) * k;
-const SIDES = [['L', 1], ['R', -1]], _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), _l = new THREE.Vector3(), _p = new THREE.Vector3();
-// thrown somewhere and settling there: 0 before t0, a little past 1, then 1 (how quick: w; how much it's held back: z, 1 none past)
-const spring = (t, t0, w = 17, z = 0.62) => { const x = t - t0; if (x <= 0) return 0; const d = w * Math.sqrt(1 - z * z); return 1 - exp(-z * w * x) * (cos(d * x) + (z * w / d) * sin(d * x)); };
-// turned from how he already is: forward, about his own spine (to his left), over to his left, degrees
-const turnBy = (q, fwd, yaw, side) => q.multiply(_q.setFromAxisAngle(Y, yaw * DEG)).multiply(_q.setFromAxisAngle(X, fwd * DEG)).multiply(_q.setFromAxisAngle(Z, -side * DEG));
-// ---- AN ARM: the upper arm f forward of hanging and o out from his side, the elbow bent e (degrees), the forearm folding up to the front, `inn` in across him.
-// Leaves which way each half points in _u and _l and aims them
-function armAt(em, S, sx, f, o, e, inn) {
-  f *= DEG; o *= DEG; e = max(4, e) * DEG; _u.set(sx * sin(o), -cos(o) * cos(f), cos(o) * sin(f)); _p.set(-sx * inn, 0.25, 1); _p.addScaledVector(_u, -_p.dot(_u)).normalize(); _l.copy(_u).multiplyScalar(cos(e)).addScaledVector(_p, sin(e));
-  const r = em.c.rag; r.aim('uArm' + S, _u.x, _u.y, _u.z); r.aim('lArm' + S, _l.x, _l.y, _l.z); return _l;
-}
-// ---- HIS HANDS: each finger's curl part way from one shape to another; which way the fingers point and the back of the hand faces
-const REST = { thumb: 0.3, index: 0.26, middle: 0.32, ring: 0.36, pinky: 0.4 }, HOOK = { thumb: 0.35, index: 0.5, middle: 0.52, ring: 0.54, pinky: 0.56 }, SPLAY = { thumb: 0.1, index: 0.1, middle: 0.09, ring: 0.12, pinky: 0.16 }, FIST = { thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1 }, SCOOP = { thumb: 0.12, index: 0.14, middle: 0.2, ring: 0.26, pinky: 0.3 };
-const _hand = { L: {}, R: {} }, _al = { L: [0, 0, 0], R: [0, 0, 0] }, _bk = { L: [0, 0, 0], R: [0, 0, 0] }, put3 = (a, x, y, z) => { a[0] = x; a[1] = y; a[2] = z; return a; };
-function shape(S, a, b, k) { const o = _hand[S]; k = max(0, min(1, k)); for (const d in REST) o[d] = a[d] + (b[d] - a[d]) * k; return o; }
-const _feet = { L: { x: 0, z: 0, up: 0, th: 0, yaw: null, air: 0, knee: null }, R: { x: 0, z: 0, up: 0, th: 0, yaw: null, air: 0, knee: null }, sway: 0, bob: 0, shift: 0 };
+const X = new THREE.Vector3(1, 0, 0), TAU = Math.PI * 2, { sin, cos, max, min } = Math;
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), { hand: _hand, along: _al, back: _bk } = hands(), _feet = feet(), shape = (S, a, b, k) => A.shape(_hand[S], a, b, k);
 
 // ===================================================================== MIDDLE FINGER
 const FINGER_BLEEPS = [0.5, 1.2, 1.86, 2.5];
@@ -90,11 +76,11 @@ export function backflip(em, t) {
   const bob = plant(em, s, o);
   // ---- his arms: as recorded, his hands on his shins in the tuck; out in front of him for the landing, to catch his balance; then up with him as he
   // straightens, a moment's lag in the forearm, and down the way they went
-  const dn = 1 - ramp(t, 2.5, 2.88), dnL = 1 - ramp(t, 2.54, 2.93), up = ramp(t, 1.5, 1.86) * dn, upL = ramp(t, 1.57, 1.94) * dnL, on = bump(t, ON - 0.1, ON + 0.07, 1.6, 1.7), after = t > 1.42, A = (k, out, z) => { const a = (12 + 134 * k) * DEG; return out.set(sin(a), -cos(a), z); };
+  const dn = 1 - ramp(t, 2.5, 2.88), dnL = 1 - ramp(t, 2.54, 2.93), up = ramp(t, 1.5, 1.86) * dn, upL = ramp(t, 1.57, 1.94) * dnL, on = bump(t, ON - 0.1, ON + 0.07, 1.6, 1.7), after = t > 1.42, arc = (k, out, z) => { const a = (12 + 134 * k) * DEG; return out.set(sin(a), -cos(a), z); };
   for (const [S, sx] of SIDES) { const u = D['u' + S], l = D['l' + S];
     if (on > 0) { u.normalize().lerp(_v.set(sx * 0.5, -0.66, 0.56), on); l.normalize().lerp(_v.set(sx * 0.3, -0.12, 0.94), on); }
-    if (after) { if (t < 2.4) _v.set(0.5 + 0.06 * up, -0.66 + 1.49 * up, 0.56 - 0.46 * up + 0.3 * sin(Math.PI * up)); else A(up, _v, 0.34 * sin(Math.PI * up) + 0.1 * up); _v.z += 0.1 * yes(0); _v.x *= sx; u.normalize().lerp(_v, ramp(t, 1.42, 1.56)); }
-    if (after) { if (t < 2.4) _v.set(0.32 + 0.22 * upL, -0.12 + 0.98 * upL, 0.94 - 0.64 * upL + 0.2 * sin(Math.PI * upL)); else A(upL * 1.04 - 0.02, _v, 0.3 + 0.35 * sin(Math.PI * upL)); _v.x *= sx * (0.92 - 1.25 * yes(0.02)); _v.z += 0.5 * yes(0.02); l.normalize().lerp(_v, ramp(t, 1.42, 1.56)); }
+    if (after) { if (t < 2.4) _v.set(0.5 + 0.06 * up, -0.66 + 1.49 * up, 0.56 - 0.46 * up + 0.3 * sin(Math.PI * up)); else arc(up, _v, 0.34 * sin(Math.PI * up) + 0.1 * up); _v.z += 0.1 * yes(0); _v.x *= sx; u.normalize().lerp(_v, ramp(t, 1.42, 1.56)); }
+    if (after) { if (t < 2.4) _v.set(0.32 + 0.22 * upL, -0.12 + 0.98 * upL, 0.94 - 0.64 * upL + 0.2 * sin(Math.PI * upL)); else arc(upL * 1.04 - 0.02, _v, 0.3 + 0.35 * sin(Math.PI * upL)); _v.x *= sx * (0.92 - 1.25 * yes(0.02)); _v.z += 0.5 * yes(0.02); l.normalize().lerp(_v, ramp(t, 1.42, 1.56)); }
     r.aim('uArm' + S, u.x, u.y, u.z); r.aim('lArm' + S, l.x, l.y, l.z); }
   const grab = bump(t, OFF + 0.16, OFF + 0.27, ON - 0.24, ON - 0.12);
   if (grab > 0.01 && !em.warm) for (const [S] of SIDES) { const B = r.parts['lLeg' + S].def, shin = _w.copy(B.a).lerp(B.b, 0.28).add(_v.set(0, 0, 0.055 * em.kH)); K.reach(em, S, K.onPart(em, 'lLeg' + S, shin, bob, _v), 0.07, grab * 0.85, [0.6, 0.2], bob); }
