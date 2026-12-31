@@ -16,7 +16,7 @@ RONNIE = dict(who='ronnie', name='RONNIE', height=1.80,
     trunks=(.052, .150), belly=.012, grain=.0135,
     broader=.020,      # (his original's shoulder joint is 22.1 cm from the middle, some of it bunched sleeve: 20.2 here)
     arm=dict(up=.261, fore=.217,      # (47.8 in all, the original's own: with arms hung alike its fingertips are 77 to 79 cm up)
-         hand=1.04, palm=.945, long=.93, round=((.64, None), (.95, 30.6), (1.05, 30.6), (1.15, 30.5), (1.40, 27.6), (1.70, 21.6), (1.85, 19.3), (1.95, 18.6), (2.05, 18.5), (2.20, 17.9), (2.40, 18.1), (2.65, 19.3), (2.90, 20.7))))
+         hand=1.04, palm=.945, long=.796, round=((.64, None), (.95, 30.6), (1.05, 30.6), (1.15, 30.5), (1.40, 27.6), (1.70, 21.6), (1.85, 19.3), (1.95, 18.6), (2.05, 18.5), (2.20, 17.9), (2.40, 18.1), (2.65, 19.3), (2.90, 20.7))))
 # (made by fitted.py: her own clothes fit close, so her size is read through them, top 4 mm and jeans 5 mm thick, and at her bare waist, 31 cm wide. Always in a plain high-necked vest and cycling shorts)
 CHLOE = dict(who='chloe', name='CHLOE', height=1.70, parent=dict(sex='female', muscle=.5, weight=.45),
     shoulder=V3(.165, 1.338, -.045), hip=V3(.095, .870, -.020), knee=V3(.084, .475, -.036), ankle=V3(.080, .090, -.068),      # (her original's as the game stands it: shoulder joints 16.5 from the middle, 132.4 up)
@@ -31,7 +31,7 @@ CHLOE = dict(who='chloe', name='CHLOE', height=1.70, parent=dict(sex='female', m
     gentle=dict(mottle=.33, places=.45, grain=0., pores=1.7, moles=0, shoe=.13, lines=.65, arms=1.9),      # (soft even skin: a third of the men's mottling, under half of their redder and paler places, none of the calf grain with its hairs (fine soft pores instead), no shade painted at the ankle by the shoe, veins and creases softer, her arms' picture twice as sharp for the tattoos)
     ink={'axis': (1.369, -.058), 'from': .162, 'l': ((.283, .362),), 'r': ((.298, .362), (.432, .478))},      # (the tattoos on her original's arms: where the arm's middle is, and between which places along it)
    
-    arm=dict(up=.2695, fore=.2245, hand=.93, palm=.965, long=.985, round=((.64, None), (.77, 30.8), (.885, 29.8), (1.0, 30.2), (1.134, 29.8), (1.27, 28.2), (1.40, 26.4), (1.536, 24.4), (1.67, 22.4), (1.80, 20.0), (1.90, 18.4), (2.0, 17.5), (2.10, 17.0), (2.25, 16.7), (2.45, 16.8), (2.68, 17.8), (2.90, 19.0))))
+    arm=dict(up=.2695, fore=.2245, hand=.93, palm=.965, long=.844, round=((.64, None), (.77, 30.8), (.885, 29.8), (1.0, 30.2), (1.134, 29.8), (1.27, 28.2), (1.40, 26.4), (1.536, 24.4), (1.67, 22.4), (1.80, 20.0), (1.90, 18.4), (2.0, 17.5), (2.10, 17.0), (2.25, 16.7), (2.45, 16.8), (2.68, 17.8), (2.90, 19.0))))
 PEOPLE = dict(tommy=TOMMY, ronnie=RONNIE, chloe=CHLOE)
 # somebody new gets a file of their own, people_<who>.py beside this one, with PERSON = dict(...) in it: nothing here changes, and two people can be made at once
 import os as _os, re as _re, importlib as _im, sys as _sys

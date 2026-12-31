@@ -27,7 +27,7 @@ Build plain first and measure it dressed, then set these: each side gets `broade
 Tommy was already as wide as his original but sloped: his are squarer rather than broad (`tommy.py SQUARER`: joints 1.1 cm out, 2.7 cm more in all, nothing below the armpits). His overshirt's seams go out with them (`loose.py WIDER`). `PLAIN=1` before `tommy.py`, `WIDER=0` before `dress.py`: him as he was first approved.
 
 ## Fingers and skin (the owner, 31 December 2026)
-- **Fingers by height:** the middle finger, knuckle to tip, is 5.1% of their height, the palm 5.5% at most. Before building, set `palm` and `long` with `fingers.by_height(height, hand, palm, long)`; on a finished model, `python3 fingers.py in.glb out.glb` (Tommy: `.047 .046`), before the walk is made.
+- **Fingers by height:** the middle finger, knuckle to tip, is 5.1% of their height, the palm 5.5% at most. Before building, set `palm` and `long` with `fingers.by_height(height, hand, palm, long)`; on a finished model, `python3 fingers.py in.glb out.glb` (Tommy: `.047 .046`), before the walk is made. It takes the length out of the middle of each bone, so nails and knuckles stay whole (a rebuild from the numbers has the same lengths, its nails a little shorter), checks that nothing above the wrist has changed and that the two hands still match. `fingers.py measure *.glb` says how long everybody's are. Look at the LEFT hand too: files made with it before 21:00 on 31 December 2026 have a crack across the left knuckles if their palm was shortened.
 - **One tone, the face's:** the face is the original's own picture, never tinted. Arms, legs and neck are toned to its cheeks, not to a photo or to pale hands.
 
 ## What has to be true

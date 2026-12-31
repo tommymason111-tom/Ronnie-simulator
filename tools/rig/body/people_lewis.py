@@ -10,4 +10,4 @@ PERSON = dict(who='lewis', name='LEWIS', height=1.88, long=True, parent=dict(sex
     broader=.023, fuller=(.010, .008, .008),      # (about half his original's breadth kept, from bone and muscle: README, How broad)
     hand=dict(knuckle=V3(.813, 1.488, .017), along=V3(.998, .05, 0)), tone=V3(.455, .203, .136), grain_from='ronnie', trunks=(.052, .150), belly=0., grain=.0125,
     arm=dict(up=.280, fore=.237,      # (51.7 in all, the original's own, shared 54 to 46)
-         hand=1.08, palm=1.005, long=1.0, round=((.64, None), (.80, 33.0), (.95, 32.3), (1.05, 32.3), (1.15, 32.9), (1.25, 32.3), (1.37, 30.5), (1.49, 27.8), (1.62, 24.9), (1.75, 22.2), (1.87, 20.1), (1.95, 19.3), (2.05, 19.1), (2.20, 18.6), (2.40, 18.8), (2.65, 20.0), (2.90, 21.5))))
+         hand=1.08, palm=.965, long=.815, round=((.64, None), (.80, 33.0), (.95, 32.3), (1.05, 32.3), (1.15, 32.9), (1.25, 32.3), (1.37, 30.5), (1.49, 27.8), (1.62, 24.9), (1.75, 22.2), (1.87, 20.1), (1.95, 19.3), (2.05, 19.1), (2.20, 18.6), (2.40, 18.8), (2.65, 20.0), (2.90, 21.5))))
