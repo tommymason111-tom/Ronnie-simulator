@@ -132,7 +132,8 @@ async function variant(b, name, flag, C, who = 'tommy') {
       // (as he is live nothing holds him to the rules: his arms out of his head by their measure, and his real forearms
       // and hands, elbow to fingertip, never nearer than 8 cm to each other: not through one another)
       const LIM = info.layers ? { torso: 0.01, head: 0.01, cross: 0.01, hyper: 5, side: 2, flex: 1, twist: 96, wrist: 61 } : { head: 0.01 };
-      let near = 9, nw = 0; for (let i = PRE; i <= END; i++) { const d = segSeg(F[i].elL, F[i].tipL, F[i].elR, F[i].tipR); if (d < near) { near = d; nw = i - PRE; } }
+      let near = 9, nw = 0; const flat = (i) => { const n = ((i - at(t0)) / BEAT) % 16; return n > 8.3 && n < 9.75; };      // (his hands are only flat round the goggles; in fists the knuckles below are what counts)
+      for (let i = PRE; i <= END; i++) { if (!flat(i)) continue; const d = segSeg(F[i].elL, F[i].tipL, F[i].elR, F[i].tipR); if (d < near) { near = d; nw = i - PRE; } }
       // (to the knuckles of a fist, four fifths of the way from elbow to fingertip, 8 cm: fists side by side; the whole
       // line to a straight hand's fingertips, 5 cm)
       const kn = (f, S) => f['el' + S].map((x, j) => x + 0.8 * (f['tip' + S][j] - x));

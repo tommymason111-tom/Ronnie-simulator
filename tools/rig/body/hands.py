@@ -8,6 +8,8 @@ FINGERS = ('index', 'middle', 'ring', 'little'); ALL = ('thumb', *FINGERS)
 def use(who):
     """whose arm it is: people.py's sizes (up, fore: shoulder to elbow, elbow to wrist; HAND: his hand's thickness against MakeHuman's; PALM, LONG: how long its palm and fingers are against the approved shape; ROUND: cm round along the arm)"""
     import people; a = people.PEOPLE[who]['arm']; globals().update(UP=a['up'], FORE=a['fore'], HAND=a['hand'], PALM=a['palm'], LONG=a['long'], ROUND=a['round'])
+    # (no longer than a real person's their height: the owner, 31 December 2026: fingers.py)
+    import fingers; h = people.PEOPLE[who].get('height'); globals().update(zip(('PALM', 'LONG'), fingers.by_height(h, HAND, PALM, LONG))) if h else None
 use('tommy')
 ASIDE = dict(middle=.0010, ring=-.0009, little=-.0009); FAT = dict(index=.98, middle=1.03, ring=1.06, little=1.0)      # (the knuckles evenly apart, so there's air between every two fingers: the middle and the ring one had grown together at the root)
 def shaper():

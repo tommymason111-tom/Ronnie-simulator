@@ -247,14 +247,14 @@ export function griddy2(em, t) {
     swing(_d1, _iu.lerp(_hu, 1 - ampI), _hu, _ou.lerp(_hu, 1 - ampO), aU); swing(_d2, _il.lerp(_hl, 1 - ampI), _hl, _ol.lerp(_hl, 1 - ampO), aL);
     if (hun > 0) { armDir(HUNCH[S][0], sx, _p2); armDir(HUNCH[S][1], sx, _p3);
       if (S === 'R') { const h2 = ramp(n, 6.78, 7.22); _p2.lerp(armDir(HUNCH.R0[0], sx, _v), 1 - h2).normalize(); _p3.lerp(armDir(HUNCH.R0[1], sx, _v), 1 - h2).normalize(); }
-      _d1.lerp(_p2, hun); _d2.lerp(_p3, hun); }
+      _p3.x += sx * hx / AR.L2; _d1.lerp(_p2, hun); _d2.lerp(_p3, hun); }
     _d1.normalize(); _d2.normalize();
     if (carry > 0) {
       // the goggles: a flat hand held up either side of his eyes, palm out, fingers up (his own face and hand: its
       // inner edge at the outer corner of that eye, its middle level with it, a little in front of his face; lifted a
       // touch through the hold); the elbow under the wrist, so the forearm carries straight on into the hand
       const hl = r.handLen || 0.165 * k, hs = Math.min(hl, 0.165 * k);      // (hs: a big hand's held no further out than anyone's)
-      _w.set(sx * (G.eye.x + (S === 'L' ? 0.24 * hl : Math.min(0.74 * hl, 0.113 * k))), G.eye.y - (0.56 - (S === 'L' ? 0 : 0.12)) * hl + 0.22 * ramp(n, 8.35, 9.4) * hs, G.eye.z + (S === 'L' ? 0.07 : 0.035) * k).applyQuaternion(P.head).add(_hc);
+      _w.set(sx * (G.eye.x + (S === 'L' ? 0.24 * hl : Math.min(0.74 * hl, 0.098 * k))), G.eye.y - (0.56 - (S === 'L' ? 0 : 0.12)) * hl + 0.22 * ramp(n, 8.35, 9.4) * hs, G.eye.z + (S === 'L' ? 0.07 : 0.035) * k).applyQuaternion(P.head).add(_hc);
       _p3.set(sx * 0.1, 1, 0.04).normalize().applyQuaternion(P.head).multiplyScalar(-AR.L2).add(_w).addScaledVector(_sh, -0.5).addScaledVector(_w, -0.5);      // (from the middle of shoulder to wrist to where the elbow would be)
       // (his wrist carried there, by his chest, from wherever the swing has it, and the elbow round with it: a path
       // through the air in front of him, not one arm shape faded into another)
