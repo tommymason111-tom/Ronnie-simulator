@@ -5,7 +5,7 @@ V3 = lambda *a: np.array(a, float)
 PERSON = dict(who='aidanw', name='AIDAN W', height=1.655, long=True, parent=dict(sex='male', muscle=.5, weight=1.0),
     shoulder=V3(.198, 1.307, -.008), hip=V3(.095, .850, -.006), knee=V3(.095, .467, .002), ankle=V3(.104, .088, -.050),      # (his original's shoulder joint is 20.5 out, some of it bunched sleeve)
     elbow=V3(.447, 1.324, -.020), wrist=V3(.650, 1.333, .022), roll=(0., 0.), across=V3(0, 0, 1),      # (arms straight out, palms down)
-    neck=V3(.001, 1.422, .012), tilt=25., cx=.001, cut_leg=.050, sock_top=.34, ball=.062, shoe_top=(.057, .081, .048, .045), shoe_in=((.965, .010), (.90, .016), (.80, .004), (.70, -.020)), shoe_inside=V3(.012, .012, .013),
+    neck=V3(.001, 1.422, .012), tilt=25., cx=.001, cut_leg=.080, sock_top=.34, ball=.062, shoe_top=(.057, .081, .048, .045), shoe_in=((.965, .010), (.90, .016), (.80, .004), (.70, -.020)), shoe_inside=V3(.005, .005, .005),
     broader=.018, fuller=(.010, .008, .008),      # (README, How broad)
     hand=dict(knuckle=V3(.752, 1.334, .040), along=V3(.99, 0, .10)), tone=V3(.60, .240, .162), grain_from='ronnie', trunks=(.052, .150), belly=.02, grain=.0125,
     arm=dict(up=.248, fore=.210,      # (45.8 in all, the original's own, shared 54 to 46)
