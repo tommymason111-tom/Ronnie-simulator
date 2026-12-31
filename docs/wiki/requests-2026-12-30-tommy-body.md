@@ -159,7 +159,7 @@ The walking video in his clothes: "No I said his proportions should be like his 
 
 "Make video now" (Tommy) and "Also work on Ronnie and Chloe too, and then videos too for them" (31 December, midday)
 - The standing picture isn't waited for any more: straight to Tommy's walking video.
-- [x] Ronnie: body at his original's sizes, his own clothes, walking video (sent 31 December 13:41 UTC: waiting for the word).
+- [x] Ronnie: body at his original's sizes, his own clothes, walking video (sent 31 December 13:41 UTC; the owner, 14:00: "Ronnie looks good").
 - [ ] Chloe: the same (a sports vest and cycling shorts on her in every working picture). Body and skin done and sent (31 December 14:00 UTC); clothes and video being made.
 - Tommy's video again with his shirt mended, sent 13:52 UTC.
 - The other 13: `tools/rig/body/README.md` (on `claude/tommy-hands`) has the steps and checks; not started until the owner has said yes to Tommy and Ronnie.
@@ -167,3 +167,8 @@ The walking video in his clothes: "No I said his proportions should be like his 
 "Make the hands look naturally coming out from the wrist, they looked a bit big otherwise, and show me all fingers bending and their bend limits too, they shouldn't cross over weirdly or go into eachother" (31 December)
 - [x] The wrist runs into the hand as one smooth line, the whole hand 15.3 cm long as the original's (it was 15.9), the knuckle hinges under the knuckles (they were about 1 cm too far forward): `tools/rig/body/hands.py`, for everybody.
 - [x] (sent 31 December, `tools/studio/fingers/`) A film of each finger bending to its limit with the angles shown, then side to side, then a fist; every picture measured, nothing going into anything by more than about half a millimetre.
+
+## "Ronnie looks good but Tommys cloths should be bigger, his body is slim but clothes still the exact same size as original body and like picture" (31 December, afternoon)
+- **Ronnie is approved** (body, clothes, walk).
+- **Tommy's body stays as it is; his clothes get bigger and looser**: never smaller than the original model's, cut like the ones in the owner's photo. So the photo judges the CLOTHES' cut again, and the original model still judges the BODY's sizes.
+- [ ] Wide sleeves to just above the elbow, front panels as wide as the original's, a boxy shirt, a loose T-shirt, wide shorts, a flat open collar (`claude/tommy-clothes`), then his walking video again.
