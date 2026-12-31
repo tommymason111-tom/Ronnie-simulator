@@ -22,6 +22,7 @@
 // fingers curled by the hold's amount, the thing against the palm.
 import * as THREE from 'three';
 import { readPrep } from './bodyprep.js';
+import { fingerRules, thumbWays } from './fingerrules.js';
 
 const DEG = Math.PI / 180;
 const PGAP = 0.0028;      // (a palm that bears a hold left further off it than this (metres) is a fault: rather a fit with it on)
@@ -444,6 +445,7 @@ function fitHand(D) {
 // the fifteen joint turns from the fit's numbers: each finger's spread and three bends, the thumb's swing, pad turn and two bends
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const ROLL_AT_BASE = 0.35;
+const _jq = new Float64Array(60), ALLHELD = new Float32Array(5).fill(1);
 function jointQs(D, st, out) {
   const th = st.th;
   // the thumb's base: swung (about the line square to where it points and where it's aimed) and its pad turned. The
@@ -455,6 +457,9 @@ function jointQs(D, st, out) {
   for (let d = 1; d < 5; d++) { const f = st.f[d - 1];
     out.push(new THREE.Quaternion().setFromAxisAngle(D.palm, f.spread).multiply(_q1.setFromAxisAngle(D.ax[d * 3], f.b[0])),
       new THREE.Quaternion().setFromAxisAngle(D.ax[d * 3 + 1], f.b[1]), new THREE.Quaternion().setFromAxisAngle(D.ax[d * 3 + 2], f.b[2])); }
+  // (inside what a real hand's joints do, as it's shown: js/fingerrules.js)
+  const n = out.length - 15; for (let k = 0; k < 15; k++) { const q = out[n + k]; _jq[k * 4] = q.x; _jq[k * 4 + 1] = q.y; _jq[k * 4 + 2] = q.z; _jq[k * 4 + 3] = q.w; }
+  fingerRules(D, _jq, ALLHELD); for (let k = 0; k < 15; k++) out[n + k].fromArray(_jq, k * 4);
   return out;
 }
 // each part's map (bind space, the hand still)
@@ -753,7 +758,7 @@ export function fitGrip(D, S, spec, s = 1) {
       const keep = on && !inside ? { axis: st.th.axis.clone(), ang: st.th.ang, roll: st.th.roll, p: st.th.p, b: st.th.b.slice(), dir: st.th.dir.clone(), contact: res.contact.slice() } : null;
       if (!searchThumb(D, fit, S, T, s, st, aim || thumbTip(D, st), res, keep ? far : Infinity)) {
         if (keep) { Object.assign(st.th, { axis: keep.axis, ang: keep.ang, roll: keep.roll, p: keep.p, b: keep.b, dir: keep.dir }); res.contact = keep.contact; }
-        else { tuckThumb(D, fit, S, T, s, st); (res.tuck || (res.tuck = [])).push(0); }
+        else if (!wants || !lastThumb(D, fit, S, T, s, st, aim || thumbTip(D, st), res, 0.0015)) { tuckThumb(D, fit, S, T, s, st); if (Math.min(...thumbAt()) > -0.002 || !lastThumb(D, fit, S, T, s, st, aim || thumbTip(D, st), res, -Math.min(...thumbAt()))) (res.tuck || (res.tuck = [])).push(0); }
       }
     }
   };
@@ -988,6 +993,23 @@ function settle(D, fit, S, T, s, st, spec, res) {
 const DIGITS_F = ['thumb', 'index', 'middle', 'ring', 'little'];
 const FULL = [95, 110, 85].map(x => x * DEG);      // (as far as a finger bends: knuckle, middle, end)
 // (the thumb straight (as it is in the scan) along the line from its base to a point, its pad turned to face a way)
+// (none of those doing it: every way a real thumb's base goes (js/fingerrules.js thumbWays; the ones above are swings from where the scan has
+// the thumb, and many of them stop short at the same limit), its pad turned to the thing and a little either way, bent until it touches: the one
+// left least in it and least off it, if that's no more than most (metres). Dylan's round a pint, Lewis's round a soft drink's nozzle)
+function lastThumb(D, fit, S, T, s, st, A, res, most) {
+  const th = st.th, W = thumbWays(D), was = copyOf(th), cmc = D.piv[0], v0 = tipOf(D, 0).sub(cmc), L = v0.length(), d0 = v0.normalize(), f = new THREE.Vector3(...W.from), q = new THREE.Quaternion(), segs = [1, 2, 3].map(p => fit.byPart[p]);
+  const at = () => { const Ms = partMaps(D, jointQs(D, st, [])), g = segs.map(l => minSD(D, S, T, s, Ms, l)), on = Math.min(g[1], g[2]) - GAP, inn = Math.max(0, -Math.min(...g), -minSD(D, S, T, s, Ms, fit.web) - 0.0005); return { on, inn, sc: Math.max(0, on) + inn }; };
+  let best = null; for (const w of W.to) w.far = q.setFromUnitVectors(f, new THREE.Vector3(...w)) && d0.clone().applyQuaternion(q).multiplyScalar(L).add(cmc).distanceTo(A);
+  for (const w of W.to.sort((a, b) => a.far - b.far)) { q.setFromUnitVectors(f, new THREE.Vector3(...w)); const ang = 2 * Math.acos(Math.min(1, q.w)), ax = new THREE.Vector3(q.x, q.y, q.z); if (ax.lengthSq() < 1e-12) continue; ax.normalize();
+    const d1 = d0.clone().applyQuaternion(q), tip = cmc.clone().addScaledVector(d1, L), far = 0.02 * w.far; if (best && far > best.sc) break;
+    const near = nearestOn(S, T, s, tip), pad = fit.padN.clone().applyQuaternion(q); let r0 = 0; if (near) { const want = near.clone().sub(tip); want.addScaledVector(d1, -want.dot(d1)); pad.addScaledVector(d1, -pad.dot(d1)); if (want.lengthSq() > 1e-10 && pad.lengthSq() > 1e-10) { r0 = pad.angleTo(want); if (pad.clone().cross(want).dot(d1) < 0) r0 = -r0; r0 = THREE.MathUtils.clamp(r0, -80 * DEG, 80 * DEG); } }
+    for (const dr of [0, -35, 35]) { if (dr && best && best.sc - far < 0.0004) break; Object.assign(th, { axis: ax.clone(), ang, dir: d0.clone(), p: 1, b: [0, 0], roll: r0 + dr * DEG }); let m = at(), pb = [0, 0], sc = m.sc;
+      for (let it = 0; it < 16 && m.on > 0 && m.inn <= sc; it++) { pb = th.b; th.b = [Math.min(60 * DEG, pb[0] + 4 * DEG), Math.min(80 * DEG, pb[1] + 5 * DEG)]; if (th.b[0] === pb[0] && th.b[1] === pb[1]) break; m = at();
+        if (m.on <= 0) { const nb = th.b; let a = 0, b = 1; for (let h = 0; h < 5; h++) { const t = (a + b) / 2; th.b = [pb[0] + (nb[0] - pb[0]) * t, pb[1] + (nb[1] - pb[1]) * t]; if (at().on <= 0) b = t; else a = t; } th.b = [pb[0] + (nb[0] - pb[0]) * a, pb[1] + (nb[1] - pb[1]) * a]; m = at(); break; } sc = Math.min(sc, m.sc); }
+      const c = m.sc + far + 0.0003 * Math.abs(dr) / 35; if (!best || c < best.sc) best = { sc: c, raw: m.sc, th: copyOf(th) }; } }
+  if (!best || best.raw > most) { Object.assign(th, was); return false; }
+  Object.assign(th, best.th); res.contact.push({ d: 0, seg: 2 }); return true;
+}
 function placeThumb(D, fit, st, target, padTo) {
   const th = st.th, cmc = D.piv[0], d0 = tipOf(D, 0).sub(cmc).normalize(), v1 = target.clone().sub(cmc).normalize(), ax = d0.clone().cross(v1);
   th.axis = ax.lengthSq() > 1e-10 ? ax.normalize() : D.along.clone(); th.ang = Math.min(d0.angleTo(v1), 105 * DEG); th.dir = d0; th.p = 1; th.b = [0, 0]; th.roll = 0;

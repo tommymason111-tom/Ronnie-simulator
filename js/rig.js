@@ -13,6 +13,7 @@
 // one's place is the rigid move of the bind pose its part (or parts) make this frame.
 // Trial: Ronnie only, behind sessionStorage rs_rig = '1' (a squad.js def with `rig`).
 import * as THREE from 'three';
+import { fingerRules } from './fingerrules.js';
 import { analyseHands, DIGITS } from './handrig.js';
 import { handsOf } from './bodyprep.js';
 import { numbers } from './geo.js';
@@ -645,31 +646,17 @@ export function digitPose(rag, side, out) {
         if (k) at(TS.onM, null, 0, cF, wOn); else at(TS.onI, TS.onIM, smooth((cM - 0.5) / 0.3), cF, wOn); } }
     else if (w > 0) thumbIK(D, I4, D.fist.thumbAt, w, out, 1.25); }
   if (hp.thumbAt && rag.holds && rag.holds[side] && rag.holds[side].bake) thumbIK(D, rag.holds[side].bake.T, hp.thumbAt, hp.thumbW ?? 1, out);
-  // (a real hand's limits on what a curl or an emote asks for; a digit a hold has, or the thumb opening to take one, keeps the
-  // hold's own turns: js/grips.js fits those inside its own limits, to the thing's skin, and a turn changed here would leave the digit in it or off it)
-  if (D.lim) { for (let d = 0; d < 5; d++) _held[d] = g && ((gw && gw.length ? gw[d] : gw == null ? 1 : +gw) > 0 || (d === 0 && op > 0)) ? 1 : 0; jointLimits(D, out, _held); }
-  return out;
+  // (a real hand's limits, everybody's the same (js/fingerrules.js): a digit a hold has is only kept inside them, as the hold was fitted;
+  // the rest ease into them. An empty hand nobody's posing has its thumb in by the first finger, taken there and back over a few frames)
+  const w0 = g ? Math.max(gw && gw.length ? gw[0] : gw == null ? 1 : +gw, op) : 0, fn = rag.frameNo, df = fn == null || D.inAt == null ? 60 : Math.max(0, Math.min(60, fn - D.inAt));
+  const want = (fc ? (hp.pwFc === fc ? 1 - hp.pw : 0) : 1) * (1 - smooth(((fc ? fc[0] : hp.curl) - 0.35) / 0.3)) * (1 - Math.min(1, w0)) * (1 - Math.min(1, op)); D.inAt = fn; D.inK = want + ((D.inK ?? want) - want) * Math.pow(0.85, df);
+  for (let d = 0; d < 5; d++) _held[d] = g ? Math.max(0, Math.min(1, d ? (gw && gw.length ? gw[d] : gw == null ? 1 : +gw) : w0)) : 0;
+  return fingerRules(D, out, _held, D.inK * (1 - Math.max(_held[0], Math.min(1, op))));
 }
-// A real hand's limits on the fifteen turns (hands made again, js/hands2.js: D.lim, degrees): a finger's middle and end
-// joints are hinges (their turn about the joint's own axis only, held between its limits); its knuckle bends between
-// its limits and swings sideways no more than a real one's; the thumb's base swings inside a cone, its two joints hinges
-const _lq = new THREE.Quaternion(), _lq2 = new THREE.Quaternion();
+const _held = new Float32Array(5);
 // (a plain curl's own turn held to the joint's limits before it's made: asked for three fists, a turn past half a circle
 // would read as one the other way)
-const inLimit = (D, d, sg, a) => { if (!D.lim) return a; const L = d ? D.lim.finger[sg] : D.lim.thumb[sg]; return Math.max(L[0] * Math.PI / 180, Math.min(L[1] * Math.PI / 180, a)); };
-const _held = new Uint8Array(5);
-function jointLimits(D, out, held) { const L = D.lim, R = Math.PI / 180;
-  for (let d = 0; d < 5; d++) for (let sg = 0; sg < 3; sg++) { if (held && held[d]) continue; const o = (d * 3 + sg) * 4, a = D.ax[d * 3 + sg]; let x = out[o], y = out[o + 1], z = out[o + 2], w = out[o + 3]; if (w < 0) { x = -x; y = -y; z = -z; w = -w; }
-    if (w > 0.9999999) continue;
-    if (d === 0 && sg === 0) { const max = L.thumb[0] * R, ang = 2 * Math.acos(Math.min(1, w)); if (ang > max) { _lq.set(x, y, z, w); _lq2.identity().slerp(_lq, max / ang); out[o] = _lq2.x; out[o + 1] = _lq2.y; out[o + 2] = _lq2.z; out[o + 3] = _lq2.w; } continue; }
-    const lim = d === 0 ? L.thumb[sg] : L.finger[sg], dv = x * a.x + y * a.y + z * a.z, th = 2 * Math.atan2(dv, w), tc = Math.max(lim[0] * R, Math.min(lim[1] * R, th));
-    _lq2.setFromAxisAngle(a, tc);
-    if (d > 0 && sg === 0) {      // (the knuckle's sideways swing: what's left of the turn once its bend is taken out)
-      _lq.setFromAxisAngle(a, -th); const sx = _lq.x, sy = _lq.y, sz = _lq.z, s0 = _lq.w; _lq.set(w * sx + x * s0 + y * sz - z * sy, w * sy - x * sz + y * s0 + z * sx, w * sz + x * sy - y * sx + z * s0, w * s0 - x * sx - y * sy - z * sz);
-      if (_lq.w < 0) _lq.set(-_lq.x, -_lq.y, -_lq.z, -_lq.w); const sa = 2 * Math.acos(Math.min(1, _lq.w)), sm = lim[2] * R; if (sa > sm) _lq.slerp(_lq2.identity(), 1 - sm / sa), _lq2.setFromAxisAngle(a, tc);
-      _lq.multiply(_lq2); out[o] = _lq.x; out[o + 1] = _lq.y; out[o + 2] = _lq.z; out[o + 3] = _lq.w; continue; }
-    out[o] = _lq2.x; out[o + 1] = _lq2.y; out[o + 2] = _lq2.z; out[o + 3] = _lq2.w; }
-}
+const inLimit = (D, d, sg, a) => { if (!D.lim) return Math.max(-2.8, Math.min(2.8, a)); const L = d ? D.lim.finger[sg] : D.lim.thumb[sg]; return Math.max(L[0] * Math.PI / 180, Math.min(L[1] * Math.PI / 180, a)); };
 // ---- FACE EXPRESSIONS (2.31.378): smile, sad, angry, surprise and talking, on the face's own skin bones (mouth corners,
 // lips, cheeks, lids, brows, forehead: tools/rig/detail.py lays them out on every rigged face). Each expression moves each
 // of those bones a few millimetres in its own way (EXPR below: up, out to its side, forwards), worked out once per body
