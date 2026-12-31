@@ -394,10 +394,10 @@ def follow_shirt(man, Q, m, x, w, lap=.55):      # (lap: how much its hem, that 
     a = man.W[man.one][:, man.arms].sum(1); up = ease((x[:, 1] - 1.22) / .10)[:, None]; body_ = near_share(man, Q, x, a < .5); body_[:, man.arms] *= .6; L = [i for q in man.legs.values() for i in q]; body_[:, L] = 0; body_ /= body_.sum(1, keepdims=True); W = height_share(man, x[:, 1]) * (1 - up) + body_ * up; s = near_share(man, Q, x, a > .5); t = w[:, None]; l = lap * ease((.96 - x[:, 1]) / .10) * (1 - w); q = ease((x[:, 0] + .05) / .10); W *= 1 - l[:, None]; W[:, man.at['thigh_l']] += l * q; W[:, man.at['thigh_r']] += l * (1 - q); W = W * (1 - t) + s * t; A = around(m['F'], len(x)); r = rim(m['F'], len(x))
     for _ in range(25): W = W + .5 * (A @ W - W)
     return W
-def follow_shorts(man, Q, m, x):
+def follow_shorts(man, Q, m, x, lift=.25):
     a = man.W[man.one][:, man.arms].sum(1); W = near_share(man, Q, x, a < .2, 16, .03); A = around(m['F'], len(x)); T = height_share(man, x[:, 1]); u = ease((x[:, 1] - .86) / .05)[:, None]; W[:, man.arms] = 0; W /= W.sum(1, keepdims=True); W = W * (1 - u) + T * u
     for _ in range(40): W = W + .5 * (A @ W - W)
-    return W
+    hem = x[:, 1].min(); l = lift * ease((hem + .075 - x[:, 1]) / .065) * ease((.02 - x[:, 2]) / .06); W *= 1 - l[:, None]; q = x[:, 0] > 0; W[q, man.at['shin_l']] += l[q]; W[~q, man.at['shin_r']] += l[~q]; return W      # (the back of each hem rides up a little on his calf when his knee bends)
 def four(W): i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w /= w.sum(1, keepdims=True); o = np.zeros_like(W); np.put_along_axis(o, i, w, 1); return o
 def dress(body, say=20):
     man = Man(body); up_ = np.linalg.norm(man.J['forearm_l'] - man.J['upperarm_l']); long_ = up_ > .22; grow = up_ / .193 if long_ else 1.; M = man.stand(ARMS_OUT, LEGS_OUT); Q = man.wear(man.P, man.W, M); folk = Folk(man, Q, M); O = K.original(ROOT + '/assets/tommy.glb'); pic = Picture(ROOT + '/assets/tommy.glb'); T = Trunk(O); shirt, tee = own_pieces(O, pic); shirt = panels(sleeve_seam(shirt)); out = {}
