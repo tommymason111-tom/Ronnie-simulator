@@ -119,3 +119,4 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 
 - Measured: tip to tip 144.6 cm on both (most people: about their height, 168). But the new arms had come out thinner than the original's: up to a tenth at the elbow, 3% at the forearm. **Put back to the original's thickness** (forearm 25.5 cm round, elbow 25.2, upper arm 31): `arms.py` thicker().
 - [ ] Which body beside them: 1 as it was (chest 89 cm round), 2 a bit slimmer (84), 3 slimmer (78). Picture sent; 2 suggested. **Never make his arms longer or shorter.**
+- "Need to see Tommy with his clothes on in each model, clarify which is the current model size of arms": all three have the game's own arm size; the three bodies dressed, next to the live model ($S/studio/dressed/three.jpg).
