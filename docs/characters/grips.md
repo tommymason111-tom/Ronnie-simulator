@@ -162,6 +162,11 @@ it curls short of the thing; "tuck": it folds into the palm; "extend": it stays 
 - **Eating and drinking**: the hand lifts it to the mouth; a drink tips at the lips, food turns its bitten side to
   them (`biteSide` in `js/foods.js`). For everybody else, the bitten end or the glass's rim is put at the mouth itself, from the
   hand's own side, the elbow wherever an arm can have it (`freeTurn` in `js/grips.js`, then `js/joints.js`).
+- **Made beforehand**: working a hold out takes 0.05 to 0.5 s, so nobody's is while people play: each person's holds on every food are in a file
+  (`foodHolds`, `tools/hands/foodholds.mjs`; emotes' and idles' things in `all_holds.prep`, `tools/hands/allholds.mjs`). A thing's size goes in the
+  file with its hold (`box`): without it the bitten end isn't known and it's held up beside the mouth (Ronnie's fridge, 32 cm off).
+- **Food others see eaten is level** (`EATEN`, `level: true`): a hold of its own, fitted to have it level at the mouth, its spec leaned over (`lean`,
+  a burger 40 degrees) or turned round (`about`, a hot dog 100) to suit where a real wrist gets to; a doughnut or a cookie held from under, icing up.
 - **Everyone**: the squad, punters, remote players, Date Night's cameras, Run the Pub, the BBQ. Old bodies
   (`sessionStorage rs_rig = '0'`, no finger bones) get the simple version: palm turned to the thing, fingers curled by
   the hold's amount, the thing against the palm.

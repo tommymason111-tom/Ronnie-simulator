@@ -72,6 +72,9 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
   first finger at 0.6-0.8 of a fist. Thumbs up is set at the thumb's base (`thumbPose.up`: 22 out, its two joints bent
   back 13 and 7 towards the forearm's line). A thumb straight from its base needs about 18 degrees out to clear the
   shut first finger, so 12-13 degrees off the forearm's line is where his ends up (it was 45).
+- **A scan's own thumb kept** (`remakeFingers` in js/squad.js, Aidan's left): `ownThumb` leaves the scan's thumb on instead of growing one,
+  `thumbLine` gives its knuckle and tip where the skin's too short to find them, `plug` is a lump of his own skin just under the surface
+  behind the first finger's knuckle, where his scan has a gap daylight came through.
 - **Measure the scan's thumb before believing it's wrong** (`stats.LthumbScan`): length past the knuckle, half widths
   and half depths. Tommy's is as long as the scan's; what read as flat was the width over the depth, now nearly round
   (`thumb.hw` / `thumb.ht`), with a pad on the ball of the thumb (`thumb.pad`).
