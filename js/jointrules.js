@@ -48,7 +48,7 @@ const round = (q, t, f) => { _v.set(0, 0, 1).applyQuaternion(q); _w.crossVectors
 const wrap = (a) => (a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a);
 // how a leg was made: its two bones, and the ball of its foot from the ankle (metres). Worked out once, again if its feet arrive
 function legs(rag) {
-  let L = rag._legs; if (L && L.key === rag.footAxes) return L; const P = rag.parts, kH = rag.height / 1.68; L = rag._legs = { key: rag.footAxes, pel: P.pelvis.def.a, L: null, R: null, was: [], kH };
+  let L = rag._legs; if (L && L.key === rag.footAxes) return L; const P = rag.parts, kH = rag.height / 1.68; L = rag._legs = { key: rag.footAxes, pel: P.pelvis.def.a, L: null, R: null, was: [], bk: [Q(), Q(), Q(), Q()], kH };
   for (const S of SIDES) { const u = P['uLeg' + S].def, l = P['lLeg' + S].def, fa = rag.footAxes && rag.footAxes['lLeg' + S], ank = fa ? fa.ankle : l.b, sole = fa ? fa.sole : l.b.y - 0.04 * kH;
     L[S] = { hip: u.a.clone().sub(L.pel), dt: l.a.clone().sub(u.a), ds: V().copy(ank).sub(l.a), bx: 0, by: sole - ank.y, bz: (fa ? fa.ball : ank.z + 0.12 * kH) - ank.z, hl: fa ? fa.ball - fa.heel : 0.18 * kH, L1: 0, L2: 0, foot: !!fa, u: 'uLeg' + S, l: 'lLeg' + S, q: S === 'L' ? 1 : -1 };
     const o = L[S]; o.L1 = o.dt.length(); o.L2 = o.ds.length(); o.dt.normalize(); o.ds.normalize(); }
@@ -111,11 +111,18 @@ function back(a, b, l) {
   if (abs(x - _e.x) + abs(y - _e.y) + abs(z - _e.z) < 0.001) return; b.copy(a).multiply(_q.setFromEuler(_e.set(x, y, z, 'YXZ'))).normalize();
 }
 const same = (a, b) => a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w;
+// The back and neck on their own, for whoever's next to place the arms by where the chest is (a hand put on the floor, an arm
+// kept off a belly): the chest moved after that took the hand along with it. Done again only if somebody's turned them since
+export function backRules(rag) {
+  const P = rag.pose; if (rag.fp || !P || !P.pelvis || !P.uLegL || !P.lLegR) return; const b = legs(rag).bk;
+  if (!same(P.pelvis, b[0]) || !same(P.chest, b[1])) { back(P.pelvis, P.chest, LIMITS.spine); b[0].copy(P.pelvis); b[1].copy(P.chest); }
+  if (P.head && (!same(P.chest, b[2]) || !same(P.head, b[3]))) { back(P.chest, P.head, LIMITS.neck); b[2].copy(P.chest); b[3].copy(P.head); }
+}
 export function jointRules(rag) {
   const P = rag.pose; if (rag.fp || !P || !P.pelvis || !P.uLegL || !P.lLegR) return; const L = legs(rag), W = L.was, fp = rag.footPose;
   // (a pose nobody's touched since the last picture has been through here)
   let i = 0, eq = true; for (; i < 7; i++) if (!same(P[NAMES[i]], W[i])) { eq = false; break; } if (eq && fp && L.L.foot) eq = same(fp.lLegL.q, W[7]) && same(fp.lLegR.q, W[8]); if (eq && L.bob === rag.bob) return;
-  back(P.pelvis, P.chest, LIMITS.spine); if (P.head) back(P.chest, P.head, LIMITS.neck); _qp.copy(P.pelvis);
+  backRules(rag); _qp.copy(P.pelvis);
   const g = rag.legIK, own = !!(g && g.owns && g.owns('uLegL') && g.owns('lLegL') && g.owns('uLegR') && g.owns('lLegR'));      // (legs the walk has just made (js/gait.js) have had their ankles eased already)
   const off = rag.partHide; if (!off || !(off.uLegL || off.lLegL)) leg(rag, L.L, own); if (!off || !(off.uLegR || off.lLegR)) leg(rag, L.R, own);
   for (i = 0; i < 7; i++) W[i].copy(P[NAMES[i]]); if (fp && L.L.foot) { W[7].copy(fp.lLegL.q); W[8].copy(fp.lLegR.q); } L.bob = rag.bob;

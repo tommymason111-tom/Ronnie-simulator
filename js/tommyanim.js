@@ -23,6 +23,7 @@
 //     falling arm lands against the body, never through it.
 import * as THREE from 'three';
 import { bodyRules, posePreset } from './bodyrules.js';
+import { backRules } from './jointrules.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export function anim2Wanted(body) { const s = ss('rs_anim2'); if (s === '0') return false; if (s === '1') return true; return !!(body && body.anim2); }
@@ -144,6 +145,7 @@ export function animPost(rag, dt) {
     N.copy(P[n]);
   }
   if (rag.posePreset) posePreset(rag, rag.posePreset);      // (a test pose held: arms crossed, hands on hips: js/bodyrules.js)
+  backRules(rag);      // (his back and neck no further than they go, before his arms are kept off them)
   // b. the arms kept out of his own torso (a smooth function of the pose: it adds no jumps of its own)
   const prof = torsoProfile(rag); if (prof) clearArms(rag, prof);
   // c. Tommy in layers: the body's rules (joint limits, the head, the forearms past each other: js/bodyrules.js)
