@@ -115,8 +115,8 @@ def paint(m, Q, src, out, near=.055, w=4096, h=2048, strong=.62, own_seam=5., ha
     soft = {**dict(mottle=1., places=1., grain=1., shoe=None, moles=34, pores=1.), **(gentle or {})}
     from PIL import Image
     r, BN, M, pic, dg, SC, HP, HN = src; low = Q[:, 1].min(); P = Q - [0, low, 0]; F, tag = m['F'], m['tag']; N = facing(m, P)
-    if legs: so = np.isin(np.arange(len(P)), np.unique(F[tag == 'sock'])); tag = np.where((tag == 'leg') & ~so[F].any(1), 'body', tag.astype(str)).astype(object)
-    rim = (tag == 'sock') & np.isin(F, np.unique(F[m['tag'] == 'leg'])).any(1) if legs else np.zeros(len(F), bool)      # (the sock's top edge: each dot of it sock or skin, by what his picture shows there)
+    if legs: so = np.isin(np.arange(len(P)), np.unique(F[tag == 'sock'])) & (legs != 2); tag = np.where((tag == 'leg') & ~so[F].any(1), 'body', tag.astype(str)).astype(object)
+    rim = (tag == 'sock') & np.isin(F, np.unique(F[m['tag'] == 'leg'])).any(1) if legs and legs != 2 else np.zeros(len(F), bool)      # (legs 2: the mesh is cut along the sock's edge, whole.py sock_edge) (the sock's top edge: each dot of it sock or skin, by what his picture shows there)
     new = np.isin(tag, ['body', 'join', 'trunks', 'hand']); un = np.zeros(len(P), bool); un[np.unique(F[new])] = 1; ow = np.zeros(len(P), bool); ow[np.unique(F[~new])] = 1; skin_ = np.isin(tag, ['head', 'arm', 'leg', 'body', 'join', 'trunks', 'hand']); ring = np.where(un & ow)[0]; sock = np.zeros(len(P), bool); sock[np.unique(F[tag == 'sock'])] = 1; ring = ring[~sock[ring]]
     D = along_skin(P, F[skin_], ring); D[ring] = 0; hand = m['W'][:, [i for i, b in enumerate(BN) if b.startswith(('hand', 'thumb', 'index', 'middle', 'ring', 'little'))]].sum(1); arm = tag == 'arm'; new &= ~sock[F].any(1); use = new | (tag == 'leg') | (arm & (hand[F].max(1) < .25)) | ((tag == 'head') & (D[F].min(1) < .045)) | rim; ix = np.where(use)[0]
     # by point: the broad tone, his own near a join and carried on from it, then his one tone with its places
