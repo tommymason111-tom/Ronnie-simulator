@@ -95,7 +95,8 @@ On Ronnie's finished body, with his hand circled: "Ronnie's model looks pretty g
 
 - [x] **The walk is approved** (shown on the first body).
 - [x] His hips 7.5 cm higher (80 to 87.6 cm off the floor; a man his height: about 89), belly button at 1.00 m, crotch 0.69 to 0.76. Height, head, shoulders, arms, knees, feet and every width as before (`tools/rig/body/hips.py`, claude/tommy-body). Picture sent, waiting for the owner's word.
-- [ ] His 8 emotes on that body, filmed, with a sheet of poses (claude/tommy-emotes). MY BALL with shorts and a T-shirt on.
+- [x] His 8 emotes on that body, filmed, with a sheet of poses (`tools/studio/emotes/make.sh`, claude/tommy-emotes). MY BALL with shorts and a T-shirt on. Sent 31 December, waiting for the owner's word.
+- Before this body goes in the game: its own `LINES` entry in js/joints.js, the back bending at three joints, the foot holds, the skin weights evened at the armpits (all in tools/studio/emotes/), emotes starting and ending in his new stand (they still use the old one, arms held out), ONE DAY OLDER's right hand onto his waist, the SIX SEVEN "7" clear of his shoulder, shoulder tops that dip with his arms right up, the backs of his knees.
 - When his clothes go on: the shorts' waistband sits at his belly button (1.00 m), their hems where they were.
 - The other people: their hips came from their clothes the same way. Check each one's hip height against a person of their height before making a body.
 
