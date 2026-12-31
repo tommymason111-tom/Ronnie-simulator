@@ -42,6 +42,8 @@ export function plant(em, s, o) {
     if (gt && gt.written && gt.frame === r.frameNo) _fb.copy(_sb).multiply(fp.q); else { _v.set(0, 0, 1).applyQuaternion(_sb); _fb.setFromAxisAngle(Y, atan2(_v.x, _v.z)); }
     _fb.slerp(_q.setFromAxisAngle(Y, -F.Y).multiply(_q2.setFromAxisAngle(X, F.th || 0)), w); _sb.slerp(P['lLeg' + S], w); _q2.copy(_sb).invert().multiply(_fb); if (_q2.w < 0) _q2.set(-_q2.x, -_q2.y, -_q2.z, -_q2.w);
     const a = 2 * Math.acos(min(1, _q2.w)); if (a < 1e-5) fp.q.identity(); else { const n = sin(a / 2); fp.q.setFromAxisAngle(_v.set(_q2.x / n, _q2.y / n, _q2.z / n), min(1.05, a) * (w > 0 && gt ? 1.25 : 1)); } }
+  // (an arm hung by his side rests on his shirt: Tommy's were held out from his, as if he'd a carpet under each: tommyanim.js clearArms)
+  if (!em.warm) { const ar = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }); ar.f = r.frameNo || 0; ar.u = 0.055 * w; ar.l = 0.13 * w; }
   if (!em.warm) { r.keyed = r.frameNo; r.swayX = (s.sway + (sway - s.sway) * w) * (r.legIK ? 1.25 : 1); r.shiftZ = s.shift + (shift - s.shift) * w; s.mySway = r.swayX; s.myShift = r.shiftZ;
     em.at(1, 0, 'planted', () => em.onStop(() => { if (r.shiftZ === s.myShift) r.shiftZ = 0; if (!r.legIK && r.swayX === s.mySway) r.swayX = 0; s.mySway = s.myShift = 0; })); }
   return bob;

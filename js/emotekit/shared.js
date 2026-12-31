@@ -108,9 +108,10 @@ export function sixseven(em, t) {
   const bob = plant(em, s, _feet), up = (d) => spring(t, 0.06 + d, 13, 0.75);
   for (const [S, sx] of SIDES) { const h = S === 'R' ? 1 : -1, a = h * w(0.03), b = h * w(0.07), c = h * w(0.13);
     // (the elbow stays by his side: it comes forward and out a touch as the hand lifts, and the forearm does the rest)
-    const l = armAt(em, S, sx, 5 + 3 * up(0) + 7 * a, 9 + 3 * up(0) + 2.5 * a, 10 + 74 * up(0.04) + 19 * b, lerp(0.1, -0.24, up(0.04)));
-    // (the hand's a little late: it hangs back as the forearm lifts, and floats as it drops)
-    const g = min(1, up(0.08)), late = (c - b) * 0.55; put3(_al[S], l.x, l.y + late + 0.06 * g, l.z); put3(_bk[S], sx * (1 - g), -g, 0.1 * (1 - g)); shape(S, REST, SCOOP, g); _hand[S].thumb = lerp(_hand[S].thumb, 0.02, 0.5 * g * (0.5 + 0.5 * c)); }
+    const l = armAt(em, S, sx, 5 + 3 * up(0) + 7 * a, 9 + 7 * up(0) + 2.5 * a, 10 + 74 * up(0.04) + 19 * b, lerp(0.1, -0.24, up(0.04)));
+    // (the hand's a little late: it hangs back as the forearm lifts, and floats as it drops. The palm's up and a little in, as far as a forearm turns:
+    // asked for flat, Tommy's elbow swung up in front of his chest to give it (js/joints.js))
+    const g = min(1, up(0.08)), late = (c - b) * 0.55; put3(_al[S], l.x, l.y + late + 0.06 * g, l.z); put3(_bk[S], sx * (1 - 0.5 * g), -g, 0.1 * (1 - g)); shape(S, REST, SCOOP, g); _hand[S].thumb = lerp(_hand[S].thumb, 0.02, 0.5 * g * (0.5 + 0.5 * c)); }
   K.face(em, { brow: 0.35 * on(t) + 0.15 * dip(0.08), jaw: 0.3 * Math.pow(dip(0.02), 3), smile: 0.4 * on(t) });
   const beat = Math.floor(f * (t - t0) * 2 + 0.5);
   if (t > t0 + 0.1 && t < 3.75 && beat !== em.lastBeat) { em.lastBeat = beat; const seven = beat % 2 === 0, S = seven ? 'L' : 'R'; em.say(seven ? '7' : '6', r.tip('lArm' + S, new THREE.Vector3())); }
