@@ -25,9 +25,10 @@ const VERT = `
     // (the top of them sways and breathes; what's holding on stays where it is)
     float u = clamp(p.y / uNk.y, 0.0, 1.6), v = u * u * (1.0 - w); p.x += uMe.y * v; p.z += uMe.z * v + uMe.w * 0.5 * v * (1.0 - h); p.y += uMe.w * v - 0.35 * (uMe.y * uMe.y + uMe.z * uMe.z) * v;
     if (h > 0.0) { vec3 o = vec3(uNk.x + uMe.y, uNk.y + uMe.w, uNk.z + uMe.z), q = (p - o) * mix(1.0, uNk.w, h); mat2 y = rot(-uLk.x * h), x = rot(uLk.y * h), z = rot(uLk.z * h); q.yz = x * q.yz; q.xz = y * q.xz; q.xy = z * q.xy; n.yz = x * n.yz; n.xz = y * n.xz; n.xy = z * n.xy; p = q + o; }
+    if (uEye > 0.5 && h > 0.3) p = uNk.xyz - vec3(0.0, 0.06, 0.02);      // (seen from his own eyes: his head's gone down his collar. Not off the picture: that pulled the corners of his neck across it)
     vY = p.y; vH = h; p = p * uAt[1].xyz + uAt[0].xyz; n /= uAt[1].xyz;
     p.xy = rot(uLean.x) * p.xy; p.yz = rot(uLean.y) * p.yz; n.xy = rot(uLean.x) * n.xy; n.yz = rot(uLean.y) * n.yz; p.y += uLean.z;
-    vN = mat3(modelMatrix) * n; vec4 q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vU = aU; gl_Position = uEye > 0.5 && h > 0.3 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * q; }`,
+    vN = mat3(modelMatrix) * n; vec4 q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vU = aU; gl_Position = projectionMatrix * viewMatrix * q; }`,
 FRAG = `
   uniform sampler2D uWho; uniform vec4 uSh; varying vec3 vN, vP; varying vec2 vU; varying float vY, vH; const vec3 LK = vec3(-0.412, 0.824, 0.389);
   void main() { vec3 b = texture2D(uWho, vU).rgb, N = normalize(vN), V = normalize(cameraPosition - vP); if (!gl_FrontFacing) N = -N; float ao = mix(uSh.z, uSh.w, smoothstep(uSh.x, uSh.y, vY)), up = N.y * 0.5 + 0.5, d = dot(N, LK), nl = max(0.0, d), sh = smoothstep(0.12, 0.75, ao);
@@ -46,7 +47,7 @@ export function make(id, { fine = false, uLean, uMv }) {
   const S = SEATS[id], g = S && ((fine && GOT.get(S.who + '_hi')) || GOT.get(S.who)); if (!g || !g.head) return null; const I = g.head.info, legs = S.legs !== 0, key = legs ? 'geoL' : 'geo'; g[key] ||= join(g.head, legs); texture(g); g.uses++;
   const V4 = (...v) => new THREE.Vector4(...v), U = { uLean, uMv, uWho: { value: g.tex }, uWh: { value: V4(I.wheel[1], I.wheel[2], I.wheel[4], I.wheel[3]) }, uT: { value: sin(I.turn) }, uMe: { value: V4(0, 0, 0, 0) }, uNk: { value: V4(...I.neck, S.head || 1) }, uLk: { value: V4(0, 0, 0, 0) }, uAt: { value: [V4(...S.at, 0), V4(...S.k, 0)] }, uEye: { value: 0 }, uLg: { value: new THREE.Vector2(...(S.feet || [0, 1])) }, uSh: { value: V4(...(S.shade || [-0.2, 0.3, 0.5, 1])) } };
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: U, side: THREE.DoubleSide }); m.name = 'salad driver'; const x = new THREE.Mesh(g[key], m); x.name = 'salad driver ' + S.who; x.frustumCulled = false; x.raycast = () => {}; const M = U.uMe.value, L = U.uLk.value, nk = [0, 1, 2].map(i => I.neck[i] * S.k[i] + S.at[i]); let sx = 0, sz = 0, vx = 0, vz = 0, yaw = 0, pit = 0, rol = 0;
-  return { mesh: x, neck: nk, look: L, eyes(on) { U.uEye.value = on ? 1 : 0; },
+  return { mesh: x, neck: nk, eye: [nk[0], nk[1] + (I.top - I.neck[1]) * 0.52 * S.k[1] * (S.head || 1), nk[2] + 0.11 * S.k[2]], look: L, eyes(on) { U.uEye.value = on ? 1 : 0; },
     set(dt, { look = null, st = 0, ac = 0, sp = 0, t = 0 }) { const k = (r) => 1 - exp(-dt * r);
       // (thrown about on a spring: out of a corner, forward when it brakes)
       const wx = clamp(-st * sp * 0.20, -0.07, 0.07), wz = clamp(-ac * 0.0022, -0.05, 0.06); vx += ((wx - sx) * 90 - vx * 11) * dt; vz += ((wz - sz) * 90 - vz * 11) * dt; sx = clamp(sx + vx * dt, -0.1, 0.1); sz = clamp(sz + vz * dt, -0.09, 0.09); M.set(clamp(-st * (S.turn || 1.5), -0.9, 0.9), sx, sz, 0.0035 * sin(t * 1.9) + 0.002 * sp * sin(t * 23));

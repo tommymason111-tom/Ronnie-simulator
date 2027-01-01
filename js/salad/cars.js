@@ -155,7 +155,7 @@ export function make(id, side = 0, K = null, fine = false) {
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0, LO = [0, 0, 0]; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();
   return { obj, id, K,
     // (looked at from the driver's seat: his own head's out of the way)
-    eyes(on) { U.uEye.value = on ? 1 : 0; if (drv) drv.eyes(on); }, get boost() { return i.boost || null; }, get neck() { return (drv && drv.neck) || i.neck || [0, 0.5, 0]; },
+    eyes(on) { U.uEye.value = on ? 1 : 0; if (drv) drv.eyes(on); }, get boost() { return i.boost || null; }, get neck() { return (drv && drv.neck) || i.neck || [0, 0.5, 0]; }, get eye() { const n = (drv && drv.eye) || i.neck; return n ? (drv ? n : [n[0], n[1] + 0.175, n[2] + 0.03]) : [0, 0.675, 0.03]; },
     // c: the match's car (or anything with its x y z q, vx vy vz, steer, on, burn, slip, sup, out)
     // look: what they've got their eye on, where it is in the world (the ball), or nothing
     set(c, dt = 1 / 60, look = null) {
