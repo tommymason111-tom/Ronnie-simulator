@@ -25,4 +25,5 @@ const T = {}; for (const full of [false, true]) for (let n = 1; n <= 7; n++) for
 for (const f of ['P', 'F']) { ok(T[f + '7asleep'].won === 0 && T[f + '5asleep'].won < 0.02 && T[f + '3asleep'].won < 0.1, f + ': doing nothing loses'); for (let n = 1; n < 7; n++) ok(T[f + n + 'doorshut'].won < 0.12, `${f}${n}: both doors down runs out (${T[f + n + 'doorshut'].won})`);
   for (const [n, lo] of [[1, 0.97], [2, 0.93], [3, 0.88], [4, 0.75], [5, 0.65], [6, 0.35]]) ok(T[f + n + 'good'].won >= lo, `${f}${n}: a good player wins most (${T[f + n + 'good'].won})`); ok(T[f + '1new'].won > 0.7, f + '1: and somebody new, the first (' + T[f + '1new'].won + ')'); ok(T[f + '5new'].won < T[f + '2new'].won, f + ': harder as they go');
   ok(T[f + '7best'].won > 0.03 && T[f + '7best'].won < 0.6, `${f}: all four at 20 is only just possible (${T[f + '7best'].won})`); }
-const u = [...new Set(bad)]; if (u.length) { console.log('FAIL nightsim:\n  ' + u.join('\n  ')); process.exit(1); } console.log(`PASS nightsim: ${N * 70} nights played, every rule as written`);
+const u = [...new Set(bad)]; if (u.length) { console.log('FAIL nightsim:\n  ' + u.join('\n  ')); process.exitCode = 1; } else console.log(`PASS nightsim: ${N * 70} nights played, every rule as written`);
+export default async () => u;

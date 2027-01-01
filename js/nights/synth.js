@@ -56,4 +56,4 @@ export const MAKE = {
 };
 void cos;
 // (in the worker: asked for one, gives it back)
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = (e) => { const k = e.data; try { const d = MAKE[k](); self.postMessage({ k, d }, [d.buffer]); } catch (x) { self.postMessage({ k, d: null }); } };
+const WG = globalThis.WorkerGlobalScope; if (WG && self instanceof WG) self.onmessage = (e) => { const k = e.data; try { const d = MAKE[k](); self.postMessage({ k, d }, [d.buffer]); } catch (x) { self.postMessage({ k, d: null }); } };
