@@ -16,6 +16,8 @@
 
 **Dylan in his workshop** (DYLAN'S DINGERS): `js/dingers/dylan.js`, 26 acts and his talking, on the game's own body; a new act is one entry in its `MOVES` and one name in `js/dingers/acts.js`, then `PART=acts,cuts` of `tests/dingersdylan.test.mjs`.
 
+**New bodies** (the owner, 2027-01-01: everybody gets their natural body, in their own clothes; no heavier on a phone than today's): behind `sessionStorage rs_newbody` = `'1'`, off for players. Lewis and Ronnie have theirs. Who has one: `js/bodies.js`; how to make the next: `tools/rig/newbody/README.md`; `tests/newbody.test.mjs`. Any test runs on them with `RS_SS=rs_newbody=1` in front.
+
 **Traps**
 - A SPIKY ELBOW IS A FOREARM SHORT OF BONES, not a pose. `tools/rig/detail.py` hangs a limb's skin bones on the skin's own points, so a forearm thinned to long triangles got hardly any: Dylan 4 and 7 where a full arm has 24, triangles up to 84 mm where Lewis's are 20, one bone carrying everything from 24 to 76 mm past the elbow. Cured in his file, and Chloe's, Alfie's and Ronnie's, by `tools/rig/armfill.mjs` (bones level along the forearm, long triangles cut where they lie) and `tools/rig/armhands.mjs` (his finished hands carried over point for point: `tools/hands/build.mjs` makes them a few mm different today, and every ready-made hold goes stale). `tests/elbows.test.mjs`. Dylan's was done with the first version of the tool: clean at 100 degrees, not at 130 as the other three are; doing his again would change him in every mode.
 - A forearm point that counted as the hand's (0.35 of its weight or more) has to go on counting, or that person's ready-made holds all go stale (`handLooks`); weight left on a bone over 5 cm away tears the wrist. `armfill.mjs` keeps both.
