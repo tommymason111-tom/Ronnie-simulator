@@ -15,7 +15,7 @@ export const SHOTS = {
   help: [[-.4, 4.8, V(12)]],
   broccoli: [[-.4, 2.6, V(16)], [2.6, 5.0, V(42)]],
   siu: [[-.4, 4.6, V(14, 6.4, 1.18)]], tall: [[-.4, 6.2, V(14, 7.7, 1.27)]], palace: [[-.4, 6.6, V(14, 6.9, 1.22)]],
-  worm: [[-.4, 11.0, V(14, 7.6, .92, 27, .28)]], knee: [[-.4, 7.4, V(14, 6.5, 1.0)]] };      // (a jump with his arms up, 2.5 m of him, a flag over his head: clear of the title)
+  worm: [[-.4, 11.0, V(14, 7.6, .92, 27, .28)]], knee: [[-.4, 7.4, V(14, 6.5, 1.0)]], reds: [[-.4, 5.4, V(14, 8.3, 1.16, 27, -.08)]] };      // (a jump with his arms up, 2.5 m of him, a flag over his head: clear of the title)
 // (SET=four: the four everyone has, one shot each and shorter, for several people side by side: four.sh)
 if (process.env.SET === 'four') Object.assign(SHOTS, { finger: [[-.3, 4.3, V(12, 4.9, .95)]], griddy: [[-.4, 4.6, V(-16, 5.3, .93)]], sixseven: [[-.4, 4.2, V(10, 4.9, .95)]], backflip: [[-.3, 3.1, V(72, 6.3, 1.16)]] });
 // the sheet: each one's best moment, then a plain pose or two
