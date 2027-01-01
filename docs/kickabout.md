@@ -101,20 +101,23 @@ From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
 
 From LOOK, 1 January, at 42 x 68 m (`claude/kickabout-look`):
 
-- **Joined up** on `claude/kickabout-look`: the finished Astro (8f5df497), the opening (3f3f1607), RULES with the new kick-off (e1105ee8), MOVES (e5ae596c) and LOOK. Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine.
-- **Measured, joined** (emulated iPhone, 390 x 844; 1 January, 12:50):
+- **Joined up** on `claude/kickabout-look`: the Astro with its cars, the opening with the way in off the road (4d47b22a), RULES with the kick-off (e1105ee8), MOVES (0ee5f90c) and LOOK. Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine.
+- **Measured, joined** (emulated iPhone, 390 x 844, and a wide screen, 1280 x 720; 1 January, afternoon):
 
-  | What | Now | Limit |
-  | --- | --- | --- |
-  | Triangles, the most | 458,000 in a match (night), 472,000 in the opening | 500,000 |
-  | Draws, the most | 60 in a match (rain), 62 in the opening | 90 |
-  | Memory at the loading peak | 484 MB (the squad's loading; 444 once it's settled) | 500 MB |
-  | **Longest stop on the way in** | **275 ms, in the loading (298 another time): 25 to 48 over**; after the sides are picked, 210 to 242 | 250 ms |
-  | A step of the match | 0.08 ms | 1 ms |
+  | What | Upright | Wide | Limit |
+  | --- | --- | --- | --- |
+  | Triangles, the most in a match | 451,000 | 442,000 | 500,000 |
+  | Triangles at full time | 431,000 | 456,000 (it was 555,000) | 500,000 |
+  | Triangles in the opening | 376,000 | not run | 500,000 |
+  | Draws, the most | 52 | 56 | 90 |
+  | Memory at the loading peak | 483 MB | | 500 MB |
+  | **Longest stop on the way in** | **250 to 366 ms, in the loading, different every run** (it's a turn of the loader's, `js/breath.js`); after the sides are picked 207 to 229, and 277 once in four | | 250 ms |
+  | A step of the match | 0.06 ms | 0.05 ms | 1 ms |
 
-  A wide screen (1280 x 720) is over in one place: **546,000 triangles at full time, 46,000 over**, nearly all of it people.
+- **Where the 100,000 went, and nobody can see it:** whoever's drawn in full isn't drawn under their own shirt as well (`kit.js` `under`: their list of triangles put in another order, no second list; 0.04% of the dots change); of the five behind the goals and the ref only the ones in the picture are worked out (`crowd.js` `seen`); at full time only the star's in full, the row behind him being all the same distance off.
+- **The opening's computer:** the game broke the moment your opening ended (on your branch too). While your proper cars are on, `js/memory.js` saw the plain ones' shapes out of the world and threw them away. Fixed here in `js/levels/outside.js` (`userData.keep`): take it. Two checks are still red and yours to settle: `fivesopening` ("it took 43 s": the way in's 28 s now) and `cage` (167,533 triangles in one look, limit 155,000; "the way in starts at the road", 65 m off).
 - **The kick-off at 42 x 68:** nobody takes it off you however long you wait (`fiveskick`, 7.5 s left standing); a computer's taken it in 1.2 s, 1.5 at the most.
-- **Films of it:** `docs/kickabout/astro-match.mp4` (20 s, the golden hour). Another: `SKY=golden node tools/fives/film.mjs <folder> 60`, or `PICS=0` for a whole match counted and not drawn.
+- **Films of it:** `docs/kickabout/astro-match.mp4` (40 s, the golden hour: a goal, our kick-off, two saves, a tackle, a goal and its replay). Another: `SKY=golden node tools/fives/film.mjs <folder> 60`, or `PICS=0` for a whole match counted and not drawn.
 - **RULES, joined:** all your sums pass with your newest. `fiveskit` fails, here and on your branch by itself: on the sides, before the lettering's loaded, "CONNOR" and "AIDAN W" don't fit. `fivesgoal` ("key, and it went to somebody who wasn't lit up") and `fivesroom` (the shot from 14 m never went in) each failed once and have passed three times since: they depend on what the others happen to be doing.
 - **The Astro's helper, where the cameras stand** (leave it clear, or make it see-through as `cage.eye` does): upright up to 13 m behind either goal line and 11 to 22 m up; TV at x = 33, 12 m up, z from -18 to 18, looking across; a corner's about 9 m out from the flag, 4.7 m up.
 - **The Astro's helper:** the crowd's all on the walkway, which is the TV camera's own side, so a wide screen sees nobody watching in play. A few behind the far touchline by the dugouts would put that right. My short pile (real tufts within 7 m of the camera) went with the old ground; it's in `b781364:js/levels/lawn.js` if you want it back for close-ups.
