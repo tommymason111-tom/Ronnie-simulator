@@ -4,6 +4,7 @@
 // And THE REF, in the same draw: one more of the squad who isn't playing (assets/fives/<id>.ref: seventeen poses, a walk and a jog among them), in a black
 // bib, a few metres off the ball, with a whistle, a card and no patience.
 //   const c = new Crowd(ids, spots, floor, ref);   await c.load(step);   c.update(dt, ctx, shade, m, hide);   c.on(event, m);   c.dispose();
+import { handsKey } from '../bodies.js';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PITCH } from './sim.js';
@@ -13,7 +14,7 @@ export const MOST = 6; const { W, L } = PITCH, PIC = 512, TW = 2048, STAND = 0, 
 // -> { n points, np poses, w: 16-bit numbers a point, v: the points, more: a ref's steps and where their card is, idx, pic }
 const none = () => {}, sent = (t) => { t.image.data = null; };      // (on the chip: our copy goes)
 export async function fetchFan(id, kind = 'fan') {
-  const r = await fetch('./assets/fives/' + id + '.' + kind + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 2) throw new Error('fan file'); await MeshoptDecoder.ready;
+  const r = await fetch('./assets/fives/' + handsKey(id) + '.' + kind + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 2) throw new Error('fan file'); await MeshoptDecoder.ready;
   const [n, ni, vl, il, jl, np] = [h[2], h[3], h[4], h[5], h[6], h[7]], st = np * 8 + 4, pad = (v) => (v + 3) & ~3, V = new Uint8Array(n * st), I = new Uint8Array(ni * 4); MeshoptDecoder.decodeVertexBuffer(V, n, st, new Uint8Array(b, 64, vl)); MeshoptDecoder.decodeIndexBuffer(I, ni, 4, new Uint8Array(b, 64 + pad(vl), il));
   const pic = await createImageBitmap(new Blob([new Uint8Array(b, 64 + pad(vl) + pad(il), jl)], { type: 'image/jpeg' })); return { id, n, np, w: st / 2, v: new Int16Array(V.buffer), uv: new Uint16Array(V.buffer), more: [...new Float32Array(b, 32, 8)], idx: new Uint32Array(I.buffer), pic };
 }

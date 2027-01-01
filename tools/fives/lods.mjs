@@ -3,6 +3,7 @@
 // shader. Two lists a person: across the pitch (~23k; the part round their trunk comes first: that's the bib) and the crowd at the fence (~7k).
 //   assets/fives/<id>.lod     header (js/fives/kit.js readLod), then the lists, meshopt-packed: ~85 KB a person
 // Again after anybody's model or hands change (tests/fivesview.test.mjs says when they no longer fit; the game then draws the full body, nothing breaks):
+//   NEWBODY=1 ... <who>: somebody's new body's (js/bodies.js), <who>_body.lod
 //   cd tools && npm install && cd .. && node tools/fives/lods.mjs [ids]      (tests/ needs its own npm ci: it opens the game)
 import fs from 'fs';
 import path from 'path';
@@ -14,7 +15,7 @@ const ALL = ['ronnie', 'tommy', 'chloe', 'lewis', 'harry', 'aidan', 'noah', 'oli
 const T1 = +process.env.T1 || 23000, T2 = +process.env.T2 || 7000;
 const b = await launch();
 try {
-  const p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript((nb) => { sessionStorage.setItem('rs_newbody', nb); }, process.env.NEWBODY === '1' ? '1' : '0'); await startGame(p, { place: 'grid', mode: 'roam', dev: true });
   await p.evaluate(() => { RS.renderer.setAnimationLoop(null); window.b64 = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }; });
   for (const id of ids) {
     const r = await p.evaluate(async (id) => {
@@ -36,7 +37,7 @@ try {
     // (the triangles in the order a chip likes them, and the packer: neighbours together. The points stay where they are)
     const order = (a) => { const c = new Uint32Array(a), [map] = ENC.reorderMesh(c, true, true), back = new Uint32Array(n); for (let i = 0; i < map.length; i++) if (map[i] !== 0xffffffff) back[map[i]] = i; return c.map(v => back[v]); };
     const lists = [new Uint32Array([...order(bib), ...order(rest)]), order(l2)], packed = lists.map(a => ENC.encodeIndexBuffer(new Uint8Array(new Uint32Array(a).buffer), a.length, 4)), head = new Uint32Array([0x444c5635, 2, r.sig >>> 0, r.n, idx.length, bib.length, ...lists.flatMap((a, i) => [a.length, packed[i].length])]);
-    const file = Buffer.concat([Buffer.from(head.buffer), ...packed.map(a => Buffer.from(a))]); fs.writeFileSync(path.join(ROOT, 'assets/fives', id + '.lod'), file);
+    const file = Buffer.concat([Buffer.from(head.buffer), ...packed.map(a => Buffer.from(a))]); fs.writeFileSync(path.join(ROOT, 'assets/fives', id + (process.env.NEWBODY === '1' ? '_body' : '') + '.lod'), file);
     console.log(id, r.n, 'points', idx.length / 3, '->', l1.length / 3, l2.length / 3, 'bib', bib.length / 3, 'err', e1.toFixed(4), e2.toFixed(4), (file.length / 1024).toFixed(0) + 'KB');
   }
   if (p.errors.length) console.log('errors', p.errors.slice(0, 3));
