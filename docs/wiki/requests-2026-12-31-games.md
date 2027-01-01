@@ -49,3 +49,8 @@
 - **2.31.543 live 1 January 2027, 09:30:54 UTC**, `44e7126fc` (before it 2.31.541, `05e8bcd8`; undo: `tools/release/undo.sh <new version> 05e8bcd8`).
 - "did you do no clothes model for each of them too?": yes, all 16 (`<who>_new.glb`): plain trunks, Chloe in a vest and cycling shorts. Picture sent.
 - New bodies: branch `claude/newbodies`, Lewis first all the way through the real game behind `sessionStorage rs_newbody`, then the other 15. No heavier than today's models; no emote's movement touched. A film from inside the game goes to the owner before it's live.
+
+## KICK ABOUT, 1 January 2027 (the owner's words, after seeing the opening's first draft)
+- "Some of the other computers are paused for this game so unpause them": KICK ABOUT 2 and 4 won't take it from this chat; they want the owner's own word in their chats. The opening was taken over here instead (`claude/kickabout-opening2`). KICK ABOUT 2's second draft of the players' movement is only on its own computer until the owner says "Yes to all" there.
+- "I need people and things to all be moving naturally how they would be, so people buying things outside, players warming up etc, so it looks alive": the main rule for the opening's second draft.
+- "a player is still able to come and take the ball from you at kick off so change this": nobody can touch it until the side kicking off has played it. `claude/kickabout-kickoff` (KICK ABOUT) and `claude/fives-kickoff` (the live 5-A-SIDE, for the next daily update).
