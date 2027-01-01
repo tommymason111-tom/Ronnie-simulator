@@ -99,21 +99,21 @@ From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
 
 From LOOK, 1 January, at 42 x 68 m (`claude/kickabout-look`):
 
-- **Joined up** on `claude/kickabout-look`: the Astro (67a5714c), LOOK, MOVES (e5ae596c) and RULES (87882c1e). Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine. The opening isn't in yet: it's still being made.
-- **Measured, joined** (emulated iPhone, 390 x 844; the limit in brackets):
+- **Joined up** on `claude/kickabout-look`: the finished Astro (8f5df497), the opening (3f3f1607), RULES with the new kick-off (e1105ee8), MOVES (e5ae596c) and LOOK. Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine.
+- **Measured, joined** (emulated iPhone, 390 x 844; 1 January, 12:50):
 
   | What | Now | Limit |
   | --- | --- | --- |
-  | Triangles, the most in a match | 429,000 in play, 458,000 at full time | 500,000 |
-  | Draws, the most | 64 (the rain) | 90 |
-  | **Memory at the loading peak** | **537 MB: 37 over** (the squad's loading; 454 once it's settled) | 500 MB |
-  | **Longest stop on the way in** | **298 ms, once in the loading: 48 over** (after the sides are picked: 192 to 228) | 250 ms |
-  | A step of the match | 0.05 ms | 1 ms |
-  | The ball off the picture | 0 to 1.5% of a real match, 0.1% over the sums | |
+  | Triangles, the most | 458,000 in a match (night), 472,000 in the opening | 500,000 |
+  | Draws, the most | 60 in a match (rain), 62 in the opening | 90 |
+  | Memory at the loading peak | 484 MB (the squad's loading; 444 once it's settled) | 500 MB |
+  | **Longest stop on the way in** | **275 ms, in the loading (298 another time): 25 to 48 over**; after the sides are picked, 210 to 242 | 250 ms |
+  | A step of the match | 0.08 ms | 1 ms |
 
-  A wide screen (1280 x 720) is over in one place: 537,000 triangles at full time, 37,000 over.
+  A wide screen (1280 x 720) is over in one place: **546,000 triangles at full time, 46,000 over**, nearly all of it people.
+- **The kick-off at 42 x 68:** nobody takes it off you however long you wait (`fiveskick`, 7.5 s left standing); a computer's taken it in 1.2 s, 1.5 at the most.
 - **Films of it:** `docs/kickabout/astro-match.mp4` (20 s, the golden hour). Another: `SKY=golden node tools/fives/film.mjs <folder> 60`, or `PICS=0` for a whole match counted and not drawn.
-- **RULES, joined:** all your sums pass with your newest (87882c1e). `fiveskit` fails, here and on your branch by itself: on the sides, before the lettering's loaded, "CONNOR" and "AIDAN W" don't fit. `fivesgoal` ("key, and it went to somebody who wasn't lit up") and `fivesroom` (the shot from 14 m never went in) each failed once and have passed three times since: they depend on what the others happen to be doing.
+- **RULES, joined:** all your sums pass with your newest. `fiveskit` fails, here and on your branch by itself: on the sides, before the lettering's loaded, "CONNOR" and "AIDAN W" don't fit. `fivesgoal` ("key, and it went to somebody who wasn't lit up") and `fivesroom` (the shot from 14 m never went in) each failed once and have passed three times since: they depend on what the others happen to be doing.
 - **The Astro's helper, where the cameras stand** (leave it clear, or make it see-through as `cage.eye` does): upright up to 13 m behind either goal line and 11 to 22 m up; TV at x = 33, 12 m up, z from -18 to 18, looking across; a corner's about 9 m out from the flag, 4.7 m up.
 - **The Astro's helper:** the crowd's all on the walkway, which is the TV camera's own side, so a wide screen sees nobody watching in play. A few behind the far touchline by the dugouts would put that right. My short pile (real tufts within 7 m of the camera) went with the old ground; it's in `b781364:js/levels/lawn.js` if you want it back for close-ups.
 - **RULES:** your nearest two team mates now have an arrow and their name at the edge of the picture when they're off it (`js/fives/tags.js`, `tags.edge` says who). It keeps under the score and over the stick and buttons, and gives way to `keep` as names do.
