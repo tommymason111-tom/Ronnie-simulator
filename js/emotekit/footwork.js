@@ -66,3 +66,6 @@ export function sipTo(em, S, k, tilt, pole, bob) { if (k <= 0) return; const s =
     wristTo(em, S, w, pole || dirW(em, -inw * 0.9, -0.9, 0.15, _gI), bob, k); }); }
 // a leg taken off the floor and put as told, k of the way (thigh and shin: which way each goes, out from his side, up, ahead)
 export function laid(em, S, sx, thigh, shin, k) { if (k <= 0) return; const r = em.c.rag, P = r.pose; for (const [n, v] of [['uLeg' + S, thigh], ['lLeg' + S, shin]]) { const was = P[n].clone(); r.aim(n, sx * v[0], v[1], v[2]); P[n].copy(was.slerp(P[n], min(1, k))); } const fp = r.footPose && r.footPose['lLeg' + S]; if (fp && !em.warm) fp.q.slerp(_q.identity(), min(1, k)); }
+// his hands' turns once the whole of him's tipped over by `a` round his hips (an emote's `flip` turns his body, not what it says of his hands)
+const _tn = { along: { L: [0, 0, 0], R: [0, 0, 0] }, back: { L: [0, 0, 0], R: [0, 0, 0] } };
+export function tipped(H, a) { const c = cos(a), s = sin(a); for (const w of ['along', 'back']) for (const S of ['L', 'R']) { const v = H[w][S], o = _tn[w][S]; o[0] = v[0]; o[1] = v[1] * c - v[2] * s; o[2] = v[1] * s + v[2] * c; } return _tn; }
