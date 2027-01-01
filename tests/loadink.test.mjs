@@ -32,8 +32,10 @@ const last = (p, place, mood) => p.evaluate(([place, mood]) => { const o = {}; o
 
 async function scenes(b, C) {
   const p = await open(b, { width: 390, height: 844, mobile: true, dsf: 2 }), seen = {};
-  for (const place of Object.keys(PL)) { await last(p, place, PL[place][PL[place].length - 1]);
-    for (const mood of [...PL[place], PL[place][0]]) {
+  for (const place of Object.keys(PL)) { const turns = PL[place].filter(m => m !== 'race'); await last(p, place, turns[turns.length - 1]);
+    // (Lidl's with the cars is RACE A MATE's own: it comes up for that and for nothing else, so it isn't one of the ones that take turns)
+    for (const mood of [...turns, turns[0], ...(turns.length < PL[place].length ? ['race'] : [])]) {
+      await p.evaluate((race) => { const L = window.LoadInk; window.__only = window.__only || [L.only]; L.only = race ? () => ['race'] : window.__only[0]; }, mood === 'race');
       const r = await p.evaluate(async (place) => {
         const t0 = performance.now(); window.__lsShow(place, 'everyone'); window.__ls('place'); const ls = document.getElementById('loadscreen'), $$ = (s) => [...ls.querySelectorAll(s)], sky = getComputedStyle(ls.querySelector('.lsink')).backgroundImage, name = document.getElementById('ls-place').textContent, mood = LoadInk.mood(), sync = performance.now() - t0;
         await LoadArt.ready(); await new Promise(r => setTimeout(r, 60)); const J = LoadInk.job, im = ls.querySelector('.lspic'), c = document.createElement('canvas'); c.width = 64; c.height = 138; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 64, 138); const d = g.getImageData(0, 0, 64, 138).data; let s = 0, q = 0, hash = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; s += v; q += v * v; hash = (hash * 31 + (d[i] >> 4) * 256 + (d[i + 2] >> 4)) | 0; } const n = d.length / 4;
