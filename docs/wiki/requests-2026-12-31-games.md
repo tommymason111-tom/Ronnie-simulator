@@ -44,3 +44,8 @@
 - Done: `claude/emotes` has every emote as it was (js/ and tests/ the same as 2.31.543). The game itself never had the new ones. The new ones (own 64 and the four) are kept on `claude/emotes-tried`, not to go in unless the owner asks.
 - Why they shook (most likely, not measured to the end): the brief asked for so many degrees a second and never still, so the helpers added sways and bounces on top of each other. Never set an amount of movement as the target again: few, clear poses with holds, and one person's film shown before the rest are made.
 - If the new bodies go in: their hand shapes (`J.keys` in js/rig.js) are on `claude/emotes-tried` too.
+
+## "Yes" to the new bodies in the game with the original emotes, and "Yes sure do this then" to 2.31.543 live (1 January 2027, morning)
+- **2.31.543 live 1 January 2027, 09:30:54 UTC**, `44e7126fc` (before it 2.31.541, `05e8bcd8`; undo: `tools/release/undo.sh <new version> 05e8bcd8`).
+- "did you do no clothes model for each of them too?": yes, all 16 (`<who>_new.glb`): plain trunks, Chloe in a vest and cycling shorts. Picture sent.
+- New bodies: branch `claude/newbodies`, Lewis first all the way through the real game behind `sessionStorage rs_newbody`, then the other 15. No heavier than today's models; no emote's movement touched. A film from inside the game goes to the owner before it's live.
