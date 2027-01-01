@@ -20,7 +20,7 @@ import { gunReady, firstGuns } from './gunsahead.js';
 import { myCamo, wearCamo, gunsGone } from './camos.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
-import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
+import { setHold, heldPlaced, holdReady } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
 import { wpnMaterial } from './weapons/mat.js';
 import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
 import { fpArms, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
@@ -827,7 +827,7 @@ export const GUNSYS = {
             else if (f.cupN >= 50) { const c2 = cupCaps(av.c.rag, gm, q); if (c2 && capsMoved(f.cupC, c2) < 0.003) { f.cup = cupGrip(gm.userData.gun, 'tp' + (av.c.rag.uid || (av.c.rag.uid = ++CUP_ID)), av.c.rag, gm, q) || undefined; f.cupC = null; } else { f.cupC = c2; f.cupN = c2 ? 40 : 30; } } } } }
       setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, sw: f.swT != null && !G.hand ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0, swing: f.sw0 != null ? clamp((this.clock - f.sw0) / 0.45, 0, 1) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
-      if (!heldPlaced(av)) place(rk, k);
+      if (!heldPlaced(av) && !(gm.visible && holdReady(av, gm))) place(rk, k);
       if (!gm.visible) av.gunHold = null; }
     for (const [id, gm] of this.rGuns) if (!live.has(id)) { this.grp.remove(gm); this.rGuns.delete(id); const av = id === this.me ? this.rep.meAv() : this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } }
   },

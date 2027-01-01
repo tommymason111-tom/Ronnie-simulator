@@ -382,7 +382,8 @@ function readArm(rag, A, hp, fr, dt) {
   if (dt > 0 && ARMS.leapt && ARMS.leapt(A, dt)) A.fresh = true;      // (posed somewhere else altogether: looked for from nothing, and js/armpath.js takes it there)
   A.fx = -1; A.gw = 0; A.way = false; A.flat = false; A.len = 0; Po[0] = P[0]; Po[1] = P[1]; Po[2] = P[2];
   // (told where to be: it comes on over an eighth of a second and lets go over a fifth, kept in the chest's frame, so a hand going to a gun or leaving it for an emote never gets there in one picture)
-  const told = fr - hp.toF <= 1 ? hp.to[13] : 0, tw = A.tw = A.fresh ? told : A.tw < told ? min(told, A.tw + dt * 8) : max(told, A.tw - dt * 5), K8 = A.tq, KG = A.tg, KL = A.tl;
+  const told = fr - hp.toF <= 1 ? hp.to[13] : 0; if (told > 0 && !(A.tw > 0) && ARMS.path) A.fresh = true;      // (js/armpath.js takes it there)
+  const tw = A.tw = A.fresh ? told : A.tw < told ? min(told, A.tw + dt * 8) : max(told, A.tw - dt * 5), K8 = A.tq, KG = A.tg, KL = A.tl;
   if (told > 0) { const o = hp.to, c0 = -T[0], c1 = -T[1], c2 = -T[2], c3 = T[3], f = A.fa, k = rag.rig.centre[A.iu];
     N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[0]; N.g5 = o[1]; N.g6 = o[2]; turnBy(f); const a0 = m * f[0], a1 = f[1], a2 = f[2]; N.g0 = c0; N.g1 = c1; N.g2 = c2; N.g3 = c3; N.g4 = o[3]; N.g5 = o[4]; N.g6 = o[5]; turnBy(f); const n0 = m * f[0], n1 = f[1], n2 = f[2];
     M9[0] = -n0; M9[1] = -n1; M9[2] = -n2; M9[3] = -a0; M9[4] = -a1; M9[5] = -a2; M9[6] = n1 * a2 - n2 * a1; M9[7] = n2 * a0 - n0 * a2; M9[8] = n0 * a1 - n1 * a0; fromCols(K8, 0);
