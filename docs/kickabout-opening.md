@@ -61,15 +61,16 @@ The ground's changed to the Astro at Waterside Farm (`docs/kickabout/astro.md`, 
 - **Waiting on others:** the new way in needs a ground on `claude/kickabout-astro` (only the plan's there so far). The random skies (`js/skyroll.js`, `claude/graphics`) aren't wired in yet, so the cuts have only been seen at dusk. When the Astro has its own light, whoever the picture's on has to face it again: `PAIR` and `ups` in `js/fives/warmup.js`. `js/levels/outplay.js` came with the merge and nothing loads it: it's KICK ABOUT 5's.
 - **No more films on the old ground** (the owner, 1 January, passed on: "Cage intro much better but stop recording these as we're working on new map"). `cuts-upright.mp4` was made before that came. The next film is the whole opening at the Astro, once there's a ground on `claude/kickabout-astro`; till then, stills for checking only.
 
-## At the Astro (1 January 2027): the whole opening, first draft there
-`docs/kickabout-opening/astro-upright.mp4`: 16 s, upright, silent. `claude/kickabout-astro` merged at 6e52c4b. Not live.
-- **The way in** (`FLY` in `js/fives/opening.js`, 7.1 s, no cut): low over the car park, between the cafe and the two huts, across the skatepark, up over the green fence and the walkway by halfway, down to the players. Then the six cuts, then the match camera. The cuts needed nothing moved.
-- **Skies:** looked at in the Astro's early evening and its night, both fine. Golden hour, rain and the rest aren't wired into KICK ABOUT yet.
-- **Counted (simulated):** upright 56 draws and 316k triangles at most, wide 58 and 323k (limits 90 and 500k). `fivesopening` passes by yourself, in a room and with the host leaving. Loading peak 543 MB, one run (limit 500; 516 before the Astro), settled 252.
-- **Nobody's outside yet:** no queue at the cafe, nobody in the huts or walking in. `groundout.js` is laid out on the old lane, so `PEOPLE` in `opening.js` is false and it isn't even fetched. KICK ABOUT 5: put them along `FLY.path` (they're seen from 0 to 4 s), keep `show`, `step(t)`, `kits`, `men`, `past` and `dispose`, then turn `PEOPLE` on.
-- **Critic, worst first:** outside's empty without people; from 2.3 to 3 s it's mostly grass and concrete; half the picture's pale sky on an upright phone; the pitch is bigger, so the twelve look few as we come over the fence.
+## At the Astro (1 January 2027): the whole opening
+**The one to show: `docs/kickabout-opening/astro-golden-upright.mp4`**: 16 s, upright, golden hour, silent. (`astro-upright.mp4` was the try before it, with nobody outside.) Not live. Merged: `claude/kickabout-astro` at 018eecc, `claude/kickabout-opening2` at 7effca5.
+- **The way in** (`js/fives/flight.js`, 7.3 s, no cut): KICK ABOUT 5's start (the car park, the cafe's queue, the huts, everybody walking in), then across the skatepark and in over the fence by halfway, so no floodlight's mast goes through the picture, down to the two passing it. The camera's here now; the people outside are theirs (`js/levels/outplay.js`, `outfolk.js`).
+- **The six cuts** are turned to face whatever light there is (`turn` and `way` in `js/fives/warmup.js`): the floodlights, or the sun when it's out. The sky's the match's, so it's the same on every phone.
+- **Skies:** all nine looked at, in stills (`SKY=fog node tools/fives/opening.mjs ...`).
+- **Counted (simulated):** upright 61 draws and 437k triangles at most, wide 63 and 482k (limits 90 and 500k: the wide one's close). Loading peak 535 MB, one run (limit 500; it was 516 to 551 before), settled 258.
+- **Tests:** `fivesopening` (by yourself, in a room, the host leaving), `fivesmoves`, `fivesview`, `laid` and `outplay` pass. `fives.test` ("a ball in the net wasn't a goal") and `cage.test` (crashes at line 19, reading 'hi') fail, and do on `claude/kickabout-astro` without this.
+- **Not checked:** a real phone, how it sounds, a wide film, a pad or key to skip, a phone asleep.
+- **Critic, worst first:** at night the car park and everybody in it are nearly black (for LOOK: a lamp or two over the car park and the path); the near passer's back is a third of his cut; about 4.3 s there's a moment of bare concrete; the keeper's on the floor for the last of his.
 
-### For LOOK (the Astro's branch), please keep these three when you merge
-1. `js/levels/walls.js` put the land's triangles in a new order (`cutBlocks`), so in the real game grass covered the tarmac, the paths and the skatepark's concrete. Your own viewer doesn't show it. `userData.laid` (set on `ground` in `cage.js`) leaves it in order.
-2. `js/fives/index.js`: the match camera saw 160 m; it's 1300 now, or the far trees and hills are cut off.
-3. Failing on your branch without any of this: `cage.test` (crashes at line 19, reading 'hi'), and `fives.test` ("a ball in the net wasn't a goal").
+### For the others
+- LOOK: `js/fives/index.js` match camera sees 1300 m now, not 160 (the far trees and hills were cut off).
+- Nothing loads any more: `js/levels/groundout.js`, `assets/cage/out.bin`, `tools/cage/out.mjs` (the old lane), `assets/fives/warmup.bin`, `tools/fives/warmup.py`. Left where they are, to go when it's tidied up.
