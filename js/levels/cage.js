@@ -294,6 +294,7 @@ function update(dt) {
   if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < FAR) { c.far = FAR; c.updateProjectionMatrix(); }
   let lit = 0; for (let i = 0; i < 4; i++) { let k = S.base[i]; if (S.flick[i] > 0) { S.flick[i] -= dt; const t = S.flick[i]; k = t > 0 ? (Math.sin(t * 61 + i) + Math.sin(t * 23) > 0.4 - (1.6 - t) * 0.8 ? 0.9 : 0.08) : k; } U.uF.value.setComponent(i, k); lit += k / 4; }
   if (Math.abs(lit - S.dim) > 0.002) { S.dim = lit; const M = MOOD[S.mood], q = 0.35 + 0.65 * lit; S.key.intensity = M.keyI * q; S.rim.intensity = M.rimI * q; }
+  if (S.fill > 0) { S.fill -= dt; if (S.fill <= 0) { const M = MOOD[S.mood]; S.rim.position.set(...M.back); S.rim.intensity = M.rimI * (0.35 + 0.65 * S.dim); } }
   S.nets.step(dt); S.stands.step(dt); S.side.step(dt); if (S.side.W.gate !== S.gk) cage.gate(S.side.W.gate);
   if (S.match && S.match.men) shapes(S.match.men);
   if (MOOD[S.mood].storm) { S.bolt = (S.bolt === undefined ? 6 : S.bolt) - dt; if (S.bolt < 0) S.bolt = 7 + Math.random() * 14; const b = S.bolt, k = b < 0.5 ? Math.max(0, Math.sin(b * 31)) * (b < 0.16 ? 0.5 : 1) * Math.min(1, b * 5) : 0; if (k !== S.bk) { S.bk = k; U.uAmb.value.set(...MOOD.storm.amb).addScalar(k * 0.9); U.uSkyB.value.set(...MOOD.storm.B).addScalar(k * 0.35); S.hemi.intensity = MOOD.storm.hemi * (1 + k * 0.8); } }      // (lightning, out over the town)
@@ -329,6 +330,12 @@ export const cage = {
     if (off()) return; const name = S.mood = MOOD[sky] ? sky : 'sunny', M = MOOD[name], { U } = S, set = (k, v) => U[k].value.set(...v); for (const [k, v] of [['uAmb', M.amb], ['uGlow', M.glow], ['uSunC', M.sunC], ['uFC', M.flood], ['uStr', M.street || [0, 0, 0]], ['uSkyA', M.A], ['uSkyB', M.B], ['uSkyC', M.C], ['uHaze', M.B], ['uClA', M.cl], ['uClB', M.clw], ['uDisc', M.disc], ['uFarC', M.farC], ['uSun', S.head.suns[M.sun === 2 ? 1 : 0]]]) set(k, v);
     const g = M.amb.map((a, i) => (a * 0.8 + M.sunC[i] * 0.5 + M.flood[i] * 0.8) * [0.05, 0.16, 0.05][i]); set('uBnc', g); U.uHi.value.x = M.sun === 2 ? 1 : 0; U.uCloud.value = M.cloud; U.uFog.value = M.fog; U.uLamp.value = M.lamp; U.uNight.value = M.night; U.uRain.value = U.uWet.value = M.wet; S.rain.visible = !!M.wet; S.motes.visible = name === 'golden' || name === 'sunset'; S.bolt = S.bk = undefined;
     if (S.scene.background && S.scene.background.isColor) S.scene.background.setRGB(...M.B); S.hemi.color.set(M.sky); S.hemi.groundColor.set(M.floor); S.hemi.intensity = M.hemi; S.key.color.set(M.key); S.key.intensity = M.keyI; S.rim.color.set(M.rim); S.rim.intensity = M.rimI; S.dim = 1; if (M.sun) S.key.position.copy(U.uSun.value).multiplyScalar(14); else S.key.position.set(...M.from); S.rim.position.set(...M.back);
+    { const B = typeof window !== 'undefined' && window.__quality && window.__quality.bloom; if (B) B.threshold = M.night > 0.3 ? 0.6 : 0.95; }      // (js/quality.js's glow: in daylight only what's a light glows, not the white lines and a bright shirt)
+  },
+  // a close-up of somebody with the sun behind them: the light from behind comes round to the camera's side instead, as a white board does for a photographer, or their face is black. Said every frame of it; a moment after the last, it's back
+  face(cam, x, z) {
+    if (off()) return; const k = S.key.position, a = Math.hypot(k.x, k.z) || 1, dx = cam.position.x - x, dz = cam.position.z - z, b = Math.hypot(dx, dz) || 1, back = -(k.x * dx + k.z * dz) / a / b; if (back < 0.05) return;
+    S.rim.position.set(dx / b * 10, 5, dz / b * 10); S.rim.intensity = (MOOD[S.mood].rimI + 1.5 * Math.min(1, back * 1.6)) * (0.35 + 0.65 * S.dim); S.fill = 0.1;
   },
   get sky() { return off() ? '' : S.mood; },
   // the gate onto the turf: how far open (it opens onto the walkway)

@@ -92,16 +92,22 @@ export const contrast = (a, b) => { const x = light(a), y = light(b); return (Ma
 export function apart(k, q) { const a = PATS[k.p][1], b = PATS[q.p][1], D = (i, j) => far(k.c[i], q.c[j]), cost = (x) => x * D(0, 0) + (1 - a - x) * D(0, 1) + (1 - b - x) * D(1, 0) + (a + b - 1 + x) * D(1, 1); return Math.min(cost(Math.max(0, 1 - a - b)), cost(Math.min(1 - a, 1 - b))); }
 export const ALIKE = 0.27;
 const SPARE = [['MAYO', 'BURNT TOAST'], ['BURNT TOAST', 'MAYO'], ['MUSTARD', 'MIDNIGHT'], ['SKY', 'MIDNIGHT'], ['KETCHUP', 'MAYO'], ['TANGERINE', 'BURNT TOAST']].map(l => l.map(n => C[n]));
+// (and nobody has sleeves or stripes the other side's shirts are made of: orange arms are one of the orange ones, at a glance across a pitch)
+const mixed = (k, q) => (PATS[k.p][1] > 0 && far(k.c[1], q.c[0]) < 0.09) || (PATS[q.p][1] > 0 && far(q.c[1], k.c[0]) < 0.09);
 export function settle(a, b) {
-  const k = copy(b); let changed = false; if (apart(a, b) < ALIKE) { const [m, s, t] = b.c, tries = [[s, m, t], [t, m, s], ...SPARE.map(([x, y]) => [x, y, y])]; let best = null, bd = -1;
-    for (const c of tries) { const q = { ...b, c }, d = apart(a, q); if (d > bd) { bd = d; best = c; } if (d >= ALIKE) break; } k.c = best.slice(); changed = true; }
+  let k = copy(b), changed = false; if (apart(a, b) >= ALIKE && PATS[b.p][1] > 0 && far(b.c[1], a.c[0]) < 0.09) { const c = [b.c[2], C.MAYO, C['BURNT TOAST']].find(x => far(x, a.c[0]) >= 0.2 && far(x, b.c[0]) >= 0.2), q = c === undefined ? null : { ...k, c: [b.c[0], c, c] }; if (q && !mixed(a, q) && apart(a, q) >= ALIKE) { k = q; changed = true; } }
+  if (!changed && (apart(a, b) < ALIKE || mixed(a, b))) { const [m, s, t] = b.c, tries = [[s, m, t], [t, m, s], ...SPARE.map(([x, y]) => [x, y, y])]; let best = null, bd = -1;
+    for (const c of tries) { const q = { ...b, c }, d = apart(a, q) - (mixed(a, q) ? 0.2 : 0); if (d > bd) { bd = d; best = c; } if (d >= ALIKE) break; } k.c = best.slice(); changed = true; }
   if (k.n === a.n) k.n = [...k.n].slice(0, NAME_MAX - 2).join('').trim() + ' B'; return { k: [a, k], changed }; }
 // (two teams with one name, both off the same RANDOM: the second lot are the B team)
-const up = (h, to = 0.26) => { let v = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); for (let n = 0; n < 24 && light('#' + v.map(x => x.toString(16).padStart(2, '0')).join('')) < to; n++) v = v.map(x => Math.round(x + (255 - x) * 0.12)); return '#' + v.map(x => x.toString(16).padStart(2, '0')).join(''); };
+const up = (h, to = 0.42) => { let v = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); for (let n = 0; n < 24 && light('#' + v.map(x => x.toString(16).padStart(2, '0')).join('')) < to; n++) v = v.map(x => Math.round(x + (255 - x) * 0.12)); return '#' + v.map(x => x.toString(16).padStart(2, '0')).join(''); };
 export function brights(a, b) {
   // (a dark shirt: whichever of its other colours is a bright one, or its own made lighter)
   const col = (h) => { const [, x, y] = lab(lin(h)); return Math.hypot(x, y) > 0.12; }, of = (k) => { const m = hex(k.c[0]), L = [...(PATS[k.p][1] ? [k.c[1]] : []), k.c[2]].map(hex).filter(h => light(h) >= 0.2); return light(m) >= 0.2 ? [m, ...L, '#ffffff', '#ffd45a', '#8fd0ff'] : [...L.filter(col), up(m), ...L, '#ffffff', '#ffd45a', '#8fd0ff']; }, A = of(a), B = of(b); let best = null, bs = 1e9;
   for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) { const s = i + j + (farHex(A[i], B[j]) < 0.2 ? 20 : 0); if (s < bs) { bs = s; best = [A[i], B[j]]; } } return best; }
+// the two in goal: a plain shirt each, nothing like either side's or each other's (or the grass), so you can see who can use their hands. The badge is still the team's
+export function keepers(a, b) { const L = ['MUSTARD', 'CANDY FLOSS', 'SKY', 'BEETROOT', 'TIN FOIL', 'MIDNIGHT', 'KETCHUP', 'MAYO'].map(n => C[n]), on = [a, b].flatMap(k => [[k.c[0], 1], ...(PATS[k.p][1] ? [[k.c[1], 0.6]] : [])]), got = [];
+  for (const k of [a, b]) { let best = L[0], bs = -1; for (const c of L) { if (got.includes(c)) continue; const d = Math.min(...on.map(([x, w]) => far(c, x) / w), ...got.map(x => far(c, x))), s = Math.min(d, 0.34) - L.indexOf(c) * 0.004; if (s > bs) { bs = s; best = c; } } got.push(best); const t = light(hex(best)) > 0.25 ? C['BURNT TOAST'] : C.MAYO; got.k = [...(got.k || []), { ...copy(k), c: [best, t, t], p: 0 }]; } return got.k; }
 // the number's colour and the line round it: the trim's if it shows on what it's on, or white or black
 export function ink(k) { const on = [hex(k.c[0]), ...([1, 2, 3, 4, 5].includes(k.p) ? [hex(k.c[1])] : [])], ok = (h, n) => on.every(o => contrast(h, o) >= n); const f = [k.c[2], ...(on.length > 1 ? [] : [k.c[1]]), C.MAYO, C['BURNT TOAST']].map(hex).find(h => ok(h, 2.4)) || (on.reduce((s, h) => s + light(h), 0) / on.length > 0.3 ? hex(C['BURNT TOAST']) : hex(C.MAYO)); return { fill: f, line: light(f) > 0.25 ? '#14151f' : '#fbfaf4', wide: on.length > 1 }; }
 // what words go in on a ground of the main colour
