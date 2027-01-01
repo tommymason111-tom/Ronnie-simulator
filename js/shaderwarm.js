@@ -106,6 +106,8 @@ function unclip(renderer) {
   const rt = renderer.getRenderTarget(), up = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, cut = renderer.localClippingEnabled; renderer.localClippingEnabled = true; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
   try { renderer.setRenderTarget(dot.rt); renderer.render(dot.scene, dot.cam); } finally { renderer.localClippingEnabled = cut; renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = up; renderer.shadowMap.needsUpdate = need; }
 }
+// everything in the scene made ready, a few at a time (trolley/index.js: what's come in since the level's own warm-up)
+export const fewAtATime = async (renderer, scene, camera) => await compileEach(renderer, scene, camera, oneOfEach(scene, false)) && (await waitReady(renderer), true);
 // their programs asked for, a few at a time (false: the game's gone meanwhile)
 async function compileEach(renderer, scene, camera, one) {
   let made = 0; await settled(renderer, 4000); if (gone(scene, camera)) return false; unclip(renderer);      // (its first go builds the dot's own shader and asks about it on the spot: with the chip still busy sending the level up, 1.4 s of the page waiting for the answer)
@@ -123,7 +125,8 @@ async function compileEach(renderer, scene, camera, one) {
 // may never be looked at, at the very moment a phone has least to spare (their programs are built all the same)
 // (2027-01-01: two a turn and up to 30 s, and up to 20 s for them to be built (Lidl's are the longest), the page free all the while. At 6 s and one a turn, 14 to 23 of a pub's were left over on a slow machine and all landed on the first frame, one stop of up to 8.7 s)
 const VIEW_MS = 30000;
-export async function warmFirst(renderer, scene, camera) {
+// into: a target off the page to draw them in (roomlight.js offPage): the page never waits for the chip to put one up
+export async function warmFirst(renderer, scene, camera, into = null) {
   scene.updateMatrixWorld(); camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const one = oneOfEach(scene, false, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, false, null, one);
   for (const [k, o] of oneOfEach(scene, true, o => o.isSkinnedMesh)) if (!one.has(k)) { one.set(k, o); first.add(o); }      // (the people: that frame's the one that shows them)
@@ -136,7 +139,7 @@ export async function warmFirst(renderer, scene, camera) {
       for (const k of [q ? q.id : m, cast]) if (k && !used.has(k)) { used.add(k); fresh = true; } }
     if (fresh) draw.add(o); }
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
-  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 2, settle: true }; renderer.setSize(4, 4, false);
+  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 2, settle: true, into }; renderer.setSize(4, 4, false);
   try { await drawInTurns(renderer, scene, camera, Object.assign(o, { every: true, only: draw, until: performance.now() + VIEW_MS })); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size, over: o.over || 0 }; }
   finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !gone(scene, camera)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }

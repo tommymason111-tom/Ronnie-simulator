@@ -25,7 +25,7 @@ export async function onChip(r, scene, cam, gone = never, into = null, by = (f) 
   for (const t of T) { if (!turn) await open(t); await (turn ? turn() : wait(0)); if (gone()) return; by(() => r.initTexture(t)); }
 }
 // (drawn on as if it was the page's own canvas, so with the very same shaders)
-export function offPage(stencilBuffer = false) { const t = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace, stencilBuffer }); t.isXRRenderTarget = true; t.scissor.set(0, 0, 1, 1); t.scissorTest = true; return t; }
+export function offPage(stencilBuffer = false) { const t = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace, stencilBuffer }); t.isXRRenderTarget = true; t.texture.internalFormat = 'RGBA8'; /* (as its samples are, or the chip complains each time) */ t.scissor.set(0, 0, 1, 1); t.scissorTest = true; return t; }
 export async function dotIn(r, scene, cam, off, gone = never) { if (gone() || r.getContext().isContextLost()) return; const was = r.getRenderTarget(); r.setRenderTarget(off); try { r.render(scene, cam); } finally { r.setRenderTarget(was); } await settled(r, 4000); }
 // (three.js's compileAsync would do, but it throws where nobody can catch it if the page is left meanwhile)
 const started = (r, scene, cam, into = null) => { const had = new Set(r.info.programs || []); r.compile(scene, cam, into); return (r.info.programs || []).filter(q => !had.has(q)); };
