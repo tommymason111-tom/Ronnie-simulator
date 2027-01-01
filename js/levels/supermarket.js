@@ -15,7 +15,7 @@ import { Stock, priceTex } from './stock.js';
 import { BRAND, PLUS, BY_KEY, CATS, priceLines, money } from './packaging.js';
 import { Kit, floorWear, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
-import { buildLidlExterior } from './lidlExterior.js';
+import { buildLidlExterior, lidlYard } from './lidlExterior.js';
 import { lidlLogo as drawLogo } from '../brands.js';
 import { NEW_ON } from '../newitems.js';
 import { part } from '../geo.js';
@@ -670,7 +670,7 @@ export async function buildSupermarket(scene) {
   { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
   room.tills = [-3.45, -0.99, 1.53].map(x => widenAt(x, 9));
-  room.panels = panels; room.mullions = Array.from({ length: 9 }, (_, i) => widenX(-10.6 + i * 2.4)); await roomLight(scene, room, 'shop');      // (the shop's own light: roomlight.js)
+  room.panels = panels; room.yard = lidlYard(widenX(-11)); room.mullions = Array.from({ length: 9 }, (_, i) => widenX(-10.6 + i * 2.4)); await roomLight(scene, room, 'shop');      // (the shop's own light: roomlight.js)
   return room;
 }
 

@@ -1,13 +1,13 @@
 // A PLACE IN LITTLE (js/levels/roomlight.js): what fills each 20 cm of a room and what colour it is, in one small 3D picture the floors, glass and tins look themselves up in.
-//   node tools/graphics/volume.mjs shop|restaurant, then the same again with AGAIN=1 (the room as its own new light lights it)
+//   node tools/graphics/volume.mjs shop|restaurant (and shopout: the shop's front and car park, once, no AGAIN), then the same again with AGAIN=1 (the room as its own new light lights it)
 //         -> assets/light/<place>.bin (a browser, about a minute). After moving or repainting anything big in that place; never by hand
 // The place is built afresh (no people, no food), cut into slabs from all six sides, and each slab looked at: how much of each little cube is filled, and the light coming off it.
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { launch, newPage, startGame, ROOT } from '../../tests/lib/game.mjs';
-const place = process.argv[2] || 'shop', b = await launch(), t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a);
+const name = process.argv[2] || 'shop', place = name.replace(/out$/, ''), b = await launch(), t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a);
 try {
   const p = await newPage(b, { width: 300, height: 300 }); await startGame(p, { place, mode: 'roam' }); say('in');
-  const r = await p.evaluate(async ([place, AGAIN]) => {
-    RS.renderer.setAnimationLoop(null); const T = RS.THREE, R = RS.renderer, { VOLS } = await import('./js/levels/roomlight.js'), V = VOLS[place], sc = new T.Scene();
+  const r = await p.evaluate(async ([name, place, AGAIN]) => {
+    RS.renderer.setAnimationLoop(null); const T = RS.THREE, R = RS.renderer, { VOLS } = await import('./js/levels/roomlight.js'), V = VOLS[name], sc = new T.Scene();
     window.__rlPlain = !AGAIN; window.__rlBake = true; window.__weather.set('clear', 0.42); window.__weather.update(0.1, null);
     await (place === 'shop' ? (await import('./js/levels/supermarket.js')).buildSupermarket : (await import('./js/levels/restaurant.js')).buildRestaurant)(sc); window.__rlPlain = false;
     const [nx, ny, nz] = V.n, [x0, y0, z0] = V.min, [x1, y1, z1] = V.max, B = new T.Box3(), box = new T.Box3(new T.Vector3(x0, y0, z0), new T.Vector3(x1, y1, z1)), SS = 3; L = []; let kept = 0;
@@ -24,7 +24,7 @@ try {
           const at = [0, 0, 0]; at[ax] = k; at[u] = ru > 0 ? i : nu - 1 - i; at[v] = rv > 0 ? j : nv - 1 - j; const n = (at[2] * ny + at[1]) * nx + at[0]; A[n * 3 + ax] = Math.max(A[n * 3 + ax], a / SS / SS); W[n] += a; C[n * 3] += r_; C[n * 3 + 1] += g; C[n * 3 + 2] += bl; } } rt.dispose(); }
     R.setRenderTarget(null); R.toneMapping = tm; let full = 0; const out = new Uint8Array(nx * ny * nz * 4), K = V.k;
     for (let n = 0; n < W.length; n++) { if (!W[n]) continue; full++; const a = Math.min(1, Math.max(A[n * 3], A[n * 3 + 1], A[n * 3 + 2])); for (let c = 0; c < 3; c++) out[n * 4 + c] = Math.round(Math.sqrt(Math.min(1, C[n * 3 + c] / W[n] / K)) * a * 255); out[n * 4 + 3] = Math.round(a * 255); }
-    let s = ''; for (let i = 0; i < out.length; i += 32768) s += String.fromCharCode(...out.subarray(i, i + 32768)); return { kept, full, all: W.length, b: btoa(s) }; }, [place, !!process.env.AGAIN]);
+    let s = ''; for (let i = 0; i < out.length; i += 32768) s += String.fromCharCode(...out.subarray(i, i + 32768)); return { kept, full, all: W.length, b: btoa(s) }; }, [name, place, !!process.env.AGAIN]);
   const raw = Buffer.from(r.b, 'base64'), N = raw.length / 4, pl = Buffer.alloc(raw.length); for (let c = 0; c < 4; c++) for (let i = 0, was = 0; i < N; i++) { const v = raw[i * 4 + c]; pl[c * N + i] = v - was; was = v; }      // (a colour at a time, each as what it is more than the last: half the size packed)
-  const f = path.join(ROOT, `assets/light/${place}.bin`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, zlib.gzipSync(pl, { level: 9 })); if (process.env.RAW) fs.writeFileSync(process.env.RAW, raw); say(r.kept, 'meshes,', r.full, 'of', r.all, 'filled,', fs.statSync(f).size, 'bytes'); if (p.errors.length) console.log(p.errors.slice(0, 3).join('\n'));
+  const f = path.join(ROOT, `assets/light/${name}.bin`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, zlib.gzipSync(pl, { level: 9 })); if (process.env.RAW) fs.writeFileSync(process.env.RAW, raw); say(r.kept, 'meshes,', r.full, 'of', r.all, 'filled,', fs.statSync(f).size, 'bytes'); if (p.errors.length) console.log(p.errors.slice(0, 3).join('\n'));
 } finally { await b.close(); }

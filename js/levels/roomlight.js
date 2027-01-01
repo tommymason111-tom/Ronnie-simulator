@@ -14,12 +14,13 @@ import { vcLambert } from '../geo.js';
 // each room: its box and how finely it's cut; k: the brightest it holds. inside: where its light is (the rest of the place is left to the weather)
 export const VOLS = {
   shop: { n: [160, 16, 144], min: [-18.6, 0, -14.8], max: [14.6, 3.52, 14.8], k: 1.6 },
+  shopout: { n: [136, 26, 104], min: [-20, 0, 14.62], max: [25.4, 8.6, 49.4], k: 1.2 },      // (the front and the car park, as they are at noon: for what's in the puddles and the cars' paint)
   restaurant: { n: [120, 17, 90], min: [-12.1, 0, -9.1], max: [12.1, 3.43, 9.1], k: 1.6 },
 };
 const LITE = quality.buildTier === 'low', CAPS = 8, v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, 0));
 const BLANK = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); BLANK.needsUpdate = true; BLANK.userData.keep = true;
 const SETS = {}; let TAG = '';
-const setOf = (name) => SETS[name] || (SETS[name] = { rlVol: { value: BLANK }, rlOn: { value: 0 }, rlSun: { value: new THREE.Vector3(0, 1, 0) }, rlSunC: { value: new THREE.Color(0, 0, 0) }, rlDay: { value: new THREE.Color(0.5, 0.55, 0.6) }, rlCap: { value: v4(CAPS) }, rlCapC: { value: v4(CAPS) }, rlT: { value: 0 } });
+const setOf = (name) => SETS[name] || (SETS[name] = { rlVol: { value: BLANK }, rlOn: { value: 0 }, rlSun: { value: new THREE.Vector3(0, 1, 0) }, rlSunC: { value: new THREE.Color(0, 0, 0) }, rlDay: { value: new THREE.Color(0.5, 0.55, 0.6) }, rlCap: { value: v4(CAPS) }, rlCapC: { value: v4(CAPS) }, rlT: { value: 0 }, rlOut: { value: BLANK }, rlZen: { value: new THREE.Color() }, rlHor: { value: new THREE.Color() }, rlGlow: { value: new THREE.Color() }, rlLit: { value: new THREE.Color() }, rlDrk: { value: new THREE.Color() }, rlSky: { value: new THREE.Vector4() } });
 const fetched = {};
 // (asked for as the building begins, read when it's done: nothing waits for it)
 export function roomAhead(name) { return fetched[name] || (fetched[name] = (async () => { const V = VOLS[name], r = await fetch(new URL(`../../assets/light/${name}.bin`, import.meta.url)); if (!r.ok) throw new Error('light ' + r.status);
@@ -44,7 +45,7 @@ ${P.glsl}
 // rlIn: in this light? rlIrr: light falling on p facing n from the lamps and windows, before what's in the way. rlTop: what's overhead along a line (the strip lights). rlWin, rlSunAt as above
 const ROOMS = {
   shop: {
-    glsl: '', shafts: (room) => ({ x0: -18.4, x1: 10.8, y0: 0.1, y1: 2.15, z: 14.55, mullions: room.mullions }),
+    glsl: '', out: 'shopout', outdoors: (room) => room.yard, shafts: (room) => ({ x0: -18.4, x1: 10.8, y0: 0.1, y1: 2.15, z: 14.55, mullions: room.mullions }),
     make(room) { const C = room.panels, cols = C.map(c => `vec3(${c.map(v => v.toFixed(3)).join(', ')})`), n = cols.length; this.glsl = `
 const vec3 RLC[${n}] = vec3[${n}](${cols.join(', ')});
 const float RLM[${room.mullions.length}] = float[${room.mullions.length}](${room.mullions.map(v => v.toFixed(3)).join(', ')});
@@ -66,13 +67,56 @@ vec3 rlIrr(vec3 p, vec3 n) { float k = rlRow(p, n); vec3 e = vec3(0.96, 1.0, 1.0
 `; },
   },
 };
+// OUTSIDE (the front and the car park): the same idea with its own small picture, and what the sky, the lit windows and the lamps do in wet ground, paint and glass. All of it in the picture's own finished colours: weather.js darkens and lights
+// what's drawn after it's been turned into those, so a reflection has to go on after that
+//   rlOutLamp: the posts, the canopy's downlights and the windows' spill at night. rlSee: what's seen from p along r (soft: how blurred; up: how far it's smeared upright, as wet ground does). O: what the place says about itself
+const outside = (V, O) => `
+uniform highp sampler3D rlOut; uniform vec3 rlZen, rlHor, rlGlow, rlLit, rlDrk; uniform vec4 rlSky;
+const vec3 RO0 = ${f3(V.min)}, ROS = ${f3(V.max.map((v, i) => 1 / (v - V.min[i])))};
+const vec2 RLP[${O.posts.length}] = vec2[${O.posts.length}](${O.posts.map(p => `vec2(${p[0].toFixed(2)}, ${p[1].toFixed(2)})`).join(', ')});
+bool rlYard(vec3 p) { return rlOn > 0.5 && p.z > 14.66 && p.z < 50.0 && p.x > -34.0 && p.x < 40.0 || rlOn > 0.5 && p.x > 14.66 && p.x < 40.0 && p.z > -20.0; }
+vec4 rlO(vec3 p, float l) { vec4 s = textureLod(rlOut, (p - RO0) * ROS, l); vec3 c = s.rgb / max(s.a, 0.004); return vec4(c * c * ${V.k.toFixed(2)}, s.a); }
+float rlNight() { return clamp(wxLamp.r * 1.06, 0.0, 1.0); }
+vec3 rlDisp(vec3 c) {
+#ifdef TONE_MAPPING
+  c = toneMapping(c);
+#endif
+  return linearToOutputTexel(vec4(c, 1.0)).rgb; }
+// (how much of the light from l gets to p: cars and trolleys in the way)
+float rlWay(vec3 p, vec3 l, float d, float j) { float a = 0.0, s = 0.25 + 0.3 * j; for (int i = 0; i < 6; i++) { if (s > d || p.y + l.y * s > 2.4) break; a += rlO(p + l * s, 0.0).a * 0.8; s += 0.42; } return 1.0 - smoothstep(0.15, 0.95, a); }
+vec3 rlOutLamp(vec3 p, vec3 n, float j, bool sh) { float e = 0.0; for (int i = 0; i < ${O.posts.length}; i++) { vec2 d2 = RLP[i] - p.xz; if (dot(d2, d2) > 420.0) continue; for (float s = -1.0; s < 2.0; s += 2.0) { vec3 l = vec3(d2.x + s * 1.12, ${O.head.toFixed(2)} - p.y, d2.y); if (l.y < 0.2) continue; float q = dot(l, l), d = sqrt(q); l /= d; float k = max(0.0, dot(n, l) + 0.12) * pow(l.y, 1.6) * 64.0 / q; if (sh && k > 0.06) k *= rlWay(p + n * 0.2, l, d, j); e += k; } }
+  e *= 2.3; vec3 c = vec3(1.0, 0.74, 0.43) * e / (1.0 + 0.42 * e);
+  // (under the canopy: a row of small white lamps; and what the lit shop throws out through its glass)
+  { float x = mod(p.x - (${O.down.x.toFixed(2)}) + 1.5, 3.0) - 1.5, h = ${O.down.y.toFixed(2)} - p.y; if (h > 0.0 && p.x < ${(O.down.x1).toFixed(1)}) { vec3 l = vec3(-x, h, ${O.down.z.toFixed(2)} - p.z); float q = dot(l, l); c += vec3(1.0, 0.95, 0.84) * (max(0.0, dot(n, l)) * h / (q * q) * 7.5); } }
+  { vec3 w = vec3(clamp(p.x, -18.3, 10.7), clamp(p.y, 0.5, 2.1), 14.62) - p; float d = length(w); c += vec3(0.86, 0.95, 1.0) * max(0.0, dot(n, w / max(d, 0.05)) * 0.7 + 0.3) * 1.5 / (1.0 + 0.35 * d + 0.16 * d * d) * step(14.6, p.z); }
+  return c; }
+vec3 rlHeaven(vec3 r) { float h = max(r.y, 0.0), sd = max(0.0, dot(r, rlSun)); vec3 c = mix(rlHor, rlZen, pow(h, 0.55)) + rlGlow * (pow(sd, 6.0) * 0.55 + pow(sd, 40.0) * 0.6);
+  if (rlSky.x > 0.02) { vec2 u = r.xz / (h + 0.14) * 1.25 + rlSky.yz; float n = wxNoise(u * 1.1 + 3.7) * 0.6 + wxNoise(u * 2.7) * 0.4, k = smoothstep(0.95 - rlSky.x * 0.9, 1.15 - rlSky.x * 0.8, n + 0.1); k = max(k, smoothstep(0.75, 1.0, rlSky.x) * 0.9) * smoothstep(-0.02, 0.15, h); c = mix(c, mix(rlLit, rlDrk, smoothstep(0.3, 0.8, n)), k); }
+  c = mix(c, c * 0.25, smoothstep(0.07, 0.03, r.y)); return linearToOutputTexel(vec4(c, 1.0)).rgb; }
+vec3 rlSee(vec3 p, vec3 r, float soft, float up, int n, float j) { vec4 c = vec4(0.0); float t = 0.14 + j * 0.28; for (int i = 0; i < n; i++) { vec3 q = p + r * t; if (q.z < 14.7 || q.y > 8.4 || q.x < -19.9 || q.x > 25.2 || q.z > 49.2) break; float d = max(0.3, t * 0.24); vec4 s = rlO(q, log2(max(0.33, t * soft) * 3.0)); float a = 1.0 - pow(1.0 - min(s.a, 0.98), d * 3.4); c += (1.0 - c.a) * vec4(s.rgb * a, a); if (c.a > 0.96) break; t += d; }
+  float N = rlNight(); vec3 e = p + r * t; vec3 o = rlDisp(c.rgb / max(c.a, 0.01)) * (wxOut.rgb + N * mix(vec3(0.34, 0.27, 0.18), vec3(0.75, 0.72, 0.66), smoothstep(18.2, 17.2, e.z) * smoothstep(4.6, 3.6, e.y))), far = rlHeaven(r);
+  if (r.z < -0.02) { float w = (14.7 - p.z) / r.z; vec2 q = p.xy + r.xy * w; float b = (0.03 + w * 0.02) * (1.0 + up * 3.0), v = rlPane(q, min(b, 0.5)); if (v > 0.0) far = mix(far, vec3(0.80, 0.87, 0.92) * (0.62 + 0.5 * wxNoise(vec2(q.x * 1.7, q.y * 2.0))) * mix(0.62, 1.0, N), v); else if (w > 0.0 && q.y < 5.3 && q.x > -19.0 && q.x < 14.7) far = vec3(0.32) * wxOut.rgb; }
+  o = mix(far, o, c.a);
+  if (N > 0.05) { float g = 0.0; for (int i = 0; i < ${O.posts.length}; i++) for (float s = -1.0; s < 2.0; s += 2.0) { vec3 l = normalize(vec3(RLP[i].x + s * 1.12, ${O.head.toFixed(2)}, RLP[i].y) - p); float az = (l.x * r.z - l.z * r.x) / max(0.05, length(l.xz) * length(r.xz)), el = l.y - r.y; if (dot(l.xz, r.xz) < 0.0 && up > 0.0) continue; g += exp(-az * az * mix(900.0, 420.0, up) - el * el * mix(900.0, 9.0, up)); } o += vec3(1.0, 0.78, 0.46) * min(g, 1.6) * N * mix(1.0, 0.9, up); }
+  return o; }
+`;
+// (the car park's tarmac: stones in it, patches dug up and filled, cracks, oil where engines stand, tracks worn by wheels; and how wet)
+const TAR = (O) => `float rlPud = 0.0, rlRip = 0.0, rlFine = 0.0; if (rlOn > 0.5) { vec2 q = vWxPos.xz, fq = fwidth(q); float fw = max(fq.x, fq.y); rlFine = smoothstep(0.02, 0.004, fw);
+  float big = wxNoise(q * 0.13 + 7.0), mid = wxNoise(q * 0.9), gr = wxNoise(q * 46.0), st = smoothstep(0.70, 0.86, wxNoise(q * 71.0 + 9.0)); vec3 c = vec3(0.060, 0.061, 0.065) * (0.72 + 0.5 * big + 0.22 * mid); c *= mix(1.0, 0.62 + 0.76 * gr, smoothstep(0.045, 0.01, fw)); c += st * rlFine * vec3(0.10, 0.098, 0.092);
+  { vec2 cell = floor(q / 7.3), f = fract(q / 7.3) * 7.3; float h = wxHash(cell); if (h > 0.62) { vec2 a = vec2(0.6 + 1.6 * wxHash(cell + 3.1), 0.6 + 2.2 * wxHash(cell + 5.7)), s = vec2(1.0 + 2.6 * wxHash(cell + 8.3), 0.8 + 2.0 * wxHash(cell + 1.9)), e = max(a - f, f - a - s); float d = max(e.x, e.y); c *= mix(1.0, h > 0.82 ? 0.66 : 1.28, smoothstep(0.01 + fw, -fw, d)); c *= 1.0 - 0.55 * smoothstep(0.045 + fw, 0.02, abs(d)) * smoothstep(0.1, 0.03, fw); } }
+  { float w = wxNoise(q * 0.55 + 20.0) + 0.35 * wxNoise(q * 2.3) + 0.12 * wxNoise(q * 9.0), k = abs(fract(w * 1.15) - 0.5); c *= 1.0 - 0.6 * smoothstep(0.012 + fw * 0.3, 0.003, k) * step(0.45, big) * smoothstep(0.06, 0.02, fw); }
+  for (int i = 0; i < 3; i++) { float z = vec3(${O.oil.map(v => v.toFixed(2)).join(', ')})[i]; vec2 d = vec2(mod(q.x - (${O.bay.toFixed(2)}), 2.5) - 1.25, q.y - z); float id = wxHash(vec2(floor((q.x - (${O.bay.toFixed(2)})) / 2.5), z)); c *= 1.0 - 0.6 * id * smoothstep(0.95, 0.25, length(d * vec2(1.0, 0.8)) + 0.6 * wxNoise(q * 3.1)); }
+  { float w = 0.0; for (int i = 0; i < 4; i++) w = max(w, smoothstep(0.34, 0.1, abs(q.y - vec4(${O.tracks.map(v => v.toFixed(2)).join(', ')})[i] - 0.25 * sin(q.x * 0.21)))); c *= 1.0 + 0.24 * w; }
+  float wet = clamp(wxOut.w, 0.0, 1.0), lay = wxNoise(q * 0.34 + 2.0) * 0.58 + wxNoise(q * 1.3 + 3.1) * 0.27 + wxNoise(q * 4.1) * 0.10 + 0.05 * gr, th = mix(0.80, 0.50, wet); rlPud = smoothstep(th, th + 0.045, lay) * smoothstep(17.9, 18.3, q.y + 30.0 * step(14.9, q.x)); float damp = max(wet * 0.8, smoothstep(th - 0.13, th, lay) * step(17.9, q.y)); c *= 1.0 - 0.5 * damp;
+  if (wxLamp.w > 0.01 && rlPud > 0.01) { for (float k = 1.0; k < 3.0; k++) { vec2 g = q * (2.3 * k) + k * 4.0, ce = floor(g), f = fract(g) - 0.5; float h = wxHash(ce), t = fract(wxA.z * (0.9 + h * 0.6) + h * 7.0); vec2 o = f - (vec2(wxHash(ce + 3.7), wxHash(ce + 9.2)) - 0.5) * 0.4; rlRip += (1.0 - t) * (smoothstep(0.07, 0.0, abs(length(o) - t * 0.42)) - smoothstep(0.07, 0.0, abs(length(o) - t * 0.42 - 0.05))) * step(h, wxLamp.w * 0.9 + 0.1); } }
+  diffuseColor.rgb = c; }`;
 // ---------------------------------------------------------------- into a material's shader, whatever it is
 const BEGIN = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); if (rlI) directLight.color = vec3(0.0);');
 function light(m, name, kind) {
   if (!m || m.userData.rl === name) return m; const U = setOf(name), V = VOLS[name], ob = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, ck = m.customProgramCacheKey, key0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? ck.call(m) : (ob ? ob.toString().length + ':' : '');
   const R = ROOMS[name]; m.userData.rl = name; m.__rl = { ob, ck: ob || key0 ? ck : null, kind };      // (as it was: for trying things out, tools/graphics/live.mjs)
-  m.onBeforeCompile = function (s, r) { if (ob) ob.call(this, s, r); for (const k in U) if (k !== 'shaft') s.uniforms[k] = U[k]; let f = s.fragmentShader;
-    f = f.replace('void main() {', `${common(V, R)}\nvoid main() {`)
+  m.onBeforeCompile = function (s, r) { if (ob) ob.call(this, s, r); for (const k in U) if (k !== 'shaft') s.uniforms[k] = U[k]; let f = s.fragmentShader; const Y = R.yard;
+    f = f.replace('void main() {', `${common(V, R)}${Y ? outside(VOLS[R.out], Y) : ''}\nvoid main() {`)
       .replace('#include <lights_fragment_begin>', `vec3 rlP = vWxPos, rlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); bool rlI = rlOn > 0.5 && rlIn(rlP); float rlJ = rlH(gl_FragCoord.xy), rlAO = 1.0;\n${BEGIN}`)
       .replace('#include <lights_fragment_end>', `if (rlI) { vec4 a = rlV(rlP + rlN * 0.24, 0.6), b = rlV(rlP + rlN * 0.62, 1.9), d = rlV(rlP + rlN * 1.5 + vec3(0.0, 0.25, 0.0), 3.2); rlAO = (1.0 - 0.75 * a.a) * (1.0 - 0.7 * b.a) * (1.0 - 1.1 * min(0.6, d.a)) * 1.12${kind === 'floor' ? ' * rlFeet(rlP)' : ''}; ${m.name === 'products' ? 'rlAO = mix(1.0, rlAO, 0.35); ' : ''}irradiance = rlIrr(rlP, rlN) * rlAO${kind === 'floor' ? ' * vec3(0.66, 0.69, 0.74)' : ''} + (a.rgb * 0.45 + b.rgb * 0.6);
   float s = max(0.0, dot(rlN, rlSun)); if (s > 0.0) reflectedLight.directDiffuse += rlSunC * s * rlSunAt(rlP, rlN, rlJ) * BRDF_Lambert(material.diffuseColor); }\n#include <lights_fragment_end>`);
@@ -80,6 +124,19 @@ function light(m, name, kind) {
   vec4 o = rlFolk(rlP, r, 1.0), q = rlCone(rlP, r, 0.13, ${LITE ? 7 : 14}, rlJ); vec3 far = rlTop(rlP, r, mix(1.25, 0.8, w)) + rlWin(rlP, r, 1.0) + vec3(0.12, 0.125, 0.13); outgoingLight *= 1.0 - 0.6 * F; outgoingLight += (o.rgb + (1.0 - o.a) * (q.rgb * 1.7 + (1.0 - q.a) * far)) * F; }\n#include <opaque_fragment>`);
     if (kind === 'surface' || kind === 'shiny') f = f.replace('#include <opaque_fragment>', `{ float g = ${kind === 'surface' ? 'rsGl' : Math.min(0.85, 0.3 + m.shininess / 120).toFixed(2)}; if (rlI && rlOn < 1.5 && g > 0.3) { vec3 V = normalize(cameraPosition - rlP), r = reflect(-V, rlN); float F = ${kind === 'surface' ? 'mix(0.05 + 0.6 * pow(1.0 - max(0.0, dot(V, rlN)), 4.0), 0.55, rsMet)' : '0.07 + 0.5 * pow(1.0 - max(0.0, dot(V, rlN)), 4.0)'}; vec4 q = rlCone(rlP + rlN * 0.16, r, mix(0.5, 0.16, g), ${LITE ? 3 : 7}, rlJ); vec3 far = r.y > 0.0 ? rlTop(rlP, r, 2.2 - g) + rlWin(rlP, r, 1.5) + vec3(0.42) : vec3(0.34); outgoingLight += (q.rgb + (1.0 - q.a) * far) * F * g * ${kind === 'surface' ? 'mix(vec3(1.0), diffuseColor.rgb, rsMet)' : 'vec3(1.0)'} * (0.35 + 0.65 * rlAO); } }\n#include <opaque_fragment>`);
     if (kind === 'glass') f = f.replace('#include <opaque_fragment>', `if (rlI && rlOn < 1.5) { vec3 V = normalize(cameraPosition - rlP), n = dot(V, rlN) < 0.0 ? -rlN : rlN, r = reflect(-V, n); float F = 0.10 + 0.8 * pow(1.0 - max(0.0, dot(V, n)), 3.0); vec4 q = rlCone(rlP + n * 0.2, r, 0.07, ${LITE ? 6 : 13}, rlJ); vec3 c = q.rgb + (1.0 - q.a) * (rlTop(rlP, r, 0.7) + rlWin(rlP, r, 0.6) + vec3(0.08)); float a = clamp(F + 0.05, 0.0, 0.9); outgoingLight = (c * F + outgoingLight * 0.05) / a; diffuseColor.a = a; }\n#include <opaque_fragment>`);
+    if (Y) { if (kind === 'tar') { if (!f.includes('#include <map_fragment>')) console.warn('tarmac: no map_fragment'); f = f.replace('#include <map_fragment>', TAR(Y)); }
+      // weather.js's own piece, with our lamps in its light, and our own puddles in place of its
+      let g = THREE.ShaderChunk.fog_fragment; const cut = (a, b) => { if (!g.includes(a)) console.warn('roomlight: weather.js has changed:', a); g = g.replace(a, b); }, N = m.isMeshBasicMaterial ? 'wxN' : 'rlN';
+      cut('gl_FragColor.rgb *= wk;', `bool rlY = rlYard(vWxPos); float rlNt = rlY ? rlNight() : 0.0; if (rlNt > 0.02) { wk -= wLamp * wxLamp.rgb * (0.45 + 0.55 * clamp(wxN.y, 0.0, 1.0)); wk += rlOutLamp(vWxPos, ${N}, rlH(gl_FragCoord.xy), ${kind === 'tar'}) * rlNt; }\n  gl_FragColor.rgb *= wk;`);
+      if (kind === 'tar') cut('if (wUp > 0.8) {', 'if (wUp > 0.8 && !rlY) {');
+      const see = kind === 'tar' ? `{ vec3 V = normalize(cameraPosition - vWxPos), n = normalize(vec3((wxNoise(vWxPos.xz * 23.0) - 0.5) * 0.10 * (1.0 - rlPud) + rlRip * 0.16, 1.0, (wxNoise(vWxPos.xz * 23.0 + 40.0) - 0.5) * 0.10 * (1.0 - rlPud) + rlRip * 0.12)), r = reflect(-V, n); r.y = max(0.02, r.y); r = normalize(r);
+          float c = clamp(V.y, 0.0, 1.0), F = mix(0.05 + 0.17 * wxOut.w, 0.34, rlPud) + mix(0.25 + 0.45 * wxOut.w, 0.66, rlPud) * pow(1.0 - c, mix(4.5, 2.4, max(rlPud, wxOut.w))), dull = 1.0 - rlPud;
+          float ao = 1.0 - 0.62 * rlO(vWxPos + vec3(0.0, 0.22, 0.0), 0.3).a - 0.30 * rlO(vWxPos + vec3(0.0, 0.7, 0.0), 1.6).a; gl_FragColor.rgb *= clamp(ao, 0.12, 1.0);
+          if (F > 0.03) gl_FragColor.rgb = mix(gl_FragColor.rgb, rlSee(vWxPos + vec3(0.0, 0.06, 0.0), r, mix(0.07, 0.24, dull), dull, ${LITE ? 8 : 14}, rlJ) * mix(1.0, 0.75, dull), F); }`
+        : kind === 'surface' || kind === 'shiny' ? `{ float g = ${kind === 'surface' ? 'rsGl' : '0.6'}; if (g > 0.52) { vec3 V = normalize(cameraPosition - vWxPos), r = reflect(-V, rlN); float mt = ${kind === 'surface' ? 'rsMet' : '0.0'}, F = mix(0.06 + 0.7 * pow(1.0 - max(0.0, dot(V, rlN)), 3.4), 0.5, mt) * smoothstep(0.5, 0.85, g); vec3 e = rlSee(vWxPos + rlN * 0.34, r, mix(0.25, 0.06, g), 0.0, ${LITE ? 5 : 9}, rlJ); gl_FragColor.rgb = mix(gl_FragColor.rgb, e * mix(vec3(1.0), 0.35 + 0.65 * gl_FragColor.rgb / max(0.08, max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b))), mt), F); } }`
+        : kind === 'glass' ? `if (cameraPosition.z > 14.7 || cameraPosition.x > 14.7) { vec3 V = normalize(cameraPosition - vWxPos), n = dot(V, rlN) < 0.0 ? -rlN : rlN, r = reflect(-V, n); float F = 0.07 + 0.8 * pow(1.0 - max(0.0, dot(V, n)), 3.2), A = clamp(F + 0.04, 0.0, 0.95); gl_FragColor = vec4(rlSee(vWxPos + n * 0.35, r, 0.05, 0.0, ${LITE ? 7 : 12}, rlJ) * F / A, A); }` : '';
+      if (see) cut('wxFogK = mix(1.0, wOut, wxA.y);', `${kind === 'glass' ? '' : 'if (rlY) '}${see}\n  wxFogK = mix(1.0, wOut, wxA.y);`);
+      f = f.replace('#include <fog_fragment>', g); }
     s.fragmentShader = f; };
   m.customProgramCacheKey = () => key0 + '|rl' + name + kind + TAG + (kind === 'shiny' ? m.shininess : ''); m.needsUpdate = true; return m;
 }
@@ -93,7 +150,7 @@ function shafts(U, W) {
   const m = new THREE.ShaderMaterial({ name: 'sun shafts', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, uniforms: { rlSun: U.rlSun, rlSunC: U.rlSunC, rlT: U.rlT },
     vertexShader: 'attribute vec3 q; uniform vec3 rlSun; varying vec3 vQ, vP; varying float vE; void main() { float L = 2.15 / max(0.12, rlSun.y); vec3 p = position - rlSun * q.x * L; vQ = q; vP = p; vec3 n = normalize(cross(vec3(0.0, 1.0, 0.0), rlSun)); vE = abs(dot(n, normalize(cameraPosition - p))); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
     fragmentShader: `uniform vec3 rlSunC; uniform float rlT; varying vec3 vQ, vP; varying float vE; float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      void main() { if (vP.y < 0.0) discard; float a = smoothstep(0.0, 0.12, vQ.y) * (1.0 - smoothstep(0.8, 1.0, vQ.y)) * smoothstep(0.0, 0.05, vQ.x) * pow(1.0 - vQ.x, 1.4) * smoothstep(0.02, 0.5, vE) * smoothstep(0.4, 2.2, distance(cameraPosition, vP)) * (0.7 + 0.6 * vQ.z);
+      void main() { if (vP.y < 0.0) discard; float a = smoothstep(0.0, 0.12, vQ.y) * (1.0 - smoothstep(0.8, 1.0, vQ.y)) * smoothstep(0.0, 0.05, vQ.x) * pow(1.0 - vQ.x, 1.4) * smoothstep(0.02, 0.5, vE) * smoothstep(0.4, 2.2, distance(cameraPosition, vP)) * smoothstep(15.5, 14.4, cameraPosition.z) * (0.7 + 0.6 * vQ.z);
         vec3 c = vP * 26.0 + vec3(0.0, rlT * 1.3, rlT * 0.9), f = fract(c) - 0.5, o = vec3(h(floor(c)), h(floor(c) + 7.0), 0.5) - 0.5; float d = (1.0 - smoothstep(0.05, 0.13, length(f - o * 0.6))) * step(0.965, h(floor(c) + 3.0)); gl_FragColor = vec4(rlSunC * a * (0.0016 + d * 0.035), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -101,21 +158,22 @@ function shafts(U, W) {
   const o = new THREE.Mesh(g, m); o.name = 'sun shafts'; o.frustumCulled = false; o.renderOrder = 6; o.raycast = () => {}; U.shaft = { value: o }; return o;
 }
 export async function roomLight(scene, room, name, tag = 0) {
-  if (window.__rlPlain) return; if (tag) TAG = '#' + tag; const U = setOf(name), V = VOLS[name], R = ROOMS[name], d = await roomAhead(name); delete fetched[name]; if (!d) return; R.make(room);
-  for (const k in SETS) if (SETS[k].rlVol.value !== BLANK) { SETS[k].rlVol.value.dispose(); SETS[k].rlVol.value = BLANK; SETS[k].rlOn.value = 0; }
-  const t = new THREE.Data3DTexture(d, ...V.n); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.userData.keep = true; t.name = 'room in little'; t.onUpdate = () => { t.image = { data: null, width: V.n[0], height: V.n[1], depth: V.n[2] }; t.onUpdate = null; }; t.needsUpdate = true; U.rlVol.value = t; U.rlOn.value = 1;
+  if (window.__rlPlain) return; if (tag) TAG = '#' + tag; const U = setOf(name), V = VOLS[name], R = ROOMS[name], d = await roomAhead(name), d2 = R.out ? await roomAhead(R.out) : null; delete fetched[name]; if (!d) return; R.yard = d2 && R.outdoors ? R.outdoors(room) : null; R.make(room);
+  for (const k in SETS) if (SETS[k].rlVol.value !== BLANK) { SETS[k].rlVol.value.dispose(); SETS[k].rlVol.value = BLANK; SETS[k].rlOn.value = 0; if (SETS[k].rlOut.value !== BLANK) { SETS[k].rlOut.value.dispose(); SETS[k].rlOut.value = BLANK; } }
+  const held = (d, V) => { const t = new THREE.Data3DTexture(d, ...V.n); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.userData.keep = true; t.name = 'room in little'; t.onUpdate = () => { t.image = { data: null, width: V.n[0], height: V.n[1], depth: V.n[2] }; t.onUpdate = null; }; t.needsUpdate = true; return t; }; U.rlVol.value = held(d, V); if (R.yard) { U.rlOut.value = held(d2, VOLS[R.out]); delete fetched[R.out]; } U.rlOn.value = 1;
   const SW = new Map([[surfMat, null], [vcLambert, null]]);
   scene.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh) return; const one = (m) => { if (!(m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return m; if (SW.has(m)) { if (!SW.get(m)) SW.set(m, own(m, name, m === surfMat ? 'surface' : 'plain')); return SW.get(m); }
     return light(m, name, m.userData.rlKind || (m.name === 'products' && m.isMeshPhongMaterial ? 'shiny' : '') || (m.customProgramCacheKey && m.customProgramCacheKey() === 'kitfloor' ? 'floor' : 'plain')); }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); });
   { const o = scene.getObjectByName('floor sheen'); if (o) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } }      // (the strip lights in the floor, as they were: in the floor's own shader now, behind what's in front of them)
   { const o = scene.getObjectByName('led panels'); if (o) o.material.color.setRGB(2.3, 2.35, 2.45); }      // (lamps, not white paint)
+  if (R.yard) scene.traverse((o) => { const m = o.material; if (m && m.uniforms && m.uniforms.uFlat && m.uniforms.uFlat.value > 0.5 && m.userData.night) o.visible = false; });      // (the pools of light painted under the posts: the ground's really lit now)
   // who's about: the nearest few, by the hips of each body that's drawn
   const caps = U.rlCap.value, capC = U.rlCapC.value, who = [], p = new THREE.Vector3(), eye = new THREE.Vector3(); let next = 0;
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const people = (dt) => { if ((next -= dt) <= 0) { next = 0.5; who.length = 0; const seen = new Set(); if (room.camera) room.camera.getWorldPosition(eye); scene.traverse((o) => { if (!o.isSkinnedMesh || !o.skeleton || seen.has(o.skeleton.bones[0]) || !shown(o)) return; const b = o.skeleton.bones[0]; seen.add(b); p.setFromMatrixPosition(b.matrixWorld); who.push({ b, d: p.distanceToSquared(eye) }); }); who.sort((a, b) => a.d - b.d); who.length = Math.min(who.length, CAPS); }
     for (let i = 0; i < CAPS; i++) { const w = who[i]; if (!w) { caps[i].w = 0; continue; } p.setFromMatrixPosition(w.b.matrixWorld); const up = Math.min(1.78, Math.max(0.5, p.y * 1.85)); caps[i].set(p.x, Math.max(0, p.y - 0.98), p.z, up); capC[i].set(0.16, 0.15, 0.16, 0.2); } };
   // the sky's own light, told each frame by whatever draws first
-  const sun = U.rlSun.value, sc = U.rlSunC.value, day = U.rlDay.value, col = new THREE.Color(); room.light = { U, tell(W) { if (!W) return; const P = W.params || {}, S = W.sky && W.sky.material.uniforms; if (S && S.uSun) sun.copy(S.uSun.value); const el = sun.y, up = Math.min(1, Math.max(0, (el + 0.02) / 0.1)), cl = P.cloud || 0, dk = P.dark || 0, low = Math.min(1, Math.max(0, (0.5 - el) / 0.42));
+  const sun = U.rlSun.value, sc = U.rlSunC.value, day = U.rlDay.value, col = new THREE.Color(); room.light = { U, tell(W) { if (!W) return; const P = W.params || {}, S = W.sky && W.sky.material.uniforms; if (S && S.uSun) { sun.copy(S.uSun.value); U.rlZen.value.copy(S.uZen.value); U.rlHor.value.copy(S.uHor.value); U.rlGlow.value.copy(S.uSunCol.value); U.rlLit.value.copy(S.uCloudLit.value); U.rlDrk.value.copy(S.uCloudDark.value); U.rlSky.value.set(S.uCover.value, S.uDrift.value.x, S.uDrift.value.y, 0); } const el = sun.y, up = Math.min(1, Math.max(0, (el + 0.02) / 0.1)), cl = P.cloud || 0, dk = P.dark || 0, low = Math.min(1, Math.max(0, (0.5 - el) / 0.42));
     sc.setRGB(1, 1 - 0.52 * low, 1 - 0.86 * low).multiplyScalar(up * Math.max(0, 1 - cl * 1.15) * (7.5 - 2.0 * low)); const g = W.U && W.U.wxSky, o = W.U && W.U.wxOut; if (g) day.setRGB(g.x, g.y, g.z); if (o) { col.setRGB(o.x, o.y, o.z); day.lerp(col, 0.45); } day.multiplyScalar(1.5 * Math.max(0.05, Math.min(1, (el + 0.1) / 0.3)) * (1 - dk * 0.35));
     U.rlT.value = (W.state ? W.state.t : 0) % 1000; if (U.shaft) U.shaft.value.geometry.setDrawRange(0, sc.r > 0.05 && sun.z > 0.05 && sun.y * 2.95 / sun.z < 3 ? Infinity : 0); } };
   if (window.__rlBake) U.rlOn.value = 2;
