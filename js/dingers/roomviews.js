@@ -26,6 +26,8 @@ export const POSE = {
   inside: [0.30, 0.90, 0.40, 1.9], 'inside/inside': [0.30, 1.05, 0.44, 1.8],
   under: [0.10, 0.83, 0.08, 3.1], 'under/spray': [0.20, 0.80, 0.08, 2.3], 'under/engine': [-1.82, -0.78, 0.07, 2.0],
   smoke: [0.34, 1.95, 0.15, 2.4], boost: [0.10, 2.60, 0.14, 2.0], 'boost/engine': [-1.50, -2.88, 0.13, 2.3] };
+// (somebody with no car round them, on foot or on a bike: there's no bonnet or wheel to go and look at, so it's always all of them)
+export const viewFor = (view, car) => (car && !car.wheels.length ? 'whole' : view);
 export const poseOf = (view, tab) => POSE[view + '/' + TAB[tab]] || POSE[view] || POSE.whole;
 // him, stood there: [how far to the side of his middle, how high], his head and then his shoulders
 export const HIM = [[0, 1.02], [-0.09, 0.92], [0.09, 0.92], [-0.17, 0.80], [0.17, 0.80], [-0.17, 0.72], [0.17, 0.72]];
@@ -44,6 +46,7 @@ export const onPlate = (c, a) => { const s = sin(a), k = cos(a); return ([x, y, 
 // (the room over his head for two lines of what he says, dots; what's left at the sides and under the car. At home his whole sign's in it too, and the car's everybody's: the picture's the same size for all of them)
 export const OVER = 100, SIDE = 12, FOOT = 10; const SIGN = [[-0.96, 1.56], [-0.96, 2.09], [0.56, 1.56], [0.56, 2.09]].map(([x, y]) => [x, y, -1.88]), ANY = { lo: [-0.45, 0, -0.56], hi: [0.47, 0.90, 0.82], wheels: [] };
 export function goal(view, tab, car, home, W, H, him) {
+  view = viewFor(view, car);
   const [az, phi, p, d] = poseOf(view, tab), whole = !PART[view] || view === 'whole', all = whole && !TAB[tab], c = !car || all ? { ...ANY, mid: car ? car.mid : 0.139 } : car, eye = eyeOf(az, p, d), on = onPlate(c, phi + az), S = PART[whole ? 'whole' : view](c, phi > 0 ? 1 : -1).map(on), n = S.length, M = S.reduce((m, q) => [m[0] + q[0] / n, m[1] + q[1] / n, m[2] + q[2] / n], [0, 0, 0]);
   const look = [(M[0] + him[0]) / 2, (M[1] + 0.8) / 2, (M[2] + him[1]) / 2], E = eyeAt(eye, look), P = himAt(eye, him).map(E), K = S.map(E), X = [...P, ...K].map(q => q[0]), Y = [...P, ...K].map(q => q[1]), x0 = min(...X), x1 = max(...X), y0 = min(...Y), y1 = max(...Y), top = P[0][1]; let f = min((W - SIDE * 2) / (x1 - x0), (H - OVER - FOOT) / (top - y0), (H - 14 - FOOT) / (y1 - y0)), sx, sy;
   // (his head no higher than that; what's left over is shared, a bit more of it under than over)
