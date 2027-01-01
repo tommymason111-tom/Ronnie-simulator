@@ -44,7 +44,7 @@ export const speed = (c, t) => (t < c.s - 0.18 ? (c.kind === 'side' ? 0.8 : 0.5)
 export const lasts = (cuts) => { let s = 0; for (const c of cuts) for (let t = c.from; t < c.to; t += 0.01) s += 0.01 / speed(c, t); return s; };
 // where it's seen from: want / look (vectors), the ball and who shot it (bodies). -> the lens
 export function eye(c, want, look, B, by, at) {
-  const e = at.gz > 0 ? 1 : -1; if (c.kind === 'side') { want.set(at.side * (W - 1), 1.75, e * (L - 6.4)); look.set(B.x * 0.94, 0.7 + B.y * 0.4, B.z * 0.95 + e * L * 0.05); return 43; }
+  const e = at.gz > 0 ? 1 : -1; if (c.kind === 'side') { want.set(at.side * min(W - 1, 13), 1.75, e * (L - 6.4)); look.set(B.x * 0.94, 0.7 + B.y * 0.4, B.z * 0.95 + e * L * 0.05); return 43; }
   // over the back of the net, the ball and whoever hit it coming at us
   if (c.kind === 'net') { const s = at.gx > 0 ? -1 : 1; want.set(s * 1.5, 2.75, e * (L + 2.9)); look.set(at.x * 0.35 + B.x * 0.35, 0.6 + B.y * 0.25, e * L - e * 3.2 + (B.z - e * L) * 0.35); return 56; }
   // behind whoever hit it, going after the ball
