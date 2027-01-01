@@ -25,6 +25,7 @@ One browser at a time (`docs/modes/RULES.md`). Again after step 1: 2 and 3 as we
 - **Arms out, worked backwards.** The model's made standing, arms 40 degrees out; the game wants arms straight out. Each point is put where the game's own bones bring it back to EXACTLY where it was made (`make.py`, `shaped`). Don't pose it in Blender instead: the shoulders come back wrong.
 - **The head's today's**, point for point, with today's bones. So height, eyes, blinking and talking can't change. `make.py` says how many of its points it knew and how far over it was put; if it knows none, the finished model's head isn't today's picture: stop.
 - **Joints**: today's for everything but the arms, so hit boxes, speeds, falls and seats don't change. It says so if the new body's hips, knees or ankles are over 12 mm from today's in height: look at how they stand and sit before going on.
+- **How the arms hang** (`bind.rest`, `bind.ha`): printed with the line. `rest` is how far out they hang (9 degrees is Lewis's in his film); without it the game holds a broad person's arms out from their sides, which today's bodies need (their clothes are part of them) and these don't. `ha` is on the forearm's own line, not at the drooping fingertips (4 degrees of splay). Compare them walking with their film, at the same point in the step; never touch the walk.
 - **The hands come with their joints** (`rig.hands`): no `.hands`, no `.prep`. `js/rig.js` `handsMade`.
 - `own`: `js/rig.js` leaves its shares alone (`limbRigid`, `shoulderSkin` put today's right).
 

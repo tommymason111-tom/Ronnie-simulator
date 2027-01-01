@@ -41,11 +41,11 @@ def spread(M, T):
     """him arms out, near enough (each point by its own bones' turns): what the bones are laid on. T: each of the body's own bones' turn, standing to arms out"""
     A = np.array([T[k] for k in M['names']]); X = np.einsum('vk,vkij->vij', M['W'], A[M['J']]); m = np.flatnonzero(M.get('ownW', np.zeros(len(X), bool))); X[m] = blend(M['CW'][m], np.array([dq(T.get(k, np.eye(4))) for k in M['order']])); return np.einsum('vij,vj->vi', X, np.c_[M['P'], np.ones(len(M['P']))])[:, :3], unit(np.einsum('vij,vj->vi', X[:, :3, :3], M['N']))
 def firm(M, CW, J):
-    """a thigh's skin keeps to its bone: the hips' share of it (which the films let run half way down) gone by a third, the shin's not there till just above the knee (tests/forearm.test.mjs: no rubber limbs). In place"""
+    """a thigh's skin keeps to its bone: the hips' share of it (which the films let run half way down) gone by a third (tests/forearm.test.mjs: no rubber limbs). In place"""
     i = M['order'].index; y = M['P'][:, 1]; t = (J['hip'][1] - y) / (J['hip'][1] - J['knee'][1]); ease = lambda a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
     for s in 'lr':
         legs = [i('thigh_twist_' + s), i('thigh_' + s)]; L = CW[:, legs].sum(1); m = np.flatnonzero(L > .02); off = np.zeros(len(CW))
-        for j, k in ((i('hips'), 1 - ease(.02, .32)), (i('shin_' + s), np.where(t < 1, ease(.78, 1.), 1))): o = CW[m, j] * (1 - k[m]); CW[m, j] -= o; off[m] += o
+        for j, k in ((i('hips'), 1 - ease(.02, .32)),): o = CW[m, j] * (1 - k[m]); CW[m, j] -= o; off[m] += o
         CW[np.ix_(m, legs)] *= (1 + off[m] / L[m])[:, None]
     return CW
 def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
@@ -120,9 +120,9 @@ def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     bones += [dict(b, head=(np.array(b['head']) + shift).round(5).tolist()) for b in old['bones'] if b['name'].startswith('tongue')]
     for n, h, seg, joint, s in fingers: bones.append(dict(name=n, head=[round(float(x), 5) for x in h], parent='hand_' + s, kind='finger', c=[[ix['hand_' + s], 1.]], n=[0, 1, 0], p=dict(seg=seg, mid=n.startswith('middle'), side=s, **({'joint': 1} if joint else {}))))
     at = {b['name']: i for i, b in enumerate(bones)}; own = np.array([at.get(k, at['hand_' + k[-1]]) if k.split('_')[0] in DIG + ('hand',) and k[-2:] in ('_l', '_r') else -1 for k in M['names']]); h = np.flatnonzero((own[M['J']] * (M['W'] > 0) >= 0).all(1) & (M['CW'][:, [ix['hand_l'], ix['hand_r']]].sum(1) > .999)); SJ[h], SW[h] = np.maximum(own[M['J'][h]], 0), M['W'][h]; log(f'{len(np.intersect1d(h, use))} points straight on the hands\' bones, {len(bones)} bones in all')
-    SJ, SW = evened(SJ, SW, [np.array(J['elbow']) * [x, 1, 1] for x in (1, -1)], W, G, win, wv, use); SJ, SW = wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log); return bones, SJ, SW, C, h
-def evened(SJ, SW, spots, W, G, win, wv, use, far=.1, turns=12):
-    """round each elbow the skin's shares of its bones evened out with their neighbours' (two points side by side on different bones: bent, a side between them was pulled to four times its length and the crease had a hard edge)"""
+    SJ, SW = evened(SJ, SW, [np.array(J[k]) * [x, 1, 1] for k in ('elbow', 'knee', 'shoulder', 'ball') for x in (1, -1)], W, G, win, wv, use); SJ, SW = wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log); return bones, SJ, SW, C, h
+def evened(SJ, SW, spots, W, G, win, wv, use, far=.1, turns=4):
+    """round each elbow, knee and shoulder the skin's shares of its bones evened out with their neighbours' (two points side by side on different bones: bent, a side between them was pulled to four times its length and the crease had a hard edge)"""
     n = len(W); first = np.zeros(n, int); first[wv] = np.arange(len(use)); J, V = SJ[use][first], SW[use][first]; X = coo_matrix((V.ravel(), (np.repeat(np.arange(n), 4), J.ravel())), shape=(n, J.max() + 1)).tocsr(); B = G.tocsr(copy=True); B.data = 1 / np.maximum(B.data, 2e-3)
     near = np.max([np.clip((far - np.linalg.norm(W - s, axis=1)) / (.4 * far), 0, 1) for s in spots], 0); q = np.flatnonzero(near > 0); r = np.unique(np.r_[q, B[q].indices]); at = np.searchsorted(r, q); b = B[r][:, r]; d = np.maximum(np.asarray(b.sum(1)).ravel(), 1e-9); x = X[r].toarray(); k = np.zeros(len(r)); k[at] = near[q]
     for _ in range(turns): x += (.6 * k)[:, None] * ((b @ x) / d[:, None] - x)
