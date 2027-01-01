@@ -5,7 +5,7 @@ The owner, 2026-12-24: "add a 5 a side game that is possible to play thats detai
 **Six a side since 2026-12-31** (`docs/kickabout.md` is that brief): twelve people from the squad on a pitch 28 by 44 m, floodlit, by the estuary. On an upright phone the pitch runs UP the screen: you attack upwards, the camera's high behind the play. Your thumbs do everything: a stick on the left, PASS and SHOOT on the right. One person plays with eleven bots, or up to twelve real people share the two sides and bots fill the gaps (more than twelve: the rest are the crowd, on next: winner stays on).
 
 ## The thirty
-1. **THE CAGE**: a new place made for this: 3G turf with worn goalmouths, kickboards, mesh fence, floodlights, dugouts, a tea hut, the estuary and its lights behind.
+1. **THE ASTRO** (place `cage`): the real one at Waterside Farm, to scale: `docs/kickabout/astro.md`.
 2. **A real ball**: it rolls and bounces as it does on 3G, bends and dips with the spin the foot gave it, comes back off the boards, rattles the post and the bar.
 3. **Real passing**: a tap finds the nearest mate you're pointing at, a hold goes harder along the floor to one further off, slid up it's a lob, two taps put it in behind; one-touch if you press before it arrives.
 4. **Shooting**: hold for power (too long goes over the fence), aim with the stick, bend it by steering as you let go; volleys and headers off a cross.
