@@ -7,7 +7,7 @@ import * as THREE from 'three';
 const { min } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // [x, y, z,  metres a second there,  what it's looking at there (none: on its way from the last to the next),  a name]
 export const WAY = [
-  [185.6, 3.0, 79, 5.2, [174.9, 2.4, 61.2], 'doors'],
+  [185.6, 3.0, 79, 5.2, [174.0, 2.6, 61.6], 'doors'],
   [183.6, 3.3, 88.5, 6.2, [173.5, 2.4, 61.8]],
   [179, 3.7, 104, 9.4, [163, 2.2, 84]],
   [171.5, 3.8, 117, 8, [153.5, 2.0, 112.4], 'gate'],
