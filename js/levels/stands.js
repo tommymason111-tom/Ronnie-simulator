@@ -5,7 +5,8 @@
 //   const s = new Stands(head.fans, view)    s.meshes(material)    s.goal(side)  s.ooh(k)  s.step(dt)
 import * as THREE from 'three';
 import { person } from './person.js';
-const { sin, cos, PI, min, max, exp, abs } = Math, NEAR = 24, FULL = 11;      // (the most drawn in full at once, and how far off they stop: metres, through an ordinary lens)
+import { drawn } from './cast.js';      // (whoever's close and has a proper body: js/fives/real.js draws them, and the plain one's put away)
+const { sin, cos, PI, min, max, exp, abs } = Math, NEAR = 24, FULL = 11, AWAY = 150;      // (the most drawn in full at once, and how far off they stop: metres, through an ordinary lens)
 // Who's who's worked out once, as they come (LOOKS): what they've got on, its colour, their head, their scarf, never the same as whoever's next to them.
 // Three bodies: person.js's near one for the few dozen nearest in the picture (a draw of their own: `near`), its plainer one behind them, and the strips below far off
 // parts as person.js's
@@ -83,17 +84,21 @@ export class Stands {
     this.pd = new Float32Array(NEAR); this.pg = new Int16Array(NEAR).fill(-1); this.pi = new Int16Array(NEAR); this.pn = 0; this.at = new THREE.Vector3(1e6, 0, 0); this.to = new THREE.Vector3(); this.zm = 0;
   }
   // (by how big they are in the picture: close to, all of them; then whoever's sat down without their legs, the row in front has them; then the plainer body. p: from where, zoom: how long the lens is)
-  see(p, zoom = 1, e = null) { for (const g of this.g) { const d = g.boundingBox.distanceToPoint(p) * zoom; if (d > 13) g.setDrawRange(g.all, g.far); else g.setDrawRange(0, d > 7 ? g.legs : g.all); }
+  see(p, zoom = 1, e = null, cam = null) { if (e && drawn.crowd && drawn.crowd(this, p, zoom, e, cam)) this.at.set(1e6, 0, 0); for (const g of this.g) { const d = g.boundingBox.distanceToPoint(p) * zoom; if (d > 13) g.setDrawRange(g.all, g.far); else g.setDrawRange(0, d > 7 ? g.legs : g.all); }
     // (who's near enough for the whole of them: the NEAR nearest in the picture, looked at again once the camera's moved. e: the camera's place and way, as it keeps them)
     if (!e) return; const x = -e[8], y = -e[9], z = -e[10], { at, to, pd, pg, pi } = this; if (at.distanceToSquared(p) < 0.04 && to.x * x + to.y * y + to.z * z > 0.9995 && abs(zoom - this.zm) < 0.03) return; at.copy(p); to.set(x, y, z); this.zm = zoom;
     for (let i = 0; i < this.pn; i++) this.g[pg[i]].attributes.aO.array[pi[i] * 4] -= 100; for (const g of this.g) g.was = false; for (let i = 0; i < this.pn; i++) this.g[pg[i]].was = true;
-    let n = 0; const far = (FULL / zoom) ** 2, wide = zoom * 2.3; for (let b = 0; b < this.g.length; b++) { const g = this.g[b]; if (g.boundingBox.distanceToPoint(p) * zoom > FULL) continue; const a = g.attributes.aP.array; for (let i = 0; i < g.instanceCount; i++) { const dx = a[i * 4] / 64 - p.x, dy = a[i * 4 + 1] / 64 + 1 - p.y, dz = a[i * 4 + 2] / 64 - p.z, d = dx * dx + dy * dy + dz * dz; if (d > far || d < 4 || (n === NEAR && d >= pd[n - 1])) continue; const f = dx * x + dy * y + dz * z; if (f < 0 || d - f * f > (f * wide * 0.5 + 1) ** 2) continue;
+    let n = 0; const far = (FULL / zoom) ** 2, wide = zoom * 2.3; for (let b = 0; b < this.g.length; b++) { const g = this.g[b]; if (g.boundingBox.distanceToPoint(p) * zoom > FULL) continue; const a = g.attributes.aP.array; for (let i = 0; i < g.instanceCount; i++) { if (g.attributes.aO.array[i * 4] >= AWAY) continue; const dx = a[i * 4] / 64 - p.x, dy = a[i * 4 + 1] / 64 + 1 - p.y, dz = a[i * 4 + 2] / 64 - p.z, d = dx * dx + dy * dy + dz * dz; if (d > far || d < 4 || (n === NEAR && d >= pd[n - 1])) continue; const f = dx * x + dy * y + dz * z; if (f < 0 || d - f * f > (f * wide * 0.5 + 1) ** 2) continue;
       let q = n < NEAR ? n++ : n - 1; while (q > 0 && pd[q - 1] > d) { pd[q] = pd[q - 1]; pg[q] = pg[q - 1]; pi[q] = pi[q - 1]; q--; } pd[q] = d; pg[q] = b; pi[q] = i; } }
     this.pn = n; for (const g of this.near) g.instanceCount = 0;
     for (let i = 0; i < n; i++) { const g = this.g[pg[i]], o = this.near[g.sat ? 0 : 1], k = o.instanceCount++; for (const w of ['aP', 'aL', 'aW', 'aO']) { const A = g.attributes[w].array, T = o.attributes[w].array; for (let c = 0; c < 4; c++) T[k * 4 + c] = A[pi[i] * 4 + c]; } o.attributes.aO.array[k * 4 + 3] += 50; g.attributes.aO.array[pi[i] * 4] += 100; g.was = true; }
     for (const g of this.g) if (g.was) g.attributes.aO.needsUpdate = true; for (const g of this.near) if (g.instanceCount) for (const w of ['aP', 'aL', 'aW', 'aO']) g.attributes[w].needsUpdate = true; }
-  goal(side) { this.up[side ? 1 : 0] = 6.2; this.o = 0; }
-  ooh(k = 1) { this.o = max(this.o, 1.5 * k); }
+  // (one of them put away, or got out again. It's under the near ones' own 100: both fit in a byte)
+  away(g, i, on) { const a = g.attributes.aO; a.array[i * 4] += on ? AWAY : -AWAY; a.needsUpdate = true; }
+  // (whose side they're on, as the shader has it)
+  side(z, id) { const e = this.U.uUp.value.w, v = Math.sin((id + 3.1) * 91.17) * 4375.545; return v - Math.floor(v) > (z < -e ? 0.12 : z > e ? 0.92 : 0.6) ? 1 : 0; }
+  goal(side) { if (drawn.cheer) drawn.cheer('goal', side ? 1 : 0); this.up[side ? 1 : 0] = 6.2; this.o = 0; }
+  ooh(k = 1) { if (drawn.cheer) drawn.cheer('near', k); this.o = max(this.o, 1.5 * k); }
   calm() { this.up[0] = this.up[1] = this.o = 0; }
-  step(dt) { const v = this.U.uUp.value, up = this.up; for (let i = 0; i < 2; i++) { up[i] = max(0, up[i] - dt); const to = up[i] > 0 ? min(1, up[i] / 1.6) : 0, q = i ? 'y' : 'x'; v[q] += (to - v[q]) * (1 - exp(-dt * (to > v[q] ? 4.2 : 1.6))); } this.o = max(0, this.o - dt); v.z += (min(1, this.o) - v.z) * (1 - exp(-dt * (this.o > 0 ? 6 : 2))); }
+  step(dt) { this.t = (this.t || 0) + dt; const v = this.U.uUp.value, up = this.up; for (let i = 0; i < 2; i++) { up[i] = max(0, up[i] - dt); const to = up[i] > 0 ? min(1, up[i] / 1.6) : 0, q = i ? 'y' : 'x'; v[q] += (to - v[q]) * (1 - exp(-dt * (to > v[q] ? 4.2 : 1.6))); } this.o = max(0, this.o - dt); v.z += (min(1, this.o) - v.z) * (1 - exp(-dt * (this.o > 0 ? 6 : 2))); }
 }

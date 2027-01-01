@@ -7,12 +7,15 @@
 import { H, N } from './outplay.js';
 const { min, floor, abs, sin, pow } = Math, fr = (x) => x - floor(x);
 
-// THE PROPER BODIES, near ones. Empty: everybody's the light body outfolk.js has of its own, which is always what the far-off ones are.
+// THE PROPER BODIES, near ones. Everybody else is the light body outfolk.js has of its own, which is always what the far-off ones are.
 //   { name, sex: 'm' | 'f', age: [from, to], jobs: ['fan', ...], moves: null (all of them) or [names it has] }
 // drawn.by: whoever draws them puts a function here: by(where, list, count, camera), called for every picture, where 'out' (the opening) or 'side' (all match long), with who's in it, close to, and has one.
 // (`body` is their number in here. The list's used again next time: don't keep it)
-export const drawn = { by: null };
-export const BODIES = [];
+// drawn.can: asked first, (who, W, where, how far off, camera): will it be one of those? `more` at the end of `by`: { t: seconds, ball, kits: both sides' colours }
+// Now: js/fives/real.js, with the people js/fives/folk.js has. A new one's a line here
+// drawn.crowd(stands, from where, zoom, the camera's numbers, camera): the same for the crowd that only stands there (stands.js). true: somebody's changed over. drawn.cheer: a goal, a near thing
+export const drawn = { by: null, can: null, crowd: null, cheer: null };
+export const BODIES = [{ name: 'gaz', sex: 'm', age: [17, 90], jobs: ['fan'] }, { name: 'deb', sex: 'f', age: [17, 90], jobs: ['fan'] }];
 
 // ---------------------------------------------------------------- the movements, by name. [kind, what it is]   kind: loop (goes round), once (from start to end, then back to whatever they were stood in)
 // THE WHOLE BODY (mv)
