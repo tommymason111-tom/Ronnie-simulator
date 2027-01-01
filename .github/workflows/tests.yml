@@ -17,9 +17,9 @@ jobs:
           node-version: 22
       - run: cd tests && npm ci && npx playwright install --with-deps chromium
       - run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
-      - run: xvfb-run -a tools/rig/newbody/filmall.sh ${{ matrix.who }}
+      - run: xvfb-run -a xvfb-run -a node tools/rig/newbody/reel.mjs ${{ matrix.who }} reels
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ${{ matrix.who }}
-          path: docs/newbodies/*.mp4
+          path: reels/*.mp4
