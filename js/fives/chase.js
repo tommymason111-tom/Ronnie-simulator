@@ -6,33 +6,40 @@
 //   c.up { x, z }      which way on the pitch is up the screen (right is -up.z, up.x): what the stick goes by
 import { PITCH } from './sim.js';
 import { SIDE } from './data.js';
-const { min, max, abs, sqrt, hypot, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const { min, max, abs, sqrt, hypot, exp, atan2, tan, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, ramp = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const { W, L } = PITCH, OUT = 13;      // (OUT: how far behind their own goal it may stand: high over whoever's watching there)
 // k: how hard it follows; ff: how much it goes by the ball's own speed; near, away, side: how far the ball can go from the middle, back, up and across, before it's pulled after
-export const T = { k: 7, ff: 0.34, near: 2, away: 6, side: 2.6, soft: 2, pull: 18, grip: 3 };
+export const T = { k: 7, ff: 0.34, near: 2, away: 6, side: 1.2, soft: 2, pull: 18, grip: 3 };
+// the upright phone's: how far back and up, and how much more for a ball that's been hit (from `hit` m/s); top: how far under level the top of the picture looks; shoot: how far
+// from their goal it starts to be wanted in the picture; room: how much of the picture's left over the bar, for the score
+export const IN = { back: 9.7, up: 8.4, more: 8, rise: 5.4, hit: 8, fov: 52, top: 0.245, shoot: 20, room: 0.085, goal: 0.35, turn: 1.4, out: 5, in: 2 };
 export const TV = { x: W + 12, y: 12, k: 5, ff: 0.42, side: 5.2, soft: 2.5, pull: 20, grip: 2.4, pan: 0.66, fov: 23.5 };
 export class Chase {
-  constructor() { this.p = { x: 0, y: 8, z: 12 }; this.l = { x: 0, y: 0.5, z: 0 }; this.up = { x: 0, z: -1 }; this.fov = 53; this.first = true; this.fx = this.fz = this.vx = this.vz = this.out = this.lead = this.hi = this.mx = this.mz = 0; }
+  constructor() { this.p = { x: 0, y: 8, z: 12 }; this.l = { x: 0, y: 0.5, z: 0 }; this.up = { x: 0, z: -1 }; this.fov = 53; this.first = true; this.fx = this.fz = this.vx = this.vz = this.out = this.lead = this.hi = this.mx = this.mz = this.ease = this.ev = 0; }
   // how far across (n: along the picture's own way, 0 x, 1 z) whoever could get to it next are from the middle: the two nearest it
   reach(b, men, n) { let a = 1e9, c = 1e9, da = 0, dc = 0; for (let i = 0; i < men.length; i++) { const m = men[i]; if (!m || m.out > 0) continue; const q = hypot(m.x - b.x, m.z - b.z), d = abs(n ? m.z - this.fz : m.x - this.fx); if (q < a) { c = a; dc = da; a = q; da = d; } else if (q < c) { c = q; dc = d; } } return max(a < 9 ? da : 0, c < 9 ? dc : 0); }
   step(dt, b, me, A, wide, tv = false, men = null) {
     if (tv) return this.side(dt, b, me, A, men); const bx = clamp(b.vx || 0, -14, 14), bz = clamp(b.vz || 0, -14, 14), K = T.k, D = 2 * sqrt(K); let tx = b.x + bx * 0.14, tz = b.z + bz * 0.16, far = 0;
     // (and some of the way to you. As you change from one to another it swings across to the new one over a fifth of a second: they can be ten metres apart)
-    { let mx = 0, mz = 0; if (me) { far = hypot(me.x - b.x, me.z - b.z); mx = clamp(me.x - tx, -10, 10) * 0.45; mz = clamp(me.z - tz, -8, 8) * 0.18; } const q = this.first ? 1 : 1 - exp(-dt / 0.2); this.mx += (mx - this.mx) * q; this.mz += (mz - this.mz) * q; tx += this.mx; tz += this.mz; }
+    { let mx = 0, mz = 0; if (me) { far = hypot(me.x - b.x, me.z - b.z); mx = clamp(me.x - tx, -10, 10) * (0.16 + 0.29 * wide); mz = clamp(me.z - tz, -8, 8) * 0.18; } const q = this.first ? 1 : 1 - exp(-dt / 0.4); this.mx += (mx - this.mx) * q; this.mz += (mz - this.mz) * q; tx += this.mx; tz += this.mz; }
     if (this.first) { this.fx = tx; this.fz = tz; this.vx = this.vz = this.out = 0; this.sx = bx; this.sz = bz; } else {
       // (a spring that knows how fast the ball's going, not only where it is: without that it was always half a second behind. And the
       // further the ball gets from the middle of the picture the harder it pulls: a tap about barely moves it, a big clearance does)
       // (it hears about a kick over a tenth of a second, sx sz, so a hard pass doesn't jolt it)
-      const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n, near = T.near + 0.4 * wide, side = T.side + 3 * wide;
+      const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n, near = T.near + 0.4 * wide, side = T.side + 4.4 * wide;
       for (let i = 0; i < n; i++) { const ez = (b.z - this.fz) * A, oz = (ez < -near ? ez + near : ez > T.away ? ez - T.away : 0) * A, ex = b.x - this.fx, ox = ex < -side ? ex + side : ex > side ? ex - side : 0, gz = min(1, abs(oz) / T.soft), gx = min(1, abs(ox) / T.soft);
         this.sx += (bx - this.sx) * (1 - exp(-h / 0.12)); this.sz += (bz - this.sz) * (1 - exp(-h / 0.12)); this.vz += (K * (tz - this.fz) + D * (this.sz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (this.sx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
     }
     // (you, or whoever's next to it, a long way from it: pulled back a bit, so they're all in the picture)
-    const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.9 - 3.2 - 5.2 * wide), 0, 9); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
+    const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * (1.6 + 0.3 * wide) - 3.4 - 5 * wide), 0, 9); if (this.first) { this.out = want; this.ease = this.ev = 0; } else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
     // (a ball gone right up, off the bar or a lob: the picture tips up after it, gently, and comes down with it)
     { const to = clamp((b.y || 0) - 4.5, 0, 9); if (to < 0.01 && this.hi < 0.01) this.hi = 0; else this.hi += (to - this.hi) * (1 - exp(-dt * 3)); }
-    const back = 18.5 - 4.5 * wide + this.out * 0.5, up = 12.5 - 4.5 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
-    this.p.x = this.l.x = x; this.p.y = up + over * 0.42 + this.hi * 0.25; this.p.z = z; this.l.y = 0.5 + this.hi * 1.15; this.l.z = this.fz + A * (3.6 - 2.6 * wide); this.fov = 58 - 15 * wide; this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
+    // (an upright phone's: in close, whoever has it a ninth of the screen tall and nearly all of it pitch. It eases out for a ball that's been hit, and near their goal it tips up
+    // till the bar's in the picture under the score)
+    const near = 1 - ramp(L - this.fz * A, IN.shoot, IN.shoot + 9), go = max(near * IN.goal, b.owner >= 0 ? 0 : ramp(hypot(b.vx || 0, b.vz || 0), IN.hit, IN.hit + 9)) * (1 - wide); { const w = go > this.ease ? IN.out : IN.in, n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n; for (let i = 0; i < n; i++) { this.ev += (w * w * (go - this.ease) - 2 * w * this.ev) * h; this.ease += this.ev * h; } }
+    const e = this.ease, back = mix(IN.back + IN.more * e, 14, wide) + this.out * 0.5, up = mix(IN.up + IN.rise * e, 8, wide) + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93 - clamp(this.fx * 0.25, -IN.turn, IN.turn) * near * (1 - wide), -W + 1.5, W - 1.5);
+    this.p.x = this.l.x = x; this.p.y = up + over * 0.42 + this.hi * 0.25; this.p.z = z; this.l.y = 0.5 + this.hi * 1.15; this.fov = mix(IN.fov, 43, wide);
+    const half = this.fov * PI / 360, to = L - z * A, bar = atan2(this.p.y - PITCH.GH, to) - IN.room * half * 2, top = mix(IN.top, min(IN.top, bar), near), tilt = mix(top + half, atan2(this.p.y - 0.5, back + 1), wide); this.l.z = z + A * (this.p.y - 0.5) / tan(tilt); this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
   }
   // the TV one: it stands on its gantry and turns, going along a little; a bit ahead of the play, the way whoever's got it is going; closer in when they're all together
   side(dt, b, me, A, men) {
