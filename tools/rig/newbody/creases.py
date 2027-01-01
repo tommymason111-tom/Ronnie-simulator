@@ -30,7 +30,7 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False):
     """gives what sheet.bake asks for: (places, facings, colours, which are cloth, how much each is an arm's and a leg's skin, how much a hand's) -> facings with the creases in, and colours with today's skin on the arms and legs.
     tone: what the game itself multiplies today's arms and legs by as it loads them (tones.json), which it doesn't do to these. prints: the badge on a shirt read from today's as well, where its creases are"""
     Y = today(old, R0, T, names)
-    def put(p, n, col, cloth, arm, leg, hand, neck):
+    def put(p, n, col, cloth, arm, leg, hand):
         k = .03; tree = cKDTree(np.c_[Y['p'], k * Y['n']]); out, new = n.copy(), col.copy();  lin, srgb = sheet.lin, sheet.srgb
         flat = cKDTree(Y['p'])
         def near(at, N, many=16):      # (the four nearest dots that face the same way: nearest first, so a picture read from them doesn't jump)
@@ -69,9 +69,6 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False):
         if prints:
             a3, i3, w3 = through(q, n[q]); c = read(at, i[:, 0]) * (1 - w3[:, None]) + read(a3, i3) * w3[:, None]; base = np.median(col[q], 0); odd = lambda x: np.linalg.norm((x - x.mean(1, keepdims=True)) - (base - base.mean()), axis=1) > .07; e = (odd(c) | odd(col[q])) & (hide(c) < .1) & (hide(col[q]) < .1) & (arm[q] < .3) & z; r = p[q][e]
             if len(r) > 50: cnt = cKDTree(r).query(r, 30)[0][:, -1]; r = r[cnt < .012]; g = ss(.035, .02, cKDTree(r).query(p[q], workers=-1)[0]) * np.minimum(f, 1); new[q] = col[q] * (1 - g[:, None]) + c * g[:, None]; log(f'print: {1e4 * len(r) / 458 ** 2:.0f} square cm of it read from today\'s, {np.ptp(r, axis=0).round(3).tolist()} m')
-        q = np.flatnonzero((neck > .5) & (hide(col) > .3))      # (a neck inside a high collar is that collar's colour, where today's has cloth in front of it and no skin)
-        if len(q):
-            d, i = near(p[q] + .01 * n[q], n[q]); c = Y['im'][Y['xy'][i[:, 0], 1].astype(int), Y['xy'][i[:, 0], 0].astype(int)] / 255; k9 = ((hide(c) < .2) & (c.mean(1) < .9) & (d[:, 0] < .03)) * 1.; tr = cKDTree(p[q]); k9 = k9[tr.query(p[q], 24, workers=-1)[1]].mean(1); new[q] = col[q] * (1 - k9[:, None]) + c * k9[:, None]; log(f'neck: {1e4 * k9.sum() / 458 ** 2:.0f} square cm of it behind a collar')
         for name, W in (('arms', arm), ('legs', leg)):
             q = np.flatnonzero((W > .02) & ~cloth & (hide(col) > 0))
             if len(q) < 500 or (hide(col[q]) * (hand[q] < .05) > .9).sum() < 500: continue      # (long sleeves: nothing bare but the hands)

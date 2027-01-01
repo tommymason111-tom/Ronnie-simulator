@@ -7,6 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import load, thin, sheet, creases as CR, bones as BN, rig_character as RC
 from load import unit, DIG, ROOT, Glb
 PRINTS = {'connor'}      # (whose shirt's badge is read from today's own picture, so its edges and its creases meet. Not Ethan's lettering: his chest today is puffed out, and it came out bent)
+COLLARS = {'harry'}      # (a collar close up to the chin, put where today's is)
 SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
 def standin(src, X):
     """inside, under, body: into X"""
@@ -40,8 +41,10 @@ def write(path, who, P, N, UV, SJ, SW, F, bones, rig, pics, q=(90, 88)):
 def main(who, src, X, want=52000):
     os.makedirs(X, exist_ok=True); standin(src, X); log('stand-in'); M = load.dressed(X); B = M['B']; leg = M['P'][np.isin(M['part'], [i for i, n in enumerate(M['parts']) if n.startswith('shorts')]), 1]; short = len(leg) > 0 and leg.min() > B['J']['shin_l'][1] - .12
     if short: thin.calm(M, log); thin.patched(M, log)      # (shorts have cloth put in between the legs by hand. Trousers have their own there, as it was in their film: done to Lewis's it was a dark patch down the front)
-    thin.tuck(M, log); thin.collar(M, {k: np.array(v) for k, v in B['J'].items()}, log); thin.joined(M, log); Fsrc = M.get('Fsrc', M['F']); H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
+    thin.tuck(M, log); H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
+    thin.necks(M, H, old, shift, who in COLLARS, log)
+    thin.joined(M, log); Fsrc = M.get('Fsrc', M['F']); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
     made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py', 'creases.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
     if D.get('key') != key:
