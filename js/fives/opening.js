@@ -18,10 +18,12 @@ const SIDE = 6, LATE = 15, INTO = 1.5, KEY = 'rs_fvseen';      // (INTO: how lon
 const UP = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 // ---- THE FLIGHT. Where it goes, a smooth line through these; how fast (m/s, only against each other) at each moment; and what it's looking at when
-const FLY = { T: 7.1, IN: 3.4, REAL: 3.2, NEAR: 4.7, LANE: 3.45,      // (IN: where the short one joins it. REAL: the twelve themselves, till then they're as small as anybody. LANE: the houses are behind us. NEAR: the blades of grass, and the friends at the boards)
-  path: [[-83, 26, 73.5], [-65, 19.5, 57.6], [-49, 12.8, 44.5], [-37.5, 9.4, 34], [-29.5, 9.5, 26], [-22.5, 10.1, 19.5], [-16.5, 9.0, 15], [-12.4, 6.6, 12.2], [-10.4, 5.0, 10.6]],
-  speed: [[0, 5.5], [0.9, 8.5], [2.3, 24], [3.5, 25], [4.5, 17], [5.6, 9], [6.4, 5], [7.1, 2]],
-  look: [[0, -16, 1, 11], [1.8, -16, 2.6, 9], [3.4, -12, 3.5, 5], [4.5, -5, 1.6, -1], [5.6, -0.5, 0.4, -7], [7.1, 0.6, 0.7, -8.5]] };
+// THE ASTRO (docs/kickabout/astro.md; cage.spots): low over the car park, between the cafe (on the left) and the two huts, across the corner of the skatepark, up over the green fence and the walkway, and in
+const PEOPLE = false;      // (the people outside, js/levels/groundout.js: laid out on the old lane still. True again when they're at the Astro)
+const FLY = { T: 7.1, IN: 3.6, REAL: 3.2, NEAR: 4.7, LANE: 3.45,      // (IN: where the short one joins it. REAL: the twelve themselves, till then they're as small as anybody. LANE: what's outside is behind us. NEAR: the blades of grass, and the friends at the boards)
+  path: [[104, 9.5, 124], [87, 6.2, 99], [74, 4.4, 79], [66, 4.0, 63], [61.5, 4.3, 47], [56.5, 4.9, 31], [49, 6.4, 18], [40, 8.2, 9.5], [31, 8.2, 6], [22, 6.2, 5.6], [14.5, 3.9, 6.4], [10.6, 2.9, 7]],
+  speed: [[0, 9], [0.9, 15], [2.1, 27], [3.6, 28], [4.7, 17], [5.6, 9], [6.4, 5], [7.1, 2]],
+  look: [[0, 68, -3, 66], [1.2, 60, -1, 46], [2.3, 50, 0.5, 20], [3.2, 30, 1, 6], [4.0, 10, 0, 1], [5.0, 1, 0, -0.5], [6, -1, 0.3, -1.2], [7.1, -1.6, 0.6, -1.4]] };
 class Line {      // (a centripetal curve through points, by how far along it)
   constructor(P) { this.c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p)), false, 'centripetal'); this.c.arcLengthDivisions = 400; this.len = this.c.getLength(); }
   at(k, out) { return this.c.getPointAt(clamp(k, 0, 1), out); }
@@ -34,7 +36,7 @@ export function keyed(K, t, out) { const n = K.length; if (t <= K[0][0]) return 
 let seen = 0, out = null, asked = 0;
 const off = () => ss('rs_fvopen') === '0';
 // outside, got ready while the line-up's up: the file as soon as the mode's on (no F), then on to the chip as a match is made. Not there in time: they get the short one, from over the stand
-export function ahead(F) { if (off()) return; if (!F) { fetchOut(); return; } drop(); const me = ++asked; makeOut(F.g.renderer, F.g.scene, F.cam, () => me !== asked).then(o => { if (me === asked) out = o; else if (o) o.dispose(); }).catch(e => console.warn('outside', e)); }
+export function ahead(F) { if (off() || !PEOPLE) return; if (!F) { fetchOut(); return; } drop(); const me = ++asked; makeOut(F.g.renderer, F.g.scene, F.cam, () => me !== asked).then(o => { if (me === asked) out = o; else if (o) o.dispose(); }).catch(e => console.warn('outside', e)); }
 function drop() { asked++; const o = out; out = null; if (o) o.dispose(); }
 const ss = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
 // has this phone had the whole of it, this time out? (the next match gets the short one)
@@ -47,7 +49,7 @@ export function open(F) {
 
 class Opening {
   constructor(F) {
-    this.F = F; this.view = F.view; this.cam = F.cam; this.t = 0; this.w = 0; this.over = false; this.gone = false; this.tellT = 0; this.waitT = 0; this.brief = F.info_ && F.info_.brief !== undefined ? !!F.info_.brief : short(); if (!out) this.brief = true; this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); this.fov = 50; this.p0 = new THREE.Vector3(); this.l0 = new THREE.Vector3(); this.f0 = 50; this.cut = true;
+    this.F = F; this.view = F.view; this.cam = F.cam; this.t = 0; this.w = 0; this.over = false; this.gone = false; this.tellT = 0; this.waitT = 0; this.brief = F.info_ && F.info_.brief !== undefined ? !!F.info_.brief : short(); if (!out && PEOPLE) this.brief = true; this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); this.fov = 50; this.p0 = new THREE.Vector3(); this.l0 = new THREE.Vector3(); this.f0 = 50; this.cut = true;
     this.line = FLY.line || (FLY.line = new Line(FLY.path)); this.along = FLY.along || (FLY.along = run(FLY.speed, FLY.T));
     this.W = new Warmup(F, FLY.T); this.crew = F.room ? F.folk() : []; this.i = -1; this.W.thud = (...a) => this.thud(...a); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
     this.dom(); this.offs = []; const on = (e, f) => { window.addEventListener(e, f, { capture: true, passive: true }); this.offs.push(() => window.removeEventListener(e, f, { capture: true })); };
@@ -79,7 +81,7 @@ class Opening {
   // their name and number, along the bottom
   plate(s) { const F = this.F, n = (F.info_.names && F.info_.names[s]) || nameOf(this.W.m.men[s].id); this.name.textContent = ''; const b = document.createElement('b'), i = document.createElement('i'); i.textContent = NUM[s % SIDE]; b.textContent = n; this.name.append(i, b); this.name.className = 'fvo-n on'; this.name.style.setProperty('--c', F.cols[s < SIDE ? 0 : 1]); }
   // ---- where the camera is in each shot, `t` seconds into the whole thing
-  fly(t) { this.line.at(this.along(t), this.p); keyed(FLY.look, t, this.l); const k = sm(t / 3.2); this.fov = this.tall ? 62 - 8 * k : 40 - 3 * k; }
+  fly(t) { this.line.at(this.along(t), this.p); keyed(FLY.look, t, this.l); const k = sm(t / 3.2); const q = sm((t - 4.2) / 2.6); this.fov = this.tall ? 62 - 8 * k - 6 * q : 40 - 3 * k - 2 * q; }
   put() { const c = this.cam; c.position.copy(this.p); _m.lookAt(this.p, this.l, UP); c.quaternion.setFromRotationMatrix(_m); if (abs(c.fov - this.fov) > 1e-3) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
 
   skip() { if (this.over || this.gone) return; if (this.shot !== 'last') { this.last(true); } }
