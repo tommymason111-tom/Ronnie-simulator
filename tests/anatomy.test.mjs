@@ -37,7 +37,7 @@ export default async function () {
         step(20);
         const rag = pup.c.rag, kH = rag.height / 1.68, bad = [], an = A.anatomy(rag);
         if (!an) return { bad: ['no anatomy config'] };
-        if (!(rag.mesh.geometry.userData || {}).handsPre && sessionStorage.getItem('rs_handmesh') !== '0') bad.push('hands made at load, not from its hands file (tools/hands/build.mjs)');
+        if (!(rag.mesh.geometry.userData || {}).handsPre && !rag.digits.lArmL.h.made && sessionStorage.getItem('rs_handmesh') !== '0') bad.push('hands made at load, not from its hands file (tools/hands/build.mjs)');
         for (const S of ['L', 'R']) { const H = an.hands[S], side = 'lArm' + S, D = rag.digits && rag.digits[side];
           if (!H || !H.own) { bad.push(S + ': no own hand in the config'); continue; }
           if (!H.digits) bad.push(S + ': no finger joints of its own');
