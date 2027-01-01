@@ -6,7 +6,7 @@ import * as K from './kitb.js';
 import * as C from './common.js';
 import { part, merge } from '../geo.js';
 import * as A from './act.js';
-import { step, still, feet, hands, REST, SPLAY, POINT } from './act.js';
+import { step, still, feet, hands, REST, SPLAY, FIST, POINT } from './act.js';
 import { stood } from './moves.js';
 import { keys, bodyKeys, armKeys, HANG, FLAT, body, arm, turned, spun, spunHand } from './keys.js';
 const { ramp, lin, ss, mixv, outBack, pulse, lerp, X, Y, Z } = K;
@@ -119,7 +119,7 @@ const SI_B = bodyKeys([
   [3.80,  -2,  -1,  -6,   2, -3, -2,   4, -4, -2,  10,  0, -3,  0],
   [3.98,   1,  -1,  -2,  -2,  1,  1,  -4,  2,  0,  -6,  0,  2,  0],
   [4.18,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0]]);
-const SI_A = (o) => armKeys([[0.00, ...HANG], [0.16, 10 + 30 * o, 16, 96, 10, 0, 0], [0.33, -44 * o, 14, 96, 12, 0, 0], [0.49, 52 * o, 14, 98, 12, 0, 0], [0.65, -44 * o, 14, 96, 12, 0, 0], [0.76, 10, 18, 70, 0, 0, 0], [0.9, -62, 20, 18, 0, 20, 10], [1.02, 120, 26, 24, 0, 0, 0], [1.14, 164, 26, 12, 0, 0, -6], [1.32, 92, 80, 18, -10, 30, -10], [1.49, -26, 42, 8, 0, 60, -26], [1.6, -18, 48, 16, 0, 60, -14],
+const SI_A = (o) => armKeys([[0.00, ...HANG], [0.16, 10 + 30 * o, 16, 96, 10, 0, 0], [0.33, -44 * o, 14, 96, 12, 0, 0], [0.49, 52 * o, 14, 98, 12, 0, 0], [0.65, -44 * o, 14, 96, 12, 0, 0], [0.76, 10, 18, 70, 0, 0, 0], [0.87, -60, 20, 18, 0, 20, 10], [1.05, 112, 26, 26, 0, 0, 0], [1.16, 160, 26, 12, 0, 0, -6], [1.32, 92, 80, 18, -10, 30, -10], [1.49, -26, 42, 8, 0, 60, -26], [1.6, -18, 48, 16, 0, 60, -14],
   [1.78, -34, 40, 5, 0, 60, -30], [1.97, -16, 50, 20, 0, 60, -14], [2.15, -36, 42, 5, 0, 60, -32], [2.35, -18, 50, 20, 0, 60, -14], [2.55, -38, 42, 5, 0, 60, -34], [2.8, -24, 44, 12, 0, 50, -20], [3.02, 10, 34, 50, 0, 0, 6], [3.2, 14 - 26 * o, 26, 46, 0, 0, 6], [3.4, 10 + 26 * o, 26, 48, 0, 0, 6], [3.6, 10 - 22 * o, 24, 44, 0, 0, 6], [3.84, 8, 18, 30, 6, 0, 6], [4.16, ...HANG]]), SI_L = SI_A(1), SI_R = SI_A(-1);
 // (his hips' way over the floor, metres behind where he's stood; his feet, each where it's put down)
 const SI_GO = keys([[0, 0], [0.16, -0.05], [0.33, -0.2], [0.49, -0.34], [0.65, -0.41], [0.9, -0.42], [0.99, -0.42], [1.5, 0], [4.2, 0]]), W_L = { x: 0, z: 0, yaw: 0, up: 0, th: 0 }, W_R = { x: 0, z: 0, yaw: 0, up: 0, th: 0 };
@@ -297,13 +297,14 @@ const TA_B = bodyKeys([
   [5.54,  -1,   0,  -5,   2,  0,  0,   4,  0,  0,   6,  0,  0,  0],
   [5.78,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0]]);
 const TA_L = armKeys([[0.00, ...HANG], [0.24, -44, 20, 24, 0, 0, 10], [0.44, 50, 50, 20, -10, 30, -10], [0.64, 20, 96, 22, -20, 50, -14], [0.84, 30, 58, 34, -20, 50, 6], [1.04, 10, 98, 20, -20, 50, -14], [1.26, 10, 46, 40, 0, 20, 0], [1.46, 0, 40, 60, 0, 0, 0], [1.58, 50, 60, 70, -20, 20, 10], [1.78, 30, 84, 26, -20, 40, -14], [2.0, 20, 50, 50, -10, 40, 6], [2.22, 26, 80, 30, -20, 40, -12], [2.5, 20, 36, 60, 10, 20, 0], [2.7, 40, 20, 90, 40, 0, 0], [3.94, 40, 20, 90, 40, 0, 0], [4.1, 60, 40, 60, 0, 0, 0], [4.3, 110, 50, 30, -10, 20, -10], [4.42, 30, 74, 34, -20, 30, -14], [4.6, 20, 40, 60, -10, 0, 0], [4.86, 24, 24, 76, 30, 20, 10], [5.0, 30, 26, 60, 24, 20, 0], [5.12, 24, 24, 78, 30, 20, 10], [5.34, 8, 30, 50, 0, 0, 0], [5.76, ...HANG]]);
-const TA_R = armKeys([[0.00, ...HANG], [0.24, -44, 20, 24, 0, 0, 10], [0.46, 50, 50, 20, -10, 30, -10], [0.64, 30, 56, 36, -20, 50, 6], [0.84, 10, 98, 20, -20, 50, -14], [1.04, 30, 58, 34, -20, 50, 6], [1.26, 10, 46, 40, 0, 20, 0], [1.46, 0, 40, 60, 0, 0, 0], [1.56, 90, 50, 110, 0, 0, 0], [2.44, 90, 50, 110, 0, 0, 0], [2.7, 40, 20, 90, 40, 0, 0], [3.94, 60, 30, 90, 20, 0, 0], [4.08, 140, 30, 40, 0, 20, -10], [4.2, 120, 10, 56, 30, 30, 16], [4.32, 110, 50, 30, -10, 20, -10], [4.44, 30, 74, 34, -20, 30, -14], [4.62, 20, 40, 60, -10, 0, 0], [4.9, 24, 24, 76, 30, 20, 10], [5.06, 34, 26, 62, 24, 20, 0], [5.2, 70, 40, 110, 0, 20, 0], [5.48, 60, 50, 90, -20, 20, 0], [5.77, ...HANG]]);
+const TA_R = armKeys([[0.00, ...HANG], [0.24, -44, 20, 24, 0, 0, 10], [0.46, 50, 50, 20, -10, 30, -10], [0.64, 30, 56, 36, -20, 50, 6], [0.84, 10, 98, 20, -20, 50, -14], [1.04, 30, 58, 34, -20, 50, 6], [1.26, 10, 46, 40, 0, 20, 0], [1.46, 0, 40, 60, 0, 0, 0], [1.57, 60, 84, 84, -10, 0, 0], [1.7, 110, 70, 90, 0, 0, 0], [2.42, 110, 60, 90, 0, 0, 0], [2.6, 60, 40, 100, 10, 0, 0], [2.74, 40, 20, 90, 40, 0, 0], [3.94, 60, 30, 90, 20, 0, 0], [4.08, 140, 30, 40, 0, 20, -10], [4.2, 120, 10, 56, 30, 30, 16], [4.32, 110, 50, 30, -10, 20, -10], [4.44, 30, 74, 34, -20, 30, -14], [4.62, 20, 40, 60, -10, 0, 0], [4.9, 24, 24, 76, 30, 20, 10], [5.06, 34, 26, 62, 24, 20, 0], [5.2, 70, 40, 110, 0, 20, 0], [5.48, 60, 50, 90, -20, 20, 0], [5.77, ...HANG]]);
+const RUB_A = [0.85, -0.05, 0.5], RUB_B = [0.05, 1, 0];
 export function tall(em, t) {
   const r = em.c.rag, s = em.kH;
   const stars = em.prop('lwStars', () => K.mesh(starGeo(), K.VC())), pig = em.prop('lwPigeon', () => birdNode(PIGEON)), breath = C.puff(em, 'lwBreath', 6);
   // how far up: an overshoot, the knock on the ceiling (a squash), and back down past normal and up again
   const G = outBack(lin(t, 0.35, 1.45), 1.3) - 0.07 * Math.sin(Math.PI * lin(t, 1.5, 1.72)) - outBack(lin(t, 4.0, 4.55), 1.8);
-  const kb = ramp(t, TT.bonk, TT.bonk + 0.06) * (1 - ramp(t, 2.45, 2.7)), kc = ramp(t, 2.62, 2.85) * (1 - ramp(t, 3.95, 4.15)), ant = Math.sin(Math.PI * lin(t, 0, 0.4));
+  const kb = ramp(t, TT.bonk + 0.02, TT.bonk + 0.2) * (1 - ramp(t, 2.42, 2.66)), kc = ramp(t, 2.62, 2.85) * (1 - ramp(t, 3.95, 4.15)), ant = Math.sin(Math.PI * lin(t, 0, 0.4));
   const knock = pulse(t, TT.bonk + 0.05, 0.07), rub = Math.sin(t * 9) * 0.035 * kc, brow = bump(t, 5.12, 5.28, 5.36, 5.54);
   // his feet: one and then the other as he teeters; a stagger from the knock; stamping to keep warm; after the pigeon; and flat down again
   const s0 = stood(em), F = still(FL4), tap = (S, a, b, up) => step(F[S], t, a, b, 0, 0, up * s);
@@ -312,13 +313,13 @@ export function tall(em, t) {
   const bob = body(em, t, TA_B, F, s0);
   arm(em, HL, 'L', 1, TA_L(t)); arm(em, HL, 'R', -1, TA_R(t));
   // a hand rubbing the top of his head; then round himself, rubbing his arms; the back of one across his brow
-  if (kb > 0) { K.reach(em, 'R', K.onHead(em, 0.012 + 0.028 * Math.sin(t * 13), 0.112, 0.02 + 0.022 * Math.cos(t * 13), _v, bob), PALM, [0.35, 0.1, 1], [0, 1, -0.1], K.dirW(em, -0.9, 0.35, 0.2, _v2), kb, bob); turned(HL, 'R', [0.35, 0.1, 1], [0, 1, -0.1], kb); }
+  if (kb > 0) { K.reach(em, 'R', K.onHead(em, -0.01 + 0.028 * Math.sin(t * 13), 0.112, 0.03 + 0.022 * Math.cos(t * 13), _v, bob), PALM, RUB_A, RUB_B, K.dirW(em, -1, 0.3, 0.35, _v2), kb, bob); turned(HL, 'R', RUB_A, RUB_B, kb); }
   if (kc > 0) for (const [S, sx] of LR) { const al = [-sx * 0.55, -0.15, -0.8], bk = [-sx * 0.35, 0.1, 0.93]; K.reach(em, S, K.onBody(em, 'chest', -sx * 0.165, -0.035 + sx * rub, 0.105 + (sx > 0 ? 0.03 : 0), _v, bob), PALM, al, bk, K.dirW(em, sx * 0.35, -1, 0.45, _v2), kc, bob); turned(HL, S, al, bk, kc); }
   if (brow > 0) { K.reach(em, 'R', K.onHead(em, -0.02 + 0.07 * (1 - ramp(t, 5.26, 5.4)), 0.05, 0.13, _v, bob), PALM, [0.9, 0.2, 0.25], [0.1, 0.3, 0.95], K.dirW(em, -1, 0.1, 0.3, _v2), brow, bob); turned(HL, 'R', [0.9, 0.2, 0.25], [0.1, 0.3, 0.95], brow); }
   // the stars round his head; his breath steaming
   const sk = outBack(lin(t, TT.bonk + 0.02, TT.bonk + 0.2)) * (1 - lin(t, 2.4, 2.62)); stars.visible = sk > 0.01;
   if (stars.visible) { K.onHead(em, 0, 0.21, 0, stars.position, bob); stars.rotation.set(0.15 * Math.sin(t * 5), t * 5, 0); stars.scale.setScalar(s * sk); }
-  { const bu = t < 3.59 ? lin(t, 2.98, 3.58) : lin(t, 3.6, 4.2), go = 1 - (1 - bu) ** 2; K.mouth(em, 0, 0.02, _v, bob).addScaledVector(K.facing(em, _v4), (0.06 + 0.3 * go) * s); _v.y += 0.07 * s * go; C.puffAt(breath, _v, 0.13 * s, bu); }
+  { const bu = t < 3.59 ? lin(t, 2.98, 3.58) : lin(t, 3.6, 4.2), go = 1 - (1 - bu) ** 2; K.mouth(em, 0, 0.02, _v, bob).addScaledVector(K.facing(em, _v4), (0.08 + 0.3 * go) * s).addScaledVector(K.dirW(em, 1, -0.1, 0, _v4), (0.03 + 0.11 * go) * s); C.puffAt(breath, _v, 0.13 * s, bu); }
   // the pigeon: in from his right, lands on his head, has a peck about, off again
   const [p0, p1, p2, p3] = TT.pig, pk = ramp(t, p0 - 0.05, p0 + 0.1) * (1 - ramp(t, p3 - 0.15, p3)); pig.visible = pk > 0.01 && t < p3;
   if (pig.visible) { const sc = s * 0.95 * (0.3 + 0.7 * pk), hy = r.yaw + 0.35 * Math.sin(t * 2.3) * ramp(t, p1, p1 + 0.2);
@@ -430,7 +431,7 @@ export function legday(em, t) {
   const s0 = stood(em), F = still(FL4), st = [ss(lin(t, 0.6, 0.74)), ss(lin(t, 0.76, 0.9))], home = [ss(lin(t, 5.52, 5.68)), ss(lin(t, 5.7, 5.84))];
   step(F.L, t, 0.6, 0.74, 0.09 * s, 0.02 * s, 0.05 * s); step(F.R, t, 0.76, 0.9, -0.09 * s, 0.02 * s, 0.05 * s); step(F.L, t, 4.1, 4.24, 0, -0.1 * s, 0.05 * s); step(F.R, t, 4.3, 4.46, 0, 0.14 * s, 0.06 * s); step(F.L, t, 4.86, 5.0, 0, 0.1 * s, 0.05 * s);
   // (a leg shaken out, and the other)
-  for (const [S, a] of [['R', 5.02], ['L', 5.36]]) { const u = bump(t, a, a + 0.08, a + 0.16, a + 0.26), f = F[S]; f.up += 0.1 * s * u; f.z += (0.1 + 0.035 * Math.sin((t - a) * 52)) * s * u; f.x += 0.02 * s * u * Math.sin((t - a) * 44); f.th += 0.35 * u; }
+  for (const [S, a] of [['R', 5.02], ['L', 5.36]]) { const u = bump(t, a, a + 0.08, a + 0.16, a + 0.26), f = F[S]; f.up += 0.17 * s * u; f.z += (0.2 + 0.05 * Math.sin((t - a) * 52)) * s * u; f.x += 0.02 * s * u * Math.sin((t - a) * 44); f.th += 0.35 * u; }
   step(F.R, t, 5.3, 5.36, 0, 0, 0); step(F.L, t, 5.62, 5.76, -0.09 * s, -0.02 * s, 0.05 * s); step(F.R, t, 5.76, 5.9, 0.09 * s, -0.16 * s, 0.05 * s);
   F.L.yaw = s0.L.yaw - 0.24 * st[0] * (1 - home[0]); F.R.yaw = s0.R.yaw + 0.24 * st[1] * (1 - home[1]); F.L.knee = KN_L.set(0.12 + 0.42 * q, 0, 1); F.R.knee = KN_R.set(-0.12 - 0.42 * q, 0, 1);
   const lean = (30 * q - 4 * brace + 0.6 * shake) * A.DEG, B = (tt) => { const b = LE_B(tt); for (let i = 0; i < 13; i++) _lb[i] = b[i]; _lb[1] -= 25 * q; _lb[2] -= 41 * q - 0.4 * shake; _lb[3] += 26 * q; _lb[6] += 30 * q - 4 * brace; _lb[8] += 0.7 * shake; _lb[9] += 8 * q - 7 * brace; return _lb; };
@@ -498,7 +499,7 @@ function rippleCloth(cl, t) {
     P.setXYZ(i, c * out - sn * wav, FL.pole - FL.top - (1 - v) * FL.ch - d * Math.sin(th) + 0.25 * amp * u * Math.sin(ph * 0.8 + 1.1), sn * out + c * wav); }
   P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); }
 const PW = 2 * Math.PI * 0.95, BARS = [2.4, 3.2, 4.0], STOMPS = [2.4, 2.6, 3.2, 3.4, 4.0, 4.2];
-const clapK = (t) => { let k = 0; for (const b of BARS) k = Math.max(k, ramp(t, b + 0.25, b + 0.4) * (1 - ramp(t, b + 0.46, b + 0.64))); return k; };
+const clapK = (t) => { let k = 0; for (const b of BARS) k = Math.max(k, ramp(t, b + 0.2, b + 0.4) * (1 - ramp(t, b + 0.45, b + 0.68))); return k; };
 const stompK = (t) => { let k = 0; for (const b of STOMPS) k = Math.max(k, pulse(t, b, 0.06)); return k; };
 const stompLift = (t, ts) => (t < ts - 0.2 || t > ts) ? 0 : t < ts - 0.07 ? ss((t - ts + 0.2) / 0.13) : 1 - ((t - ts + 0.07) / 0.07) ** 2;
 const PH = (t) => ({ up: ss(lin(t, 0, 0.32)), amp: ramp(t, 0.3, 0.62) * (1 - ramp(t, 1.95, 2.25)), ch: ramp(t, 2.1, 2.42) * (1 - ramp(t, 4.42, 4.62)), fin: ramp(t, 4.42, 4.68) });
@@ -506,20 +507,20 @@ const PH = (t) => ({ up: ss(lin(t, 0, 0.32)), amp: ramp(t, 0.3, 0.62) * (1 - ram
 // shoulder (the tip in a figure-eight); at his side for the chorus, upright (in to meet his clapping hand); up high
 function flagPose(t, H, U) {
   const k = PH(t), tau = t - 0.3, sa = Math.sin(PW * tau), s2 = Math.sin(2 * PW * tau), a = -0.1 + 0.62 * k.amp * sa, b = 0.12 + 0.28 * k.amp * s2;
-  let hx = lerp(-0.2, -0.3 + 0.06 * k.amp * sa, k.up), hy = lerp(0.98, 1.72 + 0.035 * k.amp * s2, k.up), hz = lerp(0.16, 0.08, k.up);
+  let hx = lerp(-0.2, -0.3 + 0.06 * k.amp * sa, k.up), hy = lerp(0.98, 1.83 + 0.035 * k.amp * s2, k.up), hz = lerp(0.16, 0.17, k.up);
   let ux = lerp(-0.25, Math.sin(a) * Math.cos(b), k.up), uy = lerp(0.9, Math.cos(a) * Math.cos(b), k.up), uz = lerp(0.35, Math.sin(b), k.up);
   if (k.ch > 0) { const cl = clapK(t), pu = stompK(t);
     hx = lerp(hx, -0.3 + 0.1 * cl, k.ch); hy = lerp(hy, 1.42 - 0.03 * cl + 0.04 * pu, k.ch); hz = lerp(hz, 0.24 + 0.02 * cl, k.ch);
     ux = lerp(ux, -0.3 + 0.12 * cl, k.ch); uy = lerp(uy, 1, k.ch); uz = lerp(uz, 0.06, k.ch); }
   if (k.fin > 0) { const sh = 0.16 * Math.sin((t - 4.6) * 8.5) * Math.exp(-Math.max(0, t - 4.6) * 1.4) * ramp(t, 4.55, 4.65) + 0.5 * Math.sin((t - 4.92) * 6.6) * bump(t, 4.94, 5.08, 5.6, 5.8), pu = 0.04 * pulse(t, 4.62, 0.06) + 0.03 * pulse(t, 4.86, 0.06);
-    hx = lerp(hx, -0.26, k.fin); hy = lerp(hy, 1.8 + pu, k.fin); hz = lerp(hz, 0.08, k.fin);
+    hx = lerp(hx, -0.26, k.fin); hy = lerp(hy, 1.86 + pu, k.fin); hz = lerp(hz, 0.17, k.fin);
     ux = lerp(ux, -0.42 + sh, k.fin); uy = lerp(uy, 1, k.fin); uz = lerp(uz, 0.12, k.fin); }
   const l = Math.hypot(ux, uy, uz) || 1; H[0] = hx; H[1] = hy; H[2] = hz; U[0] = ux / l; U[1] = uy / l; U[2] = uz / l; return k; }
 // the air past the flag (his frame): the way its tip's just been going, backwards, and a breeze off to his right
 const _fH = [0, 0, 0], _fU = [0, 0, 0], _fW = [0, 0, 0];
-function windAt(t, W) { const L = FL.pole - FL.grip; flagPose(t, _fH, _fU); let x = _fH[0] + _fU[0] * L, y = _fH[1] + _fU[1] * L, z = _fH[2] + _fU[2] * L;
+function windAt(t, W) { const L = FL.pole - FL.grip, ch = flagPose(t, _fH, _fU).ch; let x = _fH[0] + _fU[0] * L, y = _fH[1] + _fU[1] * L, z = _fH[2] + _fU[2] * L;
   flagPose(t - 0.1, _fH, _fU); x -= _fH[0] + _fU[0] * L; y -= _fH[1] + _fU[1] * L; z -= _fH[2] + _fU[2] * L;
-  const gust = 0.95 + 0.25 * Math.sin(t * 1.9); W[0] = -x / 0.1 - 0.9 * gust; W[1] = -y / 0.1; W[2] = -z / 0.1 - 0.2 * gust; return W; }
+  const gust = 0.95 + 0.25 * Math.sin(t * 1.9); W[0] = -x / 0.1 - (0.9 + 1.5 * ch) * gust; W[1] = -y / 0.1; W[2] = -z / 0.1 - 0.2 * gust; return W; }
 // Kayla's flights (his frame, per 1.68m): in from his right, low past his front, up round his left and down onto his
 // shoulder; off over his left. Near walls (or anything else up at her height) the whole thing's turned round him (a
 // quarter or a half) and/or the other way round, and each point of it drawn in towards him as far as it takes to keep
@@ -589,6 +590,8 @@ const PA_B = bodyKeys((() => { const R = [
   [5.74,  -2,   1,  -7,   4, -2, -1,   9, -2,  0,   0,  0,  0,  0],
   [5.94,   0,  -1,  -2,  -1,  0,  0,  -3,  0,  0,   0,  0,  0,  0],
   [6.17,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0]); return R; })());
+const PA_L = armKeys([[0.00, ...HANG], [0.2, 50, 40, 90, 0, 0, 0], [0.36, 120, 50, 70, 0, 0, 0], [0.72, 110, 50, 70, 0, 0, 0], [0.88, 80, 50, 50, 0, 0, 0], [1.02, 80, 56, 20, 0, 0, 0], [1.5, 84, 60, 22, 0, 0, 0], [1.68, 56, 50, 44, 0, 20, 0], [1.9, 20, 40, 56, -10, 0, 0], [2.12, 34, 36, 70, -10, 0, 0], [4.4, 40, 36, 80, 0, 0, 0], [4.6, 40, 50, 120, 30, 0, 0], [5.78, 40, 50, 120, 30, 0, 0], [5.96, 20, 30, 70, 10, 0, 0], [6.15, ...HANG]]);
+const PA_R = armKeys([[0.00, ...HANG], [0.16, 26, 26, 50, 0, 0, 0], [0.34, 110, 50, 60, 0, 0, 0], [5.78, 120, 46, 50, 0, 0, 0], [5.94, 56, 32, 70, 0, 0, 0], [6.15, ...HANG]]), PA_UP = [[0, 1, 0.15], [0.3, 0, 1]], PA_CL = [[-0.1, 0.25, 1], [1, 0.1, 0.05]], PA_HT = [[-0.85, 0.1, -0.15], [0, 0.1, 1]], PA_PT = [0, 1, 0];
 export function palace(em, t) {
   const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 6.2, put = (1 - ramp(t, D - 0.42, D - 0.1));
   const flag = em.prop('lwFlag', flagNode), kay = em.prop('lwKayla', () => birdNode(EAGLE));
@@ -629,27 +632,26 @@ export function palace(em, t) {
   // the flag hand: the fist round the foam grip, the pole out of the top of it
   const F0 = mixv(mixv(mixv([0.3, -0.3, 1], [0.45, 0.6, 0.65], k.up), [0.35, 0.1, 1], k.ch), [0.5, 0.7, 0.4], k.fin), dt = F0[0] * U[0] + F0[1] * U[1] + F0[2] * U[2];
   const AL = norm([F0[0] - dt * U[0], F0[1] - dt * U[1], F0[2] - dt * U[2]]), BK = cross(AL, U);
-  arm(em, HL, 'R', -1, HANG); arm(em, HL, 'L', 1, HANG);
-  K.reach(em, 'R', near(em, H[0], H[1], H[2], bob, _v), FIST_AT, AL, BK, K.dirW(em, ...mixv(mixv([-0.9, 0.1, 0.35], [-0.65, -0.75, -0.1], k.ch), [-0.95, 0.05, 0.25], k.fin), _v2), ss(lin(t, 0, 0.2)) * put, bob);
+  arm(em, HL, 'R', -1, PA_R(t)); arm(em, HL, 'L', 1, PA_L(t)); A.shape(HL.hand.R, REST, K.GRIP.pole, ramp(t, 0, 0.06) * put); A.shape(HL.hand.L, REST, REST, 0);
+  K.reach(em, 'R', near(em, H[0], H[1], H[2], bob, _v), FIST_AT, AL, BK, K.dirW(em, ...mixv(mixv([-0.9, 0.1, 0.35], [-0.65, -0.75, -0.1], k.ch), [-0.95, 0.05, 0.25], k.fin), _v2), ss(lin(t, 0, 0.24)) * put, bob); turned(HL, 'R', AL, BK, ss(lin(t, 0, 0.14)) * put);
   flag.visible = t < D - 0.06; flag.userData.k = Math.max(0.01, outBack(lin(t, 0.02, 0.3)) * (1 - ss(lin(t, D - 0.35, D - 0.08))));
   K.hold(em, flag, 'R', [FL.grip / 1.02, -0.03, -0.075], [0, 0, Math.PI / 2]);
   for (let j = 0; j < NCOL; j++) { const W = windAt(t - 0.14 * j / (NCOL - 1), _fW), wx = W[0] * BK[0] + W[1] * BK[1] + W[2] * BK[2], wz = -(W[0] * AL[0] + W[1] * AL[1] + W[2] * AL[2]);
     _sd[j] = Math.atan2(wz, wx); _wd[j] = Math.hypot(wx, wz) / 1.5; }
   rippleCloth(flag.getObjectByName('cloth'), t);
   // his other hand: a fist pumped on EAGLES!, pointing her out as she flies past, out and in to clap onto his flag hand, on his heart
-  let lh = 'open', la = null, lb = null;
-  const fp = ramp(t, 0.2, 0.34) * (1 - ramp(t, 0.72, 0.9)), pt = kay.visible ? ramp(t, 0.86, 1.02) * (1 - ramp(t, 1.5, 1.7)) : 0, hf = ramp(t, 4.45, 4.6) * put;
-  if (fp > 0) { la = [0, 1, 0.15]; lb = [0.3, 0, 1]; lh = 'fist'; K.reach(em, 'L', near(em, 0.28, 1.76 + 0.07 * Math.sin(Math.max(0, t - 0.36) * Math.PI * 6) * ramp(t, 0.36, 0.4), 0.1, bob, _v), FIST_AT, la, lb, K.dirW(em, 0.8, -0.3, -0.2, _v2), fp, bob); }
+  const fp = ramp(t, 0.2, 0.34) * (1 - ramp(t, 0.72, 0.9)), pt = kay.visible ? ramp(t, 0.86, 1.02) * (1 - ramp(t, 1.5, 1.72)) : 0, hf = ramp(t, 4.45, 4.6) * put;
+  if (fp > 0) { const [la, lb] = PA_UP; K.reach(em, 'L', near(em, 0.28, 1.76 + 0.07 * Math.sin(Math.max(0, t - 0.36) * Math.PI * 6) * ramp(t, 0.36, 0.4), 0.1, bob, _v), FIST_AT, la, lb, K.dirW(em, 0.8, -0.3, -0.2, _v2), fp, bob); turned(HL, 'L', la, lb, fp); A.shape(HL.hand.L, HL.hand.L, FIST, fp); }
   if (pt > 0) { const sh = K.shoulder(em, 'L', bob, _v3), d = K.toChar(em, _v4.copy(kay.position).sub(sh)); d.x = Math.max(d.x, -0.1); d.z = Math.max(d.z, 0.25); d.normalize();
-    la = [d.x, d.y, d.z]; lb = [0, 1, 0]; lh = 'point'; K.armTo(em, 'L', _v5.copy(sh).addScaledVector(K.toWorld(em, d), 0.5 * s), K.dirW(em, 0.5, -0.8, -0.2, _v2), bob, pt); }
-  if (k.ch > 0) { la = [-0.1, 0.25, 1]; lb = [1, 0.1, 0.05]; lh = cl > 0.3 ? K.GRIP.flat : 'open';
+    const la = [d.x, d.y, d.z]; A.shape(HL.hand.L, HL.hand.L, POINT, pt); K.armTo(em, 'L', _v5.copy(sh).addScaledVector(K.toWorld(em, d), 0.5 * s), K.dirW(em, 0.5, -0.8, -0.2, _v2), bob, pt); turned(HL, 'L', la, PA_PT, pt); }
+  if (k.ch > 0) { const [la, lb] = PA_CL; A.shape(HL.hand.L, HL.hand.L, FLAT, k.ch * (0.4 + 0.6 * cl)); turned(HL, 'L', la, lb, k.ch);
     K.reach(em, 'L', near(em, lerp(0.34, H[0] + 0.065, cl), lerp(1.24 + 0.05 * stompK(t), H[1] - 0.005, cl), lerp(0.3, H[2] + 0.01, cl), bob, _v), PALM, la, lb, K.dirW(em, 0.7, -0.7, -0.1, _v2), k.ch, bob); }
-  if (hf > 0) { const off = 0.035 * (1 - Math.max(pulse(t, 4.62, 0.06), pulse(t, 4.86, 0.06))) * (1 - ramp(t, 4.9, 5.0)); la = [-0.85, 0.1, -0.15]; lb = [0, 0.1, 1]; lh = 'fist';
+  if (hf > 0) { const off = 0.035 * (1 - Math.max(pulse(t, 4.62, 0.06), pulse(t, 4.86, 0.06))) * (1 - ramp(t, 4.9, 5.0)); const [la, lb] = PA_HT; A.shape(HL.hand.L, HL.hand.L, FIST, hf); turned(HL, 'L', la, lb, hf);
     K.reach(em, 'L', K.onBody(em, 'chest', 0.075, 0.06, 0.125 + off, _v, bob), [0, -0.055, -0.07], la, lb, K.dirW(em, 0.9, -0.4, -0.1, _v2), hf, bob); }
   K.face(em, { jaw: Math.max(K.talk(t, 0.3, 0.55, 0.75), K.talk(t, 2.4, 1.15, 0.6), K.talk(t, 3.6, 0.85, 0.55), K.talk(t, 4.6, 0.95, 0.55)), shut: 0.25 * ramp(t, 4.62, 4.75), brow: 0.5 * ramp(t, 0.25, 0.4) * (1 - ramp(t, 0.9, 1.2)) + 0.35 * k.ch + 0.2 * k.fin });
   em.at(t, 0.3, 'a', () => em.say(' EAGLES!')); em.at(t, 2.4, 'b', () => em.say(' I\'M FEELIN\' GLAD ALL OVER...', null, 'stomp'));
   em.at(t, 3.6, 'c', () => em.say('*STOMP STOMP*  *STOMP STOMP* ', null, 'clap')); em.at(t, 4.6, 'd', () => em.say('SOUTH LONDON AND PROUD.'));
   for (const [ts, key, snd] of PAL_FX) em.at(t, ts, key, () => em.say('', null, snd));
-  return { hand: { L: lh, R: K.GRIP.pole }, along: { L: la || HL.along.L, R: put > 0.5 ? AL : HL.along.R }, back: { L: lb || HL.back.L, R: put > 0.5 ? BK : HL.back.R }, bob };
+  return { hand: HL.hand, along: HL.along, back: HL.back, bob };
 }
 const PAL_FX = [[1.0, 'w1', 'whoosh'], [1.97, 'k1', 'screech'], [2.6, 's1', 'stomp'], [2.8, 'c1', 'clap'], [3.2, 's2', 'stomp'], [3.4, 's3', 'stomp'], [4.0, 's4', 'stomp'], [4.2, 's5', 'stomp'], [4.4, 'c2', 'clap'], [4.64, 'k2', 'screech'], [4.76, 'w2', 'whoosh']];
