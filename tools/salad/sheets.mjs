@@ -1,5 +1,5 @@
 // PICTURES OF THE CARS to point at: node tools/salad/sheets.mjs [out folder, docs/cars] [who ...]   (tests/ needs its npm ci)
-// <who>.jpg: that person's four (or more), the same camera for all of them so they're to scale; all.jpg: every car there is, numbered (1 to 64, 65 the hire car, 66 on: anybody's fifth, then sixths, and so on). The game's own models and js/salad/cars.js, on look.html's page
+// <who>.jpg: that person's four (or more), the same camera for all of them so they're to scale; all.jpg: every car there is, numbered (1 to 64, 65 the hire car, 66 on: everybody's extra ones, in the order they were made). The game's own models and js/salad/cars.js, on look.html's page
 import fs from 'fs'; import path from 'path'; import { launch, newPage } from '../../tests/lib/game.mjs';
 const [out = 'docs/cars', ...who] = process.argv.slice(2), b = await launch(); fs.mkdirSync(out, { recursive: true });
 try {
@@ -11,7 +11,8 @@ try {
     // a plain grey floor, lighter in the middle
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), r = g.createRadialGradient(256, 256, 10, 256, 256, 256); r.addColorStop(0, '#c9ced6'); r.addColorStop(0.35, '#a9afb9'); r.addColorStop(1, '#7c838f'); g.fillStyle = r; g.fillRect(0, 0, 512, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.rotation.x = -Math.PI / 2; f.position.y = -0.002; scene.add(f); scene.background = new THREE.Color('#7c838f');
-    L.all = G.WHO.flatMap(w => [1, 2, 3, 4].map(n => ({ w, n, id: n > 1 ? w + n : w }))); L.all.push({ w: '', n: 1, id: 'spare' }); for (const n of [5, 6, 7, 8]) for (const w of G.WHO) if (G.garageOf(w).includes(w + n)) L.all.push({ w, n, id: w + n }); L.all.forEach((e, i) => { e.no = i + 1; e.name = e.w ? G.carOf(e.id).name : 'THE HIRE CAR'; });
+    L.all = G.WHO.flatMap(w => [1, 2, 3, 4].map(n => ({ w, n, id: n > 1 ? w + n : w }))); L.all.push({ w: '', n: 1, id: 'spare' }); for (const id of ['oliver5', 'lewis5', 'lewis6', 'lewis7', 'lewis8']) L.all.push({ w: G.whose(id), n: +id.slice(-1), id });      // (in the order they came: a number never changes, so a new one goes on the end)
+    L.all.forEach((e, i) => { e.no = i + 1; e.name = e.w ? G.carOf(e.id).name : 'THE HIRE CAR'; });
     L.shot = async (e) => { await C.prefetch([e.id]); await C.closeTo(e.id); const q = C.make(e.id, 1, null, true), car = { x: 0, y: 0.19, z: 0, q: [0, 0, 0, 1], vx: 0, vy: 0, vz: 0, steer: 0.3, on: true }; scene.add(q.obj); const m = q.obj.children[1].material; m.uniforms = { ...m.uniforms, uSide: { value: new THREE.Vector3() } };      // (no team glow on the floor: only its shadow)
       for (let k = 0; k < 40; k++) q.set(car, 1 / 30); L.see([-2.35, 1.25, 2.75], [0, 0.40, 0.02], 23.5); L.draw(); const i = await createImageBitmap(R.domElement); scene.remove(q.obj); q.dispose(); return i; };
     L.words = (g, s, x, y, w, px, c = '#fff') => { do g.font = `800 ${px}px "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif`; while (g.measureText(s).width > w && --px > 12); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
