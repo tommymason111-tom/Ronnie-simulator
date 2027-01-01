@@ -60,6 +60,7 @@ One browser at a time (`docs/modes/RULES.md`). After step 1 is run again: 3, 4 a
 - Look with `LIFT=1.8` and close (`view.mjs` `ankles`, `hem`, `hemside`, `inthighwalk`, `chest0`, `belt`, `backclose`, `upclose`): every one of these faults was missed at full height.
 
 - Two skins close together (an arm up its sleeve) come through each other once they're thinned to a toy's size: `tools/salad/drivers.mjs` takes out what has cloth right over it. Look at the driver close to.
+- **Arms straight up and sat down are looks of their own** (`view.mjs` `over`, `overback`, `sit`, `sitback`, `sitside`; `pull.mjs <who> <emote>` says which points stand out and what moves them). Noah's wide sleeves hung twice as far under his arms as today's, unseen with them down, and stood out in two wings as he dived: `sleeve=` (how far below his arm's line) in `tidy.PEOPLE`, `bones.sleeves`.
 
 - Glasses, watches, beards and hats are parts of the finished model with their own pictures: `load.py` takes every mesh in it. Somebody in layers (`def.rig.layers`) has those in the new model already.
 - Hidden cloth and skin ("lining") shares its outside's place in the picture: `thin.py` `lining`.

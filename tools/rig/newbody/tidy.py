@@ -7,10 +7,11 @@ import load
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 PEOPLE = {
     # long: trousers to the shoe and sleeves to the wrist, so the skin inside them is never seen.   bits: small pieces of today's body that hang off it, put on the new one as they are: (colour in today's picture, in what box, what they hang on, how much lower)
+    # sleeve: how far below his arm's line a wide short sleeve may hang, arms out (bones.sleeves)
     # no: colours that aren't the trousers' own (today's picture runs on into the shoe; the bits themselves), given the cloth's beside them
     'ian': dict(long=True, bits=[(lambda c: (c[:, 0] > 1.7 * c[:, 1]) & (c[:, 0] > 55), [[-.12, .76, .1], [-.04, .83, .2]], 'shorts', .006)], no=lambda c, p: ((c[:, 2] > .8 * c[:, 1]) & (p[:, 1] < .13)) | ((c[:, 0] > 1.28 * c[:, 1]) & (c[:, 0] > 40)) | ((c[:, 2] > .85 * c[:, 1]) & (c[:, 0] > 60)) | (c.max(1) > 175) | (c.max(1) < 24)),
     # (Oliver: the white shoe and its laces' glue, skin, the fleece's yellow. His cord's end is black on black: every corner of it in the box)
-    'noah': dict(tone=(1.008, .791, .826), no=lambda c, p: c.max(1) > 85, top=lambda c, p: ((c.min(1) < 150) | (c[:, 0] > 1.1 * c[:, 2])) & ((np.abs(p[:, 0]) > .17) | (p[:, 1] > 1.4) | (p[:, 1] < .9))),
+    'noah': dict(sleeve=.1, tone=(1.008, .791, .826), no=lambda c, p: c.max(1) > 85, top=lambda c, p: ((c.min(1) < 150) | (c[:, 0] > 1.1 * c[:, 2])) & ((np.abs(p[:, 0]) > .17) | (p[:, 1] > 1.4) | (p[:, 1] < .9))),
     'oliver': dict(long=True, bits=[(lambda c: c[:, 0] < 80, [[-.026, .815, .163], [-.009, .8585, .19]], 'shorts', 0, True)], no=lambda c, p: (c.max(1) > 105) | ((c[:, 0] > 1.25 * c[:, 2]) & (c[:, 0] > 48))),
 }
 def add(M, P, N, UV, F, part, sheet, near):

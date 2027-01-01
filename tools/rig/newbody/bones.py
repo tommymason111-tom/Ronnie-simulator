@@ -164,6 +164,14 @@ def wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log=print):
         has = np.where(J >= ND, C[np.clip(J - ND, 0, len(C) - 1), k] * W, 0).sum(1); q = np.flatnonzero(~all_ & (t > has + .01)); a = (t[q] - has[q]) / (1 - has[q]); i = np.argsort(-W[q], 1); j, w = np.take_along_axis(J[q], i, 1), np.take_along_axis(W[q], i, 1); w[:, 3] = 0; w *= (1 - a)[:, None] / np.maximum(w.sum(1), 1e-9)[:, None]; j[:, 3] = k; w[:, 3] = a; J[q], W[q] = j, w
         got = has.copy(); got[q] = t[q]; got[all_ & (CW[:, k] > .5)] = 1; was = has.copy(); was[all_ & (CW[:, k] > .5)] = 1; hmm.append(f'{np.abs(was[e.row] - was[e.col]).max():.2f} -> {np.abs(got[e.row] - got[e.col]).max():.2f}')
     SJ, SW = SJ.copy(), SW.copy(); m = np.zeros(len(M['P']), bool); m[use] = ~all_[wv]; m &= ~own; SJ[m], SW[m] = J[win[m]], W[win[m]]; log('wrists: the most one point of skin turns with the hand more than its neighbour: ' + ', '.join(hmm)); return SJ, SW
+def sleeves(M, P, N, J, deep, log=print):
+    """a wide short sleeve, arms out: its underside hung twice as far below his arm as today's (it was made with his arms half down, where it lies against his side and nobody sees it), and with his arms straight up it stood out at his sides in two wings. Drawn up to `deep` below his arm's line
+    near his side and less towards its end, whose edge, and his side, stay as they are"""
+    ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); arm = M['CW'][:, [i for i, b in enumerate(M['order']) if b.split('_')[0] in ('upperarm', 'forearm')]].sum(1); sh = np.array(J['shoulder']); up = sh[1] - .06; on = np.isin(M['part'], [i for i, n in enumerate(M['parts']) if n == 'shirt']); P, N = P.copy(), N.copy(); end = np.percentile(np.abs(P[on & (arm > .9), 0]), 99); most = 0
+    for x in (1, -1):
+        q = np.flatnonzero(on & (P[:, 0] * x > sh[0]) & (P[:, 1] < up) & (arm > .1)); X = P[q, 0] * x; b = np.array([P[q[(np.abs(X - c) < .012) & (arm[q] > .4)], 1].min(initial=up - 1e-3) for c in np.arange(sh[0], end + .01, .01)]); b = np.convolve(np.pad(b, 2, 'edge'), np.ones(5) / 5, 'valid'); low = np.interp(X, sh[0] + .01 * np.arange(len(b)), b); want = sh[1] - deep + .25 * np.clip(X - sh[0] - .06, 0, .1); r = np.clip((up - want) / np.maximum(up - low, 1e-3), .2, 1)
+        f = ss(.1, .5, arm[q]) * ss(end, end - .05, X); k = 1 - f * (1 - r); d = (up - P[q, 1]) * (1 - k); P[q, 1] += d; N[q, 1] /= k; N[q] = unit(N[q]); most = max(most, d.max(initial=0))
+    log(f'sleeves drawn up under his arms: {1000 * most:.0f} mm at most'); return P, N
 def shaped(M, SJ, SW, C, T, drv, nb):
     """the shape arms out that comes back to exactly the one he was made in when the game's bones put his arms where they were: P, N"""
     back = np.array([dq(np.linalg.inv(T.get(b['name'], np.eye(4)))) for b in drv]); ND = len(drv); A = np.tile(np.eye(4), (nb, 1, 1)); A[:ND] = undq(back); A[ND:ND + len(C)] = blend(C, back)

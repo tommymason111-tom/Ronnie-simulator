@@ -65,6 +65,8 @@ def main(who, src, X, want=52000):
     for s in 'lr':
         for k in ('fingers_', 'middle_'): A[at[k + s]] = np.linalg.inv(T['hand_' + s])
     L = np.einsum('vk,vkij->vij', SW, A[SJ]); use = np.unique(F); Li = np.tile(np.eye(4), (len(L), 1, 1)); Li[use] = np.linalg.inv(L[use]); P = np.einsum('vij,vj->vi', Li, np.c_[M['P'], np.ones(len(L))])[:, :3]; N = unit(np.einsum('vij,vj->vi', Li[:, :3, :3], M['N'])); d = np.linalg.norm(P - P1, axis=1)[use]; log(f'arms out: {1000 * np.median(d):.1f} mm from a plain turn, {1000 * np.percentile(d, 99):.1f} at most but for one in a hundred')
+    deep = tidy.PEOPLE.get(who, {}).get('sleeve')
+    if deep: P, N = BN.sleeves(M, P, N, J, deep, log)
     # ---- one list: a point for each corner that's its own in the picture; his left hand's last but one, his right hand's last
     cor = np.c_[F.ravel(), np.round(V.reshape(-1, 2) * 65535).astype(int)]; u, inv = np.unique(cor, axis=0, return_inverse=True); inv = inv.ravel(); v = u[:, 0]; own = np.isin(v, hand); left = P[v, 0] > 0; q = np.where(own, np.where(left, 1, 2), 0); o = np.argsort(q, kind='stable'); to = np.empty(len(o), int); to[o] = np.arange(len(o)); v, uv, Ft = v[o], u[o, 1:] / 65535, to[inv].reshape(-1, 3); n0, nl = int((q == 0).sum()), int((q == 1).sum()); hands = {}
     # (how long his hand is, measured on the finished skin. The stand-in's, 14 cm of an 18 cm hand, came with the shape it was made from, and everything that holds goes by it: palms met things too near the wrist)
