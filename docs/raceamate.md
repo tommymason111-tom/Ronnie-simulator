@@ -1,5 +1,10 @@
 # RACE A MATE (was TROLLEY RACING): the owner's brief of 31 December 2026
 
+**For the next update (1 January 2027):**
+- Final commit: the newest on `claude/raceamate`, "Plain daylight" (after `c2d26513`). Only the light changed: `docs/raceamate/daylight.jpg` is the same six places before and now.
+- Fails here that passes on today's live game (`44e7126f`): nothing known. Lobby, signfit, gpumem, session, fives, fivesview and prophunt fail on both. Never finished here (out of time): hudlayout, hudoverlap, modemenus, newlobby, garage3d. All but trolley, quickmem, lint, readymade and docpages were last run before the daylight change.
+- Update note: "RACE A MATE: three laps in your own ROCKET LEAGUE car, through the woods, along the sea and in through Lidl's window."
+
 **The owner's words (31 Dec, about 18:20 UTC):** "Also I want you to make an update to the trolley racing game and just name it 'Race a mate' I want you to also make the map longer. You should also use this video above to understand how this should be updated. Only take the relevant bits."
 
 The video (a TikTok; never commit it or frames of it) takes a blocky rally game and makes it look real in twelve named steps, with a race going on: your place out of 8 at the top left, speed at the top right, a bar right across the top that fills as you get nearer the finish, a car to catch in front of you the whole way.
@@ -9,8 +14,8 @@ The video (a TikTok; never commit it or frames of it) takes a blocky rally game 
 | 1 | Procedural noise | "add bumps, banks and tire ruts" | YES: outdoors the ground rolls, kerbs and verges bank, wheel tracks and worn lines |
 | 2 | Instanced conifers | "one pine, repeated 3,000 times" | YES: trees, hedges, reeds, parked cars, bollards: a few good ones, repeated in one draw each, sizes and turns varied |
 | 3 | PBR materials | "real paint, glass, rubber and metal" | YES: chrome trolleys, wet tarmac, glass, painted lines |
-| 4 | Golden hour sun | "low warm sun, cold blue sky" | YES: the light for the whole outdoor part |
-| 5 | Soft shadows | "long tree shadows with soft edges" | YES: long ones right across the road |
+| 4 | Golden hour sun | "low warm sun, cold blue sky" | NO MORE (the owner, 1 January 2027): plain bright daylight, a white sun well up |
+| 5 | Soft shadows | "long tree shadows with soft edges" | YES: real ones, shorter now the sun's higher |
 | 6 | Ambient occlusion | "darken every corner light misses" | YES: under trolleys, shelves, cars, hedges (baked where it can be) |
 | 7 | Subsurface scattering | "let sunlight glow inside the snow" | NO snow; leaves lit from behind by the sun, cheaply |
 | 8 | Planar reflections | "mirror the cars and sky in the ice" | YES: Lidl's polished floor and the puddles outside (a cheap fake is fine if it holds up) |
