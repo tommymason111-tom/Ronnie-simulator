@@ -278,7 +278,7 @@ export class Body {
     this.flop = false;
   }
   want(m, ctx) {
-    const a = this.act, t = this.at;
+    const a = this.act, t = this.at; if (m.clip) return [m.clip, m.clipT || 0];      // (told exactly what to do: the warm-up before a match, js/fives/warmup.js)
     if (m.out > 0 && this.off === 3) { this.sat = true; return ['sit', 1]; } this.sat = false;
     if (a === 'fall') return [this.fall || 'fallF', t]; if (a === 'up') return [this.fall === 'slide' ? (this.sl === 'slide~' ? 'upS~' : 'upS') : UPS[this.fall] || 'upF', t]; if (a === 'stumble') return [this.stum || 'stTrip', t]; if (a === 'poke') return [this.pk || 'poke', t];
     if (a === 'slide') return [this.sl || 'slide', t]; if (this.nd.on) return ['header', this.nd.u]; if (a === 'header') return ['header', t];
@@ -396,8 +396,8 @@ export class Body {
   snap() { this.tr.was = this.tr.on; const P = this.r.pose, f = this.r.footPose; for (let j = 0; j < NP; j++) P[PARTS[j]].toArray(this.from, j * 4); this.from[NP * 4] = f && f.lLegL ? 2 * atan2(f.lLegL.q.x, f.lLegL.q.w) : 0; this.from[NP * 4 + 1] = f && f.lLegR ? 2 * atan2(f.lLegR.q.x, f.lLegR.q.w) : 0; this.fbob = this.r.bob; this.fsw = this.r.swayX || 0; this.fsh = this.r.shiftZ || 0; if (this.clip || lib()) { this.r.computeFK(this.fk); for (let i = 0; i < 2; i++) this.ankle(i, this.tr.f[i]); } }
   // the ball about to be met (the match says when and where: docs/kickabout.md, the contract), and how low they're to be
   ball(dt, m, ctx) {
-    const g = this.g, k = this.sk, S = m.strike; k.t += dt; if (!lib()) return; g.low = ctx.play && !(m.sig > 0) && ((m.keeper && !ctx.has && this.act === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 16) || (this.side_ && !ctx.has && ctx.owner >= 0 && ctx.men && ctx.men[ctx.owner].side !== m.side && hypot(ctx.bx - this.x, ctx.bz - this.z) < 4.5 && this.sp > 0.3)) ? 1 : 0;
-    if (S && S.foot !== 'H') { const i = S.foot === 'L' ? 0 : 1, H = g.hit; if (!k.on || S.in > k.in + 0.03) { k.on = 1; g.meet((S.hard ?? 0.6) > 0.5 ? 'kick' : 'pass', i, S.in, S.x, S.y, S.z, S.dx, S.dz, S.hard ?? 0.6); H.t = max(S.in, 0.001) + dt; } else if (H.on) { H.off = 0; H.t = max(S.in, 0.001) + dt; H.x = S.x; H.y = S.y; H.z = S.z; } k.in = S.in; k.t = 0; } else if (k.on) { k.on = 0; k.t = 0; if (k.in > 0.05 && g.hit.on && g.hit.t > 0.03) g.drop(); }      // (knocked over, or the whistle: there's no kick)
+    const g = this.g, k = this.sk, S = m.strike; k.t += dt; if (!lib()) return; g.low = m.low !== undefined ? m.low : ctx.play && !(m.sig > 0) && ((m.keeper && !ctx.has && this.act === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 16) || (this.side_ && !ctx.has && ctx.owner >= 0 && ctx.men && ctx.men[ctx.owner].side !== m.side && hypot(ctx.bx - this.x, ctx.bz - this.z) < 4.5 && this.sp > 0.3)) ? 1 : 0;
+    if (S && S.foot !== 'H') { const i = S.foot === 'L' ? 0 : 1, H = g.hit; if (!k.on || S.in > k.in + 0.03) { k.on = 1; g.meet(S.how || ((S.hard ?? 0.6) > 0.5 ? 'kick' : 'pass'), i, S.in, S.x, S.y, S.z, S.dx, S.dz, S.hard ?? 0.6); H.t = max(S.in, 0.001) + dt; } else if (H.on) { H.off = 0; H.t = max(S.in, 0.001) + dt; H.x = S.x; H.y = S.y; H.z = S.z; } k.in = S.in; k.t = 0; } else if (k.on) { k.on = 0; k.t = 0; if (k.in > 0.05 && g.hit.on && g.hit.t > 0.03) g.drop(); }      // (knocked over, or the whistle: there's no kick)
     const U = m.touch, H = g.hit; if (U && !S && !H.on && U.in < 0.2 && U.in > 0) g.touch(U.in, U.x, U.z); else if (U && H.on && H.how === 'touch' && H.t > 0) { H.t = U.in + dt; H.x = U.x; H.z = U.z; }
   }
   // the run's to carry on from just how they are now: the feet where they are, the hips as high, turned as they were (moves.js from)
@@ -476,7 +476,7 @@ export class Body {
 
   // ---- the head: on the ball (or whatever the match says to look at), as far as a neck goes
   look(dt, m, ctx, k) {
-    let x = ctx.bx, y = ctx.by, z = ctx.bz; if (m.gaze !== undefined) { if (!m.gaze) return; x = m.gaze.x; y = m.gaze.y; z = m.gaze.z; } else if (ctx.lookAt >= 0 && ctx.lookAt !== this.slot) { const o = ctx.bodies[ctx.lookAt]; if (o) { x = o.x; z = o.z; y = 1.5; } }
+    let x = ctx.bx, y = ctx.by, z = ctx.bz; if (m.eye) { x = m.eye.x; y = m.eye.y; z = m.eye.z; } if (m.eye === false) { this.lk.y *= 1 - min(1, dt * 9); this.lk.p *= 1 - min(1, dt * 9); return; } if (ctx.lookAt >= 0 && ctx.lookAt !== this.slot) { const o = ctx.bodies[ctx.lookAt]; if (o) { x = o.x; z = o.z; y = 1.5; } }
     const dx = x - this.x, dz = z - this.z, d = max(0.35, hypot(dx, dz)); let ty = wrap(atan2(dx, dz) - this.yaw), tp = atan2(1.55 * this.kH - y, d); if (abs(ty) > 2.1) ty *= 0.3; ty = clamp(ty, -1.05, 1.05); tp = clamp(tp, -0.6, 0.62);
     if (this.lift >= 0) tp = ty = 0; if (ctx.has) { tp = clamp(tp * 0.55, 0, 0.42); ty *= 0.6; } const L = this.lk, q = 1 - exp(-dt * 9); L.y += (ty - L.y) * q; L.p += (tp - L.p) * q;
     if (k >= 1) { this.r.pose.head.setFromAxisAngle(Y, L.y).multiply(_q.setFromAxisAngle(X, L.p)); this.r.pose.chest.premultiply(_q.setFromAxisAngle(Y, L.y * 0.18)); }
@@ -561,6 +561,7 @@ export class Body {
     w = this.on('megs', sig === 'megs', dt, 8); if (w) { const p = sin(t * 11); this.both(0.75, -0.5, 0.1, 0.55 + 0.15 * p, -0.35, 0.6, w * 0.9); this.roll(0.12 * p * w); this.lean(0.16 * w, 0.12 * cos(t * 11) * w, 0); this.nod(0.12 * w); }
     if (sig === 'rocket' && !this.siu) { this.lean(-0.05, 0, 0); this.curl(0.9); }
     if (a === 'eat') { const k = bell(at, 0, 0.16, 0.5, 0.7); this.mouth('R', k, 0.5 + 0.5 * sin(at * 26)); }      // (last: a mouthful in the middle of a move is still a mouthful)
+    if (m.lay) m.lay(this, dt, m);
   }
   // a hand to their own mouth and back (k), chewing (n)
   mouth(S, k, n) {      // (where their mouth really is, however they're leaning: what's in the hand just in front of it)

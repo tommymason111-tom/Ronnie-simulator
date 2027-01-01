@@ -8,7 +8,7 @@
 // (fvO, again every second), and sees the teams in their places meanwhile. The host kicks off once they all are, or LATE seconds after their own; the others go
 // when the host's match starts coming. So nothing's asked of the server, and a phone that's gone to sleep only holds it up for a bit.
 import * as THREE from 'three';
-import { Warmup, aheadWarm } from './warmup.js';
+import { Warmup } from './warmup.js';
 import { nameOf } from './hud.js';
 import { NUM } from './kit.js';
 import { fetchOut, makeOut } from '../levels/groundout.js';
@@ -22,16 +22,6 @@ const FLY = { T: 7.1, IN: 3.4, REAL: 3.2, NEAR: 4.7, LANE: 3.45,      // (IN: wh
   path: [[-83, 26, 73.5], [-65, 19.5, 57.6], [-49, 12.8, 44.5], [-37.5, 9.4, 34], [-29.5, 9.5, 26], [-22.5, 10.1, 19.5], [-16.5, 9.0, 15], [-12.4, 6.6, 12.2], [-10.4, 5.0, 10.6]],
   speed: [[0, 5.5], [0.9, 8.5], [2.3, 24], [3.5, 25], [4.5, 17], [5.6, 9], [6.4, 5], [7.1, 2]],
   look: [[0, -16, 1, 11], [1.8, -16, 2.6, 9], [3.4, -12, 3.5, 5], [4.5, -5, 1.6, -1], [5.6, -0.5, 0.4, -7], [7.1, 0.6, 0.7, -8.5]] };
-// ---- THE CUTS, round whoever's out there warming up. len: how long; at: where the camera is from whoever it's of, [in front, to their left, up], and drift: how that changes a second; see: what
-// it's pointing at, the same way, in their own heights; w, h: how much of the world has to be in the picture there, metres across and up (so it's the same people on a phone and on a telly)
-const CUTS = {
-  pass: { len: 1.25, at: [3.1, -3.6, 0.45], drift: [-0.3, 0.3, 0.02], see: [0.42, -0.1, 0.5], w: 1.5, h: 2.15 },
-  ham: { len: 1.3, at: [4.6, 1.5, 0.75], drift: [-0.3, -0.3, 0], see: [0, 0.6, 0.5], w: 2.45, h: 2.2 },
-  keep: { len: 1.35, at: [5.4, 2.0, 0.45], drift: [-0.3, -0.35, 0.05], see: [0, 0, 0.5], w: 2.9, h: 2.3, hit: 0.62 },
-  shoot: { len: 1.35, at: [5.2, -1.9, 0.4], drift: [-0.25, 0.3, 0.03], see: [0.1, 0, 0.5], w: 1.3, h: 2.2, hit: 1.1 },
-  keepy: { len: 1.3, at: [4.0, 1.3, 0.42], drift: [-0.2, -0.36, 0.03], see: [0.15, 0, 0.53], w: 1.2, h: 2.15 },
-  pie: { len: 1.3, at: [3.6, -1.2, 1.0], drift: [-0.25, 0.25, 0], see: [0, 0, 0.66], w: 0.95, h: 1.5 },
-  jog: { len: 1.25, at: [6.2, -1.5, 0.5], drift: [-0.55, 0.3, 0.03], see: [0, 0.5, 0.52], w: 1.9, h: 2.2 } };
 class Line {      // (a centripetal curve through points, by how far along it)
   constructor(P) { this.c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p)), false, 'centripetal'); this.c.arcLengthDivisions = 400; this.len = this.c.getLength(); }
   at(k, out) { return this.c.getPointAt(clamp(k, 0, 1), out); }
@@ -44,7 +34,7 @@ export function keyed(K, t, out) { const n = K.length; if (t <= K[0][0]) return 
 let seen = 0, out = null, asked = 0;
 const off = () => ss('rs_fvopen') === '0';
 // outside, got ready while the line-up's up: the file as soon as the mode's on (no F), then on to the chip as a match is made. Not there in time: they get the short one, from over the stand
-export function ahead(F) { if (off()) return; if (!F) { fetchOut(); aheadWarm(); return; } drop(); const me = ++asked; makeOut(F.g.renderer, F.g.scene, F.cam, () => me !== asked).then(o => { if (me === asked) out = o; else if (o) o.dispose(); }).catch(e => console.warn('outside', e)); }
+export function ahead(F) { if (off()) return; if (!F) { fetchOut(); return; } drop(); const me = ++asked; makeOut(F.g.renderer, F.g.scene, F.cam, () => me !== asked).then(o => { if (me === asked) out = o; else if (o) o.dispose(); }).catch(e => console.warn('outside', e)); }
 function drop() { asked++; const o = out; out = null; if (o) o.dispose(); }
 const ss = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
 // has this phone had the whole of it, this time out? (the next match gets the short one)
@@ -59,7 +49,7 @@ class Opening {
   constructor(F) {
     this.F = F; this.view = F.view; this.cam = F.cam; this.t = 0; this.w = 0; this.over = false; this.gone = false; this.tellT = 0; this.waitT = 0; this.brief = F.info_ && F.info_.brief !== undefined ? !!F.info_.brief : short(); if (!out) this.brief = true; this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); this.fov = 50; this.p0 = new THREE.Vector3(); this.l0 = new THREE.Vector3(); this.f0 = 50; this.cut = true;
     this.line = FLY.line || (FLY.line = new Line(FLY.path)); this.along = FLY.along || (FLY.along = run(FLY.speed, FLY.T));
-    this.W = new Warmup(F); this.crew = F.room ? F.folk() : []; this.plan(); this.W.thud = (...a) => this.thud(...a); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
+    this.W = new Warmup(F, FLY.T); this.crew = F.room ? F.folk() : []; this.i = -1; this.W.thud = (...a) => this.thud(...a); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
     this.dom(); this.offs = []; const on = (e, f) => { window.addEventListener(e, f, { capture: true, passive: true }); this.offs.push(() => window.removeEventListener(e, f, { capture: true })); };
     // (the tap that starts the match, or closes the line-up, isn't one to skip it)
     const t0 = performance.now(), mine = (e) => performance.now() - t0 > 350 && !document.body.classList.contains('paused') && !(e.target && e.target.closest && e.target.closest('button, a, input, #pause, #hud-corner, .icon-btn') && !e.target.closest('#fvo'));
@@ -78,18 +68,7 @@ class Opening {
 
   get tall() { return innerWidth / innerHeight < 0.8; }
   // (from the top again: the filming's, tools/fives/opening.mjs)
-  restart() { this.bring(''); if (out) { out.far = true; this.outside(); } this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.cut = true; for (const c of this.cuts) c.on = false; this.name.className = 'fvo-n'; this.W.restart(this.t); }
-  // who the cuts are of: two of them passing, two stretching, a keeper, the one with the ball in the air, two jogging; whoever's holding this phone is always one of them
-  plan() {
-    const F = this.F, W = this.W, w = W.who, me = F.me, names = (F.info_ && F.info_.names) || [], m = W.m.men, first = (L) => L.find(k => k === me) ?? L.find(k => names[k]) ?? L[0], K = first(w.keep), sh = w.shoot.find(k => k === me), pie = w.pie[0] === me, L = [['pass', first(w.pass)], ['ham', w.foot[0]], sh !== undefined ? ['shoot', sh] : ['keep', K], pie ? ['pie', me] : ['keepy', w.keepy[0]], ['jog', first(w.jog)]];
-    let t = FLY.T; this.cuts = L.map(([k, s]) => { const C = CUTS[k], c = { k, C, s, a: t, b: t + C.len }; t = c.b; return c; }); for (const c of this.cuts) { if (c.C.hit) W.cue(m[c.s].side, c.a + c.C.hit); if (c.k === 'jog') W.cueJog(c.a); if (c.k === 'pass') W.cuePass(c.a + 0.62, c.s); if (c.k === 'ham') W.cueBend(c.a); } this.T1 = t;
-  }
-  close(c) {
-    const C = c.C, W = this.W, q = W.m.men[c.s], b = this.view.bodies[c.s], u = this.t - c.a, kH = b && b.kH || 1, P = c.p || (c.p = { x: 0, z: 0, f: 0 }); if (c.k === 'jog' || !c.on) { P.x = q.x; P.z = q.z; P.f = q.face; }
-    if (!c.on) { c.on = true; this.cut = true; if (c.k === 'keep') { P.x = W.S[c.s].hx * 0.55; } const o = c.k === 'ham' ? (c.s === W.who.ham[0] ? W.who.foot[0] : W.who.ham[0]) : c.k === 'jog' ? W.who.jog.find(k => k !== c.s) : -1; c.side = 0; if (o >= 0) { const Q = W.m.men[o]; c.side = ((Q.x - q.x) * cos(P.f) - (Q.z - q.z) * sin(P.f)) < 0 ? -1 : 1; } this.plate(c.s); }
-    const s = sin(P.f), k = cos(P.f), D = C.drift, side = c.side || 1, put = (v, a, l, y) => v.set(P.x + s * a + k * l, y, P.z + k * a - s * l); put(this.p, C.at[0] + D[0] * u, (C.at[1] + D[1] * u) * side, C.at[2] + D[2] * u); put(this.l, C.see[0], C.see[1] * side, C.see[2] * 1.8 * (C.see[1] ? 1 : kH));
-    const d = this.p.distanceTo(this.l); this.fov = 2 * Math.atan(max(C.h, C.w / this.cam.aspect) / 2 / d) * 180 / PI;
-  }
+  restart() { this.bring(''); if (out) { out.far = true; this.outside(); } this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.cut = true; this.i = -1; this.name.className = 'fvo-n'; this.W.restart(this.t); }
   // what it sounds like: a crowd a few streets off and a tannoy, louder as we come over the roof; then the ball, near to; a thud of the drum as the teams are in their places
   hear(k) {
     const S = this.F.snd, t = this.t; if (!S) return; if (k) { S.play(k[0], null, k[1]); return; } const L = this.shot === 'last' ? 0.5 : this.shot === 'cuts' ? 0.55 : 0.1 + 0.2 * sm(t / 3) + 0.5 * sm((t - 3) / 1.6) - 0.2 * sm((t - 5.4) / 1.5); S.crowd(L);
@@ -108,8 +87,8 @@ class Opening {
   last(quick) { this.inside(); this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.hear(['drum', 0.5]); this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
   update(dt) {
     if (this.gone) return true; const F = this.F, v = this.view, place = F.cage; dt = min(dt, 0.1); this.t += dt;
-    if (this.shot === 'fly') { if (this.brief && this.t >= FLY.T - 1) { this.last(false); } else if (this.t >= FLY.T) { this.shot = 'cuts'; this.inside(); } else { this.fly(this.t); this.put(); this.W.step(dt, this); v.update(dt, this.W.m, -1); if (out) { out.step(this.t); if (!this.real) { out.men(this.W.m.men); if (this.t > FLY.REAL) this.bring('men'); } if (this.t > FLY.NEAR) { this.bring('late'); out.past(true); } else if (this.t > FLY.LANE) out.past(false); } } }
-    if (this.shot === 'cuts') { const c = this.cuts.find(q => this.t < q.b); if (!c) this.last(false); else { this.W.step(dt, this); this.close(c); this.put(); v.update(dt, this.W.m, -1); } }
+    if (this.shot === 'fly') { if (this.brief && this.t >= FLY.T - 1) { this.last(false); } else if (this.t >= FLY.T) { this.shot = 'cuts'; this.inside(); } else { this.fly(this.t); this.put(); this.W.step(dt, this.t); v.update(dt, this.W.m, -1); if (out) { out.step(this.t); if (!this.real) { out.men(this.W.m.men); if (this.t > FLY.REAL) this.bring('men'); } if (this.t > FLY.NEAR) { this.bring('late'); out.past(true); } else if (this.t > FLY.LANE) out.past(false); } } }
+    if (this.shot === 'cuts') { const i = this.W.shotAt(this.t); if (i < 0) this.last(false); else { this.W.step(dt, this.t); if (i !== this.i) { this.i = i; this.cut = true; this.plate(this.W.shots[i].slot); } this.W.look(i, this.t, this.tall, this); this.put(); v.update(dt, this.W.m, -1); } }
     if (this.shot === 'last') {
       if (this.w === 0) { v.update(0.001, F.match, F.me); v.cam.first = true; } v.update(dt, F.match, F.me); const c = v.cam;
       // (low down behind the ball on its spot, the way they'll be going, then up and back)
