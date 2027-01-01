@@ -26,11 +26,11 @@ const HERE = 1, CROUCH = 2, SPRINT = 4, DEFUSE = 8, PLANT = 16;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const turn = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _up = new THREE.Vector3(0, 1, 0), _ray = new THREE.Ray();
+const _pin = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _up = new THREE.Vector3(0, 1, 0), _ray = new THREE.Ray();
 
 export const FILM_CSS = `
 #sd-film { position: fixed; inset: 0; z-index: 70; display: none; font-family: var(--g-hd); color: #fff; touch-action: none; cursor: pointer; --c: #f0b440; }
-#sd-film.on { display: block; } body.paused #sd-film { display: none; }
+#sd-film.on { display: block; } #sd-film::before { content: ''; position: absolute; inset: 0; background: #060a22; opacity: 0; pointer-events: none; animation: sdfilmo .42s linear; } @keyframes sdfilmo { 0%, 55% { opacity: 1; } 100% { opacity: 0; } } body.paused #sd-film { display: none; }
 #sd-film .t, #sd-film .b { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, #060a22, #0d1430); display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
 #sd-film .t { top: 0; height: calc(14vh + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0; border-bottom: 4px solid var(--c); animation: sdfilmt .22s ease-out; }
 #sd-film .b { bottom: 0; height: calc(16vh + env(safe-area-inset-bottom)); padding: 0 max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left)); border-top: 4px solid var(--c); gap: 12px; animation: sdfilmb .22s ease-out; }
@@ -168,8 +168,11 @@ export class SndReplay {
         const p = r.piv.clone().sub(eye).add({ x: 0, y: -0.35, z: 0 }), a = _v.copy(look).sub(eye).normalize(), b = r.piv.sub(eye).add({ x: 0, y: -0.25, z: 0 }).normalize(), L = 0.24; a.lerp(b, L).normalize(); look.copy(eye).addScaledVector(a, 5);
         // (never drawn in so far that whoever did it drops off the bottom: a wall at their back puts the eye right behind their head)
         const on = p.dot(a), dn = -(p.y - on * a.y) / Math.max(0.05, Math.hypot(a.x, a.z)); if (on > 0.05 && dn > 0) fov = Math.max(fov, Math.min(62, 2 * Math.atan(dn / on / 0.95) * 180 / Math.PI)); } }
-    else { const k = (F.t - F.t0) / (F.t1 - F.t0), pull = F.kind === 'boom' ? 1 : 1 - 0.14 * smooth(k), a = S.a + (F.kind === 'boom' ? 0 : (k - 0.5) * 0.3), h = S.r * pull; eye.set(S.at.x + Math.sin(a) * h, S.at.y + S.up, S.at.z + Math.cos(a) * h); eye.lerpVectors(S.at, eye, this.clear(S.at, eye));
-      if (F.kind === 'wiped') this.vAt(F, t, look); else look.copy(S.at).add({ x: 0, y: F.kind === 'boom' ? 0.7 * smooth((F.t - F.tk) / 0.3) : -0.1, z: 0 }); fov = F.kind === 'boom' ? 62 : 54; }
+    else { const k = (F.t - F.t0) / (F.t1 - F.t0), w = F.kind === 'wiped', dn = w ? smooth((F.t - F.tk) / 0.7) : 0, pull = F.kind === 'boom' ? 1 : 1 - 0.14 * smooth(k) + 0.3 * dn, a = S.a + (F.kind === 'boom' ? 0 : (k - 0.5) * 0.3), h = S.r * pull, at = _pin.copy(S.at);
+      // (they come down towards the camera: it gives ground as they do, so they don't slide out under it, and whoever did it stays in at the top)
+      if (w) { this.vAt(F, t, look); at.x += (look.x - at.x) * dn; at.z += (look.z - at.z) * dn; }
+      eye.set(at.x + Math.sin(a) * h, at.y + S.up + 0.25 * dn, at.z + Math.cos(a) * h); eye.lerpVectors(at, eye, this.clear(at, eye));
+      if (w) { const K = this.at(F.e.by, Math.min(t, F.tk - 0.02)); if (K) look.lerp(_v.set(K.x, K.y - 0.6, K.z), dn * 0.16); } else look.copy(S.at).add({ x: 0, y: F.kind === 'boom' ? 0.7 * smooth((F.t - F.tk) / 0.3) : -0.1, z: 0 }); fov = F.kind === 'boom' ? 62 : 54; }
     cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(look); if (F.kick > 0) { F.kick = Math.max(0, F.kick - dt * 2.2); const z = F.kick * F.kick * 0.03; cam.rotateX((Math.random() - 0.5) * z); cam.rotateY((Math.random() - 0.5) * z); }
     cam.aspect = s.g.camera.aspect; cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.cam = cam;
   }
