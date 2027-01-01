@@ -136,7 +136,8 @@ function follow(rag, A, P, dt) { const { T, T0, D, x, v, sp } = P, fr = rag.fram
       else { for (let c = n; c < h; c++) D[c] = Je[c]; sp[j] = far / dt; }
       if (left > 0) P.late = true; } if (P.late) { within(3, -LIM.elbow * DEG, -3 * DEG, D, P); within(7, -A.fore, A.fore, D, P); within(9, -LIM.little * DEG, LIM.thumb * DEG, D, P); within(11, -LIM.back * DEG, LIM.fwd * DEG, D, P); } T0.set(T); }
   else if (rolledAs(T, rollIn(T0)), P.late) for (let c = 0; c < 12; c++) D[c] = T[c] + x[c];      // (the same picture again)
-  if (P.late) fromJoints(A, D, A.q); return P.late; }
+  // (and its shoulder's never rolled past what it does wherever it is on the way, which is different from one way up to another)
+  if (P.late) { fromJoints(A, D, A.q); if (lies(A)) { shoulder(A); const o = N.eRoll; if (o > 0.5 * DEG && N.up < 2.4) { const a = clamp(N.roll > 0 ? -o : o, -1.2, 1.2); for (let c = 0; c < 3; c++) { D[c] += OUT[c] * a; x[c] = D[c] - T[c]; } fromJoints(A, D, A.q); } } } return P.late; }
 
 // ================================================================ 3. NEVER IN THEIR OWN BODY (the owner: "should not happen when drinking or at all")
 // Whatever a movement asks for, the last word on where an arm's drawn: an elbow, a forearm, a wrist, a palm, the knuckles and what's held that are inside
@@ -185,9 +186,11 @@ function keepOut(rag, A, P, dt) { const B = bodyOf(rag); if (!B) return false; c
     reset(A, H); } return moved; }
 // a point turned about a line through the shoulder
 function about(o, a, b, c, t) { const k = cos(t), h = sin(t), x = o[0], y = o[1], z = o[2], d = (x * a + y * b + z * c) * (1 - k); o[0] = x * k + (b * z - c * y) * h + a * d; o[1] = y * k + (c * x - a * z) * h + b * d; o[2] = z * k + (a * y - b * x) * h + c * d; }
+// (the way its upper arm, its forearm and the inside of its elbow lie, in N: js/joints.js)
+function lies(A) { upper(A, T3); rot(A.q, 0, T3, D3); N.ux = D3[0]; N.uy = D3[1]; N.uz = D3[2]; fore(A, T3); rot(A.q, 4, T3, D3); N.fx = D3[0]; N.fy = D3[1]; N.fz = D3[2]; N.cb = N.ux * N.fx + N.uy * N.fy + N.uz * N.fz; const x = N.fx - N.cb * N.ux, y = N.fy - N.cb * N.uy, z = N.fz - N.cb * N.uz, l = sqrt(x * x + y * y + z * z); N.sb = l; if (l < 0.05) return false;
+  N.cx = x / l; N.cy = y / l; N.cz = z / l; return true; }
 // how far past what a wrist or a forearm does that arm is, with the hand turned as Hq has it
-function strain(A) { upper(A, T3); rot(A.q, 0, T3, D3); N.ux = D3[0]; N.uy = D3[1]; N.uz = D3[2]; fore(A, T3); rot(A.q, 4, T3, D3); N.fx = D3[0]; N.fy = D3[1]; N.fz = D3[2]; N.cb = N.ux * N.fx + N.uy * N.fy + N.uz * N.fz; const x = N.fx - N.cb * N.ux, y = N.fy - N.cb * N.uy, z = N.fz - N.cb * N.uz, l = sqrt(x * x + y * y + z * z); N.sb = l; if (l < 0.05) return -9;
-  N.cx = x / l; N.cy = y / l; N.cz = z / l; handAxes(); hand(A, 2); return max(N.sd - LIM.thumb * DEG, -N.sd - LIM.little * DEG, N.bd - LIM.fwd * DEG, -N.bd - LIM.back * DEG, abs(N.ro) - A.fore); }
+function strain(A) { if (!lies(A)) return -9; handAxes(); hand(A, 2); return max(N.sd - LIM.thumb * DEG, -N.sd - LIM.little * DEG, N.bd - LIM.fwd * DEG, -N.bd - LIM.back * DEG, abs(N.ro) - A.fore); }
 // the upper arm turned by the least it takes to have its elbow at O3, and rolled so the elbow's still a hinge with the wrist at X3; the forearm with it, as it lay on the upper
 // arm, only bent more or less. An empty hand goes with its forearm; one with something in it (`held` of it) stays as it's turned, or as near as its wrist lets it.
 // (as the arm came: F0 the way the forearm pointed and R0 how it was turned, on the upper arm; H0 the hand on the forearm; H1 the hand in the chest's frame)
