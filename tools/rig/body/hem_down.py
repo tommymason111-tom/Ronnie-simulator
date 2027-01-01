@@ -1,0 +1,12 @@
+# A man's trunks let down all round: hem.py <in.glb> <out.glb> <how much, metres>. The faces from the hem down that far take the trunks' own colour in his picture
+import sys, io, json, struct, numpy as np
+from PIL import Image, ImageDraw
+src, out, more = sys.argv[1], sys.argv[2], float(sys.argv[3]); b = open(src, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = bytearray(b[20 + n + 8:])
+def acc(i):
+    a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; t = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a['componentType']]; c = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+    return np.frombuffer(bytes(B), t, a['count'] * c, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, c)
+p = j['meshes'][0]['primitives'][0]; P, U, F = acc(p['attributes']['POSITION']), acc(p['attributes']['TEXCOORD_0']), acc(p['indices']).reshape(-1, 3); mt = j['materials'][p['material']]['pbrMetallicRoughness']['baseColorTexture']['index']; im = j['textures'][mt]['source']; vi = j['images'][im]['bufferView']; v = j['bufferViews'][vi]
+pic = Image.open(io.BytesIO(bytes(B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]))).convert('RGB'); A = np.asarray(pic).astype(int); W, H = pic.size; C = P[F].mean(1); uv = U[F].mean(1); y0, y1 = P[:, 1].min(), P[:, 1].max(); h = (C[:, 1] - y0) / (y1 - y0); col = A[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1)]
+mid = np.abs(C[:, 0] - np.median(C[:, 0])) < .22 * (y1 - y0) / 1.8; mid &= np.abs(C[:, 0]) < .2; navy = (col[:, 2] >= col[:, 0]) & (col.sum(1) < 260) & (h > .36) & (h < .6) & mid; hem = np.percentile(C[navy, 1], .5); tone = np.median(col[navy], 0).astype(int); take = mid & (C[:, 1] > hem - more) & (C[:, 1] < hem + .02) & (h < .6); print('hem', round(float(hem - y0), 3), 'tone', tone, 'faces', int(take.sum()))
+d = ImageDraw.Draw(pic); [(d.polygon([tuple(q) for q in t], fill=tuple(int(x) for x in tone), outline=tuple(int(x) for x in tone))) for t in (U[F[take]] * [W, H])]
+o = io.BytesIO(); pic.save(o, 'JPEG', quality=93); d = o.getvalue(); d += b'\0' * (-len(d) % 4); v['byteOffset'] = len(B); v['byteLength'] = len(d); B += d; j['buffers'][0]['byteLength'] = len(B); J = json.dumps(j, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4); open(out, 'wb').write(struct.pack('<III', 0x46546c67, 2, 12 + 8 + len(J) + 8 + len(B)) + struct.pack('<II', len(J), 0x4e4f534a) + J + struct.pack('<II', len(B), 0x4e4942) + bytes(B))
