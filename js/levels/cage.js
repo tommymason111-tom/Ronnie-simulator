@@ -22,7 +22,7 @@ import { LAWN } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 
-const MADE = 'b3eed6b836';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = 'd4400314ca';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -95,7 +95,7 @@ const SH = {
     vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vX = vec4(aX.x, mix(aX.y, aX.w, uHi.x), aX.z, dot(aL * aL, uF)); vec3 n = aN.xyz / 127.0; vN = mat3(modelMatrix) * n; vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
   // every parked car of one sort: one shape, each where and whichever way it was left, in its own paint (aT); what light there is there from the land's own picture
   cars: [`attribute vec2 aU; attribute vec4 aC, aN, aT; attribute vec3 aA; uniform sampler2D uGL; uniform vec2 uHi; varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM;
-  void main() { float s = sin(aA.z), c = cos(aA.z); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz, n = aN.xyz / 127.0; vec4 w = vec4(p.x * c + p.z * s + aA.x, p.y, p.z * c - p.x * s + aA.y, 1.0); vec4 l = texture2D(uGL, (aA.xy - LAND0) / LANDS); vU = aU; vC = vec4(aC.rgb * aC.rgb * (abs(aN.w - 8.0) < 0.5 ? aT.rgb * aT.rgb : vec3(1.0)), 0.0); vX = vec4(0.72 + 0.28 * smoothstep(0.2, 1.1, p.y), max(aT.a, uHi.x), 0.0, l.b * l.b); if (p.y < 0.5) vX.x *= 0.55 + 0.9 * p.y; vN = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
+  void main() { float s = sin(aA.z), c = cos(aA.z); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz, n = aN.xyz / 127.0; vec4 w = vec4(p.x * c + p.z * s + aA.x, p.y, p.z * c - p.x * s + aA.y, 1.0); if (aT.r + aT.g + aT.b == 0.0) w.y = -60.0; vec4 l = texture2D(uGL, (aA.xy - LAND0) / LANDS); vU = aU; vC = vec4(aC.rgb * aC.rgb * (abs(aN.w - 8.0) < 0.5 ? aT.rgb * aT.rgb : vec3(1.0)), 0.0); vX = vec4(0.72 + 0.28 * smoothstep(0.2, 1.1, p.y), max(aT.a, uHi.x), 0.0, l.b * l.b); if (p.y < 0.5) vX.x *= 0.55 + 0.9 * p.y; vN = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
 
   // a tuft of grass: five blades, each tuft where it is, turned and as tall as it is (aG), in the ground's own green and light (js/levels/outside.js: only there in the opening)
   tuft: [`attribute vec4 aG; attribute float aH; uniform float uT; uniform vec2 uHi; uniform sampler2D uSunMap; varying vec3 vC; ${LAMPED}
@@ -280,6 +280,9 @@ export async function buildCage(scene) {
   cage.mood({}); cage.gate(0); cage.score(0, 0, 0); return room;
 }
 
+// (for a file drawn with this place's light and sky: js/levels/motors.js)
+export const BITS = { NOISE, LIT, LAMPED, SUNNY, OUT, add(k, v) { SH[k] = v; } };
+
 // ---------------------------------------------------------------- while it's on
 function update(dt) {
   if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < FAR) { c.far = FAR; c.updateProjectionMatrix(); }
@@ -298,6 +301,15 @@ function shapes(men) {
     const L = p.who && p.who.list; if (L) for (let n = 0; n < L.length && n < LIMBS; n++) { const { def: d, body: b } = L[n], h = d.half, r = d.sphere || (h ? (h[0] + h[2]) / 2 : 0.07); _q.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); for (const k of [0, 1]) { _a.copy(k ? d.b : d.a).sub(d.center).applyQuaternion(_q); end(b.position.x + _a.x, b.position.y + _a.y, b.position.z + _a.z, r, k); } } else for (const [x, y, z, r, a, c, e] of PLAIN) { end(p.x + x, y, p.z + z, r, 0); end(p.x + a, c, p.z + e, r, 1); }
     v.set(p.x, p.z, top, Math.min(2.4, wide)); }
   const B = U.uBall.value, o = MEN * LIMBS * 8; C[o] = C[o + 4] = B.x; C[o + 1] = B.y; C[o + 5] = B.y + 0.001; C[o + 2] = C[o + 6] = B.z; C[o + 3] = 0.11; M[MEN].set(B.x, B.z, B.y + 0.12, 0.14); cap.needsUpdate = true;
+}
+
+export async function caughtUp(renderer) {
+  const gl = renderer.getContext(); if (gl.fenceSync) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), T0 = performance.now(); gl.flush(); while (f && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - T0 < 3000) await new Promise(r => setTimeout(r, 4)); if (f) gl.deleteSync(f); }      // (the chip gets through all of that on its own time, or the first thing drawn stops the page till it has)
+}
+// what's been asked for, made: waited for gently (the chip gets through it on its own time, and nobody's first draw stops the page for it)
+export async function built(renderer, meshes) {
+  const L0 = performance.now(), P = () => meshes.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - L0 < 4000) await new Promise(r => setTimeout(r, 4));      // (made on the browser's own threads, where it can)
+  await caughtUp(renderer);
 }
 
 export const cage = {
@@ -333,8 +345,7 @@ export const cage = {
   async warm(renderer, scene, camera) {
     if (off() || S.scene !== scene) return steps; const { U, meshes } = S; for (const k of ['uAtlas', 'uLeaf', 'uAstro', 'uTurf', 'uSunMap', 'uLA', 'uLB', 'uGL', 'uCap', 'uDots']) { await breath(); step('send ' + k, () => renderer.initTexture(U[k].value)); }
     for (const m of meshes) { await breath(); step('ask ' + m.name, () => renderer.compile(m, camera, scene)); }
-    const L0 = performance.now(), P = () => meshes.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - L0 < 4000) await new Promise(r => setTimeout(r, 4));      // (made on the browser's own threads, where it can)
-    { const gl = renderer.getContext(); if (gl.fenceSync) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), T0 = performance.now(); gl.flush(); while (f && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - T0 < 3000) await new Promise(r => setTimeout(r, 4)); if (f) gl.deleteSync(f); } }      // (the chip gets through all of that on its own time, or the first thing drawn stops the page till it has)
+    await built(renderer, meshes);
     const small = meshes.slice().sort((x, y) => (x.name === 'cage glow' ? -1 : 0) - (y.name === 'cage glow' ? -1 : 0));      // (the first thing drawn pays for the chip waking up: a small one)
     for (const m of small) { await breath(); const t = performance.now(); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); steps.push({ k: 'draw ' + m.name, ms: +(performance.now() - t).toFixed(1) }); }
     return steps;
