@@ -283,18 +283,18 @@ function pittaLeaf(sz, inBite) {
   return out;
 }
 function kebabParts(bites) {
-  const p = [], R = K.rnd(7), inBite = (x, y) => { for (let b = 0; b < bites; b++) { const cx = [0.0, -0.035, 0.03][b], cy = 0.07 - b * 0.02; if ((x - cx) ** 2 / 0.04 ** 2 + (y - cy) ** 2 / 0.035 ** 2 < 1) return true; } return false; };
+  const p = [], R = K.rnd(7), inBite = (x, y) => { for (let b = 0; b < bites; b++) { const cx = [0.0, -0.035, 0.03][b], cy = 0.07 - b * 0.02; const u = (x - cx) / 0.04; if (Math.abs(u) < 1 && y > cy - 0.035 * Math.sqrt(1 - u * u)) return true; } return false; };      // (a bite comes off the top: what was over it's eaten too, nothing left in the air)
   // the pitta: two soft curved leaves (front and back), joined round the bottom, open at the top with a torn edge;
   // golden, toasted darker in patches with a few scorch spots; the soft white inside where it's open
   for (const sz of [-1, 1]) p.push(...pittaLeaf(sz, inBite));
   p.push(K.part(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 12, 1, false, Math.PI / 2, Math.PI), KEB.pitta, [0, -0.06, 0], [0, 0, Math.PI / 2], [1, 1, 1]));
   // the meat: thin curled slices packed in and sticking out the top
-  for (let i = 0; i < 26; i++) { const x = -0.055 + R() * 0.11, y = 0.0 + R() * 0.075, z = (R() - 0.5) * 0.03; if (inBite(x, y)) continue;
-    p.push(K.part(new THREE.CylinderGeometry(0.014 + R() * 0.006, 0.014, 0.003, 8, 1, false, 0, Math.PI * (0.8 + R() * 0.6)), KEB.meat[i % 4], [x, y, z], [R() * 1.2, R() * 3, 1.2 + R() * 0.8])); }
+  for (let i = 0; i < 26; i++) { const x = -0.055 + R() * 0.11, y = 0.0 + R() * 0.075, z = (R() - 0.5) * 0.03, [a, b, c, d, e] = [R(), R(), R(), R(), R()]; if (inBite(x, y)) continue;      // (every roll made before it's left out: what's left stays put from one bite to the next)
+    p.push(K.part(new THREE.CylinderGeometry(0.014 + a * 0.006, 0.014, 0.003, 8, 1, false, 0, Math.PI * (0.8 + b * 0.6)), KEB.meat[i % 4], [x, y, z], [c * 1.2, d * 3, 1.2 + e * 0.8])); }
   // salad: shredded lettuce, tomato half-moons, red onion rings
-  for (let i = 0; i < 14; i++) { const x = -0.055 + R() * 0.11, y = 0.035 + R() * 0.05; if (inBite(x, y)) continue; p.push(K.part(new THREE.BoxGeometry(0.004, 0.03, 0.002), KEB.lettuce[i % 3], [x, y, (R() - 0.5) * 0.03], [R() - 0.5, R(), R() - 0.5])); }
-  for (let i = 0; i < 4; i++) { const x = -0.045 + i * 0.03, y = 0.055 + R() * 0.02; if (inBite(x, y)) continue; p.push(K.part(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 10, 1, false, 0, Math.PI), KEB.tom, [x, y, (R() - 0.5) * 0.02], [Math.PI / 2, 0, R() * 0.6 - 0.3])); }
-  for (let i = 0; i < 4; i++) { const x = -0.05 + i * 0.033, y = 0.065 + R() * 0.015; if (inBite(x, y)) continue; p.push(K.part(new THREE.TorusGeometry(0.009, 0.0018, 4, 12), KEB.onion, [x, y, (R() - 0.5) * 0.02], [R() * 3, R() * 3, 0])); }
+  for (let i = 0; i < 14; i++) { const x = -0.055 + R() * 0.11, y = 0.035 + R() * 0.05, [a, b, c, d] = [R(), R(), R(), R()]; if (inBite(x, y)) continue; p.push(K.part(new THREE.BoxGeometry(0.004, 0.03, 0.002), KEB.lettuce[i % 3], [x, y, (a - 0.5) * 0.03], [b - 0.5, c, d - 0.5])); }
+  for (let i = 0; i < 4; i++) { const x = -0.045 + i * 0.03, y = 0.055 + R() * 0.02, [a, b] = [R(), R()]; if (inBite(x, y)) continue; p.push(K.part(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 10, 1, false, 0, Math.PI), KEB.tom, [x, y, (a - 0.5) * 0.02], [Math.PI / 2, 0, b * 0.6 - 0.3])); }
+  for (let i = 0; i < 4; i++) { const x = -0.05 + i * 0.033, y = 0.065 + R() * 0.015, [a, b, c] = [R(), R(), R()]; if (inBite(x, y)) continue; p.push(K.part(new THREE.TorusGeometry(0.009, 0.0018, 4, 12), KEB.onion, [x, y, (a - 0.5) * 0.02], [b * 3, c * 3, 0])); }
   // the sauces: chilli and garlic zig-zagging over the top
   for (const [col, off] of [[KEB.chilli, 0], [KEB.garlic, 0.012]]) { const pts = []; for (let i = 0; i <= 8; i++) { const x = -0.055 + i * 0.0137; pts.push(new THREE.Vector3(x, 0.083 - (i % 2) * 0.008 + off * 0.3, (i % 2 ? 0.012 : -0.012) + off - 0.006)); }
     const segs = []; let cur = []; for (const q of pts) { if (inBite(q.x, q.y - 0.005)) { if (cur.length > 1) segs.push(cur); cur = []; } else cur.push(q); } if (cur.length > 1) segs.push(cur);
