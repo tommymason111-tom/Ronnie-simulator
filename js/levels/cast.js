@@ -15,8 +15,11 @@ const { min, floor, abs, sin, pow } = Math, fr = (x) => x - floor(x);
 // Now: js/fives/real.js, with the people js/fives/folk.js has. A new one's a line here
 // drawn.crowd(stands, from where, zoom, the camera's numbers, camera): the same for the crowd that only stands there (stands.js). true: somebody's changed over. drawn.cheer: a goal, a near thing
 export const drawn = { by: null, can: null, crowd: null, cheer: null, hand: null };      // (drawn.hand(where, who, v): a real one's hand, for a lead. Left as it is if they aren't)
-const ALL = ['fan', 'cafe', 'steward', 'manager', 'sub', 'skater', 'learner'];
-export const BODIES = [{ name: 'gaz', sex: 'm', age: [15, 90], jobs: ALL }, { name: 'deb', sex: 'f', age: [15, 90], jobs: ALL }];
+// jobs: what they're dressed for (a fan is anybody). own: their clothes stay the colours they were made in. any: whichever the list had them down as, the job's what matters
+const ANY = ['fan', 'cafe'], YOUNG = ['fan', 'cafe', 'skater'];
+export const BODIES = [{ name: 'gaz', sex: 'm', age: [28, 62], jobs: ['fan'] }, { name: 'deb', sex: 'f', age: [24, 56], jobs: ['fan'] }, { name: 'alf', sex: 'm', age: [56, 90], jobs: ['fan'] }, { name: 'mo', sex: 'f', age: [46, 90], jobs: ANY },
+  { name: 'baz', sex: 'm', age: [38, 75], jobs: ['fan', 'manager', 'steward'], any: 1 }, { name: 'col', sex: 'm', age: [15, 48], jobs: ['fan', 'cafe', 'manager', 'skater'], any: 1 }, { name: 'ty', sex: 'm', age: [15, 34], jobs: ['sub'], own: 1, any: 1 }, { name: 'jin', sex: 'm', age: [15, 34], jobs: ['sub'], own: 1, any: 1 }, { name: 'pri', sex: 'f', age: [15, 90], jobs: ['steward'], own: 1, any: 1 },
+  { name: 'dan', sex: 'm', age: [15, 50], jobs: YOUNG }, { name: 'kaz', sex: 'f', age: [13, 30], jobs: YOUNG }, { name: 'mick', sex: 'm', age: [40, 72], jobs: ANY }, { name: 'han', sex: 'f', age: [15, 44], jobs: YOUNG }, { name: 'alfie', sex: 'm', age: [3, 13], jobs: YOUNG }, { name: 'bea', sex: 'f', age: [3, 10], jobs: ['fan'] }];
 
 // ---------------------------------------------------------------- the movements, by name. [kind, what it is]   kind: loop (goes round), once (from start to end, then back to whatever they were stood in)
 // THE WHOLE BODY (mv)
@@ -47,9 +50,10 @@ export function cast(W) {
   // (nobody's in the same coat as whoever they're stood with)
   const by = (q, o) => o !== q && Math.hypot(W.P[o.n].x0 - W.P[q.n].x0, W.P[o.n].z0 - W.P[q.n].z0) < 2.5; for (const q of L) if (q.job === 'fan') for (let i = 0; i < 14 && L.some(o => o.n < q.n && by(q, o) && o.top === q.top && (q.top !== 'team' || o.team === q.team)); i++) q.top = TOPS[(Math.max(0, TOPS.indexOf(q.top)) + 5) % 14];
   // whose body: the ones it'd suit, whichever's been used least close by, so nobody's stood next to themselves
-  for (const q of L) { const p = W.P[q.n]; let best = 1e9; BODIES.forEach((b, i) => { if (b.sex !== q.sex && !q.kid || q.age < b.age[0] || q.age > b.age[1] || !(b.jobs || ['fan']).includes(q.job)) return; let s = fr(q.id * 53.1 + i * 0.37) * 0.5; for (const o of L) if (o.n < q.n && o.body === i) s += 0.2 + 12 / (1 + Math.hypot(W.P[o.n].x0 - p.x0, W.P[o.n].z0 - p.z0)); if (s < best) { best = s; q.body = i; } }); }
+  for (const q of L) { const p = W.P[q.n]; let best = 1e9; BODIES.forEach((b, i) => { if (!suits(b, q)) return; let s = fr(q.id * 53.1 + i * 0.37) * 0.5; for (const o of L) if (o.n < q.n && o.body === i) s += 0.2 + 12 / (1 + Math.hypot(W.P[o.n].x0 - p.x0, W.P[o.n].z0 - p.z0)); if (s < best) { best = s; q.body = i; } }); }
   return L;
 }
+export const suits = (b, q) => !(b.sex !== q.sex && !q.kid && !(b.any && q.job !== 'fan') || !!q.kid !== (b.age[1] < 14) || q.age < b.age[0] || q.age > b.age[1] || !(b.jobs || ['fan']).includes(q.job));
 export const wears = (q, mv, arms) => { const b = BODIES[q.body]; return !!b && (mv !== 'own' || !b.moves) && (!b.moves || b.moves.includes(mv) && (!arms || b.moves.includes(arms))); };
 
 // ---------------------------------------------------------------- what they're at. The scripts say where a hand goes by name (outplay.js H): that name's the movement

@@ -43,7 +43,7 @@ def mix(base, p):
     def add(name, w):
         if abs(w) < 1e-4: return
         i, d = target(name); V[i] += d * w
-    G = {'male': p['gender'], 'female': 1 - p['gender']}; old = max(0., p['age'] * 2 - 1); A = {'young': 1 - old, 'old': old}
+    G = {'male': p['gender'], 'female': 1 - p['gender']}; old = max(0., p['age'] * 2 - 1); kid = max(0., (.5 - p['age']) / .3125); A = {'child': kid, 'young': 1 - old - kid, 'old': old}      # (a child: .19 is about ten)
     M, W, H, PR = three(p['muscle']), three(p['weight']), three(p['height']), three(p.get('prop', 0.5)); s = sum(p['race'].values())
     for g, a in itertools.product(G, A):
         ga = G[g] * A[a]
