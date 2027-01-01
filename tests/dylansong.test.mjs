@@ -28,7 +28,7 @@ export default async function () {
       RS.mp.emoteCool = 0; RS.mp.emote('airguitar');
       const T = RS.THREE; out.micMax = 0; out.micMin = 9;
       const step = () => { RS.sim(1 / 30, 1 / 30); clock += 1 / 30; const mic = em.props && em.props.mic;      // (the mic's grille (userData.head), from his lips: it was 20cm off, leaning away from him; now in his hand, 4-9 cm off)
-        if (mic && clock > 0.5 && clock < 12.3) { const r = sb.c.rag, hp = r.parts.head.body.position, q = new T.Quaternion(); r.partQuat('head', q); mic.updateMatrixWorld(true);
+        if (mic && clock > 0.5 && clock < 12.3) { const r = sb.c.rag, fk = out.fk || Object.defineProperty(out, 'fk', { value: r.defs.map(() => ({ p: new T.Vector3(), q: new T.Quaternion() })) }).fk; r.computeFK(fk); const { p: hp, q } = fk[r.defs.indexOf(r.parts.head.def)]; mic.updateMatrixWorld(true);      // (his lips as drawn, as tests/lib/emotekit.mjs: the physics carries his head's body on past them by its speed, 3cm as he's thrown back for the big one)
           const mouth = new T.Vector3(0, -0.06 * em.kH, 0.10 * em.kH).applyQuaternion(q).add(new T.Vector3(hp.x, hp.y, hp.z)); const d = mouth.distanceTo(mic.localToWorld((mic.userData.head || new T.Vector3(0, 1.488, 0.04)).clone())); out.micMax = Math.max(out.micMax, d); out.micMin = Math.min(out.micMin, d); } };
       for (let i = 0; i < 30 * 6.5 && em.active; i++) step();
       out.midLine = (em.id === 'airguitar') ? 'ok' : 'gone'; if (window.__shot) window.__shot();

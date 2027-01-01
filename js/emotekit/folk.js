@@ -203,9 +203,9 @@ function bodyGeometry(sp) {
     B.blob('sole', 4, 16, (d) => V(cx + d.x * fw * 0.56 * (d.z > 0.45 ? 1 - (d.z - 0.45) * 0.55 : 1), (d.y + 1) / 2 * s(0.026), -back - s(0.006) + (d.z + 1) / 2 * (fl + s(0.014))), [[BI['foot' + S], 1]]);
   }
   // ---- a skirt: flared from the waistband over the tops of the legs
-  if (bot.kind === 'skirt') { const R = [], len = s(kid ? 0.2 : 0.34);
-    for (let i = 0; i <= 5; i++) { const f = i / 5, y = beltY - f * len, r = torsoRing(Math.max(0.02, fOf(y)), 0); R.push({ ...r, c: V(0, y, 0), rx: lerp(r.rx + 0.006, r.rx * 1.4 + 0.02, f), rz: lerp(r.rz + 0.006, r.rz * 1.45 + 0.02, f), bw: [[BI.hips, 1]], v: f }); }
-    B.loft('bottom', R, NT, TU); B.loft('bottom', [R[5], { ...R[5], rx: R[5].rx - 0.004, rz: R[5].rz - 0.004 }], NT, TU); }
+  if (bot.kind === 'skirt') { const R = [], len = s(bot.long || (kid ? 0.2 : 0.34)), of = bot.dress ? 'top' : 'bottom';      // (dress: the same cloth as her top)
+    for (let i = 0; i <= 5; i++) { const f = i / 5, y = beltY - f * len, r = torsoRing(Math.max(0.02, fOf(y)), 0); R.push({ ...r, c: V(0, y, 0), rx: lerp(r.rx + 0.006, r.rx * (bot.dress ? 1.55 : 1.4) + 0.02, f), rz: lerp(r.rz + 0.006, r.rz * (bot.dress ? 1.95 : 1.45) + 0.02, f), bw: [[BI.hips, 1]], v: f }); }
+    B.loft(of, [{ ...R[5], rx: R[5].rx - 0.012, rz: R[5].rz - 0.012, c: V(0, R[5].c.y + 0.012, 0) }, ...R.reverse()], NT, TU); }      // (from the hem up, as the rest of them is: from the waist down it was drawn inside out)
   hairGeometry(B, sp, HC, hr, headPt, s, kid);
   if (sp.hat) hatGeometry(B, sp, HC, hr, s);
   return B.geometry();
