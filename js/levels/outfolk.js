@@ -9,7 +9,7 @@ import { people, fill, things, rained, N, M, THINGS } from './outplay.js';
 // (and the people seen all match long, js/levels/sideplay.js, are drawn by the same: makeSide below)
 import { sides, fillSide, say, taken } from './sideplay.js';
 // the lamp posts' light, and what comes out of the windows: the ground's own sum of it (cage.street), or none
-const street = (f, u) => ({ fragmentShader: f.replace('LAMPS', cage.street ? cage.street.glsl : 'float lamped(vec3 p, vec3 n) { return 0.0; }'), uniforms: cage.street && f.includes('LAMPS') ? { ...u, ...cage.street.uniforms } : f.includes('LAMPS') ? { ...u, uStr: { value: new THREE.Vector3() } } : u });
+const street = (f, u) => ({ fragmentShader: f.replace('LAMPS', cage.street ? cage.street.glsl : 'float lamped(vec3 p, vec3 n) { return 0.0; } vec4 haze(vec3 p) { return vec4(0.0); }'), uniforms: cage.street && f.includes('LAMPS') ? { ...u, ...cage.street.uniforms } : f.includes('LAMPS') ? { ...u, uStr: { value: new THREE.Vector3() } } : u });
 const R = N + 8;      // (each one's numbers as the chip gets them: outplay.js's, then who they are, cast.js looks())
 const { sin, cos, PI, max, min, hypot } = Math;
 
@@ -101,7 +101,7 @@ const FOLK = [`varying vec3 vW; attribute vec3 aN; attribute vec2 aK; attribute 
     if (k > 1.5 && k < 2.5 && vQ.y < 0.5) { ao = mix(0.72, 1.0, smoothstep(-0.1, 0.1, l.y)); if (l.z > 0.0 && vQ.w > 0.3) c = mix(c, c * 0.35 + 0.02, 1.0 - smoothstep(0.003, 0.006, abs(l.x))); c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.012, abs(l.y + 0.06))); if (vQ.z > 0.5) { c = vec3(0.6, 0.78, 0.05); float b = step(abs(l.y - 0.06), 0.025) + step(abs(l.y - 0.2), 0.025) + step(abs(abs(l.x) - 0.1), 0.02) * step(0.2, l.y); c = mix(c, vec3(0.75), min(b, 1.0)); } }
     if (k > 2.5 && k < 3.5) ao = mix(1.0, 0.75, smoothstep(0.35, -0.1, l.y));
     vec3 o = lit(c, n, ao); float top = max(o.r, max(o.g, o.b)); float cap = mix(0.42, 0.2, clamp(1.0 - min(o.r, min(o.g, o.b)) / max(top, 1e-3), 0.0, 1.0)); if (top > cap) o *= cap * (1.0 + 0.4 * (1.0 - exp((cap - top) / (0.4 * cap)))) / top;      // (a bright coat in low sun isn't a lamp: kept under what the game's glow starts at)
-    gl_FragColor = vec4(o, 1.0);
+    vec4 z = haze(vW); gl_FragColor = vec4(mix(o, z.rgb, z.a), 1.0);
     ${END}
   }`];
 const SHADE = [`attribute vec4 i0, i1, i6, i7; varying vec2 vU; varying float vA; void main() { bool big = i1.y < -0.5; float s = sin(i0.w), c = cos(i0.w); vec2 m = (i6.xz + i7.xz) * 0.5, d = (i6.xz - i7.xz) * 0.5, p = position.xy * (big ? abs(d) * 1.12 : vec2(0.34) + abs(d) * 0.9) + m; p *= i1.x; vec3 w = vec3(i0.x + p.x * c + p.y * s, i0.y + 0.025, i0.z + p.y * c - p.x * s); vU = position.xy; vA = big ? 1.7 : i0.y > 1.0 || i0.y < -9.0 ? 0.0 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
@@ -148,7 +148,7 @@ const KIT = [`varying vec3 vW; attribute vec3 aN; attribute vec2 aK; attribute v
     vec3 P = PAINT[w / 3]; vC = k < 0.5 ? P : k < 1.5 ? vec3(0.02, 0.026, 0.032) : k < 2.5 ? vec3(0.018) : k < 3.5 ? vec3(0.014, 0.015, 0.018) : k < 4.5 ? vec3(0.75, 0.75, 0.68) : k < 5.5 ? vec3(0.4, 0.015, 0.012) : k < 6.5 ? vec3(0.03, 0.035, 0.07) : k < 12.5 ? vec3(0.3, 0.31, 0.33) : k < 13.5 ? vec3(0.34, 0.2, 0.09) : k < 14.5 ? mix(vec3(0.5, 0.33, 0.15), vec3(0.62, 0.52, 0.38), smoothstep(0.42, 0.34, position.y)) : k < 15.5 ? vec3(0.75, 0.13, 0.02) : k < 16.5 ? vec3(0.7) : vec3(0.6, 0.01, 0.01);
     vG = k < 1.5 ? (k < 0.5 ? 0.35 : 1.0) : k > 11.5 && k < 12.5 ? 0.5 : 0.0; if (w == 18) vG = 0.0; vN = n; vE = cameraPosition - q; vW = q; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`,
 `varying vec3 vN, vC, vE; varying float vG; ${LIGHT}
-  void main() { vec3 n = normalize(vN), e = normalize(vE); vec3 c = lit(vC, n, 1.0); float fr = pow(1.0 - clamp(dot(n, e), 0.0, 1.0), 4.0); vec3 r = reflect(-e, n); c += vG * (0.08 + 0.7 * fr) * (uAmb * (0.25 + 0.75 * smoothstep(-0.1, 0.5, r.y)) + (uGlow + uSunC) * pow(max(dot(r, uSun), 0.0), 24.0)); gl_FragColor = vec4(c, 1.0);
+  void main() { vec3 n = normalize(vN), e = normalize(vE); vec3 c = lit(vC, n, 1.0); float fr = pow(1.0 - clamp(dot(n, e), 0.0, 1.0), 4.0); vec3 r = reflect(-e, n); c += vG * (0.08 + 0.7 * fr) * (uAmb * (0.25 + 0.75 * smoothstep(-0.1, 0.5, r.y)) + (uGlow + uSunC) * pow(max(dot(r, uSun), 0.0), 24.0)); vec4 z = haze(vW); gl_FragColor = vec4(mix(c, z.rgb, z.a), 1.0);
     ${END}
   }`];
 

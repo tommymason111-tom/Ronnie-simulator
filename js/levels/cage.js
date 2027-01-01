@@ -18,10 +18,10 @@ import { NavGrid } from '../nav.js';
 import { late, breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
 import { PITCH } from '../fives/sim.js';
-import { SAMPLERS } from '../sunlight.js';
+import { noSun } from '../sunlight.js';
 import { LAWN } from './lawn.js';
 import { Nets, NET } from './net.js';
-import { Stands, FAN } from './stands.js';
+import { Stands, FAN, AIR } from './stands.js';
 import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
 const MADE = '9d4fe4e8e6';      // (tools/cage/build.mjs writes it: the files go together)
@@ -205,16 +205,16 @@ const SH = {
   SKY + `uniform sampler2D uLeaf; uniform vec3 uFarC; uniform float uFog; varying vec3 vC, vP; varying vec2 vU; varying float vT; void main() { vec3 c = vC; if (vT > 0.5) { vec2 k = vec2(LINEW, LINEH), q = vec2(LINEX + fract(vU.x) * LINEW, LINEY + clamp(vU.y, 0.02, 0.98) * LINEH); vec4 t = textureGrad(uLeaf, q, dFdx(vU) * k, dFdy(vU) * k); if (t.a < 0.45) discard; c *= 0.45 + 2.0 * t.g * t.g; } vec3 d = normalize(vP - cameraPosition); c *= uFarC; c = mix(c, skyAt(vec3(d.x, 0.0, d.z)), 1.0 - exp(-uFog * 420.0)); gl_FragColor = vec4(c, 1.0);` + OUT],
 
   // every bulb, near and far: soft round glows, all of them one draw. aC.a: 0 always, 1-4 that floodlight, 5 the flare, 6 a star, 8 a red one blinking, 9 somebody's window, 10 a street lamp
-  glow: [`attribute vec4 aC, aQ; attribute vec2 aS; uniform vec4 uF; uniform float uT, uNight, uRain, uLamp; varying vec2 vQ; varying vec3 vC;
+  glow: [`attribute vec4 aC, aQ; attribute vec2 aS; uniform vec4 uF; uniform float uT, uNight, uRain, uLamp, uFog; varying vec2 vQ; varying vec3 vC;
   void main() { float k = floor(aC.a * 255.0 + 0.5), a = 0.45 + 0.55 * uNight; vec4 m = modelViewMatrix * vec4(position, 1.0); vec2 s = aS * 32.0; float h = position.x * 0.7 + position.z;
-    if (k > 0.5 && k < 4.5) { a = uF[int(k) - 1] * min(1.0, uLamp); s *= (1.0 + 0.5 * uRain) * max(1.0, uLamp); } else if (k > 4.5 && k < 5.5) { a = 0.8 + 0.2 * sin(uT * 9.0) * sin(uT * 5.3); s *= 0.92 + 0.12 * sin(uT * 7.0); } else if (k > 5.5 && k < 6.5) a = uNight * (1.0 - uRain) * (0.75 + 0.25 * sin(uT * 2.0 + h)); else if (k > 7.5 && k < 8.5) a = (0.25 + 0.75 * step(0.0, sin(uT * 2.2 + h))) * (0.6 + 0.4 * uNight); else if (k > 8.5) a = smoothstep(0.15, 0.6, uNight); else if (k < 0.5) a = 0.3 + 0.7 * uNight;
+    if (k > 0.5 && k < 4.5) { a = uF[int(k) - 1] * min(1.0, uLamp); s *= (1.0 + 0.5 * uRain) * max(1.0, uLamp); } else if (k > 4.5 && k < 5.5) { a = 0.8 + 0.2 * sin(uT * 9.0) * sin(uT * 5.3); s *= 0.92 + 0.12 * sin(uT * 7.0); } else if (k > 5.5 && k < 6.5) a = uNight * (1.0 - uRain) * max(0.0, 1.0 - uFog * 200.0) * (0.75 + 0.25 * sin(uT * 2.0 + h)); else if (k > 7.5 && k < 8.5) a = (0.25 + 0.75 * step(0.0, sin(uT * 2.2 + h))) * (0.6 + 0.4 * uNight); else if (k > 8.5) a = smoothstep(0.15, 0.6, uNight); else if (k < 0.5) a = 0.3 + 0.7 * uNight;
     vC = aC.rgb * aC.rgb * a; vQ = aQ.xy; m.xy += aQ.xy * s; gl_Position = projectionMatrix * m; if (k > 8.5 && k < 9.5 && m.z < -5.0) { vec4 q = projectionMatrix * vec4(m.xy, m.z + 3.5, 1.0); gl_Position.z = q.z / q.w * gl_Position.w; } gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9998); if (a < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
   `varying vec2 vQ; varying vec3 vC; void main() { float d = min(1.0, length(vQ)), a = 1.0 - d; gl_FragColor = vec4(vC * (a * a * 0.5 + pow(a, 7.0) * 2.6), 1.0);` + OUT],
 
   // THE SCOREBOARD: 64 x 32 little bulbs (one dot of its picture each), round ones up close
-  board: [`varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  `uniform sampler2D uDots; uniform float uOn; varying vec2 vU; void main() { vec2 q = vec2(vU.x, 1.0 - vU.y) * vec2(64.0, 32.0), c = (floor(q) + 0.5) / vec2(64.0, 32.0); float f = max(fwidth(q.x), fwidth(q.y)), r = length(fract(q) - 0.5), near = smoothstep(0.44 + f * 0.5, 0.36 - f * 0.5, r);
-    float on = mix(texture2D(uDots, c).r * near, texture2D(uDots, q / vec2(64.0, 32.0)).r * 0.55, smoothstep(0.35, 0.9, f)); gl_FragColor = vec4(vec3(0.006, 0.007, 0.008) + vec3(0.02) * near * (1.0 - smoothstep(0.35, 0.9, f)) + vec3(1.9, 0.72, 0.08) * on * uOn, 1.0);` + OUT],
+  board: [`varying vec2 vU; varying vec3 vP; void main() { vU = uv; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  `uniform sampler2D uDots; uniform float uOn; uniform vec3 uSun; varying vec2 vU; varying vec3 vP; ` + AIR + `void main() { vec2 q = vec2(vU.x, 1.0 - vU.y) * vec2(64.0, 32.0), c = (floor(q) + 0.5) / vec2(64.0, 32.0); float f = max(fwidth(q.x), fwidth(q.y)), r = length(fract(q) - 0.5), near = smoothstep(0.44 + f * 0.5, 0.36 - f * 0.5, r);
+    float on = mix(texture2D(uDots, c).r * near, texture2D(uDots, q / vec2(64.0, 32.0)).r * 0.55, smoothstep(0.35, 0.9, f)); gl_FragColor = vec4(vec3(0.006, 0.007, 0.008) + vec3(0.02) * near * (1.0 - smoothstep(0.35, 0.9, f)) + vec3(1.9, 0.72, 0.08) * on * uOn, 1.0); vec4 z = haze(vP); gl_FragColor.rgb = mix(gl_FragColor.rgb, z.rgb, z.a);` + OUT],
 
   // everybody's shadows on the pitch: the shape they're really in, from the sun (aI.y 4) or from each of the four lamps. uCap: where everybody's arms, legs, body and head are
   // (two dots each: an end and how thick it is, the other end), a row each, the ball's the last. It takes away that light's own share of what's on the grass just there, so
@@ -271,8 +271,7 @@ const MOOD = Object.fromEntries(Object.entries({
 }).map(([k, m]) => [k, { ...DAY, ...m }]));
 
 // (js/sunlight.js's two shadow pictures are never drawn in here, and a browser won't draw anybody, or the ball, with one that's got nothing in it at all: as levels/bowl.js)
-const nothingIn = () => { for (const k of ['wxSun', 'wxDyn']) { const t = SAMPLERS[k]; if (t && !t.version) t.needsUpdate = true; } };
-export async function buildCage(scene) { nothingIn();
+export async function buildCage(scene) { noSun();
   steps.length = 0; if (late()) await breath();
   let [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
@@ -288,7 +287,7 @@ export async function buildCage(scene) { nothingIn();
   const LT = head.light, GL = head.land, lit = (M, o) => { const t = new THREE.DataTexture(new Uint8Array(buf, head.at + o, M.w * M.h * 4).slice(), M.w, M.h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.userData.keepCPU = true; t.needsUpdate = true; return t; }; U.uLA.value = lit(LT, LT.a); U.uLB.value = lit(LT, LT.b); U.uGL.value = lit(GL, GL.a);
   const SP = head.sunpic, v2 = (a, b) => `vec2(${num(a)}, ${num(b)})`, LN = head.leaves, KNOWN = [[/LIGHT0/g, v2(LT.x0, LT.z0)], [/LIGHTS/g, v2(LT.x1 - LT.x0, LT.z1 - LT.z0)], [/FINE0/g, v2(SP.x0, SP.z0)], [/FINES/g, v2(SP.x1 - SP.x0, SP.z1 - SP.z0)], [/FINEW/g, num(SP.fw / SP.w)], [/LANDH/g, num(SP.sh / SP.h)], [/LAND0/g, v2(GL.x0, GL.z0)], [/LANDS/g, v2(GL.x1 - GL.x0, GL.z1 - GL.z0)], [/DUGX/g, num(head.dug[0][0])], [/DUGZ/g, num(Math.abs(head.dug[0][1]))], [/DUGN/g, num(head.dug[0][2])], [/LINEX/g, num(LN[0] / 1024)], [/LINEY/g, num(LN[1] / head.leafHigh)], [/LINEW/g, num(LN[2] / 1024)], [/LINEH/g, num(LN[3] / head.leafHigh)]];
   const T = { i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, f32: Float32Array }, room0 = [], made = {};
-  cage.street = { glsl: KNOWN.reduce((a, [r, v]) => a.replace(r, v), LAMPED), uniforms: { uGL: U.uGL, uStr: U.uStr } };
+  cage.street = { glsl: KNOWN.reduce((a, [r, v]) => a.replace(r, v), LAMPED) + AIR, uniforms: { uGL: U.uGL, uStr: U.uStr, uSkyA: U.uSkyA, uSkyB: U.uSkyB, uSkyC: U.uSkyC, uFog: U.uFog } };
   const mat = (k, o = {}) => { const [vertexShader, fragmentShader] = SH[k].map(t => KNOWN.reduce((a, [r, v]) => a.replace(r, v), t)), uniforms = {}; for (const u in U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }); m.name = 'cage ' + k; return m; };
   const up = (k, g, o, order = 0, scale = 1, name = k) => { const m = new THREE.Mesh(g, made[k] || (made[k] = mat(k, o))); m.name = 'cage ' + name; m.renderOrder = order; m.scale.setScalar(scale); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m); room0.push(m); return m; };
   const shape = (k, G = THREE.BufferGeometry, hd = head, bf = buf) => { const d = hd.meshes[k], g = new G(), v = (o, t, n) => new T[t](bf, hd.at + o, n); for (const [a, [o, t, s, norm]] of Object.entries(d.a)) g.setAttribute(a, new THREE.BufferAttribute(v(o, t, d.n * s), s, !!norm)); g.setIndex(new THREE.BufferAttribute(v(d.i[0], 'u16', d.i[1]), 1));
