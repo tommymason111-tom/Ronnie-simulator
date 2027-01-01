@@ -4,6 +4,7 @@
 // from the emote's id and start), the controller's flight and the can and the bones thrown included.
 import * as THREE from 'three';
 import * as K from './kitb.js';
+import * as KC from './common.js';
 import { part, merge } from '../geo.js';
 import * as B from './beats.js';
 import { FIST, SPLAY, REST, POINT as AT } from './act.js';
@@ -263,6 +264,27 @@ const scarfTex = () => K.tex('eth_scarf', 1024, 128, (c, w, h) => { c.clearRect(
   for (const x0 of [0, w - fx]) for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#5b2a86' : '#ffffff'; c.fillRect(x0 + (x0 ? 2 : 6), 6 + i * 10, fx - 8, 5); } });
 const scarfGeo = () => K.geo('eth_scarfG', () => { const g = new THREE.PlaneGeometry(1.0, 0.13, 24, 1), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) { const x = P.getX(i); P.setY(i, P.getY(i) - 0.045 * (1 - (2 * x) ** 2)); P.setZ(i, 0.018 * Math.sin(x * 9)); } g.computeVertexNormals(); return g; });      // (sagging a little between his hands)
+// the shirt: white, purple at the collar, the cuffs and down the sides, the airline across it, a crest of our own, ETHAN 15 on his back
+const RMF = 'Arial Black, Arial, sans-serif', PURP = '#5b2a86', alongArm = (p, J, E) => { const x = E.x - J.x, y = E.y - J.y, z = E.z - J.z; return ((p.x - J.x) * x + (p.y - J.y) * y + (p.z - J.z) * z) / (x * x + y * y + z * z); };
+function rmShirt(rag) {
+  const D2 = Object.fromEntries(rag.defs.map((d) => [d.name, d])), kH = rag.height / 1.68, neck = D2.head.a.y, nz = D2.head.a.z, hem = D2.uLegL.a.y - 0.07 * kH, elbow = Math.min(Math.abs(D2.uArmL.b.x), Math.abs(D2.uArmR.b.x)) + 0.02 * kH;
+  return {
+    cut: (p, w) => { const arm = w.uArmL + w.uArmR, fore = w.lArmL + w.lArmR + (w.hand || 0), S = Math.sign(p.x) === Math.sign(D2.uArmL.a.x) ? 'L' : 'R', sleeve = Math.min(arm > 0.35 ? (0.8 - alongArm(p, D2['uArm' + S].a, D2['uArm' + S].b)) * 0.25 : 1, elbow - Math.abs(p.x));
+      return Math.min(p.y - hem, sleeve, Math.max(Math.hypot(p.x, p.z - nz) - 0.092 * kH, neck - 0.055 * kH - p.y), (0.35 - fore) * 0.2, (0.3 - w.head) * 0.2); },
+    off: 0.017, press: [0.014 * kH, 1.33 * kH, 0.062 * kH, 0.09 * kH], seam: 'back', size: 512, color: '#f1f1ee', inner: '#cfcfcb', shininess: 14, specular: 0x202020, bumpScale: 0.6,
+    rim: { r: 0.003, w: 0.009, color: PURP, stitch: '#d4af37' },
+    paint: (g, P2) => {
+      const m = P2.ppm; g.fillStyle = 'rgba(40,40,70,0.05)'; for (let y = 0; y < P2.h; y += 4) for (let x = (y / 4) % 2 ? 2 : 0; x < P2.w; x += 4) g.fillRect(x, y, 2, 2);      // (the knit)
+      const word = (txt, cx, cy, cap, maxW, col, wt = 900) => { let px = cap * m / 0.72; g.font = `${wt} ${px}px ${RMF}`; const ww = g.measureText(txt).width; if (ww > maxW * m) { px *= maxW * m / ww; g.font = `${wt} ${px}px ${RMF}`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, cx, P2.y(cy)); };
+      // a thin purple and gold band round him low down
+      for (const [y, h, c] of [[hem + 0.055 * kH, 0.016, PURP], [hem + 0.037 * kH, 0.005, '#d4af37']]) { g.fillStyle = c; g.fillRect(0, P2.y(y), P2.w, h * kH * m); }
+      word('Emirates', P2.frontX(0), neck - 0.25 * kH, 0.046 * kH, 0.29 * kH, '#1d2352', 700); word('FLY BETTER', P2.frontX(0), neck - 0.298 * kH, 0.018 * kH, 0.15 * kH, '#1d2352', 700);
+      // the crest over his heart: a round one with a crown on
+      const cx = P2.frontX(0.1 * kH), cy = P2.y(neck - 0.145 * kH), s = 0.034 * kH * m; g.fillStyle = '#d4af37'; g.beginPath(); g.arc(cx, cy, s, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx, cy, s * 0.8, 0, 7); g.fill();
+      g.save(); g.beginPath(); g.arc(cx, cy, s * 0.8, 0, 7); g.clip(); g.translate(cx, cy); g.rotate(-0.7); g.fillStyle = PURP; g.fillRect(-s, -s * 0.17, 2 * s, s * 0.34); g.restore(); g.fillStyle = '#d4af37'; g.beginPath(); g.moveTo(cx - 0.5 * s, cy - 0.95 * s); g.lineTo(cx - 0.62 * s, cy - 1.6 * s); g.lineTo(cx - 0.28 * s, cy - 1.25 * s); g.lineTo(cx, cy - 1.75 * s); g.lineTo(cx + 0.28 * s, cy - 1.25 * s); g.lineTo(cx + 0.62 * s, cy - 1.6 * s); g.lineTo(cx + 0.5 * s, cy - 0.95 * s); g.fill();
+      for (const bx of [P2.backX(0), P2.backX(0) - 2 * P2.Href * m]) { word('ETHAN', bx, neck - 0.12 * kH, 0.046 * kH, 0.28 * kH, PURP); word('15', bx, neck - 0.3 * kH, 0.2 * kH, 0.26 * kH, PURP); }
+    } };
+}
 // the big-eared cup: a stepped base, the stem, the bowl, two huge handles; polished silver. Its base at the origin
 const cupGeo = () => K.geo('eth_cup', () => { const parts = [K.lathe([[0.0001, 0], [0.105, 0], [0.105, 0.03], [0.09, 0.035], [0.088, 0.07], [0.07, 0.075], [0.065, 0.1], [0.04, 0.12], [0.03, 0.2], [0.028, 0.26], [0.045, 0.28], [0.08, 0.31], [0.13, 0.37], [0.155, 0.45], [0.16, 0.5], [0.152, 0.505], [0.0001, 0.48]], 36)];
   for (const sx of [-1, 1]) parts.push(K.tube([[sx * 0.09, 0.32, 0], [sx * 0.17, 0.235, 0], [sx * 0.26, 0.22, 0], [sx * 0.31, 0.3, 0], [sx * 0.31, 0.44, 0], [sx * 0.27, 0.56, 0], [sx * 0.2, 0.6, 0], [sx * 0.155, 0.5, 0]], 0.0135, 48, 8));
@@ -291,11 +313,12 @@ export function hala(em, t) {
     for (const [S, k, l] of [['R', S1, M1], ['L', -S1, -M1]]) { const u = Math.max(0, k - 0.4) * 1.6, v = Math.max(0, l - 0.1); F[S].up += (0.085 * u + 0.25 * v) * s; F[S].th += 0.35 * u + 0.5 * v; F[S].z += 0.05 * v * s; }
     jump(F, (arc(t, 1.2, 1.44, 0.07) + arc(t, 1.56, 1.84, 0.09) + arc(t, 2.44, 2.82, 0.17) + arc(t, 3.36, 3.6, 0.07) + arc(t, 4.32, 4.44, 0.02) + arc(t, 5.54, 5.84, 0.12)) * s); });
   for (const S of ['L', 'R']) B.arm(em, G, S, HXA);
-  // the scarf: stretched between his hands above his head (his hands on its ends), tipped against his sway
+  KC.wear(em, em.prop('rm_shirt', () => KC.garment(em, 'rm_shirt', rmShirt(r))), ramp(t, 0, 0.3) * (1 - ramp(t, D - 0.28, D)));
+  // the scarf: stretched between his hands above his head (held by its top edge, his fingers over it), tipped against his sway
   const sc = em.prop('scarf', () => K.mesh(scarfGeo(), K.lamb('eth_scarfM', { map: scarfTex(), side: THREE.DoubleSide, alphaTest: 0.5 }))), roll = 0.3 * B.sway(t, 1.25, 0.4, 1.95, 0.11), q = facing(G);
-  const sq = _q2.setFromAxisAngle(Y, yaw).multiply(q).multiply(_q.setFromAxisAngle(Z, roll)), sp = B.near(em, G, -0.05 * S2, 1.87 + G.bob / s - G.y, 0.11, _v);
+  const sq = _q2.setFromAxisAngle(Y, yaw).multiply(q).multiply(_q.setFromAxisAngle(Z, roll)), sp = B.near(em, G, -0.05 * S2, 1.85 + G.bob / s - G.y, 0.11, _v);
   sc.visible = scarfK > 0.02; sc.position.copy(sp); sc.quaternion.copy(sq); sc.scale.setScalar(s * Math.max(0.01, scarfK));
-  for (const [S, sx] of [['L', 1], ['R', -1]]) B.take(em, G, S, _v2.set(sx * 0.44 * scarfK, -0.012, 0.012).multiplyScalar(s).applyQuaternion(sq).add(sp), [0, -0.03, -0.065], Math.min(1, scarfK * 1.5), [1, 0.2, -0.1], H_SC.al, H_SC.bk, q);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) B.take(em, G, S, _v2.set(sx * 0.44 * scarfK, 0.043, 0.004).multiplyScalar(s).applyQuaternion(sq).add(sp), [0, -0.03, -0.065], Math.min(1, scarfK * 1.5), [1, 0.2, -0.1], H_SC.al, H_SC.bk, q);
   // the cup: up off the floor by its ears, shaken, lifted high as his arms go, down for a kiss, and up again
   const cup = em.prop('cup', () => K.mesh(cupGeo(), K.phong('eth_silver', { color: 0xd9dee4, shininess: 140, specular: 0xffffff }))); const cy = B.val(t, CUP_Y, 13, 0.74); B.track(t, CUP_Z, 2, _cp, 13, 0.85);
   const low = ramp(cy, 1.5, 1.0), rollC = 0.16 * tease + 0.12 * M1, cq = _q3.setFromAxisAngle(Y, yaw).multiply(facing(G, 0.1 * low * lift, rollC)), ck = Math.max(0.01, outBack(cupIn) * gone), cp = B.near(em, G, 0.02 * tease + _cp[1], 0, _cp[0], _v3); cp.y = K.floorY(r.root.x, r.root.z) + (cy + 0.03 * tease + 0.05 * pump) * s + Math.max(0, G.bob);
