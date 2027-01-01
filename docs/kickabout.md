@@ -63,7 +63,7 @@ No server changes at all (the live server passes messages on as it is; never tes
 
 ## How they move: the first draft, gone through frame by frame (MOVES)
 
-Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and the second on the right. How it works: `docs/kickabout/moves.md`.
+A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and the second on the right. How it works: `docs/kickabout/moves.md`.
 
 | What was wrong | Now |
 |---|---|
@@ -73,11 +73,15 @@ Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and t
 | A shot had hardly any backswing | The heel comes up behind, higher the harder it's hit |
 | A pass finished with the knee in the air and the shin hanging | The foot goes through low, after the ball |
 | (Found on the way) the leg stood on stayed folded through a shot | They come up on to it |
+| (1 January) Stood still, they went round and round a second of somebody fidgeting, a hand up to 23 cm about | At rest they're still |
+| At a run they swapped recordings up to five times a second, two of them with the arms all over the place | They stay on the one they're on; those two are never picked |
+| A pass behind them was 10 to 13 cm off the ball | The boot's only turned as far as an ankle goes |
+| A keeper could come down from a high dive into the turf | Never lower than the jump still has him |
 | Knocked over in the middle of a kick, the leg still kicked | The kick's dropped |
 
 **Still wrong, worst first**
 - Pushing off for a dive, and getting up from one, a toe drags 8 to 12 cm across the grass for a frame or two.
-- About one kick in forty is still 7 to 27 cm off the ball as it goes (the rest are within 4.5).
+- A quick pass can still be 3 to 6 cm off the ball as it goes.
 - A shot's follow-through is much the same whoever hits it.
-- Now and then the match gives a header or a pass to somebody 0.7 to 1.4 m from the ball (RULES'), and no body reaches that.
+- Headers from too far off (RULES', `sim.js`): 28 of 101 in 24 matches went with the man over 0.7 m from the ball, the worst 1.72 m.
 - A replay has no hands on a save (the tape keeps no `strike`, `save` or `touch`: LOOK's).
