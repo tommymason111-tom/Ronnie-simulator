@@ -13,7 +13,7 @@ const span = (f, a, b) => smooth((f - a) / (b - a)), bump = (f, a, b) => f <= a 
 //   act { latch }: the catch on the handle, folded out while it's pulled     magbutton [dx]  boltcatch: pressed / rocked     selector: where it points for each way of firing     loop: most it swings
 export const MOVES = {
   flamer: { trigger: -0.24, burner: 1, safety: 0.6, flip: 2.3, switch: 0.3, tap: -4.2, hasp: -2.0, loop: 1.2, T: 0.5 },
-  gravy: { trigger: -0.24, spinner: 1, safety: 0.6, lid: -1.9, handle: -1.1, catch: 0.5, loop: 1.2, T: 0.5 },
+  gravy: { trigger: -0.24, spinner: 1, safety: 0.6, lid: -1.9, handle: -1.1, catch: -0.5, loop: 1.2, T: 0.5 },
   xbow: { trigger: -0.24, bow: 1, claw: 0.75, keeper: 0.5, safety: 0.42, zoom: -1.6, loop: 1.2, T: 0.5 },
   monstor: { trigger: -0.30, bolt: { back: 0.058, t: 0.078 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
   sausage: { trigger: -0.26, turn: 1.1, striker: 0.006, legs: 0.035, zoom: -1.9, safety: -1.15, paddle: 0.22, T: 0.5 },
