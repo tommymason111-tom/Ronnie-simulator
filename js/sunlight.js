@@ -24,7 +24,7 @@ export const UL = {
 const target = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
   const d = t.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.userData.keep = t.texture.userData.keep = true; d.clone = () => d; return t; };      // (the same one in every material)
 const sunT = target(SUN, SUN), dynT = target(DYN * 2, DYN);
-const AO1 = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat); AO1.needsUpdate = true; AO1.userData.keep = true; AO1.clone = () => AO1;
+const AO1 = new THREE.DataTexture(new Uint8Array([255, 128]), 1, 1, THREE.RGFormat); AO1.needsUpdate = true; AO1.userData.keep = true; AO1.clone = () => AO1;
 export const PARS = `
 uniform vec4 wxL, wxFill, wxFd, wxSkyL, wxGnd, wxS0, wxS1, wxS2, wxD0, wxD1, wxD2, wxT, wxP;
 uniform highp sampler2DShadow wxSun, wxDyn;
@@ -33,8 +33,10 @@ varying float vWxSk;
 // how much of the sun gets to a place: still things, then people
 float wxShade(vec3 p, vec3 g) {
   vec4 q = vec4(p + g * wxL.y, 1.0); vec3 s = vec3(dot(wxS0, q), dot(wxS1, q), dot(wxS2, q)); float v = 1.0;
-  if (all(greaterThan(s, vec3(0.002))) && all(lessThan(s, vec3(0.998)))) { float r = wxL.z; v = 0.0;
-    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) v += texture(wxSun, vec3(s.xy + vec2(float(i), float(j)) * r, s.z)) * (i == 0 ? (j == 0 ? 0.25 : 0.125) : (j == 0 ? 0.125 : 0.0625)); }
+  if (all(greaterThan(s, vec3(0.002))) && all(lessThan(s, vec3(0.998)))) { float r = wxL.z;
+    // (the middle and the four corners first: all in the sun or all out of it, which is nearly everywhere, and that's the answer. Only an edge needs the rest)
+    float m = texture(wxSun, s), c = texture(wxSun, vec3(s.xy + vec2(-r, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(-r, r), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, r), s.z));
+    if (m + c < 0.004) v = 0.0; else if (m + c < 4.996) v = m * 0.25 + c * 0.0625 + 0.125 * (texture(wxSun, vec3(s.xy + vec2(-r, 0.0), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, 0.0), s.z)) + texture(wxSun, vec3(s.xy + vec2(0.0, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(0.0, r), s.z))); }
   if (wxP.x > 0.01 && vWxSk < 0.5 && v > 0.01) { s = vec3(dot(wxD0, q), dot(wxD1, q), dot(wxD2, q));
     vec2 e = abs(s.xy - 0.5); float in1 = 1.0 - smoothstep(0.42, 0.49, max(e.x, e.y));
     if (in1 > 0.0 && s.z < 1.0) { float d = 0.0; const float r = ${(1.3 / DYN).toFixed(6)};
@@ -47,35 +49,40 @@ float wxUnder(vec3 p) {
   if (wxP.y < 0.01 || vWxSk > 0.5) return 1.0;
   vec2 s = (p.xz - wxT.xy) * wxT.z + 0.5, e = abs(s - 0.5); float in1 = 1.0 - smoothstep(0.4, 0.48, max(e.x, e.y)); if (in1 <= 0.0) return 1.0;
   float d = 0.0, z = clamp((7.0 - p.y) / 9.0 - 0.006, 0.0, 1.0); const float r = ${(2.6 / DYN).toFixed(6)};
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) d += texture(wxDyn, vec3(0.5 + (s.x + float(i) * r) * 0.5, s.y + float(j) * r, z)) / 9.0;
+  #define WX_U(a, b) texture(wxDyn, vec3(0.5 + (s.x + a * r) * 0.5, s.y + b * r, z))
+  d = WX_U(0.0, 0.0) + WX_U(-1.0, -1.0) + WX_U(1.0, -1.0) + WX_U(-1.0, 1.0) + WX_U(1.0, 1.0);
+  if (d > 4.996) return 1.0; d = (d + WX_U(0.0, -1.0) + WX_U(0.0, 1.0) + WX_U(-1.0, 0.0) + WX_U(1.0, 0.0)) / 9.0;
   return mix(1.0, d, in1 * wxP.y);
 }
 `;
 // (before the lights are added up; and in the middle of them: what the sun's does, then the light from all round)
 const PRE = `
-#ifdef WX_ON
+#if defined( WX_ON ) && defined( WX_SUN )
 #define WX_LIT
   WX_AT
-  float wSun = 1.0, wAO = 1.0; vec3 wSunC = vec3(0.0), wSunD = vec3(0.0, 1.0, 0.0), wG = wxN;
+  float wSun = 1.0, wAO = 1.0, wWear = 1.0; vec3 wSunC = vec3(0.0), wSunD = vec3(0.0, 1.0, 0.0), wG = wxN;
   bool wReal = wxA.x > 0.5 && wxL.x > 0.5;
   if (wReal) { wG = normalize(cross(dFdx(vWxPos), dFdy(vWxPos))); wG *= dot(wG, cameraPosition - vWxPos) < 0.0 ? -1.0 : 1.0; if (vWxSk > 0.5) wG = wxN;
-    wSun = wxShade(vWxPos, wG); float ao = texture2D(wxAO, (vWxPos.xz + wxN.xz * 0.35 - wxBox.xy) * wxBox.zw).r; wAO = mix(1.0, mix(ao, 1.0, smoothstep(0.1, 2.6, vWxPos.y - max(wTop > vWxPos.y ? 0.0 : wTop, 0.0))), wxSkyL.w); }
+#ifndef WX_LEAF
+    if (vWxSk < 0.5 && dot(wxN, wxS2.xyz) >= 0.0) wSun = 0.0; else      // (facing away from it: no need to look)
+#endif
+    wSun = wxShade(vWxPos, wG); vec2 wA = texture2D(wxAO, (vWxPos.xz + wxN.xz * 0.35 - wxBox.xy) * wxBox.zw).rg; float ao = wA.r; wWear = 0.8 + 0.42 * wA.g; wAO = mix(1.0, mix(ao, 1.0, smoothstep(0.1, 2.6, vWxPos.y - max(wTop > vWxPos.y ? 0.0 : wTop, 0.0))), wxSkyL.w); }
 #endif
 `;
 const SUNLIT = `
-#if 0 == UNROLLED_LOOP_INDEX && defined( WX_ON )
+#if 0 == UNROLLED_LOOP_INDEX && defined( WX_LIT )
   if (wReal) { wSunC = directLight.color; wSunD = directLight.direction; directLight.color *= wSun; }
 #endif
 `;
 const ROUND = `
-#if defined( WX_ON ) && defined( RE_IndirectDiffuse )
+#if defined( WX_LIT ) && defined( RE_IndirectDiffuse )
   if (wReal) {
-    float wUnder = wxUnder(vWxPos), wNL = dot(normal, wSunD); vec3 wLit = wSunC * wSun;
+    float wUnder = wIn > 0.01 || wLamp * wxLamp.r * wxGnd.w > 0.01 ? wxUnder(vWxPos) : 1.0, wNL = dot(normal, wSunD); vec3 wLit = wSunC * wSun;
     vec3 wo = mix(wxGnd.rgb, wxSkyL.rgb, 0.5 + 0.5 * wxN.y) * wAO + wLamp * wxLamp.rgb * wxGnd.w * (0.4 + 0.6 * clamp(wxN.y, 0.0, 1.0)) * wUnder;
     vec3 wi = (irradiance + wxFill.rgb * max(dot(wxN, wxFd.xyz), 0.0)) * wUnder;
     irradiance = mix(wi, wo, wOut);
     if (wOut > 0.5 && wxN.y > 0.7 && vWxSk < 0.5) {      // (the ground's never one flat colour: big soft patches of worn and clean, a little paler where it's dry)
-      float w1 = wxNoise(vWxPos.xz * 0.31 + 5.0), w2 = wxNoise(vWxPos.xz * 1.3 + 17.0); float wear = 0.8 + 0.28 * w1 + 0.14 * w2; irradiance *= wear; reflectedLight.directDiffuse *= wear; }
+      irradiance *= wWear; reflectedLight.directDiffuse *= wWear; }
 #ifdef WX_LEAF
     irradiance += wLit * vec3(0.75, 0.95, 0.3) * (max(-wNL, 0.0) * 0.55 + 0.12);      // (the sun through a leaf)
 #endif
@@ -199,13 +206,15 @@ export function drawPeople(renderer, view, who, dir, lamps, floorAt) {
 }
 
 // ---------------------------------------------------------------- dark corners outdoors: how much sky each spot sees over what's round it
+const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (hash(i, j) * (1 - f) + hash(i + 1, j) * f) * (1 - g) + (hash(i, j + 1) * (1 - f) + hash(i + 1, j + 1) * f) * g; };
 export async function makeAO(map) {
-  const R = map.res; if (R < 2) { SAMPLERS.wxAO = AO1; return AO1; } const H = new Float32Array(R * R), out = new Uint8Array(R * R), px = map.box.w / R, D = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]], far = [0.3, 0.8, 1.8, 4].map(m => m / px), pz = map.box.d / R;
+  const R = map.res; if (R < 2) { SAMPLERS.wxAO = AO1; return AO1; } const H = new Float32Array(R * R), out = new Uint8Array(R * R * 2), px = map.box.w / R, D = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]], far = [0.3, 0.8, 1.8, 4].map(m => m / px), pz = map.box.d / R;
   for (let i = 0; i < R * R; i++) H[i] = map.data[i * 4 + 2] / 255 * 14 - 1;
   for (let j = 0; j < R; j++) { if (late()) await breath(); for (let i = 0; i < R; i++) { const h = H[j * R + i]; let s = 0;
     for (const [dx, dz] of D) { let t = 0; for (let k = 0; k < 4; k++) { const x = Math.round(i + dx * far[k]), z = Math.round(j + dz * far[k] * px / pz); if (x < 0 || z < 0 || x >= R || z >= R) break; const q = (H[z * R + x] - h - 0.06) / (far[k] * px); if (q > t) t = q; } s += t / Math.sqrt(1 + t * t); }
-    out[j * R + i] = Math.round(255 * Math.pow(1 - s / 8, 1.25)); } }
-  const t = new THREE.DataTexture(out, R, R, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData.keep = true; t.clone = () => t; return t;
+    const q = (j * R + i) * 2, X = i * px, Z = j * pz; out[q] = Math.round(255 * Math.pow(1 - s / 8, 1.25)); out[q + 1] = Math.round(255 * (noise(X * 0.31, Z * 0.31) * 0.67 + noise(X * 1.3 + 17, Z * 1.3) * 0.33)); } }      // (and how worn the ground is there: big soft patches)
+  const t = new THREE.DataTexture(out, R, R, THREE.RGFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData.keep = true; t.clone = () => t; return t;
 }
 
 // ---------------------------------------------------------------- light you can see, and what's in the air

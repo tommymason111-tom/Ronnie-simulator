@@ -43,11 +43,11 @@ export async function buildCarPark(k, scene, { brick }) {
   const tar = (base, o = {}) => canvasTex(512, 512, (g, w, h) => { const R = Math.random, wrap = (x, y, r, f) => { for (const ox of [0, x < r ? w : x > w - r ? -w : 0]) for (const oy of [0, y < r ? h : y > h - r ? -h : 0]) { f(x + ox, y + oy); if (!oy && y >= r && y <= h - r) break; } };
     const blob = (x, y, r, col, a) => wrap(x, y, r, (X, Y) => { const q = g.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(X - r, Y - r, 2 * r, 2 * r); });
     g.fillStyle = `rgb(${base},${base - 1},${base - 3})`; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) blob(R() * w, R() * h, 40 + R() * 90, R() < 0.5 ? '150,146,138' : '44,46,52', 0.1 + R() * 0.12);
-    for (let i = 0; i < 26000; i++) { const v = base - 26 + Math.floor(Math.pow(R(), 1.8) * 74), t = R() * 8 - 4; g.fillStyle = `rgb(${v + t | 0},${v | 0},${v - t | 0})`; const q = 0.8 + R() * 1.1; g.fillRect(R() * w, R() * h, q, q); }
+    for (let i = 0; i < 20000; i++) { const v = base - 26 + Math.floor(Math.pow(R(), 1.8) * 74), t = R() * 8 - 4; g.fillStyle = `rgb(${v + t | 0},${v | 0},${v - t | 0})`; const q = 0.8 + R() * 1.1; g.fillRect(R() * w, R() * h, q, q); }
     for (let i = 0; i < (o.mend ?? 1); i++) { const x = 60 + R() * 250, y = 60 + R() * 250, ww = 70 + R() * 120, hh = 36 + R() * 50; g.fillStyle = 'rgba(52,53,57,0.3)'; g.fillRect(x, y, ww, hh); g.strokeStyle = 'rgba(34,34,36,0.5)'; g.lineWidth = 2; g.strokeRect(x, y, ww, hh); }
     for (let i = 0; i < 3; i++) { let x = R() * w, y = R() * h, a = R() * 6.3; g.strokeStyle = 'rgba(34,34,36,0.5)'; g.lineWidth = 0.8 + R() * 0.8; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { a += (R() - 0.5) * 1.1; x += Math.cos(a) * 17; y += Math.sin(a) * 17; g.lineTo(x, y); } g.stroke(); }
     for (let i = 0; i < (o.oil ?? 3); i++) blob(R() * w, R() * h, 12 + R() * 22, '34,34,38', 0.3); });
-  const TARMAC = tar(108), ROAD = tar(100, { mend: 2, oil: 1 });
+  const TARMAC = tar(108); if (late()) await breath(); const ROAD = tar(100, { mend: 2, oil: 1 }); if (late()) await breath();
   const FLAGS = tileTex('#a8a39a', '#9d978d', '#7f7a72', 64);
   // (the land round about sits a little low: a solid bed under the tarmac and the road so there's no step to see)
   const bed = (x0, z0, x1, z1, col = 0x6a6864) => B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, col);
@@ -72,8 +72,8 @@ export async function buildCarPark(k, scene, { brick }) {
     if (late()) await breath(); const m = k.floor(-60, z0, 60, z1, t, y, rep); if (!m.geometry.attributes.color) { m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(120, z1 - z0, 20, 1); } }      // (in 6m pieces too)
   B(120, 0.12, 0.14, 0, 0.06, -25.2, 0x8a8680); B(120, 0.12, 0.14, 0, 0.06, -31.2, 0x8a8680); B(120, 0.12, 1.3, 0, 0.06, -24.6, 0x9d978d); B(120, 0.12, 1.4, 0, 0.06, -31.9, 0x9d978d);
   B(120, 0.004, 0.16, 0, 0.007, -25.3, 0x4a4844); B(120, 0.004, 0.16, 0, 0.007, -31.1, 0x4a4844);      // (the gutters: what the rain's washed down to the kerb)
-  for (let x = -58; x < 58; x += 3) B(1.6, 0.005, 0.12, x, 0.008, -28.2, 0xf2f2f2);
-  for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xf4c20d);
+  for (let x = -58; x < 58; x += 3) B(1.6, 0.005, 0.12, x, 0.008, -28.2, 0xbcb8ae);
+  for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xc79a2c);
   // the dropped kerb and the way in/out of the car park
   B(9.3, 0.13, 1.3, 11.85, 0.065, -24.6, 0x8a8a86);
 
@@ -88,13 +88,13 @@ export async function buildCarPark(k, scene, { brick }) {
   line(0.7, -21.6, 7.15, -21.6);
   { const g = new THREE.PlaneGeometry(2.05, 4.5); g.rotateX(-Math.PI / 2); g.translate(1.775, 0.007, -19.3); OF(g, 0x1f5fa8); }
   k.label('wheelchair', 1.4, 1.4, [1.775, 0.012, -19.6], [-Math.PI / 2, 0, Math.PI], { tex: wheelchairTex('#ffffff'), see: true }); paint('DISABLED', 1.775, -17.9, Math.PI, 1.6, 0.4, '#f4c20d', 70);
-  for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xf4c20d, 0.08, true);      // (on the blue: pulled forward with it)
+  for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xc79a2c, 0.08, true);      // (on the blue: pulled forward with it)
   { const m = new THREE.Mesh(mergeGeometries(onFloor), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.receiveShadow = true; scene.add(m); }
   // down the right: six bays, the cars go in nose first towards the wall
   for (let i = 0; i <= 6; i++) line(12.0, -21.9 + i * 2.5, 16.4, -21.9 + i * 2.5);
   line(16.4, -21.9, 16.4, -6.9);
   // the staff bays along the pub, and the keep clear in front of the doors
-  for (const z of [-12.1, -9.65, -7.2]) line(6.3, z, 10.4, z, 0xf4c20d);
+  for (const z of [-12.1, -9.65, -7.2]) line(6.3, z, 10.4, z, 0xc79a2c);
   paint('STAFF', 9.6, -10.88, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90); paint('STAFF', 9.6, -8.43, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90);
   { const t = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4c20d'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.lineWidth = 9; for (let i = -h; i < w; i += 46) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(7.0, 0.011, -13.6); scene.add(m);

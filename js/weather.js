@@ -59,9 +59,9 @@ const LOOK = {
   sunset: { sun: [1, 0.42, 0.18, 3.6], el: 9, soft: 2, sky: [0.66, 0.56, 0.88, 1.15], gnd: [0.55, 0.36, 0.34, 0.8], rim: 1.5, zen: [0.1, 0.13, 0.36], hor: [0.98, 0.42, 0.22], glow: [1, 0.36, 0.14, 1], haze: [0.72, 0.42, 0.38], fog: [25, 39.5], cl: [1, 0.55, 0.38], cs: [0.3, 0.24, 0.36] },
   night: { sun: [0.6, 0.76, 1, 1.9], el: 26, soft: 1.6, sky: [0.36, 0.5, 0.92, 1.25], gnd: [0.28, 0.35, 0.56, 0.95], rim: 0.4, zen: [0.007, 0.016, 0.06], hor: [0.04, 0.075, 0.17], glow: [0, 0, 0, 0], haze: [0.03, 0.05, 0.11], fog: [26, 39.5], cl: [0.05, 0.06, 0.1], cs: [0.012, 0.018, 0.04], lamp: 1 },
   overcast: { sun: [1, 0.98, 0.94, 0.25], el: 50, soft: 5, sky: [0.84, 0.94, 1.08, 2.3], gnd: [0.62, 0.6, 0.56, 1.05], rim: 0.2, zen: [0.42, 0.5, 0.6], hor: [0.7, 0.76, 0.82], glow: [0, 0, 0, 0], haze: [0.62, 0.69, 0.76], fog: [22, 39.5], cl: [0.74, 0.79, 0.85], cs: [0.46, 0.53, 0.62] },
-  rain: { sun: [1, 0.98, 0.94, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [14, 39.5], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
-  wetnight: { sun: [0.6, 0.76, 1, 0.5], el: 26, soft: 4, sky: [0.4, 0.52, 0.86, 1.3], gnd: [0.3, 0.35, 0.5, 1.0], rim: 0.5, zen: [0.014, 0.02, 0.045], hor: [0.045, 0.06, 0.11], glow: [0, 0, 0, 0], haze: [0.04, 0.055, 0.1], fog: [18, 39.5], cl: [0.05, 0.06, 0.09], cs: [0.02, 0.026, 0.046], lamp: 1.15 },
-  storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [13, 39.5], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
+  rain: { sun: [1, 0.98, 0.94, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [17, 46], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
+  wetnight: { sun: [0.6, 0.76, 1, 0.5], el: 26, soft: 4, sky: [0.4, 0.52, 0.86, 1.3], gnd: [0.3, 0.35, 0.5, 1.0], rim: 0.5, zen: [0.014, 0.02, 0.045], hor: [0.045, 0.06, 0.11], glow: [0, 0, 0, 0], haze: [0.04, 0.055, 0.1], fog: [19, 44], cl: [0.05, 0.06, 0.09], cs: [0.02, 0.026, 0.046], lamp: 1.15 },
+  storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [16, 46], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
   fog: { sun: [1, 0.9, 0.74, 0.7], el: 24, soft: 5, sky: [0.94, 0.95, 0.98, 1.9], gnd: [0.66, 0.62, 0.56, 1.0], rim: 0.5, zen: [0.66, 0.69, 0.72], hor: [0.8, 0.78, 0.74], glow: [1, 0.85, 0.6, 0.4], haze: [0.74, 0.73, 0.71], fog: [5, 41], cl: [0.8, 0.8, 0.8], cs: [0.66, 0.67, 0.69], lamp: 0.3 },
 };
 const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (5-A-SIDE's cage and ROCKET LEAGUE's bowl have their own)
@@ -147,25 +147,28 @@ if (wxA.x > 0.5) {
     gl_FragColor.rgb *= 1.0 - wWet * (0.1 + 0.2 * wUp);              // wet things are darker
     if (wUp > 0.8) {                                                  // puddles on the flat
       float n = wxNoise(vWxPos.xz * 0.42) * 0.62 + wxNoise(vWxPos.xz * 1.9 + 3.1) * 0.38;
-      float pud = smoothstep(0.93 - wWet * 0.36, 0.99 - wWet * 0.36, n) * smoothstep(0.8, 0.95, wUp) * step(vWxPos.y, wTop + 0.12);      // (only on top of whatever's there)
+      float pud = smoothstep(0.9 - wWet * 0.38, 0.95 - wWet * 0.38, n) * smoothstep(0.8, 0.95, wUp) * step(vWxPos.y, wTop + 0.12);      // (only on top of whatever's there)
       pud *= 1.0 - 0.8 * smoothstep(0.015, 0.08, gl_FragColor.g - max(gl_FragColor.r, gl_FragColor.b));      // (grass soaks it up)
       vec3 V = normalize(cameraPosition - vWxPos);
-      float fr = 0.06 + 0.94 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
+      float fr = 0.06 + 0.94 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0), fp = 0.3 + 0.7 * fr;      // (the wet road; the puddles, more of a mirror than water is, or you'd never notice them)
       float rip = 0.0;
       if (wxLamp.w > 0.01) { vec2 q = vWxPos.xz * 2.6; vec2 c = floor(q); vec2 f = fract(q) - 0.5; float h = wxHash(c);
         float t = fract(wxA.z * (0.9 + h * 0.6) + h * 7.0); vec2 o = vec2(wxHash(c + 3.7), wxHash(c + 9.2)) - 0.5;
         rip = (1.0 - t) * (1.0 - smoothstep(0.0, 0.06, abs(length(f - o * 0.4) - t * 0.42))) * step(h, wxLamp.w * 0.9 + 0.1); }
       // what's reflected: this sky, or whatever stands in the way of it (the map of heights, walked along four steps: houses, walls, trees, dark with their windows lit at night), the sun or the moon, and the lamps
       vec2 wob = (vec2(wxNoise(vWxPos.xz * 5.0 + wxA.z * 0.6), wxNoise(vWxPos.zx * 5.0 - wxA.z * 0.5)) - 0.5) * (0.05 + rip * 0.25); vec3 Rf = normalize(vec3(-V.x + wob.x, V.y, -V.z + wob.y));
-      vec3 refl = wxSky.rgb * (0.75 + rip * 0.55); float hid = 0.0, rl = length(Rf.xz) + 1e-3;
+      vec3 refl = wxSky.rgb * (0.75 + rip * 0.55);
+#ifdef WX_SUN
+      float hid = 0.0, rl = length(Rf.xz) + 1e-3;
       if (wxL.x > 0.5) { for (int i = 0; i < 4; i++) { float d = i == 0 ? 1.2 : i == 1 ? 3.0 : i == 2 ? 6.5 : 12.0; vec4 hm = texture2D(wxMask, (vWxPos.xz + Rf.xz / rl * d - wxBox.xy) * wxBox.zw); float hh = hm.b * 14.0 - 1.0 + hm.r * 5.0; hid = max(hid, smoothstep(0.0, 0.5, hh - vWxPos.y - Rf.y / rl * d)); }
         float warm = step(0.62, wxHash(floor(vWxPos.xz * 0.0 + (vWxPos.xz + Rf.xz * 9.0) * 0.45))) * wxLamp.r; refl = mix(refl, (wxGnd.rgb * 0.16 + vec3(0.5, 0.3, 0.12) * warm * 0.5), hid * 0.85);
 #ifdef WX_LIT
         refl += wSunC * wSun * pow(max(dot(Rf, normalize((vec4(wSunD, 0.0) * viewMatrix).xyz)), 0.0), 260.0) * 1.5;
 #endif
       }
+#endif
       refl += wLamp * wxLamp.rgb * 0.7;
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + refl * fr, pud * (0.55 + 0.45 * wWet));
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.3 + refl * fp, pud * (0.6 + 0.4 * wWet));
       gl_FragColor.rgb += refl * fr * (1.0 - pud) * wWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
     }
   }
@@ -184,7 +187,7 @@ if (wxA.x > 0.5) {
   const C = THREE.ShaderChunk;
   C.fog_pars_vertex = LIT_VS.pars + C.fog_pars_vertex;
   C.fog_vertex = LIT_VS.main + C.fog_vertex;
-  C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => PARS + 'float wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);' + AT);
+  /* (the sun's light only where there's a fog, which every place has: the lobby, the hero and the camo page draw with a renderer of their own, where the sun's maps were never made, and nothing at all was drawn) */ C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => '#ifdef USE_FOG\n#define WX_SUN\n' + PARS + '#endif\nfloat wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);' + AT);
   C.fog_fragment = LIT_FS.main.replace('WX_AT', () => AT) + C.fog_fragment.replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, fogColor, fogFactor * wxFogK )');
   const L = THREE.ShaderLib;
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;
@@ -578,6 +581,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
         fragmentShader: 'uniform float uK; varying vec3 vC; void main() { gl_FragColor = vec4(vC * uK, 1.0); }' }));
       m.name = 'weather lit windows'; m.renderOrder = 2; scene.add(m); } }
 
+  let dimmed = 0;
   const air = real ? makeAir(scene, [...((room.kitLights && room.kitLights.windows) || []).filter(w => w.y < 3.4), ...(room.sunWindows || [])]) : null; if (air) for (const o of scene.children) if (/^conservatory sun/.test(o.name)) o.visible = false;      // (the drawn ones the real sun's replaced)
 
   // -- windows with a painted view
@@ -621,6 +625,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
       sun.position.copy(sun0.tgt).addScaledVector(lightDir, PL.sunDist || 15); sun.intensity = K.sun[3] * d; sun.color.setRGB(K.sun[0], K.sun[1], K.sun[2]); }
     setv(UL.wxSkyL, c3(K.sky, K.sky[3] * d + fl), outdoor ? 0.9 : 0); setv(UL.wxGnd, c3(K.gnd, K.gnd[3] * d + fl * 0.5), 3.4 * d);
     if (air) { const q = K.sun[3] * d * (K.soft > 3 ? 0.25 : 1); air.U.uDir.value.copy(lightDir); air.U.uCol.value.setRGB(K.sun[0] * q, K.sun[1] * q, K.sun[2] * q); air.U.uTime.value = S.t; for (const m of air.mesh) m.geometry.setDrawRange(0, q > 0.3 ? Infinity : 0); }
+    if (window.__quality && window.__quality.bloom) window.__quality.bloom.threshold = real ? (K.sun[3] > 2 ? 0.82 : 0.74) : 0.6;      // (quality.js's glow: in full sun only what's a light glows, not the road's yellow lines)
     UL.wxL.w = K.rim * d; UL.wxP.x = clamp01(K.sun[3] * 1.2) * 0.96; UL.wxP.y = dim ? 0.2 : 0.5;
     void o;
   }
@@ -656,7 +661,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     const nightCol = mulc(v3(0.34, 0.41, 0.68), (1 - cloud * 0.3) * (1 - dark * 0.35) * (0.85 + moonUp * 0.3));
     const outCol = mixc(nightCol, dayCol, twi * (0.55 + 0.45 * day));
     const LK = real ? LOOK[lookNow()] : null, lampK = LK ? LK.lamp || 0 : smooth(0.12, -0.06, el) + dark * 0.35;
-    const dim = scene.userData.wxDim ? 1 : 0;
+    const dim = scene.userData.wxDim ? 1 : 0; if (dim !== dimmed) { dimmed = dim; scene.traverse(o => { if (o.name === 'chandelier shades') o.material.color.setScalar(dim ? 0.05 : 1); }); }      // (Imposter's lights out: the lampshades too)
     // indoors at night (or very dark days): the lamps take over
     const inN = PL.inNight || [1, 1, 1], inK = clamp01(night + dark * 0.4);
     const inCol = v3(lerp(1, inN[0], inK), lerp(1, inN[1], inK), lerp(1, inN[2], inK));
