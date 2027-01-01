@@ -7,6 +7,7 @@
 //           kept once for the whole game (js/fx.js, js/emotekit), and it's the MB that has to stay level)
 //   rough   goals, the phone turned round, put to sleep and woken, buttons hammered, paused: nothing thrown, the match still going
 // FV=entry,again,rough  STOP=250  MATCHES=6  PRINT=1. Simulated (drawn in software): stops here include drawing a real chip does at once
+import { PITCH } from '../js/fives/sim.js';
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 const PARTS = (process.env.FV || 'entry,again,rough').split(','), STOP = +(process.env.STOP || 250), MATCHES = +(process.env.MATCHES || 6), TRIS = +(process.env.TRIS || 500000), CALLS = +(process.env.CALLS || 90);
 export default async function () {
@@ -47,7 +48,7 @@ export default async function () {
       C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));
     } finally { await p.context().close(); } }
     if (PARTS.includes('rough')) { const p = await open(); try {
-      await into(p); const t0 = await p.evaluate(() => RS.director.fives.match.t); await p.evaluate(() => { const m = RS.director.fives.match, b = m.ball; b.owner = -1; b.x = 0; b.y = 0.5; b.z = -20; b.vx = 0; b.vy = 0; b.vz = -14; m.last = 3; m.men[6].x = 6; }); await step(p, 0.5); C.ok(await p.evaluate(() => { const m = RS.director.fives.match; return m.score[0] + m.score[1] > 0; }), 'a ball in the net wasn\'t a goal');
+      await into(p); const t0 = await p.evaluate(() => RS.director.fives.match.t); await p.evaluate((L) => { const m = RS.director.fives.match, b = m.ball; b.owner = -1; b.x = 0; b.y = 0.5; b.z = 2 - L; b.vx = 0; b.vy = 0; b.vz = -14; m.last = 3; m.men[6].x = 6; }, PITCH.L); await step(p, 0.5); C.ok(await p.evaluate(() => { const m = RS.director.fives.match; return m.score[0] + m.score[1] > 0; }), 'a ball in the net wasn\'t a goal');
       for (const [w, h] of [[844, 390], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); await sleep(900); }
       await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => window.__hid, configurable: true }); Object.defineProperty(document, 'visibilityState', { get: () => (window.__hid ? 'hidden' : 'visible'), configurable: true }); window.__hid = true; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(1200); await p.evaluate(() => { window.__hid = false; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(400);
       await p.evaluate(() => { const f = RS.director.fives, r = document.getElementById('resume') || [...document.querySelectorAll('button')].find(x => x.offsetParent && /RESUME|CARRY ON/i.test(x.textContent)); if (r) r.click(); for (let i = 0; i < 200; i++) { const k = ['pass', 'shoot', 'tackle', 'skill', 'sig', 'sprint'][i % 6]; f.down(k); if (i % 3) f.up(k); } f.letGo(); }); await step(p, 5); await sleep(500);
