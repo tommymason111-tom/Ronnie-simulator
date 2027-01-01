@@ -30,7 +30,7 @@ export const overall = (id) => { const [p, s, a, d, f, e] = cardOf(id).c, t = [p
 // lag: how long ago they last saw what a person with the ball's doing (s); foot: how long a sharp turn close to them leaves them standing (s), as going in and missing does; back: how quick they are going backwards in front of them, of their best; nick: how much less often they get it off them, and twice that off somebody going across them at speed. sim.js track()
 export const LEVELS = [
   { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.18, pace: 0.95, see: 0, late: 0.7, look: 2, off: 1.2, step: 0.55, lag: 0.36, foot: 0.7, back: 0.76, nick: 0.11 },
-  { name: 'DECENT', think: 0.33, err: 1.36, tackle: 0.34, keep: -0.05, pace: 0.935, see: 0.34, late: 0.55, look: 4, off: 1.15, step: 0.44, lag: 0.26, foot: 0.57, back: 0.8, nick: 0.09 },
+  { name: 'DECENT', think: 0.33, err: 1.36, tackle: 0.34, keep: -0.02, pace: 0.935, see: 0.34, late: 0.55, look: 4, off: 1.15, step: 0.44, lag: 0.26, foot: 0.57, back: 0.8, nick: 0.09 },
   { name: 'SEMI-PRO', think: 0.27, err: 1.26, tackle: 0.37, keep: -0.04, pace: 0.935, see: 0.48, late: 0.35, look: 6, off: 0.65, step: 0.5, lag: 0.24, foot: 0.49, back: 0.87, nick: 0.065 },
   { name: 'RONNIE\'S ON FIRE', think: 0.2, err: 0.98, tackle: 0.46, keep: 0.06, pace: 0.97, see: 0.8, late: 0.1, look: 8, off: 0.1, step: 0.66, lag: 0.225, foot: 0.42, back: 0.93, nick: 0.04 },
 ];
