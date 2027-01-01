@@ -642,10 +642,15 @@ export class Player {
     // back up after a knock-down: a quick springy bounce of the view (juice.js; flat only, like the shake)
     if (this.bounceT > 0) { this.bounceT -= dt; const u = 1 - this.bounceT / 0.45; if (haptics.shake) this.camera.position.y += 0.06 * Math.sin(u * Math.PI * 2.5) * (1 - u); }
     if (this.zoomLean > 0.001) { const f = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation); this.camera.position.addScaledVector(f, this.zoomLean); }
-    const mx = this.flatMove.x, mz = this.flatMove.z, moving = Math.abs(mx) > 0.05 || Math.abs(mz) > 0.05;
-    this.viewBob(dt, moving ? TUNING.moveSpeed * 0.9 * Math.min(1, Math.hypot(mx, mz)) * (this.speedMul || 1) * (this.puSpeed || 1) * (this.sprint ? 2.1 : 1) / (this.scale || 1) : 0);
+    // (moveEase, the shooting games: your own weight. You're up to speed in about a seventh of a second and stopped in a
+    // tenth, and a sprint builds; everywhere else the stick's your speed, as it was)
+    let mx = this.flatMove.x, mz = this.flatMove.z, spr = this.sprint ? 2.1 : 1;
+    if (this.moveEase) { const E = this.eased || (this.eased = { x: 0, z: 0, s: 1 }), dx = mx - E.x, dz = mz - E.z, L = Math.hypot(dx, dz), up = Math.hypot(mx, mz) > Math.hypot(E.x, E.z), q = Math.min(1, dt * (up ? 7 : 9.5) / Math.max(1e-4, L)); E.x += dx * q; E.z += dz * q; if (L * (1 - q) < 1e-3) { E.x = mx; E.z = mz; }
+      E.s += Math.max(-dt * 6, Math.min(dt * 3.6, spr - E.s)); mx = E.x; mz = E.z; spr = E.s; } else this.eased = null;
+    const moving = Math.abs(mx) > 0.05 || Math.abs(mz) > 0.05;
+    this.viewBob(dt, moving ? TUNING.moveSpeed * 0.9 * Math.min(1, Math.hypot(mx, mz)) * (this.speedMul || 1) * (this.puSpeed || 1) * spr / (this.scale || 1) : 0);
     if (moving) {
-      const sp = TUNING.moveSpeed * dt * 0.9 * (this.speedMul || 1) * (this.puSpeed || 1) * (this.sprint ? 2.1 : 1) * (this.ghost ? 1.25 : 1);
+      const sp = TUNING.moveSpeed * dt * 0.9 * (this.speedMul || 1) * (this.puSpeed || 1) * spr * (this.ghost ? 1.25 : 1);
       const yw = this.flatYaw + this.rig.rotation.y, sy = Math.sin(yw), cy = Math.cos(yw);
       this.rig.position.x += (-sy * -mz + cy * mx) * sp;
       this.rig.position.z += (-cy * -mz - sy * mx) * sp;

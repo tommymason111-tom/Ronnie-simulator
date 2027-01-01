@@ -2,7 +2,7 @@
 
 Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house (`garden`). Bots fill the sides.
 
-**Files.** `js/snd.js` is the match (rounds, bots, money, the bomb); mixed into it: `js/sndguns.js` (your guns), `js/sndui.js` (all you see and press; the scoreboard and the pop-ups' own look are `js/sndhud.js`), `js/sndfx.js` (tracers, holes), `js/sndblast.js` (everything that goes off), `js/sndreal.js`, `js/sndworld.js`. `js/sndreplay.js` = the round's winning kill, seen again. `js/sndkit.js` = the guns' numbers and models; `js/sndshop.js` = the shop; `js/weapons/` = the remodelled guns and items; `js/camos.js` = camos; `js/tphold.js` = guns in other people's hands; `js/fparms.js` = your own arms.
+**Files.** `js/snd.js` is the match (rounds, bots, money, the bomb); mixed into it: `js/sndguns.js` (your guns), `js/sndui.js` (all you see and press; the scoreboard and the pop-ups' own look are `js/sndhud.js`), `js/sndfx.js` (tracers, holes), `js/sndblast.js` (everything that goes off), `js/sndreal.js`, `js/sndworld.js`, `js/sndbots.js` (how the bots move and fight, both games). `js/sndreplay.js` = the round's winning kill, seen again. `js/sndkit.js` = the guns' numbers and models; `js/sndshop.js` = the shop; `js/weapons/` = the remodelled guns and items; `js/camos.js` = camos; `js/tphold.js` = guns in other people's hands; `js/fparms.js` = your own arms.
 
 **GUN GAME (`gungame`).** Its second game, on the same maps: `js/gungame.js`, built on the match in `js/snd.js` (a change there is a change to both: run `gungame` as well). The bat: `js/gunbat.js`.
 
@@ -25,6 +25,20 @@ Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house
 - Other people are drawn from messages: anything that decides a kill is the host's or the shooter's, and `tests/mpcatchup`-style line drops must come back right.
 - The first of anything (an explosion, a gun, somebody's body) can build a shader in the middle of play: get it ready beforehand (`js/shaderwarm.js`, `js/gunsahead.js`).
 - What the mode doesn't need is let go of as it starts (`docs/WHERE.md`: "What Search & Destroy has no use for"). Don't keep a list of meshes or people at the top of a file: it holds the whole last game.
-- Known: the first explosion still builds a shader; about 80 MB is held after a free roam (branch `claude/snd-held`).
+- **The bots** (`js/sndbots.js`): they speed up and slow down (`PACE`), never stand in each other, each side splits between the ways to a site, defenders hold posts that look at the ways in, they crouch, use cover, stop to shoot and fire in bursts. Anything that puts a bot somewhere goes through `botGo`. Numbers, not guesses: `tools/shooters/measure.mjs` (a match in a minute, and `DUELS=` for how fast you go down).
+- **Aiming is the gun's own sights** (`js/sndguns.js` `OPTIC`, `POST`): the tube is looked through (`js/fparms.js` `fpHole` cuts the view through it) and `#sd-adot` is its glass and dot, lined up each frame. A gun that gets a new sight needs its line in `OPTIC`; `SND_ONLY=guns` says so.
+- **Kick** is two springs on the view (`U.ks`, `kickTick`): a shot, a hit on you and a blast all go through them. Nothing else moves the view.
+- **By ear:** a shot, a step and a blast are duller and quieter for each wall between (`wallsTo`); a near miss is a snap (`sd_snap`); team-mates' steps are quieter than the other side's.
+- **Smoke knows the room** (`js/sndblast.js` `blastRoom`): it needs the ceiling, and a level's solid boxes don't have one, so each map gives `room.ceilAt(x, z)`. A new map without it: smoke goes up as if outdoors.
+- Your own hits are one number that adds up by the sights (`#sd-dn`), not one each.
+- `P.moveEase` (`js/player.js`) is this mode's only: cleared on the way out.
+- To see it: `tools/shooters/film.mjs` (films on its own clock), `beside.sh` (before and now, one after the other).
 
 **Quickest tests.** GUN GAME: `GG_ONLY=game,me,hud,room,hostile,mem,menu PLACES=pub node run.mjs gungame`. The replay: `REP_ONLY=duels,seen,me,why,room,mem node run.mjs sndreplay`. `SND_ONLY=<part> node run.mjs snd.test` (parts are in its first lines; its mp and guns parts are unreliable on GitHub), `sdonline`, `sndmemory`, `bombhold`, `fparms`, `weapons`, `sdrings`. Memory: `QM=load PLACES=pub MODES=snd node run.mjs quickmem`. The scoreboard and pop-ups: `PARTS=board,pops,end,gg node run.mjs sndhud`.
+
+## The random sky, and these two games (1 January 2027)
+- **Names in the guns' shader** (`js/weapons/mat.js`) share one program with `js/sunlight.js`: both had a `wWear`, so no gun was drawn at all. A new name in either: check the other. `node tools/shooters/film.mjs` prints any shader that won't build.
+- **Muzzle flash:** `flashLit` (`js/sndfx.js`) borrows the explosions' lamp (`lampTick`, `js/sndblast.js`; `kit.js` lendLight) for 0.07 s. One lamp for everybody: yours first, else the nearest. Fast guns are softer, so a room never strobes.
+- **Rain:** `rainUnder(0.28)` (`js/audio.js`) turns it down in these two only, and steps are louder on wet ground.
+- **The winning kill's film** puts a rim of light on the two it's about (`rimMat`, `js/sndreplay.js`): a second see-through drawing of their bodies, only during the film.
+- `SKY=night` films any scene in any sky.

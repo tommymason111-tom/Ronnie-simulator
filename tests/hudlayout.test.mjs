@@ -11,7 +11,7 @@ const CHECK = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'u
 // World markers (A/B, the bomb, name tags), the crosshair and its hit marks, and whole-screen tints don't count
 // (#sd-pick, the S&D buy picker, is a whole screen of its own, not a HUD on the game: exempt, like in lib/hudoverlap.js)
 const CENTRE = () => { const W = innerWidth, H = innerHeight, bx = [W * 0.3, H * 0.3, W * 0.7, H * 0.7], out = [];
-  const skip = '#sd-pick, #sd-teams, #sd-cross, #sd-dir, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
+  const skip = '#sd-pick, #sd-teams, #sd-cross, #sd-dir, #sd-dn, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
   for (const el of document.body.querySelectorAll('*')) { if (el.closest(skip) || !el.checkVisibility || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.width * r.height > 0.8 * W * H) continue;
     if (!(r.left < bx[2] && r.right > bx[0] && r.top < bx[3] && r.bottom > bx[1])) continue;
@@ -38,6 +38,7 @@ export default async function () {
         await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
         if (/^bulkoff/.test(mode)) await ev((m) => RS.newGame(m), mode);      // (the eat-off's variants are behind its card's STEP 2: straight into the ranked one)
         if (mode === 'boss') await p.waitForFunction(() => document.querySelector('#boss-hud.on') && !document.body.classList.contains('boss-cine'), null, { timeout: 120000 }).catch(() => {});
+        await p.waitForFunction(() => { const l = document.getElementById('loadscreen'); return !l || !l.getBoundingClientRect().width || getComputedStyle(l).visibility === 'hidden'; }, null, { timeout: 60000 }).catch(() => C.ok(false, `${W}x${H} ${mode}: the loading screen never went`));      // (a slow machine: its pictures were taken for the match's)
         await sleep(+(process.env.WAITS || 6000));
         // a chat line or two, so the log shows
         await ev(() => { const c = window.__fakes && window.__fakes.bots[0]; if (c) c.send({ t: 'chat', s: 'come on lads' }); });

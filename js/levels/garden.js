@@ -1148,6 +1148,7 @@ export async function buildGarden(scene) {
     sp.position.copy(SUN_DIR).multiplyScalar(28); sp.scale.setScalar(9); sp.renderOrder = -97; sp.frustumCulled = false; skyRig.add(sp);
     room.skyRefs = { sky, sunSprite: sp, clouds };      // (weather.js: the sun moves round the sky, the clouds go grey) 
     // (weather.js: indoors = the house, the garage and the outside loo, the shed, the cabin)
+    room.ceilAt = (x, z) => x > -6.5 && x < 4.5 && z > 2 && z < 12 ? 2.6 : room.indoors(x, z) ? 2.4 : Infinity;      // (how high the ceiling is over a spot: smoke gathers under it, sndblast.js)
     // (ambience.js: which area's recordings you hear where: the house, the garage (and the loo, the shed), the cabin, the
     // front and the street (past the front of the house, or the front half of its sides), the back garden)
     room.ambZone = (x, z) => { const i = IN.findIndex(([a, b, c, d]) => x > a && x < c && z > b && z < d); return i === 0 ? 'house' : i === 1 || i === 2 ? 'garage' : i === 3 ? 'cabin' : z > (x > -6.5 && x < 4.5 ? 12 : 7) ? 'lewisfront' : 'garden'; }; }

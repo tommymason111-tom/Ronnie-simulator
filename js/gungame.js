@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { SearchDestroy, SD } from './snd.js';
+import { PACE } from './sndbots.js';
 import { GUN, HP, PICKS, SDW } from './sndkit.js';
 import { BAT } from './gunbat.js';
 import { SQUAD } from './squad.js';
@@ -312,8 +313,7 @@ export class GunGame extends SearchDestroy {
   botArm(f) { const b = this.bots && this.bots.get(f.id); if (!b) return; const G = GUN[STEPS[f.st || 0]]; b.gun = G.id; b.mag = G.mag; b.reserve = G.reserve; b.reloadT = 0; b.nextShot = Math.max(b.nextShot, this.clock + 0.5); f.gun = G.id; f.rlT = null; }
   botSight(G) { return G.hand ? 16 * this.botLvl().range : super.botSight(G); }
   walkTo(b, G, dt, nav, x, z, k = 1) {
-    if (!b.path.length || !b.goal || Math.hypot(b.goal[0] - x, b.goal[1] - z) > 1.5 || (b.repath = (b.repath || 0) - dt) <= 0) { b.repath = 1.6 + Math.random(); b.goal = [x, z]; const pa = nav.path(b.x, b.z, x, z); b.path = pa ? pa.map(v => ({ x: v.x, z: v.y })) : []; } if (!b.path.length) return false;
-    const w = b.path[0], dx = w.x - b.x, dz = w.z - b.z, d = Math.hypot(dx, dz), step = SD.BOT_SPEED * G.move * k * dt; if (d <= step) { b.x = w.x; b.z = w.z; b.path.shift(); } else { b.x += dx / d * step; b.z += dz / d * step; } if (d > 0.01 && !b.target) { b.yaw += turn(Math.atan2(-dx, -dz) - b.yaw) * Math.min(1, dt * 6); b.pitch *= 0.9; } return true;
+    return this.botGo(b, G, dt, nav, x, z, PACE.WALK * k);
   }
   // with the bat out (or nothing left to fire): straight at them
   botCharge(b, f, G, q, dist, dt, nav) {

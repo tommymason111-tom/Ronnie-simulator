@@ -51,6 +51,10 @@ export function fpLens(cam) {
 export function fpApparent(cam, local, out = new THREE.Vector3()) {
   const k = fpLens(cam).k; out.set(local.x * k, local.y * k, local.z); return cam.localToWorld(out);
 }
+// LOOKING THROUGH THE SIGHT ON YOUR OWN GUN: where its tube's open middle is as you aim (x, y and radius at 1m from your
+// eye; radius 0: not aimed, or a gun with open sights). Nothing of the gun's drawn inside it: the optic's glass is solid on
+// the model, and you'd be looking at the back of it
+export const fpHole = { value: new THREE.Vector3(0, 0, 0) };
 const MATS = new WeakMap();
 const FP_VERT = '#include <project_vertex>\n  if (rsFpOn > 0.5) { gl_Position = rsFpProj * mvPosition; gl_Position.z = 0.01 * gl_Position.z - 0.99 * gl_Position.w; }';
 // a material's first-person twin (made once, kept): the same in every way but drawn through the view model's lens
@@ -68,7 +72,8 @@ export function fpMat(m) {
   let f = MATS.get(m); if (f) return f;
   f = m.clone(); f.userData = { fpOf: true }; const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
   f.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.rsFpProj = fpProj; sh.uniforms.rsFpOn = fpOn;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 rsFpProj;\nuniform float rsFpOn;').replace('#include <project_vertex>', FP_VERT); };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 rsFpProj;\nuniform float rsFpOn;').replace('#include <project_vertex>', FP_VERT);
+    if (sh.fragmentShader.includes('varying vec4 vSurf')) { sh.uniforms.rsHole = fpHole; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rsHole;\nvoid main() {\n  if (rsHole.z > 0.0 && distance(vViewPosition.xy, -rsHole.xy * vViewPosition.z) < rsHole.z * vViewPosition.z) discard;'); } };
   f.customProgramCacheKey = () => 'rsfp|' + key;
   MATS.set(m, f); return f;
 }
