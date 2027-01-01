@@ -1,6 +1,6 @@
 // KICK ABOUT, photographed: a match held still at set moments, seen as it's played and close to, with what's drawn counted (draws, triangles).
-//   node tools/fives/look.mjs out-dir name [w=390] [h=844] [shots=play,goal,...]      DPR=2, SEED=7, SKY=golden (a name in js/skyroll.js)
-// shots: play (30 s in) mid goalend own corner goal roar ball (close, low) boots net celeb behind side crowd up (from high over it) stands
+//   node tools/fives/look.mjs out-dir name [w=390] [h=844] [shots=play,goal,...]      DPR=2, SEED=7, SKY=sunny (a name in js/skyroll.js)
+// shots: play (30 s in) wingl wingr (down by a touchline's boards) mid goalend own corner goal roar ball (close, low) boots net celeb behind side crowd up (from high over it) stands
 import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs';
 const [out, name, W = '390', H = '844', list = 'play,far,own,ball,celeb,net'] = process.argv.slice(2), DPR = +process.env.DPR || 2; fs.mkdirSync(out, { recursive: true });
@@ -13,7 +13,7 @@ try {
     for (let i = 0; i < 900 && f.match.phase !== 'play'; i++) await go(1); await go(300); f.cage.mood({ sky }); await new Promise(r => setTimeout(r, 2500));
     window.snap = (eye, at, fov) => { const c = f.cam, R = RS.renderer; if (eye) { c.position.set(...eye); c.lookAt(...at); c.fov = fov || 40; c.updateProjectionMatrix(); c.updateMatrixWorld(true); f.cage.see ? f.cage.see(c, true) : f.cage.eye && f.cage.eye(eye[2]); } R.info.autoReset = false; R.info.reset(); R.setRenderTarget(null); R.render(RS.scene, c); const i = R.info.render, o = { draws: i.calls, tris: i.triangles, tex: R.info.memory.textures, geo: R.info.memory.geometries }; R.info.autoReset = true; return o; };
     // the match put as we want it: the ball here, everybody near it
-    window.put = (bx, bz, o = {}) => { const m = f.match, b = m.ball; m.phase = 'play'; b.owner = o.owner ?? -1; Object.assign(b, { x: bx, y: o.y ?? 0.11, z: bz, vx: 0, vy: 0, vz: 0 }); }; }, [process.env.SKY || 'golden']); say('playing');
+    window.put = (bx, bz, o = {}) => { const m = f.match, b = m.ball; m.phase = 'play'; b.owner = o.owner ?? -1; Object.assign(b, { x: bx, y: o.y ?? 0.11, z: bz, vx: 0, vy: 0, vz: 0 }); }; }, [process.env.SKY || 'sunny']); say('playing');
   const shot = async (n, f, a) => { const r = await F(f, a); const u = await p.evaluate(() => { const c = RS.renderer.domElement; return c.toDataURL('image/png'); }).catch(() => ''); void u; const buf = await F(() => { snapAgain(); return RS.renderer.domElement.toDataURL('image/jpeg', 0.92); }); fs.writeFileSync(path.join(out, `${name}_${n}.jpg`), Buffer.from(buf.split(',')[1], 'base64')); say(n, JSON.stringify(r)); };
   await F(() => { const s = window.snap; window.snap = (...a) => { window.snapAgain = () => s(...a); return s(...a); }; });
   const S = {
@@ -21,6 +21,8 @@ try {
     hud: async () => { await F(() => snap()); await p.screenshot({ path: path.join(out, name + '_hud.png') }); },
     mates: async () => { await F(async () => { const f = RS.director.fives, m = f.match, me = m.men[f.me]; f.tell = null; put(me.x, me.z, { owner: f.me }); const o = m.men.filter(q => q.side === me.side && q !== me && !q.keeper); o[0].x = me.x + 12; o[0].z = me.z - 3; o[1].x = me.x - 9; o[1].z = me.z + 6; for (let i = 0; i < 40; i++) { f.view.update(1 / 30, m, f.me); } RS.director.update(1 / 60); snap(); RS.renderer.render(RS.scene, f.cam); }); await p.screenshot({ path: path.join(out, name + '_mates.png') }); },
     far: () => shot('far', async () => { const f = RS.director.fives, L = (await import('./js/fives/sim.js')).PITCH.L; put(1.5, -L + 5); f.match.men.forEach(q => { q.z = Math.max(-L + 1, Math.min(L - 1, q.z * 0.5 - L * 0.55)); }); for (let i = 0; i < 60; i++) { f.view.update(1 / 30, f.match, 2); f.cage.room.update(1 / 30); } return snap(); }),
+    wingl: () => shot('wingl', async () => { const f = RS.director.fives, L = (await import('./js/fives/sim.js')).PITCH.L; put(-20, L - 9); for (let i = 0; i < 90; i++) { f.view.update(1 / 30, f.match, 2); f.cage.room.update(1 / 30); } return snap(); }),
+    wingr: () => shot('wingr', async () => { const f = RS.director.fives, L = (await import('./js/fives/sim.js')).PITCH.L; put(20, L - 9); for (let i = 0; i < 90; i++) { f.view.update(1 / 30, f.match, 2); f.cage.room.update(1 / 30); } return snap(); }),
     own: () => shot('own', async () => { const f = RS.director.fives, L = (await import('./js/fives/sim.js')).PITCH.L; put(-2, L - 4); f.match.men.forEach(q => { q.z = Math.max(-L + 1, Math.min(L - 1, q.z * 0.5 + L * 0.6)); }); for (let i = 0; i < 60; i++) { f.view.update(1 / 30, f.match, 2); f.cage.room.update(1 / 30); } return snap(); }),
     ball: () => shot('ball', () => { const f = RS.director.fives, B = f.view.ball; return snap([B.x + 1.1, 0.42, B.z + 1.5], [B.x, 0.14, B.z], 38); }),
     boots: () => shot('boots', () => { const f = RS.director.fives, o = f.view.bodies[2]; return snap([o.x + 1.6, 0.6, o.z + 1.6], [o.x, 0.35, o.z], 36); }),

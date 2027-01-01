@@ -6,13 +6,14 @@ const { sin, cos, PI, abs, min, max, hypot, floor, round, atan2 } = Math, R = (a
 // the road: u metres along its near kerb (from the middle of the way in, + up the hill past the centre), v out across it
 const O = [149.8, 132.7], A = [0.787, -0.617], N = [0.617, 0.787]; export const rd = (u, v) => [O[0] + A[0] * u + N[0] * v, O[1] + A[1] * u + N[1] * v], RY = atan2(A[0], A[1]), OUT = atan2(N[0], N[1]);
 // the two kerbs of the mouth, each from inside to the road
-export const LEFT = curve([[126.5, 114.5], [132.6, 122.4], [135.0, 130.6], [133.0, 139.4], [125.8, 153.3]], false, 1.1), RIGHT = curve([[135.4, 107.1], [143.6, 113.9], [151.6, 118.3], [160.6, 119.2], [172.5, 114.8]], false, 1.1);
+export const LEFT = curve([[126.5, 114.5], [132.6, 122.4], [135.0, 130.6], [133.0, 139.4], [125.8, 153.3]], false, 1.1), RIGHT = curve([[135.4, 107.1], [143.6, 113.9], [151.6, 118.3], [160.2, 120.6], [165.6, 120.2], [172.5, 114.9]], false, 1.1);
 const WHITE = 0xe9ebe6, KERB = [0xb4b1a8, 0xaba89f, 0xbab7af];
 
 export function wayin({ w, g, bulb }) {
   const line = (a, b, wd = 0.12, al = 0.88, c = WHITE) => g.path([a, b], wd, 'paint', c, { soft: 0.03, a: al }), rl = (u0, v0, u1, v1, wd, al) => line(rd(u0, v0), rd(u1, v1), wd, al);
   // ---- the ground of it: the mouth, round at its corners; the pavement round them, its bobbly slabs at the crossing
   g.path([LEFT[0], RIGHT[0]], 2.6, 'road', 0x74767a, { soft: 0.3 }); g.lay([...LEFT, ...RIGHT.slice().reverse()], 'road', 0x74767a, { soft: 0.1, mid: LEFT[0] }); for (const [L, m] of [[LEFT, 1], [RIGHT, -1]]) { const q = L.slice(0, -3).map((p, i, a) => { const b = a[min(a.length - 1, i + 1)], c = a[max(0, i - 1)], l = far(b, c); return [p[0] - (b[1] - c[1]) / l * 1.1 * m, p[1] + (b[0] - c[0]) / l * 1.1 * m]; }); g.path(q, 2.1, 'paving', 0xb3b0ab, { soft: 0.08 }); }
+  g.path([rd(19.5, -1.45), rd(46, -1.45)], 2.9, 'paving', 0xb3b0ab, { soft: 0.08 });      // (and up to the road's kerb from there on)
   // ---- its markings: give way out to the road, a line down the middle, the hump, an arrow in, SLOW as bars
   for (let i = 0; i < 9; i++) for (const o of [0.25, 0.6]) rl(1.0 + i * 1.05, -o, 1.65 + i * 1.05, -o, 0.2); { const t = [[4.6, -3.2], [5.9, -3.2], [5.25, -6.6]]; for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) rl(...t[a], ...t[b], 0.16); }
   const IN = [[149.4, 131.6], [142.0, 122.0], [131.3, 110.9]]; for (let i = 0; i < 7; i++) { const t = (i + 0.2) / 7, q = curve(IN, false, 0.6), a = q[floor(t * (q.length - 1))], b = q[min(q.length - 1, floor(t * (q.length - 1)) + 3)]; line(a, b, 0.11, 0.8); }
@@ -25,7 +26,8 @@ export function wayin({ w, g, bulb }) {
     for (let i = 0; i < 2; i++) { const o = 0.55 + i * 0.95; w.at(L[0][0] + n[0] * o, 0, L[0][1] + n[1] * o, atan2(n[0], n[1]), () => w.box(0.16, 0.03, 0.92, 0, 0.015, 0, { c: KERB[i], one: 1 }, { ny: false })); } }      // (and its end, level with the car park)
   // ---- kerbstones round both corners (down to nothing where you'd cross), and along the road either side
   const stones = (L, skip = () => false) => { let d = 0; const at = (s) => { let e = 0; for (let i = 0; i + 1 < L.length; i++) { const l = far(L[i], L[i + 1]); if (e + l >= s) return [lerp(L[i], L[i + 1], (s - e) / l), atan2(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1])]; e += l; } return null; }; for (; ; d += 0.915) { const q = at(d + 0.457); if (!q) break; const low = skip(d); w.at(q[0][0], 0, q[0][1], q[1], () => w.box(0.16, low ? 0.03 : 0.13, 0.9, 0, low ? 0.015 : 0.065, 0, { c: KERB[floor(rnd() * 3)], one: 1 }, { ny: false })); } };
-  stones(LEFT, (d) => d < 3.6 || d > 20 && d < 23); stones(RIGHT, (d) => d < 3.6 || d > 20 && d < 23); stones([rd(20, 0), rd(46, 0)]); stones([rd(-46, 0), rd(-27, 0)]);
+  stones(LEFT, (d) => d < 3.6 || d > 20 && d < 23); stones(RIGHT, (d) => d < 3.6 || d > 20 && d < 23); stones([rd(29, 0), rd(46, 0)]);      // (the right-hand corner runs into the road's own kerb: it used to come in short of it, with a strip of tarmac between the two and the bobbly slab half in it)
+  stones([rd(-46, 0), rd(-27, 0)]);
   // ---- the railings round each corner, green, on the grass's edge
   const guard = (L, off) => { const Q = L.map((p, i) => { const b = L[min(L.length - 1, i + 1)], c = L[max(0, i - 1)], l = far(b, c); return [p[0] - (b[1] - c[1]) / l * off, p[1] + (b[0] - c[0]) / l * off]; }), o = { c: 0x2f5a46, one: 1, gl: 0.4 }; for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i], b = Q[i + 1], l = far(a, b); for (const y of [0.16, 1.02]) w.pole([a[0], y, a[1]], [b[0], y, b[1]], 0.024, 0.024, 4, o); if (i % 2 === 0) w.pole([a[0], 0, a[1]], [a[0], 1.06, a[1]], 0.032, 0.032, 5, o); for (let k = 1; k < round(l / 0.15); k++) { const p = lerp(a, b, k / round(l / 0.15)); w.pole([p[0], 0.16, p[1]], [p[0], 1.02, p[1]], 0.009, 0.009, 3, o); } } };
   guard(LEFT.slice(6, 24), 2.35); guard(RIGHT.slice(7, 25), -2.35);

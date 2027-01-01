@@ -249,7 +249,10 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   function endBack() { rp = null; rewind(); cam.first = true; cam.kind = V.match ? V.match.phase : ''; cam.t = 2; V.did = -1; if (V.match && V.match.phase === 'goal') { drawFrom(0.016, V.match); pile(V.match); for (const o of bodies) if (o && (o.hx || o.hz)) { o.first = true; o.k = 1; } } }
   // who's drawn in full: whoever's near, but no more than the two nearest at once (a goal's huddle is six of them on top of each other, 80k triangles each: the ones behind get the body they'd have at six metres). A long way off, sixty dots tall, the lightest one. At full time only the star out in front: the row behind him are all as far off as each other
   const DN = new Float32Array(all.length);
+  const _fw = new THREE.Vector3();
   function levels() { camera.getWorldPosition(_v3); const z = tan(camera.fov * PI / 360) / 0.5; for (let i = 0; i < all.length; i++) { const K = dress[i], b = all[i]; DN[i] = 99; if (!K) { if (b && lods[i] && !lods[i].then) wear(i, lods[i]); if (b && b.ready !== false) DN[i] = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z; continue; } DN[i] = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z * (K.lv ? 1.06 : 0.94); }
+    // (who's behind it doesn't count: at the warm-up's close-ups the two nearest had their backs to the lens, and whoever it was of had the far-off body's rough hands)
+    camera.getWorldDirection(_fw); for (let i = 0; i < all.length; i++) { const b = all[i]; if (b && DN[i] < NEAR && (b.x - _v3.x) * _fw.x + (1 - _v3.y) * _fw.y + (b.z - _v3.z) * _fw.z < -0.6) DN[i] = NEAR; }
     for (let i = 0; i < all.length; i++) { const K = dress[i]; if (!K) continue; let n = 0; if (DN[i] < NEAR) for (let k = 0; k < all.length; k++) if (k !== i && (DN[k] < DN[i] || (DN[k] === DN[i] && k < i))) n++; kit.level(K, DN[i] < NEAR && n < (V.line ? 1 : 2) ? 0 : DN[i] > (K.lv === 2 ? 27 : 25) ? 2 : 1); } }
   // a goal: their mates pile in on whoever scored, arms round them, all jumping; then they stand back and it's the scorer's own one
   const PHI = new Float32Array(MEN), orbit = (s) => s.yaw + 0.5 + max(0, cam.t - GOAL.turn) * 0.16;
@@ -282,7 +285,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const paint = () => { if (place && place.colours) place.colours(cols[0], cols[1]); };
   const loud = (e) => { if (!place || !place.roar) return; if (e.k === 'goal') place.roar(e.side); else if (e.k === 'full') { if (e.won >= 0) place.roar(e.won); } else if (e.k === 'save') place.ooh(e.v > 14 || e.how === 'tip' ? 1 : 0.6); else if (e.k === 'post' || e.k === 'miss') place.ooh(1); else if (e.k === 'whistle' && e.why === 'kickoff') place.hush(); };
   const api = {
-    camera: true, also: null, tv: true, up: { x: 0, z: -1 }, crowd: fans, stats: st, bodies, root, ball: B, cam,
+    camera: true, also: null, tv: true, level: (i) => (dress[i] ? dress[i].lv : -1), up: { x: 0, z: -1 }, crowd: fans, stats: st, bodies, root, ball: B, cam,
     get replaying() { return !!rp; }, skipReplay() { if (rp) endBack(); },
     kitted(kits, names) { kit.look(kits, names); if (on) paint(); }, get kit() { return kit; },
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over
