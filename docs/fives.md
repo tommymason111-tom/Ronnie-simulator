@@ -114,11 +114,11 @@ The same seed and inputs give the same match, on any machine.
 Like FIFA: slower, passed about, one man pressing. `node tests/lib/fivesplay.mjs [matches=60] [level=1] [seed=1]` measures it, no page. On DECENT, on seeds it wasn't tuned on too. Everything here is SIMULATED: bots, and stand-ins for a person, in Node.
 | What | Target | Now (60 matches) |
 |---|---|---|
-| The ball changes sides | 10 a minute or fewer | 9.6 |
-| Middle time on the ball | 0.8 s or more | 1.18 |
-| Passes that get there | 78 to 85% | 82% |
-| Goals a match | 4 to 8 | 6.8 |
-| End to end | under 3.5 a minute | 3.5 (on the line: longer passes since the sides spread out) |
+| The ball changes sides | 10 a minute or fewer | 9.2 |
+| Middle time on the ball | 0.8 s or more | 1.20 |
+| Passes that get there | 78 to 85% | 83% |
+| Goals a match | 4 to 8 | 6.3 |
+| End to end | under 3.5 a minute | 3.6 (just over: longer passes since the sides spread out) |
 | A person's ordinary shot (3.5 to 11.5 m, nobody near, a middling press at a corner) | 40 to 50% in | 46% (47% saved, 7% off) |
 
 And a match has 21 shots, 6.5 saves, 2.6 crosses, 0.6 corners, 2.9 one-twos, 10 balls in behind, 1.5 heavy first touches; the back two are 3.3 m apart (how far up, not across).
@@ -144,6 +144,7 @@ Where each is done, all in `js/fives/sim.js`:
 - **Going forward:** one-twos (`giveAndGo()`), balls in behind, switches in the air, crosses and corners for whoever's arriving, all in `onBall()`; the wide ones' places are in `spot()`.
 - **Whose ball it is:** `hold()` keeps who's had it, how long, how many passes, and whether a break is on (one or nobody left ahead of it). Five times a second it hands out jobs.
 - **With it:** `keep()` gives a short option, a wide one and a safe one behind (`spot()` is where); `offer()` has them stand there 1.6 to 3 s, then move, one move in four a proper run. `onBall()` looks round first (`settle()`), looks after it for a pass and in its own half, and picks between a pass, a shot (`chance()`) and carrying it (`carry()`: flat out only on a break).
+- **Within reach:** a header or a first-time kick only starts on a ball they'll be next to (`meeting()`, `KICK.REACH`, 0.6 m), and goes from exactly where `man.strike` said. One header in four used to go off somebody over 0.7 m away. Held by `FV=reach`.
 - **The stick** goes by the picture: `input()` in `index.js` reads `view.up` every frame (up the screen, on whichever camera). OPTIONS, CAMERA (wide screens only): TV or BEHIND, this phone's own (`rs_fives_cam`), never the room's. Held by `fivesui.test.mjs` `ONLY=stick`.
 - **Before the kick-off** the opening holds the match: `kickOff()` in `index.js` hands over to `js/fives/opening.js` (KICK ABOUT 4's, on `claude/kickabout-opening` till the branches are put together), which doesn't step it till everybody in the room's done, 15 s at the most.
 - **Without it:** `chase()` picks one to press, one to cover, two to mark, and changes its mind only for somebody clearly better placed; a person on the move near the ball is the presser. `guard()` and `with()` keep them goal-side at their man's speed, and no further up than a middle block.
@@ -172,11 +173,11 @@ What the buttons do (`HOLD` in `sim.js` has the times; under 0.18 s is a tap, an
 **A person's whole match**, by stand-ins (`node tests/lib/fivesperson.mjs [matches] [levels] [kinds]`, held by `FV=person`). *tidy* only runs about and taps, passing to a mate who's free (nine passes in ten get there; it was 78%). *keen* holds TACKLE instead: 5.5-3.0, 79%:
 | | Aim | Now (48 to 192 matches) |
 |---|---|---|
-| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.6-3.8, 60% |
+| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.5-3.9, 57% (240 matches) |
 | on SUNDAY LEAGUE | wins 75% or more | 7.3-2.0, 98% |
-| on SEMI-PRO | about even | 4.0-3.9, won 45%, lost 53% |
+| on SEMI-PRO | about even | 4.3-4.1, won 50%, lost 46% |
 | at the top | loses more than it wins | 2.8-4.1, won 23%, lost 74% |
-| random thumbs on DECENT | let in 8 or fewer | 5.7 |
+| random thumbs on DECENT | let in 8 or fewer | 5.8 |
 
 ## The limits (they come before any extra)
 Everything here is measured on an emulated iPhone, and is SIMULATED until the owner's phone says so.

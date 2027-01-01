@@ -24,7 +24,8 @@ The video (a TikTok by a game developer; never commit it or frames of it) makes 
 ## Settled
 - On screen it's **KICK ABOUT** everywhere 5-A-SIDE was (menus, lobby, boards, loading picture, how-to, trophies, tests' words). Files, saved settings, the mode's id (`fives`) and the place's (`cage`) stay.
 - **Six a side**: a keeper and five. Twelve men, slots 0 to 11, side = slot < 6 ? 0 : 1, index 0 of each side the keeper. Starts 1-2-2-1 or better if you find better; the sides page still sets it by dragging.
-- **The pitch: 28 x 44 m** (`PITCH` W 14, L 22; was 20 x 31), goals 4.2 m wide and 2 m high (GW 2.1, GH 2), box to suit. RULES may move these a little if matches say so; everybody reads them from `PITCH`, nobody types them in.
+- **The pitch: 42 x 68 m** since 2027-01-01 (the owner, shown 28 x 44 and 42 x 68: "It should be more like B"). Everybody reads `PITCH` in `js/fives/sim.js`, nobody types a number in: `W` 21 and `L` 34 (half of each), goals `GW` 2.5 (half) and `GH` 2.2, so 5 x 2.2 m; `AREA` 10 (the area: a half circle that far round the middle of the goal), `PEN` 9 (the spot), `CIRCLE` 6 (the centre circle's radius, new: draw it from this). Boards `BOARD` 1.2 high are still round all four sides and the ball comes back off them. RULES may still move the goals, AREA and PEN a little.
+- **Faster legs with it** (RULES, next): a sprint is about 7 to 8.5 m/s (it was 5 to 6), a jog about 4, so MOVES' runs have to read right at those speeds.
 - `js/fives/data.js` exports `SIDE = 6` and `MEN = 12`: use them, never a 5, 6, 10 or 12.
 - It must fit a phone held upright first (390 x 844), then a wide screen.
 
@@ -63,7 +64,7 @@ No server changes at all (the live server passes messages on as it is; never tes
 
 ## How they move: the first draft, gone through frame by frame (MOVES)
 
-Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and the second on the right. How it works: `docs/kickabout/moves.md`.
+A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and the second on the right. How it works: `docs/kickabout/moves.md`.
 
 | What was wrong | Now |
 |---|---|
@@ -73,11 +74,15 @@ Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and t
 | A shot had hardly any backswing | The heel comes up behind, higher the harder it's hit |
 | A pass finished with the knee in the air and the shin hanging | The foot goes through low, after the ball |
 | (Found on the way) the leg stood on stayed folded through a shot | They come up on to it |
+| (1 January) Stood still, they went round and round a second of somebody fidgeting, a hand up to 23 cm about | At rest they're still |
+| At a run they swapped recordings up to five times a second, two of them with the arms all over the place | They stay on the one they're on; those two are never picked |
+| A pass behind them was 10 to 13 cm off the ball | The boot's only turned as far as an ankle goes |
+| A keeper could come down from a high dive into the turf | Never lower than the jump still has him |
 | Knocked over in the middle of a kick, the leg still kicked | The kick's dropped |
 
 **Still wrong, worst first**
 - Pushing off for a dive, and getting up from one, a toe drags 8 to 12 cm across the grass for a frame or two.
-- About one kick in forty is still 7 to 27 cm off the ball as it goes (the rest are within 4.5).
+- A quick pass can still be 3 to 6 cm off the ball as it goes.
 - A shot's follow-through is much the same whoever hits it.
-- Now and then the match gives a header or a pass to somebody 0.7 to 1.4 m from the ball (RULES'), and no body reaches that.
+- Headers from too far off (RULES', `sim.js`): 28 of 101 in 24 matches went with the man over 0.7 m from the ball, the worst 1.72 m.
 - A replay has no hands on a save (the tape keeps no `strike`, `save` or `touch`: LOOK's).
