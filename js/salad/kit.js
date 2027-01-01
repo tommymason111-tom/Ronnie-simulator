@@ -10,7 +10,7 @@ import { STICKERS, SHEET, cellOf } from '../dingers/stickers.js';
 
 const KEYS = ['position', 'aN', 'aC', 'aM', 'aU'], TYPE = { i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array }, WIDE = { position: 4, aN: 4, aC: 4, aM: 4, aU: 2 }, S = 8192, { round, sin, cos, PI, max, min } = Math;
 // one of a file's shapes as plain numbers
-function raw(h, name) { const d = h.meshes[name]; if (!d) return null; if (d.raw) return d.raw; const I = new Uint8Array(d.i[0] * 2); MeshoptDecoder.decodeIndexBuffer(I, d.i[0], 2, bytes(h, [d.i[1], d.i[2]])); const o = { n: d.n, i: new Uint16Array(I.buffer) };
+function raw(h, name) { const d = h.meshes[name]; if (!d) return null; if (d.raw) return d.raw; const I = new Uint8Array(d.i[0] * 2); MeshoptDecoder.decodeIndexBuffer(I, d.i[0], 2, bytes(h, [d.i[1], d.i[2]])); const o = { n: d.n, i: new Uint16Array(I.buffer) }; if (d.f) { const J = new Uint8Array(d.f[0] * 2); MeshoptDecoder.decodeIndexBuffer(J, d.f[0], 2, bytes(h, [d.f[1], d.f[2]])); o.f = new Uint16Array(J.buffer); }
   for (const k of KEYS) { const [t, c, , from, l] = d.a[k], st = TYPE[t].BYTES_PER_ELEMENT * c, V = new Uint8Array(d.n * st); MeshoptDecoder.decodeVertexBuffer(V, d.n, st, bytes(h, [from, l])); o[k] = new TYPE[t](V.buffer); } return o; }
 
 // ---- the file of bits
@@ -49,8 +49,10 @@ export function build(head, K, fine = false) {
 export function fitting(head, g, id) { const A = head.info.at, q = M.meshes[g + '_' + id].raw, f = sat(head.info.fit, A[g], g === 'spoiler' && id === 'duck'), p = [], feet = []; for (let j = 0; j < q.n; j++) { const e = j * 4, P = [0, 1, 2].map(k => q.position[e + k] / S), y = P[1]; f(P, [0, 1, 0], q.aN[e + 3] / 127); p.push(P); if (q.aN[e + 3] < -120 && y < -0.002) feet.push(P); } return { p, feet }; }
 export const one = (name) => put([[M2 && M2.meshes[name + '_hi'] ? M2.meshes[name + '_hi'].raw : M.meshes[name].raw]]);
 function put(L) {
-  const n = L.reduce((s, [q]) => s + q.n, 0), m = L.reduce((s, [q]) => s + q.i.length, 0), D = { at: 0, im: 0, position: new Int16Array(n * 4), aN: new Int8Array(n * 4), aC: new Uint8Array(n * 4), aM: new Uint8Array(n * 4), aU: new Uint16Array(n * 2), i: n > 65535 ? new Uint32Array(m) : new Uint16Array(m) }; for (const [q, f, part, fits] of L) lay(D, q, f, part, fits);
-  const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(D.i, 1)); for (const k of KEYS) g.setAttribute(k, new THREE.BufferAttribute(D[k], WIDE[k], k !== 'position')); const b = g.boundingBox = new THREE.Box3(); for (let j = 0; j < n; j++) b.expandByPoint(new THREE.Vector3(D.position[j * 4], D.position[j * 4 + 1], D.position[j * 4 + 2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return g;
+  const n = L.reduce((s, [q]) => s + q.n, 0), m0 = L.reduce((s, [q]) => s + q.i.length, 0), far = L.some(([q]) => q.f), m = m0 + (far ? L.reduce((s, [q]) => s + (q.f || q.i).length, 0) : 0), D = { at: 0, im: 0, position: new Int16Array(n * 4), aN: new Int8Array(n * 4), aC: new Uint8Array(n * 4), aM: new Uint8Array(n * 4), aU: new Uint16Array(n * 2), i: n > 65535 ? new Uint32Array(m) : new Uint16Array(m) }; for (const [q, f, part, fits] of L) lay(D, q, f, part, fits);
+  // (from far off, after it on the same list: tools/salad/far.mjs)
+  if (far) { let a = 0; for (const [q] of L) { const l = q.f || q.i; for (let j = 0; j < l.length; j++) D.i[D.im + j] = l[j] + a; D.im += l.length; a += q.n; } }
+  const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(D.i, 1)); if (far) { g.userData.far = [m0, m - m0]; g.setDrawRange(0, m0); } for (const k of KEYS) g.setAttribute(k, new THREE.BufferAttribute(D[k], WIDE[k], k !== 'position')); const b = g.boundingBox = new THREE.Box3(); for (let j = 0; j < n; j++) b.expandByPoint(new THREE.Vector3(D.position[j * 4], D.position[j * 4 + 1], D.position[j * 4 + 2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return g;
 }
 // ---- its stickers and its number plate: one little picture a car. Only a plate: 256 by 64. Stickers too: 512 square, a quarter each, the plate across the last of it
 let sheet = null, sheetP = null; export const fetchSheet = () => sheetP || (sheetP = new Promise((r, x) => { const i = new Image(); i.onload = () => { sheet = i; r(i); }; i.onerror = x; i.src = SHEET.src + '?v=' + (MADE.stickers || 0); }).catch(e => { sheetP = null; throw e; }));

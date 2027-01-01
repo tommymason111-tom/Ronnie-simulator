@@ -16,7 +16,7 @@ export function open(buf) { const n = new Uint32Array(buf, 0, 2)[1]; return { ..
 export const bytes = (h, [o, n]) => new Uint8Array(h.buf, h.at + o, n);
 // one of its meshes, for the chip: positions are in steps, 1 / the scale it gives back
 export function geometry(h, name) {
-  const d = h.meshes[name], g = new THREE.BufferGeometry(), I = new Uint8Array(d.i[0] * 2); MeshoptDecoder.decodeIndexBuffer(I, d.i[0], 2, bytes(h, [d.i[1], d.i[2]])); g.setIndex(new THREE.BufferAttribute(new Uint16Array(I.buffer), 1));
+  const d = h.meshes[name], g = new THREE.BufferGeometry(), I = new Uint8Array((d.i[0] + (d.f ? d.f[0] : 0)) * 2), m = d.i[0]; MeshoptDecoder.decodeIndexBuffer(I.subarray(0, m * 2), m, 2, bytes(h, [d.i[1], d.i[2]])); if (d.f) { /* (from far off: tools/salad/far.mjs) */ MeshoptDecoder.decodeIndexBuffer(I.subarray(m * 2), d.f[0], 2, bytes(h, [d.f[1], d.f[2]])); g.userData.far = [m, d.f[0]]; g.setDrawRange(0, m); } g.setIndex(new THREE.BufferAttribute(new Uint16Array(I.buffer), 1));
   for (const [k, [t, c, nm, o, l]] of Object.entries(d.a)) { const st = T[t].BYTES_PER_ELEMENT * c, V = new Uint8Array(d.n * st); MeshoptDecoder.decodeVertexBuffer(V, d.n, st, bytes(h, [o, l])); g.setAttribute(k, new THREE.BufferAttribute(new T[t](V.buffer), c, !!nm)); }
   g.boundingBox = new THREE.Box3(new THREE.Vector3(...d.lo).multiplyScalar(d.s), new THREE.Vector3(...d.hi).multiplyScalar(d.s)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return [g, 1 / d.s];
 }
