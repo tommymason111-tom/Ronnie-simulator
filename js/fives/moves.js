@@ -158,7 +158,23 @@ export class Moves extends Gait {
     this.curlTo(0.3 + 0.25 * this.run); if (r.holds || this.cw) this.carry(dt); this.lowW += ((this.low > 0 ? 1 : 0) - this.lowW) * (1 - exp(-dt * 8)); this.tkW += ((this.tk && this.force > 0 ? 1 : 0) - this.tkW) * (1 - exp(-dt * 7));
     for (let i = 0; i < 2; i++) { const l = this.lk[i], ft = this.feet[i], leg = this.leg[i]; let p = l.p; ft.free = 0; ft.upx = 0; if (l.on && leg.foot) p = max(p, min(1.1, this.heelUp(ft, leg, p))); if (l.xf !== this.frame) { l.xf = this.frame; l.x0 = l.xp || 0; } p = min(max(p, 1.25), max(p, l.p + l.x0 - 4 * dt));      // (a heel that's had to come up goes back down in its own time)
       this.rocker(ft, leg, l.wx, 0.02 + leg.ank.y, l.wz, l.wy, p, ft.rk || (ft.rk = { x: 0, y: 0, z: 0 })); ft.ax = ft.rk.x; ft.ay = ft.rk.y + l.h; ft.az = ft.rk.z; ft.pitch = p; ft.fyaw = l.wy; }
-    this.warp(dt); this.bob0 = r.bob; this.solveLegs(true); this.bob1 = r.bob; this.note();
+    if (this.told || this.poW > 0) this.posed(dt); this.warp(dt); this.bob0 = r.bob; this.solveLegs(true); this.bob1 = r.bob; this.note();
+  }
+  // ---- TOLD WHERE THEY STAND (a stretch before a match, js/fives/warmup.js): told = { top, back, side, tilt, sink, f: [left, right] } or null, and they go back to their own. In their own
+  // heights and as they face: how high their hips are (of a leg's length; or how far down they sink), how far back and to their left, tipped forward (radians). Each foot: x, z, yaw where it's
+  // stood, p how it's tipped (under 0: on its heel), up: 0 to 1 off the floor and to hx, hy, hz (the ankle), toe: how far pointed, k: which way the knee goes. A foot that's to be somewhere else
+  // steps there, one at a time, and then it's stood still. No f: the recording's own feet
+  posed(dt) {
+    const r = this.r, kH = this.kH, O = this.told || this.toldWas, s = sin(r.yaw), c = cos(r.yaw), po = this.po || (this.po = [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, t: -1, len: 0.3, h: 0, fx: 0, fz: 0, fy: 0 }))); this.toldWas = O; const was = this.poW || 0; this.poW = clamp(was + (this.told ? dt : -dt) / 0.35, 0, 1); const w = sm(this.poW); if (!O) return;
+    if (O.top !== undefined) r.bob += (this.leg[0].ank.y + O.top * this.L - this.leg[0].hip.y - r.bob) * w; if (O.sink) r.bob -= O.sink * kH * w; if (O.f) { r.swayX = (r.swayX || 0) * (1 - w) + (O.side || 0) * kH * w; r.shiftZ = (r.shiftZ || 0) * (1 - w) + (O.back || 0) * kH * w; } if (O.tilt) r.pose.pelvis.multiply(_q.setFromAxisAngle(X, O.tilt * w));
+    if (!O.f || !this.told) { this.poIn = false; return; }
+    for (let i = 0; i < 2; i++) {
+      const F = O.f[i], l = this.lk[i], ft = this.feet[i], leg = this.leg[i], q = po[i], o = po[1 - i], up = clamp(F.up || 0, 0, 1); if (!this.poIn) { q.x = l.wx; q.z = l.wz; q.yaw = l.wy; q.t = -1; } const X1 = r.root.x + (F.x * c + F.z * s) * kH, Z1 = r.root.z + (-F.x * s + F.z * c) * kH, y1 = r.yaw + (F.yaw || 0), d = hypot(X1 - q.x, Z1 - q.z), tw = abs(wrap(y1 - q.yaw));
+      if (up > 0.02) { q.x = X1; q.z = Z1; q.yaw = y1; q.t = -1; } else if (q.t < 0 && (d > 0.025 || tw > 0.12) && o.t < 0 && !(O.f[1 - i].up > 0.02)) { q.t = 0; q.len = clamp(0.24 + d * 0.4, 0.26, 0.44); q.h = clamp(0.03 + d * 0.12, 0.03, 0.08) * kH; q.fx = q.x; q.fz = q.z; q.fy = q.yaw; }
+      let h = 0; if (q.t >= 0) { q.t += dt; const u = min(1, q.t / q.len), e = sm(u); q.x = q.fx + (X1 - q.fx) * e; q.z = q.fz + (Z1 - q.fz) * e; q.yaw = q.fy + wrap(y1 - q.fy) * e; h = sin(PI * u) * q.h; if (u >= 1) q.t = -1; }
+      const p = F.p || 0, e = sm(up); this.rocker(ft, leg, q.x, 0.02 + leg.ank.y, q.z, q.yaw, p, _rk); ft.ax = _rk.x; ft.ay = _rk.y + h; ft.az = _rk.z; ft.pitch = p; ft.fyaw = q.yaw; l.x = l.wx = q.x; l.z = l.wz = q.z; l.yaw = l.wy = q.yaw; l.h = h; l.ox = l.oz = l.vx = l.vz = l.oy = 0; l.st = 0; l.again = 0; l.on = ft.stance = q.t < 0 && !up; l.k = F.k || 0; l.p = p; ft.px = l.wx; ft.pz = l.wz; ft.pyaw = l.wy; if (!l.on) ft.free = 0.01;
+      if (up) { ft.ax += (r.root.x + (F.hx * c + F.hz * s) * kH - ft.ax) * e; ft.az += (r.root.z + (-F.hx * s + F.hz * c) * kH - ft.az) * e; ft.ay += (F.hy * kH - ft.ay) * e; ft.toe = F.toe || 0; ft.toeW = e; ft.free = 0.01; }
+    } this.poIn = true;
   }
   note() { const r = this.r, P = r.pose; this.sx0 = r.root.x; this.sz0 = r.root.z; this.sy0 = r.yaw; this.sw0 = r.swayX || 0; this.sh0 = r.shiftZ || 0; (this.pq0 || (this.pq0 = new THREE.Quaternion())).copy(P.pelvis); for (let i = 0; i < 4; i++) this.wq[i].copy(P[LEG[i]]); this.written = true; }
   late() { if (this.frame !== this.r.frameNo || !this.written) this.relax(); }
@@ -204,7 +220,7 @@ export class Moves extends Gait {
   // keeping it up: the laces go up under it, toes a touch up, and are back down on the grass before the other one's wanted; their weight's over on the other foot for it
   flick(ft, leg, sd) {
     const H = this.hit, r = this.r, a = H.t > 0 ? sm(1 - H.t / H.len) : 1 - sm(H.off / H.out), go = H.t > 0 ? 0 : min(H.off, 0.09); H.w = a; if (H.t <= 0 && H.off > H.out) { H.on = 0; H.w = 0; const l = this.lk[H.i]; l.on = false; l.st = 0; return; }
-    ft.pitch += (-0.12 - ft.pitch) * a; const cp = cos(ft.pitch), sp = sin(ft.pitch), cz = leg.ball.z * 0.72, cy = 0.012 * this.kH, y1 = cy * cp - cz * sp, z1 = cy * sp + cz * cp, s = sin(ft.fyaw), c = cos(ft.fyaw), lo = 0.02 + leg.ank.y; ft.ax += (H.x - z1 * s - ft.ax) * a; ft.az += (H.z - z1 * c - ft.az) * a; ft.ay += (max(lo, H.y - 0.13 - y1 + go * 0.7) - ft.ay) * a; ft.stance = false; ft.free = 0.3 * a; r.swayX = (r.swayX || 0) - sd * 0.045 * this.kH * a; H.cx = ft.ax + z1 * s; H.cy = ft.ay + y1 + 0.13; H.cz = ft.az + z1 * c;
+    ft.pitch += (-0.12 - ft.pitch) * a; const cp = cos(ft.pitch), sp = sin(ft.pitch), cz = leg.ball.z * 0.72, cy = leg.ball.y + 0.06 * this.kH, y1 = cy * cp - cz * sp, z1 = cy * sp + cz * cp, s = sin(ft.fyaw), c = cos(ft.fyaw), lo = 0.02 + leg.ank.y; ft.ax += (H.x - z1 * s - ft.ax) * a; ft.az += (H.z - z1 * c - ft.az) * a; ft.ay += (max(lo, H.y - 0.115 - y1 + go * 0.7) - ft.ay) * a; ft.stance = false; ft.free = 0.3 * a; r.swayX = (r.swayX || 0) - sd * 0.045 * this.kH * a; H.cx = ft.ax + z1 * s; H.cy = ft.ay + y1 + 0.115; H.cz = ft.az + z1 * c;
   }
   // two bones to each foot; the hips down as far as they have to be for both to reach, no quicker than people drop
   solveLegs(dropOk) {
@@ -225,7 +241,7 @@ export class Moves extends Gait {
         // (in the air an ankle still only goes so far either way of its shin, and what's left of the boot's kept off the grass)
         ft.pitch = clamp(ft.pitch, ft.rigid - 0.42, ft.rigid + 0.8); const cp = cos(ft.pitch), sp = sin(ft.pitch), lo = min(leg.ball.y * cp - leg.ball.z * sp, leg.heel.y * cp - leg.heel.z * sp) + ft.ay - 0.022 - (this.lk[i].cl || 0) * 0.8; if (lo >= 0 || ft.free) break; ft.ay -= lo; _T.y -= lo; _n.subVectors(_T, _H); d = _n.length() || 1e-6; _n.multiplyScalar(1 / d);
       }
-      ft.ankRel = ft.pitch - ft.rigid; if (fp) { _F.setFromAxisAngle(Y, fy).multiply(_q2.setFromAxisAngle(X, ft.pitch)); fp.q.copy(P[S]).invert().multiply(_F); } }
+      ft.ankRel = ft.pitch - ft.rigid; if (fp) { _F.setFromAxisAngle(Y, fy).multiply(_q2.setFromAxisAngle(X, ft.pitch)); fp.q.copy(P[S]).invert().multiply(_F); if (ft.toeW > 0) { fp.q.slerp(_F.setFromAxisAngle(X, ft.toe), ft.toeW); ft.toeW = 0; } } }
     for (let i = 0; i < 2; i++) { const l = this.lk[i], ft = this.feet[i]; l.again = ft.stretch && l.on && hypot(l.ex, l.ez) > 0.1 * this.L ? 1 : 0; l.xp = this.hit.on && this.hit.i === i ? 0 : clamp(ft.pitch - l.p, 0, 1); }      // (it can't be reached any more: a step, next frame)
   }
 }

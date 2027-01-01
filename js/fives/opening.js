@@ -10,6 +10,9 @@
 import * as THREE from 'three';
 import { Warmup } from './warmup.js';
 import { fetchOut, makeOut } from '../levels/groundout.js';
+import { NAME } from './hud.js';
+import { NUM } from './kit.js';
+import { SIDE } from './data.js';
 
 const { min, max, abs, sin, cos, PI, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const LATE = 15, INTO = 1.5, KEY = 'rs_fvseen';      // (INTO: how long it takes to come down into the match's camera, seconds)
@@ -64,9 +67,11 @@ class Opening {
   bring(k) { this.hid = this.hid.filter(([m, l, q]) => { if (k && q !== k) return true; m.layers.mask = l; return false; }); if (k !== 'late' && !this.real) { this.real = true; if (out) out.far = false; } }
   inside() { this.bring(''); drop(); }
 
+  plate(s) { const id = this.W.m.men[s].id, c = this.F.cols[s < SIDE ? 0 : 1]; this.name.innerHTML = '<b></b><span></span>'; this.name.firstChild.textContent = NUM[s % SIDE]; this.name.firstChild.style.background = c; { const n = parseInt(c.slice(1), 16), y = 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); this.name.firstChild.style.color = y > 120 ? '#0a0e18' : '#fff'; } this.name.lastChild.textContent = NAME[id] || String(id).toUpperCase(); this.name.className = 'fvo-n on who'; }
+
   get tall() { return innerWidth / innerHeight < 0.8; }
   // (from the top again: the filming's, tools/fives/opening.mjs)
-  restart() { this.bring(''); if (out) { out.far = true; this.outside(); } this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.cut = true; this.W.restart(this.t); }
+  restart(at) { this.bring(''); if (out) { out.far = true; this.outside(); } this.t = at || (this.brief ? FLY.IN : 0); this.shot = 'fly'; this.cut = true; this.name.className = 'fvo-n'; this.W.restart(this.t); }
   // ---- where the camera is in each shot, `t` seconds into the whole thing
   fly(t) { this.line.at(this.along(t), this.p); keyed(FLY.look, t, this.l); const k = sm(t / 3.2); this.fov = this.tall ? 62 - 8 * k : 40 - 3 * k; }
   put() { const c = this.cam; c.position.copy(this.p); _m.lookAt(this.p, this.l, UP); c.quaternion.setFromRotationMatrix(_m); if (abs(c.fov - this.fov) > 1e-3) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
@@ -76,6 +81,9 @@ class Opening {
   last(quick) { this.inside(); this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
   update(dt) {
     if (this.gone) return true; const F = this.F, v = this.view, place = F.cage; dt = min(dt, 0.1); this.t += dt;
+    if (this.shot === 'fly' && this.t >= FLY.T && !this.brief) { this.inside(); this.shot = 'cuts'; this.i = -1; }
+    // (straight from one to the next, each with whose it is at the bottom)
+    if (this.shot === 'cuts') { const i = this.W.shotAt(this.t); if (i < 0) this.last(false); else { this.W.step(dt, this.t); if (i !== this.i) { this.i = i; this.cut = true; this.plate(this.W.shots[i].slot); } this.W.look(i, this.t, this.tall, this); this.put(); v.update(dt, this.W.m, -1); } }
     if (this.shot === 'fly') { if (this.t >= FLY.T) { this.last(false); } else { this.fly(this.t); this.put(); this.W.step(dt, this.t); v.update(dt, this.W.m, -1); if (out) { out.step(this.t); if (!this.real) { out.men(this.W.m.men); if (this.t > FLY.REAL) this.bring('men'); } if (this.t > FLY.NEAR) { this.bring('late'); out.past(); } } } }
     if (this.shot === 'last') {
       if (this.w === 0) { v.update(0.001, F.match, F.me); v.cam.first = true; } v.update(dt, F.match, F.me); const c = v.cam;
@@ -101,5 +109,8 @@ const CSS = `
 #fvo .fvo-n { position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); opacity: 0; }
 .fv-open #fv-score, .fv-open #fv .fv-b { visibility: hidden !important; }
 #fvo .fvo-n.on { opacity: 1; }
+#fvo .fvo-n.who { display: flex; align-items: stretch; font-weight: 800; font-size: 20px; letter-spacing: 1px; border-radius: 6px; overflow: hidden; background: rgba(6, 10, 20, 0.78); }
+#fvo .fvo-n.who b { min-width: 20px; text-align: center; padding: 8px 10px; }
+#fvo .fvo-n.who span { padding: 8px 14px 8px 12px; }
 #fvo .fvo-n.wait { font-weight: 800; font-size: 13px; letter-spacing: 1px; padding: 8px 13px; border-radius: 6px; background: rgba(6, 10, 20, 0.62); }
 `;
