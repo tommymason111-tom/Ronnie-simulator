@@ -1268,7 +1268,7 @@ function buildClips(d) {
   }
   return out;
 }
-export const NOD = [0.28, 0.18];
+export const NOD = [0.28, 0.26];
 const EAT = { up: 0.72, tip: 0.56, tipT: 0.4, stay: 1, back: 1.02, down: 1.24 };      // (a bite or a sip, in seconds from the start: ClipLayer.reach)
 const _s2 = [0, 0], UPPER = ['chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR'];
 export class ClipLayer {
