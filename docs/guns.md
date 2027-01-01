@@ -1,0 +1,57 @@
+# GUNS: every one rebuilt, as detailed as the people holding them (the owner, 1 January 2027)
+
+**Their words:** "I want you to make another pc to focus on rebuilding the guns, these need to match the detail of the characters. I need you to rebuild each fully showing which parts move and twist etc and keep going until it looks realistic. When you think you're done this is only your first draft"
+
+Computer: GUNS. Branch: `claude/guns` (from `claude/shooters`, so it has the new light). Nothing here goes live without the owner's word.
+
+## What's wrong now
+`docs/weapons/monstor_views.webp` beside anybody in the game says it: the people have photographed skin, creases, stitching and hair; the rifle beside them is smooth, one dark grey all over, with big empty panels, edges that look drawn on, a grip and magazine like plain plastic blocks, and a stock with nothing on it. It reads as a toy. They're made in code (`js/weapons/guns.js`), with their surface held per corner (`kit.js`) and one shared tiling detail map (`mat.js`), so there's nowhere for real surface detail to live. Keep what's good: real sizes, the named nodes, levels of detail, one system for all thirteen.
+
+## What "matches the characters" means
+1. **Built of its real visible parts**, each its own piece with a gap, a bevel and a shadow line where it meets the next: covers, rails, pins, screws with slots, catches, springs you can see, sling loops, sights with glass, barrel with a real bore, magazine ribs and a base plate, rounds you can see where you'd see them.
+2. **A surface made for that gun:** modelled in high detail first, then baked down to its own pictures (colour, bumps, roughness and metal, dark corners). Milling lines, cast grain, parkerised and blued steel, anodised aluminium, moulded plastic with seams and text, checkered rubber, oiled wood with grain that runs the right way. At least four clearly different materials on every gun.
+3. **Worn where hands and metal touch it:** bright edges on slides, rails and catches, polish on the trigger and the magazine's lips, soot at the muzzle and the ejection port, dust in the corners, a few scratches. Used, never trashed, and not every one the same.
+4. **Light does the rest:** it has to look right in the pub at night, Lidl's strip lights and the golden hour, in your own hands, in a mate's, on the shop's stand and in the GUN LOCKER.
+5. **Small markings** in our own words (calibre, SAFE and FIRE, a made-up maker). No real maker's name, logo or copied design, nothing from another game.
+
+## What moves, and showing it
+- Every part that would move does, on its own pivot or its own slide, the right distance, with a bit of weight and follow-through: trigger, hammer, slide, bolt and carrier behind the port, charging handle, port cover, magazine and its catch, safety and fire selector, pump, bolt handle (lifts, then back), cylinder (swings out, turns a sixth a shot), barrels spinning up and down, launcher's tube and sight, the crossbow's string and limbs bending, the flamethrower's pilot light and valve, scope's caps and turrets, sling loops swinging.
+- **Shown two ways for each gun:** a page `docs/weapons/<id>_moves.webp` (the gun laid out in its pieces, each moving one named, an arrow for slides and a curved arrow for turns, the distance or angle beside it, first and last position) and a film `docs/weapons/<id>.mp4` (slow turn close up, then each part moving by itself, then fired, emptied and reloaded in somebody's hands, upright phone size).
+- This is how the game's model is put together and what you'd see from outside: not a working drawing. Nothing about making, changing or getting hold of a real one, in the repo or anywhere else.
+
+## Order
+1. **ASSAULT RIFLE alone, right through to the end.** Beside today's, same camera, same light, held by Ronnie. Push the picture the moment it's worth looking at: the owner sees it before the other twelve are started in earnest.
+2. Then 9MM PISTOL, PUMP SHOTGUN, REVOLVER (slide, pump, cylinder: the three other ways a gun moves), then SMG, MACHINE PISTOL, BATTLE RIFLE, SNIPER RIFLE, CROSSBOW, MINIGUN, GRENADE LAUNCHER, ROCKET LAUNCHER, FLAMETHROWER.
+3. GUN GAME's ping pong bat, the bomb and the defuser's laptop last, if they look poor beside the new ones.
+
+## "When you think you're done this is only your first draft"
+For each gun: finish it, then put it next to a character's face and hands at the same size and write down the ten things that still look least real. Mend them. Do that again. Three rounds at the very least, each one's picture kept (`docs/weapons/<id>_draft1.webp`, `_draft2`, `_draft3`), and stop only when somebody who'd never seen the game would take a still of it for a photograph at phone size. Don't call anything finished that's only passed its tests.
+
+## Must still be true
+- **The same guns to play with:** damage, speed, range, timings, sounds, names, aim and where shots leave the barrel. The same length and the same grip, trigger and front-hand places within 3 mm, so everybody's saved holds still fit (`js/tphold.js`, `js/fparms.js`, `fpfits`). If one has to move, say so and remake the holds.
+- **Arms and hands belong to another branch** (`claude/sip`): don't change how arms move. Your parts move, and `hand_L` says smoothly where the other hand goes, never through the gun or the body.
+- **All the camos** (`js/camos.js`, `camoart.js`, `camoaddons.js`) still go on every gun, the metal and wear showing through where they did, what stands off it still sitting on the surface. Camo pictures remade: `node tools/weapons/camopics.mjs`.
+- SHOOTING GAMES (`claude/shooters`) has how those games play, GRAPHICS the light. Take their branches in when they move on. Don't change `js/weather.js` or `js/sunlight.js`.
+- Everything ready before it's wanted (`js/gunsahead.js`): no stop over 250 ms, no shader built mid-play, no gun popping in or turning from plain to detailed while you look.
+
+## Limits (count them; simulated, never a phone's speed)
+| | now | new |
+|---|---|---|
+| Your own gun and the shop's, triangles | 16,000 | 45,000 |
+| In somebody else's hands, near | 4,000 | 7,000 |
+| Far | 800 | 900 |
+| Draws a gun | 3 | 5 |
+| All guns' files together | 0 (made in code) | 6 MB, each gun fetched only when wanted |
+| A SEARCH & DESTROY round's memory | as measured first | no more than 20 MB over |
+| Loading | as measured first | no longer |
+Only the guns being held or looked at keep their big pictures; everybody else's use small ones. Compressed pictures, so they're small on the graphics chip too, not just to download. Never pay for it by making anything else look worse.
+
+## How
+Any free tool that's reachable here (Blender as a Python module if it installs, or our own bake in the browser); anything downloaded has to be CC0 or public domain and written down in `docs/weapons/README.md`. Best is all our own. Keep the makers' scripts in `tools/weapons/` so any gun can be made again with one command, and the high-detail versions out of the repo if they're big.
+
+Start: this page; `docs/modes/RULES.md`; `docs/modes/snd.md`; `python3 tools/where.py -n 59`, `-n 60`, `-n 69`, `-n 71`, `-n 79`; `js/weapons/`; `tools/weapons/sheet.mjs` and `studio.js`. Look at Ronnie and Chloe close up first: that's the bar.
+
+Tests: `weapons` (put its new limits in), `snd`, `sndgunhold`, `camoaddons`, `gungame`, `lint`; one at a time, under 90 seconds each.
+
+## Notes for the others
+(none yet)
