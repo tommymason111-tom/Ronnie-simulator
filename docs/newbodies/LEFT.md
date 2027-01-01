@@ -32,9 +32,10 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 
 ## The checks
 
-A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): still running, results to come here.
+A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): five done (Connor, Alfie, Oliver, Harry, Ethan), the rest still running.
 
 - `newbody` (no heavier than today's): passes for Joe, Connor, Harry, Ethan, Aidan, Aidan W, Lewis, Oliver and Noah, run again after the last changes to them.
 - `rig.` fails for Joe, Connor, Harry and Ethan, and on today's bodies too. Torn cloth in a fall is less than today's for Joe and Connor (1.7% and 2.0%, today's 3.0% and 2.4%). New: more of the insides of clothes shows in a fall, Connor most (4%, today's 0.1%). Looked at: it's the black lining up the open legs of his shorts as he lies with his knees up, not a hole.
+- **The five that are done:** nothing that fails on the new body only, but for two small things. Alfie: one triangle at his right elbow is pulled to 5 times its length. Alfie and Harry: an arm goes past what a real arm does once in all the moves (none allowed). Everything else that fails fails on today's bodies too: fingers and hands less than today's (hands 16 to 22 faults, today's 26 to 30), the forearm's skin more on Connor (5, today's 2) and Oliver (9, today's 2).
 - `portraits` fails on today's pictures of Ronnie, Chloe, Dylan and Alfie (older than their models: not this work). The new ones pass.
 - From whoever made Ian, Oliver and Noah, just over their limits: Oliver's upper arm bends 14 degrees (12 allowed) and his shin 8.5 (6); Noah's thigh bends 15 (12), his upper arm stretches 12.4% (12), one elbow edge is pulled 4.1 times its length; Ian's and Oliver's skin shakes slightly as they walk. Noah's extra files for 5-a-side and the trolley are 10 to 13% bigger than today's.
