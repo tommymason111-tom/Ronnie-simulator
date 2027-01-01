@@ -2,7 +2,7 @@
 
 The owner, 2026-12-24: "add a 5 a side game that is possible to play thats detailed, think of 30 things to add to this game mode and add them all, make it so it runs smoothly, keep testing until it works smoothly with no lag on entry and no crashing. **The main one is no lag on entry.**"
 
-**Six a side since 2026-12-31** (`docs/kickabout.md` is that brief): twelve people from the squad on a pitch 28 by 44 m, floodlit, by the estuary. On an upright phone the pitch runs UP the screen: you attack upwards, the camera's high behind the play. Your thumbs do everything: a stick on the left, PASS and SHOOT on the right. One person plays with eleven bots, or up to twelve real people share the two sides and bots fill the gaps (more than twelve: the rest are the crowd, on next: winner stays on).
+**Six a side since 2026-12-31** (`docs/kickabout.md` is that brief): twelve people from the squad on a pitch 42 by 68 m (since 2027-01-01; 28 by 44 before), floodlit, by the estuary. On an upright phone the pitch runs UP the screen: you attack upwards, the camera's high behind the play. Your thumbs do everything: a stick on the left, PASS and SHOOT on the right. One person plays with eleven bots, or up to twelve real people share the two sides and bots fill the gaps (more than twelve: the rest are the crowd, on next: winner stays on).
 
 ## The thirty
 1. **THE CAGE**: a new place made for this: 3G turf with worn goalmouths, kickboards, mesh fence, floodlights, dugouts, a tea hut, the estuary and its lights behind.
@@ -112,26 +112,40 @@ The same seed and inputs give the same match, on any machine.
 
 ## How it should play (the owner's brief, 2026-12-25: `docs/wiki/requests-2026-12-25-fives.md`)
 Like FIFA: slower, passed about, one man pressing. `node tests/lib/fivesplay.mjs [matches=60] [level=1] [seed=1]` measures it, no page. On DECENT, on seeds it wasn't tuned on too. Everything here is SIMULATED: bots, and stand-ins for a person, in Node.
-| What | Target | Now (60 matches) |
+| What | Target | Now, at 42 x 68 (60 matches) |
 |---|---|---|
-| The ball changes sides | 10 a minute or fewer | 9.2 |
-| Middle time on the ball | 0.8 s or more | 1.20 |
+| The ball changes sides | 10 a minute or fewer | 8.4 |
+| Middle time on the ball | 0.8 s or more | 1.13 |
 | Passes that get there | 78 to 85% | 83% |
-| Goals a match | 4 to 8 | 6.3 |
-| End to end | under 3.5 a minute | 3.6 (just over: longer passes since the sides spread out) |
-| A person's ordinary shot (3.5 to 11.5 m, nobody near, a middling press at a corner) | 40 to 50% in | 46% (47% saved, 7% off) |
+| Goals a match | 5 to 8 | 5.9 to 6.5 |
+| End to end | under 3.5 a minute | 2.8 |
+| A person's ordinary shot (5 to 17 m, nobody near, a middling press at a corner) | 40 to 50% in | 50% (right at the top of it) |
 
-And a match has 21 shots, 6.5 saves, 2.6 crosses, 0.6 corners, 2.9 one-twos, 10 balls in behind, 1.5 heavy first touches; the back two are 3.3 m apart (how far up, not across).
+And a match has 16 shots, 3.8 saves, 2.1 crosses, 0.4 corners, 2.5 one-twos, 12 balls in behind, 5.6 tackles won, 2.2 heavy first touches.
+
+**How the room's used** (the pitch went from 28 x 44 to 42 x 68 m on 2027-01-01, the owner: "It should be more like B"). `node tests/lib/fivesroomy.mjs [matches=40] [level=1]`, 60 matches on DECENT:
+| What | Got |
+|---|---|
+| Passes of 15 to 25 m | 14 a match, 83% arrive (under 8 m: 43 and 86%; 8 to 15: 39 and 83%; over 25: 1.6 and 73%) |
+| Switched right across, 16 m or more | 6 a match, 88% arrive |
+| Shots from under 8 m, 8 to 13, 13 to 18, further | 20, 31, 25, 25% of them; of the goals, 36, 31, 17, 16% |
+| Shots from the left, the middle, the right | 29, 44, 26% |
+| Stood still for over 3 s | never |
+| Flat out for over 8 s | under 0.05% of the time, 8.7 s the longest |
+| The two sides | 196 goals to 192, 32 wins to 27 |
+| The whole pitch flat out, from a standing start | 8.5 s the quickest, 9 the middle one, 10.3 the slowest; with the ball 9.7 to 11.8. About half their puff's gone |
+
+What had to change with it, all in `sim.js`: `LEGS` (a sprint's 7 to 8 m/s, a jog about 4), `PASS`, `BIG`, `RANGE`, the places in `spot()`, `LONG` (how much they like a long ball to somebody with room), and how soon bots see what you've done (`lag` in `LEVELS`): at these speeds a third of a second late was a stride and a half, and nine in ten got round them. `BY` in `guard()` has them drop off somebody running at them instead of stepping in and being left. A man's speed goes in the snapshot in tenths (it was twelfths: that stopped at 10.6 m/s).
 
 **The sides fill the pitch** (2026-12-31; they used to bunch up). `node tests/lib/fivesspace.mjs [matches=24] [level=1]`, held by `FV=space`. Keepers left out, DECENT:
-| What | Before | Now |
-|---|---|---|
-| The nearest mate, on average | 4.8 m | 6.1 m |
-| A side has two within 3 m (passing each other counts) | 69% of the time | 31% |
-| Two that have stood that near over 1.5 s | 34% | 7% |
-| People within 4 m of the ball | 3.1 | 2.6 |
-| Five or more there | 20% | 6% |
-| Width with it, without it | 13.9 m, 12.4 m | 17.1 m, 14.5 m |
+| What | Before | Spread out, 28 x 44 | Now, 42 x 68 |
+|---|---|---|---|
+| The nearest mate, on average | 4.8 m | 6.1 m | 8.9 m |
+| A side has two within 3 m (passing each other counts) | 69% of the time | 31% | 16% |
+| Two that have stood that near over 1.5 s | 34% | 7% | 3% |
+| People within 4 m of the ball | 3.1 | 2.6 | 1.8 |
+| Five or more there | 20% | 6% | 0.6% |
+| Width with it, without it | 13.9 m, 12.4 m | 17.1 m, 14.5 m | 24.4 m, 21.0 m |
 
 How: `spot()` puts them wider and further from the ball, `apart()` moves anybody off who's within `APART` metres of a mate, and a marker whose man's a long way from goal keeps partly to his own place (`HOLDS`). What's left is mostly runs across each other and the last few metres in front of goal, where they're meant to be together.
 
@@ -157,7 +171,7 @@ What the buttons do (`HOLD` in `sim.js` has the times; under 0.18 s is a tap, an
 | | Tap | Held |
 |---|---|---|
 | PASS | to feet, the nearest one you're aiming at; it locks on to him | harder along the floor, to one further off; slid up, a lob over heads; two taps, in behind the same one (the second catches his foot on its way, or the ball if it's only just gone: `through()` in `net.js`) |
-| SHOOT | placed, low, 11 m/s | up to 28 m/s, wilder with it; past `HOLD.over`, over the bar |
+| SHOOT | placed, low, 12 m/s | up to about 32 m/s, wilder with it; past `HOLD.over`, over the bar |
 | TACKLE | a foot in, from 2 m off or nearer; won, it's yours and they stumble (one in five goes over) | the ring's full at 0.3 s and it says SLIDE: they close in and slide by themselves once they're near enough. Won, they get up with it and the other one's on the floor. It can miss, and from behind (they wait till it's been held 1 s) it's a foul. Let go with nobody near enough, nothing |
 
 - **A pass locks on** (`PASS`; `m.lock`: 1 to somebody, 2 in behind). `passTo()` works out where he'll be with the ball's own slowing down (`hit()`, `roll()`), next to no error, curled a touch round a man in the lane; `lean()` bends it on to him, never over 0.6 of a degree a step; `feet()` and `meet()` run him on to it whatever the stick's doing (it leans him a little), a lob to where it comes down; `control()` gives him 1.35 m of reach and 0.4 s before it can be nicked. A man stood in the lane still cuts it out. The bots' own passes don't lock.
@@ -170,14 +184,14 @@ What the buttons do (`HOLD` in `sim.js` has the times; under 0.18 s is a tap, an
 - **Bots go at a person** more than at each other (`guard()`), till they're two up; SEMI-PRO and the top never let up. With a person within 2.6 m they move it on sooner (`pressed()`), and one a goal or two down pushes on (`behind()`): that's what keeps the scores where they were now that passes arrive.
 - **Bots well up on a person take it easy** (`easy()`): three goals up or more, they stand off and knock it about before they go for goal.
 
-**A person's whole match**, by stand-ins (`node tests/lib/fivesperson.mjs [matches] [levels] [kinds]`, held by `FV=person`). *tidy* only runs about and taps, passing to a mate who's free (nine passes in ten get there; it was 78%). *keen* holds TACKLE instead: 5.5-3.0, 79%:
-| | Aim | Now (48 to 192 matches) |
+**A person's whole match**, by stand-ins (`node tests/lib/fivesperson.mjs [matches] [levels] [kinds]`, held by `FV=person`). *tidy* only runs about and taps, passing to a mate who's free (nine passes in ten get there; it was 78%). *keen* holds TACKLE instead: 5.6-2.5, 97% (93% on the small pitch: sliding at everybody is too good on DECENT, and was before); *runner* never passes, only runs round people: 4.9-2.4, 90% (82% before):
+| | Aim | Now, at 42 x 68 (96 to 192 matches) |
 |---|---|---|
-| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.5-3.9, 57% (240 matches) |
-| on SUNDAY LEAGUE | wins 75% or more | 7.3-2.0, 98% |
-| on SEMI-PRO | about even | 4.3-4.1, won 50%, lost 46% |
-| at the top | loses more than it wins | 2.8-4.1, won 23%, lost 74% |
-| random thumbs on DECENT | let in 8 or fewer | 5.8 |
+| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.0-3.3, 58% |
+| on SUNDAY LEAGUE | wins 75% or more | 4.8-2.8, 79% |
+| on SEMI-PRO | about even | 3.8-3.9, won 45%, lost 53% |
+| at the top | loses more than it wins | 2.8-4.0, won 29%, lost 70% |
+| random thumbs on DECENT | let in 8 or fewer | 6.0 |
 
 ## The limits (they come before any extra)
 Everything here is measured on an emulated iPhone, and is SIMULATED until the owner's phone says so.
