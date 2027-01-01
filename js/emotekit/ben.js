@@ -17,13 +17,16 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _hq = new THREE
 // at the front). An egg shape (HD: per 1.68m, from the head's centre, in its own frame) plus how far his hair stands
 // out from it there (measured once per model off its own shape, like kitb.js faceOf: his quiff is 2cm proud at the front)
 const HD = { rx: 0.089, ry: 0.117, rzF: 0.118, rzB: 0.105 }, HT = 24, HPN = 16, PHA = -0.1, PHB = Math.PI / 2, _heads = new Map(), _byGeo = new WeakMap();
-const FLAT = { key: '', ex: () => 0 };
+const FLAT = { key: '', ex: () => 0, k: 1, y: 0, z: 0 };
 function headOf(em) {
   const r = em.c.rag, g = r && r.mesh && r.mesh.geometry; if (!g) return FLAT; let h = _byGeo.get(g); if (h) return h;
   const hd = r.parts && r.parts.head && r.parts.head.def, P = g.attributes && g.attributes.position; if (!P || !hd || !P.count) return FLAT;
   const key = P.count + '_' + P.getX(0).toFixed(4) + '_' + P.getY(P.count >> 1).toFixed(4);      // (the model, not this body's copy of it: every Ben shares one)
   h = _heads.get(key); if (h) { _byGeo.set(g, h); return h; }
-  const E = new Float32Array(HT * HPN).fill(NaN), c = hd.center, k = (r.height || 1.68) / 1.68;
+  // where his head really is, and how big: from its own top, back and brow (the joint it's hung on isn't always in the middle of it)
+  const E = new Float32Array(HT * HPN).fill(NaN), c0 = hd.center, k0 = (r.height || 1.68) / 1.68; let top = -9, back = 9, brow = -9;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i) - c0.x, y = P.getY(i) - c0.y, z = P.getZ(i) - c0.z; if (y < -0.03 || x * x + y * y + z * z > 0.045) continue; top = Math.max(top, y); if (y < 0.08) back = Math.min(back, z); if (Math.abs(x) < 0.015 && Math.abs(y - 0.04) < 0.008) brow = Math.max(brow, z); }
+  const off = top > 0 && brow > back ? (brow - back) / 0.2104 / k0 : 1, kk = Math.abs(off - 1) < 0.03 || off < 0.8 || off > 1.25 ? 1 : off, k = k0 * kk, near0 = (v) => Math.abs(v) < 0.004 ? 0 : v, oy = top > 0 ? near0(top - 0.1167 * k) : 0, oz = top > 0 ? near0(back + 0.1125 * k) : 0, c = { x: c0.x, y: c0.y + oy, z: c0.z + oz };
   for (let i = 0; i < P.count; i++) { const dx = (P.getX(i) - c.x) / k, dy = (P.getY(i) - c.y) / k, dz = (P.getZ(i) - c.z) / k; if (dy < -0.03 || dx * dx + dy * dy + dz * dz > 0.0289) continue;
     const ux = dx / HD.rx, uy = dy / HD.ry, uz = dz / (dz > 0 ? HD.rzF : HD.rzB), rho = Math.hypot(ux, uy, uz); if (rho < 0.6) continue;      // (well inside: the backs of the eyes, the mouth)
     const ti = ((Math.round(Math.atan2(ux, uz) / (2 * Math.PI) * HT) % HT) + HT) % HT, pi = Math.round((Math.asin(uy / rho) - PHA) / (PHB - PHA) * (HPN - 1)); if (pi < 0 || pi >= HPN) continue;
@@ -31,7 +34,7 @@ function headOf(em) {
   for (let pass = 0; pass < 6; pass++) for (let i = 0; i < HT; i++) for (let j = 0; j < HPN; j++) { if (!isNaN(E[i * HPN + j])) continue; let m = NaN;      // (gaps: from their neighbours)
     for (const [a, b] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) { if (b < 0 || b >= HPN) continue; const v = E[((a + HT) % HT) * HPN + b]; if (!isNaN(v) && !(m >= v)) m = v; } if (!isNaN(m)) E[i * HPN + j] = m; }
   const D = new Float32Array(HT * HPN); for (let i = 0; i < HT; i++) for (let j = 0; j < HPN; j++) D[i * HPN + j] = Math.max(...[i - 1, i, i + 1].map(a => E[((a + HT) % HT) * HPN + j]).map(v => isNaN(v) ? 0 : v));      // (the outside of it, round the way)
-  h = { key, ex: (th, ph) => { let x = th / (2 * Math.PI) * HT; x = ((x % HT) + HT) % HT; const i0 = Math.floor(x) % HT, fx = x - Math.floor(x), i1 = (i0 + 1) % HT;
+  h = { key, k: kk, y: oy / k0, z: oz / k0, ex: (th, ph) => { let x = th / (2 * Math.PI) * HT; x = ((x % HT) + HT) % HT; const i0 = Math.floor(x) % HT, fx = x - Math.floor(x), i1 = (i0 + 1) % HT;
     const y = Math.max(0, Math.min(HPN - 1.0001, (ph - PHA) / (PHB - PHA) * (HPN - 1))), j0 = Math.floor(y), fy = y - j0;
     return (D[i0 * HPN + j0] * (1 - fx) + D[i1 * HPN + j0] * fx) * (1 - fy) + (D[i0 * HPN + j0 + 1] * (1 - fx) + D[i1 * HPN + j0 + 1] * fx) * fy; } };
   _heads.set(key, h); _byGeo.set(g, h); return h;
@@ -41,20 +44,21 @@ function scalpN(th, ph, out = new THREE.Vector3()) { const c = Math.cos(ph), z =
 // the point (head frame, per 1.68m), `lift` out from his hair there
 function scalp(H, th, ph, out = new THREE.Vector3(), lift = 0) { const c = Math.cos(ph), z = Math.cos(th);
   out.set(HD.rx * Math.sin(th) * c, HD.ry * Math.sin(ph), (z > 0 ? HD.rzF : HD.rzB) * z * c);
-  return out.addScaledVector(scalpN(th, ph, _v5), H.ex(th, ph) + lift); }
+  out.addScaledVector(scalpN(th, ph, _v5), H.ex(th, ph) + lift).multiplyScalar(H.k); out.y += H.y; out.z += H.z; return out; }
 // that point in the world this frame (the head as the body is posed now, before it's drawn: for an arm to reach to)
 function onHead(em, th, ph, lift, out, bob = 0) { const s = K.kH(em); K.headFK(em, bob, out, _hq); return out.add(scalp(headOf(em), th, ph, _v3, lift).multiplyScalar(s).applyQuaternion(_hq)); }
 
 // ---------------------------------------------------------------- NEW HAIRLINE
 // the new hairline: a dense fringe of fresh grafts along the front of his hair, a little pink at the roots (a strip
 // laid on his forehead and up the front of his quiff, cut out of a picture of short dark hairs)
-const graftTex = () => K.tex('ben_grafts', 512, 64, (g, w, h) => { g.clearRect(0, 0, w, h); const R = K.rnd(11);
-  for (let i = 0; i < 1500; i++) { const x = R() * w, y = 12 + R() * (h - 18), len = 8 + R() * 14, a = -Math.PI / 2 + (R() - 0.5) * 0.7;
-    g.strokeStyle = `rgba(${32 + R() * 20 | 0},${20 + R() * 12 | 0},${12 + R() * 8 | 0},${0.75 + R() * 0.25})`; g.lineWidth = 1.2 + R() * 1.4; g.beginPath(); g.moveTo(x, y + len * 0.5); g.lineTo(x + Math.cos(a) * len, y + len * 0.5 + Math.sin(a) * len); g.stroke(); }
-  for (let i = 0; i < 80; i++) { const x = 6 + R() * (w - 12), y = h - 9 - R() * 8; g.fillStyle = `rgba(214,74,74,${0.55 + R() * 0.3})`; g.beginPath(); g.arc(x, y, 1.6 + R() * 1.2, 0, 7); g.fill(); } });
-const graftGeo = (H) => K.geo('ben_graftG' + H.key, () => { const N = 28, pos = [], uv = [], idx = [];
-  for (let i = 0; i <= N; i++) { const u = i / N, th = (u - 0.5) * 2.2; for (const [j, ph, lift] of [[0, 0.4, 0.002], [1, 0.66, 0.004]]) { const p = scalp(H, th, ph, _v, lift); pos.push(p.x, p.y, p.z); uv.push(u, j); } }
-  for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+const graftTex = () => K.tex('ben_grafts', 1024, 256, (g, w, h) => { g.clearRect(0, 0, w, h); const R = K.rnd(11);
+  for (let i = 0; i < 5200; i++) { const up = Math.pow(R(), 1.5), x = R() * w, end = Math.min(x, w - x) / w; if (end < 0.01 + R() * R() * 0.24 + up * 0.04) continue; const y = h - 20 - R() * 10 - up * (h - 70), len = 16 + R() * 22, a = -Math.PI / 2 + (R() - 0.5) * 0.8, c = R();      // (thick along the front, thinning out up into his own hair)
+    g.strokeStyle = `rgba(${38 + c * 34 | 0},${24 + c * 22 | 0},${15 + c * 14 | 0},${0.8 + R() * 0.2})`; g.lineWidth = 1.4 + R() * 1.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * len * 0.4, y + Math.sin(a) * len * 0.6, x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke(); }
+  for (let i = 0; i < 90; i++) { const x = 6 + R() * (w - 12), y = h - 14 - R() * 10; g.fillStyle = `rgba(206,84,74,${0.55 + R() * 0.3})`; g.beginPath(); g.arc(x, y, 1.8 + R() * 1.4, 0, 7); g.fill(); } });
+// (its bottom edge: straight across the front, dipping at the temples, as a hairline's drawn on; up over the front of his quiff)
+const graftGeo = (H) => K.geo('ben_graftG' + H.key, () => { const N = 40, M = 7, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, th = (u - 0.5) * 2.3, lo = 0.43 - 0.1 * ramp(Math.abs(th), 0.75, 1.15), hi = 0.95; for (let j = 0; j <= M; j++) { const v = j / M, p = scalp(H, th, lo + (hi - lo) * v, _v, 0.0015 + 0.002 * v); pos.push(p.x, p.y, p.z); uv.push(u, v); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; });
 const graftMat = () => K.lamb('ben_graftM', { map: graftTex(), alphaTest: 0.35, side: THREE.DoubleSide });
 function grafts(em, k) { const gr = em.prop('grafts', () => K.mesh(graftGeo(headOf(em)), graftMat())); gr.geometry = graftGeo(headOf(em));      // (his own model's: the shape's made once it's loaded)
@@ -123,14 +127,17 @@ const tweedTex = () => K.tex('ben_tweed', 256, 256, (g, w, h) => { g.fillStyle =
   for (let i = 0; i < 900; i++) { g.fillStyle = ['rgba(150,60,40,0.5)', 'rgba(200,190,160,0.45)', 'rgba(30,26,20,0.5)', 'rgba(90,110,80,0.4)'][i % 4]; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1); } }, { repeat: [1, 1] });
 const BAND = (th) => 0.1 + 0.32 * (1 + Math.cos(th)) / 2;
 function capPoint(H, th, k, out) { const p0 = BAND(th), cf = Math.max(0, Math.cos(th)), p = scalp(H, th, p0 + (Math.PI / 2 - p0) * k, out, 0.008 + 0.008 * k), puff = Math.sin(Math.PI * Math.min(1, k * 1.15));
-  p.x *= 1 + 0.12 * puff; p.z = p.z * (1 + 0.1 * puff) + 0.012 * cf * cf * puff; return p; }
+  p.x *= 1 + 0.12 * puff; p.z = H.z + (p.z - H.z) * (1 + 0.1 * puff) + 0.012 * cf * cf * puff; return p; }
 const capGeo = (H) => K.geo('ben_capG' + H.key, () => { const NT = 40, NK = 9, pos = [], uv = [], idx = [];
   for (let i = 0; i <= NT; i++) { const th = -Math.PI + 2 * Math.PI * i / NT; for (let j = 0; j <= NK; j++) { const p = capPoint(H, th, j / NK, _v); pos.push(p.x, p.y, p.z); uv.push(i / NT * 4, j / NK * 1.5); } }
   for (let i = 0; i < NT; i++) for (let j = 0; j < NK; j++) { const a = i * (NK + 1) + j, b = a + NK + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; });
-const peakGeo = (H) => K.geo('ben_peakG' + H.key, () => { const c = capPoint(H, 0, 0, new THREE.Vector3()), e = capPoint(H, 1.05, 0, new THREE.Vector3()), w = e.x, bin = Math.max(0.02, c.z - e.z), bout = bin + 0.07;
-  const s = new THREE.Shape(); s.moveTo(-w, 0); s.quadraticCurveTo(0, 2 * bout, w, 0); s.quadraticCurveTo(0, 2 * bin, -w, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1, curveSegments: 18 }); g.rotateX(Math.PI / 2 + 0.28); g.translate(0, c.y - 0.004, e.z); return g; });
+// (its back edge is the crown's own front edge, so there's never forehead between them; out and down from there, a few mm thick)
+const peakGeo = (H) => K.geo('ben_peakG' + H.key, () => { const N = 24, M = 4, A = 1.02, pos = [], uv = [], idx = [], L = (M + 1) * 2;
+  for (let i = 0; i <= N; i++) { const u = i / N * 2 - 1, th = u * A, p = capPoint(H, th, 0.03, _v), len = 0.07 * Math.pow(Math.max(0, 1 - u * u), 0.6), x = p.x, y = p.y, z = p.z;
+    for (const lay of [0, 1]) for (let j = 0; j <= M; j++) { const v = j / M, d = len * v; pos.push(x + Math.sin(th) * 0.3 * d, y - 0.3 * d - 0.12 * d * v - lay * 0.005, z - 0.004 + d * 0.95); uv.push(i / N * 1.6, v * 0.6); } }
+  for (let i = 0; i < N; i++) { const a = i * L, b = a + L; for (let j = 0; j < M; j++) { idx.push(a + j, a + j + 1, b + j, b + j, a + j + 1, b + j + 1); const q = M + 1 + j; idx.push(a + q, b + q, a + q + 1, b + q, b + q + 1, a + q + 1); } idx.push(a + M, a + L - 1, b + M, b + M, a + L - 1, b + L - 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g; });
 function capMesh(em) { const g = new THREE.Group(), tw = K.lamb('ben_tweedM', { map: tweedTex() }), H = headOf(em);
   g.add(K.mesh(capGeo(H), tw, 'crown')); g.add(K.mesh(peakGeo(H), tw, 'peak'));
   const bt = K.mesh(K.geo('ben_capBtn', () => new THREE.SphereGeometry(0.009, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), tw, 'button'); bt.position.copy(capPoint(H, 0, 1, _v)); g.add(bt); return g; }
@@ -345,12 +352,17 @@ const N_TUFT = 12, TUFTS = Array.from({ length: N_TUFT }, (_, i) => { const th =
 // bald: his scalp, shiny, over the top of his head (what's left: the sides and the back, low down). Its bottom edge
 // tucks in onto his forehead's skin, so the bald dome rises out of his face rather than sitting on his quiff
 const BALD = (th) => 0.47 + 0.17 * Math.sin(th) ** 2 + 0.04 * (1 - Math.cos(th));
-const baldGeo = (H) => K.geo('ben_bald' + H.key, () => { const NT = 40, NK = 10, pos = [], idx = [];
-  for (let i = 0; i <= NT; i++) { const th = -Math.PI + 2 * Math.PI * i / NT, p0 = BALD(th); for (let j = 0; j <= NK; j++) { const p = j ? scalp(H, th, p0 + (Math.PI / 2 - p0) * (j - 1) / (NK - 1), _v, 0.005) : scalp(H, th, p0 - 0.1, _v, 0.001); pos.push(p.x, p.y, p.z); } }
+const baldGeo = (H) => K.geo('ben_bald' + H.key, () => { const NT = 48, NK = 14, pos = [], col = [], idx = [];
+  for (let i = 0; i <= NT; i++) { const th = -Math.PI + 2 * Math.PI * i / NT, p0 = BALD(th), fr = Math.max(0, Math.cos(th)), lo = p0 - 0.1 - 0.2 * fr; for (let j = 0; j <= NK; j++) { const ph = j < 5 ? lo + (p0 - lo) * j / 4 : p0 + (Math.PI / 2 - p0) * (j - 4) / (NK - 4), p = scalp(H, th, ph, _v, 0.001 + 0.004 * ramp(j, 1, 6)); pos.push(p.x, p.y, p.z); col.push(1, 1, 1, ramp(j, 0, 3.6)); } }      // (its edge thins away to nothing down his forehead and into the hair he has left: a hard one read as a swimming cap)
   for (let i = 0; i < NT; i++) for (let j = 0; j < NK; j++) { const a = i * (NK + 1) + j, b = a + NK + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; });
-const baldMat = (em) => { const c = em.skin ? em.skin() : new THREE.Color(0xe2b08c);      // (his own skin, lit as his body is, with a shine)
-  return K.phong('ben_bald' + c.getHexString(), { color: c.clone().multiplyScalar(0.8), emissive: c.clone().multiplyScalar(0.06), shininess: 70, specular: 0x4a4a4a }); };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeVertexNormals(); return g; });
+function browSkin(em) { const H = headOf(em), r = em.c.rag, m = r.mesh, P = m.geometry.attributes.position, uv = m.geometry.attributes.uv, map = m.material.map, img = map && ((map.userData && map.userData.thumb) || map.image), hd = r.parts.head.def.center; if (H.skin) return H.skin; let col = null;
+  try { const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data, S = [], k = (r.height || 1.68) / 1.68;
+    for (let i = 0; i < P.count; i++) { const x = (P.getX(i) - hd.x) / k, y = (P.getY(i) - hd.y) / k - H.y, z = (P.getZ(i) - hd.z) / k - H.z; if (Math.abs(x) > 0.045 || y < 0.02 || y > 0.042 || z < 0.07) continue; const q = (Math.min(N - 1, Math.floor(uv.getY(i) * N)) * N + Math.min(N - 1, Math.floor(uv.getX(i) * N))) * 4, a = d[q], b = d[q + 1], c = d[q + 2]; if (a > 60 && a > b && b > c * 0.9 && c / a > 0.25) S.push([a, b, c]); }
+    S.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); const u = S.slice(S.length * 0.3 | 0, Math.ceil(S.length * 0.8)), t = [0, 0, 0]; for (const q of u) for (let i = 0; i < 3; i++) t[i] += q[i] / u.length / 255; if (u.length > 8) col = new THREE.Color().setRGB(t[0], t[1], t[2], THREE.SRGBColorSpace); } catch (e) { /* (a texture we can't read) */ }
+  col = col || (em.skin ? em.skin() : new THREE.Color(0xe2b08c)); if (H !== FLAT) H.skin = col; return col; }
+const baldMat = (em) => { const c = browSkin(em);      // (the colour of his own forehead, lit as his face is, with a shine)
+  return K.phong('ben_bald' + c.getHexString(), { color: new THREE.Color(c.r * 0.74, c.g * 0.92, c.b * 0.84), emissive: c.clone().multiplyScalar(0.05), shininess: 60, specular: 0x2c2420, vertexColors: true, transparent: true }); };
 const streakGeo = () => K.geo('ben_streak', () => new THREE.PlaneGeometry(0.7, 0.012));
 const streakMat = () => K.once('ben_streakM', () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
 // 0.0  proud: a hip out, his chin up, a hand back through it
