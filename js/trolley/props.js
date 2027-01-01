@@ -10,7 +10,7 @@ const { sin, cos, PI, hypot, atan2, min, max, floor, ceil, round, abs, random } 
 // ---------------------------------------------------------------- the sheet: everything printed, drawn once
 const W = 1024, T = {}; let SHEET = null;
 const tile = (k, x, y, w, h) => (T[k] = [(x + 1) / W, (y + 1) / W, (x + w - 1) / W, (y + h - 1) / W]);
-const SAYS = [['GO ON', 'THEN'], ['NO', 'REFUNDS'], ['PUT THE', 'TROLLEY', 'BACK'], ['PIES', 'THIS WAY'], ['MIND', 'THE EGGS'], ['STILL', 'NEED MILK'], ['POUND COIN', 'LOST HERE'], ['NEARLY', 'LUNCH']];
+const SAYS = [['GO ON', 'THEN'], ['NO', 'REFUNDS'], ['PUT THE', 'HANDBRAKE', 'ON'], ['PIES', 'THIS WAY'], ['MIND', 'THE EGGS'], ['STILL', 'NEED MILK'], ['POUND COIN', 'LOST HERE'], ['NEARLY', 'LUNCH']];
 function sheet() {
   if (SHEET) return SHEET; const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), font = (s) => { g.font = `900 ${s}px "Archivo Black", "Arial Black", sans-serif`; }, fit = (t, w, s) => { do { font(s); s -= 2; } while (g.measureText(t).width > w && s > 8); }; g.clearRect(0, 0, W, W); g.fillStyle = '#fff'; g.fillRect(0, 0, 10, 10); g.textAlign = 'center'; g.textBaseline = 'middle';
   const at = (k, x, y, w, h, f) => { tile(k, x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); }, say = (t, x, y, w, s, col) => { fit(t, w, s); g.fillStyle = col; g.fillText(t, x, y); }, checks = (x, y, n, m, s, a = '#15171c', b = '#f7f7f4') => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(x + i * s, y + j * s, s, s); } };
