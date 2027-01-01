@@ -407,7 +407,7 @@ export function armsWithin(rag) {
     const hp = rag.handPose[A.n]; A.live = false; if (rag.partHide && (rag.partHide[A.n] || rag.partHide[k ? 'uArmR' : 'uArmL'])) continue;
     if (fr - A.at > 3 || fr < A.at) A.fresh = true; const again = fr === A.at; A.at = fr;
     const bu = rag.bones[A.iu], bl = rag.bones[A.il], b = rag.parts[A.n].body, bq = b.quaternion, q = A.q, w = readArm(rag, A, hp, fr, again ? 0 : dt);
-    if (!solveArm(A, w, A.hold, again ? 0 : dt)) continue;
+    const put = solveArm(A, w, A.hold, again ? 0 : dt), gone = ARMS.path ? ARMS.path(rag, A, fr, again ? 0 : dt) : false; if (!put && !gone) continue;      // (gone: on its way from one place to another, js/armpath.js)
     // back onto the bones: the shoulder where it was, the elbow and wrist moved by dE and dW
     const m = A.right ? -1 : 1, c1 = ctr[A.iu], c2 = ctr[A.il];
     N.g0 = bu.quaternion.x; N.g1 = bu.quaternion.y; N.g2 = bu.quaternion.z; N.g3 = bu.quaternion.w; N.g4 = A.up.a.x - c1.x; N.g5 = A.up.a.y - c1.y; N.g6 = A.up.a.z - c1.z; turnBy(P3); const s0 = bu.position.x + P3[0], s1 = bu.position.y + P3[1], s2 = bu.position.z + P3[2];
@@ -421,4 +421,5 @@ export function armsWithin(rag) {
 // arm whose hand this pass moved, or null when it's where it was posed
 export function armLive(rag, name) { const J = rag.arms2, A = J && (name === 'lArmL' ? J.L : name === 'lArmR' ? J.R : null); return A && A.live ? A : null; }
 export function armsPosing(rag) { const J = rag.arms2; if (J) { if (J.L) J.L.live = false; if (J.R) J.R.live = false; } }      // (being posed again: where it was drawn's no longer where it is)
-
+// (this page's own sums, for js/armpath.js: how an arm gets from one place to another)
+export const KIT = { N, M9, Q, V, mul, mulInv, invMul, fromCols, swing, shoulder, hand, rollFore, clear, turnBy, LIM };

@@ -1330,7 +1330,7 @@ export function holdsPre(rag, dt) {
     else if (up) { const ax = axTo(up, _ha).applyQuaternion(cur); fix.setFromUnitVectors(ax, Y); }
     // (eating: as the hand comes up, a drink tipped to the lips (late: upright most of the way, then tipped as it
     // arrives, Alt Murphy et al. 2006), or the bitten end turned to the mouth (sooner: it leads the way in))
-    const eat = rag.clips && rag.clips.cur === 'eat' ? rag.clips.reach() : (o.eat || 0);
+    const eat = rag.clips && rag.clips.cur === 'eat' ? 0 : (o.eat || 0);      // (an eating clip: held as it's carried, js/armpath.js takes it to the mouth from there)
     if (eat > 0.001 && (h.spec.drink || h.spec.bite)) {
       const mouth = mouthOf(rag, _v4), hand = rag.grip(side, _v6), to = _v5.copy(mouth).sub(hand).addScaledVector(_in.set(Math.sin(facing(rag)), 0, Math.cos(facing(rag))), -0.1); to.y = 0;      // (from in front: the hand's at the lips by then, and which way they were from it was anybody's guess)
        if (to.lengthSq() < 1e-6) to.set(Math.sin(facing(rag)), 0, Math.cos(facing(rag))); to.normalize();
@@ -1377,6 +1377,7 @@ function freeOf(h, b, rag, side) {
   if (S && h.spec.bite) { const bp = holdPoint({ pt: h.spec.bite }, S), sc = h.obj && h.obj.scale ? h.obj.scale.x : 1; F.has = true; F.bite.copy(bp).sub(holdPoint(h.spec, S)); F.at.copy(holdPoint(h.spec, S)).multiplyScalar(sc); F.len = Math.min(0.12, F.bite.length()); F.bite.normalize().applyQuaternion(q); F.flat = !!(eaten(h).level && ax);
     // (round: whichever side of it's nearest is bitten, so it's its middle that's to be a bite away from the mouth)
     if (ax) { if (eaten(h).round) { const c = holdPoint({ pt: [0.5, h.spec.bite[1], 0.5] }, S); F.R = c.distanceTo(bp) * sc; bp.copy(c); } F.end.copy(bp).multiplyScalar(sc).applyMatrix4(b.T).sub(ax.wrist); } }
+  if (S && ax && h.spec.drink) { const sc = h.obj && h.obj.scale ? h.obj.scale.x : 1, b3 = S.box, y = h.spec.up === '-y' ? 0 : 1, cx = h.spec.pt[0] > 0.9 ? 0.5 - 0.09 : 0.5; F.rim = Math.min(b3.max.x - b3.min.x, b3.max.z - b3.min.z) / 2 * sc * 0.92; F.end.copy(holdPoint({ pt: [cx, y, 0.5] }, S)).multiplyScalar(sc).applyMatrix4(b.T).sub(ax.wrist); }      // (its rim: how wide, and where its middle is from the wrist: biteOf)
   else if (S && h.spec.drink) F.len = Math.min(0.12, Math.abs(_v7.copy(holdPoint({ pt: [0.5, 1, 0.5] }, S)).sub(holdPoint(h.spec, S)).dot(iAx(h.spec.up || '+y'))));      // (a drink's rim)
   return F; }
 function freeTurn(h, b, up, aim, eat, hp, f, rag, side) {
@@ -1388,6 +1389,11 @@ function freeTurn(h, b, up, aim, eat, hp, f, rag, side) {
       if (flat && F.R) { const l = side === 'lArmR' ? -FROM : FROM, n = F.R / Math.hypot(1, FROM); o[6] += (Math.cos(facing(rag)) * l + Math.sin(facing(rag))) * n; o[8] += (Math.cos(facing(rag)) - Math.sin(facing(rag)) * l) * n; } }
     if (flat) { o[11] = F.end.x; o[12] = F.end.y; o[13] = F.end.z; o[14] = F.R ? 2 : 1; } }      // (where their mouth is: main.js mouth. The arm was reached there with the palm, whatever it held going on past)
   hp.freeF = f; o[0] = _v7.x; o[1] = _v7.y; o[2] = _v7.z; }
+// how what's in this hand goes to a mouth, for js/armpath.js: which way is up on it and which way its bitten end is from the
+// palm, where that end (or the middle of the rim) is from the wrist, all in the hand's own frame as it was made. kind: 0 a
+// drink (upright, then tipped up), 1 bitten from the top (the same, a little), 2 level all the way, 3 an end of it's bitten
+export function biteOf(rag, side) { const h = rag.holds && rag.holds[side]; if (!h || h.out || !h.bake || !(h.spec.drink || h.spec.bite)) return null; const F = freeOf(h, h.bake, rag, side); if (!(F.end.lengthSq() > 0)) return null;
+  F.kind = h.spec.drink ? 0 : F.flat ? 2 : h.spec.up && h.spec.bite[1] > 0.9 ? 1 : 3; F.most = (h.spec.drink || 0) * DEG; return F; }
 const _mo = new THREE.Vector3(), _in = new THREE.Vector3(), SIDE = 0.09, FROM = 0.9;      // (FROM: how far round to the hand's own side food comes in from, to so much from in front)
 // (which way they're facing: an emote that turns them right round does it to the pose alone, emotes.js out.spin)
 const facing = (rag) => rag.yaw + (rag.frameNo - rag.spunF < 2 ? rag.spun : 0);
