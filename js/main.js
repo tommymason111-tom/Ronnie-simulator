@@ -2753,7 +2753,8 @@ class SquadPuppet {
       // it was doing, carrying something or hung at their side, and js/armpath.js takes the hand to the mouth from there and back. Their
       // own hand isn't followed up there: it goes in a quarter of a second, and through wherever this body's stomach happens to be)
       const fed = pose.flat && side === 'R' && !!r.clips; if (fed) { const cl = r.clips, rest = this.restH || (this.restH = new THREE.Vector3(-0.18, -0.21, 0.4)), eats = cl.cur === 'eat';
-        if (!eats && h.distanceTo(head) > 0.46) rest.copy(h).sub(head).applyAxisAngle(_Y, -this.yaw); else h = _rest.copy(rest).applyAxisAngle(_Y, this.yaw).add(head);
+        if (!eats && h.distanceTo(head) > 0.46) { const was = this.restP || (this.restP = new THREE.Vector3(9, 9, 9)), d = _rest.copy(h).sub(head).applyAxisAngle(_Y, -this.yaw).distanceTo(was); was.copy(_rest); if (d < 0.4 * Math.max(dt, 1e-3) || d > 5) { rest.copy(_rest); r.restF = r.frameNo; } }      // (where it rests, not where it's got to on its way up)
+        else h = _rest.copy(rest).applyAxisAngle(_Y, this.yaw).add(head);
         if (atMouth && !cl.busy()) cl.play('eat', 1.6, 0.35); cl.stay = atMouth && !!(r.holds && r.holds.lArmR && r.holds.lArmR.spec.drink);
         if (cl.busy() && cl.cur !== 'eat') { const w = this.armW[side] = Math.min(this.armW[side], 1 - cl.curW); if (this.armV) this.armV[side] = 0; if (w > 0.01) { this.ikDt = dt; this.reachArm(side, h, w); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);

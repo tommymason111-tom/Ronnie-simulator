@@ -378,6 +378,7 @@ function readArm(rag, A, hp, fr, dt) {
   quat(T, 4, b.quaternion); quat(T, 12, hp.q); mul(A.q0, 0, T, 4, T, 12);
   if (hp.freeF === fr && hp.free[9] > 0) { const k = hp.free[9]; quat(Q, 12, hp.full); const g = Q[12] * T[12] + Q[13] * T[13] + Q[14] * T[14] + Q[15] * T[15] < 0 ? -k : k; let l = 0; for (let i = 12; i < 16; i++) { T[i] = T[i] * (1 - k) + Q[i] * g; l += T[i] * T[i]; } l = 1 / sqrt(l); for (let i = 12; i < 16; i++) T[i] *= l; }      // (going to the mouth: all of the turn that takes, not what its pose's own wrist stopped at)
   mul(T, 12, T, 4, T, 12); invMul(T, 8, T, 0, T, 12); if (A.right) flip(T, 8); mul(q, 8, T, 8, A.KN, 0);
+  if (dt > 0 && ARMS.leapt && ARMS.leapt(A)) A.fresh = true;      // (posed somewhere else altogether: looked for from nothing, and js/armpath.js takes it there)
   A.fx = -1; A.gw = 0; A.way = false; A.flat = false; A.len = 0; Po[0] = P[0]; Po[1] = P[1]; Po[2] = P[2];
   // (told where to be: it comes on over an eighth of a second and lets go over a fifth, kept in the chest's frame, so a hand going to a gun or leaving it for an emote never gets there in one picture)
   const told = fr - hp.toF <= 1 ? hp.to[13] : 0, tw = A.tw = A.fresh ? told : A.tw < told ? min(told, A.tw + dt * 8) : max(told, A.tw - dt * 5), K8 = A.tq, KG = A.tg, KL = A.tl;

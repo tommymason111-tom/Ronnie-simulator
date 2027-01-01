@@ -1371,8 +1371,8 @@ export function holdsPre(rag, dt) {
 // (h.free: its up and which way its bitten end is from the palm, in the hand's own frame; end: that end itself, from the wrist;
 // flat: it's bitten from the side, not the top, so it can stay level all the way in)
 function freeOf(h, b, rag, side) {
-  let F = h.free; if (F && F.b === b) return F;
-  F = h.free = { b, up: new THREE.Vector3(), bite: new THREE.Vector3(), end: new THREE.Vector3(), at: new THREE.Vector3(), R: 0, has: false, flat: false, len: 0 }; const S = BOXES.get(h.key), q = new THREE.Quaternion().setFromRotationMatrix(b.T), ax = rag.handAxes && rag.handAxes[side];
+  let F = h.free; const S = BOXES.get(h.key); if (F && F.b === b && F.S === S) return F;      // (S: its size, known once its model's in)
+  F = h.free = { b, S, up: new THREE.Vector3(), bite: new THREE.Vector3(), end: new THREE.Vector3(), at: new THREE.Vector3(), R: 0, has: false, flat: false, len: 0 }; const q = new THREE.Quaternion().setFromRotationMatrix(b.T), ax = rag.handAxes && rag.handAxes[side];
   F.up.copy(iAx(h.spec.up || '+y')).applyQuaternion(q);
   if (S && h.spec.bite) { const bp = holdPoint({ pt: h.spec.bite }, S), sc = h.obj && h.obj.scale ? h.obj.scale.x : 1; F.has = true; F.bite.copy(bp).sub(holdPoint(h.spec, S)); F.at.copy(holdPoint(h.spec, S)).multiplyScalar(sc); F.len = Math.min(0.12, F.bite.length()); F.bite.normalize().applyQuaternion(q); F.flat = !!(eaten(h).level && ax);
     // (round: whichever side of it's nearest is bitten, so it's its middle that's to be a bite away from the mouth)
@@ -1392,7 +1392,7 @@ function freeTurn(h, b, up, aim, eat, hp, f, rag, side) {
 // how what's in this hand goes to a mouth, for js/armpath.js: which way is up on it and which way its bitten end is from the
 // palm, where that end (or the middle of the rim) is from the wrist, all in the hand's own frame as it was made. kind: 0 a
 // drink (upright, then tipped up), 1 bitten from the top (the same, a little), 2 level all the way, 3 an end of it's bitten
-export function biteOf(rag, side) { const h = rag.holds && rag.holds[side]; if (!h || h.out || !h.bake || !(h.spec.drink || h.spec.bite)) return null; const F = freeOf(h, h.bake, rag, side); if (!(F.end.lengthSq() > 0)) return null;
+export function biteOf(rag, side) { const h = rag.holds && rag.holds[side]; if (!h || h.out || !h.bake || !(h.spec.drink || h.spec.bite)) return null; const F = freeOf(h, h.bake, rag, side); if (!(F.end.lengthSq() > 0)) { if (!h.spec.drink || !rag.handC || !rag.handAxes) return null; F.rim = 0.033; F.end.copy(rag.handC[side]).sub(rag.handAxes[side].wrist).addScaledVector(F.up, 0.08); }      // (a drink whose model isn't in yet: about there)
   F.kind = h.spec.drink ? 0 : F.flat ? 2 : h.spec.up && h.spec.bite[1] > 0.9 ? 1 : 3; F.most = (h.spec.drink || 0) * DEG; return F; }
 const _mo = new THREE.Vector3(), _in = new THREE.Vector3(), SIDE = 0.09, FROM = 0.9;      // (FROM: how far round to the hand's own side food comes in from, to so much from in front)
 // (which way they're facing: an emote that turns them right round does it to the pose alone, emotes.js out.spin)

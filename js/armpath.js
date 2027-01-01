@@ -15,7 +15,7 @@ import { biteOf } from './grips.js';
 import { NOD } from './rig.js';      // (how far a head goes down to a glass, and as it's tipped)
 const { N, M9, Q, V, mul, invMul, fromCols, swing, shoulder, hand, rollFore, clear, turnBy, LIM } = KIT, DEG = Math.PI / 180, { abs, sqrt, sin, cos, acos, atan2, min, max, PI } = Math, F64 = (n) => new Float64Array(n), up2 = (x) => (x > 0 ? x * x : 0), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 // ---------------------------------------------------------------- three numbers and four numbers in lists
-const T3 = F64(3), T4 = F64(4), U4 = F64(4), W4 = F64(4);
+const T3 = F64(3), T4 = F64(4), U4 = F64(4), W4 = F64(4), C4 = F64(4), U3 = F64(3);
 function rot(q, i, v, o) { const x = q[i], y = q[i + 1], z = q[i + 2], w = q[i + 3], a = v[0], b = v[1], c = v[2], tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); o[0] = a + w * tx + y * tz - z * ty; o[1] = b + w * ty + z * tx - x * tz; o[2] = c + w * tz + x * ty - y * tx; }
 function unrot(q, i, v, o) { T4[0] = -q[i]; T4[1] = -q[i + 1]; T4[2] = -q[i + 2]; T4[3] = q[i + 3]; rot(T4, 0, v, o); }
 function norm(o) { const l = 1 / (sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) || 1); o[0] *= l; o[1] *= l; o[2] *= l; }
@@ -24,23 +24,31 @@ function arc(a, b, k, o) { const x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] 
 function slerp(a, i, b, j, k, o, n) { let d = a[i] * b[j] + a[i + 1] * b[j + 1] + a[i + 2] * b[j + 2] + a[i + 3] * b[j + 3], g = 1; if (d < 0) { d = -d; g = -1; } let p = 1 - k, q = k; if (d < 0.9999) { const t = acos(d), s = sin(t); p = sin(p * t) / s; q = sin(k * t) / s; } q *= g;
   const x = a[i] * p + b[j] * q, y = a[i + 1] * p + b[j + 1] * q, z = a[i + 2] * p + b[j + 2] * q, w = a[i + 3] * p + b[j + 3] * q, l = 1 / sqrt(x * x + y * y + z * z + w * w); o[n] = x * l; o[n + 1] = y * l; o[n + 2] = z * l; o[n + 3] = w * l; }
 
-// ---------------------------------------------------------------- an arm as its joints have it: J, 15 numbers: the upper arm's turn (0), the way the
-// forearm goes from it (4: three), the forearm's own roll on that (7), the hand's turn on the forearm (11). Halfway between two of these
-// is halfway at every joint: the elbow stays a hinge
-const DOWN = F64(3); DOWN[1] = -1;
+// ---------------------------------------------------------------- an arm as its joints have it: J, 12 numbers, a way and how far for each joint: the
+// shoulder's (0), the elbow's bend (3), the forearm's own roll (6), the hand's on the forearm (9). Halfway between two of these is halfway at every
+// joint: the elbow stays a hinge. The shoulder's is how far the upper arm points from OUT, in front and out to its own side, and how far it's
+// rolled: the middle of everywhere a shoulder goes, so the straight line from any of it to any other (hanging to over their head) goes up the
+// front on its own side, never behind their neck or across to the other arm
+const DOWN = F64(3), OUT = F64(3); DOWN[1] = -1; OUT[0] = 0.6; OUT[2] = 0.8;
 const fore = (A, o) => { o[0] = 0; o[1] = -A.cf; o[2] = A.sf; }, upper = (A, o) => { o[0] = 0; o[1] = -A.cu; o[2] = A.su; };
-function toJoints(A, q, J) { for (let i = 0; i < 4; i++) J[i] = q[i]; invMul(U4, 0, q, 0, q, 4); fore(A, T3); rot(U4, 0, T3, T3); J[4] = T3[0]; J[5] = T3[1]; J[6] = T3[2]; arc(DOWN, T3, 1, W4); invMul(J, 7, W4, 0, U4, 0); invMul(J, 11, q, 4, q, 8); }
-function fromJoints(J, q) { for (let i = 0; i < 4; i++) q[i] = J[i]; T3[0] = J[4]; T3[1] = J[5]; T3[2] = J[6]; arc(DOWN, T3, 1, W4); mul(U4, 0, W4, 0, J, 7); mul(q, 4, J, 0, U4, 0); mul(q, 8, q, 4, J, 11); }
-function between(a, b, k, o) { slerp(a, 0, b, 0, k, o, 0); const d = clamp(a[4] * b[4] + a[5] * b[5] + a[6] * b[6], -1, 1), t = acos(d), s = sin(t), p = s > 1e-4 ? sin((1 - k) * t) / s : 1 - k, q = s > 1e-4 ? sin(k * t) / s : k; for (let i = 4; i < 7; i++) o[i] = a[i] * p + b[i] * q; slerp(a, 7, b, 7, k, o, 7); slerp(a, 11, b, 11, k, o, 11); }
+function log(q, i, o, n) { const g = q[i + 3] < 0 ? -1 : 1, x = q[i], y = q[i + 1], z = q[i + 2], s = sqrt(x * x + y * y + z * z), k = s < 1e-8 ? 2 * g : g * 2 * atan2(s, q[i + 3] * g) / s; o[n] = x * k; o[n + 1] = y * k; o[n + 2] = z * k; }
+function exp(x, y, z, o) { const t = sqrt(x * x + y * y + z * z), g = t < 1e-8 ? 0.5 : sin(t / 2) / t; o[0] = x * g; o[1] = y * g; o[2] = z * g; o[3] = cos(t / 2); }
+// (the middle of it: pointing OUT, the forearm up and in across the chest: as far as there is from how a shoulder never rolls, wherever it points)
+function middle(A) { upper(A, U3); arc(U3, OUT, 1, U4); const h = sin(PI / 8); W4[0] = 0; W4[1] = U3[1] * h; W4[2] = U3[2] * h; W4[3] = cos(PI / 8); mul(C4, 0, U4, 0, W4, 0); }
+function toJoints(A, q, J) { middle(A); rot(q, 0, U3, T3); arc(OUT, T3, 1, W4); log(W4, 0, J, 0); mul(U4, 0, W4, 0, C4, 0); invMul(W4, 0, U4, 0, q, 0); const g = W4[3] < 0 ? -1 : 1, t = 2 * atan2(g * (W4[1] * U3[1] + W4[2] * U3[2]), g * W4[3]); J[0] += OUT[0] * t; J[1] += OUT[1] * t; J[2] += OUT[2] * t;
+  invMul(U4, 0, q, 0, q, 4); fore(A, T3); rot(U4, 0, T3, T3); arc(DOWN, T3, 1, W4); log(W4, 0, J, 3); invMul(C4, 0, W4, 0, U4, 0); log(C4, 0, J, 6); invMul(W4, 0, q, 4, q, 8); log(W4, 0, J, 9); }
+function fromJoints(A, J, q) { middle(A); const t = J[0] * OUT[0] + J[1] * OUT[1] + J[2] * OUT[2]; exp(J[0] - OUT[0] * t, J[1] - OUT[1] * t, J[2] - OUT[2] * t, W4); mul(U4, 0, W4, 0, C4, 0); exp(0, U3[1] * t, U3[2] * t, W4); mul(q, 0, U4, 0, W4, 0);
+  exp(J[3], J[4], J[5], W4); mul(U4, 0, q, 0, W4, 0); exp(J[6], J[7], J[8], W4); mul(q, 4, U4, 0, W4, 0); exp(J[9], J[10], J[11], W4); mul(q, 8, q, 4, W4, 0); }
+function between(a, b, k, o) { for (let i = 0; i < 12; i++) o[i] = a[i] + (b[i] - a[i]) * k; }
 // (where its elbow and its wrist are from the shoulder)
 function ends(A, q, e, w) { upper(A, T3); rot(q, 0, T3, e); fore(A, T3); rot(q, 4, T3, w); for (let i = 0; i < 3; i++) { e[i] *= A.L1; w[i] = e[i] + w[i] * A.L2; } }
 
 // ================================================================ 1. TO THE MOUTH
 // Everything here is in the chest's own frame, from the shoulder, a right arm seen in a mirror (js/joints.js armOf): x out to its own side, y up, z ahead
 const OVER = 1 / (16 * DEG * DEG), MOUTH = { side: 0.3, top: 42, sip: 0.45, met: 0.35, in: 0.55 };      // (side: how much of a glass's bottom goes out to the hand's own side as it's tipped, to so much ahead; top: degrees a kebab's tipped; sip: how much of what a drink tips at most (grips.js) a sip takes; met: how much of that as it gets to their lips; in: how much from their own side food comes in)
-const S2 = F64(2), Up = F64(3), Fw = F64(3), Lip = F64(3), Lip0 = F64(3), Neck = F64(3), Ax = F64(3), At = F64(3), Hq = F64(4), Hc = F64(4), Pq = F64(12), Je = F64(15), E0 = F64(3), W0 = F64(3), E1 = F64(3), W1 = F64(3), B3 = F64(3), D3 = F64(3);
+const S2 = F64(2), Up = F64(3), Fw = F64(3), Lip = F64(3), Lip0 = F64(3), Neck = F64(3), Ax = F64(3), At = F64(3), Hq = F64(4), Pq = F64(12), Je = F64(12), E0 = F64(3), W0 = F64(3), E1 = F64(3), W1 = F64(3), B3 = F64(3), D3 = F64(3);
 const NONE = { kind: 4, rim: 0, R: 0, most: 0, up: null, bite: null, end: null };
-const fresh = () => ({ J: F64(15), M: F64(15), going: false, at: -9, B: null, key: null, ax: F64(3), mp: F64(3), bd: F64(3), chi: 0, p0: 0, p1: 0, kind: 4, rim: 0, tip: 0, lip: null });
+const fresh = () => ({ J: F64(12), M: F64(12), T: F64(12), T0: F64(12), D: F64(12), x: F64(12), v: F64(12), sp: F64(4), o: F64(8), jt: 0, lean: 0, anew: 0, kept: false, keep: null, keep1: null, late: false, seen: -9, going: false, B: null, ax: F64(3), mp: F64(3), bd: F64(3), A: F64(3), H: F64(4), p0: 0, p1: 0, kind: 4, rim: 0, tip: 0, lip: null });
 // (a way or a point from the hand's own frame, as it was made, to the one these sums use; and from the world to the chest's)
 function inHand(A, v, o) { const K = A.KN, m = A.right ? -1 : 1; N.g0 = -K[0]; N.g1 = -m * K[1]; N.g2 = -m * K[2]; N.g3 = K[3]; N.g4 = v.x; N.g5 = v.y; N.g6 = v.z; turnBy(o); o[0] *= m; }
 function inChest(A, c, o) { N.g0 = -c.x; N.g1 = -c.y; N.g2 = -c.z; N.g3 = c.w; turnBy(o); if (A.right) o[0] = -o[0]; }
@@ -59,16 +67,19 @@ function goal(P, t) { const o0 = Up[1] * Fw[2] - Up[2] * Fw[1], o1 = Up[2] * Fw[
   if (K < 2) { ahead(MOUTH.side, B3); const a = P.tip * (MOUTH.met + (1 - MOUTH.met) * t), c = cos(a), n = sin(a); for (let i = 0; i < 3; i++) { Ax[i] = Up[i] * c - B3[i] * n; At[i] = Lip[i] + P.rim * (B3[i] * c + Up[i] * n); } }
   else if (K === 2) { ahead(0.9, B3); for (let i = 0; i < 3; i++) { Ax[i] = Up[i]; At[i] = Lip[i] + P.rim * B3[i]; } }
   else { ahead(MOUTH.in, B3); const u = K === 4 ? 0.45 : 0.2; for (let i = 0; i < 3; i++) { Ax[i] = Up[i] * u - B3[i]; At[i] = Lip[i]; } norm(Ax); } }
-// the hand with P.ax along Ax, turned `chi` about it: into Hq. Hc is that with chi at nothing
-function held(P, chi) { const s = sin(chi / 2); T4[0] = Ax[0] * s; T4[1] = Ax[1] * s; T4[2] = Ax[2] * s; T4[3] = cos(chi / 2); mul(Hq, 0, T4, 0, Hc, 0); }
+// the hand with what it holds the way `goal` last had it pointing, turned `chi` about that, and leaned to one side for level food a wrist would have to go
+// too far for (P.lean): kept (P.H, P.A). `taken`: that hand with it pointing another way now (the shortest turn from there), into Hq
+function based(P, chi) { arc(P.ax, Ax, 1, Hq); const s = sin(chi / 2), l = P.lean / 2; T4[0] = Ax[0] * s; T4[1] = Ax[1] * s; T4[2] = Ax[2] * s; T4[3] = cos(chi / 2); mul(Hq, 0, T4, 0, Hq, 0); T4[0] = sin(l); T4[1] = T4[2] = 0; T4[3] = cos(l); mul(P.H, 0, Hq, 0, T4, 0); P.A[0] = Ax[0]; P.A[1] = Ax[1]; P.A[2] = Ax[2]; }
+function taken(P) { arc(P.A, Ax, 1, T4); mul(Hq, 0, T4, 0, P.H, 0); }
+function handAxes() { const q = Hq, a = q[0], b = q[1], c = q[2], w = q[3]; N.nx = 1 - 2 * (b * b + c * c); N.ny = 2 * (a * b + w * c); N.nz = 2 * (a * c - w * b); N.mx = 2 * (a * b - w * c); N.my = 1 - 2 * (a * a + c * c); N.mz = 2 * (b * c + w * a); N.ox = 2 * (a * c + w * b); N.oy = 2 * (b * c - w * a); N.oz = 1 - 2 * (a * a + b * b); }
 // that hand with its end at At, the elbow `ph` round from straight down: the arm into N, as js/joints.js has it. How wrong that is, into N.c
 function reach(A, P, ph) { rot(Hq, 0, P.mp, B3); let x = At[0] - B3[0], y = At[1] - B3[1], z = At[2] - B3[2]; const D = sqrt(x * x + y * y + z * z), lo = A.dn, hi = A.L1 + A.L2 - 0.01, d = clamp(D, lo, hi), L1 = A.L1, L2 = A.L2; x /= D; y /= D; z /= D;
   N.sx = x; N.sy = y; N.sz = z; N.D = d; N.wx = x * d; N.wy = y * d; N.wz = z * d; N.ca = clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1); N.sa = sqrt(1 - N.ca * N.ca);
   let p0 = 0.35, p1 = -1, p2 = -0.15; const g = p0 * x + p1 * y + p2 * z; p0 -= g * x; p1 -= g * y; p2 -= g * z; const l = 1 / max(1e-5, sqrt(p0 * p0 + p1 * p1 + p2 * p2)); N.px = p0 * l; N.py = p1 * l; N.pz = p2 * l; N.bx = y * N.pz - z * N.py; N.by = z * N.px - x * N.pz; N.bz = x * N.py - y * N.px;
-  N.at = ph; swing(A); shoulder(A); const q = Hq, a = q[0], b = q[1], c = q[2], w = q[3]; N.nx = 1 - 2 * (b * b + c * c); N.ny = 2 * (a * b + w * c); N.nz = 2 * (a * c - w * b); N.mx = 2 * (a * b - w * c); N.my = 1 - 2 * (a * a + c * c); N.mz = 2 * (b * c + w * a); N.ox = 2 * (a * c + w * b); N.oy = 2 * (b * c - w * a); N.oz = 1 - 2 * (a * a + b * b); hand(A, 2);
+  N.at = ph; swing(A); shoulder(A); handAxes(); hand(A, 2);
   // (a sixteenth of a point for a degree past a limit, squared; the elbow under the shoulder and on its own side, as much for an inch; then what's easy on a wrist)
   const ex = L1 * N.ux, ey = L1 * N.uy, ez = L1 * N.uz, k = A.size; let r = 4000 * up2(D - hi) + 4000 * up2(lo - D) + OVER * (up2(N.eDir + 3 * DEG) + up2(N.eRoll + 4 * DEG) + up2(abs(N.ro) - A.fore + DEG) + up2(N.bd - (LIM.fwd - 6) * DEG) + up2(-N.bd - (LIM.back - 6) * DEG) + up2(N.sd - (LIM.thumb - 1) * DEG) + up2(-N.sd - (LIM.little - 1) * DEG));
-  r += 1600 * (up2(ey / k + 0.015) + up2(0.02 - ex / k)) + 30 * up2(ey / k + 0.12) + 20 * up2(ex / k - 0.12) + 8 * up2(-ez / k) + 0.8 * up2(abs(N.ro) - 40 * DEG) + 0.9 * up2(abs(N.bd) - 20 * DEG) + 1.5 * up2(abs(N.sd) - 12 * DEG);
+  r += 3000 * (up2(ey / k + 0.02) + up2(0.02 - ex / k)) + 30 * up2(ey / k + 0.12) + 20 * up2(ex / k - 0.12) + 8 * up2(-ez / k) + 0.8 * up2(abs(N.ro) - 40 * DEG) + 0.9 * up2(abs(N.bd) - 20 * DEG) + 1.5 * up2(abs(N.sd) - 12 * DEG);
   N.g0 = 0.55 * (ex + N.wx); N.g1 = 0.55 * (ey + N.wy); N.g2 = 0.55 * (ez + N.wz); clear(A); r += 3 * up2(1.35 - N.r); N.g0 = ex; N.g1 = ey; N.g2 = ez; clear(A); r += 3 * up2(1.1 - N.r);      // (and out of their own body)
   { const u = N.wx - Lip[0], v = N.wy - Lip[1], t = N.wz - Lip[2]; r += 160 * up2(0.07 * k - sqrt(u * u + v * v + t * t)) + 30 * up2(0.02 * k - (u * Fw[0] + v * Fw[1] + t * Fw[2])); }      // (nor a wrist across their face)
   N.c = r; }
@@ -77,23 +88,67 @@ function write(A, q) { const ux = N.ux, uy = N.uy, uz = N.uz, cx = N.cx, cy = N.
   N.g0 = N.ro - A.made; rollFore(A); M9[0] = V[0]; M9[1] = V[1]; M9[2] = V[2]; M9[3] = -V[3]; M9[4] = -V[4]; M9[5] = -V[5]; M9[6] = V[6]; M9[7] = V[7]; M9[8] = V[8]; fromCols(q, 4); q[8] = Hq[0]; q[9] = Hq[1]; q[10] = Hq[2]; q[11] = Hq[3]; }
 // (what it's as if it's turned about its own line: the bitten end to them, for what's bitten at one end and level; nothing for a glass)
 function faces(P) { if (P.kind !== 2 || P.rim > 0) return 0; rot(Hq, 0, P.bd, B3); const t = -(B3[0] * Fw[0] + B3[1] * Fw[1] + B3[2] * Fw[2]); return 1.2 * up2(0.8 - t); }
-// how best to have it there, looked for once: every way round for what's held, every place for the elbow, upright at their lips and tipped
-function seek(A, P, now) { Lip0.set(Lip); const two = P.kind < 2 ? 2 : 1; let best = 1e9, chi = 0, p0 = 0, p1 = 0; const look = (c, a0, a1) => { let sum = 0; const at = [0, 0]; for (let t = 0; t < two; t++) { nodded(NOD[t] - now); goal(P, two === 1 ? 1 : t); arc(P.ax, Ax, 1, Hc); held(P, c); const f = faces(P); let b = 1e9; for (let a = a0[t]; a <= a1[t]; a += 8 * DEG) { reach(A, P, a); const v = N.c + f; if (v < b) { b = v; at[t] = a; } } sum += b * (t ? 1.2 : 1); } if (sum < best) { best = sum; chi = c; p0 = at[0]; p1 = two > 1 ? at[1] : at[0]; } };
-  for (let i = 0; i < 24; i++) look(i * PI / 12 - PI, [-56 * DEG, -56 * DEG], [72 * DEG, 72 * DEG]); const c = chi, a = [p0, p1]; for (let i = -3; i <= 3; i++) if (i) look(c + i * 2.5 * DEG, a.map(v => v - 8 * DEG), a.map(v => v + 9 * DEG)); P.chi = chi; P.p0 = p0; P.p1 = p1; P.cost = best; Lip.set(Lip0); }
-function toMouth(rag, A, P, s, t) { const B = biteOf(rag, A.n); places(rag, A, P);
+// how best to have it there, looked for once as it starts: every way round for what's held, every place for the elbow, upright at their lips and
+// tipped, and the shoulder not having to go a long way round to it. Somebody whose mouth is a long way over their shoulder, for the arm they have, goes down to the glass more and tips it less
+const a0 = F64(2), a1 = F64(2), got = F64(2), MORE = [[1.3, 1], [1.3, 0.7], [1.55, 0.7], [1.55, 0.45]];
+function seek(A, P, now) { Lip0.set(Lip); P.lean = 0; const two = P.kind < 2 ? 2 : 1, tip = P.tip; let best = 1e9, chi = 0, p0 = 0, p1 = 0, nk = 1, tk = 1, ln = 0; const look = (c, n, k) => { let sum = 2.5 * (n - 1) + 5 * (1 - k) + 6 * P.lean * P.lean; P.tip = tip * k; goal(P, 1); based(P, c); for (let t = 0; t < two; t++) { nodded(NOD[t] * n - now); goal(P, two === 1 ? 1 : t); taken(P); const f = faces(P); let b = 1e9; for (let a = a0[t]; a <= a1[t]; a += 8 * DEG) { reach(A, P, a); const v = N.c + f; if (v < b) { b = v; got[t] = a; } } sum += b * (t ? 1.2 : 1); if (sum >= best) return; if (!t) { reach(A, P, got[0]); write(A, Pq); toJoints(A, Pq, P.M); rolledAs(P.J, rollIn(P.M)); let d = 0; for (let i = 0; i < 3; i++) d += (P.M[i] - P.J[i]) * (P.M[i] - P.J[i]); sum += 2 * up2(sqrt(d) - 80 * DEG); if (sum >= best) return; } } best = sum; chi = c; p0 = got[0]; p1 = two > 1 ? got[1] : got[0]; nk = n; tk = k; ln = P.lean; };
+  a0.fill(-56 * DEG); a1.fill(72 * DEG); for (let i = 0; i < 24; i++) look(i * PI / 12 - PI, 1, 1); if (P.kind === 2 && best > 4) { for (let l = -30; l <= 30; l += 15) if (l) { P.lean = l * DEG; for (let i = 0; i < 24; i++) look(i * PI / 12 - PI, 1, 1); } P.lean = ln; } if (two > 1 && best > 4) for (const m of MORE) { const c = chi; for (let i = -2; i <= 2; i++) look(c + i * 12 * DEG, m[0], m[1]); }
+  const c = chi; a0[0] = p0 - 8 * DEG; a1[0] = p0 + 9 * DEG; a0[1] = p1 - 8 * DEG; a1[1] = p1 + 9 * DEG; for (let i = -3; i <= 3; i++) if (i) look(c + i * 2.5 * DEG, nk, tk); P.lean = ln;
+  P.p0 = p0; P.p1 = p1; P.cost = best; P.tip = tip * tk; P.nk = nk; Lip.set(Lip0); goal(P, 1); based(P, chi); }
+// (the shoulder's roll in J, whole turns added till it's the nearest to `t`: what's there and back is then never the long way round)
+const rollIn = (J) => J[0] * OUT[0] + J[1] * OUT[1] + J[2] * OUT[2];
+function rolledAs(J, t) { const r = rollIn(J), n = Math.round((t - r) / (2 * PI)) * 2 * PI; if (n) { J[0] += OUT[0] * n; J[1] += OUT[1] * n; J[2] += OUT[2] * n; } return r + n; }
+// what js/joints.js remembers of an arm from one picture to the next, kept while the hand's at rest (js/main.js restF)
+const MEMO = ['H', 'R', 'sh', 'off', 'GS', 'GV', 'X', 'W', 'U', 'O', 'Of', 'F', 'T', 'S', 'V', 'rd', 'rel'], MEMO1 = ['fl', 'dr', 'bb', 'ss', 'goC', 'goP', 'wn', 'had', 'odd', 'sp', 'sc', 'wb', 'wc', 'wp', 'act', 'bit', 'least', 'bt', 'got', 'bad', 'age', 'gb', 'vp', 'vq'];
+function keep(A, P) { const K = P.keep || (P.keep = F64(96)), L = P.keep1 || (P.keep1 = MEMO1.map(() => 0)); let n = 0; for (const k of MEMO) { const a = A[k]; for (let i = 0; i < a.length; i++) K[n++] = a[i]; } for (let i = 0; i < MEMO1.length; i++) L[i] = A[MEMO1[i]]; P.kept = true; }
+function recall(A, P) { let n = 0; for (const k of MEMO) { const a = A[k]; for (let i = 0; i < a.length; i++) a[i] = P.keep[n++]; } for (let i = 0; i < MEMO1.length; i++) A[MEMO1[i]] = P.keep1[i]; }
+function toMouth(rag, A, P, s, t) { const B = biteOf(rag, A.n), first = !P.going; places(rag, A, P);
   if (!P.going || (B || NONE) !== P.B && s < 0.05) { P.B = B || NONE; P.kind = P.B.kind; P.rim = B ? (B.kind === 0 ? B.rim || 0 : B.kind === 2 ? B.R : 0) : 0; P.tip = P.kind === 0 ? B.most * MOUTH.sip : MOUTH.top * DEG;
     if (B) { inHand(A, P.kind < 3 ? B.up : B.bite, P.ax); inHand(A, B.bite, P.bd); inHand(A, B.end, P.mp); } else { const f = rag.digits[A.n].h.frame, c = rag.handC[A.n], n = 0.6 * f.HL; const v = { x: f.along[0], y: f.along[1], z: f.along[2] }; inHand(A, v, P.ax); inHand(A, { x: c.x - A.wr.x + v.x * n + f.palm[0] * 0.02, y: c.y - A.wr.y + v.y * n + f.palm[1] * 0.02, z: c.z - A.wr.z + v.z * n + f.palm[2] * 0.02 }, P.mp); }
-    norm(P.ax); seek(A, P, rag.clips ? rag.clips.nod() : 0); P.going = true; }
+    norm(P.ax); toJoints(A, A.q, P.J); seek(A, P, rag.clips.nod()); rag.clips.nodK = P.nk; rag.clips.nodB = P.kind < 2; P.going = true; P.anew = 0; }
+  // (while it's at their mouth how it's carried goes back to what it was before: their head and chest going down to it can turn the elbow over to another way of holding it)
+  const back = P.anew === 1; if (s > 0.9999 && !P.anew && P.kept) { recall(A, P); P.anew = 1; } else if (back) P.anew = 2;
   // the arm with it at their lips, as they are this moment
-  goal(P, P.kind < 2 ? t : 1); arc(P.ax, Ax, 1, Hc); held(P, P.chi); reach(A, P, P.p0 + (P.p1 - P.p0) * t); write(A, Pq); toJoints(A, Pq, P.M);
-  toJoints(A, A.q, P.J); between(P.J, P.M, s, Je); fromJoints(Je, A.q);
-  // (upright all the way there, and only then tipped)
-  if (P.kind < 3 && s < 1) { const u = s * s * s * s; for (let i = 0; i < 3; i++) Ax[i] = Up[i] + (Ax[i] - Up[i]) * u; norm(Ax); rot(A.q, 8, P.ax, B3); arc(B3, Ax, min(1, 4 * s), T4); mul(Hq, 0, T4, 0, A.q, 8); for (let i = 0; i < 4; i++) A.q[8 + i] = Hq[i]; } }
+  goal(P, P.kind < 2 ? t : 1); taken(P); const ph = P.p0 + (P.p1 - P.p0) * t; reach(A, P, ph); write(A, Pq); toJoints(A, Pq, P.M);
+  toJoints(A, A.q, P.J); P.jt = rolledAs(P.J, first || back ? rollIn(P.M) : P.jt); between(P.J, P.M, s, Je); fromJoints(A, Je, A.q);
+  // (a drink or a plate of something is level all the way there, and only then tipped: the forearm rolls and the wrist gives for it, as they do where it's going)
+  if ((P.kind === 0 || P.kind === 2) && s < 1) { const u = s * s * s * s; for (let i = 0; i < 3; i++) Ax[i] = Up[i] + (Ax[i] - Up[i]) * u; norm(Ax); rot(A.q, 8, P.ax, B3); const off = acos(clamp(B3[0] * Ax[0] + B3[1] * Ax[1] + B3[2] * Ax[2], -1, 1));
+    upper(A, T3); rot(A.q, 0, T3, D3); N.ux = D3[0]; N.uy = D3[1]; N.uz = D3[2]; fore(A, T3); rot(A.q, 4, T3, D3); N.fx = D3[0]; N.fy = D3[1]; N.fz = D3[2]; N.cb = N.ux * N.fx + N.uy * N.fy + N.uz * N.fz; const x = N.fx - N.cb * N.ux, y = N.fy - N.cb * N.uy, z = N.fz - N.cb * N.uz, l = sqrt(x * x + y * y + z * z); N.sb = l;
+    if (l > 0.05) { N.cx = x / l; N.cy = y / l; N.cz = z / l; for (let n = 0, k = 1; n < 2; n++) { arc(B3, Ax, k, T4); mul(Hq, 0, T4, 0, A.q, 8); handAxes(); hand(A, 2); const e = max(N.sd - LIM.thumb * DEG, -N.sd - LIM.little * DEG, N.bd - LIM.fwd * DEG, -N.bd - LIM.back * DEG); if (e <= 0 || off < 0.02) break; k = 1 - min(e * 1.3, 12 * DEG, off) / off; }      // (a wrist that'd have to go past what it does leans it a little instead)
+      write(A, Pq); toJoints(A, Pq, P.J); rolledAs(P.J, rollIn(Je)); between(Je, P.J, min(1, s * (5 - 3.5 * clamp((off - 0.3) / 0.7, 0, 1))), Je); fromJoints(A, Je, A.q); } } }
+
+// ================================================================ 2. ANYTHING ELSE
+// FAST: as fast as each joint's turned here, degrees a second (shoulder, elbow, the forearm's roll, wrist; a throw's or a punch's that much faster). EASE: as
+// long as it takes to get to that, s. SPRING: how soon what's late has caught up (most of it in a third of a second)
+const FAST = [800 * DEG, 1000 * DEG, 1000 * DEG, 900 * DEG], HARD = 1.6, EASE = 0.05, SPRING = 13, NEAR = 1.3, O3 = F64(3), X3 = F64(3);
+// A.q is where the arm's to be: caught up with from where it was last drawn. True if it's still on its way
+function follow(rag, A, P, dt) { const { T, T0, D, x, v, sp } = P, fr = rag.frameNo || 0, cl = rag.clips, emo = fr - (rag.emoF ?? -9) < 2 && rag.emoW > 0.995; toJoints(A, A.q, T);
+  if (fr - P.seen > 3 || fr < P.seen || rag.mode === 'ragdoll') { x.fill(0); v.fill(0); sp.fill(0); P.late = false; D.set(T); T0.set(T); P.seen = fr; return false; }      // (a body thrown about is where it's been thrown)
+  P.seen = fr; if (dt > 0) { rolledAs(D, rollIn(T)); const k = SPRING, e = Math.exp(-k * dt), most = cl && (cl.cur === 'throw' || cl.cur === 'punch') ? HARD : 1; P.late = false;
+    for (let j = 0; j < 4; j++) { const n = j * 3, h = n + 3; let left = 0, far = 0, flip = 0; for (let c = n; c < h; c++) { left += x[c] * x[c]; flip += (T[c] - T0[c]) * (T[c] - T0[c]); } if (flip > 27) for (let c = n; c < h; c++) D[c] += T[c] - T0[c];      // (the same place the other way round)
+      if (left > 0) { left = 0; for (let c = n; c < h; c++) { const g = v[c] + k * x[c]; v[c] = (v[c] - k * g * dt) * e; x[c] = (x[c] + g * dt) * e; left += x[c] * x[c]; } if (left < 1e-5) { left = 0; for (let c = n; c < h; c++) x[c] = v[c] = 0; } }
+      for (let c = n; c < h; c++) { Je[c] = T[c] + x[c]; far += (Je[c] - D[c]) * (Je[c] - D[c]); } far = sqrt(far); const can = min(most * FAST[j], sp[j] + most * FAST[j] * dt / EASE) * dt;
+      if (far > can && !emo) { let b = 0, q = 0; for (let c = n; c < h; c++) { const g = (Je[c] - D[c]) * can / far; D[c] += g; x[c] = D[c] - T[c]; v[c] = g / dt; b += x[c] * x[c]; q += v[c] * v[c]; } sp[j] = can / dt; left = b; const r = sqrt(b) * k; q = sqrt(q); if (q > r) for (let c = n; c < h; c++) v[c] *= r / q; }      // (never so fast it'd go past: what's left of it comes in on the spring)
+      else { for (let c = n; c < h; c++) D[c] = Je[c]; sp[j] = far / dt; }
+      if (left > 0) P.late = true; } T0.set(T); }
+  else if (P.late) for (let c = 0; c < 12; c++) D[c] = T[c] + x[c];      // (the same picture again)
+  if (!P.late) return false; ends(A, A.q, E1, W1); fromJoints(A, D, A.q); aside(A); return true; }
+// on its way and in the body: the whole arm's turned out from the shoulder till the wrist and the palm are clear of it, as far out as they're to be (E1, W1)
+const palmOf = (e, w) => { N.g0 = e[0] + (w[0] - e[0]) * 1.4; N.g1 = e[1] + (w[1] - e[1]) * 1.4; N.g2 = e[2] + (w[2] - e[2]) * 1.4; };
+function aside(A) { palmOf(E1, W1); clear(A); let want = N.r; N.g0 = W1[0]; N.g1 = W1[1]; N.g2 = W1[2]; clear(A); want = min(want, N.r, NEAR);
+  for (let i = 0; i < 4; i++) { ends(A, A.q, O3, X3); palmOf(O3, X3); let x = N.g0, y = N.g1, z = N.g2; clear(A); let r = N.r; N.g0 = X3[0]; N.g1 = X3[1]; N.g2 = X3[2]; clear(A); if (N.r < r) { r = N.r; x = X3[0]; y = X3[1]; z = X3[2]; } if (r >= want - 0.01) return;
+    const d = A.Sz + z, a = (A.Sx + x) * A.ox, k = d > 0 ? A.oz : A.ob, b = d * k; let n0 = a * A.ox, n2 = b * k; const g = sqrt(n0 * n0 + n2 * n2) || 1, s = sqrt(a * a + b * b) || 1e-3, go = (sqrt(want) - s) * s / g; n0 /= g; n2 /= g;      // (out from the oval's own middle, and how far)
+    const l = x * x + y * y + z * z, t = clamp(go / sqrt(l), 0, 0.35), c0 = y * n2, c1 = z * n0 - x * n2, c2 = -y * n0, m = sqrt(c0 * c0 + c1 * c1 + c2 * c2); if (m < 1e-4) return; const h = sin(t / 2) / m; W4[0] = c0 * h; W4[1] = c1 * h; W4[2] = c2 * h; W4[3] = cos(t / 2);
+    for (let j = 0; j < 12; j += 4) { mul(U4, 0, W4, 0, A.q, j); A.q[j] = U4[0]; A.q[j + 1] = U4[1]; A.q[j + 2] = U4[2]; A.q[j + 3] = U4[3]; } } }
 
 // ================================================================ every arm, every picture (js/joints.js armsWithin): true if it's been moved
-function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let moved = false;
-  const cl = A.right ? rag.clips : null; if (cl && cl.cur === 'eat') { cl.reach(S2); if (S2[0] > 1e-5) { ends(A, A.q, E0, W0); toMouth(rag, A, P, S2[0], S2[1]); moved = true; } else P.going = false; } else P.going = false;
+function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let moved = false; ends(A, A.q, E0, W0);
+  const cl = A.right ? rag.clips : null; if (cl && cl.cur === 'eat') { cl.reach(S2); if (S2[0] > 1e-5) { toMouth(rag, A, P, S2[0], S2[1]); moved = true; } else P.going = false; } else { P.going = false; if (A.right && dt > 0 && fr - (rag.restF ?? -9) < 2) keep(A, P); }
+  if (follow(rag, A, P, dt)) moved = true;
   if (moved) { ends(A, A.q, E1, W1); for (let i = 0; i < 3; i++) { A.dE[i] += E1[i] - E0[i]; A.dW[i] += W1[i] - W0[i]; } }
   return moved; }
 ARMS.path = armPath;
-export const LAB = { places, goal, held, reach, seek, arc, Hc, Hq, Up, Fw, Lip, Ax, At, faces, MOUTH };
+// (how the arm's been posed this picture, before its limits: true if that's a long way from the last one. The limits' own search goes round from where it was,
+// which for a pose it's never been near is a shoulder rolled right round on the way)
+ARMS.leapt = (A) => { const P = A.path || (A.path = fresh()), q = A.q, o = P.o; let far = false; for (let j = 0; j < 8; j += 4) { let d = 0; for (let i = j; i < j + 4; i++) { d += q[i] * o[i]; o[i] = q[i]; } if (abs(d) < 0.976) far = true; } return far; };
+export const LAB = { places, goal, based, taken, reach, seek, arc, Hq, Up, Fw, Lip, Ax, At, faces, MOUTH };

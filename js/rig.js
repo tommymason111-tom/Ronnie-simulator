@@ -1286,7 +1286,7 @@ export class ClipLayer {
     this.mix = 1;           // how much the clips take over (1 = all of the chest, head and arms)
   }
   // a one-off: 'eat' or 'throw' (speed: how much faster than captured)
-  play(name, speed = 1, fadeIn = 0.18, most = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.stay = false; this.stayT = 0; this.curIn = fadeIn; this.curMax = most; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
+  play(name, speed = 1, fadeIn = 0.18, most = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.stay = false; this.stayT = 0; this.nodK = 1; this.nodB = false; this.curIn = fadeIn; this.curMax = most; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
   busy() { return !!this.cur; }
   // eating: how much the hand should be pinned at the mouth now (the clip lifts it there and holds it; the person it was
   // captured from was a different shape, so the game's arm reach puts the hand right on the mouth while it's up)
@@ -1294,7 +1294,7 @@ export class ClipLayer {
   // up in EAT.up seconds, slow at both ends, tipped once it's there, and as long down again. `stay`: a drink still at their lips)
   reach(s) { s[0] = s[1] = 0; if (this.cur !== 'eat') return; const t = this.curT, e = (a, d) => { const x = Math.min(1, Math.max(0, (t - a) / d)); return x * x * x * (x * (x * 6 - 15) + 10); }; s[0] = e(0, EAT.up) * (1 - e(EAT.down, EAT.up)); s[1] = e(EAT.tip, EAT.tipT) * (1 - e(EAT.back, EAT.tipT)); }
   // (their head goes to it, a little, and comes back up as it's tipped: radians forward)
-  nod() { if (this.cur !== 'eat') return 0; this.reach(_s2); return NOD[0] * _s2[0] + (NOD[1] - NOD[0]) * _s2[1]; }
+  nod() { if (this.cur !== 'eat') return 0; this.reach(_s2); return this.nodK * (NOD[0] * _s2[0] + (this.nodB ? (NOD[1] - NOD[0]) * _s2[1] : 0)); }
   // after gait.js has posed the body this frame: g = the gait (its phase, speed, how much it's moving)
   apply(g, dt) {
     const r = this.rag, P = r.pose;
