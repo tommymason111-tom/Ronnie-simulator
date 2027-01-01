@@ -84,3 +84,5 @@ Owner, on the first whole film at Waterside Farm: **"Looks good at waterside but
 - **Done on `claude/next`:** the locker and the gun page have today's live light again; the garage and workshop changes (`claude/graphics-garden` e9abf36d) aren't merged; golden hour and sunset are out of the random skies (`js/skyroll.js`), plain daylight's the usual one; the pub's lampshades are black again.
 - **Still to come in:** RACE A MATE in plain daylight; each map's sunny sky checked against the live game's daytime. Kick About: plain day or white floodlights only.
 - **For every picture, film and map from now on:** white daylight, no orange or yellow tint. Shadows stay (the owner asked for those).
+
+- 1 January, ~16:30 UTC, asked whether the plain daylight looks right for the update (pictures of the pub, Lidl, Lewis's garden, RACE A MATE): **"Yes looks good"**. Plain daylight is settled, on every map and in every picture and film.
