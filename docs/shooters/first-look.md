@@ -1,3 +1,8 @@
+**For the update (1 January 2027).** Final code: `fbc41624` on `claude/shooters` (`claude/graphics` up to `58934cab` is in it).
+Update note: SEARCH & DESTROY and GUN GAME: the others move and fight like people, you aim down your gun's own sights, and your health number works again.
+Joining it up: keep `wRub` in `js/weapons/mat.js`. With the old name (`wWear`, also in `js/sunlight.js`) no gun is drawn.
+Two phones in a room: 60 frames a second, longest frame 44 ms, nobody stood in anybody (0.5% of the time in the pub, 0 at Lewis's).
+
 # The shooting games, looked at fresh (1 January 2027, 2.31.543)
 
 SEARCH & DESTROY and GUN GAME played and filmed on an upright phone (390x844) as somebody new would play them, and the
