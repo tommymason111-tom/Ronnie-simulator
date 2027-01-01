@@ -29,7 +29,7 @@ hide = lambda c: ss(1.1, 1.22, c[:, 0] / np.maximum(c[:, 2], .01)) * ss(.2, .3, 
 def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False, straight=None, shorts=False):
     """gives what sheet.bake asks for: (places, facings, colours, which are cloth, how much each is an arm's and a leg's skin, how much a hand's) -> facings with the creases in, and colours with today's skin on the arms and legs.
     tone: what the game itself multiplies today's arms and legs by as it loads them (tones.json), which it doesn't do to these. prints: the badge on a shirt read from today's as well, where its creases are.
-    straight: all their clothes' colours read straight through from today's, front and back, for finished models whose cloth came out in scraps: dict(front=, back=) of [[height, how much higher that is on today's], ...], between them in step; top=: (nothing behind above this)"""
+    straight: all their clothes' colours read straight through from today's, front and back, for finished models whose cloth came out in scraps: dict(front=, back=) of [[height, how much higher that is on today's], ...], between them in step; top=: (nothing behind above this), like=: (not where today's is another colour there)"""
     Y = today(old, R0, T, names)
     def put(p, n, col, cloth, arm, leg, hand, low=None, plain=None):
         if straight: n = np.where(cloth[:, None], plain, n)      # (scraps of cloth face any way at all)
@@ -74,7 +74,8 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False, straigh
             if len(r) > 50: cnt = cKDTree(r).query(r, 30)[0][:, -1]; r = r[cnt < .012]; g = ss(.035, .02, cKDTree(r).query(p[q], workers=-1)[0]) * np.minimum(f, 1); new[q] = col[q] * (1 - g[:, None]) + c * g[:, None]; log(f'print: {1e4 * len(r) / 458 ** 2:.0f} square cm of it read from today\'s, {np.ptp(r, axis=0).round(3).tolist()} m')
         if straight:
             a3, i3, w3 = through(q, n[q]); c, c0 = read(a3, i3), col[q]; y = p[q][:, 1]; k9 = w3 * (arm[q] < .15) * (hide(c) < .1) * np.where(low[q], c.mean(1) > .4, (c.mean(1) < .6) | (y > straight['waist'])) * np.where(n[q][:, 2] < 0, ss(straight['top'], straight['top'] - .03, y), 1) * np.where(n[q][:, 2] > 0, ~(((c0.mean(1) > .6) != (c.mean(1) > .45)) & (y > straight['collar'])), 1)
-            tr = cKDTree(p[q]); d, j = tr.query(p[q], 24, workers=-1); k9 = np.minimum(k9, k9[j].mean(1) ** 2); new[q] = c0 * (1 - k9[:, None]) + c * k9[:, None]; log(f'straight through: {100 * (k9 > .5).mean():.0f}% of the cloth\'s colour today\'s own')
+            if 'like' in straight: u = lambda x: x - x.mean(1, keepdims=True); k9 = k9 * (ss(.16, .08, np.linalg.norm(u(c) - u(np.median(c0[(arm[q] < .05) & ~low[q]], 0)[None]), axis=1)))      # (only what's the shirt's own colour, or white, grey and black on it: sleeves of another colour stay where the new one has them)
+            tr = cKDTree(p[q]); d, j = tr.query(p[q], 24, workers=-1); k9 = np.minimum(k9, k9[j].mean(1) ** 2); new[q] = new[q] * (1 - k9[:, None]) + c * k9[:, None]; log(f'straight through: {100 * (k9 > .5).mean():.0f}% of the cloth\'s colour today\'s own')
             s9 = np.flatnonzero(low[q] & (n[q][:, 2] < .3)); x9, l9 = np.abs(p[q[s9], 0]), new[q[s9]].mean(1)      # (the seat of the shorts: today's legs stand apart there, and the shade between them came through as a smudge down the seam of a pair that hangs together)
             if len(s9) > 500: blur = l9[cKDTree(p[q[s9]]).query(p[q[s9]], 60, workers=-1)[1]].mean(1); k9 = .85 * ss(.075, .04, x9) * ss(.86, .82, p[q[s9], 1]); new[q[s9]] = (new[q[s9]] * (1 + k9 * (np.median(l9[(x9 > .07) & (x9 < .12)]) / np.maximum(blur, .05) - 1))[:, None]).clip(0, 1)
         for name, W in (('arms', arm), ('legs', leg)):
