@@ -42,28 +42,31 @@ def inside(src, dst):
     hung = hang(g, sh, names, J); C = np.concatenate([get(p['attributes'], 'POSITION') for p in sh]); CJ = np.concatenate([get(p['attributes'], 'JOINTS_0') for p in sh]); CW = np.concatenate([get(p['attributes'], 'WEIGHTS_0') for p in sh]); CW = CW / CW.sum(1, keepdims=True)
     P, BJ, BW = get(body, 'POSITION'), get(body, 'JOINTS_0').astype(int), get(body, 'WEIGHTS_0'); BW = BW / np.maximum(BW.sum(1, keepdims=True), 1e-9); used = np.zeros(len(P), bool); used[g.get(M[0]['primitives'][0]['indices']).astype(int)] = True
     has = lambda J_, W_, ks: (W_ * np.isin(np.array(names)[J_.astype(int)], ks)).sum(1); V, F, said = [], [], []
+    mid_ = (J('thigh_l')[0] + J('thigh_r')[0]) / 2; side = []      # (each wall keeps to its own leg: one caught on the other's stretched across between them, feet apart)
     for S in 'lr':
         hip, knee = J('thigh_' + S), J('shin_' + S); L = np.linalg.norm(knee - hip); u = (knee - hip) / L; f = np.array([0, 0, 1.]); f -= u * (f @ u); f /= np.linalg.norm(f); s = np.cross(u, f); leg = ('thigh_' + S, 'thigh_twist_' + S, 'shin_' + S)
         def ring(X, h, wide, q): m = abs((X - hip) @ u - h) < wide; return sectors(np.c_[(X[m] - hip) @ f, (X[m] - hip) @ s], q=q) if m.any() else None
-        skin = P[used & (has(BJ, BW, leg) > .6)]; cloth = C[has(CJ, CW, leg) > .5]; end = np.percentile((skin - hip) @ u, .3); hem = ((cloth - hip) @ u).max(); a = end + .022; r0 = ring(skin, a, .014, 30); R = []
+        skin = P[used & (has(BJ, BW, leg) > .6)]; own_ = (C[:, 0] - mid_) * np.sign(hip[0] - mid_) > .004; cloth = C[(has(CJ, CW, leg) > .5) & own_]; end = np.percentile((skin - hip) @ u, .3); hem = ((cloth - hip) @ u).max(); a = end + .022; r0 = ring(skin, a, .014, 30); R = []
         t = np.arange(SIDES) * 2 * np.pi / SIDES; out = lambda h, r: hip + u * h + (np.cos(t) * r)[:, None] * f + (np.sin(t) * r)[:, None] * s
         if hem > 1.25 * L: continue      # (long trousers: nothing to see up)
         q = cloth - hip; h = q @ u; q = q - h[:, None] * u; an, far = np.arctan2(q @ s, q @ f), np.linalg.norm(q, axis=1); X = []
         for x in t:      # (the innermost cloth that way, just past where his skin ends)
             m = np.flatnonzero((abs(h - end + .02) < .022) & (abs((an - x + np.pi) % (2 * np.pi) - np.pi) < 1.6 * np.pi / SIDES)); X.append(hip + u * h[m[far[m].argmin()]] + q[m[far[m].argmin()]] * .94 if len(m) else None)
         X = np.array([x if x is not None else next(X[(k + d) % SIDES] for d in range(1, SIDES) if X[(k + d) % SIDES] is not None) for k, x in enumerate(X)]); R = [out(a, r0 * .93), out(end + .002, r0), X]
-        tube(R, V, F); said.append(f'{S}: skin stops {(hem - end) * 100:.1f} cm inside the hem')
+        tube(R, V, F); side += [S] * (len(V) - len(side)); said.append(f'{S}: skin stops {(hem - end) * 100:.1f} cm inside the hem')
     if not F: import shutil; shutil.copy(src, dst); print(f'{dst.split("/")[-1]}: long trousers, nothing to add'); return
     V, F = np.array(V), np.array(F); n = np.zeros_like(V); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
     for i in range(3): np.add.at(n, F[:, i], fn)
-    near = cKDTree(C).query(V)[1]; p = sh[0]; A = p['attributes']; mat = g.g['materials'][p['material']]; im = g.g['images'][g.g['textures'][mat['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; v = g.g['bufferViews'][im['bufferView']]; o = g.o + v.get('byteOffset', 0)
+    near = cKDTree(C).query(V)[1]; CJ2, CW2 = CJ[near].copy(), CW[near].copy(); nm = np.array(names)[CJ2.astype(int)]
+    for S, o in ('l', 'r'), ('r', 'l'): q = np.array(side) == S; CW2[q] *= ~np.isin(nm[q], ['thigh_' + o, 'thigh_twist_' + o, 'shin_' + o]); w_ = CW2[q].sum(1); k_ = np.flatnonzero(q)[w_ < .2]; CJ2[k_, 0] = names.index('thigh_' + S); CW2[k_] = [1, 0, 0, 0]
+    CW2 /= CW2.sum(1, keepdims=True); p = sh[0]; A = p['attributes']; mat = g.g['materials'][p['material']]; im = g.g['images'][g.g['textures'][mat['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]; v = g.g['bufferViews'][im['bufferView']]; o = g.o + v.get('byteOffset', 0)
     I = np.asarray(Image.open(io.BytesIO(bytes(g.b[o:o + v['byteLength']]))).convert('RGB')).astype(float); H, W = I.shape[:2]; T = np.concatenate([get(q['attributes'], 'TEXCOORD_0') for q in sh]) % 1; own = np.median(I[(T[:, 1] * (H - 1)).astype(int), (T[:, 0] * (W - 1)).astype(int)], 0)
     want = own * SHADE; k = 9; soft = np.stack([uniform_filter(I[..., c], k) for c in range(3)], -1); rough = np.stack([uniform_filter(I[..., c] ** 2, k) for c in range(3)], -1) - soft ** 2; cost = abs(soft - want).sum(-1) + np.sqrt(np.maximum(rough, 0)).sum(-1); y, x = np.unravel_index(cost[k:-k, k:-k].argmin(), cost[k:-k, k:-k].shape); y, x = y + k, x + k
     def add(key, X, t, ty):
         k = store(g, np.concatenate([g.get(A[key]) if key else g.get(p['indices']).reshape(-1, 1), X]), t, ty, not key)
         if key == 'POSITION': q = g.get(k); g.g['accessors'][k].update(min=q.min(0).tolist(), max=q.max(0).tolist())
         return k
-    base = g.g['accessors'][A['POSITION']]['count']; ci = add(None, (F + base).reshape(-1, 1), '<u4', 'SCALAR'); new = {'POSITION': add('POSITION', V, '<f4', 'VEC3'), 'NORMAL': add('NORMAL', n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9), '<f4', 'VEC3'), 'TEXCOORD_0': add('TEXCOORD_0', np.tile([(x + .5) / W, (y + .5) / H], (len(V), 1)), '<f4', 'VEC2'), 'JOINTS_0': add('JOINTS_0', CJ[near], '<u2', 'VEC4'), 'WEIGHTS_0': add('WEIGHTS_0', CW[near], '<f4', 'VEC4')}
+    base = g.g['accessors'][A['POSITION']]['count']; ci = add(None, (F + base).reshape(-1, 1), '<u4', 'SCALAR'); new = {'POSITION': add('POSITION', V, '<f4', 'VEC3'), 'NORMAL': add('NORMAL', n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9), '<f4', 'VEC3'), 'TEXCOORD_0': add('TEXCOORD_0', np.tile([(x + .5) / W, (y + .5) / H], (len(V), 1)), '<f4', 'VEC2'), 'JOINTS_0': add('JOINTS_0', CJ2, '<u2', 'VEC4'), 'WEIGHTS_0': add('WEIGHTS_0', CW2, '<f4', 'VEC4')}
     assert set(new) == set(A), set(A); p['attributes'] = new; p['indices'] = ci; g.g['buffers'][0]['byteLength'] = len(g.b) - g.o; bn = len(g.b) - g.o; g.b += b'\0' * (-bn % 4); g.g['buffers'][0]['byteLength'] = len(g.b) - g.o
     import struct; j = json.dumps(g.g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); r = bytes(g.b[g.o:]); open(dst, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(r)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(r), b'BIN\0') + r)
     print(f'{dst.split("/")[-1]}: {len(F)} triangles inside the shorts, colour {soft[y, x].round().astype(int).tolist()} (cloth {own.round().astype(int).tolist()}); ' + '; '.join(said) + (f'; {hung} points at the back of the hem go with the calf' if hung else ''))
