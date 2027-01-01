@@ -34,7 +34,7 @@ def rails(c):      # the numbers on the rail: one on every other tooth
         for i in range(0, n, 2): out.append(dict(on=[name], face='T', at=(0, 0.098, z1 + (n - 1 - i + 0.5) * p), h=2.5, text=f'T{n0 + i}', cut=0.0, ink=0.75))
     return out
 
-def paint(c, S):
+def wear(c, S, TABLE=TABLE, DZ=0.0, DG=0.0):      # (everything the BATTLE RIFLE's has too: DZ, DG: how much further out its muzzle and its handguard's front are)
     p, nh, edge, crev, shade = c.p, c.nh, c.edge, c.crev, c.shade; x, y, z = p.T
     edge *= 1 - c.piece('handguard') * (0.16 + 0.55 * c.ss(0.62, 0.35, c.fbm((60, 60, 34), 3, 31))); CV = c.piece('cover'); edge *= 1 - CV * (1 - c.ss(0.0016, 0.0003, np.minimum(0.0215 - np.hypot(x - 0.0184, y - 0.0612), np.minimum(-0.0540 - z, z + 0.1145)))); common.base(c, S, TABLE)      # (the port's cover is thinner than an edge is wide: worn only round its rim) (the slots' edges: gone where a hand or a wall's had them, still dark elsewhere)
     near = lambda a, r: c.ss(r, r * 0.25, np.linalg.norm(p - np.array(a, np.float32), axis=1))      # (1 at a place, gone r metres away)
@@ -61,11 +61,13 @@ def paint(c, S):
     LP = c.piece('loop'); S.col *= (1 - LP * (0.30 + 0.30 * c.fbm(420, 3, 35)))[:, None]; S.rough += LP * (0.10 + 0.14 * c.noise(300, 36))
     BD = c.piece('upper', 'lower', 'handguard') * (np.abs(nh[:, 0]) > 0.6); wipe = BD * c.ss(0.48, 0.80, c.fbm((300, 120, 34), 4, 37)); S.col += (wipe * 0.016)[:, None] * np.array([1.05, 1.0, 0.90], np.float32); S.rough += wipe * 0.10 - BD * c.ss(0.55, 0.85, c.fbm((60, 60, 26), 3, 38)) * 0.09
     # soot: at the muzzle, its slots, round the port and down behind it; heat on the barrel near the gas block
-    H = c.piece('hider', 'crown'); soot = H * (0.62 + 0.38 * c.ss(-0.515, -0.545, z)) * (0.72 + 0.5 * c.fbm((260, 260, 60), 3, 3)) + c.piece('barrel', 'washer') * c.ss(-0.455, -0.507, z) * (0.35 + 0.5 * c.fbm((300, 300, 45), 3, 33)); soot += c.piece('handguard', 'rail_guard') * c.ss(-0.425, -0.445, z) * 0.35 * c.noise(200, 4)
+    H = c.piece('hider', 'crown'); soot = H * (0.62 + 0.38 * c.ss(-0.515, -0.545, z + DZ)) * (0.72 + 0.5 * c.fbm((260, 260, 60), 3, 3)) + c.piece('barrel', 'washer') * c.ss(-0.455, -0.507, z + DZ) * (0.35 + 0.5 * c.fbm((300, 300, 45), 3, 33)); soot += c.piece('handguard', 'rail_guard') * c.ss(-0.425, -0.445, z + DG) * 0.35 * c.noise(200, 4)
     d = np.sqrt((y - 0.073) ** 2 + np.maximum(0, np.abs(z + 0.070) - 0.022) ** 2); port = c.ss(0.022, 0.004, d) * (x > 0.008) * c.ss(0.25, 0.75, c.fbm((240, 240, 90), 3, 6) + 0.25); soot += port * c.piece('upper', 'lower', 'cover') * 0.55; soot += c.piece('bolt') * (0.25 + 0.5 * c.ss(-0.088, -0.118, z)) * c.noise(420, 8); soot += c.piece('chamber') * 0.6
     # the barrel's been hot: straw, then a blue bloom, behind the gas block and again at the end
-    ht = c.piece('barrel') * (near((0, 0.07, -0.455), 0.05) * 0.8 + near((0, 0.07, -0.505), 0.03)) * (0.5 + 0.5 * c.noise(160, 17)); S.col[:] = c.mix(S.col, S.col * np.array([1.35, 1.02, 0.82], np.float32), ht * 0.8)
+    ht = c.piece('barrel') * (near((0, 0.07, -0.455 - DZ), 0.05) * 0.8 + near((0, 0.07, -0.505 - DZ), 0.03)) * (0.5 + 0.5 * c.noise(160, 17)); S.col[:] = c.mix(S.col, S.col * np.array([1.35, 1.02, 0.82], np.float32), ht * 0.8)
     soot += c.piece('gasblock') * 0.4; common.soot(c, S, np.clip(soot, 0, 1))
+def paint(c, S):
+    wear(c, S); nh = c.nh; x, y, z = c.p.T
     # the numbers and words
     for m in MARKS + (rails(c) if c.TIER == 0 else []): common.mark(c, S, m)
     # a witness of paint on the mount's bolts, and a stripe on the magazine's foot so its owner knows whose it is

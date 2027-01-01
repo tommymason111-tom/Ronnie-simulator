@@ -1,0 +1,830 @@
+{
+ "title": "BATTLE RIFLE: WHAT IT'S MADE OF AND WHAT MOVES",
+ "view": [
+  -74,
+  13,
+  1.58,
+  0,
+  0.01,
+  -0.04
+ ],
+ "high": 920,
+ "groups": {
+  "barrel": {
+   "pieces": [
+    "barrel",
+    "gasblock",
+    "gastube",
+    "washer",
+    "hider",
+    "chamber"
+   ],
+   "off": [
+    0,
+    0.165,
+    -0.13
+   ],
+   "name": "HEAVY BARREL AND BRAKE"
+  },
+  "front": {
+   "pieces": [
+    "handguard",
+    "rail_guard",
+    "clamp",
+    "clampbolts",
+    "iron_f",
+    "leaf_f",
+    "ipin_f"
+   ],
+   "off": [
+    0,
+    0.045,
+    -0.17
+   ],
+   "name": "SLOTTED HANDGUARD"
+  },
+  "upper": {
+   "pieces": [
+    "upper",
+    "rail_upper",
+    "coverrod",
+    "iron_r",
+    "leaf_r",
+    "ipin_r"
+   ],
+   "off": [
+    0,
+    0.045,
+    0
+   ],
+   "name": "UPPER BODY"
+  },
+  "sight": {
+   "pieces": [
+    "prism",
+    "eyecup",
+    "lens_front",
+    "lens_back",
+    "mount",
+    "mountnuts"
+   ],
+   "off": [
+    0,
+    0.115,
+    0.02
+   ],
+   "name": "x4 SCOPE"
+  },
+  "lower": {
+   "pieces": [
+    "lower",
+    "guard",
+    "guardpin",
+    "pins",
+    "pins2"
+   ],
+   "off": [
+    0,
+    -0.105,
+    0.0
+   ],
+   "name": "LOWER BODY"
+  },
+  "grip": {
+   "pieces": [
+    "grip",
+    "gripcap"
+   ],
+   "off": [
+    0,
+    -0.16,
+    0.04
+   ],
+   "name": "GRIP"
+  },
+  "tube": {
+   "pieces": [
+    "stocktube",
+    "nut",
+    "endplate"
+   ],
+   "off": [
+    0,
+    0.005,
+    0.1
+   ],
+   "name": "STOCK'S TUBE"
+  }
+ },
+ "off": {
+  "act": [
+   0,
+   0.115,
+   0.15
+  ],
+  "latch": [
+   -0.03,
+   0.02,
+   0.0
+  ],
+  "bolt": [
+   0,
+   -0.035,
+   0.02
+  ],
+  "cover": [
+   0.05,
+   0.045,
+   0.0
+  ],
+  "assist": [
+   0.0,
+   0.045,
+   0.0
+  ],
+  "trigger": [
+   0,
+   -0.165,
+   -0.035
+  ],
+  "selector": [
+   -0.03,
+   -0.075,
+   0.085
+  ],
+  "magbutton": [
+   0,
+   -0.105,
+   0.0
+  ],
+  "boltcatch": [
+   -0.03,
+   -0.085,
+   -0.075
+  ],
+  "turret_top": [
+   0,
+   0.15,
+   0.02
+  ],
+  "turret_side": [
+   0.05,
+   0.115,
+   0.02
+  ],
+  "dimmer": [
+   -0.05,
+   0.125,
+   0.09
+  ],
+  "loop": [
+   -0.03,
+   -0.055,
+   0.1
+  ],
+  "stock": [
+   0,
+   0.005,
+   0.24
+  ],
+  "stocklever": [
+   0,
+   -0.045,
+   0.0
+  ],
+  "mag": [
+   0,
+   -0.19,
+   -0.03
+  ],
+  "cheek": [
+   0,
+   0.075,
+   0.24
+  ],
+  "wheel": [
+   0.05,
+   0.005,
+   0.24
+  ]
+ },
+ "labels": {
+  "barrel": [
+   0,
+   0.07,
+   -0.6,
+   -0.02,
+   0.07
+  ],
+  "front": [
+   0,
+   0.045,
+   -0.48,
+   -0.05,
+   -0.085
+  ],
+  "upper": [
+   0,
+   0.06,
+   -0.14,
+   -0.1,
+   -0.045
+  ],
+  "sight": [
+   0,
+   0.15,
+   -0.05,
+   -0.11,
+   0.01
+  ],
+  "lower": [
+   0,
+   0.02,
+   -0.14,
+   -0.12,
+   -0.02
+  ],
+  "grip": [
+   0,
+   -0.05,
+   0.03,
+   0.07,
+   -0.02
+  ],
+  "tube": [
+   0,
+   0.075,
+   0.2,
+   0.0,
+   0.07
+  ],
+  "bolt": [
+   0,
+   0.07,
+   0.02,
+   0.07,
+   0.0
+  ],
+  "act": [
+   0,
+   0.09,
+   0.02,
+   0.13,
+   0.03
+  ],
+  "trigger": [
+   0,
+   0.02,
+   -0.047,
+   0.03,
+   -0.06
+  ],
+  "selector": [
+   -0.015,
+   0.043,
+   0,
+   0.1,
+   -0.01
+  ],
+  "boltcatch": [
+   -0.015,
+   0.043,
+   -0.075,
+   -0.12,
+   0.0
+  ],
+  "dimmer": [
+   -0.018,
+   0.13,
+   -0.024,
+   0.1,
+   0.0
+  ],
+  "turret_top": [
+   0,
+   0.152,
+   -0.03,
+   0.09,
+   0.035
+  ],
+  "loop": [
+   -0.02,
+   0.045,
+   0.094,
+   0.03,
+   -0.075
+  ],
+  "stock": [
+   -0.017,
+   0.0,
+   0.285,
+   0.03,
+   -0.075
+  ],
+  "stocklever": [
+   0,
+   0.04,
+   0.17,
+   0.02,
+   -0.06
+  ],
+  "mag": [
+   0,
+   -0.1,
+   -0.13,
+   -0.1,
+   -0.02
+  ],
+  "cheek": [
+   0,
+   0.105,
+   0.22,
+   0.02,
+   0.055
+  ]
+ },
+ "names": {
+  "bolt": "BOLT",
+  "act": "CHARGING HANDLE",
+  "trigger": "TRIGGER",
+  "selector": "SELECTOR",
+  "boltcatch": "BOLT CATCH",
+  "dimmer": "SCOPE'S DIAL",
+  "turret_top": "SCOPE'S TURRETS",
+  "loop": "SLING LOOP",
+  "stock": "STOCK",
+  "stocklever": "STOCK'S LEVER",
+  "mag": "MAGAZINE",
+  "cheek": "CHEEK REST"
+ },
+ "moves": [
+  {
+   "name": "TRIGGER",
+   "why": "follows your finger",
+   "bone": "trigger",
+   "to": [
+    0,
+    0,
+    0,
+    -0.3,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.0105,
+    -0.05
+   ],
+   "view": [
+    -78,
+    6,
+    0.1,
+    0,
+    0.022,
+    -0.045
+   ],
+   "times": 1
+  },
+  {
+   "name": "BOLT",
+   "why": "back and home with every shot, held back on empty",
+   "bone": "bolt",
+   "to": [
+    0,
+    0,
+    0.058,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0.013,
+    0.078,
+    -0.108
+   ],
+   "view": [
+    62,
+    12,
+    0.14,
+    0,
+    0.066,
+    -0.075
+   ]
+  },
+  {
+   "name": "CHARGING HANDLE",
+   "why": "pulled at the end of a reload",
+   "bone": "act",
+   "to": [
+    0,
+    0,
+    0.06,
+    0,
+    0,
+    0
+   ],
+   "with": {
+    "latch": [
+     0,
+     0,
+     0,
+     0,
+     -0.42,
+     0
+    ]
+   },
+   "tip": [
+    -0.014,
+    0.0885,
+    0.095
+   ],
+   "view": [
+    -128,
+    34,
+    0.22,
+    0,
+    0.085,
+    0.105
+   ]
+  },
+  {
+   "name": "HANDLE'S CATCH",
+   "why": "folds out under the fingers",
+   "bone": "latch",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    -0.42,
+    0
+   ],
+   "tip": [
+    -0.0236,
+    0.089,
+    0.096
+   ],
+   "view": [
+    -150,
+    42,
+    0.085,
+    -0.004,
+    0.088,
+    0.09
+   ]
+  },
+  {
+   "name": "PORT COVER",
+   "why": "flung open by the first shot, and bounces",
+   "bone": "cover",
+   "from": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2.6
+   ],
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0.029,
+    0.0425,
+    -0.084
+   ],
+   "view": [
+    58,
+    10,
+    0.14,
+    0,
+    0.058,
+    -0.08
+   ]
+  },
+  {
+   "name": "MAGAZINE",
+   "why": "out, and a new one in",
+   "bone": "mag",
+   "to": [
+    0,
+    -0.115,
+    -0.012,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    -0.012,
+    0.0,
+    -0.1
+   ],
+   "view": [
+    -84,
+    2,
+    0.42,
+    0,
+    -0.06,
+    -0.09
+   ]
+  },
+  {
+   "name": "MAGAZINE CATCH",
+   "why": "pressed as the magazine drops",
+   "bone": "magbutton",
+   "to": [
+    -0.0022,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0.0205,
+    0.0395,
+    -0.079
+   ],
+   "view": [
+    18,
+    24,
+    0.07,
+    0.008,
+    0.038,
+    -0.079
+   ]
+  },
+  {
+   "name": "BOLT CATCH",
+   "why": "rocks in to hold the bolt on empty",
+   "bone": "boltcatch",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.14
+   ],
+   "tip": [
+    -0.019,
+    0.05,
+    -0.0755
+   ],
+   "view": [
+    -22,
+    14,
+    0.075,
+    -0.01,
+    0.043,
+    -0.075
+   ]
+  },
+  {
+   "name": "SELECTOR",
+   "why": "SAFE, 1 or AUTO: whichever you're on",
+   "bone": "selector",
+   "to": [
+    0,
+    0,
+    0,
+    -3.14159,
+    0,
+    0
+   ],
+   "tip": [
+    -0.017,
+    0.0432,
+    -0.0125
+   ],
+   "view": [
+    -78,
+    8,
+    0.1,
+    0,
+    0.04,
+    0.004
+   ]
+  },
+  {
+   "name": "SLING LOOP",
+   "why": "swings as you walk, turn and fire",
+   "bone": "loop",
+   "from": [
+    0,
+    0,
+    0,
+    -0.75,
+    0,
+    0
+   ],
+   "to": [
+    0,
+    0,
+    0,
+    0.75,
+    0,
+    0
+   ],
+   "tip": [
+    -0.0222,
+    0.0365,
+    0.0936
+   ],
+   "view": [
+    -88,
+    6,
+    0.11,
+    0,
+    0.055,
+    0.094
+   ]
+  },
+  {
+   "name": "SCOPE'S TURRETS AND DIAL",
+   "why": "turn on their own stems",
+   "bone": "turret_top",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    1.2,
+    0
+   ],
+   "with": {
+    "dimmer": [
+     0,
+     0,
+     0,
+     1.2,
+     0,
+     0
+    ]
+   },
+   "tip": [
+    -0.0086,
+    0.1545,
+    -0.03
+   ],
+   "view": [
+    -58,
+    36,
+    0.13,
+    0,
+    0.135,
+    -0.028
+   ]
+  },
+  {
+   "name": "CHEEK REST",
+   "why": "up and down on its posts, the wheel sets it",
+   "bone": "cheek",
+   "to": [
+    0,
+    0.011,
+    0,
+    0,
+    0,
+    0
+   ],
+   "with": {
+    "wheel": [
+     0,
+     0,
+     0,
+     1.4,
+     0,
+     0
+    ]
+   },
+   "tip": [
+    0.0165,
+    0.103,
+    0.215
+   ],
+   "view": [
+    62,
+    16,
+    0.2,
+    0,
+    0.085,
+    0.215
+   ]
+  },
+  {
+   "name": "STOCK",
+   "why": "slides along its tube",
+   "bone": "stock",
+   "from": [
+    0,
+    0,
+    -0.026,
+    0,
+    0,
+    0
+   ],
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    -0.0172,
+    0.071,
+    0.19
+   ],
+   "view": [
+    -90,
+    8,
+    0.36,
+    0,
+    0.045,
+    0.19
+   ],
+   "with": {}
+  }
+ ],
+ "turn": [
+  [
+   -90,
+   4,
+   1.24,
+   0,
+   0.03,
+   -0.16
+  ],
+  [
+   -52,
+   14,
+   0.28,
+   0,
+   0.07,
+   -0.58
+  ],
+  [
+   -62,
+   12,
+   0.3,
+   0,
+   0.065,
+   -0.36
+  ],
+  [
+   -70,
+   14,
+   0.26,
+   0,
+   0.09,
+   -0.06
+  ],
+  [
+   -110,
+   16,
+   0.3,
+   0,
+   0.06,
+   0.2
+  ],
+  [
+   -178,
+   24,
+   0.34,
+   0,
+   0.08,
+   0.18
+  ],
+  [
+   -285,
+   14,
+   0.24,
+   0,
+   0.07,
+   -0.06
+  ],
+  [
+   -300,
+   8,
+   0.26,
+   0,
+   -0.0,
+   -0.08
+  ],
+  [
+   -270,
+   4,
+   1.24,
+   0,
+   0.03,
+   -0.16
+  ]
+ ]
+}
