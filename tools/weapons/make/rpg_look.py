@@ -6,7 +6,7 @@ PIECES = common.pieces_of('rpg')
 TABLE = {
     'od': ('paint', 0x3f3f2c), 'green': ('paint', 0x28381f), 'ply': ('wood', 0x4a2e1b), 'anod': ('phosphate', 0x26272a), 'phos': ('phosphate', 0x303134), 'park': ('blued', 0x2a2b2f), 'hot': ('blued', 0x2c2b2c), 'optic': ('satin', 0x1d1e20), 'poly': ('moulded', 0x222325), 'poly2': ('moulded', 0x2b2c2d), 'rubber': ('rubber', 0x1b1b1c), 'bore': ('moulded', 0x0b0b0c),
     'bolt': ('steel', 0x8e9094), 'bright': ('steel', 0x85878b), 'tin': ('steel', 0x8b8c8a), 'brass': ('brass', 0x8f7c52), 'glassF': ('coated', 0x2a2038), 'glassB': ('coated', 0x16302f) }
-BONES = { 'body': {}, 'mag': {}, 'trigger': dict(at=(0, 0.0392, -0.0472)), 'hammer': dict(at=(0, 0.0452, 0.0340)), 'button': {}, 'leaf': dict(at=(0, 0.1115, -0.5200)), 'turret_top': dict(at=(0, 0.174, -0.010)), 'turret_side': dict(at=(0.0200, 0.154, -0.010)), 'dimmer': dict(at=(-0.0170, 0.154, -0.004)),
+BONES = { 'body': {}, 'mag': {}, 'trigger': dict(at=(0, 0.0392, -0.0472)), 'hammer': dict(at=(0, 0.0392, 0.0350)), 'button': {}, 'leaf': dict(at=(0, 0.1115, -0.5200)), 'turret_top': dict(at=(0, 0.174, -0.010)), 'turret_side': dict(at=(0.0200, 0.154, -0.010)), 'dimmer': dict(at=(-0.0170, 0.154, -0.004)),
     'loop': dict(at=(0, 0.0470, -0.4500)), 'loop2': dict(at=(0, 0.0400, 0.1200)) }
 W = 0xd6cfae; Y = 0xd8b23a
 def ring(on, sx, up, r, z, h, text, **k):      # a line written along something round, up degrees above its side
@@ -40,7 +40,7 @@ def paint(c, S):
     # the rocket: a yellow band and a thin one, drips where the gravy's got out, its neck's tin dull
     for z0, z1, k in ((-0.7010, -0.7130, 0.95), (-0.7165, -0.7185, 0.95)): S.col[:] = c.mix(S.col, c.lin(0xc99a1e) * (0.85 + 0.25 * c.fbm(160, 3, 50))[:, None], GR * c.ss(z0, z0 - 0.0003, z) * c.ss(z1, z1 + 0.0003, z) * k * (1 - S.worn) * (0.35 + 0.65 * c.ss(0.70, 0.60, c.fbm((380, 380, 380), 3, 51))))
     S.col *= (1 - c.piece('neck') * (0.25 + 0.3 * c.fbm((200, 200, 90), 3, 52)))[:, None]; S.rough += c.piece('neck') * 0.16; dr = GR * c.ss(0.74, 0.84, c.noise((620, 30, 620), 53)) * c.ss(-0.690, -0.684, z) * c.ss(0.055, 0.085, y); S.col[:] = c.mix(S.col, c.lin(0x2c1508), dr * 0.9); S.rough -= dr * 0.28; S.hgt += dr * 0.08 * mm; S.metal *= 1 - dr
-    for who, k in (('hammer', 0.5), ('button', 0.5), ('guard', 0.22), ('leaf', 0.28), ('clamp', 0.14), ('bands', 0.16), ('muzzle', 0.2), ('bellring', 0.14), ('rail', 0.07), ('loop', 0.3), ('loop2', 0.3), ('mountnuts', 0.2), ('vplate', 0.2), ('nosecone', 0.2)): common.polish(c, S, c.piece(who) * k)
+    for who, k in (('hammer', 0.5), ('button', 0.5), ('guard', 0.22), ('leaf', 0.28), ('clamp', 0.14), ('bands', 0.16), ('muzzle', 0.2), ('bellring', 0.14), ('rail', 0.07), ('loop', 0.12), ('loop2', 0.12), ('mountnuts', 0.2), ('vplate', 0.2), ('nosecone', 0.2)): common.polish(c, S, c.piece(who) * k)
     # the bell's been through it: scaled and sooty inside, straw and brown and blue in rings outside, rust where the oil's burnt off
     B = c.piece('bell'); out = B & (nh[:, 0] * x + nh[:, 1] * (y - YT) > -0.0002 * 1e-3) & (r > 0.027); u = (z - 0.2) / 0.132 + (c.fbm((60, 60, 30), 3, 60) - 0.5) * 0.35; hue = lambda a, b, cc: (c.ss(a - b, a, u) * c.ss(a + b, a, u))[:, None] * np.array(cc, np.float32)
     S.col[:] = np.where(out[:, None], S.col * (0.9 + hue(0.30, 0.22, (0.9, 0.55, 0.1)) + hue(0.52, 0.2, (1.0, 0.35, 0.30)) + hue(0.74, 0.2, (0.15, 0.35, 1.1))), S.col); S.rough += B * (0.10 + 0.2 * (c.fbm(170, 3, 62) - 0.5))

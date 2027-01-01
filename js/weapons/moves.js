@@ -19,8 +19,8 @@ export const MOVES = {
   xbow: { trigger: -0.26, bow: { limb: 0.24, wheel: 3.6, claw: 0.7 }, safety: 1.0, T: 0.4 },
   gravy: { trigger: -0.30, flap: 1.9, T: 0.4 },
   mustard: { trigger: -0.34, crane: { at: [-0.009, 0.0205], mid: [0, 0.0445], turn: 1.75 }, hammer: 0.60, latch: -0.0022, rod: 0.021, T: 0.48 },
-  scotch: { trigger: -0.28, crane: { at: [-0.0140, -0.0120], mid: [0, 0.041], turn: 1.75, one: 1 }, thumb: -0.004, safety: -2.55, loop: 1.15, T: 0.85 },
-  rpg: { trigger: -0.28, hammer: 0.75, button: 0.0024, leaf: 1.5, loop: 0.5, rocket: 1, T: 0.6 },
+  scotch: { trigger: -0.28, crane: { at: [-0.0140, -0.0120], mid: [0, 0.041], turn: 1.75, one: 1 }, thumb: -0.004, safety: -2.55, loop: 0.75, T: 0.85 },
+  rpg: { trigger: -0.28, hammer: 0.5, button: 0.0024, leaf: 1.5, loop: 0.5, rocket: 1, T: 0.6 },
   ketchup: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015 },
 };
 // a part on a spring: from where it was towards `to`, W how stiff, Z how soon it stops (under 1 it bounces)

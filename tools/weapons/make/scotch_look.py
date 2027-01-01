@@ -26,6 +26,7 @@ def heads(c):      # what's stamped round each round's head, and the numbers on 
 def paint(c, S):
     p, nh = c.p, c.nh; x, y, z = p.T; near = lambda a, r: L.near(c, a, r); edge = c.edge
     SH = c.piece('shell0', 'shell1', 'shell2', 'shell3'); hd = (SH | c.piece('mshell')) & (nh[:, 2] > 0.3); c.shade[hd] = np.maximum(c.shade[hd], 0.8); c.crev[hd] = np.minimum(c.crev[hd], 0.3)
+    sh_ = SH | c.piece('nose0', 'nose1', 'nose2', 'nose3'); c.shade[sh_] = np.maximum(c.shade[sh_], 0.72); c.crev[sh_] = np.minimum(c.crev[sh_], 0.35)      # (they come out of the drum: not drawn in its dark)
     OD = c.piece('receiver', 'backplate', 'strap', 'frontplate', 'handguard'); e0 = edge.copy(); edge *= 1 - OD * 0.80; edge *= 1 - c.piece('drum') * (0.10 + 0.45 * c.ss(0.66, 0.34, c.fbm((90, 90, 60), 3, 31))); edge *= 1 - c.piece('dottube', 'mount', 'turret_top', 'turret_side', 'dimmer', 'rail', 'nut', 'collar', 'arm', 'foot', 'barrel', 'snut') * (0.25 + 0.5 * c.ss(0.66, 0.34, c.fbm((170, 170, 170), 2, 33)))
     c.brushed = 0.35; common.base(c, S, TABLE); edge[OD] = e0[OD]
     # the olive paint, chipped; hands on the guard, on the block by the safety, under the strap
