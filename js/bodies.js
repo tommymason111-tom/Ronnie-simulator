@@ -8,6 +8,7 @@ export const NEW_BODIES = {
   lewis: { model: './assets/squad/lewis_body.glb', bind: { sh: [0.22, 1.5004, -0.022], el: [0.5, 1.5004, -0.022], ha: [0.93, 1.5004, -0.022], wr: [0.737, 1.5004, -0.022], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [8.3, -1.5, 0.24, 0.17], far: 1 },
   ronnie: { model: './assets/squad/ronnie_body.glb', bind: { sh: [0.203, 1.4054, -0.012], el: [0.464, 1.4054, -0.012], ha: [0.8627, 1.3762, -0.0184], wr: [0.681, 1.4054, -0.012] }, line: [9.4, -2.4, 0.26, 0.17], far: 1 },
   ian: { model: './assets/squad/ian_body.glb', bind: { sh: [0.224, 1.3913, -0.03], el: [0.489, 1.3913, -0.03], ha: [0.8935, 1.3913, -0.03], wr: [0.715, 1.3913, -0.03], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [8.8, -1.6, 0.25, 0.23], far: 1 },
+  oliver: { model: './assets/squad/oliver_body.glb', bind: { sh: [0.222, 1.3616, -0.006], el: [0.482, 1.3616, -0.006], ha: [0.8798, 1.3616, -0.006], wr: [0.704, 1.3616, -0.006], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [5.9, -0.9, 0.28, 0.18], far: 1 },
 };
 const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
