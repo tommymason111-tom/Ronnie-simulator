@@ -1014,9 +1014,10 @@ export class SearchDestroy {
         else { m.position.set(h.x + Math.sin(yaw) * 0.32, h.y - 0.75, h.z + Math.cos(yaw) * 0.32); m.rotation.set(0, yaw, 0); } show = true; } }
     else if ((B.st === 'dropped' || B.st === 'planted' || B.st === 'defused') && B.p) { m.position.set(B.p[0], this.floor(B.p[0], B.p[1]) + 0.02, B.p[1]); m.scale.setScalar(1); if (B.st === 'dropped') m.rotation.set(0.3, t * 0.8, 0.2); else m.rotation.set(0, 0, 0); show = true; }
     if (this.bombRag && !(show && B.st === 'carried')) { releaseItem(this.bombRag, 'lArmL'); this.bombRag = null; }      // (let go of: dropped, planted or dead: the fingers open off it)
-    m.visible = show && B.st !== 'boom';
+    // (the winning kill, seen again: a bomb that's only on the floor because of it isn't there yet, and nothing lights up through the two of them)
+    const film = !then && this.rep.on, yet = film && B.st === 'dropped' && film.t < film.tk; m.visible = show && !yet && B.st !== 'boom';
     // (a beam of light up from it once it's down: dropped (orange) or planted (red, pulsing))
-    this.bombBeam.visible = show && (B.st === 'dropped' || B.st === 'planted');      // (no ring on the floor round it: the owner's call)
+    this.bombBeam.visible = show && !film && (B.st === 'dropped' || B.st === 'planted');      // (no ring on the floor round it: the owner's call)
     if (this.bombBeam.visible) { this.bombBeam.position.set(m.position.x, m.position.y, m.position.z); this.bombBeam.material.color.setHex(B.st === 'dropped' ? 0xff9f1c : 0xff3b3b); this.bombBeam.material.opacity = B.st === 'planted' ? 0.6 + 0.4 * Math.sin(t * 8) : 1; }
     // its clock: the seconds left when it's planted (red), dashes otherwise
     const left = B.st === 'planted' ? Math.max(0, then ? then.left : this.bombAt - t) : -1, face = B.st === 'planted' ? `00:${String(Math.ceil(left)).padStart(2, '0')}` : B.st === 'defused' ? 'OFF' : planting ? '*'.repeat(1 + Math.floor((t * 4) % 4)) : '--:--';

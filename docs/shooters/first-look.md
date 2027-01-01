@@ -34,4 +34,28 @@ How: `tools/shooters/film.mjs` (films, on a clock of its own) and `tools/shooter
 
 ## For whoever has the bodies and hands (not touched here)
 
+- The thumb and fingers cover the pistols' slides when they're aimed.
+
 - Ronnie's left forearm comes straight up at the screen with a pistol: a big bare arm up the middle of the picture.
+
+## What was done about them (1 January 2027)
+
+| | Before | Now |
+|---|---|---|
+| Stood inside somebody else (pub, Lidl, Lewis's) | 15%, 23%, 13% | 1.6%, 1.3%, 2.8% |
+| The same, on the screen of somebody who joined a room | 30% | under 1% |
+| Sudden starts and stops, each bot, a minute | 41 to 74 | 3 to 5 |
+| A bot against you, mean time till you're down: rifle, 8 m, stood still | 3.0 s | 3.2 s |
+| rifle, 15 m, walking | 4.0 s | 4.5 s |
+| pistol, 8 m, stood still | 7.2 s | 5.3 s |
+| SMG, 6 m, walking | 7.3 s | 6.8 s |
+
+No gun's damage was changed: the last four rows are how well the bots shoot.
+
+- 1 to 4 and 11: `js/sndbots.js`. 5: smoke and fire know where the walls and ceiling are. 6 and 7: the gun's own sights, and a kick that settles. 8: you speed up and slow down. 9: bodies take a hit. 10: walls muffle, near misses snap. 12: one number by the sights. 13: a box says it's full once, if you stand on it.
+- 14: the film's in the game's lettering, opens with everybody already in place, and keeps both of them in the picture as they fall. Walls in the way, 16 films a map: none in the pub or Lidl, 1 in Lewis's.
+- 15: the 80 MB was already let go of in the live game (measured again: nothing held). The shop draws its gun in every frame the browser gives it (187 of 187). In play, the game's own work never stopped anything for more than 120 ms in S&D. Loading still has two longer stops on this slow machine: the first picture (0.5 to 1 s, building shaders) and the map being made (about 0.3 s). They're every mode's, not these two's.
+- Found on the way: **your health's number never changed**. It said 150 all match while the bar went down. Fixed.
+
+Films: `1-worst-five.mp4` (before, then now).
+

@@ -172,7 +172,7 @@ export class SndReplay {
       // (they come down towards the camera: it gives ground as they do, so they don't slide out under it, and whoever did it stays in at the top)
       if (w) { this.vAt(F, t, look); at.x += (look.x - at.x) * dn; at.z += (look.z - at.z) * dn; }
       eye.set(at.x + Math.sin(a) * h, at.y + S.up + 0.25 * dn, at.z + Math.cos(a) * h); eye.lerpVectors(at, eye, this.clear(at, eye));
-      if (w) { const K = this.at(F.e.by, Math.min(t, F.tk - 0.02)); if (K) look.lerp(_v.set(K.x, K.y - 0.6, K.z), dn * 0.16); } else look.copy(S.at).add({ x: 0, y: F.kind === 'boom' ? 0.7 * smooth((F.t - F.tk) / 0.3) : -0.1, z: 0 }); fov = F.kind === 'boom' ? 62 : 54; }
+      if (w) { const K = this.at(F.e.by, Math.min(t, F.tk - 0.02)); if (K) look.lerp(_v.set(K.x, K.y - 0.6, K.z), dn * 0.34); } else look.copy(S.at).add({ x: 0, y: F.kind === 'boom' ? 0.7 * smooth((F.t - F.tk) / 0.3) : -0.1, z: 0 }); fov = F.kind === 'boom' ? 62 : 54; }
     cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(look); if (F.kick > 0) { F.kick = Math.max(0, F.kick - dt * 2.2); const z = F.kick * F.kick * 0.03; cam.rotateX((Math.random() - 0.5) * z); cam.rotateY((Math.random() - 0.5) * z); }
     cam.aspect = s.g.camera.aspect; cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.cam = cam;
   }

@@ -13,9 +13,10 @@ E.RS_SEED = E.SEED || '7';
 const t0 = Date.now(), b = await G.launch(), p = await G.newPage(b, { width: W, height: H, mobile: !E.PC, dsf: +(E.DSF || 1) });
 try {
   await G.startGame(p, { place: E.PLACE || 'pub', mode: E.MODE || 'snd' });
-  await p.evaluate(PAGE); await p.evaluate(([s, t, w]) => { if (s) window.SPOT = s.split(',').map(Number); if (t) window.TOPTEAM = t; window.WHO = w; }, [E.SPOT || '', E.TOPTEAM || '', +(E.WHO || 0)]);
+  await p.evaluate(PAGE); await p.evaluate(([s, t, w, n]) => { if (s) window.SPOT = s.split(',').map(Number); if (t) window.TOPTEAM = t; window.WHO = w; if (n) window.GUNID = n; }, [E.SPOT || '', E.TOPTEAM || '', +(E.WHO || 0), E.GUNID || '']);
   await p.evaluate(() => S.ready()); await G.everybodyDrawn(p);
   const note = await p.evaluate(([s, skip]) => S.scene(s, skip), [SCENE, +(E.SKIP || 0)]);
+  for (let t = 0; t < +(E.FROM || 0); t += 1 / 30) await p.evaluate((dt) => S.frame(dt), 1 / 30);      // (FROM=secs: played but not filmed)
   const t1 = Date.now(), ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', E.CRF || '21', '-preset', 'veryfast', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', OUT + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
   const n = Math.round(SECS * FPS); let i = 0; for (; i < n; i++) {
     await p.evaluate((dt) => S.frame(dt), 1 / FPS);
