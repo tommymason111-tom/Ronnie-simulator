@@ -181,7 +181,8 @@ export async function gardenLook(scene, o) {
   const u = U(), { A, L } = await pictures(); u.uGnd.value = A; if (late()) await breath(); const M = await lawnMap(o.lawn); u.uLawn.value = M.t; u.uBox.value.copy(M.box);
   const lm = lawnMaterial(u); lm.uniforms = u;      // (so memory.js sees the pictures are in use: one it can't find in the world, it lets go of)
 const om = outside(u), made = new Map(), skinOf = (x) => { if (!x.map || !x.map.source) return null; for (const [t, k] of o.skins || []) if (t.source === x.map.source) { if (!made.has(x)) made.set(x, skin(x, u, ...SKINS[k])); return made.get(x); } return null; };
-  scene.traverse(m => { if (!m.isMesh) return; if (m.name === 'ground: garden') m.material = lm; else if (m.material === surfMat) m.material = om; else if (!Array.isArray(m.material)) { const q = skinOf(m.material); if (q) m.material = q; } }); const bl = bladeMesh(u); scene.add(bl); if (late()) await breath();
+  scene.traverse(m => { if (!m.isMesh) return; if (m.name === 'ground: garden') m.material = lm; else if (m.material === surfMat) m.material = om; else if (!Array.isArray(m.material)) { const q = skinOf(m.material); if (q) m.material = q; } }); const bl = bladeMesh(u); scene.add(bl);
+   if (late()) await breath();
   const g = o.plants.geometry(), leaf = leafMaterial(u, L), q = new THREE.Mesh(g, leaf); q.name = 'garden leaves'; q.customDepthMaterial = leaf.userData.depth; q.userData.foliage = true; q.castShadow = q.receiveShadow = true; scene.add(q);
   return { u, blades: bl, leaves: q, update(dt) { u.uT.value = (u.uT.value + dt) % 3600; } };
 }
