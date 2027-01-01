@@ -86,7 +86,7 @@ export class Pile {
   }
   // a surface that's a sum of two numbers, (u, v) => a spot, both 0 to 1; anticlockwise seen from outside
   sheet(f, nu, nv, o = {}) {
-    const k0 = this.v.length, e = 1e-3, R = o.uv || [0, 0, 1, 1]; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v); let n = o.n ? o.n(u, v, p) : norm(cross(sub(f(min(1, u + e), v), f(max(0, u - e), v)), sub(f(u, min(1, v + e)), f(u, max(0, v - e))))); if (o.flip) n = n.map(x => -x); this.v.push(finish({ p, n, mt: typeof o.mat === 'function' ? o.mat(p, n, u, v) : o.mat, uv: o.t ? [lerp(R[0], R[2], u), lerp(R[3], R[1], v)] : undefined }, o)); }
+    const k0 = this.v.length, e = 1e-3, R = o.uv || [0, 0, 1, 1]; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v); let n = o.n ? o.n(u, v, p) : norm(cross(sub(f(min(1, u + e), v), f(max(0, u - e), v)), sub(f(u, min(1, v + e)), f(u, max(0, v - e))))); if (o.flip) n = n.map(x => -x); this.v.push(finish({ p, n, mt: typeof o.mat === 'function' ? o.mat(p, n, u, v) : o.mat, uv: o.t || o.uv ? [lerp(R[0], R[2], u), lerp(R[3], R[1], v)] : undefined }, o)); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = k0 + j * (nu + 1) + i, b = a + 1, c = a + nu + 2, d = a + nu + 1; if (o.flip) this.i.push(a, c, b, a, d, c); else this.i.push(a, b, c, a, c, d); } return this;
   }
   // a tube along a line of spots; r: a number, or (t) => one
@@ -124,13 +124,13 @@ export class Pile {
     return this;
   }
 }
-const finish = (v, o) => { const mt = v.mt || PLAIN; return { p: v.p, n: v.n, c: mt.c, m: [mt.gloss ?? 0.4, mt.metal ?? 0, mt.em ?? 0], t: o.t || mt.t || 0, uv: v.uv || [0, 0], part: o.part || 0, w: typeof o.w === 'function' ? o.w(v.p) : o.w ?? 1, a: mt.em > 0.9 ? 1 : v.a }; }, PLAIN = { c: [0.5, 0.5, 0.5] };
+const finish = (v, o) => { const mt = v.mt || PLAIN; return { p: v.p, n: v.n, c: mt.c, m: [mt.gloss ?? 0.4, mt.metal ?? 0, mt.em ?? 0], t: o.t || mt.t || 0, s: o.t ? 0 : mt.s || 0, uv: v.uv || mt.uv || [0, 0], part: o.part || 0, w: typeof o.w === 'function' ? o.w(v.p) : o.w ?? 1, a: mt.em > 0.9 ? 1 : v.a }; }, PLAIN = { c: [0.5, 0.5, 0.5] };
 // fewer triangles over the same corners: edges, colours and which way things face are kept as near as they can be
-export function thin(V, I, tris, err, keep) {
+export function thin(V, I, tris, err, keep, flags = ['Prune']) {
   if (!tris || I.length <= tris * 3) { const u = new Map(), A = [], B = I.map(i => { let k = u.get(i); if (k === undefined) { u.set(i, k = A.length); A.push(V[i]); } return k; }); return [A, B]; }
   const n = V.length, P = new Float32Array(n * 3), K = 6, A = new Float32Array(n * K), ids = new Map(); V.forEach((v, i) => { P.set(v.p, i * 3); const k = keep ? keep(v.p) : 1; A.set([v.n[0] * k, v.n[1] * k, v.n[2] * k, ...(v.mt && v.mt.c || [0, 0, 0])], i * K); }); void ids;
   let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const v of V) for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], v.p[k]); hi[k] = max(hi[k], v.p[k]); } const size = max(...sub(hi, lo)) || 1;
-  const [L] = SIM.simplifyWithAttributes(new Uint32Array(I), P, 3, A, K, [0.12, 0.12, 0.12, 0.1, 0.1, 0.1], null, tris * 3, err / size, ['Prune']); return thin(V, [...L], 0);
+  const [L] = SIM.simplifyWithAttributes(new Uint32Array(I), P, 3, A, K, [0.12, 0.12, 0.12, 0.1, 0.1, 0.1], null, tris * 3, err / size, flags); return thin(V, [...L], 0);
 }
 
 // ---------------------------------------------------------------- packed: corners in the order a chip likes, squeezed by meshopt
