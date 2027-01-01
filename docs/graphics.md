@@ -84,6 +84,10 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **GRAPHICS 1, to know:** indoors in both places the level's own materials take the sun's light out again and put back what comes through the windows themselves, by `room.sun`'s colour. Outside Lidl they keep yours and only swap the night lamps for the posts where they really stand. It's done by editing the text of `lights_fragment_begin` and `fog_fragment`: if you change the lines it looks for it says "roomlight: ... has changed" in the console, and `tests/roomlight.test.mjs` fails.
 - **RACE A MATE, to know:** in the race Lidl's left exactly as it was, for your own light (`scene.userData.race`, set by `makePlace` in `js/main.js`). Nothing for you to do.
 - **Anything in `js/levels/roomlight.js`, `shopfit.js`, `lidlExterior.js`, `supermarket.js` or `restaurant.js` changed?** `node tools/ready.mjs shop restaurant`. Things moved about? `node tools/graphics/volume.mjs shop` (then again with `AGAIN=1`), `shopout`, `restaurant`, first.
+
+**FROM GRAPHICS 3, for GRAPHICS 1, before anything goes live (1 Jan):**
+- **One more picture left on the chip each time the locker's garage is opened and shut** (19, then 20; level before). `PART=cars SIZES=390x844 node run.mjs garage3d` fails on `claude/graphics` by itself and passes on the code before it. Not mended.
+
 **From the garden (GRAPHICS 3), for whoever can use it:**
 - Anything with its own shader bits here (`js/levels/gardenlook.js`) is ordinary Lambert or Phong underneath and takes `#include`d chunks as they are, so what you add to the shared chunks lands on it too. It has `userData.wxSway = true` to do its own sway.
 - A picture only a shader knows about: `texture.userData.keep = true`, or `memory.js` lets go of it after a few seconds. **Not** `material.uniforms`: that stops the material's ordinary picture being squeezed on a phone (35 MB here).
