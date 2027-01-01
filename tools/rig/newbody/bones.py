@@ -25,6 +25,14 @@ def blend(c, D):
 def spread(M, T):
     """him arms out, near enough (each point by its own bones' turns): what the bones are laid on. T: each of the body's own bones' turn, standing to arms out"""
     A = np.array([T[k] for k in M['names']]); X = np.einsum('vk,vkij->vij', M['W'], A[M['J']]); return np.einsum('vij,vj->vi', X, np.c_[M['P'], np.ones(len(M['P']))])[:, :3], unit(np.einsum('vij,vj->vi', X[:, :3, :3], M['N']))
+def firm(M, CW, J):
+    """a thigh's skin keeps to its bone: the hips' share of it (which the films let run half way down) gone by a third, the shin's not there till just above the knee (tests/forearm.test.mjs: no rubber limbs). In place"""
+    i = M['order'].index; y = M['P'][:, 1]; t = (J['hip'][1] - y) / (J['hip'][1] - J['knee'][1]); ease = lambda a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
+    for s in 'lr':
+        legs = [i('thigh_twist_' + s), i('thigh_' + s)]; L = CW[:, legs].sum(1); m = np.flatnonzero(L > .02); off = np.zeros(len(CW))
+        for j, k in ((i('hips'), 1 - ease(.02, .32)), (i('shin_' + s), np.where(t < 1, ease(.78, 1.), 1))): o = CW[m, j] * (1 - k[m]); CW[m, j] -= o; off[m] += o
+        CW[np.ix_(m, legs)] *= (1 + off[m] / L[m])[:, None]
+    return CW
 def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     """P, N: arms out. J: the game's joints. drv: its 32 bones. old: today's rig (his head's and neck's bones come from it, `shift` from old to new). fingers: [(name, head, seg, joint?, side)]"""
     use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = M['part']
@@ -66,10 +74,11 @@ def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
         if fz < -.4 and y < .97 and abs(sx) > .15: return 'soft', {'tag': 'butt'}
         return 'blend', {'breath': .002} if 1.22 <= y < 1.42 else {}
     ring('trunk', [0, y0, zs], [0, y1, zs], [(y - .84) / .63 for y in (.84, .91, .98, 1.05, 1.12, 1.19, 1.26, 1.31, 1.36, 1.41, 1.47)], 14, TRUNK, up=(0, 0, 1), tagf=trunk_tag, h=.016)
+    y = M['P'][use][part[use] == (M['parts'].index('shorts') if 'shorts' in M['parts'] else -1), 1]; short = len(y) and y.min() > J['knee'][1] - .12      # (shorts swing at their hems; trousers, called the same in the model, have none there)
     for s, sx in (('l', 1), ('r', -1)):
         jn = lambda k: np.array(J[k]) * [sx, 1, 1]; sh, el_, wr, hip, knee, ank, ball, toe = (jn(k) for k in ('shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'ball', 'toe')); UA, FA, TH, SH = ['upperarm_' + s, 'upperarm_twist_' + s], ['forearm_' + s, 'forearm_twist_' + s], ['thigh_' + s, 'thigh_twist_' + s], ['shin_' + s]; Z = (0, 0, 1)
         ring('upperarm_' + s, sh, el_, [.06, .13, .2, .28, .4, .55, .68, .8, .92], 8, UA, tagf=lambda th, t, k: ('soft', {'tag': 'sleeve'}) if abs(t - .8) < .05 else ('blend', {}), sx=sx); ring('forearm_' + s, el_, wr, [.12, .28, .45, .62, .78, .91], 6, FA, sx=sx)
-        ring('thigh_' + s, hip, knee, [.05, .14, .25, .38, .55, .7, .8, .88, .95], 10, TH, up=Z, tagf=lambda th, t, k: ('soft', {'tag': 'shorts'}) if abs(t - .75) < .06 else ('blend', {}), sx=sx); ring('shin_' + s, knee, ank, [.05, .16, .32, .55, .8, .95], 6, SH, up=Z, sx=sx)
+        ring('thigh_' + s, hip, knee, [.05, .14, .25, .38, .55, .7, .8, .88, .95], 10, TH, up=Z, tagf=lambda th, t, k: ('soft', {'tag': 'shorts'}) if short and abs(t - .75) < .06 else ('blend', {}), sx=sx); ring('shin_' + s, knee, ank, [.05, .16, .32, .55, .8, .95], 6, SH, up=Z, sx=sx)
         Q = 'L' if s == 'l' else 'R'
         def corr(name, a, b, t, nms, joint, gains, up=(0, 1, 0), n=4): ring(name, a, b, [t], n, nms, up=up, tagf=lambda th, tt, k: ('corr', {'joint': joint, 'gain': gains[k % len(gains)]}), h=.02, sx=sx)
         corr('shoulder_corr_' + s, sh, el_, 0., ['clavicle_' + s, 'upperarm_twist_' + s, 'chest'], ['chest', 'uArm' + Q], [0] * 8, n=8)      # (today's push these out a few millimetres as the arm comes down: this body's shoulder is the right shape already)
