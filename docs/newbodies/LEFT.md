@@ -4,11 +4,10 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 
 ## Somebody would notice on a phone
 
-1. **Joe:** three or four tiny pale slivers under the back of his armhole with an arm forward, and a small point each side of the jacket with both arms up.
-2. **Noah:** the inside of his sleeve's end shows pale and uneven with an arm forward. Sat down, his T-shirt hangs lower at the back than today's.
-3. **Ronnie:** sat, a few dark scraps show inside the far edge of his shorts.
+1. **Noah:** the inside of his sleeve's end shows pale and uneven with an arm forward. Sat down, his T-shirt hangs lower at the back than today's.
+2. **Ronnie:** sat, a few dark scraps show inside the far edge of his shorts.
 
-Mended since this list was first written: everybody's ragged edges (sleeves, shorts, hems, trouser ends: `edges.py`); a white patch under Ethan's arm, Joe's pale ring and Lewis's gleams and points (the cloth under the arms was lit wrongly on all sixteen: `lit.py`); speckles on Chloe's sleeves and Connor's shorts (`grain.py`); Ethan's collar, open at the front again (`collar.py`); Joe's torn armholes; Dylan's shorts at the back.
+Mended since this list was first written: Joe's pale slivers behind the armhole and his jacket's points (holes in the seam, sewn up; a few smaller ones on Ethan, Aidan, Aidan W, Ronnie, Alfie and Ben too); Ronnie's finger on the bomb's keys in first person; everybody's ragged edges (sleeves, shorts, hems, trouser ends: `edges.py`); a white patch under Ethan's arm, Joe's pale ring and Lewis's gleams and points (the cloth under the arms was lit wrongly on all sixteen: `lit.py`); speckles on Chloe's sleeves and Connor's shorts (`grain.py`); Ethan's collar, open at the front again (`collar.py`); Joe's torn armholes; Dylan's shorts at the back.
 
 ## Only if you look for it
 

@@ -197,20 +197,45 @@ def stitched(P, F, V, log=print, wide=.005):
     nxt = {}
     for (a, b), (t, k) in d.items():
         if (b, a) not in d: nxt.setdefault(b, []).append(a); own.setdefault(b, (t, (k + 1) % 3)); own.setdefault(a, (t, k))      # (the other way round to the cloth beside it: the patch faces as it does)
-    at = lambda w: P[F[own[w][0], own[w][1]]]; near = lambda w: .13 < abs(at(w)[0]) < .33 and 1.14 < at(w)[1] < 1.52; newF, newV, cuts = [], [], 0
+    at = lambda w: P[F[own[w][0], own[w][1]]]; near = lambda w: .13 < abs(at(w)[0]) < .33 and 1.1 < at(w)[1] < 1.52; newF, newV, cuts = [], [], 0
+    def fill(path):
+        nonlocal cuts
+        X = np.array([at(w) for w in path]); m = len(X); cost = np.zeros((m, m)); cut = np.zeros((m, m), int); area = lambda i, j, k: np.linalg.norm(np.cross(X[j] - X[i], X[k] - X[i])) + 1e-4 * np.linalg.norm(X[i] - X[k])
+        for g in range(2, m):
+            for i in range(m - g):
+                c = [cost[i, j] + cost[j, i + g] + area(i, j, i + g) for j in range(i + 1, i + g)]; cut[i, i + g] = i + 1 + int(np.argmin(c)); cost[i, i + g] = min(c)
+        if cost[0, m - 1] > wide * np.linalg.norm(X - np.roll(X, 1, 0), axis=1).sum(): return      # (more than half a centimetre across: that's the end of a sleeve, and it stays open)
+        todo = [(0, m - 1)]; cuts += 1
+        while todo:
+            i, k = todo.pop()
+            if k - i < 2: continue
+            j = cut[i, k]; todo += [(i, j), (j, k)]; c = [own[path[q]] for q in (i, j, k)]; newF.append([F[t, q] for t, q in c]); newV.append([V[c[0]]] * 3)
     for s in list(nxt):
         while nxt.get(s) and near(s):
             path, w = [s], nxt[s].pop()
-            while w != s and w not in path and near(w) and nxt.get(w) and len(path) < 60: path.append(w); w = nxt[w].pop()
-            if w != s or len(path) < 3: continue
-            X = np.array([at(w) for w in path]); m = len(X); cost = np.zeros((m, m)); cut = np.zeros((m, m), int); area = lambda i, j, k: np.linalg.norm(np.cross(X[j] - X[i], X[k] - X[i])) + 1e-4 * np.linalg.norm(X[i] - X[k])
-            for g in range(2, m):
-                for i in range(m - g):
-                    c = [cost[i, j] + cost[j, i + g] + area(i, j, i + g) for j in range(i + 1, i + g)]; cut[i, i + g] = i + 1 + int(np.argmin(c)); cost[i, i + g] = min(c)
-            if cost[0, m - 1] > wide * np.linalg.norm(X - np.roll(X, 1, 0), axis=1).sum(): continue      # (more than half a centimetre across: that's the end of a sleeve, and it stays open)
-            todo = [(0, m - 1)]; cuts += 1
-            while todo:
-                i, k = todo.pop()
-                if k - i < 2: continue
-                j = cut[i, k]; todo += [(i, j), (j, k)]; c = [own[path[q]] for q in (i, j, k)]; newF.append([F[t, q] for t, q in c]); newV.append([V[c[0]]] * 3)
+            while w != s and near(w) and nxt.get(w) and len(path) < 60:
+                # (round to a point it's been through: two cuts that touch there. The one just gone round is filled by itself, and it goes on round the other: Joe's were left open)
+                if w in path: q = path.index(w); ring = path[q:]; path = path[:q + 1]; len(ring) > 2 and fill(ring)
+                else: path.append(w)
+                w = nxt[w].pop()
+            if w == s and len(path) > 2: fill(path)
+    # (and what's still open where a fold makes the cloth's own way round no guide: the edges with cloth on one side only, whichever way they run)
+    c = {}; gw = [tuple(x) for x in G if x[0] >= 0] + [tuple(W[x]) for x in newF]
+    for f in gw:
+        for k in range(3): a, e = f[k], f[(k + 1) % 3]; c[(min(a, e), max(a, e))] = c.get((min(a, e), max(a, e)), 0) + (a != e)
+    join = {}
+    for (a, e), q in c.items():
+        if q == 1 and a in own and e in own and near(a) and near(e): join.setdefault(a, set()).add(e); join.setdefault(e, set()).add(a)
+    cutoff = lambda a, e: (join[a].discard(e), join[e].discard(a))
+    for s in list(join):
+        while join[s]:
+            path = [s]
+            while join[path[-1]] and len(path) < 60:
+                w = min(join[path[-1]]); cutoff(path[-1], w)
+                if w in path:
+                    q = path.index(w); ring = path[q:]; path = path[:q + 1]
+                    if len(ring) > 2: fill(ring[::-1] if (ring[0], ring[1]) in d else ring)
+                    if len(path) == 1: break
+                else: path.append(w)
+            if len(path) > 1: continue
     log(f'armholes: {cuts} cuts sewn up, {len(newF)} triangles'); return (np.r_[F, np.array(newF)], np.r_[V, np.array(newV)]) if newF else (F, V)
