@@ -102,7 +102,7 @@ export function holdAim(av, dt) {
   // twist and swing softened (the gun's on it). On the sprint carry it runs as it would
   // (the left hand under the gun (underOf, below) and short of its fore-end: the left shoulder further forward, as far as
   // 41 degrees, as anyone with short arms stands to a rifle. H.ub: how short it was, eased, holdPlace)
-  const blade = ((H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.3 : H.kind === 'one' ? 0.18 : 0) + (H.kind === 'rifle' ? 0.3 * (H.ub || 0) + 0.4 * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0) : 0)) * (1 - run), keep = 0.35 + 0.65 * run;
+  const blade = ((H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.5 : H.kind === 'one' ? 0.18 : 0) + (H.kind === 'rifle' ? 0.3 * (H.ub || 0) + 0.4 * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0) : 0)) * (1 - run), keep = 0.35 + 0.65 * run;
   _q2.identity().slerp(P.chest, keep);
   _q3.setFromAxisAngle(_Y, wrap(tw - blade)).multiply(_q.setFromAxisAngle(_X, -H.pt * 0.22 * (1 - run))).multiply(_q2);
   if (w >= 0.999) P.chest.copy(_q3); else P.chest.slerp(_q3, w);
@@ -141,7 +141,7 @@ export function holdPlace(av, fk, dt) {
     // (a pistol with a grip under its front, in hands that take it (underFit): held closer in, as far as the left arm
     // needs to reach it, both elbows bent. At arm's length the front grip's 10cm past the left hand)
     if (K === 'pistol') _v.set(0.015, -0.07, -0.4 + 0.22 * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0)).multiplyScalar(kH).applyQuaternion(_qa).add(_mid);       // out in front in both hands
-    else if (K === 'hip') _v.set(-0.14, -0.34, -0.31).multiplyScalar(kH).applyQuaternion(_qa).add(_sR);    // low in front, in both hands (at the hip, the left arm was 14cm short of its grip and the gun half in his side)
+    else if (K === 'hip') _v.set(-0.03, -0.2, -0.34).multiplyScalar(kH).applyQuaternion(_qa).add(_sR);    // under the chest and out in front, in both hands, the left shoulder forward for it (at the hip, the left arm was 14cm short of its grip and the gun half in his side; over their stomach, as it was till 2.31.543, both forearms went through it)
     else _v.set(-0.07, -0.05, -0.44).multiplyScalar(kH).applyQuaternion(_qa).add(_sR);                   // one hand, out in front
     if (H.near > 0) _v.add(_v2.set(0, 0, H.near).applyQuaternion(_qa));      // (in closer: below)
     _Xa.copy(gR).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
@@ -152,7 +152,7 @@ export function holdPlace(av, fk, dt) {
   if (run > 0.001) {
     lowQ(C.q, one, _qc);
     if (one) _v.set(-0.04, -0.5, 0.13).multiplyScalar(kH).applyQuaternion(C.q).add(_sR);
-    else _v.set(-0.1, -0.31, 0.25).multiplyScalar(kH).applyQuaternion(C.q).add(_mid);
+    else _v.set(-0.06, -0.15, 0.3).multiplyScalar(kH).applyQuaternion(C.q).add(_mid);      // (up in front of the chest: lower and closer, as it was, the left forearm went through their stomach)
     _Xc.copy(gR).multiplyScalar(s).applyQuaternion(_qc).negate().add(_v);
     _Xa.lerp(_Xc, run); _qa.slerp(_qc, run);
   }
@@ -175,7 +175,7 @@ export function holdPlace(av, fk, dt) {
     _Xd.copy(gR).multiplyScalar(s).applyQuaternion(_qd).negate().add(_v4);
     _Xa.lerp(_Xd, 1 - de); _qa.slerp(_qd, 1 - de); }
   H.de = de;
-  { const o = r.gunOut; r.gunFore = !!H.leftFore; if (o) _Xa.add(_v.set(o[0], o[1], o[2]).applyQuaternion(C.q)); }      // (and as far out from him as both arms need to be clear of him: js/armpath.js)
+  { const o = r.gunOut; if (o && r.gunOf !== gm) o.fill(0); r.gunOf = gm; if (o) _Xa.add(_v.set(o[0], o[1], o[2]).applyQuaternion(C.q)); }      // (and as far out from him as both arms need to be clear of him: js/armpath.js)
   // the gun where the body has it (drawn: a body drawn bigger has its hands further out, the gun goes with them)
   gm.quaternion.copy(_qa); gm.position.copy(_Xa); if (r.drawn) r.drawn(gm.position); H.placedN = H.n;
   // where the hands go: the right on the grip; the left on the front (or wherever the reload has it), eased in the
