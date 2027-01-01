@@ -242,10 +242,10 @@ export class Match {
     const p = (BC - d) * 0.8, q = p / 7; b.x += nx * (p - q); b.y += ny * (p - q); b.z += nz * (p - q); if (!c.on) { c.x -= nx * q; c.y -= ny * q; c.z -= nz * q; } b.vx += ex; b.vy += ey; b.vz += ez; const s = hyp(b.vx, b.vy, b.vz), BTOP = this.R.top; if (s > BTOP) { const k = BTOP / s; b.vx *= k; b.vy *= k; b.vz *= k; }
     if (b.st >= 0) b.st = -1; if (this.t - c.ht > 0.09) this.touched(c, v); c.ht = this.t; this.fresh = true;
   }
-  // who's had it, and what they've done with it: a shot's one that would go in, a save's stopping one that would
+  // who's had it, and what they've done with it: a shot's one that would go in, a save's stopping one that would (on its way a moment, and in their own half: two of them going for a kick-off isn't one)
   touched(c, v) {
-    const b = this.ball, in0 = this.in, near = this.inT; if (b.last !== c.slot) { b.was = b.last; b.wt = b.lt; } const saved = in0 && in0 === -this.way(c.side) && near < 2.2 && this.phase === 'play'; b.last = c.slot; b.lt = 0; c.st.touches++; b.far = c.z * this.way(c.side) < 0; if (this.R.heat && !this.ghost) { b.heat = this.way(c.side); b.hv = min(44, max(17, b.hv + 1.6)); b.hx = (this.rnd() * 2 - 1) * (GW - 2.6); b.hy = 1.4 + this.rnd() * 3.4; } if (c.ef === 4 && b.st < 0 && !this.ghost) b.st = c.slot; this.say('touch', { slot: c.slot, v }); this.plot(); if (this.phase !== 'play') return;
-    if (saved && this.in !== in0) { if (b.shot >= 0 || near < 1.5) { c.st.saves++; c.st.points += POINTS.save; this.say('save', { slot: c.slot }); } b.shot = -1; }
+    const b = this.ball, in0 = this.in, near = this.inT; const had = b.lt; if (b.last !== c.slot) { b.was = b.last; b.wt = b.lt; } const saved = in0 && in0 === -this.way(c.side) && near < 2.2 && this.phase === 'play'; b.last = c.slot; b.lt = 0; c.st.touches++; b.far = c.z * this.way(c.side) < 0; if (this.R.heat && !this.ghost) { b.heat = this.way(c.side); b.hv = min(44, max(17, b.hv + 1.6)); b.hx = (this.rnd() * 2 - 1) * (GW - 2.6); b.hy = 1.4 + this.rnd() * 3.4; } if (c.ef === 4 && b.st < 0 && !this.ghost) b.st = c.slot; this.say('touch', { slot: c.slot, v }); this.plot(); if (this.phase !== 'play') return;
+    if (saved && had > 0.3 && b.z * this.way(c.side) < -8 && this.in !== in0) { if (b.shot >= 0 || near < 1.5) { c.st.saves++; c.st.points += POINTS.save; this.say('save', { slot: c.slot }); } b.shot = -1; }
     if (this.in && this.in === this.way(c.side) && b.shot !== c.slot) { b.shot = c.slot; c.st.shots++; c.st.points += POINTS.shot; this.say('shot', { slot: c.slot, v }); } else if (!this.in) b.shot = -1;
   }
   // PRACTICE (`free`, practice.js): no clock, and a goal's only said: nothing stops, and the ball stays in the net till it's put somewhere

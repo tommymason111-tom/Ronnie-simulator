@@ -13,6 +13,12 @@ function rings(P, L, n, at, f) { for (let i = 0; i < L.length - 1; i++) for (let
 const mesh = (P, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.n, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(P.c, 4)); const m = new THREE.Mesh(g, mat); m.raycast = () => {}; return m; };
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 
+// how glad they are: a couple of jumps once they've landed, and then only now and then, never two of them together (the winner most). -> how far through one (0 to 1), and how high
+const HOPS = [[1.3, 1.85, 5.4, 9.8, 10.35, 15.2, 20.4], [2.6, 7.6, 17.5], [3.3, 12.6, 22]], HOP = [0, 0];
+function glad(i, u) { const v = u > 24 ? 4 + (u - 4) % 20 : u; HOP[0] = HOP[1] = 0; for (const a of HOPS[i]) if (v >= a && v < a + 0.5) { HOP[0] = (v - a) / 0.5; HOP[1] = i ? 0.3 : a % 1 > 0.5 ? 0.38 : 0.55; } return HOP; }
+// where they're looking: at you, mostly, and across at whoever's won it; the parked ones at the podium. Held, then moved
+function gaze(i, r, t, was, dt) { const k = Math.floor((t + (i < 0 ? r * 1.9 : i * 1.3)) / 2.7) % 3, to = i === 0 ? [0, 0.5, -0.35][k] : i > 0 ? (i === 1 ? -1 : 1) * [0.1, 0.9, 0.5][k] : [0, 0.45, -0.4][(k + r) % 3]; return was + (to - was) * (1 - exp(-dt * 6)); }
+
 export class Podium {
   constructor(root) {
     this.obj = new THREE.Group(); this.obj.name = 'salad podium'; this.obj.visible = false; this.on = false; this.t = 0; this.n = 0; this.S = []; this.rest = []; root.add(this.obj);
@@ -42,13 +48,15 @@ export class Podium {
   update(dt, V, cam) {
     const t = this.t += dt, P = V.p; let just = -1; V.ball.obj.visible = false; V.wk.update(dt); V.fx.update(dt); V.au.clear();
     for (let s = 0; s < 10; s++) { const h = V.cars[s]; if (!h) { V.names.put(s, P, false); continue; } const i = this.S.indexOf(s), r = this.rest.indexOf(s), d = V.sh[s]; h.car.obj.scale.setScalar(1); if (i < 0 && r < 0) { h.car.obj.visible = false; V.names.put(s, P, false); continue; } h.car.obj.visible = true; d.on = true; d.flip = -1; d.slip = 0; d.sup = false; d.burn = false; d.steer = 0; d.vx = d.vy = d.vz = 0;
-      if (i >= 0) { const u = t - AT[i], top = TOP[i] + RIDE; let y = top, pitch = 0, yaw = [0.32, 0.62, -0.62][i] + sin(t * 0.7 + i) * 0.08;
-        if (u < 0) { y = min(top + 14, top + 0.5 * G * u * u - u * 3); pitch = u * 5.2; pitch = pitch < -PI * 2 ? -PI * 2 : pitch; d.on = false; } else { if (!this.hit[i]) { this.hit[i] = 1; just = i; } const b = u < 0.42 ? 0.55 * sin(u / 0.42 * PI) : 0, w = (u + i * 0.37) % 1.9, hop = u > 1.3 && w < 0.44 ? (i ? 0.34 : 0.55) * sin(w / 0.44 * PI) : 0; y = top + b + hop; pitch = -(b + hop) * 0.35; d.on = b + hop < 0.02; d.burn = !i && hop > 0.05; }
+      if (i >= 0) { const u = t - AT[i], top = TOP[i] + RIDE; let y = top, pitch = 0, yaw = [0.32, 0.62, -0.62][i];
+        if (u < 0) { y = min(top + 14, top + 0.5 * G * u * u - u * 3); pitch = u * 5.2; pitch = pitch < -PI * 2 ? -PI * 2 : pitch; d.on = false; } else { if (!this.hit[i]) { this.hit[i] = 1; just = i; } const b = u < 0.42 ? 0.55 * sin(u / 0.42 * PI) : 0, [w, hi] = glad(i, u), hop = hi * 4 * w * (1 - w); y = top + b + hop; pitch = -(b + hop) * 0.35 * (w < 0.5 || b ? 1 : 0.4); d.on = b + hop < 0.02; d.burn = !i && hop > 0.05; }
         const cy = cos(yaw / 2), sy = sin(yaw / 2), cp = cos(pitch / 2), sp = sin(pitch / 2); d.q[0] = cy * sp; d.q[1] = sy * cp; d.q[2] = -sy * sp; d.q[3] = cy * cp; d.x = this.X[i]; d.y = y; d.z = 0; }
-      else { const [x, z] = spot(r, this.rest.length), yaw = x * -0.16 + sin(t * 0.6 + r * 1.7) * 0.05; d.x = x; d.z = z; d.y = RIDE; d.q[0] = d.q[2] = 0; d.q[1] = sin(yaw / 2); d.q[3] = cos(yaw / 2); }
-      h.car.set(d, dt); P.set(d.x, d.y - (i >= 0 ? d.y - TOP[i] - RIDE : 0), d.z); V.names.put(s, P, i >= 0 && t > AT[i] + 0.2); if (d.burn) V.smoke(s, h, d, dt); }
+      else { const [x, z] = spot(r, this.rest.length), yaw = x * -0.16; d.x = x; d.z = z; d.y = RIDE; d.q[0] = d.q[2] = 0; d.q[1] = sin(yaw / 2); d.q[3] = cos(yaw / 2); }
+      d.look = h.pk = gaze(i, r, t, h.pk || 0, dt);
+      h.car.set(d, dt); P.set(d.x, d.y - (i >= 0 ? d.y - TOP[i] - RIDE - (i ? 0 : 0.98) : 0), d.z);      // (the winner's name's over the bowl)
+       V.names.put(s, P, i >= 0 && t > AT[i] + 0.2); if (d.burn) V.smoke(s, h, d, dt); }
     // the bowl comes down over the best of them, turning
-    { const u = t - AT[0] - 0.55, k = max(0, min(1, u / 0.9)), e = 1 - (1 - k) * (1 - k) * (1 - k); this.cup.visible = u > 0; this.cup.position.set(0, TOP[0] + 1.95 + (1 - e) * 5 + sin(t * 2) * 0.04, 0); this.cup.rotation.y = t * 1.6 + (1 - e) * 7; this.bits.visible = t > AT[0]; this.bits.material.uniforms.uT.value = max(0, t - AT[0]) * 1.25; }
+    { const u = t - AT[0] - 0.55, k = max(0, min(1, u / 0.9)), e = 1 - (1 - k) * (1 - k) * (1 - k); this.cup.visible = u > 0; this.cup.position.set(0, TOP[0] + 1.42 + (1 - e) * 5 , 0); this.cup.rotation.y = t * 0.5 + (1 - e) * 7; this.bits.visible = t > AT[0]; this.bits.material.uniforms.uT.value = max(0, t - AT[0]) * 1.25; }
     // the camera: in low from the side, round and back to where they're all in the hole that's left for it: far enough off for the width and the height of the lot, and the picture slid over so it's in the middle of that
     if (!this.at || (this.look -= dt) < 0) { this.look = 0.25; this.at = (this.hole && this.hole()) || { x0: 0, x1: 1, y0: 0.08, y1: 0.92 }; } const O = this.at, wx = max(0.2, O.x1 - O.x0), wy = max(0.16, O.y1 - O.y0) * 0.94;
     const tall = innerHeight > innerWidth, fov = tall ? 66 : 46, k = min(1, t / 2.6), e = 1 - (1 - k) * (1 - k) * (1 - k), h = tan(fov * RAD / 2), y = 1 + 2.2 * e, HI = 4.55, tx = this.mid, E = V.pos; const kx = h * (innerWidth / innerHeight) * wx; let D = this.wide / kx, up = 0, dn = 0; this.rest.forEach((s, i) => { const [x, z] = spot(i, this.rest.length); D = max(D, z + (abs(x - tx) + 0.75) / kx); }); for (let i = 0; i < 24; i++) { up = atan2(HI - y, D); dn = atan2(y, D - this.near); if ((up + dn) / 2 <= Math.atan(h * wy)) break; D *= 1.05; }
