@@ -63,3 +63,7 @@
 - **Random sky** (1 January): "I also want you to remove the time of day changer for the maps ... I just want it random so it's either sunny, night time, rainy, etc you shouldn't be able to change it". Replaces "no changing weather, only a clear sky" (7 December). `js/skyroll.js`. Still to go: 5-A-SIDE's RAIN and DUSK/NIGHT options (GRAPHICS 1).
 - **Car models** (1 January): "Also make me another pc for car models, I want to make some changes": CARS session_01QzG7KZn6KnkYoq7bMxRok5 (`claude/cars`). It makes numbered pictures of every car first; the owner says the changes in that chat.
 - KICK ABOUT's opening, first full film (1 January): "Cage intro much better but stop recording these as we're working on new map". No more films on the old ground; the next one is at the Astro.
+
+## The opening at the Astro (1 January 2027, about 11:30 UTC)
+
+Owner, on the first whole film at Waterside Farm: **"Looks good at waterside but should start from waterside entrance and move slower to show everything"**. So: one slow move from the way in off the main road, past the sports centre, car park, cafe, huts, skatepark and walkway, over the fence, then the six cuts. The ground and the look are approved as they are. The whole one plays for the first match; AGAIN gets a short one; SKIP is always there. Camera: KICK ABOUT 4. People: KICK ABOUT 5. The entrance itself: the ground's builder.
