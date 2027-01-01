@@ -24,6 +24,8 @@ const N = 2048, S = N / 8, BLKS = new WeakMap();      // (geometry > its blocks:
 // ------------------------------------------------------------------ the blocks
 const spread = (v) => { v &= 1023; v = (v | v << 16) & 0x30000ff; v = (v | v << 8) & 0x300f00f; v = (v | v << 4) & 0x30c30c3; return (v | v << 2) & 0x9249249; };
 let OF = new Uint32Array(0), NUM = new Uint32Array(0), OUT = new Uint32Array(0);      // (room to work in, the same for every shape)
+// (solid, but it writes no depth: what's listed later is laid on top of what's before, like the Astro's land. Its order's what it looks like, so it's left alone. tests/laid.test.mjs)
+const laid = (m) => !!m && m.depthWrite === false && !m.transparent;
 const oneOf = (o) => !Array.isArray(o.material) && !(o.geometry.groups && o.geometry.groups.length > 1);
 // (which block each triangle's in, a couple of thousand at a time: so the browser makes the sums quick early on. Done in one long go, every number in them was a scrap of memory of its own, half a gigabyte of them)
 function sortIn(I, V, of, num, t0, t1, { X0, Y0, Z0, f, c, fit, ax, az, bx, bz, fine }) {
@@ -38,7 +40,7 @@ function putIn(I, V, of, slot, at, box, out, t0, t1) {
 export async function cutBlocks(meshes) {
   if (globalThis.__wallsTool) globalThis.__wallsTool(meshes);      // (tools/walls.mjs reads the shapes here, before their copies go)
   for (const o of meshes) { const g = o.geometry, ix = g && g.index, P = g && g.attributes.position;
-    if (!ix || !ix.array || !P || !(P.array instanceof Float32Array) || P.itemSize !== 3 || P.isInterleavedBufferAttribute || o.isInstancedMesh || BLKS.has(g) || ix.count < FEW * 3 || !oneOf(o) || (g.userData && g.userData.keepCPU) || g.drawRange.count !== Infinity) continue;      // (kept: numbers alone, gone with their shape; one already in order stays so)
+    if (!ix || !ix.array || !P || !(P.array instanceof Float32Array) || P.itemSize !== 3 || P.isInterleavedBufferAttribute || o.isInstancedMesh || BLKS.has(g) || ix.count < FEW * 3 || !oneOf(o) || laid(o.material) || (g.userData && g.userData.keepCPU) || g.drawRange.count !== Infinity) continue;      // (kept: numbers alone, gone with their shape; one already in order stays so)
     if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; if (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < BLOCK * 1.5) continue;
     if (late()) await breath();
     // (which block each triangle's in: a cell of a grid over the shape, by its middle)
