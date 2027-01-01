@@ -34,14 +34,15 @@ export default async function () {
       await p.addInitScript((ua) => { Object.defineProperty(navigator, 'userAgent', { get: () => ua }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); }, IPH);
       await p.addInitScript(f);
       try {
-        await startGame(p, { place: 'garden', mode: 'roam', dev: true });
+        await startGame(p, { place: 'garden', mode: 'roam', dev: true, extra: '&sky=sunny' });
         const r = await p.evaluate(async ([SHOT, half]) => {
           const T = RS.THREE, R = RS.renderer, cv = R.domElement, gl = R.getContext(); R.setAnimationLoop(null);
           for (let i = 0; i < 400 && RS.cast.some(c => c.rag && !c.rag.mesh); i++) await new Promise(res => setTimeout(res, 50));      // (every body's model in)
           for (let i = 0; i < 30; i++) RS.sim(1 / 30);
-          let sun = null; RS.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow && (!sun || o.intensity > sun.intensity)) sun = o; });
-          if (!sun) return { err: 'no sun in the garden' };
-          const sd = sun.position.clone().sub(sun.target.position).normalize(), W = cv.width, H = cv.height, out = { who: {}, shots: [], refused: window.__refused };
+          // (where the sun is: the way its shadow picture looks, turned round. js/sunlight.js has every map's sun)
+          const { UL } = await import('./js/sunlight.js'), sd = new T.Vector3(UL.wxS2.x, UL.wxS2.y, UL.wxS2.z).negate();
+          if (!(UL.wxL.x > 0) || sd.length() < 1e-6) return { err: 'no sun in the garden' };
+          sd.normalize(); const W = cv.width, H = cv.height, out = { who: {}, shots: [], refused: window.__refused };
           const grab = (cam) => { R.render(RS.scene, cam); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
           const lum = (p, i) => 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
           for (const c of RS.cast.filter((c, i) => !half || i % 2 === half - 1)) { const mesh = c.rag && c.rag.mesh; if (!mesh || !mesh.material) continue;

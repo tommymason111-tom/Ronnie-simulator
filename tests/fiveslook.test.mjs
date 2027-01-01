@@ -2,7 +2,7 @@
 // play, a goal, what comes after it and full time; the ball bulges the net and the net comes back (memory.js once let go of the net's points, and the first goal
 // stopped the picture); nobody's there twice; what's hidden for a match is put back. SHOTS=dir keeps pictures. Nobody's body fits by luck: a lighter one's on everybody
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
-const SIZES = [[390, 844, true, 500000], [1280, 720, false, 620000]], ONLY = process.env.SIZE;      // (the limit's a phone's; a computer's posed close-ups have a bit more)
+const SIZES = [[390, 844, true, 500000], [1280, 720, false, 500000]], ONLY = process.env.SIZE;      // (the same limit for both: a wide screen was let have 620k till it came down to 462k)
 export default async function () {
   const C = checker('fiveslook'), b = await launch();
   try {
