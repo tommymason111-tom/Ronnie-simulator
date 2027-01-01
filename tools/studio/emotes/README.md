@@ -8,6 +8,9 @@ The game's own emotes, holds and joint limits, played in the game's page by a st
 - The game's side of the hand shapes is `J.keys` in `js/rig.js` (`rebindDigits`, `digitPose`): a hand that brings its own shapes goes between them; every hand in the game today has none, so nothing about them changed.
 - Everybody is played in Tommy's place (`tommy_rig.glb`), so one body at a time.
 
+## From a finished model to a stand-in
+`tools/rig/body/inside.py` (a dark wall across each leg of his shorts: sat down you'd see through to his T-shirt), then `under.py` (skin under cloth not drawn), then `body.py`. Known, sat right down with the knees up: the sides of Noah's T-shirt show through the legs of his.
+
 ## Every person's own emotes, made again (the owner, 31 December 2026: "re animate all emote to be the same amount of animation as the current emotes")
 The 64 (four each, `CHAR_EMOTES` in `js/emotes.js`) brought up to the four everybody has. `person.sh <who> <stand-in folder> <out folder>`: all four of someone's filmed and joined, about a minute and a half. `moved.mjs <stand-in folder> <emote,...>`: how much each moves.
 
