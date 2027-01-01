@@ -1291,7 +1291,9 @@ function buildClips(d) {
   }
   return out;
 }
-const UPPER = ['chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR'];
+export const NOD = [0.28, 0.26];
+const EAT = { up: 0.72, tip: 0.56, tipT: 0.4, stay: 1, back: 1.02, down: 1.24 };      // (a bite or a sip, in seconds from the start: ClipLayer.reach)
+const _s2 = [0, 0], UPPER = ['chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR'];
 export class ClipLayer {
   constructor(rag, lib) {
     this.rag = rag; this.lib = lib; this.frame = -1;
@@ -1307,11 +1309,15 @@ export class ClipLayer {
     this.mix = 1;           // how much the clips take over (1 = all of the chest, head and arms)
   }
   // a one-off: 'eat' or 'throw' (speed: how much faster than captured)
-  play(name, speed = 1, fadeIn = 0.18, most = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.curIn = fadeIn; this.curMax = most; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
+  play(name, speed = 1, fadeIn = 0.18, most = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.stay = false; this.stayT = 0; this.nodK = 1; this.nodB = false; this.curIn = fadeIn; this.curMax = most; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
   busy() { return !!this.cur; }
   // eating: how much the hand should be pinned at the mouth now (the clip lifts it there and holds it; the person it was
   // captured from was a different shape, so the game's arm reach puts the hand right on the mouth while it's up)
-  reach() { if (this.cur !== 'eat') return 0; const f = this.curT / this.curDur, S = THREE.MathUtils.smoothstep; return S(f, 0.1, 0.34) * (1 - S(f, 0.62, 0.84)); }
+  // (into s: how far the hand is from where it was to the mouth, and how far what's in it is tipped, 0 to 1, at this moment:
+  // up in EAT.up seconds, slow at both ends, tipped once it's there, and as long down again. `stay`: a drink still at their lips)
+  reach(s = _s2) { s[0] = s[1] = 0; if (this.cur !== 'eat') return 0; const t = this.curT, e = (a, d) => { const x = Math.min(1, Math.max(0, (t - a) / d)); return x * x * x * (x * (x * 6 - 15) + 10); }; s[0] = e(0, EAT.up) * (1 - e(EAT.down, EAT.up)); s[1] = e(EAT.tip, EAT.tipT) * (1 - e(EAT.back, EAT.tipT)); return s[0]; }
+  // (their head goes to it, a little, and comes back up as it's tipped: radians forward)
+  nod() { if (this.cur !== 'eat') return 0; this.reach(_s2); return this.nodK * (NOD[0] * _s2[0] + (this.nodB ? (NOD[1] - NOD[0]) * _s2[1] : 0)); }
   // after gait.js has posed the body this frame: g = the gait (its phase, speed, how much it's moving)
   apply(g, dt) {
     const r = this.rag, P = r.pose;
@@ -1331,7 +1337,7 @@ export class ClipLayer {
       // loose) swung a third of a stride late, nearly in step with the legs)
       this.base.update(0);
       // (one-offs eased in and out: slow in, slow out)
-      if (this.cur) { this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k) * (this.curMax ?? 1); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
+      if (this.cur) { if (this.cur === 'eat' && this.stay && this.curT > EAT.stay && this.stayT < 2) this.stayT += dt; else this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k) * (this.curMax ?? 1); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
     }
     const k = this.mix; if (k <= 0) return;
     // (on the move the trunk is mostly gait.js's: the library's jog and sprint lean far more than real runners do)
@@ -1346,12 +1352,12 @@ export class ClipLayer {
     for (const p of UPPER) {
       let tq = target(this.baseRoot, p); if (wi > 0 && rest.q[p]) tq.slerp(rest.q[p], wi);
       const kb = k * (part[p] ?? 1); if (kb >= 0.999) P[p].copy(tq); else if (kb > 0) P[p].slerp(tq, kb);
-      if (this.curW > 0) P[p].slerp(target(this.oneRoot, p), this.curW * k);
+      if (this.curW > 0 && !(this.cur === 'eat' && p.endsWith('ArmR'))) P[p].slerp(target(this.oneRoot, p), this.curW * k);      // (eating: that arm stays as it was, and js/armpath.js takes its hand to the mouth and back)
     }
     if (r.states) r.states.post(P);
     // the hands' turn at the wrist (the fingers are left to gait.js / the game)
     if (r.handPose) for (const S of ['L', 'R']) { const hp = r.handPose['lArm' + S]; if (!hp) continue; const b = this.baseRoot.getObjectByName('hand' + S).quaternion; _q.copy(b);
-      if (this.curW > 0) _q.slerp(this.oneRoot.getObjectByName('hand' + S).quaternion, this.curW); hp.q.copy(I).slerp(_q, k * 0.7);
+      if (this.curW > 0 && !(this.cur === 'eat' && S === 'R')) _q.slerp(this.oneRoot.getObjectByName('hand' + S).quaternion, this.curW); hp.q.copy(I).slerp(_q, k * 0.7);
       // (the throwing hand opens as it lets go: straight fingers, not the walk's soft curl. Half-curled through the swing, the
       // scans' fingers folded their skin inside out between the ring and little fingers, 2.31.293)
       if (S === 'R' && this.cur === 'throw' && this.curW > 0) { const o = 1 - this.curW * k; hp.curl *= o; hp.mid *= o; } }
