@@ -316,7 +316,7 @@ function utdShirt(rag) {
     paint: (g, P2) => {
       knit(g, P2, 4);
       const word = (txt, cx, cy, cap, maxW, col = '#fff', wt = 900) => { let px = cap * P2.ppm / 0.72; g.font = `${wt} ${px}px ${KFONT}`; const ww = g.measureText(txt).width; if (ww > maxW * P2.ppm) { px *= maxW * P2.ppm / ww; g.font = `${wt} ${px}px ${KFONT}`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, cx, P2.y(cy)); };
-      word('Snapdragon', P2.frontX(0), neck - 0.235 * kH, 0.04 * kH, 0.3 * kH, '#fff', 700);
+      word('Snapdragon', P2.frontX(0), neck - 0.285 * kH, 0.04 * kH, 0.3 * kH, '#fff', 700);
       // the crest over his heart: a gold and red shield, a little devil on it with his fork
       const cx = P2.frontX(0.1 * kH), cy = P2.y(neck - 0.135 * kH), s = 0.034 * kH * P2.ppm;
       const sh = (k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx - s * k, cy - s * k); g.lineTo(cx + s * k, cy - s * k); g.lineTo(cx + s * k, cy + 0.3 * s * k); g.quadraticCurveTo(cx + s * k, cy + s * k, cx, cy + 1.35 * s * k); g.quadraticCurveTo(cx - s * k, cy + s * k, cx - s * k, cy + 0.3 * s * k); g.closePath(); g.fill(); };
@@ -480,7 +480,7 @@ export function tryline(em, t) {
   if (st.posts >= 0) { const po = em.prop('posts' + st.posts, postsModel(st.posts)); po.position.copy(Bp).addScaledVector(fwd, st.d * kH); po.position.y = fy; po.rotation.set(0, yaw, 0); po.scale.setScalar(kH); }
   const pf = K.puff(em, 'nb_puff', 12), up = ramp(t, 3.34, 3.6); K.puffAt(pf, _v.copy(Bp).addScaledVector(fwd, -0.5 * kH).setY(fy + 0.03), 0.8 * kH, (t - 1.88) / 0.5);
   K.face(em, { jaw: t > 1.92 && t < 2.7 ? 1.0 : up > 0.5 ? 0.8 : 0.2, brow: up > 0.5 ? 1 : 0.2, blink: squash > 0.3 ? 0.8 : 0.05, angry: 0.5 * bump(t, 0.3, 0.45, 1.4, 1.6), smile: up });
-  em.at(t, 0.2, 'a', () => em.say(' GIVE IT TO THE BIG MAN!')); em.at(t, 1.88, 'b', () => em.say('', null, 'thud')); em.at(t, 2.05, 'c', () => em.say('TRYYYYY!!', null, 'cheer'));
+  em.at(t, 0.2, 'a', () => em.say(' GIVE IT TO THE BIG MAN!')); em.at(t, 1.88, 'b', () => em.say('', null, 'thud')); em.at(t, 2.05, 'c', () => em.say('TRYYYYY!!', null, 'cheer'));
   em.at(t, 3.6, 'd', () => em.say('THAT\'S FIVE POINTS, RON. FIVE.', null, 'siu'));
   const out = B.done(em, G, { full: true }), onBall = (S) => (tuck > 0.5 && S === 'L') || reach > 0.5;      // (no squash here: the ball's on the floor)
   return onBall('L') || onBall('R') ? Object.assign(out, { hand: { L: onBall('L') ? KC.CURL.ball : G.hand.L, R: onBall('R') ? KC.CURL.ball : G.hand.R }, along: { L: alongL || G.along.L, R: G.along.R }, back: { L: backL || G.back.L, R: G.back.R } }) : out;
