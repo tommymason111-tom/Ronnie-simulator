@@ -48,7 +48,7 @@ function ends(A, q, e, w) { upper(A, T3); rot(q, 0, T3, e); fore(A, T3); rot(q, 
 const OVER = 1 / (6 * DEG * DEG), MOUTH = { side: [-0.4, 0, 0.3], top: 42, sip: 0.45, met: 0.55, in: [0.55, 0, 1.3, -0.5], low: 14 };      // (side: how much of a glass's bottom goes out to the hand's own side as it's tipped, to so much ahead: whichever has the elbow lower; low: what an elbow up level with the shoulder costs, next to one hanging well under it; top: degrees a kebab's tipped; sip: how much of what a drink tips at most (grips.js) a sip takes; met: how much of that as it gets to their lips; in: how much from their own side food comes in: the first if it's easy enough)
 const S2 = F64(2), Up = F64(3), Fw = F64(3), Lip = F64(3), Lip0 = F64(3), Neck = F64(3), Ax = F64(3), At = F64(3), Hq = F64(4), Pq = F64(12), Je = F64(12), E0 = F64(3), W0 = F64(3), E1 = F64(3), W1 = F64(3), B3 = F64(3), D3 = F64(3);
 const NONE = { kind: 4, rim: 0, R: 0, most: 0, up: null, bite: null, end: null };
-const fresh = () => ({ J: F64(12), M: F64(12), T: F64(12), T0: F64(12), D: F64(12), x: F64(12), v: F64(12), R: F64(12), dR: F64(12), rv: F64(8), sp: F64(4), o: F64(12), wp: 0, jt: 0, out: 0, hk: 0, ease: 1, lean: 0, anew: 0, kept: false, keep: null, keep1: null, late: false, seen: -9, going: false, B: null, ax: F64(3), mp: F64(3), bd: F64(3), A: F64(3), H: F64(4), p0: 0, p1: 0, kind: 4, rim: 0, tip: 0, side: 0, lip: null, hands: null, palm: F64(3), knee: F64(3), heldB: null, three: F64(9) });
+const fresh = () => ({ J: F64(12), M: F64(12), T: F64(12), T0: F64(12), D: F64(12), x: F64(12), v: F64(12), R: F64(12), dR: F64(12), rv: F64(8), sp: F64(4), o: F64(12), wp: 0, jt: 0, out: 0, hk: 0, gap: 99, met: 0, stuck: 0, round: 0, tried: false, ease: 1, lean: 0, anew: 0, kept: false, keep: null, keep1: null, late: false, seen: -9, going: false, B: null, ax: F64(3), mp: F64(3), bd: F64(3), A: F64(3), H: F64(4), p0: 0, p1: 0, kind: 4, rim: 0, tip: 0, side: 0, lip: null, hands: null, palm: F64(3), knee: F64(3), heldB: null, three: F64(9) });
 // (a way or a point from the hand's own frame, as it was made, to the one these sums use; and from the world to the chest's)
 function inHand(A, v, o) { const K = A.KN, m = A.right ? -1 : 1; N.g0 = -K[0]; N.g1 = -m * K[1]; N.g2 = -m * K[2]; N.g3 = K[3]; N.g4 = v.x; N.g5 = v.y; N.g6 = v.z; turnBy(o); o[0] *= m; }
 function inChest(A, c, o) { N.g0 = -c.x; N.g1 = -c.y; N.g2 = -c.z; N.g3 = c.w; turnBy(o); if (A.right) o[0] = -o[0]; }
@@ -218,13 +218,22 @@ function reset(A, held) { upper(A, U3); rot(A.q, 0, U3, D3); for (let i = 0; i <
   arc(F0, F1, 1, W4); mul(U4, 0, W4, 0, R0, 0); mul(W4, 0, A.q, 0, U4, 0); A.q[4] = W4[0]; A.q[5] = W4[1]; A.q[6] = W4[2]; A.q[7] = W4[3];
   mul(Hq2, 0, A.q, 4, H0, 0); if (held > 0) { Hq.set(Hq2); const most = max(0, strain(A)); Hq.set(H1); if (strain(A) > most) { let a = 0, b = 1; for (let n = 0; n < 5; n++) { const c = (a + b) / 2; slerp(H1, 0, Hq2, 0, c, Hq, 0); if (strain(A) > most) a = c; else b = c; } slerp(H1, 0, Hq2, 0, b, Hq, 0); } slerp(Hq2, 0, Hq, 0, held, A.q, 8); } else A.q.set(Hq2, 8); }
 
+// (an arm that's the wrong side of them from where it's to be - a hand sent right round their back - is held there by their own body: after a fifth of a second of getting no
+// nearer it comes back round its own shoulder till the elbow's out on its own side, and goes on from there; and if that's no good either it's put where it's to be)
+const ROUND = 500 * DEG;
+function stuck(A, P, met, dt) { let g = 0; for (let c = 0; c < 6; c++) g += P.x[c] * P.x[c]; P.met = met ? 0.1 : max(0, P.met - dt); if (g < 0.97 * P.gap || g < 0.1) { P.gap = g; P.stuck = max(0, P.stuck - 2 * dt); } else { P.gap *= 1 + dt; if (P.met > 0) P.stuck += dt; }
+  if (P.stuck > 0.2) { P.stuck = 0; P.gap = 99; if (!P.tried) { P.tried = true; P.round = 0.8; } else { P.x.fill(0); P.v.fill(0); P.D.set(P.T); P.late = P.tried = false; P.round = 0; fromJoints(A, P.T, A.q); } } }
+
+function round(rag, A, P, dt) { toJoints(A, A.q, P.T); rolledAs(P.T, rollIn(P.T0)); P.T0.set(P.T); fromJoints(A, P.D, A.q); asCame(A); ends(A, A.q, O3, X3); const a = atan2(O3[2], O3[0]), t = clamp(a, -ROUND * dt, ROUND * dt); about(O3, 0, 1, 0, t); about(X3, 0, 1, 0, t); reset(A, 0); keepOut(rag, A, P, 0); toJoints(A, A.q, Je); rolledAs(Je, rollIn(P.D));
+  for (let i = 0; i < 12; i++) { P.D[i] = Je[i]; P.x[i] = Je[i] - P.T[i]; P.v[i] = 0; } P.late = true; P.seen = rag.frameNo || 0; P.round = abs(a) < 0.35 ? 0 : P.round - dt; }
+
 // ================================================================ every arm, every picture (js/joints.js armsWithin): true if it's been moved
 function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let moved = false; ends(A, A.q, E0, W0);
   const cl = A.right ? rag.clips : null; if (cl && cl.cur === 'eat') { cl.reach(S2); if (S2[0] > 1e-5) { toMouth(rag, A, P, S2[0], S2[1]); moved = true; } else P.going = false; } else { P.going = false; if (A.right && dt > 0 && fr - (rag.restF ?? -9) < 2) keep(A, P); }
   // (where it's to be is brought out of their body first; then it's taken there; and if it's still on its way, that's brought out too, and is where it goes on from)
   if (dt > 0) P.hk = A.hold && !(A.gw > 0) ? min(1, P.hk + dt * 5) : max(0, P.hk - dt * 5);      // (something in the hand, not a gun)
   const out = ARMS.out !== false; if (out && keepOut(rag, A, P, dt)) { moved = true; P.out = 0.3; } else if (dt > 0) P.out = max(0, P.out - dt);
-  if (follow(rag, A, P, dt)) { moved = true; if (out && keepOut(rag, A, P, 0)) { toJoints(A, A.q, Je); rolledAs(Je, rollIn(P.D)); for (let i = 0; i < 12; i++) { P.D[i] = Je[i]; P.x[i] = Je[i] - P.T[i]; } } }
+  if (dt > 0 && P.round > 0 && rag.mode !== 'ragdoll') { moved = true; round(rag, A, P, dt); } else if (follow(rag, A, P, dt)) { moved = true; const met = out && keepOut(rag, A, P, 0); if (met) { toJoints(A, A.q, Je); rolledAs(Je, rollIn(P.D)); for (let i = 0; i < 12; i++) { P.D[i] = Je[i]; P.x[i] = Je[i] - P.T[i]; } } if (dt > 0) stuck(A, P, met, dt); } else { P.stuck = 0; P.gap = 99; if (!(P.round > 0)) P.tried = false; }
   if (A.right && rag.gunOut && dt > 0) { const G = rag.gunOut, l = sqrt(G[0] * G[0] + G[1] * G[1] + G[2] * G[2]), k = clamp(A.gw > 0 ? l - 0.05 * dt : l * Math.exp(-8 * dt), 0, 0.15) / (l + 1e-6); G[0] *= k; G[1] *= k; G[2] *= k; }
   if (moved) { ends(A, A.q, E1, W1); for (let i = 0; i < 3; i++) { A.dE[i] += E1[i] - E0[i]; A.dW[i] += W1[i] - W0[i]; } }
   return moved; }
