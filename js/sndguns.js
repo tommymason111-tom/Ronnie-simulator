@@ -15,7 +15,7 @@ import { SQUAD } from './squad.js';
 import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, handGeos, gunHere, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 import { poseGun, swingAt } from './weapons/anim.js';
-import { flashSize, wpnRound, isBaked, setLod } from './weapons/asset.js';
+import { flashSize, wpnRound, isBaked, setLod, skinOf } from './weapons/asset.js';
 import { holdBig } from './weapons/baked.js';
 import { gunReady, firstGuns } from './gunsahead.js';
 import { myCamo, wearCamo, gunsGone } from './camos.js';
@@ -62,7 +62,7 @@ const UNDER_ROLL = 20;      // (degrees)
 // their tips, and the hand read as a cradle under the gun, not closed on it)
 const UNDER_SPREAD = [10, 0, -8, -20];
 // (what a hand's fitted to: a rebuilt gun's near version, a sixth of the triangles and the same shape to a fraction of a millimetre: 45,000 of them took a phone seconds)
-const toHold = (id) => { const g = newGun(id); if (isBaked(id)) setLod(g, 1); return g; };
+const toHold = (id) => { const g = newGun(id); if (isBaked(id)) setLod(g, 1); return g; }, late = (g, id) => { if (isBaked(id)) g.wait = () => !skinOf(id, 1); return g; };      // (late: not till its near shape's here)
 function fpGrips(id, under = false, back = 0, tp = false) {
   const tw = window.__fpgrip || null, fk = id + ':r' + (under ? ':u' : '') + (back ? ':b' + Math.round(back * 100) : '') + (tp ? ':t' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
@@ -76,7 +76,7 @@ function fpGrips(id, under = false, back = 0, tp = false) {
   const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), oR = under ? GRIP_R2_O : GRIP_R_O;
   // (GUN GAME's bat: a fist round its handle, the thumb over the fingers. Held as a pistol's grip is, the first finger was hooked on a trigger that isn't there)
   if (GUN[id] && GUN[id].hand) return (FPG[fk] = { R: makeGrip('sd:' + fk + ':R', defineGrip('fp_sd_bat' + (tw && tw.R ? '_' + fk : ''), 'wrap', { ...GRIP_BAT_O, ...(tw && tw.R) }), surf(fR), fR), L: null, long: false, one: true });
-  const R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...oR, ...tw.R }) : under ? GRIP_R2 : GRIP_R, surf(fR), fR);
+  const R = late(makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...oR, ...tw.R }) : under ? GRIP_R2 : GRIP_R, surf(fR), fR), id);
   let L = null;
   if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18; if (back && !v) fL.elements[14] += back;
     // (tp: on somebody else's body (js/tphold.js): the arm comes from the side, the palm on a front grip's left. back: the
@@ -102,7 +102,7 @@ function fpGrips(id, under = false, back = 0, tp = false) {
     // near bottom edge lies in the palm's hollow with the ball of the thumb up its near side. Square under it the gun stood
     // on the ball of the thumb, the palm 10mm clear of it)
     const roll = under && !v ? (tw && tw.roll != null ? tw.roll : UNDER_ROLL) : 0, fU = roll ? fL.clone().multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)) : fL;
-    L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fU, true), fU); }
+    L = late(makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fU, true), fU), id); }
   return (FPG[fk] = { R, L, long });
 }
 // (a pistol's other hand, the hands made again: a normal two-handed hold, fitted round the pistol's grip WITH THE FIRING
@@ -149,7 +149,7 @@ function cupGrip(id, who, rag, g, gq) {
   at.applyMatrix4(Ri);
   const sp = { abs: [at.x, at.y, at.z], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'over', 'over', 'over', 'over'], tp: CUP_THUMB, fixed: true, tilt: 0, pads: true, ...(tw && tw.L) };
   if (sp.tp) sp.tp = new THREE.Vector3(...sp.tp).applyMatrix4(Ri).toArray();      // (where the thumb goes: given on the gun, as the hold's spot is)
-  const c = makeGrip('sd:' + key + ':L', defineGrip('fp_sd_cup_' + key, (tw && tw.L && tw.L.fam) || 'wrap', sp), surf, fU); c.caps = caps; CUPS.set(key, c); return c;
+  const c = late(makeGrip('sd:' + key + ':L', defineGrip('fp_sd_cup_' + key, (tw && tw.L && tw.L.fam) || 'wrap', sp), surf, fU), id); c.caps = caps; CUPS.set(key, c); return c;
 }
 // (THE BOMB in your left hand, planting: held by its own side hold (the palm on its left side, the fingers round the front), fitted to its own mesh as the guns' grips are, at
 // the size it's drawn (actG's 0.9), in its own frame. The planting hand used to go to a spot beside it, 33mm off on Chloe)

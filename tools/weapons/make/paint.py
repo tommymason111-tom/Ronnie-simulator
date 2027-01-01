@@ -83,7 +83,7 @@ d_ = nd.distance_transform_edt(~on); NEAR = d_ <= (6 if TIER == 0 else 4)
 def full(v, d=0):
     """back out into the picture: each piece's own edge carried on a few dots, then a soft nothing in between (it packs smaller)"""
     o = np.zeros((SIZE, SIZE) + v.shape[1:], np.float32); o[on] = v; o = o[idx[0], idx[1]]; one = o.ndim == 2; o = o[:, :, None] if one else o; k = NEAR.astype(np.float32)[:, :, None]; lv = [(o * k, k)]
-    while lv[-1][0].shape[0] > 1: a, b = lv[-1]; f = lambda x: (x[0::2, 0::2] + x[1::2, 0::2] + x[0::2, 1::2] + x[1::2, 1::2]) / 4; lv.append((f(a), f(b)))
+    while lv[-1][0].shape[0] % 2 == 0: a, b = lv[-1]; f = lambda x: (x[0::2, 0::2] + x[1::2, 0::2] + x[0::2, 1::2] + x[1::2, 1::2]) / 4; lv.append((f(a), f(b)))
     r = lv[-1][0] / np.maximum(lv[-1][1], 1e-6)
     for a, b in lv[-2::-1]: r = np.repeat(np.repeat(r, 2, 0), 2, 1); r = nd.uniform_filter(r, (3, 3, 1)) if len(r) > 2 else r; h = b > 0.5 if a is lv[0][0] else b > 0; r = np.where(h, a / np.maximum(b, 1e-6), r)
     r = np.where(NEAR[:, :, None], o, r); return r[:, :, 0] if one else r

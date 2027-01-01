@@ -6,7 +6,10 @@ Models for a comedy game, seen from outside. The maker (CANVEY ARMS CO.) and eve
 
 | Gun | Pictures | Triangles: own / near / far | Draws | Files |
 |---|---|---|---|---|
-| ASSAULT RIFLE (`monstor`) | `monstor_new.webp` (before and now), `monstor_moves.webp` (every moving part), `monstor.mp4`, `monstor_draft1.webp` on (each round) | 42,640 / 6,746 / 851 | 2 | 680 KB |
+| ASSAULT RIFLE (`monstor`) | `monstor_new.webp` (before and now), `monstor_moves.webp` (every moving part), `monstor.mp4`, `monstor_draft1.webp` on (each round) | 42,640 / 6,756 / 851 | 2 | 673 KB |
+| 9MM PISTOL (`ketchup`), first draft | `ketchup_new.webp`, `ketchup_moves.webp`, `ketchup_draft1.webp` | 16,711 / 3,745 / 766 | 2 | 308 KB |
+
+Pictures in a phone's memory while they're in your hands: the rifle 12.8 MB, the pistol 5.4 MB, gone again when they're put away for good.
 
 The limits: 45,000 / 7,000 / 900, 5 draws, about 450 KB a gun and 6 MB for all of them. `tests/weapons.test.mjs` holds them.
 
@@ -16,7 +19,7 @@ Everything is ours, made from nothing by the scripts in `tools/weapons/make/`. N
 
 - **Blender** as a Python module (`bpy`, GPL: the tool, not what's made with it), with numpy, scipy and Pillow. `python3 -m venv bl && bl/bin/pip install bpy numpy scipy pillow`.
 
-One command makes a gun again, both files (about 5 minutes):
+One command makes a gun again, both files (2 minutes for a pistol, 5 for a rifle). If its near shape's been made again, its saved holds have to be too: `ONLY=<gun> node tools/hands/fpfits.mjs`.
 
     BL=bl/bin/python tools/weapons/make/make.sh monstor /tmp/guns
 

@@ -86,11 +86,11 @@ def flat(o):
     def find(a):
         while par[a] != a: par[a] = par[par[a]]; a = par[a]
         return a
-    seen = {}; U = uv.reshape(-1, 3, 2)
+    seen = {}; U = uv.reshape(-1, 3, 2); fn_ = np.zeros(len(F) * 3, np.float32); me.polygons.foreach_get('normal', fn_); fn_ = fn_.reshape(-1, 3)      # (never joined across a sharp corner: two walls facing the same way, one behind the other, would lie on top of each other)
     for f in range(len(F)):
         for k in range(3):
             a, b = k, (k + 1) % 3; e = tuple(sorted([(F[f][a], round(U[f][a][0], 5), round(U[f][a][1], 5)), (F[f][b], round(U[f][b][0], 5), round(U[f][b][1], 5))]))
-            if e in seen: par[find(f)] = find(seen[e])
+            if e in seen and (mi[f] == S.LATHE or fn_[f] @ fn_[seen[e]] > 0.62): par[find(f)] = find(seen[e])
             else: seen[e] = f
     root = np.array([find(f) for f in range(len(F))]); co = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); P = co.reshape(-1, 3)[F]; A = 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
     Au = 0.5 * np.abs((U[:, 1, 0] - U[:, 0, 0]) * (U[:, 2, 1] - U[:, 0, 1]) - (U[:, 1, 1] - U[:, 0, 1]) * (U[:, 2, 0] - U[:, 0, 0])); ex = np.zeros(len(F), np.float32); me.attributes['expo'].data.foreach_get('value', ex); piece = G.PIECES[int(o['pi'])]

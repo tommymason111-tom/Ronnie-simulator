@@ -1,0 +1,21 @@
+{
+  "title": "9MM PISTOL: WHAT IT'S MADE OF AND WHAT MOVES",
+  "view": [-74, 12, 0.70, 0, 0.022, 0.0], "high": 960,
+  "groups": {
+    "frame": { "pieces": ["frame", "plate", "rails", "sear", "pins", "takedown"], "off": [0, -0.030, 0.0], "name": "FRAME AND GRIP" },
+    "strap": { "pieces": ["backstrap"], "off": [0, -0.030, 0.040], "name": "BACK STRAP" },
+    "spring": { "pieces": ["rod", "spring"], "off": [0, 0.026, 0.0], "name": "RETURN SPRING" }
+  },
+  "off": { "act": [0, 0.080, 0.0], "barrel": [0, 0.044, 0.0], "hammer": [0, 0.018, 0.040], "trigger": [0, -0.072, -0.030], "trigblade": [0, 0, -0.018], "slidestop": [-0.02, -0.006, 0.0], "magbutton": [-0.03, -0.050, -0.018], "mag": [0, -0.022, 0.125] },
+  "labels": { "act": [0, 0.060, -0.10, -0.085, 0.010], "barrel": [0, 0.056, -0.12, -0.08, 0.004], "spring": [0, 0.0452, -0.11, -0.08, -0.006], "frame": [0, 0.030, -0.11, -0.085, -0.022], "strap": [0, -0.050, 0.038, 0.020, -0.045], "hammer": [0, 0.055, 0.045, 0.040, 0.015], "trigger": [0, 0.010, -0.037, -0.075, 0.004], "slidestop": [-0.0134, 0.034, -0.015, 0.105, 0.012], "magbutton": [-0.0136, 0.0098, -0.0195, 0.0, -0.040], "mag": [0, -0.045, 0.022, 0.065, 0.0] },
+  "names": { "act": "SLIDE", "barrel": "BARREL", "hammer": "HAMMER", "trigger": "TRIGGER", "slidestop": "SLIDE STOP", "magbutton": "MAGAZINE BUTTON", "mag": "MAGAZINE" },
+  "moves": [
+    { "name": "SLIDE", "why": "back and home with every shot, held back on empty", "bone": "act", "to": [0, 0, 0.032, 0, 0, 0], "with": { "barrel": [0, 0, 0.003, 0.026, 0, 0], "hammer": [0, 0, 0, 0.84, 0, 0] }, "tip": [0.0125, 0.056, 0.020], "view": [72, 12, 0.28, 0, 0.020, -0.035] },
+    { "name": "BARREL", "why": "goes back a little with the slide and tips down", "bone": "barrel", "from": [0, 0, 0, 0, 0, 0], "to": [0, 0, 0.003, 0.026, 0, 0], "with": { "act": [0, 0, 0.032, 0, 0, 0], "hammer": [0, 0, 0, 0.84, 0, 0] }, "tip": [0.007, 0.066, -0.006], "view": [52, 34, 0.10, 0, 0.060, -0.018] },
+    { "name": "TRIGGER", "why": "follows your finger", "bone": "trigger", "to": [0, 0, 0, -0.24, 0, 0], "with": { "trigblade": [0, 0, 0, -0.10, 0, 0] }, "tip": [0, 0.006, -0.0375], "view": [-82, 4, 0.085, 0, 0.011, -0.046] },
+    { "name": "HAMMER", "why": "falls with the shot, pushed back down by the slide", "bone": "hammer", "from": [0, 0, 0, 0.62, 0, 0], "to": [0, 0, 0, 0, 0, 0], "tip": [0.0033, 0.0625, 0.0500], "view": [-38, 22, 0.075, 0, 0.055, 0.043] },
+    { "name": "SLIDE STOP", "why": "springs up to hold the slide on empty", "bone": "slidestop", "to": [0, 0, 0, 0.085, 0, 0], "with": { "act": [0, 0, 0.032, 0, 0, 0], "barrel": [0, 0, 0.003, 0.026, 0, 0], "hammer": [0, 0, 0, 0.84, 0, 0] }, "tip": [-0.0145, 0.034, -0.032], "view": [-76, 10, 0.095, 0, 0.034, -0.018] },
+    { "name": "MAGAZINE BUTTON", "why": "pressed in as the magazine drops", "bone": "magbutton", "to": [0.0015, 0, 0, 0, 0, 0], "tip": [-0.0160, 0.0098, -0.0195], "view": [-32, 20, 0.055, -0.008, 0.010, -0.018] },
+    { "name": "MAGAZINE", "why": "out, and a new one in", "bone": "mag", "to": [0, -0.085, 0.022, 0, 0, 0], "tip": [-0.0146, -0.068, 0.018], "view": [-84, 2, 0.34, 0, -0.045, -0.01] }
+  ]
+}

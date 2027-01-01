@@ -12,7 +12,7 @@ for name, fn, mat, bone, worst in G.PIECES:
     if os.environ.get('SAY'): print(f'{name:12s} {n}')
     bad = sum(1 for e in me.edges if 0) 
     if mat not in mats:
-        m = bpy.data.materials.new(mat); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*COL[mat], 1); b.inputs['Metallic'].default_value = 1 if mat in ('bolt', 'bare', 'bright', 'brass', 'copper') else 0; b.inputs['Roughness'].default_value = 0.42
+        m = bpy.data.materials.new(mat); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*COL.get(mat, (.05, .05, .055)), 1); b.inputs['Metallic'].default_value = 1 if mat in ('bolt', 'bare', 'bright', 'brass', 'copper') else 0; b.inputs['Roughness'].default_value = 0.42
         v = m.node_tree.nodes.new('ShaderNodeBevel'); v.inputs['Radius'].default_value = 0.0004; v.samples = 4; m.node_tree.links.new(v.outputs['Normal'], b.inputs['Normal']); mats[mat] = m
     me.materials.clear(); me.materials.append(mats[mat]); me.materials.append(mats[mat])
     for p in me.polygons: p.use_smooth = True

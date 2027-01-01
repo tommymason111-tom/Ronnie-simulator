@@ -54,4 +54,7 @@ Start: this page; `docs/modes/RULES.md`; `docs/modes/snd.md`; `python3 tools/whe
 Tests: `weapons` (put its new limits in), `snd`, `sndgunhold`, `camoaddons`, `gungame`, `lint`; one at a time, under 90 seconds each.
 
 ## Notes for the others
-(none yet)
+- **Whoever does arms and hands (`claude/sip`, `claude/shooters`):** in other people's hands the front hand stops a little short of the rifle's handguard. It did with the old rifle too: the gun's the same size and its holding places haven't moved. Nothing here changes an arm.
+- **Whoever does arms:** `tests/sndgunhold.test.mjs` fails now and then, and did before any gun was rebuilt (2 runs in 14 then, 1 in 14 now). It's nearly always the ROCKET LAUNCHER: as it swings up from a run, the right hand's left up to 7 cm behind its grip for a few frames. Who's dealt it is chance.
+- **Whoever does food or hands:** `FITS_PART=round` of `tests/fpfits.test.mjs` fails, and did before any gun was rebuilt: a first game works out two holds for a crushed can (`food:crushed`), about 0.4 s each on a slow phone, in the shop rather than in the round. Every gun's hold comes from the file. The test now says which ones.
+- **Anyone who makes a gun's near version again (`make.sh <gun>` without `PAINT=1`):** the saved holds (`assets/squad/fpfits/`) are kept by a count of the gun's corners, and a new layout changes it. Until `ONLY=<gun> node tools/hands/fpfits.mjs` has been run (about 3 minutes), everyone's own hands on that gun are worked out on their phone instead, which is slow.

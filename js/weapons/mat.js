@@ -187,7 +187,7 @@ const FRAG_GLOW = `#include <emissivemap_fragment>
 // A GUN WITH A CAMO has the same material again with that camo's picture and numbers in it (one a camo, made when it's first
 // worn): the same program, so nothing new to build and no more draws; a gun with none skips the camo's lines
 let MAT = null, NONE = null, envNow = null;
-const CAMS = new Map(), SKINS = new Map(), clock = { get value() { return (performance.now() / 1000) % 3600; } };      // (read as it's drawn: nothing to run each frame)
+const CAMS = new Map(), SKINS = new Map(), clock = { still: null, get value() { return clock.still ?? (performance.now() / 1000) % 3600; } }; export const stillCamos = (t = null) => { clock.still = t; };      // (read as it's drawn: nothing to run each frame)
 function make(name, C) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1 }); m.name = name;
   const det = detailTexture();
