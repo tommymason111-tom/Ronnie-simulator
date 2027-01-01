@@ -232,7 +232,7 @@ function round(rag, A, P, dt) { toJoints(A, A.q, P.T); rolledAs(P.T, rollIn(P.T0
 
 // ================================================================ every arm, every picture (js/joints.js armsWithin): true if it's been moved
 const Q0 = F64(12);
-function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let moved = false; Q0.set(A.q); ends(A, A.q, E0, W0);
+function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let moved = false; for (let i = 0; i < 12; i++) Q0[i] = A.q[i]; ends(A, A.q, E0, W0);
   const cl = A.right ? rag.clips : null; if (cl && cl.cur === 'eat') { cl.reach(S2); if (S2[0] > 1e-5) { toMouth(rag, A, P, S2[0], S2[1]); moved = true; } else P.going = false; } else { P.going = false; if (A.right && dt > 0 && fr - (rag.restF ?? -9) < 2) keep(A, P); }
   // (where it's to be is brought out of their body first; then it's taken there; and if it's still on its way, that's brought out too, and is where it goes on from)
   if (dt > 0) P.hk = A.hold && !(A.gw > 0) ? min(1, P.hk + dt * 5) : max(0, P.hk - dt * 5);      // (something in the hand, not a gun)
