@@ -29,8 +29,8 @@ def put(a):
     a = np.asarray(a, np.int64); z = np.where(a >= 0, a * 2, -a * 2 - 1); assert z.size == 0 or z.max() < 65536; blob.extend((z & 255).astype(np.uint8).tobytes()); blob.extend((z >> 8).astype(np.uint8).tobytes())
 colour = (m['col'].reshape(-1, 3).astype(np.float32) / 255) ** 2.2; cen = UV.mean(1); cx = np.clip((cen * SIZE).astype(int), 0, SIZE - 1); tc = colour[cx[:, 1] * SIZE + cx[:, 0]]
 for q in np.unique(Q):
-    for part in ('body', 'mag', 'spin'):
-        own = lambda b: b if b in ('mag', 'spin') else 'body'; w = np.where((Q == q) & np.array([own(META[i][3]) == part for i in PI]))[0]
+    for part in ('body', 'mag'):
+        own = lambda b: b if b == 'mag' else 'body'; w = np.where((Q == q) & np.array([own(META[i][3]) == part for i in PI]))[0]
         if not len(w): continue
         cols = np.zeros((len(w), 3)); 
         for i in np.unique(PI[w]): k = PI[w] == i; cols[k] = np.median(tc[w][k], axis=0)

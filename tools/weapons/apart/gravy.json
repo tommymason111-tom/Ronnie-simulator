@@ -1,0 +1,536 @@
+{
+ "title": "MINIGUN: WHAT IT'S MADE OF AND WHAT MOVES",
+ "name": "MINIGUN",
+ "view": [
+  -66,
+  20,
+  1.72,
+  0,
+  0.07,
+  -0.2
+ ],
+ "high": 920,
+ "groups": {
+  "frame": {
+   "pieces": [
+    "core"
+   ],
+   "off": [
+    0,
+    0,
+    0
+   ],
+   "name": "MAIN BLOCK"
+  },
+  "plates": {
+   "pieces": [
+    "plates",
+    "screws",
+    "belly",
+    "guard",
+    "tray",
+    "bracket",
+    "chute",
+    "vmount",
+    "motorfeet"
+   ],
+   "off": [
+    0,
+    -0.0,
+    0.0
+   ],
+   "name": "SIDE PLATES"
+  },
+  "top": {
+   "pieces": [
+    "topdeck",
+    "rail",
+    "carry",
+    "carrygrip",
+    "carryfeet"
+   ],
+   "off": [
+    0,
+    0.1,
+    0
+   ],
+   "name": "TOP DECK, RAIL, CARRY HANDLE"
+  },
+  "sight": {
+   "pieces": [
+    "dottube",
+    "mount",
+    "turret_top",
+    "turret_side",
+    "dimmer",
+    "glass_front",
+    "glass_back",
+    "mountbolts"
+   ],
+   "off": [
+    0,
+    0.17,
+    0.03
+   ],
+   "name": "RED DOT"
+  },
+  "motor": {
+   "pieces": [
+    "motor",
+    "motorbolts",
+    "grille",
+    "gland",
+    "lead"
+   ],
+   "off": [
+    0.16,
+    0.16,
+    0.1
+   ],
+   "name": "MOTOR AND ITS LEAD"
+  },
+  "battery": {
+   "pieces": [
+    "battery",
+    "batstrap",
+    "lights",
+    "lightoff",
+    "batclips"
+   ],
+   "off": [
+    0,
+    0,
+    0.13
+   ],
+   "name": "BATTERY"
+  },
+  "grip": {
+   "pieces": [
+    "grip",
+    "gripcap"
+   ],
+   "off": [
+    0,
+    -0.1,
+    0.05
+   ],
+   "name": "GRIP"
+  },
+  "vgrip": {
+   "pieces": [
+    "vgrip"
+   ],
+   "off": [
+    0,
+    -0.1,
+    -0.03
+   ],
+   "name": "FRONT GRIP"
+  },
+  "nose": {
+   "pieces": [
+    "nose",
+    "nosebolts"
+   ],
+   "off": [
+    0,
+    0,
+    -0.07
+   ],
+   "name": "BEARING HOUSING"
+  }
+ },
+ "off": {
+  "spin": [
+   0,
+   0,
+   -0.15
+  ],
+  "fan": [
+   0.16,
+   0.16,
+   0.16
+  ],
+  "trigger": [
+   0,
+   -0.07,
+   0.0
+  ],
+  "sprocket": [
+   -0.03,
+   -0.145,
+   0.17
+  ],
+  "cover": [
+   -0.06,
+   0.2,
+   -0.15
+  ],
+  "mag": [
+   -0.06,
+   -0.19,
+   -0.05
+  ]
+ },
+ "labels": {
+  "plates": [
+   -0.056,
+   0.05,
+   0.1,
+   0.07,
+   -0.05
+  ],
+  "top": [
+   0,
+   0.155,
+   -0.05,
+   -0.13,
+   0.05
+  ],
+  "sight": [
+   0,
+   0.205,
+   0.03,
+   0.02,
+   0.06
+  ],
+  "motor": [
+   0.076,
+   0.13,
+   -0.02,
+   0.02,
+   0.06
+  ],
+  "battery": [
+   0,
+   0.06,
+   0.19,
+   0.03,
+   -0.07
+  ],
+  "grip": [
+   0,
+   -0.05,
+   0.03,
+   0.07,
+   -0.03
+  ],
+  "vgrip": [
+   0,
+   -0.04,
+   -0.1153,
+   -0.08,
+   -0.03
+  ],
+  "nose": [
+   0,
+   0.045,
+   -0.17,
+   -0.03,
+   -0.06
+  ],
+  "spin": [
+   0,
+   0.13,
+   -0.5,
+   -0.03,
+   0.07
+  ],
+  "fan": [
+   0.076,
+   0.105,
+   0.04,
+   0.08,
+   0.02
+  ],
+  "sprocket": [
+   -0.033,
+   0.09,
+   -0.035,
+   0.08,
+   -0.02
+  ],
+  "cover": [
+   -0.062,
+   0.12,
+   -0.035,
+   -0.11,
+   0.02
+  ],
+  "mag": [
+   -0.123,
+   0.0,
+   -0.1,
+   -0.1,
+   -0.02
+  ]
+ },
+ "names": {
+  "spin": "SIX BARRELS, THREE RINGS",
+  "fan": "COOLING FAN",
+  "sprocket": "TOOTHED WHEEL",
+  "cover": "FEED COVER",
+  "mag": "BELT BOX"
+ },
+ "moves": [
+  {
+   "name": "BARRELS",
+   "why": "wound up by the motor before the first shot",
+   "bone": "spin",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2.0944
+   ],
+   "tip": [
+    0.026,
+    0.095,
+    -0.7
+   ],
+   "view": [
+    -150,
+    10,
+    0.26,
+    0,
+    0.09,
+    -0.64
+   ],
+   "far": "900 a minute"
+  },
+  {
+   "name": "MOTOR'S FAN",
+   "why": "far quicker than the barrels",
+   "bone": "fan",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1.8
+   ],
+   "tip": [
+    0.076,
+    0.124,
+    0.04
+   ],
+   "view": [
+    18,
+    10,
+    0.14,
+    0.076,
+    0.1,
+    0.03
+   ]
+  },
+  {
+   "name": "TOOTHED WHEEL",
+   "why": "pulls the next round in for each that leaves",
+   "bone": "sprocket",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    -0.9
+   ],
+   "with": {
+    "cover": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     -1.9
+    ],
+    "mag": [
+     -0.3,
+     -0.3,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "tip": [
+    -0.053,
+    0.106,
+    -0.016
+   ],
+   "view": [
+    -84,
+    10,
+    0.18,
+    -0.03,
+    0.105,
+    -0.035
+   ]
+  },
+  {
+   "name": "FEED COVER",
+   "why": "lifted to lay the new belt in",
+   "bone": "cover",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    -1.9
+   ],
+   "with": {
+    "mag": [
+     -0.3,
+     -0.3,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "tip": [
+    -0.065,
+    0.107,
+    -0.035
+   ],
+   "view": [
+    -128,
+    18,
+    0.24,
+    -0.05,
+    0.12,
+    -0.035
+   ]
+  },
+  {
+   "name": "TRIGGER",
+   "why": "follows your finger",
+   "bone": "trigger",
+   "to": [
+    0,
+    0,
+    0,
+    -0.3,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.0105,
+    -0.05
+   ],
+   "view": [
+    78,
+    6,
+    0.11,
+    0,
+    0.022,
+    -0.045
+   ]
+  },
+  {
+   "name": "BELT BOX",
+   "why": "off, and a full one on, belt and all",
+   "bone": "mag",
+   "to": [
+    -0.12,
+    -0.06,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    -0.157,
+    0.04,
+    -0.03
+   ],
+   "view": [
+    -140,
+    18,
+    0.62,
+    -0.04,
+    0.07,
+    -0.03
+   ]
+  }
+ ],
+ "turn": [
+  [
+   -90,
+   4,
+   1.0,
+   0,
+   0.06,
+   -0.26
+  ],
+  [
+   -150,
+   14,
+   0.34,
+   0,
+   0.09,
+   -0.62
+  ],
+  [
+   -122,
+   18,
+   0.36,
+   0,
+   0.09,
+   -0.36
+  ],
+  [
+   -112,
+   26,
+   0.3,
+   -0.06,
+   0.11,
+   -0.05
+  ],
+  [
+   -76,
+   12,
+   0.42,
+   -0.05,
+   0.06,
+   0.0
+  ],
+  [
+   -20,
+   22,
+   0.34,
+   0,
+   0.1,
+   0.1
+  ],
+  [
+   40,
+   18,
+   0.34,
+   0.05,
+   0.1,
+   0.02
+  ],
+  [
+   78,
+   4,
+   0.44,
+   0.03,
+   0.06,
+   -0.08
+  ],
+  [
+   90,
+   4,
+   1.0,
+   0,
+   0.06,
+   -0.26
+  ]
+ ]
+}
