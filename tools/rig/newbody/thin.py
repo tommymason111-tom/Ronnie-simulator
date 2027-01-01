@@ -2,6 +2,8 @@
 import os, json, subprocess, numpy as np
 from scipy.spatial import cKDTree
 import load
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 HERE = os.path.dirname(os.path.abspath(__file__)); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 CLOTH = ('shorts', 'trousers', 'jeans', 'legs')
 def patched(M, log=print):
@@ -60,6 +62,45 @@ def tuck(M, log=print):
     o = P[sh] - [0, 0, P[sh][:, 2].mean()]; out = sh[(N[sh] * o * [1, 0, 1]).sum(1) > 0]; lo = np.array([P[out][np.abs(np.arctan2(P[out, 0], P[out, 2]) - a) < .2, 1].min() if (np.abs(np.arctan2(P[out, 0], P[out, 2]) - a) < .2).any() else 9 for a in np.linspace(-np.pi, np.pi, 73)])      # (how low the hem is, each way round)
     d, i = cKDTree(P[out]).query(P[w], distance_upper_bound=.03); ok = np.isfinite(d); w, i = w[ok], out[i[ok]]; h = np.interp(np.arctan2(P[w, 0], P[w, 2]), np.linspace(-np.pi, np.pi, 73), lo); up = ss(h + .002, h + .012, P[w, 1]); s = ((P[w] - P[i]) * N[i]).sum(1); mv = np.maximum(0, s + .005) * up
     M['P'] = P.copy(); M['P'][w] -= mv[:, None] * N[i]; log(f'waistband: {int((mv > 1e-4).sum())} points tucked under the shirt, {1000 * mv.max():.0f} mm at most')
+def collar(M, H, log=print):
+    """the neck kept inside a close, high collar (Harry's snood: scraps of his neck came through under his chin). Never the head, which is today's"""
+    P, W, ix = M['P'], M['CW'], M['order'].index; nm = np.array(M['parts'])[M['part']]; hd = W[:, ix('head')]; y0 = H['neck'][1] - .02; c = np.array([P[(nm == 'body') & (hd > .3) & (hd < .9), k].mean() for k in (0, 2)]); q = np.flatnonzero((nm == 'body') & (hd < .97) & (hd + W[:, ix('neck')] > .5) & (P[:, 1] > y0)); s = np.flatnonzero((nm == 'shirt') & (P[:, 1] > y0))
+    if len(q) < 9 or len(s) < 9: return
+    F = M['F'][(nm[M['F']] == 'shirt').all(1)]; X = P[F]; X = X[(X[:, :, 1] > y0).all(1)]; b = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6; X = np.einsum('kc,tcd->tkd', b, X).reshape(-1, 3)      # (the cloth, every few mm)
+    cyl = lambda p: (np.linalg.norm(p[:, [0, 2]] - c, axis=1), np.arctan2(p[:, 0] - c[0], p[:, 2] - c[1]), p[:, 1]); r, a, y = cyl(X); r1, a1, y1 = cyl(P[q]); near = cKDTree(np.c_[.06 * np.sin(a), .06 * np.cos(a), y]).query_ball_point(np.c_[.06 * np.sin(a1), .06 * np.cos(a1), y1], .008); lim = np.array([r[j].min() if j else 9 for j in near]); mv = np.where(lim > .03, np.clip(r1 - lim + .004, 0, .03), 0) * (r1 < lim + .03)
+    t = cKDTree(P[q]); d, j = t.query(P[q], min(40, len(q))); g = np.exp(-(d / .012) ** 2); mv = np.maximum(mv, (mv[j] * g).sum(1) / g.sum(1)) * ss(.97, .8, hd[q])
+    if mv.max() < 1e-3: return
+    u = (P[q][:, [0, 2]] - c) / np.maximum(r1, 1e-6)[:, None]; M['P'] = P.copy(); M['P'][q[:, None], [0, 2]] -= mv[:, None] * u; log(f'collar: {int((mv > 1e-3).sum())} points of his neck drawn in behind it, {1000 * mv.max():.0f} mm at most')
+def joined(M, log=print, px=900, size=4096):
+    """a garment whose every triangle came as a scrap of picture of its own (Ethan's shorts: 4267 triangles in 4157 pieces) can't be thinned, and its scraps fill the sheet: its points joined up and given a plain layout, a flat piece for each side of
+    it. What's on it is read from the full model as it was (sheet.py onto), so M['Fsrc'] keeps the triangles that hold the real picture"""
+    import sheet, raster
+    from PIL import Image
+    F, P = M['F'], M['P']; c = sheet.pieces(M, F, np.zeros(len(F), bool)); pt, sh = M['part'][F[:, 0]], M['sheet'][F[:, 0]]; pick = np.zeros(len(F), bool)
+    for i in np.unique(pt):
+        for s in np.unique(sh[pt == i]):
+            q = (pt == i) & (sh == s)
+            if M['parts'][i] != 'body' and q.sum() > 300 and len(np.unique(c[q])) > .25 * q.sum(): pick |= q
+    if not pick.any(): return
+    f0 = F[pick]; u, first, k = np.unique(np.c_[np.round(P[f0.ravel()] * 2e4).astype(int), M['part'][f0.ravel()]], axis=0, return_index=True, return_inverse=True); k = k.ravel(); T = k.reshape(-1, 3); src = f0.ravel()[first]; PP = P[src]; e1, e2 = PP[T[:, 1]] - PP[T[:, 0]], PP[T[:, 2]] - PP[T[:, 0]]; fn = np.cross(e1, e2); ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]) & (np.linalg.norm(fn, axis=1) > 1e-12); T, fn = T[ok], fn[ok]
+    ed = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); o = np.lexsort(ed.T); who = np.tile(np.arange(len(T)), 3)[o]; same = (ed[o][1:] == ed[o][:-1]).all(1); pair = np.c_[who[:-1][same], who[1:][same]]; A = coo_matrix((np.ones(2 * len(pair)), (np.r_[pair[:, 0], pair[:, 1]], np.r_[pair[:, 1], pair[:, 0]])), shape=(len(T), len(T))).tocsr(); nn = fn.copy()
+    for _ in range(6): nn = nn + A @ nn
+    nn = load.unit(nn); dirs = np.array([[np.sin(a), 0, np.cos(a)] for a in np.arange(6) * np.pi / 3] + [[0, 1, 0], [0, -1, 0]]); lab = np.argmax(nn @ dirs.T - np.r_[np.zeros(6), .15, .15], 1)
+    for _ in range(12):      # (crumbs go to the side they border on most)
+        r, q = A.nonzero(); m = lab[r] == lab[q]; comp = connected_components(coo_matrix((np.ones(m.sum()), (r[m], q[m])), shape=A.shape), directed=False)[1]; n = np.bincount(comp); sm = n[comp] < 40; V = np.zeros((len(T), 8)); np.add.at(V, (r, lab[q]), (~sm[q]) * 1.); V[(nn @ dirs.T) < .1] = 0; go = sm & (V.sum(1) > 0)
+        if not go.any(): break
+        lab[go] = V[go].argmax(1)
+    ch = comp; nc = ch.max() + 1; n0 = len(P); key, kk = np.unique(np.c_[T.ravel(), np.repeat(ch, 3)], axis=0, return_inverse=True); kk = kk.ravel(); s2 = src[key[:, 0]]; uv = np.zeros((len(key), 2)); boxes = []
+    for i in range(nc):
+        g = np.flatnonzero(key[:, 1] == i); d = dirs[lab[ch == i][0]]; z = load.unit(fn[ch == i].sum(0)) if np.linalg.norm(fn[ch == i].sum(0)) > 1e-12 else d; a = np.cross([0, 1, 0] if abs(z[1]) < .8 else [0, 0, 1], z); a /= np.linalg.norm(a); b = np.cross(z, a); x = np.c_[PP[key[g, 0]] @ a, -(PP[key[g, 0]] @ b)] * px; x -= x.min(0); uv[g] = x; boxes.append((x.max(0), g))
+    x = y = row = 4.
+    for w, g in sorted(boxes, key=lambda b: -b[0][1]):
+        if x + w[0] + 8 > size: x, y, row = 4., y + row + 8, 0
+        uv[g] += [x, y]; x += w[0] + 8; row = max(row, w[1])
+    if y + row > size: raise SystemExit('joined: no room, px= less')
+    nr = np.zeros((len(u), 3)); np.add.at(nr, k, M['N'][f0.ravel()]); nr = load.unit(nr)
+    for a in [a for a in M if isinstance(M[a], np.ndarray) and len(M[a]) == n0 and a not in ('N', 'UV', 'sheet', 'F')]: M[a] = np.concatenate([M[a], M[a][s2]])
+    M['N'] = np.concatenate([M['N'], nr[key[:, 0]]]); M['UV'] = np.concatenate([M['UV'], uv / size]); M['sheet'] = np.r_[M['sheet'], np.full(len(s2), len(M['sheets']))]; M['blank'] = len(M['sheets']); M['sheets'].append((Image.new('RGB', (size, size)), None, 0)); M['Fsrc'] = F; M['F'] = np.concatenate([F[~pick], kk.reshape(-1, 3) + n0]); log(f'joined up: {int(pick.sum())} triangles in {len(np.unique(c[pick]))} scraps of picture, now {nc} pieces')
 def lining(M):
     """triangles that are the inside of a sleeve, a hem or a collar: they share the outside's place in the picture, just under it, facing the other way"""
     import raster

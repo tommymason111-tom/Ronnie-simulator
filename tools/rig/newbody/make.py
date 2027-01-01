@@ -2,10 +2,11 @@
 # Everything from the finished model (natural body, own clothes) to assets/squad/<who>_body.glb and its line in js/bodies.js. README.md here has the whole recipe, and what to do after.
 #   1. the stand-in (tools/rig/body/inside.py, under.py, tools/studio/emotes/body.py, fist.py): joints, turns and the hands' shapes   2. thin.py/.mjs: fewer triangles where nobody'd see
 #   3. sheet.py: one picture and one relief, today's size   4. bones.py: the game's skeleton, and him arms out so that arms down he's as he was made   5. one file, today's format
-import sys, os, json, io, struct, subprocess, time, pickle, numpy as np
+import sys, os, json, io, inspect, struct, subprocess, time, pickle, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import load, thin, sheet, creases as CR, bones as BN, rig_character as RC
 from load import unit, DIG, ROOT, Glb
+PRINTS = {'connor'}      # (whose shirt's badge is read from today's own picture, so its edges and its creases meet. Not Ethan's lettering: his chest today is puffed out, and it came out bent)
 SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
 def standin(src, X):
     """inside, under, body: into X"""
@@ -39,13 +40,14 @@ def write(path, who, P, N, UV, SJ, SW, F, bones, rig, pics, q=(90, 88)):
 def main(who, src, X, want=52000):
     os.makedirs(X, exist_ok=True); standin(src, X); log('stand-in'); M = load.dressed(X); B = M['B']; leg = M['P'][np.isin(M['part'], [i for i, n in enumerate(M['parts']) if n.startswith('shorts')]), 1]; short = len(leg) > 0 and leg.min() > B['J']['shin_l'][1] - .12
     if short: thin.calm(M, log); thin.patched(M, log)      # (shorts have cloth put in between the legs by hand. Trousers have their own there, as it was in their film: done to Lewis's it was a dark patch down the front)
-    thin.tuck(M, log); H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
+    thin.tuck(M, log); thin.collar(M, {k: np.array(v) for k, v in B['J'].items()}, log); thin.joined(M, log); Fsrc = M.get('Fsrc', M['F']); H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
     made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py', 'creases.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
     if D.get('key') != key:
-        F = thin.thin(M, want, X, H, log); ih, il = thin.lining(M), thin.lining(dict(M, F=F)); part = np.array(M['parts'])[M['part'][F[:, 0]]]; hd = M['CW'][F][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).mean(1); y = M['P'][F][:, :, 1]; lock = (M['part'][F[:, 0]] == 0) & (M['sheet'][F[:, 0]] == 0) & (M['UV'][F][:, :, 1].max(1) < .5) & same[F].any(1)
-        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, _, k = sheet.layout(M, F, il, lock, dots, size, log=log); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, today, size, CR.laid(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]], log))
+        src = ''.join(inspect.getsource(f) for f in (sheet.pieces, sheet.pack, sheet.layout)); k0 = [*key[:4], src]; laid = X + '/laid.pkl'; L = pickle.load(open(laid, 'rb')) if os.path.exists(laid) else {}; was = L.get('key') == k0      # (the slow half: where everything goes on the picture)
+        F = L['F'] if was else thin.thin(M, want, X, H, log); ih, il = thin.lining(dict(M, F=Fsrc)), thin.lining(dict(M, F=F)); part = np.array(M['parts'])[M['part'][F[:, 0]]]; hd = M['CW'][F][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).mean(1); y = M['P'][F][:, :, 1]; lock = (M['part'][F[:, 0]] == 0) & (M['sheet'][F[:, 0]] == 0) & (M['UV'][F][:, :, 1].max(1) < .5) & same[F].any(1)
+        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, k = (L['V'], L['k']) if was else sheet.layout(M, F, il, lock, dots, size, log=log)[::2]; was or pickle.dump(dict(key=k0, F=F, V=V, k=k), open(laid, 'wb')); tone = json.load(open(HERE + '/tones.json')).get(who); pics = sheet.bake(M, F, Fsrc, ih, il, V, lock, today, size, CR.laid(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]], log, tone=tone, prints=who in PRINTS))
         log(f'drawn: {100 * pics[2]:.0f}% of the picture used'); D = dict(key=key, F=F, V=V, pics=pics[:2], lock=lock, k=k); pickle.dump(D, open(made, 'wb'))
     F, V = D['F'], D['V'] / D['pics'][0].size
     # ---- arms out, and the skeleton
