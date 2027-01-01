@@ -54,15 +54,15 @@ const PLACE = {
 // the sky's own colours (up high, along the horizon, round the sun), the haze's colour and how far off it starts and ends (metres), the clouds lit and in shade.
 // Shadows are cooler than what's lit, always: the sky's light is bluer than the sun's. Nothing's ever grey: overcast leans blue, fog leans warm
 const LOOK = {
-  sunny: { sun: [1, 0.93, 0.8, 4.4], el: 47, soft: 1.1, sky: [0.5, 0.7, 1.05, 1.75], gnd: [0.62, 0.55, 0.42, 1.0], rim: 0.5, cover: 0.38, zen: [0.045, 0.22, 0.68], hor: [0.55, 0.76, 0.95], glow: [1, 0.9, 0.7, 0.35], haze: [0.62, 0.76, 0.9], fog: [30, 39.5], cl: [0.98, 0.98, 0.98], cs: [0.62, 0.7, 0.82] },
+  sunny: { sun: [1, 0.985, 0.96, 4.0], el: 47, soft: 1.1, sky: [0.5, 0.7, 1.05, 1.75], gnd: [0.56, 0.57, 0.58, 1.0], rim: 0.3, cover: 0.38, zen: [0.045, 0.22, 0.68], hor: [0.55, 0.76, 0.95], glow: [1, 0.98, 0.94, 0.2], haze: [0.62, 0.76, 0.9], fog: [30, 39.5], cl: [0.98, 0.98, 0.98], cs: [0.62, 0.7, 0.82] },
   golden: { sun: [1, 0.64, 0.3, 5.6], el: 16, soft: 1.5, sky: [0.52, 0.64, 0.98, 1.75], gnd: [0.74, 0.5, 0.33, 1.15], rim: 1.5, cover: 0.42, zen: [0.045, 0.2, 0.56], hor: [0.95, 0.62, 0.36], glow: [1, 0.55, 0.2, 1.1], haze: [0.93, 0.66, 0.44], fog: [26, 39.5], cl: [1, 0.8, 0.6], cs: [0.52, 0.45, 0.55] },
   sunset: { sun: [1, 0.46, 0.2, 5.2], el: 11, soft: 2, sky: [0.72, 0.6, 0.9, 1.9], gnd: [0.72, 0.46, 0.38, 1.25], rim: 1.5, zen: [0.1, 0.13, 0.36], hor: [0.98, 0.42, 0.22], glow: [1, 0.36, 0.14, 1], haze: [0.72, 0.42, 0.38], fog: [25, 39.5], cl: [1, 0.55, 0.38], cs: [0.3, 0.24, 0.36], lamp: 0.55 },
   night: { sun: [0.6, 0.76, 1, 1.9], el: 26, soft: 1.6, sky: [0.36, 0.5, 0.92, 1.25], gnd: [0.28, 0.35, 0.56, 0.95], rim: 0.4, zen: [0.007, 0.016, 0.06], hor: [0.04, 0.075, 0.17], glow: [0, 0, 0, 0], haze: [0.03, 0.05, 0.11], fog: [26, 39.5], cl: [0.05, 0.06, 0.1], cs: [0.012, 0.018, 0.04], lamp: 1 },
-  overcast: { sun: [1, 0.98, 0.94, 0.25], el: 50, soft: 5, sky: [0.84, 0.94, 1.08, 2.3], gnd: [0.62, 0.6, 0.56, 1.05], rim: 0.2, zen: [0.42, 0.5, 0.6], hor: [0.7, 0.76, 0.82], glow: [0, 0, 0, 0], haze: [0.62, 0.69, 0.76], fog: [22, 39.5], cl: [0.74, 0.79, 0.85], cs: [0.46, 0.53, 0.62] },
-  rain: { sun: [1, 0.98, 0.94, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [17, 46], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
+  overcast: { sun: [0.97, 0.99, 1, 0.25], el: 50, soft: 5, sky: [0.84, 0.94, 1.08, 2.3], gnd: [0.57, 0.6, 0.64, 1.05], rim: 0.2, zen: [0.42, 0.5, 0.6], hor: [0.7, 0.76, 0.82], glow: [0, 0, 0, 0], haze: [0.62, 0.69, 0.76], fog: [22, 39.5], cl: [0.74, 0.79, 0.85], cs: [0.46, 0.53, 0.62] },
+  rain: { sun: [0.97, 0.99, 1, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [17, 46], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
   wetnight: { sun: [0.6, 0.76, 1, 0.5], el: 26, soft: 4, sky: [0.4, 0.52, 0.86, 1.3], gnd: [0.3, 0.35, 0.5, 1.0], rim: 0.5, zen: [0.014, 0.02, 0.045], hor: [0.045, 0.06, 0.11], glow: [0, 0, 0, 0], haze: [0.04, 0.055, 0.1], fog: [19, 44], cl: [0.05, 0.06, 0.09], cs: [0.02, 0.026, 0.046], lamp: 1.15 },
   storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [16, 46], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
-  fog: { sun: [1, 0.9, 0.74, 0.7], el: 24, soft: 5, sky: [0.94, 0.95, 0.98, 1.9], gnd: [0.66, 0.62, 0.56, 1.0], rim: 0.5, zen: [0.66, 0.69, 0.72], hor: [0.8, 0.78, 0.74], glow: [1, 0.85, 0.6, 0.4], haze: [0.74, 0.73, 0.71], fog: [5, 41], cl: [0.8, 0.8, 0.8], cs: [0.66, 0.67, 0.69], lamp: 0.3 },
+  fog: { sun: [0.98, 0.99, 1, 0.7], el: 24, soft: 5, sky: [0.94, 0.95, 0.98, 1.9], gnd: [0.59, 0.61, 0.64, 1.0], rim: 0.3, zen: [0.66, 0.69, 0.72], hor: [0.75, 0.78, 0.81], glow: [0.95, 0.98, 1, 0.3], haze: [0.69, 0.72, 0.75], fog: [5, 41], cl: [0.8, 0.8, 0.8], cs: [0.66, 0.67, 0.69], lamp: 0.3 },
 };
 const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (5-A-SIDE's cage and ROCKET LEAGUE's bowl have their own)
 const c3 = (a, k = 1) => v3(a[0] * k, a[1] * k, a[2] * k);
@@ -85,7 +85,7 @@ const AT = `
   float wxqIn = wxqMap.r * step(vWxPos.y, wxqTop - 0.15);                      // indoors (under the roof)
   float wxqOut = 1.0 - wxqIn;
   float wxqSky = wxqOut * smoothstep(wxqTop - 0.35, wxqTop - 0.08, vWxPos.y);  // open to the sky: the rain lands on it
-  float wxqLamp = wxqMap.g * (1.0 - smoothstep(wxqMap.a * 14.0 - 0.2, wxqMap.a * 14.0 + 2.0, vWxPos.y));      // (lamp light: on what's below the lamps)
+  float wxqLamp = wxqMap.g * (1.0 - smoothstep(wxqMap.a * 14.0 - 0.2, wxqMap.a * 14.0 + 0.5, vWxPos.y));      // (lamp light: on what's below the lamps)
 `;
 const LIT_VS = { pars: `
 #if defined(LAMBERT) || defined(PHONG) || defined(STANDARD) || defined(WX_BASIC)
@@ -680,7 +680,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     // ---- every lit surface
     U.wxA.z = S.t; U.wxA.w = acc.flash * 0.9 * (dim ? 0.2 : 1);
     setv(U.wxOut, outCol, outdoor ? acc.wet : 0); setv(U.wxIn, inCol, outdoor ? acc.snowLie : 0);
-    U.wxLamp.x = lampK * 0.95; U.wxLamp.y = lampK * 0.66; U.wxLamp.z = lampK * 0.34; winGlow.uK.value = clamp01(lampK * 1.1) * (dim ? 0.1 : 1); U.wxLamp.w = clamp01(P.rain * 1.1 + P.hail * 0.5);
+    U.wxLamp.x = lampK * 0.8; U.wxLamp.y = lampK * 0.64; U.wxLamp.z = lampK * 0.46; winGlow.uK.value = clamp01(lampK * 1.1) * (dim ? 0.1 : 1); U.wxLamp.w = clamp01(P.rain * 1.1 + P.hail * 0.5);
     const skyC = mixc(hor, zen, 0.3); setv(U.wxSky, mixc(mixc(skyC, fogCol, 0.5), v3(0.45, 0.47, 0.5), cloud * 0.5 * day));
 
     // ---- the fog (Imposter's own while it's on)

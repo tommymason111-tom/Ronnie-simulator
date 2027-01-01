@@ -1,5 +1,9 @@
 # GRAPHICS: RACE A MATE's look, everywhere (the owner, 1 January 2027)
 
+> **The owner, 1 January, on seeing the pictures (passed on by the release chat): "Don't want that golden hour lighting on everything, the original was fine".**
+
+So: daylight is plain. Sunny, overcast, rain, storm and fog have no yellow in their sun, their ground light or their haze (`LOOK`, `js/weather.js`); lamps are a soft white and light only what's below them; the pub's lampshades are linen, not orange. Real shadows stay. `golden` and `sunset` are still in `js/skyroll.js` here (the release chat takes them out of the roll on `claude/next`): no more pictures or films of them. Today's live game beside this one, four spots: `docs/graphics/pub-day.jpg` (live is always clear, so it has no overcast to compare). **Never warm a whole sky again.**
+
 ## NEEDED in anything joined from `61a05458` or earlier (GRAPHICS 1, 1 January)
 
 **Lidl, then La Grande Portion in one sitting: some of the restaurant's things weren't drawn** (the room's light written twice into what the two share). Fixed in the commit that has this note: `js/levels/roomlight.js` (`light`, `NO`) and `js/weather.js` (`sway`). `KINDS=after node run.mjs clash` fails without it; `noreload` (`NR=mem`) was what found it.
