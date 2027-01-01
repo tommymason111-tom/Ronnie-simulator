@@ -13,7 +13,7 @@ const { min, max, abs, hypot, exp, atan2, asin, sin, cos, PI, tan } = Math, clam
 const HI = 2.1, BACK = 4.2, LOW = 1.4, FAR = 4.4;      // (the camera, m: how far over your car and how far behind it (1 and 2.7 on the real one's own settings; the owner, 2026-12-25: "slightly too low", and 2026-12-27: "still seems a bit low and too close"), the lowest it goes with a ball in the air (it went down to 0.34, on the grass), and how far out through the glass)
 const NEAR = 5.5, PUSH = [26, 12], SPIN_ = 4.2;      // (on the ball: it looks no more steeply at one nearer than NEAR m than it would from there; how hard it may be pushed round, and up and down, rad/s/s, and the quickest it goes, rad/s)
 const SOFT = 12, TURNS = 4, D = { x: 'vx', y: 'vy', z: 'vz' };      // (how stiff the spring to your car is, a second; the quickest it turns looking ahead, rad/s)
-export const prefetch = (ids) => CARS_.prefetch(ids), forMatch = (ids) => CARS_.forMatch(ids), warm = (r) => CARS_.warm(r), drop = () => CARS_.drop();
+export const prefetch = (ids) => CARS_.prefetch(ids), forMatch = (ids, kits) => CARS_.forMatch(ids, kits), warm = (r) => CARS_.warm(r), drop = () => CARS_.drop();
 
 // ---- everybody's name over their car: one picture, one draw
 class Names {
@@ -54,7 +54,7 @@ export class View {
   // who's in what: a car's only made again if it's somebody else's
   // (which ball it is: balls.js)
   kick(kind) { if (this.ball.kind === kind) return; const o = this.ball; this.ball = ball(kind); this.root.add(this.ball.obj); o.obj.removeFromParent(); o.dispose(); }
-  crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== (c.car || c.id))) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const id = c.car || c.id, car = CARS_.make(id, c.side); this.root.add(car.obj); this.cars[s] = { id, car }; } if (c) this.cars[s].tr = c.tr; } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
+  crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; const sg = c && c.kit ? JSON.stringify(c.kit) : ''; if (h && (!c || h.id !== (c.car || c.id) || h.sg !== sg)) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const id = c.car || c.id, car = CARS_.make(id, c.side, c.kit || null); this.root.add(car.obj); this.cars[s] = { id, car, sg, smoke: (c.kit && c.kit.smoke) || 0 }; } if (c) this.cars[s].tr = c.tr; } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
   dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.ball.obj.removeFromParent(); this.ball.dispose(); this.names.dispose(); this.fx.dispose(); this.wk.dispose(); this.au.dispose(); this.pod.dispose(); this.root.removeFromParent(); CARS_.drop(); }
 
   // a frame. me: whose car you're in (-1: watching), o: { ball: look at the ball, cam, tall }

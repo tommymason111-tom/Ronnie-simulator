@@ -5,6 +5,9 @@ import { FINISH } from '../salad/surfaces.js';
 import { STICKERS } from './stickers.js';
 import { HORN_LIST } from './horns.js';
 
+// the cars that have been made to have all of it on them. The others can have what goes on anything: neon, a trail, tyre smoke, a horn
+export const READY = ['ronnie2'];
+
 const list = (L, f = () => ({})) => L.map(([id, name, ...r]) => ({ id, name, ...f(...r) })), paint = (c, f = 'gloss', c2 = '') => ({ c: c2 ? c + ',' + c2 : c, hex: c, f });
 export const PAINTS = list([['ketchup', 'KETCHUP', '#c4100c'], ['mustard', 'MUSTARD', '#f0a800'], ['gherkin', 'GHERKIN', '#3f8f1c'], ['claret', 'CLARET', '#6d1230'], ['sky', 'SKY BLUE', '#62b6ea'], ['royal', 'ROYAL BLUE', '#0a3fc4'], ['orange', 'OOMPA ORANGE', '#ff6a06'], ['pink', 'HOT PINK', '#ff2f8a'], ['purple', 'PURPLE', '#5a1fb0'], ['white', 'WHITE', '#f2f2ee'], ['black', 'BLACK', '#0a0a0c'],
   ['silver', 'SILVER METALLIC', '#a8adb5', 'metallic', '#e8ebf0'], ['gun', 'GUNMETAL', '#3a3f47', 'metallic', '#6f7682'], ['gold', 'GOLD METALLIC', '#c8901e', 'metallic', '#ffdc7a'], ['emerald', 'EMERALD METALLIC', '#04663a', 'metallic', '#23b877'], ['cherry', 'CANDY CHERRY', '#b80818', 'candy', '#ff5a5a'], ['grape', 'CANDY BLUE', '#0838c0', 'candy', '#4a9bff'],
