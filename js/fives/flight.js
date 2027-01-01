@@ -6,8 +6,8 @@ import { CAFE } from '../levels/outplay.js';
 const { min, max } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, by = (a, b, y) => { const [x, z] = CAFE(a, b); return [x, y, z]; }, see = (t, a, b, y) => [t, ...by(a, b, y)];
 export const FLY = { T: 7.3, IN: 4.6, NEAR: 5.3,      // (IN: where the short one joins it. NEAR: the blades of grass)
   path: [by(1.5, 29.5, 3.9), by(3.6, 23, 3.1), by(4.7, 16.5, 2.75), by(5.2, 10.5, 2.5), by(7.4, 6.6, 2.75), by(11.3, 2.0, 3.25), [67.4, 3.35, 64.9], [59.5, 3.45, 59.6], [51.5, 3.9, 51.5], [44.5, 5.6, 42.5], [37, 8.4, 33.5], [28.5, 9.6, 24.5], [19.5, 8.2, 17], [13, 5.9, 12.4], [10.2, 4.7, 10.4]],
-  speed: [[0, 5], [1.0, 7.5], [2.2, 10], [3.4, 15], [4.6, 23], [5.4, 19], [6.3, 9], [7.3, 2]],
-  look: [see(0, 7.2, 8, 0.7), see(0.9, 6.0, 4, 0.9), see(1.6, 4.9, 0, 1.15), [2.45, 66.8, 1.3, 65.5], [3.0, 60, 1.5, 62.5], [3.6, 54, 1.4, 55], [4.3, 45, 1.4, 31], [5.1, 14, 1.6, 10], [6.2, 1, 0.9, -3], [7.3, -0.4, 0.7, -8]] };
+  speed: [[0, 6], [1.0, 9], [2.2, 11.5], [3.4, 13], [4.3, 16], [5.3, 20], [6.3, 10], [7.3, 2]],
+  look: [see(0, 7.2, 8, 0.7), see(0.9, 6.0, 4, 0.9), see(1.5, 5.4, 0.4, 1.1), [2.4, 65.5, 1.2, 63.5], [3.3, 53.5, 1.4, 50], [4.2, 42, 1.4, 33], [5.1, 22, 1.5, 15], [6.2, 2, 0.9, -2.5], [7.3, -0.4, 0.7, -8]] };
 class Line {      // (a centripetal curve through points, by how far along it)
   constructor(P) { this.c = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(...p)), false, 'centripetal'); this.c.arcLengthDivisions = 400; this.len = this.c.getLength(); }
   at(k, out) { return this.c.getPointAt(clamp(k, 0, 1), out); }
