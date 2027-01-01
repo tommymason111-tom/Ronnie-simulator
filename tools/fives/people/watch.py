@@ -55,7 +55,7 @@ class Watcher(civil.Civil):
         n, isles = SUITS[w] if w in SUITS else ('female_sportsuit01', dict(legs=[4, 5])); su, P = s.cloth(f'clothes/{n}/{n}.mhclo'); T, U, ch, I = charted(P, su.F, su.FT, su.VT); s.maps[w] = f'{X}/clothes/{n}/{n}'
         s.legs = tidy(Part('legs', P, T, U, ch, f'{w}-legs', 1, .8), np.isin(I, list(isles['legs']))); s.legs.dye = 'legs'; s.waist = np.sort(s.legs.P[:, 1])[-20:].mean() - .18
         if o.get('loose', .5) > 0: s.o.setdefault('loose', .5); nm = s.legs.name; s.legs.name = 'trousers'; s.loosen(); s.legs.name = nm
-        n = o['shoes']; sh, Q = s.cloth(f'clothes/{n}/{n}.mhclo'); T, U, ch, I = charted(Q, sh.F, sh.FT, sh.VT); s.maps['shoe'] = f'{X}/clothes/{n}/{n}'; s.boots = tidy(Part('shoes', Q, T, U, ch, 'shoe', 1, .8), Q[T].mean(1)[:, 1] < s.J['foot.L'][0][1] + .50 * k); s.boots.dye = 'shoes'
+        n = o['shoes']; sh, Q = s.cloth(f'clothes/{n}/{n}.mhclo'); T, U, ch, I = charted(Q, sh.F, sh.FT, sh.VT); s.maps['shoe'] = f'{X}/clothes/{n}/{n}'; s.boots = tidy(Part('shoes', Q, T, U, ch, 'shoe', 1, 1.15), Q[T].mean(1)[:, 1] < s.J['foot.L'][0][1] + .50 * k); s.boots.dye = 'shoes'
         s.coat = s.garment(c); hem_ = s.hemy + .35 * k; m = s.legs.P[s.legs.F].mean(1)[:, 1] < hem_; s.legs = tidy(s.legs, m); s.legs.dye = 'legs'; L = [s.coat, *s.extra, s.legs, s.boots]; return L
     def garment(s, c):
         """a coat or a top out of the project's long-sleeved one: its creases smoothed off, filled out as thick as it is, its hem let down, a collar stood up or a hood lying at the back"""
@@ -83,10 +83,22 @@ class Watcher(civil.Civil):
         cl = outward(rows('coat', R_, 'coat', 1, 1.0), cn); parts.append(cl); s.neckring = (cn, a, rc, kind)
         for l in cuffs:      # (the cuffs, gathered in: a rib that holds the wrist)
             l = np.array(l); Q = q.P[l]; cc = Q.mean(0); sg = np.sign(cc[0]); R_ = [Q] + [cc + (Q - cc) * [1, a_, a_] + [sg * x * k, 0, 0] for x, a_ in ((.06, .98), (.13, .86), (.34, .84), (.40, .78), (.20, .70))]; parts.append(outward(rows('coat', R_, 'coat', 1, .9), cc))
-        for z_ in parts: z_.uv = None; z_.at = {}
-        g = join('coat', parts, 'coat'); g.dye = 'coat'; g.P, g.at = s.quilt(g, c, sh, wr); s.cc = c
+        for i_, z_ in enumerate(parts): z_.uv = None; z_.at = dict(bit=np.full(len(z_.P), 0. if i_ < 2 else 1. if z_ is cl else 2.))
+        g = join('coat', parts, 'coat'); g.dye = 'coat'; pc = g.at['bit']; g.P, g.at = s.quilt(g, c, sh, wr); s.cc = c; g = s.blocked(g, c, pc)
         if kind == 'hood' or c.get('hood'): s.hood(c)
         return g
+    def blocked(s, g, c, pc):
+        """cloth of two colours: cut along the line between them, so the line stays straight however few triangles are left; the top one stands a little proud, over the other's edge
+        pc: 0 the body and sleeves, 1 the collar, 2 the cuffs. kit: 1 the first dye, 0 the second; rim: how far in from its edge the top one is"""
+        k = s.k; J = s.J; p = g.P; kind = c.get('kind'); b = c.get('blocks'); sh = J['upperarm01.L'][0]; el, sh_, y, ax = J['lowerarm01.L'][0][0] / k, sh[0] / k, (p[:, 1] - s.hemy) / k, np.abs(p[:, 0]) / k; dn = np.linalg.norm(p - J['neck01'][0], axis=1) / k; sl = g.at['sl']; low = lambda *v: np.min(np.broadcast_arrays(*v), 0); any_ = lambda *v: np.max(np.broadcast_arrays(*v), 0)
+        if kind == 'bib': d, up, top, rest = low(sh_ - .10 - ax, y - .55, dn - 1.28), .060, 1, (-1, -1)
+        elif kind == 'shirt': d, up, top, rest = low(el - .75 - ax, y - .42, dn - 1.15), .035, 1, (-1, -1)
+        elif kind == 'wax': d, up, top, rest = 1.42 - dn, .030, 0, (1, -1)
+        elif kind == 'hivis': bd, ar = (.5 - sl) * .6, (sl - .5) * .6; d, up, top, rest = any_(low(.20 - np.abs(y - 2.15), bd), low(.20 - np.abs(y - 3.15), bd), low(.16 - np.abs(ax - .82), bd, y - 3.15), low(.18 - np.abs(ax - el + .55), ar), low(.18 - np.abs(ax - el - .75), ar)), .035, 0, (-1, -1)
+        elif b == 'yoke': d, up, top, rest = (p[:, 1] - sh[1]) / k + .92, .030, 0, (1, 1)
+        else: return g
+        d = np.where(pc == 1, rest[0], np.where(pc == 2, rest[1], d)); n = len(g.P); N = normals(g.P, g.F); a = g.copy(P=g.P + N * up * k); a.at = {**a.at, 'kit': np.full(n, float(top)), 'rim': d}; u = g.copy(); u.at = {**u.at, 'kit': np.full(n, 1. - top), 'rim': np.full(n, 9.)}
+        a.ch = a.ch + 977.0; g = join('coat', [clip(a, d), clip(u, .05 - d)], 'coat'); g.uv = None; g.dye = 'coat'; return g
     def quilt(s, g, c, sh, wr):
         """the channels of a puffer: pillows between stitched lines, across the body and round the sleeves"""
         k = s.k; b = c.get('band'); ax = np.abs(g.P[:, 0]); w = step(ax, sh[0] + .0 * k, sh[0] + .5 * k); v = np.zeros(len(g.P))
@@ -100,7 +112,7 @@ class Watcher(civil.Civil):
             b = np.cos(a / 2.45 * np.pi / 2) ** .8; d = np.array([np.sin(a), 0, -np.cos(a)]); wx, wy = (.16 + .26 * b) * k * big, (.20 + .52 * b) * k * big; mid = cn + d * (r0 + .10 * k + wx * .75) + [0, (.10 - .22 * b) * k - .22 * k * step(abs(a), 1.7, 2.25), 0]
             if abs(a) > 1.5: h = ry.near(mid); e = (mid - h[0]) @ h[1]; mid = mid + h[1] * max(0, .55 * wx - e)
             ca, sa = np.cos(th), np.sin(th); R_ = mid + d * (ca * wx * (1 + .25 * (sa < 0) * -sa * b))[:, None] + np.array([0, 1, 0]) * (sa * wy)[:, None]; RW.append(R_); e = th[3]; FU.append(mid + d * (np.cos(1.15) * wx) + np.array([0, np.sin(1.15) * wy + .02 * k, 0]))
-        lump = lambda P, a: P + unit(P - P.mean(0)) * (a * k * noise(P, .55, 71, 3))[:, None]; h = rows('hood', [lump(r, .05) for r in RW], 'coat', 1, .8); h = tidy(h); h.P = eased(h, 2); h.at = dict(v=np.full(len(h.P), .5), sl=np.zeros(len(h.P))); h = wrapped(h, [r.mean(0) for r in RW]); h.dye = 'coat'; s.extra.append(h)
+        lump = lambda P, a: P + unit(P - P.mean(0)) * (a * k * noise(P, .55, 71, 3))[:, None]; h = rows('hood', [lump(r, .05) for r in RW], 'coat', 1, .8); h = tidy(h); h.P = eased(h, 2); h.at = dict(v=np.full(len(h.P), .5), sl=np.zeros(len(h.P))); h.at.update(dict(kit=np.zeros(len(h.P)), rim=np.full(len(h.P), 9.)) if c.get('kind') == 'shirt' else {}); h = wrapped(h, [r.mean(0) for r in RW]); h.dye = 'coat'; s.extra.append(h)
         if c.get('fur'): C_ = np.array(FU); t = roll('fur', C_, .17 * k, 9, 'fur'); t = subdiv(t); N = normals(t.P, t.F); t.P = t.P + N * (k * (.05 * noise(t.P, .10, 5, 2) + .04 * noise(t.P, .3, 6, 2)))[:, None]; t.dye = 'trim'; t.dens = .8; s.extra.append(t)
     def coat_(s): su = mh.Proxy('clothes/male_casualsuit02/male_casualsuit02.mhclo'); P = s.on(su); s.coatF = tris(su.F)[0]; return P
     def scarf(s):
@@ -187,7 +199,7 @@ def dressed(id, base, rig):
     under = (lambda P: p.edge(np.degrees(np.arctan2(P[..., 0], P[..., 2] - p.c[2]))) + .10 - (P[..., 1] - p.ey) / k) if o.get('hat') else None
     if ho.get('tail'): X_.append(p.tail())
     if ho.get('painted'): return p, L + X_ + (p.specs(o['glasses']) if o.get('glasses') else [])
-    h = p.bob(ho.get('low', 1.15)) if ho.get('cut') == 'bob' else p.hair(ho['thick'], clump=ho.get('clump', .03), only=under); h.P = combed(h, 4 if ho.get('curl') else 2); h.dye = 'hair'; v = h.P - p.c; an = np.arctan2(v[:, 0], v[:, 2]); el = np.arccos(np.clip(unit(v)[:, 1], -1, 1)) * 1.1 * k; h.ch = (np.stack([np.sin(an), np.cos(an)], 1) * el[:, None] + [-300, 300])[h.F]; X_.append(h)
+    h = p.bob(ho.get('low', 1.15)) if ho.get('cut') == 'bob' else p.hair(ho['thick'], clump=ho.get('clump', .03), only=under); h.P = combed(h, 4 if ho.get('curl') else 2); h.dye = 'hair'; h.P = h.P + (normals(h.P, h.F) * (ho['rough'] * k * (noise(h.P, .20 * k, 91, 2) + .6 * noise(h.P, .11 * k, 92, 2)) * step(h.at['f'], .0, .12))[:, None] if ho.get('rough') else 0); v = h.P - p.c; an = np.arctan2(v[:, 0], v[:, 2]); el = np.arccos(np.clip(unit(v)[:, 1], -1, 1)) * 1.1 * k; h.ch = (np.stack([np.sin(an), np.cos(an)], 1) * el[:, None] + [-300, 300])[h.F]; X_.append(h)
     if o.get('glasses'):
         for q in p.specs(o['glasses']): q.dye = 'none'; X_.append(q)
     return p, L + X_
@@ -208,14 +220,22 @@ def coat(D, P):
             u, w = (np.abs(x) - px) + .32 * (y - py), y - py; l = np.exp(-(u / .035) ** 2) * step(np.abs(w), .62, .56) * front; L_ = L_ * (1 - .60 * l); h -= .02 * l
     if c.get('flaps'):
         for px, py, w_, h_ in c['flaps']: u, w = (np.abs(x) - px) / w_, (y - py) / h_; d = np.maximum(np.abs(u), np.abs(w)); on = front & (d < 1.05); e = np.exp(-((d - 1) / .05) ** 2) * on; fl = np.exp(-((w - .45) / .06) ** 2) * (np.abs(u) < 1) * on; L_ = L_ * (1 - .45 * np.maximum(e, fl)); h += .02 * step(d, 1.02, .96) * on
-    if c.get('blocks') == 'yoke': b = step((p[:, 1] - sh[1]) / k, -.97, -.88); m = m * (1 - b); L_ = L_ * (1 - .4 * np.exp(-(((p[:, 1] - sh[1]) / k + .92) / .03) ** 2))
     if c.get('blocks') == 'stripe': b = step(np.abs(np.abs((np.arctan2(p[:, 1] - sh[1], p[:, 2] - sh[2]) - 1.57)) - .17), .10, .07) * sl; m = m * (1 - b)
     ax = np.abs(p[:, 0]) / k; el_, sh_ = P.J['lowerarm01.L'][0][0] / k, sh[0] / k; line = lambda d: np.exp(-(d / .030) ** 2); dn = np.linalg.norm(p - P.J['neck01'][0], axis=1) / k
-    if kind == 'bib': d = np.minimum(sh_ - .10 - ax, np.minimum(y - .55, dn - 1.28)); m = step(d, -.04, .04); L_ = L_ * (1 - .45 * line(d)) * np.where(m > .5, 1.06, 1); h += .02 * m
-    if kind == 'shirt': d = np.minimum(el_ - .75 - ax, np.minimum(y - .42, dn - 1.15)); d = np.where((p[:, 1] > cn[1] - .10 * k) & (ax < sh_ * .8) | ((D.p[:, 2] < cn[2] - .2 * k) & (dn < 2.0) & (p[:, 1] > cn[1] - .45 * k)), -1, d); m = step(d, -.04, .04); L_ = L_ * (1 - .45 * line(d)) * (1 - .25 * line(d - .09)); h += .02 * m
-    if kind == 'wax': cd_ = step(dn, 1.42, 1.38) * (p[:, 1] > cn[1] - .3 * k); m = 1 - cd_; L_ = L_ * np.where(cd_ > .5, .75 + .3 * np.abs(np.sin(ax * 60)), 1)
-    if kind == 'hivis': b = np.maximum(step(np.abs(y - 2.15), .21, .19), step(np.abs(y - 3.15), .21, .19)) * (sl < .5); b = np.maximum(b, step(np.abs(ax - .82), .17, .15) * (sl < .5) * (y > 3.15)); b = np.maximum(b, np.maximum(step(np.abs(ax - el_ + .55), .19, .17), step(np.abs(ax - el_ - .75), .19, .17)) * (sl > .5)); m = 1 - b; L_ = L_ * np.where(b > .5, 1.15, 1)
+    if kind == 'wax': L_ = L_ * np.where(D.at['kit'] < .5, .75 + .3 * np.abs(np.sin(ax * 60)), 1)
+    if 'kit' in D.at: m = (D.at['kit'] > .5) * 1.0; r = D.at['rim']; w = .055 if kind != 'hivis' else .022; L_ = L_ * (1 - .44 * step(r, w + .01, w - .01)) * (1 - .30 * np.exp(-((r - w) / .012) ** 2)); h += .012 * step(r, w + .01, w - .01); L_ = np.where((kind == 'hivis') & (m < .5), L_ * 1.15, L_)
     return (PALE * np.clip(L_, .12, 1.7))[:, None] * np.ones(3), h * k, None, m
+def rooted(D, P):      # (hair: where it starts, and where a beard thins out, it's the second dye, which is nearly the skin's)
+    c, h, n = civil.curls(D, P); f = D.at.get('f'); k = P.k
+    if f is None or D.name == 'tache': return c, h, n, np.ones(len(c))
+    w = .30 if D.name == 'beard' else .20 if P.o['hair'].get('curl') else .09; z = noise(D.p, (.018 * k, .06 * k, .018 * k), 78, 2) * .5 + noise(D.p, .10 * k, 79, 2) * .5; A = step(f + .45 * w * z, .0, w); return mix(c, np.full((1, 3), PALE * .97), 1 - A), h * A, n, A
+def shoe(D, P):      # (a sole with its line, a toe cap, eyelets and laces: sole and laces the second dye)
+    k = P.k; p = D.p; y = (p[:, 1] - p[:, 1].min()) / k; L_ = 1 + .05 * noise(p, .10 * k, 5) + .03 * noise(p, .015 * k, 6, 1); m = np.ones(len(p)); h = np.zeros(len(p))
+    for sg in (1, -1):
+        on = p[:, 0] * sg > 0; q = p[on][:, [0, 2]]; c = q.mean(0); e = np.linalg.eigh(np.cov((q - c).T))[1][:, 1]; e = e * np.sign(e[1]); u = (p[:, [0, 2]] - c) @ e / k; v = (p[:, [0, 2]] - c) @ np.array([e[1], -e[0]]) / k; u1, u0 = np.percentile(u[on], [99.7, .3]); l = u1 - u0; t = (u - u0) / l; top = D.n[:, 1] > .15
+        toe = t + .9 * v ** 2 - .80; L_ = np.where(on, L_ * (1 - .55 * np.exp(-(toe / .012) ** 2) * (y > .2)) * (1 + .10 * (toe > 0)), L_); la = on & top & (t > .44) & (t < .76); tg = np.abs(v) - .15; L_ = np.where(la, L_ * (1 - .45 * np.exp(-(tg / .016) ** 2)) * np.where(tg < 0, .78, 1), L_)
+        r = (t - .44) / .32 * 5; lc = la & (np.abs(v) < .19) & (np.abs((r + np.abs(v) * .9) % 1 - .5) < .20); m = np.where(lc, 0, m); L_ = np.where(lc, 1.05, L_); h += .02 * lc; L_ = np.where(on, L_ * (1 - .40 * np.exp(-((t - .26 - .25 * y) / .010) ** 2) * (y > .25)), L_)
+    so = step(y, .215, .20); m = m * (1 - so); L_ = np.where(so > .5, 1.0 + .06 * np.sign(np.sin(y * 90)), L_) * (1 - .6 * np.exp(-((y - .215) / .018) ** 2)) * np.where(y < .03, .5, 1); return (PALE * np.clip(L_, .15, 1.6))[:, None] * np.ones(3), h * k, None, m
 def knit(D, P):
     k = P.k; p = D.p; ga, r = np.arctan2(p[:, 0] - P.c[0], p[:, 2] - P.c[2]), D.at['rib']; h = P.o['hat']; f = D.at['f']; st = np.abs(np.sin(f / .035 * np.pi + 1.6 * np.abs(np.sin(ga * h.get('ribs', 34))))); L_ = (.70 + .42 * r) * (.86 + .22 * st) * (1 + .05 * noise(p, .5 * k, 4)); cuff = h.get('cuff', .42); L_ = L_ * (1 - .55 * np.exp(-((f - cuff - .02) / .035) ** 2) * (cuff > 0)); m = np.ones(len(p)); q = h.get('bands')
     if q == 'cuff': m = step(f, cuff - .02, cuff + .02)
@@ -230,7 +250,7 @@ def mouth(D, P):      # (dark inside, a row of teeth behind each lip, the tongue
     k = P.k; mo = P.mouth; ym = mo[:, 1].mean(); zf = mo[:, 2].max(); d = (zf - D.p[:, 2]) / k; y = (D.p[:, 1] - ym) / k; x = D.p[:, 0] / k; c = np.repeat(np.array([[.16, .035, .03]]), len(D.p), 0) * np.clip(1.0 - .9 * d, .12, 1)[:, None]; t = step(np.abs(y - .075), .065, .045) * step(np.abs(x), .30, .24) * step(d, .36, .28) * step(d, .07, .11); gp = .75 + .25 * np.abs(np.sin(x / .105 * np.pi)) ** .3; return mix(c, np.array([.50, .46, .38]) * gp[:, None], t), 0 * d, None, np.ones(len(d))
 def tweed(D, P): k = P.k; n = noise(D.p, .02 * k, 5, 1); u = np.abs(np.sin(D.p[:, 0] / (.05 * k) + D.p[:, 1] / (.05 * k))) * np.abs(np.sin(D.p[:, 2] / (.05 * k) - D.p[:, 1] / (.05 * k))); f = D.at['f']; return (PALE * np.clip(.86 + .22 * n + .25 * u, .3, 1.5))[:, None] * np.ones(3), .008 * k * n, None, np.clip(.5 + .16 * noise(D.p, .03 * k, 8, 2) + .10 * np.sign(np.sin(D.p[:, 0] / (.10 * k) * np.pi)), 0, 1)
 def teeth(D, P): x = D.p[:, 0] / P.k; g = np.abs(np.sin(x / .085 * np.pi + 1.57)) ** .35; return np.array([.60, .55, .45]) * (.55 + .45 * g)[:, None], 0 * x, None, np.ones(len(x))
-make.PAINT.update(teeth=teeth, coat=coat, hat=knit, fur=woolly, scarf=scarf, glove=glove, mouth=mouth, tweed_=tweed)
+make.PAINT.update(hair=rooted, shoe=shoe, teeth=teeth, coat=coat, hat=knit, fur=woolly, scarf=scarf, glove=glove, mouth=mouth, tweed_=tweed)
 # ---- bones: each point's share of each, from the skin under it; the shoulders and elbows with one more that turns half way, so a bent arm keeps its width
 def weights(P, L, D):
     n = P.rig.names; G = np.zeros((len(n), len(BONES)))
@@ -272,7 +292,7 @@ def faces(P, head, L):
         d, i = t.query(p.P); out.append(np.concatenate([m[i] for m in (blink, shout, grin)], 1) * (1 if p.name != 'tache' else [0, 0, 0, .3, .3, .3, 1, 1, 1]))
     return np.concatenate(out)
 def main(id, out, size=1024, ao=True):
-    t0 = time.time(); base, rig = mh.Base(), mh.Rig(); P, L = dressed(id, base, rig); print('built', round(time.time() - t0, 1), {p.name: len(p.F) for p in L}); key = hashlib.md5(b''.join(np.round(p.P * 1e3).astype('i4').tobytes() + p.F.astype('i4').tobytes() + str((p.dens, p.name)).encode() for p in L) + str(size).encode()).hexdigest(); cf = f'{out}/{id}.cache.npz'; C = dict(np.load(cf)) if os.path.exists(cf) else {}
+    t0 = time.time(); base, rig = mh.Base(), mh.Rig(); P, L = dressed(id, base, rig); print('built', round(time.time() - t0, 1), {p.name: len(p.F) for p in L}); key = hashlib.md5(b''.join(np.round(p.P * 1e3).astype('i4').tobytes() + p.F.astype('i4').tobytes() + (b'' if p.ch is None else np.round(p.ch * 100).astype('i4').tobytes()) + str((p.dens, p.name)).encode() for p in L) + str(size).encode()).hexdigest(); cf = f'{out}/{id}.cache.npz'; C = dict(np.load(cf)) if os.path.exists(cf) else {}
     if str(C.get('key')) != key: atlas.layout(L, size); C = dict(key=key, u=np.concatenate([p.u for p in L])); print('laid out', round(time.time() - t0, 1))
     i = 0
     for p in L: p.u = C['u'][i:i + len(p.F)]; i += len(p.F)
