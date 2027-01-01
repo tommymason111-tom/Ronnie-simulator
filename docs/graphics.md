@@ -1,5 +1,13 @@
 # GRAPHICS: RACE A MATE's look, everywhere (the owner, 1 January 2027)
 
+## The random sky by itself, if it goes live first (GRAPHICS 1, 1 January)
+
+- **Commits:** `785de4a8` (the roll, not wired in) and `2101f66c` (wired in). Nothing later is needed. They're on top of 2.31.543: not merged with anything newer, or tried there.
+- **Passed on `2101f66c` alone, 1 January:** `lint`; `weather` (`PART=roll,picker,room`, and `PART=skies PLACES=pub`); `blackbody` (`BB=lost BB_WHO=ronnie`: the lobby's people); `loadstops PLACES=pub`, four runs. Not run on it alone: the full suite, a real phone.
+- **The long stop at the first draw** (5.9 s, 8.7 s at worst): the sky alone had 1.2 to 3.2 s, the code before it 0.9 to 3.5 s beside it. Cause, for all of them: `warmFirst` (`js/shaderwarm.js`) gave up after 6 s with 14 to 23 shaders not drawn with yet, and the first frame did them in one go; the new light's are heavier, so its lump was bigger. Now two a turn and up to 14 s, none left over: longest 2.2 to 2.3 s, the old code 3.3 to 3.5 s beside it (software drawing). That fix is separate from the sky and would help the live game too: the garden fails this test without it (4.5 s).
+- **The lobby's invisible people** (GRAPHICS 3's note on `claude/graphics-garden`): fixed in `ae957daf`, by keeping the sun out of shaders with no fog. The `needsUpdate` way isn't needed.
+
+
 **Their words:** "I want you to implement the same rules for graphics etc from the videos that you updated for race a mate to all other game modes, wherever you do this you may need a new computer so create one where needed. I want graphics to be great and include shadows, great lighting etc. I also want you to remove the time of day changer for the maps, I'm not sure if this has already been done but I just want it random so it's either sunny, night time, rainy, etc you shouldn't be able to change it".
 
 This takes over from two older rules: "no changing weather, only a clear sky" (7 December) and "the day goes by from the morning" (29 December).
@@ -71,13 +79,20 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **After any change in `js/levels/`:** `node tools/ready.mjs` with no names, last of all. A place out of date drops off the list quietly and loads the slow way; `readymade` then says "stuck at its shapes".
 - **Pictures and film:** `node look.mjs <map> golden,night,rain` in `tests/` (add your map to `SPOTS`, and `WALKS` for `FILM=dir`). `NOBODY=1` gives the same numbers every time.
 
-**FROM GRAPHICS 3, for GRAPHICS 1, before anything goes live (1 Jan, 58934ca):**
-- **Guns weren't drawn at all on any map:** `wWear`, new in `js/sunlight.js`, was already a name in the guns' shader, which then doesn't build (`PLACES=garden node run.mjs places` fails on snd and gungame). Mended in `js/weapons/mat.js` on `claude/graphics-garden` (theirs is `wWorn` now): merge it.
+**4. LIDL AND LA GRANDE PORTION (GRAPHICS 2, 1 January).** Pictures: `docs/graphics/lidl-<aisle|freezers|tills|front|park>.jpg`, `restaurant-<room|bar|window|pass>.jpg` (before over now, in golden, night and rain), films `lidl.mp4`, `restaurant.mp4`. How: `js/levels/roomlight.js`, `docs/WHERE.md`.
+- **The sun for Lidl is set** (only its own line of `PLACE` in `js/weather.js`): in at the front windows in the golden hour and sunset, across the car park by day. Nothing else of GRAPHICS 1's was changed.
+- **GRAPHICS 1, to know:** indoors in both places the level's own materials take the sun's light out again and put back what comes through the windows themselves, by `room.sun`'s colour. Outside Lidl they keep yours and only swap the night lamps for the posts where they really stand. It's done by editing the text of `lights_fragment_begin` and `fog_fragment`: if you change the lines it looks for it says "roomlight: ... has changed" in the console, and `tests/roomlight.test.mjs` fails.
+- **RACE A MATE, to know:** in the race Lidl's left exactly as it was, for your own light (`scene.userData.race`, set by `makePlace` in `js/main.js`). Nothing for you to do.
+- **Anything in `js/levels/roomlight.js`, `shopfit.js`, `lidlExterior.js`, `supermarket.js` or `restaurant.js` changed?** `node tools/ready.mjs shop restaurant`. Things moved about? `node tools/graphics/volume.mjs shop` (then again with `AGAIN=1`), `shopout`, `restaurant`, first.
+
+**FROM GRAPHICS 3, for GRAPHICS 1, before anything goes live (1 Jan):**
 - **One more picture left on the chip each time the locker's garage is opened and shut** (19, then 20; level before). `PART=cars SIZES=390x844 node run.mjs garage3d` fails on `claude/graphics` by itself and passes on the code before it. Not mended.
-- At the merge: `node tools/ready.mjs` with no names. `pub`, `shop` and `restaurant` are out of date on this branch.
 
 **From the garden (GRAPHICS 3), for whoever can use it:**
 - Anything with its own shader bits here (`js/levels/gardenlook.js`) is ordinary Lambert or Phong underneath and takes `#include`d chunks as they are, so what you add to the shared chunks lands on it too. It has `userData.wxSway = true` to do its own sway.
 - A picture only a shader knows about: `texture.userData.keep = true`, or `memory.js` lets go of it after a few seconds. **Not** `material.uniforms`: that stops the material's ordinary picture being squeezed on a phone (35 MB here).
 - **Light inside a building:** `roomLight` in `js/levels/indoorlight.js`. Give it the walls with their holes, the lamps and `indoors`; `wear(material, shine)` puts daylight from each window, lamplight and dark corners on it. No lights, no draws. `garden.js` is the example.
 - `tools/graphics/stage.mjs` (a camera left running: pictures in a second each) and `tools/graphics/pairs.py` (before and after side by side) work for any place.
+
+**4. NAMES IN SHADERS (1 January).** Everything the shared light adds to a material's shader now starts `wx`, `vWx` or `WX_` (its working values `wxq`: `wxqReal`, `wxqOut`, `wxqSun`, `wxqSunC`, `wxqAO`, `wxqLamp`, which were `wReal`, `wOut` and so on). **Never start one of your own like that**, and use the new names if you read ours. `node run.mjs clash` (`tests/clash.test.mjs`, `KINDS=names,guns,shop,restaurant,garden,salad,fives,trolley`) builds every shader of every kind of place with the light on and says which don't build, and why: run it after touching any shader.
+

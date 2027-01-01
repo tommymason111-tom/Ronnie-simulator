@@ -72,7 +72,7 @@ export function groundMaterial(kind = 'lawn') {
   if (OWN.has(kind)) return new THREE.MeshLambertMaterial({ color: 0x3c5a22 });
   const was = MATS.get(kind); if (was && !canvasGone(was.map) && !canvasGone(was.normalMap)) return was;
   const { map, nrm } = grassPictures(kind);
-  const m = new THREE.MeshLambertMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true });
+  const m = new THREE.MeshLambertMaterial({ map, normalMap: nrm, normalScale: kind === 'lawn' ? new THREE.Vector2(0.4, 0.4) : new THREE.Vector2(0.9, 0.9), vertexColors: true });
   m.userData.flat = true;      // (its relief is its own normal map: surface.js reliefFromMaps leaves it alone)
   MATS.set(kind, m); return m;
 }
