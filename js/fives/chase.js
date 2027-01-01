@@ -12,9 +12,9 @@ export const { W, L } = PITCH, OUT = 13;      // (OUT: how far behind their own 
 export const T = { k: 7, ff: 0.34, near: 1, away: 6, side: 1.2, soft: 2, pull: 18, grip: 3 };
 // the upright phone's: how far back and up, and how much more for a ball that's been hit (from `hit` m/s); top: how far under level the top of the picture looks; shoot: how far
 // from their goal it starts to be wanted in the picture; apart, mid, fit, most: you a long way from the ball, it goes some of the way to you and comes out till you're both in it; room: how much of the picture's left over the bar, for the score
-export const IN = { lean: 1.4, far: 10.5, high: 7, back: 7.8, up: 6.6, more: 6.5, rise: 4.4, hit: 8, fov: 64, top: 0.245, shoot: 20, room: 0.085, goal: 0.5, turn: 1.8, out: 5, in: 2, apart: 6, mid: 0.3, fit: 1.9, most: 13, rail: 3, knee: 3 };
+export const IN = { lean: 1.4, far: 10.5, high: 7, back: 7.8, up: 6.6, more: 6.5, rise: 4.4, hit: 8, fov: 64, top: 0.245, shoot: 20, room: 0.085, goal: 0.5, turn: 1.8, out: 5, in: 2, apart: 6, mid: 0.3, fit: 1.9, most: 13, rail: 2, knee: 2.5 };
 export const TV = { x: W + 12, y: 12, k: 5, ff: 0.42, side: 5.2, soft: 2.5, pull: 20, grip: 2.4, pan: 0.66, fov: 23.5 };
-// (it never goes right out over a touchline: the boards down the side were cutting the picture in half, with you stood in them. Pulled up gently over the last few metres, so they stay near the edge of it.
+// (it never goes right out over a touchline: the boards down the side were cutting the picture in half, with you stood in them. Pulled up gently over the last few metres, two in from it, so they stay near the edge of it.
 // Leaning it over towards your mates was tried, 2027-01-01: two of them on it 23% of the time, not 19, and the ball off it 7%. Not worth it)
 const rail = (x) => { const a = abs(x), e = W - IN.rail - IN.knee; return a <= e ? x : (x < 0 ? -1 : 1) * (e + IN.knee * (1 - exp(-(a - e) / IN.knee))); };
 export class Chase {
