@@ -7,11 +7,8 @@ const span = (f, a, b) => smooth((f - a) / (b - a)), bump = (f, a, b) => f <= a 
 export const FILL = { from: 0.32, each: 0.095, n: 4, home: 0.72 };
 // where the round in the hand is (from the drum's middle swung out), and how many are in already: anim.js puts the hand with it
 export function filling(f) { const u = (f - FILL.from) / FILL.each; if (u < 0 || u >= FILL.n) return { on: false, n: u < 0 ? 0 : FILL.n }; const n = Math.floor(u), k = u - n, come = span(k, 0, 0.42), push = span(k, 0.36, FILL.home), go = span(k, FILL.home, 1); return { on: k < FILL.home, n: n + (k >= FILL.home ? 1 : 0), dx: -0.05 * (1 - come + go), dy: -0.075 * (1 - come + go), dz: 0.1 * (1 - push), turn: n + go }; }
-// a rocket put in from the front: brought up under the tube's end, lined up, pushed home; the hand goes with it (anim.js)
-export function rocketIn(f, M, rest, mag, out) {
-  const come = span(f, 0.14, 0.36), push = span(f, 0.38, 0.5), away = 1 - come; mag.visible = f > 0.14; out.shell = false; out.tilt = span(f, 0, 0.14) * (1 - span(f, 0.84, 1)) * 0.6; out.roll = -out.tilt * 0.3;
-  mag.position.set(rest.x - 0.10 * away, rest.y - 0.30 * away, rest.z - 0.085 * (1 - push) + 0.10 * away); mag.rotation.x = -0.35 * away;
-  out.hand = f > 0.05 && f < 0.64 ? [M.magAt.x + mag.position.x - rest.x - 0.012, M.magAt.y + mag.position.y - rest.y - 0.046, M.magAt.z + mag.position.z - rest.z] : null; out.on = out.hand ? 'mag' : 'grip'; }
+// a rocket put in from the front: the hand brings it up (anim.js) a little way off the tube's end, then pushes it home; once the hand's let go of it, it's the launcher's own
+export function rocketIn(f, rl, mag, out, pre) { const u = (f - pre) * rl.T / rl.per; if (out.shell && out.hand) out.hand[2] -= 0.062 * (1 - span(u, 0.5, 0.74)); if (mag && u >= 0.75) mag.visible = true; }
 export const launcher = {
   // the drum: turned on a quarter after each shot; what's been fired has no nose left in front, and its case stays till it's tipped out
   scotch(B, V, s, st, { f, rl, fired, since }) {

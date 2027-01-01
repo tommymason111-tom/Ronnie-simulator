@@ -12,7 +12,7 @@ W = 0xd6cfae; Y = 0xd8b23a
 def ring(on, sx, up, r, z, h, text, **k):      # a line written along something round, up degrees above its side
     a = math.radians(up); n = (sx * math.cos(a), math.sin(a), 0); return dict(on=on, face='R' if sx > 0 else 'L', n=n, at=(n[0] * r, YT + n[1] * r, z), h=h, text=text, **{'cut': 0.0, 'ink': 0.9, 'col': W, **k})
 MARKS = [
-    ring(['tag'], -1, 13, 0.0351, -0.0180, 4.6, 'CANVEY ARMS CO.', font='b', col=0x0c0d0e, cut=0.05, ink=1.0), ring(['tag'], -1, 0, 0.0351, -0.0180, 3.3, 'ROCKET PROPELLED', font='b', col=0x0c0d0e, cut=0.05, ink=1.0), ring(['tag'], -1, -10, 0.0351, -0.0180, 3.6, 'GRAVY', font='b', col=0x0c0d0e, cut=0.05, ink=1.0),
+    ring(['tag'], -1, 13, 0.0351, -0.0180, 3.9, 'CANVEY ARMS CO.', font='b', col=0x0c0d0e, cut=0.05, ink=1.0), ring(['tag'], -1, 0, 0.0351, -0.0180, 3.3, 'ROCKET PROPELLED', font='b', col=0x0c0d0e, cut=0.05, ink=1.0), ring(['tag'], -1, -10, 0.0351, -0.0180, 3.6, 'GRAVY', font='b', col=0x0c0d0e, cut=0.05, ink=1.0),
     ring(['breech'], 1, 14, 0.0345, -0.0150, 5.0, 'RETURN TO SENDER', font='b', col=Y), ring(['breech'], 1, 1, 0.0345, -0.0150, 2.8, 'DO NOT STAND BEHIND'), ring(['breech'], 1, -10, 0.0345, -0.0150, 2.8, 'OR IN FRONT'),
     ring(['tube'], -1, 8, 0.0265, -0.4150, 3.4, 'THIS WAY TO FACE'), ring(['tube'], 1, 8, 0.0265, -0.4150, 3.4, 'THIS WAY TO FACE'),
     ring(['warhead'], -1, 20, 0.0420, -0.7420, 6.5, 'GRAVY', font='b', col=0xefe9d4), ring(['warhead'], -1, 6, 0.0420, -0.7420, 2.8, 'SERVE HOT', col=0xefe9d4), ring(['warhead'], 1, 20, 0.0420, -0.7420, 6.5, 'GRAVY', font='b', col=0xefe9d4), ring(['warhead'], 1, 6, 0.0420, -0.7420, 2.8, 'BEST BEFORE IMPACT', col=0xefe9d4),

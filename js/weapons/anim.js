@@ -22,10 +22,10 @@ export function poseGun(gun, G, st, t) {
   if (P.mag) { P.mag.position.copy(U.rest.mag); P.mag.rotation.set(0, 0, 0); P.mag.visible = !M.hideMag && !(M.shell && st.mag === 0); }
   if (P.act) { P.act.position.copy(U.rest.act); P.act.rotation.set(0, 0, 0); }
   const rl = st.rl, f = rl ? clamp((t - rl.t0) / rl.T, 0, 1) : 0, mo = M.magDir;
-  if (rl && P.mag && U.bones && MOVES[U.gun] && MOVES[U.gun].rocket) rocketIn(f, M, U.rest.mag, P.mag, out);      // (a rocket launcher: its one round, from the front)
-  else if (rl && rl.k === 'shell') {      // one at a time: tipped over, a shell from below into the loading port each time, then the pump
+  if (rl && rl.k === 'shell') {      // one at a time: tipped over, a shell from below into the loading port each time, then the pump
     const pre = rl.pre / rl.T, endS = (rl.pre + rl.n * rl.per) / rl.T; out.tilt = span(f, 0, pre) * (1 - span(f, endS, 1)); out.roll = -out.tilt * 0.5;
     if (f > pre && f < endS) { const per = rl.per / rl.T, u = ((f - pre) % per) / per; out.shell = u < 0.75; out.hand = [M.magAt.x + 0.01, M.magAt.y - 0.14 * (1 - span(u, 0.1, 0.55)) + 0.02 * span(u, 0.55, 0.75), M.magAt.z + 0.02]; out.on = 'shell'; }
+    if (U.bones && MOVES[U.gun] && MOVES[U.gun].rocket) rocketIn(f, rl, P.mag, out, pre);      // (a rocket: lined up in front, then pushed home)
     const pf = bump(f, endS, 1); if (P.act) P.act.position.z += pf * M.actLen; if (pf > 0) { out.hand = [M.fore.x, M.fore.y, M.fore.z + pf * M.actLen]; out.on = 'pump'; }
   } else if (rl && rl.k === 'cyl') {      // the cylinder swings out, the speedloader in, the cylinder back
     const sw = span(f, 0.06, 0.18) * (1 - span(f, 0.72, 0.84)); out.tilt = sw * 0.6; out.lift = bump(f, 0.18, 0.34) * 0.5;
