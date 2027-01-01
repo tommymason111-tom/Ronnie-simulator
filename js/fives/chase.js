@@ -9,10 +9,10 @@ import { SIDE } from './data.js';
 const { min, max, abs, sqrt, hypot, exp, atan2, tan, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, ramp = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const { W, L } = PITCH, OUT = 13;      // (OUT: how far behind their own goal it may stand: high over whoever's watching there)
 // k: how hard it follows; ff: how much it goes by the ball's own speed; near, away, side: how far the ball can go from the middle, back, up and across, before it's pulled after
-export const T = { k: 7, ff: 0.34, near: 2, away: 6, side: 1.2, soft: 2, pull: 18, grip: 3 };
+export const T = { k: 7, ff: 0.34, near: 1, away: 6, side: 1.2, soft: 2, pull: 18, grip: 3 };
 // the upright phone's: how far back and up, and how much more for a ball that's been hit (from `hit` m/s); top: how far under level the top of the picture looks; shoot: how far
 // from their goal it starts to be wanted in the picture; room: how much of the picture's left over the bar, for the score
-export const IN = { back: 9.7, up: 8.4, more: 8, rise: 5.4, hit: 8, fov: 52, top: 0.245, shoot: 20, room: 0.085, goal: 0.35, turn: 1.4, out: 5, in: 2 };
+export const IN = { back: 9.7, up: 8.4, more: 8, rise: 5.4, hit: 8, fov: 52, top: 0.245, shoot: 20, room: 0.085, goal: 0.5, turn: 1.8, out: 5, in: 2 };
 export const TV = { x: W + 12, y: 12, k: 5, ff: 0.42, side: 5.2, soft: 2.5, pull: 20, grip: 2.4, pan: 0.66, fov: 23.5 };
 export class Chase {
   constructor() { this.p = { x: 0, y: 8, z: 12 }; this.l = { x: 0, y: 0.5, z: 0 }; this.up = { x: 0, z: -1 }; this.fov = 53; this.first = true; this.fx = this.fz = this.vx = this.vz = this.out = this.lead = this.hi = this.mx = this.mz = this.ease = this.ev = 0; }
@@ -26,7 +26,7 @@ export class Chase {
       // (a spring that knows how fast the ball's going, not only where it is: without that it was always half a second behind. And the
       // further the ball gets from the middle of the picture the harder it pulls: a tap about barely moves it, a big clearance does)
       // (it hears about a kick over a tenth of a second, sx sz, so a hard pass doesn't jolt it)
-      const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n, near = T.near + 0.4 * wide, side = T.side + 4.4 * wide;
+      const n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n, near = T.near + 1.4 * wide, side = T.side + 4.4 * wide;
       for (let i = 0; i < n; i++) { const ez = (b.z - this.fz) * A, oz = (ez < -near ? ez + near : ez > T.away ? ez - T.away : 0) * A, ex = b.x - this.fx, ox = ex < -side ? ex + side : ex > side ? ex - side : 0, gz = min(1, abs(oz) / T.soft), gx = min(1, abs(ox) / T.soft);
         this.sx += (bx - this.sx) * (1 - exp(-h / 0.12)); this.sz += (bz - this.sz) * (1 - exp(-h / 0.12)); this.vz += (K * (tz - this.fz) + D * (this.sz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (this.sx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
     }
@@ -37,7 +37,7 @@ export class Chase {
     // (an upright phone's: in close, whoever has it a ninth of the screen tall and nearly all of it pitch. It eases out for a ball that's been hit, and near their goal it tips up
     // till the bar's in the picture under the score)
     const near = 1 - ramp(L - this.fz * A, IN.shoot, IN.shoot + 9), go = max(near * IN.goal, b.owner >= 0 ? 0 : ramp(hypot(b.vx || 0, b.vz || 0), IN.hit, IN.hit + 9)) * (1 - wide); { const w = go > this.ease ? IN.out : IN.in, n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n; for (let i = 0; i < n; i++) { this.ev += (w * w * (go - this.ease) - 2 * w * this.ev) * h; this.ease += this.ev * h; } }
-    const e = this.ease, back = mix(IN.back + IN.more * e, 14, wide) + this.out * 0.5, up = mix(IN.up + IN.rise * e, 8, wide) + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93 - clamp(this.fx * 0.25, -IN.turn, IN.turn) * near * (1 - wide), -W + 1.5, W - 1.5);
+    const e = this.ease, back = mix(IN.back + IN.more * e, 14, wide) + this.out * 0.5, up = mix(IN.up + IN.rise * e, 8, wide) + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * mix(0.98, 0.93, wide) - clamp(this.fx * 0.25, -IN.turn, IN.turn) * near * (1 - wide) * (1 - ramp(abs(this.fx), 11, 17)), -W + 0.5 + wide, W - 0.5 - wide);      // (it leans in towards their goal, but not from out on the wing)
     this.p.x = this.l.x = x; this.p.y = up + over * 0.42 + this.hi * 0.25; this.p.z = z; this.l.y = 0.5 + this.hi * 1.15; this.fov = mix(IN.fov, 43, wide);
     const half = this.fov * PI / 360, to = L - z * A, bar = atan2(this.p.y - PITCH.GH, to) - IN.room * half * 2, top = mix(IN.top, min(IN.top, bar), near), tilt = mix(top + half, atan2(this.p.y - 0.5, back + 1), wide); this.l.z = z + A * (this.p.y - 0.5) / tan(tilt); this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
   }
