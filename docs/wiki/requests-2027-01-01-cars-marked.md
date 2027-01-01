@@ -9,10 +9,10 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 **A different car**
 - [x] ronnie THE KEBAB VAN: "Make it more detailed and a whole kebab shop, this should also be for Oliver instead"
 - [x] chloe THE SALAD CONVERTIBLE: "Change this to a different car, This instead should be a golden Mini Cooper and should be called the dream"
-- [ ] chloe4 THE CARROT: "Change to a ucl trophy with ears car"
+- [x] chloe4 THE CARROT: "Change to a ucl trophy with ears car"
 - [x] harry THE LOVE WAGON: "Make this car more detailed, a convertible and call it 'Going to the date spot'. As well add a small girl in the passenger seat" (his daughter, as in his emote: js/emotekit/folk.js)
 - [x] harry3 THE SWAN: "Change this car for a phone car with tinder on it and call it matches"
-- [ ] harry4 THE TABLE FOR TWO: "Change this car to a half and half themed car for westham and Norwich as he supports both"
+- [x] harry4 THE TABLE FOR TWO: "Change this car to a half and half themed car for westham and Norwich as he supports both"
 - [x] aidan4 THE SOFA: "Change to a West Ham car"
 - [x] alfie3 THE BACK PIECE: "Make it Alfie laying on a tattoo table instead"
 
@@ -22,12 +22,12 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [ ] connor THE ROUND: "Make this more Irish themed"
 - [x] ethan2 THE BARGAIN BUCKET: "More detailed No platform at the bottom, kfc theme"
 - [ ] ethan3 THE CONTROLLER: "More detailed and like ps5 controller"
-- [ ] alfie THE BOY RACER: "Chelsea themed"
+- [x] alfie THE BOY RACER: "Chelsea themed"
 - [ ] alfie2 THE FOOTBALL BOOT: "More detailed, with Nike tick"
 - [x] aidanw2 THE TROPHY CABINET: "More detailed And spurs themed"
 - [ ] ben3 THE COOKER: "More chef themed"
 - [x] joe2 THE FLOOR SCRUBBER: "More detailed Morrisons themed"
-- [ ] noah5 THE RED DEVIL: "Make it man united themed too"
+- [x] noah5 THE RED DEVIL: "Make it man united themed too"
 - [x] lewis8 THE 2 SERIES: "Call it the BM" (the name only)
 
 **More detail**

@@ -14,7 +14,7 @@ export const CARS = {
   connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'The meter\'s been on since Friday.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
   ethan: { name: 'THE CAN', c: ['#0b1e4a', '#cfd8e6'], joke: 'Do not shake before driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
   ian: { name: 'THE BOAT', c: ['#1565c0', '#f5f5f0'], joke: 'Never been on the lake. Never been off the drive.', horn: 'ship', trail: 'bubbles', bang: 'fish' },
-  alfie: { name: 'THE BOY RACER', c: ['#0a3dbd', '#ffffff'], joke: 'The spoiler\'s worth more than the car.', horn: 'boost', trail: 'flames', bang: 'fireworks' },
+  alfie: { name: 'THE BOY RACER', c: ['#034694', '#f5f6f8'], joke: 'The celery\'s the aerial. Don\'t ask.', horn: 'airhorn', trail: 'confetti', bang: 'fireworks' },
   aidanw: { name: 'THE MOBILITY SCOOTER', c: ['#b71c1c', '#c8ccd2'], joke: 'The knee\'s fine. The knee\'s not fine.', horn: 'bell', trail: 'sparks', bang: 'crutches' },
   ben: { name: 'THE HAIR TRANSPLANT', c: ['#5d4037', '#ffcc80'], joke: 'Four thousand grafts. Nought to sixty.', horn: 'snip', trail: 'hair', bang: 'wigs' },
   joe: { name: 'THE WORM', c: ['#7cb342', '#33691e'], joke: 'Best in Ireland. Won\'t go in the garage.', horn: 'squelch', trail: 'slime', bang: 'worms' },
