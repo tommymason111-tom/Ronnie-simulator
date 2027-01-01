@@ -100,7 +100,7 @@
   "joe_body": {
    "fit": "06a568b4e630",
    "holds": 103
-   },
+  },
   "alfie_body": {
    "fit": "06a568b4e630",
    "holds": 100
@@ -112,6 +112,10 @@
   "dylan_body": {
    "fit": "06a568b4e630",
    "holds": 104
+  },
+  "tommy_body": {
+   "fit": "06a568b4e630",
+   "holds": 110
   }
  }
 }

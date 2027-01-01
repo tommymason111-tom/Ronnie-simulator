@@ -12,6 +12,7 @@ PRINTS = {'connor'}      # (whose shirt's badge is read from today's own picture
 STRAIGHT = {'tommy': dict(front=[[.5, 0], [1.5, 0]], back=[[.5, 0], [1.5, 0]], waist=.8, top=1.45, collar=1.38, sleeves=1), 'joe': dict(front=[[.5, 0], [.78, 0], [.84, .005], [1, .005]], back=[[.5, 0], [1, 0]], waist=.9, top=1.4, collar=.5, dark=.02, shirt=False), 'ethan': dict(front=[[.5, .02], [.85, .022], [.862, .03], [1, .01], [1.15, 0], [1.3, .009], [1.46, .02]], back=[[.5, .013], [.875, .011], [1, 0]], waist=.91, top=1.42, collar=1.455),
     'harry': dict(front=[[.5, 0], [1.1, .006], [1.25, 0], [1.5, 0]], back=[[.5, 0], [1.5, 0]], waist=.93, top=1.4, collar=1.6, like=1),
     'aidan': dict(front=[[.5, .004], [1, .004]], back=[[.5, .014], [.73, .014], [.88, .008], [1, .008]], waist=.91, top=1.4, collar=.5, dark=.15, shirt=False)}      # (whose clothes' colours are all read from today's, creases.py laid: his came in scraps)
+ARMPIT = {'tommy': (1.3, .36)}      # (the cloth under his arms drawn in further as they go up: how much, how far from the shoulder)
 STAY = {'tommy'}      # (the pieces of his head left where they are on today's picture, sheet.py layout)
 TWIN = {'joe': 'r'}      # (whose other sleeve came torn and in layers: this one's mirrored)
 NECKLINE = {'tommy': (1.393, .05)}      # (a T-shirt's neck put level where today's is: its height, how far either side)
@@ -106,7 +107,7 @@ def main(who, src, X, want=52000):
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
     gap = BN.GAP; quiet = lambda *a: None
     while len(BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, quiet, gap)[0]) > len(R0['bones']) and gap < .03: gap += .001      # (no more bones than today's to work out each picture: a slighter body gets them a little further apart)
-    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); BN.armpits(bones, C, J, log=log); BN.under(M, F, SJ, SW, log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); BN.armpits(bones, C, J, ARMPIT.get(who, (1, .32))[0], log, ARMPIT.get(who, (1, .32))[1]); BN.under(M, F, SJ, SW, log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
     for b in bones[len(drv) + len(C):]:
         if b['kind'] == 'finger': A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]])
         else: A[at[b['name']]] = np.eye(4)
