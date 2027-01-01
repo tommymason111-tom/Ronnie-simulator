@@ -143,6 +143,7 @@ def hem(M, Y, log=print, deep=.09):
         hi.append(max(h - .013, lo[-1]))      # (it hangs a centimetre higher on the new body as she stands in the game: never more of her showing than today)
     def ring(v): v = np.array(v); v = np.median([np.roll(v, k) for k in (-1, 0, 1)], 0); return (np.roll(v, 1) + 2 * v + np.roll(v, -1)) / 4
     lo, hi = np.array(lo), ring(ring(hi)); at = lambda v, X: np.interp(np.degrees(ang(X)), np.r_[G, 180], np.r_[v, v[0]]); a, b = at(lo, P[w]), at(hi, P[w]); u = np.clip((P[w, 1] - a) / deep, None, 1); up = np.maximum(b - a, 0) * (1 - np.clip(u, 0, 1)); P[w, 1] += up; log(f'hem: up {1000 * (hi - lo).min():.0f} to {1000 * (hi - lo).max():.0f} mm, to where today\'s is')
+    M['hemline'] = lambda X: at(hi, X)
     band(M, lambda X: at(lo, X), lambda X: at(hi, X), log)
 def band(M, low, high, log=print, n=64, rows=7):
     """the plain strip of waist between a short shirt and their trousers: the finished models have no skin under their clothes. From inside the trousers to inside the shirt, moved by the cloth next to it, coloured as today's (paint)"""

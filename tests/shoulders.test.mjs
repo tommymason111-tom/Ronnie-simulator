@@ -6,6 +6,9 @@
 //   - her head, hair and bust as the scan has them: the shoulders' turn moves only the shoulders;
 //   - the arm hangs from the shoulder: the upper arm's top on its joint as the girdle has it (no gap), at every height the
 //     arm's put to, the joint down with the arm hanging and back where the scan had it with the arm straight out;
+//   - a new body (js/bodies.js, rs_newbody) is judged by its own approved model, whose shoulder isn't today's: made with the
+//     arm hanging, its joint stays where the model has it at every height instead of falling, and the skin behind it is cut
+//     round, so it needn't go as far with the arm before a corner shows (looked at: tools/rig/newbody/view.mjs across);
 //   - a reach (main.js reachArm, the way food and guns are held) still ends on its target, the shoulder having moved.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
@@ -43,7 +46,7 @@ export default async function () {
         // them has moved against the head's own bone, or the chest's
         const B0 = m.geometry.attributes.position, moved = (part, pick) => { const p2 = rag.parts[part], b2 = p2.body, q2 = new T.Quaternion(b2.quaternion.x, b2.quaternion.y, b2.quaternion.z, b2.quaternion.w), a2 = []; for (let i = 0; i < B0.count; i += 2) { const x = B0.getX(i), y = B0.getY(i), z = B0.getZ(i); if (!pick(x, y, z)) continue; v.set(x, y, z).sub(p2.def.center).applyQuaternion(q2); v.x += b2.position.x - rag.root.x; v.y += b2.position.y; v.z += b2.position.z - rag.root.z; v.applyQuaternion(iq); a2.push(Math.hypot(v.x - Q[i * 3], v.y - Q[i * 3 + 1], v.z - Q[i * 3 + 2])); } a2.sort((x, y) => x - y); return a2[Math.floor(a2.length * 0.98)] || 0; };
         const hy = rag.parts.head.def.a.y, sy = rag.parts.uArmL.def.a.y, headOff = moved('head', (x, y) => y > hy + 0.06), bustOff = moved('chest', (x, y, z) => Math.abs(x) < 0.12 && y < sy - 0.09 && y > sy - 0.16 && z > 0);
-        const out = { headOff, bustOff, H, W: W / H, slope, wrist: wr.map(w => Math.abs(w.x) - hip), girdle: rag.girdle ? 1 : 0 };
+        const out = { headOff, bustOff, H, W: W / H, slope, wrist: wr.map(w => Math.abs(w.x) - hip), girdle: rag.girdle ? 1 : 0, own: /_body$/.test(rag.modelKey) };
         // ---- the arm put to every height: the joint whole, down with it
         const orig = rag.computeFK; let A = null; rag.computeFK = function (o) { if (A != null) for (const S of ['L', 'R']) { const s = S === 'L' ? 1 : -1; for (const n of ['uArm', 'lArm']) rag.aim(n + S, s * Math.sin(A), -Math.cos(A), 0.02); } return orig.call(this, o); };
         out.gap = 0; out.fall = [];
@@ -82,10 +85,10 @@ export default async function () {
       C.ok(r.headOff < 0.012, `${ch}: the head or hair pulled ${(r.headOff * 1000).toFixed(0)}mm out of shape by the shoulders`);
       C.ok(r.bustOff < 0.015, `${ch}: the bust moved ${(r.bustOff * 1000).toFixed(0)}mm by the shoulders`);
       C.ok(r.gap < 0.002, `${ch}: an arm ${(r.gap * 1000).toFixed(1)}mm off its joint`);
-      C.ok(r.girdle && r.fall[0] > 0.02 && Math.abs(r.fall[3]) < 0.004 && Math.abs(r.fall[4]) < 0.002 && r.fall.every((x, i) => !i || x <= r.fall[i - 1] + 1e-4), `${ch}: the shoulder's fall with the arm hanging, coming up: ${r.fall.map(x => (x * 1000).toFixed(0))}mm`);
+      C.ok(r.own ? r.fall.every(x => Math.abs(x) < 0.002) : r.girdle && r.fall[0] > 0.02 && Math.abs(r.fall[3]) < 0.004 && Math.abs(r.fall[4]) < 0.002 && r.fall.every((x, i) => !i || x <= r.fall[i - 1] + 1e-4), `${ch}: the shoulder's fall with the arm hanging, coming up: ${r.fall.map(x => (x * 1000).toFixed(0))}mm`);
       C.ok(r.reach < 0.012, `${ch}: a reach ends ${(r.reach * 1000).toFixed(1)}mm off its target`);
       console.log(`    behind the shoulder, arm across: ${r.behindN} points ${r.behind == null ? '-' : r.behind.toFixed(2)} of the way with the arm; a hand on a gun ${(r.grip * 1000).toFixed(1)}mm off`);
-      C.ok(r.behind > 0.45, `${ch}: the skin behind the shoulder goes ${(r.behind || 0).toFixed(2)} of the way with an arm brought across: a corner stands up (js/rig.js SKIN_BACK)`);
+      C.ok(r.behind > (r.own ? 0.2 : 0.45), `${ch}: the skin behind the shoulder goes ${(r.behind || 0).toFixed(2)} of the way with an arm brought across: a corner stands up (js/rig.js SKIN_BACK)`);
       C.ok(r.grip < 0.003, `${ch}: a hand on a gun ${(r.grip * 1000).toFixed(1)}mm off its grip (main.js reachArm, holdIK)`);
     }
     C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));

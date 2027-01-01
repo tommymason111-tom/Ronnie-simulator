@@ -52,6 +52,10 @@ From here on with `claude/newbodies-d` merged in (today's skin, sleeve folds, ne
 - **Cuts along the armholes** (`thin.py stitched`, `STITCHED`): the finished models' sleeves touch the shirt but aren't joined to it in places (Ben's: up to 40 cm of it), and an arm reaching forward, as at a wheel, opened them. Sewn up at the end of make.py, a few dozen triangles. Only cuts shut at rest; a short sleeve's end is left open. **Worth trying on everybody else's: add them to `STITCHED`.**
 - **Low in the middle of Dylan's shorts** (`creases.py paint`, trousers with a `FLY` and bare legs): kept plain, and shaded as the cloth either side, or it was a pale round patch.
 - **Ben's line** (`js/bodies.js line`): the first number's 0, not the 9.4 `line.mjs` measures. With 9.4 his shoulders turned 31 degrees too far on a sun lounger and a pint or gun sat 1.7 cm out; with 0 none of his 27 moves is past a limit and it's 0.2 cm. Don't do the same for others without `JOINTS_WHO=<who> node run.mjs joints.`: on Dylan anything but his measured line is worse.
+- **Chloe's hem** (`thin.py` `hemline`): thinned to a point every fourteen degrees it had a tooth out of the middle of her back. Kept close now, both sides of it.
+- **The shoulder test** (`tests/shoulders.test.mjs`) judges a new body by its own approved model: its shoulder joint stays where the model has it instead of falling as the arm comes down, and the skin behind it need only go 0.2 of the way with an arm brought across (today's 0.45), as it's cut round there: looked at with `view.mjs chloe <out> across,acrossside`, no corner. Only Chloe has ever been in that test.
+- **The pictures** (`DAY=1 node tools/rig/newbody/view.mjs <who> <out> dayfront,dayside,dayback,daysat`): plain white daylight, nobody else about. It shows far more than the pub does: look at everybody in it.
+- **Tried and taken out: a dark lining in the shorts.** Sat down, the inside of the legs is as light as the outside (today's is dark). Nothing's see-through: the cloth shows both sides. A second, dark layer left black slivers round the hem, however it was cut, for 1,000 to 3,000 triangles.
 - **The kept layout** (`make.py` `key`): goes by the shape as well, or a change to a hem used the old one and came out scrambled, or stopped with an IndexError.
 - **The arms' check** (`tests/newbody`): Aidan W's version, at 62 mm (Chloe's upper arm is 61 shorter than today's, her forearm 39 longer).
 
@@ -77,6 +81,7 @@ Same as today or better on all five: fingers, foodholds, grips, anatomy, fpfits,
 - **forearm**: Alfie's upper arms' skin is 13 to 15% off its length as he moves, Dylan's 13% running. Today's Alfie fails it another way.
 - **joints**: Dylan's left forearm rolls 8 degrees too far for half a second reloading the rifle.
 - **floppy**: each falls just as today's does, the same failures to the same figure.
+- Scraps of cloth show under Ben's arm when it's brought right across him. The edge of his T-shirt is a little patchy.
 - Ben's sleeves are smoother than today's. Faint specks on the front of Dylan's shorts.
 - The films with a drink, a bite, a throw or a gun being drawn wait for claude/sip.
 
