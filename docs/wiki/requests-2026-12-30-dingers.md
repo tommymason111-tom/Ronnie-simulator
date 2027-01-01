@@ -86,3 +86,9 @@ What each gives the others (made to work when the other's isn't there yet):
 
 - Made, on THE BURGER only: AERIAL (33 things: two about each of them and a bare one, anybody can have any), spoilers and aerials moulded to the car, SHINY / MATTE over any paint, neon as four strips tucked under it, EXHAUST gone from the shop and one plain pair on the car.
 - Not started: the script for the other 63. It waits till the owner's happy with the burger.
+
+> Burger is good but needs a bigger central circle boost bit where the chili boost comes out off
+
+> For Oliver I need you to make the Weinermobile from this picture for him as a car
+
+- Made (2027-01-01): one big round booster in the middle of the burger's back. THE WIENERMOBILE, a fifth car for Oliver (none of his four taken away), the badge says Oliver Mayer, and the whole mod shop works on it.

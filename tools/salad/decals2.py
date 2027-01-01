@@ -102,7 +102,14 @@ words('meals', 160, 28, [('ONE FOR THE ROAD', 'black', 3, 25, (255, 214, 60, O))
 def _(d, im):
     for i in range(24): x, y = 10 + i % 8 * 20 + (i // 8 % 2) * 10, 11 + i // 8 * 21; r = 7; p(d, [(x + (r if k % 2 == 0 else r * 0.42) * math.sin(k * math.pi / 5), y - (r if k % 2 == 0 else r * 0.42) * math.cos(k * math.pi / 5)) for k in range(10)], (255, 214, 82, O))
 
+# (added since: put in where there's room once the rest are where they've always been, or every car there is would have to be baked again)
+OLD = len(L)
+@pic('mayer', 128, 88, (245, 176, 18, O))
+def _(d, im):
+    d.rounded_rectangle((S, S, 127 * S, 87 * S), 16 * S, fill=(196, 22, 30, O)); d.rounded_rectangle((6 * S, 6 * S, 122 * S, 82 * S), 12 * S, fill=(255, 212, 60, O)); d.rounded_rectangle((11 * S, 11 * S, 117 * S, 77 * S), 8 * S, fill=(24, 48, 130, O)); d.rounded_rectangle((13 * S, 13 * S, 115 * S, 75 * S), 7 * S, fill=(196, 22, 30, O))
+    say(d, 'Oliver', 'serifi', 17, 15, 111, 45, WHITE); say(d, 'Mayer', 'serifi', 17, 44, 111, 75, WHITE)
+
 T = Sheet(1024, 512, 'RGBA', (0, 0, 0, 0)); top = [0] * 1024      # (each one as high up as it'll go, the tallest first)
-for k, w, h, fn, bg in sorted(L, key=lambda q: (-q[2], -q[1])):
+for k, w, h, fn, bg in sorted(L[:OLD], key=lambda q: (-q[2], -q[1])) + L[OLD:]:
     y, x = min((max(top[x:x + w + 2]), x) for x in range(0, 1024 - w + 1, 2)); assert y + h <= T.h, (k, 'no room'); im = new(w, h, bg, 'RGBA'); fn(ImageDraw.Draw(im), im); T.put(k, im, x, y); top[x:x + w + 2] = [y + h + 2] * len(top[x:x + w + 2])
 print(len(L), 'pictures, down to', max(top)); T.save('decals2', 86)

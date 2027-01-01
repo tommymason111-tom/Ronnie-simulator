@@ -119,7 +119,7 @@ export function make(id, side = 0, K = null, fine = false) {
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();
   return { obj, id, K,
     // (looked at from the driver's seat: his own head's out of the way)
-    eyes(on) { U.uEye.value = on ? 1 : 0; }, get neck() { return i.neck || [0, 0.5, 0]; },
+    eyes(on) { U.uEye.value = on ? 1 : 0; }, get boost() { return i.boost || null; }, get neck() { return i.neck || [0, 0.5, 0]; },
     // c: the match's car (or anything with its x y z q, vx vy vz, steer, on, burn, slip, sup, out)
     set(c, dt = 1 / 60) {
       obj.visible = !(c.out > 0); if (!obj.visible) { vf0 = 0; return; } dt = Math.min(0.1, Math.max(0, dt)); obj.position.set(c.x, c.y, c.z); q.set(c.q[0], c.q[1], c.q[2], c.q[3]); obj.quaternion.copy(q); f.set(0, 0, 1).applyQuaternion(q); const v = (c.vx || 0) * f.x + (c.vy || 0) * f.y + (c.vz || 0) * f.z, k = 1 - Math.exp(-dt * 12);

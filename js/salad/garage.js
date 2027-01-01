@@ -4,7 +4,7 @@
 import { CARS, carOf as first } from './data.js';
 import { MADE } from './made.js';
 
-// as CARS is, `trail` and `horn` and `bang` out of the ones there are. <who>2: finish a match as them; 3: win two; 4: score five
+// as CARS is, `trail` and `horn` and `bang` out of the ones there are. <who>2: finish a match as them; 3: win two; 4: score five; 5: win five
 export const MORE = {
   ronnie2: { name: 'THE BURGER', c: ['#d98a2b', '#6b2f14'], joke: 'Comes with a side. The side\'s another one.', horn: 'burp', trail: 'chilli', bang: 'kebab' },
   ronnie3: { name: 'THE BED', c: ['#3c4f9e', '#f2ead8'], joke: 'Nought to asleep in four seconds.', horn: 'squelch', trail: 'fizz', bang: 'kebab' },
@@ -30,6 +30,7 @@ export const MORE = {
   oliver2: { name: 'THE UNBOXING', c: ['#c79a63', '#8a6a3c'], joke: 'Sixteen minutes to open. Nothing in it.', horn: 'ping', trail: 'likes', bang: 'flash' },
   oliver3: { name: 'THE CAMERA', c: ['#1c1d22', '#c8ccd2'], joke: 'Always rolling. Never paid.', horn: 'ping', trail: 'sparks', bang: 'flash' },
   oliver4: { name: 'THE SECURITY BUGGY', c: ['#ffe21a', '#1a3f9e'], joke: 'Seen you on camera four. Posted it.', horn: 'reverse', trail: 'likes', bang: 'flash' },
+  oliver5: { name: 'THE WIENERMOBILE', c: ['#f6b73c', '#d8401c'], joke: 'A sausage with its own number plate. He\'s filmed the lot.', horn: 'toot', trail: 'likes', bang: 'flash' },
   dylan2: { name: 'THE AMP', c: ['#17171a', '#d9b25a'], joke: 'Goes up to eleven. So does he.', horn: 'riff', trail: 'notes', bang: 'rubbish' },
   dylan3: { name: 'THE GRAND PIANO', c: ['#0c0c10', '#f6f2e6'], joke: 'Don\'t look back. There\'s no mirror.', horn: 'fiddle', trail: 'notes', bang: 'rubbish' },
   dylan4: { name: 'THE BUBBLE BATH', c: ['#f4f7fa', '#58b8d8'], joke: 'Not getting out till the second album.', horn: 'squelch', trail: 'bubbles', bang: 'rubbish' },
@@ -56,11 +57,11 @@ export const MORE = {
   joe4: { name: 'THE APPLE', c: ['#c81e2a', '#6fb02c'], joke: 'The worm\'s found somewhere to live.', horn: 'squelch', trail: 'slime', bang: 'worms' },
 };
 export const WHO = Object.keys(CARS), carOf = (id) => CARS[id] || MORE[id] || first('');
-// whose it is, and which of their four
+// whose it is, and which of their four (Oliver's got five)
 export const whose = (id) => (MORE[id] ? id.slice(0, -1) : id), which = (id) => (MORE[id] ? +id.slice(-1) : 1);
 // their cars, in order: a car whose shapes haven't been made isn't one
 const has = (id) => !!MADE[id];
-export const garageOf = (who) => [who, ...[2, 3, 4].map(n => who + n).filter(id => MORE[id] && has(id))], carNo = (who, n) => { const id = who + n; return n > 1 && MORE[id] && has(id) ? id : who; };
+export const garageOf = (who) => [who, ...[2, 3, 4, 5].map(n => who + n).filter(id => MORE[id] && has(id))], carNo = (who, n) => { const id = who + n; return n > 1 && MORE[id] && has(id) ? id : who; };
 
 // THE TRAILS, in trail.js KIND's order: sixteen that came with the first cars (score as whoever's it is and anybody can have it), sixteen more for what you've done, and six that are everybody's from the start (new ones go at the END: the order's saved, and sent)
 export const TRAILS = [['smoke', 'SMOKE', 'tommy'], ['chilli', 'CHILLIES', 'ronnie'], ['petals', 'PETALS', 'chloe'], ['gold', 'GOLD', 'lewis'], ['hearts', 'HEARTS', 'harry'], ['froth', 'FROTH', 'aidan'], ['dust', 'BRICK DUST', 'noah'], ['likes', 'LIKES', 'oliver'], ['notes', 'NOTES', 'dylan'], ['clover', 'CLOVER', 'connor'], ['fizz', 'FIZZ', 'ethan'], ['bubbles', 'BUBBLES', 'ian'], ['flames', 'FLAMES', 'alfie'], ['sparks', 'SPARKS', 'aidanw'], ['hair', 'HAIR', 'ben'], ['slime', 'SLIME', 'joe'],
@@ -73,7 +74,7 @@ export const BALLS = [['football', 'THE FOOTBALL'], ['beach', 'BEACH BALL', 'm',
 const KEY = 'rs_salad_locker', T = ['m', 'w', 'g', 's', 'd', 'a', 'f', 'v', 'hw', 'pw', 'cm'], B = ['m', 'w', 'g'], whole = (v) => (typeof v === 'number' && v > 0 && isFinite(v) ? Math.min(1e6, Math.floor(v)) : 0), obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
 // (m matches finished, w won, g goals, s saves, d write-offs, a goals set up, f flips and spins, v best on the pitch, hw a heat seeker won, pw a power-ups won, cm a silly rules finished)
 const SAY = { m: ['Finish a match', 'Finish # matches'], w: ['Win a match', 'Win # matches'], g: ['Score a goal', 'Score # goals'], s: ['Make a save', 'Make # saves'], d: ['Write somebody off', 'Write off # cars'], a: ['Set up a goal', 'Set up # goals'], f: ['Do a flip', 'Do # flips or spins'], v: ['Be driver of the match', 'Be driver of the match # times'], hw: ['Win a HEAT SEEKER', 'Win # HEAT SEEKERS'], pw: ['Win a POWER-UPS match', 'Win # POWER-UPS matches'], cm: ['Finish a SILLY RULES match', 'Finish # SILLY RULES matches'] };
-export function clean(x) { x = obj(x); const t = {}, by = {}, p = obj(x.p), car = {}; for (const k of T) t[k] = whole(obj(x.t)[k]); for (const w of WHO) { const b = obj(obj(x.by)[w]); by[w] = {}; for (const k of B) by[w][k] = whole(b[k]); const n = obj(p.car)[w]; if (n === 2 || n === 3 || n === 4) car[w] = n; } return { t, by, p: { car, trail: TRAILS.some(q => q.id === p.trail) ? p.trail : '', ball: BALLS.some(q => q.id === p.ball) ? p.ball : 'football' } }; }
+export function clean(x) { x = obj(x); const t = {}, by = {}, p = obj(x.p), car = {}; for (const k of T) t[k] = whole(obj(x.t)[k]); for (const w of WHO) { const b = obj(obj(x.by)[w]); by[w] = {}; for (const k of B) by[w][k] = whole(b[k]); const n = obj(p.car)[w]; if (n === 2 || n === 3 || n === 4 || n === 5 && MORE[w + n]) car[w] = n; } return { t, by, p: { car, trail: TRAILS.some(q => q.id === p.trail) ? p.trail : '', ball: BALLS.some(q => q.id === p.ball) ? p.ball : 'football' } }; }
 let D = null; const data = () => { if (!D) { let j = null; try { j = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} D = clean(j); } return D; }, keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
 export const again = () => { D = null; };      // (read it again: for the tests)
 export const developing = () => { try { return sessionStorage.getItem('rs_dev') === '1'; } catch (e) { return false; } };
@@ -81,7 +82,7 @@ export const developing = () => { try { return sessionStorage.getItem('rs_dev') 
 // how one's earned: { ok, line, have, of }. kind: 'car' 'trail' 'ball'
 const NAME = { aidan: 'AIDAN O', aidanw: 'AIDAN W' }; export const nm = (w) => NAME[w] || w.toUpperCase();
 function need(kind, id) {
-  const d = data(), of = (have, n, line) => ({ have: Math.min(have, n), of: n, line, ok: have >= n }); if (kind === 'car') { const w = whose(id), b = d.by[w] || {}, n = which(id); return n === 2 ? of(b.m || 0, 1, `Finish a match as ${nm(w)}`) : n === 3 ? of(b.w || 0, 2, `Win 2 matches as ${nm(w)}`) : n === 4 ? of(b.g || 0, 5, `Score 5 goals as ${nm(w)}`) : of(0, 0, 'Yours'); }
+  const d = data(), of = (have, n, line) => ({ have: Math.min(have, n), of: n, line, ok: have >= n }); if (kind === 'car') { const w = whose(id), b = d.by[w] || {}, n = which(id); return n === 2 ? of(b.m || 0, 1, `Finish a match as ${nm(w)}`) : n === 3 ? of(b.w || 0, 2, `Win 2 matches as ${nm(w)}`) : n === 4 ? of(b.g || 0, 5, `Score 5 goals as ${nm(w)}`) : n === 5 ? of(b.w || 0, 5, `Win 5 matches as ${nm(w)}`) : of(0, 0, 'Yours'); }
   const q = (kind === 'ball' ? BALLS : TRAILS).find(x => x.id === id); if (!q) return of(0, 1, ''); if (!q.by) return of(0, 0, 'Yours'); if (q.by === 'gof') return of((d.by[q.who] || {}).g || 0, 1, `Score a goal as ${nm(q.who)}`); return of(d.t[q.by], q.n, SAY[q.by][q.n > 1 ? 1 : 0].replace('#', q.n)); }
 export const how = (kind, id) => { const n = need(kind, id); return developing() ? { ...n, ok: true } : n; }, got = (kind, id) => how(kind, id).ok;
 
@@ -97,6 +98,6 @@ export function finish(r) {
   return was.filter(([k, id]) => need(k, id).ok).map(([kind, id]) => ({ kind, id, name: nameOf_(kind, id) })); }
 
 // ---- in a match: everybody's look is [which car, which trail (0 the car's own)], and the ball's a number. Whatever comes in is one of those or it's the first (or for a look, 0: hasn't said yet)
-export const tidyLook = (x) => (Array.isArray(x) ? [[1, 2, 3, 4].includes(x[0]) ? x[0] : 1, Number.isInteger(x[1]) && x[1] > 0 && x[1] <= TRAILS.length ? x[1] : 0] : 0), tidyBall = (n) => (Number.isInteger(n) && BALLS[n] ? n : 0);
+export const tidyLook = (x) => (Array.isArray(x) ? [[1, 2, 3, 4, 5].includes(x[0]) ? x[0] : 1, Number.isInteger(x[1]) && x[1] > 0 && x[1] <= TRAILS.length ? x[1] : 0] : 0), tidyBall = (n) => (Number.isInteger(n) && BALLS[n] ? n : 0);
 export const myLook = (who) => [which(myCar(who)), TRAILS.findIndex(t => t.id === myTrail()) + 1], anyLook = (who) => { const L = garageOf(who); return [which(L[Math.floor(Math.random() * L.length)]), 0]; };
 export const trailOf = (who, look) => (look && look[1] ? TRAILS[look[1] - 1].id : carOf(carNo(who, look ? look[0] : 1)).trail);
