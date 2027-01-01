@@ -76,7 +76,7 @@ export const BOTS = {
       const T = b.target ? this.F.get(b.target) : null, q = T && T.alive ? this.headOf(b.target, _q) : null; if (b.target && !q) { b.target = null; b.mem = null; b.st = ''; }
       if (q) this.botFight(b, f, G, T, q, dt, nav); else { if (b.mag < G.mag * 0.35) this.botReload(b, f, G); if (!this.botWary(b, f, G, dt, nav)) { b.low = false; this.botMove(b, f, G, dt, nav); } }
       this.botBody(b, f, dt, nav); C.set(id, [b.x, b.z]);
-      b.fl = (b.actT ? 2 : 0) | (b.reloadT ? 4 : 0) | (t - (b.shotAt || -9) < 0.15 ? 1 : 0) | (f.cr ? 8 : 0) | ((f.up = !!b.target || b.careful || b.low) ? 16 : 0);      // (8: down on one knee; 16: its gun's up, not carried)
+      f.up = !!(b.target || b.careful || b.low); b.fl = (b.actT ? 2 : 0) | (b.reloadT ? 4 : 0) | (t - (b.shotAt || -9) < 0.15 ? 1 : 0) | (f.cr ? 8 : 0) | (f.up ? 16 : 0);      // (8: down on one knee; 16: its gun's up, not carried)
     }
     // the bots' moves out to everyone else (10 a second)
     if (this.online && (this.H.botT -= dt) <= 0) { this.H.botT = 0.1; const out = []; for (const [id, b] of this.bots) out.push([id, r2(b.x), r2(b.z), r2(b.yaw), r2(b.pitch), b.fl]); this.net.send({ t: 'sdBots', b: out, ts: Math.round(performance.now()) }); }      // (ts: when, on our clock, for their playback: main.js smoothPose)
