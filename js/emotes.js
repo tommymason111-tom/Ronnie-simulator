@@ -223,7 +223,7 @@ export class EmotePlayer {
     if (t >= D) { this.stop(); return 0; }
     for (const k in this.props) { const p = this.props[k], u = p.userData; if (u.rawP) { p.position.copy(u.rawP); p.scale.copy(u.rawS); u.rawP = null; } }   // (undo last frame's drawn-bigger move: see drawProps)
     const w = ramp(t, 0, 0.22) * (1 - ramp(t, D - 0.35, D)); this.w = w;
-    const r = this.c.rag, base = {};
+    const r = this.c.rag, base = {}; r.emoW = w; r.emoF = r.frameNo;      // (js/armpath.js: how arms get into it and out of it)
     for (const k in r.pose) base[k] = r.pose[k].clone();
     const bob0 = r.bob || 0;
     this.glasses = null; this.post = null;      // (post: this frame's after-the-body-moves jobs, e.g. a prop held in the jointed hand: emotekit/kitb.js late())
