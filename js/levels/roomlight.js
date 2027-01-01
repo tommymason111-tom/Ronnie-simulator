@@ -18,7 +18,7 @@ export const VOLS = {
 };
 const LITE = quality.buildTier === 'low', CAPS = 8, v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, 0));
 const BLANK = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); BLANK.needsUpdate = true; BLANK.userData.keep = true;
-const SETS = {};
+const SETS = {}; let TAG = '';
 const setOf = (name) => SETS[name] || (SETS[name] = { rlVol: { value: BLANK }, rlOn: { value: 0 }, rlSun: { value: new THREE.Vector3(0, 1, 0) }, rlSunC: { value: new THREE.Color(0, 0, 0) }, rlDay: { value: new THREE.Color(0.5, 0.55, 0.6) }, rlCap: { value: v4(CAPS) }, rlCapC: { value: v4(CAPS) }, rlT: { value: 0 } });
 const fetched = {};
 // (asked for as the building begins, read when it's done: nothing waits for it)
@@ -60,7 +60,9 @@ float rlSunAt(vec3 p, vec3 n, float j) { if (rlSunC.r < 0.01 || rlSun.z < 0.03) 
 // (the fridges and freezers: lit from inside, along the top of the front. Each: x0, z0, x1, z1)
 const vec4 RLK[6] = vec4[6](vec4(-18.6, -14.7, -11.05, -14.02), vec4(-10.95, -14.7, 2.65, -14.02), vec4(-18.6, -13.65, -17.84, -6.15), vec4(-14.33, -12.35, -12.77, -5.85), vec4(2.5, -14.0, 3.3, -12.3), vec4(2.5, -11.9, 3.3, -5.95));
 float rlCold(vec3 p) { if (p.y < 0.12 || p.y > 2.13) return 0.0; for (int i = 0; i < 6; i++) { vec4 k = RLK[i]; if (p.x > k.x && p.x < k.z && p.z > k.y && p.z < k.w) return mix(0.62, 1.15, p.y / 2.1); } return 0.0; }
-vec3 rlIrr(vec3 p, vec3 n) { vec3 e = n.y > 0.0 ? mix(vec3(1.58, 1.64, 1.76), vec3(1.86, 1.94, 2.1), n.y) : mix(vec3(1.58, 1.64, 1.76), vec3(1.3, 1.3, 1.3), -n.y); vec3 w = vec3(clamp(p.x, -18.0, 10.5), clamp(p.y, 0.4, 1.9), 14.6) - p; float d = length(w); return e + vec3(1.35, 1.6, 1.85) * rlCold(p) + rlDay * (max(0.0, dot(n, w / max(d, 0.01)) + 0.35) / 1.35) * 2.4 / (1.0 + d * 0.9 + d * d * 0.05); }
+// (brightest under a row of lamps and facing it, falling off between the rows and up in the corners)
+float rlRow(vec3 p, vec3 n) { float a = 0.0; for (int i = 0; i < ${n}; i++) { vec3 c = RLC[i]; float dz = max(0.0, max(c.y - 0.6 - p.z, p.z - c.z - 0.6)), h = max(0.25, RLH - p.y); vec3 l = vec3(c.x - p.x, h, dz * sign(c.y - p.z)); float q = dot(l, l); a += max(0.0, dot(n, l) + 0.42 * sqrt(q)) * h / (q * sqrt(q)) * (0.6 + 1.1 * h); } return a; }
+vec3 rlIrr(vec3 p, vec3 n) { float k = rlRow(p, n); vec3 e = vec3(0.96, 1.0, 1.08) * (0.68 + 0.68 * min(k, 2.6)) + mix(vec3(0.0), vec3(1.02, 1.0, 0.97), smoothstep(0.25, -0.9, n.y)); vec3 w = vec3(clamp(p.x, -18.0, 10.5), clamp(p.y, 0.4, 1.9), 14.6) - p; float d = length(w); return e + vec3(1.35, 1.6, 1.85) * rlCold(p) + rlDay * (max(0.0, dot(n, w / max(d, 0.01)) + 0.35) / 1.35) * 2.4 / (1.0 + d * 0.9 + d * d * 0.05); }
 `; },
   },
 };
@@ -68,18 +70,18 @@ vec3 rlIrr(vec3 p, vec3 n) { vec3 e = n.y > 0.0 ? mix(vec3(1.58, 1.64, 1.76), ve
 const BEGIN = THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); if (rlI) directLight.color = vec3(0.0);');
 function light(m, name, kind) {
   if (!m || m.userData.rl === name) return m; const U = setOf(name), V = VOLS[name], ob = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, ck = m.customProgramCacheKey, key0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? ck.call(m) : (ob ? ob.toString().length + ':' : '');
-  const R = ROOMS[name]; m.userData.rl = name;
+  const R = ROOMS[name]; m.userData.rl = name; m.__rl = { ob, ck: ob || key0 ? ck : null, kind };      // (as it was: for trying things out, tools/graphics/live.mjs)
   m.onBeforeCompile = function (s, r) { if (ob) ob.call(this, s, r); for (const k in U) if (k !== 'shaft') s.uniforms[k] = U[k]; let f = s.fragmentShader;
     f = f.replace('void main() {', `${common(V, R)}\nvoid main() {`)
       .replace('#include <lights_fragment_begin>', `vec3 rlP = vWxPos, rlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); bool rlI = rlOn > 0.5 && rlIn(rlP); float rlJ = rlH(gl_FragCoord.xy), rlAO = 1.0;\n${BEGIN}`)
-      .replace('#include <lights_fragment_end>', `if (rlI) { vec4 a = rlV(rlP + rlN * 0.24, 0.6), b = rlV(rlP + rlN * 0.62, 1.9), d = rlV(rlP + rlN * 1.5 + vec3(0.0, 0.25, 0.0), 3.2); rlAO = (1.0 - 0.75 * a.a) * (1.0 - 0.7 * b.a) * (1.0 - 1.1 * min(0.6, d.a)) * 1.12${kind === 'floor' ? ' * rlFeet(rlP)' : ''}; ${m.name === 'products' ? 'rlAO = mix(1.0, rlAO, 0.35); ' : ''}irradiance = rlIrr(rlP, rlN) * rlAO${kind === 'floor' ? ' * vec3(0.70, 0.72, 0.76)' : ''} + (a.rgb * 0.45 + b.rgb * 0.6);
+      .replace('#include <lights_fragment_end>', `if (rlI) { vec4 a = rlV(rlP + rlN * 0.24, 0.6), b = rlV(rlP + rlN * 0.62, 1.9), d = rlV(rlP + rlN * 1.5 + vec3(0.0, 0.25, 0.0), 3.2); rlAO = (1.0 - 0.75 * a.a) * (1.0 - 0.7 * b.a) * (1.0 - 1.1 * min(0.6, d.a)) * 1.12${kind === 'floor' ? ' * rlFeet(rlP)' : ''}; ${m.name === 'products' ? 'rlAO = mix(1.0, rlAO, 0.35); ' : ''}irradiance = rlIrr(rlP, rlN) * rlAO${kind === 'floor' ? ' * vec3(0.66, 0.69, 0.74)' : ''} + (a.rgb * 0.45 + b.rgb * 0.6);
   float s = max(0.0, dot(rlN, rlSun)); if (s > 0.0) reflectedLight.directDiffuse += rlSunC * s * rlSunAt(rlP, rlN, rlJ) * BRDF_Lambert(material.diffuseColor); }\n#include <lights_fragment_end>`);
     if (kind === 'floor') f = f.replace('#include <opaque_fragment>', `if (rlI && rlOn < 1.5) { vec3 V = normalize(cameraPosition - rlP), n = normalize(mix(vec3(0.0, 1.0, 0.0), rlN, 0.22)), r = reflect(-V, n); r.y = max(r.y, 0.015); r = normalize(r); float w = fwN(rlP.xz * 1.3 + 3.0) * 0.6 + fwN(rlP.xz * 5.1) * 0.4, c = max(0.0, V.y), F = (0.13 + 0.85 * pow(1.0 - c, 2.4)) * mix(0.72, 1.12, w) * smoothstep(0.1, 0.34, dot(diffuseColor.rgb, vec3(0.33)));
-  vec4 o = rlFolk(rlP, r, 1.0), q = rlCone(rlP, r, 0.13, ${LITE ? 7 : 14}, rlJ); vec3 far = rlTop(rlP, r, mix(1.25, 0.8, w)) + rlWin(rlP, r, 1.0) + vec3(0.12, 0.125, 0.13); outgoingLight *= 1.0 - 0.6 * F; outgoingLight += (o.rgb + (1.0 - o.a) * (q.rgb + (1.0 - q.a) * far)) * F; }\n#include <opaque_fragment>`);
+  vec4 o = rlFolk(rlP, r, 1.0), q = rlCone(rlP, r, 0.13, ${LITE ? 7 : 14}, rlJ); vec3 far = rlTop(rlP, r, mix(1.25, 0.8, w)) + rlWin(rlP, r, 1.0) + vec3(0.12, 0.125, 0.13); outgoingLight *= 1.0 - 0.6 * F; outgoingLight += (o.rgb + (1.0 - o.a) * (q.rgb * 1.7 + (1.0 - q.a) * far)) * F; }\n#include <opaque_fragment>`);
     if (kind === 'surface' || kind === 'shiny') f = f.replace('#include <opaque_fragment>', `{ float g = ${kind === 'surface' ? 'rsGl' : Math.min(0.85, 0.3 + m.shininess / 120).toFixed(2)}; if (rlI && rlOn < 1.5 && g > 0.3) { vec3 V = normalize(cameraPosition - rlP), r = reflect(-V, rlN); float F = ${kind === 'surface' ? 'mix(0.05 + 0.6 * pow(1.0 - max(0.0, dot(V, rlN)), 4.0), 0.55, rsMet)' : '0.07 + 0.5 * pow(1.0 - max(0.0, dot(V, rlN)), 4.0)'}; vec4 q = rlCone(rlP + rlN * 0.16, r, mix(0.5, 0.16, g), ${LITE ? 3 : 7}, rlJ); vec3 far = r.y > 0.0 ? rlTop(rlP, r, 2.2 - g) + rlWin(rlP, r, 1.5) + vec3(0.42) : vec3(0.34); outgoingLight += (q.rgb + (1.0 - q.a) * far) * F * g * ${kind === 'surface' ? 'mix(vec3(1.0), diffuseColor.rgb, rsMet)' : 'vec3(1.0)'} * (0.35 + 0.65 * rlAO); } }\n#include <opaque_fragment>`);
     if (kind === 'glass') f = f.replace('#include <opaque_fragment>', `if (rlI && rlOn < 1.5) { vec3 V = normalize(cameraPosition - rlP), n = dot(V, rlN) < 0.0 ? -rlN : rlN, r = reflect(-V, n); float F = 0.10 + 0.8 * pow(1.0 - max(0.0, dot(V, n)), 3.0); vec4 q = rlCone(rlP + n * 0.2, r, 0.07, ${LITE ? 6 : 13}, rlJ); vec3 c = q.rgb + (1.0 - q.a) * (rlTop(rlP, r, 0.7) + rlWin(rlP, r, 0.6) + vec3(0.08)); float a = clamp(F + 0.05, 0.0, 0.9); outgoingLight = (c * F + outgoingLight * 0.05) / a; diffuseColor.a = a; }\n#include <opaque_fragment>`);
     s.fragmentShader = f; };
-  m.customProgramCacheKey = () => key0 + '|rl' + name + kind + (kind === 'shiny' ? m.shininess : ''); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => key0 + '|rl' + name + kind + TAG + (kind === 'shiny' ? m.shininess : ''); m.needsUpdate = true; return m;
 }
 // (the two materials every map shares: this room's own of each)
 const own = (m, name, kind) => { const c = m.clone(); c.name = m.name; c.onBeforeCompile = m.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey')) c.customProgramCacheKey = m.customProgramCacheKey; return light(c, name, kind); };
@@ -98,8 +100,8 @@ function shafts(U, W) {
       }`.replace(/\n\s*#include <tonemapping_fragment>/, '') });
   const o = new THREE.Mesh(g, m); o.name = 'sun shafts'; o.frustumCulled = false; o.renderOrder = 6; o.raycast = () => {}; U.shaft = { value: o }; return o;
 }
-export async function roomLight(scene, room, name) {
-  if (window.__rlPlain) return; const U = setOf(name), V = VOLS[name], R = ROOMS[name], d = await roomAhead(name); delete fetched[name]; if (!d) return; R.make(room);
+export async function roomLight(scene, room, name, tag = 0) {
+  if (window.__rlPlain) return; if (tag) TAG = '#' + tag; const U = setOf(name), V = VOLS[name], R = ROOMS[name], d = await roomAhead(name); delete fetched[name]; if (!d) return; R.make(room);
   for (const k in SETS) if (SETS[k].rlVol.value !== BLANK) { SETS[k].rlVol.value.dispose(); SETS[k].rlVol.value = BLANK; SETS[k].rlOn.value = 0; }
   const t = new THREE.Data3DTexture(d, ...V.n); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.userData.keep = true; t.name = 'room in little'; t.onUpdate = () => { t.image = { data: null, width: V.n[0], height: V.n[1], depth: V.n[2] }; t.onUpdate = null; }; t.needsUpdate = true; U.rlVol.value = t; U.rlOn.value = 1;
   const SW = new Map([[surfMat, null], [vcLambert, null]]);
@@ -118,5 +120,5 @@ export async function roomLight(scene, room, name) {
     U.rlT.value = (W.state ? W.state.t : 0) % 1000; if (U.shaft) U.shaft.value.geometry.setDrawRange(0, sc.r > 0.05 && sun.z > 0.05 && sun.y * 2.95 / sun.z < 3 ? Infinity : 0); } };
   if (window.__rlBake) U.rlOn.value = 2;
   if (R.shafts) scene.add(shafts(U, R.shafts(room)));
-  const was = room.update; room.update = function (dt) { was.call(this, dt); people(dt); room.light.tell(window.__weather); };
+  const was = room.update0 || (room.update0 = room.update); room.update = function (dt) { was.call(this, dt); people(dt); room.light.tell(window.__weather); };
 }

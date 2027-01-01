@@ -10,8 +10,8 @@ export const SPOTS = {
 };
 export const WALKS = { shop: [[12.9, 1.6, 10.2, 6, 1.1, 10.4], [6, 1.6, 10.4, 0, 1, 8], [-1, 1.6, 5.4, -3, 0.8, 12.5], [-6, 1.6, 4.5, -11.6, 0.9, 0], [-12, 1.6, 2.0, -11.6, 0.9, -8], [-11.8, 1.6, -6, -11.6, 1, -14]], restaurant: [] };
 // (the kinds of weather, for a copy of the game that hasn't got them yet)
-const WX = { clear: {}, cloudy: { cloud: 0.5, wind: 0.2 }, overcast: { cloud: 1, dark: 0.3, wind: 0.2 }, rain: { cloud: 0.95, dark: 0.45, rain: 0.6, wind: 0.35 }, storm: { cloud: 1, dark: 0.8, rain: 1, wind: 0.8, bolt: 1 }, fog: { cloud: 0.6, dark: 0.15, fog: 1 } };
-const SKY = { sunny: ['clear', 0.42], golden: ['clear', 0.715], sunset: ['cloudy', 0.757], night: ['clear', 0.9], overcast: ['overcast', 0.5], rain: ['rain', 0.56], wetnight: ['rain', 0.88], storm: ['storm', 0.6], fog: ['fog', 0.3] };
+export const WX = { clear: {}, cloudy: { cloud: 0.5, wind: 0.2 }, overcast: { cloud: 1, dark: 0.3, wind: 0.2 }, rain: { cloud: 0.95, dark: 0.45, rain: 0.6, wind: 0.35 }, storm: { cloud: 1, dark: 0.8, rain: 1, wind: 0.8, bolt: 1 }, fog: { cloud: 0.6, dark: 0.15, fog: 1 } };
+export const SKY = { sunny: ['clear', 0.42], golden: ['clear', 0.715], sunset: ['cloudy', 0.757], night: ['clear', 0.9], overcast: ['overcast', 0.5], rain: ['rain', 0.56], wetnight: ['rain', 0.88], storm: ['storm', 0.6], fog: ['fog', 0.3] };
 if (process.argv[1] && process.argv[1].endsWith('graphics/shots.mjs')) {
   const [what, to, place, skies, which] = process.argv.slice(2), b = await launch(), t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a);
   try {
