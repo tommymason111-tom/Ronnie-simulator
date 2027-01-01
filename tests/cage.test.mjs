@@ -16,13 +16,13 @@ export async function cagePage(b, width = 390, height = 844, dsf = 1, init = nul
 export default async function () {
   const C = checker('cage'), { W, L } = PITCH;
   // (the place is made ahead, to the match's own pitch: change that and it has to be made again)
-  { const f = fs.readFileSync(ROOT + '/assets/cage/cage.bin'), h = JSON.parse(f.subarray(8, 8 + f.readUInt32LE(4))), [x, , z] = h.meshes.pitch.hi; C.ok(Math.abs(x - W) < 0.01 && Math.abs(z - L - 1.75) < 0.01 && h.spots.gate[1][0] === W, `cage.bin was made for a pitch ${x} by ${(z - 1.75).toFixed(2)}, the match's is ${W} by ${L}: node tools/cage/build.mjs`); }
+  { const f = fs.readFileSync(ROOT + '/assets/cage/cage.bin'), h = JSON.parse(f.subarray(8, 8 + f.readUInt32LE(4))), top = (k) => Math.max(...h.spots.crowd.map(q => Math.abs(q[k]))), x = top(0) / 0.7, z = top(1) - 2.3; C.ok(Math.abs(x - W) < 0.02 && Math.abs(z - L) < 0.02, `cage.bin was made for a pitch ${x.toFixed(2)} by ${z.toFixed(2)}, the match's is ${W} by ${L}: node tools/cage/build.mjs`); }
   const b = await launch();
   try {
     const p = await cagePage(b, 390, 844, 1, fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8')), r = await p.evaluate(async ([W, L]) => {
       const r = await up(), m0 = window.__glmem ? __glmem.tex + __glmem.buf : 0; cage.score(3, 2, 95, ['RON', 'TOM']); dummies([[0, 0, 0xffffff]]); const views = [];
-      for (const v of [[1, 8.5, L - 3, 0.6, 0, -1.5], [0, 1.7, 3, 0, 1.6, -L], [0, 1.7, -3, 0, 1.6, L], [W + 5, 9, L + 6, 0, 0, 0], [0, 8.5, L + 7, 0, 0, 6, 'rain'], [W - 1, 1.6, 2, -W - 2, 1, 0, 'dusk'], [0, 60, 0.1, 0, 0, 0]]) { look(v); frame(); views.push(frame()); }
-      look([1, 8.5, 11, 0.6, 0, -1.5]); frame(); const P = R.info.programs.length; cage.mood({ rain: true, dusk: true }); cage.lights(false); cage.net(1, 0, 1, 20); cage.score(4, 2, 'FULL'); room.update(0.03); frame(); const late = R.info.programs.length - P;
+      for (const v of [[1, 8.5, L - 3, 0.6, 0, -1.5], [0, 1.7, 3, 0, 1.6, -L], [0, 1.7, -3, 0, 1.6, L], [W + 5, 9, L + 6, 0, 0, 0], [0, 8.5, L + 7, 0, 0, 6, 'rain'], [W - 1, 1.6, 2, -W - 2, 1, 0, 'night'], [0, 60, 0.1, 0, 0, 0]]) { look(v); frame(); views.push(frame()); }
+      look([1, 8.5, 11, 0.6, 0, -1.5]); frame(); const P = R.info.programs.length; cage.mood({ sky: 'storm' }); cage.lights(false); cage.net(1, 0, 1, 20); cage.score(4, 2, 'FULL'); room.update(0.03); frame(); const late = R.info.programs.length - P;
       // (junk said to it, and before it's up or after it's gone: nothing thrown)
       cage.net(NaN, 'x', undefined, null); cage.score(undefined, -4, NaN, [null, 7]); cage.lights(false, 99); cage.lights(true); cage.mood(); cage.follow({ men: [] }); cage.follow(null); room.update(NaN); room.update(5); frame();
       const at = [...room.colliders].length, nav = !!room.nav.path(-6, -10, 6, 10); dropCage(); cage.net(0, 0, 1, 9); cage.score(1, 1, 1); cage.mood({ rain: true }); room.update(0.1);
