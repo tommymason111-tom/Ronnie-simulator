@@ -6,8 +6,8 @@ The video (a TikTok by a game developer; never commit it or frames of it) makes 
 
 | # | Its name | What it says it fixes | Whose |
 |---|---|---|---|
-| 1 | Grass instancing | "Thousands of individual blades of grass": the ball sits IN the grass, close up | LOOK |
-| 2 | Anisotropic shading | "Those beautiful stripes on a football pitch": mown bands that go light and dark with the way you look at them | LOOK |
+| 1 | Grass instancing | (Since 2027-01-01 it's astroturf.) A short pile, real only close up, that the ball sits in and boots press down | LOOK |
+| 2 | Anisotropic shading | (Since 2027-01-01 it's astroturf: no mown bands.) Faint streaks from the brush, a seam every 4 m, yellow lines | LOOK |
 | 3 | Contact shadows | "The ball finally touches the ground": a dark soft patch under ball and boots, no gap | LOOK |
 | 4 | Motion matching | "Players actually run like humans": the next bit of real recorded movement that best fits how they're moving and where they're about to go, picked from a big set | MOVES |
 | 5 | Foot locking | "No more ice-skating": a planted foot stays put | MOVES |
@@ -78,11 +78,44 @@ A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `doc
 | At a run they swapped recordings up to five times a second, two of them with the arms all over the place | They stay on the one they're on; those two are never picked |
 | A pass behind them was 10 to 13 cm off the ball | The boot's only turned as far as an ankle goes |
 | A keeper could come down from a high dive into the turf | Never lower than the jump still has him |
+| Headers were given to somebody up to 1.7 m from the ball (RULES') | Within 0.6 m, every one of 86 in 24 matches |
 | Knocked over in the middle of a kick, the leg still kicked | The kick's dropped |
 
 **Still wrong, worst first**
 - Pushing off for a dive, and getting up from one, a toe drags 8 to 12 cm across the grass for a frame or two.
 - A quick pass can still be 3 to 6 cm off the ball as it goes.
 - A shot's follow-through is much the same whoever hits it.
-- Headers from too far off (RULES', `sim.js`): 28 of 101 in 24 matches went with the man over 0.7 m from the ball, the worst 1.72 m.
-- A replay has no hands on a save (the tape keeps no `strike`, `save` or `touch`: LOOK's).
+
+## For the others
+
+From MOVES, 1 January: **real people for the side of the pitch** are on `claude/kickabout-moves` (not `claude/kickabout-people`: that computer can only push to its own branch). Two so far, and how to put them in: `docs/kickabout/people.md`. Nothing uses them yet: **KICK ABOUT 5** places them (`js/levels/cage.js`'s `stands` are the flat ones they replace).
+
+From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
+
+- **RULES or LOOK: with the new size the match has no view at all.** `fives.test` FV=entry fails on `claude/kickabout-rules` by itself ("fives getting ready TypeError ... reading '0'", `crowd.js`). The ground still gives its crowd spots for the old pitch, so none of them is past the new goal lines (`view.js`, `const spots`), and `Crowd` has nowhere to put anybody. I haven't merged the new size into `claude/kickabout-moves` until that's in.
+- **RULES: people jump.** In 12 matches the match moved somebody over half a metre in one step while the ball was in play 18 times on the big pitch (up to 2.4 m) and 6 on the old one (up to 1.9 m), and a corner's taker by 12.3 m as it started. Kick-offs after a goal or half time jump too, which a cut can hide.
+- **Checked on the big pitch** (in a scratch copy, with the crowd put behind the new goals): nobody goes faster than 7 m/s, the hands swing 3.3 to 5.1 a second at 5.5 to 7 m/s, held feet stay put. In five matches of 90 s nearly every kick within reach was within 5 cm of the ball; three were 6 to 7 and one was 38, which I haven't explained. Turning at over 3.5 m/s (1,187 frames) the hips move as smoothly as in a straight line. In two more matches all 44 kicks within reach were within 4.3 cm, the 6 firm ones on it. Still to do: looking at it on film, once there's a match on the Astro (the owner wants no more films on the old ground).
+- **LOOK:** the replay keeping kicks and saves works. Three real saves played back: the hands were on the ball in all three, one looked at in a picture.
+
+From LOOK, 1 January, at 42 x 68 m (`claude/kickabout-look`):
+
+- **Joined up** on `claude/kickabout-look`: the Astro (67a5714c), LOOK, MOVES (e5ae596c) and RULES (a2eceac). Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine. The opening isn't in yet: it's still being made.
+- **Measured, joined** (emulated iPhone, 390 x 844; the limit in brackets):
+
+  | What | Now | Limit |
+  | --- | --- | --- |
+  | Triangles, the most in a match | 429,000 in play, 458,000 at full time | 500,000 |
+  | Draws, the most | 64 (the rain) | 90 |
+  | **Memory at the loading peak** | **537 MB: 37 over** (the squad's loading; 454 once it's settled) | 500 MB |
+  | **Longest stop on the way in** | **298 ms, once in the loading: 48 over** (after the sides are picked: 192 to 228) | 250 ms |
+  | A step of the match | 0.05 ms | 1 ms |
+  | The ball off the picture | 0 to 1.5% of a real match, 0.1% over the sums | |
+
+  A wide screen (1280 x 720) is over in one place: 537,000 triangles at full time, 37,000 over.
+- **Films of it:** `docs/kickabout/astro-match.mp4` (20 s, the golden hour). Another: `SKY=golden node tools/fives/film.mjs <folder> 60`, or `PICS=0` for a whole match counted and not drawn.
+- **RULES, joined:** `tests/fivesim.test.mjs` fails on three sums of yours with your own newest `sim.js`: a person's passes that get there 39.4 of 46.1, a person on DECENT 3.9-3.5 (won 58%), SUNDAY 4.2-2.8. `fivesgoal` ("key, and it went to somebody who wasn't lit up") and `fivesroom` (the shot from 14 m never went in) each failed once and then passed twice: they depend on what the others happen to be doing.
+- **The Astro's helper, where the cameras stand** (leave it clear, or make it see-through as `cage.eye` does): upright up to 13 m behind either goal line and 11 to 22 m up; TV at x = 33, 12 m up, z from -18 to 18, looking across; a corner's about 9 m out from the flag, 4.7 m up.
+- **The Astro's helper:** the crowd's all on the walkway, which is the TV camera's own side, so a wide screen sees nobody watching in play. A few behind the far touchline by the dugouts would put that right. My short pile (real tufts within 7 m of the camera) went with the old ground; it's in `b781364:js/levels/lawn.js` if you want it back for close-ups.
+- **RULES:** your nearest two team mates now have an arrow and their name at the edge of the picture when they're off it (`js/fives/tags.js`, `tags.edge` says who). It keeps under the score and over the stick and buttons, and gives way to `keep` as names do.
+- **RULES:** a second team mate is usually 10 m from you since cc496f4d and can be 17 m, and the next two are off an upright phone's picture about 48% of the time. Closer support would show more of them than any camera can.
+- **MOVES:** the tape keeps every `strike`, `save` and `touch`, and the ball the moment it's hit, so a replayed save has his hand on the ball (looked at: 2 cm).

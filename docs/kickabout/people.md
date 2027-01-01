@@ -1,0 +1,31 @@
+# KICK ABOUT: the people at the side (`js/fives/folk.js`)
+
+Made-up people who've come to watch, in place of the flat ones. First two: `gaz` (forties, stocky, stubble, navy puffer, beanie, scarf) and `deb` (thirties, parka with a fur hood, bobble hat, gloves, tea). Film: `people-first.mp4`.
+
+**For whoever makes the movements (KICK ABOUT 5 from here on; MOVES makes faces, bodies and clothes):**
+
+- **Skeleton:** 31 bones, listed at the top of `js/fives/folk.js` (`NAMES`). Every bone's turn is in the person's own space, and no turn at all is the standing shape with the arms 65 degrees down. Joint places differ for each person (`J` in `folk.bin`), so nothing may count on one body's sizes.
+- **There's no file for each movement, and nothing's baked:** it's worked out live. `H` is where a hand goes (on the coat, by the head, on the rail, or at the ball), which way the fingers and palm face, how curled, and the elbow. `ACTS` is a thing they do: a left-hand `H`, a right-hand `H`, how long, how often by itself, and extras (`lean`, `shout`, `grin`, `down`, `back`, `hop`). A new movement is usually one line in each. `reach` bends the arm and keeps it out of the coat; `mind` picks what's next; `pose` does hips, back, neck and head.
+- **Playing one:** `f.say(i, 'point', 3)`, or `f.on('goal', side)` for everybody. Whole-body moves (walking, hugging, a child lifted) have no way in yet: they'd go in `pose`, before the legs and arms are bent to fit.
+- **The only recordings** are the sway of people stood waiting: `tools/fives/people/stance.py <folder of .bvh> <dir>/stance.json`, then `folk.py` packs them into `folk.bin`.
+- **To look and check:** `node tools/fives/people/look.mjs out.jpg point,rail,up gaz front`, and the test `fivesfolk`.
+- **Already made:** everything in `ACTS`: hang, pockets, arms folded, on the rail, rubbing hands, watch, chin, tea, sip, point, shout, yell, clap, hands on head, face in hand, arms up, arms wide, sulk.
+
+**Using them** (KICK ABOUT 5):
+
+```js
+import { Folk } from './folk.js';
+const f = new Folk(); await f.load(step, renderer);      // step(name, fn): each bit of it in a turn of its own, as crowd.js does
+const a = f.add({ who: 'gaz', x: 30.82, z: -2.9, yaw: -Math.PI / 2, rail: 0.42, side: 0, with: 1 });      // x z: cage.spots.walkway.rail
+f.add({ who: 'deb', x: 30.8, z: -2.1, yaw: -Math.PI / 2, rail: 0.41, side: 0, with: a, tea: true }); scene.add(f.group);
+f.update(dt, { ball }, camera);      // every frame
+f.on('goal', side); f.on('near', side); f.on('foul'); f.on('clap');      // side: who it's good for
+f.say(i, 'point', 3);      // one of ACTS, for so many seconds
+```
+
+- `rail`: how far in front of them the rail is (the Astro's is 1.106 m high). Leave it out and they don't lean. `with`: who they've come with (they talk to each other). `dyes`: `{ coat: [[r, g, b], [r, g, b], roughness], scarf: ... }` in light, so the same person twice doesn't match. Up to 24 at once.
+- **Cost:** one draw for everybody, one for the dark patch under them, about 0.1 ms a frame for eight (this machine). About 10,000, 2,900 and 850 triangles each by distance (6.5 m and 17 m for an ordinary lens). Two people: 1 MB to fetch, about 11 MB of picture on the chip and 8 MB kept beside it. **Use a 512 tile for the full dozen** (`folk.py ... 512`), or the picture alone would be over 60 MB.
+- **How they move:** the sway of hips and back is real (CMU's recordings of people waiting for a bus, `stance.py`); feet are held still and only step or stamp; hands go to places on their own coat, measured all round, so they fit any body; eyes, then head, then shoulders follow the ball. Each has their own clock and likes.
+- **Making one:** a dozen lines in `tools/fives/people/watchers.py`, then `watch.py <id> <dir>` (about a minute, needs numpy, scipy, Pillow and Blender's `bpy`, and MakeHuman's CC0 data: `MH`, `MHX`), `stance.py <bvh> <dir>/stance.json` once, and `folk.py <dir> assets/fives/folk <tile> <ids>`. To look: `tools/fives/people/look.mjs` (a sheet of what their hands do), `tools/fives/folk.mjs` (the film). Test: `fivesfolk`.
+
+**Still to do:** the other ten or more (older, younger, children with a grown-up, the manager, the coach, subs, steward, pushchair), filming on a phone, the pie, hugging and lifting a child, going from one foot-place to another by walking.

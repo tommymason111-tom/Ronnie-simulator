@@ -81,7 +81,7 @@ Looked at one by one when it was FIVE a side (2026-12-24, live from 2.31.499; *n
 | `js/fives/cup.js` | The Ronnie Cup's bracket and results | A |
 | `js/levels/cage.js` | The place | B |
 | `js/fives/view.js` | Everybody and the ball drawn from the match's state: running, kicking, diving, falling over, celebrations, replays, the cameras | B |
-| `js/fives/chase.js` | Where the camera is in play, only sums: it follows the ball by its speed as well as its place, and goes out behind the goal when play's there (`cage.eye` makes that end see-through). `node tests/lib/fivescam.mjs` measures it; `tests/fivescam.test.mjs` | B |
+| `js/fives/chase.js` | Where the camera is in play, only sums: it follows the ball by its speed as well as its place, tips up after one gone right up, and goes out behind the goal when play's there (`cage.eye` makes that end see-through). `node tests/lib/fivescam.mjs` measures it; `tests/fivescam.test.mjs` | B |
 | `js/fives/hud.js`, `css/fives.css` | Score, clock, buttons, cards, pick screen, full time | B |
 | `js/fives/pad.js` | Controllers (Gamepad API), and which buttons to show | B |
 | `js/fives/index.js` | The mode itself: `start`, `update(dt)`, `dispose`, wired into `js/modes.js` as Boss Fight is (`grep -n "'boss'" js/*.js`) | B |
