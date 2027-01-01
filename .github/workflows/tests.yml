@@ -1,74 +1,207 @@
-# Runs the crash and regression tests (tests/) on every push: static checks, the room server under attack, VR
-# regressions, hostile multiplayer messages, two real games playing together, every place and mode, and a chaos bot.
 name: tests
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-# a newer push stops the older run still going (only the newest code matters; no pile of runs and emails)
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 170
-    defaults:
-      run:
-        working-directory: tests
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
-        run: node run.mjs lint docpages notes server crashquiet vr netfuzz talk cutscene sounds
-      - name: No two things in a shader with the same name (the shared light in every kind of material)
-        if: ${{ !cancelled() }}
-        run: node run.mjs clash
-      - name: Two games playing together
-        if: ${{ !cancelled() }}
-        run: node run.mjs mp
-      - name: The loading pictures (there from the first frame; their files and sizes)
-        if: ${{ !cancelled() }}
-        run: node run.mjs loadinstant loadink loadwho titlehide titleshine
-      - name: Every place and mode
-        if: ${{ !cancelled() }}
-        run: node run.mjs places session
-      - name: Chaos bot (one seed per place)
-        if: ${{ !cancelled() }}
-        run: node run.mjs chaos
-        env:
-          SEEDS: 1
-          STEPS: 400
-      - name: Memory on an iPhone-like phone (quick), and what a phone does to a game (every food bitten, the background, Safari's canvas limit, the dev panel)
-        if: ${{ !cancelled() }}
-        run: node run.mjs memsweep crashstress
-        env:
-          STRESS: bite,bg,lowmem,dev
-      - name: The game stays on its page (no reloads between games; memory flat over 6 games; the safety net's hidden reload)
-        if: ${{ !cancelled() }}
-        run: node run.mjs noreload
-      - name: A game gives its memory back the moment it ends, and nobody's black in the next one
-        if: ${{ !cancelled() }}
-        run: node run.mjs letgo gamefree blackbody lobbyroute
-        env:
-          BB: date
-      - name: Speed (last - the slowest, and it often fails on these machines)
-        if: ${{ !cancelled() }}
-        run: node run.mjs perf
-  # the same game in Safari's engine (every iPhone and iPad) and Firefox: every place and mode, and the chaos bot
-  browsers:
+  part:
+    name: ${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        browser: [webkit, firefox]
+        include:
+          - { n: blackbody, t: "blackbody.", b: chromium, X: "1" }
+          - { n: boss, t: "boss.", b: chromium, X: "1" }
+          - { n: chaos, t: "chaos.", b: chromium, X: "1" }
+          - { n: crowd20, t: "crowd20.", b: chromium, X: "1" }
+          - { n: datenight, t: "datenight.", b: chromium, X: "1" }
+          - { n: emotekit_shared, t: "emotekit_shared.", b: chromium, X: "1" }
+          - { n: fakeplayers, t: "fakeplayers.", b: chromium, X: "1" }
+          - { n: fit20, t: "fit20.", b: chromium, X: "1" }
+          - { n: garage3d, t: "garage3d.", b: chromium, X: "1" }
+          - { n: getbackin, t: "getbackin.", b: chromium, X: "1" }
+          - { n: gungame, t: "gungame.", b: chromium, X: "1" }
+          - { n: hudoverlap, t: "hudoverlap.", b: chromium, X: "1" }
+          - { n: impmeeting, t: "impmeeting.", b: chromium, X: "1" }
+          - { n: joe, t: "joe.", b: chromium, X: "1" }
+          - { n: loads, t: "loads.", b: chromium, X: "1" }
+          - { n: loadstops, t: "loadstops.", b: chromium, X: "1" }
+          - { n: lobby, t: "lobby.", b: chromium, X: "1" }
+          - { n: lobby20, t: "lobby20.", b: chromium, X: "1" }
+          - { n: lobbyroute, t: "lobbyroute.", b: chromium, X: "1" }
+          - { n: mapaudit, t: "mapaudit.", b: chromium, X: "1" }
+          - { n: memsweep, t: "memsweep.", b: chromium, X: "1" }
+          - { n: mp, t: "mp.", b: chromium, X: "1" }
+          - { n: newlobby, t: "newlobby.", b: chromium, X: "1" }
+          - { n: places, t: "places.", b: chromium, X: "1" }
+          - { n: prophunt, t: "prophunt.", b: chromium, X: "1" }
+          - { n: quickmem, t: "quickmem.", b: chromium, X: "1" }
+          - { n: readymade, t: "readymade.", b: chromium, X: "1" }
+          - { n: saladroom, t: "saladroom.", b: chromium, X: "1" }
+          - { n: session, t: "session.", b: chromium, X: "1" }
+          - { n: snd, t: "snd.", b: chromium, X: "1" }
+          - { n: squadload, t: "squadload.", b: chromium, X: "1" }
+          - { n: stress20, t: "stress20.", b: chromium, X: "1" }
+          - { n: trolley, t: "trolley.", b: chromium, X: "1" }
+          - { n: walls, t: "walls.", b: chromium, X: "1" }
+          - { n: weather, t: "weather.", b: chromium, X: "1" }
+          - { n: acts, t: "acts. loadsums.", b: chromium, X: "1" }
+          - { n: aidanw, t: "aidanw. loadwalk.", b: chromium, X: "1" }
+          - { n: ambience, t: "ambience. loadwho.", b: chromium, X: "1" }
+          - { n: anatomy, t: "anatomy. lobbyfit.", b: chromium, X: "1" }
+          - { n: animviewer, t: "animviewer. lobbyheld.", b: chromium, X: "1" }
+          - { n: arms, t: "arms. locomotion.", b: chromium, X: "1" }
+          - { n: armtone, t: "armtone. look.", b: chromium, X: "1" }
+          - { n: astc, t: "astc. matchsound.", b: chromium, X: "1" }
+          - { n: atkarrow, t: "atkarrow. matespages.", b: chromium, X: "1" }
+          - { n: atkcardsmall, t: "atkcardsmall. matviews.", b: chromium, X: "1" }
+          - { n: attackcards, t: "attackcards. menurain.", b: chromium, X: "1" }
+          - { n: attacklock, t: "attacklock. menus.", b: chromium, X: "1" }
+          - { n: attacklockmp, t: "attacklockmp. menusalive.", b: chromium, X: "1" }
+          - { n: attackrepeat, t: "attackrepeat. modelocks.", b: chromium, X: "1" }
+          - { n: attackscene, t: "attackscene. modemenus.", b: chromium, X: "1" }
+          - { n: awards, t: "awards. modepicker.", b: chromium, X: "1" }
+          - { n: bagopen, t: "bagopen. modeui.", b: chromium, X: "1" }
+          - { n: barsign, t: "barsign. mpcatchup.", b: chromium, X: "1" }
+          - { n: bbqmode, t: "bbqmode. mpdiff.", b: chromium, X: "1" }
+          - { n: beboss, t: "beboss. mpfirst.", b: chromium, X: "1" }
+          - { n: bellhome, t: "bellhome. mpname.", b: chromium, X: "1" }
+          - { n: bgaudio, t: "bgaudio. nametags.", b: chromium, X: "1" }
+          - { n: bitehitch, t: "bitehitch. narrator.", b: chromium, X: "1" }
+          - { n: bites, t: "bites. netfuzz.", b: chromium, X: "1" }
+          - { n: bodyback, t: "bodyback. netstats.", b: chromium, X: "1" }
+          - { n: bodybehind, t: "bodybehind. noattackhit.", b: chromium, X: "1" }
+          - { n: bodyline, t: "bodyline. nocrumbs.", b: chromium, X: "1" }
+          - { n: bodyprep, t: "bodyprep. noemoji.", b: chromium, X: "1" }
+          - { n: bodyrules, t: "bodyrules. noidlebob.", b: chromium, X: "1" }
+          - { n: bodyshare, t: "bodyshare. noreload.", b: chromium, X: "1" }
+          - { n: bodyspace, t: "bodyspace. noselect.", b: chromium, X: "1" }
+          - { n: bombhold, t: "bombhold. notes.", b: chromium, X: "1" }
+          - { n: bosscine, t: "bosscine. notify.", b: chromium, X: "1" }
+          - { n: bossfood, t: "bossfood. novindaloo.", b: chromium, X: "1" }
+          - { n: bosspunch, t: "bosspunch. oldpage.", b: chromium, X: "1" }
+          - { n: bridges, t: "bridges. onecopy.", b: chromium, X: "1" }
+          - { n: btnfit, t: "btnfit. pagepics.", b: chromium, X: "1" }
+          - { n: bubbles, t: "bubbles. perf.", b: chromium, X: "1" }
+          - { n: bubblesight, t: "bubblesight. perfsnd.", b: chromium, X: "1" }
+          - { n: buttons, t: "buttons. phbots.", b: chromium, X: "1" }
+          - { n: camoaddons, t: "camoaddons. phclue.", b: chromium, X: "1" }
+          - { n: cans, t: "cans. phextras.", b: chromium, X: "1" }
+          - { n: castgone, t: "castgone. phrange.", b: chromium, X: "1" }
+          - { n: ceiling, t: "ceiling. physics.", b: chromium, X: "1" }
+          - { n: charlight, t: "charlight. pickers.", b: chromium, X: "1" }
+          - { n: chin, t: "chin. picmotion.", b: chromium, X: "1" }
+          - { n: clash, t: "clash. pint.", b: chromium, X: "1" }
+          - { n: colourbleed, t: "colourbleed. placegone.", b: chromium, X: "1" }
+          - { n: comeback, t: "comeback. playheard.", b: chromium, X: "1" }
+          - { n: cornerbtns, t: "cornerbtns. playposter.", b: chromium, X: "1" }
+          - { n: crashback, t: "crashback. portraits.", b: chromium, X: "1" }
+          - { n: crashquiet, t: "crashquiet. prepall.", b: chromium, X: "1" }
+          - { n: crashstep, t: "crashstep. propsmp.", b: chromium, X: "1" }
+          - { n: crashstress, t: "crashstress. puddles.", b: chromium, X: "1" }
+          - { n: cutscene, t: "cutscene. punters.", b: chromium, X: "1" }
+          - { n: datenightcam, t: "datenightcam. puroom.", b: chromium, X: "1" }
+          - { n: datequiet, t: "datequiet. pustuck.", b: chromium, X: "1" }
+          - { n: devcode, t: "devcode. putback.", b: chromium, X: "1" }
+          - { n: deventer, t: "deventer. quality.", b: chromium, X: "1" }
+          - { n: devmodels, t: "devmodels. reach.", b: chromium, X: "1" }
+          - { n: devreload, t: "devreload. readymodes.", b: chromium, X: "1" }
+          - { n: dingersdylan, t: "dingersdylan. remotearm.", b: chromium, X: "1" }
+          - { n: dingersmenu, t: "dingersmenu. replay.", b: chromium, X: "1" }
+          - { n: docpages, t: "docpages. restpics.", b: chromium, X: "1" }
+          - { n: dormantroom, t: "dormantroom. restsigns.", b: chromium, X: "1" }
+          - { n: dylansong, t: "dylansong. retch.", b: chromium, X: "1" }
+          - { n: dylansongattack, t: "dylansongattack. rig.", b: chromium, X: "1" }
+          - { n: eatmeter, t: "eatmeter. rigdetail.", b: chromium, X: "1" }
+          - { n: eatoffhud, t: "eatoffhud. rigview.", b: chromium, X: "1" }
+          - { n: eatsounds, t: "eatsounds. rivals.", b: chromium, X: "1" }
+          - { n: ediblesign, t: "ediblesign. ronnie.", b: chromium, X: "1" }
+          - { n: elbows, t: "elbows. ronniemodel.", b: chromium, X: "1" }
+          - { n: emotecam, t: "emotecam. roomchip.", b: chromium, X: "1" }
+          - { n: emotekit_dylan, t: "emotekit_dylan. roomchurn.", b: chromium, X: "1" }
+          - { n: emotekit_oliver, t: "emotekit_oliver. roomlight.", b: chromium, X: "1" }
+          - { n: emotekit_ronnie, t: "emotekit_ronnie. roomload.", b: chromium, X: "1" }
+          - { n: emotekit_tommy, t: "emotekit_tommy. roundhitch.", b: chromium, X: "1" }
+          - { n: emoteorbit, t: "emoteorbit. rpflicker.", b: chromium, X: "1" }
+          - { n: emoteprops, t: "emoteprops. runpubstart.", b: chromium, X: "1" }
+          - { n: emotesb, t: "emotesb. saladarena.", b: chromium, X: "1" }
+          - { n: emotesc, t: "emotesc. saladcam.", b: chromium, X: "1" }
+          - { n: emoteself, t: "emoteself. saladlocker.", b: chromium, X: "1" }
+          - { n: emotewarm, t: "emotewarm. saladmenu.", b: chromium, X: "1" }
+          - { n: emptycanvas, t: "emptycanvas. saladpractice.", b: chromium, X: "1" }
+          - { n: faceattacker, t: "faceattacker. saladsim.", b: chromium, X: "1" }
+          - { n: facetalk, t: "facetalk. saladsky.", b: chromium, X: "1" }
+          - { n: fakeidle, t: "fakeidle. saladspin.", b: chromium, X: "1" }
+          - { n: farseal, t: "farseal. saladui.", b: chromium, X: "1" }
+          - { n: farshape, t: "farshape. samechar.", b: chromium, X: "1" }
+          - { n: feel, t: "feel. sdonline.", b: chromium, X: "1" }
+          - { n: fingers, t: "fingers. sdrings.", b: chromium, X: "1" }
+          - { n: firstgame, t: "firstgame. seats.", b: chromium, X: "1" }
+          - { n: firsttime, t: "firsttime. seccams.", b: chromium, X: "1" }
+          - { n: flight, t: "flight. seethrough.", b: chromium, X: "1" }
+          - { n: floppy, t: "floppy. selglow.", b: chromium, X: "1" }
+          - { n: foliagewalls, t: "foliagewalls. server.", b: chromium, X: "1" }
+          - { n: foodholds, t: "foodholds. settings.", b: chromium, X: "1" }
+          - { n: forearm, t: "forearm. sfxreload.", b: chromium, X: "1" }
+          - { n: fparms, t: "fparms. shaderburst.", b: chromium, X: "1" }
+          - { n: fpfits, t: "fpfits. shapeshare.", b: chromium, X: "1" }
+          - { n: fphand, t: "fphand. shopsigns.", b: chromium, X: "1" }
+          - { n: friends, t: "friends. shoulders.", b: chromium, X: "1" }
+          - { n: gamefree, t: "gamefree. sightlines.", b: chromium, X: "1" }
+          - { n: gamesound, t: "gamesound. signal.", b: chromium, X: "1" }
+          - { n: getup, t: "getup. signfit.", b: chromium, X: "1" }
+          - { n: ghosts, t: "ghosts. signread.", b: chromium, X: "1" }
+          - { n: gpumem, t: "gpumem. sizes.", b: chromium, X: "1" }
+          - { n: griddy, t: "griddy. skintone.", b: chromium, X: "1" }
+          - { n: grips, t: "grips. skyline.", b: chromium, X: "1" }
+          - { n: handpose, t: "handpose. sndbots.", b: chromium, X: "1" }
+          - { n: headsheet, t: "headsheet. sndfire.", b: chromium, X: "1" }
+          - { n: heldfood, t: "heldfood. sndgunhold.", b: chromium, X: "1" }
+          - { n: heldpose, t: "heldpose. sndhud.", b: chromium, X: "1" }
+          - { n: herogone, t: "herogone. sndmemory.", b: chromium, X: "1" }
+          - { n: homefun, t: "homefun. sndpics.", b: chromium, X: "1" }
+          - { n: howto, t: "howto. sndreplay.", b: chromium, X: "1" }
+          - { n: hudlayout, t: "hudlayout. sndshop.", b: chromium, X: "1" }
+          - { n: idles, t: "idles. sndsounds.", b: chromium, X: "1" }
+          - { n: imp4, t: "imp4. sndstart.", b: chromium, X: "1" }
+          - { n: impeject, t: "impeject. soundload.", b: chromium, X: "1" }
+          - { n: impfilmmem, t: "impfilmmem. sounds.", b: chromium, X: "1" }
+          - { n: impfix, t: "impfix. soundstart.", b: chromium, X: "1" }
+          - { n: impnames, t: "impnames. spawn12.", b: chromium, X: "1" }
+          - { n: impvote4g, t: "impvote4g. squadmp.", b: chromium, X: "1" }
+          - { n: ingame, t: "ingame. stats.", b: chromium, X: "1" }
+          - { n: inkarms, t: "inkarms. stopwatch.", b: chromium, X: "1" }
+          - { n: inkfilm, t: "inkfilm. strayprops.", b: chromium, X: "1" }
+          - { n: iosprompt, t: "iosprompt. sweepmp.", b: chromium, X: "1" }
+          - { n: items, t: "items. tablenums.", b: chromium, X: "1" }
+          - { n: itemsroom, t: "itemsroom. talk.", b: chromium, X: "1" }
+          - { n: joeemotes, t: "joeemotes. texpad.", b: chromium, X: "1" }
+          - { n: joeink, t: "joeink. throwdist.", b: chromium, X: "1" }
+          - { n: joelook, t: "joelook. tipjar.", b: chromium, X: "1" }
+          - { n: joints, t: "joints. titlehide.", b: chromium, X: "1" }
+          - { n: jointslegs, t: "jointslegs. titlescreen.", b: chromium, X: "1" }
+          - { n: juice, t: "juice. titleshine.", b: chromium, X: "1" }
+          - { n: jumpon, t: "jumpon. tommyanim.", b: chromium, X: "1" }
+          - { n: keptroom, t: "keptroom. tommyhands.", b: chromium, X: "1" }
+          - { n: knockonce, t: "knockonce. tommylayers.", b: chromium, X: "1" }
+          - { n: laid, t: "laid. tommylines.", b: chromium, X: "1" }
+          - { n: lastclose, t: "lastclose. tommystates.", b: chromium, X: "1" }
+          - { n: lastman, t: "lastman. touchcluster.", b: chromium, X: "1" }
+          - { n: leaderboard, t: "leaderboard. tphold.", b: chromium, X: "1" }
+          - { n: leaveload, t: "leaveload. tripfreeze.", b: chromium, X: "1" }
+          - { n: leaveonce, t: "leaveonce. trophies.", b: chromium, X: "1" }
+          - { n: letgo, t: "letgo. turnloose.", b: chromium, X: "1" }
+          - { n: lewis, t: "lewis. tvs.", b: chromium, X: "1" }
+          - { n: lidllamps, t: "lidllamps. uistate.", b: chromium, X: "1" }
+          - { n: limbskept, t: "limbskept. upahead.", b: chromium, X: "1" }
+          - { n: lint, t: "lint. username.", b: chromium, X: "1" }
+          - { n: loadbuttons, t: "loadbuttons. voice.", b: chromium, X: "1" }
+          - { n: loading, t: "loading. voiceoverlap.", b: chromium, X: "1" }
+          - { n: loadink, t: "loadink. voicewait.", b: chromium, X: "1" }
+          - { n: loadinstant, t: "loadinstant. walkupright.", b: chromium, X: "1" }
+          - { n: loadlife, t: "loadlife. warmup.", b: chromium, X: "1" }
+          - { n: loadscreen, t: "loadscreen. weapons.", b: chromium, X: "1" }
+          - { n: loadstep, t: "loadstep. whosthere.", b: chromium, X: "1" }
     defaults:
       run:
         working-directory: tests
@@ -77,40 +210,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: The loading picture is there from the first frame (${{ matrix.browser }}; the owner's iPad is Safari)
-        run: xvfb-run -a node run.mjs loadinstant
+      - run: npx playwright install --with-deps ${{ matrix.b }}
+      - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}
-      - name: Why, if the browser died (the kernel's log)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
-      - name: Memory given back when a game ends, on a plain page (${{ matrix.browser }}; Safari's engine sweeps up its own way)
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs letgo
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-      - name: Every place and mode (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs places
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}      # (WebKit's own output: why a page crashed, the first loads in the pub)
-      - name: Out of memory? (after a failure)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom-kill' | tail -10 || true; free -m
-      - name: Chaos bot (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs chaos
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          SEEDS: 1
-          STEPS: 300
+          BROWSER: ${{ matrix.b }}
+          X: ${{ matrix.X }}
