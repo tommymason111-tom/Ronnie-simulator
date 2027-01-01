@@ -10,6 +10,7 @@
 //   handOn(em, H, S, sx, palm, wrist)   the hand again, once the arm's been put somewhere else (common.js reach)
 //   turned(H, S, along, back, k)        that hand k of the way to facing so;   onHip(em, H, S, sx, k, bob): it on his hip, the elbow out
 //   put(em, S, at, tip, k, pole, bob)   common.js reach with the elbow sent any way at all: pole, a direction in his own frame (to his left, up, ahead)
+//   spun(em, s, a), spunHand(H, S, a)   an emote that turns all of him round by a (out.spin, times its weight): his hips' way from his feet turned with him, and a hand's (body and arm before it)
 //   hop(F, t, t0, t1, h)       both feet off the floor between t0 and t1, h metres
 import * as THREE from 'three';
 import { DEG, ss, turnBy } from './act.js';
@@ -64,3 +65,5 @@ export function put(em, S, at, tip = 0, k = 1, pole = [0, -1, 0], bob = 0) {
     _e.copy(_s).addScaledVector(_d, a).addScaledVector(_w, Math.sqrt(max(0, L1 * L1 - a * a))); _w.copy(_s).addScaledVector(_d, D); if (!r.girdle || !r.shoulderMoved(S, C.p, C.q, _s, _e)) break; }      // (the shoulder goes with the arm: common.js reach)
   _w.sub(_e).applyAxisAngle(Y, -r.yaw); _e.sub(_s).applyAxisAngle(Y, -r.yaw); _u0.copy(U); _l0.copy(L); r.aim('uArm' + S, _e.x, _e.y, _e.z); r.aim('lArm' + S, _w.x, _w.y, _w.z); if (k < 0.999) { U.copy(_u0.slerp(U, k)); L.copy(_l0.slerp(L, k)); }
 }
+export function spun(em, s, a) { if (em.warm || !a) return; const r = em.c.rag, f = r.legIK ? 1.25 : 1, x = r.swayX / f, z = r.shiftZ, c = cos(a), n = sin(a); r.swayX = s.mySway = (x * c + z * n) * f; r.shiftZ = s.myShift = z * c - x * n; }
+export function spunHand(H, S, a) { if (!a) return; const c = cos(a), n = sin(a); for (const v of [H.along[S], H.back[S]]) { const x = v[0], z = v[2]; v[0] = x * c + z * n; v[2] = z * c - x * n; } }
