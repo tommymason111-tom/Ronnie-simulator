@@ -368,7 +368,7 @@ export function slip(em, t, kitRag) {
 
   // the kit on: shirt, shorts, the armband; red socks painted up to the shorts
   const kin = ramp(t, 0, 0.3);
-  for (const [k, spec] of [['lfc_shirt', shirtSpec], ['lfc_shorts', shortsSpec], ['lfc_band', bandSpec]]) K.wear(em, K.garment(em, k, spec(r)), kin);
+  for (const [k, spec] of [['lfc_shirt', shirtSpec], ['lfc_shorts', shortsSpec], ['lfc_band', bandSpec]]) K.wear(em, em.prop(k, () => K.garment(em, k, spec(r))), kin);      // (kept as props: made afresh each picture, there were hundreds of them on him by the end)
   // (red from the socks up under the shorts: no jeans showing at the knee, or up the shorts as he sits)
   if (kitRag) { const V = kitPlan(r), bb = r.paintBB; kitRag(em, 0xc8102e, 0.07, bb ? Math.min(0.56, (V.hip - bb.min) / bb.h) : 0.31); }
   // how low he is: sat on the floor from the slip till he gets a foot under him

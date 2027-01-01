@@ -23,7 +23,7 @@ const { ss } = A, { max, min, sin, PI } = Math;
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _f = new THREE.Vector3(), _g = new THREE.Vector3(), _h = new THREE.Vector3(), PZ = [0, 0, 0];
 const FONT = '"Arial Black", "Arial Bold", Arial, sans-serif';
 const lam = (c, o) => K.mat.lam(c, o), phong = (c, o) => K.mat.phong(c, o);
-const mesh = (g, m) => new THREE.Mesh(g, m), mixv = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const mesh = (g, m) => new THREE.Mesh(g, m);
 const state = (em, key) => (em.marks[key] || (em.marks[key] = {}));
 // (a point on the front of him (bind pose: x to his left, y up), where it is this frame on that part, and its outward normal)
 function onFront(em, part, x, y, bob, out, n) { const r = em.c.rag, S = K.surface(r, x, y, 0.03 * em.kH); K.onPart(em, part, S.p, bob, out); if (n) n.copy(S.n).applyQuaternion(K.fk(em, part, bob).q); return out; }

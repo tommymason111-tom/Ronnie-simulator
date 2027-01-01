@@ -76,6 +76,12 @@ export function near(em, G, x, y, z, out = new THREE.Vector3()) { const r = em.c
 // a spot on his chest or his head that goes with it (the body's own bind pose, metres on a 1.68m body)
 const _o = new THREE.Vector3(); export const on = (em, G, part, x, y, z, out = new THREE.Vector3()) => K.onPart(em, part, _o.set(x, y, z).multiplyScalar(em.kH), G.bob, out);
 export const onHead = (em, G, x, y, z, out = new THREE.Vector3()) => { const c = em.c.rag.parts.head.def.center; return K.onPart(em, 'head', _o.set(x, y, z).multiplyScalar(em.kH).add(c), G.bob, out); };      // (from the middle of his head)
+// a spot on the front of him, on his clothes (x to his left, y up: metres on a 1.68m body), `off` out from it: with his chest up there, his hips down there, both across his belly.
+// (shapeOf: in the emotes' films it's him in his own clothes (tools/studio/emotes/room.mjs): the body they start from is bare, with nothing at all under its shirt)
+const shapeOf = (r) => r, _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3();
+export function front(em, G, x, y, off = 0, out = new THREE.Vector3()) {
+  const r = em.c.rag, k = em.kH, z = K.surface(shapeOf(r), x * k, y * k, 0.03).p.z + off * k, w = ramp(y, 0.92, 1.16); _s1.set(x * k, y * k, z); K.onPart(em, 'chest', _s1, G.bob, _s2); K.onPart(em, 'pelvis', _s1, G.bob, out); return out.lerp(_s2, w);
+}
 // a leg off the floor, by its own angles (degrees): the thigh this far forward, the knee this far bent, out to his side, the toes pointed; k of the way from where the foot was
 export function swing(em, G, S, k, fwd, bend, out = 0, toes = 40) {
   if (k <= 0) return; const F = G.feet[S], L = G.s.G.leg[S], P = em.c.rag.pose, pa = em.c.rag.parts.pelvis.def.a, sx = S === 'L' ? 1 : -1, a = fwd * DEG, b = (fwd - bend) * DEG, o = out * DEG, n = F.kn || (F.kn = new THREE.Vector3());
