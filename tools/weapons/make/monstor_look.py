@@ -12,7 +12,7 @@ BONES = { 'body': {}, 'act': {}, 'latch': dict(at=(-0.0160, 0.0885, 0.0860), on=
     'magbutton': dict(at=(0.0152, 0.0395, -0.0790)), 'boltcatch': dict(at=(-0.0146, 0.0390, -0.0755)), 'turret_top': dict(at=(0, 0.1556, -0.028)), 'turret_side': dict(at=(0.0176, 0.138, -0.028)), 'dimmer': dict(at=(-0.0148, 0.1396, -0.028)), 'loop': dict(at=(-0.0222, 0.0555, 0.0936)), 'stock': {}, 'stocklever': dict(at=(0, 0.0455, 0.1900), on='stock') }
 MARKS = [      # (L: on its left, letters reading towards the back; at: its middle, metres; h: how tall a capital is, mm; cut: how deep, mm; ink: filled with paint)
     dict(on=['lower'], face='L', at=(-0.0142, 0.0352, -0.1235), h=2.6, text='CANVEY ARMS CO.', cut=0.14, ink=0.25),
-    dict(on=['lower'], face='L', at=(-0.0142, 0.0305, -0.1235), h=1.5, text='OYSTERFLEET WORKS  ESSEX', cut=0.10, ink=0.2),
+    dict(on=['lower'], face='L', at=(-0.0142, 0.0305, -0.1235), h=1.9, text='OYSTERFLEET  ESSEX', cut=0.11, ink=0.2),
     dict(on=['lower'], face='L', at=(-0.0142, 0.0247, -0.1220), h=2.0, text='CA-27   CAL 5.56', cut=0.12, ink=0.2),
     dict(on=['lower'], face='L', at=(-0.0142, 0.0200, -0.1220), h=2.0, text='No 004 271', cut=0.12, ink=0.2, font='m'),
     dict(on=['lower'], face='L', at=(-0.0131, 0.0362, -0.0105), h=2.5, text='SAFE', cut=0.12, ink=0.95),
@@ -35,28 +35,33 @@ def rails(c):      # the numbers on the rail: one on every other tooth
     return out
 
 def paint(c, S):
-    p, nh, edge, crev, shade = c.p, c.nh, c.edge, c.crev, c.shade; x, y, z = p.T; common.base(c, S, TABLE)
+    p, nh, edge, crev, shade = c.p, c.nh, c.edge, c.crev, c.shade; x, y, z = p.T
+    edge *= 1 - c.piece('handguard') * (0.16 + 0.55 * c.ss(0.62, 0.35, c.fbm((60, 60, 34), 3, 31))); common.base(c, S, TABLE)      # (the slots' edges: gone where a hand or a wall's had them, still dark elsewhere)
     near = lambda a, r: c.ss(r, r * 0.25, np.linalg.norm(p - np.array(a, np.float32), axis=1))      # (1 at a place, gone r metres away)
     hold = c.noise(90, 5)
     # checkered sides and back to the grip: little pyramids, a plain border round them, worn soft where a palm's been
     a = 0.44; gy, gz = y * math.cos(a) - z * math.sin(a), z * math.cos(a) + y * math.sin(a); G = c.piece('grip'); ang = np.arctan2(x * 1.35, gz - 0.001); inside = c.ss(0.0, 0.0012, np.minimum(np.minimum(0.012 - gy, gy + 0.060), 0.0102 - np.abs(np.abs(gz - 0.0015) * 0 + 0)) ) * c.ss(0.006, 0.0072, np.abs(x)) * c.ss(-0.0125, -0.0113, gz)
     back = c.ss(0.0, 0.0012, np.minimum(0.016 - gy, gy + 0.060)) * c.ss(0.0155, 0.0165, gz); front = c.ss(0.0, 0.0012, np.minimum(0.004 - gy, gy + 0.058)) * c.ss(-0.0142, -0.0150, gz)
     f = 1 / (1.5 * mm); tri = lambda v: 1 - 2 * np.abs(v - np.floor(v) - 0.5); q = np.where(np.abs(nh[:, 0]) > 0.62, gz, x * 1.0); pyr = np.minimum(tri((gy + q) * f * 0.72), tri((gy - q) * f * 0.72)); ck = G * np.clip(inside * (np.abs(nh[:, 0]) > 0.45) + back, 0, 1); palm = near((0.012, -0.005, 0.012), 0.05) * 0.5 + near((-0.012, -0.01, 0.0), 0.05) * 0.5
-    S.hgt += ck * (pyr * 0.42 - 0.30) * mm * (1 - 0.35 * palm); S.col *= (1 - ck * (1 - pyr) * 0.28)[:, None]; rib = G * front * (0.5 + 0.5 * np.cos(gy / (2.6 * mm) * 2 * math.pi)); S.hgt += rib * 0.35 * mm; S.rough -= palm * ck * 0.12
+    S.hgt += ck * (pyr * 0.42 - 0.30) * mm * (1 - 0.35 * palm); S.col *= (1 - ck * (1 - pyr) * 0.28)[:, None]; rib = G * front * (0.5 + 0.5 * np.cos(gy / (2.6 * mm) * 2 * math.pi)); S.hgt += rib * 0.35 * mm; S.rough += G * 0.10 - palm * ck * 0.06
     common.seam(c, S, G | c.piece('stock', 'stocklever'), np.abs(x), (np.abs(nh[:, 0]) < 0.5)); common.seam(c, S, c.piece('mag'), np.abs(x), (np.abs(nh[:, 0]) < 0.5))
     # the magazine has been in and out of the well: long rubs down its sides, its top polished
     M = c.piece('mag'); S.rough -= M * c.ss(0.004, 0.03, y) * 0.16; rub = M * c.ss(-0.01, 0.01, y) * c.noise((1400, 14, 1400), 9) ** 3; S.col += (rub * 0.10)[:, None]; S.rough -= rub * 0.12
     # the stock's tube: pale lines along it from the stock sliding in and out; the side and heel of the stock, scuffed from being put down; the grip, darker where it's held
     K = c.piece('stocktube'); ln = c.ss(0.62, 0.86, c.noise((1500, 1500, 9), 14)) * c.ss(0.10, 0.13, z); S.col += (K * ln * 0.10)[:, None]; S.rough -= K * ln * 0.10; S.worn = np.maximum(S.worn, K * ln * 0.45)
     B = c.piece('stock', 'pad', 'magfoot'); sc = B * c.ss(0.5, 0.9, c.fbm((500, 1500, 900), 3, 15)) * (c.ss(0.25, 0.28, z) * 0.6 + c.ss(0.0, -0.03, y) * 0.6 + c.ss(0.0195, 0.0212, np.abs(x)) * 0.8); S.col += (sc * 0.045)[:, None]; S.rough += sc * 0.12
-    gr = G * np.clip(palm * 1.4, 0, 1) * (0.5 + 0.5 * c.fbm(190, 3, 16)); S.col *= (1 - gr * 0.38)[:, None]; S.rough -= gr * 0.10
+    gr = G * np.clip(palm * 1.4, 0, 1) * (0.5 + 0.5 * c.fbm(190, 3, 16)); S.col *= (1 - gr * 0.38)[:, None]; S.rough -= gr * 0.04
     # what's been rubbed bright: the selector's end, the catches, the trigger's face, the edges of the port, the T of the handle, the mag well's mouth
-    for who, k in (('selector', 0.55), ('magbutton', 0.5), ('boltcatch', 0.5), ('latch', 0.45), ('charging', 0.4), ('mountlever', 0.35), ('assist', 0.35), ('rail_upper', 0.06), ('rail_guard', 0.08), ('handguard', 0.16), ('hider', 0.25)): common.polish(c, S, c.piece(who) * k)
-    common.polish(c, S, c.piece('lower') * (near((0, -0.002, -0.12), 0.055) * c.ss(0.006, 0.0, y)) * 0.55); common.polish(c, S, c.piece('upper') * near((0.017, 0.064, -0.084), 0.032) * 0.5); common.polish(c, S, c.piece('guard') * near((0, 0.006, -0.05), 0.03) * 0.35)
+    for who, k in (('selector', 0.55), ('magbutton', 0.5), ('boltcatch', 0.5), ('latch', 0.45), ('charging', 0.4), ('mountlever', 0.35), ('assist', 0.35), ('rail_upper', 0.06), ('rail_guard', 0.08), ('handguard', 0.05), ('hider', 0.10), ('loop', 0.2)): common.polish(c, S, c.piece(who) * k)
+    common.polish(c, S, c.piece('lower') * (near((0, -0.002, -0.12), 0.055) * c.ss(0.006, 0.0, y)) * 0.55); common.polish(c, S, c.piece('upper') * near((0.017, 0.064, -0.084), 0.032) * 0.5); common.polish(c, S, c.piece('guard') * near((0, 0.006, -0.05), 0.03) * 0.15)
     # the cover, swung open against the side of it for years, leaves its mark
     T = c.piece('trigger'); S.rough -= T * 0.1
+    # the barrel's own grey: turned, a little streaky round it, oil gone brown in the steps; the sling loop's wire dulled by the strap; the flat sides of the body wiped and handled
+    BR = c.piece('barrel', 'gasblock', 'gastube'); S.col *= (1 - BR * (0.16 + 0.20 * c.fbm((120, 120, 700), 3, 32)))[:, None]; S.rough += BR * (c.noise((90, 90, 1500), 34) - 0.5) * 0.16
+    LP = c.piece('loop'); S.col *= (1 - LP * (0.30 + 0.30 * c.fbm(420, 3, 35)))[:, None]; S.rough += LP * (0.10 + 0.14 * c.noise(300, 36))
+    BD = c.piece('upper', 'lower', 'handguard') * (np.abs(nh[:, 0]) > 0.6); wipe = BD * c.ss(0.48, 0.80, c.fbm((300, 120, 34), 4, 37)); S.col += (wipe * 0.016)[:, None] * np.array([1.05, 1.0, 0.90], np.float32); S.rough += wipe * 0.10 - BD * c.ss(0.55, 0.85, c.fbm((60, 60, 26), 3, 38)) * 0.09
     # soot: at the muzzle, its slots, round the port and down behind it; heat on the barrel near the gas block
-    H = c.piece('hider', 'crown'); soot = H * (0.35 + 0.65 * c.ss(-0.520, -0.556, z)) * (0.55 + 0.6 * c.fbm(260, 2, 3)) + c.piece('barrel', 'washer') * c.ss(-0.47, -0.507, z) * 0.35; soot += c.piece('handguard', 'rail_guard') * c.ss(-0.425, -0.445, z) * 0.35 * c.noise(200, 4)
+    H = c.piece('hider', 'crown'); soot = H * (0.62 + 0.38 * c.ss(-0.515, -0.545, z)) * (0.72 + 0.5 * c.fbm((260, 260, 60), 3, 3)) + c.piece('barrel', 'washer') * c.ss(-0.455, -0.507, z) * (0.35 + 0.5 * c.fbm((300, 300, 45), 3, 33)); soot += c.piece('handguard', 'rail_guard') * c.ss(-0.425, -0.445, z) * 0.35 * c.noise(200, 4)
     d = np.sqrt((y - 0.073) ** 2 + np.maximum(0, np.abs(z + 0.070) - 0.022) ** 2); port = c.ss(0.022, 0.004, d) * (x > 0.008) * c.ss(0.25, 0.75, c.fbm((240, 240, 90), 3, 6) + 0.25); soot += port * c.piece('upper', 'lower', 'cover') * 0.55; soot += c.piece('bolt') * (0.25 + 0.5 * c.ss(-0.088, -0.118, z)) * c.noise(420, 8); soot += c.piece('chamber') * 0.6
     # the barrel's been hot: straw, then a blue bloom, behind the gas block and again at the end
     ht = c.piece('barrel') * (near((0, 0.07, -0.455), 0.05) * 0.8 + near((0, 0.07, -0.505), 0.03)) * (0.5 + 0.5 * c.noise(160, 17)); S.col[:] = c.mix(S.col, S.col * np.array([1.35, 1.02, 0.82], np.float32), ht * 0.8)

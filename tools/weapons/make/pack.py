@@ -5,7 +5,10 @@ import sys, os, io, gzip, json, struct; import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import common, importlib
 GUN, OUT, TIER, DST = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]; QC, QN, QM = (int(sys.argv[5]), int(sys.argv[6]), 36) if len(sys.argv) > 6 else (48, 45, 42)
-g = np.load(f'{OUT}/geo{TIER}.npz'); m = np.load(f'{OUT}/maps{TIER}.npz'); L = importlib.import_module(GUN + '_look'); META = common.list_of(GUN); SIZE = m['col'].shape[0]
+g = np.load(f'{OUT}/geo{TIER}.npz'); m = np.load(f'{OUT}/maps{TIER}.npz'); L = importlib.import_module(GUN + '_look'); META = common.list_of(GUN); m = dict(m); SIZE = m['col'].shape[0]
+if TIER and SIZE > 512:      # (everybody else's: worked out finer than it's kept, and averaged down, or a groove thinner than its dots comes out as specks)
+    k = SIZE // 512; av = lambda a: a.reshape(512, k, 512, k, -1).mean((1, 3)).reshape((512, 512) + a.shape[2:]); m['col'] = np.round(255 * av((m['col'].astype(np.float32) / 255) ** 2.2) ** (1 / 2.2)).astype(np.uint8); SIZE = 512
+    for c in ('nx', 'ny', 'rough', 'ao', 'metal'): m[c] = np.round(av(m[c].astype(np.float32))).astype(np.uint8)
 kind = {k: v[0] for k, v in L.TABLE.items()}; DET = {'anodised': 3, 'satin': 3, 'phosphate': 3, 'moulded': 1, 'rubber': 1, 'steel': 0, 'brass': 0, 'copper': 0, 'coated': 0, 'blued': 2, 'wood': 4, 'paint': 0, 'fabric': 6}
 L.BONES.update({b: {} for b in dict.fromkeys(common.apart_of(GUN).values())}); bones = list(L.BONES); P, N, UV, PI, Q = g['P'], g['N'], g['UV'], g['piece'], g['q']; lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
 EXT = float((hi - lo).max()); PQ, UQ = 16383, 4095

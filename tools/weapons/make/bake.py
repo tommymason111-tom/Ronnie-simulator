@@ -105,7 +105,7 @@ AU = []; AF = []; base = 0
 for o, *_ in low:
     me = o.data; n = len(me.loops); uv = np.zeros(n * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', uv); li = np.zeros(n, np.int32); me.loops.foreach_get('vertex_index', li); uv = uv.reshape(-1, 2).astype(np.float64)
     ids = np.unique(np.concatenate([li[:, None], np.round(uv * 1e5).astype(np.int64)], 1), axis=0, return_inverse=True)[1].reshape(-1); AF.append(ids.reshape(-1, 3) + base); base += ids.max() + 1; AU.append(uv.reshape(-1, 3, 2))
-NU, _ = fit.pack(np.concatenate(AU), fit.islands(np.concatenate(AF)), SIZE, 5 if TIER == 0 else 4, 1024 if TIER == 0 else 512, say, OUT, 0.68 if TIER == 0 else 0.5); c = 0
+NU, _ = fit.pack(np.concatenate(AU), fit.islands(np.concatenate(AF)), SIZE if TIER == 0 else 512, 5 if TIER == 0 else 4, 1024 if TIER == 0 else 512, say, OUT, 0.68 if TIER == 0 else 0.5); c = 0
 for o, *_ in low: n = len(o.data.polygons); o.data.uv_layers[0].data.foreach_set('uv', NU[c:c + n].astype(np.float32).ravel()); c += n
 say('laid out')
 
