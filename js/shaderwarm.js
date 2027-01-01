@@ -121,7 +121,8 @@ async function compileEach(renderer, scene, camera, one) {
 // one pixel behind the loading screen, a few a turn (a phone's chip finishes making a program the first time it draws with it)
 // Only what's in the first view is drawn: drawing the rest too sent ~40 MB of a pub's pictures and shapes to the chip that
 // may never be looked at, at the very moment a phone has least to spare (their programs are built all the same)
-const VIEW_MS = 6000;
+// (2027-01-01: two a turn and up to 14 s. At 6 s and one a turn, 14 to 23 of a pub's were left over on a slow machine and all landed on the first frame, one stop of up to 8.7 s)
+const VIEW_MS = 14000;
 export async function warmFirst(renderer, scene, camera) {
   scene.updateMatrixWorld(); camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const one = oneOfEach(scene, false, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, false, null, one);
@@ -135,7 +136,7 @@ export async function warmFirst(renderer, scene, camera) {
       for (const k of [q ? q.id : m, cast]) if (k && !used.has(k)) { used.add(k); fresh = true; } }
     if (fresh) draw.add(o); }
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
-  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 1, settle: true }; renderer.setSize(4, 4, false);
+  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 2, settle: true }; renderer.setSize(4, 4, false);
   try { await drawInTurns(renderer, scene, camera, Object.assign(o, { every: true, only: draw, until: performance.now() + VIEW_MS })); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size, over: o.over || 0 }; }
   finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !gone(scene, camera)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }

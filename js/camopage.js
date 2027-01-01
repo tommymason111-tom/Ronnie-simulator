@@ -121,24 +121,27 @@ function make() {
   tries++; making = (async () => {
     // (a bit at a time, a frame between: the page opens at once and never stops for long)
     const [THREE, RL, { settled }] = await Promise.all([import('three'), import('./roomlight.js'), import('./drawturns.js')]); await frame();
-    const [{ newGun }, { gunReady }, { lendWeapons }] = await Promise.all([import('./sndkit.js'), import('./gunsahead.js'), import('./weapons/mat.js')]); await frame(); if (!here()) return;
+    const [{ newGun }, { gunReady }, { lendWeapons, holdCamos }] = await Promise.all([import('./sndkit.js'), import('./gunsahead.js'), import('./weapons/mat.js')]); await frame(); if (!here()) return;
     // (wanted back: the people are on show again, a game's starting, or the phone took the graphics away and there'll be another in a moment)
     let t = null; const taken = () => { again = performance.now() + 900; if (T === t) T = null; if (t) t.off(); }, L = (kit.stage && await kit.stage(taken)) || await ours(THREE, RL, settled, taken); if (!L) return; if (!here() || L.over) { L.back(); return; }
-    t = stage(THREE, RL, L, settled, newGun, gunReady, lendWeapons); T = t; mount(); T.gun();
+    t = stage(THREE, RL, L, settled, newGun, gunReady, lendWeapons, holdCamos); T = t; mount(); T.gun();
   })().catch((e) => console.warn('camos: no 3D', e)).then(() => { making = null; again = Math.max(again, performance.now() + 900); });
 }
 // a renderer of the page's own, the lobby not having one: nothing else left for the chip to do first
 async function ours(THREE, { roomLight, onLoan }, settled, taken) {
   const busy = globalThis.RS && globalThis.RS.renderer; await breath(400); if (busy) await settled(busy, 8000); if (!here()) return null;      // (the lobby's going away, maybe, and this page with it)
   const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  R.toneMapping = THREE.ACESFilmicToneMapping; R.setClearColor(0, 0); await frame(); const end = () => { R.dispose(); R.forceContextLoss(); }, env = await roomLight(R, () => !here()); if (!env) { end(); return null; }
+  R.toneMapping = THREE.ACESFilmicToneMapping; R.setClearColor(0, 0); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; await frame(); const end = () => { R.dispose(); R.forceContextLoss(); }, env = await roomLight(R, () => !here()); if (!env) { end(); return null; }
   const lost = (e) => { e.preventDefault(); taken(); }; cv.addEventListener('webglcontextlost', lost); return onLoan(R, env.texture, () => { cv.removeEventListener('webglcontextlost', lost); env.dispose(); end(); });
 }
-function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) {
+function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons, HOLD) {
   const R = L.r, cv = L.cv, LIGHT = 1.12;
-  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 20), stand = new THREE.Group(), lamp = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); sc.add(l); };
-  lamp(0xfff1dc, 2.6, -1.4, 2.4, 2.6); lamp(0xdfe8ff, 1, 2.6, 0.3, 1.6); lamp(0xffd08a, 1.5, 1.4, 1.8, -2.6); sc.add(new THREE.HemisphereLight(0xe8eef6, 0x2c2a52, 0.7), stand);
-  const back = lendWeapons(L.env, 1), geos = new Set(), keep = (o) => o.traverse(m => { if (m.geometry) geos.add(m.geometry); }); let g = null, size = null, w = 0, h = 0, dpr = 0, grow = null, last = 0, pop = 0, turnN = 0, built = false, off = false, hold = false;
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.05, 20), stand = new THREE.Group(), lamp = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); sc.add(l); return l; };
+  // (the key casts, so the slide shades the grip, the sight the top, and a scope the barrel under it)
+  const key = lamp(0xfff1dc, 3.8, -1.7, 3.1, 2.1), kc = key.shadow.camera; key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 2.4; key.shadow.intensity = 0.92;
+  const casts = (o) => { o.updateMatrixWorld(true); o.traverse(m => { const q = m.isMesh && [].concat(m.material)[0]; if (q && !q.transparent) m.castShadow = m.receiveShadow = true; }); }, wide = (v) => { const R0 = v.length() / 2 + 0.02, d = key.position.length(); Object.assign(kc, { left: -R0, right: R0, top: R0, bottom: -R0, near: Math.max(0.1, d - R0), far: d + R0 }); kc.updateProjectionMatrix(); key.shadow.bias = -0.0008; key.shadow.normalBias = R0 * 0.006; };
+  lamp(0xdfe8ff, 1, 2.6, 0.3, 1.6); lamp(0xffd08a, 1.5, 1.4, 1.8, -2.6); sc.add(new THREE.HemisphereLight(0xe8eef6, 0x2c2a52, 0.6), stand);
+  const back = lendWeapons(L.env, 0.62), geos = new Set(), keep = (o) => o.traverse(m => { if (m.geometry) geos.add(m.geometry); }); let g = null, size = null, w = 0, h = 0, dpr = 0, grow = null, last = 0, pop = 0, turnN = 0, built = false, off = false, hold = false;
   const fit = () => { if (!size) return; const d = far3([size.x, size.y, size.z], w / h); cam.position.set(0, d * 0.13, d); cam.lookAt(0, -size.y * 0.04, 0); };
   const live = (n) => T === me && n === turnN && !!root, V = new THREE.Vector3();
   // (each gun's drawn once into a single dot, its shapes and its camo sent, and the chip left to finish: taking a picture off it
@@ -155,11 +158,11 @@ function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) 
   const me = { ok: false, cv,
     rest() { turnN++; hold = false; stand.clear(); if (g) wearCamo(g, null); g = null; },
     // (the tool's, and the tests': every gun in this camo, one after another, each let go of as its picture's taken; then the page's own gun again)
-    async shoot(id) {
-      me.rest(); const n = turnN, out = []; cv.style.visibility = 'hidden'; for (const q of GUN_IDS) { await gunReady(q); if (id !== 'plain') await camoAhead(id, q); if (!live(n)) return null; const o = newGun(q); o.userData.lodLock = 0; if (id !== 'plain') wearCamo(o, id); await o.userData.dressed; if (!live(n)) { wearCamo(o, null); return null; } keep(o); stand.add(o); const p = await snap(o, ...PIC.CELL, n); stand.remove(o); wearCamo(o, null); if (id === 'cheese') camosTidy(); if (!p) return null; out.push(p); }
-      cv.style.visibility = ''; camosTidy([camoKey(id)]); me.gun(); return out; },
+    async shoot(id) { HOLD(4); try {
+      me.rest(); const n = turnN, out = []; cv.style.visibility = 'hidden'; for (const q of GUN_IDS) { await gunReady(q); if (id !== 'plain') await camoAhead(id, q); if (!live(n)) return null; const o = newGun(q); o.userData.lodLock = 0; if (id !== 'plain') wearCamo(o, id); await o.userData.dressed; if (!live(n)) { wearCamo(o, null); return null; } keep(o); casts(o); wide(new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3())); stand.add(o); const p = await snap(o, ...PIC.CELL, n); stand.remove(o); wearCamo(o, null); if (id === 'cheese') camosTidy(); if (!p) return null; out.push(p); }
+      cv.style.visibility = ''; camosTidy([camoKey(id)]); me.gun(); return out; } finally { HOLD(); } },
     // (behind its picture nothing's drawn till it's ready, then the whole of it once, out of sight, and the chip left to finish: shown any sooner, the page stops for all that's still being drawn)
-    async gun() { if (Z) Z.home(true); const id = gun, n = ++turnN; hold = !!$('.gc-still', root); if (hold) cv.style.visibility = 'hidden'; await gunReady(id); if (!live(n)) return; const o = newGun(id); o.userData.lodLock = 0; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); size = b.getSize(new THREE.Vector3()); o.position.sub(c); keep(o);
+    async gun() { if (Z) Z.home(true); const id = gun, n = ++turnN; hold = !!$('.gc-still', root); if (hold) cv.style.visibility = 'hidden'; await gunReady(id); if (!live(n)) return; const o = newGun(id); o.userData.lodLock = 0; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); size = b.getSize(new THREE.Vector3()); o.position.sub(c); keep(o); casts(o); wide(size);
       const first = sel; if (first) await camoAhead(first, id); if (!live(n)) return; if (g) wearCamo(g, null); stand.clear(); stand.add(o); g = o; if (sel === first) wearCamo(g, sel || null); await ready(cam); if (hold && live(n) && cv.parentNode) { await L.room(...dots(cv.parentNode.clientWidth, cv.parentNode.clientHeight)); if (live(n)) { me.frame(performance.now(), true); await settled(R, 8000); } } if (!live(n)) return; hold = false; if (sel !== first) me.camo(); if (Z) Z.home(true); pop = calm || $('.gc-still', root) ? 0 : 1; w = 0; me.ok = true; me.fresh = true; },
     async camo(p = 0) { const o = g, id = sel; if (id) await camoAhead(id, gun); if (T !== me || g !== o || !g || sel !== id) return; wearCamo(g, id || null); camosTidy(id ? [camoKey(id, gun)] : []); pop = p * 0.5; },
     frame(t, now) { const gone = Math.max(0, (t - last) / 1000 || 0), dt = Math.min(0.05, gone), b = cv.parentNode; last = t; if (!g || !b || grow || (hold && !now)) return; const W = b.clientWidth, H = b.clientHeight, [pw, ph] = dots(W, H); if (!pw || !ph) return;
@@ -168,7 +171,7 @@ function stage(THREE, { shadersIn }, L, settled, newGun, gunReady, lendWeapons) 
       if (Z) { Z.step(gone); if (!calm && !Z.held && !Z.vel && Z.idle > 1.6 && Z.k < 1.03) Z.yaw += dt * 0.55; Z.view(cam, W, H); stand.rotation.set(Z.pitch, Z.yaw, 0); const z = Z.k > 1.03; if (z !== me.zm) { me.zm = z; b.parentNode.classList.toggle('zm', z); } }
       pop = Math.max(0, pop - dt * 3.2); const s = 1 - 0.14 * pop * pop; stand.scale.setScalar(s); L.draw(sc, cam, pw, ph, LIGHT); if (me.fresh) { me.fresh = false; cv.style.visibility = ''; still(0); } },
     // (everything of ours off the renderer, and off nobody else's, and it goes back)
-    off() { if (off) return; off = true; turnN++; back(L.letGo.mat, L.letGo.tex); if (g) { if (g.userData.addon) geos.add(g.userData.addon.geometry); stand.clear(); wearCamo(g, null); } for (const q of geos) if (q.hasEventListener('dispose', L.letGo.geo)) L.letGo.geo({ target: q }); stand.clear(); g = null; L.back(); },
+    off() { if (off) return; off = true; turnN++; key.dispose(); back(L.letGo.mat, L.letGo.tex); if (g) { if (g.userData.addon) geos.add(g.userData.addon.geometry); stand.clear(); wearCamo(g, null); } for (const q of geos) if (q.hasEventListener('dispose', L.letGo.geo)) L.letGo.geo({ target: q }); stand.clear(); g = null; L.back(); },
     info: L.info };
   return me;
 }

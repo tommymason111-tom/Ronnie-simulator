@@ -41,7 +41,7 @@ const OUTDOOR = new Set(['pub', 'garden', 'grid', 'shop']);       // places with
 // how dark its rooms go at night (lamps on), how far up the sky is
 const PLACE = {
   pub: { sun: { golden: [-0.94, -0.34] }, south: [-0.4, 0.7], haze: [27, 39.5], skyOwn: 0, inNight: [0.9, 0.85, 0.8], sunDist: 14 },
-  garden: { south: [8, -5], haze: [22, 40], skyOwn: 0.6, inNight: [0.82, 0.76, 0.72], sunDist: 20 },
+  garden: { sun: { sunny: [-0.75, -0.66], golden: [0.8, -0.6], sunset: [0.8, -0.6], night: [-0.45, -0.9], fog: [0.36, -0.93] }, south: [-0.9, -0.35], haze: [22, 40], skyOwn: 0.6, inNight: [0.82, 0.76, 0.72], sunDist: 20 },
   grid: { south: [0.5, 0.5], haze: [30, 39], skyOwn: 0, inNight: [1, 1, 1], sunDist: 12 },
   bedroom: { inNight: [0.5, 0.5, 0.62], sunLo: 0.08 },
   shop: { sun: { golden: [-0.62, 0.78], sunset: [-0.55, 0.84], sunny: [0.45, 0.89] }, south: [0.3, 0.9], haze: [27, 39.5], skyOwn: 0, inNight: [0.95, 0.95, 0.96], sunDist: 14 },      // (its car park and front are real outdoors now, lidlExterior.js)
@@ -80,12 +80,12 @@ const U = {
 const NEUTRAL = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; t.userData.keep = true; return t; })();
 // (what a spot is: under a roof or not, open to the sky, in lamp light. wxN: which way it faces)
 const AT = `
-  vec4 wm = texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.3 - wxBox.xy) * wxBox.zw);
-  float wTop = wm.b * 14.0 - 1.0;                                     // the top of whatever's here (roof, parasol, ground)
-  float wIn = wm.r * step(vWxPos.y, wTop - 0.15);                      // indoors (under the roof)
-  float wOut = 1.0 - wIn;
-  float wSky = wOut * smoothstep(wTop - 0.35, wTop - 0.08, vWxPos.y);  // open to the sky: the rain lands on it
-  float wLamp = wm.g * (1.0 - smoothstep(wm.a * 14.0 - 0.2, wm.a * 14.0 + 2.0, vWxPos.y));      // (lamp light: on what's below the lamps)
+  vec4 wxqMap = texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.3 - wxBox.xy) * wxBox.zw);
+  float wxqTop = wxqMap.b * 14.0 - 1.0;                                     // the top of whatever's here (roof, parasol, ground)
+  float wxqIn = wxqMap.r * step(vWxPos.y, wxqTop - 0.15);                      // indoors (under the roof)
+  float wxqOut = 1.0 - wxqIn;
+  float wxqSky = wxqOut * smoothstep(wxqTop - 0.35, wxqTop - 0.08, vWxPos.y);  // open to the sky: the rain lands on it
+  float wxqLamp = wxqMap.g * (1.0 - smoothstep(wxqMap.a * 14.0 - 0.2, wxqMap.a * 14.0 + 2.0, vWxPos.y));      // (lamp light: on what's below the lamps)
 `;
 const LIT_VS = { pars: `
 #if defined(LAMBERT) || defined(PHONG) || defined(STANDARD) || defined(WX_BASIC)
@@ -133,26 +133,26 @@ float wxFogK = 1.0;
   WX_AT
 #endif
 if (wxA.x > 0.5) {
-  vec3 wk = mix(wxIn.rgb, wxOut.rgb, wOut) + wLamp * wxLamp.rgb * wOut * (0.45 + 0.55 * clamp(wxN.y, 0.0, 1.0));
+  vec3 wxqK = mix(wxIn.rgb, wxOut.rgb, wxqOut) + wxqLamp * wxLamp.rgb * wxqOut * (0.45 + 0.55 * clamp(wxN.y, 0.0, 1.0));
 #ifdef WX_LIT
-  if (wReal) wk = mix(wxIn.rgb, vec3(1.0), wOut);                      // (lit already: sunlight.js)
+  if (wxqReal) wxqK = mix(wxIn.rgb, vec3(1.0), wxqOut);                      // (lit already: sunlight.js)
 #endif
 #ifdef WX_BASIC
-  wk = max(wk, vec3(0.42));                                           // (signs and pictures: still readable at night)
+  wxqK = max(wxqK, vec3(0.42));                                           // (signs and pictures: still readable at night)
 #endif
-  gl_FragColor.rgb *= wk;
-  float wUp = clamp(wxN.y, 0.0, 1.0);
-  float wWet = wxOut.w * wSky;
-  if (wWet > 0.002) {
-    gl_FragColor.rgb *= 1.0 - wWet * (0.1 + 0.2 * wUp);              // wet things are darker
-    if (wUp > 0.8) {                                                  // puddles on the flat
+  gl_FragColor.rgb *= wxqK;
+  float wxqUp = clamp(wxN.y, 0.0, 1.0);
+  float wxqWet = wxOut.w * wxqSky;
+  if (wxqWet > 0.002) {
+    gl_FragColor.rgb *= 1.0 - wxqWet * (0.1 + 0.2 * wxqUp);              // wet things are darker
+    if (wxqUp > 0.8) {                                                  // puddles on the flat
       float n = wxNoise(vWxPos.xz * 0.42) * 0.62 + wxNoise(vWxPos.xz * 1.9 + 3.1) * 0.38;
-      float pud = smoothstep(0.9 - wWet * 0.38, 0.95 - wWet * 0.38, n) * smoothstep(0.8, 0.95, wUp) * step(vWxPos.y, wTop + 0.12);      // (only on top of whatever's there)
+      float pud = smoothstep(0.9 - wxqWet * 0.38, 0.95 - wxqWet * 0.38, n) * smoothstep(0.8, 0.95, wxqUp) * step(vWxPos.y, wxqTop + 0.12);      // (only on top of whatever's there)
       pud *= 1.0 - 0.8 * smoothstep(0.015, 0.08, gl_FragColor.g - max(gl_FragColor.r, gl_FragColor.b));      // (grass soaks it up)
       vec3 V = normalize(cameraPosition - vWxPos);
       float fr = 0.06 + 0.94 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0), fp = 0.3 + 0.7 * fr;      // (the wet road; the puddles, more of a mirror than water is, or you'd never notice them)
       float rip = 0.0;
-      if (wxLamp.w > 0.01) { vec2 q = vWxPos.xz * 2.6; vec2 c = floor(q); vec2 f = fract(q) - 0.5; float h = wxHash(c);
+      if (wxLamp.w > 0.01) { vec2 q = vWxPos.xz * 5.2; vec2 c = floor(q); vec2 f = fract(q) - 0.5; float h = wxHash(c);
         float t = fract(wxA.z * (0.9 + h * 0.6) + h * 7.0); vec2 o = vec2(wxHash(c + 3.7), wxHash(c + 9.2)) - 0.5;
         rip = (1.0 - t) * (1.0 - smoothstep(0.0, 0.06, abs(length(f - o * 0.4) - t * 0.42))) * step(h, wxLamp.w * 0.9 + 0.1); }
       // what's reflected: this sky, or whatever stands in the way of it (the map of heights, walked along four steps: houses, walls, trees, dark with their windows lit at night), the sun or the moon, and the lamps
@@ -163,21 +163,21 @@ if (wxA.x > 0.5) {
       if (wxL.x > 0.5) { for (int i = 0; i < 4; i++) { float d = i == 0 ? 1.2 : i == 1 ? 3.0 : i == 2 ? 6.5 : 12.0; vec4 hm = texture2D(wxMask, (vWxPos.xz + Rf.xz / rl * d - wxBox.xy) * wxBox.zw); float hh = hm.b * 14.0 - 1.0 + hm.r * 5.0; hid = max(hid, smoothstep(0.0, 0.5, hh - vWxPos.y - Rf.y / rl * d)); }
         float warm = step(0.62, wxHash(floor(vWxPos.xz * 0.0 + (vWxPos.xz + Rf.xz * 9.0) * 0.45))) * wxLamp.r; refl = mix(refl, (wxGnd.rgb * 0.16 + vec3(0.5, 0.3, 0.12) * warm * 0.5), hid * 0.85);
 #ifdef WX_LIT
-        refl += wSunC * wSun * pow(max(dot(Rf, normalize((vec4(wSunD, 0.0) * viewMatrix).xyz)), 0.0), 260.0) * 1.5;
+        refl += wxqSunC * wxqSun * pow(max(dot(Rf, normalize((vec4(wxqSunD, 0.0) * viewMatrix).xyz)), 0.0), 260.0) * 1.5;
 #endif
       }
 #endif
-      refl += wLamp * wxLamp.rgb * 0.7;
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.3 + refl * fp, pud * (0.6 + 0.4 * wWet));
-      gl_FragColor.rgb += refl * fr * (1.0 - pud) * wWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
+      refl += wxqLamp * wxLamp.rgb * 0.7;
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.3 + refl * fp, pud * (0.6 + 0.4 * wxqWet));
+      gl_FragColor.rgb += refl * fr * (1.0 - pud) * wxqWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
     }
   }
-  float wSnow = wxIn.w * wSky * smoothstep(0.3, 0.75, wxN.y);
-  if (wSnow > 0.002) { float n2 = wxNoise(vWxPos.xz * 3.0) * 0.5 + wxNoise(vWxPos.xz * 0.7) * 0.5;
-    wSnow *= smoothstep(0.15, 0.45, n2 + wxIn.w * 0.55 - 0.3);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.95, 1.0) * wk, wSnow); }
-  gl_FragColor.rgb += wxA.w * wOut * vec3(0.5, 0.56, 0.72) * (0.3 + 0.7 * wUp);     // lightning
-  wxFogK = mix(1.0, wOut, wxA.y);
+  float wxqSnow = wxIn.w * wxqSky * smoothstep(0.3, 0.75, wxN.y);
+  if (wxqSnow > 0.002) { float n2 = wxNoise(vWxPos.xz * 3.0) * 0.5 + wxNoise(vWxPos.xz * 0.7) * 0.5;
+    wxqSnow *= smoothstep(0.15, 0.45, n2 + wxIn.w * 0.55 - 0.3);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.95, 1.0) * wxqK, wxqSnow); }
+  gl_FragColor.rgb += wxA.w * wxqOut * vec3(0.5, 0.56, 0.72) * (0.3 + 0.7 * wxqUp);     // lightning
+  wxFogK = mix(1.0, wxqOut, wxA.y);
 }
 #endif
 ` };
@@ -188,7 +188,7 @@ if (wxA.x > 0.5) {
   C.fog_pars_vertex = LIT_VS.pars + C.fog_pars_vertex;
   C.fog_vertex = LIT_VS.main + C.fog_vertex;
   /* (the sun's light only where there's a fog, which every place has: the lobby, the hero and the camo page draw with a renderer of their own, where the sun's maps were never made, and nothing at all was drawn) */ C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => '#ifdef USE_FOG\n#define WX_SUN\n' + PARS + '#endif\nfloat wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);' + AT);
-  C.fog_fragment = LIT_FS.main.replace('WX_AT', () => AT) + C.fog_fragment.replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, fogColor, fogFactor * wxFogK )');
+  C.fog_fragment = '#ifdef WX_SUN\n#define WX_FOG min(fogFactor, wxFill.w > 0.01 ? wxFill.w : 1.0)\n#else\n#define WX_FOG fogFactor\n#endif\n' + LIT_FS.main.replace('WX_AT', () => AT) + C.fog_fragment.replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, fogColor, WX_FOG * wxFogK )');
   const L = THREE.ShaderLib;
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) { if (!L[k]) continue; for (const X of [U, UL]) for (const n in X) L[k].uniforms[n] = { value: X[n] }; for (const n in SAMPLERS) L[k].uniforms[n] = { value: SAMPLERS[n] }; L[k].uniforms.wxMask = { value: NEUTRAL }; }
@@ -268,6 +268,7 @@ async function buildMap(renderer, scene, room, outdoor) {
   const pools = [], L = room.kitLights || {}, lw = new Float32Array(RES * RES), ly = new Float32Array(RES * RES);
   for (const h of (L.halos && L.halos.list) || []) if (h[3] >= 0.5) pools.push([h[0], h[1], h[2], 1.4 + h[3] * 2.3, 0.85]);
   for (const [, list] of L.lamps || []) for (const l of list) pools.push([l[0], l[1], l[2], 1.2 + l[3] * 6, 0.2]);
+  for (const w of L.windows || []) if (w.y < 7) { const o = w.y < 3.4 ? 1.3 : 2.4; pools.push([w.x + w.nx * o, w.y + 0.3, w.z + w.nz * o, 1.5 + w.w * 0.7, w.y < 3.4 ? 0.5 : 0.28]); }      // (and the light that falls out of a lit window, on the ground and the hedge in front of it)
   for (const [x, y, z, R0, k] of pools) { if (late()) await breath();
     if (indoors(x, z) || y > 9) continue; const R = R0 * (0.75 + Math.min(1, y / 5) * 0.25);
     const i0 = Math.max(0, Math.floor((x - R - x0) / sx)), i1 = Math.min(RES - 1, Math.ceil((x + R - x0) / sx)), j0 = Math.max(0, Math.floor((z - R - z0) / sz)), j1 = Math.min(RES - 1, Math.ceil((z + R - z0) / sz));
@@ -358,11 +359,12 @@ const P_VS = `attribute vec4 aR; attribute vec3 aC;
       vec2 sw = uMode > 0.5 && uMode < 1.5 ? vec2(sin(uTime * (0.6 + aR.w) + aR.x * 40.0), cos(uTime * (0.5 + aR.z) + aR.z * 30.0)) * 0.35 : vec2(0.0);
       p.xz = uCam.xz + mod(aR.xz * 2.0 * R + uDrift * (0.85 + 0.3 * aR.w) + sw - uCam.xz + R, 2.0 * R) - R;
       if (uMode < 0.5 || uMode > 1.5) {                            // a streak along the way it's falling (hail: short and fat)
-        vec3 dir = normalize(vec3(uWind.x, -1.0, uWind.z));
+        vec3 dir = normalize(vec3(uWind.x + (uMode < 0.5 ? 0.14 : 0.0), -1.0, uWind.z + (uMode < 0.5 ? 0.05 : 0.0)));
         float wd = uWid * (0.7 + 0.6 * aR.z), dist = length(p - cameraPosition), px = dist * 0.0021;      // (never thinner than a pixel: fainter instead)
         vA *= min(1.0, wd / px) * 0.75 + 0.25; wd = max(wd, px);
+        float nr = uMode < 0.5 ? smoothstep(1.0, 8.0, dist) : 1.0; vA *= mix(0.3, 1.0, nr); wd = max(wd * mix(0.35, 1.0, nr), px * 0.6);      // (rain near your eye's short, thin and see-through, not white poles down the whole picture)
         vec3 side = normalize(cross(dir, normalize(p - cameraPosition))) * wd;
-        off = side * (aC.x - 0.5) * 2.0 + dir * uLen * (0.6 + 0.8 * aR.w) * (aC.y - 0.5);
+        off = side * (aC.x - 0.5) * 2.0 + dir * uLen * mix(0.16, 1.0, nr) * (0.6 + 0.8 * aR.w) * (aC.y - 0.5);
       } else {
         float s = uWid * (0.6 + 0.8 * aR.z), px = length(p - cameraPosition) * 0.0022; vA *= min(1.0, s / px) * 0.6 + 0.4; s = max(s, px);
         off = (right * (aC.x - 0.5) + up * (aC.y - 0.5)) * s * 2.0;
@@ -572,7 +574,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   const winGlow = { uK: { value: 0 } };
   { const list = (room.kitLights && room.kitLights.windows) || [];
     if (outdoor && list.length) { const pos = [], col = [], idx = []; let s2 = 77; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
-      for (const w of list) { const ux = -w.nz, uz = w.nx, lit = r2(), c = lit < 0.22 ? [0.12, 0.09, 0.06] : lit < 0.5 ? [0.95, 0.62, 0.3] : lit < 0.8 ? [1.0, 0.76, 0.45] : [0.85, 0.85, 0.75], n = pos.length / 3;
+      for (const w of list) { const ux = -w.nz, uz = w.nx, lit = r2(), c = lit < 0.1 ? [0.12, 0.09, 0.06] : lit < 0.55 ? [0.95, 0.62, 0.3] : lit < 0.8 ? [1.0, 0.76, 0.45] : [0.72, 0.62, 0.46], n = pos.length / 3;
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(w.x + ux * a * w.w / 2, w.y + b * w.h / 2, w.z + uz * a * w.w / 2); const k = b < 0 ? 1 : 0.7; col.push(c[0] * k, c[1] * k, c[2] * k); }
         idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
@@ -626,7 +628,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     setv(UL.wxSkyL, c3(K.sky, K.sky[3] * d + fl), outdoor ? 0.9 : 0); setv(UL.wxGnd, c3(K.gnd, K.gnd[3] * d + fl * 0.5), 3.4 * d);
     if (air) { const q = K.sun[3] * d * (K.soft > 3 ? 0.25 : 1); air.U.uDir.value.copy(lightDir); air.U.uCol.value.setRGB(K.sun[0] * q, K.sun[1] * q, K.sun[2] * q); air.U.uTime.value = S.t; for (const m of air.mesh) m.geometry.setDrawRange(0, q > 0.3 ? Infinity : 0); }
     if (window.__quality && window.__quality.bloom) window.__quality.bloom.threshold = real ? (K.sun[3] > 2 ? 0.82 : 0.74) : 0.6;      // (quality.js's glow: in full sun only what's a light glows, not the road's yellow lines)
-    UL.wxL.w = K.rim * d; UL.wxP.x = clamp01(K.sun[3] * 1.2) * 0.96; UL.wxP.y = dim ? 0.2 : 0.5;
+    UL.wxFill.w = place === 'grid' || K.fog[0] < 20 ? 0 : 0.8; UL.wxL.w = K.rim * d; UL.wxP.x = clamp01(K.sun[3] * 1.2) * 0.96; UL.wxP.y = dim ? 0.2 : 0.5;
     void o;
   }
   // the still things' shadows, for the sky there is: once (the place kept, and the same sun again: not even that)
