@@ -87,7 +87,7 @@ export class Race {
   walls(c) {
     for (let e = -1; e <= 1; e += 2) for (let n = 0; n < 2; n++) { const ox = sin(c.a) * GO.long * e, oz = cos(c.a) * GO.long * e; for (const o of near(c.x + ox, c.z + oz)) { if (!into(o, c.x + ox, c.z + oz, GO.r)) continue; const nx = HIT.x, nz = HIT.z; c.x += nx * HIT.d; c.z += nz * HIT.d; const vn = c.vx * nx + c.vz * nz; if (vn >= 0) continue;
         // (what's left of it goes along the wall, and a glancing one turns you to go along it)
-        const tx = c.vx - vn * nx, tz = c.vz - vn * nz, slow = max(0.55, 1 - 0.035 * -vn); c.vx = tx * slow - vn * nx * 0.12; c.vz = tz * slow - vn * nz * 0.12; const fn = sin(c.a) * nx + cos(c.a) * nz; if (fn < -0.03 && c.gas >= 0 && !c.sp) { const cr = sin(c.a) * nz - cos(c.a) * nx, turn = min(Math.asin(min(1, -fn)), 3.2 * DT), way = fn < -0.75 && abs(c.st) > 0.3 ? -sign(c.st) : cr > 0 ? 1 : -1; c.a = wrap(c.a + way * turn * (e > 0 ? 1 : 0.4)); }
+        const tx = c.vx - vn * nx, tz = c.vz - vn * nz, slow = max(0.55, 1 - 0.035 * -vn); c.vx = tx * slow - vn * nx * 0.12; c.vz = tz * slow - vn * nz * 0.12; const fn = sin(c.a) * nx + cos(c.a) * nz; if (fn < -0.03 && c.gas >= 0 && !c.sp) { const cr = sin(c.a) * nz - cos(c.a) * nx, turn = min(Math.asin(min(1, -fn)), 3.2 * DT), way = fn < -0.75 && abs(c.st) > 0.3 ? -sign(c.st) : cr > 0 ? -1 : 1; c.a = wrap(c.a + way * turn * (e > 0 ? 1 : 0.4)); }
         if (-vn > 1.6 && !c.bump) { c.bump = 0.22; this.ev('wall', { slot: c.slot, v: -vn, x: c.x + ox - nx * GO.r, z: c.z + oz - nz * GO.r }); } } }
   }
   bumps() {

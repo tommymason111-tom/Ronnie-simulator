@@ -112,7 +112,7 @@ function solid(s) { SOLID.push(s); const b = s.b, r = REACH + (s.t === 1 ? b[4] 
   for (let i = max(0, floor((x0 - r - X0) / CELL)); i <= min(NX - 1, floor((x1 + r - X0) / CELL)); i++) for (let j = max(0, floor((z0 - r - Z0) / CELL)); j <= min(NZ - 1, floor((z1 + r - Z0) / CELL)); j++) { const q = j * NX + i; if (CELLS[q] === NONE) CELLS[q] = [s]; else CELLS[q].push(s); } }
 for (const b of BOX) solid({ t: 0, b }); for (const b of [...LINE_, ...RAIL_]) solid({ t: 1, b }); for (const b of POST) solid({ t: 2, b });
 // (what's taller than the camera goes: the shop's own walls and what's stood against them. The shelves, the tills, the barriers and the cars it looks over)
-export const TALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 25, 26, 27, 28, 29, 30].map(i => BOX[i]);
+export const TALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 23, 24, 25, 26, 27, 28, 29, 30].map(i => BOX[i]);
 export const near = (x, z) => { const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); return i < 0 || j < 0 || i >= NX || j >= NZ ? NONE : CELLS[j * NX + i]; };
 // how deep a round thing of this size is into a solid one, and which way is out: into HIT. false: it isn't touching
 export const HIT = { d: 0, x: 0, z: 0 };

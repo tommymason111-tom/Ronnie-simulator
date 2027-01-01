@@ -32,6 +32,7 @@ Three 750 m laps in your own ROCKET LEAGUE car (no trolleys: owner, 2027-01-01, 
 - `js/memory.js` sweeps up any picture that isn't in the scene yet: ours have `userData.keep`. Without it the country came out black now and then.
 
 **Traps**
+- A wall's help (`sim.js`, `way`) has to turn the nose AWAY from the wall: the sign was wrong till 2027-01-01 and everybody crawled through Lidl.
 - `think()` gives back one shared object: copy it. Its third argument is a `LEVELS` entry, not a number.
 - The camera's limits are on its speed's change. Anything new its height or distance hangs off has to be eased as well: raw speed made it drop 4 cm on every hard bump.
 - The shop's shelves have near and far shapes: `build()` sends both before the off, or 150 go up during the race.
