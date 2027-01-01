@@ -17,7 +17,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 const FIST_AT = [0, -0.03, -0.075], PALM = [0, -0.025, -0.07];
 const LR = [['L', 1], ['R', -1]];
 const hash = (a, b = 0, c = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
-const rotX = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * Math.sin(a) + v[2] * Math.cos(a)];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 // a merged part's colours from where each corner is: f(colour, x, y, z)
@@ -347,7 +346,7 @@ function partUV(geo, color, pos, rot, uvf = null) { const g = geo.index ? geo.to
   for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; if (uvf && src) { const o = uvf(src.getX(i), src.getY(i)); uv[i * 2] = o[0]; uv[i * 2 + 1] = o[1]; } else { uv[i * 2] = 0.97; uv[i * 2 + 1] = 0.03; } }
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
-const BAR = { y: 0.176, z: -0.158, grip: 0.5 };      // (on his traps: the chest's frame, per 1.68m; his hands either side)
+const BAR = { y: 0.207, z: -0.119, grip: 0.580 };      // (on his traps: the chest's frame, per 1.68m; his hands either side)
 const barTex = () => K.tex('lw_bar', 512, 512, (g) => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 512);
   // the bar (the top strip, along it): smooth chrome; the knurled grips darker and cross-hatched; the ring marks
@@ -386,6 +385,24 @@ function squat(t) { let q = 0, grind = 0;
     else q = 0; }
   return { q, grind }; }
 const repTop = (j) => LD.reps[j] + LD.down + LD.pause + (j === LD.reps.length - 1 ? LD.upLast : LD.up);
+// HIS HANDS ON THE BAR: each really holds a short length of bar (never drawn), its palm and fingers fitted round it (grips.js), and the arm's put right till that length lies along the real one:
+// palms forward behind it, the fingers over the top, the thumbs under, whatever size of hand. All told in his chest's frame, which the bar rides on, so once it's right it stays right.
+// (a shoulder rolls out only so far (joints.js): with the bar behind his neck and his elbows down his hands have to be wide and lie slantwise on it. These angles were looked for with the limits on:
+// the ones that leave it nearest square in a closed hand, the wrist straight, the elbow below; 13 mm up from the heel of the hand, where his fingertips come round the front of it)
+for (const [S, m] of [['L', '-x'], ['R', '+x']]) C.defineGrip('lwbar' + S, 'wrap', { abs: [0, 0, 0], m1: [m, 'w'], m2: ['-z', '-n'], spread: [0, 0, 2, 4], tilt: -23 });
+const HB_C = [-0.026, 0.034, -0.029], HB_AL = [0.424, 0.897, 0.127], HB_BK = [-0.133, 0.201, -0.971], HB_EL = [0.061, -0.998, -0.670], _hbc = new THREE.Quaternion(), _hb1 = new THREE.Vector3(), _hb2 = new THREE.Vector3(), _hbA = [0, 0, 0], _hbB = [0, 0, 0], HB_P = { L: new THREE.Vector3(), R: new THREE.Vector3() };
+const heldGeo = () => K.geo('lw_barheld', () => { const g = new THREE.CylinderGeometry(0.014, 0.014, 0.16, 20, 1); g.rotateZ(Math.PI / 2); return g; });
+const heldBar = (em, S) => { const h = em.prop('lwHeld' + S, () => K.mesh(heldGeo(), barMat())); h.visible = false; return h; };
+function onBar(em, S, sx, bar, g, bob) {
+  const r = em.c.rag, k = em.kH, st = em._lwHB || (em.onStop(() => { em._lwHB = null; }), em._lwHB = { L: { c: new THREE.Vector3(HB_C[0], HB_C[1], HB_C[2]) }, R: { c: new THREE.Vector3(-HB_C[0], HB_C[1], HB_C[2]) } }), H = st[S], held = heldBar(em, S);
+  // which way his hand lies (his chest's frame): up behind the bar, its back to the back of him
+  _hb1.set(sx * HB_AL[0], HB_AL[1], HB_AL[2]).applyQuaternion(r.pose.chest).toArray(_hbA); _hb1.set(sx * HB_BK[0], HB_BK[1], HB_BK[2]).applyQuaternion(r.pose.chest).toArray(_hbB);
+  const at = HB_P[S].copy(K.onBody(em, 'chest', sx * BAR.grip + H.c.x, BAR.y + H.c.y, BAR.z + H.c.z, _v, bob));
+  K.reach(em, S, at, FIST_AT, _hbA, _hbB, _hb2.set(sx * HB_EL[0], HB_EL[1], HB_EL[2]).applyQuaternion(r.pose.chest).applyAxisAngle(Y, r.yaw), g, bob); turned(HL, S, _hbA, _hbB, g);
+  if (g < 0.2 || em.warm) return; held.scale.setScalar(k); C.hold(em, S, held, 'lwbar' + S, { key: 'lwbar' });
+  if (g > 0.97) C.late(em, () => { bar.updateWorldMatrix(true, false); held.updateWorldMatrix(true, false); _hbc.setFromAxisAngle(Y, r.yaw).multiply(r.pose.chest).invert();
+    _hb1.setFromMatrixPosition(held.matrixWorld); _hb2.copy(_hb1); bar.worldToLocal(_hb2); _hb2.x = sx * BAR.grip; _hb2.y = -0.013; _hb2.z = 0; bar.localToWorld(_hb2).sub(_hb1).applyQuaternion(_hbc).divideScalar(k); H.c.addScaledVector(_hb2, 0.6); if (H.c.length() > 0.12) H.c.setLength(0.12); });
+}
 // THE BEATS: a clap of chalk, a breath, under the bar and up with it, his feet walked out; down, and up, a puff at the top of each, his weight rocked from one foot to the other between them; the
 // last one sticks halfway: his knees shake, he goes over one foot and then the other, and it comes: locked out, his head back. A step to keep his feet under it; then in at you, a hand off the
 // bar and a finger out: leg day, Ron; the other foot; a leg shaken out, and the other (they've gone).
@@ -425,7 +442,7 @@ const LE_L = armKeys([[0.00, ...HANG], [0.2, 50, 20, 80, 10, 0, 0], [0.34, 60, 5
 const KN_L = new THREE.Vector3(), KN_R = new THREE.Vector3(), _lb = [];
 export function legday(em, t) {
   const s = em.kH, D = em.dur || 6.0;
-  const bar = em.prop('lwBar', () => K.mesh(barGeo(), barMat(), 'barbell')), chalk = C.puff(em, 'lwChalk', 9);
+  const bar = em.prop('lwBar', () => K.mesh(barGeo(), barMat(), 'barbell')), chalk = C.puff(em, 'lwChalk', 9); heldBar(em, 'L'); heldBar(em, 'R');
   const { q, grind } = squat(t), brace = ramp(t, 0.55, 0.8) * (1 - ramp(t, 4.2, 4.5)), shake = grind * Math.sin(t * 41), on = ramp(t, 0.3, 0.58) * (1 - ramp(t, D - 0.5, D - 0.26)), onR = on * (1 - bump(t, 4.3, 4.42, 4.92, 5.1));
   // the hips go back (so the bar stays over his feet) as well as down; his feet out to his squat stance, toes turned out, planted; knees out over them
   const s0 = stood(em), F = still(FL4), st = [ss(lin(t, 0.6, 0.74)), ss(lin(t, 0.76, 0.9))], home = [ss(lin(t, 5.52, 5.68)), ss(lin(t, 5.7, 5.84))];
@@ -434,16 +451,16 @@ export function legday(em, t) {
   for (const [S, a] of [['R', 5.02], ['L', 5.36]]) { const u = bump(t, a, a + 0.08, a + 0.16, a + 0.26), f = F[S]; f.up += 0.17 * s * u; f.z += (0.2 + 0.05 * Math.sin((t - a) * 52)) * s * u; f.x += 0.02 * s * u * Math.sin((t - a) * 44); f.th += 0.35 * u; }
   step(F.R, t, 5.3, 5.36, 0, 0, 0); step(F.L, t, 5.62, 5.76, -0.09 * s, -0.02 * s, 0.05 * s); step(F.R, t, 5.76, 5.9, 0.09 * s, -0.16 * s, 0.05 * s);
   F.L.yaw = s0.L.yaw - 0.24 * st[0] * (1 - home[0]); F.R.yaw = s0.R.yaw + 0.24 * st[1] * (1 - home[1]); F.L.knee = KN_L.set(0.12 + 0.42 * q, 0, 1); F.R.knee = KN_R.set(-0.12 - 0.42 * q, 0, 1);
-  const lean = (30 * q - 4 * brace + 0.6 * shake) * A.DEG, B = (tt) => { const b = LE_B(tt); for (let i = 0; i < 13; i++) _lb[i] = b[i]; _lb[1] -= 25 * q; _lb[2] -= 41 * q - 0.4 * shake; _lb[3] += 26 * q; _lb[6] += 30 * q - 4 * brace; _lb[8] += 0.7 * shake; _lb[9] += 8 * q - 7 * brace; return _lb; };
+  const B = (tt) => { const b = LE_B(tt); for (let i = 0; i < 13; i++) _lb[i] = b[i]; _lb[1] -= 25 * q; _lb[2] -= 41 * q - 0.4 * shake; _lb[3] += 26 * q; _lb[6] += 30 * q - 4 * brace; _lb[8] += 0.7 * shake; _lb[9] += 8 * q - 7 * brace; return _lb; };
   const bob = body(em, t, B, F, s0);
+  bar.visible = t < D - 0.1; bar.userData.k = Math.max(0.01, outBack(lin(t, 0.28, 0.5)) * (1 - lin(t, D - 0.4, D - 0.12)));
+  K.wear(em, bar, 'chest', 0, BAR.y, BAR.z, 0, 0, 0.012 * shake);
   // hands: the chalk clap, then up onto the bar: palms forward, wrists under it, elbows down and back
-  const clap = ramp(t, 0.03, 0.15) * (1 - ramp(t, 0.36, 0.5)), apart = 1 - ss(lin(t, 0.05, 0.19)) + ramp(t, 0.34, 0.46), AL = rotX([0, 1, -0.15], lean), BK = rotX([0, 0.1, -1], lean), UP = { L: [0.9, AL[1], AL[2]], R: [-0.9, AL[1], AL[2]] };      // (the hands lean out with the forearms: straight up, the wrists were bent over sideways)
+  const clap = ramp(t, 0.03, 0.15) * (1 - ramp(t, 0.36, 0.5)), apart = 1 - ss(lin(t, 0.05, 0.19)) + ramp(t, 0.34, 0.46);
   arm(em, HL, 'L', 1, LE_L(t)); arm(em, HL, 'R', -1, LE_R(t));
   for (const [S, sx] of LR) { const g = sx > 0 ? on : onR;
     if (clap > 0) { K.reach(em, S, near(em, sx * (0.015 + 0.12 * Math.min(1, apart)), 1.18 + 0.02 * Math.sin(t * 40) * ramp(t, 0.19, 0.22) * (1 - ramp(t, 0.32, 0.36)), 0.27, bob, _v), PALM, [0, 0.45, 1], [sx, 0, 0], K.dirW(em, sx * 0.7, -1, -0.2, _v2), clap, bob); turned(HL, S, [0, 0.45, 1], [sx, 0, 0], clap); }
-    K.reach(em, S, K.onBody(em, 'chest', sx * BAR.grip, BAR.y, BAR.z, _v, bob), FIST_AT, UP[S], BK, K.dirW(em, sx * 0.8, -1, -0.2, _v2), g, bob); turned(HL, S, UP[S], BK, g); A.shape(HL.hand[S], REST, K.GRIP.flat, clap); if (sx < 0) A.shape(HL.hand.R, HL.hand.R, POINT, bump(t, 4.34, 4.44, 4.9, 5.04)); A.shape(HL.hand[S], HL.hand[S], K.GRIP.pole, g); }
-  bar.visible = t < D - 0.1; bar.userData.k = Math.max(0.01, outBack(lin(t, 0.28, 0.5)) * (1 - lin(t, D - 0.4, D - 0.12)));
-  K.wear(em, bar, 'chest', 0, BAR.y, BAR.z, 0, 0, 0.012 * shake);
+    A.shape(HL.hand[S], REST, K.GRIP.flat, clap); if (sx < 0) A.shape(HL.hand.R, HL.hand.R, POINT, bump(t, 4.34, 4.44, 4.9, 5.04)); A.shape(HL.hand[S], HL.hand[S], K.GRIP.pole, g); if (g > 0) onBar(em, S, sx, bar, g, bob); }
   C.puffAt(chalk, near(em, 0, 1.18, 0.29, bob, _v3), 0.32 * s, lin(t, 0.19, 0.8));
   // the face: braced; breathing out at the top of each rep as he counts; the last one a grimace (and a grunt)
   const tops = LD.reps.map((_, j) => repTop(j));
