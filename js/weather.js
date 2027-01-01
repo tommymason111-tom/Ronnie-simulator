@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
 import { late, breath } from './breath.js';
 import { drawInTurns, readBack } from './drawturns.js';
-import { UL, PARS, SAMPLERS, patchLight, castersOf, drawSun, drawPeople, makeAO } from './sunlight.js';
+import { UL, PARS, SAMPLERS, patchLight, castersOf, drawSun, drawPeople, makeAO, makeAir } from './sunlight.js';
 import { SKIES, SKY as NEXT_SKY, rollSky, skyOf } from './skyroll.js';
 
 // ---------------------------------------------------------------- the kinds of weather
@@ -155,8 +155,18 @@ if (wxA.x > 0.5) {
       if (wxLamp.w > 0.01) { vec2 q = vWxPos.xz * 2.6; vec2 c = floor(q); vec2 f = fract(q) - 0.5; float h = wxHash(c);
         float t = fract(wxA.z * (0.9 + h * 0.6) + h * 7.0); vec2 o = vec2(wxHash(c + 3.7), wxHash(c + 9.2)) - 0.5;
         rip = (1.0 - t) * (1.0 - smoothstep(0.0, 0.06, abs(length(f - o * 0.4) - t * 0.42))) * step(h, wxLamp.w * 0.9 + 0.1); }
-      vec3 refl = wxSky.rgb * (0.75 + rip * 0.55) + wLamp * wxLamp.rgb * 0.7;
+      // what's reflected: this sky, or whatever stands in the way of it (the map of heights, walked along four steps: houses, walls, trees, dark with their windows lit at night), the sun or the moon, and the lamps
+      vec2 wob = (vec2(wxNoise(vWxPos.xz * 5.0 + wxA.z * 0.6), wxNoise(vWxPos.zx * 5.0 - wxA.z * 0.5)) - 0.5) * (0.05 + rip * 0.25); vec3 Rf = normalize(vec3(-V.x + wob.x, V.y, -V.z + wob.y));
+      vec3 refl = wxSky.rgb * (0.75 + rip * 0.55); float hid = 0.0, rl = length(Rf.xz) + 1e-3;
+      if (wxL.x > 0.5) { for (int i = 0; i < 4; i++) { float d = i == 0 ? 1.2 : i == 1 ? 3.0 : i == 2 ? 6.5 : 12.0; vec4 hm = texture2D(wxMask, (vWxPos.xz + Rf.xz / rl * d - wxBox.xy) * wxBox.zw); float hh = hm.b * 14.0 - 1.0 + hm.r * 5.0; hid = max(hid, smoothstep(0.0, 0.5, hh - vWxPos.y - Rf.y / rl * d)); }
+        float warm = step(0.62, wxHash(floor(vWxPos.xz * 0.0 + (vWxPos.xz + Rf.xz * 9.0) * 0.45))) * wxLamp.r; refl = mix(refl, (wxGnd.rgb * 0.16 + vec3(0.5, 0.3, 0.12) * warm * 0.5), hid * 0.85);
+#ifdef WX_LIT
+        refl += wSunC * wSun * pow(max(dot(Rf, normalize((vec4(wSunD, 0.0) * viewMatrix).xyz)), 0.0), 260.0) * 1.5;
+#endif
+      }
+      refl += wLamp * wxLamp.rgb * 0.7;
       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + refl * fr, pud * (0.55 + 0.45 * wWet));
+      gl_FragColor.rgb += refl * fr * (1.0 - pud) * wWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
     }
   }
   float wSnow = wxIn.w * wSky * smoothstep(0.3, 0.75, wxN.y);
@@ -568,6 +578,8 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
         fragmentShader: 'uniform float uK; varying vec3 vC; void main() { gl_FragColor = vec4(vC * uK, 1.0); }' }));
       m.name = 'weather lit windows'; m.renderOrder = 2; scene.add(m); } }
 
+  const air = real ? makeAir(scene, [...((room.kitLights && room.kitLights.windows) || []).filter(w => w.y < 3.4), ...(room.sunWindows || [])]) : null; if (air) for (const o of scene.children) if (/^conservatory sun/.test(o.name)) o.visible = false;      // (the drawn ones the real sun's replaced)
+
   // -- windows with a painted view
   const WU = { uCloudCol: { value: new THREE.Color() }, uFogCol: { value: new THREE.Color() }, uDusk: { value: new THREE.Color(1, 1, 1) }, uNightK: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uSnow: { value: 0 }, uFog: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uDark: { value: 0 }, uOut: { value: 1 } };
   { const done = new Map();
@@ -608,6 +620,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
       const f = sun0.I * (outdoor ? 1 : 1) * (1 - 0.35 * (K.lamp || 0)) * d; setv(UL.wxFill, v3(sun0.col.r * f, sun0.col.g * f, sun0.col.b * f)); tmpV.copy(sun0.pos).sub(sun0.tgt).normalize(); UL.wxFd.x = tmpV.x; UL.wxFd.y = tmpV.y; UL.wxFd.z = tmpV.z;
       sun.position.copy(sun0.tgt).addScaledVector(lightDir, PL.sunDist || 15); sun.intensity = K.sun[3] * d; sun.color.setRGB(K.sun[0], K.sun[1], K.sun[2]); }
     setv(UL.wxSkyL, c3(K.sky, K.sky[3] * d + fl), outdoor ? 0.9 : 0); setv(UL.wxGnd, c3(K.gnd, K.gnd[3] * d + fl * 0.5), 3.4 * d);
+    if (air) { const q = K.sun[3] * d * (K.soft > 3 ? 0.25 : 1); air.U.uDir.value.copy(lightDir); air.U.uCol.value.setRGB(K.sun[0] * q, K.sun[1] * q, K.sun[2] * q); air.U.uTime.value = S.t; for (const m of air.mesh) m.geometry.setDrawRange(0, q > 0.3 ? Infinity : 0); }
     UL.wxL.w = K.rim * d; UL.wxP.x = clamp01(K.sun[3] * 1.2) * 0.96; UL.wxP.y = dim ? 0.2 : 0.5;
     void o;
   }

@@ -62,13 +62,14 @@ export function boardTex() {
   const [hc, hg] = hCanvas(256, 256, 0.3);
   const t = canvasTex(256, 256, (g, w, h) => {
     const n = 8, bh = h / n;
-    for (let i = 0; i < n; i++) { const y = i * bh, base = 26 + Math.floor(rnd() * 7);
+    for (let i = 0; i < n; i++) { const y = i * bh, base = 50 + Math.floor(rnd() * 11);      // (black stain gone thin and grey in the weather: the sun shows every board. Any darker and it's a hole)
+     
       g.fillStyle = `rgb(${base},${base + 1},${base + 3})`; g.fillRect(0, y, w, bh);
       // a feather-edged board: thin where it tucks under the one above, thick at its foot, which stands proud of the next
       for (let yy = 0; yy < bh; yy++) { hg.fillStyle = grey(0.18 + 0.62 * Math.pow(yy / (bh - 1), 0.9)); hg.fillRect(0, y + yy, w, 1); }
-      for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,72,76' : '8,8,10'},${0.15 + rnd() * 0.2})`; g.fillRect(rnd() * w, y + 3 + rnd() * (bh - 8), 20 + rnd() * 60, 1); }   // grain
+      for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '104,100,94' : '24,23,24'},${0.15 + rnd() * 0.2})`; g.fillRect(rnd() * w, y + 3 + rnd() * (bh - 8), 20 + rnd() * 60, 1); }   // grain
       for (let k = 0; k < 26; k++) { hg.fillStyle = `rgba(0,0,0,${0.05 + hr() * 0.08})`; hg.fillRect(hr() * w, y + 3 + hr() * (bh - 8), 20 + hr() * 70, 1); }       // (the grain, raised by the weather)
-      g.fillStyle = 'rgba(80,82,88,0.55)'; g.fillRect(0, y, w, 2);               // the top edge catching the light
+      g.fillStyle = 'rgba(112,110,108,0.55)'; g.fillRect(0, y, w, 2);               // the top edge catching the light
       g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(0, y + bh - 4, w, 4);        // the shadow under the overlap
       if (rnd() < 0.5) { const jx = rnd() * w; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(jx, y, 2, bh); hg.fillStyle = grey(0.1); hg.fillRect(jx, y, 2, bh); }   // a butt joint now and then
     }
