@@ -121,7 +121,7 @@ const sticksGeo = () => K.geo('chl_sticks', () => merge([-1, 1].map(sx => part(n
 const strandGeo = () => K.geo('chl_strand', () => merge([0, 1, 2, 3].map(i => part(K.tube([[0.002 * (i - 1.5), 0, 0], [0.004 * Math.sin(i), -0.04, 0.003 * Math.cos(i)], [0.006 * Math.sin(i * 2), -0.09, 0.004 * Math.cos(i * 3)], [0.003 * (i - 1.5), -0.14, 0.002 * i]], 0.0022, 16, 4), 0xf3d68c))));
 const BOWL_Q = eq([Math.PI, 0, 0]), BOWL_AT = atFor(PALM, [0, 0, 0], BOWL_Q), B_AL = [-0.3, 0.05, 0.95], B_BK = [0, -1, 0.05];
 const STICK_Q = eq([-0.25, 0, 0]), STICK_AT = [-0.02, -0.012, -0.105], TIP_AT = atOf(STICK_AT, [0, 0, -0.16], STICK_Q);
-const W_DIP = { al: [0.2, -0.85, 0.5], bk: [-0.75, 0.3, 0.6] }, W_EAT = { al: [0.76, 0.24, -0.6], bk: [-0.45, 0.82, 0.35] }, W_REST = { al: [0.5, -0.3, 0.8], bk: [-0.8, 0.5, 0.2] };
+const W_DIP = { al: [0.75, -0.6, 0.25], bk: [0.25, 0.65, 0.7] }, W_EAT = { al: [0.76, 0.24, -0.6], bk: [-0.45, 0.82, 0.35] }, W_REST = { al: [0.5, -0.3, 0.8], bk: [-0.8, 0.5, 0.2] };
 const WT0 = 0.25, WCYC = 1.25, WN = 4;
 // THE BEATS, four mouthfuls and never the same twice. The first: her nose right down in it, up it comes with her chin after it, and a little bounce off her knees to get the last of it in. The
 // second she dances: hips one way, shoulders the other, the chopsticks going. The third's lifted right up, turned away with her eyes shut: heaven. The fourth she hunches over, her shoulder
@@ -170,9 +170,11 @@ export function wagamama(em, t) {
   const bob = body(em, t, WA_B, F, st0), bq = WA_BOWL(t), sq = WA_ST(t);
   arm(em, HC, 'L', 1, HANG); arm(em, HC, 'R', -1, HANG);
   const bp = near(em, bq[0], bq[1], bq[2], bob, _v5);
+  const lift = live ? Math.max(1 - ramp(c, 0.32, 0.46), n < WN - 1 ? ramp(c, 0.7, 0.92) : 0) : tc < 0 ? ramp(t, 0.06, 0.24) : 0;      // (down into the bowl from over it: from beside it the tips went through the side)
   if (on > 0) K.reach(em, 'L', bp, PALM, B_AL, B_BK, K.dirW(em, 1, -0.6, -0.2, _v4), on, bob);
-  if (on > 0) K.reach(em, 'R', near(em, sq[0], sq[1], sq[2], bob, _v), STICK_AT, W_REST.al, W_REST.bk, K.dirW(em, -1, -0.5, -0.2, _v4), on, bob);
-  if (wD > 0) K.reach(em, 'R', _v.copy(bp).addScaledVector(UP, 0.095 * s), TIP_AT, W_DIP.al, W_DIP.bk, K.dirW(em, -1, -0.3, -0.2, _v4), wD * on, bob);
+  if (on > 0) K.reach(em, 'R', near(em, sq[0], sq[1] + 0.14 * lift, sq[2], bob, _v), STICK_AT, W_REST.al, W_REST.bk, K.dirW(em, -1, -0.5, -0.2, _v4), on, bob);
+  const bw = em.prop('bowl', bowlMesh);      // (into what's in the bowl where it really is: leaning, it's lower than her hand was asked for)
+  if (wD > 0) K.reach(em, 'R', (bw.userData.k ? _v.set(0, 0.09 * bw.scale.x, 0).applyQuaternion(bw.quaternion).add(bw.position) : _v.copy(bp).addScaledVector(UP, 0.095 * s)), TIP_AT, W_DIP.al, W_DIP.bk, K.dirW(em, -1, 0.1, -0.15, _v4), wD * on, bob);
   if (wM > 0) K.reach(em, 'R', K.mouth(em, -0.002, 0.004, _v, bob), TIP_AT, W_EAT.al, W_EAT.bk, K.dirW(em, -1, -0.55, -0.1, _v4), wM, bob);      // (from the side: her face isn't hidden behind her own arm)
   let aR = dirN(W_REST.al, W_DIP.al, wD), bR = dirN(W_REST.bk, W_DIP.bk, wD); aR = dirN(aR, W_EAT.al, wM); bR = dirN(bR, W_EAT.bk, wM);
   const bowl = em.prop('bowl', bowlMesh), st = em.prop('sticks', () => K.mesh(sticksGeo(), K.VCP(60, 0x333333))), k = Math.max(0.01, outBack(lin(t, 0, 0.3)) * (1 - lin(t, D - 0.4, D - 0.15)));
@@ -180,7 +182,10 @@ export function wagamama(em, t) {
   K.hold(em, bowl, 'L', BOWL_AT, null, BOWL_Q); K.hold(em, st, 'R', STICK_AT, null, STICK_Q);
   // the noodles: from the chopsticks' tips, hanging straight down; slurped up
   const nd = em.prop('noodles', () => K.mesh(strandGeo(), K.VC())), len = live && c > 0.25 && c < 0.8 ? 1 - slurp : 0; nd.visible = len > 0.03 && st.visible;
-  K.late(em, () => { nd.position.set(0, 0, -0.16).applyQuaternion(st.quaternion).multiplyScalar(st.scale.x).add(st.position); nd.rotation.set(Math.sin(t * 7) * 0.08, yaw, Math.sin(t * 5) * 0.06); nd.scale.set(s, s * Math.max(0.03, len), s); });
+  K.late(em, () => { nd.position.set(0, 0, -0.16).applyQuaternion(st.quaternion).multiplyScalar(st.scale.x).add(st.position); nd.rotation.set(Math.sin(t * 7) * 0.08, yaw, Math.sin(t * 5) * 0.06); 
+    // (no longer than down to what's in the bowl: they came out through the bottom of it as she picked them up)
+    const q = _v5.set(0, 0.083 * bowl.scale.x, 0).applyQuaternion(bowl.quaternion).add(bowl.position).sub(nd.position), out = Math.hypot(q.x, q.z) / s;
+    const room = (-q.y / s - 0.075 * ramp(out, 0.06, 0.11)) / 0.14, L = Math.min(len, room); nd.visible = nd.visible && L > 0.04; nd.scale.set(s, s * Math.max(0.03, L), s); });
   K.face(em, { jaw: Math.max(wM * (c < 0.5 ? 0.45 * ramp(c, 0.38, 0.48) : 0.18 + 0.1 * Math.abs(Math.sin(c * 60))), 0.1), shut: Math.max(0.6 * wM * (c > 0.5 ? 1 : 0), 0.9 * bump(t, 3.66, 3.8, 3.92, 4.06)) * (1 - bump(t, 4.56, 4.66, 4.96, 5.1)), brow: 0.2 - 0.6 * bump(t, 4.56, 4.66, 4.9, 5.1) + 0.3 * bump(t, 5.4, 5.5, 5.6, 5.7), smile: 0.5 * bump(t, 1.3, 1.5, 2.6, 2.8) + 0.5 * bump(t, 3.7, 3.84, 4.0, 4.1) + 0.5 * bump(t, 5.4, 5.5, 5.62, 5.76) });
   for (let i = 0; i < WN; i++) em.at(t, WT0 + (i + 0.52) * WCYC, 's' + i, () => em.say([' SLUUURP', 'KATSU CURRY. EXTRA KATSU.', 'WAGAMAMA SPECIAL ', 'NO SALAD TODAY'][i], null, 'slurp'));
   turned(HC, 'L', B_AL, B_BK, on); turned(HC, 'R', aR, bR, on); A.shape(HC.hand.L, REST, K.GRIP.cradle, on); A.shape(HC.hand.R, REST, K.GRIP.pinch, on);
@@ -313,7 +318,7 @@ const dogHeadGeo = () => K.geo('chl_dogHead', () => merge([at3(curly(0.1, 0.095,
   at3(curly(0.055, 0.045, 0.065, 0.0035, 15, 28, 20, 0xd39a5e, 0xf2c892), 0, -0.005, 0.11)]));
 const dogEarGeo = () => K.geo('chl_dogEar', () => at3(curly(0.034, 0.085, 0.024, 0.009, 9, 24, 20), 0, -0.065, 0));
 const dogLegGeo = () => K.geo('chl_dogLeg', () => merge([at3(curly(0.036, 0.12, 0.036, 0.007, 3, 20, 20), 0, -0.12, 0), at3(curly(0.035, 0.022, 0.045, 0.003, 5, 16, 10, 0xa86e36, 0xd9a066), 0, -0.236, 0.012)]));
-const dogTailGeo = () => K.geo('chl_dogTail', () => at3(curly(0.03, 0.03, 0.075, 0.008, 7, 24, 16).rotateX(-0.9), 0, 0.04, -0.04));
+const dogTailGeo = () => K.geo('chl_dogTail', () => at3(curly(0.03, 0.03, 0.075, 0.008, 7, 24, 16).rotateX(0.9), 0, 0.045, -0.032));      // (its root in his rump, the end up and back)
 const dogEyeGeo = () => K.geo('chl_dogEye', () => merge([new THREE.SphereGeometry(0.022, 14, 10).scale(1.2, 0.85, 0.8).translate(0, 0.012, 0.172), ...[-1, 1].map(sx => new THREE.SphereGeometry(0.017, 14, 10).translate(sx * 0.042, 0.055, 0.105))]));
 const dogGlintGeo = () => K.geo('chl_dogGlint', () => merge([-1, 1].map(sx => new THREE.SphereGeometry(0.0045, 8, 6).translate(sx * 0.037, 0.062, 0.12))));
 const tongueGeo = () => K.geo('chl_tongue', () => new THREE.CapsuleGeometry(0.014, 0.03, 4, 10).scale(1, 1, 0.45).translate(0, -0.029, 0));
