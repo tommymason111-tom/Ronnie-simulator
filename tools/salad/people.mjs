@@ -3,7 +3,7 @@
 //   node tools/salad/people.mjs <id> <what: walk | bike | air> [HEAD=2600 REST=5200]   ->  tools/salad/drivers/<id>_<what>.ppl   (gzipped: the corners, the triangles, the frames, their picture)
 //   RAW=<folder>: as they come out of the game, kept, so the rest can be done again without it. tests/ npm ci first
 import fs from 'fs'; import os from 'os'; import path from 'path'; import zlib from 'zlib'; import { fileURLToPath } from 'url'; import { execFileSync } from 'child_process'; import { SIM, norm, sub, cross, dot, add, clamp, lerp } from './solid.mjs'; import { Rays } from '../cage/shapes.mjs';
-const HERE = path.dirname(fileURLToPath(import.meta.url)), RAW = process.env.RAW || path.join(os.tmpdir(), 'salad-drivers'), [id, what] = process.argv.slice(2), HEAD = +process.env.HEAD || 2600, REST = +process.env.REST || 5000, LO = [1500, 2700, 320]; fs.mkdirSync(RAW, { recursive: true });
+const HERE = path.dirname(fileURLToPath(import.meta.url)), RAW = process.env.RAW || path.join(os.tmpdir(), 'salad-drivers'), [id, what] = process.argv.slice(2), HEAD = +process.env.HEAD || 2600, REST = +process.env.REST || 5000, LO = process.argv[3] === 'bike' ? [2300, 2000, 260] : [2600, 3400, 400]; fs.mkdirSync(RAW, { recursive: true });
 const { PI, atan2, hypot, asin, sin, cos, abs, min, max, floor, round, sqrt } = Math, FILE = RAW + '/' + id + '_' + what;
 // (the bike he's on, in metres for somebody 1.8 m tall, the cranks' middle at z 0, the road at y 0: tools/salad/cars/oliver6.mjs draws it from the same numbers)
 export const BIKE = { bb: [0.280, 0], crank: 0.165, q: 0.130, hip: [1.050, -0.205], grip: [0.285, 1.110, 0.310], foot: [0.118, -0.105] };
