@@ -3,12 +3,14 @@
 // and the action (the reload's own timings, which the hands follow) and then hands over to this, which never moves a hand.
 // MOVES[gun]: what each bone does, in metres and radians about its own pivot. Only the swinging and springing ones remember
 // anything from one frame to the next; the rest are worked out from the clock, so a slow phone sees the same as a quick one
+import { bowMoves } from './bow.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a)), bump = (f, a, b) => f <= a || f >= b ? 0 : Math.sin((f - a) / (b - a) * Math.PI);
 //   trigger [x]: turned this far when it's pulled       bolt { back, t }: how far, and how long there and back takes      cover: how far it turns to shut
 //   slide { back, t }: a pistol's, which the barrel follows a little way and tips down at the back      hammer [cocked, pushed right down by the slide]     slidestop: up, holding the slide back
 //   act { latch }: the catch on the handle, folded out while it's pulled     magbutton [dx]  boltcatch: pressed / rocked     selector: where it points for each way of firing     loop: most it swings
 export const MOVES = {
+  xbow: { trigger: -0.24, bow: 1, claw: 0.75, keeper: 0.5, safety: 0.42, zoom: -1.6, loop: 1.2, T: 0.5 },
   monstor: { trigger: -0.30, bolt: { back: 0.058, t: 0.078 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
   sausage: { trigger: -0.26, turn: 1.1, striker: 0.006, legs: 0.035, zoom: -1.9, safety: -1.15, paddle: 0.22, T: 0.5 },
   beans: { trigger: -0.26, pumped: 0.875, lifter: 0.20, safety: 0.0016, release: 0.16, loop: 1.2, T: 0.5 },
@@ -47,6 +49,7 @@ export function moveParts(gun, G, st, t) {
   // a bolt worked by hand: its tail doesn't turn with it, and the striker inside is cocked as the handle's lifted, and falls with the shot
   if (B.shroud && B.act) { const up = B.act.rotation.z; B.shroud.rotation.z = -up; if (up > 0.2) s.cock = 1; if (s.cock === undefined) s.cock = 1; if (fired && s.was !== st.lastShot) s.cock = 0; B.striker.position.z = B.striker.userData.rest.z + V.striker * Math.max(s.cock ? 1 : 0, smooth(up / V.turn)); }
   if (B.safety) B.safety[V.pumped ? 'position' : 'rotation'].x = (V.pumped ? B.safety.userData.rest.x : 0) + V.safety * spring(s, 'safe', st.mode === undefined || st.ready === false ? 1 : 0, 46, 0.6, dt).x;
+  if (V.bow) bowMoves(gun, B, V, st, s, t, fired);      // (limbs, wheels and a string: bow.js)
   if (B.paddle) B.paddle.rotation.x = V.paddle * (rl ? Math.max(bump(f, 0.15, 0.27), 0.5 * bump(f, 0.7, 0.77)) : 0);
   if (B.zoom) B.zoom.rotation.z = V.zoom * smooth(st.ads || 0);
   for (const q of ['leg_l', 'leg_r']) if (B[q]) { const o = spring(s, q, 0, q === 'leg_l' ? 74 : 66, 0.1, dt); if (fired && s.was !== st.lastShot) o.v += 2.6; B[q].rotation.x = Math.abs(o.x) * V.legs / 0.03; }      // (the folded legs rattle)
