@@ -5,7 +5,7 @@ Five nights alone in the pub, twelve till six. Four mechanical bar staff wander.
 **The owner's calls**
 - "Should play exactly the same" as the original: the rules, with where each came from, are `docs/nights.md`.
 - No office: you sit at a table in the open in the real pub, with things put round you. No stage: they start behind the bar (2027-01-01).
-- Mouths that open at their own lips, eyes like their real ones, the distorted faces as frightening as possible (2027-01-01).
+- Mouths that open at their own lips, eyes like their real ones, then, having seen the jumps: "Less distortion and no colour changes" (`LESS` in `scare.js`): their own faces in their own colours (2027-01-01).
 - They're real friends: kind jokes, no blood. Never more than three flashes a second. A warning comes first.
 - No new voices without a yes. The calls are words with a mutter: five calls, 26 lines, 2,452 letters (`CALLS` in `words.js`).
 
