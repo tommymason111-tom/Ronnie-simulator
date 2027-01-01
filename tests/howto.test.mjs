@@ -31,6 +31,10 @@ export default async function () {
     }
     console.log(`  ${res.length} pictures drawn`);
     // the game picker's pictures (every game and every place): drawn, no big emoji, and a tap moves them
+    // (the places' pictures come from files: asked for by drawing them once, and waited for. Looked at too soon on a slow machine, they were only their background)
+    await p.evaluate(async () => { const H = window.__howto, end = performance.now() + 20000, cv = document.createElement('canvas'); cv.width = 480; cv.height = 300; await H.smallCards();
+      for (const id of H.PLACE_IDS.filter(H.hasCard)) for (;;) { H.drawArt(cv, 'place', id, { t: 1 }); const d = cv.getContext('2d').getImageData(0, 0, 480, 300).data, cols = new Set(); for (let i = 0; i < d.length; i += 4 * 37) cols.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4));
+        if (cols.size > 40 || performance.now() > end) break; await new Promise(r => setTimeout(r, 100)); } });
     const art = await p.evaluate(() => {
       const P = CanvasRenderingContext2D.prototype, ft = P.fillText; let big = [];
       P.fillText = function (t, ...a) { const px = parseFloat((this.font.match(/(\d+(?:\.\d+)?)px/) || [])[1]); if (/\p{Extended_Pictographic}/u.test(String(t)) && px > 64) big.push(`${t} at ${px}px`); return ft.call(this, t, ...a); };

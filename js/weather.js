@@ -1,6 +1,6 @@
 // WEATHER AND THE TIME OF DAY: sunshine, cloud, drizzle, rain, downpours, thunderstorms, fog, snow, hail, gales and
-// heatwaves, and a sun that rises, sets and gives way to the moon and the stars. Picked in the pause menu (or left on
-// AUTO / the day cycle); in a room the host's choice is everyone's.
+// heatwaves, and a sun that rises, sets and gives way to the moon and the stars. Every game: the day goes by
+// from the morning, and the weather comes and goes with it (it was picked in the pause menu until 2.31.540); in a room, the host's is everyone's.
 //
 // How it stays cheap (and never builds a shader in the middle of play):
 //   - ONE MAP OF THE LEVEL, made while it loads: for every spot, is it indoors, how high is whatever's on top there (a
@@ -20,6 +20,8 @@
 // Imposter's lights-out and its fog are left in charge while they're on (see dim() in imposter.js and fogLock).
 import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
+import { late, breath } from './breath.js';
+import { drawInTurns, readBack } from './drawturns.js';
 
 // ---------------------------------------------------------------- the kinds of weather
 // cloud cover, how dark it gets, rain, snow, hail, wind, fog, lightning, heat (all 0..1); fine: drizzle-sized drops
@@ -43,6 +45,7 @@ const PLACE = {
   bedroom: { inNight: [0.5, 0.5, 0.62], sunLo: 0.08 },
   shop: { south: [0.3, 0.9], haze: [27, 39.5], skyOwn: 0, inNight: [0.95, 0.95, 0.96], sunDist: 14 },      // (its car park and front are real outdoors now, lidlExterior.js)
   restaurant: { inNight: [0.95, 0.9, 0.86], sunLo: 0.5 },
+  cage: { inNight: [1, 1, 1], sunLo: 1 },      // (its own weather and light: levels/cage.js mood)
 };
 
 // ---------------------------------------------------------------- the shared bits every lit surface reads
@@ -142,7 +145,10 @@ if (wxA.x > 0.5) {
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) { if (!L[k]) continue; for (const n in U) L[k].uniforms[n] = { value: U[n] }; L[k].uniforms.wxMask = { value: NEUTRAL }; }
 })();
-const setMask = (tex) => { for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxMask.value = tex; };
+// (one to a game: the last one's 1MB on the chip goes as the next is put up. three.js copies it for every material it's in, and none of
+// those copies was ever let go of, so it's handed the very same one instead)
+let MASK = null;
+const setMask = (tex) => { if (MASK && MASK !== tex) MASK.dispose(); MASK = tex; tex.clone = () => tex; for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxMask.value = tex; };
 
 // ---------------------------------------------------------------- little helpers
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -170,7 +176,7 @@ function skyDir(tod, decl, south, out) {
 }
 
 // ---------------------------------------------------------------- the map of the level (see the top)
-function buildMap(renderer, scene, room, outdoor) {
+async function buildMap(renderer, scene, room, outdoor) {
   if (!outdoor) {      // all indoors: one texel says so
     const d = new Uint8Array([255, 0, 255, 255]), t = new THREE.DataTexture(d, 1, 1); t.needsUpdate = true; t.userData.keep = true;
     return { tex: t, box: { x0: -1e4, z0: -1e4, w: 2e4, d: 2e4 }, res: 1, data: d, inside: () => 1, top: () => 13 };
@@ -198,21 +204,21 @@ function buildMap(renderer, scene, room, outdoor) {
   const was = { bg: scene.background, fog: scene.fog, ov: scene.overrideMaterial, obr: scene.onBeforeRender, rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new THREE.Color()), ca: renderer.getClearAlpha(), sh: renderer.shadowMap.autoUpdate, xr: renderer.xr.enabled };
   try {
     scene.background = null; scene.fog = null; scene.overrideMaterial = hm; scene.onBeforeRender = () => {}; renderer.shadowMap.autoUpdate = false; renderer.xr.enabled = false;
-    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, RES, RES, buf);
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); await drawInTurns(renderer, scene, cam); await readBack(renderer, rt, RES, RES, buf);
   } catch (e) { console.warn('weather map', e); }
   finally { scene.background = was.bg; scene.fog = was.fog; scene.overrideMaterial = was.ov; scene.onBeforeRender = was.obr; renderer.setRenderTarget(was.rt); renderer.setClearColor(was.cc, was.ca); renderer.shadowMap.autoUpdate = was.sh; renderer.xr.enabled = was.xr; for (const o of hidden) o.visible = true; rt.dispose(); hm.dispose(); }
   const data = new Uint8Array(RES * RES * 4), indoors = room.indoors || (() => false), sx = W / RES, sz = D / RES;
   const enc = (h) => Math.max(0, Math.min(255, Math.round((h + 1) / 14 * 255)));
-  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+  for (let j = 0; j < RES; j++) { if (late()) await breath(); for (let i = 0; i < RES; i++) {
     const x = x0 + (i + 0.5) * sx, z = z0 + (j + 0.5) * sz, r = RES - 1 - j, p = (r * RES + i) * 4;
     const h = ((buf[p] * 256 + buf[p + 1]) / 65535) * 16 - 1, inn = indoors(x, z), q = (j * RES + i) * 4;
     data[q] = inn ? 255 : 0; data[q + 1] = 0; data[q + 2] = inn ? Math.max(enc(h), enc(4.2)) : enc(h); data[q + 3] = 255;
-  }
+  } }
   // lamp light at night: a warm pool under every lamp outdoors (street lights, the garden's lights)
   const pools = [], L = room.kitLights || {}, lw = new Float32Array(RES * RES), ly = new Float32Array(RES * RES);
   for (const h of (L.halos && L.halos.list) || []) if (h[3] >= 0.5) pools.push([h[0], h[1], h[2], 1.4 + h[3] * 2.3, 0.85]);
   for (const [, list] of L.lamps || []) for (const l of list) pools.push([l[0], l[1], l[2], 1.2 + l[3] * 6, 0.2]);
-  for (const [x, y, z, R0, k] of pools) {
+  for (const [x, y, z, R0, k] of pools) { if (late()) await breath();
     if (indoors(x, z) || y > 9) continue; const R = R0 * (0.75 + Math.min(1, y / 5) * 0.25);
     const i0 = Math.max(0, Math.floor((x - R - x0) / sx)), i1 = Math.min(RES - 1, Math.ceil((x + R - x0) / sx)), j0 = Math.max(0, Math.floor((z - R - z0) / sz)), j1 = Math.min(RES - 1, Math.ceil((z + R - z0) / sz));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = x0 + (i + 0.5) * sx - x, dz = z0 + (j + 0.5) * sz - z, d = Math.hypot(dx, dz) / R; if (d >= 1) continue;
@@ -451,19 +457,20 @@ function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wx
       transformed.xz += uWxWind.xz * k * (0.55 + 0.45 * sin(ph)) + vec2(sin(ph * 2.3 + wb.y * 3.0), cos(ph * 1.9 + wb.x)) * k * 0.25; }`); };
   m.customProgramCacheKey = () => 'wxsway' + (inst ? 'i' : '') + amt; m.needsUpdate = true; }
 
-export function setupWeather({ renderer, scene, room, camera, place }) {
+export async function setupWeather({ renderer, scene, room, camera, place }) {
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
-  const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
+  const fresh = () => { const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
   // remembered on this device (and ?wx=rain&tod=0.9 in the address, for testing)
-  try { const sv = JSON.parse(localStorage.getItem('rs_wx') || '{}'); if (WEATHERS[sv.w] || sv.w === 'auto') S.want = 'clear'; if (TIMES[sv.t]) S.time = sv.t; } catch (e) {}
+  try { localStorage.removeItem('rs_wx'); } catch (e) {}      // (TIME OF DAY came off the pause menu (the owner, 2026-12-29): every game has the day going by from the morning, and somebody who'd once picked midnight isn't left in the dark with no way to change it)
   try { const q = new URLSearchParams(location.search); if (WEATHERS[q.get('wx')] || q.get('wx') === 'auto') S.want = 'clear'; if (TIMES[q.get('tm')]) S.time = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { S.time = 'fixed'; S.tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
   if (TIMES[S.time] && TIMES[S.time][2] != null) S.tod = TIMES[S.time][2];
-  S.want = 'clear'; S.type = 'clear';      // (always: no weather rolls)
+  S.want = 'clear'; S.type = 'clear'; S.blendRate = 1 / 25; return S; };      // (always: no weather rolls)
+  const S = fresh();
   const P = {}; for (const k of KEYS) P[k] = WEATHERS[S.type][k] || 0;      // the weather right now (eases towards the chosen one)
   const acc = { wet: P.rain > 0.2 ? 0.8 : 0, snowLie: P.snow > 0.2 ? 0.7 : 0, drift: new THREE.Vector2(), fall: 0, cloudDrift: new THREE.Vector2(), flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 };
 
   // -- the map, and every lit surface pointed at it
-  const map = buildMap(renderer, scene, room, outdoor);
+  const map = await buildMap(renderer, scene, room, outdoor);
   setMask(map.tex);
   Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
   if (!scene.fog) scene.fog = new THREE.Fog(0x9db7ff, 1e4, 2e4);      // (every place has a fog from the start, so no shader changes when it's needed)
@@ -526,7 +533,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
   const WU = { uCloudCol: { value: new THREE.Color() }, uFogCol: { value: new THREE.Color() }, uDusk: { value: new THREE.Color(1, 1, 1) }, uNightK: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uSnow: { value: 0 }, uFog: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uDark: { value: 0 }, uOut: { value: 1 } };
   { const done = new Map();
     scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || !m.isMeshBasicMaterial || !m.map || !m.map.userData || !m.map.userData.view) return;
-      let wm = done.get(m); if (!wm) { const vs = viewSet(m.map); if (!vs) return;
+      let wm = done.get(m); if (!wm) { const vs = viewSet(m.map); if (!vs) return; vs.day.userData.solid = true;      // (its shader uses no see-through: memory.js squeezeLevel)
         wm = new THREE.ShaderMaterial({ uniforms: { ...WU, uDay: { value: vs.day }, uNight: { value: vs.night }, uSkyM: { value: vs.sky }, uTint: { value: m.color.clone() } }, vertexShader: W_VS, fragmentShader: W_FS, side: m.side });
         done.set(m, wm); }
       o.material = wm; }); }
@@ -551,7 +558,6 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
   const cBuf = { a: new THREE.Color(), b: new THREE.Color() };
   let lastSend = 0, sentKey = '', sentTod = 0;
   function retarget(type, quick) { if (!WEATHERS[type]) return; S.type = type; S.blendRate = quick ? 1 / 6 : 1 / 25; }
-  S.blendRate = 1 / 25;
 
   function update(dt, cam) {
     dt = Math.min(Math.max(dt || 0, 0), 0.25); S.t += dt;
@@ -695,9 +701,8 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
   }
 
   // ---------------------------------------------------------------- choosing
-  function save() { if (!S.host && net && net.connected) return; try { localStorage.setItem('rs_wx', JSON.stringify({ w: S.want, t: S.time })); } catch (e) {} }
-  function setWeather(w, quick = true) { if (!WEATHERS[w]) return; S.want = w; if (w !== 'auto') retarget(w, quick); else { S.autoT = 120 + Math.random() * 120; } save(); send(); drawUI(); }
-  function setTime(t) { if (!TIMES[t]) return; S.time = t; if (TIMES[t][2] != null) S.todTo = null; save(); send(); drawUI(); }
+  function setWeather(w, quick = true) { if (!WEATHERS[w]) return; S.want = w; if (w !== 'auto') retarget(w, quick); else { S.autoT = 120 + Math.random() * 120; } send(); }
+  function setTime(t) { if (!TIMES[t]) return; S.time = t; if (TIMES[t][2] != null) S.todTo = null; send(); }
   // straight there (tests, and a guest catching up)
   function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 || P.hail > 0.3 ? 0.85 : 0; acc.snowLie = P.snow > 0.2 ? 0.8 : 0; if (TIMES[S.time] && TIMES[S.time][2] != null) S.tod = TIMES[S.time][2]; }
 
@@ -712,62 +717,28 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     if (typeof m.ds === 'number' && isFinite(m.ds)) S.daySecs = Math.min(36000, Math.max(60, m.ds));
     if (typeof m.tm === 'number' && isFinite(m.tm)) { const tm = ((m.tm % 1) + 1) % 1; let d = tm - S.tod; d -= Math.round(d); if (!S.heard || Math.abs(d) > 0.25) S.tod = tm; else if (Math.abs(d) > 0.002) S.todTo = tm; }
     if (!S.heard) { S.heard = true; snap(); }
-    drawUI();
   }
   function attachNet(n) {
     net = n; if (!n) return;
     const prev = n.on.wx; n.on.wx = (m, p) => { prev && prev(m, p); try { onWx(m); } catch (e) {} };
     const j0 = n.on.join; n.on.join = (m) => { j0 && j0(m); if (n.host && m && m.id) send(m.id); };
-    const h0 = n.on.host; n.on.host = (m, was) => { h0 && h0(m, was); S.host = n.host; if (n.host) send(); drawUI(); };
+    const h0 = n.on.host; n.on.host = (m, was) => { h0 && h0(m, was); S.host = n.host; if (n.host) send(); };
     S.host = !n.connected || n.host; if (n.connected && n.host) send();
   }
 
-  // ---------------------------------------------------------------- the pause menu: WEATHER & TIME
-  let ui = null;
-  function buildUI() {
-    const pause = document.getElementById('pause'), box0 = pause && pause.querySelector('.box'); if (!pause || !box0 || document.getElementById('pause-wx')) return;
-    const st = document.createElement('style'); st.textContent = `
-#pause .wxbox { display: none; } #pause.show-wx .wxbox { display: block; } #pause.show-wx .box:not(.wxbox) { display: none; }
-#pause .wxbox { background: linear-gradient(165deg, #12205c 0%, #1c2c8c 55%, #2a3f9a 100%); }
-#pause .wxbox h4 { margin: 12px 0 6px; font: 900 15px "Arial Black", Arial, sans-serif; color: #ffd400; text-align: left; }
-#pause .wx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-#pause .wx-grid button { margin: 0 !important; padding: 7px 2px 6px !important; font: 900 11px Arial, sans-serif !important; border-radius: 12px !important; background: rgba(255,255,255,0.1); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid transparent !important; line-height: 1.1; }
-#pause .wx-grid button b { font-size: 22px; line-height: 1; }
-#pause .wx-grid button.cur { background: rgba(255,212,0,0.22); border-color: #ffd400 !important; box-shadow: 0 0 12px rgba(255,212,0,0.35); }
-#pause .wx-grid button:disabled { opacity: 0.45; cursor: default; }
-#pause .wx-now { font: 700 13px Arial, sans-serif; color: #c9d3ff; margin: 2px 0 4px; }
-#pause .wx-note { font: 700 12px Arial, sans-serif; color: #ffb3d4; margin-top: 8px; }`;
-    document.head.appendChild(st);
-    const btn = document.createElement('button'); btn.className = 'alt'; btn.id = 'pause-wx'; btn.textContent = 'TIME OF DAY'; btn.dataset.ic = 'weather';
-    const grid = box0.querySelector('.pgrid'); btn.classList.add('tile'); if (grid) grid.insertBefore(btn, document.getElementById('pause-settings')); else box0.appendChild(btn);      // (a tile in the pause menu's grid)
-    const box = document.createElement('div'); box.className = 'box wxbox'; box.id = 'pause-wxbox';
-    box.innerHTML = `<h2>\uE085 TIME OF DAY</h2><p class="wx-now" id="wx-now"></p><div class="wx-grid" id="wx-w" style="display:none"></div><h4>THE TIME</h4><div class="wx-grid" id="wx-t"></div><p class="wx-note" id="wx-note"></p><button class="resume" id="wx-back">\uE005 BACK</button>`;
-    pause.appendChild(box);
-    const wb = box.querySelector('#wx-w'), tb = box.querySelector('#wx-t');
-    wb.innerHTML = [...Object.entries(WEATHERS).map(([k, v]) => [k, v.ico, v.name])].map(([k, i, n]) => `<button data-w="${k}"><b>${i}</b>${n}</button>`).join('');
-    tb.innerHTML = Object.entries(TIMES).map(([k, v]) => `<button data-t="${k}"><b>${v[0]}</b>${v[1]}</button>`).join('');
-    wb.addEventListener('click', (e) => { const b = e.target.closest('button[data-w]'); if (b && !b.disabled) setWeather(b.dataset.w); });
-    tb.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b && !b.disabled) setTime(b.dataset.t); });
-    btn.addEventListener('click', () => { window.__menuOpenAt = performance.now(); drawUI(); pause.classList.add('show-wx'); });
-    box.querySelector('#wx-back').addEventListener('click', () => pause.classList.remove('show-wx'));
-    new MutationObserver(() => { if (!pause.classList.contains('on') && pause.classList.contains('show-wx')) pause.classList.remove('show-wx'); })      // (only when it's there: removing a class that isn't there still rewrites the attribute, which woke this up again, for ever: the whole page froze when the pause menu closed).observe(pause, { attributes: true, attributeFilter: ['class'] });
-    ui = { box, wb, tb, now: box.querySelector('#wx-now'), note: box.querySelector('#wx-note') };
-    setInterval(() => { if (pause.classList.contains('show-wx')) drawUI(); }, 1000);
-    drawUI();
-  }
   function clockText() { const m = Math.floor(S.tod * 1440), hh = Math.floor(m / 60), mm = m % 60; return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); }
-  function drawUI() {
-    if (!ui) return; const guest = !!(net && net.connected && !net.host);
-    for (const b of ui.wb.children) { b.classList.toggle('cur', b.dataset.w === S.want); b.disabled = guest; }
-    for (const b of ui.tb.children) { b.classList.toggle('cur', b.dataset.t === S.time); b.disabled = guest; }
-    const W = WEATHERS[S.type]; ui.now.textContent = `Now: \uE00B ${clockText()}${S.time === 'cycle' ? ' (day cycle)' : ''}`;
-    ui.note.textContent = guest ? '\uE05D The host picks the weather and the time' : (outdoor ? '' : 'You\'re indoors here: see it out of the windows (and hear it)');
+  // A GAME STARTING HERE (main.js): the clock and the sky as they are at the start of any game, nobody's room yet.
+  // The place, with all this in it, can be kept from the last game
+  function begin() {
+    for (const k in S) delete S[k]; Object.assign(S, fresh()); net = null; lastSend = 0; sentKey = ''; sentTod = 0; snap();
+    Object.assign(acc, { fall: 0, flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(0, 0);
+    setMask(map.tex); Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
+    window.__weather = api;
   }
-  buildUI();
 
-  const api = { WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
-    set(w, t, opts = {}) { if (w) { S.want = w; if (WEATHERS[w]) S.type = w; } if (t != null) { if (typeof t === 'number') { S.time = 'fixed'; S.tod = ((t % 1) + 1) % 1; } else if (TIMES[t]) S.time = t; } if (opts.snap !== false) snap(); drawUI(); },
+  const api = { begin, end() { net = null; },      // (the game that was here is over, the place kept: nothing of it held)
+    WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
+    set(w, t, opts = {}) { if (w) { S.want = w; if (WEATHERS[w]) S.type = w; } if (t != null) { if (typeof t === 'number') { S.time = 'fixed'; S.tod = ((t % 1) + 1) % 1; } else if (TIMES[t]) S.time = t; } if (opts.snap !== false) snap(); },
     clock: clockText, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
-  window.__weather = api;
   return api;
 }

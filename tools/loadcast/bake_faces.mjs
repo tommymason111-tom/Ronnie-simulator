@@ -6,7 +6,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 import { figure, bodyDefs } from './cast.mjs';
 import { MEAN } from '../ink/squadscale.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = process.env.OUT || path.join(HERE, '../../assets/portraits/ink'), req = createRequire(path.join(process.env.MODS || HERE, 'x.js')), { Resvg } = req('@resvg/resvg-js'), { createCanvas, loadImage } = req('@napi-rs/canvas');
-const GRIN = { mouth: 'grin' }, WHO = { aidan: {}, aidanw: {}, alfie: GRIN, ben: GRIN, chloe: {}, connor: GRIN, dylan: {}, ethan: {}, harry: {}, ian: GRIN, lewis: GRIN, noah: {}, oliver: GRIN, ronnie: {}, tommy: GRIN };
+const GRIN = { mouth: 'grin' }, WHO = { aidan: {}, aidanw: {}, alfie: GRIN, ben: GRIN, chloe: {}, connor: GRIN, dylan: {}, ethan: {}, harry: {}, ian: GRIN, joe: {}, lewis: GRIN, noah: {}, oliver: GRIN, ronnie: {}, tommy: GRIN };
 const S = 512, TOP = 0.045, CHIN = 0.83, HEAD = MEAN / 3.4 * 100, only = (process.argv[2] || '').split(',').filter(Boolean);
 for (const [who, o] of Object.entries(WHO)) { if (only.length && !only.includes(who)) continue;
   const F = figure(who, { L: { hand: 'rest', to: [0.2, 0.95] }, R: { hand: 'rest', to: [0.2, 0.95] }, ...o }, 8), chin = -(F.H * 100 - HEAD);

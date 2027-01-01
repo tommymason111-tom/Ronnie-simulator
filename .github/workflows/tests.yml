@@ -10,9 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: live-netfuzz, t: "netfuzz", b: chromium }
-          - { n: live-squadmp, t: "squadmp", b: chromium }
-          - { n: live-lobby, t: "lobby", b: chromium }
+          - { n: fivescorner, t: "fivescorner.", b: chromium, X: "1" }
+          - { n: puroom, t: "puroom.", b: chromium, X: "1" }
+          - { n: restpics, t: "restpics.", b: chromium, X: "1" }
+          - { n: prophunt, t: "prophunt.", b: chromium, X: "1" }
     defaults:
       run:
         working-directory: tests
@@ -26,3 +27,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
+          X: ${{ matrix.X }}

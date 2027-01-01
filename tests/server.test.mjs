@@ -17,7 +17,7 @@ export default async function () {
   const mod = await import(pathToFileURL(path.join(ROOT, 'server/worker.js')).href + '?t=' + Date.now());
   const worker = mod.default, { env, roomFor } = makeEnv(mod.Room);
   const post = (body, ip = '1.2.3.4') => worker.fetch(new Request('https://x/crash', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'cf-connecting-ip': ip } }), env, {});
-  const get = (q) => worker.fetch(new Request('https://x/crashes' + q), env, {});
+  const get = (q, headers = {}) => worker.fetch(new Request('https://x/crashes' + q, { headers }), env, {});
 
   // ---- crash reports
   let r = await post({ k: 'start', v: '2.23.0', d: 'quest' }); C.ok(r.status === 200, 'start not accepted: ' + r.status);
@@ -28,6 +28,10 @@ export default async function () {
   r = await post('{"k":"error","m":"' + 'x'.repeat(5000) + '"}'); C.ok(r.status === 400, 'oversized report not refused');
   r = await get(''); C.ok(r.status === 403, 'crash page not locked without the key');
   r = await get('?k=wrong'); C.ok(r.status === 403, 'crash page opened with the wrong key');
+  // (the key can come in a header too, so it's never in a web address: and only the right one)
+  r = await get('', { 'x-crash-key': 'testkey' }); C.ok(r.status === 200, 'crash page locked with the right key in its header');
+  for (const h of [{ 'x-crash-key': 'wrong' }, { 'x-crash-key': '' }, { 'x-key-ok': '1' }]) { r = await get('', h); C.ok(r.status === 403, 'crash page opened by ' + JSON.stringify(h)); }
+  { const no = { ...env, CRASH_KEY: undefined }; for (const h of [{ 'x-crash-key': 'undefined' }, { 'x-crash-key': '' }]) { r = await worker.fetch(new Request('https://x/crashes', { headers: h }), no, {}); C.ok(r.status === 403, 'crash page opened with no key set'); } }
   r = await get('?k=testkey&json=1'); const J = await r.json();
   C.ok(J.groups.length === 1 && J.groups[0].n === 2, 'reports not grouped (same error, same top frame): ' + JSON.stringify(J.groups.map(g => [g.m, g.n])));
   C.ok(J.groups[0].d.quest === 1 && J.groups[0].d.iphone === 1, 'devices not counted');

@@ -9,7 +9,7 @@ export default async function () {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   try {
     await p.goto('http://game.local/index.html', { waitUntil: 'domcontentloaded' });
-    await p.waitForFunction(() => !document.getElementById('boot') && window.ronnieHero && window.__homeRonnie && window.homeFun, null, { timeout: 60000 }).catch(() => {});
+    await p.waitForFunction(() => !document.getElementById('boot') && window.ronnieHero && window.ronnieHero.trayScreen().every(f => f.free) && window.__homeRonnie && window.homeFun, null, { timeout: 60000 }).catch(() => {});      // (and his food's in: he holds still for the moment its shader's made ready, and a tap on him shows after it)
     await sleep(1500);
     const ev = (f, a) => p.evaluate(f, a);
     await ev(() => { window.homeFun.sleepAfter = 1e9; document.getElementById('rain').style.display = 'none'; });

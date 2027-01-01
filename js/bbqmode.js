@@ -14,6 +14,7 @@ import { sfx } from './audio.js';
 import { BBQ_SPOT, IAN_SPOT, IAN_YAW } from './levels/garden.js';
 import { STAGES } from './config.js';
 import { roomNum } from './roomopts.js';
+import { hardness } from './falls.js';
 import { track } from './awards.js';
 import { Item } from './foods.js';
 import { holdItem } from './grips.js';      // (Ian's spatula and plate, in his hand)
@@ -260,7 +261,7 @@ export class BbqMode {
   }
   knockIan(dir, power) {
     const ian = this.ian; if (!ian || ian.down) return;
-    this.bigWin = true; ian.knockOut('hit'); const l = Math.hypot(dir.x, dir.z) || 1; ian.rag.shove(dir.x / l * power, 2.2, dir.z / l * power);
+    this.bigWin = true; ian.floored('hit', { part: 'chest', x: dir.x, z: dir.z, k: hardness(power, 1.2, 4.2) });
     sfx('punch', ian.pos, 1); this.g.words.show(pick(['WALLOP!', 'BELLY BARGE!', 'KAPOW!', 'DOOF!']), ian.pos.clone().add({ x: 0, y: 1.3, z: 0 }), '#ff5a36', 0.22, 1);
   }
 

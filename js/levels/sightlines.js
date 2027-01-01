@@ -9,7 +9,9 @@
 // Big shapes that reach both sides (the land all round) are cut up first, so each part goes with its side; rows of the
 // same thing (the level's bulbs, its bottles, a dining room's chairs) are sorted one by one, and only those in view (and
 // on the camera's side, or seen through an opening) are drawn.
-import * as THREE from 'three';
+import * as THREE from './three.js';
+import { late, breath } from '../breath.js';
+import { MODE, StandIn, track } from './standin.js';
 
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _fr = new THREE.Frustum(), _b = new THREE.Box3(), _c = new THREE.Vector3(), _sp = new THREE.Sphere();
 
@@ -82,10 +84,11 @@ export function sightlines({ roomsAt, ceilAt, polys, portals: quads, holes = [],
     let same = k === f.shown; for (let j = 0; same && j < k; j++) same = f.list[j] === f.cur[j];
     if (same) return;
     const o = f.o, A = o.instanceMatrix.array, Cl = o.instanceColor ? o.instanceColor.array : null;
-    for (let j = 0; j < k; j++) { const i = f.list[j]; A.set(f.M.subarray(i * 16, i * 16 + 16), j * 16); if (Cl) Cl.set(f.C.subarray(i * 3, i * 3 + 3), j * 3); }
+    const M = f.M, C = f.C;      // (number by number: a view on the list for each one was 1,000 made a frame, running through the pub)
+    for (let j = 0; j < k; j++) { let i = f.list[j] * 16, to = j * 16; for (const end = to + 16; to < end;) A[to++] = M[i++]; if (Cl) { i = f.list[j] * 3; to = j * 3; Cl[to] = C[i]; Cl[to + 1] = C[i + 1]; Cl[to + 2] = C[i + 2]; } }
     o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, Math.max(1, k) * 16); o.instanceMatrix.needsUpdate = true;
     if (Cl) { o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, Math.max(1, k) * 3); o.instanceColor.needsUpdate = true; }
-    f.cur.set(f.list.subarray(0, k)); f.shown = k;
+    for (let j = 0; j < k; j++) f.cur[j] = f.list[j]; f.shown = k;
   };
   const fineAll = () => { for (const f of FINE) { if (f.shown !== f.n || !f.ordered) { for (let i = 0; i < f.n; i++) f.list[i] = i; pack(f, f.n); f.ordered = true; } f.o.count = f.n; } };
   return {
@@ -93,18 +96,19 @@ export function sightlines({ roomsAt, ceilAt, polys, portals: quads, holes = [],
     // the merge key for the level's parts (kit.js cellKey): sides never mixed; the in-between pieces in a few big patches
     cellKey: (bb, c, def) => { const cls = boxClass(bb); return cls === 'B' ? 'B' + Math.floor(c.x / bcell) + ',' + Math.floor(c.z / bcell) : cls + def; },
     // sort the level's finished meshes (each one's whole side, or cut up by triangle if it spans both, or one by one)
-    sort(scene, meshes, { cut = () => false, fine = () => false } = {}) {
-      let cutN = 0;
-      for (const o of meshes) {
+    async sort(scene, meshes, { cut = () => false, fine = () => false } = {}) {
+      let cutN = 0; const note = MODE.on === 1 ? (MODE.sides = MODE.sides || []) : null, known = MODE.on === 2 ? MODE.sides : null;      // (a place that's saved ready made: which side everything's on comes with it, standin.js)
+      for (const o of meshes) { if (late()) await breath();
         if (!o.isMesh || o.isSkinnedMesh || !o.frustumCulled || !o.parent) continue;
         if (o.isInstancedMesh && o.count > 1 && fine(o)) { addFine(o); continue; }
+        if (known) { const c = known[MODE.s++]; if (c[0] === '/') { for (const [c2, m] of cutAs(o, c.slice(1))) if (c2 !== 'B') { VIS[c2].push(m); sphereOf(m); } cutN++; } else if (c === 'I' || c === 'X') { VIS[c].push(o); sphereOf(o); } continue; }
         let cls = o.userData.cell && 'IXB'.includes(o.userData.cell[0]) ? o.userData.cell[0] : null;
         if (!cls) { o.updateMatrixWorld(true);
-          if (o.isInstancedMesh) { if (!o.count) continue; o.computeBoundingBox(); _b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); }
-          else { const g = o.geometry; if (!g || !g.attributes.position) continue; if (!g.boundingBox) g.computeBoundingBox(); _b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); }
+          if (o.isInstancedMesh) { if (!o.count) { if (note) note.push('-'); continue; } o.computeBoundingBox(); _b.copy(o.boundingBox).applyMatrix4(o.matrixWorld); }
+          else { const g = o.geometry; if (!g || !g.attributes.position) { if (note) note.push('-'); continue; } if (!g.boundingBox) g.computeBoundingBox(); _b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); }
           cls = boxClass(_b); }
-        if (cls === 'B' && cut(o)) { for (const [c2, m] of cutUp(o, classify)) { if (c2 !== 'B') { VIS[c2].push(m); sphereOf(m); } } cutN++; continue; }
-        if (cls === 'I' || cls === 'X') { VIS[cls].push(o); sphereOf(o); }
+        if (cls === 'B' && cut(o)) { const cuts = await cutUp(o, classify); if (note) note.push('/' + cuts.map(c => c[0]).join('')); for (const [c2, m] of cuts) { if (c2 !== 'B') { VIS[c2].push(m); sphereOf(m); } } cutN++; continue; }
+        if (note) note.push(cls); if (cls === 'I' || cls === 'X') { VIS[cls].push(o); sphereOf(o); }
       }
       return cutN;
     },
@@ -122,7 +126,7 @@ export function sightlines({ roomsAt, ceilAt, polys, portals: quads, holes = [],
       const mine = at === 'I' ? 1 : at === 'X' ? 2 : -1; this.fineCut = 0;
       for (const f of FINE) { const o = f.o; if (!o.visible) continue; let k = 0; f.ordered = false;
         for (let i = 0; i < f.n; i++) { const q = i * 4; _sp.center.set(f.sph[q], f.sph[q + 1], f.sph[q + 2]); _sp.radius = f.sph[q + 3];
-          if (!_fr.intersectsSphere(_sp)) continue;
+          if (!_fr.intersectsSphere(_sp) || (this.walls && this.walls.hidesBall(_sp))) continue;      // (or behind a wall: walls.js)
           const cl = f.cls[i]; if (mine > 0 && cl && cl !== mine) { let on = false; for (let s = 0; s < SEEN.length && !on; s++) on = through(SEEN[s], _c, _sp); if (!on) continue; }
           f.list[k++] = i; }
         pack(f, k); o.count = k; this.fineCut += f.n - k; if (!k) { o.visible = false; HID.push(o); } }
@@ -140,7 +144,7 @@ export function sightlines({ roomsAt, ceilAt, polys, portals: quads, holes = [],
 // a shape that reaches both sides, cut into one mesh per side: a plain mesh by its triangles (the same vertex arrays,
 // shared, each part its own index), an instanced one by its instances. Returns [[side, mesh], ...] (the original
 // mesh keeps one of the parts)
-function cutUp(o, classify) {
+async function cutUp(o, classify) {
   const out = [];
   if (o.isInstancedMesh) {
     const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); o.updateMatrixWorld(true);
@@ -160,7 +164,7 @@ function cutUp(o, classify) {
   const g = o.geometry, pos = g.attributes.position, idx = g.index ? g.index.array : null, n = idx ? idx.length : pos.count;
   if ((g.groups && g.groups.length > 1) || (g.morphAttributes && Object.keys(g.morphAttributes).length) || Object.values(g.attributes).some(a => a.isInterleavedBufferAttribute || !a.array)) return [['B', o]];
   o.updateMatrixWorld(true); const M = o.matrixWorld, by = { I: [], X: [], B: [] };
-  for (let t = 0; t + 2 < n; t += 3) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let t = 0; t + 2 < n; t += 3) { if (!(t % 1536) && late()) await breath(); let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     for (let k = 0; k < 3; k++) { _v.fromBufferAttribute(pos, idx ? idx[t + k] : t + k).applyMatrix4(M);
       if (_v.x < x0) x0 = _v.x; if (_v.x > x1) x1 = _v.x; if (_v.y < y0) y0 = _v.y; if (_v.y > y1) y1 = _v.y; if (_v.z < z0) z0 = _v.z; if (_v.z > z1) z1 = _v.z; }
     by[classify(x0, z0, x1, z1, y0, y1)].push(t); }
@@ -170,14 +174,22 @@ function cutUp(o, classify) {
   // are: memory.js shares the repeats once it's on the chip)
   for (const side of ['I', 'X', 'B']) { const list = by[side]; if (!list.length) continue;
     const ng = new THREE.BufferGeometry();
-    for (const key in g.attributes) { const a = g.attributes[key], sz = a.itemSize, d = new a.array.constructor(list.length * 3 * sz); let w = 0;
+    for (const key in g.attributes) { if (late()) await breath(); const a = g.attributes[key], sz = a.itemSize, d = new a.array.constructor(list.length * 3 * sz); let w = 0;
       for (const t of list) for (let k = 0; k < 3; k++) { const i = idx ? idx[t + k] : t + k; for (let c = 0; c < sz; c++) d[w++] = a.array[i * sz + c]; }
       const na = new THREE.BufferAttribute(d, sz, a.normalized); na.name = a.name; ng.setAttribute(key, na); }
-    ng.userData = { ...g.userData }; ng.computeBoundingSphere();
-    let m = o; if (side === keep) o.geometry = ng; else { m = new THREE.Mesh(ng, o.material);
-      m.name = o.name; m.renderOrder = o.renderOrder; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.onBeforeRender = o.onBeforeRender; m.customDepthMaterial = o.customDepthMaterial; m.userData = { ...o.userData };
-      m.matrixAutoUpdate = false; m.matrix.copy(o.matrix); m.matrixWorld.copy(o.matrixWorld); o.parent.add(m); }
-    out.push([side, m]); }
+    ng.userData = { ...g.userData }; ng.computeBoundingSphere(); if (MODE.on) track(ng);
+    out.push([side, sideOf(o, ng, side === keep)]); }
   g.dispose();
   return out;
+}
+// (one side's part of it: the mesh it was, or one more like it)
+function sideOf(o, ng, keep) {
+  if (keep) { o.geometry = ng; return o; } const m = new THREE.Mesh(ng, o.material);
+  m.name = o.name; m.renderOrder = o.renderOrder; m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.onBeforeRender = o.onBeforeRender; m.customDepthMaterial = o.customDepthMaterial; m.userData = { ...o.userData };
+  m.matrixAutoUpdate = false; m.matrix.copy(o.matrix); m.matrixWorld.copy(o.matrixWorld); o.parent.add(m); return m;
+}
+// (the same, in a place that's saved: which sides it has parts on is known. One side: it was all on one after all)
+function cutAs(o, sides) {
+  if (sides.length === 1) return [[sides, o]]; const keep = sides.includes('B') ? 'B' : sides.includes('I') ? 'I' : 'X', keys = Object.keys(o.geometry.attributes); o.updateMatrixWorld(true);
+  return [...sides].map(s => [s, sideOf(o, new StandIn(keys, false), s === keep)]);
 }

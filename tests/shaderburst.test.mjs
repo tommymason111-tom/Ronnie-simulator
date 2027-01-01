@@ -35,11 +35,11 @@ export default async function () {
     // THE UPLOAD FRAME BUILDS NO SHADERS (main.js warmUpload drew the whole level in its own materials, into one pixel, to send
     // every shape and picture up front: that one frame built 23 to 29 programs in one go on a first S&D). A shape in a
     // material nothing's drawn yet still goes up, shape and picture, with no program made for it there
-    const u = await p.evaluate(() => { const { THREE, renderer: R, scene } = RS; RS.warmUpload();      // (the stand-in's own few, once)
+    const u = await p.evaluate(async () => { const { THREE, renderer: R, scene } = RS; await RS.warmUpload();      // (the stand-in's own few, once)
       const c = document.createElement('canvas'); c.width = c.height = 8; const tex = new THREE.CanvasTexture(c);
       const m = new THREE.MeshPhysicalMaterial({ map: tex, sheen: 1, iridescence: 1, clearcoat: 1 }), o = new THREE.Mesh(new THREE.TorusKnotGeometry(0.2, 0.05, 24, 4), m);
       o.frustumCulled = false; scene.add(o); const i = R.info, p0 = i.programs.length, g0 = i.memory.geometries, t0 = i.memory.textures;
-      RS.warmUpload(); const out = { progs: i.programs.length - p0, geos: i.memory.geometries - g0, texs: i.memory.textures - t0 };
+      await RS.warmUpload(); const out = { progs: i.programs.length - p0, geos: i.memory.geometries - g0, texs: i.memory.textures - t0 };
       scene.remove(o); o.geometry.dispose(); m.dispose(); tex.dispose(); return out; });
     console.log(`  upload frame: ${JSON.stringify(u)}`);
     C.ok(u.progs === 0, `the upload frame built ${u.progs} program(s) for a new material: it should only send shapes and pictures`);

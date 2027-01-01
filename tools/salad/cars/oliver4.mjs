@@ -1,0 +1,15 @@
+// THE SECURITY BUGGY: a golf buggy with a blue light on it. Filmed, and posted
+import { start, paint, matt, chrome, dark, red, amber, box, both, join, drawn, lamp } from '../bodies.mjs';
+const { sin, cos, PI, abs, max } = Math, Y = paint('#ffe21a', 0.85), Bl = paint('#1a3f9e', 0.85), W = paint('#f4f6f8', 0.7), seat = matt('#2a2d34', 0.35), blue = lamp('#2f6bff', 0.7), org = lamp('#ff9a1e', 0.7), sil = { ...paint('#c8ccd2', 0.85), metal: 0.5 };
+export default function () { const K = start('oliver4'), { P, C } = K;
+  // a stubby nose, a step, a bench with a box under it
+  const side = [[-0.50, -0.08], [-0.51, 0.18], [-0.46, 0.215], [-0.03, 0.215], [0.0, 0.03], [0.28, 0.03], [0.34, 0.24], [0.40, 0.27], [0.60, 0.20], [0.70, 0.08], [0.69, -0.08]]; K.hull(both(0.02, drawn(side, [[-0.52, 0.40], [0.4, 0.40], [0.62, 0.33], [0.72, 0.24]], null, 0.05), (x, y) => -0.085 - y), Y, { hole: null, sill: [-0.07, -0.03], paint: (p) => (p[1] > 0.035 && p[1] < 0.125 ? Bl : null), cuts: [(x, y) => y - 0.035, (x, y) => y - 0.125], tris: 2300 });
+  K.brick(0, 0.245, -0.22, 0.74, 0.075, 0.40, seat, { r: 0.03, tris: 160 }); K.brick(0, 0.40, -0.43, 0.70, 0.19, 0.07, seat, { r: 0.03, tris: 140, rx: -0.1 });
+  // the roof on four posts, what it says round it, lights going, a camera on it
+  for (const s of [1, -1]) { K.tube([[s * 0.36, 0.20, -0.47], [s * 0.35, 0.80, -0.42]], 0.013, dark, { seg: 6 }); K.tube([[s * 0.36, 0.25, 0.42], [s * 0.345, 0.62, 0.24], [s * 0.34, 0.80, 0.16]], 0.013, dark, { seg: 6 }); } K.brick(0, 0.80, -0.14, 0.78, 0.055, 0.70, W, { r: 0.024, tris: 200 }); K.sides('sec', 0.3925, 0.80, -0.14, 0.34, 0.046, { mat: W }); K.sign('sec', 0, 0.80, -0.492, 0.40, 0.05, { ry: PI, mat: W }); K.sign('sec', 0, 0.80, 0.212, 0.40, 0.05, { mat: W });
+  C.glass((u, v) => [(u * 2 - 1) * 0.335, 0.27 + v * 0.40, 0.413 - v * 0.19], 1, 1, 0xcfe6ff, 0.13); K.tube([[-0.345, 0.66, 0.225], [0.345, 0.66, 0.225]], 0.010, dark, { seg: 5 });
+  K.brick(0, 0.838, -0.06, 0.40, 0.022, 0.10, dark); for (const [x, m, c] of [[0.13, blue, 0x4a86ff], [-0.13, org, 0xffa030]]) { K.brick(x, 0.868, -0.06, 0.13, 0.045, 0.08, m, { r: 0.015, tris: 50 }); C.glow([x, 0.87, -0.06], 0.26, c, 0.6, true); }
+  // cones on the back, a radio, "smile"
+  for (const x of [-0.22, 0.02]) P.put(x, 0.215, -0.555 + 0.02, 0, 0, 0, 0.8, () => { K.brick(0, 0.0, 0, 0.17, 0.02, 0.15, matt('#f2611c', 0.5)); P.turned([[0.068, 0.0], [0.045, 0.09], [0.034, 0.14], [0.014, 0.23], [0, 0.232]], 0, 0, 0, 1, 12, { mats: [paint('#f2611c', 0.7), W, paint('#f2611c', 0.7), paint('#f2611c', 0.7)] }); }); K.brick(0, 0.20, -0.53, 0.66, 0.02, 0.14, dark); K.sign('cctv', 0, 0.09, -0.5175, 0.44, 0.095, { ry: PI, thick: 0.008, mat: Bl });
+  K.sign('sec', 0, 0.205, 0.625, 0.36, 0.066, { rx: -0.95, mat: Y }); C.bar(-0.02, 0.725, 0.33, 0.12, 0.024, dark); C.light(0.235, 0.115, 0.665, 0.046, 1, undefined, { rx: -0.1 }); C.light(0.33, 0.05, -0.51, 0.028, -1, red);
+  K.wheels({ rim: W, hub: Bl }).pipes(0.16, -0.05, -0.50, 0x70a0ff, 0.03).in({ id: 'oliver', y: 0.18, z: -0.22 }); void amber; void box; void join; void sin; void cos; void max; void sil; void chrome; return C; }

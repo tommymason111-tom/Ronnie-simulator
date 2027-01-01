@@ -32,6 +32,7 @@ import { STAGES } from './config.js';
 import { FONT } from './textures.js';
 import { narrator } from './narrator.js';      // (the narrator: Date Night's narration and GET READY)
 import { lineParts } from './narration.js';
+import { Band } from './band.js';
 import { cramGame, signalGame, conveyorGame, napkinGame, raidGame, reactGame, viewfinderGame, shellGame, whackGame, kickGame, wrestleGame, birthdayGame, excuseGame, choiceGame, emo, rr2, txt } from './dngames.js';      // (the games themselves)
 
 const T = DATE_TABLE, RON = { x: T.x, z: T.z + 0.78 }, CHL = { x: T.x, z: T.z - 0.75 }, SEAT = { x: T.x, z: T.z + 1.05 };
@@ -169,18 +170,9 @@ const CSS = `
 #dn .dn-ready em { font: 900 11px Arial, sans-serif; font-style: normal; letter-spacing: 3px; color: #1a0614; background: #e879f9; padding: 2px 10px; border-radius: 4px; }
 #dn .dn-ready span { font: 700 clamp(15px, 4.4vw, 20px)/1.25 Arial, sans-serif; color: #fff; }
 body.dn-seated #stick, body.dn-seated #btn-sprint { display: none !important; }
-#dn .dn-title { position: absolute; left: 0; right: 0; top: calc(var(--bt) + 6vh); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 16px; opacity: 0; transform: scale(.7); transition: opacity .3s, transform .35s cubic-bezier(.2,1.4,.4,1); text-align: center; }
-#dn .dn-title.on { opacity: 1; transform: none; }
-#dn .dn-title { padding: 14px 16px 16px; margin: 0 auto; left: 50%; right: auto; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; translate: -50% 0;
+body:has(#dn .dn-title.on) #rs-notes { visibility: hidden; }      /* (a note never on a film's title: it's up for three seconds) */
   background: linear-gradient(#000 0 0) top / 100% 18px no-repeat, linear-gradient(#000 0 0) bottom / 100% 18px no-repeat, radial-gradient(ellipse at 50% 30%, rgba(232,121,249,0.28), rgba(20,4,12,0.92) 70%);
   border-radius: 4px; box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
-#dn .dn-title::before, #dn .dn-title::after { content: ''; position: absolute; left: 6px; right: 6px; height: 8px; background: repeating-linear-gradient(90deg, #f6e9f2 0 12px, transparent 12px 24px); border-radius: 2px; opacity: .85; }
-#dn .dn-title::before { top: 5px; } #dn .dn-title::after { bottom: 5px; }
-#dn .dn-title i { font-style: normal; display: grid; place-items: center; width: clamp(48px, 13vw, 64px); height: clamp(48px, 13vw, 64px); margin-top: 8px; border-radius: 50%; background: #f0b440; color: #1a0614; box-shadow: 0 4px 0 #111; }
-#dn .dn-title i .ic { width: 62%; height: 62%; }
-#dn .dn-title b { font-family: Georgia, "Times New Roman", serif; font-weight: 900; letter-spacing: 1px; }
-#dn .dn-title b { font-size: clamp(24px, 7.4vw, 44px); line-height: 1.05; -webkit-text-stroke: 1.5px #111; text-shadow: 0 4px 0 #111; color: #f0b440; }
-#dn .dn-title span { font: italic 700 clamp(13px, 3.8vw, 18px) Arial, sans-serif; text-shadow: 0 2px 0 #111; background: rgba(0,0,0,0.55); padding: 3px 10px; border-radius: 8px; }
 #dn .dn-stamp { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(34px, 11vw, 70px); -webkit-text-stroke: 2px #111; text-shadow: 0 5px 0 #111; opacity: 0; transform: scale(2) rotate(-8deg); transition: opacity .2s, transform .3s cubic-bezier(.2,1.5,.4,1); }
 #dn .dn-stamp.on { opacity: 1; transform: scale(1) rotate(-6deg); }
 #dn .dn-flash { position: absolute; inset: 0; box-shadow: inset 0 0 0 6px #ff2a2a, inset 0 0 70px rgba(255,30,30,0.85); opacity: 0; }
@@ -203,8 +195,6 @@ body.dn-cine #touch, body.dn-cine #chat-log, body.dn-cine #warm-bar, body.dn-cin
   #dn .dn-stage { width: 42%; flex: none; height: var(--bh); }
   #dn .dn-btns { flex: 1 1 0; }
   #dn .dn-cap { top: 5px; font-size: 13px; }
-  #dn .dn-title { top: calc(var(--bt) + 10px); }
-  #dn .dn-title i { font-size: 36px; } #dn .dn-title b { font-size: 26px; }
   #dn .dn-stamp { top: 22%; font-size: 46px; }
   #dn .dn-res { top: 50%; } #dn .dn-res b { font-size: 36px; } #dn .dn-res span { font-size: 16px; }
 }
@@ -215,10 +205,10 @@ class DateUI {
     if (!document.getElementById('dn-css')) { const st = document.createElement('style'); st.id = 'dn-css'; st.textContent = CSS; document.head.appendChild(st); }
     let el = document.getElementById('dn'); if (el) el.remove();
     el = this.el = document.createElement('div'); el.id = 'dn';
-    el.innerHTML = '<div class="dn-dim"></div><div class="dn-flash"></div><div class="dn-res"><b></b><span></span></div><div class="dn-fade"></div><div class="dn-ready"></div><div class="dn-bar t"><div class="dn-slate"></div></div><div class="dn-title"><i></i><b></b><span></span></div><div class="dn-stamp"></div><div class="dn-game"><canvas class="dn-stage"></canvas><div class="dn-btns"></div></div><div class="dn-bar b"><div class="dn-cap"></div></div>';
-    document.body.appendChild(el);
+    el.innerHTML = '<div class="dn-dim"></div><div class="dn-flash"></div><div class="dn-res"><b></b><span></span></div><div class="dn-fade"></div><div class="dn-ready"></div><div class="dn-bar t"><div class="dn-slate"></div></div><div class="dn-stamp"></div><div class="dn-game"><canvas class="dn-stage"></canvas><div class="dn-btns"></div></div><div class="dn-bar b"><div class="dn-cap"></div></div>';
+    document.body.appendChild(el); this.band = new Band({ cls: 'dn-title', parent: el });
     const q = (s) => el.querySelector(s);
-    this.q = { ready: q('.dn-ready'), fade: q('.dn-fade'), dim: q('.dn-dim'), res: q('.dn-res'), flash: q('.dn-flash'), slate: q('.dn-slate'), title: q('.dn-title'), stamp: q('.dn-stamp'), game: q('.dn-game'), stage: q('.dn-stage'), btns: q('.dn-btns'), cap: q('.dn-cap') };
+    this.q = { ready: q('.dn-ready'), fade: q('.dn-fade'), dim: q('.dn-dim'), res: q('.dn-res'), flash: q('.dn-flash'), slate: q('.dn-slate'), stamp: q('.dn-stamp'), game: q('.dn-game'), stage: q('.dn-stage'), btns: q('.dn-btns'), cap: q('.dn-cap') };
     this.onPress = null; this.onRelease = null; this.btnKey = ''; this.btnEls = [];
     // (taps on the film itself do nothing: no skipping, it plays at its own pace. They don't reach the game behind it either)
     const stop = (e) => { e.stopPropagation(); };
@@ -252,12 +242,18 @@ class DateUI {
     const lp = lineParts(text), s = document.createElement('div'); s.textContent = lp.has ? lp.say : text; c.appendChild(s);
     if (lp.has) { const i = document.createElement('i'); i.className = 'dn-dir'; i.textContent = lp.dir; i.style.cssText = 'display:block;font-style:italic;font-weight:600;font-size:0.92em;color:#c8d0e0;margin-top:2px'; if (lp.narratorFirst) c.insertBefore(i, s); else c.appendChild(i); }      // (a *stage direction*: the narrator's words, in italics)
   }
+  // the film's title: THE WORDS (js/band.js), the same band that opens every other game, under the film's top bar
   title(icon, big, small) {
-    const t = this.q.title, P = this.P;      // (the eat meter steps out while the film's title card is up: the card covers that corner, and nothing on the HUD may overlap)
-    if (!big) { t.classList.remove('on'); if (this.titleHid) { this.titleHid = false; if (P && P.wrist && !document.body.classList.contains('gameover')) P.wrist.visible = true; } return; }
+    const P = this.P;      // (the eat meter steps out while the film's title is up: it's on that corner, and nothing on the HUD may overlap)
+    if (!big) { this.band.hide(); if (this.band.el) this.band.el.classList.remove('on'); if (this.titleHid) { this.titleHid = false; if (P && P.wrist && !document.body.classList.contains('gameover')) P.wrist.visible = true; } return; }
     if (P && P.wrist && P.wrist.visible && !this.titleHid) { this.titleHid = true; P.wrist.visible = false; }
-    t.children[0].innerHTML = svg('film'); t.children[1].textContent = big;      // (a drawn clapper, not the film's emoji: menuart.js) t.children[2].textContent = small || ''; t.children[2].style.display = small ? '' : 'none';
-    t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+    this.band.show({ t: big, l: small || '', secs: 1e9 }); this.band.el.classList.add('on');
+  }
+  tick(dt) {
+    const B = this.band; if (!B.on) return;
+    if (B.open) { const L = []; for (const e of [this.el.querySelector('.dn-bar.t'), this.q.ready, this.q.game, ...['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'tl-hud', 'nextAttack', 'rs-notes'].map(i => document.getElementById(i))]) { if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.1) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) L.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+      B.place(L); }
+    B.tick(dt);
   }
   stamp(s, col) { const st = this.q.stamp; if (!s) { st.classList.remove('on'); return; } st.textContent = s; st.style.color = col || '#f0b440'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); }
   // GET READY: the game's instructions, big, before it starts
@@ -462,7 +458,7 @@ export class DateNight {
       if (this.inBeat) this.d.timeLeft += dt;      // (the clock waits while the film talks; it runs while you play)
       P.effect('noEat', 0.3); P.effect('frozen', 0.3);
       if (P.flatMode && !this.vr && P.flatMove) P.flatMove = { x: 0, z: 0 };
-      if (this.titleT > 0 && (this.titleT -= dt) <= 0) this.ui.title(null);
+      if (this.titleT > 0 && (this.titleT -= dt) <= 0) this.ui.title(null); this.ui.tick(dt);
       if (this.stampT > 0 && (this.stampT -= dt) <= 0) { this.ui.stamp(null); this.stampS = null; }
       if (this.readyT > 0) { this.readyT -= dt; if (this.readyT <= 0) { this.ui.ready(null); if (this.game) sfx('ding', null, 0.5); } }
       else if (this.game && !this.game.result) { this.game.update(dt); }
@@ -524,7 +520,7 @@ export class DateNight {
     let film = null, variant = null;
     if (kind === 'visit') {
       const opts = [['harry', () => this.harryFilm(present('harry'))], ['oliver', () => this.oliverFilm(present('oliver'))], ['pints', () => this.pintsFilm(present('aidan') || present('connor'), present('aidan') && present('connor'))], ['dylan', () => this.dylanFilm(present('dylan'))], ['ethan', () => this.ethanFilm(present('ethan'))], ['lewis', () => this.lewisFilm(present('lewis'))]]
-        .concat([['aidanw', () => this.kneeFilm(present('aidanw'))], ['noah', () => this.noahFilm(present('noah'))], ['alfie', () => this.alfieFilm(present('alfie'))], ['ian', () => this.ianFilm(present('ian'))]])
+        .concat([['aidanw', () => this.kneeFilm(present('aidanw'))], ['noah', () => this.noahFilm(present('noah'))], ['alfie', () => this.alfieFilm(present('alfie'))], ['ian', () => this.ianFilm(present('ian'))], ['joe', () => this.joeFilm(present('joe'))]])
         .filter(([id]) => id === 'pints' ? present('aidan') || present('connor') : present(id));
       const fresh = opts.filter(([id]) => !this.used.has('visit:' + id)), pick = R(fresh.length ? fresh : opts);
       if (pick) { variant = pick[0]; film = pick[1](); } else kind = 'look';
@@ -547,7 +543,7 @@ export class DateNight {
     else if (kind === 'toilet') film = this.toiletFilm(variant = variant || 'loo');
     else if (kind === 'visit') {
       variant = variant || 'harry';
-      film = variant === 'harry' ? this.harryFilm(P('harry')) : variant === 'oliver' ? this.oliverFilm(P('oliver')) : variant === 'pints' ? this.pintsFilm(P('aidan') || P('connor'), P('aidan') && P('connor')) : variant === 'dylan' ? this.dylanFilm(P('dylan')) : variant === 'lewis' ? this.lewisFilm(P('lewis')) : variant === 'aidanw' ? this.kneeFilm(P('aidanw')) : variant === 'noah' ? this.noahFilm(P('noah')) : variant === 'alfie' ? this.alfieFilm(P('alfie')) : variant === 'ian' ? this.ianFilm(P('ian')) : this.ethanFilm(P('ethan'));
+      film = variant === 'harry' ? this.harryFilm(P('harry')) : variant === 'oliver' ? this.oliverFilm(P('oliver')) : variant === 'pints' ? this.pintsFilm(P('aidan') || P('connor'), P('aidan') && P('connor')) : variant === 'dylan' ? this.dylanFilm(P('dylan')) : variant === 'lewis' ? this.lewisFilm(P('lewis')) : variant === 'aidanw' ? this.kneeFilm(P('aidanw')) : variant === 'noah' ? this.noahFilm(P('noah')) : variant === 'alfie' ? this.alfieFilm(P('alfie')) : variant === 'ian' ? this.ianFilm(P('ian')) : variant === 'joe' ? this.joeFilm(P('joe')) : this.ethanFilm(P('ethan'));
     } else if (kind === 'event') { variant = variant || 'birthday'; film = this.eventFilm(variant);
     } else if (kind === 'open') { this.opened = true; film = this.openFilm();
     } else if (kind === 'bill') { this.billed = true; film = this.billFilm();
@@ -644,14 +640,17 @@ export class DateNight {
     // A diner there is left out of the shot (hideNear); those two can't be: try each side again from where the camera
     // really ends up, and keep the first that sees the face (none quite clear: the one that's furthest off the line)
     const pair = [this.chloe, this.ron].filter(x => x && x !== face);
-    if (face && SIDED.has(cam.name) && o.sides && inWay(this, pos, face.headPos(_v3), face, pair)) {
-      let best = null;
+    if (face && SIDED.has(cam.name) && o.sides && (inWay(this, pos, face.headPos(_v3), face, pair) || onTop(this, pos, o.near, face))) { const was = onTop(this, pos, o.near, face);
+      let best = null, far = null;      // (far: the best of the sides well clear of them)
       for (const sd of o.sides) { o.sdTry = sd; let r; try { r = f(this, cam.t, o); } finally { o.sdTry = null; }
         if (main.aspect < 1 && FAR[cam.name]) r[0].sub(r[1]).multiplyScalar(FAR[cam.name]).add(r[1]);
         settle(r[0], r[1], r[2]); const h = face.headPos(_v3), to = _v.copy(r[0]).sub(h).setY(0), fw = fwdOf(face);
         if (to.dot(fw) < 0.35 * to.length()) continue;      // (still in front of them)
-        const cl = clearance(r[0], h, pair); if (!best || cl > best.cl) best = { cl, sd, p: r[0], l: r[1] }; if (cl === Infinity) break; }
-      if (best && best.cl > clearance(pos, face.headPos(_v3), pair)) { pos.copy(best.p); look.copy(best.l); o.sd = best.sd; } }
+        const cl = clearance(r[0], h, pair), c = { cl, sd, p: r[0], l: r[1] }; if (!best || cl > best.cl) best = c;
+        if (o.near && (!far || cl > far.cl) && !onTop(this, r[0], o.off, face)) far = c;
+        if (cl === Infinity && (!o.near || far === c || !onTop(this, best.p, o.near, face))) break; }
+      if (best && onTop(this, best.p, o.near, face)) best = far;
+      if (best && (was || best.cl > clearance(pos, face.headPos(_v3), pair))) { pos.copy(best.p); look.copy(best.l); o.sd = best.sd; } }
     this.camInfo = { name: cam.name, keep, face };
     C.position.copy(pos); C.up.set(0, 1, 0); C.lookAt(look); if (roll) C.rotateZ(roll);
     if (this.g.player.shakeA > 0.05) { C.position.x += (Math.random() - 0.5) * 0.02; C.position.y += (Math.random() - 0.5) * 0.02; }
@@ -717,7 +716,8 @@ export class DateNight {
       if (hide) { gr.visible = false; this.hidNear.push(gr); } }
   }
   restoreNear() { for (const gr of this.hidNear) gr.visible = true; this.hidNear.length = 0; }
-  shot(name, o) { this.cam = { name, t: 0, o }; }
+  // (the shots of a visit, or of the waiter, keep clear of Ronnie and Chloe: one that gets within `near` of either goes round to a side `off` or more from both; the rest stay as they are)
+  shot(name, o) { this.cam = { name, t: 0, o: this.scene && (this.scene.id === 'visit' || this.scene.id === 'waiter') ? { near: 0.3, off: 0.6, ...o } : o }; }
   chloeHead() { const c = this.chloe; return c && !c.dnHidden ? c.headPos(new THREE.Vector3()) : V(CHL.x, 1.23, CHL.z); }
   ronHead() { const r = this.ron; return r && r.rag.mesh ? r.headPos(new THREE.Vector3()) : V(RON.x, 1.3, RON.z); }
 
@@ -756,6 +756,7 @@ export class DateNight {
       case 'clap': { const k = Math.sin(t * 12); r.aim('uArmL', 0.15, -0.5, 0.8); r.aim('lArmL', -0.4 - k * 0.15, 0.2, 1); r.aim('uArmR', -0.15, -0.5, 0.8); r.aim('lArmR', 0.4 + k * 0.15, 0.2, 1); return; }
       case 'laugh': r.aim('uArmL', 0.2, -1, 0.3); r.aim('lArmL', -0.6, 0.3, 0.7); lean(-0.15 + Math.abs(Math.sin(t * 14)) * 0.05); c.headExtra = { yaw: 0, pitch: -0.3 }; return;
       case 'innocent': r.aim('uArmL', 0.15, -0.8, 0.5); r.aim('lArmL', -0.6, -0.05, 0.8); r.aim('uArmR', -0.15, -0.8, 0.5); r.aim('lArmR', 0.6, -0.05, 0.8); return;
+      case 'worm': if (c.wormLoop) c.wormLoop(t); return;      // (Joe: squad.js wormLoop)
       case 'cross': r.aim('uArmL', 0.2, -1, 0.35); r.aim('lArmL', -1, 0.15, 0.3); r.aim('uArmR', -0.2, -1, 0.35); r.aim('lArmR', 1, 0.2, 0.3); return;
     }
   }
@@ -847,12 +848,12 @@ export class DateNight {
   // ------------------------------------------------------------ helpers for the films
   inGroup(c) { return (this.d.dinerGroups || []).some(g => g.includes(c)); }
   // someone gets up from their table and comes over (the walk starts in shot, then a cut: they're there)
-  *fetch(c, line) {
+  *fetch(c, line, near) {
     const grps = this.d.dinerGroups || [], grp = grps.find(g => g.includes(c));
     if (grp) { grp.splice(grp.indexOf(c), 1); c.dnGroup = grp; }
     this.visitor = c; this.wrapPose(c); c.dnPose = null;
     c.seated = false; c.lookOverride = null; c.state = 'idle';
-    this.shot('char', { c, d: 1.5, side: 0.5 });
+    this.shot('char', { c, d: 1.5, side: 0.5, ...(near && { near }) });
     c.goTo(SIDE.x, SIDE.z, 1.15);
     if (line) yield this.line(c, line); else yield 1.3;
     c.state = 'idle'; c.path = null; c.glide = null; c.rag.placeAt(SIDE.x, SIDE.z, SIDE.yaw); c.faceYaw = SIDE.yaw; c.seated = false; c.dnPose = 'talk';
@@ -1133,7 +1134,7 @@ export class DateNight {
   // ============================================================ THE NIGHT BEGINS: arriving, being seated, ordering
   *openFilm() {
     const c = this.chloe, r = this.ron, w = this.waiterChar(), g = this.g;
-    this.titleCard('\uE08B', 'DATE NIGHT', 'La Grande Portion. Table for two. Ronnie\'s on a diet'); yield 2.0;
+    this.titleCard('\uE08B', 'DATE NIGHT', 'Table for two. Eat when she’s not looking'); yield 2.0;
     // in at the door: the maître d' at his podium, the two of them in the foyer
     if (w) { const grp = (this.d.dinerGroups || []).find(gp => gp.includes(w)); if (grp) { grp.splice(grp.indexOf(w), 1); w.dnGroup = grp; } this.visitor = w; w.seated = false; w.state = 'idle'; w.rag.placeAt(9.5, 7.2, Math.PI); w.faceYaw = Math.PI; this.wrapPose(w); w.dnPose = 'bow'; }
     if (c) { c.seated = false; c.state = 'idle'; c.rag.placeAt(9.15, 5.75, 0); c.faceYaw = 0; c.dnPose = 'wave'; }
@@ -1234,6 +1235,23 @@ export class DateNight {
     this.shot('char', { c: a, d: 1.2, side: 0.3 }); a.dnPose = 'cheer'; yield this.line(a, 'Blues brothers, Ron! Come on Chelsea! Right, I\'m going to show table six.');
     yield* this.winFilm(res, 'INKED IN!');
     this.sendHome(a);
+  }
+  *joeFilm(j) {
+    if (!j) return;
+    const c = this.chloe;
+    this.titleCard('\uE07A', 'JOE\'S WORM', 'He\'s clearing a space. Cram while Chloe watches'); yield 1.6;
+    yield* this.fetch(j, 'What\'s the craic, lads! Aidan and Connor sat at a table for two. So I\'m with you!', 0.6);
+    if (c) c.dnPose = 'facepalm'; this.shot('overR'); yield this.chloeSay('Joe, love, it\'s a date. ...Fine. Two minutes. Don\'t do the worm.');
+    j.dnPose = 'cheer'; this.shot('low', { c: j }); yield this.line(j, 'You said the word! Stand back, Chloe. This is the full routine.');
+    if (c) { c.lookOverride = 1.0; c.dnPose = 'chin'; }
+    j.rag.placeAt(SIDE.x + 0.75, SIDE.z + 0.5, Math.PI); j.faceYaw = Math.PI; j.dnPose = 'worm'; sfx('boing', null, 0.7); this.shot('at', { pos: V(SIDE.x + 1.6, 1.55, SIDE.z - 2.5), look: V(SIDE.x + 0.75, 0.85, SIDE.z + 0.3) }); yield 4;      // (out on the open floor, over and over till told to stop)
+    this.shot('side');
+    const res = yield* this.play(cramGame({ pool: ['bread', 'chips', 'next', 'butter', 'pasta'], rounds: 2, lvl: this.lvl, away: 1.0, pose: 'chin', fakeText: 'Joe stops. Joe says "from the top". She\'s gone again.', again: ['Joe, is that it? Oh. There\'s more.', 'Is he stuck? Joe, are you stuck?'], mutter: ['Which end is moving?', 'I can\'t look. I can\'t look away.', 'Somebody\'s given him a round of applause. It was Joe.'] }));
+    j.rag.placeAt(SIDE.x, SIDE.z, SIDE.yaw); j.faceYaw = SIDE.yaw; j.dnPose = null; if (c) c.dnPose = null;
+    if (!res.win) { yield* this.caughtFilm(res.reason); this.sendHome(j); return; }
+    this.shot('char', { c: j, d: 0.95, side: -0.1 }); j.dnPose = 'cheer'; yield this.line(j, 'Deadly, wasn\'t it? Table six cried. I\'ll do them another. Up the Reds!');
+    yield* this.winFilm(res, 'WORMED IT IN!');      // (his close-up before it is from over the middle of the table, well clear of both of them however far Ronnie leans)
+    this.sendHome(j);
   }
   *ianFilm(i) {
     if (!i) return;
@@ -1397,6 +1415,8 @@ const _ray = new THREE.Ray(), _box = new THREE.Box3();
 const inWay = (S, p, h, c, who) => (who || [...S.g.cast, S.ron]).some(o => { if (!o || o === c || !live(o) || (o !== S.ron && o.rag.group && !o.rag.group.visible && !S.hidNear.includes(o.rag.group))) return false;
   const q = o.headPos(_v2), dx = h.x - p.x, dz = h.z - p.z, L2 = dx * dx + dz * dz || 1, s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / L2;
   return s > 0.03 && s < 0.92 && Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / Math.sqrt(L2) < 0.3; });
+// (is the camera within r of Ronnie or Chloe? Following somebody walking up to the table, it can back right into one of them)
+const onTop = (S, p, r, c) => !!r && [S.ron, S.chloe].some(q => { if (!q || q === c || !live(q)) return false; const h = q.headPos(_v2); return Math.hypot(h.x - p.x, h.z - p.z) < r; });
 // how far the nearest of them is off the line from the camera to a face (Infinity: nobody near it)
 const clearance = (p, h, who) => { let m = Infinity; for (const o of who) { if (!live(o)) continue; const q = o.headPos(_v2), dx = h.x - p.x, dz = h.z - p.z, L2 = dx * dx + dz * dz || 1, s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / L2;
   if (s > 0.03 && s < 0.92) m = Math.min(m, Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / Math.sqrt(L2)); } return m; };
@@ -1406,7 +1426,8 @@ const front = (S, c, o, d, side, dy = 0.03, dl = -0.05) => {
   const h = c.headPos(new THREE.Vector3()), f = fwdOf(c), s = V(f.z, 0, -f.x), at = (sd) => h.clone().addScaledVector(f, d).addScaledVector(s, sd).setY(h.y + dy);
   const k = Math.sign(side || 1); o.sides = [side, -side, side * 0.3, side + 0.3 * k, -side - 0.3 * k, side + 0.55 * k, -side - 0.55 * k, side + 0.8 * k, -side - 0.8 * k, side + 1.2 * k, -side - 1.2 * k, side + 1.6 * k, -side - 1.6 * k];
   if (o.sdTry != null) o.sd = o.sdTry;      // (cineCam trying each side: where the camera ends up once it's clear of the walls)
-  else if (o.sd == null || inWay(S, at(o.sd), h, c)) o.sd = [o.sd ?? side, ...o.sides].find(sd => !inWay(S, at(sd), h, c)) ?? o.sd ?? side;      // (someone walks into the way: round to a clear side)
+  else if (o.sd == null || inWay(S, at(o.sd), h, c) || onTop(S, at(o.sd), o.near, c)) { const all = [o.sd ?? side, ...o.sides], ok = (sd) => !inWay(S, at(sd), h, c), sd = all.find(ok) ?? all[0];
+    o.sd = onTop(S, at(sd), o.near, c) ? all.find(sd => ok(sd) && !onTop(S, at(sd), o.off, c)) ?? sd : sd; }      // (someone walks into the way: round to a clear side)
   return [at(o.sd), h.clone().setY(h.y + dl)];
 };
 const SHOTS = {

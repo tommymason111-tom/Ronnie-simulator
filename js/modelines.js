@@ -1,10 +1,10 @@
 // Extra chatter for each game mode: the squad still take the piss in their own way, but about what's going on right
 // now (an eat-off, the barbecue, behind the bar...). Character.line('chatter') mixes these in with their usual lines.
 const GROUP = { everyone: 'squad', classic: 'squad', intervention: 'squad', bulkoff: 'eatoff', bulkoff2: 'eatoff', bulkoffr: 'eatoff', roam: 'roam', roam0: 'roam', sweep: 'sweep', bbq: 'bbq', date: 'date',
-  runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', boss: 'boss', snd: 'snd', prophunt: 'prophunt', imposter: 'imposter', imposter2: 'imposter' };
+  runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', boss: 'boss', bossme: 'boss', fives: 'fives', snd: 'snd', gungame: 'gungame', prophunt: 'prophunt', imposter: 'imposter', imposter2: 'imposter' };
 // In these, the squad and Tommy only chat about what's going on (no general digs about Ronnie's weight or the gym while
 // he's behind the bar, or mid-gunfight): their chatter comes from MODE_LINES alone, and Tommy's banks from MODE_BANKS
-export const STRICT = new Set(['runpub', 'boss', 'snd', 'prophunt', 'imposter']);
+export const STRICT = new Set(['runpub', 'boss', 'fives', 'snd', 'gungame', 'prophunt', 'imposter']);
 export const modeGroup = (m) => GROUP[m] || null;
 export const MODE_LINES = {
   chloe: {
@@ -124,6 +124,15 @@ export const MODE_LINES = {
     roam: ['Oof. My back. Not old, Ron. Vintage.'],
     runpub: ['I\'ll do the kitchen, Ron. Turkish breakfasts all round.', 'Order up! And it\'s not for you, Ronnie. Put it down.', 'Order up! Table seven! Before Ronnie gets to it!', 'Ron, the kitchen ticket says one scampi. Not one scampi each for you and the till.'],
   },
+  joe: {
+    squad: ['Am I in the intervention? Connor said there\'s no room. I\'ll stand here, so.', 'We made you a sign, Ronnie. I did the glitter. It says "PLESE STOP".'],
+    eatoff: ['Aidan said I could be the ref. Nobody said I could be the ref. GO!', 'Go on, Ron! I\'ll do the worm if you win. I\'ll do it if you lose, too.'],
+    sweep: ['That\'s not how we stack it in Morrisons, Ron. We leave some on the shelf.', 'Reduced section, Ronnie! Go, go, go! I\'ll hold off the grannies!'],
+    bbq: ['I can cook on a campfire, Ian. I\'ve a badge. It\'s for beans.', 'Is there a burger left for me? I\'m always last. There\'s a bun? Grand.'],
+    date: ['I\'m not here, Ron. Carry on. ...Are you eating that?'],
+    roam: ['Where are we going, lads? Can I come? I\'m already coming.', 'There\'s room there for a worm, Ronnie. Stand back.'],
+    runpub: ['I\'ll get the glasses in, Ron! I did four years on trolleys, I\'m made for this.', 'Clean-up at table six, Ronnie! ...Sorry. Work voice.', 'Our Aidan says my Guinness looks like a flat white. He still drank it.', 'I\'ve put yellow stickers on the crisps, Ron. We\'ve sold every bag.', 'Tidy bar, tidy mind. That\'s the Scouts. Yours is neither, Ron.'],
+  },
   tommy: {
     squad: ['I\'m one day older than you, Ronnie. Which makes me in charge of this intervention.'],
     eatoff: ['I\'m just trying to help, Ron. By timing you. And judging.'],
@@ -145,6 +154,7 @@ MODE_LINES._ = {
   runpub: ['Another round! And keep Ronnie away from the crisps!', 'Who\'s on the bar? Is that Ronnie? I\'ll pour my own then.', 'Can we get a cloth over here? This table\'s stickier than the carpet.', 'Last orders? I haven\'t had FIRST orders yet!'],
   boss: ['It\'s HUGE! Throw something! Not your phone!', 'Aim for the head! The big head!'],
   snd: ['Bomb\'s on A! A! It\'s on A!', 'Watch the corner! It\'s always the corner!'],
+  gungame: ['He\'s only got a ping pong bat! Run!', 'Behind you! No, the OTHER behind you!'],
   prophunt: ['That plant moved. Plants don\'t move.', 'Why\'s there two barrels? There was one barrel.'],
   imposter: ['Who\'s been in the kitchen? Somebody\'s been in the kitchen.', 'Do your jobs, lads. Do your actual jobs.'],
 };

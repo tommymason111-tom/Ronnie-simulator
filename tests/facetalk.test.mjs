@@ -27,8 +27,8 @@ export default async function () {
       run(2.2);
       // knocked down: a moment's surprise
       c.knockOut('hit'); run(0.3); out.koSurprise = +F().ex[3].toFixed(2); run(3);
-      // the biggest any face bone's offset can be (all four at full): mm
-      const k = c.rag.rig.skin; let mx = 0; for (let i = 0; i < k.ex.length; i++) mx = Math.max(mx, Math.abs(k.ex[i]));
+      // the biggest any face bone's offset can be (the four moods at full; not `gape` and `full`, an emote's gags: rig.js EXPR): mm
+      const k = c.rag.rig.skin; let mx = 0; for (let i = 0; i < k.K * 3 * 4; i++) mx = Math.max(mx, Math.abs(k.ex[i]));
       out.maxOffsetMm = +(mx * 1000).toFixed(1);
       function Character0() { return c.constructor; }
       return out;

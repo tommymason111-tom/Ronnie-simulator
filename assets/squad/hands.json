@@ -28,12 +28,12 @@
    ]
   },
   "assets/squad/dylan_rig.hands": {
-   "print": 511896711,
+   "print": 2525773875,
    "kb": 565,
    "ms": 1022,
    "tris": [
-    50004,
-    78372
+    52182,
+    80550
    ]
   },
   "assets/squad/lewis_rig.hands": {
@@ -73,21 +73,21 @@
    ]
   },
   "assets/squad/aidan_rig.hands": {
-   "print": 3484533674,
-   "kb": 458,
-   "ms": 751,
+   "print": 292397804,
+   "kb": 471,
+   "ms": 995,
    "tris": [
     50613,
-    73524
+    75703
    ]
   },
   "assets/squad/alfie_rig.hands": {
-   "print": 4038929458,
+   "print": 718035973,
    "kb": 634,
    "ms": 535,
    "tris": [
-    43059,
-    75761
+    45523,
+    78225
    ]
   },
   "assets/squad/aidanw_rig.hands": {
@@ -100,12 +100,12 @@
    ]
   },
   "assets/squad/chloe_rig.hands": {
-   "print": 906468476,
+   "print": 1213206608,
    "kb": 577,
    "ms": 693,
    "tris": [
-    57156,
-    86926
+    60010,
+    89780
    ]
   },
   "assets/squad/ben_rig.hands": {
@@ -127,12 +127,12 @@
    ]
   },
   "assets/squad/ronnie_rig.hands": {
-   "print": 1929439143,
-   "kb": 582,
+   "print": 1486292155,
+   "kb": 583,
    "ms": 974,
    "tris": [
-    46837,
-    73397
+    49653,
+    76213
    ]
   },
   "assets/squad/tommy_layers.hands": {
@@ -143,8 +143,17 @@
     49376,
     67996
    ]
+  },
+  "assets/squad/joe_rig.hands": {
+   "print": 1154600740,
+   "kb": 440,
+   "ms": 1050,
+   "tris": [
+    53402,
+    75133
+   ]
   }
  },
- "src": "0549323034ab",
+ "src": "eec290481a0d",
  "note": "tools/hands/build.mjs: each model's finished hands (js/handdata.js). Run it again when js/handmesh.js, handrig.js, handdata.js or a model changes"
 }

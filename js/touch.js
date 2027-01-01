@@ -152,7 +152,8 @@ export function setupTouch(cb) {
     busy(on) { if (root.classList.contains('busy') !== on) { root.classList.toggle('busy', on); if (stickId !== null) { stickId = null; setKnob(0, 0); } } },      // (let go of the stick when they hide or come back)
     setSprint: showSprint,
     setZoomAvailable(on, zoomed) { zm.classList.toggle('show', on); showZoom(on && zoomed); },
-    setEatLabel(txt, enabled) { eat.textContent = txt; eat.classList.toggle('off', !enabled); },
+    setEatLabel(txt, enabled) { if (eat.textContent !== txt) eat.textContent = txt;      // (every frame: written only when it's changed, or the page is laid out again for it)
+      eat.classList.toggle('off', !enabled); },
     setEmotes, setEmoteAvailable(on) { if (emb.classList.contains('show') !== on) emb.classList.toggle('show', on); if (!on) openWheel(false); },
     setThrowEnabled(on) { thr.classList.toggle('off', !on); },
     // (a contextual prompt: only while you're playing with nothing up over the game (js/uistate.js); a menu, the chat box

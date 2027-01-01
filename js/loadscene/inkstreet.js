@@ -1,7 +1,8 @@
 // INKSTREET: a small comic-ink street renderer for the loading screens (plain canvas 2D, no libraries, no pictures).
 // Everything is laid out in metres and drawn through one camera, so roofs meet, eaves line up, lines belong to an edge or a
 // material, and any screen shape is just another camera. A place = a file like pub.js that puts blocks, cars and trees down.
-//   world: X right, Y up, Z away from the camera. The camera never tilts (verticals stay upright).
+//   world: X right, Y up, Z away from the camera. The camera doesn't tilt (verticals stay upright) unless it's given a pitch
+//   (cam.pitch, degrees down; cam.cy, the middle of the picture; cam.z, how far forward it stands): the lobby from above.
 //   MASS: a solid thing's faces. Its outer ink line is drawn first and its faces over it, so an outline can never run
 //   through a face; painter's order (far to near) then hides whatever is behind.
 (function () {
@@ -21,19 +22,20 @@
     const raw = (c, a = 1) => css(rgb(c), a);
     // ---- the camera
     // (cam.yaw: turned to the right by that many degrees, so a street can run off at an angle; view/unview: world <-> camera)
-    const ya = (cam.yaw || 0) * Math.PI / 180, yc = Math.cos(ya), ys = Math.sin(ya), view = ya ? (p) => { const x = p[0] - (cam.x || 0); return [x * yc - p[2] * ys, p[1], x * ys + p[2] * yc]; } : (p) => [p[0] - (cam.x || 0), p[1], p[2]], unview = (x, z) => [(cam.x || 0) + x * yc + z * ys, -x * ys + z * yc];
-    const PV = (v) => { const s = cam.f / Math.max(0.05, v[2]); return [cam.cx + v[0] * s, cam.hy - (v[1] - cam.h) * s, s]; }, P = (p) => PV(view(p)), depth = (x, z) => view([x, 0, z])[2];
+    const ya = (cam.yaw || 0) * Math.PI / 180, yc = Math.cos(ya), ys = Math.sin(ya), pa = (cam.pitch || 0) * Math.PI / 180, pc = Math.cos(pa), ps = Math.sin(pa), cz = cam.z || 0, CY = cam.cy != null ? cam.cy : cam.hy, tilt = (p) => { const y = p[1] - cam.h; return [p[0], cam.h + y * pc + p[2] * ps, p[2] * pc - y * ps]; },
+      turn = ya || cz ? (p) => { const x = p[0] - (cam.x || 0), z = p[2] - cz; return [x * yc - z * ys, p[1], x * ys + z * yc]; } : (p) => [p[0] - (cam.x || 0), p[1], p[2]], view = pa ? (p) => tilt(turn(p)) : turn, unview = (x, z) => [(cam.x || 0) + x * yc + z * ys, cz - x * ys + z * yc];
+    const PV = (v) => { const s = cam.f / Math.max(0.05, v[2]); return [cam.cx + v[0] * s, CY - (v[1] - cam.h) * s, s]; }, P = (p) => PV(view(p)), depth = (x, z) => view([x, 0, z])[2];
     const near = (pts) => { const zn = 0.6; if (pts.every(p => p[2] >= zn)) return pts; const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (a[2] >= zn) o.push(a); if ((a[2] >= zn) !== (b[2] >= zn)) { const t = (zn - a[2]) / (b[2] - a[2]); o.push([0, 1, 2].map(j => lerp(a[j], b[j], t))); } } return o; };
-    const path = (pts, close = true) => { const v = pts.map(view), q = (close ? near(v) : ya ? v.filter(p => p[2] > 0.6) : v).map(PV); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); return q; };
+    const path = (pts, close = true) => { const v = pts.map(view), q = (close ? near(v) : ya || pa || cz ? v.filter(p => p[2] > 0.6) : v).map(PV); g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); return q; };
     const fill = (pts, c) => { path(pts); g.fillStyle = c; g.fill(); };
     const stroke = (pts, c, lw, close = false) => { path(pts, close); g.strokeStyle = c; g.lineWidth = lw; g.stroke(); };
-    const scale = (z) => cam.f / z;
+    const scale = (z) => cam.f / (z - cz);
     const lwAt = (s) => clamp(Math.pow(s / (46 * U), 0.45), 0.55, 2.2) * U;      // (nearer things get a heavier line)
     // ---- frames and planes
     const frame = (bx, bz, deg, by = 0) => { const a = deg * Math.PI / 180, sa = Math.sin(a), ca = Math.cos(a); const B = (u, h, v) => [bx + u * sa + v * ca, by + h, bz + u * ca - v * sa]; B.nW = [-sa, 0, -ca]; B.nS = [ca, 0, -sa]; return B; };
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], norm = (v) => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     // a plane: origin, direction along (a), direction up (b); d = out of it towards you
-    const plane = (o, pa, pb, face) => { const ex = norm(sub(pa, o)), ey = norm(sub(pb, o)); let n = norm(cross(ex, ey)); const toCam = sub([cam.x || 0, cam.h, 0], o); if (n[0] * toCam[0] + n[1] * toCam[1] + n[2] * toCam[2] < 0) n = n.map(v => -v);
+    const plane = (o, pa, pb, face) => { const ex = norm(sub(pa, o)), ey = norm(sub(pb, o)); let n = norm(cross(ex, ey)); const toCam = sub([cam.x || 0, cam.h, cz], o); if (n[0] * toCam[0] + n[1] * toCam[1] + n[2] * toCam[2] < 0) n = n.map(v => -v);
       const pl = (a, b, d = 0) => [0, 1, 2].map(i => o[i] + ex[i] * a + ey[i] * b + n[i] * d); pl.face = face; pl.n = n; pl.ex = ex; pl.ey = ey; pl.o = o;
       pl.inv = (p) => { const q = sub(p, o), dab = ex[0] * ey[0] + ex[1] * ey[1] + ex[2] * ey[2], qa = q[0] * ex[0] + q[1] * ex[1] + q[2] * ex[2], qb = q[0] * ey[0] + q[1] * ey[1] + q[2] * ey[2], D = 1 - dab * dab; return [(qa - qb * dab) / D, (qb - qa * dab) / D]; }; return pl; };
     const on = (pl, pts) => pts.map(p => pl(p[0], p[1], p[2] || 0));
@@ -111,7 +113,7 @@
     const gell = (x, z, rx, rz, c, y = 0) => { const p = P(gp(x, z, y)), q = P(gp(x, z - rz, y)), q2 = P(gp(x, z + rz, y)); g.fillStyle = c; g.beginPath(); g.ellipse(p[0], (q[1] + q2[1]) / 2, rx * p[2], Math.max(0.5, Math.abs(q[1] - q2[1]) / 2), 0, 0, TAU); g.fill(); };
     // soft contact shadow, a bit away from the light
     const shadow = (x, z, rx, rz, a = 0.4) => { for (let i = 0; i < 4; i++) gell(x + rx * 0.12, z, rx * (1.12 - i * 0.12), rz * (1.12 - i * 0.12), css(mood.shadow, a * 0.34)); };
-    const speckle = (x0, x1, z0, z1, n, cs, r0, seed = 21) => { const r = rng(seed); for (let i = 0; i < n; i++) { const s0 = cam.f / z1, s1 = cam.f / z0, s = Math.sqrt(lerp(s0 * s0, s1 * s1, r())), z = cam.f / s, x = lerp(x0, x1, r()); if (ya) { const w = unview(x, z); if (w[1] < z0 || w[1] > z1) continue; gell(w[0], w[1], r0 * (0.5 + r()), r0 * (0.5 + r()) * 1.3, cs[Math.floor(r() * cs.length)]); } else gell(x, z, r0 * (0.5 + r()), r0 * (0.5 + r()) * 1.3, cs[Math.floor(r() * cs.length)]); } };
+    const speckle = (x0, x1, z0, z1, n, cs, r0, seed = 21) => { const r = rng(seed); for (let i = 0; i < n; i++) { const s0 = cam.f / (z1 - cz), s1 = cam.f / (z0 - cz), s = Math.sqrt(lerp(s0 * s0, s1 * s1, r())), z = cam.f / s + cz, x = lerp(x0, x1, r()); if (ya) { const w = unview(x, z); if (w[1] < z0 || w[1] > z1) continue; gell(w[0], w[1], r0 * (0.5 + r()), r0 * (0.5 + r()) * 1.3, cs[Math.floor(r() * cs.length)]); } else gell(x, z, r0 * (0.5 + r()), r0 * (0.5 + r()) * 1.3, cs[Math.floor(r() * cs.length)]); } };
 
     // ---- things that grow: clumps of scalloped leaves, one ink line round the outside
     const lobe = (x, y, r, rd, n = 11) => { g.moveTo(x + r, y); const a0 = rd() * TAU; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, b = a0 + (i + 1) / n * TAU, m = (a + b) / 2, k = 1.16 + rd() * 0.1; if (!i) g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.quadraticCurveTo(x + Math.cos(m) * r * k * 1.08, y + Math.sin(m) * r * k * 1.08, x + Math.cos(b) * r, y + Math.sin(b) * r); } g.closePath(); };
@@ -153,7 +155,7 @@
     };
     // x, z: the middle of the car on the ground; deg: the way it's pointing (0 = to the right, 90 = away from you, -90 = at you)
     function car(kind, x, z, deg, paint, o = {}) { const K = CARS[kind], bmw = kind === 'bmw', a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), hw = K.W; const Q = (l, y, w) => { const q = l - K.L / 2; return [x + q * ca + w * sa, y, z + q * sa - w * ca]; };
-      const cp = [cam.x || 0, cam.h, 0], s = scale(z), lw = lwAt(s), base = rgb(paint), Ld = norm(mood.sun);
+      const cp = [cam.x || 0, cam.h, cz], s = scale(z), lw = lwAt(s), base = rgb(paint), Ld = norm(mood.sun);
       const lit = (pts) => { let n = norm(cross(sub(pts[1], pts[0]), sub(pts[2], pts[0]))); const c = pts.reduce((m, p) => m.map((v, i) => v + p[i] / pts.length), [0, 0, 0]), mid = Q(K.L / 2, 0.6, 0); if (n[0] * (c[0] - mid[0]) + n[1] * (c[1] - mid[1]) + n[2] * (c[2] - mid[2]) < 0) n = n.map(v => -v); const vis = n[0] * (cp[0] - c[0]) + n[1] * (cp[1] - c[1]) + n[2] * (cp[2] - c[2]) > 0, d = n[0] * Ld[0] + n[1] * Ld[1] + n[2] * Ld[2]; return [vis, d, n]; };
       const blk = Math.max(...base) < 60, tone = (d, n) => { if (blk) return mixc(base, '#aab4c0', n[1] > 0.6 ? 0.26 : d > 0.5 ? 0.14 : d > 0.1 ? 0.06 : 0).map(v => v * (d < -0.2 ? 0.7 : 1)); const k = d > 0.72 ? 1.2 : d > 0.45 ? 1.06 : d > 0.12 ? 0.92 : d > -0.2 ? 0.74 : 0.6; return mixc(base, [255, 255, 255], n[1] > 0.6 ? 0.2 : 0).map(v => v * k); };
       // which side and which end face the camera
@@ -258,7 +260,7 @@
     function* stand(things) { const L = S.live.lane; let far = null; for (const [d, f] of things.sort((a, b) => b[0] - a[0])) { if (L && !far && d <= L.d) far = g.getImageData(0, L.y, W, L.h).data; f(); yield; }
       if (L && far) { const a = g.getImageData(0, L.y, W, L.h).data, m = L.mask = new Uint8Array(W * L.h); for (let i = 0, j = 0; j < m.length; i += 4, j++) if (Math.abs(a[i] - far[i]) + Math.abs(a[i + 1] - far[i + 1]) + Math.abs(a[i + 2] - far[i + 2]) + Math.abs(a[i + 3] - far[i + 3]) > 5) m[j] = L.near = 1; } }
     const smoke = (p3, k = 1) => { const p = P(p3); if (p[0] > -20 * U && p[0] < W + 20 * U) S.live.smoke.push([p[0], p[1], p[2] * k]); };
-    return Object.assign(S, { view, unview, PV, depth, people, lane, stand, smoke, col, ink, raw, P, path, fill, stroke, scale, lwAt, frame, plane, on, rect, clipTo, MAT, mass, trim, shadeOn, ridge, text, win, door, pipe, gp, gpoly, gline, gell, shadow, speckle, foliage, tree, conifer, hedge, spikes, car, sky, cloud, wisps, gull, flushGlows, glow, pool, PAL, css, rgb, mixc, lerp, clamp, rng, TAU, sub, norm });
+    return Object.assign(S, { view, unview, PV: pa ? (v) => PV(tilt(v)) : PV, depth, people, lane, stand, smoke, col, ink, raw, P, path, fill, stroke, scale, lwAt, frame, plane, on, rect, clipTo, MAT, mass, trim, shadeOn, ridge, text, win, door, pipe, gp, gpoly, gline, gell, shadow, speckle, foliage, tree, conifer, hedge, spikes, car, sky, cloud, wisps, gull, flushGlows, glow, pool, PAL, css, rgb, mixc, lerp, clamp, rng, TAU, sub, norm });
   }
   // (a spare canvas: in the worker, or on the page; drawn on by the processor, so the graphics chip's left to the game)
   const MKCV = (w, h) => { w = Math.max(1, w); h = Math.max(1, h); if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { nearBlockers, NEAR_SAFE } from './perf.js';
 import { Ragdoll } from './ragdoll.js';
+import { fell, hardness, thrown } from './falls.js';      // (how they go down: by where they're hit, which way and how hard)
 import { Loco, anim2Wanted } from './tommyanim.js';
 import { Gait, netFeet } from './gait.js';
 import { canvasTex, roundRect, blobTex } from './textures.js';
@@ -18,7 +19,7 @@ const MAX_TALKERS = 2;      // (how many people can be talking at once, around a
 export const TALK_RANGE = 12;      // (metres: further than this from every player, nobody chats. Voices fade out by audio.js HEAR_RANGE)
 import { TUNING } from './config.js';
 import { Item } from './foods.js';
-import { holdItem, holding } from './grips.js';      // (the thing wound up to throw, held in the fingers)
+import { holdItem, holding, foodHolds } from './grips.js';      // (the thing wound up to throw, held in the fingers)
 import { MODE_LINES, modeGroup, modeBank, STRICT } from './modelines.js';
 import { toYou } from './youname.js';
 import { setFace } from './rig.js';      // (the face as they talk: the mouth moving, and the mood of the line)      // (lines to Ron, when you're playing as someone else: your name)
@@ -73,9 +74,9 @@ export class Character {
     // speech bubble (its picture's sharp at any size: mipmapped, so it shrinks smoothly from far off instead of breaking
     // up into smeared, half-missing letters, the owner's iPhone 2.31.259; whether it shows: bubblesight.js)
     this.bubbleCanvas = document.createElement('canvas');
-    this.bubbleK = PHONE_UI ? 0.75 : 1; this.bubbleCanvas.width = BUB_W * this.bubbleK; this.bubbleCanvas.height = BUB_H * this.bubbleK;      // (a phone: 3/4 size, still sharp at phone size; ~1MB less each, with a whole squad that adds up)
+    this.bubbleK = PHONE_UI ? 0.75 : 1; this.bubbleCanvas.width = this.bubbleCanvas.height = 0;      // (nothing in it till their first line, as it is after each one (bubbleRest): ~1MB each for everyone who's never spoken. drawBubble gives it its size. bubbleK: a phone's is 3/4 size, still sharp at phone size)
     this.bubbleTex = new THREE.CanvasTexture(this.bubbleCanvas);
-    this.bubbleTex.colorSpace = THREE.SRGBColorSpace;
+    this.bubbleTex.colorSpace = THREE.SRGBColorSpace; this.bubbleTex.version = 0;      // (nothing to send yet)
     this.bubbleTex.generateMipmaps = true; this.bubbleTex.minFilter = THREE.LinearMipmapLinearFilter;
     this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.bubbleTex, transparent: true, depthTest: false, depthWrite: false }));
     this.bubble.renderOrder = 12;
@@ -332,7 +333,7 @@ export class Character {
     const mag = impulse.length();
     if (this.rag.mode === 'ragdoll') { this.rag.hit(part, point, impulse); return 'wobble'; }
     const ko = KO_IMPULSE * this.koMul;
-    if (mag >= ko || part.name === 'head' && mag >= ko * 0.6) { this.knockOut(isVeg ? 'vegHit' : 'hit'); this.rag.hit(part, point, impulse); return 'ko'; }
+    if (mag >= ko || part.name === 'head' && mag >= ko * 0.6) { this.floored(isVeg ? 'vegHit' : 'hit', { part: part.name, at: point, x: impulse.x, z: impulse.z, k: thrown(mag / ko) }); return 'ko'; }
     this.flinch(impulse, part.name === 'head' ? 1 : 0.6);
     if (!this.down && this.speakT <= 0.5 && Math.random() < 0.5) this.say(isVeg && this.banks.vegHit ? 'vegHit' : 'hit');
     return 'wobble';
@@ -346,12 +347,14 @@ export class Character {
     _v2.copy(handVel).multiplyScalar(2.2); _v2.y += speed * 0.4;
     if (this.state === 'clinging') { this.rag.hit(part, point, _v2); this.letGo(true); return 'ko'; }
     if (this.rag.mode === 'ragdoll') { this.rag.hit(part, point, _v2); return 'slap'; }
-    if (speed > 3.2 * this.koMul && !this.down) { this.knockOut('slap'); this.rag.hit(part, point, _v2); return 'ko'; }
+    if (speed > 3.2 * this.koMul && !this.down) { this.floored('slap', { part: part.name, at: point, x: handVel.x, z: handVel.z, k: hardness(speed, 3.1 * this.koMul, 7.5 * this.koMul) }); return 'ko'; }
     this.flinch(_v2, part.name === 'head' ? 1 : 0.7);
     if (!this.down && speed > 1.5 && this.speakT <= 0.5) this.say(this.banks.slap ? 'slap' : 'hit', 4);
     return 'slap';
   }
 
+  // knocked out BY something: how they go down is by where it hit them, which way it pushed and how hard (js/falls.js, one place for every game)
+  floored(line, hit) { this.knockOut(line); return fell(this.rag, hit); }
   knockOut(line = 'hit') {
     if (!this.banks[line] && !(this.cfg.globalBanks && BANKS[line])) line = 'hit';
     this.hits++;
@@ -499,10 +502,12 @@ export class Character {
   }
   flailPose(t) {
     const r = this.rag;
-    r.aim('uArmL', Math.cos(t * 9), Math.sin(t * 9), 0.3); r.aim('lArmL', Math.cos(t * 9 + 1), Math.sin(t * 9 + 1), 0.3);
-    r.aim('uArmR', -Math.cos(t * 8), Math.sin(t * 8), 0.3); r.aim('lArmR', -Math.cos(t * 8 + 1), Math.sin(t * 8 + 1), 0.3);
-    r.aim('uLegL', 0.1, -1, Math.sin(t * 12) * 0.9); r.aim('uLegR', -0.1, -1, -Math.sin(t * 12) * 0.9);
-    r.aim('lLegL', 0, -1, Math.sin(t * 12 + 1) * 0.6); r.aim('lLegR', 0, -1, -Math.sin(t * 12 + 1) * 0.6);
+    // (the arms go round out to their own side and in front, where a shoulder goes: never across the back or through the chest)
+    r.aim('uArmL', 0.6 + 0.5 * Math.cos(t * 9), Math.sin(t * 9), 0.6); r.aim('lArmL', 0.35 + 0.55 * Math.cos(t * 9 + 0.5), Math.sin(t * 9 + 0.5), 1);
+    r.aim('uArmR', -0.6 - 0.5 * Math.cos(t * 8), Math.sin(t * 8), 0.6); r.aim('lArmR', -0.35 - 0.55 * Math.cos(t * 8 + 0.5), Math.sin(t * 8 + 0.5), 1);
+    // (the legs pedalling: up in front further than they go behind, as hips do, and the shin always somewhere behind the thigh)
+    const s = Math.sin(t * 12), b = 0.55 + 0.45 * Math.sin(t * 12 + 1), c = 0.55 - 0.45 * Math.sin(t * 12 + 1), f = s * (s > 0 ? 0.9 : 0.5), g = -s * (s < 0 ? 0.9 : 0.5);
+    r.aim('uLegL', 0.1, -1, f); r.aim('uLegR', -0.1, -1, g); r.aim('lLegL', 0.06, -1, f - b); r.aim('lLegR', -0.06, -1, g - c);
   }
   // winding up: weight back on the rear leg, the chest turned away, the throwing arm cocked back, the other arm out front aiming
   windupPose() {
@@ -598,7 +603,7 @@ export class Character {
         this.turnTo(toPlayerYaw, dt, 6);
         this.windupPose();
         // (in the hand, the fingers round it as it's held: js/grips.js. It's placed with the hand, after the body)
-        if (this.heldItem) { this.heldItem.visible = true; holdItem(r, 'lArmR', this.heldItem, this.heldItemType); }
+        if (this.heldItem && foodHolds(r.modelKey) && !(this.heldIt && this.heldIt.waiting)) { this.heldItem.visible = true; holdItem(r, 'lArmR', this.heldItem, this.heldItemType); }      // (how they hold it, off their file: working out a broccoli was a second's stop the first time each of them threw one)
         if (this.stateT >= (this.throwSpec?.windup ?? 0.9)) this.release(ctx);
         break;
       case 'throw':
@@ -867,10 +872,11 @@ export class Character {
     this.throwSpec = spec;
     if (!this.heldItem || this.heldItemType !== spec.item) {
       if (this.heldItem) this.scene.remove(this.heldItem);
-      this.heldItem = new Item(spec.item).obj; this.heldItem.scale.setScalar(1); this.scene.add(this.heldItem);
+      this.heldIt = new Item(spec.item); this.heldItem = this.heldIt.obj; this.heldItem.scale.setScalar(1); this.scene.add(this.heldItem);
       this.heldItemType = spec.item;
     }
     this.heldItem.visible = false;
+    foodHolds(this.rag.modelKey);
     if (spec.line) this.say(spec.line, 3);
     this.state = 'windup'; this.stateT = 0;
     return true;

@@ -14,6 +14,7 @@ export default async function () {
       RS.renderer.setAnimationLoop(null); const T = RS.THREE, net = RS.net, mp = RS.mp;
       const { pushPose } = await import('./js/net.js');
       net.ws = { readyState: 1, send() {}, close() {} }; net.host = false; if (!net.id) net.id = 'me';
+      // (their holds' file too, js/mpsync.js placeHeld: the seven seconds below are played in one go, and nothing can arrive in them)
       const pl = { id: 'hf1', name: 'HF', char: 'lewis', buf: [] }; net.players.set('hf1', pl);
       const real = performance.now.bind(performance); let fake = real(); performance.now = () => fake;
       try {
@@ -26,7 +27,7 @@ export default async function () {
           const hand = tr.eat ? [tr.x + fw[0] * 0.12, 1.55, tr.z + fw[1] * 0.12] : [tr.x + fw[0] * 0.4 + rt[0] * 0.18, 1.41, tr.z + fw[1] * 0.4 + rt[1] * 0.18];
           return { hand, m: { t: 'p', c: 'lewis', h: [tr.x, 1.62, tr.z], q: [q.x, q.y, q.z, q.w], rh: hand, l: [tr.x, 1.62, tr.z], s: 1, st: 0, flat: 1, ts: Math.round(st * 1000) } }; };
         pushPose(pl, pose(truth(0), 0).m, fake);
-        for (let k = 0; k < 200 && !(pl.avatar && pl.avatar.c.rag.bones && pl.avatar.c.rag.handBone && pl.avatar.c.rag.digits); k++) { await new Promise(res => setTimeout(res, 100)); RS.sim(1 / 60, 1 / 60); }
+        for (let k = 0; k < 200 && !(pl.avatar && pl.avatar.c.rag.bones && pl.avatar.c.rag.handBone && pl.avatar.c.rag.digits && pl.avatar.foods); k++) { await new Promise(res => setTimeout(res, 100)); RS.sim(1 / 60, 1 / 60); }
         if (!(pl.avatar && pl.avatar.c.rag.bones)) return { err: 'their body never loaded' };
         pl.buf.length = 0; pl.avatar.jit = null;
         const inflight = [], out = { n: 0, held: 0, worst: 0, worstAt: -1, far: 0, ate: 0 }; let nextSend = 0, t = 0, prev = null;

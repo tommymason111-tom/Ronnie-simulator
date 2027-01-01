@@ -10,7 +10,8 @@ export default async function () {
     let asked = 0; p.on('dialog', async d => { asked++; await sleep(1500); await d.dismiss().catch(() => {}); });      // (someone reading the question for 1.5s, then CANCEL)
     await p.evaluate(() => { Object.defineProperty(RS.net, 'connected', { get: () => true, configurable: true }); RS.net.send = () => {}; document.getElementById('menu-btn').click(); });
     await sleep(800);
-    await p.tap('#pause-quit'); await sleep(3500);
+    await p.tap('#pause-quit', { timeout: 90000 });      // (a machine with no graphics chip draws a frame every few seconds just after the pub's in, the old version's too)
+    await sleep(3500);
     C.ok(asked === 1, `MAIN MENU asked ${asked} times (should be once)`);
     C.ok(await p.evaluate(() => /index\.html/.test(location.href) && !!window.RS), 'CANCEL left the game anyway');
     C.ok(p.errors.length === 0, 'page errors: ' + p.errors.slice(0, 3).join(' | '));

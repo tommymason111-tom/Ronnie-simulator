@@ -62,6 +62,7 @@ def main():
     global SMOOTH_C; SMOOTH_C = float(os.environ.get('SMOOTH_C', C.get('smooth_c', SMOOTH_C)))      # (how far round a skin bone its drivers are averaged)
     global SMOOTH_LEGS; SMOOTH_LEGS = float(os.environ.get('SMOOTH_LEGS', C.get('smooth_legs', SMOOTH_LEGS)))
     global SCAP; SCAP = float(os.environ.get('SCAP', C.get('scap', SCAP)))      # (arms down: bones over the shoulder blade, this much the arm's)
+    JOIN = float(os.environ.get('RS_JOIN', C.get('join', 0)))      # (chars.json join: a model in separate pieces, a head in its collar: pieces joined where they come this near (m))
     global REACH; REACH = float(os.environ.get('REACH', C.get('reach', REACH)))      # (a loose open shirt hangs over the T-shirt, joined to it only up at the shoulders: Tommy's)
     RING_SHARE = float(os.environ.get('RING_SHARE', C.get('ring_share', 0)))      # (an arm's ring bones only on points that are at least this much the arm's (0: mostly))
     ARMPIT_REACH = float(os.environ.get('ARMPIT_REACH', C.get('armpit_reach', 0)))      # (and how far along the skin they reach (m; 0: as every bone): not down an open shirt's front)
@@ -121,6 +122,14 @@ def main():
             k_ = keep[m][:, None]; new = CW[m] * ACm * k_ + rest * (1 - (CW[m] * ACm * k_).sum(1, keepdims=True))
             CW[m] = new / new.sum(1, keepdims=True); nfix += m.sum()
         print('armpit: %d points under T-posed arms handed from the arm to the trunk' % nfix)
+    # (chars.json collar: the head and the clothes are separate pieces, a hood or a collar up round the neck: it sits on the
+    # shoulders, so none of it goes with the head (its share is the chest's), and only the chest's or the neck's, whichever's nearer)
+    CLOTH = np.zeros(nw, bool)
+    if C.get('collar'):
+        _t = winv[T.reshape(-1)].reshape(-1, 3); _n, _c = connected_components(coo_matrix((np.ones(2 * len(_t)), (np.concatenate([_t[:, 0], _t[:, 1]]), np.concatenate([_t[:, 1], _t[:, 2]]))), shape=(nw, nw)), directed=False)
+        on = np.zeros(nw, bool); on[winv[:len(P)]] = True; CLOTH = on & (_c != _c[np.argmax(np.where(on, W[:, 1], -9))])
+        hd, nk, ch = ix['head'], ix['neck'], ix['chest']; m = CLOTH & (CW[:, hd] + CW[:, nk] > 0.001)
+        CW[m, ch] += CW[m, hd] + 0.6 * CW[m, nk]; CW[m, nk] *= 0.4; CW[m, hd] = 0; print('collar: %d points of the clothes off the head' % m.sum())
     main_ = CW.argmax(1)
     if os.environ.get('ARMDBG'):
         ACm = np.array([nm.startswith(RC.ARM_CHAIN) for nm in names]); arm = CW[:, ACm].sum(1)
@@ -141,9 +150,9 @@ def main():
     # (a patch (rig_character.fill_patches) is joined to the skin it's tucked under: each point to the one it's carried as)
     if ex is not None and (ex['src'] >= 0).any():
         pi = np.where(ex['src'] >= 0)[0]; e = np.concatenate([e, np.stack([winv[len(P) + pi], winv[ex['src'][pi]]], 1)])
-    if float(os.environ.get('RS_JOIN', '0')) > 0:      # (scratch: a model in separate pieces (clothes, arms, legs): pieces joined where they touch)
+    if JOIN > 0:      # (a model in separate pieces (clothes, arms, legs): pieces joined where they touch)
         from scipy.spatial import cKDTree as _KD
-        pr = cKDTree_pairs = _KD(W).query_pairs(float(os.environ['RS_JOIN']), output_type='ndarray')
+        pr = cKDTree_pairs = _KD(W).query_pairs(JOIN, output_type='ndarray')
         _st = winv[T.reshape(-1)].reshape(-1, 3); _se = np.concatenate([_st[:, [0, 1]], _st[:, [1, 2]]])
         _nc, _cp = connected_components(coo_matrix((np.ones(len(_se)), (_se[:, 0], _se[:, 1])), shape=(nw, nw)), directed=False)
         pr = pr[_cp[pr[:, 0]] != _cp[pr[:, 1]]]; e = np.concatenate([e, pr]); print('joined pieces: %d edges across %d pieces' % (len(pr), _nc))
@@ -165,7 +174,7 @@ def main():
     st = winv[T.reshape(-1)].reshape(-1, 3); se = np.concatenate([st[:, [0, 1]], st[:, [1, 2]]])
     ncomp, comp = connected_components(coo_matrix((np.ones(len(se)), (se[:, 0], se[:, 1])), shape=(nw, nw)), directed=False)
     big = np.bincount(comp[winv[:len(P)]]).argmax(); body_w = np.ones(nw, bool); body_w[winv[:len(P)]] = comp[winv[:len(P)]] == big
-    if float(os.environ.get('RS_JOIN', '0')) > 0: body_w[:] = True      # (scratch: every piece is his skin)
+    if JOIN > 0: body_w[:] = True      # (every piece is his skin)
     def in_set(nms): return np.isin(main_, [ix[x] for x in nms if x in ix]) & ~hem_w & body_w
     def ring(name, a, b, ts, M, nms, up=(0, 1, 0), skip=None, tagf=None, h=None, sx=1):
         a, b = np.array(a, float), np.array(b, float); u = unit(b - a); L = np.linalg.norm(b - a)
@@ -386,6 +395,7 @@ def main():
     for k in range(K):
         f = np.where(np.isfinite(D[k]))[0]; D[k, f] += LAMBDA * np.abs(CW[f] - CW[src_v[k]]).sum(1)
         if ARMPIT_REACH and sk[k]['name'].startswith('armpit_'): D[k, D[k] > ARMPIT_REACH] = np.inf
+    if CLOTH.any(): D[np.ix_(~CLOTH[src_v], CLOTH)] = np.inf      # (the clothes never take a bone that sits on his head or neck)
     # (arms down: below the armpit, a point of the arm never takes a bone of the side's, nor the side's an arm's: where
     # they lay touching, the surface between them is cut, but a point next to the cut could still reach across a corner)
     if not RC.is_tpose(J) and ARM_SPLIT:
@@ -403,6 +413,7 @@ def main():
         hw = np.array([b['head'] for b in sk]); li = np.where(lost)[0]
         dd = np.linalg.norm(W[li][:, None] - hw[None], axis=2)
         if not RC.is_tpose(J) and ARM_SPLIT: dd[((armw[li][:, None] != armw[src_v][None, :]) if ARM_SPLIT == 1 else (~armw[li][:, None] & armw[src_v][None, :]) if ARM_SPLIT == 2 else (armw[li][:, None] & ~armw[src_v][None, :])) & low[li][:, None] & low[src_v][None, :]] = np.inf      # (nor across from arm to side)
+        if CLOTH.any(): dd[np.ix_(CLOTH[li], ~CLOTH[src_v])] = np.inf
         nn = np.argmin(dd, 1); order[0, li] = nn; w[:, li] = 0; w[0, li] = 1
         if os.environ.get('RIG_LOST'):
             pv = int(np.argmin(np.linalg.norm(W - np.array([float(t) for t in os.environ['RIG_LOST'].split(',')]), axis=1)))
@@ -416,6 +427,10 @@ def main():
         pi = np.where(piece)[0]; hw = np.array([b['head'] for b in sk]); dd = np.linalg.norm(W[pi][:, None] - hw[None], axis=2); dd[:, ~rigid] = np.inf
         order[0, pi] = np.argmin(dd, 1); w[:, pi] = 0; w[0, pi] = 1; lost &= body_w
         print('pieces: %d points off the body\'s skin (%d pieces), on %s' % (len(pi), len(np.unique(comp[winv[:len(P)]])) - 1, ', '.join(sorted({sk[i]['name'] for i in order[0, pi]}))))
+    # (chars.json face_rigid: the face_skip points (Joe's glasses, part of his face's skin in the scan) all on the bone of
+    # the bridge of the nose, which only ever goes with the head: no brow, lid, cheek or jaw bends them)
+    if C.get('face_rigid') and SKIP.any():
+        gb = [b['name'] for b in sk].index('nose_bridge'); order[0, SKIP] = gb; w[:, SKIP] = 0; w[0, SKIP] = 1; lost &= ~SKIP; print('face_rigid: %d points on the head alone' % SKIP.sum())
     w /= w.sum(0, keepdims=True)
     print('weights: %d points, %d out of reach, bones a point: %.2f' % (nw, lost.sum(), (w > 0.01).sum(0).mean()))
     SJ = (order[:4].T + ND).astype(np.int64); SW = w.T
