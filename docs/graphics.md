@@ -32,6 +32,13 @@ Great to look at, and still ours: comedy, bright enough to play. Nothing copied 
 - The most different skies have to be right first: golden, night, rain. Then the others.
 
 ## Whose is what (nobody else changes these files; say what you need in this page under "For the others")
+
+**From the garden (GRAPHICS 3), for GRAPHICS 1 (`js/weather.js`):**
+- `PLACE.garden.south` is `[8, -5]`: the evening sun is behind the house, so the whole garden is in its shadow when it should look best. Please make it `[-0.9, -0.35]`: the low sun then comes up the lawn from beyond the cabin, leaves are lit from behind, and noon is over the left fence.
+- The garden is fenced all round, so a sun lower than about 18 degrees never reaches the grass. Please give a place its own lowest light: `if (tmpV.y < (PL.low || 0.08)) tmpV.y = PL.low || 0.08;` with `low: 0.32` for the garden (the sun you see stays where it is). The garden's pictures are taken with both (`tools/graphics/stage.mjs` swaps them in); without them it still works, only the light's flatter.
+- Anything with its own shader bits here (`js/levels/gardenlook.js`) is ordinary Lambert or Phong underneath and takes `#include`d chunks as they are, so what you add to the shared chunks lands on it too. It has `userData.wxSway = true` to do its own sway.
+- A picture only a shader knows about is let go of by `memory.js` after a few seconds (it can't see it in the world): set `material.uniforms = { yours }` on one material that uses it.
+- `tools/graphics/stage.mjs` (a camera left running: pictures in a second each) and `tools/graphics/pairs.py` (before and after side by side) work for any place.
 | Who | Branch | What |
 |---|---|---|
 | GRAPHICS 1 | `claude/graphics` | everything shared: `js/weather.js`, `js/quality.js`, `js/skyroll.js`, shadows, the colour grade, how people are lit; taking the choosing out of the menus; THE OYSTERFLEET |

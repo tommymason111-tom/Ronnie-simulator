@@ -30,7 +30,7 @@ const smooth01 = (e, d) => d <= 0 ? 0 : d >= e ? 1 : sm(d / e);
 const TEX = new Map();
 const grassPictures = (kind) => { const it = grassSteps(kind); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
 // (drawn ahead, with turns in between, for the ground a level's about to put down: breath.js)
-export async function groundReady(k) { for (const kind of k.groundGeos ? k.groundGeos.keys() : []) { const it = grassSteps(kind); while (!it.next().done) if (late()) await breath(); } }
+export async function groundReady(k) { for (const kind of k.groundGeos ? k.groundGeos.keys() : []) { if (OWN.has(kind)) continue; const it = grassSteps(kind); while (!it.next().done) if (late()) await breath(); } }
 function* grassSteps(kind) {
   const had = TEX.get(kind); if (had && !canvasGone(had.map) && !canvasGone(had.nrm)) return had;      // (canvasGone: let go of in an earlier game on this page: drawn again, 2.31.277)
   const N = kind === 'lawn' ? 512 : 256, rough = kind !== 'lawn';
@@ -67,8 +67,9 @@ function* grassSteps(kind) {
   for (const t of [map, nrm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   const res = { map, nrm }; TEX.set(kind, res); return res;
 }
-const MATS = new Map();
+const MATS = new Map(), OWN = new Set(['garden']);      // (OWN: a place that has its own pictures for it: gardenlook.js. Plain till they're on)
 export function groundMaterial(kind = 'lawn') {
+  if (OWN.has(kind)) return new THREE.MeshLambertMaterial({ color: 0x3c5a22 });
   const was = MATS.get(kind); if (was && !canvasGone(was.map) && !canvasGone(was.normalMap)) return was;
   const { map, nrm } = grassPictures(kind);
   const m = new THREE.MeshLambertMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true });
