@@ -14,6 +14,7 @@ import { NUM } from './kit.js';
 import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
 import { makeFolk } from '../levels/outfolk.js';
+import { makeBits } from '../levels/outbits.js';
 import { FLY, flyAt } from './flight.js';
 
 const { min, max, abs, sin, cos, PI, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -24,7 +25,7 @@ let seen = 0, out = null, asked = 0;
 const off = () => ss('rs_fvopen') === '0';
 // everybody outside, got ready while the line-up's up: made, put on the chip, drawn once where it can't be seen. Not there in time: they get the short one, from over the fence
 export function ahead(F) { if (off() || !F) return; drop(); const me = ++asked, on = () => me === asked; (async () => {
-  await breath(); if (!on()) return; const o = makeFolk(5), g = F.g; for (const m of o.list) { m.visible = false; g.scene.add(m); } try { o.ground(g.scene); for (const m of o.list) { await breath(); if (!on()) break; g.renderer.compile(m, F.cam, g.scene); await drawInTurns(g.renderer, g.scene, F.cam, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } } catch (e) { o.dispose(); throw e; } if (on()) out = o; else o.dispose(); })().catch(e => console.warn('outside', e)); }
+  await breath(); if (!on()) return; const o = makeFolk(5), g = F.g; await breath(); if (!on()) { o.dispose(); return; } o.list.push(...makeBits()); for (const m of o.list) { m.visible = false; g.scene.add(m); } try { o.ground(g.scene); for (const m of o.list) { await breath(); if (!on()) break; g.renderer.compile(m, F.cam, g.scene); await drawInTurns(g.renderer, g.scene, F.cam, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } } catch (e) { o.dispose(); throw e; } if (on()) out = o; else o.dispose(); })().catch(e => console.warn('outside', e)); }
 function drop() { asked++; const o = out; out = null; if (o) o.dispose(); }
 const ss = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
 // has this phone had the whole of it, this time out? (the next match gets the short one)
