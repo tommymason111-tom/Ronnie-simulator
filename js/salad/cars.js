@@ -20,6 +20,7 @@ import { whose } from './garage.js';
 import { SURFACES } from './surfaces.js';
 import * as KIT from './kit.js';
 import { PLATES } from '../dingers/parts.js';
+import { People } from './people.js';
 
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (as the bowl's halves)
 export const OUT = `
@@ -32,9 +33,20 @@ export const LOOK = `
   vec3 env(vec3 r) { vec3 c = mix(vec3(0.12, 0.15, 0.085), vec3(0.62, 0.44, 0.42), smoothstep(-0.12, 0.06, r.y)); c = mix(c, vec3(0.16, 0.19, 0.42), smoothstep(0.05, 0.75, r.y)); c += vec3(0.9, 0.86, 0.8) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.5; float s = dot(r, LK); return c + vec3(1.0, 0.92, 0.78) * (smoothstep(0.93, 0.965, s) * 2.6 + smoothstep(0.5, 1.0, s) * 0.35); }
 `;
 const VERT = `
+  #ifdef MAN
+  attribute vec4 aS, aW; uniform vec4 uB[MAN];      // (somebody with no car round them: js/salad/people.js)
+  #endif
   attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uW[6], uPv, uLean, uMv; uniform vec3 uNeck; uniform vec2 uWave; uniform vec4 uStr; uniform float uEye; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU; varying float vA; varying vec4 vL;
   mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
-  void main() { vec3 p = position / 8192.0, n = aN.xyz; float m = floor(aM.w * 255.0 + 0.5), k = floor(m / 4.0), w = aN.w; vA = 0.0; vL = vec4(p, k < 0.5 ? n.y : 0.0);      // (aM.w: which part it is, and which picture)
+  void main() { vec3 p = position / 8192.0, n = aN.xyz; float m = floor(aM.w * 255.0 + 0.5), k = floor(m / 4.0), w = aN.w; vA = 0.0; vL = vec4(p, k < 0.5 ? n.y : 0.0);
+    #ifdef MAN
+    vL = vec4(p.x, 9.0, p.z, 0.0);
+    #endif
+         // (aM.w: which part it is, and which picture)
+    #ifdef MAN
+    { vec4 A = vec4(0.0), B = A, C = A, w4 = aW / dot(aW, vec4(1.0)); for (int i = 0; i < 4; i++) { int j = int(aS[i] + 0.5) * 3; A += uB[j] * w4[i]; B += uB[j + 1] * w4[i]; C += uB[j + 2] * w4[i]; } vec4 q = vec4(p, 1.0); p = vec3(dot(A, q), dot(B, q), dot(C, q)); n = normalize(vec3(dot(A.xyz, n), dot(B.xyz, n), dot(C.xyz, n)));
+      p.y += 0.17; p.xy = rot(uLean.x) * p.xy; p.yz = rot(uLean.y) * p.yz; n.xy = rot(uLean.x) * n.xy; n.yz = rot(uLean.y) * n.yz; p.y += uLean.z - 0.17; }
+    #else
     // (uMv: how far it's rolled, m; steering, radians; the time; how fast, 0 to 1)
     if (k > 0.5 && k < 6.5) { vec4 W = uW[int(k) - 1]; vec3 q = p - W.xyz; mat2 r = rot(uMv.x / abs(W.w)); q.yz = r * q.yz; n.yz = r * n.yz; if (W.w < 0.0) { mat2 s = rot(-uMv.y); q.xz = s * q.xz; n.xz = s * n.xz; } p = q + W.xyz + vec3(0.0, uLean.w, 0.0); }
     else {
@@ -47,10 +59,16 @@ const VERT = `
       else if (k > 12.5 && k < 13.5) { vec3 q = p - uStr.xyz; float cs = cos(uStr.w), sn = sin(uStr.w); vec2 c = vec2(q.x, cs * q.y + sn * q.z); float z = cs * q.z - sn * q.y; c = rot(-uMv.y * 1.5) * c; p = uStr.xyz + vec3(c.x, cs * c.y - sn * z, sn * c.y + cs * z); }      // (a steering wheel, turned)
       else if (k > 11.5) vA = 0.5 + 0.5 * sin(uMv.z * 9.0 + w * 6.283);                                                                     // (flashes)
       p.xy = rot(uLean.x) * p.xy; p.yz = rot(uLean.y) * p.yz; n.xy = rot(uLean.x) * n.xy; n.yz = rot(uLean.y) * n.yz; p.y += uLean.z; }
+    #endif
     if (uWave.x > 0.0) { float a = p.z * uWave.y - uMv.z * (5.0 + 6.0 * uMv.w), g = uWave.x * smoothstep(0.75, -0.45, p.z); p.x += g * sin(a); float d = g * uWave.y * cos(a); n = normalize(vec3(n.x, n.y, n.z - n.x * d)); }      // (wriggles: a worm)
 `;
-const BODY = [VERT + `
-    vN = mat3(modelMatrix) * n; vec4 q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = vec4(aM.xyz, mod(m, 4.0)); vU = aU; gl_Position = uEye > 0.5 && k > 9.5 && k < 10.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * q; }`,
+const BODY = [`
+  #ifdef MAN
+  #define HEAD aN.w > 0.5
+  #else
+  #define HEAD false
+  #endif` + VERT + `
+    vN = mat3(modelMatrix) * n; vec4 q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = vec4(aM.xyz, mod(m, 4.0)); vU = aU; gl_Position = uEye > 0.5 && (k > 9.5 && k < 10.5 || HEAD) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * q; }`,
 `uniform sampler2D uPics, uWho; uniform vec3 uSide; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU; varying float vA; varying vec4 vL;` + LOOK + SURFACES + `
   // (the underneath: two rails, the axles, a gearbox and its exhaust, off its own metres)
   vec4 under(vec3 p) { float x = abs(p.x); vec3 c = vec3(0.055, 0.06, 0.075); float h = 0.0; h = max(h, smoothstep(0.030, 0.022, abs(x - 0.17))); h = max(h, smoothstep(0.034, 0.026, abs(abs(p.z - 0.02) - 0.33)) * step(x, 0.36)); h = max(h, smoothstep(0.018, 0.012, abs(abs(p.z) - 0.12)) * step(x, 0.17)); c = mix(c, vec3(0.19, 0.20, 0.23), h);
@@ -70,14 +88,28 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
   void main() { float k = floor(aM.w * 63.75 + 0.5); vC = vec4(aC.rgb * aC.rgb, aC.a); vN = vec3(0.0); vQ = vec3(aU * 2.0 - 1.0, k); vec4 q; if (k < 0.5) { vec3 x = normalize(cross(uGn, uGf)), z = cross(x, uGn); vP = uGp + x * vQ.x * 1.0 + z * (vQ.y * 1.25 + 0.12) + uGn * 0.02; vN.x = step(0.0, dot(cameraPosition - uGp, uGn));      // (vN.x 0: seen from behind the glass it's on, so no shadow on it: it hid the car)
       gl_Position = uFire.y > 0.01 ? projectionMatrix * viewMatrix * vec4(vP, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); return; }
     vec3 p = position / 8192.0; if (k > 0.5 && k < 1.5) { float a = aU.y, f = uFire.x * (0.86 + 0.14 * sin(uMv.z * 61.0 + aU.x * 17.0)); p += aN.xyz * 0.16 * f * (a < 0.01 ? 0.55 : 1.0); p.z -= a * 0.85 * f; }
-    p.xy = rot(uLean.x) * p.xy; p.yz = rot(uLean.y) * p.yz; p.y += uLean.z; if (uWave.x > 0.0) p.x += uWave.x * smoothstep(0.75, -0.45, p.z) * sin(p.z * uWave.y - uMv.z * (5.0 + 6.0 * uMv.w));
+    
+    #ifdef MAN
+    p.y += 0.17;
+    #endif
+    p.xy = rot(uLean.x) * p.xy; p.yz = rot(uLean.y) * p.yz; p.y += uLean.z;
+    #ifdef MAN
+    p.y -= 0.17;
+    #endif
+    if (uWave.x > 0.0) p.x += uWave.x * smoothstep(0.75, -0.45, p.z) * sin(p.z * uWave.y - uMv.z * (5.0 + 6.0 * uMv.w));
     q = modelMatrix * vec4(p, 1.0); vP = q.xyz; vN = mat3(modelMatrix) * aN.xyz; q = viewMatrix * q; if (k > 2.5 && k < 4.5) { q.xy += vQ.xy * aN.w * 0.5; q.z += 0.05; if (k > 3.5) vC.a *= 0.15 + 0.85 * step(0.0, sin(uMv.z * 9.0)); } gl_Position = (k < 1.5 && uFire.x < 0.02) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * q; }`,
-`uniform vec3 uSide; uniform vec2 uFire; uniform vec4 uMv, uGlow; uniform float uOwn; varying vec4 vC; varying vec3 vN, vP, vQ;` + LOOK + `
+`uniform vec3 uSide; uniform vec2 uFire; uniform vec4 uMv, uGlow; uniform vec2 uSz; uniform float uOwn; varying vec4 vC; varying vec3 vN, vP, vQ;` + LOOK + `
   // (neon, as it is on a real one: four strips tucked up under it, one between the wheels down each side and one across each end, a hand off the road. So it's brightest right under each, gone a foot out, and the wheels stand in the dark between them. p: the road, in the car's own metres)
   float strip(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0), r = length(p - a - d * t); return 0.0049 / (r * r + 0.0049) * (0.25 + 0.75 * exp(-r * r * 34.0)); }
   float strips(vec2 p) { float x = abs(p.x), l = strip(vec2(x, p.y), vec2(0.315, -0.09), vec2(0.315, 0.28)) + strip(vec2(x, p.y), vec2(0.0, 0.655), vec2(0.15, 0.655)) + strip(vec2(x, p.y), vec2(0.0, -0.45), vec2(0.15, -0.45)); vec2 f = (vec2(x, p.y) - vec2(0.309, 0.5125)) / vec2(0.10, 0.125), b = (vec2(x, p.y) - vec2(0.338, -0.3375)) / vec2(0.11, 0.145); return min(l, 1.0) * 0.40 * (1.0 - 0.9 * exp(-dot(f, f) * 1.3)) * (1.0 - 0.9 * exp(-dot(b, b) * 1.3)); }
   void main() { float k = vQ.z; vec4 o;
-    if (k < 0.5) { vec3 sd = uSide, nc = vec3(0.0); if (uGlow.w > 0.5) { nc = uGlow.rgb * 1.5 + 0.02; if (uGlow.w > 2.5) nc = (clamp(abs(fract(uMv.z * 0.12 + vQ.y * 0.35 + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0)) * 1.25; else if (uGlow.w > 1.5) nc = mix(vec3(0.10, 0.50, 0.95), vec3(0.62, 0.02, 0.13), smoothstep(-0.35, 0.35, vQ.y)) * 1.5; } vec2 p = vQ.xy; vec2 b = abs(p * vec2(1.0, 1.25)) - vec2(0.30, 0.50); float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0), s = smoothstep(0.20, -0.10, d) * vN.x, g = smoothstep(0.62, 0.0, d) * smoothstep(-0.12, 0.10, d); float e = (1.0 - smoothstep(0.8, 1.0, abs(p.x))) * (1.0 - smoothstep(0.8, 1.0, abs(p.y))); vec3 gl = sd * pow(g, 3.2) * 0.55; if (uGlow.w > 0.1) gl = gl * uOwn * 0.5 + (uGlow.w > 0.5 ? nc : sd * 1.2) * strips(vec2(p.x, p.y * 1.25 + 0.12)); o = vec4(gl, s * 0.72 + g * 0.10) * uFire.y * e; }
+    if (k < 0.5) { vec3 sd = uSide, nc = vec3(0.0); if (uGlow.w > 0.5) { nc = uGlow.rgb * 1.5 + 0.02; if (uGlow.w > 2.5) nc = (clamp(abs(fract(uMv.z * 0.12 + vQ.y * 0.35 + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0)) * 1.25; else if (uGlow.w > 1.5) nc = mix(vec3(0.10, 0.50, 0.95), vec3(0.62, 0.02, 0.13), smoothstep(-0.35, 0.35, vQ.y)) * 1.5; } vec2 p = vQ.xy; vec2 b = abs(p * vec2(1.0, 1.25)) - uSz; float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0), s = smoothstep(0.20, -0.10, d) * vN.x, g = smoothstep(0.62, 0.0, d) * smoothstep(-0.12, 0.10, d); float e = (1.0 - smoothstep(0.8, 1.0, abs(p.x))) * (1.0 - smoothstep(0.8, 1.0, abs(p.y))); 
+      #ifdef MAN
+      s = smoothstep(0.24, -0.22, d) * vN.x; vec3 gl = sd * pow(g, 3.2) * mix(0.10, 0.22, uOwn);
+      #else
+      vec3 gl = sd * pow(g, 3.2) * 0.55;
+      #endif
+      if (uGlow.w > 0.1) gl = gl * uOwn * 0.5 + (uGlow.w > 0.5 ? nc : sd * 1.2) * strips(vec2(p.x, p.y * 1.25 + 0.12)); o = vec4(gl, s * 0.72 + g * 0.10) * uFire.y * e; }
     else if (k < 1.5) { float a = vQ.y * 0.5 + 0.5, e = abs(dot(normalize(vN), normalize(cameraPosition - vP))), f = (1.0 - a) * smoothstep(0.0, 0.5, e + 0.25); vec3 c = mix(vec3(3.2, 2.6, 1.9), mix(vC.rgb, uSide, 0.35) * 2.4, smoothstep(0.02, 0.45, a)); o = vec4(c * f, f * 0.3) * min(1.0, uFire.x * 1.5); }
     else if (k < 2.5) { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; float fr = pow(1.0 - max(0.0, dot(N, V)), 4.0); vec3 e = env(reflect(-V, N)); o = vec4(e * (0.10 + 0.7 * fr) + vC.rgb * vC.a * 0.5, vC.a * 0.5 + 0.45 * fr); }
     else if (k > 4.5) { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; float nv = max(0.0, dot(N, V)), fr = pow(1.0 - nv, 5.0); vec3 R = reflect(-V, N), e = env(R); float s = max(0.0, dot(R, LK)); /* (proper glass: clear to look through, all its shine at a slant, a green edge) */ o = vec4(e * (0.045 + 0.85 * fr) + vec3(1.0, 0.96, 0.9) * pow(s, 700.0) * 1.5 + vC.rgb * vC.a * 0.10, 0.04 + 0.16 * vC.a + 0.60 * fr); }      // (k 5)
@@ -100,7 +132,7 @@ export const closeTo = async (id) => { const g = GOT.get(id); if (!g || !g.head 
 export const parts = (kits, close = false) => Promise.all([kits.some(KIT.needs) ? KIT.fetchMods() : 0, close && kits.some(KIT.needs) ? KIT.fetchClose() : 0, kits.some(KIT.sheeted) ? KIT.fetchSheet() : 0]).catch(e => { console.warn('salad parts', e && e.message); });
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
 // a car's shapes, opened the first time one of it's made and shared by any more (js/salad/packed.js)
-function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k of ['body', 'shine']) { if (k === 'body' && g.head.meshes.x_rims) { g.geo.body = new THREE.BufferGeometry(); continue; } if (!g.head.meshes[k]) continue; g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; if (!g.head.meshes.x_rims) g.head.buf = null; } return g; }
+function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k of ['body', 'shine']) { if (k === 'body' && g.head.meshes.x_rims) { g.geo.body = new THREE.BufferGeometry(); continue; } if (!g.head.meshes[k]) continue; g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; if (!g.head.meshes.x_rims && !(g.head.info && g.head.info.man)) g.head.buf = null; } return g; }
 let blank = null; const none = () => blank || (blank = (() => { const t = new THREE.DataTexture(Uint8Array.of(255, 255, 255, 255), 1, 1); t.needsUpdate = true; return t; })());
 const V4 = (n) => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1)), CLEAR = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 export function mesh(g, k, U, src, o, order) { const m = new THREE.ShaderMaterial({ vertexShader: src[0], fragmentShader: src[1], uniforms: U, ...o }); m.name = 'salad ' + k; const x = new THREE.Mesh(g.geo[k], m); x.name = 'salad ' + k + ' ' + g.id; x.renderOrder = order; x.frustumCulled = false; x.raycast = () => {}; return x; }
@@ -111,11 +143,11 @@ const N = [0, 0, 0], clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // K: what's been done to it (js/dingers/parts.js kitted). fine: with everything on it that's only for close to (the garage)
 export function make(id, side = 0, K = null, fine = false) {
   const g = shapes(id), H = g.head, bits = !!H.meshes.x_rims, i = H.info || {}, W = V4(6); (i.wheels || []).forEach((w, k) => W[k].set(...w)); g.uses = (g.uses || 0) + 1;
-  const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: (i.sheet === 2 ? KEEP.pics2 : KEEP.pics) || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) } };
+  const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: (i.sheet === 2 ? KEEP.pics2 : KEEP.pics) || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) }, uSz: { value: new THREE.Vector2(...(i.shade || [0.30, 0.50])) } };
   Object.assign(U, KIT.uniforms()); KIT.colours(U, H, K); U.uOwn = { value: fine ? 0 : 1 };      // (uOwn: in a match its neon's close in, and its side's colour is still round the outside of it)
   let pic = null; if (KIT.plated(H) || KIT.sheeted(K)) { const [t, r] = KIT.picture(K, (K && K.plate) || PLATES[whose(id)] || ''); pic = U.uKit.value = t; U.uPl.value.set(...r); } else U.uKit.value = none();
   // (its own shape, if there's anything on it that isn't on every other one of it: js/salad/kit.js)
-  let mine = null; const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, {}, 0), b = mesh(g, 'shine', U, SHINE, CLEAR, 8); obj.add(a, b); if (bits) { mine = KIT.build(H, K, fine && (g.hi || { meshes: {} })); a.geometry = mine; }
+  let mine = null; const man = i.man ? new People(i.man, bytes(H, i.man.at)) : null, MAN = man ? { defines: { MAN: i.man.n * 3 } } : {}; if (man) U.uB = { value: man.out }; const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, { ...MAN }, 0), b = mesh(g, 'shine', U, SHINE, { ...CLEAR, ...MAN }, 8); obj.add(a, b); if (bits) { mine = KIT.build(H, K, fine && (g.hi || { meshes: {} })); a.geometry = mine; } else if (man && fine && g.hi && g.hi.meshes.body) a.geometry = mine = geometry(g.hi, 'body')[0];
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();
   return { obj, id, K,
     // (looked at from the driver's seat: his own head's out of the way)
@@ -125,7 +157,7 @@ export function make(id, side = 0, K = null, fine = false) {
       obj.visible = !(c.out > 0); if (!obj.visible) { vf0 = 0; return; } dt = Math.min(0.1, Math.max(0, dt)); obj.position.set(c.x, c.y, c.z); q.set(c.q[0], c.q[1], c.q[2], c.q[3]); obj.quaternion.copy(q); f.set(0, 0, 1).applyQuaternion(q); const v = (c.vx || 0) * f.x + (c.vy || 0) * f.y + (c.vz || 0) * f.z, k = 1 - Math.exp(-dt * 12);
       t = (t + dt) % 628.3185; roll = (roll + (c.on === false ? v * 0.8 : v) * dt) % 1000; st += ((c.steer || 0) * 0.5 - st) * k; if (dt > 0) { const x = clamp((v - vf0) / dt, -40, 40); ac += (x - ac) * k * 0.5; } vf0 = v; sp += (Math.min(1, Math.abs(v) / 20) - sp) * k; fire += ((c.burn ? 1 : 0) - fire) * (1 - Math.exp(-dt * 22));
       if (c.on && !on) vy -= Math.min(1.6, 0.25 + Math.abs(last) * 0.12); on = !!c.on; last = c.vy || 0; vy += (-y * 420 - vy * 17) * dt; y = clamp(y + vy * dt, -0.05, 0.05);      // (it comes down on its springs)
-      L.set(-st * sp * 0.16 * (on ? 1 : 0.3), clamp(-ac * 0.0035, -0.07, 0.07), y + (on ? 0.004 * Math.sin(t * 31) * sp : 0), 0); M.set(roll, st, t, sp); U.uBr.value = ac < -3 && v > 0.5 ? 2 : sp;
+      L.set(-st * sp * 0.16 * (on ? 1 : 0.3), clamp(-ac * 0.0035, -0.07, 0.07), y + (on ? 0.004 * Math.sin(t * 31) * sp : 0), 0); M.set(roll, st, t, sp); if (man) { man.set(dt, { v, ac, st, sp, on, burn: !!c.burn, t }); L.x = man.roll; } U.uBr.value = ac < -3 && v > 0.5 ? 2 : sp;
       const d = room(c.x, c.y, c.z); out(c.x, c.y, c.z, N); const h = Math.max(0, d - CAR.RIDE); U.uGp.value.set(c.x - N[0] * d, c.y - N[1] * d, c.z - N[2] * d); U.uGn.value.set(N[0], N[1], N[2]); const w = f.x * N[0] + f.y * N[1] + f.z * N[2]; U.uGf.value.set(f.x - N[0] * w, f.y - N[1] * w, f.z - N[2] * w); if (U.uGf.value.lengthSq() < 0.05) U.uGf.value.set(N[1], N[2], N[0]); U.uGf.value.normalize(); U.uFire.value.set(fire, Math.max(0, 1 - h / 5));
     },
     side(s) { U.uSide.value.copy(num(SIDES[s ? 1 : 0])); },
