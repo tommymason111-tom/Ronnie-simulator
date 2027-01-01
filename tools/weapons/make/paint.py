@@ -13,6 +13,7 @@ L = importlib.import_module(GUN + '_look'); PIECE = L.PIECES; mm = 1e-3
 
 # ---- each dot's own place
 P, N, U, PI = g['P'].astype(np.float32), g['N'].astype(np.float32), g['UV'].astype(np.float32) * SIZE, g['piece']; tid = np.full((SIZE, SIZE), -1, np.int32); bar = np.zeros((SIZE, SIZE, 2), np.float32)
+import common; N = common.unoct8(common.oct8(N.reshape(-1, 3))).astype(np.float32).reshape(N.shape)      # (as the game will have them)
 for i, t in enumerate(U):
     x0, y0 = np.floor(t.min(0) - 0.5).astype(int); x1, y1 = np.ceil(t.max(0) + 0.5).astype(int); x0, y0 = max(0, x0), max(0, y0); x1, y1 = min(SIZE, x1), min(SIZE, y1); d = (t[1, 0] - t[0, 0]) * (t[2, 1] - t[0, 1]) - (t[1, 1] - t[0, 1]) * (t[2, 0] - t[0, 0])
     if x1 <= x0 or y1 <= y0 or abs(d) < 1e-9: continue
@@ -27,7 +28,9 @@ def frame(T, n):
     a, c = dpu[T], dpv[T]; A = np.cross(c, n); B = np.cross(n, a); s = np.sign((np.cross(a, c) * n).sum(1)); A *= s[:, None]; B *= s[:, None]; k = 1 / np.sqrt(np.maximum(np.maximum((A * A).sum(1), (B * B).sum(1)), 1e-20))[:, None]; return A * k, B * k
 TT, BB = frame(T, nl)
 nh = NH[on] * 2 - 1; missed = NH[on].sum(1) < 0.05; l = np.linalg.norm(nh, axis=1); nh /= np.maximum(l, 1e-6)[:, None]; missed |= (l < 0.3) | ((nh * nl).sum(1) < 0.05); nh[missed] = nl[missed]
-ao = AO[on]; edge, crev, shade = 1 - ao[:, 0], 1 - ao[:, 1], ao[:, 2]; edge[missed] = 0; crev[missed] = 0.4; shade[missed] = np.median(shade)
+def calm(a, s):      # (the casting's own speckle out of it, never across from one piece of the picture to another)
+    k = on.astype(np.float32); w_ = nd.gaussian_filter(k, s); return np.stack([nd.gaussian_filter(a[:, :, c] * k, s) / np.maximum(w_, 1e-4) for c in range(a.shape[2])], 2)
+ok_ = NH.sum(2) > 0.05; AO[~ok_ & on] = np.median(AO[ok_ & on], axis=0); AO = calm(AO, 1.1 if TIER == 0 else 0.6); ao = AO[on]; edge, crev, shade = np.clip((1 - ao[:, 0]) / 0.38, 0, 1), 1 - ao[:, 1], ao[:, 2]; edge[missed] = 0; crev[missed] = 0.4; shade[missed] = np.median(shade)
 say(f'{missed.mean() * 100:.1f}% missed the full one')
 
 # ---- noise, in real sizes
@@ -76,8 +79,14 @@ S = types.SimpleNamespace(col=col, rough=rough, metal=metal, worn=worn, hgt=hgt)
 H = np.zeros((SIZE, SIZE), np.float32); H[on] = S.hgt; idx = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); H = H[idx[0], idx[1]]
 gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * 0.5 * perM; gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * 0.5 * perM; gx, gy = np.clip(gx[on], -1.2, 1.2), np.clip(gy[on], -1.2, 1.2)
 M = np.stack([TT, BB, nl], 2); s = np.linalg.solve(M + np.eye(3) * 1e-7, nh[:, :, None])[:, :, 0]; z = np.maximum(s[:, 2], 0.12); sx, sy = s[:, 0] / z - gx, s[:, 1] / z - gy; k = 1 / np.sqrt(1 + sx * sx + sy * sy); nx, ny = sx * k, sy * k
+d_ = nd.distance_transform_edt(~on); NEAR = d_ <= (6 if TIER == 0 else 4)
 def full(v, d=0):
-    o = np.zeros((SIZE, SIZE) + v.shape[1:], np.float32); o[on] = v; return o[idx[0], idx[1]]
+    """back out into the picture: each piece's own edge carried on a few dots, then a soft nothing in between (it packs smaller)"""
+    o = np.zeros((SIZE, SIZE) + v.shape[1:], np.float32); o[on] = v; o = o[idx[0], idx[1]]; one = o.ndim == 2; o = o[:, :, None] if one else o; k = NEAR.astype(np.float32)[:, :, None]; lv = [(o * k, k)]
+    while lv[-1][0].shape[0] > 1: a, b = lv[-1]; f = lambda x: (x[0::2, 0::2] + x[1::2, 0::2] + x[0::2, 1::2] + x[1::2, 1::2]) / 4; lv.append((f(a), f(b)))
+    r = lv[-1][0] / np.maximum(lv[-1][1], 1e-6)
+    for a, b in lv[-2::-1]: r = np.repeat(np.repeat(r, 2, 0), 2, 1); r = nd.uniform_filter(r, (3, 3, 1)) if len(r) > 2 else r; h = b > 0.5 if a is lv[0][0] else b > 0; r = np.where(h, a / np.maximum(b, 1e-6), r)
+    r = np.where(NEAR[:, :, None], o, r); return r[:, :, 0] if one else r
 def srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 shade2 = np.clip(shade, 0, 1) ** 1.15
 np.savez(f'{OUT}/maps{TIER}.npz', col=(srgb(full(S.col)) * 255 + 0.5).astype(np.uint8), nx=((full(nx) * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8), ny=((full(ny) * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8), rough=(np.clip(full(S.rough), 0.02, 1) * 255).astype(np.uint8), ao=(np.clip(full(shade2), 0, 1) * 255).astype(np.uint8), metal=(np.clip(full(S.metal), 0, 1) * 255).astype(np.uint8), worn=(np.clip(full(S.worn), 0, 1) * 255).astype(np.uint8)); say('written')

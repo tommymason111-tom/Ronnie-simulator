@@ -1,0 +1,39 @@
+// THE SMALL PARTS OF THE REBUILT GUNS (docs/guns.md): the trigger under the finger, the bolt behind the port going back with every
+// shot, the port's cover springing open, the catches, the selector, the sling's loop swinging. anim.js poseGun moves the magazine
+// and the action (the reload's own timings, which the hands follow) and then hands over to this, which never moves a hand.
+// MOVES[gun]: what each bone does, in metres and radians about its own pivot. Only the swinging and springing ones remember
+// anything from one frame to the next; the rest are worked out from the clock, so a slow phone sees the same as a quick one
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const span = (f, a, b) => smooth((f - a) / (b - a)), bump = (f, a, b) => f <= a || f >= b ? 0 : Math.sin((f - a) / (b - a) * Math.PI);
+//   trigger [x]: turned this far when it's pulled       bolt { back, t }: how far, and how long there and back takes      cover: how far it turns to shut
+//   act { latch }: the catch on the handle, folded out while it's pulled     magbutton [dx]  boltcatch: pressed / rocked     selector: where it points for each way of firing     loop: most it swings
+export const MOVES = {
+  monstor: { trigger: -0.30, bolt: { back: 0.058, t: 0.078 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
+};
+// a part on a spring: from where it was towards `to`, W how stiff, Z how soon it stops (under 1 it bounces)
+const spring = (s, k, to, W, Z, dt) => { const o = s[k] || (s[k] = { x: to, v: 0 }); for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 0.008) { const h = Math.min(left, 0.008); o.v += (W * W * (to - o.x) - 2 * Z * W * o.v) * h; o.x += o.v * h; } return o; };
+// how far back the bolt is, `a` seconds after a shot: thrown back quick, stopped, and home a bit slower
+export const boltAt = (a, T) => { const k = a / T; return k <= 0 || k >= 1 ? 0 : k < 0.38 ? 1 - (1 - k / 0.38) ** 2 : k < 0.48 ? 1 : 1 - ((k - 0.48) / 0.52) ** 1.7; };
+
+export function moveParts(gun, G, st, t) {
+  const U = gun.userData, B = U.bones, V = MOVES[U.gun]; if (!B || !V) return; const s = U.mv || (U.mv = { t, shut: true, was: -9 }), dt = clamp(t - s.t, 0, 0.1); s.t = t;
+  const rl = st.rl, f = rl ? clamp((t - rl.t0) / rl.T, 0, 1) : 0, since = t - (st.lastShot ?? -9), fired = since >= 0 && since < 0.1, empty = st.mag === 0 && since > V.bolt.t * 0.4, act = B.act ? B.act.position.z - B.act.userData.rest.z : 0;
+  // the trigger: down for as long as it's held, and for each shot of anyone you can only see fire
+  if (B.trigger) B.trigger.rotation.x = V.trigger * clamp(spring(s, 'trig', st.trig || (fired && since < 0.06) ? 1 : 0, 90, 0.9, dt).x, 0, 1.05);
+  // the bolt: with every shot; held back on an empty magazine; pulled back by the handle, and let go from furthest back
+  if (B.bolt) { const P = V.bolt.back, pulled = rl && f > 0.79 && f < 0.96, home = pulled ? 1 - clamp((f - 0.872) * rl.T / 0.05, 0, 1) ** 1.8 : 0, held = empty && !(rl && f > 0.872) ? 1 : 0;
+    B.bolt.position.z = B.bolt.userData.rest.z + P * Math.max(rl ? 0 : boltAt(since, V.bolt.t), held, pulled ? (f < 0.872 ? clamp(act / P, 0, 1) : home) : 0);
+    if (B.boltcatch) B.boltcatch.rotation.z = V.boltcatch * spring(s, 'bc', held ? 1 : 0, 120, 0.7, dt).x; }
+  // the port's cover: shut till it's first fired or cocked, then flung open on its spring, and it bounces
+  if (fired || Math.abs(act) > 0.004) s.shut = false; if (B.cover) { const o = spring(s, 'cov', s.shut ? 1 : 0, 62, 0.28, dt); if (o.x < -0.05) { o.x = -0.05; o.v *= -0.4; } if (fired && s.was !== st.lastShot) o.v += 2.2; B.cover.rotation.z = V.cover * o.x; }
+  if (B.latch) B.latch.rotation.y = -V.latch * smooth(Math.abs(act) / 0.006) * (act > 0.001 ? 1 : 0);
+  // the magazine: its catch pressed just before it drops, and pressed again by the new one going past it.
+  if (B.magbutton) B.magbutton.position.x = B.magbutton.userData.rest.x + V.magbutton * (rl ? Math.max(bump(f, 0.15, 0.27), 0.5 * bump(f, 0.7, 0.77)) : 0);
+  if (B.selector) { if (!s.sel) s.sel = { x: V.selector.safe, v: 0 }; B.selector.rotation.x = spring(s, 'sel', V.selector[st.mode] ?? V.selector.auto, 46, 0.6, dt).x; }      // (off SAFE as it's brought up, then wherever you've set it)
+  // the sling's loop: hangs straight down however the gun's held, late to follow, and every shot sets it going
+  if (B.loop) { const e = gun.matrixWorld.elements, p = s.p || (s.p = [e[12], e[13], e[14], 0, 0, 0]), a = [0, -9.8, 0];
+    if (dt > 0.001) for (let i = 0; i < 3; i++) { const v = clamp((e[12 + i] - p[i]) / dt, -8, 8), q = clamp((v - p[3 + i]) / dt, -24, 24); p[i] = e[12 + i]; p[3 + i] = v; a[i] -= q * 0.5; }
+    const k = Math.hypot(e[4], e[5], e[6]) || 1, y = (a[0] * e[4] + a[1] * e[5] + a[2] * e[6]) / k, z = (a[0] * e[8] + a[1] * e[9] + a[2] * e[10]) / k, o = spring(s, 'loop', clamp(Math.atan2(-z, -y), -V.loop, V.loop), 15, 0.13, dt);
+    if (fired && s.was !== st.lastShot) o.v += 9; if (Math.abs(o.x) > V.loop) { o.x = Math.sign(o.x) * V.loop; o.v *= -0.35; } B.loop.rotation.x = o.x; }
+  if (fired) s.was = st.lastShot;
+}

@@ -193,12 +193,13 @@ function make(name, C) {
   const det = detailTexture();
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { wDet: { value: det }, wGlow: { value: 2.2 }, wTime: clock }, skinVals(), C);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_HEAD + '#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurf = surf; vWuv = wuv; vCamP = position; vCamN = normal;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_HEAD + '#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurf = surf; vWuv = wuv; vCamP = position; vCamN = normal;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef WX_ON\n  vWxSk = 0.0;\n#endif')      // (a rebuilt gun's jointed, like a body, but it isn't skin: no glow through it with the sun behind: sunlight.js);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_HEAD + '#include <common>')
       .replace('#include <color_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', FRAG_ROUGH).replace('#include <metalnessmap_fragment>', FRAG_METAL)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL).replace('#include <aomap_fragment>', FRAG_AO).replace('#include <emissivemap_fragment>', FRAG_GLOW);
   };
-  m.customProgramCacheKey = () => 'weapon-pbr-3';
+  m.customProgramCacheKey = () => 'weapon-pbr-4';
   m.userData.keep = true; return m;
 }
 // A REBUILT GUN'S OWN PICTURES (baked.js), and the materials that wear them: plain, and one for each camo it's been seen in. They share

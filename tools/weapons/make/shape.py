@@ -11,7 +11,7 @@ def seg(hi, a, b=None, c=None):
     """how many steps, by quality"""
     return hi if Q < 0 else a if Q == 0 else (b if b is not None else max(3, a // 2)) if Q == 1 else (c if c is not None else max(3, a // 4))
 
-ERR = {-1: 0.000004, 0: 0.00005, 1: 0.0003, 2: 0.0011}      # (how far a curve may be from the true one, metres)
+ERR = {-1: 0.000004, 0: 0.00006, 1: 0.0003, 2: 0.0011}      # (how far a curve may be from the true one, metres)
 def steps(r, turn=2 * math.pi, lo=None):
     """how many straight bits make a bend of this radius look round"""
     e = ERR[Q]; a = 2 * math.acos(max(-1, 1 - e / r)) if r > e else math.pi; n = math.ceil(abs(turn) / max(a, 0.045) - 1e-6); return max(lo if lo is not None else 1, n)
@@ -21,7 +21,10 @@ def obj(me, name='p'):
     while len(me.materials) < 2: me.materials.append(None)
     return o
 
+def tidy(bm):      # (bends that met in the middle leave corners in all but the same place, and a cut through those goes wrong)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=3e-6); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
 def from_bm(bm, name='p'):
+    tidy(bm)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); return obj(me, name)
 
 def place(o, at=(0, 0, 0), rot=(0, 0, 0)):
@@ -168,19 +171,50 @@ def join(*os):
     os = [o for o in os if o]; bm = bmesh.new(); bm.loops.layers.uv.new('UVMap')
     for o in os: bm.from_mesh(o.data)
     me = bpy.data.meshes.new('j'); bm.to_mesh(me); bm.free(); kill(*os); return obj(me)
+_RAYS = None
+def unsound(me):
+    """how much of it is inside out: looking in at it from far off, skins must go in, out, in, out (a cut that's gone wrong leaves some the wrong way round, and they're cast black)"""
+    global _RAYS; import numpy as np; from mathutils.bvhtree import BVHTree
+    if _RAYS is None: r = np.random.default_rng(1); d = r.normal(size=(90, 3)); _RAYS = [Vector(v).normalized() for v in d]
+    t = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices[:] for p in me.polygons]); n = len(me.polygons); order_ = sorted(range(n), key=lambda i: -me.polygons[i].area)[:45]; bad = tot = 0
+    for j, i in enumerate(order_ + [k * 7919 % n for k in range(45)]):
+        d = _RAYS[j]; at = me.polygons[i].center + d * 3; want = -1; ok = True
+        for _ in range(60):
+            h = t.ray_cast(at, -d)
+            if h[0] is None: break
+            s = h[1].dot(-d)
+            if abs(s) > 0.02 and (s < 0) != (want < 0): ok = False; break
+            want = -want; at = h[0] - d * 1e-6
+        bad += not ok; tot += 1
+    return bad / max(1, tot)
+
 def _bool(a, bs, op):
+    was = unsound(a.data)
     for b in bs:
         if b is None: continue
-        ok = False
-        for solver in ('MANIFOLD', 'EXACT'):
+        best = None
+        for k, solver in enumerate(('MANIFOLD', 'EXACT', 'MANIFOLD', 'EXACT')):
+            if k == 2: b.data.transform(Matrix.Translation((3.1e-6, -2.3e-6, 2.7e-6)))      # (two faces in just the same place: a hair to one side, and again)
             m = a.modifiers.new('b', 'BOOLEAN'); m.operation = op; m.object = b; m.solver = solver
             dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(a.evaluated_get(dg)); a.modifiers.remove(m)
-            if len(me.polygons) > 0 and (solver == 'EXACT' or _changed(a.data, me)): ok = True; break
-            bpy.data.meshes.remove(me)
-        if not ok: print('   boolean failed', op, a.name); kill(b); continue
-        old = a.data; a.data = me; bpy.data.meshes.remove(old); kill(b)
+            if not len(me.polygons) or (k < 3 and not _changed(a.data, me)): bpy.data.meshes.remove(me); continue
+            bm = bmesh.new(); bm.from_mesh(me); tidy(bm); whole = all(len(e.link_faces) == 2 for e in bm.edges); bm.to_mesh(me) if whole else None; bm.free(); u = unsound(me)
+            if u > was + 0.02: bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); u = unsound(me)      # (every face there, only some turned round: turned back)
+            u += (0 if _bulk(a.data, b.data, me, op) else 1)
+            if best is None or u < best[0]:
+                if best: bpy.data.meshes.remove(best[1])
+                best = (u, me)
+            else: bpy.data.meshes.remove(me)
+            if best[0] <= was + 0.02: break
+        if not best: print('   boolean failed', op, a.name); kill(b); continue
+        if best[0] > was + 0.04: print(f'   inside out after a cut: {was:.2f} to {best[0]:.2f}', op, a.name)
+        was, me = best; old = a.data; a.data = me; bpy.data.meshes.remove(old); kill(b)
         while len(me.materials) < 2: me.materials.append(None)
     return a
+def _vol(me): b = bmesh.new(); b.from_mesh(me); v = abs(b.calc_volume()); b.free(); return v
+def _bulk(a, b, c, op):
+    """what's left is about as big as it could be: nothing's gone altogether, nothing's come from nowhere"""
+    A, B_, C = _vol(a), _vol(b), _vol(c); e = A * 0.02 + 1e-12; return A - B_ - e <= C <= A + e if op == 'DIFFERENCE' else A - e <= C <= A + B_ + e if op == 'UNION' else C <= A + e
 def _changed(a, b): return len(a.polygons) != len(b.polygons) or len(a.vertices) != len(b.vertices)
 def cut(a, *bs): return _bool(a, bs, 'DIFFERENCE')
 def add(a, *bs): return _bool(a, bs, 'UNION')

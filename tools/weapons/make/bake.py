@@ -10,6 +10,8 @@ GUN, OUT, TIER, SIZE, SPP = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.
 os.makedirs(OUT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; G = importlib.import_module(GUN); t00 = time.time()
 say = lambda *a: print(f'[{time.time() - t00:5.0f}s]', *a, flush=True)
 QS = [0] if TIER == 0 else [1, 2]
+import common
+if os.environ.get('APART'): A_ = common.apart_of(GUN); G.PIECES = [(n, f, m, A_.get(n, b), w) for n, f, m, b, w in G.PIECES]; G.BONES = {b: dict(G.BONES.get(b, {}), alone=True, apart=True) for b in dict.fromkeys(x[3] for x in G.PIECES)}
 
 def tri(o):
     import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method='BEAUTY', ngon_method='BEAUTY'); bm.to_mesh(o.data); bm.free()
@@ -129,7 +131,7 @@ def material(kind):
         b = N.new('ShaderNodeBsdfDiffuse'); v = N.new('ShaderNodeBevel'); v.samples = 12; v.inputs['Radius'].default_value = 0.00035; K.new(v.outputs[0], b.inputs['Normal']); K.new(b.outputs[0], out.inputs['Surface'])
     else:
         e = N.new('ShaderNodeEmission'); c = N.new('ShaderNodeCombineColor')
-        for k, (dist, inside, local) in enumerate(((0.0016, True, True), (0.0045, False, False), (0.045, False, False))): a = N.new('ShaderNodeAmbientOcclusion'); a.samples = 8; a.inside = inside; a.only_local = local; a.inputs['Distance'].default_value = dist; K.new(a.outputs['AO'], c.inputs[k])
+        for k, (dist, inside, local) in enumerate(((0.0016, True, True), (0.0045, False, False), (0.045, False, False))): a = N.new('ShaderNodeAmbientOcclusion'); a.samples = 8; a.inside = inside; a.only_local = local or bool(os.environ.get('APART')); a.inputs['Distance'].default_value = dist; K.new(a.outputs['AO'], c.inputs[k])
         K.new(c.outputs[0], e.inputs['Color']); K.new(e.outputs[0], out.inputs['Surface'])
     return m
 MN, MA = material('normal'), material('ao')
@@ -156,7 +158,7 @@ def cast(kind, im, M, spp):
     TN.image = im; sc.cycles.samples = spp
     for o in high.values(): o.data.materials.clear(); o.data.materials.append(M); o.data.materials.append(M)
     for q in QS:
-        ce, mr = {0: (0.0007, 0.0016), 1: (0.0022, 0.0050), 2: (0.006, 0.016)}[q]; sc.render.bake.cage_extrusion = ce; sc.render.bake.max_ray_distance = mr
+        ce, mr = {0: (0.0007, 0.0016), 1: (0.0030, 0.0090), 2: (0.006, 0.016)}[q]; sc.render.bake.cage_extrusion = ce; sc.render.bake.max_ray_distance = mr
         for ph in (0, 1, 2):
             L = [x for x in low if x[3] == q and phase(x[2]) == ph]
             if not L: continue

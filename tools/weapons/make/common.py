@@ -6,7 +6,11 @@ def list_of(gun):
     """each piece's name, what it's made of, (nothing), what it moves with: read from the gun's own list (without needing Blender)"""
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), gun + '.py')).read(); t = ast.parse(src)
     for n in t.body:
-        if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'PIECES': return [(e.elts[0].value, e.elts[2].value, None, e.elts[3].value) for e in n.value.elts]
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'PIECES': return [(e.elts[0].value, e.elts[2].value, None, apart_of(gun).get(e.elts[0].value, e.elts[3].value)) for e in n.value.elts]
+def apart_of(gun):
+    """APART=1: laid out in pieces for its page (tools/weapons/apart/<gun>.json), every group on a bone of its own"""
+    if not os.environ.get('APART'): return {}
+    import json; J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apart', gun + '.json'))); return {p: g for g, v in J['groups'].items() for p in v['pieces']}
 BARE = {'anodised': ((0.50, 0.51, 0.53), 0.36), 'satin': ((0.48, 0.49, 0.51), 0.34), 'phosphate': ((0.40, 0.40, 0.41), 0.34), 'blued': ((0.42, 0.42, 0.43), 0.28), 'paint': ((0.34, 0.34, 0.35), 0.4)}
 def base(c, S, table):
     """every piece its finish: colour, how shiny, its own unevenness, and its edges gone through to the metal"""
@@ -17,11 +21,11 @@ def base(c, S, table):
         if not k.any(): continue
         S.kind[k] = kind; C = c.lin(hexc); b, md, tn, ed = big[k], mid[k], tiny[k], e[k]; v = (1 + (b - 0.5) * 0.36 + (md - 0.5) * 0.20)[:, None]
         if kind in ('anodised', 'satin'):
-            col = C * v; r = (0.43 if kind == 'anodised' else 0.34) + (b - 0.5) * 0.16 + (md - 0.5) * 0.12; met = 0.0; h = 0; lo, hi = 0.30, 0.56
+            col = C * v; r = (0.45 if kind == 'anodised' else 0.34) + (b - 0.5) * 0.26 + (md - 0.5) * 0.16; met = 0.0; h = 0; lo, hi = 0.42, 0.86
         elif kind == 'phosphate':
-            col = C * v * np.array([1.0, 1.0, 0.985], np.float32); r = 0.60 + (md - 0.5) * 0.18 + (b - 0.5) * 0.1; met = 0.15; h = 0; lo, hi = 0.30, 0.56
+            col = C * v * np.array([1.0, 1.0, 0.985], np.float32); r = 0.60 + (md - 0.5) * 0.18 + (b - 0.5) * 0.1; met = 0.15; h = 0; lo, hi = 0.45, 0.88
         elif kind == 'moulded':
-            col = C * v; r = 0.56 + (b - 0.5) * 0.14 + (md - 0.5) * 0.1; met = 0.0; h = 0; lo = hi = None
+            col = C * v; r = 0.58 + (b - 0.5) * 0.24 + (md - 0.5) * 0.14; met = 0.0; h = 0; lo = hi = None
         elif kind == 'rubber':
             col = C * v; r = 0.86 + (md - 0.5) * 0.1; met = 0.0; h = 0; lo = hi = None
         elif kind in ('steel', 'brass', 'copper'):
@@ -31,13 +35,13 @@ def base(c, S, table):
         else: raise ValueError(kind)
         S.col[k] = col; S.rough[k] = r; S.metal[k] = met; S.hgt[k] += h
         if lo is not None:      # a bright edge, patchy, and a soft paler rub either side of it
-            rag = c.fbm((700, 700, 420), 3, 21)[k] - 0.5; patch = c.ss(0.30, 0.72, c.fbm(75, 2, 22)[k]); t = ed + rag * 0.34; wr = c.ss(hi, hi + 0.16, t) * (0.25 + 0.75 * patch); halo = c.ss(lo, hi, t) * (0.35 + 0.65 * patch); wear_(c, S, k, wr, halo, kind)
+            rag = c.fbm((700, 700, 420), 3, 21)[k] - 0.5; patch = c.ss(0.30, 0.72, c.fbm(75, 2, 22)[k]); t = ed + rag * 0.34; wr = c.ss(hi, hi + 0.16, t + (patch - 0.6) * 0.34) * (0.12 + 0.88 * patch); halo = c.ss(lo, hi, t) * (0.30 + 0.70 * patch); wear_(c, S, k, wr, halo, kind)
         elif kind in ('moulded', 'rubber'):
             rag = c.fbm(600, 3, 23)[k] - 0.5; h2 = c.ss(0.36, 0.8, ed + rag * 0.4); S.col[k] = S.col[k] * (1 + h2 * 0.55)[:, None] + (h2 * 0.008)[:, None]; S.rough[k] -= h2 * 0.10
         elif kind == 'steel': S.rough[k] -= c.ss(0.35, 0.7, ed) * 0.08; S.col[k] *= (1 + c.ss(0.35, 0.7, ed) * 0.15)[:, None]
     # scratches: pale hairlines on what's finished, scuffs on what's moulded; only where something could have reached
     open_ = c.ss(0.55, 0.9, c.shade) * c.ss(0.35, 0.65, c.fbm(28, 2, 31)); hard = np.isin(S.kind, ['anodised', 'satin', 'phosphate', 'blued', 'paint']); soft = S.kind == 'moulded'; s = np.clip(scr * 0.55 + scr2 * 0.9, 0, 1) * open_
-    S.col += ((hard * s * 0.055) + soft * s * 0.022)[:, None]; S.rough -= hard * s * 0.06; S.hgt -= (hard * 0.010 + soft * 0.022) * s * mm; S.worn = np.maximum(S.worn, hard * s * 0.35)
+    S.col += ((hard * s * 0.085) + soft * s * 0.045)[:, None]; S.rough -= hard * s * 0.06; S.hgt -= (hard * 0.010 + soft * 0.022) * s * mm; S.worn = np.maximum(S.worn, hard * s * 0.35)
 def wear_(c, S, k, wr, halo, kind):
     C, r = BARE[kind if kind in BARE else 'anodised']; C = np.array(C, np.float32); S.col[k] = S.col[k] * (1 + halo * 0.75)[:, None] + (halo * 0.012)[:, None]; S.rough[k] -= halo * 0.07; S.col[k] = S.col[k] + (C - S.col[k]) * wr[:, None]; S.rough[k] += (r - S.rough[k]) * wr; S.metal[k] += (1 - S.metal[k]) * wr; S.worn[k] = np.maximum(S.worn[k], np.maximum(wr, halo * 0.3))
 def polish(c, S, k):
@@ -60,3 +64,9 @@ def finish(c, S):
     """dust in the corners, darkness in the deep ones, the grease of hands"""
     up = np.clip(c.nh[:, 1], 0, 1); cr = c.ss(0.30, 0.78, c.crev + (c.fbm(420, 3, 61) - 0.5) * 0.45) * c.ss(0.12, 0.5, c.shade); glass = S.kind == 'coated'; d = np.clip(cr * 0.30 + up * c.ss(0.45, 0.8, c.fbm(160, 3, 62)) * 0.07, 0, 1) * ~glass; S.col[:] = c.mix(S.col, np.array([0.135, 0.120, 0.098], np.float32), d); S.rough += (0.88 - S.rough) * d; S.metal *= 1 - d * 0.9
     g = c.ss(0.5, 0.75, c.fbm(55, 3, 63)) * ~glass; S.rough -= g * 0.055; S.col *= (0.55 + 0.45 * c.ss(0.0, 0.45, c.shade))[:, None]; S.rough[:] = np.clip(S.rough, 0.035, 1)
+
+# ---- which way a corner faces, in two bytes (js/weapons/baked.js reads it back the same)
+def oct8(n):
+    n = np.asarray(n, np.float64); n = n / np.maximum(np.abs(n).sum(1), 1e-12)[:, None]; x, y = n[:, 0].copy(), n[:, 1].copy(); k = n[:, 2] < 0; x[k], y[k] = (1 - np.abs(n[k, 1])) * np.where(n[k, 0] >= 0, 1, -1), (1 - np.abs(n[k, 0])) * np.where(n[k, 1] >= 0, 1, -1); return np.round(np.stack([x, y], 1) * 127).astype(np.int64)
+def unoct8(o):
+    x, y = o[:, 0] / 127, o[:, 1] / 127; z = 1 - np.abs(x) - np.abs(y); t = np.maximum(-z, 0); x = x - np.where(x >= 0, t, -t); y = y - np.where(y >= 0, t, -t); n = np.stack([x, y, z], 1); return n / np.linalg.norm(n, axis=1)[:, None]

@@ -117,7 +117,7 @@ export function lodWatch(g, body) {
     _wp.setFromMatrixPosition(g.matrixWorld); _cp.setFromMatrixPosition(cam.matrixWorld); let d = _wp.distanceTo(_cp);
     if (cam.isPerspectiveCamera) d *= Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / 0.62 / (cam.zoom || 1);
     const cur = U.lod || 0, h = 1.12, want = d < LOD_D[0] * (cur > 0 ? 1 / h : h) ? 0 : d < LOD_D[1] * (cur > 1 ? 1 / h : h) ? 1 : 2;
-    const w = want || (U.bones ? 1 : 0); if (w !== cur) setLod(g, w);      // (a rebuilt gun in somebody else's hands: its near one at the closest, the big picture's for your own and the shop's)
+    const w = want || (U.bones && !U.own ? 1 : 0); if (w !== cur) setLod(g, w);      // (a rebuilt gun in somebody else's hands: its near one at the closest, the big picture's for your own and the shop's)
   };
 }
 export function setLod(g, q) {

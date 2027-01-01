@@ -7,6 +7,8 @@
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const BUDGET = [16000, 4000, 800];      // (triangles a gun at LOD 0 / 1 / 2)
+// THE REBUILT GUNS (js/weapons/baked.js, docs/guns.md): your own and the shop's; near in others' hands; far. Draws a gun; KB a gun's files, and all of theirs
+const REBUILT = { tris: [45000, 7000, 900], draws: 5, kb: 800, all: 6144 };
 
 export default async function () {
   const C = checker('weapons'), b = await launch();
@@ -14,7 +16,8 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await startGame(p, { place: 'pub', mode: 'snd' });
     const r = await p.evaluate(async () => {
-      const K = await import('/js/sndkit.js'), A = await import('/js/weapons/asset.js'), T = RS.THREE, out = { guns: {}, info: [] };
+      const K = await import('/js/sndkit.js'), A = await import('/js/weapons/asset.js'), T = RS.THREE, out = { guns: {}, info: [] }, BK = await import('/js/weapons/baked.js'), AN0 = await import('/js/weapons/anim.js');
+      for (const id of Object.keys(BK.BAKED)) await Promise.all([BK.packReady(id, 0), BK.packReady(id, 1)]);
       for (const id of Object.keys(A.WPN)) { const o = out.guns[id] = { tris: [0, 1, 2].map(q => A.wpnGeos(id, q).tris) };
         const g = K.newGun(id), U = g.userData, N = U.nodes; o.nodes = Object.keys(N).filter(k => N[k]); o.byName = o.nodes.every(k => g.getObjectByName(k) === N[k]);
         o.parts = ['body', 'mag', 'act'].filter(k => U.parts[k] && U.parts[k].name === 'part_' + k); o.rest = !!(U.rest && (U.rest.mag || !U.parts.mag)); o.shell = !!U.model.shell;
@@ -27,7 +30,12 @@ export default async function () {
         // (the level of detail: a camera close, then far, then close again)
         const cam = new T.PerspectiveCamera(60, 390 / 844, 0.01, 100), sc = new T.Scene(); sc.add(g); const lod = [];
         for (const d of [0.5, 30, 0.5]) { cam.position.set(0, 0, d); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); RS.renderer.render(sc, cam); lod.push(U.lod); }
-        o.lod = lod; sc.remove(g); }
+        o.lod = lod; sc.remove(g);
+        // (a rebuilt one: how many draws, how big its files are, and its small parts: back on a shot and home again, held back on empty, the trigger under the finger, the port's cover shut till it's fired)
+        if (A.isBaked(id)) { o.baked = true; o.draws = 0; g.traverse(m => { if (m.isMesh) o.draws += Array.isArray(m.material) ? m.material.length : 1; }); o.kb = 0; for (const t of [0, 1]) o.kb += (await (await fetch(`/assets/weapons/${id}_${t}.gun`)).arrayBuffer()).byteLength / 1024;
+          g.userData.own = true; const c2 = new T.PerspectiveCamera(60, 1, 0.01, 100), s2 = new T.Scene(); s2.add(g); c2.position.set(0, 0, 0.4); c2.lookAt(0, 0, 0); c2.updateMatrixWorld(); RS.renderer.render(s2, c2); o.own = U.lod; s2.remove(g);
+          const G = K.GUNS.find(x => x.id === id), B = U.bones, bz = () => B.bolt ? B.bolt.position.z - B.bolt.userData.rest.z : 0, run = (t0, n, st) => { let m = 0; for (let i = 0; i < n; i++) { AN0.poseGun(g, G, { rl: null, cyc: null, spinK: 0, ...st }, t0 + i / 60); m = Math.max(m, bz()); } return m; };
+          run(100, 40, { mag: 9, lastShot: -9 }); const shut = B.cover ? B.cover.rotation.z : 1; const back = run(101, 8, { mag: 9, lastShot: 101, trig: true }), tr = B.trigger ? B.trigger.rotation.x : 1; run(101.14, 60, { mag: 9, lastShot: 101 }); const home = bz(), open = B.cover ? B.cover.rotation.z : 0; run(103, 30, { mag: 0, lastShot: 103 }); o.moves = { shut, back, tr, home, open, held: bz() }; } }
       // (nothing floating: every piece's box touches the rest of the gun, at every level of detail: js/weapons/kit.js floating)
       // (and every flat face's triangles fill its outline, no more, no less: a corner rounded tighter than its bevel folded
       // the face's outline over itself, and a hole came out half filled, part of a frame missing: kit.js unfold, Kit.faults)
@@ -57,9 +65,10 @@ export default async function () {
       for (let i = 0; i < 10; i++) RS.sim(1 / 30); RS.draw(); out.built = [];
       for (const id of Object.keys(A.WPN)) { const p0 = RS.renderer.info.programs.length; s.loadGun(id); s.my.drawEnd = 0; for (let i = 0; i < 6; i++) RS.sim(1 / 30); RS.draw(); out.built.push([id, s.my.gun, RS.renderer.info.programs.length - p0]); }
       return out; });
+    let allKb = 0;
     for (const [id, o] of Object.entries(r.guns)) {
       console.log(`  ${id}: triangles ${o.tris.join(' / ')}, nodes ${o.nodes.join(' ')}, the hands' grip spot ${(o.grip * 1000).toFixed(0)}mm off the grip's axis, LOD ${o.lod.join('>')}`);
-      o.tris.forEach((t, q) => C.ok(t > 0 && t <= BUDGET[q], `${id}: LOD${q} has ${t} triangles (budget ${BUDGET[q]})`));
+      o.tris.forEach((t, q) => C.ok(t > 0 && t <= (o.baked ? REBUILT.tris : BUDGET)[q], `${id}: LOD${q} has ${t} triangles (budget ${(o.baked ? REBUILT.tris : BUDGET)[q]})`));
       C.ok(o.tris[0] > o.tris[1] && o.tris[1] > o.tris[2], `${id}: the levels of detail don't get simpler (${o.tris.join(' / ')})`);
       for (const n of ['grip_R', 'grip_L', 'hand_L', 'muzzle', 'eject', 'sight', 'mag']) C.ok(o.nodes.includes(n), `${id}: no ${n} node`);
       C.ok(o.byName, `${id}: a node isn't findable by its name`);
@@ -69,8 +78,13 @@ export default async function () {
       C.ok(o.grip < 0.012 && o.gripAl < 1, `${id}: where other players' right hands reach (0,-30,20 mm) is ${(o.grip * 1000).toFixed(0)}mm off grip_R's axis (or past its end): sndguns.js othersGuns`);
       C.ok(o.muzzle[2] < -0.1 && Math.abs(o.muzzle[0]) < 0.005, `${id}: the muzzle isn't out in front on the bore (${o.muzzle})`);
       C.ok(o.sight[1] > o.muzzle[1], `${id}: the sight isn't above the bore`);
+      if (o.baked) { const m = o.moves; console.log(`    rebuilt: ${o.draws} draws, ${Math.round(o.kb)} KB, its parts ${Object.entries(m).map(([k, v]) => k + ' ' + v.toFixed(3)).join(', ')}`); allKb += o.kb;
+        C.ok(o.draws <= REBUILT.draws, `${id}: ${o.draws} draws (limit ${REBUILT.draws})`); C.ok(o.kb <= REBUILT.kb, `${id}: its files are ${Math.round(o.kb)} KB (limit ${REBUILT.kb})`); C.ok(o.own === 0, `${id}: in your own hands it's drawn at quality ${o.own}, not the best`);
+        C.ok(m.back > 0.04 && m.home < 0.001 && m.held > 0.04, `${id}: the bolt doesn't go back with a shot, home after it and stay back on empty (${m.back.toFixed(3)}, ${m.home.toFixed(3)}, ${m.held.toFixed(3)})`); C.ok(Math.abs(m.tr) > 0.1, `${id}: the trigger doesn't move`); C.ok(Math.abs(m.shut) > 1 && Math.abs(m.open) < 0.3, `${id}: the port's cover isn't shut before the first shot and open after (${m.shut.toFixed(2)}, ${m.open.toFixed(2)})`);
+        C.ok(o.lod[0] === 1 && o.lod[1] === 2 && o.lod[2] === 1, `${id}: in somebody else's hands the level of detail by distance went ${o.lod.join('>')} (want 1>2>1: the big picture's for your own)`); continue; }
       C.ok(o.lod[0] === 0 && o.lod[1] === 2 && o.lod[2] === 0, `${id}: the level of detail by distance went ${o.lod.join('>')} (want 0>2>0)`);
     }
+    C.ok(allKb <= REBUILT.all, `the rebuilt guns' files come to ${Math.round(allKb)} KB (limit ${REBUILT.all})`);
     for (const f of r.float) C.ok(false, `a piece floats, touching nothing else: ${f}`);
     C.ok(r.items.bomb && r.items.bomb[0] < 14000 && r.items.bomb[1] < 6000 && r.items.bomb[2] < 3000 && r.items.laptop[0] < 5000 && r.items.laptop[2] < 1000, `the S&D items' triangles over budget (LOD 0/1/2): ${JSON.stringify(r.items)}`);
     for (const id of ['rpg', 'scotch', 'xbow']) { const o = r.rounds[id]; C.ok(o && o[0] > 50 && o[0] < 4000 && o[1] === 0 && o[2] > 0.04, `${id}: what it fires isn't its own round, nose at the origin (tris, nose z, length: ${JSON.stringify(o)})`); }

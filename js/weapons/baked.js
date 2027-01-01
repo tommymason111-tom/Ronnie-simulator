@@ -32,15 +32,22 @@ async function load(id, tier) {
 }
 // a picture as its dots, stretched to w x h
 async function dots(bytes, w, h) {
-  const im = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const im = await createImageBitmap(new Blob([bytes], { type: 'image/avif' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); im.close && im.close(); return g.getImageData(0, 0, w, h).data;
 }
-// its shape: every number's the step from the last (pack.py put)
+// its shape: every corner's told as how far it is from a guess (pack.py): across the shared edge from a triangle already there, or the last corner; a place that's been said is pointed at
 function shape(M, H, raw, at) {
-  const n = M.nv, get = (m) => { const o = new Int32Array(m); let v = 0; for (let i = 0; i < m; i++) { const z = raw[at + i] | raw[at + m + i] << 8; v = (v + (z & 1 ? -((z + 1) >> 1) : z >> 1)) & 0xffff; o[i] = v; } at += m * 2; return o; };
-  const c = []; for (let k = 0; k < 8; k++) c.push(get(n)); const t = get(M.nt * 3), P = new Float32Array(n * 3), N = new Int16Array(n * 4), U = new Uint16Array(n * 2), I = n > 65535 ? new Uint32Array(M.nt * 3) : new Uint16Array(M.nt * 3), s = (v) => v > 32767 ? v - 65536 : v;
-  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = H.lo[k] + c[k][i] / 65535 * (H.hi[k] - H.lo[k]); N[i * 4 + k] = Math.max(-32767, Math.min(32767, Math.round(s(c[3 + k][i]) / 1023 * 32767))); } U[i * 2] = c[6][i]; U[i * 2 + 1] = c[7][i]; }
-  let top = 0; for (let i = 0; i < t.length; i++) { const v = top - s(t[i]); I[i] = v; if (v === top) top++; }
+  const n = M.nv, m = M.nt * 3, get = (c) => { const o = new Int32Array(c); for (let i = 0; i < c; i++) { const z = raw[at + i] | raw[at + c + i] << 8; o[i] = z & 1 ? -((z + 1) >> 1) : z >> 1; } at += c * 2; return o; };
+  const ix = get(m), ref = get(n), d = [0, 1, 2].map(() => get(M.np)), e = [0, 1, 2, 3].map(() => get(n)), Q = new Int32Array(n * 7), W = new Int32Array(M.np * 3), g7 = new Int32Array(7), I = n > 65535 ? new Uint32Array(m) : new Uint16Array(m);
+  let bits = 12; while (1 << bits < m * 2) bits++; const mask = (1 << bits) - 1, ka = new Int32Array(mask + 1), kb = new Int32Array(mask + 1), kv = new Int32Array(mask + 1);      // (the edges there've been, and the corner across from each)
+  const slot = (a, b) => { let h = (Math.imul(a + 1, 73856093) ^ Math.imul(b + 1, 19349663)) >>> 0 & mask; while (ka[h] && (ka[h] !== a + 1 || kb[h] !== b + 1)) h = h + 1 & mask; return h; };
+  for (let i = 0, top = 0, pl = 0; i < m; i += 3) {
+    for (let j = 0; j < 3; j++) { if (ix[i + j]) { I[i + j] = top - ix[i + j]; continue; } const v = top++, o = v * 7; I[i + j] = v; let far = -1; if (j === 2) { const h = slot(I[i + 1], I[i]); if (ka[h]) far = kv[h] * 7; }
+      if (far >= 0) { const a = I[i] * 7, b = I[i + 1] * 7; for (let k = 0; k < 7; k++) g7[k] = k === 3 || k === 4 ? (Q[a + k] + Q[b + k]) >> 1 : Q[a + k] + Q[b + k] - Q[far + k]; } else if (v) for (let k = 0; k < 7; k++) g7[k] = Q[o - 7 + k];
+      if (ref[v]) { const w = (pl - ref[v]) * 3; for (let k = 0; k < 3; k++) Q[o + k] = W[w + k]; } else { for (let k = 0; k < 3; k++) W[pl * 3 + k] = Q[o + k] = g7[k] + d[k][pl]; pl++; } for (let k = 0; k < 4; k++) Q[o + 3 + k] = g7[3 + k] + e[k][v]; }
+    for (let j = 0; j < 3; j++) { const a = I[i + j], b = I[i + (j + 1) % 3], h = slot(a, b); ka[h] = a + 1; kb[h] = b + 1; kv[h] = I[i + (j + 2) % 3]; } }
+  const P = new Float32Array(n * 3), N = new Int16Array(n * 4), U = new Uint16Array(n * 2);
+  for (let i = 0; i < n; i++) { const o = i * 7; for (let k = 0; k < 3; k++) P[i * 3 + k] = H.lo[k] + Q[o + k] * H.step; let x = Q[o + 3] / 127, y = Q[o + 4] / 127; const z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0); x -= x >= 0 ? t : -t; y -= y >= 0 ? t : -t; const r = 32767 / Math.hypot(x, y, z); N[i * 4] = Math.round(x * r); N[i * 4 + 1] = Math.round(y * r); N[i * 4 + 2] = Math.round(z * r); U[i * 2] = Math.round(Q[o + 5] * 65535 / 4095); U[i * 2 + 1] = Math.round(Q[o + 6] * 65535 / 4095); }
   const C = new Uint8Array(n * 4), S = new Uint8Array(n * 4), SI = new Uint8Array(n * 4), SW = new Uint8Array(n * 4); let v = 0;
   for (const [m, bone, r, mt, ao, ty, cr, cg, cb] of M.runs) for (const e = v + m; v < e; v++) { C.set([cr, cg, cb, 255], v * 4); S.set([r, mt, ao, ty], v * 4); SI[v * 4] = bone; SW[v * 4] = 255; }
   const g = new THREE.BufferGeometry(), put = (k, a, z, nz) => g.setAttribute(k, new THREE.BufferAttribute(a, z, nz)); put('position', P, 3); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true)); put('wuv', U, 2, true); put('surf', S, 4, true); g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(C, 4), 3, 0, true)); if (M.part === 'body') { put('skinIndex', SI, 4); put('skinWeight', SW, 4, true); }

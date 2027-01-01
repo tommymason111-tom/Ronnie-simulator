@@ -5,6 +5,7 @@
 // and everyone else's (sndguns.js poseParts is this). It also moves the gun's hand_L node to where the other hand is.
 // Returns what the holder needs: the gun's tilt/roll/lift for a reload, the other hand's spot (gun space), whether a
 // shotgun shell is in that hand, how far the magazine is out.
+import { moveParts } from './moves.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a));       // 0 before a, 1 after b, eased between
@@ -46,5 +47,6 @@ export function poseGun(gun, G, st, t) {
   if (P.spin) P.spin.rotation.z += (st.spinK || 0) * 0.66;
   // the other hand's node: on the gun's grip_L at rest, or where the hand is
   const N = U.nodes, hL = N && N.hand_L, gL = N && N.grip_L; if (hL) { if (out.hand) hL.position.set(out.hand[0], out.hand[1], out.hand[2]); else if (gL) hL.position.copy(gL.position); else if (M.fore) hL.position.copy(M.fore); hL.userData.on = out.hand ? out.on : 'grip'; }
+  if (U.bones) moveParts(gun, G, st, t);      // (a rebuilt gun's small parts)
   return out;
 }
