@@ -7,10 +7,13 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { WPN } from './guns.js';
-import { wpnMaterial } from './mat.js';
+import { wpnMaterial, camoMaterial } from './mat.js';
+import { BAKED, before, pack, packReady } from './baked.js';
 
 export { WPN };
 export const hasWpn = (id) => !!WPN[id];
+// (a rebuilt gun, js/weapons/baked.js: its file's here or it isn't; which file a quality's in)
+export { packReady }; export const isBaked = (id) => !!BAKED[id] && !before.on, tierOf = (q) => q > 0 ? 1 : 0, skinOf = (id, q) => { const p = isBaked(id) && pack(id, tierOf(q)); return p && p.geos[q] ? p.skin : null; };
 // A GUN'S EFFECTS, from its fx in guns.js (sndfx.js and sndguns.js draw them): its muzzle flash's size (0: none, a
 // crossbow; null: no say, the caller's own size), its empties' calibre as [radius, length] against the casing shape
 // (6 x 22 mm), and a rocket's backblast (how far behind the muzzle it comes out, 0 for none)
@@ -23,14 +26,14 @@ const V = (a) => a ? new THREE.Vector3(...a) : null;
 const geoCache = new Map();
 // a gun's parts at a level of detail (0 close, 1 mid, 2 far): { body, mag, act, spin, tris }, built once
 export function wpnGeos(id, q = 0) {
-  const key = id + ':' + q; let g = geoCache.get(key); if (g) return g;
+  const key = id + ':' + q; const pk = isBaked(id) && pack(id, tierOf(q)); if (pk && pk.geos[q]) return pk.geos[q]; let g = geoCache.get(key); if (g) return g;
   const W = WPN[id]; if (!W) return null; const k = new Kit(q, W.wear ?? 0.6); W.build(k); g = k.done(); g.tris = Math.round(k.tris); g.mats = [...k.used];
   const P = W.pts, piv = P.actK === 'cyl' ? P.cylAt : P.actK === 'bolt' ? P.actAt : null;      // (the parts that turn: built round their own middle)
   if (g.act && piv) g.act.translate(-piv[0], -piv[1], -piv[2]); if (g.spin && P.spinAt) g.spin.translate(-P.spinAt[0], -P.spinAt[1], -P.spinAt[2]);
   geoCache.set(key, g); return g;
 }
 // (worked out in the back room, js/gunsahead.js: is it here, and here it is)
-export const hasGeos = (id, q) => geoCache.has(id + ':' + q);
+export const hasGeos = (id, q) => geoCache.has(id + ':' + q) || (isBaked(id) && !!pack(id, tierOf(q)));
 // A GUN'S CLOSE-UP SHAPE PUT AWAY, AND BACK (js/gunshelf.js: an iPhone, in GUN GAME, keeps only the ones near your step). Away, its model
 // (wpnModel's) makes do with the one for across the room, so a gun asked for is always there; guns already out change over with it
 export function restModel(m) { const g0 = m && geoCache.get(m.id + ':0'); if (!g0 || m.low) return null; const g1 = m.lodGeos(1); m.lods[0] = g1; m.geos = { body: g1.body, mag: g1.mag, act: g1.act, spin: g1.spin }; m.low = true; geoCache.delete(m.id + ':0'); return g0; }
@@ -66,13 +69,13 @@ export function wpnRound(id, q = 0) {
 }
 // the model sndkit.js gunModel() hands out: the same fields as the old ones, plus nodes, hold, LODs
 export function wpnModel(id) {
-  const W = WPN[id], P = W.pts, g0 = wpnGeos(id, 0), bb = new THREE.Box3();
+  const W = WPN[id], P = W.pts, pk1 = isBaked(id) && !pack(id, 0) && pack(id, 1), g0 = pk1 ? pk1.geos[1] : wpnGeos(id, 0), bb = new THREE.Box3();
   for (const k of ['body', 'mag', 'act', 'spin']) if (g0[k]) { const b = g0[k].boundingBox.clone(); const off = k === 'act' ? pivOf(W) : k === 'spin' ? P.spinAt : null; if (off) b.translate(new THREE.Vector3(...off)); bb.union(b); }
   const m = { geos: { body: g0.body, mag: g0.mag, act: g0.act, spin: g0.spin }, lods: [g0, null, null], pbr: true, id,
     muzzle: V(P.muzzle), eject: V(P.eject), sight: V(P.sight), fore: V(P.fore), magAt: V(P.magAt), magDir: V(P.magDir).normalize(), act: P.actK, actLen: P.actLen,
     actAt: V(P.actAt), cylAt: V(P.cylAt), spinAt: V(P.spinAt), hideMag: !!P.hideMag, shell: !!P.shell, len: bb.max.z - bb.min.z, rear: bb.max.z, front: bb.min.z, bounds: bb,
     hold: W.hold, fx: W.fx || {}, tris: g0.tris, nodes: nodeDefs(W, bb) };
-  m.lodGeos = (q) => m.lods[q] || (m.lods[q] = wpnGeos(id, q));
+  m.lodGeos = (q) => { const s = isBaked(id) && pack(id, tierOf(q)); return s && s.geos[q] ? s.geos[q] : m.lods[q] || (m.lods[q] = wpnGeos(id, q)); };
   return m;
 }
 const pivOf = (W) => W.pts.actK === 'cyl' ? W.pts.cylAt : W.pts.actK === 'bolt' ? W.pts.actAt : null;
@@ -114,14 +117,18 @@ export function lodWatch(g, body) {
     _wp.setFromMatrixPosition(g.matrixWorld); _cp.setFromMatrixPosition(cam.matrixWorld); let d = _wp.distanceTo(_cp);
     if (cam.isPerspectiveCamera) d *= Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / 0.62 / (cam.zoom || 1);
     const cur = U.lod || 0, h = 1.12, want = d < LOD_D[0] * (cur > 0 ? 1 / h : h) ? 0 : d < LOD_D[1] * (cur > 1 ? 1 / h : h) ? 1 : 2;
-    if (want !== cur) setLod(g, want);
+    const w = want || (U.bones ? 1 : 0); if (w !== cur) setLod(g, w);      // (a rebuilt gun in somebody else's hands: its near one at the closest, the big picture's for your own and the shop's)
   };
 }
 export function setLod(g, q) {
-  const U = g.userData, m = U.model, G = m.lodGeos(q); U.lod = q;
+  const U = g.userData, m = U.model; if (U.bones && !skinOf(U.gun, q)) return;      // (a rebuilt gun whose other file isn't in yet: it stays as it is)
+  const G = m.lodGeos(q); U.lod = q; if (U.bones) dress(g);
   for (const k of ['body', 'mag', 'act', 'spin']) { const ms = U.parts[k]; if (ms && G[k]) ms.geometry = G[k]; }
   if (U.addon) U.addon.visible = q < 2;      // (what stands off a gun in a camo, js/camoaddons.js: nobody can see it from there)
 }
+
+// what it's drawn in: its own picture if it's a rebuilt one, the camo it's wearing, through its holder's lens (js/camos.js, js/sndguns.js)
+export function dress(g) { const U = g.userData, s = U.bones ? skinOf(U.gun, U.lod || 0) : null, m = (U.lens || ((x) => x))(U.camoKey ? camoMaterial(U.camoKey, s) : wpnMaterial(s)); for (const p in U.parts || {}) if (U.parts[p] && U.parts[p].isMesh) U.parts[p].material = m; }
 
 // ---- for the shop (PART B) and the reference sheets: a full-detail gun of its own, centred on its middle, and what
 // the game knows about it (straight from sndkit.js GUNS: nothing copied)

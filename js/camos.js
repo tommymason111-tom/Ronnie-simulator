@@ -8,7 +8,8 @@
 //   camoAhead(id, gun)    make its picture now, please (a promise). (The gun: Ronnie's is a different food on every one)
 // Each mate's has something standing off the gun too: js/camoaddons.js
 import { camoWorn, putOn, nameCamos, GUN_IDS } from './progress.js';
-import { camoMaterial, wpnMaterial, setCamoArt, dropCamoArt } from './weapons/mat.js';
+import { wpnMaterial, setCamoArt, dropCamoArt } from './weapons/mat.js';
+import { dress } from './weapons/asset.js';
 
 // id, name, whose, the line under it, how the finish looks (rough: 0 a mirror, 1 chalk; wear: how much metal shows at the edges)
 export const CAMOS = [
@@ -51,8 +52,8 @@ export function camoAhead(id, gun) {
 export function camosTidy(keep = []) { const on = mine(); for (const k of keep) on.add(k); if (ART) ART.tidySwatches(mine()); for (const [k, p] of [...asked]) if (!on.has(k)) { asked.delete(k); p.then(() => { if (!asked.has(k)) dropCamoArt(k); }); } if (ADD) ADD.addonSweep(1); }
 export const camoPicture = async (id, gun) => { if (!ART) ART = await import('./camoart.js'); return camoSwatch(id, gun); };      // (its flat picture, whether or not a gun's wearing it)
 export function wearCamo(g, id) {
-  const U = g.userData, on = CAMO[id] ? id : null, lens = U.lens || ((m) => m); if ((U.camo || null) === on) return g; U.camo = on; const k = on && camoKey(on, U.gun);
-  const m = lens(on ? camoMaterial(k) : wpnMaterial()); for (const p in U.parts || {}) if (U.parts[p]) U.parts[p].material = m;
+  const U = g.userData, on = CAMO[id] ? id : null; if ((U.camo || null) === on) return g; U.camo = on; const k = on && camoKey(on, U.gun);
+  U.camoKey = k || null; dress(g);
   if (U.addon) { ADD.addonOff(U.addon); U.addon = null; } U.dressed = on ? camoAhead(on, U.gun).then(() => stand(g, on)) : null; if (on && ADD && ADD.addonHere(on, U.gun)) hang(g, on); return g;
 }
 // WHAT STANDS OFF IT (js/camoaddons.js: Ben's hairline, Oliver's glasses...): one more thing drawn, a part of the gun like any

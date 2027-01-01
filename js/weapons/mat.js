@@ -119,7 +119,7 @@ export function detailTexture() {
 // ---- the shader: MeshStandardMaterial, its roughness, metalness, normal, ambient occlusion and glow read per vertex
 const f = (a) => `float[8](${a.map(x => x.toFixed(3)).join(', ')})`;
 const VERT_HEAD = `attribute vec4 surf;\nattribute vec2 wuv;\nvarying vec4 vSurf;\nvarying vec2 vWuv;\nvarying vec3 vCamP;\nvarying vec3 vCamN;\n`;
-const FRAG_HEAD = `uniform highp sampler2DArray wDet;\nuniform float wGlow;\nuniform highp sampler2D wCam;\nuniform vec4 wCamK;\nuniform vec4 wCamF;\nuniform vec3 wCamC;\nuniform highp float wTime;\nvarying vec4 vSurf;\nvarying vec2 vWuv;\nvarying highp vec3 vCamP;\nvarying vec3 vCamN;
+const FRAG_HEAD = `uniform highp sampler2DArray wDet;\nuniform float wGlow;\nuniform highp sampler2D wCam;\nuniform vec4 wCamK;\nuniform vec4 wCamF;\nuniform vec3 wCamC;\nuniform highp float wTime;\nuniform sampler2D wTexA;\nuniform sampler2D wTexB;\nuniform vec3 wBk;\nvarying vec4 vSurf;\nvarying vec2 vWuv;\nvarying highp vec3 vCamP;\nvarying vec3 vCamN;
 const float W_TILE[8] = ${f(TILE)};\nconst float W_BUMP[8] = ${f(BUMP)};
 mat3 wFrame( vec3 eye_pos, vec3 surf_norm, vec2 uv ) {
   vec3 q0 = dFdx( eye_pos.xyz ), q1 = dFdy( eye_pos.xyz ); vec2 st0 = dFdx( uv.st ), st1 = dFdy( uv.st );
@@ -136,14 +136,16 @@ vec4 wCamAt( vec3 p, vec3 px, vec3 py, int a, float s ) { vec2 o = wCamUv( vec3(
 // after the vertex colour: the micro-surface's albedo, then the worn edges
 const FRAG_COLOR = `#include <color_fragment>
   float wPack = floor( vSurf.w * 255.0 + 0.5 ); int wT = int( floor( wPack / 32.0 + 0.001 ) ); float wEdge = clamp( ( wPack - float( wT ) * 32.0 ) / 31.0, 0.0, 1.0 );
-  vec2 wUv = vWuv * W_TILE[ wT ]; vec4 wD = texture( wDet, vec3( wUv, float( wT ) ) );
-  diffuseColor.rgb *= 0.6 + 0.8 * wD.a;
-  float wMet = vSurf.y, wRub = wEdge * wEdge, wRgh = vSurf.x * ( 0.6 + 0.8 * wD.b ), wPlate = 0.0; vec3 wLit = vec3( 0.0 ), wCn = vec3( 0.0, 0.0, 1.0 ); vec2 wCx = vec2( 0.0 ), wCy = vec2( 0.0 );
+  // (a rebuilt gun, js/weapons/baked.js: its own picture says all this, a dot at a time; the grain under it's still the shared one)
+  bool wIs = wBk.x > 0.5; vec4 wA = vec4( 1.0 ), wB = vec4( 0.5, 0.5, 1.0, 0.0 ); if ( wIs ) { wA = texture( wTexA, vWuv ); wB = texture( wTexB, vWuv ); diffuseColor.rgb = wA.rgb; wEdge = 0.0; }
+  vec2 wUv = vWuv * W_TILE[ wT ] * ( wIs ? wBk.y * 1.7 : 1.0 ); vec4 wD = texture( wDet, vec3( wUv, float( wT ) ) );
+  diffuseColor.rgb *= wIs ? 0.8 + 0.4 * wD.a : 0.6 + 0.8 * wD.a;
+  float wMet = vSurf.y, wRub = wEdge * wEdge, wRgh = vSurf.x * ( 0.6 + 0.8 * wD.b ), wPlate = 0.0, wWorn = 0.0; if ( wIs ) { wWorn = vSurf.y > 0.9 ? 0.0 : smoothstep( 0.25, 0.8, wB.a ); wMet = wB.a; wRgh = wB.b * ( 0.8 + 0.4 * wD.b ); } vec3 wLit = vec3( 0.0 ), wCn = vec3( 0.0, 0.0, 1.0 ); vec2 wCx = vec2( 0.0 ), wCy = vec2( 0.0 );
   // THE CAMO (wCamK.x: 0 none, 1 a picture, 2 an engraved plate, 3 dark matter), on everything but rubber, webbing, glass,
   // lights, holes (their shadow's baked in: vSurf.z) and, for a picture, small bright metal
   if ( wCamK.x > 0.5 ) {
     vec3 cPx = dFdx( vCamP ), cPy = dFdy( vCamP ), cN = abs( normalize( vCamN ) ); float cS = vCamN.x > 0.0 ? - 1.0 : 1.0, cT = smoothstep( - 0.08, 0.08, cN.y - cN.x ); bool cE = cN.z > max( cN.x, cN.y );
-    if ( wT < 5 && vSurf.x > 0.1 && vSurf.z > 0.45 && ( wCamK.x > 1.5 || wMet < 0.95 ) ) {
+    if ( wT < 5 && vSurf.x > 0.1 && vSurf.z > 0.45 && ( wCamK.x > 1.5 || ( wIs ? vSurf.y : wMet ) < 0.95 ) ) {
       if ( wCamK.x < 1.5 ) {
         vec3 c = cE ? wCamAt( vCamP, cPx, cPy, 2, cS ).rgb : cT <= 0.0 ? wCamAt( vCamP, cPx, cPy, 0, cS ).rgb : cT >= 1.0 ? wCamAt( vCamP, cPx, cPy, 1, cS ).rgb : mix( wCamAt( vCamP, cPx, cPy, 0, cS ).rgb, wCamAt( vCamP, cPx, cPy, 1, cS ).rgb, cT );
         diffuseColor.rgb = c * ( 0.6 + 0.8 * wD.a ) * 0.82; wMet = wCamF.x; wRgh = mix( wRgh, wCamK.w, 0.75 );
@@ -159,21 +161,21 @@ const FRAG_COLOR = `#include <color_fragment>
         float cl = smoothstep( 0.42, 0.85, a.r * 0.5 + e.r * 0.6 ), th = smoothstep( 0.70, 1.0, b.g * 0.55 + e.g * 0.52 ), hot = th * th * smoothstep( 0.45, 0.75, a.g );
         float tw = 0.5 + 0.5 * sin( t * 1.7 + ( vCamP.z * 31.0 + vCamP.y * 57.0 ) ), rim = pow( 1.0 - saturate( abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) ), 4.0 );
         wLit = vec3( 0.022, 0.001, 0.070 ) * cl + vec3( 0.20, 0.008, 0.62 ) * th * ( 0.3 + 0.8 * cl ) + vec3( 0.62, 0.16, 0.95 ) * hot + vec3( 0.80, 0.66, 1.25 ) * k.b * ( 0.3 + 0.7 * tw ) + vec3( 0.75, 0.62, 1.0 ) * k.a * ( 1.1 - 0.8 * tw ) + vec3( 0.10, 0.004, 0.30 ) * rim;
-        wLit *= mix( 0.35, 1.0, vSurf.z ) * wCamF.y; diffuseColor.rgb = vec3( 0.006, 0.003, 0.012 ); wMet = 0.0; wRgh = wCamK.w; wPlate = 2.0;
+        wLit *= mix( 0.35, 1.0, wIs ? wA.a : vSurf.z ) * wCamF.y; diffuseColor.rgb = vec3( 0.006, 0.003, 0.012 ); wMet = 0.0; wRgh = wCamK.w; wPlate = 2.0;
       }
-      wRub *= wCamF.z;
+      wRub *= wCamF.z; if ( wIs ) wRub = wWorn * min( 1.0, wCamF.z * 1.6 );
     }
   }
-  vec3 wBare = mix( diffuseColor.rgb * 1.5 + 0.015, vec3( 0.42, 0.43, 0.45 ), step( 0.3, wMet ) * 0.75 );
+  vec3 wBare = mix( diffuseColor.rgb * 1.5 + 0.015, vec3( 0.42, 0.43, 0.45 ), ( wIs ? 1.0 : step( 0.3, wMet ) * 0.75 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, wBare, wRub * 0.85 );`;
 const FRAG_ROUGH = `float roughnessFactor = clamp( wRgh * ( 1.0 - 0.3 * wRub ), 0.03, 1.0 );`;
-const FRAG_METAL = `float metalnessFactor = clamp( wMet + wRub * step( 0.3, wMet ) * 0.15, 0.0, 1.0 );`;
-const FRAG_NORMAL = `{ vec3 wN = vec3( wD.xy * 2.0 - 1.0, 1.0 ); wN.xy *= W_BUMP[ wT ] * ( 1.0 - 0.7 * min( wPlate, 1.0 ) ); mat3 wTbn = wFrame( - vViewPosition, normal, wUv ); wTbn[0] *= faceDirection; wTbn[1] *= faceDirection;
+const FRAG_METAL = `float metalnessFactor = clamp( wMet + wRub * ( wIs ? 1.0 : step( 0.3, wMet ) * 0.15 ), 0.0, 1.0 );`;
+const FRAG_NORMAL = `{ vec3 wN = vec3( wD.xy * 2.0 - 1.0, 1.0 ); wN.xy *= W_BUMP[ wT ] * ( 1.0 - 0.7 * min( wPlate, 1.0 ) ); mat3 wTbn = wFrame( - vViewPosition, normal, wUv ); wTbn[0] *= faceDirection; wTbn[1] *= faceDirection; if ( wIs ) { vec2 wS = wB.xy * 2.0 - 1.0; float wZ = sqrt( max( 0.04, 1.0 - dot( wS, wS ) ) ); wN.xy = wN.xy * ( wT == 1 ? 0.55 : 0.35 ) + wS / wZ; }
   if ( wCn.x != 0.0 || wCn.y != 0.0 ) { vec3 cQ0 = dFdx( - vViewPosition ), cQ1 = dFdy( - vViewPosition ), cP1 = cross( cQ1, normal ), cP0 = cross( normal, cQ0 ), cTn = cP1 * wCx.x + cP0 * wCy.x, cBn = cP1 * wCx.y + cP0 * wCy.y; float cD = max( dot( cTn, cTn ), dot( cBn, cBn ) ); if ( cD > 0.0 ) normal = normalize( normal + ( cTn * wCn.x + cBn * wCn.y ) * inversesqrt( cD ) * faceDirection ); }
   normal = normalize( wTbn[0] * wN.x + wTbn[1] * wN.y + normal ); }`;
 const FRAG_AO = `#include <aomap_fragment>
   if ( wPlate > 1.5 ) reflectedLight.indirectSpecular *= vec3( 0.18, 0.06, 0.36 );      // (dark matter gives back the room in violet, and not much of it)
-  { float wAo = vSurf.z; reflectedLight.indirectDiffuse *= wAo;
+  { float wAo = wIs ? wA.a : vSurf.z; reflectedLight.indirectDiffuse *= wAo;
   #if defined( USE_ENVMAP ) && defined( STANDARD )
     float wNV = saturate( dot( geometryNormal, geometryViewDir ) ); reflectedLight.indirectSpecular *= computeSpecularOcclusion( wNV, wAo, material.roughness );
   #endif
@@ -185,25 +187,34 @@ const FRAG_GLOW = `#include <emissivemap_fragment>
 // A GUN WITH A CAMO has the same material again with that camo's picture and numbers in it (one a camo, made when it's first
 // worn): the same program, so nothing new to build and no more draws; a gun with none skips the camo's lines
 let MAT = null, NONE = null, envNow = null;
-const CAMS = new Map(), clock = { get value() { return (performance.now() / 1000) % 3600; } };      // (read as it's drawn: nothing to run each frame)
+const CAMS = new Map(), SKINS = new Map(), clock = { get value() { return (performance.now() / 1000) % 3600; } };      // (read as it's drawn: nothing to run each frame)
 function make(name, C) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1 }); m.name = name;
   const det = detailTexture();
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { wDet: { value: det }, wGlow: { value: 2.2 }, wTime: clock }, C);
+    Object.assign(sh.uniforms, { wDet: { value: det }, wGlow: { value: 2.2 }, wTime: clock }, skinVals(), C);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_HEAD + '#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSurf = surf; vWuv = wuv; vCamP = position; vCamN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_HEAD + '#include <common>')
       .replace('#include <color_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', FRAG_ROUGH).replace('#include <metalnessmap_fragment>', FRAG_METAL)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL).replace('#include <aomap_fragment>', FRAG_AO).replace('#include <emissivemap_fragment>', FRAG_GLOW);
   };
-  m.customProgramCacheKey = () => 'weapon-pbr-2';
+  m.customProgramCacheKey = () => 'weapon-pbr-3';
   m.userData.keep = true; return m;
 }
-const camVals = () => ({ wCam: { value: NONE || (NONE = keepTex(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1))) }, wCamK: { value: new THREE.Vector4() }, wCamF: { value: new THREE.Vector4() }, wCamC: { value: new THREE.Color() } });
+// A REBUILT GUN'S OWN PICTURES (baked.js), and the materials that wear them: plain, and one for each camo it's been seen in. They share
+// the camo's numbers (the same objects), so a camo's picture coming in is on all of them at once; the same program as every other gun
+const noTex = () => NONE || (NONE = keepTex(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)));
+const skinVals = () => ({ wTexA: { value: noTex() }, wTexB: { value: noTex() }, wBk: { value: new THREE.Vector3() } });
+export function bakedSkin(key, a, b, perUV) { const s = { key, tex: [a, b], V: { wTexA: { value: a }, wTexB: { value: b }, wBk: { value: new THREE.Vector3(1, perUV, 0) } }, mats: new Map() }; SKINS.set(key, s); return s; }
+function skinned(s, base, C, k) { let m = s.mats.get(k); if (!m) { m = make(`${base.name} on ${s.key}`, { ...C, ...s.V }); m.envMap = base.envMap; m.envMapIntensity = base.envMapIntensity; s.mats.set(k, m); } return m; }
+const everyMat = () => [wpnMaterial(), ...[...CAMS.values()].map(c => c.m), ...[...SKINS.values()].flatMap(s => [...s.mats.values()])];
+const camVals = () => ({ wCam: { value: noTex() }, wCamK: { value: new THREE.Vector4() }, wCamF: { value: new THREE.Vector4() }, wCamC: { value: new THREE.Color() } });
 const keepTex = (t) => { t.needsUpdate = true; t.userData.keep = true; return t; };
-export function wpnMaterial() { return MAT || (MAT = make('weapon', camVals())); }
+let MATC = null;
+export function wpnMaterial(skin = null) { if (!MAT) MAT = make('weapon', MATC = camVals()); return skin ? skinned(skin, MAT, MATC, '') : MAT; }
 // a camo's material, plain until its picture's in (setCamoArt). look: { rough, metal, bump, wear, tint, cut, size: [m, m] }
-export function camoMaterial(id) {
+export function camoMaterial(id, skin = null) {
+  if (skin) { const m = camoMaterial(id); return skinned(skin, m, CAMS.get(id).C, id); }
   let c = CAMS.get(id); if (c) return c.m; const C = camVals(), m = make('weapon camo ' + id, C); m.envMap = wpnMaterial().envMap; m.envMapIntensity = MAT.envMapIntensity; CAMS.set(id, { m, C, tex: null }); return m;
 }
 // (one nobody's wearing any more: its picture goes, and it's made again if it's asked for)
@@ -212,9 +223,9 @@ export function dropCamoArt(id) { const c = CAMS.get(id); if (!c || !c.tex) retu
 // light on them. What comes back gives the light back (unless a game's put its own on since) and takes them off that renderer:
 // (mat, tex) are its own handlers for something being thrown away (js/roomlight.js onLoan), and left on these, they'd keep the whole of it for good
 export function lendWeapons(env, intensity = 1) {
-  const m0 = wpnMaterial(), was = m0.envMap, k = m0.envMapIntensity, all = () => [m0, ...[...CAMS.values()].map(c => c.m)]; for (const m of all()) { m.envMap = env; m.envMapIntensity = intensity; m.needsUpdate = true; }
+  const m0 = wpnMaterial(), was = m0.envMap, k = m0.envMapIntensity, all = everyMat; for (const m of all()) { m.envMap = env; m.envMapIntensity = intensity; m.needsUpdate = true; }
   return (mat, tex) => { for (const m of all()) { if (m.envMap === env) { m.envMap = was; m.envMapIntensity = k; m.needsUpdate = true; } if (mat && m.hasEventListener('dispose', mat)) mat({ target: m }); }
-    if (tex) for (const t of [detailTexture(), NONE, ...[...CAMS.values()].map(c => c.tex)]) if (t && t.hasEventListener('dispose', tex)) tex({ target: t }); };
+    if (tex) for (const t of [detailTexture(), NONE, ...[...CAMS.values()].map(c => c.tex), ...[...SKINS.values()].flatMap(s => s.tex)]) if (t && t.hasEventListener('dispose', tex)) tex({ target: t }); };
 }
 export const camoReady = (id) => { const c = CAMS.get(id); return !!(c && c.tex); };
 export function setCamoArt(id, art, look = {}) {
@@ -224,7 +235,7 @@ export function setCamoArt(id, art, look = {}) {
   C.wCam.value = t; C.wCamK.value.set(art.kind, 1 / w, 1 / h, look.rough ?? 0.45); C.wCamF.value.set(look.metal ?? 0, look.bump ?? 1, look.wear ?? 0.5, look.cut ?? 0.25); C.wCamC.value.set(look.tint ?? 0xffffff);
 }
 // the level's reflections: set by whoever has them (snd.js asks quality.js); null leaves the scene's own
-export function setWeaponEnv(tex, intensity = 1) { for (const m of [wpnMaterial(), ...[...CAMS.values()].map(c => c.m)]) { if (tex && m.envMap !== tex) { m.envMap = tex; m.needsUpdate = true; } m.envMapIntensity = intensity; } envNow = tex; }
+export function setWeaponEnv(tex, intensity = 1) { for (const m of everyMat()) { if (tex && m.envMap !== tex) { m.envMap = tex; m.needsUpdate = true; } m.envMapIntensity = intensity; } envNow = tex; }
 export const weaponEnv = () => envNow;
 // a stand-in drawn by nobody (layer 31) with this material, for the shader warm-up while a level loads (shaderwarm.js)
 export function weaponWarmProbe() {
@@ -232,7 +243,8 @@ export function weaponWarmProbe() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
   g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(9).fill(255), 3, true)); g.setAttribute('wuv', new THREE.Float32BufferAttribute(new Array(6).fill(0), 2));
   g.setAttribute('surf', new THREE.BufferAttribute(new Uint8Array(12).fill(128), 4, true));
-  const o = new THREE.Mesh(g, wpnMaterial()); o.name = 'weapon warm probe'; o.frustumCulled = false; o.layers.set(31); o.raycast = () => {}; return o;
+  const o = new THREE.Mesh(g, wpnMaterial()); o.name = 'weapon warm probe'; o.frustumCulled = false; o.layers.set(31); o.raycast = () => {};
+  const g2 = g.clone(); g2.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g2.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(12).map((v, i) => i % 4 ? 0 : 255), 4, true)); const j = new THREE.SkinnedMesh(g2, wpnMaterial()), b = new THREE.Bone(); j.add(b); j.bind(new THREE.Skeleton([b])); j.name = 'weapon warm probe, jointed'; j.frustumCulled = false; j.layers.set(31); j.raycast = () => {}; o.add(j); return o;      // (a rebuilt gun's body: its small parts move)
 }
 // (the packing the kit writes and the shader reads: roughness, metalness, AO as bytes, then micro-surface x 32 + edge wear)
 export const packSurf = (rough, metal, ao, type, edge) => [Math.round(rough * 255), Math.round(metal * 255), Math.round(Math.min(1, Math.max(0, ao)) * 255), (type & 7) * 32 + Math.round(Math.min(1, Math.max(0, edge)) * 31)];

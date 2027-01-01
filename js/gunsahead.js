@@ -8,7 +8,7 @@
 //   gunReady(id): a promise, kept once newGun(id) is next to nothing (sndkit.js gunHere: is it now?)
 //   artReady(id): the same for its card's picture
 import { GUNS, GUN, FREE_GUN, gunModel, gunHere, gunArtHere, gunArtSteps } from './sndkit.js';
-import { hasGeos, hasWpn, wpnGeos, wpnRound } from './weapons/asset.js';
+import { hasGeos, hasWpn, isBaked, packReady, wpnGeos, wpnRound } from './weapons/asset.js';
 import { camoAhead, myCamo } from './camos.js';
 
 export const ART_W = 288, ART_H = 102;      // (a card's picture: sndui.js openPicker)
@@ -19,7 +19,7 @@ const timed = (f) => { const t = performance.now(); f(); aheadStats.worst = Math
 const here = (f) => (line = line.then(() => breath()).then(() => { aheadStats.made++; timed(f); }).catch((e) => console.warn('guns ahead', e)));      // (one thing at a time)
 export function gunReady(id) {
   const k = name(id); let p = asked.get(k); if (p) return p;
-  p = gunHere(id) ? Promise.resolve() : here(() => { if (hasWpn(id)) wpnGeos(id, 0); else gunModel(id); }); asked.set(k, p); return p;
+  p = isBaked(id) ? Promise.all([packReady(id, 1), packReady(id, 0)]).then(() => here(() => gunModel(id))) : gunHere(id) ? Promise.resolve() : here(() => { if (hasWpn(id)) wpnGeos(id, 0); else gunModel(id); }); asked.set(k, p); return p;
 }
 // GUN GAME (js/gungame.js): no shop, so no pictures: every gun's shape in the order they're earned, close up, across the room and far off, and its
 // round. each: once a gun's whole (an iPhone puts the ones it's nowhere near away again)
