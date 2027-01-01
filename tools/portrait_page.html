@@ -3,10 +3,11 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-// window.renderPortrait(url, h): the model's head and shoulders, 240x240, transparent, as a webp data URL.
+// window.renderPortrait(url, h): the model's head and shoulders, transparent, as webp data URLs: [240x240, 480x240]. The wide
+// one is the same picture carried on to either side (same camera, same size of head), for a tile wider than it's tall.
 // Head top at y=6 and about 136px across, like the portraits js/faces.js crops (HEAD = [52, 6, 136, 136]).
 const S = 480, PX_PER_M = 545;      // (rendered at 2x, drawn down to 240)
-const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(S, S); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace;
 const loader = new GLTFLoader();
 window.renderPortrait = async (url, h) => {
   const g = await loader.loadAsync(url), root = g.scene, scene = new THREE.Scene();
@@ -18,12 +19,14 @@ window.renderPortrait = async (url, h) => {
   // (the eye openings: the game cuts them out with the model's occlusion mask, js/ragdoll.js)
   root.traverse(o => { if (o.isMesh && o.material) { o.frustumCulled = false; const m = o.material; if (m.aoMap) { m.alphaMap = m.aoMap; m.alphaTest = 0.5; m.side = THREE.DoubleSide; m.needsUpdate = true; } } });
   scene.add(root); scene.add(new THREE.HemisphereLight(0xffffff, 0x998877, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(1, 2, 3); scene.add(d);
-  const w = S / (PX_PER_M * 2), cam = new THREE.OrthographicCamera(-w / 2, w / 2, w / 2, -w / 2, 0.1, 20);
-  cam.position.set(cx, top + 0.012 - w / 2, 5); cam.lookAt(cx, top + 0.012 - w / 2, 0);
-  r.setClearColor(0, 0); r.render(scene, cam);
-  const c = document.createElement('canvas'); c.width = c.height = 240; const g2 = c.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(r.domElement, 0, 0, 240, 240);
+  const w = S / (PX_PER_M * 2), shot = (n) => {      // (n: how many squares wide)
+    const cam = new THREE.OrthographicCamera(-w * n / 2, w * n / 2, w / 2, -w / 2, 0.1, 20);
+    cam.position.set(cx, top + 0.012 - w / 2, 5); cam.lookAt(cx, top + 0.012 - w / 2, 0);
+    r.setSize(S * n, S); r.setClearColor(0, 0); r.render(scene, cam);
+    const c = document.createElement('canvas'); c.width = 240 * n; c.height = 240; const g2 = c.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(r.domElement, 0, 0, c.width, 240);
+    return c.toDataURL('image/webp', 0.9); }, out = [shot(1), shot(2)];
   scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  return c.toDataURL('image/webp', 0.9);
+  return out;
 };
 window.ready = true;
 </script>

@@ -26,7 +26,7 @@ import { ROOT } from './game.mjs';
 import { labLaunch, labPage, headless, meters, sleep, pct, log } from './mplab.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './room.mjs';
 
-export const CHARS = ['lewis', 'chloe', 'ethan', 'harry', 'noah', 'oliver', 'dylan', 'connor', 'alfie', 'ben', 'ian', 'aidanw', 'aidan', 'tommy'];
+export const CHARS = ['lewis', 'chloe', 'ethan', 'harry', 'noah', 'oliver', 'dylan', 'connor', 'alfie', 'ben', 'ian', 'aidanw', 'aidan', 'tommy', 'joe'];
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 // S&D guns as the light players use them (sndkit.js GUNS: index, damage, seconds between shots, magazine, reload)
 const LGUNS = [{ id: 'ketchup', i: 0, dmg: 26, rate: 0.16, mag: 12, rl: 1.4, slot: 'S' }, { id: 'smg', i: 3, dmg: 17, rate: 0.068, mag: 30, rl: 1.9, slot: 'P' }, { id: 'ar', i: 5, dmg: 26, rate: 0.1, mag: 30, rl: 2.3, slot: 'P' }];

@@ -5,8 +5,9 @@
 // pint, a half, a wine glass, a tumbler with ice and a straw), the drink seen through the glass done with colours (no
 // see-through material, no extra draws: they're merged with the furniture). On the wood: rings where glasses stood,
 // a dried spill, scratches, a patch the sun's faded, all faint, as decals (packed into the signs' sheets: perf.js).
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { made, asked } from './standin.js';
+import * as THREE from './three.js';
+import { mergeGeometries } from './three.js';
 import { tag, bev, GLAZE, PAINT, FABRIC, METAL } from './surface.js';
 import { canvasTex, canvasGone } from '../textures.js';
 import { guinnessHarp } from '../brands.js';
@@ -105,10 +106,11 @@ export function glassGeo(kind, drink, level, rnd = Math.random) {
 }
 // a glass stood at (x, y, z), turned by a, into the level's furniture (one of its merged patches: no draw of its own)
 export function putGlass(k, kind, drink, level, x, y, z, a, rnd) {
-  const g = glassGeo(kind, drink, level, rnd); g.rotateY(a); g.translate(x, y, z);
+  let n = 0; const dice = () => { n++; return rnd(); }, g = made(['position', 'normal', 'color'], false, () => glassGeo(kind, drink, level, dice)); g.rotateY(a); g.translate(x, y, z);
+  const [used, bb] = asked(() => { g.computeBoundingBox(); return [n, g.boundingBox]; }); while (n < used) dice();      // (a place that's saved ready made: standin.js. Its dice are thrown as often as ever, so what comes next is the same)
   k.parts.push(tag(g, GLAZE, 0.92, new THREE.Vector3(0, 1, 0)));
   // (solid: food that lands on a glass knocks against it, not through it; its box a little inside the round of it)
-  g.computeBoundingBox(); const bb = g.boundingBox, ix = (bb.max.x - bb.min.x) * 0.12, iz = (bb.max.z - bb.min.z) * 0.12;
+  const ix = (bb.max.x - bb.min.x) * 0.12, iz = (bb.max.z - bb.min.z) * 0.12;
   k.colliders.push({ min: new THREE.Vector3(bb.min.x + ix, y, bb.min.z + iz), max: new THREE.Vector3(bb.max.x - ix, bb.max.y, bb.max.z - iz) });
 }
 export const DRINK_FOR = (kind, rnd) => { const L = GLASSES[kind].drinks; return L[Math.floor(rnd() * L.length)]; };
@@ -198,7 +200,7 @@ export function dressTable(k, { x, z, w, d, y, taken = [], seats = null, salt = 
     // (the new models, when they're on: a full pint is a real one, newitems.js's Guinness or a lager, standing on the table
     //  and there to pick up; the drawn glass still made, unseen, so the table's other draws come out the same)
     const nt = NEW_ON && dorm && kind === 'pint' && level > 0.7 ? (drink === 'stout' ? 'pint' : 'lager') : null, nv = nt === 'lager' ? Math.floor(a * 100) % 3 : 0;
-    if (nt && footOf(nt, nv)) { putGlass({ parts: [], colliders: [] }, kind, drink, level, p[0], y, p[1], a, r); dorm.add(nt, p[0], 0, p[1], a, nv, 0, 0, { r: 0.08, surf: y }); }
+    if (nt && footOf(nt, nv)) { putGlass({ parts: [], colliders: [] }, kind, drink, level, p[0], y, p[1], a, r); dorm.add(nt, p[0], 0, p[1], a, nv, 0, 0, { r: 0.08, surf: y, own: true }); }
     else putGlass(k, kind, drink, level, p[0], y, p[1], a, r);
     if (r() < 0.45) decal(k, ringTex(Math.floor(r() * 6)), 0.09, 0.09, p[0] + (r() - 0.5) * 0.05, yy, p[1] + (r() - 0.5) * 0.05, r() * 6.28);
   }

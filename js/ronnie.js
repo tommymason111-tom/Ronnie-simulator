@@ -23,7 +23,7 @@ const COOL = { bite: 14, combo: 12, bigcombo: 20, idle: 26, 'date.sweet': 16, 'd
 const CHAT = new Set(['bite', 'combo', 'idle', 'date.sweet', 'date.away', 'date.back', 'sweep.grab', 'sweep.idle', 'runpub.serve', 'runpub.idle', 'imposter.job']);
 // what the others in a room hear too
 const SENT = /^(hit|knocked|stage|rip|power|start|win|lose|boss\.(start|phase|win|lose)|snd\.(plant|defuse|kill|die)|runpub\.(fight|walkout)|sweep\.caught|bbq\.(forced|ko|fought)|eatoff\.(start|end)|date\.(caught|win|lose))/;
-const QUIET_MODES = new Set(['imposter', 'imposter2', 'prophunt']);
+const QUIET_MODES = new Set(['imposter', 'imposter2', 'prophunt', 'fives', 'salad', 'trolley']);
 const BY_HASH = new Map(ALL_RONNIE_LINES.map(l => [lineHash(cleanLine(l)), l]));
 
 let RS = null, cap = null, vr = null;
@@ -39,7 +39,7 @@ export const ronnie = {
 function meRonnie() { const n = RS && RS.net; return !n || !n.connected || !n.char || n.char === 'ronnie'; }
 const D = () => RS && RS.director;
 // (Search & Destroy with FOOD WEAPONS off: no food in the mode, so his lines there about curry and the like are left out)
-const sdFood = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } };
+const sdFood = () => false;      // (the food guns are out: sndkit.js)
 function pick(key) {
   let list = L[key]; if (list && key.startsWith('snd.') && !sdFood()) list = list.filter(l => !/curry|burger|kebab|sausage|sauce|gravy|beans|monstor|monster/i.test(l)); if (!list || !list.length) return null;
   const rec = S.recent[key] || (S.recent[key] = []);
@@ -53,7 +53,7 @@ function busyNearby() { return othersTalking(['ronnie_me']); }      // (someone'
 
 // say a line of this kind (if it's time). o.force: skip the waits (tests, the developer); o.p: the chance it's said
 function say(key, o = {}) {
-  if (!RS || !meRonnie() || globalThis.RS_HUSH) return false;
+  if (!RS || !meRonnie() || globalThis.RS_HUSH || (RS.director && RS.director.fives)) return false;      // (the matches have words of their own, and nothing there would take his line down again)
   const base = key.replace(/\.\d+$/, '');
   if (!L[key]) return false;
   if (!o.force) {
@@ -100,18 +100,24 @@ function caption(text, dur) {
   const inVR = RS.renderer && RS.renderer.xr && RS.renderer.xr.isPresenting;
   if (inVR) { cap.el.classList.remove('on'); vrCaption(text); } else { cap.el.classList.add('on'); place(); }
 }
+// the boss's line: in his bar as he talks, and under the top bar of his intro (that one's in a full-screen box with no id
+// of its own, so nothing below would find it)
+const LINES = '#boss-hud.on .bh-say.on, #boss-intro.on.plate .bi-q';
+const lines = () => [...document.querySelectorAll(LINES)].map(e => e.getBoundingClientRect()).filter(r => r.width > 2 && r.height > 2);
+const onLine = () => { if (cap.el.style.visibility === 'hidden') return false; const c = cap.el.getBoundingClientRect(); return lines().some(r => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top); };
 // the lowest spot near the bottom middle where it sits on nothing: no button, no panel, no text (layout() in main.js
 // lays out the rest of the screen; this just finds the gap it left). Nowhere free: hidden (the voice still plays)
 function place() {
   const el = cap.el, W = innerWidth, H = innerHeight; el.style.visibility = ''; el.style.top = '0px';
   const r0 = el.getBoundingClientRect(), w = r0.width, h = r0.height, x0 = (W - w) / 2;
-  const obs = [], seen = new Set();
+  const obs = [], seen = new Set(), boxed = new Set();
   const add = (e) => { if (!e || seen.has(e) || e === el || el.contains(e) || e.contains(el)) return; seen.add(e); const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || (r.width > W * 0.95 && r.height > H * 0.85)) return;
-    if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return; obs.push(r); };
+    if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return; obs.push(r); boxed.add(e); };
   for (const e of document.body.children) if (e.tagName !== 'CANVAS' && e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE') add(e);
-  for (const e of document.querySelectorAll('button, [id], .bi-plate')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && seen.has(c) && obs.length && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }
+  for (const e of document.querySelectorAll('button, [id], .bi-plate')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && c !== e && boxed.has(c) && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }      // (inside a panel that's counted already. S&D's buttons are in a box of no size of its own: it sat on top of TAKE and BAT)
   // (and the game's own 3D notices: the attack card, the banner, the eat meter: an attack card came up over it)
   try { for (const n of (RS.notes ? RS.notes() : [])) if (/^(banner|attack card|eat meter|countdown|receipt)/.test(n.k)) obs.push({ left: n.x0, right: n.x1, top: n.y0, bottom: n.y1 }); } catch (e) {}
+  obs.push(...lines());
   if (H > W) obs.push({ left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.7 });      // (an upright phone: the middle of the screen is kept clear)
   const safeB = 10; let y = H - h - safeB - 8, ok = false;
   for (; y > H * 0.3; y -= 8) { const a = { left: x0 - 4, right: x0 + w + 4, top: y - 4, bottom: y + h + 4 }; if (!obs.some(r => r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top)) { ok = true; break; } }
@@ -148,7 +154,7 @@ const P0 = {};
 function update(dt) {
   S.t += dt;
   if (cap && cap.until && S.t > cap.until) { cap.until = 0; cap.el.classList.remove('on'); if (vr) vr.s.visible = false; }
-  else if (cap && cap.until && (cap.placeT -= dt) <= 0) { cap.placeT = 0.3; if (!(RS.renderer.xr && RS.renderer.xr.isPresenting)) place(); }
+  else if (cap && cap.until && !(RS.renderer.xr && RS.renderer.xr.isPresenting) && ((cap.placeT -= dt) <= 0 || onLine())) { cap.placeT = 0.3; place(); }      // (the boss starting to talk under it: out of his way at once)
   if (S.queue.length && S.queue[0].at <= S.t) { const q = S.queue.shift(); say(q.key, q.o); }
   const d0 = D(), G = RS.G, P = RS.player; if (!d0 || !G) return;
   const was = { ...P0 }, mode = /^imposter/.test(d0.mode) ? 'imposter' : d0.mode, run = d0.running;
@@ -170,7 +176,7 @@ function update(dt) {
   modeLines(d0, mode, dt);
 }
 function startLine(mode) {
-  const k = { date: 'date.start', sweep: 'sweep.start', bbq: 'bbq.start', runpub: 'runpub.start', boss: 'boss.start', bulkoff: 'eatoff.start', bulkoff2: 'eatoff.start', bulkoffr: 'eatoff.start' }[mode] || (QUIET_MODES.has(mode) || mode === 'snd' ? null : 'start');
+  const k = { date: 'date.start', sweep: 'sweep.start', bbq: 'bbq.start', runpub: 'runpub.start', boss: 'boss.start', bulkoff: 'eatoff.start', bulkoff2: 'eatoff.start', bulkoffr: 'eatoff.start' }[mode] || (QUIET_MODES.has(mode) || mode === 'snd' || mode === 'gungame' ? null : 'start');
   P0.idleT = 20 + Math.random() * 15; P0.m = {}; S.sneakNarr = 0;
   if (k && (mode !== 'roam' || Math.random() < 0.5)) S.queue.push({ at: S.t + 2.2, key: k, o: { force: true } });
 }
@@ -178,9 +184,9 @@ function endLine(mode) {
   const d0 = D(); let k = 'end';
   try {
     if (mode === 'date' && d0.date) k = d0.date.catches >= 3 ? 'date.lose' : 'date.win';
-    else if (mode === 'boss' && d0.boss && d0.boss.over) k = d0.boss.over === 'win' ? 'boss.win' : 'boss.lose';
+    else if (mode === 'boss' && d0.boss && d0.boss.over) k = d0.boss.be.mine ? (d0.boss.over === 'win' ? 'lose' : 'win') : d0.boss.over === 'win' ? 'boss.win' : 'boss.lose';
     else if (mode === 'bbq' && d0.bbqm && d0.bbqm.won != null) k = d0.bbqm.won ? 'win' : 'lose';
-    else if (mode === 'snd' && d0.snd && d0.snd.overMsg && d0.snd.mine()) k = d0.snd.overMsg.win === d0.snd.mine().team ? 'win' : 'lose';
+    else if (mode === 'snd' && d0.snd && d0.snd.overMsg && d0.snd.mine()) k = d0.snd.iWon() ? 'win' : 'lose';
     else if (/^bulkoff/.test(mode)) k = 'eatoff.end';
   } catch (e) {}
   S.queue = []; S.queue.push({ at: S.t + 0.8, key: k, o: { force: true } });
@@ -209,7 +215,7 @@ function modeLines(d0, mode, dt) {
     for (const [f, k, p] of [['fights', 'runpub.fight', 1], ['walkouts', 'runpub.walkout', 0.7], ['wrong', 'runpub.wrong', 0.6], ['served', 'runpub.serve', 0.3]]) { const o = ch(f, r[f]); if (o != null && r[f] > o && say(k, { p })) break; } }
   else if (mode === 'boss' && d0.boss) { const b = d0.boss;
     const ph = ch('hearts', b.hearts); if (ph != null && b.hearts < ph) say('boss.hurt', { p: 0.7 });
-    const pph = ch('ph', b.ph); if (pph != null && b.ph > pph && !b.over) say('boss.phase', { force: true });
+    const pph = ch('ph', b.ph); if (pph != null && b.ph > pph && !b.over && !b.be.mine) say('boss.phase', { force: true });
     const cr = b.stats ? b.stats.crits : 0, pcr = ch('crits', cr); if (pcr != null && cr > pcr) say('boss.crit', { p: 0.6 }); }
   else if (mode === 'imposter' && d0.imposter) { const im = d0.imposter, me = im.mine && im.mine();
     const pp = ch('phase', im.phase); if (pp !== im.phase) { if (im.phase === 'play' && !M.role && me) { M.role = 1; say(im.amImp() ? 'imposter.imp' : 'imposter.crew', { force: true }); } if (im.phase === 'meeting') say('imposter.meeting', { p: 0.7 }); }
@@ -220,7 +226,7 @@ function modeLines(d0, mode, dt) {
     if (me) { const f = ch('found', !!me.found); if (f === false && me.found) say('prophunt.found', { force: true });
       const hp = me.hp ?? null, php = ch('hp', hp); if (php != null && hp != null && hp < php) say('prophunt.hit', { p: 0.6 }); } }
   else if (mode === 'snd' && d0.snd) { const sd = d0.snd, me = sd.mine && sd.mine();
-    const pp = ch('phase', sd.phase); if (pp !== sd.phase && sd.phase === 'buy') say('snd.buy', { p: 0.5 });
+    const pp = ch('phase', sd.phase); if (pp !== sd.phase && sd.phase === 'buy' && !sd.gg) say('snd.buy', { p: 0.5 });
     const bs = sd.bomb && sd.bomb.st, pb = ch('bomb', bs); if (pb !== bs && pb != null) { if (bs === 'planted') say('snd.plant', { force: true }); else if (bs === 'defused') say('snd.defuse', { force: true }); }
     if (me) { const k = me.k || 0, pk = ch('k', k); if (pk != null && k > pk) say('snd.kill', { force: true });
       const al = ch('alive', !!me.alive); if (al === true && !me.alive && sd.phase === 'live') say('snd.die', { force: true }); } }

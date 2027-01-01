@@ -45,7 +45,7 @@ export default async function () {
           // a stage
           RS.addBulk(30); sim(2);
           // every attacker's attack landing
-          for (const key of ['trip', 'tackle', 'beer', 'dating', 'pepsi', 'jig', 'siu', 'bbq', 'rod', 'diet', 'knee', 'flash', 'oasis', 'nutmeg', 'turkey']) { RS.director.lastHit = { who: { id: 'x' }, key, t: performance.now() }; sim(2); }
+          for (const key of ['trip', 'tackle', 'beer', 'dating', 'pepsi', 'jig', 'siu', 'bbq', 'rod', 'diet', 'knee', 'flash', 'oasis', 'nutmeg', 'turkey', 'worm']) { RS.director.lastHit = { who: { id: 'x' }, key, t: performance.now() }; sim(2); }
           // a power-up, idle chatter
           RS.powerups.give('hoover'); sim(2);
         } finally { Math.random = rnd; }

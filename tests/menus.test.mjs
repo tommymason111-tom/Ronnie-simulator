@@ -1,5 +1,5 @@
 // THE MENUS ON A PHONE (touch, 390x844 and landscape): every button works first time and nothing freezes.
-//   - LET'S EAT, tapped with a finger, starts the game (loading screen, then the level)
+//   - PLAY in the lobby (it was LET'S EAT), tapped with a finger, starts the game (loading screen, then the level)
 //   - pause -> RESTART ROUND, three times running, and the page still answers straight after each (closing the pause
 //     menu once set off a never-ending loop in the weather menu's watcher: the whole game froze)
 //   - the pause menu fits the screen (no long list off the bottom), SETTINGS opens its own page and its pages come back
@@ -20,7 +20,13 @@ export default async function () {
       const p = await newPage(b, { width: w, height: h, mobile: true });
       try {
         // LET'S EAT with a finger
-        await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' }); await sleep(2500);
+        await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
+        // (the first loading screen, LOADING RONNIE, lies over everything till he's in: by itself, and what a finger on PLAY gets then is PLAY. It used to be 2.5 s and hope: a tap while he was
+        // being made waited for the page to wake up, and by then it was off. The page doesn't stand still any more, so a tap on it is a tap on a loading screen)
+        const off = await p.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 40000, polling: 50 }).then(() => true, () => false); await sleep(1500);
+        C.ok(off && (await onScreen(p, '.playbtn')).top, `${name}: the first loading screen ${off ? "went, and a finger on PLAY doesn't get it" : 'never went'}`);
+        // (and nothing in a game waits for him: somebody who says they're first and never finishes, breath.js)
+        await p.evaluate(async () => { const B = await import('./js/breath.js'); B.goFirst('ronnie', 1e8); B.goFirst('his food', 1e8); window.__waits = 1; B.after('ronnie', 'his food').then(() => { window.__waits = 0; }); });
         // the settings cog: with SOUND & FEEL open (a long box) its CLOSE and are still on screen and on top
         await p.evaluate(() => { document.getElementById('cog').click(); }); await sleep(400);
         await p.evaluate(() => document.getElementById('set-mixbtn').click()); await sleep(900);
@@ -30,12 +36,13 @@ export default async function () {
         await p.evaluate(() => { document.querySelector('.playbtn').click(); }); await sleep(500);
         await p.evaluate(() => document.querySelector('#pick-solo').click()); await sleep(500);
         await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(600);
-        { const mpOnly = await p.evaluate(() => ['snd', 'imposter', 'prophunt'].filter(id => { const f = document.querySelector('.flip[data-id="' + id + '"]'); return f && f.offsetParent; }));      /* (multiplayer-only games aren't offered on your own) */
+        { const mpOnly = await p.evaluate(() => ['snd', 'imposter', 'prophunt'].filter(id => { const f = document.querySelector('.flip[data-id="' + id + '"]'); return f && f.offsetParent && !(id === 'snd' && /GUN GAME/.test(f.textContent) && !/SEARCH/.test(f.textContent)); }));      /* (multiplayer-only games aren't offered on your own: Search & Destroy's card is GUN GAME then) */
           C.ok(mpOnly.length === 0, `${name}: the solo pub menu offers multiplayer-only games: ${mpOnly.join(', ')}`); }
         await p.evaluate(() => { const f = document.querySelector('.flip[data-id="everyone"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(800);
-        const tapped = await tapSel(p, '#go'); await sleep(400);
+        const tapped = await tapSel(p, '#lob .play'); await sleep(400);      // (LET'S EAT is the new lobby's PLAY now, js/lobbyui.js)
         const ls = await p.evaluate(() => document.getElementById('loadscreen').classList.contains('on') || document.body.classList.contains('ready'));
         C.ok(tapped && ls, `${name}: LET'S EAT tapped with a finger didn't start anything (tapped ${tapped}, loading ${ls})`);
+        await p.waitForFunction(() => document.getElementById('start').classList.contains('gone'), null, { timeout: 30000 }).catch(() => {}); await sleep(1000); C.ok(await p.evaluate(() => window.__waits === 0), `${name}: a second into the game, it's still waiting for the title's Ronnie`);
         await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
         await p.waitForFunction(() => !document.getElementById('loadscreen').classList.contains('on'), null, { timeout: 120000 }).catch(() => {});      // (the loading screen's gone)
         await p.evaluate(() => document.getElementById('play-flat').click()); await sleep(2500);
@@ -67,7 +74,7 @@ export default async function () {
           C.ok(!where.includes(cls) && where.includes('show-set'), `${name}: BACK from ${open} should land on SETTINGS: ${where}`);
         }
         await tapSel(p, '#pause-set-back'); await sleep(400);
-        for (const [open, back, cls] of [['#pause-wx', '#wx-back', 'show-wx'], ['#pause-mode', '#pause-modes-back', 'show-modes']]) {
+        for (const [open, back, cls] of [['#pause-mode', '#pause-modes-back', 'show-modes']]) {
           await tapSel(p, open); await sleep(700);
           const o = await onScreen(p, back);
           C.ok(o.in && o.top, `${name}: ${open} page's BACK isn't on screen or is covered: ${JSON.stringify(o)}`);

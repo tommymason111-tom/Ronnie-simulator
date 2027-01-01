@@ -10,6 +10,8 @@ import { ROOT, launch, newPage, checker, startGame, sleep } from './lib/game.mjs
 export const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|[↔-⇿⌀-⏿■-◿☀-➿⤀-⥿⬀-⯿️‍⃣]/u;
 // (js/howto.js's MODE_ART is being redrawn elsewhere: its words get their icons there. Take it off this list then.)
 const PENDING = new Set(['js/howto.js']);
+// (plain shapes that are meant: only these characters, only in these files. A PlayStation pad's own buttons; the pretend phone's signal and dot in Harry's emote; the animation viewer, developers only; a comment)
+const MEANT = { 'js/fives/pad.js': '✕○□△', 'js/emotekit/harry.js': '▮●', 'js/animviewer.js': '◀▶✕❚', 'js/newitems.js': '👥' };
 
 function files(dir) { return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(d => d.isDirectory() ? (d.name === 'vendor' ? [] : files(dir + '/' + d.name)) : d.name.endsWith('.js') ? [dir + '/' + d.name] : []); }
 
@@ -31,8 +33,8 @@ export default async function () {
   // ---- 1. the code
   const list = [...files('js'), 'index.html'];
   for (const f of list) { if (PENDING.has(f)) continue;
-    fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { const m = EMOJI.exec(l); if (m) C.ok(false, `${f}:${i + 1} has an emoji (${m[0]}): ${l.slice(Math.max(0, m.index - 30), m.index + 30).trim()}`); }); }
-  C.ok(list.length > 50, 'found the game files');
+    fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { for (const c of MEANT[f] || '') l = l.replaceAll(c, ' '); const m = EMOJI.exec(l); if (m) C.ok(false, `${f}:${i + 1} has an emoji (${m[0]}): ${l.slice(Math.max(0, m.index - 30), m.index + 30).trim()}`); }); }
+  C.ok(list.length > 50, 'found the game files'); if (process.env.EMO === 'code') return C.fails;      // (EMO=code: the files only, no browser)
   // the icon set: every name has a drawing and a character, and the canvas can draw every one
   const b = await launch(), page = await newPage(b, { width: 390, height: 844, mobile: true });
   try {

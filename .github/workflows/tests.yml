@@ -10,7 +10,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: live-roomchurn, t: "roomchurn", b: chromium }
+          - { n: rig, t: "rigdetail. ronnie.", b: chromium, X: "1" }
+          - { n: pg, t: "pictext. sizes. itemgrip.", b: chromium, X: "1" }
+          - { n: loadstops, t: "loadstops.", b: chromium, X: "1" }
+          - { n: session, t: "session.", b: chromium, X: "1" }
+          - { n: gungame, t: "gungame.", b: chromium, X: "1" }
     defaults:
       run:
         working-directory: tests
@@ -24,3 +28,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
+          X: ${{ matrix.X }}

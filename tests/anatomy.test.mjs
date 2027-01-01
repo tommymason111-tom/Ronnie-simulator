@@ -1,5 +1,5 @@
 // CHARACTER INTEGRITY (CHARACTER_ANIMATION_STANDARDS.md, js/anatomy.js): every character's own body in everything it
-// does. For each of the 15 characters (ANATOMY=tommy,harry: only those; ANATOMY_EMOTES=all: every emote each one has, the full matrix, not only MIDDLE FINGER), on a phone held upright:
+// does. For each of the 16 characters (ANATOMY=tommy,harry: only those; ANATOMY_EMOTES=all: every emote each one has, the full matrix, not only MIDDLE FINGER), on a phone held upright:
 //   - its anatomy config is there and sane: both hands its own, with their own finger joints, a hand 15-25cm long (for
 //     its height), wrists and forearms with skin round them, a bare forearm no thinner than the wrist;
 //   - the hand axes the game reads face where the scan's palm really faces (2.31.346: a T-pose's palm-down guess put
@@ -19,7 +19,7 @@
 //     finger's bones reach far back into the palm.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const ALL = ['tommy', 'ronnie', 'ethan', 'ben', 'lewis', 'chloe', 'aidanw', 'aidan', 'dylan', 'ian', 'oliver', 'noah', 'harry', 'alfie', 'connor'];
+const ALL = ['tommy', 'ronnie', 'ethan', 'ben', 'lewis', 'chloe', 'aidanw', 'aidan', 'dylan', 'ian', 'oliver', 'noah', 'harry', 'alfie', 'connor', 'joe'];
 export default async function () {
   const C = checker('anatomy'), b = await launch(), all = process.env.ANATOMY_EMOTES === 'all', want = (process.env.ANATOMY || '').split(',').filter(Boolean), chars = want.length ? want : ALL;
   try {

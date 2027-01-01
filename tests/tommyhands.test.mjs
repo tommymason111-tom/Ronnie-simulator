@@ -19,7 +19,9 @@
 //    gun, the wrist where the hold has it; the machine pistol's front grip is in his fist (the 2.31.441 hold lay open
 //    under the gun: a fingertip 11-14mm off it in first person, a flat hand 15mm off its spot in third)
 // HANDS=old measures the old hands with the same ruler (it fails: that's the point). DBG=1 prints the numbers.
-import { launch, newPage, startGame, checker } from './lib/game.mjs';
+import { launch, newPage, startGame, checker, ROOT } from './lib/game.mjs';
+import { readFileSync } from 'fs';
+const LIMITS = JSON.parse(readFileSync(ROOT + '/tools/rig/limits.json', 'utf8')), ALL = ['finger_knuckle', 'finger_middle', 'finger_end'].map(k => LIMITS[k].bend.max);
 
 const OLD = process.env.HANDS === 'old', DBG = process.env.DBG === '1', ONLY = process.env.ONLY || '';      // (ONLY=guns: just the guns' holds; ONLY=hands: all but them)
 const POSES = [
@@ -216,6 +218,7 @@ const onGun = (rag, g) => {
   return out; };
 // his own arms (first person) on each gun
 async function gunsMine(p, guns, fn) {
+  await p.evaluate(() => { RS.fpArms.hush = null; });      // (his new hands' holds aren't in the file: worked out at once, round or no round)
   await p.waitForFunction(() => RS.fpArms && RS.fpArms.ok && !RS.fpArms.pending, null, { timeout: 180000 });
   await p.evaluate(() => { RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0;
     for (let i = 0; i < 600 && s.phase !== 'live'; i++) { if (s.phase === 'buy') { if (s.closePicker) s.closePicker(); if (s.H) s.H.ends = s.clock; } RS.sim(1 / 30); }
@@ -276,8 +279,8 @@ export default async function () { const C = checker('tommyhands'), b = await la
         x.vol.forEach((v, d) => { if (d > 0) t(v > 0.8 && v < 1.15, 'finger ' + d + ' keeps ' + v + ' of its volume bent'); });
         x.cover.forEach((cv, q) => t(cv[0] < 16 && cv[1] > 2.5 && cv[1] < 14, 'bent finger ' + (q + 1) + ': skin ' + cv[0] + ' mm from its knuckle and ' + cv[1] + ' mm from its middle joint')); }
       if (r.spec) for (const S of ['L', 'R']) { const L = r.spec, ov = r.limits.over[S], bk = r.limits.back[S];
-        for (let j = 0; j < 15; j++) { const d = Math.floor(j / 3), sg = j % 3, lim = j === 0 ? [0, L.thumb[0]] : d === 0 ? L.thumb[sg] : L.finger[sg];
-          ok(ov[j] <= lim[1] + 1 && bk[j] >= lim[0] - 1 && ov[j] >= lim[0] - 1 && bk[j] <= lim[1] + 1 && (j < 3 || (ov[j] >= lim[1] - 2 && bk[j] <= lim[0] + 2)), S + ' joint ' + j + ' should stop at its limit, asked for three fists / bent back three times as far (' + ov[j] + ', ' + bk[j] + ' of ' + lim[0] + '..' + lim[1] + ' degrees)'); } }
+        for (let j = 0; j < 15; j++) { const d = Math.floor(j / 3), sg = j % 3, lim = j === 0 ? [0, L.thumb[0]] : d === 0 ? L.thumb[sg] : ALL[sg];      // (a finger's are everybody's now, not his own looser ones: tools/rig/limits.json, js/fingerrules.js, eased into over the last few degrees)
+          ok(ov[j] <= lim[1] + 1 && bk[j] >= lim[0] - 1 && ov[j] >= lim[0] - 1 && bk[j] <= lim[1] + 1 && (j < 3 || (ov[j] >= lim[1] - 4 && bk[j] <= lim[0] + 4)), S + ' joint ' + j + ' should stop at its limit, asked for three fists / bent back three times as far (' + ov[j] + ', ' + bk[j] + ' of ' + lim[0] + '..' + lim[1] + ' degrees)'); } }
       else ok(false, 'no joint limits on the hand');
       // (round 2: natural, still and in motion)
       for (const S of ['L', 'R']) { const n = (r.nat || {})[S] || {}, t = (c, m) => ok(c, S + ' hand: ' + m), rs = n.rest || [];

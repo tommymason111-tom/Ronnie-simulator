@@ -10,6 +10,7 @@ let failed = 0;
 for (const f of files) {
   const t0 = Date.now(); let fails;
   try { fails = await (await import(path.join(HERE, f))).default(); } catch (e) { fails = ['CRASHED: ' + (e.stack || e).toString().slice(0, 800)]; }
+  if (!Array.isArray(fails)) fails = ['it has to hand back its list of failures (return C.fails), or it passes whatever it finds'];
   const secs = ((Date.now() - t0) / 1000).toFixed(0);
   if (fails.length) { failed++; console.log(`FAIL ${f} (${secs}s)`); for (const x of fails) console.log('   - ' + x); }
   else console.log(`ok   ${f} (${secs}s)`);

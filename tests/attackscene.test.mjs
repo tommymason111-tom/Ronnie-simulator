@@ -8,7 +8,7 @@
 import fs from 'fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const WHO = { tackle: 'noah', beer: 'aidan', dating: 'harry', pepsi: 'ethan', jig: 'connor', siu: 'lewis', rod: 'ian', diet: 'chloe', knee: 'aidanw', flash: 'oliver', oasis: 'dylan', nutmeg: 'alfie', turkey: 'ben' };
+const WHO = { tackle: 'noah', beer: 'aidan', dating: 'harry', pepsi: 'ethan', jig: 'connor', siu: 'lewis', rod: 'ian', diet: 'chloe', knee: 'aidanw', flash: 'oliver', oasis: 'dylan', nutmeg: 'alfie', turkey: 'ben', worm: 'joe' };
 const SIZES = (process.env.SIZES || '390x844,844x390,1280x720').split(',').map(s => s.split('x').map(Number));
 const KEYS = process.env.KEYS ? process.env.KEYS.split(',') : Object.keys(WHO);
 const SHOTS = process.env.SHOTS || '';
@@ -36,8 +36,8 @@ export default async function () {
         const n = RS.net; n.send = () => {}; n.update = () => {}; n.ws = { readyState: 1, send() {}, close() {} };      // (as in a room: CHAT and MIC up in the corner too)
         RS.sim(0.2, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30);
         const KEEP = ['menu-btn', 'chat-btn', 'vc-bar', 'ink-film'];
-        window.__shown = (talk = true) => { const out = [];
-          for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#') + ',.atk-scene-cv') || (!talk && e.closest('#ron-cap,#atk-arrow,#rs-bubbles'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
+        window.__shown = (talk = true) => { const out = [];      // (not talk: not what comes and goes by itself either: speech, the big words, EAT and THROW gone faint with no food near)
+          for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#') + ',.atk-scene-cv') || (!talk && e.closest('#ron-cap,#atk-arrow,#rs-bubbles,#rs-words,.tbtn.off'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
             let o = e, hid = false; for (; o; o = o.parentElement) { const c2 = getComputedStyle(o); if (c2.display === 'none' || +c2.opacity < 0.05) { hid = true; break; } } if (hid) continue;
             const q = e.getBoundingClientRect(); if (q.width < 3 || q.height < 3 || q.right < 0 || q.bottom < 0 || q.left > innerWidth || q.top > innerHeight) continue;
             if (e.tagName === 'CANVAS' && e.parentElement && e.parentElement.id === 'app' && !e.classList.contains('eatmeter')) continue;      // (the game itself)
@@ -67,7 +67,7 @@ export default async function () {
         C.ok(r0.on, `${tag} ${key}: its scene never started`); if (!r0.on) continue;
         // during it: a few moments through
         const bad = [];
-        for (const f of [0.12, 0.35, 0.6, 0.85]) {
+        for (const f of key === 'worm' ? [0.05, 0.12, 0.35, 0.45, 0.6, 0.7, 0.85, 0.93] : [0.12, 0.35, 0.6, 0.85]) {      // (Joe's: his words and the scores change all the way through)
           const r = await p.evaluate(async ({ f, ft }) => {
             const fx = RS.director.g.fx; if (!fx.cut) return { gone: true };
             await window.__run(Math.max(0, f * fx.cut.dur - fx.cut.t));
@@ -99,7 +99,7 @@ export default async function () {
           const banner = RS.notes().some(n => n.k === 'banner');
           const cls = document.body.classList.contains('atk-scene'), left = document.querySelectorAll('.atk-scene-cv,#ink-film').length;
           await new Promise(r => setTimeout(r, 1500)); if (fx.cut) fx.endCutscene();      // (another attack's scene, set off since by the game itself: not this one's)
-          const D = RS.director; for (let u = 0; u < 3; u += 0.25) { D.meter = 0; D.pending = null; if (fx.cut) fx.endCutscene(); RS.sim(0.25, 1 / 30); }      // (with no new attack let in meanwhile)
+          const D = RS.director; for (let u = 0; u < 3; u += 0.25) { D.meter = 0; D.pending = null; D.nextAttackT = 99; if (fx.cut) fx.endCutscene(); fx.hideCard(); RS.sim(0.25, 1 / 30); }      // (with no new attack let in meanwhile, nor one's card, the page's own now, that came up during this one)
           if (fx.cut) fx.endCutscene(); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30); await new Promise(r => setTimeout(r, 900));
           return { after: window.__shown(false), banner, cls, left, wait: (globalThis.RS_ATKWAIT || []).length };
         });

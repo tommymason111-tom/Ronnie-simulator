@@ -9,7 +9,7 @@
 //   and one builder per thing: rose vase, planter, dessert trolley, grand piano, lobster tank, chandelier, booths
 //   the shell: wallDress() (skirting, wainscot, dado, paper, picture rail, cornice), sconce(), giltFrame(),
 //   sashWindow(), cofferPlan() / cofferedCeiling()
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { sp, bev, turned, cushion, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, rodG, ring, shade, framedFront, cabinet, onWall, faceRy, mould } from './gardenfit.js';
 import { leafyHedge } from './outdoor.js';

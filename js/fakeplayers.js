@@ -10,19 +10,23 @@
 //   - BOSS FIGHT: it chips away at the boss with thrown food
 //   - SEARCH AND DESTROY: it picks a gun, walks to a site (the bomb carrier plants there; defenders guard, and defuse a
 //     planted bomb), picks up a dropped bomb, and shoots at enemies it can see
+//   - GUN GAME (Search and Destroy's second): the gun of the step it's on, everybody a target, the bat when it's up close
+//   - 5-A-SIDE: the computer plays its shirt; it's had enough of a goal's replay after a couple of seconds, and skips it;
+//     and as the other captain it picks its side
 //   - everything else: it wanders, stops, "eats" (its hand to its mouth)
 // startFakePlayers(code, n) -> { bots, set(n), stop() }. Nothing here is loaded unless developer mode asks for it.
 import { RELAY } from './net.js';
 import { SQUAD } from './squad.js';
 import { TASKS, IMP, VENTS, FUSE } from './imposter.js';
 import { newKeys, keyWith, fp, seal, open, openAny } from './impseal.js';      // (Imposter: its own key, its role sealed for it alone, 2.31.345)
-import { MAPS as SD_MAPS, GUNS as SD_GUNS } from './sndkit.js';
+import { MAPS as SD_MAPS, GUNS as SD_GUNS, GUN as SD_GUN } from './sndkit.js';
+import { STEPS as GG_STEPS } from './gungame.js';
 
-const NAMES = ['LEWIS', 'CHLOE', 'ETHAN', 'HARRY', 'AIDAN O', 'NOAH', 'OLIVER', 'DYLAN', 'CONNOR', 'ALFIE', 'BEN', 'IAN'];
+const WHO = ['lewis', 'chloe', 'ethan', 'harry', 'aidan', 'noah', 'oliver', 'dylan', 'connor', 'alfie', 'ben', 'ian', 'joe'];      // (who joins, in this order; then round again: BOT LEWIS 2)
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
 const HEARD = new Set(['welcome', 'host', 'join', 'leave', 'setup', 'restart', 'rcheck', 'phRound', 'phGo', 'phFound', 'phHit', 'phEnd', 'phOver', 'imStart', 'imDead', 'imMeet', 'imRes', 'imRound', 'imWin', 'imLobby', 'imRef', 'imWho', 'imNo', 'imSabOn', 'imSabOff', 'imGone', 'imJoin',
-  'sdRound', 'sdLoad', 'sdGo', 'sdKill', 'sdBomb', 'sdBots', 'sdEnd', 'sdOver', 'bossS']);      // (what a fake acts on: FakePlayer.on, and wants() below)
+  'sdRound', 'sdLoad', 'sdGo', 'sdKill', 'sdBomb', 'sdBots', 'sdEnd', 'sdOver', 'ggBack', 'ggList', 'bossS', 'fvR', 'fvD']);      // (what a fake acts on: FakePlayer.on, and wants() below)
 
 class FakePlayer {
   constructor(code, i, relay, pid0) {
@@ -33,8 +37,10 @@ class FakePlayer {
     let pick = null; try { const l = (sessionStorage.getItem('rs_fakechars') || '').split(',').filter(c => SQUAD[c]); if (l.length) pick = l[i % l.length];
       const same = sessionStorage.getItem('rs_fakesame'); if (same) { const mine = (localStorage.getItem('rs_mp_char') || '').replace(/^aidano$/, 'aidan'); pick = SQUAD[same] ? same : SQUAD[mine] && mine !== 'ronnie' ? mine : 'aidan'; }
       else if (!pick && sessionStorage.getItem('rs_fakedup') === '1') pick = chars[Math.floor(Math.random() * chars.length)]; } catch (e) {}
-    const ch = pick || chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
-    this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}${i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
+    // (a bot's always who its name says: BOT DYLAN is Dylan. Told to play somebody else (above), it goes by their name instead: a room
+    // of ten 'all the same as you' had BOT DYLAN, BOT CHLOE and the rest, every one of them Harry)
+    const own = WHO[i % WHO.length], ch = pick || (SQUAD[own] ? own : chars[i % chars.length]) || 'ethan', turn = pick ? i : Math.floor(i / WHO.length);
+    this.i = i; this.char = ch; this.name = `BOT ${String((SQUAD[ch] || {}).name || ch).replace(/^(?!Aidan)(\w+) .*/, '$1').toUpperCase()}${turn ? ' ' + (turn + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();
     this.keys = newKeys(); this.hk = null;      // (Imposter: its key; the host's)
     this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = ''; this.heard = new Map();
@@ -85,6 +91,10 @@ class FakePlayer {
     if (t === 'p' && m.f && Array.isArray(m.h)) { this.poses.set(m.f, { x: m.h[0], z: m.h[2], at: performance.now() }); return; }
     if (t === 'setup' || t === 'restart') { this.mode = m.mode || this.mode; this.reset(); return; }
     if (t === 'rcheck' && typeof m.k === 'string') { this.later(rnd(150, 450), () => this.send({ t: 'rready', k: m.k, r: 1 })); return; }
+    // 5-A-SIDE: a goal's replay has come on (the host's word): seen enough of it in a moment
+    if (t === 'fvR') { if (m.s && Number.isFinite(m.g)) this.later(rnd(1800, 3000), () => this.send({ t: 'fvK', to: this.hostId, g: m.g })); return; }
+    // (captain of the other side: a card, after a think)
+    if (t === 'fvD') { if (m.n === 1 && m.c === this.id && Array.isArray(m.b) && m.b.length) { const i = Math.floor(Math.random() * Math.min(4, m.b.length)), x = m.b[i]; this.later(rnd(700, 1500), () => this.send({ t: 'fvC', to: this.hostId, i, id: x[0] })); } return; }
     // PROP HUNT
     if (t === 'phRound' && Array.isArray(m.seek)) { this.im = null; this.boss = null; const seeker = m.seek.map(String).includes(String(this.id));
       this.ph = { role: seeker ? 'seeker' : 'hider', phase: 'hide', kind: null, locked: false, found: false, shotT: rnd(2, 4), tauntT: rnd(12, 25) };
@@ -122,7 +132,7 @@ class FakePlayer {
     if (t === 'imWin' && this.im) { this.im.phase = 'over'; return; }
     // SEARCH AND DESTROY
     if (t === 'sdRound' && Array.isArray(m.list)) { const me = String(this.id), e = m.list.find(x => Array.isArray(x) && String(x[0]) === me); this.ph = null; this.im = null; this.boss = null;
-      if (!e) { this.sd = null; return; }
+      if (!e) { this.sd = null; return; } if (e[3] !== 'R' && e[3] !== 'B') { this.ggIn(m.list, m.ld, m.sp, 'buy'); return; }
       const team = e[3]; this.sd = { team, att: team === m.att, alive: true, phase: 'buy', car: String(m.car) === me, teams: Object.fromEntries(m.list.filter(Array.isArray).map(x => [String(x[0]), x[3]])), dead: new Set(), bots: {}, bomb: null, site: Math.random() < 0.5 ? 'A' : 'B', shotT: rnd(0.6, 1.4), actT: 0, gun: SD_GUNS.find(g => g.id === 'ketchup') || SD_GUNS[0] };
       // (the shop: whatever it kept from last round, or a gun it can afford with its dinner money)
       const ld = m.ld && Array.isArray(m.ld[me]) ? m.ld[me] : null, cash = m.cash && Number.isFinite(m.cash[me]) ? m.cash[me] : 0, kept = ld && SD_GUNS.find(g => g.id === ld[0]);
@@ -131,6 +141,9 @@ class FakePlayer {
       this.path = []; this.waitT = 0; this.later(rnd(300, 1200), () => { if (!this.sd) return; if (this.sd.buy) this.send({ t: 'sdBuy', g: this.sd.buy }); this.later(rnd(150, 400), () => this.sd && this.send({ t: 'sdGun', g: this.sd.gun.id })); }); return; }
     if (t === 'sdLoad' && this.sd && String(m.id) === String(this.id)) { const g = SD_GUNS.find(x => x.id === m.p) || SD_GUNS.find(x => x.id === m.s); if (g) this.sd.gun = g; return; }
     if (t === 'sdGo' && this.sd) { this.sd.phase = 'live'; return; }
+    if (t === 'ggList' && Array.isArray(m.l)) { this.ggIn(m.l, m.ld, m.sp, 'live'); return; }
+    if (t === 'ggBack' && this.sd) { const me = String(m.id) === String(this.id); this.sd.dead.delete(String(m.id)); if (me && Array.isArray(m.p) && m.p.every(Number.isFinite)) { this.sd.alive = true; this.pos = { x: m.p[0], z: m.p[1] }; this.yaw = m.p[2] || 0; this.path = []; this.send({ t: 'sdGun', g: this.sd.gun.id }); } return; }
+    if (t === 'sdKill' && this.sd && this.sd.gg && Array.isArray(m.sk)) { const n = String(m.by) === String(this.id) ? m.sk[0] : String(m.v) === String(this.id) ? m.sk[1] : null; if (n !== null) this.ggStep(n); }
     if (t === 'sdKill' && this.sd) { this.sd.dead.add(String(m.v)); if (String(m.v) === String(this.id)) { this.sd.alive = false; this.sd.actT = 0; this.path = []; } return; }
     if (t === 'sdBomb' && this.sd) { this.sd.bomb = m; this.sd.car = m.st === 'carried' && String(m.id) === String(this.id); if (m.st === 'planted' && m.s) this.sd.site = m.s; return; }
     if (t === 'sdBots' && this.sd && Array.isArray(m.b)) { for (const e of m.b) if (Array.isArray(e)) this.sd.bots[String(e[0])] = { x: e[1], z: e[2] }; return; }
@@ -166,9 +179,24 @@ class FakePlayer {
     if (im && im.killCD > 0) im.killCD -= dt;
     this.pose(dt, RS);
   }
+  // GUN GAME: who's in it and what everybody's on (everybody's a side of their own)
+  ggIn(list, ld, sp, phase) {
+    const me = String(this.id), L = list.filter(Array.isArray).map(x => String(x[0])), was = this.sd && this.sd.gg ? this.sd : null; if (!L.includes(me)) return; const at = !was && sp && sp[me];
+    this.sd = was || { gg: true, team: me, alive: true, phase, dead: new Set(), bots: {}, bomb: null, shotT: rnd(0.8, 1.6), actT: 0, gun: SD_GUN[GG_STEPS[0]] }; this.sd.teams = Object.fromEntries(L.map(x => [x, x])); this.ggStep(ld && ld[me]);
+    if (Array.isArray(at) && Number.isFinite(at[0])) { this.pos = { x: at[0], z: at[1] }; this.yaw = at[2] || 0; this.path = []; } }
+  ggStep(n) { const g = SD_GUN[GG_STEPS[n]]; if (!g || !this.sd || this.sd.gun === g) return; this.sd.gun = g; this.sd.shotT = 1; this.send({ t: 'sdGun', g: g.id }); }
+  ggPlay(nav, dt) {
+    const sd = this.sd, M = SD_MAPS[(window.RS && window.RS.room && window.RS.room.placeId) || 'pub'] || SD_MAPS.pub, tg = this.sdTarget(), d = tg ? Math.hypot(tg.x - this.pos.x, tg.z - this.pos.z) : 99;
+    if (tg) this.yaw = Math.atan2(-(tg.x - this.pos.x), -(tg.z - this.pos.z));
+    if ((sd.shotT -= dt) <= 0 && tg) { const g = sd.gun, bat = d < 1.9, b = [r2(tg.x), 1.2, r2(tg.z)]; sd.shotT = bat ? 1 : rnd(0.5, 1.2) * (g.rate > 0.5 ? 2 : 1);
+      if (bat) { this.send({ t: 'sdAct', k: 'swing', on: 1 }); this.send({ t: 'sdHit', to: this.hostId || undefined, v: tg.id, d: SD_GUN.bat.dmg, hs: 0, z: 0, g: 'bat', p: b }); return; }
+      if (g.id !== 'bat') { this.send({ t: 'sdShot', a: [r2(this.pos.x), 1.4, r2(this.pos.z)], b, g: g.i ?? SD_GUNS.indexOf(g), n: 1 }); if (Math.random() < 0.4) this.send({ t: 'sdHit', to: this.hostId || undefined, v: tg.id, d: Math.round(g.dmg * Math.min(2, g.pellets) * 0.8), hs: 0, g: g.id, p: b }); return; } }
+    if (tg && sd.gun.id === 'bat') { if (!this.path.length || (this.ggT = (this.ggT || 0) - dt) <= 0) { this.ggT = 0.8; this.goto(nav, tg.x, tg.z); } } else if (!this.path.length) { const S = pick([M.A, M.B, M.att, M.def]), k = this.freeNear(nav, S[0], S[1], 4); if (k >= 0) { const p = nav.center(k); this.goto(nav, p.x, p.y); } }
+    this.walk(nav, dt, 2.2);
+  }
   // SEARCH AND DESTROY: plant, defuse, pick the bomb up, guard a site, shoot whoever it can see
   sdPlay(nav, dt) {
-    const sd = this.sd, M = SD_MAPS[(window.RS && window.RS.room && window.RS.room.placeId) || 'pub'] || SD_MAPS.pub; if (!sd.alive || sd.phase !== 'live') return;
+    const sd = this.sd, M = SD_MAPS[(window.RS && window.RS.room && window.RS.room.placeId) || 'pub'] || SD_MAPS.pub; if (!sd.alive || sd.phase !== 'live') return; if (sd.gg) return this.ggPlay(nav, dt);
     if (sd.actT > 0) { sd.actT -= dt; if (sd.actT <= 0) { this.send(sd.acting === 'plant' ? { t: 'sdPlant', s: sd.site, p: [r2(this.pos.x), r2(this.pos.z)] } : { t: 'sdDefuse' }); sd.acting = null; } return; }
     if ((sd.shotT -= dt) <= 0) { sd.shotT = rnd(0.45, 1.1) * (sd.gun.rate > 0.5 ? 2 : 1); const tg = this.sdTarget(); if (tg) { const a = [r2(this.pos.x), 1.4, r2(this.pos.z)], b = [r2(tg.x), 1.2, r2(tg.z)];
       this.yaw = Math.atan2(-(tg.x - this.pos.x), -(tg.z - this.pos.z)); this.send({ t: 'sdShot', a, b, g: SD_GUNS.indexOf(sd.gun), n: 1 }); if (Math.random() < 0.55) this.send({ t: 'sdHit', to: this.hostId || undefined, v: tg.id, d: Math.round(sd.gun.dmg * Math.min(2, sd.gun.pellets) * 0.8), hs: 0, p: b }); return; } }

@@ -56,7 +56,7 @@ export class ImpReplay {
     const hidden = []; const hide = (o) => { if (o && o.visible) { o.visible = false; hidden.push(o); } };
     for (const p of this.net.players.values()) if (p.avatar) { hide(p.avatar.c && p.avatar.c.rag && p.avatar.c.rag.group); hide(p.avatar.tag); }
     const sb = g.selfBody && g.selfBody(); if (sb) { hide(sb.c && sb.c.rag && sb.c.rag.group); }
-    for (const fp of who.values()) { try { fp.avatar = this.net.makeAvatar(fp); } catch (e) {} }
+    for (const fp of who.values()) { try { fp.avatar = this.net.makeAvatar(fp); if (fp.avatar && fp.avatar.emote) fp.avatar.emote.never = true; } catch (e) {} }
     const cam = this.cam = new THREE.PerspectiveCamera(55, g.camera.aspect || 1.6, 0.05, 80); const F = new THREE.Vector3(b.focus[0], 1.0, b.focus[1]);
     const ui = this.ui(b); sfx('crowd_ooh', null, 0.6);      // (the crowd watching it back)
     const kills = b.kills.map(k => ({ ...k, done: false }));

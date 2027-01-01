@@ -27,6 +27,8 @@ export default async function () {
       // the picker offers 1 or 2 (a room): STEP 2 of the Imposter card
       await ev(() => document.getElementById('room-go').click()); await sleep(400);
       await ev(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(500);
+      // (the page slid in and still: it comes in from the right over 0.4 s, and on a slow machine the buttons were measured on the way, half off the screen)
+      await p.waitForFunction(() => { const s = document.querySelector('.screen[data-s="mode"]'); return s && s.classList.contains('on') && Math.abs(s.getBoundingClientRect().left) < 0.5; }, null, { timeout: 20000, polling: 200 }).catch(() => {});
       const opts = await ev(() => { const f = document.querySelector('.flip[data-id="imposter"]'); f && f.click(); return [...document.querySelectorAll('.mp-step [data-v]')].map(x => x.dataset.v + ':' + x.textContent); });
       C.ok(opts.length === 2 && ['imposter', 'imposter2'].every(v => opts.some(o => o.startsWith(v + ':'))), `${tag}: the picker should offer 1 or 2 imposters, nothing more: ${JSON.stringify(opts)}`);
       const fit = await ev(() => { const row = document.querySelector('.mp-step .mp-opts'); if (!row) return 'no row'; const bs = [...row.children].map(x => x.getBoundingClientRect()); return bs.every((r, i) => r.right <= innerWidth && r.left >= 0 && (i === 0 || Math.abs(r.top - bs[0].top) < 2)) ? '' : JSON.stringify(bs.map(r => [r.left, r.top, r.right].map(Math.round))); });
@@ -35,7 +37,7 @@ export default async function () {
       // into the pub (free roam first, as the dev room does), then the Imposter game with `want` imposters
       await ev(() => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500);
       await ev(() => document.getElementById('go').click());
-      await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+      await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone') && !RS.G.firstHeld;      // (its first frame drawn: till then the loading screen's over PLAY, nobody can tap it, and nothing in the game moves: up to 30 s on a slow machine)
         if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
       await ev(() => RS.newGame('imposter2'));
       await p.waitForFunction(() => window.RS && RS.director.imposter, null, { timeout: 120000, polling: 500 }); await sleep(2500);
@@ -56,12 +58,13 @@ export default async function () {
       if (SHOTS) { await ev(() => document.getElementById('imp-splash').classList.add('on')); await sleep(900); await p.screenshot({ path: `${SHOTS}/imp${got}-role.png`, animations: "disabled" }); await ev(() => document.getElementById('imp-splash').classList.remove('on')); }
       // the HUD in play: the top-left box (option 1) and the buttons, nothing over anything, the middle clear
       await ev(() => { const I = RS.director.imposter; I.introT = Math.min(I.introT, 0.05); });      // (the five-second intro: the test machine's frames are slow with a dozen fake players)
-      await p.waitForFunction(() => { const I = RS.director.imposter; return I.phase === 'play' && !document.getElementById('imp-splash').classList.contains('on'); }, null, { timeout: 20000 }).catch(() => {});
+      await p.waitForFunction(() => { const I = RS.director.imposter; return I.phase === 'play' && !I.introOver && getComputedStyle(document.getElementById('imp-splash')).display === 'none'; }, null, { timeout: 20000, polling: 100 }).catch(() => {});      // (down, and its fade over: that goes by drawn frames, and with twenty people on a machine with no chip it was measured on its way out)
+      await p.waitForFunction((n) => [...document.querySelectorAll('#imp-tasks .crew .m')].filter(m => /255, 82, 82|ff5252/i.test(m.innerHTML)).length === n, got - 1, { timeout: 15000, polling: 100 }).catch(() => {});      // (the box is drawn again once a second)
       await sleep(600); await p.evaluate(CHECK);
-      const hud = await ev(() => ({ ov: window.__hudOverlap(), mid: window.__hudMiddle(), title: (document.querySelector('#imp-tasks h5') || {}).textContent, box: (() => { const r = document.getElementById('imp-tasks').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })(), ringed: [...document.querySelectorAll('#imp-tasks .crew .m')].filter(m => /255, 82, 82|ff5252/i.test(m.innerHTML)).length }));
-      C.ok(!hud.ov.length, `${tag}: things on the HUD overlap at 390x844: ${JSON.stringify(hud.ov.slice(0, 4))}`);
+      const hud = await ev(() => ({ now: (I => `${I.phase}, dealt ${((performance.now() / 1000) - I.introAt).toFixed(0)}s ago, card ${document.getElementById('imp-splash').classList.contains('on') ? document.querySelector('#imp-splash .card, #imp-splash').textContent.replace(/(CRIME SCENE|POLICE LINE) · DO NOT CROSS · /g, '').slice(0, 90) : 'down'}`)(RS.director.imposter), ov: window.__hudOverlap(), mid: window.__hudMiddle(), title: (document.querySelector('#imp-tasks h5') || {}).textContent, box: (() => { const r = document.getElementById('imp-tasks').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })(), ringed: [...document.querySelectorAll('#imp-tasks .crew .m')].filter(m => /255, 82, 82|ff5252/i.test(m.innerHTML)).length }));
+      C.ok(!hud.ov.length, `${tag}: things on the HUD overlap at 390x844 (${hud.now}): ${JSON.stringify(hud.ov.slice(0, 4))}`);
       C.ok(!hud.mid.length, `${tag}: something's in the middle of the screen: ${JSON.stringify(hud.mid)}`);
-      C.ok(hud.ringed === got - 1, `${tag}: the top-left crew should ring ${got - 1} fellow imposter(s) red, rings ${hud.ringed}: "${hud.title}"`);
+      C.ok(hud.ringed === got - 1, `${tag}: the top-left crew should ring ${got - 1} fellow imposter(s) red, rings ${hud.ringed}: "${hud.title}" (${hud.now})`);
       console.log(`  ${tag}: ${N + 1} players, top-left "${hud.title}" ${JSON.stringify(hud.box)}`);
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/imp${got}-hud.png` });
       // the vote: throw out a fake imposter; the result counts the rest

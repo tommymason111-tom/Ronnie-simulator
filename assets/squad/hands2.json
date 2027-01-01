@@ -2,7 +2,7 @@
  "files": {
   "assets/squad/tommy_rig.hands2": {
    "who": "tommy",
-   "src": "5c2d3e5da142",
+   "src": "80526744b7bd",
    "print": 203930314,
    "kb": 214,
    "stats": {
@@ -189,7 +189,7 @@
   },
   "assets/squad/tommy_layers.hands2": {
    "who": "tommy",
-   "src": "5c2d3e5da142",
+   "src": "80526744b7bd",
    "print": 2570411709,
    "kb": 214,
    "stats": {

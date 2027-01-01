@@ -1,8 +1,9 @@
 // Food & veg: low-poly merged meshes + a tiny custom physics engine
 // (sphere vs. room/furniture boxes). No physics library needed.
 import * as THREE from 'three';
+import { late as turnUp, breath } from './breath.js';
 import { FOODS, TUNING, pickJunk } from './config.js';
-import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps } from './geo.js';
+import { part, merge, vcLambert, cyl, sph, box, sealSolid, sealSolidSteps, solidPiecesSteps, shareCorners, weld } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
 import { lidlLogo } from './brands.js';
 import { batMesh } from './pingpong.js';
@@ -12,9 +13,12 @@ import { roomNum } from './roomopts.js';
 import { pintGeo, pintGeoLow, pintMat, glassMaterial } from './pint.js';
 import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.js';
 import { loadSfx } from './audio.js';
-import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
+import { sp, bev as bevel, turned as lathed, surfMat, WOOD } from './levels/surface.js';
+import { whole } from './levels/standin.js'; const bev = whole(bevel), turned = whole(lathed);
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
-import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf } from './newitems.js';
+import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf, restModels } from './newitems.js';
+import { hasInside, insidePart, crispMouth, warm } from './inside.js';
+import { wallsNow } from './levels/walls.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -527,9 +531,13 @@ const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.C
 // mouth's curve is made of narrow flat strips (MOUTH of them), and everything is cut along the strips' edges first, so
 // every cut edge and the face over it meet exactly: nothing to see through along the seam.
 const INSIDE_OF = { crisps: 0xe8b43a };      // (what's inside, where it isn't the food's own colour: a bag of crisps is full of crisps)
+const HULL = new Set(['burrito', 'crisps', 'hotdog']), HULL_EACH = new Set(['waffle']);      // (waffle: each piece's golden points, its cut never chains)
+if (NEW_ON) Object.assign(INSIDE_OF, { burrito: 0x9a5630, kebab: 0x96603c, taco: 0x8a4a26 });      // (the new models' cut faces: their filling, not the wrapper's colour)
 const MOUTH = 28, OUTB = 32768, blockPool = [], piecesMemo = new WeakMap();      // (blockPool: the cuts' working space, kept and reused: less for the garbage collector)
 function* biteCutSteps(geo, type, frac, late) {
-  const src = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(src.attributes), S = names.map(n => src.attributes[n]), P = names.indexOf('position'), N = names.indexOf('normal'), Cc = names.indexOf('color'), Uv = names.indexOf('uv');
+  // (its corners read through its list, if it has one (geo.js shareCorners), never opened out into a copy first: 4MB in one go, every bite)
+  const src = geo.index && Object.values(geo.attributes).some(a => a.isInterleavedBufferAttribute) ? geo.toNonIndexed() : geo, ix = src.index ? src.index.array : null, NC = ix ? ix.length : src.attributes.position.count;
+  const names = Object.keys(src.attributes), S = names.map(n => src.attributes[n]), P = names.indexOf('position'), N = names.indexOf('normal'), Cc = names.indexOf('color'), Uv = names.indexOf('uv');
   const pos = src.attributes.position;
   if (!geo.boundingBox) geo.computeBoundingBox();
   const cen = geo.boundingBox.getCenter(new THREE.Vector3()), d = biteDir(type, geo);
@@ -545,15 +553,18 @@ function* biteCutSteps(geo, type, frac, late) {
   // (a point part way along an edge, worked out the same way whichever triangle asks: no cracks)
   const lex = (u, w) => u[P][0] - w[P][0] || u[P][1] - w[P][1] || u[P][2] - w[P][2];
   const lerpV = (u, w, val) => { if (lex(u, w) > 0) { const q = u; u = w; w = q; } const fu = val(u), fw = val(w), t = fu / (fu - fw); return u.map((a, k) => a.map((x, q) => x + (w[k][q] - x) * t)); };
-  const vAt = (i) => S.map(a => { const o = new Array(a.itemSize); for (let q = 0; q < a.itemSize; q++) o[q] = a.array[i * a.itemSize + q]; return o; });
+  const vAt = (i) => S.map(a => { const o = new Array(a.itemSize); for (let q = 0, j = (ix ? ix[i] : i) * a.itemSize; q < a.itemSize; q++) o[q] = a.array[j + q]; return o; });
   // keep the side of a polygon where val <= 0 (and say where it was cut)
   const clip = (poly, val, cut) => { const out = []; for (let k = 0; k < poly.length; k++) { const u = poly[k], w = poly[(k + 1) % poly.length], fu = val(u), fw = val(w);
     if (fu <= 0) out.push(u); if ((fu <= 0) !== (fw <= 0)) { const m = lerpV(u, w, val); out.push(m); if (cut) cut.push(m); } } return out; };
   const { kid, comp, pieces } = piecesMemo.get(geo) || piecesMemo.set(geo, yield* solidPiecesSteps(src, late)).get(geo), out = names.map(() => ({ done: [], cur: blockPool.pop() || new Float32Array(OUTB), n: 0 })), push = (v) => v.forEach((a, k) => { const o = out[k]; for (const x of a) { if (o.n === OUTB) { o.done.push(o.cur); o.cur = blockPool.pop() || new Float32Array(OUTB); o.n = 0; } o.cur[o.n++] = x; } });      // (in fixed blocks: never one big copy as it grows)
   const key = (v) => Math.round(v[P][0] * 1e6) + ',' + Math.round(v[P][1] * 1e6) + ',' + Math.round(v[P][2] * 1e6);
-  const segs = new Map(), TN = pos.count / 3, PA = new Float32Array(pos.count), PP = new Float32Array(pos.count), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
+  const sealAll = !!geo.userData.newModel && insideOf(type) === undefined;      // (the savoury models: newitems.js. The sweet ones are bitten as made)
+  const once = new Set(), segs = new Map(), TN = NC / 3, PA = new Float32Array(NC), PP = new Float32Array(NC), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
   let inside = 0;
-  for (let i = 0; i < pos.count; i++) { if (!(i & 2047) && late()) yield; _bv.fromBufferAttribute(pos, i).sub(cen); PA[i] = _bv.dot(d) - c; PP[i] = _bv.dot(b); if (PA[i] > arcAt(PP[i])) inside++; }
+  const A1 = ix ? new Float32Array(pos.count) : PA, P1 = ix ? new Float32Array(pos.count) : PP, in1 = new Uint8Array(pos.count);      // (each corner once, then handed to the triangles that use it)
+  for (let i = 0; i < pos.count; i++) { if (!(i & 2047) && late()) yield; _bv.fromBufferAttribute(pos, i).sub(cen); A1[i] = _bv.dot(d) - c; P1[i] = _bv.dot(b); if (A1[i] > arcAt(P1[i])) { in1[i] = 1; inside++; } }
+  if (ix) { inside = 0; for (let i = 0; i < NC; i++) { if (!(i & 16383) && late()) yield; const j = ix[i]; PA[i] = A1[j]; PP[i] = P1[j]; inside += in1[j]; } }
   const near = new Set(), ek = (i, j) => kid[i] < kid[j] ? kid[i] * 4194304 + kid[j] : kid[j] * 4194304 + kid[i];
   const KMIN = Math.min(...KA), nearV = new Uint8Array(kid.reduce((m, x) => x > m ? x : m, 0) + 1);
   for (let t = 0; t < TN; t++) { if (!(t & 511) && late()) yield; const i = t * 3; if (Math.max(PA[i], PA[i + 1], PA[i + 2]) <= KMIN) continue;      // (nowhere near the mouth)
@@ -580,21 +591,28 @@ function* biteCutSteps(geo, type, frac, late) {
     const tri = [vAt(i), vAt(i + 1), vAt(i + 2)], pmin = Math.min(PP[i], PP[i + 1], PP[i + 2]), pmax = Math.max(PP[i], PP[i + 1], PP[i + 2]);
     let polys = [tri];
     for (let k = 1; k < MOUTH; k++) { const pk = KN[k]; if (pk <= pmin || pk >= pmax) continue; const L = (v) => pOf(v) - pk, Rr = (v) => pk - pOf(v); polys = polys.flatMap(q => [clip(q, L), clip(q, Rr)]).filter(q => q.length >= 3); }
-    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && pc.solid;
+    const pc = comp[t] >= 0 && pieces.get(comp[t]), solid = pc && (pc.solid || sealAll);      // (a new model's pieces aren't all closed (a wrapper round a filling): whatever outline closes is filled)
     for (const q of polys) { const cut = []; fan(clip(q, fOf, cut));
-      if (solid && cut.length === 2) { let L = segs.get(comp[t]); if (!L) segs.set(comp[t], L = []); L.push([key(cut[0]), key(cut[1]), cut[0], cut[1]]); } }
+      if (solid && cut.length === 2) { let L = segs.get(comp[t]); if (!L) segs.set(comp[t], L = []); const k0 = key(cut[0]), k1 = key(cut[1]);
+        if (!sealAll || (k0 !== k1 && !once.has(k0 + ';' + k1) && !once.has(k1 + ';' + k0))) { once.add(k0 + ';' + k1); L.push([k0, k1, cut[0], cut[1]]); } } }      // (once each: a twinned piece gives every edge twice)
   }
   // the face over each solid piece's cut: its outline chained from the cut edges, filled on the mouth's strips
   const on = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   const uv = (v) => { _bv.set(...v[P]).sub(cen); return new THREE.Vector2(_bv.dot(b), _bv.dot(A)); };
   const outN = (x) => { _bv.set(...x).sub(cen); const pa = _bv.dot(d) - c, pp = _bv.dot(b); return on.copy(d).multiplyScalar(-pa).addScaledVector(b, -pp).normalize(); };      // (out of the food, into the mouth)
   const lift = (q) => { _bv.copy(cen).addScaledVector(d, c + arcAt(q.x)).addScaledVector(b, q.x).addScaledVector(A, q.y); return [_bv.x, _bv.y, _bv.z]; };
-  for (const L of segs.values()) { if (late()) yield;
+  const hull = geo.userData.newModel && HULL.has(type);      // (a shell too ragged to chain: one face over the hull of everything cut)
+  for (const L of hull ? [[].concat(...segs.values())] : segs.values()) { if (late()) yield;
+    if (!L.length) continue;
     const at = new Map(); L.forEach((s, k) => { for (const e of [s[0], s[1]]) (at.get(e) || at.set(e, []).get(e)).push(k); });
     const used = new Uint8Array(L.length), loops = [];
     for (let k0 = 0; k0 < L.length; k0++) { if (!(k0 & 63) && late()) yield; if (used[k0]) continue; used[k0] = 1; const loop = [L[k0][2]], start = L[k0][0]; let e = L[k0][1], pt = L[k0][3];
       for (let guard = 0; guard < L.length && e !== start; guard++) { loop.push(pt); const nx = (at.get(e) || []).find(k => !used[k]); if (nx === undefined) break; used[nx] = 1; const s = L[nx]; if (s[0] === e) { e = s[1]; pt = s[3]; } else { e = s[0]; pt = s[2]; } }
       if (e === start && loop.length >= 3) loops.push(loop); }
+    const each = geo.userData.newModel && HULL_EACH.has(type);
+    if (hull || each) { const q = L.flatMap(s => [s[2], s[3]]).filter(v => !each || warm(v[Cc])).map(v => [uv(v), v]).sort((m, n) => m[0].x - n[0].x || m[0].y - n[0].y), turn = (o, m, n) => (m.x - o.x) * (n.y - o.y) - (m.y - o.y) * (n.x - o.x);
+      const half = (list) => { const h = []; for (const p of list) { while (h.length > 1 && turn(h[h.length - 2][0], h[h.length - 1][0], p[0]) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+      loops.length = 0; const ring = [...half(q), ...half([...q].reverse())]; if (ring.length >= 3) loops.push(ring.map(p => p[1])); }
     if (!loops.length) continue;
     if (late()) yield;
     const flat = loops.map(l => l.map(uv)), area = flat.map(l => Math.abs(THREE.ShapeUtils.area(l)));
@@ -602,12 +620,23 @@ function* biteCutSteps(geo, type, frac, late) {
     if (late()) yield;
     const depth = flat.map((l, k) => flat.filter((m, j) => j !== k && area[j] > area[k] && inPoly(l[0], m)).length);
     for (let k = 0; k < flat.length; k++) { const outer = flat[k]; if (depth[k] % 2 || area[k] < 1e-12) continue; if (late()) yield;
+      const inner = Uv >= 0 && geo.userData.newModel && hasInside(type);      // (the new models' own insides: inside.js)
       const holes = flat.map((l, j) => j).filter(j => depth[j] === depth[k] + 1 && inPoly(flat[j][0], outer)), all = [...outer, ...holes.flatMap(j => flat[j])];
       if (late()) yield;
       let tris; try { tris = THREE.ShapeUtils.triangulateShape(outer, holes.map(j => flat[j])); } catch (e) { continue; }
       const avg = loops[k][0].map(a => a.map(() => 0)); for (const v of loops[k]) v.forEach((a, n) => a.forEach((x, q) => { avg[n][q] += x / loops[k].length; }));
-      if (Cc >= 0) { if (INSIDE_OF[type]) _bcol.set(INSIDE_OF[type]); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      if (Cc >= 0) { const own = insideOf(type) || INSIDE_OF[type]; if (own) _bcol.set(own); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      const part = inner ? insidePart(type, Cc >= 0 ? loops[k].reduce((s, v) => [s[0] + v[Cc][0] / loops[k].length, s[1] + v[Cc][1] / loops[k].length, s[2] + v[Cc][2] / loops[k].length], [0, 0, 0]) : [1, 0.6, 0.2], area[k] > Math.max(...area) * 0.2) : null;
       if (Uv >= 0) avg[Uv] = NULL_UV.slice();      // (the inside isn't printed)
+      if (inner && !part && type === 'pancakes') avg[Cc] = [0.05, 0.05, 0.16];      // (a blueberry's cut)
+      if (part === 'crisps' || (inner && type === 'crisps')) {
+        let deep = 0; for (const v of loops[k]) { _bv.set(...v[P]).sub(cen); deep = Math.max(deep, Math.abs(_bv.dot(b))); }
+        crispMouth(outer, lift, d, deep * 0.9, (p, uvs, nOut) => { e1.set(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]); e2.set(p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]); e1.cross(e2).normalize();
+          const flip = e1.dot(nOut) < 0; if (flip) e1.negate(); for (const q of (flip ? [0, 2, 1] : [0, 1, 2])) { const v = avg.map(a => a.slice()); v[P] = p[q]; v[Uv] = uvs[q]; if (N >= 0) v[N] = [e1.x, e1.y, e1.z]; push(v); } });
+        continue;
+      }
+      // (the picture over this piece: its own width and height on the cut)
+      const bx = outer.map(q => q.x), by = outer.map(q => q.y), x0b = Math.min(...bx), wb = Math.max(...bx) - x0b || 1, y0b = Math.min(...by), hb = Math.max(...by) - y0b || 1;
       // (each of its triangles cut along the strips too, in the flat, then put on the curve)
       const faces = []; let w = 0; for (const tr of tris) { if (!(++w & 7) && late()) yield; let polys = [tr.map(m => all[m])]; const xs = polys[0].map(q => q.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
         for (let kk = 1; kk < MOUTH; kk++) { const pk = KN[kk]; if (pk <= x0 || pk >= x1) continue;
@@ -615,12 +644,13 @@ function* biteCutSteps(geo, type, frac, late) {
           polys = polys.flatMap(q => [cl(q, 1), cl(q, -1)]).filter(q => q.length >= 3); }
         for (const q of polys) for (let m = 1; m + 1 < q.length; m++) faces.push([q[0], q[m], q[m + 1]].map(lift)); }
       let sgn = 0; for (const [a, b2, c2] of faces) { e1.set(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]); e2.set(c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]); sgn += e1.cross(e2).dot(outN(a)); }
-      for (const f3 of faces) { if (!(++w & 31) && late()) yield; for (const q of (sgn >= 0 ? [0, 1, 2] : [0, 2, 1])) { const v = avg.map(a => a.slice()); v[P] = f3[q]; if (N >= 0) { outN(f3[q]); v[N] = [on.x, on.y, on.z]; } push(v); } }
+      for (const f3 of faces) { if (!(++w & 31) && late()) yield; for (const q of (sgn >= 0 ? [0, 1, 2] : [0, 2, 1])) { const v = avg.map(a => a.slice()); v[P] = f3[q]; if (part) { const at2 = uv(v), s0 = Math.min(1, Math.max(0, (at2.x - x0b) / wb)), s1 = Math.min(1, Math.max(0, 1 - (at2.y - y0b) / hb)); v[Uv] = [2.01 + 0.98 * (part === 'map' ? s0 : part === 'left' ? s0 * 0.5 : 0.5 + s0 * 0.5), 0.01 + 0.98 * s1]; } if (N >= 0) { outN(f3[q]); v[N] = [on.x, on.y, on.z]; } push(v); } }
     }
   }
   const g = new THREE.BufferGeometry();
   for (let k = 0; k < names.length; k++) { const sz = S[k].itemSize, n0 = nw * 3 * sz, o = out[k], arr = new Float32Array(n0 + o.done.length * OUTB + o.n); if (late()) yield;
-    const sa = S[k].array, s3 = sz * 3; for (let w = 0, o2 = 0; w < nw; w++) { if (!(w & 4095) && late()) yield; for (let q = 0, i0 = whole[w] * s3; q < s3; q++) arr[o2++] = sa[i0 + q]; }
+    const sa = S[k].array; if (ix) for (let w = 0, o2 = 0; w < nw; w++) { if (!(w & 4095) && late()) yield; for (let i = whole[w] * 3, e = i + 3; i < e; i++) for (let j = ix[i] * sz, f = j + sz; j < f; j++) arr[o2++] = sa[j]; }
+    else for (let w = 0, o2 = 0, s3 = sz * 3; w < nw; w++) { if (!(w & 4095) && late()) yield; for (let q = 0, i0 = whole[w] * s3; q < s3; q++) arr[o2++] = sa[i0 + q]; }
     let at = n0; for (const blk of o.done) { arr.set(blk, at); at += OUTB; blockPool.push(blk); if (late()) yield; } arr.set(o.cur.subarray(0, o.n), at); blockPool.push(o.cur);
     g.setAttribute(names[k], new THREE.BufferAttribute(arr, sz, S[k].normalized)); }
   // (its bounds, the same as three.js would work out, a slice at a time)
@@ -664,9 +694,15 @@ const RICH = new Set(['burger', 'pizza', 'doughnut', 'hotdog', 'fries', 'kebab',
 // what both of a food's far shapes are made from (which points are one, the two-sided sheets' inner sides, each
 // triangle's facing and size): worked out once, a slice at a time, and kept only till the second far shape's made
 const farPre = new WeakMap();
-function* farPrep(hi, late) {
+// (one of a close-up's lists, corner by corner as its triangles go: opened out if each corner's kept once, geo.js shareCorners)
+function* opened(a, index, late) {
+  if (!index) return a.array; const I = index.array, A = a.array, s = a.itemSize, o = new Float32Array(I.length * s);
+  for (let i = 0, w = 0; i < I.length; i++) { if (!(i & 4095) && late()) yield; for (let q = 0, j = I[i] * s; q < s; q++) o[w++] = A[j + q]; } return o;
+}
+function* unprinted(n, late) { const o = new Float32Array(n * 2); for (let i = 0; i < n * 2; i += 2) { if (!(i & 16383) && late()) yield; o[i] = NULL_UV[0]; o[i + 1] = NULL_UV[1]; } if (late()) yield; return o; }
+function* farPrep(hi, P, late) {
   let pre = farPre.get(hi); if (pre) return pre;
-  const P = hi.attributes.position.array, n = P.length / 3, T = n / 3, Nm = new Float32Array(n * 3), wt = new Float64Array(T);
+  const n = P.length / 3, T = n / 3, Nm = new Float32Array(n * 3), wt = new Float64Array(T);
   if (!hi.boundingBox) hi.computeBoundingBox();
   // (a two-sided sheet (a carton's red outside and card inside, drawn back to back) keeps its two sides apart: the side of
   // each back-to-back pair that faces in goes in its own cells, so neither side's colour mixes into the other)
@@ -695,10 +731,10 @@ function* farPrep(hi, late) {
   pre = { face, Nm, wt, c0: null }; farPre.set(hi, pre); biteStats.farPrep++; return pre;
 }
 function* farSteps(hi, late, budget = FAR_TRIS) {
-  const P = hi.attributes.position.array, Cl = hi.attributes.color.array, n = P.length / 3;
-  const UV = hi.attributes.uv ? hi.attributes.uv.array : null, SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
+  const P = yield* opened(hi.attributes.position, hi.index, late), Cl = yield* opened(hi.attributes.color, hi.index, late), n = P.length / 3;
+  const UV = !hi.attributes.uv ? null : hi.userData.newModel ? yield* unprinted(n, late) : yield* opened(hi.attributes.uv, hi.index, late), SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
   if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
-  const pre = yield* farPrep(hi, late), face = pre.face, Nm = pre.Nm, wt = pre.wt;
+  const pre = yield* farPrep(hi, P, late), face = pre.face, Nm = pre.Nm, wt = pre.wt;
   const cid = new Int32Array(n); let nc = 0, tris = [];
   for (let cells = FAR_CELLS; ; ) {      // (coarser till it's within FAR_TRIS)
     if (cells === FAR_CELLS && pre.c0) { cid.set(pre.c0.cid); nc = pre.c0.nc; tris = pre.c0.tris; }      // (the first, finest try is the same for both far shapes: made once)
@@ -752,17 +788,19 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
   if (late()) yield;
   return g;
 }
+const farSealed = function* (hi, budget) { return yield* sealSolidSteps(yield* farSteps(hi, late, budget), true, late); };      // (and solid from every side)
 const farQueued = new Set();
 // (a food's new close-up came in after its far shapes were made from the old one: newitems.js, Item.remodel)
 export function refar(type) { if (!farQueued.has(type)) return; farQueued.delete(type); if (geoCache[type]) geoCache[type].userData.fromClose = false; }
-function queueFar(type, hi) {
-  if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type);
-  cutJobs.push({ make: () => farSteps(hi, late, RICH.has(type) ? FAR_RICH : FAR_TRIS), geo: null, done: (g) => {
-    const old = geoCache[type], fresh = sealSolid(g, true); if (!old) return;
+// (hiNow: asks for the close-up as the job starts, so a job that's waiting isn't what keeps it: restFood)
+function queueFar(type, hiNow) {
+  if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type); let hi = null;      // (far: whose it is: restFood)
+  cutJobs.push({ make: () => farSealed(hi = hiNow(), RICH.has(type) ? FAR_RICH : FAR_TRIS), far: type, geo: null, done: (fresh) => {
+    const old = geoCache[type]; hi = null; if (!old) return;
     for (const k of Object.keys(old.attributes)) old.deleteAttribute(k); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.attributes[k]); old.setIndex(fresh.index);
     old.computeBoundingSphere(); old.computeBoundingBox(); old.userData.fromClose = true; old.dispose();      // (in place: the renderer uploads the new one)
     // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
-    cutJobs.push({ make: () => farSteps(hi, late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); } });
+    cutJobs.push({ make: () => farSealed(hi = hiNow(), FAR_DISTANT), far: type, geo: null, done: (d) => { old.userData.distant = d; farPre.delete(hi); hi = null; } });
     // its bitten stages were of the old shape: made again (any cut of it under way starts over)
     biteCache.delete(old); piecesMemo.delete(old); for (const [k, x] of [...biteLRU]) if (x.geo === old) biteDrop(k, x, true); for (const k of [...biteGone.keys()]) if (k.startsWith(old.uuid + ':')) biteGone.delete(k);
     const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }
@@ -848,53 +886,106 @@ const _v = new THREE.Vector3(), _c = new THREE.Vector3();
 // food comes bigger than life (easier to see, grab and throw); drinks and props stay their real size
 export const FOOD_BIG = 1.6;
 const bigFor = (def) => (def.prop || def.drink || def.poop) ? 1 : FOOD_BIG;
-const hiCache = {};
+const hiCache = {}, hiGone = new Map();      // (hiGone: one let go of (restFood, below) that something may still have: taken back rather than made twice)
+const closeUp = (k, make) => { if (hiCache[k]) return hiCache[k]; const w = hiGone.get(k); hiGone.delete(k); return (hiCache[k] = (w && w.deref()) || make()); };
+const solidHi = (g) => shareCorners(sealSolid(g));      // (each corner kept once: a quarter of the memory)
+const hiOf = (type) => closeUp(type, () => solidHi(solidOnly(HIALL[type](), type)));
 // Every bit of food is one solid piece: anything that isn't touching the rest (a seed floating off the bun, a loose
 // crumb, a topping hovering over the cheese) is taken out. Pieces count as touching if they come within 2.5mm of
 // a piece that's already part of the food, starting from the biggest.
 export const foodStats = {};
+// these foods' close-up shapes made ahead, with turns in between (breath.js): a place loading puts dozens down one after another
+export async function foodsReady(types) { for (const type of new Set(types)) if (HIALL[type]) await shapeSoon(type, type, HIALL[type]); }
+async function shapeSoon(k, type, make, done) { const w0 = hiGone.get(k); if (hiCache[k] || w0 && w0.deref()) return;
+  if (turnUp()) await breath(); const g = make(); if (turnUp()) await breath(); const s = solidOnly(g, type); if (turnUp()) await breath(); const w = sealSolid(s); if (turnUp()) await breath(); if (hiCache[k]) return; hiCache[k] = shareCorners(w); if (done) done(hiCache[k]); }
+// an item for somewhere that has only a few and can wait for them (the title's Ronnie): made once its new model's in, a bit at a time. The
+// old shapes, 100 to 300 ms a food, are only worked out if the model can't be had: an Item makes them first and nobody ever sees them
+// (still: is it wanted yet? asked after each wait. null: it isn't)
+export async function itemSoon(type, v = 0, still = async () => true) {
+  let lost = false; if (NEW_ON) await new Promise(r => { if (!whenReady(type, v, r, () => { lost = true; r(); })) r(); }); if (!await still()) return null;
+  const nf = NEW_ON && !lost && HIALL[type] ? newFood(type, true) : null; if (nf) await shapeSoon('~' + type, type, nf.geo, g => { g.userData.newModel = type; }); else if (HIALL[type]) await foodsReady([type]);
+  await breath(); if (!await still()) return null; const it = new Item(type, v); if (lost) it.asIs(); return it;
+}
 function solidOnly(geo, name) {
-  const pos = geo.attributes.position, n = pos.count, idx = geo.index ? geo.index.array : null, T = idx ? idx.length / 3 : n / 3;
-  const vi = (t, k) => idx ? idx[t * 3 + k] : t * 3 + k;
+  const pos = geo.attributes.position, n = pos.count, idx = geo.index ? geo.index.array : null, T = idx ? idx.length / 3 : n / 3, P = pos.array;
   // vertices at the same spot are the same vertex; triangles sharing one are the same piece
-  const key = new Map(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const k = Math.round(pos.getX(i) * 1e4) + ',' + Math.round(pos.getY(i) * 1e4) + ',' + Math.round(pos.getZ(i) * 1e4); let v = key.get(k); if (v === undefined) { v = key.size; key.set(k, v); } id[i] = v; }
-  const par = new Int32Array(key.size).map((_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-  for (let t = 0; t < T; t++) { const a = find(id[vi(t, 0)]), b = find(id[vi(t, 1)]), c = find(id[vi(t, 2)]); par[b] = a; par[find(c)] = a; }
-  const comps = new Map(); for (let i = 0; i < n; i++) { const r = find(id[i]); (comps.get(r) || comps.set(r, []).get(r)).push(i); }
-  if (comps.size < 2) { foodStats[name] = { pieces: 1, removed: 0, tris: T }; return geo; }
-  const list = [...comps.values()].sort((a, b) => b.length - a.length), E = 0.006, cell = (x) => Math.floor(x / E), grid = new Map();
-  const addPiece = (vs) => { for (const i of vs) { const k = cell(pos.getX(i)) + ',' + cell(pos.getY(i)) + ',' + cell(pos.getZ(i)); (grid.get(k) || grid.set(k, []).get(k)).push(i); } };
-  const touches = (vs) => { for (const i of vs) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), cx = cell(x), cy = cell(y), cz = cell(z);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const g = grid.get((cx + a) + ',' + (cy + b) + ',' + (cz + c)); if (g) for (const j of g) if ((pos.getX(j) - x) ** 2 + (pos.getY(j) - y) ** 2 + (pos.getZ(j) - z) ** 2 < E * E) return true; } } return false; };
-  const keep = new Set([0]); addPiece(list[0]);
-  for (let changed = true; changed;) { changed = false; for (let k = 1; k < list.length; k++) if (!keep.has(k) && touches(list[k])) { keep.add(k); addPiece(list[k]); changed = true; } }
+  const list = piecesOf(P, n, idx, T);
+  if (list.length < 2) { foodStats[name] = { pieces: 1, removed: 0, tris: T }; return geo; }
+  list.sort((a, b) => b.length - a.length); const grid = { first: new Map(), next: new Int32Array(n) };
+  const keep = new Set([0]); gridAdd(grid, P, list[0]);
+  for (let changed = true; changed;) { changed = false; for (let k = 1; k < list.length; k++) if (!keep.has(k) && gridTouches(grid, P, list[k])) { keep.add(k); gridAdd(grid, P, list[k]); changed = true; } }
   // anything still loose isn't thrown away: it's moved onto the food (the shortest way) until it touches, so the
   // toppings, seeds and chips all sit on it as one piece
   const keptV = []; for (const k of keep) for (const i of list[k]) keptV.push(i);
   const step = Math.max(1, Math.floor(keptV.length / 3000)); let moved = 0;
   for (let k = 1; k < list.length; k++) {
-    if (keep.has(k)) continue; const vs = list[k]; let bd = Infinity, bi = -1, bj = -1;
-    for (const i of vs) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); for (let m = 0; m < keptV.length; m += step) { const j = keptV[m], d = (pos.getX(j) - x) ** 2 + (pos.getY(j) - y) ** 2 + (pos.getZ(j) - z) ** 2; if (d < bd) { bd = d; bi = i; bj = j; } } }
-    if (bi < 0) continue; const dx = pos.getX(bj) - pos.getX(bi), dy = pos.getY(bj) - pos.getY(bi), dz = pos.getZ(bj) - pos.getZ(bi), L = Math.sqrt(bd), f = L > 0 ? Math.max(0, (L - 0.0008) / L) : 0;
-    for (const i of vs) pos.setXYZ(i, pos.getX(i) + dx * f, pos.getY(i) + dy * f, pos.getZ(i) + dz * f);
+    if (keep.has(k)) continue; const vs = list[k]; if (!movedOn(P, vs, keptV, step)) continue;
     keep.add(k); for (const i of vs) keptV.push(i); moved++;
   }
   pos.needsUpdate = true; geo.computeBoundingSphere();
   foodStats[name] = { pieces: list.length, attached: list.length - moved, moved, tris: T };
   return geo;
 }
+// (its long loops, over plain lists, in functions of their own. The points of each piece, as lists of their numbers, the pieces in the order they come)
+function piecesOf(P, n, idx, T) {
+  const W = weld(P, n, 1e4), id = W.one, par = new Int32Array(W.many), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }; for (let i = 0; i < par.length; i++) par[i] = i;
+  for (let t = 0; t < T; t++) { const a = find(id[idx ? idx[t * 3] : t * 3]), b = find(id[idx ? idx[t * 3 + 1] : t * 3 + 1]), c = find(id[idx ? idx[t * 3 + 2] : t * 3 + 2]); par[b] = a; par[find(c)] = a; }
+  const which = new Int32Array(W.many).fill(-1), list = []; for (let i = 0; i < n; i++) { const r = find(id[i]); if (which[r] < 0) { which[r] = list.length; list.push([]); } list[which[r]].push(i); }
+  return list;
+}
+// (points by the 6mm cell they're in: each cell's last point put in, and after each point the one before it there. A cell's number only has to differ from its neighbours')
+const NEAR = 0.006, nearCell = (x, y, z) => ((x & 1023) << 20) | ((y & 1023) << 10) | (z & 1023);
+function gridAdd({ first, next }, P, vs) { for (let k = 0; k < vs.length; k++) { const i = vs[k], c = nearCell(Math.floor(P[i * 3] / NEAR), Math.floor(P[i * 3 + 1] / NEAR), Math.floor(P[i * 3 + 2] / NEAR)), f = first.get(c); next[i] = f === undefined ? -1 : f; first.set(c, i); } }
+function gridTouches({ first, next }, P, vs) {
+  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x / NEAR), cy = Math.floor(y / NEAR), cz = Math.floor(z / NEAR);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const f = first.get(nearCell(cx + a, cy + b, cz + c)); if (f === undefined) continue;
+      for (let j = f; j >= 0; j = next[j]) { const dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z; if (dx * dx + dy * dy + dz * dz < NEAR * NEAR) return true; } } }
+  return false; }
+// (a loose piece put down on the nearest of the food's points (every step-th of them). Too far one way already: not looked at any further, the same answer)
+function movedOn(P, vs, kept, step) { let bd = Infinity, bi = -1, bj = -1;
+  for (let k = 0; k < vs.length; k++) { const i = vs[k], x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let m = 0; m < kept.length; m += step) { const j = kept[m], ax = P[j * 3] - x, d1 = ax * ax; if (d1 >= bd) continue; const ay = P[j * 3 + 1] - y, d2 = d1 + ay * ay; if (d2 >= bd) continue; const az = P[j * 3 + 2] - z, d = d2 + az * az; if (d < bd) { bd = d; bi = i; bj = j; } } }
+  if (bi < 0) return false; const dx = P[bj * 3] - P[bi * 3], dy = P[bj * 3 + 1] - P[bi * 3 + 1], dz = P[bj * 3 + 2] - P[bi * 3 + 2], L = Math.sqrt(bd), f = L > 0 ? Math.max(0, (L - 0.0008) / L) : 0;
+  for (let k = 0; k < vs.length; k++) { const i = vs[k] * 3; P[i] += dx * f; P[i + 1] += dy * f; P[i + 2] += dz * f; } return true; }
 // make every food's shapes now (one kind per call), in quiet moments (main.js), so the first burger of the game doesn't
 // stop it while its detailed shape is worked out. Returns false once they're all made.
 // (one piece of work per call: a food's shapes, then each of its bitten stages on its own, as a bite is a real cut)
+// (hold: a game with no food in it is on (Search & Destroy: snd.js), and it all waits till that's over: one food's shapes were a
+// 0.8 second freeze in the middle of a firefight on a slow phone)
+export const foodRest = { hold: null };
 let warmList = null; const warmJobs = [];
-export function warmFood() {
+export function warmFood() { if (foodRest.hold) return true;
   if (!warmList) { warmList = []; for (let k = 1; k < 16; k++) for (const t of Object.keys(FOODS)) if (k === 1 || (biteable(FOODS[t]) && k < FOODS[t].bites)) warmList.push([t, k]); }      // (every food's first bite, then every second bite...)
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
   if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
-  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
+  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0, true), warmJobs, k); return true; } catch (e) {} }
   return false;
 }
+// A GAME WITH NO FOOD IN IT (Search & Destroy, once it's cleared it all away: snd.js): what the food keeps for next time is let go of,
+// the close-ups (~79MB of shapes in ordinary memory: an iPhone closed the page in a match, 2026-12-23), the bitten stages (up to
+// BITE_CAP after a long session) and the pieces put away in im's pool that hold on to them. Everything in here is made
+// again the moment it's asked for, as it was the first time; the far shapes, which the place's displays show, stay as they are
+export function restFood(im) {
+  const his = Object.entries(hiCache), was = new Set(his.map(e => e[1])), stages = new Set([...biteLRU.values()].map(x => x.g));
+  for (const t of Object.keys(im.pool)) if (HIALL[t]) { for (const it of im.pool[t]) waiting.delete(it); im.pool[t] = []; }
+  // (every batch nothing left about is drawn with: the far shapes' as well, whose numbers are kept but not their copy on the chip, ~9MB; sent again as each is next
+  // drawn, as the close-ups are. They stayed till they'd been empty for 3,600 frames, a minute or two into the match)
+  const on = new Set(); for (const it of im.items) if (!it.dead) it.obj.traverse(o => { if (o.geometry) on.add(o.geometry); });
+  for (const [geo, b] of im.batches) if (was.has(geo) || stages.has(geo) || !on.has(geo)) { if (b.im) { im.scene.remove(b.im); b.im.dispose(); } im.batches.delete(geo); try { geo.dispose(); } catch (e) {} }
+  for (const [k, x] of [...biteLRU]) biteDrop(k, x);
+  // (and the far shapes still to make: one half made has its close-up and all its working lists in it, and nobody finishes it till this game's
+  // over. Asked for again the next time each food's shown, from the close-up it's shown with then: left in the queue, they made the old
+  // close-ups again in the middle of the next game, a tenth of a second each, for foods shown with their new model)
+  for (const j of cutJobs) if (j.far) refar(j.far); cutJobs.length = 0;
+  if (NEW_ON) restModels();      // (the new food's pictures: newitems.js)
+  warmList = null; warmJobs.length = 0;      // (made ready in quiet moments again, once there's food about)
+  for (const [k, g] of his) { delete hiCache[k]; if (typeof WeakRef !== 'undefined') hiGone.set(k, new WeakRef(g)); try { g.dispose(); } catch (e) {} }      // (off the chip too: anything still showing one sends it again)
+  for (const it of [...waiting]) it.setBites(it.bitesLeft);      // (somebody's still holding a bitten one: its cut asked for again)
+  return his.length;
+}
+// (a game's over (main.js exitGame): its half-bitten food isn't waiting for its cut any more. It was: made in the middle of the next game's firefight, with the close-ups it's cut from and its bitten stages kept)
+export const foodOver = () => waiting.clear();
+export const closeUps = () => ({ begun: cutJobs.filter(j => j.make && j.steps).length, kept: Object.keys(hiCache).length, alive: [...hiGone.values()].filter(w => w.deref()).length, gone: hiGone.size, far: cutJobs.filter(j => j.make).length });      // (the tests)
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
 export function warmStages(type, m, jobs = null, only = 0) {
   const def = FOODS[type]; if (!biteable(def) && !levelable(type)) return;
@@ -917,12 +1008,24 @@ function foodMatStandIns(scene) {
   const ms = [foodMat, foodPrintMat(), brandLambert()], all = ms.flatMap(m => { const b = new THREE.InstancedMesh(g, m, 1); b.setMatrixAt(0, new THREE.Matrix4()); return [new THREE.Mesh(g, m), b]; });
   for (const o of all) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
 }
-const sizedMesh = (type, v) => {
-  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
+// THE DRINK IN A NEW MODEL (newitems.js: the wine glass and the paper cup are only the vessel): the game's own drink,
+// in the colours levelCut knows (LIQUID), so it goes down as it's drunk. Made once, fitted to the model's inside
+const fillCache = {};
+function fillGeo(type, v) {
+  const k = type + (v ? 1 : 0); if (fillCache[k]) return fillCache[k]; let g;
+  if (type === 'wine') g = merge([part(new THREE.LatheGeometry([[0, -0.0095], [0.012, -0.0085], [0.019, -0.003], [0.026, 0.004], [0.031, 0.012], [0.033, 0.022], [0, 0.022]].map(([x, y]) => new THREE.Vector2(x, y)), 24), v ? 0xf2e2a0 : 0x7a0a24)]);
+  else { const p = [part(cyl(0.0295, 0.0212, 0.072, 20), v ? 0xff8a00 : 0x3a1a0a, [0, -0.004, 0])];
+    for (let i = 0; i < 4; i++) p.push(part(box(0.014, 0.014, 0.014), 0xf0faff, [Math.cos(i * 1.6) * 0.014, 0.031, Math.sin(i * 1.6) * 0.014], [i, i * 2, 0]));
+    p.push(part(cyl(0.003, 0.003, 0.12, 6), v ? 0x2a8aff : 0xff3a3a, [0.012, 0.04, 0], [0, 0, -0.2])); g = merge(p); }
+  g.userData.keepCPU = true; return (fillCache[k] = g);
+}
+function newFill(lod, type, v) { if (type !== 'wine' && type !== 'soft' || lod.userData.newModel === 'red_soda_cup') return; for (const L of lod.levels) L.object.add(new THREE.Mesh(fillGeo(type, v), vcLambert)); }
+const sizedMesh = (type, v, warming = false) => {
+  if (NEW_ON) { const o = itemObject(type, v, HI_NEAR); if (o) { newFill(o, type, v); const k = bigFor(FOODS[type]); if (k !== 1) o.scale.multiplyScalar(k); return o; } }      // (a new model, when they're on and it's in: newitems.js)
   let m = meshFor(type, v);
-  const nf = NEW_ON && HIALL[type] ? newFood(type) : null;      // (a food's new close-up: newitems.js)
-  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, hg = hiCache[hk] || (hiCache[hk] = sealSolid(solidOnly(nf.geo(), type))); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(m, HI_NEAR); lod.userData.newModel = type; m = lod; queueFar(type, hg); }
-  else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
+  const nf = NEW_ON && HIALL[type] ? newFood(type, warming) : null;      // (a food's new close-up: newitems.js)
+  if (nf) { const lod = new THREE.LOD(), hk = '~' + type, make = () => { const g = solidHi(solidOnly(nf.geo(), type)); g.userData.newModel = type; return g; }, hg = closeUp(hk, make); lod.addLevel(new THREE.Mesh(hg, nf.mat), 0); lod.addLevel(nf.far ? new THREE.Mesh(hg, nf.mat) : m, HI_NEAR); lod.userData.newModel = type; m = lod; if (!nf.far) queueFar(type, () => closeUp(hk, make)); }
+  else if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiOf(type), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, () => hiOf(type)); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
   else if (PROP[type]) { const lod = new THREE.LOD(), hi = new THREE.Mesh(propGeo(type), foodMat); hi.name = type + ' close up'; addItemNodes(hi, type); lod.addLevel(hi, 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the soda gun, shake and dart made like the guns close up, in the food look: weapons/items.js PROP; their hold on the close-up's nodes)      // (the detailed pint close up: pint.js)
   const k = bigFor(FOODS[type]); if (k !== 1) m.scale.multiplyScalar(k); return m; };
@@ -1008,7 +1111,7 @@ export class Item {
     this.opened = false;
     this.chug = 0;
     this.thrownByPlayer = false;
-    this.shelf = false; this.fromClutter = false;
+    this.shelf = false; this.fromClutter = false; this.from = null;
     this.incoming = false;      // thrown at Ronnie by a character
     this.foodPass = false;      // ...and it's food (Harry's passes), not veg
     this.thrower = null;
@@ -1022,11 +1125,13 @@ export class Item {
     this.obj.visible = true;
   }
   setVariant(v) { if (this.variant === v) return; this.variant = v; this.obj.userData.variant = v; this.remodel(); }
-  remodel() { const v = this.variant, s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } this.newModel(); }
+  remodel() { const v = this.variant, s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } this.newModel(); if (this.onModel) this.onModel(); }
   // (the new models, when they're on (newitems.js): its hold's name says which shape it is (grips.js), and one still on its
-  // way swaps in when it comes)
+  // way comes in when it's here: till then there's nothing to see, never the old one first (the owner, 2026-12-24); if it can't be had, the old one)
   newModel() { if (!NEW_ON) return; const m = this.obj.children[0]; this.obj.userData.nk = m && m.userData.newModel ? '~new' : '';
-    if (!this.obj.userData.nk) whenReady(this.type, this.variant, () => { if (HIALL[this.type]) refar(this.type); this.remodel(); }); }
+    const n = this.waits = (this.waits | 0) + 1; this.waiting = false; if (this.obj.userData.nk) return;
+    if (whenReady(this.type, this.variant, () => { if (n !== this.waits) return; if (HIALL[this.type]) refar(this.type); this.remodel(); }, () => { if (n !== this.waits) return; this.waiting = false; if (m) m.visible = true; if (this.onModel) this.onModel(); })) { this.waiting = true; if (m) m.visible = false; } }
+  asIs() { this.waits++; this.waiting = false; const m = this.obj.children[0]; if (m) m.visible = true; }      // (its new model's been asked for and can't be had: the old one, now)
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }
@@ -1049,7 +1154,7 @@ export class ItemManager {
   // drawing). Each food's own shape stays where it was (the game moves it, holds it, scales it as it's eaten), just
   // not drawn itself. The close-up / far-away detail is picked the same way the LOD did (HI_NEAR from the camera).
   syncDraw(camera) {
-    const B = this.batches; for (const b of B.values()) b.n = 0;
+    const B = this.batches, walls = wallsNow(); for (const b of B.values()) b.n = 0;
     const cam = _bc.setFromMatrixPosition(camera.matrixWorld), zoom = camera.zoom || 1;
     _bfr.setFromProjectionMatrix(_bpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));      // (only what this camera can see goes in: the batches draw every copy they're given)
     for (const it of this.items) {
@@ -1063,7 +1168,7 @@ export class ItemManager {
         else if (c.isMesh && !c.isInstancedMesh) m = c;
         if (!m || !isFoodMat(m.material) || !m.geometry) { if (c.isLOD && m) m.visible = true; continue; }      // (any other kind of material: drawn as it was)
         m.visible = false; m.userData.bv = true; m.updateWorldMatrix(true, false);
-        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!_bfr.intersectsSphere(_bsp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld))) continue;
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!_bfr.intersectsSphere(_bsp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld)) || (walls && walls.hidesBall(_bsp))) continue;      // (or it's behind a wall: walls.js)
         let b = B.get(m.geometry); if (!b) B.set(m.geometry, b = { im: null, n: 0, cap: 0 });
         if (b.n >= b.cap) this.growBatch(b, m.geometry, Math.max(8, b.cap * 2), m.material);
         b.im.setMatrixAt(b.n++, m.matrixWorld);
@@ -1172,7 +1277,7 @@ export class ItemManager {
     return best;
   }
 
-  update(dt) { this.update1(dt); this.updateHalos(); pumpCuts(waiting.size ? 5 : 2.5); }
+  update(dt) { this.update1(dt); this.updateHalos(); if (!foodRest.hold || waiting.size) pumpCuts(waiting.size ? 5 : 2.5); }
   update1(dt) {
     if (this.clientMode) { for (const it of this.items) { it.age += dt; if (it.spawnScale < 1) { it.spawnScale = Math.min(1, it.spawnScale + dt * 4); } if (it.obj.scale.x < 0.05 && !it.heldBy) it.obj.scale.setScalar(Math.max(0.05, it.spawnScale) * it.eatScale); if (it.netMirror && !it.heldBy) it.prev.copy(it.pos); else if (!it.netMirror) {} } this.items.filter(it => !it.netMirror && !it.heldBy).forEach(() => {}); }
     // big places never run dry: top up with random junk food every so often
@@ -1316,8 +1421,9 @@ function settle(it) {
 // (or anything else) set down on a beer mat stands on the mat's top, and a mat set down under one lifts it onto it
 export function seat(mgr, it) {
   if (it.surf === undefined || it.obj.userData.nk !== '~new') return;
-  const t = it.settleTo || [it.obj.rotation.x, it.obj.rotation.z], f = footOf(it.type, it.variant, t[0], t[1]); if (!f) return;
-  const k = it.obj.scale.y || 1; let s = it.surf;
+  const t = it.settleTo || [it.obj.rotation.x, it.obj.rotation.z], f = footOf(it.type, it.variant, t[0], t[1], true); if (!f) return;
+  const k = it.eatScale * it.obj.children[0].scale.y;      // (the size it settles at: it can come to rest while it's still growing in, and a chair ended up 13cm into the floor; food's drawn bigger than its model)
+  let s = it.surf;
   const onMat = it.type !== 'beermat';      // (anything stood on a mat: a drink, a crushed can, a bottle on its side)
   if (onMat) for (const o of mgr.items) { if (o === it || o.type !== 'beermat' || !o.resting || o.heldBy || o.matTop === undefined) continue;
     const m = footOf('beermat', o.variant); if (m && Math.abs(o.surf - it.surf) < 0.03 && Math.hypot(o.pos.x - it.pos.x, o.pos.z - it.pos.z) < m.r) s = Math.max(s, o.matTop); }

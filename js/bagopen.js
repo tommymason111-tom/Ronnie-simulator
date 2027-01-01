@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { FOODS } from './config.js';
 import { bagParts, itemParts } from './foods.js';
+import { NEW_ON, displayParts } from './newitems.js';
 import { sfx } from './audio.js';
 import { part, vcLambert } from './geo.js';
 
@@ -49,13 +50,26 @@ function sharedParts() {
   return parts;
 }
 
+// with the new item models on (newitems.js), the bag opened is the new one: its body, and its two handles cut off at the
+// rim so they can still part
+let newParts = null;
+function newSharedParts() {
+  if (newParts || !NEW_ON) return newParts;
+  const d = displayParts('lidlbag', 0); if (!d) return null;
+  const [[geo, mat]] = d, pos = geo.attributes.position, ix = geo.index.array, RIM = 0.134, sides = [[], [], []];
+  for (let t = 0; t < ix.length; t += 3) { let y = 0, z = 0; for (let k = 0; k < 3; k++) { y += pos.getY(ix[t + k]) / 3; z += pos.getZ(ix[t + k]) / 3; } sides[y < RIM ? 0 : z > 0 ? 1 : 2].push(ix[t], ix[t + 1], ix[t + 2]); }
+  const [body, front, back] = sides.map((list, i) => { const g = geo.clone(); g.setIndex(list); if (i) g.translate(0, -RIM, i === 1 ? -0.035 : 0.035); g.computeBoundingSphere(); g.userData.keepCPU = true; return g; });
+  return (newParts = { body, handles: [front, back], mat, rim: RIM });
+}
+
 // one bag being opened: the bag, its handles, its opening and what's in it (little copies of the real food, sat in it)
 class BagModel {
   constructor(kinds) {
-    const S = sharedParts(), root = this.root = new THREE.Group(); root.name = 'bag opening';
-    root.add(new THREE.Mesh(S.body, S.bodyMats), new THREE.Mesh(S.hem, S.hemMat));
-    this.handles = [1, -1].map(sd => { const pv = new THREE.Group(); pv.position.set(0, 0.17, 0.035 * sd); pv.add(new THREE.Mesh(S.handle, S.handleMat)); pv.userData.sd = sd; root.add(pv); return pv; });
-    this.mouth = new THREE.Mesh(S.mouth, S.mouthMat); this.mouth.position.y = 0.1785; this.mouth.scale.z = 0.1; root.add(this.mouth);
+    const S = sharedParts(), N = newSharedParts(), root = this.root = new THREE.Group(); root.name = 'bag opening';
+    this.top = N ? N.rim + 0.004 : 0.1785;      // (the height of the opening)
+    if (N) root.add(new THREE.Mesh(N.body, N.mat)); else root.add(new THREE.Mesh(S.body, S.bodyMats), new THREE.Mesh(S.hem, S.hemMat));
+    this.handles = [1, -1].map((sd, i) => { const pv = new THREE.Group(); pv.position.set(0, N ? N.rim : 0.17, 0.035 * sd); pv.add(N ? new THREE.Mesh(N.handles[i], N.mat) : new THREE.Mesh(S.handle, S.handleMat)); pv.userData.sd = sd; root.add(pv); return pv; });
+    this.mouth = new THREE.Mesh(S.mouth, S.mouthMat); this.mouth.position.y = this.top; this.mouth.scale.z = 0.1; root.add(this.mouth);
     const n = kinds.length, R = Math.min(0.05, 0.105 / n + 0.012), step = Math.min(0.2 / n, R * 1.8);
     this.inside = kinds.map((type, i) => {
       const g = new THREE.Group(), m = new THREE.Group(); let r = 0.06, cx = 0, cy = 0, cz = 0;
@@ -73,7 +87,7 @@ class BagModel {
     for (const h of this.handles) h.rotation.x = h.userData.sd * 1.15 * a;
     this.mouth.scale.z = 0.1 + 0.9 * clamp01(a);
     this.inside.forEach((g, i) => { const u = g.userData, k = easeBack(clamp01((t - OPEN + 0.12 - i * 0.08) / 0.35)), f = clamp01((t - OUT - i * 0.12) / 0.22);
-      g.position.set(u.x, 0.1785 + u.R * (-1.25 + (1.25 + u.lift) * k) + 0.22 * f, u.z - 0.45 * f); g.scale.setScalar(1 - 0.5 * f); g.visible = f < 1; });      // (out: up and away from whoever's opening it, as the real one appears ahead)
+      g.position.set(u.x, this.top + u.R * (-1.25 + (1.25 + u.lift) * k) + 0.22 * f, u.z - 0.45 * f); g.scale.setScalar(1 - 0.5 * f); g.visible = f < 1; });      // (out: up and away from whoever's opening it, as the real one appears ahead)
   }
   layer(l) { this.root.traverse(o => o.layers.set(l)); }
   dispose() { this.root.removeFromParent(); }      // (the shapes and paint are shared: kept)
