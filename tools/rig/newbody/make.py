@@ -37,7 +37,7 @@ def write(path, who, P, N, UV, SJ, SW, F, bones, rig, pics, q=(90, 88)):
              materials=[dict(name=who, doubleSided=True, normalTexture=dict(index=1), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicFactor=0, roughnessFactor=.5))], textures=[dict(source=0, sampler=0), dict(source=1, sampler=0)], samplers=[dict(magFilter=9729, minFilter=9987)], images=im, accessors=acc, bufferViews=views, buffers=[dict(byteLength=out.tell())])
     b = out.getvalue(); b += b'\0' * (-len(b) % 4); G['buffers'][0]['byteLength'] = len(b); j = json.dumps(G, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(b)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(b), b'BIN\0') + b); return 28 + len(j) + len(b), [v['byteLength'] for v in views[-2:]]
 def main(who, src, X, want=52000):
-    os.makedirs(X, exist_ok=True); standin(src, X); log('stand-in'); M = load.dressed(X); thin.calm(M, log); thin.patched(M, log); B = M['B']; H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
+    os.makedirs(X, exist_ok=True); standin(src, X); log('stand-in'); M = load.dressed(X); thin.calm(M, log); thin.patched(M, log); thin.tuck(M, log); B = M['B']; H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
     made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
@@ -49,7 +49,9 @@ def main(who, src, X, want=52000):
     # ---- arms out, and the skeleton
     BN.shoulders(M, F, T, log); P1, N1 = BN.spread(M, T); J, moved = joints(R1['joints'], R0['joints']); log('joints: today\'s but for his arms' + (': NOT TODAY\'S NOW, ' + ', '.join(moved) if moved else '')); drv = [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in RC.bones_for(J)]
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
-    bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    gap = BN.GAP; quiet = lambda *a: None
+    while len(BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, quiet, gap)[0]) > len(R0['bones']) and gap < .03: gap += .001      # (no more bones than today's to work out each picture: a slighter body gets them a little further apart)
+    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
     for b in bones[len(drv) + len(C):]:
         if b['kind'] == 'finger': A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]])
         else: A[at[b['name']]] = np.eye(4)

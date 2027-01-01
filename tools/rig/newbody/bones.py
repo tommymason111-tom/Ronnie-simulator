@@ -40,7 +40,7 @@ def shoulders(M, F, T, log=print):
 def spread(M, T):
     """him arms out, near enough (each point by its own bones' turns): what the bones are laid on. T: each of the body's own bones' turn, standing to arms out"""
     A = np.array([T[k] for k in M['names']]); X = np.einsum('vk,vkij->vij', M['W'], A[M['J']]); m = np.flatnonzero(M.get('ownW', np.zeros(len(X), bool))); X[m] = blend(M['CW'][m], np.array([dq(T.get(k, np.eye(4))) for k in M['order']])); return np.einsum('vij,vj->vi', X, np.c_[M['P'], np.ones(len(M['P']))])[:, :3], unit(np.einsum('vij,vj->vi', X[:, :3, :3], M['N']))
-def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
+def rig(M, F, P, N, J, drv, old, shift, fingers, log=print, gap0=GAP):
     """P, N: arms out. J: the game's joints. drv: its 32 bones. old: today's rig (his head's and neck's bones come from it, `shift` from old to new). fingers: [(name, head, seg, joint?, side)]"""
     use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = M['part']
     key = np.c_[part, np.round(P * 1e5).astype(int)]; uq, wv = np.unique(key[use], axis=0, return_inverse=True); wv = wv.ravel(); nw = len(uq); win = np.full(len(P), -1); win[use] = wv
@@ -48,7 +48,7 @@ def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, comp = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
     pr = cKDTree(W).query_pairs(JOIN, output_type='ndarray'); pr = pr[comp[pr[:, 0]] != comp[pr[:, 1]]]; e = np.unique(np.sort(np.concatenate([e[e[:, 0] != e[:, 1]], pr]), 1), axis=0); el = np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) + 1e-7; G = coo_matrix((np.r_[el, el], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(nw, nw)).tocsr()
     S, taken = [], []
-    def add(name, v, kind='blend', gap=GAP, **p):
+    def add(name, v, kind='blend', gap=gap0, **p):
         if v is None or v < 0 or (taken and np.linalg.norm(W[taken] - W[v], axis=1).min() < gap): return
         taken.append(int(v)); S.append(dict(name=name, v=int(v), kind=kind, p=p))
     among = lambda nms: np.isin(main, [ix[x] for x in nms if x in ix])
