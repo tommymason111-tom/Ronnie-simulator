@@ -256,10 +256,12 @@ def spray(w, h, size, lumps, per, lo=34, hi=228, boughs=9):
     return im
 def twigs(w, h):
     im = Image.new('RGBA', (w * S, h * S), (110, 98, 86, 0)); d = ImageDraw.Draw(im)
-    def go(x, y, a, l, k):
+    # (every twig ends inside the picture, in a rough round: one that ran off it was cut dead straight, and it showed. on: this one's drawn)
+    def go(x, y, a, l, k, on=True):
         if k == 0 or l < 4 * S: return
-        x1, y1 = x + math.cos(a) * l, y + math.sin(a) * l; v = random.randint(110, 205); d.line((x, y, x1, y1), fill=(v, int(v * 0.95), int(v * 0.88), 255), width=max(2, int(k * 0.95 * S * 0.62)))
-        for _ in range(random.choice((2, 3))): go(x1, y1, a + random.uniform(-0.62, 0.62), l * random.uniform(0.62, 0.86), k - 1)
+        x1, y1 = x + math.cos(a) * l, y + math.sin(a) * l; v = random.randint(110, 205); u, q = x1 / w / S * 2 - 1, y1 / h / S * 2 - 1.04; on = on and math.hypot(u, q) < 0.93 + 0.05 * math.sin(math.atan2(q, u) * 7) or k >= 6
+        if on: d.line((x, y, x1, y1), fill=(v, int(v * 0.95), int(v * 0.88), 255), width=max(2, int(k * 0.95 * S * 0.62)))
+        for _ in range(random.choice((2, 3))): go(x1, y1, a + random.uniform(-0.62, 0.62), l * random.uniform(0.62, 0.86), k - 1, on)
     for i in range(9): go(w * S / 2 + random.uniform(-16, 16) * S, h * S * 0.96, -math.pi / 2 + (i - 4) * 0.24 + random.uniform(-0.1, 0.1), h * S * 0.24, 6)
     return im
 def reeds(w, h):

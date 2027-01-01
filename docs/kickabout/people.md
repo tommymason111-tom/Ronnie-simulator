@@ -81,3 +81,10 @@ The movements in `js/levels/acts.js`, laid on top of what `folk.js` does by itse
 - **Measured (2027-01-01):** the match on an upright phone 408,000 to 419,000 triangles and 50 draws at most; the opening up to 482,000 and 70. **A wide screen's match is over the 500,000:** 472,000 to 537,000 at most from one match to the next, and 511,000 in one with none of these people in it, so it's the rest of the match that needs the saving.
 - **A child on somebody's shoulders** sits on the real ones' shoulders, and they've got hold of its ankles (`up` in `real.js`).
 - **Not done:** a hood that really goes up (no coat has one as its own piece). Smoking is a hand to the mouth, with nothing in it.
+
+## For KICK ABOUT 3: the outside's people (branch `claude/kickabout-opening2`, `602b26c2`)
+
+- **Nobody flat is left where the opening goes:** the centre's doors, the cyclist, the cafe's queue and tables, the path and the skatepark are all these fifteen in other clothes (`js/fives/real.js`), each doing something.
+- **New movements** (`js/levels/acts.js`, on the proper bodies in `doing.js`): `lock bike`, `boot kit` and `blow` (on a cup). A person outside can be given one for part of a scene with `does: [from, to, movement]` (`js/levels/cast.js`).
+- **`assets/fives/folk.bin` is changed here** (the hair kept further off). Take this branch's file, or take yours and run `rehair.mjs` on it: it gives the same answer either way.
+- **The ground:** take `tools/cage` and run `node tools/cage/build.mjs`; don't merge the built files.
