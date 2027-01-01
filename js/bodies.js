@@ -5,7 +5,7 @@
 //   line: js/joints.js LINES, measured on him (tools/rig/newbody/line.mjs)
 export const NEW_BODIES = {
   lewis: { model: './assets/squad/lewis_body.glb', bind: { sh: [0.22, 1.5004, -0.022], el: [0.5, 1.5004, -0.022], ha: [0.93, 1.4729, -0.039], wr: [0.737, 1.5004, -0.022] }, line: [8.3, -2, 0.22, 0.17] },
-  ronnie: { model: './assets/squad/ronnie_body.glb', bind: { sh: [0.203, 1.4054, -0.012], el: [0.464, 1.4054, -0.012], ha: [0.8627, 1.3762, -0.0184], wr: [0.681, 1.4054, -0.012] }, line: [9.4, -2.4, 0.26, 0.17] },
+  ronnie: { model: './assets/squad/ronnie_body.glb', bind: { sh: [0.203, 1.4054, -0.012], el: [0.464, 1.4054, -0.012], ha: [0.8627, 1.3762, -0.0184], wr: [0.681, 1.4054, -0.012] }, line: [9.4, -2.4, 0.26, 0.17], far: 1 },
 };
 const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
@@ -14,3 +14,6 @@ const whoOf = (def) => { const m = def && def.rig && /([^/]+)_rig\.glb/.exec(def
 export const newBody = (def) => (newBodies() && NEW_BODIES[whoOf(def)]) || null;
 // what a person's holds are kept under (js/grips.js: assets/squad/*_holds.prep): their new hands' own, beside the old ones'
 export const handsKey = (who) => (newBodies() && NEW_BODIES[who] ? who + '_body' : who);
+// what's made ahead out of a whole body (across the football pitch and behind its fence, in a trolley, at the wheel of a car: assets/fives, trolley, salad): the new one's, once they've been made for it (far: 1).
+// id: a person, or a car of theirs (ronnie, ronnie2...)
+export const farKey = (id) => { const n = newBodies() && NEW_BODIES[String(id).replace(/\d$/, '')]; return n && n.far ? id + '_body' : id; };

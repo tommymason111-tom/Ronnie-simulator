@@ -7,6 +7,7 @@ import { open, geometry, bytes, ready, picture } from '../salad/packed.js';
 import { Shape } from './shape.js';
 import { MADE } from './made.js';
 import { breath } from '../breath.js';
+import { farKey } from '../bodies.js';
 const { sin, cos, min, max } = Math, DIR = './assets/trolley/';
 export const file = (f) => DIR + f + '?v=' + (MADE[f] || 0);
 export const load = (f, n = 0) => fetch(file(f)).then(r => { if (!r.ok) throw new Error('trolley: ' + f + ' ' + r.status); return r.arrayBuffer(); }).catch(e => { if (n > 2) throw e; return new Promise(r => setTimeout(r, 400 * (n + 1))).then(() => load(f, n + 1)); });
@@ -15,7 +16,7 @@ export const texture = (im) => { const t = new THREE.Texture(im); t.flipY = fals
 export async function unpack(f) { const [b] = await Promise.all([load(f), ready()]), h = open(b), g = {}; for (const k in h.meshes) { const q = g[k] = geometry(h, k)[0]; q.setAttribute('position', q.attributes.aP); q.setAttribute('normal', q.attributes.aN); q.setAttribute('uv', q.attributes.aU); q.deleteAttribute('aU'); } const im = await picture(new Blob([bytes(h, h.pic)], { type: 'image/webp' })), info = h.info; h.buf = null; return { geo: g, info, tex: texture(im), uses: 0 }; }
 
 const GOT = new Map(); export const FLOOR = 0.36, RIM = 0.40;
-const one = (id) => { let p = GOT.get(id); if (!p) { p = unpack(id + '.rdr').then(r => { r.id = id; r.geo.rider.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.75, 0), 1.0); p.r = r; return r; }); p.catch(() => GOT.delete(id)); GOT.set(id, p); } return p; };
+const one = (id) => { let p = GOT.get(id); if (!p) { p = unpack(farKey(id) + '.rdr').then(r => { r.id = id; r.geo.rider.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.75, 0), 1.0); p.r = r; return r; }); p.catch(() => GOT.delete(id)); GOT.set(id, p); } return p; };
 export const prefetch = (ids) => Promise.all([...new Set(ids)].map(id => one(id).catch(e => { console.warn('trolley rider', id, e && e.message); }))).then(() => true);
 export const here = (id) => { const p = GOT.get(id); return !!(p && p.r); }, pictures = () => [...GOT.values()].filter(p => p.r).map(p => p.r.tex);
 export async function warm(renderer) { for (const p of GOT.values()) if (p.r) { renderer.initTexture(p.r.tex); await breath(); } }

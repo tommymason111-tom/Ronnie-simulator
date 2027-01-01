@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { COLS, BIBS, ink, drawBadge } from './teamkit.js';
+import { farKey } from '../bodies.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
 export const NUM = [1, 5, 7, 11, 9];
@@ -26,7 +27,7 @@ export function readLod(buf, m) {
   return { sig: h[2], n: h[3], base: h[4], all, l1: [0, cnt[0]], l2: [cnt[0], cnt[1]], bib: [0, h[5]] };
 }
 export function fetchLod(id) {
-  if (!FILES.has(id)) FILES.set(id, (async () => { const r = await fetch('./assets/fives/' + id + '.lod' + VER); if (!r.ok) throw new Error('lod ' + r.status); const b = await r.arrayBuffer(); await MeshoptDecoder.ready; return readLod(b, MeshoptDecoder); })().catch((e) => { FILES.delete(id); return null; }));
+  if (!FILES.has(id)) FILES.set(id, (async () => { const r = await fetch('./assets/fives/' + farKey(id) + '.lod' + VER); if (!r.ok) throw new Error('lod ' + r.status); const b = await r.arrayBuffer(); await MeshoptDecoder.ready; return readLod(b, MeshoptDecoder); })().catch((e) => { FILES.delete(id); return null; }));
   return FILES.get(id);
 }
 export const forgetLods = () => FILES.clear();

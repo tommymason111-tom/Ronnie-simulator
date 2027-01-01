@@ -11,7 +11,7 @@ import { launch, newPage, startGame } from '../../tests/lib/game.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), at = process.env.MESHOPT || path.join(ROOT, 'tools/node_modules/meshoptimizer');
 const { MeshoptSimplifier: SIM, MeshoptEncoder: ENC } = await import(pathToFileURL(path.join(at, 'index.module.js')).href); await SIM.ready; await ENC.ready; SIM.useExperimentalFeatures = true;
 const ALL = ['ronnie', 'tommy', 'chloe', 'lewis', 'harry', 'aidan', 'noah', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'aidanw', 'ben', 'joe'], ids = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
-const T1 = +process.env.T1 || 23000, T2 = +process.env.T2 || 7000;
+const NB = (id) => id + (/rs_newbody=1/.test(process.env.RS_SS || '') ? '_body' : ''), T1 = +process.env.T1 || 23000, T2 = +process.env.T2 || 7000;
 const b = await launch();
 try {
   const p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'grid', mode: 'roam', dev: true });
@@ -36,7 +36,7 @@ try {
     // (the triangles in the order a chip likes them, and the packer: neighbours together. The points stay where they are)
     const order = (a) => { const c = new Uint32Array(a), [map] = ENC.reorderMesh(c, true, true), back = new Uint32Array(n); for (let i = 0; i < map.length; i++) if (map[i] !== 0xffffffff) back[map[i]] = i; return c.map(v => back[v]); };
     const lists = [new Uint32Array([...order(bib), ...order(rest)]), order(l2)], packed = lists.map(a => ENC.encodeIndexBuffer(new Uint8Array(new Uint32Array(a).buffer), a.length, 4)), head = new Uint32Array([0x444c5635, 2, r.sig >>> 0, r.n, idx.length, bib.length, ...lists.flatMap((a, i) => [a.length, packed[i].length])]);
-    const file = Buffer.concat([Buffer.from(head.buffer), ...packed.map(a => Buffer.from(a))]); fs.writeFileSync(path.join(ROOT, 'assets/fives', id + '.lod'), file);
+    const file = Buffer.concat([Buffer.from(head.buffer), ...packed.map(a => Buffer.from(a))]); fs.writeFileSync(path.join(ROOT, 'assets/fives', NB(id) + '.lod'), file);
     console.log(id, r.n, 'points', idx.length / 3, '->', l1.length / 3, l2.length / 3, 'bib', bib.length / 3, 'err', e1.toFixed(4), e2.toFixed(4), (file.length / 1024).toFixed(0) + 'KB');
   }
   if (p.errors.length) console.log('errors', p.errors.slice(0, 3));
