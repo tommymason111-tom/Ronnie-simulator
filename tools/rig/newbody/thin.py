@@ -148,3 +148,30 @@ def eased(M, J, log=print, rounds=120, wide=.15):
     for _ in range(rounds): X += w[:, None] * .6 * ((A @ X) / deg[:, None] - X)
     fn = np.cross(X[f[:, 1]] - X[f[:, 0]], X[f[:, 2]] - X[f[:, 0]]); nn = np.stack([np.bincount(f.ravel(), np.repeat(fn[:, i], 3), n) for i in range(3)], 1); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12); g = ss(.02, .3, w)[k][:, None]
     M['P'], M['N'] = P.copy(), N.copy(); M['P'][use] = X[k]; q = N[use] * (1 - g) + nn[k] * g; M['N'][use] = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9); log(f'behind the arms: {int((w > 0).sum())} points let out, {1000 * np.linalg.norm(X - W, axis=1).max():.0f} mm at most')
+def stitched(P, F, V, log=print, wide=.005):
+    """the cuts along a shirt's armholes sewn up (Ben's jacket was the worst: their two edges touch as he was made, but nothing joined them, and with an arm forward, a wheel in his hands, you saw in). P: as he's drawn, arms out. Each cut's filled with the least cloth that does it, coloured as the cloth at its edge"""
+    use = np.unique(F); pr = use[cKDTree(P[use]).query_pairs(2e-4, output_type='ndarray')]; n = len(P); W = connected_components(csr_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), (n, n)), directed=False)[1]; G = W[F]; G = np.where(((G[:, 0] == G[:, 1]) | (G[:, 1] == G[:, 2]) | (G[:, 2] == G[:, 0]))[:, None], -1, G)
+    own, d = {}, {}
+    for t, f in enumerate(G):
+        if f[0] < 0: continue
+        for k in range(3): d.setdefault((f[k], f[(k + 1) % 3]), (t, k))
+    nxt = {}
+    for (a, b), (t, k) in d.items():
+        if (b, a) not in d: nxt.setdefault(b, []).append(a); own.setdefault(b, (t, (k + 1) % 3)); own.setdefault(a, (t, k))      # (the other way round to the cloth beside it: the patch faces as it does)
+    at = lambda w: P[F[own[w][0], own[w][1]]]; near = lambda w: .13 < abs(at(w)[0]) < .33 and 1.14 < at(w)[1] < 1.52; newF, newV, cuts = [], [], 0
+    for s in list(nxt):
+        while nxt.get(s) and near(s):
+            path, w = [s], nxt[s].pop()
+            while w != s and w not in path and near(w) and nxt.get(w) and len(path) < 60: path.append(w); w = nxt[w].pop()
+            if w != s or len(path) < 3: continue
+            X = np.array([at(w) for w in path]); m = len(X); cost = np.zeros((m, m)); cut = np.zeros((m, m), int); area = lambda i, j, k: np.linalg.norm(np.cross(X[j] - X[i], X[k] - X[i])) + 1e-4 * np.linalg.norm(X[i] - X[k])
+            for g in range(2, m):
+                for i in range(m - g):
+                    c = [cost[i, j] + cost[j, i + g] + area(i, j, i + g) for j in range(i + 1, i + g)]; cut[i, i + g] = i + 1 + int(np.argmin(c)); cost[i, i + g] = min(c)
+            if cost[0, m - 1] > wide * np.linalg.norm(X - np.roll(X, 1, 0), axis=1).sum(): continue      # (more than half a centimetre across: that's the end of a sleeve, and it stays open)
+            todo = [(0, m - 1)]; cuts += 1
+            while todo:
+                i, k = todo.pop()
+                if k - i < 2: continue
+                j = cut[i, k]; todo += [(i, j), (j, k)]; c = [own[path[q]] for q in (i, j, k)]; newF.append([F[t, q] for t, q in c]); newV.append([V[c[0]]] * 3)
+    log(f'armholes: {cuts} cuts sewn up, {len(newF)} triangles'); return (np.r_[F, np.array(newF)], np.r_[V, np.array(newV)]) if newF else (F, V)

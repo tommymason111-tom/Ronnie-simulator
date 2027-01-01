@@ -126,6 +126,8 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False, straigh
             out[q] = np.clip(out[q] * b / a, 0, 1) * (1 - fit[:, None]) + c * fit[:, None]
             if what == 'shorts' and bare:      # (the lining, where it comes through at the waist: dark specks on Dylan's. Anything small and darker than the cloth within a centimetre and a half of it; a fold's wider)
                 u9 = np.flatnonzero((np.abs(p[q, 0]) > .045) & (p[q, 1] > hip - .16) & (p[q, 2] > 0)); o9 = out[q[u9]]; mid = (lambda x: np.take_along_axis(x, np.argsort(x.sum(2), 1)[:, [170], None], 1)[:, 0])(o9[cKDTree(p[q[u9]]).query(p[q[u9]], 250, workers=-1)[1]]) if len(u9) > 250 else o9; hole = o9.mean(1) < .9 * mid.mean(1); out[q[u9[hole]]] = mid[hole]
+            if what == 'shorts' and fly and bare:      # (low in the middle, kept plain: the shade of the cloth either side of it, blended across. Dylan's was a pale round patch between two darker legs)
+                x9 = np.abs(p[q, 0]); m9 = ss(.07, .04, x9) * ss(hip - .05, hip - .085, p[q, 1]); u9 = np.flatnonzero(m9 > 0); e9 = np.flatnonzero((x9 > .06) & (x9 < .12) & (p[q, 2] > 0) & (n[q, 2] > .3)); z9 = np.array([.6, 1, .2]); d9, j9 = cKDTree(p[q[e9]] * z9).query(p[q[u9]] * z9, 1500, workers=-1); w9 = 1 / (d9 + .01) ** 2; w9 /= w9.sum(1, keepdims=True); c9 = (out[q[e9]][j9] * w9[..., None]).sum(1); out[q[u9]] += (c9 - out[q[u9]]) * m9[u9][:, None]
             if what == 'shorts' and not fly: out[q] *= 1 - (.24 * ss(.0024, .0006, np.abs(p[q, 0] - gap)) * ss(.2, .6, n[q, 2]) * ss(hip - .15, hip - .13, p[q, 1]))[:, None]
         return out
     put.paint = paint; put.shorts = shorts; return put

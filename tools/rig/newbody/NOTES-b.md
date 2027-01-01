@@ -1,4 +1,4 @@
-# New bodies: notes from the second pair (Ronnie, Chloe)
+# New bodies: notes from the second helper (Ronnie, Chloe, Alfie, Ben, Dylan)
 
 Branch `claude/newbodies-b`, started from `claude/newbodies` (Lewis, and the method). Everything is behind `sessionStorage rs_newbody = '1'`.
 Files: `make.py` makes a body, `holds.mjs` what it holds, `NEWBODY=1 tools/hands/fpfits.mjs` the guns in first person.
@@ -46,7 +46,39 @@ From here on with `claude/newbodies-d` merged in (today's skin, sleeve folds, ne
 - **How far today's sleeve comes down, a slice round the arm at a time** (`creases.py put`): with one length for the whole arm, Chloe's tattoo was stretched.
 - **`tones.mjs <who>`**: what the game multiplies today's arms and legs by, into `tones.json`. Once a person, before `make.py`. Without it Alfie's arms came out yellow. It gives Ronnie's numbers as they were in the file.
 
+- **Alfie's hem** (`HEM` `level`): his shirt's front hung 2.5 cm lower than today's, and THE BACK PIECE paints bare skin down to today's hem, so a red strip was left. Only ever raised, and not at the back (it broke up the yellow stitching).
+- **Bare skin in emotes** (`js/bodies.js skin:`, `js/rig.js`, `skin.mjs`): emotes read it off the hands' picture, and the new ones have the game's tint in theirs already: Alfie's back came out pinker than today's. Today's colour is on my five's lines. **Lewis, Harry, Connor, Aidan, Ethan, Aidan W need theirs: `node tools/rig/newbody/skin.mjs` prints them** (0 is today's).
+- **Ben** (`EASED`): the folds tucked behind his arms let out (`thin.py eased`), and his forearms lined up with today's by themselves (`creases.py cuffs`), or the jacket's cuff was painted over his tattoo.
+- **Cuts along the armholes** (`thin.py stitched`, `STITCHED`): the finished models' sleeves touch the shirt but aren't joined to it in places (Ben's: up to 40 cm of it), and an arm reaching forward, as at a wheel, opened them. Sewn up at the end of make.py, a few dozen triangles. Only cuts shut at rest; a short sleeve's end is left open. **Worth trying on everybody else's: add them to `STITCHED`.**
+- **Low in the middle of Dylan's shorts** (`creases.py paint`, trousers with a `FLY` and bare legs): kept plain, and shaded as the cloth either side, or it was a pale round patch.
+- **Ben's line** (`js/bodies.js line`): the first number's 0, not the 9.4 `line.mjs` measures. With 9.4 his shoulders turned 31 degrees too far on a sun lounger and a pint or gun sat 1.7 cm out; with 0 none of his 27 moves is past a limit and it's 0.2 cm. Don't do the same for others without `JOINTS_WHO=<who> node run.mjs joints.`: on Dylan anything but his measured line is worse.
+- **The kept layout** (`make.py` `key`): goes by the shape as well, or a change to a hem used the old one and came out scrambled, or stopped with an IndexError.
+- **The arms' check** (`tests/newbody`): Aidan W's version, at 62 mm (Chloe's upper arm is 61 shorter than today's, her forearm 39 longer).
+
 How they stand never changes with any of the bone changes: the shape arms out is worked back from the finished model (`bones.py shaped`).
+
+## What was used for the far-off files (none bigger than today's)
+
+| | lods | crowd | ref | riders | drivers |
+|-|-|-|-|-|-|
+| Ronnie | | WELD=130 4800 | 6480 | 2400/2500 | 1400/970 |
+| Chloe | T1=22850 T2=6900 | 5300 | 6900 | 3400/3000 | LOW=1.4726 1790/1180 |
+| Alfie | T1=22000 T2=5800 | WELD=130 4900 | 6500 | 2400/2500 | 1400/1020 |
+| Ben | | 6455 | 7000 | 2400/2500 | 1400/1020 |
+| Dylan | T1=21750 T2=5800 | WELD=130 4500 | 6000 | 2350/2300 | 1400/1020 |
+
+(TRIS for crowd and ref, HEAD/REST for riders and drivers.) The numbers in step 4 above are the older ones.
+
+## Where each one is (1 Jan)
+
+Same as today or better on all five: fingers, foodholds, grips, anatomy, fpfits, blackbody (lost), rigdetail, emotesb, getup. Not right yet:
+- **rig**: more of the inside of the clothes shows than today's in a hard fall (Alfie 1.9%, Ben 2.3, Ronnie 1.3, Dylan 0.9; today's 0.2 to 1.0; all but Ben's measured before the armholes were sewn.
+- **elbows**: one small triangle by Alfie's and Dylan's right elbow stretches 5.0 and 4.3 times (4 allowed). Not to be seen.
+- **forearm**: Alfie's upper arms' skin is 13 to 15% off its length as he moves, Dylan's 13% running. Today's Alfie fails it another way.
+- **joints**: Dylan's left forearm rolls 8 degrees too far for half a second reloading the rifle.
+- **floppy**: each falls just as today's does, the same failures to the same figure.
+- Ben's sleeves are smoother than today's. Faint specks on the front of Dylan's shorts.
+- The films with a drink, a bite, a throw or a gun being drawn wait for claude/sip.
 
 ## Traps
 
