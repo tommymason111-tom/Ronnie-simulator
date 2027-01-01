@@ -8,10 +8,10 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 
 **A different car**
 - [ ] ronnie THE KEBAB VAN: "Make it more detailed and a whole kebab shop, this should also be for Oliver instead"
-- [ ] chloe THE SALAD CONVERTIBLE: "Change this to a different car, This instead should be a golden Mini Cooper and should be called the dream"
+- [x] chloe THE SALAD CONVERTIBLE: "Change this to a different car, This instead should be a golden Mini Cooper and should be called the dream"
 - [ ] chloe4 THE CARROT: "Change to a ucl trophy with ears car"
-- [ ] harry THE LOVE WAGON: "Make this car more detailed, a convertible and call it 'Going to the date spot'. As well add a small girl in the passenger seat" (his daughter, as in his emote: js/emotekit/folk.js)
-- [ ] harry3 THE SWAN: "Change this car for a phone car with tinder on it and call it matches"
+- [x] harry THE LOVE WAGON: "Make this car more detailed, a convertible and call it 'Going to the date spot'. As well add a small girl in the passenger seat" (his daughter, as in his emote: js/emotekit/folk.js)
+- [x] harry3 THE SWAN: "Change this car for a phone car with tinder on it and call it matches"
 - [ ] harry4 THE TABLE FOR TWO: "Change this car to a half and half themed car for westham and Norwich as he supports both"
 - [x] aidan4 THE SOFA: "Change to a West Ham car"
 - [ ] alfie3 THE BACK PIECE: "Make it Alfie laying on a tattoo table instead"
