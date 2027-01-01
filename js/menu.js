@@ -812,7 +812,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     mp.RO = mp.RO || await import('./roomopts.js');      // (fetched BEFORE connecting: while it loaded, the host's "we're playing X" could arrive with nobody listening, and a guest sat on "waiting for the host" for ever)
     // a guest hears which game to load (the host starting one, or one already going when you join or come back): one
     // handler from the moment the line's open, so it can't be missed
-    net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string' || !ALLPLACES.some(x => x.id === m.place) || !modeInfo(m.mode)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
+    net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string' || !ALLPLACES.some(x => x.id === m.place) || !modeInfo(m.mode)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; if (window.RSSky) window.RSSky.hear(m.sky); const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
     const w = await net.connect(code, nameOf(), relay);
     // everyone says who they're playing as; a new arrival gets told by everyone already in
     const hi = (to) => net.send({ t: 'hi', to, name: nameOf(), char: mpChar, v: window.GAME_BUILD, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) });      // (fc/fu/fp: your friends id, username and picture, for the lobby's ADD FRIEND: js/friends.js)
@@ -828,7 +828,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // WHAT'S ON, said to one of us who's just come in or who asks: this game, from the moment it's started here (being made still, or not), or that there's none, just what's picked. Behind the loading
     // screen on the way back in itself, it says that too (c: a game may be on its way yet), and about to start its page again (updateNow) it says nothing. While the place is being made net.js asks it (asked) without waiting for the rest of what the room's
     // said, for whoever's been in here with us: a new face waits for the door to be looked at (locked, full), as ever
-    mp.tell = (to) => { if (!net.connected) return false; if (going) { if (begun) net.send({ t: 'setup', to, place, mode: mode === 'bossme' ? 'boss' : mode }); return begun; } if (net.host) mp.sayPick(to, !!window.__seamless && !!document.querySelector('#loadscreen.on')); return true; };
+    mp.tell = (to) => { if (!net.connected) return false; if (going) { if (begun) net.send({ t: 'setup', to, place, mode: mode === 'bossme' ? 'boss' : mode, sky: window.RSSky ? window.RSSky.word() : undefined }); return begun; } if (net.host) mp.sayPick(to, !!window.__seamless && !!document.querySelector('#loadscreen.on')); return true; };
     net.asked = (id) => { if (!begun || !(net.mates.has(id) || net.players.has(id)) || net.out.has(id)) return false; sendOpts(id); return mp.tell(id); };      // (the room's options first: the game's made by them)
     net.on.whatgame = (m, p) => { if (p && net.host && (going || m.b)) mp.tell(p.id); };
     net.on.join = (m) => { hi(m.id); if (isBoss()) { const n = net.players.size + 1, max = Math.min(net.max || 20, mp.RO.optNum('max'));
@@ -1123,7 +1123,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if ((window.__updateReady || window.__needReload) && updateNow(place, mode)) return; begun = true;
       if (window.ronnieHero && window.ronnieHero.inVR && window.ronnieHero.handOff) window.ronnieHero.handOff();   // (in the headset: the game carries on in the same VR session)
       try { if (place !== 'grid' && !devWas) localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {}      // (developer mode's map isn't your pick)
-      if (window.ronnieMP && window.ronnieMP.role && window.ronnieMP.net && window.ronnieMP.net.host) window.ronnieMP.net.send({ t: 'setup', place, mode: mode === 'bossme' ? 'boss' : mode });   // everyone waiting in the lobby comes too
+      if (window.ronnieMP && window.ronnieMP.role && window.ronnieMP.net && window.ronnieMP.net.host) window.ronnieMP.net.send({ t: 'setup', place, mode: mode === 'bossme' ? 'boss' : mode, sky: window.RSSky ? window.RSSky.coming() : undefined });   // everyone waiting in the lobby comes too
       let finished = false;
       const finish = () => { if (finished) return; finished = true;
         start.classList.add('gone');

@@ -38,14 +38,21 @@ export async function buildCarPark(k, scene, { brick }) {
   const blk = (x0, z0, x1, z1, y1 = 1.2) => k.blockers.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y1 });
 
   // ---------------------------------------------------------------- the ground: tarmac, the road, pavements, verges
-  const TARMAC = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3d3f43'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 40 + Math.floor(Math.random() * 50); g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
-    g.strokeStyle = 'rgba(20,20,22,0.5)'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let j = 0; j < 8; j++) { x += (Math.random() - 0.5) * 40; y += (Math.random() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); } });
-  const ROAD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#35373b'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 36 + Math.floor(Math.random() * 44); g.fillStyle = `rgb(${v},${v},${v + 2})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } });
+  // (worn tarmac, light enough for the sun to do the rest: pale stones showing where tyres have polished the black off, darker where it's been mended, cracks filled with
+  // tar, a few oil spots. Stones, mends and cracks stand in or out: its own relief, the picture's bump)
+  const tar = (base, o = {}) => canvasTex(512, 512, (g, w, h) => { const R = Math.random, wrap = (x, y, r, f) => { for (const ox of [0, x < r ? w : x > w - r ? -w : 0]) for (const oy of [0, y < r ? h : y > h - r ? -h : 0]) { f(x + ox, y + oy); if (!oy && y >= r && y <= h - r) break; } };
+    const blob = (x, y, r, col, a) => wrap(x, y, r, (X, Y) => { const q = g.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(X - r, Y - r, 2 * r, 2 * r); });
+    g.fillStyle = `rgb(${base},${base - 1},${base - 3})`; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) blob(R() * w, R() * h, 40 + R() * 90, R() < 0.5 ? '150,146,138' : '44,46,52', 0.1 + R() * 0.12);
+    for (let i = 0; i < 26000; i++) { const v = base - 26 + Math.floor(Math.pow(R(), 1.8) * 74), t = R() * 8 - 4; g.fillStyle = `rgb(${v + t | 0},${v | 0},${v - t | 0})`; const q = 0.8 + R() * 1.1; g.fillRect(R() * w, R() * h, q, q); }
+    for (let i = 0; i < (o.mend ?? 1); i++) { const x = 60 + R() * 250, y = 60 + R() * 250, ww = 70 + R() * 120, hh = 36 + R() * 50; g.fillStyle = 'rgba(52,53,57,0.3)'; g.fillRect(x, y, ww, hh); g.strokeStyle = 'rgba(34,34,36,0.5)'; g.lineWidth = 2; g.strokeRect(x, y, ww, hh); }
+    for (let i = 0; i < 3; i++) { let x = R() * w, y = R() * h, a = R() * 6.3; g.strokeStyle = 'rgba(34,34,36,0.5)'; g.lineWidth = 0.8 + R() * 0.8; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { a += (R() - 0.5) * 1.1; x += Math.cos(a) * 17; y += Math.sin(a) * 17; g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < (o.oil ?? 3); i++) blob(R() * w, R() * h, 12 + R() * 22, '34,34,38', 0.3); });
+  const TARMAC = tar(108), ROAD = tar(100, { mend: 2, oil: 1 });
   const FLAGS = tileTex('#a8a39a', '#9d978d', '#7f7a72', 64);
   // (the land round about sits a little low: a solid bed under the tarmac and the road so there's no step to see)
-  const bed = (x0, z0, x1, z1, col = 0x3a3c40) => B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, col);
-  bed(0.4, -23.95, 16.6, -14.1); bed(5.6, -14.2, 16.6, -6.9); bed(-16.6, -24.1, 0.5, -14.385, 0x4e6a30); bed(16.5, -32.6, 30, 18, 0x4e6a30); bed(-60, -33, 60, -23.9, 0x35373b);
-  k.floor(0.45, -21.7, 16.55, -14.12, TARMAC, 0.004, 3);  k.floor(5.6, -14.2, 16.55, -6.9, TARMAC, 0.004, 3);
+  const bed = (x0, z0, x1, z1, col = 0x6a6864) => B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, col);
+  bed(0.4, -23.95, 16.6, -14.1); bed(5.6, -14.2, 16.6, -6.9); bed(-16.6, -24.1, 0.5, -14.385, 0x4e6a30); bed(16.5, -32.6, 30, 18, 0x4e6a30); bed(-60, -33, 60, -23.9, 0x66645f);
+  k.floor(0.45, -21.7, 16.55, -14.12, TARMAC, 0.004, 4);  k.floor(5.6, -14.2, 16.55, -6.9, TARMAC, 0.004, 4);
   // the pavement along the pub's front and round to the door: stone flags, a kerb on the car park side
   // (block paving, like the photo: red-brown pavers in herringbone, a darker border)
   const BLOCKS = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5a4a40'; g.fillRect(0, 0, w, h); const u = 32, cols = ['#9a6a52', '#8a5c46', '#a8765c', '#7e5442', '#96705e', '#b08068'];
@@ -59,13 +66,14 @@ export async function buildCarPark(k, scene, { brick }) {
   // the verge over to the left (in front of the toilets and the restaurant): grass, a hedge, trees
   // (ground.js: rough grass that only rises off the solid bed under it, flat at the kerbs and the pavement)
   // (flat, under the floor, where it runs on in under the toilets: its bumps came up through the gents' tiles)
-  if (late()) await breath(); for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
+  if (late()) await breath(); for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6, tint: 0xf0d8b0, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
   // the road: two lanes, a dashed white line, double yellows along our side, the kerbs and pavements both sides
-  for (const [z0, z1, t, y, rep] of [[-31.2, -25.2, ROAD, 0.003, 4], [-25.2, -23.95, FLAGS, 0.12, 0.6], [-32.6, -31.2, FLAGS, 0.12, 0.6]]) {
+  for (const [z0, z1, t, y, rep] of [[-31.2, -25.2, ROAD, 0.003, 5], [-25.2, -23.95, FLAGS, 0.12, 0.6], [-32.6, -31.2, FLAGS, 0.12, 0.6]]) {
     if (late()) await breath(); const m = k.floor(-60, z0, 60, z1, t, y, rep); if (!m.geometry.attributes.color) { m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(120, z1 - z0, 20, 1); } }      // (in 6m pieces too)
   B(120, 0.12, 0.14, 0, 0.06, -25.2, 0x8a8680); B(120, 0.12, 0.14, 0, 0.06, -31.2, 0x8a8680); B(120, 0.12, 1.3, 0, 0.06, -24.6, 0x9d978d); B(120, 0.12, 1.4, 0, 0.06, -31.9, 0x9d978d);
+  B(120, 0.004, 0.16, 0, 0.007, -25.3, 0x4a4844); B(120, 0.004, 0.16, 0, 0.007, -31.1, 0x4a4844);      // (the gutters: what the rain's washed down to the kerb)
   for (let x = -58; x < 58; x += 3) B(1.6, 0.005, 0.12, x, 0.008, -28.2, 0xf2f2f2);
-  for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xf4c20d);
+  for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xc79a2c);
   // the dropped kerb and the way in/out of the car park
   B(9.3, 0.13, 1.3, 11.85, 0.065, -24.6, 0x8a8a86);
 
@@ -80,13 +88,13 @@ export async function buildCarPark(k, scene, { brick }) {
   line(0.7, -21.6, 7.15, -21.6);
   { const g = new THREE.PlaneGeometry(2.05, 4.5); g.rotateX(-Math.PI / 2); g.translate(1.775, 0.007, -19.3); OF(g, 0x1f5fa8); }
   k.label('wheelchair', 1.4, 1.4, [1.775, 0.012, -19.6], [-Math.PI / 2, 0, Math.PI], { tex: wheelchairTex('#ffffff'), see: true }); paint('DISABLED', 1.775, -17.9, Math.PI, 1.6, 0.4, '#f4c20d', 70);
-  for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xf4c20d, 0.08, true);      // (on the blue: pulled forward with it)
+  for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xc79a2c, 0.08, true);      // (on the blue: pulled forward with it)
   { const m = new THREE.Mesh(mergeGeometries(onFloor), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.receiveShadow = true; scene.add(m); }
   // down the right: six bays, the cars go in nose first towards the wall
   for (let i = 0; i <= 6; i++) line(12.0, -21.9 + i * 2.5, 16.4, -21.9 + i * 2.5);
   line(16.4, -21.9, 16.4, -6.9);
   // the staff bays along the pub, and the keep clear in front of the doors
-  for (const z of [-12.1, -9.65, -7.2]) line(6.3, z, 10.4, z, 0xf4c20d);
+  for (const z of [-12.1, -9.65, -7.2]) line(6.3, z, 10.4, z, 0xc79a2c);
   paint('STAFF', 9.6, -10.88, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90); paint('STAFF', 9.6, -8.43, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90);
   { const t = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4c20d'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.lineWidth = 9; for (let i = -h; i < w; i += 46) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(7.0, 0.011, -13.6); scene.add(m);
@@ -101,7 +109,10 @@ export async function buildCarPark(k, scene, { brick }) {
     for (let s = 0; s <= L + 0.01; s += 3.0) { const x = x0 + (x1 - x0) * s / L, z = z0 + (z1 - z0) * s / L; k.texBox(0.36, h + 0.15, 0.36, x, (h + 0.15) / 2, z, brick, { tile: 0.9 }); k.box(0.42, 0.08, 0.42, x, h + 0.19, z, 0xb8b0a4); } };
   wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.77); wall(16.55, -23.77, 16.55, -6.95); wall(10.98, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.27);
   if (late()) await breath(); leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
-  const tree = (x, z, h = 4.5, r = 1.5) => { k.cyl(0.13, 0.18, h, x, h / 2, z, 0x4a3524, 10); for (let i = 0; i < 6; i++) { const a = i * 1.05; leafyBall(k, x + Math.cos(a) * r * 0.45, h + Math.sin(i * 2.1) * 0.3, z + Math.sin(a) * r * 0.45, r * 0.62, { n: 30, r: 0.16 }); } leafyBall(k, x, h + 0.55, z, r * 0.7, { n: 30, r: 0.16 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
+  // (a trunk that flares at its foot and forks into the crown; the crown's seven lumps of leaves of different sizes, thick enough that no ball shows through, lighter at the top)
+  const tree = (x, z, h = 4.5, r = 1.5) => { const bark = 0x6b5440, a0 = x * 1.7; k.cyl(0.11, 0.17, h * 0.72, x, h * 0.36, z, bark, 10); k.cyl(0.17, 0.27, 0.34, x, 0.17, z, bark, 10);
+    for (let i = 0; i < 4; i++) { const a = a0 + i * 1.6, L = h * 0.42, g = new THREE.CylinderGeometry(0.035, 0.085, L, 7); g.translate(0, L / 2, 0); g.rotateZ(-0.5 - (i % 2) * 0.14); g.rotateY(-a); g.translate(x, h * 0.64, z); P(g, bark); }
+    for (let i = 0; i < 6; i++) { const a = a0 + i * 1.05, q = 0.56 + (i * 0.37 % 1) * 0.2; leafyBall(k, x + Math.cos(a) * r * 0.5, h + Math.sin(i * 2.1) * 0.38, z + Math.sin(a) * r * 0.5, r * q, { n: 112, r: 0.17, core: 0 }); } leafyBall(k, x + 0.1, h + 0.72, z, r * 0.68, { n: 130, r: 0.17, core: 0 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
   if (late()) await breath(); tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
   if (late()) await breath(); leafyHedge(k, -16.4, -17.5, 0.3, -16.85, 1.1);      // (in front of the hotel and the walkway's posts, not through them)
 
@@ -186,9 +197,9 @@ export async function buildCarPark(k, scene, { brick }) {
     for (const [dz, ry] of [[0.04, 0], [-0.04, Math.PI]]) board('THE OYSTERFLEET\nVACANCIES\nCHEF\n(MUST NOT EAT THE STOCK)', 6.35, -23.4 + dz, ry, 0.95, 0.95, 1.35, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 44 });
     // the low walls along the pavement (brick, a black sleeper edge to the bed) and the shrubs under the sign
     k.texBox(6.47, 0.42, 0.24, 3.785, 0.21, -23.83, brick, { tile: 0.9 }); S(bev(6.47, 0.06, 0.32, 0.015, 2), 0xb8b0a4, STONE, 0.12, [3.785, 0.45, -23.83]);   // (stopped at the pier)
-    for (const [w, d, x, z] of [[4.2, 0.18, -2.2, -23.86], [0.18, 1.5, -4.25, -23.1]]) for (let i = 0; i < 2; i++) S(bev(w, 0.155, d, 0.012), [0x1a1a1a, 0x221e1a][i], 1, 0.15, [x, 0.08 + i * 0.16, z]);   // sleepers, two high
-    leafyBall(k, 2.55, 0.55, -22.75, 0.6, { n: 40, r: 0.14 }); leafyBall(k, 6.05, 0.5, -22.65, 0.5, { n: 30, r: 0.13 });
-    if (late()) await breath(); leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 34, r: 0.13 });
+    for (const [w, d, x, z] of [[4.2, 0.18, -2.2, -23.86], [0.18, 1.5, -4.25, -23.1]]) for (let i = 0; i < 2; i++) S(bev(w, 0.155, d, 0.012), [0x4a4038, 0x54483c][i], 1, 0.15, [x, 0.08 + i * 0.16, z]);   // sleepers, two high
+    leafyBall(k, 2.55, 0.55, -22.75, 0.6, { n: 120, r: 0.13, core: 0 }); leafyBall(k, 6.05, 0.5, -22.65, 0.5, { n: 90, r: 0.12, core: 0 });
+    if (late()) await breath(); leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 110, r: 0.13, core: 0 });
     // the brick planters along the front with spiky palms (on the verge, off the pavement)
     for (const [x, z] of [[-0.5, -15.75], [-2.6, -15.75]]) { k.texBox(1.3, 0.55, 0.7, x, 0.275, z, brick, { tile: 0.9 }); for (const [w, d, ox, oz] of [[1.3, 0.08, 0, -0.34], [1.3, 0.08, 0, 0.34], [0.08, 0.6, -0.61, 0], [0.08, 0.6, 0.61, 0]]) S(bev(w, 0.05, d, 0.012, 2), 0xb8b0a4, STONE, 0.12, [x + ox, 0.575, z + oz]);   // the coping round its top
       S(bev(1.14, 0.02, 0.6, 0.008), 0x3a2a1c, STONE, 0.05, [x, 0.56, z]); for (let i = 0; i < 14; i++) S(bev(0.05, 0.012, 0.03, 0.004), 0x6a4a2a, 1, 0.1, [x - 0.5 + (i * 0.37) % 1.0, 0.574, z - 0.22 + (i * 0.23) % 0.44], [0, i, 0]);   // soil, bark chips
