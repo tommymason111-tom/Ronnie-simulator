@@ -10,8 +10,8 @@ import { cage, built, caughtUp, SHEETS } from './cage.js';
 import { makeMotors } from './motors.js';
 import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
-const MADE = '7d1118329b';      // (tools/cage/build.mjs writes it)
-const SHEET = 'c74a8ac12a';      // (and this: assets/cage/centre.webp, the leisure centre's own pictures)
+const MADE = 'b3c29477f9';      // (tools/cage/build.mjs writes it)
+const SHEET = '9db748e130';      // (and this: assets/cage/centre.webp, the leisure centre's own pictures)
 let file = null, sheet = null;
 const fetchSheet = () => sheet || (sheet = fetch('./assets/cage/centre.webp?v=' + SHEET).then(r => { if (!r.ok) throw new Error('centre.webp ' + r.status); return r.blob(); }).then(b => createImageBitmap(b, { premultiplyAlpha: 'none' })).catch(e => { sheet = null; console.warn('outside', e); return null; }));
 export const fetchOutside = () => void fetchSheet() || file || (file = fetch('./assets/cage/outside.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('outside.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));      // (kept: the file's bytes, let go of as soon as they're built)

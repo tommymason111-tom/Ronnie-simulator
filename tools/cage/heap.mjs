@@ -3,7 +3,7 @@
 import { Pile, hex, sub, add, cross, norm, len, mix } from './shapes.mjs';
 const { sin, cos, PI, max, ceil, abs, min, hypot, floor } = Math;
 // what a thing can be made of. `pic`: a picture in the atlas
-export const MADE = { pic: 0, plain: 1, brick: 2, ribs: 3, panel: 4, ply: 5, glass: 6, slate: 7, car: 8, solar: 9, wood: 10, leaf: 11, render: 12, bands: 20, boards: 21, sheet: 22, oldpaint: 23, oldbrick: 24 };      // (bands on: the leisure centre's, tools/cage/centre.mjs. sheet: a picture on its own sheet, `pic: name`)
+export const MADE = { pic: 0, plain: 1, brick: 2, ribs: 3, panel: 4, ply: 5, glass: 6, slate: 7, car: 8, solar: 9, wood: 10, leaf: 11, render: 12, bands: 20, boards: 21, sheet: 22, oldpaint: 23, oldbrick: 24, oldwall: 25 };      // (bands on: the leisure centre's, tools/cage/centre.mjs. sheet: a picture on its own sheet, `pic: name`)
 // what a bit of ground can be
 export const LAND = { meadow: 0, rough: 1, path: 2, park: 3, road: 4, slab: 5, pad: 6, earth: 7, paint: 8, dark: 9, paving: 10, track: 11, shade: 12, mown: 13, concrete: 14, brick: 20, soldier: 21 };
 export class Heap extends Pile {

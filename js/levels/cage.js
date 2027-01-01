@@ -24,7 +24,7 @@ import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
-const MADE = '1653dda482';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '06766d20f0';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -86,15 +86,19 @@ const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 
     else if (m == 10) a *= (0.8 + 0.4 * vn(vU * vec2(26.0, 2.2))) * (0.9 + 0.2 * vn(vU * 3.0));
     else if (m == 12) { a *= (0.94 + 0.1 * vn(vU * 0.8)) * (0.985 + 0.03 * vn(vU * 22.0)); a *= mix(vec3(0.84, 0.83, 0.78), vec3(1.0), smoothstep(0.0, 0.7, vP.y + 0.3 * vn(vU * 1.6))); }
     // (the leisure centre's, tools/cage/centre.mjs: its ribbed band, its white boards, a picture off its own sheet)
-    else if (m == 20) { float r = vU.y / 0.2, fd = fade(0.13, px), s = sin(r * 6.2832); a *= mix(1.0, 0.80 + 0.22 * s + 0.08 * sin(r * 12.566), fd) * (0.94 + 0.12 * vn(vU * vec2(0.16, 0.5))); a *= 1.0 - 0.2 * groove(vU.x, 5.0, 0.014, px); N = normalize(N + vec3(0.0, 1.0, 0.0) * cos(r * 6.2832) * 0.28 * fd); gloss = max(gloss, 0.12); }
+    else if (m == 20) { float r = vU.y / 0.2, fd = fade(0.13, fwidth(vU.y)), s = sin(r * 6.2832); a *= mix(1.0, 0.80 + 0.22 * s + 0.08 * sin(r * 12.566), fd) * (0.94 + 0.12 * vn(vU * vec2(0.16, 0.5))); a *= 1.0 - 0.2 * groove(vU.x, 5.0, 0.014, px); N = normalize(N + vec3(0.0, 1.0, 0.0) * cos(r * 6.2832) * 0.28 * fd); a *= 1.0 - 0.34 * sun * max(0.0, -cos(r * 6.2832)) * fd; float g = vn(vec2(vU.x * 7.0, vU.y * 0.5)); a *= mix(vec3(1.0), vec3(0.80, 0.77, 0.70), 0.45 * smoothstep(0.55, 0.95, g)); gloss = max(gloss, 0.12); }
     else if (m == 21) { float r = fract(vU.y / 0.2); a *= (0.97 + 0.06 * vn(vU * vec2(0.4, 3.0))) * mix(1.0, 0.95 + 0.07 * r, fade(0.16, px)) * (1.0 - 0.34 * groove(vU.y, 0.2, 0.006, fwidth(vU.y))); gloss = max(gloss, 0.1); }
     else if (m == 22) { vec3 t = texture2D(uCentre, vU).rgb; a *= mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))), t, 0.84) + 0.006; vec3 R = reflect(-V, N); shine = skyAt(normalize(vec3(R.x, abs(R.y) * 0.9 + 0.05, R.z))) * 0.35 * pow(1.0 - nv, 4.0) * sky; }
     else if (m == 23) { float w = vn(vU * vec2(6.0, 1.4) + vP.xz), v2 = vn(vP.xz * 3.1 + vP.y * 2.3); a *= 0.84 + 0.20 * v2 + 0.12 * w; a = mix(a, vec3(dot(a, vec3(0.3, 0.6, 0.1))) * 1.5 + 0.03, 0.10 + 0.22 * max(0.0, N.y) + 0.16 * smoothstep(0.55, 0.9, w)); gloss = max(gloss, 0.25); }
+    // (its old render: brown runs down from the top, and hairline cracks)
+    else if (m == 25) { a *= (0.94 + 0.1 * vn(vU * 0.8)) * (0.985 + 0.03 * vn(vU * 22.0)); float r1 = vn(vec2(vU.x * 4.3, vP.y * 0.22 + 5.0)), r2 = vn(vec2(vU.x * 15.0 + 3.0, vP.y * 0.4)), run = smoothstep(0.50, 0.92, r1) * 0.55 + smoothstep(0.58, 0.95, r2) * 0.45 * fade(0.1, px); a *= mix(vec3(1.03), vec3(0.82, 0.78, 0.70), run * 0.36); float ck = abs(vn(vU * vec2(0.9, 0.5) + 31.0) - 0.5) / 0.75; a *= 1.0 - 0.34 * min(1.0, 0.008 / max(px, 0.004)) * (1.0 - smoothstep(0.003 + px * 0.5, 0.008 + px * 1.2, ck)) * smoothstep(0.52, 0.62, vn(vU * 0.37 + 9.0)); a *= mix(vec3(0.84, 0.81, 0.74), vec3(1.0), smoothstep(0.0, 0.6, vP.y + 0.3 * vn(vU * 1.6))); }
     else if (m == 24) { vec2 q = vU / vec2(0.225, 0.075); float row = floor(q.y); q.x += 0.5 * mod(row, 2.0); vec2 f = fract(q); float fd = fade(0.11, px), e = max(smoothstep(0.040 + px * 2.0, 0.0, min(f.x, 1.0 - f.x)), smoothstep(0.10 + px * 6.0, 0.0, min(f.y, 1.0 - f.y))), h = h2(vec2(floor(q.x), row)); a *= mix(vec3(0.94), mix(vec3(0.72, 0.78, 0.86), vec3(1.20, 1.10, 1.02), h), fd) * (0.84 + 0.20 * vn(vU * 0.6) + 0.12 * vn(vU * vec2(0.35, 1.9) + 7.0)); a = mix(a, vec3(0.235, 0.195, 0.160), e * 0.62 * fd); }
     else a *= 0.95 + 0.1 * vn(vU * 3.0 + vP.xz);
     vec3 li = lit(N, sky, sun, vX.w) + ${PAVED}; if (uStr.r > 0.1) li += uStr * lamped(vP, N); vec3 c = a * li * (1.0 - 0.16 * uWet) + shine;
     if (gloss > 0.0) { vec3 H = normalize(V + uSun); c += gloss * (1.0 + uWet) * (pow(max(0.0, dot(N, H)), 24.0) * uSunC * sun * 0.5 + skyAt(reflect(-V, N)) * 0.10 * pow(1.0 - nv, 3.0) * sky); }
-    if (abs(vC.w - 0.62) < 0.02) { float on = smoothstep(0.15, 0.6, uNight); float g = 1.0 - smoothstep(0.24, 0.42, dot(a, vec3(0.333))); c = mix(c, vec3(1.25, 0.70, 0.27) * (0.42 + 1.9 * dot(a, vec3(0.333))) * (0.55 + 0.9 * vn(vP.xz * 1.3 + vP.y * 1.1)), on * g); } else c = mix(c, a * 1.7, vC.w); gl_FragColor = vec4(air(c, vP), 1.0);` + OUT;
+    if (abs(vC.w - 0.62) < 0.02) { float on = smoothstep(0.15, 0.6, uNight); float g = 1.0 - smoothstep(0.24, 0.42, dot(a, vec3(0.333))); c = mix(c, vec3(1.25, 0.70, 0.27) * (0.42 + 1.9 * dot(a, vec3(0.333))) * (0.55 + 0.9 * vn(vP.xz * 1.3 + vP.y * 1.1)), on * g); } else { bool rm = abs(vC.w - 0.7) < 0.02; if (!rm) c = mix(c, a * 1.7, vC.w);
+      // (the leisure centre's own, 0.7: a room with its white lights on after dark; and its pictures that are lit)
+      if (rm || (m == 22 && vC.w > 0.18)) { float on = smoothstep(0.15, 0.6, uNight); c = mix(c, m == 6 ? vec3(0.98, 0.90, 0.72) * (0.30 + 0.55 * vn(vP.xz * 1.3 + vP.y * 1.1)) : a * vec3(1.75, 1.64, 1.40) + vec3(0.020, 0.018, 0.014), on * 0.92); } } gl_FragColor = vec4(air(c, vP), 1.0);` + OUT;
 const SH = {
   world: [`attribute vec2 aU; attribute vec4 aC, aL, aX, aN; uniform vec4 uF; uniform vec2 uOut, uHi; varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM;
   void main() { vec4 w = modelMatrix * vec4(position, 1.0);
