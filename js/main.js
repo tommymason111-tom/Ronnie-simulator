@@ -69,6 +69,7 @@ import { cutBlocks, hideBehindWalls, wallsAgain, letGoWalls, blockDraws } from '
 import { sweep, packLevel, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, uploadSmall, uploadShaderPics, squeezeLevel, waitsForBlocks, freeGame, markGame, reap, clearOut, dropNow, limboSize, revive, REVIVED, idsNow } from './memory.js';
 import { noteMade, putBack } from './madeplace.js';
 import { restSqueezer, squeezeFolk, squeezePics } from './astc.js';
+import { BIG, smallPacks, holdBig } from './weapons/baked.js';
 import { openKept, restKept } from './keptsheets.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
@@ -261,7 +262,7 @@ nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's wai
 // (ROCKET LEAGUE, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)
 const saladOn = SEL.mode === 'salad' || SEL.place === 'bowl', trolleyOn = SEL.mode === 'trolley', MATCH = saladOn ? './salad/index.js' : trolleyOn ? './trolley/index.js' : './fives/index.js', fivesOn = saladOn || trolleyOn || SEL.mode === 'fives' || SEL.place === 'cage'; let FIVES = null;
 const R0 = window.ronnieMP && window.ronnieMP.net, folk = whoFor(saladOn ? 'salad' : fivesOn && !trolleyOn ? 'fives' : SEL.mode, SEL.place, { me: (R0 && R0.char) || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie', room: R0 && R0.connected ? [...R0.players.values()].map(p => p.char).filter(Boolean) : [] }), t0Folk = performance.now();
-let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirst('the people', 90000); sooner([...folk.now, ...folk.then].map(urlOf)); FOLK.small = null;
+let firstFood = null; const theirs = goFirst('this game', 20000), quiet = goFirst('the people', 90000); sooner([...folk.now, ...folk.then].map(urlOf)); FOLK.small = BIG.small = null;
  const fivesIn = fivesOn ? import(MATCH).then(m => m.ready()).then(m => { FIVES = m; }).catch(e => { console.error('fives', e); }) : null;
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
@@ -288,7 +289,7 @@ if (!renderer) renderer = makeRenderer();      // (made the first time a game st
 asNew(); renderer.domElement.style.display = '';
 got('cleared'); if (quality.PHONE) await squeezeFolk(renderer, folkPictures()); got('people\'s pictures');      // (everybody's skin and surface detail, a quarter of the size on the chip and their spare copies gone, before the place is built on top: astc.js. A computer keeps its big ones)
 goFirst('the place', 60000);      // (whoever's file comes from here on is unpacked when it's made: ragdoll.js)
-if (quality.PHONE) FOLK.small = () => squeezeFolk(renderer, folkPictures());      // (and made small as they come, till this game ends)
+if (quality.PHONE) { FOLK.small = () => squeezeFolk(renderer, folkPictures()); BIG.small = (pics) => squeezeFolk(renderer, pics); smallPacks(); }      // (and made small as they come, till this game ends)
 let picMs = performance.now(); if (quality.PHONE && NEW_ITEMS) await squeezePics(renderer, newPictures().map(t => [[t], 'level'])); picMs = performance.now() - picMs;      // (and the new objects' pictures: newitems.js)
 window.__life.begin();      // (from here on, whatever this game hooks onto the page is noted, and taken off when it ends)
 GAME.xr = xrSnap(renderer);      // (and on the renderer's VR parts, which outlast it too: xrRestore when it ends)
@@ -3135,7 +3136,7 @@ function exitGame(to = 'title', o = {}) {
   const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
   step('loop', () => { renderer.setAnimationLoop(null); FRAMES.on = false; while (FRAMES.q.length) FRAMES.next(); }); step('tune', titleAhead);      // (the menus' tune, if the game let go of it: audio.js)
   step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
-  step('modes', () => { const d = director; FOLK.small = null; quiet(); d.running = false; for (const k of ['late', 'imposter', 'boss', 'prophunt', 'snd', 'fives', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
+  step('modes', () => { const d = director; FOLK.small = BIG.small = null; holdBig([]); quiet(); d.running = false; for (const k of ['late', 'imposter', 'boss', 'prophunt', 'snd', 'fives', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
     if (d.runpub) { step('runpub', () => d.runpub.cleanup()); d.runpub = null; } });
   step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
   if (stays) step('tidy', tidyPlace);

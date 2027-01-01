@@ -20,4 +20,6 @@ window.shot = async (id, o = {}) => {
 // where places on the gun are in the last picture (dots from its top left): [[bone, [x, y, z]], ...] with its bones set so
 window.spots = (id, o, list) => { const g = kept[id + (o.lod ?? 0)], U = g.userData, p = new THREE.Vector3(), q = new THREE.Vector3(), cam = window.lastCam; setBones(g, o.bones); g.updateMatrixWorld(true);
   return list.map(([b, at]) => { p.set(...at); const B = b === 'mag' ? U.parts.mag : U.bones[b]; if (B) { q.set(0, 0, 0); if (b !== 'mag') { let n = B; while (n && n.isBone) { q.add(n.userData.rest); n = n.parent; } } p.sub(q).applyMatrix4(B.matrixWorld); } p.project(cam); return [(p.x + 1) / 2 * o.w, (1 - p.y) / 2 * o.h]; }); };
+// (its pictures as a phone has them, squeezed on the chip: js/astc.js)
+window.squeezeGun = async (id) => { const A = await import('../../js/astc.js'), B = await import('../../js/weapons/baked.js'); delete window.__squeezeQuick; window.__squeezeMs = 60000; let n = 0; for (const t of [0, 1]) { const k = B.pack(id, t); if (k) n += await A.squeezeFolk(R, k.skin.tex.map((x, i) => [x, i === 1 ? 'relief' : 'skin'])); } return n; };
 window.lookReady = true;

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { WPN } from './guns.js';
 import { wpnMaterial, camoMaterial } from './mat.js';
-import { BAKED, before, pack, packReady } from './baked.js';
+import { BAKED, before, pack, packReady, wantBig, gunOut } from './baked.js';
 
 export { WPN };
 export const hasWpn = (id) => !!WPN[id];
@@ -26,14 +26,14 @@ const V = (a) => a ? new THREE.Vector3(...a) : null;
 const geoCache = new Map();
 // a gun's parts at a level of detail (0 close, 1 mid, 2 far): { body, mag, act, spin, tris }, built once
 export function wpnGeos(id, q = 0) {
-  const key = id + ':' + q; const pk = isBaked(id) && pack(id, tierOf(q)); if (pk && pk.geos[q]) return pk.geos[q]; let g = geoCache.get(key); if (g) return g;
+  const key = id + ':' + q; const pk = isBaked(id) && (pack(id, tierOf(q)) || pack(id, 1) || pack(id, 0)); if (pk) return pk.geos[q] || pk.geos[1] || pk.geos[0]; let g = geoCache.get(key); if (g) return g;
   const W = WPN[id]; if (!W) return null; const k = new Kit(q, W.wear ?? 0.6); W.build(k); g = k.done(); g.tris = Math.round(k.tris); g.mats = [...k.used];
   const P = W.pts, piv = P.actK === 'cyl' ? P.cylAt : P.actK === 'bolt' ? P.actAt : null;      // (the parts that turn: built round their own middle)
   if (g.act && piv) g.act.translate(-piv[0], -piv[1], -piv[2]); if (g.spin && P.spinAt) g.spin.translate(-P.spinAt[0], -P.spinAt[1], -P.spinAt[2]);
   geoCache.set(key, g); return g;
 }
 // (worked out in the back room, js/gunsahead.js: is it here, and here it is)
-export const hasGeos = (id, q) => geoCache.has(id + ':' + q) || (isBaked(id) && !!pack(id, tierOf(q)));
+export const hasGeos = (id, q) => geoCache.has(id + ':' + q) || (isBaked(id) && !!(pack(id, 1) || pack(id, 0)));
 // A GUN'S CLOSE-UP SHAPE PUT AWAY, AND BACK (js/gunshelf.js: an iPhone, in GUN GAME, keeps only the ones near your step). Away, its model
 // (wpnModel's) makes do with the one for across the room, so a gun asked for is always there; guns already out change over with it
 export function restModel(m) { const g0 = m && geoCache.get(m.id + ':0'); if (!g0 || m.low) return null; const g1 = m.lodGeos(1); m.lods[0] = g1; m.geos = { body: g1.body, mag: g1.mag, act: g1.act, spin: g1.spin }; m.low = true; geoCache.delete(m.id + ':0'); return g0; }
@@ -112,8 +112,10 @@ export function addNodes(g, m) {
 // as close). Your own gun (userData.fp) and the shop's (lodLock) stay on the full model
 const LOD_D = [2.6, 9.5], _wp = new THREE.Vector3(), _cp = new THREE.Vector3();
 export function lodWatch(g, body) {
+  if (g.userData.bones) gunOut(g, (o) => setLod(o, 1));
   body.onBeforeRender = (renderer, scene, cam) => {
-    const U = g.userData; if (U.fp || U.lodLock != null) { if ((U.lodLock ?? 0) !== U.lod) setLod(g, U.lodLock ?? 0); return; }
+    const U = g.userData; if (U.bones && (U.own || U.fp || U.lodLock === 0)) { const s = pack(U.gun, 0); if (s) s.seen = performance.now(); else wantBig(U.gun); }      // (wanted big: asked for if it isn't here, and on the small one till it is)
+    if (U.fp || U.lodLock != null) { if ((U.lodLock ?? 0) !== U.lod) setLod(g, U.lodLock ?? 0); return; }
     _wp.setFromMatrixPosition(g.matrixWorld); _cp.setFromMatrixPosition(cam.matrixWorld); let d = _wp.distanceTo(_cp);
     if (cam.isPerspectiveCamera) d *= Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / 0.62 / (cam.zoom || 1);
     const cur = U.lod || 0, h = 1.12, want = d < LOD_D[0] * (cur > 0 ? 1 / h : h) ? 0 : d < LOD_D[1] * (cur > 1 ? 1 / h : h) ? 1 : 2;

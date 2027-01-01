@@ -119,7 +119,7 @@ export function detailTexture() {
 // ---- the shader: MeshStandardMaterial, its roughness, metalness, normal, ambient occlusion and glow read per vertex
 const f = (a) => `float[8](${a.map(x => x.toFixed(3)).join(', ')})`;
 const VERT_HEAD = `attribute vec4 surf;\nattribute vec2 wuv;\nvarying vec4 vSurf;\nvarying vec2 vWuv;\nvarying vec3 vCamP;\nvarying vec3 vCamN;\n`;
-const FRAG_HEAD = `uniform highp sampler2DArray wDet;\nuniform float wGlow;\nuniform highp sampler2D wCam;\nuniform vec4 wCamK;\nuniform vec4 wCamF;\nuniform vec3 wCamC;\nuniform highp float wTime;\nuniform sampler2D wTexA;\nuniform sampler2D wTexB;\nuniform vec3 wBk;\nvarying vec4 vSurf;\nvarying vec2 vWuv;\nvarying highp vec3 vCamP;\nvarying vec3 vCamN;
+const FRAG_HEAD = `uniform highp sampler2DArray wDet;\nuniform float wGlow;\nuniform highp sampler2D wCam;\nuniform vec4 wCamK;\nuniform vec4 wCamF;\nuniform vec3 wCamC;\nuniform highp float wTime;\nuniform sampler2D wTexA;\nuniform sampler2D wTexB;\nuniform sampler2D wTexC;\nuniform vec3 wBk;\nvarying vec4 vSurf;\nvarying vec2 vWuv;\nvarying highp vec3 vCamP;\nvarying vec3 vCamN;
 const float W_TILE[8] = ${f(TILE)};\nconst float W_BUMP[8] = ${f(BUMP)};
 mat3 wFrame( vec3 eye_pos, vec3 surf_norm, vec2 uv ) {
   vec3 q0 = dFdx( eye_pos.xyz ), q1 = dFdy( eye_pos.xyz ); vec2 st0 = dFdx( uv.st ), st1 = dFdy( uv.st );
@@ -137,7 +137,7 @@ vec4 wCamAt( vec3 p, vec3 px, vec3 py, int a, float s ) { vec2 o = wCamUv( vec3(
 const FRAG_COLOR = `#include <color_fragment>
   float wPack = floor( vSurf.w * 255.0 + 0.5 ); int wT = int( floor( wPack / 32.0 + 0.001 ) ); float wEdge = clamp( ( wPack - float( wT ) * 32.0 ) / 31.0, 0.0, 1.0 );
   // (a rebuilt gun, js/weapons/baked.js: its own picture says all this, a dot at a time; the grain under it's still the shared one)
-  bool wIs = wBk.x > 0.5; vec4 wA = vec4( 1.0 ), wB = vec4( 0.5, 0.5, 1.0, 0.0 ); if ( wIs ) { wA = texture( wTexA, vWuv ); wB = texture( wTexB, vWuv ); diffuseColor.rgb = wA.rgb; wEdge = 0.0; }
+  bool wIs = wBk.x > 0.5; vec4 wA = vec4( 1.0 ), wB = vec4( 0.5, 0.5, 1.0, 0.0 ); if ( wIs ) { vec3 wF = texture( wTexC, vWuv ).rgb; wA = vec4( texture( wTexA, vWuv ).rgb, wF.r ); wB = vec4( texture( wTexB, vWuv ).rg, wF.gb ); diffuseColor.rgb = wA.rgb; wEdge = 0.0; }
   vec2 wUv = vWuv * W_TILE[ wT ] * ( wIs ? wBk.y * 1.7 : 1.0 ); vec4 wD = texture( wDet, vec3( wUv, float( wT ) ) );
   diffuseColor.rgb *= wIs ? 0.8 + 0.4 * wD.a : 0.6 + 0.8 * wD.a;
   float wMet = vSurf.y, wRub = wEdge * wEdge, wRgh = vSurf.x * ( 0.6 + 0.8 * wD.b ), wPlate = 0.0, wWorn = 0.0; if ( wIs ) { wWorn = vSurf.y > 0.9 ? 0.0 : smoothstep( 0.25, 0.8, wB.a ); wMet = wB.a; wRgh = wB.b * ( 0.8 + 0.4 * wD.b ); } vec3 wLit = vec3( 0.0 ), wCn = vec3( 0.0, 0.0, 1.0 ); vec2 wCx = vec2( 0.0 ), wCy = vec2( 0.0 );
@@ -199,14 +199,15 @@ function make(name, C) {
       .replace('#include <color_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', FRAG_ROUGH).replace('#include <metalnessmap_fragment>', FRAG_METAL)
       .replace('#include <normal_fragment_maps>', FRAG_NORMAL).replace('#include <aomap_fragment>', FRAG_AO).replace('#include <emissivemap_fragment>', FRAG_GLOW);
   };
-  m.customProgramCacheKey = () => 'weapon-pbr-4';
+  m.customProgramCacheKey = () => 'weapon-pbr-5';
   m.userData.keep = true; return m;
 }
 // A REBUILT GUN'S OWN PICTURES (baked.js), and the materials that wear them: plain, and one for each camo it's been seen in. They share
 // the camo's numbers (the same objects), so a camo's picture coming in is on all of them at once; the same program as every other gun
 const noTex = () => NONE || (NONE = keepTex(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)));
-const skinVals = () => ({ wTexA: { value: noTex() }, wTexB: { value: noTex() }, wBk: { value: new THREE.Vector3() } });
-export function bakedSkin(key, a, b, perUV) { const s = { key, tex: [a, b], V: { wTexA: { value: a }, wTexB: { value: b }, wBk: { value: new THREE.Vector3(1, perUV, 0) } }, mats: new Map() }; SKINS.set(key, s); return s; }
+const skinVals = () => ({ wTexA: { value: noTex() }, wTexB: { value: noTex() }, wTexC: { value: noTex() }, wBk: { value: new THREE.Vector3() } });
+export function dropSkin(key, s) { if (SKINS.get(key) === s) SKINS.delete(key); for (const m of s.mats.values()) m.dispose(); for (const t of s.tex) t.dispose(); }
+export function bakedSkin(key, tex, perUV) { const [a, b, c] = tex, s = { key, tex, V: { wTexA: { value: a }, wTexB: { value: b }, wTexC: { value: c }, wBk: { value: new THREE.Vector3(1, perUV, 0) } }, mats: new Map() }; SKINS.set(key, s); return s; }
 function skinned(s, base, C, k) { let m = s.mats.get(k); if (!m) { m = make(`${base.name} on ${s.key}`, { ...C, ...s.V }); m.envMap = base.envMap; m.envMapIntensity = base.envMapIntensity; s.mats.set(k, m); } return m; }
 const everyMat = () => [wpnMaterial(), ...[...CAMS.values()].map(c => c.m), ...[...SKINS.values()].flatMap(s => [...s.mats.values()])];
 const camVals = () => ({ wCam: { value: noTex() }, wCamK: { value: new THREE.Vector4() }, wCamF: { value: new THREE.Vector4() }, wCamC: { value: new THREE.Color() } });
