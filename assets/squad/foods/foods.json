@@ -5,37 +5,73 @@
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "aidan_body": {
+   "fit": "06a568b4e630",
+   "holds": 102
+  },
   "aidanw": {
    "fit": "06a568b4e630",
    "holds": 97
+  },
+  "aidanw_body": {
+   "fit": "06a568b4e630",
+   "holds": 101
   },
   "alfie": {
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "alfie_body": {
+   "fit": "06a568b4e630",
+   "holds": 100
+  },
   "ben": {
    "fit": "06a568b4e630",
    "holds": 97
+  },
+  "ben_body": {
+   "fit": "06a568b4e630",
+   "holds": 102
   },
   "chloe": {
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "chloe_body": {
+   "fit": "06a568b4e630",
+   "holds": 101
+  },
   "connor": {
    "fit": "06a568b4e630",
    "holds": 97
+  },
+  "connor_body": {
+   "fit": "06a568b4e630",
+   "holds": 101
   },
   "dylan": {
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "dylan_body": {
+   "fit": "06a568b4e630",
+   "holds": 104
+  },
   "ethan": {
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "ethan_body": {
+   "fit": "06a568b4e630",
+   "holds": 101
+  },
   "harry": {
    "fit": "06a568b4e630",
    "holds": 97
+  },
+  "harry_body": {
+   "fit": "06a568b4e630",
+   "holds": 102
   },
   "ian": {
    "fit": "06a568b4e630",
@@ -49,6 +85,10 @@
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "lewis_body": {
+   "fit": "06a568b4e630",
+   "holds": 101
+  },
   "noah": {
    "fit": "06a568b4e630",
    "holds": 97
@@ -61,37 +101,13 @@
    "fit": "06a568b4e630",
    "holds": 97
   },
-  "tommy": {
-   "fit": "06a568b4e630",
-   "holds": 97
-  },
-  "lewis_body": {
-   "fit": "06a568b4e630",
-   "holds": 101
-  },
   "ronnie_body": {
    "fit": "06a568b4e630",
    "holds": 109
   },
-  "chloe_body": {
+  "tommy": {
    "fit": "06a568b4e630",
-   "holds": 101
-  },
-  "connor_body": {
-   "fit": "06a568b4e630",
-   "holds": 101
-  },
-  "alfie_body": {
-   "fit": "06a568b4e630",
-   "holds": 100
-  },
-  "ben_body": {
-   "fit": "06a568b4e630",
-   "holds": 102
-  },
-  "dylan_body": {
-   "fit": "06a568b4e630",
-   "holds": 104
+   "holds": 97
   }
  }
 }

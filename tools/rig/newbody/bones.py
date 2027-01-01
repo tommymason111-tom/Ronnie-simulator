@@ -27,7 +27,8 @@ def shoulders(M, F, T, log=print):
     out. The finished bodies' own shares were made for a film with the arms low: the collar went with the arm, and the underarm let go of the chest all at once, so with the arms up the sleeves swelled and the shoulders sank.
     How he stands doesn't change: arms down he's the shape he was made in whatever these are (shaped)"""
     CW, P, o = M['CW'], M['P'], M['order']; use = np.unique(F); uq, wv = np.unique(np.c_[M['part'][use], np.round(P[use] * 1e5).astype(int)], axis=0, return_inverse=True); wv = wv.ravel(); n = len(uq); win = np.full(len(P), -1); win[use] = wv; W = np.zeros((n, 3)); W[wv] = P[use]; C = np.zeros((n, CW.shape[1])); C[wv] = CW[use]
-    f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], 1), axis=0); pr = cKDTree(W).query_pairs(.014, output_type='ndarray'); pr = pr[uq[pr[:, 0], 0] != uq[pr[:, 1], 0]]; e = np.concatenate([e, pr]); k = 1 / np.maximum(np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1), 4e-3); G = coo_matrix((np.r_[k, k], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); deg = np.maximum(np.asarray(G.sum(1)).ravel(), 1e-9)
+    # (two pieces sewn together go together: where they meet, or lie the same way up. Not a sleeve's inside and the ribs it hangs against: with the arms up they were a web between them)
+    f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], 1), axis=0); pr = cKDTree(W).query_pairs(.014, output_type='ndarray'); pr = pr[uq[pr[:, 0], 0] != uq[pr[:, 1], 0]]; WN = np.zeros((n, 3)); np.add.at(WN, wv, M['N'][use]); WN = unit(WN); pr = pr[(np.linalg.norm(W[pr[:, 0]] - W[pr[:, 1]], axis=1) < .004) | ((WN[pr[:, 0]] * WN[pr[:, 1]]).sum(1) > .2)]; e = np.concatenate([e, pr]); k = 1 / np.maximum(np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1), 4e-3); G = coo_matrix((np.r_[k, k], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); deg = np.maximum(np.asarray(G.sum(1)).ravel(), 1e-9)
     ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); moved = np.zeros(n, bool)
     for s, sx in (('l', 1), ('r', -1)):
         arm = [i for i, b in enumerate(o) if b.endswith('_' + s) and b.split('_')[0] in ('upperarm', 'forearm', 'hand')]; up = [o.index('upperarm_' + s), o.index('upperarm_twist_' + s)]; A = T['upperarm_' + s]; sh = A[:3, :3] @ np.array(M['B']['J']['upperarm_' + s]) + A[:3, 3]; a0 = C[:, arm].sum(1); q = np.flatnonzero(np.linalg.norm(W - np.array(M['B']['J']['upperarm_' + s]), axis=1) < .3); a = a0[q].copy()
@@ -154,6 +155,22 @@ def behind(bones, C, J, much=1, log=print):
             if np.linalg.norm(v) < 5e-4: continue
             b.setdefault('p', {}); b['p'] = dict(b['p'] or {}, **{'in': [s, *(round(float(a), 4) for a in v)]}); n += 1; most = max(most, np.linalg.norm(v))
     log(f'back of the shoulders: {n} patches drawn in as the arm comes forward, {1000 * most:.0f} mm at most')
+def armpits(bones, C, J, much=1, log=print):
+    """the cloth under each arm drawn in as the arm goes up (js/rig.js, p.up: the whole of it with the arm straight up, none with it level or down), as behind() does for the back of the shoulder with the arm forward: Ethan's loose sleeves and the sides
+    of his shirt stood out like a bat's wings. In place"""
+    from scipy.spatial.transform import Rotation as Q
+    ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); nd = len(bones) - len(C) if 0 else next(i for i, b in enumerate(bones) if b.get('c')); names = [b['name'] for b in bones[:nd]]; n, most = 0, 0
+    for s, x in (('l', 1), ('r', -1)):
+        sh = np.array(J['shoulder']) * [x, 1, 1]; R = Q.from_euler('z', 90 * x, degrees=True).as_matrix(); M4 = np.tile(np.eye(4), (nd, 1, 1))
+        for b in ('upperarm_', 'forearm_', 'hand_', 'upperarm_twist_', 'forearm_twist_'): m = M4[names.index(b + s)]; m[:3, :3] = R; m[:3, 3] = sh - R @ sh
+        D = np.array([dq(m) for m in M4]); B = blend(C, D)
+        for i, b in enumerate(bones[nd:nd + len(C)]):
+            if b.get('kind') == 'finger' or not b.get('c'): continue
+            h = np.r_[b['head'], 1]; X = h[:3] - sh; r = np.linalg.norm(X); k = much * ss(.0, .7, -X[1] / max(np.hypot(X[1], X[2]), 1e-6)) * ss(.32, .22, r)
+            d = np.einsum('d,dij,j->i', C[i], M4, h)[:3] - (B[i] @ h)[:3]; v = k * B[i][:3, :3].T @ d; v[1] += .85 * ss(-.05, .02, X[0] * x) * ss(.32, .22, r) * max(0., -X[1] - .085)      # (and a loose sleeve's slack taken up to the arm)
+            if np.linalg.norm(v) < 5e-4: continue
+            b.setdefault('p', {}); b['p'] = dict(b['p'] or {}, **{'up': [s, *(round(float(a), 4) for a in v)]}); n += 1; most = max(most, np.linalg.norm(v))
+    log(f'under the arms: {n} patches drawn in as they go up, {1000 * most:.0f} mm at most')
 def fists(SJ, SW, h, W, G, win, wv, use, turns=6):
     """the hands' skin evened out the same way, along the skin only, so never from one finger to the next (shut round a glass, up to 2.7% of it folded inside out in the creases, now under 1%: tests/fingers)"""
     n = len(W); first = np.zeros(n, int); first[wv] = np.arange(len(use)); J, V = SJ[use][first].copy(), SW[use][first].copy(); own = np.zeros(len(SJ), bool); own[h] = True; on = np.zeros(n, bool); on[wv[own[use]]] = True; q = np.flatnonzero(on); k = len(q); nb = int(J.max()) + 1
