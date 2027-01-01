@@ -29,7 +29,26 @@ Exactly `docs/kickabout.md`'s, during the opening too. It starts the moment the 
 ## What the owner gets
 A film of the whole opening on an upright phone (30 frames a second, under 4 MB, in `docs/kickabout-opening/`), then the same on a wide screen. Second draft, not the first. Nothing goes live until they say so.
 
-## Handover, 1 January
+## Handover, 1 January (evening): the whole of it, on the Astro
+**What happens** (16 s; about 4 s the second time: over the fence and in): over the car park, past the cafe's queue, the huts and the path to the gate, the skatepark, up over the fence and down to the twelve (7.3 s, `js/fives/flight.js`), six close cuts (7.45 s, `js/fives/warmup.js`), then the centre spot and into the match's own camera (1.25 s).
+
+**Outside** (`js/levels/outplay.js`, 71 people, laid out on the built ground's own positions; `js/levels/outfolk.js` draws them): a queue that moves up, pays and walks off with a pie or a tea; two cars being got out of and one unloaded; twos and threes on the path to the gate; mates in both huts; a skater, a BMX, a few watching; a learner and an instructor; a dad with a kid up; a hug; somebody on the phone; a steward; a dog walker.
+
+**Told to whoever has the ground**
+- `js/levels/walls.js` `cutBlocks` used to shuffle the land's triangles in the real game, so grass came out over every path, the car park and the skatepark. `tools/cage/look.mjs` doesn't go through it, so it never showed there. Now anything solid that writes no depth keeps its order (`tests/laid.test.mjs`). Keep `depthWrite: false` on the land.
+- Seven parked cars (`AWAY` in `outplay.js`) are put away while the opening's on, as ours stand there, and come back after. It finds them in `cage.spots.cars`, a sort at a time, in the order they're drawn: keep the two in step.
+- It also reads `cage.spots` for the hatch, huts, cones and ramps through `tests/outplay.test.mjs`: move one of those and that test says who's standing in it.
+- The people use the land's own light numbers (`uAmb uGlow uSun uSunC uBnc`): a new one needs adding to `LIGHT` in `outfolk.js`.
+- `js/levels/groundout.js`, `assets/cage/out.bin` and `tools/cage/out.mjs` (the old lane) aren't loaded by anything now: they can go.
+
+**Not right yet**
+- No sound of its own.
+- Connor's shoulders puff up when he crouches. Orange shirts glow a little from far off (the match's own glow).
+- The skater and the BMX are on screen for under a second on an upright phone; the learner on the motorbike pad and the dog walker aren't on the way in at all unless the screen's wide.
+- `LOOK`: the far copy of a body (`lods.mjs`) is worth another look on the squad's newest bodies.
+- `fivesmoves` picks a different match each run and fails now and then on how near a boot gets to the ball, with this work and without it.
+
+## Older: the second draft's notes (the lane is gone)
 The second draft ("everybody alive": the owner, 1 January). Since then the place has changed to the Astro at Waterside Farm (`docs/kickabout/astro.md`, on its way on `claude/kickabout-look`), so the lane, its houses, the gate, the pie van's place and the stand with the roof are going. Nothing of the second draft has been filmed, and nobody's been watched close up.
 
 **Done and wired in**

@@ -28,8 +28,8 @@ export class Chase {
     }
     // (you, or whoever's next to it, a long way from it: pulled back a bit, so they're all in the picture)
     const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.55 - 3.2 - 5.2 * wide), 0, 7); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
-    const back = 12.7 + 0.6 * wide + this.out * 0.5, up = 9.25 - 1.9 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
-    this.p.x = this.l.x = x; this.p.y = up + over * 0.42; this.p.z = z; this.l.y = 0.5; this.l.z = this.fz + A * 2.3; this.fov = 52 - 9 * wide; this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
+    const back = 11.7 + 1.6 * wide + this.out * 0.5, up = 7.5 - 0.15 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
+    this.p.x = this.l.x = x; this.p.y = up + over * 0.42; this.p.z = z; this.l.y = 0.5; this.l.z = this.fz + A * (3.5 - 1.2 * wide); this.fov = 58 - 15 * wide; this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight. Upright it's as low and as wide as keeps people the same size: so the trees and a bit of sky are along the top, or you'd never know where you were)
   }
   // the TV one: it stands on its gantry and turns, going along a little; a bit ahead of the play, the way whoever's got it is going; closer in when they're all together
   side(dt, b, me, A, men) {
