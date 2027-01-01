@@ -77,11 +77,11 @@ A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `doc
 | At a run they swapped recordings up to five times a second, two of them with the arms all over the place | They stay on the one they're on; those two are never picked |
 | A pass behind them was 10 to 13 cm off the ball | The boot's only turned as far as an ankle goes |
 | A keeper could come down from a high dive into the turf | Never lower than the jump still has him |
+| Headers were given to somebody up to 1.7 m from the ball (RULES') | Within 0.6 m, every one of 86 in 24 matches |
 | Knocked over in the middle of a kick, the leg still kicked | The kick's dropped |
 
 **Still wrong, worst first**
 - Pushing off for a dive, and getting up from one, a toe drags 8 to 12 cm across the grass for a frame or two.
 - A quick pass can still be 3 to 6 cm off the ball as it goes.
 - A shot's follow-through is much the same whoever hits it.
-- Headers from too far off (RULES', `sim.js`): 28 of 101 in 24 matches went with the man over 0.7 m from the ball, the worst 1.72 m.
 - A replay has no hands on a save (the tape keeps no `strike`, `save` or `touch`: LOOK's).
