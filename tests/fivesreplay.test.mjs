@@ -6,8 +6,15 @@ import { startRoomHost } from './lib/roomhost.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';
 const SHOTS = process.env.SHOTS || '', till = (p, f, a, t = 20000) => p.waitForFunction(f, a, { timeout: t, polling: 30 }).then(() => true, () => false);
 const see = (p) => ev(p, () => { const f = RS.director.fives, m = f.match; return { ph: m.phase, pt: +m.pt.toFixed(1), re: !!f.replay, v: !!(f.view && f.view.replaying), show: f.show && [f.show.n, f.show.of, f.show.mine], hint: document.querySelector('#fv .fv-hint').textContent, score: m.score.join('-'), clock: +m.clock.toFixed(1), men: m.men.map(q => [q.x, q.z]) }; });
+// (sums only: every kick and save that's coming is on the tape, when and where it was, or a replayed save has no hands on the ball)
+async function tape(C) {
+  const [{ Match }, { Tape }, { CARDS }] = await Promise.all(['sim', 'replay', 'data'].map(f => import(`../js/fives/${f}.js`))), I = Object.keys(CARDS), m = new Match({ seed: 3, sides: [0, 1].map(s => Array.from({ length: 6 }, (_, i) => I[(s * 6 + i) % I.length])), opts: { mins: 4, level: 1 } }), T = new Tape(), R = [], n = { strike: 0, save: 0 }, lost = { strike: 0, save: 0 }; let late = 0, off = 0;
+  for (let k = 0; k < 14000 && m.phase !== 'full'; k++) { m.step(); T.rec(1 / 60, m); R.push([T.at, m.men.map(w => { for (const q in n) if (w[q]) return [q, w[q].in, w[q].x, w[q].z]; return null; })]); if (R.length > 300) R.shift();
+    if (k % 300 === 299 && T.c >= 110) for (const [t, s] of R.slice(5, -5)) { const g = T.see(t, m); s.forEach((c, i) => { if (!c) return; n[c[0]]++; const S = g.men[i][c[0]]; if (!S) { lost[c[0]]++; return; } late = Math.max(late, Math.abs(S.in - c[1])); off = Math.max(off, Math.hypot(S.x - c[2], S.z - c[3])); }); } }
+  C.ok(n.strike > 100 && n.save > 50 && lost.strike < n.strike * 0.03 && lost.save < n.save * 0.03, `on the tape: ${JSON.stringify(n)}, lost ${JSON.stringify(lost)}`); C.ok(late < 0.03 && off < 0.5, `out by ${late.toFixed(3)} s and ${off.toFixed(2)} m`); console.log(`  kicks and saves on the tape: ${JSON.stringify(n)}, lost ${JSON.stringify(lost)}, ${late.toFixed(3)} s and ${off.toFixed(2)} m out`);
+}
 export default async function () {
-  const C = checker('fivesreplay'), host = await startRoomHost(), b = await launch(); let H, G;
+  const C = checker('fivesreplay'); await tape(C); const host = await startRoomHost(), b = await launch(); let H, G;
   try {
     [H, G] = await Promise.all([newPage(b, { width: 390, height: 844, mobile: true }), newPage(b, { width: 390, height: 844, mobile: true })]);
     await Promise.all([openMenu(H, host.url), openMenu(G, host.url)]); const code = await hostRoom(H, 'HOSTY', 'lewis'); await joinRoom(G, code, 'BETH', 'chloe'); await readyUp(G); await sleep(500);
