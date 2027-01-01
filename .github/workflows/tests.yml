@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: kit-page-and, t: "fiveskit.", b: chromium, ONLY: "page" }
-          - { n: kit-page-ios, t: "fiveskit.", b: webkit, ONLY: "page" }
-          - { n: kit-match-and, t: "fiveskit.", b: chromium, ONLY: "match" }
-          - { n: kit-match-ios, t: "fiveskit.", b: webkit, ONLY: "match" }
-          - { n: kit-names-and, t: "fiveskit.", b: chromium, ONLY: "names" }
-          - { n: kit-names-ios, t: "fiveskit.", b: webkit, ONLY: "names" }
-          - { n: kit-letters-and, t: "fiveskit.", b: chromium, ONLY: "letters" }
-          - { n: kit-letters-ios, t: "fiveskit.", b: webkit, ONLY: "letters" }
-          - { n: kit-room-and, t: "fiveskit.", b: chromium, ONLY: "room" }
-          - { n: kit-room-ios, t: "fiveskit.", b: webkit, ONLY: "room" }
+          - { n: ui-up-and, t: "fivesui.", b: chromium, SIZES: "390x844" }
+          - { n: ui-up-ios, t: "fivesui.", b: webkit, SIZES: "390x844" }
+          - { n: ui-small-and, t: "fivesui.", b: chromium, SIZES: "320x568,360x640" }
+          - { n: ui-small-ios, t: "fivesui.", b: webkit, SIZES: "320x568,360x640" }
+          - { n: ui-wide-and, t: "fivesui.", b: chromium, SIZES: "844x390,1280x720" }
+          - { n: ui-wide-ios, t: "fivesui.", b: webkit, SIZES: "844x390,1280x720" }
+          - { n: soak-play-and, t: "fivessoak.", b: chromium, SK: "play" }
+          - { n: soak-whole-and, t: "fivessoak.", b: chromium, SK: "whole" }
+          - { n: soak-cup-and, t: "fivessoak.", b: chromium, SK: "cup" }
+          - { n: soak-pub-and, t: "fivessoak.", b: chromium, SK: "pub" }
     defaults:
       run:
         working-directory: tests
@@ -33,4 +33,5 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          ONLY: ${{ matrix.ONLY }}
+          SIZES: ${{ matrix.SIZES }}
+          SK: ${{ matrix.SK }}
