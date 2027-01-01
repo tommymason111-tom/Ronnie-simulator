@@ -3,14 +3,18 @@
 //              his right fist, its grille 6-8 cm off his lips; his other hand behind his back; chin up into it; round
 //              shades, an olive fishtail parka (cut from his own body). His jaw goes with his own voice (VOX: how loud he's singing, 25 times a second), his head and body
 //              with the song: swaying on the beat, pushing up into the loud bits, leaning right back into the big "Sooo"
+// Made again on 31 December 2026 (js/emotekit/beats.js): each one's beats are written above it.
 // vocalMic() and roundShades() are the Oasis attack's too (js/squad.js).
 import * as THREE from 'three';
 import * as K from './common.js';
 import { SONG } from '../dylansong.js';
 import { floorAt } from './space.js';
+import * as B from './beats.js';
+import { REST, FIST, SPLAY, SCOOP, POINT, HOOK } from './act.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
+const NOWAY = {}, _bt = [0, 0, 0];      // (a hand left to what it's holding)
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 
 // ===================================================================== THE MIC
@@ -139,46 +143,56 @@ export function vox(t) {      // 0..1, eased between samples
   const f = Math.max(0, t * 25), i = Math.floor(f), k = f - i, a = VOX.charCodeAt(Math.min(VOX.length - 1, i)) - 97, b = VOX.charCodeAt(Math.min(VOX.length - 1, i + 1)) - 97;
   return Math.max(0, Math.min(1, ((a + (b - a) * k) - 5) / 20));      // ('f' and below: not singing)
 }
-const BEAT = 60 / 82;      // (the song's tempo)
+const BEAT = 60 / 82, bt = (n) => n * 60 / 82;      // (the song's tempo; the time of a beat)
+// the beats: knees soft, a heel tapping every beat, his weight rolling from one leg to the other every two, his left hand behind his back (Liam). It comes round and strums the air at his hip;
+// "don't look back": a step in, an arm out to you, a look over his shoulder and a shake of the head at it, a finger wagged; "I heard you say": a hand to his ear, leaning out to
+// the crowd; a swagger from side to side, strumming; down into his knees, and right back into the big one, up on his toes, his arm out wide; down, a nod, done
+const LB = { go: [[0, 0, 0, 0], [0.05, 0.04, -0.015, -0.02], [bt(2), -0.045, -0.010, 0.01], [bt(4), 0.045, -0.013, 0], [bt(6), -0.05, -0.010, 0], [5.0, 0, -0.022, -0.02], [5.22, 0.045, -0.010, 0.13], [6.3, -0.01, -0.015, 0.09], [7.1, 0.03, -0.010, 0.1], [7.9, 0.05, -0.015, 0.05], [8.5, 0.085, -0.018, 0.02], [9.35, -0.03, -0.015, 0], [bt(14), 0.06, -0.013, 0], [bt(15), -0.07, -0.013, 0], [bt(15.75), 0.02, -0.030, -0.03], [11.62, 0, 0.012, -0.035, 7], [12.7, 0, -0.015, 0.02], [12.95, 0, 0, 0]],
+  hips: [[0, 0, 0, 0], [0.05, 4, 8, 0], [bt(2), 5, -10, 0], [bt(4), 4, 12, 0], [bt(6), 5, -10, 0], [5.0, 9, -14, 0], [5.24, 1, 12, 0], [6.3, 3, 24, 0], [7.1, 3, -8, 0], [7.95, 6, 16, 4], [9.3, 4, -14, 0], [bt(14), 4, 18, 0], [bt(15), 4, -18, 0], [bt(15.75), 14, 0, 0], [11.62, -9, 6, 0, 7], [12.65, 8, 0, 0], [12.95, 0, 0, 0]],
+  chest: [[0, 0, 0, 0], [0.06, 9, 6, 0], [bt(2), 11, -8, 4], [bt(4), 10, 9, -4], [bt(6), 11, -6, 4], [5.02, 16, -8, 0], [5.26, 5, 8, 0], [6.32, 6, 24, 5], [7.12, 9, -10, 0], [7.98, 10, 16, 12], [9.32, 9, -12, 0], [bt(14), 8, 12, -5], [bt(15), 8, -12, 5], [bt(15.75), 20, 0, 0], [11.62, -17, 4, 0, 7], [12.2, -20, -8, 3], [12.66, 14, 0, 0], [12.95, 0, 0, 0]],
+  head: [[0, 0, 0, 0], [0.04, -12, 6, 0], [bt(2), -16, -12, -4], [bt(4), -15, 14, 4], [bt(6), -16, -10, -4], [5.02, -4, 0, 0], [5.24, -17, 4, 0], [6.28, -9, 38, 5], [7.05, -12, -6, 0], [7.96, -10, 18, 13], [9.3, -14, -12, -4], [bt(14), -13, 14, 4], [bt(15), -13, -14, -4], [bt(15.75), -2, 0, 0], [11.64, -20, 4, 0, 8], [12.2, -21, -9, -5], [12.68, 6, 0, 0], [12.95, 0, 0, 0]],
+  L: [[0.1, 0.32, 0.06, 0, 0.05], [5.1, 5.34, 0.01, 0.2, 0.07], [9.2, 9.5, -0.01, -0.2, 0.05], [bt(13), bt(13.45), 0.06, 0.02, 0.05], [bt(14.7), bt(15.1), -0.05, -0.02, 0.05], [12.5, 12.75, -0.07, 0, 0.04]],
+  R: [[0.4, 0.62, -0.06, 0, 0.05], [8.35, 8.62, 0.05, 0.04, 0.04], [bt(12.6), bt(13), -0.03, -0.04, 0.05], [bt(14), bt(14.5), -0.05, 0.04, 0.06], [bt(15.2), bt(15.6), 0.03, -0.04, 0.05], [12.68, 12.9, 0.06, 0, 0.04]] };
+// (his left arm: behind his back; round to strum; out to you; the finger; his ear; strumming again; wide for the big one)
+const LBL = { a: [[0, 3, 8, 12, 0.1], [0.08, -34, 14, 62, 0.9], [bt(3), 26, 12, 74, 0.35, 10], [4.98, 10, 14, 50, 0.2], [5.2, 86, 14, 12, 0, 12], [5.75, 78, 40, 16, 0], [6.3, 60, 34, 60, 0.1], [6.95, 52, 12, 112, 0], [7.88, 74, 44, 118, -0.2], [9.25, 24, 14, 76, 0.35], [bt(15.75), 14, 20, 60, 0.2], [11.6, 58, 74, 16, 0, 7], [12.6, 20, 20, 44, 0.1], [12.9, 3, 8, 12, 0.1]],
+  b: [[0, 1, 0, 0.12], [0.1, 0.2, 0.1, 1], [bt(3), 0.75, 0.55, 0.35], [5.2, 0.7, 0.7, 0], [6.3, 0.8, 0.5, 0], [6.95, 0.1, 0.2, -1], [7.88, 0.8, 0.1, 0.55], [9.25, 0.75, 0.55, 0.35], [11.6, 0.15, -1, -0.1], [12.7, 1, 0, 0.12]],
+  h: [[0, REST], [0.1, HOOK], [bt(3) - 0.1, SCOOP], [5.2, SPLAY], [6.25, REST], [6.9, POINT], [7.86, SCOOP], [9.3, HOOK], [11.62, SPLAY], [12.6, REST]] };
 export function airguitar(em, t) {
   const r = em.c.rag, P = r.pose, kH = em.kH, warm = !!em.warm;
   const mic = em.prop('mic', vocalMic), shades = em.prop('shades', roundShades), puff = K.puff(em, 'puff', 8);
   const parka = em.prop('parka', () => K.garment(em, 'parka', parkaSpec(r))), on = ramp(t, 0.05, 0.5) * (1 - ramp(t, 12.75, 13.05));
   // ---- the song: how loud now, and the rise into a loud bit (a push up into the mic)
-  const v = vox(t), vNext = vox(t + 0.08), push = Math.max(0, vNext - vox(t - 0.12));
-  const big = ramp(t, 11.45, 11.9) * (1 - ramp(t, 12.75, 13.05));      // (the big "Sooo")
-  const sway = Math.sin(t * Math.PI / BEAT) * (0.05 + 0.03 * v), shift = Math.sin(t * Math.PI / (2 * BEAT));
-  const bounce = Math.abs(Math.sin(t * Math.PI / BEAT)) * 0.03;
-  // ---- his body: feet planted wide, shoulders rounded in at the mic, his chin up into it; swaying on the beat, pushing
-  // up into the loud lines, right back into the big note
-  em.legsStand(0.13 + 0.02 * big, bounce);
-  P.pelvis.setFromAxisAngle(X, 0.08 - 0.06 * big).multiply(_q.setFromAxisAngle(Z, sway * 0.6)).multiply(_q2.setFromAxisAngle(Y, shift * 0.06));
-  P.chest.setFromAxisAngle(X, 0.24 + 0.06 * v + 0.1 * push - 0.18 * big).multiply(_q.setFromAxisAngle(Z, sway)).multiply(_q2.setFromAxisAngle(Y, -shift * 0.04));
-  P.head.setFromAxisAngle(X, -0.34 - 0.1 * v - 0.16 * push - 0.12 * big).multiply(_q.setFromAxisAngle(Z, -sway * 1.4)).multiply(_q2.setFromAxisAngle(Y, Math.sin(t * 0.9) * 0.08));
-  // his left hand behind his back; out to the side, open, for the big note
-  em.standArms('L', 1, [0.2, -0.85, -0.4], [-0.86, -0.25, -0.3]);
+  const v = vox(t), push = Math.max(0, vox(t + 0.08) - vox(t - 0.12));
+  const big = ramp(t, 11.55, 11.95) * (1 - ramp(t, 12.5, 12.8)), live = ramp(t, 0.1, 0.5) * (1 - ramp(t, 12.4, 12.7)) * (1 - 0.6 * big);      // (the big "Sooo")
+  // ---- the groove: down on every beat, the heel he's not stood on tapping it; a roll of the shoulders under it, his head a moment after
+  const q2 = (d) => 0.5 + 0.5 * Math.cos(2 * Math.PI * (t - d) / BEAT), roll = (d) => Math.sin(Math.PI * (t - d) / BEAT), no = Math.sin((t - 6.4) * 9.5) * bump(t, 6.4, 6.65, 7.45, 7.75), strum = Math.max(bump(t, bt(3) + 0.2, bt(3) + 0.5, 4.85, 5.05), bump(t, 9.4, 9.7, bt(15.6), bt(15.9)));
+  const G = B.body(em, t, LB, { x: 0.022 * roll(0) * live, y: (-0.026 * q2(0) + 0.012 * push) * live, hf: 2.5 * q2(0.03) * live, hs: -3 * roll(0.03) * live, hy: 4 * roll(0.05) * live, cf: (4 * q2(0.08) + 4 * v - 5 * push) * live, cs: 5 * roll(0.08) * live, cy: -5 * roll(0.1) * live, nf: (5 * q2(0.13) - 5 * v - 6 * push) * live - 3 * big * v, ns: -5 * roll(0.14) * live, ny: 12 * no },
+    (F) => { const tap = 0.34 * Math.max(0, 1 - q2(-0.06) * 1.5) * live; F[t > 5.1 && t < 9.4 ? 'R' : 'L'].th += tap; F.L.th += 0.42 * big; F.R.th += 0.42 * big; F.bob += 0.045 * kH * big; });
+  // ---- his left arm, strumming the air from the elbow (down on the beat, up off it)
+  const st = Math.sin(4 * Math.PI * t / BEAT + 0.6) * strum, wag = Math.sin((t - 6.9) * 13) * bump(t, 6.95, 7.1, 7.6, 7.8);
+  B.arm(em, G, 'L', LBL, { e: 17 * st + 5 * wag, f: -5 * st, i: 0.3 * wag, w: -0.45 * st, o: 4 * roll(0.1) * live });
+  if (!warm) { const ear = bump(t, 7.9, 8.3, 9.0, 9.35); B.touch(em, G, 'L', B.onHead(em, G, 0.115, -0.005, 0.035, _v3), ear, [1.1, 0.15], [-0.25, 0.85, -0.2], [0.5, 0.05, 0.8]); }
   // ---- the mic in his right fist: its grille just off his lips, square on to his mouth, wherever his head goes
   // (his head where this frame puts it: the pose so far, his hips lowered by the bob)
-  const bob = -0.03 * kH, hf = warm ? null : K.fk(em, 'head', bob * (em.w ?? 1));
+  const bob = G.bob, hf = warm ? null : K.fk(em, 'head', bob * (em.w ?? 1));
   const q = hf ? hf.q : r.partQuat('head', new THREE.Quaternion()), hp = hf ? hf.p : r.parts.head.body.position, head = new THREE.Vector3(hp.x, hp.y, hp.z);
   const mouth = new THREE.Vector3(0, -0.06 * kH, 0.1 * kH).applyQuaternion(q).add(head);
-  const dn = 0.75 - 0.2 * big, out = new THREE.Vector3(Math.sin(r.yaw) * Math.cos(dn), -Math.sin(dn), Math.cos(r.yaw) * Math.cos(dn));      // (from his lips out to the mic: in front, coming up from below; higher for the big note)
+  const dn = 0.62 - 0.12 * big, out = new THREE.Vector3(-Math.sin(0.5) * Math.cos(dn), -Math.sin(dn), Math.cos(0.5) * Math.cos(dn)).applyQuaternion(q);      // (from his lips out to the mic: in front of his face and a little to his right, coming up from below, whichever way his head's turned)
   // (the grille's middle from his lips: 6.5-8 cm (its front 4-5.5), never touching; brought up from his chest to start,
   // and away again at the end, so it never swings through his chin on the way)
-  const gap = 0.074 * kH + 0.008 * Math.sin(t * 1.7) + 0.14 * kH * (1 - ramp(t, 0.1, 0.5) + ramp(t, 12.4, 12.75));
+  const gap = 0.074 * kH + 0.14 * kH * (1 - ramp(t, 0.1, 0.5) + ramp(t, 12.4, 12.75));
   // (his arm put so the grille lands there, the mic turned so its line runs to his lips: learnt as he sings, where the
   // grille was from the point his arm was put at last frame (till then, where it is on Dylan), and how far his hand's
-  // middle is off the mic's line (6cm: the hand's middle isn't on the handle))
+  // middle is off the mic's line (6cm: the hand's middle isn't on the handle)). Kept in his head's own frame, so it's still right as he turns)
   const M = em._mic || (em._mic = { dg: null, ao: null }); if (!M.on) { M.on = true; em.onStop(() => { em._mic = null; }); }
-  const want = mouth.clone().addScaledVector(out, gap), gripAt = want.clone().sub(M.dg || _v.set(-0.038 * kH, 0.04 * kH, 0.016 * kH).applyQuaternion(q));
-  if (!warm) K.reach(em, 'R', gripAt, 0.075, 1, [0.35, 1], bob * (em.w ?? 1));
-  const held = K.hold(em, 'R', mic, 'vocalmic', { aim: { at: M.ao ? mouth.add(M.ao) : mouth, axis: '+z' } });
-  if (held) K.late(em, () => { mic.updateWorldMatrix(true, false);
-    const off = mic.worldToLocal(r.grip('lArmR', _v3)); off.z = 0; off.applyQuaternion(mic.getWorldQuaternion(_q)); if (M.ao) M.ao.lerp(off, 0.5); else M.ao = off.clone();
-    if ((em.w ?? 1) < 0.97 || t < 0.4) return;      // (learnt once his arm's all the way up and his wrist's settled)
-    const dg = mic.localToWorld(_v2.set(0, 0, 0)).sub(gripAt); if (dg.length() > 0.25) dg.setLength(0.25);
+  const hq = q.clone(), want = mouth.clone().addScaledVector(out, gap), gripAt = want.clone().sub(_v.copy(M.dg || _v2.set(0.06 * kH, -0.005 * kH, -0.06 * kH)).applyQuaternion(hq));
+  if (!warm) K.reach(em, 'R', gripAt, 0.075, 1, [0.4 + 0.3 * v + 0.5 * big + 0.14 * roll(0.05), 1 - 0.4 * big], bob * (em.w ?? 1));
+  const held = K.hold(em, 'R', mic, 'vocalmic', { aim: { at: M.ao ? mouth.clone().add(_v2.copy(M.ao).applyQuaternion(hq)) : mouth, axis: '+z' } });
+  if (held) K.late(em, () => { mic.updateWorldMatrix(true, false); const iq = hq.clone().invert();
+    const off = mic.worldToLocal(r.grip('lArmR', _v3)); off.z = 0; off.applyQuaternion(mic.getWorldQuaternion(_q)).applyQuaternion(iq); if (M.ao) M.ao.lerp(off, 0.5); else M.ao = off.clone();
+    if ((em.w ?? 1) < 0.97 || t < 0.26) return;      // (learnt once his arm's all the way up and his wrist's settled)
+    const dg = mic.localToWorld(_v2.set(0, 0, 0)).sub(gripAt).applyQuaternion(iq); if (dg.length() > 0.25) dg.setLength(0.25);
     if (M.dg) M.dg.lerp(dg, 0.5); else M.dg = dg.clone(); });
-  if (!warm && big > 0.01) K.reach(em, 'L', em.L(0.55, 1.22 + 0.06 * Math.sin(t * 3), 0.25, _v3), 0.06, big, [0.9, 0.3], bob * (em.w ?? 1));
   mic.visible = true;
   // ---- his parka and shades on
   K.wear(em, parka, on);
@@ -187,11 +201,11 @@ export function airguitar(em, t) {
   if (shades.parent) shades.scale.setScalar(kH);
   K.puffAt(puff, r.parts.chest.body.position, 0.8 * kH, t < 1 ? (t - 0.02) / 0.45 : (t - 12.7) / 0.4);
   // ---- his face: eyes narrowed (Liam), mouth with his voice, brows up into the loud bits
-  K.face(em, { jaw: 0.08 + 1.55 * v + 0.35 * big, blink: 0.42 - 0.2 * big, brow: 0.5 * v + 0.6 * big - 0.15 });
+  K.face(em, { jaw: 0.08 + 1.55 * v + 0.35 * big, blink: 0.42 - 0.2 * big, brow: 0.5 * v + 0.6 * big - 0.15 + 0.5 * bump(t, 7.9, 8.2, 8.9, 9.2) });
   // ---- the recording (dylansong.js) starts with the emote and each line is his bubble as it's sung (cut off if the emote is)
   em.at(t, 0, 'song', () => { const stop = em.onSong && em.onSong(); if (stop) em.onStop(stop); });
   SONG.lines.forEach(([at, l], i) => em.at(t, at, 'l' + i, () => em.onLyric ? em.onLyric(l) : em.say(l)));
-  return { hand: { L: big > 0.5 ? 'open' : 'grip', R: held ? undefined : 'grip' }, bob };
+  return B.done(em, G, { hand: { L: G.hand.L, R: held ? undefined : 'grip' }, along: { L: G.along.L }, back: { L: G.back.L } });
 }
 // (the parka's hem and collar heights for this body, bind pose)
 function planOf(rag) { const kH = rag.height / 1.68, D = {}; for (const d of rag.defs) D[d.name] = d; return { hem: D.uLegL.a.y + 0.025 * kH, neck: D.head.a.y }; }
@@ -329,39 +343,45 @@ function scarfSpec(rag) {
     bump: (g, P) => { g.fillStyle = 'rgba(255,255,255,0.16)'; for (let x = 0; x < P.w; x += 4) g.fillRect(x, 0, 2, P.h); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 0; y < P.h; y += 3) g.fillRect(0, y, P.w, 1); },
   };
 }
+// the beats: a sway over the tub, bent down to it, the wand stirred round in it; up with it, a big breath in, right back on his heels; and blown, leaning into it, turning from his left right
+// round to his right and folding as his breath runs out; back on one leg to watch them go, swaying, conducting them with the wand; three pops and he ducks from each; he looks up at the
+// score, and everything goes: shoulders, knees, head; a shake of it, and he scuffs at the floor
+const BB = { go: [[0, 0, 0, 0], [0.02, 0.05, -0.02, 0], [0.32, 0.035, -0.055, 0.02], [0.9, -0.035, 0.012, -0.04], [1.32, 0.05, -0.02, 0.05], [1.9, 0.01, -0.035, 0.075], [2.4, -0.04, -0.06, 0.085], [2.88, -0.055, 0, -0.035], [3.1, 0.05, 0, -0.02], [3.28, 0, -0.1, -0.02, 14], [3.62, -0.045, -0.02, -0.02], [3.9, 0, 0, -0.02], [4.12, 0.03, -0.05, 0.03, 7], [4.55, 0.05, -0.02, 0], [5.15, 0.02, -0.02, 0], [5.4, 0, 0, 0]],
+  hips: [[0, 0, 0, 0], [0.02, 4, 8, 0], [0.3, 17, 6, 0], [0.88, -8, 4, 0], [1.3, 7, 20, 0], [1.75, 10, 2, 0], [2.3, 15, -20, 0], [2.86, -6, -12, 0], [3.08, -5, 8, 0], [3.28, 18, 0, 0, 14], [3.6, 2, 8, 0], [3.9, -4, 0, 0], [4.12, 11, 0, 0, 7], [4.5, 9, -12, 0], [5.1, 3, 0, 0], [5.4, 0, 0, 0]],
+  chest: [[0, 0, 0, 0], [0.04, 4, -6, 5], [0.32, 15, 6, 0], [0.86, -15, 0, 0], [1.3, 6, 10, 0], [1.75, 13, 0, 0], [2.3, 22, -12, 0], [2.86, -11, -8, 4], [3.08, -10, 8, -5], [3.28, 20, 0, 0, 14], [3.6, 0, 10, 0], [3.9, -10, 0, 0], [4.14, 34, 0, 0, 7], [4.55, 30, -10, -5], [5.1, 6, 0, 0], [5.4, 0, 0, 0]],
+  head: [[0, 0, 0, 0], [0.0, 3, 8, 6], [0.28, 20, 8, 0], [0.86, -13, 0, 0], [1.3, -2, 8, 0], [1.75, 0, 0, 0], [2.3, 2, -10, 0], [2.84, -26, -16, 5], [3.08, -28, 6, -5], [3.28, 16, 0, 0, 15], [3.58, -10, 18, 0], [3.84, -34, 0, 3], [4.16, 34, 0, 0, 7], [4.75, 24, -10, 6], [5.1, 4, 0, 0], [5.4, 0, 0, 0]],
+  L: [[0.05, 0.26, 0.05, 0.01, 0.04], [1.2, 1.4, 0, 0.08, 0.05], [3.3, 3.45, 0.01, -0.1, 0.07], [5.05, 5.25, -0.06, 0.01, 0.04]], R: [[0.6, 0.8, -0.04, 0, 0.03], [2.74, 2.96, -0.04, -0.1, 0.06], [3.44, 3.58, 0.02, 0.06, 0.06], [4.5, 4.68, 0, 0.13, 0.05], [4.7, 4.92, 0, -0.17, 0.02], [5.2, 5.38, 0.06, 0.08, 0.04]] };
+const BTUB = [[0, 0.16, 1.0, 0.26], [0.04, 0.09, 1.08, 0.33], [0.88, 0.24, 1.05, 0.24], [1.3, 0.3, 1.08, 0.22], [2.3, 0.26, 1.0, 0.3], [2.86, 0.36, 1.12, 0.2], [3.28, 0.16, 1.3, 0.34, 14], [3.6, 0.3, 1.08, 0.24], [4.1, 0.2, 0.86, 0.3, 7], [5.1, 0.22, 0.92, 0.22]];
 export function bubbles(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, D = em.dur || 5.6;
+  const r = em.c.rag, kH = em.kH, warm = em.warm, D = em.dur || 5.6;
   const wand = em.prop('wand', bubbleWand), tub = em.prop('tub', bubbleTub), flock = em.prop('bubbles', bubbleFlock), board = em.prop('board', scoreBoard);
   const scarf = em.prop('scarf', () => K.garment(em, 'whu-scarf', scarfSpec(r))), on = ramp(t, 0.05, 0.4) * (1 - ramp(t, D - 0.3, D - 0.05));
   // ---- the story: dip (0.3-0.95), up to his lips (to 1.3), blowing (1.36-2.9), watching them go up, they pop (3.3), slump
-  const dipK = bump(t, 0.55, 0.64, 0.72, 0.84), up = ramp(t, 0.9, 1.3), watch = ramp(t, 2.9, 3.25), look = bump(t, 2.85, 3.15, 3.4, 3.7), slump = ramp(t, 3.75, 4.35);
-  const sway = Math.sin(t * 2.2) * 0.05 * (1 - slump);
-  em.legsStand(0.1, 0.02 + 0.06 * slump);
-  P.pelvis.setFromAxisAngle(Z, sway * 0.4);
-  P.chest.setFromAxisAngle(X, 0.06 + 0.12 * ramp(t, 0.3, 0.55) * (1 - up) + 0.24 * slump).multiply(_q.setFromAxisAngle(Z, sway));
-  P.head.setFromAxisAngle(X, 0.3 * ramp(t, 0.3, 0.55) * (1 - up) - 0.06 * up - 0.4 * look + 0.45 * slump).multiply(_q.setFromAxisAngle(Z, -sway * 1.2 + 0.1 * look)).multiply(_q2.setFromAxisAngle(Y, -0.18 * look));
+  const dipK = bump(t, 0.5, 0.6, 0.76, 0.86), up = ramp(t, 0.9, 1.3), watch = ramp(t, 2.88, 3.14), look = bump(t, 2.85, 3.15, 3.4, 3.7), slump = ramp(t, 3.95, 4.4), stir = bump(t, 0.5, 0.58, 0.78, 0.86) * Math.sin(t * 34);
+  const pops = [0, 0.13, 0.27].reduce((a, d) => { const x = t - 3.3 - d; return a + (x > 0 && x < 0.13 ? Math.sin(Math.PI * x / 0.13) : 0); }, 0), lilt = Math.sin((t - 2.9) * 11) * bump(t, 2.9, 3.05, 3.2, 3.3), shake = Math.sin((t - 4.35) * 9.5) * bump(t, 4.35, 4.5, 4.95, 5.15), puffs = Math.sin((t - 1.36) * 15) * bump(t, 1.4, 1.55, 2.6, 2.85), swy = Math.sin(t * 3.1);
+  const G = B.body(em, t, BB, { y: -0.022 * pops + 0.004 * puffs, cf: 7 * pops + 1.6 * puffs, nf: 9 * pops + 3 * lilt, ny: 15 * shake + 1.5 * stir, cy: 5 * shake + 2 * stir, cs: 5 * lilt + 1.5 * swy, hs: -4 * lilt, x: 0.025 * lilt + 0.006 * swy, ns: 5 * lilt, hy: 2 * stir });
   // ---- where things are: his lips (his head where this frame puts it), the floor, his way
-  const hf = warm ? null : K.fk(em, 'head'), q = hf ? hf.q : r.partQuat('head', new THREE.Quaternion()), hp = hf ? hf.p : r.parts.head.body.position;
+  const hf = warm ? null : K.fk(em, 'head', G.bob), q = hf ? hf.q : r.partQuat('head', new THREE.Quaternion()), hp = hf ? hf.p : r.parts.head.body.position;
   const head = new THREE.Vector3(hp.x, hp.y, hp.z), mouth = new THREE.Vector3(0, -0.06 * kH, 0.1 * kH).applyQuaternion(q).add(head), hfwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-  const fy = floorAt(r.root.x, r.root.z), Lw = (x, y, z) => em.L(x, y, z, new THREE.Vector3()).add(_v.set(0, fy, 0));
-  const left = new THREE.Vector3(Math.cos(r.yaw), 0, -Math.sin(r.yaw)), fwd = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), upV = Y;
+  const fy = floorAt(r.root.x, r.root.z), Lw = (x, y, z) => B.on(em, G, 'chest', x, y, z, new THREE.Vector3());
+  const left = B.way(em, G, 1, 0, 0), fwd = B.way(em, G, 0, 0, 1), upV = Y;
   const M = em._bub || (em._bub = { mouth: null, res: null, ao: null }); if (!M.on && !warm) { M.on = true; em.onStop(() => { em._bub = null; }); }
   // ---- the tub, in his left hand: in front of him to dip into, then down by his side
-  const tubAt = Lw(0.07, 1.04, 0.3).lerp(Lw(0.2, 0.93, 0.16), up).lerp(Lw(0.22, 0.83, 0.1), slump);
-  if (!warm) K.reach(em, 'L', tubAt, 0.075, 1, [0.55, 1]);
+  const tb0 = B.track(t - 0.04, BTUB, 3, _bt, 10, 0.74), tubAt = Lw(tb0[0] + 0.02 * lilt, tb0[1] + 0.012 * stir - 0.03 * pops, tb0[2]);
+  if (!warm) K.reach(em, 'L', tubAt, 0.075, 1, [0.75, 1], G.bob);
   const heldT = K.hold(em, 'L', tub, 'can');
   if (heldT) K.late(em, () => { tub.updateWorldMatrix(true, false); M.mouth = tub.localToWorld(new THREE.Vector3(0, 0.1, 0)); });
   // ---- the wand, in his right: the ring down into the mix, up to just off his lips (square on to them), blowing, then down
   const tubTop = M.mouth || tubAt.clone().add(_v.set(0, 0.07, 0.02));
   const rest = Lw(-0.1, 1.16, 0.32), over = tubTop.clone().addScaledVector(upV, 0.05), inMix = tubTop.clone().addScaledVector(upV, -0.045);
-  const lips = mouth.clone().addScaledVector(hfwd, 0.072 * kH).addScaledVector(upV, -0.026 * kH + 0.006 * Math.sin(t * 2.7)), chest = Lw(-0.06, 1.2, 0.36), side = Lw(-0.2, 0.88, 0.16);
-  const ring = rest.clone().lerp(over, ramp(t, 0.28, 0.55)).lerp(inMix, dipK).lerp(lips, up).lerp(chest, watch).lerp(side, slump);
-  ring.addScaledVector(left, 0.004 * Math.sin(t * 40) * dipK);      // (stirred round in it)
+  const lips = mouth.clone().addScaledVector(hfwd, 0.072 * kH).addScaledVector(upV, -0.026 * kH + 0.006 * Math.sin(t * 2.7)), chest = Lw(-0.34 + 0.09 * lilt, 1.56 + 0.05 * Math.abs(lilt), 0.36).lerp(Lw(-0.1, 1.5, 0.4), bump(t, 3.24, 3.34, 3.5, 3.72)), side = Lw(-0.2 + 0.03 * shake, 0.84, 0.3);
+  const ring = rest.clone().lerp(over, ramp(t, 0.26, 0.5)).lerp(inMix, dipK).lerp(lips, up).lerp(chest, watch).lerp(side, slump);
+  ring.addScaledVector(left, 0.007 * stir * dipK);      // (stirred round in it)
   // (the stick's way, from his fist to the ring: down into the tub, out level on the way up, then up to the ring at his lips)
   const dDip = left.clone().multiplyScalar(0.4).addScaledVector(upV, -0.88).addScaledVector(fwd, 0.12).normalize(), dUp = upV.clone().multiplyScalar(0.9).addScaledVector(hfwd, -0.25).addScaledVector(left, 0.15).normalize();
-  const dir = dDip.clone().lerp(fwd, ramp(t, 0.84, 1.05)).normalize().lerp(dUp, ramp(t, 1.0, 1.3)).normalize();
+  const dir = dDip.clone().lerp(fwd, ramp(t, 0.84, 1.05)).normalize().lerp(dUp, ramp(t, 1.0, 1.3)).normalize().lerp(_v3.copy(fwd).multiplyScalar(0.9).addScaledVector(upV, -0.35).normalize(), slump).normalize();
   const res = M.res || _v2.set(0, 0, 0), gripAt = ring.clone().addScaledVector(dir, -(WAND.ring - WAND.grip)).sub(res);
-  if (!warm) K.reach(em, 'R', gripAt, 0.075, 1, [0.45, 1]);
+  if (!warm) K.reach(em, 'R', gripAt, 0.075, 1, [0.7 + 0.35 * up * (1 - watch), 1 - 0.3 * up * (1 - watch)], G.bob);
   const heldW = K.hold(em, 'R', wand, 'bubblewand', { aim: { at: ring.clone().addScaledVector(dir, 0.25).add(M.ao || _v3.set(0, 0, 0)), axis: '+z' } });
   if (heldW) { const want = ring.clone(); K.late(em, () => {
     wand.updateWorldMatrix(true, false);
@@ -386,7 +406,7 @@ export function bubbles(em, t) {
   flock.visible = true;
   // ---- the score comes up when they pop: flickering on, over his head
   if (!warm) { const sb = t - BUB.pop, k = sb < 0 ? 0 : sb < 0.2 ? (Math.floor(sb * 40) % 2) : 1; board.visible = k > 0 && t < D - 0.05; board.material.opacity = 1 - ramp(t, D - 0.4, D - 0.08);
-    board.position.copy(Lw(0, 2.28, 0.2)); board.position.y += 0.04 * Math.sin(t * 3); board.scale.set(1.04 * kH, 0.455 * kH, 1); }
+    board.position.copy(em.L(0, 2.28, 0.2, _v)); board.position.y += fy; board.position.y += 0.04 * Math.sin(t * 3); board.scale.set(1.04 * kH, 0.455 * kH, 1); }
   // ---- his scarf
   K.wear(em, scarf, on);
   // ---- his face: singing, lips pursed to blow, made up watching them, mouth open as they go, gutted
@@ -398,7 +418,7 @@ export function bubbles(em, t) {
   em.at(t, 2.95, 'b', () => em.say(' PRETTY BUBBLES IN THE AIR...'));
   em.at(t, BUB.pop, 'c', () => em.say('*POP POP POP*', null, 'pop')); em.at(t, BUB.pop + 0.13, 'c2', () => em.say('', null, 'pop')); em.at(t, BUB.pop + 0.27, 'c3', () => em.say('', null, 'pop'));
   em.at(t, 3.9, 'd', () => em.say('...THEY FLY SO HIGH, THEY NEARLY REACH THE SKY... THEN LOSE 3-0.', null, 'sadviolin'));
-  return { hand: { L: heldT ? undefined : 'grip', R: heldW ? undefined : 'grip' } };
+  return B.done(em, G, { hand: { L: heldT ? undefined : 'grip', R: heldW ? undefined : 'grip' }, along: NOWAY, back: NOWAY });
 }
 
 // ===================================================================== OOMPA LOOMPA
@@ -448,9 +468,21 @@ function tintHands(em, col, k) {
   if (!em._tint) { em._tint = true; em.onStop(() => { each(m => { if (m.userData.c0) { m.color.copy(m.userData.c0); m.emissive.copy(m.userData.e0); } }); em._tint = false; }); }
   each(m => { if (!m.userData.c0) { m.userData.c0 = m.color.clone(); m.userData.e0 = m.emissive.clone(); } m.color.copy(m.userData.c0).lerp(col, k * (em.w ?? 1)); m.emissive.copy(m.userData.e0).lerp(_tc.copy(col).multiplyScalar(0.18), k * (em.w ?? 1)); });
 }
+// the beats (0.95 s to a line of the song, a foot down on every half of one): out to the left and close, out to the right and close, down into both knees on each, his arms swinging across him together,
+// bent at the elbow; round on the spot in four stamps, an arm up, then the other; a kick each side; and a stop: knees together, one hand on his hip, a finger out at you, his head on one side
+const OB = 0.95, OH = OB / 2;
+const OO = { heels: 0.8,
+  go: [[0, 0, 0, 0], [0.0, -0.04, -0.03, 0], [0.24, 0.075, -0.01, 0], [0.72, 0.13, -0.01, 0], [1.19, 0.055, -0.01, 0], [1.66, 0, -0.01, 0], [2.14, 0.01, -0.01, 0], [2.6, 0, -0.01, 0], [3.1, 0.05, 0, -0.01], [3.58, -0.05, 0, -0.01], [4.02, 0, -0.05, 0], [4.24, 0.05, -0.015, 0.02], [4.75, -0.03, -0.03, 0.02], [5.1, 0, 0, 0]],
+  hips: [[0, 0, 0, 0], [0.02, 4, -8, 0], [0.24, 2, 14, 0], [0.72, 2, -12, 0], [1.19, 2, -16, 0], [1.66, 2, 10, 0], [1.98, 2, 46, 0], [2.24, 2, 0, 0], [2.46, 2, -46, 0], [2.74, 2, 0, 0], [3.1, -5, 12, 0], [3.58, -5, -12, 0], [4.02, 9, 0, 0], [4.24, 2, 12, 5], [4.75, 5, -4, -4], [5.05, 0, 0, 0]],
+  chest: [[0, 0, 0, 0], [0.24, -2, 10, 6], [0.72, -2, -10, -6], [1.19, -2, -14, -6], [1.66, -2, 10, 6], [1.98, -4, 14, -8], [2.46, -4, -14, 8], [3.1, -5, -10, 5], [3.58, -5, 10, -5], [4.02, 11, 0, 0], [4.24, -4, -10, -7], [4.75, 3, 0, 5], [5.05, 0, 0, 0]],
+  head: [[0, 0, 0, 0], [0.22, -3, -8, -12], [0.7, -3, 8, 12], [1.17, -3, 10, 12], [1.64, -3, -10, -12], [2.0, -8, 6, -9], [2.48, -8, -6, 9], [3.1, -5, 0, -12], [3.58, -5, 0, 12], [4.02, 13, 0, 0], [4.26, -5, 4, 15], [4.75, 3, 0, -14], [5.05, 0, 0, 0]],
+  L: [[0.24, 0.47, 0.17, 0, 0.09], [1.66, 1.89, -0.17, 0, 0.09], [1.98, 2.14, -0.02, 0.08, 0.08, 45], [2.24, 2.4, 0.02, -0.08, 0.08, -45], [2.5, 2.66, 0, -0.05, 0.08, -30], [2.74, 2.88, 0, 0.05, 0.07, 30]],
+  R: [[0.72, 0.95, 0.15, 0, 0.09], [1.19, 1.42, -0.15, 0, 0.09], [2.0, 2.1, 0, -0.05, 0.05, 30], [2.18, 2.32, 0, 0.05, 0.06, -30], [2.42, 2.58, 0.02, 0.08, 0.08, -45], [2.72, 2.85, -0.02, -0.08, 0.08, 45], [4.05, 4.26, 0.05, 0.03, 0.09], [4.95, 5.12, -0.05, -0.03, 0.04]] };
+const OARM = (S) => ({ a: [[0, 3, 8, 12, 0.1], [0.02, 22, 26, 82, 0.1], ...(S === 'L' ? [[1.98, 150, 26, 40, 0], [2.28, 24, 26, 84, 0.1], [4.02, 30, 14, 96, 0.2], [4.2, -22, 44, 84, 0.5, 11]] : [[2.46, 150, 26, 40, 0], [2.78, 24, 26, 84, 0.1], [4.02, 24, 14, 110, 0.2], [4.24, 82, 4, 14, 0.05, 15], [4.75, 74, 8, 40, 0.05]]), [5.02, 3, 8, 12, 0.1]],
+  b: [[0, 1, 0, 0.12], [0.05, 0.85, 0.5, 0.1], ...(S === 'L' ? [[1.98, 0.3, 0.2, -1], [2.28, 0.85, 0.5, 0.1], [4.16, 0.9, 0.15, 0.4]] : [[2.46, 0.3, 0.2, -1], [2.78, 0.85, 0.5, 0.1], [4.24, 0.6, 0.8, 0]]), [5.02, 1, 0, 0.12]], h: [[0, REST], [0.04, FIST], ...(S === 'L' ? [[1.96, SPLAY], [2.24, FIST], [4.2, SCOOP]] : [[2.44, SPLAY], [2.74, FIST], [4.16, POINT]]), [5.05, REST]] });
+const OARMS = { L: OARM('L'), R: OARM('R') };
 export function oompa(em, t, paintRag) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, D = em.dur || 5.4, B = 0.95;
-  const ph = t * Math.PI / B, step = Math.sin(ph), bounce = Math.abs(Math.sin(ph)), turn = ramp(t, 0, 0.4), on = ramp(t, 0.05, 0.45) * (1 - ramp(t, D - 0.35, D - 0.05));
+  const r = em.c.rag, kH = em.kH, warm = em.warm, D = em.dur || 5.4, turn = ramp(t, 0, 0.4), on = ramp(t, 0.05, 0.45) * (1 - ramp(t, D - 0.35, D - 0.05));
   // turning orange and the hair dyed bright green: painted onto his own model (a plain tint if there's no model)
   if (!warm && !paintRag(em, { uOrange: turn * em.w, uHair: turn * em.w })) { const mat = r.mesh && r.mesh.material; if (mat && mat.color && !em.orange) { const o = em.orange = mat.color.clone(); em.onStop(() => { mat.color.copy(o); em.orange = null; }); }
     if (mat && mat.color) mat.color.copy(em.orange).lerp(new THREE.Color(0xff7a10), 0.9 * turn * em.w); }
@@ -458,24 +490,24 @@ export function oompa(em, t, paintRag) {
   const dung = em.prop('dungarees', () => K.garment(em, 'oompa-dungarees', dungSpec(r))), pl = oompaPlan(r);
   K.wear(em, dung, on); K.under(em, 0x3b2417, pl.waist - 0.04 * kH, pl.neck + 0.02 * kH, on); tintHands(em, ORANGE, turn);
   const puff = K.puff(em, 'puff', 8); K.puffAt(puff, r.parts.chest.body.position, 0.9 * kH, t < 1 ? (t - 0.02) / 0.45 : (t - (D - 0.4)) / 0.4);
-  // side to side: step out, close, knees bobbing down on each beat; arms bent, swinging across the body together
-  const dn = bounce ** 1.5;
-  r.aim('uLegL', 0.12 + Math.max(0, step) * 0.15, -1, 0.2 * dn); r.aim('lLegL', 0.08, -1, -0.2 * dn);
-  r.aim('uLegR', -0.12 - Math.max(0, -step) * 0.15, -1, 0.2 * dn); r.aim('lLegR', -0.08, -1, -0.2 * dn);
-  for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, [0.35, -0.75, 0.35], [-0.38 * step * sx - 0.05, 0.25, 0.9]);
-  P.pelvis.setFromAxisAngle(Y, step * 0.25); P.chest.setFromAxisAngle(Z, step * 0.1).multiply(_q.setFromAxisAngle(X, 0.05 * dn)); P.head.setFromAxisAngle(Z, -step * 0.18).multiply(_q.setFromAxisAngle(X, -0.1 + 0.08 * dn));
+  // down into his knees as each foot lands, up on his toes between; his arms swinging across together, a moment behind
+  const live = ramp(t, 0.1, 0.35) * (1 - ramp(t, 4.0, 4.15)), dn = (d) => 0.5 + 0.5 * Math.cos(2 * Math.PI * (t - d) / OH), sw = (d) => Math.cos(Math.PI * (t - d) / OB) * live * (1 - 0.7 * bump(t, 1.9, 2.05, 2.75, 2.95)), bob = Math.sin((t - 4.3) * 13) * bump(t, 4.35, 4.5, 4.8, 4.95);
+  const G = B.body(em, t, OO, { y: (0.012 - 0.075 * dn(0.05)) * live + 0.008 * bob, cf: 5 * dn(0.09) * live, nf: 7 * dn(0.13) * live + 5 * bob, cy: -9 * sw(0.06), hs: 2 * sw(0) }, (F, Gb) => {
+    for (const [w, S] of [[3.1, 'R'], [3.58, 'L']]) { const x = (t - w) / 0.42; if (x > 0 && x < 1) B.swing(em, Gb, S, bump(x, 0, 0.35, 0.6, 1), 58 * Math.sin(Math.PI * Math.min(1, x * 1.05)), 22, 14, 20); } });      // (a kick each side)
+  for (const [S, sx] of [['L', 1], ['R', -1]]) B.arm(em, G, S, OARMS[S], { i: sx * 0.85 * sw(0.1), f: -10 * sx * sw(0.06), o: 7 * sx * sw(0.08), e: -8 * dn(0.1) * live + 8 * bob * (S === 'R' ? 1 : 0) });
+  if (!warm) { const h = bump(t, 4.2, 4.46, 4.86, 5.08), d = r.parts.pelvis.def; B.touch(em, G, 'L', K.onPart(em, 'pelvis', _v3.set(r.parts.uLegL.def.a.x + 0.075 * kH, r.parts.uLegL.def.a.y + 0.12 * kH, d.center.z + 0.03 * kH), G.bob, _v2), h, [1.3, 0.05], [-0.35, -0.55, 0.76], [0.9, 0.15, 0.4]); }
   K.face(em, { jaw: 0.25 + 0.9 * bump(t, 0.45, 0.5, 4.2, 4.4) * Math.abs(Math.sin(t * 7.5)), brow: 0.9, blink: 0.1 });
   const LY = [' OOMPA LOOMPA', 'DOOMPETY DOO ', 'I\'VE GOT ANOTHER', 'PUZZLE FOR YOU '];
-  LY.forEach((l, i) => em.at(t, 0.5 + i * B, 'o' + i, () => em.say(l, null, i % 2 ? 'boing' : 'pop')));
-  for (let i = 0; i < 5; i++) em.at(t, B * (i + 0.5), 'st' + i, () => em.say('', null, 'thud'));      // (his feet down on the beat)
-  return { hand: { L: 'fist', R: 'fist' }, bob: (-0.05 * bounce) * kH, spin: Math.sin(t * 1.8) * 0.5 };
+  LY.forEach((l, i) => em.at(t, 0.5 + i * OB, 'o' + i, () => em.say(l, null, i % 2 ? 'boing' : 'pop')));
+  for (let i = 0; i < 5; i++) em.at(t, OB * (i + 0.5), 'st' + i, () => em.say('', null, 'thud'));      // (his feet down on the beat)
+  return B.done(em, G);
 }
 
 // ===================================================================== ACL EXPLOSION
 // A kick, his knee goes ("UH OH"), swells up like a balloon, and BANG: his own lower leg (cut from his scan: his skin, sock
 // and shoe) flies off, tumbles and bounces across the floor, the bits fly, he hops on the other leg with the stump, and
 // goes over on his back
-const ACL = { bang: 1.25 };
+const ACL = { bang: 1.25 }, FULL = { full: true }, lerp = (a, b, k) => a + (b - a) * k, fly = (t, a, b) => (t <= a || t >= b ? 0 : 4 * (t - a) * (b - t) / ((b - a) ** 2));      // (fly: off the floor and down again under gravity)
 const LEGS = new Map(), SKINC = new Map();
 // his lower leg from his own model: every triangle wholly below the knee on his right, in the knee's frame (bind pose); its
 // cut end capped. Made once for each body, at the start of the first go (a few milliseconds)
@@ -522,16 +554,37 @@ function aclBits() {
   for (const im of [red, star]) { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(im); } g.userData.red = red; g.userData.star = star; g.visible = false; return g;
 }
 const _m4 = new THREE.Matrix4(), _s3 = new THREE.Vector3(), _e = new THREE.Euler();
+// the beats: a step up to it, his leg back, and through the kick, right up; he comes down on it and it gives: he stares at it, off it, both hands round a knee that's blowing up, shaking; BANG,
+// and he's thrown up and back, hopping on the one he's got left, his arms going round to keep him up; over on to his backside and his back, his good leg in the air; hands round the
+// stump, rolling to one side and the other, his heel digging at the floor; sat up to look at it, a point at where it's gone, back down, thumping the floor; rocks back, up on his one foot, and it's back
+const AH = [[1.27, 1.55, 0.17], [1.62, 1.8, 0.07], [1.86, 2.02, 0.06]], UPAT = 5.35;      // (each hop on his left: off, down, how high; on his way up again)
+const AC = { heels: 0.6,
+  go: [[0, 0, 0, 0], [0.0, -0.04, -0.03, -0.04], [0.16, 0.06, -0.02, 0.05], [0.42, 0.08, 0.01, 0.05], [0.66, -0.01, -0.08, 0.02, 13], [0.86, 0.085, -0.025, -0.02], [1.24, 0.1, 0, -0.06, 13], [1.6, 0.1, -0.02, -0.12], [1.84, 0.1, -0.02, -0.17]],
+  hips: [[0, 0, 0, 0], [0.02, 6, -14, 0], [0.26, -10, 16, 0, 12], [0.62, 13, 0, 5], [0.84, 7, -6, -5], [1.24, -14, 0, -6, 15], [1.6, 2, -8, -6], [1.84, -6, 10, -4], [2.0, -34, 0, 0, 9], [2.26, -74, 0, 0, 10], [3.0, -50, 0, 0, 8], [3.5, -76, 0, 0, 10], [4.35, -52, 0, 0, 8], [4.85, -76, 0, 0], [UPAT - 0.1, -84, 0, 0], [UPAT + 0.04, 10, 0, 0, 10], [UPAT + 0.42, 4, 0, -4], [UPAT + 0.72, 0, 0, 0]],
+  chest: [[0, 0, 0, 0], [0.04, 8, -16, 0], [0.28, -12, -22, -5, 12], [0.62, 18, 6, 0], [0.86, 24, -8, 0], [1.24, -24, 0, 0, 15], [1.52, 16, -12, 6], [1.8, -8, 14, -6], [2.0, 14, 0, 0], [2.24, -36, 0, 0, 11], [2.98, 22, 0, 0, 8], [3.48, -38, 0, 0, 11], [4.33, 26, 0, 0, 8], [4.85, -36, 0, 0, 11], [UPAT, 34, 0, 0, 10], [UPAT + 0.42, 0, 8, 6], [UPAT + 0.72, 0, 0, 0]],
+  head: [[0, 0, 0, 0], [0.0, 14, 6, 0], [0.3, -4, 8, 0], [0.6, 30, -8, 0], [0.86, 24, -12, 0], [1.22, -26, 0, 0, 15], [1.52, 26, -10, 0], [1.82, -8, 6, 6], [2.02, 30, 0, 0], [2.3, -20, 0, 0, 12], [2.96, 18, -10, 0], [3.5, -34, 14, 0, 12], [3.9, -26, -20, 0], [4.32, -4, -34, 0], [4.86, -34, 6, 0, 12], [UPAT, 16, 0, 0], [UPAT + 0.4, 14, -10, 0], [UPAT + 0.7, 0, 0, 0]],
+  L: [[0.04, 0.22, 0.04, 0.13, 0.05], [0.68, 0.86, 0.01, -0.13, 0.05]], R: [[0.12, 0.3, 0, -0.16, 0.05], [0.34, 0.66, -0.02, 0.18, 0]] };
+const AARM = { L: { a: [[0, 3, 8, 12, 0.1], [0.04, -20, 24, 30, 0], [0.28, 74, 40, 24, 0, 14], [0.62, 20, 50, 40, 0], [0.84, 44, 12, 40, 0.3], [1.24, 158, 36, 30, 0, 16], [1.52, 30, 86, 24, 0, 11], [1.76, 120, 60, 30, 0, 11], [2.0, 60, 60, 20, 0], [2.3, 120, 40, 60, 0.3], [5.3, 100, 20, 30, 0], [UPAT + 0.36, 50, 78, 26, 0], [UPAT + 0.66, 3, 8, 12, 0.1, 10]], b: [[0, 1, 0, 0.12], [0.3, 0.6, 0.7, 0], [0.84, 0.5, 0.4, 0.7], [1.24, 0.4, 0.2, -0.8], [1.5, 0.3, 0.9, 0], [2.3, 0.6, 0.6, 0.3], [UPAT + 0.36, 0.3, 0.9, 0], [UPAT + 0.66, 1, 0, 0.12]], h: [[0, REST], [0.3, SPLAY], [0.86, SCOOP], [1.24, SPLAY], [2.3, HOOK], [5.3, SPLAY], [UPAT + 0.6, REST]] },
+  R: { a: [[0, 3, 8, 12, 0.1], [0.08, 36, 20, 50, 0], [0.32, -40, 34, 24, 0, 14], [0.66, 26, 46, 44, 0], [0.86, 40, 10, 44, 0.3], [1.24, 146, 48, 36, 0, 16], [1.58, 60, 80, 30, 0, 11], [1.84, 24, 80, 24, 0, 11], [2.04, 70, 50, 20, 0], [2.32, 120, 40, 60, 0.3], [4.36, 112, 34, 14, 0, 12], [4.84, 120, 60, 40, 0], [5.3, 96, 26, 30, 0], [UPAT + 0.4, 66, 70, 34, 0], [UPAT + 0.68, 3, 8, 12, 0.1, 10]], b: [[0, 1, 0, 0.12], [0.3, 0.6, 0.7, 0], [0.86, 0.5, 0.4, 0.7], [1.24, 0.4, 0.2, -0.8], [1.56, 0.3, 0.9, 0], [2.3, 0.6, 0.6, 0.3], [4.36, 0.4, 0.9, 0], [UPAT + 0.4, 0.3, 0.9, 0], [UPAT + 0.68, 1, 0, 0.12]], h: [[0, REST], [0.3, SPLAY], [0.9, SCOOP], [1.24, SPLAY], [2.3, HOOK], [4.34, POINT], [4.84, SPLAY], [UPAT + 0.6, REST]] } };
+const _ae = {};
 export function acl(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, mixv = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
-  const kick = ramp(t, 0.2, 0.6) * (1 - ramp(t, 0.7, 0.9)), swell = ramp(t, 0.6, ACL.bang), off = t >= ACL.bang, down = ramp(t, 1.9, 2.4);
-  const wob = t > 0.6 && !off ? Math.sin(t * 40) * 0.08 * swell : 0, hop = off && down < 0.1 ? Math.abs(Math.sin(t * 9)) : 0;
-  // ---- the kick, the wobble, hopping on his left with the stump held up, over on his back
-  if (!off) { r.aim('uLegR', -0.08, -Math.cos(kick * 1.2), Math.sin(kick * 1.2) + wob); r.aim('lLegR', -0.06, -Math.cos(kick * 1.1), Math.sin(kick * 1.1)); }
-  else r.aim('uLegR', -0.1, -0.75 + 0.3 * down, 0.6 - 0.2 * down);
-  r.aim('uLegL', 0.08, -1, down * 0.5 + 0.12 * hop); r.aim('lLegL', 0.06, -1, down * 0.3 - 0.12 * hop);
-  for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, mixv(off ? [0.9, 0.5, 0.2] : [0.6, 0.1, 0.1], [0.15, -0.6, 0.75], down), mixv(off ? [0.6, 0.9, 0.1] : [0.6, 0.2, 0.1], [-0.3, -0.5, 0.6], down));
-  P.chest.setFromAxisAngle(X, 0.2 * down - (off && !down ? 0.15 : 0) + 0.12 * swell * (1 - (off ? 1 : 0))); P.head.setFromAxisAngle(X, 0.3 * down - (off && down < 0.5 ? 0.3 : 0) + 0.35 * swell * (off ? 0 : 1));      // (looking down at his knee as it goes, then up as it goes off)
+  const r = em.c.rag, kH = em.kH, warm = em.warm, off = t >= ACL.bang && t < em.dur - 0.26, gone = t >= ACL.bang, swell = ramp(t, 0.6, ACL.bang);
+  const fall = t < 2.02 ? 0 : t < 2.34 ? ((t - 2.02) / 0.32) ** 1.6 : 1, rise = ramp(t, UPAT - 0.04, UPAT + 0.36), low = fall * (1 - rise), hopY = AH.reduce((a, [p, q, h]) => a + h * fly(t, p, q), 0) + 0.045 * fly(t, UPAT + 0.44, UPAT + 0.6);
+  const shake = Math.sin(t * 46) * swell * (gone ? 0 : 1) * bump(t, 0.7, 1.0, 1.24, 1.26), rock = Math.sin((t - 2.5) * 5.6) * bump(t, 2.45, 2.7, 2.95, 3.1) + 0.9 * Math.sin((t - 3.55) * 6.2) * bump(t, 3.55, 3.75, 4.2, 4.35), dig = Math.sin((t - 2.45) * 9) * bump(t, 2.5, 2.7, 4.2, 4.4), bang = [3.68, 3.94, 4.2].reduce((a, w) => a + bump(t, w - 0.12, w - 0.04, w - 0.03, w + 0.05), 0), thump = bump(t, 3.5, 3.6, 4.2, 4.32);
+  const hipY = r.parts.uLegL.def.a.y / kH, A = _ae; A.y = hopY + 0.008 * shake - (hipY - 0.12) * low + 0.03 * fly(t, 2.34, 2.5) + 0.03 * low * Math.max(0, dig); A.z = -0.16 * low; A.hf = -3 * dig * low + 2 * shake; A.hy = 9 * rock; A.hs = 6 * rock; A.cy = 13 * rock; A.cs = 7 * rock; A.cf = 2.5 * shake; A.ny = 16 * rock; A.nf = 3 * shake + 5 * dig * low; A.x = 0.02 * rock;
+  const G = B.body(em, t, AC, A, (F, Gb) => {
+    // the kick: back, and through, right up
+    const k = bump(t, 0.14, 0.26, 0.6, 0.72); if (k > 0) B.swing(em, Gb, 'R', k, lerp(-26, 84, ramp(t, 0.27, 0.46)) - 30 * ramp(t, 0.5, 0.66), lerp(78, 8, ramp(t, 0.3, 0.44)), 5, 30);
+    // held up off the floor as it blows up; and what's left of it, waving about
+    const w = ramp(t, 0.78, 0.98) * (1 - ramp(t, em.dur - 0.62, em.dur - 0.3)); if (w > 0) B.swing(em, Gb, 'R', w, t < 2 ? 46 + 6 * shake + (gone ? 26 * Math.sin((t - 1.25) * 13) * (1 - fall) : 0) : lerp(46 + 74 * low + 10 * rock, 40, rise), gone ? lerp(40, 86, low) : 62 + 5 * shake, 6 + 8 * low, 20);
+    for (const [p, q, h] of AH) { const u = fly(t, p, q); F.L.up += h * kH * u; F.L.th += 0.6 * u; } F.L.z -= (0.05 * (ramp(t, 1.27, 1.55) + ramp(t, 1.62, 1.8) + ramp(t, 1.86, 2.02)) * (1 - rise)) * kH; F.L.up += 0.045 * kH * fly(t, UPAT + 0.44, UPAT + 0.6);
+    // over: his good leg flies up, comes down with its foot flat, and digs at the floor
+    if (low > 0.02) { const u = bump(t, 2.06, 2.26, 2.34, 2.62), up2 = bump(t, UPAT - 0.32, UPAT - 0.16, UPAT - 0.12, UPAT + 0.04); F.L.th = 0; F.L.z += (0.5 - 0.02 * dig) * kH * low; F.L.x += 0.03 * kH * low; F.L.up += (0.05 * Math.max(0, dig) + 0.09 * bang * 0.4) * kH * low; B.swing(em, Gb, 'L', Math.max(u, up2), 128, 50, 6, 20); } });
+  for (const S of ['L', 'R']) B.arm(em, G, S, AARM[S], { f: 6 * shake, e: 5 * shake });
+  if (!warm) { const grab = { L: Math.max(bump(t, 0.82, 1.0, 1.2, 1.26) * 0.9, bump(t, 2.3, 2.5, thump > 0 ? 3.42 : 5.1, thump > 0 ? 3.54 : 5.25) - 0), R: Math.max(bump(t, 0.86, 1.04, 1.2, 1.26) * 0.9, bump(t, 2.36, 2.56, 4.28, 4.42)) }; grab.L = Math.max(bump(t, 0.82, 1.0, 1.2, 1.26) * 0.9, bump(t, 2.3, 2.5, 3.44, 3.56), bump(t, 4.3, 4.44, 5.06, 5.2));
+    for (const [S, sx] of [['L', 1], ['R', -1]]) if (grab[S] > 0) { const d = r.parts.uLegR.def, w = gone ? 0.07 : 0.085 + 0.02 * swell; B.touch(em, G, S, K.onPart(em, 'uLegR', _v2.copy(d.a).lerp(d.b, gone ? 0.72 : 0.96).add(_v3.set(sx * w, 0, 0.035).multiplyScalar(kH)), G.bob, _v2), grab[S], [1, 0.4], [-0.5, gone ? 0.25 : -0.55, 0.65], [0.85, 0.1, 0.45]); }
+    // (thumping the floor beside him)
+    if (thump > 0) B.touch(em, G, 'L', em.L(0.42 + G.x, 0.06 + 0.3 * bang, G.z - 0.26, _v2).add(_v3.set(0, floorAt(r.root.x, r.root.z), 0)), thump, [0.9, -0.1], [0.75, -0.05, 0.5], [0, 1, 0]); }
   // ---- his lower leg gone from him (it's the one flying)
   if (!warm) { if (!r.partHide) r.partHide = {}; r.partHide.lLegR = off; if (!em._aclHide) { em._aclHide = true; em.onStop(() => { if (r.partHide) r.partHide.lLegR = false; em._aclHide = false; }); } }
   const leg = em.prop('leg', aclLeg), stump = em.prop('stump', () => { const s = legEnd(false); s.name = 'acl-stump'; return s; }), bits = em.prop('bits', aclBits), puff = K.puff(em, 'puff', 10);
@@ -545,11 +598,11 @@ export function acl(em, t) {
     const U = r.parts.uLegR, ub = U.body, uq = _q.set(ub.quaternion.x, ub.quaternion.y, ub.quaternion.z, ub.quaternion.w), kp = _v.copy(U.def.b).sub(U.def.center).applyQuaternion(uq).add(ub.position);
     const Lp = r.parts.lLegR, lb = Lp.body, lq = _q2.set(lb.quaternion.x, lb.quaternion.y, lb.quaternion.z, lb.quaternion.w), cr = leg.userData.ready ? leg.userData.mesh.geometry.userData.cap.r : 0.05 * kH;
     // the knee swelling up (shiny, tight, wobbling) till it goes
-    knee.visible = t > 0.6 && !off; if (knee.visible) { knee.position.copy(kp).add(_v2.set(0, -0.005, 0.03 * kH).applyQuaternion(lq)); knee.scale.setScalar(kH * (0.75 + 1.5 * swell + Math.sin(t * 30) * 0.06 * swell)); }
+    knee.visible = t > 0.6 && !gone; if (knee.visible) { knee.position.copy(kp).add(_v2.set(0, -0.005, 0.03 * kH).applyQuaternion(lq)); knee.scale.setScalar(kH * (0.75 + 1.5 * swell + Math.sin(t * 30) * 0.06 * swell)); }
     // the stump: the cut end on his knee, along his thigh
     stump.visible = off; if (off) { stump.position.copy(kp); stump.quaternion.copy(uq); stump.scale.setScalar(cr * 1.02); }
     // the leg: from where it was when it went, a real throw (the same steps for everyone: 120 a second from the bang)
-    const S = leg.userData; if (!off) { leg.visible = false; S.s = null; }
+    const S = leg.userData; if (!off) { leg.visible = false; if (!gone) S.s = null; }
     else { if (!S.s) { const p0 = _v2.copy(Lp.def.a).sub(Lp.def.center).applyQuaternion(lq).add(lb.position), right = new THREE.Vector3(-Math.cos(r.yaw), 0, Math.sin(r.yaw)), f = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw));
           const v = right.clone().multiplyScalar(0.95).addScaledVector(f, 0.55).add(_v3.set(0, 3.0, 0)), ax = new THREE.Vector3(0, 1, 0).cross(v).setY(0).normalize();
           S.s = { p: p0.clone(), q: lq.clone(), v, ax, w: 11, n: 0, landed: false }; bits.userData.p0 = p0.clone(); }
@@ -562,19 +615,18 @@ export function acl(em, t) {
       leg.visible = true; leg.position.copy(s.p); leg.quaternion.copy(s.q); leg.scale.setScalar(1);
       if (s.thud) { s.thud = false; em.say('', null, 'thud'); } }
     // the bits: red drops and stars thrown out of the knee, splatting on the floor
-    bits.visible = off; if (bits.visible && bits.userData.p0) { const p0 = bits.userData.p0, tau = t - ACL.bang;
+    bits.visible = gone && t < em.dur - 0.1; if (bits.visible && bits.userData.p0) { const p0 = bits.userData.p0, tau = t - ACL.bang;
       for (const [im, n, isStar] of [[bits.userData.red, 22, false], [bits.userData.star, 9, true]]) { for (let i = 0; i < n; i++) { const a = i * 2.4 + (isStar ? 1 : 0), h = 0.7 + 1.1 * rnd(i, isStar ? 5 : 6), u = 1.1 + 2.2 * rnd(i, isStar ? 7 : 8);
           const g = 9.8, y0 = p0.y - fy, th = (u + Math.sqrt(u * u + 2 * g * Math.max(0, y0))) / g, tt = Math.min(tau, th), landed = tau >= th;
           _v2.set(p0.x + Math.cos(a) * h * tt, p0.y + u * tt - 0.5 * g * tt * tt, p0.z + Math.sin(a) * h * tt); if (landed) _v2.y = fy + 0.004;
           const sc = isStar ? (tau < 0.9 ? 1 - tau / 0.9 : 0) : 1; _s3.set(sc, sc, sc); if (landed && !isStar) _s3.set(1.8, 0.16, 1.8);
           _q2.setFromEuler(_e.set(tau * 9 + i, tau * 7, 0)); im.setMatrixAt(i, _m4.compose(_v2, landed ? _q2.identity() : _q2, _s3)); }
         im.instanceMatrix.needsUpdate = true; } }
-    K.puffAt(puff, bits.userData.p0 || kp, 0.7 * kH, (t - ACL.bang) / 0.5);
+    K.puffAt(puff, t > em.dur - 0.5 ? kp : bits.userData.p0 || kp, 0.7 * kH, t > em.dur - 0.5 ? (t - em.dur + 0.32) / 0.3 : (t - ACL.bang) / 0.5);
   });
   // ---- his face: worried as it swells, screaming at the bang, then flat out
-  K.face(em, { jaw: 0.4 * swell * (off ? 0 : 1) + 2 * bump(t, ACL.bang, ACL.bang + 0.05, 1.8, 2.1) + 0.9 * down, blink: 0.4 * down, brow: (off ? 1.4 * bump(t, ACL.bang, ACL.bang + 0.05, 1.8, 2.1) : 1.2 * swell) - 0.8 * down });
+  K.face(em, { jaw: 0.4 * swell * (gone ? 0 : 1) + 2 * bump(t, ACL.bang, ACL.bang + 0.05, 1.8, 2.1) + (0.75 + 0.25 * dig) * low, blink: (0.45 + 0.3 * rock) * low, brow: (gone ? 1.4 * bump(t, ACL.bang, ACL.bang + 0.05, 1.8, 2.1) : 1.2 * swell) - 0.8 * low, sad: 0.6 * low, surprise: bump(t, ACL.bang, ACL.bang + 0.05, 1.7, 2.0) });
   em.at(t, 0.65, 'w', () => em.say('UH OH...', null, 'boing')); em.at(t, ACL.bang, 'p', () => em.say(' BANG! ', null, 'pop')); em.at(t, ACL.bang + 0.05, 'q', () => em.say('', null, 'smash'));
   em.at(t, 1.8, 'r', () => em.say('...THAT\'S NOT MEANT TO DO THAT', null, 'boing')); em.at(t, 2.8, 's', () => em.say('ACL: GONE. LEG: ALSO GONE.', null, 'sadviolin'));
-  const lie = em.lieBack(down);
-  return { hand: { L: down > 0.5 ? 'grip' : 'open', R: down > 0.5 ? 'grip' : 'open' }, bob: hop * 0.06 * kH + lie.bob, flip: lie.flip, full: true };
+  return B.done(em, G, FULL);
 }
