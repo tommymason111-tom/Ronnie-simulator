@@ -38,6 +38,7 @@ export default async function () {
         await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
         if (/^bulkoff/.test(mode)) await ev((m) => RS.newGame(m), mode);      // (the eat-off's variants are behind its card's STEP 2: straight into the ranked one)
         if (mode === 'boss') await p.waitForFunction(() => document.querySelector('#boss-hud.on') && !document.body.classList.contains('boss-cine'), null, { timeout: 120000 }).catch(() => {});
+        await p.waitForFunction(() => { const l = document.getElementById('loadscreen'); return !l || !l.getBoundingClientRect().width || getComputedStyle(l).visibility === 'hidden'; }, null, { timeout: 60000 }).catch(() => C.ok(false, `${W}x${H} ${mode}: the loading screen never went`));      // (a slow machine: its pictures were taken for the match's)
         await sleep(+(process.env.WAITS || 6000));
         // a chat line or two, so the log shows
         await ev(() => { const c = window.__fakes && window.__fakes.bots[0]; if (c) c.send({ t: 'chat', s: 'come on lads' }); });
