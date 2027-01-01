@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE ASTRO's pictures (place `cage`): assets/cage/atlas.webp (1024 x 1536: the sponsors' boards, signs, windows and doors), leaves.webp (1024 x 512, see-through
+"""THE ASTRO's pictures (place `cage`): assets/cage/atlas.webp (1024 x 1536: the sponsors' boards, signs, windows and doors), leaves.webp (1024 x 768, see-through
 round them: bunches of leaves, twigs, reeds), astro.webp (512, 1 m of astroturf from above) and turf.webp (512, real grass); those two repeat.
 Then tools/cage/build.mjs. Needs Pillow and numpy.  python3 tools/cage/atlas.py"""
 import json, math, os, random
@@ -238,7 +238,7 @@ put('farm', sign(512, 128, (22, 58, 104), farm, 0.16), 0, 1408); put('sports', s
 sheet.resize((1024, HS), Image.LANCZOS).save(os.path.join(OUT, 'atlas.webp'), quality=88, method=6)
 
 # ---------------------------------------------------------------- leaves, see-through round them: each a bunch on a card (tools/cage/place.mjs stands them about). Nearly grey: the card says what colour
-LR = {}; LW, LH = 1024, 512; leaf = Image.new('RGBA', (LW * S, LH * S), (90, 96, 80, 0))
+LR = {}; LW, LH = 1024, 768; leaf = Image.new('RGBA', (LW * S, LH * S), (90, 96, 80, 0))
 def spray(w, h, size, lumps, per, lo=34, hi=228, boughs=9):
     """a ragged end of a bush: boughs going up and out, a lump of leaves on each, dark at the back and under every lump, light where the sky gets to. Never round, or a row of them's popcorn"""
     im = Image.new('RGBA', (w * S, h * S), (70, 76, 60, 0)); d = ImageDraw.Draw(im); cx = w * S / 2; B = h * S * 0.93
@@ -253,6 +253,19 @@ def spray(w, h, size, lumps, per, lo=34, hi=228, boughs=9):
         for t, u, v in sorted(L):
             b = lo + (hi - lo) * min(1, max(0, 0.10 + 0.34 * z + 0.30 * t - 0.36 * v + random.gauss(0, 0.06))); k = random.uniform(0.6, 1.35) * size * S; a = random.uniform(0, math.pi); X, Y = (x + u * r) * w * S, (y + v * r) * h * S; ca, sa = math.cos(a), math.sin(a); tint = random.uniform(-9, 9)
             d.polygon([(X + ca * p * k - sa * e * k * 0.45, Y + sa * p * k + ca * e * k * 0.45) for p, e in ((-1, 0), (-0.3, 0.9), (0.45, 0.7), (1, 0), (0.45, -0.7), (-0.3, -0.9))], fill=(int(max(0, min(255, b * 0.96 + tint))), int(min(255, b * 1.03)), int(b * 0.84), 255))
+    return im
+def sprig(w, h, lumps=15, per=46, size=5.6):
+    """a loose end of a broad-leaved tree (a sycamore): lumps of five-pointed leaves on thin twigs, more gaps than leaf, no light side or dark side to it. A random of its own, so nothing else in here moves"""
+    q = random.Random(11); im = Image.new('RGBA', (w * S, h * S), (70, 76, 60, 0)); d = ImageDraw.Draw(im); C = []; M = w * S / 2
+    for i in range(lumps): a = i * 2.39996 + q.uniform(-0.4, 0.4); l = 0.40 * math.sqrt((i + 0.6) / lumps) * q.uniform(0.85, 1.1); C.append((M + math.cos(a) * l * w * S, M + math.sin(a) * l * h * S, q.uniform(0.055, 0.105) * w * S, q.uniform(-18, 18)))
+    for x, y, r, v in C: d.line((M + q.uniform(-20, 20), M + q.uniform(-20, 20), (M + x) / 2 + q.uniform(-16, 16), (M + y) / 2 + q.uniform(-16, 16), x, y), fill=(84, 74, 62, 255), width=S + 1)
+    L = []
+    for x, y, r, v in C:
+        for _ in range(per): a = q.uniform(0, 2 * math.pi); k = math.sqrt(q.random()) * (1.1 if q.random() < 0.8 else 1.5); L.append((q.random(), x + math.cos(a) * r * k, y + math.sin(a) * r * k, v))
+    for t, x, y, v in sorted(L):
+        b = 112 + 62 * t + v + q.gauss(0, 9); s = q.uniform(0.75, 1.25) * size * S; a0 = q.uniform(0, 2 * math.pi); sq = q.uniform(0.55, 1.0); P = []
+        for j, rr in enumerate((1.0, 0.52, 0.92, 0.48, 0.66, 0.34, 0.66, 0.48, 0.92, 0.52)): g = a0 + j / 10 * 2 * math.pi; P.append((x + math.cos(g) * rr * s, y + math.sin(g) * rr * s * sq))
+        d.polygon(P, fill=(int(min(255, b * 0.98)), int(min(255, b * 1.04)), int(b * 0.82), 255))
     return im
 def twigs(w, h):
     im = Image.new('RGBA', (w * S, h * S), (110, 98, 86, 0)); d = ImageDraw.Draw(im)
@@ -279,13 +292,13 @@ def line_(w, h):
             for ox in (-W, 0, W): d.ellipse((px + ox - q, py - q, px + ox + q, py + q), fill=(int(v), int(v), int(v * 0.88), 255))
     return im
 def lput(name, im, x, y): leaf.paste(im, (x * S, y * S)); LR[name] = [x, y, im.size[0] // S, im.size[1] // S]
-lput('leafA', spray(256, 256, 4.6, 46, 130), 0, 0); lput('leafB', spray(256, 256, 3.3, 64, 130, lo=28, hi=205), 256, 0); lput('twigs', twigs(256, 256), 512, 0); lput('reeds', reeds(256, 256), 768, 0); lput('line', line_(1024, 192), 0, 256)
+lput('leafA', spray(256, 256, 4.6, 46, 130), 0, 0); lput('leafB', spray(256, 256, 3.3, 64, 130, lo=28, hi=205), 256, 0); lput('twigs', twigs(256, 256), 512, 0); lput('reeds', reeds(256, 256), 768, 0); lput('line', line_(1024, 192), 0, 256); lput('sprig', sprig(256, 256), 0, 512)
 c = Image.new('RGBA', (32 * S, 32 * S), (150, 152, 140, 255)); lput('core', c, 0, 464)
 # (what's see-through keeps the colour of what's next to it, or its edges go pale as it gets small)
 lf = leaf.resize((LW, LH), Image.LANCZOS); a = np.asarray(lf, float); al = a[..., 3:] / 255; rgb = a[..., :3] * al; w = al.copy()
 for r in (1, 2, 4, 8, 16): f = lambda q: sum(np.roll(q, (j * r, i * r), (0, 1)) for j in (-1, 0, 1) for i in (-1, 0, 1)) / 9; m = np.clip(w * 4, 0, 1); b, bw = f(rgb), f(w); rgb = rgb * m + b * (1 - m); w = w * m + bw * (1 - m)
 rgb = np.where(w > 1e-3, rgb / np.maximum(w, 1e-3), 110); out = np.concatenate([np.clip(rgb, 0, 255), a[..., 3:]], -1).astype('uint8'); Image.fromarray(out, 'RGBA').save(os.path.join(OUT, 'leaves.webp'), quality=80, alpha_quality=80, method=6, exact=True)
-json.dump({'atlas': R, 'leaves': LR, 'high': HS}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'atlas.json'), 'w'))
+json.dump({'atlas': R, 'leaves': LR, 'high': HS, 'leafHigh': LH}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'atlas.json'), 'w'))
 
 # ---------------------------------------------------------------- the astroturf, from above: short flat fibres in their rows, mostly lying one way, black rubber and sand between them. 1 m of it, and it repeats. Grey: how light it is
 def astro_turf(N=512, K=3):
