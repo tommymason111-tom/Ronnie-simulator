@@ -44,7 +44,7 @@ export const svg = (name, cls = '') => ICONS[name] ? `<svg class="ic${cls ? ' ' 
 export function theme(mode) {
   const m = String(mode || '');
   if (/^imposter/.test(m)) return 'imp'; if (m === 'prophunt') return 'ph'; if (m === 'snd' || m === 'gungame') return 'sd'; if (/^boss/.test(m)) return 'boss'; if (m === 'fives' || m === 'salad' || m === 'trolley') return 'sweep';
-  if (/^runpub/.test(m)) return 'rp'; if (m === 'bbq') return 'bbq'; if (m === 'date') return 'dn'; if (/^bulkoff/.test(m)) return 'eat'; if (m === 'sweep') return 'sweep';
+  if (/^runpub/.test(m)) return 'rp'; if (m === 'nights') return 'imp'; if (m === 'bbq') return 'bbq'; if (m === 'date') return 'dn'; if (/^bulkoff/.test(m)) return 'eat'; if (m === 'sweep') return 'sweep';
   return 'roam';
 }
 

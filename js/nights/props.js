@@ -1,7 +1,7 @@
 // 5 NIGHTS: WHAT MOVES IN THE DEN (docs/modes/nights.md): the two roller shutters, their buttons, the fan, the telly's picture, the door lights. One mesh, made here out of plain shapes, in the folk's own format (folk.js), so it's lit as they are
 import * as THREE from 'three';
 import { DOORS, PANEL, DEN } from './plan.js';
-import { material, NB } from './folk.js';
+import { material, NB, mine } from './folk.js';
 const { PI, sin, cos } = Math, K = 2.0479375;
 export const FIX = 0, SHL = 1, SHR = 2, FAN = 3, BDL = 4, BLL = 5, BDR = 6, BLR = 7, TEL = 8, TUL = 9, TUR = 10, NECK = 11;
 const FIXED = [-1.135, 0.74, 2.72], HUB = [-1.135, 1.115, 2.66];
@@ -26,7 +26,7 @@ export class Props {
     for (let i = 0; i < 4; i++) { const g = new THREE.CircleGeometry(0.066, 16); g.scale(1, 1.02, 1); g.translate(0, 0.082, 0); g.rotateY(0.42); g.rotateZ(i * PI / 2); m.add(g, FAN, 4, 0x59664f, { at: HUB, gloss: 0.5 }); } m.add(cyl(0.022, 0.022, 0.04, 14), FAN, 4, 0x3f4a3a, { at: HUB, rot: [PI / 2, 0, 0] });
     // the telly's picture (on the desk, to the right: tools/nights/set.js)
     { const g = new THREE.PlaneGeometry(0.43, 0.345); g.rotateY(PI); g.translate(-0.035, 0.235, -0.016); g.rotateY(0.22); m.add(g, TEL, 8, 0xffffff, { at: [-1.72, 0.74, 2.85] }); }
-    this.geo = m.geo(); this.tex = words(); this.mat = material(); this.u = this.mat.uniforms; this.u.tB.value = this.tex; this.u.tA.value = this.tex; this.bo = this.u.bo.value; this.mesh = new THREE.Mesh(this.geo, this.mat); this.mesh.frustumCulled = false; this.sm = null; this.shut = [0, 0]; this.v = [0, 0]; this.spin = 0; this.n = m.I.length / 3; void NB; void DEN; this.em = this.u.em.value; this.set({}); }
+    this.geo = mine(m.geo()); this.tex = mine(words()); this.mat = material(); this.u = this.mat.uniforms; this.u.tB.value = this.tex; this.u.tA.value = this.tex; this.bo = this.u.bo.value; this.mesh = new THREE.Mesh(this.geo, this.mat); this.mesh.frustumCulled = false; this.sm = null; this.shut = [0, 0]; this.v = [0, 0]; this.spin = 0; this.n = m.I.length / 3; void NB; void DEN; this.em = this.u.em.value; this.set({}); }
   // shut: how far down each is (0 to 1); door, light: lit buttons; tubes: how bright; fan: going; telly
   set({ shut = [0, 0], door = [0, 0], light = [0, 0], tube = [0, 0], telly = 1, power = 1, dt = 0, nod = 0 }) { for (const s of [0, 1]) { this.bo[SHL + s].makeTranslation(0, (1 - shut[s]) * (DOORS[s].h + 0.02), 0); const c = power, d = this.em, B = BDL + s * 2; d[B].set(door[s] ? 0.10 : 0.95, door[s] ? 0.85 : 0.07, door[s] ? 0.16 : 0.05).multiplyScalar(c * 0.9); d[B + 1].set(0.5, 0.78, 1).multiplyScalar(c * (light[s] ? 1.5 : 0.16)); d[TUL + s].set(1, 0.92, 0.7).multiplyScalar(tube[s] * 4); } this.em[TEL].setScalar(telly * power); this.w = power > 0 ? Math.min(30, (this.w ?? 30) + dt * 12) : Math.max(0, (this.w || 0) - dt * 9); this.spin += this.w * dt; const [x, y, z] = HUB, a = this.bo[NECK].makeRotationY(nod).elements; a[12] = x - (a[0] * x + a[8] * z); a[14] = z - (a[2] * x + a[10] * z); const t = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationZ(this.spin)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z)); this.bo[FAN].multiplyMatrices(this.bo[NECK], t); return this; }
   dispose() { this.geo.dispose(); this.tex.dispose(); this.mat.dispose(); }

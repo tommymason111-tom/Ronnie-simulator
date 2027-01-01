@@ -342,6 +342,11 @@ function saladPic(g, W, H, page, device) {
   else { floor(300); car(150, 306, 1.35, 0, A, true); path('M430 178 462 226 520 196 506 256 574 262 520 296 556 346 490 330 462 380 436 330 372 350 404 298 348 270 412 256 396 200z', '#ffd45a', INK, 6); tx('CRUNCH', 462, 280, 32, '#fff'); for (const [x, y, a] of [[330, 180, 0.4], [600, 170, -0.5], [600, 340, 0.9]]) { g.save(); g.translate(x, y); g.rotate(a); path('M-16 0q16-20 32 0-16 20-32 0z', '#58a44a', INK, 4); g.restore(); } tx('BACK IN 3', 462, 100, 28); }
   g.restore();
 }
+// 5 NIGHTS (js/nights/index.js): pictures of the game itself (tools/nights/cards.mjs), as nothing drawn's half as worrying. card, door, cams, dark
+const N5 = {}; function nightsPic(g, W, H, page, again) {
+  const q = N5[page] || (N5[page] = { im: new Image(), ok: false, then: [] }); g.fillStyle = '#07080d'; g.fillRect(0, 0, W, H); if (!q.im.src) { q.im.onload = () => { q.ok = true; for (const f of q.then.splice(0)) f(); }; q.im.onerror = () => { delete N5[page]; }; q.im.src = './assets/nights/' + page + '.webp?v=' + (window.GAME_BUILD || ''); }
+  if (!q.ok) { if (again) q.then.push(again); return; } const w = q.im.naturalWidth, h = q.im.naturalHeight, s = Math.max(W / w, H / h); g.drawImage(q.im, (W - w * s) / 2, (H - h * s) / 2, w * s, h * s);
+}
 // RACE A MATE (js/trolley/index.js): three cars down an aisle, the buttons, a tight bend with a slide on, the food. Drawn here, like the rest
 function trolleyPic(g, W, H, page, device) {
   const k = Math.min(W / 640, H / 400), T = Math.PI * 2, INK = '#0a0b1f'; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.translate(W / 2 - 320 * k, H / 2 - 200 * k); g.scale(k, k); g.lineJoin = g.lineCap = 'round';
@@ -2090,6 +2095,7 @@ const PLACE_LIFE = {
     g.fillStyle = '#111'; g.font = '900 9px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`fps ${58 + Math.round(Math.sin(t * 3) * 2)}`, 8, 192);
   },
 };
+MODE_ART.nights = (g, W, H) => nightsPic(g, W, H, 'card');
 const MODE_LIFE = {};      // (the game-mode pictures move by themselves now: MODE_ART)
 // each place framed on its building and grounds (the owner: less empty sky): the picture zoomed in about the middle of its
 // bottom edge, so the pavement stays and the sky goes; people, cars and the loading screen's lit windows go with it
@@ -2189,7 +2195,7 @@ function drawPic(cv, pic, ctx) {
   else if (kind === 'gg') gunGamePic(g, W, H, arg, ctx.device);
   else if (kind === 'sd') searchDestroy(g, W, H, arg, ctx.device);
   else if (kind === 'boss') bossPic(g, W, H, arg);
-  else if (kind === 'fv') fivesPic(g, W, H, arg, ctx.device); else if (kind === 'sb') saladPic(g, W, H, arg, ctx.device); else if (kind === 'tr') trolleyPic(g, W, H, arg, ctx.device);
+  else if (kind === 'fv') fivesPic(g, W, H, arg, ctx.device); else if (kind === 'sb') saladPic(g, W, H, arg, ctx.device); else if (kind === 'tr') trolleyPic(g, W, H, arg, ctx.device); else if (kind === 'n5') nightsPic(g, W, H, arg, redraw);
   else { bg(g, W, H); const gl = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, H * 0.6); gl.addColorStop(0, 'rgba(255,212,0,0.35)'); gl.addColorStop(1, 'rgba(255,212,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); emoji(g, arg || kind, W / 2, H / 2, 120); }
   cv.dataset.v = (+cv.dataset.v || 0) + 1;      // (tells the headset panel it changed)
 }

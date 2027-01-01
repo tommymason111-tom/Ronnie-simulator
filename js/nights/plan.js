@@ -33,7 +33,7 @@ export const ATDOOR = { lewis: [1.08, 1.60, 245, 'close'], aidan: [-3.5, 3.42, 1
 // BEN'S WAY: out from behind his curtain, up along the bar and round to your left door [x, z] a second's worth at a time
 export const RUN = [[3.4, 7.6], [1.9, 5.6], [1.6, 3.4], [1.45, 1.5]];
 // the panels with the two buttons, by each door (the middle, and half across and up): the door's above, the light's below
-export const PANEL = { z: 2.24, y: 1.27, w: 0.125, h: 0.31, door: 1.41, light: 1.13, r: 0.082 };
+export const PANEL = { z: 2.29, y: 1.29, w: 0.155, h: 0.35, door: 1.45, light: 1.13, r: 0.112 };
 // each view's picture: how far it goes either side and up and down of where it points (degrees), and its size
 export const PANO = { cam: { w: 116, h: 84, px: 2048, py: 1480 }, den: { w: 214, h: 92, px: 4096, py: 1760 } };
 // how bright: all the cameras' lamps, the night sky, and the den's own (the lamp over the desk, the drinks fridge, the telly that's on; then what each door's light does)

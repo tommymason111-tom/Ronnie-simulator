@@ -26,6 +26,7 @@ const INFO = {
   boss:     { ac: '#c8323c', vs: 'THE SQUAD vs A GIANT MATE', stub: 'CO-OP', f: [['monster', 'Giant boss'], ['throw', 'Throw food'], ['coop', 'Solo or co-op']] },
   fives:    { ac: '#4fb35a', vs: 'YOUR LOT vs THEIR LOT', stub: '1-20', f: [['ball', 'Pick your five'], ['clock', '4 minutes'], ['trophy', 'The Ronnie Cup']] },
   salad:    { ac: '#e0503a', vs: 'ORANGE vs BLUE', stub: '1-10', f: [['car', 'Your own car'], ['fire', 'Boost and flip'], ['clock', '3 minutes']] },
+  nights:   { ac: '#8f7be0', vs: 'YOU vs FOUR BARMEN', stub: 'SOLO', f: [['eye', 'Watch the cameras'], ['clock', '12 till 6'], ['infinity', 'Save the electric']] },
   trolley:  { ac: '#e8b21c', vs: 'YOU vs EVERYBODY ELSE', stub: '1-20', f: [['car', 'Three laps'], ['burger', 'Food to throw'], ['trophy', 'First one home']] },
   snd:      { ac: '#e0832a', vs: 'ATTACKERS vs DEFENDERS', stub: '1-20', f: [['blaster', 'Buy guns'], ['bomb', 'Plant or defuse'], ['robot', 'Bots fill teams']] },
   gungame:  { ac: '#f0b440', vs: 'EVERYBODY vs EVERYBODY', stub: '1-20', f: [['blaster', 'Every gun there is'], ['trophy', 'A kill: the next one'], ['bat', 'Finish with the bat']] },
