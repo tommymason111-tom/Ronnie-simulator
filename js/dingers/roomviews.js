@@ -23,7 +23,7 @@ export const POSE = {
   bonnet: [0.10, -0.33, 0.35, 2.0], 'bonnet/body': [-1.55, 0.25, 0.35, 2.0], 'bonnet/engine': [-1.60, 0.33, 0.32, 2.0],
   aerial: [0.12, 2.35, 0.20, 2.3], 'aerial/body': [-1.68, -2.45, 0.24, 2.3],
   roof: [-0.30, 0.57, 0.60, 2.0], 'roof/body': [-1.13, -0.70, 0.58, 2.7],
-  inside: [0.10, 0.90, 0.46, 2.0], 'inside/inside': [0.20, 0.90, 0.50, 2.0],
+  inside: [0.30, 0.90, 0.40, 1.9], 'inside/inside': [0.30, 1.05, 0.44, 1.8],
   under: [0.10, 0.83, 0.08, 3.1], 'under/spray': [0.20, 0.80, 0.08, 2.3], 'under/engine': [-1.82, -0.78, 0.07, 2.0],
   smoke: [0.34, 1.95, 0.15, 2.4], boost: [0.10, 2.60, 0.14, 2.0], 'boost/engine': [-1.50, -2.88, 0.13, 2.3] };
 export const poseOf = (view, tab) => POSE[view + '/' + TAB[tab]] || POSE[view] || POSE.whole;

@@ -104,3 +104,9 @@ What each gives the others (made to work when the other's isn't there yet):
 > Also show me the all cars photos again
 
 - `docs/cars/` made again with everybody's cars; the Wienermobile is number 66.
+
+> I want a few more cars, for Lewis. Bat mobile, Incredibles Car, Porsche Gt911, BMW 2 Series Coupe (F22). Some cars can be a bit longer/wider/taller if needed. In these colours and styles too for the standard look (2027-01-01, with a photo of each)
+
+- Done (2027-01-01, `claude/cars`): THE BATMOBILE (`lewis5`, win 5 as Lewis), THE INCREDIBILE (`lewis6`, finish 10), THE GT3 (`lewis7`, score 15), THE 2 SERIES (`lewis8`, win 8). Numbers 67 to 70 in `docs/cars/`. All four take everything in the mod shop. They're drawn longer than the others; how they hit the ball and drive is the same.
+- The BMW follows the photo, which is the newer shape (G42), not the F22 he named.
+- Dylan has a line for each, with no voice clip yet.
