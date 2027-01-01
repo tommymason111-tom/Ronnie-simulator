@@ -16,6 +16,9 @@ export const MORE = {
   tommy2: { name: 'THE GREENGROCER', c: ['#2f7d3a', '#f2c230'], joke: 'Five a day. All of them aimed at Ronnie.', horn: 'parp', trail: 'slime', bang: 'broccoli' },
   tommy3: { name: 'THE BIRTHDAY CAKE', c: ['#f7b7cf', '#fff6e4'], joke: 'A whole day older than yours.', horn: 'jingle', trail: 'sparks', bang: 'broccoli' },
   tommy4: { name: 'THE SAFE', c: ['#5b6672', '#e0a63a'], joke: 'It\'s his. It\'s locked. You can look.', horn: 'bell', trail: 'gold', bang: 'broccoli' },
+  tommy5: { name: 'THE COUNTRYMAN', c: ['#474644', '#0d0d10'], joke: 'Goes anywhere. Mostly Tesco.', horn: 'toot', trail: 'smoke', bang: 'broccoli' },
+  tommy6: { name: 'THE BALL', c: ['#e8eaee', '#14151a'], joke: 'It\'s his ball. If he goes home, so does everyone.', horn: 'whistle', trail: 'dust', bang: 'broccoli' },
+  tommy7: { name: 'THE KOPPARBERG MOBILE', c: ['#131316', '#d9a02a'], joke: 'Best served chilled. Like his driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
   chloe2: { name: 'THE NOODLE BOWL', c: ['#d8322e', '#f6e3b0'], joke: 'Came out in the wrong order. Still finished it.', horn: 'ping', trail: 'petals', bang: 'lettuce' },
   chloe3: { name: 'THE GOOD BOY', c: ['#c98a4b', '#f6dcb8'], joke: 'Chester\'s driving. She\'s just holding on.', horn: 'squelch', trail: 'hair', bang: 'lettuce' },
   chloe4: { name: 'THE CARROT', c: ['#f47a16', '#3f9a2f'], joke: 'Good for your eyes. Look where you\'re going.', horn: 'toot', trail: 'clover', bang: 'lettuce' },
@@ -26,7 +29,7 @@ export const MORE = {
   lewis6: { name: 'THE INCREDIBILE', c: ['#0c0d10', '#4cc4ee'], joke: 'The roof\'s off. His shoulders wouldn\'t go in.', horn: 'boost', trail: 'sparks', bang: 'protein' },
   lewis7: { name: 'THE GT3', c: ['#f4f5f6', '#14151a'], joke: 'Two seats. One\'s for the protein.', horn: 'boost', trail: 'smoke', bang: 'protein' },
   lewis8: { name: 'THE 2 SERIES', c: ['#121317', '#3d8fd8'], joke: 'The indicators are still in the wrapper.', horn: 'airhorn', trail: 'smoke', bang: 'protein' },
-  harry2: { name: 'THE WHITE VAN', c: ['#eceff1', '#d81b60'], joke: 'Don\'t ask what\'s in the back. It\'s flowers.', horn: 'parp', trail: 'petals', bang: 'hearts' },
+  harry2: { name: 'THE CANDY VAN', c: ['#f3f3f1', '#ff4fa3'], joke: 'Pick \'n\' mix. He picked. He mixed. None left.', horn: 'jingle', trail: 'bubbles', bang: 'hearts' },
   harry3: { name: 'THE SWAN', c: ['#ffffff', '#ff9a1f'], joke: 'They mate for life. He\'s had it since Tuesday.', horn: 'smooch', trail: 'hearts', bang: 'hearts' },
   harry4: { name: 'THE TABLE FOR TWO', c: ['#c2182b', '#fff8f0'], joke: 'She\'s running late. Eleven days late.', horn: 'fiddle', trail: 'hearts', bang: 'hearts' },
   aidan2: { name: 'THE BAR', c: ['#5a2f16', '#1f5a3a'], joke: 'Last orders was in 2016.', horn: 'bell', trail: 'froth', bang: 'pints' },
@@ -35,6 +38,7 @@ export const MORE = {
   noah2: { name: 'THE RUGBY BALL', c: ['#a5522a', '#fff4e0'], joke: 'Built for contact. Bounces wherever it likes.', horn: 'airhorn', trail: 'dust', bang: 'bricks' },
   noah3: { name: 'THE STEAMROLLER', c: ['#3b7a4a', '#c9a227'], joke: 'You\'ve got time to move. You won\'t.', horn: 'ship', trail: 'smoke', bang: 'bricks' },
   noah4: { name: 'THE BULL', c: ['#5a2a1c', '#f0e2c8'], joke: 'Saw red. It was a post box.', horn: 'reverse', trail: 'smoke', bang: 'bricks' },
+  noah5: { name: 'THE RED DEVIL', c: ['#7c0209', '#e0a63a'], joke: 'Went to hell for a burger. Kept the car.', horn: 'airhorn', trail: 'flames', bang: 'bricks' },
   oliver2: { name: 'THE UNBOXING', c: ['#c79a63', '#8a6a3c'], joke: 'Sixteen minutes to open. Nothing in it.', horn: 'ping', trail: 'likes', bang: 'flash' },
   oliver3: { name: 'THE CAMERA', c: ['#1c1d22', '#c8ccd2'], joke: 'Always rolling. Never paid.', horn: 'ping', trail: 'sparks', bang: 'flash' },
   oliver4: { name: 'THE SECURITY BUGGY', c: ['#ffe21a', '#1a3f9e'], joke: 'Seen you on camera four. Posted it.', horn: 'reverse', trail: 'likes', bang: 'flash' },
@@ -45,15 +49,18 @@ export const MORE = {
   dylan3: { name: 'THE GRAND PIANO', c: ['#0c0c10', '#f6f2e6'], joke: 'Don\'t look back. There\'s no mirror.', horn: 'fiddle', trail: 'notes', bang: 'rubbish' },
   dylan4: { name: 'THE BUBBLE BATH', c: ['#f4f7fa', '#58b8d8'], joke: 'Not getting out till the second album.', horn: 'squelch', trail: 'bubbles', bang: 'rubbish' },
   dylan5: { name: 'DOUBLE DECKER NIBLET', c: ['#c8141c', '#f3ead2'], joke: 'You wait ages for a niblet, then it\'s a double.', horn: 'lorry', trail: 'notes', bang: 'rubbish' },
+  dylan6: { name: 'THE DINGER', c: ['#121317', '#8d9399'], joke: 'Parked it himself. Against that.', horn: 'reverse', trail: 'smoke', bang: 'rubbish' },
   connor2: { name: 'THE PARADE BUS', c: ['#c8102e', '#ffd54a'], joke: 'One cup. Every street. Twice.', horn: 'airhorn', trail: 'petals', bang: 'stout' },
   connor3: { name: 'THE BANANA', c: ['#ffd92e', '#6b4a1a'], joke: 'He didn\'t slip. It was the car.', horn: 'squelch', trail: 'slime', bang: 'stout' },
   connor4: { name: 'THE TRACTOR', c: ['#1f6fc4', '#d8322e'], joke: 'Thirty cars behind it. Lovely day.', horn: 'ship', trail: 'dust', bang: 'stout' },
+  connor5: { name: 'THE LIVERBIRD', c: ['#a00611', '#e8b040'], joke: 'Never walks alone. Never walks.', horn: 'whistle', trail: 'gold', bang: 'stout' },
   ethan2: { name: 'THE BARGAIN BUCKET', c: ['#d81f2a', '#ffffff'], joke: 'Fourteen pieces. One seat.', horn: 'burp', trail: 'flames', bang: 'fireworks' },
   ethan3: { name: 'THE CONTROLLER', c: ['#eef0f4', '#2b6be0'], joke: 'It\'s not him. It\'s the controller.', horn: 'boost', trail: 'sparks', bang: 'fireworks' },
   ethan4: { name: 'THE JET', c: ['#f6f8fb', '#5b3fa0'], joke: 'The nose comes down for landing.', horn: 'boost', trail: 'smoke', bang: 'fireworks' },
   ian2: { name: 'THE BARBECUE', c: ['#1b1c1f', '#ff6a1a'], joke: 'It\'s not burnt. It\'s healthy.', horn: 'bell', trail: 'smoke', bang: 'fish' },
   ian3: { name: 'THE BIG CATCH', c: ['#e8902a', '#fbe6b8'], joke: 'It was THIS big.', horn: 'squelch', trail: 'bubbles', bang: 'fish' },
   ian4: { name: 'THE CARAVAN', c: ['#f3efe2', '#7a5a3a'], joke: 'Doing forty. Forty behind it.', horn: 'ship', trail: 'dust', bang: 'fish' },
+  ian5: { name: 'THE RICE COOKER', c: ['#eceae4', '#8d9096'], joke: 'Says twenty minutes. Been in there since Tuesday.', horn: 'ping', trail: 'froth', bang: 'fish' },
   alfie2: { name: 'THE FOOTBALL BOOT', c: ['#1450d0', '#ffffff'], joke: 'Sunday league. Saturday\'s still on it.', horn: 'parp', trail: 'dust', bang: 'fireworks' },
   alfie3: { name: 'THE BACK PIECE', c: ['#1d7a5a', '#e0482a'], joke: 'The front half was going to be extra.', horn: 'boost', trail: 'flames', bang: 'fireworks' },
   alfie4: { name: 'THE SINGLE SEATER', c: ['#0b2f9e', '#ffffff'], joke: 'Quickest thing in the retail park.', horn: 'boost', trail: 'flames', bang: 'fireworks' },
@@ -61,9 +68,12 @@ export const MORE = {
   aidanw2: { name: 'THE TROPHY CABINET', c: ['#7a4a22', '#dff2ff'], joke: 'Plenty of room in it.', horn: 'bell', trail: 'dust', bang: 'crutches' },
   aidanw3: { name: 'THE AMBULANCE', c: ['#f6f7f2', '#2f9a4a'], joke: 'He\'s not ill. It\'s just quicker for the knee.', horn: 'reverse', trail: 'smoke', bang: 'crutches' },
   aidanw4: { name: 'THE COCKEREL', c: ['#fbfaf4', '#d8221e'], joke: 'Up first. Finishes fifth.', horn: 'riff', trail: 'petals', bang: 'crutches' },
+  aidanw5: { name: 'THE LIDL MOBILE', c: ['#1e4ea8', '#ffd400'], joke: 'Went in for milk. Came out with a kayak.', horn: 'ping', trail: 'sparks', bang: 'crutches' },
   ben2: { name: 'THE TURKEY', c: ['#6a3a1e', '#e0862a'], joke: 'Booked Turkey. Got this.', horn: 'squelch', trail: 'hair', bang: 'wigs' },
   ben3: { name: 'THE COOKER', c: ['#d7dade', '#22252a'], joke: 'Full English at sixty.', horn: 'bell', trail: 'flames', bang: 'wigs' },
   ben4: { name: 'THE MAGIC CARPET', c: ['#a51d3a', '#e6b13a'], joke: 'Two weeks all in. Hairline extra.', horn: 'fiddle', trail: 'gold', bang: 'wigs' },
+  ben5: { name: 'TURKISH AIRLINES', c: ['#f5f6f5', '#c8102e'], joke: 'One way with hair loss. Back with a head bandage.', horn: 'ping', trail: 'smoke', bang: 'wigs' },
+  ben6: { name: 'THE HAIRPORT TRANSFER', c: ['#0b8288', '#9a6236'], joke: 'Mobility scooter. Flat out at eight. Gate closes in ten.', horn: 'reverse', trail: 'hair', bang: 'wigs' },
   joe2: { name: 'THE FLOOR SCRUBBER', c: ['#ffcf1a', '#3a4048'], joke: 'Clean up, aisle four.', horn: 'reverse', trail: 'bubbles', bang: 'worms' },
   joe3: { name: 'THE TENT', c: ['#4f7a35', '#e8dcb8'], joke: 'Be prepared. He\'s brought a spoon.', horn: 'toot', trail: 'clover', bang: 'worms' },
   joe4: { name: 'THE APPLE', c: ['#c81e2a', '#6fb02c'], joke: 'The worm\'s found somewhere to live.', horn: 'squelch', trail: 'slime', bang: 'worms' },
@@ -95,7 +105,7 @@ export const developing = () => { try { return sessionStorage.getItem('rs_dev') 
 const NAME = { aidan: 'AIDAN O', aidanw: 'AIDAN W' }; export const nm = (w) => NAME[w] || w.toUpperCase();
 // (the owner, 2027-01-01: "Don't need to do unlock details for these yet I'm just deciding what cars to add": they're everybody's who's him, till somebody says how they're won)
 export const NO_CAR = new Set(['oliver6', 'oliver7', 'ronnie6']);      // (only somebody on a bike, on foot, or sat on nothing: nothing to spray or bolt anything to)
-const FREE = new Set(['ronnie5', 'ronnie6', 'ronnie7', 'ronnie8', 'oliver6', 'oliver7', 'dylan5', 'alfie5']);
+const FREE = new Set(['ronnie5', 'ronnie6', 'ronnie7', 'ronnie8', 'oliver6', 'oliver7', 'dylan5', 'alfie5', 'dylan6', 'noah5', 'connor5', 'ian5', 'tommy5', 'tommy6', 'tommy7', 'ben5', 'ben6', 'aidanw5']);
 function need(kind, id) {
   const d = data(), of = (have, n, line) => ({ have: Math.min(have, n), of: n, line, ok: have >= n }); if (kind === 'car') { if (FREE.has(id)) return of(0, 0, 'Yours'); const w = whose(id), b = d.by[w] || {}, n = which(id); return n === 2 ? of(b.m || 0, 1, `Finish a match as ${nm(w)}`) : n === 3 ? of(b.w || 0, 2, `Win 2 matches as ${nm(w)}`) : n === 4 ? of(b.g || 0, 5, `Score 5 goals as ${nm(w)}`) : n === 5 ? of(b.w || 0, 5, `Win 5 matches as ${nm(w)}`) : n === 6 ? of(b.m || 0, 10, `Finish 10 matches as ${nm(w)}`) : n === 7 ? of(b.g || 0, 15, `Score 15 goals as ${nm(w)}`) : n === 8 ? of(b.w || 0, 8, `Win 8 matches as ${nm(w)}`) : of(0, 0, 'Yours'); }
   const q = (kind === 'ball' ? BALLS : TRAILS).find(x => x.id === id); if (!q) return of(0, 1, ''); if (!q.by) return of(0, 0, 'Yours'); if (q.by === 'gof') return of((d.by[q.who] || {}).g || 0, 1, `Score a goal as ${nm(q.who)}`); return of(d.t[q.by], q.n, SAY[q.by][q.n > 1 ? 1 : 0].replace('#', q.n)); }
