@@ -78,7 +78,7 @@ export function moveParts(gun, G, st, t) {
   for (const q of ['leg_l', 'leg_r']) if (B[q]) { const o = spring(s, q, 0, q === 'leg_l' ? 74 : 66, 0.1, dt); if (fired && s.was !== st.lastShot) o.v += 2.6; B[q].rotation.x = Math.abs(o.x) * V.legs / 0.03; }      // (the folded legs rattle)
   if (B.trigblade) B.trigblade.rotation.x = V.trigblade * clamp(s.trig.x * 3, 0, 1);
   // the port's cover: shut till it's first fired or cocked, then flung open on its spring, and it bounces
-  if (fired || Math.abs(act) > 0.004) s.shut = false; if (B.cover) { const o = spring(s, 'cov', s.shut ? 1 : 0, 62, 0.28, dt); if (o.x < -0.05) { o.x = -0.05; o.v *= -0.4; } if (fired && s.was !== st.lastShot) o.v += 2.2; B.cover.rotation.z = V.cover * o.x; }
+  if (fired || Math.abs(act) > 0.004) s.shut = false; if (B.cover && V.cover) { const o = spring(s, 'cov', s.shut ? 1 : 0, 62, 0.28, dt); if (o.x < -0.05) { o.x = -0.05; o.v *= -0.4; } if (fired && s.was !== st.lastShot) o.v += 2.2; B.cover.rotation.z = V.cover * o.x; }
   if (B.latch && B.act && !V.rounds) B.latch.rotation.y = -V.latch * smooth(Math.abs(act) / 0.006) * (act > 0.001 ? 1 : 0);
   // the magazine: its catch pressed just before it drops, and pressed again by the new one going past it.
   if (B.magbutton) B.magbutton.position.x = B.magbutton.userData.rest.x + V.magbutton * (rl ? Math.max(bump(f, 0.15, 0.27), 0.5 * bump(f, 0.7, 0.77)) : 0);

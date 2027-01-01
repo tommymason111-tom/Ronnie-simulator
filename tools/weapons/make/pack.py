@@ -4,7 +4,7 @@
 import sys, os, io, gzip, json, struct; import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import common, importlib
-GUN, OUT, TIER, DST = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]; QC, QN, QM = (int(sys.argv[5]), int(sys.argv[6]), 36) if len(sys.argv) > 6 else (48, 45, 42)
+GUN, OUT, TIER, DST = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]; QC, QN, QM = (int(sys.argv[5]), int(sys.argv[6]), 30 if int(sys.argv[3]) == 0 else 36) if len(sys.argv) > 6 else (48, 45, 42)
 g = np.load(f'{OUT}/geo{TIER}.npz'); m = np.load(f'{OUT}/maps{TIER}.npz'); L = importlib.import_module(GUN + '_look'); META = common.list_of(GUN); m = dict(m); SIZE = m['col'].shape[0]
 if TIER and SIZE > 512:      # (everybody else's: worked out finer than it's kept, and averaged down, or a groove thinner than its dots comes out as specks)
     k = SIZE // 512; av = lambda a: a.reshape(512, k, 512, k, -1).mean((1, 3)).reshape((512, 512) + a.shape[2:]); m['col'] = np.round(255 * av((m['col'].astype(np.float32) / 255) ** 2.2) ** (1 / 2.2)).astype(np.uint8); SIZE = 512
@@ -54,10 +54,12 @@ for q in np.unique(Q):
             i = pc[a]; name, mat, bone = META[i][0], META[i][1], META[i][3]; k = kind[mat]; hard = k in ('steel', 'brass', 'copper', 'coated'); none = k in ('rubber', 'coated')
             runs.append([int(b - a), bones.index(bone) if part == 'body' else 0, 10 if none else 128, 255 if hard else 0, 255, DET[k] * 32, *[int(round(min(1, c) * 255)) for c in pieceCol[i]]])
         meshes.append(dict(q=int(q), part=part, nv=len(pc), nt=len(idx) // 3, np=len(dp), runs=runs)); put(idx); put(ref); [put(np.array(a)[:, k]) for a in (dp, dn, du) for k in range(len(a[0]))]; print(f'  quality {q} {part}: {len(idx) // 3} triangles, {len(pc)} corners')
-def pic(a, q): b = io.BytesIO(); Image.fromarray(a).save(b, 'AVIF', quality=q, speed=5, max_threads=1); return b.getvalue()      # (AVIF: a third smaller than WebP for the same picture, and every browser that can unzip a file by itself (DecompressionStream) shows it)
+def pic(a, q): b = io.BytesIO(); Image.fromarray(a).save(b, 'AVIF', quality=q, speed=2, max_threads=1); return b.getvalue()      # (AVIF: a third smaller than WebP for the same picture, and every browser that can unzip a file by itself (DecompressionStream) shows it)
 half = lambda a: np.asarray(Image.fromarray(a).resize((SIZE // 2, SIZE // 2), Image.BOX)); from concurrent.futures import ThreadPoolExecutor
 with ThreadPoolExecutor(4) as pool: col, slope, rest = pool.map(lambda x: pic(*x), ((m['col'], QC), (np.concatenate([m['nx'], m['ny']]), QN), (np.concatenate([half(m['rough']), half(m['ao']), half(m['metal'])]), QM)))
-parts = dict(geo=gzip.compress(bytes(blob), 9), col=col, slope=slope, rest=rest)
+try: import zopfli.gzip; zip_ = lambda b: zopfli.gzip.compress(b, numiterations=15)      # (the same kind of file, packed harder: a twentieth smaller)
+except ImportError: zip_ = lambda b: gzip.compress(b, 9)
+parts = dict(geo=zip_(bytes(blob)), col=col, slope=slope, rest=rest)
 head = dict(gun=GUN, tier=TIER, size=SIZE, perUV=1 / float(g['perM']), lo=[float(v) for v in lo], step=EXT / PQ, bones=[dict(name=b, at=[round(float(v), 5) for v in L.BONES[b].get('at', (0, 0, 0))], on=L.BONES[b].get('on')) for b in bones], meshes=meshes, mats=sorted(set(kind.values())), at={})
 o = 0
 for k, v in parts.items(): head['at'][k] = [o, len(v)]; o += len(v)

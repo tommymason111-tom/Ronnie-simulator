@@ -17,7 +17,7 @@ The limits: 45,000 / 7,000 / 900, 5 draws, about 450 KB a gun and 6 MB for all o
 
 Everything is ours, made from nothing by the scripts in `tools/weapons/make/`. Nothing was downloaded but free tools:
 
-- **Blender** as a Python module (`bpy`, GPL: the tool, not what's made with it), with numpy, scipy and Pillow. `python3 -m venv bl && bl/bin/pip install bpy numpy scipy pillow`.
+- **Blender** as a Python module (`bpy`, GPL: the tool, not what's made with it), with numpy, scipy and Pillow. `python3 -m venv bl && bl/bin/pip install bpy numpy scipy pillow zopfli`.
 
 One command makes a gun again, both files (2 minutes for a pistol, 5 for a rifle). If its near shape's been made again, its saved holds have to be too: `ONLY=<gun> node tools/hands/fpfits.mjs`.
 
