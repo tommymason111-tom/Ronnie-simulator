@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { bakedSkin, dropSkin } from './mat.js';
 
-export const BAKED = { monstor: 1, ketchup: 1, sausage: 1, beans: 1, mustard: 1, cheese: 1, brown: 1, baguette: 1, xbow: 1, gravy: 1 }, before = { on: false };      // (before.on: the old ones instead, for the makers' side by side pictures)
+export const BAKED = { monstor: 1, ketchup: 1, sausage: 1, beans: 1, mustard: 1, cheese: 1, brown: 1, baguette: 1, xbow: 1, gravy: 1, scotch: 1, rpg: 1, flamer: 1 }, before = { on: false };      // (before.on: the old ones instead, for the makers' side by side pictures)
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
 const packs = new Map(), key = (id, tier) => id + ':' + tier;
 const BENT = Uint8Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); });

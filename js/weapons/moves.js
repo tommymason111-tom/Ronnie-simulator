@@ -16,6 +16,9 @@ export const MOVES = {
   brown: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015, selector: { safe: 0.6, semi: 0, burst: -0.6, auto: -0.6 } },
   baguette: { trigger: -0.30, bolt: { back: 0.058, t: 0.09 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
   xbow: { trigger: -0.26, bow: { limb: 0.24, wheel: 3.6, claw: 0.7 }, safety: 1.0, T: 0.4 },
+  scotch: { trigger: -0.30, crane: { at: [-0.045, -0.008], mid: [0, 0.041], turn: 1.5, z: 0.053, far: 0.10 }, rounds: 4, latch: 0.005, safety: 1.0, loop: 1.15, T: 0.5 },
+  rpg: { trigger: -0.30, cock: 0.55, leaf: 1.5, safety: 0.0022, loop: 1.15, T: 0.4 },
+  flamer: { trigger: -0.30, tap: -1.45, needle: 2.0, clip: -1.15, T: 0.4 },
   gravy: { trigger: -0.30, flap: 1.9, T: 0.4 },
   mustard: { trigger: -0.34, crane: { at: [-0.009, 0.0205], mid: [0, 0.0445], turn: 1.75 }, hammer: 0.60, latch: -0.0022, rod: 0.021, T: 0.48 },
   ketchup: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015 },
@@ -44,10 +47,14 @@ export function moveParts(gun, G, st, t) {
   // a pump: the bolt goes back with it, behind the port, the spoon underneath lifts the next one as it comes home, the catch lets it go
   if (V.pumped) { const k = clamp(act / U.model.actLen, 0, 1); s.going = act > (s.acted || 0) + 1e-5 ? 1 : act < (s.acted || 0) - 1e-5 ? -1 : k > 0 ? s.going || 0 : 0; s.acted = act; B.bolt.position.z = B.bolt.userData.rest.z + act * V.pumped; B.lifter.rotation.x = V.lifter * spring(s, 'lift', k > 0.02 && s.going < 0 ? 1 : 0, 70, 0.55, dt).x; B.release.rotation.x = V.release * spring(s, 'rel', k > 0.01 ? 1 : 0, 110, 0.6, dt).x; }
   // a revolver: the hammer falls with the shot, and is thumbed back again with the cylinder turning a sixth under it; out to reload, the rod shoves the empties out, the new six go in
-  if (V.crane) { const n = s.turned || 0; if (fired && s.was !== st.lastShot) { s.turned = (n + 1) % 6; s.hot = true; } const k = s.hot ? smooth((since - 0.1) / 0.2) : 1, out = rl ? span(f, 0.02, 0.07) * (1 - span(f, 0.84, 0.9)) : 0, up = (st.mode === undefined || st.ready === false ? 0 : 1) * (1 - out), was = s.hot ? k : 1;
+  if (V.crane && V.rod) { const n = s.turned || 0; if (fired && s.was !== st.lastShot) { s.turned = (n + 1) % 6; s.hot = true; } const k = s.hot ? smooth((since - 0.1) / 0.2) : 1, out = rl ? span(f, 0.02, 0.07) * (1 - span(f, 0.84, 0.9)) : 0, up = (st.mode === undefined || st.ready === false ? 0 : 1) * (1 - out), was = s.hot ? k : 1;
     B.hammer.rotation.x = V.hammer * (fired && since < 0.1 ? 0 : spring(s, 'ham', up * k, 60, 0.62, dt).x); if (fired && since < 0.1 && s.ham) { s.ham.x = 0; s.ham.v = 0; }
     B.drum.rotation.z = ((s.turned || 0) - 1 + was) * Math.PI / 3; B.latch.position.z = B.latch.userData.rest.z + V.latch * (rl ? bump(f, 0.01, 0.14) : 0);
     const push = rl ? span(f, 0.2, 0.25) * (1 - span(f, 0.28, 0.33)) : 0, gone = rl ? f > 0.34 && f < 0.6 : false, fall = rl ? Math.max(0, f - 0.24) * rl.T : 0; B.rod.position.z = B.rod.userData.rest.z + V.rod * push; const c = B.cases; c.scale.setScalar(gone ? 0.0001 : 1); c.position.z = c.userData.rest.z + (rl && f < 0.34 ? V.rod * span(f, 0.2, 0.25) + fall * 0.5 : 0); }
+  // a grenade launcher: a quarter turn after each shot, the fired ones' noses gone from their holes; swung out to reload, the empties slide out and drop, and it's full as it swings back
+  if (V.rounds) { const n = V.rounds, got = rl ? f > 0.6 : false, gone = rl ? f > 0.34 && f < 0.6 : false; if (fired && s.was !== st.lastShot) { s.turned = (s.turned || 0) + 1; s.shots = Math.min(n, (s.shots || 0) + 1); } if (got || st.mag === n) s.shots = 0;
+    B.drum.rotation.z = spring(s, 'drum', (s.turned || 0) * Math.PI * 2 / n, 34, 0.55, dt).x; const c = B.cases, fall = rl && f < 0.34 ? Math.max(0, f - 0.22) * rl.T : 0; c.scale.setScalar(gone ? 0.0001 : 1); c.position.z = c.userData.rest.z + fall * 0.35;
+    for (let i = 0; i < n; i++) B['nose_' + i].scale.setScalar((((s.turned || 0) - 1 - i) % n + n) % n < (s.shots || 0) ? 0.0001 : 1); B.latch.position.z = B.latch.userData.rest.z - V.latch * (rl ? bump(f, 0.01, 0.14) : 0); }
   // a pistol's slide: thrown back and home by each shot, locked back on the last one until the new magazine's in and it's let go; the barrel unlocks with it, the hammer's pushed down by it
   if (V.slide && B.act) { const P = V.slide.back, z0 = B.act.userData.rest.z; if (!rl) s.lock = empty; const on = rl ? (s.lock && f < 0.872 ? 1 : clamp(act / P, 0, 1)) : Math.max(boltAt(since, T), empty ? 1 : 0), go = rl && f >= 0.872 && f < 0.96 ? Math.min(on, 1 - clamp((f - 0.872) * rl.T / 0.05, 0, 1) ** 1.8) : on; B.act.position.z = z0 + P * go;
     if (B.barrel) { const u = clamp(go * P / 0.006, 0, 1); B.barrel.position.z = B.barrel.userData.rest.z + V.barrel.back * u; B.barrel.rotation.x = V.barrel.tip * smooth(u); }
@@ -60,14 +67,19 @@ export function moveParts(gun, G, st, t) {
   // a crossbow: the string's away in a blink and the whole bow hums; hauled back to its catch at the start of the reload
   if (V.bow) { const gone = Math.max(0, since), pull = rl ? span(f, 0.06, 0.06 + 0.5 * (rl.pre || 0.3) / rl.T + 0.08) : 0, up = rl ? pull : st.mag === 0 || (fired && st.mag === undefined) ? 0 : 1, d = rl || up ? up : 1 - clamp(gone / 0.018, 0, 1) - (gone > 0.018 ? 0.10 * Math.exp(-(gone - 0.018) * 9) * Math.sin((gone - 0.018) * 120) : 0);
     bowPose(d, V.bow, (n, x, z, ry, s1) => { for (const q of ['l', 'r']) { const b = B[n + '_' + q], k = q === 'l' ? -1 : 1, r = b.userData.rest; b.position.set(r.x + x * k, r.y, r.z + z); b.rotation.y = ry * k; b.scale.set(s1, 1, s1); } }); B.claw.rotation.x = V.bow.claw * (1 - smooth((d - 0.9) / 0.1)); }
-  if (B.safety) B.safety[V.pumped ? 'position' : 'rotation'].x = (V.pumped ? B.safety.userData.rest.x : 0) + V.safety * spring(s, 'safe', st.mode === undefined || st.ready === false ? 1 : 0, 46, 0.6, dt).x;
+  // a rocket launcher: the hammer on the back of it falls with the shot and is thumbed back once the next one's in; the leaf sight up front stands up as it's brought up
+  if (V.cock) { const o = spring(s, 'ham', rl ? (f > 0.88 ? 1 : 0) : st.mag === 0 || (fired && since < 0.1) ? 0 : 1, 90, 0.6, dt); if (fired && since < 0.05) { o.x = 0; o.v = 0; } B.hammer.rotation.x = V.cock * o.x; B.leaf.rotation.x = V.leaf * spring(s, 'leaf', st.mode === undefined || st.ready === false ? 1 : 0, 26, 0.45, dt).x; }
+  // a flamethrower: the tap's open for as long as it's lit, the dial's needle shakes and falls as the bottle empties, its clips are thrown open to change it
+  if (V.tap) { const lit = fired || since < 0.16 && since >= 0, cap = G && G.mag || 60; B.tap.rotation.x = V.tap * spring(s, 'tap', lit ? 1 : 0, 42, 0.7, dt).x; const left = rl && f > 0.16 ? (f > 0.72 ? 1 : 0) : clamp((st.mag ?? cap) / cap, 0, 1);
+    B.needle.rotation.z = V.needle * (1 - 2 * spring(s, 'dial', left, 16, 0.4, dt).x) + (lit ? 0.05 * Math.sin(t * 71) : 0); B.clip.rotation.z = V.clip * spring(s, 'clip', rl && f > 0.07 && f < 0.76 ? 1 : 0, 60, 0.5, dt).x; }
+  if (B.safety) B.safety[V.pumped || V.cock ? 'position' : 'rotation'].x = (V.pumped || V.cock ? B.safety.userData.rest.x : 0) + V.safety * spring(s, 'safe', st.mode === undefined || st.ready === false ? 1 : 0, 46, 0.6, dt).x;
   if (B.paddle) B.paddle.rotation.x = V.paddle * (rl ? Math.max(bump(f, 0.15, 0.27), 0.5 * bump(f, 0.7, 0.77)) : 0);
   if (B.zoom) B.zoom.rotation.z = V.zoom * smooth(st.ads || 0);
   for (const q of ['leg_l', 'leg_r']) if (B[q]) { const o = spring(s, q, 0, q === 'leg_l' ? 74 : 66, 0.1, dt); if (fired && s.was !== st.lastShot) o.v += 2.6; B[q].rotation.x = Math.abs(o.x) * V.legs / 0.03; }      // (the folded legs rattle)
   if (B.trigblade) B.trigblade.rotation.x = V.trigblade * clamp(s.trig.x * 3, 0, 1);
   // the port's cover: shut till it's first fired or cocked, then flung open on its spring, and it bounces
   if (fired || Math.abs(act) > 0.004) s.shut = false; if (B.cover) { const o = spring(s, 'cov', s.shut ? 1 : 0, 62, 0.28, dt); if (o.x < -0.05) { o.x = -0.05; o.v *= -0.4; } if (fired && s.was !== st.lastShot) o.v += 2.2; B.cover.rotation.z = V.cover * o.x; }
-  if (B.latch) B.latch.rotation.y = -V.latch * smooth(Math.abs(act) / 0.006) * (act > 0.001 ? 1 : 0);
+  if (B.latch && B.act && !V.rounds) B.latch.rotation.y = -V.latch * smooth(Math.abs(act) / 0.006) * (act > 0.001 ? 1 : 0);
   // the magazine: its catch pressed just before it drops, and pressed again by the new one going past it.
   if (B.magbutton) B.magbutton.position.x = B.magbutton.userData.rest.x + V.magbutton * (rl ? Math.max(bump(f, 0.15, 0.27), 0.5 * bump(f, 0.7, 0.77)) : 0);
   if (B.selector) { if (!s.sel) s.sel = { x: V.selector.safe, v: 0 }; B.selector.rotation.x = spring(s, 'sel', V.selector[st.mode] ?? V.selector.auto, 46, 0.6, dt).x; }      // (off SAFE as it's brought up, then wherever you've set it)
@@ -75,6 +87,6 @@ export function moveParts(gun, G, st, t) {
   if (B.loop) { const e = gun.matrixWorld.elements, p = s.p || (s.p = [e[12], e[13], e[14], 0, 0, 0]), a = [0, -9.8, 0];
     if (dt > 0.001) for (let i = 0; i < 3; i++) { const v = clamp((e[12 + i] - p[i]) / dt, -8, 8), q = clamp((v - p[3 + i]) / dt, -24, 24); p[i] = e[12 + i]; p[3 + i] = v; a[i] -= q * 0.5; }
     const k = Math.hypot(e[4], e[5], e[6]) || 1, y = (a[0] * e[4] + a[1] * e[5] + a[2] * e[6]) / k, z = (a[0] * e[8] + a[1] * e[9] + a[2] * e[10]) / k, o = spring(s, 'loop', clamp(Math.atan2(-z, -y), -V.loop, V.loop), 15, 0.13, dt);
-    if (fired && s.was !== st.lastShot) o.v += 9; if (Math.abs(o.x) > V.loop) { o.x = Math.sign(o.x) * V.loop; o.v *= -0.35; } B.loop.rotation.x = o.x; }
+    if (fired && s.was !== st.lastShot) o.v += 9; if (Math.abs(o.x) > V.loop) { o.x = Math.sign(o.x) * V.loop; o.v *= -0.35; } B.loop.rotation.x = o.x; if (B.loop2) B.loop2.rotation.x = o.x * 0.9; }
   if (fired) s.was = st.lastShot;
 }

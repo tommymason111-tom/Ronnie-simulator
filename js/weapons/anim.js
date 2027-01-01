@@ -30,7 +30,7 @@ export function poseGun(gun, G, st, t) {
     const C = U.bones && MOVES[U.gun] && MOVES[U.gun].crane; let cx = -sw * M.actLen, cy = 0;      // (a rebuilt one hangs on an arm, and goes round its hinge)
     if (C && P.act) { const a = sw * C.turn, x = C.mid[0] - C.at[0], y = C.mid[1] - C.at[1]; P.act.rotation.z = a; cx = C.at[0] + x * Math.cos(a) - y * Math.sin(a) - C.mid[0]; cy = C.at[1] + x * Math.sin(a) + y * Math.cos(a) - C.mid[1]; }
     else if (P.act) { P.act.position.x -= sw * M.actLen; P.act.rotation.z = sw * 1.1; }
-    const ld = span(f, 0.36, 0.6), on = f > 0.34 && f < 0.66; if (P.mag) { P.mag.visible = on; P.mag.position.set(M.cylAt.x + cx - 0.12 * (1 - ld), M.cylAt.y + cy - 0.18 * (1 - ld), M.cylAt.z + (C ? 0.0194 + 0.046 * (1 - span(f, 0.5, 0.6)) : 0.06)); }
+    const ld = span(f, 0.36, 0.6), on = f > 0.34 && f < 0.66; if (P.mag) { P.mag.visible = on; P.mag.position.set(M.cylAt.x + cx - 0.12 * (1 - ld), M.cylAt.y + cy - 0.18 * (1 - ld), M.cylAt.z + (C ? (C.z ?? 0.0194) + (C.far ?? 0.046) * (1 - span(f, 0.5, 0.6)) : 0.06)); }
     out.hand = on ? [P.mag.position.x, P.mag.position.y - 0.02, P.mag.position.z + 0.03] : f > 0.1 && f < 0.9 ? [M.cylAt.x - 0.06, M.cylAt.y - 0.06, M.cylAt.z + 0.04] : null; out.on = on ? 'mag' : out.hand ? 'cyl' : 'grip';
   } else if (rl) {      // a magazine (or the gatling's box): out, a new one in, then the action worked
     out.tilt = span(f, 0, 0.14) * (1 - span(f, 0.86, 1)); out.roll = out.tilt * (rl.k === 'box' ? -0.3 : 0.6);

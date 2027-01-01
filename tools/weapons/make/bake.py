@@ -140,9 +140,9 @@ w = bpy.data.worlds.new('w'); sc.world = w
 def image(name): im = bpy.data.images.new(name, SIZE, SIZE, alpha=False, float_buffer=True, is_data=True); return im
 imN, imA = image('N'), image('A'); ML = bpy.data.materials.new('low'); ML.use_nodes = True; TN = ML.node_tree.nodes.new('ShaderNodeTexImage'); ML.node_tree.nodes.active = TN
 for o, *_ in low: o.data.materials.clear(); o.data.materials.append(ML); o.hide_render = True; o.data.polygons.foreach_set('material_index', np.zeros(len(o.data.polygons), np.int32))
-def phase(bone): return 2 if B[bone].get('alone') else 1 if apart(bone) else 0
+def phase(bone): a = B[bone].get('alone'); return 3 if a == 3 else 2 if a else 1 if apart(bone) else 0
 def seen(ph):
-    for i, o in high.items(): p = phase(G.PIECES[i][3]); o.hide_render = not ((ph == 0 and p == 0) or (ph == 1 and p < 2) or (ph == 2 and p == 2))
+    for i, o in high.items(): p = phase(G.PIECES[i][3]); o.hide_render = not ((ph == 0 and p == 0) or (ph == 1 and p < 2) or (ph == 2 and p == 2) or (ph == 3 and p == 3))      # (3: what slides out of something that's on its own itself)
 # pieces that are nowhere near each other go in one turn
 def boxof(o): c = [Vector(v) for v in o.bound_box]; return np.array([min(v[k] for v in c) for k in range(3)]) - 0.004, np.array([max(v[k] for v in c) for k in range(3)]) + 0.004
 def turns(L):
@@ -159,7 +159,7 @@ def cast(kind, im, M, spp):
     for o in high.values(): o.data.materials.clear(); o.data.materials.append(M); o.data.materials.append(M)
     for q in QS:
         ce, mr = {0: (0.0007, 0.0016), 1: (0.0030, 0.0090), 2: (0.006, 0.016)}[q]; sc.render.bake.cage_extrusion = ce; sc.render.bake.max_ray_distance = mr
-        for ph in (0, 1, 2):
+        for ph in (0, 1, 2, 3):
             L = [x for x in low if x[3] == q and phase(x[2]) == ph]
             if not L: continue
             seen(ph)

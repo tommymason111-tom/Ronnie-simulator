@@ -1,0 +1,539 @@
+{
+ "title": "ROCKET LAUNCHER: WHAT IT'S MADE OF AND WHAT MOVES",
+ "name": "ROCKET LAUNCHER",
+ "view": [
+  -70,
+  14,
+  2.25,
+  0,
+  0.07,
+  -0.28
+ ],
+ "high": 860,
+ "groups": {
+  "tube": {
+   "pieces": [
+    "tube",
+    "bore",
+    "boreend",
+    "muzzle",
+    "leafbase",
+    "leafpin"
+   ],
+   "off": [
+    0,
+    0,
+    -0.1
+   ],
+   "name": "STEEL TUBE"
+  },
+  "breech": {
+   "pieces": [
+    "breech",
+    "housing",
+    "housepins",
+    "guard",
+    "lugs"
+   ],
+   "off": [
+    0,
+    -0.0,
+    0.12
+   ],
+   "name": "BREECH AND TRIGGER BOX"
+  },
+  "wood": {
+   "pieces": [
+    "wood_f",
+    "bands",
+    "bandscrews",
+    "clampfoot"
+   ],
+   "off": [
+    0,
+    -0.14,
+    -0.05
+   ],
+   "name": "WOODEN HAND GUARD"
+  },
+  "woodr": {
+   "pieces": [
+    "wood_r"
+   ],
+   "off": [
+    0,
+    -0.14,
+    0.18
+   ],
+   "name": "REAR HAND GUARD"
+  },
+  "bell": {
+   "pieces": [
+    "bell",
+    "bellplug",
+    "bellbolts"
+   ],
+   "off": [
+    0,
+    0,
+    0.26
+   ],
+   "name": "BURNT BELL"
+  },
+  "vgrip": {
+   "pieces": [
+    "vgrip"
+   ],
+   "off": [
+    0,
+    -0.2,
+    -0.05
+   ],
+   "name": "FRONT GRIP"
+  },
+  "rail": {
+   "pieces": [
+    "railpad",
+    "rail",
+    "padbolts"
+   ],
+   "off": [
+    0,
+    0.08,
+    0.12
+   ],
+   "name": "RAIL"
+  },
+  "scope": {
+   "pieces": [
+    "prism",
+    "eyecup",
+    "cap_top",
+    "cap_side",
+    "dial",
+    "lens_front",
+    "lens_back",
+    "mount",
+    "mountnuts"
+   ],
+   "off": [
+    0,
+    0.16,
+    0.12
+   ],
+   "name": "SCOPE"
+  },
+  "grip": {
+   "pieces": [
+    "grip",
+    "gripcap"
+   ],
+   "off": [
+    0,
+    -0.1,
+    0.14
+   ],
+   "name": "GRIP"
+  }
+ },
+ "off": {
+  "hammer": [
+   0,
+   0.0,
+   0.22
+  ],
+  "safety": [
+   -0.07,
+   -0.07,
+   0.05
+  ],
+  "leaf": [
+   0,
+   0.07,
+   -0.1
+  ],
+  "trigger": [
+   0,
+   -0.08,
+   0.1
+  ],
+  "loop": [
+   0,
+   -0.1,
+   0.14
+  ],
+  "loop2": [
+   0,
+   -0.06,
+   -0.1
+  ],
+  "mag": [
+   0,
+   0.0,
+   -0.24
+  ]
+ },
+ "labels": {
+  "tube": [
+   0,
+   0.106,
+   -0.48,
+   0,
+   0.1
+  ],
+  "breech": [
+   -0.034,
+   0.09,
+   -0.08,
+   -0.06,
+   0.09
+  ],
+  "wood": [
+   -0.036,
+   0.08,
+   -0.34,
+   -0.1,
+   -0.05
+  ],
+  "woodr": [
+   -0.03,
+   0.06,
+   0.17,
+   0.06,
+   -0.08
+  ],
+  "bell": [
+   -0.03,
+   0.11,
+   0.29,
+   0,
+   0.09
+  ],
+  "vgrip": [
+   0,
+   -0.05,
+   -0.26,
+   -0.06,
+   -0.05
+  ],
+  "rail": [
+   0,
+   0.122,
+   0.06,
+   0.1,
+   0.03
+  ],
+  "scope": [
+   0,
+   0.17,
+   -0.05,
+   -0.08,
+   0.05
+  ],
+  "grip": [
+   0,
+   -0.06,
+   0.03,
+   0.06,
+   -0.05
+  ],
+  "mag": [
+   0,
+   0.12,
+   -0.72,
+   0,
+   0.08
+  ],
+  "hammer": [
+   0,
+   0.06,
+   0.055,
+   0.06,
+   -0.07
+  ],
+  "leaf": [
+   0,
+   0.13,
+   -0.52,
+   0.08,
+   0.05
+  ],
+  "trigger": [
+   0,
+   0.02,
+   -0.05,
+   -0.08,
+   -0.06
+  ]
+ },
+ "names": {
+  "mag": "THE ROCKET",
+  "hammer": "HAMMER",
+  "leaf": "LEAF SIGHT",
+  "trigger": "TRIGGER"
+ },
+ "moves": [
+  {
+   "name": "THE ROCKET",
+   "why": "out of the front, and a new one in",
+   "bone": "mag",
+   "to": [
+    0,
+    0,
+    -0.13,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.08,
+    -0.86
+   ],
+   "view": [
+    -62,
+    14,
+    0.62,
+    0,
+    0.08,
+    -0.72
+   ]
+  },
+  {
+   "name": "HAMMER",
+   "why": "falls with the shot, thumbed back after",
+   "bone": "hammer",
+   "from": [
+    0,
+    0,
+    0,
+    0.55,
+    0,
+    0
+   ],
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.064,
+    0.058
+   ],
+   "view": [
+    -62,
+    16,
+    0.17,
+    0,
+    0.056,
+    0.045
+   ]
+  },
+  {
+   "name": "TRIGGER",
+   "why": "follows your finger",
+   "bone": "trigger",
+   "to": [
+    0,
+    0,
+    0,
+    -0.3,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.0105,
+    -0.05
+   ],
+   "view": [
+    -78,
+    6,
+    0.13,
+    0,
+    0.022,
+    -0.045
+   ]
+  },
+  {
+   "name": "LEAF SIGHT",
+   "why": "stands up as it's brought up",
+   "bone": "leaf",
+   "from": [
+    0,
+    0,
+    0,
+    1.5,
+    0,
+    0
+   ],
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.134,
+    -0.52
+   ],
+   "view": [
+    -64,
+    16,
+    0.18,
+    0,
+    0.112,
+    -0.51
+   ]
+  },
+  {
+   "name": "SAFETY",
+   "why": "a button pushed through",
+   "bone": "safety",
+   "from": [
+    0.0022,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "to": [
+    -0.0022,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    -0.0175,
+    0.0445,
+    0.018
+   ],
+   "view": [
+    -40,
+    10,
+    0.11,
+    -0.01,
+    0.046,
+    0.018
+   ]
+  },
+  {
+   "name": "SLING LOOPS",
+   "why": "swing as you walk, turn and fire",
+   "bone": "loop",
+   "from": [
+    0,
+    0,
+    0,
+    0.75,
+    0,
+    0
+   ],
+   "to": [
+    0,
+    0,
+    0,
+    -0.75,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.021,
+    0.167
+   ],
+   "view": [
+    -66,
+    4,
+    0.17,
+    0,
+    0.045,
+    0.167
+   ]
+  }
+ ],
+ "turn": [
+  [
+   -90,
+   4,
+   1.45,
+   0,
+   0.06,
+   -0.28
+  ],
+  [
+   -150,
+   10,
+   0.42,
+   0,
+   0.08,
+   -0.74
+  ],
+  [
+   -115,
+   14,
+   0.4,
+   0,
+   0.09,
+   -0.52
+  ],
+  [
+   -60,
+   14,
+   0.4,
+   0,
+   0.07,
+   -0.26
+  ],
+  [
+   -75,
+   12,
+   0.34,
+   0,
+   0.08,
+   0.0
+  ],
+  [
+   -28,
+   20,
+   0.4,
+   0,
+   0.08,
+   0.24
+  ],
+  [
+   45,
+   16,
+   0.4,
+   0,
+   0.08,
+   0.05
+  ],
+  [
+   80,
+   8,
+   0.5,
+   0,
+   0.07,
+   -0.3
+  ],
+  [
+   90,
+   4,
+   1.45,
+   0,
+   0.06,
+   -0.28
+  ]
+ ]
+}
