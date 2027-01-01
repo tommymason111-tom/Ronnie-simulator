@@ -31,6 +31,7 @@ function drop() { asked++; const o = out; out = null; if (o) letGo(o); }
 const letGo = (o) => { o.dispose(); if (o.near) o.near.dispose(); o.near = null; };
 const ss = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
 // has this phone had the whole of it, this time out? (the next match gets the short one)
+export const ground = () => out;      // (everything that's outside, for the test)
 export const short = () => !!seen || ss(KEY) === '1';
 export function open(F) {
   if (off() || !F.view || !F.view.cam || !F.match) { drop(); return null; }      // (rs_fvopen: the tests of the match itself go straight to it)

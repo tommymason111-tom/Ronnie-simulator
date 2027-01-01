@@ -11,7 +11,7 @@ export const END = 14;      // (how long after the camera's there they still hav
 export const SLOW = { doors: 0, gate: 0, centre: 3.5, cafe: 10.5, huts: 13.5, skate: 15.5 };
 export const N = 36;      // x y z yaw | size, who, left foot's tip, right's | hips: across, up, ahead; clothes | left hand x y z, elbow out | right hand | lean, twist, head round, head down | left foot x y z, turned | right foot | in their left hand, right hand, knees out, -
 export const M = 12;      // x y z yaw | wheels round, steered, open, leant over | nose up, legs (the dog's), 0, 0
-export const THINGS = ['in', 'boot', 'doors', 'board', 'bmx', 'bike', 'dog', 'c1', 'c2', 'c3', 'cyc', 'deck2', 'deck3', 'slide'];
+export const THINGS = ['in', 'boot', 'doors', 'board', 'bmx', 'bike', 'dog', 'c1', 'c2', 'c3', 'cyc', 'deck2', 'deck3', 'slide', 'scoot'];
 
 // ---------------------------------------------------------------- where things are. (If the ground moves one of these, move it here and everybody at it goes too)
 // a place with its own way of pointing: a along it, b out from it
@@ -20,7 +20,7 @@ export const CAFE = frame(81.4, 58.7, -0.774, 0.633, 0.633, 0.774);      // (the
 const HATCH = 4.9;      // (how far along it the hatch is)
 export const HUT1 = frame(54.0, 70.0, 0.935, -0.354, 0.354, 0.935), HUT2 = frame(60.8, 67.6, 0.779, -0.627, 0.627, 0.779);      // (the open side's +b, the bench along the back)
 export const BAYS = { b: 16.3, in: 10.9, boot: -1.6, doors: 2.3 };      // (where ours stand at the front of the car park, in the cafe's measure)
-export const AWAY = [[0.5, 21.1], [9.1, 21.3], [10.9, 16.2], [5, 16.3], [-0.5, 16.2], [-0.6, 14.1]].map(q => CAFE(...q)).concat(AWAY2);      // (the cars the ground has there, out of the way while the opening's on)
+export const AWAY = [[0.5, 21.1], [9.1, 21.3], [10.9, 16.2], [5, 16.3], [-0.5, 16.2], [-0.6, 14.1]].map(q => CAFE(...q)).concat(AWAY2);      // (the plan's parked cars that stood where ours go: tools/cage/build.mjs leaves those bays empty, so there's no car there and no shadow of one)
 export const RAMP = 0.91, CONES = [[73.52, 1.52], [76.78, 5.47], [80.05, 9.41], [83.31, 13.36]];      // (how high the ramp nearest the path is; the row of cones on the pad nearest it: the ground's own, cage.spots)
 const P2 = [[78.6, 78.3], [73.6, 73.5], [56.7, 57.4], [48.4, 48.6], [42, 48.9], [35.6, 50.8], [32.6, 50.6]], P1 = [[98.4, 37.1], [89.1, 36.5], [69.2, 40.2], [48.3, 46.6]];
 // a line alongside a path: from s metres along it, for len, `off` over to the left of it

@@ -23,7 +23,7 @@ import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
-const MADE = '6bb3f7326b';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '6cb1503b54';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -135,7 +135,7 @@ const SH = {
   nets: NET, fans: FAN,
 
   // THE LAND: flat shapes laid on each other, last on top, each soft or hard at its edge (tools/cage/heap.mjs LAND has the same numbers)
-  ground: [`uniform vec3 uAway[20]; attribute vec2 aU; attribute vec4 aC, aM; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM.x; if (aM.x > 11.5 && aM.x < 12.5 && uAway[0].x < 9e3) for (int i = 0; i < 20; i++) { vec2 d = w.xz - uAway[i].xy; float s = sin(uAway[i].z), c = cos(uAway[i].z); if (abs(d.x * c - d.y * s) < 1.62 && abs(d.x * s + d.y * c) < 2.8) vC.a = 0.0; }      // (a parked car that's been put away takes its shadow with it: js/levels/outfolk.js park)
+  ground: [`attribute vec2 aU; attribute vec4 aC, aM; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM.x;
     gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + NOISE + SUNNY + GLINT + `uniform sampler2D uTurf, uGL; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM;
   float seam(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
@@ -231,7 +231,7 @@ export async function buildCage(scene) {
   let [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
   await breath();
-  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uStr: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uAway: { value: Array.from({ length: 20 }, () => new THREE.Vector3(1e4, 0, 0)) }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
+  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uStr: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
     uTow: { value: head.tow.map(t => new THREE.Vector3(...t)) }, uMen: { value: Array.from({ length: MEN + 1 }, () => new THREE.Vector4()) }, uAtlas: { value: null }, uLeaf: { value: null }, uAstro: { value: null }, uTurf: { value: null }, uLA: { value: null }, uLB: { value: null }, uGL: { value: null }, uUp: { value: new THREE.Vector4(0, 0, 0, L + 4) }, uBall: V3(), uC0: { value: new THREE.Vector3(0.9, 0.35, 0.03) }, uC1: { value: new THREE.Vector3(0.1, 0.5, 0.9) }, uDots: { value: null } };
   const map = (im, wrap, an = 4) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = an; t.needsUpdate = true; return t; };
   ['uAtlas', 'uLeaf', 'uAstro', 'uTurf'].forEach((k, i) => { U[k].value = map(pics[i], i < 2 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping, i === 2 ? 8 : 4); });

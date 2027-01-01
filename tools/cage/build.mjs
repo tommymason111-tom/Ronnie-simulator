@@ -5,7 +5,7 @@
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath } from 'url';
 import { Beams, hemi, frame, sub, add, dot, norm, len, hex } from './shapes.mjs';
 import { Heap, Land } from './heap.mjs'; import { astro, MASTS } from './astro.mjs'; import { land, trees, skatepark, pad, house, centre, yard, cars, posts } from './place.mjs'; import { outside, doors, closeBy } from './outside.mjs'; import { motor, NAMES, KINDS } from './motor.mjs'; import { farOff } from './far.mjs'; import { car, SORT } from './car.mjs'; import { P } from './plan.mjs';
-import { PITCH } from '../../js/fives/sim.js'; import { spawnSync } from 'child_process';
+import { PITCH } from '../../js/fives/sim.js'; import { AWAY } from '../../js/levels/outplay.js'; import { spawnSync } from 'child_process';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..'), A = JSON.parse(fs.readFileSync(HERE + '/atlas.json', 'utf8')), { PI, sin, cos, abs, min, max, round, sqrt, pow, exp, floor, hypot } = Math, t0 = Date.now(), QUICK = !!process.env.QUICK, sec = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
 const { W, L, GW, GH, BOARD: B } = PITCH; 
 // where the sun can be (js/levels/cage.js MOOD says which of the two a sky has, if it has one): low in the west, over the skatepark and past the corner of the sports centre; or high to the south
@@ -15,7 +15,7 @@ export const LOW = norm([0.87, 0.235, 0.43]), HIGH = norm([0.5, 0.95, -0.44]);
 const pic = A.atlas, lot = { world: new Heap(pic), skate: new Heap(pic), centre: new Heap(pic), yard: new Heap(pic), gate: new Heap(pic) }, mesh = new Heap(pic), east = new Heap(A.leaves), west = new Heap(A.leaves);
 const a = astro({ w: lot.world, hung: lot.gate, mesh, W, L, GW, GH, B }), g = new Land(), { turf } = land(g, { rail: a.rail, zs: a.zs, F: P.fence });
 const sk = skatepark({ w: lot.skate, mesh, fan: a.fan }), pd = pad({ w: lot.skate, mesh }); house({ w: lot.skate }); centre({ w: lot.centre }); const yd = yard({ w: lot.yard, mesh }); trees({ east, west, w: lot.yard });
-const CARS = cars(), { far, glow, bulb } = farOff({ A }), LAMPPOSTS = posts({ w: lot.yard, bulb });
+const CARS = cars().filter(c => !AWAY.some(a => hypot(a[0] - c[0], a[1] - c[1]) < 0.6)), { far, glow, bulb } = farOff({ A }), LAMPPOSTS = posts({ w: lot.yard, bulb });
 for (const [x, y, z, s] of [[yd.hatch[0], 1.75, yd.hatch[1], 2.3], [84, 1.8, 57, 2.4], [88, 1.8, 54.2, 2], [150, 2, 96, 7]]) bulb([x, y, z], s, 0xb86a30, 9);      // (the cafe's hatch and windows, and the way in to the centre: a glow round them after dark)
 MASTS.forEach(([x, y, z], i) => { const t = Math.atan2(-x, -z * 0.7); for (const u of [-1.2, -0.4, 0.4, 1.2]) bulb([x + cos(t) * u + sin(t) * 0.25, y + 0.05, z - sin(t) * u + cos(t) * 0.25], 1.5, 0xe6efff, 1 + i); bulb([x, y, z], 8, 0x2c3444, 1 + i); });
 for (const [p, s, c, k] of a.bulbs) bulb(p, s, c, k);

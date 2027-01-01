@@ -209,6 +209,7 @@ export function points(rag) {
 }
 
 const FIN = { L: 'lArmL', R: 'lArmR' };
+const EASE5 = [0.1, 0.12, 0.24, 0.34, 0.42];      // (how much further than the curl asked for each finger goes at rest: the thumb first)
 export class Body {
   constructor(p, slot) {
     this.p = p; this.c = p.c; this.slot = slot; const r = this.r = p.c.rag; this.kH = r.height / 1.68;
@@ -325,7 +326,7 @@ export class Body {
     if (this.sv.w > 0 && lib()) this.gather(name, m); if (this.nd.w > 0 && name === 'header') this.meetHead(); this.feetGo(dt, feet, name); if (CL && CL.hand) this.prop(CL.hand, name.endsWith('~'), this.ct); this.hit.at += dt;
     if (this.emoting) { this.p.emote.update(dt, false); } if (this.sat) this.binned(dt); else if (this.off && this.gm && !m.fetch) this.nod(0.42);
     if (m.stun > 0) this.stunned(dt, m, ctx); else this.stunMax = 0;
-    if (this.before) this.before(this, m, ctx);
+    if (this.before) this.before(this, m, ctx); this.atEase();
     // (Tommy's own easing, js/tommyanim.js, holds his top half back from a sudden turn: in a roll it's left behind his hips, his arm 15 cm in the grass. Not while he's rolling, or his hand's to be on his shin: what he's posed as now is what it takes him to have been)
     const E2 = r.anim2 && name && (CL.free || feet || name.startsWith('fallR')) ? r._a2 : null; if (E2 && E2.raw) for (const n in E2.raw) { E2.raw[n].copy(r.pose[n]); if (E2.vel[n]) E2.vel[n].identity(); E2.t[n] = 1; } r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
     if (dt > 0) { this.bv = (r.bob - (this.lb || 0)) / dt; this.lb = r.bob; } const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
@@ -393,6 +394,11 @@ export class Body {
   toward(S, x, y, z, w) { const r = this.r, p = this.palmAt(S), s = sin(r.yaw), c = cos(r.yaw), dx = p.x - r.root.x, dz = p.z - r.root.z, px = dx * c - dz * s, pz = dx * s + dz * c, py = p.y; this.reach(S, px + (x - px) * w, py + (y - py) * w, pz + (z - pz) * w, ramp(w, 0, 0.25), 0.6); }
   toes(l, r) { const f = this.r.footPose; if (!f) return; if (f.lLegL) f.lLegL.q.setFromAxisAngle(X, l); if (f.lLegR) f.lLegR.q.setFromAxisAngle(X, r); }
   curl(c) { const h = this.r.handPose; if (h) for (const S of ['lArmL', 'lArmR']) if (h[S]) { h[S].curl += (c - h[S].curl) * 0.3; h[S].mid = h[S].curl; if (!(this.r.holds && this.r.holds[S])) h[S].q.slerp(_q.identity(), 0.25); } }
+  // a hand nobody's using hangs as a real one does: every finger bent a little further than the one before it, so they lie together, the thumb in by the first. One curl for the lot left them stuck
+  // out straight with gaps between. Opened on purpose (a keeper's, under 0.12) or shut in a run, it's as it was told; a thing held or an emote has the hand to itself
+  atEase() {
+    const h = this.r.handPose; if (!h) return; for (const S of ['lArmL', 'lArmR']) { const p = h[S]; if (!p) continue; const F = p.ease5 || (p.ease5 = new Float32Array(5)); if (this.emoting || (this.r.holds && this.r.holds[S])) { if (p.fc === F) p.fc = null; continue; }
+      const c = p.curl, k = sm((c - 0.12) / 0.16) * (1 - clamp(c, 0, 1)); for (let d = 0; d < 5; d++) F[d] = c + EASE5[d] * k; p.fc = F; } }
   // how they were last drawn, to come out of
   snap() { this.tr.was = this.tr.on; const P = this.r.pose, f = this.r.footPose; for (let j = 0; j < NP; j++) P[PARTS[j]].toArray(this.from, j * 4); this.from[NP * 4] = f && f.lLegL ? 2 * atan2(f.lLegL.q.x, f.lLegL.q.w) : 0; this.from[NP * 4 + 1] = f && f.lLegR ? 2 * atan2(f.lLegR.q.x, f.lLegR.q.w) : 0; this.fbob = this.r.bob; this.fsw = this.r.swayX || 0; this.fsh = this.r.shiftZ || 0; if (this.clip || lib()) { this.r.computeFK(this.fk); for (let i = 0; i < 2; i++) this.ankle(i, this.tr.f[i]); } }
   // the ball about to be met (the match says when and where: docs/kickabout.md, the contract), and how low they're to be
@@ -589,7 +595,7 @@ export class Body {
   binned(dt) { const u = (this.t * 0.31) % 1, k = bell(u, 0.05, 0.2, 0.42, 0.56), h = this.r.height; this.binT = (this.binT || 0) + dt; const y = this.r.parts.pelvis.body.position.y; this.reach('R', -0.13 * this.kH, y + 0.2 * this.kH, 0.3 * this.kH, 1 - k * 0.999, 0.5); this.mouth('R', k, 0.5 + 0.5 * sin(this.t * 24) * (k > 0.95 ? 1 : 0)); this.nod(0.12 * (1 - k) + 0.03 * sin(this.t * 9) * (u > 0.5 && u < 0.95 ? 1 : 0), 0.35 * sin(this.t * 0.4)); }
   // how high the top of their head is, as drawn (a name to go over it)
   get headY() { const r = this.r, h = r.parts.head.body.position.y + 0.13 * this.kH; return h > 0 && h < 4 ? h : r.height; }
-  dispose() { this.before = null; this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); this.c.gait = r.legIK = this.g0; this.g0.reset = this.g0.hard = true; }
+  dispose() { const h = this.r.handPose; if (h) for (const n in h) if (h[n].ease5 && h[n].fc === h[n].ease5) h[n].fc = null; this.before = null; this.still(); this.c.crouchK = 0; const r = this.r; if (r.moveVel) r.moveVel.set(0, 0, 0); this.after = null; this.poses.clear(); this.c.gait = r.legIK = this.g0; this.g0.reset = this.g0.hard = true; }
 }
 // which stumbles, by where he came in from (behind, the side, in front), or hardly moving; and how they get up from each way of going down
 const STUMBLES = ['stTrip', 'stSpin', 'stHop', 'stWide', 'stReel'], BACK = ['stTrip', 'stWide', 'stSpin', 'stHop'], SIDE = ['stSpin', 'stTrip', 'stReel', 'stWide'], FRONT = ['stHop', 'stTrip', 'stWide', 'stSpin'], SLOW = ['stReel', 'stHop', 'stWide', 'stSpin'];

@@ -4,6 +4,7 @@
 import { rnd, reseed, norm } from './shapes.mjs';
 import { cut, curve } from './heap.mjs';
 import { P, RAMPS, CARS, TREES, TURN, U, V, px, on, mid, far, lerp, swell } from './plan.mjs';
+import { DOORWALK } from '../../js/levels/arrive.js';
 const { PI, sin, cos, abs, min, max, round, atan2, sqrt, floor, hypot } = Math, R = (a, b) => a + (b - a) * rnd();
 // the walls of a building: each side [a, b] so you're outside it looking at it, a on your left
 export const sides = (q) => { let A = 0; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; A += a[0] * b[1] - b[0] * a[1]; }); return q.map((a, i) => { const b = q[(i + 1) % q.length]; return A > 0 ? [b, a] : [a, b]; }); };
@@ -38,6 +39,8 @@ export function land(g, { rail, zs, F }) {
   // the bays' white lines, most of them worn: one down each side of where the cars are
   { const done = []; for (const [x, z, ry] of CARS.map(c => [c.x, c.z, c.ry])) for (const m of [-1, 1]) { const u = [cos(ry), -sin(ry)], v = [sin(ry), cos(ry)], p = [x + u[0] * 1.24 * m, z + u[1] * 1.24 * m]; if (done.some(q => far(p, q) < 1.0)) continue; done.push(p); g.path([[p[0] - v[0] * 2.4, p[1] - v[1] * 2.4], [p[0] + v[0] * 2.4, p[1] + v[1] * 2.4]], 0.1, 'paint', 0xd8d6d0, { soft: 0.05, a: R(0.35, 0.8) }); } }
   const RD = P.road; g.lay([[-40, 303], RD[0], RD[1], RD[2], RD[3], RD[4], [420, -64], [430, -50], RD[5], [194, 117], [148, 153], [113, 184], RD[6], [-34, 311]], 'road', 0x66686d, { soft: 0.25, way: TURN }); g.lay(P.junction, 'road', 0x74767a, { soft: 0.4, way: TURN, mid: P.junction[0] });
+  // (on foot from the pavement by the sign up to the sports centre's doors, over the grass: js/levels/arrive.js has people on it)
+  g.path(DOORWALK, 1.9, 'paving', 0xb3b0ac, { soft: 0.15 });
   g.path([[40, 226], [100, 168.5], [128, 141.5]], 2.2, 'paving', 0xb9b6b4, { soft: 0.2 }); g.path([[146, 133], [184, 101.5], [250, 52.5], [330, 0]], 2.2, 'paving', 0xb9b6b4, { soft: 0.2 }); g.path([[-36, 314], [53, 239.5], [116, 185.5], [150, 155.5], [196, 119.5], [264, 66], [430, -44]], 2.4, 'paving', 0xaeaba6, { soft: 0.2 });
   // the paths between things; the yard; the bed
   for (const [k, w] of [['path1', 2.3], ['path2', 1.7], ['path3', 1.5], ['path4', 1.5]]) g.path(P[k], w, 'path', 0xcbbb9e, { soft: 0.35 }); g.lay(P.cafeyard, 'paving', 0xb9b3ab, { soft: 0.1, way: TURN, mid: P.cafeyard[0] }); g.lay(P.cafebed, 'earth', 0x9c6a4c, { soft: 0.3 });
