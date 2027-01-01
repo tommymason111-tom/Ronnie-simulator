@@ -45,9 +45,9 @@ export class Nets {
 }
 export const NET = [`attribute vec2 aU; attribute float aW; uniform vec4 uF; uniform vec2 uOut; uniform float uT; varying vec2 vU; varying float vL, vA;
   void main() { vec3 p = position; float s = sign(p.z); p.z += s * aW * (0.012 * sin(uT * 1.5 + p.x * 2.1 + p.y * 1.3) + 0.007 * sin(uT * 2.9 - p.x * 3.7)); p.x += aW * 0.006 * sin(uT * 1.9 + p.y * 3.0); vU = aU; vL = dot(uF, vec4(0.24)); vA = 1.0 - 0.55 * (s > 0.0 ? uOut.x : uOut.y); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-  `uniform vec3 uFC, uAmb; varying vec2 vU; varying float vL, vA;
+  `uniform vec3 uFC, uAmb, uGlow, uSunC; varying vec2 vU; varying float vL, vA;
   float bars(float q, float w) { float f = max(fwidth(q), 1e-4), a = q - 0.5 * f, b = q + 0.5 * f; return clamp((floor(b) * w + min(fract(b), w) - floor(a) * w - min(fract(a), w)) / f, 0.0, 1.0); }
-  void main() { float a = bars(vU.x, 0.085), b = bars(vU.y, 0.085), c = (1.0 - (1.0 - a) * (1.0 - b)) * vA; if (c < 0.01) discard; gl_FragColor = vec4(vec3(0.86, 0.88, 0.9) * (uAmb + uFC * vL), c);
+  void main() { float a = bars(vU.x, 0.085), b = bars(vU.y, 0.085), c = (1.0 - (1.0 - a) * (1.0 - b)) * vA; if (c < 0.01) discard; gl_FragColor = vec4(vec3(0.86, 0.88, 0.9) * (uAmb + 0.5 * uGlow + 0.55 * uSunC + uFC * vL), c);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`];

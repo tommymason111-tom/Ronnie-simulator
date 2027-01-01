@@ -12,12 +12,13 @@ export const { W, L } = PITCH, OUT = 13;      // (OUT: how far behind their own 
 export const T = { k: 7, ff: 0.34, near: 2, away: 6, side: 2.6, soft: 2, pull: 18, grip: 3 };
 export const TV = { x: W + 12, y: 12, k: 5, ff: 0.42, side: 5.2, soft: 2.5, pull: 20, grip: 2.4, pan: 0.66, fov: 23.5 };
 export class Chase {
-  constructor() { this.p = { x: 0, y: 8, z: 12 }; this.l = { x: 0, y: 0.5, z: 0 }; this.up = { x: 0, z: -1 }; this.fov = 53; this.first = true; this.fx = this.fz = this.vx = this.vz = this.out = this.lead = this.hi = 0; }
+  constructor() { this.p = { x: 0, y: 8, z: 12 }; this.l = { x: 0, y: 0.5, z: 0 }; this.up = { x: 0, z: -1 }; this.fov = 53; this.first = true; this.fx = this.fz = this.vx = this.vz = this.out = this.lead = this.hi = this.mx = this.mz = 0; }
   // how far across (n: along the picture's own way, 0 x, 1 z) whoever could get to it next are from the middle: the two nearest it
   reach(b, men, n) { let a = 1e9, c = 1e9, da = 0, dc = 0; for (let i = 0; i < men.length; i++) { const m = men[i]; if (!m || m.out > 0) continue; const q = hypot(m.x - b.x, m.z - b.z), d = abs(n ? m.z - this.fz : m.x - this.fx); if (q < a) { c = a; dc = da; a = q; da = d; } else if (q < c) { c = q; dc = d; } } return max(a < 9 ? da : 0, c < 9 ? dc : 0); }
   step(dt, b, me, A, wide, tv = false, men = null) {
     if (tv) return this.side(dt, b, me, A, men); const bx = clamp(b.vx || 0, -14, 14), bz = clamp(b.vz || 0, -14, 14), K = T.k, D = 2 * sqrt(K); let tx = b.x + bx * 0.14, tz = b.z + bz * 0.16, far = 0;
-    if (me) { far = hypot(me.x - b.x, me.z - b.z); tx += clamp(me.x - tx, -7, 7) * 0.32; tz += clamp(me.z - tz, -8, 8) * 0.18; }
+    // (and some of the way to you. As you change from one to another it swings across to the new one over a fifth of a second: they can be ten metres apart)
+    { let mx = 0, mz = 0; if (me) { far = hypot(me.x - b.x, me.z - b.z); mx = clamp(me.x - tx, -10, 10) * 0.45; mz = clamp(me.z - tz, -8, 8) * 0.18; } const q = this.first ? 1 : 1 - exp(-dt / 0.2); this.mx += (mx - this.mx) * q; this.mz += (mz - this.mz) * q; tx += this.mx; tz += this.mz; }
     if (this.first) { this.fx = tx; this.fz = tz; this.vx = this.vz = this.out = 0; this.sx = bx; this.sz = bz; } else {
       // (a spring that knows how fast the ball's going, not only where it is: without that it was always half a second behind. And the
       // further the ball gets from the middle of the picture the harder it pulls: a tap about barely moves it, a big clearance does)
@@ -27,11 +28,11 @@ export class Chase {
         this.sx += (bx - this.sx) * (1 - exp(-h / 0.12)); this.sz += (bz - this.sz) * (1 - exp(-h / 0.12)); this.vz += (K * (tz - this.fz) + D * (this.sz * T.ff - this.vz) + T.pull * oz + T.grip * gz * (bz - this.vz)) * h; this.vx += (K * (tx - this.fx) + D * (this.sx * T.ff - this.vx) + T.pull * ox + T.grip * gx * (bx - this.vx)) * h; this.fx += this.vx * h; this.fz += this.vz * h; }
     }
     // (you, or whoever's next to it, a long way from it: pulled back a bit, so they're all in the picture)
-    const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.55 - 3.2 - 5.2 * wide), 0, 7); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
+    const want = clamp(max(far - 5, (men ? this.reach(b, men, 0) : 0) * 1.9 - 3.2 - 5.2 * wide), 0, 9); if (this.first) this.out = want; else this.out += (want - this.out) * (1 - exp(-dt * 1.4)); this.first = false;
     // (a ball gone right up, off the bar or a lob: the picture tips up after it, gently, and comes down with it)
     { const to = clamp((b.y || 0) - 4.5, 0, 9); if (to < 0.01 && this.hi < 0.01) this.hi = 0; else this.hi += (to - this.hi) * (1 - exp(-dt * 3)); }
-    const back = 15.4 - 1.4 * wide + this.out * 0.5, up = 11.7 - 3.7 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
-    this.p.x = this.l.x = x; this.p.y = up + over * 0.42 + this.hi * 0.25; this.p.z = z; this.l.y = 0.5 + this.hi * 1.15; this.l.z = this.fz + A * (2.3 - 1.3 * wide); this.fov = 52 - 9 * wide; this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
+    const back = 18.5 - 4.5 * wide + this.out * 0.5, up = 12.5 - 4.5 * wide + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * 0.93, -W + 1.5, W - 1.5);
+    this.p.x = this.l.x = x; this.p.y = up + over * 0.42 + this.hi * 0.25; this.p.z = z; this.l.y = 0.5 + this.hi * 1.15; this.l.z = this.fz + A * (3.6 - 2.6 * wide); this.fov = 58 - 15 * wide; this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
   }
   // the TV one: it stands on its gantry and turns, going along a little; a bit ahead of the play, the way whoever's got it is going; closer in when they're all together
   side(dt, b, me, A, men) {

@@ -1,5 +1,5 @@
 // KICK ABOUT, photographed: a match held still at set moments, seen as it's played and close to, with what's drawn counted (draws, triangles).
-//   node tools/fives/look.mjs out-dir name [w=390] [h=844] [shots=play,goal,...]      DPR=2, SEED=7, RAIN=1, DUSK=1
+//   node tools/fives/look.mjs out-dir name [w=390] [h=844] [shots=play,goal,...]      DPR=2, SEED=7, SKY=golden (a name in js/skyroll.js)
 // shots: play (30 s in) mid goalend own corner goal roar ball (close, low) boots net celeb behind side crowd up (from high over it) stands
 import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs';
@@ -9,11 +9,11 @@ p.on('console', m => { const t = m.text(); if (/THREE|shader|fives|cage|rror/i.t
 process.env.RS_SEED = process.env.RS_SEED || '7'; const t0 = Date.now(), say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a);
 try {
   await startGame(p, { place: 'cage', mode: 'fives' }); await till(() => RS.director.fives && RS.director.fives.state === 'pick'); await F(() => RS.director.fives.act('kick')); await till(() => RS.director.fives.state === 'match'); say('kicked off');
-  await F(async ([rain, dusk]) => { RS.renderer.setAnimationLoop(null); const f = RS.director.fives; window.T3 = await import('three'); window.go = async (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); if (i % 4 === 0) await new Promise(r => setTimeout(r, 2)); } };
-    for (let i = 0; i < 900 && f.match.phase !== 'play'; i++) await go(1); await go(300); if (rain || dusk) f.cage.mood({ rain, dusk }); await new Promise(r => setTimeout(r, 2500));
+  await F(async ([sky]) => { RS.renderer.setAnimationLoop(null); const f = RS.director.fives; window.T3 = await import('three'); window.go = async (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); if (i % 4 === 0) await new Promise(r => setTimeout(r, 2)); } };
+    for (let i = 0; i < 900 && f.match.phase !== 'play'; i++) await go(1); await go(300); f.cage.mood({ sky }); await new Promise(r => setTimeout(r, 2500));
     window.snap = (eye, at, fov) => { const c = f.cam, R = RS.renderer; if (eye) { c.position.set(...eye); c.lookAt(...at); c.fov = fov || 40; c.updateProjectionMatrix(); c.updateMatrixWorld(true); f.cage.see ? f.cage.see(c, true) : f.cage.eye && f.cage.eye(eye[2]); } R.info.autoReset = false; R.info.reset(); R.setRenderTarget(null); R.render(RS.scene, c); const i = R.info.render, o = { draws: i.calls, tris: i.triangles, tex: R.info.memory.textures, geo: R.info.memory.geometries }; R.info.autoReset = true; return o; };
     // the match put as we want it: the ball here, everybody near it
-    window.put = (bx, bz, o = {}) => { const m = f.match, b = m.ball; m.phase = 'play'; b.owner = o.owner ?? -1; Object.assign(b, { x: bx, y: o.y ?? 0.11, z: bz, vx: 0, vy: 0, vz: 0 }); }; }, [!!process.env.RAIN, !!process.env.DUSK]); say('playing');
+    window.put = (bx, bz, o = {}) => { const m = f.match, b = m.ball; m.phase = 'play'; b.owner = o.owner ?? -1; Object.assign(b, { x: bx, y: o.y ?? 0.11, z: bz, vx: 0, vy: 0, vz: 0 }); }; }, [process.env.SKY || 'golden']); say('playing');
   const shot = async (n, f, a) => { const r = await F(f, a); const u = await p.evaluate(() => { const c = RS.renderer.domElement; return c.toDataURL('image/png'); }).catch(() => ''); void u; const buf = await F(() => { snapAgain(); return RS.renderer.domElement.toDataURL('image/jpeg', 0.92); }); fs.writeFileSync(path.join(out, `${name}_${n}.jpg`), Buffer.from(buf.split(',')[1], 'base64')); say(n, JSON.stringify(r)); };
   await F(() => { const s = window.snap; window.snap = (...a) => { window.snapAgain = () => s(...a); return s(...a); }; });
   const S = {
