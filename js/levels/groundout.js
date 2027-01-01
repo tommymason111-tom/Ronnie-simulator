@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
-const MADE = 'f098d88c64';      // (tools/cage/out.mjs writes it)
+const MADE = 'b9fc5e11f3';      // (tools/cage/out.mjs writes it)
 const { sin, cos, PI, sqrt } = Math, MEN = 12;
 let file = null;
 export const fetchOut = () => file || (file = fetch('./assets/cage/out.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('out.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));

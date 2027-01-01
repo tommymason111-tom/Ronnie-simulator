@@ -82,6 +82,8 @@ let STEAM, TILLS; const VAN = [12.5, 7.6]; onLane(VAN[0], VAN[1], PI - 0.55, () 
   for (let i = 0; i < 9; i++) { const u = -2.4 + i * 0.6; bulb([u, H + 0.02 - 0.1 * sin(i % 3), Z + 0.1], 0.3, [0xffd890, 0xff7050, 0x80c0ff][i % 3]); } for (const [u, k] of [[-1, 2.4], [0, 3.2], [1, 2.4]]) light([u, 1.95, Z + 0.7], k, 9); bulb([0, 1.8, Z + 0.2], [2.6, 1.5], 0x8a5a20);
   STEAM = [w.P([-0.9, H + 0.5, -0.5]), w.P([0.5, 1.6, Z + 0.1])]; TILLS = [[-0.9, 0], [0.1, 0], [0.9, 0.1], [-0.3, 0.75], [0.6, 0.9], [1.3, 1.5], [0.2, 1.7]].map(([u, z]) => w.P([u, 0, Z + 0.75 + z])); });
 
+// ---- a lamp in the yard, through the gate
+w.at(-27.6, 0, 26.4, 2.2, () => lamp()); w.at(-20.5, 0, 28.6, 2.9, () => lamp());
 // ---- the back of the main stand: the club's name along it with lamps over, a few windows, the players' door
 w.at(-24.12, 0, 0, -PI / 2, () => { w.box(20, 1.25, 0.1, 0, 5.2, 0, { uv: 'paint', c: 0x1c3a74, one: 1 }, { pz: { uv: 'fascia', c: 0xffffff, em: 0.42, m: 0, cell: 2 }, nz: false }); for (const u of [-8, -4, 0, 4, 8]) { w.pole([u, 5.95, 0], [u, 6.15, 0.7], 0.02, 0.02, 4, { uv: 'plain', c: 0x202428, one: 1 }); w.box(0.3, 0.12, 0.22, u, 6.12, 0.75, { uv: 'plain', c: 0x2a3036, one: 1 }, { ny: { em: 0.98, c: 0xfff0cc } }); bulb([u, 6.0, 0.8], 0.8, 0xc09860); light([u, 5.95, 1.1], 1.6, 7); } for (const u of [-13, -10, -5, 5, 10, 13]) pane(u, 3.3, 0.02, 1.6, 1.1, true); door(0, 0.02, 0xffffff, true); });
 // ---- the car park behind the main stand, the bins, a few more lamps
