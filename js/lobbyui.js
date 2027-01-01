@@ -22,7 +22,7 @@
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const u = (k) => `./assets/home/${k}.webp`, F = () => window.RSFriends;
-  const face = (id) => `./assets/portraits/${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;
+  const face = (id) => `./assets/portraits/${window.FACE_D || ''}${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;
   const wide = (id) => face(id).replace('portraits/', 'portraits/wide/');      // (the same head, with shoulders to either side: for the tiles, which are wider than they're tall)
   // (the pictures in assets/home/icons.webp, in its order: tools/home/icons.mjs. The rest are the line drawings)
   const PIC = ['house', 'dice', 'people', 'chat', 'trophy', 'swap', 'hudEmote', 'map', 'bell', 'friends', 'gear', 'speaker', 'plus', 'crown'];

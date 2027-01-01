@@ -17,4 +17,4 @@ jobs:
           node-version: 22
       - run: cd tests && npm ci && npx playwright install --with-deps chromium
       - run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
-      - run: xvfb-run -a tools/rig/newbody/check.sh ${{ matrix.who }}
+      - run: xvfb-run -a env FP_ONLY=chars tools/rig/newbody/check.sh ${{ matrix.who }} rig. anatomy elbows fparms

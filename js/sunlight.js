@@ -24,6 +24,8 @@ export const UL = {
 const target = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
   const d = t.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.userData.keep = t.texture.userData.keep = true; d.clone = () => d; return t; };      // (the same one in every material)
 const sunT = target(SUN, SUN), dynT = target(DYN * 2, DYN);
+// (the two of them let go of with the place they were drawn for: 19 MB on the chip. They're made again the next time one's drawn into)
+export const letSunGo = () => { sunT.dispose(); dynT.dispose(); };
 const AO1 = new THREE.DataTexture(new Uint8Array([255, 128]), 1, 1, THREE.RGFormat); AO1.needsUpdate = true; AO1.userData.keep = true; AO1.clone = () => AO1;
 export const PARS = `
 uniform vec4 wxL, wxFill, wxFd, wxSkyL, wxGnd, wxS0, wxS1, wxS2, wxD0, wxD1, wxD2, wxT, wxP;

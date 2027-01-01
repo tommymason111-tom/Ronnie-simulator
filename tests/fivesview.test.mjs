@@ -36,7 +36,7 @@ const tackles = async (ids) => {
 export default async function () {
   const C = checker('fivesview');
   // everybody has their match body, their crowd body and their ref: right mark, right sizes, no point of them metres away
-  const ids = fs.readdirSync(DIR).filter(f => f.endsWith('.lod')).map(f => f.slice(0, -4)); C.ok(ids.length === 16, 'bodies for the match: ' + ids.length + ' of 16');
+  const ids = fs.readdirSync(DIR).filter(f => f.endsWith('.lod')).map(f => f.slice(0, -4)); { const n = ids.filter(i => !i.endsWith('_body')).length, m = ids.length - n; C.ok(n === 16 && m === 16, `bodies for the match: ${n} of 16, and ${m} of the 16 new ones`); }      // (today's, and the new bodies' beside them: js/bodies.js)
   for (const id of ids) for (const e of ['fan', 'ref']) { const f = path.join(DIR, id + '.' + e); if (!fs.existsSync(f)) { C.ok(false, `no ${id}.${e}`); continue; } const b = fs.readFileSync(f), h = new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 32)), pad = (n) => (n + 3) & ~3;
     C.ok(h[0] === 0x4e414635 && h[1] === 2 && h[7] > 0 && b.length === 64 + pad(h[4]) + pad(h[5]) + h[6], `${id}.${e} isn't whole`); C.ok(h[3] / 3 < (e === 'ref' ? 15000 : 14000), `${id}.${e}: ${h[3] / 3} triangles`); }
   const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), till = (f, t = 45000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false);
