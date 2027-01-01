@@ -28,3 +28,35 @@ Exactly `docs/kickabout.md`'s, during the opening too. It starts the moment the 
 
 ## What the owner gets
 A film of the whole opening on an upright phone (30 frames a second, under 4 MB, in `docs/kickabout-opening/`), then the same on a wide screen. Second draft, not the first. Nothing goes live until they say so.
+
+## Handover, 1 January
+The second draft ("everybody alive": the owner, 1 January). Since then the place has changed to the Astro at Waterside Farm (`docs/kickabout/astro.md`, on its way on `claude/kickabout-look`), so the lane, its houses, the gate, the pie van's place and the stand with the roof are going. Nothing of the second draft has been filmed, and nobody's been watched close up.
+
+**Done and wired in**
+- `js/fives/warmup.js`: all twelve have a job (ROLES, at the top), timed so the best of each comes as the picture cuts to them: two keepers being shot at, two passing first time, one keeping it up, one touching his toes, two at headers, one waving, one with a pie (whoever likes one best). Up to 14 balls in one more draw. `opening.js` runs it while the camera flies in.
+- Hooks for it, all doing nothing in a match: `anim.js` (`m.eye` what they look at, `false`: the recording's own head; `m.clip`, `m.lay`, `m.low`, `strike.how`), `moves.js` (`pace()`, `flick()` for keeping it up, a take's own arms while stood still), `view.js` (`view.also`).
+- `tools/fives/opening.mjs`: `TOP=1` says what the triangles are. `tools/fives/moves.py`: `w=1` reads only the 'w' takes again and keeps the rest of the file as it is.
+
+**Written, not wired in**
+- The six close cuts: `W.shots` (who, when, how long), `W.shotAt(t)` and `W.look(i, t, tall, out)` (the camera, upright and wide). `opening.js` still goes from the fly-in straight to the centre spot. No name plates either.
+- `js/levels/outplay.js`: 106 people outside, each one's job as data (where, what, when), plain sums, 0.04 ms a frame in Node. Nothing loads it: `groundout.js` still draws the first draft's people, and its shader has to learn the 28 numbers each (`N` says which): two-bone arms to a hand's place, lean, head, crouch, sat on shoulders, what's in each hand. It's all laid out on the old lane (`LANE`, `GATES`, `VAN`, `STALL`, `CAR`), some of it typed straight in, so moving it means an anchor and a turn for each little scene. Still to fix: 12 pairs walk through each other (five in the first 3 s, mostly by the scarves and the phone). No skateboard, BMX or motorbike yet.
+
+**Recordings added to `moves.bin`** (CMU, tagged 'w', 509 to 574 KB; seconds of the recording; `take()` counts from the start of the piece)
+| Take | Seconds | For | Used |
+|---|---|---|---|
+| 14_20 | 14.9 to 22.4 | up on his toes, down to touch them, twice | toes |
+| 13_26 | 20.2 to 24.3 | a wave up at the stand (he steps about in it) | wave |
+| 42_01 | 4.2 to 9.3 | a knee up and round, each leg | no |
+| 26_09 | 0.4 to 3.9 | down to a boot: a lace | no |
+| 14_06 | 13.6 to 19.2 | knee to elbow | no |
+
+Looked at, good, not added: 14_20 25 to 30 and 13_29 16 to 21.5 (hand to the other foot), 13_29 23.5 to 31 (high knees) and 32 to 38 (squats), 14_06 20 to 26 (side bends), 77_21 1.8 to 5.2 (leg stretches), 49_18 4 to 9 (stood on one leg), 79_15 1 to 6 (eating a sandwich), 79_06 (a handshake), 79_36 (answering a phone).
+
+**Checked**
+- On an upright phone (390x844) at 4.8, 5.4, 6, 6.8 and 8.8 s: the opening loads and goes into the match with no page errors; 25 to 38 draws, 168k to 287k triangles. In those stills a keeper's down for a shot and the pair have their ball. `fivesmoves` passes with the new file. That's all.
+- NOT checked: whether the 'w' takes really play on a body, the boot under the ball in the keep-ups, the headers and the catch, the pie in his hand, any cut's camera, a wide screen's triangles (the first draft's worst was 475k), loading, rooms, and leaving or joining part way.
+
+**Next three**
+1. Film each job for 3 s close up, the 'w' takes first, and put right what's wrong.
+2. Wire the cuts into `opening.js` between the fly-in and the last one, with name plates and SKIP, and count it upright and wide.
+3. With the Astro's plan in, give each scene outside an anchor, teach the shader the 28 numbers, and turn the 12 pairs into a test.
