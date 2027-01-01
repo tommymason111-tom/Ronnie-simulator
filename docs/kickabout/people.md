@@ -82,7 +82,7 @@ The movements in `js/levels/acts.js`, laid on top of what `folk.js` does by itse
 - **A child on somebody's shoulders** sits on the real ones' shoulders, and they've got hold of its ankles (`up` in `real.js`).
 - **Not done:** a hood that really goes up (no coat has one as its own piece). Smoking is a hand to the mouth, with nothing in it.
 
-## For KICK ABOUT 3: the outside's people (branch `claude/kickabout-opening2`, `f60d21a3`)
+## For KICK ABOUT 3: the outside's people (branch `claude/kickabout-opening2`, `acb8cf6d`)
 
 - **Nobody flat is left where the opening goes:** the centre's doors, the cyclist, the cafe's queue and tables, the path and the skatepark are all these fifteen in other clothes (`js/fives/real.js`), each doing something.
 - **New movements** (`js/levels/acts.js`, on the proper bodies in `doing.js`): `lock bike`, `boot kit` and `blow` (on a cup). A person outside can be given one for part of a scene with `does: [from, to, movement]` (`js/levels/cast.js`).
