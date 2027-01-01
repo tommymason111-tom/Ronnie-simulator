@@ -5,9 +5,10 @@
 //   - THE CARS AND THE BALL are drawn from the sun every picture, all of them in one go: a rounded block for a car's body, another for what's on top of it, a round one for the ball. The one you're in and
 //     the nearest others are their own real shape. It follows the camera, in whole dots, so an edge never crawls.
 //   light(T, sky, renderer)      that sky on this arena           moving(renderer, T, cars, ball, at, my)   the cars' shadows, this picture
-//   litCar(src)                  a car's or a ball's shader, in this light (js/salad/cars.js, balls.js): their own untouched, as RACE A MATE borrows them
+//   outdoors(obj)                a car or a ball put in this light, before it's first drawn
 import * as THREE from 'three';
 import { skyOf } from '../skyroll.js';
+import { LOOK } from '../salad/cars.js';
 
 // sun: colour and how strong; el: how high, degrees; up, gn: the light from the sky and off the ground; zen, hor: the sky up high and along the horizon; hz: the haze's colour; fog: how thick; lamp: how much the
 // lamps are on; wet; rain; cover: cloud; cl, cd: clouds lit and in shade; star; soft: a shadow's edge, in its picture's dots. Shadows are always cooler than what's lit, and nothing's ever too dark to play in
@@ -27,9 +28,11 @@ const WAY = { salad: 62, oyster: 118, waterside: 230 }, FLOOD = { salad: 52, oys
 
 const SUN = 2048, DYN = 1024, BOX = 72, NEAR = 21, v4 = (...a) => new THREE.Vector4(...a), v3 = () => new THREE.Vector3(), three4 = () => [v4(), v4(), v4()];      // (BOX, NEAR: half how many metres the two cover)
 const depth = (w) => { const t = new THREE.WebGLRenderTarget(w, w, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true }), d = t.depthTexture = new THREE.DepthTexture(w, w, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.userData.keep = t.texture.userData.keep = true; return t; };
-let M = null; const maps = () => M || (M = [depth(SUN), depth(DYN)]);
+// (what's read till there's a real one: with nothing there at all the browser won't draw)
+const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedShortType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.minFilter = BLANK.magFilter = THREE.LinearFilter; BLANK.needsUpdate = true; BLANK.userData.keep = true;
+let M = null; const maps = () => M || (M = [depth(SUN), depth(DYN)]);      // (kept: let go of in dropLight, and drawn afresh by whichever arena's next)
 // the numbers. uWx: wet, rain, haze, lamps. uSh: how soft the still ones are (one step), how strong the moving ones, lightning, 1 once the still ones are drawn
-export const LU = { uSun: { value: v3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uZen: { value: v3() }, uHor: { value: v3() }, uUp: { value: v3() }, uGn: { value: v3() }, uHz: { value: v3() }, uCl: { value: v4() }, uCd: { value: v4() }, uWx: { value: v4() }, uSh: { value: v4(1 / SUN, 0, 0, 0) }, uSa: { value: three4() }, uSb: { value: three4() }, uSunM: { value: null }, uCarM: { value: null } };
+export const LU = { uSun: { value: v3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uZen: { value: v3() }, uHor: { value: v3() }, uUp: { value: v3() }, uGn: { value: v3() }, uHz: { value: v3() }, uCl: { value: v4() }, uCd: { value: v4() }, uWx: { value: v4() }, uSh: { value: v4(1 / SUN, 0, 0, 0) }, uSa: { value: three4() }, uSb: { value: three4() }, uSunM: { value: BLANK }, uCarM: { value: BLANK } };
 
 export const AIR = `
   uniform vec3 uSun, uSunD, uZen, uHor, uUp, uGn, uHz; uniform vec4 uWx, uSh, uSa[3], uSb[3]; uniform highp sampler2DShadow uSunM, uCarM;
@@ -62,7 +65,7 @@ stage.matrixWorldAutoUpdate = false;
 // where a place comes in a picture half `half` metres across, `deep` metres from front to back, looking along the sun at o
 function view(rows, o, half, deep) { const d = LU.uSunD.value; X.set(d.z, 0, -d.x).normalize(); Y.crossVectors(d, X).normalize(); put(rows[0], X, 1, o, half); put(rows[1], Y, 1, o, half); rows[2].set(-d.x / deep, -d.y / deep, -d.z / deep, 0.5 + d.dot(o) / deep); return rows; }
 const PROJ = 'uniform vec4 uP[3]; void put(vec4 w) { gl_Position = vec4(vec3(dot(uP[0], w), dot(uP[1], w), dot(uP[2], w)) * 2.0 - 1.0, 1.0); }', WHITE = 'void main() { gl_FragColor = vec4(1.0); }', BIAS = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.4, polygonOffsetUnits: 2 };
-let MAT = null; const mats = () => MAT || (MAT = {
+let MAT = null; const mats = () => MAT || (MAT = {      // (kept: no pictures in them)
   // (chain link lets the light through: aN.w's what it's made of, in the two arenas that have it. The dark sheet under everything doesn't count)
   still: [0, 1].map(k => new THREE.ShaderMaterial({ ...BIAS, uniforms: { uP: { value: LU.uSa.value } }, vertexShader: (k ? 'attribute vec4 aN;' : '') + PROJ + `void main() { vec4 w = modelMatrix * vec4(position, 1.0); put(w); ${k ? 'float n = aN.w * 127.0; if (n > 99.0 && n < 109.9) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' : ''} }`, fragmentShader: WHITE })),
   lumps: new THREE.ShaderMaterial({ ...BIAS, uniforms: { uP: { value: LU.uSb.value } }, vertexShader: PROJ + 'void main() { bool ball = instanceMatrix[3][3] > 1.5; vec3 p = ball ? normalize(position) : position; mat4 m = instanceMatrix; m[3][3] = 1.0; put(m * vec4(p, 1.0)); }', fragmentShader: WHITE }),
@@ -74,17 +77,17 @@ const NONE = [], only = (R, list, mat) => { for (const [o, m] of list) { const k
 export function light(T, name, R) {
   name = skyOf(name); const S = SKY[name], U = LU, set = (k, a) => U[k].value.set(...a), way = (S.flood ? FLOOD : WAY)[T.id || T.to] * Math.PI / 180, el = S.el * Math.PI / 180; T.sky = name; T.S = S;
   set('uSun', S.sun); U.uSunD.value.set(Math.sin(way) * Math.cos(el), Math.sin(el), Math.cos(way) * Math.cos(el)); set('uZen', S.zen); set('uHor', S.hor); set('uUp', S.up); set('uGn', S.gn); set('uHz', S.hz); U.uCl.value.set(...S.cl, S.cover); U.uCd.value.set(...S.cd, S.star || 0); U.uWx.value.set(S.wet || 0, S.rain || 0, S.fog, S.lamp || 0);
-  U.uSh.value.x = S.soft / SUN; U.uSh.value.y = S.soft > 4 ? 0.45 : 0.92; U.uSh.value.z = 0; U.uSh.value.w = 0; const [a, b] = maps(); U.uSunM.value = a.depthTexture; U.uCarM.value = b.depthTexture; T.U.uDusk.value = S.lamp > 0.9 ? 0.15 : S.lamp ? 0.5 : 1;
+  U.uSh.value.x = S.soft / SUN; U.uSh.value.y = S.soft > 4 ? 0.45 : 0.92; U.uSh.value.z = 0; U.uSh.value.w = 0; T.U.uDusk.value = S.lamp > 0.9 ? 0.15 : S.lamp ? 0.5 : 1;
   const top = Math.max(...S.sun) || 1, sky = Math.max(...S.up); T.key.color.setRGB(...S.sun.map(v => v / top)); T.key.intensity = Math.min(3.2, top * 1.35); T.key.position.copy(U.uSunD.value).multiplyScalar(40); T.hemi.color.setRGB(...S.up.map(v => v / sky)); T.hemi.groundColor.setRGB(...S.gn.map(v => v / sky)); T.hemi.intensity = 1.1 + sky; T.scene.background.setRGB(...S.hz.map(v => Math.min(1, v)));
   T.drawn = false; if (R) fixed(R, T);
 }
 // what stands still, from the sun: once
 export function fixed(R, T) {
   if (T.drawn) return; const L = T.own.filter(m => m.name === 'bowl world' || m.name === 'bowl crowd'); if (!L.length) return; T.drawn = true; view(LU.uSa.value, C.set(0, 0, 0), BOX, 330); const two = mats().still;
-  aside(R, maps()[0], () => only(R, L.map(m => [m, two[m.geometry.attributes.aN.itemSize === 4 && T.id !== 'salad' ? 1 : 0]]))); LU.uSh.value.w = 1;
+  aside(R, maps()[0], () => only(R, L.map(m => [m, two[m.geometry.attributes.aN.itemSize === 4 && T.id !== 'salad' ? 1 : 0]]))); LU.uSh.value.w = 1; LU.uSunM.value = maps()[0].depthTexture;      // (not before there's something in it: a picture that's never been drawn in can't be read)
 }
 // (a block with its corners rounded: a car's body and what's on it. The ball's the same one, blown up round)
-let LUMP = null; const lumps = () => { if (LUMP) return LUMP; const g = new THREE.BoxGeometry(2, 2, 2, 4, 3, 4); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.pow(Math.pow(Math.abs(x), 6) + Math.pow(Math.abs(y), 6) + Math.pow(Math.abs(z), 6), 1 / 6); p.setXYZ(i, x / k, y / k, z / k); } LUMP = new THREE.InstancedMesh(g, mats().lumps, 24); LUMP.frustumCulled = false; LUMP.name = 'car shadows'; LUMP.matrixAutoUpdate = false; LUMP.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return LUMP; };
+let LUMP = null; /* (kept: a shape, never in a scene that's let go of) */ const lumps = () => { if (LUMP) return LUMP; const g = new THREE.BoxGeometry(2, 2, 2, 4, 3, 4); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.pow(Math.pow(Math.abs(x), 6) + Math.pow(Math.abs(y), 6) + Math.pow(Math.abs(z), 6), 1 / 6); p.setXYZ(i, x / k, y / k, z / k); } LUMP = new THREE.InstancedMesh(g, mats().lumps, 24); LUMP.frustumCulled = false; LUMP.name = 'car shadows'; LUMP.matrixAutoUpdate = false; LUMP.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return LUMP; };
 const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), near = [];
 // cars: [{ obj, id }], ball: its object or null, at: where the camera is
 export function moving(R, T, cars, ball, c) {
@@ -94,22 +97,23 @@ export function moving(R, T, cars, ball, c) {
   const L = lumps(); let n = 0; near.length = 0; for (const h of cars) if (h && h.obj.visible) { const q = h.obj.position, r = q.distanceToSquared(c.position); if (q.distanceToSquared(C) > 1200) continue; near.push([r, h]); } near.sort((x, y) => x[0] - y[0]);
   const real = []; near.forEach(([r, h], i) => { h.obj.updateMatrixWorld(true); if (i < 2 && r < 200) { real.push([h.obj.children[0], null]); return; } M1.compose(h.obj.position, h.obj.quaternion, h.obj.scale); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_BODY)); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_TOP)); });
   if (ball && ball.visible) { const s = ball.scale.x * 0.93; M2.makeScale(s, s, s).setPosition(ball.position); M2.elements[15] = 2; L.setMatrixAt(n++, M2); }
-  L.count = n; L.instanceMatrix.needsUpdate = true; aside(R, maps()[1], () => { if (n) only(R, [[L, mats().lumps]]); only(R, real, mats().car); });
+  L.count = n; L.instanceMatrix.needsUpdate = true; aside(R, maps()[1], () => { if (n) only(R, [[L, mats().lumps]]); only(R, real, mats().car); }); LU.uCarM.value = maps()[1].depthTexture;
 }
 const M_BODY = new THREE.Matrix4().makeScale(0.40, 0.15, 0.58).setPosition(0, 0.02, 0), M_TOP = new THREE.Matrix4().makeScale(0.30, 0.17, 0.30).setPosition(0, 0.27, -0.08);
 
-// ---------------------------------------------------------------- a car or a ball, in this light: its own shader with its own light's numbers swapped for the sky's wherever they're on show in the arena (uOn: not in a garage)
-const swap = (s, L) => L.reduce((a, [x, y]) => (a.includes(x) ? a.replaceAll(x, () => y) : a), s);
-export const litCar = (src, LOOK) => [src[0], swap(src[1], [
-  [LOOK, AIR + `uniform float uOn;
-  #define LK (uOn > 0.5 ? uSunD : vec3(-0.412, 0.824, 0.389))
+// ---------------------------------------------------------------- a car or a ball, in this light: its own shader with its own light's numbers swapped for the sky's, as it's put in an arena (js/salad/view.js). In the garage it's in the
+// garage's (js/garageroom.js does the same), and in RACE A MATE in the track's, so none of this is in js/salad/cars.js
+const swap = (s, L) => L.reduce((a, [x, y]) => a.replaceAll(x, () => y), s), DONE = new Map();
+const inArena = (src) => swap(src, [
+  [LOOK, AIR + `
+  #define LK uSunD
   float cSh = 1.0;
-` + LOOK.replace(/const vec3 LK[^;]*;/, '').replace('vec3 env(vec3 r) {', `vec3 env(vec3 r) { if (uOn > 0.5) { vec3 c = mix(uGn * 0.45, uHor, smoothstep(-0.10, 0.05, r.y)); c = mix(c, uZen, smoothstep(0.05, 0.7, r.y)); c += (uHor + uWx.w * 0.5) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.4; float s = dot(r, uSunD); return c + uSun * (smoothstep(0.93, 0.965, s) * 1.5 + smoothstep(0.5, 1.0, s) * 0.18) * cSh; }`)],
-  ['void main() {', 'void main() { if (uOn > 0.5) cSh = still(vP + vec3(0.0, 0.12, 0.0));'],
-  ['mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up)', '(uOn > 0.5 ? mix(uGn, uUp, up) * 1.1 + uSh.z : mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up))'], ['vec3(1.75, 1.55, 1.25) * nl', '(uOn > 0.5 ? uSun * cSh : vec3(1.75, 1.55, 1.25)) * nl'],
-  ['mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up)', '(uOn > 0.5 ? mix(uGn, uUp, up) * 1.05 + 0.06 + uSh.z : mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up))'], ['vec3(1.02, 0.95, 0.84) * nl', '(uOn > 0.5 ? uSun * 0.72 * cSh : vec3(1.02, 0.95, 0.84)) * nl'],
-  ['#include <tonemapping_fragment>', `if (uOn > 0.5 && gl_FragColor.a > 0.99) gl_FragColor.rgb = haze(gl_FragColor.rgb, vP);
-    #include <tonemapping_fragment>`],
-])];
-export const DRAWN = (x, scene) => { const u = x.material.uniforms.uOn; if (u) u.value = scene && scene.userData.bowlLight ? 1 : 0; };
-export const dropLight = () => { LU.uSh.value.w = 0; };
+` + LOOK.replace(/const vec3 LK[^;]*;/, '').replace('vec3 env(vec3 r) {', `vec3 env(vec3 r) { vec3 c = mix(uGn * 0.45, uHor, smoothstep(-0.10, 0.05, r.y)); c = mix(c, uZen, smoothstep(0.05, 0.7, r.y)); c += (uHor + uWx.w * 0.5) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.4; float s = dot(r, uSunD); return c + uSun * (smoothstep(0.93, 0.965, s) * 1.5 + smoothstep(0.5, 1.0, s) * 0.18) * cSh; }
+  vec3 env0(vec3 r) {`)],
+  ['void main() {', 'void main() { cSh = still(vP + vec3(0.0, 0.12, 0.0));'],
+  ['mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up)', '(mix(uGn, uUp, up) * 1.1 + uSh.z)'], ['vec3(1.75, 1.55, 1.25) * nl', 'uSun * cSh * nl'],
+  ['mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up)', '(mix(uGn, uUp, up) * 1.05 + 0.06 + uSh.z)'], ['vec3(1.02, 0.95, 0.84) * nl', 'uSun * 0.72 * cSh * nl'],
+  ['#include <tonemapping_fragment>', 'if (gl_FragColor.a > 0.99) gl_FragColor.rgb = haze(gl_FragColor.rgb, vP);\n    #include <tonemapping_fragment>'],
+]);
+export function outdoors(obj) { obj.traverse(x => { const m = x.isMesh && x.material, f = m && m.isShaderMaterial && m.fragmentShader; if (!f || !f.includes(LOOK)) return; let s = DONE.get(f); if (!s) DONE.set(f, s = inArena(f)); m.fragmentShader = s; Object.assign(m.uniforms, LU); m.needsUpdate = true; }); return obj; }
+export const dropLight = () => { LU.uSh.value.w = 0; LU.uSunM.value = LU.uCarM.value = BLANK; if (M) { for (const t of M) { t.depthTexture.dispose(); t.dispose(); } M = null; } }; // (kept: asked after here to let go of it)

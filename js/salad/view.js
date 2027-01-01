@@ -1,5 +1,6 @@
 // ROCKET LEAGUE: what's seen (docs/salad.md): everybody's car and the ball put where the match says, the names over them, the camera and
 // the replays. The cars' own shapes are js/salad/cars.js, the place is js/levels/bowl.js. Nothing's made here while it's being played.
+import { outdoors } from '../levels/bowlsky.js';
 import * as THREE from 'three';
 import * as CARS_ from './cars.js';
 import { ball } from './balls.js';
@@ -47,14 +48,14 @@ class Tape {
 
 export class View {
   constructor(g) {
-    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = ball(); this.root.add(this.ball.obj); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj); this.pod = new Podium(this.root);
+    this.g = g; this.scene = g.scene; this.root = new THREE.Group(); this.root.name = 'salad'; this.scene.add(this.root); this.cars = new Array(10).fill(null); this.ball = ball(); this.root.add(outdoors(this.ball.obj)); this.names = new Names(); this.root.add(this.names.mesh); this.fx = CARS_.trail; this.root.add(this.fx.obj); this.wk = wreck; this.root.add(wreck.obj); this.wr = null; this.rk = 0; this.au = new Aura(); this.root.add(this.au.obj); this.pod = new Podium(this.root);
     this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.sh = Array.from({ length: 10 }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1], steer: 0, on: true, burn: false, slip: 0, sup: false, out: 0, flip: -1 })); this.sb = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, q: [0, 0, 0, 1] }; this.tape = new Tape(); this.play = { ball: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1] }, cars: Array.from({ length: 10 }, () => ({ q: [0, 0, 0, 1], f: [0, 0, 1], slip: 0, flip: -1, out: 1 })) }; this.rep = null;
     this.last = { x: 0, y: 1, z: 0 }; this.dir = new THREE.Vector3(0, 0, -1); this.pos = new THREE.Vector3(0, 6, 20); this.look = 0; this.pitch = -0.2; this.yaw = PI; this.fresh = true; this.shake = 0; this.sf = { x: 0, y: 0, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, px: 1e9, py: 0, pz: 0 }; this.soft_ = {}; this.bf = { x: 0, y: 0, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, px: 1e9, py: 0, pz: 0 }; this.bsoft = {}; this.gl = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; this.gf = { x: 0, y: 0, z: 0, ex: 0, ey: 0, ez: 0, vx: 0, vy: 0, vz: 0, px: 1e9, py: 0, pz: 0 }; this.gs = {}; this.yt = { v: 0, w: 0, a: 0 }; this.tt = { v: 0, w: 0, a: 0 }; this.yv = this.tum = 0; this.tilt = 0; this.wall = this.wx = this.wz = 0; this.back = 0; this.lx = this.ly = 0; this.sw = 1; this.was = null; this.fov = 90; this.arrow = 0; this.pt = 0;
   }
   // who's in what: a car's only made again if it's somebody else's
   // (which ball it is: balls.js)
-  kick(kind) { if (this.ball.kind === kind) return; const o = this.ball; this.ball = ball(kind); this.root.add(this.ball.obj); o.obj.removeFromParent(); o.dispose(); }
-  crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== (c.car || c.id))) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const id = c.car || c.id, car = CARS_.make(id, c.side); this.root.add(car.obj); this.cars[s] = { id, car }; } if (c) this.cars[s].tr = c.tr; } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
+  kick(kind) { if (this.ball.kind === kind) return; const o = this.ball; this.ball = ball(kind); this.root.add(outdoors(this.ball.obj)); o.obj.removeFromParent(); o.dispose(); }
+  crew(m, names, col) { const old = []; for (let s = 0; s < 10; s++) { const c = m.cars[s], h = this.cars[s]; if (h && (!c || h.id !== (c.car || c.id))) { old.push(h); this.cars[s] = null; } if (c && !this.cars[s]) { const id = c.car || c.id, car = CARS_.make(id, c.side); this.root.add(outdoors(car.obj)); this.cars[s] = { id, car }; } if (c) this.cars[s].tr = c.tr; } for (const h of old) { h.car.obj.removeFromParent(); h.car.dispose(); } this.names.say(names, col); }      // (the old ones go last: a car that's only changed seats keeps its shapes)
   dispose() { for (const h of this.cars) if (h) { h.car.obj.removeFromParent(); h.car.dispose(); } this.cars.fill(null); this.ball.obj.removeFromParent(); this.ball.dispose(); this.names.dispose(); this.fx.dispose(); this.wk.dispose(); this.au.dispose(); this.pod.dispose(); this.root.removeFromParent(); CARS_.drop(); }
 
   // a frame. me: whose car you're in (-1: watching), o: { ball: look at the ball, cam, tall }

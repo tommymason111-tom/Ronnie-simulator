@@ -11,7 +11,6 @@
 //   looked(id), spare(ms, but), leave()   the garage's (js/garage3d.js): it's only being looked at; those that have been go, if nobody's in one, no match has asked for it and nobody's looked for this long
 //                                (never `but`); and it's done with: all of it goes, or, with a match asking for cars of its own, only what was looked at
 import * as THREE from 'three';
-import { litCar, LU, DRAWN } from '../levels/bowlsky.js';
 import { room, out, CAR } from './sim.js';
 import { load, open, geometry, bytes, ready, picture as decode } from './packed.js';
 import { breath } from '../breath.js';
@@ -76,8 +75,6 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
     else { float d = min(1.0, length(vQ.xy)), a = 1.0 - d; o = vec4(vC.rgb * (pow(a, 3.4) * 0.20 + pow(a, 9.0) * 0.9) * vC.a, 0.0); }
     gl_FragColor = o;` + OUT];
 
-// (in the arena they're in its light, whatever the sky: js/levels/bowlsky.js. SRC, what RACE A MATE borrows, is untouched)
-const LIT_BODY = litCar(BODY, LOOK);
 const GOT = new Map(), KEEP = { pics: null, pics2: null, puffs: null, all: null, two: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const texture = (im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const fetchOne = (id) => { let g = GOT.get(id); if (g) g.at = performance.now(); if (!g) { g = { id, p: null, c: null, at: performance.now() }; g.p = Promise.all([load(id + '.car', MADE[id] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; if (h.info && h.info.sheet === 2) await second(); return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
@@ -93,13 +90,13 @@ export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)
 function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k in g.head.meshes) { g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; g.head.buf = null; } return g; }
 let blank = null; const none = () => blank || (blank = (() => { const t = new THREE.DataTexture(Uint8Array.of(255, 255, 255, 255), 1, 1); t.needsUpdate = true; return t; })());
 const V4 = (n) => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1)), CLEAR = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
-export function mesh(g, k, U, src, o, order) { U.uWatch = U.uWatch || { value: 0 }; const lit = src[1].includes('uniform float uOn;'); if (lit) U = { ...U, ...LU, uOn: { value: 0 } }; const m = new THREE.ShaderMaterial({ vertexShader: src[0], fragmentShader: src[1], uniforms: U, ...o }); m.name = 'salad ' + k; const x = new THREE.Mesh(g.geo[k], m); x.name = 'salad ' + k + ' ' + g.id; x.renderOrder = order; x.frustumCulled = false; x.raycast = () => {}; if (lit) x.onBeforeRender = (r, scene) => DRAWN(x, scene); return x; }
+export function mesh(g, k, U, src, o, order) { U.uWatch = U.uWatch || { value: 0 }; const m = new THREE.ShaderMaterial({ vertexShader: src[0], fragmentShader: src[1], uniforms: U, ...o }); m.name = 'salad ' + k; const x = new THREE.Mesh(g.geo[k], m); x.name = 'salad ' + k + ' ' + g.id; x.renderOrder = order; x.frustumCulled = false; x.raycast = () => {}; return x; }
 
 const N = [0, 0, 0], clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function make(id, side = 0) {
   const g = shapes(id), H = g.head, i = H.info || {}, W = V4(6); (i.wheels || []).forEach((w, k) => W[k].set(...w)); g.uses = (g.uses || 0) + 1;
   const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: (i.sheet === 2 ? KEEP.pics2 : KEEP.pics) || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) } };
-  const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, LIT_BODY, {}, 0), b = mesh(g, 'shine', U, SHINE, CLEAR, 8); obj.add(a, b);
+  const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, {}, 0), b = mesh(g, 'shine', U, SHINE, CLEAR, 8); obj.add(a, b);
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();
   return { obj, id,
     // c: the match's car (or anything with its x y z q, vx vy vz, steer, on, burn, slip, sup, out)

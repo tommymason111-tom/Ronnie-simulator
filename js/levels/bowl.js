@@ -26,6 +26,7 @@ import { write } from './dots.js';
 import { looks } from './arenas.js';
 import { AIR, SKYS, LU, light, moving, fixed, dropLight } from './bowlsky.js';
 import { skyOf } from '../skyroll.js';
+import { SAMPLERS } from '../sunlight.js';
 
 const MADE = { shell: '0ebc00f521', salad: '4566bbaf34', oyster: 'ccff30c765', waterside: 'd5f5702903' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = { salad: ['bowl.bin', 'bowl.webp', 'grass.webp'], oyster: ['oyster.bin', 'oyster.webp', 'tarmac.webp'], waterside: ['waterside.bin', 'waterside.webp', 'turf.webp'] }, num = (v) => v.toFixed(3);
@@ -161,10 +162,10 @@ const SH = { bits: BITS,
   sky: [`attribute vec4 aC, aD; varying vec3 vC, vP; varying vec2 vK; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vC = aD.rgb * aD.rgb; vK = vec2(aC.a, aD.a); gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = gl_Position.w * 0.9999; }`,
   NOISE + AIR + SKYS + FAR + `uniform float uT; varying vec3 vC, vP; varying vec2 vK;
   void main() { vec3 d = normalize(vP); gl_FragColor = vec4(vK.x > 0.2 && vK.x < 0.5 ? sky(d, uT) : far(vC, d, vK.x > 0.5, vP, uT, 1.6), 1.0);` + OUT],
-  glow: [`attribute vec4 aC, aQ; attribute vec2 aS; uniform float uT, uDusk; uniform vec4 uWx; varying vec2 vQ; varying vec3 vC;
+  glow: [`attribute vec4 aC, aQ; attribute vec2 aS; uniform float uT, uDusk; uniform vec4 uWx, uCd; varying vec2 vQ; varying vec3 vC;
   void main() { float k = floor(aC.a * 255.0 + 0.5), a = 1.0; vec4 m = modelViewMatrix * vec4(position, 1.0); vec2 s = aS * 128.0; float h = position.x * 0.01 + position.z * 0.02;
     if (k > 4.5 && k < 5.5) { a = 0.8 + 0.2 * sin(uT * 9.0) * sin(uT * 5.3); s *= 0.92 + 0.12 * sin(uT * 7.0); } else if (k > 5.5 && k < 6.5) a = (1.0 - uDusk) * (0.75 + 0.25 * sin(uT * 2.0 + h)); else if (k > 6.5 && k < 7.5) a = 0.62 + 0.38 * sin(uT * 1.7 + h); else if (k > 7.5) a = 0.25 + 0.75 * step(0.0, sin(uT * 2.2 + h));
-    a *= uWx.w * uWx.w; s *= 1.0 + 0.5 * smoothstep(0.0025, 0.008, uWx.z); vC = aC.rgb * aC.rgb * a; vQ = aQ.xy; m.xy += aQ.xy * s; gl_Position = projectionMatrix * m; gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9998); if (a < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+    a *= uWx.w * uWx.w; if (length(position.xz) > 90.0 && position.y > 90.0 || length(position) > 260.0 && position.y > 60.0) a *= uCd.a; s *= 1.0 + 0.5 * smoothstep(0.0025, 0.008, uWx.z); vC = aC.rgb * aC.rgb * a; vQ = aQ.xy; m.xy += aQ.xy * s; gl_Position = projectionMatrix * m; gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9998); if (a < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
   `varying vec2 vQ; varying vec3 vC; void main() { float d = min(1.0, length(vQ)), a = 1.0 - d; gl_FragColor = vec4(vC * (a * a * 0.5 + pow(a, 7.0) * 2.6), 1.0);` + OUT],
   board: [`varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   `uniform sampler2D uDots; varying vec2 vU; void main() { vec2 q = vec2(vU.x, 1.0 - vU.y) * vec2(64.0, 32.0), c = (floor(q) + 0.5) / vec2(64.0, 32.0); float f = max(fwidth(q.x), fwidth(q.y)), r = length(fract(q) - 0.5), near = smoothstep(0.44 + f * 0.5, 0.36 - f * 0.5, r);
@@ -182,7 +183,7 @@ function mesh(T, k, g, o, order = 0, scale = 1, more, name = k) { const m = new 
 // an arena's pictures, its light and what its shaders are told
 function wear(T, id, atlas, floor) {
   const K = LOOKS[id], { U, scene, hemi, key } = T; T.look = K; U.uAtlas.value = picture(atlas, THREE.ClampToEdgeWrapping); U.uGrass.value = picture(floor, THREE.RepeatWrapping); if (K.raw) U.uGrass.value.colorSpace = THREE.NoColorSpace; 
-  for (const k in K.u) { const v = K.u[k]; U[k] = { value: Array.isArray(v) ? new THREE.Vector3(...v) : v }; } scene.background = new THREE.Color(K.bg); scene.userData.bowlLight = true; light({ ...T, id }, T.sky || NOW()); Object.assign(T, { sky: T.sky || NOW(), S: null, drawn: false }); if (T.room) T.room.name = K.name;
+  for (const k in K.u) { const v = K.u[k]; U[k] = { value: Array.isArray(v) ? new THREE.Vector3(...v) : v }; } scene.background = new THREE.Color(K.bg); light({ ...T, id }, T.sky || NOW()); Object.assign(T, { sky: T.sky || NOW(), S: null, drawn: false }); if (T.room) T.room.name = K.name;
 }
 // everything round it, a shape a turn. stop(): the place has gone, or another's been asked for
 async function round(T, buf, stop = () => false) {
@@ -221,6 +222,7 @@ export async function buildBowl(scene, id = 'salad') {
   const mk = step('mark', () => { const n = NR * RR.length, pos = new Float32Array(n * 6), r = new Float32Array(n * 6), I = []; for (let m = 0; m < 2; m++) RR.forEach((q, j) => { for (let i = 0; i < NR; i++) { const k = m * n + j * NR + i, a = i / NR * Math.PI * 2; r.set([Math.cos(a) * q, Math.sin(a) * q, m], k * 3); if (j) { const b = m * n + (j - 1) * NR, c = m * n + j * NR, e = (i + 1) % NR; I.push(b + i, b + e, c + e, b + i, c + e, c + i); } } }); const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(pos, 3); g.userData.keepCPU = true; a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', a); g.setAttribute('aR', new THREE.BufferAttribute(r, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90); const m = up('mark', g, { ...clear, side: THREE.DoubleSide }, 7); m.frustumCulled = false; return { a, r, n }; });
   step('scoreboards', () => { const b = head.board, p = [], v = [], N = [], w = 7.6; b.forEach(([x, y, z, ry], i) => { const c = Math.cos(ry), n = Math.sin(ry); for (const [q, r] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(x + q * w * c, y + r * w / 2, z - q * w * n); v.push((q + 1) / 2, (r + 1) / 2); } N.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(v, 2)); e.setIndex(N); up('board', e, {}, 2); });
   step('rain', () => { const g = new THREE.InstancedBufferGeometry(), n = 1100, r = new Float32Array(n * 4); let q = 7; for (let i = 0; i < n * 4; i++) { q = (q * 16807) % 2147483647; r[i] = q / 2147483647; } g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aR', new THREE.InstancedBufferAttribute(r, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90); up('bits', g, { ...clear, side: THREE.DoubleSide }, 9).frustumCulled = false; });
+  for (const k of ['wxSun', 'wxDyn']) { const t = SAMPLERS[k]; if (t && !t.version) t.needsUpdate = true; }      // (sunlight.js's two shadow pictures are never drawn in here, and a browser won't draw the crumbs with one that's got nothing in it at all)
   await breath(); scene.add(hemi, key);
   const wall = (x0, y0, z0, x1, y1, z1) => ({ min: new THREE.Vector3(x0, y0, z0), max: new THREE.Vector3(x1, y1, z1) });
   const room = step('room', () => {
@@ -237,7 +239,7 @@ function lampsOf() { const P = [], Cc = [], Q = [], Z = [], I = [], put = (x, y,
   const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); f('position', P, 3); f('aC', Cc, 4); f('aQ', Q, 4); f('aS', Z, 2); g.setIndex(I); return g; }
 // ---------------------------------------------------------------- while it's on
 // lightning, in a storm: two quick blinks, every ten to twenty-five seconds. (js/weather.js has the thunder)
-function bolt(dt) { const v = LU.uSh.value; if (!S.S || !S.S.bolt) { v.z = 0; return; } const w = window.__weather && window.__weather.acc && window.__weather.acc.flash; if (typeof w === 'number') { v.z = Math.min(0.5, w * 0.5); return; } S.bt = (S.bt === undefined ? 6 : S.bt) - dt; if (S.bt < -0.45) S.bt = 10 + Math.random() * 15; v.z = S.bt < 0 ? 0.42 * Math.max(0, Math.sin(-S.bt * 14)) * Math.exp(S.bt * 4) : 0; }
+function bolt(dt) { const v = LU.uSh.value; if (!S.S || !S.S.bolt) { v.z = 0; return; } /* (kept: this arena's own, gone with it) */ const w = window.__weather && window.__weather.acc && window.__weather.acc.flash; if (typeof w === 'number') { v.z = Math.min(0.5, w * 0.5); return; } S.bt = (S.bt === undefined ? 6 : S.bt) - dt; if (S.bt < -0.45) S.bt = 10 + Math.random() * 15; v.z = S.bt < 0 ? 0.42 * Math.max(0, Math.sin(-S.bt * 14)) * Math.exp(S.bt * 4) : 0; }
 function update(dt) {
   if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; U.uRT.value = U.uT.value % 97; bolt(dt); if (c && c.isPerspectiveCamera && c.far < 260) { c.far = 260; c.updateProjectionMatrix(); }
   let ch = false; for (const p of S.P) if (p.v !== p.to) { p.v = p.to > p.v ? Math.min(1, p.v + dt * 4) : Math.max(0, p.v - dt * 9); ch = true; } if (ch) for (const { l, a } of S.sets) { l.forEach((p, i) => a.setZ(i, p.v < 1 && p.to ? p.v * (1 + 0.35 * Math.sin(p.v * Math.PI)) : p.v)); a.needsUpdate = true; }
@@ -299,5 +301,5 @@ export const bowl = {
   dispose() { if (off()) return; const { scene, all, U, hemi, key } = S; for (const m of all) letGo(m); for (const k of ['uAtlas', 'uGrass', 'uDots']) letPic(U[k].value); scene.remove(hemi, key); dropBowl(); },
 };
 // (the place gone with its game: nothing of it held here)
-export function dropBowl() { if (S) delete S.scene.userData.bowlLight; S = null; dropLight(); bowl.room = null; }
+export function dropBowl() { S = null; dropLight(); bowl.room = null; }
 void H;
