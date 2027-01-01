@@ -43,9 +43,9 @@ def main(who, src, X, want=52000):
     made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
     if D.get('key') != key:
         F = thin.thin(M, want, X, H, log); ih, il = thin.lining(M), thin.lining(dict(M, F=F)); part = np.array(M['parts'])[M['part'][F[:, 0]]]; hd = M['CW'][F][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).mean(1); y = M['P'][F][:, :, 1]; lock = (M['part'][F[:, 0]] == 0) & (M['sheet'][F[:, 0]] == 0) & (M['UV'][F][:, :, 1].max(1) < .5) & same[F].any(1)
-        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; V, _, k = sheet.layout(M, F, il, lock, dots, log=log); mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, (im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture'])))
+        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, _, k = sheet.layout(M, F, il, lock, dots, size, log=log); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, today, size)
         log(f'drawn: {100 * pics[2]:.0f}% of the picture used'); D = dict(key=key, F=F, V=V, pics=pics[:2], lock=lock, k=k); pickle.dump(D, open(made, 'wb'))
-    F, V = D['F'], D['V'] / 2048
+    F, V = D['F'], D['V'] / D['pics'][0].size
     # ---- arms out, and the skeleton
     P1, N1 = BN.spread(M, T); J, moved = joints(R1['joints'], R0['joints']); log('joints: today\'s but for his arms' + (': NOT TODAY\'S NOW, ' + ', '.join(moved) if moved else '')); drv = [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in RC.bones_for(J)]
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
