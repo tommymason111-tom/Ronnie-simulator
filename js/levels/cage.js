@@ -22,7 +22,7 @@ import { LAWN } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 
-const MADE = '3b1cb0d38c';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = 'b18d741dc3';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -43,7 +43,7 @@ const SKY = `uniform vec3 uSkyA, uSkyB, uSkyC, uHaze, uSun;
   vec3 skyAt(vec3 d) { float h = max(d.y, 0.0), w = pow(0.5 + 0.5 * dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(uSun.x, 0.0, uSun.z))), 3.5); return mix(uSkyB, uSkyA, 1.0 - exp(-h * 5.2)) + uSkyC * w * exp(-h * 6.5); }
 `;
 // uF: how much of each floodlight's on; uFC their colour; uSunC the sun's, uSun which way it is; uAmb the sky all round, uGlow how much more there is on the sun's side, uBnc what comes up off the grass
-const LIT = SKY + `uniform vec4 uF; uniform vec3 uFC, uAmb, uGlow, uSunC, uBnc; uniform float uWet, uFog;
+const LIT = SKY + `uniform vec4 uF; uniform vec3 uFC, uAmb, uGlow, uSunC, uBnc; uniform vec3 uStr; uniform float uWet, uFog;
   vec3 lit(vec3 n, float sky, float sun, float flood) { float s = dot(n, uSun); return sky * (uAmb * (0.68 + 0.32 * n.y) + uGlow * (0.5 + 0.5 * s) + uBnc * (0.5 - 0.5 * n.y)) + uSunC * sun * max(0.0, 0.25 + 0.75 * s) + uFC * flood; }
   vec3 air(vec3 c, vec3 p) { vec3 d = p - cameraPosition; float l = length(d); return mix(c, skyAt(vec3(d.x, 0.0, d.z)), 1.0 - exp(-pow(l * uFog, 1.25))); }
 `;
@@ -63,7 +63,9 @@ const GLINT = `
     for (int i = 0; i < 4; i++) { vec3 D = uTow[i] - p; float l = length(D); s += uF[i] * pow(max(0.0, dot(N, normalize(V + D / l))), sharp) * (22.0 / (10.0 + l)); } return s; }
 `;
 // what things are made of, drawn by the metre (tools/cage/heap.mjs MADE has the same numbers). fade: gone before it's finer than a pixel, or it'd twinkle
-const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM; uniform sampler2D uAtlas;
+// the lamp posts' light on whatever stands in it: as much as the ground gets there (the land's own picture of it), less the higher up it is
+const LAMPED = `uniform sampler2D uGL; float lamped(vec3 p, vec3 n) { float g = texture2D(uGL, (p.xz + n.xz * 1.1 - LAND0) / LANDS).g; return g * g * (1.0 - smoothstep(3.2, 9.0, p.y)) * (0.72 + 0.28 * n.y); }`;
+const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM; uniform sampler2D uAtlas; uniform float uNight; ${LAMPED}
   float fade(float size, float px) { return 1.0 - smoothstep(size * 0.25, size * 0.75, px); }
   float groove(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() {
@@ -80,9 +82,9 @@ const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 
     else if (m == 10) a *= (0.8 + 0.4 * vn(vU * vec2(26.0, 2.2))) * (0.9 + 0.2 * vn(vU * 3.0));
     else if (m == 12) { a *= (0.94 + 0.1 * vn(vU * 0.8)) * (0.985 + 0.03 * vn(vU * 22.0)); a *= mix(vec3(0.84, 0.83, 0.78), vec3(1.0), smoothstep(0.0, 0.7, vP.y + 0.3 * vn(vU * 1.6))); }
     else a *= 0.95 + 0.1 * vn(vU * 3.0 + vP.xz);
-    vec3 li = lit(N, sky, sun, vX.w); vec3 c = a * li * (1.0 - 0.16 * uWet) + shine;
+    vec3 li = lit(N, sky, sun, vX.w); if (uStr.r > 0.1) li += uStr * lamped(vP, N); vec3 c = a * li * (1.0 - 0.16 * uWet) + shine;
     if (gloss > 0.0) { vec3 H = normalize(V + uSun); c += gloss * (1.0 + uWet) * (pow(max(0.0, dot(N, H)), 24.0) * uSunC * sun * 0.5 + skyAt(reflect(-V, N)) * 0.10 * pow(1.0 - nv, 3.0) * sky); }
-    c = mix(c, a * 1.7, vC.w); gl_FragColor = vec4(air(c, vP), 1.0);` + OUT;
+    if (abs(vC.w - 0.62) < 0.02) { float on = smoothstep(0.15, 0.6, uNight); float g = 1.0 - smoothstep(0.24, 0.42, dot(a, vec3(0.333))); c = mix(c, vec3(1.25, 0.70, 0.27) * (0.42 + 1.9 * dot(a, vec3(0.333))) * (0.55 + 0.9 * vn(vP.xz * 1.3 + vP.y * 1.1)), on * g); } else c = mix(c, a * 1.7, vC.w); gl_FragColor = vec4(air(c, vP), 1.0);` + OUT;
 const SH = {
   world: [`attribute vec2 aU; attribute vec4 aC, aL, aX, aN; uniform vec4 uF; uniform vec2 uOut, uHi; varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM;
   void main() { vec4 w = modelMatrix * vec4(position, 1.0);
@@ -95,10 +97,16 @@ const SH = {
   cars: [`attribute vec2 aU; attribute vec4 aC, aN, aT; attribute vec3 aA; uniform sampler2D uGL; uniform vec2 uHi; varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM;
   void main() { float s = sin(aA.z), c = cos(aA.z); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz, n = aN.xyz / 127.0; vec4 w = vec4(p.x * c + p.z * s + aA.x, p.y, p.z * c - p.x * s + aA.y, 1.0); vec4 l = texture2D(uGL, (aA.xy - LAND0) / LANDS); vU = aU; vC = vec4(aC.rgb * aC.rgb * (abs(aN.w - 8.0) < 0.5 ? aT.rgb * aT.rgb : vec3(1.0)), 0.0); vX = vec4(0.72 + 0.28 * smoothstep(0.2, 1.1, p.y), max(aT.a, uHi.x), 0.0, l.b * l.b); if (p.y < 0.5) vX.x *= 0.55 + 0.9 * p.y; vN = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
 
+  // a tuft of grass: five blades, each tuft where it is, turned and as tall as it is (aG), in the ground's own green and light (js/levels/outside.js: only there in the opening)
+  tuft: [`attribute vec4 aG; attribute float aH; uniform float uT; uniform vec2 uHi; uniform sampler2D uSunMap; varying vec3 vC; ${LAMPED}
+  ` + LIT + `
+  void main() { float s = sin(aG.z), c = cos(aG.z), y = position.y; vec3 p = position * aG.w; p.xz = vec2(p.x * c + p.z * s, p.z * c - p.x * s); p.xz += y * y * aG.w * 0.16 * vec2(sin(uT * 1.7 + aG.x * 0.9), cos(uT * 1.4 + aG.y * 0.8)); vec3 w = vec3(aG.x, 0.0, aG.y) + p; vec2 q = clamp((aG.xy - LAND0) / LANDS, 0.002, 0.998); vec4 l = texture2D(uGL, q); float v = texture2D(uSunMap, vec2(0.5 * q.x + 0.5 * uHi.x, q.y * LANDH)).r;
+    vec3 col = mix(vec3(0.118, 0.150, 0.046), vec3(0.235, 0.205, 0.085), step(0.78, aH) * 0.7 + 0.3 * aH) * (0.55 + 0.85 * y) * (0.8 + 0.4 * fract(aH * 7.0)); vC = air(col * (lit(normalize(vec3(p.x, 0.16, p.z)), l.r, v * v, l.b * l.b) + uStr * l.g * l.g), w); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+  `varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0);` + OUT],
   // leaves: pictures of them on cards (tools/cage/place.mjs leaves), stirring a bit; the light comes through them too
-  leaf: [`attribute vec2 aU; attribute vec4 aC, aL, aX, aN; uniform vec4 uF; uniform float uT; varying vec2 vU; varying vec4 vC; varying vec3 vL, vP;
+  leaf: [`attribute vec2 aU; attribute vec4 aC, aL, aX, aN; uniform vec4 uF; uniform float uT; varying vec2 vU; varying vec4 vC; varying vec3 vL, vP; ${LAMPED}
   ` + LIT.replace('uniform vec4 uF;', '') + `uniform vec2 uHi; void main() { vec4 w = modelMatrix * vec4(position, 1.0); float k = min(0.16, w.y * 0.016); w.xz += k * vec2(sin(uT * 1.3 + w.x * 0.7 + w.y), cos(uT * 1.1 + w.z * 0.6 + w.y * 1.3)); vec3 n = normalize(aN.xyz); vU = aU; vC = vec4(aC.rgb * aC.rgb, 1.0);
-    float sun = mix(aX.y, aX.w, uHi.x); vP = w.xyz; vL = lit(n, aX.x, sun, dot(aL * aL, uF)) + uSunC * vec3(0.9, 1.0, 0.35) * (0.25 * sun + 0.75 * max(sun, 0.35)) * 0.75 * pow(max(0.0, dot(normalize(w.xyz - cameraPosition), uSun)), 2.0);      // (the sun behind them: they light up from inside)
+    float sun = mix(aX.y, aX.w, uHi.x); vP = w.xyz; vL = lit(n, aX.x, sun, dot(aL * aL, uF)) + uStr * lamped(w.xyz, n) + uSunC * vec3(0.9, 1.0, 0.35) * (0.25 * sun + 0.75 * max(sun, 0.35)) * 0.75 * pow(max(0.0, dot(normalize(w.xyz - cameraPosition), uSun)), 2.0);      // (the sun behind them: they light up from inside)
     gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + `uniform sampler2D uLeaf; varying vec2 vU; varying vec4 vC; varying vec3 vL, vP; void main() { vec4 t = texture2D(uLeaf, vU); float px = length(fwidth(vU)) * 700.0, a = t.a * (1.0 + 0.22 * min(4.0, px)); a = clamp((a - 0.42) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.02) discard; gl_FragColor = vec4(air(t.rgb * vC.rgb * 2.5 * vL, vP), a);` + OUT],
 
@@ -130,9 +138,9 @@ const SH = {
   LIT + NOISE + SUNNY + GLINT + `uniform sampler2D uTurf, uGL; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM;
   float seam(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() { vec2 p = vP.xz; int m = int(vM + 0.5); vec4 l = texture2D(uGL, (p - LAND0) / LANDS); float px = max(fwidth(p.x), fwidth(p.y)), big = vn(p * 0.045 + 3.0), mid = vn(p * 0.37), fin = vn(p * 2.3), a = vC.a, wet = uWet, shine = 0.0; vec3 c = vC.rgb;
-    if (a < 0.995 && m != 8 && m != 12) a = smoothstep(0.5 - min(0.5, 0.2 + px * 0.2), 0.5 + min(0.5, 0.2 + px * 0.2), a + (fin - 0.5) * 0.55 * (1.0 - abs(2.0 * a - 1.0)) + (mid - 0.5) * 0.4 * (1.0 - abs(2.0 * a - 1.0)));
-    if (m == 0 || m == 1 || m == 13) { vec3 t = texture2D(uTurf, p / 2.1).rgb, t2 = texture2D(uTurf, vec2(p.y, -p.x) / 7.3).rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1)) * 12.9, l2 = dot(t2, vec3(0.3, 0.6, 0.1)) * 12.9; c *= (0.40 + 0.60 * lum) * (0.62 + 0.38 * l2) * (0.74 + 0.30 * big + 0.24 * mid); float dry = smoothstep(0.46, 0.84, 0.5 * big + 0.35 * mid + 0.15 * fin) * (m == 1 ? 0.50 : 0.20); c = mix(c, vec3(dot(c, vec3(0.4, 0.55, 0.05))) * vec3(1.22, 1.06, 0.58), dry); c *= 1.0 - 0.28 * smoothstep(0.55, 0.9, vn(p * 0.16 + 21.0)); if (m == 13) c *= 0.95 + 0.10 * smoothstep(-0.15, 0.15, sin(vU.x * 0.7)); wet *= 0.3; }
-    else if (m == 2) { c *= (0.80 + 0.26 * fin) * (0.86 + 0.28 * mid) * (0.94 + 0.12 * h2(floor(p * 40.0)) * (1.0 - smoothstep(0.02, 0.05, px))); }
+    if (a < 0.995 && m != 8 && m != 12) { float e = 1.0 - abs(2.0 * a - 1.0), k = min(0.5, 0.12 + px * 2.0), near = 1.0 - smoothstep(0.01, 0.06, px); a = smoothstep(0.5 - k, 0.5 + k, a + e * ((fin - 0.5) * 0.30 + (mid - 0.5) * 0.35 + near * ((vn(p * 9.0) - 0.5) * 0.45 + (vn(p * 27.0) - 0.5) * 0.55))); }
+    if (m == 0 || m == 1 || m == 13) { vec3 t = texture2D(uTurf, p / 2.1).rgb, t2 = texture2D(uTurf, vec2(p.y, -p.x) / 7.3).rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1)) * 12.9, l2 = dot(t2, vec3(0.3, 0.6, 0.1)) * 12.9; c *= (0.40 + 0.60 * lum) * (0.62 + 0.38 * l2) * (0.74 + 0.30 * big + 0.24 * mid); float dry = smoothstep(0.46, 0.84, 0.5 * big + 0.35 * mid + 0.15 * fin) * (m == 1 ? 0.50 : 0.20); c = mix(c, vec3(dot(c, vec3(0.4, 0.55, 0.05))) * vec3(1.22, 1.06, 0.58), dry); c *= 1.0 - 0.28 * smoothstep(0.55, 0.9, vn(p * 0.16 + 21.0)); c = mix(c, vec3(dot(c, vec3(0.30, 0.60, 0.10))) * vec3(1.16, 1.04, 0.62), 0.46); if (m == 13) c *= 0.95 + 0.10 * smoothstep(-0.15, 0.15, sin(vU.x * 0.7)); wet *= 0.3; }
+    else if (m == 2) { float near = 1.0 - smoothstep(0.012, 0.045, px), st = vn(p * 21.0), s2 = vn(p * 47.0 + 5.0); c *= (0.84 + 0.18 * fin) * (0.84 + 0.30 * mid) * mix(1.0, 0.70 + 0.62 * (0.55 * st + 0.45 * s2), near); c = mix(c, c * vec3(0.72, 0.70, 0.66), 0.55 * smoothstep(0.60, 0.80, vn(p * vec2(0.8, 1.1) + 31.0))); c = mix(c, vec3(0.42, 0.40, 0.37), near * 0.35 * smoothstep(0.74, 0.86, s2)); }      // (trodden stone: grit in it from close to, damp patches)
     else if (m == 3) { float pat = vn(vU * vec2(0.09, 0.31)); c *= (0.87 + 0.14 * fin) * (0.84 + 0.22 * mid + 0.12 * pat); c *= 1.0 - 0.20 * smoothstep(0.66, 0.84, vn(p * 0.9 + 9.0)); c *= 1.0 - 0.12 * seam(vU.x, 9.0, 0.03, px) - 0.12 * seam(vU.y, 11.0, 0.03, px); shine = 0.5; }
     else if (m == 4) { c *= (0.90 + 0.13 * fin) * (0.90 + 0.18 * mid); c *= 0.97 + 0.06 * vn(vec2(vU.x * 0.05, vU.y * 1.6)); shine = 0.7; }
     else if (m == 5) { float s = max(seam(vU.x, 4.0, 0.018, px), seam(vU.y, 4.0, 0.018, px)); c *= (0.92 + 0.10 * fin) * (0.88 + 0.22 * mid) * (0.95 + 0.10 * h2(floor(vU / 4.0 + 0.5))); c *= 1.0 - 0.18 * smoothstep(0.62, 0.84, vn(vec2(p.x * 0.5, p.y * 1.9))); c *= 1.0 - 0.36 * s; shine = 0.5; }
@@ -142,7 +150,7 @@ const SH = {
     else if (m == 9) c *= 0.8 + 0.35 * mid + 0.15 * fin;
     else if (m == 10) { c *= (0.9 + 0.14 * fin) * (0.93 + 0.14 * h2(floor(vU / 0.6))); c *= 1.0 - 0.30 * max(seam(vU.x + 0.3, 0.6, 0.008, px), seam(vU.y + 0.3, 0.6, 0.008, px)); }
     else if (m == 11) { c *= 0.9 + 0.2 * mid; c = mix(c, vec3(0.8), 0.6 * seam(vU.x, 1.22, 0.03, px)); }
-    vec2 fq = (p - FINE0) / FINES; float inn = smoothstep(0.0, 0.02, min(min(fq.x, fq.y), min(1.0 - fq.x, 1.0 - fq.y))), sun = mix(sunLand(p), sunFine(p), inn); vec3 li = lit(vec3(0.0, 1.0, 0.0), l.r, sun, l.b * l.b); vec3 V = normalize(cameraPosition - vP); float pud = uWet * shine * smoothstep(0.55, 0.72, big * 0.3 + mid * 0.45 + fin * 0.25);
+    vec2 fq = (p - FINE0) / FINES; float inn = smoothstep(0.0, 0.02, min(min(fq.x, fq.y), min(1.0 - fq.x, 1.0 - fq.y))), sun = mix(sunLand(p), sunFine(p), inn); vec3 li = lit(vec3(0.0, 1.0, 0.0), l.r, sun, l.b * l.b) + uStr * l.g * l.g; vec3 V = normalize(cameraPosition - vP); float pud = uWet * shine * smoothstep(0.55, 0.72, big * 0.3 + mid * 0.45 + fin * 0.25);
     c = c * li * (1.0 - 0.34 * wet - 0.25 * pud); if (uWet > 0.0 && shine > 0.0) c += uFC * (0.30 * shine * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.10, 90.0) * (0.4 + 0.6 * fin) + pud * 1.3 * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.012, 700.0)); c += skyAt(vec3(-V.x, max(0.02, V.y), -V.z)) * l.r * (shine * 0.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0) + pud * (0.06 + 0.9 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0)));
     gl_FragColor = vec4(air(c, vP), a);` + OUT],
 
@@ -159,7 +167,7 @@ const SH = {
   glow: [`attribute vec4 aC, aQ; attribute vec2 aS; uniform vec4 uF; uniform float uT, uNight, uRain, uLamp; varying vec2 vQ; varying vec3 vC;
   void main() { float k = floor(aC.a * 255.0 + 0.5), a = 0.45 + 0.55 * uNight; vec4 m = modelViewMatrix * vec4(position, 1.0); vec2 s = aS * 32.0; float h = position.x * 0.7 + position.z;
     if (k > 0.5 && k < 4.5) { a = uF[int(k) - 1] * min(1.0, uLamp); s *= (1.0 + 0.5 * uRain) * max(1.0, uLamp); } else if (k > 4.5 && k < 5.5) { a = 0.8 + 0.2 * sin(uT * 9.0) * sin(uT * 5.3); s *= 0.92 + 0.12 * sin(uT * 7.0); } else if (k > 5.5 && k < 6.5) a = uNight * (1.0 - uRain) * (0.75 + 0.25 * sin(uT * 2.0 + h)); else if (k > 7.5 && k < 8.5) a = (0.25 + 0.75 * step(0.0, sin(uT * 2.2 + h))) * (0.6 + 0.4 * uNight); else if (k > 8.5) a = smoothstep(0.15, 0.6, uNight); else if (k < 0.5) a = 0.3 + 0.7 * uNight;
-    vC = aC.rgb * aC.rgb * a; vQ = aQ.xy; m.xy += aQ.xy * s; gl_Position = projectionMatrix * m; gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9998); if (a < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+    vC = aC.rgb * aC.rgb * a; vQ = aQ.xy; m.xy += aQ.xy * s; gl_Position = projectionMatrix * m; if (k > 8.5 && k < 9.5 && m.z < -5.0) { vec4 q = projectionMatrix * vec4(m.xy, m.z + 3.5, 1.0); gl_Position.z = q.z / q.w * gl_Position.w; } gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9998); if (a < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
   `varying vec2 vQ; varying vec3 vC; void main() { float d = min(1.0, length(vQ)), a = 1.0 - d; gl_FragColor = vec4(vC * (a * a * 0.5 + pow(a, 7.0) * 2.6), 1.0);` + OUT],
 
   // THE SCOREBOARD: 64 x 32 little bulbs (one dot of its picture each), round ones up close
@@ -203,25 +211,25 @@ function write(px, s, x, y, k = 1) { for (const ch of s) { const d = DOTS[ch] ||
 // sun: 0 none, 1 low (golden), 2 high; sunC its light. amb: the sky's. flood: the lamps', lamp: how bright they look. A, B, C: the sky overhead, at the bottom, round the sun; cl: clouds' colour away from it, and near it, how much; disc: the sun itself
 // fog: how soon things go pale; farC: the hills'. Then what lights the people: sky and ground, the main light (from: which way, or the sun's own), one from behind
 const DAY = { night: 0, wet: 0, lamp: 0, fog: 0.00055, disc: [0, 0, 0], farC: [1, 1, 1], from: [-6, 9, 8], back: [9, 5, 3], sun: 0, sunC: [0, 0, 0], glow: [0, 0, 0] };
-const DARK = { night: 1, lamp: 1.25, sky: 0x9fb2dc, floor: 0x3f5a38, hemi: 1.5, key: 0xfff3dc, keyI: 2.3, rim: 0xd8e6ff, rimI: 1.35, A: [0.008, 0.014, 0.042], B: [0.034, 0.042, 0.078], C: [0.05, 0.022, 0.012], cl: [0.016, 0.019, 0.032], clw: [0.03, 0.025, 0.03], cloud: 0.35 };
+const DARK = { street: [1.35, 0.78, 0.36], night: 1, lamp: 1.25, sky: 0x9fb2dc, floor: 0x3f5a38, hemi: 1.5, key: 0xfff3dc, keyI: 2.3, rim: 0xd8e6ff, rimI: 1.35, A: [0.008, 0.014, 0.042], B: [0.034, 0.042, 0.078], C: [0.05, 0.022, 0.012], cl: [0.016, 0.019, 0.032], clw: [0.03, 0.025, 0.03], cloud: 0.35 };
 const MOOD = Object.fromEntries(Object.entries({
-  golden: { sun: 1, sunC: [2.75, 1.58, 0.66], amb: [0.19, 0.275, 0.47], glow: [0.16, 0.09, 0.04], flood: [0.10, 0.10, 0.095], lamp: 0.55, night: 0.22, A: [0.045, 0.185, 0.60], B: [0.70, 0.59, 0.56], C: [1.25, 0.52, 0.10], cl: [0.50, 0.46, 0.54], clw: [1.25, 0.74, 0.40], cloud: 0.42, disc: [1.5, 0.95, 0.5], fog: 0.0005, farC: [1.05, 0.84, 0.70], sky: 0xaec6f5, floor: 0x6a7a44, hemi: 1.55, key: 0xffc890, keyI: 2.5, rim: 0x9dbcff, rimI: 1.0, back: [-9, 5, -4] },
+  golden: { street: [0.05, 0.03, 0.015], sun: 1, sunC: [2.75, 1.58, 0.66], amb: [0.19, 0.275, 0.47], glow: [0.16, 0.09, 0.04], flood: [0.10, 0.10, 0.095], lamp: 0.55, night: 0.22, A: [0.045, 0.185, 0.60], B: [0.70, 0.59, 0.56], C: [1.25, 0.52, 0.10], cl: [0.50, 0.46, 0.54], clw: [1.25, 0.74, 0.40], cloud: 0.42, disc: [1.5, 0.95, 0.5], fog: 0.0005, farC: [1.05, 0.84, 0.70], sky: 0xaec6f5, floor: 0x6a7a44, hemi: 1.55, key: 0xffc890, keyI: 2.5, rim: 0x9dbcff, rimI: 1.0, back: [-9, 5, -4] },
   sunny: { sun: 2, sunC: [1.50, 1.38, 1.14], amb: [0.36, 0.44, 0.60], flood: [0.0, 0.0, 0.0], A: [0.075, 0.22, 0.60], B: [0.46, 0.62, 0.84], C: [0.10, 0.07, 0.03], cl: [0.92, 0.95, 1.0], clw: [1.15, 1.12, 1.05], cloud: 0.38, disc: [1.2, 1.15, 1.0], fog: 0.0006, farC: [0.92, 1.0, 1.08], sky: 0xbcd6ff, floor: 0x6a8a50, hemi: 1.9, key: 0xfff1d8, keyI: 3.0, rim: 0xcfe2ff, rimI: 0.9 },
-  sunset: { sun: 1, sunC: [0.55, 0.20, 0.07], amb: [0.28, 0.27, 0.42], glow: [0.62, 0.27, 0.13], flood: [0.34, 0.34, 0.33], lamp: 0.95, night: 0.55, A: [0.085, 0.12, 0.34], B: [0.52, 0.34, 0.38], C: [1.25, 0.42, 0.07], cl: [0.30, 0.22, 0.34], clw: [1.30, 0.46, 0.20], cloud: 0.62, disc: [0.5, 0.2, 0.06], fog: 0.0010, farC: [0.72, 0.56, 0.62], sky: 0xb4a8d8, floor: 0x5a5440, hemi: 1.5, key: 0xffa060, keyI: 2.4, rim: 0xe8eeff, rimI: 1.3, back: [-9, 7, -4] },
-  night: { ...DARK, amb: [0.070, 0.092, 0.168], flood: [0.92, 0.93, 0.92], fog: 0.0008 },
+  sunset: { street: [0.55, 0.31, 0.14], sun: 1, sunC: [0.55, 0.20, 0.07], amb: [0.28, 0.27, 0.42], glow: [0.62, 0.27, 0.13], flood: [0.34, 0.34, 0.33], lamp: 0.95, night: 0.55, A: [0.085, 0.12, 0.34], B: [0.52, 0.34, 0.38], C: [1.25, 0.42, 0.07], cl: [0.30, 0.22, 0.34], clw: [1.30, 0.46, 0.20], cloud: 0.62, disc: [0.5, 0.2, 0.06], fog: 0.0010, farC: [0.72, 0.56, 0.62], sky: 0xb4a8d8, floor: 0x5a5440, hemi: 1.5, key: 0xffa060, keyI: 2.4, rim: 0xe8eeff, rimI: 1.3, back: [-9, 7, -4] },
+  night: { street: [1.35, 0.78, 0.36], ...DARK, amb: [0.070, 0.092, 0.168], flood: [0.92, 0.93, 0.92], fog: 0.0008 },
   overcast: { amb: [0.72, 0.76, 0.82], flood: [0.0, 0.0, 0.0], A: [0.42, 0.47, 0.54], B: [0.66, 0.69, 0.73], C: [0.04, 0.03, 0.02], cl: [0.56, 0.60, 0.66], clw: [0.74, 0.75, 0.77], cloud: 1, fog: 0.0011, farC: [0.9, 0.93, 0.98], sky: 0xdbe4f0, floor: 0x62705a, hemi: 2.7, key: 0xf2f4ff, keyI: 1.1, rim: 0xe6eeff, rimI: 0.7 },
-  rain: { wet: 1, amb: [0.44, 0.50, 0.58], flood: [0.40, 0.40, 0.38], lamp: 0.9, night: 0.35, A: [0.21, 0.25, 0.31], B: [0.42, 0.46, 0.51], C: [0.02, 0.02, 0.02], cl: [0.28, 0.32, 0.38], clw: [0.44, 0.46, 0.50], cloud: 1, fog: 0.0024, farC: [0.66, 0.72, 0.80], sky: 0xc0cede, floor: 0x50604e, hemi: 2.2, key: 0xfff6e6, keyI: 1.5, rim: 0xe2ecff, rimI: 1.3 },
+  rain: { street: [0.30, 0.18, 0.09], wet: 1, amb: [0.44, 0.50, 0.58], flood: [0.40, 0.40, 0.38], lamp: 0.9, night: 0.35, A: [0.21, 0.25, 0.31], B: [0.42, 0.46, 0.51], C: [0.02, 0.02, 0.02], cl: [0.28, 0.32, 0.38], clw: [0.44, 0.46, 0.50], cloud: 1, fog: 0.0024, farC: [0.66, 0.72, 0.80], sky: 0xc0cede, floor: 0x50604e, hemi: 2.2, key: 0xfff6e6, keyI: 1.5, rim: 0xe2ecff, rimI: 1.3 },
   wetnight: { ...DARK, wet: 1, amb: [0.060, 0.076, 0.125], flood: [0.90, 0.91, 0.90], lamp: 1.5, fog: 0.0026, cloud: 1, A: [0.014, 0.018, 0.032], B: [0.050, 0.056, 0.076] },
-  storm: { wet: 1, storm: 1, amb: [0.27, 0.32, 0.41], flood: [0.62, 0.62, 0.60], lamp: 1.15, night: 0.6, A: [0.060, 0.076, 0.105], B: [0.22, 0.25, 0.29], C: [0.01, 0.01, 0.02], cl: [0.10, 0.12, 0.16], clw: [0.20, 0.22, 0.26], cloud: 1, fog: 0.0034, farC: [0.40, 0.45, 0.54], sky: 0x9fb0c8, floor: 0x40503e, hemi: 1.8, key: 0xfff4de, keyI: 1.9, rim: 0xd8e6ff, rimI: 1.4 },
-  fog: { amb: [0.56, 0.59, 0.63], flood: [0.30, 0.30, 0.29], lamp: 1.7, night: 0.3, A: [0.55, 0.58, 0.62], B: [0.60, 0.63, 0.66], C: [0.05, 0.04, 0.03], cl: [0.58, 0.61, 0.65], clw: [0.62, 0.64, 0.66], cloud: 0.5, fog: 0.0115, farC: [0.9, 0.95, 1], sky: 0xd6dde6, floor: 0x606c5e, hemi: 2.4, key: 0xf4f6ff, keyI: 1.0, rim: 0xe6eeff, rimI: 1.0 },
+  storm: { street: [0.85, 0.50, 0.24], wet: 1, storm: 1, amb: [0.27, 0.32, 0.41], flood: [0.62, 0.62, 0.60], lamp: 1.15, night: 0.6, A: [0.060, 0.076, 0.105], B: [0.22, 0.25, 0.29], C: [0.01, 0.01, 0.02], cl: [0.10, 0.12, 0.16], clw: [0.20, 0.22, 0.26], cloud: 1, fog: 0.0034, farC: [0.40, 0.45, 0.54], sky: 0x9fb0c8, floor: 0x40503e, hemi: 1.8, key: 0xfff4de, keyI: 1.9, rim: 0xd8e6ff, rimI: 1.4 },
+  fog: { street: [0.35, 0.22, 0.12], amb: [0.56, 0.59, 0.63], flood: [0.30, 0.30, 0.29], lamp: 1.7, night: 0.3, A: [0.55, 0.58, 0.62], B: [0.60, 0.63, 0.66], C: [0.05, 0.04, 0.03], cl: [0.58, 0.61, 0.65], clw: [0.62, 0.64, 0.66], cloud: 0.5, fog: 0.0115, farC: [0.9, 0.95, 1], sky: 0xd6dde6, floor: 0x606c5e, hemi: 2.4, key: 0xf4f6ff, keyI: 1.0, rim: 0xe6eeff, rimI: 1.0 },
 }).map(([k, m]) => [k, { ...DAY, ...m }]));
 
 export async function buildCage(scene) {
   steps.length = 0; if (late()) await breath();
-  const [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
+  let [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
   await breath();
-  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
+  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uStr: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
     uTow: { value: head.tow.map(t => new THREE.Vector3(...t)) }, uMen: { value: Array.from({ length: MEN + 1 }, () => new THREE.Vector4()) }, uAtlas: { value: null }, uLeaf: { value: null }, uAstro: { value: null }, uTurf: { value: null }, uLA: { value: null }, uLB: { value: null }, uGL: { value: null }, uUp: { value: new THREE.Vector4(0, 0, 0, L + 4) }, uBall: V3(), uC0: { value: new THREE.Vector3(0.9, 0.35, 0.03) }, uC1: { value: new THREE.Vector3(0.1, 0.5, 0.9) }, uDots: { value: null } };
   const map = (im, wrap, an = 4) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = an; t.needsUpdate = true; return t; };
   ['uAtlas', 'uLeaf', 'uAstro', 'uTurf'].forEach((k, i) => { U[k].value = map(pics[i], i < 2 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping, i === 2 ? 8 : 4); });
@@ -234,7 +242,7 @@ export async function buildCage(scene) {
   const T = { i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, f32: Float32Array }, room0 = [], made = {};
   const mat = (k, o = {}) => { const [vertexShader, fragmentShader] = SH[k].map(t => KNOWN.reduce((a, [r, v]) => a.replace(r, v), t)), uniforms = {}; for (const u in U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }); m.name = 'cage ' + k; return m; };
   const up = (k, g, o, order = 0, scale = 1, name = k) => { const m = new THREE.Mesh(g, made[k] || (made[k] = mat(k, o))); m.name = 'cage ' + name; m.renderOrder = order; m.scale.setScalar(scale); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m); room0.push(m); return m; };
-  const shape = (k, G = THREE.BufferGeometry) => { const d = head.meshes[k], g = new G(), v = (o, t, n) => new T[t](buf, head.at + o, n); for (const [a, [o, t, s, norm]] of Object.entries(d.a)) g.setAttribute(a, new THREE.BufferAttribute(v(o, t, d.n * s), s, !!norm)); g.setIndex(new THREE.BufferAttribute(v(d.i[0], 'u16', d.i[1]), 1));
+  const shape = (k, G = THREE.BufferGeometry, hd = head, bf = buf) => { const d = hd.meshes[k], g = new G(), v = (o, t, n) => new T[t](bf, hd.at + o, n); for (const [a, [o, t, s, norm]] of Object.entries(d.a)) g.setAttribute(a, new THREE.BufferAttribute(v(o, t, d.n * s), s, !!norm)); g.setIndex(new THREE.BufferAttribute(v(d.i[0], 'u16', d.i[1]), 1));
     g.boundingBox = new THREE.Box3(new THREE.Vector3(...d.lo).multiplyScalar(d.s), new THREE.Vector3(...d.hi).multiplyScalar(d.s)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return [g, 1 / d.s]; };
   const thin = { transparent: true, depthWrite: false, side: THREE.DoubleSide }, light = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   const under = { depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };      // (the land's all at one height, laid in order: it writes no depth, so nothing flickers, and it's drawn after what stands on it)
@@ -267,7 +275,8 @@ export async function buildCage(scene) {
     const r = { name: 'The Astro', big: false, colliders, shotWalls: [], blockers: [], spawns, bounds: { x0: -W, x1: W, z0: -L, z1: L, y1: 4 }, seats: [], hemi, key, start: { x: 0, z: 6, yaw: 0 }, board: { x: 0, y: 1.6, z: -L + 0.1, ry: 0 }, startFood: [], update, cage, warm: cage.warm, drop: dropCage };
     r.nav = new NavGrid(r); r.tommySpots = r.nav.sampleSpots(16); return r;
   });
-  S = { scene, U, meshes: room0, gate, gk: 0, nets, stands, rain, shade, motes, cap, dots, px, hemi, key, rim, head, said: '', flick: [0, 0, 0, 0], base: [1, 1, 1, 1], match: null, dim: 1 }; cage.spots = head.spots || null; cage.room = room;
+  S = { scene, U, meshes: room0, gate, gk: 0, nets, stands, rain, shade, motes, cap, dots, px, hemi, key, rim, head, said: '', flick: [0, 0, 0, 0], base: [1, 1, 1, 1], match: null, dim: 1 }; cage.spots = head.spots || null; cage.room = room; S.up = up; S.shape = shape; buf = blobs = null;      // (the files let go of: what's on the chip has its own)
+  cage.street = { glsl: KNOWN.reduce((a, [r, v]) => a.replace(r, v), LAMPED), uniforms: { uGL: U.uGL, uStr: U.uStr } };
   cage.mood({}); cage.gate(0); cage.score(0, 0, 0); return room;
 }
 
@@ -293,9 +302,13 @@ function shapes(men) {
 
 export const cage = {
   spots: null, room: null, steps,
+  street: null,      // (the lamp posts' light, for anybody else's shader: put glsl in it, uniforms in its own, and add uStr * lamped(where, normal) to the light on it)
+  // another file made the same way (js/levels/outside.js), put up with this one's pictures and light: -> its meshes, in the scene
+  add(hd, bf, L) { return off() ? [] : L.map(([k, kind, o, order]) => { const [g, s] = S.shape(k, THREE.BufferGeometry, hd, bf); return S.up(kind, g, o, order, s, 'near ' + k); }); },
+  part: (k, hd, bf) => S.shape(k, THREE.InstancedBufferGeometry, hd, bf), put: (...a) => S.up(...a), get on() { return !off(); }, cars: () => (off() ? [] : S.meshes.filter(m => /^cage cars\d/.test(m.name))), forget(L) { if (!off()) for (const m of L) { const i = S.meshes.indexOf(m); if (i >= 0) S.meshes.splice(i, 1); } },
   prefetch: () => files().then(() => true, () => false),
   mood({ sky = 'golden' } = {}) {
-    if (off()) return; const name = S.mood = MOOD[sky] ? sky : 'golden', M = MOOD[name], { U } = S, set = (k, v) => U[k].value.set(...v); for (const [k, v] of [['uAmb', M.amb], ['uGlow', M.glow], ['uSunC', M.sunC], ['uFC', M.flood], ['uSkyA', M.A], ['uSkyB', M.B], ['uSkyC', M.C], ['uHaze', M.B], ['uClA', M.cl], ['uClB', M.clw], ['uDisc', M.disc], ['uFarC', M.farC], ['uSun', S.head.suns[M.sun === 2 ? 1 : 0]]]) set(k, v);
+    if (off()) return; const name = S.mood = MOOD[sky] ? sky : 'golden', M = MOOD[name], { U } = S, set = (k, v) => U[k].value.set(...v); for (const [k, v] of [['uAmb', M.amb], ['uGlow', M.glow], ['uSunC', M.sunC], ['uFC', M.flood], ['uStr', M.street || [0, 0, 0]], ['uSkyA', M.A], ['uSkyB', M.B], ['uSkyC', M.C], ['uHaze', M.B], ['uClA', M.cl], ['uClB', M.clw], ['uDisc', M.disc], ['uFarC', M.farC], ['uSun', S.head.suns[M.sun === 2 ? 1 : 0]]]) set(k, v);
     const g = M.amb.map((a, i) => (a * 0.8 + M.sunC[i] * 0.5 + M.flood[i] * 0.8) * [0.05, 0.16, 0.05][i]); set('uBnc', g); U.uHi.value.x = M.sun === 2 ? 1 : 0; U.uCloud.value = M.cloud; U.uFog.value = M.fog; U.uLamp.value = M.lamp; U.uNight.value = M.night; U.uRain.value = U.uWet.value = M.wet; S.rain.visible = !!M.wet; S.motes.visible = name === 'golden' || name === 'sunset'; S.bolt = S.bk = undefined;
     if (S.scene.background && S.scene.background.isColor) S.scene.background.setRGB(...M.B); S.hemi.color.set(M.sky); S.hemi.groundColor.set(M.floor); S.hemi.intensity = M.hemi; S.key.color.set(M.key); S.key.intensity = M.keyI; S.rim.color.set(M.rim); S.rim.intensity = M.rimI; S.dim = 1; if (M.sun) S.key.position.copy(U.uSun.value).multiplyScalar(14); else S.key.position.set(...M.from); S.rim.position.set(...M.back);
   },
@@ -328,4 +341,4 @@ export const cage = {
   },
 };
 // (the place gone with its game: nothing of it held here. main.js, as a game ends)
-export function dropCage() { S = null; cage.room = null; cage.spots = null; }
+export function dropCage() { S = null; cage.room = null; cage.spots = null; cage.street = null; }

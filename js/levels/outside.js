@@ -1,0 +1,23 @@
+// CLOSE UP, OUTSIDE THE ASTRO, for KICK ABOUT's opening: the cafe's front, the cars in full, the car park's kerb, grass at the edges of the paths. Made ahead (tools/cage/outside.mjs),
+// a file of its own, and only there while it's wanted: the match has none of it. It's put up with the ground's own pictures and light (js/levels/cage.js), so a sky that's rolled lights it too.
+//   fetchOutside()                 the file, ahead
+//   const o = await makeOutside(renderer, scene, camera)      on the chip and drawn once where nobody sees, hidden; or null (no file, or no ground)
+//   o.show(on)   o.spots           { hatch: { front, yaw, inside, counter }, door, walks: { path1: [[x, z], ...], ... }, doors: [[x, z, the car's yaw, boot x, boot z], ...] in the order of cage.spots.cars }
+//   o.dispose()                    off the chip, the plain cars back
+// The cars are the ground's own three drawings with fuller shapes lent to them: whoever moves one (its aA) still does.
+import * as THREE from 'three';
+import { cage } from './cage.js';
+import { breath } from '../breath.js';
+import { drawInTurns } from '../drawturns.js';
+const MADE = '6273297476';      // (tools/cage/build.mjs writes it)
+let file = null;
+export const fetchOutside = () => file || (file = fetch('./assets/cage/outside.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('outside.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));
+// five blades: bent outwards, a triangle each and a second one for the bend
+function blades() { const P = [], I = []; for (let i = 0; i < 5; i++) { const t = i * 2.51, c = Math.cos(t), s = Math.sin(t), r = 0.1 + 0.05 * i, w = 0.085, h = 1 - i * 0.11, k = P.length / 3; P.push(c * r - s * w, 0, s * r + c * w, c * r + s * w, 0, s * r - c * w, c * (r + 0.16) - s * w * 0.6, h * 0.6, s * (r + 0.16) + c * w * 0.6, c * (r + 0.16) + s * w * 0.6, h * 0.6, s * (r + 0.16) - c * w * 0.6, c * (r + 0.5), h, s * (r + 0.5)); I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); } return [P, I]; }
+export async function makeOutside(renderer, scene, camera) {
+  const buf = await fetchOutside(); if (!buf || !cage.on) return null; file = null; const n = new Uint32Array(buf, 4, 1)[0], head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))); head.at = 8 + n; await breath(); if (!cage.on) return null;
+  const list = cage.add(head, buf, [['near', 'world', {}, 0]]), [P, I] = blades(), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(buf, head.at + head.tufts.g, head.tufts.n * 4), 4)); g.setAttribute('aH', new THREE.InstancedBufferAttribute(new Uint8Array(buf, head.at + head.tufts.h, head.tufts.n), 1, true)); g.instanceCount = head.tufts.n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(68, 0, 62), 48); list.push(cage.put('tuft', g, { side: THREE.DoubleSide }, 0.6));
+  const cars = cage.cars().map(m => { const k = m.name.slice(-1), [full] = cage.part('car' + k, head, buf), was = m.geometry; for (const a of ['aA', 'aT']) full.setAttribute(a, was.attributes[a]); full.instanceCount = was.instanceCount; full.boundingSphere = was.boundingSphere; full.boundingBox = null; return { m, was, full }; });
+  let on = false, gone = false; const o = { list, spots: head.spots, show(v) { if (gone || on === !!v) return; on = !!v; for (const m of list) m.visible = on; for (const c of cars) c.m.geometry = on ? c.full : c.was; }, dispose() { if (gone) return; o.show(false); gone = true; cage.forget(list); for (const m of list) { scene.remove(m); m.geometry.dispose(); } for (const c of cars) { for (const a of ['aA', 'aT']) c.full.deleteAttribute(a); c.full.dispose(); } } };      // (the cars' places belong to the plain ones: kept)
+  o.show(true); for (const m of [...list, ...cars.map(c => c.m)]) { await breath(); if (!cage.on) { gone = true; return null; } renderer.compile(m, camera, scene); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } o.show(false); return o;
+}
