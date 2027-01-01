@@ -256,9 +256,9 @@ export function vanPose(g, o) {
 
 // ---------------------------------------------------------------- the people
 // his little girl, dressed up for her date: party dress, tights, sparkly shoes, a bow in her bunches
-const heartsPrint = (g, w, h) => { g.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 26; i++) { const x = (i * 97) % w, y = 40 + ((i * 53) % (h - 80)); heartPath(g, x, y, 14 + (i % 3) * 4); g.fill(); } };
-export const DAUGHTER = { kind: 'kid', h: 1.08, skin: 0xf3cfb3, hair: { style: 'bunches', color: 0x5a3418, tie: 0xff4f9a }, top: { color: 0xff9cc6, sleeves: 'short', print: heartsPrint, printKey: 'hearts', trim: 0xffffff },
-  bottom: { color: 0xff7ab3, kind: 'skirt', tights: true }, socks: { color: 0xffffff }, shoes: { color: 0xff3f8e, sole: 0xffffff }, hands: 'grip', cheeks: 0xf6a2a8, eyes: 0x5a3a22 };
+const spotsPrint = (g, w, h) => { g.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 40; i++) { const x = (i * 97) % w, y = 30 + ((i * 53) % (h - 60)); g.beginPath(); g.arc(x, y, 4 + (i % 3) * 1.5, 0, 7); g.fill(); } };
+export const DAUGHTER = { kind: 'kid', h: 1.08, skin: 0xf3cfb3, hair: { style: 'bunches', color: 0x5a3418, tie: 0xff4f9a }, top: { color: 0xff9cc6, sleeves: 'short', print: spotsPrint, printKey: 'spots', trim: 0xffffff },
+  bottom: { color: 0xf4f1ee, kind: 'skirt', tights: true, dress: true, long: 0.27 }, socks: { color: 0xffffff }, shoes: { color: 0xff3f8e, sole: 0xffffff }, hands: 'grip', cheeks: 0xf6a2a8, eyes: 0x5a3a22 };
 const numPrint = (n, col) => (g, w, h) => { g.fillStyle = col; g.font = '900 64px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 0, h * 0.62); g.fillText(n, w, h * 0.62); g.font = '900 34px Arial, sans-serif'; g.fillText(n, w * 0.58, h * 0.8); };
 export const KIDS = [
   { kind: 'kid', h: 1.24, skin: 0xe8b894, hair: { style: 'short', color: 0x2a1a10 }, top: { color: 0x2f6fd8, sleeves: 'short', print: numPrint('10', '#ffffff'), printKey: 'n10', trim: 0xffffff }, bottom: { color: 0xffffff, kind: 'shorts' }, socks: { color: 0x2f6fd8, len: 0.8 }, shoes: { color: 0x111111, sole: 0xffffff, stripe: 0xffffff } },
