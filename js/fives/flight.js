@@ -1,7 +1,7 @@
 // THE FLIGHT IN, for KICK ABOUT's opening (js/fives/opening.js), all one move: from over the main road, past the WATERSIDE FARM sign with a car turning in, down in front of the sports
 // centre, through the car park to the cafe's queue, by the huts, along the skatepark and the grey walkway, over the green fence and down to the two passing. Never in a hurry, never a cut.
 //   const T = flyAt(t, tall, p, l)     where it is, what it's looking at; -> how wide the lens is
-//   FLY.T how long; FLY.IN where the short one joins it; FLY.NEAR when the blades of grass are wanted, FLY.THERE the twelve on the pitch (it's turned away from them just then); FLY.cues when it gets to each lot of people (js/levels/outplay.js)
+//   FLY.T how long; FLY.IN where the short one joins it; FLY.NEAR when the blades of grass are wanted, FLY.THERE the twelve on the pitch (it's turned away from them just then), FLY.LEFT the car park's behind it for good; FLY.cues when it gets to each lot of people (js/levels/outplay.js)
 // tests/flight.test.mjs says how fast it goes and turns, and how long each place is in the middle of the picture.
 import * as THREE from 'three';
 const { min } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -14,18 +14,18 @@ export const WAY = [
   [136, 3.4, 111.7, 8.6, [119.5, 1.9, 84]],
   [129, 3.4, 106.6, 6.2, [117.4, 2.3, 74.3], 'centre'],
   [123.4, 3.4, 100.8, 6.2, [117, 2.2, 73.3]],
-  [115.8, 3.4, 93, 9.8, [103, 1.7, 72.5]],
+  [115.8, 3.7, 93, 9.8, [103, 1.7, 72.5]],
   [104, 3.3, 85, 9.8, [84.5, 1.5, 66]],
-  [95, 3.1, 78.8, 6.8, [78.3, 1.5, 62.6], 'cafe'],
-  [88.8, 2.9, 74, 6.4, [75.5, 1.5, 63.8]],
+  [95, 3.1, 78.8, 6.2, [78.3, 1.5, 62.6], 'cafe'],
+  [88.8, 2.9, 74, 6.1, [75.5, 1.5, 63.8]],
   [81.5, 3.0, 70, 8.6, [61.5, 1.5, 63.5], 'huts'],
   [73.2, 2.8, 67.8, 9.4, [56, 1.4, 50]],
   [64, 2.8, 59.5, 9.2, [56, 1.3, 33], 'skate'],
-  [57, 3.7, 48.5, 6.2, [54.5, 1.2, 28]],
-  [51.5, 4.5, 39, 6.4, [47, 1.2, 21]],
+  [57, 3.7, 48.5, 6, [54.5, 1.2, 28]],
+  [51.5, 4.5, 39, 6.2, [47, 1.2, 21]],
   [46.4, 6.2, 29.5, 9.2, [36, 1.3, 11.5]],
-  [40.6, 8.0, 20.5, 6.4, [30, 1.3, 7], 'walk'],
-  [34.2, 8.3, 13, 6.4, [22, 1.2, 3.4]],
+  [40.6, 8.0, 20.5, 6, [30, 1.3, 7], 'walk'],
+  [34.2, 8.3, 13, 6.2, [22, 1.2, 3.4]],
   [26.5, 7.0, 9, 9.4, [8, 0.8, 0.5]],
   [18, 4.6, 7, 8, [0, 0.6, -0.8], 'near'],
   [10.8, 2.9, 7, 2.6, [-1.6, 0.6, -1.4]]];
@@ -38,7 +38,7 @@ const AT = new Float32Array(N + 1), M = 6000, D = new Float64Array(M + 1); for (
 const when = (s) => { const k = clamp(s / len, 0, 1) * M, a = min(M - 1, k | 0); return D[a] + (D[a + 1] - D[a]) * (k - a); }, T = D[M];
 for (let i = 1, j = 0; i <= N; i++) { const t = i / N * T; while (j < M - 1 && D[j + 1] < t) j++; AT[i] = min(len, (j + (t - D[j]) / (D[j + 1] - D[j])) / M * len); }
 const LOOK = WAY.map((p, i) => p[4] && [when(S[i]), ...p[4]]).filter(Boolean), named = {}; WAY.forEach((p, i) => { if (p[5]) named[p[5]] = when(S[i]); });
-export const FLY = { T, IN: named.skate - 0.6, NEAR: named.near - 1.5, THERE: named.skate + 0.6, named, cues: { gate: -7, centre: named.centre - 1.2, cafe: named.cafe - 0.3, huts: named.huts - 1, skate: named.skate - 0.8 } };
+export const FLY = { T, IN: named.skate - 0.6, NEAR: named.near - 1.5, THERE: named.skate + 0.6, LEFT: named.walk - 1, named, cues: { gate: -7.5, centre: named.centre - 1.2, cafe: named.cafe - 0.3, huts: named.huts - 1, skate: named.skate + 0.3 } };
 // numbers with times on, joined up smoothly (each keeps the slope of its neighbours)
 export function keyed(K, t, out) { const n = K.length; if (t <= K[0][0]) return out.set(K[0][1], K[0][2], K[0][3]); if (t >= K[n - 1][0]) return out.set(K[n - 1][1], K[n - 1][2], K[n - 1][3]); let i = 0; while (t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, s = (j, k) => (j <= 0 || j >= n - 1 ? 0 : (K[j + 1][k] - K[j - 1][k]) / (K[j + 1][0] - K[j - 1][0])), f = (k) => { const m0 = s(i, k) * h, m1 = s(i + 1, k) * h, p = a[k], q = b[k]; return (((2 * p - 2 * q + m0 + m1) * u + 3 * q - 3 * p - 2 * m0 - m1) * u + m0) * u + p; }; return out.set(f(1), f(2), f(3)); }
 // which way it's facing, a picture at a time, with the corners rubbed off: a head that turns, not one that's snapped round
