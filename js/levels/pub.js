@@ -3408,6 +3408,7 @@ export async function buildPub(scene) {
   room.floorAt = pubFloorAt;
   scene.userData.signPack = 'skyline';      // (its ~200 signs and pictures packed round the gaps on their sheets: perf.js)
   room.foodKeepOut = k.keepOut || [];      // (where the fridges' cans stand: no extra food spots in among them, foods.js densify)
+  room.sunWindows = CONS_WIN.map(x => ({ x, y: (WIN_Y0 + WIN_Y1) / 2, z: Z(1645), nx: 0, nz: 1, w: 2.2, h: WIN_Y1 - WIN_Y0 }));      // (sunlight.js: shafts of sun in the conservatory)
   room.sunFx = k.sunFx || [];      // (weather.js: the sun through the conservatory's glass fades with the sun)
   room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z);
   // (ambience.js: which area's recordings you hear where: the restaurant (and its entrance), the conservatory (and the

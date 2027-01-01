@@ -53,7 +53,7 @@ float wxUnder(vec3 p) {
 `;
 // (before the lights are added up; and in the middle of them: what the sun's does, then the light from all round)
 const PRE = `
-#ifdef WX_ON
+#if defined( WX_ON ) && defined( WX_SUN )
 #define WX_LIT
   WX_AT
   float wSun = 1.0, wAO = 1.0; vec3 wSunC = vec3(0.0), wSunD = vec3(0.0, 1.0, 0.0), wG = wxN;
@@ -63,17 +63,19 @@ const PRE = `
 #endif
 `;
 const SUNLIT = `
-#if 0 == UNROLLED_LOOP_INDEX && defined( WX_ON )
+#if 0 == UNROLLED_LOOP_INDEX && defined( WX_LIT )
   if (wReal) { wSunC = directLight.color; wSunD = directLight.direction; directLight.color *= wSun; }
 #endif
 `;
 const ROUND = `
-#if defined( WX_ON ) && defined( RE_IndirectDiffuse )
+#if defined( WX_LIT ) && defined( RE_IndirectDiffuse )
   if (wReal) {
     float wUnder = wxUnder(vWxPos), wNL = dot(normal, wSunD); vec3 wLit = wSunC * wSun;
     vec3 wo = mix(wxGnd.rgb, wxSkyL.rgb, 0.5 + 0.5 * wxN.y) * wAO + wLamp * wxLamp.rgb * wxGnd.w * (0.4 + 0.6 * clamp(wxN.y, 0.0, 1.0)) * wUnder;
     vec3 wi = (irradiance + wxFill.rgb * max(dot(wxN, wxFd.xyz), 0.0)) * wUnder;
     irradiance = mix(wi, wo, wOut);
+    if (wOut > 0.5 && wxN.y > 0.7 && vWxSk < 0.5) {      // (the ground's never one flat colour: big soft patches of worn and clean, a little paler where it's dry)
+      float w1 = wxNoise(vWxPos.xz * 0.31 + 5.0), w2 = wxNoise(vWxPos.xz * 1.3 + 17.0); float wear = 0.8 + 0.28 * w1 + 0.14 * w2; irradiance *= wear; reflectedLight.directDiffuse *= wear; }
 #ifdef WX_LEAF
     irradiance += wLit * vec3(0.75, 0.95, 0.3) * (max(-wNL, 0.0) * 0.55 + 0.12);      // (the sun through a leaf)
 #endif
@@ -143,7 +145,7 @@ export async function drawSun(renderer, casters, dir, box, soft) {
 }
 
 // ---------------------------------------------------------------- people
-const MAIN = ['hips', 'spine_01', 'chest', 'head', 'upperarm_l', 'forearm_l', 'hand_l', 'upperarm_r', 'forearm_r', 'hand_r', 'thigh_l', 'shin_l', 'foot_l', 'thigh_r', 'shin_r', 'foot_r'], MAXI = 1024, FIT = new WeakMap();
+const MAIN = ['hips', 'chest', 'head', 'upperarm_l', 'forearm_l', 'hand_l', 'upperarm_r', 'forearm_r', 'hand_r', 'thigh_l', 'shin_l', 'foot_l', 'thigh_r', 'shin_r', 'foot_r'], MAXI = 1024, FIT = new WeakMap();
 const lump = new THREE.IcosahedronGeometry(1, 1); lump.deleteAttribute('uv'); lump.deleteAttribute('normal');
 const DU = { uN: { value: 0 }, uR: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uT: { value: new THREE.Vector4() } };
 const DMAT = new THREE.ShaderMaterial({ uniforms: DU, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
@@ -152,13 +154,17 @@ const DMAT = new THREE.ShaderMaterial({ uniforms: DU, side: THREE.DoubleSide, po
     float h = gl_InstanceID < uN ? 0.0 : 1.0; vC = h > 0.5 ? s.x : 1.0 - s.x; gl_Position = vec4((s.x * 0.5 + h * 0.5) * 2.0 - 1.0, s.y * 2.0 - 1.0, clamp(s.z, 0.0, 1.0) * 2.0 - 1.0, 1.0); }`,
   fragmentShader: 'varying float vC; void main() { if (vC < 0.0) discard; gl_FragColor = vec4(1.0); }' }); DMAT.userData.keep = true;      // (never over into the other half)
 const crowd = new THREE.InstancedMesh(lump, DMAT, MAXI); crowd.frustumCulled = false; crowd.name = 'people\'s shadows'; crowd.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const cast = new THREE.Scene(); cast.add(crowd); cast.matrixWorldAutoUpdate = false;
-// each one's lumps: the points of their skin that move with a bone, and the roundest box round those (its own three directions)
+// each one's lumps: the bits of skin nearest each part of them as they stand in their own model (a limb from its bone to the next, by how thick it is: the
+// skin hangs on hundreds of little bones of its own, which don't say what they're part of), and the roundest box round those, its own three directions
+const PART = { hips: ['spine_01', 0.15], chest: ['neck', 0.16], head: [null, 0.1], upperarm: ['forearm', 0.055], forearm: ['hand', 0.045], hand: ['middle', 0.045], thigh: ['shin', 0.085], shin: ['foot', 0.06], foot: ['toe', 0.05] };
 function fit(mesh) {
-  const g = mesh.geometry, sk = mesh.skeleton, P = g && g.attributes.position, I = g && g.attributes.skinIndex, W = g && g.attributes.skinWeight; if (!sk || !P || !I || !W || !P.array || !P.array.length || !I.array || !I.array.length) return null;
+  const g = mesh.geometry, sk = mesh.skeleton, P = g && g.attributes.position; if (!sk || !P || !P.array || !P.array.length) return null;
   const key = P; let F = FIT.get(key); if (F) return F;
-  const to = sk.bones.map(b => { for (let x = b; x && x.isBone; x = x.parent) { const i = MAIN.indexOf(x.name); if (i >= 0) return i; } return 0; }), at = MAIN.map(n => sk.bones.findIndex(b => b.name === n)), S = MAIN.map(() => new Float64Array(10)), step = Math.max(1, Math.floor(P.count / 5000)), p = new THREE.Vector3();
-  for (let i = 0; i < P.count; i += step) { let w = -1, b = 0; for (let k = 0; k < 4; k++) { const q = W.getComponent(i, k); if (q > w) { w = q; b = I.getComponent(i, k); } } const j = to[b]; if (j === undefined || at[j] < 0) continue;
-    p.fromBufferAttribute(P, i).applyMatrix4(mesh.bindMatrix).applyMatrix4(sk.boneInverses[at[j]]); const s = S[j]; s[0]++; s[1] += p.x; s[2] += p.y; s[3] += p.z; s[4] += p.x * p.x; s[5] += p.y * p.y; s[6] += p.z * p.z; s[7] += p.x * p.y; s[8] += p.x * p.z; s[9] += p.y * p.z; }
+  const index = (n) => sk.bones.findIndex(b => b.name === n), place = (i) => new THREE.Vector3().setFromMatrixPosition(_a.copy(sk.boneInverses[i]).invert()), at = MAIN.map(index), S = MAIN.map(() => new Float64Array(10)), step = Math.max(1, Math.floor(P.count / 4000)), p = new THREE.Vector3(), q = new THREE.Vector3();
+  const seg = MAIN.map((n, j) => { if (at[j] < 0) return null; const [k, side] = n.split(/_(?=[lr]$)/), d = PART[k]; if (!d) return null; const a = place(at[j]), i = d[0] ? index(side ? d[0] + '_' + side : d[0]) : -1, b = i >= 0 ? place(i) : a.clone().add(k === 'head' ? q.set(0, 0.16, 0.02) : q.set(0, 0, 0)); if (k === 'hips') a.y -= 0.06; return { a, d: b.sub(a), l: Math.max(1e-5, b.lengthSq()), r: d[1] }; });
+  for (let i = 0; i < P.count; i += step) { p.fromBufferAttribute(P, i).applyMatrix4(mesh.bindMatrix); let j = -1, best = Infinity;
+    for (let k = 0; k < seg.length; k++) { const s = seg[k]; if (!s) continue; q.copy(p).sub(s.a); const t = Math.max(0, Math.min(1, q.dot(s.d) / s.l)), e = q.addScaledVector(s.d, -t).length() / s.r; if (e < best) { best = e; j = k; } } if (j < 0) continue;
+    p.applyMatrix4(sk.boneInverses[at[j]]); const s = S[j]; s[0]++; s[1] += p.x; s[2] += p.y; s[3] += p.z; s[4] += p.x * p.x; s[5] += p.y * p.y; s[6] += p.z * p.z; s[7] += p.x * p.y; s[8] += p.x * p.z; s[9] += p.y * p.z; }
   F = []; S.forEach((s, j) => { const n = s[0]; if (n < 6) return; const mx = s[1] / n, my = s[2] / n, mz = s[3] / n, E = eig([[s[4] / n - mx * mx, s[7] / n - mx * my, s[8] / n - mx * mz], [0, s[5] / n - my * my, s[9] / n - my * mz], [0, 0, s[6] / n - mz * mz]]);
     const M = new THREE.Matrix4(), e = E.vec, k = E.val.map(x => Math.max(0.02, Math.sqrt(Math.max(x, 0)) * 1.8)); M.set(e[0][0] * k[0], e[0][1] * k[1], e[0][2] * k[2], mx, e[1][0] * k[0], e[1][1] * k[1], e[1][2] * k[2], my, e[2][0] * k[0], e[2][1] * k[1], e[2][2] * k[2], mz, 0, 0, 0, 1); F.push([at[j], M]); });
   FIT.set(key, F); return F;
@@ -200,4 +206,30 @@ export async function makeAO(map) {
     for (const [dx, dz] of D) { let t = 0; for (let k = 0; k < 4; k++) { const x = Math.round(i + dx * far[k]), z = Math.round(j + dz * far[k] * px / pz); if (x < 0 || z < 0 || x >= R || z >= R) break; const q = (H[z * R + x] - h - 0.06) / (far[k] * px); if (q > t) t = q; } s += t / Math.sqrt(1 + t * t); }
     out[j * R + i] = Math.round(255 * Math.pow(1 - s / 8, 1.25)); } }
   const t = new THREE.DataTexture(out, R, R, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData.keep = true; t.clone = () => t; return t;
+}
+
+// ---------------------------------------------------------------- light you can see, and what's in the air
+// SHAFTS of sun from every window it comes in at, as wide as the window, down to whatever they land on (one draw for all of them: seven soft sheets a window, leaning
+// the way the sun does, none where something outside's in the way). DUST (and pollen outdoors): a few hundred specks round you that only show where the sun
+// gets to them. windows: { x, y, z, nx, ny, nz (which way is out), w, h }
+const AIR = `uniform vec4 wxS0, wxS1, wxS2; uniform highp sampler2DShadow wxSun; uniform vec3 uDir, uCol;
+  float sunAt(vec3 p) { vec4 q = vec4(p, 1.0); vec3 s = vec3(dot(wxS0, q), dot(wxS1, q), dot(wxS2, q)); return all(greaterThan(s, vec3(0.0))) && all(lessThan(s, vec3(1.0))) ? texture(wxSun, vec3(s.xy, s.z - 0.0008)) : 1.0; }\n`;
+export function makeAir(scene, windows) {
+  const U = { wxS0: { value: UL.wxS0 }, wxS1: { value: UL.wxS1 }, wxS2: { value: UL.wxS2 }, wxSun: { value: sunT.depthTexture }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uCol: { value: new THREE.Color(0, 0, 0) }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uPx: { value: 1 } }, out = { U, mesh: [] };
+  const add = { uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
+  if (windows.length) { const C = [], N = [], Q = [], I = [];
+    for (const w of windows) for (let k = 0; k < 7; k++) { const n = C.length / 3, up = k < 4, o = up ? (k - 1.5) / 4 : (k - 5) / 3.4; for (const [a, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { C.push(w.x, w.y, w.z); N.push(w.nx || 0, w.ny || 0, w.nz || 0); Q.push(up ? o * w.w : a * w.w / 2, up ? a * w.h / 2 : o * w.h, a, t); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...add, vertexShader: AIR + `attribute vec3 aN; attribute vec4 aQ; varying vec3 vQ; varying vec3 vP; void main() { float in1 = dot(uDir, aN); vec3 u = abs(aN.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(-aN.z, 0.0, aN.x), v = abs(aN.y) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+        float lit = in1 > 0.06 ? (sunAt(position + aN * 0.3) + sunAt(position + aN * 0.3 + v * 0.5) + sunAt(position + aN * 0.3 - v * 0.5)) / 3.0 * smoothstep(0.06, 0.4, in1) : 0.0; float L = min(7.0, 4.2 / max(uDir.y, 0.2));
+        vec3 p = position + u * aQ.x + v * aQ.y - uDir * L * aQ.w; vP = p; vQ = vec3(aQ.z, aQ.w, lit); gl_Position = lit > 0.01 ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uTime; varying vec3 vQ; varying vec3 vP; void main() { float e = 1.0 - vQ.x * vQ.x; float d = 0.75 + 0.25 * sin(vP.x * 7.0 + vP.y * 5.0 + uTime * 0.3) * sin(vP.z * 6.0 - vP.y * 3.0 - uTime * 0.2);
+        gl_FragColor = vec4(uCol * e * e * d * vQ.z * (1.0 - vQ.y) * smoothstep(0.0, 0.06, vQ.y) * smoothstep(0.3, 1.6, length(vP - cameraPosition)) * 0.022, 1.0); }` })); m.name = 'shafts of sun'; m.frustumCulled = false; m.renderOrder = 5; scene.add(m); out.mesh.push(m); }
+  { const n = 340, P = new Float32Array(n * 3); let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n * 3; i++) P[i] = r() * 9; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    const m = new THREE.Points(g, new THREE.ShaderMaterial({ ...add, vertexShader: AIR + `uniform vec3 uCam; uniform float uTime, uPx; varying float vA; void main() { vec3 o = position, d = vec3(sin(uTime * 0.21 + o.y * 3.0) * 0.5 + uTime * 0.05, sin(uTime * 0.17 + o.x * 2.0) * 0.3 - uTime * 0.012, cos(uTime * 0.19 + o.z * 3.0) * 0.5);
+        vec3 p = uCam + mod(o + d - uCam, 9.0) - 4.5; float l = length(p - uCam), f = pow(max(dot(normalize(p - uCam), uDir), 0.0), 3.0); vA = sunAt(p) * (0.45 + 1.4 * f) * smoothstep(0.35, 0.9, l) * (1.0 - smoothstep(3.0, 4.5, l)) * (0.6 + 0.4 * sin(uTime * 1.3 + o.x * 40.0));
+        gl_Position = vA > 0.01 ? projectionMatrix * viewMatrix * vec4(p, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = clamp(uPx * 0.011 / l, 1.5, 7.0); }`,
+      fragmentShader: 'uniform vec3 uCol; varying float vA; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(uCol * vA * max(0.0, 1.0 - d) * 0.16, 1.0); }' })); m.name = 'dust in the sun'; m.frustumCulled = false; m.renderOrder = 7; m.raycast = () => {};
+    const c = new THREE.Vector3(), z = new THREE.Vector2(); m.onBeforeRender = (rr, sc, cam) => { c.setFromMatrixPosition(cam.matrixWorld); U.uCam.value.copy(c); rr.getDrawingBufferSize(z); U.uPx.value = z.y * (cam.projectionMatrix.elements[5] || 1) * 0.5; }; scene.add(m); out.mesh.push(m); }
+  return out;
 }
