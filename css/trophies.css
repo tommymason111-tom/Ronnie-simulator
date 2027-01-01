@@ -7,7 +7,7 @@
 /* ---- the camos. Upright: guns, the gun, the camo, all nine. Wide (.wd): the gun on the left, the nine on the right */
 #lob-camo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .gc { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 0 calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl)); }
-.gc-st { position: relative; flex: 1 1 0; min-height: 110px; margin: 0 calc(-14px - var(--sr)) 0 calc(-14px - var(--sl)); touch-action: none; cursor: grab; background: radial-gradient(ellipse 66% 54% at 50% 48%, rgba(255,214,130,.36), rgba(110,140,245,.2) 56%, transparent 74%); } .gc-st:active { cursor: grabbing; }
+.gc-st { position: relative; flex: 1 1 0; min-height: 110px; margin: 0 calc(-14px - var(--sr)) 0 calc(-14px - var(--sl)); touch-action: none; cursor: grab; background: radial-gradient(ellipse 60% 50% at 50% 46%, rgba(255,216,140,.62), rgba(214,150,70,.34) 42%, transparent 76%), radial-gradient(ellipse 96% 78% at 50% 47%, transparent 34%, rgba(5,7,38,.66) 82%, transparent 100%); } .gc-st:active { cursor: grabbing; }
 .gc-still { position: absolute; pointer-events: none; } .gc-cv { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 #lob .gc-st .rb { position: absolute; bottom: 0; } #lob .gc-st .rb[data-n="-1"] { left: calc(14px + var(--sl)); } #lob .gc-st .rb[data-n="1"] { right: calc(14px + var(--sr)); }
 /* (what it is, and its numbers: a word, a bar, a number) */

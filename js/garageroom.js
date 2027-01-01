@@ -15,8 +15,22 @@ export { BALL_AT };
 
 const F = (v) => v.toFixed(3), BLUE = 'vec3(0.10, 0.60, 1.0)', RED = 'vec3(1.0, 0.065, 0.24)', WARM = 'vec3(1.0, 0.885, 0.72)';
 // (how lit it is, and by what: one set, the room's and everything's in it)
-const LITS = { uLit: { value: new THREE.Vector3(1, 1, 1) }, uNeon: { value: new THREE.Vector2(1, 1) }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) }, uWayIn: { value: 0 } };
+const LITLIT = new THREE.DataTexture(Uint8Array.of(255, 255, 255, 255), 1, 1), NOTHING = new THREE.DataTexture(new Uint8Array(4), 1, 1); LITLIT.needsUpdate = NOTHING.needsUpdate = true;      // (nothing in the lamp's way; nothing in the floor)
+const LITS = { uLit: { value: new THREE.Vector3(1, 1, 1) }, uNeon: { value: new THREE.Vector2(1, 1) }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) }, uWayIn: { value: 0 },
+  uSh: { value: LITLIT }, uShM: { value: new THREE.Matrix4() }, uCar: { value: new THREE.Vector4(0, 0, 0, 0) }, uRef: { value: NOTHING }, uRefM: { value: new THREE.Matrix4() } };
+// THE BIG LAMP: up on the left at the front, and it throws a real shadow: everything on the bench and the walls, the car, and him
+export const KEY = { from: [-1.95, 2.10, 0.95], to: [0.10, 0.42, -0.70], half: 0.90, k: 15, color: 0xffe9c8 };
 const ROOM = `
+#include <packing>
+  uniform sampler2D uSh; uniform mat4 uShM; uniform vec4 uCar; const vec3 KP = vec3(${KEY.from.map(F).join(', ')}), KT = vec3(${KEY.to.map(F).join(', ')});
+  float shDep(vec2 q) { return unpackRGBAToDepth(texture2D(uSh, q)); }
+  // (how much of the big lamp gets to p: sixteen looks at its picture in a ring turned by where on the screen it is, wider the further what's in the way is from here)
+  float keySh(vec3 p, vec3 n) { vec3 d = KP - p; vec4 s = uShM * vec4(p + n * 0.007, 1.0); if (s.w < 0.05) return 1.0; s.xyz /= s.w; if (s.x < 0.003 || s.x > 0.997 || s.y < 0.003 || s.y > 0.997 || s.z > 1.0) return 1.0; float z = s.z - 0.00035, g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832, l = 0.0, a = 0.0; mat2 m = mat2(cos(g), sin(g), -sin(g), cos(g));
+    for (int i = 0; i < 4; i++) { float t = float(i) * 1.5708; a += step(shDep(s.xy + m * vec2(cos(t), sin(t)) * 0.0050), z); } float w = mix(0.0010, 0.0038, a * 0.25 * clamp(length(d) * 0.4, 0.3, 1.0));
+    for (int i = 0; i < 12; i++) { float t = float(i) * 2.39996, q = sqrt((float(i) + 0.5) / 12.0); l += step(z, shDep(s.xy + m * vec2(cos(t), sin(t)) * q * w)); } return l / 12.0; }
+  float keyOn(vec3 p, vec3 n) { vec3 d = KP - p; float q = dot(d, d); d /= sqrt(q); float c = dot(-d, normalize(KT - KP)); return max(0.0, dot(n, d)) * (0.16 * smoothstep(0.35, 0.8, c) + 0.84 * smoothstep(0.74, 0.97, c)) * 20.0 / (2.6 + q); }
+  // (under the car, off its own four sides: dark where it nearly touches)
+  float carOn(vec3 p, float soft) { vec2 q = p.xz - uCar.xy; q = vec2(uCar.w * q.x - uCar.z * q.y, uCar.z * q.x + uCar.w * q.y); q = abs(q) - vec2(0.20, 0.44); return 1.0 - smoothstep(-soft, soft, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.08); }
   uniform vec3 uLit; uniform vec2 uNeon; uniform vec4 uSpot; uniform float uWayIn;
   const vec4 TB[3] = vec4[3](${TUBES.map(t => `vec4(${t.map(F).join(', ')})`).join(', ')});
   float along(vec2 q, vec4 t) { vec2 d = q - t.xy; if (t.w > 0.5) d = d.yx; d.x = max(0.0, abs(d.x) - t.z); return length(d); }
@@ -39,12 +53,12 @@ const ROOM = `
 `;
 // (a car's own: js/salad/cars.js LOOK, the pitch's sky and sun, swapped for the room, and the grass's green under it for a painted floor)
 const INSIDE = `
-  const vec3 LK = vec3(-0.330, 0.790, 0.517);` + ROOM + `
+  const vec3 LK = vec3(-0.480, 0.755, 0.447);` + ROOM + `
   vec3 env(vec3 r) { return inRoom(vP, r, 0.02) + vec3(1.0, 0.92, 0.80) * smoothstep(0.90, 0.99, dot(r, LK)) * 0.7 * allLit(); }
 `;
 export function indoor(m) {
   const was = m.fragmentShader; m.fragmentShader = was.replace(LOOK, INSIDE).replace('mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up)', 'mix(vec3(0.22, 0.185, 0.185), vec3(0.70, 0.655, 0.62), up)').replace('mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up)', 'mix(vec3(0.29, 0.25, 0.25), vec3(0.66, 0.62, 0.60), up)');
-  if (m.fragmentShader !== was) { m.fragmentShader = m.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= lightAt(vP);\n    #include <tonemapping_fragment>'); Object.assign(m.uniforms, LITS); m.name += ' in'; m.needsUpdate = true; } return m.fragmentShader !== was;
+  if (m.fragmentShader !== was) { m.fragmentShader = m.fragmentShader.replace('vec3(1.75, 1.55, 1.25) * nl * smoothstep(0.12, 0.75, ao)', 'vec3(1.60, 1.40, 1.10) * nl * smoothstep(0.12, 0.75, ao) * (0.16 + 0.84 * keySh(vP, N)) * allLit()').replace('mix(vec3(0.29, 0.25, 0.25), vec3(0.66, 0.62, 0.60), up)', 'mix(vec3(0.29, 0.25, 0.25), vec3(0.66, 0.62, 0.60), up)').replace('mix(vec3(0.22, 0.185, 0.185), vec3(0.70, 0.655, 0.62), up) * ao * ao', 'mix(vec3(0.16, 0.115, 0.12), vec3(0.50, 0.475, 0.50), up) * ao * ao * mix(0.35, 1.0, smoothstep(0.02, 0.26, vP.y - 0.25 * N.y))').replace('mix(vec3((0.035 + 0.8 * fr) * gl * gl)', 'mix(vec3((0.085 + 0.95 * fr) * gl)'); m.fragmentShader = m.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= lightAt(vP);\n    #include <tonemapping_fragment>'); Object.assign(m.uniforms, LITS); m.name += ' in'; m.needsUpdate = true; } return m.fragmentShader !== was;
 }
 
 // what a surface is (the fourth of aM: js/dingers/roomparts.js K; 64 more: it's in the street)
@@ -52,7 +66,7 @@ const VERT = `attribute vec4 aC, aM; attribute vec2 aU; uniform float uYaw; unif
   void main() { vec3 p = position, n = normal; float k = floor(aM.w * 255.0 + 0.5), o = step(64.0, k); k -= 64.0 * o; if (k == 5.0 || k == 7.0) { float c = cos(uYaw), s = sin(uYaw); p.xz = vec2(c * p.x + s * p.z, c * p.z - s * p.x); n.xz = vec2(c * n.x + s * n.z, c * n.z - s * n.x); }
     if (k == 15.0) { p.x += uRise.y * 0.0035 * sin(p.y * 71.0); p.z += uRise.y * 0.004 * sin(p.y * 43.0 + 1.0); p.y = min(p.y + uRise.x, ${F(DOOR[1] + 0.10)}); }
     vN = n; vP = p; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = vec4(aM.xyz, k + 64.0 * o); vU = aU; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
-const FRAG = `uniform sampler2D uPic; uniform vec2 uRise; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU;` + ROOM + `
+const FRAG = `uniform sampler2D uPic, uRef; uniform mat4 uRefM; uniform vec2 uRise; varying vec3 vN, vP; varying vec4 vC, vM; varying vec2 vU;` + ROOM + `
   float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
   float band(float d, float w, float f) { return clamp((w - abs(d)) / f + 0.5, 0.0, 1.0); }
@@ -65,7 +79,7 @@ const FRAG = `uniform sampler2D uPic; uniform vec2 uRise; varying vec3 vN, vP; v
     if (k == 0.0) { float m = n2(vP.xy * 23.0 + vP.z * 17.0) * 0.6 + n2(vP.zy * 61.0 + vP.x * 31.0) * 0.4; b *= 0.93 + 0.14 * m; gl *= 0.90 + 0.18 * m; b *= 1.0 - 0.30 * smoothstep(0.30, 0.0, vP.y) * m; }
     else if (k == 1.0) { vec4 t = texture2D(uPic, vU); b = mix(b, t.rgb, t.a); }
     else if (k == 2.0) { vec2 u = vU; float m = n2(u * 1.7) * 0.6 + n2(u * 6.3 + 9.0) * 0.4, g = n2(u * 70.0), d = max(abs(u.x) - 1.20, abs(u.y + 0.02) - 1.36), wear = smoothstep(0.30, 0.42, n2(u * 13.0) * 0.6 + n2(u * 47.0) * 0.4), chip = smoothstep(0.735, 0.765, n2(u * 17.0 + 3.0) * 0.46 + n2(u * 47.0) * 0.30 + n2(u * 2.3) * 0.24);
-      vec3 con = vec3(0.215, 0.200, 0.185) * (0.72 + 0.5 * m) * (0.90 + 0.2 * mix(0.5, g, clamp(0.02 / px, 0.0, 1.0))); b = con; gl = 0.42 + 0.12 * m; float in_ = clamp(-d / px + 0.5, 0.0, 1.0) * (1.0 - 0.80 * chip); b = mix(b, vec3(0.150, 0.020, 0.048) * (0.82 + 0.34 * m), in_); gl = mix(gl, 0.76 - 0.16 * m, in_);      // (the bay: painted claret, chipped where he's dropped things, with a sky blue line round it that's been driven over)
+      vec3 con = vec3(0.215, 0.200, 0.185) * (0.72 + 0.5 * m) * (0.90 + 0.2 * mix(0.5, g, clamp(0.02 / px, 0.0, 1.0))); b = con; gl = 0.42 + 0.12 * m; float in_ = clamp(-d / px + 0.5, 0.0, 1.0) * (1.0 - 0.80 * chip); b = mix(b, vec3(0.150, 0.020, 0.048) * (0.82 + 0.34 * m), in_); gl = mix(gl, 0.90 - 0.14 * m, in_);      // (the bay: painted claret, chipped where he's dropped things, with a sky blue line round it that's been driven over)
       float l = band(d + 0.032, 0.032, px) * mix(0.35, 1.0, wear); b = mix(b, vec3(0.120, 0.450, 0.680), l); float s = length((u - vec2(1.95, -0.62)) * vec2(1.0, 1.35)) + 0.22 * n2(u * 6.0) + 0.06 * n2(u * 19.0) - 0.12; s = min(s, length(u - vec2(-1.55, 0.35)) + 0.22 * n2(u * 7.0) - 0.04); float oil = 1.0 - smoothstep(0.10, 0.20, s); b = mix(b, vec3(0.020, 0.017, 0.020), oil * 0.72); gl = mix(gl, 0.95, oil);
       float ty = smoothstep(0.55, 0.75, n2(vec2(u.x * 60.0, u.y * 3.0))) * band(abs(u.x) - 0.34, 0.075, 0.03) * smoothstep(0.8, 1.6, u.y); b *= 1.0 - 0.38 * ty;      // (tyre marks, in from the street)
       n = normalize(N + vec3(n2(u * 34.0) - 0.5, 0.0, n2(u * 34.0 + 40.0) - 0.5) * 0.030 * (1.0 - oil) * (1.0 - 0.75 * in_)); }
@@ -93,23 +107,42 @@ const FRAG = `uniform sampler2D uPic; uniform vec2 uRise; varying vec3 vN, vP; v
     if (k != 20.0) {
     // the light: near a strip light more, round a corner less. In the street the evening's, the sign's, and what comes out from under the shutter
     vec3 L; if (st > 0.5) { L = mix(vec3(0.060, 0.058, 0.078), vec3(0.200, 0.190, 0.290), n.y * 0.5 + 0.5) + vec3(0.150, 0.105, 0.100) * max(0.0, n.z) + neonOn(vP, n, vec4(${SIGN2.map(F).join(', ')}), ${F(FACE + 0.17)}, 0.34); vec3 d = vec3(clamp(vP.x, -1.0, 1.0), min(0.8, uWayIn * 0.5), ${F(ZF)}) - vP; float q = dot(d, d); L += ${WARM} * allLit() * uWayIn * max(0.0, 0.25 + 0.75 * dot(n, d) / sqrt(q)) * 0.62 / (0.30 + q); }
-    else { L = mix(vec3(0.118, 0.102, 0.108), vec3(0.265, 0.238, 0.225), n.y * 0.5 + 0.5) * (0.08 + 0.92 * allLit()); for (int i = 0; i < 3; i++) { vec3 c = vec3(TB[i].x, ${F(TH)}, TB[i].y); if (TB[i].w > 0.5) c.z += clamp(vP.z - c.z, -TB[i].z, TB[i].z); else c.x += clamp(vP.x - c.x, -TB[i].z, TB[i].z); vec3 d = c - vP; float q = dot(d, d); L += ${WARM} * uLit[i] * max(0.0, 0.16 + 0.84 * dot(n, d) / sqrt(q)) * 1.08 / (0.46 + q); }
-      L += vec3(0.42, 0.30, 0.25) * max(0.0, n.z) * smoothstep(-3.4, 2.6, vP.z) * (0.3 + 0.7 * smoothstep(0.0, 1.2, uWayIn)); L += neonOn(vP, n, vec4(${SIGN.map(F).join(', ')}), ${F(ZB + 0.13)}, 0.105);
-      vec3 d = vec3(clamp(vP.x, -0.32, -0.08), 1.37, ${F(ZB + 0.16)}) - vP; float q = dot(d, d); L += vec3(1.0, 0.72, 0.40) * max(0.0, 0.1 + 0.9 * dot(n, d) / sqrt(q)) * smoothstep(-0.15, 0.25, d.y / sqrt(q)) * 0.085 / (0.020 + q) * allLit();
+    else { float ks = keySh(vP, N), kl = keyOn(vP, n); L = mix(vec3(0.026, 0.024, 0.048), vec3(0.055, 0.055, 0.092), n.y * 0.5 + 0.5) * (0.08 + 0.92 * allLit()); for (int i = 0; i < 3; i++) { vec3 c = vec3(TB[i].x, ${F(TH)}, TB[i].y); if (TB[i].w > 0.5) c.z += clamp(vP.z - c.z, -TB[i].z, TB[i].z); else c.x += clamp(vP.x - c.x, -TB[i].z, TB[i].z); vec3 d = c - vP; float q = dot(d, d); L += ${WARM} * uLit[i] * max(0.0, 0.16 + 0.84 * dot(n, d) / sqrt(q)) * 0.10 / (0.08 + q) * (0.45 + 0.55 * ks); }
+      L += vec3(1.0, 0.865, 0.66) * kl * ks * allLit();
+      // (the evening sun, in under the shutter as it goes up: as far across the floor as the gap lets it)
+      { vec3 sd = normalize(vec3(0.62, 0.60, 1.0)); float t = (${F(ZF)} - vP.z) / sd.z; vec2 q = vP.xy + sd.xy * t; float w = 0.02 + 0.05 * t, top = min(${F(DOOR[1])}, uWayIn); L += vec3(2.9, 1.45, 0.66) * max(0.0, dot(n, sd)) * (1.0 - smoothstep(${F(DOOR[0])} - w, ${F(DOOR[0])} + w, abs(q.x))) * (1.0 - smoothstep(top - w, top + w, q.y)) * smoothstep(0.02, 0.2, uWayIn) * step(0.0, t) * 1.15; }
+      L += vec3(0.42, 0.30, 0.25) * max(0.0, n.z) * smoothstep(-3.4, 2.6, vP.z) * (0.3 + 0.7 * smoothstep(0.0, 1.2, uWayIn)); L += neonOn(vP, n, vec4(${SIGN.map(F).join(', ')}), ${F(ZB + 0.13)}, 0.24);
+      vec3 d = vec3(clamp(vP.x, -0.32, -0.08), 1.37, ${F(ZB + 0.16)}) - vP; float q = dot(d, d); L += vec3(1.0, 0.72, 0.40) * max(0.0, 0.1 + 0.9 * dot(n, d) / sqrt(q)) * smoothstep(-0.15, 0.25, d.y / sqrt(q)) * 0.16 / (0.030 + q) * allLit();
       if (uSpot.w > 0.0) { vec3 sp = (vP - uSpot.xyz) * vec3(1.0, 0.55, 1.0), dl = uSpot.xyz * vec3(0.62, 0.0, 0.62) + vec3(0.0, 2.2, 0.0) - vP; float c = smoothstep(0.95, 0.25, length(sp)); L *= mix(1.0, mix(0.66, 1.0, c), uSpot.w); L += vec3(1.55, 1.24, 0.86) * c * uSpot.w * max(0.0, 0.25 + 0.75 * dot(n, normalize(dl))); }
       vec3 e = vec3(${F(RX)} - abs(vP.x), vP.y, vP.z - (${F(ZB)})), f = vec3(1.0 - abs(N.x), 1.0 - max(0.0, N.y), 1.0 - max(0.0, N.z)); ao *= (1.0 - 0.45 * f.x * exp(-e.x / 0.15)) * (1.0 - 0.50 * f.y * exp(-e.y / 0.11)) * (1.0 - 0.45 * f.z * exp(-e.z / 0.15)) * (1.0 - 0.4 * (1.0 - max(0.0, -N.y)) * exp((vP.y - ${F(RH)}) / 0.13)); }
     vec3 R = reflect(-V, n); float ro = 1.0 - gl, fr = pow(1.0 - max(0.0, dot(n, V)), 5.0); vec3 s = (st > 0.5 ? inStreet(vP + N * 0.01, R, 0.02 + ro * 0.45) : inRoom(vP + N * 0.01, R, 0.02 + ro * 0.45)) * ao;
-    vec3 c = b * L * ao * (1.0 - 0.75 * mt) + s * mix(vec3((0.04 + 0.70 * fr) * gl * gl), b * (0.65 + 0.35 * gl) + fr * 0.3 * gl, mt); if (k == 10.0) c += b * L * ao * pow(1.0 - abs(dot(n, V)), 2.0) * 0.5; c = mix(c, b * 1.0, step(0.004, em)) + b * em * 2.4 + glow;
+    if (k == 2.0 || k == 5.0 || k == 7.0) ao *= 1.0 - 0.80 * carOn(vP, 0.13) * step(0.5, N.y); vec3 c = b * L * ao * (1.0 - 0.75 * mt) + s * mix(vec3((0.04 + 0.70 * fr) * gl * gl), b * (0.65 + 0.35 * gl) + fr * 0.3 * gl, mt); if (k == 10.0) c += b * L * ao * pow(1.0 - abs(dot(n, V)), 2.0) * 0.5; if ((k == 2.0 || k == 5.0) && N.y > 0.5) { vec4 h = uRefM * vec4(vP, 1.0), a = vec4(0.0); vec2 o = h.xy / h.w + n.xz * vec2(0.10, 0.06); float g = h2(gl_FragCoord.xy) * 6.2832, w = 0.016 * (1.7 - gl); for (int i = 0; i < 8; i++) { float t = float(i) * 2.39996 + g, q = sqrt((float(i) + 0.5) / 8.0) * w; a += texture2D(uRef, o + vec2(cos(t) * 0.7, sin(t) * 1.3) * q) * 0.125; } a.rgb = a.rgb * a.rgb * 1.25; c = mix(c, a.rgb / max(a.a, 0.01), min(1.0, a.a) * (0.05 + 0.24 * gl * gl + 0.5 * fr)); }
+    c = mix(c, b * 1.0, step(0.004, em)) + b * em * 2.4 + glow;
     gl_FragColor = vec4(c, 1.0); }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
 
+// (what a thing's shadow is drawn with: its own shape as it moves, and how far off it is)
+export function depthOf(m) { const d = new THREE.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', uniforms: m.uniforms }); m.shadowSide = THREE.DoubleSide; d.name = 'garage shade'; return d; }
+// the lamp itself, for him to be lit by as well. after(r): once it's been drawn by, its picture's the room's
+export function keyLamp() {
+  const l = new THREE.SpotLight(KEY.color, KEY.k, 0, KEY.half, 0.7, 1.6); l.position.set(...KEY.from); l.target.position.set(...KEY.to); l.castShadow = true; l.shadow.mapSize.set(896, 896); l.shadow.camera.near = 0.35; l.shadow.camera.far = 6; l.shadow.bias = -0.0012; l.shadow.normalBias = 0.012; l.shadow.radius = 2; return l;
+}
+// what the floor gives back of the car: seen from as far under it as the eye's over it
+export function floorGlass() {
+  const t = new THREE.WebGLRenderTarget(448, 448, { colorSpace: THREE.SRGBColorSpace }), eye = new THREE.PerspectiveCamera(), at = new THREE.Vector3(), B = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); t.isXRRenderTarget = true; LITS.uRef.value = t.texture;
+  return { bytes: 448 * 448 * 8, draw(r, sc, cam, light) {
+    cam.updateMatrixWorld(); cam.getWorldDirection(at); eye.position.copy(cam.position); eye.position.y *= -1; eye.up.set(0, -1, 0); at.y *= -1; eye.lookAt(at.add(eye.position)); eye.projectionMatrix.copy(cam.projectionMatrix); eye.projectionMatrix.elements[8] *= -1; eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert(); eye.layers.set(2); eye.updateMatrixWorld();
+    LITS.uRefM.value.copy(B).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse); const was = r.getRenderTarget(), up = r.shadowMap.autoUpdate, lum = r.toneMappingExposure, al = r.getClearAlpha(), cl = r.getClearColor(new THREE.Color()); r.setClearColor(0, 0); r.toneMappingExposure = light; r.shadowMap.autoUpdate = false; r.setRenderTarget(t); try { r.clear(); r.render(sc, eye); } finally { r.setRenderTarget(was); r.shadowMap.autoUpdate = up; r.toneMappingExposure = lum; r.setClearColor(cl, al); } }, dispose() { if (LITS.uRef.value === t.texture) LITS.uRef.value = NOTHING; t.dispose(); } };
+}
+export const shade = (l) => { LITS.uSh.value = l.shadow.map ? l.shadow.map.texture : LITLIT; LITS.uShM.value = l.shadow.matrix; }, carAt = (x, z, a) => LITS.uCar.value.set(x, z, Math.sin(a), Math.cos(a));
+
 export async function buildRoom(turn, gone = () => false) {
   const k = new Kit(AT, PW, PH); let inner = 0; for (const L of [PARTS, CORNERS, FRONT]) { if (L === FRONT) inner = k.i.length; for (const f of L) { await turn(); if (gone()) return null; k.up = null; k.dim = 1; k.at(); f(k); } }
   await turn(); if (gone()) return null; const g = k.done(); await turn(); const pic = await picture(turn, gone); if (!pic) { g.dispose(); return null; }
-  const U = { uPic: { value: pic }, uYaw: { value: 0 }, uRise: { value: new THREE.Vector2(0, 0) }, ...LITS }, m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: U }), mesh = new THREE.Mesh(g, m); m.name = mesh.name = 'garage room'; mesh.frustumCulled = false; mesh.raycast = () => {};
+  const U = { uPic: { value: pic }, uYaw: { value: 0 }, uRise: { value: new THREE.Vector2(0, 0) }, ...LITS }, m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: U, defines: {} }), mesh = new THREE.Mesh(g, m); m.name = mesh.name = 'garage room'; mesh.castShadow = true; mesh.customDepthMaterial = depthOf(m); mesh.frustumCulled = false; mesh.raycast = () => {};
   const all = g.drawRange.count;
   return { mesh, tris: k.tris, inside: inner / 3, corners: k.corners, bytes: k.bytes + PW * PH * 4 * 4 / 3, yaw(a) { U.uYaw.value = a; }, neon(a, b) { LITS.uNeon.value.set(a, b); }, lit(a) { LITS.uLit.value.set(a[0], a[1], a[2]); }, spot(x, y, z, w) { LITS.uSpot.value.set(x, y, z, w); }, rise(h, shake = 0) { U.uRise.value.set(h, shake); U.uWayIn.value = Math.max(0, Math.min(1.7, h)); }, front(on) { g.setDrawRange(0, on ? all : inner); },
-    dispose() { if (mesh.parent) mesh.parent.remove(mesh); g.dispose(); m.dispose(); pic.dispose(); if (pic.image && pic.image.width) pic.image.width = pic.image.height = 0; } };
+    dispose() { if (mesh.parent) mesh.parent.remove(mesh); g.dispose(); m.dispose(); mesh.customDepthMaterial.dispose(); pic.dispose(); LITS.uSh.value = LITLIT; if (pic.image && pic.image.width) pic.image.width = pic.image.height = 0; } };
 }

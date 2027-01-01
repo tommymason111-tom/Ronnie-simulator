@@ -102,8 +102,8 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const u = f.userData.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uF: { value: [new THREE.Vector4(), new THREE.Vector4()] } }, vertexShader: 'varying vec2 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: 'varying vec2 vP; uniform vec4 uF[2]; void main() { float a = 0.0; for (int i = 0; i < 2; i++) { vec2 d = vP - uF[i].xy; float s = sin(uF[i].z), c = cos(uF[i].z); d = vec2(c * d.x - s * d.y, s * d.x + c * d.y) / vec2(0.085, 0.18); a = max(a, uF[i].w * smoothstep(1.0, 0.25, length(d))); } gl_FragColor = vec4(0.09, 0.035, 0.01, a * 0.8); }' }));
     u.scale.set(1.3, 1, 1.1); u.position.y = 0.004; u.name = 'under their feet'; u.userData.noMirror = true; sc.add(u); return f; };
-  const EDGE = `{ vec3 eN = normalize(vNormal), eV = normalize(vViewPosition); float eF = pow(1.0 - clamp(dot(eN, eV), 0.0, 1.0), 3.0), eR = smoothstep(0.30, 0.85, eN.x + eN.y * 0.25), eL = smoothstep(0.15, 0.85, -eN.x + eN.y * 0.15);
-    outgoingLight += vec3(1.0, 0.60, 0.20) * 5.0 * eR * eF * (0.24 + 0.6 * diffuseColor.rgb) + vec3(0.30, 0.48, 1.0) * 2.2 * eL * eF * diffuseColor.rgb; }
+  const EDGE = `{ vec3 eN = normalize(vNormal), eV = normalize(vViewPosition); float eF = pow(1.0 - clamp(dot(eN, eV), 0.0, 1.0), 2.4), eR = smoothstep(0.22, 0.80, eN.x + eN.y * 0.25), eL = smoothstep(0.15, 0.85, -eN.x + eN.y * 0.15);
+    outgoingLight += vec3(1.0, 0.60, 0.20) * 6.2 * eR * eF * (0.24 + 0.6 * diffuseColor.rgb) + vec3(0.30, 0.48, 1.0) * 2.2 * eL * eF * diffuseColor.rgb; }
 #include <opaque_fragment>`;
   const casts = (m) => { if (m.floor) m.sc.traverse(o => { if (o.isMesh && o !== m.floor && !o.castShadow) { const q = [].concat(o.material)[0]; if (q && !q.transparent) o.castShadow = o.receiveShadow = true; } }); };
   function build(m) {

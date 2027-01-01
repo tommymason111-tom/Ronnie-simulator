@@ -86,7 +86,9 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **Anything in `js/levels/roomlight.js`, `shopfit.js`, `lidlExterior.js`, `supermarket.js` or `restaurant.js` changed?** `node tools/ready.mjs shop restaurant`. Things moved about? `node tools/graphics/volume.mjs shop` (then again with `AGAIN=1`), `shopout`, `restaurant`, first.
 
 **FROM GRAPHICS 3, for GRAPHICS 1, before anything goes live (1 Jan):**
-- **One more picture left on the chip each time the locker's garage is opened and shut** (19, then 20; level before). `PART=cars SIZES=390x844 node run.mjs garage3d` fails on `claude/graphics` by itself and passes on the code before it. Not mended.
+- **Mended: the picture left on the chip each time the locker's garage is opened and shut.** It was the shade of the map being put up behind the menus (`wxqAo` and the like: every lit material has the world's uniforms to hand), sent to the people's renderer by `onChip` and never taken off. `js/roomlight.js` `onChip` now leaves out every uniform that starts `wx`, so keep to that name.
+- **Lint says two things about `js/levels/roomlight.js`** (lines 23 and 26: a cache that doesn't say why it's kept). Lidl's file, so not touched here: it wants a `(kept: why)` or an ask of `canvasGone`.
+- **`restaurant` in `assets/ready/` was out of date on this branch** (a shared change in `gardenfit.js`): run `node tools/ready.mjs` with no names after joining everything.
 
 **From the garden (GRAPHICS 3), for whoever can use it:**
 - Anything with its own shader bits here (`js/levels/gardenlook.js`) is ordinary Lambert or Phong underneath and takes `#include`d chunks as they are, so what you add to the shared chunks lands on it too. It has `userData.wxSway = true` to do its own sway.

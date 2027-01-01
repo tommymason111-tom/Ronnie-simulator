@@ -18,9 +18,10 @@ import { settled } from './drawturns.js';
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms)), never = () => false;
 export async function shadersIn(r, scene, cam, gone = never, into = null) { const L = started(r, scene, cam, into); await built(r, L, gone); }
+// (not the world's own light, wx: every lit material has it to hand, so the map being put up behind the menus had its shade sent to the people's chip too, and nothing ever took it off)
 export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f(), turn = null) {
   await by(() => shadersIn(r, scene, cam, gone, into)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
-  scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const u of Object.values(r.properties.get(m).uniforms || {})) add(u && u.value); } });
+  scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const [k, u] of Object.entries(r.properties.get(m).uniforms || {})) if (!k.startsWith('wx')) add(u && u.value); } });
   for (const t of T) { const p = r.properties.get(t); if (p.__webglTexture && p.__version === t.version) T.delete(t); } const open = (t) => t.image.decode ? t.image.decode().catch(() => {}) : null; if (turn) await Promise.all([...T].map(open));      // (each opened takes a picture of the page's own: together, where that's a quarter of a second)
   for (const t of T) { if (!turn) await open(t); await (turn ? turn() : wait(0)); if (gone()) return; by(() => r.initTexture(t)); }
 }
