@@ -4,17 +4,17 @@
 // And THE REF, in the same draw: one more of the squad who isn't playing (assets/fives/<id>.ref: seventeen poses, a walk and a jog among them), in a black
 // bib, a few metres off the ball, with a whistle, a card and no patience.
 //   const c = new Crowd(ids, spots, floor, ref);   await c.load(step);   c.update(dt, ctx, shade, m, hide);   c.on(event, m);   c.dispose();
-import { handsKey } from '../bodies.js';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { PITCH } from './sim.js';
+import { farKey } from '../bodies.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
 export const MOST = 6; const { W, L } = PITCH, PIC = 512, TW = 2048, STAND = 0, WALK = 1, JOG = 7, WHISTLE = 13, CARD = 14, POINT = 15, WAVE = 16, LOOKL = 0, LOOKR = 1, CLAP0 = 2, CLAP1 = 3, HOP0 = 4, HOP1 = 5, SULK = 6, { sin, cos, min, max, abs, atan2, floor, hypot, sign, exp, PI, random } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // -> { n points, np poses, w: 16-bit numbers a point, v: the points, more: a ref's steps and where their card is, idx, pic }
 const none = () => {}, sent = (t) => { t.image.data = null; };      // (on the chip: our copy goes)
 export async function fetchFan(id, kind = 'fan') {
-  const r = await fetch('./assets/fives/' + handsKey(id) + '.' + kind + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 2) throw new Error('fan file'); await MeshoptDecoder.ready;
+  const r = await fetch('./assets/fives/' + farKey(id) + '.' + kind + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 2) throw new Error('fan file'); await MeshoptDecoder.ready;
   const [n, ni, vl, il, jl, np] = [h[2], h[3], h[4], h[5], h[6], h[7]], st = np * 8 + 4, pad = (v) => (v + 3) & ~3, V = new Uint8Array(n * st), I = new Uint8Array(ni * 4); MeshoptDecoder.decodeVertexBuffer(V, n, st, new Uint8Array(b, 64, vl)); MeshoptDecoder.decodeIndexBuffer(I, ni, 4, new Uint8Array(b, 64 + pad(vl), il));
   const pic = await createImageBitmap(new Blob([new Uint8Array(b, 64 + pad(vl) + pad(il), jl)], { type: 'image/jpeg' })); return { id, n, np, w: st / 2, v: new Int16Array(V.buffer), uv: new Uint16Array(V.buffer), more: [...new Float32Array(b, 32, 8)], idx: new Uint32Array(I.buffer), pic };
 }

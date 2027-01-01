@@ -3,15 +3,15 @@
 // The game goes between the poses on the chip: the whole crowd's one draw, no bones and nothing worked out for them in play.
 // And the ref (--ref): the same, in 17 poses (arms folded, six of a walk, six of a jog, the whistle, a card up, pointing, waving it on), a black bib on.
 //   assets/fives/<id>.fan, <id>.ref     header, the points (each: its places and ways out, then where on the picture), the list, meshopt-packed, then a JPEG
-// Again after tools/fives/lods.mjs (or a change to these poses):   node tools/fives/crowd.mjs [--ref] [ids]      (as lods.mjs: MESHOPT, NEWBODY=1, tests/ npm ci)
+// Again after tools/fives/lods.mjs (or a change to these poses):   node tools/fives/crowd.mjs [--ref] [ids]      (as lods.mjs: MESHOPT, tests/ npm ci)
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), at = process.env.MESHOPT || path.join(ROOT, 'tools/node_modules/meshoptimizer'), { MeshoptEncoder: ENC, MeshoptSimplifier: SIM } = await import(pathToFileURL(path.join(at, 'index.module.js')).href); await ENC.ready; await SIM.ready; SIM.useExperimentalFeatures = true;
-const ALL = ['ronnie', 'tommy', 'chloe', 'lewis', 'harry', 'aidan', 'noah', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'aidanw', 'ben', 'joe'], REF = process.argv.includes('--ref'), ask = process.argv.slice(2).filter(a => a[0] !== '-'), ids = ask.length ? ask : ALL, NP = REF ? 17 : 7, W = NP * 3, b = await launch();
+const ALL = ['ronnie', 'tommy', 'chloe', 'lewis', 'harry', 'aidan', 'noah', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'aidanw', 'ben', 'joe'], REF = process.argv.includes('--ref'), ask = process.argv.slice(2).filter(a => a[0] !== '-'), ids = ask.length ? ask : ALL, NP = REF ? 17 : 7, W = NP * 3, NB = (id) => id + (/rs_newbody=1/.test(process.env.RS_SS || '') ? '_body' : ''), b = await launch();
 // points in the same place on the body and on the picture are one (a seam in the shading doesn't show from there), then down to TRIS
-const TRIS = REF ? 9000 : 7000; function lighter(idx, pos, nrm, uv, n) {
+const TRIS = +process.env.TRIS || (REF ? 9000 : 7000); function lighter(idx, pos, nrm, uv, n) {
   const seen = new Map(), to = new Uint32Array(n), sum = new Float32Array(n * W); for (let i = 0; i < n; i++) { let k = Math.round(uv[i * 2] * 400) + ',' + Math.round(uv[i * 2 + 1] * 400); for (let c = 0; c < 9; c++) k += ',' + Math.round(pos[i * W + c + 3] * 500); if (!seen.has(k)) seen.set(k, i); const w = to[i] = seen.get(k); for (let c = 0; c < W; c++) sum[w * W + c] += nrm[i * W + c]; }
   for (let i = 0; i < n; i++) if (to[i] === i) for (let j = 0; j < NP; j++) { const o = i * W + j * 3, l = Math.hypot(sum[o], sum[o + 1], sum[o + 2]) || 1; for (let c = 0; c < 3; c++) nrm[o + c] = sum[o + c] / l; }
   const a = []; for (let i = 0; i < idx.length; i += 3) { const [x, y, z] = [to[idx[i]], to[idx[i + 1]], to[idx[i + 2]]]; if (x !== y && y !== z && x !== z) a.push(x, y, z); } const P = new Float32Array(n * 3), A = new Float32Array(n * 5); for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { P[i * 3 + c] = pos[i * W + 6 + c]; A[i * 5 + c] = nrm[i * W + 6 + c]; } A[i * 5 + 3] = uv[i * 2]; A[i * 5 + 4] = uv[i * 2 + 1]; }
@@ -19,7 +19,7 @@ const TRIS = REF ? 9000 : 7000; function lighter(idx, pos, nrm, uv, n) {
   let L = new Uint32Array(a); if (L.length > TRIS * 3) { for (let i = 0; i < n; i++) { const big = pos[i * W + 7] > (REF ? 0.6 : 1.0) && (Math.hypot(pos[i * W + 6], pos[i * W + 8]) > 0.24 || pos[i * W + 7] > 1.42) ? 0.45 : 0.2; for (let c = 0; c < 3; c++) A[i * 5 + c] *= big / 0.2; } const s = SIM.simplifyWithAttributes(L, P, 3, A, 5, [0.2, 0.2, 0.2, 0.8, 0.8], null, TRIS * 3, 0.03, [])[0]; L = s; if (s.length > TRIS * 3 * 1.35) { const t = SIM.simplify(s, P, 3, TRIS * 3, 0.03, ['Prune'])[0]; if (t.length < s.length) L = t; } } return new Uint32Array(L);
 }
 try {
-  const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript((nb) => { sessionStorage.setItem('rs_newbody', nb); }, process.env.NEWBODY === '1' ? '1' : '0'); await startGame(p, { place: 'cage', mode: 'fives' });
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'cage', mode: 'fives' });
   for (const id of ids) {
     const r = await p.evaluate(async ([id, no, REF]) => {
       RS.renderer.setAnimationLoop(null); const THREE = await import('three'), { Body } = await import('./js/fives/anim.js'), { fetchLod, bibShape } = await import('./js/fives/kit.js'), b64 = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
@@ -57,7 +57,7 @@ try {
       for (let j = 0; j < NP; j++) { const s = (i * NP + j) * 3, d = o * st + j * 8; for (let c = 0; c < 3; c++) { const x = pos[s + c]; big = Math.max(big, Math.abs(x)); D.setInt16(d + c * 2, cl(x * 500, 2000), true); }
         let [x, y, z] = [nrm[s], nrm[s + 1], nrm[s + 2]]; const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; z /= l; if (z < 0) { const t = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(x)) * (y < 0 ? -1 : 1); x = t; } D.setInt8(d + 6, cl(x * 31, 31)); D.setInt8(d + 7, cl(y * 31, 31)); } D.setUint16(o * st + st - 4, Math.round(Math.max(0, Math.min(1, uv[i * 2])) * 65535), true); D.setUint16(o * st + st - 2, Math.round(Math.max(0, Math.min(1, uv[i * 2 + 1])) * 65535), true); }
     const vb = ENC.encodeVertexBuffer(V, n, st), ib = ENC.encodeIndexBuffer(new Uint8Array(new Uint32Array(idx).buffer), idx.length, 4), jpg = Buffer.from(r.jpg, 'base64'), H = new Uint32Array([0x4e414635, 2, n, idx.length, vb.length, ib.length, jpg.length, NP]), pad = (b) => Buffer.concat([Buffer.from(b), Buffer.alloc((4 - b.length % 4) % 4)]);
-    const file = Buffer.concat([Buffer.from(H.buffer), Buffer.from(new Float32Array(r.more).buffer), pad(vb), pad(ib), jpg]); fs.writeFileSync(path.join(ROOT, 'assets/fives', id + (process.env.NEWBODY === '1' ? '_body' : '') + (REF ? '.ref' : '.fan')), file); console.log(id, n, 'points', idx.length / 3, 'triangles', Math.round(file.length / 1024) + ' KB', 'picture', Math.round(jpg.length / 1024), REF ? 'steps ' + r.more.slice(0, 5).map(v => v.toFixed(2)) : '', big > 3.9 ? 'TOO BIG ' + big : '');
+    const file = Buffer.concat([Buffer.from(H.buffer), Buffer.from(new Float32Array(r.more).buffer), pad(vb), pad(ib), jpg]); fs.writeFileSync(path.join(ROOT, 'assets/fives', NB(id) + (REF ? '.ref' : '.fan')), file); console.log(id, n, 'points', idx.length / 3, 'triangles', Math.round(file.length / 1024) + ' KB', 'picture', Math.round(jpg.length / 1024), REF ? 'steps ' + r.more.slice(0, 5).map(v => v.toFixed(2)) : '', big > 3.9 ? 'TOO BIG ' + big : '');
   }
   if (p.errors.length) console.log('page errors', p.errors.slice(0, 3));
 } finally { await b.close(); }

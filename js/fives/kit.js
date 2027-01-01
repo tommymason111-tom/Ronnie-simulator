@@ -4,10 +4,10 @@
 // trunk and the tops of their arms, drawn a few millimetres out from whatever they're wearing by the same bones, cut to a shirt's outline (neck, sleeves, hem).
 // Its colours, pattern, badge, name and number are the team's kit (js/fives/teamkit.js). One little program for all ten whatever they've got on, and
 // one small picture between them (the badges, everybody's name and number): look() changes what they're wearing, and nothing's made for it.
-import { handsKey } from '../bodies.js';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { COLS, BIBS, ink, drawBadge } from './teamkit.js';
+import { farKey } from '../bodies.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
 export const NUM = [1, 5, 7, 11, 9];
@@ -27,7 +27,7 @@ export function readLod(buf, m) {
   return { sig: h[2], n: h[3], base: h[4], all, l1: [0, cnt[0]], l2: [cnt[0], cnt[1]], bib: [0, h[5]] };
 }
 export function fetchLod(id) {
-  if (!FILES.has(id)) FILES.set(id, (async () => { const r = await fetch('./assets/fives/' + handsKey(id) + '.lod' + VER); if (!r.ok) throw new Error('lod ' + r.status); const b = await r.arrayBuffer(); await MeshoptDecoder.ready; return readLod(b, MeshoptDecoder); })().catch((e) => { FILES.delete(id); return null; }));
+  if (!FILES.has(id)) FILES.set(id, (async () => { const r = await fetch('./assets/fives/' + farKey(id) + '.lod' + VER); if (!r.ok) throw new Error('lod ' + r.status); const b = await r.arrayBuffer(); await MeshoptDecoder.ready; return readLod(b, MeshoptDecoder); })().catch((e) => { FILES.delete(id); return null; }));
   return FILES.get(id);
 }
 export const forgetLods = () => FILES.clear();

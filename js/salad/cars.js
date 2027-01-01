@@ -16,8 +16,7 @@ import { load, open, geometry, bytes, ready, picture as decode } from './packed.
 import { breath } from '../breath.js';
 import { trail } from './trail.js'; export { trail };
 import { MADE } from './made.js';
-import { handsKey } from '../bodies.js';
-const fileOf = (id) => { const w = id.replace(/\d+$/, ''); return handsKey(w) !== w && MADE[id + '_body'] ? id + '_body' : id; };      // (the same car with its driver on their new body: js/bodies.js)
+import { farKey } from '../bodies.js';
 
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (as the bowl's halves)
 export const OUT = `
@@ -74,12 +73,12 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
 
 const GOT = new Map(), KEEP = { pics: null, pics2: null, puffs: null, all: null, two: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const texture = (im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
-const fetchOne = (id) => { let g = GOT.get(id); if (g) g.at = performance.now(); if (!g) { g = { id, p: null, c: null, at: performance.now() }; g.p = Promise.all([load(fileOf(id) + '.car', MADE[fileOf(id)] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; if (h.info && h.info.sheet === 2) await second(); return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
+const fetchOne = (id) => { let g = GOT.get(id); if (g) g.at = performance.now(); if (!g) { g = { id, p: null, c: null, at: performance.now() }; g.p = Promise.all([load(farKey(id) + '.car', MADE[farKey(id)] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; if (h.info && h.info.sheet === 2) await second(); return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
 const shared = () => KEEP.all || (KEEP.all = Promise.all([load('decals.webp', MADE.decals || 0).then(im => { KEEP.pics = texture(im); }), load('trails.webp', MADE.trails || 0).then(im => { KEEP.puffs = texture(im); trail.use(KEEP.puffs); })]).catch(e => { KEEP.all = null; throw e; }));
 // (everybody's 2nd to 4th cars have their lettering on a sheet of their own: it's got when the first of them is)
 const second = () => KEEP.two || (KEEP.two = load('decals2.webp', MADE.decals2 || 0).then(im => { KEEP.pics2 = texture(im); }).catch(e => { KEEP.two = null; throw e; }));
 // (the addresses of a car's files, for whoever fetches them beforehand: js/garage3d.js quiet)
-export const files = (id) => [fileOf(id) + '.car?v=' + (MADE[fileOf(id)] || 0), ...['decals', 'decals2', 'trails'].map(n => n + '.webp?v=' + (MADE[n] || 0))].map(f => './assets/salad/' + f);
+export const files = (id) => [farKey(id) + '.car?v=' + (MADE[farKey(id)] || 0), ...['decals', 'decals2', 'trails'].map(n => n + '.webp?v=' + (MADE[n] || 0))].map(f => './assets/salad/' + f);
 let MINE = null;      // (what the match has asked for: the garage let go of a car between its file coming and its being made, and the match never started)
 export const forMatch = (ids = []) => { MINE = new Set([...ids, 'spare']); return prefetch(ids); };
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
@@ -113,4 +112,4 @@ export function spare(ms = 0, but = '') { const own = new Set([...(MINE || []), 
 export const leave = () => (MINE ? spare(0) : drop());
 export function drop() { MINE = null; for (const g of new Set(GOT.values())) free(g); for (const k of ['pics', 'pics2', 'puffs']) { if (KEEP[k]) KEEP[k].dispose(); KEEP[k] = null; } KEEP.all = KEEP.two = null; }
 export async function warm(renderer) { for (const k of ['pics', 'pics2', 'puffs']) if (KEEP[k]) { renderer.initTexture(KEEP[k]); await breath(); } for (const id of [...GOT.keys()]) { const g = GOT.get(id); if (!g || !g.head || MINE && !MINE.has(id)) continue; shapes(id); await breath(); if (g.tex) { renderer.initTexture(g.tex); await breath(); } } }
-export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? id : 'spare') + '.webp?v=' + (MADE['p_' + id] || 0); return i; }
+export function picture(id, w = 320, h = 200) { const i = new Image(); i.width = w; i.height = h; i.alt = ''; i.decoding = 'async'; i.src = './assets/salad/' + (MADE[id] ? farKey(id) : 'spare') + '.webp?v=' + (MADE['p_' + farKey(id)] || 0); return i; }
