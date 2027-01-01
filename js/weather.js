@@ -41,7 +41,7 @@ const OUTDOOR = new Set(['pub', 'garden', 'grid', 'shop']);       // places with
 // how dark its rooms go at night (lamps on), how far up the sky is
 const PLACE = {
   pub: { sun: { golden: [-0.94, -0.34] }, south: [-0.4, 0.7], haze: [27, 39.5], skyOwn: 0, inNight: [0.9, 0.85, 0.8], sunDist: 14 },
-  garden: { south: [8, -5], haze: [22, 40], skyOwn: 0.6, inNight: [0.82, 0.76, 0.72], sunDist: 20 },
+  garden: { sun: { sunny: [-0.75, -0.66], golden: [0.8, -0.6], sunset: [0.8, -0.6], night: [-0.45, -0.9], fog: [0.36, -0.93] }, south: [-0.9, -0.35], haze: [22, 40], skyOwn: 0.6, inNight: [0.82, 0.76, 0.72], sunDist: 20 },
   grid: { south: [0.5, 0.5], haze: [30, 39], skyOwn: 0, inNight: [1, 1, 1], sunDist: 12 },
   bedroom: { inNight: [0.5, 0.5, 0.62], sunLo: 0.08 },
   shop: { sun: { golden: [-0.62, 0.78], sunset: [-0.55, 0.84], sunny: [0.45, 0.89] }, south: [0.3, 0.9], haze: [27, 39.5], skyOwn: 0, inNight: [0.95, 0.95, 0.96], sunDist: 14 },      // (its car park and front are real outdoors now, lidlExterior.js)

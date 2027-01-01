@@ -66,7 +66,7 @@ export const emoteOf = (ch, i) => ((CHAR_EMOTES[ch] || [])[i] || {}).id;
 
 export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });      // (stencil: it shares the depth buffer's own 32 bits, so it costs nothing)
-  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.autoClear = false; r.setClearColor(0, 0);
+  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.autoClear = false; r.setClearColor(0, 0); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;      // (only the locker's own person, and its guns, have a light that casts: shade())
   let envRT = null, loan = null; const glow = roomLight(r, () => dead).then(e => { envRT = e; }).catch(e => console.warn('lobby3d: no light', e));      // (nobody's made or drawn till it's there and the chip's done: the first picture on a cold phone stood the page still, 4 s of it on a slow machine)
   // (how this renderer lets go of a picture: found from a tiny one of its own. A skin's own dispose() would take it off the game's renderer too)
   const probe = new THREE.DataTexture(new Uint8Array(4), 1, 1); probe.needsUpdate = true; r.initTexture(probe); const letGo = (probe._listeners && probe._listeners.dispose || [])[0]; probe.dispose();
@@ -91,8 +91,14 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     add(new THREE.HemisphereLight(0xfff4e8, 0x5a6ab0, 1.25), 0, 1, 0); add(new THREE.DirectionalLight(0xfff1dc, 2.2), 1.2, 2.4, 2.6); add(new THREE.DirectionalLight(0xffc868, 1.7), -2.2, 1.8, -1.8); add(new THREE.DirectionalLight(0x7fa0ff, 1.3), 2.2, 1.5, -1.8);
     sc.environment = envRT.texture; sc.environmentIntensity = 0.32;
   }
+  // the one stood in the locker, big and turned by finger: the key's higher and stronger, and it casts. Under the chin, the arms and the hem, and off their feet onto the plinth
+  const SPOT = ['lock'], shade = (sc) => {
+    const [hemi, key] = sc.children.filter(o => o.isLight), c = key.shadow.camera; hemi.intensity = 1.0; key.intensity = 2.9; key.position.set(1.4, 3.8, 3.2); key.target.position.set(0, 0.9, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3.2; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.intensity = 0.85;
+    Object.assign(c, { left: -1.25, right: 1.25, top: 1.35, bottom: -1.35, near: 1.5, far: 8 }); c.updateProjectionMatrix();
+    const f = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.5, color: 0x2a1204, depthWrite: false })); f.scale.set(0.5, 1, 0.62); f.position.y = 0.003; f.receiveShadow = true; f.name = 'their shadow'; sc.add(f); return f; };
+  const casts = (m) => { if (m.floor) m.sc.traverse(o => { if (o.isMesh && o !== m.floor && !o.castShadow) { const q = [].concat(o.material)[0]; if (q && !q.transparent) o.castShadow = o.receiveShadow = true; } }); };
   function build(m) {
-    const sc = m.sc = new THREE.Scene(), phys = { world }; light(sc); m.cam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(TALL / 2 / FAR)), 1, 1, 60);
+    const sc = m.sc = new THREE.Scene(), phys = { world }; light(sc); if (SPOT.includes(m.id)) m.floor = shade(sc); m.cam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(TALL / 2 / FAR)), 1, 1, 60);
     let c; if (m.ch === 'tommy') { c = new Tommy(sc, ROOM, phys); c.load(); } else c = new SquadMember(sc, ROOM, phys, m.ch, [0, 0, 0], null);
     m.c = c; c.attacks = false; c.mpPuppet = true; c.active = false; c.rag.constrain = null; if (c.prop) { sc.remove(c.prop); c.prop = null; }
     c.rag.placeAt(0, 0, m.yaw); c.rag.turns = turns();      // (put together with the page given a turn between the pieces: a quarter of a second in one go)
@@ -117,7 +123,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   // their skin and their shaders on the chip, and one dot of them drawn out of sight, before they're ever drawn on the page (js/roomlight.js): their first
   // picture stood the page still for 0.4 s, somebody quick on PLAY saw the lobby stop dead as they turned up
   let off = null, hush = false, drawn = false;      // (hush: no picture of the lobby's while the dot's drawn, or the page would wait for that instead. drawn: there's something on the canvas)
-  async function ahead1(m, T) { const gone = () => dead || m.gone, sc = m.sc, cam = m.cam, turn = turns(); for (const t of T) if (t) { await turn(true); if (gone()) return; r.initTexture(t); }
+  async function ahead1(m, T) { const gone = () => dead || m.gone, sc = m.sc, cam = m.cam, turn = turns(); casts(m); for (const t of T) if (t) { await turn(true); if (gone()) return; r.initTexture(t); }
     await shadersIn(r, sc, cam, gone); if (gone()) return; hush = true; try { await dotIn(r, sc, cam, off || (off = offPage(true)), gone); } finally { hush = false; } }
   const ahead0 = (yaw) => Math.cos(yaw) > 0.8;      // (facing us, near enough)
   const still = (m) => { if (m && m.em && m.em.active && isIdle(m.em.id)) { m.em.stop(); m.st.wait(); } };      // (one of their own idles put away: they're wanted for something)
@@ -210,7 +216,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   }
   const skins = (m) => { const s = new Set(); if (m.sc) m.sc.traverse(o => { for (const t of [].concat(o.material || [])) for (const v of Object.values(t)) if (v && v.isTexture) s.add(v); }); s.delete(envRT.texture); return s; };
   const held = new Set(); SKINS_ON.set(r, { ours, held, used: () => { const s = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) s.add(t); return s; } });      // (held: Dylan's, while he's in his workshop: js/dingers/dylan.js. One set between the two of him)
-  function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
+  function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (m.floor) { m.floor.geometry.dispose(); m.floor.material.dispose(); for (const o of m.sc.children) if (o.isLight && o.castShadow) o.dispose(); } if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
     const used = new Set(held); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
   function hand(taken, now) {
     if (now && on) S.pause(); if (dead || on || !envRT || r.getContext().isContextLost()) return null; S.recall();
