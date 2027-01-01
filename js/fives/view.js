@@ -277,7 +277,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const paint = () => { if (place && place.colours) place.colours(cols[0], cols[1]); };
   const loud = (e) => { if (!place || !place.roar) return; if (e.k === 'goal') place.roar(e.side); else if (e.k === 'full') { if (e.won >= 0) place.roar(e.won); } else if (e.k === 'save') place.ooh(e.v > 14 || e.how === 'tip' ? 1 : 0.6); else if (e.k === 'post' || e.k === 'miss') place.ooh(1); else if (e.k === 'whistle' && e.why === 'kickoff') place.hush(); };
   const api = {
-    camera: true, also: null, tv: true, up: { x: 0, z: -1 }, crowd: fans, stats: st, bodies, kit, root, ball: B, cam,
+    camera: true, also: null, tv: true, up: { x: 0, z: -1 }, crowd: fans, stats: st, bodies, root, ball: B, cam,
     get replaying() { return !!rp; }, skipReplay() { if (rp) endBack(); },
     kitted(kits, names) { kit.look(kits, names); if (on) paint(); }, get kit() { return kit; },
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over
