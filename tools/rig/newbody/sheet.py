@@ -25,24 +25,24 @@ def frame(gu, gv, N):
     gu = gu - (gu * N).sum(-1, keepdims=True) * N; gv = gv - (gv * N).sum(-1, keepdims=True) * N; s = 1 / np.sqrt(np.maximum(np.maximum((gu ** 2).sum(-1, keepdims=True), (gv ** 2).sum(-1, keepdims=True)), 1e-20)); return gu * s, gv * s
 def pack(boxes, size, cell=4, room=None):
     """pieces (each a list of triangles in dots) put on a square, biggest first, each at whichever of four turns leaves it lowest: where every piece goes, or None if they don't all fit. On squares of `cell` dots"""
-    import cv2; from scipy.fft import rfft2, irfft2
-    n = size // cell; m = n * 2; full = np.ones((n, n), np.float32); full[:] = 0; out = [None] * len(boxes); fr = None
+    import cv2
+    n = size // cell; full = np.zeros((n, n), np.float32); out = [None] * len(boxes)
     def mask(U):      # (every square it touches, and the gap)
         w, h = (np.ceil(U.max((0, 1)) / cell).astype(int) + 1); q = np.zeros((h, w), np.uint8); cv2.fillPoly(q, [np.round(t / cell * 256 - 128).astype(np.int32) for t in U[:0]], 1)
         for t in np.round((U / cell - .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)
         q = np.pad(q, 1); return cv2.dilate(q, np.ones((3, 3), np.uint8))
     R4 = [np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) for a in np.arange(4) * np.pi / 2]; big = [np.prod(np.ptp(b.reshape(-1, 2), axis=0)) for b in boxes]
     for i in np.argsort(-np.array(big)):
-        best = None; occ = rfft2(full, (m, m)) if fr is None else fr
+        best = None
         for q, R in enumerate(R4):
             U = boxes[i] @ R.T; lo = np.floor(U.min((0, 1)) / cell) * cell; k = mask(U - lo); h, w = k.shape
             if h > n or w > n: continue
-            hit = irfft2(occ * np.conj(rfft2(k.astype(np.float32), (m, m))), (m, m))[:n - h + 1, :n - w + 1]; free = hit < .5
+            hit = cv2.filter2D(full, cv2.CV_32F, k.astype(np.float32), anchor=(0, 0), borderType=cv2.BORDER_CONSTANT)[:n - h + 1, :n - w + 1]; free = hit < .5
             if not free.any(): continue
             row = np.flatnonzero(free.any(1)); y = row[0]; x = int(free[y].argmax()); c = (y + h, x + w, q, x, y, k, lo, R)
             if best is None or c[:3] < best[:3]: best = c
         if best is None: return None
-        _, _, q, x, y, k, lo, R = best; full[y:y + k.shape[0], x:x + k.shape[1]] = np.maximum(full[y:y + k.shape[0], x:x + k.shape[1]], k); fr = None; out[i] = (q, R, np.array([x + 1, y + 1]) * cell - lo)
+        _, _, q, x, y, k, lo, R = best; full[y:y + k.shape[0], x:x + k.shape[1]] = np.maximum(full[y:y + k.shape[0], x:x + k.shape[1]], k); out[i] = (q, R, np.array([x + 1, y + 1]) * cell - lo)
     return out
 def layout(M, F, inside, lock, want, size=2048, log=print):
     """where every triangle's corners go on the new picture (dots). lock: triangles whose picture stays dot for dot (today's picture's dots); want: how many dots a metre, a triangle (they all give or take alike till it fits)"""
