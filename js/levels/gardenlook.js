@@ -36,7 +36,7 @@ float gH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); 
 vec2 gUV(vec2 w) { return (w - uBox.xy) * uBox.zw; }`;
 // (what colour the lawn is at a spot: big soft patches, moss and straw, stripes off the mower, bare and muddy where people walk. Both the ground and the blades on it ask this, so they're never two different greens)
 const LAWN = `vec3 gTone(vec2 w, vec4 m, out float bare) { float a = gN(w * 0.33 + 4.7), b = gN(w * 1.15 + 9.1), c = gN(w * 3.1);
-  vec3 k = mix(vec3(0.90, 0.95, 0.86), vec3(1.30, 1.20, 0.84), smoothstep(0.30, 0.80, a * 0.6 + b * 0.4)); k = mix(k, vec3(0.60, 0.92, 0.42), smoothstep(0.62, 0.80, b * 0.55 + c * 0.45) * 0.55);      // (cool and lush, warm and dry; moss)
+  vec3 k = mix(vec3(0.90, 0.95, 0.86), vec3(1.00, 1.16, 0.74), smoothstep(0.30, 0.80, a * 0.6 + b * 0.4)); k = mix(k, vec3(0.60, 0.92, 0.42), smoothstep(0.62, 0.80, b * 0.55 + c * 0.45) * 0.55);      // (cool and lush, warm and dry; moss)
   float s = sin(w.x * 5.6 + (a - 0.5) * 0.5); k *= 1.0 + 0.085 * smoothstep(-0.35, 0.35, s) - 0.04;      // (the mower went up and down it)
   bare = smoothstep(0.34, 0.80, m.b + (c - 0.5) * 0.45 + (b - 0.5) * 0.25); return mix(k, vec3(1.35, 1.05, 0.72), 0.5 * smoothstep(0.08, 0.45, m.b)); }`;
 const U = () => ({ uGnd: { value: null }, uLawn: { value: null }, uBox: { value: new THREE.Vector4() }, uEye: { value: new THREE.Vector4() }, uT: { value: 0 } });
@@ -66,7 +66,7 @@ function bladeMesh(u) {
         float gE = max(abs(gW.x - gO.x), abs(gW.y - gO.y)), gS = smoothstep(0.25, 0.5, gM.g) * (1.0 - 0.75 * gBare) * (1.0 - smoothstep(5.6, 8.6, gD)) * (1.0 - smoothstep(4.6, 5.3, gE)); gS *= (0.72 + 0.56 * gN(gW * 2.3)) * (1.0 + 1.5 * smoothstep(0.62, 1.0, gM.g));
         float gF = aB.w + gA; vec2 gV = vec2(cos(gF), sin(gF)), gL = vec2(-gV.y, gV.x); vec3 objectNormal = normalize(vec3(gL.x * 0.45, 1.0, gL.y * 0.45));`)
       .replace('#include <begin_vertex>', `float gHt = aB.y * 0.064 * gS; vec2 gQ = gW + gV * aB.x * (1.0 + gD * 0.42) + gL * (aB.z * gHt * position.y) + vec2(sin(uT * 1.7 + gW.x * 1.9 + gW.y), cos(uT * 1.3 + gW.y * 2.3)) * 0.0045 * position.y; vec3 transformed = vec3(gQ.x, (gM.r - 0.5) * 0.25 + 0.002 + gHt * position.y, gQ.y); if (gS < 0.06) transformed = vec3(0.0, -50.0, 0.0);
-        vGt = position.y; vec3 gC = mix(textureLod(uGnd, vec3(gW * 0.62, 0.0), 3.0).rgb, textureLod(uGnd, vec3(vec2(-gW.y, gW.x) * 0.29 + 0.37, 0.0), 3.0).rgb, 0.45); gC = mix(gC, vec3(dot(gC, vec3(0.35, 0.5, 0.15))), 0.14); vGc = gC * gK * (1.75 + 0.6 * aO.w) * mix(0.55, 1.35, position.y); vGc = mix(vGc, vGc * vec3(1.45, 1.1, 0.7), step(0.86, fract(aO.w * 7.3 + aB.w))); vGc *= mix(1.0, gM.a, 0.4);`);
+        vGt = position.y; vec3 gC = mix(textureLod(uGnd, vec3(gW * 0.62, 0.0), 3.0).rgb, textureLod(uGnd, vec3(vec2(-gW.y, gW.x) * 0.29 + 0.37, 0.0), 3.0).rgb, 0.45); gC = mix(gC, vec3(dot(gC, vec3(0.35, 0.5, 0.15))), 0.14); vGc = gC * gK * (1.75 + 0.6 * aO.w) * mix(0.55, 1.35, position.y); vGc = mix(vGc, vGc * vec3(1.18, 1.12, 0.72), step(0.86, fract(aO.w * 7.3 + aB.w))); vGc *= mix(1.0, gM.a, 0.4);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGc; varying float vGt; float gdDeep = 1.0, gdThin = 1.0;').replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>\n' + THIN(0.35, 1.1)).replace('#include <map_fragment>', 'diffuseColor.rgb = vGc; gdThin = vGt;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
   m.customProgramCacheKey = () => 'gd-blades-1';
   const q = new THREE.Mesh(g, m); q.name = 'garden blades'; q.frustumCulled = false; q.raycast = () => {}; q.userData.foliage = true; q.userData.noCast = true; q.castShadow = false; q.receiveShadow = true; const f = new THREE.Vector3();
@@ -168,7 +168,7 @@ function skin(mat, u, layer, size, tint, mean, bump) {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1) * faceDirection; vec2 dh = vec2(dFdx(gdB), dFdy(gdB)); if (abs(det) > 0.0) normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }'); };
   m.customProgramCacheKey = () => ['gd-skin', layer, size, tint, mean, bump].join(); return m;
 }
-export const SKINS = { logs: [3, 1.9, [0.17, 0.058, 0.026], [0.118, 0.062, 0.038], '0.010'], brick: [4, 1.03, [0.19, 0.082, 0.055], [0.155, 0.072, 0.052], '0.004'] };
+export const SKINS = { logs: [3, 1.9, [0.17, 0.058, 0.026], [0.082, 0.044, 0.028], '0.010'], brick: [4, 1.03, [0.19, 0.082, 0.055], [0.155, 0.072, 0.052], '0.004'] };
 
 async function lawnMap({ x0, z0, x1, z1, at, grows, worn: W0, tall }) {
   const worn = new Float32Array(W0.flatMap(([a, b, r]) => [a, b, r * 1.25])), nw = worn.length;

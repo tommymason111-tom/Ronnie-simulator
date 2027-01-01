@@ -526,9 +526,9 @@ export function banister(k, { bx, za, zc, rail, stepTop, ceil, col, spCol }) {
 // a back bowed to fit you (a curved top rail and four curved slats between two uprights), arms that sweep forward off
 // the uprights and roll down into the front legs, splayed legs with scuffed feet; the plastic gone a touch grey and
 // chalky where the sun gets it (the arm tops, the top rail), dusty low down
-export function plasticChair(k, x, z, ry, col = 0x1e1e1e) {
-  const P = put(k, x, z, ry), o = { gloss: 0.45 }, FADE = shade(col, 1.35), DUST = 0x34322e;
-  const Q = (g, c = col, oo = o) => P(g, c, PAINT, 0, 0, 0, [0, 0, 0], oo);
+export function plasticChair(k, x, z, ry, col = 0x5c6068, timber = 0x9a6a3e) {      // (a powder-coated metal frame with slats of oiled wood: all black, it was a hole in the picture whatever the light)
+  const P = put(k, x, z, ry), o = { gloss: 0.45 }, FADE = timber, DUST = 0x34322e;
+  const Q = (g, c = col, oo = o) => P(g, c, c === timber ? WOOD : PAINT, 0, 0, 0, [0, 0, 0], c === timber ? { ...oo, grain: V3(1, 0, 0) } : oo);
   const tube = (pts, r, c = col) => Q(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), pts.length * 6, r, 8, false), c);
   const bent = (w, h, d, bow, seg = 12) => { const g = bev(w, h, d, Math.min(h, d) * 0.45, 2), q = g.attributes.position;      // (a bar bowed round toward +z)
     for (let i = 0; i < q.count; i++) { const u = q.getX(i) / (w / 2); q.setZ(i, q.getZ(i) + bow * (1 - u * u)); } g.computeVertexNormals(); return g; };
@@ -536,7 +536,7 @@ export function plasticChair(k, x, z, ry, col = 0x1e1e1e) {
   const seat = new THREE.BoxGeometry(0.47, 0.026, 0.43, 14, 1, 12), q = seat.attributes.position;
   for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.235, v = q.getZ(i) / 0.215, e = Math.max(Math.abs(u), v > 0 ? v : 0);
     q.setY(i, q.getY(i) - 0.014 * (1 - u * u) * (1 - v * v) + 0.012 * Math.max(0, (e - 0.88) / 0.12)); }
-  seat.computeVertexNormals(); seat.translate(0, 0.42, 0.005); Q(seat);
+  seat.computeVertexNormals(); seat.translate(0, 0.42, 0.005); Q(seat, timber, { gloss: 0.35 });
   Q(new THREE.CylinderGeometry(0.019, 0.019, 0.47, 12).rotateZ(Math.PI / 2).translate(0, 0.418, -0.212));
   Q(new THREE.CylinderGeometry(0.012, 0.012, 0.43, 8).rotateZ(Math.PI / 2).translate(0, 0.395, -0.205));      // (the stiffening rib under it)
   for (const sx of [-1, 1]) Q(new THREE.CylinderGeometry(0.01, 0.01, 0.42, 8).rotateX(Math.PI / 2).translate(sx * 0.2, 0.398, 0.0));
