@@ -120,7 +120,7 @@ export class Match {
     this.clocks(dt); for (const m of this.men) this.timers(m, dt);
     if (this.phase === 'set') this.setPlay(dt); else if (this.phase === 'goal') { if (this.pt > this.o.goalT && !this.ghost) this.line(1 - this.goalBy); } else if (this.phase === 'half') { if (this.pt > 4 && !this.ghost) { this.half++; this.clock = 0; this.added = 0; for (const m of this.men) { m.stam = min(1, m.stam + 0.6); } this.line(this.half === 2 ? 1 - this.first : this.rnd() < 0.5 ? 0 : 1); } }
     if (this.first === undefined && this.set) this.first = this.set.side;
-    this.standOff(dt); this.ranks(); this.foresee(dt); for (const m of this.men) { const I = m.human ? this.i[m.slot] : null; m.pk = I && m.hp > 0 && !I.pass ? this.mate(m, m.hx, m.hz, power(m.hp, HOLD.pass)) : null; }      // (a pass let go: whoever was lit up, picked before anybody moves)
+    this.standOff(dt); this.ranks(); this.foresee(dt); for (const m of this.men) { const I = m.human ? this.i[m.slot] : null; const who = I && m.hp > 0 && (!I.pass || (I.pass === m.hp && m.hp < 3)) ? m.pk || this.mate(m, m.hx, m.hz, power(m.hp, HOLD.pass)) : null; m.pk = who; }      // (a pass let go: whoever was lit up, picked before anybody moves, and kept for the one more step the button's sent for: js/fives/index.js input)
     for (const m of this.men) this.man(m, dt); this.bodies(); this.fences(dt); this.world(dt); this.physics(dt); if (this.phase === 'play') { this.control(); this.hold(dt); this.track(dt); }
     this.poses(); return this.events;
   }
