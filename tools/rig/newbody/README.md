@@ -70,7 +70,7 @@ One browser at a time (`docs/modes/RULES.md`). After step 1 is run again: 3, 4 a
 
 ## Everybody at once
 
-- `node reel.mjs <who> <folder>`: ten seconds of one of them in Lewis's garden (in with a pint, a sip, an emote of their own, a wave); `AT=1,3,6` only those moments on a sheet; `node reel.mjs join <folder> <out.mp4> a,b,c,d` puts four together (`docs/newbodies/film_1.mp4` to `film_4.mp4`). All sixteen: `checkall.py <yml> "node tools/rig/newbody/reel.mjs {who} reels" "" "reels/*.mp4"`, branch `ci-newfilms`.
+- `node reel.mjs <who> <folder>`: ten seconds of one of them in Lewis's garden (in with a pint, a sip, an emote of their own, a wave); `AT=1,3,6` only those moments on a sheet; `node reel.mjs join <folder> <out.mp4> a,b,c,d` puts four together (`docs/newbodies/film_1.mp4` to `film_4.mp4`). Film them here, three at a time (4 minutes each): what a GitHub job keeps can't be fetched from a cloud chat (`checkall.py --fetch` is refused).
 - `node row.mjs <out.jpg>`: all sixteen in one picture (`docs/newbodies/all.jpg`), plain daylight; `ONLY=a,b SIDES=<folder> node row.mjs x grid 1` a sheet each: round them, sat, arms up.
 - `check.sh <who> [tests]`: the checks below on one person, what fails run again on today's body. `checkall.py` makes it a GitHub job a person, and reads how they're doing (its first lines say how).
 - `filmall.sh <who>`: the whole film, a GitHub job a person. NOT until the arms are finished.

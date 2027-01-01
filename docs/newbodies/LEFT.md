@@ -37,7 +37,15 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 - First-person arms (`fparms`, everybody but planting the bomb, which is Ronnie's alone): pass for thirteen. Chloe, Joe (beans, monstor, baguette, sausage) and Ronnie (beans, sausage): the left wrist bends 41 to 44 degrees where the test lets a rolled arm's bend 40. Left.
 - `elbows`: new for Alfie and Dylan only, one triangle each. `anatomy`: Tommy's hand, as today's. `rig.` fails for everybody on both bodies; more faults than today's for Tommy (9 v 1), Alfie (5 v 1), Connor, Ben, Joe (2 more each), Ronnie, Noah, Dylan (1 more each).
 
-**With the finished arms** (`claude/sip` to a73bbf78): `ci-newbodies2`, run 53212685393, arms, joints and hands, running. The arms' own check passes on today's bodies for all sixteen; its `tphold` and `sndgunhold` each fail (a hand 30.6 mm in a frame where 30's allowed, a forearm 80 where 60 is, a computer player's hand 66 mm off its gun once), on today's bodies.
+**With the finished arms** (`claude/sip` to a73bbf78; `ci-newbodies2`, run 53212685393, all sixteen; before the last armhole sewing):
+- `armpath` (arms through bodies, flailing, sips, guns): passes for all sixteen. `newbody` and `foodholds` too.
+- `joints.`: one moment each, now and then two, for Ronnie, Oliver, Aidan W, Alfie, Harry, Dylan, Ethan, Ian, Noah and Tommy (today's fails for the last four too). Looked up for two: taking hold of a burger, the right forearm rolls 5 (Oliver) and 8 (Alfie) degrees past what one does, for 0.13 and 0.17 of a second. The arms' own, not the bodies'.
+- `elbows`: new for Alfie (5.0 times) and Dylan (4.3), a triangle each. `grips`: new for Dylan only (celery, 5.2 mm off his palm).
+- `handpose`: fewer faults than today's hands for everybody. `forearm`: fails on both for most; more than today's for Oliver (9 v 2, 13 to 14 degrees of bend in an upper arm's skin where 12's allowed), Noah, Connor, Ethan, Aidan W, Joe.
+- `fpfits`: fails on both for everybody (a first game works out 3 or 4 holds itself): the file of holds wants making again since the last merge, and that's not the bodies'.
+- On today's bodies the arms' own `tphold` and `sndgunhold` each fail (a hand 30.6 mm in a frame where 30's allowed, a forearm 80 where 60 is, a computer player's hand 66 mm off its gun once).
+
+**The films** (`film_1.mp4` to `film_4.mp4`, `tools/rig/newbody/reel.mjs`): looked at ten pictures a second.
 
 The first round:
 
