@@ -4,14 +4,25 @@ Models for a comedy game, seen from outside. The maker (CANVEY ARMS CO.) and eve
 
 ## The rebuilt guns (the brief: `docs/guns.md`)
 
-| Gun | Pictures | Triangles: own / near / far | Draws | Files |
-|---|---|---|---|---|
-| ASSAULT RIFLE (`monstor`) | `monstor_new.webp` (before and now), `monstor_moves.webp` (every moving part), `monstor.mp4`, `monstor_draft1.webp` on (each round) | 42,640 / 6,756 / 851 | 2 | 673 KB |
-| 9MM PISTOL (`ketchup`), first draft | `ketchup_new.webp`, `ketchup_moves.webp`, `ketchup_draft1.webp` | 16,711 / 3,745 / 766 | 2 | 308 KB |
-| GRENADE LAUNCHER (`scotch`) | `scotch_new.webp`, `scotch_moves.webp`, `scotch.mp4`, `scotch_draft1.webp` to `_draft3` | 44,447 / 6,757 / 851 | 2 | 584 KB |
-| ROCKET LAUNCHER (`rpg`) | `rpg_new.webp`, `rpg_moves.webp`, `rpg.mp4`, `rpg_draft1.webp` to `_draft3` | 40,000 / 6,771 / 855 | 2 | 473 KB |
+For each: `<id>_new.webp` (before on the left, now on the right: alone, in Ronnie's hands, in your own), `<id>_moves.webp` (in pieces, and every moving part first and last), `<id>.mp4` (the film), `<id>_draft1.webp` on (each round).
 
-Pictures in a phone's memory while they're in your hands: the rifle 12.8 MB, the pistol 5.4 MB, gone again when they're put away for good.
+| Gun | Triangles: own / near / far | Draws | Files | Pictures in a phone's memory while it's in your hands |
+|---|---|---|---|---|
+| ASSAULT RIFLE (`monstor`) | 42,640 / 6,756 / 851 | 2 | 603 KB | 7.2 MB |
+| SNIPER RIFLE (`sausage`) | 44,939 / 6,724 / 846 | 2 | 575 KB | 7.2 MB |
+| PUMP SHOTGUN (`beans`) | 30,653 / 5,967 / 877 | 1 | 383 KB | 7.2 MB |
+| REVOLVER (`mustard`) | 24,801 / 6,796 / 867 | 2 | 312 KB | 3.5 MB |
+| 9MM PISTOL (`ketchup`) | 16,710 / 3,745 / 766 | 2 | 310 KB | 3.5 MB |
+| SMG (`cheese`) | 28,493 / 6,777 / 848 | 2 | 471 KB | 7.2 MB |
+| MACHINE PISTOL (`brown`) | 24,144 / 5,255 / 865 | 2 | 347 KB | 3.5 MB |
+| BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 601 KB | 7.2 MB |
+| CROSSBOW (`xbow`) | 32,936 / 6,772 / 862 | 2 | 504 KB | 7.2 MB |
+| MINIGUN (`gravy`) | 43,258 / 6,793 / 844 | 2 | 514 KB | 7.2 MB |
+| GRENADE LAUNCHER (`scotch`) | 44,447 / 6,757 / 851 | 2 | 582 KB | 7.2 MB |
+| ROCKET LAUNCHER (`rpg`) | 40,000 / 6,771 / 855 | 2 | 471 KB | 7.2 MB |
+| FLAMETHROWER (`flamer`) | 34,416 / 6,781 / 866 | 2 | 412 KB | 7.2 MB |
+
+All their files: 6,086 KB. In a round on a phone your own gun's picture is made 1536 dots across (a sidearm's 1024), already finer than the screen shows it in your hands; the GUN LOCKER and a computer have all 2048 (js/weapons/baked.js, lean). The big pictures go again when the gun's put away for good.
 
 The limits: 45,000 / 7,000 / 900, 5 draws, about 450 KB a gun and 6 MB for all of them. `tests/weapons.test.mjs` holds them.
 
@@ -19,7 +30,7 @@ The limits: 45,000 / 7,000 / 900, 5 draws, about 450 KB a gun and 6 MB for all o
 
 Everything is ours, made from nothing by the scripts in `tools/weapons/make/`. Nothing was downloaded but free tools:
 
-- **Blender** as a Python module (`bpy`, GPL: the tool, not what's made with it), with numpy, scipy and Pillow. `python3 -m venv bl && bl/bin/pip install bpy numpy scipy pillow`.
+- **Blender** as a Python module (`bpy`, GPL: the tool, not what's made with it), with numpy, scipy and Pillow. `python3 -m venv bl && bl/bin/pip install bpy numpy scipy pillow zopfli`.
 
 One command makes a gun again, both files (2 minutes for a pistol, 5 for a rifle). If its near shape's been made again, its saved holds have to be too: `ONLY=<gun> node tools/hands/fpfits.mjs`.
 

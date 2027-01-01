@@ -237,7 +237,10 @@ export function setCamoArt(id, art, look = {}) {
   C.wCam.value = t; C.wCamK.value.set(art.kind, 1 / w, 1 / h, look.rough ?? 0.45); C.wCamF.value.set(look.metal ?? 0, look.bump ?? 1, look.wear ?? 0.5, look.cut ?? 0.25); C.wCamC.value.set(look.tint ?? 0xffffff);
 }
 // the level's reflections: set by whoever has them (snd.js asks quality.js); null leaves the scene's own
-export function setWeaponEnv(tex, intensity = 1) { for (const m of everyMat()) { if (tex && m.envMap !== tex) { m.envMap = tex; m.needsUpdate = true; } m.envMapIntensity = intensity; } envNow = tex; }
+// (they're a picture of the place by day: after dark a gun went on shining as if it was noon beside arms gone dim. weaponSky, as the sky's set: js/main.js)
+let dark = 1;
+export function weaponSky(name) { const k = /night/.test(name) ? 0.5 : name === 'storm' ? 0.75 : 1; if (k === dark) return; if (MAT) for (const m of everyMat()) if (m.envMap && m.envMap === envNow) m.envMapIntensity *= k / dark; dark = k; }
+export function setWeaponEnv(tex, intensity = 1) { intensity *= dark; for (const m of everyMat()) { if (tex && m.envMap !== tex) { m.envMap = tex; m.needsUpdate = true; } m.envMapIntensity = intensity; } envNow = tex; }
 export const weaponEnv = () => envNow;
 // a stand-in drawn by nobody (layer 31) with this material, for the shader warm-up while a level loads (shaderwarm.js)
 export function weaponWarmProbe() {

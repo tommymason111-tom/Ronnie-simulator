@@ -9,12 +9,14 @@ import { bakedSkin, dropSkin } from './mat.js';
 
 export const BAKED = { monstor: 1, ketchup: 1, sausage: 1, beans: 1, mustard: 1, cheese: 1, brown: 1, baguette: 1, xbow: 1, gravy: 1, scotch: 1, rpg: 1, flamer: 1 }, before = { on: false };      // (before.on: the old ones instead, for the makers' side by side pictures)
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
+const SIDEARM = { ketchup: 1, mustard: 1, brown: 1 };      // (a fifth of the length, so finer than a rifle's even at 1024)
 const packs = new Map(), key = (id, tier) => id + ':' + tier;
 const BENT = Uint8Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)); });
 // THE BIG PICTURES (tier 0) are only for what's in your hands, what you're carrying and what you're looking at in the shop: BIG.hold, and EXTRA more. The one
 // looked at longest ago goes first, never one that's on the screen. Everybody else's guns have the small ones (tier 1), and those stay.
+// lean: a game on a phone is coming, or on: smaller ones of them (load, below)
 // small(pictures): while a game's on, on a phone, a quarter of the size on the chip before anybody draws them (main.js gives it: astc.js squeezeFolk)
-export const BIG = { hold: new Set(), small: null }; const EXTRA = 1, outs = new Set(); let line = Promise.resolve();
+export const BIG = { hold: new Set(), small: null, lean: false }; const EXTRA = 1, outs = new Set(); let line = Promise.resolve();
 const small = (pics) => { const f = BIG.small; if (!f) return null; const did = (line = line.then(() => f(pics.map((t, i) => [t, i === 1 ? 'relief' : 'skin']))).catch((e) => console.warn('gun small', e))); return Promise.race([did, breath(5000)]); };
 export const smallPacks = () => { for (const k of packs.values()) if (k.got) small(k.got.skin.tex); return line; };
 export const gunOut = (g, down) => outs.add({ g: new WeakRef(g), down });      // (every rebuilt gun there is, and how it's put onto its small pictures)
@@ -38,20 +40,21 @@ async function load(id, tier) {
   const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), part = (k) => new Uint8Array(buf, 8 + n + H.at[k][0], H.at[k][1]); packStats.files++; packStats.bytes += buf.byteLength;
   const raw = new Uint8Array(await new Response(new Blob([part('geo')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const geos = {}; let at = 0; for (const M of H.meshes) { await breath(); const r = timed(() => shape(M, H, raw, at)); at = r.at; const g = geos[M.q] || (geos[M.q] = { body: null, mag: null, act: null, spin: null, tris: 0, mats: H.mats, baked: true }); g[M.part] = r.geo; g.tris += M.nt; }
-  const S = H.size, [col, slope, rest] = await Promise.all([dots(part('col'), S, S), dots(part('slope'), S, S * 2), dots(part('rest'), S >> 1, (S >> 1) * 3)]); await breath();
+  // (in a game on a phone: your own gun's at 1536 across, which is already finer than the screen shows it in your hands, and the slopes and finish of everybody else's at half: a third of a
+  // round's gun pictures gone. The GUN LOCKER and a computer have all of it)
+  const lean = BIG.lean, S = lean && !tier ? Math.min(H.size, SIDEARM[id] ? 1024 : 1536) : H.size, SB = lean && tier ? S >> 1 : S, h = SB >> 1, [col, slope, rest] = await Promise.all([dots(part('col'), S, S), dots(part('slope'), SB, SB * 2), dots(part('rest'), h, h * 3)]); await breath();
   // (colour; the slopes two ways; shade, roughness and metal at half the size, written as a colour is, so the squeezer that does people's skins does this too)
-  const h = S >> 1, N = S * S, n2 = h * h, A = new Uint8Array(N * 4), B = new Uint8Array(N * 4), C = new Uint8Array(n2 * 4);
-  for (let y = 0; y < S; y += 256) { timed(() => { for (let i = y * S, e = Math.min(N, (y + 256) * S); i < e; i++) { const j = i * 4; A[j] = col[j]; A[j + 1] = col[j + 1]; A[j + 2] = col[j + 2]; A[j + 3] = 255; B[j] = slope[j]; B[j + 1] = slope[j + N * 4]; const x = B[j] / 127.5 - 1, y = B[j + 1] / 127.5 - 1; B[j + 2] = 127.5 + 127.5 * Math.sqrt(Math.max(0, 1 - x * x - y * y)); B[j + 3] = 255; }      // (the third way too: the squeezer makes each one long by all three)
-       }); await breath(); }
+  const NB = SB * SB, n2 = h * h, A = col, B = new Uint8Array(NB * 4), C = new Uint8Array(n2 * 4);
+  for (let y = 0; y < SB; y += 256) { timed(() => { for (let i = y * SB, e = Math.min(NB, (y + 256) * SB); i < e; i++) { const j = i * 4; B[j] = slope[j]; B[j + 1] = slope[j + NB * 4]; const x = B[j] / 127.5 - 1, y = B[j + 1] / 127.5 - 1; B[j + 2] = 127.5 + 127.5 * Math.sqrt(Math.max(0, 1 - x * x - y * y)); B[j + 3] = 255; } }); await breath(); }      // (the third way's worked out from the other two)
   timed(() => { for (let i = 0; i < n2; i++) { const j = i * 4; C[j] = BENT[rest[j + n2 * 4]]; C[j + 1] = BENT[rest[j]]; C[j + 2] = BENT[rest[j + n2 * 8]]; C[j + 3] = 255; } });
   const tex = (d, srgb, name, w = S) => { const t = new THREE.DataTexture(d, w, w, THREE.RGBAFormat); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.name = `gun ${id} ${tier} ${name}`; t.userData.keep = t.userData.solid = true; t.needsUpdate = true; return t; };
-  const pics = [tex(A, true, 'colour'), tex(B, false, 'slopes'), tex(C, true, 'finish', h)]; await small(pics);
+  const pics = [tex(A, true, 'colour'), tex(B, false, 'slopes', SB), tex(C, true, 'finish', h)]; await small(pics);
   return { id, tier, geos, bones: H.bones, skin: bakedSkin(key(id, tier), pics, H.perUV), seen: performance.now() };
 }
 // a picture as its dots, stretched to w x h
 async function dots(bytes, w, h) {
   const im = await createImageBitmap(new Blob([bytes], { type: 'image/avif' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); im.close && im.close(); return g.getImageData(0, 0, w, h).data;
+  const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); im.close && im.close(); const d = g.getImageData(0, 0, w, h).data; c.width = c.height = 0; return new Uint8Array(d.buffer);      // (the canvas let go of now: a phone counts it till it gets round to it)
 }
 // its shape: every corner's told as how far it is from a guess (pack.py): across the shared edge from a triangle already there, or the last corner; a place that's been said is pointed at
 function shape(M, H, raw, at) {
