@@ -96,3 +96,11 @@ What each gives the others (made to work when the other's isn't there yet):
 > The back of the weiner mobile is not working with the boost bits, the small and big boosts are going through the back of it which is wrong, the car should be modeled around these so this doesn't happen and so they look integrated
 
 - Done (2027-01-01): the bun swells into a socket round the booster and each pipe, with a seal. The rule for every car from now on. The burger's booster wasn't changed.
+
+> Do the same with the number plates and headlights etc
+
+- Done (2027-01-01) on the burger and the Wienermobile: headlamps, tail lights, number plates, bumpers, and the burger's booster and pipes. The 64 others haven't been done.
+
+> Also show me the all cars photos again
+
+- `docs/cars/` made again with everybody's cars; the Wienermobile is number 66.
