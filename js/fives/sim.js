@@ -34,7 +34,7 @@ export const TACKLE = { STEP: 2, REACH: 1.3, LATE: 1, BACK: 1, SAFE: 0.5 };
 // it takes, or ROOM seconds with anybody else in the match or the room (then it's passed back for them). Their bots hold their shape OFF metres from it. Once it's been played they come at a jog and nobody goes in for GRACE s more, from when
 // somebody's got it; then it's football. The side that took it knocks it about, and doesn't go straight through and score, till there's EASE s of ALL left. Brought IN metres past halfway, lost, or had a shot: all over there and then.
 // (this.shy: what's left of ALL, or WAIT while it's not been played: ko, standOff(), leave(), berth())
-export const KICKOFF = { CIRCLE: 3, OFF: 4, ROOM: 12, GRACE: 1.5, ALL: 4.5, EASE: 1.5, IN: 6, WAIT: 5 };
+export const KICKOFF = { CIRCLE: 3, OFF: 4, ROOM: 12, GRACE: 1.5, ALL: 3, EASE: 2, IN: 6, WAIT: 3.5 };
 // a person who's their keeper while he's got it: how long it's left alone before it goes by itself, and how long at the very most, with a button held (s). BIG: how far his big kick goes at the least, a tap, and how much further all of it held (m)
 export const HANDS = { WAIT: 5, MOST: 8 }, BIG = { FAR: 16, MORE: 7 };
 // a kick: the foot goes back, and the ball leaves it so many seconds later: a tap TAP, all of it FULL (a header: when it gets to them). MAG: how hard spin bends it (m/s² for every m/s and rad/s)
@@ -192,7 +192,7 @@ export class Match {
     if (play && has && I && this.ko && this.calm > 0 && !this.go && !I.pass && !I.shoot && hypot(I.mx, I.mz) > 0.25) this.calm = 0;
     if (play && has && this.calm > 0 && !m.keeper) { if (!I || !this.ko) this.calm -= dt; still = true; if (wx || wz) m.face = Math.atan2(wx, wz); if (this.calm <= 0 && this.set) { this.calm = 0; if (this.set.kind === 'pen') this.shoot(m, 0.45, 0, 0); else this.passTo(m, 0, 0, 0); } } if (!has && this.calm > 0 && (b.owner < 0 || this.men[b.owner].side === undefined)) this.calm = 0;
     // (nobody within three metres of a free kick till it's taken. The wall may have to come past it)
-    if (play && this.calm > 0 && !m.wall && b.owner >= 0 && this.men[b.owner].side !== m.side && !m.keeper) { const dx = m.x - b.x, dz = m.z - b.z, d = hypot(dx, dz) || 1; if (d < 2.6) { wx = dx / d; wz = dz / d; } else if ((wx * dx + wz * dz) < 0 && d < 3) wx = wz = 0; }
+    if (play && this.calm > 0 && !this.ko && !m.wall && b.owner >= 0 && this.men[b.owner].side !== m.side && !m.keeper) { const dx = m.x - b.x, dz = m.z - b.z, d = hypot(dx, dz) || 1; if (d < 2.6) { wx = dx / d; wz = dz / d; } else if ((wx * dx + wz * dz) < 0 && d < 3) wx = wz = 0; }
     // (a kick-off: their bots come no nearer to it than they should till it's been played, backing off if it's come to them. Then they all come at a jog, for a moment)
     if (play && !m.keeper && !this.ko && this.leave(m)) sprint = false; const off = play && !has && !m.keeper ? this.berth(m) : 0; if (off && b.owner >= 0) { const dx = m.x - b.x, dz = m.z - b.z, d = hypot(dx, dz) || 1, v = wx * dx / d + wz * dz / d; if (d < off) { const k = min(1, (off - d) * 2.5); sprint = false; far = -1; const gz = dz / d - this.way(m.side) * 0.8, l = hypot(dx / d, gz) || 1; wx = dx / d / l * k; wz = gz / l * k; } else if (d < off + 0.6 && v < 0) { wx -= dx / d * v; wz -= dz / d * v; } }
     // legs. (Near the ball and not sprinting, or squaring up to somebody, they keep their eyes on it: side-steps and back-pedalling, a bit slower than running at it)
