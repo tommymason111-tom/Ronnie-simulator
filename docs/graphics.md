@@ -60,3 +60,13 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **Lamps:** `k.lamp` / `k.halo` lamps indoors push people's shadows away from them; outdoors they light the ground at night.
 - **Too dark outdoors is now the paint, not the light.** Black boards, tarmac and deep greens were painted dark for a flat light: lift them (nothing darker than about 0.03 in linear, 45 in 0..255) and the sun does the rest. Leaves (`userData.foliage`) let the sun through.
 - **Pictures and numbers:** `cd tests && node look.mjs shop golden,night,rain` (add your four spots to `SPOTS` at its top); `TAG=-before`, `AT=x,y,z,tx,ty,tz` for one of your own. It prints draws and triangles.
+
+**3. SUN YOU CAN SEE, DUST, WET ROADS (1 January), and what THE OYSTERFLEET taught.**
+- **Shafts and dust** come on their own on every map (`makeAir`, `js/sunlight.js`): a shaft from each window in `k.wxWindows`. A window that isn't in there: `room.sunWindows = [{ x, y, z, nx, nz (which way is out), w, h }]` (the pub's conservatory does). Two draws for the lot.
+- **Wet roads and puddles** mirror the sky, the houses in the way and the lamps, on anything flat and out in the rain. Nothing to do.
+- **Paint nothing darker than about 0x3a3430.** The tone curve turns it into a hole whatever the light: that was the pub's boards, tarmac, chairs and tables. White road paint about 0xbcb8ae and yellow 0xc79a2c, or the glow picks them up.
+- **Trees:** `leafyBall(k, x, y, z, R, { n: 112, r: 0.17, core: 0 })`: enough leaves that no ball's needed inside. Still one draw.
+- **A lampshade** is two drums (inside, outside) with their own colours, brightest beside the bulb, in one unlit mesh (`shadeIn` in `pub.js`). Call the mesh `chandelier shades` and it goes out with IMPOSTER's lights.
+- **The menus have renderers of their own.** The sun only goes in shaders with a fog (`WX_SUN`), which every map has and the menus don't. Without that the lobby was empty: `BB=lost BB_WHO=ronnie node run.mjs blackbody` catches it, so run it after touching a shader.
+- **After any change in `js/levels/`:** `node tools/ready.mjs` with no names, last of all. A place out of date drops off the list quietly and loads the slow way; `readymade` then says "stuck at its shapes".
+- **Pictures and film:** `node look.mjs <map> golden,night,rain` in `tests/` (add your map to `SPOTS`, and `WALKS` for `FILM=dir`). `NOBODY=1` gives the same numbers every time.
