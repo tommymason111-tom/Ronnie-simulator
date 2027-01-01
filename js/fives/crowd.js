@@ -11,6 +11,7 @@ import { PITCH } from './sim.js';
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
 export const MOST = 6; const { W, L } = PITCH, PIC = 512, TW = 2048, STAND = 0, WALK = 1, JOG = 7, WHISTLE = 13, CARD = 14, POINT = 15, WAVE = 16, LOOKL = 0, LOOKR = 1, CLAP0 = 2, CLAP1 = 3, HOP0 = 4, HOP1 = 5, SULK = 6, { sin, cos, min, max, abs, atan2, floor, hypot, sign, exp, PI, random } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // -> { n points, np poses, w: 16-bit numbers a point, v: the points, more: a ref's steps and where their card is, idx, pic }
+const FR = new THREE.Frustum(), PV = new THREE.Matrix4(), BALL = new THREE.Sphere(new THREE.Vector3(), 1.6);
 const none = () => {}, sent = (t) => { t.image.data = null; };      // (on the chip: our copy goes)
 export async function fetchFan(id, kind = 'fan') {
   const r = await fetch('./assets/fives/' + id + '.' + kind + VER); if (!r.ok) throw new Error('fan ' + r.status); const b = await r.arrayBuffer(), h = new Uint32Array(b, 0, 8); if (h[0] !== 0x4e414635 || h[1] !== 2) throw new Error('fan file'); await MeshoptDecoder.ready;
@@ -43,18 +44,21 @@ export class Crowd {
     }
     const T = this.vat = new THREE.DataTexture(vat, TW, H, THREE.RGBAIntegerFormat, THREE.ShortType); T.internalFormat = 'RGBA16I'; T.minFilter = T.magFilter = THREE.NearestFilter; T.generateMipmaps = false; T.needsUpdate = true;
     const M = this.map = new THREE.DataArrayTexture(px, PIC, PIC, F.length); M.format = THREE.RGBAFormat; M.colorSpace = THREE.SRGBColorSpace; M.generateMipmaps = true; M.minFilter = THREE.LinearMipmapLinearFilter; M.magFilter = THREE.LinearFilter; M.needsUpdate = true; T.userData.keep = M.userData.keep = true;      // (js/memory.js would let go of them as not in the world: only our own shader has them)
-    T.onUpdate = M.onUpdate = sent; const R = F[F.length - 1]; return { T, M, at, pic, idx, R: { i: F.length - 1, id: R.id, np: R.np, more: R.more } };
+    T.onUpdate = M.onUpdate = sent; const R = F[F.length - 1]; let e = 0; const ends = F.map(f => (e += f.idx.length)); return { T, M, at, pic, idx, ends, R: { i: F.length - 1, id: R.id, np: R.np, more: R.more } };
   }
   async load(step) {
-    const G = await this.gather(step); if (!G) return null; const { T, M, at, pic, idx, R } = G;
+    const G = await this.gather(step); if (!G) return null; const { T, M, at, pic, idx, ends, R } = G;
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 2)); g.setAttribute('aAt', g.attributes.position); g.setAttribute('aPic', new THREE.BufferAttribute(pic, 2, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     const m = this.mat = new THREE.MeshLambertMaterial(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uVat: { value: T }, uPics: { value: M }, uAt: { value: this.at }, uGo: { value: this.go }, uN: { value: this.n }, uTo: { value: this.to }, uFl: { value: this.floor }, uOut: { value: this.out } });
       s.vertexShader = VERT + s.vertexShader.replace('#include <beginnormal_vertex>', NORM).replace('#include <begin_vertex>', SPOT); s.fragmentShader = 'uniform highp sampler2DArray uPics; varying vec2 vPic; flat varying float vWho;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= texture(uPics, vec3(vPic, vWho)).rgb;'); }; m.customProgramCacheKey = () => 'fivescrowd';
-    const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = none; o_.name = 'fives crowd';
+    const o_ = this.mesh = new THREE.Mesh(g, m); o_.frustumCulled = false; o_.raycast = none; o_.name = 'fives crowd'; this.ends = ends; o_.onBeforeRender = (r, sc, cam) => this.seen(cam);
     if (R.np === 17) { this.ref = { i: R.i, id: R.id, step: [R.more[0] || 1.4, R.more[1] || 2.6], x: 4.5, z: 0, vx: 0, vz: 0, sp: 0, yaw: -PI / 2, ph: 0, call: false, wait: 0, cx: 0, cz: 0, go: false, jog: false, side: 1, still: STAND, w: 1, act: '', t: 0, D: 0, fx: 0, fz: 0, q: [] };
       this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.24), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffd21a, emissive: 0x9a7400 })); this.card.name = 'fives card'; this.card.visible = false; this.card.raycast = none; this.hold = [R.more[2], R.more[3] + 0.12, R.more[4]]; }
     return o_;
   }
+  // only whoever's in the picture is worked out: from the first of them to the last, still the one draw
+  seen(cam) { const E = this.ends; FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); let a = -1, z = -1; for (let i = 0; i < E.length; i++) { const p = this.at[i]; if ((p.y > L && this.out.x > 0.5) || (p.y < -L && this.out.y > 0.5)) continue; BALL.center.set(p.x, this.floor + 1, p.y); if (!FR.intersectsSphere(BALL)) continue; if (a < 0) a = i; z = i; }
+    const from = a > 0 ? E[a - 1] : 0; this.geo.setDrawRange(from, a < 0 ? 0 : E[z] - from); }
   turn(w, how) { if (w.how === how) return; w.how = how; w.e = 0; }
   update(dt, ctx, shade, m = null, hide = false) {
     if (!this.in) return; if (this.ref && m) this.walk(dt, ctx, m, shade, hide); this.t += dt; const over = ctx.phase === 'goal' || ctx.phase === 'full', near = abs(ctx.bz) > L - 5.5 && ctx.play;
