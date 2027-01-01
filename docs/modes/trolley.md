@@ -11,7 +11,7 @@ Two 750 m laps in a trolley: the car park, a lane, a wood with a downhill, a for
 - The screens are the owner's picks (2026-12-29): one strip at the top (place out of how many, lap, mph, a bar to the finish with everybody on it), the map under PAUSE on the right, buttons that are only words. Hit by food is a gold band across under the strip, and the map fades out for it (`.aw`). At the end it says YOU WON or YOU LOST, the first three stand on a podium (the same pictures as the picking page, nothing drawn in 3D) and the rest are listed under it, you in gold wherever you came.
 
 **How it's put together**
-- Lidl's own code and `assets/ready/shop.bin` aren't touched. `open.js` cuts the shop open after it's built, for this mode only, so a trolley's Lidl is never kept for the next game.
+- Lidl's own code and `assets/ready/shop.bin` aren't touched. `open.js` cuts the shop open after it's built, for this mode only, so a trolley's Lidl is never kept for the next game. CHANGE GAME out of a race, or into one from another game, makes the place again (`newGame` in main.js, `PART=swap`).
 - Riders are baked: `assets/trolley/*.rdr`, made by `tools/trolley/`. After changing one, run `node tools/trolley/made.mjs`.
 - Rooms: the host's race is the real one. `trHi` (late, or lost), `trS` (who's in which trolley), `trN` (the race as it goes), `trI` (your thumbs), `trR` (ready). Guests run their own and are eased onto it. `trS` and `trN` are from the host only (`js/net.js` `HOST_ONLY`). Everything's checked by `tidy`, `tidyInfo`, `unpack`.
 - Times are rounded to a hundredth in `sim.js` so every phone shows the same.

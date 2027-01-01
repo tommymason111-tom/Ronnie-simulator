@@ -986,6 +986,8 @@ function newGame(id, why) {
   // (only the games this place has: Run the Pub needs the pub's bar and seats, the sweep needs Lidl. A game from anywhere
   // else (another player's restart message, a stray call) starts this place's own first game instead of crashing)
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
+  // (RACE A MATE's Lidl is cut open for its track, and holds only what the track can see: trolley/open.js. Into it from another game, or out of it into one, the place is made again)
+  if (room.placeId === 'shop' && (id === 'trolley') !== !!room.opened && window.__startAgain) { noteGame(id); if (window.__startAgain('shop', id, 'another Lidl')) return; }
   player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
   if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); delete document.body.dataset.mt; pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
     const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; receiptSync(); } }
