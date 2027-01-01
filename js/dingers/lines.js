@@ -83,6 +83,7 @@ const T = {
     rims: [['Shiny. You\'ll kerb them by the gate.', 'wheel', SI], ['I do my hair in them.', 'liam', PR]],
     tyres: [['Grip, no grip, or off a wheelbarrow.', 'wheel'], ['That one\'s flat at the bottom. They all are.', 'wheel']],
     smoke: [['Off the tyres, yeah? Not the engine.', 'wheel'], ['Claret smoke. I need a minute.', 'love', SI]],
+    inside: [['Cream leather. And you eat in here, do you?', 'inside', SA], ['Claret inside. It\'s the law in this shop.', 'inside', PR]],
     seats: [['Stadium seats. They tip up when you score.', 'inside'], ['Mind the loose spring. Ask me how I know.', 'inside', SI]],
     steering: [['Turn left, it goes left. Mostly.', 'inside'], ['Fluffy cover? I\'m not judging. I am.', 'tut', SA]],
     dash: [['That light\'s always on. It\'s for the mood.', 'inside'], ['There\'s a sausage roll behind that. Vintage.', 'think']],

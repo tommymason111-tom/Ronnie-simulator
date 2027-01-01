@@ -19,7 +19,7 @@ export const TABS = [
     L('plate', 'NUMBER PLATE', 'back', Object.entries(PLATES).map(([id, t]) => ({ id, name: nm(id), plate: t })), { made: true, kind: 'plate' }), L('neon', 'NEON', 'under', NEONS, { std: 'NONE' }), L('trail', 'BOOST TRAIL', 'boost', [], { kind: 'trail' })] },
   { id: 'bodywork', name: 'BODYWORK', view: 'back', act: 'body', lines: [L('spoiler', 'SPOILER', 'back', SPOILERS, { made: true, std: 'NONE' }), L('exhaust', 'EXHAUST', 'back', EXHAUSTS, made)] },
   { id: 'wheels', name: 'WHEELS', view: 'wheels', act: 'wheel', lines: [L('rims', 'RIMS', 'wheels', RIMS, made), L('tyres', 'TYRES', 'wheels', TYRES, made), L('smoke', 'TYRE SMOKE', 'back', SMOKES)] },
-  { id: 'interior', name: 'INTERIOR', view: 'inside', act: 'inside', lines: [L('inside', 'COLOUR', 'inside', INSIDES, made), L('seats', 'SEATS', 'inside', SEATS, made), L('steering', 'STEERING WHEEL', 'inside', STEERING, made), L('horn', 'HORN', 'front', HORN_PARTS)] },
+  { id: 'interior', name: 'INTERIOR', view: 'inside', act: 'inside', lines: [L('inside', 'COLOUR', 'inside', INSIDES, { ...made, icon: 'swatch' }), L('seats', 'SEATS', 'inside', SEATS, made), L('steering', 'STEERING WHEEL', 'inside', STEERING, made), L('horn', 'HORN', 'front', HORN_PARTS)] },
 ];
 const keysOf = (l) => (l.places ? l.places.map(p => p[0]) : [l.id]);
 export const tabOf = (id) => TABS.find(t => t.id === id), lineOf = (id) => { for (const t of TABS) for (const l of t.lines) if (keysOf(l).includes(id)) return l; return null; }, homeOf = (id) => TABS.find(t => t.lines.some(l => keysOf(l).includes(id)));
