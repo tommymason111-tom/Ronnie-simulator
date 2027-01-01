@@ -71,13 +71,13 @@ The ground's changed to the Astro at Waterside Farm (`docs/kickabout/astro.md`, 
 - **The cars that drive** are the ground's proper ones now (`swap` and `drive` in `js/levels/outfolk.js`). So is the one by the cafe with both doors open: only its open doors are ours (`C.w` in the shader). The one with its boot up is still plain: the proper ones' don't open.
 - **Counted (simulated):** upright 53 draws and 393k triangles at most, wide 57 and 446k (counted just before the last car by the cafe became a proper one) (limits 90 and 500k). Loading peak 482 MB in one go (limit 500).
 - **Looked at:** golden hour upright and wide, night and rain upright.
-- **Tests:** `flight`, `outplay`, `laid`, `fivesopening` (by yourself, in a room, the host leaving) pass. `cage` fails on one line, as before this: 167,599 triangles by the pitch against 155,000, the people at the side.
+- **Tests:** `flight`, `outplay`, `outkeep`, `laid`, `fivesopening` (by yourself, in a room, the host leaving) pass. `cage` fails on one line, as before this: 167,599 triangles by the pitch against 155,000, the people at the side.
 - **Not checked:** a real phone, how it sounds, a pad or key to skip.
 
 ### For the others
 - LOOK: the built files (`cage.bin`, `outside.bin`, `sun.webp`, both `MADE` lines) are built again. Take the changes in `tools/cage` and build; don't merge them.
-- LOOK: `js/levels/motors.js`: the ones to drive are a draw of their own (four in all). One of them a long way off had every parked one before it drawn in full.
-- LOOK: `js/levels/outside.js`: the cars' second shape is marked `keep` and `keepCPU`. Without it `js/memory.js` took it off the chip while it waited its turn, and the picture stopped dead when the opening came on. Anything swapped in and out of the scene like that needs the same.
+- LOOK: `js/levels/motors.js`: the ones to drive are a draw of their own (four in all). One of them a long way off had every parked one before it drawn in full. `makeMotors` is waited for now (`await`), its four piles each in a turn of their own: the page's own longest hold there went from 36 ms to 18 (simulated). What's left of the long stops is the graphics side building the cars' shaders, which here is done in software.
+- LOOK: `js/levels/outside.js`: the cars' second shape is marked `keep` and `keepCPU`. Without it `js/memory.js` took it off the chip while it waited its turn, and the picture stopped dead when the opening came on. Anything swapped in and out of the scene like that needs the same. It stopped it again as the opening ended, which is the crash KICK ABOUT 3 traced. `tests/outkeep.test.mjs` fails without either mark.
 - MOVES, and the people: everybody outside is still the plain body. The camera's 5 m from some of them by the cafe and the skatepark, so that's where proper ones show most.
 
 ## At the Astro (1 January 2027): the whole opening, before that
