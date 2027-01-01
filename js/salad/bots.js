@@ -9,9 +9,6 @@ const need = (c, x, z) => { const dx = x - c.x, dz = z - c.z, d = hyp(dx, dz), a
 // the first of the spots it's going through that they could be at by then: how long, and where. (Not over their heads: `air`)
 function meet(m, c, air) { const P = m.path, off = c.bot.offT; for (let i = 1; i < m.pn; i += 2) { const y = P[i * 3 + 1]; if (y > BR + air) continue; const t = i / 20, x = P[i * 3], z = P[i * 3 + 2]; if (need(c, x, z) - 0.12 + off < t) return i; } return -1; }
 
-// where it'll be when they get there if it's going in: the first spot they can stop it, or the line if they can't
-function stop(m, c, air) { const P = m.path, n = m.pn - 1; for (let i = 2; i <= n; i += 1) { if (P[i * 3 + 1] > BR + air || abs(P[i * 3 + 2]) > L) continue; if (need(c, P[i * 3], P[i * 3 + 2]) * 0.92 < i / 20) return i; } return -1; }
-
 // up at it on the boost: is there a spot they could fly to from here, in time, with what's in the tank? (jumping gets them started, and then it's all thrust)
 const TH = 10.58, GR = 6.5; const T3 = [0, 0, 0];
 function aim(m, c, i, side) { const P = m.path, A = m.way(c.side), x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; let gx = clamp(x * 0.25, -5, 5) - x, gz = A * L - z; if (A * z < -L * 0.35) { gx = sign(x || 1) * 14; gz = A * 20; } const l = hyp(gx, gz) || 1; T3[0] = x - gx / l * side; T3[1] = y - 0.25; T3[2] = z - gz / l * side; return T3; }
@@ -28,13 +25,11 @@ function look(m, c) {
   // who of theirs gets there first, and by how much (B.race: over nothing, they do)
   let op = 9; for (const d of m.cars) if (d && d.side !== c.side && d.out <= 0) { const i = B.i > 0 ? B.i : 0, n = need(d, P[i * 3], P[i * 3 + 2]) + (A * (P[i * 3 + 2] - d.z) > 0.5 ? 0.9 : 0); if (n < op) op = n; } B.race = need(c, P[max(0, B.i) * 3], P[max(0, B.i) * 3 + 2]) - op;
   const danger = m.in === -A && m.inT < 3.2; B.last = back === 0; B.danger = danger; B.t = think; B.job = r === 0 ? 0 : danger && r === 1 ? 0 : r;
-  // it's going in: whoever can stop it goes straight to where it'll be. The one at the back always has a go
-  B.save = -1; if (danger && A * (c.z - b.z) < 0) { const i = stop(m, c, lv.air + 0.6); if (i > 0 || B.last) B.save = i > 0 ? i : m.pn - 1; }
   // the only one back, and they'll be on it first: don't dive in, stand them up (what they do instead's in drive). Not with their wits about them, though, and not for ever
-  B.hold = B.job === 0 && !danger && B.last && B.race > 0.35 && A * (b.z - c.z) > 3 && m.rnd() < lv.wits + 0.15;
+  B.hold = !m.R.heat && B.job === 0 && !danger && B.last && B.race > 0.35 && A * (b.z - c.z) > 3 && m.rnd() < lv.wits + 0.15;
   B.fly = lv.sky && !m.R.heat && (B.job === 0 || danger) && m.phase === 'play' ? sky(m, c, lv) : -1;
   // after boost? A big one if there's time to go round by it, a little one if it's handy
-  B.pad = -1; const easy = B.job > 0 && !B.last || B.hold && A * b.z > 0 || B.job === 0 && !danger && B.race < -1.6 && A * b.z > -20 || B.last && B.job > 0 && A * b.z > 8; if (c.boost < (B.job ? 65 : easy ? 35 : 18) && !danger && m.rnd() < 0.85) { let bd = easy ? 27 : 5; m.pads.forEach((p, i) => { if (p.t > 0.6) return; const d = hyp(p.x - c.x, p.z - c.z) * (p.big ? 0.5 : 1) + (A * (p.z - b.z) > 2 ? 9 : 0) + abs(wrap(atan2(p.x - c.x, p.z - c.z) - atan2(c.f[0], c.f[2]))) * 2.2 - (i === B.pad0 ? 3 : 0); if (d < bd) { bd = d; B.pad = i; } }); } B.pad0 = B.pad;
+  B.pad = -1; const easy = B.job > 0 && !B.last || B.hold && A * b.z > 0 || B.job === 0 && !danger && B.race < -1.6 && A * b.z > -20 && A * b.z < L * 0.25 || B.last && B.job > 0 && A * b.z > 8; if (c.boost < (B.job ? 65 : easy ? 35 : 18) && !danger && m.rnd() < 0.85) { let bd = easy ? 27 : 5; m.pads.forEach((p, i) => { if (p.t > 0.6) return; const d = hyp(p.x - c.x, p.z - c.z) * (p.big ? 0.5 : 1) + (A * (p.z - b.z) > 2 ? 9 : 0) + abs(wrap(atan2(p.x - c.x, p.z - c.z) - atan2(c.f[0], c.f[2]))) * 2.2 - (i === B.pad0 ? 3 : 0); if (d < bd) { bd = d; B.pad = i; } }); } B.pad0 = B.pad;
 }
 // on the way somewhere: over the nearest boost that's hardly out of the way
 const VIA = [0, 0]; function via(m, c, x, z) { VIA[0] = x; VIA[1] = z; if (c.boost > 85) return VIA; const go = hyp(x - c.x, z - c.z), h = atan2(x - c.x, z - c.z), hc = atan2(c.f[0], c.f[2]); if (go < 9) return VIA; let bd = min(14, go * 0.65); for (const p of m.pads) { if (p.t > 0.2) continue; const dx = p.x - c.x, dz = p.z - c.z, d = hyp(dx, dz); if (d < bd && d > 1.5) { const a = atan2(dx, dz); if (abs(wrap(a - h)) < 0.42 && abs(wrap(a - hc)) < 0.5) { bd = d; VIA[0] = p.x; VIA[1] = p.z; } } } return VIA; }
@@ -62,7 +57,7 @@ function fly(m, c, lv) {
 }
 
 export function drive(m, c) {
-  const lv = m.level[c.side] || LEVELS[1], A = m.way(c.side), b = m.ball, B = c.bot || (c.bot = { t: 0, i: -1, job: 0, pad: -1, ex: 0, ez: 0, offT: 0, last: false, hop: 0, two: 0, danger: false, stuck: 0, daft: 0, race: 0, save: -1, hold: false, fly: -1, up: 0, ft: 0, fx: 0, fz: 0, pad0: -1, dare: 0 }), I = OUT; I.x = I.y = I.gas = I.boost = I.jump = I.slide = 0;
+  const lv = m.level[c.side] || LEVELS[1], A = m.way(c.side), b = m.ball, B = c.bot || (c.bot = { t: 0, i: -1, job: 0, pad: -1, ex: 0, ez: 0, offT: 0, last: false, hop: 0, two: 0, danger: false, stuck: 0, daft: 0, race: 0, hold: false, fly: -1, up: 0, ft: 0, fx: 0, fz: 0, pad0: -1, dare: 0 }), I = OUT; I.x = I.y = I.gas = I.boost = I.jump = I.slide = 0;
   B.t -= 1 / 60; if (B.t <= 0) look(m, c); if (m.phase === 'goal') { const s = c.side === (m.cars[m.by] || c).side; I.gas = 1; I.x = s ? 1 : 0.4; I.slide = s ? 1 : 0; I.jump = s && c.on && m.rnd() < 0.02 ? 1 : 0; return I; }
   const own = -A * L, dx = b.x - c.x, dy = b.y - c.y, dz = b.z - c.z, d = sqrt(dx * dx + dy * dy + dz * dz);
   // up in the air: a second one, or a flip into it, if it's there to be hit; or a bit of boost at it
@@ -76,13 +71,7 @@ export function drive(m, c) {
   if (B.fly > 0 && !c.lj) { B.up = 1; B.ft = B.fly / 20; B.fly = -1; B.fx = B.ex * 0.5; B.fz = B.ez * 0.5; I.jump = 1; I.gas = 1; return I; }
   // the kick-off: flat out at it, and flip into it
   if (b.x === 0 && b.z === 0 && B.job === 0 && b.y < BR + 0.1) { steer(c, B.ex * 0.4, -A * 0.4, 99, lv, 1); if (d < 5.2 && lv.flip > 0.3 && v > 11) { I.jump = c.lj ? 0 : 1; B.hop = 0.8; B.two = 1; B.high = 0; } return I; }
-  // it's going in: get to where it'll be, and up at it if it's over them
-  if (B.save > 0) {
-    const i = clamp(B.save, 1, m.pn - 1), t = i / 20, x = m.path[i * 3] + B.ex * 0.5, y = m.path[i * 3 + 1], z = clamp(m.path[i * 3 + 2] - A * 1.1, -L - 1, L + 1), e = hyp(x - c.x, z - c.z), a = steer(c, x, z, max(e / max(0.1, t), e > 2 ? 7 : 0), lv, 1); B.save = max(1, B.save - 1 / 3);
-    if (e > 9 && abs(a) > 2.2 && v < 3) { I.gas = -1; I.x = -I.x; I.slide = 0; }      // (facing the wrong way and no time to turn: back into it)
-    const q = hyp(dx, dz), vq = -(dx * (b.vx - c.vx) + dz * (b.vz - c.vz)) / (q || 1), tb = vq > 1 ? (q - 1.9) / vq : 9; if (tb < 0.42 && b.y + b.vy * tb - 0.5 * GR * tb * tb > BR + 0.55 || tb < 0.2 && m.rnd() < lv.flip * 0.5) { I.jump = c.lj ? 0 : 1; B.hop = 0.9; B.two = 1; B.high = b.y > BR + 1.4 ? 1 : 0; } return I;
-  }
-  if (B.hold && B.pad < 0) { const q = clamp(abs(b.z - own) * 0.55, 4, 34), k = q / max(6, abs(b.z - own)), x = b.x * clamp(k, 0.15, 0.75), z = own + A * q, e = hyp(x - c.x, z - c.z), w = via(m, c, x, z); if (e < 4) { steer(c, b.x, b.z, 5, lv, 0); I.slide = 0; } else steer(c, w[0], w[1], clamp(e * 1.2, 6, 99), lv, 0); return I; }
+  if (B.hold && B.pad < 0) { const q = clamp(abs(b.z - own) * 0.42, 3, 30), k = q / max(6, abs(b.z - own)), x = b.x * clamp(k, 0.15, 0.75), z = own + A * q, e = hyp(x - c.x, z - c.z), w = via(m, c, x, z); if (e < 4) { steer(c, b.x, b.z, 5, lv, 0); I.slide = 0; } else steer(c, w[0], w[1], clamp(e * 1.2, 6, 99), lv, 0); return I; }
   if ((B.job === 0 || B.danger && B.last) && !(B.pad >= 0 && B.job === 0 && !B.danger)) {
     // through it, at their goal: the far bit of it if there's somebody in the way, whichever's nearer off the wall if there isn't an angle
     const i = B.i > 0 ? B.i : min(m.pn - 1, 24), t = i / 20, bx = m.path[i * 3], by = m.path[i * 3 + 1], bz = m.path[i * 3 + 2], close = d < 6 ? d / 6 : 1; let gx = clamp(bx * 0.25, -GW * 0.55, GW * 0.55), gz = A * (L + 2); const wrong = A * (c.z - bz) > -0.6, deep = A * bz < -L * 0.45;
@@ -95,10 +84,12 @@ export function drive(m, c) {
     tx += B.ex * close * 0.8; tz += B.ez * close * 0.5; tx = clamp(tx, -W + 1, W - 1); const lim = abs(tx) < GW - 0.8 ? L + 2 : L - 0.8; tz = clamp(tz, -lim, lim); const go = hyp(tx - c.x, tz - c.z), want = t > 0.15 && !wrong && e > 3 ? clamp(go / max(0.12, t - 0.12) * 1.1, 9, 99) : 99, a = steer(c, tx, tz, al > 0.6 || B.danger ? max(want, B.danger ? 99 : 9) : want, lv, (lv.boost > (m.t * 0.7 + c.slot * 0.37) % 1 || B.danger) && (want > GO && (B.race > -0.9 || al > 0.9 && e < 16 && A * bz > 0 || c.boost > 70) || B.danger));
     // it's in front, and near enough: up at it if it's high, a flip through it if it's not
     const ahead = abs(a) < 0.35 && al > 0.5 && !wrong, vc = (dx * (c.vx - b.vx) + dz * (c.vz - b.vz)) / (hyp(dx, dz) || 1), tc = vc > 2 ? (d - 2) / vc : 9, off = abs((b.x + b.vx * tc - c.x - c.vx * tc) * c.f[2] - (b.z + b.vz * tc - c.z - c.vz * tc) * c.f[0]); if (tc > 1) B.dare = 0; if (ahead && by > BR + 0.75 && b.y > BR + 0.6 && by < BR + lv.air && t < 0.75 && e < 7.5 && t > 0.2) { I.jump = c.lj ? 0 : 1; B.hop = 1.1; B.two = by > BR + 1.5 || m.rnd() < lv.flip ? 1 : 0; B.high = by > BR + 1.2 ? 1 : 0; } else if (ahead && b.y < BR + 0.9 && abs(b.vy) < 3 && v > 6 && c.near < 0.5 && tc > 0.24 && tc < 0.36 && Math.cos(a) * d > 2.4 && off < 0.9 && al > 0.8 && (B.dare = B.dare || m.rnd()) < lv.flip) { I.jump = c.lj ? 0 : 1; B.hop = 0.7; B.two = 1; B.high = 0; }
+    // it's going in and it's going past them: a lunge, a jump and a flip at it
+    if (B.danger && !I.jump && c.near < 0.5) { const ux = b.vx - c.vx, uz = b.vz - c.vz, uu = ux * ux + uz * uz || 1, tp = -(dx * ux + dz * uz) / uu, off = hyp(dx + ux * tp, dz + uz * tp), hi = b.y + b.vy * tp - 0.5 * GR * tp * tp; if (tp > 0.1 && tp < 0.1 + lv.flip * 0.25 && off < 3.4 && (off > 1.2 || hi > BR + 0.9) && hi < BR + 2.6) { I.jump = c.lj ? 0 : 1; B.hop = 0.9; B.two = 1; B.high = hi > BR + 1.8 ? 1 : 0; } }
     return I;
   }
   if (B.pad >= 0) { const p = m.pads[B.pad]; if (p.t <= 0.4 && c.boost < 95) { steer(c, p.x, p.z, 99, lv, 0); return I; } B.pad = -1; B.t = 0; }
   // not theirs: the one behind stops between it and the goal, anybody else waits for it to come loose, a bit behind it and to the side
-  const dist = abs(b.z - own); let tx, tz; if (B.last) { const k = clamp(dist * 0.42, 3, 26); tx = b.x * clamp(k / max(6, dist), 0.12, 0.6); tz = own + A * k; } else if (A * b.z > L * 0.3 && abs(b.x) > 13 && B.job === 1) { tx = -sign(b.x) * 4; tz = A * (L - 23); } else { const s = c.slot % 2 ? 1 : -1; tx = clamp(b.x * 0.35 + s * (7 + B.job * 2), -W + 4, W - 4); tz = clamp(b.z - A * (9 + B.job * 5), -L + 6, L - 6); }
+  const dist = abs(b.z - own); let tx, tz; if (B.last) { const k = clamp(dist * 0.3 - 3, 1, 20); tx = b.x * clamp(k / max(6, dist), 0.12, 0.6); tz = own + A * k; } else if (A * b.z > L * 0.3 && abs(b.x) > 13 && B.job === 1) { tx = -sign(b.x) * 4; tz = A * (L - 23); } else { const s = c.slot % 2 ? 1 : -1; tx = clamp(b.x * 0.35 + s * (7 + B.job * 2), -W + 4, W - 4); tz = clamp(b.z - A * (9 + B.job * 5), -L + 6, L - 6); }
   tx += B.ex; const go = hyp(tx - c.x, tz - c.z); if (go < 3.2) { const a = steer(c, b.x, b.z, 3, lv, 0); I.gas = abs(a) > 0.5 ? 0.45 : 0; I.slide = 0; } else { const w = via(m, c, tx, tz); steer(c, w[0], w[1], clamp(go * 1.1, 4, 99), lv, go > 24 && lv.boost > 0.7 && c.boost > 50); } return I;
 }
