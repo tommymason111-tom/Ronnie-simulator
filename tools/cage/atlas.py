@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE ASTRO's pictures (place `cage`): assets/cage/atlas.webp (1024 x 1408: the sponsors' boards, signs, windows and doors), leaves.webp (1024 x 512, see-through
+"""THE ASTRO's pictures (place `cage`): assets/cage/atlas.webp (1024 x 1536: the sponsors' boards, signs, windows and doors), leaves.webp (1024 x 512, see-through
 round them: bunches of leaves, twigs, reeds), astro.webp (512, 1 m of astroturf from above) and turf.webp (512, real grass); those two repeat.
 Then tools/cage/build.mjs. Needs Pillow and numpy.  python3 tools/cage/atlas.py"""
 import json, math, os, random
@@ -188,7 +188,7 @@ def door():
 def sign(w, h, bg, f, dirt=0.5):
     im = new(w, h, bg); d = ImageDraw.Draw(im); f(d); n = noise(*im.size, 40); return lay(mul(im, 0.88 + 0.16 * n), (70, 64, 48), np.clip((noise(*im.size, 26) - 0.62) * 4, 0, 1) * dirt)
 
-R = {}; HS = 1408; sheet = Image.new('RGB', (1024 * S, HS * S), (128, 128, 128))
+R = {}; HS = 1536; sheet = Image.new('RGB', (1024 * S, HS * S), (128, 128, 128))
 def put(name, im, x, y):
     w, h = im.size[0] // S, im.size[1] // S; assert x + w <= 1024 and y + h <= HS, name
     for o, (a, b, c, e) in R.items(): assert x >= a + c or a >= x + w or y >= b + e or b >= y + h, (name, o)
@@ -215,6 +215,26 @@ def badge(d): d.ellipse((4 * S, 4 * S, 60 * S, 60 * S), fill=(22, 58, 104)); [d.
 put('pane', pane(), 0, 832); put('door', door(), 128, 832); put('doors', doors(), 192, 832); put('hatch', shelf(), 320, 832); put('sinbin', sign(128, 128, (244, 242, 232), bin_, 0.4), 576, 832); put('gate', sign(128, 96, (250, 204, 40), gate, 0.5), 704, 832); put('lamps', lamps(), 832, 832); put('badge', sign(64, 64, (232, 238, 242), badge, 0.05), 960, 832)
 def ban(a, b, bg, fg, k='black'): return lambda d: (say(d, a, k, 8, 6, 184, 34, fg), say(d, b, 'bold', 10, 40, 182, 57, fg))
 for i, (a, b, bg, fg) in enumerate([("RONNIE'S BARMY ARMY", 'WE FOLLOW HIM. SLOWLY.', (250, 206, 40), (150, 20, 26)), ('ONE MORE PINT', 'AWAY DAYS DEPT.', (18, 58, 40), (236, 214, 130)), ("IAN'S LEFT FOOT", "IT'S ON THE WRONG LEG", (240, 240, 236), (22, 96, 150)), ('SKATEPARK END', 'BRING A HELMET', (176, 24, 30), (255, 255, 255))]): put('ban%d' % i, sign(192, 64, bg, ban(a, b, bg, fg), 0.3), i * 192, 960)
+# ---- the way in, and the centre's front (only seen from close to: tools/cage/wayin.mjs)
+def farm(d):
+    d.rectangle((0, 96 * S, 512 * S, 128 * S), fill=(250, 206, 40)); say(d, 'WATERSIDE FARM', 'black', 92, 12, 500, 84, (255, 255, 255), shadow=(8, 24, 48)); say(d, 'SPORTS CENTRE  -  THE ASTRO  -  SKATEPARK  -  CAFE', 'black', 12, 103, 500, 121, (22, 44, 84))
+    for i in range(3): y = 26 + i * 17; d.arc((14 * S, y * S, 50 * S, (y + 20) * S), 180, 360, fill=(120, 196, 240), width=6 * S); d.arc((44 * S, y * S, 80 * S, (y + 20) * S), 0, 180, fill=(120, 196, 240), width=6 * S)
+def lobby():
+    im = new(256, 64, (214, 186, 142)); d = ImageDraw.Draw(im); W, H = im.size; im.paste(mul(im, np.repeat(np.linspace(1.15, 0.8, H)[:, None], W, 1))); d = ImageDraw.Draw(im); d.rectangle((0, 50 * S, W, H), fill=(116, 92, 74)); [d.rectangle((x * S, 2 * S, (x + 22) * S, 4 * S), fill=(255, 252, 236)) for x in (14, 62, 110, 158, 206)]
+    d.rectangle((84 * S, 34 * S, 158 * S, 54 * S), fill=(38, 66, 110)); d.rectangle((80 * S, 31 * S, 162 * S, 35 * S), fill=(232, 222, 200)); d.ellipse((112 * S, 12 * S, 123 * S, 24 * S), fill=(206, 156, 120)); d.rounded_rectangle((107 * S, 23 * S, 128 * S, 33 * S), 4 * S, fill=(30, 130, 110)); d.rectangle((135 * S, 20 * S, 150 * S, 31 * S), fill=(36, 40, 46))
+    for x, c in ((176, (190, 36, 40)), (200, (30, 90, 170))): d.rectangle((x * S, 14 * S, (x + 20) * S, 55 * S), fill=c); d.rectangle(((x + 3) * S, 18 * S, (x + 14) * S, 46 * S), fill=(236, 244, 250)); [d.rectangle(((x + 4 + k % 3 * 3.4) * S, (20 + k // 3 * 6.4) * S, (x + 6.4 + k % 3 * 3.4) * S, (24 + k // 3 * 6.4) * S), fill=[(230, 60, 40), (250, 200, 40), (60, 160, 80), (70, 120, 210)][k % 4]) for k in range(12)]
+    for x in (18, 236): d.rectangle(((x - 5) * S, 44 * S, (x + 5) * S, 56 * S), fill=(150, 90, 60)); [d.ellipse(((x - 9 + k % 3 * 5) * S, (20 + k // 3 * 8) * S, (x + 1 + k % 3 * 5) * S, (34 + k // 3 * 8) * S), fill=(60 + k * 6, 110 + k * 5, 60)) for k in range(6)]
+    for x in (40, 52, 64): d.rectangle((x * S, 38 * S, (x + 9) * S, 42 * S), fill=(220, 90, 40)); d.rectangle((x * S, 42 * S, (x + 1.5) * S, 52 * S), fill=(60, 64, 70))
+    d.rectangle((36 * S, 12 * S, 74 * S, 28 * S), fill=(246, 246, 240)); [d.rectangle(((40 + k * 11) * S, 15 * S, (48 + k * 11) * S, 25 * S), fill=c) for k, c in enumerate(((60, 130, 200), (236, 180, 40), (210, 70, 60)))]; return im.filter(ImageFilter.GaussianBlur(1.2))
+def gym():
+    im = new(128, 128, (120, 112, 96)); d = ImageDraw.Draw(im); W, H = im.size; im.paste(mul(im, np.repeat(np.linspace(0.8, 1.15, H)[:, None], W, 1))); d = ImageDraw.Draw(im); [d.rectangle((x * S, 0, (x + 30) * S, 5 * S), fill=(255, 250, 228)) for x in (8, 50, 92)]; d.rectangle((0, 104 * S, W, H), fill=(176, 120, 66)); d.line((0, 112 * S, W, 118 * S), fill=(240, 236, 220), width=2 * S)
+    d.rectangle((14 * S, 26 * S, 50 * S, 52 * S), fill=(240, 242, 244), outline=(200, 60, 40), width=2 * S); d.rectangle((26 * S, 36 * S, 38 * S, 46 * S), outline=(200, 60, 40), width=S); d.ellipse((24 * S, 47 * S, 40 * S, 53 * S), outline=(240, 110, 40), width=2 * S); [d.line(((25 + k * 3.5) * S, 52 * S, (28 + k * 2) * S, 62 * S), fill=(236, 236, 236), width=S) for k in range(5)]
+    for k in range(13): y = 18 + k * 7; d.rectangle((74 * S, y * S, 120 * S, (y + 2) * S), fill=(206, 156, 96)); [d.rectangle((x * S, 16 * S, (x + 3) * S, 104 * S), fill=(176, 124, 70)) for x in (72, 95, 118)]; return im.filter(ImageFilter.GaussianBlur(1.6))
+def notice(d):
+    d.rectangle((0, 0, 128 * S, 128 * S), fill=(150, 108, 70)); d.rectangle((0, 0, 128 * S, 18 * S), fill=(22, 58, 104)); say(d, 'NOTICES', 'black', 20, 3, 108, 15, (255, 255, 255))
+    for x, y, w, h, c, L in ((5, 23, 56, 46, (255, 244, 170), ('LOST', 'ONE KEEPER.', 'ANSWERS TO', 'TOMMY')), (67, 22, 55, 40, (250, 250, 250), ('YOGA', 'CANCELLED.', 'RONNIE SAT', 'ON THE MATS')), (6, 75, 50, 46, (196, 226, 250), ('SWIMMING', 'NO POOL.', 'SORRY.')), (62, 68, 60, 53, (255, 200, 190), ('BOOTS OFF', 'IN THE CAFE.', 'YES, DYLAN.', 'BOTH.'))):
+        d.rectangle((x * S, y * S, (x + w) * S, (y + h) * S), fill=c); n = len(L); [say(d, t, 'black' if i == 0 else 'bold', x + 3, y + 3 + i * (h - 5) / n, x + w - 3, y + 1 + (i + 1) * (h - 5) / n, (30, 34, 44)) for i, t in enumerate(L)]; d.ellipse(((x + w / 2 - 2) * S, (y - 1) * S, (x + w / 2 + 2) * S, (y + 3) * S), fill=(200, 40, 40))
+put('farm', sign(512, 128, (22, 58, 104), farm, 0.16), 0, 1408); put('sports', sign(256, 64, (22, 44, 84), lambda d: say(d, 'SPORTS CENTRE', 'black', 12, 12, 244, 52, (255, 255, 255)), 0.1), 512, 1408); put('lobby', lobby(), 512, 1472); put('notice', sign(128, 128, (150, 108, 70), notice, 0.1), 768, 1408); put('gym', gym(), 896, 1408)
 sheet.resize((1024, HS), Image.LANCZOS).save(os.path.join(OUT, 'atlas.webp'), quality=88, method=6)
 
 # ---------------------------------------------------------------- leaves, see-through round them: each a bunch on a card (tools/cage/place.mjs stands them about). Nearly grey: the card says what colour
