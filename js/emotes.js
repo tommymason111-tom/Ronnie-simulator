@@ -44,7 +44,7 @@ export const EMOTES = [
 // each character's own emotes
 export const CHAR_EMOTES = {
   ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.2 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.0 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 5.6 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 5.2 , cam: 1.2 }],
-  ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 4.6 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 5.4 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 9.6 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.0 }],
+  ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 5.4 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 6.3 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 10.4 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.8 }],
   tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
   lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 4.2 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.8, cam: 1.5 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 6.0, cam: 1.55 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 6.2 , cam: 1.3 }],
   chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.4 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.8 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 6.2 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.4 , cam: 1.1 }],
@@ -52,7 +52,7 @@ export const CHAR_EMOTES = {
   aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 5.4 }],
   dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 6.3 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.8 }],
   ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 5.4, cam: 1.45 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 5.2 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 5.0, cam: 1.45 }],
-  oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
+  oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 5.4 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 5.3 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 5.6 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 5.4 }],
   noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'onebite', name: 'ONE BITE', icon: '\uE000', dur: 8.8 }, { id: 'reddevil', name: 'RED DEVIL', icon: '\uE062', dur: 7.2 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
   harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 7.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 5.0 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 5.0 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
   alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.95 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
@@ -488,16 +488,8 @@ export class EmotePlayer {
   abuse(t) { return IAN.abuse(this, t); }
   // ---- IAN: casting the rod out
   cast(t) { return IAN.cast(this, t); }
-  // ---- OLIVER: "my honest reaction": feet together, hands crossed in front, head tipped forward. Dead still. (The original, kept by the owner, 2026-12-08: not the 2.31.327 remake)
-  honest(t) {
-    // feet together, hands crossed in front, head tipped forward... nodding slowly up and down
-    const r = this.c.rag, P = r.pose, nod = Math.sin(t * 4.2) * 0.22 * ramp(t, 0.4, 0.8);
-    r.aim('uLegL', 0.02, -1, 0); r.aim('lLegL', 0.015, -1, 0); r.aim('uLegR', -0.02, -1, 0); r.aim('lLegR', -0.015, -1, 0);
-    this.standArms('L', 1, [0.12, -1, 0.32], [-0.45, -0.8, 0.35]); this.standArms('R', -1, [0.12, -1, 0.3], [-0.5, -0.8, 0.38]);
-    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1); OLIVER.folded(this, ramp(t, 0.05, 0.45));      // (one hand over the other)
-    this.at(t, 0.5, 'a', () => this.say('MY HONEST REACTION'));
-    return { hand: { L: 'open', R: 'open' }, ...OLIVER.foldTurn(t) };
-  }
+  // ---- OLIVER: "my honest reaction": his hands over one another in front, his head tipped forward (js/emotekit/oliver.js)
+  honest(t) { return OLIVER.honest(this, t); }
   // ---- OLIVER: going live: his phone up at arm's length, selfies, the hearts coming up (js/emotekit/oliver.js)
   live(t) { return OLIVER.live(this, t); }
 

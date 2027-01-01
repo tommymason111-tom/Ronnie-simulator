@@ -6,7 +6,9 @@
 import * as THREE from 'three';
 import * as K from './kitb.js';
 import { part, merge } from '../geo.js';
-const { ramp, lin, ss, pulse, mixv, clamp01, outBack, hash, X, Y, Z } = K;
+import * as W from './footwork.js';
+import { hands, feet, shape, spring, bump, REST, SPLAY, FIST, POINT } from './act.js';
+const { ramp, lin, ss, pulse, mixv, lerp, clamp01, outBack, hash, X, Y } = K;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _e = new THREE.Euler();
 
@@ -70,42 +72,47 @@ function mirrorMesh() { const g = new THREE.Group(), pink = K.phong('ben_pink', 
 // held by its handle: the handle across the fist (out of the thumb side), the glass facing back at him
 const MIRROR_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
 const MIRROR_AT = [0, -0.022, -0.078];
+// 0.0  the mirror up and a hip dropped; a look this way and that in it, a finger run right along the new hairline, in close
+// 1.65 his hand back through it, twice, all of him going with it, over on to the other hip
+// 3.1  the mirror lowered: a step in at you, both eyes on you, the wink, his finger at you (FRESH FROM TURKEY)
+// 4.0  a turn of his shoulders either way so you get it from both sides, tapping it; and away
+const _bh = hands(), _bf = feet();
 export function hairline(em, t) {
-  const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 4.6;
-  // 0.0 the mirror up (off to his left, so you see him and it); 0.55-1.6 admiring it (head side to side), a finger
-  // run along the new hairline; 1.7-3.15 his hand back through his hair, twice; 3.6 the wink and the line; 4.2 away
-  const show = ramp(t, 0.05, 0.4) * (1 - ramp(t, D - 0.5, D - 0.15)), point = ramp(t, 0.55, 0.85) * (1 - ramp(t, 1.45, 1.7));
-  const brushK = ramp(t, 1.6, 1.8) * (1 - ramp(t, 3.05, 3.3)), b = t > 1.7 && t < 3.14 ? ((t - 1.7) % 0.72) / 0.72 : 0;
+  const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 5.4, st = W.stood(em);
+  const show = ramp(t, 0.05, 0.4) * (1 - ramp(t, D - 0.42, D - 0.12)), point = ramp(t, 0.5, 0.78) * (1 - ramp(t, 1.45, 1.66)), brushK = ramp(t, 1.55, 1.75) * (1 - ramp(t, 3.02, 3.24)), b = t > 1.7 && t < 3.14 ? ((t - 1.7) % 0.72) / 0.72 : 0, n2 = t > 2.42 ? 1 : 0;
   const u = b < 0.75 ? ss(b / 0.75) : 1 - ss((b - 0.75) / 0.25), lift = 0.006 + (b < 0.75 ? 0 : 0.05 * Math.sin(Math.PI * (b - 0.75) / 0.25));      // (over the top, then lifted off and back to the front)
-  const turn = Math.sin((t - 0.4) * 2.4) * ramp(t, 0.4, 0.7) * (1 - ramp(t, 3.2, 3.5)), wink = pulse(t, 3.62, 0.14);
-  em.legsStand(0.11, 0.05);
-  P.chest.setFromAxisAngle(X, 0.05 + 0.06 * point).multiply(_q.setFromAxisAngle(Y, 0.1 * show));
-  P.head.setFromAxisAngle(Y, 0.3 * show + 0.2 * turn).multiply(_q.setFromAxisAngle(X, -0.04 + 0.16 * brushK * Math.sin(Math.PI * u) + 0.05 * point)).multiply(_q.setFromAxisAngle(Z, 0.07 * turn));
-  // left: the mirror up to his left and in front, turned to his face
-  em.standArms('L', 1, [0.25, -1, 0.05], [0.2, -1, 0.12]);
-  const hp = K.headFK(em, 0, _v2, _hq), mp = _v.copy(hp).add(K.dirW(em, 0.21, -0.05, 0.28, _v4).multiplyScalar(s));
-  const alongL = [-0.81, 0.1, 0.57], backL = [0.57, -0.11, 0.81];
-  K.reach(em, 'L', mp, [MIRROR_AT[0] + 0.115 / 1.02, MIRROR_AT[1], MIRROR_AT[2]], alongL, backL, K.dirW(em, 0.8, -1, -0.2, _v4), show);
-  // right: down, then a finger along the hairline (his right temple to the middle), then his hand back over the top
-  // of his head (fingers first), twice
-  em.standArms('R', -1, [0.2, -1, 0.06], [0.15, -1, 0.12]);
-  let alongR = [0, -1, 0.2], backR = [-1, 0, 0], kind = 'open';
-  if (point > 0) { const tip = onHead(em, -0.62 + 0.5 * ss((t - 0.7) / 0.7), 0.5, 0.012, _v); alongR = [1, 0.12, -0.25]; backR = [0.1, 0.35, 1]; kind = 'point';
-    K.reach(em, 'R', tip, [0.0, -0.005, -0.175], alongR, backR, K.dirW(em, -1, -0.5, 0, _v4), point); }
-  if (brushK > 0) { const pp = 0.55 + u * 1.3, pt = pp <= Math.PI / 2 ? onHead(em, -0.5, pp, lift, _v) : onHead(em, -Math.PI + 0.5, Math.PI - pp, lift, _v);
-    alongR = mixv([0.95, 0.3, -0.1], [1, -0.2, -0.1], u); backR = mixv([-0.2, 0.6, 0.75], [0.1, 0.95, -0.3], u); kind = K.GRIP.flat;
-    K.reach(em, 'R', pt, [0.0, -0.02, -0.085], alongR, backR, K.dirW(em, -1, -0.15, 0.25, _v4), brushK); }
+  const wink = pulse(t, 3.66, 0.14), you = bump(t, 3.14, 3.4, 3.94, 4.14), tap = bump(t, 4.0, 4.2, 4.82, 5.04), swing = Math.sin(Math.PI * u) * brushK, pat = Math.max(0, Math.sin((t - 4.16) * Math.PI / 0.13)) * tap;
+  const turn = (d) => (-0.5 * bump(t - d, 0.44, 0.66, 0.9, 1.08) + 0.6 * bump(t - d, 0.96, 1.16, 1.4, 1.6) + 1.0 * bump(t - d, 4.02, 4.24, 4.36, 4.54) - 1.05 * bump(t - d, 4.42, 4.64, 4.78, 5.0)), h = 0.3 * bump(t, 1.56, 1.82, 2.36, 2.6) - 0.3 * bump(t, 2.36, 2.62, 3.0, 3.2);
+  const L = W.paces(s, [[0.3, 0.5, 0.03, 0.03, 0.1, 0.05, 1.1], [1.58, 1.76, 0.04, 0, 0.3, 0.06, 1.15], [2.52, 2.68, 0.02, 0, -0.1, 0.05, 1.15], [3.3, 3.5, 0, 0.14, 0.1, 0.06], [4.9, 5.08, 0, 0, 0, 0.05]]), R = W.paces(s, [[0.08, 0.26, -0.03, 0, 0, 0.05, 1.15], [1.74, 1.9, 0, 0, 0.15, 0.04, 1.15], [2.34, 2.52, -0.03, 0.02, -0.3, 0.06, 1.2], [3.1, 3.3, 0, 0.16, 0, 0.07, 1.05], [5.08, 5.26, 0, 0, 0, 0.05]]);
+  const wt = W.steps(_bf, st, t, L, R, s), w = Math.max(-1, Math.min(1, 0.8 * wt - 0.75 * bump(t, 0.12, 0.34, 0.86, 1.06) + 0.75 * bump(t, 0.92, 1.14, 1.4, 1.62) + 0.9 * bump(t, 1.66, 1.9, 2.34, 2.5) - 0.9 * bump(t, 2.42, 2.64, 3.0, 3.16) + 0.7 * turn(0.03) * tap));
+  W.over(_bf, st, w, 1.05); _bf.shift += s * (0.04 * point - 0.04 * swing + 0.04 * you); _bf.bob = s * (0.012 - 0.014 * Math.abs(w) - 0.022 * swing - 0.03 * bump(t, 3.34, 3.46, 3.5, 3.64) - 0.02 * point - 0.014 * pat);
+  _bf.L.th = Math.max(_bf.L.th, 0.34 * Math.max(0, -w)); _bf.R.th = Math.max(_bf.R.th, 0.34 * Math.max(0, w));
+  W.pose(P.pelvis, h, 2 * point - 3 * swing, 7 * turn(0), -7 * w); W.pose(P.chest, h, 9 * point - 11 * swing + 9 * you - 3 * tap, 13 * turn(0.05) - 8 * you + 5 * swing * (1 - 2 * n2), 9 * w - 4 * swing);
+  W.pose(P.head, h, 5 * point - 9 * swing + 3 * you - 6 * you * wink, 17 * show * (1 - you) * (1 - tap) + 24 * turn(0.09) + 7 * you - 6 * swing, -4 * w + 9 * turn(0.12) + 8 * wink * you);
+  const bob = W.plant(em, st, _bf), A = _bh;
+  W.armOn(em, 'L', 1, h, 4, 11, 20); W.armOn(em, 'R', -1, h, 5 + 5 * swing, 12, 20); W.hang(em, A, 'L', 1, h); W.hang(em, A, 'R', -1, h); shape(A.hand.L, REST, K.GRIP.pole, 1); shape(A.hand.R, REST, REST, 0);
+  // left: the mirror up to his left and in front, its glass turned to his face wherever it goes; down by his chest when he's done with it
+  const low = Math.max(you, 0.75 * tap), md = [lerp(0.28, 0.3, low) + 0.02 * turn(0.1), lerp(-0.05, -0.42, low) + 0.02 * Math.sin(t * 3), lerp(0.27, 0.24, low)], ml = Math.hypot(...md), bk = [md[0] / ml, md[1] / ml, md[2] / ml], al = [-bk[2], 0.14, bk[0]];
+  const hp = W.real(em, () => K.headFK(em, bob, _v2, _hq)), mp = _v.copy(hp).add(K.dirW(em, ...W.spin(md, h), _v4).multiplyScalar(s));
+  W.place(em, A, 'L', mp, [MIRROR_AT[0] + 0.115 / 1.02, MIRROR_AT[1], MIRROR_AT[2]], al, bk, [0.85, -0.8, 0.1], show, bob, h);
+  // right: a finger along the hairline (his right temple right over to the left), then his hand back over the top of his head (fingers first), twice; at you; then tapping it
+  const on = (...a) => W.real(em, () => onHead(em, ...a, bob));
+  if (point > 0) W.place(em, A, 'R', on(-0.7 + 0.86 * ss((t - 0.66) / 0.78), 0.56, 0.012, _v), [0.0, -0.005, -0.175], [0.84, -0.32, -0.4], [0.05, 0.8, 0.6], [-1, 0.05, 0.3], point, bob, h, POINT);
+  if (brushK > 0) { const pp = 0.55 + u * 1.3, p = pp <= Math.PI / 2 ? on(-0.5, pp, lift, _v) : on(-Math.PI + 0.5, Math.PI - pp, lift, _v);
+    W.place(em, A, 'R', p, [0.0, -0.02, -0.085], mixv([0.95, 0.3, -0.1], [1, -0.2, -0.1], u), mixv([-0.2, 0.6, 0.75], [0.1, 0.95, -0.3], u), [-1, -0.15, 0.3], brushK, bob, h, K.GRIP.flat); }
+  if (you > 0) { const kick = spring(t, 3.42, 18, 0.5); W.armTo(em, 'R', -1, h, [0.36, lerp(-0.9, -0.42, kick), 0.8], [lerp(0.2, -0.1, kick), 0.16, 1], you); const l = W.fore(em, 'R'); W.hand(A, 'R', [l.x, l.y, l.z], W.spin([-0.95, 0.25, 0.1], h), you); shape(A.hand.R, A.hand.R, { thumb: 0.05, index: 0, middle: 0.95, ring: 1, pinky: 1 }, you); }
+  if (tap > 0) W.place(em, A, 'R', on(-0.3, 0.6, 0.014 + 0.03 * (1 - pat), _v), [0.0, -0.02, -0.15], [0.93, 0.3, -0.2], [-0.05, 0.6, 0.8], [-1, -0.1, 0.35], tap, bob, h, { thumb: 0.3, index: 0.08, middle: 0.12, ring: 0.3, pinky: 0.4 });
   // the mirror, and his new hairline (on from the start: he's showing it off)
-  const m = em.prop('mirror', mirrorMesh); m.visible = show > 0.02; m.userData.k = Math.max(0.01, outBack(lin(t, 0.05, 0.3)) * (1 - lin(t, D - 0.45, D - 0.2)));
+  const m = em.prop('mirror', mirrorMesh); m.visible = show > 0.02; m.userData.k = Math.max(0.01, outBack(lin(t, 0.05, 0.3)) * (1 - lin(t, D - 0.4, D - 0.15)));
   K.hold(em, m, 'L', MIRROR_AT, null, MIRROR_Q);
   grafts(em, t < D - 0.2 ? Math.min(1, t / 0.25) * (1 - lin(t, D - 0.45, D - 0.2)) : 0);
   // a gleam off it as he turns to the light
   const gl = em.prop('gleam', () => K.makePuff(1, 0xfff6c8)), gk = (t * 0.9) % 1;
   K.late(em, () => { const p = K.mouthNow(em, 0.15, 0.03, _v); K.drawPuff(gl, p, gk < 0.5 && t > 0.9 && t < D - 0.6 ? gk * 2 : 0, 0.1 * s); });
   K.face(em, { jaw: Math.max(K.talk(t, 0.95, 0.9), K.talk(t, 2.3, 0.8), K.talk(t, 3.6, 0.9), 0.25 * point), shut: 0.85 * wink, brow: 0.55 * show * (1 - wink) });
-  em.at(t, 0.95, 'a', () => em.say('LOOK AT THAT. LOOK.', null, 'ting')); em.at(t, 2.3, 'b', () => em.say(' 4,000 GRAFTS ', null, 'coin'));
+  em.at(t, 0.95, 'a', () => em.say('LOOK AT THAT. LOOK.', null, 'ting')); em.at(t, 2.3, 'b', () => em.say(' 4,000 GRAFTS ', null, 'coin'));
   em.at(t, 3.55, 'c', () => em.say('FRESH FROM TURKEY, BOYS', null, 'ding'));
-  return { hand: { L: K.GRIP.pole, R: kind }, along: { L: alongL, R: alongR }, back: { L: backL, R: backR } };
+  return { hand: A.hand, along: A.along, back: A.back, bob };
 }
 
 // ---------------------------------------------------------------- MY BACK
@@ -139,35 +146,47 @@ const caneGeo = () => K.geo('ben_cane', () => { const p = [], wood = 0x4a2c16, d
   p.push(part(new THREE.CylinderGeometry(0.0125, 0.014, 0.035, 12), 0x111111, [0.055, -0.875, 0]));
   const g = merge(p); g.translate(-0.005, -0.023, 0); g.computeVertexNormals(); return g; });
 const CANE_TIP = [0.05, -0.92, 0], CANE_AT = [0.0, -0.02, -0.07];
+// 0.0  down he goes over the stick, a hand to the small of his back: OOOH, ME BACK
+// 0.55 three shuffles: the stick out, his weight on to it, one foot, then the other dragged up to it, a wince on each
+// 1.9  IN MY DAY: he stops, off comes the stick, and it goes all the way round what used to be fields, his head after it
+// 2.95 he tries standing up straight, his chest right out... 3.5 CRICK: he's stuck, over to one side, shaking
+// 3.9  ARE WE NEARLY THERE: a look about, little steps round to see, back round, and he's himself again
+const SHUF = [0.62, 1.04, 1.46];
 export function oldman(em, t) {
-  const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 5.4;
-  // a hunched shuffle: small slow steps, the stick going down with the right foot; a hand on the small of his back; a
-  // wince on every step; straightening up for a moment (CRICK) and regretting it
-  const ph = t * 0.85 * Math.PI * 2, step = Math.sin(ph), on = ramp(t, 0.05, 0.4) * (1 - ramp(t, D - 0.5, D - 0.15)), up = pulse(t, 3.25, 0.35), ow = pulse(t, 3.55, 0.12);
-  const hunch = on * (1 - 0.55 * up), bob = -0.07 * s * hunch;
-  r.aim('uLegL', 0.08, -1, 0.22 + 0.1 * step); r.aim('lLegL', 0.05, -1, -0.12 + 0.12 * step); r.aim('uLegR', -0.08, -1, 0.22 - 0.1 * step); r.aim('lLegR', -0.05, -1, -0.12 - 0.12 * step);
-  P.pelvis.setFromAxisAngle(X, 0.18 * hunch).multiply(_q.setFromAxisAngle(Z, step * 0.03));
-  P.chest.setFromAxisAngle(X, 0.5 * hunch + 0.04 * Math.abs(step)).multiply(_q.setFromAxisAngle(Z, -step * 0.04));
-  P.head.setFromAxisAngle(X, -0.32 * hunch + 0.06 * ow).multiply(_q.setFromAxisAngle(Z, step * 0.05));
-  em.standArms('R', -1, [0.22, -0.95, 0.25], [0.12, -0.9, 0.4]); em.standArms('L', 1, [0.25, -1, 0.05], [0.2, -1, 0.12]);
-  // right: the stick, its foot on the floor ahead and to his right (it lifts and goes down again with each step)
-  const lift = Math.max(0, Math.sin(ph + 0.6)) * 0.035, tip = K.at(em, -0.28, lift, 0.34 + 0.05 * Math.sin(ph + 0.6), _v);
-  const alongR = [1, -0.05, 0.12], backR = [0.03, 1, -0.05];
-  K.reach(em, 'R', tip, [CANE_AT[0] + CANE_TIP[0] / 1.02, CANE_AT[1] + CANE_TIP[1] / 1.02, CANE_AT[2]], alongR, backR, K.dirW(em, -0.8, 0.1, -0.6, _v4), on, bob);
-  // left: the palm flat on the small of his back, fingers to his spine
-  const lb = K.onBody(em, 'pelvis', 0.07, 0.11, -0.14, _v2, bob), alongL = [-0.75, -0.6, -0.1], backL = [0.1, 0.05, -1];
-  K.reach(em, 'L', lb, [0.0, -0.02, -0.08], alongL, backL, K.dirW(em, 0.9, -0.2, -0.4, _v4), on, bob);
+  const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 6.3, st = W.stood(em), ow = pulse(t, 3.56, 0.13);
+  const on = ramp(t, 0.03, 0.44) * (1 - ramp(t, D - 0.5, D - 0.15)), up = ramp(t, 2.96, 3.44) * (1 - ramp(t, 3.5, 3.6)), crick = spring(t, 3.5, 22, 0.35) * (1 - ramp(t, 3.98, 4.3)), hunch = on * (1 - 0.85 * up), fields = bump(t, 1.84, 2.12, 2.7, 2.94), sweep = ss((t - 2.06) / 0.66), seek = bump(t, 4.16, 4.46, 4.96, 5.3);
+  const shake = Math.sin(t * 41) * bump(t, 3.54, 3.6, 3.7, 4.0), leanIn = (d) => SHUF.reduce((v, a) => v + bump(t - d, a - 0.06, a + 0.1, a + 0.16, a + 0.36), 0), ouch = SHUF.reduce((v, a) => v + bump(t, a + 0.14, a + 0.2, a + 0.24, a + 0.36), 0);
+  const H = (d) => 0.42 * fields * (1 - 2 * sweep) * 0.7 - 0.75 * bump(t - d, 4.1, 4.46, 4.8, 5.3), h = H(0.05), hc = H(0);
+  const L = W.paces(s, [[0.12, 0.3, 0.03, 0, 0, 0.04, 1.15], [0.78, 0.96, 0.02, 0.1, 0, 0.022, 1.1], [1.2, 1.38, 0.02, 0.2, 0, 0.022, 1.1], [1.62, 1.8, 0.02, 0.29, 0.1, 0.022, 1.1], [3.5, 3.64, 0.09, 0.25, 0.1, 0.05, 1.15], [4.3, 4.46, 0.03, 0.2, -0.45, 0.03, 1.05], [4.66, 4.82, 0.02, 0.15, -0.55, 0.025], [5.16, 5.34, 0, 0.06, -0.1, 0.03], [5.66, 5.84, 0, 0, 0, 0.05]]), R = W.paces(s, [[0.6, 0.76, -0.02, 0.12, 0, 0.022, 1.1], [1.02, 1.18, -0.02, 0.22, 0, 0.022, 1.1], [1.44, 1.6, -0.02, 0.31, -0.05, 0.022, 1.1], [4.1, 4.26, 0, 0.22, -0.3, 0.03, 1.05], [4.5, 4.64, 0, 0.16, -0.7, 0.025], [4.98, 5.14, 0, 0.1, -0.3, 0.03], [5.4, 5.58, 0, 0, 0, 0.04]]);
+  const wt = W.steps(_bf, st, t, L, R, s), w = Math.max(-1, Math.min(1, 0.95 * wt - 0.25 * hunch + 0.6 * fields * (1 - 1.6 * sweep) + 0.75 * crick + 0.35 * Math.sin((t - 4.1) * 7) * seek));
+  W.over(_bf, st, w, 1.1); _bf.shift += s * (0.03 * leanIn(0) - 0.04 * hunch); _bf.bob = s * (0.01 - 0.1 * hunch - 0.035 * leanIn(0.03) + 0.012 * up - 0.05 * crick + 0.006 * shake);
+  _bf.L.th = Math.max(_bf.L.th, 0.12 * hunch); _bf.R.th = Math.max(_bf.R.th, 0.12 * hunch, 0.4 * crick);
+  W.pose(P.pelvis, h, 12 * hunch + 5 * leanIn(0) - 5 * up, 4 * w, -5 * w - 7 * crick); W.pose(P.chest, hc, 28 * hunch + 8 * leanIn(0.04) - 13 * up + 9 * crick, -7 * w + 11 * fields * (1 - 2 * sweep) + 2.5 * shake, 6 * w + 17 * crick + 1.5 * shake);
+  W.pose(P.head, hc, -20 * hunch - 5 * leanIn(0.07) - 13 * up + 9 * crick + 7 * ouch, 30 * fields * (1 - 2 * sweep) + 40 * Math.sin((t - 4.08) * 5.4) * seek + 3 * shake, -6 * w - 14 * crick + 5 * ouch);
+  const bob = W.plant(em, st, _bf), A = _bh;
+  W.armOn(em, 'R', -1, hc, 12, 14, 30); W.armOn(em, 'L', 1, hc, -4, 14, 24); W.hang(em, A, 'L', 1, hc); W.hang(em, A, 'R', -1, hc); shape(A.hand.L, REST, K.GRIP.flat, on); shape(A.hand.R, REST, K.GRIP.pole, on);
+  // right: the stick. Its foot goes out ahead first, and stays there while he comes up to it; off the floor and round the fields; planted again to lean on
+  let tx = -0.36, tz = 0.3, ty = 0; for (const [a, b, x, z, y] of [[0.46, 0.64, -0.39, 0.44, 0.05], [0.9, 1.06, -0.39, 0.54, 0.05], [1.32, 1.48, -0.39, 0.64, 0.05], [2.76, 2.98, -0.36, 0.52, 0.04], [3.48, 3.62, -0.3, 0.56, 0.05], [4.14, 4.34, -0.44, 0.44, 0.06], [4.56, 4.74, -0.5, 0.3, 0.06], [5.04, 5.24, -0.44, 0.4, 0.06], [5.44, 5.62, -0.36, 0.34, 0.05]]) { const u = lin(t, a, b), e = ss(u); tx += (x - tx) * e; tz += (z - tz) * e; ty += y * Math.sin(Math.PI * u) * (u < 1 ? 1 : 0); }
+  const al = [1, -0.05, 0.12], bk = [0.03, 1, -0.05], tip = K.at(em, tx, ty, tz, _v), foot = tip.clone();
+  W.place(em, A, 'R', tip, [CANE_AT[0] + CANE_TIP[0] / 1.02, CANE_AT[1] + CANE_TIP[1] / 1.02, CANE_AT[2]], al, bk, [-0.8, 0.1, -0.5], on, bob);
+  if (fields > 0) { const x = lerp(0.5, -0.62, sweep) + 0.04 * Math.sin(t * 15), d = [x, -0.42, 0.84], l = Math.hypot(...d), b2 = [-d[0] / l, -d[1] / l, -d[2] / l];      // (held out in front, its foot at knee height, from one side of him right round to the other)
+    W.place(em, A, 'R', W.pt(em, _bf, hc, lerp(-0.02, -0.34, sweep), 1.06, 0.4 - 0.06 * sweep), W.PALM, [0.9, lerp(-0.1, 0.1, sweep), 0.4], b2, [-0.9, -0.5, -0.2], fields, bob, hc); }
+  // left: the palm flat on the small of his back, fingers to his spine; rubbing it after each one
+  const lb = W.real(em, () => K.onBody(em, 'pelvis', 0.075, 0.11 + 0.015 * Math.sin(t * 9) * (1 - fields), -0.165, _v2, bob));
+  W.place(em, A, 'L', lb, [0.0, -0.02, -0.08], [-0.75, -0.6, -0.1], [0.1, 0.05, -1], [0.9, -0.15, -0.55], on, bob, h);
   const cane = em.prop('cane', () => K.mesh(caneGeo(), K.VCP(30, 0x332211))); cane.visible = on > 0.02; cane.userData.k = Math.max(0.01, outBack(lin(t, 0.05, 0.3)) * (1 - lin(t, D - 0.45, D - 0.2)));
   K.hold(em, cane, 'R', CANE_AT);
+  // (its foot stays where he put it: it turns a little in his hand as he goes over it)
+  K.late(em, () => { const k = on * (1 - fields), d = _v5.set(...CANE_TIP).multiplyScalar(cane.scale.x).applyQuaternion(cane.quaternion), a = _v.copy(foot).sub(cane.position); if (k < 0.01 || em.warm) return; const len = a.length() / d.length(); cane.quaternion.premultiply(_q2.setFromUnitVectors(d.normalize(), a.normalize()).slerp(_q.identity(), 1 - k)); cane.scale.multiplyScalar(1 + (Math.max(0.9, Math.min(1.1, len)) - 1) * k); });
   K.late(em, () => { const fy = K.floorY(cane.position.x, cane.position.z), tip = _v5.set(...CANE_TIP).multiplyScalar(cane.scale.x).applyQuaternion(cane.quaternion).add(cane.position);      // (never through the floor: while his arm's still getting there, it's shorter)
     if (tip.y < fy && cane.position.y > fy) cane.scale.multiplyScalar((cane.position.y - fy) / (cane.position.y - tip.y)); });
-  const cap = em.prop('cap', () => capMesh(em)), H = headOf(em); for (const [n, g] of [['crown', capGeo(H)], ['peak', peakGeo(H)]]) { const o = cap.getObjectByName(n); if (o) o.geometry = g; }
+  const cap = em.prop('cap', () => capMesh(em)), HD0 = headOf(em); for (const [n, g] of [['crown', capGeo(HD0)], ['peak', peakGeo(HD0)]]) { const o = cap.getObjectByName(n); if (o) o.geometry = g; }
   cap.visible = t > 0.05 && t < D - 0.2; cap.userData.k = outBack(lin(t, 0.05, 0.35)) * (1 - lin(t, D - 0.45, D - 0.2)); K.wear(em, cap, 'head', 0, 0, 0);
   const pf = em.prop('puff', () => K.makePuff(6)); K.late(em, () => { K.drawPuff(pf, r.pos('head', _v3).add(_v4.set(0, 0.12 * s, 0)), lin(t, 0.02, 0.45), 0.22 * s); });
-  K.face(em, { jaw: Math.max(K.talk(t, 0.6, 1.0, 0.7), K.talk(t, 1.9, 1.6), 0.4 * ow), shut: 0.25 + 0.25 * Math.max(0, -step) + 0.6 * ow, brow: -0.5 * on });
+  K.face(em, { jaw: Math.max(K.talk(t, 0.6, 1.0, 0.7), K.talk(t, 1.9, 1.6), K.talk(t, 3.95, 1.2), 0.5 * ow + 0.3 * crick), shut: 0.2 + 0.4 * ouch + 0.6 * ow, brow: -0.5 * on + 0.9 * crick });
   em.at(t, 0.6, 'a', () => em.say('OOOH, ME BACK...', null, 'grunt')); em.at(t, 1.9, 'b', () => em.say('IN MY DAY THIS WAS ALL FIELDS'));
   em.at(t, 3.5, 'c', () => em.say('CRICK!', null, 'snap')); em.at(t, 3.9, 'd', () => em.say('...ARE WE NEARLY THERE?'));
-  return { hand: { R: K.GRIP.pole, L: K.GRIP.flat }, along: { R: alongR, L: alongL }, back: { R: backR, L: backL }, bob };
+  return { hand: A.hand, along: A.along, back: A.back, bob };
 }
 // ---------------------------------------------------------------- TO TURKEY!
 // the airliner, in Turkish Airlines colours: a white fuselage (windows, doors, the cockpit, TURKISH AIRLINES on both
@@ -259,15 +278,37 @@ function handFlag() { const g = new THREE.Group(), gold = K.lamb('ben_gold', { c
   g.add(K.mesh(K.geo('ben_fknob', () => new THREE.SphereGeometry(0.012, 8, 6).translate(0, 0.435, 0)), gold));
   const cl = K.mesh(new THREE.PlaneGeometry(0.3, 0.2, 10, 1), K.lamb('ben_trflagM', { map: trFlagTex(), side: THREE.DoubleSide })); cl.position.set(0.156, 0.33, 0); cl.name = 'cloth'; g.add(cl); return g; }
 const confettiMat = () => K.once('ben_confM', () => new THREE.SpriteMaterial({ map: trFlagTex(), transparent: true }));
+// his part of it (how he moves made again 31 December 2026; the plane, what's said and when as they were):
+//   0.0  he hears it: a hand up over his eyes, round to his left to find it, and there it is: the flag up, waving it in from his toes
+//   1.0  round with it as it comes in, bouncing; 2.3 it's down: both arms up
+//   2.6  ISTANBUL: a fist at you; round he goes, and off to the steps with the flag held high (gone in a puff at the foot of them; he's away till 8.3)
+//   8.3  back, with a full head of it: three big steps out to you, the flag going, arms wide; his hand back through it, and a bow to show you
+const _bk = new THREE.Vector3(), _bk2 = new THREE.Vector3();
 export function turkey(em, t) {
   // the Turkish Airlines plane lands right behind him (side on), the steps come down, he waves his little flag, turns
   // and heads for them (gone in a puff); it takes off; "two weeks later" it's back, and so is he (new hairline and all)
-  const r = em.c.rag, P = r.pose, s = em.kH, gone = t > 3.7 && t < 8.3;
+  const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 10.4, gone = t > 3.72 && t < 8.3, st = W.stood(em), T1 = 8.3, home = t > 5;
   if (!em._benBack) { em._benBack = true; em.onStop(() => { if (r.group) r.group.visible = true; em._benBack = false; }); }
   if (r.group) r.group.visible = !gone;
-  const wave = Math.sin(t * 9), cheer = ramp(t, 8.3, 8.6);
-  if (t < 3.0 || t > 8.3) { em.standArms('R', -1, [0.45, 0.85, 0.1], [0.3 + wave * 0.3, 0.95, 0.1]); em.standArms('L', 1, mixv([0.2, -1, 0.1], [0.4, 0.9, 0.1], cheer), mixv([0.2, -1, 0.15], [0.3, 0.95, 0.1], cheer)); em.legsStand(0.1); P.head.setFromAxisAngle(X, -0.15); }
-  else { const sw = em.walkLegs(t, 2, 0.4); em.standArms('L', 1, [0.15, -0.9, 0.5 * sw], [0.12, -0.5, 0.9]); em.standArms('R', -1, [0.45, 0.85, 0.1], [0.3 + wave * 0.3, 0.95, 0.1]); }
+  const out = ramp(t, 0.02, 0.2), spot = bump(t, 0.02, 0.2, 0.44, 0.66), wave = bump(t, 0.5, 0.7, 2.3, 2.5), yes = bump(t, 2.24, 2.4, 2.52, 2.66), ist = bump(t, 2.5, 2.68, 2.9, 3.06), off = ramp(t, 2.92, 3.1) * (home ? 0 : 1), back = home ? 1 - ramp(t, 8.98, 9.2) : 0, wide = bump(t, 8.3, 8.42, 9.1, 9.3), brush = bump(t, 9.16, 9.36, 9.66, 9.84), bow = bump(t, 9.62, 9.82, 9.94, 10.14), end = home ? 1 - ramp(t, D - 0.3, D - 0.04) : 1;
+  const H = (d) => (home ? 0.25 * Math.sin((t - d - 8.4) * 5) * back : 0.75 * ramp(t - d, 0.02, 0.26) - 1.2 * ramp(t - d, 0.9, 2.2) + 0.45 * ramp(t - d, 2.3, 2.6) + 3.14 * ramp(t - d, 2.88, 3.26)), h = H(0.03), hc = H(0);
+  const Z = -0.95, L = W.paces(s, home ? [[8.0, 8.05, 0, Z, 0, 0], [8.34, 8.54, 0.02, Z + 0.3, 0.1, 0.11], [8.76, 8.96, 0, -0.1, 0, 0.11], [9.2, 9.36, 0.04, 0, 0.1, 0.05, 1.1], [10.04, 10.2, 0, 0, 0, 0.04]] : [[0.1, 0.27, 0.02, 0, 0.55, 0.06], [1.2, 1.36, 0.02, 0.02, 0.1, 0.06, 1.1], [1.84, 2.0, 0, 0, -0.3, 0.06, 1.15], [2.52, 2.7, 0, 0.1, 0.05, 0.08], [2.94, 3.1, 0.06, -0.12, 2.0, 0.08], [3.24, 3.42, 0.03, -0.46, 3.14, 0.11], [3.6, 3.78, 0, Z, 3.14, 0.11]]), R = W.paces(s, home ? [[8.0, 8.05, 0, Z, 0, 0], [8.54, 8.76, -0.02, -0.34, -0.1, 0.11], [8.96, 9.14, 0, 0, 0, 0.1], [9.56, 9.72, -0.03, 0, -0.1, 0.05, 1.1]] : [[0.3, 0.46, 0, 0, 0.6, 0.06, 1.1], [0.9, 1.06, 0, 0, 0.35, 0.06, 1.1], [1.54, 1.7, -0.02, 0.02, -0.1, 0.06, 1.15], [2.14, 2.3, 0, 0, -0.35, 0.06, 1.15], [2.72, 2.88, -0.03, 0, 0.2, 0.06], [3.08, 3.26, -0.03, -0.3, 3.0, 0.1], [3.42, 3.6, 0, -0.74, 3.14, 0.11]]);
+  const beat = (d) => Math.abs(Math.sin((t - d - 0.56) * Math.PI / 0.3)) * wave, wv = (d) => Math.sin((t - d - 0.5) * Math.PI / 0.21), hop = bump(t, 2.28, 2.38, 2.42, 2.52) + bump(t, 8.3, 8.38, 8.42, 8.52);
+  const wt = W.steps(_bf, st, t, L, R, s), w = Math.max(-1, Math.min(1, 0.8 * wt + 0.55 * wv(0) * wave - 0.5 * ist + 0.5 * brush));
+  W.over(_bf, st, w, 1); const hk = Math.sin(h), hz = Math.cos(h); _bf.sway += s * hk * 0.04 * off; _bf.shift += s * (hz * 0.04 * off + 0.05 * ist + 0.03 * back); _bf.bob = s * (0.012 - 0.045 * beat(0) - 0.03 * spot + 0.05 * hop - 0.05 * bump(t, 2.16, 2.24, 2.26, 2.34) - 0.03 * ist - 0.03 * (off + back) * Math.abs(wt) - 0.06 * bow);
+  _bf.L.th = Math.max(_bf.L.th, 0.5 * hop, 0.3 * spot); _bf.R.th = Math.max(_bf.R.th, 0.5 * hop, 0.3 * spot); for (const S of ['L', 'R']) { const a = h + (S === 'L' ? 0.08 : -0.08); _bf[S].knee = (S === 'L' ? _bk : _bk2).set(Math.sin(a), 0, Math.cos(a)); }
+  W.pose(P.pelvis, h, 5 * off + 10 * bow, 6 * wv(0) * wave, -6 * w); W.pose(P.chest, hc, 5 * spot - 7 * wave + 3 * beat(0.04) - 11 * yes + 12 * ist + 6 * off - 7 * wide - 8 * brush + 24 * bow, -9 * wv(0.03) * wave - 14 * ist - 9 * wt * (off + back), 8 * w + 5 * wv(0.04) * wave);
+  W.pose(P.head, hc, -8 * spot - 9 * wave - 12 * yes + 2 * ist - 5 * wide - 9 * brush + 9 * bow, 12 * spot + 14 * bump(t, 0.5, 0.7, 1.2, 1.6) - 14 * bump(t, 1.5, 1.9, 2.2, 2.4) + 10 * ist - 10 * brush, -5 * w + 7 * wv(0.07) * wave + 7 * brush);
+  const bob = W.plant(em, st, _bf), A = _bh; W.armOn(em, 'L', 1, hc, 4 + 26 * wt * (off + back), 12, 24 + 26 * (off + back)); W.armOn(em, 'R', -1, hc, 6, 12, 22);
+  // right: the flag, waved from his shoulder with his elbow bent, his hand after it, held high as he goes; left: over his eyes, out to balance him, a fist at you, out wide, back through his hair
+  const fw = Math.min(1, wave + 0.8 * off + back * 0.9 + 0.5 * wide * 0) * (1 - yes), a0 = (home ? wv(0) * (1 - brush) : wv(0) * (wave + 0.35 * off)), held = Math.max(0.25, 1 - spot * 0.5) * out * end;
+  W.armTo(em, 'R', -1, hc, [0.72 + 0.12 * a0, 0.1, 0.42], [0.18 + 0.5 * a0, 0.84, 0.5], Math.min(1, Math.max(fw, home ? 0.95 - 0.7 * bow : 0.3, wide)) * held); W.armTo(em, 'R', -1, hc, [0.6, 0.72, 0.1], [0.3, 0.95, 0.2], yes); W.armTo(em, 'L', 1, hc, [0.6, 0.72, 0.1], [0.3, 0.95, 0.2], yes);
+  W.armTo(em, 'L', 1, hc, [0.62, -0.66, 0.1 + 0.16 * wv(0.05)], [0.55, 0.05 + 0.2 * beat(0.06), 0.6], wave * ramp(t, 0.6, 0.8)); W.armTo(em, 'L', 1, hc, [0.45, -0.5, 0.68], [-0.15, 0.55, 0.7], ist); W.armTo(em, 'L', 1, hc, [0.88, -0.12, 0.3], [0.7, 0.42, 0.5], wide);
+  W.hang(em, A, 'L', 1, hc, Math.max(yes, wide)); shape(A.hand.L, REST, SPLAY, Math.max(yes, wide, 0.5 * wave)); shape(A.hand.L, A.hand.L, FIST, ist);
+  if (spot > 0) W.place(em, A, 'L', W.real(em, () => K.onHead(em, 0.045, 0.072, 0.135, _v, bob)), [0, -0.01, -0.13], [-0.93, 0.2, 0.2], [0.05, 1, 0.12], [0.95, -0.25, 0.35], spot, bob, hc, K.GRIP.flat);
+  if (brush > 0) { const u = ss((t - 9.28) / 0.44), pp = 0.55 + u * 1.25, p = W.real(em, () => (pp <= Math.PI / 2 ? onHead(em, 0.5, pp, 0.012, _v, bob) : onHead(em, Math.PI - 0.5, Math.PI - pp, 0.012, _v, bob))); W.place(em, A, 'L', p, [0.0, -0.02, -0.085], mixv([-0.95, 0.3, -0.1], [-1, -0.2, -0.1], u), mixv([0.2, 0.6, 0.75], [-0.1, 0.95, -0.3], u), [1, -0.15, 0.3], brush, bob, hc, K.GRIP.flat); }
+  // (his fist as you'd hold a little flag: its stick up out of the top of it, his knuckles to the front)
+  { const l = W.fore(em, 'R'), q = W.spin([-l.z * 0 - 0.9, 0.12, 0.25], hc), up = Math.max(0, l.y); W.hand(A, 'R', [l.x + Math.sin(hc) * 0.7 * up, l.y * (1 - 0.75 * up), l.z + Math.cos(hc) * 0.7 * up], q); shape(A.hand.R, REST, K.GRIP.pole, 1); }
   const fl = em.prop('trflag', handFlag); fl.visible = !gone; K.hold(em, fl, 'R', [0.0, -0.02, -0.075], [0, 0, Math.PI / 2]);
   const pa = fl.getObjectByName('cloth').geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i) + 0.15; pa.setZ(i, Math.sin(x * 16 - t * 11) * 0.022 * x * 4); } pa.needsUpdate = true;
   const pl = em.prop('plane', planeMesh);
@@ -279,18 +320,18 @@ export function turkey(em, t) {
   const PS = 0.5; em.L((DOOR - x) * PS, 0, -2.9, pl.position); pl.position.y = K.floorY(pl.position.x, pl.position.z) + y * PS * s; pl.rotation.set(0, r.yaw - Math.PI / 2, 0); pl.rotateX(-pitch); pl.scale.setScalar(PS * s);
   for (const w of pl.userData.wheels) w.rotation.x = -roll * 12;
   for (const o of pl.children) if (o.name === 'fan') o.rotation.z = t * 40;
-  const st = pl.getObjectByName('stairs'); st.visible = (t > 2.4 && t < 3.9) || t > 7.9;
+  pl.getObjectByName('stairs').visible = (t > 2.4 && t < 3.9) || t > 7.9;
   for (let i = 0; i < 10; i++) { const tx = em.prop('cf' + i, () => new THREE.Sprite(confettiMat())), k = (t * 0.55 + hash(i + 20)) % 1, a = 0.75 + (2 * Math.PI - 1.5) * (i + 0.5) / 10, rr = 0.6 + 0.45 * hash(i + 30);      // (round him, none in front of him)
     tx.visible = t > 8.3; em.L(Math.sin(a) * rr + Math.sin(k * 9 + i) * 0.08, 0, Math.cos(a) * rr, tx.position); tx.position.y = K.floorY(tx.position.x, tx.position.z) + (2.3 - k * 1.9) * s; tx.scale.set(0.14 * s, 0.093 * s, 1); }
   // gone in a puff at the steps, back in one
-  const pf = em.prop('poof', () => K.makePuff(8)); K.late(em, () => { K.drawPuff(pf, r.pos('chest', _v3), t < 6 ? lin(t, 3.6, 4.05) : lin(t, 8.22, 8.7), 0.55 * s); });
+  const pf = em.prop('poof', () => K.makePuff(8)); const px = W.pt(em, _bf, 0, 0, 1.15, 0); K.late(em, () => { K.drawPuff(pf, px, t < 6 ? lin(t, 3.6, 4.05) : lin(t, 8.22, 8.7), 0.55 * s); });
   // ...with his new hairline
   grafts(em, t > 8.3 ? Math.min(1, (t - 8.3) / 0.2) : 0);
   em.at(t, 0.3, 'a', () => em.say(' MY FLIGHT\'S IN, LADS', null, 'plane')); em.at(t, 2.6, 'b', () => em.say('ISTANBUL, HERE I COME!'));
   em.at(t, 3.9, 'c', () => em.say('', null, 'plane')); em.at(t, 5.6, 'd', () => em.say('...TWO WEEKS LATER...'));
   em.at(t, 8.4, 'e', () => em.say('I\'M BACK! TEŞEKKÜRLER TURKEY!', null, 'fanfare'));
-  K.face(em, { jaw: Math.max(K.talk(t, 0.3, 1.0), K.talk(t, 2.6, 1.0), K.talk(t, 8.4, 1.1), 0.3 * cheer), brow: 0.5 });
-  return { hand: gone ? {} : { L: 'open', R: K.GRIP.pole }, spin: t < 8.3 ? Math.PI * ramp(t, 2.85, 3.3) : 0 };
+  K.face(em, { jaw: Math.max(K.talk(t, 0.3, 1.0), K.talk(t, 2.6, 1.0), K.talk(t, 8.4, 1.1), 0.6 * yes, 0.5 * wide), smile: 0.6 * (wave + wide), brow: 0.5 });
+  return { hand: A.hand, along: A.along, back: A.back, bob };
 }
 
 // ---------------------------------------------------------------- HAIR IN THE WIND
@@ -312,32 +353,44 @@ const baldMat = (em) => { const c = em.skin ? em.skin() : new THREE.Color(0xe2b0
   return K.phong('ben_bald' + c.getHexString(), { color: c.clone().multiplyScalar(0.8), emissive: c.clone().multiplyScalar(0.06), shininess: 70, specular: 0x4a4a4a }); };
 const streakGeo = () => K.geo('ben_streak', () => new THREE.PlaneGeometry(0.7, 0.012));
 const streakMat = () => K.once('ben_streakM', () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+// 0.0  proud: a hip out, his chin up, a hand back through it
+// 0.6  the gust (from his left): it knocks him a step to his right; he gets his feet out wide and leans right into it, an arm up against it, the other clamped on his head
+// 1.5  he's felt it: both hands on his head, down at the knees, a look after them going over his shoulder
+// 2.35 round and after them: three strides and a jump with both hands up for it; another; the last one, got it! he opens his hand: nothing
+// 4.55 back round into the wind, head down, and it's all there again
 export function windy(em, t) {
-  const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 5.0, H = headOf(em);
-  // 0-0.6 proud (a hand through his hair); 0.6 the gust: the grafts lift off one by one and blow away, his hair going
-  // with them (bald by 2.0); 1.5 both hands on his head; 2.4 after them, grabbing at the air; it's back as it ends
-  const gust = ramp(t, 0.6, 1.1), horror = ramp(t, 1.5, 1.75) * (1 - ramp(t, 2.3, 2.55)), chase = ramp(t, 2.35, 2.7) * (1 - ramp(t, D - 0.5, D - 0.2)), proud = 1 - ramp(t, 0.55, 0.8);
-  const bald = ramp(t, 0.9, 2.0) * (1 - ramp(t, D - 0.55, D - 0.15));
-  if (chase > 0.01) em.walkLegs(t, 2.6, 0.5 * chase); else em.legsStand(0.14, 0.05 + 0.1 * horror);
-  P.chest.setFromAxisAngle(X, -0.08 * proud + 0.12 * horror - 0.1 * chase).multiply(_q.setFromAxisAngle(Z, 0.1 * gust * Math.sin(t * 6) * (1 - chase)));
-  P.head.setFromAxisAngle(X, -0.12 * proud + 0.3 * horror - 0.45 * chase).multiply(_q.setFromAxisAngle(Y, 0.4 * Math.sin(t * 3.1) * chase));
-  // arms: proud (a hand through his hair), then both hands flat on his head, then grabbing up and forwards at the air
-  em.standArms('R', -1, mixv([0.3, -0.85, 0.2], [0.4, 0.75 + Math.sin(t * 8) * 0.2, 0.5], chase), mixv([0.25, -0.8, 0.4], [0.2, 0.9, 0.4], chase));
-  em.standArms('L', 1, mixv([0.28, -0.9, 0.15], [0.4, 0.5 + Math.cos(t * 8) * 0.2, 0.6], chase), mixv([0.2, -0.9, 0.3], [0.2, 0.8, 0.5], chase));
-  const proudK = proud * ramp(t, 0.02, 0.15), handR = Math.max(horror, proudK), along = {}, back = {};
-  if (proudK > 0.01) { const u = ss((t - 0.1) / 0.45), pp = 0.55 + u * 1.25, pt = pp <= Math.PI / 2 ? onHead(em, -0.5, pp, 0.006, _v) : onHead(em, -Math.PI + 0.5, Math.PI - pp, 0.006, _v);      // (one hand back through it, front to back)
-    along.R = mixv([0.95, 0.3, -0.1], [1, -0.2, -0.1], u); back.R = mixv([-0.2, 0.6, 0.75], [0.1, 0.95, -0.3], u);
-    K.reach(em, 'R', pt, [0.0, -0.02, -0.085], along.R, back.R, K.dirW(em, -1, -0.15, 0.25, _v4), proudK); }
-  if (horror > 0.01) for (const [S, sx] of [['R', -1], ['L', 1]]) { const pt = onHead(em, sx * 0.8, 0.95, 0.006, _v);      // (both hands flat on his head, elbows out)
-    along[S] = [-sx * 0.3, 0.5, -0.55]; back[S] = [sx * 0.8, 0.55, 0.0];
-    K.reach(em, S, pt, [0.0, -0.02, -0.085], along[S], back[S], K.dirW(em, sx, 0.15, 0.1, _v4), horror); }
+  const r = em.c.rag, P = r.pose, s = em.kH, D = em.dur || 5.8, H0 = headOf(em), st = W.stood(em);
+  const gust = ramp(t, 0.6, 0.95) * (1 - ramp(t, D - 0.6, D - 0.2)), horror = ramp(t, 1.44, 1.66) * (1 - ramp(t, 2.26, 2.46)), chase = ramp(t, 2.28, 2.5) * (1 - ramp(t, 4.5, 4.74)), proud = 1 - ramp(t, 0.55, 0.72);
+  const bald = ramp(t, 0.9, 2.0) * (1 - ramp(t, D - 0.55, D - 0.15)), hit = bump(t, 0.6, 0.7, 0.76, 0.96), brace = bump(t, 0.86, 1.08, 1.4, 1.62), push = bump(t, 4.6, 4.84, 5.1, 5.36), buf = (d) => 0.8 * (Math.sin((t - d) * 11) + 0.5 * Math.sin((t - d) * 19 + 1)) * gust * (1 - chase);
+  const J = [2.86, 3.42], jump = J.reduce((v, a) => v + bump(t, a, a + 0.1, a + 0.16, a + 0.3), 0), crouch = J.reduce((v, a) => v + bump(t, a - 0.18, a - 0.06, a - 0.02, a + 0.06) + bump(t, a + 0.24, a + 0.3, a + 0.34, a + 0.46), 0), snatch = bump(t, 3.8, 3.94, 4.02, 4.16), look = bump(t, 3.98, 4.16, 4.44, 4.6), opens = ramp(t, 4.22, 4.34);
+  const H = (d) => -0.5 * bump(t - d, 0.62, 0.74, 0.8, 0.98) + 0.3 * bump(t - d, 0.86, 1.06, 1.4, 1.6) - 0.5 * ramp(t - d, 1.5, 1.8) - 0.75 * ramp(t - d, 2.26, 2.5) + 1.25 * ramp(t - d, 4.0, 4.3) + 0.45 * bump(t - d, 4.6, 4.8, 5.1, 5.4), h = H(0.03), hc = H(0);
+  const L = W.paces(s, [[0.72, 0.88, -0.02, -0.02, -0.1, 0.06, 1.1], [0.98, 1.14, 0.03, 0.04, 0.3, 0.07, 1.45], [1.72, 1.88, -0.03, 0, -0.35, 0.05, 1.2], [2.3, 2.48, -0.18, 0.1, -1.1, 0.1], [2.7, 2.86, -0.42, 0.12, -1.15, 0.09], [3.26, 3.42, -0.54, 0.14, -1.0, 0.08, 1.1], [3.82, 4.0, -0.5, 0.14, -0.4, 0.07, 1.15], [4.5, 4.68, -0.24, 0.06, 0.3, 0.07, 1.2], [4.96, 5.14, 0.02, 0, 0.2, 0.06, 1.1], [5.42, 5.56, 0, 0, 0, 0.04]]), R = W.paces(s, [[0.1, 0.28, -0.03, 0, 0, 0.05, 1.15], [0.62, 0.78, -0.14, -0.04, -0.3, 0.07, 1.1], [0.86, 1.0, -0.05, -0.02, 0.2, 0.05, 1.45], [1.58, 1.74, -0.02, 0, -0.5, 0.05, 1.25], [2.48, 2.68, -0.32, 0.1, -1.2, 0.1], [3.1, 3.26, -0.5, 0.14, -1.1, 0.08, 1.1], [3.64, 3.82, -0.54, 0.16, -0.7, 0.07, 1.15], [4.3, 4.48, -0.36, 0.08, 0.1, 0.07, 1.15], [4.74, 4.92, -0.1, 0.02, 0.3, 0.07, 1.25], [5.24, 5.4, 0, 0, 0, 0.05]]);
+  const wt = W.steps(_bf, st, t, L, R, s), w = Math.max(-1, Math.min(1, 0.8 * wt - 0.8 * proud * ramp(t, 0.06, 0.3) - 0.6 * hit + 0.95 * brace + 0.7 * push + 0.12 * buf(0) - 0.3 * horror));
+  W.over(_bf, st, w, 1.1); _bf.sway += s * (0.07 * brace + 0.04 * push - 0.05 * hit); _bf.bob = s * (0.012 - 0.05 * brace - 0.085 * horror - 0.075 * crouch + 0.075 * jump - 0.03 * hit - 0.05 * look - 0.04 * push + 0.004 * buf(0.02));
+  _bf.L.th = Math.max(_bf.L.th, 0.3 * proud * ramp(t, 0.1, 0.3)); for (const S of ['L', 'R']) { const F = _bf[S]; F.th = Math.max(F.th, 0.75 * jump); if (jump > 0) F.up += 0.06 * s * jump; }
+  W.pose(P.pelvis, h, 5 * horror + 5 * crouch + 3 * look, 5 * buf(0.02), -7 * w + 7 * brace + 5 * push); W.pose(P.chest, hc, -7 * proud - 6 * hit + 9 * brace + 15 * horror + 12 * crouch - 13 * jump + 15 * look + 14 * push + 2 * buf(0.03), -9 * hit + 11 * brace - 8 * snatch + 2.5 * buf(0.04), 6 * w + 17 * brace - 15 * hit + 12 * push + 1.6 * buf(0.05));
+  W.pose(P.head, hc, -9 * proud + 11 * brace + 9 * horror - 26 * chase * (1 - look) * (1 - snatch) + 22 * look + 16 * push + 2.5 * buf(0.07), 14 * brace - 28 * bump(t, 1.72, 1.94, 2.2, 2.4) + 13 * Math.sin(t * 7) * bump(t, 1.44, 1.6, 1.8, 1.96) + 12 * hit - 10 * look, -7 * w + 11 * brace - 9 * hit + 8 * look);
+  const bob = W.plant(em, st, _bf), A = _bh, on = (...a) => W.real(em, () => onHead(em, ...a, bob));
+  for (const [S, sx] of [['L', 1], ['R', -1]]) { const i = S === 'R' ? 0 : 1, run = (S === 'L' ? -1 : 1) * wt; W.armOn(em, S, sx, hc, 4 + 30 * run * chase, 12 + 3 * buf(0.06) + 16 * hit, 22 + 36 * chase); W.armTo(em, S, sx, hc, [0.85, -0.3, 0.2], [0.7, 0.3, 0.5], hit);
+    const g = bump(t, J[i] - 0.06, J[i] + 0.1, J[i] + 0.18, J[i] + 0.38), o = bump(t, J[i] - 0.02, J[i] + 0.14, J[i] + 0.2, J[i] + 0.42) * 0, k = Math.max(g, 0.8 * bump(t, J[1 - i], J[1 - i] + 0.12, J[1 - i] + 0.18, J[1 - i] + 0.34)); void o;      // (up for it, one hand higher than the other)
+    W.armTo(em, S, sx, hc, [0.5, 0.3 + 0.45 * g, 0.55], [0.14, 0.95, 0.42], k); W.hang(em, A, S, sx, hc, 0.7 * k); shape(A.hand[S], REST, SPLAY, Math.max(hit, k)); shape(A.hand[S], A.hand[S], K.GRIP.fist, bump(t, J[i] + 0.16, J[i] + 0.22, J[i] + 0.34, J[i] + 0.5)); }
+  const proudK = proud * ramp(t, 0.02, 0.15);
+  if (proudK > 0.01) { const u = ss((t - 0.1) / 0.45), pp = 0.55 + u * 1.25, p = pp <= Math.PI / 2 ? on(-0.5, pp, 0.006, _v) : on(-Math.PI + 0.5, Math.PI - pp, 0.006, _v);      // (one hand back through it, front to back)
+    W.place(em, A, 'R', p, [0.0, -0.02, -0.085], mixv([0.95, 0.3, -0.1], [1, -0.2, -0.1], u), mixv([-0.2, 0.6, 0.75], [0.1, 0.95, -0.3], u), [-1, -0.15, 0.3], proudK, bob, hc, K.GRIP.flat); }
+  // braced: his right clamped on top of his head, his left up in front of his face, edge on to it
+  const brc = Math.max(brace, push); if (brc > 0.01) { W.armTo(em, 'L', 1, hc, [0.72, 0.05, 0.62], [-0.35, 0.62 + 0.05 * buf(0.05), 0.5], brc); const l = W.fore(em, 'L'); W.hand(A, 'L', [l.x, l.y, l.z], W.spin([0.8, 0.1, 0.55], hc), brc); shape(A.hand.L, A.hand.L, K.GRIP.flat, brc);
+    W.place(em, A, 'R', on(-0.9, 1.1, 0.008, _v), [0.0, -0.02, -0.085], [0.6, 0.55, -0.3], [-0.55, 0.8, 0.1], [-1, 0.1, 0.2], brc, bob, hc, K.GRIP.flat); }
+  if (horror > 0.01) for (const [S, sx] of [['R', -1], ['L', 1]]) W.place(em, A, S, on(sx * (0.8 + 0.25 * Math.sin(t * 9)), 0.95, 0.008, _v), [0.0, -0.02, -0.085], [-sx * 0.3, 0.5, -0.55], [sx * 0.8, 0.55, 0.0], [sx, 0.1, 0.25], horror, bob, hc, K.GRIP.flat);      // (both hands on his head, feeling for it, elbows out)
+  // the last one: snatched out of the air in front of him, brought in close in his fist, and opened: nothing there
+  const got = Math.max(snatch, look); if (got > 0.01) { W.armTo(em, 'R', -1, hc, mixv([0.3, 0.25, 0.9], [0.42, -0.78, 0.42], look), mixv([-0.1, 0.45, 0.85], [-0.42, 0.62, 0.68], look), got); const l = W.fore(em, 'R'); W.hand(A, 'R', [l.x, l.y, l.z], W.spin(mixv([-0.5, 0.75, 0.2], [0.3, -0.5, 0.8], look), hc), got); shape(A.hand.R, A.hand.R, SPLAY, got); shape(A.hand.R, A.hand.R, K.GRIP.fist, ramp(t, 3.92, 4.0) * (1 - opens) * got);
+    W.armTo(em, 'L', 1, hc, [0.6, -0.72, 0.2], [0.25, 0.2, 0.9], look); W.hang(em, A, 'L', 1, hc); }
   // bald: his scalp comes up through his hair (the top first), and goes back as it ends
-  const cap = em.prop('bald', () => K.mesh(baldGeo(H), baldMat(em))); cap.geometry = baldGeo(H);
+  const cap = em.prop('bald', () => K.mesh(baldGeo(H0), baldMat(em))); cap.geometry = baldGeo(H0);
   cap.visible = bald > 0.02; cap.userData.k = 0.9 + 0.1 * bald; if (cap.visible) K.wear(em, cap, 'head', 0, -0.006 * (1 - bald), 0);
   // the grafts: each lifts off his scalp, then off with the wind (to his right, and up), tumbling; gone by the end
   for (let i = 0; i < N_TUFT; i++) { const tf = em.prop('tuft' + i, () => K.mesh(tuftGeo(), K.VC())), T = TUFTS[i], k = (t - 0.75 - i * 0.11) / 2.2;
     tf.visible = t > 0.6 && k < 1 && t < D - 0.2; if (!tf.visible) continue; const kk = Math.max(0, k);
-    K.late(em, () => { r.partQuat('head', _q2); r.pos('head', tf.position).add(scalp(H, T.th, T.ph, _v, 0.004).multiplyScalar(s).applyQuaternion(_q2)); tf.quaternion.copy(_q2).multiply(T.q);
+    K.late(em, () => { r.partQuat('head', _q2); r.pos('head', tf.position).add(scalp(H0, T.th, T.ph, _v, 0.004).multiplyScalar(s).applyQuaternion(_q2)); tf.quaternion.copy(_q2).multiply(T.q);
       if (kk > 0) { tf.position.add(K.dirW(em, -kk * kk * 2.6 - hash(i + 3) * 0.4 * kk, Math.sin(kk * 7 + i) * 0.12 * kk + kk * 0.9, kk * kk * 0.5 + (hash(i + 5) - 0.5) * 0.6 * kk, _v).multiplyScalar(s));
         tf.quaternion.multiply(_q.setFromEuler(_e.set(kk * 11, kk * 7, kk * 5))); }
       tf.scale.setScalar(s * (1 - 0.3 * kk)); }); }
@@ -349,6 +402,5 @@ export function windy(em, t) {
   em.at(t, 0.25, 'a', () => em.say('FRESH FROM ISTANBUL. NOT ONE GREY.')); em.at(t, 0.65, 'g', () => em.say('', null, 'gust'));
   em.at(t, 1.6, 'c', () => em.say('...NO. NO NO NO NO.', null, 'boing'));
   em.at(t, 2.6, 'd', () => em.say('MY GRAFTS!! COME BACK!! THAT WAS £2,000!', null, 'sadviolin'));
-  const grab = chase > 0.3 ? K.GRIP.claw : 'open';
-  return { hand: { L: horror > 0.3 ? K.GRIP.flat : grab, R: handR > 0.3 ? K.GRIP.flat : grab }, along, back };
+  return { hand: A.hand, along: A.along, back: A.back, bob };
 }

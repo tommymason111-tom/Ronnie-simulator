@@ -5,8 +5,8 @@
 // All of it from the emote's clock and his own sizes, like the rest.
 import * as THREE from 'three';
 import { stood as stoodNow, plant as plantNow } from './moves.js';
-import { DEG, armAt, bump, ss } from './act.js';
-import { reach as handReach, handQ } from './kitb.js';
+import { DEG, armAt, bump, ss, shape } from './act.js';
+import { reach as handReach, handQ, floorY } from './kitb.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), { sin, cos, max, min, atan2, hypot } = Math;
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -47,3 +47,9 @@ export function armTo(em, S, sx, h, u, l, k = 1) { if (k <= 0) return; const r =
 export const fore = (em, S, out = new THREE.Vector3()) => out.copy(em.c.rag.parts['lArm' + S].def.dir).applyQuaternion(em.c.rag.pose['lArm' + S]);
 export function hand(H, S, along, back, k = 1) { const A = H.along[S], B = H.back[S]; for (let i = 0; i < 3; i++) { A[i] += (along[i] - A[i]) * k; B[i] += (back[i] - B[i]) * k; } }
 export const tup = (v) => [v.x, v.y, v.z];
+// ---- the rest of what most of them want: PALM, a hand flat on something; paces, steps told for a man of 1.68 m, for his size; pt, a point that goes with him (x to his left, y up from the floor, z ahead of his
+// hips, facing h, on feet o); place, a hand put on a point and kept there (along, back, pole: as his chest has them, turned h), its fingers' shape with it; hang, a hand carried on from its forearm
+export const PALM = [0, -0.02, -0.09], paces = (k, L) => L.map(q => [q[0], q[1], q[2] * k, q[3] * k, ...q.slice(4)]);
+export function pt(em, o, h, x, y, z, out = new THREE.Vector3()) { const v = spin([x, 0, z], h), k = em.kH, r = em.c.rag; em.L(v[0] + o.sway / k, 0, v[2] + o.shift / k, out); out.y = floorY(r.root.x, r.root.z) + y * k + o.bob; return out; }
+export function place(em, H, S, p, at, along, back, pole, k, bob, h = 0, fingers = null) { if (k <= 0.001) return; k = min(1, k); const a = spin(along, h), b = spin(back, h); if (!em.warm) reachTo(em, S, p, at, a, b, spin(pole, h), k, bob, h); hand(H, S, a, b, k); if (fingers) shape(H.hand[S], H.hand[S], fingers, k); }
+export function hang(em, H, S, sx, h = 0, open = 0) { const l = fore(em, S), hi = max(0, l.y); hand(H, S, [l.x, l.y, l.z], spin([sx * (1 - 0.8 * hi), 0.06, 0.16 - 1.1 * hi * open + 0.5 * hi * (1 - open)], h)); }
