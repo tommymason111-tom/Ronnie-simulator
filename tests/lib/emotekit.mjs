@@ -64,7 +64,8 @@ async function PLAY({ id, spec, other }) {
   const seen = new Set(), tops = new Set(), step = (n = 1) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); if (KP) KP.pup.update(dt, KP.pose()); for (const k in em.props) { tops.add(em.props[k]); em.props[k].traverse(o => seen.add(o)); } } };      // (seen: everything its props were made of)
   const K = await import('./js/emotekit/common.js');
   // (everything made beforehand, as it would be a few seconds into a game)
-  let n = 0; while (!RS.emoteStats.ready && n++ < 30 * 90) step(); info.warmFrames = n; step(10);
+  let n = 0; while (!(RS.emoteStats.ready && em.warmed && em.warmed.has(id)) && n++ < 30 * 90) step();      // (his own body's had its turn: `ready` can still be true from before he was there)
+  info.warmFrames = n; step(10);
   const vis = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const ids = () => { const s = new Set(); r.group.traverse(o => s.add(o.uuid)); return s; };
   const base = ids(), hid0 = { ...(r.partHide || {}) }; let after1 = 0;
