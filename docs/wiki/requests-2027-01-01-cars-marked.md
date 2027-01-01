@@ -13,25 +13,27 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [ ] harry THE LOVE WAGON: "Make this car more detailed, a convertible and call it 'Going to the date spot'. As well add a small girl in the passenger seat" (his daughter, as in his emote: js/emotekit/folk.js)
 - [ ] harry3 THE SWAN: "Change this car for a phone car with tinder on it and call it matches"
 - [ ] harry4 THE TABLE FOR TWO: "Change this car to a half and half themed car for westham and Norwich as he supports both"
-- [ ] aidan4 THE SOFA: "Change to a West Ham car"
+- [x] aidan4 THE SOFA: "Change to a West Ham car"
 - [ ] alfie3 THE BACK PIECE: "Make it Alfie laying on a tattoo table instead"
 
 **A theme**
-- [ ] chloe2 THE NOODLE BOWL: "More detailed and Wagamamas themed and branding"
+- [x] chloe2 THE NOODLE BOWL: "More detailed and Wagamamas themed and branding"
 - [ ] dylan2 THE AMP: "Make it more oasis themed"
 - [ ] connor THE ROUND: "Make this more Irish themed"
-- [ ] ethan2 THE BARGAIN BUCKET: "More detailed No platform at the bottom, kfc theme"
+- [x] ethan2 THE BARGAIN BUCKET: "More detailed No platform at the bottom, kfc theme"
 - [ ] ethan3 THE CONTROLLER: "More detailed and like ps5 controller"
 - [ ] alfie THE BOY RACER: "Chelsea themed"
 - [ ] alfie2 THE FOOTBALL BOOT: "More detailed, with Nike tick"
-- [ ] aidanw2 THE TROPHY CABINET: "More detailed And spurs themed"
+- [x] aidanw2 THE TROPHY CABINET: "More detailed And spurs themed"
 - [ ] ben3 THE COOKER: "More chef themed"
-- [ ] joe2 THE FLOOR SCRUBBER: "More detailed Morrisons themed"
+- [x] joe2 THE FLOOR SCRUBBER: "More detailed Morrisons themed"
 - [ ] noah5 THE RED DEVIL: "Make it man united themed too"
-- [ ] lewis8 THE 2 SERIES: "Call it the BM" (the name only)
+- [x] lewis8 THE 2 SERIES: "Call it the BM" (the name only)
 
 **More detail**
 - [ ] chloe3 THE GOOD BOY, aidan THE BARREL, aidan2 THE BAR, ethan THE CAN, ian THE BOAT, ian2 THE BARBECUE, ian3 THE BIG CATCH, aidanw3 THE AMBULANCE, ben THE HAIR TRANSPLANT, joe3 THE TENT: "More detailed"
 - [ ] joe THE WORM: "More detailed , not wavy moving"
 
 **Before all of it, the owner's other ask:** everybody's driver made again from the game's own model (`tools/salad/men_raw.mjs`, `men.mjs`, `js/salad/men.js`): "the main part is getting the heads to look correct on the models".
+
+**Then, 2027-01-01, with a picture of each logo:** "KFC logo needs to be like this and same colours", "Wagamamas and Morrisons logos too and follow the same colour scheme". Done (`tools/salad/trace.mjs`, `logos.mjs`). So: the real brand, its real logo and its real colours, never a made-up one.
