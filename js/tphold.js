@@ -133,7 +133,7 @@ export function holdPlace(av, fk, dt) {
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
     _Xa.set(gR.x, my, gR.z + (0.28 * kH - (H.near || 0)) / s).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
   } else if (K === 'rifle') {      // the butt in the right shoulder's pocket (a little in from the joint, under the collarbone)
-    _v.set(0.055 * kH, -0.035 * kH, 0.03 * kH).applyQuaternion(C.q).add(_sR);
+    const st = r.rig && r.rig.stock; _v.set(0.055 * kH - (st ? st[0] : 0), -0.035 * kH + (st ? st[1] : 0), 0.03 * kH + (st ? st[2] : 0)).applyQuaternion(C.q).add(_sR);      // (stock: a new body's shoulder isn't quite where it was, and its chest is: tools/rig/newbody)
     _Xa.copy(buttOf(gm)).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
     // (one whose grip's right by its butt (the flamer's): out in front by as much as the firing arm's elbow needs, folded as far as one goes)
     { const near = 0.3 * kH - _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(_sR).length(); if (near > 0) _Xa.add(_v.set(0, 0, -near).applyQuaternion(_qa)); }
