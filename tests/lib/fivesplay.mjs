@@ -21,12 +21,12 @@ export function one(seed, k, level) {
   }
   return o;
 }
-// a person's ordinary shots at a bot keeper: 3.5 to 11.5 m out, up to 50 degrees off straight, nobody near enough to tackle them, a middling press (0.3 to 0.6 s) aimed at one corner
+// a person's ordinary shots at a bot keeper: 5 to 17 m out, up to 50 degrees off straight, nobody near enough to tackle them, a middling press (0.3 to 0.6 s) aimed at one corner
 // or the other, on the run. They get it 2 m further out and go straight at goal first, so the keeper's where he would be. Comes back as { in, saved, off } in % (off: wide, over, the frame, a block)
 export function person(level = 1, n = 600, seed = 1) {
   let r = seed * 7919 >>> 0; const rnd = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; }, T = { in: 0, saved: 0, off: 0 }, IN = new Map();
   for (let k = 0; k < n; k++) {
-    const m = new Match({ seed: seed + k * 101, sides: five(k), opts: { mins: 4, level, scran: false } }), me = m.men[1 + k % 4], d = 3.5 + rnd() * 8, a = (rnd() - 0.5) * 1.75, hold = 0.3 + rnd() * 0.3, to = rnd() < 0.5 ? -1 : 1, I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0 }; IN.clear(); IN.set(me.slot, I);
+    const m = new Match({ seed: seed + k * 101, sides: five(k), opts: { mins: 4, level, scran: false } }), me = m.men[1 + k % 4], d = 5 + rnd() * 12, a = (rnd() - 0.5) * 1.75, hold = 0.3 + rnd() * 0.3, to = rnd() < 0.5 ? -1 : 1, I = { mx: 0, mz: 0, sprint: 0, pass: 0, shoot: 0, tackle: 0, skill: 0, sig: 0 }; IN.clear(); IN.set(me.slot, I);
     for (const q of m.men) if (!q.keeper) { q.x = (q.role - 3) * 3; q.z = 6 + q.side * 3; } const x0 = Math.sin(a) * (d + 2), z0 = GZ + Math.cos(a) * (d + 2); me.x = Math.max(1 - PITCH.W, Math.min(PITCH.W - 1, x0)); me.z = z0; me.face = Math.atan2(-me.x, GZ - me.z); m.phase = 'play'; m.set = null; m.calm = 0; Object.assign(m.ball, { x: me.x, z: me.z, y: 0.11, owner: me.slot }); m.last = me.slot;
     let t = 0, ax = 0, got = 'off', shot = false; while (t < 4) { const h = Math.hypot(me.x, GZ - me.z); if (!shot) { I.mx = -me.x / h; I.mz = (GZ - me.z) / h; if (h < d + 0.9 || t > 1.5) { I.shoot += 1 / 60; if (I.shoot >= hold - 0.05) { if (!ax) ax = to * (0.7 + rnd() * 0.3); I.mx = ax; I.mz = -0.5; } if (I.shoot >= hold) { I.shoot = 0; shot = true; } } } const E = m.step(1 / 60, IN); t += 1 / 60; if (E.some(e => e.k === 'goal')) { got = 'in'; break; } if (E.some(e => e.k === 'save')) { got = 'saved'; break; } if (shot && (m.phase !== 'play' || (m.ball.owner >= 0 && m.ball.owner !== me.slot))) { if (m.ball.owner === SIDE) got = 'saved'; break; } }
     T[got]++;

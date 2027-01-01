@@ -30,9 +30,9 @@ export const overall = (id) => { const [p, s, a, d, f, e] = cardOf(id).c, t = [p
 // lag: how long ago they last saw what a person with the ball's doing (s); foot: how long a sharp turn close to them leaves them standing (s), as going in and missing does; back: how quick they are going backwards in front of them, of their best; nick: how much less often they get it off them, and twice that off somebody going across them at speed. sim.js track()
 export const LEVELS = [
   { name: 'SUNDAY LEAGUE', think: 0.42, err: 1.9, tackle: 0.22, keep: -0.18, pace: 0.95, see: 0, late: 0.7, look: 2, off: 1.2, step: 0.55, lag: 0.45, foot: 0.7, back: 0.76, nick: 0.11 },
-  { name: 'DECENT', think: 0.28, err: 1.06, tackle: 0.43, keep: 0.04, pace: 1.01, see: 0.4, late: 0.45, look: 4, off: 0.65, step: 0.6, lag: 0.33, foot: 0.57, back: 0.8, nick: 0.09 },
-  { name: 'SEMI-PRO', think: 0.22, err: 0.95, tackle: 0.45, keep: 0.06, pace: 1.015, see: 0.56, late: 0.25, look: 6, off: 0.3, step: 0.62, lag: 0.3, foot: 0.49, back: 0.87, nick: 0.065 },
-  { name: 'RONNIE\'S ON FIRE', think: 0.13, err: 0.62, tackle: 0.64, keep: 0.17, pace: 1.03, see: 1, late: 0.1, look: 8, off: 0.1, step: 0.8, lag: 0.17, foot: 0.32, back: 0.93, nick: 0.04 },
+  { name: 'DECENT', think: 0.33, err: 1.36, tackle: 0.34, keep: -0.05, pace: 0.935, see: 0.34, late: 0.55, look: 4, off: 1.15, step: 0.44, lag: 0.44, foot: 0.57, back: 0.8, nick: 0.09 },
+  { name: 'SEMI-PRO', think: 0.27, err: 1.26, tackle: 0.37, keep: -0.04, pace: 0.95, see: 0.48, late: 0.35, look: 6, off: 0.65, step: 0.5, lag: 0.42, foot: 0.49, back: 0.87, nick: 0.065 },
+  { name: 'RONNIE\'S ON FIRE', think: 0.2, err: 0.98, tackle: 0.46, keep: 0.06, pace: 0.97, see: 0.8, late: 0.1, look: 8, off: 0.1, step: 0.66, lag: 0.3, foot: 0.42, back: 0.93, nick: 0.04 },
 ];
 // where the five outfielders stand (two at the back, two in the middle, one up): across (-1..1), and up the pitch (0 = own goal line, 1 = theirs). Somebody's place is where they are in their side's list, 0 the keeper: the sides screen moves people about in it (js/fives/pitch.js)
 export const ROLE = [null, [-0.4, 0.22], [0.4, 0.22], [-0.66, 0.5], [0.66, 0.5], [0.04, 0.76]];
