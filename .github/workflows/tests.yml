@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: soak-back-and, t: "fivessoak.", b: chromium, SK: "back" }
-          - { n: soak-twice-and, t: "fivessoak.", b: chromium, SK: "twice" }
-          - { n: fivescam-and, t: "fivescam.", b: chromium }
-          - { n: fivescam-ios, t: "fivescam.", b: webkit }
-          - { n: fivescorner-and, t: "fivescorner.", b: chromium }
-          - { n: fivescorner-ios, t: "fivescorner.", b: webkit }
-          - { n: fivescup-and, t: "fivescup.", b: chromium }
-          - { n: fivescup-ios, t: "fivescup.", b: webkit }
-          - { n: fivesdraft-and, t: "fivesdraft.", b: chromium }
-          - { n: fivesdraft-ios, t: "fivesdraft.", b: webkit }
+          - { n: fivesfakes-and, t: "fivesfakes.", b: chromium }
+          - { n: fivesfakes-ios, t: "fivesfakes.", b: webkit }
+          - { n: fivesfolk-and, t: "fivesfolk.", b: chromium }
+          - { n: fivesfolk-ios, t: "fivesfolk.", b: webkit }
+          - { n: fivesgoal-and, t: "fivesgoal.", b: chromium }
+          - { n: fivesgoal-ios, t: "fivesgoal.", b: webkit }
+          - { n: fiveskick-and, t: "fiveskick.", b: chromium }
+          - { n: fiveskick-ios, t: "fiveskick.", b: webkit }
+          - { n: fiveslook-and, t: "fiveslook.", b: chromium }
+          - { n: fiveslook-ios, t: "fiveslook.", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -33,4 +33,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          SK: ${{ matrix.SK }}
