@@ -134,3 +134,11 @@ What each gives the others (made to work when the other's isn't there yet):
 
 - Ids: `harry2` (made again), `ben5`, `ben6`, `ian5`, `tommy5`, `tommy6`, `tommy7`, `noah5`, `dylan6`, `connor5`, `aidanw5`. Free for now, as the eight before. Aidan W keeps his scooter and Ben has one too ("Aidan and Ben should have one", the owner, 2027-01-01).
 - Alfie's bag, the same day, in three more messages: about double the height; "Less stuff in the bag"; "His chair can be suspended by a bar"; "And colour changes the colour of the powder too" (surface `powder`, 43, takes the respray).
+
+- Done (2027-01-01, `claude/cars`, not live): the eleven above, built and checked in a match. They're numbers 79 on in `tools/salad/sheets.mjs`; `docs/cars/` is still to be made again.
+
+> Add a Guinness mobile for Aidan, I want ones like this to have the wheels on the actual thing so wheels on the Guinness rather than having a bottom. Same with the kopparberg and Tommys ball one. Tommys ball needs to be ball with hair like the emote. (2027-01-01)
+
+> Lidl mobile should be a Lidl bag like in Lidl but with wheels, and Aidan is out the top of the bag with the handles hanging down (2027-01-01, of the delivery van)
+
+- So: a car that's a THING has its wheels straight on the thing, never a chassis under it (the bag, the bottle, the ball, the pint). Aidan's is `aidan5`. The Ball is a football with curly hair growing out of it: not the emote's skin, which is a body part.
