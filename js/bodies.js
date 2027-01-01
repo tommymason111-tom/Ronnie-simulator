@@ -10,7 +10,7 @@ export const NEW_BODIES = {
   chloe: { model: './assets/squad/chloe_body.glb', bind: { sh: [0.165, 1.338, -0.045], el: [0.4345, 1.338, -0.045], ha: [0.8273, 1.338, -0.045], wr: [0.659, 1.338, -0.045], girdle: 0, rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [6.5, -1.5, 0.2, 0.18], far: 1 },
   harry: { model: './assets/squad/harry_body.glb', bind: { sh: [0.222, 1.4232, 0.002], el: [0.486, 1.4232, 0.002], ha: [0.8948, 1.4232, 0.002], wr: [0.71, 1.4232, 0.002], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [6, -0.3, 0.28, 0.2], far: 1 },
   connor: { model: './assets/squad/connor_body.glb', bind: { sh: [0.215, 1.4035, -0.022], el: [0.481, 1.4035, -0.022], ha: [0.8897, 1.4035, -0.022], wr: [0.708, 1.4035, -0.022], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [13.6, -2.2, 0.26, 0.2], far: 1 },
-  aidan: { model: './assets/squad/aidan_body.glb', bind: { sh: [0.222, 1.3903, 0.008], el: [0.479, 1.3903, 0.008], ha: [0.8778, 1.3903, 0.008], wr: [0.698, 1.3903, 0.008], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [9.2, -1.6, 0.28, 0.18] },
+  aidan: { model: './assets/squad/aidan_body.glb', bind: { sh: [0.222, 1.3903, 0.008], el: [0.479, 1.3903, 0.008], ha: [0.8778, 1.3903, 0.008], wr: [0.698, 1.3903, 0.008], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [9.2, -1.6, 0.28, 0.18], far: 1 },
   ethan: { model: './assets/squad/ethan_body.glb', bind: { sh: [0.212, 1.3885, -0.024], el: [0.48, 1.3885, -0.024], ha: [0.8875, 1.3885, -0.024], wr: [0.708, 1.3885, -0.024], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [11.2, -2.2, 0.25, 0.2], far: 1 },
 };
 const ON = false;      // (for everyone, when the owner says)

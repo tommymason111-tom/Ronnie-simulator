@@ -9,7 +9,8 @@ from load import unit, DIG, ROOT, Glb
 HEM = ('chloe',)      # (whose shirt stops short of their trousers today, and ran into them in the finished model)
 PRINTS = {'connor'}      # (whose shirt's badge is read from today's own picture, so its edges and its creases meet. Not Ethan's lettering: his chest today is puffed out, and it came out bent)
 STRAIGHT = {'ethan': dict(front=[[.5, .02], [.85, .022], [.862, .03], [1, .01], [1.15, 0], [1.3, .009], [1.46, .02]], back=[[.5, .013], [.875, .011], [1, 0]], waist=.91, top=1.42, collar=1.455),
-    'harry': dict(front=[[.5, 0], [1.1, .006], [1.25, 0], [1.5, 0]], back=[[.5, 0], [1.5, 0]], waist=.93, top=1.4, collar=1.6, like=1)}      # (whose clothes' colours are all read from today's, creases.py laid: his came in scraps)
+    'harry': dict(front=[[.5, 0], [1.1, .006], [1.25, 0], [1.5, 0]], back=[[.5, 0], [1.5, 0]], waist=.93, top=1.4, collar=1.6, like=1),
+    'aidan': dict(front=[[.5, .004], [1, .004]], back=[[.5, .014], [.73, .014], [.88, .008], [1, .008]], waist=.91, top=1.4, collar=.5, dark=.15, shirt=False)}      # (whose clothes' colours are all read from today's, creases.py laid: his came in scraps)
 CORNERS = {'harry': (.96, .2, .35, .884)}      # (a hem whose corners kicked out at the sides: below this height, past this far out, this much of the rest kept; and no lower than that there)
 COLLARS = {'harry'}      # (a collar close up to the chin, put where today's is)
 SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
@@ -49,7 +50,7 @@ def main(who, src, X, want=52000):
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
     if who in HEM: CR.hem(M, CR.today(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]]), log); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
     thin.necks(M, H, old, shift, who in COLLARS, log)
-    thin.joined(M, log, whole=who in STRAIGHT); Fsrc = M.get('Fsrc', M['F']); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
+    thin.joined(M, log, whole=STRAIGHT.get(who, {'shirt': False}).get('shirt', True)); Fsrc = M.get('Fsrc', M['F']); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
     if who in CORNERS:
         h9, x9, k9, y9 = CORNERS[who]; P9 = M['P']; q9 = np.flatnonzero((M['part'] == M['parts'].index('shirt')) & (P9[:, 1] < h9) & (np.abs(P9[:, 0]) > x9) & (M['CW'][:, [i for i, n in enumerate(M['order']) if any(k in n for k in ('arm', 'hand'))]].sum(1) < .05)); e9 = np.clip((h9 - P9[q9, 1]) / .04, 0, 1); P9[q9, 0] -= np.sign(P9[q9, 0]) * (np.abs(P9[q9, 0]) - x9) * (1 - k9) * e9; P9[q9, 1] = np.maximum(P9[q9, 1], y9); log(f'hem: {len(q9)} points at its corners drawn in')
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
