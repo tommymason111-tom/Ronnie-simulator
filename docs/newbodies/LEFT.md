@@ -5,11 +5,10 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 ## Somebody would notice on a phone
 
 1. **Noah:** with an arm forward his sleeve ends in a pale, ragged edge and there's a step in the cloth under it. Sat down, his T-shirt hangs over at the back, and his shorts are ragged between the legs. (Today's has a torn white gap there: that's gone.)
-2. **Connor, tumbling:** when he's knocked over you can see into his clothes for a moment (4% of what shows, today's under 1%). Everybody's new body does it a little, Ethan and Joe 1%; his is the one that stands out.
-3. **Joe:** the torn armholes are sewn up. Left: two or three small pale scraps under the back of the armhole with an arm forward, and a point each side of the jacket with both arms up. The bottom of his hoodie's slightly ragged.
-4. **Dylan:** his shorts dip in the middle at the back, with a ragged edge and darker patches on them. (The pale stripe on his calf is painted out; today's still has it.)
-5. **Ethan:** no opening at the front of his collar, his thin bracelet's broken, a brownish patch on his left shin.
-6. **Lewis:** a small point sticks out each side with both arms up; a thin ragged edge on his sleeves.
+2. **Joe:** the torn armholes are sewn up. Left: two or three small pale scraps under the back of the armhole with an arm forward, and a point each side of the jacket with both arms up. The bottom of his hoodie's slightly ragged.
+3. **Dylan:** his shorts dip in the middle at the back, with a ragged edge and darker patches on them. (The pale stripe on his calf is painted out; today's still has it.)
+4. **Ethan:** no opening at the front of his collar, his thin bracelet's broken, a brownish patch on his left shin.
+5. **Lewis:** a small point sticks out each side with both arms up; a thin ragged edge on his sleeves.
 
 ## Only if you look for it
 
@@ -31,3 +30,8 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 
 ## The checks
 
+A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): still running, results to come here.
+
+- `newbody` (no heavier than today's): passes for Joe, Connor, Harry, Ethan, Aidan, Aidan W, Lewis, Oliver and Noah, run again after the last changes to them.
+- `rig.` fails for Joe, Connor, Harry and Ethan, and on today's bodies too. Torn cloth in a fall is less than today's for Joe and Connor (1.7% and 2.0%, today's 3.0% and 2.4%). New: more of the insides of clothes shows in a fall, Connor most (4%, today's 0.1%). Looked at: it's the black lining up the open legs of his shorts as he lies with his knees up, not a hole.
+- `portraits` fails on today's pictures of Ronnie, Chloe, Dylan and Alfie (older than their models: not this work). The new ones pass.

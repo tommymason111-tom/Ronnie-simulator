@@ -68,6 +68,14 @@ One browser at a time (`docs/modes/RULES.md`). After step 1 is run again: 3, 4 a
 - Hidden cloth and skin ("lining") shares its outside's place in the picture: `thin.py` `lining`.
 - Holds are kept under `<who>_body` (`rag.modelKey`), beside today's. Anything new that looks people up by `modelKey` needs that in mind (`js/bodies.js` `handsKey`).
 
+## Everybody at once
+
+- `node row.mjs <out.jpg>`: all sixteen in one picture (`docs/newbodies/all.jpg`), plain daylight; `ONLY=a,b SIDES=<folder> node row.mjs x grid 1` a sheet each: round them, sat, arms up.
+- `check.sh <who> [tests]`: the checks below on one person, what fails run again on today's body. `checkall.py` makes it a GitHub job a person, and reads how they're doing (its first lines say how).
+- `filmall.sh <who>`: the whole film, a GitHub job a person. NOT until the arms are finished.
+- On a finished body, without making it again: `under.py` (cloth drawn in under raised arms), `sew.py` (a shirt's armholes sewn up), `stripe.py` (Dylan's calf; again after every `make.py dylan`). After any of them: `BODY=1 node tools/portraits.mjs <who>`, `RS_SS=rs_newbody=1 node tools/fives/lods.mjs <who>`, `python3 tools/stamp.py`, the `newbody` test.
+- What's still wrong: `docs/newbodies/LEFT.md`.
+
 ## Checks (each with `rs_newbody=0`, then `1`; from `tests/`)
 
 `env RS_SS=rs_newbody=1 RIG_WHO=<who> node run.mjs rig.` and the same for `ANATOMY=` anatomy, `JOINTS_WHO=` joints, `WHO=` elbows, `FA_WHO=` forearm, `GRIP_WHO=` grips, `FINGER_WHO=` fingers, `HAND_WHO=` handpose, `WHO=` foodholds, `BB_WHO=` blackbody, `WHO=` idles, `FP_CHARS=` fparms, `FITS_CHARS=` fpfits. On today's bodies, before any of this: grips fails Lewis's celery, fingers five of his holds, rig his falls (3.5% of his skin torn; 1.4% on the new), anatomy Tommy's left hand.
