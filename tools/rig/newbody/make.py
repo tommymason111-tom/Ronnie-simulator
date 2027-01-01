@@ -1,0 +1,67 @@
+# A NEW BODY, INTO THE GAME: python3 tools/rig/newbody/make.py <who> <finished, dressed model.glb> <work folder outside the repo> [triangles=52000]
+# Everything from the finished model (natural body, own clothes) to assets/squad/<who>_body.glb and its line in js/bodies.js. README.md here has the whole recipe, and what to do after.
+#   1. the stand-in (tools/rig/body/inside.py, under.py, tools/studio/emotes/body.py, fist.py): joints, turns and the hands' shapes   2. thin.py/.mjs: fewer triangles where nobody'd see
+#   3. sheet.py: one picture and one relief, today's size   4. bones.py: the game's skeleton, and him arms out so that arms down he's as he was made   5. one file, today's format
+import sys, os, json, io, struct, subprocess, time, pickle, numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import load, thin, sheet, bones as BN, rig_character as RC
+from load import unit, DIG, ROOT, Glb
+SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
+def standin(src, X):
+    """inside, under, body: into X"""
+    if os.path.exists(X + '/body.json') and os.path.getmtime(X + '/body.json') > os.path.getmtime(src): return
+    r = lambda *a, cwd: subprocess.run([sys.executable, *a], cwd=cwd, check=True, capture_output=True, text=True); b, s = HERE + '/../body', ROOT + '/tools/studio/emotes'; r('inside.py', src, X + '/i.glb', cwd=b); r('under.py', X + '/i.glb', X + '/u.glb', cwd=b); r('body.py', X + '/u.glb', X, cwd=s); os.remove(X + '/i.glb'); os.remove(X + '/u.glb')
+def rig_in(g): return next(n for n in g.g['nodes'] if n.get('extras', {}).get('rig'))['extras']['rig']
+def head_same(M, old):
+    """which of his points are today's head's very own (the same place in today's picture, the same place in space but for where his head was put): and how far it was moved"""
+    from scipy.spatial import cKDTree
+    A = old.g['meshes'][0]['primitives'][0]['attributes']; P0, U0 = old.get(A['POSITION']), old.get(A['TEXCOORD_0']); q = np.flatnonzero((M['sheet'] == 0) & (M['UV'][:, 1] < .5) & (M['part'] == 0)); d, i = cKDTree(U0).query(M['UV'][q] * [1, 2]); k = d < 2e-4; D = (M['P'][q] - P0[i])[k & (M['CW'][q, M['order'].index('head')] > .95)]; sh = np.median(D, 0)
+    near = np.linalg.norm(M['P'][q] - P0[i] - sh, axis=1) < .0006; same = np.zeros(len(M['P']), bool); same[q[k & near]] = True; return same, sh
+def joints(new, old):
+    """the game's joints: today's own wherever the new body's are within 12 mm of them (so how tall he is, where his head, eyes, hips and knees are, and where he can be hit, don't change), his new arms'"""
+    J, moved = {}, []
+    for k, v in old.items():
+        if k in ('shoulder', 'elbow', 'wrist', 'knuckle', 'tip', 'sternoclavicular', 'acromion'): J[k] = new[k]; continue
+        J[k] = list(v)
+        if k in ('head', 'top', 'hip', 'knee', 'ankle', 'ball', 'neck') and np.linalg.norm(np.array(v)[1:2] - np.array(new[k])[1:2]) > .012: moved.append(f'{k} {1000 * (new[k][1] - v[1]):.0f} mm')
+    return J, moved
+def write(path, who, P, N, UV, SJ, SW, F, bones, rig, pics, q=(90, 88)):
+    out = io.BytesIO(); views, acc = [], []
+    def view(b, t=None): out.write(b'\0' * (-out.tell() % 4)); views.append(dict(buffer=0, byteOffset=out.tell(), byteLength=len(b), **({'target': t} if t else {}))); out.write(b); return len(views) - 1
+    def put(a, typ, ct, t=34962, norm=False, mm=False): acc.append(dict(bufferView=view(a.tobytes(), t), componentType=ct, count=a.size if typ == 'SCALAR' else len(a), type=typ, **({'normalized': True} if norm else {}), **({'min': a.min(0).tolist(), 'max': a.max(0).tolist()} if mm else {}))); return len(acc) - 1
+    w = np.floor(SW * 65535).astype(int); w[np.arange(len(w)), SW.argmax(1)] += 65535 - w.sum(1)
+    at = dict(POSITION=put(P.astype('<f4'), 'VEC3', 5126, mm=True), NORMAL=put(N.astype('<f4'), 'VEC3', 5126), TEXCOORD_0=put(np.round(UV * 65535).clip(0, 65535).astype('<u2'), 'VEC2', 5123, norm=True), JOINTS_0=put(SJ.astype('<u2'), 'VEC4', 5123), WEIGHTS_0=put(w.astype('<u2'), 'VEC4', 5123, norm=True)); idx = put(F.astype('<u2' if len(P) < 65536 else '<u4').ravel(), 'SCALAR', 5123 if len(P) < 65536 else 5125, 34963)
+    ib = np.tile(np.eye(4), (len(bones), 1, 1)); ib[:, 3, :3] = -np.array([b['head'] for b in bones]); ibm = put(ib.reshape(-1, 16).astype('<f4'), 'MAT4', 5126, None); im = []
+    for p, k in zip(pics, q): f = io.BytesIO(); p.save(f, 'JPEG', quality=k, subsampling=0 if k > 95 else 2, optimize=True); im.append(dict(bufferView=view(f.getvalue()), mimeType='image/jpeg'))
+    G = dict(asset=dict(version='2.0', generator='tools/rig/newbody'), scene=0, scenes=[dict(nodes=[0] + list(range(1, len(bones) + 1)))], nodes=[dict(name=who, mesh=0, skin=0, extras=dict(rig=rig))] + [dict(name=b['name'], translation=b['head']) for b in bones], meshes=[dict(name=who, primitives=[dict(attributes=at, indices=idx, material=0)])], skins=[dict(joints=list(range(1, len(bones) + 1)), inverseBindMatrices=ibm)],
+             materials=[dict(name=who, doubleSided=True, normalTexture=dict(index=1), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicFactor=0, roughnessFactor=.5))], textures=[dict(source=0, sampler=0), dict(source=1, sampler=0)], samplers=[dict(magFilter=9729, minFilter=9987)], images=im, accessors=acc, bufferViews=views, buffers=[dict(byteLength=out.tell())])
+    b = out.getvalue(); b += b'\0' * (-len(b) % 4); G['buffers'][0]['byteLength'] = len(b); j = json.dumps(G, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(b)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(b), b'BIN\0') + b); return 28 + len(j) + len(b), [v['byteLength'] for v in views[-2:]]
+def main(who, src, X, want=52000):
+    os.makedirs(X, exist_ok=True); standin(src, X); log('stand-in'); M = load.dressed(X); B = M['B']; H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
+    old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
+    # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
+    made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
+    if D.get('key') != key:
+        F = thin.thin(M, want, X, H, log); ih, il = thin.lining(M), thin.lining(dict(M, F=F)); part = np.array(M['parts'])[M['part'][F[:, 0]]]; hd = M['CW'][F][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).mean(1); y = M['P'][F][:, :, 1]; lock = (M['part'][F[:, 0]] == 0) & (M['sheet'][F[:, 0]] == 0) & (M['UV'][F][:, :, 1].max(1) < .5) & same[F].any(1)
+        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; V, _, k = sheet.layout(M, F, il, lock, dots, log=log); mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, (im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture'])))
+        log(f'drawn: {100 * pics[2]:.0f}% of the picture used'); D = dict(key=key, F=F, V=V, pics=pics[:2], lock=lock, k=k); pickle.dump(D, open(made, 'wb'))
+    F, V = D['F'], D['V'] / 2048
+    # ---- arms out, and the skeleton
+    P1, N1 = BN.spread(M, T); J, moved = joints(R1['joints'], R0['joints']); log('joints: today\'s but for his arms' + (': NOT TODAY\'S NOW, ' + ', '.join(moved) if moved else '')); drv = [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in RC.bones_for(J)]
+    hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
+    bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    for b in bones[len(drv) + len(C):]:
+        if b['kind'] == 'finger': A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]])
+        else: A[at[b['name']]] = np.eye(4)
+    for s in 'lr':
+        for k in ('fingers_', 'middle_'): A[at[k + s]] = np.linalg.inv(T['hand_' + s])
+    L = np.einsum('vk,vkij->vij', SW, A[SJ]); use = np.unique(F); Li = np.tile(np.eye(4), (len(L), 1, 1)); Li[use] = np.linalg.inv(L[use]); P = np.einsum('vij,vj->vi', Li, np.c_[M['P'], np.ones(len(L))])[:, :3]; N = unit(np.einsum('vij,vj->vi', Li[:, :3, :3], M['N'])); d = np.linalg.norm(P - P1, axis=1)[use]; log(f'arms out: {1000 * np.median(d):.1f} mm from a plain turn, {1000 * np.percentile(d, 99):.1f} at most but for one in a hundred')
+    # ---- one list: a point for each corner that's its own in the picture; his left hand's last but one, his right hand's last
+    cor = np.c_[F.ravel(), np.round(V.reshape(-1, 2) * 65535).astype(int)]; u, inv = np.unique(cor, axis=0, return_inverse=True); inv = inv.ravel(); v = u[:, 0]; own = np.isin(v, hand); left = P[v, 0] > 0; q = np.where(own, np.where(left, 1, 2), 0); o = np.argsort(q, kind='stable'); to = np.empty(len(o), int); to[o] = np.arange(len(o)); v, uv, Ft = v[o], u[o, 1:] / 65535, to[inv].reshape(-1, 3); n0, nl = int((q == 0).sum()), int((q == 1).sum()); hands = {}
+    for S, s, r in (('L', 'l', [n0, n0 + nl]), ('R', 'r', [n0 + nl, len(v)])):
+        f = B['found'][S]; h = dict(B['hands'][S], half=[at[f'{d}_j{k}_{s}'] for d in DIG for k in (1, 2, 3)], v=r); hands[S] = dict(frame=f['frame'], roles={f'{d}{k}': at[f'{d}_0{k + 1}_{s}'] for d in DIG for k in range(3)}, hand=at['hand_' + s], made=h)
+    # (triangles in the order the game's own thinner and the graphics chip like: near ones together)
+    rig = dict(v=2, who=who, key=who + '_body', own=1, tone=1, joints=J, drivers=len(drv), soft=BN.SOFT, parts=[], tpart='', bones=bones, hands=hands); size, px = write(SQ + who + '_body.glb', who, P[v], N[v], uv, SJ[v], SW[v], Ft, bones, rig, D['pics']); log(f'assets/squad/{who}_body.glb: {size / 1e6:.2f} MB (pictures {px[0] / 1e3:.0f} and {px[1] / 1e3:.0f} KB), {len(Ft)} triangles, {len(v)} points, {len(bones)} bones')
+    up = lambda a: [round(float(x), 4) for x in a]; return dict(model=f'./assets/squad/{who}_body.glb', bind=dict(sh=up(J['shoulder']), el=up(J['elbow']), ha=up(J['tip']), wr=up(J['wrist'])))
+if __name__ == '__main__':
+    print(json.dumps(main(*sys.argv[1:4], *(int(a) for a in sys.argv[4:5]))))

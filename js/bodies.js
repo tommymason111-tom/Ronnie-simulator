@@ -1,0 +1,15 @@
+// THE NEW BODIES (the owner, 1 January 2027: everybody's natural body, in their own clothes). Each is one file made by tools/rig/newbody/make.py from the finished model (its README.md has the recipe):
+// today's format and today's skeleton, so everything that reads a body reads these, with the hands' joints and shapes in the file itself (no .hands or .prep beside it).
+// Behind a switch for now: sessionStorage rs_newbody = '1' on, '0' off; off by default. Somebody without a line here is as they were.
+//   model: the file. bind: where his new arms' joints are, in place of js/squad.js's (everything else of his: height, head, eyes, hips, knees, sizes and so where he can be hit, is today's).
+//   line: js/joints.js LINES, measured on him (tools/rig/newbody/line.mjs)
+export const NEW_BODIES = {
+  lewis: { model: './assets/squad/lewis_body.glb', bind: { sh: [0.22, 1.5004, -0.022], el: [0.5, 1.5004, -0.022], ha: [0.93, 1.4729, -0.039], wr: [0.737, 1.5004, -0.022] } },
+};
+const ON = false;      // (for everyone, when the owner says)
+export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
+const whoOf = (def) => { const m = def && def.rig && /([^/]+)_rig\.glb/.exec(def.rig.model || ''); return m ? m[1] : null; };
+// a person's new body, if they have one and it's on
+export const newBody = (def) => (newBodies() && NEW_BODIES[whoOf(def)]) || null;
+// what a person's holds are kept under (js/grips.js: assets/squad/*_holds.prep): their new hands' own, beside the old ones'
+export const handsKey = (who) => (newBodies() && NEW_BODIES[who] ? who + '_body' : who);

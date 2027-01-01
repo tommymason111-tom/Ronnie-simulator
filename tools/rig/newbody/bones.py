@@ -1,0 +1,104 @@
+# THE GAME'S SKELETON ON A NEW BODY. Today's layout (tools/rig/detail.py: the 32 bones the game drives, and several hundred small ones that carry the skin: rings along every limb
+# and round the trunk, one bone a patch, soft ones on belly, chest and hems, ones that push out at a bent joint), so everything that reads a body reads this one. What's different:
+#  - who moves what is the body's own (the shares its film was made with: load.py CW), not worked out afresh from the shape
+#  - his head and neck are today's: the same bones in the same places on the same skin, so he blinks, talks and chews as he does now
+#  - his hands' skin hangs on the hand and finger bones themselves, three to a finger and one at each knuckle that turns half as far
+#  - he's stood arms straight out, as the game wants him, so that when the game brings his arms down he's EXACTLY the shape he was made in (spread)
+import numpy as np, math
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra, connected_components
+from scipy.spatial import cKDTree
+from load import unit, DIG
+SOFT = {'belly': [1.6, .25, .03], 'chest': [2.0, .3, .02], 'butt': [1.8, .3, .02], 'hem': [1.4, .25, .015], 'shorts': [2.2, .35, .007], 'sleeve': [2.4, .35, .006]}
+REACH, JOIN, UNLIKE, NEARBY, GAP = .2, .022, .10, .022, .009      # (how far along the skin a bone reaches; pieces this close are one skin; what one whole bone's difference counts as; how much of the skin round it a bone goes by; no two bones closer. metres)
+def dq(M):
+    """a move as a dual quaternion, and back"""
+    R, t = M[:3, :3], M[:3, 3]; K = np.array([[R[0, 0] - R[1, 1] - R[2, 2], 0, 0, 0], [R[0, 1] + R[1, 0], R[1, 1] - R[0, 0] - R[2, 2], 0, 0], [R[0, 2] + R[2, 0], R[1, 2] + R[2, 1], R[2, 2] - R[0, 0] - R[1, 1], 0], [R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1], R.trace()]]) / 3
+    w, v = np.linalg.eigh(K); x, y, z, s = q = v[:, -1] * np.sign(v[3, -1] or 1); return np.r_[q, .5 * np.array([t[0] * s + t[1] * z - t[2] * y, -t[0] * z + t[1] * s + t[2] * x, t[0] * y - t[1] * x + t[2] * s, -(t[0] * x + t[1] * y + t[2] * z)])]
+def undq(Q):
+    Q = Q / np.linalg.norm(Q[:, :4], axis=1, keepdims=True); x, y, z, w, a, b, c, d = Q.T; M = np.zeros((len(Q), 4, 4)); M[:, 3, 3] = 1
+    M[:, 0, 0] = 1 - 2 * (y * y + z * z); M[:, 0, 1] = 2 * (x * y - w * z); M[:, 0, 2] = 2 * (x * z + w * y); M[:, 1, 0] = 2 * (x * y + w * z); M[:, 1, 1] = 1 - 2 * (x * x + z * z); M[:, 1, 2] = 2 * (y * z - w * x); M[:, 2, 0] = 2 * (x * z - w * y); M[:, 2, 1] = 2 * (y * z + w * x); M[:, 2, 2] = 1 - 2 * (x * x + y * y)
+    M[:, 0, 3] = 2 * (-d * x + a * w - b * z + c * y); M[:, 1, 3] = 2 * (-d * y + a * z + b * w - c * x); M[:, 2, 3] = 2 * (-d * z - a * y + b * x + c * w); return M
+def blend(c, D):
+    """moves blended as the game blends them (js/rig.js syncSkin): c: bones x drivers, D: each driver's dual quaternion"""
+    k = c.argmax(1); s = np.sign((D[k][:, None, :4] * D[None, :, :4]).sum(2)); s[s == 0] = 1; return undq((c * s) @ D)
+def spread(M, T):
+    """him arms out, near enough (each point by its own bones' turns): what the bones are laid on. T: each of the body's own bones' turn, standing to arms out"""
+    A = np.array([T[k] for k in M['names']]); X = np.einsum('vk,vkij->vij', M['W'], A[M['J']]); return np.einsum('vij,vj->vi', X, np.c_[M['P'], np.ones(len(M['P']))])[:, :3], unit(np.einsum('vij,vj->vi', X[:, :3, :3], M['N']))
+def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
+    """P, N: arms out. J: the game's joints. drv: its 32 bones. old: today's rig (his head's and neck's bones come from it, `shift` from old to new). fingers: [(name, head, seg, joint?, side)]"""
+    use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = M['part']
+    key = np.c_[part, np.round(P * 1e5).astype(int)]; uq, wv = np.unique(key[use], axis=0, return_inverse=True); wv = wv.ravel(); nw = len(uq); win = np.full(len(P), -1); win[use] = wv
+    W = np.zeros((nw, 3)); np.add.at(W, wv, P[use]); cnt = np.bincount(wv)[:, None]; W /= cnt; WN = np.zeros((nw, 3)); np.add.at(WN, wv, N[use]); WN = unit(WN); CW = np.zeros((nw, ND)); np.add.at(CW, wv, M['CW'][use]); CW /= CW.sum(1, keepdims=True); WP = uq[:, 0]; main = CW.argmax(1)
+    f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, comp = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
+    pr = cKDTree(W).query_pairs(JOIN, output_type='ndarray'); pr = pr[comp[pr[:, 0]] != comp[pr[:, 1]]]; e = np.unique(np.sort(np.concatenate([e[e[:, 0] != e[:, 1]], pr]), 1), axis=0); el = np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) + 1e-7; G = coo_matrix((np.r_[el, el], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(nw, nw)).tocsr()
+    S, taken = [], []
+    def add(name, v, kind='blend', gap=GAP, **p):
+        if v is None or v < 0 or (taken and np.linalg.norm(W[taken] - W[v], axis=1).min() < gap): return
+        taken.append(int(v)); S.append(dict(name=name, v=int(v), kind=kind, p=p))
+    among = lambda nms: np.isin(main, [ix[x] for x in nms if x in ix])
+    def ring(name, a, b, ts, n, nms, up=(0, 1, 0), skip=None, tagf=None, h=None, sx=1):
+        a, b = np.array(a, float), np.array(b, float); u = unit(b - a); L = np.linalg.norm(b - a); e1 = np.array(up, float); e1 = unit(e1 - u * (e1 @ u)); e2 = np.cross(u, e1); e2 = (e2 if e2[2] > 0 else -e2) if abs(e2[2]) > .5 else -e2 if e2[0] * sx < 0 else e2; vid = np.flatnonzero(among(nms))
+        for ti, t in enumerate(ts):
+            c = a + t * (b - a); ax = (W[vid] - c) @ u; hh = h or max(.012, .35 * L / max(1, len(ts))); sel = vid[np.abs(ax) < hh]
+            if not len(sel): continue
+            r = W[sel] - c; ax = r @ u; r -= np.outer(ax, u); rl = np.linalg.norm(r, axis=1) + 1e-9
+            for k in range(n):
+                th = 2 * math.pi * k / n
+                if skip and skip(th, t): continue
+                s = (r @ (math.cos(th) * e1 + math.sin(th) * e2)) / rl + .2 * rl / rl.max() - .2 * np.abs(ax) / hh; kind, p = tagf(th, t, k) if tagf else ('blend', {}); add('%s_%02d_%02d' % (name, ti + 1, k + 1), sel[np.argmax(s)], kind, **p)
+    def nearest(p, nms): m = np.flatnonzero(among(nms)); return m[np.argmin(np.linalg.norm(W[m] - np.array(p), axis=1))]
+    # ---- his head and neck: today's bones, each on the very point of skin it's on now
+    hn = np.flatnonzero((CW[:, ix['head']] + CW[:, ix['neck']] > .02) & (WP == 0)); t = cKDTree(W[hn]); off = []
+    for b in old['bones'][old['drivers']:]:
+        if b['kind'] == 'finger' or b['name'].split('_')[0] not in ('neck', 'skull', 'ear', 'brow', 'cheek', 'chin', 'forehead', 'jaw', 'lid', 'lip', 'mouth', 'nose', 'nostril', 'temple'): continue
+        d, i = t.query(np.array(b['head']) + shift)
+        if b['name'].startswith('neck_') and d > .02: continue      # (the new neck's narrower at the shoulders: one further off than that is the shirt's)
+        off.append(d); add(b['name'], hn[i], b['kind'], gap=.0015 if b['kind'] == 'face' else .004, **b.get('p', {}))
+    log(f"his head's and neck's bones: {len(off)} of today's, {1000 * np.median(off):.2f} mm from where they were ({1000 * np.max(off):.1f} at most)")
+    # ---- the trunk (every height is Ronnie's, carried over by the joints)
+    y0, y1, zs = J['pelvis'][1] - .017, J['neck'][1] - .01, J['pelvis'][2]; TRUNK = ['hips', 'spine_01', 'spine_02', 'chest', 'clavicle_l', 'clavicle_r']
+    def trunk_tag(th, t, k):
+        y = .84 + t * .63; fz, sx = math.cos(th), math.sin(th)
+        if abs(y - .91) < .03: return 'soft', {'tag': 'hem'}
+        if fz > .35 and .94 < y < 1.22: return 'soft', {'tag': 'belly', 'breath': .004}
+        if fz > .3 and 1.22 <= y < 1.42 and abs(sx) > .25: return 'soft', {'tag': 'chest', 'breath': .003}
+        if fz < -.4 and y < .97 and abs(sx) > .15: return 'soft', {'tag': 'butt'}
+        return 'blend', {'breath': .002} if 1.22 <= y < 1.42 else {}
+    ring('trunk', [0, y0, zs], [0, y1, zs], [(y - .84) / .63 for y in (.84, .91, .98, 1.05, 1.12, 1.19, 1.26, 1.31, 1.36, 1.41, 1.47)], 14, TRUNK, up=(0, 0, 1), tagf=trunk_tag, h=.016)
+    for s, sx in (('l', 1), ('r', -1)):
+        jn = lambda k: np.array(J[k]) * [sx, 1, 1]; sh, el_, wr, hip, knee, ank, ball, toe = (jn(k) for k in ('shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'ball', 'toe')); UA, FA, TH, SH = ['upperarm_' + s, 'upperarm_twist_' + s], ['forearm_' + s, 'forearm_twist_' + s], ['thigh_' + s, 'thigh_twist_' + s], ['shin_' + s]; Z = (0, 0, 1)
+        ring('upperarm_' + s, sh, el_, [.06, .13, .2, .28, .4, .55, .68, .8, .92], 8, UA, tagf=lambda th, t, k: ('soft', {'tag': 'sleeve'}) if abs(t - .8) < .05 else ('blend', {}), sx=sx); ring('forearm_' + s, el_, wr, [.12, .28, .45, .62, .78, .91], 6, FA, sx=sx)
+        ring('thigh_' + s, hip, knee, [.05, .14, .25, .38, .55, .7, .8, .88, .95], 10, TH, up=Z, tagf=lambda th, t, k: ('soft', {'tag': 'shorts'}) if abs(t - .75) < .06 else ('blend', {}), sx=sx); ring('shin_' + s, knee, ank, [.05, .16, .32, .55, .8, .95], 6, SH, up=Z, sx=sx)
+        Q = 'L' if s == 'l' else 'R'
+        def corr(name, a, b, t, nms, joint, gains, up=(0, 1, 0), n=4): ring(name, a, b, [t], n, nms, up=up, tagf=lambda th, tt, k: ('corr', {'joint': joint, 'gain': gains[k % len(gains)]}), h=.02, sx=sx)
+        corr('shoulder_corr_' + s, sh, el_, 0., ['clavicle_' + s, 'upperarm_twist_' + s, 'chest'], ['chest', 'uArm' + Q], [0] * 8, n=8)      # (today's push these out a few millimetres as the arm comes down: this body's shoulder is the right shape already)
+        ring('deltoid_' + s, sh + [-.07 * sx, 0, 0], sh, [0., .5], 8, ['clavicle_' + s, 'upperarm_twist_' + s, 'chest', 'spine_02'], skip=lambda th, t: math.cos(th) < -.3, h=.015, sx=sx)
+        corr('elbow_corr_' + s, sh, el_, 1., UA + FA, ['uArm' + Q, 'lArm' + Q], [.002, .001, .002, .001, .002, .005, .01, .005], n=8); corr('wrist_corr_' + s, el_, wr, 1., FA + ['hand_' + s], ['lArm' + Q, 'hand_' + s], [.003])
+        corr('hip_corr_' + s, hip, knee, 0., ['hips'] + TH, ['pelvis', 'uLeg' + Q], [.002, .002, .002, .004, .006, .004, 0, 0], up=Z, n=8); corr('knee_corr_' + s, hip, knee, 1., TH + SH, ['uLeg' + Q, 'lLeg' + Q], [.01, .005, .002, 0, 0, 0, .002, .005], up=Z, n=8)
+        for i, dz in enumerate((.06, 0., -.06)):
+            for j, (dx, dy) in enumerate(((.035, -.09), (.07, -.075))): add('armpit_%02d_%02d_%s' % (i + 1, j + 1, s), nearest(sh + [dx * sx, dy, dz], ['chest', 'spine_02', 'upperarm_twist_' + s, 'upperarm_' + s, 'clavicle_' + s]))
+        ring('foot_' + s, ank, ball, [.25, .7], 6, ['foot_' + s], h=.025, sx=sx); ring('toe_' + s, ball, toe, [.5], 3, ['toe_' + s, 'foot_' + s], h=.03, sx=sx); m = np.flatnonzero(among(['foot_' + s])); r = W[m] - ank; rl = np.linalg.norm(r, axis=1) + 1e-9; add('heel_' + s, m[np.argmax((r @ unit(np.array([0, -.6, -1.]))) / rl + .05 * rl)])
+    # ---- who drives each: what the skin round it goes by
+    sv = np.array([b['v'] for b in S]); K = len(S); D0 = dijkstra(G, indices=sv, limit=3 * NEARBY, directed=False); C = np.zeros((K, ND)); carried = {b['name']: b for b in old['bones']}
+    for k, b in enumerate(S):
+        q = np.flatnonzero(np.isfinite(D0[k])); g = np.exp(-(D0[k, q] / NEARBY) ** 2); c = (g @ CW[q]) / g.sum()
+        if b['kind'] == 'face' or b['name'].split('_')[0] in ('skull', 'ear'): c = np.zeros(ND); [c.__setitem__(i, w) for i, w in carried[b['name']]['c']]      # (the head's: as they are today)
+        top = np.argsort(-c)[:4]; w = c[top]; w[w < .01] = 0; w /= w.sum(); C[k, top] = w
+    # ---- the skin: each point on its four nearest bones along the skin, one that goes another way counting as further
+    D = dijkstra(G, indices=sv, limit=REACH, directed=False)
+    for k in range(K): q = np.flatnonzero(np.isfinite(D[k])); D[k, q] += UNLIKE * np.abs(CW[q] - C[k]).sum(1)
+    hands = CW[:, [ix['hand_l'], ix['hand_r']]].sum(1); o = np.argsort(D, axis=0)[:5]; d5 = np.take_along_axis(D, o, 0); far = np.where(np.isfinite(d5[4]), d5[4], REACH + 2 * UNLIKE); w = np.clip(1 - d5[:4] / far, 0, 1) ** 2; w[~np.isfinite(d5[:4])] = 0; lost = (w.sum(0) < 1e-6) & (hands < .999)
+    if lost.any(): l = np.flatnonzero(lost); dd = np.linalg.norm(W[l][:, None] - W[sv][None], axis=2) + UNLIKE * np.abs(CW[l][:, None] - C[None]).sum(2); o[0, l] = dd.argmin(1); w[:, l] = 0; w[0, l] = 1
+    SJ, SW = (o[:4].T + ND)[win], (w / np.maximum(w.sum(0), 1e-9)).T[win]; log(f'{K} skin bones; {int(lost.sum())} points out of their reach')
+    # ---- the hands' own points: straight on the hand and the fingers
+    bones = [dict(b) for b in drv] + [dict(name=b['name'], head=W[b['v']].round(5).tolist(), parent=names[int(C[k].argmax())], kind=b['kind'], c=[[int(i), round(float(C[k, i]), 4)] for i in np.argsort(-C[k])[:4] if C[k, i] > 0], n=WN[b['v']].round(4).tolist(), **({'p': b['p']} if b['p'] else {})) for k, b in enumerate(S)]
+    bones += [dict(b, head=(np.array(b['head']) + shift).round(5).tolist()) for b in old['bones'] if b['name'].startswith('tongue')]
+    for n, h, seg, joint, s in fingers: bones.append(dict(name=n, head=[round(float(x), 5) for x in h], parent='hand_' + s, kind='finger', c=[[ix['hand_' + s], 1.]], n=[0, 1, 0], p=dict(seg=seg, mid=n.startswith('middle'), side=s, **({'joint': 1} if joint else {}))))
+    at = {b['name']: i for i, b in enumerate(bones)}; own = np.array([at.get(k, at['hand_' + k[-1]]) if k.split('_')[0] in DIG + ('hand',) and k[-2:] in ('_l', '_r') else -1 for k in M['names']]); h = np.flatnonzero((own[M['J']] * (M['W'] > 0) >= 0).all(1) & (M['CW'][:, [ix['hand_l'], ix['hand_r']]].sum(1) > .999)); SJ[h], SW[h] = np.maximum(own[M['J'][h]], 0), M['W'][h]; log(f'{len(np.intersect1d(h, use))} points straight on the hands\' bones, {len(bones)} bones in all')
+    return bones, SJ, SW, C, h
+def shaped(M, SJ, SW, C, T, drv, nb):
+    """the shape arms out that comes back to exactly the one he was made in when the game's bones put his arms where they were: P, N"""
+    back = np.array([dq(np.linalg.inv(T.get(b['name'], np.eye(4)))) for b in drv]); ND = len(drv); A = np.tile(np.eye(4), (nb, 1, 1)); A[:ND] = undq(back); A[ND:ND + len(C)] = blend(C, back)
+    for i in range(ND + len(C), nb): A[i] = np.nan
+    return A

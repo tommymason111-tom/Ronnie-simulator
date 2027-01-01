@@ -1,0 +1,82 @@
+# ONE PICTURE FOR THE WHOLE OF HIM, AND ONE OF HIS RELIEF, the size today's are (2048 a side): his head's pieces dot for dot as they are in today's picture, everything else laid
+# out again round them as sharp as there's room for, and everything the thinned skin lost (folds, seams, creases) put in the relief.
+# In the game the relief is read straight off (x and y as they are: ragdoll.js loadModel), so it's written that way, whatever way up the one it came from is.
+import numpy as np, io
+from PIL import Image
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.ndimage import distance_transform_edt
+import raster, load
+lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
+def pieces(M, F, inside):
+    """the pieces of the picture each triangle is in (a lining with what it lines: they share their place)"""
+    k = np.unique(np.c_[M['sheet'], np.round(M['UV'] * 65536).astype(int), np.round(M['P'] * 2e4).astype(int)], axis=0, return_inverse=True)[1].ravel(); n = k.max() + 1; f = k[F]; c = connected_components(coo_matrix((np.ones(2 * len(f)), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(n, n)), directed=False)[1][f[:, 0]]
+    c = np.unique(c, return_inverse=True)[1]; nc = c.max() + 1; join = []
+    for s, (im, _, _) in enumerate(M['sheets']):
+        w, h = im.size; q = np.flatnonzero(M['sheet'][F[:, 0]] == s); o = np.r_[q[inside[q]], q[~inside[q]]]; I = raster.ids(M['UV'][F[o]] * [w, h], w, h); m = np.floor((M['UV'][F[q]] * [w, h]).mean(1)).astype(int).clip(0, [w - 1, h - 1]); i = I[m[:, 1], m[:, 0]]; b = np.where(i >= 0, o[i], q); dif = c[q] != c[b]; join.append(np.c_[c[q][dif], c[b][dif]])
+    j = np.concatenate(join); u, k = np.unique(j, axis=0, return_counts=True) if len(j) else (j, np.zeros(0, int)); size = np.bincount(c); ok = k >= .25 * size[u[:, 0]] if len(u) else np.zeros(0, bool); u = u[ok]
+    return connected_components(coo_matrix((np.ones(len(u)), (u[:, 0], u[:, 1])), shape=(nc, nc)), directed=False)[1][c] if len(u) else c
+def gradients(P, U, F):
+    """which way, and how fast, each triangle's picture place goes along the skin: (d u / d metre, d v / d metre) as vectors, and the triangle's own facing"""
+    e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; n = np.cross(e1, e2); A = np.maximum((n ** 2).sum(1, keepdims=True), 1e-24); a, b = U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]; g1, g2 = np.cross(e2, n) / A, np.cross(n, e1) / A; return g1 * a[:, :1] + g2 * b[:, :1], g1 * a[:, 1:] + g2 * b[:, 1:], n / np.sqrt(A)
+def frame(gu, gv, N):
+    """three.js's own frame for a relief (getTangentFrame): both directions in the skin's plane, the longer one a metre long"""
+    gu = gu - (gu * N).sum(-1, keepdims=True) * N; gv = gv - (gv * N).sum(-1, keepdims=True) * N; s = 1 / np.sqrt(np.maximum(np.maximum((gu ** 2).sum(-1, keepdims=True), (gv ** 2).sum(-1, keepdims=True)), 1e-20)); return gu * s, gv * s
+def pack(boxes, size, cell=4, room=None):
+    """pieces (each a list of triangles in dots) put on a square, biggest first, each at whichever of four turns leaves it lowest: where every piece goes, or None if they don't all fit. On squares of `cell` dots"""
+    import cv2; from scipy.fft import rfft2, irfft2
+    n = size // cell; m = n * 2; full = np.ones((n, n), np.float32); full[:] = 0; out = [None] * len(boxes); fr = None
+    def mask(U):      # (every square it touches, and the gap)
+        w, h = (np.ceil(U.max((0, 1)) / cell).astype(int) + 1); q = np.zeros((h, w), np.uint8); cv2.fillPoly(q, [np.round(t / cell * 256 - 128).astype(np.int32) for t in U[:0]], 1)
+        for t in np.round((U / cell - .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)
+        q = np.pad(q, 1); return cv2.dilate(q, np.ones((3, 3), np.uint8))
+    R4 = [np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) for a in np.arange(4) * np.pi / 2]; big = [np.prod(np.ptp(b.reshape(-1, 2), axis=0)) for b in boxes]
+    for i in np.argsort(-np.array(big)):
+        best = None; occ = rfft2(full, (m, m)) if fr is None else fr
+        for q, R in enumerate(R4):
+            U = boxes[i] @ R.T; lo = np.floor(U.min((0, 1)) / cell) * cell; k = mask(U - lo); h, w = k.shape
+            if h > n or w > n: continue
+            hit = irfft2(occ * np.conj(rfft2(k.astype(np.float32), (m, m))), (m, m))[:n - h + 1, :n - w + 1]; free = hit < .5
+            if not free.any(): continue
+            row = np.flatnonzero(free.any(1)); y = row[0]; x = int(free[y].argmax()); c = (y + h, x + w, q, x, y, k, lo, R)
+            if best is None or c[:3] < best[:3]: best = c
+        if best is None: return None
+        _, _, q, x, y, k, lo, R = best; full[y:y + k.shape[0], x:x + k.shape[1]] = np.maximum(full[y:y + k.shape[0], x:x + k.shape[1]], k); fr = None; out[i] = (q, R, np.array([x + 1, y + 1]) * cell - lo)
+    return out
+def layout(M, F, inside, lock, want, size=2048, log=print):
+    """where every triangle's corners go on the new picture (dots). lock: triangles whose picture stays dot for dot (today's picture's dots); want: how many dots a metre, a triangle (they all give or take alike till it fits)"""
+    c = pieces(M, F, inside); wh = np.array([x[0].size for x in M['sheets']], float)[M['sheet'][F[:, 0]]]; U = M['UV'][F] * wh[:, None]; nc = c.max() + 1; P = M['P']; gu, gv, _ = gradients(P, U, F); a = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) / 2 + 1e-12; A = np.bincount(c, a)
+    lk = np.bincount(c, a * lock) / A > .5; mu, mv = (np.sqrt(np.bincount(c, a * (g ** 2).sum(1)) / A) for g in (gu, gv)); wn = np.bincount(c, a * want) / A; base = np.stack([wn / np.maximum(mu, 1), wn / np.maximum(mv, 1)], 1); base[lk] = [.5, 1.]      # (the head's sheet is today's, twice as wide)
+    mn0 = np.full((nc, 2), 1e9); np.minimum.at(mn0, c, U.min(1)); lo, hi, best = .4, 1.6, None; at = [np.flatnonzero(c == i) for i in range(nc)]
+    for it in range(7):
+        k = (lo + hi) / 2; sc = base * np.where(lk, 1, k)[:, None]; r = pack([(U[q] - mn0[i]) * sc[i] for i, q in enumerate(at)], size)
+        if r: lo = k; best = (k, sc, r)
+        else: hi = k
+    k, sc, r = best; V = np.zeros_like(U)
+    for i, q in enumerate(at):
+        _, R, t = r[i]
+        if lk[i]: z = R @ (-mn0[i] * sc[i]) + t; t = t + np.round(z) - z      # (dot on dot: nothing's blurred)
+        V[q] = ((U[q] - mn0[i]) * sc[i]) @ R.T + t
+    log(f'picture: {nc} pieces ({int(lk.sum())} of them his head\'s, dot for dot), everything else at {k:.2f} of what was asked'); return V, c, k
+def bake(M, F, Fh, hi_inside, lo_inside, V, lock, today, size=2048):
+    """the two pictures. Fh: the skin before it was thinned. today: today's two pictures (the head's are read from them)"""
+    P, N = M['P'], M['N']; o = np.r_[np.flatnonzero(lo_inside), np.flatnonzero(~lo_inside)]; I = raster.ids(V[o], size, size); y, x = np.nonzero(I >= 0); t = o[I[y, x]]; a, b = raster.bary(V[t], x[:, None] + .5, y[:, None] + .5); b3 = np.c_[1 - a - b, a, b]; col = np.zeros((len(t), 3)); nw = np.zeros((len(t), 3))
+    nl = load.unit((N[F[t]] * b3[..., None]).sum(1)); uv = (M['UV'][F[t]] * b3[..., None]).sum(1); sh = M['sheet'][F[t, 0]]
+    for s, (im, rel, k) in enumerate(M['sheets']):
+        w, h = im.size; q = np.flatnonzero(Fh_sheet(M, Fh) == s); o2 = np.r_[q[hi_inside[q]], q[~hi_inside[q]]]; I2 = raster.ids(M['UV'][Fh[o2]] * [w, h], w, h); gone = distance_transform_edt(I2 < 0, return_distances=False, return_indices=True); I2 = I2[gone[0], gone[1]]; del gone
+        m = np.flatnonzero(sh == s); X = uv[m] * [w, h]; T = o2[I2[np.clip(X[:, 1], 0, h - 1).astype(int), np.clip(X[:, 0], 0, w - 1).astype(int)]]; a, b = raster.bary(M['UV'][Fh[T]] * [w, h], X[:, :1], X[:, 1:]); bb = np.clip(np.c_[1 - a - b, a, b], 0, 1); bb /= bb.sum(1, keepdims=True)
+        A = np.asarray(im, np.float32) / 255; c = lin(sample(A, X)); cc = (M['C'][Fh[T]] * bb[..., None]).sum(1); col[m] = c * cc; n = load.unit((N[Fh[T]] * bb[..., None]).sum(1))
+        if rel is not None:
+            r = sample(np.asarray(rel, np.float32) / 255, X) * 2 - 1; gu, gv, _ = gradients(P, M['UV'][Fh[T]] * [w, h], Fh[T]); tu, tv = frame(gu, gv, n); n = load.unit(r[:, :1] * k * tu - r[:, 1:2] * k * tv + np.maximum(r[:, 2:], .05) * n)      # (the other way up from the game's: the model as its film has it)
+        nw[m] = n
+    # his head: today's own two pictures, as they are
+    hd = lock[t]; im0, rel0 = today; m = np.flatnonzero(hd); X = uv[m] * [2048, 4096]; col[m] = lin(sample(np.asarray(im0, np.float32) / 255, X)) * np.minimum(1, (M['C'][F[t[m]]] * b3[m][..., None]).sum(1)); r = sample(np.asarray(rel0, np.float32) / 255, X) * 2 - 1; gu, gv, _ = gradients(P, M['UV'][F[t[m]]] * [2048, 4096], F[t[m]]); tu, tv = frame(gu, gv, nl[m]); nw[m] = load.unit(r[:, :1] * tu + r[:, 1:2] * tv + np.maximum(r[:, 2:], .05) * nl[m])
+    # into the new picture's own directions: n = x tu + y tv + z N
+    gu, gv, _ = gradients(P, V[t], F[t]); tu, tv = frame(gu, gv, nl); flip = (nw * nl).sum(1) < .05; nw[flip] = nl[flip]; G = np.stack([tu, tv, nl], 2); sol = np.linalg.solve(G + np.eye(3) * 1e-9, nw[..., None])[..., 0]; sol[:, 2] = np.maximum(sol[:, 2], .08); sol = load.unit(sol)
+    B = np.zeros((size, size, 3)); R = np.zeros((size, size, 3)); R[...] = [0, 0, 1]; B[y, x] = srgb(np.clip(col, 0, 1)); R[y, x] = sol; gone, near = distance_transform_edt(I < 0, return_indices=True); far = gone > 0; B[far] = B[near[0][far], near[1][far]]; R[far] = np.where((gone[far] < 12)[:, None], R[near[0][far], near[1][far]], [0, 0, 1])
+    return Image.fromarray((B * 255 + .5).clip(0, 255).astype(np.uint8)), Image.fromarray(((R * .5 + .5) * 255 + .5).clip(0, 255).astype(np.uint8)), (I >= 0).mean(), int(flip.sum())
+def Fh_sheet(M, F): return M['sheet'][F[:, 0]]
+def sample(A, X):
+    """a picture at places between its dots"""
+    h, w = A.shape[:2]; x, y = X[:, 0] - .5, X[:, 1] - .5; x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = (x - x0)[:, None], (y - y0)[:, None]; g = lambda i, j: A[np.clip(j, 0, h - 1), np.clip(i, 0, w - 1)]; return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy
