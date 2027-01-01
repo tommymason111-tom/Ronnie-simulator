@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { person } from './person.js';
 import { drawn } from './cast.js';      // (whoever's close and has a proper body: js/fives/real.js draws them, and the plain one's put away)
-const { sin, cos, PI, min, max, exp, abs } = Math, NEAR = 24, FULL = 11, AWAY = 150;      // (the most drawn in full at once, and how far off they stop: metres, through an ordinary lens)
+const { sin, cos, PI, min, max, exp, abs } = Math, NEAR = 8, FULL = 11, AWAY = 150;      // (the most drawn in full at once, and how far off they stop: metres, through an ordinary lens. Only till the real ones are in, js/fives/real.js: those take whoever is nearest)
 // Who's who's worked out once, as they come (LOOKS): what they've got on, its colour, their head, their scarf, never the same as whoever's next to them.
 // Three bodies: person.js's near one for the few dozen nearest in the picture (a draw of their own: `near`), its plainer one behind them, and the strips below far off
 // parts as person.js's

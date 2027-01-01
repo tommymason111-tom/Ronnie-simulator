@@ -14,8 +14,9 @@ const { min, floor, abs, sin, pow } = Math, fr = (x) => x - floor(x);
 // drawn.can: asked first, (who, W, where, how far off, camera): will it be one of those? `more` at the end of `by`: { t: seconds, ball, kits: both sides' colours }
 // Now: js/fives/real.js, with the people js/fives/folk.js has. A new one's a line here
 // drawn.crowd(stands, from where, zoom, the camera's numbers, camera): the same for the crowd that only stands there (stands.js). true: somebody's changed over. drawn.cheer: a goal, a near thing
-export const drawn = { by: null, can: null, crowd: null, cheer: null };
-export const BODIES = [{ name: 'gaz', sex: 'm', age: [17, 90], jobs: ['fan'] }, { name: 'deb', sex: 'f', age: [17, 90], jobs: ['fan'] }];
+export const drawn = { by: null, can: null, crowd: null, cheer: null, hand: null };      // (drawn.hand(where, who, v): a real one's hand, for a lead. Left as it is if they aren't)
+const ALL = ['fan', 'cafe', 'steward', 'manager', 'sub', 'skater', 'learner'];
+export const BODIES = [{ name: 'gaz', sex: 'm', age: [15, 90], jobs: ALL }, { name: 'deb', sex: 'f', age: [15, 90], jobs: ALL }];
 
 // ---------------------------------------------------------------- the movements, by name. [kind, what it is]   kind: loop (goes round), once (from start to end, then back to whatever they were stood in)
 // THE WHOLE BODY (mv)
@@ -49,7 +50,7 @@ export function cast(W) {
   for (const q of L) { const p = W.P[q.n]; let best = 1e9; BODIES.forEach((b, i) => { if (b.sex !== q.sex && !q.kid || q.age < b.age[0] || q.age > b.age[1] || !(b.jobs || ['fan']).includes(q.job)) return; let s = fr(q.id * 53.1 + i * 0.37) * 0.5; for (const o of L) if (o.n < q.n && o.body === i) s += 0.2 + 12 / (1 + Math.hypot(W.P[o.n].x0 - p.x0, W.P[o.n].z0 - p.z0)); if (s < best) { best = s; q.body = i; } }); }
   return L;
 }
-export const wears = (q, mv, arms) => { const b = BODIES[q.body]; return !!b && mv !== 'own' && (!b.moves || b.moves.includes(mv) && (!arms || b.moves.includes(arms))); };
+export const wears = (q, mv, arms) => { const b = BODIES[q.body]; return !!b && (mv !== 'own' || !b.moves) && (!b.moves || b.moves.includes(mv) && (!arms || b.moves.includes(arms))); };
 
 // ---------------------------------------------------------------- what they're at. The scripts say where a hand goes by name (outplay.js H): that name's the movement
 const NAME = new Map(Object.entries(H).map(([k, v]) => [v, k])), REST = { hang: 1, pocket: 1, belly: 1, lap: 1, knee: 1, rail: 1, carry: 1, sitcarry: 1, bag: 1, hip: 1, fold: 1, lead: 1, counter: 1 }, SAYS = { mouth: 'drink', sitmouth: 'drink', ear: 'call', wave0: 'wave', wave1: 'wave', up: 'arms up', talk: 'talk', sittalk: 'talk', open: 'talk', head: 'hands on head', mate: 'shoulder', come: 'beckon', take: 'reach', shelf: 'reach', lid: 'reach', in: 'reach', back: 'rub', carry: 'carry', sitcarry: 'carry', belly: 'carry', lead: 'lead', fold: 'fold', hip: 'hips', pocket: 'pocket' };
