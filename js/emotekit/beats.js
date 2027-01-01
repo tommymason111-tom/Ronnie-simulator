@@ -7,11 +7,13 @@
 //                       add: more of the same for this picture ({ x, y, z, hf, hy, hs, cf, cy, cs, nf, ny, ns }: a sway, a bounce), foot(feet, G): the feet changed before they're planted
 //   arm(em, G, S, A, more)     A: a [t, forward, out, elbow, in across] (act.js armAt, turned with his chest); b [t, out, up, ahead] which way the back of the hand faces; h [t, shape]
 //   swing(em, G, S, k, fwd, bend, out, toes)  a leg off the floor by its own angles, from inside body's `foot`; on / onHead: a spot on his chest or head, in the world
+//   touch(em, G, S, at, k, hint, along, back)  a hand put on something, turned the way it lies there; done(em, G, more)  what the emote returns: always its last line
 //   near(em, G, x, y, z, out)  a world point in front of him that goes with his weight and his chest's turn (what a hand's reaching for, a prop held)
 import * as THREE from 'three';
 import { stood, plant } from './moves.js';
 import { DEG, spring, ramp, feet, still, step, turnBy, shape, REST, put3 } from './act.js';
 import * as K from './common.js';
+import * as KC from './kitc.js';
 import { floorAt } from './space.js';
 
 const { sin, cos, max, min } = Math, Y = new THREE.Vector3(0, 1, 0), clamp = (x, a = 0, b = 1) => max(a, min(b, x)), HANG = [[0, 3, 8, 12, 0.1]], OUT = [[0, 1, 0, 0.12]], OPEN = [[0, REST]], NONE = [[0, 0, 0, 0]], NO = {};
@@ -41,8 +43,23 @@ export function body(em, t, B, add = NO, foot = null) {
   _p.set(0, 0, 1).applyQuaternion(P.pelvis); const py = -Math.atan2(_p.x, _p.z), pa = r.parts.pelvis.def.a;
   for (const [S, sx] of [['L', 1], ['R', -1]]) { const f = F[S]; if (f.knee) continue; const L = s.G.leg[S], a = (f.yaw == null ? s[S].yaw : f.yaw) * 0.6 + py * 0.4 - sx * 0.05, ux = -sin(a), uz = cos(a); _p.copy(L.hip).sub(pa).applyQuaternion(P.pelvis).add(pa);
     const dx = s[S].x + f.x - _p.x - s.sway - F.sway, dy = L.sole + L.foot.A0 + f.up - _p.y - s.bob - F.bob, dz = s[S].z + f.z - _p.z - s.shift - F.shift, n = f.kp || (f.kp = new THREE.Vector3()), l = Math.hypot(dx, dy, dz) || 1, q = max(0.05, -dy / l); f.knee = n.set(ux * q, (dx * ux + dz * uz) / l, uz * q); }
-  G.bob = plant(em, s, F); return G;
+  G.bob = plant(em, s, F); G.sway = r.swayX; if (r.legIK && !em.warm) r.swayX /= 1.25;      // (moves.js hands the walking a quarter more, which it takes back before he's drawn: what's reached for from here on is reached from where he will be. done() puts it back)
+  return G;
 }
+// what an emote hands back: always end with this (its hands, his hips' drop, and anything of its own)
+export function done(em, G, o) { if (!em.warm) em.c.rag.swayX = G.sway; const O = G.out || (G.out = {}); O.hand = G.hand; O.along = G.along; O.back = G.back; O.bob = G.bob; return o ? Object.assign(O, o) : O; }
+// a hand put on something of his own or in the world: the middle of his palm at `at`, k of the way there from where his arm had it, the elbow going towards hint (out, down, ahead), his
+// fingers along (x out, y, z) and the back of the hand to (x out, y, z), in his own frame. (It goes there in a line, elbow and all: turning each half of the arm part way flipped it over)
+const _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _t3 = new THREE.Vector3(), _t4 = new THREE.Vector3(), _t5 = new THREE.Vector3(), _tq = new THREE.Quaternion();
+export function touch(em, G, S, at, k, hint, al, bk, lift = 0.022) {
+  if (k <= 0 || em.warm) return; const r = em.c.rag, L = r.parts['lArm' + S].def, sx = S === 'L' ? 1 : -1, h = ramp(k, 0.2, 0.85), hl = r.handLen || 0.165 * em.kH, W = _t1, wr = _t2, pole = _t3;
+  mix(G.along[S], sx * al[0], al[1], al[2], h); mix(G.back[S], sx * bk[0], bk[1], bk[2], h);
+  KC.handQ(_t4.set(...G.along[S]).applyAxisAngle(Y, r.yaw), _t5.set(...G.back[S]).applyAxisAngle(Y, r.yaw), _tq); W.set(0, -lift * em.kH, -0.46 * hl).applyQuaternion(_tq).negate().add(at);
+  KC.fk(em, 'lArm' + S, _t4.copy(L.b).sub(L.a).setLength(L.a.distanceTo(L.b) - hl).add(L.a), 0, G.bob, wr); KC.fk(em, 'lArm' + S, L.a, 0, G.bob, pole); KC.fk(em, 'uArm' + S, r.parts['uArm' + S].def.a, 0, G.bob, _t4);
+  pole.sub(_t5.copy(wr).add(_t4).multiplyScalar(0.5)); if (pole.lengthSq() > 1e-5) pole.normalize(); else pole.set(0, -1, 0); _t5.set(sx * hint[0], -hint[1], hint[2] || 0).normalize().applyAxisAngle(Y, r.yaw); pole.lerp(_t5, k);
+  KC.armTo(em, S, wr.lerp(W, k), pole, 0, G.bob);
+}
+const mix = (a, x, y, z, k) => { const l = Math.hypot(a[0], a[1], a[2]) || 1, m = Math.hypot(x, y, z) || 1; a[0] += (x / m - a[0] / l) * k + a[0] / l - a[0]; a[1] += (y / m - a[1] / l) * k + a[1] / l - a[1]; a[2] += (z / m - a[2] / l) * k + a[2] / l - a[2]; };
 // ---- an arm (act.js armAt, turned round with his chest): the elbow a little behind the shoulder, the hand trailing after the forearm
 function dirs(S, f, o, e, inn, yaw) { const sx = S === 'L' ? 1 : -1; f *= DEG; o *= DEG; e = max(4, e) * DEG; _u.set(sx * sin(o), -cos(o) * cos(f), cos(o) * sin(f)); _p.set(-sx * inn, 0.25, 1); _p.addScaledVector(_u, -_p.dot(_u)).normalize(); _l.copy(_u).multiplyScalar(cos(e)).addScaledVector(_p, sin(e)); if (yaw) { _u.applyAxisAngle(Y, yaw); _l.applyAxisAngle(Y, yaw); } return _l; }
 export function arm(em, G, S, A = NO, more = NO) {

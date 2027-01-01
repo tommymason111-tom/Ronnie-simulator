@@ -132,7 +132,7 @@ export function ynwa(em, t) {
   KC.late(em, () => { if (!sc.parent) return; const gR = fist(em, 'R', _v3), gL = fist(em, 'L', _v4);
     layScarf(sc, kH, gR, gL, D(yaw + G.yaw, 0, 0, 1), D(yaw + G.yaw, 1, 0, 0), 2.2 * (sw(0.28) - sw(0.05)) + 0.9 * sw(0.2), t); });
   em.at(t, 0.8, 'a', () => em.say('SCARVES UP, KOP!')); em.at(t, 2.8, 'b', () => em.say("YOU'LL NEVER WALK ALONE!", null, 'cheer'));
-  return { hand: { L: KC.CURL.rod, R: KC.CURL.rod }, along: H.along, back: H.back, bob: G.bob };
+  return B.done(em, G, { hand: { L: KC.CURL.rod, R: KC.CURL.rod }, along: H.along, back: H.back });
 }
 
 // ======================================================================= MY ROUND
@@ -214,7 +214,7 @@ export function round(em, t) {
   em.at(t, 1.0, 'c', () => em.say('SLÁINTE!', null, 'clink'));
   for (const [k, w] of [['g1', 1.78], ['g2', 2.06], ['g3', 2.34]]) em.at(t, w, k, () => em.say('', null, 'gulp'));
   em.at(t, 2.68, 'h', () => em.say('AAAH.', null, 'ahh')); em.at(t, 3.05, 'b', () => em.say('MY ROUND, LADS!'));
-  return { hand: { L: GLASS_HAND, R: GLASS_HAND }, along: H.along, back: H.back, bob: G.bob };
+  return B.done(em, G, { hand: { L: GLASS_HAND, R: GLASS_HAND }, along: H.along, back: H.back });
 }
 
 // ======================================================================= IRISH JIG
@@ -253,7 +253,7 @@ export function jig(em, t) {
   K.face(em, { brow: 0.4 + 0.3 * fly(t, LEAP[0], LEAP[1]), smile: 0.6, jaw: t > 0.4 && t < 0.9 ? 0.6 : t > 4.72 && t < 5.1 ? 0.75 : 0.12 + 0.25 * fly(t, LEAP[0], LEAP[1]), blink: 0.5 * bump(t, 3.36, 3.4, 3.44, 3.5) });
   JLAND.forEach((w, i) => em.at(t, w, 'l' + i, () => em.say('', null, 'thud')));      // (a thud on every landing)
   em.at(t, 0.4, 'a', () => em.say(' DIDDLY-AYE!')); em.at(t, 4.74, 'b', () => em.say('UP THE REDS!'));
-  return { hand: G.hand, along: G.along, back: G.back, bob: G.bob };
+  return B.done(em, G);
 }
 
 // ======================================================================= THE SLIP
@@ -362,7 +362,7 @@ const SL = { go: [[0, 0, 0, 0], [0.02, 0.05, -0.05, 0], [0.24, -0.05, -0.03, 0.0
   L: [[0.08, 0.28, 0.06, 0.02, 0.04], [2.56, 2.8, -0.14, 0.1, 0.09, -74], [3.72, 3.96, 0.08, -0.12, 0.06, 74]] };
 const SLARM = { L: { a: [[0, 3, 8, 12, 0.1], [0.03, 24, 30, 44, 0.1], [0.3, 12, 36, 34, 0], [0.62, 18, 40, 40, 0], [0.86, 60, 60, 40, 0, 18], [0.96, 150, 40, 30, 0, 14], [1.1, -40, 30, 20, 0, 18], [2.6, 10, 18, 60, 0.1], [2.84, 20, 14, 80, 0.1], [3.04, 78, 10, 22, 0, 13], [3.36, 90, 40, 60, 0], [4.1, 24, 14, 50, 0.1], [4.24, 30, 16, 26, 0.1], [4.86, 6, 10, 24, 0.1], [5.2, 3, 8, 12, 0.1]], b: [[0, 1, 0, 0.12], [0.1, 0.4, 0.9, 0.1], [0.9, 0.6, 0.2, 0.6], [2.6, 1, 0.1, 0.1], [3.04, 0.6, 0.8, 0], [4.1, 0.6, 0.5, 0.6], [4.86, 1, 0, 0.12]], h: [[0, REST], [0.05, SPLAY], [2.62, REST], [3.04, SPLAY], [3.62, SCOOP], [4.24, SPLAY], [4.9, REST]] },
   R: { a: [[0, 3, 8, 12, 0.1], [0.06, 20, 34, 40, 0.1], [0.36, 10, 32, 30, 0], [0.6, 8, 44, 34, 0], [0.86, 20, 90, 20, 0, 18], [0.98, 110, 70, 40, 0, 14], [1.1, -40, 30, 20, 0, 18], [1.52, 64, 44, 24, 0, 14], [1.86, 72, 52, 60, 0, 13], [2.04, 70, 48, 12, 0, 15], [2.28, -20, 20, 20, 0], [2.6, -10, 16, 60, 0.1], [2.84, 30, 14, 90, 0.1], [3.34, 90, 40, 60, 0], [4.14, 24, 14, 50, 0.1], [4.28, 30, 16, 26, 0.1], [4.88, 6, 10, 24, 0.1], [5.2, 3, 8, 12, 0.1]], b: [[0, 1, 0, 0.12], [0.1, 0.4, 0.9, 0.1], [0.9, 0.6, 0.2, 0.6], [1.52, 0.3, 0.9, 0], [2.6, 1, 0.1, 0.1], [4.1, 0.6, 0.5, 0.6], [4.86, 1, 0, 0.12]], h: [[0, REST], [0.08, SPLAY], [1.86, SCOOP], [2.04, SPLAY], [2.62, REST], [3.56, SCOOP], [4.28, SPLAY], [4.92, REST]] } }, SLA = {};
-const mix3 = (a, x, y, z, k) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; a[0] = lerp(a[0] / l, x, k); a[1] = lerp(a[1] / l, y, k); a[2] = lerp(a[2] / l, z, k); return a; };
+const FULL = { full: true }, mix3 = (a, x, y, z, k) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; a[0] = lerp(a[0] / l, x, k); a[1] = lerp(a[1] / l, y, k); a[2] = lerp(a[2] / l, z, k); return a; };
 export function slip(em, t, kitRag) {
   const r = em.c.rag, Pz = r.pose, kH = em.kH, fy = floorAt(r.root.x, r.root.z), yaw = r.yaw, st = plan(em, 'slip', slipPlan);
 
@@ -421,5 +421,5 @@ export function slip(em, t, kitRag) {
   em.at(t, 1.5, 'd', () => em.say(' GERRARD HAS SLIPPED!', null, 'whistle')); em.at(t, 2.2, 'e', () => em.say(' ...AND DEMBA BA IS IN HERE!'));
   if (st.ba) em.at(t, 3.1, 'k', () => em.say('', null, 'kick'));
   em.at(t, 3.4, 'f', () => em.say(st.goal ? ' ...AND HE SCORES. 0-1.' : ' ...AND HE\'S GONE. 0-1.', null, 'sadviolin'));
-  return { hand: G.hand, along: G.along, back: G.back, bob: G.bob, full: true };
+  return B.done(em, G, FULL);
 }
