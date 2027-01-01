@@ -2,7 +2,7 @@
 
 **They're used now:** `js/fives/doing.js` puts these on `js/fives/folk.js`'s people (see `docs/kickabout/people.md`, WALKING, SITTING AND THE REST).
 
-`js/levels/acts.js` (no three.js in it). 53 movements, each a few keyed poses with holds between, and the sums that turn a pose into every bone's turn. Made by hand: nobody's recordings. Nothing in the game uses them yet: they're waiting for the bodies.
+`js/levels/acts.js` (no three.js in it). 55 movements, each a few keyed poses with holds between, and the sums that turn a pose into every bone's turn. Made by hand: nobody's recordings. Nothing in the game uses them yet: they're waiting for the bodies.
 
 **Putting them on a body**
 1. Where its joints are: a copy of `BODY` with your own numbers (metres, stood up straight, arms straight down, feet ahead; x to their left, y up, z ahead). `fore`, `hand`, `shin`, `foot` are lengths, `palm` is the wrist to the middle of the palm.

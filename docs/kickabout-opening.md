@@ -95,7 +95,7 @@ The ground's changed to the Astro at Waterside Farm (`docs/kickabout/astro.md`, 
 ## From the sports centre's doors (1 January 2027, the newest): what it is now
 **The one to show: `docs/kickabout-opening/astro-entrance-upright.mp4`**: 44 s (the last second is the match), upright, golden hour, silent. Not live.
 - **The owner:** start from Waterside's entrance and go slower, so everything's seen. And where the entrance is: "on the front of the building facing the road near the train track on the far right of the front", none on the left (the car park's side).
-- **The way in** (`js/fives/flight.js`, 33.9 s, one move, no cut): the sports centre's doors, round past the trees to the WATERSIDE FARM sign as a red car turns in, along the centre's white side, down the car park, the cafe and its queue, the huts, the skatepark, over the walkway and its fence at halfway, down to the two passing. Then the six cuts as they were.
+- **The way in** (`js/fives/flight.js`, 34.3 s, one move, no cut): the sports centre's doors, round past the trees to the WATERSIDE FARM sign as a red car turns in, along the centre's white side, down the car park, the cafe and its queue, the huts, the skatepark, over the walkway and its fence at halfway, down to the two passing. Then the six cuts as they were.
 - **How fast:** never over 9.8 m/s, 5 to 6 at each place, never turning over 29 degrees a second; each place in the middle third for 1.5 s or more, and nothing solid within a metre of it (`tests/flight.test.mjs` holds all of it; `NEAR=1` lists what it comes close to). 22 to 25 s was hoped for: it's about 250 m, and at that speed it can't be less than about 30.
 - **Which one you get:** the whole of it for the first match since the game was opened; AGAIN gets the short one (from the skatepark on, same speed). In a room everybody gets the same one and the match waits for the last. SKIP's there from the first moment.
 - **The doors moved** (`tools/cage/wayin.mjs` `front()`: `E` is the front's end wall, `D` the doors along it; `tools/cage/place.mjs`: the far version, and a lamp post by them; `js/levels/arrive.js` `FRONT`, `ROAD`, `DOOR`: the people there, a place of their own in time, `cues.doors`). The car park's side has windows where the false doors were. `WAY` in `tools/cage/outside.mjs` follows the camera.
@@ -187,3 +187,15 @@ Looked at, good, not added: 14_20 25 to 30 and 13_29 16 to 21.5 (hand to the oth
 ### For the others
 - LOOK: `js/fives/index.js` match camera sees 1300 m now, not 160 (the far trees and hills were cut off).
 - Nothing loads any more: `js/levels/groundout.js`, `assets/cage/out.bin`, `tools/cage/out.mjs` (the old lane), `assets/fives/warmup.bin`, `tools/fives/warmup.py`. Left where they are, to go when it's tidied up.
+
+## The outside finished off (KICK ABOUT 5, 1 January 2027)
+Film: `docs/kickabout-opening/astro-entrance-upright.mp4` (the whole of it, upright, golden hour).
+- **Nobody flat near the camera** from the centre's doors to the walkway (stepped through, everybody in view within 24 m). Seconds into it:
+  - 12 to 14, somebody rides past the centre's wall. 15.3 to 17, kit out of a boot: leant right in, a bag passed across, in for the other. Somebody paying at the hatch all the while.
+  - 17 to 19.5, off the end of the cafe, somebody blows on a coffee, tries it, and it's still too hot. 18 to 20, somebody on a phone spots their mates, waves and beckons them over. 18 to 21, somebody crouched doing up a bike's lock at the stands, a tug at it, and up.
+- **New movements** (`js/levels/acts.js`): `lock bike`, `boot kit`. New hand: `blow` (`js/fives/folk.js`). A whole thing of somebody's own is `p.does = [from, to, movement]` on a person in `outplay.js`.
+- **The car with its boot up is in another bay** (`BAYS.boot`), as the camera never saw it where it was.
+- **The turn to the sign** is at most 14 degrees a second (it was 29), a little earlier and steadier; `flight.test` holds it under 18. The leafy tree on that grass is further back and smaller, a bare one and a lamp post are moved, so the sign comes in with nothing in front of it.
+- **The way in is flat now:** what looked like a pit was the dark speed hump with kerbstones over it. It's gone, and so is the lift cars had for it. The pavement's on the grass side of the kerb, comes down to the road at a dropped kerb with yellow bobbly slabs, and there are two broken lines across (`tools/cage/wayin.mjs`). A traffic light that was in the way is a push-button post.
+- **Measured:** the cage test 154,370 triangles and 31 draws (limits 155,000); the whole opening at most 386,264 triangles and 53 draws.
+- **Whoever takes this in:** build the ground again (`node tools/cage/build.mjs`), don't merge the built files.
