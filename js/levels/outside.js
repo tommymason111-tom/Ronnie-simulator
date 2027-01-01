@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { cage } from './cage.js';
 import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
-const MADE = '19279b9a02';      // (tools/cage/build.mjs writes it)
+const MADE = '66ff7c0487';      // (tools/cage/build.mjs writes it)
 let file = null;
 export const fetchOutside = () => file || (file = fetch('./assets/cage/outside.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('outside.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));
 // five blades: bent outwards, a triangle each and a second one for the bend
