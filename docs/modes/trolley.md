@@ -21,6 +21,10 @@ Two 750 m laps in a trolley: the car park, a lane, a wood with a downhill, a for
 - Lidl's, the riders' and our own materials are told about the sun by `sunlit()` and put back by `unlit()`. Anything new and lit in this mode: call `view.sun()`.
 - `grow.js` makes everything from one seed. Its order matters: put new things at the end, or everything after them moves.
 - **What's seen from where:** `assets/trolley/look/seen.json` says which still things show from each 5 m of the lap; the rest aren't drawn. After changing Lidl, the track or `grow.js`: `rm` it, then `node tools/trolley/seen.mjs` (about 15 minutes). A thing it doesn't know is always drawn.
+- **Lidl and the country are pools** (`thin.js`): everything that shares a material is one shape in thousands of small squares, and only the squares that show from the camera's two metres of floor (or that 5 m of the lap) are sent, in one draw. `thin.bin`: triangles of Lidl nobody can ever see. `shows.bin` and `zones` in `seen.json`: which squares show from where. A square that isn't listed is always drawn, so a stale list costs triangles, never a hole.
+- **After changing Lidl, the track, `grow.js`, `props.js`'s barriers or a square's size in `thin.js`:** if Lidl changed, `node tools/trolley/thin.mjs`; then four at once of `SIZE=1280 node tools/trolley/zones.mjs <folder> 0..3 4`, then `... <folder> join` (about 20 minutes). `node tools/trolley/same.mjs <folder>` compares it dot by dot with nothing left out.
+- A shape made out of another needs its OWN copy of the corners (`clone()`): the old one is swept up by `js/memory.js`, and what they shared goes with it.
+- `life.js`: bunting, sheep, gulls and rooks, one draw, moved by the graphics chip.
 - From across the car park Lidl's inside is a picture of itself, taken as it loads, which fades as you come up to the glass.
 - `js/memory.js` sweeps up any picture that isn't in the scene yet: ours have `userData.keep`. Without it the country came out black now and then.
 
