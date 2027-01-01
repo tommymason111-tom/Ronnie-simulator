@@ -40,7 +40,10 @@ function sleeves(rag, lod, S) {
   const ok = (v) => { let r = seen.get(v); if (r === undefined) { const x = Math.abs(P.getX(v)), y = P.getY(v); r = (x > S.sx * 0.7 && x < out && Math.abs(y - S.sy) < 0.2 * S.k) || (x < S.sx * (y < S.sy - 0.2 * S.k ? 1.6 : 0.7) && y > S.hem - 0.2 * S.k && y < S.neck + 0.06 * S.k); if (r) { let h = 0; for (let j = 0; j < 4; j++) if (kind[si.getComponent(v, j)] === 2) h += sw.getComponent(v, j); r = h < 0.5; } seen.set(v, r); } return r; };
   // (every triangle that's any of it inside the outline, however far out its other corners are: one left off is a bite out of the cuff)
   const inside = (v) => { const y = P.getY(v); return Math.abs(P.getX(v)) < S.cuff && y > S.hem && y < S.neck + 0.02 * S.k; };
-  let to = lod.bib[1]; for (let i = to; i < end; i += 3) if (ok(A[i]) && ok(A[i + 1]) && ok(A[i + 2]) && (inside(A[i]) || inside(A[i + 1]) || inside(A[i + 2]))) { for (let c = 0; c < 3; c++) { const t = A[to + c]; A[to + c] = A[i + c]; A[i + c] = t; } to += 3; } lod.sl = to - lod.bib[1]; lod.bib = [0, to]; }
+  let to = lod.bib[1]; for (let i = to; i < end; i += 3) if (ok(A[i]) && ok(A[i + 1]) && ok(A[i + 2]) && (inside(A[i]) || inside(A[i + 1]) || inside(A[i + 2]))) { for (let c = 0; c < 3; c++) { const t = A[to + c]; A[to + c] = A[i + c]; A[i + c] = t; } to += 3; } lod.sl = to - lod.bib[1]; lod.bib = [0, to];
+  // (and of those, the ones well inside the shirt's edges come first: across the pitch their own clothes aren't drawn under it, a third of a body nobody could see)
+  const m = 0.05 * S.k, deep = (v) => { const x = Math.abs(P.getX(v)), y = P.getY(v); return x < S.cuff - m && y > S.hem + m && (Math.hypot(x / (0.084 * S.k), Math.max(0, S.neck + 0.035 * S.k - y) / (0.1 * S.k)) - 1) * 0.084 * S.k > m; };
+  let hid = 0; for (let i = 0; i < to; i += 3) if (deep(A[i]) && deep(A[i + 1]) && deep(A[i + 2])) { for (let c = 0; c < 3; c++) { const t = A[hid + c]; A[hid + c] = A[i + c]; A[i + c] = t; } hid += 3; } lod.hid = hid; }
 
 // ---- the shirt's look: the game's plain cloth, cut to shape. (transparent, and before anything else that is: only the last pixel of its edges, so they're soft against the skin)
 // the one picture: five to a row, a side to a row (name, then number, in the kit's own colours), and the two badges underneath
@@ -100,15 +103,15 @@ export class Kit {
   dress(rag, lod, side, role) {
     // (own: a phone set to MEDIUM or LOW has the game's lighter bodies already, js/quality.js: those are left to it. The shirt goes on all the same)
     const q = rag.qlod, g = q ? q.base : rag.mesh.geometry, own = !!(q && q.levels && q.levels.some(l => typeof l.kind === 'number')), fits = lod && lod.n === g.attributes.position.count && lod.base === g.index.count && lod.sig === signOf(g);
-    const K = { rag, geo: g, index: g.index, lod, lv: 0, fits: !!fits && !own, bib: null }; this.on.push(K); if (!fits) { console.warn('fives: no lighter body for', rag.qlodId || rag.modelKey, '(tools/fives/lods.mjs)'); return K; }
+    const K = { rag, geo: g, index: g.index, lod, lv: 0, skip: 0, fits: !!fits && !own, bib: null }; this.on.push(K); if (!fits) { console.warn('fives: no lighter body for', rag.qlodId || rag.modelKey, '(tools/fives/lods.mjs)'); return K; }
     const S = bibShape(rag); if (side >= 0) sleeves(rag, lod, S); K.J = new THREE.BufferAttribute(lod.all, 1);
     // (always a shape of its own over the same points: it's what holds the lists on the chip, and lets go of them: drop())
     const b = K.bg = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) b.setAttribute(n, g.attributes[n]); b.setIndex(K.J); b.setDrawRange(lod.bib[0], lod.bib[1]);
-    if (side >= 0) { const m = new THREE.SkinnedMesh(b, shirtMat(this.art(), this.U[side], side, S, role)); m.bindMode = rag.mesh.bindMode; m.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); m.frustumCulled = false; m.raycast = () => {}; m.name = 'fives bib'; m.renderOrder = -1; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); rag.mesh.parent.add(m); K.bib = m; rag._skinN = -1; }
+    if (side >= 0) { const m = new THREE.SkinnedMesh(b, shirtMat(this.art(), this.U[side], side, S, role)); m.bindMode = rag.mesh.bindMode; m.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); m.frustumCulled = false; m.raycast = () => {}; m.name = 'fives bib'; m.renderOrder = -1; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); rag.mesh.parent.add(m); K.bib = m; K.skip = lod.hid || 0; rag._skinN = -1; }
     return K;
   }
   // 0: as they are, 1: across the pitch, 2: at the fence
-  level(K, i) { if (!K || !K.fits || K.lv === i) return; K.lv = i; const g = K.geo; if (!i) { g.setIndex(K.index); g.setDrawRange(0, Infinity); } else { const r = i === 1 ? K.lod.l1 : K.lod.l2; g.setIndex(K.J); g.setDrawRange(r[0], r[1]); } }
+  level(K, i) { if (!K || !K.fits || K.lv === i) return; K.lv = i; const g = K.geo; if (!i) { g.setIndex(K.index); g.setDrawRange(0, Infinity); } else { const r = i === 1 ? K.lod.l1 : K.lod.l2; g.setIndex(K.J); const q = i === 1 ? K.skip : 0; g.setDrawRange(r[0] + q, r[1] - q); } }
   dispose() {
     for (const K of this.on) { this.level(K, 0); if (K.bib) { K.bib.removeFromParent(); K.bib.material.dispose(); K.rag._skinN = -1; } if (K.bg) { for (const n of Object.keys(K.bg.attributes)) K.bg.deleteAttribute(n); K.bg.dispose(); } }      // (the points are the body's own: taken off first, or they'd go with it)
     this.on.length = 0; if (this.tex) { this.tex.dispose(); this.tex = null; }
