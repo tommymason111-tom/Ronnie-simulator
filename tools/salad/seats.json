@@ -1,0 +1,15 @@
+{
+  "aidanw": {"legs": 0},
+  "alfie5": {"legs": 0},
+  "ben6": {"legs": 0, "head": 1.15, "hat": [0.17, 0.3], "hatAt": [0, 0.004, -0.024]},
+  "chloe3": {"legs": 0},
+  "connor": {"feet": [0.225, 1]},
+  "connor3": {"legs": 0},
+  "ethan2": {"legs": 0},
+  "ethan4": {"legs": 0},
+  "harry": {"feet": [0.24, 1]},
+  "harry3": {"legs": 0},
+  "ian": {"feet": [0.235, 0.967]},
+  "noah": {"feet": [0.44, 1]},
+  "ronnie": {"feet": [0.235, 1]}
+}
