@@ -169,7 +169,7 @@ function points(rag, A, P) { const q = A.q, H = heldEnds(rag, A.n); ends(A, q, O
 function keepOut(rag, A, P, dt) { const B = bodyOf(rag); if (!B) return false; const ci = rag.list.indexOf(rag.parts.chest), ch = rag.bones[ci], cc = rag.rig.centre[ci], bu = rag.bones[A.iu], k = rag.rig.centre[A.iu], b = bu.quaternion, m = A.right ? -1 : 1, gun = A.gw > 0.3 && dt > 0 && (A.right || rag.gunFore), H = P.hk; let moved = false, hips = false, head = false;
   N.g0 = b.x; N.g1 = b.y; N.g2 = b.z; N.g3 = b.w; N.g4 = A.up.a.x - k.x; N.g5 = A.up.a.y - k.y; N.g6 = A.up.a.z - k.z; turnBy(D3); N.g0 = -ch.quaternion.x; N.g1 = -ch.quaternion.y; N.g2 = -ch.quaternion.z; N.g3 = ch.quaternion.w; N.g4 = bu.position.x + D3[0] - ch.position.x; N.g5 = bu.position.y + D3[1] - ch.position.y; N.g6 = bu.position.z + D3[2] - ch.position.z; turnBy(SH); SH[0] += cc.x; SH[1] += cc.y; SH[2] += cc.z;
   asCame(A);
-  for (let go = 0; go < 9; go++) { const n = points(rag, A, P); let most = 0, at = 0, n0 = 0, n1 = 0, n2 = 0;
+  for (let go = 0; go < 16; go++) { const n = points(rag, A, P); let most = 0, at = 0, n0 = 0, n1 = 0, n2 = 0;
     for (let i = 0; i < n; i++) { const x = SH[0] + m * PT[i * 3], y = SH[1] + PT[i * 3 + 1], z = SH[2] + PT[i * 3 + 2]; let d;
       // (the chest's shape turns with the chest and the hips' with the hips: each gone within a few centimetres of where the other starts, so there's no jump between them)
       const u = (y - B.hip) * 3; if (u > -0.2) { d = inTrunk(B, x, y, z) + min(0, u); if (d + SKIN > most) { most = d + SKIN; at = i; n0 = G3[0]; n1 = G3[1]; n2 = G3[2]; } }
