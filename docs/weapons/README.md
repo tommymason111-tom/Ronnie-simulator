@@ -8,21 +8,21 @@ For each: `<id>_new.webp` (before on the left, now on the right: alone, in Ronni
 
 | Gun | Triangles: own / near / far | Draws | Files | Pictures in a phone's memory while it's in your hands |
 |---|---|---|---|---|
-| ASSAULT RIFLE (`monstor`) | 42,640 / 6,756 / 851 | 2 | 603 KB | 12.8 MB |
-| SNIPER RIFLE (`sausage`) | 44,939 / 6,724 / 846 | 2 | 575 KB | 12.8 MB |
-| PUMP SHOTGUN (`beans`) | 30,653 / 5,967 / 877 | 1 | 383 KB | 12.8 MB |
-| REVOLVER (`mustard`) | 24,801 / 6,796 / 867 | 2 | 312 KB | 5.4 MB |
-| 9MM PISTOL (`ketchup`) | 16,710 / 3,745 / 766 | 2 | 310 KB | 7.5 MB |
-| SMG (`cheese`) | 28,493 / 6,777 / 848 | 2 | 471 KB | 12.8 MB |
-| MACHINE PISTOL (`brown`) | 24,144 / 5,255 / 865 | 2 | 347 KB | 5.4 MB |
-| BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 601 KB | 12.8 MB |
-| CROSSBOW (`xbow`) | 32,936 / 6,772 / 862 | 2 | 504 KB | 12.8 MB |
-| MINIGUN (`gravy`) | 43,258 / 6,793 / 844 | 2 | 514 KB | 12.8 MB |
-| GRENADE LAUNCHER (`scotch`) | 39,947 / 6,778 / 856 | 2 | 483 KB | 12.8 MB |
-| ROCKET LAUNCHER (`rpg`) | 34,228 / 6,785 / 855 | 2 | 365 KB | 7.5 MB |
-| FLAMETHROWER (`flamer`) | 34,416 / 6,781 / 866 | 2 | 412 KB | 7.5 MB |
+| ASSAULT RIFLE (`monstor`) | 42,640 / 6,756 / 851 | 2 | 603 KB | 7.2 MB |
+| SNIPER RIFLE (`sausage`) | 44,939 / 6,724 / 846 | 2 | 575 KB | 7.2 MB |
+| PUMP SHOTGUN (`beans`) | 30,653 / 5,967 / 877 | 1 | 383 KB | 7.2 MB |
+| REVOLVER (`mustard`) | 24,801 / 6,796 / 867 | 2 | 312 KB | 3.5 MB |
+| 9MM PISTOL (`ketchup`) | 16,710 / 3,745 / 766 | 2 | 310 KB | 3.5 MB |
+| SMG (`cheese`) | 28,493 / 6,777 / 848 | 2 | 471 KB | 7.2 MB |
+| MACHINE PISTOL (`brown`) | 24,144 / 5,255 / 865 | 2 | 347 KB | 3.5 MB |
+| BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 601 KB | 7.2 MB |
+| CROSSBOW (`xbow`) | 32,936 / 6,772 / 862 | 2 | 504 KB | 7.2 MB |
+| MINIGUN (`gravy`) | 43,258 / 6,793 / 844 | 2 | 514 KB | 7.2 MB |
+| GRENADE LAUNCHER (`scotch`) | 39,947 / 6,778 / 856 | 2 | 483 KB | 7.2 MB |
+| ROCKET LAUNCHER (`rpg`) | 34,228 / 6,785 / 855 | 2 | 365 KB | 7.2 MB |
+| FLAMETHROWER (`flamer`) | 34,416 / 6,781 / 866 | 2 | 412 KB | 7.2 MB |
 
-All their files: 5,881 KB. The big pictures go again when the gun's put away for good.
+All their files: 5,881 KB. In a round on a phone your own gun's picture is made 1536 dots across (a sidearm's 1024), already finer than the screen shows it in your hands; the GUN LOCKER and a computer have all 2048 (js/weapons/baked.js, lean). The big pictures go again when the gun's put away for good.
 
 The limits: 45,000 / 7,000 / 900, 5 draws, about 450 KB a gun and 6 MB for all of them. `tests/weapons.test.mjs` holds them.
 

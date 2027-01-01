@@ -8,7 +8,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const BUDGET = [16000, 4000, 800];      // (triangles a gun at LOD 0 / 1 / 2)
 // THE REBUILT GUNS (js/weapons/baked.js, docs/guns.md): your own and the shop's; near in others' hands; far. Draws a gun; KB a gun's files, and all of theirs
-const REBUILT = { tris: [45000, 7000, 900], draws: 5, kb: 800, all: 6144, mb: 15 };
+const REBUILT = { tris: [45000, 7000, 900], draws: 5, kb: 800, all: 6144, mb: 9 };
 
 export default async function () {
   const C = checker('weapons'), b = await launch();
@@ -73,7 +73,7 @@ export default async function () {
       // (a rebuilt one's pictures on a phone: squeezed, the big ones only while it's yours)
       out.chip = {}; for (const id of Object.keys(BK.BAKED)) { s.loadGun(id); for (let i = 0; i < 400 && !(BK.pack(id, 0) && BK.pack(id, 0).skin.tex.every(t => t.userData.small !== undefined)); i++) { RS.sim(1 / 30); await new Promise(f => setTimeout(f, 100)); } RS.sim(1 / 30); RS.draw();
         const c = out.chip[id] = { mb: 0, pics: [], big: !!(s.vGun && s.vGun.userData.lod === 0 && BK.pack(id, 0)) }; for (const t of [0, 1]) { const k = BK.pack(id, t); for (const x of k ? k.skin.tex : []) { const im = x.image, b = im.width * im.height * 4 / 3 * (x.userData.small !== undefined ? 1 : 4) / 1048576; c.mb += b; c.pics.push(`${im.width} ${x.userData.small !== undefined ? 'squeezed' : 'plain'}`); } }
-        const o = Object.keys(A.WPN).filter(q => !BK.BAKED[q]); s.loadGun(o[0]); BK.BIG.hold.clear(); const k = BK.pack(id, 0); if (k) k.seen = -1e9; BK.tidyBig(0, 0); for (let i = 0; i < 4; i++) RS.sim(1 / 30); RS.draw(); c.after = BK.pack(id, 0) ? 'no' : 'yes'; }
+        s.loadGun(id === 'mustard' ? 'ketchup' : 'mustard'); BK.BIG.hold.clear(); const k = BK.pack(id, 0); if (k) k.seen = -1e9; BK.tidyBig(0, 0); for (let i = 0; i < 4; i++) RS.sim(1 / 30); RS.draw(); c.after = BK.pack(id, 0) ? 'no' : 'yes'; }
       return out; });
     let allKb = 0;
     for (const [id, o] of Object.entries(r.guns)) {
