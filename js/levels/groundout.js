@@ -12,7 +12,8 @@ import { drawInTurns } from '../drawturns.js';
 const MADE = 'b9fc5e11f3';      // (tools/cage/out.mjs writes it)
 const { sin, cos, PI, sqrt } = Math, MEN = 12;
 let file = null;
-export const fetchOut = () => file || (file = fetch('./assets/cage/out.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('out.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));
+// (nothing loads this file now: js/levels/outfolk.js is who's outside)
+export const fetchOut = () => file || (file = fetch('./assets/cage/out.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('out.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));      // (kept: plain numbers, no pictures)
 
 // ---------------------------------------------------------------- somebody walking. Parts: which colour (0 skin, 1 hair, 2 coat, 3 trousers, 4 scarf, 5 shoes, 6 hat), and which bone (0 body, 1 head, 2 3 thighs, 4 5 shins, 6 7 feet, 8 9 arms, 10 11 forearms)
 const HIP = 0.88, KNEE = 0.45, ANK = 0.085, SHO = 1.4;

@@ -24,3 +24,5 @@ Everybody on the pitch runs, stops, cuts, side-steps, passes and shoots off reco
 ## Still to do
 - The replay's tape (`js/fives/replay.js`) keeps no `strike`, `save` or `touch`: a replayed kick is worked out as the ball goes, and a replayed save has no hands on the ball.
 - One-frame lurches of up to 0.16 m in a dive as the ball gets there.
+
+**The warm-up before the match** (`js/fives/warmup.js`): a body can be told where its feet, hips and hands go outright (`g.told`, read by `posed()` in `moves.js`): touching toes, a foot held behind, touching the line. Nothing in a match sets it, and a match never reads it.
