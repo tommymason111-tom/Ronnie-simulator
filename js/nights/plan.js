@@ -30,7 +30,7 @@ export const VIEWS = {
     stand: { aidan: [-4.55, -6.5, 8, 'close'], ronnie: [-4.9, -7.15, 10, 'mic'] } },
 };
 // by your doors: what the light shows. (Lewis and Ronnie in the doorway on the left, Aidan O at the window on the right)
-export const ATDOOR = { lewis: [1.08, 1.60, 245, 'close'], aidan: [-3.5, 3.42, 142, 'window'], ronnie: [1.08, 1.6, 245, 'mic'], gold: [-1.2, 2.05, 180, 'sat'] };
+export const ATDOOR = { lewis: [1.08, 1.60, 245, 'close'], aidan: [-3.46, 1.62, 115, 'tray'], ronnie: [1.08, 1.6, 245, 'mic'], gold: [-1.2, 2.05, 180, 'sat'] };
 // BEN'S WAY: out from behind his curtain, up along the bar and round to your left door [x, z] a second's worth at a time
 export const RUN = [[3.4, 7.6], [1.9, 5.6], [1.6, 3.4], [1.45, 1.5]];
 // the panels with the two buttons, by each door (the middle, and half across and up): the door's above, the light's below
