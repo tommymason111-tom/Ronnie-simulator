@@ -48,6 +48,7 @@ import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a 
 import { record as rival } from './rivals.js';
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
+import { BOTS } from './sndbots.js';      // (how the bots think and move)
 import { BLASTS, blastsAhead } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { BEHIND } from './ragdoll.js';
 import { soonest, isIn } from './latecomers.js';
@@ -185,7 +186,7 @@ export class SearchDestroy {
   headOf(id, out = new THREE.Vector3()) {
     if (id === this.me) return out.copy(this.g.player.head);
     const f = this.F.get(id);
-    if (f && f.bot) { if (this.host) { const b = this.bots && this.bots.get(id); if (b) return out.set(b.x, this.floor(b.x, b.z) + 1.62, b.z); } const bp = this.botPose.get(id); if (bp) return out.set(bp.x, this.floor(bp.x, bp.z) + 1.62, bp.z); return null; }
+    if (f && f.bot) return this.botHead(f, out);
     const p = this.net.players.get(id); if (!p) return null;
     if (p.avatar && p.avatar.pos && !p.avatar.first && isFinite(p.avatar.pos.x)) return out.copy(p.avatar.pos);
     if (p.pose && Array.isArray(p.pose.h) && finite(...p.pose.h)) return out.set(p.pose.h[0], p.pose.h[1], p.pose.h[2]);
@@ -408,6 +409,7 @@ export class SearchDestroy {
   hostDamage(v, by, d, z, from, G, blast) {
     const V = this.F.get(v); if (!V || !V.alive) return; if (this.blind(v) && by !== v && !(blast && blast.why) && (this.F.get(by) || {}).bot) return;      // (THE BOMB's for everyone)
     if (typeof z === 'boolean') z = z ? 1 : 0;
+    { const hb = by !== v && this.bots && this.bots.get(v); if (hb && this.F.has(by)) { hb.lastHurt = by; hb.hurtT = this.clock; } }      // (it turns to whoever shot it: sndbots.js)
     const lost = Math.min(V.hp, d); V.hp = Math.max(0, V.hp - d); const st = this.stat(by); st.dmg += lost;
     const db = this.H.dmgBy[v] || (this.H.dmgBy[v] = {}); db[by] = (db[by] || 0) + lost; const rs = this.H.rs[by] || (this.H.rs[by] = { k: 0, dmg: 0, ob: 0 }); rs.dmg += lost;
     if (!G && !blast) { const S = this.F.get(by); G = GUN[S && S.gun] || GUN[FREE_GUN]; }
@@ -547,12 +549,12 @@ export class SearchDestroy {
     if (k === 'sdGlass') { const i = Number(m.i); if (Number.isInteger(i)) this.breakGlass(i); return; }
     if (k === 'sdHp') { const f = this.F.get(String(m.id)); if (f && finite(m.hp)) f.hp = clamp(m.hp, 0, SD.HP); return; }
     if (k === 'sdBots') { if (!Array.isArray(m.b)) return; for (const e of m.b.slice(0, SD.MAX)) { if (!Array.isArray(e) || e.length < 6) continue; const [id, x, z, yaw, pitch, fl] = e; if (!finite(x, z, yaw, pitch) || Math.abs(x) > 1e3 || Math.abs(z) > 1e3) continue; const f = this.F.get(String(id)); if (!f || !f.bot) continue;
-        const bp = this.botPose.get(f.id) || { x, z, yaw, pitch, dx: x, dz: z }; bp.tx = x; bp.tz = z; bp.tyaw = yaw; bp.pitch = pitch; bp.fl = fl | 0; if (Math.hypot(bp.x - x, bp.z - z) > 3) { bp.x = x; bp.z = z; } this.botPose.set(f.id, bp);
+        const bp = this.botPose.get(f.id) || { x, z, yaw, pitch, dx: x, dz: z }; bp.tx = x; bp.tz = z; bp.tyaw = yaw; bp.pitch = pitch; bp.fl = fl | 0; f.cr = !!(fl & 8); f.up = !!(fl & 16); if (Math.hypot(bp.x - x, bp.z - z) > 3) { bp.x = x; bp.z = z; } this.botPose.set(f.id, bp);
         // (and their body, played back from these the way a player's is (main.js smoothPose: by when the host sent them,
         // a moment behind, along a smooth curve). Chased straight at each one as it came, ten a second, it sped up and
         // slowed down ten times a second, and its gun and arms with it, 2.31.348. A jump across the map starts afresh)
         const pu = this.puppets.get(f.id); if (pu && pu.p) { const lp = pu.p.pose; if (lp && lp.h && Math.hypot(lp.h[0] - x, lp.h[2] - z) > 3) pu.p.buf = [];
-          const pm = this.botPoseMsg(x, z, yaw, pitch + (-0.6 - pitch) * (f.actP || 0), !!f.acting); if (finite(m.ts)) pm.ts = m.ts; pushPose(pu.p, pm, performance.now()); } } return; }
+          const pm = this.botPoseMsg(x, z, yaw, pitch + (-0.6 - pitch) * (f.actP || 0), Math.max(f.actP || 0, bp.ck || 0)); if (finite(m.ts)) pm.ts = m.ts; pushPose(pu.p, pm, performance.now()); } } return; }
     if (k === 'sdState') {
       // (the round we're already in: back after the line dropped. Brought up to date where we stand, not dealt in again at
       // the spawn with the round's first loadout. Joining late, or a new round began while we were away: dealt in as before)
@@ -814,104 +816,6 @@ export class SearchDestroy {
   ammoLow() { this.stash(); for (const k of ['P', 'S']) { const s = this.my.slots[k]; if (s && s.res < GUN[s.g].reserve) return true; } return false; }
 
   // ------------------------------------------------------------------ the bots (the host runs them)
-  botSpawn(id, at) {
-    const f = this.F.get(id), list = this.roundMsg ? this.roundMsg.list : []; if (!f) return; const sp = at || (this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[id]) || this.spawnFor(id, list, this.att) || [this.M.def[0], this.M.def[1], 0];
-    const L = this.H ? this.load(id) : f.load || {}, gun = GUN[L.P] ? L.P : GUN[L.S] ? L.S : GUN[f.gun] ? f.gun : FREE_GUN, G = GUN[gun];
-    const b = { id, x: sp[0], z: sp[1], yaw: sp[2] || 0, pitch: 0, path: [], alive: true, gun, mag: G.mag, reserve: G.reserve, reloadT: 0, nextShot: 0, target: null, seeT: 0, think: Math.random() * 0.3, skill: 0.7 + Math.random() * 0.3, hold: null, wait: 0, actT: 0, fl: 0, plan: Math.random() < 0.5 ? 'A' : 'B', strafe: Math.random() < 0.5 ? 1 : -1, stuck: 0, lastHurt: null };
-    if (!this.bots) this.bots = new Map(); this.bots.set(id, b); f.gun = gun;
-  }
-  // (how far one looks for somebody to shoot)
-  botSight(G) { return Math.min(SD.SPOT_R, effRange(G) * 1.1) * this.botLvl().range; }
-  // (GUN GAME: one with the bat runs at whoever it's after, js/gungame.js. True if it's moved)
-  botCharge() { return false; }
-  botsUpdate(dt) {
-    if (!this.bots || !this.bots.size) return; const nav = this.g.room.nav; if (!nav) return; const t = this.clock;
-    // (the attackers' plan: everyone goes to the same site, picked each round)
-    if (this.round !== this.planRound) { this.planRound = this.round; this.attSite = Math.random() < 0.5 ? 'A' : 'B'; }
-    for (const [id, b] of this.bots) { const f = this.F.get(id); if (!f) continue; b.alive = f.alive; if (!b.alive) { b.fl = 0; continue; }
-      b.fl = 0; if (this.phase === 'buy' || this.phase === 'wait' || this.botsFrozen) continue;      // (botsFrozen: the tests hold them still)
-      if (this.phase !== 'live') { continue; }
-      const G = GUN[b.gun] || GUN.monstor, head = new THREE.Vector3(b.x, this.floor(b.x, b.z) + 1.62, b.z);
-      if (b.reloadT && t >= b.reloadT) { const n = Math.min(G.mag - b.mag, b.reserve); b.mag += n; b.reserve -= n; b.reloadT = 0; }
-      // look for someone to shoot: the closest enemy it can see, in front of it (or whoever's just shot it)
-      if ((b.think -= dt) <= 0) { b.think = 0.18 + Math.random() * 0.1; let best = null, bd = this.botSight(G); const q = new THREE.Vector3();
-        for (const [oid, o] of this.F) { if (!o.alive || o.team === f.team || this.blind(oid) || !this.headOf(oid, q)) continue; const d = head.distanceTo(q); if (d > bd) continue;
-          const ang = Math.abs(((Math.atan2(-(q.x - b.x), -(q.z - b.z)) - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (ang > 1.25 && b.lastHurt !== oid) continue;
-          if (!this.canSee(head, q)) continue; best = oid; bd = d; }
-        if (best !== b.target) { b.target = best; b.seeT = t + (0.35 + Math.random() * 0.45) * this.botLvl().react / b.skill; } }
-      let moving = false;
-      if (b.target) { const q = this.headOf(b.target, new THREE.Vector3()), T = this.F.get(b.target); if (!q || !T || !T.alive) { b.target = null; } else {
-        const want = Math.atan2(-(q.x - b.x), -(q.z - b.z)); let dy = want - b.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; b.yaw += dy * Math.min(1, dt * 9);
-        const dist = head.distanceTo(q); b.pitch = Math.atan2(q.y - 0.3 - head.y, Math.max(0.1, Math.hypot(q.x - b.x, q.z - b.z)));
-        // a little side-step while it fights (not the sniper)
-        if (this.botCharge(b, f, G, q, dist, dt, nav)) moving = true; else if (G.id !== 'sausage' && dist > 3) { const sx = Math.cos(b.yaw) * b.strafe, sz = -Math.sin(b.yaw) * b.strafe, nx = b.x + sx * dt * 1.2, nz = b.z + sz * dt * 1.2, k = nav.idx(nx, nz); if (k >= 0 && nav.free[k]) { b.x = nx; b.z = nz; moving = true; } else b.strafe *= -1; if (Math.random() < dt * 0.6) b.strafe *= -1; }
-        if (b.mag <= 0) { if (!b.reloadT && b.reserve > 0) { b.reloadT = t + G.reload * (G.rtype === 'shell' ? G.mag * 0.6 : 1); f.rlT = t; this.net.send({ t: 'sdAct', k: 'reload', on: 1, id }); } }
-        else if (t >= b.seeT && t >= b.nextShot && !b.reloadT && Math.abs(dy) < 0.25 && dist < Math.min(G.range + 4, effRange(G) * 1.15)) this.botFire(b, f, G, q, dist); } }
-      if (!b.target) {
-        if (b.mag < G.mag * 0.35 && !b.reloadT && b.reserve > 0) { b.reloadT = t + G.reload * (G.rtype === 'shell' ? (G.mag - b.mag) * 0.6 : 1); f.rlT = t; this.net.send({ t: 'sdAct', k: 'reload', on: 1, id }); }
-        moving = this.botMove(b, f, G, dt, nav) || moving;
-      }
-      b.fl = (b.actT ? 2 : 0) | (b.reloadT ? 4 : 0) | (t - (b.shotAt || -9) < 0.15 ? 1 : 0);
-    }
-    // the bots' moves out to everyone else (10 a second)
-    if (this.online && (this.H.botT -= dt) <= 0) { this.H.botT = 0.1; const out = []; for (const [id, b] of this.bots) out.push([id, r2(b.x), r2(b.z), r2(b.yaw), r2(b.pitch), b.fl]); this.net.send({ t: 'sdBots', b: out, ts: Math.round(performance.now()) }); }      // (ts: when, on our clock, for their playback: main.js smoothPose)
-  }
-  botFire(b, f, G, q, dist) {
-    const t = this.clock, auto = G.modes[0] === 'auto' || G.modes[0] === 'burst'; b.mag--; b.nextShot = t + G.rate * (auto ? 1.15 : 1.6 + Math.random() * 0.6) + (G.cycle || 0) * 0.4; b.shotAt = t;
-    const T = this.F.get(b.target), moving = T && T.id === this.me ? (this.g.player.flatMove && Math.hypot(this.g.player.flatMove.x, this.g.player.flatMove.z) > 0.2) : true;
-    // (a rocket or a grenade: what it does is where it lands (sndblast.js), so no hit's counted here; it's aimed at them, or
-    // lands a few metres off. Slow enough to see coming, and it kills: a bot lands fewer)
-    const bk = blastKind(G);
-    let dmg = 0, z = -1; const pHit = clamp((0.82 - (dist / Math.min(G.range, effRange(G) * 1.2)) * 0.5 - G.spread * 3 * this.botLvl().spread - (moving ? 0.12 : 0)) * b.skill * this.botLvl().aim * (bk ? 0.65 : 1), 0.05, 0.85);
-    for (let n = 0; n < G.pellets; n++) if (Math.random() < pHit) { const r = Math.random(), zz = r < 0.12 ? 1 : r < 0.32 ? 2 : 0; dmg += G.dmg * Math.max(0.25, falloff(G, dist)) * (zz === 1 ? G.hs : zz === 2 ? G.limb : 1); if (z < 0 || zz === 1) z = zz; }
-    const from = new THREE.Vector3(b.x - Math.sin(b.yaw) * 0.45 + Math.cos(b.yaw) * 0.18, this.floor(b.x, b.z) + 1.35, b.z - Math.cos(b.yaw) * 0.45 - Math.sin(b.yaw) * 0.18);
-    const aim = q.clone().add({ x: 0, y: z === 1 ? 0 : z === 2 ? -1.1 : -0.35, z: 0 }); if (!dmg && bk) { const a = Math.random() * Math.PI * 2, r = 2.8 + Math.random() * 2.6; aim.set(q.x + Math.cos(a) * r, 0, q.z + Math.sin(a) * r); aim.y = this.floor(aim.x, aim.z) + 0.1; }
-    else if (!dmg) aim.add({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.3) * 1.2, z: (Math.random() - 0.5) * 1.6 });
-    if (dmg && !this.canSee(from, aim)) dmg = 0;      // (a wall in the way: it stops the shot)
-    { const dd = aim.clone().sub(from), L = dd.length(), gi = this.glassOn(from, dd.divideScalar(L), L); if (gi >= 0) { dmg = 0; this.send('sdGlass', { i: gi }); } }      // (a window in the way: the glass takes it, and breaks)
-    const end = dmg || (bk && this.canSee(from, aim)) ? aim : from.clone().add(aim.sub(from).normalize().multiplyScalar(this.wallT(new THREE.Ray(from, aim.clone().normalize()), G.range)));
-    if (G.proj) { const v = end.clone().sub(from), L = Math.max(0.1, v.length()), tt = L / G.proj.speed; v.divideScalar(tt); v.y += 0.5 * G.proj.grav * tt;      // (aimed so it arrives where it was going)
-      this.net.send({ t: 'sdProj', id: b.id, a: [r2(from.x), r2(from.y), r2(from.z)], v: [r2(v.x), r2(v.y), r2(v.z)], g: G.i }); this.remoteProj(b.id, { a: [from.x, from.y, from.z], v: [v.x, v.y, v.z], g: G.i }); }
-    else { this.net.send({ t: 'sdShot', id: b.id, a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(end.x), r2(end.y), r2(end.z)], g: G.i, n: Math.min(5, G.pellets) });
-      this.remoteShot(b.id, { a: [from.x, from.y, from.z], b: [end.x, end.y, end.z], g: G.i, n: Math.min(5, G.pellets) }); }
-    if (dmg > 0 && !bk) { const T2 = this.bots.get(b.target); if (T2) T2.lastHurt = b.id; this.hostDamage(b.target, b.id, Math.round(dmg), z, from, G, false); }
-  }
-  // where a bot's going when it isn't fighting
-  botMove(b, f, G, dt, nav) {
-    const t = this.clock, att = f.team === this.att, carrier = this.bomb.st === 'carried' && this.bomb.id === b.id;
-    let goal = null, stay = 1.2;
-    if (b.actT) {      // planting or defusing: stood still till it's done
-      if (t >= b.actT) { b.actT = 0; f.acting = null; this.net.send({ t: 'sdAct', k: '', on: 0, id: b.id }); if (carrier) this.plantNow(b.id, new THREE.Vector3(b.x, 0, b.z));
-        else if (!att && this.bomb.st === 'planted' && this.bomb.p && Math.hypot(b.x - this.bomb.p[0], b.z - this.bomb.p[1]) < SD.BOMB_R + 0.4) this.defuseNow(b.id); }
-      return false; }
-    const startAct = (k, T) => { b.actT = t + T; f.acting = k; f.actT = t; this.net.send({ t: 'sdAct', k, on: 1, id: b.id }); sfx(k === 'plant' ? 'sd_planting' : 'sd_defusing', new THREE.Vector3(b.x, 1, b.z), 0.8); };
-    if (att) {
-      if (this.bomb.st === 'planted' && this.bomb.p) { goal = [this.bomb.p[0] + Math.cos(b.yaw0 || (b.yaw0 = Math.random() * 6)) * 3, this.bomb.p[1] + Math.sin(b.yaw0) * 3]; stay = 1.5; }
-      else if (this.bomb.st === 'dropped' && this.bomb.p) { goal = this.bomb.p; stay = 0.4; if (Math.hypot(b.x - goal[0], b.z - goal[1]) < SD.BOMB_R) { this.hostBomb({ st: 'carried', id: b.id }); } }
-      else if (carrier) { const S = this.M[this.attSite]; goal = [S[0], S[1]]; stay = 0.6; if (Math.hypot(b.x - S[0], b.z - S[1]) < S[2] * 0.6) { startAct('plant', SD.PLANT_T); return false; } }
-      else { const S = this.M[this.attSite], cid = this.bomb.id, c = cid ? this.headOf(cid, new THREE.Vector3()) : null; goal = c && this.F.get(cid) && this.F.get(cid).alive ? [c.x + Math.cos(b.strafe * 2 + 1) * 2, c.z + Math.sin(b.strafe * 2 + 1) * 2] : [S[0] + b.strafe * 2.5, S[1] - b.strafe * 1.5]; stay = 2; }
-    } else {
-      if (this.bomb.st === 'planted' && this.bomb.p) { goal = this.bomb.p; stay = 0.5; if (Math.hypot(b.x - goal[0], b.z - goal[1]) < SD.BOMB_R * 0.7) { startAct('defuse', SD.DEFUSE_T); return false; } }
-      else { if (!b.hold || t > b.holdUntil) { const L = b.plan, S = this.M[L], a = Math.random() * Math.PI * 2, r = S[2] + 1 + Math.random() * 3; b.hold = [S[0] + Math.cos(a) * r, S[1] + Math.sin(a) * r]; b.holdUntil = t + 14 + Math.random() * 14; if (Math.random() < 0.3) b.plan = b.plan === 'A' ? 'B' : 'A'; }
-        goal = b.hold; stay = 1.2; }
-    }
-    // a detour for a pick-up close by when it's hurt or low on ammo, or for a better gun lying on the floor
-    if (!b.pickGoal && (f.hp < 60 || b.reserve < G.mag) && (b.pickT = (b.pickT || 0) - dt) <= 0) { b.pickT = 2; const want = f.hp < 60 ? 'burger' : 'ammo'; let bi = -1, bd = 9;
-      this.pk.forEach((p, k) => { if (p.on && p.k === want) { const d = Math.hypot(p.x - b.x, p.z - b.z); if (d < bd) { bd = d; bi = k; } } }); if (bi >= 0) b.pickGoal = bi; }
-    if (b.pickGoal != null) { const p = this.pk[b.pickGoal]; if (!p || !p.on) b.pickGoal = null; else { goal = [p.x, p.z]; stay = 0.3; if (Math.hypot(p.x - b.x, p.z - b.z) < SD.PICK_R) { this.botTake(b, f, b.pickGoal); b.pickGoal = null; } } }
-    if (!carrier && b.pickGoal == null && this.H && (b.gunT = (b.gunT || 0) - dt) <= 0) { b.gunT = 1.5; let bd = 7, best = null; for (const [, D] of this.H.drops) { const DG = GUN[D.g], d = Math.hypot(D.x - b.x, D.z - b.z); if (d < bd && DG && DG.cost > G.cost && (DG.slot === 'P' || !this.load(b.id).P)) { bd = d; best = D; } } b.gunGoal = best ? best.d : null; }
-    if (b.gunGoal != null && this.H) { const D = this.H.drops.get(b.gunGoal); if (!D) b.gunGoal = null; else { goal = [D.x, D.z]; stay = 0.3; if (Math.hypot(D.x - b.x, D.z - b.z) < SD.GRAB_R) { this.hostGrab(b.id, D.d); b.gunGoal = null; } } }
-    if (!goal) return false;
-    if (Math.hypot(goal[0] - b.x, goal[1] - b.z) < stay) { b.path = []; if ((b.lookT = (b.lookT || 0) - dt) <= 0) { b.lookT = 1.5 + Math.random() * 2; b.yawT = Math.random() * Math.PI * 2; } let dy = (b.yawT || 0) - b.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; b.yaw += dy * Math.min(1, dt * 2); b.pitch *= 0.9; return false; }
-    if (!b.path.length || !b.goal || Math.hypot(b.goal[0] - goal[0], b.goal[1] - goal[1]) > 1.5 || (b.repath = (b.repath || 0) - dt) <= 0) { b.repath = 2; b.goal = goal.slice(); const pa = nav.path(b.x, b.z, goal[0], goal[1]); b.path = pa ? pa.map(v => ({ x: v.x, z: v.y })) : []; }
-    if (!b.path.length) return false; const w = b.path[0], dx = w.x - b.x, dz = w.z - b.z, d = Math.hypot(dx, dz), step = SD.BOT_SPEED * G.move * dt;
-    if (d <= step) { b.x = w.x; b.z = w.z; b.path.shift(); } else { b.x += dx / d * step; b.z += dz / d * step; }
-    if (d > 0.01) { const want = Math.atan2(-dx, -dz); let dy = want - b.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; b.yaw += dy * Math.min(1, dt * 6); b.pitch *= 0.9; }
-    return true;
-  }
-  botTake(b, f, i) { const p = this.pk[i], K = p && PICKS[p.k]; if (!K || !p.on) return; p.on = false; p.back = K.respawn ? this.clock + K.respawn : 0; this.stat(b.id).pk++;
-    if (K.heal) f.hp = Math.min(SD.HP, f.hp + K.heal); if (p.k === 'ammo') b.reserve = GUN[b.gun].reserve;
-    this.send('sdGot', { i, by: b.id, k: p.k, hp: Math.ceil(f.hp) }); }
   // a bot's body on every game: one of the squad, the same puppet as another player's (its name tag says)
   makePuppet(f) {
     let pu = null; try { pu = this.g.makePuppet ? this.g.makePuppet({ id: f.id, name: f.name, char: f.char, bot: true }) : null; } catch (e) { console.warn('snd puppet', e); }
@@ -948,18 +852,18 @@ export class SearchDestroy {
   }
   // a bot's pose, as a player's game would send it: head, which way it looks, its hands (the right one up with the gun)
   botPoseMsg(x, z, yaw, pitch, crouch) {
-    const y0 = this.floor(x, z), hy = y0 + 1.62 - (crouch ? 0.45 : 0), cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fz = -Math.cos(yaw) * cp, fy = Math.sin(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const y0 = this.floor(x, z), hy = y0 + 1.62 - 0.45 * crouch, cp = Math.cos(pitch), fx = -Math.sin(yaw) * cp, fz = -Math.cos(yaw) * cp, fy = Math.sin(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     _e.set(pitch, yaw, 0, 'YXZ'); _q.setFromEuler(_e);
-    return { h: [x, hy, z], q: [_q.x, _q.y, _q.z, _q.w], l: [x - rx * 0.2 + fx * 0.25, y0 + 1.0 - (crouch ? 0.3 : 0), z - rz * 0.2 + fz * 0.25], rh: [x + fx * 0.45 + rx * 0.16, hy - 0.28 + fy * 0.3, z + fz * 0.45 + rz * 0.16], s: 1, st: 0, flat: 1 };
+    return { h: [x, hy, z], q: [_q.x, _q.y, _q.z, _q.w], l: [x - rx * 0.2 + fx * 0.25, y0 + 1.0 - 0.3 * crouch, z - rz * 0.2 + fz * 0.25], rh: [x + fx * 0.45 + rx * 0.16, hy - 0.28 + fy * 0.3, z + fz * 0.45 + rz * 0.16], s: 1, st: 0, flat: 1 };
   }
   puppetsUpdate(dt) {
-    for (const [id, pu] of this.puppets) { const f = this.F.get(id); if (!f) continue; let x, z, yaw, pitch;
-      if (this.host && this.bots && this.bots.get(id)) { const b = this.bots.get(id); x = b.x; z = b.z; yaw = b.yaw; pitch = b.pitch; if (pu.p && pu.p.buf) pu.p.buf = null; }      // (host now (handed over): its own bots, not what it was sent)
-      else { const bp = this.botPose.get(id); if (!bp) continue; const k = Math.min(1, dt * 10); bp.x += ((bp.tx ?? bp.x) - bp.x) * k; bp.z += ((bp.tz ?? bp.z) - bp.z) * k; let dy = (bp.tyaw ?? bp.yaw) - bp.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; bp.yaw += dy * k; x = bp.x; z = bp.z; yaw = bp.yaw; pitch = bp.pitch || 0; }
+    for (const [id, pu] of this.puppets) { const f = this.F.get(id); if (!f) continue; let x, z, yaw, pitch, ck = 0;
+      if (this.host && this.bots && this.bots.get(id)) { const b = this.bots.get(id); x = b.x; z = b.z; yaw = b.yaw; pitch = b.pitch; ck = b.ck || 0; if (pu.p && pu.p.buf) pu.p.buf = null; }      // (host now (handed over): its own bots, not what it was sent)
+      else { const bp = this.botPose.get(id); if (!bp) continue; const k = Math.min(1, dt * 10); bp.ck = (bp.ck || 0) + ((f.cr ? 1 : 0) - (bp.ck || 0)) * Math.min(1, dt * 7); bp.x += ((bp.tx ?? bp.x) - bp.x) * k; bp.z += ((bp.tz ?? bp.z) - bp.z) * k; let dy = (bp.tyaw ?? bp.yaw) - bp.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; bp.yaw += dy * k; x = bp.x; z = bp.z; yaw = bp.yaw; pitch = bp.pitch || 0; ck = bp.ck; }
       if (!finite(x, z, yaw, pitch)) continue;
       // (looking down to plant or defuse, and back up, on a spring: snapped in one frame, the head nodded 35 degrees at once)
       { const st = Math.min(dt, 0.05); f.actV = (f.actV || 0) + (81 * ((f.acting ? 1 : 0) - (f.actP || 0)) - 18 * (f.actV || 0)) * st; f.actP = clamp((f.actP || 0) + f.actV * st, 0, 1); }
-      try { pu.update(dt, !this.host && pu.p && pu.p.buf && pu.p.buf.length > 1 ? pu.p.pose : this.botPoseMsg(x, z, yaw, pitch + (-0.6 - pitch) * f.actP, !!f.acting)); } catch (e) { if (!this.puWarn) { this.puWarn = true; console.warn('snd puppet', e); } } }
+      try { pu.update(dt, !this.host && pu.p && pu.p.buf && pu.p.buf.length > 1 ? pu.p.pose : this.botPoseMsg(x, z, yaw, pitch + (-0.6 - pitch) * f.actP, Math.max(f.actP, ck))); } catch (e) { if (!this.puWarn) { this.puWarn = true; console.warn('snd puppet', e); } } }
   }
 
   // ------------------------------------------------------------------ every frame
@@ -1206,4 +1110,4 @@ export class SearchDestroy {
     if (g.player.flatGrip && this.gripHid) g.player.flatGrip.visible = true; if (this.fov0 != null && g.camera) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); }
   }
 }
-Object.assign(SearchDestroy.prototype, GUNSYS, FX, UI, WORLD, BLASTS);
+Object.assign(SearchDestroy.prototype, GUNSYS, FX, UI, WORLD, BLASTS, BOTS); SearchDestroy.T = SD;

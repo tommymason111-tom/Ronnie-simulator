@@ -783,7 +783,7 @@ export const GUNSYS = {
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), d0 = p0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) : 0, spd = dt > 0 && d0 < 1.5 ? d0 / dt : 0; pv.set(id, [h.x, h.z]);      // (d0 under 1.5m: not a respawn's jump across the map)
-      f.spdK = (f.spdK || 0) + (spd - (f.spdK || 0)) * Math.min(1, dt * 6); const running = f.running = (f.bot ? f.spdK > (f.running ? 1.1 : 1.5) && this.clock - (f.shotT ?? -9) > 2.5 : !!f.sp && f.spdK > (f.running ? 0.6 : 0.8));      // (a little apart, so a speed hovering on the line doesn't flick it)
+      f.spdK = (f.spdK || 0) + (spd - (f.spdK || 0)) * Math.min(1, dt * 6); const running = f.running = (f.bot ? f.spdK > (f.running ? 1.1 : 1.5) && !f.up && this.clock - (f.shotT ?? -9) > 1.2 : !!f.sp && f.spdK > (f.running ? 0.6 : 0.8));      // (a little apart, so a speed hovering on the line doesn't flick it)
       // (into and out of the sprint on a spring, about a third of a second: swapped in one frame, the gun jumped half a metre
       // and the hands chased it. A spring, not an eased ramp, so changing its mind halfway never jerks it the other way. It
       // follows what was decided a frame ago, so where it'll be next frame (below) is known for certain)
@@ -792,7 +792,7 @@ export const GUNSYS = {
       const rk = Math.min(1, Math.max(0, f.runK));
       // (down and up on a spring, the same as the sprint: eased straight at it, the hips set off at full speed, 4cm in the
       // first frame, and every bone above them jolted with it as they crouched or stood)
-      if (av.c) { const c = av.c, to = (f.bot ? !!f.acting : !!f.cr) ? 1 : 0, W2 = 9; c.crouchV = (c.crouchV || 0) + (W2 * W2 * (to - (c.crouchK || 0)) - 2 * W2 * (c.crouchV || 0)) * st;
+      if (av.c) { const c = av.c, to = (f.bot && f.acting) || f.cr ? 1 : 0, W2 = 9; c.crouchV = (c.crouchV || 0) + (W2 * W2 * (to - (c.crouchK || 0)) - 2 * W2 * (c.crouchV || 0)) * st;
         c.crouchK = (c.crouchK || 0) + c.crouchV * st; if (c.crouchK < 0 || c.crouchK > 1) { c.crouchK = Math.min(1, Math.max(0, c.crouchK)); c.crouchV = 0; } }
       live.add(id); av.gunArm = true; const G = GUN[gm.userData.gun], base = (gm.userData.model && gm.userData.model.hold) || (G.id === 'gravy' ? 'hip' : G.id === 'mustard' ? 'one' : G.id === 'rpg' ? 'shoulder' : G.slot === 'S' || G.id === 'brown' ? 'pistol' : 'rifle');      // (a model's own `hold` when it names one)
       // (and not while their body's getting up off the floor, a new round started where they fell: the gun hung in the air
