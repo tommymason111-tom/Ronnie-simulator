@@ -28,6 +28,8 @@
     av.emote.onWord = (txt, at, snd) => { E.said.push({ t: E.t, txt: txt || '', at: at ? at.toArray() : null, snd: snd || '' }); }; av.emote.onSong = null;
     P = E.P = { t: 'p', c: 'tommy', h: [0, 1.62, -15], q: [0, 0, 0, 1], l: [-.3, 1, -15], rh: [.3, 1.05, -15], s: 1, st: 0, flat: 1 }; const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.PI); P.q = q.toArray(); av.first = true;
     E.dressed();
+    // (the colour of his skin, for what an emote makes of it: read off the new body's own picture, not the stand-in's)
+    if (m.material.map && geo.attributes.uv) { r.mesh.material = r.mesh.material.clone(); const cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').drawImage(m.material.map.image, 0, 0, 256, 256); const ct = new T.CanvasTexture(cv); ct.flipY = false; ct.colorSpace = T.SRGBColorSpace; ct.userData.thumb = cv; r.mesh.material.map = ct; r._skinCol = null; /* (a small copy: the big one's let go once it's been drawn) */ }
     for (let i = 0; i < 150; i++) E.up(); E.skin(); return { bones: nm.length, digits: ok, yaw: +r.yaw.toFixed(3), root: r.root.toArray().map(x => +x.toFixed(3)), aa: RS.renderer.getContext().getContextAttributes().antialias, held: !!r.girdle }; };
   E.up = () => { av.update(DT, P); E.t += DT; };
   // (and a garment moves as his own clothes do: the game bends it bone by bone, which let his top through the back of a vest as he leaned. Its picture's on a copy moved here; the game's own isn't drawn)
