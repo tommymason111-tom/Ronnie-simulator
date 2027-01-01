@@ -44,6 +44,7 @@ import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade, readFromSteps, isLent } from './letgo.js';
 import { armsWithin, armLive, armsPosing } from './joints.js';      // (what an arm can and can't do, for everybody)
+import './armpath.js';      // (...and how it gets from one place to another: it puts itself in joints.js ARMS.path)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
 

@@ -78,7 +78,8 @@ function swing(A) { const c = cos(N.at), s = sin(N.at), qx = c * N.px + s * N.bx
 function shoulder(A) {
   const dx = A.cu * N.ux - A.su * N.cx, dz = A.cu * N.uz - A.su * N.cz; N.dy = A.cu * N.uy - A.su * N.cy;      // (the way the arm's skin runs)
   N.y = sqrt(max(0, 1 - N.dy * N.dy)); N.x = -N.dy; at2(); const up = N.up = N.a; N.y = dz; N.x = dx; at2(); let t = N.a / (PI / 2); if (t < 0) t += 4; const i = min(3, t | 0), f = t - i, a = QUARTER[i], b = QUARTER[(i + 1) & 3], sl = (b - a) / (PI / 2), g = sl / max(0.12, sqrt(dx * dx + dz * dz));
-  N.eUp = up - a - (b - a) * f; N.gUp = g; N.eDir = N.eUp / sqrt(1 + g * g);
+  N.eUp = up - a - (b - a) * f; if (N.eUp > 0 && up > 140 * DEG) { N.g0 = 140 * DEG; N.g1 = 156 * DEG; N.g2 = up; sst(); N.eUp *= 1 - N.r; }      // (straight up, or nearly, there's no across or behind: a hair off it the wrong way was 120 degrees past, and the arm was thrown round behind their neck)
+  N.gUp = g; N.eDir = N.eUp / sqrt(1 + g * g);
   rolled(A); N.roll = N.a; rollOver(); }
 // the whole arm brought back about its shoulder to what a shoulder does (when no swing of the elbow gets it there: then it's
 // the hand that gives way), and its forearm brought round the upper arm to where that can be rolled
@@ -380,6 +381,7 @@ function readArm(rag, A, hp, fr, dt) {
   quat(T, 4, b.quaternion); quat(T, 12, hp.q); mul(A.q0, 0, T, 4, T, 12);
   if (hp.freeF === fr && hp.free[9] > 0) { const k = hp.free[9]; quat(Q, 12, hp.full); const g = Q[12] * T[12] + Q[13] * T[13] + Q[14] * T[14] + Q[15] * T[15] < 0 ? -k : k; let l = 0; for (let i = 12; i < 16; i++) { T[i] = T[i] * (1 - k) + Q[i] * g; l += T[i] * T[i]; } l = 1 / sqrt(l); for (let i = 12; i < 16; i++) T[i] *= l; }      // (going to the mouth: all of the turn that takes, not what its pose's own wrist stopped at)
   mul(T, 12, T, 4, T, 12); invMul(T, 8, T, 0, T, 12); if (A.right) flip(T, 8); mul(q, 8, T, 8, A.KN, 0);
+  if (dt > 0 && ARMS.leapt && ARMS.leapt(A, dt)) A.fresh = true;      // (posed somewhere else altogether: looked for from nothing, and js/armpath.js takes it there)
   A.fx = -1; A.gw = 0; A.way = false; A.flat = false; A.len = 0; Po[0] = P[0]; Po[1] = P[1]; Po[2] = P[2];
   // (told where to be: it comes on over an eighth of a second and lets go over a fifth, kept in the chest's frame, so a hand going to a gun or leaving it for an emote never gets there in one picture)
   const told = fr - hp.toF <= 1 ? hp.to[13] : 0, tw = A.tw = A.fresh ? told : A.tw < told ? min(told, A.tw + dt * 8) : max(told, A.tw - dt * 5), K8 = A.tq, KG = A.tg, KL = A.tl;
@@ -409,7 +411,7 @@ export function armsWithin(rag) {
     const hp = rag.handPose[A.n]; A.live = false; if (rag.partHide && (rag.partHide[A.n] || rag.partHide[k ? 'uArmR' : 'uArmL'])) continue;
     if (fr - A.at > 3 || fr < A.at) A.fresh = true; const again = fr === A.at; A.at = fr;
     const bu = rag.bones[A.iu], bl = rag.bones[A.il], b = rag.parts[A.n].body, bq = b.quaternion, q = A.q, w = readArm(rag, A, hp, fr, again ? 0 : dt);
-    if (!solveArm(A, w, A.hold, again ? 0 : dt)) continue;
+    const put = solveArm(A, w, A.hold, again ? 0 : dt), gone = ARMS.path ? ARMS.path(rag, A, fr, again ? 0 : dt) : false; if (!put && !gone) continue;      // (gone: on its way from one place to another, js/armpath.js)
     // back onto the bones: the shoulder where it was, the elbow and wrist moved by dE and dW
     const m = A.right ? -1 : 1, c1 = ctr[A.iu], c2 = ctr[A.il];
     N.g0 = bu.quaternion.x; N.g1 = bu.quaternion.y; N.g2 = bu.quaternion.z; N.g3 = bu.quaternion.w; N.g4 = A.up.a.x - c1.x; N.g5 = A.up.a.y - c1.y; N.g6 = A.up.a.z - c1.z; turnBy(P3); const s0 = bu.position.x + P3[0], s1 = bu.position.y + P3[1], s2 = bu.position.z + P3[2];
@@ -423,4 +425,5 @@ export function armsWithin(rag) {
 // arm whose hand this pass moved, or null when it's where it was posed
 export function armLive(rag, name) { const J = rag.arms2, A = J && (name === 'lArmL' ? J.L : name === 'lArmR' ? J.R : null); return A && A.live ? A : null; }
 export function armsPosing(rag) { const J = rag.arms2; if (J) { if (J.L) J.L.live = false; if (J.R) J.R.live = false; } }      // (being posed again: where it was drawn's no longer where it is)
-
+// (this page's own sums, for js/armpath.js: how an arm gets from one place to another)
+export const KIT = { N, M9, Q, V, mul, mulInv, invMul, fromCols, swing, shoulder, hand, rollFore, clear, turnBy, LIM };
