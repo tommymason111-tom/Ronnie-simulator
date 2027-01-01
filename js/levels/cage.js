@@ -22,7 +22,7 @@ import { LAWN } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 
-const MADE = '03c1e1fd66';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '365bcd0335';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -121,13 +121,13 @@ const SH = {
     float l = max(lines(p, f), areas(p, f)); l *= mix(1.0, smoothstep(0.35, 0.9, lum + 0.3), 0.6 * (1.0 - smoothstep(0.006, 0.03, px))) * (0.96 - 0.14 * mid) * (1.0 - 0.4 * gone * mid); c = mix(c, CHALK * (0.76 + 0.24 * min(lum, 1.3)), clamp(l, 0.0, 1.0));
     float flood = dot(la * la, uF), sun = sunFine(p), to = max(0.0, dot(normalize(vP.xz - cameraPosition.xz + 1e-4), normalize(uSun.xz))); vec3 li = lit(vec3(0.0, 1.0, 0.0), lb.r, sun * (0.92 + 0.22 * (lum - 1.0) * (1.0 - uHi.x)), flood) + uSunC * sun * (1.0 - uHi.x) * 0.22 * to * to; float pool = uWet * smoothstep(0.62, 0.95, mid * 0.35 + big * 0.25 + gone * 0.55); c *= 1.0 - 0.26 * uWet - 0.22 * pool; vec3 col = c * li;
     vec2 n = vec2(lum - 1.0, lum2 - 1.0) * 0.14; float sheen = 0.016 * glint(vP, V, n, 18.0) * (0.3 + 0.7 * lum); col += skyAt(vec3(-V.x, V.y, -V.z)) * 0.05 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0) * lb.r;      // (plastic: it catches the light lying low across it)
-    if (uWet > 0.0) { float drop = step(0.965, h2(floor(p * 26.0) + floor(uT * 7.0))); sheen += uWet * (0.055 * glint(vP, V, n * 1.6, 9.0) * (0.35 + 0.65 * lum) + pool * (0.45 * glint(vP, V, n * 0.16 + 0.02 * sin(p * 9.0 + uT * 3.0), 420.0) + 0.02) + 0.10 * drop * flood * (1.0 - smoothstep(0.02, 0.09, f.y))); }
+    if (uWet > 0.0) { float drop = step(0.965, h2(floor(p * 26.0) + floor(uT * 7.0))); sheen += uWet * ((0.50 * glint(vP, V, n * 1.1, 60.0) + 0.10 * glint(vP, V, n * 1.6, 9.0)) * (0.30 + 0.70 * lum) + pool * (0.45 * glint(vP, V, n * 0.16 + 0.02 * sin(p * 9.0 + uT * 3.0), 420.0) + 0.02) + 0.10 * drop * flood * (1.0 - smoothstep(0.02, 0.09, f.y))); }
     col += uFC * sheen * lb.r + uAmb * uWet * (0.12 + 0.4 * pool) * pow(1.0 - V.y, 2.0); gl_FragColor = vec4(air(col, vP), 1.0);` + OUT],
   nets: NET, fans: FAN,
 
   // THE LAND: flat shapes laid on each other, last on top, each soft or hard at its edge (tools/cage/heap.mjs LAND has the same numbers)
   ground: [`attribute vec2 aU; attribute vec4 aC, aM; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM.x; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  LIT + NOISE + SUNNY + `uniform sampler2D uTurf, uGL; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM;
+  LIT + NOISE + SUNNY + GLINT + `uniform sampler2D uTurf, uGL; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM;
   float seam(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() { vec2 p = vP.xz; int m = int(vM + 0.5); vec4 l = texture2D(uGL, (p - LAND0) / LANDS); float px = max(fwidth(p.x), fwidth(p.y)), big = vn(p * 0.045 + 3.0), mid = vn(p * 0.37), fin = vn(p * 2.3), a = vC.a, wet = uWet, shine = 0.0; vec3 c = vC.rgb;
     if (a < 0.995 && m != 8 && m != 12) a = smoothstep(0.5 - min(0.5, 0.2 + px * 0.2), 0.5 + min(0.5, 0.2 + px * 0.2), a + (fin - 0.5) * 0.55 * (1.0 - abs(2.0 * a - 1.0)) + (mid - 0.5) * 0.4 * (1.0 - abs(2.0 * a - 1.0)));
@@ -143,7 +143,7 @@ const SH = {
     else if (m == 10) { c *= (0.9 + 0.14 * fin) * (0.93 + 0.14 * h2(floor(vU / 0.6))); c *= 1.0 - 0.30 * max(seam(vU.x + 0.3, 0.6, 0.008, px), seam(vU.y + 0.3, 0.6, 0.008, px)); }
     else if (m == 11) { c *= 0.9 + 0.2 * mid; c = mix(c, vec3(0.8), 0.6 * seam(vU.x, 1.22, 0.03, px)); }
     vec2 fq = (p - FINE0) / FINES; float inn = smoothstep(0.0, 0.02, min(min(fq.x, fq.y), min(1.0 - fq.x, 1.0 - fq.y))), sun = mix(sunLand(p), sunFine(p), inn); vec3 li = lit(vec3(0.0, 1.0, 0.0), l.r, sun, l.b * l.b); vec3 V = normalize(cameraPosition - vP); float pud = uWet * shine * smoothstep(0.55, 0.72, big * 0.3 + mid * 0.45 + fin * 0.25);
-    c = c * li * (1.0 - 0.34 * wet - 0.25 * pud); c += skyAt(vec3(-V.x, max(0.02, V.y), -V.z)) * l.r * (shine * 0.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0) + pud * (0.06 + 0.9 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0)));
+    c = c * li * (1.0 - 0.34 * wet - 0.25 * pud); if (uWet > 0.0 && shine > 0.0) c += uFC * (0.30 * shine * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.10, 90.0) * (0.4 + 0.6 * fin) + pud * 1.3 * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.012, 700.0)); c += skyAt(vec3(-V.x, max(0.02, V.y), -V.z)) * l.r * (shine * 0.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0) + pud * (0.06 + 0.9 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0)));
     gl_FragColor = vec4(air(c, vP), a);` + OUT],
 
   // the sky, behind everything however far the camera sees: pale and warm to the west where the sun's just gone, long thin cloud
@@ -205,7 +205,7 @@ function write(px, s, x, y, k = 1) { for (const ch of s) { const d = DOTS[ch] ||
 const DAY = { night: 0, wet: 0, lamp: 0, fog: 0.00055, disc: [0, 0, 0], farC: [1, 1, 1], from: [-6, 9, 8], back: [9, 5, 3], sun: 0, sunC: [0, 0, 0], glow: [0, 0, 0] };
 const DARK = { night: 1, lamp: 1.25, sky: 0x9fb2dc, floor: 0x3f5a38, hemi: 1.5, key: 0xfff3dc, keyI: 2.3, rim: 0xd8e6ff, rimI: 1.35, A: [0.008, 0.014, 0.042], B: [0.034, 0.042, 0.078], C: [0.05, 0.022, 0.012], cl: [0.016, 0.019, 0.032], clw: [0.03, 0.025, 0.03], cloud: 0.35 };
 const MOOD = Object.fromEntries(Object.entries({
-  golden: { sun: 1, sunC: [3.30, 1.86, 0.74], amb: [0.185, 0.27, 0.47], glow: [0.16, 0.09, 0.04], flood: [0.10, 0.10, 0.095], lamp: 0.55, night: 0.22, A: [0.045, 0.185, 0.60], B: [0.58, 0.56, 0.60], C: [1.25, 0.52, 0.10], cl: [0.50, 0.46, 0.54], clw: [1.25, 0.74, 0.40], cloud: 0.42, disc: [1.5, 0.95, 0.5], fog: 0.0005, farC: [1.05, 0.84, 0.70], sky: 0xaec6f5, floor: 0x6a7a44, hemi: 1.55, key: 0xffc184, keyI: 3.5, rim: 0x9dbcff, rimI: 1.0, back: [-9, 5, -4] },
+  golden: { sun: 1, sunC: [2.75, 1.58, 0.66], amb: [0.19, 0.275, 0.47], glow: [0.16, 0.09, 0.04], flood: [0.10, 0.10, 0.095], lamp: 0.55, night: 0.22, A: [0.045, 0.185, 0.60], B: [0.70, 0.59, 0.56], C: [1.25, 0.52, 0.10], cl: [0.50, 0.46, 0.54], clw: [1.25, 0.74, 0.40], cloud: 0.42, disc: [1.5, 0.95, 0.5], fog: 0.0005, farC: [1.05, 0.84, 0.70], sky: 0xaec6f5, floor: 0x6a7a44, hemi: 1.55, key: 0xffc890, keyI: 2.5, rim: 0x9dbcff, rimI: 1.0, back: [-9, 5, -4] },
   sunny: { sun: 2, sunC: [1.50, 1.38, 1.14], amb: [0.36, 0.44, 0.60], flood: [0.0, 0.0, 0.0], A: [0.075, 0.22, 0.60], B: [0.46, 0.62, 0.84], C: [0.10, 0.07, 0.03], cl: [0.92, 0.95, 1.0], clw: [1.15, 1.12, 1.05], cloud: 0.38, disc: [1.2, 1.15, 1.0], fog: 0.0006, farC: [0.92, 1.0, 1.08], sky: 0xbcd6ff, floor: 0x6a8a50, hemi: 1.9, key: 0xfff1d8, keyI: 3.0, rim: 0xcfe2ff, rimI: 0.9 },
   sunset: { sun: 1, sunC: [0.55, 0.20, 0.07], amb: [0.28, 0.27, 0.42], glow: [0.62, 0.27, 0.13], flood: [0.34, 0.34, 0.33], lamp: 0.95, night: 0.55, A: [0.085, 0.12, 0.34], B: [0.52, 0.34, 0.38], C: [1.25, 0.42, 0.07], cl: [0.30, 0.22, 0.34], clw: [1.30, 0.46, 0.20], cloud: 0.62, disc: [0.5, 0.2, 0.06], fog: 0.0010, farC: [0.72, 0.56, 0.62], sky: 0xb4a8d8, floor: 0x5a5440, hemi: 1.5, key: 0xffa060, keyI: 2.4, rim: 0xe8eeff, rimI: 1.3, back: [-9, 7, -4] },
   night: { ...DARK, amb: [0.070, 0.092, 0.168], flood: [0.92, 0.93, 0.92], fog: 0.0008 },

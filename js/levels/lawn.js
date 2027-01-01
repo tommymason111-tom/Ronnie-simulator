@@ -14,5 +14,5 @@ export const LAWN = ({ W, L, AREA, BOX, PEN, CIRCLE = 6 }) => `
     l = max(l, max(mark(r, 0.13, fr), mark(length(vec2(a.x, a.y - ${num(L - PEN)})), 0.11, fc))); return max(l, mark(abs(length(a - vec2(${num(W - 0.1)}, ${num(L - 0.06)})) - 0.8), w, fc)); }
   // where a manager may stand: a broken line round the front of each dugout, out to a stride off the touchline (or three and a half metres, if that's nearer)
   float areas(vec2 p, vec2 f) { if (p.x > ${num(-W - 0.8)}) return 0.0; float x0 = DUGX, x1 = min(DUGX + 3.6, ${num(-W - 1)}), z = abs(abs(p.y) - DUGZ), n = DUGN + 1.0, w = 0.04; float l = mark(abs(z - n), w, f.y) * step(x0, p.x) * step(p.x, x1 + 0.04) * step(0.42, fract(p.x / 0.8)); return max(l, mark(abs(p.x - x1), w, f.x) * step(z, n + 0.04) * step(0.42, fract(p.y / 0.8))); }
-  const vec3 GREEN = vec3(0.014, 0.122, 0.060), GREEN2 = vec3(0.024, 0.150, 0.066), CRUMB = vec3(0.046, 0.062, 0.046), SAND = vec3(0.21, 0.235, 0.13), CHALK = vec3(0.76, 0.79, 0.76);
+  const vec3 GREEN = vec3(0.014, 0.122, 0.060), GREEN2 = vec3(0.024, 0.150, 0.066), CRUMB = vec3(0.030, 0.060, 0.044), SAND = vec3(0.085, 0.145, 0.085), CHALK = vec3(0.60, 0.64, 0.62);
 `;
