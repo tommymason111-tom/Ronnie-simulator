@@ -242,6 +242,7 @@ export async function buildCage(scene) {
   const LT = head.light, GL = head.land, lit = (M, o) => { const t = new THREE.DataTexture(new Uint8Array(buf, head.at + o, M.w * M.h * 4).slice(), M.w, M.h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.userData.keepCPU = true; t.needsUpdate = true; return t; }; U.uLA.value = lit(LT, LT.a); U.uLB.value = lit(LT, LT.b); U.uGL.value = lit(GL, GL.a);
   const SP = head.sunpic, v2 = (a, b) => `vec2(${num(a)}, ${num(b)})`, LN = head.leaves, KNOWN = [[/LIGHT0/g, v2(LT.x0, LT.z0)], [/LIGHTS/g, v2(LT.x1 - LT.x0, LT.z1 - LT.z0)], [/FINE0/g, v2(SP.x0, SP.z0)], [/FINES/g, v2(SP.x1 - SP.x0, SP.z1 - SP.z0)], [/FINEW/g, num(SP.fw / SP.w)], [/LANDH/g, num(SP.sh / SP.h)], [/LAND0/g, v2(GL.x0, GL.z0)], [/LANDS/g, v2(GL.x1 - GL.x0, GL.z1 - GL.z0)], [/DUGX/g, num(head.dug[0][0])], [/DUGZ/g, num(Math.abs(head.dug[0][1]))], [/DUGN/g, num(head.dug[0][2])], [/LINEX/g, num(LN[0] / 1024)], [/LINEY/g, num(LN[1] / 512)], [/LINEW/g, num(LN[2] / 1024)], [/LINEH/g, num(LN[3] / 512)]];
   const T = { i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, f32: Float32Array }, room0 = [], made = {};
+  cage.street = { glsl: KNOWN.reduce((a, [r, v]) => a.replace(r, v), LAMPED), uniforms: { uGL: U.uGL, uStr: U.uStr } };
   const mat = (k, o = {}) => { const [vertexShader, fragmentShader] = SH[k].map(t => KNOWN.reduce((a, [r, v]) => a.replace(r, v), t)), uniforms = {}; for (const u in U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }); m.name = 'cage ' + k; return m; };
   const up = (k, g, o, order = 0, scale = 1, name = k) => { const m = new THREE.Mesh(g, made[k] || (made[k] = mat(k, o))); m.name = 'cage ' + name; m.renderOrder = order; m.scale.setScalar(scale); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m); room0.push(m); return m; };
   const shape = (k, G = THREE.BufferGeometry, hd = head, bf = buf) => { const d = hd.meshes[k], g = new G(), v = (o, t, n) => new T[t](bf, hd.at + o, n); for (const [a, [o, t, s, norm]] of Object.entries(d.a)) g.setAttribute(a, new THREE.BufferAttribute(v(o, t, d.n * s), s, !!norm)); g.setIndex(new THREE.BufferAttribute(v(d.i[0], 'u16', d.i[1]), 1));
@@ -279,7 +280,6 @@ export async function buildCage(scene) {
     r.nav = new NavGrid(r); r.tommySpots = r.nav.sampleSpots(16); return r;
   });
   S = { scene, U, meshes: room0, gate, gk: 0, nets, stands, side, rain, shade, motes, cap, dots, px, hemi, key, rim, head, said: '', flick: [0, 0, 0, 0], base: [1, 1, 1, 1], match: null, dim: 1 }; cage.spots = head.spots || null; cage.room = room; S.up = up; S.shape = shape; buf = blobs = null;      // (the files let go of: what's on the chip has its own)
-  cage.street = { glsl: KNOWN.reduce((a, [r, v]) => a.replace(r, v), LAMPED), uniforms: { uGL: U.uGL, uStr: U.uStr } };
   cage.mood({}); cage.gate(0); cage.score(0, 0, 0); return room;
 }
 

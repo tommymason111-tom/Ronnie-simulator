@@ -137,8 +137,19 @@ Looked at, good, not added: 14_20 25 to 30 and 13_29 16 to 21.5 (hand to the oth
 - `huts`, 65, 63 looking back up the path to 75, 75: the walkers come right at the camera.
 - `skate`: dropping in at 69.7, 33.1 (1.2 s), up over the box at 55, 27 (5.2 s). Coming off at 49.3, 19.3 (1.9 s), sat there, up by 6.3 s, off after the board: best low, from 52.5, 22.5. A few sat on the edges at 50, 32 and 57.6, 35.4.
 
-**Cars put away** while the opening's on: 20 now (`AWAY`), as the lane from the way in to the cafe was full of parked ones. Their shadows go with them (`uAway` in `cage.js`'s ground shader), and the moving ones have their own.
+**What the camera should have in view, 12 to 21 s** (bare grass and concrete before). Seconds from the start, where it's looking, on a camera going 88, 69 / 78, 69.5 / 68, 65 / 59.5, 59.5 / 52, 50.5 / 50, 38.5 / 46, 26 / 37, 13.5:
+- 11.7 to 69, 64.5: the end of the cafe, the huts, the whole path busy. 12.9 to 71, 72: the ones walking up, coming right at it; the child up on the shoulders is here.
+- 14.2 to 61.5, 67.5: into the second hut. 15.3 to 53, 50: on down the path. 16.9 to 57, 34.5: the three stood on the ramp and the one sat on its back.
+- 18.7 to 49.6, 19.6: the fall, and hold it there till 20. Then up and over to 38, -6: the three on the far ramp, and the crowd behind the fence as it comes over.
+- Still quick and bare for about half a second, as this trial turns at 14.5 and at 21: turn sooner or slower there. It's filmed in `docs/kickabout-opening/outside-slow.mp4`.
+- **No close shot of whoever falls** till they've a proper body. They'll need one more movement for it: `fall`, once, 4.4 s (off the board, down on their backside, a hand on a knee, up).
 
-**Counted in the real game** on a trial camera along that line: 432,022 triangles at most upright, 468,767 on a wide screen, 66 draws. Anybody very far off gets a leaner body, which also covers the squad's own crowd arriving early (510,592 before).
+**Cars put away** while the opening's on: 19 (`AWAY`), as the lane from the way in to the cafe was full of parked ones. Their shadows go with them (`uAway` in `cage.js`'s ground shader). **The ones that drive are still my own plain ones:** they're to be swapped for the ground's own moving kind once it's in `docs/kickabout/astro.md` (`things()` in `outplay.js` has where each is: x, y, z, yaw, wheels round, steered, doors).
 
-**For whoever has the ground: the ramps are hollow.** In `tools/cage/place.mjs` `skatepark`, `ramp()`'s own riding surface is wound the wrong way round (52 of the 56 faces on the one at 55, 36 look down), so from above you see straight through it to its shadow, and the skater looks to be riding on air. `w.quad([-X, ya, a], [-X, yb, b], [X, yb, b], [X, ya, a], ...)` should turn it over, then build again. Not done here: it's the ground's file, and not tried.
+**With the newest ground (8f5df497), its doors, porch, bollards, bench, bins, hump and lamps:** everybody goes round or over them, the lamps light them (`cage.street`), and the doors that slide are mine, over the ones painted there.
+
+**Too many triangles with `outside.js` on, on a wide screen:** 583,000 at 0.1 s, 599,000 at 2.5, 550,000 at 4, 611,000 at 10 (at most 70 draws), where 500,000 is the limit. It was 468,767 without it. Most of what's been added: the parked cars in full (115,960, every one of them however far off), grass tufts 41,790, the front and the way in 15,930. Cars only in full within 30 m or so would take most of that off. Also there and not seen from outside: the squad's spare balls, 25,920. Mine's been cut (a fourth body for under 16 dots high). The opening as it is today, without it: 455,361.
+
+**The ramps aren't hollow any more:** `tools/cage/place.mjs`, in `ramp()`, the riding side's four corners were in the wrong order. `cage.bin`, `outside.bin`, `sun.webp` and the two `MADE` lines are built again with it. Whoever builds the ground next: take that one line, and build; don't merge the built files.
+
+**`tests/cage.test.mjs` fails because of the people at the side** (not the ground, which passes by itself at 150,464 triangles and 30 draws): with them it's 167,537 and 32, where that test's limits are 155,000 and 30. The whole match is still well under 500,000 and 90. The limits haven't been touched: they want setting again once the proper bodies are in, as those change the count anyway.
