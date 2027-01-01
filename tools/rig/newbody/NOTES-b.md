@@ -34,6 +34,11 @@ Already in Lewis's branch: shoulders, wrists, elbows, no tint, cloth between the
 - **Picture size** (`sheet.py`, `make.py`): the new picture is the size of that person's own today (Lewis 2048x2048, Ronnie and Chloe 2048x1024), not always 2048x2048.
 - **Faster picture layout** (`sheet.py`, same result).
 
+- **The caps inside sleeves and shoes** (`sheet.py`): a piece that's one dot of the old picture had no room in the new one and came out black (199 and 3,982 triangles of Chloe's; now 0 and 1).
+- **A thigh's firmness shared by both legs** (`bones.py firm`): one after the other, the left took all the skin between them. Ronnie's thigh bent 15.5 degrees running (`tests/forearm` allows 12), now 10.9.
+- **A part modelled inside out is turned round** (`load.py`): Chloe's wristband was lit from behind.
+- **The face in the cars** (`tools/salad/drivers.mjs` `LOW=`): see above.
+
 How they stand never changes with any of the bone changes: the shape arms out is worked back from the finished model (`bones.py shaped`).
 
 ## Traps
@@ -45,4 +50,9 @@ How they stand never changes with any of the bone changes: the shape arms out is
 - A hand that looks turned in first person probably isn't: `RS.fpArms.body.arm.R` has its roll (`tw`) and wrist (`wa`). Compare those with today's.
 - `tests/fparms` whole goes over 90 s with either body; so does `quickmem QM=players FAKES=2,20` (use `FAKES=2`).
 - `tests/shoulders` fails for the new Chloe on two lines and needs a decision when the bodies go live: it asks for the girdle today's body needs (`girdle: 18`), which the new one doesn't have, and for the skin 8 cm behind the joint to follow the arm, which was a corner in today's shirt. From behind with the arms forward there's no corner.
+- The arms hang closer to the sides than today's (the `rest` in their line, as in the finished models), so an emote's first and last moments differ there: up to 21 cm at Ronnie's hand. In the middle the hands are 3 to 7 cm from today's (narrower shoulders, an arm its own length). Legs, body and head are the same to the millimetre, in all sixteen checked.
+- Ronnie's fall shows 1.2% "inside" in `tests/rig` (limit .4, today's fails too): it's the real inside of a shorts' leg round a bent knee, nothing wrong.
+- `tests/arms` only ever looks at Lewis. For anyone else, a copy of it with `char: 'lewis'` and `c: 'lewis'` changed.
+- `tests/idles` fails its five `real:` lines on a slow machine with either body.
+- After any change to a body's bones, run `lods.mjs` again: the points come out in another order.
 - Kill a film before running tests: the tests time out, and the film's pieces come out cut short.
