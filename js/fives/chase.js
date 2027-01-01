@@ -35,11 +35,11 @@ export class Chase {
     // (a ball gone right up, off the bar or a lob: the picture tips up after it, gently, and comes down with it)
     { const to = clamp((b.y || 0) - 4.5, 0, 9); if (to < 0.01 && this.hi < 0.01) this.hi = 0; else this.hi += (to - this.hi) * (1 - exp(-dt * 3)); }
     // (an upright phone's: in close, whoever has it a ninth of the screen tall and nearly all of it pitch. It eases out for a ball that's been hit, and near their goal it tips up
-    // till the bar's in the picture under the score)
+    // till the bar's in the picture under the score, and then down again to keep it just there: their goal line's never more than a quarter of the way down, and there's only net, boards and a bit of fence over it)
     const near = 1 - ramp(L - this.fz * A, IN.shoot, IN.shoot + 9), go = max(near * IN.goal, b.owner >= 0 ? 0 : ramp(hypot(b.vx || 0, b.vz || 0), IN.hit, IN.hit + 9)) * (1 - wide); { const w = go > this.ease ? IN.out : IN.in, n = max(1, Math.ceil(min(dt, 0.1) / 0.017)), h = min(dt, 0.1) / n; for (let i = 0; i < n; i++) { this.ev += (w * w * (go - this.ease) - 2 * w * this.ev) * h; this.ease += this.ev * h; } }
     const e = this.ease, back = mix(IN.back + IN.more * e, 14, wide) + this.out * 0.5, up = mix(IN.up + IN.rise * e, 8, wide) + this.out * 0.42, z0 = this.fz - A * back, z = clamp(z0, -L - OUT, L + OUT), over = abs(z0 - z), x = clamp(this.fx * mix(0.98, 0.93, wide) - clamp(this.fx * 0.25, -IN.turn, IN.turn) * near * (1 - wide) * (1 - ramp(abs(this.fx), 11, 17)), -W + 0.5 + wide, W - 0.5 - wide);      // (it leans in towards their goal, but not from out on the wing)
     this.p.x = this.l.x = x; this.p.y = up + over * 0.42 + this.hi * 0.25; this.p.z = z; this.l.y = 0.5 + this.hi * 1.15; this.fov = mix(IN.fov, 43, wide);
-    const half = this.fov * PI / 360, to = L - z * A, bar = atan2(this.p.y - PITCH.GH, to) - IN.room * half * 2, top = mix(IN.top, min(IN.top, bar), near), tilt = mix(top + half, atan2(this.p.y - 0.5, back + 1), wide); this.l.z = z + A * (this.p.y - 0.5) / tan(tilt); this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
+    const half = this.fov * PI / 360, to = L - z * A, bar = atan2(this.p.y - PITCH.GH, to) - IN.room * half * 2, top = mix(IN.top, bar, near), tilt = mix(top + half, atan2(this.p.y - 0.5, back + 1), wide); this.l.z = z + A * (this.p.y - 0.5) / tan(tilt); this.up.x = 0; this.up.z = A;      // (always square on to the pitch: up is up the pitch, and the lines stay straight)
   }
   // the TV one: it stands on its gantry and turns, going along a little; a bit ahead of the play, the way whoever's got it is going; closer in when they're all together
   side(dt, b, me, A, men) {
