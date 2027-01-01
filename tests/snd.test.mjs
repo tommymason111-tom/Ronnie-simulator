@@ -1068,6 +1068,8 @@ async function mp(C) {
     const hpBack = await ev(G, (id) => Math.ceil(T.s().F.get(id).hp), target.id);
     C.ok(gs && hpBack === st0.hp, `mp: a guest coming back mid-match didn't get everyone from the host's state (${gs}, the bot's health ${hpBack} not ${st0.hp})`);
     // ---- the host's referee hurts the guest: the guest's own health and its red flash
+    // (not till the guest's own screen is drawing the round: bots can't hurt anybody before that, `blind` in js/snd.js, and a slow machine takes its time. Without the hurt, the health kit after this isn't theirs to take either)
+    C.ok(await H.waitForFunction((id) => !T.s().blind(id), ids.guest, { timeout: 60000 }).then(() => true, () => false), 'mp: the host still thinks the guest can\'t see the game, a minute on');
     await ev(H, ([gid, bid]) => { T.s().hostDamage(gid, bid, 25, false, new RS.THREE.Vector3(0, 1.5, 0)); }, [ids.guest, target.id]);
     const gh = await G.waitForFunction(() => T.s().mine().hp === 125, null, { timeout: 30000 }).then(() => true, () => false); C.ok(gh, 'mp: the guest\'s health didn\'t drop to 125 (150 - 25): ' + await ev(G, () => T.s().mine().hp));
     // ---- the guest walks onto a pick-up: the host gives it them (stood on it till the host's heard where they are)
