@@ -22,7 +22,7 @@ const FS = `uniform sampler2D uPics; varying vec2 vQ, vU; varying vec4 vH; varyi
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
-let O = null, at = 0, T = 0, hot = 0, pics = null;
+let O = null, at = 0, top = 1, T = 0, hot = 0, pics = null;
 function made() {
   const g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const k of ['aA', 'aB']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } for (let i = 0; i < MOST; i++) g.attributes.aB.setW(i, -99); g.instanceCount = MOST;
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uT: { value: 0 }, uPics: { value: pics } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), o = new THREE.Mesh(g, m); m.name = 'salad trail'; o.name = 'salad trail'; o.frustumCulled = false; o.renderOrder = 9; o.raycast = () => {}; return o;
@@ -30,7 +30,7 @@ function made() {
 export const trail = {
   get obj() { return O || (O = made()); },
   use(t) { pics = t; if (O) O.material.uniforms.uPics.value = t; },
-  puff(id, side, x, y, z, vx = 0, vy = 0, vz = 0) { const g = this.obj.geometry.attributes, k = AT[id] ?? AT[carOf(id).trail] ?? 0; g.aA.setXYZW(at, x, y, z, k + (side ? 32 : 0)); g.aB.setXYZW(at, vx, vy, vz, T); at = (at + 1) % MOST; g.aA.needsUpdate = g.aB.needsUpdate = true; hot = LIFE + 0.3; },
-  update(dt) { if (!O) return; dt = Math.min(0.1, Math.max(0, dt || 0)); T += dt; if (T > 900 && hot <= 0) T = 0, O.geometry.attributes.aB.array.fill(-99), O.geometry.attributes.aB.needsUpdate = true; O.material.uniforms.uT.value = T; hot -= dt; O.visible = hot > 0; },
-  dispose() { if (!O) return; if (O.parent) O.parent.remove(O); O.geometry.dispose(); O.material.dispose(); O = null; at = 0; T = 0; },
+  puff(id, side, x, y, z, vx = 0, vy = 0, vz = 0) { const g = this.obj.geometry.attributes, k = AT[id] ?? AT[carOf(id).trail] ?? 0, w = g.aB.array; { let i = 0; while (i < MOST && T - w[i * 4 + 3] < LIFE) i++; if (i < MOST) at = i; } if (at >= top) top = at + 1; g.aA.setXYZW(at, x, y, z, k + (side ? 32 : 0)); g.aB.setXYZW(at, vx, vy, vz, T); at = (at + 1) % MOST; g.aA.needsUpdate = g.aB.needsUpdate = true; hot = LIFE + 0.3; },
+  update(dt) { if (!O) return; dt = Math.min(0.1, Math.max(0, dt || 0)); T += dt; if (T > 900 && hot <= 0) T = 0, O.geometry.attributes.aB.array.fill(-99), O.geometry.attributes.aB.needsUpdate = true; O.material.uniforms.uT.value = T; hot -= dt; O.visible = hot > 0; { const w = O.geometry.attributes.aB.array; while (top > 1 && T - w[top * 4 - 1] >= LIFE) top--; O.geometry.instanceCount = top; } },      // (only as many as there are: a puff goes in the first place that's free, and the last one still about is where the drawing stops)
+  dispose() { if (!O) return; if (O.parent) O.parent.remove(O); O.geometry.dispose(); O.material.dispose(); O = null; at = 0; top = 1; T = 0; },
 };
