@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: cage-and, t: "cage.", b: chromium }
-          - { n: cage-ios, t: "cage.", b: webkit }
-          - { n: sideplay-and, t: "sideplay.", b: chromium }
-          - { n: sideplay-ios, t: "sideplay.", b: webkit }
-          - { n: outplay-and, t: "outplay.", b: chromium }
-          - { n: outplay-ios, t: "outplay.", b: webkit }
-          - { n: outkeep-and, t: "outkeep.", b: chromium }
-          - { n: outkeep-ios, t: "outkeep.", b: webkit }
-          - { n: opening-wide-and, t: "fivesopening.", b: chromium, PART: "solo", WIDE: "1" }
-          - { n: sundot-and, t: "sundot.", b: chromium }
+          - { n: charlight-and, t: "charlight.", b: chromium }
+          - { n: placegone-and, t: "placegone.", b: chromium }
+          - { n: acts-and, t: "acts.", b: chromium }
+          - { n: friends-and, t: "friends.", b: chromium }
+          - { n: loadink-and, t: "loadink.", b: chromium }
+          - { n: loadinstant-and, t: "loadinstant.", b: chromium }
+          - { n: matchsound-and, t: "matchsound.", b: chromium }
+          - { n: matespages-and, t: "matespages.", b: chromium }
+          - { n: pagepics-and, t: "pagepics.", b: chromium }
+          - { n: stats-and, t: "stats.", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -33,5 +33,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          PART: ${{ matrix.PART }}
-          WIDE: ${{ matrix.WIDE }}
