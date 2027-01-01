@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
-const MADE = 'a55e1bc0ca';      // (tools/cage/out.mjs writes it)
+const MADE = 'f098d88c64';      // (tools/cage/out.mjs writes it)
 const { sin, cos, PI, sqrt } = Math, MEN = 12;
 let file = null;
 export const fetchOut = () => file || (file = fetch('./assets/cage/out.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('out.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));
@@ -74,8 +74,8 @@ export async function makeOut(renderer, scene, camera, gone = () => false) {
   for (const m of M) { await breath(); if (gone()) { drop(); return null; } renderer.compile(m, camera, scene); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } if (gone()) { drop(); return null; }
   const c = new THREE.Color(); let far = true;
   return { M, get far() { return far; }, set far(v) { far = !!v; if (!far) for (let i = 0; i < MEN; i++) P[i * 4 + 1] = -500; aP.needsUpdate = true; },
-    show(on) { for (const m of M) m.visible = on; },
-    past() { for (const m of M) if (m.visible && !/right|ground/.test(m.name)) m.visible = false; },      // (it's behind the camera: all but what shows over the near end)
+    show(on) { body.instanceCount = N; for (const m of M) m.visible = on; },
+    past(all) { body.instanceCount = all ? 0 : MEN + head.near; for (const m of M) if (m.visible && (all || /left|right/.test(m.name))) m.visible = false; },      // (the houses and whoever's in the lane are behind the camera; then all of it)
     step(t) { go.value = t; },
     kits(l) { l.forEach((h, i) => { if (h !== undefined && i < 4) { c.set(h); kit.value[i].set(c.r, c.g, c.b); } }); },
     men(l) { if (!far) return; for (let i = 0; i < MEN; i++) { const m = l[i], o = i * 4; P[o] = m.x; P[o + 1] = m.z; P[o + 2] = m.face; P[o + 3] = Math.hypot(m.vx, m.vz); } aP.clearUpdateRanges(); aP.addUpdateRange(0, MEN * 4); aP.needsUpdate = true; },

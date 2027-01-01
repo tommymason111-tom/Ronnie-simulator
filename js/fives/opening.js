@@ -16,7 +16,7 @@ const LATE = 15, INTO = 1.5, KEY = 'rs_fvseen';      // (INTO: how long it takes
 const UP = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 // ---- THE FLIGHT. Where it goes, a smooth line through these; how fast (m/s, only against each other) at each moment; and what it's looking at when
-const FLY = { T: 7.1, IN: 3.4, REAL: 3.2, NEAR: 4.7,      // (IN: where the short one joins it. REAL: the twelve themselves, till then they're as small as anybody. NEAR: the blades of grass, and the friends at the boards)
+const FLY = { T: 7.1, IN: 3.4, REAL: 3.2, NEAR: 4.7, LANE: 3.45,      // (IN: where the short one joins it. REAL: the twelve themselves, till then they're as small as anybody. LANE: the houses are behind us. NEAR: the blades of grass, and the friends at the boards)
   path: [[-83, 26, 73.5], [-65, 19.5, 57.6], [-49, 12.8, 44.5], [-37.5, 9.4, 34], [-29.5, 9.5, 26], [-22.5, 10.1, 19.5], [-16.5, 9.0, 15], [-12.4, 6.6, 12.2], [-10.4, 5.0, 10.6]],
   speed: [[0, 5.5], [0.9, 8.5], [2.3, 24], [3.5, 25], [4.5, 17], [5.6, 9], [6.4, 5], [7.1, 2]],
   look: [[0, -16, 1, 11], [1.8, -16, 2.6, 9], [3.4, -12, 3.5, 5], [4.5, -5, 1.6, -1], [5.6, -0.5, 0.4, -7], [7.1, 0.6, 0.7, -8.5]] };
@@ -76,7 +76,7 @@ class Opening {
   last(quick) { this.inside(); this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
   update(dt) {
     if (this.gone) return true; const F = this.F, v = this.view, place = F.cage; dt = min(dt, 0.1); this.t += dt;
-    if (this.shot === 'fly') { if (this.t >= FLY.T) { this.last(false); } else { this.fly(this.t); this.put(); this.W.step(dt, this); v.update(dt, this.W.m, -1); if (out) { out.step(this.t); if (!this.real) { out.men(this.W.m.men); if (this.t > FLY.REAL) this.bring('men'); } if (this.t > FLY.NEAR) { this.bring('late'); out.past(); } } } }
+    if (this.shot === 'fly') { if (this.t >= FLY.T) { this.last(false); } else { this.fly(this.t); this.put(); this.W.step(dt, this); v.update(dt, this.W.m, -1); if (out) { out.step(this.t); if (!this.real) { out.men(this.W.m.men); if (this.t > FLY.REAL) this.bring('men'); } if (this.t > FLY.NEAR) { this.bring('late'); out.past(true); } else if (this.t > FLY.LANE) out.past(false); } } }
     if (this.shot === 'last') {
       if (this.w === 0) { v.update(0.001, F.match, F.me); v.cam.first = true; } v.update(dt, F.match, F.me); const c = v.cam;
       // (low down behind the ball on its spot, the way they'll be going, then up and back)
