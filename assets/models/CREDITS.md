@@ -23,3 +23,7 @@ downloads below into `assets/anim/clips.json`; none of the downloaded files them
   https://github.com/una-dinosauria/cmu-mocap (`data/013/13_09.bvh`, `data/034/34_01.bvh`).
 - **Used:** take 13_09 "drink soda", 1.0 to 4.2 s (eat: a hand to the mouth); take 34_01 "football - throw, catch",
   10.8 to 12.1 s (throw: a left-handed overhand throw, mirrored onto the right hand).
+
+## KICK ABOUT's watchers (`assets/fives/folk.bin`, `folk.webp`)
+
+Bodies, skins and the clothes they started from: MakeHuman (makehumancommunity.org), CC0. How they stand: the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for all uses. Mixed, dressed and painted by `tools/fives/people/`. All made up: nobody is, or is meant to look like, anyone real.

@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>The people at the rail</title><style>body{margin:0;background:#20242c}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// the people on their own, in the ground's own light (js/levels/cage.js): tools/fives/people/look.mjs takes the pictures
+import * as THREE from 'three'; import { Folk } from '/js/fives/folk.js';
+const _f = window.fetch.bind(window); window.fetch = (u, o) => _f(typeof u === 'string' && u.startsWith('./') ? '/' + u.slice(2) : u, o);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x3a4252); const hemi = new THREE.HemisphereLight(0x9fb2dc, 0x3f5a38, 1.5), key = new THREE.DirectionalLight(0xfff3dc, 2.3), rim = new THREE.DirectionalLight(0xd8e6ff, 1.3); key.position.set(-6, 9, 8); rim.position.set(9, 5, 3); s.add(hemi, key, rim);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x666a70, roughness: .9 })); s.add(g); for (const y of [1.08, .6, .14]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.026, .026, 12, 8).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc2cad0, roughness: .4, metalness: .6 })); b.position.set(0, y, .42); s.add(b); }
+const c = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .05, 60), f = new Folk(); await f.load(); s.add(f.group); window.L = { THREE, r, s, c, f, draw(p, l, fov = 40) { c.fov = fov; c.updateProjectionMatrix(); c.position.set(...p); c.lookAt(...l); c.updateMatrixWorld(); r.render(s, c); } }; document.title = 'ready';
+</script>
