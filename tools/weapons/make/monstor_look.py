@@ -5,7 +5,7 @@ SEED = 271; mm = 1e-3
 # (the pieces' names and what they're made of, in monstor.py's order)
 PIECES = common.pieces_of('monstor')
 TABLE = {
-    'anod': ('anodised', 0x2a2b2f), 'anod2': ('anodised', 0x35342f), 'optic': ('satin', 0x1d1e20), 'phos': ('phosphate', 0x37383a), 'park': ('phosphate', 0x414345), 'poly': ('moulded', 0x45463a), 'poly2': ('moulded', 0x26272a), 'polyM': ('moulded', 0x232427), 'rubber': ('rubber', 0x1b1b1c),
+    'anod': ('anodised', 0x26272b), 'anod2': ('anodised', 0x43433e), 'optic': ('satin', 0x1d1e20), 'phos': ('phosphate', 0x37383a), 'park': ('phosphate', 0x414345), 'poly': ('moulded', 0x4d4c38), 'poly2': ('moulded', 0x26272a), 'polyM': ('moulded', 0x1e1f22), 'rubber': ('rubber', 0x1b1b1c),
     'bolt': ('steel', 0x8e9094), 'bare': ('steel', 0x7e8084), 'bright': ('steel', 0x95979b), 'brass': ('brass', 0xc39a4b), 'copper': ('copper', 0xb9724a), 'glassF': ('coated', 0x2a2038), 'glassB': ('coated', 0x16302f) }
 # what moves on its own, and the point it turns about (the same as monstor.py's; on: what it's carried by)
 BONES = { 'body': {}, 'act': {}, 'latch': dict(at=(-0.0160, 0.0885, 0.0860), on='act'), 'bolt': {}, 'cover': dict(at=(0.0184, 0.0612, -0.0843)), 'assist': dict(at=(0.0176, 0.0765, 0.0489)), 'trigger': dict(at=(0, 0.0392, -0.0472)), 'selector': dict(at=(0, 0.0432, 0.0045)),
@@ -36,7 +36,7 @@ def rails(c):      # the numbers on the rail: one on every other tooth
 
 def paint(c, S):
     p, nh, edge, crev, shade = c.p, c.nh, c.edge, c.crev, c.shade; x, y, z = p.T
-    edge *= 1 - c.piece('handguard') * (0.16 + 0.55 * c.ss(0.62, 0.35, c.fbm((60, 60, 34), 3, 31))); common.base(c, S, TABLE)      # (the slots' edges: gone where a hand or a wall's had them, still dark elsewhere)
+    edge *= 1 - c.piece('handguard') * (0.16 + 0.55 * c.ss(0.62, 0.35, c.fbm((60, 60, 34), 3, 31))); CV = c.piece('cover'); edge *= 1 - CV * (1 - c.ss(0.0016, 0.0003, np.minimum(0.0215 - np.hypot(x - 0.0184, y - 0.0612), np.minimum(-0.0540 - z, z + 0.1145)))); common.base(c, S, TABLE)      # (the port's cover is thinner than an edge is wide: worn only round its rim) (the slots' edges: gone where a hand or a wall's had them, still dark elsewhere)
     near = lambda a, r: c.ss(r, r * 0.25, np.linalg.norm(p - np.array(a, np.float32), axis=1))      # (1 at a place, gone r metres away)
     hold = c.noise(90, 5)
     # checkered sides and back to the grip: little pyramids, a plain border round them, worn soft where a palm's been

@@ -364,7 +364,7 @@ def follower(): return box(0.0186, 0.0060, 0.0580, (0, 0.0350, -0.1215), b=0.001
 # what the pieces are: name, how it's made, what of (paint.py), what it moves with, the worst quality it's still there at (0 only your own, 1 near, 2 far)
 PIECES = [
     ('upper', upper, 'anod', 'body', 2), ('rail_upper', rail_upper, 'anod', 'body', 2), ('assist', assist, 'phos', 'assist', 1), ('chamber', chamber, 'bare', 'body', 1),
-    ('cover', cover, 'phos', 'cover', 1), ('coverrod', coverrod, 'bright', 'body', 0), ('bolt', bolt, 'bolt', 'bolt', 1),
+    ('cover', cover, 'anod', 'cover', 1), ('coverrod', coverrod, 'bright', 'body', 0), ('bolt', bolt, 'bolt', 'bolt', 1),
     ('lower', lower, 'anod2', 'body', 2), ('guard', guard, 'anod2', 'body', 2), ('guardpin', guardpin, 'bright', 'body', 0), ('pins', pins, 'phos', 'body', 1), ('pins2', pins2, 'bright', 'body', 0),
     ('trigger', trigger, 'bolt', 'trigger', 2), ('selector', selector, 'phos', 'selector', 1), ('magbutton', magbutton, 'phos', 'magbutton', 1), ('magcatch', magcatch, 'phos', 'magbutton', 0), ('boltcatch', boltcatch, 'phos', 'boltcatch', 1),
     ('grip', grip, 'poly', 'body', 2), ('gripcap', gripcap, 'poly2', 'body', 0),
