@@ -2,6 +2,15 @@
 
 Made-up people who've come to watch, in place of the flat ones. First two: `gaz` (forties, stocky, stubble, navy puffer, beanie, scarf) and `deb` (thirties, parka with a fur hood, bobble hat, gloves, tea). Film: `people-first.mp4`.
 
+**For whoever makes the movements (KICK ABOUT 5 from here on; MOVES makes faces, bodies and clothes):**
+
+- **Skeleton:** 31 bones, listed at the top of `js/fives/folk.js` (`NAMES`). Every bone's turn is in the person's own space, and no turn at all is the standing shape with the arms 65 degrees down. Joint places differ for each person (`J` in `folk.bin`), so nothing may count on one body's sizes.
+- **There's no file for each movement, and nothing's baked:** it's worked out live. `H` is where a hand goes (on the coat, by the head, on the rail, or at the ball), which way the fingers and palm face, how curled, and the elbow. `ACTS` is a thing they do: a left-hand `H`, a right-hand `H`, how long, how often by itself, and extras (`lean`, `shout`, `grin`, `down`, `back`, `hop`). A new movement is usually one line in each. `reach` bends the arm and keeps it out of the coat; `mind` picks what's next; `pose` does hips, back, neck and head.
+- **Playing one:** `f.say(i, 'point', 3)`, or `f.on('goal', side)` for everybody. Whole-body moves (walking, hugging, a child lifted) have no way in yet: they'd go in `pose`, before the legs and arms are bent to fit.
+- **The only recordings** are the sway of people stood waiting: `tools/fives/people/stance.py <folder of .bvh> <dir>/stance.json`, then `folk.py` packs them into `folk.bin`.
+- **To look and check:** `node tools/fives/people/look.mjs out.jpg point,rail,up gaz front`, and the test `fivesfolk`.
+- **Already made:** everything in `ACTS`: hang, pockets, arms folded, on the rail, rubbing hands, watch, chin, tea, sip, point, shout, yell, clap, hands on head, face in hand, arms up, arms wide, sulk.
+
 **Using them** (KICK ABOUT 5):
 
 ```js
