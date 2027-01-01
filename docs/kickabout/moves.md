@@ -22,5 +22,5 @@ Everybody on the pitch runs, stops, cuts, side-steps, passes and shoots off reco
 - `tests/fivesmoves.test.mjs`: the limits.
 
 ## Still to do
-- The replay's tape (`js/fives/replay.js`) keeps no `strike`, `save` or `touch`: a replayed kick is worked out as the ball goes, and a replayed save has no hands on the ball.
+- The replay's tape (`js/fives/replay.js`) keeps `strike`, `save` and `touch`, so boots and hands meet the ball in a replay as they do in play
 - One-frame lurches of up to 0.16 m in a dive as the ball gets there.
