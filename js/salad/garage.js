@@ -34,6 +34,7 @@ export const MORE = {
   oliver5: { name: 'THE WIENERMOBILE', c: ['#f6b73c', '#d8401c'], joke: 'A sausage with its own number plate. He\'s filmed the lot.', horn: 'toot', trail: 'likes', bang: 'flash' },
   oliver6: { name: 'THE E-BIKE', c: ['#6f8f7c', '#16171a'], joke: 'He pedals. The battery does the work.', horn: 'bell', trail: 'likes', bang: 'flash' },
   oliver7: { name: 'WALKING', c: ['#d79a1e', '#16171a'], joke: 'No car. Ten thousand steps by half time.', horn: 'whistle', trail: 'dust', bang: 'flash' },
+  oliver8: { name: 'OLIVER\'S TWIST', c: ['#c9151b', '#0f6f9a'], joke: 'Please sir, can I have some more? It\'s two quid extra.', horn: 'jingle', trail: 'chips', bang: 'kebab' },
   dylan2: { name: 'THE AMP', c: ['#17171a', '#d9b25a'], joke: 'Goes up to eleven. So does he.', horn: 'riff', trail: 'notes', bang: 'rubbish' },
   dylan5: { name: 'DOUBLE DECKER NIBLET', c: ['#c8141c', '#f3ead2'], joke: 'You wait ages for a niblet, then it\'s a double.', horn: 'lorry', trail: 'notes', bang: 'rubbish' },
   dylan6: { name: 'ROUND ABOUT NIGHTMARE', c: ['#121317', '#8d9399'], joke: 'Parked it himself. Against that.', horn: 'reverse', trail: 'smoke', bang: 'rubbish' },
