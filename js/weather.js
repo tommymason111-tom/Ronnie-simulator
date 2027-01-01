@@ -147,10 +147,10 @@ if (wxA.x > 0.5) {
     gl_FragColor.rgb *= 1.0 - wWet * (0.1 + 0.2 * wUp);              // wet things are darker
     if (wUp > 0.8) {                                                  // puddles on the flat
       float n = wxNoise(vWxPos.xz * 0.42) * 0.62 + wxNoise(vWxPos.xz * 1.9 + 3.1) * 0.38;
-      float pud = smoothstep(0.93 - wWet * 0.36, 0.99 - wWet * 0.36, n) * smoothstep(0.8, 0.95, wUp) * step(vWxPos.y, wTop + 0.12);      // (only on top of whatever's there)
+      float pud = smoothstep(0.9 - wWet * 0.38, 0.95 - wWet * 0.38, n) * smoothstep(0.8, 0.95, wUp) * step(vWxPos.y, wTop + 0.12);      // (only on top of whatever's there)
       pud *= 1.0 - 0.8 * smoothstep(0.015, 0.08, gl_FragColor.g - max(gl_FragColor.r, gl_FragColor.b));      // (grass soaks it up)
       vec3 V = normalize(cameraPosition - vWxPos);
-      float fr = 0.06 + 0.94 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
+      float fr = 0.06 + 0.94 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0), fp = 0.3 + 0.7 * fr;      // (the wet road; the puddles, more of a mirror than water is, or you'd never notice them)
       float rip = 0.0;
       if (wxLamp.w > 0.01) { vec2 q = vWxPos.xz * 2.6; vec2 c = floor(q); vec2 f = fract(q) - 0.5; float h = wxHash(c);
         float t = fract(wxA.z * (0.9 + h * 0.6) + h * 7.0); vec2 o = vec2(wxHash(c + 3.7), wxHash(c + 9.2)) - 0.5;
@@ -168,7 +168,7 @@ if (wxA.x > 0.5) {
       }
 #endif
       refl += wLamp * wxLamp.rgb * 0.7;
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + refl * fr, pud * (0.55 + 0.45 * wWet));
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.3 + refl * fp, pud * (0.6 + 0.4 * wWet));
       gl_FragColor.rgb += refl * fr * (1.0 - pud) * wWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
     }
   }
@@ -624,6 +624,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
       sun.position.copy(sun0.tgt).addScaledVector(lightDir, PL.sunDist || 15); sun.intensity = K.sun[3] * d; sun.color.setRGB(K.sun[0], K.sun[1], K.sun[2]); }
     setv(UL.wxSkyL, c3(K.sky, K.sky[3] * d + fl), outdoor ? 0.9 : 0); setv(UL.wxGnd, c3(K.gnd, K.gnd[3] * d + fl * 0.5), 3.4 * d);
     if (air) { const q = K.sun[3] * d * (K.soft > 3 ? 0.25 : 1); air.U.uDir.value.copy(lightDir); air.U.uCol.value.setRGB(K.sun[0] * q, K.sun[1] * q, K.sun[2] * q); air.U.uTime.value = S.t; for (const m of air.mesh) m.geometry.setDrawRange(0, q > 0.3 ? Infinity : 0); }
+    if (window.__quality && window.__quality.bloom) window.__quality.bloom.threshold = real && K.sun[3] > 2 ? 0.82 : 0.6;      // (quality.js's glow: in full sun only what's a light glows, not the road's yellow lines)
     UL.wxL.w = K.rim * d; UL.wxP.x = clamp01(K.sun[3] * 1.2) * 0.96; UL.wxP.y = dim ? 0.2 : 0.5;
     void o;
   }

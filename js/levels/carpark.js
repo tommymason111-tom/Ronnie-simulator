@@ -73,7 +73,7 @@ export async function buildCarPark(k, scene, { brick }) {
   B(120, 0.12, 0.14, 0, 0.06, -25.2, 0x8a8680); B(120, 0.12, 0.14, 0, 0.06, -31.2, 0x8a8680); B(120, 0.12, 1.3, 0, 0.06, -24.6, 0x9d978d); B(120, 0.12, 1.4, 0, 0.06, -31.9, 0x9d978d);
   B(120, 0.004, 0.16, 0, 0.007, -25.3, 0x4a4844); B(120, 0.004, 0.16, 0, 0.007, -31.1, 0x4a4844);      // (the gutters: what the rain's washed down to the kerb)
   for (let x = -58; x < 58; x += 3) B(1.6, 0.005, 0.12, x, 0.008, -28.2, 0xf2f2f2);
-  for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xf4c20d);
+  for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xc79a2c);
   // the dropped kerb and the way in/out of the car park
   B(9.3, 0.13, 1.3, 11.85, 0.065, -24.6, 0x8a8a86);
 
@@ -88,13 +88,13 @@ export async function buildCarPark(k, scene, { brick }) {
   line(0.7, -21.6, 7.15, -21.6);
   { const g = new THREE.PlaneGeometry(2.05, 4.5); g.rotateX(-Math.PI / 2); g.translate(1.775, 0.007, -19.3); OF(g, 0x1f5fa8); }
   k.label('wheelchair', 1.4, 1.4, [1.775, 0.012, -19.6], [-Math.PI / 2, 0, Math.PI], { tex: wheelchairTex('#ffffff'), see: true }); paint('DISABLED', 1.775, -17.9, Math.PI, 1.6, 0.4, '#f4c20d', 70);
-  for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xf4c20d, 0.08, true);      // (on the blue: pulled forward with it)
+  for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xc79a2c, 0.08, true);      // (on the blue: pulled forward with it)
   { const m = new THREE.Mesh(mergeGeometries(onFloor), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.receiveShadow = true; scene.add(m); }
   // down the right: six bays, the cars go in nose first towards the wall
   for (let i = 0; i <= 6; i++) line(12.0, -21.9 + i * 2.5, 16.4, -21.9 + i * 2.5);
   line(16.4, -21.9, 16.4, -6.9);
   // the staff bays along the pub, and the keep clear in front of the doors
-  for (const z of [-12.1, -9.65, -7.2]) line(6.3, z, 10.4, z, 0xf4c20d);
+  for (const z of [-12.1, -9.65, -7.2]) line(6.3, z, 10.4, z, 0xc79a2c);
   paint('STAFF', 9.6, -10.88, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90); paint('STAFF', 9.6, -8.43, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90);
   { const t = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4c20d'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.lineWidth = 9; for (let i = -h; i < w; i += 46) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(7.0, 0.011, -13.6); scene.add(m);
