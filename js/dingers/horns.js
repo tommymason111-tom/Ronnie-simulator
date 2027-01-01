@@ -1,1 +1,4 @@
-export const HORN_LIST = [{ id: 'parp', name: 'PARP' }];
+// EVERY HORN THERE IS (js/salad/sound.js HORNS makes them): the first sixteen came with everybody's first car, the rest are the shop's. Only their names: no sound and no 3D in here.
+// New ones go at the END: the order's what's saved, and sent
+export const HORN_LIST = [['jingle', 'KEBAB VAN'], ['parp', 'PARP'], ['toot', 'TOOT TOOT'], ['airhorn', 'AIR HORN'], ['smooch', 'SMOOCH'], ['burp', 'BURP'], ['reverse', 'REVERSING'], ['ping', 'PING'], ['riff', 'GUITAR RIFF'], ['fiddle', 'FIDDLE'], ['psst', 'CAN OPENING'], ['ship', 'THE FERRY'], ['boost', 'DUMP VALVE'], ['bell', 'BICYCLE BELL'], ['snip', 'SCISSORS'], ['squelch', 'SQUELCH'],
+  ['lorry', 'LORRY'], ['clown', 'CLOWN'], ['cow', 'COW'], ['duck', 'DUCK'], ['whistle', 'STEAM WHISTLE'], ['foghorn', 'FOGHORN'], ['ahooga', 'AHOOGA'], ['doorbell', 'DOORBELL'], ['kazoo', 'KAZOO'], ['burgervan', 'BURGER VAN']].map(([id, name]) => ({ id, name }));
