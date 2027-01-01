@@ -92,3 +92,7 @@ What each gives the others (made to work when the other's isn't there yet):
 > For Oliver I need you to make the Weinermobile from this picture for him as a car
 
 - Made (2027-01-01): one big round booster in the middle of the burger's back. THE WIENERMOBILE, a fifth car for Oliver (none of his four taken away), the badge says Oliver Mayer, and the whole mod shop works on it.
+
+> The back of the weiner mobile is not working with the boost bits, the small and big boosts are going through the back of it which is wrong, the car should be modeled around these so this doesn't happen and so they look integrated
+
+- Done (2027-01-01): the bun swells into a socket round the booster and each pipe, with a seal. The rule for every car from now on. The burger's booster wasn't changed.
