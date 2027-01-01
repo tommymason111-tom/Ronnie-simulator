@@ -82,7 +82,7 @@ const E = { x: 0, z: 0, f: 0, on: 0, g: 0, bob: 0, sway: 0, F: [[0, 0, 0, 0, 0],
 export function fill(P, now, A) {
   for (let n = 0; n < P.length; n++) {
     const p = P[n], a = n * N, k = p.k, t = p.loop ? (now + p.off) % p.loop : now - (p.cue || 0); if (t < p.from || t > p.to) { A.fill(0, a, a + N); A[a + 1] = -500; A[a + 4] = 0.001; continue; } p.where(t, E); p.on = E.on; p.s = E.s; p.now = t; const C = p.ch, s = sin(E.f), c = cos(E.f);
-    A[a] = E.x; A[a + 1] = p.y; A[a + 2] = E.z; A[a + 3] = E.f; A[a + 4] = k; A[a + 5] = p.id; A[a + 6] = E.F[0][4]; A[a + 7] = E.F[1][4]; A[a + 8] = at(C.c, t, 1) + E.sway; A[a + 9] = p.sat ? p.sat / k + 0.09 : STAND - at(C.c, t, 0) + E.bob; A[a + 10] = 0; A[a + 11] = p.kind;
+    A[a] = E.x; A[a + 1] = p.y + (p.high ? p.high(E.x, E.z) : 0); A[a + 2] = E.z; A[a + 3] = E.f; A[a + 4] = k; A[a + 5] = p.id; A[a + 6] = E.F[0][4]; A[a + 7] = E.F[1][4]; A[a + 8] = at(C.c, t, 1) + E.sway; A[a + 9] = p.sat ? p.sat / k + 0.09 : STAND - at(C.c, t, 0) + E.bob; A[a + 10] = 0; A[a + 11] = p.kind;
     // (an arm swings against its own leg, from the shoulder; a hand with something to do doesn't)
     for (let q = 0; q < 2; q++) { const K = q ? C.r : C.l, o = a + 12 + q * 4, w = at(K, t, 3) * E.on, g = (q ? 1 : -1) * E.g * 0.25 * w; A[o] = at(K, t, 0); A[o + 1] = at(K, t, 1) + 0.03 * w * E.on + 0.45 * g * g + 0.1 * max(0, g); A[o + 2] = at(K, t, 2) + g + 0.05 * w; A[o + 3] = at(K, t, 4); const f = E.F[q], r = a + 24 + q * 4, x = (f[0] - E.x) / k, z = (f[1] - E.z) / k; A[r] = x * c - z * s; A[r + 1] = f[3]; A[r + 2] = x * s + z * c; A[r + 3] = wrap(f[2] - E.f); }
     if (p.sat) for (let q = 0; q < 2; q++) { const r = a + 24 + q * 4, S = p.st[q]; A[r] = S[0]; A[r + 1] = 0; A[r + 2] = S[1]; A[r + 3] = S[2]; }
