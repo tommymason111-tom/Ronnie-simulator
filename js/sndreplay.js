@@ -45,6 +45,34 @@ export const FILM_CSS = `
 body.sd-film :is(#touch, #sd-top, #sd-ui, #sd-feed, #sd-left, #sd-hp, #sd-count, #sd-marks, #sd-pop, #sd-prog, #sd-dir, #sd-vig, #sd-dead, #sd-cross, #sd-hm, #sd-dn, #sd-scope, #sd-adot, #sd-board, #sd-tint, #mm-mini, #mp-chip, #roster-pop, #chat-log, #vc-list, .hud-top, #menu-btn, #banner, .banner) { visibility: hidden !important; }
 `;
 
+// A LITTLE RIM OF LIGHT on the two it's about: dark clothes on the pub's dark carpet were nearly nothing. A second, see-through
+// drawing of the body (its own shape and bones, nothing of the body itself touched), lit only round its edges, most from above.
+// Only in the film. Its shader's built with the level's: a stand-in of each kind, hidden in the mode's own group (shaderwarm.js)
+const rimMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, lights: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { uC: { value: new THREE.Color(0xc4d6ff) }, uK: { value: 0.3 } },
+  vertexShader: `#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+varying vec3 vN, vE; varying float vUp;
+void main() {
+  #include <beginnormal_vertex>
+  #include <morphinstance_vertex>
+  #include <morphnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <defaultnormal_vertex>
+  #include <begin_vertex>
+  #include <morphtarget_vertex>
+  #include <skinning_vertex>
+  #include <project_vertex>
+  vN = transformedNormal; vE = -mvPosition.xyz; vUp = dot(normalize(transformedNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+}`,
+  fragmentShader: `varying vec3 vN, vE; varying float vUp; uniform vec3 uC; uniform float uK;
+void main() { float e = 1.0 - clamp(dot(normalize(vN), normalize(vE)), 0.0, 1.0); gl_FragColor = vec4(uC * uK * (0.012 + e * e * e * e * (0.45 + 0.55 * clamp(vUp * 0.5 + 0.5, 0.0, 1.0))), 1.0);
+  #include <colorspace_fragment>
+}` });
+function rimStand(mat, morph) { const g = new THREE.PlaneGeometry(0.01, 0.01), n = g.attributes.position.count; g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Float32Array(n * 4).map((v, i) => i % 4 ? 0 : 1), 4)); if (morph) g.morphAttributes.position = [g.attributes.position.clone()];
+  const b = new THREE.Bone(), m = new THREE.SkinnedMesh(g, mat); m.add(b); m.bind(new THREE.Skeleton([b])); m.visible = false; m.frustumCulled = false; m.name = 'sd film rim'; return m; }
+
 export class SndReplay {
   constructor(s) {
     this.s = s; this.P = new Float32Array(N * PEOPLE * W); this.T = new Float64Array(N).fill(-1); this.n = 0; this.recT = 0; this.slot = new Map(); this.ev = [];
@@ -53,6 +81,7 @@ export class SndReplay {
     const el = document.createElement('div'); el.id = 'sd-film'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Skip the replay');
     el.innerHTML = `<div class="t"><h1></h1><small>REPLAY</small></div><div class="b"><i class="bar"></i><img alt=""><div class="w"><b></b><span></span></div><canvas width="${ART_W}" height="${ART_H}" hidden></canvas><div class="sk">TAP TO SKIP</div></div>`;
     document.body.appendChild(el); this.el = el;
+    if (s.grp) { this.rim = rimMat(); this.rimSt = [rimStand(this.rim, false), rimStand(this.rim, true)]; for (const m of this.rimSt) s.grp.add(m); }
     // (a finger still down on FIRE as the round ended isn't a skip: only a press that starts while it's on, once it's been on a moment)
     this.onTap = (e) => { if (!this.on) return; e.stopPropagation(); e.preventDefault(); if (this.on.real > 0.35) this.skip(); };
     this.onKey = (e) => { if (!this.on || e.repeat || !['Space', 'Enter', 'Escape'].includes(e.code)) return; e.stopPropagation(); e.preventDefault(); if (this.on.real > 0.35) this.skip(); };
@@ -185,8 +214,11 @@ export class SndReplay {
       av.impHidden = false; av.fresh(); av.film = this; av.first = true; av.noTag = true; if (av.tag) av.tag.visible = false; if (av.p && av.p.self) { a.own = true; av.p.self = false; av.c.rag.hideHead = false; for (const q of av.c.rag.list) q.body.collisionResponse = true; } }      // (your own body, the one you look down at: all of it, like anybody else's. It's never bumped into as a rule: a ragdoll of it would go through the floor)
     F.drops = [...s.drops.values()].filter(D => D.t0 >= F.t0); for (const D of F.drops) D.mesh.visible = false; for (const m of s.allies || []) m.visible = false;
     if (s.boom && F.kind === 'boom') s.boom.t = -1;
+    this.rimOn(F);
     this.card(F); document.body.classList.add('sd-film'); this.el.classList.add('on'); sfx('loadwhoosh', null, 0.35); this.pose(0); this.aim(0);
   }
+  rimOn(F) { F.rims = []; if (!this.rim) return; for (const id of new Set([F.e.by, F.e.v])) { const a = F.cast.get(id), m = a && a.av.c.rag.mesh; if (!m || !m.skeleton || !m.parent) continue; const r = new THREE.SkinnedMesh(m.geometry, this.rim); r.bind(m.skeleton, m.bindMatrix); r.bindMode = m.bindMode; r.frustumCulled = false; r.castShadow = false; r.raycast = () => {}; r.name = 'sd film rim'; r.renderOrder = 2; m.parent.add(r); F.rims.push([r, m]); } }
+  rimTick(F) { for (const [r, m] of F.rims || []) { if (r.geometry !== m.geometry) { r.geometry = m.geometry; r.updateMorphTargets(); } r.position.copy(m.position); r.quaternion.copy(m.quaternion); r.scale.copy(m.scale); r.visible = m.visible; if (r.morphTargetInfluences && m.morphTargetInfluences) for (let i = 0; i < r.morphTargetInfluences.length; i++) r.morphTargetInfluences[i] = m.morphTargetInfluences[i] || 0; } }
   drawn(id) { const av = id === this.s.me ? this.meAv() : this.s.avatar(id); return !!(av && !av.film && av.fresh && av.c && av.c.rag && av.c.rag.mesh); }
   // your own body: the one you look down at, or, on your own or as Ronnie, one made for this
   meAv() { const s = this.s, sb = s.g.selfBody && s.g.selfBody(); return sb || this.me; }
@@ -216,7 +248,7 @@ export class SndReplay {
   pose(st) {
     const F = this.on, s = this.s, dt = Math.max(st, 1e-4); for (const [id, a] of F.cast) { if (id !== s.me && s.avatar(id) !== a.av) { a.av.film = null; F.cast.delete(id); continue; }      // (gone from the room in the middle of it)
       const p = a.alive ? this.at(id, F.t) || (F.t < F.t0 + 0.08 ? a.p : null) : null; if (p) { a.p = p; a.gun = (GUNS[p.g] || GUN[FREE_GUN]).id; a.cr = !!(p.fl & CROUCH); a.sp = !!(p.fl & SPRINT); a.acting = p.fl & DEFUSE ? 'defuse' : p.fl & PLANT ? 'plant' : null; }
-      const m = s.botPoseMsg(a.p.x, a.p.z, a.p.yaw, a.p.pitch, false); m.h[1] = a.p.y; a.av.film = this; a.av.filmPose = m; a.av.update(dt, m); if (a.av.tag) a.av.tag.visible = false; }
+      const m = s.botPoseMsg(a.p.x, a.p.z, a.p.yaw, a.p.pitch, false); m.h[1] = a.p.y; a.av.film = this; a.av.filmPose = m; a.av.update(dt, m); if (a.av.tag) a.av.tag.visible = false; } this.rimTick(F);
   }
   headOf(id, out) { const a = this.on && this.on.cast.get(id); return a ? out.set(a.p.x, a.p.y, a.p.z) : null; }
   defusing(id) { const a = this.on.cast.get(id); return !!(a && a.alive && a.acting === 'defuse' && this.on.t < this.on.tk); }
@@ -241,10 +273,11 @@ export class SndReplay {
   // over: everybody given back as they are now (the living up, the dead where they fell), the round's end screen after it (sndui.js screenTick)
   stop() {
     const F = this.on, s = this.s; this.cued = null; this.on = null; this.cam = null; this.k = 1; if (!F) return; if (s.viewCamNow === this.lensCam) s.viewCamNow = null; if (this.el) this.el.classList.remove('on'); document.body.classList.remove('sd-film');
+    for (const [r] of F.rims || []) r.removeFromParent(); F.rims = null;      // (the shape and the bones are the body's own: nothing to let go of)
     for (const pr of F.projs || []) s.grp.remove(pr.m); for (const D of F.drops || []) D.mesh.visible = true; s.g.player.hideBelly = F.belly;
     for (const [id, a] of F.cast || []) { const av = a.av, f = s.F.get(id); try { av.film = av.filmPose = null; av.noTag = false; if (a.own) { av.p.self = true; for (const q of av.c.rag.list) q.body.collisionResponse = false; }
         if (av === this.me) { av.fresh(); this.hideMe(); continue; } if (id !== s.me && s.avatar(id) !== av) continue; if (a.self || !f || f.alive || !s.inRound()) { av.fresh(); av.first = true; if (a.self) av.impHidden = !!(f && !f.alive && s.inRound()); }
         else if (a.alive) { av.fresh(); this.down(av, this.ev.find(q => q.k === 'fall' && q.v === id), a.p); } } catch (e) { console.warn('snd replay', e); } }      // (skipped before they'd gone down: down they go)
   }
-  dispose() { this.stop(); if (this.dots) { this.dots[0].geometry.dispose(); this.dots[0].material.dispose(); this.dots = null; } this.ev.length = 0; if (this.me) { try { this.me.film = null; this.me.dispose(); } catch (e) {} } this.me = null; window.removeEventListener('pointerdown', this.onTap, true); window.removeEventListener('keydown', this.onKey, true); this.el.remove(); this.style.remove(); }
+  dispose() { this.stop(); if (this.rim) { for (const m of this.rimSt) { m.removeFromParent(); m.geometry.dispose(); m.skeleton.dispose(); } this.rim.dispose(); this.rim = this.rimSt = null; } if (this.dots) { this.dots[0].geometry.dispose(); this.dots[0].material.dispose(); this.dots = null; } this.ev.length = 0; if (this.me) { try { this.me.film = null; this.me.dispose(); } catch (e) {} } this.me = null; window.removeEventListener('pointerdown', this.onTap, true); window.removeEventListener('keydown', this.onKey, true); this.el.remove(); this.style.remove(); }
 }
