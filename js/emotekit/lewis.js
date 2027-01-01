@@ -319,7 +319,7 @@ export function tall(em, t) {
   // the stars round his head; his breath steaming
   const sk = outBack(lin(t, TT.bonk + 0.02, TT.bonk + 0.2)) * (1 - lin(t, 2.4, 2.62)); stars.visible = sk > 0.01;
   if (stars.visible) { K.onHead(em, 0, 0.21, 0, stars.position, bob); stars.rotation.set(0.15 * Math.sin(t * 5), t * 5, 0); stars.scale.setScalar(s * sk); }
-  { const bu = t < 3.59 ? lin(t, 2.98, 3.58) : lin(t, 3.6, 4.2), go = 1 - (1 - bu) ** 2; K.mouth(em, 0, 0.02, _v, bob).addScaledVector(K.facing(em, _v4), (0.08 + 0.3 * go) * s).addScaledVector(K.dirW(em, 1, -0.1, 0, _v4), (0.03 + 0.11 * go) * s); C.puffAt(breath, _v, 0.13 * s, bu); }
+  { const bu = t < 3.59 ? lin(t, 2.98, 3.58) : lin(t, 3.6, 4.2), go = 1 - (1 - bu) ** 2; K.mouth(em, 0, 0.02, _v, bob).addScaledVector(K.facing(em, _v4), (0.07 + 0.22 * go) * s).addScaledVector(K.dirW(em, 1, -0.25, 0, _v4), (0.06 + 0.17 * go) * s); C.puffAt(breath, _v, 0.09 * s, bu); }
   // the pigeon: in from his right, lands on his head, has a peck about, off again
   const [p0, p1, p2, p3] = TT.pig, pk = ramp(t, p0 - 0.05, p0 + 0.1) * (1 - ramp(t, p3 - 0.15, p3)); pig.visible = pk > 0.01 && t < p3;
   if (pig.visible) { const sc = s * 0.95 * (0.3 + 0.7 * pk), hy = r.yaw + 0.35 * Math.sin(t * 2.3) * ramp(t, p1, p1 + 0.2);

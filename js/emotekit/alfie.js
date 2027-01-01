@@ -202,7 +202,7 @@ export function sugar(em, t) {
     const f = (d - segL[i - 1]) / Math.max(1e-6, segL[i] - segL[i - 1]), x = lerp(path[i - 1][0], path[i][0], f), z = lerp(path[i - 1][1], path[i][1], f);
     q.position.set(x - S0.cx, TB.h, z - S0.cz - 0.02); q.rotation.y = Math.atan2(-(path[i][1] - path[i - 1][1]), path[i][0] - path[i - 1][0]); q.scale.set(tot / SEG / 0.021, yk, 1);
     const left = clamp01((v - along) * SEG + 0.5); q.visible = left > 0.02; q.scale.x *= Math.max(0.05, Math.min(1, left)); }
-  em.at(t, 0.3, 'a', () => em.say('JUST A BIT OF SUGAR, LADS')); em.at(t, 1.4, 'b', () => em.say('', null, 'psst')); em.at(t, 3.7, 'c', () => em.say(' SUGAR RUSH ', null, 'zap'));
+  em.at(t, 0.3, 'a', () => em.say('JUST A BIT OF SUGAR, LADS')); em.at(t, 1.4, 'b', () => em.say('', null, 'psst')); em.at(t, 3.7, 'c', () => em.say(' SUGAR RUSH ', null, 'zap'));
   return B.done(em, G, { full: true });
 }
 
@@ -590,7 +590,7 @@ function dragon(c, U, V, k) {
   c.beginPath(); c.moveTo(U(TAIL[0]), V(TAIL[1])); c.lineTo(U(TAIL[0] + 0.07), V(TAIL[1] - 0.03)); c.lineTo(U(TAIL[0] + 0.02), V(TAIL[1] - 0.07)); c.closePath(); c.stroke();
 }
 function softDot(g, x, y, rx, ry, col, a) { g.save(); g.translate(x, y); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); }
-function bareSpec(rag, col) {
+function bareSpec(rag, col, own = false) {      // (own: he's got a chest of his own under there, only the stencil's drawn)
   const B = backBox(rag), kH = B.kH, D2 = defs(rag), JL = D2.uArmL.a, EL = D2.uArmL.b, JR = D2.uArmR.a, ER = D2.uArmR.b;
   return {
     cut: (p, w) => { const arm = w.uArmL + w.uArmR, fore = w.lArmL + w.lArmR + (w.hand || 0), L = Math.sign(p.x) === Math.sign(JL.x);
@@ -598,7 +598,7 @@ function bareSpec(rag, col) {
       const back = p.z < D2.head.a.z - 0.01 * kH;      // (his shirt's collar stands up at the back of his neck: over that too)
       return Math.min(p.y - B.hem, sleeve, B.neck + (back ? 0.075 : 0.03) * kH - p.y, (0.35 - fore) * 0.2, ((back ? 0.97 : 0.8) - w.head) * 0.2); },
     off: 0.005, seam: 'front', size: 1024, color: col, shininess: 10, specular: 0x1e1e1e, rim: false,
-    paint: (g, P2) => { const m = P2.ppm, k = 0.0012 * m, Y = P2.y, BX = P2.backX, FX = P2.frontX, sh = '120,62,38';
+    paint: (g, P2) => { const m = P2.ppm, k = 0.0012 * m, Y = P2.y, BX = P2.backX, FX = P2.frontX, sh = '120,62,38'; if (own) { dragon(g, (u) => BX((u - 0.5) * 2 * B.hw), (v) => Y(B.lo + (B.hi - B.lo) * v), k); return; }
       _seed = 21; for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '150,90,60' : '255,236,220'},${0.03 + rnd() * 0.04})`; g.fillRect(rnd() * P2.w, rnd() * P2.h, 1 + rnd() * 2, 1 + rnd() * 2); }
       // his back: the spine's groove, the shoulder blades, the dimples low down; the front: his chest, his belly button
       for (let y = B.neck - 0.05 * kH; y > B.hem + 0.03 * kH; y -= 0.004) softDot(g, BX(0), Y(y), 0.012 * kH * m, 0.008 * m, sh, 0.05);
@@ -673,10 +673,10 @@ export function tattoo(em, t) {
   for (const w of bed.children) if (w.name === 'wheel') w.rotation.z = side * rollK * 1.15 / 0.035;
   const trol = em.prop('trolley', trolleyModel), tk = popK(t, 0, TD, 0.25); P(em, yaw, fy, side * 0.74, 0, 0.86, trol.position); trol.rotation.set(0, yaw + side * 0.25, 0); trol.scale.setScalar(kH * Math.max(0.001, tk)); trol.visible = tk > 0.001;
   // the tattooist: beside the bed; leans in, a hand flat on his back, the needle down onto the tail's tip; jumps back
-  const tt = em.prop('tattooist', () => folk(TATTOOIST)), F = tt.userData.folk, pk = popK(t, 0, TD - 0.05, 0.22), jump = ramp(t, touch + 0.02, touch + 0.22), TZ = 0.12;
-  P(em, yaw, fy, side * (0.74 + 0.28 * jump), 0, TZ, tt.position); tt.rotation.set(0, yaw - side * Math.PI / 2, 0); tt.visible = pk > 0.001; tt.scale.setScalar(Math.max(0.001, pk));
+  const tt = em.prop('tattooist', () => folk(TATTOOIST)), F = tt.userData.folk, pk = popK(t, 0, TD - 0.05, 0.22), jump = ramp(t, touch + 0.02, touch + 0.22), close = ramp(t, 0.76, 1.1) * (1 - jump), TZ = 0.12 + 0.07 * close;      // (a step in and right over him to work)
+  P(em, yaw, fy, side * (0.74 - 0.14 * close + 0.28 * jump), 0, TZ, tt.position); tt.rotation.set(0, yaw - side * Math.PI / 2, 0); tt.visible = pk > 0.001; tt.scale.setScalar(Math.max(0.001, pk));
   poof(em, 'af_tpuff', P(em, yaw, fy, side * 0.74, 0.9, TZ, _v4), t, 0, TD - 0.05);
-  const lean = ramp(t, 0.8, 1.3) * (1 - jump), startle = bump(t, touch + 0.02, touch + 0.14, 3.4, 3.8); F.stand(); const work = bump(t, 1.2, 1.4, touch - 0.1, touch); F.turn('spine', 0.42 * lean - 0.15 * startle + 0.03 * Math.sin(t * 7) * work, 0, 0.03 * Math.sin(t * 5) * work); F.turn('chest', 0.12 * lean, 0, 0); F.done();
+  const lean = ramp(t, 0.8, 1.3) * (1 - jump), startle = bump(t, touch + 0.02, touch + 0.14, 3.4, 3.8); F.stand(); const work = bump(t, 1.2, 1.4, touch - 0.1, touch); F.turn('spine', 0.62 * lean - 0.15 * startle + 0.03 * Math.sin(t * 7) * work, 0, 0.03 * Math.sin(t * 5) * work); F.turn('chest', 0.3 * lean, 0, 0); F.done();
   const gun = em.prop('gun', gunModel);
   const tip = M ? KC.fk(em, 'chest', _v.copy(M.tail.p).addScaledVector(M.tail.n, 0.001 * kH), 0, bob, _bp) : P(em, yaw, fy, 0, 1, 0, _bp);
   const up2 = M ? KC.fk(em, 'chest', _v.copy(M.tail.p).addScaledVector(M.tail.n, 0.1 * kH), 0, bob, _bn).sub(tip).normalize() : _bn.set(0, 1, 0);
@@ -685,6 +685,7 @@ export function tattoo(em, t) {
   // (he works up to it: little strokes over where it's to go, in and out)
   const needle = _v4.copy(tip).addScaledVector(up2, gap + buzz + 0.018 * kH * Math.sin(t * 11) * work * (1 - ramp(t, 2.3, 2.5))).addScaledVector(D(yaw, 0.6, 0, 1, _bh), 0.022 * kH * Math.sin(t * 8.3) * work * (1 - ramp(t, 2.3, 2.5)));
   if (jump > 0) needle.lerp(F.toWorld(new THREE.Vector3(-0.28, 1.6, 0.25)), jump);
+  const held = 1 - ramp(t, 0.72, 1.2); if (held > 0) { needle.lerp(F.toWorld(_v.set(-0.2, 1.06, 0.4)), held); ax.lerp(_bh.set(0, 1, 0).addScaledVector(D(yaw, side, 0, 0, _v2), 0.35), held).normalize(); }      // (till he's lying down it's in the tattooist's hand, up and ready)
   gun.position.copy(needle); gun.quaternion.setFromUnitVectors(Y, ax); gun.scale.setScalar(kH); gun.visible = pk > 0.001; gun.updateMatrixWorld(true);
   // (his right hand round its grip; his left hand flat on Alfie's back by it, the fingers to his head)
   const grip = gun.localToWorld(_v.set(0, 0.085, 0)), hd = ax.clone().negate(), hl = F.len.hand;
@@ -695,7 +696,8 @@ export function tattoo(em, t) {
     F.reachArm('L', rest.lerp(hp.addScaledVector(fd, -hl * 0.45), flat), [0.7, -0.4, -0.3]); if (flat > 0.5) F.aim('handL', toOwn(tt, fd.clone().addScaledVector(up2, -0.25).normalize()).toArray()); }
   if (startle > 0) for (const [S, sx] of [['L', 1], ['R', -1]]) { F.aim('arm' + S, mix3([sx * 0.1, -1, 0.05], [sx * 0.6, 0.6, 0.3], startle)); F.aim('fore' + S, mix3([sx * 0.05, -1, 0.15], [sx * 0.2, 1, 0.2], startle)); }
   F.lookAt(t > touch ? KC.fk(em, 'head', defs(r).head.center, 0, bob, _v2) : tip, 0.85); F.done();
-  if (startle > 0.3) { gun.position.copy(F.palm('R', _v2)); gun.updateMatrixWorld(true); }
+  // (wherever his hand got to, it's in it)
+  gun.updateMatrixWorld(true); _v2.copy(F.palm('R', _v2)).sub(gun.localToWorld(_v.set(0, 0.085, 0))); gun.position.add(_v2); gun.updateMatrixWorld(true);
   // the line he got: one stroke at the tail's tip (on his skin: it moves with him)
   const mark = em.prop('inkmark', inkMarkModel); mark.visible = !!M && t > touch - 0.01 && off > 0.6;
   if (M && mark.visible) { K.pin(em, mark, 'chest', _v.copy(M.tail.p).addScaledVector(M.tail.n, 0.0012 * kH), _q.setFromUnitVectors(Z, M.tail.n).multiply(_q2.setFromAxisAngle(Z, 0.6))); mark.scale.setScalar(kH); }

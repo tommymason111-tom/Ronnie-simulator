@@ -383,7 +383,7 @@ const H4 = hands(), F4 = feet(), PL = [0, 0, 0];
 export function broccoli(em, t) {
   const r = em.c.rag, kH = em.kH, warm = em.warm, D = em.dur || 4.6, st = warm ? {} : state(em, 'broc'), c = st.c || (st.c = new THREE.Vector3()), s = stood(em), F = still(F4), k = kH;
   const fork = em.prop('fork', forkModel);
-  const flyK = ramp(t, 0.1, 0.45) * (1 - ramp(t, 2.3, 2.56)), land = bump(t, 2.3, 2.56, 3.3, 3.5), self = bump(t, 3.34, 3.7, 4.0, 4.36), eaten = t > 3.86;
+  const flyK = ramp(t, 0.1, 0.45) * (1 - ramp(t, 2.3, 2.56)), land = bump(t, 2.3, 2.56, 3.3, 3.5), self = bump(t, 3.34, 3.63, 4.0, 4.36), eaten = t > 3.86;
   // ---- his feet: his right leg up behind him as he goes left, his left as he goes right; a big step in to land it, and back
   step(F.L, t, 0.42, 0.58, 0.1 * k, 0, 0.05 * k); const up = (S, x) => { S.up += 0.15 * k * x; S.z -= 0.16 * k * x; S.th += 0.8 * x; };
   up(F.R, bump(t, 0.58, 0.74, 0.78, 0.96)); up(F.L, bump(t, 1.2, 1.36, 1.41, 1.58)); up(F.R, bump(t, 1.84, 1.98, 2.02, 2.2));
@@ -406,7 +406,7 @@ export function broccoli(em, t) {
     if (self < 0.9) c.set(0, 0, 0); if (c.length() > 0.08 * kH) c.setLength(0.08 * kH); K.toLips(em, c, fork, _d.set(...FLORET), 0.6 * ramp(self, 0.9, 1) * (eaten ? 0 : 1));      // (only once he's all but there: put right from further off, it ran away with his arm)
     // ---- his right hand along the flight, in to your mouth (a jiggle: come on), to his own (the fork's length back from it)
     const fp = flight(t, _d), at = K.onFloor(em, fp.x, fp.y, fp.z, _d), poke = bump(t, 2.74, 2.84, 2.86, 2.98) + bump(t, 3.02, 3.12, 3.14, 3.27);
-    at.lerp(K.onFloor(em, -0.12 - 0.02 * poke, 1.19 + 0.015 * sin(t * 15) * land, 0.74 + 0.07 * poke, _e), land); at.lerp(K.onFloor(em, -0.16, 1.32, 0.42, _e), bump(t, 3.34, 3.46, 3.54, 3.72));
+    at.lerp(K.onFloor(em, -0.12 - 0.02 * poke, 1.19 + 0.015 * sin(t * 15) * land, 0.74 + 0.07 * poke, _e), land); at.lerp(K.onFloor(em, -0.16, 1.32, 0.42, _e), bump(t, 3.34, 3.46, 3.5, 3.66));
     if (self > 0.01) at.lerp(_h.copy(lipsW).addScaledVector(inW, -0.17 * kH).add(c), self);
     PL[0] = -0.8 + 0.3 * self; PL[1] = -0.6 - 0.1 * self; PL[2] = 0.5 * self; put(em, 'R', at, 0.03, max(flyK, land, self), PL, bob);      // (his elbow comes round in front as he eats: the fork goes in from ahead of him)
     // (his left on his belly: a rub)
