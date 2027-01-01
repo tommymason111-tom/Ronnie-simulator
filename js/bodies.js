@@ -13,6 +13,7 @@ export const NEW_BODIES = {
   aidan: { model: './assets/squad/aidan_body.glb', bind: { sh: [0.222, 1.3903, 0.008], el: [0.479, 1.3903, 0.008], ha: [0.8778, 1.3903, 0.008], wr: [0.698, 1.3903, 0.008], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [9.2, -1.6, 0.28, 0.18], far: 1 },
   ethan: { model: './assets/squad/ethan_body.glb', bind: { sh: [0.212, 1.3885, -0.024], el: [0.48, 1.3885, -0.024], ha: [0.8875, 1.3885, -0.024], wr: [0.708, 1.3885, -0.024], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [11.2, -2.2, 0.25, 0.2], far: 1 },
   aidanw: { model: './assets/squad/aidanw_body.glb', bind: { sh: [0.216, 1.3073, -0.008], el: [0.464, 1.3073, -0.008], ha: [0.8428, 1.3073, -0.008], wr: [0.674, 1.3073, -0.008], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [16.7, -2.7, 0.27, 0.17], far: 1 },
+  joe: { model: './assets/squad/joe_body.glb', bind: { sh: [0.184, 1.3002, -0.022], el: [0.454, 1.3002, -0.022], ha: [0.8518, 1.3002, -0.022], wr: [0.682, 1.3002, -0.022], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [8.2, -0.9, 0.24, 0.2], far: 1 },
 };
 const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };

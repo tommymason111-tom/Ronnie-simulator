@@ -8,10 +8,12 @@ import load, thin, sheet, creases as CR, bones as BN, rig_character as RC
 from load import unit, DIG, ROOT, Glb
 HEM = ('chloe',)      # (whose shirt stops short of their trousers today, and ran into them in the finished model)
 PRINTS = {'connor'}      # (whose shirt's badge is read from today's own picture, so its edges and its creases meet. Not Ethan's lettering: his chest today is puffed out, and it came out bent)
-STRAIGHT = {'ethan': dict(front=[[.5, .02], [.85, .022], [.862, .03], [1, .01], [1.15, 0], [1.3, .009], [1.46, .02]], back=[[.5, .013], [.875, .011], [1, 0]], waist=.91, top=1.42, collar=1.455),
+STRAIGHT = {'joe': dict(dark=.15, shirt=False), 'ethan': dict(front=[[.5, .02], [.85, .022], [.862, .03], [1, .01], [1.15, 0], [1.3, .009], [1.46, .02]], back=[[.5, .013], [.875, .011], [1, 0]], waist=.91, top=1.42, collar=1.455),
     'harry': dict(front=[[.5, 0], [1.1, .006], [1.25, 0], [1.5, 0]], back=[[.5, 0], [1.5, 0]], waist=.93, top=1.4, collar=1.6, like=1),
     'aidan': dict(front=[[.5, .004], [1, .004]], back=[[.5, .014], [.73, .014], [.88, .008], [1, .008]], waist=.91, top=1.4, collar=.5, dark=.15, shirt=False)}      # (whose clothes' colours are all read from today's, creases.py laid: his came in scraps)
-TOUCH = {'aidanw': dict(socks=(30, 30, 33), neck=(1.38, 1.42), under=(.105, (48, 48, 51)))}      # (touched up on the picture: socks that came plain white and show under his trousers, black as today's; slivers of his throat that read the edge of his beard, between these heights; the skin well inside his sleeves, this near the shoulder, the polo's colour, or a fold in it with his arms up showed specks of skin)
+TWIN = {'joe': 'r'}      # (whose other sleeve came torn and in layers: this one's mirrored)
+SKIRT = {'joe': 1.35}      # (a ragged neck edge that showed inside the hood, taken down: all his skin above this height)
+TOUCH = {'joe': dict(socks=(24, 24, 27), hands=1), 'aidanw': dict(socks=(30, 30, 33), neck=(1.38, 1.42), under=(.105, (48, 48, 51)))}      # (touched up on the picture: socks that came plain white and show under his trousers, black as today's; slivers of his throat that read the edge of his beard, between these heights; the skin well inside his sleeves, this near the shoulder, the polo's colour, or a fold in it with his arms up showed specks of skin; hands under long sleeves, the tone of today's)
 CORNERS = {'harry': (.96, .2, .35, .884)}      # (a hem whose corners kicked out at the sides: below this height, past this far out, this much of the rest kept; and no lower than that there)
 COLLARS = {'harry'}      # (a collar close up to the chin, put where today's is)
 SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
@@ -50,7 +52,9 @@ def main(who, src, X, want=52000):
     thin.tuck(M, log); H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
     if who in HEM: CR.hem(M, CR.today(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]]), log); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
+    if who in TWIN: thin.twin(M, TWIN[who], log); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
     thin.necks(M, H, old, shift, who in COLLARS, log)
+    if who in SKIRT: thin.skirted(M, SKIRT[who], log); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
     thin.joined(M, log, whole=STRAIGHT.get(who, {'shirt': False}).get('shirt', True)); Fsrc = M.get('Fsrc', M['F']); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
     if who in CORNERS:
         h9, x9, k9, y9 = CORNERS[who]; P9 = M['P']; q9 = np.flatnonzero((M['part'] == M['parts'].index('shirt')) & (P9[:, 1] < h9) & (np.abs(P9[:, 0]) > x9) & (M['CW'][:, [i for i, n in enumerate(M['order']) if any(k in n for k in ('arm', 'hand'))]].sum(1) < .05)); e9 = np.clip((h9 - P9[q9, 1]) / .04, 0, 1); P9[q9, 0] -= np.sign(P9[q9, 0]) * (np.abs(P9[q9, 0]) - x9) * (1 - k9) * e9; P9[q9, 1] = np.maximum(P9[q9, 1], y9); log(f'hem: {len(q9)} points at its corners drawn in')
@@ -64,11 +68,17 @@ def main(who, src, X, want=52000):
     if who in TOUCH:
         from PIL import Image, ImageDraw
         im9 = np.array(D['pics'][0].convert('RGB')); h9, w9 = im9.shape[:2]; c9, X9 = M['P'][D['F']].mean(1), D['V']; e1, e2 = X9[:, 1] - X9[:, 0], X9[:, 2] - X9[:, 0]; dot = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) / 2; at9 = X9.mean(1).astype(int).clip(2, [w9 - 3, h9 - 3]); seen = im9[at9[:, 1], at9[:, 0]].astype(int)
-        s9 = np.flatnonzero((c9[:, 1] < .2) & (seen.min(1) > 245) & (dot < 2)); z9 = (c9[:, 1] > TOUCH[who]['neck'][0]) & (c9[:, 1] < TOUCH[who]['neck'][1]) & (np.abs(c9[:, 0]) < .05) & (M['part'][D['F'][:, 0]] == 0); skin9 = np.median(seen[z9 & (seen.sum(1) > 420)], 0); n9 = np.flatnonzero(z9 & (dot < 2) & (seen.sum(1) < 330))
-        for q9, k9 in ((s9, TOUCH[who]['socks']), (n9, skin9)):
+        X0 = TOUCH[who]; s9 = np.flatnonzero((c9[:, 1] < .2) & (seen.min(1) > 245) & (dot < 2)); n9, u9, skin9 = [], [], None
+        if 'neck' in X0: z9 = (c9[:, 1] > X0['neck'][0]) & (c9[:, 1] < X0['neck'][1]) & (np.abs(c9[:, 0]) < .05) & (M['part'][D['F'][:, 0]] == 0); skin9 = np.median(seen[z9 & (seen.sum(1) > 420)], 0); n9 = np.flatnonzero(z9 & (dot < 2) & (seen.sum(1) < 330))
+        if 'hands' in X0:
+            hw = M['CW'][D['F']][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).min(1); q9 = np.flatnonzero((hw > .3) & (M['part'][D['F'][:, 0]] == 0)); pr9 = old.g['meshes'][0]['primitives'][0]['attributes']; P8, U8 = old.get(pr9['POSITION']), old.get(pr9['TEXCOORD_0']).astype(float); U8 = U8 / 65535 if U8.max() > 2 else U8; im8 = np.array(load.image(old, old.g['textures'][old.g['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']).convert('RGB')); h8 = np.abs(P8[:, 0]) > abs(R0['joints']['wrist'][0]) + .03
+            x8 = (U8[h8] * [im8.shape[1], im8.shape[0]]).astype(int).clip(0, [im8.shape[1] - 1, im8.shape[0] - 1]); a8 = sheet.lin(np.median(im8[x8[:, 1], x8[:, 0]] / 255., 0)) * np.array(json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/tones.json')).get(who, {}).get('arm', [1, 1, 1])); b8 = sheet.lin(np.median(seen[q9] / 255., 0)); k8 = (a8 / b8).clip(.7, 1.4); mask = Image.new('L', (w9, h9)); pen = ImageDraw.Draw(mask)
+            for j in q9: pen.polygon([tuple(x) for x in X9[j].tolist()], fill=255, outline=255)
+            from scipy.ndimage import binary_dilation; m8 = binary_dilation(np.array(mask) > 0, iterations=2); im9[m8] = (255 * sheet.srgb(np.clip(sheet.lin(im9[m8] / 255.) * k8, 0, 1))).round(); log(f'hands: today\'s are {k8.round(2).tolist()} of the finished model\'s')
+        for q9, k9 in ((s9, X0['socks']), (n9, skin9)):
             for x, y in np.unique(X9[q9].reshape(-1, 2).round().astype(int), axis=0): im9[max(y - 2, 0):y + 3, max(x - 2, 0):x + 3] = k9
-        im9 = Image.fromarray(im9); pen = ImageDraw.Draw(im9); u9 = []; jn = lambda k: np.array(M['B']['J'][k])
-        for s in 'lr': a9, b9 = jn('upperarm_' + s), jn('forearm_' + s); d9 = c9 - a9; u9 += np.flatnonzero((M['part'][D['F'][:, 0]] == 0) & (np.linalg.norm(d9, axis=1) < .17) & (c9[:, 1] < jn('neck')[1] - .03) & (np.abs(c9[:, 0]) > .12) & (d9 @ unit((b9 - a9)[None])[0] < TOUCH[who]['under'][0])).tolist()
+        im9 = Image.fromarray(im9); pen = ImageDraw.Draw(im9); jn = lambda k: np.array(M['B']['J'][k])
+        for s in 'lr' if 'under' in X0 else '': a9, b9 = jn('upperarm_' + s), jn('forearm_' + s); d9 = c9 - a9; u9 += np.flatnonzero((M['part'][D['F'][:, 0]] == 0) & (np.linalg.norm(d9, axis=1) < .17) & (c9[:, 1] < jn('neck')[1] - .03) & (np.abs(c9[:, 0]) > .12) & (d9 @ unit((b9 - a9)[None])[0] < TOUCH[who]['under'][0])).tolist()
         for j in u9: pen.polygon([tuple(x) for x in X9[j].tolist()], fill=TOUCH[who]['under'][1], outline=TOUCH[who]['under'][1])
         D = dict(D, pics=(im9, D['pics'][1])); log(f'{len(u9)} triangles of skin inside his sleeves'); log(f'touched up: {len(s9)} triangles of sock, {len(n9)} slivers of throat')
     F, V = D['F'], D['V'] / D['pics'][0].size
