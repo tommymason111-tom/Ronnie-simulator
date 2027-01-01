@@ -38,3 +38,9 @@
 - Said after the second draft's film. No trolleys in RACE A MATE: everybody in their own ROCKET LEAGUE car, set up as in DYLAN'S DINGERS. Lidl stays on the course; the food stays; the old live trolley game isn't touched.
 - Given to the racing computer (`claude/raceamate`) as the third draft: first a short film as soon as the cars drive, then the track widened for cars, the words, three laps.
 - Second draft, where it stood (73e4bda5f): 93 draws, 483k triangles, memory settled 655 MB, longest loading pause 374 ms (limit 250, missed).
+
+## "Just put all emotes back to the ones before" (1 January 2027, about 03:40 UTC)
+- Before it: "Why do the new emotes look weird looks like they're shaking loads", "Like Lewis's ones look bad , I prefer the original".
+- Done: `claude/emotes` has every emote as it was (js/ and tests/ the same as 2.31.543). The game itself never had the new ones. The new ones (own 64 and the four) are kept on `claude/emotes-tried`, not to go in unless the owner asks.
+- Why they shook (most likely, not measured to the end): the brief asked for so many degrees a second and never still, so the helpers added sways and bounces on top of each other. Never set an amount of movement as the target again: few, clear poses with holds, and one person's film shown before the rest are made.
+- If the new bodies go in: their hand shapes (`J.keys` in js/rig.js) are on `claude/emotes-tried` too.
