@@ -41,7 +41,7 @@ def main(who, src, X, want=52000):
     if short: thin.calm(M, log); thin.patched(M, log)      # (shorts have cloth put in between the legs by hand. Trousers have their own there, as it was in their film: done to Lewis's it was a dark patch down the front)
     H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
-    names = [b['name'] for b in R0['bones'][:R0['drivers']]]; Y = CR.today(old, R0, T, names); tidy.feet(M, log); carry.shape(Y, M, log); tidy.bits(M, who, old, shift, log); tidy.flaps(M, log); tidy.hems(M, log); tidy.onto_shoes(M, who, log); tidy.armholes(M, log); tidy.turned_in(M, log); tidy.resewn(M, log); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]; tidy.veil(M, who, log)
+    names = [b['name'] for b in R0['bones'][:R0['drivers']]]; Y = CR.today(old, R0, T, names); tidy.feet(M, log); carry.shape(Y, M, log); tidy.sewn(M, log); tidy.bits(M, who, old, shift, log); tidy.flaps(M, log); tidy.hems(M, log); tidy.onto_shoes(M, who, log); tidy.armholes(M, log); tidy.turned_in(M, log); tidy.resewn(M, log); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]; tidy.together(M); tidy.veil(M, who, log)
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
     made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py', 'creases.py', 'carry.py', 'tidy.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
     if D.get('key') != key:
@@ -53,7 +53,11 @@ def main(who, src, X, want=52000):
     BN.shoulders(M, F, T, log); P1, N1 = BN.spread(M, T); J, moved = joints(R1['joints'], R0['joints']); log('joints: today\'s but for his arms' + (': NOT TODAY\'S NOW, ' + ', '.join(moved) if moved else '')); drv = [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in RC.bones_for(J)]
     BN.firm(M, M['CW'], J)
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
-    bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log); BN.behind(bones, C, J, log=log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    for _ in range(8):      # (never more bones than today's: a little further apart till it's so)
+        bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log)
+        if len(bones) <= len(R0['bones']): break
+        BN.GAP *= 1.15; log(f"{len(bones)} bones, {len(R0['bones'])} today: again, none nearer than {1000 * BN.GAP:.0f} mm")
+    BN.behind(bones, C, J, log=log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
     for b in bones[len(drv) + len(C):]:
         if b['kind'] == 'finger': A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]])
         else: A[at[b['name']]] = np.eye(4)

@@ -40,8 +40,8 @@ for (const id of ids) {
   // what nobody'll see (inside a mouth, under the hair) goes first
   const V = Array.from({ length: r.n }, (_, i) => ({ p: at(i) })), rays = new Near([{ v: V, i: idx }]), D = []; for (let i = 0; i < 60; i++) { const y = 1 - 2 * (i + 0.5) / 60, a = i * 2.399963, q = sqrt(1 - y * y); D.push([cos(a) * q, y, sin(a) * q]); }
   const HT = [], BT = []; let gone = 0; for (let i = 0; i < idx.length; i += 3) { const t = [idx[i], idx[i + 1], idx[i + 2]], p = t.map(at), fn = norm(cross(sub(p[1], p[0]), sub(p[2], p[0]))), m = [0, 1, 2].map(c => (p[0][c] + p[1][c] + p[2][c]) / 3), e = add(m, fn, 0.002); if (!D.some(d => dot(d, fn) > 0.05 && !rays.hit(e, d, 1.5))) { gone++; continue; }
-    // (a new body's arms are up inside their sleeves, and two skins that close come through each other once they're thinned: what has cloth right over it goes)
-    if (/rs_newbody=1/.test(process.env.RS_SS || '') && t.reduce((s, q) => s + hd[q * 2], 0) <= 1.5 && [m, ...p.map(q => q.map((v, c) => lerp(v, m[c], 0.3)))].every(q => rays.hit(add(q, fn, 0.0005), fn, 0.05))) { gone++; continue; }
+    // (a new body's arms are up inside their sleeves, and two skins that close come through each other once they're thinned: what has cloth right over it, and is hardly seen past it, goes: not the crook of an arm)
+    if (/rs_newbody=1/.test(process.env.RS_SS || '') && t.reduce((s, q) => s + hd[q * 2], 0) <= 1.5 && [m, ...p.map(q => q.map((v, c) => lerp(v, m[c], 0.3)))].every(q => rays.hit(add(q, fn, 0.0005), fn, 0.05)) && D.filter(d => dot(d, fn) > 0.05 && !rays.hit(e, d, 1.5)).length < 7) { gone++; continue; }
     (t.reduce((s, q) => s + hd[q * 2], 0) > 1.5 ? HT : BT).push(...t); }
   // the head, wrapped: round it by which way it is from the middle; up it by height below the nose, by angle above
   const c = [r.hx, lerp(r.low, r.top, 0.44), r.hz], span = c[1] - r.low + 0.03, uvOf = (p) => { const d = sub(p, c), th = atan2(d[0], d[2]) / PI, s = d[1] < 0 ? max(-1, d[1] / span) : asin(clamp(d[1] / (hypot(...d) || 1))) / (PI / 2); return [warp(th), 0.5 - 0.5 * warp(s)]; }, big = 0.5 / (1 + PAD), U = (w) => 0.5 + w * big, near = new Near([{ v: V, i: HT }]);

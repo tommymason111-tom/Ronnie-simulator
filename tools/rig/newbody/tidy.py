@@ -9,6 +9,8 @@ PEOPLE = {
     # long: trousers to the shoe and sleeves to the wrist, so the skin inside them is never seen.   bits: small pieces of today's body that hang off it, put on the new one as they are: (colour in today's picture, in what box, what they hang on, how much lower)
     # no: colours that aren't the trousers' own (today's picture runs on into the shoe; the bits themselves), given the cloth's beside them
     'ian': dict(long=True, bits=[(lambda c: (c[:, 0] > 1.7 * c[:, 1]) & (c[:, 0] > 55), [[-.12, .76, .1], [-.04, .83, .2]], 'shorts', .006)], no=lambda c, p: ((c[:, 2] > .8 * c[:, 1]) & (p[:, 1] < .13)) | ((c[:, 0] > 1.28 * c[:, 1]) & (c[:, 0] > 40)) | ((c[:, 2] > .85 * c[:, 1]) & (c[:, 0] > 60)) | (c.max(1) > 175) | (c.max(1) < 24)),
+    # (Oliver: the white shoe and its laces' glue, skin, the fleece's yellow. His cord's end is black on black: every corner of it in the box)
+    'oliver': dict(long=True, bits=[(lambda c: c[:, 0] < 80, [[-.026, .815, .163], [-.009, .8585, .19]], 'shorts', 0, True)], no=lambda c, p: (c.max(1) > 105) | ((c[:, 0] > 1.25 * c[:, 2]) & (c[:, 0] > 48))),
 }
 def add(M, P, N, UV, F, part, sheet, near):
     """points and triangles put in, moving as the points `near` them do"""
@@ -17,9 +19,39 @@ def add(M, P, N, UV, F, part, sheet, near):
     M['F'] = np.concatenate([M['F'], F + n0])
 def bits(M, who, old, shift, log=print):
     """the ends of a cord, a zip's tag: today's own triangles"""
-    for want, (lo, hi), on, down in PEOPLE.get(who, {}).get('bits', []):
+    for want, (lo, hi), on, down, *whole in PEOPLE.get(who, {}).get('bits', []):
         pr = old.g['meshes'][0]['primitives'][0]; A = pr['attributes']; P, N, UV = old.get(A['POSITION']).astype(float), old.get(A['NORMAL']).astype(float), old.get(A['TEXCOORD_0']).astype(float); UV = UV / 65535 if UV.max() > 2 else UV; F = old.get(pr['indices']).astype(int).reshape(-1, 3); m = old.g['materials'][0]; im = np.asarray(load.image(old, old.g['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']), float); h, w = im.shape[:2]
-        c = P[F].mean(1); u = (UV[F].mean(1) * [w, h]).astype(int).clip(0, [w - 1, h - 1]); q = np.flatnonzero(want(im[u[:, 1], u[:, 0]]) & (c > lo).all(1) & (c < hi).all(1)); v, f = np.unique(F[q], return_inverse=True); f = f.reshape(-1, 3); X = P[v] + shift; part = np.array(M['parts'])[M['part']]; cl = np.flatnonzero(part == on); t = cKDTree(M['P'][cl]); _, i = t.query(X); i = cl[i]; n = load.unit(M['N'][i].mean(0)); off = ((X - M['P'][i]) * M['N'][i]).sum(1); X = X + n * (.0015 - np.percentile(off, 10)) - np.array([0, down, 0]); add(M, X, N[v], UV[v] * [1, .5], f, on + '_bit', 0, i); log(f'{len(q)} triangles of today\'s put back, {1000 * (.0015 - np.percentile(off, 10)):.0f} mm out')
+        c = P[F].mean(1); u = (UV[F].mean(1) * [w, h]).astype(int).clip(0, [w - 1, h - 1]); q = np.flatnonzero(want(im[u[:, 1], u[:, 0]]) & ((P[F] > lo) & (P[F] < hi)).all((1, 2)) if whole else want(im[u[:, 1], u[:, 0]]) & (c > lo).all(1) & (c < hi).all(1)); v, f = np.unique(F[q], return_inverse=True); f = f.reshape(-1, 3); X = P[v] + shift; part = np.array(M['parts'])[M['part']]; cl = np.flatnonzero(part == on); t = cKDTree(M['P'][cl]); _, i = t.query(X); i = cl[i]; n = load.unit(M['N'][i].mean(0)); off = ((X - M['P'][i]) * M['N'][i]).sum(1); X = X + n * (.0015 - np.percentile(off, 10)) - np.array([0, down, 0]); add(M, X, N[v], UV[v] * [1, .5], f, on + '_bit', 0, i); log(f'{len(q)} triangles of today\'s put back, {1000 * (.0015 - np.percentile(off, 10)):.0f} mm out')
+def sewn(M, log=print, most=400):
+    """tears left where the sleeves were sewn back on (the jacket's open along half of an armhole: a slit when he's stood, a hole with his arms at a wheel): filled, each with a strip of its own (resewn gives it its picture)"""
+    part = np.array(M['parts'])[M['part']]; P, F = M['P'], M['F']; q = np.flatnonzero(part == 'shirt'); u, v = np.unique(np.round(P[q] * 2e4).astype(int), axis=0, return_inverse=True); v = v.ravel(); one = np.zeros(len(u), int); one[v] = q; at = np.full(len(P), -1); at[q] = v; X = P[one]; f = at[F[np.isin(F[:, 0], q)]]; f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); k = np.sort(e, 1); _, i, c = np.unique(k, axis=0, return_index=True, return_counts=True); e = e[i[c == 1]]; J = [np.array(M['B']['J']['upperarm_' + s]) for s in 'lr']; nx = {}
+    for a, b in e: nx.setdefault(b, []).append(a)      # (the other way round: the way the strip has to go)
+    new, n, loops, lost = [], 0, [], 0
+    for s in list(nx):
+        while nx.get(s):
+            way, where, a = [s], {s: 0}, s
+            while nx.get(a):
+                a = nx[a].pop()
+                if a in where: k0 = where[a]; loops.append(way[k0:]); [where.pop(z) for z in way[k0 + 1:]]; way = way[:k0 + 1]      # (where two tears meet at a point: each its own)
+                else: where[a] = len(way); way.append(a)
+            lost += len(way) - 1
+    for loop in loops:
+        if len(loop) < 3 or len(loop) > most: continue
+        L = X[loop]; d = np.minimum(*[np.linalg.norm(L - j, axis=1) for j in J])
+        if d.max() > .26 or np.abs(L[:, 0]).min() < .1: continue      # (his neck's his own)
+        m = len(loop); D = np.linalg.norm(L[:, None] - L[None], axis=2); A = np.zeros((m, m)); K = np.zeros((m, m), int)      # (the filling with the shortest threads)
+        for g in range(2, m):
+            for a in range(m - g): b = a + g; w = A[a, a + 1:b] + A[a + 1:b, b]; j = int(np.argmin(w)); K[a, b] = a + 1 + j; A[a, b] = w[j] + (D[a, b] if g < m - 1 else 0)
+        st = [(0, m - 1)]; n += 1
+        while st:
+            a, b = st.pop()
+            if b - a < 2: continue
+            j = K[a, b]; new.append([loop[a], loop[j], loop[b]]); st += [(a, j), (j, b)]
+    if not new: return
+    g = one[np.array(new)].ravel(); n0 = len(P)
+    for a in ('P', 'N', 'UV', 'C', 'J', 'W', 'CW', 'sheet', 'part', 'ownW'):
+        if a in M: M[a] = np.concatenate([M[a], M[a][g]])
+    M['UV'][n0:] = np.repeat(M['UV'][n0::3], 3, 0); M['sheet'][n0:] = np.repeat(M['sheet'][n0::3], 3); M['F'] = np.concatenate([F, n0 + np.arange(len(g)).reshape(-1, 3)]); log(f'{n} tears round the armholes sewn up, {len(new)} triangles' + (f' ({lost} edges that go nowhere)' if lost else ''))
 def flaps(M, log=print):
     """the inside of the shirt's bottom hem, a millimetre behind the outside and through it in scraps: gone (the cloth's own back is what's seen up there)"""
     part = np.array(M['parts'])[M['part']]; F, P = M['F'], M['P']; hip = M['B']['J']['thigh_l'][1]; q = np.flatnonzero((part[F[:, 0]] == 'shirt') & (P[F][:, :, 1].max(1) < hip + .2) & (np.abs(P[F][:, :, 0]).max(1) < .34)); mid = np.array([np.median(P[F[q]][..., 0]), 0, np.median(P[F[q]][..., 2])]); c3 = P[F[q]]; n = load.unit(np.cross(c3[:, 1] - c3[:, 0], c3[:, 2] - c3[:, 0])); r = load.unit((P[F[q]].mean(1) - mid) * [1, 0, 1]); inn = (n * r).sum(1) < -.25
@@ -58,6 +90,9 @@ def onto_shoes(M, who, log=print, reach=.07, even=.03):
     e = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1), axis=0); e = e[e[:, 0] != e[:, 1]]; G = coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); deg = np.maximum(np.asarray(G.sum(1)).ravel(), 1)[:, None]; k = ss(reach, 0, cKDTree(X[on]).query(X)[0])[:, None]; D0 = D.copy()
     for _ in range(80): D = np.where(on[:, None], D0, k ** .05 * (G @ D) / deg)
     M['P'] = P.copy(); M['P'][q] += (D * np.where(on[:, None], 1, k ** .5))[v]
+def together(M):
+    """points of a garment a hair apart, where pieces were sewn together: in the very same place, so they stay so"""
+    part = np.array([M['parts'].index(n) for n in M['parts']])[M['part']]; w = np.flatnonzero(np.isin(np.array(M['parts'])[M['part']], ('shirt', 'shorts'))); _, i, v = np.unique(np.c_[part[w], np.round(M['P'][w] * 2e4).astype(int)], axis=0, return_index=True, return_inverse=True); M['P'] = M['P'].copy(); M['P'][w] = M['P'][w][i[v.ravel()]]
 def veil(M, who, log=print):
     """the skin inside long sleeves and trousers: a little further in, and the cloth's own colour (sheet.bake), so where a fold dips through it at an angle nobody's shown to have been undressed"""
     if not PEOPLE.get(who, {}).get('long'): return

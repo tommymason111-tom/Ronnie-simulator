@@ -22,11 +22,14 @@ def undq(Q):
 def blend(c, D):
     """moves blended as the game blends them (js/rig.js syncSkin): c: bones x drivers, D: each driver's dual quaternion"""
     k = c.argmax(1); s = np.sign((D[k][:, None, :4] * D[None, :, :4]).sum(2)); s[s == 0] = 1; return undq((c * s) @ D)
+def kin(M):
+    """which garment each point's of: sleeves sewn back to their shirt are one with it (two pieces in the model), or the seam comes open as the arm goes forward"""
+    return np.array([M['parts'].index(n) for n in M['parts']])[M['part']]
 def shoulders(M, F, T, log=print):
     """how a shoulder's skin is handed from the chest to the arm, as today's bodies have it (js/rig.js, tools/rig/rig_character.py): evenly, from 9 cm inside the joint to 14 cm down the arm, measured with the arm straight
     out. The finished bodies' own shares were made for a film with the arms low: the collar went with the arm, and the underarm let go of the chest all at once, so with the arms up the sleeves swelled and the shoulders sank.
     How he stands doesn't change: arms down he's the shape he was made in whatever these are (shaped)"""
-    CW, P, o = M['CW'], M['P'], M['order']; use = np.unique(F); uq, wv = np.unique(np.c_[M['part'][use], np.round(P[use] * 1e5).astype(int)], axis=0, return_inverse=True); wv = wv.ravel(); n = len(uq); win = np.full(len(P), -1); win[use] = wv; W = np.zeros((n, 3)); W[wv] = P[use]; C = np.zeros((n, CW.shape[1])); C[wv] = CW[use]
+    CW, P, o = M['CW'], M['P'], M['order']; use = np.unique(F); uq, wv = np.unique(np.c_[kin(M)[use], np.round(P[use] * 1e5).astype(int)], axis=0, return_inverse=True); wv = wv.ravel(); n = len(uq); win = np.full(len(P), -1); win[use] = wv; W = np.zeros((n, 3)); W[wv] = P[use]; C = np.zeros((n, CW.shape[1])); C[wv] = CW[use]
     f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], 1), axis=0); pr = cKDTree(W).query_pairs(.014, output_type='ndarray'); pr = pr[uq[pr[:, 0], 0] != uq[pr[:, 1], 0]]; e = np.concatenate([e, pr]); k = 1 / np.maximum(np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1), 4e-3); G = coo_matrix((np.r_[k, k], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); deg = np.maximum(np.asarray(G.sum(1)).ravel(), 1e-9)
     ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); moved = np.zeros(n, bool)
     for s, sx in (('l', 1), ('r', -1)):
@@ -50,7 +53,7 @@ def firm(M, CW, J):
     return CW
 def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     """P, N: arms out. J: the game's joints. drv: its 32 bones. old: today's rig (his head's and neck's bones come from it, `shift` from old to new). fingers: [(name, head, seg, joint?, side)]"""
-    use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = M['part']
+    use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = kin(M)
     key = np.c_[part, np.round(P * 1e5).astype(int)]; uq, wv = np.unique(key[use], axis=0, return_inverse=True); wv = wv.ravel(); nw = len(uq); win = np.full(len(P), -1); win[use] = wv
     W = np.zeros((nw, 3)); np.add.at(W, wv, P[use]); cnt = np.bincount(wv)[:, None]; W /= cnt; WN = np.zeros((nw, 3)); np.add.at(WN, wv, N[use]); WN = unit(WN); CW = np.zeros((nw, ND)); np.add.at(CW, wv, M['CW'][use]); CW /= CW.sum(1, keepdims=True); WP = uq[:, 0]; main = CW.argmax(1)
     f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, comp = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
