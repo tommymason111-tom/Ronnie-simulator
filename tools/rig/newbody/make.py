@@ -59,7 +59,7 @@ def main(who, src, X, want=52000):
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
     gap = BN.GAP; quiet = lambda *a: None
     while len(BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, quiet, gap)[0]) > len(R0['bones']) and gap < .03: gap += .001      # (no more bones than today's to work out each picture: a slighter body gets them a little further apart)
-    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); BN.under(M, F, SJ, SW, log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
     for b in bones[len(drv) + len(C):]:
         if b['kind'] == 'finger': A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]])
         else: A[at[b['name']]] = np.eye(4)
