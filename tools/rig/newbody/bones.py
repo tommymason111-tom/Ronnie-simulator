@@ -22,9 +22,24 @@ def undq(Q):
 def blend(c, D):
     """moves blended as the game blends them (js/rig.js syncSkin): c: bones x drivers, D: each driver's dual quaternion"""
     k = c.argmax(1); s = np.sign((D[k][:, None, :4] * D[None, :, :4]).sum(2)); s[s == 0] = 1; return undq((c * s) @ D)
+def shoulders(M, F, T, log=print):
+    """how a shoulder's skin is handed from the chest to the arm, as today's bodies have it (js/rig.js, tools/rig/rig_character.py): evenly, from 9 cm inside the joint to 14 cm down the arm, measured with the arm straight
+    out. The finished bodies' own shares were made for a film with the arms low: the collar went with the arm, and the underarm let go of the chest all at once, so with the arms up the sleeves swelled and the shoulders sank.
+    How he stands doesn't change: arms down he's the shape he was made in whatever these are (shaped)"""
+    CW, P, o = M['CW'], M['P'], M['order']; use = np.unique(F); uq, wv = np.unique(np.c_[M['part'][use], np.round(P[use] * 1e5).astype(int)], axis=0, return_inverse=True); wv = wv.ravel(); n = len(uq); win = np.full(len(P), -1); win[use] = wv; W = np.zeros((n, 3)); W[wv] = P[use]; C = np.zeros((n, CW.shape[1])); C[wv] = CW[use]
+    f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], 1), axis=0); pr = cKDTree(W).query_pairs(.014, output_type='ndarray'); pr = pr[uq[pr[:, 0], 0] != uq[pr[:, 1], 0]]; e = np.concatenate([e, pr]); k = 1 / np.maximum(np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1), 4e-3); G = coo_matrix((np.r_[k, k], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); deg = np.maximum(np.asarray(G.sum(1)).ravel(), 1e-9)
+    ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); moved = np.zeros(n, bool)
+    for s, sx in (('l', 1), ('r', -1)):
+        arm = [i for i, b in enumerate(o) if b.endswith('_' + s) and b.split('_')[0] in ('upperarm', 'forearm', 'hand')]; up = [o.index('upperarm_' + s), o.index('upperarm_twist_' + s)]; A = T['upperarm_' + s]; sh = A[:3, :3] @ np.array(M['B']['J']['upperarm_' + s]) + A[:3, 3]; a0 = C[:, arm].sum(1); q = np.flatnonzero(np.linalg.norm(W - np.array(M['B']['J']['upperarm_' + s]), axis=1) < .3); a = a0[q].copy()
+        up4, one = dq(A), dq(np.eye(4)); P4 = np.c_[W[q], np.ones(len(q))]; near = ss(.30, .22, np.linalg.norm(W[q] - np.array(M['B']['J']['upperarm_' + s]), axis=1)); g = G[q][:, q]; d = np.maximum(np.asarray(g.sum(1)).ravel(), 1e-9)
+        for it in range(60):
+            X = np.einsum('vij,vj->vi', blend(np.c_[1 - a, a], np.array([one, up4])), P4)[:, :3] - sh; t, h = X[:, 0] * sx, X[:, 1]; w = ss(-.09, .14, t) * (1 - ss(.05, .19, -h) * (1 - ss(.02, .12, t))); w = near * w + (1 - near) * a0[q]; a += .5 * (w - a); a += .6 * near * (g @ a / d - a)      # (down the side of his chest it fades out. A sleeve and the shirt it's sewn to are two pieces: what lies together goes together)
+        old, rest = C[q][:, arm], np.delete(np.arange(C.shape[1]), arm); new = np.zeros((len(q), C.shape[1])); tot = old.sum(1); z = tot < 1e-3; old = old / np.maximum(tot, 1e-9)[:, None]; old[z] = 0; old[z, arm.index(up[1])] = 1; r = C[q][:, rest]; rt = r.sum(1); z = rt < 1e-3; r = r / np.maximum(rt, 1e-9)[:, None]; r[z] = 0; r[z, list(rest).index(o.index('clavicle_' + s))] = 1
+        new[:, arm] = old * a[:, None]; new[:, rest] = r * (1 - a)[:, None]; C[q] = new; moved[q] |= np.abs(a - a0[q]) > 1e-4
+    CW = CW.copy(); CW[use] = C[wv]; M['CW'] = CW; M.setdefault('ownW', np.zeros(len(P), bool))[use] |= moved[wv]; log(f'shoulders: {int(moved.sum())} points handed from chest to arm as today\'s are')
 def spread(M, T):
     """him arms out, near enough (each point by its own bones' turns): what the bones are laid on. T: each of the body's own bones' turn, standing to arms out"""
-    A = np.array([T[k] for k in M['names']]); X = np.einsum('vk,vkij->vij', M['W'], A[M['J']]); return np.einsum('vij,vj->vi', X, np.c_[M['P'], np.ones(len(M['P']))])[:, :3], unit(np.einsum('vij,vj->vi', X[:, :3, :3], M['N']))
+    A = np.array([T[k] for k in M['names']]); X = np.einsum('vk,vkij->vij', M['W'], A[M['J']]); m = np.flatnonzero(M.get('ownW', np.zeros(len(X), bool))); X[m] = blend(M['CW'][m], np.array([dq(T.get(k, np.eye(4))) for k in M['order']])); return np.einsum('vij,vj->vi', X, np.c_[M['P'], np.ones(len(M['P']))])[:, :3], unit(np.einsum('vij,vj->vi', X[:, :3, :3], M['N']))
 def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     """P, N: arms out. J: the game's joints. drv: its 32 bones. old: today's rig (his head's and neck's bones come from it, `shift` from old to new). fingers: [(name, head, seg, joint?, side)]"""
     use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = M['part']
