@@ -112,10 +112,10 @@ export default async function () {
       if (q !== 'high') c.ok(r.lod && r.lod.scoped === r.lod.near && r.lod.unscoped === r.lod.far, `${tag}: someone far away seen through a scope gets the near model, on that frame, and the far one again after (${JSON.stringify(r.lod)})`);
       const PR = { ultra: [1.25, 2], high: [0, 1.75], medium: [0, 1.25], low: [0, 1] }[q];
       c.ok(Math.abs(r.pr - Math.min(PR[1], Math.max(PR[0], r.dpr))) < 1e-3, `${tag}: picture resolution ${r.pr} (screen ${r.dpr})`);
-      if (place === 'garden') c.ok(r.shadowMap === { ultra: 4096, high: 2048, medium: 1024, low: 512 }[q], `${tag}: sun shadow map ${r.shadowMap}`);
+      if (place === 'garden') c.ok(r.shadowMap === 0, `${tag}: a sun shadow map of its own (${r.shadowMap}), on top of js/sunlight.js's`);      // (2.31.544: every map's sun shadows are drawn once, by js/sunlight.js)
       c.ok((r.detail > 0) === (q === 'ultra'), `${tag}: the skin & cloth detail atlas only on ULTRA (${r.detail})`);
       if (q === 'ultra') c.ok(r.detail === 2048 || r.detail === 4096, `${tag}: detail atlas ${r.detail}`);
-      c.ok(r.blobs === (place !== 'garden'), `${tag}: contact shadows on every tier where there's no sun (${r.blobs})`);
+      c.ok(r.blobs, `${tag}: no contact shadows under people`);
       console.log(`  quality ${tag}: ${Math.round(tris[tag])} tris/char (base ${Math.round(baseAvg)}), lod ${JSON.stringify(r.lod)}, shadow ${r.shadowMap}, pr ${r.pr}, detail ${r.detail}, draws ${r.draws}`);
       await p.context().close();
     }

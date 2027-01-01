@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2027-01-01. **Live:** 2.31.543 (PLAY always heard, lobby memory, back into your room, joints), `44e7126f`, 1 January 2027 09:30 UTC, on the owner's word (before it: 2.31.541, `05e8bcd8`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
+**Last updated:** 2027-01-01. **Live:** 2.31.544 (RACE A MATE, random weather and the new light, ROCKET LEAGUE, the shooting games, the 5-A-SIDE kick-off), `@@`, 1 January 2027, on the owner's word (before it: 2.31.543, `44e7126f`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the outfits. What's left (the list they asked to see, 28 December):
