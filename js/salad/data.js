@@ -2,7 +2,7 @@
 
 // everybody's own car: its name, its two colours, its joke, its horn (js/salad/sound.js), its boost trail and what a goal of theirs does (js/salad/fx.js). They all drive the same: it's fair
 export const CARS = {
-  ronnie: { name: 'THE KEBAB VAN', c: ['#ffd400', '#c62828'], joke: 'Passed its MOT. The inspector was hungry.', horn: 'jingle', trail: 'chilli', bang: 'kebab' },
+  ronnie: { name: 'THE BURGER', c: ['#d98a2b', '#6b2f14'], joke: 'Comes with a side. The side\'s another one.', horn: 'burp', trail: 'chilli', bang: 'kebab' },      // (ronnie2: garage.js firstOf)
   tommy: { name: 'THE COUNTRYMAN', c: ['#474644', '#0d0d10'], joke: 'Goes anywhere. Mostly Tesco.', horn: 'toot', trail: 'smoke', bang: 'broccoli' },      // (tommy5: garage.js firstOf)
   chloe: { name: 'THE DREAM', c: ['#e0a530', '#f4f1e8'], joke: 'Woke up and it was still there. So was the lettuce.', horn: 'toot', trail: 'petals', bang: 'lettuce' },
   lewis: { name: 'THE BATMOBILE', c: ['#1b1c1f', '#c8ccd2'], joke: 'He\'s Batman. At night. In a vest.', horn: 'boost', trail: 'flames', bang: 'protein' },      // (lewis5: garage.js firstOf)
@@ -10,7 +10,7 @@ export const CARS = {
   aidan: { name: 'THE BARREL', c: ['#6d3b1a', '#e0a63a'], joke: 'Just the one lap.', horn: 'burp', trail: 'froth', bang: 'pints' },
   noah: { name: 'THE DEMOLITION TRUCK', c: ['#ff9800', '#1b1b1b'], joke: 'Reverses with a beep. Forwards with a wall.', horn: 'reverse', trail: 'dust', bang: 'bricks' },
   oliver: { name: 'THE SECURITY BUGGY', c: ['#ffe21a', '#1a3f9e'], joke: 'Seen you on camera four. Posted it.', horn: 'reverse', trail: 'likes', bang: 'flash' },      // (oliver4: garage.js firstOf)
-  dylan: { name: 'THE AMP', c: ['#17171a', '#d9b25a'], joke: 'Goes up to eleven. So does he.', horn: 'riff', trail: 'notes', bang: 'rubbish' },      // (dylan2: garage.js firstOf)
+  dylan: { name: 'CHAMPAGNE SUPERNIBLET', c: ['#17171a', '#d9b25a'], joke: 'Anyway, here\'s Dylan.', horn: 'riff', trail: 'notes', bang: 'rubbish' },      // (dylan2: garage.js firstOf)
   connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'The meter\'s been on since Friday.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
   ethan: { name: 'THE CAN', c: ['#0b1e4a', '#cfd8e6'], joke: 'Do not shake before driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
   ian: { name: 'THE BOAT', c: ['#1565c0', '#f5f5f0'], joke: 'Never been on the lake. Never been off the drive.', horn: 'ship', trail: 'bubbles', bang: 'fish' },

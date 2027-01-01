@@ -7,18 +7,18 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 **Keep as they are:** ronnie2, ronnie5, ronnie6, ronnie7, ronnie8, tommy5, tommy6, tommy7, lewis5, lewis6, lewis7, harry2, aidan5, noah, noah2, noah3, oliver4, oliver5, oliver6, oliver7, dylan5, dylan6, connor2, connor3, connor5, ethan4, ian5, alfie4, alfie5, aidanw, aidanw5, ben5, ben6.
 
 **A different car**
-- [ ] ronnie THE KEBAB VAN: "Make it more detailed and a whole kebab shop, this should also be for Oliver instead"
+- [x] ronnie THE KEBAB VAN: "Make it more detailed and a whole kebab shop, this should also be for Oliver instead"
 - [x] chloe THE SALAD CONVERTIBLE: "Change this to a different car, This instead should be a golden Mini Cooper and should be called the dream"
 - [ ] chloe4 THE CARROT: "Change to a ucl trophy with ears car"
 - [x] harry THE LOVE WAGON: "Make this car more detailed, a convertible and call it 'Going to the date spot'. As well add a small girl in the passenger seat" (his daughter, as in his emote: js/emotekit/folk.js)
 - [x] harry3 THE SWAN: "Change this car for a phone car with tinder on it and call it matches"
 - [ ] harry4 THE TABLE FOR TWO: "Change this car to a half and half themed car for westham and Norwich as he supports both"
 - [x] aidan4 THE SOFA: "Change to a West Ham car"
-- [ ] alfie3 THE BACK PIECE: "Make it Alfie laying on a tattoo table instead"
+- [x] alfie3 THE BACK PIECE: "Make it Alfie laying on a tattoo table instead"
 
 **A theme**
 - [x] chloe2 THE NOODLE BOWL: "More detailed and Wagamamas themed and branding"
-- [ ] dylan2 THE AMP: "Make it more oasis themed"
+- [x] dylan2 THE AMP: "Make it more oasis themed"
 - [ ] connor THE ROUND: "Make this more Irish themed"
 - [x] ethan2 THE BARGAIN BUCKET: "More detailed No platform at the bottom, kfc theme"
 - [ ] ethan3 THE CONTROLLER: "More detailed and like ps5 controller"
