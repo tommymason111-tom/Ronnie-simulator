@@ -133,11 +133,11 @@ export class Warmup {
       case 'ham': from(0.98 - 0.12 * e, 4.9 - 0.3 * u, 0.62 * k, 0.74 * k, (tall ? 2.2 : 1.8) * k, 0, s.x + 0.15 * sin(s.f), s.z + 0.15 * cos(s.f)); break;
       case 'quad': { const B = this.man('mate'), x = (q.x + B.x) / 2, z = (q.z + B.z) / 2; s.f = this.man('quad').face; from(-1.08 + 0.1 * e, 5.2 - 0.3 * u, 1.0 * k, 0.95 * k, (tall ? 3.25 : 2.1) * k, 0, x - 0.1 * sin(s.f), z - 0.1 * cos(s.f)); break; }
       case 'run': { p.set(10.2 - 1.5 - 0.2 * e, 0.55, 3.7 - 0.2 * u); l.set(10.2, 0.72 * k, -0.3); out.fov = tall ? 42 : 30; break; }
-      case 'ups': from(0.34 - 0.1 * e, 5.4 - 0.35 * u, 0.5, 0.88 * k, (tall ? 2.7 : 2.25) * k, 0.1); break;
+      case 'ups': from(0.34 - 0.1 * e, 5.4 - 0.35 * u, 0.5, 0.88 * k, (tall ? 2.7 : 2.25) * k, -0.16); break;
       case 'pie': from(0.42 - 0.1 * e, 3.6 - 0.25 * u, 1.35 * k, 1.28 * k, (tall ? 1.5 : 1.15) * k); break;
       case 'shoot1': case 'shoot0': { const n = this.spot(s.r === 'shoot1' ? 1 : 0, 0), x = n.x, z = n.z, f = atan2(n.dx, n.dz); const a = f + 0.34 - 0.06 * e, D = 6.6 - 0.4 * u; p.set(x + sin(a) * D, 0.5, z + cos(a) * D); l.set(x - n.dx * 0.7, 0.9 * k, z - n.dz * 0.7); out.fov = 2 * atan((tall ? 2.95 : 2.3) / 2 / 6.6) * 180 / PI; break; }
       // (over his mate's shoulder)
-      case 'passA': case 'passB': { const o = this.man(s.r === 'passA' ? 'passB' : 'passA'); if (s.ox === undefined) { s.ox = o.x; s.oz = o.z; } const dx = s.ox - s.x, dz = s.oz - s.z, d = hypot(dx, dz), ux = dx / d, uz = dz / d, sd = tall ? 0.95 : 1.5; p.set(s.ox + ux * (2.9 - 0.3 * u) + uz * (sd + 0.1 * e), 1.15, s.oz + uz * (2.9 - 0.3 * u) - ux * (sd + 0.1 * e)); l.set(s.x + uz * 0.1, 0.92 * k, s.z - ux * 0.1); out.fov = tall ? 33 : 24; break; }
+      case 'passA': case 'passB': { const o = this.man(s.r === 'passA' ? 'passB' : 'passA'); if (s.ox === undefined) { s.ox = o.x; s.oz = o.z; } const dx = s.ox - s.x, dz = s.oz - s.z, d = hypot(dx, dz), ux = dx / d, uz = dz / d, sd = tall ? 0.95 : 1.5; p.set(s.ox + ux * (2.9 - 0.3 * u) + uz * (sd + 0.1 * e), 1.15, s.oz + uz * (2.9 - 0.3 * u) - ux * (sd + 0.1 * e)); l.set(s.x + uz * 0.1, 0.92 * k, s.z - ux * 0.1); out.fov = tall ? 27 : 20; break; }
       default: from(0.5 + 0.1 * e, 5.4 - 0.3 * u, 0.6, 0.9 * k, (tall ? 2.6 : 2.2) * k); }
     return s;
   }
