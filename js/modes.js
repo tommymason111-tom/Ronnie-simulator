@@ -62,7 +62,7 @@ export const MODES = {
   // ROCKET LEAGUE (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
   salad:        { name: 'ROCKET LEAGUE', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, bury it.', time: 0, place: 'bowl' },
   // RACE A MATE (Lidl only; solo with the squad or a room): see js/trolley/index.js. (this.fives holds it as well)
-  trolley:      { name: 'RACE A MATE', desc: 'Two laps in a shopping trolley: the lane, the wood, the front, and through Lidl. Slide the bends, bump everybody, use the food.', time: 0, place: 'shop' },
+  trolley:      { name: 'RACE A MATE', desc: 'Three laps in your own car from ROCKET LEAGUE: the lane, the wood, the front, and through Lidl. Slide the bends, bump everybody, throw the food.', time: 0, place: 'shop' },
   // PROP HUNT (multiplayer: the pub, Lidl, Lewis's): see prophunt.js
   prophunt:     { name: 'PROP HUNT', desc: 'Multiplayer hide and seek. Hiders turn into things, seekers find them.', time: 0, mp: true, hidden: true },
   // SEARCH AND DESTROY (the pub, Lidl, Lewis's; solo with bots or a room): see snd.js

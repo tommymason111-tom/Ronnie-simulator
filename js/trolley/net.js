@@ -6,18 +6,19 @@
 import { DT, SEATS, LAPS, wrap } from './sim.js';
 import { SOFT, LAP } from './track.js';
 import { LEVELS } from './bots.js';
+import { tidyLook } from '../salad/garage.js';
 const SEND = 6, HEAR = 3, KEEP = 120, AGAIN = 26, { min, max, hypot, exp, abs } = Math, MINE = new Set(['slide', 'push', 'wall', 'soft', 'got', 'use', 'bump', 'pepper', 'fizz', 'energy', 'air', 'land', 'splash']);
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }, un64 = (s) => { if (typeof s !== 'string' || s.length > 1200) return null; try { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; } catch (e) { return null; } };
 const num = (v, a, b) => (typeof v === 'number' && isFinite(v) ? min(b, max(a, v)) : 0), c100 = (v) => Math.round((v || 0) * 100), KINDS = new Set(['count', 'go', 'slide', 'push', 'wall', 'bump', 'soft', 'got', 'use', 'had', 'saved', 'soaked', 'spent', 'bonk', 'lap', 'finish', 'place', 'help', 'pepper', 'fizz', 'energy', 'air', 'land', 'splash']);
 export const IDS = ['ronnie', 'tommy', 'chloe', 'lewis', 'harry', 'aidan', 'noah', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'aidanw', 'ben', 'joe'];
 // my thumbs, as they're sent. (One of another length is from somebody else's version, and isn't listened to)
-export const pack = (i) => [c100(i.x), c100(i.y), (i.slide ? 1 : 0) | (i.use ? 2 : 0)], unpack = (a) => (Array.isArray(a) && a.length === 3 ? { x: num(a[0], -100, 100) / 100, y: num(a[1], -100, 100) / 100, slide: num(a[2], 0, 3) & 1, use: (num(a[2], 0, 3) >> 1) & 1 } : null);
+export const pack = (i) => [c100(i.x), c100(i.y), (i.slide ? 1 : 0) | (i.use ? 2 : 0) | (i.boost ? 4 : 0)], unpack = (a) => (Array.isArray(a) && a.length === 3 ? { x: num(a[0], -100, 100) / 100, y: num(a[1], -100, 100) / 100, slide: num(a[2], 0, 7) & 1, use: (num(a[2], 0, 7) >> 1) & 1, boost: (num(a[2], 0, 7) >> 2) & 1 } : null);
 const slim = (e) => { const o = {}; for (const k in e) { const v = e[k]; o[k] = typeof v === 'number' ? Math.round(v * 100) / 100 : v; } return o; }, whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 // something that's happened, as somebody's told it: only the kinds there are, about somebody who's there, in numbers. null: no
 export function tidy(e, r) { if (!e || typeof e !== 'object' || !KINDS.has(e.k)) return null; const has = (s) => whole(s, r.cars.length) && !!r.cars[s], o = { k: e.k }; if (e.k === 'count') { o.n = num(e.n, 1, 3); return o; } if (e.k === 'go') return o; if (e.k !== 'bonk' && e.k !== 'spent') { if (!has(e.slot)) return null; o.slot = e.slot; } if (e.k === 'bump') { if (!has(e.on)) return null; o.on = e.on; } o.by = has(e.by) ? e.by : -1; if ('food' in e) { if (!whole(e.food, 9) || !e.food) return null; o.food = e.food; } else if (/^(got|use|had)$/.test(e.k)) return null;
   if (e.k === 'soft') { if (!whole(e.i, SOFT.length)) return null; o.i = e.i; } for (const k of ['x', 'z']) o[k] = num(e[k], -220, 220); for (const k of ['v', 'vx', 'vz']) o[k] = num(e[k], k === 'v' ? 0 : -20, k === 'v' ? 2000 : 20); for (const k of ['place', 'was', 'lap']) o[k] = num(e[k], 0, SEATS) | 0; return o; }
 // who's in what, as the host tells it. null: it isn't
-export function tidyInfo(i) { if (!i || typeof i !== 'object' || !Array.isArray(i.L) || !i.L.length || i.L.length > SEATS) return null; const L = i.L.map(q => (q && IDS.includes(q.id) ? { id: q.id, level: q.level === null ? null : LEVELS[q.level] ? q.level : 1 } : null)); if (!L.some(Boolean)) return null; return { id: num(i.id, 0, 1e9) | 0, seed: num(i.seed, 1, 1e9) | 0, L: L.map(q => q || { id: 'ronnie', level: 1 }), names: L.map((_, k) => { const n = Array.isArray(i.names) ? i.names[k] : null; return typeof n === 'string' ? n.slice(0, 12) : null; }), go: !!i.go }; }
+export function tidyInfo(i) { if (!i || typeof i !== 'object' || !Array.isArray(i.L) || !i.L.length || i.L.length > SEATS) return null; const L = i.L.map(q => (q && IDS.includes(q.id) ? { id: q.id, level: q.level === null ? null : LEVELS[q.level] ? q.level : 1, look: tidyLook(q.look) || [1, 0] } : null)); if (!L.some(Boolean)) return null; return { id: num(i.id, 0, 1e9) | 0, seed: num(i.seed, 1, 1e9) | 0, L: L.map(q => q || { id: 'ronnie', level: 1, look: [1, 0] }), names: L.map((_, k) => { const n = Array.isArray(i.names) ? i.names[k] : null; return typeof n === 'string' ? n.slice(0, 12) : null; }), go: !!i.go }; }
 
 export const makeNet = (o) => new TrolleyNet(o);
 class TrolleyNet {
@@ -59,4 +60,4 @@ class TrolleyNet {
   on_host() { const now = this.host; this.gap = 0; this.hist.length = 0; if (this.r) this.r.ghost = !now; if (now) { this.q.forEach(Q => { Q.length = 0; }); this.ack.fill(0); for (let s = 0; s < this.seats.length; s++) if (this.seats[s] && this.seats[s] !== this.net.id && !this.net.players.has(this.seats[s])) { this.seats[s] = null; this.held[s] = null; } this.levels(); if (this.r) this.tellAll(); } else { this.seq = 0; this.sent = null; this.net.send({ t: 'trHi', to: this.net.hostId }); } if (this.onHost) this.onHost(now); }
   dispose() { for (const k in this.had) { if (this.had[k]) this.net.on[k] = this.had[k]; else delete this.net.on[k]; } this.had = {}; }
 }
-const STILL = { x: 0, y: 0, slide: 0, use: 0 }; void LAPS; void LAP;
+const STILL = { x: 0, y: 0, slide: 0, use: 0, boost: 0 }; void LAPS; void LAP;

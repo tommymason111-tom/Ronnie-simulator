@@ -1723,7 +1723,7 @@ const PAUSE_MODES = {
   bossme: ['\uE022', 'BOSS FIGHT · YOU\'RE THE BOSS', 'You\'re the giant. The squad bring the food'],      // (on your own: beboss.js)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
   salad: ['\uE08D', 'ROCKET LEAGUE', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET LEAGUE)
-  trolley: ['\uE0B6', 'RACE A MATE', 'Two laps in a shopping trolley: slide, bump, use the food'],      // (RACE A MATE)
+  trolley: ['\uE0B6', 'RACE A MATE', 'Three laps in your own car: slide, boost, throw the food'],      // (RACE A MATE)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
   gungame: ['\uE0B5', 'GUN GAME', 'Everybody for themselves: every kill gives you the next gun, first through them all wins'],      // (GUN GAME)

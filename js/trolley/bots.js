@@ -1,21 +1,24 @@
 // RACE A MATE: THE COMPUTER'S RACERS (docs/modes/trolley.md). Each has their own way round: how wide they go, how brave they are about the gaps, how often they get it
-// wrong. think(race, c) says what they do with the trolley this step, as a thumb would. Nothing here but numbers: it runs in plain Node
+// wrong. think(race, c) says what they do with the car this step, as a thumb would. Nothing here but numbers: it runs in plain Node
+import { bend } from '../salad/data.js';
 import { MAIN, SIDE, LAP, N, PADS, SOFT, JUMPS } from './track.js';
 const { sin, cos, abs, min, max, hypot, atan2, PI, round, sign } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => (a > PI ? a - 2 * PI : a < -PI ? a + 2 * PI : a);
-// k: how fast next to you; oops: mistakes a minute; slide: how often they slide a bend; food: how long they dither with it; brave: the gaps. How they keep you company: lo and hi, the slowest and the quickest they'll
+// k: how fast next to you; oops: mistakes a minute; slide: how often they slide a bend; food: how long they dither with it; brave: the gaps; boost: how much of a straight they'll burn it on. How they keep you company: lo and hi, the slowest and the quickest they'll
 // go to be about where they want to be; end: how much of a lead the ones in front still want by the flag (under 0: they let you by)
-export const LEVELS = [{ n: 'STEADY', k: 0.76, oops: 5, slide: 0.1, food: 5, brave: 0.12, lo: 0.56, hi: 0.97, end: -1.1 }, { n: 'PROPER', k: 0.87, oops: 3, slide: 0.45, food: 3, brave: 0.3, lo: 0.7, hi: 0.985, end: 0 }, { n: 'BLACK FRIDAY', k: 0.95, oops: 1.4, slide: 0.9, food: 1.2, brave: 0.5, lo: 0.8, hi: 1.01, end: 0.45 }];
+export const LEVELS = [{ n: 'STEADY', k: 0.76, oops: 5, slide: 0.1, food: 5, brave: 0.12, boost: 0.25, lo: 0.56, hi: 0.97, end: -1.1 }, { n: 'PROPER', k: 0.87, oops: 3, slide: 0.45, food: 3, brave: 0.3, boost: 0.6, lo: 0.7, hi: 0.985, end: 0 }, { n: 'BLACK FRIDAY', k: 0.95, oops: 1.4, slide: 0.9, food: 1.2, brave: 0.5, boost: 1, lo: 0.8, hi: 1.01, end: 0.45 }];
 // where each likes to be, metres in front of whoever they're keeping company (somebody to catch, somebody behind you: nearly all the way round)
 const SPOTS = [6, -7, 13, -13, 21, 2, -20, -3];
 // their own ways of going about it. wide: which side they like; nerve: over 1, braver than most; oops: over 1, clumsier
 const WAYS = { ronnie: { wide: 0.1, nerve: 1.3, oops: 1.3 }, tommy: { wide: -0.4, nerve: 1.5, oops: 1.1 }, chloe: { wide: 0.3, nerve: 0.4, oops: 0.6 }, lewis: { wide: -0.6, nerve: 1.2, oops: 1 }, harry: { wide: 0.6, nerve: 0.9, oops: 1.2 }, aidan: { wide: 0, nerve: 0.7, oops: 0.9 }, noah: { wide: 0.5, nerve: 1.1, oops: 1 }, oliver: { wide: -0.2, nerve: 1.6, oops: 0.7 },
   dylan: { wide: -0.5, nerve: 1.4, oops: 1.2 }, connor: { wide: 0.4, nerve: 1, oops: 0.8 }, ethan: { wide: 0.2, nerve: 0.8, oops: 1 }, ian: { wide: 0, nerve: 0.2, oops: 0.8 }, alfie: { wide: -0.3, nerve: 1.7, oops: 1.4 }, aidanw: { wide: 0.6, nerve: 1.2, oops: 1 }, ben: { wide: -0.6, nerve: 0.9, oops: 1.1 }, joe: { wide: 0.3, nerve: 1.3, oops: 1 } };
-const DT = 1 / 60, TURN = 2.45, OUT = { x: 0, y: 0, slide: 0, use: 0 };
+const DT = 1 / 60, OUT = { x: 0, y: 0, slide: 0, use: 0, boost: 0 };
+// the quickest it'll go round a bend this tight (one over its radius), without the handbrake
+const QUICK = Array.from({ length: 70 }, (_, i) => { let v = 22; while (v > 1.5 && bend(v) * 1.06 < i / 100) v -= 0.1; return v; }), quickest = (b) => QUICK[min(69, Math.ceil(b * 100))];
 const PADAT = PADS.map(([x, z]) => at(x, z)), SOFTAT = SOFT.map(([, x, z]) => at(x, z));
 function at(x, z) { let b = 0, d = 1e9; MAIN.pts.forEach((p, i) => { const e = hypot(p.x - x, p.z - z); if (e < d) { d = e; b = i; } }); const p = MAIN.pts[b]; return { s: b * LAP / N, o: (x - p.x) * -p.tz + (z - p.z) * p.tx }; }
 
 export function think(r, c, as = null) {
-  const R = r.rnd, lv = as || LEVELS[c.level] || LEVELS[1], me = WAYS[c.id] || WAYS.ronnie, I = OUT; I.x = I.y = I.slide = I.use = 0;
+  const R = r.rnd, lv = as || LEVELS[c.level] || LEVELS[1], me = WAYS[c.id] || WAYS.ronnie, I = OUT; I.x = I.y = I.slide = I.use = I.boost = 0;
   const m = c.m || (c.m = { path: null, i: 0, o: me.wide * 0.6, o2: me.wide * 0.6, k: lv.k * (0.985 + 0.03 * R()), kb: 0, oops: 0, ok: '', next: 4 + 10 * R(), fd: 1, back: 0, slow: 0, sl: 0, asked: -1, late: 0.05 + 0.4 * R() }); if (!m.kb) m.kb = m.k;
   if (r.phase === 'count') return I; if (r.t < m.late) return I;
   // how it's going against whoever's really playing (a different one each, in a room): near enough where it likes to be with them, never by much at a time, and it's a race at the end
@@ -46,9 +49,11 @@ export function think(r, c, as = null) {
   const look = 1.35 + max(0, f) * 0.3, j = m.i + round(look / 0.5); let lo = 9, hi = 9; for (let q = 0; q <= 5; q++) { const a = get(j - 3 + q); lo = min(lo, a.l); hi = min(hi, a.r); } const T = get(j), o = bad === 'wide' ? -0.8 * sign(T.bend || 1) * 1.4 : lo + hi < 1.2 ? (hi - lo) / 2 : clamp(m.o, -max(0, lo - 0.5), max(0, hi - 0.5)), tx = T.x - T.tz * o, tz = T.z + T.tx * o, e = wrap(atan2(tx - c.x, tz - c.z) - c.a);
   I.x = clamp(-e * 2.3 - c.w * -0.06, -1, 1); if (bad === 'late') I.x *= 0.35; if (bad === 'stare') I.x *= 0.1;
   // how fast it can take what's coming
-  let b = 0; const ahead = round((1.2 + max(0, f) * 0.55) / 0.5); for (let q = 1; q <= ahead; q++) b = max(b, abs(get(m.i + q).bend)); const now = abs(get(m.i + 2).bend), tight = lo + hi < 1.5 && !loop, ok = min(tight ? 6.4 : 15, (m.sl ? 3 : TURN) * 0.98 / max(0.05, b));
+  let b = 0; const ahead = round((1.2 + max(0, f) * 0.62) / 0.5); for (let q = 1; q <= ahead; q++) b = max(b, abs(get(m.i + q).bend)); const now = abs(get(m.i + 2).bend), tight = lo + hi < 1.5 && !loop, ok = min(tight ? 6.4 : 22, m.sl ? max(quickest(b), 3 / max(0.05, b)) : quickest(b) * 0.96);
   I.y = f > ok + 1.5 ? -0.4 : f > ok + 0.35 ? 0.05 : 1; if (bad === 'let') I.y = 0; if (abs(e) > 1.2 && f > 2.5) I.y = -0.3;
   if (!m.sl && now > 0.2 && f > 4.4 && abs(I.x) > 0.45 && loop && m.asl !== m.i >> 3) { m.asl = m.i >> 3; if (R() < lv.slide) m.sl = 1; } if (m.sl && (now < 0.1 || c.ch > 1.35 || f < 2.4 || -e * c.sl < -0.12)) m.sl = 0; I.slide = m.sl;
+  // the boost: on the way out of a bend and down a straight, if there's enough in it to be worth it
+  if (c.bo > 8 && b < 0.09 && abs(e) < 0.2 && f > 3 && !bad && !c.fin) { if (m.bu === undefined || (r.n + c.slot) % 90 === 0) m.bu = R() < lv.boost; if (m.bu && (c.bo > 30 || m.bn)) { I.boost = 1; m.bn = 1; } else m.bn = 0; } else m.bn = 0;
   // up against something: back off it and try again
   if (m.back > 0) { m.back -= DT; I.y = -1; I.x = -m.bx; I.slide = 0; } else if (abs(f) < 0.7 && r.t > 1.5 && !c.sp && !c.gh) { if ((m.slow += DT) > 0.8) { m.slow = 0; m.back = 0.75; m.bx = I.x || (R() < 0.5 ? 1 : -1); } } else m.slow = max(0, m.slow - DT);
   // its food

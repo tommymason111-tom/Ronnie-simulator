@@ -4,6 +4,7 @@
 //   await prefetch(ids)          their files. Before make(), or it's made of nothing
 //   await forMatch(ids)          the same, for a match: they stay till they're made and after, whatever the garage lets go of meanwhile, till the next match asks for its own, or drop()
 //   const c = make(id, side)     { obj, set(car, dt), side(s), dispose() }: set reads the match's own car (sim.js), every frame it's drawn
+//   make(id, side, land)         the same car somewhere else (RACE A MATE's road: js/trolley/cars.js): its own light (body, shine: SRC's, changed; U: what they read) and ground(x, y, z, n) -> how far up it is, n: which way that faces
 //   (the ball: balls.js)
 //   picture(id, w, h)            an <img> of it, for the menus: made ahead too (assets/salad/<id>.webp)
 //   warm(renderer)               a match's on the chip, a piece a turn
@@ -70,6 +71,7 @@ const SHINE = [`attribute vec4 aN, aC, aM; attribute vec2 aU; uniform vec4 uLean
     else { float d = min(1.0, length(vQ.xy)), a = 1.0 - d; o = vec4(vC.rgb * (pow(a, 3.4) * 0.20 + pow(a, 9.0) * 0.9) * vC.a, 0.0); }
     gl_FragColor = o;` + OUT];
 
+export const SRC = { body: BODY, shine: SHINE };
 const GOT = new Map(), KEEP = { pics: null, pics2: null, puffs: null, all: null, two: null }, num = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const texture = (im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const fetchOne = (id) => { let g = GOT.get(id); if (g) g.at = performance.now(); if (!g) { g = { id, p: null, c: null, at: performance.now() }; g.p = Promise.all([load(id + '.car', MADE[id] || 0), ready()]).then(async ([b]) => { const h = open(b); g.head = h; g.pic = h.pic ? await decode(new Blob([bytes(h, h.pic)], { type: 'image/webp' })) : null; if (h.info && h.info.sheet === 2) await second(); return g; }).catch(e => { GOT.delete(id); throw e; }); GOT.set(id, g); } return g.p; };
@@ -88,20 +90,21 @@ const V4 = (n) => Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1))
 export function mesh(g, k, U, src, o, order) { const m = new THREE.ShaderMaterial({ vertexShader: src[0], fragmentShader: src[1], uniforms: U, ...o }); m.name = 'salad ' + k; const x = new THREE.Mesh(g.geo[k], m); x.name = 'salad ' + k + ' ' + g.id; x.renderOrder = order; x.frustumCulled = false; x.raycast = () => {}; return x; }
 
 const N = [0, 0, 0], clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export function make(id, side = 0) {
+export function make(id, side = 0, land = null) {
   const g = shapes(id), H = g.head, i = H.info || {}, W = V4(6); (i.wheels || []).forEach((w, k) => W[k].set(...w)); g.uses = (g.uses || 0) + 1;
-  const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: (i.sheet === 2 ? KEEP.pics2 : KEEP.pics) || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) } };
-  const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, {}, 0), b = mesh(g, 'shine', U, SHINE, CLEAR, 8); obj.add(a, b);
+  const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: (i.sheet === 2 ? KEEP.pics2 : KEEP.pics) || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) }, ...(land && land.U) };
+  const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, land ? land.body : BODY, {}, 0), b = mesh(g, 'shine', U, land ? land.shine : SHINE, CLEAR, 8); obj.add(a, b);
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();
-  return { obj, id,
+  return { obj, id, info: i, geo: g.geo.body, top: H.meshes.body.hi[1],
     // c: the match's car (or anything with its x y z q, vx vy vz, steer, on, burn, slip, sup, out)
     set(c, dt = 1 / 60) {
       obj.visible = !(c.out > 0); if (!obj.visible) { vf0 = 0; return; } dt = Math.min(0.1, Math.max(0, dt)); obj.position.set(c.x, c.y, c.z); q.set(c.q[0], c.q[1], c.q[2], c.q[3]); obj.quaternion.copy(q); f.set(0, 0, 1).applyQuaternion(q); const v = (c.vx || 0) * f.x + (c.vy || 0) * f.y + (c.vz || 0) * f.z, k = 1 - Math.exp(-dt * 12);
       t = (t + dt) % 628.3185; roll = (roll + (c.on === false ? v * 0.8 : v) * dt) % 1000; st += ((c.steer || 0) * 0.5 - st) * k; if (dt > 0) { const x = clamp((v - vf0) / dt, -40, 40); ac += (x - ac) * k * 0.5; } vf0 = v; sp += (Math.min(1, Math.abs(v) / 20) - sp) * k; fire += ((c.burn ? 1 : 0) - fire) * (1 - Math.exp(-dt * 22));
       if (c.on && !on) vy -= Math.min(1.6, 0.25 + Math.abs(last) * 0.12); on = !!c.on; last = c.vy || 0; vy += (-y * 420 - vy * 17) * dt; y = clamp(y + vy * dt, -0.05, 0.05);      // (it comes down on its springs)
-      L.set(-st * sp * 0.16 * (on ? 1 : 0.3), clamp(-ac * 0.0035, -0.07, 0.07), y + (on ? 0.004 * Math.sin(t * 31) * sp : 0), 0); M.set(roll, st, t, sp);
-      const d = room(c.x, c.y, c.z); out(c.x, c.y, c.z, N); const h = Math.max(0, d - CAR.RIDE); U.uGp.value.set(c.x - N[0] * d, c.y - N[1] * d, c.z - N[2] * d); U.uGn.value.set(N[0], N[1], N[2]); const w = f.x * N[0] + f.y * N[1] + f.z * N[2]; U.uGf.value.set(f.x - N[0] * w, f.y - N[1] * w, f.z - N[2] * w); if (U.uGf.value.lengthSq() < 0.05) U.uGf.value.set(N[1], N[2], N[0]); U.uGf.value.normalize(); U.uFire.value.set(fire, Math.max(0, 1 - h / 5));
+      L.set(c.roll === undefined ? -st * sp * 0.16 * (on ? 1 : 0.3) : c.roll, clamp(-ac * 0.0035, -0.07, 0.07), y + (on ? 0.004 * Math.sin(t * 31) * sp : 0), 0); M.set(roll, st, t, sp);
+      const d = land ? land.ground(c.x, c.y, c.z, N) : room(c.x, c.y, c.z); if (!land) out(c.x, c.y, c.z, N); const h = Math.max(0, d - CAR.RIDE); U.uGp.value.set(c.x - N[0] * d, c.y - N[1] * d, c.z - N[2] * d); U.uGn.value.set(N[0], N[1], N[2]); const w = f.x * N[0] + f.y * N[1] + f.z * N[2]; U.uGf.value.set(f.x - N[0] * w, f.y - N[1] * w, f.z - N[2] * w); if (U.uGf.value.lengthSq() < 0.05) U.uGf.value.set(N[1], N[2], N[0]); U.uGf.value.normalize(); U.uFire.value.set(fire, Math.max(0, 1 - h / 5));
     },
+    colour(c) { U.uSide.value.set(c.r, c.g, c.b); },
     side(s) { U.uSide.value.copy(num(SIDES[s ? 1 : 0])); },
     dispose(keep) { if (obj.parent) obj.parent.remove(obj); a.material.dispose(); b.material.dispose(); if (--g.uses <= 0 && !keep) free(g); } };
 }
