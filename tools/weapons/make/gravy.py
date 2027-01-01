@@ -30,7 +30,7 @@ def plates():
         o = ext([(0.1200, 0.0370, 0.006), (0.1200, 0.1460, 0.008), (-0.1390, 0.1480, 0.008), (-0.1650, 0.1320, 0.006), (-0.1650, 0.0490, 0.006), (-0.1390, 0.0370, 0.006)], 0.0100, sx * 0.0500, b=0.0014, bs=seg(3, 2, 1, 1))
         if S.Q == 2: return o
         B = BAYS if S.Q < 1 else BAYS[2:]
-        o = cut(o, *[ext([(z, y, 0.005) for z, y in b], 0.0150, sx * 0.0560) for b in B])
+        o = cut(o, *[ext([(z, y, 0.005) for z, y in b], 0.0300, sx * 0.0520) for b in B])
         if fine(): o = cut(o, *[cyl(0.0040, 0.0060, (sx * 0.0550, y, z), 'x', ch=0, n=seg(40, 14)) for y, z in [(b, a) for a, b in PLB]])
         return o
     return both_sides(f)
@@ -197,7 +197,7 @@ def pack_far(): return box(0.0800, 0.0750, 0.0720, (0, 0.0950, 0.1550))
 def dottube_far(): return join(box(0.0300, 0.0330, 0.0520, (0, TOP + 0.0390, 0.0300)), box(0.0200, 0.0250, 0.0300, (0, TOP + 0.0110, 0.0300)))
 
 PIECES = [
-    ('block', lambda: block(), 'dark', 'body', 2), ('plates', plates, 'park', 'body', 1), ('platebolts', platebolts, 'bright', 'body', 0), ('ribs', ribs, 'dark', 'body', 0), ('topstrip', topstrip, 'park', 'body', 1), ('rail_top', lambda: rail_top(), 'anod', 'body', 2), ('railbolts', railbolts, 'bolt', 'body', 0), ('guardlugs', guardlugs, 'phos', 'body', 1), ('guard', lambda: guard(), 'phos', 'body', 2), ('grip', M.grip, 'poly', 'body', 2), ('gripcap', M.gripcap, 'poly', 'body', 0), ('trigger', M.trigger, 'bolt', 'trigger', 1), ('safety', safety, 'phos', 'safety', 1), ('dataplate', dataplate, 'plate', 'body', 1),
+    ('block', lambda: block(), 'dark', 'body', 2), ('plates', plates, 'park', 'body', 1), ('platebolts', platebolts, 'bright', 'body', 0), ('ribs', ribs, 'dark', 'body', 0), ('topstrip', topstrip, 'park', 'body', 1), ('rail_top', lambda: rail_top(), 'anod', 'body', 2), ('railbolts', railbolts, 'bolt', 'body', 0), ('guardlugs', guardlugs, 'phos', 'body', 1), ('guard', lambda: guard(), 'phos', 'body', 2), ('grip', M.grip, 'poly', 'body', 2), ('gripcap', M.gripcap, 'poly', 'body', 0), ('trigger', lambda: place(M.trigger(), (0, 0.0090, 0)), 'bolt', 'trigger', 1), ('safety', safety, 'phos', 'safety', 1), ('dataplate', dataplate, 'plate', 'body', 1),
     ('motor', motor, 'alu', 'body', 2), ('motorcap', motorcap, 'dark', 'body', 1), ('brushes', brushes, 'brass', 'body', 0), ('capbolts', capbolts, 'bright', 'body', 0), ('gearcase', gearcase, 'park', 'body', 2), ('gearbolts', gearbolts, 'bright', 'body', 0), ('gearcap', gearcap, 'phos', 'body', 1), ('straps', straps, 'phos', 'body', 1), ('strapbolts', strapbolts, 'bolt', 'body', 0),
     ('pack', lambda: pack(), 'pack', 'body', 2), ('packrails', packrails, 'phos', 'body', 0), ('packcatch', packcatch, 'catch', 'catch', 1), ('lights', lights, 'green', 'body', 0), ('lead', lead, 'rubber', 'body', 1), ('plugs', plugs, 'brass', 'body', 1), ('stud', stud, 'phos', 'body', 0), ('loop', loop, 'bright', 'loop', 1),
     ('gripclamp', gripclamp, 'anod', 'body', 1), ('gripbolts', gripbolts, 'bright', 'body', 0), ('frontgrip', frontgrip, 'poly', 'body', 2), ('gripfoot', gripfoot, 'rubber', 'body', 0), ('spout', spout, 'phos', 'body', 2),
@@ -216,7 +216,7 @@ PIECES = [
 ]
 # WHAT MOVES (monstor.py says what each word means)
 BONES = {
-    'body': {}, 'mag': {'alone': True, 'apart': True}, 'trigger': {'at': (0, 0.0392, -0.0472)}, 'safety': {'at': (-0.0552, 0.0560, 0.0060)}, 'catch': {'at': (0, 0.1310, 0.1200), 'apart': True}, 'loop': {'at': (0, 0.0515, 0.1600), 'apart': True}, 'barrels': {'at': (0, 0.0950, -0.4400), 'apart': True}, 'sprocket': {'at': (-0.0680, 0.1240, -0.0400), 'apart': True}, 'lid': {'at': (-0.0555, 0.1535, -0.0400), 'apart': True}, 'handle': {'at': (-0.1290, 0.1190, -0.0300), 'apart': True},
+    'body': {}, 'mag': {'alone': True, 'apart': True}, 'trigger': {'at': (0, 0.0482, -0.0472)}, 'safety': {'at': (-0.0552, 0.0560, 0.0060)}, 'catch': {'at': (0, 0.1310, 0.1200), 'apart': True}, 'loop': {'at': (0, 0.0515, 0.1600), 'apart': True}, 'barrels': {'at': (0, 0.0950, -0.4400), 'apart': True}, 'sprocket': {'at': (-0.0680, 0.1240, -0.0400), 'apart': True}, 'lid': {'at': (-0.0555, 0.1535, -0.0400), 'apart': True}, 'handle': {'at': (-0.1290, 0.1190, -0.0300), 'apart': True},
     'turret_top': {'at': (0, 0.2151, 0.0320)}, 'turret_side': {'at': (0.0176, 0.1975, 0.0320)}, 'dimmer': {'at': (-0.0148, 0.1991, 0.0320)},
 }
 for i, (x, y) in enumerate(BELT): BONES[f'round{i}'] = {'at': (x, y, -0.0400), 'apart': True}

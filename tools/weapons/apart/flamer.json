@@ -1,0 +1,712 @@
+{
+ "title": "FLAMETHROWER: WHAT IT'S MADE OF AND WHAT MOVES",
+ "view": [
+  -66,
+  14,
+  1.35,
+  0,
+  0.02,
+  -0.17
+ ],
+ "high": 980,
+ "groups": {
+  "tube2": {
+   "pieces": [
+    "tube",
+    "bands",
+    "bandbolts",
+    "saddle",
+    "dataplate",
+    "platebolts",
+    "rail_top",
+    "railbolts"
+   ],
+   "off": [
+    0,
+    0.07,
+    0
+   ],
+   "name": "TUBE AND RAIL"
+  },
+  "end": {
+   "pieces": [
+    "endcap",
+    "capdisc"
+   ],
+   "off": [
+    0,
+    0.07,
+    0.1
+   ],
+   "name": "RUBBER END CAP"
+  },
+  "house": {
+   "pieces": [
+    "housing",
+    "housepins",
+    "grip",
+    "gripcap",
+    "guard",
+    "boot",
+    "stud"
+   ],
+   "off": [
+    0,
+    -0.03,
+    0.03
+   ],
+   "name": "TRIGGER HOUSING"
+  },
+  "spark": {
+   "pieces": [
+    "sparkbox",
+    "sparkcap",
+    "lead",
+    "leadclips"
+   ],
+   "off": [
+    -0.02,
+    0.19,
+    0.06
+   ],
+   "name": "SPARK BOX AND ITS LEAD"
+  },
+  "hose2": {
+   "pieces": [
+    "hose",
+    "hoseends"
+   ],
+   "off": [
+    -0.06,
+    0.0,
+    0.03
+   ],
+   "name": "HOSE"
+  },
+  "bottle2": {
+   "pieces": [
+    "bottle",
+    "bottlefoot",
+    "straps",
+    "buckles",
+    "gauge",
+    "dial",
+    "tapblock",
+    "tapstem"
+   ],
+   "off": [
+    0,
+    -0.1,
+    -0.02
+   ],
+   "name": "FUEL BOTTLE"
+  },
+  "hook2": {
+   "pieces": [
+    "hooks",
+    "hookbolts",
+    "latchbase"
+   ],
+   "off": [
+    0,
+    0.0,
+    -0.02
+   ],
+   "name": ""
+  },
+  "front2": {
+   "pieces": [
+    "gripclamp",
+    "gripbolts",
+    "frontgrip",
+    "gripfoot"
+   ],
+   "off": [
+    0,
+    -0.07,
+    -0.09
+   ],
+   "name": "FRONT GRIP"
+  },
+  "shield2": {
+   "pieces": [
+    "shield",
+    "rings",
+    "shieldbolts"
+   ],
+   "off": [
+    0,
+    0.16,
+    -0.13
+   ],
+   "name": "HEAT SHIELD"
+  },
+  "pipe2": {
+   "pieces": [
+    "pipe",
+    "nut",
+    "nutring",
+    "nozzle",
+    "bore",
+    "insulator",
+    "electrode"
+   ],
+   "off": [
+    0,
+    0.06,
+    -0.13
+   ],
+   "name": "PIPE AND NOZZLE"
+  },
+  "burn2": {
+   "pieces": [
+    "burner",
+    "burnerclips",
+    "pilotjet"
+   ],
+   "off": [
+    0,
+    -0.02,
+    -0.13
+   ],
+   "name": "BURNER PIPE"
+  },
+  "sb": {
+   "pieces": [
+    "sightbases",
+    "sightbolts"
+   ],
+   "off": [
+    0,
+    0.11,
+    0
+   ],
+   "name": ""
+  }
+ },
+ "off": {
+  "sight_r": [
+   0,
+   0.15,
+   0
+  ],
+  "sight_f": [
+   0,
+   0.15,
+   0
+  ],
+  "trigger": [
+   0,
+   -0.09,
+   0
+  ],
+  "safety": [
+   -0.05,
+   -0.02,
+   0.02
+  ],
+  "act": [
+   -0.05,
+   0.07,
+   0.02
+  ],
+  "switch": [
+   0.05,
+   0,
+   0
+  ],
+  "flip": [
+   0.09,
+   0,
+   0
+  ],
+  "loop": [
+   0,
+   -0.02,
+   0.08
+  ],
+  "hasp": [
+   -0.05,
+   -0.03,
+   -0.02
+  ],
+  "pilot": [
+   0,
+   -0.02,
+   -0.13
+  ],
+  "needle": [
+   0,
+   -0.1,
+   -0.02
+  ],
+  "tap": [
+   0,
+   -0.13,
+   -0.02
+  ]
+ },
+ "labels": {
+  "tube2": [
+   0,
+   0.1,
+   -0.12,
+   -0.06,
+   0.1
+  ],
+  "end": [
+   0,
+   0.11,
+   0.12,
+   0,
+   0.05
+  ],
+  "house": [
+   0,
+   -0.05,
+   0.02,
+   0.07,
+   -0.02
+  ],
+  "spark": [
+   -0.03,
+   0.09,
+   0.06,
+   0,
+   0.05
+  ],
+  "bottle2": [
+   0,
+   -0.03,
+   -0.17,
+   0,
+   -0.05
+  ],
+  "front2": [
+   0,
+   -0.05,
+   -0.27,
+   0,
+   -0.05
+  ],
+  "shield2": [
+   0,
+   0.09,
+   -0.42,
+   0,
+   0.05
+  ],
+  "pipe2": [
+   0,
+   0.0686,
+   -0.3,
+   0.02,
+   0.03
+  ],
+  "burn2": [
+   0,
+   0.045,
+   -0.45,
+   0,
+   -0.05
+  ],
+  "trigger": [
+   0,
+   -0.014,
+   -0.04,
+   0,
+   -0.05
+  ],
+  "act": [
+   -0.05,
+   0.06,
+   0,
+   -0.05,
+   -0.05
+  ]
+ },
+ "names": {
+  "trigger": "TRIGGER",
+  "act": "KNOB"
+ },
+ "moves": [
+  {
+   "name": "SIGHTS",
+   "why": "fold up as you bring it up",
+   "bone": "sight_r",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.128,
+    -0.03
+   ],
+   "view": [
+    -60,
+    16,
+    0.34,
+    0,
+    0.105,
+    -0.12
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    1.57,
+    0,
+    0
+   ],
+   "with": {}
+  },
+  {
+   "name": "SWITCH COVER",
+   "why": "the red lid flips off the switch",
+   "bone": "flip",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2.3
+   ],
+   "tip": [
+    0.032,
+    0.03,
+    -0.07
+   ],
+   "view": [
+    42,
+    8,
+    0.16,
+    0.02,
+    0.04,
+    -0.07
+   ]
+  },
+  {
+   "name": "SWITCH",
+   "why": "under the lid: lights the burner",
+   "bone": "switch",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0.3,
+    0
+   ],
+   "tip": [
+    0.026,
+    0.0392,
+    -0.063
+   ],
+   "view": [
+    48,
+    10,
+    0.11,
+    0.02,
+    0.04,
+    -0.07
+   ],
+   "still": {
+    "flip": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2.3
+    ]
+   }
+  },
+  {
+   "name": "TAP",
+   "why": "shut before the bottle comes off",
+   "bone": "tap",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    -4.2,
+    0
+   ],
+   "tip": [
+    0.012,
+    -0.0095,
+    -0.101
+   ],
+   "view": [
+    -52,
+    -20,
+    0.15,
+    0,
+    0.0,
+    -0.11
+   ]
+  },
+  {
+   "name": "BOTTLE CATCH",
+   "why": "thrown to let the bottle go",
+   "bone": "hasp",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    -2.0
+   ],
+   "tip": [
+    -0.024,
+    0.018,
+    -0.187
+   ],
+   "view": [
+    -62,
+    2,
+    0.16,
+    -0.01,
+    0.02,
+    -0.187
+   ]
+  },
+  {
+   "name": "FUEL NEEDLE",
+   "why": "falls as the fuel goes",
+   "bone": "needle",
+   "to": [
+    0,
+    0,
+    0,
+    -2.0,
+    0,
+    0
+   ],
+   "tip": [
+    0.041,
+    0.01,
+    -0.188
+   ],
+   "view": [
+    66,
+    6,
+    0.11,
+    0.03,
+    0.002,
+    -0.188
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    2.0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "BOTTLE",
+   "why": "comes off whole, and a full one goes on",
+   "bone": "mag",
+   "to": [
+    0,
+    -0.1,
+    0
+   ],
+   "tip": [
+    0,
+    -0.03,
+    -0.17
+   ],
+   "view": [
+    -74,
+    0,
+    0.5,
+    0,
+    -0.01,
+    -0.16
+   ],
+   "with": {
+    "tap": [
+     0,
+     -0.1,
+     0
+    ],
+    "needle": [
+     0,
+     -0.1,
+     0
+    ]
+   }
+  },
+  {
+   "name": "TRIGGER",
+   "why": "follows your finger",
+   "bone": "trigger",
+   "to": [
+    0,
+    0,
+    0,
+    -0.24,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    -0.014,
+    -0.04
+   ],
+   "view": [
+    -78,
+    6,
+    0.11,
+    0,
+    0.005,
+    -0.04
+   ]
+  },
+  {
+   "name": "SAFETY",
+   "why": "off as you bring it up",
+   "bone": "safety",
+   "to": [
+    0,
+    0,
+    0,
+    0.6,
+    0,
+    0
+   ],
+   "tip": [
+    -0.019,
+    0.04,
+    0.01
+   ],
+   "view": [
+    -72,
+    6,
+    0.1,
+    -0.015,
+    0.036,
+    0
+   ]
+  },
+  {
+   "name": "SLING LOOP",
+   "why": "swings as you walk, turn and fire",
+   "bone": "loop",
+   "to": [
+    0,
+    0,
+    0,
+    0.75,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.01,
+    0.078
+   ],
+   "view": [
+    -86,
+    0,
+    0.12,
+    0,
+    0.02,
+    0.078
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    -0.75,
+    0,
+    0
+   ]
+  }
+ ],
+ "turn": [
+  [
+   -90,
+   5,
+   0.92,
+   0,
+   0.03,
+   -0.2
+  ],
+  [
+   -58,
+   10,
+   0.36,
+   0,
+   0.06,
+   -0.45
+  ],
+  [
+   -62,
+   4,
+   0.34,
+   0,
+   0.0,
+   -0.2
+  ],
+  [
+   -80,
+   8,
+   0.34,
+   0,
+   0.05,
+   -0.02
+  ],
+  [
+   -120,
+   16,
+   0.36,
+   0,
+   0.05,
+   0.08
+  ],
+  [
+   -180,
+   22,
+   0.4,
+   0,
+   0.06,
+   0.05
+  ],
+  [
+   -285,
+   8,
+   0.34,
+   0,
+   0.03,
+   -0.1
+  ],
+  [
+   -300,
+   -10,
+   0.34,
+   0,
+   0.0,
+   -0.2
+  ],
+  [
+   -270,
+   5,
+   0.92,
+   0,
+   0.03,
+   -0.2
+  ]
+ ]
+}
