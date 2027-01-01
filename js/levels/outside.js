@@ -11,7 +11,7 @@ import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
 const MADE = '66ff7c0487';      // (tools/cage/build.mjs writes it)
 let file = null;
-export const fetchOutside = () => file || (file = fetch('./assets/cage/outside.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('outside.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));
+export const fetchOutside = () => file || (file = fetch('./assets/cage/outside.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('outside.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));      // (kept: the file's bytes, let go of as soon as they're built)
 // five blades: bent outwards, a triangle each and a second one for the bend
 function blades() { const P = [], I = []; for (let i = 0; i < 5; i++) { const t = i * 2.51, c = Math.cos(t), s = Math.sin(t), r = 0.1 + 0.05 * i, w = 0.085, h = 1 - i * 0.11, k = P.length / 3; P.push(c * r - s * w, 0, s * r + c * w, c * r + s * w, 0, s * r - c * w, c * (r + 0.16) - s * w * 0.6, h * 0.6, s * (r + 0.16) + c * w * 0.6, c * (r + 0.16) + s * w * 0.6, h * 0.6, s * (r + 0.16) - c * w * 0.6, c * (r + 0.5), h, s * (r + 0.5)); I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); } return [P, I]; }
 export async function makeOutside(renderer, scene, camera) {
