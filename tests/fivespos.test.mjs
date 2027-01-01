@@ -13,8 +13,8 @@ export default async function () {
   try { if (PART.includes('solo')) await solo(C, b); if (PART.includes('room')) await room(C, b); } finally { await b.close(); } return C.fails;
 }
 async function solo(C, b) {
-  const p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), cdp = await p.context().newCDPSession(p); await startGame(p, { place: 'cage', mode: 'fives' });
-  const sides = () => F(() => RS.director.fives.sides.map(s => s.slice())), mid = (q) => F((q) => { const r = document.querySelector('#fv ' + q).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; }, q), touch = (t, q) => cdp.send('Input.dispatchTouchEvent', { type: t, touchPoints: q ? [{ ...q, id: 3 }] : [] });
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), cdp = process.env.BROWSER === 'webkit' ? null : await p.context().newCDPSession(p); await startGame(p, { place: 'cage', mode: 'fives' });
+  const sides = () => F(() => RS.director.fives.sides.map(s => s.slice())), mid = (q) => F((q) => { const r = document.querySelector('#fv ' + q).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; }, q), touch = async (t, q) => !cdp ? (q && await p.mouse.move(q.x, q.y), t === 'touchStart' ? p.mouse.down() : t === 'touchEnd' ? p.mouse.up() : 0) : cdp.send('Input.dispatchTouchEvent', { type: t, touchPoints: q ? [{ ...q, id: 3 }] : [] });
   const drag = async (a, z) => { const A = await mid(a), Z = await mid(z); await touch('touchStart', A); for (let i = 1; i <= 6; i++) { await touch('touchMove', { x: A.x + (Z.x - A.x) * i / 6, y: A.y + (Z.y - A.y) * i / 6 }); await sleep(20); } const over = await F(() => document.querySelectorAll('#fv .over').length + '/' + document.querySelectorAll('#fv .gh').length); await touch('touchEnd'); await sleep(80); return over; };
   const tap = async (q) => { const A = await mid(q); await touch('touchStart', A); await touch('touchEnd'); await sleep(60); };
   // the list, and the switch to the pitch and back

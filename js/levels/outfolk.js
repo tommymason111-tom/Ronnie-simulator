@@ -9,7 +9,7 @@ import { people, fill, things, rained, N, M, THINGS } from './outplay.js';
 // (and the people seen all match long, js/levels/sideplay.js, are drawn by the same: makeSide below)
 import { sides, fillSide, say, taken } from './sideplay.js';
 // the lamp posts' light, and what comes out of the windows: the ground's own sum of it (cage.street), or none
-const street = (f, u) => ({ fragmentShader: f.replace('LAMPS', cage.street ? cage.street.glsl : 'float lamped(vec3 p, vec3 n) { return 0.0; }'), uniforms: cage.street && f.includes('LAMPS') ? { ...u, ...cage.street.uniforms } : f.includes('LAMPS') ? { ...u, uStr: { value: new THREE.Vector3() } } : u });
+const street = (f, u) => ({ fragmentShader: f.replace('LAMPS', cage.street ? cage.street.glsl : 'float lamped(vec3 p, vec3 n) { return 0.0; } vec4 haze(vec3 p) { return vec4(0.0); }'), uniforms: cage.street && f.includes('LAMPS') ? { ...u, ...cage.street.uniforms } : f.includes('LAMPS') ? { ...u, uStr: { value: new THREE.Vector3() } } : u });
 const R = N + 8;      // (each one's numbers as the chip gets them: outplay.js's, then who they are, cast.js looks())
 const { sin, cos, PI, max, min, hypot } = Math;
 
@@ -101,7 +101,7 @@ const FOLK = [`varying vec3 vW; attribute vec3 aN; attribute vec2 aK; attribute 
     if (k > 1.5 && k < 2.5 && vQ.y < 0.5) { ao = mix(0.72, 1.0, smoothstep(-0.1, 0.1, l.y)); if (l.z > 0.0 && vQ.w > 0.3) c = mix(c, c * 0.35 + 0.02, 1.0 - smoothstep(0.003, 0.006, abs(l.x))); c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.012, abs(l.y + 0.06))); if (vQ.z > 0.5) { c = vec3(0.6, 0.78, 0.05); float b = step(abs(l.y - 0.06), 0.025) + step(abs(l.y - 0.2), 0.025) + step(abs(abs(l.x) - 0.1), 0.02) * step(0.2, l.y); c = mix(c, vec3(0.75), min(b, 1.0)); } }
     if (k > 2.5 && k < 3.5) ao = mix(1.0, 0.75, smoothstep(0.35, -0.1, l.y));
     vec3 o = lit(c, n, ao); float top = max(o.r, max(o.g, o.b)); float cap = mix(0.42, 0.2, clamp(1.0 - min(o.r, min(o.g, o.b)) / max(top, 1e-3), 0.0, 1.0)); if (top > cap) o *= cap * (1.0 + 0.4 * (1.0 - exp((cap - top) / (0.4 * cap)))) / top;      // (a bright coat in low sun isn't a lamp: kept under what the game's glow starts at)
-    gl_FragColor = vec4(o, 1.0);
+    vec4 z = haze(vW); gl_FragColor = vec4(mix(o, z.rgb, z.a), 1.0);
     ${END}
   }`];
 const SHADE = [`attribute vec4 i0, i1, i6, i7; varying vec2 vU; varying float vA; void main() { bool big = i1.y < -0.5; float s = sin(i0.w), c = cos(i0.w); vec2 m = (i6.xz + i7.xz) * 0.5, d = (i6.xz - i7.xz) * 0.5, p = position.xy * (big ? abs(d) * 1.12 : vec2(0.34) + abs(d) * 0.9) + m; p *= i1.x; vec3 w = vec3(i0.x + p.x * c + p.y * s, i0.y + 0.025, i0.z + p.y * c - p.x * s); vU = position.xy; vA = big ? 1.7 : i0.y > 1.0 || i0.y < -9.0 ? 0.0 : 0.62; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
@@ -148,7 +148,7 @@ const KIT = [`varying vec3 vW; attribute vec3 aN; attribute vec2 aK; attribute v
     vec3 P = PAINT[w / 3]; vC = k < 0.5 ? P : k < 1.5 ? vec3(0.02, 0.026, 0.032) : k < 2.5 ? vec3(0.018) : k < 3.5 ? vec3(0.014, 0.015, 0.018) : k < 4.5 ? vec3(0.75, 0.75, 0.68) : k < 5.5 ? vec3(0.4, 0.015, 0.012) : k < 6.5 ? vec3(0.03, 0.035, 0.07) : k < 12.5 ? vec3(0.3, 0.31, 0.33) : k < 13.5 ? vec3(0.34, 0.2, 0.09) : k < 14.5 ? mix(vec3(0.5, 0.33, 0.15), vec3(0.62, 0.52, 0.38), smoothstep(0.42, 0.34, position.y)) : k < 15.5 ? vec3(0.75, 0.13, 0.02) : k < 16.5 ? vec3(0.7) : vec3(0.6, 0.01, 0.01);
     vG = k < 1.5 ? (k < 0.5 ? 0.35 : 1.0) : k > 11.5 && k < 12.5 ? 0.5 : 0.0; if (w == 18) vG = 0.0; vN = n; vE = cameraPosition - q; vW = q; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`,
 `varying vec3 vN, vC, vE; varying float vG; ${LIGHT}
-  void main() { vec3 n = normalize(vN), e = normalize(vE); vec3 c = lit(vC, n, 1.0); float fr = pow(1.0 - clamp(dot(n, e), 0.0, 1.0), 4.0); vec3 r = reflect(-e, n); c += vG * (0.08 + 0.7 * fr) * (uAmb * (0.25 + 0.75 * smoothstep(-0.1, 0.5, r.y)) + (uGlow + uSunC) * pow(max(dot(r, uSun), 0.0), 24.0)); gl_FragColor = vec4(c, 1.0);
+  void main() { vec3 n = normalize(vN), e = normalize(vE); vec3 c = lit(vC, n, 1.0); float fr = pow(1.0 - clamp(dot(n, e), 0.0, 1.0), 4.0); vec3 r = reflect(-e, n); c += vG * (0.08 + 0.7 * fr) * (uAmb * (0.25 + 0.75 * smoothstep(-0.1, 0.5, r.y)) + (uGlow + uSunC) * pow(max(dot(r, uSun), 0.0), 24.0)); vec4 z = haze(vW); gl_FragColor = vec4(mix(c, z.rgb, z.a), 1.0);
     ${END}
   }`];
 
@@ -167,7 +167,7 @@ export function makeFolk(seed = 5, cues) {
       near.instanceCount = a; far.instanceCount = b; tiny.instanceCount = c0; dot.instanceCount = d0; close.needsUpdate = off.needsUpdate = miles.needsUpdate = dots.needsUpdate = true;
       things(W, t, raw); under.set(data); for (const i of hid) under[i * N + 1] = -900; if (o.motors) o.drive(t); CARS.forEach((c, i) => { const q = (n + i) * N, r = c * M; for (let j = 0; j < 4; j++) under[q + j] = raw[r + j]; if (raw[r + 11] > 0.5) under[q + 1] = -5000; under[q + 4] = 1; under[q + 5] = -1; under[q + 24] = 1.05; under[q + 26] = 2.7; under[q + 28] = -1.05; under[q + 30] = -2.7; }); inst.needsUpdate = true; for (let i = 0; i < T.length; i++) T[i].fromArray(raw, i * 4); const d = W.dog * N, k = data[d + 4], s = sin(data[d + 3]), c = cos(data[d + 3]), x = data[d + 12], z = data[d + 14], D = THINGS.indexOf('dog') * M; lead[0].set(data[d] + (x * c + z * s) * k, data[d + 13] * k, data[d + 2] + (z * c - x * s) * k); if (drawn.hand) drawn.hand('out', W.dog, lead[0]); lead[1].set(raw[D] + 0.3 * sin(raw[D + 3]), 0.62, raw[D + 2] + 0.3 * cos(raw[D + 3])); },
     // the ones that only drive are proper ones, off the ground's own list (js/levels/motors.js take): theirs to be where ours would, and ours put away. Still our own: the one with its boot up, and the doors that open on the one by the cafe
-    swap(motors) { o.motors = [['c1', 'small', 0xe8eaea], ['c2', 'rough', 0x3a5a48], ['c3', 'carrier', 0xa81e22], ['doors', 'family', 0x264b7c], ['in', 'estate', 0x2a4f8c]].map(([k, kind, paint]) => ({ r: THINGS.indexOf(k) * M, car: motors.take({ kind, paint, x: 0, z: -900 }), x: 0, z: 0, t: -1, v: 0, on: false, doors: k === 'doors' })).filter(c => c.car); },
+    swap(motors) { o.motors = [['c1', 'small', 0xe8eaea], ['c2', 'rough', 0x3a5a48], ['c3', 'carrier', 0xa81e22], ['doors', 'family', 0x264b7c], ['in', 'hatch', 0x82898f]].map(([k, kind, paint]) => ({ r: THINGS.indexOf(k) * M, car: motors.take({ kind, paint, x: 0, z: -900 }), x: 0, z: 0, t: -1, v: 0, on: false, doors: k === 'doors' })).filter(c => c.car); },
     drive(t) { for (const c of o.motors) { const x = raw[c.r], z = raw[c.r + 2], dt = t - c.t; c.car.go(x, z, raw[c.r + 3]); if (c.t >= 0 && dt > 1e-3 && dt < 0.2) { const v = hypot(x - c.x, z - c.z) / dt, on = v < 0.05 || v < c.v - 0.6 * dt; if (on !== c.on) c.car.stop(c.on = on); c.v = v; } c.x = x; c.z = z; c.t = t; if (c.doors) raw[c.r + 11] = 1; else raw[c.r + 1] = -5000; } },
     show(on) { for (const m of list) m.visible = on; }, kits(a, b) { kitc.value[0].set(a); kitc.value[1].set(b); }, 
     // the light the ground itself is in
