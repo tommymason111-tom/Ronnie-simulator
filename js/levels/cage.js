@@ -23,15 +23,15 @@ import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
-const MADE = '365bcd0335';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '3b1cb0d38c';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
 
 const picture = (b) => typeof createImageBitmap === 'function' ? createImageBitmap(b).catch(() => tag(b)) : tag(b);
 const tag = (b) => new Promise((r, x) => { const i = new Image(); i.onload = () => { URL.revokeObjectURL(i.src); r(i); }; i.onerror = x; i.src = URL.createObjectURL(b); });
-const load = (f, n = 0) => fetch('./assets/cage/' + f + '?v=' + MADE).then(r => { if (!r.ok) throw new Error('cage: ' + f + ' ' + r.status); return f.endsWith('.bin') ? r.arrayBuffer() : r.blob().then(picture); }).catch(e => { if (n > 2) throw e; return new Promise(r => setTimeout(r, 400 * (n + 1))).then(() => load(f, n + 1)); });
-const files = () => got || (got = Promise.all(FILES.map(f => load(f))).catch(e => { got = null; throw e; }));      // (kept: only from the card being opened till the place is built: files, no game's textures)
+const load = (f, n = 0) => fetch('./assets/cage/' + f + '?v=' + MADE).then(r => { if (!r.ok) throw new Error('cage: ' + f + ' ' + r.status); return f.endsWith('.bin') ? r.arrayBuffer() : r.blob(); }).catch(e => { if (n > 2) throw e; return new Promise(r => setTimeout(r, 400 * (n + 1))).then(() => load(f, n + 1)); });
+const files = () => got || (got = Promise.all(FILES.map(f => load(f))).catch(e => { got = null; throw e; }));      // (kept: only from the card being opened till the place is built: files, no game's textures, and no picture opened out yet: that's 17 MB while the squad's loading)
 
 // ---------------------------------------------------------------- the shaders
 const num = (v) => v.toFixed(3);      // (a number as a shader wants it)
@@ -219,7 +219,7 @@ const MOOD = Object.fromEntries(Object.entries({
 
 export async function buildCage(scene) {
   steps.length = 0; if (late()) await breath();
-  const [buf, ...pics] = await files(); got = null;      // (nothing kept once it's on the chip: the browser has the files)
+  const [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
   await breath();
   const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
@@ -323,6 +323,7 @@ export const cage = {
     if (off() || S.scene !== scene) return steps; const { U, meshes } = S; for (const k of ['uAtlas', 'uLeaf', 'uAstro', 'uTurf', 'uSunMap', 'uLA', 'uLB', 'uGL', 'uCap', 'uDots']) { await breath(); step('send ' + k, () => renderer.initTexture(U[k].value)); }
     for (const m of meshes) { await breath(); step('ask ' + m.name, () => renderer.compile(m, camera, scene)); }
     const L0 = performance.now(), P = () => meshes.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - L0 < 4000) await new Promise(r => setTimeout(r, 4));      // (made on the browser's own threads, where it can)
+    { const gl = renderer.getContext(); if (gl.fenceSync) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), T0 = performance.now(); gl.flush(); while (f && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - T0 < 3000) await new Promise(r => setTimeout(r, 4)); if (f) gl.deleteSync(f); } }      // (the chip gets through all of that on its own time, or the first thing drawn stops the page till it has)
     const small = meshes.slice().sort((x, y) => (x.name === 'cage glow' ? -1 : 0) - (y.name === 'cage glow' ? -1 : 0));      // (the first thing drawn pays for the chip waking up: a small one)
     for (const m of small) { await breath(); const t = performance.now(); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); steps.push({ k: 'draw ' + m.name, ms: +(performance.now() - t).toFixed(1) }); }
     return steps;
