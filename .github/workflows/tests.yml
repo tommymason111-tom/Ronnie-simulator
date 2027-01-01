@@ -10,12 +10,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: live-noreload-flow, t: "noreload", b: chromium, NR: "flow" }
-          - { n: live-noreload-mem, t: "noreload", b: chromium, NR: "mem" }
-          - { n: live-broke, t: "roomload", b: chromium, RL: "broke" }
-          - { n: live-gl, t: "roomload", b: chromium, RL: "gl" }
-          - { n: live-hostfreeze, t: "roomload", b: chromium, RL: "hostfreeze" }
-          - { n: live-loadink, t: "loadink", b: chromium }
+          - { n: fit20, t: "fit20.", b: chromium, X: "1" }
+          - { n: lobby, t: "lobby.", b: chromium, X: "1" }
+          - { n: fivessoak, t: "fivessoak.", b: chromium, X: "1" }
+          - { n: memsweep, t: "memsweep.", b: chromium, X: "1" }
+          - { n: boss, t: "boss.", b: chromium, X: "1" }
+          - { n: fivesim, t: "fivesim.", b: chromium, X: "1" }
     defaults:
       run:
         working-directory: tests
@@ -29,5 +29,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          NR: ${{ matrix.NR }}
-          RL: ${{ matrix.RL }}
+          X: ${{ matrix.X }}

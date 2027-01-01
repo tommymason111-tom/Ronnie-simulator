@@ -13,6 +13,8 @@
 // userData.handN0). tests/anatomy.test.mjs measures the posed skin (inside-out faces, sharp new folds).
 import { unpackHands, handsPrint, packHands, readHands } from './handdata.js';      // (the finished hands made beforehand: tools/hands/build.mjs)
 import * as THREE from 'three';
+import { lend } from './letgo.js';
+import { numbers } from './geo.js';
 
 
 // AFTER the hands are worked out (js/handrig.js, rig.js bindDigits): split finer, then each digit's share of every point
@@ -474,8 +476,19 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
     // (`lin`, as the fingers); the scan's thumb skin (found along the skin from its own points, never a finger's or past
     // the thumb's web) laid onto it and drawn in, its weights eased from the hand's onto the thumb's over the web
     // (refineBound shares them over the thumb's three bones by where they are along it)
+    // (which.plug: a rounded lump of his own skin inside the hand, just under its surface behind the first finger's knuckle, for a scan
+    // with a gap there on the back and in the palm that daylight came through (Aidan's, both hands): it goes with the hand)
+    if (which.plug && lin && fins.length) { const C = [0.475, 0.205], R = [0.1, 0.085], W = fr.wrist, ac = acH.map(x => x * Math.sign(dot3(sub3(h.fingers.index.mcp, h.fingers.little.mcp), acH))), top = [], und = [], NU = 12, NV = 20, pw = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.6);
+      for (const i of h.skin) { const v = sub3([P.getX(i), P.getY(i), P.getZ(i)], W), a = dot3(v, fr.along) / HL, c = dot3(v, ac) / HL, f = NA.getX(i) * fr.palm[0] + NA.getY(i) * fr.palm[1] + NA.getZ(i) * fr.palm[2]; if (Math.abs(a - C[0]) < 0.2 && Math.abs(c - C[1]) < 0.16 && Math.abs(f) > 0.5) (f > 0 ? und : top).push([a, c, dot3(v, fr.palm) / HL]); }
+      // (how high the hand's skin is there: the back's, the palm's, each evened out over what's round about)
+      const skinAt = (L, a, c) => { let z = 0, w = 1e-9; for (const q of L) { const k = Math.exp(-((q[0] - a) ** 2 + (q[1] - c) ** 2) / 0.0008); z += k * q[2]; w += k; } return z / w; };
+      const at = (u, v) => { const e = Math.PI * u / NU - Math.PI / 2, t = 2 * Math.PI * v / NV, x = pw(Math.sin(e)), y = pw(Math.cos(e)) * pw(Math.cos(t)), z = pw(Math.cos(e)) * pw(Math.sin(t)), a = C[0] + x * R[0], c = C[1] + y * R[1], b0 = skinAt(top, a, c), b1 = skinAt(und, a, c), p = (b0 + b1) / 2 + z * Math.max(0.01, (b1 - b0) / 2 - 0.014);
+        const nn = [0, 1, 2].map(q => fr.along[q] * x * 0.4 + ac[q] * y * 0.4 + fr.palm[q] * z), l = Math.hypot(...nn) || 1; return [[0, 1, 2].map(q => W[q] + HL * (fr.along[q] * a + ac[q] * c + fr.palm[q] * p)), nn.map(x => x / l), lin(0.5 + 0.4 * x, 0.8 * y)]; };
+      const s0 = h.skin[0], put = (...L) => { for (const p of L) tube.push([p, s0, h.hand, p[2]]); };
+      if (top.length > 8 && und.length > 8) for (let u = 0; u < NU; u++) for (let v = 0; v < NV; v++) { const a = at(u, v), b = at(u, v + 1), c = at(u + 1, v), d = at(u + 1, v + 1), way = a[1].map((x, q) => x + d[1][q]), out = dot3(cross3(sub3(b[0], a[0]), sub3(d[0], a[0])), way) + dot3(cross3(sub3(d[0], a[0]), sub3(c[0], a[0])), way) > 0;
+        if (out) { put(a, b, d); put(a, d, c); } else { put(a, d, b); put(a, c, d); } } }
     let thb = null;
-    if (o.thumb !== false && !THUMB_OLD && fins.length && h.thumb && h.roles.thumb1 != null) { const th = h.thumb, tL = Math.hypot(...sub3(th.tip, th.mcp)) || 0.05, td = sub3(th.tip, th.mcp).map(x => x / tL);
+    if (o.thumb !== false && !THUMB_OLD && !String(which.ownThumb || '').includes(S) && fins.length && h.thumb && h.roles.thumb1 != null) { const th = h.thumb, tL = Math.hypot(...sub3(th.tip, th.mcp)) || 0.05, td = sub3(th.tip, th.mcp).map(x => x / tL);
       let tx = (th.fx || acH).slice(); { const k = dot3(tx, td); tx = tx.map((x, q) => x - k * td[q]); const l = Math.hypot(...tx) || 1; tx = tx.map(x => x / l); }
       const ty = cross3(td, tx), tb = new Set([h.roles.thumb1, h.roles.thumb2]), b1 = h.roles.thumb1;
       const loc = (p) => { const v = sub3(p, th.mcp); return [dot3(v, td) / tL, dot3(v, tx), dot3(v, ty)]; };
@@ -696,24 +709,35 @@ export function rebuildFingers(geo, digits, mask, which, map, o = {}) {
 // the finished skin: fitted to the scan's own coarse skin and weights, a hold was fitted to fingers the hand no longer has
 // (a can held 5-10mm off the made-again fingers, a burger's bun inside them). The hand's points as they now are, one per
 // 5mm cell for each part (the fitter's time stays what it was: the scan's own were about that far apart), each with its digit segments as the skin's weights say
+// (over plain lists, in functions of their own: a Map, two lists and a word of text for every point were ~20MB a person thrown away)
 function handModels(digits, g, n0) {
-  const CELL = 0.005;
-  const P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = P.count, DG = ['thumb', 'index', 'middle', 'ring', 'little'];
-  const Ds = Object.values(digits), part = Ds.map(D => { const m = new Map(); DG.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) m.set(D.h.roles[dn + sg], 1 + d * 3 + sg); }); return m; });
+  const Ds = Object.values(digits); if (Ds.every(D => !D.h.model || D.h.modelMeshed)) return;
+  const P = numbers(g.attributes.position), SI = numbers(g.attributes.skinIndex), SW = numbers(g.attributes.skinWeight), n = P.length / 3, DG = ['thumb', 'index', 'middle', 'ring', 'little'];
+  let top = 0; for (let i = 0; i < SI.length; i++) if (SI[i] > top) top = SI[i];
+  const part = Ds.map(D => { const m = new Uint8Array(top + 1); DG.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) m[D.h.roles[dn + sg]] = 1 + d * 3 + sg; }); return m; });      // (each bone's part)
   const owner = new Int8Array(n).fill(-1); Ds.forEach((D, k) => { for (const v of D.h.skin) owner[v] = k; });
-  for (let v = n0; v < n; v++) { let best = -1, bw = 0; for (let k = 0; k < Ds.length; k++) { let w = 0; for (let c = 0; c < 4; c++) if (part[k].has(SI.getComponent(v, c))) w += SW.getComponent(v, c); if (w > bw) { bw = w; best = k; } }
-    if (best < 0) { let bd = Infinity; Ds.forEach((D, k) => { const W = D.h.frame.wrist, d = (P.getX(v) - W[0]) ** 2 + (P.getY(v) - W[1]) ** 2 + (P.getZ(v) - W[2]) ** 2; if (d < bd) { bd = d; best = k; } }); }
-    owner[v] = best; }
+  newOwners(owner, n0, P, SI, SW, part, Ds.map(D => D.h.frame.wrist));
   Ds.forEach((D, k) => { const h = D.h, old = h.model; if (!old || h.modelMeshed) return;
-    const oldFa = new Map(); h.skin.forEach((v, q) => oldFa.set(v, old.fa[q]));
-    const cell = new Set(), Pq = [], pi = [], pw = [], fa = [], vs = [];
-    for (let v = 0; v < n; v++) { if (owner[v] !== k) continue;
-      const acc = new Map(); for (let c = 0; c < 4; c++) { const w = SW.getComponent(v, c); if (!(w > 0)) continue; const r = part[k].get(SI.getComponent(v, c)) || 0; acc.set(r, (acc.get(r) || 0) + w); }
-      const L4 = [...acc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4), key = L4[0][0] + ':' + Math.round(P.getX(v) / CELL) + "," + Math.round(P.getY(v) / CELL) + "," + Math.round(P.getZ(v) / CELL);
-      if (cell.has(key)) continue; cell.add(key);
-      vs.push(v); Pq.push(P.getX(v), P.getY(v), P.getZ(v)); for (let c = 0; c < 4; c++) { pi.push(L4[c] ? L4[c][0] : 0); pw.push(L4[c] ? L4[c][1] : 0); } fa.push(oldFa.get(v) || 0); }
+    const oldFa = new Float32Array(n); for (let q = 0; q < h.skin.length; q++) oldFa[h.skin[q]] = old.fa[q];
+    const { vs, pi, pw } = holdPoints(owner, k, P, SI, SW, part[k]), m = vs.length, Pq = new Float32Array(m * 3), fa = new Float32Array(m); for (let q = 0; q < m; q++) { fa[q] = oldFa[vs[q]]; for (let c = 0; c < 3; c++) Pq[q * 3 + c] = P[vs[q] * 3 + c]; }
     h.skin0 = h.skin; h.model0 = old; h.skin = Uint32Array.from(vs);      // (h.skin: the model's points' numbers in the finished skin, as it was in the scan's)
-    h.model = { P: new Float32Array(Pq), pi: new Uint8Array(pi), pw: new Float32Array(pw), n: fa.length, fa: new Float32Array(fa) }; h.modelMeshed = true; D.fit = null; });
+    h.model = { P: Pq, pi: new Uint8Array(pi), pw: new Float32Array(pw), n: m, fa }; h.modelMeshed = true; D.fit = null; });
+}
+// (whose hand each new point is: the one its bones are most of; on neither's, the one with the nearer wrist)
+function newOwners(owner, n0, P, SI, SW, part, wrists) {
+  for (let v = n0; v < owner.length; v++) { let best = -1, bw = 0; for (let k = 0; k < part.length; k++) { const of = part[k]; let w = 0; for (let c = v * 4; c < v * 4 + 4; c++) if (of[SI[c]]) w += SW[c]; if (w > bw) { bw = w; best = k; } }
+    if (best < 0) { let bd = Infinity; for (let k = 0; k < wrists.length; k++) { const W = wrists[k], x = P[v * 3] - W[0], y = P[v * 3 + 1] - W[1], z = P[v * 3 + 2] - W[2], d = x * x + y * y + z * z; if (d < bd) { bd = d; best = k; } } }
+    owner[v] = best; }
+}
+// (hand k's points, the first in each 5mm cell for each part: their numbers, and four parts and shares each, the most first (of two the same, the one met first))
+function holdPoints(owner, k, P, SI, SW, of) {
+  const CELL = 0.005, cell = new Set(), vs = [], pi = [], pw = [], r4 = new Int32Array(4), w4 = new Float64Array(4);
+  for (let v = 0; v < owner.length; v++) { if (owner[v] !== k) continue; let m = 0;
+    for (let c = v * 4; c < v * 4 + 4; c++) { const w = SW[c]; if (!(w > 0)) continue; const r = of[SI[c]]; let i = 0; while (i < m && r4[i] !== r) i++; if (i === m) { r4[m] = r; w4[m++] = 0; } w4[i] += w; }
+    let a = 0; for (let i = 1; i < m; i++) if (w4[i] > w4[a]) a = i;
+    const key = (((r4[a] * 4096 + 2048 + Math.round(P[v * 3] / CELL)) * 4096) + 2048 + Math.round(P[v * 3 + 1] / CELL)) * 4096 + 2048 + Math.round(P[v * 3 + 2] / CELL); if (cell.has(key)) continue; cell.add(key);
+    vs.push(v); for (let c = 0; c < 4; c++) { let b = -1; for (let i = 0; i < m; i++) if (w4[i] >= 0 && (b < 0 || w4[i] > w4[b])) b = i; pi.push(b < 0 ? 0 : r4[b]); pw.push(b < 0 ? 0 : w4[b]); if (b >= 0) w4[b] = -1; } }
+  return { vs, pi, pw };
 }
 
 // The whole of it, once per body model (shared by everyone playing that character): joined fingers parted, the hand split
@@ -721,19 +745,34 @@ function handModels(digits, g, n0) {
 // (where a remade finger's texture comes from: 'back', the scan's own finger's back; 'dorsum', the back of the hand)
 const FINGER_TEX = 'dorsum';
 const MADE = new WeakMap();
+// A body's copy of the finished shape kept for its model: the kept one's very own lists (places, normals, picture places, bone weights,
+// colours, triangles), read by both and written by neither. They were copied, so a Search & Destroy at the pub held every body's shape
+// twice, ~20MB (tests/bodyshare.test.mjs checks nothing's ever written in them). What's worked out for one body and no other is noted
+// by its tag, never by one of its lists. On the chip it's as it was
+export function bodyCopy(geo) {
+  const g = new THREE.BufferGeometry(), same = (a) => { const b = new THREE.BufferAttribute(lend(a.array), a.itemSize, a.normalized); b.name = a.name; b.usage = a.usage; b.gpuType = a.gpuType; return b; };
+  for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a.isInterleavedBufferAttribute ? a.clone() : same(a));
+  if (geo.index) g.setIndex(same(geo.index));
+  g.tag = new Set();      // (this body's own: what an emote notes about it is noted by this, js/emotekit/joe.js bodyKey)
+  g.name = geo.name; g.userData = geo.userData; for (const q of geo.groups) g.addGroup(q.start, q.count, q.materialIndex);
+  if (geo.boundingBox) g.boundingBox = geo.boundingBox.clone(); if (geo.boundingSphere) g.boundingSphere = geo.boundingSphere.clone();
+  return g;
+}
+// (the bones' numbers out of a hands file: whole ones, held as such, as the model's own are: js/ragdoll.js toFloat)
+export function wholeBones(g) { const a = g && g.attributes.skinIndex; if (a && a.array instanceof Float32Array) g.setAttribute('skinIndex', new THREE.BufferAttribute(Uint16Array.from(a.array), a.itemSize)); return g; }
 export function handMesh(rag, rig, geo, o = {}) {
   if (!rag.digits || !geo || !geo.index) return geo;
   // (a hand whose fingers are made again: straight, so posed from straight (rig.js digitPose), not from the scan's curl)
   if (o.rebuild) for (const k of Object.keys(rag.digits)) if (o.rebuild === true || (o.rebuild[k.slice(-1)] || []).length) rag.digits[k].remade = true;
-  let c = MADE.get(rig); if (c && c.n === geo.attributes.position.count && !o.fresh) { handModels(rag.digits, c.geo, c.n); return c.geo.clone(); }
+  let c = MADE.get(rig); if (c && c.n === geo.attributes.position.count && !o.fresh) { handModels(rag.digits, c.geo, c.n); return bodyCopy(c.geo); }
   const t0 = performance.now();
   for (const D of Object.values(rag.digits)) if (D.h.skin0) { D.h.skin = D.h.skin0; D.h.model = D.h.model0; D.h.modelMeshed = false; }      // (made again from the scan's)
   // (made beforehand: tools/hands/build.mjs, js/handdata.js. Only if it was made from this very skin and these digits)
   const B = globalThis.__HANDS_BUILD, print = (o.pre || B) && handsPrint(geo, rag.digits, o.rebuild), geo0 = B && geo.clone();      // (B: tools/hands/build.mjs is making the files)
-  if (o.pre && !o.fresh && !B) { const g = unpackHands(THREE, geo, o.pre, print);
+  if (o.pre && !o.fresh && !B) { const g = wholeBones(unpackHands(THREE, geo, o.pre, print));
     if (g) { g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true }; const stats = { ...(o.pre.head.stats || {}), pre: true, ms: Math.round(performance.now() - t0) };
       handModels(rag.digits, g, geo.attributes.position.count); MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats; (handMesh.all || (handMesh.all = [])).push(stats);
-      return g.clone(); }
+      return bodyCopy(g); }
     console.warn('handmesh: the hands file is not for this model (tools/hands/build.mjs); made here'); }
   for (const D of Object.values(rag.digits)) if (D.h.skin0) { D.h.skin = D.h.skin0; D.h.model = D.h.model0; D.h.modelMeshed = false; }      // (made again from the scan's)
   const iso = o.iso === false ? null : isoSplit(geo, rag.digits), g0 = iso ? iso.geo : geo;
@@ -753,7 +792,7 @@ export function handMesh(rag, rig, geo, o = {}) {
   MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats; (handMesh.all || (handMesh.all = [])).push(stats);
   // (every body a copy of the kept shape, the first too: a body's shape is emptied when it goes (squad.js dispose), and the
   // kept one emptied made every later body of the model from nothing, 2.31.419)
-  return g.clone();
+  return bodyCopy(g);
 }
 
 // THE KNUCKLE LINE, ON THE FINER SKIN (2.31.431): the hand's skin met each new finger at a slant, triangle by triangle, so

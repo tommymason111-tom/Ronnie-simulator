@@ -1,0 +1,18 @@
+// THE TROLLEY: one wheel's never touched the ground straight
+import { start, paint, matt, chrome, steel, dark, box, both, bouquet, egg, join } from '../bodies.mjs';
+const { sin, cos, PI, abs, max } = Math, wire = { ...paint('#c8ccd2', 0.9), metal: 0.75 }, blue = paint('#1e63c8', 0.8), can = [paint('#d9a13a', 0.9), paint('#e8e2d0', 0.8)], bag = matt('#f4f6f8', 0.6), bag2 = matt('#ff7a1a', 0.55), brd = matt('#d99a4c', 0.3), red = paint('#d3242c', 0.8);
+export default function () { const K = start('aidan3'), { P, C } = K, y0 = 0.055, y1 = 0.45, zb = -0.44, zf = 0.70, X = (y) => 0.335 + 0.085 * (y - y0) / (y1 - y0), Zf = (y) => 0.55 + 0.15 * (y - y0) / (y1 - y0), Zb = (y) => zb + 0.03 * (y1 - y) / (y1 - y0);
+  K.frame(blue, { z0: -0.46, z1: 0.56, w: 0.68, y: -0.02, h: 0.06, tris: 560 });
+  // the basket: hoops of wire, and the uprights
+  const T = (L, r) => P.with({ ghost: 1 }, () => P.tube(L, r, 4, { mat: wire, caps: false })); for (const y of [y0, 0.13, 0.20, 0.27, 0.34, 0.40]) { const a = X(y), f = Zf(y), b = Zb(y); T([[a, y, b], [a, y, f - 0.03], [a - 0.03, y, f], [-a + 0.03, y, f], [-a, y, f - 0.03], [-a, y, b], [a, y, b]], 0.0062); }
+  K.tube([[0.42, y1, zb], [0.42, y1, zf - 0.03], [0.39, y1, zf], [-0.39, y1, zf], [-0.42, y1, zf - 0.03], [-0.42, y1, zb]], 0.015, wire, { seg: 7 });
+  for (let i = 0; i <= 13; i++) { const t = i / 13; for (const s of [1, -1]) T([[s * X(y0), y0, Zb(y0) + (Zf(y0) - Zb(y0)) * t], [s * X(y1), y1, Zb(y1) + (Zf(y1) - 0.03 - Zb(y1)) * t]], 0.0055); } for (let i = -4; i <= 4; i++) { T([[i * 0.078, y0, Zf(y0)], [i * 0.092, y1, Zf(y1)]], 0.0055); if (abs(i) > 2) T([[i * 0.078, y0, Zb(y0)], [i * 0.092, y1, Zb(y1)]], 0.0055); }
+  // the handle, the slot for your pound, whose it is
+  for (const s of [1, -1]) K.tube([[s * 0.36, 0.0, -0.44], [s * 0.40, 0.30, -0.47], [s * 0.41, 0.52, -0.55]], 0.017, wire); K.cyl(0, 0.525, -0.55, 0, 0.032, 0.40, blue, { seg: 10 }); for (const s of [1, -1]) K.cyl(s * 0.415, 0.525, -0.55, 0, 0.036, 0.02, dark, { seg: 10 }); K.brick(0.17, 0.53, -0.545, 0.10, 0.07, 0.085, red, { r: 0.015, tris: 60 });
+  K.sign('retn', 0, 0.345, zf + 0.008, 0.34, 0.14, { thick: 0.012, mat: blue, rx: 0.36 }); K.brick(0, 0.42, -0.475, 0.40, 0.09, 0.008, blue, { rx: 0.1 }); K.sign('retn', 0, 0.225, -0.47, 0.36, 0.15, { ry: PI, thick: 0.012, mat: blue });
+  // the shop: cans, a loaf, two bags, something green he'll not touch
+  for (let i = 0; i < 6; i++) K.cyl(-0.22 + (i % 3) * 0.088, 0.155 + 0.0, 0.42 + Math.floor(i / 3) * 0.088, 1, 0.042, 0.085, can[i % 2 ? 0 : 0], { seg: 10, mats: [wire, wire, can[0], wire, wire] }); for (let i = 0; i < 3; i++) K.cyl(-0.18 + i * 0.09, 0.327, 0.46, 1, 0.042, 0.085, can[0], { seg: 10, mats: [wire, wire, can[0], wire, wire] });
+  K.sum(join(0.03, box(0.19, 0.20, 0.45, 0.24, 0.20, 0.17, 0.05), egg(0.19, 0.31, 0.45, 0.05, 0.05, 0.05)), [0.19, 0.22, 0.45], [0.15, 0.17, 0.12], bag2, 200); P.put(0.20, 0.36, 0.30, 0.3, 0.5, 0.9, 1, () => K.ball(0, 0, 0, 0.042, 0.17, 0.042, brd, { seg: 8, n: 8 })); K.sum(egg(-0.05, 0.42, 0.56, 0.09, 0.07, 0.08), [-0.05, 0.42, 0.56], [0.1, 0.08, 0.09], matt('#6fbf3a', 0.4), 90);
+  for (const s of [1, -1]) K.tube([[s * 0.36, FL(0.45), 0.45], [s * 0.34, 0.03, 0.42]], 0.016, wire); K.brick(0, 0.075, -0.07, 0.62, 0.02, 0.5, blue);
+  C.wheels({ x: 0.36, z: 0.45, r: 0.15, w: 0.13 }, { x: 0.36, z: -0.27, r: 0.17, w: 0.14 }, { style: 'disc', rim: matt('#7a8088', 0.5), hub: blue, seg: 14 }); K.pipes(0.14, -0.03, -0.49, 0xffc060, 0.03).in({ id: 'aidan', y: 0.12, z: -0.10, wheel: { mat: blue } }); C.light(0.24, 0.0, 0.575, 0.04); void both; void bouquet; void chrome; void steel; void sin; void cos; void max; void bag; return C; }
+const FL = () => -0.02;

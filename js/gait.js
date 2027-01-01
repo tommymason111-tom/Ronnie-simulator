@@ -44,6 +44,7 @@
 //    most procedural locomotion write-ups.
 import * as THREE from 'three';
 import { FLOOR } from './ragdoll.js';
+import { ease, legFront, limb } from './jointrules.js';      // (how far a knee and an ankle go, for everybody)
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -90,7 +91,7 @@ const SW_KNEE = tri([0, 38, 0.15, 55, 0.32, 63, 0.5, 55, 0.75, 25, 1, 4], [0, 28
 // ball and the heel barely touches.
 const ST_PITCH = tri([0, -18, 0.15, 0, 0.55, 0, 0.8, 14, 1, 36], [0, -8, 0.12, 0, 0.45, 0, 0.75, 14, 1, 32], [0, 7, 0.3, 2, 0.55, 7, 0.8, 24, 1, 44]);
 // (crouched (Search & Destroy): how far the hips sit back as they go down, for a body 1.68m tall)
-const CK_BACK = 0.1;
+const CK_BACK = 0.1, CK_FRONT = 0.15, CK_BEHIND = 0.16, HIP_ROLL = 45 * D, ANKLE_UP = 25 * D, PI = Math.PI;
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _H = new THREE.Vector3(), _T = new THREE.Vector3(), _K = new THREE.Vector3(), _P = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -98,18 +99,6 @@ const _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new
 const _F = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 const _rk = { x: 0, y: 0, z: 0 }, _rk2 = { x: 0, y: 0, z: 0, yaw: 0 }, _fk = { al: 0, up: 0 };
 const LEG = ['uLegL', 'lLegL', 'uLegR', 'lLegR'], SIDES = ['L', 'R'], FOREARMS = ['lArmL', 'lArmR'], SHINS = ['lLegL', 'lLegR'];
-
-// q: turn bind direction `from` onto `to`, then twist about `to` so the bind's forward (+Z: the front of the knee) faces
-// `fwd` as nearly as it can
-function limbQuat(q, from, to, fwd) {
-  q.setFromUnitVectors(from, to);
-  _v.copy(_Z).applyQuaternion(q); _v.addScaledVector(to, -_v.dot(to));
-  _v2.copy(fwd).addScaledVector(to, -fwd.dot(to));
-  if (_v.lengthSq() < 1e-8 || _v2.lengthSq() < 1e-8) return q;
-  _v.normalize(); _v2.normalize();
-  const ang = Math.atan2(_v3.crossVectors(_v, _v2).dot(to), _v.dot(_v2));
-  return q.premultiply(_q2.setFromAxisAngle(to, ang));
-}
 
 function makeFoot(side) {
   return { side, stance: true, ph: 0, phL: 0, w: 0,
@@ -192,7 +181,7 @@ export class Gait {
     // how far out from the middle each foot lands: walking a little inside the hips, running nearly in a line, a big belly
     // further out (the legs go round it)
     const narrow = mix3(0.035, 0.06, 0.075, run, spr) * kH * mw;
-    const x = foot.side * Math.max(0.02 * kH, Math.abs(leg.ank.x) - narrow + 0.07 * h * kH + 0.01 * (1 - mw) * kH), z = leg.ank.z;
+    const x = foot.side * Math.max(0.02 * kH, Math.abs(leg.ank.x) - narrow + 0.07 * h * kH + 0.01 * (1 - mw) * kH), z = leg.ank.z + (foot.side > 0 ? CK_FRONT : -CK_BEHIND) * kH * clamp(this.c.crouchK || 0, 0, 1) * (1 - mw);      // (down in a crouch, one foot's put out in front, flat, and the other behind, up on its ball: side by side, both ankles would have to bend twice as far as they go)
     const [sx] = this._s;
     const s = Math.sin(yaw), cy = Math.cos(yaw);
     out.x = rx + (x * cy + z * s) * sx; out.z = rz + (-x * s + z * cy) * sx;
@@ -269,7 +258,8 @@ export class Gait {
     // stood still: only step when a foot's been left behind (turning on the spot, a shove) or one's still in the air
     let err = 0;
     if (vb < 0.3) for (const ft of feet) { const n = this.neutral(ft, root.x, root.z, r.yaw, _rk); err = Math.max(err, Math.hypot(n.x - ft.px, n.z - ft.pz) / sx / this.kH, Math.abs(wrap(n.yaw - ft.pyaw)) * 0.25); }
-    this.need = vb > 0.07 || anySwing || err > 0.13;
+    { const ck = c.crouchK || 0; if (Math.abs(ck - (this.ckL || 0)) > 0.02) { this.ckL = ck; this.ckT = 1.2; } else if (this.ckT > 0) this.ckT -= dt; }
+    this.need = vb > 0.07 || anySwing || err > (this.ckT > 0 ? 0.03 : 0.13);        // (just gone down or got up: both feet to where they belong for it, not left half way)
     if (this.need && vb < 0.45) f = Math.max(f, 0.85);        // (a step on the spot is a brisk one)
     this.f = f;
     if (this.need) this.ph = frac(this.ph + f * dt);
@@ -338,7 +328,7 @@ export class Gait {
     return out;
   }
   land(ft) {
-    ft.stance = true; ft.w = 0; ft.px = ft.tx; ft.pz = ft.tz; ft.py = ft.ty; ft.pyaw = ft.tyaw;
+    ft.stance = true; ft.w = 0; ft.up = 0; ft.upF = -1; ft.px = ft.tx; ft.pz = ft.tz; ft.py = ft.ty; ft.pyaw = ft.tyaw;
     // (a running foot near you kicks up a little dust: main.js's puffs)
     const e = Gait.eye; if (Gait.onLand && this.run > 0.45 && e && Math.abs(ft.px - e.x) + Math.abs(ft.pz - e.z) < 16) Gait.onLand(ft.px, this.floorAt(ft.px, ft.pz), ft.pz, this.run + this.spr);
     this.thudV -= (0.05 + 0.3 * this.heavy) * Math.min(1.5, this.vb * 0.6) * this.kH;
@@ -364,6 +354,22 @@ export class Gait {
     const dy = C.y - ry, dz = C.z - rz, sx = this._s[0];
     out.x = px + dz * Math.sin(yaw) * sx; out.z = pz + dz * Math.cos(yaw) * sx; out.y = py + dy;
     return out;
+  }
+  // AN ANKLE ONLY BENDS SO FAR (js/jointrules.js): with the hips come over a planted foot, or down in a crouch, the heel comes
+  // up and they're on the ball of it, by as much as keeps the ankle to its 25 degrees, eased into over the last ten. Worked
+  // out here, before the hips are lowered to what the legs reach: a heel that's up needs them lowered less, so the knee stays
+  // as straight as it was. pitch: the foot's by where it is in its step -> what it has to be
+  heelUp(ft, leg, pitch) {
+    const r = this.r, root = r.root, sx = this._s[0], yaw = r.yaw, sn = Math.sin(yaw), cs = Math.cos(yaw), sz = r.shiftZ || 0, sw = r.swayX || 0; _H.copy(leg.hip).sub(this.pelA).applyQuaternion(r.pose.pelvis).add(this.pelA); _H.x += sw; _H.z += sz;
+    const hx = root.x + (_H.x * cs + _H.z * sn) * sx, hy = 0.02 + r.bob + this.floorAt(root.x, root.z) + _H.y, hz = root.z + (-_H.x * sn + _H.z * cs) * sx, fs = Math.sin(ft.pyaw), fc = Math.cos(ft.pyaw), L1 = leg.L1, L2 = leg.L2, top = (L1 + L2) * 0.992;
+    let p = pitch, t = 0, most = 0;
+    for (let i = 0; i < 6; i++) {
+      this.rocker(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, p, _rk2); const x = (hx - _rk2.x) / sx, y = hy - _rk2.y, z = (hz - _rk2.z) / sx, f = x * fs + z * fc, d = clamp(Math.sqrt(x * x + y * y + z * z), Math.abs(L1 - L2) + 0.01, top);
+      const b = Math.atan2(f, Math.sqrt(Math.max(1e-6, x * x + y * y + z * z - f * f))) + Math.acos(clamp((L2 * L2 + d * d - L1 * L1) / (2 * L2 * d), -1, 1)) - p;      // (how far the shin's over the foot)
+      if (i === 0) { t = ease(b, -PI, ANKLE_UP); if (b - t < 0.001) return pitch; most = 1.6 * (b - ANKLE_UP + 10 * D); }
+      if (Math.abs(b - t) < 0.002) break; p = pitch + clamp(p - pitch + (b - t) * 1.2, 0, Math.min(most, 1.1));
+    }
+    return p;
   }
   // the swing's shape, from the hip and knee curves: ankle along / up from the hip, in the leg's own plane
   swingFK(w, leg, amp, out) {
@@ -475,6 +481,9 @@ export class Gait {
         const bk = this.back, pu = bk > 0.001 ? ev3(ST_PITCH, u, this.run, this.spr) * (1 - bk) + ev3(ST_PITCH, 1 - u, this.run, this.spr) * bk : ev3(ST_PITCH, u, this.run, this.spr);
         let pitch = pu * (1 - this.idleW) * Math.min(1, this.moveW * 2 + 0.3);
         if (!leg.foot) pitch = clamp(ft.rigid, -0.5, 0.6);        // (no ankle in this body: the whole foot rolls as the shin tips)
+        else { const p = this.heelUp(ft, leg, pitch), f = r.frameNo; if (ft.upF !== f) { ft.upF = f; ft.upWas = ft.up || 0; }
+          // (and it goes back down no faster than ~2.5 rad/s: a runner's heel, up in the middle of a step, dropped just as the leg needed its length to push off, and the foot was dragged)
+          ft.up = Math.max(p - pitch, ft.upWas - 2.5 * (this.dtLast || 0.016)); pitch = Math.min(Math.max(p, 1.1), pitch + ft.up); }
         this.rocker(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, pitch, _rk);
         ft.ax = _rk.x; ft.ay = _rk.y; ft.az = _rk.z; ft.pitch = pitch; ft.fyaw = ft.pyaw; { const tw = wrap(ft.fyaw - r.yaw); if (Math.abs(tw) > 0.75) ft.fyaw = r.yaw + Math.sign(tw) * 0.75; }
       } else {
@@ -496,6 +505,8 @@ export class Gait {
         ft.az = _P.z + ft.o0z * (1 - s) + o1z * s - out * sy_ * sx;
         // (never through the floor: at least a little clearance mid-swing)
         ft.ay = Math.max(_P.y + ft.o0y * (1 - s) + o1y * s, ft.y0 + (y1 - ft.y0) * s + 0.035 * kH * Math.sin(Math.PI * w));
+        // (down in a crouch the shin leans right over and the toes hang from it: the ankle's lifted by what it takes to carry them over the floor, or they skimmed along it the whole step)
+        { const ck = clamp(this.c.crouchK || 0, 0, 1); if (ck > 0.05 && ft.pitch > 0 && !ft.free) { const by = -leg.ball.y, bz = leg.ball.z, up = this.floorAt(ft.ax, ft.az) + 0.02 + leg.ank.y - by + Math.hypot(by, bz) * Math.cos(Math.atan2(bz, by) - ft.pitch) + 0.03 * kH; if (up > ft.ay) ft.ay += Math.min(up - ft.ay, 0.08 * kH) * ck * sstep(0, 0.25, w) * (1 - sstep(0.7, 1, w)); } }
         // (turned from the way it took off by the shortest way, kept going the way it started: turning round on the run, the
         // way it lands passed half a turn from the way it lifted, the shortest way flipped to the other side mid-swing, the
         // foot's yaw jumped ~170 degrees and the knee that points with it swung round: the leg popped 40cm in a frame)
@@ -537,7 +548,9 @@ export class Gait {
           if (behind) { need = Math.min(need, 0.085 * this.kH);       // (a trailing leg never drags the hips right down: it's about to lift)
             // (and lifts a couple of frames early rather than late: near full stretch what it needs grows fast)
             const dh = Math.sqrt(dh2) + this.vb * 0.012, nAhead = dh < L ? _H.y - (_T.y + Math.sqrt(L * L - dh * dh)) : 1;
-            if (pass === 0 && nAhead > 0.075 * this.kH) ft.stretch = true; }
+            if (pass === 0 && nAhead > 0.075 * this.kH) ft.stretch = true;
+            // (running, with the heel up: it's in reach until the very last, then all at once it isn't, and the hips only come down so fast. Lifted while it still reaches, not dragged a frame)
+            if (pass === 0 && this.run > 0.5 && ft.up > 0.05) { const st = this.dtLast || 0.016, dn = Math.sqrt(dh2) + this.vb * st; if (dn >= L || _H.y - (_T.y + Math.sqrt(L * L - dn * dn)) > (this.dropPrev || 0) + 2 * st + 0.004) ft.stretch = true; } }
           drop = Math.max(drop, need * wk); }
       }
       // (lowered no faster than ~2 m/s more than last frame: a foot left far behind (another player catching up after a stall)
@@ -560,20 +573,24 @@ export class Gait {
       _n.subVectors(_T, _H); let d = _n.length(); if (d < 1e-6) { _n.set(0, -1, 0); d = 1e-6; } else _n.multiplyScalar(1 / d);
       d = clamp(d, Math.abs(L1 - L2) + 1e-3, (L1 + L2) * 0.9995);
       const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-      // the knee points where the foot does (out a little round a belly)
-      const fy = ft.fyaw - r.yaw;
-      _P.set(Math.sin(fy) + ft.side * 0.25 * this.heavy, 0, Math.cos(fy));
-      _v3.copy(_P).addScaledVector(_n, -_P.dot(_n)); if (_v3.lengthSq() < 1e-6) _v3.set(0, 0, 1); _v3.normalize();
+      // the knee points where the foot does (out a little round a belly), as far as its hip turns that way: past 25 degrees
+      // from the way the hips face it's less and less of it, and the foot does the rest. Which way that is goes round with
+      // the leg as it swings up, as a thigh's front does: a leg out flat ahead has its knee on top (told to point straight
+      // ahead, along the leg, a kick's knee had no way to point and fell out sideways: joint-faults.md 5)
+      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), ky = py + ease(fy + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
+      legFront(_qi.identity(), _n, _v3, _P); _v3.multiplyScalar(Math.cos(ky)).addScaledVector(_P, Math.sin(ky));
       _K.copy(_H).addScaledVector(_n, a).addScaledVector(_v3, hh);
       _u.subVectors(_K, _H).normalize(); _s.copy(_H).addScaledVector(_n, d).sub(_K).normalize();
-      limbQuat(P['uLeg' + S], leg.vT, _u, _P);
-      limbQuat(P['lLeg' + S], leg.vS, _s, _P);
+      limb(P['uLeg' + S], leg.vT, _u, _P.copy(_v3).multiplyScalar(a / L1).addScaledVector(_n, -hh / L1), 0);
+      limb(P['lLeg' + S], leg.vS, _s, _P.copy(_v3).multiplyScalar((d - a) / L2).addScaledVector(_n, hh / L2), 0);
       // the foot: flat on the floor (or rolled to its pitch) whatever the shin's doing, within what an ankle can do
       _v.copy(_Z).applyQuaternion(P['lLeg' + S]); const rigid = Math.atan2(-_v.y, Math.hypot(_v.x, _v.z)); ft.rigid = rigid;
       if (!ft.stance) {        // in the air: the ankle points the toes after toe-off, comes back to neutral, then sets for landing
         const w = ft.w, hs = this.landPitch();
         const rel = ft.ank0 * (1 - sstep(0, 0.55, w)), gw = sstep(0.6, 1, w);
         ft.pitch = (rigid + rel) * (1 - gw) + hs * gw;
+        // (and no further down than keeps the ball of it off the floor: stepping in a crouch, a foot square on a shin that's leaning right over went toes first into it)
+        if (!ft.free) { const by = -leg.ball.y, bz = leg.ball.z, q = Math.hypot(by, bz), k = (by + Math.max(0, ft.ay - this.floorAt(ft.ax, ft.az) - 0.02 - leg.ank.y)) / q; if (k < 1) ft.pitch = Math.min(ft.pitch, Math.atan2(bz, by) - Math.acos(k)); }
       }
       ft.ankRel = ft.pitch - rigid;
       const fp = r.footPose && r.footPose['lLeg' + S];
@@ -581,8 +598,8 @@ export class Gait {
         // (Tommy coming out of a fall: eased from how the foot lay, once a frame (the legs are solved twice a frame), by the
         // frame's own time, never the 0.1s gap the gait saw across the fall)
         if (r.anim2 && r.mode !== 'anim') { if (fp.f !== r.frameNo) { fp.f = r.frameNo; (fp.q0 || (fp.q0 = new THREE.Quaternion())).copy(fp.q); } wasQ = _qb.copy(fp.q0); } _F.setFromAxisAngle(_Y, fy).multiply(_q.setFromAxisAngle(_X, ft.pitch));
-        fp.q.copy(P['lLeg' + S]).invert().multiply(_F);
-        const ang = 2 * Math.acos(clamp(Math.abs(fp.q.w), 0, 1)); if (ang > 0.85) fp.q.slerp(_qi.identity(), 1 - 0.85 / ang);
+        fp.q.copy(P['lLeg' + S]).invert().multiply(_F); if (ft.free) fp.q.slerp(_F.setFromAxisAngle(_Y, clamp(wrap(fy - ky), -0.5, 0.5)), ft.free);      // (a kicking foot, up off the floor (js/fives/anim.js): square on its own shin, turned out from the knee as far as an ankle goes)
+        // (how far an ankle goes is js/jointrules.js's: past it the heel comes up off the floor. Held here to 49 degrees whichever way, the foot was tipped into the floor and off sideways)
         // (Tommy getting up: the ankle comes in with the rest of him, not set flat to the floor in one frame off a shin
         // that's still lying down: his feet snapped ~50 degrees on the first frame up)
         if (wasQ) fp.q.copy(wasQ.slerp(fp.q, 1 - Math.exp(-Math.min(1 / 30, r.lastDt || 1 / 60) / 0.12))); }

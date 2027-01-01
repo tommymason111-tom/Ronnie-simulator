@@ -19,9 +19,9 @@ import { RELAY, devicePid } from './net.js';
 const I = (n) => (window.Icons ? window.Icons.svg(n) : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ID_RE = /^[A-HJ-NP-Z2-9]{6}$/, UN_RE = /^[A-Za-z0-9_]{3,16}$/;
-const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
-const PLACES = { pub: 'the Oysterfleet', garden: "Lewis's", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'the test grid' };
-const MODES = { everyone: 'The Whole Squad', sweep: 'Supermarket Sweep', bbq: "Ian's Barbecue", date: 'Date Night', eatoff: 'Eat-Off', bulkoff: 'Eat-Off', bulkoff2: 'Eat-Off', bulkoffr: 'Ranked Eat-Off', runpub: 'Run the Pub', runpub1: 'Run the Pub', runpub3: 'Run the Pub', imposter: 'Imposter', imposter2: 'Imposter', boss: 'Boss Fight', prophunt: 'Prop Hunt', snd: 'Search & Destroy', roam: 'Free Roam', roam0: 'Free Roam' };
+const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'joe', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
+const PLACES = { pub: 'the Oysterfleet', garden: "Lewis's", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'the test grid', cage: 'the Cage', bowl: 'the Salad Bowl' };
+const MODES = { fives: '5-a-side', salad: 'Rocket League', trolley: 'Trolley Racing', everyone: 'The Whole Squad', sweep: 'Supermarket Sweep', bbq: "Ian's Barbecue", date: 'Date Night', eatoff: 'Eat-Off', bulkoff: 'Eat-Off', bulkoff2: 'Eat-Off', bulkoffr: 'Ranked Eat-Off', runpub: 'Run the Pub', runpub1: 'Run the Pub', runpub3: 'Run the Pub', imposter: 'Imposter', imposter2: 'Imposter', boss: 'Boss Fight', bossme: 'Boss Fight', prophunt: 'Prop Hunt', snd: 'Search & Destroy', gungame: 'Gun Game', roam: 'Free Roam', roam0: 'Free Roam' };
 const placeName = (p) => PLACES[p] || '';
 const ago = (t, now) => { const s = Math.max(0, (now - t) / 1000); return !t ? 'a while ago' : s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -35,7 +35,7 @@ const S = { avail: null, id: LS.get('rs_fcode', ''), me: { u: LS.get('rs_uname',
 async function call(body) {
   try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
     const r = await fetch(base() + '/fr', { method: 'POST', body: JSON.stringify({ ...body, k: myKey() }), headers: { 'content-type': 'text/plain' }, signal: ctl.signal });
-    clearTimeout(t); let j = null; try { j = await r.json(); } catch (e) {}
+    let j = null; try { j = await r.json(); } catch (e) {} clearTimeout(t);      // (after the words, not just the headers: a signal that went in between left a board on "Loading" for good)
     if (j && (j.ok || j.error)) { S.avail = true; return j; }
     if (S.avail == null || r.status === 404 || r.ok) S.avail = false;      // (the live server without friends answers its plain OK page)
     return null;
@@ -46,6 +46,8 @@ const errText = (j) => (j && j.error ? j.error.replace(/^./, c => c.toUpperCase(
 // ---- pictures: 'ink:<face>' (a squad ink face) or 'up:<n>' (their own photo, fetched once, kept for this visit)
 const picCache = new Map(); let picWant = new Set(), picT = 0;
 try { const mine = JSON.parse(LS.get('rs_mypicimg', 'null')); if (mine && mine.id) picCache.set(mine.id, mine); } catch (e) {}
+// (every face there is, yours first: fetched before the panel's opened, js/lobbyui.js picList)
+const faces = () => [...new Set([picSrc(S.me.pic, S.id, 'ronnie'), ...FACES.map(f => picSrc('ink:' + f))])].filter(u => u.startsWith('./'));
 function picSrc(pic, id, c) {
   if (typeof pic === 'string' && pic.startsWith('ink:') && FACES.includes(pic.slice(4))) return `./assets/portraits/ink/${pic.slice(4)}.webp${window.FACE_V || ''}`;
   if (typeof pic === 'string' && /^up:\d{1,6}$/.test(pic) && ID_RE.test(id || '')) { const h = picCache.get(id); if (h && h.v === pic) return h.img; picWant.add(id); clearTimeout(picT); picT = setTimeout(fetchPics, 50); }
@@ -54,7 +56,7 @@ function picSrc(pic, id, c) {
 async function fetchPics() { const ids = [...picWant].slice(0, 12); picWant = new Set([...picWant].slice(12)); if (!ids.length) return;
   const j = await call({ a: 'pics', ids }); if (j && j.pics) { let any = false; for (const [id, p] of Object.entries(j.pics)) if (p && typeof p.img === 'string' && /^data:image\/(webp|jpeg);base64,/.test(p.img)) { picCache.set(id, p); any = true; } if (any) { draw(true); try { window.dispatchEvent(new Event('rs-pics')); } catch (e) {} } }
   if (picWant.size) picT = setTimeout(fetchPics, 200); }
-const avatar = (p, cls = '') => `<img class="av ${cls}" src="${esc(picSrc(p.pic, p.id, p.c))}" alt="">`;
+const avatar = (p, cls = '') => `<img decoding="sync" class="av ${cls}" src="${esc(picSrc(p.pic, p.id, p.c))}" alt="">`;
 
 // ---- what you're doing (for your friends' lists)
 let SEL = null; if (window.ronnieMenu && window.ronnieMenu.then) window.ronnieMenu.then(s => { SEL = s; }).catch(() => {});
@@ -92,18 +94,56 @@ function addNotes(list) {
 }
 const dropNote = (key) => saveNotes(notesStored().filter(n => noteKey(n) !== key));
 
+// SIGNING IN: the username is all it takes (the owner, 2026-12-24: it's only a joke game). A name that's new is made; one that's
+// there already is whoever typed it, on this device too, with all their things: friends, picture, stats, scores, trophies and
+// camos. They come with a key of their own (nk), so the account that was signed in here before still opens with its own key
+// (its backup) or its name. A server from before this says 'taken', as it did
+async function signIn(u) {
+  u = String(u || '').trim(); if (S.me.u && window.RSProgress) await Promise.race([window.RSProgress.push(), new Promise(r => setTimeout(r, 4000))]);      // (what the last one's done here goes with them first)
+  const nk = newKey(), was = S.me.u, j = await call({ a: 'name', u, nk }); if (!j || j.error || !j.u) return j;
+  if (j.back) {
+    LS.set('rs_fk', nk); LS.set('rs_facewant', ''); LS.set('rs_mypic', j.pic || ''); faceTried = false; if (was) { LS.set('rs_notes', '[]'); LS.set('rs_notes_seen', '[]'); LS.set('rs_recnew', '[]'); }
+    S.id = j.id; S.me = { u: j.u, pic: j.pic || '', next: 0 }; S.friends = []; S.inq = []; S.out = []; S.bl = [];
+    const c = FACES.includes(j.c) ? j.c : ''; if (c && c !== myChar()) { LS.set('rs_mp_char', c); try { window.MenuCore.setChar(c); } catch (e) {} }      // (who they play as)
+  }
+  S.me.u = j.u; LS.set('rs_fcode', j.id); LS.set('rs_uname', j.u); LS.set('rs_uname_want', ''); LS.set('rs_uname_asked', '1');
+  try { const n = window.ronnieMP.net; if (n && n.connected) window.ronnieMP.sayHi(); } catch (e) {}      // (the room they're in, if they are)
+  if (window.RSProgress) window.RSProgress.push(); return j;
+}
+// what the sign says to somebody it knows
+const HELLO = ["Your stool's still warm.", 'The usual?', "Everything's where you left it.", 'Ronnie saved you nothing.'];
+const hello = (u) => `Welcome back, ${u}! ${HELLO[[...u.toLowerCase()].reduce((a, c) => a + c.charCodeAt(0), 0) % HELLO.length]}`;
+
+// the new menus (lobbyui.js) ask for a name themselves, when PLAY is pressed. Nobody's kept out if the server can't be reached:
+// the name they typed is used, and asked for again on the next heartbeat that gets through
+const lobUI = () => document.documentElement.classList.contains('lob') && !document.body.classList.contains('hero-vr');
+const needName = () => !S.me.u && !LS.get('rs_uname', '') && !noName();
+let wanting = false;
+async function wantName() { const w = LS.get('rs_uname_want', ''); if (!w || S.me.u || noName() || wanting) return; wanting = true;
+  const j = await signIn(w); if (j && j.u && !j.error) { if (j.back && window.RSUI) window.RSUI.notify(hello(j.u), { cls: 'system', key: 'hello' }); draw(); if (j.back) setTimeout(hb, 50); } else if (j) { LS.set('rs_uname', ''); LS.set('rs_uname_want', ''); if (!inGame()) askName('need'); } wanting = false; }
+
 // ---- the heartbeat
 let hbT = 0, lastHb = 0, firstAsked = false;
+// a squad face the server doesn't know yet (someone new, before the server's updated: it says 'bad'): kept on this device,
+// shown here and to the room you're in, and asked for again once a visit until the server takes it
+let faceTried = false;
+async function keepFace() {
+  const w = LS.get('rs_facewant', ''); if (!FACES.includes(w)) return;
+  if (S.me.pic !== 'ink:' + w && !faceTried) { faceTried = true; const j = await call({ a: 'face', f: w }); if (j && j.ok) S.me.pic = j.pic; }
+  if (S.me.pic === 'ink:' + w) LS.set('rs_facewant', ''); else S.me.pic = 'ink:' + w;
+  LS.set('rs_mypic', S.me.pic);
+}
 async function hb() {
   clearTimeout(hbT); if (document.hidden) { hbT = setTimeout(hb, 15000); return; }
   lastHb = Date.now(); const before = S.inq.map(p => p.id).join();
-  const j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() });
-  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.me = j.me || S.me; if (S.me.u || !noName()) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
+  const k0 = myKey(), j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() }); if (myKey() !== k0) return hb();      // (signed in as somebody else meanwhile: that answer was the last one's)
+  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.rec = !!j.rec; S.recV = Number(j.rec) || 0; S.kit = Number(j.kit) || 0; LS.set('rs_srvin', j.in ? '1' : ''); S.me = j.me || S.me; if (S.me.u || !(noName() || LS.get('rs_uname_want', ''))) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
     LS.set('rs_mypic', S.me.pic || '');
     S.friends = j.friends || []; S.inq = j.inq || []; S.out = j.out || []; S.bl = j.bl || []; S.now = j.now || Date.now();
-    addNotes([...(j.inv || []).map(v => ({ k: 'inv', id: v.f, ...v })), ...(j.nt || []).map(v => ({ ...v, k: 'acc' }))]);
+    addNotes([...(j.inv || []).map(v => ({ k: 'inv', id: v.f, ...v })), ...(j.nt || []).map(v => ({ ...v, k: 'acc' }))]); await keepFace();
     if (S.inq.map(p => p.id).join() !== before && S.inq.length) pulse();
-    if (!firstAsked && !S.me.u && !noName() && !inGame() && LS.get('rs_uname_asked', '') !== '1') { firstAsked = true; setTimeout(() => askName('first'), 600); } }
+    wantName();
+    if (!lobUI() && !firstAsked && !S.me.u && !noName() && !inGame() && LS.get('rs_uname_asked', '') !== '1') { firstAsked = true; setTimeout(() => askName('first'), 600); } }
   hbT = setTimeout(hb, S.avail === false ? 120000 : 15000);
   draw();
 }
@@ -233,14 +273,15 @@ function profileHtml() {
   const cur = S.me.pic || '', next = S.me.next && S.me.next > Date.now() ? 'You can change it again ' + new Date(S.me.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : 'You can change it once a day.';
   return `<div class="bk"><b>USERNAME</b><div class="rules">${S.me.u ? esc('@' + S.me.u) + ' · ' + next : 'Not picked yet.'}</div><div class="two"><button data-uname="1">${S.me.u ? 'CHANGE USERNAME' : 'PICK A USERNAME'}</button></div></div>
     <div class="bk"><b>YOUR PICTURE</b><div class="rules">A squad face, or your own photo (cut to a circle, kept small).</div>
-    <div class="faces">${FACES.map(f => `<button data-face="${f}" class="${cur === 'ink:' + f ? 'on' : ''}" aria-label="${f}"><img src="./assets/portraits/ink/${f}.webp${window.FACE_V || ''}" alt=""></button>`).join('')}</div>
+    <div class="faces">${FACES.map(f => `<button data-face="${f}" class="${cur === 'ink:' + f ? 'on' : ''}" aria-label="${f}"><img decoding="sync" src="./assets/portraits/ink/${f}.webp${window.FACE_V || ''}" alt=""></button>`).join('')}</div>
     <div class="two"><button class="go" data-upl="1">UPLOAD A PHOTO</button></div><input type="file" id="fr-file" accept="image/*" hidden></div>
-    <div class="bk"><b>BACK UP YOUR ACCOUNT</b><div class="rules">Keep this somewhere safe. If the browser's cleared, paste it back and your username and friends come back. Don't share it: it's your key.</div>
+    <div class="bk"><b>A NEW PHONE?</b><div class="rules">Type the same username on it and everything's there: your mates, scores, trophies and camos. No password, so be nice. This code does the same job, if you'd rather keep one.</div>
     <textarea id="fr-bk-out" rows="2" readonly>RSF-${myKey()}</textarea><div class="two"><button data-bkcopy="1">COPY BACKUP</button></div>
-    <textarea id="fr-bk-in" rows="2" placeholder="Paste a backup (RSF-...)" style="margin-top:6px"></textarea><div class="two"><button data-bkrest="1">RESTORE</button></div></div>`;
+    <textarea id="fr-bk-in" rows="2" placeholder="Paste an old backup (RSF-...)" style="margin-top:6px"></textarea><div class="two"><button data-bkrest="1">RESTORE</button></div></div>`;
 }
 function draw(force) {
   drawBtn(); drawBell(); decorateLobby(); if (notesEl) drawNotes();
+  try { dispatchEvent(new CustomEvent('rs-friends')); } catch (e) {}      // (the new lobby's bell, friends row and ADD FRIEND buttons: lobbyui.js)
   if (!el) return;
   const on = S.friends.filter(f => f.on).length, soon = S.avail === false;
   const order = [...S.friends].sort((a, b) => (b.on - a.on) || ((b.s === 'game') - (a.s === 'game')) || (b.seen - a.seen) || nm(a).localeCompare(nm(b)));
@@ -285,12 +326,12 @@ async function onClick(e) {
   else if (d.join) join(d.join);
   else if (d.inv) { const j = await act('invite', d.inv); if (j && j.ok) say('Invite sent!'); }
   else if (d.uname) askName('change', () => draw(true));
-  else if (d.face) { const j = await call({ a: 'face', f: d.face }); if (!j || j.error) say(errText(j)); else { S.me.pic = j.pic; say('Picture changed.'); await hb(); draw(true); } }
+  else if (d.face) { const j = await call({ a: 'face', f: d.face }), later = j && j.error === 'bad' && FACES.includes(d.face); if (!j || (j.error && !later)) say(errText(j)); else { LS.set('rs_facewant', later ? d.face : ''); faceTried = later; S.me.pic = later ? 'ink:' + d.face : j.pic; say('Picture changed.'); await hb(); draw(true); } }
   else if (d.upl) el.querySelector('#fr-file').click();
   else if (d.bkcopy) copy('RSF-' + myKey(), 'Backup copied. Keep it safe!');
   else if (d.bkrest) { const v = (el.querySelector('#fr-bk-in').value || '').trim(), m = v.match(/^RSF-([a-z0-9]{20,40})$/);
     if (!m) { say('That isn\'t a backup. It starts RSF-'); return; }
-    LS.set('rs_fk', m[1]); LS.set('rs_fcode', ''); S.id = ''; S.me = { u: '', pic: '' }; S.friends = []; S.inq = []; S.out = []; S.bl = [];
+    LS.set('rs_fk', m[1]); LS.set('rs_fcode', ''); LS.set('rs_facewant', ''); S.id = ''; S.me = { u: '', pic: '' }; S.friends = []; S.inq = []; S.out = []; S.bl = [];
     await hb(); say(S.me.u ? 'Restored! You\'re @' + S.me.u + '.' : "Restored. It'll connect when the server's reachable."); draw(true); }
 }
 // your own photo: cut to a circle, 128px, webp (jpeg where a browser can't make webp), squeezed under 20KB
@@ -308,7 +349,7 @@ async function shrinkPhoto(file) {
 async function upload(file) {
   say('Uploading…'); let d; try { d = await shrinkPhoto(file); } catch (e) { say("That picture didn't work. Try another."); return; }
   const j = await call({ a: 'setpic', img: d }); if (!j || j.error) { say(errText(j)); return; }
-  S.me.pic = j.pic; picCache.set(S.id, { v: j.pic, img: d }); LS.set('rs_mypicimg', JSON.stringify({ id: S.id, v: j.pic, img: d })); say('Picture changed.'); await hb(); draw(true);
+  LS.set('rs_facewant', ''); S.me.pic = j.pic; picCache.set(S.id, { v: j.pic, img: d }); LS.set('rs_mypicimg', JSON.stringify({ id: S.id, v: j.pic, img: d })); say('Picture changed.'); await hb(); draw(true);
 }
 
 // ---- the USERNAME prompt: first time the game opens (LATER skips it, once), before FRIENDS or multiplayer, or a change
@@ -316,27 +357,37 @@ let unEl = null;
 function askName(mode = 'first', then) {
   ensureCss(); if (unEl) unEl.remove();
   unEl = document.createElement('div'); unEl.id = 'fr-uname'; unEl.className = 'frm'; unEl.setAttribute('role', 'dialog'); unEl.setAttribute('aria-label', 'Pick a username');
-  const title = mode === 'change' ? 'CHANGE YOUR USERNAME' : 'PICK A USERNAME', why = mode === 'need' ? 'You need a username to play with mates and add friends.' : mode === 'change' ? 'You can change it once a day, so nobody can swap names to pretend to be someone else.' : 'Your mates find you by it, and it\'s how you show up in their friends list.';
-  unEl.innerHTML = `<div class="box"><h2>${I('person')}${title}</h2><p>${why}</p>
+  const title = mode === 'change' ? 'CHANGE YOUR USERNAME' : 'PICK A USERNAME', why = mode === 'need' ? 'You need a username to play with mates and add friends.' : mode === 'change' ? 'A new one renames you (once a day). One that\'s yours already signs you in as that.' : 'Your mates find you by it. Been here before? Type the same one, on any phone, and all your things are there.';
+  const sign = lobUI(), typed = () => unEl && unEl.querySelector('#fr-un-in').value.trim();
+  if (sign) unEl.classList.add('sg');      // (the new menus: a pub sign on two chains drops down, with your name going up on it as you type. css/lobby.css)
+  unEl.innerHTML = sign ? `<div class="sgn"><i class="chn"></i><i class="chn r"></i><div class="brd">${mode === 'first' ? '' : '<button type="button" class="sx" data-later="1" aria-label="Close">&times;</button>'}<div class="arms" aria-hidden="true"><small>THE</small><b></b><small>ARMS</small></div>
+    <label for="fr-un-in">${title}</label><input type="text" id="fr-un-in" maxlength="16" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Username" value="${esc(mode === 'change' ? S.me.u : '')}">
+    <div class="avail" id="fr-un-av" aria-live="polite">${mode === 'change' ? 'A new name renames you (once a day). One you had before signs you in as that.' : "Been here before? Type the same name. New? 3 to 16 letters, numbers or underscores, not your full name."}</div><button type="button" class="sgo" data-save="1" disabled>${mode === 'change' ? 'CHANGE IT' : "THAT'S ME"}</button></div></div>` : `<div class="box"><h2>${I('person')}${title}</h2><p>${why}</p>
     <input id="fr-un-in" maxlength="16" placeholder="e.g. big_ron_99" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(mode === 'change' ? S.me.u : '')}">
     <div class="rules">3 to 16 letters, numbers or _ · keep it friendly</div><div class="avail" id="fr-un-av"></div>
     <div class="two"><button data-later="1">${mode === 'first' ? 'LATER' : 'CANCEL'}</button><button class="go" data-save="1" disabled>${mode === 'change' ? 'CHANGE' : "THAT'S ME"}</button></div><div class="fr-msg"></div></div>`;
   document.body.appendChild(unEl);
-  const inp = unEl.querySelector('#fr-un-in'), av = unEl.querySelector('#fr-un-av'), go = unEl.querySelector('[data-save]'); let t = 0, seq = 0;
+  const arms = () => { const b = sign && unEl && unEl.querySelector('.arms b'); if (!b) return; const v = typed(); b.textContent = v || 'YOUR NAME'; b.classList.toggle('no', !v); b.style.fontSize = '34px'; const w = b.scrollWidth; if (w > 268) b.style.fontSize = Math.floor(34 * 268 / w) + 'px'; }; arms();
+  const shut = (f) => { const e = unEl; unEl = null; if (!e) return f && f(); if (!sign) { e.remove(); return f && f(); } e.classList.add('up'); setTimeout(() => e.remove(), 400); if (f) setTimeout(f, 240); };      // (the sign's pulled back up)
+  const SAVE = unEl.querySelector('[data-save]').textContent, inp = unEl.querySelector('#fr-un-in'), av = unEl.querySelector('#fr-un-av'), go = unEl.querySelector('[data-save]'); let t = 0, seq = 0;
   const check = async () => { const u = inp.value.trim(), my = ++seq; go.disabled = true;
     if (!u) { av.textContent = ''; return; } if (!UN_RE.test(u)) { av.className = 'avail no'; av.textContent = u.length < 3 ? 'At least 3 characters' : 'Only letters, numbers and _'; return; }
     if (u === S.me.u) { av.className = 'avail ok'; av.textContent = "That's your name now"; return; }
-    av.className = 'avail'; av.textContent = 'Checking…'; const j = await call({ a: 'check', u }); if (my !== seq) return;
-    if (j && j.ok) { av.className = 'avail ok'; av.textContent = '@' + u + ' is free!'; go.disabled = false; } else { av.className = 'avail no'; av.textContent = errText(j); } };
-  inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); clearTimeout(t); t = setTimeout(check, 350); });
+    av.className = 'avail'; av.textContent = 'Checking…'; const j = await call({ a: 'check', u, in: 1 }); if (my !== seq) return; go.textContent = SAVE;
+    if (j && j.ok && j.back) { av.className = 'avail ok'; av.textContent = hello(j.u); if (mode === 'change') go.textContent = 'SIGN IN'; go.disabled = false; }
+    else if (j && j.ok) { av.className = 'avail ok'; av.textContent = sign ? 'That one is free' : '@' + u + ' is free!'; go.disabled = false; } else if (sign && !j && mode === 'first') { av.className = 'avail'; av.textContent = "Can't check it just now. You can still go in."; go.disabled = false; } else { av.className = 'avail no'; av.textContent = errText(j); } };
+  inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 16); arms(); clearTimeout(t); t = setTimeout(check, 350); });
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !go.disabled) go.click(); });
   unEl.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.later) { if (mode === 'first') LS.set('rs_uname_asked', '1'); unEl.remove(); unEl = null; return; }
-    if (b.dataset.save) { b.disabled = true; const j = await call({ a: 'name', u: inp.value.trim() });
+    if (b.dataset.later) { if (mode === 'first') LS.set('rs_uname_asked', '1'); shut(); return; }
+    if (b.dataset.save) { b.disabled = true; const j = await signIn(inp.value);
+      if (sign && !j && mode === 'first') { const w = inp.value.trim(); LS.set('rs_uname', w); LS.set('rs_uname_want', w); LS.set('rs_uname_asked', '1'); inp.blur(); shut(then); return; }
       if (!j || j.error) { av.className = 'avail no'; av.textContent = errText(j); return; }
-      S.me.u = j.u; LS.set('rs_uname', j.u); LS.set('rs_uname_asked', '1'); unEl.remove(); unEl = null; await hb(); if (then) then(); } });
+      if (sign) { inp.blur(); hb(); shut(then); return; } unEl.remove(); unEl = null; await hb(); if (then) then(); } });
   if (mode === 'change' && S.me.next > Date.now()) { av.className = 'avail no'; av.textContent = 'You can change it again ' + new Date(S.me.next).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.'; }
-  setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100);
+  setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 100);
+  if (sign) { const vv = window.visualViewport, e = unEl, fit = () => { if (!e.isConnected) { if (vv) vv.removeEventListener('resize', fit); removeEventListener('resize', fit); return; }      // (as low as the middle, up just enough for the phone's keyboard, and smaller only if it has to be)
+      const h = vv ? vv.height : innerHeight, z = Math.min(innerHeight < 480 || h < 360 ? Math.max(0.62, (h - 12) / 364) : Math.min(1.25, innerHeight / 760), innerWidth / 356, 1.25), sg = e.querySelector('.sgn'); sg.style.scale = z.toFixed(3); sg.style.translate = `0 ${Math.round((vv ? vv.offsetTop : 0) + h / 2 - innerHeight / 2)}px`; }; fit(); if (vv) vv.addEventListener('resize', fit); addEventListener('resize', fit); }
 }
 // (multiplayer needs a username: HOST / JOIN / the WITH MATES button wait for one; never when friends aren't switched on)
 document.addEventListener('click', (e) => {
@@ -374,14 +425,16 @@ function pulse() { if (!bell) drawBell(); if (!bell) return; bell.classList.remo
 // Notifications still arrive and count: the badge on the home bell tells the player when they're back. Fixed top-left corner.)
 const atHome = () => { const st = document.getElementById('start'), t = st && st.querySelector('.screen[data-s="title"]'), ls = document.getElementById('loadscreen'), bt = document.getElementById('boot');
   return !!(st && !(bt && !bt.classList.contains('done')) && !st.classList.contains('gone') && t && t.classList.contains('on') && !(ls && ls.classList.contains('on'))); };
-function placeBell() { clearTimeout(placeT); if (bell) { bell.hidden = !(S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting)); if (bell.hidden) closeNotes(); else if (notesEl) posNotes(); } placeT = setTimeout(placeBell, 400); }
+function placeBell() { clearTimeout(placeT); if (bell) { bell.hidden = !(S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting)); if (bell.hidden && !(bellAt && lobUI())) closeNotes(); else if (notesEl) posNotes(); } placeT = setTimeout(placeBell, 400); }
 addEventListener('resize', () => { if (bell) placeBell(); });
 addEventListener('rs-screen', () => { if (bell) placeBell(); else drawBell(); });      // (a menu page was opened: menu.js show(); or the first load's done. Made now if it wasn't yet: the server can answer before the first load's finished, and the bell didn't come up till the next check, a quarter of a minute later)
 function openNotes() { ensureCss(); notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; notesEl.setAttribute('role', 'dialog'); notesEl.setAttribute('aria-label', 'Notifications');
   notesEl.addEventListener('click', onNote); document.body.appendChild(notesEl); drawNotes(); posNotes(); markRead(); drawBell(); hb(); }
-function closeNotes() { if (notesEl) notesEl.remove(); notesEl = null; }
-document.addEventListener('pointerdown', (e) => { if (notesEl && !e.target.closest('#fr-notes, #fr-bell')) closeNotes(); }, true);
-function posNotes() { if (!notesEl || !bell) return; const r = bell.getBoundingClientRect(), w = notesEl.offsetWidth, h = notesEl.offsetHeight;
+function closeNotes() { if (notesEl) notesEl.remove(); notesEl = null; bellAt = null; }
+// (the lobby's own bell, lobbyui.js: the same list, under that button)
+let bellAt = null; const toggleNotes = (b) => { if (notesEl) { closeNotes(); return; } bellAt = b; openNotes(); };
+document.addEventListener('pointerdown', (e) => { if (notesEl && !e.target.closest('#fr-notes, #fr-bell, #lob [data-a="bell"]')) closeNotes(); }, true);
+function posNotes() { if (bellAt && !bellAt.isConnected) bellAt = document.querySelector('#lob [data-a="bell"]'); const at = bellAt || bell; if (!notesEl || !at) return; const r = at.getBoundingClientRect(), w = notesEl.offsetWidth, h = notesEl.offsetHeight;
   notesEl.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
   notesEl.style.top = Math.round(r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - 8 - h)) + 'px'; }
 function drawNotes() {
@@ -433,14 +486,14 @@ document.addEventListener('click', async (e) => { const b = e.target.closest && 
 
 // ---- settings: USERNAME, PICTURE & BACKUP
 function settingsBtn() {
-  const slot = document.getElementById('set-you'), after = document.getElementById('set-food'); if ((!slot && !after) || document.getElementById('set-friends')) return;
+  const slot = document.getElementById('set-you'); if (!slot || document.getElementById('set-friends')) return;
   const b = document.createElement('button'); b.id = 'set-friends'; b.type = 'button';
-  if (slot) { b.className = 'set-row'; b.innerHTML = '<span class="set-lab" data-ic="multi"><b>Username, picture &amp; backup</b><small>Your name and face for your friends, and a backup of your account</small></span><i class="set-go" aria-hidden="true"></i>'; }      // (Settings' YOU card, 2.31.360)
+  if (slot) { b.className = 'set-row set-go'; b.innerHTML = '<span class="set-lab" data-ic="multi"><b>Username, picture and backup</b><small>Your name, your face, your account</small></span><i class="set-ch" aria-hidden="true"></i>'; }      // (a row of Settings' list)
   else { b.className = 'midbtn'; b.dataset.ic = 'multi'; b.textContent = 'USERNAME, PICTURE & BACKUP'; }
-  b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); if (slot) slot.append(b); else after.after(b);
+  b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); slot.append(b);
 }
 
-window.RSFriends = { code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto,
+window.RSFriends = { faces, rel, needName, bell: toggleNotes, code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto,
   api: (body) => call(body), picSrc };      // (api, picSrc: the leaderboards' PLAYER STATS, leaderboard.js)
 drawBtn(); settingsBtn();
 { const box = document.getElementById('room-players'); if (box) new MutationObserver(() => decorateLobby()).observe(box, { childList: true }); }

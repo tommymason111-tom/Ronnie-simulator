@@ -1,0 +1,8 @@
+const R = new URL('../../', import.meta.url).pathname, O = (process.env.OUT || '/tmp/menus') + '/'; const { launch, newPage, startGame, sleep } = await import(R + 'tests/lib/game.mjs');
+const b = await launch(), F = (p, f, a) => p.evaluate(f, a), pic = async (p, n) => { try { await sleep(700); await p.screenshot({ path: O + n + '.png', timeout: 20000 }); console.log('ok', n); } catch (e) { console.log(n, String(e).slice(0, 140)); } }, open = async (place, mode) => { const p = await newPage(b, { width: 390, height: 844, mobile: true, dsf: 2 }); await startGame(p, { place, mode }); await sleep(2500); return p; };
+if (process.argv[2] === 'a') { const p = await open('pub', 'classic'); await F(p, () => document.getElementById('menu-btn').click()); await pic(p, 'g_pause');
+  await F(p, () => { const q = [...document.querySelectorAll('#pause button')].find(e => /SETTINGS/i.test(e.textContent)); if (q) q.click(); }); await pic(p, 'g_pause_settings');
+  console.log((await F(p, () => [...document.querySelectorAll('#pause button')].map(e => e.id + ':' + e.textContent.trim().slice(0, 18)))).join(' | ').slice(0, 500));
+  await F(p, () => { try { (RS.director.finish || RS.director.end || (() => {})).call(RS.director, 'time'); } catch (e) { return String(e); } }); await sleep(3500); await pic(p, 'g_end'); }
+if (process.argv[2] === 'b') { const p = await open('pub', 'snd'); await pic(p, 's_shop'); await F(p, () => { const q = [...document.querySelectorAll('#sd-pick button')].map(e => (e.id || e.className) + ':' + e.textContent.trim().slice(0, 14)); return q; }).then(q => console.log(q.slice(0, 16).join(' | ').slice(0, 500))); }
+await b.close(); process.exit(0);

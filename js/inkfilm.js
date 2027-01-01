@@ -29,6 +29,13 @@ export function preloadInkTurkey(who) {
   face('ben');
   if (who) { face(who); const F = window.InkFolk; if (F && F.load) F.load(who); }
 }
+// A MATCH OF SEARCH & DESTROY (snd.js, each round): no film's coming and nobody's looking at the menus, so Ben's pictures, the squad's sheets
+// (inkfolk.js rest) and the place cards (howto.js) are let go of: ~95MB unpacked. Not while a film's on. Off again, they all come back
+let filmAt = -1e9;
+export function restPics(on, who) {
+  const F = folk(), H = window.__howto; if (F && F.rest) { if (on) F.rest(); else F.back(); } if (H && H.restCards) { if (on) H.restCards(); else H.backCards(); }
+  if (!on) preloadInkTurkey(who); else if (performance.now() - filmAt > 1000) for (const k of Object.keys(imgs)) { imgs[k].removeAttribute('src'); delete imgs[k]; }
+}
 const ready = (im) => im && im.complete && im.naturalWidth > 0;
 const folk = () => window.InkFolk || null;
 // is your full body ready to draw? (Ronnie: his lineup figure, or his ink sheet; anyone else: their ink sheet)
@@ -260,7 +267,7 @@ export class InkTurkey {
     document.body.appendChild(this.cv); sceneOn();      // (only PAUSE / CHAT / MIC with it: js/attackscene.js)
   }
   draw(t) {
-    const cv = this.cv, dpr = Math.min(3, window.devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
+    filmAt = performance.now(); const cv = this.cv, dpr = Math.min(3, window.devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     tall = cv.clientWidth < cv.clientHeight; LW = tall ? 390 : 960; LH = tall ? 844 : 540;
     g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = INK; g.fillRect(0, 0, W, H);

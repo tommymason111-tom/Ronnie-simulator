@@ -16,7 +16,7 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await startGame(p, { place: 'garden', mode: 'snd' });
-    const r = await p.evaluate(async () => {
+    const r = await p.evaluate(async () => { const { handPoint: HP } = await import('./js/anatomy.js');
       RS.renderer.setAnimationLoop(null); const s = RS.director.snd, T = RS.THREE; s.startT = 0;
       for (let i = 0; i < 200 && s.phase !== 'live'; i++) { RS.sim(1 / 30); if (s.phase === 'buy') { s.closePicker && s.closePicker(); s.H.ends = s.clock; } }
       for (let k = 0; k < 160; k++) { const all = [...s.puppets.values()]; if (all.length && all.every(a => a.c.rag.mesh && a.c.rag.bones)) break; await new Promise(res => setTimeout(res, 250)); RS.sim(1 / 60, 1 / 60); }
@@ -34,14 +34,14 @@ export default async function () {
       av.first = true; for (let i = 0; i < 30; i++) RS.sim(1 / 60, 1 / 60);
       const bone = (n) => rag.bones[rag.list.indexOf(rag.parts[n])];
       const ptOf = (n, pt) => { const bn = bone(n); return pt.clone().sub(rag.parts[n].def.center).applyQuaternion(bn.quaternion).add(bn.position); };
-      const palm = (S) => { const d = rag.parts['lArm' + S].def, kH = rag.height / 1.68, len = d.a.distanceTo(d.b), L2 = Math.max(0.12, len - 0.085 * kH); return ptOf('lArm' + S, d.b.clone().sub(d.a).multiplyScalar(L2 / len).add(d.a)); };
+      const palm = (S) => HP(rag, 'lArm' + S, rag.handC['lArm' + S]), off = (d, mm) => Math.max(0, d * 1000 - mm * rag.height / 1.68);      // (the middle of the palm, on the hand as it's drawn: round what it holds, so that far off the middle of it)
       const out = { walk: [], left: [], right: [], turn: 0, sprint: 0, frames: 0 }; let prev = null;
       for (let fi = 0; fi < 264; fi++) {
         RS.sim(1 / 60, 1 / 60); tt += 1 / 60; const gm = s.rGuns.get(id); if (!gm || !gm.visible) { prev = null; continue; } out.frames++;
         gm.updateMatrixWorld(true); const cb = bone('chest'), CI = new T.Matrix4().compose(cb.position, cb.quaternion, new T.Vector3(1, 1, 1)).invert();
         const rel = CI.multiply(gm.matrixWorld), gp = new T.Vector3().setFromMatrixPosition(rel);
         if (tt > 0.6 && tt < 1.5 && prev) out.walk.push(gp.distanceTo(prev) * 1000); prev = gp;
-        if (av.gunHold && tt > 0.6 && tt < 1.5) { if (av.gunHold.L) out.left.push(palm('L').distanceTo(av.gunHold.L) * 1000); const gn = gm.getObjectByName('grip_R'); out.right.push(palm('R').distanceTo(gn ? gn.getWorldPosition(new T.Vector3()) : gm.localToWorld(new T.Vector3(0, -0.03, 0.02))) * 1000); }
+        if (av.gunHold && tt > 0.6 && tt < 1.5) { if (av.gunHold.L) out.left.push(off(palm('L').distanceTo(av.gunHold.L), 50)); const gn = gm.getObjectByName('grip_R'); out.right.push(off(palm('R').distanceTo(gn ? gn.getWorldPosition(new T.Vector3()) : gm.localToWorld(new T.Vector3(0, -0.03, 0.02))), 36)); }
         // the gun's way against the chest's (the shoulders' line turned a quarter), flat
         const sL = ptOf('uArmL', rag.parts.uArmL.def.a), sR = ptOf('uArmR', rag.parts.uArmR.def.a), cf = sL.sub(sR).cross(new T.Vector3(0, 1, 0)).setY(0).normalize();
         const gf = new T.Vector3(0, 0, -1).transformDirection(gm.matrixWorld).setY(0).normalize(), deg = Math.acos(Math.max(-1, Math.min(1, cf.dot(gf)))) * 57.3;
@@ -77,10 +77,13 @@ export default async function () {
       // frame and the arm jumped onto the gun after it (26cm a frame, a frame), the hips set off 4cm in the first frame
       // and the feet slid 8mm a frame tipping onto their toes (2.31.368: snd.js the look down, sndguns.js the crouch,
       // main.js reachArm eased from the arm as it is, gait.js the hips back)
-      const names = Object.keys(rag.parts), bps = () => names.map(n => bone(n).position.clone()), fb = ['lLegL', 'lLegR'].map(n => rag.footBone ? rag.bones[rag.footBone[n]] : null).filter(Boolean);
-      let b1 = bps(), b2 = null, fp = fb.map(x => x.position.clone()); J.plant = 0; J.plantFeet = 0; let plantAt = '';
+      const names = Object.keys(rag.parts), bps = () => names.map(n => bone(n).position.clone());
+      // (a planted foot: the heel or the ball of it, whichever it's on, while it's down two frames running. Crouching, one foot's
+      // stepped out in front and the other behind (js/gait.js): a foot in the air is meant to move, one on the floor isn't)
+      const G = (av.c && av.c.gait) || av.gait, feet = () => ['L', 'R'].map((S, i) => { const n = 'lLeg' + S, fa = rag.footAxes[n], d = rag.parts[n].def, bn = rag.bones[rag.footBone[n]]; const o = ['heel', 'ball'].map(k => new T.Vector3(fa.ankle.x, fa.sole, fa[k]).sub(d.center).applyQuaternion(bn.quaternion).add(bn.position)); o.down = G.feet[i].stance; return o; });
+      let b1 = bps(), b2 = null, fp = feet(); J.plant = 0; J.plantFeet = 0; J.plantDown = 0; let plantAt = '';
       const pstep = () => { RS.sim(1 / 60, 1 / 60); const b0 = bps(); if (b2) b0.forEach((v, i) => { const a = v.clone().sub(b1[i]).sub(b1[i].clone().sub(b2[i])).length() * 1000; if (a > J.plant) { J.plant = a; plantAt = names[i]; } }); b2 = b1; b1 = b0;
-        fb.forEach((x, i) => { J.plantFeet = Math.max(J.plantFeet, Math.hypot(x.position.x - fp[i].x, x.position.z - fp[i].z) * 1000); fp[i] = x.position.clone(); }); };
+        const now = feet(); now.forEach((f2, i) => { if (!f2.down || !fp[i].down) return; J.plantDown++; const k = f2[0].y < f2[1].y ? 0 : 1; J.plantFeet = Math.max(J.plantFeet, Math.hypot(f2[k].x - fp[i][k].x, f2[k].z - fp[i][k].z) * 1000); }); fp = now; };
       // (up again, the gun drawn: the left hand goes on it a frame after the right. Its arm took on the way round it had the
       // last time it reached, before the plant, because the right had reached last frame: as often as not the long way, and the
       // forearm swung round through it as the hand went on, thrown 10-17cm a frame (main.js reachArm, 2.31.382). Left set the
@@ -107,7 +110,8 @@ export default async function () {
     C.ok(J.landedCm > 20 && J.landedCm < 800 && J.slidCm < 5 && J.backS < 6, `knocked ${J.landedCm}cm from the bot (a punch: never 8m+, it was fired 36m off the garden's wall planes before 2.31.428: ragdoll.js intoRoom), getting up the body slid ${J.slidCm}cm across the floor (it gets up where it landed, then walks back, in ${J.backS}s: main.js SquadPuppet upHold)`);
     console.log(`  plant: a part's move changed ${J.plant}mm in a frame at most (${J.plantAt}), the feet moved ${J.plantFeet}mm in a frame at most`);
     C.ok(J.plant < PLANT_POP, `down to plant and up again to the gun, the ${J.plantAt} was thrown ${J.plant}mm a frame, a frame (at most ${PLANT_POP}: snd.js, sndguns.js, main.js reachArm, gait.js)`);
-    C.ok(J.plantFeet < PLANT_FEET_MM, `down to plant and up again, a foot moved ${J.plantFeet}mm in a frame (at most ${PLANT_FEET_MM}: gait.js, the hips back)`);
+    C.ok(J.plantFeet < PLANT_FEET_MM, `down to plant and up again, a foot on the floor slid ${J.plantFeet}mm in a frame (at most ${PLANT_FEET_MM}: gait.js, the hips back)`);
+    C.ok(J.plantDown > 120, `down to plant and up again, the feet were hardly on the floor (${J.plantDown} of 260 frames)`);
     C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   } finally { await b.close(); }
   return C.fails;

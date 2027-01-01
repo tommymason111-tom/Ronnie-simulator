@@ -22,7 +22,7 @@ import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { shape, wrapAt } from './shape.mjs';
+import { shape, wrapAt, deepRed } from './shape.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..');
 const SPECS = JSON.parse(fs.readFileSync(path.join(HERE, 'items.json'), 'utf8')), LABELS = JSON.parse(fs.readFileSync(path.join(HERE, 'labels.json'), 'utf8'));
@@ -57,6 +57,21 @@ async function make(key, L) {
   } else if (from.label) {      // (another label, made first, laid on this shape as it is: a crushed can's print is the same wrap as the can's)
     const o = LABELS[from.label], f = path.join(OUT, o.base + '__' + from.label + '.webp'); if (!fs.existsSync(f)) await make(from.label, o);
     const src = await sharp(f).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).removeAlpha().raw().toBuffer(); src.copy(out); have.fill(1); info = 'label ' + from.label;
+  } else if (from.panel) {      // (a plain paper cup, drawn: its colour and a blank panel (u0, v0, u1, v1) on the front and again on the back, the colours the reference picture's, a little paper grain)
+    const c = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), q = from.panel, [u0, v0, u1, v1] = q.at, A = c(q.colour), B = c(q.on); let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647 - 0.5;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x, u = (x + 0.5) / W, d = Math.min(...[u, (u + 0.5) % 1].map(p => Math.max((u0 - p) * W, (p - u1) * W, (v0 - (y + 0.5) / H) * H, ((y + 0.5) / H - v1) * H))), t = Math.max(0, Math.min(1, 0.5 - d)), g = rnd() * 5; for (let e = 0; e < 3; e++) out[k * 3 + e] = Math.round(Math.max(0, Math.min(255, B[e] + (A[e] - B[e]) * t + g))); have[k] = 1; }
+    info = 'panel';
+  } else if (from.photo && from.quad) {      // (a flat pack seen at a slant: its face's four corners in the picture (top left, top right, bottom right, bottom left), laid on both faces of the pack, the back's mirrored so it reads)
+    const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height, B = S.b, at = homography(from.quad);
+    for (let k = 0; k < W * H; k++) { if (G.tri[k] < 0) continue; const x = G.pos[k * 3], in2 = (t) => 0.012 + 0.976 * Math.min(1, Math.max(0, t));
+      let col;
+      if (from.top) {      // (`top`: the quad is the lid: laid on what faces up, the rest keeps the model's own picture)
+        col = G.nrm[k * 3 + 1] > 0.7 && G.pos[k * 3 + 1] > B.lo[1] + B.size[1] * 0.5 ? null : bilin(S.img.data, S.img.info.width, S.img.info.height, G.uv[k * 2], G.uv[k * 2 + 1]);
+      }
+      if (!col) { const u0 = (x - B.lo[0]) / B.size[0], u = in2(!from.top && G.nrm[k * 3 + 2] < 0 ? 1 - u0 : u0), v = in2(from.top ? (G.pos[k * 3 + 2] - B.lo[2]) / B.size[2] : (B.hi[1] - G.pos[k * 3 + 1]) / B.size[1]);
+        const [px, py] = at(u, v); col = bilin(ph.data, pw, phh, px / pw, py / phh); }
+      out[k * 3] = col[0]; out[k * 3 + 1] = col[1]; out[k * 3 + 2] = col[2]; have[k] = 1; }
+    info = 'photo quad ' + pw;
   } else if (from.photo) {
     const ph = await sharp(path.join(RAW, from.photo)).removeAlpha().raw().toBuffer({ resolveWithObject: true }), pw = ph.info.width, phh = ph.info.height;
     const box = from.box || findBox(ph.data, pw, phh), cam = fitCamera(S, box, from.phi !== undefined ? from.phi : disc ? undefined : 15), wt = new Float32Array(W * H);
@@ -73,6 +88,7 @@ async function make(key, L) {
     info = `photo ${pw} box ${box.join(',')} tilt ${(cam.phi * 180 / Math.PI).toFixed(1)} scale ${cam.sx.toFixed(0)}/${cam.sy.toFixed(0)}`;
   }
   if (L.levels) for (let k = 0; k < out.length; k++) out[k] = Math.round(Math.max(0, (out[k] - L.levels) / (255 - L.levels) * 255));
+  if (L.red) deepRed(out);
   const filled = pad(out, have, W, H);
   const file = path.join(OUT, L.base + '__' + key + '.webp');
   await sharp(filled, { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 90, effort: 6 }).toFile(file);
@@ -80,6 +96,12 @@ async function make(key, L) {
   return { key, base: L.base, size: W + 'x' + H, KB: Math.round(fs.statSync(file).size / 1024), from: info };
 }
 
+// (u, v) in the unit square -> the point on a flat four-cornered thing seen in perspective (corners: tl, tr, br, bl)
+function homography([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / D, h = (dx1 * dy3 - dx3 * dy1) / D;
+  return (u, v) => { const w = g * u + h * v + 1; return [((x1 - x0 + g * x1) * u + (x3 - x0 + h * x3) * v + x0) / w, ((y1 - y0 + g * y1) * u + (y3 - y0 + h * y3) * v + y0) / w]; };
+}
 // every texel of the label: the base's print triangle it's on, the point there (metres), its normal, the base's own uv
 function rasterPrint(S, W, H) {
   const n = W * H, tri = new Int32Array(n).fill(-1), pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), uv = new Float32Array(n * 2), rad = new Float32Array(n).fill(-1);

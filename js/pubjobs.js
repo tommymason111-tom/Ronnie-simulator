@@ -204,8 +204,8 @@ export class PubJobs {
   }
   buildUI() {
     const st = document.createElement('style'); st.id = 'rp-jobs-css'; st.textContent = `
-#rp-events { position: fixed; z-index: 12; top: 62px; right: calc(max(10px, env(safe-area-inset-right)) + min(230px, 52vw) + 8px); width: min(220px, 40vw); background: rgba(10,14,40,0.84); border: 3px solid #29b6ff; border-radius: 14px; padding: 6px 8px; font: 700 12px Arial, sans-serif; color: #fff; pointer-events: none; }
-#rp-events h4 { margin: 0 0 3px; font: 900 13px "Arial Black", Arial; color: #29b6ff; } #rp-events .ev { margin: 4px 0; } #rp-events .ev b { display: block; }
+#rp-events { position: fixed; z-index: 12; top: 62px; right: calc(max(10px, env(safe-area-inset-right)) + min(230px, 52vw) + 8px); width: min(220px, 40vw); background: rgba(16,24,78,0.94); border: 2px solid #e0a53f; box-shadow: 0 0 0 1px #0a0b1f, 0 5px 12px rgba(3,4,22,.45); border-radius: 15px; padding: 6px 9px; font: 700 12px Barlow, Arial, sans-serif; color: #fff; pointer-events: none; }
+#rp-events h4 { margin: 0 0 3px; font: 400 12.5px "Archivo Black", "Arial Black", Arial; color: #ffd98f; } #rp-events .ev { margin: 4px 0; } #rp-events .ev b { display: block; }
 #rp-events .bar { height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin-top: 2px; } #rp-events .bar i { display: block; height: 4px; border-radius: 2px; }
 #rp-events .job { display: flex; gap: 6px; align-items: flex-start; } #rp-events .job img { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #29b6ff; object-fit: cover; flex: none; }
 body.rp-tight #rp-events .job img, body.rp-tight #rp-events .step:not(.now) { display: none; } body.rp-tight #rp-events, body.rp-tight #rp-orders { font-size: 11px !important; padding: 5px 7px !important; } body.rp-tight #rp-events h4 { font-size: 12px; }

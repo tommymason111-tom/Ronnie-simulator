@@ -52,13 +52,10 @@ export default async function () {
       { const G = r.geo; c.ok(G.sub.tris === G.base.tris * 4 && G.sub.inRange && Math.abs(G.sub.size - G.base.size) < 0.01 && G.sub.wErr < 1e-4 && G.sub.morph, `smoothing: 4x triangles, same size, weights add to 1 (${JSON.stringify(G.sub)} vs ${JSON.stringify(G.base)})`);
         c.ok(G.dec.tris < G.base.tris * 0.85 && G.dec.inRange && Math.abs(G.dec.size - G.base.size) < 0.03 && G.dec.wErr < 1e-4 && G.dec.morph, `lighter model: fewer triangles, same size (${JSON.stringify(G.dec)})`); }
       c.ok(r.testTier === 'high', `an automated browser plays at HIGH unless ?q= says (${r.testTier})`);
-      // the title screen's SETTINGS: QUALITY's chips (2.31.360; it was a button that stepped through them), one lit, saved, and it fits an upright phone
-      await p.evaluate(() => { document.getElementById('settings').hidden = false; });
-      const before = await p.evaluate(() => [...document.querySelectorAll('#set-quality [data-q].on')].map(b => b.dataset.q).join());
-      await p.click('#set-quality [data-q="medium"]');
-      const after = await p.evaluate(() => ({ t: [...document.querySelectorAll('#set-quality [data-q].on')].map(b => b.dataset.q).join(), ls: localStorage.getItem('rs_quality'), note: document.getElementById('set-quality-note').textContent }));
-      c.ok(before && before !== 'medium' && after.t === 'medium' && after.ls === 'medium', `title QUALITY picks and is saved (${before} -> ${after.t}, saved ${after.ls})`);
-      c.ok(after.note.length > 5, 'the QUALITY note says what it does');
+      // the title screen's SETTINGS: QUALITY says what it's on, and a tap goes to the next one (the pause menu's too), saved
+      await p.evaluate(() => { document.getElementById('settings').hidden = false; }); const qv = () => p.evaluate(() => document.querySelector('#set-quality .set-val').textContent + '/' + (localStorage.getItem('rs_quality') || 'auto')), seen = [await qv()];
+      for (let i = 0; i < 5; i++) { await p.click('#set-quality'); seen.push(await qv()); }
+      c.ok(new Set(seen.slice(1)).size === 5 && seen[5].split('/')[0] === seen[0].split('/')[0] && ['auto', 'ultra', 'high', 'medium', 'low'].every(k => seen.some(s => s.endsWith('/' + k) && s.toLowerCase().startsWith(k))), `title QUALITY goes round all five and keeps each: ${seen}`);
       await p.addScriptTag({ content: BTN }); await p.addScriptTag({ content: TXT });
       for (const x of await p.evaluate(() => window.__btnCheck('#settings'))) c.ok(false, `title settings: ${x.what} ${x.why}`);
       for (const x of (await p.evaluate(() => window.__textCheck(document.querySelector('#settings')))).filter(t => /quality/i.test((t.where || '') + (t.what || '') + (t.text || '')))) c.ok(false, 'title settings text: ' + JSON.stringify(x).slice(0, 160));
@@ -141,7 +138,7 @@ export default async function () {
       await p.screenshot({ path: (process.env.QDIR || '/tmp') + '/settings-pause-390x844.png' }).catch(() => {});
       const r2 = await p.evaluate(() => { window.__quality.setChoice('auto'); const b = document.getElementById('pause-quality'); b.click(); b.click(); b.click();      // AUTO -> ULTRA -> HIGH -> MEDIUM
         return { t: b.textContent, st: window.__quality.state, ls: localStorage.getItem('rs_quality'), pr: RS.renderer.getPixelRatio(), toast: ((window.RSUI && RSUI.notes().find(n => n.key === 'quality')) || {}).text || (document.getElementById('q-toast') || {}).textContent }; });      // (a notification since 2.31.347: js/uistate.js)
-      c.ok(/QUALITY/.test(r1) && /MEDIUM/.test(r2.t) && r2.st.tier === 'medium' && r2.ls === 'medium', `pause QUALITY applies and saves (${r1} -> ${r2.t}, ${r2.st.tier}, ${r2.ls})`);
+      c.ok(/Quality/.test(r1) && /Medium/.test(r2.t) && r2.st.tier === 'medium' && r2.ls === 'medium', `pause QUALITY applies and saves (${r1} -> ${r2.t}, ${r2.st.tier}, ${r2.ls})`);
       c.ok(r2.pr <= 1.25 + 1e-6 && /MEDIUM/.test(r2.toast || ''), `MEDIUM's resolution at once and a toast (${r2.pr}, ${r2.toast})`);
       const w = await p.evaluate(() => {
         const Q = window.__quality; RS.renderer.setAnimationLoop(null); let t = 0; Q.setClock(() => t);
@@ -152,7 +149,9 @@ export default async function () {
         const t0 = Q.state.tier; out.start = t0;
         const kinds = () => { for (let i = 0; i < 40; i++) Q.frame(1 / 30); return JSON.stringify(Q.chars().map(c => c.levels.map(l => l.kind))); }; out.geo0 = kinds();
         out.ok58 = run(8, 17.2).tier; out.slow = run(4, 25).tier; out.drops1 = Q.state.drops; out.toast = Q.state.toast;
-        out.cooling = run(6, 25).tier; out.drops2 = Q.state.drops; out.after = run(10, 25).tier; out.drops3 = Q.state.drops; out.geo2 = kinds();
+        out.cooling = run(6, 25).tier; out.drops2 = Q.state.drops; out.after = run(10, 21).tier; out.drops3 = Q.state.drops; out.geo2 = kinds();      // (40fps to 48: it helped, and it's still slow)
+        // lower was no quicker: the picture's put back, and left alone unless it gets a good deal slower (an iPhone went to LOW for nothing, 2026-12-23)
+        Q.setChoice('auto'); Q.resetWatch(); const b0 = Q.state.backs, d3 = Q.state.drops; out.nh1 = run(4, 25).tier; out.nh2 = run(13, 25).tier; out.nh3 = run(40, 25).tier; out.nhN = [Q.state.backs - b0, Q.state.drops - d3]; out.nh4 = run(8, 45).tier;
         // busy (paused, a cut scene, the receipt): never
         Q.setChoice('auto'); Q.resetWatch(); const d0 = Q.state.drops; run(20, 30, true); out.busyDrops = Q.state.drops - d0;
         // a 72Hz screen / the Quest: 60fps is too slow there
@@ -165,7 +164,9 @@ export default async function () {
       c.ok(w.ok58 === w.start, `a 60Hz screen at 58fps doesn't step down (${w.start} -> ${w.ok58})`);
       c.ok(w.slow === order[i0 + 1] && w.drops1 === 1 && /lowered to/i.test(w.toast), `slow frames on AUTO step down one (${w.start} -> ${w.slow}, ${w.drops1}, "${w.toast}")`);
       c.ok(w.cooling === w.slow && w.drops2 === 1, `no second step within 10s (${w.cooling}, ${w.drops2})`);
-      c.ok(w.drops3 === 2 && w.after === order[i0 + 2], `still slow after 10s: one more step (${w.after}, ${w.drops3})`);
+      c.ok(w.drops3 === 2 && w.after === order[i0 + 2], `quicker for it but still slow after 10s: one more step (${w.after}, ${w.drops3})`);
+      c.ok(w.nh1 === order[i0 + 1] && w.nh2 === w.start && w.nh3 === w.start && w.nhN[0] === 1 && w.nhN[1] === 1, `a step down that was no quicker is put back, once, and not tried again (${w.nh1}, ${w.nh2}, ${w.nh3}, ${w.nhN})`);
+      c.ok(w.nh4 === order[i0 + 1], `a good deal slower than that: it does step down (${w.nh4})`);
       c.ok(w.geo0 === w.geo2 && w.geo0 !== '[]', `AUTO's step down kept everyone's model detail (only resolution and shadows drop): ${w.geo0} -> ${w.geo2}`);
       c.ok(w.busyDrops === 0, `never while busy (${w.busyDrops})`);
       c.ok(w.q72 === 1, `on a 72Hz screen 60fps steps down (${w.q72})`);

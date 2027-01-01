@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { heightOf } from './config.js';
 import { pcolAssign, pcolRecv } from './pcolors.js';      // (each player's own colour: the host hands them out)
+import { Meter, heard, tick as sigTick } from './signal.js';      // (signal bars by people's names)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const RELAY = 'wss://ronnie-mp12.ronnie-sim.workers.dev';      // (the 12-player room server; the old 6-player one is ronnie-mp)
@@ -31,7 +32,7 @@ export const ROOM_ONLY = new Set(['welcome', 'join', 'leave', 'host', 'pong', 'o
 // From anyone else it's dropped: any guest's game could move everyone's food or end their game, and the old host's last
 // snapshots, sent just after it handed hosting on, put things back where they'd been. (Prop Hunt, Search & Destroy, the
 // Boss Fight, the READY card and the lobby check who sent theirs themselves)
-export const HOST_ONLY = new Set(['snap', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
+export const HOST_ONLY = new Set(['bbQ', 'bbW', 'snap', 'fvS', 'fvN', 'sbS', 'sbN', 'trS', 'trN', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'atknext', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
   'imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo', 'imJoin', 'imGone', 'imRef', 'imWho', 'pcol']);
 
 export { RemoteRonnie };
@@ -54,18 +55,20 @@ const T = {
   items: (x) => Array.isArray(x) && x.every(r => Array.isArray(r) && r.length >= 11 && nums(r, 3, 11)),
 };
 const SCHEMA = {
-  p: { 'h!': 'v3', 'q!': 'v4', 'l!': 'v3', 'rh!': 'v3', s: 'num', st: 'num', ts: 'num', c: 'str' },      // (a pose: where their head and both hands are, always all four)
-  hitby: { 'v!': 'v2' }, hitc: { 'id!': 'id', 'p!': 'v3', 'v!': 'v3', part: 'str' }, punch: { 'v!': 'v2', at: 'v3', s: 'num', target: 'id', side: 'str' },
+  sg: { b: 'num', h: 'num' }, p: { 'h!': 'v3', 'q!': 'v4', 'l!': 'v3', 'rh!': 'v3', s: 'num', st: 'num', ts: 'num', c: 'str' },      // (a pose: where their head and both hands are, always all four)
+  hitby: { 'v!': 'v2' }, hitc: { 'id!': 'id', 'p!': 'v3', 'v!': 'v3', part: 'str' }, punch: { 'v!': 'v2', at: 'v3', s: 'num', target: 'id', side: 'str', b: 'v3' },
   rgrab: { 'side!': 'str', ph: 'str', p: 'v3', v: 'v3', id: 'id', part: 'str' }, throw: { 'nid!': 'id', 'p!': 'v3', 'v!': 'v3' }, rel: { 'nid!': 'id', 'p!': 'v3', q: 'v4' },
   hold: { 'h!': 'holds' }, snap: { 'c!': 'chars', 'i!': 'items' }, sfx: { 'n!': 'str', 'p!': 'v3', v: 'num' }, pu: { 'p!': 'v3' }, bite: { 'nid!': 'id', left: 'num' },
   wake: { 'i!': 'num' }, woke: { 'i!': 'num' }, dir: { left: 'num', mode: 'str', hud: 'str' }, swing: { s: 'str', k: 'str' }, music: { vol: 'num', pos: 'num' }, tv: { vol: 'num', pos: 'num' },
-  save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, setup: { place: 'str', mode: 'str' }, mapis: { 'place!': 'str' },
+  save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, atknext: { 'key!': 'str' }, setup: { place: 'str', mode: 'str' }, mapis: { 'place!': 'str' },
   songpart: { i: 'num', n: 'num', d: 'str' }, vidpart: { i: 'num', n: 'num', d: 'str' }, own: { 'nid!': 'id', id: 'id' }, grab: { 'nid!': 'id' }, gone: { 'nid!': 'id' }, end: { lines: 'arr' },
   welcome: { players: 'arr' }, pcol: { 'm!': 'obj' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
   // BOSS FIGHT (boss.js): the host's word on the boss, its moves, a joiner's hit on it, a joiner's hearts
-  bossS: { 'b!': 'str', 'hp!': 'num', 'mx!': 'num', ph: 'num', st: 'str', a: 'str', at: 'num', x: 'num', z: 'num', y: 'num', s: 'num', dy: 'num', mi: 'arr', tm: 'num', o: 'num' },
+  bossS: { 'b!': 'str', 'hp!': 'num', 'mx!': 'num', ph: 'num', st: 'str', a: 'str', at: 'num', x: 'num', z: 'num', y: 'num', s: 'num', dy: 'num', mi: 'arr', tm: 'num', o: 'num', bp: 'id', ba: 'num', bc: 'arr', bg: 'num', pf: 'num', bh: 'arr', bl: 'num' },
   bossA: { 'k!': 'str', x: 'num', y: 'num', z: 'num', x0: 'num', y0: 'num', z0: 'num', x1: 'num', z1: 'num', r: 'num', r0: 'num', d: 'num', w: 'num', fl: 'num', ph: 'num', s: 'str', a: 'str', it: 'str', ids: 'arr' },
-  bossHit: { 'd!': 'num', p: 'v3', w: 'num' }, bossP: { hp: 'num', kd: 'num', mk: 'str' },
+  bossHit: { 'd!': 'num', p: 'v3', w: 'num' }, bossP: { hp: 'num', kd: 'num', mk: 'str' }, bossHi: { be: 'num' },
+  // BE THE BOSS (beboss.js): who can be it, who it is and what they can pick from (the host), the giant they've picked, where they've walked it, the move they want
+  bbQ: {}, bbC: { be: 'num' }, bbW: { 'id!': 'id', s: 'num', o: 'arr', d: 'str', tn: 'arr' }, bbP: { 'b!': 'str' }, bbD: { 'x!': 'num', 'z!': 'num', 'y!': 'num' }, bbM: { 'a!': 'str', x: 'num', z: 'num', y: 'num', to: 'id' },
   // IAN'S BARBECUE (bbqmode.js): the host's word on Ian, "he's caught you", and how the shoving match went
   bbqS: { ph: 'str', n: 'num', ko: 'num', h: 'num', nd: 'num', gu: 'num', tg: 'str', tn: 'str', fd: 'str', at: 'num' }, bbqF: { fd: 'str' }, bbqR: { w: 'num', st: 'num' },
   wx: { w: 'str', a: 'num', tm: 'num', c: 'str', ds: 'num' },
@@ -79,13 +82,13 @@ const SCHEMA = {
   // SEARCH AND DESTROY (snd.js): the host's word on the round, the money, what everyone's carrying, hits, kills, the
   // bomb, guns on the floor, the pick-ups and the bots; a player's gun in hand, shots (seen by all), hits, pick-ups, buys,
   // guns grabbed off the floor, plant and defuse (checked by the host)
-  sdHello: {}, sdGun: { 'g!': 'str' }, sdShot: { 'a!': 'v3', 'b!': 'v3', g: 'num', n: 'num', id: 'id' }, sdHit: { 'v!': 'id', 'd!': 'num', hs: 'num', z: 'num', wb: 'num', g: 'str', p: 'v3' }, sdTake: { 'i!': 'num' },
+  sdHello: { u: 'num' }, sdGun: { 'g!': 'str', u: 'num', c: 'str' }, sdShot: { 'a!': 'v3', 'b!': 'v3', g: 'num', n: 'num', id: 'id' }, sdHit: { 'v!': 'id', 'd!': 'num', hs: 'num', z: 'num', wb: 'num', g: 'str', p: 'v3' }, sdTake: { 'i!': 'num' },
   sdPlant: { s: 'str', p: 'v2' }, sdDefuse: {}, sdAct: { k: 'str', on: 'num', id: 'id' }, sdWait: {}, sdBuy: { 'g!': 'str' }, sdGrab: { 'd!': 'num' },
-  sdRound: { 'list!': 'arr', r: 'num', win: 'num', half: 'num', sc: 'obj', att: 'str', car: 'id', pk: 'arr', sp: 'obj', gn: 'obj', ld: 'obj', cash: 'obj', hist: 'arr', mv: 'arr', bt: 'num', rt: 'num', sw: 'num' }, sdGo: { rt: 'num' }, sdClock: { ph: 'str', left: 'num', bl: 'num' },
-  sdDmg: { 'v!': 'id', by: 'id', hp: 'num', d: 'num', hs: 'num', z: 'num', wb: 'num', g: 'num', p: 'v3', bl: 'v3' }, sdKill: { 'v!': 'id', by: 'id', g: 'num', hs: 'num', w: 'str', as: 'arr', wb: 'num', ds: 'num', bp: 'v3' }, sdGot: { 'i!': 'num', by: 'id', k: 'str', hp: 'num' }, sdPk: { 'i!': 'num', on: 'num' },
+  sdRound: { 'list!': 'arr', r: 'num', win: 'num', half: 'num', sc: 'obj', att: 'str', car: 'id', pk: 'arr', sp: 'obj', gn: 'obj', ld: 'obj', cash: 'obj', hist: 'arr', mv: 'arr', bt: 'num', rt: 'num', sw: 'num' }, sdGo: { rt: 'num' }, sdClock: { ph: 'str', left: 'num', bl: 'num', wt: 'str' },
+  sdDmg: { 'v!': 'id', by: 'id', hp: 'num', d: 'num', hs: 'num', z: 'num', wb: 'num', g: 'num', p: 'v3', bl: 'v3' }, sdKill: { 'v!': 'id', by: 'id', g: 'num', hs: 'num', w: 'str', as: 'arr', wb: 'num', ds: 'num', bp: 'v3', o: 'v3' }, sdGot: { 'i!': 'num', by: 'id', k: 'str', hp: 'num' }, sdPk: { 'i!': 'num', on: 'num' },
   sdBomb: { 'st!': 'str', id: 'id', p: 'v2', s: 'str', left: 'num', by: 'id' }, sdEnd: { win: 'str', why: 'str', sc: 'obj', r: 'num', mvp: 'id', mw: 'str', last: 'num', cash: 'obj' }, sdOver: { win: 'str', sc: 'obj', st: 'obj', aw: 'arr' },
   sdState: { round: 'obj', ph: 'str', left: 'num', fs: 'obj', bomb: 'obj', sc: 'obj', pkOn: 'arr', over: 'obj', ld: 'obj', cash: 'obj', drops: 'arr', hist: 'arr', gl: 'arr' }, sdBots: { 'b!': 'arr' }, sdHp: { 'id!': 'id', hp: 'num' },
-  sdLoad: { 'id!': 'id', p: 'str', s: 'str', c: 'num', k: 'str', no: 'num' }, sdCash: { 'c!': 'obj' }, sdDrop: { 'd!': 'num', g: 'str', p: 'v2', on: 'num' }, sdSmash: { 'i!': 'num' }, sdProj: { 'a!': 'v3', 'v!': 'v3', g: 'num', id: 'id' }, sdBlast: { 'a!': 'v3', 'g!': 'num' }, sdGlass: { 'i!': 'num' },
+  sdLoad: { 'id!': 'id', p: 'str', s: 'str', c: 'num', k: 'str', no: 'num' }, sdCash: { 'c!': 'obj' }, sdDrop: { 'd!': 'num', g: 'str', c: 'str', p: 'v2', on: 'num' }, sdSmash: { 'i!': 'num' }, sdProj: { 'a!': 'v3', 'v!': 'v3', g: 'num', id: 'id' }, sdBlast: { 'a!': 'v3', 'g!': 'num' }, sdGlass: { 'i!': 'num' },
 };
 function okMessage(m) {
   if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.t !== 'string' || !m.t || m.t.length > 24) return false;
@@ -107,11 +110,15 @@ function okMessage(m) {
 }
 export { okMessage };
 
+// A LIMIT THAT ONLY COUNTS WHILE THIS PAGE IS FREE TO HEAR: f after `ms` of it. A page held up (a slow phone opening, a level being made) hears nothing meanwhile, and what was said is behind it in the
+// queue: by the clock it gave up on a room that had answered. A look every quarter of a second, and half a second at most counted for each. Gives what to call to stop it
+export function spare(ms, f) { let left = ms, at = performance.now(); const t = setInterval(() => { const now = performance.now(); left -= Math.min(now - at, 500); at = now; if (left <= 0) { clearInterval(t); f(); } }, 250); return () => clearInterval(t); }
+
 export class Net {
-  constructor() { this.ws = null; this.id = null; this.host = false; this.players = new Map(); this.on = {}; this.code = null; this.sendT = 0; this.status = 'off'; this.rtt = 0; this.lastSent = ''; this.lastSentAt = 0; this.max = 12; }
+  constructor() { this.ws = null; this.id = null; this.host = false; this.players = new Map(); this.on = {}; this.code = null; this.sendT = 0; this.status = 'off'; this.rtt = 0; this.lastSent = ''; this.lastSentAt = 0; this.max = 12; this.mates = new Set(); this.out = new Set(); this.meter = new Meter(); }
   get connected() { return this.ws && this.ws.readyState === 1; }
   connect(code, name, relay = RELAY) {
-    this.code = code.toUpperCase(); this.name = name; this.relay = relay; this.wanted = true; this.tries = 0; this.status = 'connecting';
+    this.code = code.toUpperCase(); this.name = name; this.relay = relay; this.wanted = true; this.tries = 0; this.status = 'connecting'; this.matesFrom();
     if (!this.visHooked) { this.visHooked = true;      // (back from the background on a phone: check the line straight away)
       document.addEventListener('visibilitychange', () => { if (document.hidden) return; const t = performance.now();
         setTimeout(() => { if (this.wanted && this.id && this.status === 'on' && (!this.connected || (this.lastMsg || 0) < t)) { this.tries = 0; this.lost(true); } }, 1500); }); }      // (nothing at all in the 1.5s since: the line died while we were away)
@@ -120,10 +127,11 @@ export class Net {
       if (stalled) this.lastMsg = Math.max(this.lastMsg || 0, now - 2000);      // (this page was frozen, e.g. loading a level: that silence was ours, not the line's)
       if (this.connected) { this.pingNow(now);
         if (this.id && this.status === 'on' && now - (this.lastMsg || 0) > 7000) this.lost(true); } }, 2000);
+    this.meter.reset(); this.sigLast = 0; clearInterval(this.sigT); this.sigT = setInterval(() => { if (this.wanted) sigTick(this); }, 1000);
     this.open();
     // (given up on: the line is closed too. Left open, a slow line got in later anyway, and everyone in the room had a
     // player in their list who'd been told it failed: never there, never ready, holding up START)
-    return new Promise((res, rej) => { this.on.welcome = res; this.on.welcomeFail = rej; setTimeout(() => { if (this.status !== 'connecting') return; this.leave(); rej(new Error('timeout')); }, 8000); });
+    return new Promise((res, rej) => { this.on.welcome = res; this.on.welcomeFail = rej; const ws = this.ws; spare(8000, () => { if (this.status !== 'connecting' || this.ws !== ws) return; this.leave(); rej(new Error('timeout')); }); });
   }
   open() {
     // (c: this try's own mark. The room says which line took over from one it closes: one of ours, or another tab's)
@@ -151,10 +159,29 @@ export class Net {
   // one message off the line. (A message passed on from a player starts {"f":"<who>": the room's own never do, so one of
   // those dressed up as the room's is someone's game passing itself off as the room, and goes)
   recv(data) {
-    this.lastMsg = performance.now(); let m; try { m = JSON.parse(data); } catch (e) { return; }
+    this.lastMsg = performance.now();
+    if (typeof data === 'string' && data.startsWith('{"f":"')) { const q = this.players.get(data.slice(6, data.indexOf('"', 6))); if (q) q.heard = this.lastMsg; }      // (heard from them, even while it's kept for later)
+    if (this.held && !(typeof data === 'string' && data.startsWith('{"t":"pong"'))) {
+      // (WHAT'S ON? is answered there and then, by whoever's the host now (asked: js/menu.js). Kept till this page's own load was over, a mate whose phone had closed the page and loaded it again
+      // sat in the lobby, or behind the loading screen, for all of it, and only then began theirs: minutes, on two slow phones. The room's word on who's the host is noted as it comes in)
+      if (typeof data === 'string') { if (data.startsWith('{"t":"host"')) try { this.heldHost = String(JSON.parse(data).id) === String(this.id); } catch (e) { /* not the room's */ }
+        if (this.heldHost && this.asked && /^\{"f":"[^"]{1,40}","t":"whatgame"/.test(data) && this.asked(data.slice(6, data.indexOf('"', 6)))) return; }
+      this.held.push(data); return; }
+    let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (m && typeof m === 'object' && typeof data === 'string' && data.startsWith('{"f":"')) { m.f = data.slice(6, data.indexOf('"', 6)); if (ROOM_ONLY.has(m.t)) { this.badMsgs = (this.badMsgs || 0) + 1; return; } }
     this.handle(m);
   }
+  // WHILE A LEVEL'S MADE (main.js) what the room says is kept in order, and heard once the game's there to hear it. (The
+  // build used to stop the page, so it waited in the browser. Now the page carries on, and the menus' handlers, with no
+  // game behind them yet, would have taken it all.) Let go: a slice at a time, anything new joining the end of the queue
+  // (one that goes wrong costs itself only, and is still reported, as when it came straight in: the rest are heard. Held
+  // again before they're all out (another game already): what's left waits with the new ones)
+  hold() { this.letting = (this.letting || 0) + 1; if (!this.held) { this.held = []; this.heldHost = this.host; } }
+  release() { const Q = this.held; if (!Q) return; const me = this.letting = (this.letting || 0) + 1;
+    const go = () => { const t0 = performance.now();
+      while (Q.length && this.letting === me && performance.now() - t0 < 12) { const d = Q.shift(); this.held = null; try { this.recv(d); } catch (e) { setTimeout(() => { throw e; }); } finally { this.held = Q; } }
+      if (this.letting !== me) return; if (Q.length) setTimeout(go, 0); else this.held = null; };
+    setTimeout(go, 0); }
   // the connection's gone: keep trying to get back in as the same player (the room hands everything back), quicker at
   // first; everyone else stays where they were meanwhile. Gives up after about three minutes
   lost(now = false) {
@@ -168,14 +195,20 @@ export class Net {
     clearTimeout(this.retryT); this.retryT = setTimeout(() => { if (this.wanted && this.status === 'reconnecting') this.open(); }, wait);
   }
   off() { this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
-  leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
-  send(m) { if (this.connected) this.ws.send(JSON.stringify(m)); }
+  leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); clearInterval(this.sigT); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
+  send(m) { if (this.connected) { if (m.t === 'kick' && m.to && this.host) { if (m.why === 'kick') this.mates.delete(m.to); this.out.add(m.to); this.matesKeep(); } this.sentAt = performance.now(); this.ws.send(JSON.stringify(m)); } }
+  // WHO'S ALREADY ONE OF US (the host's): everyone who's been in while this page was the host, and hasn't been kicked. A locked room lets
+  // them back in after a dropped line or a reload (a join's `mate`, for menu.js and main.js), and nobody else: the room server's own
+  // `back` is anyone who ever had the code, even someone turned away a moment ago. Kept through a reload of the host's page
+  matesFrom() { let k = null; try { k = JSON.parse(sessionStorage.getItem('rs_mates') || 'null'); } catch (e) {} const ok = k && k.code === this.code; this.mates = new Set(ok ? k.mates : []); this.out = new Set(ok ? k.out : []); }
+  matesKeep() { try { sessionStorage.setItem('rs_mates', JSON.stringify({ code: this.code, mates: [...this.mates].slice(-200), out: [...this.out].slice(-200) })); } catch (e) {} }
+  matesHere() { if (!this.host) return; for (const id of this.players.keys()) if (!this.out.has(id)) this.mates.add(id); this.matesKeep(); }
   // (a ping says while this page is loading a game: building a level holds the page up in one go (seconds on a phone), so
   // nothing at all is heard from it meanwhile, and a room that takes out lines silent for long leaves it be (busy: up to
   // that many seconds). Old rooms answer it as any ping)
-  pingNow(now = performance.now()) { if (!this.connected) return; const busy = this.loading && now - this.loading < 300000;
+  pingNow(now = performance.now()) { if (!this.connected) return; const busy = this.loading && now - this.loading < 300000; if (!busy) this.meter.ping(Math.round(now));
     this.ws.send(JSON.stringify(busy ? { t: 'ping', c: Math.round(now), busy: 180 } : { t: 'ping', c: Math.round(now) })); }
-  loadingNow(on = true) { this.loading = on ? performance.now() : 0; this.pingNow(); }
+  loadingNow(on = true) { this.loading = on ? performance.now() : 0; this.pingNow(); if (this.players.size) this.send(on ? { t: 'sg', h: 1 } : { t: 'sg' }); }      // (h: don't cross us out while we build)
   // (one message that trips a bug mustn't take the game down: it's caught, reported once, and the game carries on)
   emit(k, ...a) { const f = this.on[k]; if (!f) return; try { f(...a); } catch (e) { const n = (this.emitErrs = this.emitErrs || {}); if (!n[k]) { n[k] = 1; try { window.__crash && window.__crash('caught', e, { where: 'net ' + String(k).slice(0, 16) }); } catch (e2) {} } } }
   handle(m) {
@@ -184,27 +217,30 @@ export class Net {
   }
   handle1(m) {
     switch (m.t) {
-      case 'welcome': { const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.status = 'on'; this.tries = 0; for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
+      case 'welcome': { const again = this.status === 'reconnecting', wasHost = this.host; this.id = m.id; this.host = m.host; this.hostId = m.hostId || (m.host ? m.id : null); this.hostName = m.hostName || ''; this.orig = m.orig || null; this.saved = m.saved || null; this.back = !!m.back; this.max = m.max || this.max; this.statsOk = !!m.stats; this.statsFives = !!m.fives; this.statsSalad = !!m.salad; this.statsGG = !!m.gungame; this.status = 'on'; this.tries = 0; this.meter.sent = null; this.meter.forget(); for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = [];
         const listed = new Set(m.players.map(p => p.id));
         for (const id of [...this.players.keys()]) if (!listed.has(id)) this.drop(id);      // (anyone who left while we were away)
         for (const p of m.players) { const o = this.players.get(p.id); if (o) Object.assign(o, { name: p.name, host: p.host, char: p.char || o.char }); else this.players.set(p.id, { id: p.id, name: p.name, host: p.host, char: p.char || undefined }); }
+        for (const p of this.players.values()) p.heard = performance.now();
         if (this.host && this.players.size) this.pcolSendAll = true; pcolAssign(this);      // (the host: everyone's colour, kept for anyone still here)
-        this.emit('welcome', m); this.emit('status', 'connected');
+        this.matesHere(); this.emit('welcome', m); this.emit('status', 'connected');
         if (again && wasHost !== this.host) this.emit('host', { id: this.hostId, name: this.hostName, why: 'back' }, wasHost);      // (hosting moved on while we were gone, or came to us)
         break; }
       case 'join': { const o = this.players.get(m.id); if (o) o.name = m.name; else this.players.set(m.id, { id: m.id, name: m.name }); this.net0join(m); break; }      // (the same player back again keeps their Ronnie: no second copy left standing)
       case 'leave': this.drop(m.id); pcolAssign(this); this.emit('leave', m); break;
-      case 'host': { const was = this.host; this.host = m.id === this.id; this.hostId = m.id; this.hostName = m.name || ''; for (const p of this.players.values()) p.host = p.id === m.id; if (this.host) { this.pcolSendAll = true; pcolAssign(this); } this.emit('host', m, was); break; }
-      case 'pong': if (m.c) { const r = performance.now() - m.c; this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r; } break;
+      case 'host': { const was = this.host; this.host = m.id === this.id; this.hostId = m.id; this.hostName = m.name || ''; for (const p of this.players.values()) p.host = p.id === m.id; if (this.host) { this.pcolSendAll = true; pcolAssign(this); this.matesHere(); } this.emit('host', m, was); break; }
+      case 'pong': if (m.c) { this.meter.pong(m.c, performance.now()); const r = performance.now() - m.c; this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r; } break;
       case 'refused': this.refused = String(m.why || '').slice(0, 12); break;      // (turned away at the door, and why: before the line closes)
       case 'bye': this.bye(m); break;
       case 'pcol': if (m.f === this.hostId) { pcolRecv(this, m); this.emit('pcol', m); } break;
       default: {
         if (HOST_ONLY.has(m.t) && m.f !== this.hostId) { this.notHost = (this.notHost || 0) + 1; break; } if (m.f && m.f !== this.id && !this.players.has(m.f) && this.status === 'on') { this.players.set(m.f, { id: m.f, name: m.name || '' }); this.net0join({ id: m.f, name: m.name || '', quiet: true }); }      // (someone we missed coming in, e.g. while we were reconnecting: they're plainly here, so they're seen)
-        const p = this.players.get(m.f); if (m.t === 'p' && p) pushPose(p, m, performance.now()); this.emit(m.t, m, p); }
+        const p = this.players.get(m.f); if (p) heard(p, m, performance.now()); if (m.t === 'p' && p) pushPose(p, m, performance.now()); this.emit(m.t, m, p); }
     }
   }
-  net0join(m) { if (this.host) { this.pcolSendAll = true; pcolAssign(this); } this.emit('join', m); }      // (a newcomer: the host sends everyone's colours, theirs too)
+  net0join(m) { m.mate = this.mates.has(m.id); this.meter.sent = null; const p = this.players.get(m.id); if (p) { p.heard = performance.now(); p.sig = p.sigHold = undefined; }      // (they're told our bars)
+    if (this.host) { this.pcolSendAll = true; pcolAssign(this); if (!m.quiet) this.out.delete(m.id); }
+    this.emit('join', m); this.matesHere(); }      // (a newcomer: the host sends everyone's colours, theirs too)
   drop(id) { const p = this.players.get(id); if (p && p.avatar) p.avatar.dispose(); this.players.delete(id); }
   // the room closing this line, and why. 'replaced': this player came in again on another line. If that wasn't one of this
   // game's own tries, it's another tab or device, and this one stops (they used to knock each other out of the room for
@@ -233,7 +269,7 @@ export class Net {
       const m = { t: 'p', c: this.char || 'ronnie', h: [r(P.head.x), r(P.head.y), r(P.head.z)], q: [r2(q.x), r2(q.y), r2(q.z), r2(q.w)], l: [r(hands[1].x), r(hands[1].y), r(hands[1].z)], rh: [r(hands[0].x), r(hands[0].y), r(hands[0].z)], s: r(P.scale), st: G.stage, flat: P.flatMode ? 1 : 0 };
       // (watching your own emote from out front in VR: everyone else still sees you where you were standing)
       if (P.guardT > 0) m.gd = 1; else if (P.guardWait) m.gd = 2;      // (just hit by another player: can't be hit again yet, and blinking grey once you're up. player.js hurtByPlayer)
-      const H = P.vrEmoteHold; if (H) { m.h = H.h.map(r); m.q = H.q.map(r2); m.l = H.l.map(r); m.rh = H.rh.map(r); m.flat = 0; }
+      const H = P.vrEmoteHold || P.poseHold; if (H) { m.h = H.h.map(r); m.q = H.q.map(r2); m.l = H.l.map(r); m.rh = H.rh.map(r); m.flat = 0; }
       // hand tracking (only if you're actually using it): how bent each finger is, 10 characters for both hands. (Called
       // fc: the room marks every message with who sent it as f, which would overwrite it and lose where you are)
       if (!P.flatMode && (R0 && R0.isHand || L0 && L0.isHand)) m.fc = (R0 && R0.isHand && fingerCurls(R0.hand) || '-----') + (L0 && L0.isHand && fingerCurls(L0.hand) || '-----');
@@ -241,7 +277,7 @@ export class Net {
       // stop, it's sent once more unchanged: two the same tell everyone you've stopped (from just the one, they couldn't tell
       // stopping from a late update, carried you on for a moment, then pulled you back)
       const key = JSON.stringify(m), now = performance.now(), changed = key !== this.lastSent;
-      if (changed || this.moved || now - this.lastSentAt > 1000) { this.moved = changed; this.lastSent = key; this.lastSentAt = now; m.ts = Math.round(now); this.send(m); this.sentN = (this.sentN || 0) + 1; }
+      if (changed || this.moved || now - this.lastSentAt > 1000) { this.moved = changed; this.lastSent = key; this.lastSentAt = now; m.ts = Math.round(now); const sg = this.meter.take(now); if (sg) m.sg = sg; this.send(m); this.sentN = (this.sentN || 0) + 1; }
     }
     for (const p of this.players.values()) {
       if (!p.pose) continue;

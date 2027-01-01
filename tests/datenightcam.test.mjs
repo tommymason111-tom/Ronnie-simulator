@@ -13,7 +13,7 @@ import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 
 const ALL = ['open:arrive', 'look:phone', 'look:waiter', 'look:board', 'look:propose', 'look:lobster', 'look:foodpic', 'look:ex', 'look:mum',
   'waiter:order', 'waiter:trolley', 'waiter:napkin', 'waiter:wine', 'waiter:chef', 'toilet:loo', 'toilet:lipstick', 'toilet:queue',
-  'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian',
+  'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian', 'visit:joe',
   'event:birthday', 'event:fire', 'event:power', 'event:noproposal', 'busted:table', 'busted:hamster', 'bill:'];
 const FILMS = process.env.FILMS ? process.env.FILMS.split(',') : ALL;
 const SIZES = (process.env.SIZES || 'portrait,desk,quest,menu').split(',');

@@ -49,6 +49,7 @@ function noiseTex() {
   const t = new THREE.DataTexture(out, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 let TEX = null;
+export const blastsAhead = () => { textures(); };      // (made while the level loads: snd.js sndAhead)
 const textures = () => TEX || (TEX = {
   ring: softTex((g, c) => { const rg = g.createRadialGradient(c, c, 30, c, c, 62); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.7, 'rgba(255,240,200,0.9)'); rg.addColorStop(0.82, 'rgba(255,200,120,0.5)'); rg.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }),
   glow: softTex((g, c) => { const rg = g.createRadialGradient(c, c, 0, c, c, 63); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.16, 'rgba(255,251,238,0.96)'); rg.addColorStop(0.42, 'rgba(255,216,150,0.42)'); rg.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }),
@@ -182,11 +183,11 @@ export const BLASTS = {
   // IT GOES OFF HERE (everyone's game: what it looks and sounds like, and what it does to you if you're near). at: where
   // (just off the wall or floor it hit); n: that surface's way out (a scorch on a wall), if it hit one
   blastFx(at, kind, n) {
-    const K = BLAST[kind]; if (!K || !at || !this.vol) return; const fl = this.floor(at.x, at.z), wall = n && Math.abs(n.y) < 0.7 ? n : null, low = at.y - fl < 1.3 * K.s;
+    const K = BLAST[kind]; if (!K || !at || !this.vol) return; const film = !!this.rep.on; this.rep.note({ k: 'blast', a: at.clone(), kind, n: n ? n.clone() : null }); const fl = this.floor(at.x, at.z), wall = n && Math.abs(n.y) < 0.7 ? n : null, low = at.y - fl < 1.3 * K.s;
     const X = kind === 'bomb' ? this.boom : this.rigs.find(r => r.t < 0) || this.rigs.reduce((a, b) => (b.t > a.t ? b : a));
     this.rigStart(X, at, K, fl, low, wall); this.fireball(at, K, fl, low, wall); this.sparks(at, K, fl, low, wall); this.debris(at, K, wall);
     this.volTick(0, this.viewCamNow ? _eye.setFromMatrixPosition(this.viewCamNow.matrixWorld) : _eye.copy(this.g.player.head)); this.stkTick(0); this.debrisTick(0);      // (on screen this frame, not the next)
-    sfx(K.snd, at, K.vol);
+    sfx(K.snd, film ? null : at, K.vol * (film ? 0.8 : 1)); if (film) return;      // (seen again: no more scorch marks, and nothing's happening to you)
     // scorch marks: round it on the floor (if it went off near it), and on the wall it hit
     const up = _w.set(0, 1, 0), R = Math.min(K.r * 0.5, 1 + K.s * 0.9);
     if (at.y - fl < K.s * 1.5) for (let i = 0; i < K.marks; i++) { const a = i / K.marks * Math.PI * 2 + Math.random(), r = i ? Math.random() * R : 0;

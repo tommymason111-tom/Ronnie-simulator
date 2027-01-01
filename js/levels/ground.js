@@ -6,9 +6,11 @@
 // made from the same blades). Every patch of a level goes into one mesh (one draw) when the level finishes (kit.js
 // finish -> flushGround). The heights are kept: `at(x, z)` is the exact height of the drawn surface (the same
 // triangles), so a level's floorAt can stand people on it, and `drape()` sets small things on the lawn onto it.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { late, breath } from '../breath.js';
+import * as THREE from './three.js';
+import { mergeGeometries } from './three.js';
 import { canvasGone } from '../textures.js';
+import { MODE, made } from './standin.js';
 
 // ---- smooth value noise (seeded): about 0..1
 const hash = (i, j, s) => { let h = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
@@ -26,18 +28,22 @@ const smooth01 = (e, d) => d <= 0 ? 0 : d >= e ? 1 : sm(d / e);
 
 // ---- the shared pictures: blades of grass (colour) and their relief (a normal map from the same strokes)
 const TEX = new Map();
-function grassPictures(kind) {
+const grassPictures = (kind) => { const it = grassSteps(kind); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
+// (drawn ahead, with turns in between, for the ground a level's about to put down: breath.js)
+export async function groundReady(k) { for (const kind of k.groundGeos ? k.groundGeos.keys() : []) { const it = grassSteps(kind); while (!it.next().done) if (late()) await breath(); } }
+function* grassSteps(kind) {
   const had = TEX.get(kind); if (had && !canvasGone(had.map) && !canvasGone(had.nrm)) return had;      // (canvasGone: let go of in an earlier game on this page: drawn again, 2.31.277)
   const N = kind === 'lawn' ? 512 : 256, rough = kind !== 'lawn';
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
-  const hv = document.createElement('canvas'); hv.width = hv.height = N; const h = hv.getContext('2d');
+  const hv = document.createElement('canvas'); hv.width = hv.height = N; const h = hv.getContext('2d', { willReadFrequently: true });      // (read straight back below: never asked of the graphics chip)
+ 
   let sd = kind === 'lawn' ? 11 : 29; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   g.fillStyle = rough ? '#5a883c' : '#5a8a34'; g.fillRect(0, 0, N, N); h.fillStyle = '#404040'; h.fillRect(0, 0, N, N);
   // the soil showing between the blades, in places
   for (let i = 0; i < N / 6; i++) { const x = r() * N, y = r() * N, rr = 2 + r() * 5; g.fillStyle = `rgba(${90 + r() * 30 | 0},${72 + r() * 20 | 0},${44 + r() * 14 | 0},0.35)`; g.beginPath(); g.ellipse(x, y, rr, rr * 0.7, r() * 3, 0, 7); g.fill(); }
   const GREENS = rough ? ['#3e6a24', '#5a8a36', '#6e9a40', '#4a7a2a', '#86a64a', '#9aa454', '#33561c'] : ['#467628', '#5c9032', '#6c9e3c', '#52842c', '#80aa46', '#64963a', '#3e6a22'];
   const blades = (N * N) / (rough ? 22 : 16);
-  for (let i = 0; i < blades; i++) {      // (wrapped round the edges so the picture tiles)
+  for (let i = 0; i < blades; i++) { if (!(i & 255)) yield;      // (wrapped round the edges so the picture tiles)
     const x = r() * N, y = r() * N, L = (rough ? 5 : 3.5) + r() * (rough ? 9 : 5), a = -Math.PI / 2 + (r() - 0.5) * 1.4, w = 0.8 + r() * 1.1, c = GREENS[(r() * GREENS.length) | 0], lit = 0.55 + r() * 0.45;
     const dx = Math.cos(a) * L, dy = Math.sin(a) * L, bend = (r() - 0.5) * L * 0.5;
     for (const ox of [0, -N, N]) for (const oy of [0, -N, N]) {
@@ -52,10 +58,10 @@ function grassPictures(kind) {
   if (rough) for (let i = 0; i < 14; i++) { const x = r() * N, y = r() * N; g.fillStyle = r() < 0.5 ? '#f2f0e8' : '#e8c62a'; g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
   // the relief: heights -> normals (a Sobel over the wrapped picture)
   const H = h.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N * 4), at = (x, y) => H[((((y + N) % N) * N + ((x + N) % N)) << 2)] / 255, S = rough ? 3.2 : 2.6;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  for (let y = 0; y < N; y++) { if (!(y & 7)) yield; for (let x = 0; x < N; x++) {
     const nx = (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1) - at(x + 1, y - 1) - 2 * at(x + 1, y) - at(x + 1, y + 1)) * S, ny = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) * S;
     const l = Math.hypot(nx, ny, 1), o = (y * N + x) << 2; out[o] = (nx / l * 0.5 + 0.5) * 255; out[o + 1] = (ny / l * 0.5 + 0.5) * 255; out[o + 2] = (1 / l * 0.5 + 0.5) * 255; out[o + 3] = 255;
-  }
+  } }
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const nrm = new THREE.DataTexture(out, N, N, THREE.RGBAFormat); nrm.generateMipmaps = true; nrm.minFilter = THREE.LinearMipmapLinearFilter; nrm.magFilter = THREE.LinearFilter; nrm.anisotropy = 8; nrm.needsUpdate = true;
   for (const t of [map, nrm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -91,11 +97,11 @@ export function groundPatch(k, { x0, z0, x1, z1, y = 0, step = 0.2, amp = 0.045,
       w = Math.min(w, smooth01(f.pad ?? 0.3, d)); }
     return mask && w > 0 ? w * mask(x, z) : w;
   };
-  const W1 = nx + 1, NV = W1 * (nz + 1), hts = new Float32Array(NV), pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), col = new Float32Array(NV * 3);
+  const W1 = nx + 1, NV = W1 * (nz + 1), hts = new Float32Array(NV), ready = MODE.on === 2, pos = new Float32Array(ready ? 0 : NV * 3), uv = new Float32Array(ready ? 0 : NV * 2), col = new Float32Array(ready ? 0 : NV * 3);      // (ready: standin.js: only the heights are wanted)
   const base = new THREE.Color(tint), c = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const v = j * W1 + i, x = x0 + i * sx, z = z0 + j * sz, n = swell(x / wave, z / wave, seed), w = weight(x, z), hh = amp * (n - bias) * w;
-    hts[v] = hh; pos[v * 3] = x; pos[v * 3 + 1] = Y(x, z) + hh; pos[v * 3 + 2] = z; uv[v * 2] = x / tile; uv[v * 2 + 1] = -z / tile;
+    hts[v] = hh; if (ready) continue; pos[v * 3] = x; pos[v * 3 + 1] = Y(x, z) + hh; pos[v * 3 + 2] = z; uv[v * 2] = x / tile; uv[v * 2 + 1] = -z / tile;
     // colour: big soft patches (lush / dry), worn where people walk, darker in the hollows, a touch of mowing stripe
     const p = vnoise(x / (4.2 * wave) + 31, z / (4.2 * wave) - 11, seed + 3), q = vnoise(x / 1.7 - 5, z / 1.7 + 8, seed + 5);
     c.copy(base); let lr = 1, lg = 1, lb = 1;
@@ -109,9 +115,9 @@ export function groundPatch(k, { x0, z0, x1, z1, y = 0, step = 0.2, amp = 0.045,
     col[v * 3] = c.r * lr; col[v * 3 + 1] = c.g * lg; col[v * 3 + 2] = c.b * lb;
   }
   const idx = []; const inside = keep ? (i, j) => keep(x0 + (i + 0.5) * sx, z0 + (j + 0.5) * sz) : () => true;
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (!inside(i, j)) continue; const a = j * W1 + i, b = a + W1, cc = a + 1, d = b + 1; idx.push(a, b, cc, b, d, cc); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setIndex(idx); geo.computeVertexNormals();
+  if (!ready) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (!inside(i, j)) continue; const a = j * W1 + i, b = a + W1, cc = a + 1, d = b + 1; idx.push(a, b, cc, b, d, cc); }
+  const geo = made(['position', 'uv', 'color', 'normal'], true, () => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeVertexNormals(); return geo; });
   (k.groundGeos = k.groundGeos || new Map()); const list = k.groundGeos.get(kind) || k.groundGeos.set(kind, []).get(kind); list.push(geo);
   // the exact height of the drawn surface (the same two triangles a cell), 0 off the patch
   const at = (x, z) => {
@@ -123,7 +129,7 @@ export function groundPatch(k, { x0, z0, x1, z1, y = 0, step = 0.2, amp = 0.045,
   const box = new THREE.Box3(), cc = new THREE.Vector3();
   const drape = (geos, { maxH = 0.7, maxW = 0.8, near = 0.03 } = {}) => {
     let n = 0;
-    for (const g of geos) { if (!g || !g.attributes || !g.attributes.position) continue; g.computeBoundingBox(); box.copy(g.boundingBox);
+    for (const g of geos) { if (!g || !g.attributes || !g.attributes.position || g.isStandIn) continue; g.computeBoundingBox(); box.copy(g.boundingBox);
       box.getCenter(cc); const y0 = Y(cc.x, cc.z);
       if (box.min.y > y0 + near || box.min.y < y0 - 0.05 || box.max.y - box.min.y > maxH || Math.max(box.max.x - box.min.x, box.max.z - box.min.z) > maxW) continue;
       const d = at(cc.x, cc.z); if (Math.abs(d) < 5e-4) continue; g.translate(0, d, 0); n++; }
@@ -137,7 +143,7 @@ export function flushGround(k) {
   const out = [];
   for (const [kind, list] of k.groundGeos) { if (!list.length) continue;
     const g = list.length > 1 ? mergeGeometries(list, false) : list[0]; if (list.length > 1) list.forEach(q => q.dispose());
-    g.computeBoundingSphere(); const m = new THREE.Mesh(g, groundMaterial(kind)); m.name = 'ground: ' + kind; m.receiveShadow = true; m.userData.ground = true; k.scene.add(m); out.push(m); }
+    if (!g.isStandIn) g.computeBoundingSphere(); const m = new THREE.Mesh(g, groundMaterial(kind)); m.name = 'ground: ' + kind; m.receiveShadow = true; m.userData.ground = true; k.scene.add(m); out.push(m); }
   k.groundGeos = null;
   return out;
 }

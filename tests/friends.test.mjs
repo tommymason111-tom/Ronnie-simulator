@@ -4,7 +4,7 @@
 //      checked by type and size, a few an hour), a stranger's status never shown, invites only to friends who are online
 //      (and not spammed), "accepted" notifications, blocking, rate limits, nothing ever throws
 //   2. real games through the real (local) room server, on upright phones: the username prompt (first open: LATER; needed
-//      for FRIENDS and multiplayer; taken names refused live), search and add, the BELL (request -> ACCEPT in its list ->
+//      for FRIENDS and multiplayer; a name that's there is welcomed back), search and add, the BELL (request -> ACCEPT in its list ->
 //      "accepted" on theirs), pictures (a face, an uploaded photo seen by a friend), see each other online, an INVITE while
 //      playing (the bell's count, no pop-up, the bell sits on nothing on the HUD; JOIN from its list), JOIN a friend's
 //      room, ADD FRIEND from the lobby (with pictures on the cards), RECENT PLAYERS, block; no friends server: SOON
@@ -14,6 +14,8 @@
 //      both screens, never the old stand-in (a white capsule with Ronnie's head: Aidan O was saved as 'aidano', which
 //      nobody else's game knew)
 // FR_ONLY=server,games,pick,layout  SHOTS=dir (screenshots: username_prompt, profile_pic, notif_menu, notif_game, ...)
+//   (through the menu pages from before the new lobby (oldmenu): the friends' own buttons and boxes. The lobby's side of it, the pub
+//   sign, its FRIENDS button, bell and invites, is in newlobby.test.mjs)
 import path from 'path';
 import fs from 'fs';
 import { pathToFileURL } from 'url';
@@ -61,6 +63,9 @@ async function serverPart(C) {
   C.ok(f1.length === 5 && f1.every(f => /^big/i.test(f.u)), 'prefix search: ' + JSON.stringify(f1.map(f => f.u)));
   C.ok(f2.length === 1 && f2[0].u === 'xray' && f2[0].id === x.id && !('kh' in f2[0]) && !('fr' in f2[0]), 'exact search: ' + JSON.stringify(f2));
   C.ok(!(await raw({ a: 'find', k: B, q: 'ch' })).j.found.length && !(await raw({ a: 'find', k: B, q: 'chloe_b' })).j.found.length, 'search: 2 letters, or finding yourself');
+  // the 5-A-SIDE kit: the newest change is the one that's kept, whichever phone it's from; rubbish isn't
+  { const kit = ['PIE & MASH FC', 2, 14, 15, 1, 0, 2], go = (q) => raw({ a: 'kit', k: A, ...q }), t = Date.now() - 5000, n = (r) => r.j && r.j.kit && r.j.kit[0]; C.ok((await hb(A)).j.kit === 1 && !(await go({})).j.kit, 'a kit from nowhere'); C.ok(n(await go({ kit, at: t })) === kit[0] && n(await go({ kit: ['OLD', 0, 0, 0, 0, 0, 0], at: t - 1000 })) === kit[0] && n(await go({})) === kit[0], 'the kit: the newest isn\'t kept');
+    for (const v of [null, 'x', [], {}, kit.slice(1), ['<b>', 1, 1, 1, 1, 1, 1], ['A'.repeat(17), 1, 1, 1, 1, 1, 1], ['A', 1, 1, 1, 1, 1, 64], ['A', 1.5, 1, 1, 1, 1, 1], ['A', '1', 1, 1, 1, 1, 1], [{}, 1, 1, 1, 1, 1, 1]]) C.ok((await go({ kit: v, at: Date.now() })).st === 400, 'taken for a kit: ' + JSON.stringify(v)); C.ok(n(await go({ kit: ['NEW', 0, 0, 0, 0, 0, 0], at: 9e15 })) === 'NEW' && (await go({})).j.at <= Date.now() && n(await go({ kit, at: Date.now() + 50 })) !== undefined, 'a kit from next year is the last there\'ll ever be'); }
   // pictures
   C.ok((await raw({ a: 'face', k: A, f: 'lewis' })).j.pic === 'ink:lewis', 'face not set'); C.ok((await raw({ a: 'face', k: A, f: '../x' })).st === 400, 'a made-up face');
   const webp = (n) => 'data:image/webp;base64,' + Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(n)]).toString('base64');
@@ -146,7 +151,7 @@ const MID = () => { const r = document.getElementById('fr-bell').getBoundingClie
 
 async function gamesPart(C, b) {
   const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url);
-  const P = { width: 390, height: 844, mobile: true, uname: true };
+  const P = { width: 390, height: 844, mobile: true, uname: true, oldmenu: true };
   try {
     // a server without friends (the live one today): SOON, no prompt, no bell, multiplayer not held up
     const O = await newPage(b, P);
@@ -172,11 +177,11 @@ async function gamesPart(C, b) {
     const pf = await ev(A, FIT, '#fr-uname button, #fr-uname input, #fr-uname h2, #fr-uname p'); C.ok(!pf.length, 'the username prompt on a phone: ' + pf.join(' | '));
     await A.click('#fr-uname [data-save]'); await A.waitForFunction(() => !document.getElementById('fr-uname'));
     C.ok(await ev(A, () => RSFriends.state.me.u === 'Alfa_Lad'), 'A has no username after saving');
-    // B: LATER, then needs one for FRIENDS (and "ALFA_LAD" is taken whatever the case)
+    // B: LATER, then needs one for FRIENDS (and "ALFA_LAD" is known whatever the case: tests/username.test.mjs signs in as him)
     await B.waitForSelector('#fr-uname', { timeout: 20000 }); await B.click('#fr-uname [data-later]'); await sleep(300);
     await ev(B, () => document.getElementById('fr-open').click()); await sleep(400);
     C.ok(await ev(B, () => !!document.getElementById('fr-uname') && !document.getElementById('fr-modal')), 'FRIENDS opened without a username');
-    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(400); await answered(B); C.ok(/taken/i.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a taken name (other case) wasn\'t refused');
+    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(400); await answered(B); C.ok(/^Welcome back, Alfa_Lad/.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a name that\'s there (other case) isn\'t welcomed back');
     await pickName(B, 'bravo_b'); await B.waitForSelector('#fr-modal');
     // B searches "alf" and adds
     await B.fill('#fr-find', 'alf'); await B.waitForSelector('#fr-modal .found [data-addid]', { timeout: 10000 });
@@ -263,7 +268,7 @@ async function layoutPart(C, b) {
   let H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url);
   try {
     for (const [W, Hh] of [[390, 844], [844, 390], [1280, 720]]) for (const pm of (process.env.FR_MODES || 'pub/everyone,garden/boss').split(',')) { const [place, mode] = pm.split('/');
-      const p = await newPage(b, { width: W, height: Hh, mobile: W < 900 }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
+      const p = await newPage(b, { width: W, height: Hh, mobile: W < 900, oldmenu: true }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
       await startGame(p, { place, mode, extra: relay }); await sleep(2500);
       const st = await ev(p, () => { const b2 = document.getElementById('fr-bell'); return !b2 || b2.hidden || !b2.checkVisibility(); });
       C.ok(st, `${W}x${Hh} ${pm}: the bell shows in the game (home only)`);
@@ -271,14 +276,14 @@ async function layoutPart(C, b) {
     await H.close(); H = await startRoomHost(); relay = '&relay=' + encodeURIComponent(H.url);      // (a fresh server: one address only makes so many new players an hour)
     // (the friends server answering before the first load has finished: the bell comes up as soon as it has, not at the next
     // check a quarter of a minute later)
-    { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    { const p = await newPage(b, { width: 390, height: 844, mobile: true, oldmenu: true });
       await p.addInitScript(() => { let f = null; Object.defineProperty(window, 'bootDone', { configurable: true, set(v) { f = v; }, get() { return () => setTimeout(() => f && f(), 6000); } }); });
       await goTitle(p, relay, 'tommy'); await p.waitForFunction(() => RSFriends.state.avail === true, null, { timeout: 30000 });
       await p.waitForFunction(() => !document.getElementById('boot') || document.getElementById('boot').classList.contains('done'), null, { timeout: 30000 }); await sleep(1200);
       C.ok(await ev(p, () => { const e = document.getElementById('fr-bell'); return !!e && !e.hidden; }), 'the bell didn\'t come up: the friends server answered before the first load had finished');
       await p.context().close(); }
     for (const [nm, o] of [['390x844', { width: 390, height: 844, mobile: true }], ['844x390', { width: 844, height: 390, mobile: true }], ['quest', { width: 1280, height: 720, xr: true }], ['1280x720', { width: 1280, height: 720 }]]) {
-      const p = await newPage(b, o); await goTitle(p, relay, 'tommy'); await sleep(3500);
+      const p = await newPage(b, { ...o, oldmenu: true }); await goTitle(p, relay, 'tommy'); await sleep(3500);
       const t = await ev(p, () => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), bad = [];
         for (const [a, ss] of [['#fr-open', ['#lb-open', '#cog', '#logo', '.herobox', '.playbtn']], ['#fr-bell', ['#fr-open', '#lb-open', '#cog', '#logo', '.herobox', '.playbtn', '.tagline']]]) { const f = r(a); if (!f) { bad.push(a + ' missing'); continue; }
           for (const s of ss) { const q = r(s); if (!q || !q.width) continue; if (Math.min(f.right, q.right) - Math.max(f.left, q.left) > 1 && Math.min(f.bottom, q.bottom) - Math.max(f.top, q.top) > 1) bad.push(a + ' on ' + s); }
@@ -319,7 +324,7 @@ async function layoutPart(C, b) {
 
 // ---- JOIN a friend: the pick first, then a real model on both screens
 async function pickPart(C, b) {
-  const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url), P = { width: 390, height: 844, mobile: true, uname: true };
+  const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url), P = { width: 390, height: 844, mobile: true, uname: true, oldmenu: true };
   try {
     const A = await newPage(b, P), J = await newPage(b, P);
     await J.addInitScript(() => { try { if (!localStorage.getItem('rs_mp_char')) { localStorage.setItem('rs_mp_char', 'aidano'); } } catch (e) {} });      // (Aidan O, saved the old way)

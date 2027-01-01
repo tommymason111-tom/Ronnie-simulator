@@ -706,4 +706,20 @@ export function drawKnee(g, t, dur) {
   headline(g, `AIDAN W'S KNEE: PAIN ${Math.round(lvl)}/10`, lvl > 10 ? '#ff8a80' : '#fff');
   g.restore();
 }
-export const OVERLAYS = { knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };
+// Joe: the worm. He's on the floor in front of you doing it, so it's all up top and never more than two short lines: the
+// title, whose place the judges' cards take one at a time (his brothers', then his own), and under it what he's saying, on
+// his emote's beats (js/emotekit/joe.js)
+const WORM_SAYS = [[0.15, 1.6, 'Stand back, lads!'], [2.6, 4.6, 'Look at me GO! I\'m flying!'], [5.2, 6.4, 'C\'mon, legs!'], [6.9, 99, 'That was the hard bit.']];
+const WORM_MARKS = [[3.3, 'AIDAN O: 1', '#2E7D32'], [4.8, 'CONNOR: 2', '#C8102E'], [6.3, 'JOE: 10', '#00897B']];
+export function drawWorm(g, t, dur) {
+  g.clearRect(0, 0, W, H); const a = fadeIO(t, dur), y1 = top() + 34, y2 = top() + 96;
+  // a card as wide as its words, popping up
+  const card = (s, y, t0, size, h, bg, edge, col) => { g.font = `900 ${size}px ${FONT}`; const w = Math.min(W - 40, g.measureText(s).width + 44), u = ease((t - t0) / 0.18), z = 0.8 + 0.2 * u;
+    g.save(); g.globalAlpha = a * u; g.translate(W / 2, y); g.scale(z, z); g.fillStyle = bg; g.strokeStyle = edge; g.lineWidth = 5; rr(g, -w / 2, -h / 2, w, h, 14); g.fill(); g.stroke(); text(g, s, 0, size * 0.36, size, col); g.restore(); };
+  g.save(); g.globalAlpha = a;
+  const m = WORM_MARKS.filter(q => t >= q[0]).pop(), w = WORM_SAYS.find(q => t >= q[0] && t < q[1]);
+  if (m) card(m[1], y1, m[0], 38, 60, m[2], '#fff', '#fff'); else headline(g, 'BEHOLD: JOE\'S WORM', '#69f0ae');
+  if (w) card(w[2], y2, w[0], 26, 48, '#fff', '#00897B', '#111');
+  g.restore();
+}
+export const OVERLAYS = { worm: drawWorm, knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };

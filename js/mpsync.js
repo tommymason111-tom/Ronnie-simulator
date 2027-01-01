@@ -6,11 +6,14 @@
 // The squad attacks ONE player at a time, picked at random each time (so you can be picked twice in a row), and
 // everyone gets told who's going for who. Whoever you picked to play as is left out of the squad, and everyone
 // sees you as them.
+import { record as rival } from './rivals.js';
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { FOODS } from './config.js';
 import { SquadMember, SQUAD } from './squad.js';
+import { isIn, bring, inSight, aFew } from './latecomers.js';
 import { Character, KO_IMPULSE, TALK_RANGE } from './character.js';
+import { fallSend, fallSent } from './falls.js';      // (how somebody goes down, the same on every phone)
 import { sfx } from './audio.js';
 import { emoteInfo } from './emotes.js';
 import { voiceLine } from './voices.js';
@@ -18,12 +21,15 @@ import { toYou } from './youname.js';
 import { track } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { juice } from './juice.js';
-import { holdItem, holdsPost } from './grips.js';      // (what other players hold, in their bodies' hands)
+import { NEW_ON } from './newitems.js';
+import { holdItem, holdsPost, foodHolds } from './grips.js';      // (what other players hold, in their bodies' hands)
 
 const TYPES = Object.keys(FOODS);
+const PLAIN = { lager: 'pint', crushed: 'can' };      // (the new item models' own things, js/newitems.js: what somebody without them switched on sees instead)
 const SNAP_HZ = 20;             // (the host's word on everything, 20 times a second: only what's changed, the whole lot once a second)
 const q3 = (v) => Math.round(v * 1000) / 1000, q2 = (v) => Math.round(v * 100) / 100;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const EATING = { level: true };      // (what's in their hand is food first: kept level, icing up, js/grips.js EATEN)
 
 // (speech, knock-outs and hits on the host's people go over the network: put on Character once, out here so they hold no
 // game (made in the constructor they kept the first game alive for ever), talking to whichever game is on: MPSync.cur)
@@ -60,7 +66,7 @@ export class MPSync {
     // VR on a joining player's game: grabbing one of the host's people sends it to the host
     if (this.player) this.player.remoteGrab = (h, who, part, ph) => this.sendGrab(h, who, part, ph);
     const net = this.net;
-    for (const k of ['snap', 'def', 'say', 'dir', 'hold', 'throw', 'bite', 'gone', 'wake', 'woke', 'stun', 'announce', 'coming', 'hitby', 'punch', 'end', 'hitc', 'emote', 'swing', 'sfx', 'rgrab', 'chat', 'char', 'own', 'rel', 'bag'])
+    for (const k of ['snap', 'def', 'say', 'dir', 'hold', 'throw', 'bite', 'gone', 'wake', 'woke', 'stun', 'announce', 'atknext', 'coming', 'hitby', 'punch', 'end', 'hitc', 'emote', 'swing', 'sfx', 'rgrab', 'chat', 'char', 'own', 'rel', 'bag'])
       net.on[k] = (m, p) => this['on_' + k] && this['on_' + k](m, p);
   }
   get host() { return this.net.host; }
@@ -81,6 +87,7 @@ export class MPSync {
     const D = room.dormant;
     if (D) { const wake0 = D.wake.bind(D);
       D.wake = (its, e) => { const i = D.entries.indexOf(e);
+        if (this.on && !this.host && e.own && !this.hostNew) return null;      // (a full pint only the new item models have, and the host hasn't got them: it stays on its table)
         if (this.on && !this.host) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } this.net.send({ t: 'wake', i }); return null; }
         const it = wake0(its, e); if (this.on) this.net.send({ t: 'woke', i }); return it; }; }
     // speech: a host's character speaking tells everyone what they said
@@ -105,7 +112,8 @@ export class MPSync {
   on_char(m, p) { if (!p || !m.c) return; p.char = String(m.c).slice(0, 20); if (p.avatar) { p.avatar.dispose(); p.avatar = null; } this.words.show(`${p.name || 'A mate'} IS NOW ${(SQUAD[p.char] || { name: p.char === 'tommy' ? 'Tommy' : 'Ronnie' }).name.toUpperCase()}`, this.player.head.clone().addScaledVector(this.player.fwd, 1.2), '#f0b440', 0.1, 1.6); }
   // chat (multiplayer): a message to everyone; it shows over your character's head and in everyone's chat log
   chat(text) { if (!this.net.connected) return false; text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 90); if (!text) return false;
-    const gate = this.chatGate ? this.chatGate() : { ok: true }; if (!gate.ok) { this.onChatBlocked && this.onChatBlocked(gate.why); return false; }     // (Imposter: only in meetings; ghosts only to ghosts)
+    const gate = this.chatGate ? this.chatGate() : { ok: true }; if (!gate.ok) { this.onChatBlocked && this.onChatBlocked(gate.why); return false; }
+    const rest = typeof window !== 'undefined' && window.__chatRest ? window.__chatRest() : 0; if (rest) { this.onChatBlocked && this.onChatBlocked(`Easy! The chat's back in ${rest}s`); return false; }     // (six in a row, quickly: menu.js)     // (Imposter: only in meetings; ghosts only to ghosts)
     const send = () => { track('chats'); this.net.send(gate.ghost ? { t: 'chat', s: text, g: 1 } : { t: 'chat', s: text }); this.onChat && this.onChat((gate.ghost ? '\uE07F ' : '') + text, null); };
     // (playing someone with a real voice: get the message's voice made first, so it's waiting on the server for everyone
     // else the moment the message arrives, and their bubble and voice come up together)
@@ -159,7 +167,7 @@ export class MPSync {
   }
   on_hitc(m) {
     if (!this.host) return; const c = this.cast.find(x => x.id === m.id); if (!c || c.disposed) return;
-    const part = c.rag.parts[m.part] || c.rag.parts.chest, p = new THREE.Vector3(...m.p), v = new THREE.Vector3(...m.v);
+    const part = c.rag.parts[m.part] || c.rag.parts.chest, p = new THREE.Vector3(...m.p), v = new THREE.Vector3(...m.v).clampLength(0, 120);      // (as hard as anything here throws, and no harder)
     if (m.kind === 'slap') { c.slapCool = 0; c.slap(part, p, v); }
     else if (performance.now() - (c.mpHitAt || 0) > 400) c.hitBy(part, p, v, !!m.veg);   // (unless the food they threw already hit them here)
   }
@@ -191,7 +199,7 @@ export class MPSync {
       if (!it.heldBy && !it.ownedHere) { it.vel.set(0, 0, 0); it.resting = true; } it.netSent = false; this.seq = Math.max(this.seq, it.nid || 0); }
     for (const c of this.cast.slice(1)) { c.netDriven = false; c.netTarget = null; c.netBuf = null; c.active = true; if (c.rag && c.rag.mode === 'ragdoll' && c.recover) c.recover(); }
     if (this.tommy) this.tommy.netDriven = false;
-    this.lastChar.clear(); this.fullT = 0; this.snapT = 0;
+    this.lastChar.clear(); this.fullT = 0; this.snapT = 0; director.whoElse();
   }
   // we've handed hosting to someone else: from now on their game is the real one and ours shows it
   becomeGuest() { if (this.director.remote) return; this.becomeClient(); const im = this.director.imposter; if (im && im.becomeGuest) im.becomeGuest(); const ph = this.director.prophunt; if (ph) ph.becomeGuest(); const sd = this.director.snd; if (sd) sd.becomeGuest(); }
@@ -218,13 +226,15 @@ export class MPSync {
   // after everything else that moves things (the smoothing above). Their body's arm comes up to carry it (main.js)
   placeHeld() {
     const now = performance.now(), P = this.net.players;
+    if (P) for (const p of P.values()) { if (p.char && p.fedAs !== p.char) foodHolds(p.fedAs = p.char); const av = p.avatar; if (!av || av.foods) continue; const k = av.c && av.c.rag && av.c.rag.digits ? av.c.rag.modelKey : null; if (k) av.foods = foodHolds(k); }      // (how each of them holds things, 20 kB: asked for as soon as who they are is known, before their body, so it's in first and nothing hangs beside them)
     for (const it of this.items.items) {
       const id = it.handOf; if (!id) continue;
       const p = P && P.get(id), av = p && p.avatar, rag = av && av.c && av.c.rag;
       if (it.dead || it.ownedHere || now - (it.handAt || 0) > 600 || !rag || rag.mode === 'ragdoll' || !it.obj.visible) { it.handOf = null; continue; }
       // (a headset player's: whichever hand it's nearest)
       const side = !p.pose || p.pose.flat || !av.lh || !av.rh || it.handP.distanceTo(av.rh) <= it.handP.distanceTo(av.lh) ? 'lArmR' : 'lArmL';
-      if (!holdItem(rag, side, it.obj, it.type)) { it.handOf = null; continue; }
+      if (rag.digits && (!av.foods || it.waiting)) { it.handOf = null; continue; }      // (waiting: its model's not in and it isn't drawn: held as it'll be, never fitted to the stand-in)
+      if (!holdItem(rag, side, it.obj, it.type, EATING)) { it.handOf = null; continue; }
       holdsPost(rag); av.carry = now;
     }
   }
@@ -260,10 +270,10 @@ export class MPSync {
       if (!full && it.remoteOwner) continue;      // (someone else has it: they're telling everyone where it is)
       it.netSent = true;
       const r = it.obj.quaternion, s = it.obj.scale.x;
-      its.push([it.nid, TYPES.indexOf(it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0, it.bitesLeft]);      // (bites left: everyone sees the bites out of it)
+      its.push([it.nid, TYPES.indexOf(PLAIN[it.type] || it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0, it.bitesLeft, ...(PLAIN[it.type] ? [TYPES.indexOf(it.type)] : [])]);      // (bites left: everyone sees the bites out of it; last, what it really is, for somebody who has the new models too)
     }
     if (full || chars.length || its.length) this.net.send({ t: 'snap', c: chars, i: its, full: full ? 1 : 0, ts: Math.round(performance.now()) });      // (nothing's moved: nothing sent. An empty one went to everyone 20 times a second)
-    if ((this.dirT -= 1 / SNAP_HZ) <= 0) { this.dirT = 0.5; const d = this.director; this.net.send({ t: 'dir', mode: d.fullMode || d.mode, left: d.timeLeft, hud: d.hud(), running: d.running }); }
+    if ((this.dirT -= 1 / SNAP_HZ) <= 0) { this.dirT = 0.5; const d = this.director; this.net.send({ t: 'dir', mode: d.fullMode || d.mode, left: d.timeLeft, hud: d.hud(), running: d.running, ...(NEW_ON ? { nm: 1 } : {}) }); }
   }
   // food anyone throws hits the other players too
   remoteHits() {
@@ -339,7 +349,11 @@ export class MPSync {
       const id = a[0]; seen.add(id);
       let c = this.cast.find(x => x.id === id);
       if (!c) { if (id === 'tommy' || !SQUAD[id]) continue;
-        c = new SquadMember(this.scene, this.room, this.physics, id, [a[2], a[4], 0], this.director); c.netDriven = true; c.active = false; this.cast.push(c); }
+        // (their model isn't here yet, a first visit on 4G: they're made when it is, and shown once you're looking the other way or they're round a corner, six seconds at most: latecomers.js)
+        const due = this.due || (this.due = new Set()); if (!isIn(id)) { due.add(id); bring([id]); continue; }
+        if (this.player.camera && !inSight(this.player.camera, this.room, a[2], a[4])) due.add(id);      // (nor in the picture: put together a few ms a frame, the same way)
+        c = new SquadMember(this.scene, this.room, this.physics, id, [a[2], a[4], 0], this.director); c.netDriven = true; c.active = false; this.cast.push(c);
+        if (due.delete(id)) { c.rag.turns = aFew(); c.rag.group.visible = false; const t0 = performance.now(), show = () => { if (c.disposed) return; const p = c.rag.root, cam = this.player.camera; if (c.rag.mesh && (performance.now() - t0 > 6000 || !cam || !inSight(cam, this.room, p.x, p.z))) { c.rag.group.visible = true; return; } setTimeout(show, 200); }; show(); } }
       c.netDriven = true;
       const tg = c.netTarget || (c.netTarget = []);
       for (let i = 0; i < c.rag.list.length; i++) { const o = 2 + i * 7; tg[i] = a.slice(o, o + 7); }
@@ -354,10 +368,10 @@ export class MPSync {
     // the food
     const listed = new Set();
     for (const r of m.i) {
-      const [nid, ti, v, x, y, z, qx, qy, qz, qw, s, empty, held, bl] = r; listed.add(nid);
-      if (this.dead.has(nid) || !TYPES[ti]) continue;      // (a thing this game doesn't have: the new item models' pint of lager or crushed can, from a player with them switched on)
+      const [nid, ti, v, x, y, z, qx, qy, qz, qw, s, empty, held, bl, nt] = r, type = TYPES[nt] || TYPES[ti]; listed.add(nid);
+      if (this.dead.has(nid) || !type) continue;      // (a thing this game doesn't have)
       let it = this.byNid.get(nid);
-      if (!it || it.dead) { this.mirroring = true; try { it = this.items.spawn(TYPES[ti], new THREE.Vector3(x, y, z), null, v); } finally { this.mirroring = false; } it.netMirror = true; it.nid = nid; this.byNid.set(nid, it); it.obj.quaternion.set(qx, qy, qz, qw); it.resting = true; it.spawnScale = 1; }
+      if (!it || it.dead) { this.mirroring = true; try { it = this.items.spawn(type, new THREE.Vector3(x, y, z), null, v); } finally { this.mirroring = false; } it.netMirror = true; it.nid = nid; this.byNid.set(nid, it); it.obj.quaternion.set(qx, qy, qz, qw); it.resting = true; it.spawnScale = 1; }
       if (typeof bl === 'number' && bl < it.bitesLeft) it.setBites(bl);      // (someone's had a bite: only ever fewer, so a late snapshot never puts one back)
       if (this.heldLocally(it) || it.ownedHere || (it.ownerId && performance.now() - (it.ownSeen || 0) < 600)) continue;      // (mine, or someone else's who's telling us where it is)
       it.netT = { p: new THREE.Vector3(x, y, z), q: new THREE.Quaternion(qx, qy, qz, qw), s };
@@ -369,10 +383,11 @@ export class MPSync {
     const at = c.headPos(new THREE.Vector3()); if (this.player && this.player.head && at.distanceTo(this.player.head) > TALK_RANGE) return;      // (someone talking near another player, not you: not your conversation)      // (a real voice: the bubble comes up as the sound starts, here too: voices.js)
     const text = toYou(m.text);      // (the host's line as written, to Ron: your own name in it)
     if (!voiceLine(c.id, text, c.headPos(new THREE.Vector3()), { key: 'npc_' + c.id, onStart: (dur) => c.showLine(text, 3, dur) })) c.showLine(text, 3, 0); }
-  on_dir(m) { if (this.host) return; const d = this.director; d.hostHud = m.hud; d.timeLeft = m.left; if (m.mode && m.mode !== (d.fullMode || d.mode) && d.startRemote) d.startRemote(m.mode); }
+  on_dir(m) { if (this.host) return; this.hostNew = !!m.nm; const d = this.director; d.hostHud = m.hud; d.timeLeft = m.left; if (m.mode && m.mode !== (d.fullMode || d.mode) && d.startRemote) d.startRemote(m.mode); }
   on_woke(m) { const D = this.room.dormant; if (!D) return; const e = D.entries[m.i]; if (e && !e.woken) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } } }
   // the game's over: the host's receipt, with YOUR score on it (it carried the host's own EAT SCORE, size and records)
-  on_end(m) { if (this.host) return; this.director.running = false;
+  on_end(m) { if (this.host || this.director.fives) return; this.director.running = false;      // (a match has its own end: no receipt over it)
+   
     const own = Array.isArray(m.lines) ? m.lines.filter(l => Array.isArray(l) && !/^(NEW RECORD!|BEST EVER)$/.test(l[0])).map(l => l[0] === 'EAT SCORE' ? ['EAT SCORE', Math.round(this.G.bulk || 0)] : l[0] === 'FOOD EATEN' ? ['FOOD EATEN', this.G.eaten || 0] : l[0] === 'CALORIES' ? ['CALORIES', Math.round((this.director.stats && this.director.stats.kcal) || 0).toLocaleString('en-GB') + ' kcal'] : l[0] === 'FINAL SIZE' && this.director.g.stageName ? ['FINAL SIZE', this.director.g.stageName()] : l) : [];      // (no list: an empty receipt (awards.js drawReceipt), never the nonsense itself)
     m = { ...m, lines: own };
     this.director.showReceipt && this.director.showReceipt(m.lines); this.director.receiptT = 1e9; this.director.g.onGameOver && this.director.g.onGameOver(m.lines); }
@@ -384,12 +399,20 @@ export class MPSync {
     for (const p of this.net.players.values()) if (p.avatar) { const hd = p.avatar.headPos(); list.push({ id: p.id, name: p.name, head: hd, mouth: hd.clone().add({ x: 0, y: -0.08, z: 0 }), fwd: p.avatar.fwd() }); }
     return list;
   }
+  // who the next one's going to be aimed at, settled a few seconds early so their game can have the card ready (modes.js
+  // chooseNext). An older game doesn't know the message and puts the card together when it's announced
+  aimNext(key) {
+    const L = this.lastHit = this.lastHit || new Map(), t = this.targets().sort((a, b) => (L.get(a.id || 'host') || 0) - (L.get(b.id || 'host') || 0) + (Math.random() - 0.5) * 0.001)[0];
+    this.aimed = { id: t.id, at: performance.now() }; if (t.id) this.net.send({ t: 'atknext', to: t.id, key }); return t;
+  }
+  on_atknext(m) { if (!this.host && this.fx) this.fx.warmCard(m.key); }
   pickTarget(c) {
     // players only (the squad never go for Tommy or each other), taking turns so everyone gets attacked: whoever's
     // gone longest without one is next
     const t = this.targets(); this.lastHit = this.lastHit || new Map();
     t.sort((a, b) => (this.lastHit.get(a.id || 'host') || 0) - (this.lastHit.get(b.id || 'host') || 0) + (Math.random() - 0.5) * 0.001);
-    const pick = t[0]; this.lastHit.set(pick.id || 'host', performance.now());
+    const a = this.aimed; this.aimed = null;
+    const pick = (a && performance.now() - a.at < 9000 && t.find(q => q.id === a.id)) || t[0]; this.lastHit.set(pick.id || 'host', performance.now());
     c.mpTarget = pick.id ? pick : null;
     const label = pick.id ? pick.name : (this.net.name || 'the host');
     this.net.send({ t: 'coming', who: c.id, target: pick.id, name: label, lk: 1 });      // (lk: they're held still for it, on_coming. Older games ignore it)
@@ -454,23 +477,26 @@ export class MPSync {
     // (in their grace after a hit (their pose says so, player.js hurtByPlayer): it goes straight through them)
     if (p.pose && p.pose.gd) { sfx('whoosh', at, 0.7); this.words.show('WHIFF!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#cfd8dc', 0.16, 0.9); return; }
     // (sent to everyone: the one who got hit falls over on their own screen, everyone else sees them go flying)
-    this.net.send({ t: 'punch', side: vel.side || 'R', target: p.id, v: [q2(vel.x), q2(vel.z)], s: q2(vel.length()), at: [q2(at.x), q2(at.y), q2(at.z)] });
+    // (b: where on them it landed, how high, which side, and the way they faced (js/falls.js): they're a step further on on somebody else's
+    // phone, so it can't be worked out again there. The same rounded numbers are used here: the same fall)
+    const s = q2(vel.length()), v = new THREE.Vector3(q2(vel.x), 0, q2(vel.z)), rag = p.avatar && p.avatar.c && p.avatar.c.rag, b = rag && rag.parts ? fallSend(rag, { at, x: v.x, z: v.z }) : undefined;
+    this.net.send({ t: 'punch', side: vel.side || 'R', target: p.id, v: [v.x, v.z], s, at: [q2(at.x), q2(at.y), q2(at.z)], b });
     sfx('punch', at, 1); this.sfxOut('thwack', at, 1); this.words.show(vel.length() > 3.5 ? 'KAPOW!' : 'POW!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#ff5a36', 0.2, 1);
-    this.knockAvatar(p, vel, vel.length(), at);
+    this.knockAvatar(p, v, s, at, fallSent(b)); if (vel.length() > 3.2) rival(this.net, p.id, 'ko');
   }
-  knockAvatar(p, v, s, at) { const av = p && p.avatar; if (!av) return; if (av.knock) av.knock(v, s, at); else av.flinch && av.flinch(v); }
+  knockAvatar(p, v, s, at, b = null) { const av = p && p.avatar; if (!av) return; if (av.knock) av.knock(v, s, at, b); else av.flinch && av.flinch(v); }
   on_punch(m, from) {
     if (!roomNum('pvp')) return;
     const v = new THREE.Vector3(m.v[0] || 0, 0, m.v[1] || 0);
     if (from && from.avatar && from.avatar.swing) from.avatar.swing(m.side || 'R', 'punch');          // the puncher throws the punch
     if (m.target && m.target !== this.net.id) { const tp = this.net.players.get(m.target); if (tp && tp.pose && tp.pose.gd) return;      // (in their grace: they don't go over)
-      this.knockAvatar(this.net.players.get(m.target), v, m.s || 3, m.at && new THREE.Vector3(...m.at)); return; }
+      this.knockAvatar(this.net.players.get(m.target), v, Math.min(10, Math.abs(m.s || 3)), m.at && new THREE.Vector3(...m.at), fallSent(m.b)); return; }
     const P = this.player, s = m.s || 3, d = { x: m.v[0] || 0, z: m.v[1] || 0 };
     if (P.guarded) return;      // (in your grace after the last hit: it can't touch you)
     if (P.hurtByPlayer) P.hurtByPlayer();
     sfx('punch', P.head, 1); track('ouch'); this.words.show('OOF!', P.head.clone().addScaledVector(P.fwd, 0.5), '#ff5a36', 0.16, 1);
     if (s > 3.2) juice.knock('punched'); else { juice.flash(0xff3030, 0.45, 0.5, 'punched'); juice.shake(0.6, 'punched'); }
-    if (s > 3.2 && P.knockDown) P.knockDown(d, 2.4);
+    if (s > 3.2 && P.knockDown) { P.knockDown(d, 2.4); if (from) rival(this.net, from.id, 'kod'); }
     else { const l = Math.hypot(d.x, d.z) || 1; P.rig.position.x += d.x / l * 0.25; P.rig.position.z += d.z / l * 0.25; P.effect && P.effect('dizzy', 1.2); }
   }
 }

@@ -8,14 +8,14 @@
 //   aerial()       a TV aerial: mast, clamps, boom, dipole box, directors and reflector, the cable
 //   streak()       a rain streak that fades down a wall
 // and the house's insides (doors, stairs, fridge, the corner of the L sofa, the games console, the dining table's things).
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { sp, bev, moulding, turned, cushion, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE, PLAIN } from './surface.js';
 import { put, onWall, rodG, ring, shade, knob, framedFront, mould } from './gardenfit.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), X1 = V3(1, 0, 0);
 const lath = (pts, seg = 16) => turned(pts, seg);
 const rotX = (g) => g.rotateX(Math.PI / 2), rotZ = (g) => g.rotateZ(Math.PI / 2);
-let _sd = 11; const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;
+let _sd = 11; onReseed(() => { _sd = 11; }); const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;
 export const reseed = (s) => { _sd = s; };
 
 // ---------------------------------------------------------------------------------------------------- windows

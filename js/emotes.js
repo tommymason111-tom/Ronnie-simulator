@@ -32,6 +32,7 @@ import * as DYLAN from './emotekit/dylan.js';      // (Dylan's)
 import * as CONNOR from './emotekit/connor.js';      // (Connor's emotes)
 import * as NOAH from './emotekit/noah.js';      // (Noah's emotes)
 import * as ALFIE from './emotekit/alfie.js';      // (Alfie's emotes)
+import * as JOE from './emotekit/joe.js';      // (Joe's emotes)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -51,14 +52,17 @@ export const CHAR_EMOTES = {
   dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
   ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8, cam: 1.45 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8, cam: 1.45 }],
   oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
-  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'conversion', name: 'CONVERSION KICK', icon: '\uE08F', dur: 4.6 }, { id: 'scrum', name: 'SCRUM DOWN', icon: '\uE010', dur: 4.4 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
+  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'onebite', name: 'ONE BITE', icon: '\uE000', dur: 8.8 }, { id: 'reddevil', name: 'RED DEVIL', icon: '\uE062', dur: 7.2 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
   harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
   alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.95 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
   connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.0 , cam: 1.4 }],
-  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.0 }, { id: 'nap', name: 'FOOD COMA', icon: '\uE09D', dur: 5.2 }],
+  joe: [{ id: 'worm', name: 'THE WORM', icon: '\uE07A', dur: 10.6, cam: 1.2 }, { id: 'reds', name: 'UP THE REDS', icon: '\uE08E', dur: 5.0, cam: 1.25 }, { id: 'scout', name: 'SCOUT\'S HONOUR', icon: '\uE093', dur: 7.2 }, { id: 'aisle4', name: 'CLEAN UP, AISLE 4', icon: '\uE00C', dur: 8.8, cam: 1.15 }],
+  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.5 }, { id: 'stutter', name: 'STUTTERING ATTACK', icon: '\uE078', dur: 9.7 }],
 };
 const ALL = [...EMOTES, ...Object.values(CHAR_EMOTES).flat(), { id: 'ballthrow', name: 'THE FINAL BALL', icon: '\uE059', dur: 2.2 }];   // (the last one is Tommy's attack, not on the wheel)
-export const emoteInfo = (id) => ALL.find(e => e.id === id);
+export const emoteInfo = (id) => ALL.find(e => e.id === id) || IDLE.get(id);
+// (the lobby's idles, js/idles.js: played like an emote, on nobody's wheel; a match never loads them)
+const IDLE = new Map(); export const addIdles = (l) => { for (const e of l) IDLE.set(e.id, e); }, isIdle = (id) => IDLE.has(id);
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -84,7 +88,7 @@ const CURLS = HAND_SHAPES;
 function skinColour(rag) {
   if (rag._skinCol) return rag._skinCol; let col = new THREE.Color(0xe2b08c);
   try { const mesh = rag.mesh, img = mesh.material.map && (mesh.material.map.userData.thumb || mesh.material.map.image), uv = mesh.geometry.attributes.uv, si = mesh.geometry.attributes.skinIndex;
-    if (img && uv && si && rag.handBone) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 128, 128); const d = g.getImageData(0, 0, 128, 128).data;
+    if (img && uv && si && rag.handBone) { const d = img.__px || (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 128, 128); return g.getImageData(0, 0, 128, 128).data; })();
       const hb = new Set(Object.values(rag.handBone)), S = [];
       for (let i = 0; i < uv.count && S.length < 400; i += 3) { if (!hb.has(rag.coarseOf ? rag.coarseOf(si.getX(i)) : si.getX(i))) continue; const px = Math.min(127, Math.max(0, Math.floor(uv.getX(i) * 128))), py = Math.min(127, Math.max(0, Math.floor(uv.getY(i) * 128))), k = (py * 128 + px) * 4; S.push([d[k], d[k + 1], d[k + 2]]); }
       // (the skin, not the sleeve round his wrist: reddish, not grey, black or a jacket's orange; the middle of those by brightness.
@@ -99,7 +103,7 @@ function skinColour(rag) {
 // Runs on a character after its normal (idle / walk) pose has been set and before the ragdoll animates.
 // Arm/leg aims are directions in the character's own frame: +x to their left, +y up, +z the way they face.
 // an emote's sound that is another emote's recording (the same crowd roar), by its `<emote>_<sound>`
-const EM_SHARED = { year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh', bellybounce_thud: 'em_tryline_thud', scrum_thud: 'em_tryline_thud' };
+const EM_SHARED = { worm_thud: 'em_tryline_thud', worm_body_fall: 'em_tryline_thud', worm_whoosh: 'em_backflip_whoosh', reds_whoosh: 'em_backflip_whoosh', reds_cheer: 'em_hala_cheer', year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh', bellybounce_thud: 'em_tryline_thud', onebite_boing: 'em_bellybounce_boing', onebite_chomp: 'em_kebab_chomp', onebite_gulp: 'em_guinness_gulp', onebite_burp: 'em_guinness_burp', onebite_stamp: 'stamp', reddevil_whoosh: 'em_backflip_whoosh', reddevil_thud: 'em_tryline_thud', reddevil_cheer: 'em_tryline_cheer' };
 // EVERYTHING AN EMOTE NEEDS IS MADE BEFOREHAND, a little at a time (warmEmotes, every frame from main.js): each body's
 // pair of jointed hands, and the props of every emote it can do (its character's own and the default ones), so twenty
 // people starting emotes at the same moment build nothing (a 20-player room's phone stopped for a third of a frame
@@ -111,10 +115,12 @@ export const emoteStats = { built: 0, spare: 0, hands: 0, warmMs: 0, ready: fals
 const warmQ = new Set();
 function dropProp(p) { p.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.isSprite) o.geometry.dispose(); }); }      // (a sprite's shape is every sprite's: three.js shares it)
 // a read-only look-alike of an object (and of everything reached through it): reads go to the real one, changes go nowhere
-const _ro = new WeakMap(), _isRo = new WeakSet();
+// (the body's own points are handed over as they are: nothing writes to those, and an emote that reads its way round a whole skin (Noah's belly, the print
+// on Lewis's bib) took ten times as long through a look-alike: 300 ms in one piece)
+const _ro = new WeakMap(), _isRo = new WeakSet(), RAW = new WeakSet(), rawBody = (r) => { for (const g of [r.mesh.geometry, r.qlod && r.qlod.base]) if (g) for (const k in g.attributes) RAW.add(g.attributes[k]); if (r.mesh.geometry.index) RAW.add(r.mesh.geometry.index); };
 function readOnly(o) {
   if (o === null || (typeof o !== 'object' && typeof o !== 'function') || _isRo.has(o)) return o;
-  if (typeof o === 'function' || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
+  if (typeof o === 'function' || RAW.has(o) || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
   let p = _ro.get(o); if (p) return p;
   p = new Proxy(o, { get: (t, k) => { const v = Reflect.get(t, k); const d = Object.getOwnPropertyDescriptor(t, k); return d && !d.configurable && !d.writable ? v : readOnly(v); },
     set: () => true, deleteProperty: () => true, defineProperty: () => true });
@@ -124,7 +130,7 @@ const NOOP = () => {};
 // one emote played through on a stand-in, a quarter second at a time: yields after each moment
 function* harvest(ep, id) {
   const e = emoteInfo(id); if (!e || typeof ep[id] !== 'function') return;
-  const sp = ep.spare || (ep.spare = new Map()), scene = new THREE.Group();
+  const sp = ep.spare || (ep.spare = new Map()), scene = new THREE.Group(); rawBody(ep.c.rag);
   const d = Object.create(EmotePlayer.prototype);
   Object.assign(d, { warm: true, c: readOnly(ep.c), scene, props: {}, marks: new Proxy({}, { get: () => true, set: () => true }), id, dur: e.dur, t: 0, w: 1, lastBeat: -1, holding: null, glasses: null, undo: null,
     onWord: null, onSong: null, onLyric: NOOP, at: NOOP, say: NOOP, onStop: NOOP, inHand: NOOP, placeInHand: NOOP, holdGlass: NOOP, stop: NOOP, hide: NOOP, clearProps: NOOP, unstretch: NOOP });
@@ -138,7 +144,7 @@ export function warmEmotes(ms = 1) {
   if (kitBusy()) { warmKit(ms); emoteStats.warmMs += performance.now() - t0; return true; }      // (an emote's clothes being made: js/emotekit/common.js)
   if (!warmQ.size) return !(emoteStats.ready = true);
   for (const ep of warmQ) {
-    const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) continue;
+    const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose || ep.never) continue;      // (never: a body that doesn't emote, Search & Destroy's bots: snd.js makePuppet)
     if (r.handPose && !ep.anat) { ep.anat = anatomy(r); if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }      // (his hands measured once: js/anatomy.js)
     const list = ep.char ? (CHAR_EMOTES[ep.char] || []).concat(EMOTES) : []; ep.warmed = ep.warmed || new Set();      // (a body that plays one thing (Tommy's ball throw): its hands only)
     for (const em of list) { if (ep.id === em.id || ep.warmed.has(em.id)) continue;
@@ -149,12 +155,17 @@ export function warmEmotes(ms = 1) {
   }
   emoteStats.warmMs += performance.now() - t0; emoteStats.ready = true; return false;
 }
+// just the one emote for just this body, a moment a turn, for whoever's asking (5-a-side: js/fives/view.js, while the match is on): its clothes, then its props
+export function* warmOne(ep, id) {
+  const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) return; if (r.handPose && !ep.anat) { ep.anat = anatomy(r); yield; } ep.warmed = ep.warmed || new Set(); if (ep.warmed.has(id)) return;
+  for (const g = harvest(ep, id); ;) { while (kitBusy()) { warmKit(2); yield; } if (g.next().done) break; yield; } ep.warmed.add(id);
+}
 export class EmotePlayer {
   constructor(c, scene, onWord, onSong, onLyric) {
     warmQ.add(this); this.c = c; this.scene = scene; this.onWord = onWord; this.onSong = onSong; this.onLyric = onLyric; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
   }
   get active() { return !!this.id; }
-  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = this.lastId = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
+  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = this.lastId = id; if (!IDLE.has(id)) loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
   stop() { this.id = null; this.glasses = this.post = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { const r = this.c.rag; if (r.handsPre === this._pre) r.handsPre = null; if (r.handPose) for (const k in r.handPose) releaseHand(r, k); }
@@ -164,7 +175,7 @@ export class EmotePlayer {
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
   // once per emote: fire a word / sound at a moment
   at(t, when, key, fn) { if (t >= when && !this.marks[key]) { this.marks[key] = true; fn(); } }
-  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && (EM_SHARED[this.id + '_' + snd] || `em_${this.id}_${snd}`)); }      // (the 4th: this emote's own recording of that sound, audio.js)
+  say(txt, where, snd) { if (IDLE.has(this.id)) return; this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && (EM_SHARED[this.id + '_' + snd] || `em_${this.id}_${snd}`)); }      // (the 4th: this emote's own recording of that sound, audio.js)
   // a point in the character's own frame (x to their left, y up from the floor, z ahead), in the world
   L(x, y, z, out = new THREE.Vector3()) { const r = this.c.rag, k = r.height / 1.68, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.root.x + (x * c + z * s) * k, y * k, r.root.z + (-x * s + z * c) * k); }
   get kH() { return this.c.rag.height / 1.68; }
@@ -216,9 +227,9 @@ export class EmotePlayer {
     for (const k in r.pose) base[k] = r.pose[k].clone();
     const bob0 = r.bob || 0;
     this.glasses = null; this.post = null;      // (post: this frame's after-the-body-moves jobs, e.g. a prop held in the jointed hand: emotekit/kitb.js late())
-    const out = this[this.id](t, vr) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
+    const own = IDLE.get(this.id), out = (own ? own.f(this, t) : this[this.id](t, vr)) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
     for (const k in r.pose) { if (vr && !out.full && /Arm/.test(k)) { r.pose[k].copy(base[k]); continue; } r.pose[k].copy(base[k].slerp(r.pose[k], w)); }
-    if (out.spin) { _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
+    if (out.spin) { r.spun = out.spin * w; r.spunF = r.frameNo; _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
     if (out.flip) { _q.setFromAxisAngle(X, out.flip * (out.flipNoBlend ? 1 : w)); for (const k in r.pose) r.pose[k].premultiply(_q); }      // ...or over (round the hips)
     r.bob = bob0 + (out.bob || 0) * w;
     // stretched tall (and thin), from the floor up
@@ -442,8 +453,9 @@ export class EmotePlayer {
   security(t) { return OLIVER.security(this, t); }
   // ---- OLIVER: the unboxing video: the parcel, the tape, the flaps, the FAKE shock face... it's a spatula (js/emotekit/oliver.js)
   unbox(t) { return OLIVER.unbox(this, t); }
-  // ---- NOAH: SCRUM DOWN, TRY TIME, BELLY BOUNCE, CONVERSION KICK (emotekit/noah.js)
-  scrum(t) { return NOAH.scrum(this, t); }
+  // ---- NOAH: BELLY BOUNCE, ONE BITE, RED DEVIL, TRY TIME (emotekit/noah.js)
+  onebite(t) { return NOAH.onebite(this, t); }
+  reddevil(t) { return NOAH.reddevil(this, t); }
   tryline(t) { return NOAH.tryline(this, t); }
   // ---- ALFIE: SPECIAL STUFF, TOP BINS, HERE WE GO, THE BACK PIECE (emotekit/alfie.js)
   signing(t) { return ALFIE.signing(this, t); }
@@ -453,7 +465,7 @@ export class EmotePlayer {
   // ---- RONNIE: the fridge raid: the fridge, the light, everything out of it and into him (js/emotekit/ronnie.js)
   fridge(t) { return RONNIE.fridge(this, t); }
   // ---- RONNIE: the food coma: big stretch and yawn, a pat of the belly, flat out, snoring (js/emotekit/ronnie.js)
-  nap(t) { return RONNIE.nap(this, t); }
+  stutter(t) { return RONNIE.stutter(this, t); }
 
   topbins(t) { return ALFIE.topbins(this, t); }
   // ---- CONNOR: an Irish jig: arms dead straight down, feet flying
@@ -490,15 +502,14 @@ export class EmotePlayer {
     const r = this.c.rag, P = r.pose, nod = Math.sin(t * 4.2) * 0.22 * ramp(t, 0.4, 0.8);
     r.aim('uLegL', 0.02, -1, 0); r.aim('lLegL', 0.015, -1, 0); r.aim('uLegR', -0.02, -1, 0); r.aim('lLegR', -0.015, -1, 0);
     this.standArms('L', 1, [0.12, -1, 0.32], [-0.45, -0.8, 0.35]); this.standArms('R', -1, [0.12, -1, 0.3], [-0.5, -0.8, 0.38]);
-    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1);
+    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1); OLIVER.folded(this, ramp(t, 0.05, 0.45));      // (one hand over the other)
     this.at(t, 0.5, 'a', () => this.say('MY HONEST REACTION'));
-    return { hand: { L: 'open', R: 'open' } };
+    return { hand: { L: 'open', R: 'open' }, ...OLIVER.foldTurn(t) };
   }
   // ---- OLIVER: going live: his phone up at arm's length, selfies, the hearts coming up (js/emotekit/oliver.js)
   live(t) { return OLIVER.live(this, t); }
 
   bellybounce(t) { return NOAH.bellybounce(this, t); }
-  conversion(t) { return NOAH.conversion(this, t); }
 
   // ---- HARRY: ON A DATE. His date is his little girl, dressed up: she peeks out from behind his legs, runs round to his
   // side and takes his hand, and they go for a slow stroll side by side, in step, out and back (js/emotekit/harry.js)
@@ -529,6 +540,11 @@ export class EmotePlayer {
   }
 
   sugar(t) { return ALFIE.sugar(this, t); }
+  // ---- JOE: THE WORM, UP THE REDS, SCOUT'S HONOUR, CLEAN UP ON AISLE 4 (emotekit/joe.js)
+  worm(t) { return JOE.worm(this, t); }
+  reds(t) { return JOE.reds(this, t); }
+  scout(t) { return JOE.scout(this, t); }
+  aisle4(t) { return JOE.aisle4(this, t); }
   // ---- CONNOR: scarf up over his head, You'll Never Walk Alone
   ynwa(t) { return CONNOR.ynwa(this, t); }
   // ---- CONNOR: his round: a pint in each hand, cheers

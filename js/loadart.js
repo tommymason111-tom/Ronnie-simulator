@@ -23,10 +23,9 @@
   const L = (pts, col, lw = 1) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); };
   const T = (s, x, y, font, fill, o = {}) => { g.font = font; g.textAlign = o.align || 'center'; g.textBaseline = 'middle'; if (o.stroke) { g.lineWidth = o.stroke; g.strokeStyle = INK; g.lineJoin = 'round'; g.strokeText(s, x, y); } g.fillStyle = fill; g.fillText(s, x, y); };
 
-  // ---- the time of day and weather you picked (WEATHER & TIME, kept on this device; ?wx= / ?tod= for tests)
+  // ---- the time of day (the morning, as every game starts; ?wx= / ?tod= for tests)
   function readSky() {
     let w = 'clear', tm = 'cycle', tod = 0.36;
-    try { const sv = JSON.parse(localStorage.getItem('rs_wx') || '{}'); if (sv.t) tm = sv.t; } catch (e) {}
     try { const q = new URLSearchParams(location.search); if (q.get('tm')) tm = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { tm = 'fixed'; tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
     const TIMES = { dawn: 0.243, morning: 0.36, noon: 0.5, afternoon: 0.63, dusk: 0.757, night: 0.88, midnight: 0 }; if (TIMES[tm] != null) tod = TIMES[tm];
     const sun = -Math.cos(tod * Math.PI * 2);
@@ -66,7 +65,7 @@
       C(x - 4, 210 - hop, 3, '#fff', 1); C(x + 4, 210 - hop, 3, '#fff', 1); C(x - 3.5 + Math.sin(t * 3), 210 - hop, 1.3, INK, 0); C(x + 4.5 + Math.sin(t * 3), 210 - hop, 1.3, INK, 0);
       const cx = 70 + Math.sin(t * 0.8 - 0.6) * 40 + Math.sin(t * 2.3) * 14, cy = 200 + Math.cos(t * 1.7) * 10; g.lineWidth = 2; g.strokeStyle = '#ff3b3b'; g.beginPath(); g.arc(cx, cy, 11, 0, 7); g.moveTo(cx - 16, cy); g.lineTo(cx - 5, cy); g.moveTo(cx + 5, cy); g.lineTo(cx + 16, cy); g.moveTo(cx, cy - 16); g.lineTo(cx, cy - 5); g.moveTo(cx, cy + 5); g.lineTo(cx, cy + 16); g.stroke();
       g.save(); g.translate(330, 214); g.rotate(-0.35 + Math.sin(t * 2) * 0.05); RR(-22, -6, 36, 10, 3, '#3fa34d', 2); R(14, -4, 6, 6, '#ff7a00', 1.5); RR(-14, 2, 8, 14, 2, '#2f7d3a', 2); g.restore();
-    } else if (m === 'boss') {      // a GIANT one of the lads peering over the roofs, red eyes, stomping
+    } else if (/^boss/.test(m)) {      // a GIANT one of the lads peering over the roofs, red eyes, stomping
       const bob = Math.abs(Math.sin(t * 1.6)) * 6, x = 318, y = 66 + bob; C(x, y, 40, '#f0c39c', 2.5); RR(x - 50, y + 30, 100, 70, 20, '#c62828', 2.5);
       for (const ex of [-14, 12]) { C(x + ex, y - 6, 7, '#fff', 1.5); C(x + ex - 2, y - 5, 3.5, '#e00', 0); }
       L([x - 22, y - 16, x - 6, y - 12], INK, 3); L([x + 4, y - 12, x + 20, y - 17], INK, 3); P([x - 14, y + 12, x + 12, y + 12, x - 1, y + 22], '#7a1010', 2);
@@ -109,7 +108,7 @@
     try {
       g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(bg, 0, 0); g.save(); g.setTransform(k, 0, 0, k, 0, S.up * k); g.lineJoin = 'round';
       g.beginPath(); if (S.vr && g.roundRect) g.roundRect(0, -S.up, W, H + S.up, 14); else g.rect(0, -S.up, W, H + S.up); g.clip(); life(S, t);
-      if (S.mode === 'boss' && Math.sin(t * 3.2) > 0.97) g.translate(Math.sin(t * 90) * 1.5, 0);      // (his stomp shakes it)
+      if (/^boss/.test(S.mode) && Math.sin(t * 3.2) > 0.97) g.translate(Math.sin(t * 90) * 1.5, 0);      // (his stomp shakes it)
       g.save(); window.__howto.zoomTo(g, S.place); overlay(S, t, p); g.restore(); g.save(); g.scale(W / 360, H / 240); modeFx(S, t, S.mode); g.restore(); g.save(); g.translate(0, -S.up); g.scale(1, (H + S.up) / H); weather(S, t); g.restore(); g.restore();
     } catch (e) { console.warn('loadart', e); S = null; }
   }
@@ -459,7 +458,7 @@
   addEventListener('inkfolk', () => { if (A && A.missing && S && !(A.I && A.I.pending())) { clearTimeout(A.again); A.again = setTimeout(() => { const ls = $('loadscreen'); if (A && A.missing && S && ls && ls.classList.contains('on')) try { actors(); } catch (e) {} }, 40); } });      // (someone's sprite sheet arrived: draw them in)
 
   function start(canvas, place, mode) {
-    EPOCH = null; BUILD++; document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; });      // (another place: whoever was here goes at once, never kept on while the new ones get ready)
+    EPOCH = null; BUILD++; document.querySelectorAll('#loadscreen .lsact' + (window.LoadInk && !(window.ronnieHero && window.ronnieHero.inVR) ? ':not(.lsink)' : '')).forEach((l) => { drop(l); l.textContent = ''; });      // (another place: whoever was here goes at once, never kept on while the new ones get ready. Not the drawn places': js/loadink.js looks after its own, and a page that started again behind this screen has its picture up already: emptied here, it was gone for good)
     // (the four drawn places, on the page: js/loadink.js. This file does the headset's panel, the bedroom and the test grid)
     if (window.LoadInk && !(window.ronnieHero && window.ronnieHero.inVR)) { if (raf) cancelAnimationFrame(raf); raf = 0; S = A = null; if (document.timeline) EPOCH = document.timeline.currentTime; if (window.LoadInk.start(place)) return; window.LoadInk.stop(); EPOCH = null; }
     cv = canvas; if (!cv || !window.__howto) return; S = { place: WINS[place] || place === 'grid' ? place : 'pub', mode, sky: readSky(), order: [], vr: !!(window.ronnieHero && window.ronnieHero.inVR) };

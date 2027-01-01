@@ -16,8 +16,9 @@
 //     height of the pack up the patch (the label exactly where it is on the pack).
 // Every patch sits on a 16-pixel grid with an 8-pixel margin of its own edge colour round it, so even far off (the
 // picture's smaller copies) no product picks up its neighbour's colours (and the shader clamps inside its patch).
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { FONT } from '../textures.js';
+import { shared } from '../memory.js';
 
 export const BRAND = 'LIDL';       // the shop's name (signs, logo, tickets, posters, cartons)
 export const PLUS = BRAND + ' PLUS';  // its app (the yellow price on a ticket)
@@ -275,7 +276,7 @@ const ell = (g, c, x, y, rx, ry, a = 0) => { g.fillStyle = c; g.beginPath(); g.e
 const shade = (hex, k) => { const c = new THREE.Color(hex); if (k < 0) c.multiplyScalar(1 + k); else c.lerp(new THREE.Color(1, 1, 1), k); return '#' + c.getHexString(); };
 const lum = (hex) => { const c = new THREE.Color(hex); return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; };
 const ink = (bg) => lum(bg) > 0.6 ? '#1a1a1a' : '#ffffff';
-let _s = 1; const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
+let _s = 1; onReseed(() => { _s = 1; }); const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
 function barcode(g, x, y, w, h) {
   g.fillStyle = '#fff'; g.fillRect(x - 1.5, y - 1.5, w + 3, h + 5);
   g.fillStyle = '#111'; for (let p = x; p < x + w - 1;) { const bw = rnd() < 0.6 ? 0.7 : 1.4; g.fillRect(p, y, bw, h); p += bw + (rnd() < 0.5 ? 0.7 : 1.4); }
@@ -591,7 +592,7 @@ export const FAM_UP = { tray: true };      // (shapes built with their picture o
 let ATLAS = null;
 // paint every design (and its ticket, and the trays) onto one canvas; returns { tex, cell(key), ticket(key), tray(i) }
 export function productAtlas() {
-  if (ATLAS) return ATLAS;
+  if (ATLAS) return ATLAS;      // (kept: shared(), till forgetAtlas)
   _s = 4242;
   const items = [];
   for (const d of DESIGNS) { if (d.nrg !== undefined) continue; const [W, H, fw] = patchSize(d); items.push({ id: d.key, W, H, fw, paint: (g) => paintOf(d)(g, d, W, H, fw) }); }
@@ -616,8 +617,8 @@ export function productAtlas() {
   }
   tmp.width = tmp.height = 1;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.flipY = true;
-  tex.name = 'products';
+  tex.name = 'products'; shared(tex);      // (one for every game in the shop: memory.js leaves it be until forgetAtlas)
   ATLAS = { tex, cells, size: [PW, PH], cell: (k) => cells.get(k), ticket: (k) => cells.get('ticket:' + k), tray: (i) => cells.get('tray:' + i) };
   return ATLAS;
 }
-export function forgetAtlas() { ATLAS = null; }      // (a new level builds its own: the old one's texture went with the old level)
+export function forgetAtlas() { const t = ATLAS && ATLAS.tex; ATLAS = null; return t; }      // (somewhere with no shelves next: 43MB on the graphics chip for nothing. The next shop draws its own: stock.js forgetProducts)

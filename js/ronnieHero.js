@@ -14,7 +14,11 @@
 // tongue, so when he opens you see inside rather than through his head.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Item } from './foods.js';
+import { itemSoon } from './foods.js';
+import { breath, goFirst, isIn, turns } from './breath.js';
+import { settled } from './drawturns.js';
+import { onChip, offPage } from './roomlight.js';
+import { foodStand, specOf, ready } from './newitems.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { DomPanel } from './vrdom.js';
@@ -23,7 +27,7 @@ import { vrOn } from './config.js';
 const LIP_Y = 0.4595, MOUTH_HW = 0.066, PIVOT = new THREE.Vector3(0, 0.50, 0.09);
 const lipY = (x) => LIP_Y - 0.003 * Math.min(1, (x / MOUTH_HW) ** 2);
 const MOUTH = new THREE.Vector3(0, LIP_Y - 0.004, 0.355);      // just in front of the lips
-const FOOD_SCALE = 2.0, TRAY_SCALE = 1.55;                                       // food is real size; his head is ~2.4x life size
+const FOOD_SCALE = 2.0;                                      // food is real size; his head is ~2.4x life size
 const FOODS = ['burger', 'pizza', 'doughnut', 'hotdog', 'chicken', 'kebab', 'cookie', 'icecream', 'fries', 'sausageroll', 'taco', 'can'];
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -59,13 +63,20 @@ const ANGRY_GLSL = `{
 let HOOKS = null;
 { const P = THREE.EventDispatcher.prototype, add = P.addEventListener;
   P.addEventListener = function (type, fn) { if (HOOKS && type === 'dispose') HOOKS.push([this, fn]); return add.call(this, type, fn); }; }
-export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx, onDead } = {}) {
+// layout (the new title, lobbyui.js): a function giving { mid: where his face sits down the box (0 top, 1 bottom), wide: how much of
+// his world the box shows across, ry: how far up and down the food goes } so he's smaller, in the middle, with six bits of food in a ring
+export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx, onDead, layout } = {}) {
   const W = () => holder.clientWidth || 300, H = () => holder.clientHeight || 300;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }), hooks = [];
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(W(), H(), false);
   renderer.xr.enabled = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  // (left: nobody wants him any more, a game's begun. onShow: waits while he isn't being drawn, the title's behind another screen say (idle: five seconds of that will do); false once he's
+  // stopped. noted: whatever has his renderer look at the food, with what it hooks on noted: HOOKS)
+  let running = true, stopped = false, showing = false, idle = false, restT = 0, waiting = []; const left = () => stopped || !!(document.getElementById('start') || holder).classList.contains('gone');
+  const wake = () => { const w = waiting; waiting = []; for (const f of w) f(); }, onShow = async (rest = false) => { while (!stopped && !((showing || here) && (running || rest && idle))) await new Promise(r => waiting.push(r)); return !stopped; };
+  const noted = (f) => { HOOKS = hooks; try { return f(); } finally { HOOKS = null; } };
   const canvas = renderer.domElement; canvas.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;cursor:grab';
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xfff4e8, 0x6a7aa8, 1.9));
@@ -75,13 +86,19 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   const world = new THREE.Group(); scene.add(world);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
   camera.position.set(0, 0.6, 2.05); camera.lookAt(0, 0.56, 0);
+  // the new title's framing: the lens is set so `wide` of his world fills the box across, and the picture's slid so his face is at `mid`
+  const EYE_Y = 0.56, DIST = 2.05, RING = [[-0.8, 1], [0.8, 0.94], [-0.84, -0.8], [0.84, -0.76], [-0.9, 0.06], [0.9, 0.1]]; let L = null, diving = null, reframe = false;
+  // (only while he's showing: a hidden box has no size, and he'd be framed for a square)
+  const shown = () => holder.clientWidth > 0 && holder.clientHeight > 0;
+  function frameUp() { if (!shown()) { reframe = true; if (L) return; } else reframe = false; L = layout(); const w = W(), h = H(); L.off = (0.5 - L.mid) * h; L.tray = 1.5 * Math.min(L.wide, 1.3);
+    camera.aspect = w / h; camera.fov = 2 * Math.atan(L.wide / 2 * h / w / DIST) * 180 / Math.PI; camera.near = 0.02; camera.position.set(0, 0.6, DIST); camera.lookAt(0, EYE_Y, 0); camera.setViewOffset(w, h, 0, L.off, w, h);
+    SPOTS.forEach((p, i) => { const r = RING[i % 6]; p.set(r[0] * 0.334 * Math.min(L.wide, L.spread || 1.75), EYE_Y + r[1] * L.ry, 0.24); }); fadeU.value.set(0.07, 0.25); }
 
-  const gltf = await new GLTFLoader().loadAsync('./assets/ronnie_head.glb');
-  let src = null; gltf.scene.traverse(o => { if (!src && o.isMesh) src = o; });
-  src.updateWorldMatrix(true, false);
-  const old = src.material;
-  const geo = cleanNeck(healSeam(cutLips(src.geometry.clone().applyMatrix4(src.matrixWorld))), old.map);
-  const mat = new THREE.MeshStandardMaterial({ map: old.map, normalMap: old.normalMap || null, roughness: 0.75, metalness: 0 });
+  // ---- his looks: skin, the inside of his mouth, his tongue ----
+  // (blank: one dot, read by the chip the way the picture it stands in for will be: some build that into the shader too)
+  const blank = (sharp, colour = true) => { const t = new THREE.DataTexture(new Uint8Array([200, 190, 255, 255]), 1, 1); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = sharp; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  const tongueMat = new THREE.MeshStandardMaterial({ color: 0xb8434f, roughness: 0.5 });
+  const mat = new THREE.MeshStandardMaterial({ map: blank(1), normalMap: blank(1, false), roughness: 0.75, metalness: 0 });
   // only his body fades out, right at the bottom of the shirt (the food never fades)
   mat.transparent = true;
   const fadeU = { value: new THREE.Vector2(-1, -0.9) };
@@ -94,8 +111,34 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     sh.uniforms.uFade = fadeU;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nvarying vec4 vClean;\nuniform vec2 uFade;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vClean.a));').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = opacity;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vClean.rgb * (1.0 + 0.07 * (fract(sin(dot(floor(vMapUv * 1024.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5)), vClean.a);\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
   };
+  const dark = new THREE.MeshBasicMaterial({ color: 0x2a0606, side: THREE.BackSide });
+  let fi = Math.floor(Math.random() * FOODS.length);
+  let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : FOODS[fi++ % FOODS.length]);      // (now and then a bad one: he spits it out)
+  // (what's round him to begin with. here: its models are all in already, back from a game: it's made alongside him, so he comes with it)
+  const first = Array.from({ length: layout ? 6 : 3 }, nextType), here = first.every(t => { const q = specOf(t); return q && ready(q.model); }), food = foodStand(blank(8), blank(4)); let foodIn = null;
+  // HIS SHADERS, WHILE HIS HEAD'S ON ITS WAY: they were most of the wait for his first picture (over half a second of the page standing still, on a slow machine many), and
+  // they go by what kind of thing's drawn, not by its points. So two triangles of each kind, him first and then the food, are drawn into one dot nobody sees
+  let lost = false, healing = false, deadT = 0, still = false;      // (still: he holds still, the page doesn't, while the chip's making the food's first shader ready: a frame drawn meanwhile would wait for it)
+  const oneDot = () => { const k = 1 / renderer.getPixelRatio(); renderer.setScissor(0, 0, k, k); renderer.setScissorTest(true); try { noted(() => renderer.render(scene, camera)); } finally { renderer.setScissorTest(false); } };
+  const standIns = async (mats, rt = null) => { const G = new THREE.Group(), F = (a, n) => new THREE.Float32BufferAttribute(a, n), six = (v) => [].concat(...Array(6).fill(v));
+    for (const m of mats) { const g = new THREE.BufferGeometry(), own = m === mat; g.setAttribute('position', F([-9, -9, 0, 9, -9, 0, 0, 9, 0, 9, -9, 0, -9, -9, 0, 0, 9, 0], 3)); g.setAttribute('normal', F(six([0, 0, 1]), 3)); g.setAttribute('uv', F(six([0.5, 0.5]), 2));
+      if (m === food) { g.setAttribute('color', F(six([1, 1, 1]), 3)); g.setAttribute('surf', F(six([0.4, 0.4]), 2)); } if (own) { g.setAttribute('aClean', F(six([1, 1, 1, 0]), 4)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(six([0, 1, 0, 0]), 4)); g.setAttribute('skinWeight', F(six([1, 0, 0, 0]), 4)); } else g.setIndex([0, 1, 2, 3, 4, 5]);
+      const o = own ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m); if (own) { const A = new THREE.Bone(), B = new THREE.Bone(); A.add(B); o.add(A); o.bind(new THREE.Skeleton([A, B])); } o.frustumCulled = false; G.add(o); }
+    await onChip(renderer, G, camera, left, scene, noted); await dotOf(G, rt); for (const o of G.children) { o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); } };
+  // (one thing alone drawn into one dot, and the chip let finish. rt: into that, and he holds still meanwhile; else his own canvas, before it's on the page)
+  const dotOf = async (G, rt) => { if (left() || lost) return; world.visible = false; scene.add(G); if (rt) { still = true; renderer.setRenderTarget(rt); }
+    try { oneDot(); } finally { if (rt) renderer.setRenderTarget(null); scene.remove(G); world.visible = true; } try { await settled(renderer, 4000); } finally { still = false; } };
+  let off = null; const offCanvas = () => off || (off = offPage());
+  const oops = (e) => console.warn('his shaders', e); let line = standIns([mat, dark, tongueMat]).catch(oops); if (here && food) line = foodIn = line.then(() => standIns([food])).catch(oops); const early = line;      // (line: one after another)
 
-  if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+  const file = await new THREE.FileLoader().setResponseType('arraybuffer').loadAsync('./assets/ronnie_head.glb').finally(() => isIn('the title')), none = () => {}, over = left() ? none : goFirst('ronnie'), fed = left() ? none : goFirst('his food', 6000);      // (a game's begun meanwhile: it waits for nobody)
+  const gltf = await new GLTFLoader().parseAsync(file, './assets/');
+  let src = null; gltf.scene.traverse(o => { if (!src && o.isMesh) src = o; });
+  src.updateWorldMatrix(true, false);
+  const old = src.material;
+  const skin = [old.map, old.normalMap].filter(Boolean), sent = (async () => { if (old.map) old.map.colorSpace = THREE.SRGBColorSpace; for (const t of skin) { await settled(renderer, 4000); if (left() || lost) return; noted(() => renderer.initTexture(t)); } })().catch(e => console.warn('his skin', e));      // (on its way to the chip while his neck's done)
+  await breath(); let geo = bare(src.geometry.clone()).applyMatrix4(src.matrixWorld); await breath(); geo = await cutLips(geo); await healSeam(geo); geo = await cleanNeck(geo, old.map); await breath();
+  mat.map = old.map; mat.normalMap = old.normalMap || null; if (!old.normalMap) mat.needsUpdate = true; if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
   // HIS GRAPHICS LOST AND BACK (an iPhone does this when the app's put away, or memory runs short). His face picture is
   // an ImageBitmap, and after a lost graphics context Safari can hand back an empty one: it went up blank and he
   // vanished, leaving only the inside of his mouth and the food (2.31.239). So: his picture is decoded afresh from the
@@ -105,6 +148,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   try { const ti = gltf.parser.associations.get(old.map); const tx = ti && gltf.parser.json.textures[ti.textures];
     const bv = tx && gltf.parser.json.images[tx.source].bufferView;
     if (bv !== undefined) skinJpeg = new Blob([await gltf.parser.getDependency('bufferView', bv)], { type: gltf.parser.json.images[tx.source].mimeType || 'image/jpeg' }); } catch (e) {}
+  gltf.parser = null;      // (the loader, with the whole file still in its hands, 3.3MB: nothing's asked of it after this)
   const redecodeSkin = async () => { const t = mat.map; if (!skinJpeg || !t) return false;
     let im = null;
     try { im = typeof createImageBitmap !== 'undefined' ? await createImageBitmap(skinJpeg, { premultiplyAlpha: 'none' }) : null; } catch (e) { im = null; }
@@ -116,39 +160,35 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // ---- skeleton: head (root) + jaw hinged at the TMJ ----
   const rootBone = new THREE.Bone(), jaw = new THREE.Bone();
   jaw.position.copy(PIVOT); rootBone.add(jaw);
-  skinJaw(geo);
-  const head = new THREE.SkinnedMesh(geo, mat);
+  skinJaw(geo); await breath(); geo.computeBoundingSphere();
+  const head = new THREE.SkinnedMesh(geo, mat); head.boundingSphere = geo.boundingSphere.clone();      // (as he's made, the same: three.js asks for it bone by bone and point by point, a tenth of a second and more, only to put him in order of distance)
   head.add(rootBone); head.bind(new THREE.Skeleton([rootBone, jaw]));
   head.frustumCulled = false;
   const bust = new THREE.Group(); bust.add(head); world.add(bust);
   geo.computeBoundingBox(); const BOTTOM_Y = geo.boundingBox.min.y;
 
   // ---- inside the mouth ----
-  const dark = new THREE.MeshBasicMaterial({ color: 0x2a0606, side: THREE.BackSide });
   const cavity = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), dark);
-  cavity.scale.set(0.085, 0.068, 0.09); cavity.position.set(0, LIP_Y - 0.014, 0.224); head.add(cavity);
-  // teeth: a row of individual teeth (gaps, rounded tips, a little shadow at the gum)
-  const tc = document.createElement('canvas'); tc.width = 256; tc.height = 32; const tg = tc.getContext('2d');
-  tg.fillStyle = '#3a1010'; tg.fillRect(0, 0, 256, 32);
-  const widths = [18, 20, 22, 26, 34, 34, 26, 22, 20, 18];   // canines/incisors wider in the middle
-  let tx = (256 - widths.reduce((a, b) => a + b, 0)) / 2;
-  for (const w of widths) { const gr = tg.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, '#a89880'); gr.addColorStop(0.3, '#ece3d2'); gr.addColorStop(1, '#d8ccb8'); tg.fillStyle = gr; tg.fillRect(tx + 1, 1, w - 2, 30); tx += w; }
-  const toothTex = new THREE.CanvasTexture(tc); toothTex.colorSpace = THREE.SRGBColorSpace;
-  const toothMat = new THREE.MeshStandardMaterial({ map: toothTex, roughness: 0.4, side: THREE.DoubleSide });
-  const lowTex = toothTex.clone(); lowTex.flipY = false; lowTex.needsUpdate = true;
-  const toothMatLow = new THREE.MeshStandardMaterial({ map: lowTex, roughness: 0.4, side: THREE.DoubleSide });
-  const teethArc = (y, h) => { const g = new THREE.CylinderGeometry(0.044, 0.044, h, 22, 1, true, -1.05, 2.1); g.translate(0, y, 0); return g; };
-  const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshStandardMaterial({ color: 0xb8434f, roughness: 0.5 }));
+  cavity.scale.set(0.085, 0.068, 0.09); cavity.position.set(0, LIP_Y - 0.014, 0.224); head.add(cavity); const CAVE = cavity.scale.clone(), cavePos = cavity.position.clone();
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), tongueMat);
   tongue.scale.set(0.034, 0.012, 0.04); tongue.position.set(0, LIP_Y - 0.022 - PIVOT.y, 0.276 - PIVOT.z); jaw.add(tongue);
 
   // ---- food: a few bits floating round him that you can drag to his mouth ----
   const SPOTS = [new THREE.Vector3(-0.31, 0.27, 0.32), new THREE.Vector3(0.31, 0.29, 0.32), new THREE.Vector3(0.34, 0.74, 0.2)];
-  let fi = Math.floor(Math.random() * FOODS.length);
-  let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : FOODS[fi++ % FOODS.length]);      // (now and then a bad one: he spits it out)
-  const makeFood = (type) => { const it = new Item(type); const o = it.obj;      // (no golden food: the owner took it out)
-    if (it.halo) o.remove(it.halo); for (const h of it.outline || []) h.visible = false; if (o.children[0]) o.children[0].scale.setScalar(1);   // (no in-game glow or extra size on the title screen)
-    o.scale.setScalar(TRAY_SCALE); o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; world.add(o); return o; };
-  const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
+  if (layout) for (let i = 0; i < 3; i++) SPOTS.push(new THREE.Vector3());
+  const box3 = new THREE.Box3(), size3 = new THREE.Vector3();      // (how big the food round him is drawn. On the new title a long bit (a hot dog) is drawn smaller, so it turns round without going off the side)
+  const TRAY = (o) => { if (!L) return 1.55; if (!o.userData.rad) { const k = o.scale.x, q = o.quaternion.clone(); o.scale.setScalar(1); o.quaternion.identity(); box3.setFromObject(o).getSize(size3); o.userData.rad = Math.max(0.02, Math.hypot(size3.x, size3.z) / 2, size3.y / 2); o.scale.setScalar(k); o.quaternion.copy(q); } return Math.min(L.tray, 0.118 * Math.min(L.wide, 1.3) / o.userData.rad); };
+  // A PIECE, WITHOUT STOPPING THE PAGE: its place on the tray is kept by an empty one while it's made (its model fetched, its shape worked out a bit at
+  // a time, its shader and picture on the chip), then it pops in. Six of them made at once was the most of a second, the first thing anybody saw
+  const makeFood = (type) => { const o = new THREE.Group(); Object.assign(o.userData, { type, wait: true, pop: 0 }); o.scale.setScalar(0.01); world.add(o); o.userData.made = serve(o).catch(e => { console.warn('the title\'s food', e); return false; }); return o; };
+  const foodReady = () => foodIn || !food ? foodIn : (foodIn = line = line.then(async () => { if (await onShow()) await standIns([food], offCanvas()); }).catch(oops));
+  async function serve(place) { const type = place.userData.type, shader = type === 'can' ? null : foodReady(), it = await itemSoon(type, 0, () => onShow(true)); if (!it) return false; await shader; const o = it.obj, m = o.children[0];      // (no golden food: the owner took it out)
+    if (m) m.scale.setScalar(1);      // (no in-game glow or extra size on the title screen)
+    await onChip(renderer, m && m.isLOD ? m.levels[0].object : o, camera, left, scene, noted); if (!await onShow()) return false; if (type === 'can') { o.position.set(0, EYE_Y, 0); o.scale.setScalar(1); await (line = line.then(() => dotOf(o, showing ? offCanvas() : null)).catch(oops)); }      // (the one that isn't food)
+    if (!await onShow()) return false; const i = tray.indexOf(place); if (i < 0) return false;
+    Object.assign(o.userData, { type, bites: type === 'can' ? 1 : 3, home: place.userData.home, pop: showing ? 0 : 1, wait: false }); o.position.copy(place.position); o.scale.setScalar(showing ? 0.01 : TRAY(o)); world.remove(place); world.add(o); tray[i] = o; return true; }
+  if (layout) frameUp();
+  const tray = SPOTS.map((p, i) => { const o = makeFood(first[i]); o.position.copy(p); o.userData.home = p; return o; }); Promise.all(tray.map(o => o.userData.made)).then(fed);
 
   // ---- animation state ----
   const knock = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, z: { x: 0, v: 0 } }; let asleep = false, sleepK = 0;
@@ -157,7 +197,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
 
   // eat: bring the food to his mouth, open, bite (a third disappears), chew, repeat, swallow
   function eat(o) {
-    if (eating) return;
+    if (eating || diving) return;
     eating = { o, phase: 'bring', t: 0, from: o.position.clone(), bites: o.userData.bites, chew: 0 };
     o.userData.home && (o.userData.homeless = true);
     if (o.userData.type === 'broccoli') {      // a vegetable: in, then straight back out with a disgusted face (no bite, no chomp)
@@ -172,7 +212,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     const EAT_ROT = new THREE.Euler(-0.55, 0.5, 0.15);
     if (e.phase === 'bring') {
       const u = smooth(0, 1, e.t / 0.3);
-      e.o.position.lerpVectors(e.from, bitePos, u); e.o.scale.setScalar(TRAY_SCALE + (FOOD_SCALE - TRAY_SCALE) * u);
+      e.o.position.lerpVectors(e.from, bitePos, u); e.o.scale.setScalar(TRAY(e.o) + (FOOD_SCALE - TRAY(e.o)) * u);
       e.o.quaternion.slerp(new THREE.Quaternion().setFromEuler(EAT_ROT), Math.min(1, dt * 8));
       jawTarget = 0.12 * u;
       if (u >= 1) { e.phase = e.o.userData.type === 'can' ? 'drink' : 'open'; e.t = 0; }
@@ -210,7 +250,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       jawTarget = 0; nod = 0.05 * Math.sin(Math.min(1, e.t / 0.4) * Math.PI);
       if (e.t > 0.32) {
         const o = e.o, home = o.userData.home;
-        if (home) { world.remove(o); const n = makeFood(nextType()); n.userData.home = home; n.position.copy(home); n.scale.setScalar(0.01); n.userData.pop = 0; tray[tray.indexOf(o)] = n; }
+        if (home) { world.remove(o); const n = makeFood(nextType()); n.userData.home = home; n.position.copy(home); tray[tray.indexOf(o)] = n; }
         else world.remove(o);
         eating = null; idleT = 0.7 + Math.random() * 0.8;
       }
@@ -224,17 +264,17 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   const toNdc = (e) => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
   let downAt = null, moved = 0;
   canvas.addEventListener('pointerdown', (e) => {
-    toNdc(e); downAt = { x: e.clientX, y: e.clientY }; moved = 0;
+    if (diving) return; toNdc(e); downAt = { x: e.clientX, y: e.clientY }; moved = 0;
     ray.setFromCamera(ndc, camera);
     // grab the nearest food under the finger (generous: within ~45px)
     let best = null, bd = 1e9; const r = canvas.getBoundingClientRect();
-    for (const o of tray) { if (!o.visible || (eating && eating.o === o)) continue; const p = o.position.clone().project(camera); const dx = (p.x - ndc.x) * r.width / 2, dy = (p.y - ndc.y) * r.height / 2, d = Math.hypot(dx, dy); if (d < 48 && d < bd) { bd = d; best = o; } }
+    for (const o of tray) { if (!o.visible || o.userData.wait || (eating && eating.o === o)) continue; const p = o.position.clone().project(camera); const dx = (p.x - ndc.x) * r.width / 2, dy = (p.y - ndc.y) * r.height / 2, d = Math.hypot(dx, dy); if (d < 48 && d < bd) { bd = d; best = o; } }
     if (best) { dragging = best; dragPts = []; onGrab && onGrab(); try { canvas.setPointerCapture(e.pointerId); } catch (er) {} canvas.style.cursor = 'grabbing'; e.preventDefault(); }
   });
   canvas.addEventListener('pointermove', (e) => {
     if (downAt) moved = Math.max(moved, Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y));
     toNdc(e);
-    lookX = ndc.x; lookY = ndc.y; lookT = t;
+    lookX = ndc.x; lookY = L ? ndc.y - (1 - 2 * L.mid) : ndc.y; lookT = t;      // (measured from his face, wherever it is in the box)
     if (!dragging) return;
     dragPts.push([performance.now(), e.clientX, e.clientY]); if (dragPts.length > 6) dragPts.shift();
     ray.setFromCamera(ndc, camera); if (ray.ray.intersectPlane(plane, hit)) dragging.position.lerp(hit, 0.7);
@@ -259,12 +299,10 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       if (b && a && !eating) { const m = mouthPx(), dt = Math.max(16, b[0] - a[0]) / 1000, vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt, sp = Math.hypot(vx, vy);
         if (sp > 450) { const tt = ((m.x - b[1]) * vx + (m.y - b[2]) * vy) / (sp * sp), px = b[1] + vx * tt, py = b[2] + vy * tt; if (tt > 0 && tt < 1.2 && Math.hypot(px - m.x, py - m.y) <= m.r * 1.3) eat(o); } }
     }
-    else if (downAt && moved < 10) { toNdc(e); knockFrom(ndc.x, ndc.y); talkT = 1.4; onTap && onTap(); }      // a tap on him
+    else if (downAt && moved < 10) { toNdc(e); const m = L ? mouthPx() : null; if (!m || Math.hypot(e.clientX - m.x, e.clientY - m.y) < m.r * 4) { knockFrom(ndc.x, L ? ndc.y - (1 - 2 * L.mid) : ndc.y); talkT = 1.4; onTap && onTap(); } }      // a tap on him
     downAt = null;
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { dragging = null; downAt = null; });
-  holder.appendChild(canvas);
-  let lost = false, healing = false, stopped = false, deadT = 0;
   const deadCheck = () => { clearTimeout(deadT); if (!lost || stopped) return;
     deadT = setTimeout(() => { if (lost && !stopped && !document.hidden) onDead && onDead(); }, 2500); };      // (lost and never given back: start him again)
   canvas.addEventListener('webglcontextlost', () => { lost = true; deadCheck(); });
@@ -554,15 +592,17 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   }
 
   // ---- the loop ----
-  let running = true, last = performance.now();
+  let last = performance.now();
   function frame(now) {
     if (!running) return;
+    if (still && !renderer.xr.isPresenting) { last = now; return; }
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;     // (XR frame times can run on a different clock)
     const inVR = renderer.xr.isPresenting;
-    if (!inVR && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
-      renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix();
-      const rb = new THREE.Raycaster(); rb.setFromCamera(new THREE.Vector2(0, -1), camera); const hb = new THREE.Vector3();
-      if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055);
+    if (layout && reframe && !diving && !inVR && shown()) { frameUp(); for (const o of tray) if (o !== dragging && !(eating && eating.o === o)) o.position.copy(o.userData.home); }
+    if (!inVR && (!layout || shown()) && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
+      renderer.setSize(W(), H(), false); camera.aspect = W() / H(); if (layout && !diving) frameUp(); else camera.updateProjectionMatrix();
+      if (!layout) { const rb = new THREE.Raycaster(); rb.setFromCamera(new THREE.Vector2(0, -1), camera); const hb = new THREE.Vector3();
+      if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055); }
     }
     // (he never eats by himself: food only goes in when the player feeds him, by dragging it or flicking it onto his mouth)
     if (!eating && !dragging && talkT <= 0 && spitT <= 0) jawTarget = moodK > 2.4 ? 0.03 : 0;      // (top stage: gritted teeth)
@@ -577,8 +617,13 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       faceU.value.set(k(moodK / 2.0), k((moodK - 1.0) / 1.6), k((moodK - 2.2) / 0.7), sleepK); }
     if (moodK > 1.5) { const a = (moodK - 1.5) * 0.012; bust.rotation.z = Math.sin(t * 45) * a; bust.position.x = Math.sin(t * 61) * a * 0.8; } else { bust.rotation.z = 0; bust.position.x *= 0.8; }
     if (spitT > 0) { spitT -= dt; jawTarget = 0.3; nod = -0.04; if (spitT <= 0) { jawTarget = 0; nod = 0; } }
+    // in through his mouth (PLAY on the new title): it opens wide, the camera goes in and the food flies past
+    if (diving) { const d = diving; d.t += dt; jawTarget = 0.5; nod = -0.04; lookX = lookY = 0; const u = smooth(0.12, 1, d.t / 0.95), v = u * u;
+      camera.position.lerpVectors(d.from, new THREE.Vector3(0, LIP_Y - 0.03, 0.345), v); camera.lookAt(0, EYE_Y + (LIP_Y - 0.02 - EYE_Y) * smooth(0, 0.7, u), 0); if (L) camera.setViewOffset(W(), H(), 0, L.off * (1 - smooth(0, 0.8, u)), W(), H());
+      for (const o of tray) o.position.add(new THREE.Vector3(o.position.x * 3, (o.position.y - 0.5) * 3, 1).multiplyScalar(dt * 1.6)); if (d.t > 0.86 && !d.said) { d.said = true; d.done && d.done(); } }
+    { const k = smooth(0.32, 0.5, jawOpen); cavity.scale.set(CAVE.x, CAVE.y + 0.085 * k, CAVE.z + 0.03 * k); cavity.position.set(cavePos.x, cavePos.y - 0.075 * k, cavePos.z - 0.03 * k); }      // (the inside of his mouth drops with the jaw, only when it's open that far)
     // jaw follows its target quickly but not instantly (muscle), slides forward a touch as it opens
-    jawOpen += (jawTarget - jawOpen) * Math.min(1, dt * 18);
+    jawOpen += (jawTarget - jawOpen) * Math.min(1, dt * (diving ? 9 : 18));
     jaw.rotation.set(jawOpen, grind, grind * 0.4);
     jaw.position.set(PIVOT.x, PIVOT.y - jawOpen * 0.01, PIVOT.z + jawOpen * 0.03);
     // head: breathing bob, looks at your finger/mouse, leans in for bites, nods to swallow
@@ -591,23 +636,27 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     bust.rotation.x += (tx - bust.rotation.x) * Math.min(1, dt * 4);
     bust.position.y = Math.sin(t * (1.6 - 0.9 * sleepK)) * (0.004 + 0.007 * sleepK) + knock.x.x * 0.02; bust.scale.y = 1 + 0.012 * sleepK * Math.sin(t * 0.9);      // (asleep: slow deep breaths)
     bust.rotation.z += knock.z.x;
-    if (hinted) { const k = 0.5 + 0.5 * Math.sin(t * 7); for (const m of hinted.mats) m.emissive.setRGB(0.55 * k, 0.4 * k, 0.08 * k); hinted.o.scale.setScalar(TRAY_SCALE * (1 + 0.1 * k)); }
+    if (hinted) { const k = 0.5 + 0.5 * Math.sin(t * 7); for (const m of hinted.mats) m.emissive.setRGB(0.55 * k, 0.4 * k, 0.08 * k); hinted.o.scale.setScalar(TRAY(hinted.o) * (1 + 0.1 * k)); }
     // tray food bobs and spins; new food pops in
     for (const o of tray) {
-      if (o === dragging || o.userData.held || (eating && eating.o === o)) continue;
-      if (o.userData.pop < 1) { o.userData.pop = Math.min(1, o.userData.pop + dt * 3); o.scale.setScalar(TRAY_SCALE * (1 - Math.pow(1 - o.userData.pop, 3))); }
+      if (diving || o === dragging || o.userData.held || (eating && eating.o === o)) continue;
+      if (o.userData.pop < 1 && !o.userData.wait) { o.userData.pop = Math.min(1, o.userData.pop + dt * 3); o.scale.setScalar(TRAY(o) * (1 - Math.pow(1 - o.userData.pop, 3))); }
       const h = o.userData.home; o.position.lerp(new THREE.Vector3(h.x, h.y + Math.sin(t * 2 + h.x * 9) * 0.015, h.z), Math.min(1, dt * 6));
       o.userData.spin = (o.userData.spin || Math.random() * 6) + dt * 0.7;
       o.rotation.set(o.userData.type === 'can' ? 0.15 : 0.85, o.userData.spin, 0, 'YXZ');
     }
     for (let i = crumbList.length - 1; i >= 0; i--) { const c = crumbList[i]; c.userData.life -= dt; c.userData.v.y -= 1.4 * dt; c.position.addScaledVector(c.userData.v, dt); c.rotation.x += dt * 9; if (c.userData.life <= 0) { world.remove(c); crumbList.splice(i, 1); } }
-    if (!lost && !healing) { HOOKS = hooks; try { renderer.render(scene, camera); } finally { HOOKS = null; } }
+    if (!lost && !healing) noted(() => renderer.render(scene, camera));
   }
-  renderer.setAnimationLoop(frame);
-  function pause() { if (renderer.xr.isPresenting) return;
+  // (HIS FIRST PICTURE: his shaders built, his skin sent and one dot of him drawn before a whole frame's asked for. All in the first frame, the page stood still
+  // for over half a second while the chip caught up, on a slow one for many)
+  await early; await sent; await breath(); try { if (!left() && !lost) { oneDot(); await settled(renderer, 4000); } } catch (e) { console.warn('his first picture', e); }
+  last = performance.now(); showing = true; over(); holder.appendChild(canvas); wake(); lost = lost || renderer.getContext().isContextLost(); if (lost) deadCheck(); renderer.setAnimationLoop(frame);
+  function pause() { if (renderer.xr.isPresenting) return; fed(); clearTimeout(restT); restT = setTimeout(() => { idle = true; wake(); }, 5000);      // (the page he's behind has the first of it: his food's shapes are finished after that, ready for when he's back)
+    if (diving) { diving = null; jawOpen = jawTarget = nod = 0; for (const o of tray) o.position.copy(o.userData.home); reframe = !!layout; }      // (he's himself again next time)
     for (const c of crumbList) world.remove(c); crumbList.length = 0; if (eating) { world.remove(eating.o); eating = null; jawTarget = 0; }      // (nothing left over, mid-bite, when the menu moves on)
     if (running) { running = false; renderer.setAnimationLoop(null); } }
-  function resume() { if (!running && !stopped) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
+  function resume() { if (!running && !stopped) { clearTimeout(restT); idle = false; reframe = !!layout; running = true; last = performance.now(); renderer.setAnimationLoop(frame); wake(); } }
   // PLAY in VR: keep drawing him in the headset while the level loads, until the
   // game takes the session over (window.__menuVRRelease, called by main.js)
   let disposed = false;
@@ -616,10 +665,11 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     ready: true,
     canvas,
     stop() {
-      canvas.remove(); stopped = true; skinJpeg = null; clearTimeout(deadT); document.removeEventListener('visibilitychange', deadCheck);
+      canvas.remove(); stopped = true; clearTimeout(restT); wake(); fed(); skinJpeg = null; clearTimeout(deadT); document.removeEventListener('visibilitychange', deadCheck);
       if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); showLoadArt(); return; }
       if (disposed) return; disposed = true;      // (stopped again, back from a game (menu.js __menuBack): the VR hand-off's renderer goes then)
-      running = false; renderer.setAnimationLoop(null); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
+      running = false; renderer.setAnimationLoop(null); canvas.width = canvas.height = 1;      // (tiny first: once its context's lost an iPhone keeps the picture it had till it gets round to the canvas)
+      renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
       for (const [t, f] of hooks) t.removeEventListener('dispose', f); hooks.length = 0;
       // (he's never drawn again once the game's begun (leaving it loads the page afresh): his model's pictures, decoded
       // on the side, let go now, not held all through the level's build (13MB, 2.31.225))
@@ -628,6 +678,9 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       // (and his own shapes' arrays, ~8MB: only his head and the model it came from, never the food (shared with the game's))
       const drop = (g) => { if (g && g.attributes) for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } };
       drop(geo); gltf.scene.traverse(o => drop(o.geometry));
+      // (the food round him: put down, not emptied. He's held till the title's next wanted, and with him went six foods' close-ups, ~20MB,
+      // through a match that has no food in it: foods.js restFood)
+      for (const o of tray) { world.remove(o); o.clear(); } tray.length = 0; eating = dragging = null;
     },
     pause, resume,
     enterVR,
@@ -636,6 +689,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     _menu: menu,
     get inVR() { return renderer.xr.isPresenting; },
     talk(sec = 1.4) { talkT = sec; },
+    // go in through his mouth: done() is called as it goes dark, just before the end
+    dive(done) { if (diving || renderer.xr.isPresenting) return; if (eating) { eating.o.visible = false; eating = null; } dragging = null; grind = 0; diving = { t: 0, done, from: camera.position.clone() }; },
     knock(nx = 0, ny = 0) { knockFrom(nx, ny); },
     sleep(on) { asleep = !!on; },
     get asleep() { return asleep; },
@@ -653,9 +708,14 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     get busy() { return !!eating; },
     eatNow() { if (!eating) eat(tray[0]); },
     get lost() { return lost; },
-    _debug: { head, redecodeSkin, get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); n.userData.pop = 1; n.scale.setScalar(TRAY_SCALE); tray[i] = n; return n; }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
+    _debug: { head, redecodeSkin, get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); tray[i] = n; return n.userData.made.then(ok => { const o = tray[i]; if (ok) { o.userData.pop = 1; o.scale.setScalar(TRAY(o)); } return ok; }); }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
   };
 }
+
+// (his head's made a bit at a time: breath.js)
+const bare = (g) => { g.boundingBox = g.boundingSphere = null; return g; };      // (its bounds aren't wanted till it's done)
+// (a turn can take a slow machine longer than the work it came after: so, twice what the last one cost, never under 50 ms, never over 120)
+const turn = turns();
 
 // THE NECK, CLEANED: under the jaw, across the neck and out over the shoulders the scan's texture is a mess (islands of other
 // parts, pale streaks, dark specks, a ragged edge where the beard meets the neck, stretched grey triangles by the collar). For every
@@ -663,26 +723,28 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
 // within a small radius (so streaks and specks, which are a few outliers, drop out, while the real shading and the beard's fade
 // stay), kept as a vertex colour (aClean, with its weight) that the shader mixes over the texture, with a little texel grain
 // put back. The weight fades in from the collar and out through the chin so the beard grades naturally into the neck.
-function cleanNeck(g, map) {
+async function cleanNeck(g, map) {
   const img = map && map.image, P = g.attributes.position, UV = g.attributes.uv; if (!img || !UV || !img.width) return g;
   const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
-  try { cx.drawImage(img, 0, 0); } catch (e) { return g; } let data; try { data = cx.getImageData(0, 0, W, H).data; } catch (e) { return g; }
+  const data = new Uint8ClampedArray(W * H * 4); try { cx.drawImage(img, 0, 0); for (let y = 0; y < H; y += 256) { await turn(); data.set(cx.getImageData(0, y, W, Math.min(256, H - y)).data, y * W * 4); } } catch (e) { return g; }      // (a strip at a time)
   const N = P.count, Y0 = 0.245, Y1 = 0.40, R = 0.022, key = (x, y, z) => Math.round(x / R) + ',' + Math.round(y / R) + ',' + Math.round(z / R);
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const uniq = new Map(), pos = [];      // (a corner's position -> its sampled colours, the corners sharing it)
-  for (let i = 0; i < N; i++) { const y = P.getY(i); if (y < Y0 - 0.01 || y > Y1 + 0.01) continue;
+  for (let i = 0; i < N; i++) { if (!(i & 255)) await turn(); const y = P.getY(i); if (y < Y0 - 0.01 || y > Y1 + 0.01) continue;
     const k = P.getX(i).toFixed(4) + P.getY(i).toFixed(4) + P.getZ(i).toFixed(4); let e = uniq.get(k);
     if (!e) { e = { x: P.getX(i), y, z: P.getZ(i), c: [], corners: [] }; uniq.set(k, e); pos.push(e); }
     const px = Math.min(W - 1, Math.max(0, Math.round(UV.getX(i) * (W - 1)))), py = Math.min(H - 1, Math.max(0, Math.round(UV.getY(i) * (H - 1)))), o = (py * W + px) * 4;
     e.c.push(data[o], data[o + 1], data[o + 2]); e.corners.push(i); }
   const grid = new Map(); for (const e of pos) { const k = key(e.x, e.y, e.z); (grid.get(k) || grid.set(k, []).get(k)).push(e); }
   const clean = new Float32Array(N * 4), lin = (v) => Math.pow(v / 255, 2.2);
-  for (const e of pos) {
+  // (the middle one of a list of colours: counted, 0 to 255, not sorted)
+  const seen = new Uint32Array(256), med = (a) => { seen.fill(0); for (const v of a) seen[v]++; let k = 0; for (let n = a.length >> 1; (n -= seen[k]) >= 0;) k++; return k; }; let at = 0;
+  for (const e of pos) { if (!(at++ & 15)) await turn();
     const w = sm(Y0 + 0.01, Y0 + 0.045, e.y) * (1 - sm(0.365, Y1, e.y)); if (w <= 0.001) continue;
     const gx = Math.round(e.x / R), gy = Math.round(e.y / R), gz = Math.round(e.z / R), r = [], gg = [], b = [];
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const l = grid.get((gx + dx) + ',' + (gy + dy) + ',' + (gz + dz)); if (!l) continue;
       for (const q of l) { if ((q.x - e.x) ** 2 + (q.y - e.y) ** 2 + (q.z - e.z) ** 2 > R * R) continue; for (let m = 0; m < q.c.length; m += 3) { r.push(q.c[m]); gg.push(q.c[m + 1]); b.push(q.c[m + 2]); } } }
-    if (r.length < 6) continue; const med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+    if (r.length < 6) continue;
     const cr = lin(med(r)), cg = lin(med(gg)), cb = lin(med(b));
     for (const i of e.corners) { clean[i * 4] = cr; clean[i * 4 + 1] = cg; clean[i * 4 + 2] = cb; clean[i * 4 + 3] = w; }
   }
@@ -693,12 +755,12 @@ function cleanNeck(g, map) {
 // (head-local y .288 to .306), and they are mapped to scraps of other texture, so a pale stitched line shows across the tee and the
 // neck. Each of those triangles takes one flat colour from the nearest texture position of the surface just above or below it, so the
 // skin runs on into skin and the tee into tee with no line. (Geometry untouched, nothing lost.)
-function healSeam(g) {
+async function healSeam(g) {
   const P = g.attributes.position, UV = g.attributes.uv; if (!UV) return g;
   const Y0 = 0.288, Y1 = 0.306, n = P.count / 3, band = [], cand = [];
-  for (let t = 0; t < n; t++) { const a = t * 3, y = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3;
+  for (let t = 0; t < n; t++) { if (!(t & 511)) await turn(); const a = t * 3, y = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3;
     if (y > Y0 && y < Y1) band.push(t); else if (y > Y0 - 0.05 && y < Y1 + 0.05) cand.push(a); }
-  for (const t of band) { const a = t * 3, cx = (P.getX(a) + P.getX(a + 1) + P.getX(a + 2)) / 3, cy = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3, cz = (P.getZ(a) + P.getZ(a + 1) + P.getZ(a + 2)) / 3;
+  for (const t of band) { await turn(); const a = t * 3, cx = (P.getX(a) + P.getX(a + 1) + P.getX(a + 2)) / 3, cy = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3, cz = (P.getZ(a) + P.getZ(a + 1) + P.getZ(a + 2)) / 3;
     let best = -1, bd = 1e9; for (const c of cand) { const dx = P.getX(c) - cx, dy = P.getY(c) - cy, dz = P.getZ(c) - cz, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = c; } }
     if (best >= 0) { const u = UV.getX(best), v = UV.getY(best); for (let k = 0; k < 3; k++) UV.setXY(a + k, u, v); } }
   UV.needsUpdate = true; return g;
@@ -707,7 +769,7 @@ function healSeam(g) {
 // ---------------------------------------------------------------------------
 // Split every triangle that crosses the lip line (inside the mouth's width) so
 // the top and bottom lips become separate edges that can pull apart.
-function cutLips(g) {
+async function cutLips(g) {
   if (g.index) g = g.toNonIndexed();
   const names = Object.keys(g.attributes), src = names.map(n => g.attributes[n]);
   const out = names.map(() => []);
@@ -718,7 +780,7 @@ function cutLips(g) {
   const vert = (i) => src.map(a => { const r = []; for (let c = 0; c < a.itemSize; c++) r.push(a.array[i * a.itemSize + c]); return r; });
   const mix = (A, B, t) => A.map((a, k) => a.map((v, c) => v + (B[k][c] - v) * t));
   const lowerFlag = [];                                     // which output vertices are the bottom lip's copy
-  for (let f = 0; f < n; f += 3) {
+  for (let f = 0; f < n; f += 3) { if (f % 192 === 0) await turn();
     const ids = [f, f + 1, f + 2], s = ids.map(side), V = ids.map(vert);
     const xs = ids.map(i => P.getX(i)), zs = ids.map(i => P.getZ(i));
     const inMouth = Math.max(...xs.map(Math.abs)) < MOUTH_HW && Math.min(...zs) > 0.26;

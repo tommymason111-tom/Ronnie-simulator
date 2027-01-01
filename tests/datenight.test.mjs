@@ -12,7 +12,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const ALL = ['look:phone', 'look:waiter', 'look:board', 'look:propose', 'look:lobster', 'waiter:order', 'waiter:trolley', 'waiter:napkin', 'toilet:loo', 'toilet:lipstick', 'toilet:queue',
   'look:foodpic', 'look:ex', 'look:mum', 'waiter:wine', 'waiter:chef',
-  'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian',
+  'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian', 'visit:joe',
   'event:birthday', 'event:fire', 'event:power', 'event:noproposal', 'open:arrive'];
 const FILMS = process.env.FILMS ? process.env.FILMS.split(',') : ALL;
 const SIZES = (process.env.SIZES || 'portrait,quest,desk,landscape').split(',');
@@ -197,7 +197,7 @@ export default async function () {
       await p.waitForFunction(() => RS.cast.every(c => !c.rag || c.rag.ready), null, { timeout: 120000 }).catch(() => {});
       await p.evaluate(CHECK); await p.evaluate(BOT);
       await p.evaluate(() => { RS.renderer.setAnimationLoop(null); RS.sim(1, 1 / 30); });
-      for (const film of ['look:phone', 'waiter:order', 'waiter:trolley', 'waiter:napkin', 'toilet:loo', 'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'event:birthday', 'busted:hamster', 'look:foodpic', 'waiter:wine', 'waiter:chef', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian', 'event:fire', 'event:power', 'event:noproposal', 'open:arrive']) {
+      for (const film of ['look:phone', 'waiter:order', 'waiter:trolley', 'waiter:napkin', 'toilet:loo', 'visit:harry', 'visit:oliver', 'visit:pints', 'visit:dylan', 'visit:ethan', 'visit:lewis', 'event:birthday', 'busted:hamster', 'look:foodpic', 'waiter:wine', 'waiter:chef', 'visit:aidanw', 'visit:noah', 'visit:alfie', 'visit:ian', 'visit:joe', 'event:fire', 'event:power', 'event:noproposal', 'open:arrive']) {
         for (const moment of ['line', 'game']) {
           const r = await p.evaluate(([film, moment]) => { const D = RS.director, N = D.date, [kind, variant] = film.split(':'); D.timeLeft = 999; N.catches = 0;
             N.trigger(kind, variant); let t = 0; RS.sim(0.5, 1 / 20); while (moment === 'line' && N.state === 'scene' && !(N.cap && N.cap.text && N.cam) && t < 20) { RS.sim(0.1, 1 / 20); t += 0.1; }
