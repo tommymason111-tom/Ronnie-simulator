@@ -2753,8 +2753,10 @@ class SquadPuppet {
       // it was doing, carrying something or hung at their side, and js/armpath.js takes the hand to the mouth from there and back. Their
       // own hand isn't followed up there: it goes in a quarter of a second, and through wherever this body's stomach happens to be)
       const fed = pose.flat && side === 'R' && !!r.clips; if (fed) { const cl = r.clips, rest = this.restH || (this.restH = new THREE.Vector3(-0.18, -0.21, 0.4)), eats = cl.cur === 'eat';
-        if (!eats && h.distanceTo(head) > 0.46) { const was = this.restP || (this.restP = new THREE.Vector3(9, 9, 9)), d = _rest.copy(h).sub(head).applyAxisAngle(_Y, -this.yaw).distanceTo(was); was.copy(_rest); if (d < 0.4 * Math.max(dt, 1e-3) || d > 5) { rest.copy(_rest); r.restF = r.frameNo; } }      // (where it rests, not where it's got to on its way up)
-        else h = _rest.copy(rest).applyAxisAngle(_Y, this.yaw).add(head);
+        // (on its way up to their face, there, or coming back: the arm keeps to where the hand last rested. Once it's been still, or a third of a second after, it's followed again)
+        const md = h.distanceTo(head), st = Math.max(dt, 1e-3), was = this.restP || (this.restP = new THREE.Vector3(9, 9, 9)), d = _rest.copy(h).sub(head).applyAxisAngle(_Y, -this.yaw).distanceTo(was), near = (was.length() - _rest.length()) / st > 0.4 && d < 5; was.copy(_rest);
+        this.restT = eats || md < 0.46 || near ? 0.35 : d < 0.4 * st ? 0 : Math.max(0, (this.restT || 0) - dt);
+        if (this.restT > 0) h = _rest.copy(rest).applyAxisAngle(_Y, this.yaw).add(head); else { rest.copy(_rest); r.restF = r.frameNo; }
         if (atMouth && !cl.busy()) cl.play('eat', 1.6, 0.35); cl.stay = atMouth && !!(r.holds && r.holds.lArmR && r.holds.lArmR.spec.drink);
         if (cl.busy() && cl.cur !== 'eat') { const w = this.armW[side] = Math.min(this.armW[side], 1 - cl.curW); if (this.armV) this.armV[side] = 0; if (w > 0.01) { this.ikDt = dt; this.reachArm(side, h, w); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
