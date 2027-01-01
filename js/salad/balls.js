@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { room, out, BOWL } from './sim.js';
 import { LOOK, OUT, mesh } from './cars.js';
+import { litCar } from '../levels/bowlsky.js';
 
 const VERT = `varying vec3 vL, vP; void main() { vL = position; vec4 q = modelMatrix * vec4(position, 1.0); vP = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`;
 const HEAD = `uniform mat3 uR; uniform vec4 uGap; uniform float uT; varying vec3 vL, vP;` + LOOK + `
@@ -73,6 +74,6 @@ export const KINDS = ['football', ...Object.keys(ON)];
 // (1,620 triangles: one more ring of them and nobody could tell)
 function round_() { const g0 = new THREE.IcosahedronGeometry(BOWL.BR, 8), p = g0.attributes.position, at = new Map(), v = [], ix = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(x => Math.round(x * 4096)).join(); let j = at.get(k); if (j === undefined) { at.set(k, j = v.length / 3); v.push(p.getX(i), p.getY(i), p.getZ(i)); } ix.push(j); } g0.dispose(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g; }
 export function ball(kind = 'football') {
-  const src = ON[kind], g = round_(), U = { uR: { value: new THREE.Matrix3() }, uGap: { value: new THREE.Vector4(0, 1, 0, 9) }, uT: { value: 0 } }, a = mesh({ id: kind, geo: { ball: g } }, 'ball', U, src ? [VERT, src] : BALL, {}, 0), obj = new THREE.Group(), M4 = new THREE.Matrix4(), N = [0, 0, 0]; obj.name = 'salad ball'; obj.add(a);
+  const src = ON[kind], g = round_(), U = { uR: { value: new THREE.Matrix3() }, uGap: { value: new THREE.Vector4(0, 1, 0, 9) }, uT: { value: 0 } }, a = mesh({ id: kind, geo: { ball: g } }, 'ball', U, litCar(src ? [VERT, src] : BALL, LOOK), {}, 0), obj = new THREE.Group(), M4 = new THREE.Matrix4(), N = [0, 0, 0]; obj.name = 'salad ball'; obj.add(a);
   return { kind: src ? kind : 'football', obj, set(b) { obj.visible = b.y > -10; obj.position.set(b.x, b.y, b.z); obj.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); U.uR.value.setFromMatrix4(M4.makeRotationFromQuaternion(obj.quaternion)); U.uT.value = performance.now() / 1000 % 600; if (obj.visible) { out(b.x, b.y, b.z, N); U.uGap.value.set(N[0], N[1], N[2], Math.max(0, room(b.x, b.y, b.z) - BOWL.BR)); } }, dispose() { if (obj.parent) obj.parent.remove(obj); a.material.dispose(); g.dispose(); } };
 }
