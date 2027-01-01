@@ -383,10 +383,12 @@ export function year(em, t) {
   const k = Math.max(0.01, outBack(lin(t, 0.0, 0.35)) * (1 - lin(t, D - 0.4, D - 0.12)));
   K.late(em, () => { if (!sc.parent) return; const fw = K.facing(em, _v6), pA = gripAt(em, 'L', _v4), pB = gripAt(em, 'R', _v5), L = SL * s * k, Le = U_R * L, Lm = (U_L - U_R) * L, d = pA.distanceTo(pB), h = d < Lm ? Math.sqrt(3 * d * (Lm - d) / 8) : 0;
     const fy = K.floorY(pB.x, pB.z) + 0.012 * s, swing = (0.1 * lean(0.14) + Math.sin(t * 7) * 0.02) * s * (1 - sag), back = K.dirW(em, ...W.spin([0, 0, lerp(1, -1, gone)], h), new THREE.Vector3());
+    for (const q of [pA, pB]) q.y -= (SW * 0.5 - 0.012) * s * k * (1 - rel);      // (held by its top edge, his fingers over it: by its middle only their tips came through)
     for (let i = 0; i <= SN; i++) { const u = i / SN, p = PTS[i];
-      if (u <= U_R) p.copy(pB).addScaledVector(UP, -(U_R - u) * L).addScaledVector(_v.set(-fw.z, 0, fw.x), swing * (U_R - u) / U_R);
+      if (u <= U_R) p.copy(pB).addScaledVector(UP, -(U_R - u) * L).addScaledVector(_v.set(-fw.z, 0, fw.x), swing * (U_R - u) / U_R).addScaledVector(fw, -0.016 * s * rel * Math.min(1, (U_R - u) * 9)).addScaledVector(_v.set(-fw.z, 0, fw.x), 0.03 * s * rel * Math.min(1, (U_R - u) * 5));      // (hanging off one hand, the short end's behind the long one)
       else if (u >= U_L) p.copy(pA).addScaledVector(UP, -(u - U_L) * L).addScaledVector(_v.set(fw.z, 0, -fw.x), swing * (u - U_L) / (1 - U_L));
       else { const w = (u - U_R) / (U_L - U_R); p.lerpVectors(pB, pA, w).addScaledVector(UP, -4 * h * w * (1 - w)); }
+      { const low = lin(Math.max(pA.y, pB.y) - p.y, 0, 0.25 * s) * lin(K.floorY(p.x, p.z) + 1.05 * s - p.y, 0, 0.2 * s) * (1 - rel * (u > U_R ? 0 : 1)); if (low > 0) p.addScaledVector(fw, 0.17 * s * low * (1 - gone)); }      // (down at his thighs it hangs in front of them)
       if (rel > 0 && u > U_R) { const drop = (u - U_R) * L, y = pB.y - drop; _v.copy(pB); if (y < fy) _v.addScaledVector(back, fy - y); _v.y = Math.max(fy, y); p.lerp(_v, rel); }
       if (p.y < K.floorY(p.x, p.z) + 0.012 * s) p.y = K.floorY(p.x, p.z) + 0.012 * s; }
     const pos = sc.geometry.attributes.position, nor = sc.geometry.attributes.normal, hw = SW * 0.5 * s * k;
