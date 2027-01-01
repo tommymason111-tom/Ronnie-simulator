@@ -302,7 +302,7 @@ function handsMade(rig, geo) {
   const SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, o = {};
   for (const S of ['L', 'R']) { const H = rig.hands[S], [a, b] = H.made.v, n = b - a, v = new Uint32Array(n), i = new Uint16Array(n * 4), w = new Float32Array(n * 4);
     for (let q = 0; q < n; q++) { v[q] = a + q; for (let c = 0; c < 4; c++) { i[q * 4 + c] = SI.getComponent(a + q, c); w[q * 4 + c] = SW.getComponent(a + q, c); } }
-    o[S] = { S, frame: H.frame, fingers: H.made.fingers, thumb: H.made.thumb, roles: H.roles, hand: H.hand, stats: {}, fix: { v, i, w }, skin: v }; }
+    o[S] = { S, frame: H.frame, fingers: H.made.fingers, thumb: H.made.thumb, roles: H.roles, hand: H.hand, made: true, stats: {}, fix: { v, i, w }, skin: v }; }
   return o;
 }
 function* bindDigits(rag, rig, geo, k) {
