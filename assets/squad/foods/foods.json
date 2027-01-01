@@ -80,6 +80,18 @@
   "connor_body": {
    "fit": "06a568b4e630",
    "holds": 101
+  },
+  "alfie_body": {
+   "fit": "06a568b4e630",
+   "holds": 100
+  },
+  "ben_body": {
+   "fit": "06a568b4e630",
+   "holds": 102
+  },
+  "dylan_body": {
+   "fit": "06a568b4e630",
+   "holds": 104
   }
  }
 }

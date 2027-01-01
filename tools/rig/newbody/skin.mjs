@@ -1,0 +1,6 @@
+// THE COLOUR EMOTES PAINT BARE SKIN, today's body (0) and the new one (1): node tools/rig/newbody/skin.mjs  -> today's goes in the person's line in js/bodies.js as skin: 0x...
+import fs from 'fs'; const R=new URL('../../../',import.meta.url).pathname; const {launch,newPage,startGame}=await import(R+'tests/lib/game.mjs');
+const src=fs.readFileSync(R+'js/emotes.js','utf8'); const i=src.indexOf('function skinColour'); const fn=src.slice(i,src.indexOf('\n}\n',i)+2);
+const b=await launch(); const p=await newPage(b,{width:390,height:844,mobile:true}); p.setDefaultTimeout(85000); await startGame(p,{place:'grid',mode:'roam',dev:true});
+const o=await p.evaluate(async(fn)=>{RS.renderer.setAnimationLoop(null);const B=await import('./js/bodies.js'),f=new Function('THREE','return '+fn)(RS.THREE),out=[];
+for(const who of Object.keys(B.NEW_BODIES))for(const nb of['0','1']){sessionStorage.setItem('rs_newbody',nb);const a=RS.net.makeAvatar({id:'q'+Math.random(),name:'',char:who}),r=a.c.rag;for(let i=0;i<1500&&!(r.modelLoaded&&r.mesh&&r.digits);i++)await new Promise(q=>setTimeout(q,20));const c=f(r);out.push(who+' '+nb+' #'+c.getHexString());a.dispose();}return out;},fn); console.log(o.join('\n')); await b.close();

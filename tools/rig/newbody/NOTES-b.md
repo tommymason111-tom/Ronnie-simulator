@@ -39,6 +39,13 @@ Already in Lewis's branch: shoulders, wrists, elbows, no tint, cloth between the
 - **A part modelled inside out is turned round** (`load.py`): Chloe's wristband was lit from behind.
 - **The face in the cars** (`tools/salad/drivers.mjs` `LOW=`): see above.
 
+From here on with `claude/newbodies-d` merged in (today's skin, sleeve folds, necks: its notes are `NOTES-d.md`):
+
+- **The front of shorts and trousers** (`creases.py paint`): read from today's picture, hips down. The finished models had a plain square there. `make.py FLY`: whose is read right across the middle as well, and how dark and how light it may be (Ben's fly and pockets, Dylan's seam). Everybody else's middle is kept plain with one seam drawn, as today's is dark inside there. Ronnie's today has no string showing under his shirt, so there's none.
+- **A hem that isn't today's** (`make.py HEM`): `hem` draws a short shirt up to today's line and puts a plain strip of waist under it (Chloe; never more showing than today, checked standing, walking and from behind), `straight` puts a ragged T-shirt edge on today's line (Ben).
+- **How far today's sleeve comes down, a slice round the arm at a time** (`creases.py put`): with one length for the whole arm, Chloe's tattoo was stretched.
+- **`tones.mjs <who>`**: what the game multiplies today's arms and legs by, into `tones.json`. Once a person, before `make.py`. Without it Alfie's arms came out yellow. It gives Ronnie's numbers as they were in the file.
+
 How they stand never changes with any of the bone changes: the shape arms out is worked back from the finished model (`bones.py shaped`).
 
 ## Traps
@@ -52,7 +59,6 @@ How they stand never changes with any of the bone changes: the shape arms out is
 - `tests/shoulders` fails for the new Chloe on two lines and needs a decision when the bodies go live: it asks for the girdle today's body needs (`girdle: 18`), which the new one doesn't have, and for the skin 8 cm behind the joint to follow the arm, which was a corner in today's shirt. From behind with the arms forward there's no corner.
 - The arms hang closer to the sides than today's (the `rest` in their line, as in the finished models), so an emote's first and last moments differ there: up to 21 cm at Ronnie's hand. In the middle the hands are 3 to 7 cm from today's (narrower shoulders, an arm its own length). Legs, body and head are the same to the millimetre, in all sixteen checked.
 - Ronnie's fall shows 1.2% "inside" in `tests/rig` (limit .4, today's fails too): it's the real inside of a shorts' leg round a bent knee, nothing wrong.
-- **For the owner to choose: Ronnie's legs are paler and less hairy than today's.** It's in the finished model's own picture (shins 198, 143, 118 against 166, 126, 107), which was approved as it is, so it's been left.
 - `tests/shoulders` only ever looks at Chloe.
 - `tests/arms` only ever looks at Lewis. For anyone else, a copy of it with `char: 'lewis'` and `c: 'lewis'` changed.
 - `tests/idles` fails its five `real:` lines on a slow machine with either body.
