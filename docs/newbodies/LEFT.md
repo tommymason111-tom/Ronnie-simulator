@@ -34,11 +34,13 @@ Mended since this list was first written: everybody's ragged edges (sleeves, sho
 
 ## The checks
 
-A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): fifteen done, Dylan's still running. It was of the bodies before the last mends; the full run again comes once the arm fix is in.
+A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): all done. It was of the bodies before the last mends; the full run again comes once the arm fix is in.
 
 - `newbody` (no heavier than today's): passes for all sixteen, run again after the last mends.
 - `rig.` fails for Joe, Connor, Harry and Ethan, and on today's bodies too. Torn cloth in a fall is less than today's for Joe and Connor (1.7% and 2.0%, today's 3.0% and 2.4%). New: more of the insides of clothes shows in a fall, Connor most (4%, today's 0.1%). Looked at: it's the black lining up the open legs of his shorts as he lies with his knees up, not a hole.
-- **Fails on the new body only:** once in all the moves an arm goes past what a real arm does (none allowed): Alfie, Harry, Ian, Ronnie, Chloe, Aidan W (and once more with a gun). Alfie: one triangle at his right elbow pulled to 5 times its length. (Ronnie's grips failed once because a model hadn't loaded; run again, it passes.)
+- **Fails on the new body only:** once in all the moves an arm goes past what a real arm does (none allowed): Alfie, Harry, Ian, Ronnie, Chloe, Aidan W (and once more with a gun), Dylan (with a gun only). Alfie: one triangle at his right elbow pulled to 5 times its length; Dylan's the same, 4.3 times. Dylan's palm sits 5 mm off a stick of celery. (Ronnie's grips failed once because a model hadn't loaded; run again, it passes.)
+- **First-person arms, new only (`fparms`, Ronnie's in the test, run with Noah's job):** with six guns held in two hands (cheese, beans, monstor, baguette, sausage, crossbow) the left arm looks bent 45 to 48 degrees at the elbow, a few degrees past what's allowed, and the finger's 9 mm off the key when the bomb's planted. Today's passes. Best mended with the arm fix, which has hold of the same arms. Everybody else's first-person arms on the new bodies haven't been run.
+- Noah's `blackbody` passes. `idles` fails on both (most of Noah's own idles didn't start in time on one run with today's body as well).
 - **Fails on both, worse on the new:** Tommy's skin (9 faults, today's 1: slivers of the insides of his open shirt, a third of 1%), the skin of Connor's thighs (bends 18 degrees, 12 allowed), Oliver's upper arm and Noah's limbs (7, today's 2). Joe's left shoulder comes 10 mm apart inside as he runs.
 - **Fails on both, better on the new:** hands and fingers for nearly everybody (hands 8 to 27 faults, today's 28 to 36), elbows, Tommy's left hand.
 - **Not the bodies, for the arm fix to look at:** `fivesview`, switch off: a hand goes 3 to 10 cm under the grass in some tackles (Chloe, Tommy, Ronnie). `claude/sip` alone does it, five times; the next version without it once, Chloe's.
