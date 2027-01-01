@@ -78,3 +78,9 @@ Owner, on the first whole film at Waterside Farm: **"Looks good at waterside but
 
 - Asked "Shall the next update go live once it's tested?" (RACE A MATE, ROCKET LEAGUE, the shooting games, the random weather and new light, the 5-a-side kick-off fix), the owner: **"Sure they can go live"**. So `claude/next` goes live once it passes. Not in that yes: KICK ABOUT, the new bodies, the arms (`claude/sip`), the new cars, the new guns.
 - **"I want you to make another pc to focus on rebuilding the guns, these need to match the detail of the characters. I need you to rebuild each fully showing which parts move and twist etc and keep going until it looks realistic. When you think you're done this is only your first draft"**. The GUNS computer, `claude/guns`, brief `docs/guns.md`: the ASSAULT RIFLE alone first, shown to the owner, then the other twelve; three rounds at least on each.
+
+## 1 January, about 15:10 UTC: no golden light
+- **Their words, on seeing the locker, garage, workshop and rifle pictures:** "Don't want that golden hour lighting on everything, the original was fine".
+- **Done on `claude/next`:** the locker and the gun page have today's live light again; the garage and workshop changes (`claude/graphics-garden` e9abf36d) aren't merged; golden hour and sunset are out of the random skies (`js/skyroll.js`), plain daylight's the usual one; the pub's lampshades are black again.
+- **Still to come in:** RACE A MATE in plain daylight; each map's sunny sky checked against the live game's daytime. Kick About: plain day or white floodlights only.
+- **For every picture, film and map from now on:** white daylight, no orange or yellow tint. Shadows stay (the owner asked for those).
