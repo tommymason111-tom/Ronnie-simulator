@@ -1,4 +1,4 @@
-// TROLLEY RACING: everybody sat in a shopping trolley, knees up, their hands on its rim: their own model, skin, clothes and hands as the game has them, posed here (js/fives/anim.js) and saved. On the chip
+// RACE A MATE: everybody sat in a shopping trolley, knees up, their hands on its rim: their own model, skin, clothes and hands as the game has them, posed here (js/fives/anim.js) and saved. On the chip
 // (js/trolley/riders.js) they lean, look round, and let go of the rim with either arm: each point has where it is with the arms up as well.   node tools/trolley/riders.mjs [ids]
 //   assets/trolley/<id>.rdr  as tools/salad/solid.mjs File.   MESHOPT, tests/ npm ci as tools/salad/drivers.mjs, which this comes from: a head's thousand little pieces of picture are wrapped in one new
 //   one (the top third of theirs), the rest is the old one (the bottom two).   RAW=<folder>: as they come out of the game, kept, so the rest can be done again without it

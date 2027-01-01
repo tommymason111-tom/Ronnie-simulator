@@ -11,6 +11,7 @@
 // Used by the held can (foods.js), the shelves and fridges (levels/stock.js), the party mess (levels/clutter.js) and
 // the bedroom floor (room.js). tests/cans.test.mjs.
 import * as THREE from 'three';
+import './drysky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, FONT } from './textures.js';
 

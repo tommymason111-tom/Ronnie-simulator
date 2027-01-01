@@ -469,7 +469,8 @@ export async function buildPub(scene) {
       pubChair(alongX ? x + t * len : x + side * (w / 2 + 0.3), alongX ? z + side * (d / 2 + 0.3) : z + t * len, alongX ? (side > 0 ? 0 : Math.PI) : (side > 0 ? Math.PI / 2 : -Math.PI / 2)); }
   };
   // tall poseur tables (dark round top on a black turned pedestal) with cream leather button-back bar chairs (photo)
-  const LEATHER = 0xd8b07a, LEATHER_D = 0xb88e5a, BLACKW = 0x1a1410;
+  const LEATHER = 0xd8b07a, LEATHER_D = 0xb88e5a, BLACKW = 0x4a382c;      // (dark stained wood: near-black paint is a hole in the picture, whatever the light)
+ 
   // the bar chair: four tapering black legs on brass ferrules, an iron footrest, a buttoned seat cushion with a welt round
   // it, the curved diamond-tufted back (deep dimples at the buttons) on a black shell and two black stays
   const BLEG = [[0.016, 0], [0.019, 0.03], [0.023, 0.1], [0.022, 0.35], [0.019, 0.65], [0.02, 0.72], [0.02, 0.74]];
@@ -499,11 +500,11 @@ export async function buildPub(scene) {
     put(new THREE.BoxGeometry(0.12, 0.17, 0.004), 0x141414, x, z, ry, 0, y + 0.085, 0);
     for (const sd of [1, -1]) k.label('menu', 0.11, 0.16, [x + s3 * sd * 0.003, y + 0.085, z + c * sd * 0.003], [0, ry + (sd < 0 ? Math.PI : 0), 0], { tex: menuCard }); };
   const tallTable = (x, z) => {
-    putS(lathe([[0, 0], [0.3, 0], [0.315, 0.004], [0.322, 0.015], [0.322, 0.026], [0.315, 0.036], [0.3, 0.04], [0, 0.04]], 32), 0x2a1810, KW, 0.55, x, z, 0, 0, 1.02, 0, 0, 0, 0, XA);   // the top, its edge rounded
-    putS(lathe([[0, 0], [0.24, 0], [0.29, 0.012], [0.31, 0.03], [0, 0.03]], 28), 0x1a0e08, KW, 0.4, x, z, 0, 0, 0.99, 0, 0, 0, 0, XA);
+    putS(lathe([[0, 0], [0.3, 0], [0.315, 0.004], [0.322, 0.015], [0.322, 0.026], [0.315, 0.036], [0.3, 0.04], [0, 0.04]], 32), 0x6a4026, KW, 0.8, x, z, 0, 0, 1.02, 0, 0, 0, 0, XA);   // the top, its edge rounded
+    putS(lathe([[0, 0], [0.24, 0], [0.29, 0.012], [0.31, 0.03], [0, 0.03]], 28), 0x452a1a, KW, 0.4, x, z, 0, 0, 0.99, 0, 0, 0, 0, XA);
     const col = new THREE.LatheGeometry([[0, 0.06], [0.05, 0.06], [0.045, 0.12], [0.06, 0.18], [0.04, 0.26], [0.045, 0.6], [0.06, 0.66], [0.04, 0.72], [0.045, 0.94], [0.07, 0.97], [0.07, 0.99], [0, 0.99]].map(([a, b]) => new THREE.Vector2(a, b)), 12);
-    putS(col, 0x161616, KP, 0.45, x, z, 0, 0, 0, 0); putS(lathe([[0, 0], [0.28, 0], [0.28, 0.012], [0.25, 0.03], [0.14, 0.055], [0.06, 0.065], [0, 0.065]], 28), 0x161616, KP, 0.5, x, z, 0, 0, 0, 0);
-    for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + Math.PI / 4; putS(CYL(0.02, 0.02, 0.008, 8), 0x2a2a2a, KP, 0.2, x + Math.sin(a) * 0.24, z + Math.cos(a) * 0.24, 0, 0, 0.004, 0); }
+    putS(col, 0x3c3834, KP, 0.45, x, z, 0, 0, 0, 0); putS(lathe([[0, 0], [0.28, 0], [0.28, 0.012], [0.25, 0.03], [0.14, 0.055], [0.06, 0.065], [0, 0.065]], 28), 0x3c3834, KP, 0.5, x, z, 0, 0, 0, 0);
+    for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + Math.PI / 4; putS(CYL(0.02, 0.02, 0.008, 8), 0x3c3834, KP, 0.2, x + Math.sin(a) * 0.24, z + Math.cos(a) * 0.24, 0, 0, 0.004, 0); }
     k.colliders.push({ min: new THREE.Vector3(x - 0.3, 1.0, z - 0.3), max: new THREE.Vector3(x + 0.3, 1.06, z + 0.3) });
     k.blockers.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y1: 1.06 });
     put(new THREE.BoxGeometry(0.095, 0.003, 0.095), 0xc8202a, x, z, 0.4, 0.12, 1.062, -0.08); put(new THREE.BoxGeometry(0.07, 0.003, 0.07), 0xffffff, x, z, 0.4, 0.12, 1.064, -0.08);
@@ -2562,15 +2563,15 @@ export async function buildPub(scene) {
         const arm = new THREE.TubeGeometry(cv, 8, 0.011, 6); arm.rotateY(-a); Pt(arm, BLK, KM, 0.45, x, y, z); }
       Pt(lathe([[0.012, 0], [0.03, 0.006], [0.032, 0.01], [0.016, 0.014], [0.018, 0.05], [0.022, 0.056]], 12), BLK, KM, 0.45, ex, y + 0.055, ez);   // a drip pan and the candle cup
       Pt(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 6), 0xf5f0dc, KP, 0.2, ex, y + 0.13, ez);
-      k.parts.push(part(new THREE.CylinderGeometry(0.055, 0.075, 0.1, 12, 1, true), 0x3a302a, [ex, y + 0.17, ez]));               // dark drum shade
-      { const g = new THREE.CylinderGeometry(0.053, 0.073, 0.098, 12, 1, true); g.translate(ex, y + 0.17, ez); shadeIn.push(g); }
+      for (const [r, c] of [[0.075, [[0.03, 0.022, 0.018], [0.042, 0.03, 0.023], [0.042, 0.03, 0.023], [0.03, 0.022, 0.018]]], [0.073, [[0.95, 0.77, 0.56], [0.98, 0.82, 0.62], [1, 0.88, 0.7], [0.98, 0.82, 0.62]]]]) {      // a dark drum shade, as in the photo and the game before, lit cream inside (never glowing orange: the owner, 2027-01-01)
+        const g = new THREE.CylinderGeometry(r - 0.02, r, 0.1, 14, 3, true), C = []; for (let q = 0; q < 4; q++) for (let w = 0; w <= 14; w++) C.push(...c[q]); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.translate(ex, y + 0.17, ez); shadeIn.push(g); }
       k.parts.push(part(new THREE.TorusGeometry(0.075, 0.005, 4, 16), 0xc9a24a, [ex, y + 0.12, ez], [Math.PI / 2, 0, 0]));          // a brass rim on its lower edge
       k.lamp(ex, y + 0.14, ez, 0xffd8a0, 0.03);
     }
     k.pool(x, 0, z, 3.0, 0xffc070);
   };
   const chandelier = (x, z) => antler(x, z);
-  const flushShades = () => { if (!shadeIn.length) return; const m = new THREE.Mesh(mergeGeometries(shadeIn, false), new THREE.MeshBasicMaterial({ color: 0xffc27a, side: THREE.BackSide })); m.name = 'chandelier shades'; scene.add(m); shadeIn.length = 0; };
+  const flushShades = () => { if (!shadeIn.length) return; const m = new THREE.Mesh(mergeGeometries(shadeIn, false), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'chandelier shades'; scene.add(m); shadeIn.length = 0; };
   // a green enamel billiard shade: rolled rim, white enamel inside, a brass gallery and the bulb holder, a ceiling cup
   const greenPendant = (x, z) => { rose(x, z, 0.13); Pt(new THREE.CylinderGeometry(0.004, 0.004, 0.86, 6), 0x111111, KF, 0.2, x, H - 0.45, z); Pt(lathe([[0.04, 0], [0.04, 0.012], [0.02, 0.02]], 14).rotateX(Math.PI), 0xc9a24a, KM, 0.7, x, H, z);
     Pt(lathe([[0.172, 0.0], [0.165, 0.012], [0.12, 0.06], [0.06, 0.11], [0.03, 0.13]], 24), 0x1f7a3a, KG, 0.75, x, H - 1.01, z);
@@ -3408,7 +3409,9 @@ export async function buildPub(scene) {
   room.floorAt = pubFloorAt;
   scene.userData.signPack = 'skyline';      // (its ~200 signs and pictures packed round the gaps on their sheets: perf.js)
   room.foodKeepOut = k.keepOut || [];      // (where the fridges' cans stand: no extra food spots in among them, foods.js densify)
+  room.sunWindows = CONS_WIN.map(x => ({ x, y: (WIN_Y0 + WIN_Y1) / 2, z: Z(1645), nx: 0, nz: 1, w: 2.2, h: WIN_Y1 - WIN_Y0 }));      // (sunlight.js: shafts of sun in the conservatory)
   room.sunFx = k.sunFx || [];      // (weather.js: the sun through the conservatory's glass fades with the sun)
+  room.ceilAt = (x, z) => inPoly(REST.main, x, z) ? REST_H : inside(x, z) ? H : Infinity;      // (how high the ceiling is over a spot: smoke gathers under it, sndblast.js)
   room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z);
   // (ambience.js: which area's recordings you hear where: the restaurant (and its entrance), the conservatory (and the
   // passage to the garden), the rest of the pub (the bar, the toilets, the gambling room, the kitchen), the beer garden,
@@ -3652,12 +3655,12 @@ function clockTex() {
 // the pub's carpet in the photo: brown-grey with a woven cross-hatch
 function weaveCarpetTex() {
   return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#4e4240'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#7c5450'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 2600; i++) { const v = Math.random(); g.fillStyle = v < 0.4 ? 'rgba(120,100,95,0.35)' : v < 0.7 ? 'rgba(30,22,22,0.35)' : 'rgba(150,120,110,0.25)'; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 1.5); }
     for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) {
-      g.strokeStyle = 'rgba(160,135,125,0.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 2, y + 8); g.lineTo(x + 14, y + 8); g.stroke();
-      g.strokeStyle = 'rgba(25,18,18,0.45)'; g.beginPath(); g.moveTo(x + 8, y + 2); g.lineTo(x + 8, y + 14); g.stroke();
-      if ((x + y) % 64 === 0) { g.strokeStyle = 'rgba(110,40,40,0.35)'; g.strokeRect(x + 1, y + 1, 14, 14); }
+      g.strokeStyle = 'rgba(188,150,132,0.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 2, y + 8); g.lineTo(x + 14, y + 8); g.stroke();
+      g.strokeStyle = 'rgba(48,26,26,0.42)'; g.beginPath(); g.moveTo(x + 8, y + 2); g.lineTo(x + 8, y + 14); g.stroke();
+      if ((x + y) % 64 === 0) { g.strokeStyle = 'rgba(150,44,44,0.45)'; g.strokeRect(x + 1, y + 1, 14, 14); }
     }
   });
 }

@@ -9,13 +9,13 @@
 //   then it returns { smoke, glows }: where the chimneys and the lights are
 (function () {
   // the files a place needs (this one and the engine come first)
-  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], pubin: ['pubkit'], beergarden: ['pubkit'], cabin: ['lewiskit'], lawn: ['lewiskit', 'dogs'], bowl: ['bowlcast', 'inkform', 'bowlcars'], aisle: ['pubkit', 'shop', 'shopkit'], tills: ['pubkit', 'shop', 'shopkit'], bowloyster: ['lewiscar', 'pub', 'bowlcast', 'inkform', 'bowlcars', 'bowlkit'], bowlwaterside: ['bowlcast', 'inkform', 'bowlcars', 'bowlkit'], dining: ['lewiskit', 'pubkit', 'lgpkit'], kitchen: ['lewiskit', 'pubkit', 'lgpkit'], cageside: ['pubkit', 'cage', 'cagekit'], cagegates: ['pubkit', 'cage', 'cagekit'] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...(ALSO[p] || []), p];
+  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], pubin: ['pubkit'], beergarden: ['pubkit'], cabin: ['lewiskit'], lawn: ['lewiskit', 'dogs'], bowl: ['bowlcast', 'inkform', 'bowlcars'], aisle: ['pubkit', 'shop', 'shopkit'], tills: ['pubkit', 'shop', 'shopkit'], shoprace: ['shop', 'bowlcast', 'inkform', 'bowlcars'], bowloyster: ['lewiscar', 'pub', 'bowlcast', 'inkform', 'bowlcars', 'bowlkit'], bowlwaterside: ['bowlcast', 'inkform', 'bowlcars', 'bowlkit'], dining: ['lewiskit', 'pubkit', 'lgpkit'], kitchen: ['lewiskit', 'pubkit', 'lgpkit'], cageside: ['pubkit', 'cage', 'cagekit'], cagegates: ['pubkit', 'cage', 'cagekit'] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...(ALSO[p] || []), p];
   // THE LOOKS a place has (js/loadink.js PL: the ones that are in the game, in turn): what each is drawn by (js/loadscene/<scene>.js, its PLACES[<scene>]) and its time of day (street.js MOODS: day, dusk, night). A day/dusk/night look is
   // the place from outside; the others are other parts of it. An indoor scene sets S.live.inside in its draw(): no sky, no clouds, it paints every bit of the picture itself
   const LOOKS = {
     pub: { day: ['pub', 'day'], dusk: ['pub', 'dusk'], inside: ['pubin', 'dusk'], beer: ['beergarden', 'day'] },
     garden: { day: ['garden', 'day'], dusk: ['garden', 'dusk'], cabin: ['cabin', 'dusk'], lawn: ['lawn', 'day'] },
-    shop: { day: ['shop', 'day'], dusk: ['shop', 'dusk'], aisle: ['aisle', 'day'], tills: ['tills', 'day'] },
+    shop: { day: ['shop', 'day'], dusk: ['shop', 'dusk'], aisle: ['aisle', 'day'], tills: ['tills', 'day'], race: ['shoprace', 'day'] },
     restaurant: { dusk: ['restaurant', 'dusk'], night: ['restaurant', 'night'], dining: ['dining', 'night'], kitchen: ['kitchen', 'night'] },
     cage: { dusk: ['cage', 'dusk'], night: ['cage', 'night'], side: ['cageside', 'dusk'], gates: ['cagegates', 'night'] },
     bowl: { dusk: ['bowl', 'dusk'], night: ['bowl', 'night'], oyster: ['bowloyster', 'dusk'], waterside: ['bowlwaterside', 'day'] },

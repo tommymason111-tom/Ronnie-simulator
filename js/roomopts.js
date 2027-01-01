@@ -22,8 +22,6 @@ export const OPT_DEFS = [
   { k: 'fvmin', ico: '\uE08E', name: '5-A-SIDE: HOW LONG', vals: [['2', '2 MIN', 2], ['4', '4 MIN', 4], ['6', '6 MIN', 6]], def: '4', grp: 'fives' },
   { k: 'fvlev', ico: '\uE027', name: '5-A-SIDE: THE BOTS', vals: [['0', 'SUNDAY', 0], ['1', 'DECENT', 1], ['2', 'SEMI-PRO', 2], ['3', 'ON FIRE', 3]], def: '1', grp: 'fives' },
   { k: 'fvsid', ico: '\uE009', name: '5-A-SIDE: SIDES, GAME TO GAME', vals: [['shuffle', 'SHUFFLE', 0], ['keep', 'KEEP', 1], ['pick', 'PICK', 2]], def: 'shuffle', grp: 'fives' },
-  { k: 'fvsky', ico: '\uE084', name: '5-A-SIDE: TIME OF DAY', vals: [['night', 'NIGHT', 0], ['dusk', 'DUSK', 1]], def: 'night', grp: 'fives' },
-  { k: 'fvrain', ico: '\uE087', name: '5-A-SIDE: RAIN', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvscr', ico: '\uE000', name: '5-A-SIDE: SCRAN', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvrush', ico: '\uE0A7', name: '5-A-SIDE: RUSH KEEPERS', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'off', grp: 'fives' },
   { k: 'fvgold', ico: '\uE002', name: '5-A-SIDE: GOLDEN GOAL', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on', grp: 'fives' },
@@ -33,11 +31,11 @@ export const OPT_DEFS = [
   { k: 'sbar', ico: '\uE0A7', name: 'ROCKET LEAGUE: WHERE', vals: [['0', 'SALAD BOWL', 0], ['1', 'OYSTERFLEET', 1], ['2', 'WATERSIDE', 2], ['3', 'ANY OF THEM', 3]], def: '0', grp: 'salad' },
   { k: 'sbmin', ico: '\uE00B', name: 'ROCKET LEAGUE: HOW LONG', vals: [['2', '2 MIN', 2], ['3', '3 MIN', 3], ['5', '5 MIN', 5]], def: '5', grp: 'salad' },
   { k: 'sblev', ico: '\uE027', name: 'ROCKET LEAGUE: THE BOTS', vals: [['0', 'LEARNER', 0], ['1', 'SUNDAY', 1], ['2', 'BOY RACER', 2], ['3', 'NO LICENCE', 3]], def: '1', grp: 'salad' },
-  // TROLLEY RACING's own (js/trolley/index.js deal)
-  { k: 'trlev', ico: '\uE027', name: 'TROLLEY RACING: THE COMPUTER', vals: [['0', 'STEADY', 0], ['1', 'PROPER', 1], ['2', 'BLACK FRIDAY', 2]], def: '1', grp: 'trolley' },
+  // RACE A MATE's own (js/trolley/index.js deal)
+  { k: 'trlev', ico: '\uE027', name: 'RACE A MATE: THE COMPUTER', vals: [['0', 'STEADY', 0], ['1', 'PROPER', 1], ['2', 'BLACK FRIDAY', 2]], def: '1', grp: 'trolley' },
 ];
 // the list as the lobby shows it (menu.js, lobbyui.js): everybody's first, then the picked game's own, then the other games' own. head: a game's name, over its first
-const GAMES = { imposter: 'IMPOSTER', boss: 'BOSS FIGHT', fives: '5-A-SIDE', salad: 'ROCKET LEAGUE', trolley: 'TROLLEY RACING' };
+const GAMES = { imposter: 'IMPOSTER', boss: 'BOSS FIGHT', fives: '5-A-SIDE', salad: 'ROCKET LEAGUE', trolley: 'RACE A MATE' };
 export function optList(mode) {
   const own = Object.keys(GAMES).sort((a, b) => (b === mode) - (a === mode)), L = OPT_DEFS.filter(d => !d.grp).map(d => ({ d, name: d.name, head: '' }));
   for (const g of own) OPT_DEFS.filter(d => d.grp === g && (!d.only || d.only())).forEach((d, i) => L.push({ d, name: d.name.replace(/^[^:]+: /, ''), head: i ? '' : GAMES[g] })); return L;

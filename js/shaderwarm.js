@@ -96,16 +96,21 @@ function oneOfEach(scene, all, only = null, one = new Map()) {
     if (!one.has(k)) one.set(k, o); });
   return one;
 }
+// (the same for js/weather.js, which puts the puddles in everything between one game and the next: every kind of thing there is, each with its key; and one of them built, by itself)
+export const kindsOf = (scene) => [...oneOfEach(scene, true)];
+export function buildOne(renderer, scene, camera, o) { const kids = o.children; o.children = NO_KIDS; try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader, one', e); } finally { o.children = kids; } }
 // renderer.compile takes the number of clipping planes from whatever was drawn last: after something cut by two of them (the
 // photos on the walls, portraits.js), every program was built for two, never used, and built again in the first real frame. A plain dot drawn
 // (into a picture of its own) puts it back to none
 let dot = null;
-function unclip(renderer) {
+export function unclip(renderer) {
   if (renderer.xr.isPresenting) return;
   if (!dot) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), new THREE.MeshBasicMaterial()); m.frustumCulled = false; m.material.userData.keep = m.geometry.userData.keep = true; const scene = new THREE.Scene(); scene.add(m); dot = { scene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1), rt: new THREE.WebGLRenderTarget(1, 1) }; dot.rt.texture.userData.keep = true; }
   const rt = renderer.getRenderTarget(), up = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, cut = renderer.localClippingEnabled; renderer.localClippingEnabled = true; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
   try { renderer.setRenderTarget(dot.rt); renderer.render(dot.scene, dot.cam); } finally { renderer.localClippingEnabled = cut; renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = up; renderer.shadowMap.needsUpdate = need; }
 }
+// everything in the scene made ready, a few at a time (trolley/index.js: what's come in since the level's own warm-up)
+export const fewAtATime = async (renderer, scene, camera) => await compileEach(renderer, scene, camera, oneOfEach(scene, false)) && (await waitReady(renderer), true);
 // their programs asked for, a few at a time (false: the game's gone meanwhile)
 async function compileEach(renderer, scene, camera, one) {
   let made = 0; await settled(renderer, 4000); if (gone(scene, camera)) return false; unclip(renderer);      // (its first go builds the dot's own shader and asks about it on the spot: with the chip still busy sending the level up, 1.4 s of the page waiting for the answer)
@@ -121,13 +126,15 @@ async function compileEach(renderer, scene, camera, one) {
 // one pixel behind the loading screen, a few a turn (a phone's chip finishes making a program the first time it draws with it)
 // Only what's in the first view is drawn: drawing the rest too sent ~40 MB of a pub's pictures and shapes to the chip that
 // may never be looked at, at the very moment a phone has least to spare (their programs are built all the same)
-const VIEW_MS = 6000;
-export async function warmFirst(renderer, scene, camera) {
+// (2027-01-01: two a turn and up to 30 s, and up to 20 s for them to be built (Lidl's are the longest), the page free all the while. At 6 s and one a turn, 14 to 23 of a pub's were left over on a slow machine and all landed on the first frame, one stop of up to 8.7 s)
+const VIEW_MS = 30000;
+// into: a target off the page to draw them in (roomlight.js offPage): the page never waits for the chip to put one up
+export async function warmFirst(renderer, scene, camera, into = null) {
   scene.updateMatrixWorld(); camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const one = oneOfEach(scene, false, o => !o.frustumCulled || o.isSprite || see.intersectsObject(o)), first = new Set(one.values()); oneOfEach(scene, false, null, one);
   for (const [k, o] of oneOfEach(scene, true, o => o.isSkinnedMesh)) if (!one.has(k)) { one.set(k, o); first.add(o); }      // (the people: that frame's the one that shows them)
   if (renderer.shadowMap.enabled) for (const o of oneOfEach(scene, false, o => o.castShadow).values()) first.add(o);      // (the sun's shadows: that frame draws them whether they're in view or not. Left to it, a 4.5 s stop in the garden)
-  if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer); await settled(renderer, 4000); if (gone(scene, camera)) return;      // (changing the canvas's size waits for the chip: once it's caught up, that's no wait)
+  if (!await compileEach(renderer, scene, camera, one)) return; await waitReady(renderer, 20000); await settled(renderer, 4000); if (gone(scene, camera)) return;      // (changing the canvas's size waits for the chip: once it's caught up, that's no wait)
   // (one thing for each program, not each material: it's the program's first use that costs, and most materials share one.
   // And one for each kind of shadow program: three.js picks those by these)
   const used = new Set(), draw = new Set(); for (const o of first) { let fresh = false;
@@ -135,7 +142,7 @@ export async function warmFirst(renderer, scene, camera) {
       for (const k of [q ? q.id : m, cast]) if (k && !used.has(k)) { used.add(k); fresh = true; } }
     if (fresh) draw.add(o); }
   // (the canvas made tiny for it: at its real size each turn put a whole blank screen up, 200 ms of a software-drawn page's time)
-  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 1, settle: true }; renderer.setSize(4, 4, false);
+  const was = renderer.getSize(new THREE.Vector2()), o = { all: true, dot: true, meshes: window.__warmTurn || 2, settle: true, into }; renderer.setSize(4, 4, false);
   try { await drawInTurns(renderer, scene, camera, Object.assign(o, { every: true, only: draw, until: performance.now() + VIEW_MS })); warmFirst.last = { things: one.size, view: first.size, drawn: draw.size, over: o.over || 0 }; }
   finally { const now = renderer.getSize(new THREE.Vector2()); if (now.x === 4 && now.y === 4 && !gone(scene, camera)) renderer.setSize(was.x, was.y, false); }      // (turned round meanwhile: main.js fitCamera has already sized it)
 }
