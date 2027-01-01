@@ -91,7 +91,7 @@ const POSES = {
   sw5: { p: [-89, 0, 0], c: [-84, 0, 0], h: [-66, 16, 0], al: [0.92, -0.1, 0.35, 0.3, 0.05, 0.95], ar: [-0.97, -0.1, -0.1, -0.92, -0.08, -0.35], ll: [0.3, 0.66, 0.7, 0.1, -0.76, 0.62], lr: [-0.24, 0.02, 1, -0.2, -0.06, 1], fl: 0, fr: 0.3 },
   // over the top of whoever's down there: hands down, head over heels, and sat up at the end of it wondering
   tu1: { p: [54, 0, 0], c: [72, 0, 0], h: [50, 0, 0], al: [0.4, -0.55, 0.85, 0.2, -0.6, 0.85], ll: [0.1, -0.75, -0.65, 0.05, -0.45, -0.9], lr: [-0.08, -0.55, -0.85, -0.05, 0.1, -1], fl: 0.6, fr: 0.6 },
-  tu2: { p: [112, 0, 0], c: [134, 0, 0], h: [168, 0, 0], al: [0.45, -0.9, 0.3, 0.12, -0.95, 0.4], ll: [0.14, 0.35, -0.95, 0.1, 0.6, -0.85], lr: [-0.12, 0.05, -1, -0.08, 0.5, -0.9], fl: 0.6, fr: 0.6 },
+  tu2: { p: [112, 0, 0], c: [134, 0, 0], h: [168, 0, 0], al: [0.47, -0.92, 0.2, 0.14, -0.98, 0.26], ll: [0.14, 0.35, -0.95, 0.1, 0.6, -0.85], lr: [-0.12, 0.05, -1, -0.08, 0.5, -0.9], fl: 0.6, fr: 0.6 },
   tu3: { p: [188, 0, 0], c: [196, 0, 0], h: [228, 0, 0], al: [0.7, -0.3, 0.6, 0.3, 0.3, 0.9], ll: [0.18, 0.7, -0.65, 0.12, 0.93, 0.3], lr: [-0.16, 0.5, -0.82, -0.1, 0.98, 0.05], fl: 0.5, fr: 0.5 },
   tu4: { p: [282, 0, 0], c: [300, 0, 0], h: [336, 0, 0], al: [0.55, 0.3, 0.8, 0.15, 0.1, 1], ll: [0.2, 0.62, 0.78, 0.1, -0.55, 0.85], lr: [-0.18, 0.5, 0.86, -0.1, -0.7, 0.7] },
   tu5: { p: [338, 0, 0], c: [366, 0, 0], h: [378, 0, 0], al: [0.45, -0.75, 0.5, 0.2, -0.6, 0.8], ll: [0.3, 0.32, 0.92, 0.14, -0.62, 0.78], lr: [-0.28, 0.2, 0.95, -0.12, -0.5, 0.86] },
@@ -103,10 +103,12 @@ const POSES = {
   sd4: { p: [14, 0, 0], c: [40, 0, 0], h: [52, 0, 4], al: [0.1, -0.35, 0.95, 0, -0.65, 0.75], ar: [-0.12, -0.45, 0.9, 0.08, -0.8, 0.6], ll: [0.02, 0.05, 1, 0, -0.98, -0.15], lr: [-0.06, 0.25, 0.97, 0, -1, -0.05], fl: 0.3, fr: 0.3, w: [0, 0, -86] },
   // the keeper, full stretch to their left
   dv0: { p: [10, 0, 0], c: [20, 0, 0], h: [0, 0, 0], al: [0.5, -0.5, 0.7, 0.3, 0.3, 1], ll: [0.2, -0.75, 0.6, 0.12, -0.9, -0.5], lr: [-0.2, -0.85, 0.45, -0.12, -0.85, -0.55], w: [0, 0, -20] },
-  dv1: { p: [0, 0, 0], c: [-4, 0, -6], h: [0, 0, 14], al: [0.2, 1, 0.2, 0, 1, 0.25], ar: [-0.05, 1, 0.35, 0.14, 1, 0.25], ll: [0.03, -1, 0.05, 0, -1, -0.2], lr: [-0.3, -0.85, 0.45, -0.1, -0.7, -0.7], fl: 0.7, fr: 0.5, w: [0, 0, -72] },
-  dv2: { p: [0, 0, 0], c: [2, 0, -2], h: [4, 0, 8], al: [0.12, 1, 0.3, 0, 1, 0.35], ar: [-0.05, 1, 0.45, 0.14, 1, 0.4], ll: [0.02, -1, 0.12, 0, -1, -0.25], lr: [-0.12, -0.9, 0.4, -0.05, -0.8, -0.6], fl: 0.6, fr: 0.5, w: [0, 0, -89] },
+  dv1: { p: [0, 0, 0], c: [-4, 0, -6], h: [0, 0, 14], al: [0.2, 1, 0.2, 0, 1, 0.25], ar: [-0.05, 1, 0.35, 0.14, 1, 0.25], ll: [0.03, -1, -0.12, 0, -1, -0.3], lr: [-0.34, -0.4, 0.9, -0.12, -0.95, -0.3], fl: 0.9, fr: 0.5, w: [0, 0, -72] },
+  dv2: { p: [0, 0, 0], c: [2, 0, -2], h: [4, 0, 8], al: [0.12, 1, 0.3, 0, 1, 0.35], ar: [-0.05, 1, 0.45, 0.14, 1, 0.4], ll: [0.02, -1, -0.05, 0, -0.9, -0.5], lr: [-0.2, -0.5, 0.85, -0.06, -0.8, -0.6], fl: 0.8, fr: 0.5, w: [0, 0, -89] },
   dv3: { p: [6, 0, 0], c: [20, 0, 0], h: [26, 0, 4], al: [0.1, 0, 1, -0.2, 0.55, 0.8], ar: [-0.1, -0.1, 1, 0.22, 0.45, 0.85], ll: [0.02, -0.55, 0.85, 0, -0.9, -0.45], lr: [-0.08, -0.7, 0.7, 0, -0.8, -0.6], fl: 0.4, fr: 0.4, w: [0, 0, -87] },
-  dv4: { p: [18, 0, -10], c: [34, 0, -6], h: [12, 0, 0], al: [0.2, -0.8, 0.55, -0.2, -0.2, 0.95], ll: [0.1, -1, 0, 0.05, -0.15, -1], lr: [-0.12, -0.25, 1, -0.06, -1, -0.1], fl: 0.8 },
+  // (and up again: over on to both knees round the ball, one foot out in front, then up off it. Never straight up like a plank)
+  dv5: { p: [38, 0, 0], c: [58, 0, -4], h: [14, 0, 0], al: [0.2, -0.75, 0.65, -0.2, -0.2, 0.95], ll: [0.08, -0.62, 0.78, 0.02, -0.25, -1], lr: [-0.1, -0.5, 0.86, -0.02, -0.2, -1], fl: 0.8, fr: 0.8, w: [0, 0, -38] },
+  dv4: { p: [16, 0, 0], c: [32, 0, 0], h: [4, 0, 0], al: [0.2, -0.8, 0.55, -0.2, -0.2, 0.95], ll: [0.1, -1, -0.05, 0.05, -0.1, -1], lr: [-0.12, -0.2, 1, -0.06, -1, -0.1], fl: 0.8 },
   // the header
   hd0: { p: [-6, 0, 0], c: [-17, 0, 0], h: [-14, 0, 0], al: [0.8, -0.2, -0.35, 0.55, -0.1, 0.6], ll: [0.06, -1, -0.25, 0.04, -0.6, -0.8], lr: [-0.06, -1, -0.1, -0.04, -0.7, -0.65], fl: 0.6, fr: 0.6 },
   hd1: { p: [10, 0, 0], c: [24, 0, 0], h: [30, 0, 0], al: [0.65, -0.55, -0.35, 0.35, -0.6, 0.45], ll: [0.06, -1, 0.12, 0.04, -0.8, -0.5], lr: [-0.06, -1, -0.05, -0.04, -0.75, -0.6], fl: 0.5, fr: 0.5 },
@@ -157,7 +159,7 @@ const CLIPS = {
   stHop: { k: [[0.13, 'ho1', 's', [0.9, 0, 0.07, 0]], [0.3, 'ho2', 's', [0.92, 0, 0.08, 0]], [0.48, 'ho1', 's', [0.9, 0, 0.08, 0]], [0.66, 'ho2', 's', [0.92, 0, 0.07, 0]], [0.8, 'tr4', 's', [0.92, 0, 0.02, 0]], [0.94, 'go', 's', [0.98, 0, 0, 0]]], s: [[1, 0, 0.13, 0.17, 0.27, 0.05, 0.47], [0, 0.12, 0.26, 0.03, 0, 0.07], [0, 0.36, 0.5, 0.03, 0, 0.07], [0, 0.6, 0.73, 0.04, 0, 0.05], [1, 0.7, 0.87, 0.12, 0.16, 0.03]], grab: [0.06, 0.16, 0.62, 0.76], end: 0.94, m: 1 },
   stWide: { k: [[0.1, 'wd1', 's', [0.86, 0, 0, 0]], [0.24, 'wd2', 'l', [0.6, 0, 0, 0]], [0.38, 'wd3', 'o', [0.55, 0, 0, 0]], [0.6, 'wd4', 's', [0.8, 0, 0, 0]], [0.78, 'tr4', 's', [0.92, 0, 0, 0]], [0.94, 'go', 's', [0.98, 0, 0, 0]]], s: [[1, 0, 0.22, 0.5, 0.08, 0.05], [0, 0.05, 0.27, 0.48, -0.04, 0.04], [1, 0.4, 0.57, 0.18, 0.1, 0.07], [0, 0.56, 0.74, 0.14, 0.1, 0.07], [1, 0.75, 0.92, 0.1, 0.1, 0.06]], far: 1, end: 0.94, m: 1 },
   stReel: { k: [[0.13, 're1', 's', [0.93, 0, 0.15, 0]], [0.28, 're2', 's', [0.84, 0, 0.2, 0]], [0.5, 're3', 's', [0.88, 0, 0.06, 0]], [0.72, 'tr4', 's', [0.94, 0, 0, 0]], [0.9, 'go', 's', [0.98, 0, 0, 0]]], s: [[1, 0, 0.17, -0.2, 0.18, 0.12], [0, 0.17, 0.36, 0.44, 0, 0.09], [1, 0.38, 0.55, 0.06, 0.04, 0.08], [0, 0.57, 0.74, 0.12, 0.06, 0.06], [1, 0.75, 0.9, 0.1, 0.08, 0.05]], end: 0.9, m: 1 },
-  dive: { k: [[0.07, 'dv0', 'o'], [0.26, 'dv1', 's'], [0.46, 'dv2', 's'], [0.68, 'dv3', 'o'], [0.95, 'dv3', 'l'], [1.16, 'dv4', 's'], [1.36, 'fu3', 's'], [1.5, 'stand', 's']], jump: [0.05, 0.5, 1], m: 1 },
+  dive: { k: [[0.07, 'dv0', 'o'], [0.26, 'dv1', 's'], [0.46, 'dv2', 's'], [0.66, 'dv3', 'o'], [0.84, 'dv3', 'l'], [1.03, 'dv5', 's'], [1.22, 'dv4', 's'], [1.37, 'fu3', 's'], [1.5, 'stand', 's']], jump: [0.05, 0.5, 1], m: 1 },
   header: { k: [[0.02, 'hd0', 'o'], [0.075, 'hd1', 's'], [0.2, 'hd1', 'l'], [0.36, 'hd2', 's'], [0.52, 'stand', 's']], jump: [-0.12, 0.34, 1] },
   siu: { k: [[0.16, 'su0', 'o'], [0.36, 'su1', 'o'], [0.56, 'su1', 'l'], [0.68, 'su2', 'o'], [1.05, 'su2', 'l']], jump: [0.18, 0.66, 0.34], spin: [0.2, 0.64, 1] },
   worm: { k: [[0.14, 'wm0', 's'], [0.28, 'wm1', 's'], [0.42, 'wm2', 's'], [0.56, 'wm3', 's']], loop: 0.56, m: 0 },
@@ -250,7 +252,7 @@ export class Body {
   // ---- what they're doing: which clip (if any) and where in it
   begin(m, ctx) {
     const was = this.act, a = m.act, t = m.t || 0; this.act = a; this.at = t; this.n++;
-    if (a === 'skill' || ((a === 'kick' || a === 'pass') && !lib())) this.startKick(m, ctx, a, t); else if ((a === 'kick' || a === 'pass') && this.sk.t > 0.35 && t < 0.2) { const g = Math.hypot(ctx.bvx || 0, ctx.bvz || 0) > 1; this.g.meet(a, this.leg(ctx), 0.05, ctx.bx, max(0.11, ctx.by), ctx.bz, g ? ctx.bvx : sin(m.face), g ? ctx.bvz : cos(m.face)); }
+    if (a === 'skill' || ((a === 'kick' || a === 'pass') && !lib())) this.startKick(m, ctx, a, t); else if ((a === 'kick' || a === 'pass') && !m.strike && this.sk.t > 0.35 && t < 0.2) { const g = Math.hypot(ctx.bvx || 0, ctx.bvz || 0) > 1; this.g.meet(a, this.leg(ctx), 0.05, ctx.bx, max(0.11, ctx.by), ctx.bz, g ? ctx.bvx : sin(m.face), g ? ctx.bvz : cos(m.face)); }
     if (a === 'fall' || a === 'stumble') this.goOver(m, ctx, a);
     if (a === 'slide') { this.sl = (this.slot + this.n) & 1 ? 'slide' : 'slide~'; this.fall = 'slide'; this.again = true; }
     if (a === 'poke') { this.pk = this.leg(ctx) ? 'poke' : 'poke~'; this.again = true; }
@@ -281,7 +283,7 @@ export class Body {
     if (a === 'fall') return [this.fall || 'fallF', t]; if (a === 'up') return [this.fall === 'slide' ? (this.sl === 'slide~' ? 'upS~' : 'upS') : UPS[this.fall] || 'upF', t]; if (a === 'stumble') return [this.stum || 'stTrip', t]; if (a === 'poke') return [this.pk || 'poke', t];
     if (a === 'slide') return [this.sl || 'slide', t]; if (this.nd.on) return ['header', this.nd.u]; if (a === 'header') return ['header', t];
     // (a dive goes on to the ground and back up again whatever the match calls it by then: it's a catch, and they're holding it, in mid air)
-    if (this.dvOn) { if (a === 'dive' || a === 'hold' || a === 'run') { if ((lib() ? this.sv.u : this.dvT) < 1.5 && !(a === 'run' && (lib() ? hypot(m.vx || 0, m.vz || 0) : this.sp) > 3)) return [this.dv, lib() ? this.sv.u : this.dvT]; } this.dvOn = false; }
+    if (this.dvOn) { if (a === 'dive' || a === 'hold' || a === 'run') { if ((lib() ? this.sv.u < 1.33 : this.dvT < 1.5) && !(a === 'run' && (lib() ? hypot(m.vx || 0, m.vz || 0) : this.sp) > 3)) return [this.dv, lib() ? this.sv.u : this.dvT]; } this.dvOn = false; }
     // (got it: up off the floor into the run. And a foot in or a stumble's seen through into the run, not dropped)
     if (a === 'run' && this.clip) { const mir = this.clip.endsWith('~'), n = mir ? this.clip.slice(0, -1) : this.clip; if (n === 'slide') return [mir ? 'slup~' : 'slup', ctx.dt || 0]; const E = CLIPS[n].end; if (E && this.ct < E) return [this.clip, this.ct + (ctx.dt || 0)]; }
     if (this.party && this.sp < 1.3 && (this.spot || a === 'run' || a === 'cheer')) return [this.party, this.party === 'knees' ? this.knT = this.clip === 'knees' ? this.knT + ctx.dt : 0 : ctx.pt + (this.party === 'hop' ? this.slot * 0.17 : 0)];
@@ -368,7 +370,8 @@ export class Body {
     // (which hand: a low one the hand nearest the ground, a high one the top hand)
     const low = V.side > 0 ? 'L' : 'R', top = low === 'L' ? 'R' : 'L', H = dive ? (V.y > 1.15 * kH ? top : low) : ((tx - r.root.x) * c - (tz - r.root.z) * s > 0 ? 'L' : 'R');
     if (dive) { if (V.in > 0 || !V.held) { r.computeFK(this.fk); let x = 0, y = 0, z = 0; if (one) { const p = this.palmAt(H); x = p.x; y = p.y; z = p.z; } else for (const S of LR) { const p = this.palmAt(S); x += p.x / 2; y += p.y / 2; z += p.z / 2; } V.dx = clamp(tx - x, -0.4, 0.4); V.dz = clamp(tz - z, -0.4, 0.4); V.dy = clamp(ty - y, 0.02 - max(0, this.jump), 0.95); V.fall = clamp(sqrt(max(0, V.dy) * 2 / 9.8) * 1.15, 0.2, 0.42); V.held = V.in <= 0 ? 1 : 0; }
-      const q = V.in > 0 ? w : max(0, 1 - (V.in / V.fall) ** 2), k = V.in > 0 ? w * w : w; r.bob += V.dy * q; r.swayX = (r.swayX || 0) + (V.dx * c - V.dz * s) * k; r.shiftZ = (r.shiftZ || 0) + (V.dx * s + V.dz * c) * k; }
+      const q = V.in > 0 ? w : max(0, 1 - (V.in / V.fall) ** 2), k = V.in > 0 ? w * w : w; r.bob += max(V.dy, min(0, 0.02 - max(0, this.jump))) * q; r.swayX = (r.swayX || 0) + (V.dx * c - V.dz * s) * k;      // (never lower than the jump's still got him up)
+      r.shiftZ = (r.shiftZ || 0) + (V.dx * s + V.dz * c) * k; }
     else { V.held = 0; const d = clamp((0.75 * kH - ty) / (0.6 * kH), 0, 1); if (d > 0) this.lean(0.75 * d * w, 0, 0); }
     const gap = 0.1, X0 = tx - r.root.x, Z0 = tz - r.root.z, lx = X0 * c - Z0 * s, lz = X0 * s + Z0 * c;
     // (either side of it across the way they're reaching: level when they're stood up, one over the other when they're lying down)
@@ -378,7 +381,7 @@ export class Body {
   // A HEADER: back and up as it comes, and the forehead's on it as it goes (man.strike, foot 'H')
   nodding(dt, m) {
     const N = this.nd, S = m.strike; if (!lib()) return; if (S && S.foot === 'H' && S.in > 0) { if (!N.on || S.in > N.in + 0.05) { N.on = 1; N.len = max(0.05, S.in); N.u = 0; N.held = 0; N.tip = clamp((0.86 * this.r.height - S.y) / this.r.height * 1.7, 0, 0.9); this.air = 0; } N.in = S.in; N.x = S.x - S.dx * 0.11; N.y = S.y - 0.02; N.z = S.z - S.dz * 0.11; N.u += (0.075 - N.u) * min(1, dt / max(N.in, dt)); N.w = sm(1 - N.in / N.len); return; }
-    if (!N.on) return; if (N.in > 0) N.in = 0; N.in -= dt; N.u = max(N.u, 0.075) + dt; N.w = 1 - sm(-N.in / 0.3); if (N.u > 0.5) { N.on = 0; N.w = 0; }
+    if (!N.on) return; if (N.in > 0.05 && !(m.act === 'header')) { N.on = 0; N.w = 0; return; } if (N.in > 0) N.in = 0; N.in -= dt; N.u = max(N.u, 0.075) + dt; N.w = 1 - sm(-N.in / 0.3); if (N.u > 0.5) { N.on = 0; N.w = 0; }
   }
   pitched(a) { if (a < 1e-3) return; const P = this.r.pose; _q.setFromAxisAngle(X, a); for (let j = 0; j < NP; j++) P[PARTS[j]].premultiply(_q); }
   brow() { const k = this.kH, T = this.fk[this.pi[2]]; return _v.set(0, 0.05 * k, 0.1 * k).applyQuaternion(T.q).add(T.p); }
@@ -395,7 +398,7 @@ export class Body {
   // the ball about to be met (the match says when and where: docs/kickabout.md, the contract), and how low they're to be
   ball(dt, m, ctx) {
     const g = this.g, k = this.sk, S = m.strike; k.t += dt; if (!lib()) return; g.low = ctx.play && !(m.sig > 0) && ((m.keeper && !ctx.has && this.act === 'run' && hypot(ctx.bx - this.x, ctx.bz - this.z) < 16) || (this.side_ && !ctx.has && ctx.owner >= 0 && ctx.men && ctx.men[ctx.owner].side !== m.side && hypot(ctx.bx - this.x, ctx.bz - this.z) < 4.5 && this.sp > 0.3)) ? 1 : 0;
-    if (S && S.foot !== 'H') { const i = S.foot === 'L' ? 0 : 1, H = g.hit; if (!k.on || S.in > k.in + 0.03) { k.on = 1; g.meet((S.hard ?? 0.6) > 0.5 ? 'kick' : 'pass', i, S.in, S.x, S.y, S.z, S.dx, S.dz, S.hard ?? 0.6); } else if (H.on && H.t > 0) { H.t = S.in + dt; H.x = S.x; H.y = S.y; H.z = S.z; } k.in = S.in; k.t = 0; } else if (k.on) { k.on = 0; k.t = 0; }
+    if (S && S.foot !== 'H') { const i = S.foot === 'L' ? 0 : 1, H = g.hit; if (!k.on || S.in > k.in + 0.03) { k.on = 1; g.meet((S.hard ?? 0.6) > 0.5 ? 'kick' : 'pass', i, S.in, S.x, S.y, S.z, S.dx, S.dz, S.hard ?? 0.6); H.t = max(S.in, 0.001) + dt; } else if (H.on) { H.off = 0; H.t = max(S.in, 0.001) + dt; H.x = S.x; H.y = S.y; H.z = S.z; } k.in = S.in; k.t = 0; } else if (k.on) { k.on = 0; k.t = 0; if (k.in > 0.05 && g.hit.on && g.hit.t > 0.03) g.drop(); }      // (knocked over, or the whistle: there's no kick)
     const U = m.touch, H = g.hit; if (U && !S && !H.on && U.in < 0.2 && U.in > 0) g.touch(U.in, U.x, U.z); else if (U && H.on && H.how === 'touch' && H.t > 0) { H.t = U.in + dt; H.x = U.x; H.z = U.z; }
   }
   // the run's to carry on from just how they are now: the feet where they are, the hips as high, turned as they were (moves.js from)

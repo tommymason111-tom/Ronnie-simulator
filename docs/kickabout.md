@@ -61,3 +61,28 @@ No server changes at all (the live server passes messages on as it is; never tes
 
 ## What the owner gets
 1. As soon as there's something to see: a short film of a match on an upright phone (`tools/` has filming scripts; 30 frames a second, 10 to 20 s), one from each of MOVES and LOOK too, before and now next to each other where it helps. 2. Then a link to play. Nothing goes live until they say so.
+
+## How they move: the first draft, gone through frame by frame (MOVES)
+
+A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and the second on the right. How it works: `docs/kickabout/moves.md`.
+
+| What was wrong | Now |
+|---|---|
+| A keeper got up like a plank, swung upright off the floor in one piece | Curls round the ball, over on to both knees, one foot out, up off it |
+| ...and dived with both legs straight | The top knee comes up as he goes |
+| Setting off, they leaned for a quarter of a second before a foot moved | They step as soon as they're moved |
+| A shot had hardly any backswing | The heel comes up behind, higher the harder it's hit |
+| A pass finished with the knee in the air and the shin hanging | The foot goes through low, after the ball |
+| (Found on the way) the leg stood on stayed folded through a shot | They come up on to it |
+| (1 January) Stood still, they went round and round a second of somebody fidgeting, a hand up to 23 cm about | At rest they're still |
+| At a run they swapped recordings up to five times a second, two of them with the arms all over the place | They stay on the one they're on; those two are never picked |
+| A pass behind them was 10 to 13 cm off the ball | The boot's only turned as far as an ankle goes |
+| A keeper could come down from a high dive into the turf | Never lower than the jump still has him |
+| Knocked over in the middle of a kick, the leg still kicked | The kick's dropped |
+
+**Still wrong, worst first**
+- Pushing off for a dive, and getting up from one, a toe drags 8 to 12 cm across the grass for a frame or two.
+- A quick pass can still be 3 to 6 cm off the ball as it goes.
+- A shot's follow-through is much the same whoever hits it.
+- Headers from too far off (RULES', `sim.js`): 28 of 101 in 24 matches went with the man over 0.7 m from the ball, the worst 1.72 m.
+- A replay has no hands on a save (the tape keeps no `strike`, `save` or `touch`: LOOK's).
