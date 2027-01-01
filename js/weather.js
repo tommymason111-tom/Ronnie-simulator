@@ -59,9 +59,9 @@ const LOOK = {
   sunset: { sun: [1, 0.42, 0.18, 3.6], el: 9, soft: 2, sky: [0.66, 0.56, 0.88, 1.15], gnd: [0.55, 0.36, 0.34, 0.8], rim: 1.5, zen: [0.1, 0.13, 0.36], hor: [0.98, 0.42, 0.22], glow: [1, 0.36, 0.14, 1], haze: [0.72, 0.42, 0.38], fog: [25, 39.5], cl: [1, 0.55, 0.38], cs: [0.3, 0.24, 0.36] },
   night: { sun: [0.6, 0.76, 1, 1.9], el: 26, soft: 1.6, sky: [0.36, 0.5, 0.92, 1.25], gnd: [0.28, 0.35, 0.56, 0.95], rim: 0.4, zen: [0.007, 0.016, 0.06], hor: [0.04, 0.075, 0.17], glow: [0, 0, 0, 0], haze: [0.03, 0.05, 0.11], fog: [26, 39.5], cl: [0.05, 0.06, 0.1], cs: [0.012, 0.018, 0.04], lamp: 1 },
   overcast: { sun: [1, 0.98, 0.94, 0.25], el: 50, soft: 5, sky: [0.84, 0.94, 1.08, 2.3], gnd: [0.62, 0.6, 0.56, 1.05], rim: 0.2, zen: [0.42, 0.5, 0.6], hor: [0.7, 0.76, 0.82], glow: [0, 0, 0, 0], haze: [0.62, 0.69, 0.76], fog: [22, 39.5], cl: [0.74, 0.79, 0.85], cs: [0.46, 0.53, 0.62] },
-  rain: { sun: [1, 0.98, 0.94, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [14, 39.5], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
-  wetnight: { sun: [0.6, 0.76, 1, 0.5], el: 26, soft: 4, sky: [0.4, 0.52, 0.86, 1.3], gnd: [0.3, 0.35, 0.5, 1.0], rim: 0.5, zen: [0.014, 0.02, 0.045], hor: [0.045, 0.06, 0.11], glow: [0, 0, 0, 0], haze: [0.04, 0.055, 0.1], fog: [18, 39.5], cl: [0.05, 0.06, 0.09], cs: [0.02, 0.026, 0.046], lamp: 1.15 },
-  storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [13, 39.5], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
+  rain: { sun: [1, 0.98, 0.94, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [17, 46], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
+  wetnight: { sun: [0.6, 0.76, 1, 0.5], el: 26, soft: 4, sky: [0.4, 0.52, 0.86, 1.3], gnd: [0.3, 0.35, 0.5, 1.0], rim: 0.5, zen: [0.014, 0.02, 0.045], hor: [0.045, 0.06, 0.11], glow: [0, 0, 0, 0], haze: [0.04, 0.055, 0.1], fog: [19, 44], cl: [0.05, 0.06, 0.09], cs: [0.02, 0.026, 0.046], lamp: 1.15 },
+  storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [16, 46], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
   fog: { sun: [1, 0.9, 0.74, 0.7], el: 24, soft: 5, sky: [0.94, 0.95, 0.98, 1.9], gnd: [0.66, 0.62, 0.56, 1.0], rim: 0.5, zen: [0.66, 0.69, 0.72], hor: [0.8, 0.78, 0.74], glow: [1, 0.85, 0.6, 0.4], haze: [0.74, 0.73, 0.71], fog: [5, 41], cl: [0.8, 0.8, 0.8], cs: [0.66, 0.67, 0.69], lamp: 0.3 },
 };
 const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (5-A-SIDE's cage and ROCKET LEAGUE's bowl have their own)
@@ -581,6 +581,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
         fragmentShader: 'uniform float uK; varying vec3 vC; void main() { gl_FragColor = vec4(vC * uK, 1.0); }' }));
       m.name = 'weather lit windows'; m.renderOrder = 2; scene.add(m); } }
 
+  let dimmed = 0;
   const air = real ? makeAir(scene, [...((room.kitLights && room.kitLights.windows) || []).filter(w => w.y < 3.4), ...(room.sunWindows || [])]) : null; if (air) for (const o of scene.children) if (/^conservatory sun/.test(o.name)) o.visible = false;      // (the drawn ones the real sun's replaced)
 
   // -- windows with a painted view
@@ -624,7 +625,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
       sun.position.copy(sun0.tgt).addScaledVector(lightDir, PL.sunDist || 15); sun.intensity = K.sun[3] * d; sun.color.setRGB(K.sun[0], K.sun[1], K.sun[2]); }
     setv(UL.wxSkyL, c3(K.sky, K.sky[3] * d + fl), outdoor ? 0.9 : 0); setv(UL.wxGnd, c3(K.gnd, K.gnd[3] * d + fl * 0.5), 3.4 * d);
     if (air) { const q = K.sun[3] * d * (K.soft > 3 ? 0.25 : 1); air.U.uDir.value.copy(lightDir); air.U.uCol.value.setRGB(K.sun[0] * q, K.sun[1] * q, K.sun[2] * q); air.U.uTime.value = S.t; for (const m of air.mesh) m.geometry.setDrawRange(0, q > 0.3 ? Infinity : 0); }
-    if (window.__quality && window.__quality.bloom) window.__quality.bloom.threshold = real && K.sun[3] > 2 ? 0.82 : 0.6;      // (quality.js's glow: in full sun only what's a light glows, not the road's yellow lines)
+    if (window.__quality && window.__quality.bloom) window.__quality.bloom.threshold = real ? (K.sun[3] > 2 ? 0.82 : 0.74) : 0.6;      // (quality.js's glow: in full sun only what's a light glows, not the road's yellow lines)
     UL.wxL.w = K.rim * d; UL.wxP.x = clamp01(K.sun[3] * 1.2) * 0.96; UL.wxP.y = dim ? 0.2 : 0.5;
     void o;
   }
@@ -660,7 +661,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     const nightCol = mulc(v3(0.34, 0.41, 0.68), (1 - cloud * 0.3) * (1 - dark * 0.35) * (0.85 + moonUp * 0.3));
     const outCol = mixc(nightCol, dayCol, twi * (0.55 + 0.45 * day));
     const LK = real ? LOOK[lookNow()] : null, lampK = LK ? LK.lamp || 0 : smooth(0.12, -0.06, el) + dark * 0.35;
-    const dim = scene.userData.wxDim ? 1 : 0;
+    const dim = scene.userData.wxDim ? 1 : 0; if (dim !== dimmed) { dimmed = dim; scene.traverse(o => { if (o.name === 'chandelier shades') o.material.color.setScalar(dim ? 0.05 : 1); }); }      // (Imposter's lights out: the lampshades too)
     // indoors at night (or very dark days): the lamps take over
     const inN = PL.inNight || [1, 1, 1], inK = clamp01(night + dark * 0.4);
     const inCol = v3(lerp(1, inN[0], inK), lerp(1, inN[1], inK), lerp(1, inN[2], inK));
