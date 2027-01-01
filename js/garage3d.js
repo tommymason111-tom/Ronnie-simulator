@@ -24,7 +24,7 @@
 // else of the menus' is begun (breath.js 'their car'), the chip's waited for as few times as can be (a slow one's a second behind, every time), and it's asked for again for as long as the page is open. The page
 // up, this person's other three are got ready behind it, one at a time: a tap on one is that one, there and then.
 import * as THREE from 'three';
-import { onChip, onLoan, offPage, dotIn } from './roomlight.js';
+import { onChip, onLoan, offPage, dotIn, shadersIn } from './roomlight.js';
 import { settled } from './drawturns.js';
 import { turns, goFirst, after } from './breath.js';
 import { turner } from './turner.js';
@@ -33,7 +33,7 @@ import { ball as newBall } from './salad/balls.js';
 import { CAR, BOWL } from './salad/sim.js';
 import { garageOf, whose, carOf } from './salad/garage.js';
 import { MADE } from './salad/made.js';
-import { buildRoom, indoor, BALL_AT, keyLamp, shade, depthOf, floorGlass, carAt } from './garageroom.js';
+import { buildRoom, indoor, BALL_AT, keyLamp, shade, depthOf, shades, floorGlass, carAt } from './garageroom.js';
 import { DYLAN, SIGN } from './dingers/roomparts.js';
 import { scene as SHOT, flick, shot, OPEN, STOP, EYE2, PIC, SIGN2 } from './dingers/roomfront.js';
 import { goal, spotOf, eyeOf } from './dingers/roomviews.js';
@@ -137,14 +137,14 @@ function stage(R) {
   // ANOTHER OF THEIRS, stood in the same spot and out of sight till it's wanted: its pictures sent, and one dot of it drawn where nobody sees, which is what gets its shapes onto the chip
   const lost = () => dead || !L || L.over, unseen = async (scene, no) => { dot = dot || offPage(); await dotIn(r, scene, cam, dot, no); };
   const get = (id) => coming.get(id) || (cars.has(id) ? Promise.resolve() : (() => { const p = (async () => { await prefetch([id]); if (lost()) return; const n = car(id); n.set(C, 0); sc.add(n.obj); n.obj.visible = false; cars.set(id, n); const U = n.obj.children[0].material.uniforms; await nap(0); if (cars.get(id) !== n || lost()) return;
-    for (const k of ['uWho', 'uPics']) { const t = U[k].value; if (t && t.image) { r.initTexture(t); await frame(); if (cars.get(id) !== n || lost()) return; } } n.obj.visible = true; const q = unseen(sc, lost); n.obj.visible = n === c; await q; })().finally(() => coming.delete(id)); coming.set(id, p); return p; })());
+    for (const k of ['uWho', 'uPics']) { const t = U[k].value; if (t && t.image) { r.initTexture(t); await frame(); if (cars.get(id) !== n || lost()) return; } } await shadersIn(r, shades(n.obj), cam, lost); if (cars.get(id) !== n || lost()) return; n.obj.visible = true; const q = unseen(sc, lost); n.obj.visible = n === c; await q; })().finally(() => coming.delete(id)); coming.set(id, p); return p; })());
   const swap = (id) => { const old = c; c = cars.get(id); if (old && old !== c) { old.obj.visible = false; if (!kit.keep) { cars.delete(me.car); toss(old); } } c.obj.visible = true; me.car = id; };
   const taken = () => { again = performance.now() + 900; if (kit && kit.keep && S === me) { me.rest(); if (root) { root.classList.remove('up'); place(); } } else { if (S === me) S = null; if (root) root.classList.remove('up'); me.off(); } };
   const stood = () => { T.home(true); last = 0; me.up = true; if (door.now || door.t > 0) door.open = true; pop = -1; stay = 0; seen = !!D && put; if (D) { D.hush = !seen; D.group.visible = seen; D.group.position.copy(spot); D.group.scale.setScalar(1); } if (!put) setTimeout(() => { if (me.up) bring(); }, 0); now = door.open ? { rise: 1.7, shake: 0, lit: [1, 1, 1], in: 1, car: null, turn: 1 } : SHOT(0); R.front(!door.open); me.aim(true); if (c) c.obj.visible = true; pose(0); lights(); if (!me.draw()) { me.up = false; return false; } root.classList.add('up'); mark('up'); isUp(); SND.ready(horn()); me.dress(); if (door.open) next(); return true; }, horn = () => carOf(me.car).horn;
   // (a thing at a time: its shader, its pictures, and a dot of it, which is what makes the chip really put the shader together and take the shape in. The people stand still for each and have a picture
   // between one and the next: none of theirs is ever behind it in the line, with the page behind that. A shader by itself was said to be done and wasn't: 1.2 s of the page stood still on a slow chip)
   const inBits = async (q, turn, no, only = sc) => { const M = [], mine = new Set(); sc.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite) M.push(o); }); only.traverse(o => mine.add(o)); const see = M.map(o => o.layers.mask);
-    for (const o of M) { if (!mine.has(o)) continue; await turn(true); if (no()) return; await q.still(async () => { await onChip(r, o, cam, no, sc, undefined, turn); if (no()) return; M.forEach(e => { if (e !== o) e.layers.mask = 0; }); let p; try { p = q.dot(sc, cam, no); } finally { M.forEach((e, i) => { e.layers.mask = see[i]; }); } await p; }); } };
+    for (const o of M) { if (!mine.has(o)) continue; await turn(true); if (no()) return; await q.still(async () => { if (o.customDepthMaterial) await shadersIn(r, shades(o), cam, no); await onChip(r, o, cam, no, sc, undefined, turn); if (no()) return; M.forEach(e => { if (e !== o) e.layers.mask = 0; }); let p; try { p = q.dot(sc, cam, no); } finally { M.forEach((e, i) => { e.layers.mask = see[i]; }); } await p; }); } };
   // (is the car, or whoever's in it, between you and that? Its box first, which is nearly always the end of it, then its own shapes)
   const face = new THREE.Vector3(), ro = new THREE.Vector3(), rd = new THREE.Vector3(), inv = new THREE.Matrix4(), hidden = (p) => { if (!c || !c.obj.visible) return false; const o = c.obj.children[0], G = o.geometry, B = G.boundingBox, A = G.attributes.position.array, I = G.index && G.index.array; o.updateWorldMatrix(true, false); inv.copy(o.matrixWorld).invert(); ro.copy(cam.position).applyMatrix4(inv).multiplyScalar(STEPS); rd.copy(p).applyMatrix4(inv).multiplyScalar(STEPS).sub(ro);
     let a = 0, b = 1; for (const k of ['x', 'y', 'z']) { const u = (B.min[k] - ro[k]) / rd[k], v = (B.max[k] - ro[k]) / rd[k]; a = max(a, min(u, v)); b = min(b, max(u, v)); } if (!(a < b)) return false; if (!A || !I || !A.length || !I.length) return true; const n = G.attributes.position.itemSize, { x: dx, y: dy, z: dz } = rd, { x: ox, y: oy, z: oz } = ro;
@@ -178,7 +178,7 @@ function stage(R) {
     wake() { if (me.up || !me.warm || !root || me.car !== want.car || !kit.lend) return false; const q = kit.lend(taken, true); if (!q || !q.r) return false; if (q.r !== r) { q.back(); return false; } L = q; cv = L.cv; ballIn(want.ball); me.trail = want.trail; if (puffs) { sc.add(puffs); puffs.visible = true; } if (stood()) return true; me.rest(); return false; },
     async open(out) {
       if (me.wake()) return; const q = kit.lend && await kit.lend(taken); if (!q) return; if (out() || q.over || !root) { q.back(); return; } if (r && r !== q.r) { q.back(); S = null; me.off(); return; } L = q; cv = L.cv; at(q.r); mark('renderer lent'); const no = () => out() || lost() || !root;
-      if (!me.warm) { if (D) D.group.visible = put; await onChip(r, sc, cam, no); if (no()) return; mark('room and car on the chip'); setTimeout(() => { if (!no()) bring(); }, 0); }      // (him, if he isn't on it yet: bring)
+      if (!me.warm) { if (D) D.group.visible = put; await shadersIn(r, shades(sc), cam, no); await onChip(r, sc, cam, no); if (no()) return; mark('room and car on the chip'); setTimeout(() => { if (!no()) bring(); }, 0); }      // (him, if he isn't on it yet: bring)
       for (let i = 0; i < 40 && !me.draw(true); i++) { if (!i && !me.warm) L.draw(sc, cam, 64, 64, LIGHT, true); await frame(); if (no()) return; } mark('drawn'); await settled(r, 8000); if (no()) return; mark('settled'); me.warm = true;      // (the whole of it, once, where the page isn't waiting to show it. The canvas too small for now: a dot of it, while it's made bigger)
       stood(); },
     // what's wanted now, in what's there: the car's swapped as it's asked for if it's been got ready, and if it hasn't the one before's there till it has

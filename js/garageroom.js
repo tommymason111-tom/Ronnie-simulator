@@ -123,8 +123,11 @@ const FRAG = `uniform sampler2D uPic, uRef; uniform mat4 uRefM; uniform vec2 uRi
     #include <colorspace_fragment>
   }`;
 
-// (what a thing's shadow is drawn with: its own shape as it moves, and how far off it is)
-export function depthOf(m) { const d = new THREE.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: '#include <packing>\nvoid main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }', uniforms: m.uniforms }); m.shadowSide = THREE.DoubleSide; d.name = 'garage shade'; return d; }
+// (what a thing's shadow is drawn with: its own shape as it moves, and how far off it is. Raw: three.js files every other kind by how many lights are on, and the lot were built again for each car, with the page stood waiting)
+const RAW = 'precision highp float; precision highp int;\n', WHERE = '#define attribute in\n#define varying out\n#define texture2D texture\nuniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; attribute vec3 position, normal;\n';
+export function depthOf(m) { const d = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: RAW + WHERE + m.vertexShader, fragmentShader: RAW + 'out highp vec4 far;\n#include <packing>\nvoid main() { far = packDepthToRGBA(gl_FragCoord.z); }', uniforms: m.uniforms }); m.shadowSide = THREE.DoubleSide; d.name = 'garage shade'; return d; }
+// (those of everything in o, to be built ahead of its first shadow: js/roomlight.js shadersIn)
+export function shades(o) { const sc = new THREE.Scene(); o.traverse(q => { if (q.isMesh && q.customDepthMaterial) { const m = new THREE.Mesh(q.geometry, q.customDepthMaterial); m.frustumCulled = false; sc.add(m); } }); return sc; }
 // the lamp itself, for him to be lit by as well. after(r): once it's been drawn by, its picture's the room's
 export function keyLamp() {
   const l = new THREE.SpotLight(KEY.color, KEY.k, 0, KEY.half, 0.7, 1.6); l.position.set(...KEY.from); l.target.position.set(...KEY.to); l.castShadow = true; l.shadow.mapSize.set(896, 896); l.shadow.camera.near = 0.35; l.shadow.camera.far = 6; l.shadow.bias = -0.0012; l.shadow.normalBias = 0.012; l.shadow.radius = 2; return l;
