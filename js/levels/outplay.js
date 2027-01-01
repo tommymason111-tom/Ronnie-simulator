@@ -58,11 +58,11 @@ export class One {
   stood(i, x, z, f, o) { const S = this.st[i], k = this.k, s = sin(f), c = cos(f); o[0] = x + (S[0] * c + S[1] * s) * k; o[1] = z + (-S[0] * s + S[1] * c) * k; o[2] = f + S[2]; return o; }
   // where they are at t -> E: x, z, f, on (how much they're walking), g (which leg's forward, left 1), a foot each: x, z, yaw, up, tip
   where(t, E) {
-    const Mv = this.m; let i = Mv.length - 1; while (i >= 0 && Mv[i].t0 > t) i--; E.on = 0; E.g = 0; E.bob = 0; E.sway = 0; const F = E.F; for (const q of F) { q[3] = 0; q[4] = 0; }
+    const Mv = this.m; let i = Mv.length - 1; while (i >= 0 && Mv[i].t0 > t) i--; E.on = 0; E.g = 0; E.s = 0; E.bob = 0; E.sway = 0; const F = E.F; for (const q of F) { q[3] = 0; q[4] = 0; }
     if (i < 0) { E.x = this.x0; E.z = this.z0; E.f = this.f0; for (const j of [0, 1]) this.stood(j, E.x, E.z, E.f, F[j]); return E; }
     const m = Mv[i], T = m.t1 - m.t0, u = min(t - m.t0, T);
     if (m.k === 2) { E.x = m.x; E.z = m.z; E.f = m.f0 + m.d * EY(u / T); const s = u / T * m.n, got = (j, k) => { let last = -1; for (let q = 0; q < k; q++) if ((q + m.first) % 2 === j) last = q; return last < 0 ? 0 : min(1, (last + 2) / m.n); }; for (const j of [0, 1]) { const k = min(m.n - 1, floor(s)), w = clamp((s - k - 0.1) / 0.8, 0, 1), mine = (k + m.first) % 2 === j, a = got(j, k), b = mine ? got(j, k + 1) : a; this.stood(j, E.x, E.z, m.f0 + m.d * mix(a, b, sm(w)), F[j]); if (mine) F[j][3] = 0.045 * sin(PI * w) ** 2; } return E; }
-    const { A, v, len, h, n, up } = m; let d = u < A ? v * u * u / (2 * A) : v * (u - A / 2); if (u > T - A) { const w = T - u; d = len - v * w * w / (2 * A); } d = clamp(d, 0, len); const s = d / h; spot(m, d, E); E.f = m.f0 + wrap(way(m, d) - m.f0) * sm(d / 0.55); if (d >= len) E.f = m.f1;
+    const { A, v, len, h, n, up } = m; let d = u < A ? v * u * u / (2 * A) : v * (u - A / 2); if (u > T - A) { const w = T - u; d = len - v * w * w / (2 * A); } d = clamp(d, 0, len); const s = E.s = d / h; spot(m, d, E); E.f = m.f0 + wrap(way(m, d) - m.f0) * sm(d / 0.55); if (d >= len) E.f = m.f1;
     for (const j of [0, 1]) { const B = F[j], A1 = j === m.first ? 1 : 0;      // (A1: this foot's put down at 1, 3, 5...; the other one's at 0, 2, 4...)
       let c = 2 * round((s - A1) / 2) + A1; if (c > n) c = n; if (c < 0) c = 0; const lo = c - up, hi = c + up, last = (c === n), zero = c === 0; let from = c, to = c, w = 0;
       if (s > hi && !last) { from = c; to = min(n, c + 2); } else if (s < lo && !zero) { from = max(0, c - 2); to = c; } if (A1 && s < 1 - up) { from = 0; to = min(1, n); }
@@ -81,7 +81,7 @@ const E = { x: 0, z: 0, f: 0, on: 0, g: 0, bob: 0, sway: 0, F: [[0, 0, 0, 0, 0],
 // (a person with a `loop` does theirs over and over, each from their own place in it: js/levels/sideplay.js)
 export function fill(P, now, A) {
   for (let n = 0; n < P.length; n++) {
-    const p = P[n], a = n * N, k = p.k, t = p.loop ? (now + p.off) % p.loop : now - (p.cue || 0); if (t < p.from || t > p.to) { A.fill(0, a, a + N); A[a + 1] = -500; A[a + 4] = 0.001; continue; } p.where(t, E); p.on = E.on; p.now = t; const C = p.ch, s = sin(E.f), c = cos(E.f);
+    const p = P[n], a = n * N, k = p.k, t = p.loop ? (now + p.off) % p.loop : now - (p.cue || 0); if (t < p.from || t > p.to) { A.fill(0, a, a + N); A[a + 1] = -500; A[a + 4] = 0.001; continue; } p.where(t, E); p.on = E.on; p.s = E.s; p.now = t; const C = p.ch, s = sin(E.f), c = cos(E.f);
     A[a] = E.x; A[a + 1] = p.y; A[a + 2] = E.z; A[a + 3] = E.f; A[a + 4] = k; A[a + 5] = p.id; A[a + 6] = E.F[0][4]; A[a + 7] = E.F[1][4]; A[a + 8] = at(C.c, t, 1) + E.sway; A[a + 9] = p.sat ? p.sat / k + 0.09 : STAND - at(C.c, t, 0) + E.bob; A[a + 10] = 0; A[a + 11] = p.kind;
     // (an arm swings against its own leg, from the shoulder; a hand with something to do doesn't)
     for (let q = 0; q < 2; q++) { const K = q ? C.r : C.l, o = a + 12 + q * 4, w = at(K, t, 3) * E.on, g = (q ? 1 : -1) * E.g * 0.25 * w; A[o] = at(K, t, 0); A[o + 1] = at(K, t, 1) + 0.03 * w * E.on + 0.45 * g * g + 0.1 * max(0, g); A[o + 2] = at(K, t, 2) + g + 0.05 * w; A[o + 3] = at(K, t, 4); const f = E.F[q], r = a + 24 + q * 4, x = (f[0] - E.x) / k, z = (f[1] - E.z) / k; A[r] = x * c - z * s; A[r + 1] = f[3]; A[r + 2] = x * s + z * c; A[r + 3] = wrap(f[2] - E.f); }

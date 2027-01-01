@@ -1,3 +1,32 @@
+# For KICK ABOUT 2: the movements the people at the ground need
+
+Who's where, what they're at and when they change is done (`outplay.js`, `arrive.js`, `sideplay.js`). `js/levels/cast.js` turns it into **one list**, and everything's drawn from that. To put a proper body in:
+1. Add it to `BODIES` in `cast.js`: `{ name, sex: 'm' | 'f', age: [from, to], jobs: ['fan'], moves: [the names it has] }` (leave `moves` out if it has them all). It goes to whoever it suits, spread out so nobody's stood next to themselves. Do it before `buildCage` and `makeFolk` are called, as that's when they're given out.
+2. Put your drawing in `drawn.by = (where, list, count, camera) => {}`. It's called for every picture, `where` 'out' (the opening) or 'side' (all match), with only those who are in the picture, close to, and have a body. Draw the first `count`. Don't keep the list.
+
+Anybody far off, without a body, or in a movement theirs hasn't got, stays the light body, and so does everybody until there's one in `BODIES`. Their shadow on the ground's still drawn for you. **What's in their hands isn't:** `left` and `right` say what it is.
+
+**Each one on the list:** `sex`, `age`, `kid`, `build` (0.94 to 1.14 wide), `job` (fan, steward, cafe, skater, learner, sub, manager), `team` 0 or 1, `top` / `legs` / `skin` / `hair` / `hat` (linear colours; 'team' is their side's shirt colour, no hat is null), `long`, `bald`. Then, now: `x y z yaw` (metres, yaw 0 faces +z), `size` (1 is 1.77 m), `mv` and `at`, `arms` and `armsAt`, `step`, `head` and `nod` (radians: where they're looking, and at the side that's the ball), `left` / `right` (1 pie, 2 phone, 3 tea, 4 lead, 5 can, 6 money, 7 boots, 8 sports bag, 9 brolly, 10 cigarette), `v` (a number of their own, to pick between several of the same movement), `rate`.
+
+`at` is seconds since it started; for a loop it's already going at their own `rate`. **For `walk` and `jog` it's 0 to 1 through two steps, 0 the left heel landing, and `step` is how many metres that covers,** so the feet don't slide. I move them along the ground: every movement has to be on the spot. Fade between two over about 0.3 s.
+
+**The whole body (`mv`), the most used first**
+- Loops: `walk`, `stand`, `stand pocket` (one hand in), `stand pockets`, `stand fold`, `sit`, `sit knees` (elbows on knees), `stand rail` (leant on it, 1.1 m up), `stand hips`, `sit edge` (legs over), `jog` (2.4 m/s), `stand toes` (a child at the rail), `stand wall` (back against it)
+- Once: `turn`, `bend` (down to a bag, a boot or a dog, and up), `stretch` (not used yet)
+- A goal, theirs: `goal arms`, `goal fist`, `sit goal` (up off the bench and down again), 4.4 to 5.6 s. A goal against: `gutted head`, `gutted hips`, `gutted turn`, `sit gutted`, the same. Just wide: `near head`, `near up`, `near lean`, `sit near`, about 2 s
+
+**The arms and head over the top of that (`arms`, '' for nothing)**
+- Loops: `bag`, `listen` (a nod now and then), `carry` (a tea, can or pie in front), `phone` (looking down at it), `pocket`, `call`, `film` (both hands up), `lead`, `pockets`, `chin`, `smoke` (to the mouth every 4.4 s), `counter`, `beckon` (waving a car back), `legs` (holding a child's, on their shoulders), `hips`, `fold`, `shoulder` (a hand on a mate's)
+- Once: `talk` (2 to 3 s, the one that's seen most), `drink`, `eat`, `wave`, `point`, `clap`, `rub`, `shout`, `reach`, `pay`, `watch` (not used yet), `open` (what was that?), `arms up`, `hands on head`, `hug`, `stop`
+
+**First two bodies:** `walk`, `stand`, `stand pocket`, `stand pockets`, `stand fold` with `talk`, `listen`, `carry`, `bag` cover most of what's seen. **Most use from variety:** three or four different `stand`, and two each of `walk`, `talk` and `listen`; pick with `v`.
+
+`own` (skateboards, bikes, the fall, the child on the shoulders) stays the light body: it's worked out to fit what they're on.
+
+Test: `node tests/run.mjs whosthere` (`SAY=1`: how many seconds of each there are).
+
+---
+
 # KICK ABOUT's opening: the owner's brief of 31 December 2026
 
 **The owner's words:** "I want an animation like fifa where it starts outside the stadium and zooms in to see players warming up and cuts to different players doing different things too"
