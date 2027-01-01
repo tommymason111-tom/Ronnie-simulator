@@ -25,7 +25,7 @@ import { stood } from './moves.js';
 import { keys, bodyKeys, armKeys, HANG, FLAT, body, arm, turned, onHip, spun, spunHand } from './keys.js';
 import { anyHit, clearRun, floorAt } from './space.js';
 
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const lerp = (a, b, k) => a + (b - a) * k;

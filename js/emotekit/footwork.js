@@ -5,8 +5,9 @@
 // All of it from the emote's clock and his own sizes, like the rest.
 import * as THREE from 'three';
 import { stood as stoodNow, plant as plantNow } from './moves.js';
-import { DEG, armAt, bump, ss } from './act.js';
-import { reach as handReach, handQ } from './kitb.js';
+import { DEG, armAt, bump, ss, shape } from './act.js';
+import { reach as handReach, handQ, floorY, facing, headFK, mouth, dirW, armTo as wristTo } from './kitb.js';
+import { pintRadius, PINT } from '../pint.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), { sin, cos, max, min, atan2, hypot } = Math;
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -47,3 +48,21 @@ export function armTo(em, S, sx, h, u, l, k = 1) { if (k <= 0) return; const r =
 export const fore = (em, S, out = new THREE.Vector3()) => out.copy(em.c.rag.parts['lArm' + S].def.dir).applyQuaternion(em.c.rag.pose['lArm' + S]);
 export function hand(H, S, along, back, k = 1) { const A = H.along[S], B = H.back[S]; for (let i = 0; i < 3; i++) { A[i] += (along[i] - A[i]) * k; B[i] += (back[i] - B[i]) * k; } }
 export const tup = (v) => [v.x, v.y, v.z];
+// ---- the rest of what most of them want: PALM, a hand flat on something; paces, steps told for a man of 1.68 m, for his size; pt, a point that goes with him (x to his left, y up from the floor, z ahead of his
+// hips, facing h, on feet o); place, a hand put on a point and kept there (along, back, pole: as his chest has them, turned h), its fingers' shape with it; hang, a hand carried on from its forearm
+export const PALM = [0, -0.02, -0.09], paces = (k, L) => L.map(q => [q[0], q[1], q[2] * k, q[3] * k, ...q.slice(4)]);
+export function pt(em, o, h, x, y, z, out = new THREE.Vector3()) { const v = spin([x, 0, z], h), k = em.kH, r = em.c.rag; em.L(v[0] + o.sway / k, 0, v[2] + o.shift / k, out); out.y = floorY(r.root.x, r.root.z) + y * k + o.bob; return out; }
+export function place(em, H, S, p, at, along, back, pole, k, bob, h = 0, fingers = null) { if (k <= 0.001) return; k = min(1, k); const a = spin(along, h), b = spin(back, h); if (!em.warm) reachTo(em, S, p, at, a, b, spin(pole, h), k, bob, h); hand(H, S, a, b, k); if (fingers) shape(H.hand[S], H.hand[S], fingers, k); }
+export function hang(em, H, S, sx, h = 0, open = 0) { const l = fore(em, S), hi = max(0, l.y); hand(H, S, [l.x, l.y, l.z], spin([sx * (1 - 0.8 * hi), 0.06, 0.16 - 1.1 * hi * open + 0.5 * hi * (1 - open)], h)); }
+// A GLASS TO HIS LIPS, held from his own side as you'd hold it: kitb.js's sip has the hand round the far side of it, so the forearm went across his face. The arm's worked back from the
+// glass's rim on his bottom lip (emotes.js glassFrame's sums, run backwards); give holdGlass `drink: SIP * k`. bob: what plant gave back
+export const SIP = 0.5;
+const _gA = new THREE.Vector3(), _gP = new THREE.Vector3(), _gL = new THREE.Vector3(), _gW = new THREE.Vector3(), _gM = new THREE.Vector3(), _gF = new THREE.Vector3(), _gS = new THREE.Vector3(), _gT = new THREE.Vector3(), _gI = new THREE.Vector3();
+export function sipTo(em, S, k, tilt, pole, bob) { if (k <= 0) return; const s = em.kH, rad = pintRadius(PINT.gY) + 0.016, rTop = pintRadius(PINT.top) - 0.002, inw = S === 'R' ? 1 : -1;
+  real(em, () => { const f = facing(em, _gF, _gS), lp = mouth(em, -0.004, 0.004, _gT, bob), mo = headFK(em, bob, _gM).addScaledVector(f, 0.07 * s); mo.y -= 0.06 * s; _gA.set(0, Math.cos(tilt), 0).addScaledVector(f, -Math.sin(tilt)).normalize();
+    const w = _gW.copy(lp).addScaledVector(f, 0.08 * s).addScaledVector(_gS, -inw * 0.06 * s); w.y -= 0.06 * s;
+    for (let i = 0; i < 8; i++) { _gP.copy(mo).sub(w).normalize(); _gI.copy(_gS).multiplyScalar(inw * 0.55).addScaledVector(f, 0.85).lerp(_gP, SIP); _gP.copy(_gI).addScaledVector(_gA, -_gI.dot(_gA)).normalize(); if (S === 'R') _gL.crossVectors(_gP, _gA); else _gL.crossVectors(_gA, _gP); _gL.normalize();
+      w.lerp(_gI.copy(lp).addScaledVector(_gL, -0.052 * s).addScaledVector(_gP, -(rad + rTop) * s).addScaledVector(_gA, -(0.018 + PINT.top) * s), 0.7); }
+    wristTo(em, S, w, pole || dirW(em, -inw * 0.9, -0.9, 0.15, _gI), bob, k); }); }
+// a leg taken off the floor and put as told, k of the way (thigh and shin: which way each goes, out from his side, up, ahead)
+export function laid(em, S, sx, thigh, shin, k) { if (k <= 0) return; const r = em.c.rag, P = r.pose; for (const [n, v] of [['uLeg' + S, thigh], ['lLeg' + S, shin]]) { const was = P[n].clone(); r.aim(n, sx * v[0], v[1], v[2]); P[n].copy(was.slerp(P[n], min(1, k))); } const fp = r.footPose && r.footPose['lLeg' + S]; if (fp && !em.warm) fp.q.slerp(_q.identity(), min(1, k)); }

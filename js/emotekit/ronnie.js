@@ -16,14 +16,17 @@
 import * as THREE from 'three';
 import * as K from './common.js';
 import { anyHit } from './space.js';
+import * as A from './act.js';
+import { step, still, feet, hands, REST, SPLAY, FIST, POINT } from './act.js';
+import { stood } from './moves.js';
+import { bodyKeys, armKeys, HANG, FLAT, hop, body, arm, handOn, turned, onHip, spun, spunHand } from './keys.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Vector3(), _d = new THREE.Vector3();
 const FONT = '"Arial Black", "Arial Bold", Arial, sans-serif';
 const lam = (c, o) => K.mat.lam(c, o), phong = (c, o) => K.mat.phong(c, o);
-const plane = (w, h) => K.geo('pl|' + w + '|' + h, () => new THREE.PlaneGeometry(w, h));
-const mesh = (g, m) => new THREE.Mesh(g, m), mixv = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const mesh = (g, m) => new THREE.Mesh(g, m);
 
 // ---- on his body: a spot on the front of him (bind pose) where it is this frame, between his hips and chest; his lips
 function bodyAt(em, p, bob, out) { const a = K.onPart(em, 'pelvis', p, bob, _c), b = K.onPart(em, 'chest', p, bob, _d); return out.copy(a).lerp(b, 0.5); }
@@ -42,46 +45,80 @@ const state = (em, key) => (em.marks[key] || (em.marks[key] = {}));
 // ===================================================================== BELLY DRUM
 // each hit: [time, hand (L, R, or B: both), how big]; the roll (both hands in turn, quick and light); the big finish
 const HITS = (() => { const h = [[0.55, 'L', 1], [0.85, 'R', 1], [1.15, 'L', 0.8], [1.3, 'R', 0.8], [1.45, 'L', 1], [1.75, 'R', 0.7], [1.9, 'L', 0.7], [2.05, 'R', 1], [2.3, 'L', 0.7], [2.45, 'R', 0.8]];
-  for (let i = 0; i < 18; i++) h.push([2.72 + i * 0.062, i % 2 ? 'L' : 'R', 0.3]);
+  for (let i = 0; i < 14; i++) h.push([2.72 + i * 0.062, i % 2 ? 'L' : 'R', 0.3]);
   h.push([3.84, 'B', 1.4]); return h; })();
 const HAND_HITS = { L: HITS.filter(h => h[1] !== 'R'), R: HITS.filter(h => h[1] !== 'L') };
 // how far the hand's off his belly: up off it after a hit, the slowest at the top, quickest as it lands
 function lift(S, t) {
   const H = HAND_HITS[S]; let j = -1; while (j + 1 < H.length && H[j + 1][0] <= t) j++;
   const a = j >= 0 ? H[j][0] : 0.15, n = H[j + 1], b = n ? n[0] : a + 0.8, gap = b - a, u = Math.min(1, Math.max(0, (t - a) / gap));
-  const A = Math.min(0.16, 0.3 * gap) * (n ? Math.max(0.55, Math.min(1.2, n[2])) : 1);
-  return A * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.3)), 0.85);
+  const a1 = n && n[1] === 'B' ? 0.29 : Math.min(0.27, 0.62 * gap) * (n ? Math.max(0.6, Math.min(1.1, n[2])) : 1);
+  return a1 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.3)), 0.85);
 }
+// THE BEATS: a step out each way and a look down at it (this is the one); his belly slung at every hand that hits it, his hips swinging under it, left, right, left-right-left; a stamp of each
+// foot in the gaps, a look at you (good, isn't it?); then down low and the roll, coming up out of his knees with it, his whole head going; both hands right up, on his toes... WALLOP, down
+// onto it; and TA-DAA, a foot out, his arms wide, his chin up, soaking it in.
+const DR_B = bodyKeys([
+  [0.00,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0],
+  [0.20,  -5,   0,  -5,   5,  4, -3,  10,  6, -3,  26,  2,  0,  0],      // (this is the one)
+  [0.40,   2,  -5,  -2, -10,  0,  2, -20, -6,  3, -10,-10,  6,  0],
+  [0.56,   7,   1,  -9,  -3,-10,  6,  -6,-14,  7,  14,-14, 10,  0],      // (BOM: left)
+  [0.70,   0,  -4,  -2, -10,  0,  0, -19,  0,  0,  -8,  0,  0,  0],
+  [0.86,  -7,   1,  -9,  -3, 10, -6,  -6, 14, -7,  14, 14,-10,  0],      // (BOM: right)
+  [1.02,   0,  -4,  -2, -10,  0,  1, -19, -2,  2,  -8, -4,  4,  0],
+  [1.16,   6,   0,  -7,  -4, -8,  5,  -9,-11,  6,   8, -8, 10,  0],      // (left, right, left)
+  [1.31,  -5,   0,  -6,  -5,  7, -5, -10, 10, -5,   6,  8,-10,  0],
+  [1.46,   8,   2, -10,  -1,-12,  7,  -2,-16,  8,  16,-10, 12,  0],
+  [1.62,   9,  -4,  -3,  -9, -4,  3, -18, -2,  0,  -4, 20, -6,  0],      // (a stamp; and a look at you)
+  [1.76,  -4,   0,  -8,  -4,  8, -5,  -8, 12, -6,   4, 22,-10,  0],
+  [1.91,  -8,  -2,  -4,  -8, -2, -2, -15, -6,  2,  -2, 14, 10,  0],
+  [2.06,  -3,   2, -11,   0, 12, -5,   0, 16, -6,  14, 14,-12,  0],
+  [2.18,   0,  -4,  -2, -10,  0,  0, -19,  0,  0, -10, -6,  0,  0],
+  [2.31,   6,   0,  -7,  -4, -8,  5,  -8,-10,  6,   6,-16, 10,  0],
+  [2.46,  -6,   0,  -8,  -3,  9, -5,  -6, 12, -6,   8, -6,-10,  0],
+  [2.68,   0,   4, -19,  14,  0,  0,  22,  0,  0,  20,  0,  0,  0],      // (right down)
+  [2.84,   4,   4, -19,  13, -4,  3,  21, -6,  4,  18,  6,  9,  0],
+  [2.98,  -4,   3, -17,  10,  4, -3,  16,  6, -4,  12, -8, -9,  0],      // (the roll, and up out of it)
+  [3.12,   4,   1, -14,   5, -4,  3,   9, -7,  4,   8,  8, 10,  0],
+  [3.26,  -4,  -1, -10,   0,  4, -3,   0,  7, -4,   2, -8,-10,  0],
+  [3.40,   3,  -3,  -6,  -5, -3,  2,  -9, -5,  3,  -6,  6,  8,  0],
+  [3.52,  -1,  -5,  -2, -10,  1, -1, -18,  2, -1, -14, -3, -4,  4],
+  [3.68,   0,  -6,   2, -13,  0,  0, -26,  0,  0, -22,  0,  0, 16],      // (his hands right up)
+  [3.85,   0,   3, -17,   8,  0,  0,  14,  0,  0,  24,  0,  0,  0],      // (WALLOP)
+  [3.95,   1,   0, -12,   2,  2,  0,   2,  4,  0,   8,  4,  0,  0],
+  [4.12,  -6,  -4,  -3, -10,  6, -4, -20, 12, -5, -16, 14, -6,  0],      // (TA-DAA)
+  [4.30,  -5,  -2,  -7,  -5,  2, -3, -13,  2, -3,  -6,-10,  4,  0],
+  [4.50,  -3,  -4,  -3,  -9,  6, -3, -18,  8, -2, -14, -2, 10,  0],
+  [4.70,  -2,   0,  -5,   2,  0,  0,   6,  0,  0,  14,  2,  2,  0],      // (thank you, thank you)
+  [4.88,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0]]);
+const DR_A = (d) => armKeys([[0.00, ...HANG], [0.2, 14, 36, 70, 10, 0, 0], [0.4, 20, 46, 84, 10, 0, 0], [3.9, 24, 48, 80, 10, 0, 0], [4.1 + d, 62, 66, 44, -62, -46, -16], [4.3 + d, 44, 50, 78, -56, -40, 6], [4.5 + d, 70, 70, 36, -62, -50, -18], [4.68, 34, 36, 80, -10, -10, 6], [4.87, ...HANG]]);
+const DR_L = DR_A(0.02), DR_R = DR_A(0), HD = hands(), FD = feet();
 export function drum(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm;
-  const set = ramp(t, 0.05, 0.42), tada = ramp(t, 3.95, 4.18), on = set * (1 - tada), roll = bump(t, 2.66, 2.74, 3.78, 3.86);
+  const r = em.c.rag, kH = em.kH, k = kH, warm = em.warm, s = stood(em), F = still(FD);
+  const set = ramp(t, 0.1, 0.42), tada = ramp(t, 3.92, 4.1), on = set * (1 - tada), roll = bump(t, 2.66, 2.74, 3.5, 3.6);
   // the wobble: every hit sets his belly going, the big ones more (the latest few counted)
   let wob = 0, pulse = 0; for (const [ht, , sz] of HITS) { const d = t - ht; if (d < 0 || d > 0.7) continue; wob += sz * Math.exp(-6.5 * d) * Math.sin(Math.PI * 2 * 6.5 * d); pulse = Math.max(pulse, sz * Math.exp(-11 * d)); }
-  // ---- his body: feet planted wide, knees soft, leant back with the belly pushed out; nodding along, eyes shut in the groove
-  em.legsStand(0.09 + 0.09 * set, 0.16 * set + 0.12 * pulse * on);
-  P.pelvis.setFromAxisAngle(X, -0.06 * set).multiply(_q.setFromAxisAngle(Z, 0.04 * Math.sin(t * 7.3) * on));
-  P.chest.setFromAxisAngle(X, (-0.22 - 0.06 * pulse) * set + 0.1 * tada).multiply(_q.setFromAxisAngle(Z, -0.07 * Math.sin(t * 7.3) * on + 0.05 * roll * Math.sin(t * 29)));
-  P.head.setFromAxisAngle(X, (0.3 + 0.16 * pulse - 0.08 * roll) * on - 0.2 * tada).multiply(_q.setFromAxisAngle(Z, (0.09 * Math.sin(t * 7.3 + 0.6) + 0.07 * roll * Math.sin(t * 31)) * on));
-  K.face(em, { jaw: Math.max(0.32 * pulse * on, 0.42 * tada, 0.15 * roll), blink: 0.55 * on * (1 - roll * 0.6), brow: 0.25 * roll + 0.5 * tada });
-  // ---- his hands: flat on his belly at each hit (a spot each side of his belly button: found on his own body), lifted between
-  const b = (-0.012 * set - 0.022 * pulse * on) * kH;
+  step(F.L, t, 0.06, 0.22, 0.09 * k, 0, 0.06 * k); step(F.R, t, 0.22, 0.4, -0.09 * k, 0, 0.06 * k); step(F.R, t, 1.52, 1.76, 0, 0, 0.13 * k); step(F.L, t, 1.82, 2.06, 0, 0, 0.13 * k); step(F.R, t, 3.94, 4.1, -0.02 * k, 0.2 * k, 0.06 * k); step(F.R, t, 4.5, 4.68, 0.11 * k, -0.2 * k, 0.06 * k); step(F.L, t, 4.68, 4.83, -0.09 * k, 0, 0.05 * k);
+  const b = body(em, t, DR_B, F, s);
+  K.face(em, { jaw: Math.max(0.32 * pulse * on, 0.5 * tada * (1 - ramp(t, 4.5, 4.75)), 0.2 * roll, 0.5 * bump(t, 3.54, 3.66, 3.8, 3.9)), blink: 0.55 * on * (1 - bump(t, 1.5, 1.6, 2.1, 2.2)) * (1 - roll * 0.6) * (1 - ramp(t, 3.5, 3.6)), brow: 0.25 * roll + 0.5 * tada + 0.5 * bump(t, 1.5, 1.6, 2.1, 2.2), smile: 0.5 * bump(t, 1.5, 1.6, 2.1, 2.3) + 0.6 * bump(t, 3.95, 4.1, 4.6, 4.8) });
+  // ---- his hands: flat on his belly at each hit (a spot each side of his belly button: found on his own body), and right up off it, out to the side, in between
+  arm(em, HD, 'L', 1, DR_L(t)); arm(em, HD, 'R', -1, DR_R(t));
+  const nB = K.surface(r, 0.085 * kH, r.parts.uLegL.def.a.y + 0.17 * kH, 0.03 * kH).n, back = [n3(nB.x), n3(nB.y), n3(nB.z)];
   if (!warm) {
-    const yB = r.parts.uLegL.def.a.y + 0.17 * kH;
+    const yB = r.parts.uLegL.def.a.y + 0.17 * kH, q = K.fk(em, 'pelvis', b).q, left = K.leftOf(r, new THREE.Vector3());
     for (const [S, sx] of [['L', 1], ['R', -1]]) {
-      const B = K.surface(r, sx * 0.085 * kH, yB, 0.03 * kH), p = bodyAt(em, B.p, b, _a), q = K.fk(em, 'pelvis', b).q, n = _b.copy(B.n).applyQuaternion(q);
-      const h = lift(S, t), at = p.addScaledVector(n, 0.024 * kH + h * kH).addScaledVector(Y, 0.35 * h * kH);
-      em.standArms(S, sx, [0.25, -0.85, 0.35], [0.0, -0.75, 0.6]);
-      if (tada > 0) em.standArms(S, sx, mixv([0.25, -0.85, 0.35], [0.85, 0.1, 0.3], tada), mixv([0.0, -0.75, 0.6], [0.85, 0.45, 0.25], tada));
+      const B = K.surface(r, sx * 0.085 * kH, yB, 0.03 * kH), p = bodyAt(em, B.p, b, _a), n = _b.copy(B.n).applyQuaternion(q);
+      const h = lift(S, t), at = p.addScaledVector(n, 0.024 * kH + 0.7 * h * kH).addScaledVector(Y, 0.9 * h * kH).addScaledVector(left, sx * 0.55 * h * kH), up = Math.min(1, h * 4);
       K.reach(em, S, at, 0.075, on, [0.9, 0.5], b);
+      turned(HD, S, [-sx * (0.85 - 0.6 * up), -0.3 + 1.1 * up, 0.1 + 0.2 * up], [sx * (sx > 0 ? back[0] : back[0]) * (1 - up) - sx * 0.3 * up, back[1], back[2]], on);
     }
   }
+  A.shape(HD.hand.L, FLAT, SPLAY, tada); A.shape(HD.hand.R, FLAT, SPLAY, tada);
   // ---- the beats: a drum on every hit (the roll its own: it builds, then the finish lands with the last hit)
   HITS.forEach(([ht, , sz], i) => { if (sz >= 0.5 && ht < 3.8) em.at(t, ht, 'h' + i, () => em.say(i === 0 ? 'BOM' : i === 2 ? 'BOM BOM BOM!' : '', null, 'drum')); });
   em.at(t, 2.68, 'roll', () => em.say('', null, 'drumroll'));
   em.at(t, 3.9, 'tada', () => em.say('\uE06E TA-DAAA!'));
-  const nB = K.surface(r, 0.085 * kH, r.parts.uLegL.def.a.y + 0.17 * kH, 0.03 * kH).n, back = [n3(nB.x), n3(nB.y), n3(nB.z)];
-  return { hand: { L: tada > 0.5 ? 'open' : 'palm', R: tada > 0.5 ? 'open' : 'palm' }, back: tada > 0.5 ? undefined : { L: back, R: [-back[0], back[1], back[2]] },
-    along: tada > 0.5 ? undefined : { L: [-0.85, -0.3, 0.1], R: [0.85, -0.3, 0.1] }, bob: b, stretch: [1 - 0.006 * wob, 1 + 0.018 * wob] };
+  return { hand: HD.hand, along: HD.along, back: HD.back, bob: b, stretch: [1 - 0.006 * wob, 1 + 0.018 * wob] };
 }
 const n3 = (v) => Math.round(v * 1000) / 1000;
 
@@ -134,42 +171,83 @@ export function locoCan() {
   const tab = new THREE.Group(); tab.name = 'tab'; tab.position.set(0, top + 0.0001, 0.003); tab.add(mesh(tabGeo(), alu)); g.add(tab);
   return g;
 }
+// THE BEATS: a hand in his pocket, out with it and a look at it; bent right over the ring-pull, and his head back out of the spray; a foot back to brace himself and it goes down in one,
+// lower and further back with every gulp, up on his toes for the last of it; AHHH, forward with it, the back of his hand across his mouth; down hard on it: crushed; a burp that gets him in
+// the chest; over his shoulder it goes, without looking. And then it hits him: down... and UP, off the floor, a stamp, and the other, his fists going, roaring.
+const LO_B = bodyKeys([
+  [0.00,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0],
+  [0.17,  -4,  -1,  -4,   3,-10, -4,   9,-14, -6,  22,-22, -6,  0],
+  [0.38,   4,   0,  -2,  -3,  6,  3,  -6,  8,  3,  10, -4,  8,  0],      // (look at that)
+  [0.62,   2,   2,  -6,   6,  4,  2,  15,  4,  2,  26, -4, -4,  0],
+  [0.80,   1,   3,  -9,   9,  2,  1,  20,  0,  0,  32, -6, -4,  0],
+  [0.92,  -3,  -5,  -3,  -5, -2, -2,  -6, -4, -2, -12, 12,  8,  0],      // (psst)
+  [1.10,  -1,  -3,  -5,   2,  0,  0,   4,  0,  0,   4,  0,  0,  0],
+  [1.34,   0,  -5,  -4,  -7,  2,  1, -14,  2,  0, -26,  0,  2,  0],
+  [1.48,   2,  -6,  -9,  -9,  3,  2, -19,  3,  2, -30,  0,  4,  0],      // (glug)
+  [1.66,   0,  -6,  -4, -10,  0,  0, -21,  0,  0, -34,  0,  0,  0],
+  [1.82,  -3,  -7, -10, -11, -3, -2, -24, -3, -2, -38,  0, -4,  0],      // (glug)
+  [1.99,   0,  -7,  -4, -12,  0,  0, -26,  0,  0, -42,  0,  0,  0],
+  [2.14,   3,  -8, -10, -13,  3,  2, -28,  3,  2, -46,  0,  4,  0],      // (glug)
+  [2.28,   1,  -7,  -2, -13,  0,  0, -30,  0,  0, -50,  0,  0,  8],
+  [2.44,   0,  -5,   1, -14,  0,  0, -32,  0,  0, -54,  0,  0, 15],      // (the last of it)
+  [2.66,  -2,   6,  -8,   8, -2, -2,  18, -4, -2,  10,-10, -4,  0],      // (AHHH)
+  [2.82,   3,   1,  -3,  -2,  4,  2,  -2,  6,  2,  -6,  4,  6,  0],
+  [2.97,   0,   4, -13,  12, -2,  0,  26, -6, -2,  24, -8, -2,  0],      // (crushed)
+  [3.10,   0,  -3,  -4,  -4,  0,  0, -10,  0,  0,  -4,  0,  0,  0],
+  [3.18,   1,   3,  -6,   2,  0,  1,  10,  0,  2, -16,  4,  6,  0],      // (the burp)
+  [3.34,  -7,  -4,  -5,  -4,-10, -4,  -8,-20, -8,   2, 10, -8,  0],
+  [3.46,   4,   2,  -3,   2,  6,  3,   4, 12,  4,  -2, 10,  6,  0],      // (over his shoulder)
+  [3.68,   0,   2, -19,  17,  0,  0,  32,  0,  0,  30,  0,  0,  0],      // (it hits him)
+  [3.86,   0,   0,  -1,  -8,  0,  0, -18,  0,  0, -20,  0,  0,  0],      // (UP)
+  [4.06,   0,   1, -14,  10,  0,  0,  18,  0,  0,   8,  0,  0,  0],
+  [4.20,  -8,  -1,  -4,  -4,  8, -5,  -8, 16, -6, -12, 12,-10,  0],
+  [4.34,   3,   3, -13,  10,-10,  4,  20,-18,  5,   6,-12,  8,  0],      // (stamp)
+  [4.48,   8,  -1,  -4,  -4, -8,  5,  -8,-16,  6, -12,-12, 10,  0],
+  [4.62,  -3,   3, -13,  10, 10, -4,  20, 18, -5,   6, 12, -8,  0],      // (stamp)
+  [4.84,   0,  -3,  -7,  -8,  0,  0, -20,  0,  0, -28,  4,  4,  0],      // (roaring)
+  [5.00,   2,  -2,  -9,  -6,  3,  2, -17,  6,  2, -24,-10, -6,  0],
+  [5.14,  -1,  -1,  -5,   0, -2,  0,  -4, -4,  0,  -4,  4,  4,  0],
+  [5.36,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0]]);
+const LO_R = armKeys([[0.00, ...HANG], [0.2, 10, 24, 50, 0, 0, 0], [3.42, 130, 40, 70, 0, 0, 0], [3.52, 120, 44, 50, 0, 0, -16], [3.68, -22, 30, 62, 0, 20, 10], [3.86, 158, 26, 20, 0, 10, 0], [4.05, 60, 34, 96, 0, 20, 6], [4.2, 20, 36, 104, 0, 20, 10], [4.34, 96, 16, 24, 10, 50, 0], [4.48, 10, 36, 108, 0, 20, 10], [4.62, -4, 34, 92, 0, 20, 10], [4.82, 54, 74, 100, -60, -20, 14], [4.98, 48, 68, 112, -60, -20, 20], [5.14, 24, 34, 70, -10, 0, 6], [5.34, ...HANG]]);
+const LO_L = armKeys([[0.00, ...HANG], [0.2, 6, 18, 30, 0, 0, 6], [0.4, 44, 34, 92, -20, -40, -6], [0.58, 56, 22, 84, 20, 30, 6], [0.98, 40, 48, 62, -20, 0, -10], [1.3, 6, 36, 70, 0, 0, 0], [2.4, 10, 50, 50, -10, 10, 0], [2.62, 70, 40, 118, 10, 20, 0], [2.92, 30, 34, 86, 0, 20, 6], [3.02, 34, 26, 108, 30, 20, 6], [3.16, 40, 24, 116, 40, 20, 10], [3.3, 30, 42, 60, 0, 10, 0], [3.48, 22, 48, 46, -20, 0, -10], [3.68, -22, 30, 62, 0, 20, 10], [3.86, 158, 26, 20, 0, 10, 0], [4.05, 60, 34, 96, 0, 20, 6], [4.2, 96, 16, 24, 10, 50, 0], [4.34, 10, 36, 108, 0, 20, 10], [4.48, 96, 16, 24, 10, 50, 0], [4.62, 20, 36, 108, 0, 20, 10], [4.82, 54, 74, 100, -60, -20, 14], [4.98, 48, 68, 112, -60, -20, 20], [5.14, 24, 34, 70, -10, 0, 6], [5.34, ...HANG]]);
+const HL = hands(), FL = feet();
 export function loco(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm;
+  const r = em.c.rag, kH = em.kH, warm = em.warm;
   const can = em.prop('mango', locoCan), mist = K.puff(em, 'mist', 7);
   const M = warm ? {} : state(em, 'loco'), c = M.c || (M.c = new THREE.Vector3());
   // ---- the beats
-  const out = ramp(t, 0.05, 0.3), upC = ramp(t, 0.3, 0.62), flick = bump(t, 0.55, 0.76, 0.9, 1.1), chug = ramp(t, 1.05, 1.4) * (1 - ramp(t, 2.5, 2.75));
+  const out = ramp(t, 0.03, 0.26), upC = ramp(t, 0.22, 0.46), see = bump(t, 0.26, 0.42, 0.5, 0.66), flick = bump(t, 0.55, 0.76, 0.9, 1.1), chug = ramp(t, 1.0, 1.42) * (1 - ramp(t, 2.46, 2.78));
   const drained = ramp(t, 1.3, 2.5), wipe = bump(t, 2.62, 2.75, 2.85, 3.0), crush = ramp(t, 2.86, 2.98), burp = bump(t, 3.02, 3.08, 3.22, 3.36);
-  const wind = ramp(t, 3.18, 3.36), REL = 3.42, mode = ramp(t, 3.4, 3.62), hip = ramp(t, 1.0, 1.3) * (1 - ramp(t, 2.58, 2.7));
-  const shown = t > 0.26, held = shown && t < REL, fwd = K.fwdOf(r), jit = mode * (Math.sin(t * 61) * 0.6 + Math.sin(t * 47 + 1) * 0.4);
-  // ---- his body: stood easy; head back as it goes down; a burp; then MANGO LOCO MODE, shaking with it and bouncing on his toes
-  em.legsStand(0.1 + 0.03 * mode, 0.06 * mode); const hop = mode * Math.abs(Math.sin(t * 13)) * 0.025 * kH;
-  P.pelvis.setFromAxisAngle(Z, 0.03 * jit);
-  P.chest.setFromAxisAngle(X, -0.12 * chug + 0.05 * crush * (1 - mode) - 0.1 * burp - 0.08 * mode + 0.04 * jit).multiply(_q.setFromAxisAngle(Z, 0.05 * jit));
-  P.head.setFromAxisAngle(X, -(0.22 + 0.5 * drained) * chug + 0.16 * flick + 0.1 * burp - 0.15 * mode + 0.06 * jit).multiply(_q.setFromAxisAngle(Y, 0.06 * jit)).multiply(_q2.setFromAxisAngle(Z, 0.05 * Math.sin(t * 9) * mode));
-  K.face(em, { jaw: Math.max(0.12 * chug, 0.45 * burp, 0.3 * mode, 0.3 * bump(t, 2.58, 2.64, 2.72, 2.85)), blink: 0.8 * chug + 0.3 * crush * (1 - mode), brow: 0.8 * mode + 0.3 * flick - 0.3 * burp });
+  const wind = ramp(t, 3.18, 3.36), REL = 3.42, mode = ramp(t, 3.4, 3.62), hip = bump(t, 1.1, 1.36, 2.16, 2.36);
+  const shown = t > 0.26, held = shown && t < REL, fwd = K.fwdOf(r);
+  // ---- his body: a foot back to neck it; forward with the AHHH; off the floor as it hits him, and a stamp of each foot
+  const s = stood(em), F = still(FL), k = kH;
+  step(F.R, t, 1.1, 1.3, -0.04 * k, -0.17 * k, 0.06 * k); step(F.R, t, 2.5, 2.66, 0.04 * k, 0.3 * k, 0.06 * k); step(F.L, t, 3.2, 3.36, 0.05 * k, 0.1 * k, 0.06 * k); hop(F, t, 3.76, 4.02, 0.11 * k);
+  step(F.L, t, 4.08, 4.34, 0, 0, 0.2 * k); step(F.R, t, 4.36, 4.62, 0, 0, 0.2 * k); step(F.R, t, 4.96, 5.12, 0, -0.13 * k, 0.05 * k); step(F.L, t, 5.12, 5.28, -0.05 * k, -0.1 * k, 0.05 * k);
+  const bob = body(em, t, LO_B, F, s);
+  K.face(em, { jaw: Math.max(0.12 * chug, 0.45 * burp, 0.3 * mode, 0.9 * bump(t, 4.66, 4.8, 5.0, 5.16), 0.45 * bump(t, 2.58, 2.64, 2.76, 2.9)), blink: Math.max(0.8 * chug, 0.5 * bump(t, 2.84, 2.94, 3.02, 3.1)), brow: 0.8 * mode * (1 - ramp(t, 5.1, 5.35)) + 0.3 * flick - 0.3 * burp - 0.6 * bump(t, 2.84, 2.94, 3.0, 3.1) });
   // ---- the can: tipped to his lips and further up as it empties (from upright to 150 degrees); upright otherwise
   const tilt = (1.25 + 1.37 * drained) * chug, axis = new THREE.Vector3(0, Math.cos(tilt), 0).addScaledVector(fwd, -Math.sin(tilt));
   if (!warm) {
-    const lips = lipsFK(em, -hop, new THREE.Vector3());
-    const pocket = K.onFloor(em, -0.2, 0.93, 0.04), chest = K.onFloor(em, -0.07, 1.2, 0.3), drink = lips.clone().addScaledVector(axis, -0.095 * kH).add(c);
-    const over = K.onFloor(em, -0.27, 1.78, -0.12), R = pocket.clone().lerp(chest, upC).lerp(drink, chug).lerp(over, wind);
-    em.standArms('R', -1, mode > 0 ? [0.35, 0.95, 0.1] : [0.2, -1, 0.1], mode > 0 ? [0.25, 0.97, 0] : [0.1, -1, 0.2]);
-    if (t < REL + 0.05) K.reach(em, 'R', R, 0.075, out * (1 - ramp(t, REL, REL + 0.05)), chug > 0.5 ? [0.85, -0.1] : [0.7, 0.4], -hop);
+    const lips = lipsFK(em, bob, new THREE.Vector3());
+    const pocket = K.onFloor(em, -0.2, 0.93, 0.04), chest = K.onPart(em, 'chest', _e.set(-0.07 * kH, r.parts.chest.def.center.y - 0.02 * kH, 0.36 * kH), bob, new THREE.Vector3()), drink = lips.clone().addScaledVector(axis, -0.095 * kH).add(c);
+    chest.y += 0.2 * see * kH; const over = K.onFloor(em, -0.27, 1.78, -0.12), R = pocket.clone().lerp(chest, upC).lerp(drink, chug).lerp(over, wind), swing = Math.sin(Math.PI * chug) + 1.3 * Math.sin(Math.PI * upC), fold = Math.sin(Math.PI * wind) * (wind < 1 ? 1 : 0);
+    R.addScaledVector(fwd, 0.13 * kH * swing).addScaledVector(K.leftOf(r, _e), -(0.05 * swing + 0.22 * fold) * kH);      // (round, not straight through: an arm folded right up flips over)
+    arm(em, HL, 'R', -1, LO_R(t));
+    if (t < REL + 0.12) K.reach(em, 'R', R, 0.075, out * (1 - ramp(t, REL, REL + 0.12)), [0.7 + 0.15 * chug, 0.4 - 0.5 * chug], bob);
     // the other hand: a finger under the ring-pull; on his hip while he necks it; the back of it across his mouth; then up
-    em.standArms('L', 1, mode > 0 ? [0.35 + 0.05 * jit, 0.95, 0.1] : [0.2, -1, 0.05], mode > 0 ? [0.25, 0.97, 0] : [0.12, -1, 0.15]);
+    arm(em, HL, 'L', 1, LO_L(t));
     can.updateWorldMatrix(true, false); const ring = can.localToWorld(_a.set(0, 0.1 - 0.025 * flick, -0.012));
-    K.reach(em, 'L', ring, 0.02, flick, [0.6, 0.6], -hop);
-    K.reach(em, 'L', K.onFloor(em, 0.25, 1.02, -0.03), 0.075, hip, [1, -0.4], -hop);
-    K.reach(em, 'L', lips.clone().addScaledVector(fwd, 0.05 * kH).addScaledVector(K.leftOf(r, _b), 0.04 * kH * Math.sin((t - 2.7) * 9)), 0.07, wipe, [0.6, 0.5], -hop);
+    K.reach(em, 'L', ring, 0.02, flick, [0.6, 0.6], bob);
+    K.reach(em, 'L', lips.clone().addScaledVector(fwd, 0.05 * kH).addScaledVector(K.leftOf(r, _b), 0.04 * kH * Math.sin((t - 2.7) * 9)), 0.07, wipe, [0.6, 0.5], bob);
+    if (flick > 0.02) handOn(em, HL, 'L', 1, 20 * (1 - flick), 0); if (wipe > 0.02) turned(HL, 'L', [-0.95, 0.1, 0.15], [0, 0.2, 1], wipe); onHip(em, HL, 'L', 1, hip, bob);
   }
   // ---- held, the ring-pull flicked up (and the hole there), squashed in his fist, let go over his shoulder; it lands behind him
   can.visible = shown;
   const tab = can.getObjectByName('tab'), hole = can.getObjectByName('hole'); tab.rotation.x = t < 0.84 ? 0 : t < 0.9 ? 1.25 * ramp(t, 0.84, 0.88) : 1.25 - 0.85 * ramp(t, 0.9, 1.05); hole.visible = t > 0.86;
   can.scale.set(1 + 0.12 * crush, 1 - 0.55 * crush, 1 - 0.1 * crush);
   if (!warm) {
-    if (held) { M.inHand = K.hold(em, 'R', can, 'can', { key: 'can#loco', aim: { at: K.endAt(em, 'lArmR', 'b', -hop, _b).addScaledVector(chug > 0.02 ? axis : Y, 1), axis: '+y' } }); toLips(em, c, can, _d.set(0, CAN.H - CAN.mid, 0.022), crush < 0.01 ? chug : 0); }
+    if (held) { M.inHand = K.hold(em, 'R', can, 'can', { key: 'can#loco', aim: { at: K.endAt(em, 'lArmR', 'b', bob, _b).addScaledVector(chug > 0.02 ? axis : Y, 1), axis: '+y' } }); toLips(em, c, can, _d.set(0, CAN.H - CAN.mid, 0.022), crush < 0.01 ? chug : 0); }
     else if (shown) {
       if (!M.rel) { K.letGo(em, 'R'); if (can.parent !== em.scene) em.scene.attach(can); M.rel = { t, p: can.position.clone(), q: can.quaternion.clone() }; }
       const a = Math.min(1, (t - M.rel.t) / 0.45), to = K.onFloor(em, -0.42, 0.03, -1.15, _b);
@@ -183,7 +261,8 @@ export function loco(em, t) {
   em.at(t, 2.62, 'ahh', () => em.say('AHHHH', null, 'ahh')); em.at(t, 2.88, 'crush', () => em.say('', null, 'crunch'));
   em.at(t, 3.06, 'burp', () => em.say('', null, 'burp')); em.at(t, REL + 0.45, 'clank', () => em.say('', null, 'can'));
   em.at(t, 3.45, 'mode', () => em.say('\uE043 MANGO LOCO MODE! \uE043', null, 'fanfare'));
-  return { hand: { L: mode > 0.3 ? 'fist' : flick > 0.3 ? 'point' : wipe > 0.3 ? 'open' : hip > 0.3 ? 'fist' : 'open', R: mode > 0.3 ? 'fist' : held && M.inHand ? undefined : 'grip' }, bob: -hop };
+  A.shape(HL.hand.L, REST, FIST, Math.max(mode * (1 - ramp(t, 5.0, 5.3)), bump(t, 2.9, 3.0, 3.16, 3.28))); A.shape(HL.hand.L, HL.hand.L, POINT, bump(t, 0.5, 0.66, 0.9, 1.05)); A.shape(HL.hand.L, HL.hand.L, FLAT, wipe); A.shape(HL.hand.R, REST, FIST, mode * (1 - ramp(t, 5.0, 5.3)));
+  return { hand: { L: HL.hand.L, R: held && M.inHand ? undefined : t < REL ? 'grip' : HL.hand.R }, along: { L: HL.along.L, R: t < REL ? undefined : HL.along.R }, back: { L: HL.back.L, R: t < REL ? undefined : HL.back.R }, bob };
 }
 
 // ===================================================================== FRIDGE RAID
@@ -272,51 +351,101 @@ function fridgePlan(em) {
 // in his hand, in his mouth (a bite), gone (after a second bite)]
 const FOOD = [['drumstick', 'chicken', [-0.17, 1.262, 0.16], -0.6, [0, 0, 0.06], 1.02, 1.42, 1.76], ['cake', 'pizza', [-0.08, 1.527, 0.115], 0, [0, 0.01, -0.06], 2.04, 2.45, 2.76],
   ['cheese', 'pizza', [-0.1, 0.977, 0.17], 0.5, [0, 0, -0.06], 3.05, 3.34, 3.42], ['milk', 'bottle2l', [-0.19, 0.955, 0.05], 0.4, [0, 0.214, 0], 3.7, 4.0, 99]];
+// THE BEATS (all of it from his side of the fridge; mirrored if it's stood on his left): what's that? a look, and round to it, one foot then the other; both hands to the door, and he goes back with
+// it; ooh, look at that; right in for the drumstick, and it's torn off with his head; a look round, his cheeks full; up on his toes for the cake, and another look the other side of it; down
+// on his haunches for the cheese, in one; the milk, bent back under it, knees going with every gulp; is there MORE? in again, one side, and the other; the door shut behind him with a shove,
+// his hand on his belly, and home. (t: from when the emote starts; the fridge's own clock is FT behind)
+const FR_B = bodyKeys([
+  [0.00,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0],
+  [0.14,   3,  -2,  -3,   0, -8,  2,  -4,-14,  3,  -4,-36,  4,  0],      // (what's that?)
+  [0.34,  -4,   0,  -7,   6,  4, -3,  12,  6, -3,   6,-12,  0,  0],
+  [0.58,   3,   3,  -4,   2,  0,  2,   6, -4,  2,   2,  0,  0,  0],
+  [0.80,   2,  10,  -9,   8,  8,  2,  19, 14,  2,   6, -4, -3,  0],      // (both hands on it)
+  [1.02,  -4, -14, -10,  -7,-12, -4, -20,-20, -4,   4,  6,  4,  0],      // (and back with it)
+  [1.18,  -2, -10,  -4,  -3, -4,  0,  -8, -6,  0,  -8,  0,  9,  0],      // (ooh)
+  [1.42,  -3,  10, -12,  14, -4, -2,  28,-10, -2,   8,  4,  4,  0],      // (in for the drumstick)
+  [1.64,   2,   2,  -5,   2,  4,  2,   8,  4,  2,  10, -4,  0,  0],
+  [1.82,   2,  -3,  -7,  -2,  4,  2,  -2,  6,  2,   6, -6,  6,  0],
+  [1.90,   0,  -7,  -4,  -5, -2,  0, -10, -4,  0, -14, 12, -8,  0],      // (torn off)
+  [2.04,   4,  -6,  -6,   0,  8,  3,   2, 16,  2,  -2, 46,  4,  0],      // (anybody there?)
+  [2.20,  -2,  -2,  -4,   2,  2,  0,   8,  6,  0,   2, 30, -4,  0],
+  [2.44,  -4,  11,  -1,   8, -6, -3,  17,-12, -3,  -4,  4,  4, 14],      // (up for the cake)
+  [2.64,   0,   2,  -6,   3,  2,  0,   8,  2,  0,  12,  0,  0,  0],
+  [2.85,   3,   1, -10,   6,  4,  2,  16,  4,  2,  14, -4, -6,  0],
+  [2.96,   0,  -5,  -4,  -4, -2,  0,  -8, -6,  0, -12,-10,  6,  0],
+  [3.10,  -4,  -5,  -6,   0, -6, -3,   4,-10, -2,  -2, 34,-10,  0],      // (or there?)
+  [3.26,   2,   2, -10,   8,  2,  0,  16,  2,  0,   6, 10,  0,  0],
+  [3.45,   1,   3, -20,  19, -2,  0,  33, -6,  0,   4,  2,  4,  0],      // (right down for the cheese)
+  [3.62,   2,   2, -16,  10,  4,  1,  18,  4,  0,   4,  0, -4,  0],
+  [3.76,   0,  -4,  -5,  -5,  0,  0, -10,  0,  0, -18,  0,  6,  4],      // (in one)
+  [3.90,  -3,   1, -12,   8, -2, -1,  14, -4,  0,   8, -6, -6,  0],
+  [4.10,  -1,   4, -19,  18, -4,  0,  32, -8,  0,   6,  2,  4,  0],      // (the milk)
+  [4.38,   1,  -4,  -6,  -6,  2,  0, -12,  2,  0, -16,  0,  2,  0],
+  [4.50,   2,  -6, -10,  -9,  3,  2, -18,  3,  2, -22,  0,  4,  0],      // (glug)
+  [4.58,  -1,  -6,  -5, -10,  0,  0, -20,  0,  0, -24,  0,  0,  0],
+  [4.67,  -2,  -7, -10, -10, -3, -2, -22, -3, -2, -26,  0, -4,  0],      // (glug)
+  [4.86,   2,   6, -15,  12,  4,  2,  22,  6,  2,  10, -6,  6,  0],
+  [5.02,  -6,  12, -15,  17, -8, -4,  31,-16, -6,  10,-18, -8,  0],      // (is there more? that side)
+  [5.22,   6,  12, -12,  15,  8,  4,  29, 14,  6,   6, 20, 10,  0],      // (this side?)
+  [5.38,  -1,  -3,  -4,   0,  0,  0,   2, -4,  0,   8, -4,  0,  0],
+  [5.54,   3,   8,  -8,   8, 12,  2,  16, 20,  3,   4, 16, -4,  0],      // (shut)
+  [5.72,  -4,  -2,  -5,   0, -4, -3,   0,  0, -3,  -8, 14, -6,  0],
+  [5.90,   3,   0,  -6,   3,  4,  2,   7,  6,  2,  14,  0,  4,  0],
+  [6.20,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0]]), FR_M = [-1, 1, 1, 1, -1, -1, 1, -1, -1, 1, -1, -1, 1], _fb = [];
+const FR_BL = (t) => { const b = FR_B(t); for (let i = 0; i < 13; i++) _fb[i] = b[i] * FR_M[i]; return _fb; };
+// his hand nearer it (the food goes in this one), and the other: the handle, out behind him as he leans, on his knee as he's down, his belly
+const FR_G = armKeys([[0.00, ...HANG], [0.16, 24, 26, 60, -10, -10, 0], [0.4, 10, 20, 50, 0, 0, 6], [0.7, 40, 26, 70, 0, 20, 0], [1.04, 20, 48, 60, -20, 0, -8], [1.2, 34, 40, 90, -40, -40, -8], [1.4, 50, 20, 50, 0, 0, 0], [4.9, 40, 26, 80, 0, 0, 0], [5.0, 50, 34, 60, -20, 10, 0], [5.3, 46, 30, 66, -10, 10, 0], [5.76, 20, 44, 50, -10, 20, -6], [5.94, 30, 24, 84, 20, 0, 0], [6.18, ...HANG]]);
+const FR_O = armKeys([[0.00, ...HANG], [0.18, 10, 28, 40, -10, 0, 6], [0.4, 16, 18, 60, 0, 0, 6], [1.08, 30, 50, 50, -20, 0, -10], [1.24, 40, 44, 84, -40, -50, -10], [1.44, -24, 40, 50, 0, 10, 6], [1.66, 10, 30, 70, 0, 0, 6], [2.06, 10, 34, 60, -10, -10, 0], [2.44, -10, 58, 40, -20, 20, -10], [2.66, 16, 28, 74, 0, 0, 6], [3.08, 14, 40, 60, -10, -10, 0], [3.5, 30, 34, 70, 0, 0, 0], [3.78, 20, 54, 60, -30, 0, -10], [4.1, 26, 34, 70, 0, 0, 0], [4.88, 10, 34, 60, 0, 0, 6], [5.06, -20, 46, 44, 0, 10, 0], [5.24, -24, 30, 56, 0, 10, 6], [5.5, 10, 34, 64, 0, 0, 6], [6.0, 24, 22, 80, 20, 0, 0], [6.18, ...HANG]]);
+const HR = hands(), FFR = feet();
+// a foot left where it is as the rest of him's turned (a: how far that foot's own gone round, of how far he has)
+function leftBehind(F, s, S, a) { const p = s[S], c = Math.cos(a), n = Math.sin(a); F[S].x += p.x * c + p.z * n - p.x; F[S].z += p.z * c - p.x * n - p.z; F[S].yaw = p.yaw - a; }
 export function fridge(em, t0) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, D = em.dur || 5.5, t = t0 - FT;      // (t: from when he's facing it)
+  const r = em.c.rag, kH = em.kH, warm = em.warm, D = em.dur || 6.2, t = t0 - FT;      // (t: from when he's facing it)
   const fr = em.prop('fridge', fridgeModel), food = FOOD.map(([k]) => em.prop(k, foodModel(k))), puff = K.puff(em, 'fpuff', 10), crumbs = K.puff(em, 'crumbs', 6);
   const { side } = fridgePlan(em), sx = side, G = side < 0 ? 'R' : 'L', O = side < 0 ? 'L' : 'R', st = warm ? {} : state(em, 'fridge'), c = st.c || (st.c = new THREE.Vector3());
   // ---- the beats: it's there; he turns right round to it, feet and all; the door yanked open (the light flickers on); each thing
   // taken, eaten, with a look round to see who's watching; the milk necked and put back; IS THERE MORE?; the door pushed to; he turns back
-  const there = ramp(t0, 0.02, 0.2) * (1 - ramp(t0, D - 0.3, D - 0.1)), turn = ramp(t0, 0.08, 0.62) * (1 - ramp(t, 4.62, 5.02)), pull = ramp(t, 0.42, 0.62);
-  const lean = ramp(t, 0.86, 1.08) * (1 - ramp(t, 4.45, 4.62)), look = bump(t, 4.3, 4.42, 4.55, 4.66), handle = bump(t, 0.2, 0.4, 0.7, 0.9), back = bump(t, 0.42, 0.6, 0.78, 0.95), shut = bump(t, 4.44, 4.56, 4.7, 4.86);
+  const there = ramp(t0, 0.02, 0.2) * (1 - ramp(t0, D - 0.3, D - 0.1)), turn = ramp(t0, 0.08, 0.62) * (1 - ramp(t, 5.12, 5.58)), pull = ramp(t, 0.42, 0.62);
+  const look = bump(t, 4.44, 4.56, 4.9, 5.0), handle = bump(t, 0.2, 0.4, 0.6, 0.86), shut = bump(t, 4.92, 5.04, 5.16, 5.32);
   let cur = -1; for (let i = 0; i < FOOD.length; i++) if (t >= FOOD[i][5] - 0.3 && t < Math.min(FOOD[i][7], 4.62)) cur = i;
-  if (st.cur !== cur) { st.cur = cur; c.set(0, 0, 0); }
+  if (st.cur !== cur && (cur < 0 || t >= FOOD[cur][5])) { st.cur = cur; c.set(0, 0, 0); }      // (kept, and let go of on the way down to the next thing: dropped at once, his arm jumped)
   // ---- the fridge: popped in and out with a puff
   const at = K.onFloor(em, sx * FA.x, 0, FA.z), sc = kH * (0.85 + 0.15 * there); fr.position.copy(at); fr.rotation.set(0, r.yaw - sx * FA.yaw, 0); fr.scale.set(-sx * sc, sc, sc); fr.visible = there > 0.01;
   const door = fr.getObjectByName('door'), glow = fr.getObjectByName('glow');
-  door.rotation.y = (0.6 * pull + 1.5 * ramp(t, 0.62, 1.0)) * (1 - ramp(t, 4.56, 4.76));
+  door.rotation.y = (0.6 * pull + 1.5 * ramp(t, 0.62, 1.0)) * (1 - ramp(t, 5.02, 5.2));
   glow.visible = door.rotation.y > 0.3 && !(t > 0.62 && t < 0.72 && Math.sin(t * 150) > 0);
   fr.updateWorldMatrix(true, true);
   if (!warm) { const p0 = _a.copy(at); p0.y += 0.5 * kH; K.puffAt(puff, p0, 0.9 * kH, t0 < 1 ? t0 / 0.45 : (t0 - (D - 0.3)) / 0.45); }
   // ---- him: turned to it, stepping round (one foot, then the other); worked out as if he'd always faced it (his heading put right
   // at the end), leant back as he yanks the door, then in; looking in for more at the end
   const yaw0 = r.yaw, spin = sx * FA.turn * turn; if (!warm) r.yaw = yaw0 + spin;
-  em.legsStand(0.1, 0.06 * lean);
-  for (const [S, s, a] of [[G, G === 'L' ? 1 : -1, 0.06], [O, G === 'L' ? -1 : 1, 0.3]]) { const up = Math.max(bump(t0, a, a + 0.1, a + 0.18, a + 0.3), bump(t, 4.6 + a - 0.06, 4.66 + a, 4.74 + a, 4.84 + a)); if (up > 0) { r.aim('uLeg' + S, s * 0.1, -1, 0.42 * up); r.aim('lLeg' + S, s * 0.07, -1, -0.42 * up); } }
-  P.pelvis.setFromAxisAngle(X, 0.12 * lean - 0.05 * back);
-  const f = cur >= 0 ? FOOD[cur] : null, mouth = f ? ramp(t, f[6] - 0.3, f[6] - 0.05) : 0, drinking = cur === 3 ? mouth * (1 - ramp(t, 4.3, 4.42)) : 0;
-  // (caught at it: his mouth full, a look round at whoever's there)
-  const peek = f && cur < 2 ? bump(t, f[6] + 0.05, f[6] + 0.2, f[7] + 0.02, f[7] + 0.2) : 0, lead = bump(t0, 0.02, 0.16, 0.3, 0.6);
-  P.chest.setFromAxisAngle(Y, -sx * 0.16 * peek).multiply(_q.setFromAxisAngle(X, 0.34 * lean * (1 - 0.45 * mouth) + 0.16 * look - 0.14 * back));
-  P.head.setFromAxisAngle(Y, sx * (0.45 * lead - 0.62 * peek)).multiply(_q.setFromAxisAngle(X, (0.18 - 0.2 * mouth) * turn - 0.4 * drinking + 0.22 * look));
+  // (his feet round one after the other, the near one first, each left where it is till it's picked up; and back the same way)
+  const s = stood(em), F = still(FFR), k = kH;
+  for (const [S, a, b] of [[G, 0.06, 0], [O, 0.3, 0.16]]) { const own = sx * FA.turn * ramp(t0, a, a + 0.28) * (1 - ramp(t, 5.1 + b, 5.36 + b)); leftBehind(F, s, S, own - spin); F[S].up += 0.08 * k * (Math.sin(Math.PI * clamp01((t0 - a) / 0.28)) + Math.sin(Math.PI * clamp01((t - 5.1 - b) / 0.26))); }
+  step(F[O], t0, 0.84, 1.02, 0, -0.2 * k, 0.06 * k); step(F[O], t0, 1.22, 1.38, 0, 0.3 * k, 0.06 * k); step(F[G], t0, 1.94, 2.06, 0, -0.06 * k, 0.05 * k); step(F[O], t0, 2.28, 2.42, 0, 0.04 * k, 0.05 * k); step(F[O], t0, 2.98, 3.12, 0, -0.14 * k, 0.05 * k); step(F[G], t0, 4.22, 4.36, 0, 0.06 * k, 0.05 * k);
+  const bob = body(em, t0, sx < 0 ? FR_B : FR_BL, F, s);
+  const f = cur >= 0 ? FOOD[cur] : null, mouth = f ? ramp(t, f[6] - 0.3, f[6] - 0.05) : 0, drinking = cur === 3 ? mouth * (1 - ramp(t, 4.26, 4.42)) : 0;
+  const peek = bump(t0, 1.92, 2.04, 2.14, 2.26) + bump(t0, 3.0, 3.1, 3.18, 3.28);      // (caught at it, his mouth full)
   // (the milk: tipped up to his lips, further as it goes down: from upright to 125 degrees, towards his face)
-  const hf = warm ? _d.set(0, 0, 1) : _d.set(0, 0, 1).applyQuaternion(K.fk(em, 'head', 0).q), milkAx = new THREE.Vector3(hf.x, 0, hf.z).normalize().multiplyScalar(-Math.sin(2.2 * drinking)).add(_a.set(0, Math.cos(2.2 * drinking), 0));
+  const hf = warm ? _d.set(0, 0, 1) : _d.set(0, 0, 1).applyQuaternion(K.fk(em, 'head', bob).q), milkAx = new THREE.Vector3(hf.x, 0, hf.z).normalize().multiplyScalar(-Math.sin(2.2 * drinking)).add(_a.set(0, Math.cos(2.2 * drinking), 0));
   const chew = f && cur < 3 && t > f[6] ? Math.max(0, Math.sin((t - f[6]) * 16)) * 0.28 : 0;
   K.face(em, { jaw: Math.max(chew, f && cur < 3 ? 0.4 * bump(t, f[6] - 0.15, f[6] - 0.05, f[6], f[6] + 0.06) : 0, 0.3 * look), blink: 0.8 * drinking + 0.1, brow: 0.5 * look + 0.5 * peek + 0.4 * bump(t, 0.6, 0.66, 0.9, 1.0) });
   // ---- his hands: the door's handle, yanked; into the fridge for each thing and to his mouth; the other rubbing his belly; the
   // door pushed shut
   if (!warm) {
-    em.standArms(G, G === 'L' ? 1 : -1, [0.2, -1, 0.1], [0.1, -1, 0.2]); em.standArms(O, G === 'L' ? -1 : 1, [0.2, -1, 0.05], [0.12, -1, 0.15]);
-    if (f) { const item = fr.localToWorld(_b.set(...f[2])), lips = cur === 3 ? lipsFK(em, 0, _c).addScaledVector(milkAx, -0.12 * kH).add(c) : lipsFK(em, 0, _c).addScaledVector(K.fwdOf(r, _d), 0.08 * kH).add(c);
+    arm(em, HR, G, sx, FR_G(t0)); arm(em, HR, O, -sx, FR_O(t0));
+    onHip(em, HR, O, -sx, 0, bob);
+    if (f) { const item = fr.localToWorld(_b.set(...f[2])), lips = cur === 3 && t >= f[5] ? lipsFK(em, bob, _c).addScaledVector(milkAx, -0.12 * kH).add(c) : lipsFK(em, bob, _c).addScaledVector(K.fwdOf(r, _d), 0.08 * kH).add(c);
       // (straight from his mouth to the next thing: let drop to his side between them, his hand went through his ribs)
       const put = cur === 3 ? ramp(t, 4.28, 4.45) : 0, out = ramp(t, f[5] - 0.3, f[5] - 0.02), w = item.clone().lerp(lips, t < f[5] ? (cur > 0 ? 1 - out : 0) : ramp(t, f[5] + 0.06, f[6] - 0.06) * (1 - put));
-      K.reach(em, G, w, 0.07, (cur > 0 ? 1 : out) * (1 - ramp(t, cur === 3 ? 4.45 : f[7] - 0.05, cur === 3 ? 4.55 : f[7] + 0.25)), [0.6, 0.3]); }
-    if (shut > 0) K.reach(em, G, door.localToWorld(_a.set(-FR.W + 0.08, 1.16, -0.02)), 0.04, shut, [0.6, 0.4]);
-    const yB = r.parts.uLegL.def.a.y + 0.17 * kH, B = K.surface(r, -sx * 0.02 * kH, yB, 0.03 * kH), bp = bodyAt(em, B.p, 0, _a), rub = 0.035 * kH, side2 = K.leftOf(r, new THREE.Vector3());
-    bp.addScaledVector(_b.copy(B.n).applyQuaternion(K.fk(em, 'pelvis', 0).q), 0.03 * kH).addScaledVector(side2, Math.cos(t * 7) * rub).addScaledVector(Y, Math.sin(t * 7) * rub * 0.8);
-    K.reach(em, O, bp, 0.075, ramp(t, 0.9, 1.2) * (1 - ramp(t, 4.6, 4.9)), [0.8, 0.6]);
-    K.reach(em, O, door.localToWorld(_a.set(-FR.W + 0.03, 1.2, FR.door + 0.05)), 0.06, handle, [0.7, 0.5]);
+      K.reach(em, G, w, 0.07, (cur > 0 ? 1 : out) * (1 - ramp(t, cur === 3 ? 4.45 : f[7] - 0.05, cur === 3 ? 4.6 : f[7] + 0.25)), [0.6, 0.3], bob); }
+    if (shut > 0) K.reach(em, G, door.localToWorld(_a.set(-FR.W + 0.08, 1.16, -0.02)), 0.04, shut, [0.6, 0.4], bob);
+    const rubs = Math.max(bump(t, 1.24, 1.42, 1.72, 1.9), bump(t, 2.3, 2.48, 2.8, 2.96), bump(t, 3.84, 4.02, 4.3, 4.44), bump(t, 5.2, 5.36, 5.5, 5.66));
+    const yB = r.parts.uLegL.def.a.y + 0.17 * kH, B = K.surface(r, -sx * 0.02 * kH, yB, 0.03 * kH), bp = bodyAt(em, B.p, bob, _a), rub = 0.035 * kH, side2 = K.leftOf(r, new THREE.Vector3());
+    bp.addScaledVector(_b.copy(B.n).applyQuaternion(K.fk(em, 'pelvis', bob).q), 0.03 * kH).addScaledVector(side2, Math.cos(t * 7) * rub).addScaledVector(Y, Math.sin(t * 7) * rub * 0.8);
+    K.reach(em, O, bp, 0.075, rubs, [0.8, 0.6], bob);
+    K.reach(em, O, door.localToWorld(_a.set(-FR.W + 0.03, 1.2, FR.door + 0.05)), 0.06, handle, [0.7, 0.5], bob);
+    handOn(em, HR, G, sx, 0, 0); if (handle > 0.02) handOn(em, HR, O, -sx, 0, 0); turned(HR, O, [sx * 0.85, -0.35, 0.1], [0, 0.25, 1], rubs); if (shut > 0) turned(HR, G, [0, 0.9, 0.2], [0, 0.2, -1], shut);
   }
   // ---- the food: on its shelf till he takes it (eased into his hand), bitten into his mouth (crumbs), gone; the milk put back
   let held = false;
@@ -331,7 +460,7 @@ export function fridge(em, t0) {
     if (!took) { if (s.held) { K.letGo(em, G); s.held = false; }
       if (fd.visible) { if (fd.parent !== em.scene) em.scene.attach(fd); fr.localToWorld(fd.position.set(...spot)); fd.quaternion.copy(fr.quaternion).multiply(_q.setFromAxisAngle(Y, -sx * rot)); fd.scale.setScalar(sc); } return; }
     if (!s.held) { s.p0 = fd.position.clone(); s.q0 = fd.quaternion.clone(); s.t0 = t; }
-    s.held = K.hold(em, G, fd, grip, i === 3 ? { key: grip + '#fr' + i, aim: { at: K.endAt(em, 'lArm' + G, 'b', 0, _b).add(milkAx), axis: '+y' } } : { key: grip + '#fr' + i, eat: mouth * 0.8, level: i > 0, lips: i > 0 ? lipsFK(em, 0, s.lips || (s.lips = new THREE.Vector3())) : null }); held = held || s.held;
+    s.held = K.hold(em, G, fd, grip, i === 3 ? { key: grip + '#fr' + i, aim: { at: K.endAt(em, 'lArm' + G, 'b', bob, _b).add(milkAx), axis: '+y' } } : { key: grip + '#fr' + i, eat: mouth * 0.8, level: i > 0, lips: i > 0 ? lipsFK(em, bob, s.lips || (s.lips = new THREE.Vector3())) : null }); held = held || s.held;
     K.late(em, () => { const e = ramp(t, s.t0, s.t0 + 0.12); if (e < 1) { fd.position.lerpVectors(s.p0, fd.position, e); fd.quaternion.slerpQuaternions(s.q0, _q2.copy(fd.quaternion), e); } fd.scale.setScalar(kH); });
     if (i === 0 || i === 3) toLips(em, c, fd, biteEnd(key, end, k, _d), mouth * (i === 3 && t > 4.3 ? 0 : 1));      // (what's left of it to his lips)
     if (i < 3 && t > tm && t < tm + 0.5) K.late(em, () => { fd.updateWorldMatrix(true, false); K.puffAt(crumbs, fd.localToWorld(biteEnd(key, end, k, _a)), 0.12 * kH, (t - tm) / 0.45); });
@@ -342,10 +471,11 @@ export function fridge(em, t0) {
   em.at(t, 2.45, 'b', () => em.say('AND THAT', null, 'chomp')); em.at(t, 2.69, 'b2', () => em.say('', null, 'munch'));
   em.at(t, 3.34, 'c', () => em.say('AND THAT ONE', null, 'chomp'));
   em.at(t, 4.1, 'd', () => em.say('', null, 'glug')); em.at(t, 4.26, 'd2', () => em.say('', null, 'glug'));
-  em.at(t, 4.4, 'e', () => em.say('IS THERE MORE?')); em.at(t, 4.76, 'shut', () => em.say('', null, 'thud'));
-  if (!warm) r.yaw = yaw0;
-  const face = (x, y, z) => [x * Math.cos(spin) + z * Math.sin(spin), y, -x * Math.sin(spin) + z * Math.cos(spin)], rubs = handle < 0.3 && t > 0.9 && t < 4.8;      // (a way as he's turned)
-  return { hand: { [G]: held ? undefined : shut > 0.3 ? 'palm' : 'open', [O]: handle > 0.3 ? 'grip' : 'palm' }, back: rubs ? { [O]: face(0, 0.25, 1) } : undefined, along: rubs ? { [O]: face(sx * 0.85, -0.35, 0.1) } : undefined, spin };
+  em.at(t, 4.4, 'e', () => em.say('IS THERE MORE?')); em.at(t, 5.18, 'shut', () => em.say('', null, 'thud'));
+  // (worked out as if he'd always faced it: his hips' way from his feet, and his hands' ways, turned with the rest of him)
+  if (!warm) { r.yaw = yaw0; spun(em, s, spin * (em.w ?? 1)); } spunHand(HR, 'L', spin); spunHand(HR, 'R', spin);
+  A.shape(HR.hand[G], REST, FLAT, shut); A.shape(HR.hand[O], REST, FLAT, bump(t, 1.2, 1.4, 5.4, 5.6) * 0.8); A.shape(HR.hand[O], HR.hand[O], A.HOOK, handle);
+  return { hand: { [G]: held ? undefined : HR.hand[G], [O]: HR.hand[O] }, along: { [G]: held ? undefined : HR.along[G], [O]: HR.along[O] }, back: { [G]: held ? undefined : HR.back[G], [O]: HR.back[O] }, spin, bob };
 }
 
 // ===================================================================== STUTTERING ATTACK
@@ -362,38 +492,82 @@ const beeGeo = () => K.bake('rn-bee', () => { const s = new THREE.Shape(); s.mov
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, -0.1), n = g.groups[0].count, cut = (from, to) => { const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const A = g.attributes[k]; o.setAttribute(k, new THREE.BufferAttribute(A.array.slice(from * A.itemSize, to * A.itemSize), A.itemSize)); } return o; };
   return [[cut(0, n), 0], [cut(n, g.attributes.position.count), 1]]; });
 const beesModel = () => { const g = new THREE.Group(), M = [phong(0xffd21e, { shininess: 60 }), phong(0xd8232a, { shininess: 50 })]; g.name = 'bees'; for (let i = 0; i < ST_B.length; i++) { const m = mesh(beeGeo(), M); m.visible = false; g.add(m); } return g; };
+// THE BEATS, all hung on his own recordings' times (ST_SAY, ST_B): a step in and the finger out at him, OI, and again, TOMMY; back on his heel, chin up, ever so pleased with himself; in again with
+// it: and it sticks. Every B a peck of his head and a jab of the finger, a stamp of his feet for the second lot; it all goes out of him; hang on, hang on: his palms patting it down, a great
+// breath in, and out, his neck rolled; then low over his fist in his palm, a stamp and a bigger wind-up for each one; down for the last of it, and out it bursts, arms wide, a leg flung back:
+// BURGER. He hears it. A hand to his mouth, a look at who's there; away with it, a turn of his shoulder; and his belly's what's left: both hands on it, rocking from foot to foot, dreaming.
+const ST_BODY = (() => { const R = [
+  [0.00,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0],
+  [0.17,   4,  -6,  -5,   0,  6,  3,  -4, 12,  4,   4,-12,  6,  0],
+  [0.37,  -4,   9,  -8,   7,-10, -2,  15,-22, -3,  -4,-28,  4,  0],      // (OI!)
+  [0.54,  -2,   4,  -3,   2, -6,  0,   4,-12,  0,   4,-20, 10,  0],
+  [0.74,  -6,  11,  -9,   8,-13, -3,  18,-26, -4,  -8,-32, -6,  0],      // (TOMMY!)
+  [0.96,   5,  -5,  -3,  -5,  0,  4,  -9, -8,  4, -12,-26, 12,  0],      // (pleased with himself)
+  [1.20,   6,  -6,  -6,  -4, -4,  5,  -7,-14,  5, -10,-34, 16,  0],
+  [1.42,   2,  -2,  -3,  -2,  0,  2,  -4, -6,  2,  -2,-20,  6,  0],
+  [1.60,  -4,   8,  -8,   6,-12, -2,  14,-22, -3,  -6,-30, -6,  0],      // (YOU'RE A)
+  [1.82,   1,   3,  -3,   2, -6,  1,   2,-12,  1,  -8,-22,  8,  0]];
+  // (stuck: each one a dip and a peck, over one foot and then the other, sprung back from in between)
+  const peck = (B, d) => B.forEach((b, i) => { const g = i + 1 < B.length ? B[i + 1] - b : 0.2, sx = i % 2 ? 1 : -1, n = i / (B.length - 1); if (!d) { R.push([b + 0.015, sx * 5 - 2, 9 + 2 * n, -10 - 4 * n, 8, -12, sx * 3, 18 + 6 * n, -20, sx * 4, 15, -28 + sx * 4, sx * 7, 0]); if (i < B.length - 1) R.push([b + 0.58 * g, sx * 1 - 2, 4, -4, 2, -8, 0, 7, -15, 0, -13, -25, 0, 0]); }
+    else { R.push([b + 0.015, sx * 7, 6 + 3 * n, -14 - 5 * n, 12 + 3 * n, 0, sx * 4, 26 + 6 * n, sx * 3, sx * 5, 24, sx * 4, sx * 8, 0]); if (i < B.length - 1) R.push([b + 0.55 * g, sx * 2, -2 - 2 * n, -3, -3, 0, 0, 1 - 7 * n, 0, 0, -16 - 6 * n, 0, -sx * 5, 0]); } });
+  peck(ST_B1.slice(0, 4), 0); R.push([2.64, 1, 5, -4, 2, -8, 2, 6, -14, 2, -8, -24, 9, 0], [2.80, -3, 7, -7, 5, -10, -2, 12, -18, -3, 8, -28, -9, 0]); peck(ST_B1.slice(4), 0);
+  R.push([3.50, 0, 2, -5, 2, -6, 0, 4, -10, 0, -12, -16, 4, 0],
+  [3.66,   1,  -3,  -9,   7,  0,  0,  20,  0,  0,  30,  0,  0,  0],      // (it all goes out of him)
+  [3.84,  -4,  -3,  -4,   0,  5, -3,  -2,  8, -3,  -2, 12, -6,  0],      // (HANG ON)
+  [4.06,   4,  -1,  -6,   4, -4,  2,   8, -6,  2,   4,-14,  6,  0],      // (H-HANG ON)
+  [4.44,   0,  -5,   0,  -6,  0,  0, -18,  0,  0, -20,  0,  0,  6],      // (in...
+  [4.76,   1,   1,  -8,   6,  0,  0,  16,  0,  0,  18,  0,  0,  0],      // and out)
+  [4.94,  -4,   1,  -5,   2, -2, -2,   6, -4, -3,   6, -8,-20,  0],
+  [5.10,   4,   1,  -5,   2,  2,  2,   5,  4,  3,  -2,  8, 20,  0],
+  [5.30,  -2,   5, -11,  10,  0, -1,  20,  0, -2,  -2,  0, -4,  0],      // (right)
+  [5.46,   4,   6, -10,   9,  0,  2,  18,  4,  3,  -6,  6,  4,  0],
+  [5.62,   0,  -2,  -3,  -2,  0,  0,   2,  0,  0, -16,  0,  0,  0]); peck(ST_B2, 1);
+  R.push([6.84, 0, 4, -21, 18, 0, 0, 36, 0, 0, 24, 0, 0, 0],      // (down for it...
+  [7.00,   2,  -2,   0, -10,  4,  2, -24,  6,  3, -26,  4,  4,  0],      // BURGER!)
+  [7.20,   4,  -4,  -5,  -6,  0,  3, -18, -2,  3, -20, -4, -4,  0],
+  [7.36,   2,  -2,  -3,  -4,  2,  0, -12,  2,  0, -12,  2,  2,  0],
+  [7.56,  -3,   2,  -8,   6, -3, -2,  13, -6, -3,   6,-22,-10,  0],      // (oh)
+  [7.72,  -2,   1,  -5,   4,  0, -1,  10,  4, -2,   4, 26, -6,  0],
+  [7.88,   3,  -3,  -5,   0, -8,  2,   2,-16,  3,   4,  8,  8,  0],
+  [8.04,  -4,  -5,  -6,  -2, 12, -3,  -4, 20, -4,  -4, 30, -8,  0],      // (away with it)
+  [8.28,   5,   1,  -8,   7,  2,  3,  15,  4,  4,  28,  2,  6,  0],      // (and his belly)
+  [8.52,  -6,  -1,  -5,  -3, -4, -4,  -6, -6, -4,  12, -4, -8,  0],
+  [8.78,   7,  -1,  -7,  -4,  4,  5,  -9,  6,  5, -14,  8, 12,  0],      // (dreaming)
+  [9.02,  -6,  -2,  -5,  -4, -4, -4, -10, -6, -5, -18, -6,-10,  0],
+  [9.28,   4,   0,  -7,   3,  2,  3,   6,  4,  3,  16,  4,  8,  0],
+  [9.46,  -1,   0,  -3,   1,  0,  0,   2,  0,  0,   4,  0,  0,  0],
+  [9.68,   0,   0,   0,   0,  0,  0,   0,  0,  0,   0,  0,  0,  0]); return bodyKeys(R); })();
+// the finger (out for OI, for TOMMY, for every B; pulled back in between); the palms; the burst; the hand to his mouth, and the wave
+const ST_R = (() => { const R = [[0.00, ...HANG], [0.2, 44, 32, 92, 0, 20, 6], [0.37, 80, 14, 14, 0, 40, -6], [0.52, 62, 24, 70, 0, 34, 8], [0.73, 84, 12, 8, 0, 44, -8], [0.92, 58, 30, 72, -20, 10, 6], [1.2, 46, 34, 92, -30, -10, 10], [1.42, 44, 32, 104, 0, 20, 8], [1.6, 80, 14, 14, 0, 40, -6], [1.84, 54, 28, 96, 0, 30, 10]];
+  ST_B1.forEach((b, i) => { R.push([b, 78 + i, 12, 10, 0, 44, -8]); if (i < 7 && i !== 3) R.push([b + 0.55 * (ST_B1[i + 1] - b), 60, 24, 66, 0, 34, 10]); }); R.splice(R.findIndex(v => v[0] === 2.95), 0, [2.66, 66, 26, 60, 0, 30, 6], [2.84, 52, 30, 100, 0, 30, 12]);
+  R.push([3.54, 50, 26, 50, 0, 30, 10], [3.68, 20, 16, 40, 0, 20, 10], [3.86, 50, 20, 64, -14, 78, -22], [3.98, 42, 20, 80, -14, 78, -6], [4.1, 52, 20, 60, -14, 78, -22], [4.24, 40, 20, 84, -14, 78, -6], [4.46, 30, 46, 104, -10, 40, 0], [4.76, 30, 22, 54, -10, 84, -16], [5.0, 20, 26, 60, 0, 20, 6], [5.3, 44, 30, 80, 20, 0, 0], [6.84, 20, 20, 80, 20, 0, 0], [7.0, 66, 76, 22, -50, -52, -16], [7.2, 54, 68, 44, -50, -46, -4], [7.36, 62, 72, 30, -50, -50, -12], [7.56, 62, 30, 116, 20, 10, 0], [7.8, 66, 26, 118, 20, 10, 0], [7.92, 74, 36, 96, -20, 30, 24], [8.06, 50, 52, 20, -20, 40, -24], [8.26, 24, 30, 76, 10, 0, 0], [9.4, 20, 30, 70, 10, 0, 0], [9.66, ...HANG]); return armKeys(R); })();
+const ST_L = (() => { const R = [[0.00, ...HANG], [0.2, 10, 34, 70, 0, 0, 0], [1.3, 6, 36, 74, 0, 0, 0], [1.44, 20, 30, 70, 0, 0, 6], [1.62, 36, 44, 54, -40, -50, -10], [1.86, 24, 34, 84, 0, 0, 6]];
+  ST_B1.forEach((b, i) => { const n = i > 3 ? 1.3 : 1; R.push([b, 14, 30, 44, 0, 20, 8]); if (i < 7 && i !== 3) R.push([b + 0.55 * (ST_B1[i + 1] - b), 24 * n, 36, (i > 3 ? 72 : 80), 0, 20, 0]); }); R.splice(R.findIndex(v => v[0] === 2.95), 0, [2.7, 30, 34, 90, 0, 20, 0]);
+  R.push([3.54, 20, 26, 50, 0, 20, 8], [3.7, 16, 16, 40, 0, 20, 10], [3.89, 50, 20, 64, -14, 78, -22], [4.01, 42, 20, 80, -14, 78, -6], [4.13, 52, 20, 60, -14, 78, -22], [4.27, 40, 20, 84, -14, 78, -6], [4.48, 30, 46, 104, -10, 40, 0], [4.78, 30, 22, 54, -10, 84, -16], [5.02, 20, 26, 60, 0, 20, 6], [5.3, 40, 30, 70, 20, -60, 0], [6.84, 20, 20, 80, 20, 0, 0], [7.02, 66, 76, 22, -50, -52, -16], [7.22, 54, 68, 44, -50, -46, -4], [7.38, 62, 72, 30, -50, -50, -12], [7.6, 20, 28, 60, 0, 0, 6], [8.0, 14, 32, 50, 0, 10, 0], [8.26, 24, 30, 76, 10, 0, 0], [9.4, 20, 30, 70, 10, 0, 0], [9.66, ...HANG]); return armKeys(R); })();
+const HS = hands(), FST = feet();
 export function stutter(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, D = em.dur || 9.7, bees = em.prop('bees', beesModel), st = warm ? {} : state(em, 'stutter');
+  const r = em.c.rag, kH = em.kH, warm = em.warm, D = em.dur || 9.7, bees = em.prop('bees', beesModel), st = warm ? {} : state(em, 'stutter');
   // ---- the beats: squared up, a finger out at Tommy; stuck on the B, jabbing it out; hang on, a breath; again, his fist in his palm for
   // every one, more and more worked up; the wrong word, arms wide; oh; never mind; now he's hungry
   const cocky = ramp(t, 0.02, 0.35) * (1 - ramp(t, 3.5, 3.8)), calm = bump(t, 3.55, 3.85, 4.95, 5.2), beat = ramp(t, 5.05, 5.35) * (1 - ramp(t, 6.8, 6.95)), out = ramp(t, 6.86, 7.02) * (1 - ramp(t, 7.62, 7.95));
-  const wave = bump(t, 7.8, 7.98, 8.04, 8.24), hungry = ramp(t, 8.15, 8.45) * (1 - ramp(t, D - 0.4, D - 0.1)), oh = bump(t, 7.45, 7.6, 7.85, 8.05), wild = ramp(t, 5.3, 6.7) * beat;
-  const h1 = hitOf(ST_B1, t, 0.07), h2 = hitOf(ST_B2, t, 0.08), hit = Math.max(h1 * cocky, h2 * beat), stuck = Math.max(bump(t, 1.95, 2.05, 3.4, 3.55), bump(t, 5.68, 5.78, 6.8, 6.9)), shake = Math.sin(t * 71) * 0.6 + Math.sin(t * 53 + 1) * 0.4;
-  const breath = calm * Math.sin((t - 3.75) * 4.4);
-  // ---- his body: his weight dropping into every one of them, his head jerking with it; a deep breath in between
-  // (his legs are the emote's own from the floor up, so his hips are too: started as he's still stepping back to his place, the walk's drop
-  // in his hips (up to 10 cm) stayed on under the emote's legs and put his feet through the floor)
-  const sq = K.squat(r, 0.05 * cocky + (0.12 + 0.05 * wild) * beat + 0.2 * hit * (0.5 + 0.5 * beat) + 0.1 * out, 0.25), b = sq - (r.bob || 0);
-  P.pelvis.setFromAxisAngle(Y, -0.12 * cocky);
-  P.chest.setFromAxisAngle(Y, -0.3 * cocky + 0.03 * shake * wild).multiply(_q.setFromAxisAngle(X, -0.05 * cocky + 0.1 * h1 * cocky - 0.09 * Math.max(0, breath) + (0.1 + 0.12 * wild + 0.1 * h2) * beat - 0.16 * out + 0.05 * hungry)).multiply(_q2.setFromAxisAngle(Z, 0.04 * shake * wild));
-  P.head.setFromAxisAngle(Y, -0.42 * cocky + 0.05 * shake * wild + 0.1 * Math.sin(t * 9) * calm).multiply(_q.setFromAxisAngle(X, -0.08 * cocky + 0.2 * h1 * cocky - 0.1 * Math.max(0, breath) + (0.24 * h2 - 0.1) * beat - 0.24 * out + 0.12 * oh + 0.3 * hungry)).multiply(_q2.setFromAxisAngle(Z, 0.1 * cocky + 0.05 * shake * stuck + 0.12 * oh));
+  const hungry = ramp(t, 8.15, 8.45) * (1 - ramp(t, D - 0.4, D - 0.1)), oh = bump(t, 7.45, 7.6, 7.85, 8.05), wild = ramp(t, 5.3, 6.7) * beat;
+  const h1 = hitOf(ST_B1, t, 0.07), h2 = hitOf(ST_B2, t, 0.08), hit = Math.max(h1 * cocky, h2 * beat), stuck = Math.max(bump(t, 1.95, 2.05, 3.4, 3.55), bump(t, 5.68, 5.78, 6.8, 6.9));
+  // ---- his body: his feet first (in at him, back on his heel, in again; a stamp for every one of the second lot, and the third; one always on the floor)
+  const s = stood(em), F = still(FST), k = kH, st1 = (S, a, b, up) => step(F[S], t, a, b, 0, 0, up * k);
+  step(F.R, t, 0.2, 0.37, 0, 0.16 * k, 0.06 * k); step(F.R, t, 0.8, 0.96, 0, -0.16 * k, 0.05 * k); step(F.R, t, 1.44, 1.6, 0, 0.14 * k, 0.06 * k); st1('L', 2.84, 2.96, 0.07); st1('R', 2.98, 3.1, 0.07); st1('L', 3.11, 3.22, 0.07); st1('R', 3.23, 3.34, 0.07);
+  step(F.R, t, 3.5, 3.66, 0, -0.14 * k, 0.05 * k); step(F.L, t, 5.12, 5.28, 0.1 * k, 0, 0.06 * k); st1('L', 5.56, 5.76, 0.11); st1('R', 5.82, 6.02, 0.12); st1('L', 6.06, 6.26, 0.13); st1('R', 6.3, 6.5, 0.15); st1('L', 6.53, 6.71, 0.15);
+  step(F.R, t, 6.86, 7.02, -0.14 * k, -0.06 * k, 0.1 * k); step(F.R, t, 7.42, 7.58, 0.14 * k, 0.06 * k, 0.05 * k); step(F.L, t, 7.88, 8.04, -0.05 * k, -0.1 * k, 0.06 * k); st1('R', 8.34, 8.52, 0.05); st1('L', 8.6, 8.78, 0.05); st1('R', 8.84, 9.02, 0.05); step(F.L, t, 9.26, 9.44, -0.05 * k, 0.1 * k, 0.05 * k);
+  const b = body(em, t, ST_BODY, F, s);
   // (stuck: his lips pressed shut and his eyes screwed up, then the B bursts out)
   const talk = (t > 0.4 && t < 1.3) || (t > 1.6 && t < 1.95) || (t > 3.8 && t < 5.1) || (t > 5.3 && t < 5.7) || (t > 8.1 && t < 9.2) ? 0.9 : 0;
   K.face(em, { jaw: Math.max(0.55 * h1 * cocky, 0.85 * h2 * beat, 1.7 * bump(t, 6.92, 7.0, 7.35, 7.6), 0.25 * oh), talk, blink: Math.max(0.75 * stuck * (1 - 0.4 * hit), 0.85 * calm * (t < 4.7 ? 1 : 0), 0.3 * hungry), brow: 0.5 * cocky * (1 - stuck) - 0.6 * stuck * cocky - 0.9 * beat + 0.9 * oh + 0.5 * out + 0.2 * hungry, surprise: 0.5 * oh, smile: 0.7 * hungry + 0.4 * cocky * (1 - stuck) });
   // ---- his arms: the finger jabbed at Tommy, the other hand on his hip; palms pressed down (hang on); fist into palm; thrown wide; a
   // wave of the hand (forget it); both on his belly
-  const jab = nextOf(ST_B1, t) * (t > 1.7 ? 1 : 0) * cocky;
-  for (const [S, s] of [['L', 1], ['R', -1]]) {
-    let u = [0.2, -1, 0.08], l = [0.14, -1, 0.2]; const go = (a, c, k) => { if (k > 0) { u = mixv(u, a, k); l = mixv(l, c, k); } };
-    if (S === 'R') go([0.72, -0.08 - 0.5 * jab, 0.66 - 0.25 * jab], [0.6, 0.06 + 0.35 * jab, 0.78], cocky);
-    go([0.32, -0.85, 0.35], [0.12, 0.02 - 0.28 * breath, 1], calm); go([0.92, 0.28, 0.28], [0.72, 0.66, 0.3], out); go([0.3, -0.7, 0.45], [0.3, -0.05, 0.9], oh * 0.6);
-    if (S === 'R') go([0.7, -0.25, 0.6], [0.5, 0.75 - 1.1 * ramp(t, 8.0, 8.16), 0.6], wave);
-    em.standArms(S, s, u, l);
-  }
+  arm(em, HS, 'L', 1, ST_L(t)); arm(em, HS, 'R', -1, ST_R(t));
   if (!warm) {
-    K.reach(em, 'L', K.onFloor(em, 0.25, 1.02, -0.03), 0.075, cocky, [1, -0.4], b);
-    if (beat > 0) { const up = nextOf(ST_B2, t), lift = Math.max(0, 1 - h2 * 1.4) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, up))), palm = K.onFloor(em, 0.05, 1.1, 0.36, new THREE.Vector3()); palm.y += sq - 0.03 * h2 * kH;
-      K.reach(em, 'L', palm, 0.06, beat, [0.8, 0.6], b); K.reach(em, 'R', _a.copy(palm).addScaledVector(Y, (0.055 + (0.16 + 0.08 * wild) * lift) * kH).addScaledVector(K.leftOf(r, _b), -0.02 * kH), 0.045, beat, [0.9, 0.5], b); }
+    onHip(em, HS, 'L', 1, bump(t, 0.22, 0.42, 1.3, 1.46), b);
+    if (beat > 0) { const up = nextOf(ST_B2, t), lift = Math.max(0, 1 - h2 * 1.4) * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, up))), palm = K.onPart(em, 'chest', _e.set(0.04 * kH, r.parts.chest.def.center.y - 0.1 * kH, 0.37 * kH), b, new THREE.Vector3()); palm.y -= 0.035 * h2 * kH;
+      K.reach(em, 'L', palm, 0.06, beat, [0.8, 0.6], b); K.reach(em, 'R', _a.copy(palm).addScaledVector(Y, (0.055 + (0.17 + 0.12 * wild) * lift) * kH).addScaledVector(K.leftOf(r, _b), -0.02 * kH), 0.045, beat, [0.9, 0.5], b); }
     if (hungry > 0) { const yB = r.parts.uLegL.def.a.y + 0.17 * kH, rub = 0.03 * kH;
       for (const [S, s] of [['L', 1], ['R', -1]]) { const B = K.surface(r, s * 0.075 * kH, yB, 0.03 * kH), p = bodyAt(em, B.p, b, _a); p.addScaledVector(_b.copy(B.n).applyQuaternion(K.fk(em, 'pelvis', b).q), 0.026 * kH).addScaledVector(K.leftOf(r, _c), Math.cos(t * 7) * rub * s).addScaledVector(Y, Math.sin(t * 7) * rub * 0.8);
         K.reach(em, S, p, 0.075, hungry, [0.9, 0.5], b); } }
@@ -406,7 +580,9 @@ export function stutter(em, t) {
   }
   ST_SAY.forEach(([at, w], i) => em.at(t, at, 's' + i, () => em.say(w)));
   const nB = K.surface(r, 0.085 * kH, r.parts.uLegL.def.a.y + 0.17 * kH, 0.03 * kH).n, bk = [n3(nB.x), n3(nB.y), n3(nB.z)];
-  const pose = beat > 0.4 ? { hand: { L: 'palm', R: 'fist' }, back: { L: [0.1, -1, 0.15], R: [-0.9, 0.35, 0.3] }, along: { L: [-0.75, 0.05, 0.65] } } : hungry > 0.4 ? { hand: { L: 'palm', R: 'palm' }, back: { L: bk, R: [-bk[0], bk[1], bk[2]] }, along: { L: [-0.85, -0.3, 0.1], R: [0.85, -0.3, 0.1] } }
-    : calm > 0.4 ? { hand: { L: 'palm', R: 'palm' }, back: { L: [0, 0.95, 0.3], R: [0, 0.95, 0.3] } } : { hand: { L: cocky > 0.4 ? 'fist' : 'open', R: cocky > 0.4 ? 'point' : 'open' } };
-  return { ...pose, bob: b };
+  if (!warm && beat > 0) { handOn(em, HS, 'R', -1, 0, 0); turned(HS, 'L', [-0.75, 0.05, 0.65], [0.1, -1, 0.15], beat); turned(HS, 'R', null, [-0.9, 0.35, 0.3], beat); }
+  turned(HS, 'L', [-0.85, -0.3, 0.1], bk, hungry); turned(HS, 'R', [0.85, -0.3, 0.1], [-bk[0], bk[1], bk[2]], hungry);
+  A.shape(HS.hand.R, REST, POINT, bump(t, 0.12, 0.28, 3.42, 3.6)); A.shape(HS.hand.R, HS.hand.R, FIST, beat); A.shape(HS.hand.L, REST, FIST, bump(t, 1.84, 1.98, 3.4, 3.58));
+  for (const S of ['L', 'R']) { A.shape(HS.hand[S], HS.hand[S], FLAT, Math.max(calm, hungry, S === 'L' ? beat : 0, S === 'R' ? bump(t, 7.44, 7.56, 7.96, 8.1) : 0)); A.shape(HS.hand[S], HS.hand[S], SPLAY, out); }
+  return { hand: HS.hand, along: HS.along, back: HS.back, bob: b };
 }

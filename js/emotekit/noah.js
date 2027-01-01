@@ -316,7 +316,7 @@ function utdShirt(rag) {
     paint: (g, P2) => {
       knit(g, P2, 4);
       const word = (txt, cx, cy, cap, maxW, col = '#fff', wt = 900) => { let px = cap * P2.ppm / 0.72; g.font = `${wt} ${px}px ${KFONT}`; const ww = g.measureText(txt).width; if (ww > maxW * P2.ppm) { px *= maxW * P2.ppm / ww; g.font = `${wt} ${px}px ${KFONT}`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, cx, P2.y(cy)); };
-      word('Snapdragon', P2.frontX(0), neck - 0.235 * kH, 0.04 * kH, 0.3 * kH, '#fff', 700);
+      word('Snapdragon', P2.frontX(0), neck - 0.285 * kH, 0.04 * kH, 0.3 * kH, '#fff', 700);
       // the crest over his heart: a gold and red shield, a little devil on it with his fork
       const cx = P2.frontX(0.1 * kH), cy = P2.y(neck - 0.135 * kH), s = 0.034 * kH * P2.ppm;
       const sh = (k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(cx - s * k, cy - s * k); g.lineTo(cx + s * k, cy - s * k); g.lineTo(cx + s * k, cy + 0.3 * s * k); g.quadraticCurveTo(cx + s * k, cy + s * k, cx, cy + 1.35 * s * k); g.quadraticCurveTo(cx - s * k, cy + s * k, cx - s * k, cy + 0.3 * s * k); g.closePath(); g.fill(); };
