@@ -73,7 +73,7 @@ const T = {
     skirts: [['Side skirts, Harry. On a car. Calm down.', 'tut', CH], ['Low as you like. Mind the drains.', 'body']],
     spoiler: [['Big as a bench. You can sit on it.', 'body'], ['Alfie\'s had four. He\'s barred.', 'tut']],
     roof: [['Sunroof, moonroof. It\'s all just a hole.', 'body'], ['I\'m small, me. I fit under anything.', 'lean', PR]],
-    exhaust: [['That\'s a trombone. It\'s staying.', 'body'], ['Loud, or well loud?', 'yes', CH]],
+    topper: [['A duck on a stick. That\'s engineering.', 'body'], ['So you can find it in a car park.', 'yes', CH]],
     engine: [['Don\'t touch the red wire. Or the other one.', 'engine', SH], ['Starts lovely. Stops when it likes.', 'engine']],
     gearbox: [['First, second, second. Second\'s the best.', 'liam', PR], ['There\'s a plectrum in there. Leave it.', 'think']],
     brakes: [['Never needed them. There\'s always a wall.', 'think'], ['They squeak in E. I play along.', 'guitar']],

@@ -7,21 +7,22 @@
 //   stats: { speed: 4, handling: -2 }   what it'd change, in hundredths of a bar: shown before it's fitted, and added on once it is. It's only what's SHOWN: js/salad/sim.js is never told
 //   Picked, it's kept with that car, and the garage and the match ask for it: kitOf(car) -> { paint: 'claret', ... }, worked out by parts.js kitted().
 // TO ADD A LINE: one in a tab's `lines`. icon: js/dingers/icons.js. view: where the camera goes (js/garage3d.js view). kind 'trail': that page's the boost trails, as they've always been; 'plate': the number plate's.
+//   also: a second thing about it, two buttons over the list ([what it's kept as, the two of them]): RESPRAY's SHINY and MATTE
 //   made: only for a car that's been made for it (parts.js READY); without, it's for any of them. places: one line that's several things, each picked on its own ([what it's kept as, what it's called, the view])
 // STANDARD is every line's first and nobody writes it down: it's the car as it came.
 import { CAR, DRIVE, PULL, STEER } from '../salad/sim.js';
-import { PAINTS, NEONS, SMOKES, INSIDES, RIMS, TYRES, SEATS, STEERING, SPOILERS, EXHAUSTS, HORN_PARTS, STICKS, PLATES, READY, tidyPlate } from './parts.js';
+import { PAINTS, NEONS, SMOKES, INSIDES, RIMS, TYRES, SEATS, STEERING, SPOILERS, TOPPERS, FINISHES, HORN_PARTS, STICKS, PLATES, READY, tidyPlate } from './parts.js';
 import { nm, whose } from '../salad/garage.js';
 
 const L = (id, name, view, parts = [], more = {}) => ({ id, name, view, icon: id, parts, ...more }), made = { made: true };
 export const TABS = [
-  { id: 'cosmetics', name: 'COSMETICS', view: 'whole', act: 'spray', lines: [L('paint', 'RESPRAY', 'side', PAINTS, made), L('stickers', 'STICKERS', 'front', STICKS, { made: true, std: 'NONE', places: [['stickers', 'ON TOP', 'bonnet'], ['stickers2', 'THE SIDES', 'side'], ['stickers3', 'THE BACK', 'back']] }),
+  { id: 'cosmetics', name: 'COSMETICS', view: 'whole', act: 'spray', lines: [L('paint', 'RESPRAY', 'side', PAINTS, { made: true, also: ['finish', FINISHES] }), L('stickers', 'STICKERS', 'front', STICKS, { made: true, std: 'NONE', places: [['stickers', 'ON TOP', 'bonnet'], ['stickers2', 'THE SIDES', 'side'], ['stickers3', 'THE BACK', 'back']] }),
     L('plate', 'NUMBER PLATE', 'back', Object.entries(PLATES).map(([id, t]) => ({ id, name: nm(id), plate: t })), { made: true, kind: 'plate' }), L('neon', 'NEON', 'under', NEONS, { std: 'NONE' }), L('trail', 'BOOST TRAIL', 'boost', [], { kind: 'trail' })] },
-  { id: 'bodywork', name: 'BODYWORK', view: 'back', act: 'body', lines: [L('spoiler', 'SPOILER', 'back', SPOILERS, { made: true, std: 'NONE' }), L('exhaust', 'EXHAUST', 'back', EXHAUSTS, made)] },
+  { id: 'bodywork', name: 'BODYWORK', view: 'back', act: 'body', lines: [L('spoiler', 'SPOILER', 'back', SPOILERS, { made: true, std: 'NONE' }), L('topper', 'AERIAL', 'aerial', TOPPERS, made)] },
   { id: 'wheels', name: 'WHEELS', view: 'wheels', act: 'wheel', lines: [L('rims', 'RIMS', 'wheels', RIMS, made), L('tyres', 'TYRES', 'wheels', TYRES, made), L('smoke', 'TYRE SMOKE', 'back', SMOKES)] },
   { id: 'interior', name: 'INTERIOR', view: 'inside', act: 'inside', lines: [L('inside', 'COLOUR', 'inside', INSIDES, { ...made, icon: 'swatch' }), L('seats', 'SEATS', 'inside', SEATS, made), L('steering', 'STEERING WHEEL', 'inside', STEERING, made), L('horn', 'HORN', 'front', HORN_PARTS)] },
 ];
-const keysOf = (l) => (l.places ? l.places.map(p => p[0]) : [l.id]);
+const keysOf = (l) => (l.places ? l.places.map(p => p[0]) : l.also ? [l.id, l.also[0]] : [l.id]), listOf = (l, k) => (l.also && l.also[0] === k ? l.also[1] : l.parts);
 export const tabOf = (id) => TABS.find(t => t.id === id), lineOf = (id) => { for (const t of TABS) for (const l of t.lines) if (keysOf(l).includes(id)) return l; return null; }, homeOf = (id) => TABS.find(t => t.lines.some(l => keysOf(l).includes(id)));
 // (has this car been made for it?)
 export const can = (car, l) => !l.made || READY.includes(car);
@@ -29,15 +30,15 @@ export const STD = 'std', partsOf = (l) => [{ id: STD, name: l.std || 'STANDARD'
 
 // ---- what's fitted: each car's own, on the device. Anything in there that isn't on the list any more, or never was, is STANDARD. (a number plate somebody's typed is kept as it reads, with an = in front)
 const KEY = 'rs_dingers', obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), all = () => { try { return obj(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return {}; } };
-const typed = (l, v) => l.kind === 'plate' && typeof v === 'string' && v[0] === '=' && tidyPlate(v.slice(1)) === v.slice(1) && v.length > 1, okay = (l, v) => l.parts.some(p => p.id === v) || typed(l, v);
+const typed = (l, v) => l.kind === 'plate' && typeof v === 'string' && v[0] === '=' && tidyPlate(v.slice(1)) === v.slice(1) && v.length > 1, okay = (l, v, k = l.id) => listOf(l, k).some(p => p.id === v) || typed(l, v);
 // (one from anywhere, another player's too: only what's really on the list comes out)
-export function tidyKit(k, car) { k = obj(k); const o = {}; for (const t of TABS) for (const l of t.lines) if (can(car, l)) for (const q of keysOf(l)) if (Object.hasOwn(k, q) && okay(l, k[q])) o[q] = k[q]; return o; }
+export function tidyKit(k, car) { k = obj(k); const o = {}; for (const t of TABS) for (const l of t.lines) if (can(car, l)) for (const q of keysOf(l)) if (Object.hasOwn(k, q) && okay(l, k[q], q)) o[q] = k[q]; return o; }
 export const kitOf = (car) => tidyKit(all()[car], car);
 export const fitted = (car, id) => kitOf(car)[id] || STD;
-export function fit(car, id, part) { const l = lineOf(id); if (!l || !can(car, l) || part !== STD && !okay(l, part)) return false; const D = all(), k = { ...kitOf(car) }; if (part === STD) delete k[id]; else k[id] = part; if (Object.keys(k).length) D[car] = k; else delete D[car]; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} return true; }
+export function fit(car, id, part) { const l = lineOf(id); if (!l || !can(car, l) || part !== STD && !okay(l, part, id)) return false; const D = all(), k = { ...kitOf(car) }; if (part === STD) delete k[id]; else k[id] = part; if (Object.keys(k).length) D[car] = k; else delete D[car]; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} return true; }
 // the number plate that's on it, as it reads; and what it says on a line's row
 export const plateOf = (car) => { const v = kitOf(car).plate; return !v ? PLATES[whose(car)] || '' : v[0] === '=' ? v.slice(1) : PLATES[v]; };
-export const says = (car, l) => { const k = kitOf(car); if (!can(car, l)) return 'THE BURGER ONLY'; if (l.kind === 'plate') return plateOf(car); const on = keysOf(l).map(q => k[q]).filter(Boolean); return on.length > 1 ? on.length + ' ON' : on.length ? l.parts.find(p => p.id === on[0]).name : partsOf(l)[0].name; };
+export const says = (car, l) => { const k = kitOf(car); if (!can(car, l)) return 'THE BURGER ONLY'; if (l.kind === 'plate') return plateOf(car); const on = (l.also ? [l.id] : keysOf(l)).map(q => k[q]).filter(Boolean); return on.length > 1 ? on.length + ' ON' : on.length ? l.parts.find(p => p.id === on[0]).name : partsOf(l)[0].name; };
 
 // ---- THE STATS: what the car really does, out of the numbers it's really driven with (js/salad/sim.js). There's one set of those, so there's one set of these: every car's. Each is where it comes between a bad one and a very good one
 const at = (v, bad, good) => Math.max(0.04, Math.min(1, (v - bad) / (good - bad))), pull = (v) => PULL[1] + (PULL[3] - PULL[1]) * Math.min(1, v / PULL[2]);

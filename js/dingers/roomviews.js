@@ -12,7 +12,7 @@ const { sin, cos, PI, max, min, abs, hypot } = Math;
 export const TAB = { builds: 'builds', build: 'builds', dylans: 'builds', cosmetics: 'spray', spray: 'spray', bodywork: 'body', body: 'body', performance: 'engine', engine: 'engine', wheels: 'wheel', wheel: 'wheel', interior: 'inside', inside: 'inside' };
 const CORNER = { builds: [2.25, 0.62, 1.60], spray: [-1.62, 0.72, -1.55], body: [2.62, 0.72, -0.36], engine: [2.22, 0.42, -1.30], wheel: [2.55, 0.60, 0.80], inside: [-0.08, 0.68, -1.62] };
 export const spotOf = (tab) => CORNER[TAB[tab]] || null;
-export const VIEWS = ['whole', 'front', 'back', 'side', 'wheels', 'bonnet', 'roof', 'inside', 'under', 'boost', 'smoke'];
+export const VIEWS = ['whole', 'front', 'back', 'side', 'wheels', 'bonnet', 'roof', 'inside', 'under', 'aerial', 'boost', 'smoke'];
 // how far round the room; how the car's turned to you (0 its nose at you, PI its back, over 0 its left side: its nose to your right); how high up; how far off
 export const POSE = {
   whole: [0.25, 0.669, 0.31, 3.1], 'whole/builds': [-1.70, 0.47, 0.18, 2.0], 'whole/spray': [0.20, 0.80, 0.18, 2.7],
@@ -21,6 +21,7 @@ export const POSE = {
   side: [0.34, 1.69, 0.15, 2.0], 'side/body': [-2.00, -1.60, 0.20, 2.0],
   wheels: [0.34, 1.30, 0.11, 2.0], 'wheels/wheel': [-1.75, -1.20, 0.34, 2.3], 'wheels/engine': [-1.92, -1.33, 0.30, 2.0],
   bonnet: [0.10, -0.33, 0.35, 2.0], 'bonnet/body': [-1.55, 0.25, 0.35, 2.0], 'bonnet/engine': [-1.60, 0.33, 0.32, 2.0],
+  aerial: [0.12, 2.35, 0.20, 2.3], 'aerial/body': [-1.68, -2.45, 0.24, 2.3],
   roof: [-0.30, 0.57, 0.60, 2.0], 'roof/body': [-1.13, -0.70, 0.58, 2.7],
   inside: [0.10, 0.90, 0.46, 2.0], 'inside/inside': [0.20, 0.90, 0.50, 2.0],
   under: [0.10, 0.83, 0.08, 3.1], 'under/spray': [0.20, 0.80, 0.08, 2.3], 'under/engine': [-1.82, -0.78, 0.07, 2.0],
@@ -33,6 +34,7 @@ const box = (c) => [c.lo[0], c.hi[0]].flatMap(x => [0.05, c.hi[1]].flatMap(y => 
 export const PART = {
   whole: box, side: box, front: (c) => end(c, c.hi[2]), back: (c) => end(c, c.lo[2]), smoke: (c) => [...box(c), [0, 0.2, c.lo[2] - 0.55]], boost: (c) => [...end(c, c.lo[2]), [0, 0.15, c.lo[2] - 0.45]],
   wheels: (c, s) => c.wheels.filter(w => w[0] * s <= 0.01).flatMap(w => [[w[0], 0, w[2] - w[3]], [w[0], 0, w[2] + w[3]], [w[0], w[1] + w[3] * 1.15, w[2]]]), bonnet: (c) => [...flat(c, 0.3, c.hi[2], c.hi[2]), ...flat(c, c.hi[1] * 0.6, c.mid + 0.1, c.mid + 0.1)],
+  aerial: (c) => [...box(c), [c.hi[0] * 0.66, 1.02, -0.20]],
   roof: (c) => flat(c, c.hi[1], c.lo[2] * 0.6, c.hi[2] * 0.5), inside: (c) => [[-0.3, c.hi[1] * 0.55, -0.35], [0.3, c.hi[1] * 0.55, -0.35], [-0.3, c.hi[1] * 0.5, 0.35], [0.3, c.hi[1] * 0.5, 0.35], [0, c.hi[1], 0]], under: (c) => [...flat(c, 0, c.lo[2], c.hi[2]), [0, 0.35, 0]] };
 export const ORB = [0, 0.32, 0], eyeOf = (az, p, d) => [ORB[0] + sin(az) * d * cos(p), ORB[1] + d * sin(p), ORB[2] + cos(az) * d * cos(p)];
 // a point in the room, in that camera's picture: [across, up], for a metre a metre off, and how far off

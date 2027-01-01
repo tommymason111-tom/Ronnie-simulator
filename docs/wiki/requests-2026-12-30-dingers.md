@@ -79,3 +79,10 @@ What each gives the others (made to work when the other's isn't there yet):
 - Asked and made, on THE BURGER: respray (22), neon (12), rims (10), tyres (10), tyre smoke (10), stickers about all of them (any car, three places), their number plate or your own typed in, spoilers and exhausts (8 each), inside colours (10), seats (8), steering wheels (8), horns (26), SIT IN IT. Trails throw real things out (they never stay). Gone: FULL KITS, PERFORMANCE, window tint, the rest of the inside.
 - Other cars wait for the owner to see the burger. Dylan's two lines for INTERIOR COLOUR have no clip yet (`tools/voice_lines/dylan.json`).
 - Not settled: the owner's line "Add a few different horns and" stops there.
+
+## 2027-01-01, later: the burger again
+
+> The flag/antenna should be something else you can change with a couple for each person. Not limited to just them though. [...] neon lights should also be more realistic [...] not quite as bright and glow more under the car [...] Also is this something we can turn into a script [...] The antennas and spoilers should all fit the cars correctly [...] mold to the car for each one properly. You should also be able to choose if your paint is matte or shiny [...] Still only edit the burger for now [...] Actually remove exhaust edits from the game, just have one exhaust model different for each car but normal not over the top. Also make sure the antenna doesn't interfere with the spoilers
+
+- Made, on THE BURGER only: AERIAL (33 things: two about each of them and a bare one, anybody can have any), spoilers and aerials moulded to the car, SHINY / MATTE over any paint, neon as four strips tucked under it, EXHAUST gone from the shop and one plain pair on the car.
+- Not started: the script for the other 63. It waits till the owner's happy with the burger.

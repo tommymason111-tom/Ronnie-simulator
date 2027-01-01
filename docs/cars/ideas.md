@@ -133,7 +133,7 @@ The owner asked for 25 ways, and 15 for each thing (2027-01-01). **Tick: it's on
 9. ✓ 84 sesame seeds, each sat on the bun
 10. ✓ Mudguards made of bread
 11. ✓ 8 spoilers
-12. ✓ 8 exhausts, and the flames come out of the right place
+12. ✓ One plain exhaust each, its own (the owner took the 8 in the shop out)
 13. Sauce that wobbles when you land
 14. A bite taken out of it after a write-off
 15. The layers squash when you land
