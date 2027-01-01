@@ -2,13 +2,14 @@
 // bowl's own. Here: the floor, the boards round its foot, the glass, everything outside and the sky, each a shader, and the light they're all in (u). What's outside was
 // made ahead (tools/salad/oyster.mjs, waterside.mjs); its bricks, tiles, boards, windows, leaves and water are drawn here, so they're sharp from anywhere and cost no picture.
 // Their floors' pictures (tools/salad/arenas.py) hold three things each: how light a stone or a blade is, a cloudy pattern, and cracks or clods (three()).
+const THREE_ = `vec3 three(vec2 q) { vec3 t = texture2D(uGrass, q).rgb; float y = dot(t, vec3(0.299, 0.587, 0.114)); return vec3(y, (t.r - y) * 2.377 + 0.5, (t.b - y) * 1.88 + 0.5); }`;
 export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB }) => {
   const L = 51.2, GW = 8.92755, AIR = `
   uniform vec3 uSun, uSunD, uZen, uHor;
   vec3 air(vec3 d) { float s = max(0.0, dot(d, uSunD)); return mix(uHor, uZen, smoothstep(-0.02, 0.55, d.y)) + uSun * (0.10 * pow(s, 8.0) + 0.9 * pow(s, 260.0)); }      // (the sky, near enough: what's wet shows it)
 `, FLOOR = NOISE + LINE + HALF + BURST + AIR + `
   uniform sampler2D uGrass, uAtlas; varying vec3 vP; varying float vE;
-  vec3 three(vec2 q) { vec3 t = texture2D(uGrass, q).rgb; float y = dot(t, vec3(0.299, 0.587, 0.114)); return vec3(y, (t.r - y) * 2.377 + 0.5, (t.b - y) * 1.88 + 0.5); }
+  ${THREE_}
   float ink(float d, float f) { return clamp(0.5 - d / f, 0.0, 1.0); }
   float slab(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return max(d.x, d.y); }
   // the lines a football pitch has, however they're painted: half way, the circle, the spot, the boxes and their Ds
@@ -108,9 +109,17 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB }) => {
     float near = smoothstep(1.2, 5.0, far) * (1.0 - 0.6 * uCut * smoothstep(14.0, 3.0, far)); gl_FragColor = vec4(col * near, a * near);` + OUT];
   // everything outside. aN.w: what it's made of, ten apiece, and in eighths how much of the sun it gets
   const world = [`uniform float uT; uniform vec2 uHop; attribute vec4 aC, aM, aN; attribute vec2 aU; varying vec4 vC, vM, vN; varying vec3 vP; varying vec2 vU;
-  void main() { vec4 w = modelMatrix * vec4(position, 1.0); if (aM.y > 0.02) { float k = w.z > 0.0 ? uHop.x : uHop.y; w.y += abs(sin(uT * (2.2 + 2.5 * k + 2.0 * aM.y) + aM.y * 40.0)) * (0.10 + 1.3 * k); } vP = w.xyz; vN = vec4(aN.xyz, aN.w * 127.0); vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  NOISE + LINE + AIR + `uniform sampler2D uAtlas; uniform float uGone, uT, uEve; uniform vec3 uLo, uHi, uIn; varying vec4 vC, vM, vN; varying vec3 vP; varying vec2 vU;
-  void main() { if (uGone > 0.0 && vP.y > -2.9 && distance(cameraPosition, vP) < uGone) discard; float kind = floor((vN.w + 0.5) / 10.0), sun = clamp((vN.w - kind * 10.0) / 8.0, 0.0, 1.0), em = vM.z, gloss = vM.x; vec3 b = vC.rgb, N = normalize(vN.xyz), V = normalize(cameraPosition - vP), add = vec3(0.0); vec2 m = vU * 64.0, fw = fwidth(m), g = fwidth(vP.xz); float f = max(max(fw.x, fw.y), 1e-4), near = smoothstep(0.30, 0.06, f), AO = vC.a;
+  void main() { vec4 w = modelMatrix * vec4(position, 1.0); if (aM.y > 0.02) { float k = w.z > 0.0 ? uHop.x : uHop.y; float u = fract(uT * (0.11 + 0.09 * aM.y) + aM.y * 40.0) * (5.2 + 3.0 * aM.y); w.y += (u < 1.0 ? abs(sin(u * 6.2832)) * (0.15 - 0.08 * u) * (1.0 - k) : 0.0) + abs(sin(uT * (4.7 + 2.0 * aM.y) + aM.y * 40.0)) * 1.4 * k; } vP = w.xyz; vN = vec4(aN.xyz, aN.w * 127.0); vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  NOISE + LINE + AIR + `uniform sampler2D uAtlas, uGrass; uniform float uGone, uT, uEve; uniform vec3 uLo, uHi, uIn; varying vec4 vC, vM, vN; varying vec3 vP; varying vec2 vU; ${THREE_}
+  void main() { if (uGone > 0.0 && vP.y > -2.9 && distance(cameraPosition, vP) < uGone) discard;
+    // (what's right under the camera when it's gone out through the glass: the floor carried on out there, level with the pitch, drawn on the dark sheet that's under everything. That sheet was all you saw: a third of the screen, black)
+    if (vP.y < -2.9) { vec3 w = cameraPosition + (vP - cameraPosition) * clamp(cameraPosition.y / max(0.01, cameraPosition.y - vP.y), 0.0, 1.0); vec2 p = w.xz, a = abs(p); vec3 t = three(p / 2.8), u = three(vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 11.3); float away = length(cameraPosition - w), near = smoothstep(11.0, 2.0, away), lum = mix(t.x * 2.0, t.x * 0.84 + three(vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 0.9).x * 1.16, near * 0.85), by = max(max(a.x - 40.96, a.y - ${num(L)}), (a.x + a.y - 80.64) * 0.7071);
+      vec3 c = uEve > 0.5 ? mix(vec3(0.020, 0.021, 0.027), vec3(0.205, 0.208, 0.222), clamp(lum * 0.66 - 0.15, 0.0, 1.0)) * (0.62 + 0.7 * u.y) * (vec3(1.0, 0.98, 1.2) + uSun * 0.2 + vec3(0.5, 0.45, 0.37)) : mix(vec3(0.095, 0.205, 0.028), vec3(0.165, 0.31, 0.048), u.y) * (0.16 + 0.86 * lum) * vec3(1.42, 1.38, 1.26);
+      gl_FragColor = vec4(c * (0.42 + 0.5 * smoothstep(0.0, 2.2, by)), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return; }
+    float kind = floor((vN.w + 0.5) / 10.0), sun = clamp((vN.w - kind * 10.0) / 8.0, 0.0, 1.0), em = vM.z, gloss = vM.x; vec3 b = vC.rgb, N = normalize(vN.xyz), V = normalize(cameraPosition - vP), add = vec3(0.0); vec2 m = vU * 64.0, fw = fwidth(m), g = fwidth(vP.xz); float f = max(max(fw.x, fw.y), 1e-4), near = smoothstep(0.30, 0.06, f), AO = vC.a;
     if (vM.w > 0.2) b *= texture2D(uAtlas, vU).rgb;
     else if (kind < 0.5) {}
     else if (kind < 1.5) { vec2 q = vec2(m.x / 0.92, m.y / 0.31); q.x += 0.5 * mod(floor(q.y), 2.0); float h = h2(floor(q)), mo = max(bars(q.x, 0.05), bars(q.y, 0.15)); b = mix(b, mix(b * (0.70 + 0.55 * h) * mix(vec3(1.0), vec3(1.12, 1.25, 1.2), step(0.86, h)), vec3(0.36, 0.33, 0.29), mo * 0.75), near); }      // brick
