@@ -50,3 +50,7 @@ GRAPHICS 2 and 3 start on what's their map's own (surfaces, plants, baked light,
 
 ## Proof
 The same four spots on each map, before and after, upright (390x844), in golden, night and rain: `docs/graphics/<map>-<spot>.jpg`, then a film of about 15 seconds walking through. First picture as soon as one corner of one map's right.
+
+## For the others
+**1. THE SKY is in (1 January).** Merge `claude/graphics`. Nothing to call from a map: it's rolled as the game starts and every lit thing gets it. `__weather.skyName` is the sky that's on; `weather.onSky(f)` tells a place when it changes (a new game here); `SKIES` in `js/skyroll.js` has each one's time of day. To look at one: `?sky=night` in the address, or `__weather.setSky('night')` in a page. Pictures of all nine from any spot: `PART=skies PLACES=shop SHOTS=/tmp/x SPOT=x,y,z,tx,ty,tz node run.mjs weather`.
+- **Still to come, shared (so don't make your own):** a real sun with soft shadows outdoors and through your windows (no light or shadow map of your own needed), sky light that's cool in the shade, dark corners outdoors from the shape of the map, people's shadows under lamps indoors. What a map has to give: `room.indoors(x, z)` exactly right at the doors, and glass that says it's glass (see-through materials cast nothing).

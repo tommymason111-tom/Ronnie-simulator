@@ -1,6 +1,6 @@
-// WEATHER AND THE TIME OF DAY: sunshine, cloud, drizzle, rain, downpours, thunderstorms, fog, snow, hail, gales and
-// heatwaves, and a sun that rises, sets and gives way to the moon and the stars. Every game: the day goes by
-// from the morning, and the weather comes and goes with it (it was picked in the pause menu until 2.31.540); in a room, the host's is everyone's.
+// THE SKY: sunny, golden hour, sunset, night, overcast, rain, a wet night, a storm, fog (js/skyroll.js SKIES). Rolled once as a game starts
+// (roll), by whoever's hosting, and it stays exactly like that till the game's over: the sun doesn't move. In a room the host's is everyone's
+// ('wx', said again every few seconds, and to whoever comes in; a new host carries on with the same one). Nobody picks it, anywhere (the owner, 2027-01-01).
 //
 // How it stays cheap (and never builds a shader in the middle of play):
 //   - ONE MAP OF THE LEVEL, made while it loads: for every spot, is it indoors, how high is whatever's on top there (a
@@ -22,19 +22,19 @@ import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
 import { late, breath } from './breath.js';
 import { drawInTurns, readBack } from './drawturns.js';
+import { SKIES, SKY as NEXT_SKY, rollSky, skyOf } from './skyroll.js';
 
 // ---------------------------------------------------------------- the kinds of weather
 // cloud cover, how dark it gets, rain, snow, hail, wind, fog, lightning, heat (all 0..1); fine: drizzle-sized drops
 export const WEATHERS = {
-  // THE OWNER'S RULE (2026-12-07): no changing weather. Only a clear sky (sunny by day, moon and stars at night). No rain, wind, fog, cloud banks.
-  clear: { ico: '\uE085', name: 'CLEAR', cloud: 0, wind: 0 },
+  clear: { cloud: 0.05, wind: 0.12 },
+  cloudy: { cloud: 0.5, dark: 0.04, wind: 0.22 },
+  overcast: { cloud: 0.97, dark: 0.2, wind: 0.2 },
+  rain: { cloud: 1, dark: 0.36, rain: 0.65, wind: 0.3, fog: 0.15 },
+  storm: { cloud: 1, dark: 0.6, rain: 0.95, wind: 0.75, fog: 0.22, bolt: 1 },
+  fog: { cloud: 0.8, dark: 0.1, fog: 0.8, wind: 0.03 },
 };
 const KEYS = ['cloud', 'dark', 'rain', 'snow', 'hail', 'wind', 'fog', 'bolt', 'heat', 'fine'];
-// what AUTO moves on to next (and how often): mostly fair, the odd shower, now and then something wild
-const NEXT = { clear: ['clear'] };
-// times you can pick (0 = midnight, 0.5 = midday); CYCLE runs a whole day in DAY_SECS (the night goes by quicker)
-export const TIMES = { cycle: ['\uE006', 'DAY CYCLE'], dawn: ['\uE085', 'SUNRISE', 0.243], morning: ['\uE085', 'MORNING', 0.36], noon: ['\uE085', 'MIDDAY', 0.5], afternoon: ['\uE00B', 'AFTERNOON', 0.63], dusk: ['\uE085', 'SUNSET', 0.757], night: ['\uE084', 'NIGHT', 0.88], midnight: ['\uE084', 'MIDNIGHT', 0.0] };
-const DAY_SECS = 1200;
 const OUTDOOR = new Set(['pub', 'garden', 'grid', 'shop']);       // places with real outdoors (and a real sky)
 // each place: where its sun sits at midday (the level's own sun), its outdoor haze, how much its own sky does sunsets,
 // how dark its rooms go at night (lamps on), how far up the sky is
@@ -459,13 +459,10 @@ function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wx
 
 export async function setupWeather({ renderer, scene, room, camera, place }) {
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
-  const fresh = () => { const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
-  // remembered on this device (and ?wx=rain&tod=0.9 in the address, for testing)
-  try { localStorage.removeItem('rs_wx'); } catch (e) {}      // (TIME OF DAY came off the pause menu (the owner, 2026-12-29): every game has the day going by from the morning, and somebody who'd once picked midnight isn't left in the dark with no way to change it)
-  try { const q = new URLSearchParams(location.search); if (WEATHERS[q.get('wx')] || q.get('wx') === 'auto') S.want = 'clear'; if (TIMES[q.get('tm')]) S.time = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { S.time = 'fixed'; S.tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
-  if (TIMES[S.time] && TIMES[S.time][2] != null) S.tod = TIMES[S.time][2];
-  S.want = 'clear'; S.type = 'clear'; S.blendRate = 1 / 25; return S; };      // (always: no weather rolls)
-  const S = fresh();
+  // (S.sky: its name; S.tod: the time of day it stays at, 0 midnight, 0.5 midday. ?tod=0.9 in the address holds another, for tests)
+  const S = { sky: 'golden', type: 'clear', tod: SKIES.golden.tod, t: 0 }; let onSky = null, seed0 = 0;
+  const wear = (name) => { S.sky = name; S.type = SKIES[name].type; S.tod = SKIES[name].tod; try { const q = new URLSearchParams(location.search).get('tod'); if (q != null && isFinite(+q)) S.tod = ((+q % 1) + 1) % 1; } catch (e) {} };
+  try { localStorage.removeItem('rs_wx'); } catch (e) {}      // (what somebody once picked off the pause menu, when you could)
   const P = {}; for (const k of KEYS) P[k] = WEATHERS[S.type][k] || 0;      // the weather right now (eases towards the chosen one)
   const acc = { wet: P.rain > 0.2 ? 0.8 : 0, snowLie: P.snow > 0.2 ? 0.7 : 0, drift: new THREE.Vector2(), fall: 0, cloudDrift: new THREE.Vector2(), flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 };
 
@@ -556,23 +553,10 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   const sunDir = new THREE.Vector3(0, 1, 0), moonDir = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
   const C = { night: { zen: v3(0.02, 0.04, 0.13), hor: v3(0.06, 0.10, 0.24) }, dusk: { zen: v3(0.12, 0.17, 0.38), hor: v3(1.0, 0.5, 0.24) } };
   const cBuf = { a: new THREE.Color(), b: new THREE.Color() };
-  let lastSend = 0, sentKey = '', sentTod = 0;
-  function retarget(type, quick) { if (!WEATHERS[type]) return; S.type = type; S.blendRate = quick ? 1 / 6 : 1 / 25; }
+  let lastSend = 0, sentKey = '';
 
   function update(dt, cam) {
     dt = Math.min(Math.max(dt || 0, 0), 0.25); S.t += dt;
-    // the clock
-    if (S.time === 'cycle') { const nightish = Math.abs(((S.tod + 0.5) % 1) - 0.5) < 0.22; S.tod = (S.tod + dt / S.daySecs * (nightish ? 2.2 : 1)) % 1; }
-    else if (TIMES[S.time] && TIMES[S.time][2] != null && !(net && net.connected && !net.host && S.heard)) { const want = TIMES[S.time][2]; let d = want - S.tod; d -= Math.round(d); S.tod = (S.tod + d * Math.min(1, dt * 1.2) + 1) % 1; }      // (a guest goes where the host's clock is instead)
-    if (S.todTo != null) { let d = S.todTo - S.tod; d -= Math.round(d); S.tod = (S.tod + d * Math.min(1, dt * 1.5) + 1) % 1; if (Math.abs(d) < 1e-4) S.todTo = null; }
-    // AUTO: something new every few minutes (the host decides, in a room)
-    if (S.want === 'auto' && S.host && (S.autoT -= dt) <= 0) { const n = NEXT[S.type] || ['clear']; retarget(n[Math.floor(Math.random() * n.length)]); S.autoT = 150 + Math.random() * 180; }
-    // ease the weather towards what it's becoming
-    const T = WEATHERS[S.type] || WEATHERS.clear, k = 1 - Math.exp(-dt * (S.blendRate || 0.04) * 3);
-    for (const key of KEYS) P[key] += ((T[key] || 0) - P[key]) * k;
-    const rainy = P.rain + P.hail * 0.3, cold = P.snow + P.hail * 0.35;
-    acc.wet = clamp01(acc.wet + dt * (rainy > 0.08 ? rainy / 30 : -1 / 140) - dt * P.heat / 40);
-    acc.snowLie = clamp01(acc.snowLie + dt * (cold > 0.1 ? cold / 50 : -1 / 120) - dt * rainy / 60);
     // gusts
     if ((acc.gustT -= dt) <= 0) { acc.gustT = 1.5 + Math.random() * 4; acc.gustTo = Math.random(); }
     acc.gust += ((acc.gustTo || 0) - acc.gust) * Math.min(1, dt * 0.8);
@@ -694,51 +678,43 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
 
     // ---- sound (muffled indoors)
     if (cam) { cam.getWorldPosition(tmpV); const ins = map.inside(tmpV.x, tmpV.y, tmpV.z); acc.inside += (ins - acc.inside) * Math.min(1, dt * 4); }
-    try { weatherSound({ rain: clamp01(P.rain * (P.fine > 0.5 ? 0.55 : 1)), heavy: clamp01((P.rain - 0.5) * 2), wind: clamp01(wind), hail: clamp01(P.hail), snow: P.snow, indoor: outdoor ? acc.inside : 1 }); } catch (e) {}
+    try { weatherSound({ rain: clamp01(P.rain), heavy: clamp01((P.rain - 0.5) * 2), indoor: outdoor ? acc.inside : 1 }); } catch (e) {}
 
     // ---- in a room: the host tells everyone
-    if (net && net.connected && net.host && net.players.size && (S.t - lastSend > 5 || sentKey !== S.type + S.want + S.time || (S.time !== 'cycle' && Math.abs(S.tod - sentTod) > 0.015 && S.t - lastSend > 0.5))) send();      // (and while the clock's moving to a new time)
+    if (net && net.connected && net.host && net.players.size && (S.t - lastSend > 5 || sentKey !== S.sky)) send();
   }
 
-  // ---------------------------------------------------------------- choosing
-  function setWeather(w, quick = true) { if (!WEATHERS[w]) return; S.want = w; if (w !== 'auto') retarget(w, quick); else { S.autoT = 120 + Math.random() * 120; } send(); }
-  function setTime(t) { if (!TIMES[t]) return; S.time = t; if (TIMES[t][2] != null) S.todTo = null; send(); }
-  // straight there (tests, and a guest catching up)
-  function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 || P.hail > 0.3 ? 0.85 : 0; acc.snowLie = P.snow > 0.2 ? 0.8 : 0; if (TIMES[S.time] && TIMES[S.time][2] != null) S.tod = TIMES[S.time][2]; }
+  // ---------------------------------------------------------------- this game's sky
+  // straight there: nothing eases in, as it's all there from the first picture
+  function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 ? 0.9 : 0; acc.snowLie = 0; update(0); if (onSky) onSky(S.sky); }
+  function setSky(name) { wear(skyOf(name)); snap(); }
+  // a new one for a new game (main.js newGame: never called for a guest)
+  function roll() { setSky(rollSky()); send(); }
 
-  // ---------------------------------------------------------------- multiplayer: the host's weather is everyone's
+  // ---------------------------------------------------------------- multiplayer: the host's sky is everyone's
   let net = null;
-  function send(to) { if (!net || !net.connected || !net.host) return; lastSend = S.t; sentKey = S.type + S.want + S.time; sentTod = S.tod; const m = { t: 'wx', w: S.type, a: S.want === 'auto' ? 1 : 0, tm: Math.round(S.tod * 1e4) / 1e4, c: S.time, ds: S.daySecs }; if (to) m.to = to; net.send(m); }
-  function onWx(m) {
-    if (!m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return;
-    const w = typeof m.w === 'string' && WEATHERS[m.w] ? m.w : null; if (w && w !== S.type) retarget(w, !S.heard);
-    if (typeof m.c === 'string' && (TIMES[m.c] || m.c === 'fixed')) S.time = m.c;
-    S.want = 'clear';
-    if (typeof m.ds === 'number' && isFinite(m.ds)) S.daySecs = Math.min(36000, Math.max(60, m.ds));
-    if (typeof m.tm === 'number' && isFinite(m.tm)) { const tm = ((m.tm % 1) + 1) % 1; let d = tm - S.tod; d -= Math.round(d); if (!S.heard || Math.abs(d) > 0.25) S.tod = tm; else if (Math.abs(d) > 0.002) S.todTo = tm; }
-    if (!S.heard) { S.heard = true; snap(); }
-  }
+  function send(to) { if (!net || !net.connected || !net.host) return; lastSend = S.t; sentKey = S.sky; const m = { t: 'wx', s: S.sky, w: S.type, a: 0, tm: S.tod, c: 'fixed', ds: 1200 }; if (to) m.to = to; net.send(m); }      // (w, tm...: for somebody still on a version from before the skies)
+  function onWx(m) { if (!m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return; const n = skyOf(m.s); if (n !== S.sky) setSky(n); }
   function attachNet(n) {
     net = n; if (!n) return;
     const prev = n.on.wx; n.on.wx = (m, p) => { prev && prev(m, p); try { onWx(m); } catch (e) {} };
     const j0 = n.on.join; n.on.join = (m) => { j0 && j0(m); if (n.host && m && m.id) send(m.id); };
-    const h0 = n.on.host; n.on.host = (m, was) => { h0 && h0(m, was); S.host = n.host; if (n.host) send(); };
-    S.host = !n.connected || n.host; if (n.connected && n.host) send();
+    const h0 = n.on.host; n.on.host = (m, was) => { h0 && h0(m, was); if (n.host) send(); };
+    if (n.connected && n.host) send();
   }
 
-  function clockText() { const m = Math.floor(S.tod * 1440), hh = Math.floor(m / 60), mm = m % 60; return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); }
-  // A GAME STARTING HERE (main.js): the clock and the sky as they are at the start of any game, nobody's room yet.
+  // A GAME STARTING HERE (main.js). guest: somebody else is hosting, so it's what they said with 'we're starting', or the plain one till they do.
   // The place, with all this in it, can be kept from the last game
-  function begin() {
-    for (const k in S) delete S[k]; Object.assign(S, fresh()); net = null; lastSend = 0; sentKey = ''; sentTod = 0; snap();
-    Object.assign(acc, { fall: 0, flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(0, 0);
+  function begin(guest = false) {
+    net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; window.__weather = api;
+    Object.assign(acc, { fall: 0, flash: 0, flashT: -1, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(seed0, seed0 * 0.7); seed0 = (seed0 + 3.1) % 20;
     setMask(map.tex); Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
-    window.__weather = api;
+    setSky(NEXT_SKY.take() || (guest ? 'golden' : rollSky()));
   }
 
-  const api = { begin, end() { net = null; },      // (the game that was here is over, the place kept: nothing of it held)
-    WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
-    set(w, t, opts = {}) { if (w) { S.want = w; if (WEATHERS[w]) S.type = w; } if (t != null) { if (typeof t === 'number') { S.time = 'fixed'; S.tod = ((t % 1) + 1) % 1; } else if (TIMES[t]) S.time = t; } if (opts.snap !== false) snap(); },
-    clock: clockText, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
+  const api = { begin, end() { net = null; onSky = null; },      // (the game that was here is over, the place kept: nothing of it held)
+    WEATHERS, SKIES, update, attachNet, setSky, roll, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
+    set(w, t) { if (WEATHERS[w]) S.type = w; if (typeof t === 'number') S.tod = ((t % 1) + 1) % 1; snap(); },      // (tests: any weather at any time)
+    onSky(f) { onSky = f; }, get skyName() { return S.sky; }, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
   return api;
 }
