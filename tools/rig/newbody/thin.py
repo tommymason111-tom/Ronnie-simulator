@@ -72,9 +72,9 @@ def necks(M, H, old, head, collar=False, log=print):
         d, j = cKDTree(P[q[k]]).query(P[q], 8); g = 1 / (d + 1e-4) ** 2; return np.where(k[:, None], e, (e[k][j] * g[..., None]).sum(1) / g.sum(1, keepdims=True))
     q = np.flatnonzero((nm == 'body') & (P[:, 1] > y0 - .03) & (M['CW'][:, [M['order'].index(n) for n in ('head', 'neck')]].sum(1) > .3)); k, e = own(q); lo = (-.03, -.01) if collar else (-.01, .02); mv = ease(q, k, e) * ss(y0 + lo[0], y0 + lo[1], P[q, 1])[:, None]; M['P'][q] += mv; n = np.linalg.norm(mv, axis=1); log(f'neck: {int((n > .002).sum())} points of it put back to today\'s, {1000 * n.max():.0f} mm at most')
     if collar: q = np.flatnonzero((nm == 'shirt') & (P[:, 1] > y0 - .14) & (far < .24)); k, e = own(q); k &= (P[q, 1] > y0 - .05); mv = ease(q, k, e) * (ss(y0 - .14, y0 - .04, P[q, 1]) * ss(.24, .14, far[q]))[:, None]; M['P'][q] += mv; log(f'collar: {int(k.sum())} points of it put back to today\'s, {1000 * np.median(np.linalg.norm(mv[k], axis=1)):.1f} mm over')
-def joined(M, log=print, px=900, size=4096):
+def joined(M, log=print, px=900, size=4096, whole=False):
     """a garment whose every triangle came as a scrap of picture of its own (Ethan's shorts: 4267 triangles in 4157 pieces) can't be thinned, and its scraps fill the sheet: its points joined up and given a plain layout, a flat piece for each side of
-    it. What's on it is read from the full model as it was (sheet.py onto), so M['Fsrc'] keeps the triangles that hold the real picture"""
+    it. What's on it is read from the full model as it was (sheet.py onto), so M['Fsrc'] keeps the triangles that hold the real picture. whole: and the whole shirt with it, whose print's read from today's (the crest on Ethan's was squeezed flat in its picture, and a hand-sized panel of his back had one dot of it)"""
     import sheet, raster
     from PIL import Image
     F, P = M['F'], M['P']; c = sheet.pieces(M, F, np.zeros(len(F), bool)); pt, sh = M['part'][F[:, 0]], M['sheet'][F[:, 0]]; pick = np.zeros(len(F), bool)
@@ -82,6 +82,7 @@ def joined(M, log=print, px=900, size=4096):
         for s in np.unique(sh[pt == i]):
             q = (pt == i) & (sh == s)
             if M['parts'][i] != 'body' and q.sum() > 300 and len(np.unique(c[q])) > .25 * q.sum(): pick |= q
+    if whole: pick |= np.array(M['parts'])[pt] == 'shirt'
     if not pick.any(): return
     f0 = F[pick]; u, first, k = np.unique(np.c_[np.round(P[f0.ravel()] * 2e4).astype(int), M['part'][f0.ravel()]], axis=0, return_index=True, return_inverse=True); k = k.ravel(); T = k.reshape(-1, 3); src = f0.ravel()[first]; PP = P[src]; e1, e2 = PP[T[:, 1]] - PP[T[:, 0]], PP[T[:, 2]] - PP[T[:, 0]]; fn = np.cross(e1, e2); ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]) & (np.linalg.norm(fn, axis=1) > 1e-12); T, fn = T[ok], fn[ok]
     ed = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); o = np.lexsort(ed.T); who = np.tile(np.arange(len(T)), 3)[o]; same = (ed[o][1:] == ed[o][:-1]).all(1); pair = np.c_[who[:-1][same], who[1:][same]]; A = coo_matrix((np.ones(2 * len(pair)), (np.r_[pair[:, 0], pair[:, 1]], np.r_[pair[:, 1], pair[:, 0]])), shape=(len(T), len(T))).tocsr(); nn = fn.copy()

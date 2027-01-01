@@ -729,6 +729,7 @@ function* bindSkin(rag, rig, geo) {
     if (tag && soft[tag]) { k.spring[j] = springs.length; springs.push(soft[tag]); }
     k.jaw[j] = p.jaw || 0; k.blink[j] = p.blink || 0; k.brow[j] = p.brow || 0; k.breath[j] = p.breath || 0;
     if (p.in) (k.drawn || (k.drawn = [])).push(j, boneIdx('chest'), boneIdx('uArm' + p.in[0].toUpperCase()), p.in[0] === 'l' ? 1 : -1, p.in[1], p.in[2], p.in[3]);      // (a new body's, tools/rig/newbody/bones.py behind)
+    if (p.up) (k.risen || (k.risen = [])).push(j, boneIdx('chest'), boneIdx('uArm' + p.up[0].toUpperCase()), p.up[0] === 'l' ? 1 : -1, p.up[1], p.up[2], p.up[3]);      // (and under the arm, as it goes up: bones.py armpits)
     if (b.kind === 'corr') { const key = p.joint.join('|'); if (!(key in jkey)) { jkey[key] = joints.length; joints.push(p.joint.map(boneIdx)); } k.corrJ[j] = jkey[key]; k.gain[j] = p.gain || 0; }
     if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); k.fm[j] = k.fmid[j] * 3 + k.fseg[j]; }
   }
@@ -1207,6 +1208,8 @@ function syncSkin(rag, cheap) {
   }
   // (a new body's shoulders: the patches behind each joint drawn in as the arm comes forward, or the back of it goes round into a ball. f: how far forward the arm points from the chest, 0 to 1)
   if (k.drawn) { let was = -1, f = 0; const D = k.drawn; for (let i = 0; i < D.length; i += 7) { const a = D[i + 2]; if (a !== was) { was = a; _fq.copy(rag.bones[D[i + 1]].quaternion).invert().multiply(rag.bones[a].quaternion); f = Math.max(0, 2 * (_fq.x * _fq.z - _fq.w * _fq.y) * D[i + 3]); f = f * f * f; } if (f < 1e-3) continue;
+    const o = D[i] * 12, x = D[i + 4], y = D[i + 5], z = D[i + 6]; L[o + 9] += f * (L[o] * x + L[o + 3] * y + L[o + 6] * z); L[o + 10] += f * (L[o + 1] * x + L[o + 4] * y + L[o + 7] * z); L[o + 11] += f * (L[o + 2] * x + L[o + 5] * y + L[o + 8] * z); } }
+  if (k.risen) { let was = -1, f = 0; const D = k.risen; for (let i = 0; i < D.length; i += 7) { const a = D[i + 2]; if (a !== was) { was = a; _fq.copy(rag.bones[D[i + 1]].quaternion).invert().multiply(rag.bones[a].quaternion); f = Math.max(0, 2 * (_fq.x * _fq.y + _fq.w * _fq.z) * D[i + 3]); f = f * f; } if (f < 1e-3) continue;
     const o = D[i] * 12, x = D[i + 4], y = D[i + 5], z = D[i + 6]; L[o + 9] += f * (L[o] * x + L[o + 3] * y + L[o + 6] * z); L[o + 10] += f * (L[o + 1] * x + L[o + 4] * y + L[o + 7] * z); L[o + 11] += f * (L[o + 2] * x + L[o + 5] * y + L[o + 8] * z); } }
   // 5. the soft parts: each spring chases its spot
   const sp2 = k.sp, IS = k.iSpring, SPR = k.spring;

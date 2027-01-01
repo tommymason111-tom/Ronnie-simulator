@@ -7,6 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import load, thin, sheet, creases as CR, bones as BN, rig_character as RC
 from load import unit, DIG, ROOT, Glb
 PRINTS = {'connor'}      # (whose shirt's badge is read from today's own picture, so its edges and its creases meet. Not Ethan's lettering: his chest today is puffed out, and it came out bent)
+STRAIGHT = {'ethan': dict(front=[[.5, .02], [.85, .022], [.862, .03], [1, .01], [1.15, 0], [1.3, .009], [1.46, .02]], back=[[.5, .013], [.875, .011], [1, 0]], waist=.91, top=1.42, collar=1.455)}      # (whose clothes' colours are all read from today's, creases.py laid: his came in scraps)
 COLLARS = {'harry'}      # (a collar close up to the chin, put where today's is)
 SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
 def standin(src, X):
@@ -44,13 +45,13 @@ def main(who, src, X, want=52000):
     thin.tuck(M, log); H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
     thin.necks(M, H, old, shift, who in COLLARS, log)
-    thin.joined(M, log); Fsrc = M.get('Fsrc', M['F']); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
+    thin.joined(M, log, whole=who in STRAIGHT); Fsrc = M.get('Fsrc', M['F']); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
     made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py', 'creases.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
     if D.get('key') != key:
         src = ''.join(inspect.getsource(f) for f in (sheet.pieces, sheet.pack, sheet.layout)); k0 = [*key[:4], src]; laid = X + '/laid.pkl'; L = pickle.load(open(laid, 'rb')) if os.path.exists(laid) else {}; was = L.get('key') == k0      # (the slow half: where everything goes on the picture)
         F = L['F'] if was else thin.thin(M, want, X, H, log); ih, il = thin.lining(dict(M, F=Fsrc)), thin.lining(dict(M, F=F)); part = np.array(M['parts'])[M['part'][F[:, 0]]]; hd = M['CW'][F][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).mean(1); y = M['P'][F][:, :, 1]; lock = (M['part'][F[:, 0]] == 0) & (M['sheet'][F[:, 0]] == 0) & (M['UV'][F][:, :, 1].max(1) < .5) & same[F].any(1)
-        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, k = (L['V'], L['k']) if was else sheet.layout(M, F, il, lock, dots, size, log=log)[::2]; was or pickle.dump(dict(key=k0, F=F, V=V, k=k), open(laid, 'wb')); tone = json.load(open(HERE + '/tones.json')).get(who); pics = sheet.bake(M, F, Fsrc, ih, il, V, lock, today, size, CR.laid(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]], log, tone=tone, prints=who in PRINTS))
+        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, k = (L['V'], L['k']) if was else sheet.layout(M, F, il, lock, dots, size, log=log)[::2]; was or pickle.dump(dict(key=k0, F=F, V=V, k=k), open(laid, 'wb')); tone = json.load(open(HERE + '/tones.json')).get(who); pics = sheet.bake(M, F, Fsrc, ih, il, V, lock, today, size, CR.laid(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]], log, tone=tone, prints=who in PRINTS, straight=STRAIGHT.get(who)))
         log(f'drawn: {100 * pics[2]:.0f}% of the picture used'); D = dict(key=key, F=F, V=V, pics=pics[:2], lock=lock, k=k); pickle.dump(D, open(made, 'wb'))
     F, V = D['F'], D['V'] / D['pics'][0].size
     # ---- arms out, and the skeleton
@@ -59,7 +60,7 @@ def main(who, src, X, want=52000):
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
     gap = BN.GAP; quiet = lambda *a: None
     while len(BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, quiet, gap)[0]) > len(R0['bones']) and gap < .03: gap += .001      # (no more bones than today's to work out each picture: a slighter body gets them a little further apart)
-    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); BN.under(M, F, SJ, SW, log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); BN.armpits(bones, C, J, log=log); BN.under(M, F, SJ, SW, log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
     for b in bones[len(drv) + len(C):]:
         if b['kind'] == 'finger': A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]])
         else: A[at[b['name']]] = np.eye(4)

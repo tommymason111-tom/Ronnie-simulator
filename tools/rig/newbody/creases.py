@@ -26,11 +26,13 @@ def smooth(p, n, D, good, cell=.006, wide=.02):
     key = np.c_[np.floor(p / cell).astype(int), (n > 0).astype(int)]; u, k = np.unique(key, axis=0, return_inverse=True); k = k.ravel(); w = good + 1e-4; c = np.bincount(k, w); mean = lambda x: np.stack([np.bincount(k, w * x[:, i]) for i in range(3)], 1) / c[:, None]; cp, cn, cd = mean(p), load.unit(mean(n)), mean(D); tree = cKDTree(cp); d, j = tree.query(cp, 48, workers=-1); ok = np.isfinite(d); j = np.where(ok, j, 0)
     g = np.exp(-np.where(ok, d, 9) ** 2 / (2 * (wide / 2) ** 2)) * np.clip((cn[j] * cn[:, None]).sum(2), 0, 1) ** 2 * c[j]; cd = (cd[j] * g[..., None]).sum(1) / np.maximum(g.sum(1, keepdims=True), 1e-9); d, j = tree.query(p, 6, workers=-1); g = 1 / (d + .001) * np.clip((cn[j] * n[:, None]).sum(2), .01, 1); return (cd[j] * g[..., None]).sum(1) / g.sum(1, keepdims=True)
 hide = lambda c: ss(1.1, 1.22, c[:, 0] / np.maximum(c[:, 2], .01)) * ss(.2, .3, c[:, 0]) * (c[:, 1] <= c[:, 0])      # (how much like skin a colour is: 0 to 1)
-def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False):
+def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False, straight=None):
     """gives what sheet.bake asks for: (places, facings, colours, which are cloth, how much each is an arm's and a leg's skin, how much a hand's) -> facings with the creases in, and colours with today's skin on the arms and legs.
-    tone: what the game itself multiplies today's arms and legs by as it loads them (tones.json), which it doesn't do to these. prints: the badge on a shirt read from today's as well, where its creases are"""
+    tone: what the game itself multiplies today's arms and legs by as it loads them (tones.json), which it doesn't do to these. prints: the badge on a shirt read from today's as well, where its creases are.
+    straight: all their clothes' colours read straight through from today's, front and back, for finished models whose cloth came out in scraps: dict(front=, back=) of [[height, how much higher that is on today's], ...], between them in step; top=: (nothing behind above this)"""
     Y = today(old, R0, T, names)
-    def put(p, n, col, cloth, arm, leg, hand):
+    def put(p, n, col, cloth, arm, leg, hand, low=None, plain=None):
+        if straight: n = np.where(cloth[:, None], plain, n)      # (scraps of cloth face any way at all)
         k = .03; tree = cKDTree(np.c_[Y['p'], k * Y['n']]); out, new = n.copy(), col.copy();  lin, srgb = sheet.lin, sheet.srgb
         flat = cKDTree(Y['p'])
         def near(at, N, many=16):      # (the four nearest dots that face the same way: nearest first, so a picture read from them doesn't jump)
@@ -52,11 +54,12 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False):
         def read(at, i): X = Y['xy'][i] + np.stack([(Y['gu'][i] * (at - Y['p'][i])).sum(1), (Y['gv'][i] * (at - Y['p'][i])).sum(1)], 1).clip(-1, 1); return sheet.sample(Y['im'], X) / 255
         def through(q, N):
             """straight through to today's, front or back: the dot over the same place, just where on it, and how much to go by it"""
-            i, at, w = np.zeros(len(q), int), p[q].copy(), np.zeros(len(q)); tn = load.unit(np.cross(Y['gu'], Y['gv'])); tn *= np.sign((tn * Y['n']).sum(1, keepdims=True) + 1e-9)
+            i, at, w = np.zeros(len(q), int), p[q].copy(), np.zeros(len(q)); P9 = p[q].copy(); tn = load.unit(np.cross(Y['gu'], Y['gv'])); tn *= np.sign((tn * Y['n']).sum(1, keepdims=True) + 1e-9)
             for s in (-1, 1):
                 m = np.flatnonzero(N[:, 2] * s > .2); g = np.flatnonzero((Y['n'][:, 2] * s > .1) & (tn[:, 2] * s > .1))
                 if not len(m) or not len(g): continue
-                d, j = cKDTree(Y['p'][g][:, :2]).query(p[q[m]][:, :2], 12, workers=-1); j = g[j]; z = Y['p'][j, 2] * s; bad = np.abs(Y['p'][j, 2] - p[q[m]][:, 2:]) > .07; top = np.where(bad, -9, z).max(1); d = d + 9 * (bad | (z < top[:, None] - .006)); k9 = np.argmin(d, 1); r = np.arange(len(m)); j = j[r, k9]; D = np.c_[p[q[m]][:, :2] - Y['p'][j, :2], np.zeros(len(m))]; D[:, 2] = -(D[:, :2] * tn[j, :2]).sum(1) / tn[j, 2]; i[m] = j; at[m] = Y['p'][j] + D; w[m] = ss(.2, .4, N[m, 2] * s) * (d[r, k9] < .004)
+                if straight: h9 = np.array(straight['front' if s > 0 else 'back']); P9[m, 1] += np.interp(P9[m, 1], h9[:, 0], h9[:, 1])
+                d, j = cKDTree(Y['p'][g][:, :2]).query(P9[m, :2], 12, workers=-1); j = g[j]; z = Y['p'][j, 2] * s; bad = np.abs(Y['p'][j, 2] - P9[m][:, 2:]) > (.13 if straight else .07); top = np.where(bad, -9, z).max(1); d = d + 9 * (bad | (z < top[:, None] - .006)); k9 = np.argmin(d, 1); r = np.arange(len(m)); j = j[r, k9]; D = np.c_[P9[m][:, :2] - Y['p'][j, :2], np.zeros(len(m))]; D[:, 2] = -(D[:, :2] * tn[j, :2]).sum(1) / tn[j, 2]; i[m] = j; at[m] = Y['p'][j] + D; w[m] = ss(.2, .4, N[m, 2] * s) * (d[r, k9] < .004)
             return at, i, w
         q = np.flatnonzero(cloth); at, d, i, off, f = match(q, n[q]); sl = np.flatnonzero(arm[q] > .02)
         if len(sl): a2, d2, i2, o2, f2 = match(q[sl], n[q[sl]], True); g = arm[q[sl]] > .5; at[sl[g]], d[sl[g]], i[sl[g]], off[sl[g]], f[sl[g]] = a2[g], d2[g], i2[g], o2[g], f2[g]      # (sleeves: with the arm in them)
@@ -69,6 +72,9 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False):
         if prints:
             a3, i3, w3 = through(q, n[q]); c = read(at, i[:, 0]) * (1 - w3[:, None]) + read(a3, i3) * w3[:, None]; base = np.median(col[q], 0); odd = lambda x: np.linalg.norm((x - x.mean(1, keepdims=True)) - (base - base.mean()), axis=1) > .07; e = (odd(c) | odd(col[q])) & (hide(c) < .1) & (hide(col[q]) < .1) & (arm[q] < .3) & z; r = p[q][e]
             if len(r) > 50: cnt = cKDTree(r).query(r, 30)[0][:, -1]; r = r[cnt < .012]; g = ss(.035, .02, cKDTree(r).query(p[q], workers=-1)[0]) * np.minimum(f, 1); new[q] = col[q] * (1 - g[:, None]) + c * g[:, None]; log(f'print: {1e4 * len(r) / 458 ** 2:.0f} square cm of it read from today\'s, {np.ptp(r, axis=0).round(3).tolist()} m')
+        if straight:
+            a3, i3, w3 = through(q, n[q]); c, c0 = read(a3, i3), col[q]; y = p[q][:, 1]; k9 = w3 * (arm[q] < .15) * (hide(c) < .1) * np.where(low[q], c.mean(1) > .4, (c.mean(1) < .6) | (y > straight['waist'])) * np.where(n[q][:, 2] < 0, ss(straight['top'], straight['top'] - .03, y), 1) * np.where(n[q][:, 2] > 0, ~(((c0.mean(1) > .6) != (c.mean(1) > .45)) & (y > straight['collar'])), 1)
+            tr = cKDTree(p[q]); d, j = tr.query(p[q], 24, workers=-1); k9 = np.minimum(k9, k9[j].mean(1) ** 2); new[q] = c0 * (1 - k9[:, None]) + c * k9[:, None]; log(f'straight through: {100 * (k9 > .5).mean():.0f}% of the cloth\'s colour today\'s own')
         for name, W in (('arms', arm), ('legs', leg)):
             q = np.flatnonzero((W > .02) & ~cloth & (hide(col) > 0))
             if len(q) < 500 or (hide(col[q]) * (hand[q] < .05) > .9).sum() < 500: continue      # (long sleeves: nothing bare but the hands)
