@@ -123,6 +123,8 @@ function toMouth(rag, A, P, s, t) { const B = biteOf(rag, A.n), first = !P.going
 // posed still turns no faster than this for its limits' sake, and so much more for what it's being moved and how far off it is: two ways of holding a
 // glass that cost the same had an elbow hopping between them four times a second
 const FAST = [800 * DEG, 1000 * DEG, 1000 * DEG, 900 * DEG], HARD = 1.6, EASE = 0.05, CALM = 50 * DEG, SPRING = 13, O3 = F64(3), X3 = F64(3);
+// (an elbow, a forearm and a wrist on the way are never past what they do, only as far past as where they're going)
+function within(c, lo, hi, D, P) { const t = P.T[c], a = clamp(D[c], min(lo, t), max(hi, t)); if (a !== D[c]) { D[c] = a; P.x[c] = a - t; P.v[c] = 0; } }
 // A.q is where the arm's to be: caught up with from where it was last drawn. True if it's still on its way
 function follow(rag, A, P, dt) { const { T, T0, D, x, v, sp } = P, fr = rag.frameNo || 0, cl = rag.clips, emo = fr - (rag.emoF ?? -9) < 2 && rag.emoW > 0.995, free = emo && !(P.out > 0); toJoints(A, A.q, T);
   if (fr - P.seen > 3 || fr < P.seen || rag.mode === 'ragdoll') { x.fill(0); v.fill(0); sp.fill(0); P.late = false; D.set(T); T0.set(T); P.seen = fr; return false; }      // (a body thrown about is where it's been thrown)
@@ -132,7 +134,7 @@ function follow(rag, A, P, dt) { const { T, T0, D, x, v, sp } = P, fr = rag.fram
       for (let c = n; c < h; c++) { Je[c] = T[c] + x[c]; far += (Je[c] - D[c]) * (Je[c] - D[c]); } far = sqrt(far); let top = most * FAST[j]; if (still) { let g = 0; for (let c = n; c < h; c++) g += (T[c] - D[c]) * (T[c] - D[c]); top = min(top, CALM + 2.5 * P.wp + 6 * sqrt(g)); } const can = min(top, sp[j] + most * FAST[j] * dt / EASE) * dt;
       if (far > can && !free) { let b = 0, q = 0; for (let c = n; c < h; c++) { const g = (Je[c] - D[c]) * can / far; D[c] += g; x[c] = D[c] - T[c]; v[c] = g / dt; b += x[c] * x[c]; q += v[c] * v[c]; } sp[j] = can / dt; left = b; const r = sqrt(b) * k; q = sqrt(q); if (q > r) for (let c = n; c < h; c++) v[c] *= r / q; }      // (never so fast it'd go past: what's left of it comes in on the spring)
       else { for (let c = n; c < h; c++) D[c] = Je[c]; sp[j] = far / dt; }
-      if (left > 0) P.late = true; } T0.set(T); }
+      if (left > 0) P.late = true; } if (P.late) { within(3, -LIM.elbow * DEG, -3 * DEG, D, P); within(7, -A.fore, A.fore, D, P); within(9, -LIM.little * DEG, LIM.thumb * DEG, D, P); within(11, -LIM.back * DEG, LIM.fwd * DEG, D, P); } T0.set(T); }
   else if (rolledAs(T, rollIn(T0)), P.late) for (let c = 0; c < 12; c++) D[c] = T[c] + x[c];      // (the same picture again)
   if (P.late) fromJoints(A, D, A.q); return P.late; }
 
@@ -177,7 +179,7 @@ function keepOut(rag, A, P, dt) { const B = bodyOf(rag); if (!B) return false; c
     if (e > 0.5) { const l = 1 / (sqrt(X3[0] * X3[0] + X3[1] * X3[1] + X3[2] * X3[2]) || 1), a0 = X3[0] * l, a1 = X3[1] * l, a2 = X3[2] * l, v0 = a1 * z - a2 * y, v1 = a2 * x - a0 * z, v2 = a0 * y - a1 * x, v = v0 * n0 + v1 * n1 + v2 * n2; const c = 0.0025 / (v * v + 0.0025); about(O3, a0, a1, a2, clamp(most * v / (v * v + 0.0025), -0.35, 0.35));
       { const c0 = y * n2 - z * n1, c1 = z * n0 - x * n2, c2 = x * n1 - y * n0, m2 = sqrt(c0 * c0 + c1 * c1 + c2 * c2), t = clamp(c * most / max(m2, 0.08), 0, 0.35); if (m2 > 1e-4) { about(O3, c0 / m2, c1 / m2, c2 / m2, t); about(X3, c0 / m2, c1 / m2, c2 / m2, t); } } swung = true; }
     // (anything else: the wrist goes that way, and the elbow where it's nearest to where it was)
-    if (gun) { const G = rag.gunOut || (rag.gunOut = F64(3)), g = min(most, 0.04) * (0.15 + min(0.25, most * 12)); G[0] += m * n0 * g; G[1] += n1 * g; G[2] += n2 * g; }
+    if (gun && most > 0.003) { const G = rag.gunOut || (rag.gunOut = F64(4)), g = min(most, 0.04) * (0.15 + min(0.25, most * 12)); G[0] += m * n0 * g; G[1] += n1 * g; G[2] += n2 * g; G[3] = 1; }
     if (!swung) { const g = most / (1 - e); X3[0] += n0 * g; X3[1] += n1 * g; X3[2] += n2 * g; let D = sqrt(X3[0] * X3[0] + X3[1] * X3[1] + X3[2] * X3[2]); const d = clamp(D, A.dn, A.L1 + A.L2 - 0.002); for (let i = 0; i < 3; i++) X3[i] *= d / D; D = d;
       const ca = (A.L1 * A.L1 + D * D - A.L2 * A.L2) / (2 * A.L1 * D), sa = sqrt(max(0, 1 - ca * ca)), o = (O3[0] * X3[0] + O3[1] * X3[1] + O3[2] * X3[2]) / D; let l = 0; for (let i = 0; i < 3; i++) { O3[i] -= o * X3[i] / D; l += O3[i] * O3[i]; } l = sqrt(l); if (l < 1e-4) return moved; for (let i = 0; i < 3; i++) O3[i] = A.L1 * (ca * X3[i] / D + sa * O3[i] / l); }
     reset(A, H); } return moved; }
@@ -205,7 +207,8 @@ function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let m
   if (dt > 0) P.hk = A.hold && !(A.gw > 0) ? min(1, P.hk + dt * 5) : max(0, P.hk - dt * 5);      // (something in the hand, not a gun)
   const out = ARMS.out !== false; if (out && keepOut(rag, A, P, dt)) { moved = true; P.out = 0.3; } else if (dt > 0) P.out = max(0, P.out - dt);
   if (follow(rag, A, P, dt)) { moved = true; if (out && keepOut(rag, A, P, 0)) { toJoints(A, A.q, Je); rolledAs(Je, rollIn(P.D)); for (let i = 0; i < 12; i++) { P.D[i] = Je[i]; P.x[i] = Je[i] - P.T[i]; } } }
-  if (A.right && rag.gunOut && dt > 0) { const G = rag.gunOut, l = sqrt(G[0] * G[0] + G[1] * G[1] + G[2] * G[2]), k = (A.gw > 0 ? Math.exp(-0.25 * dt) : Math.exp(-8 * dt)) * min(1, 0.12 / (l + 1e-6)); G[0] *= k; G[1] *= k; G[2] *= k; }
+  // (the gun stays that far out for a second after it last had to, then comes slowly back)
+  if (A.right && rag.gunOut && dt > 0) { const G = rag.gunOut, l = sqrt(G[0] * G[0] + G[1] * G[1] + G[2] * G[2]); G[3] = max(0, G[3] - dt); const k = (A.gw > 0 ? G[3] > 0 ? 1 : Math.exp(-0.5 * dt) : Math.exp(-8 * dt)) * min(1, 0.07 / (l + 1e-6)); G[0] *= k; G[1] *= k; G[2] *= k; }
   if (moved) { ends(A, A.q, E1, W1); for (let i = 0; i < 3; i++) { A.dE[i] += E1[i] - E0[i]; A.dW[i] += W1[i] - W0[i]; } }
   return moved; }
 ARMS.path = armPath;
