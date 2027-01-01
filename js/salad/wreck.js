@@ -55,13 +55,15 @@ function made() {
   O = new THREE.Group(); O.name = 'salad wreck'; for (const [m, k, r] of [[bits, 'bits', 0], [fire, 'fire', 10]]) { m.name = m.material.name = 'salad wreck ' + k; m.frustumCulled = false; m.renderOrder = r; m.raycast = () => {}; O.add(m); } O.visible = false; O.U = U; O.G = [g.attributes, f.attributes]; return O;
 }
 const col = new THREE.Color();
+// (them there's no car round: a bike's two wheels, and otherwise only sparks and scraps. Nobody's in bits)
+const PEOPLE = { oliver6: [0, 0], oliver7: [], ronnie6: [] };
 export const wreck = {
   dx: 0, dz: 0,      // (how far off the spot the last one's fire drifts: the camera looks there)
   get obj() { return O || made(); }, get on() { return hot > 0; },
   go(id, side, x, y, z, vx = 0, vy = 0, vz = 0) {
     const [B, F] = this.obj.G, c = carOf(id).c, q = Math.min(1, 15 / (Math.hypot(vx, vz) || 1)), X = vx * q, Z = vz * q; let i = at * BITS, j = at * PUFFS; at = (at + 1) % AT_ONCE; y = Math.max(0.2, y); this.dx = X * 0.22; this.dz = Z * 0.22;
     // the bits: four wheels, the bonnet, the boot, two doors, two bumpers, the engine, and what's left of the trim
-    const KIND = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4]; for (let n = 0; n < BITS; n++, i++) { const k = n < KIND.length ? KIND[n] : 5, a = R() * 6.283, s = 2 + R() * (k === 5 ? 7 : 4.5); B.aA.setXYZW(i, x + Math.cos(a) * 0.3, y + 0.1, z + Math.sin(a) * 0.3, T); B.aB.setXYZW(i, X * (0.35 + R() * 0.45) + Math.cos(a) * s, 3.4 + R() * (k === 5 ? 6 : 4.6), Z * (0.35 + R() * 0.45) + Math.sin(a) * s, R() * 50); col.set(k === 0 ? '#c9ced6' : k === 4 ? '#4a4d55' : k === 3 ? '#aeb4bd' : n % 2 ? c[1] : c[0]); B.aC.setXYZW(i, col.r, col.g, col.b, k); }
+    const P = PEOPLE[id], KIND = P || [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4]; for (let n = 0; n < BITS; n++, i++) { const k = n < KIND.length ? KIND[n] : 5, a = R() * 6.283, s = 2 + R() * (k === 5 ? 7 : 4.5); B.aA.setXYZW(i, x + Math.cos(a) * 0.3, y + 0.1, z + Math.sin(a) * 0.3, T); B.aB.setXYZW(i, X * (0.35 + R() * 0.45) + Math.cos(a) * s, 3.4 + R() * (k === 5 ? 6 : 4.6), Z * (0.35 + R() * 0.45) + Math.sin(a) * s, R() * 50); col.set(P && k === 5 ? '#c9ced6' : k === 0 ? '#c9ced6' : k === 4 ? '#4a4d55' : k === 3 ? '#aeb4bd' : n % 2 ? c[1] : c[0]); B.aC.setXYZW(i, col.r, col.g, col.b, k); }
     const put = (k, size, life, dx, dy, dz, wait = 0, r = 0) => { const a = R() * 6.283; F.aA.setXYZW(j, x + Math.cos(a) * r, y + R() * r, z + Math.sin(a) * r, T + wait); F.aB.setXYZW(j, dx, dy, dz, R() * 10); F.aC.setXYZW(j, k, size, life, side); j++; }, way = (s, lift, along) => { const a = R() * 6.283, u = R(), w = s * (0.35 + 0.65 * R()); return [X * along + Math.cos(a) * w * Math.sqrt(1 - u * u), lift + u * w, Z * along + Math.sin(a) * w * Math.sqrt(1 - u * u)]; };
     put(0, 7, 0.32, 0, 0, 0); put(1, 7.5, 0.7, 0, 0, 0); for (let n = 0; n < 12; n++) put(2, 0.9 + R() * 1.0, 0.65 + R() * 0.45, ...way(6.5, 1.2, 0.75), R() * 0.06, 0.35); for (let n = 0; n < 10; n++) put(3, 1.1 + R() * 1.1, 1.5 + R() * 1.2, ...way(3.2, 1.8, 0.55), 0.18 + R() * 0.35, 0.5); for (let n = 24; n < PUFFS; n++) put(4, 0.022 + R() * 0.02, 0.5 + R() * 0.8, ...way(15, 2.5, 0.7));
     for (const A of [B, F]) for (const k of ['aA', 'aB', 'aC']) A[k].needsUpdate = true; hot = LIFE + 0.1; O.visible = true;

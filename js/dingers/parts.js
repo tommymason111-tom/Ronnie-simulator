@@ -6,7 +6,7 @@ import { STICKERS } from './stickers.js';
 import { HORN_LIST } from './horns.js';
 
 // the cars that have been made to have all of it on them. The others can have what goes on anything: neon, a trail, tyre smoke, a horn
-export const READY = ['ronnie2', 'oliver5', 'lewis5', 'lewis6', 'lewis7', 'lewis8'];
+export const READY = ['ronnie2', 'oliver5', 'lewis5', 'lewis6', 'lewis7', 'lewis8', 'ronnie5', 'ronnie7', 'ronnie8', 'dylan5'];
 
 const list = (L, f = () => ({})) => L.map(([id, name, ...r]) => ({ id, name, ...f(...r) })), paint = (c, f = 'gloss', c2 = '') => ({ c: c2 ? c + ',' + c2 : c, hex: c, f });
 export const PAINTS = list([['ketchup', 'KETCHUP', '#c4100c'], ['mustard', 'MUSTARD', '#f0a800'], ['gherkin', 'GHERKIN', '#3f8f1c'], ['claret', 'CLARET', '#6d1230'], ['sky', 'SKY BLUE', '#62b6ea'], ['royal', 'ROYAL BLUE', '#0a3fc4'], ['orange', 'OOMPA ORANGE', '#ff6a06'], ['pink', 'HOT PINK', '#ff2f8a'], ['purple', 'PURPLE', '#5a1fb0'], ['white', 'WHITE', '#f2f2ee'], ['black', 'BLACK', '#0a0a0c'],
