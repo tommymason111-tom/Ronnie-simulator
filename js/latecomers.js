@@ -28,7 +28,7 @@ export function whoFor(mode, place, { room = [], me = 'ronnie' } = {}) {
   const go = (now, then = [], some = 0) => { now = [...new Set([...mine, ...now])]; return { now, then: then.filter(s => !now.includes(s)), some }; }, plus = (l, n) => [...has(l), ...L.filter(s => !l.includes(s)).slice(0, n)];
   switch (String(mode || 'everyone').replace(/\d$/, '')) {
     case 'salad': return { now: [], then: [], some: 0 };      // (nobody's own body: whoever's driving is part of their car, js/salad)
-    case 'trolley': return { now: [], then: [], some: 0 };      // (nobody stands up: everybody's sat in a trolley, and comes with it: js/trolley/riders.js)
+    case 'trolley': return { now: [], then: [], some: 0 };      // (nobody stands up: everybody's in their car, and comes with it: js/trolley/cars.js)
     case 'fives': return go([], [me, ...L]);      // (nobody's seen till the sides are picked, and the line-up's sheet stays up till all ten are whole: js/fives/index.js)
     // (you, for your own arms; and four of the nine bots (five a side: snd.js teamSize). The rest come in the 23 s from PLAY to GO: PICKING TEAMS, the shop, and it waits for the other side)
     case 'snd': case 'gungame': return room.length ? go([me], L, 99) : go([me], L.slice(0, 9), 4);

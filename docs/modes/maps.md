@@ -18,3 +18,5 @@
 - A new model never shows its old one first, and is never bigger than it was.
 
 **Quickest tests.** `quickmem` (`QM=load|players|repeat|frame`, `PLACES=`, `MODES=`), `firstgame` (`PARTS=`), `stopwatch` (`LOAD=1`), `putback`, `loadink` (`PART=`), `loadinstant` (`PART=`), `places`.
+
+**Lidl's and La Grande Portion's light.** `js/levels/roomlight.js` (the owner, 2027-01-01: every map lit as well as RACE A MATE). Move or add something big: remake the room's picture (`tools/graphics/volume.mjs`), then its ready-made shapes.

@@ -17,10 +17,11 @@
 // The AAA pass: docs/maps/restaurant_overhaul.md.
 import * as THREE from './three.js';
 import { mergeGeometries } from './three.js';
-import { Kit, canvasTex, streetViewTex } from './kit.js';
+import { Kit, canvasTex } from './kit.js';
 import { clothTable, place, candle, roseVase, planter, dessertTrolley, grandPiano, lobsterTank, chandelier as chandelierFit, banquette, boothDivider, pass, passPlate, swingDoor, glassScreen, pendant, cake, clubChair, pedestalTable, lectern, stanchion, rope, waitingBench, cloakroom, ghost, wallDress, sconce, giltFrame, CANVAS_OUT, sashWindow, cofferPlan, cofferedCeiling, keepOut, RC } from './restfit.js';
 import { parquetTex, marbleTex, quarryTex, whiteTileTex, ceilTileTex, claretTex, steelUnit, kitPot, hotLine, wireShelf, uprightFridge, washUp, handBasin, fireDoor, firePoint, wallClock, bar2, backBar, espresso, till, waiterStation, barMat, entranceDoors, looDoor, wineBottle, breadBasket, billFolder } from './restfit2.js';
 import { sign as signAt, wallSign, signStand, ledger, tentCard } from './restsign.js';
+import { roomLight, roomAhead } from './roomlight.js';
 import { cabinet, architrave, curtain, put } from './gardenfit.js';
 import { sp, bev, turned, cushion, WOOD, METAL, PAINT, GLAZE, FABRIC, STONE } from './surface.js';
 import { late, breath } from '../breath.js';
@@ -59,7 +60,7 @@ const BOOTH_X = [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5];      // (the booth dividers
 export async function buildRestaurant(scene) {
   const k = new Kit(scene, { x0: -12, x1: 12, z0: -9, z1: 9, y1: H });
   k.bakeIn = () => true; k.bakeSpec = true;      // (baked falloff from the chandeliers, sconces and candles: it's all indoors)
-  k.bakeLamps = [];
+  if (!window.__rlPlain) roomAhead('restaurant'); k.bakeLamps = [];
   const RED = 0x8a2a30, GOLD = 0xd4af37, CLOTH = 0xf5f0e8, CHAIR = 0x5a1a1e, VELVET = 0x9a1c2c, DARK = 0x4a2412, GLASS = 0xbfe3f0;
   const R = (x0, z0, x1, z1, h, y, color, opts) => k.box(Math.abs(x1 - x0), h, Math.abs(z1 - z0), (x0 + x1) / 2, y ?? h / 2, (z0 + z1) / 2, color, opts);
   const T2 = 0.08;
@@ -73,10 +74,11 @@ export async function buildRestaurant(scene) {
   // ================================================================ shell
   // floors: oak parquet laid herringbone everywhere, the dining room's claret carpet (a brass edge), the foyer's marble,
   // the kitchen's quarry tiles
-  k.floor(-12, -9, 12, 9, parquetTex(), 0.002, 0.792);
-  if (late()) await breath(); k.floor(-6, -5.2, 6, 5.0, claretTex(), 0.003, 0.9);
-  k.floor(6.5, 5.2, 12, 9, marbleTex(), 0.004, 0.8);
-  if (late()) await breath(); k.floor(-12, -9, 6.2, -6.2, quarryTex(), 0.003, 0.6);
+  const shine = (m, v) => { m.material.userData.rlShine = v; };      // (how polished each is: roomlight.js. Wool isn't)
+  shine(k.floor(-12, -9, 12, 9, parquetTex(), 0.002, 0.792), 0.9);
+  if (late()) await breath(); shine(k.floor(-6, -5.2, 6, 5.0, claretTex(), 0.003, 0.9), 0);
+  shine(k.floor(6.5, 5.2, 12, 9, marbleTex(), 0.004, 0.8), 1.25);
+  if (late()) await breath(); shine(k.floor(-12, -9, 6.2, -6.2, quarryTex(), 0.003, 0.6), 0.7);
   { const P = put(k, 0, 0, 0); for (const zz of [-5.2, 5.0]) P(bev(12.04, 0.01, 0.035, 0.003), RC.BRASS, METAL, 0, 0.007, zz, [0, 0, 0], { gloss: 0.8 }); for (const xx of [-6, 6]) P(bev(0.035, 0.01, 10.2, 0.003), RC.BRASS, METAL, xx, 0.007, -0.1, [0, 0, 0], { gloss: 0.8 }); }
   if (late()) await breath(); restCeiling(scene);
   // the coffered ceiling's grid (1.5m coffers wherever they keep clear of the walls); the chandeliers and pendants hang
@@ -182,7 +184,7 @@ export async function buildRestaurant(scene) {
     if (late()) await breath(); for (const [w, h, gx, gy, gz, ry] of d.panes) pane(w, h, gx, gy, gz, ry);
     const [vw, vh, vx, vy, vz, vry] = d.view, g = new THREE.PlaneGeometry(vw, vh), uv = g.attributes.uv, S = 0.42;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * vw * S * 0.75, (vy + (uv.getY(i) - 0.5) * vh - 1.15) * S + 0.22);
-    const view = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: streetViewTex(3), color: 0xdddddd })); view.position.set(vx, vy, vz); view.rotation.y = vry; scene.add(view);
+    const view = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: streetTex(3), color: 0xdddddd })); view.position.set(vx, vy, vz); view.rotation.y = vry; scene.add(view);
     marks.push({ x: 9.5, y: 1.6, z: 8.92, w: 2.5, h: 3.2 }); }
   ws("Starter: the bread basket (all of them)\nMain: whatever Ronnie isn't having\nDessert: the trolley (if it's still here)\nCheese: ask Ronnie where it went", 'z', -1, 8.92, 11.05, 1.36, { style: 'menu', title: 'Menu', w: 0.44, h: 0.56 });
   if (late()) await breath(); ws("\"THE PORTIONS ARE ENORMOUS. THE MAN AT THE NEXT TABLE STILL ASKED FOR MINE.\" A CRITIC", 'z', -1, 8.92, 7.95, 1.4, { style: 'card', w: 0.46, h: 0.42 });
@@ -289,11 +291,11 @@ export async function buildRestaurant(scene) {
   // ================================================================ windows, candlelight, the coffered ceiling
   // box sash windows on the street (restfit sashWindow; the street a picture behind them), velvet curtains on a pole
   for (const [i, x] of [-9, -6].entries()) { if (late()) await breath();
-    const view = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.0), new THREE.MeshBasicMaterial({ map: streetViewTex(i + 6), color: 0xdddddd }));
+    const view = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.0), new THREE.MeshBasicMaterial({ map: streetTex(i + 6), color: 0xdddddd }));
+    { const uv = view.geometry.attributes.uv; if (uv) for (let j = 0; j < uv.count; j++) uv.setXY(j, 0.5 + (uv.getX(j) - 0.5) * 0.765, 0.08 + uv.getY(j) * 0.85); }      // (a bit nearer)
     view.position.set(x, 2.05, 8.92 - 0.006); view.rotation.y = Math.PI; scene.add(view);
     for (const [w, h, gx, gy, gz, ry] of sashWindow(k, 'x', 8.92, x, 2.05, 1.2, 1.0, -1)) pane(w, h, gx, gy, gz, ry);
     if (late()) await breath(); curtain(k, 'x', 8.92, x - 0.6, x + 0.6, -1, 0x7a1020, { top: 2.74, bottom: 1.32, ty: 1.78 });
-    k.halo(x, 2.05, 8.92 - 0.2, 1.32, 0x9ab8ff);
   }
   if (late()) await breath(); cofferedCeiling(k, ceil, hung);
   // candlelight: a warm pool on every table, chandelier light on the carpet, two real warm lights
@@ -310,7 +312,7 @@ export async function buildRestaurant(scene) {
     k.pool(10.9, 0.016, z, 1.8, 0x8a5020); k.pool(9.05, 0, z, 2.0, 0x8a5020);      // (behind it on the staff's mats; in front)
   }
   k.light(0, 2.4, 0.6, 0xffc070, 5, 8, 0.25); k.light(9.5, 2.2, -2, 0xffa050, 4, 6); k.light(-9.1, 2.2, -3.2, 0xffd090, 3, 5); k.light(-2.0, 2.8, -7.4, 0xf0f4ff, 3, 8);
-  { const gm = new THREE.Mesh(mergeGeometries(glass, false), new THREE.MeshLambertMaterial({ color: GLASS, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); gm.renderOrder = 2; scene.add(gm); }
+  { const gm = new THREE.Mesh(mergeGeometries(glass, false), new THREE.MeshLambertMaterial({ color: GLASS, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); gm.material.userData.rlKind = 'glass'; gm.renderOrder = 2; scene.add(gm); }
   const room = await k.finish({
     name: 'La Grande Portion',
     sky: 0xffd9b0, ground: 0x6a3a28, hemiI: 1.45, sun: 0xffc890, sunI: 0.5, sunPos: [2, 10, 4], ambient: 0.48,
@@ -321,6 +323,7 @@ export async function buildRestaurant(scene) {
   });
   room.signBoards = k.signBoards || [];      // (tests/restsigns.test.mjs: every sign, how its words fit, where it is)
   room.foodKeepOut = k.keepOut || [];      // (the glasses, candles, bottles and cards on the tables: no extra food spots in them)
+  await roomLight(scene, room, 'restaurant');      // (varnish, glass, brass and dark corners: roomlight.js)
   return room;
 }
 
@@ -439,6 +442,51 @@ function damaskTex() {
   });
 }
 
+// the street out of the windows, painted: a terrace of tall town houses, a bistro and a bookshop at their feet, a parked car, a lamp and its light on the road. By day and after dark (weather.js puts the
+// sky's own colour, rain and fog on it: its sky has to be plain blue or white from the top of each column down)
+function streetTex(seed) { const t = street(seed, false); t.userData.view = { make: (d) => street(seed, d), day: false }; return t; }
+function street(seed, day) {
+  return canvasTex(640, 480, (g, w, h) => {
+    let q = seed * 7919 + 17; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, G = h * 0.80, lin = (x0, y0, x1, y1, ...c) => { const l = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => l.addColorStop(i / (c.length - 1), v)); return l; }, box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
+    const glow = (x, y, R, c, k) => { const l = g.createRadialGradient(x, y, 1, x, y, R); l.addColorStop(0, `rgba(${c},${k})`); l.addColorStop(0.3, `rgba(${c},${k * 0.35})`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(x - R, y - R, R * 2, R * 2); };
+    box(0, 0, w, h, day ? lin(0, 0, 0, h * 0.7, '#6db4f2', '#cfe6fb') : lin(0, 0, 0, h * 0.7, '#0a1230', '#25305e', '#4a4468'));
+    if (!day) for (let i = 0; i < 60; i++) box(r() * w, r() * h * 0.4, 1.4, 1.4, `rgba(255,255,255,${0.25 + r() * 0.5})`);
+    const WALL = day ? [[150, 84, 62], [196, 178, 148], [126, 70, 58], [170, 150, 128], [140, 92, 72]] : [[62, 36, 38], [84, 76, 78], [52, 32, 38], [74, 66, 70], [58, 40, 44]], rgb = (c, k = 1) => `rgb(${c.map(v => Math.min(255, v * k) | 0)})`, TRIM = day ? '#e6dfd0' : '#8a8490';
+    for (let x = -30 - (seed * 41) % 70, i = seed; x < w; i++) { const ww = 118 + (i * 37) % 30, hh = 268 + (i * 53) % 62, y = G - hh, c = WALL[i % 5], n = 3, sw = 21, sg = (ww - n * sw) / (n + 1);
+      // roof, chimneys, wall with its brick courses, quoins down the sides, a cornice
+      box(x + 12, y - 42, 15, 34, rgb(c, 0.75)); box(x + 10, y - 45, 19, 5, TRIM); for (const o of [0, 8]) box(x + 13 + o, y - 53, 5, 9, rgb([150, 80, 50], day ? 1 : 0.4));
+      g.fillStyle = day ? '#4c5058' : '#1c2030'; g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x + 9, y - 27); g.lineTo(x + ww - 9, y - 27); g.lineTo(x + ww + 2, y); g.fill();
+      box(x, y, ww, hh, lin(x, 0, x + ww, 0, rgb(c, 1.12), rgb(c), rgb(c, 0.82))); g.fillStyle = 'rgba(0,0,0,0.10)'; for (let b = y + 4; b < G; b += 5) g.fillRect(x, b, ww, 1); for (let b = 0; b < 150; b++) box(x + r() * ww, y + Math.floor(r() * hh / 5) * 5, 7, 4, `rgba(${r() < 0.5 ? '0,0,0' : '255,230,200'},0.07)`);
+      for (let b = y + 8; b < G - 76; b += 15) { box(x, b, (b / 15 | 0) % 2 ? 9 : 6, 9, TRIM); box(x + ww - ((b / 15 | 0) % 2 ? 9 : 6), b, 9, 9, rgb(c, 0.7)); }
+      box(x - 3, y - 4, ww + 6, 8, TRIM); box(x - 1, y + 4, ww + 2, 3, 'rgba(0,0,0,0.3)'); box(x, G - 82, ww, 5, TRIM);
+      // sash windows, three floors, smaller the higher; most of them lit after dark, somebody's curtains in them
+      for (let f = 0; f < 3; f++) { const wh = [30, 40, 46][f], wy = y + [18, 66, 124][f]; if (wy + wh > G - 88) continue; for (let a = 0; a < n; a++) { const wx = x + sg + a * (sw + sg), lit = r() < 0.58; box(wx - 3, wy - 6, sw + 6, wh + 10, TRIM); box(wx - 5, wy + wh + 3, sw + 10, 4, TRIM); box(wx - 5, wy + wh + 7, sw + 10, 2, 'rgba(0,0,0,0.35)');
+        if (day) { box(wx, wy, sw, wh, lin(wx, wy, wx + sw, wy + wh, '#54687a', '#8ea6b6', '#3c4c5a')); } else if (lit) { box(wx, wy, sw, wh, lin(0, wy, 0, wy + wh, ...[['#ffe2a0', '#f0a04a'], ['#ffd488', '#d8823c'], ['#fff0cc', '#e8b468']][r() * 3 | 0])); } else box(wx, wy, sw, wh, lin(wx, wy, wx + sw, wy + wh, '#1a2238', '#2c3858', '#121828'));
+        g.fillStyle = day ? 'rgba(236,230,214,0.5)' : lit ? 'rgba(140,50,30,0.55)' : 'rgba(0,0,0,0.3)'; g.beginPath(); g.moveTo(wx, wy); g.lineTo(wx + 8, wy); g.quadraticCurveTo(wx + 6, wy + wh * 0.6, wx + 2, wy + wh); g.lineTo(wx, wy + wh); g.moveTo(wx + sw, wy); g.lineTo(wx + sw - 8, wy); g.quadraticCurveTo(wx + sw - 6, wy + wh * 0.6, wx + sw - 2, wy + wh); g.lineTo(wx + sw, wy + wh); g.fill();
+        box(wx + sw / 2 - 0.75, wy, 1.5, wh, TRIM); box(wx, wy + wh / 2 - 1, sw, 2, TRIM); } }
+      // at street level: a shop, its board and awning, or a front door up two steps with railings
+      if (i % 2) { const sc = [['#1f4a3a', '#123026'], ['#5a1c28', '#34101a'], ['#1c2c50', '#101a32']][i % 3], sy = G - 76; box(x + 3, sy, ww - 6, 76, sc[0]); box(x + 3, sy, ww - 6, 14, sc[1]); g.fillStyle = '#d8b25a'; g.font = '600 11px Georgia'; g.textAlign = 'center'; if (x + ww / 2 > 34 && x + ww / 2 < w - 34) g.fillText(['BISTRO', 'BOOKS', 'FROMAGES'][i % 3], x + ww / 2, sy + 11);
+        box(x + 11, sy + 22, ww - 50, 42, day ? lin(x, sy, x + ww, sy + 60, '#5a6a72', '#96a8ae', '#46545c') : lin(0, sy + 20, 0, sy + 64, '#ffe9b8', '#f2a850')); for (let b = 0; b < 7; b++) box(x + 15 + b * (ww - 58) / 7, sy + 50 - r() * 12, 6, 14, `rgba(${day ? '30,30,36' : '90,40,20'},0.55)`); box(x + 11 + (ww - 50) / 2, sy + 22, 2, 42, sc[1]); box(x + ww - 33, sy + 20, 22, 56, sc[1]); box(x + ww - 30, sy + 24, 16, 30, day ? '#7c8e96' : '#ffcf80');
+        for (let b = 0, m = Math.ceil((ww - 44) / 9); b < m; b++) { g.fillStyle = b % 2 ? (day ? '#efe8da' : '#9a8c88') : sc[0]; g.beginPath(); g.moveTo(x + 9 + b * 9, sy + 14); g.lineTo(x + 18 + b * 9, sy + 14); g.lineTo(x + 17 + b * 9.3, sy + 27); g.arc(x + 12.5 + b * 9.3, sy + 27, 4.6, 0, Math.PI); g.fill(); }
+        if (!day) glow(x + ww / 2 - 10, G - 20, 84, '255,186,100', 0.34); }
+      else { const dx = x + ww / 2 - 14; box(dx - 7, G - 74, 42, 74, TRIM); box(dx, G - 54, 28, 48, ['#1c3a5a', '#6a1620', '#14402c'][(i / 2 | 0) % 3]); box(dx, G - 66, 28, 9, day ? '#8ea6b6' : '#ffcf80'); for (const a of [3, 16]) for (const b of [0, 22]) { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.strokeRect(dx + a, G - 50 + b, 9, 17); } box(dx + 23, G - 30, 2.5, 2.5, '#e0c060'); box(dx - 9, G - 6, 46, 3, TRIM); box(dx - 12, G - 3, 52, 3, '#77737a');
+        for (const [a, b] of [[x + 5, dx - 12], [dx + 41, x + ww - 4]]) { for (let u = a; u < b; u += 5) box(u, G - 26, 1.5, 26, '#101218'); box(a, G - 25, b - a, 2, '#101218'); } for (const a of [x + 12, x + ww - 32]) { box(a - 2, G - 66, 23, 34, TRIM); box(a, G - 64, 19, 30, day ? '#6a7e8c' : r() < 0.6 ? '#f4b862' : '#1a2238'); box(a + 9, G - 64, 1.5, 30, TRIM); } }
+      x += ww; }
+    // the pavement, kerb and road; after dark what's lit above is drawn out down the wet of it
+    box(0, G, w, 15, day ? lin(0, G, 0, G + 15, '#8e8a86', '#a8a49e') : lin(0, G, 0, G + 15, '#3c3a48', '#4c4858')); for (let x = 0; x < w; x += 22) box(x, G, 1, 13, 'rgba(0,0,0,0.25)'); box(0, G + 13, w, 4, day ? '#c8c4bc' : '#6a6674'); box(0, G + 17, w, h - G, day ? lin(0, G, 0, h, '#4a4b50', '#5c5d62') : lin(0, G, 0, h, '#1a1b28', '#262838'));
+    for (let i = 0; i < 500; i++) box(r() * w, G + 18 + r() * (h - G), 2, 1, `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},0.07)`);
+    const LX = 96 + (seed * 53) % 70, LY = h * 0.40; if (!day) for (let i = 0; i < 26; i++) { const x = i < 6 ? LX - 7 + r() * 14 : r() * w, a = 5 + r() * 14; g.fillStyle = lin(0, G + 17, 0, h, `rgba(255,190,105,${i < 6 ? 0.5 : 0.22})`, 'rgba(255,190,105,0)'); g.fillRect(x, G + 17, a, h - G); }
+    // a small car at the kerb
+    { const cx = 330 + (seed * 67) % 150, cy = G + 6, c = [[150, 30, 34], [40, 78, 128], [44, 92, 70]][seed % 3], k = day ? 1 : 0.5; g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.ellipse(cx + 74, cy + 32, 84, 7, 0, 0, 7); g.fill();
+      g.fillStyle = lin(0, cy - 32, 0, cy + 26, rgb(c, 1.5 * k), rgb(c, k), rgb(c, 0.5 * k)); g.beginPath(); g.moveTo(cx, cy + 22); g.quadraticCurveTo(cx - 3, cy - 2, cx + 14, cy - 4); g.lineTo(cx + 34, cy - 6); g.quadraticCurveTo(cx + 50, cy - 32, cx + 70, cy - 33); g.lineTo(cx + 98, cy - 33); g.quadraticCurveTo(cx + 120, cy - 30, cx + 132, cy - 5); g.quadraticCurveTo(cx + 150, cy - 2, cx + 149, cy + 22); g.closePath(); g.fill();
+      g.fillStyle = day ? lin(0, cy - 30, 0, cy - 5, '#b4cad6', '#4e606c') : lin(0, cy - 30, 0, cy - 5, '#5a6484', '#1a2030'); g.beginPath(); g.moveTo(cx + 42, cy - 6); g.quadraticCurveTo(cx + 55, cy - 27, cx + 70, cy - 28); g.lineTo(cx + 80, cy - 28); g.lineTo(cx + 80, cy - 6); g.closePath(); g.moveTo(cx + 85, cy - 28); g.lineTo(cx + 98, cy - 28); g.quadraticCurveTo(cx + 114, cy - 24, cx + 123, cy - 6); g.lineTo(cx + 85, cy - 6); g.closePath(); g.fill();
+      box(cx + 2, cy + 1, 7, 6, day ? '#f4f0dc' : '#8c8878'); box(cx + 142, cy + 1, 6, 7, '#a81c1c'); box(cx + 4, cy - 3, 140, 1.5, 'rgba(255,255,255,0.35)'); box(cx + 88, cy + 2, 8, 2, 'rgba(255,255,255,0.5)');
+      for (const a of [30, 118]) { g.fillStyle = '#0c0d10'; g.beginPath(); g.arc(cx + a, cy + 21, 13, 0, 7); g.fill(); g.fillStyle = day ? '#b8bcc2' : '#5c606c'; g.beginPath(); g.arc(cx + a, cy + 21, 7.5, 0, 7); g.fill(); g.fillStyle = '#24262c'; g.beginPath(); g.arc(cx + a, cy + 21, 2.4, 0, 7); g.fill(); } }
+    // the lamp post: cast iron, four panes of light
+    { const c = '#12141a'; box(LX - 2.5, LY + 20, 5, G - LY - 8, c); box(LX - 6, G - 22, 12, 32, c); box(LX - 4, LY + 52, 8, 4, c); box(LX - 14, LY + 30, 28, 2.5, c); if (!day) { glow(LX, LY, 130, '255,200,120', 0.85); glow(LX, G + 6, 110, '255,186,100', 0.45); }
+      g.fillStyle = day ? '#d8dcd8' : '#fff2cc'; g.beginPath(); g.moveTo(LX - 10, LY - 10); g.lineTo(LX + 10, LY - 10); g.lineTo(LX + 6, LY + 18); g.lineTo(LX - 6, LY + 18); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(LX - 12, LY - 10); g.lineTo(LX, LY - 21); g.lineTo(LX + 12, LY - 10); g.fill(); box(LX - 1, LY - 10, 2, 28, c); box(LX - 1.5, LY - 27, 3, 7, c); box(LX - 7, LY + 17, 14, 4, c); }
+  }, { read: true });
+}
 function tankTex() {
   return canvasTex(512, 240, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4fc3f7'); gr.addColorStop(1, '#01579b'); g.fillStyle = gr; g.fillRect(0, 0, w, h);

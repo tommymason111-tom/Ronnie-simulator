@@ -17,7 +17,7 @@
 // The Oysterfleet by day has Tommy or Joe on the same spot, picked at random each time (the owner, 2026-12-23; WHO, whoFor): two finished pictures, only the picked one fetched.
 (function () {
   // (a place's icon, then its looks in the order they come up)
-  const PL = { pub: ['pint', 'day', 'inside', 'dusk', 'beer'], garden: ['house', 'day', 'cabin', 'dusk', 'lawn'], shop: ['trolley', 'day', 'aisle', 'dusk', 'tills'], restaurant: ['candle', 'dusk', 'dining', 'night', 'kitchen'], cage: ['ball', 'dusk', 'gates', 'night', 'side'], bowl: ['car', 'dusk', 'waterside', 'night', 'oyster'] };
+  const PL = { pub: ['pint', 'day', 'inside', 'dusk', 'beer'], garden: ['house', 'day', 'cabin', 'dusk', 'lawn'], shop: ['trolley', 'day', 'aisle', 'dusk', 'tills', 'race'], restaurant: ['candle', 'dusk', 'dining', 'night', 'kitchen'], cage: ['ball', 'dusk', 'gates', 'night', 'side'], bowl: ['car', 'dusk', 'waterside', 'night', 'oyster'] };
   const WHO = { pub_day: ['tommy', 'joe'] };      // (who might be stood there: the first one's in the picture with the plain name, the other's in <place>_<mood>_joe_<shape>)
   const SKY = { day: '#1f62c4, #3f8be0 35%, #86c0f2 72%, #d3ebfa', dusk: '#1d1d55, #47347f 30%, #a0508a 58%, #ee7f66 80%, #ffb765 94%, #ffd38a', night: '#070b26, #101a48 40%, #1f2d6b 75%, #3a4a8e' };      // (street.js MOODS)
   const LAND = { pub: ['#8f897e', '#5b4d63'], garden: ['#55575e', '#3b3650'], shop: ['#50535d', '#35304b'], restaurant: ['#3d3750', '#262a47'], cage: ['#2f5a3a', '#25543a'], bowl: ['#1f6a3c', '#1f6a3c'] }, HY = { pub: [0.62, 0.505], garden: [0.58, 0.5], shop: [0.57, 0.515], restaurant: [0.62, 0.525], cage: [0.61, 0.5], bowl: [0.51, 0.51] };
@@ -40,7 +40,7 @@
   const next = {}, get = (s, k) => { try { return window[s].getItem(k); } catch (e) { return null; } };
   // (only(place), menu.js's: the looks it may be, when where you're going is settled: the room's own arena)
   function moodFor(place, peek) {      // (peek: fetched ahead, so nothing's settled; the same answer until it's been shown)
-    if (hold && hold.place === place) return hold.mood; const all = PL[place].slice(1), O = window.LoadInk && window.LoadInk.only && window.LoadInk.only(place), some = O && all.filter(x => O.includes(x)), L = some && some.length ? some : all, sm = window.__seamless, i = L.indexOf(moods()[place]), ask = get('sessionStorage', 'rs_loadlook');
+    if (hold && hold.place === place) return hold.mood; const all = PL[place].slice(1), O = window.LoadInk && window.LoadInk.only ? window.LoadInk.only(place) : place === 'shop' ? (/[?&]mode=trolley/.test(location.search) ? ['race'] : all.filter(x => x !== 'race')) : null, some = O && all.filter(x => O.includes(x)), L = some && some.length ? some : all, sm = window.__seamless, i = L.indexOf(moods()[place]), ask = get('sessionStorage', 'rs_loadlook');
     const mood = sm && sm.place === place && all.includes(sm.mood) ? sm.mood : all.includes(ask) ? ask : i >= 0 ? L[(i + 1) % L.length] : L.includes(next[place]) ? next[place] : (next[place] = L[Math.floor(Math.random() * L.length)]); if (!peek) hold = { place, mood }; return mood;
   }
 
@@ -166,7 +166,7 @@
   }
 
   function look(place, mood, n) {      // (what the page itself shows from the first moment: the sky, the ground, the place's own icon)
-    const l = ls(), up = innerHeight >= innerWidth, hy = HY[place][up ? 1 : 0] * 100; l.classList.add('ink'); l.dataset.inkic = PL[place][0]; l.dataset.mood = mood;
+    const l = ls(), up = innerHeight >= innerWidth, hy = HY[place][up ? 1 : 0] * 100; l.classList.add('ink'); l.dataset.inkic = mood === 'race' ? 'car' : PL[place][0]; l.dataset.mood = mood;
     if (!SKY[mood]) { l.style.setProperty('--inksky', bands(n)); return; } const g = LAND[place][mood === PL[place][1] ? 0 : 1], sk = SKY[mood].split(',').map((s, i, a) => { const [c, p] = s.trim().split(' '); return `${c} ${((p ? parseFloat(p) : i ? 100 : 0) * hy / 100).toFixed(1)}%`; }).join(', ');
     l.style.setProperty('--inksky', `linear-gradient(180deg, ${sk}, ${g} ${hy}%, ${g})`);
   }

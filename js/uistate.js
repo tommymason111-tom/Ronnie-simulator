@@ -412,6 +412,10 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     // gun's panel and every button: sndui.js)
     if (cur.layer === 'shop') { const st = box(document.querySelector('#sd-pick .stg')); if (st && st.width > 120) { const w2 = Math.min(380, st.width - 16);
       return { x: st.left + (st.width - w2) / 2, y: st.top + 20, w: w2, maxH: Math.max(NH, Math.min(NH * 2 + GAP, st.height * 0.3)), ok: true, in: 'shop' }; } }
+    // (a match's own pages, js/fives, js/salad, js/trolley: edge to edge, so in its heading's row, the heading making way and the buttons either side of it left alone)
+    { const hd = document.querySelector('#fv .fv-scr .hd'), hb = box(hd), h1 = hb && hd.querySelector('h1'); if (h1 && !BOXES[cur.layer] && hb.top < H * 0.2) { let x0 = Math.max(8, hb.left), x1 = Math.min(W - 8, hb.right); const y = Math.max(safeTop() + 4, Math.min(hb.top, hb.bottom - (need || 0)));
+      for (const c of [...document.querySelectorAll('#fv .fv-scr .hd button, #menu-btn, #chat-btn, #vc-bar, #mp-chip')].map(box)) if (c && c.top < hb.bottom && c.bottom > y) { if (c.left + c.right < W) x0 = Math.max(x0, c.right + 8); else x1 = Math.min(x1, c.left - 8); }
+      if (x1 - x0 >= 160) { const wd = Math.min(380, x1 - x0); return { x: (x0 + x1 - wd) / 2, y, w: wd, maxH: Math.max(hb.height, NH), ok: true, in: 'heading', way: [h1] }; } } }
     if (inPlay()) return (upGame() && !others() && [...notes, ...queue].some(a => a.cls === 'trophy') && topSpace()) || gameSpace();
     if (cur.layer === 'end' || bodyHas('sd-over')) { const e = endSpace(); if (e) return e; }      // (sd-over: Search & Destroy's and GUN GAME's own end screen)
     let b = null, be = null; const sel = BOXES[cur.layer];

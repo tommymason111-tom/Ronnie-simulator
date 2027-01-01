@@ -31,11 +31,11 @@ export const OPT_DEFS = [
   { k: 'sbar', ico: '\uE0A7', name: 'ROCKET LEAGUE: WHERE', vals: [['0', 'SALAD BOWL', 0], ['1', 'OYSTERFLEET', 1], ['2', 'WATERSIDE', 2], ['3', 'ANY OF THEM', 3]], def: '0', grp: 'salad' },
   { k: 'sbmin', ico: '\uE00B', name: 'ROCKET LEAGUE: HOW LONG', vals: [['2', '2 MIN', 2], ['3', '3 MIN', 3], ['5', '5 MIN', 5]], def: '5', grp: 'salad' },
   { k: 'sblev', ico: '\uE027', name: 'ROCKET LEAGUE: THE BOTS', vals: [['0', 'LEARNER', 0], ['1', 'SUNDAY', 1], ['2', 'BOY RACER', 2], ['3', 'NO LICENCE', 3]], def: '1', grp: 'salad' },
-  // TROLLEY RACING's own (js/trolley/index.js deal)
-  { k: 'trlev', ico: '\uE027', name: 'TROLLEY RACING: THE COMPUTER', vals: [['0', 'STEADY', 0], ['1', 'PROPER', 1], ['2', 'BLACK FRIDAY', 2]], def: '1', grp: 'trolley' },
+  // RACE A MATE's own (js/trolley/index.js deal)
+  { k: 'trlev', ico: '\uE027', name: 'RACE A MATE: THE COMPUTER', vals: [['0', 'STEADY', 0], ['1', 'PROPER', 1], ['2', 'BLACK FRIDAY', 2]], def: '1', grp: 'trolley' },
 ];
 // the list as the lobby shows it (menu.js, lobbyui.js): everybody's first, then the picked game's own, then the other games' own. head: a game's name, over its first
-const GAMES = { imposter: 'IMPOSTER', boss: 'BOSS FIGHT', fives: 'KICK ABOUT', salad: 'ROCKET LEAGUE', trolley: 'TROLLEY RACING' };
+const GAMES = { imposter: 'IMPOSTER', boss: 'BOSS FIGHT', fives: 'KICK ABOUT', salad: 'ROCKET LEAGUE', trolley: 'RACE A MATE' };
 export function optList(mode) {
   const own = Object.keys(GAMES).sort((a, b) => (b === mode) - (a === mode)), L = OPT_DEFS.filter(d => !d.grp).map(d => ({ d, name: d.name, head: '' }));
   for (const g of own) OPT_DEFS.filter(d => d.grp === g && (!d.only || d.only())).forEach((d, i) => L.push({ d, name: d.name.replace(/^[^:]+: /, ''), head: i ? '' : GAMES[g] })); return L;

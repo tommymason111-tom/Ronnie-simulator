@@ -18,7 +18,7 @@ export const KINDS = [
   ['imv', 'imvd', 'Imposter votes', (u, n) => `${u} has voted you out ${n} times. Personal`, (u, n) => `You've voted ${u} out ${n} times. On a hunch`],
   ['fvw', 'fvl', 'Kick About', (u, n) => `${u} has beaten you ${n} times at Kick About`, (u, n) => `You've beaten ${u} ${n} times at Kick About`],
   ['rlw', 'rll', 'Rocket League', (u, n) => `${u} has beaten you ${n} times in the cars`, (u, n) => `${n} wins over ${u} in the cars. Take the bus, mate`],
-  ['trw', 'trl', 'Trolley Racing', (u, n) => `${u} has beaten you ${n} times in the trolleys`, (u, n) => `You've beaten ${u} ${n} times in the trolleys. Mind the tins`],
+  ['trw', 'trl', 'Race a Mate', (u, n) => `${u} has beaten you ${n} times in RACE A MATE`, (u, n) => `You've beaten ${u} ${n} times in RACE A MATE. Mind the tins`],
   ['bow', 'bol', 'Boss fights', (u, n) => `${u} has beaten you ${n} times in the boss fight`, (u, n) => `You've beaten ${u} ${n} times in the boss fight. Giant or not`],
   ['eow', 'eol', 'Eat-offs', (u, n) => `${u} has out-eaten you ${n} times`, (u, n) => `You've out-eaten ${u} ${n} times. Big unit`],
 ];

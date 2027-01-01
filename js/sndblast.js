@@ -25,6 +25,7 @@ import { BLAST, blastKind, blastDmg, GUNS } from './sndkit.js';
 export { BLAST, blastKind, blastDmg };
 
 const N_RIGS = 6, N_DEB = 160, N_VOL = 720, N_STK = 480;
+const OPEN = [-1e4, 1e4, -1e4, 1e4, -1e4, 1e4];      // (out in the open: no walls or ceiling)
 const DEB_COL = [0x2b2522, 0x3a302a, 0x4a3b30, 0x5b4636, 0x1c1a19, 0x6b5a4a];
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), _c = new THREE.Color(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _eye = new THREE.Vector3();
 const ease = (k) => 1 - (1 - k) * (1 - k), rnd = (a, b) => a + Math.random() * (b - a);
@@ -66,17 +67,19 @@ const textures = () => TEX || (TEX = {
 // white: brighter numbers here and the fireball's a white blob you'd miss against a pale wall). Smoke and dust: lit from above (the tops of the billows lighter, darker in
 // the folds), the smoke black coming out of the fire and greyer as it thins, glowing orange underneath while the fire's
 // still going; as dark as the place is (night: uAmb). Drawn premultiplied (one, one minus alpha), back to front.
-const VOL_V = `attribute vec4 aP; attribute vec4 aQ; attribute vec4 aR;
-varying vec2 vUv; varying vec2 vUp; varying vec4 vQ; varying vec4 vR;
+const VOL_V = `attribute vec4 aP; attribute vec4 aQ; attribute vec4 aR; attribute vec4 aS; attribute vec4 aT;
+varying vec3 vLo; varying vec3 vHi; varying vec2 vUv; varying vec2 vUp; varying vec4 vQ; varying vec4 vR;
 #include <fog_pars_vertex>
 void main() {
   vec4 mvPosition = modelViewMatrix * vec4(aP.xyz, 1.0); float c = cos(aQ.x), s = sin(aQ.x); vec2 q = position.xy * aP.w;
   mvPosition.xy += vec2(c * q.x - s * q.y, s * q.x + c * q.y); gl_Position = projectionMatrix * mvPosition;
   vUv = position.xy * 2.0; vUp = vec2(s, c); vQ = aQ; vR = aR;
+  vec3 w = (mvPosition.xyz - viewMatrix[3].xyz) * mat3(viewMatrix); float soft = 1.0 / (0.34 * aP.w);      // (where this bit of it is in the world; how far off the floor, the ceiling and the four walls, in softnesses)
+  vLo = (w - vec3(aS.x, aT.x, aS.z)) * soft; vHi = (vec3(aS.y, aT.y, aS.w) - w) * soft;
   #include <fog_vertex>
 }`;
 const VOL_F = `uniform sampler2D uNoise; uniform float uAmb;
-varying vec2 vUv; varying vec2 vUp; varying vec4 vQ; varying vec4 vR;
+varying vec3 vLo; varying vec3 vHi; varying vec2 vUv; varying vec2 vUp; varying vec4 vQ; varying vec4 vR;
 #include <common>
 #include <fog_pars_fragment>
 vec3 flame(float T) {
@@ -94,7 +97,7 @@ void main() {
   float lump = n1.b * 0.64 + n2.g * 0.36, up = dot(vUv, vUp);
   float d = 1.0 - r + (lump - 0.5) * (0.95 + 0.45 * age);
   float thr = kind < 0.5 ? mix(0.03, 0.86, pow(age, 1.4)) : mix(0.04, 0.62, age * age);
-  float a = smoothstep(thr, thr + 0.22, d) * vR.x; if (a < 0.004) discard;
+  vec3 nr = min(vLo, vHi); float a = smoothstep(thr, thr + 0.22, d) * vR.x * smoothstep(0.0, 1.0, min(nr.x, min(nr.y, nr.z))); if (a < 0.004) discard;
   float b1 = texture2D(uNoise, p + o + roll + vUp * 0.04).b;      // (just above: how the light falls on it. Only where it shows)
   float shade = clamp(0.66 + (n1.b - b1) * 4.0 + up * 0.3, 0.3, 1.3);
   vec3 col; float cover = 1.0;
@@ -165,7 +168,7 @@ export const BLASTS = {
       geo.instanceCount = 0; const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = ro; mesh.name = name; mesh.visible = false; grp.add(mesh); return { mesh, geo, A, cap, list: [], live: [], hot: 0 }; };
     const fogU = (u) => THREE.UniformsUtils.merge([THREE.UniformsLib.fog, u]), shared = { fog: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor };
     const vm = new THREE.ShaderMaterial({ vertexShader: VOL_V, fragmentShader: VOL_F, uniforms: fogU({ uNoise: { value: null }, uAmb: { value: 1 } }), ...shared, blendDst: THREE.OneMinusSrcAlphaFactor });
-    vm.uniforms.uNoise.value = T.noise; this.vol = pool(N_VOL, ['aP', 'aQ', 'aR'], vm, 4, 'sd blast flame and smoke');
+    vm.uniforms.uNoise.value = T.noise; this.vol = pool(N_VOL, ['aP', 'aQ', 'aR', 'aS', 'aT'], vm, 4, 'sd blast flame and smoke');
     this.stk = pool(N_STK, ['aP', 'aV'], new THREE.ShaderMaterial({ vertexShader: STK_V, fragmentShader: STK_F, uniforms: fogU({}), ...shared, blendDst: THREE.OneFactor }), 5, 'sd blast sparks');
     // (a lumpy chunk with flat faces: drawn like the empties, so no shader of its own)
     this.debM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), N_DEB); this.debM.count = 0; this.debM.frustumCulled = false; this.debM.name = 'sd blast debris';
@@ -183,9 +186,9 @@ export const BLASTS = {
   // IT GOES OFF HERE (everyone's game: what it looks and sounds like, and what it does to you if you're near). at: where
   // (just off the wall or floor it hit); n: that surface's way out (a scorch on a wall), if it hit one
   blastFx(at, kind, n) {
-    const K = BLAST[kind]; if (!K || !at || !this.vol) return; const film = !!this.rep.on; this.rep.note({ k: 'blast', a: at.clone(), kind, n: n ? n.clone() : null }); const fl = this.floor(at.x, at.z), wall = n && Math.abs(n.y) < 0.7 ? n : null, low = at.y - fl < 1.3 * K.s;
+    const K = BLAST[kind]; if (!K || !at || !this.vol) return; const film = !!this.rep.on; this.rep.note({ k: 'blast', a: at.clone(), kind, n: n ? n.clone() : null }); const fl = this.floor(at.x, at.z), wall = n && Math.abs(n.y) < 0.7 ? n : null, low = at.y - fl < 1.3 * K.s, bx = this.blastRoom(at, fl, 9 + K.s * 2);
     const X = kind === 'bomb' ? this.boom : this.rigs.find(r => r.t < 0) || this.rigs.reduce((a, b) => (b.t > a.t ? b : a));
-    this.rigStart(X, at, K, fl, low, wall); this.fireball(at, K, fl, low, wall); this.sparks(at, K, fl, low, wall); this.debris(at, K, wall);
+    this.rigStart(X, at, K, fl, low, wall); this.fireball(at, K, fl, low, wall, bx); this.sparks(at, K, fl, low, wall); this.debris(at, K, wall, bx);
     this.volTick(0, this.viewCamNow ? _eye.setFromMatrixPosition(this.viewCamNow.matrixWorld) : _eye.copy(this.g.player.head)); this.stkTick(0); this.debrisTick(0);      // (on screen this frame, not the next)
     sfx(K.snd, film ? null : at, K.vol * (film ? 0.8 : 1)); if (film) return;      // (seen again: no more scorch marks, and nothing's happening to you)
     // scorch marks: round it on the floor (if it went off near it), and on the wall it hit
@@ -220,24 +223,35 @@ export const BLASTS = {
   },
   // one puff of flame (kind 0), smoke (1) or dust (2), at `at` going `v` (both copied); o: size, grow (how many times its
   // size it grows by the end), life, heat, drag, buoy (how fast it climbs), spin, delay, fade (in), glow, op, fl (the floor)
+  // the room round a blast: [x0, x1, z0, z1, floor, ceiling], a side with nothing near left open. Each puff fades out as it
+  // comes up to those (a flat card going into a wall or a ceiling showed as a ruled line across the smoke) and stays in
+  // them: smoke that reaches the ceiling spreads along under it. (each side: the middle one of three looks, so a pillar or
+  // a doorway isn't taken for the wall)
+  blastRoom(at, fl, far) {
+    const bx = [-1e4, 1e4, -1e4, 1e4, fl, 1e4], o = new THREE.Vector3(), d = new THREE.Vector3(), reach = () => { const h = this.hitsAlong(o, d, far, false); return h.length ? h[0][0] : Infinity; };
+    for (const [i, x, z] of [[0, -1, 0], [1, 1, 0], [2, 0, -1], [3, 0, 1]]) { d.set(x, 0, z); const L = [-0.7, 0, 0.7].map(q => { o.set(at.x + z * q, Math.max(at.y, fl + 1.7), at.z + x * q); return reach(); }).sort((a, b) => a - b)[1]; if (L > 0.3 && L < far) bx[i] = (x ? at.x : at.z) + (x + z) * L; }
+    o.copy(at); o.y = Math.max(o.y, fl + 0.3); d.set(0, 1, 0); const up = reach(); if (up > 0.5 && up < far) bx[5] = o.y + up; else { const c = this.ceilOver(at.x, at.z); if (c > o.y + 0.5) bx[5] = c; }
+    return bx;
+  },
+  ceilOver(x, z) { const R = this.g.room, c = R && R.ceilAt ? R.ceilAt(x, z) : Infinity; return c < 1e4 ? c : 1e4; },
   blastPuff(kind, at, v, o) {
     const V = this.vol; if (V.list.length >= V.cap) V.list.shift();
     V.list.push({ kind, p: at.clone(), v: v.clone(), t: -(o.delay || 0), life: o.life, s0: o.size, sz: o.size, grow: o.grow, rot: Math.random() * 6.283, spin: o.spin ?? rnd(-0.6, 0.6), heat: o.heat || 0, drag: o.drag, buoy: o.buoy || 0,
-      glow: o.glow || 0, op: o.op ?? 1, fade: o.fade || 0.06, seed: Math.random(), fl: o.fl ?? -1e9, dd: 0 });
+      glow: o.glow || 0, op: o.op ?? 1, fade: o.fade || 0.06, seed: Math.random(), fl: o.fl ?? -1e9, bx: o.bx || OPEN, dd: 0 });
   },
   // the fireball (thrown out fast, slowing, climbing as it burns: the first few the white-hot middle), the smoke after it
   // (a column going up and spreading, drifting with the air) and the dust thrown out along the floor
-  fireball(at, K, fl, low, wall) {
+  fireball(at, K, fl, low, wall, bx) {
     const s = K.s, rs = Math.sqrt(s), dir = () => { _v.set(rnd(-1, 1), rnd(-0.35, 1), rnd(-1, 1)); if (low) _v.y = Math.abs(_v.y) * 1.4 + 0.2; if (wall) _v.addScaledVector(wall, 0.8); return _v.normalize(); };
     for (let i = 0, nc = Math.ceil(K.fire * 0.3); i < K.fire; i++) { const core = i < nc, d = dir(); _w.copy(at).addScaledVector(d, rnd(0, 0.25) * s);
       this.blastPuff(0, _w, _u.copy(d).multiplyScalar((core ? rnd(1, 3) : rnd(5, 10)) * s), { size: (core ? rnd(1.7, 2.3) : rnd(1.3, 1.9)) * s, grow: core ? rnd(0.5, 0.9) : rnd(0.8, 1.4), life: (core ? rnd(0.8, 1.1) : rnd(0.9, 1.5)) * rs,
-        heat: core ? rnd(1.08, 1.25) : rnd(0.88, 1.1), drag: 4.5, buoy: rnd(1.6, 3) * rs, spin: rnd(-1.4, 1.4), delay: core ? 0 : rnd(0, 0.04), fade: core ? 0.001 : 0.02, fl }); }
+        heat: core ? rnd(1.08, 1.25) : rnd(0.88, 1.1), drag: 4.5, buoy: rnd(1.6, 3) * rs, spin: rnd(-1.4, 1.4), delay: core ? 0 : rnd(0, 0.04), fade: core ? 0.001 : 0.02, fl, bx }); }
     const wx = rnd(-0.5, 0.5), wz = rnd(-0.5, 0.5);
     for (let i = 0; i < K.smoke; i++) { const a = Math.random() * 6.283, r = rnd(0, 0.7) * s; _w.set(at.x + Math.cos(a) * r, Math.max(at.y, fl + 0.4 * s) + rnd(0.15, 0.55) * s, at.z + Math.sin(a) * r);
       this.blastPuff(1, _w, _u.set(Math.cos(a) * rnd(0.3, 1.4) * rs + wx, rnd(1.4, 3.2) * rs, Math.sin(a) * rnd(0.3, 1.4) * rs + wz), { size: rnd(1.4, 2.0) * s, grow: rnd(1.3, 2.1), life: rnd(3.2, 5.2) * rs, drag: 0.55, buoy: 0.22 * rs,
-        spin: rnd(-0.35, 0.35), delay: rnd(0.08, 0.55) * rs, fade: 0.35, glow: 1, op: rnd(0.8, 0.95), fl }); }
+        spin: rnd(-0.35, 0.35), delay: rnd(0.08, 0.55) * rs, fade: 0.35, glow: 1, op: rnd(0.8, 0.95), fl, bx }); }
     if (low) for (let i = 0; i < K.dust; i++) { const a = i / K.dust * 6.283 + rnd(0, 0.4), r = rnd(0.3, 0.8) * s; _w.set(at.x + Math.cos(a) * r, fl + rnd(0.15, 0.35) * rs, at.z + Math.sin(a) * r);
-      this.blastPuff(2, _w, _u.set(Math.cos(a), 0.04, Math.sin(a)).multiplyScalar(rnd(9, 16) * rs), { size: rnd(0.42, 0.62) * s, grow: rnd(1.3, 1.9), life: rnd(0.9, 1.6) * rs, drag: 3.2, buoy: 0.12, spin: rnd(-0.5, 0.5), delay: rnd(0.03, 0.08), fade: 0.12, op: rnd(0.3, 0.45), fl }); }
+      this.blastPuff(2, _w, _u.set(Math.cos(a), 0.04, Math.sin(a)).multiplyScalar(rnd(9, 16) * rs), { size: rnd(0.42, 0.62) * s, grow: rnd(1.3, 1.9), life: rnd(0.9, 1.6) * rs, drag: 3.2, buoy: 0.12, spin: rnd(-0.5, 0.5), delay: rnd(0.03, 0.08), fade: 0.12, op: rnd(0.3, 0.45), fl, bx }); }
   },
   // the flame, smoke and dust moved on, then drawn back to front
   volTick(dt, eye) {
@@ -245,11 +259,15 @@ export const BLASTS = {
     for (const p of V.list) { if (p.t < 0) continue; const k = p.t / p.life;
       p.v.multiplyScalar(Math.max(0, 1 - dt * p.drag)); p.v.y += dt * p.buoy * (p.kind ? 1 : 0.4 + 1.2 * k); p.p.addScaledVector(p.v, dt);
       p.sz = p.s0 * (1 + p.grow * ease(k)); if (p.p.y < p.fl + p.sz * 0.28) { p.p.y = p.fl + p.sz * 0.28; if (p.v.y < 0) p.v.y = 0; }
+      { const b = p.bx, m = p.sz * 0.22; if (p.p.y > b[5] - m) { if (p.v.y > 0) { const q = p.v.y * 0.8, L = Math.hypot(p.v.x, p.v.z) || 1; p.v.x += p.v.x / L * q; p.v.z += p.v.z / L * q; p.v.y = 0; } p.p.y = Math.max(p.fl + m, b[5] - m); }
+        if (p.p.x < b[0] + m) { p.p.x = b[0] + m; if (p.v.x < 0) p.v.x = 0; } else if (p.p.x > b[1] - m) { p.p.x = b[1] - m; if (p.v.x > 0) p.v.x = 0; }
+        if (p.p.z < b[2] + m) { p.p.z = b[2] + m; if (p.v.z < 0) p.v.z = 0; } else if (p.p.z > b[3] - m) { p.p.z = b[3] - m; if (p.v.z > 0) p.v.z = 0; } }
       p.rot += p.spin * dt; p.dd = p.p.distanceToSquared(eye); if (!p.kind) hot++; live.push(p); }
-    V.hot = hot; live.sort((a, b) => b.dd - a.dd); const A = V.A.aP.array, B = V.A.aQ.array, C = V.A.aR.array, n = Math.min(live.length, V.cap);
+    V.hot = hot; live.sort((a, b) => b.dd - a.dd); const A = V.A.aP.array, B = V.A.aQ.array, C = V.A.aR.array, S = V.A.aS.array, F = V.A.aT.array, n = Math.min(live.length, V.cap);
     for (let i = 0; i < n; i++) { const p = live[i], k = p.t / p.life, j = i * 4;
       A[j] = p.p.x; A[j + 1] = p.p.y; A[j + 2] = p.p.z; A[j + 3] = p.sz; B[j] = p.rot; B[j + 1] = k; B[j + 2] = p.seed; B[j + 3] = p.heat;
-      C[j] = p.op * Math.min(1, (p.t + 0.004) / p.fade) * (p.kind ? Math.pow(1 - k, 0.6) : 1); C[j + 1] = p.glow * Math.max(0, 1 - p.t / 1.1); C[j + 2] = p.kind; C[j + 3] = 0; }
+      C[j] = p.op * Math.min(1, (p.t + 0.004) / p.fade) * (p.kind ? Math.pow(1 - k, 0.6) : 1); C[j + 1] = p.glow * Math.max(0, 1 - p.t / 1.1); C[j + 2] = p.kind; C[j + 3] = 0;
+      const b = p.bx; S[j] = b[0]; S[j + 1] = b[1]; S[j + 2] = b[2]; S[j + 3] = b[3]; F[j] = b[4]; F[j + 1] = b[5]; }
     V.geo.instanceCount = n; V.mesh.visible = n > 0; if (!n) return;
     for (const a of Object.values(V.A)) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
     const f = this.g.scene.fog; V.mesh.material.uniforms.uAmb.value = f && f.color ? Math.min(1, Math.max(0.28, Math.sqrt((0.2126 * f.color.r + 0.7152 * f.color.g + 0.0722 * f.color.b) / 0.45))) : 1;      // (the haze's as bright as the sky: night's dark)
@@ -275,11 +293,11 @@ export const BLASTS = {
   },
   // burnt chunks thrown out (off the floor and the walls, rolling to a stop, gone after a few seconds); a few of them on
   // fire, a flame streaking after them and smoke trailing
-  debris(at, K, wall) {
+  debris(at, K, wall, bx) {
     if (!this.debM) return; const rs = Math.sqrt(K.s), big = K.s > 2 ? 3 : 1.6, S = this.stk, nb = Math.round(K.debris * 0.22);
     for (let i = 0; i < K.debris; i++) { if (this.debs.length >= N_DEB) this.debs.shift(); _v.set(rnd(-1, 1), rnd(0.25, 1), rnd(-1, 1)); if (wall) _v.addScaledVector(wall, 1); _v.normalize();
       const fire = i < nb, b = { p: at.clone(), v: _v.clone().multiplyScalar(rnd(4, 11) * rs), r: new THREE.Euler(rnd(0, 3), rnd(0, 3), 0), w: new THREE.Vector3(rnd(-8, 8), rnd(-8, 8), 0), t: 0, life: rnd(2.6, 4.6),
-        sz: new THREE.Vector3(rnd(0.03, 0.09), rnd(0.025, 0.06), rnd(0.03, 0.08)).multiplyScalar(big * (fire ? 1.4 : 1)), c: DEB_COL[i % DEB_COL.length], still: false, trailT: fire ? Math.min(1.3, rnd(0.6, 1.1) * rs) : 0, acc: 0 };
+        sz: new THREE.Vector3(rnd(0.03, 0.09), rnd(0.025, 0.06), rnd(0.03, 0.08)).multiplyScalar(big * (fire ? 1.4 : 1)), c: DEB_COL[i % DEB_COL.length], still: false, bx, trailT: fire ? Math.min(1.3, rnd(0.6, 1.1) * rs) : 0, acc: 0 };
       this.debs.push(b);
       if (fire) { if (S.list.length >= S.cap) S.list.shift(); S.list.push({ p: b.p.clone(), v: b.v.clone(), t: 0, life: b.trailT, w: Math.max(b.sz.x, b.sz.z) * 1.6, h0: rnd(0.75, 1), em: false, tr: 0.06, fl: 0, ph: 0, follow: b }); } }
   },
@@ -292,7 +310,7 @@ export const BLASTS = {
         b.r.x += b.w.x * dt; b.r.y += b.w.y * dt;
         // (on fire: a puff of smoke left behind every so often while it flies)
         if (b.trailT && b.t < b.trailT) for (b.acc += dt; b.acc >= 0.08; b.acc -= 0.08) { const k = b.t / b.trailT;
-          this.blastPuff(1, b.p, _u.set(rnd(-0.3, 0.3), rnd(0.2, 0.6), rnd(-0.3, 0.3)), { size: rnd(0.22, 0.34) * (1 + 3 * b.sz.x), grow: 2.6, life: rnd(0.9, 1.6), drag: 1.4, buoy: 0.35, fade: 0.05, glow: 0.9 * (1 - k), op: 0.8 * (1 - 0.5 * k) }); } }
+          this.blastPuff(1, b.p, _u.set(rnd(-0.3, 0.3), rnd(0.2, 0.6), rnd(-0.3, 0.3)), { size: rnd(0.22, 0.34) * (1 + 3 * b.sz.x), grow: 2.6, life: rnd(0.9, 1.6), drag: 1.4, buoy: 0.35, fade: 0.05, glow: 0.9 * (1 - k), op: 0.8 * (1 - 0.5 * k), bx: b.bx }); } }
       const k = Math.min(b.t / 0.06, b.t > b.life - 0.5 ? (b.life - b.t) / 0.5 : 1); _q.setFromEuler(_e.copy(b.r));      // (out of the middle of the fire first)
        _m.compose(b.p, _q, _s.copy(b.sz).multiplyScalar(k)); M.setMatrixAt(n, _m); M.setColorAt(n, _c.setHex(b.c)); n++; }
     M.count = n; M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true;
@@ -315,6 +333,8 @@ export const BLASTS = {
   // there, so no new shaders), at the brightest blast going, white-yellow at the flash and orange as it burns, flickering;
   // given back when they're all out
   lampTick(X, I) {
+    const Z = this.mz, zk = Z ? (this.clock - Z.t) / 0.07 : 1;      // (a gun going off lights what's round it for two or three frames: the same lamp, when nothing's blowing up)
+    if ((!X || I < 0.02) && zk >= 0 && zk < 1) { const R = this.g.room; if (!this.lamp) this.lamp = R && R.lendLight ? R.lendLight() : null; if (this.lamp) { const L = this.lamp; L.position.copy(Z.at); L.distance = 7; L.intensity = Z.i * (1 - zk * zk); L.color.setRGB(1, 0.74, 0.42); } return; }
     const R = this.g.room; if (!X || I < 0.02) { if (this.lamp) { if (R && R.returnLight) R.returnLight(this.lamp); this.lamp = null; } return; }
     if (!this.lamp) { this.lamp = R && R.lendLight ? R.lendLight() : null; if (!this.lamp) return; }
     const L = this.lamp, hot = Math.min(1, this.glowAt(X.K, X.t) * 1.4); L.position.copy(X.lp); L.distance = X.K.r * 1.8;
