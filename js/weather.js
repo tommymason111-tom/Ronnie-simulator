@@ -22,8 +22,10 @@ import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
 import { late, breath } from './breath.js';
 import { drawInTurns, readBack } from './drawturns.js';
+import { kindsOf, buildOne, unclip } from './shaderwarm.js';
+import { DRY } from './drysky.js';
 import { UL, PARS, SAMPLERS, patchLight, castersOf, drawSun, drawPeople, makeAO, makeAir } from './sunlight.js';
-import { SKIES, SKY as NEXT_SKY, rollSky, skyOf } from './skyroll.js';
+import { SKIES, SKY as NEXT_SKY, rollSky, skyOf, isWet } from './skyroll.js';
 
 // ---------------------------------------------------------------- the kinds of weather
 // cloud cover, how dark it gets, rain, snow, hail, wind, fog, lightning, heat (all 0..1); fine: drizzle-sized drops
@@ -145,6 +147,7 @@ if (wxA.x > 0.5) {
   float wxqWet = wxOut.w * wxqSky;
   if (wxqWet > 0.002) {
     gl_FragColor.rgb *= 1.0 - wxqWet * (0.1 + 0.2 * wxqUp);              // wet things are darker
+#ifndef WX_DRY
     if (wxqUp > 0.8) {                                                  // puddles on the flat
       float n = wxNoise(vWxPos.xz * 0.42) * 0.62 + wxNoise(vWxPos.xz * 1.9 + 3.1) * 0.38;
       float pud = smoothstep(0.9 - wxqWet * 0.38, 0.95 - wxqWet * 0.38, n) * smoothstep(0.8, 0.95, wxqUp) * step(vWxPos.y, wxqTop + 0.12);      // (only on top of whatever's there)
@@ -171,11 +174,14 @@ if (wxA.x > 0.5) {
       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.3 + refl * fp, pud * (0.6 + 0.4 * wxqWet));
       gl_FragColor.rgb += refl * fr * (1.0 - pud) * wxqWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
     }
+#endif
   }
+#ifndef WX_DRY
   float wxqSnow = wxIn.w * wxqSky * smoothstep(0.3, 0.75, wxN.y);
   if (wxqSnow > 0.002) { float n2 = wxNoise(vWxPos.xz * 3.0) * 0.5 + wxNoise(vWxPos.xz * 0.7) * 0.5;
     wxqSnow *= smoothstep(0.15, 0.45, n2 + wxIn.w * 0.55 - 0.3);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.95, 1.0) * wxqK, wxqSnow); }
+#endif
   gl_FragColor.rgb += wxA.w * wxqOut * vec3(0.5, 0.56, 0.72) * (0.3 + 0.7 * wxqUp);     // lightning
   wxFogK = mix(1.0, wxqOut, wxA.y);
 }
@@ -193,6 +199,11 @@ if (wxA.x > 0.5) {
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) { if (!L[k]) continue; for (const X of [U, UL]) for (const n in X) L[k].uniforms[n] = { value: X[n] }; for (const n in SAMPLERS) L[k].uniforms[n] = { value: SAMPLERS[n] }; L[k].uniforms.wxMask = { value: NEUTRAL }; }
 })();
+// (WX_DRY: a dry game's surfaces have no puddles in them, js/drysky.js)
+const wasDry = (r, m) => { const P = r.properties.get(m).programs; if (P) for (const q of P.values()) if (q.cacheKey.includes('WX_DRY')) return true; return false; };
+// (what only people need, the light in their skin and the rim of it round them, is left out of everything that isn't skin on bones: three.js writes each pair's first half, which says, just before its second)
+const THIN = new WeakSet(), thin = (gl) => { if (!gl || THIN.has(gl)) return; THIN.add(gl); const put = gl.shaderSource.bind(gl); let bones = false;
+  gl.shaderSource = (x, t) => { if (gl.getShaderParameter(x, gl.SHADER_TYPE) === gl.VERTEX_SHADER) bones = t.includes('#define USE_SKINNING'); else if (!bones) t = t.replace('#define WX_SUN\n', '#define WX_SUN\n#define WX_THING\n'); put(x, t); }; };
 // (one to a game: the last one's 1MB on the chip goes as the next is put up. three.js copies it for every material it's in, and none of
 // those copies was ever let go of, so it's handed the very same one instead)
 let MASK = null, SHADED = null;
@@ -510,7 +521,10 @@ function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wx
       transformed.xz += uWxWind.xz * k * (0.55 + 0.45 * sin(ph)) + vec2(sin(ph * 2.3 + wb.y * 3.0), cos(ph * 1.9 + wb.x)) * k * 0.25; }`); if (!inst && !/^#define WX_LEAF/.test(sh.fragmentShader)) sh.fragmentShader = '#define WX_LEAF\n' + sh.fragmentShader; };
   m.customProgramCacheKey = () => 'wxsway' + (inst ? 'i' : '') + amt; m.needsUpdate = true; }
 
+// (as a map starts to be made: a pitch's own surfaces have everything in them from the first)
+export const dryFor = (place) => { if (REAL.has(place)) DRY.WX_DRY = ''; else delete DRY.WX_DRY; };
 export async function setupWeather({ renderer, scene, room, camera, place }) {
+  thin(renderer.getContext());
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
   // (S.sky: its name; S.tod: the time of day it stays at, 0 midnight, 0.5 midday. ?tod=0.9 in the address holds another, for tests)
   const S = { sky: 'sunny', type: 'clear', tod: SKIES.sunny.tod, t: 0 }; let onSky = null, seed0 = 0;
@@ -524,6 +538,17 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   setMask(map.tex); const real = REAL.has(place), ao = real ? await makeAO(map) : null, casters = real ? castersOf(scene) : null; if (ao) setAO(ao);
   let bodies = () => []; if (real) import('./quality.js').then(q => { bodies = q.bodies; });
   const lampsIn = []; for (const [, list] of (room.kitLights && room.kitLights.lamps) || []) for (const l of list) if (l[1] > 1.7 && l[1] < 7) lampsIn.push(l); for (const h of (room.kitLights && room.kitLights.halos && room.kitLights.halos.list) || []) if (h[3] >= 0.5 && h[1] > 1.7 && h[1] < 7) lampsIn.push(h);
+  // PUDDLES IN THE SURFACES, OR NOT (WX_DRY, above). Once this place has had them it keeps them, so nothing's built again for the next dry game in it. Pitches with a sky of their own have them always
+  let hadWet = !real, asked = new Set(), lookT = 0, waiting = [], later = null; const isIn = () => DRY.WX_DRY === undefined, rains = () => { const T = WEATHERS[S.type]; return T.rain > 0 || T.snow > 0 || T.hail > 0; };
+  // (every kind of thing here with a surface that was built dry, whatever it's been used on since)
+  const without = () => kindsOf(scene).filter(([k, o]) => !asked.has(k) && [].concat(o.material).some(m => m && wasDry(renderer, m)));
+  const again = ([k, o], cam) => { asked.add(k); for (const m of [].concat(o.material)) if (m && !asked.has(m.id)) { asked.add(m.id); m.needsUpdate = true; } if (!cam) return; buildOne(renderer, scene, cam, o);
+    const m = [].concat(o.material)[0], P = m && m.isMeshStandardMaterial && !o.isInstancedMesh && renderer.properties.get(m).programs; if (P && P.size > 2) { const many = new THREE.InstancedMesh(o.geometry, o.material, 1); buildOne(renderer, scene, cam, many); many.dispose(); } };      // (built there and then: it might be behind you)
+  function puddlesAtStart() { asked = new Set(); waiting = []; later = null; if (!hadWet && !rains()) { DRY.WX_DRY = ''; return; } hadWet = true; delete DRY.WX_DRY; without().forEach((x) => again(x)); lookT = 2; }      // (as it loads: with everything else that's built then)
+  function puddlesIn() { if (isIn()) return; hadWet = true; delete DRY.WX_DRY; lookT = 0; }
+  // (one new one a picture: most go with one that's been built already, so those go along with it)
+  const puddleTurn = (cam) => { if (!isIn() || !real || !cam) return; if (!waiting.length) { if (S.t >= lookT) { waiting = without(); lookT = S.t + 2; } return; }
+    unclip(renderer); const n = renderer.info.programs.length, t = performance.now(); while (waiting.length && renderer.info.programs.length === n && performance.now() - t < 5) again(waiting.shift(), cam); };
   const lightDir = new THREE.Vector3(0, 1, 0), drawn = { dir: new THREE.Vector3(), key: '', ready: Promise.resolve() };
   Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
   if (!scene.fog) scene.fog = new THREE.Fog(0x9db7ff, 1e4, 2e4);      // (every place has a fog from the start, so no shader changes when it's needed)
@@ -766,21 +791,25 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     if (cam) { cam.getWorldPosition(tmpV); const ins = map.inside(tmpV.x, tmpV.y, tmpV.z); acc.inside += (ins - acc.inside) * Math.min(1, dt * 4); }
     try { weatherSound({ rain: clamp01(P.rain), heavy: clamp01((P.rain - 0.5) * 2), indoor: outdoor ? acc.inside : 1 }); } catch (e) {}
 
+    puddleTurn(cam);
+
     // ---- in a room: the host tells everyone
     if (net && net.connected && net.host && net.players.size && (S.t - lastSend > 5 || sentKey !== S.sky)) send();
   }
 
   // ---------------------------------------------------------------- this game's sky
   // straight there: nothing eases in, as it's all there from the first picture
-  function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 ? 0.9 : 0; acc.snowLie = 0; update(0); shade(); if (onSky) onSky(S.sky); }
+  function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 ? 0.9 : 0; acc.snowLie = 0; if (rains()) puddlesIn(); update(0); shade(); if (onSky) onSky(S.sky); }
   function setSky(name) { wear(skyOf(name)); snap(); }
   // a new one for a new game (main.js newGame: never called for a guest)
-  function roll() { setSky(rollSky()); send(); }
+  function roll() { const n = later || rollSky(Math.random, isIn() ? null : (x) => !isWet(x)); later = null; setSky(n); send(); }
+  // the next game's is picked as this one ends, or as its ready card goes up: if it's a wet one, its puddles are built behind that, here and on everybody else's (send). A game started again with neither stays dry if it was
+  function ahead() { if (later || (net && net.connected && !net.host)) return; later = rollSky(); if (isWet(later)) { puddlesIn(); send(); } }
 
   // ---------------------------------------------------------------- multiplayer: the host's sky is everyone's
   let net = null;
-  function send(to) { if (!net || !net.connected || !net.host) return; lastSend = S.t; sentKey = S.sky; const m = { t: 'wx', s: S.sky, w: S.type, a: 0, tm: S.tod, c: 'fixed', ds: 1200 }; if (to) m.to = to; net.send(m); }      // (w, tm...: for somebody still on a version from before the skies)
-  function onWx(m) { if (!m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return; const n = skyOf(m.s); if (n !== S.sky) setSky(n); }
+  function send(to) { if (!net || !net.connected || !net.host) return; lastSend = S.t; sentKey = S.sky; const m = { t: 'wx', s: S.sky, w: S.type, a: 0, tm: S.tod, c: 'fixed', ds: 1200 }; if (later && isWet(later)) m.nx = 1; if (to) m.to = to; net.send(m); }      // (w, tm...: for somebody still on a version from before the skies)
+  function onWx(m) { if (!m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return; if (m.nx === 1) puddlesIn(); const n = skyOf(m.s); if (n !== S.sky) setSky(n); }
   function attachNet(n) {
     net = n; if (!n) return;
     const prev = n.on.wx; n.on.wx = (m, p) => { prev && prev(m, p); try { onWx(m); } catch (e) {} };
@@ -795,11 +824,11 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; window.__weather = api;
     Object.assign(acc, { fall: 0, flash: 0, flashT: -1, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(seed0, seed0 * 0.7); seed0 = (seed0 + 3.1) % 20;
     setMask(map.tex); if (ao) setAO(ao); drawn.key = ''; Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
-    setSky(NEXT_SKY.take() || (guest ? 'sunny' : rollSky()));
+    wear(skyOf(NEXT_SKY.take() || (guest ? 'sunny' : rollSky()))); puddlesAtStart(); snap();
   }
 
   const api = { begin, end() { net = null; onSky = null; },      // (the game that was here is over, the place kept: nothing of it held)
-    WEATHERS, SKIES, update, attachNet, setSky, roll, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
+    WEATHERS, SKIES, update, attachNet, setSky, roll, ahead, puddlesIn, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
     set(w, t) { if (WEATHERS[w]) S.type = w; if (typeof t === 'number') S.tod = ((t % 1) + 1) % 1; snap(); },      // (tests: any weather at any time)
     onSky(f) { onSky = f; }, get shaded() { return drawn.ready; }, get skyName() { return S.sky; }, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
   return api;

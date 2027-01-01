@@ -96,11 +96,14 @@ function oneOfEach(scene, all, only = null, one = new Map()) {
     if (!one.has(k)) one.set(k, o); });
   return one;
 }
+// (the same for js/weather.js, which puts the puddles in everything between one game and the next: every kind of thing there is, each with its key; and one of them built, by itself)
+export const kindsOf = (scene) => [...oneOfEach(scene, true)];
+export function buildOne(renderer, scene, camera, o) { const kids = o.children; o.children = NO_KIDS; try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader, one', e); } finally { o.children = kids; } }
 // renderer.compile takes the number of clipping planes from whatever was drawn last: after something cut by two of them (the
 // photos on the walls, portraits.js), every program was built for two, never used, and built again in the first real frame. A plain dot drawn
 // (into a picture of its own) puts it back to none
 let dot = null;
-function unclip(renderer) {
+export function unclip(renderer) {
   if (renderer.xr.isPresenting) return;
   if (!dot) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), new THREE.MeshBasicMaterial()); m.frustumCulled = false; m.material.userData.keep = m.geometry.userData.keep = true; const scene = new THREE.Scene(); scene.add(m); dot = { scene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1), rt: new THREE.WebGLRenderTarget(1, 1) }; dot.rt.texture.userData.keep = true; }
   const rt = renderer.getRenderTarget(), up = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, cut = renderer.localClippingEnabled; renderer.localClippingEnabled = true; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;

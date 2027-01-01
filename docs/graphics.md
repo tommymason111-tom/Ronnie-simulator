@@ -112,5 +112,10 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **Light inside a building:** `roomLight` in `js/levels/indoorlight.js`. Give it the walls with their holes, the lamps and `indoors`; `wear(material, shine)` puts daylight from each window, lamplight and dark corners on it. No lights, no draws. `garden.js` is the example.
 - `tools/graphics/stage.mjs` (a camera left running: pictures in a second each) and `tools/graphics/pairs.py` (before and after side by side) work for any place.
 
+**WHAT'S LEFT OUT OF A SURFACE (1 January, 2.31.544).** Every lit surface has the shared light in it, and a phone builds about a hundred of them while a map loads, so what a game can't show isn't in it (`tests/puddles.test.mjs`, the picture's the same to the dot):
+- `WX_DRY` (`js/drysky.js`): no puddles, ripples or snow in a game under a dry sky. It's behind every material's own `defines`; any file that makes a material as it's read imports `drysky.js` first. The next game's sky is picked as the score or the ready card goes up (`weather.ahead()`), and a wet one's puddles are built behind that, one a picture, on everybody's screen. A game started again with neither stays dry if it was. Pitches with a sky of their own always have them.
+- `WX_THING` (`js/weather.js` `thin`): what only people need (light in the skin, the rim round them) is only in what's on bones.
+- Look things up in a loop, not written out: nine lookups written out nine times were 12% of every surface.
+
 **4. NAMES IN SHADERS (1 January).** Everything the shared light adds to a material's shader now starts `wx`, `vWx` or `WX_` (its working values `wxq`: `wxqReal`, `wxqOut`, `wxqSun`, `wxqSunC`, `wxqAO`, `wxqLamp`, which were `wReal`, `wOut` and so on). **Never start one of your own like that**, and use the new names if you read ours. `node run.mjs clash` (`tests/clash.test.mjs`, `KINDS=names,guns,shop,restaurant,garden,salad,fives,trolley`) builds every shader of every kind of place with the light on and says which don't build, and why: run it after touching any shader.
 

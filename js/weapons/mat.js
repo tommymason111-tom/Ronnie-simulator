@@ -9,6 +9,7 @@
 // map, a roughness tweak and a cavity/albedo tweak. Worn edges (only where the modeller bevelled them) show a little bare
 // metal or a scuff: light, believable wear. Reflections are the level's own environment (quality.js), at full strength.
 import * as THREE from 'three';
+import '../drysky.js';
 
 // the micro-surfaces (a detail layer each; the number is packed into the vertex, three bits)
 export const T = { SMOOTH: 0, STIPPLE: 1, BRUSH: 2, BLAST: 3, WOOD: 4, KNURL: 5, FABRIC: 6, GLOW: 7 };

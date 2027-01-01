@@ -4,6 +4,7 @@
 // head and shoulders, a body that fills out as he eats, arms reaching to where his hands are, legs that walk when he
 // moves, and a name tag. The host is whoever started the room; joiners are sent to the same place and game.
 import * as THREE from 'three';
+import './drysky.js';
 import { heightOf } from './config.js';
 import { pcolAssign, pcolRecv } from './pcolors.js';      // (each player's own colour: the host hands them out)
 import { Meter, heard, tick as sigTick } from './signal.js';      // (signal bars by people's names)

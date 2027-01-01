@@ -44,6 +44,7 @@
 //
 // Everything here is safe in the emote's warm-up (emotes.js harvest: em.warm): it builds, it doesn't touch the body.
 import * as THREE from 'three';
+import '../drysky.js';
 import { holdItem, releaseItem, defineGrip as gripsDefine } from '../grips.js';
 import { shellGeo } from '../quality.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

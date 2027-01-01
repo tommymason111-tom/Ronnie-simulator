@@ -93,7 +93,7 @@ import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
 import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box on a phone or a computer: SWEEP, BARBECUE, DATE NIGHT, RUN THE PUB)
 import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
-import { setupWeather } from './weather.js';
+import { setupWeather, dryFor } from './weather.js';
 import { setYou, resetYou, youName, toYou } from './youname.js';
 import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body's picture, loaded early)      // (the lines about you: your character's name, not Ron's)      // (weather and the time of day; importing it also readies every shader for it)
 
@@ -1067,7 +1067,7 @@ function tlState() {
     return { kind: 'pub', t, total, night: (nm.split(' · ')[1] || 'FRIDAY NIGHT'), money: G.moneyShown ?? rp.money, rating: rp.rating || 0, served: rp.served || 0, waiting: window.__rpWaiting ?? (rp.punters ? rp.punters.filter(c => c.rp && c.rp.phase === 'waiting').length : 0), tab: rp.tab || [] }; }
   return null; }
 function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !window.__devMode && window.RSLocks.blocks(id, room.placeId, !!net.connected)) { showBanner('LOCKED', 'that game is locked for now'); return; }      // (MODE LOCKS: menu.js)
-  if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
+  if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); weather.ahead(); window.__rc.begin(id); return; } startForAll(id); }
 // (told the moment it changes, not once its opening's over: a page loaded again in those seconds came back into the game before it, Free Roam mostly)
 function noteGame(m) { if (!m || m === G.notedMode) return; G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} }
 function startForAll(id) { if (!warm) weather.roll(); warm = null;      // (a new game, a new sky; not from the warm-up into its own game. Whoever's hosting, and the rest are told: weather.js)
@@ -1576,6 +1576,7 @@ const pauseEl = document.getElementById('pause');
 // and the only way on is MAIN MENU (or, in multiplayer, back to the room's lobby with the same people)
 function gameOver(lines) {
   if (G.over) return;
+  weather.ahead();      // (the next game's sky: weather.js)
   if (paused && !renderer.xr.isPresenting) setPaused(false);      // (a menu left open as the game ends (multiplayer carries on while you're in it): it closes, so the receipt and its buttons aren't under it)
   G.over = true; gameDone(director); player.menuLock = true; player.noTurn = true; player.flatMove = { x: 0, z: 0 };
   document.body.classList.add('gameover'); touch.show(false); if (player.wrist) player.wrist.visible = false;
@@ -3218,7 +3219,7 @@ const since = off ? NONE : markGame(), from = new THREE.Object3D().id, rts0 = ne
 // THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
 // down to the food
 // (saved ready made: its shapes come from its file, everything else about it is made as ever, readymade.js; or all of it's made, in a scene of its own)
-performance.mark('place: begun'); let room = null; if (race) scene.userData.race = true;      // (RACE A MATE lights Lidl itself: js/levels/roomlight.js keeps out of it)
+performance.mark('place: begun'); dryFor(BUILD[place] ? place : 'bedroom'); let room = null; if (race) scene.userData.race = true;      // (RACE A MATE lights Lidl itself: js/levels/roomlight.js keeps out of it)
  if (race && place === 'shop') await import('./levels/packaging.js').then(m => m.atlasAhead(late, breath)).catch(e => console.warn('trolley', e));
  if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
 if (!room) room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();

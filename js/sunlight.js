@@ -29,14 +29,19 @@ export const PARS = `
 uniform vec4 wxL, wxFill, wxFd, wxSkyL, wxGnd, wxS0, wxS1, wxS2, wxD0, wxD1, wxD2, wxT, wxP;
 uniform highp sampler2DShadow wxSun, wxDyn;
 uniform sampler2D wxAO;
+#ifdef WX_THING
+#define vWxSk 0.0
+#else
 varying float vWxSk;
+#endif
 // how much of the sun gets to a place: still things, then people
 float wxShade(vec3 p, vec3 g) {
   vec4 q = vec4(p + g * wxL.y, 1.0); vec3 s = vec3(dot(wxS0, q), dot(wxS1, q), dot(wxS2, q)); float v = 1.0;
   if (all(greaterThan(s, vec3(0.002))) && all(lessThan(s, vec3(0.998)))) { float r = wxL.z;
     // (the middle and the four corners first: all in the sun or all out of it, which is nearly everywhere, and that's the answer. Only an edge needs the rest)
-    float m = texture(wxSun, s), c = texture(wxSun, vec3(s.xy + vec2(-r, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(-r, r), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, r), s.z));
-    if (m + c < 0.004) v = 0.0; else if (m + c < 4.996) v = m * 0.25 + c * 0.0625 + 0.125 * (texture(wxSun, vec3(s.xy + vec2(-r, 0.0), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, 0.0), s.z)) + texture(wxSun, vec3(s.xy + vec2(0.0, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(0.0, r), s.z))); }
+    // (in turns, not written out nine times: every surface in the game has this in it, and a phone has to build each one while it loads)
+    float m = texture(wxSun, s), c = 0.0; for (int i = 0; i < 4; i++) c += texture(wxSun, vec3(s.xy + vec2((i & 1) == 0 ? -r : r, i < 2 ? -r : r), s.z));
+    if (m + c < 0.004) v = 0.0; else if (m + c < 4.996) { float n = 0.0; for (int i = 0; i < 4; i++) { float o = (i & 1) == 0 ? -r : r; n += texture(wxSun, vec3(s.xy + (i < 2 ? vec2(o, 0.0) : vec2(0.0, o)), s.z)); } v = m * 0.25 + c * 0.0625 + 0.125 * n; } }
   if (wxP.x > 0.01 && vWxSk < 0.5 && v > 0.01) { s = vec3(dot(wxD0, q), dot(wxD1, q), dot(wxD2, q));
     vec2 e = abs(s.xy - 0.5); float in1 = 1.0 - smoothstep(0.42, 0.49, max(e.x, e.y));
     if (in1 > 0.0 && s.z < 1.0) { float d = 0.0; const float r = ${(1.3 / DYN).toFixed(6)};
@@ -49,9 +54,10 @@ float wxUnder(vec3 p) {
   if (wxP.y < 0.01 || vWxSk > 0.5) return 1.0;
   vec2 s = (p.xz - wxT.xy) * wxT.z + 0.5, e = abs(s - 0.5); float in1 = 1.0 - smoothstep(0.4, 0.48, max(e.x, e.y)); if (in1 <= 0.0) return 1.0;
   float d = 0.0, z = clamp((7.0 - p.y) / 9.0 - 0.006, 0.0, 1.0); const float r = ${(2.6 / DYN).toFixed(6)};
-  #define WX_U(a, b) texture(wxDyn, vec3(0.5 + (s.x + a * r) * 0.5, s.y + b * r, z))
-  d = WX_U(0.0, 0.0) + WX_U(-1.0, -1.0) + WX_U(1.0, -1.0) + WX_U(-1.0, 1.0) + WX_U(1.0, 1.0);
-  if (d > 4.996) return 1.0; d = (d + WX_U(0.0, -1.0) + WX_U(0.0, 1.0) + WX_U(-1.0, 0.0) + WX_U(1.0, 0.0)) / 9.0;
+  for (int i = 0; i < 9; i++) { if (i == 5 && d > 4.996) return 1.0;      // (the middle and the corners first, as above)
+    vec2 o = i == 0 ? vec2(0.0) : i < 5 ? vec2((i & 1) == 0 ? 1.0 : -1.0, i < 3 ? -1.0 : 1.0) : i < 7 ? vec2(0.0, i == 5 ? -1.0 : 1.0) : vec2(i == 7 ? -1.0 : 1.0, 0.0);
+    d += texture(wxDyn, vec3(0.5 + (s.x + o.x * r) * 0.5, s.y + o.y * r, z)); }
+  d /= 9.0;
   return mix(1.0, d, in1 * wxP.y);
 }
 `;
