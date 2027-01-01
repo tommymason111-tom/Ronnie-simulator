@@ -93,7 +93,7 @@ import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
 import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box on a phone or a computer: SWEEP, BARBECUE, DATE NIGHT, RUN THE PUB)
 import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
-import { setupWeather, dryFor } from './weather.js';
+import { setupWeather, dryFor, lightGone } from './weather.js';
 import { setYou, resetYou, youName, toYou } from './youname.js';
 import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body's picture, loaded early)      // (the lines about you: your character's name, not Ron's)      // (weather and the time of day; importing it also readies every shader for it)
 
@@ -247,7 +247,7 @@ async function foodPictures(stop) {
 }
 const foodFor = (room) => [...(room.startFood || []), ...(room.big ? JUNK_TYPES : [])];
 function letPlaceGo(W, more, rts, only = false) {
-  const { scene } = W; warmGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { place: W.top && ((kind, x) => x.id >= W.since[kind] && x.id < W.top[kind]), only });
+  const { scene } = W; warmGone(scene); lightGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { place: W.top && ((kind, x) => x.id >= W.since[kind] && x.id < W.top[kind]), only });
   takeApart([scene]); scene.background = null; scene.environment = null; renderer.renderLists.dispose();
 }
 function takeApart(roots) { const all = []; for (const r of roots) if (r && r.traverse) r.traverse(x => all.push(x)); for (const x of all) x.removeFromParent(); }
@@ -3212,7 +3212,7 @@ const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, resta
 const readyFor = ({ place }) => !!BUILD[place] && NEW_ITEMS;      // (a place's shapes are the same at every quality; they were saved with the new objects in)
 // (off: put up from the menus (upAhead): is it still wanted? From its file or not at all, and what it's let go of by is what's in it: the lobby goes on making things of its own meanwhile)
 async function makePlace(place, off = null, race = false) {
-const go = (scene) => { if (off && off()) { warmGone(scene); freeGame([scene], [], renderer, { place: () => false, only: true }); takeApart([scene]); throw new Error(UNWANTED); } }, NONE = { geo: 0, mat: 0, tex: 0 };
+const go = (scene) => { if (off && off()) { warmGone(scene); lightGone(scene); freeGame([scene], [], renderer, { place: () => false, only: true }); takeApart([scene]); throw new Error(UNWANTED); } }, NONE = { geo: 0, mat: 0, tex: 0 };
 const t0 = performance.now(), scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db7ff);
 drawLater(true); if (quality.PHONE) openKept(); if (!off) try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
