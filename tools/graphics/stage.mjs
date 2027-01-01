@@ -11,7 +11,7 @@ const { launch, newPage, startGame } = await import(ROOT + '/tests/lib/game.mjs'
 const [port = 7711, place = 'garden', mode = 'roam'] = process.argv.slice(2), GLC = fs.readFileSync(ROOT + '/tests/lib/glcount.js', 'utf8');
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 // [x, y, z, looking at x, y, z]
-export const SPOTS = { garden: { backdoor: [0.6, 1.62, 0.3, -1.2, 0.75, -8], lawn: [-3.2, 1.62, -12.2, 1.2, 1.1, 2], cabin: [3.6, 1.62, -7.6, -1.6, 1.3, -16], kitchen: [-0.2, 1.62, 6.6, 1.9, 1.0, 2] } };
+export const SPOTS = { garden: { backdoor: [0.6, 1.62, 0.3, -1.2, 0.75, -8], lawn: [1.2, 1.62, -9.4, -1.8, 1.0, 2], cabin: [3.6, 1.62, -7.6, -1.6, 1.3, -16], kitchen: [-0.2, 1.62, 6.6, 1.9, 1.0, 2] } };
 const SKY = { sunny: ['clear', 0.42], golden: ['clear', 0.715], sunset: ['cloudy', 0.757], night: ['clear', 0.9], overcast: ['overcast', 0.5], rain: ['rain', 0.56], wetnight: ['rain', 0.88], storm: ['storm', 0.6], fog: ['fog', 0.3] };
 const b = await launch(); let p = null;
 async function load(extra = '', o = {}) { if (p) await p.context().close(); p = await newPage(b, { width: 390, height: 844, mobile: true, dsf: 1 }); await p.addInitScript((ua) => { Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ua }); }, UA); await p.addInitScript({ content: GLC });
@@ -24,7 +24,7 @@ http.createServer(async (rq, rs) => { const u = new URL(rq.url, 'http://x'), q =
   try {
     if (u.pathname === '/load') { const t = Date.now(), e = await load(q.extra ? '&' + q.extra : '', q); return say({ s: (Date.now() - t) / 1000, errors: e }); }
     if (!p) await load();
-    if (u.pathname === '/js') return say(await p.evaluate(`(async () => { ${/\breturn\b/.test(body) ? body : 'return (' + body + ')'} })()`) ?? 'ok');
+    if (u.pathname === "/js") return say(await p.evaluate(`(async () => { ${/\breturn\b/.test(body) ? body : 'return (' + body + ')'} })()`) ?? 'ok');
     const at = q.at ? (q.at.includes(',') ? q.at.split(',').map(Number) : SPOTS[q.place || place][q.at]) : null; await set({ s: at, sky: SKY[q.sky] || null, name: q.sky || '', w: +q.w || 0, h: +q.h || 0, dsf: +q.dsf || 0, fov: +q.fov || 0 });
     if (u.pathname === '/shot') { const d = await p.evaluate(([ql, alone]) => { const S = window.STAGE, r = RS.renderer, hid = new Set(); if (alone) RS.scene.traverse(o => { if (!o.isSkinnedMesh) return; let t = o; while (t.parent && t.parent !== RS.scene && !t.parent.isCamera) t = t.parent; if (t.visible) hid.add(t); }), RS.scene.traverse(o => { if (o.isSprite && o.renderOrder === 12 && o.visible) hid.add(o); }); for (const o of hid) o.visible = false; r.setRenderTarget(null); r.render(RS.scene, S.C); for (const o of hid) o.visible = true; return r.domElement.toDataURL('image/jpeg', ql); }, [+q.q || 0.9, q.people === '0']); fs.mkdirSync(path.dirname(q.f), { recursive: true }); fs.writeFileSync(q.f, Buffer.from(d.split(',')[1], 'base64')); return say('shot ' + q.f + (p.errors.length ? ' ERRORS ' + p.errors.slice(-3).join(' | ') : '')); }
     if (u.pathname === '/count') return say(await p.evaluate(() => { const G = window.__glc; G.start(); RS.renderer.render(RS.scene, window.STAGE.C); const o = G.stop(); return o; }));

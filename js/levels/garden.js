@@ -62,7 +62,10 @@ export async function buildGarden(scene) {
   // ---------------- walls with holes (doors, windows) ----------------
   // a wall along x (at z) or along z (at x); holes: [a, b, y0, y1] along its length.
   // tex = brick/cladding outside; inside = a painted inner skin on side `inSign`
+  const boxOf3 = (m) => { m.updateMatrixWorld(); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); return new THREE.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); };
+  const WALLS = [];      // (every wall, for the light in the rooms: roomlight.js)
   function wallRun(axis, c, a0, a1, h, holes = [], { tex = null, color = PAINT, inColor = null, inTex = null, inSign = 0, t = 0.2 } = {}) {
+    WALLS.push({ axis, c, a0, a1, holes });
     const n0 = k.parts.length;      // (walls keep square edges: their pieces butt up. Marked at the end, for ease())
     const seg = (s0, s1, y0, y1) => {
       if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return;
@@ -214,7 +217,7 @@ export async function buildGarden(scene) {
       limb(fork, mid, 0.17, 0.11); limb(mid, tip, 0.11, 0.05); tips.push(tip, mid);
       for (let j = 0; j < 3; j++) { const tw = V(tip.x + (rnd() - 0.3) * 0.9, tip.y + 0.2 + rnd() * 0.5, tip.z + (rnd() - 0.5) * 0.9); limb(tip, tw, 0.05, 0.02); tips.push(tw); }
     }
-    willow(PL, C, tips, (x, z) => x > -4.6 && z > F(-16.2) && z < F(-11) ? 2.75 : 2.1);
+    willow(PL, C, tips, (x, z) => x > -4.6 && z > F(-16.2) && z < F(-11) ? 3.4 : 2.1);
   }
   // ======================================================== THE HOUSE (x -6.5..4.5, z 2..12)
   let room_photos;
@@ -1117,7 +1120,11 @@ export async function buildGarden(scene) {
     startFood: ['can', 'burger', 'hotdog', 'can', 'chicken', 'sausageroll', 'can', 'burger', 'crisps', 'cookie', 'pizza', 'can'],
     spotCount: 30,
   });
-  const look = await gardenLook(scene, { plants: PL, skins: [[CLAD, 'logs'], [BRICK, 'brick']], lawn: { x0: B.x0, z0: F(B.z0), x1: B.x1, z1: 0.7, at: lawn.at, grows, worn: WORN, tall: stood } });      // (what the lawn, the plants and the light on them look like)
+  const IN = [[-6.5, 2, 4.5, 12], [2.1, F(-5.95), 6.5, -0.3], [4.25, F(-8.25), 6.4, F(-5.95)], [-4.5, F(-16.2), 5.0, F(-11)]];
+  room.indoors = (x, z) => IN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+  const inWalls = WALLS.map(w => w.axis === 'x' ? { ...w, c: F(w.c) } : { ...w, a0: F(w.a0), a1: F(w.a1), holes: w.holes.map(h => [F(h[0]), F(h[1]), h[2], h[3]]) });
+  const inLamps = [...((room.kitLights && room.kitLights.lamps) || [])].flatMap(([, l]) => l).filter(l => l[1] > 1.6 && l[1] < 2.7 && room.indoors(l[0], l[2])).map(l => [l[0], l[1], l[2]]);
+  const look = await gardenLook(scene, { inside: (m) => { const b = boxOf3(m); return b.min.z < 12.3 && b.max.z > F(B.z0) && b.min.x < 6.6 && b.max.x > -6.6; }, rooms: { x0: B.x0 - 0.2, x1: B.x1 + 0.2, z0: F(-16.4), z1: 12.2, walls: inWalls, indoors: room.indoors, lamps: inLamps, shut: (h, w) => w.c === 12 && h[2] === 0, things: k.colliders.map(c => ({ x0: c.min.x, x1: c.max.x, z0: c.min.z, z1: c.max.z, y0: c.min.y, y1: c.max.y })).filter(b => b.y1 < 2 && b.x1 - b.x0 < 4 && b.z1 - b.z0 < 4) }, plants: PL, skins: [[CLAD, 'logs'], [BRICK, 'brick']], lawn: { x0: B.x0, z0: F(B.z0), x1: B.x1, z1: 0.7, at: lawn.at, grows, worn: WORN, tall: stood } });      // (what the lawn, the plants and the light on them look like)
   // a lovely summer's day: warm low-ish sun with real soft shadows, a light haze in the distance
   room.shadows = true;
   const stoneAt = (x, z) => STONES.some(([sx, sz, r]) => (x - sx) ** 2 + (z - Gs(sz)) ** 2 < r * r * 0.8) ? STONE_TOP : null;      // (on a stepping stone: its top)
@@ -1134,8 +1141,6 @@ export async function buildGarden(scene) {
     sp.position.copy(SUN_DIR).multiplyScalar(28); sp.scale.setScalar(9); sp.renderOrder = -97; sp.frustumCulled = false; skyRig.add(sp);
     room.skyRefs = { sky, sunSprite: sp, clouds };      // (weather.js: the sun moves round the sky, the clouds go grey) 
     // (weather.js: indoors = the house, the garage and the outside loo, the shed, the cabin)
-    const IN = [[-6.5, 2, 4.5, 12], [2.1, F(-5.95), 6.5, -0.3], [4.25, F(-8.25), 6.4, F(-5.95)], [-4.5, F(-16.2), 5.0, F(-11)]];
-    room.indoors = (x, z) => IN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
     // (ambience.js: which area's recordings you hear where: the house, the garage (and the loo, the shed), the cabin, the
     // front and the street (past the front of the house, or the front half of its sides), the back garden)
     room.ambZone = (x, z) => { const i = IN.findIndex(([a, b, c, d]) => x > a && x < c && z > b && z < d); return i === 0 ? 'house' : i === 1 || i === 2 ? 'garage' : i === 3 ? 'cabin' : z > (x > -6.5 && x < 4.5 ? 12 : 7) ? 'lewisfront' : 'garden'; }; }

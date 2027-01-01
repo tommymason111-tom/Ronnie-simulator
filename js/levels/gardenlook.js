@@ -3,6 +3,8 @@
 // lamps, the rain and the night (weather.js, quality.js) fall on it as they do on everything else. The pictures: assets/garden/look (tools/graphics/garden_look.py)
 import * as THREE from 'three';
 import { late, breath } from '../breath.js';
+import { roomLight, ROOM_PARS, ROOM_MAIN } from './roomlight.js';
+import { vcLambert } from '../geo.js';
 const { sin, cos, PI, hypot, min, max, floor, abs, sqrt, atan2 } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const LAYER = { lawn: 0, soil: 1, fence: 2, loglap: 3, brick: 4, tiles: 5, bark: 6, concrete: 7 };
 // where each plant is in leaves.webp (2048 x 1024; garden_look.py CELLS): left, top, wide, high
@@ -34,7 +36,7 @@ float gH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); 
 vec2 gUV(vec2 w) { return (w - uBox.xy) * uBox.zw; }`;
 // (what colour the lawn is at a spot: big soft patches, moss and straw, stripes off the mower, bare and muddy where people walk. Both the ground and the blades on it ask this, so they're never two different greens)
 const LAWN = `vec3 gTone(vec2 w, vec4 m, out float bare) { float a = gN(w * 0.33 + 4.7), b = gN(w * 1.15 + 9.1), c = gN(w * 3.1);
-  vec3 k = mix(vec3(0.70, 0.86, 0.66), vec3(1.26, 1.20, 0.72), smoothstep(0.30, 0.80, a * 0.6 + b * 0.4)); k = mix(k, vec3(0.60, 0.92, 0.42), smoothstep(0.62, 0.80, b * 0.55 + c * 0.45) * 0.55);      // (cool and lush, warm and dry; moss)
+  vec3 k = mix(vec3(0.90, 0.95, 0.86), vec3(1.30, 1.20, 0.84), smoothstep(0.30, 0.80, a * 0.6 + b * 0.4)); k = mix(k, vec3(0.60, 0.92, 0.42), smoothstep(0.62, 0.80, b * 0.55 + c * 0.45) * 0.55);      // (cool and lush, warm and dry; moss)
   float s = sin(w.x * 5.6 + (a - 0.5) * 0.5); k *= 1.0 + 0.085 * smoothstep(-0.35, 0.35, s) - 0.04;      // (the mower went up and down it)
   bare = smoothstep(0.34, 0.80, m.b + (c - 0.5) * 0.45 + (b - 0.5) * 0.25); return mix(k, vec3(1.35, 1.05, 0.72), 0.5 * smoothstep(0.08, 0.45, m.b)); }`;
 const U = () => ({ uGnd: { value: null }, uLawn: { value: null }, uBox: { value: new THREE.Vector4() }, uEye: { value: new THREE.Vector4() }, uT: { value: 0 } });
@@ -44,10 +46,10 @@ function lawnMaterial(u) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: false }); m.name = 'garden lawn'; m.userData.flat = true; m.userData.wxSway = true;
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GROUND + LAWN + '\nfloat gdH = 0.0, gdAO = 1.0;').replace('#include <map_fragment>', `{ vec2 w = vWxPos.xz; vec4 m = texture2D(uLawn, gUV(w)); float bare; vec3 k = gTone(w, m, bare);
-      vec4 g1 = texture(uGnd, vec3(w * 0.62, 0.0)), g2 = texture(uGnd, vec3(vec2(-w.y, w.x) * 0.29 + 0.37, 0.0)), so = texture(uGnd, vec3(w.yx * 0.9, 1.0)); vec3 c = mix(g1.rgb, g2.rgb, 0.45) * k * 1.5; float h = mix(g1.a, g2.a, 0.4);
-      float e = smoothstep(0.35, 0.65, bare + (0.75 - h) * 0.7 * bare); c = mix(c, so.rgb * vec3(1.35, 1.22, 1.05), e * 0.88); gdH = mix(h * 0.016, so.a * 0.022, e); gdAO = m.a; diffuseColor.rgb = c; }`)
+      vec4 g1 = texture(uGnd, vec3(w * 0.62, 0.0)), g2 = texture(uGnd, vec3(vec2(-w.y, w.x) * 0.29 + 0.37, 0.0)), so = texture(uGnd, vec3(w.yx * 0.9, 1.0)); vec3 c = mix(g1.rgb, g2.rgb, 0.45); c = mix(c, vec3(dot(c, vec3(0.35, 0.5, 0.15))), 0.14) * k * 1.95; float h = mix(g1.a, g2.a, 0.4);
+      float e = smoothstep(0.35, 0.65, bare + (0.75 - h) * 0.7 * bare); c = mix(c, so.rgb * vec3(1.35, 1.22, 1.05), e * 0.66); gdH = mix(h * 0.016, so.a * 0.022, e); gdAO = m.a; diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1) * faceDirection, k = 1.0 - smoothstep(5.0, 16.0, vViewPosition.z); vec2 dh = vec2(dFdx(gdH), dFdy(gdH)) * k; if (abs(det) > 0.0) normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= gdAO; reflectedLight.directDiffuse *= mix(1.0, gdAO, 0.35);'); };
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= mix(1.0, gdAO, 0.6);'); };
   m.customProgramCacheKey = () => 'gd-lawn-1'; return m;
 }
 // ...and the blades on it: one patch of them that goes along with you (each one always grows at the same spot), none on a path or under a bench, short where it's trodden
@@ -64,8 +66,8 @@ function bladeMesh(u) {
         float gE = max(abs(gW.x - gO.x), abs(gW.y - gO.y)), gS = smoothstep(0.25, 0.5, gM.g) * (1.0 - 0.75 * gBare) * (1.0 - smoothstep(5.6, 8.6, gD)) * (1.0 - smoothstep(4.6, 5.3, gE)); gS *= (0.72 + 0.56 * gN(gW * 2.3)) * (1.0 + 1.5 * smoothstep(0.62, 1.0, gM.g));
         float gF = aB.w + gA; vec2 gV = vec2(cos(gF), sin(gF)), gL = vec2(-gV.y, gV.x); vec3 objectNormal = normalize(vec3(gL.x * 0.45, 1.0, gL.y * 0.45));`)
       .replace('#include <begin_vertex>', `float gHt = aB.y * 0.064 * gS; vec2 gQ = gW + gV * aB.x * (1.0 + gD * 0.42) + gL * (aB.z * gHt * position.y) + vec2(sin(uT * 1.7 + gW.x * 1.9 + gW.y), cos(uT * 1.3 + gW.y * 2.3)) * 0.0045 * position.y; vec3 transformed = vec3(gQ.x, (gM.r - 0.5) * 0.25 + 0.002 + gHt * position.y, gQ.y); if (gS < 0.06) transformed = vec3(0.0, -50.0, 0.0);
-        vGt = position.y; vec3 gC = mix(textureLod(uGnd, vec3(gW * 0.62, 0.0), 3.0).rgb, textureLod(uGnd, vec3(vec2(-gW.y, gW.x) * 0.29 + 0.37, 0.0), 3.0).rgb, 0.45); vGc = gC * gK * (1.35 + 0.5 * aO.w) * mix(0.55, 1.35, position.y); vGc = mix(vGc, vGc * vec3(1.45, 1.1, 0.7), step(0.86, fract(aO.w * 7.3 + aB.w))); vGc *= mix(1.0, gM.a, 0.6);`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGc; varying float vGt; float gdDeep = 1.0, gdThin = 1.0;').replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>\n' + THIN(0.35, 1.5)).replace('#include <map_fragment>', 'diffuseColor.rgb = vGc; gdThin = vGt;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
+        vGt = position.y; vec3 gC = mix(textureLod(uGnd, vec3(gW * 0.62, 0.0), 3.0).rgb, textureLod(uGnd, vec3(vec2(-gW.y, gW.x) * 0.29 + 0.37, 0.0), 3.0).rgb, 0.45); gC = mix(gC, vec3(dot(gC, vec3(0.35, 0.5, 0.15))), 0.14); vGc = gC * gK * (1.75 + 0.6 * aO.w) * mix(0.55, 1.35, position.y); vGc = mix(vGc, vGc * vec3(1.45, 1.1, 0.7), step(0.86, fract(aO.w * 7.3 + aB.w))); vGc *= mix(1.0, gM.a, 0.4);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGc; varying float vGt; float gdDeep = 1.0, gdThin = 1.0;').replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>\n' + THIN(0.35, 1.1)).replace('#include <map_fragment>', 'diffuseColor.rgb = vGc; gdThin = vGt;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
   m.customProgramCacheKey = () => 'gd-blades-1';
   const q = new THREE.Mesh(g, m); q.name = 'garden blades'; q.frustumCulled = false; q.raycast = () => {}; q.userData.foliage = true; q.userData.noCast = true; q.castShadow = false; q.receiveShadow = true; const f = new THREE.Vector3();
   q.onBeforeRender = (R, sc, cam) => { const e = cam.matrixWorld.elements; f.set(-e[8], 0, -e[10]); if (abs(e[9]) > 0.95) f.set(-e[4], 0, -e[6]); f.normalize(); u.uEye.value.set(e[12], e[14], f.x, f.z); m.uniformsNeedUpdate = true; }; return q;
@@ -121,9 +123,9 @@ export function growGarden(P, { x0, x1, z0, F, TZ, PZ }) {
   for (let x = x0 + 0.45; x < x0 + 2.0; x += 0.42 + r() * 0.2) for (const s of [-1, 1]) P.bush(pick('shrub', 'bloom', 'fern', 'hedge'), x, 0, PZ + s * 0.16, 0.26, 0.38 + r() * 0.3, 7, { lean: [1, 1, s < 0 ? 0.8 : 0.1, s < 0 ? 0.1 : 0.8] });
   for (let i = 0; i < 26; i++) { const z = -7.4 + r() * 1.6, y = 0.35 + r() * (2.0 - (z + 7.4) * 0.9); P.flat('ivy', 1.97, y, z, -1, 0, 0.5 + r() * 0.25, 0.5 + r() * 0.25, { deep: 0.5 + r() * 0.5, lift: 0.07 }); }      // (ivy up the back corner of the garage)
   // over the fences
-  P.hedge(x0 - 1.15, -8.2, x0 - 0.35, 1.4, 1.2, 2.25, { s: 0.55, sides: [0, 1, 1, 1] }); P.hedge(-4.2, z0 - 1.3, 5.6, z0 - 0.4, 1.2, 2.35, { s: 0.6, sides: [1, 1, 0, 1], tone: 0.92 }); P.hedge(x1 + 0.3, z0 + 0.5, x1 + 1.1, -9.9, 1.2, 2.2, { s: 0.55, sides: [1, 0, 1, 1], tone: 1.05 });
+  P.hedge(x0 - 1.15, -8.2, x0 - 0.35, 1.4, 1.2, 2.25, { s: 0.55, sides: [0, 1, 1, 1] }); P.hedge(-4.2, z0 - 1.3, 5.6, z0 - 0.4, 1.2, 2.35, { s: 0.6, sides: [1, 1, 0, 1], tone: 0.92 });      // (none on the right, nor a tree: that's where the evening sun comes over)
   for (const [x, z, H, R, t] of [[-9.6, F(-18.6), 7.6, 1.9, 0.9], [3.4, F(-20.4), 9.2, 2.2, 0.85], [4.9, F(-21.6), 7.4, 1.8, 0.95], [9.6, -2.2, 7.0, 1.7, 1]]) P.fir(x, -0.05, z, H, R, { tone: t });
-  for (const [x, y, z, a, b, c, n, s, kind, tint] of [[-3.2, 4.6, F(-20.2), 2.1, 1.9, 1.9, 150, 1.25, 'shrub', [1.05, 1.02, 0.8]], [8.6, 4.3, F(-13.6), 1.9, 1.9, 2.0, 150, 1.2, 'hedge', [1.1, 1.05, 0.85]], [-9.3, 4.0, -5.0, 1.8, 1.8, 2.0, 130, 1.15, 'hedge', [0.95, 1, 0.9]]]) P.crown(kind, x, y, z, a, b, c, n, s, { tint, low: -0.8 });
+  for (const [x, y, z, a, b, c, n, s, kind, tint] of [[-3.2, 4.6, F(-20.2), 2.2, 2.0, 2.0, 420, 0.8, 'shrub', [1.05, 1.02, 0.8]], [-9.3, 4.0, -5.0, 1.8, 1.8, 2.0, 360, 0.8, 'hedge', [0.95, 1, 0.9]]]) P.crown(kind, x, y, z, a, b, c, n, s, { tint, low: -0.8 });
 }
 // the willow: boughs arching out of the crown and hanging, and the long strings of leaves under it (kept up off people's heads, and off the cabin's roof)
 export function willow(P, C, tips, floorAt) { const r = P.r, RX = 2.2, RY = 1.25, RZ = 2.6, tint = [1.12, 1.1, 0.82];
@@ -144,10 +146,10 @@ function leafMaterial(u, tex) {
 // ---------------------------------------------------------------- what things outside are made of: the level's own shapes and colours (surface.js), with a real piece of it laid over them: old boards, brick, tiles, paving
 import { surfMat } from './surface.js';
 const WALL_UV = `vec3 gAn = abs(normalize(cross(dFdx(vWxPos), dFdy(vWxPos)))); float gAlong = gAn.x > gAn.z ? vWxPos.z : vWxPos.x;`;
-function outside(u) {
-  const m = surfMat.clone(); m.name = 'garden surface'; m.uniforms = u; m.userData.flat = true; const was = surfMat.onBeforeCompile;
-  m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, u);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GROUND).replace('#include <normal_fragment_maps>', `{ vec3 w = vWxPos; float out1 = max(step(w.z, 1.99), max(step(6.6, abs(w.x)), step(12.02, w.z))) * step(0.5, rsK); ${WALL_UV} vec2 gDn = vec2(gAlong, w.y); bool flatTop = gAn.y > 0.75;
+function outside(u, room) {
+  const m = surfMat.clone(); m.name = 'garden surface'; m.uniforms = { ...u, ...room.u }; m.userData.flat = true; const was = surfMat.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, u, room.u);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GROUND).replace(/void main\(\)\s*\{/, (x) => ROOM_PARS + '\n' + x).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + ROOM_MAIN('rsGl')).replace('#include <normal_fragment_maps>', `{ vec3 w = vWxPos; float out1 = max(step(w.z, 1.99), max(step(6.6, abs(w.x)), step(12.02, w.z))) * step(0.5, rsK); ${WALL_UV} vec2 gDn = vec2(gAlong, w.y); bool flatTop = gAn.y > 0.75;
       if (out1 > 0.5 && rsK < 1.5) {      // wood: one board's worth of an old fence, the way the grain runs; worn silver where the weather gets at it
         vec3 g = normalize(vec3(vSurf.z, sqrt(max(0.0, 1.0 - dot(vSurf.zw, vSurf.zw))), vSurf.w)); vec3 cr = normalize(cross(g, abs(dot(g, normalize(cross(dFdx(w), dFdy(w))))) > 0.9 ? vec3(0.37, 0.61, 0.70) : normalize(cross(dFdx(w), dFdy(w))))); float a = dot(w, cr), t = dot(w, g), id = floor(a / 0.084);
         vec4 x = texture(uGnd, vec3(0.012 + 0.176 * abs(fract(a / 0.352) * 2.0 - 1.0) + 0.2 * mod(floor(gH(vec2(floor(a / 0.352), 3.1)) * 5.0), 5.0), t * 0.85 + gH(vec2(floor(a / 0.352), 7.7)), 2.0)); vec3 q = x.rgb / vec3(0.135, 0.118, 0.095);
@@ -155,8 +157,8 @@ function outside(u) {
       } else if (out1 > 0.5 && rsK > 6.5) { vec3 c0 = diffuseColor.rgb; float red = smoothstep(1.7, 2.4, c0.r / max(c0.b, 0.001));
         if (red > 0.5 && !flatTop && gAn.y < 0.2) { vec4 x = texture(uGnd, vec3(gDn / 1.03, 4.0)); diffuseColor.rgb = mix(c0, vec3(0.20, 0.085, 0.055), 0.35) * x.rgb / vec3(0.155, 0.072, 0.052); rsH += x.a * 0.004; }      // (brick: the neighbours')
         else if (w.y > 4.0 && gAn.y > 0.2) { vec4 x = texture(uGnd, vec3(w.x * 0.62, length(w.yz - vec2(4.0, 0.0)) * 0.62, 5.0)); float l = dot(x.rgb, vec3(0.3, 0.5, 0.2)); diffuseColor.rgb = c0 * mix(vec3(l / 0.085), x.rgb / vec3(0.12, 0.085, 0.075), 0.35); rsH += x.a * 0.006; }      // (their roofs)
-        else if (w.y < 3.0) { vec4 x = texture(uGnd, vec3(flatTop ? w.xz * 1.7 + 0.11 : gDn * 1.7, 7.0)), y = texture(uGnd, vec3((flatTop ? w.xz : gDn) * 0.45, 1.0)); diffuseColor.rgb = c0 * mix(1.0, dot(x.rgb, vec3(0.33)) / 0.22, 0.30) * mix(vec3(1.0), y.rgb / vec3(0.075, 0.055, 0.04), 0.28 * smoothstep(0.4, 0.75, gN(w.xz * 0.8 + w.y))); }      // (concrete, stone: grime in patches)
-      } }
+        else if (w.y < 3.0) { vec2 f = (flatTop ? w.xz : gDn) * 1.5; vec4 x = texture(uGnd, vec3(0.02 + 0.29 * abs(fract(f.x / 0.58) * 2.0 - 1.0), 0.015 + 0.135 * abs(fract(f.y / 0.27) * 2.0 - 1.0), 7.0)), y = texture(uGnd, vec3((flatTop ? w.xz : gDn) * 0.45, 1.0)); diffuseColor.rgb = c0 * mix(1.0, dot(x.rgb, vec3(0.33)) / 0.22, 0.30) * mix(vec3(1.0), y.rgb / vec3(0.075, 0.055, 0.04), 0.28 * smoothstep(0.4, 0.75, gN(w.xz * 0.8 + w.y))); }      // (concrete, stone: grime in patches)
+      } if (out1 > 0.5) diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.024, 0.025, 0.028)); }      // (nothing outdoors is blacker than black paint)
       #include <normal_fragment_maps>`); };
   m.customProgramCacheKey = () => surfMat.customProgramCacheKey() + '|gd-1'; return m;
 }
@@ -172,7 +174,7 @@ async function lawnMap({ x0, z0, x1, z1, at, grows, worn, tall }) {
   const S = 0.09, nx = Math.ceil((x1 - x0) / S), nz = Math.ceil((z1 - z0) / S), px = new Uint8Array(nx * nz * 4), A = new Float32Array(nx * nz).fill(1), low = tall.filter(b => b.y0 < 0.12);      // (low: what a mower has to go round: the grass is long right up against it)
   for (const b of tall) { const h = b.y1 - b.y0; if (h < 0.08) continue; const R = min(1.5, 0.12 + h * 0.75), i0 = max(0, floor((b.x0 - R - x0) / S)), i1 = min(nx - 1, floor((b.x1 + R - x0) / S)), j0 = max(0, floor((b.z0 - R - z0) / S)), j1 = min(nz - 1, floor((b.z1 + R - z0) / S)), k = min(0.62, 0.22 + h * 0.3) * (b.y0 > 0.25 ? 0.75 : 1); if (late()) await breath();
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = x0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S, d = hypot(max(b.x0 - x, 0, x - b.x1), max(b.z0 - z, 0, z - b.z1)) / R; if (d < 1) A[j * nx + i] *= 1 - k * (1 - d) * (1 - d); } }
-  for (let j = 0; j < nz; j++) { if (late()) await breath(); for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S, q = (j * nx + i) * 4; let w = 0; for (const [a, b, r] of worn) { const d = hypot(x - a, z - b) / (r * 1.25); if (d < 1) w = max(w, 1 - d * d); } px[q] = clamp(at(x, z) / 0.25 + 0.5) * 255; let e = 9; if (grows(x, z)) { e = min(x - x0 - 0.34, x1 - x, z - z0 - 0.05); for (const b of low) { const d = hypot(max(b.x0 - x, 0, x - b.x1), max(b.z0 - z, 0, z - b.z1)); if (d < e) e = d; } px[q + 1] = 150 + 105 * (1 - sm(0.07, 0.26, e)); } px[q + 2] = w * 255; px[q + 3] = max(0.22, A[j * nx + i]) * 255; } }
+  for (let j = 0; j < nz; j++) { if (late()) await breath(); for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S, q = (j * nx + i) * 4; let w = 0; for (const [a, b, r] of worn) { const d = hypot(x - a, z - b) / (r * 1.25); if (d < 1) w = max(w, 1 - d * d); } px[q] = clamp(at(x, z) / 0.25 + 0.5) * 255; let e = 9; if (grows(x, z)) { e = min(x - x0 - 0.34, x1 - x, z - z0 - 0.05); for (const b of low) { const d = hypot(max(b.x0 - x, 0, x - b.x1), max(b.z0 - z, 0, z - b.z1)); if (d < e) e = d; } px[q + 1] = 150 + 105 * (1 - sm(0.07, 0.26, e)); } px[q + 2] = w * 165; px[q + 3] = max(0.22, A[j * nx + i]) * 255; } }
   const t = new THREE.DataTexture(px, nx, nz); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return { t, box: new THREE.Vector4(x0, z0, 1 / (nx * S), 1 / (nz * S)) };
 }
 
@@ -180,8 +182,10 @@ async function lawnMap({ x0, z0, x1, z1, at, grows, worn, tall }) {
 export async function gardenLook(scene, o) {
   const u = U(), { A, L } = await pictures(); u.uGnd.value = A; if (late()) await breath(); const M = await lawnMap(o.lawn); u.uLawn.value = M.t; u.uBox.value.copy(M.box);
   const lm = lawnMaterial(u); lm.uniforms = u;      // (so memory.js sees the pictures are in use: one it can't find in the world, it lets go of)
-const om = outside(u), made = new Map(), skinOf = (x) => { if (!x.map || !x.map.source) return null; for (const [t, k] of o.skins || []) if (t.source === x.map.source) { if (!made.has(x)) made.set(x, skin(x, u, ...SKINS[k])); return made.get(x); } return null; };
-  scene.traverse(m => { if (!m.isMesh) return; if (m.name === 'ground: garden') m.material = lm; else if (m.material === surfMat) m.material = om; else if (!Array.isArray(m.material)) { const q = skinOf(m.material); if (q) m.material = q; } }); const bl = bladeMesh(u); scene.add(bl);
+const room = await roomLight(o.rooms), om = outside(u, room), vc = room.wear(vcLambert.clone()), made = new Map(); vc.name = 'garden plain';
+  const other = (x) => { if (made.has(x)) return made.get(x); let q = null; const src = x.map && x.map.source; if (src) for (const [t, k] of o.skins || []) if (t.source === src) q = skin(x, u, ...SKINS[k]);
+    if (!q && (x.isMeshLambertMaterial || x.isMeshPhongMaterial) && !x.transparent && !(x.alphaTest > 0) && (x.name === 'plaster' || !Object.prototype.hasOwnProperty.call(x, 'onBeforeCompile'))) { q = x.clone(); for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.prototype.hasOwnProperty.call(x, k)) q[k] = x[k]; if (x.name) q.name = x.name; room.wear(q, x.userData.shine || 0); } made.set(x, q); return q; };
+  scene.traverse(m => { if (!m.isMesh || m.isSkinnedMesh || Array.isArray(m.material)) return; if (m.name === 'ground: garden') m.material = lm; else if (m.material === surfMat) m.material = om; else if (m.material === vcLambert) m.material = vc; else if (o.inside(m)) { const q = other(m.material); if (q) m.material = q; } }); const bl = bladeMesh(u); scene.add(bl);
    if (late()) await breath();
   const g = o.plants.geometry(), leaf = leafMaterial(u, L), q = new THREE.Mesh(g, leaf); q.name = 'garden leaves'; q.customDepthMaterial = leaf.userData.depth; q.userData.foliage = true; q.castShadow = q.receiveShadow = true; scene.add(q);
   return { u, blades: bl, leaves: q, update(dt) { u.uT.value = (u.uT.value + dt) % 3600; } };
