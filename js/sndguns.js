@@ -26,7 +26,7 @@ const OPTIC = { monstor: [0.0122, -0.03], gravy: [0.0122, -0.03, 0.34], scotch: 
 const POST = { mustard: 0.009, flamer: 0.006 };      // (open sights whose front post stands over the line from the back one: held this much lower, so its tip's on what you're aiming at, not over it)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
-import { wpnMaterial } from './weapons/mat.js';
+import { weaponWarmProbe, wpnMaterial } from './weapons/mat.js';
 import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
 import { fpArms, fpHole, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
 import { defineGrip } from './grips.js';
@@ -562,7 +562,7 @@ export const GUNSYS = {
   fpPrefit(ids = [this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)]) { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
     if (!this.gg) fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
-    const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
+    const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial())); fpArms.warmFor(weaponWarmProbe());      // (and a rebuilt gun's, jointed)
     if (this.vm) fpArms.warmFor(this.vm);
     // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
     const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf);
