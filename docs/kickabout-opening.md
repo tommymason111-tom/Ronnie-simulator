@@ -96,4 +96,20 @@ Looked at, good, not added: 14_20 25 to 30 and 13_29 16 to 21.5 (hand to the oth
 - **Cost** against the old crowd, 28 fixed cameras: upright 4,000 triangles and 3 draws fewer on average (worst view 3,300 more); wide the same on average (worst view 12,300 more). Past about 70 m they aren't drawn.
 - **Not done:** nobody wheels a bike through (no room to turn it), no manager sits down, and the bib's already on.
 
-**For whoever has `opening.js`:** on a wide screen the first second and a half, over the car park, can go over the 500,000 triangles (510,592 at 1.0 s). It's the squad's own crowd at the boards (`fives crowd`, 33,262), drawn from 85 m off. It loads in the background, so some runs have it and some don't: the 483k said above was a run without. Hiding `view.crowd`'s mesh till the camera's over the fence puts it at about 477,000. Upright has room (456,162 at most).
+## The slow way in, 2 January: who's where, for the camera
+90 people outside now (71 before). New: `js/levels/arrive.js` (the way in, the sports centre's doors, the skatepark); the rest is still `outplay.js`.
+
+**Cues.** Each set of people counts its seconds from when the camera gets to it, and is already at it before then (sat, stood, walking up, going round). `makeFolk(5, SLOW)`, with `SLOW` from `js/levels/outplay.js`: `{ gate: 0, centre: 3.5, cafe: 10.5, huts: 13.5, skate: 15.5 }`. Those suit a 24 s flight at about 8 m/s; set your own. `makeFolk(5)` (as `opening.js` has it today) starts everything at once, as before. Everybody has something to do till about 9 s past their cue.
+
+**Where to slow down** (plan metres; seconds after that place's cue)
+- `gate`, from 150, 130 looking to 131, 110: a couple crossing in front (one says thanks to the car), two cars turning in and waiting for them. 0 to 3 s.
+- `centre`, from about 124, 98 looking to 117, 74: the doors at 118, 73 slide open, two out with gym bags (0 to 3 s); a bike goes by (up to 6 s); a smoker at 114, 69; two kids and the kit bag, one running on and then having to wait (-1 to 5 s). A car backs into the space at 117, 82, waved back (1.3 to 6.6 s): best from 112, 90.
+- `cafe`, 84, 69 looking to 79, 62: money over, a pie back, the line moves up (0 to 7 s).
+- `huts`, 65, 63 looking back up the path to 75, 75: the walkers come right at the camera.
+- `skate`: dropping in at 69.7, 33.1 (1.2 s), up over the box at 55, 27 (5.2 s). Coming off at 49.3, 19.3 (1.9 s), sat there, up by 6.3 s, off after the board: best low, from 52.5, 22.5. A few sat on the edges at 50, 32 and 57.6, 35.4.
+
+**Cars put away** while the opening's on: 20 now (`AWAY`), as the lane from the way in to the cafe was full of parked ones. Their shadows go with them (`uAway` in `cage.js`'s ground shader), and the moving ones have their own.
+
+**Counted in the real game** on a trial camera along that line: 432,022 triangles at most upright, 468,767 on a wide screen, 66 draws. Anybody very far off gets a leaner body, which also covers the squad's own crowd arriving early (510,592 before).
+
+**For whoever has the ground: the ramps are hollow.** In `tools/cage/place.mjs` `skatepark`, `ramp()`'s own riding surface is wound the wrong way round (52 of the 56 faces on the one at 55, 36 look down), so from above you see straight through it to its shadow, and the skater looks to be riding on air. `w.quad([-X, ya, a], [-X, yb, b], [X, yb, b], [X, ya, a], ...)` should turn it over, then build again. Not done here: it's the ground's file, and not tried.
