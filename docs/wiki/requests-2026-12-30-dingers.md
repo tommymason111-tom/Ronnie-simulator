@@ -129,3 +129,8 @@ What each gives the others (made to work when the other's isn't there yet):
 > Wheels attached to the bag and no frame for the bottom, number plate on the back and lights etc on the bag, bag can be slightly wider, only slightly / And slightly bigger maybe (2027-01-01, of the second)
 
 - Done the same day: the bag is the whole car. Axles through it, lamps and pipes let into it through rubber rings, plates on patches, blue tape over the seal at the back for the shop's spoilers and stickers. 47 cm wide (was 42), 154 long (was 115, in a frame as long).
+
+> Harry's van should be the candy van from his emote more detailed / Ben should have a Turkish airlines plane one. And the mobility scooter. / Make Alfie's bag taller. [then] Alfie's bag car about double the height / Ian should have one called the rice cooker / Tommy should have the mini countryman as pictured, and one call the ball. Noah should have the Red Devil / Tommy should have the kopparberg mobile. / Dylan should have the dinger, this should be a little black car with a lamppost crashed into the front of it. / Connor should have the liverbird / Aidan w should have the Lidl mobile (2027-01-01)
+
+- Ids: `harry2` (made again), `ben5`, `ben6`, `ian5`, `tommy5`, `tommy6`, `tommy7`, `noah5`, `dylan6`, `connor5`, `aidanw5`. Free for now, as the eight before. Aidan W keeps his own scooter unless the owner says it was to move to Ben.
+- Alfie's bag, the same day, in three more messages: about double the height; "Less stuff in the bag"; "His chair can be suspended by a bar"; "And colour changes the colour of the powder too" (surface `powder`, 43, takes the respray).
