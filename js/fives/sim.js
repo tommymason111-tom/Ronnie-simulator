@@ -36,7 +36,7 @@ export const KICKOFF = { OFF: 4, FREE: 4.5, EASE: 1.5, IN: 6 };
 // a person who's their keeper while he's got it: how long it's left alone before it goes by itself, and how long at the very most, with a button held (s). BIG: how far his big kick goes at the least, a tap, and how much further all of it held (m)
 export const HANDS = { WAIT: 5, MOST: 8 }, BIG = { FAR: 16, MORE: 7 };
 // a kick: the foot goes back, and the ball leaves it so many seconds later: a tap TAP, all of it FULL (a header: when it gets to them). MAG: how hard spin bends it (m/s² for every m/s and rad/s)
-export const KICK = { TAP: 0.08, FULL: 0.22, NEAR: 0.46 }, MAG = 0.006;
+export const KICK = { TAP: 0.08, FULL: 0.22, NEAR: 0.46, REACH: 0.6 }, MAG = 0.006;
 // the ball on 3G: what it loses rolling (m/s², dry and wet), what it loses to the air (x v²), how much of a bounce it keeps, how hard the floor grips it sliding (m/s²) and how much in a bounce. CURL: a placed shot's side spin, DIP: a hammered one's top spin, SLICE: somebody hurried (rad/s)
 export const BALL = { ROLL: 1.2, WET: 0.8, AIR: 0.012, UP: 0.6, SLIDE: 4.5, GRIP: 0.45 }, SPIN = { CURL: 52, DIP: 45, SLICE: 40 };
 const FOOT = ['R', 'L', 'H'], ENDS = ['miss', 'parry', 'catch'], STRUCK = ['kick', 'pass', 'header'];
@@ -219,8 +219,12 @@ export class Match {
   // ---- kicking it
   // A kick commits, then it goes. wind(): where boot will meet ball, in so many seconds (this.kx, ky, kz): out in front of them and on the side it's going, or for one that's coming to them, wherever it'll have got to.
   // send(): that's what'll happen to it. winding(): the time running out, and the ball with it. Lost it, knocked over, gone: there's no kick. (man.strike is the same thing for whoever draws him: poses())
+  // a ball that's coming to them: when they'll be nearest it, a few steps from now, and where it'll have got to by then (AH; it goes one step less, since the kick comes before it moves). this.md: how far from it they'll be
+  meeting(m) {
+    const b = this.ball, v = v3(b), n = Math.round(60 * (v > 1 ? clamp(-((b.x - m.x) * (b.vx - m.vx) + (b.z - m.z) * (b.vz - m.vz)) / max(1, (b.vx - m.vx) ** 2 + (b.vz - m.vz) ** 2), 0.05, 0.16) : 0.06)), al = n * DT; this.ahead(undefined, (n - 1.5) * DT); this.md = hypot(AH.x - m.x - m.vx * al, AH.z - m.z - m.vz * al); return al;
+  }
   wind(m, sec, dx, dz, up = 0) {
-    const b = this.ball; if (b.owner !== m.slot) { const v = v3(b), al = v > 1 ? clamp(-((b.x - m.x) * (b.vx - m.vx) + (b.z - m.z) * (b.vz - m.vz)) / max(1, (b.vx - m.vx) ** 2 + (b.vz - m.vz) ** 2), 0.05, 0.16) : 0.06; this.kx = clamp(b.x + b.vx * al, -W + R, W - R); this.kz = clamp(b.z + b.vz * al, -L + R, L - R); this.ky = max(R, b.y + b.vy * al - G * al * al / 2); return al; }
+    const b = this.ball; if (b.owner !== m.slot) { const al = this.meeting(m); this.kx = clamp(AH.x, -W + R, W - R); this.kz = clamp(AH.z, -L + R, L - R); this.ky = max(R, AH.y); return al; }
     if (this.calm > 0 || this.phase === 'pens' || (this.set && hypot(b.x - this.set.x, b.z - this.set.z) < 0.05)) { this.kx = b.x; this.kz = b.z; this.ky = max(R, up); return sec; }
     const l = hypot(dx, dz) || 1, ox = b.x - m.x, oz = b.z - m.z, o = hypot(ox, oz) || 1; let x = dx / l + ox / o, z = dz / l + oz / o; const n = hypot(x, z); if (n < 0.5) { x = -dz / l; z = dx / l; } else { x /= n; z /= n; }
     this.kx = clamp(m.x + m.vx * sec * 0.9 + x * KICK.NEAR, -W + R, W - R); this.kz = clamp(m.z + m.vz * sec * 0.9 + z * KICK.NEAR, -L + R, L - R); this.ky = max(R, up); return sec;
@@ -232,7 +236,7 @@ export class Match {
     const g = this.go, m = this.men[g.by], b = this.ball; if (m.out || m.down > 0 || m.stun > 0 || (this.phase !== 'play' && this.phase !== 'pens') || b.owner !== (g.held ? g.by : -1)) { this.go = null; return; }
     g.t -= dt; const to = Math.atan2(g.vx, g.vz); m.face = wrap(m.face + wrap(to - m.face) * min(1, dt / max(dt, g.t + dt)));
     if (g.held) { const k = min(1, dt / max(dt, g.t + dt)), x = b.x, y = b.y, z = b.z; b.x += (g.x - b.x) * k; b.y += (g.y - b.y) * k; b.z += (g.z - b.z) * k; if (b.y < R + 0.02) { b.wx = (b.z - z) / dt / R; b.wz = -(b.x - x) / dt / R; } b.vx = m.vx; b.vz = m.vz; b.vy = 0; }
-    if (g.t > 1e-6) return; this.go = null; if (!g.held && hypot(b.x - m.x, b.z - m.z) > 1.3) { m.cool = 0.2; return; } if (g.held) { b.x = g.x; b.y = g.y; b.z = g.z; }
+    if (g.t > 1e-6) return; this.go = null; if (!g.held && hypot(b.x - m.x, b.z - m.z) > KICK.REACH + 0.15) { m.cool = 0.2; return; } if (g.held) { b.x = g.x; b.y = g.y; b.z = g.z; }
     this.boot(m, g.vx, g.vy, g.vz, g.wx, g.wy, g.wz); const v = Math.round(hypot(g.vx, g.vz)); if (g.shot) { this.bend = 0.35; this.shots++; this.shot = { by: m.slot, n: this.shots, on: !!g.on, rocket: !!g.rocket }; this.aim = -1; m.st.shots++; if (g.on) m.meter = min(1, m.meter + 0.1); this.pt = this.phase === 'pens' ? this.pt : 0; this.say('shot', { slot: m.slot, d: g.d, v, on: !!g.on, rocket: !!g.rocket, head: g.foot === 2 }); }
     else if (g.act === 1 || g.big) { m.st.passes++; this.moves = min(15, this.moves + 1); m.meter = min(1, m.meter + (m.keeper ? 0 : 0.035)); this.say('pass', { slot: m.slot, to: this.aim, lob: !!g.lob, big: !!g.big, kind: g.kind || '' }); this.giveAndGo(m); }
   }
@@ -597,6 +601,8 @@ export class Match {
     const kp = this.last === 0 || this.last === K1 ? this.men[this.last] : null, safe = kp && this.theirs(kp) ? kp.side : -1;      // (safe: a keeper's throw, still leaving them)
     let best = null, bd = 9; for (const m of this.men) { if (m.out || m.down > 0 || m.stun > 0 || m.cool > 0 || m.act === 'slide' || m.act === 'eat' || (safe >= 0 && m.side !== safe)) continue; if (m.side === thru && m !== am && (!this.i[m.slot] && !m.keeper || this.lock && m.slot === this.last)) continue; if (m.keeper && (m.side === at || m.act === 'dive' || abs(m.z) < L - 4.5 && !this.o.rush)) continue; const d = hypot(b.x - m.x, b.z - m.z), r = (this.aim === m.slot ? (this.lock ? PASS.REACH : 1.05) : this.i[m.slot] && !m.keeper ? (this.shot ? 0.64 : cut && am.side !== m.side ? 0.34 : 0.9) : (this.aim >= 0 || this.shot) && !m.keeper ? (off && m.side !== this.men[this.last].side ? 0.2 : 0.42) : 0.64) + (m.rad - 0.36) + (m.buf || (b.y > 1.15 && !m.keeper) ? min(0.6, v3(b) * 0.05) : 0); if (d < r && d < bd) { bd = d; best = m; } } if (!best) return; const m = best, v = v3(b), mate = this.last >= 0 && this.men[this.last].side === m.side;
     if (b.y > 2.15 || (kp && this.lock && this.aim === m.slot && b.y >= 1.8)) return;      // (out of a keeper's hands it's this high all the way to anybody near: they let it come down, or they'd head it on)
+    // (first time, or with their head: only one they'll be next to when they get to it. It used to go off somebody over a metre away)
+    if ((b.y > 1.15 || m.buf) && !m.keeper) { this.meeting(m); if (this.md > KICK.REACH) return; }
     if (b.y > 1.15 && !(m.sig > 0 && m.sk === 'magnet') && !(this.aim === m.slot && b.y < 1.8 && !m.buf && hypot(b.x, this.way(m.side) * L - b.z) > 7)) {      // (a lob that's meant for them, they take on the chest, unless they're near enough to head it in. A magnet brings it down to his feet: he used to head it, pull it back and head it again, ten times in a row)
       if (m.keeper) return; const A = this.way(m.side), d = hypot(b.x, A * L - b.z), I = this.i && this.i[m.slot]; if ((m.buf && m.buf.k === 's') || (!I && d < 9 && this.rnd() < 0.85)) { this.touch(m); this.shoot(m, 0.42, m.buf ? m.buf.x : 0, A, true); } else { this.touch(m); const sec = this.wind(m, 0.1, 0, A); this.send(m, sec, Math.sin(m.face) * 4 + this.bell() * 2, 1.2, A * (4 + this.rnd() * 3), 0, 0, 0, 'header', -1); } this.shot = this.shot && this.shot.by === m.slot ? this.shot : null; return; }
     if (m.buf && m.act !== 'fall') { const q = m.buf; this.touch(m); if (q.k === 's') this.shoot(m, q.h, q.x, q.z); else this.passTo(m, q.x, q.z, q.h, null, q.l, q.q); return; }
