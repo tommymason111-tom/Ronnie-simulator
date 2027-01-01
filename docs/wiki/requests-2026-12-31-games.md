@@ -98,3 +98,5 @@ Owner, on the first whole film at Waterside Farm: **"Looks good at waterside but
 - Its own computer (5 NIGHTS), branch `claude/nights`, brief `docs/nights.md` there. How it plays is copied, everything seen and heard is ours. Ronnie the main one, Lewis the left, Aidan O the right, Ben the runner. Not live without a yes; voices for its phone calls need a yes too.
 
 **5 NIGHTS, in its own chat (1 January, 23:32):** "Show me 5 ways the jump scares can be made scarier", then "The actual faces I mean show me new variations". Five made (1 the stare, 2 the grin, 3 the dropped jaw, 4 nobody home, 5 the snarl; `docs/nights/faces.jpg` on `claude/nights`), shown to the owner in both chats: theirs to pick.
+
+**The walk (1 January, about 23:50, after the new bodies' first film):** "Stop the clothes/body shaking when they move. The characters currently move weird side to side still when walking, keep working on animations till they are perfect". Being done on `claude/walk`: everybody to walk like the recorded person in `tools/studio` (whose walk they'd called good), clothes off their springs; Ronnie shown first, then the other fifteen.
