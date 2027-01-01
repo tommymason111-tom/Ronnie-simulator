@@ -8,7 +8,7 @@ Files: `make.py` makes a body, `holds.mjs` what it holds, `NEWBODY=1 tools/hands
 Python needs numpy, scipy, pillow, opencv. `MESHOPT=` is a folder with meshoptimizer 0.22 in it. `RS_SS=rs_newbody=1` turns the new bodies on for any tool or test.
 
 1. `python tools/rig/newbody/make.py <who> <finished model.glb> <work folder>` (40 s the first time, 3 s after a change to the bones only). Put the line it prints in `js/bodies.js`.
-2. The arms' `line`: `RS_SS=rs_newbody=1 CLIPS=stand node tools/studio/everybody.mjs clips <dir> <who>`, then `python tools/studio/armlines.py <dir>`.
+2. The arms' `line`: `node tools/rig/newbody/line.mjs <who>` (needs a `python3` with numpy).
 3. `node tools/rig/newbody/holds.mjs <who>` (30 s), `NEWBODY=1 node tools/hands/fpfits.mjs <who>` (30 s). Again whenever the hands change.
 4. Everything made ahead out of a whole body, with `RS_SS=rs_newbody=1 MESHOPT=...` (the new ones are written beside today's as `<who>_body.*`), in this order:
    - `node tools/fives/lods.mjs <who>`, `TRIS=5300 node tools/fives/crowd.mjs <who>`, `TRIS=6900 node tools/fives/crowd.mjs --ref <who>` (across the football pitch, behind the fence, the ref)
@@ -22,12 +22,14 @@ Python needs numpy, scipy, pillow, opencv. `MESHOPT=` is a folder with meshoptim
 
 Each is a commit of its own. Lewis's body was made before them and shows the first four faults.
 
-- **Shoulders** (`bones.py shoulders`): with the arms up, the sleeves swelled, the shoulders sank and a gap opened at the collar.
-- **Wrists** (`bones.py wrists`): a step all the way round where hand meets forearm whenever the wrist bent.
-- **Elbows** (`bones.py evened`): `tests/elbows` failed (a triangle's side pulled to 4 times its length, a hard edge in the crease). Twelve turns of evening out is right; forty breaks it again.
-- **The hands' length** (`make.py`, `HL`): the stand-in's 14 cm was written down for an 18 cm hand, and every hold goes by it.
-- **No tint at load** (`js/ragdoll.js allToned`, `js/anatomy.js`): the load-time skin matching turned legs orange and shoes pink.
-- **Cloth between the legs of shorts** (`thin.py calm`, `patched`): crumpled, inside out and flat grey in the finished model.
+Already in Lewis's branch: shoulders, wrists, elbows, no tint, cloth between the legs of shorts. Not yet:
+
+- **Fingers** (`bones.py fists`): shut round a glass, up to 2.7% of the hand's skin folded inside out (`tests/fingers`, nine faults; now none, and today's Ronnie fails it too).
+- **Elbows keep twelve turns** (`bones.py rig`): four is enough for Lewis, not for Ronnie.
+- **The picture read from the full model** (`sheet.py onto`): each dot from the nearest place on the skin before it was thinned. Through the thinned triangles the stitching on Chloe's jeans was a zigzag.
+- **A fair share of dots** (`sheet.py usual`): a few crumpled triangles left half the front of Chloe's jeans with a third of everybody else's sharpness.
+- **Hems, cuffs, waistbands** (`thin.py matters`, `tuck`): thinned less, and a waistband kept inside a shirt.
+- **No more bones than today's** (`make.py`): spaced wider till it's so. Chloe's came out 921 to today's 840.
 - **Picture size** (`sheet.py`, `make.py`): the new picture is the size of that person's own today (Lewis 2048x2048, Ronnie and Chloe 2048x1024), not always 2048x2048.
 - **Faster picture layout** (`sheet.py`, same result).
 
@@ -39,3 +41,7 @@ How they stand never changes with any of the bone changes: the shape arms out is
 - `tests/run.mjs rig` also runs `rigdetail` and `rigview` (it matches the start of the name), and goes over 90 s. So do `blackbody` and `getup` whole: `BB=date|who|lost|net`, `PLACES=pub`.
 - `everybody.mjs geo` overwrites its own file: use `clips`.
 - Pictures that show today's body and aren't remade: `assets/portraits`, `assets/home`, `assets/ink`, and the 2nd to 4th cars' menu pictures (`pics.bin`; the driver is a few dots across). They want doing once, for everyone, when the bodies go live.
+- A hand that looks turned in first person probably isn't: `RS.fpArms.body.arm.R` has its roll (`tw`) and wrist (`wa`). Compare those with today's.
+- `tests/fparms` whole goes over 90 s with either body; so does `quickmem QM=players FAKES=2,20` (use `FAKES=2`).
+- `tests/shoulders` fails for the new Chloe on two lines and needs a decision when the bodies go live: it asks for the girdle today's body needs (`girdle: 18`), which the new one doesn't have, and for the skin 8 cm behind the joint to follow the arm, which was a corner in today's shirt. From behind with the arms forward there's no corner.
+- Kill a film before running tests: the tests time out, and the film's pieces come out cut short.
