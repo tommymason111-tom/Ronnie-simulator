@@ -175,6 +175,7 @@ export function holdPlace(av, fk, dt) {
     _Xd.copy(gR).multiplyScalar(s).applyQuaternion(_qd).negate().add(_v4);
     _Xa.lerp(_Xd, 1 - de); _qa.slerp(_qd, 1 - de); }
   H.de = de;
+  { const o = r.gunOut; r.gunFore = !!H.leftFore; if (o) _Xa.add(_v.set(o[0], o[1], o[2]).applyQuaternion(C.q)); }      // (and as far out from him as both arms need to be clear of him: js/armpath.js)
   // the gun where the body has it (drawn: a body drawn bigger has its hands further out, the gun goes with them)
   gm.quaternion.copy(_qa); gm.position.copy(_Xa); if (r.drawn) r.drawn(gm.position); H.placedN = H.n;
   // where the hands go: the right on the grip; the left on the front (or wherever the reload has it), eased in the
