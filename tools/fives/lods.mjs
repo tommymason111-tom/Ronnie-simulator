@@ -9,7 +9,8 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), at = process.env.MESHOPT || path.join(ROOT, 'tools/node_modules/meshoptimizer');
-const { MeshoptSimplifier: SIM, MeshoptEncoder: ENC } = await import(pathToFileURL(path.join(at, 'index.module.js')).href); await SIM.ready; await ENC.ready; SIM.useExperimentalFeatures = true;
+const { MeshoptSimplifier: SIM0, MeshoptEncoder: ENC } = await import(pathToFileURL(path.join(at, 'index.module.js')).href); const SIM = process.env.SEAMS ? (await import(pathToFileURL(path.join(process.env.SEAMS, 'meshopt_simplifier.js')).href)).MeshoptSimplifier : SIM0;      // (SEAMS: the folder of meshoptimizer 1.0, whose thinner can cross a picture's seams. Only its thinner: the game can't open what its packer makes)
+await SIM.ready; await ENC.ready; SIM.useExperimentalFeatures = true;
 const ALL = ['ronnie', 'tommy', 'chloe', 'lewis', 'harry', 'aidan', 'noah', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'aidanw', 'ben', 'joe'], ids = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const NB = (id) => id + (/rs_newbody=1/.test(process.env.RS_SS || '') ? '_body' : ''), T1 = +process.env.T1 || 23000, T2 = +process.env.T2 || 7000;
 const b = await launch();
@@ -28,9 +29,14 @@ try {
     const G = (nm) => { const s = /l$/i.test(nm) ? 0 : 1; return /arm|hand|finger|middle/i.test(nm) ? s : /thigh|shin|leg|foot|toe/i.test(nm) ? 2 + s : /^head|jaw/i.test(nm) ? 4 : 5; }, group = r.names.map(G), K = 11, att = new Float32Array(n * K);
     const limb = new Float32Array(n * 6); for (let i = 0; i < n; i++) { for (let j = 0; j < r.nb; j++) limb[i * 6 + group[j]] += share[i * r.nb + j]; att.set([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2], uv[i * 2], uv[i * 2 + 1]], i * K); for (let j = 0; j < 6; j++) att[i * K + 5 + j] = limb[i * 6 + j]; }
     const W = [0.35, 0.35, 0.35, 1.2, 1.2, 0.25, 0.25, 0.25, 0.25, 0.4, 0.2], less = (src, tris, err) => SIM.simplifyWithAttributes(src, pos, 3, att, K, W, null, tris * 3, err, []);
-    const [l1, e1] = less(idx, T1, 0.05), s2 = less(l1, T2, 0.05); let [l2, e2] = s2;
+    const flat = (a, b, c) => Math.abs((uv[b * 2] - uv[a * 2]) * (uv[c * 2 + 1] - uv[a * 2 + 1]) - (uv[c * 2] - uv[a * 2]) * (uv[b * 2 + 1] - uv[a * 2 + 1])) < 1e-9;
+    const src = process.env.SEAMS ? idx.filter((_, i) => { const k = i - i % 3; return !(limb[idx[k] * 6 + 4] > 0.5 && flat(idx[k], idx[k + 1], idx[k + 2])); }) : idx, [l1, e1] = less(src, T1, 0.05), s2 = less(l1, T2, 0.05); let [l2, e2] = s2;
     // (a body in layers, all seams, stops short: from its points alone, as roughly as it takes: it's only ever seen across the fence)
-    if (l2.length > T2 * 3.6) { const t = SIM.simplify(l1, pos, 3, T2 * 3, 0.1, ['Prune']); if (t[0].length < l2.length) [l2, e2] = t; }
+    if (l2.length > T2 * 3.6) { const t = SIM.simplify(l1, pos, 3, T2 * 3, 0.1, ['Prune']); if (t[0].length < l2.length) [l2, e2] = t;
+      if (process.env.SEAMS) {      // (SEAMS, above: Tommy's head is 1,345 pieces, and the line above left him without one. His head on its own, never across a seam, without the slivers that fill its cracks (one colour each: thinned, they grew into dark marks on his face); the rest across them)
+        const hd = [], bd = []; for (let i = 0; i < l1.length; i += 3) (limb[l1[i] * 6 + 4] > 0.5 ? hd : bd).push(l1[i], l1[i + 1], l1[i + 2]); const a2 = att.slice(); for (let i = 0; i < n; i++) { a2[i * K + 3] *= 4; a2[i * K + 4] *= 4; }
+        const H = SIM.simplifyWithAttributes(new Uint32Array(hd), pos, 3, att, K, W, null, 4500, 0.3, []), D = SIM.simplifyWithAttributes(new Uint32Array(bd), pos, 3, a2, K, W, null, Math.max(7500, T2 * 3 - H[0].length), 0.3, ['Permissive']); l2 = new Uint32Array([...H[0], ...D[0]]); e2 = Math.max(H[1], D[1]); console.log('head', hd.length / 3, H[0].length / 3, 'rest', bd.length / 3, D[0].length / 3);
+      } }
     // the bib: every triangle of the first round the trunk, inside its outline (and a little over: the shader cuts it clean)
     const B = r.bib, bib = [], rest = []; for (let i = 0; i < l1.length; i += 3) { let ok = true, some = false; for (let k = 0; k < 3; k++) { const v = l1[i + k], arm = limb[v * 6] + limb[v * 6 + 1], y = pos[v * 3 + 1]; if (limb[v * 6 + 4] > 0.55 || arm > 0.93 || y < B.hem - 0.06 * B.k || y > B.neck + 0.07 * B.k) ok = false; else some = true; } (ok && some ? bib : rest).push(l1[i], l1[i + 1], l1[i + 2]); }
     // (the triangles in the order a chip likes them, and the packer: neighbours together. The points stay where they are)

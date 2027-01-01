@@ -81,6 +81,10 @@
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "joe_body": {
+   "fit": "06a568b4e630",
+   "holds": 103
+  },
   "lewis": {
    "fit": "06a568b4e630",
    "holds": 97
@@ -108,6 +112,10 @@
   "tommy": {
    "fit": "06a568b4e630",
    "holds": 97
+  },
+  "tommy_body": {
+   "fit": "06a568b4e630",
+   "holds": 110
   }
  }
 }

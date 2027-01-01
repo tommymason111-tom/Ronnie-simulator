@@ -155,7 +155,7 @@ def behind(bones, C, J, much=1, log=print):
             if np.linalg.norm(v) < 5e-4: continue
             b.setdefault('p', {}); b['p'] = dict(b['p'] or {}, **{'in': [s, *(round(float(a), 4) for a in v)]}); n += 1; most = max(most, np.linalg.norm(v))
     log(f'back of the shoulders: {n} patches drawn in as the arm comes forward, {1000 * most:.0f} mm at most')
-def armpits(bones, C, J, much=1, log=print):
+def armpits(bones, C, J, much=1, log=print, wide=.32):
     """the cloth under each arm drawn in as the arm goes up (js/rig.js, p.up: the whole of it with the arm straight up, none with it level or down), as behind() does for the back of the shoulder with the arm forward: Ethan's loose sleeves and the sides
     of his shirt stood out like a bat's wings. In place"""
     from scipy.spatial.transform import Rotation as Q
@@ -166,7 +166,7 @@ def armpits(bones, C, J, much=1, log=print):
         D = np.array([dq(m) for m in M4]); B = blend(C, D)
         for i, b in enumerate(bones[nd:nd + len(C)]):
             if b.get('kind') == 'finger' or not b.get('c'): continue
-            h = np.r_[b['head'], 1]; X = h[:3] - sh; r = np.linalg.norm(X); k = much * ss(.0, .7, -X[1] / max(np.hypot(X[1], X[2]), 1e-6)) * ss(.32, .22, r)
+            h = np.r_[b['head'], 1]; X = h[:3] - sh; r = np.linalg.norm(X); k = much * ss(.0, .7, -X[1] / max(np.hypot(X[1], X[2]), 1e-6)) * ss(wide, wide - .1, r)
             d = np.einsum('d,dij,j->i', C[i], M4, h)[:3] - (B[i] @ h)[:3]; v = k * B[i][:3, :3].T @ d; v[1] += .85 * ss(-.05, .02, X[0] * x) * ss(.32, .22, r) * max(0., -X[1] - .085)      # (and a loose sleeve's slack taken up to the arm)
             if np.linalg.norm(v) < 5e-4: continue
             b.setdefault('p', {}); b['p'] = dict(b['p'] or {}, **{'up': [s, *(round(float(a), 4) for a in v)]}); n += 1; most = max(most, np.linalg.norm(v))
