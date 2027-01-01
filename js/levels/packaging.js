@@ -593,7 +593,7 @@ let ATLAS = null;
 // paint every design (and its ticket, and the trays) onto one canvas; returns { tex, cell(key), ticket(key), tray(i) }
 export function productAtlas() { if (ATLAS) return ATLAS; const w = painting(); while (!w.next().done); return ATLAS; }      // (kept: shared(), till forgetAtlas)
 // (the same, ahead of the shop being made and a few designs at a time, the page free in between: it's 400 ms in one go. RACE A MATE asks for it)
-export async function atlasAhead(late, breath) { if (ATLAS) return; const w = painting(); while (!w.next().done) if (late()) await breath(); }
+export async function atlasAhead(late, breath) { if (ATLAS) return; const w = painting(); while (!w.next().done) if (late()) await breath(); }      // (kept: only asks if it's been painted, hands out nothing)
 function* painting() {
   _s = 4242;
   const items = [];
