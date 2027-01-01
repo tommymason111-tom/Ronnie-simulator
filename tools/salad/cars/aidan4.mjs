@@ -1,13 +1,14 @@
 // THE HAMMER (the owner, 2027-01-01, of the sofa this was before: "Change to a West Ham car"): an old roadster in the shirt: the body's claret, its four wings are the sky blue sleeves. Its radiator's a shield with two gold hammers crossed in it, its
 // headlamps are a ground's floodlights on their pylons, and where the engine should stick out of the bonnet there's a bubble machine, going. Two riveter's hammers as tall as he is are crossed on the boot (they're its spoiler: a shop one takes their place),
 // three tip-up seats in front of them, his scarf's over the door, and it's wearing a 6
-import { start, paint, gold, cut, box, join, drum } from '../bodies.mjs'; import { FLOOR } from '../garage.mjs'; import { smax, norm, sub, cross, add, drawn, outline, curve } from '../solid.mjs';
-import { su, shiny, righted, brushed, disc, RIM } from '../wheelkit.mjs'; import { tailpipe, booster, SEATS, STEERING, timber, trim } from '../fitout.mjs'; import { mould } from '../mould.mjs'; import { fancy, LAMP, LED, AMBER, GUM } from '../fancy.mjs';
-import { coach, loft, hollow, poly, SIDE, FRONT, TOP } from '../coach.mjs'; import { FONT, write, fill, band, put3, turns } from './harry2.mjs';
+import { start, paint, gold, cut, box, join, drum } from '../bodies.mjs'; import { FLOOR } from '../garage.mjs'; import { smax, norm, cross, add, drawn, outline, curve } from '../solid.mjs';
+import { su, shiny, righted, disc, RIM } from '../wheelkit.mjs'; import { tailpipe, booster, SEATS, STEERING, timber, trim } from '../fitout.mjs'; import { mould } from '../mould.mjs'; import { fancy, LAMP, LED, GUM } from '../fancy.mjs';
+import { coach, loft, hollow, poly, SIDE, FRONT, TOP } from '../coach.mjs'; import { FONT, write, fill, put3, turns } from './harry2.mjs';
 const { sin, cos, PI, abs, max, min, hypot } = Math, TAU = 2 * PI, mixed = (a, b, t) => a + (b - a) * t, flat = (c, g = 0.7, m = 0, em = 0) => ({ c: paint(c).c, gloss: g, metal: m, em });
 // ---- colours
-const claret = su(paint('#6b1029', 0.95), 'metalpaint'), sky = su(paint('#7cc6ee', 0.93), 'paint'), cl = flat('#7a1632', 0.6), sk = flat('#7cc6ee', 0.6), au = su(gold, 'chrome'), yel = flat('#f6b52c', 0.85, 0.15, 0.10), white = flat('#f4f4f0', 0.7), pit = { c: [0.012, 0.012, 0.014], gloss: 0.35, metal: 0 }, iron = { c: [0.085, 0.088, 0.096], gloss: 0.55, metal: 0.6 }, ash = timber('#c99a5c'), steel = brushed('#b9bec6');
+const claret = su(paint('#6b1029', 0.95), 'metalpaint'), sky = su(paint('#7cc6ee', 0.93), 'paint'), cl = flat('#7a1632', 0.6), sk = flat('#7cc6ee', 0.6), au = su(gold, 'chrome'), yel = flat('#f6b52c', 0.85, 0.15, 0.10), white = flat('#f4f4f0', 0.7), pit = { c: [0.012, 0.012, 0.014], gloss: 0.35, metal: 0 }, iron = { c: [0.085, 0.088, 0.096], gloss: 0.55, metal: 0.6 }, ash = timber('#c99a5c');
 Object.assign(FONT, { 4: [0.54, [0, 0.40, 0, 0.40, 1, 0, 0.30, 0.54, 0.30]], 5: [0.52, [0, 0.48, 1, 0.06, 1, 0.02, 0.56, 0.34, 0.60, 0.52, 0.42, 0.52, 0.18, 0.36, 0, 0.12, 0, 0, 0.12]], 6: [0.52, [1, 0.36, 0.56, 0.14, 0.56, 0, 0.40, 0, 0.16, 0.14, 0, 0.36, 0, 0.52, 0.16, 0.52, 0.40], [0, 0, 0.28, 0.04, 0.72, 0.30, 1]] });
+export { FONT, write };      // (with a 4, a 5 and a 6: chloe4.mjs and aidanw2.mjs write with them too)
 const WF = { x: 0.326, z: 0.520, r: 0.128 }, WB = { x: 0.334, z: -0.400, r: 0.146 }, CF = WF.r + FLOOR, CB = WB.r + FLOOR;
 // ---- its shape: a narrow claret body, and wings that sweep down into a running board and up again
 const tubby = loft([[-0.705, 0, 0.205, -0.050, 0.170], [-0.62, 0, 0.262, -0.078, 0.236], [-0.44, 0, 0.288, -0.092, 0.276], [-0.16, 0, 0.288, -0.100, 0.266], [0.14, 0, 0.272, -0.100, 0.262], [0.25, 0, 0.244, -0.095, 0.262], [0.44, 0, 0.204, -0.085, 0.250], [0.67, 0, 0.166, -0.075, 0.232]], { n: 4.2, nt: 3.6, e: 0.045 });
@@ -69,4 +70,4 @@ export default function () { const K = start('aidan4'), { P, C } = K, X = fancy(
   X.tag(PY, FACE, 1); X.tag(QY, BACK, -1);
   for (const [lo, e] of X.LOOKS) { X.put(tailpipe(GX, 0, 0, GR, { l: 0.09 })({ lo }), 'exhaust' + e, 0, GY, -0.752); X.put(booster(BR, 0.14, { collar: claret })({ lo }), 'exhaust' + e, 0, BY, BZ); } C.flame(0, BY, BZ + 0.03, 0.076, 0xff7a20);
   Object.assign(C.info, { boost: [0, BY, BZ], stick: [[0, 0.258, 0.300, 0.050, 0, 1.45], [0.286, 0.124, 0.030, 0.080, PI / 2, 0, 1], [0, 0.205, -0.668, 0.060, PI, 0.5]] }); mould(C, whole, { spoiler: -0.50, topper: [0.20, -0.33], low: 0.10 });
-  C.lit = (v) => (well(...v.p) < 0.03 && v.t !== 2 ? 0.40 : 0); righted(P); void band; void AMBER; void steel; void sub; return C; }
+  C.lit = (v) => (well(...v.p) < 0.03 && v.t !== 2 ? 0.40 : 0); righted(P); return C; }
