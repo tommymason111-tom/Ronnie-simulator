@@ -60,7 +60,7 @@ const SCHEMA = {
   rgrab: { 'side!': 'str', ph: 'str', p: 'v3', v: 'v3', id: 'id', part: 'str' }, throw: { 'nid!': 'id', 'p!': 'v3', 'v!': 'v3' }, rel: { 'nid!': 'id', 'p!': 'v3', q: 'v4' },
   hold: { 'h!': 'holds' }, snap: { 'c!': 'chars', 'i!': 'items' }, sfx: { 'n!': 'str', 'p!': 'v3', v: 'num' }, pu: { 'p!': 'v3' }, bite: { 'nid!': 'id', left: 'num' },
   wake: { 'i!': 'num' }, woke: { 'i!': 'num' }, dir: { left: 'num', mode: 'str', hud: 'str' }, swing: { s: 'str', k: 'str' }, music: { vol: 'num', pos: 'num' }, tv: { vol: 'num', pos: 'num' },
-  save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, atknext: { 'key!': 'str' }, setup: { place: 'str', mode: 'str' }, mapis: { 'place!': 'str' },
+  save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, atknext: { 'key!': 'str' }, setup: { place: 'str', mode: 'str', sky: 'str' }, mapis: { 'place!': 'str' },
   songpart: { i: 'num', n: 'num', d: 'str' }, vidpart: { i: 'num', n: 'num', d: 'str' }, own: { 'nid!': 'id', id: 'id' }, grab: { 'nid!': 'id' }, gone: { 'nid!': 'id' }, end: { lines: 'arr' },
   welcome: { players: 'arr' }, pcol: { 'm!': 'obj' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
   // BOSS FIGHT (boss.js): the host's word on the boss, its moves, a joiner's hit on it, a joiner's hearts
@@ -71,7 +71,7 @@ const SCHEMA = {
   bbQ: {}, bbC: { be: 'num' }, bbW: { 'id!': 'id', s: 'num', o: 'arr', d: 'str', tn: 'arr' }, bbP: { 'b!': 'str' }, bbD: { 'x!': 'num', 'z!': 'num', 'y!': 'num' }, bbM: { 'a!': 'str', x: 'num', z: 'num', y: 'num', to: 'id' },
   // IAN'S BARBECUE (bbqmode.js): the host's word on Ian, "he's caught you", and how the shoving match went
   bbqS: { ph: 'str', n: 'num', ko: 'num', h: 'num', nd: 'num', gu: 'num', tg: 'str', tn: 'str', fd: 'str', at: 'num' }, bbqF: { fd: 'str' }, bbqR: { w: 'num', st: 'num' },
-  wx: { w: 'str', a: 'num', tm: 'num', c: 'str', ds: 'num' },
+  wx: { s: 'str', w: 'str', a: 'num', tm: 'num', c: 'str', ds: 'num' },
   rcheck: { 'k!': 'str', 'mode!': 'str' }, rready: { 'k!': 'str', r: 'num' }, rstat: { 'k!': 'str', ready: 'arr' }, rdone: { 'k!': 'str' }, warm: { 'mode!': 'str' },      // (the READY CHECK before a room's new game: readycheck.js)      // (the host's weather and time of day: weather.js)
   // PROP HUNT (prophunt.js)
   phChk: { v: 'str', p: 'v3' }, phProp: { 'k!': 'str', id: 'id' }, phLock: { p: 'v2', y: 'num', h: 'num' }, phBots: { 'b!': 'arr' }, phFlash: { 'p!': 'v3' }, phBang: { 'id!': 'id', 'p!': 'v3' }, phTaunt: { i: 'num' }, phClue: { 'id!': 'id', lv: 'num', a: 'str', g: 'id' }, phLobby: { n: 'num' },

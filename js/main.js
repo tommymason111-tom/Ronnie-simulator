@@ -308,7 +308,8 @@ if (kept) wallsAgain(room); else hideBehindWalls(renderer, scene, room, levelMes
 if (!kept && room.warm) await room.warm(renderer, scene, camera);      // (a place that puts itself on the chip a piece at a time, every shader made: levels/cage.js)
 if (!kept && KEEPS.has(SEL.place) && !fivesOn) await noted(W);
 if (window.__onMade) window.__onMade(scene, room);      // (the place is made, and nobody's in it yet: tests)
-weather.begin();      // (the clock and the sky, and the pause menu's page: weather.js)
+weather.begin(!!(heldNet && heldNet.connected && !heldNet.host));      // (this game's sky: rolled here, or the host's: weather.js)
+await weather.shaded;      // (and its sun's shadows drawn, before anybody's in it: sunlight.js)
 room.camera = camera;              // (the level's light pool follows whoever's looking)
 if (late()) await breath();
 got('place'); const player = new Player(renderer, scene, camera); if (late()) await breath();
@@ -1067,7 +1068,8 @@ function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !windo
   if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
 // (told the moment it changes, not once its opening's over: a page loaded again in those seconds came back into the game before it, Free Roam mostly)
 function noteGame(m) { if (!m || m === G.notedMode) return; G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} }
-function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
+function startForAll(id) { if (!warm) weather.roll(); warm = null;      // (a new game, a new sky; not from the warm-up into its own game. Whoever's hosting, and the rest are told: weather.js)
+  newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
 function startFlat() {
   initAudio();
   player.enterFlat();
@@ -1617,7 +1619,7 @@ let rcN = 0; function receiptSync() { const now = performance.now(); if (G.over 
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
 const leaveGame = () => exitGame(net.connected && net.code ? 'lobby' : 'title');      // (MAIN MENU at the end: the title, or the room's lobby. No reload: exitGame, at the bottom)
 document.getElementById('over-leave').addEventListener('click', leaveGame);
-for (const id of ['over-again', 'end-again']) document.getElementById(id).addEventListener('click', () => { if (net.connected && !net.host) return; initAudio(); const m = curMode(); if (director.mode === 'bulkoff2') SEL.mode = 'bulkoff2'; if (net.connected) hostNewGame(m); else newGame(m); });
+for (const id of ['over-again', 'end-again']) document.getElementById(id).addEventListener('click', () => { if (net.connected && !net.host) return; initAudio(); const m = curMode(); if (director.mode === 'bulkoff2') SEL.mode = 'bulkoff2'; if (net.connected) hostNewGame(m); else startForAll(m); });
 document.getElementById('end-leave').addEventListener('click', leaveGame);
 renderer.xr.addEventListener('sessionend', () => { if (vrEC) vrEmoteView(false); if (G.over) { setPaused(false); } });
 function setPaused(on) {
@@ -2335,10 +2337,10 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // (the game being played, for someone joining or coming back: while it's still loading the director's on its own
   // 'classic', no game a guest can load (a guest whose page started again behind its loading screen comes back then))
   const hostMode = () => { const d = director.fullMode || director.mode; return (warm && warm.mode) || (d && d !== 'classic' ? d : SEL.mode); };
-  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
+  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode(), sky: weather.skyName }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one. Behind a loading screen (b: js/menu.js rejoin) they're told there's none on)
-  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); else if (net.host && p && p.id && m.b) net.send({ t: 'pick', to: p.id, place: room.placeId, mode: hostMode() }); };
+  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0, sky: weather.skyName }); else if (net.host && p && p.id && m.b) net.send({ t: 'pick', to: p.id, place: room.placeId, mode: hostMode() }); };
   net.on.leave = () => { chip(); window.__rc && window.__rc.left(); };
   // (back in after a dropped line: the game that's on asks the host how things stand there and then, not at the next frame drawn. After
   // whatever else the room's welcome says: hosting may have moved on)

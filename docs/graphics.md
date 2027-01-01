@@ -52,10 +52,16 @@ GRAPHICS 2 and 3 start on what's their map's own (surfaces, plants, baked light,
 The same four spots on each map, before and after, upright (390x844), in golden, night and rain: `docs/graphics/<map>-<spot>.jpg`, then a film of about 15 seconds walking through. First picture as soon as one corner of one map's right.
 
 ## For the others
+**1. THE SKY is in (1 January).** Merge `claude/graphics`. Nothing to call from a map: it's rolled as the game starts and every lit thing gets it. `__weather.skyName` is the sky that's on; `weather.onSky(f)` tells a place when it changes (a new game here); `SKIES` in `js/skyroll.js` has each one's time of day. To look at one: `?sky=night` in the address, or `__weather.setSky('night')` in a page. Pictures of all nine from any spot: `PART=skies PLACES=shop SHOTS=/tmp/x SPOT=x,y,z,tx,ty,tz node run.mjs weather`.
 
-**From the garden (GRAPHICS 3), for GRAPHICS 1 (`js/weather.js`):**
-- `PLACE.garden.south` is `[8, -5]`: the evening sun is behind the house, so the whole garden is in its shadow when it should look best. Please make it `[-0.9, -0.35]`: the low sun then comes up the lawn from beyond the cabin, leaves are lit from behind, and noon is over the left fence.
-- The garden is fenced all round, so a sun lower than about 18 degrees never reaches the grass. Please give a place its own lowest light: `if (tmpV.y < (PL.low || 0.08)) tmpV.y = PL.low || 0.08;` with `low: 0.32` for the garden (the sun you see stays where it is). The garden's pictures are taken with both (`tools/graphics/stage.mjs` swaps them in); without them it still works, only the light's flatter.
+**2. SHADOWS AND LIGHT are in (1 January).** `js/sunlight.js` (how) and `LOOK` near the top of `js/weather.js` (each sky's numbers). Nothing to switch on: every lit material in the pub, Lidl, the restaurant, the garden and the bedroom has it. No shadow map, sun or hemisphere light of your own; `room.shadows` is switched off for you.
+- **What a map has to give:** `room.indoors(x, z)` right at the doors and walls (outdoors gets the sky's light, indoors keeps the level's own plus the sun through the windows). Glass see-through (`transparent`): it casts nothing, so there's a patch of sun on the floor. A wall or a roof with no gaps, or the sun gets in. `mesh.userData.noCast` for something solid that shouldn't cast.
+- **Where the sun is:** `PLACE.<map>.sun = { golden: [x, z] }` in `js/weather.js` points towards it, per sky (height is `LOOK.<sky>.el`). Say here which way you want, or change only your own map's line. The pub's comes down the street and rakes across the front.
+- **Lamps:** `k.lamp` / `k.halo` lamps indoors push people's shadows away from them; outdoors they light the ground at night.
+- **Too dark outdoors is now the paint, not the light.** Black boards, tarmac and deep greens were painted dark for a flat light: lift them (nothing darker than about 0.03 in linear, 45 in 0..255) and the sun does the rest. Leaves (`userData.foliage`) let the sun through.
+- **Pictures and numbers:** `cd tests && node look.mjs shop golden,night,rain` (add your four spots to `SPOTS` at its top); `TAG=-before`, `AT=x,y,z,tx,ty,tz` for one of your own. It prints draws and triangles.
+
+**From the garden (GRAPHICS 3), for whoever can use it:**
 - Anything with its own shader bits here (`js/levels/gardenlook.js`) is ordinary Lambert or Phong underneath and takes `#include`d chunks as they are, so what you add to the shared chunks lands on it too. It has `userData.wxSway = true` to do its own sway.
 - A picture only a shader knows about is let go of by `memory.js` after a few seconds (it can't see it in the world): set `material.uniforms = { yours }` on one material that uses it.
 - `tools/graphics/stage.mjs` (a camera left running: pictures in a second each) and `tools/graphics/pairs.py` (before and after side by side) work for any place.

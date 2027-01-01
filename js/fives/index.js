@@ -24,6 +24,7 @@ import { count, flush, newGame, rec, news, sync } from '../progress.js';
 import { TROPHIES } from '../trophies.js';
 import { BEHIND } from '../ragdoll.js';
 import { soonest, isIn } from '../latecomers.js';
+import { SKY, pitchSky } from '../skyroll.js';
 
 const { Match, PITCH } = SIM;
 // how long each button's held for, in seconds: under TAP it's a tap, its own number's the most there is in it, a shot past `over` goes over the bar. The match's own numbers
@@ -59,7 +60,7 @@ const glove = (id) => { const [p, , , , d, e] = cardOf(id).c; return d * 0.6 + e
 // in a room it's the room's own settings that count (js/roomopts.js, the lobby's ROOM OPTIONS): the options screen here shows them and changes them
 // how long after a goal its replay comes on: they've piled in, and whoever scored has done their own one (it starts at 2.3 s)
 const SEEN = 4.2, GOALT = 7;
-const ROOM = { mins: 'fvmin', level: 'fvlev', scran: 'fvscr', rush: 'fvrush', rain: 'fvrain', dusk: 'fvsky', golden: 'fvgold' };
+const ROOM = { mins: 'fvmin', level: 'fvlev', scran: 'fvscr', rush: 'fvrush', golden: 'fvgold' };
 
 class Fives {
   constructor(g) { fetchFives();
@@ -83,7 +84,9 @@ class Fives {
   viewCam() { return this.cam; }
   fit() { this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); }
   go(s) { this.state = s; this.st = 0; }
-  keep() { if (this.room) { for (const k in ROOM) setNum(ROOM[k], this.o[k]); setOpts({ fvsid: this.how }); const R = window.ronnieMP; if (this.host) this.g.net.send({ t: 'ropts', o: { ...roomOpts }, lock: R && R.locked ? 1 : 0 }); return; } this.saved.o = this.o; store(this.saved); }
+  keep() { if (this.room) { for (const k in ROOM) setNum(ROOM[k], this.o[k]); setOpts({ fvsid: this.how }); const R = window.ronnieMP; if (this.host) this.g.net.send({ t: 'ropts', o: { ...roomOpts }, lock: R && R.locked ? 1 : 0 }); return; } { const { rain, dusk, ...o } = this.o; this.saved.o = o; } store(this.saved); }
+  // (dusk or night, wet or dry: this game's sky, js/skyroll.js, and nobody's to pick. A new one for every match after the first, whoever's hosting)
+  sky() { if (this.played && (!this.room || this.host)) { this.played = false; if (window.__weather) window.__weather.roll(); } Object.assign(this.o, pitchSky(SKY.now())); return this.o; }
   roomO() { const o = {}; for (const k in ROOM) o[k] = optNum(ROOM[k]); this.o = cleanOpts(o); this.how = roomOpts.fvsid; }
 
   // ---------------------------------------------------------------- the sides
@@ -105,7 +108,7 @@ class Fives {
   captains(who) { const n = this.g.net, F = this.folk().filter(p => p !== n.id), G = F.filter(p => p !== this.capWas); this.caps = [n.id, who || pick(G.length ? G : F) || null]; this.capWas = this.caps[1]; this.sides = [new Array(5).fill(null), new Array(5).fill(null)]; this.shirts = new Array(10).fill(null); this.sel = null; this.caps.forEach((p, s) => { if (p) { this.sides[s][1] = this.charOf(p); this.shirts[s * 5 + 1] = p; } }); this.card = this.char; this.go2(1); }
   go2(t) { this.turn = t; if (t === 1) this.pickAt = this.t + (this.caps && this.caps[1] ? 15 : 0.55); }
   // (the host's: how the sides stand, picked in turn or not, who's where in them and all: every time they change, and for whoever comes in)
-  tellDraft(to) { this.g.net.send({ t: 'fvD', to, s: [...this.sides[0], ...this.sides[1]].map(id => id || ''), sh: this.shirts.map(p => p || ''), b: this.pool().map(x => [x.id, x.p || '']), n: this.turn, c: (this.caps && this.caps[1]) || '', k: this.o.dusk ? 1 : 0, kt: this.kits().k.map(TK.pack), kb: this.kits().by }); }
+  tellDraft(to) { this.sky(); this.g.net.send({ t: 'fvD', to, s: [...this.sides[0], ...this.sides[1]].map(id => id || ''), sh: this.shirts.map(p => p || ''), b: this.pool().map(x => [x.id, x.p || '']), n: this.turn, c: (this.caps && this.caps[1]) || '', k: this.o.dusk ? 1 : 0, kt: this.kits().k.map(TK.pack), kb: this.kits().by }); }
   theirCap(q, p) { if (!this.host || this.state !== 'pick' || !this.caps || this.turn !== 1 || !p || p.id !== this.caps[1] || !q || !Number.isInteger(q.i)) return; const x = this.pool()[q.i]; if (!x || x.id !== q.id) return; this.take(1, x.id, x.p); this.draw(); }
   // (everybody else's phone: how the picking stands)
   hearDraft(q) {
@@ -158,7 +161,7 @@ class Fives {
     if (this.caps && this.turn >= 0) { if (this.caps[1] && !F.includes(this.caps[1])) { this.caps[1] = null; this.go2(this.turn); } if (ch || F.length !== this.crewN) this.draw(); this.crewN = F.length; return; }
     for (const p of F) if (!sh.includes(p)) { const n = [0, 1].map(s => sh.slice(s * 5, s * 5 + 5).filter(Boolean).length), a = n[0] <= n[1] ? 0 : 5, k = [a + 1, a + 2, a + 3, a + 4, a, 6 - a, 7 - a, 8 - a, 9 - a, 5 - a].find(i => !sh[i]); if (k === undefined) break; const c = this.charOf(p), all = [...this.sides[0], ...this.sides[1]], w = all.findIndex((id, i) => id === c && !sh[i]); if (w >= 0) this.sides[w < 5 ? 0 : 1][w % 5] = all[k]; this.sides[k < 5 ? 0 : 1][k % 5] = c; sh[k] = p; ch = true; } if (ch) this.draw(); }
   // (quiet: only how it's looked at has changed, so there's nothing to tell the room)
-  draw(quiet) { this.aim([...this.sides[0], ...this.sides[1]]); if (this.room && this.want.need.every(Boolean)) this.tellAt = this.t + 0.4; const full = [...this.sides[0], ...this.sides[1]].every(Boolean), t = this.turn, Q = this.kits(); this.kitAt = 0; this.K = null; this.team(Q.k); if (!this.kitUp && this.hud.scr !== 'opts') this.hud.pick({ pv: this.pv, ps: this.onPitch, kit: this.shownKit(), subs: this.room ? Q.by.map(n => this.whoseKit(n)) : this.cup ? null : ['YOUR FIVE', 'THEIR FIVE'], sides: this.sides, bench: this.bench(), sel: this.sel, dusk: this.o.dusk, card: this.card, how: this.how, turn: t, room: this.room, guest: false, who: this.whoNames(), me: this.room ? this.shirts.indexOf(this.g.net.id) : -1, titles: this.cup ? ['YOUR FIVE FOR THE CUP', 'ON THE BENCH'] : Q.k.map(TK.nameOfKit), canKeep: this.room || (okFive((this.saved.sides || [])[0]) && okFive(this.saved.sides[1])),
+  draw(quiet) { this.sky(); this.aim([...this.sides[0], ...this.sides[1]]); if (this.room && this.want.need.every(Boolean)) this.tellAt = this.t + 0.4; const full = [...this.sides[0], ...this.sides[1]].every(Boolean), t = this.turn, Q = this.kits(); this.kitAt = 0; this.K = null; this.team(Q.k); if (!this.kitUp && this.hud.scr !== 'opts') this.hud.pick({ pv: this.pv, ps: this.onPitch, kit: this.shownKit(), subs: this.room ? Q.by.map(n => this.whoseKit(n)) : this.cup ? null : ['YOUR FIVE', 'THEIR FIVE'], sides: this.sides, bench: this.bench(), sel: this.sel, dusk: this.o.dusk, card: this.card, how: this.how, turn: t, room: this.room, guest: false, who: this.whoNames(), me: this.room ? this.shirts.indexOf(this.g.net.id) : -1, titles: this.cup ? ['YOUR FIVE FOR THE CUP', 'ON THE BENCH'] : Q.k.map(TK.nameOfKit), canKeep: this.room || (okFive((this.saved.sides || [])[0]) && okFive(this.saved.sides[1])),
     note: t === 0 ? 'YOUR PICK: TAP A CARD, TAP IT AGAIN TO HAVE THEM' : t === 1 ? (this.caps && this.caps[1] ? `${this.nickOf(this.caps[1])}'S PICKING…` : 'THEY\'RE PICKING…') : this.sel != null ? 'NOW TAP WHO TO SWAP THEM WITH' : this.pv ? 'DRAG SOMEBODY TO MOVE THEM, OR TAP TWO' : 'ON THE FENCE: TAP TWO TO SWAP THEM', ready: full, go: full ? 'KICK OFF' : `${[...this.sides[0], ...this.sides[1]].filter(Boolean).length} OF 10`, cup: !this.room && !!Cup, bwho: this.caps ? this.pool().map(x => x.p ? this.nickOf(x.p) : null) : null }); if (this.room && !quiet && this.state === 'pick') this.tellDraft(); }
   // a card tapped: on its own it's looked at, two in a row swap places. Picking in turn, the second tap has them
   tap(at) {
@@ -179,7 +182,6 @@ class Fives {
     if (n === 'slot') this.tap(+v); else if (n === 'bench') this.tap('b' + v); else if (n === 'view') this.look(n); else if (n === 'flip') this.look(n); else if (n === 'move') this.move(v);
     else if (n === 'how') { this.how = v; if (this.room) this.keep(); if (v === 'shuffle') this.sort(); else if (this.room && v === 'pick') this.captains(); else if (this.room) { this.sel = null; this.turn = -1; this.caps = null; } else if (v === 'keep' && this.saved.sides) { this.sides = this.saved.sides.map(s => s.slice()); this.shirts = new Array(10).fill(null); this.turn = -1; this.sel = null; } else if (v === 'pick') { this.sides = [[null, null, null, null, null], [null, null, null, null, null]]; this.shirts = new Array(10).fill(null); this.sel = null; this.turn = random() < 0.5 ? 0 : 1; this.pickAt = this.t + 0.8; } this.draw(); }
     else if (n === 'options') this.hud.options(this.o, !this.room); else if (n === 'opt') { const [k, x] = String(v).split('='); this.o = cleanOpts({ ...this.o, [k]: +x }); this.keep(); this.hud.options(this.o, !this.room); }
-    else if (n === 'sky') { this.o = cleanOpts({ ...this.o, dusk: this.o.dusk ? 0 : 1 }); this.keep(); this.draw(); }
     else if (n === 'done') { this.hud.hide(); this.draw(); } else if (n === 'back' || n === 'leave') this.g.leave();
     else if (n === 'kick') { if (!this.cup && !this.room) { this.saved.sides = this.sides.map(s => s.slice()); this.keep(); } this.begin(); } else if (n === 'start') { if (this.state === 'line') this.kickOff(); } else if (n === 'second') { this.match.skip(); this.toPlay(); }
     // (in a room: SHUFFLE, new sides each time; KEEP, the same; PICK, back to the sides first)
@@ -193,7 +195,7 @@ class Fives {
     this.hud.cup({ rounds: R, over: c.over, next: t ? { name: t.name, names: [lot, t.side.n], kits: [this.shownKit(), TK.CUPKITS[t.side.n] || TK.BIBS[1]] } : null, line: c.over > 0 ? 'YOU\'VE WON THE RONNIE CUP! It holds four pints. It\'s been checked.' : c.over < 0 ? `You're out. ${n(c.winner)} went on to win it.` : `${t.name}: ${lot} v ${t.side.n}`, btns: c.over ? [['cupback', 'BACK TO THE CAGE'], ['cupnew', 'ANOTHER CUP', 'go']] : [['cupnew', 'START AGAIN'], ['cupgo', 'PLAY IT', 'go']] }); if (c.over > 0) this.snd.play('cheer'); }
 
   // ---------------------------------------------------------------- a match: made, everybody readied behind the line-up, then off
-  info() { const o = { ...this.o }, Q = this.kits(), K = this.room ? {} : { K: Q.k }; if (this.cup && this.tie) o.level = this.tie.level; return { id: floor(random() * 1e9), seed: floor(random() * 4e9), sides: this.sides.map(s => s.slice()), opts: o, names: this.whoNames(), cup: this.cup && this.tie ? this.tie.name : '', kits: Q.k.map(TK.pack), away: Q.changed ? 1 : 0, ...K }; }
+  info() { const o = { ...this.sky() }, Q = this.kits(), K = this.room ? {} : { K: Q.k }; if (this.cup && this.tie) o.level = this.tie.level; return { id: floor(random() * 1e9), seed: floor(random() * 4e9), sides: this.sides.map(s => s.slice()), opts: o, names: this.whoNames(), cup: this.cup && this.tie ? this.tie.name : '', kits: Q.k.map(TK.pack), away: Q.changed ? 1 : 0, ...K }; }
   begin(info = this.info()) {
     this.endMatch(); this.caps = this.draft = null; this.info_ = info; this.noKit(); this.K = info.K || this.safeKits(info.kits); this.team(this.K); const o = info.opts; this.sides = info.sides; this.match = new Match({ seed: info.seed, sides: info.sides, opts: { ...o, levels: [max(1, o.level), o.level], goalT: GOALT } });
     if (this.room && this.host) { if (this.N) this.N.dispose(); this.N = this.net(this.shirts, info); } else if (this.N) { this.N.m = this.match; this.N.info = info; this.match.ghost = !this.host; }      // (info: if they're the host by and by, it's what they tell a latecomer)
@@ -234,7 +236,7 @@ class Fives {
   mine(e) { const me = this.me, T = this.touched, m = this.match; if (e.k === 'shot' || e.k === 'pass') { if (me >= 0 && e.slot === me) T[e.k === 'shot' ? 's' : 'p'] = me; else if (e.k === 'shot' && !this.room) T.s = -1; return; }
     const was = (s, k) => s >= 0 && (this.room ? s === me : s === T[k]); if (e.k === 'goal') { if (!e.own && was(e.slot, 's')) count('fvg'); else if (!e.own && was(e.assist, 'p')) count('fva'); T.s = T.p = -1; } else if (e.k === 'meg' && e.slot === me) count('fvm'); else if (e.k === 'save' && e.slot === me && (this.room || m.phase === 'pens')) count('fvs'); else if (e.k === 'full' && me >= 0) { if (this.room && this.N && (e.won === 0 || e.won === 1)) this.N.shirts.forEach((p, s) => { if (p && (s < 5 ? 0 : 1) !== this.side) rival(this.g.net, p, e.won === this.side ? 'fvw' : 'fvl'); }); count('fvp'); if (e.won === this.side) count('fvw'); flush(true); sync(); } }
   career() { const w = this.hadNews ? news().filter(x => !this.hadNews.has(x)).map(x => TROPHIES.find(t => t.id === x)).filter(Boolean) : []; if (w.length) return `${w.length > 1 ? w.length + ' NEW TROPHIES' : 'NEW TROPHY'}: ${w.map(t => t.name).join(', ')}`; const n = rec().n, L = [['fvw', 'win'], ['fvg', 'goal'], ['fva', 'assist'], ['fvm', 'meg'], ['fvs', 'save']].filter(([k]) => n[k]).map(([k, t]) => `${n[k].toLocaleString()} ${t}${n[k] > 1 ? 's' : ''}`); return L.length ? 'YOURS SO FAR: ' + L.join(', ') : ''; }
-  kickOff() { if (!this.ready_ || this.state !== 'line') return; newGame(); this.touched = { s: -1, p: -1 }; this.hadNews = new Set(news()); this.covered = false; this.hud.hide(); this.toPlay(); if (this.host) this.snd.play('drum', null, 0.5); }
+  kickOff() { if (!this.ready_ || this.state !== 'line') return; this.played = true; newGame(); this.touched = { s: -1, p: -1 }; this.hadNews = new Set(news()); this.covered = false; this.hud.hide(); this.toPlay(); if (this.host) this.snd.play('drum', null, 0.5); }
   toPlay() { this.go('match'); this.covered = false; this.still = false; this.hud.hide(); }
   unview() { const v = this.view; this.view = null; if (this.cage) this.cage.follow(null); if (v) try { v.dispose(); } catch (e) { console.warn('fives view', e); } }
   endMatch() { this.tags.say(-1); Object.assign(this.call, { next: 0, look: 0, end: 0, backs: 0 }); this.show = null; this.replayAt = 0; this.unview(); this.match = null; this.replay = null; this.tags.mesh.visible = false; this.snd.crowd(0); }
