@@ -78,7 +78,9 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False, shorts=
                 for s in (-1, 1):
                     m = np.flatnonzero((p[q][:, 0] * s > 0)); e = np.flatnonzero(cloth & (arm > .5) & (p[:, 0] * s > 0)); wr = p[q[m]][np.abs(hand[q[m]] - .5) < .2]
                     if len(e) < 99 or len(wr) < 20: continue
-                    wr = wr.mean(0); far = p[q[m]] - wr; ax = far[np.linalg.norm(far, axis=1) > .1].mean(0); ax /= np.linalg.norm(ax); u = far @ ax; e1 = load.unit(np.cross(ax, [0, 0, 1.])); e2 = np.cross(ax, e1); rim = (p[e] - wr) @ ax; K = 12; turn = lambda X: (lambda y: np.arctan2(y @ e2, y @ e1))(X - wr - ((X - wr) @ ax)[:, None] * ax - mid)
+                    wr = wr.mean(0); far = p[q[m]] - wr; ax = far[np.linalg.norm(far, axis=1) > .1].mean(0); ax /= np.linalg.norm(ax); u = far @ ax; e1 = load.unit(np.cross(ax, [0, 0, 1.])); e2 = np.cross(ax, e1); rim = (p[e] - wr) @ ax
+                    if (u > .2).sum() < 99: continue      # (long sleeves)
+                    K = 12; turn = lambda X: (lambda y: np.arctan2(y @ e2, y @ e1))(X - wr - ((X - wr) @ ax)[:, None] * ax - mid)
                     mid = 0; mid = np.median(far[(u > .2)] - u[(u > .2), None] * ax, 0); a, ae = turn(p[q[m]]), turn(p[e]); tops, hems = np.zeros(K), np.zeros(K); G = -np.pi + 2 * np.pi * np.arange(K) / K; by = lambda x, g: np.abs((x - g + np.pi) % (2 * np.pi) - np.pi) < np.pi / K * 1.5
                     for z, g in enumerate(G):      # (a slice round the arm at a time: Chloe's sleeves are cut on the slant, and with one length for the whole arm her tattoo was stretched for the sake of the skin under her arm)
                         r = by(a, g); re = rim[by(ae, g)]; hem = (np.percentile(re, 1) if len(re) > 9 else np.percentile(rim, 1)) + .015; b = np.arange(.06, hem + .005, .005); share = np.array([(h1[m][r & (u > x) & (u < x + .005)] > .8).mean() if (r & (u > x) & (u < x + .005)).any() else 1 for x in b]); bad = np.flatnonzero((share < .8) & (b > .12)); hems[z] = hem; tops[z] = min(hem, b[bad[0]] - .02) if len(bad) else hem
