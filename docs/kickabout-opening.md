@@ -1,5 +1,7 @@
 # For KICK ABOUT 2: the movements the people at the ground need
 
+**Done for the people there are** (`js/fives/real.js`, with `js/fives/folk.js`): anybody near the camera who has a body in `BODIES` is a proper one, outside and along the walkway, and so are the 16 nearest of the crowd that only stands there (`stands.js`). **Another person: one line in `BODIES`, `{ name: the id in folk.json, sex, age, jobs: ['fan'] }`, and nothing else.** Still the light body: children, anybody eating, smoking or with a bag, lead, board or ball, sub's bibs, managers, the low walls they sit on.
+
 Who's where, what they're at and when they change is done (`outplay.js`, `arrive.js`, `sideplay.js`). `js/levels/cast.js` turns it into **one list**, and everything's drawn from that. To put a proper body in:
 1. Add it to `BODIES` in `cast.js`: `{ name, sex: 'm' | 'f', age: [from, to], jobs: ['fan'], moves: [the names it has] }` (leave `moves` out if it has them all). It goes to whoever it suits, spread out so nobody's stood next to themselves. Do it before `buildCage` and `makeFolk` are called, as that's when they're given out.
 2. Put your drawing in `drawn.by = (where, list, count, camera) => {}`. It's called for every picture, `where` 'out' (the opening) or 'side' (all match), with only those who are in the picture, close to, and have a body. Draw the first `count`. Don't keep the list.

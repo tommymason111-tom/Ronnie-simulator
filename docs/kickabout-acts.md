@@ -1,5 +1,7 @@
 # How the people at the Astro move: for KICK ABOUT's proper bodies
 
+**They're used now:** `js/fives/doing.js` puts these on `js/fives/folk.js`'s people (see `docs/kickabout/people.md`, WALKING, SITTING AND THE REST).
+
 `js/levels/acts.js` (no three.js in it). 53 movements, each a few keyed poses with holds between, and the sums that turn a pose into every bone's turn. Made by hand: nobody's recordings. Nothing in the game uses them yet: they're waiting for the bodies.
 
 **Putting them on a body**

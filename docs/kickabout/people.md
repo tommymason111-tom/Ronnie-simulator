@@ -29,3 +29,22 @@ f.say(i, 'point', 3);      // one of ACTS, for so many seconds
 - **Making one:** a dozen lines in `tools/fives/people/watchers.py`, then `watch.py <id> <dir>` (about a minute, needs numpy, scipy, Pillow and Blender's `bpy`, and MakeHuman's CC0 data: `MH`, `MHX`), `stance.py <bvh> <dir>/stance.json` once, and `folk.py <dir> assets/fives/folk <tile> <ids>`. To look: `tools/fives/people/look.mjs` (a sheet of what their hands do), `tools/fives/folk.mjs` (the film). Test: `fivesfolk`.
 
 **Still to do:** the other ten or more (older, younger, children with a grown-up, the manager, the coach, subs, steward, pushchair), filming on a phone, the pie, hugging and lifting a child, going from one foot-place to another by walking.
+
+## Walking, sitting and the rest (`js/fives/doing.js`)
+
+The movements in `js/levels/acts.js`, laid on top of what `folk.js` does by itself. Every place they come in, in `folk.js`, says `WHOLE BODY`.
+
+| To do | Say |
+|---|---|
+| put somebody where something else says they are, every picture | `f.at(i, x, z, yaw)`: they walk or jog by how fast they're really going, feet planted |
+| send them somewhere | `f.to(i, x, z, yaw, speed, then)` |
+| sit, and get up | `f.sit(i, .45)`, `f.sit(i, 0)`; `add({ sat: .45 })` starts them sat |
+| two hug | `f.hug(i, j)`: they step in, hold, step back |
+| anything else | `f.say(i, name, seconds)`: `jump fist turnaway wave beckon take strap stamp hood film phone call brolly carry`, sat: `satgoal satnear satgutted lap lapR knees` |
+| something in their hand | `add({ has: 'phone' })` or `'brolly'` (`brolly:` its colour), `f.give(i, 'phone')`, `tea` as before |
+| out of the way, and back | `f.hide(i, true)`, `f.hide(i, false)` |
+
+- **A coat's hem goes with the legs** (`hems`, as they load): the weights it's made with (`watch.py weights`) are for standing, and a walking thigh came through it. A new coat needs nothing done.
+- **Costs:** two draws whoever's there. `MOST` is the most triangles all of them have between them: in a crowd only the nearest are in full.
+- **Look at one:** `node tools/fives/people/moves.mjs out.jpg walk gaz 10 1.6 side`. **At the rail:** `node tools/fives/people/walkway.mjs <folder> 390 844 0 12` (`docs/kickabout/walkway.mp4` is the whole of it).
+- **Not done:** a child on shoulders (there's no child yet), a hood that really goes up (no coat has one as its own piece), eating, smoking, carrying a bag, a dog's lead: whoever does those is still the plain body.
