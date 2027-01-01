@@ -5,7 +5,7 @@ import { TITLE, ORD, PAPER, SLIP, GOT } from './words.js';
 import { NAMES, WHO } from './sim.js';
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let css = null; export const loadCss = () => css || (css = new Promise((r) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'n5-css'; l.href = './css/nights.css?v=' + (window.GAME_BUILD || ''); l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 3000); }));
-// THE MAP of the cameras: as you sit, facing the stage (up), the bar side on your left. [column 0..4, row 0..3.4]: the real pub, squared up
+// THE MAP of the cameras: as you sit, facing the conservatory (up), the bar side on your left. [column 0..4, row 0..3.4]: the real pub, squared up
 export const MAP = { back: [0, 0], stage: [2, 0], garden: [4, 0], cellar: [0.9, 1.05], lounge: [2, 1.05], kitchen: [4, 1.3], staff: [0, 2.1], bar: [1, 2.15], booths: [3, 2.15], front: [0.75, 3.2], gents: [3.25, 3.2] }, YOU = [2, 2.45];
 const LINES = [['stage', 'lounge'], ['lounge', 'garden'], ['garden', 'kitchen'], ['lounge', 'cellar'], ['cellar', 'bar'], ['cellar', 'back'], ['bar', 'staff'], ['bar', 'front'], ['lounge', 'booths'], ['kitchen', 'booths'], ['booths', 'gents'], ['bar', null], ['booths', null]];
 const WARN = 'This one\'s meant to frighten you. Loud noises and faces right up against the screen, when you don\'t expect them. Nothing flashes fast and there\'s no blood. Best with headphones, in the dark, with somebody you can blame.';

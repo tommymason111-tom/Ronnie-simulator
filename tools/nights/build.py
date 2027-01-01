@@ -1,6 +1,6 @@
 # 5 NIGHTS: THE FOUR OF THEM, MADE INTO ANIMATRONICS (assets/nights/<who>.bin + <who>.webp). Out of their own models (assets/squad/<who>_rig.glb): their own faces, hair, build and height, cut into stiff
-# pieces at the neck, shoulders, elbows, wrists, waist, hips, knees and ankles with a gap at each, and what's in the gap put in: steel balls and rods, dark ends. The mouth's cut across and down from its corners
-# like a ventriloquist's dummy's, hung on a hinge, with teeth and a dark inside. Glass eyes in the sockets, with lids. Their tops painted as a black staff shirt (never their skin), an apron, a name badge.
+# pieces at the neck, shoulders, elbows, wrists, waist, hips, knees and ankles with a gap at each, and what's in the gap put in: steel balls and rods, dark ends. The mouth's cut where their own
+# lips meet, and opens as one (the skin round it goes with the jaw), on people's teeth; eyes that turn, in the edges of their own lids. Their tops painted as a black staff shirt (never their skin), an apron, a name badge.
 #   python3 tools/nights/build.py [ronnie lewis aidan ben]
 # The file: gzip of a header (json: counts, where the joints are) then the arrays. Read by js/nights/folk.js
 import sys, os, io, json, gzip, struct, math, numpy as np
@@ -11,11 +11,24 @@ PEL, CHE, HEA, JAW, UAL, UAR, FAL, FAR, HAL, HAR, THL, THR, SHL, SHR, FOL, FOR, 
 # the gap at a joint, each side (m)
 GAP = 0.007
 INFO = {
-  'ronnie': dict(iris=[86, 120, 150], apron=[32, 60, 46], trim=[214, 176, 84], skip=[], words='THE BOSS'),
-  'lewis': dict(iris=[96, 74, 44], apron=[112, 28, 38], trim=[224, 208, 168], skip=[], words='HAPPY TO HELP'),
-  'aidan': dict(iris=[70, 56, 40], apron=[36, 52, 92], trim=[220, 190, 120], skip=[], words='SAME AGAIN?'),
-  'ben': dict(iris=[96, 110, 90], apron=[74, 40, 100], trim=[214, 176, 84], skip=['shin', 'hand_r'], words='OUT OF ORDER'),
+  'ronnie': dict(iris=[112, 122, 120], apron=[32, 60, 46], trim=[214, 176, 84], skip=[], words='THE BOSS'),
+  'lewis': dict(iris=[106, 92, 58], apron=[112, 28, 38], trim=[224, 208, 168], skip=[], words='HAPPY TO HELP'),
+  'aidan': dict(iris=[74, 66, 60], apron=[36, 52, 92], trim=[220, 190, 120], skip=[], words='SAME AGAIN?'),
+  'ben': dict(iris=[88, 64, 44], apron=[74, 40, 100], trim=[214, 176, 84], skip=['shin', 'hand_r'], words='OUT OF ORDER'),
 }
+# THEIR OWN MOUTHS AND EYES, read off a flat picture of each face from the front (the owner, 2027-01-01: the mouths to fit their real mouths, the eyes to look like their real ones). at0: that picture's top left corner (m), px: dots a metre.
+# seam: where the lips meet, corner to corner; lids: round the edge of each eye ('l' is his left); iris: its middle; ri: how big (dots)
+FACE = {
+  'ronnie': dict(m0=(-0.0338, 1.6839), seam=[(64, 479), (120, 478), (180, 470), (245, 474), (310, 470), (370, 465), (441, 465)], e0=(-0.05117, 1.69235), ri=52,
+    r=dict(iris=(212, 152), lids=[(108, 180), (140, 150), (170, 127), (210, 114), (255, 121), (295, 139), (335, 158), (300, 176), (255, 191), (210, 196), (165, 190)]), l=dict(iris=(722, 135), lids=[(600, 158), (640, 129), (680, 107), (720, 97), (765, 104), (800, 130), (838, 156), (790, 165), (750, 171), (710, 171), (660, 165)])),
+  'lewis': dict(m0=(-0.0537, 1.7832), seam=[(52, 434), (100, 444), (150, 452), (200, 458), (260, 462), (320, 462), (380, 457), (428, 447)], e0=(-0.06989, 1.79366), ri=57,
+    r=dict(iris=(147, 125), lids=[(5, 142), (45, 115), (90, 92), (140, 85), (185, 98), (230, 128), (285, 158), (240, 172), (190, 184), (140, 188), (90, 176), (40, 158)]), l=dict(iris=(748, 145), lids=[(605, 165), (650, 138), (690, 117), (735, 106), (790, 113), (830, 135), (858, 160), (825, 180), (785, 193), (740, 197), (695, 188), (650, 176)])),
+  'aidan': dict(m0=(-0.0457, 1.6501), seam=[(72, 437), (130, 451), (200, 455), (270, 460), (330, 459), (410, 457)], e0=(-0.0663, 1.65438), ri=47,
+    r=dict(iris=(222, 152), lids=[(105, 165), (150, 142), (190, 127), (230, 120), (275, 128), (310, 145), (335, 160), (300, 176), (250, 187), (205, 188), (160, 182), (130, 174)]), l=dict(iris=(757, 148), lids=[(660, 162), (695, 140), (735, 123), (775, 120), (815, 131), (850, 150), (815, 173), (770, 185), (730, 185), (690, 175)])),
+  'ben': dict(m0=(-0.0346, 1.6631), seam=[(68, 472), (120, 470), (200, 468), (270, 467), (330, 450), (390, 435), (440, 425)], e0=(-0.05401, 1.68014), ri=55,
+    r=dict(iris=(152, 175), lids=[(50, 196), (90, 162), (125, 143), (165, 140), (210, 153), (245, 170), (285, 190), (240, 204), (200, 216), (155, 224), (110, 216), (75, 206)]), l=dict(iris=(722, 103), lids=[(600, 142), (640, 110), (675, 84), (715, 69), (760, 74), (800, 90), (828, 107), (790, 129), (750, 143), (710, 148), (665, 145), (630, 145)])),
+}
+smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 class Soup:      # triangles with everything each corner carries: where, which way out, where on the picture
     def __init__(s, T): s.T = T      # (n, 3, 8)
     def cut(s, n, d):      # by a plane: (the side it points to, the other), and the edges left along it on each side
@@ -56,14 +69,14 @@ class Soup:      # triangles with everything each corner carries: where, which w
 def frame(t): t = t / np.linalg.norm(t); a = np.array([0, 0, 1.]) if abs(t[2]) < 0.9 else np.array([1., 0, 0]); u = np.cross(a, t); u /= np.linalg.norm(u); return u, np.cross(t, u)
 
 class Out:
-    def __init__(s): s.P, s.N, s.U, s.B, s.C, s.I, s.n = [], [], [], [], [], [], 0
+    def __init__(s): s.P, s.N, s.U, s.B, s.C, s.I, s.W, s.n = [], [], [], [], [], [], [], 0      # (W: how much of it goes with the jaw, 0 to 1: the face is one soft skin round the mouth)
     # what: 0 their own picture, 1 the printed bits, 2 steel, 3 glass eye, 4 plain paint or cloth, 5 dark inside, 6 teeth
-    def add(s, P, N, U, I, bone, what, col=(255, 255, 255), edge=None, gloss=0.3):
-        P = np.asarray(P, float).reshape(-1, 3); n = len(P); N = np.asarray(N, float).reshape(-1, 3); U = np.zeros((n, 2)) if U is None else np.asarray(U, float).reshape(-1, 2)
+    def add(s, P, N, U, I, bone, what, col=(255, 255, 255), edge=None, gloss=0.3, W=0):
+        P = np.asarray(P, float).reshape(-1, 3); n = len(P); s.W.append(np.broadcast_to(np.asarray(W, float), (n,))); N = np.asarray(N, float).reshape(-1, 3); U = np.zeros((n, 2)) if U is None else np.asarray(U, float).reshape(-1, 2)
         e = np.full(n, 255) if edge is None else np.clip(edge / 0.03 * 255, 0, 255); s.P.append(P); s.N.append(N); s.U.append(U); bn = np.full(n, bone) if np.isscalar(bone) else bone; s.B.append(np.stack([bn, np.full(n, what), e, np.full(n, gloss * 255)], 1)); c = np.asarray(col, float); s.C.append(np.broadcast_to(c, (n, 3)) if c.ndim == 1 else c); s.I.append(np.asarray(I).reshape(-1, 3) + s.n); s.n += n
-    def soup(s, T, bone, edge):
+    def soup(s, T, bone, edge, W=None):
         if not len(T): return
-        q = T.reshape(-1, 8); k = np.round(q * [20000, 20000, 20000, 50, 50, 50, 8000, 8000]).astype(np.int64); _, f, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); v = q[f]; I = inv.reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; s.add(v[:, :3], v[:, 3:6], v[:, 6:8], I, bone, 0, edge=edge(v[:, :3]))
+        q = T.reshape(-1, 8); k = np.round(q * [20000, 20000, 20000, 50, 50, 50, 8000, 8000]).astype(np.int64); _, f, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); v = q[f]; I = inv.reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; s.add(v[:, :3], v[:, 3:6], v[:, 6:8], I, bone, 0, edge=edge(v[:, :3]), W=0 if W is None else W(v[:, :3]))
     def lathe(s, a, b, prof, bone, what, col, n=18, gloss=0.7):      # turned round the line a to b: prof [(along 0..1, radius)]
         a, b = np.asarray(a, float), np.asarray(b, float); t = b - a; L = np.linalg.norm(t); u, v = frame(t); P, N = [], []; m = len(prof)
         for i, (k, r) in enumerate(prof):
@@ -75,6 +88,11 @@ class Out:
         for i in range(m + 1):
             for j in range(n + 1): a, b = i / m * math.pi, j / n * 2 * math.pi; d = np.array([math.sin(a) * math.cos(b), math.cos(a), math.sin(a) * math.sin(b)]); P.append(np.asarray(c) + d * r * sq); N.append(d)
         I = [q for i in range(m) for j in range(n) for q in ((i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j), (i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j))]; s.add(P, N, None, I, bone, what, col, gloss=gloss)
+    def tooth(s, c, h, bone, col, R):      # a rounded peg: a ball squared off
+        P, N = [], []; n, m = 10, 7; q = lambda v: math.copysign(abs(v) ** 0.5, v)
+        for i in range(m + 1):
+            for j in range(n + 1): a, b = i / m * math.pi, j / n * 2 * math.pi; d = np.array([q(math.sin(a) * math.cos(b)), q(math.cos(a)), q(math.sin(a) * math.sin(b))]); P.append(np.asarray(c) + R @ (d * h)); e = d / np.asarray(h); N.append(R @ (e / np.linalg.norm(e)))
+        I = [q_ for i in range(m) for j in range(n) for q_ in ((i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j), (i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j))]; s.add(P, N, None, I, bone, 6, col, gloss=0.75)
     def box(s, c, h, bone, what=4, col=(40, 40, 40), R=None, gloss=0.3, uv=None):
         P, N, U, I = [], [], [], []; R = np.eye(3) if R is None else R
         for ax in range(3):
@@ -127,16 +145,26 @@ def make(who):
     O.lathe(cn + [0, -0.09, -0.012], cn + [0, 0.06, 0.012], [(0, 0.04)] + [(k / 12, 0.036 + 0.008 * (k % 2)) for k in range(1, 12)] + [(1, 0.04)], CHE, 2, (92, 94, 98), 20)
     ca = np.array([0, chin - 0.085, hz - 0.016]); q_ = P[(P[:, 1] > chin - 0.075) & (P[:, 1] < chin - 0.035) & (np.abs(P[:, 0]) < 0.085)]; rn = min(0.083, max(0.062, float(np.percentile(np.abs(q_[:, 0]), 97)) + 0.008)); O.lathe(ca, ca + nk * 0.062, [(0, rn + 0.030), (0.35, rn + 0.014), (0.75, rn + 0.005), (1, rn + 0.003), (1, rn - 0.003), (0.1, rn - 0.003)], CHE, 4, (24, 24, 28), 30, 0.2)      # (a shirt collar, over where it's cut)
     # ---- the face. the sockets first: cut out as a twelve-sided hole from the front, a rim set in each
-    H = head; er = 0.0155 if who != 'lewis' else 0.0165; Rz = []; ew, eh = er * 0.97, er * 0.66
-    for k, e in enumerate(eyes):
-        fr = (H.T[:, :, 2].mean(1) > e[2] - 0.045) & (np.abs(H.T[:, :, 0] - e[0]).min(1) < 0.05) & (np.abs(H.T[:, :, 1] - e[1]).min(1) < 0.05); pl = []
-        for a in np.arange(16) / 16 * 2 * math.pi: nn = np.array([math.cos(a) / ew, math.sin(a) / eh, 0]); l = np.linalg.norm(nn); nn /= l; pl.append((-nn, -(nn @ e + 1 / l)))
+    H = head; FC = FACE[who]; er = FC['ri'] / 8000 / 0.45; Rz = []; exy = lambda q: np.array([FC['e0'][0] + q[0] / 8000, FC['e0'][1] - q[1] / 8000])
+    for k, side in enumerate('lr'):
+        ic = exy(FC[side]['iris']); L = np.array([exy(q) for q in FC[side]['lids']]); e = np.array([ic[0], ic[1], eyes[k][2]])
+        # (the hole: round the edge of his own lids, its corners rounded off outwards so it's all planes)
+        def cr_(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+        def half(Q):
+            h = []
+            for q in Q:
+                while len(h) > 1 and cr_(h[-2], h[-1], q) <= 0: h.pop()
+                h.append(q)
+            return h[:-1]
+        Q = sorted(map(tuple, L)); hull = np.array(half(Q) + half(Q[::-1])); mid_ = hull.mean(0); pl = []; fr = (H.T[:, :, 2].mean(1) > e[2] - 0.045) & (np.abs(H.T[:, :, 0] - e[0]).min(1) < 0.05) & (np.abs(H.T[:, :, 1] - e[1]).min(1) < 0.05)
+        for p_, q_ in zip(hull, np.roll(hull, -1, 0)): t_ = (q_ - p_) / np.linalg.norm(q_ - p_); nn = np.array([-t_[1], t_[0], 0]); nn = nn if nn[:2] @ (mid_ - p_) > 0 else -nn; pl.append((nn, float(nn[:2] @ p_)))
         inn, oth, ed = Soup(H.T[fr]).carve(pl); out = [H.T[~fr], oth.T]; edge = [q for k_ in ed for q in k_]
-        zs = inn.T[:, :, 2] if len(inn.T) else np.array([e[2]]); z = float(np.median(zs)); Rz.append(z); H = Soup(np.concatenate(out)); c = np.array([e[0], e[1], z - er * 0.80]); eyes[k] = c
-        # (the rim: along the hole's own edge, back to the eye)
-        PP, NN, II = [], [], []
-        for a, b in edge: f = len(PP); ca = c + (np.array([a[0], a[1], z - 0.011]) - c) * [0.93, 0.93, 1]; cb = c + (np.array([b[0], b[1], z - 0.011]) - c) * [0.93, 0.93, 1]; w = c - (a + b) / 2; w[2] = 0; w /= np.linalg.norm(w) + 1e-9; PP += [a, b, cb, ca]; NN += [w + [0, 0, 0.5]] * 4; II += [(f, f + 1, f + 2), (f, f + 2, f + 3)]
-        O.add(PP, NN, None, II, HEA, 4, (52, 34, 28)); O.ball(c, er, EYL + k, 3, X['iris'], 26, 1.0); O.ball(c - [0, 0, 0.012], er * 1.22, HEA, 5, (16, 12, 11), 16)
+        VV = inn.T[:, :, :3].reshape(-1, 3); w_ = np.hypot(*(VV[:, :2] - ic).T); z = float(np.median(VV[w_ < max(0.005, np.sort(w_)[min(len(w_) - 1, 8)])][:, 2])); Rz.append(z); H = Soup(np.concatenate(out)); c = np.array([e[0], e[1], z - er - 0.0006]); eyes[k] = c
+        # (the rim: from the edge of the lids back onto the eye; the upper one dark, with the lashes)
+        PP, NN, II, CC = [], [], [], []
+        def onto(q): d2 = er * er - (q[0] - c[0]) ** 2 - (q[1] - c[1]) ** 2; return np.array([q[0], q[1], min(q[2] - 0.0008, c[2] + math.sqrt(max(d2, (er * 0.25) ** 2)) - 0.0012)])
+        for a, b in edge: f = len(PP); w = c - (a + b) / 2; w[2] = 0; w /= np.linalg.norm(w) + 1e-9; PP += [a, b, onto(b), onto(a)]; NN += [w * 0.6 + [0, 0, 0.8]] * 4; up_ = (a[1] + b[1]) / 2 > mid_[1] + 0.001; CC += [(46, 30, 26)] * 4 if up_ else [(176, 116, 104)] * 4; II += [(f, f + 1, f + 2), (f, f + 2, f + 3)]
+        O.add(PP, NN, None, II, HEA, 4, CC, gloss=0.5); O.ball(c, er, EYL + k, 3, X['iris'], 30, 1.0); O.ball(c - [0, 0, 0.010], er * 1.10, HEA, 5, (16, 12, 11), 16)
         # a lid: half a shell, just outside the eye, turned down to shut
         L, LN, LI = [], [], []; nu, nv = 18, 7
         for i in range(nv + 1):
@@ -144,30 +172,42 @@ def make(who):
         for i in range(nv):
             for j in range(nu): f = i * (nu + 1) + j; LI += [(f, f + 1, f + nu + 1), (f + 1, f + nu + 2, f + nu + 1)]
         O.add(L, LN, None, LI, LIL + k, 4, None or (150, 112, 92), gloss=0.35); O.lidcol = len(O.C) - 1; O.lids = getattr(O, 'lids', []) + [O.lidcol]
-    # the jaw: across at the mouth, down from just outside its corners, back to the throat
-    hinge = np.array([cx, my + 0.008, hz + 0.0]); g1 = 0.0012; a, b = cx - mw - 0.006, cx + mw + 0.006; zb = hz + 0.005; fr = (H.T[:, :, 1].min(1) < my + 0.03) & (H.T[:, :, 2].max(1) > zb - 0.03); part, keep = Soup(H.T[fr]), [H.T[~fr]]
-    sl = (cl[1] - cr[1]) / (cl[0] - cr[0]) * 0.5; nm = np.array([-sl, 1, 0]); nm /= np.linalg.norm(nm); box5 = lambda g: [(np.array([-1., 0, 0]), -b - g), (np.array([1., 0, 0]), a - g), (np.array([0, 0, 1.]), zb - g), (-nm, -(nm @ [cx, my, 0]) - g)]
-    _, oth, Eh = part.carve(box5(g1)); keep.append(oth.T); part, _, Ej = part.carve(box5(-g1)); K = [(nme, -np.asarray(n_), Eh[i], Ej[i]) for i, (nme, (n_, d_)) in enumerate(zip('xxzy', box5(0)))]
-    hd = np.concatenate(keep); jaw = part.T; fe = near(([1, 0, 0], a), ([1, 0, 0], b), (nm, nm @ [cx, my, 0])); inj = lambda Q: np.where((Q[:, 0] > a - 0.02) & (Q[:, 0] < b + 0.02) & (Q[:, 1] < my + 0.02) & (Q[:, 2] > zb), fe(Q) + GAP, 1); eh_ = lambda Q: np.minimum(near(hp)(Q), inj(Q)); O.soup(hd, HEA, eh_); O.soup(jaw, JAW, lambda Q: np.minimum(near(hp)(Q), fe(Q) + GAP))
-    lipz = max(lu[2], ll[2]); gum, dark = (88, 26, 28), (20, 9, 10); jy0 = jaw[:, :, 1].min()
-    # (the cut ends: each closed from its edge in to a line down the middle of the piece, so it's a solid thing from every side)
-    for nme, n_, e, e2 in K:
-        n_ = np.asarray(n_, float)
-        for E, sg, bn in ((e, -1, HEA), (e2, 1, JAW)):
-            if not E: continue
-            PP, NN, II = [], [], []
-            for p, q in E:      # (a wall 16mm deep, in from the edge, away from the front)
-                f = len(PP); inw = np.array([0, 0, -0.020]) if nme == 'y' else np.array([0, 0.0, -0.020]) if nme == 'x' else np.array([0, 0.02, 0]); PP += [p, q, q + inw, p + inw]; NN += [n_ * sg] * 4; II += [(f, f + 1, f + 2), (f, f + 2, f + 3)]
-            O.add(PP, NN, None, II, bn, 4, gum if nme == 'y' else (60, 30, 26), gloss=0.5)
-    w = (b - a) / 2 - 0.003; ht = my - jy0; O.box(np.array([cx, my - 0.006 - ht * 0.42, zb + (lipz - zb) * 0.36]), [w - 0.002, ht * 0.40, (lipz - zb) * 0.34], JAW, 5, (46, 16, 17))      # (the inside of the jaw)
-    O.box(np.array([cx, my + 0.012, zb + (lipz - zb) * 0.36]), [w + 0.004, 0.010, (lipz - zb) * 0.36], HEA, 5, gum); O.box(np.array([cx, my + 0.006 - ht * 0.44, zb - 0.012]), [w + 0.006, ht * 0.47, 0.012], HEA, 5, dark)      # (its roof, and the back of it)
-    for s_ in (-1, 1): O.box(np.array([cx + s_ * (w + 0.008), my - ht * 0.38, zb + 0.014]), [0.0035, ht * 0.40, 0.022], HEA, 5, dark)
-    O.lathe([a + 0.004, hinge[1] - 0.004, hinge[2] + 0.006], [b - 0.004, hinge[1] - 0.004, hinge[2] + 0.006], [(0, 0.007), (1, 0.007)], JAW, 2, (140, 142, 146), 12); O.box(np.array([cx, my - 0.02, zb + (lipz - zb) * 0.30]), [w * 0.62, 0.0085, (lipz - zb) * 0.30], JAW, 4, (126, 44, 46), gloss=0.7)
-    # teeth: two rows round the front, pegs, one of them gold
-    nt = 9
+    # the mouth: cut along where his own lips meet and nowhere else. Under it the skin goes down with the jaw, all of it at the chin, less and less out to the cheeks, half at the corners: it opens like a mouth
+    sm_ = np.array([(FC['m0'][0] + a / 6000, FC['m0'][1] - b / 6000) for a, b in FC['seam']]); seam = lambda x: np.interp(x, sm_[:, 0], sm_[:, 1]); xa, xb = sm_[0, 0], sm_[-1, 0]; cx, mw = (xa + xb) / 2, (xb - xa) / 2; my = float(seam(cx)); hinge = np.array([cx, my + 0.036, hz + 0.012]); zb = hz + 0.035; T_ = H.T
+    def jawed(Q, side=0):      # how much goes with the jaw. side: which lip, for the two edges of the cut
+        u = np.abs(Q[:, 0] - cx) - mw; y = Q[:, 1] - seam(Q[:, 0]); sg = np.where(y < 0, 1.0, -1.0) if not side else np.full(len(Q), float(side)); s_ = 0.020 + 0.55 * np.maximum(u, 0); v = smooth(0, 1, np.abs(y) / s_); v = np.where(u < 0, np.maximum(v, np.sqrt(1 - (1 - np.clip(-u / mw, 0, 1)) ** 2)), v); w = 0.5 + 0.5 * sg * v; return w * smooth(hz - 0.005, hz + 0.045, Q[:, 2]) * (1 - smooth(0.052, 0.078, np.abs(Q[:, 0])) * 0.8)
+    W_ = T_.copy(); W_[:, :, 1] -= seam(W_[:, :, 0]); fr = (W_[:, :, 2].min(1) > zb) & (np.abs(W_[:, :, 0] - cx).max(1) < mw + 0.004) & (np.abs(W_[:, :, 1]).min(1) < 0.012); U_, L_, ed = Soup(W_[fr]).cut([0, 1, 0], 0.0); back_ = lambda T: np.concatenate([T[:, :, :1], T[:, :, 1:2] + seam(T[:, :, 0])[..., None], T[:, :, 2:]], 2)
+    eh_ = near(hp); rest_ = T_[~fr]; yr = rest_[:, :, 1].mean(1) - seam(rest_[:, :, 0].mean(1)); in_ = np.abs(rest_[:, :, 0].mean(1) - cx) < mw; fz_ = rest_[:, :, 2].min(1) > zb; hi_ = rest_[in_ & fz_ & (yr > 0)]; lo_ = rest_[in_ & fz_ & (yr <= 0)]; ot_ = rest_[~(in_ & fz_)]
+    for T, sd in ((back_(U_.T), -1), (back_(L_.T), 1), (hi_, -1), (lo_, 1), (ot_, 0)): O.soup(T, HEA, eh_, lambda Q, sd=sd: jawed(Q, sd))
+    ed = [(a + [0, seam(a[0]), 0], b + [0, seam(b[0]), 0]) for a, b in ed]; ed = [(a, b) for a, b in ed if abs((a[0] + b[0]) / 2 - cx) < mw]; E_ = np.array([q for e in ed for q in e]); near_ = E_[np.abs(E_[:, 0] - cx) < 0.012]; zf = float(np.percentile(near_[:, 2], 70)); lipz = max(lu[2], ll[2])
+    # (the inside of each lip: rolled in from the edge)
+    for sd in (-1, 1):
+        PP, NN, CC, WW, II = [], [], [], [], []
+        for a, b in ed:
+            f = len(PP); wa, wb = jawed(np.array([a, b]), sd)
+            for g_, (dy, dz) in enumerate(((0, 0), (0.0022, -0.0045), (0.0045, -0.013))): ka, kb = [0.12 + 0.88 * min(1, max(0, (mw - abs(q[0] - cx)) / 0.008)) for q in (a, b)]; PP += [a + [0, -sd * dy * ka, dz * ka], b + [0, -sd * dy * kb, dz * kb]]; NN += [[0, sd * 0.8, 0.6]] * 2; CC += [[(168, 92, 88), (150, 70, 70), (92, 34, 36)][g_]] * 2; WW += [wa, wb]
+            II += [(f, f + 1, f + 3), (f, f + 3, f + 2), (f + 2, f + 3, f + 5), (f + 2, f + 5, f + 4)]
+        O.add(PP, NN, None, II, HEA, 4, CC, gloss=0.65, W=WW)
+    # (behind them: a dark bag, its floor on the jaw)
+    PP, NN, CC, WW, II = [], [], [], [], []; nu, nv = 22, 14; bc = np.array([cx, my - 0.001, zf - 0.034]); br = np.array([mw * 1.04, 0.019, 0.034])
+    for i in range(nv + 1):
+        for j in range(nu + 1): a, b = i / nv * math.pi, j / nu * 2 * math.pi; d = np.array([math.sin(a) * math.cos(b), math.cos(a), math.sin(a) * math.sin(b)]); PP.append(bc + d * br); NN.append(-d); k_ = (d[2] + 1) / 2; CC.append(np.array([10, 3, 4]) * (1 - k_) + np.array([120, 36, 38]) * k_); WW.append(float(smooth(0.35, -0.35, d[1])))
+    II = [q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j)) if max(PP[t][2] for t in q) < zf - 0.011]; O.add(PP, NN, None, II, HEA, 5, CC, W=WW)
+    # teeth like a person's, round an arch, in gums; a tongue. One of them's gold
+    nt = 10; tw = [0.0042, 0.0034, 0.0037, 0.0034, 0.0033]; arch = lambda x, d: zf - d - ((x - cx) / mw) ** 2 * 0.024
     for row in (0, 1):
-        for i in range(nt):
-            u = (i + 0.5) / nt * 2 - 1; x = cx + u * (w - 0.0035); z = lipz - (0.0125 if row == 0 else 0.0145) - (abs(u) ** 2.2) * 0.024; h = (0.0058 if row == 0 else 0.0046) * (1.15 if abs(u) < 0.35 else 1) * (0.97 + 0.06 * np.random.rand()); c = np.array([x, (my + 0.0045 - h) if row == 0 else (my - 0.0062 + h * 0.3), z]); th_ = math.atan(u * 0.9); R = np.array([[math.cos(th_), 0, math.sin(th_)], [0, 1, 0], [-math.sin(th_), 0, math.cos(th_)]]); gold = row == 0 and i == (6 if who == 'ronnie' else 2 if who == 'ben' else -1); O.box(c, [(w - 0.003) / nt * 0.9, h, 0.0042], HEA if row == 0 else JAW, 6, (206, 160, 60) if gold else (214, 204, 176), R, 0.8)
+        k_ = 1.0 if row == 0 else 0.80; x = [0]
+        for q in tw: x.append(x[-1] + 2 * q * k_)
+        G = []
+        for s_ in (-1, 1):
+            for i in range(5):
+                u = s_ * (x[i] + x[i + 1]) / 2
+                if abs(u) > mw * 0.80: continue
+                h = ([0.0052, 0.0047, 0.0051, 0.0044, 0.0042] if row == 0 else [0.0042, 0.0042, 0.0046, 0.0041, 0.004])[i]; d = 0.0065 if row == 0 else 0.0088; xx = cx + u; yy = seam(xx) * 0.4 + my * 0.6 + (h - 0.0030 if row == 0 else -h - 0.0018); th_ = math.atan(2 * u / mw / mw * 0.024); R = np.array([[math.cos(th_), 0, math.sin(th_)], [0, 1, 0], [-math.sin(th_), 0, math.cos(th_)]]); gold = row == 0 and (s_, i) == ((1, 2) if who == 'ronnie' else (-1, 1) if who == 'ben' else (0, 0)); v_ = 1 - 0.05 * np.random.rand() - 0.035 * i
+                O.tooth(np.array([xx, yy, arch(xx, d)]), [tw[i] * k_ * 0.97, h, 0.0027], HEA if row == 0 else JAW, (206, 160, 60) if gold else (232 * v_, 220 * v_, 194 * v_), R); G.append(np.array([xx, yy + (h if row == 0 else -h) * 0.98, arch(xx, d) - 0.0008]))
+        G.sort(key=lambda q: q[0])
+        for p_, q_ in zip(G, G[1:]): O.lathe(p_, q_, [(-0.15, 0.0034), (1.15, 0.0034)], HEA if row == 0 else JAW, 6, (158, 74, 74), 10, 0.75)
+    O.ball([cx, my - 0.0105, zf - 0.030], 1, JAW, 6, (170, 84, 84), 18, 0.7, (mw * 0.52, 0.0055, 0.021))
     # ---- what they wear over it: an apron off the shape of their own front, a badge, a bow tie, something to carry
     fz = np.full((120, 60), -9.0); V = P[(np.abs(P[:, 0]) < 0.30) & (P[:, 1] > 0.3) & (P[:, 1] < 1.5)]
     for p in V: i, j = int((p[1] - 0.3) / 0.01), int((p[0] + 0.3) / 0.01); i < 120 and j < 60 and fz.__setitem__((i, j), max(fz[i, j], p[2]))
@@ -216,7 +256,7 @@ def make(who):
             for j in range(4): f = i * 5 + j; II += [(f, f + 1, f + 5), (f + 1, f + 6, f + 5)]
         O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.05)
     if who == 'ben':      # (a beer mat for a patch)
-        c = eyes[1] + [0, 0, er * 1.05 + 0.004]; O.box(c, [0.0225, 0.0235, 0.0016], HEA, 1, (255, 255, 255), None, 0.1, uv=(0.66, 0.2, 0.30, 0.26)); pr = None
+        HZ = head.T[:, :, :3].reshape(-1, 3); HZ = HZ[(np.abs(HZ[:, 0] - eyes[1][0] + 0.003) < 0.024) & (np.abs(HZ[:, 1] - eyes[1][1]) < 0.024)]; c = np.array([eyes[1][0] - 0.003, eyes[1][1] - 0.001, np.percentile(HZ[:, 2], 90) + 0.003]); O.box(c, [0.0225, 0.0235, 0.0016], HEA, 1, (255, 255, 255), None, 0.1, uv=(0.66, 0.2, 0.30, 0.26)); pr = None
         HV = head.T[:, :, :3].reshape(-1, 3); L = []
         for i in range(33):
             a_ = i / 32 * 2 * math.pi; y = c[1] + 0.008 + 0.032 * (1 + math.sin(a_)); d_ = np.array([math.sin(a_), math.cos(a_)]); q = HV[np.abs(HV[:, 1] - y) < 0.008][:, [0, 2]] - [0, hz]; al = q @ d_; ok = np.abs(q @ [d_[1], -d_[0]]) < 0.02; r_ = (al[ok].max() if ok.any() else 0.09) + 0.004; L.append(np.array([d_[0] * r_, y, hz + d_[1] * r_]))
@@ -249,7 +289,7 @@ def make(who):
     d.rectangle((676, 205, 983, 471), fill=(206, 176, 120)); d.ellipse((690, 214, 970, 462), outline=(150, 30, 34), width=12); mid('BEST', 262, F(56), (150, 30, 34), 830); mid('BITTER', 322, F(56), (150, 30, 34), 830); pr.resize((768, 768), Image.LANCZOS).save(f'{OUT}/{who}_p.webp', quality=84)
     # ---- out
     PP = np.concatenate(O.P); NN = np.concatenate(O.N); NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; UU = np.concatenate(O.U); BB = np.concatenate(O.B); CC = np.concatenate(O.C); II = np.concatenate(O.I); nv = len(PP)
-    jt = {'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'er': er, 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
-    hdr = json.dumps({'who': who, 'nv': nv, 'ni': int(II.size), 'at': jt}).encode(); hdr += b' ' * (-len(hdr) % 4); body = struct.pack('<I', len(hdr)) + hdr + np.round(np.concatenate([PP, np.zeros((nv, 1))], 1) * 16000).astype('<i2').tobytes() + np.round(np.clip(np.concatenate([NN, np.zeros((nv, 1))], 1), -1, 1) * 127).astype(np.int8).tobytes() + np.round(np.clip(UU, 0, 1) * 65535).astype('<u2').tobytes() + np.clip(BB, 0, 255).astype(np.uint8).tobytes() + np.clip(np.concatenate([CC, np.full((nv, 1), 255)], 1), 0, 255).astype(np.uint8).tobytes() + II.astype('<u4').tobytes()
+    jt = {'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
+    hdr = json.dumps({'who': who, 'nv': nv, 'ni': int(II.size), 'at': jt}).encode(); hdr += b' ' * (-len(hdr) % 4); body = struct.pack('<I', len(hdr)) + hdr + np.round(np.concatenate([PP, np.zeros((nv, 1))], 1) * 16000).astype('<i2').tobytes() + np.round(np.clip(np.concatenate([NN, np.zeros((nv, 1))], 1), -1, 1) * 127).astype(np.int8).tobytes() + np.round(np.clip(UU, 0, 1) * 65535).astype('<u2').tobytes() + np.clip(BB, 0, 255).astype(np.uint8).tobytes() + np.clip(np.concatenate([CC, np.round(np.concatenate(O.W)[:, None] * 255)], 1), 0, 255).astype(np.uint8).tobytes() + II.astype('<u4').tobytes()
     open(f'{OUT}/{who}.bin', 'wb').write(gzip.compress(body, 9)); print(who, nv, 'points', II.size // 3, 'triangles', os.path.getsize(f'{OUT}/{who}.bin') // 1024, 'KB', os.path.getsize(f'{OUT}/{who}.webp') // 1024, 'KB', 'mouth', round(mw * 2000), 'mm skin', (sk * 255).round().tolist())
 for w in sys.argv[1:] or INFO: make(w)
