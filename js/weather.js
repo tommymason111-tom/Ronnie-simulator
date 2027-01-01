@@ -80,12 +80,12 @@ const U = {
 const NEUTRAL = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; t.userData.keep = true; return t; })();
 // (what a spot is: under a roof or not, open to the sky, in lamp light. wxN: which way it faces)
 const AT = `
-  vec4 wm = texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.3 - wxBox.xy) * wxBox.zw);
-  float wTop = wm.b * 14.0 - 1.0;                                     // the top of whatever's here (roof, parasol, ground)
-  float wIn = wm.r * step(vWxPos.y, wTop - 0.15);                      // indoors (under the roof)
-  float wOut = 1.0 - wIn;
-  float wSky = wOut * smoothstep(wTop - 0.35, wTop - 0.08, vWxPos.y);  // open to the sky: the rain lands on it
-  float wLamp = wm.g * (1.0 - smoothstep(wm.a * 14.0 - 0.2, wm.a * 14.0 + 2.0, vWxPos.y));      // (lamp light: on what's below the lamps)
+  vec4 wxqMap = texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.3 - wxBox.xy) * wxBox.zw);
+  float wxqTop = wxqMap.b * 14.0 - 1.0;                                     // the top of whatever's here (roof, parasol, ground)
+  float wxqIn = wxqMap.r * step(vWxPos.y, wxqTop - 0.15);                      // indoors (under the roof)
+  float wxqOut = 1.0 - wxqIn;
+  float wxqSky = wxqOut * smoothstep(wxqTop - 0.35, wxqTop - 0.08, vWxPos.y);  // open to the sky: the rain lands on it
+  float wxqLamp = wxqMap.g * (1.0 - smoothstep(wxqMap.a * 14.0 - 0.2, wxqMap.a * 14.0 + 2.0, vWxPos.y));      // (lamp light: on what's below the lamps)
 `;
 const LIT_VS = { pars: `
 #if defined(LAMBERT) || defined(PHONG) || defined(STANDARD) || defined(WX_BASIC)
@@ -133,21 +133,21 @@ float wxFogK = 1.0;
   WX_AT
 #endif
 if (wxA.x > 0.5) {
-  vec3 wk = mix(wxIn.rgb, wxOut.rgb, wOut) + wLamp * wxLamp.rgb * wOut * (0.45 + 0.55 * clamp(wxN.y, 0.0, 1.0));
+  vec3 wxqK = mix(wxIn.rgb, wxOut.rgb, wxqOut) + wxqLamp * wxLamp.rgb * wxqOut * (0.45 + 0.55 * clamp(wxN.y, 0.0, 1.0));
 #ifdef WX_LIT
-  if (wReal) wk = mix(wxIn.rgb, vec3(1.0), wOut);                      // (lit already: sunlight.js)
+  if (wxqReal) wxqK = mix(wxIn.rgb, vec3(1.0), wxqOut);                      // (lit already: sunlight.js)
 #endif
 #ifdef WX_BASIC
-  wk = max(wk, vec3(0.42));                                           // (signs and pictures: still readable at night)
+  wxqK = max(wxqK, vec3(0.42));                                           // (signs and pictures: still readable at night)
 #endif
-  gl_FragColor.rgb *= wk;
-  float wUp = clamp(wxN.y, 0.0, 1.0);
-  float wWet = wxOut.w * wSky;
-  if (wWet > 0.002) {
-    gl_FragColor.rgb *= 1.0 - wWet * (0.1 + 0.2 * wUp);              // wet things are darker
-    if (wUp > 0.8) {                                                  // puddles on the flat
+  gl_FragColor.rgb *= wxqK;
+  float wxqUp = clamp(wxN.y, 0.0, 1.0);
+  float wxqWet = wxOut.w * wxqSky;
+  if (wxqWet > 0.002) {
+    gl_FragColor.rgb *= 1.0 - wxqWet * (0.1 + 0.2 * wxqUp);              // wet things are darker
+    if (wxqUp > 0.8) {                                                  // puddles on the flat
       float n = wxNoise(vWxPos.xz * 0.42) * 0.62 + wxNoise(vWxPos.xz * 1.9 + 3.1) * 0.38;
-      float pud = smoothstep(0.9 - wWet * 0.38, 0.95 - wWet * 0.38, n) * smoothstep(0.8, 0.95, wUp) * step(vWxPos.y, wTop + 0.12);      // (only on top of whatever's there)
+      float pud = smoothstep(0.9 - wxqWet * 0.38, 0.95 - wxqWet * 0.38, n) * smoothstep(0.8, 0.95, wxqUp) * step(vWxPos.y, wxqTop + 0.12);      // (only on top of whatever's there)
       pud *= 1.0 - 0.8 * smoothstep(0.015, 0.08, gl_FragColor.g - max(gl_FragColor.r, gl_FragColor.b));      // (grass soaks it up)
       vec3 V = normalize(cameraPosition - vWxPos);
       float fr = 0.06 + 0.94 * pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0), fp = 0.3 + 0.7 * fr;      // (the wet road; the puddles, more of a mirror than water is, or you'd never notice them)
@@ -163,21 +163,21 @@ if (wxA.x > 0.5) {
       if (wxL.x > 0.5) { for (int i = 0; i < 4; i++) { float d = i == 0 ? 1.2 : i == 1 ? 3.0 : i == 2 ? 6.5 : 12.0; vec4 hm = texture2D(wxMask, (vWxPos.xz + Rf.xz / rl * d - wxBox.xy) * wxBox.zw); float hh = hm.b * 14.0 - 1.0 + hm.r * 5.0; hid = max(hid, smoothstep(0.0, 0.5, hh - vWxPos.y - Rf.y / rl * d)); }
         float warm = step(0.62, wxHash(floor(vWxPos.xz * 0.0 + (vWxPos.xz + Rf.xz * 9.0) * 0.45))) * wxLamp.r; refl = mix(refl, (wxGnd.rgb * 0.16 + vec3(0.5, 0.3, 0.12) * warm * 0.5), hid * 0.85);
 #ifdef WX_LIT
-        refl += wSunC * wSun * pow(max(dot(Rf, normalize((vec4(wSunD, 0.0) * viewMatrix).xyz)), 0.0), 260.0) * 1.5;
+        refl += wxqSunC * wxqSun * pow(max(dot(Rf, normalize((vec4(wxqSunD, 0.0) * viewMatrix).xyz)), 0.0), 260.0) * 1.5;
 #endif
       }
 #endif
-      refl += wLamp * wxLamp.rgb * 0.7;
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.3 + refl * fp, pud * (0.6 + 0.4 * wWet));
-      gl_FragColor.rgb += refl * fr * (1.0 - pud) * wWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
+      refl += wxqLamp * wxLamp.rgb * 0.7;
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.3 + refl * fp, pud * (0.6 + 0.4 * wxqWet));
+      gl_FragColor.rgb += refl * fr * (1.0 - pud) * wxqWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
     }
   }
-  float wSnow = wxIn.w * wSky * smoothstep(0.3, 0.75, wxN.y);
-  if (wSnow > 0.002) { float n2 = wxNoise(vWxPos.xz * 3.0) * 0.5 + wxNoise(vWxPos.xz * 0.7) * 0.5;
-    wSnow *= smoothstep(0.15, 0.45, n2 + wxIn.w * 0.55 - 0.3);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.95, 1.0) * wk, wSnow); }
-  gl_FragColor.rgb += wxA.w * wOut * vec3(0.5, 0.56, 0.72) * (0.3 + 0.7 * wUp);     // lightning
-  wxFogK = mix(1.0, wOut, wxA.y);
+  float wxqSnow = wxIn.w * wxqSky * smoothstep(0.3, 0.75, wxN.y);
+  if (wxqSnow > 0.002) { float n2 = wxNoise(vWxPos.xz * 3.0) * 0.5 + wxNoise(vWxPos.xz * 0.7) * 0.5;
+    wxqSnow *= smoothstep(0.15, 0.45, n2 + wxIn.w * 0.55 - 0.3);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.93, 0.95, 1.0) * wxqK, wxqSnow); }
+  gl_FragColor.rgb += wxA.w * wxqOut * vec3(0.5, 0.56, 0.72) * (0.3 + 0.7 * wxqUp);     // lightning
+  wxFogK = mix(1.0, wxqOut, wxA.y);
 }
 #endif
 ` };

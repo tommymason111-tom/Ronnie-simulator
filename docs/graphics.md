@@ -89,3 +89,6 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - A picture only a shader knows about: `texture.userData.keep = true`, or `memory.js` lets go of it after a few seconds. **Not** `material.uniforms`: that stops the material's ordinary picture being squeezed on a phone (35 MB here).
 - **Light inside a building:** `roomLight` in `js/levels/indoorlight.js`. Give it the walls with their holes, the lamps and `indoors`; `wear(material, shine)` puts daylight from each window, lamplight and dark corners on it. No lights, no draws. `garden.js` is the example.
 - `tools/graphics/stage.mjs` (a camera left running: pictures in a second each) and `tools/graphics/pairs.py` (before and after side by side) work for any place.
+
+**4. NAMES IN SHADERS (1 January).** Everything the shared light adds to a material's shader now starts `wx`, `vWx` or `WX_` (its working values `wxq`: `wxqReal`, `wxqOut`, `wxqSun`, `wxqSunC`, `wxqAO`, `wxqLamp`, which were `wReal`, `wOut` and so on). **Never start one of your own like that**, and use the new names if you read ours. `node run.mjs clash` (`tests/clash.test.mjs`, `KINDS=names,guns,shop,restaurant,garden,salad,fives,trolley`) builds every shader of every kind of place with the light on and says which don't build, and why: run it after touching any shader.
+

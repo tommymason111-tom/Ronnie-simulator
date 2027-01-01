@@ -14,13 +14,13 @@ vec3 rmShine(vec3 p, vec3 n, vec3 v, float rough) { vec3 r = reflect(-v, n); flo
 #endif`;
 export const ROOM_MAIN = (shine) => `
 #ifdef WX_LIT
-if (wReal && wOut < 0.99) { vec2 rq = (vWxPos.xz + wxN.xz * 0.07 - uRmBox.xy) * uRmBox.zw; if (all(greaterThan(rq, vec2(0.0))) && all(lessThan(rq, vec2(1.0))) && vWxPos.y < 2.75) {
+if (wxqReal && wxqOut < 0.99) { vec2 rq = (vWxPos.xz + wxN.xz * 0.07 - uRmBox.xy) * uRmBox.zw; if (all(greaterThan(rq, vec2(0.0))) && all(lessThan(rq, vec2(1.0))) && vWxPos.y < 2.75) {
   vec4 rd = texture2D(uRmDay, rq), rl = texture2D(uRmLamp, rq); float ry = vWxPos.y, lk = clamp(wxLamp.r, 0.0, 1.0), up = clamp(wxN.y, 0.0, 1.0);
   float ao = mix(1.0, rd.b, (1.0 - smoothstep(0.02, 0.7, ry)) * (0.45 + 0.55 * up)) * mix(1.0, 0.80 + 0.20 * rd.b, smoothstep(1.9, 2.6, ry)) * (1.0 - 0.16 * smoothstep(0.35, 0.0, ry) * (1.0 - up));
   vec3 to = vec3(rd.r * 2.0 - 1.0, 0.0, rd.g * 2.0 - 1.0); to.y = (1.35 - ry) * 0.45; to = normalize(to + vec3(0.0001)); float day = rd.a * rd.a * (0.30 + 0.85 * max(0.0, dot(wxN, to)) + 0.10 * up);
   vec3 lp = vec3((rl.r * 2.0 - 1.0) * 6.0, ${HEAD} - ry, (rl.g * 2.0 - 1.0) * 6.0); float d2 = dot(lp, lp), lamp = rl.a * 4.0 * (0.25 + 0.75 * max(0.0, dot(wxN, lp) / sqrt(d2 + 0.01))) / (0.9 + d2) * (up > 0.5 ? wxUnder(vWxPos) : 1.0);
-  vec3 sky = wxSkyL.rgb * mix(2.3, 0.5, lk) + wSunC * 0.10, add = sky * day + vec3(1.0, 0.72, 0.42) * lamp * (1.6 + 5.4 * lk), base = vec3(mix(0.52, 0.46, lk));
-  float rk = 1.0 - wOut; reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, (reflectedLight.indirectDiffuse * base + BRDF_Lambert(diffuseColor.rgb) * add) * ao, rk);
+  vec3 sky = wxSkyL.rgb * mix(2.3, 0.5, lk) + wxqSunC * 0.10, add = sky * day + vec3(1.0, 0.72, 0.42) * lamp * (1.6 + 5.4 * lk), base = vec3(mix(0.52, 0.46, lk));
+  float rk = 1.0 - wxqOut; reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, (reflectedLight.indirectDiffuse * base + BRDF_Lambert(diffuseColor.rgb) * add) * ao, rk);
   float sh = ${shine}; if (sh > 0.04 && up > 0.8 && rd.a > 0.02) { vec3 V = normalize(cameraPosition - vWxPos); float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(V, wxN), 0.0, 1.0), 5.0); vec3 n2 = normalize(vec3(wxN.x + (wxNoise(vWxPos.xz * 7.0) - 0.5) * 0.02, wxN.y, wxN.z)); reflectedLight.indirectSpecular += rmShine(vWxPos, n2, V, mix(0.16, 0.015, sh)) * sky * fr * sh * 0.9 * rk * smoothstep(0.02, 0.1, rd.a); }
 } }
 #endif
