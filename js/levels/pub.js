@@ -2563,7 +2563,7 @@ export async function buildPub(scene) {
         const arm = new THREE.TubeGeometry(cv, 8, 0.011, 6); arm.rotateY(-a); Pt(arm, BLK, KM, 0.45, x, y, z); }
       Pt(lathe([[0.012, 0], [0.03, 0.006], [0.032, 0.01], [0.016, 0.014], [0.018, 0.05], [0.022, 0.056]], 12), BLK, KM, 0.45, ex, y + 0.055, ez);   // a drip pan and the candle cup
       Pt(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 6), 0xf5f0dc, KP, 0.2, ex, y + 0.13, ez);
-      for (const [r, c] of [[0.075, [[0.2, 0.075, 0.03], [0.5, 0.19, 0.07], [0.72, 0.3, 0.11], [0.42, 0.16, 0.06]]], [0.073, [[1, 0.54, 0.19], [1, 0.6, 0.24], [1, 0.7, 0.34], [1, 0.6, 0.24]]]]) {      // a brown silk drum shade: the bulb shows through it, brightest beside it, and lights the inside
+      for (const [r, c] of [[0.075, [[0.03, 0.022, 0.018], [0.042, 0.03, 0.023], [0.042, 0.03, 0.023], [0.03, 0.022, 0.018]]], [0.073, [[1, 0.54, 0.19], [1, 0.6, 0.24], [1, 0.7, 0.34], [1, 0.6, 0.24]]]]) {      // a dark drum shade, as in the photo, lit inside (never glowing orange: the owner, 2027-01-01)
         const g = new THREE.CylinderGeometry(r - 0.02, r, 0.1, 14, 3, true), C = []; for (let q = 0; q < 4; q++) for (let w = 0; w <= 14; w++) C.push(...c[q]); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.translate(ex, y + 0.17, ez); shadeIn.push(g); }
       k.parts.push(part(new THREE.TorusGeometry(0.075, 0.005, 4, 16), 0xc9a24a, [ex, y + 0.12, ez], [Math.PI / 2, 0, 0]));          // a brass rim on its lower edge
       k.lamp(ex, y + 0.14, ez, 0xffd8a0, 0.03);
