@@ -65,6 +65,7 @@ The car that's up stands in a 3D garage (`js/garage3d.js`), here and on THE GARA
 - **In a match:** you drive what you picked, bots get any of theirs. In a room everybody's picks go round with the players' names (`lk`) and the ball with the deal (`bl`): no server change, anything that isn't one of ours is their first car, and a car's look is never in the match itself, so it can't put two phones out of step.
 - **At full time:** what that match unlocked, by its picture.
 - **What a car costs:** 100 KB to get, about 1 MB on the chip (0.25 its shape, 0.8 its driver's picture), two draws, the same as the first sixteen. Only the cars in the match are got. The new ones' lettering is a sheet of its own (`decals2`, 2.8 MB, once), got when the first of them is. The menus' pictures are one file (`pics.bin`, 0.9 MB), each opened when it's on the screen, 0.5 MB a car and 0.15 a ball or a trail.
+- **Pictures of all of them, numbered 1 to 65** (what the owner points at): `docs/cars/`, made by `node tools/salad/sheets.mjs`. Keep the numbers as they are.
 - **To make another car:** its facts in `js/salad/garage.js` MORE, its shape in `tools/salad/cars/<id>.mjs` (the kit's in `bodies.mjs`), look at it with `PEEK=x.png node tools/salad/cars.mjs <id>`, then the same without PEEK. It's in the locker as soon as it's in `js/salad/made.js`. Lettering: `tools/salad/decals2.py`, then make every car again that's on that sheet.
 
 ## Controls
