@@ -111,7 +111,23 @@ def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     bones += [dict(b, head=(np.array(b['head']) + shift).round(5).tolist()) for b in old['bones'] if b['name'].startswith('tongue')]
     for n, h, seg, joint, s in fingers: bones.append(dict(name=n, head=[round(float(x), 5) for x in h], parent='hand_' + s, kind='finger', c=[[ix['hand_' + s], 1.]], n=[0, 1, 0], p=dict(seg=seg, mid=n.startswith('middle'), side=s, **({'joint': 1} if joint else {}))))
     at = {b['name']: i for i, b in enumerate(bones)}; own = np.array([at.get(k, at['hand_' + k[-1]]) if k.split('_')[0] in DIG + ('hand',) and k[-2:] in ('_l', '_r') else -1 for k in M['names']]); h = np.flatnonzero((own[M['J']] * (M['W'] > 0) >= 0).all(1) & (M['CW'][:, [ix['hand_l'], ix['hand_r']]].sum(1) > .999)); SJ[h], SW[h] = np.maximum(own[M['J'][h]], 0), M['W'][h]; log(f'{len(np.intersect1d(h, use))} points straight on the hands\' bones, {len(bones)} bones in all')
-    return bones, SJ, SW, C, h
+    SJ, SW = evened(SJ, SW, [np.array(J['elbow']) * [x, 1, 1] for x in (1, -1)], W, G, win, wv, use); SJ, SW = wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log); return bones, SJ, SW, C, h
+def evened(SJ, SW, spots, W, G, win, wv, use, far=.1, turns=12):
+    """round each elbow the skin's shares of its bones evened out with their neighbours' (two points side by side on different bones: bent, a side between them was pulled to four times its length and the crease had a hard edge)"""
+    n = len(W); first = np.zeros(n, int); first[wv] = np.arange(len(use)); J, V = SJ[use][first], SW[use][first]; X = coo_matrix((V.ravel(), (np.repeat(np.arange(n), 4), J.ravel())), shape=(n, J.max() + 1)).tocsr(); B = G.tocsr(copy=True); B.data = 1 / np.maximum(B.data, 2e-3)
+    near = np.max([np.clip((far - np.linalg.norm(W - s, axis=1)) / (.4 * far), 0, 1) for s in spots], 0); q = np.flatnonzero(near > 0); r = np.unique(np.r_[q, B[q].indices]); at = np.searchsorted(r, q); b = B[r][:, r]; d = np.maximum(np.asarray(b.sum(1)).ravel(), 1e-9); x = X[r].toarray(); k = np.zeros(len(r)); k[at] = near[q]
+    for _ in range(turns): x += (.6 * k)[:, None] * ((b @ x) / d[:, None] - x)
+    i = np.argsort(-x[at], 1)[:, :4]; w = np.take_along_axis(x[at], i, 1); J, V = J.copy(), V.copy(); J[q], V[q] = i, w / w.sum(1, keepdims=True); SJ, SW = SJ.copy(), SW.copy(); m = np.zeros(n, bool); m[q] = True; p = use[m[wv]]; SJ[p], SW[p] = J[win[p]], V[win[p]]; return SJ, SW
+def wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log=print):
+    """the last few cm of forearm take their share of the hand's turn straight from the hand's own bone, evenly up to where the hand's skin is all the hand's. (The small bones there went by the skin round them, half hand at
+    most, and the hand beside them is all hand: bend the wrist and there was a step all the way round it.) How he stands doesn't change (shaped)"""
+    n = len(CW); all_ = np.zeros(n, bool); own = np.zeros(len(M['P']), bool); own[h] = True; all_[win[np.flatnonzero(own & (win >= 0))]] = True; J, W = SJ[use], SW[use]; first = np.zeros(n, int); first[wv] = np.arange(len(use)); J, W = J[first].copy(), W[first].copy(); B = G.tocsr(copy=True); B.data = 1 / np.maximum(B.data, 2e-3); deg = np.maximum(np.asarray(B.sum(1)).ravel(), 1e-9); e = B.tocoo(); hmm = []
+    for s in 'lr':
+        k = ix['hand_' + s]; t = CW[:, k].copy(); t[all_ & (t > .5)] = 1; lock = (t > .999) | (t < 1e-3)
+        for it in range(40): t = np.where(lock & (t > .999), 1, t + .7 * (B @ t / deg - t)); t[CW[:, ix['hand_' + ('r' if s == 'l' else 'l')]] > .5] = 0
+        has = np.where(J >= ND, C[np.clip(J - ND, 0, len(C) - 1), k] * W, 0).sum(1); q = np.flatnonzero(~all_ & (t > has + .01)); a = (t[q] - has[q]) / (1 - has[q]); i = np.argsort(-W[q], 1); j, w = np.take_along_axis(J[q], i, 1), np.take_along_axis(W[q], i, 1); w[:, 3] = 0; w *= (1 - a)[:, None] / np.maximum(w.sum(1), 1e-9)[:, None]; j[:, 3] = k; w[:, 3] = a; J[q], W[q] = j, w
+        got = has.copy(); got[q] = t[q]; got[all_ & (CW[:, k] > .5)] = 1; was = has.copy(); was[all_ & (CW[:, k] > .5)] = 1; hmm.append(f'{np.abs(was[e.row] - was[e.col]).max():.2f} -> {np.abs(got[e.row] - got[e.col]).max():.2f}')
+    SJ, SW = SJ.copy(), SW.copy(); m = np.zeros(len(M['P']), bool); m[use] = ~all_[wv]; m &= ~own; SJ[m], SW[m] = J[win[m]], W[win[m]]; log('wrists: the most one point of skin turns with the hand more than its neighbour: ' + ', '.join(hmm)); return SJ, SW
 def shaped(M, SJ, SW, C, T, drv, nb):
     """the shape arms out that comes back to exactly the one he was made in when the game's bones put his arms where they were: P, N"""
     back = np.array([dq(np.linalg.inv(T.get(b['name'], np.eye(4)))) for b in drv]); ND = len(drv); A = np.tile(np.eye(4), (nb, 1, 1)); A[:ND] = undq(back); A[ND:ND + len(C)] = blend(C, back)
