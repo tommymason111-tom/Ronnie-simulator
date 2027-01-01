@@ -10,6 +10,7 @@ PEOPLE = {
     # no: colours that aren't the trousers' own (today's picture runs on into the shoe; the bits themselves), given the cloth's beside them
     'ian': dict(long=True, bits=[(lambda c: (c[:, 0] > 1.7 * c[:, 1]) & (c[:, 0] > 55), [[-.12, .76, .1], [-.04, .83, .2]], 'shorts', .006)], no=lambda c, p: ((c[:, 2] > .8 * c[:, 1]) & (p[:, 1] < .13)) | ((c[:, 0] > 1.28 * c[:, 1]) & (c[:, 0] > 40)) | ((c[:, 2] > .85 * c[:, 1]) & (c[:, 0] > 60)) | (c.max(1) > 175) | (c.max(1) < 24)),
     # (Oliver: the white shoe and its laces' glue, skin, the fleece's yellow. His cord's end is black on black: every corner of it in the box)
+    'noah': dict(tone=(1.008, .791, .826), no=lambda c, p: c.max(1) > 85, top=lambda c, p: ((c.min(1) < 150) | (c[:, 0] > 1.1 * c[:, 2])) & ((np.abs(p[:, 0]) > .17) | (p[:, 1] > 1.4) | (p[:, 1] < .9))),
     'oliver': dict(long=True, bits=[(lambda c: c[:, 0] < 80, [[-.026, .815, .163], [-.009, .8585, .19]], 'shorts', 0, True)], no=lambda c, p: (c.max(1) > 105) | ((c[:, 0] > 1.25 * c[:, 2]) & (c[:, 0] > 48))),
 }
 def add(M, P, N, UV, F, part, sheet, near):
@@ -97,7 +98,8 @@ def veil(M, who, log=print):
     """the skin inside long sleeves and trousers: a little further in, and the cloth's own colour (sheet.bake), so where a fold dips through it at an angle nobody's shown to have been undressed"""
     if not PEOPLE.get(who, {}).get('long'): return
     o = M['order']; body = np.array(M['parts'])[M['part']] == 'body'; g = lambda *k: M['CW'][:, [i for i, b in enumerate(o) if b.rsplit('_', 1)[0] in k]].sum(1); J = M['B']['J']; el, wr = np.array(J['forearm_l']), np.array(J['hand_l']); P = np.abs(M['P']) * [1, 0, 0] + M['P'] * [0, 1, 1]; L = np.linalg.norm(wr - el); along = ((P - el) @ (wr - el)) / L; im = np.asarray(M['sheets'][0][0]); h, w = im.shape[:2]; c = im[(M['UV'][:, 1] * h).astype(int).clip(0, h - 1), (M['UV'][:, 0] * w).astype(int).clip(0, w - 1)].astype(float); skin = (c[:, 0] > 1.3 * c[:, 2]) & (c[:, 0] > 110)
-    leg = (g('thigh', 'thigh_twist', 'shin', 'foot') > .5) & skin & (M['P'][:, 1] > .05); arm = (g('upperarm', 'upperarm_twist', 'forearm') > .5) * ss(L - .05, L - .08, along); v = np.where(body, np.maximum(leg, arm), 0); M['veil'] = v; M['P'] = M['P'] - M['N'] * (.005 * (v * leg))[:, None]; log(f'{int((v > .5).sum())} points of skin inside his clothes, {int(leg.sum())} in his trousers')
+    r = (M['rim'] < 1e-6) & (M['P'][:len(M['rim']), 1] < J['shin_l'][1] * .6) if 'rim' in M else np.zeros(1, bool); end = M['P'][:len(r)][r, 1].mean() if r.any() else 0      # (a pale shoe isn't skin: only from the trousers' end up)
+    leg = (g('thigh', 'thigh_twist', 'shin', 'foot') > .5) & skin & (M['P'][:, 1] > max(.05, end - .025)); arm = (g('upperarm', 'upperarm_twist', 'forearm') > .5) * ss(L - .05, L - .08, along); v = np.where(body, np.maximum(leg, arm), 0); M['veil'] = v; M['P'] = M['P'] - M['N'] * (.005 * (v * leg))[:, None]; log(f'{int((v > .5).sum())} points of skin inside his clothes, {int(leg.sum())} in his trousers')
 def armholes(M, log=print, near=.03, turns=14):
     """where the sleeves were sewn back to the shirt: a line of torn triangles, that folds into spikes as the arms come down. Smoothed, and only along it"""
     part = np.array(M['parts'])[M['part']]; q = np.flatnonzero(part == 'shirt'); P = M['P']; u, v = np.unique(np.round(P[q] * 2e4).astype(int), axis=0, return_inverse=True); v = v.ravel(); n = len(u); X = np.zeros((n, 3)); X[v] = P[q]; at = np.full(len(P), -1); at[q] = v; f = at[M['F'][np.isin(M['F'][:, 0], q)]]; e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); e = e[e[:, 0] != e[:, 1]]; ue, c = np.unique(e, axis=0, return_counts=True); G = coo_matrix((np.ones(2 * len(ue)), (np.r_[ue[:, 0], ue[:, 1]], np.r_[ue[:, 1], ue[:, 0]])), shape=(n, n)).tocsr(); deg = np.maximum(np.asarray(G.sum(1)).ravel(), 1)[:, None]
@@ -121,14 +123,18 @@ def feet(M, log=print):
     c = P[F]; d = np.concatenate([c[other].mean(1), *[(c[other][:, i] + c[other][:, i - 1]) / 2 for i in range(3)], c[other].reshape(-1, 3)]); t = cKDTree(d); n = load.unit(np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0])); q = np.flatnonzero(flat); hid = np.zeros(len(q), bool)
     for s in np.arange(0, .04, .003): hid |= np.isfinite(t.query(c[q].mean(1) + n[q] * s, distance_upper_bound=.008)[0])
     drop = np.zeros(len(F), bool); drop[q[hid]] = True; M['F'] = F[~drop]; log(f'{int(hid.sum())} of {len(q)} triangles of bare foot inside his shoes gone')
-def resewn(M, log=print):
+def resewn(M, log=print, Y=None):
     """cloth with next to no picture of its own (where the dressing tool closed a gap by pulling a few dots across it: right where the shoulder seams are) given room for one, laid flat piece by piece. What's then painted there is
     today's cloth (carry.py); till then, and where that can't reach, the few dots it had"""
     import raster, sheet as SH; from scipy.sparse.csgraph import connected_components; from PIL import Image
     F, P = M['F'], M['P']; cloth = np.isin(M['part'][F[:, 0]], [i for i, n in enumerate(M['parts']) if n in ('shirt', 'shorts')]); q = np.flatnonzero(cloth); wh = np.array([x[0].size for x in M['sheets']])[M['sheet']]; f = F[q]; U = (M['UV'] * wh)[f]; gu, gv, n = SH.gradients(P, U, f); sv = np.linalg.svd(np.stack([gu, gv], 1), compute_uv=False); a = np.linalg.norm(np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]), axis=1) / 2; sh = M['sheet'][f[:, 0]]; mid = np.zeros(len(M['sheets']))
     for s in np.unique(sh): k = sh == s; o = np.argsort(sv[k, 1]); c = np.cumsum(a[k][o]); mid[s] = sv[k, 1][o][np.searchsorted(c, c[-1] / 2)]
-    bad = (sv[:, 1] < .4 * mid[sh]) & (a > 1e-9); key = np.unique(np.round(P * 2e4).astype(int), axis=0, return_inverse=True)[1].ravel(); fk = key[f]; ed = np.sort(np.concatenate([fk[:, [0, 1]], fk[:, [1, 2]], fk[:, [2, 0]]]), 1); tri = np.tile(np.arange(len(f)), 3); o = np.lexsort(ed.T); m = (ed[o[1:]] == ed[o[:-1]]).all(1); t0, t1 = tri[o[:-1]][m], tri[o[1:]][m]
+    bad = (sv[:, 1] < .4 * mid[sh]) & (a > 1e-9)
+    key = np.unique(np.round(P * 2e4).astype(int), axis=0, return_inverse=True)[1].ravel(); fk = key[f]; ed = np.sort(np.concatenate([fk[:, [0, 1]], fk[:, [1, 2]], fk[:, [2, 0]]]), 1); tri = np.tile(np.arange(len(f)), 3); o = np.lexsort(ed.T); m = (ed[o[1:]] == ed[o[:-1]]).all(1); t0, t1 = tri[o[:-1]][m], tri[o[1:]][m]
     for _ in range(2): k = np.zeros(len(f)); np.add.at(k, t0, bad[t1]); np.add.at(k, t1, bad[t0]); bad |= (k >= 2) & (a > 1e-9)
+    kept = np.zeros(len(f), bool)
+    if Y:      # (where it's today's own picture, and no more pulled out than today's is there, a collar, a zip: it takes that very picture, from where it was: carry.taken)
+        w, h = Y['size']; yi = np.full((h, w), -1); yi[Y['y'], Y['x']] = np.arange(len(Y['y'])); m3 = M['UV'][f].mean(1); own = (sh == 0) & (M['UV'][f][:, :, 1].max(1) < .5); d = yi[(m3[:, 1] * 2 * h).astype(int).clip(0, h - 1), (m3[:, 0] * w).astype(int).clip(0, w - 1)]; z = np.flatnonzero(own & bad & (d >= 0)); was = np.linalg.svd(np.stack([Y['gu0'][d[z]], Y['gv0'][d[z]]], 1), compute_uv=False)[:, 1]; kept[z[sv[z, 1] > .5 * was]] = True
     N = n * a[:, None]
     for _ in range(10): T = N.copy(); w = bad[t0] & bad[t1]; np.add.at(T, t0[w], N[t1[w]]); np.add.at(T, t1[w], N[t0[w]]); N = load.unit(T) * a[:, None]
     ax = np.abs(N).argmax(1) * 2 + (N[np.arange(len(f)), np.abs(N).argmax(1)] > 0); j = bad[t0] & bad[t1] & (ax[t0] == ax[t1]); comp = connected_components(coo_matrix((np.ones(j.sum()), (t0[j], t1[j])), shape=(len(f),) * 2), directed=False)[1]; size = np.bincount(comp, a * bad); dens = float(np.median(mid[mid > 0])); side, x0, y0, row, new = 2048, 0, 0, 0, []
@@ -140,7 +146,8 @@ def resewn(M, log=print):
     if not new: return
     hh = y0 + row; T = np.concatenate([t for t, _ in new]); V = np.concatenate([u for _, u in new]); I = raster.ids(V, side, hh); y, x = np.nonzero(I >= 0); k = I[y, x]; b, c = raster.bary(V[k], x[:, None] + .5, y[:, None] + .5); b3 = np.c_[1 - b - c, b, c]; im = np.zeros((hh, side, 3)); at = (U[T[k]] * b3[..., None]).sum(1)
     for s in np.unique(sh[T]): m = sh[T[k]] == s; im[y[m], x[m]] = SH.sample(np.asarray(M['sheets'][s][0], float), at[m])
-    from scipy.ndimage import distance_transform_edt; g = distance_transform_edt(I < 0, return_distances=False, return_indices=True); M['sheets'].append((Image.fromarray(im[g[0], g[1]].astype(np.uint8)), None, 0)); F2 = F.copy(); n0 = len(P); v, uvs = [], []
-    for t, uv in new: un, inv = np.unique(f[t], return_inverse=True); inv = inv.reshape(-1, 3); nu = np.zeros((len(un), 2)); nu[inv] = uv; F2[q[t]] = inv + n0 + len(v); v += un.tolist(); uvs += (nu / [side, hh]).tolist()
+    from scipy.ndimage import distance_transform_edt; g = distance_transform_edt(I < 0, return_distances=False, return_indices=True); M['sheets'].append((Image.fromarray(im[g[0], g[1]].astype(np.uint8)), None, 0)); F2 = F.copy(); n0 = len(P); v, uvs, had = [], [], []
+    for t, uv in new: un, inv = np.unique(2 * f[t] + kept[t][:, None], return_inverse=True); inv = inv.reshape(-1, 3); hk = (un % 2).tolist(); un = un // 2; nu = np.zeros((len(un), 2)); nu[inv] = uv; F2[q[t]] = inv + n0 + len(v); v += un.tolist(); uvs += (nu / [side, hh]).tolist(); had += hk
+    M['UV0'] = M['UV'][np.r_[np.arange(n0), v]]; M['had'] = np.r_[np.zeros(n0, bool), np.array(had, bool)]
     for k in ('P', 'N', 'UV', 'C', 'J', 'W', 'CW', 'sheet', 'part', *[k for k in ('ownW', 'rim') if k in M]): M[k] = np.concatenate([M[k], M[k][v]])
-    M['UV'][n0:] = uvs; M['sheet'][n0:] = M['patch'] = len(M['sheets']) - 1; M['F'] = F2; log(f'{len(T)} triangles of cloth with no picture to speak of, {1e4 * a[T].sum():.0f} square cm in {len(new)} pieces, given room for one')
+    M['UV'][n0:] = uvs; M['sheet'][n0:] = M['patch'] = len(M['sheets']) - 1; M['F'] = F2; log(f'{len(T)} triangles of cloth with no picture to speak of, {1e4 * a[T].sum():.0f} square cm in {len(new)} pieces, given room for one ({int(kept[T].sum())} of them today\'s own picture)')

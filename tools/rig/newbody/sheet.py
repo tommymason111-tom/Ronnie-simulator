@@ -47,7 +47,8 @@ def pack(boxes, size, cell=4, room=None):
 def layout(M, F, inside, lock, want, size=(2048, 2048), log=print):
     """where every triangle's corners go on the new picture (dots). lock: triangles whose picture stays dot for dot (today's picture's dots); want: how many dots a metre, a triangle (they all give or take alike till it fits); size: today's picture's own"""
     c = pieces(M, F, inside); wh = np.array([x[0].size for x in M['sheets']], float)[M['sheet'][F[:, 0]]]; U = M['UV'][F] * wh[:, None]; nc = c.max() + 1; P = M['P']; gu, gv, _ = gradients(P, U, F); a = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) / 2 + 1e-12; A = np.bincount(c, a)
-    lk = np.bincount(c, a * lock) / A > .5; mu, mv = (np.sqrt(np.bincount(c, a * (g ** 2).sum(1)) / A) for g in (gu, gv)); wn = np.bincount(c, a * want) / A; base = np.stack([wn / np.maximum(mu, 1), wn / np.maximum(mv, 1)], 1); base[lk] = np.array([size[0], 2 * size[1]]) / M['sheets'][0][0].size      # (the head's sheet is today's picture in the top half)
+    lk = np.bincount(c, a * lock) / A > .5; mu, mv = (np.sqrt(np.bincount(c, a * np.minimum((g ** 2).sum(1), 64 * np.median((g ** 2).sum(1)))) / A) for g in (gu, gv));      # (one sliver counts for no more than eight times the rest: it left half of Noah's lens three dots)
+    wn = np.bincount(c, a * want) / A; base = np.stack([wn / np.maximum(mu, 1), wn / np.maximum(mv, 1)], 1); base[lk] = np.array([size[0], 2 * size[1]]) / M['sheets'][0][0].size      # (the head's sheet is today's picture in the top half)
     mn0 = np.full((nc, 2), 1e9); np.minimum.at(mn0, c, U.min(1)); lo, hi, best = .2, 1.6, None; at = [np.flatnonzero(c == i) for i in range(nc)]
     for it in range(7):
         k = (lo + hi) / 2; sc = base * np.where(lk, 1, k)[:, None]; r = pack([(U[q] - mn0[i]) * sc[i] for i, q in enumerate(at)], size)
