@@ -1,3 +1,8 @@
+**For the update (1 January 2027).** Final code: `fbc41624` on `claude/shooters` (`claude/graphics` up to `58934cab` is in it).
+Update note: SEARCH & DESTROY and GUN GAME: the others move and fight like people, you aim down your gun's own sights, and your health number works again.
+Joining it up: keep `wRub` in `js/weapons/mat.js`. With the old name (`wWear`, also in `js/sunlight.js`) no gun is drawn.
+Two phones in a room: 60 frames a second, longest frame 44 ms, nobody stood in anybody (0.5% of the time in the pub, 0 at Lewis's).
+
 # The shooting games, looked at fresh (1 January 2027, 2.31.543)
 
 SEARCH & DESTROY and GUN GAME played and filmed on an upright phone (390x844) as somebody new would play them, and the
@@ -60,6 +65,17 @@ No gun's damage was changed: the last four rows are how well the bots shoot.
 - The yellow light over the dropped bomb stood right through people in the winning kill's film. Gone.
 
 Films (each thing before, then now): `1-worst-five.mp4`, `2-the-rest.mp4`.
+
+## Afterwards: two small faults, and the new sky
+
+- What to do ("Plant at A or B") is one line, at 390 and 320 wide.
+- The two in the winning kill's film have a little rim of light, so dark clothes show on the pub's dark carpet.
+- With the new light no gun was drawn: a name used twice in the shader. Fixed.
+- A muzzle flash lights the shooter and what's near them.
+- Somebody about 30 m off stands out as well at night as in golden light. Fog and a storm are harder: pale clothes in a storm stand out about half to three quarters as much.
+- In a storm, feet on tarmac were drowned out from 5 m. Now they're clear at 12 m.
+
+Against the live game, pub, S&D, this machine: memory held 602 MB (live 586), the same peak (843 and 845). A frame's draws and triangles: the pub and Lidl the same, Lewis's 129 draws and 0.9 M triangles (live 295 and 3.7 M). **Loading is about a fifth longer: 22.4 s (live 18.7, `claude/graphics` alone 24.6)**, so it comes with the new light: theirs to look at.
 
 ## Ideas for the owner to pick from (none of them built)
 
