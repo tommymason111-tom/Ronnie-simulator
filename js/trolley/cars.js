@@ -28,13 +28,20 @@ const DOTS = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.0
   ground(x, y, z, n) { const g = groundY(x, z), e = 0.35; let a = groundY(x + e, z) - groundY(x - e, z), b = groundY(x, z + e) - groundY(x, z - e); if (abs(a) > 0.5) a = 0; if (abs(b) > 0.5) b = 0; const l = Math.hypot(a, 2 * e, b); n[0] = -a / l; n[1] = 2 * e / l; n[2] = -b / l; return y - g; },
 };
 
-const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), CC = new THREE.Color(), FR = new THREE.Frustum(), PV = new THREE.Matrix4(), SP = new THREE.Sphere(new THREE.Vector3(), 1.5);
+const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), CC = new THREE.Color(), FR = new THREE.Frustum(), PV = new THREE.Matrix4(), SP = new THREE.Sphere(new THREE.Vector3(), 1.5), CP = new THREE.Vector3();
+// The same car for further off than FAR: corners within 3 cm of each other that face the same way, move together and are the same colour (and the same bit of a picture) are one corner, and what's left of no size isn't drawn (about a third of it: a detail of two pixels at most). It's more of the same list of corners, on the end of it, so there's nothing else to send; whoever else draws this car gets the first part, as ever
+const FAR = 14, CELL = 8192 * 0.03;
+function lighter(g) {
+  if (g.userData.far || !g.index || !g.index.array || !g.index.array.length || !g.attributes.position.array || !g.attributes.position.array.length) return; const I = g.index.array, A = g.attributes, p = A.position, n = A.aN, m = A.aM, c = A.aC, u = A.aU, at = new Map(), to = new Int32Array(p.count).fill(-1), O = [];
+  const one = (v) => { if (to[v] >= 0) return to[v]; const x = n.getX(v), y = n.getY(v), z = n.getZ(v), a = Math.abs(x), b = Math.abs(y), d = Math.abs(z), f = a > b && a > d ? (x > 0 ? 0 : 1) : b > d ? (y > 0 ? 2 : 3) : z > 0 ? 4 : 5, k = [Math.round(p.getX(v) / CELL), Math.round(p.getY(v) / CELL), Math.round(p.getZ(v) / CELL), f, m.getW(v), Math.round(n.getW(v) * 4), Math.round(c.getX(v) * 6), Math.round(c.getY(v) * 6), Math.round(c.getZ(v) * 6), Math.round(m.getW(v) * 255) % 4 ? Math.round(u.getX(v) * 24) + '/' + Math.round(u.getY(v) * 24) : ''].join(); let r = at.get(k); if (r === undefined) at.set(k, r = v); return to[v] = r; };
+  for (let i = 0; i < I.length; i += 3) { const a = one(I[i]), b = one(I[i + 1]), d = one(I[i + 2]); if (a !== b && b !== d && a !== d) O.push(a, b, d); }
+  const X = new I.constructor(I.length + O.length); X.set(I); X.set(O, I.length); g.setIndex(new THREE.BufferAttribute(X, 1)); g.setDrawRange(0, I.length); g.userData.far = [I.length, O.length]; }
 export class Cars {
-  constructor(n) { this.n = n; this.obj = new THREE.Group(); this.obj.name = 'race cars'; this.R = new Array(n).fill(null); this.key = ''; this.obj.add(trail.obj); }
+  constructor(n) { this.n = n; this.obj = new THREE.Group(); this.obj.name = 'race cars'; this.R = new Array(n).fill(null); this.key = ''; this.obj.add(trail.obj); trail.obj.material.uniforms.uLit.value = 0.6;      /* (in the sun they burnt out to white blobs) */ }
   // who's in it (null: nobody), their colour, and which of their cars it is
   seat(i, who, col, id) {
     const was = this.R[i]; if (was && (!who || was.id !== id)) { this.R[i] = null; was.car.obj.removeFromParent(); was.car.dispose(true); } if (!who) return;
-    if (!this.R[i]) { const car = make(id, 0, LAND), i_ = car.info || {}, k = i_.neck || [0, 0.5, -0.1]; car.obj.visible = false; this.obj.add(car.obj); for (const m of car.obj.children) m.material.uniforms.uNd = { value: 1 }; this.R[i] = { id, who, car, S: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], vx: 0, vy: 0, vz: 0, steer: 0, on: true, burn: 0, roll: 0, out: 0 }, info: { top: car.top + RIDE, neck: k } }; }
+    if (!this.R[i]) { const car = make(id, 0, LAND), i_ = car.info || {}, k = i_.neck || [0, 0.5, -0.1]; car.obj.visible = false; this.obj.add(car.obj); { const b = car.obj.children[0], g = b.geometry; lighter(g); if (g.userData.far) { const [n, f] = g.userData.far, r = b.userData; b.onBeforeRender = () => { if (r.off) g.setDrawRange(n, f); }; b.onAfterRender = () => g.setDrawRange(0, n); } } for (const m of car.obj.children) m.material.uniforms.uNd = { value: 1 }; this.R[i] = { id, who, car, S: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], vx: 0, vy: 0, vz: 0, steer: 0, on: true, burn: 0, roll: 0, out: 0 }, info: { top: car.top + RIDE, neck: k } }; }
     this.R[i].who = who; if (col !== undefined) this.colour(i, col); }
   colour(i, c) { CC.set(c); const r = this.R[i]; if (r) r.car.colour(CC); }
   // (you're sat in it: it doesn't go to nothing for being close)
@@ -43,6 +50,6 @@ export class Cars {
   // h: { roll: out of the bend, pitch, tilt: the ground's under it; vx, vy, vz, steer, air, burn }
   put(i, x, y, z, a, h, dt) { const r = this.R[i]; if (!r) return; const s = r.S; E.set(h.pitch || 0, a, h.tilt || 0); Q.setFromEuler(E); s.q[0] = Q.x; s.q[1] = Q.y; s.q[2] = Q.z; s.q[3] = Q.w; s.x = x; s.y = y + RIDE; s.z = z; s.vx = h.vx; s.vy = h.vy; s.vz = h.vz; s.steer = h.steer; s.on = !h.air; s.burn = h.burn; s.roll = h.roll; r.car.set(s, dt); }
   // whoever's out of the picture isn't drawn: about 10,000 triangles each (a metre and a half round them: the car, its flames and its glow)
-  cull(cam) { cam.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const r of this.R) if (r && r.car.obj.visible) { SP.center.set(r.S.x, r.S.y + 0.3, r.S.z); r.car.obj.visible = FR.intersectsSphere(SP); } }
+  cull(cam) { cam.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const r of this.R) if (r && r.car.obj.visible) { SP.center.set(r.S.x, r.S.y + 0.3, r.S.z); r.car.obj.visible = FR.intersectsSphere(SP); const u = r.car.obj.children[0].userData, d = CP.setFromMatrixPosition(cam.matrixWorld).distanceTo(SP.center); u.off = d > (u.off ? FAR - 0.7 : FAR); } }
   dispose() { for (const r of this.R) if (r) { r.car.obj.removeFromParent(); r.car.dispose(); } this.R.fill(null); trail.dispose(); this.obj.removeFromParent(); }
 }
