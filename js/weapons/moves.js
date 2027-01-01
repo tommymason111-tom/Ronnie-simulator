@@ -12,6 +12,7 @@ export const MOVES = {
   monstor: { trigger: -0.30, bolt: { back: 0.058, t: 0.078 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
   sausage: { trigger: -0.26, turn: 1.1, striker: 0.006, legs: 0.035, zoom: -1.9, safety: -1.15, paddle: 0.22, T: 0.5 },
   beans: { trigger: -0.26, pumped: 0.875, lifter: 0.20, safety: 0.0016, release: 0.16, loop: 1.2, T: 0.5 },
+  mustard: { trigger: -0.34, crane: { at: [-0.009, 0.0205], mid: [0, 0.0445], turn: 1.75 }, hammer: 0.60, latch: -0.0022, rod: 0.021, T: 0.48 },
   ketchup: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015 },
 };
 // a part on a spring: from where it was towards `to`, W how stiff, Z how soon it stops (under 1 it bounces)
@@ -30,6 +31,11 @@ export function moveParts(gun, G, st, t) {
     if (B.boltcatch) B.boltcatch.rotation.z = V.boltcatch * spring(s, 'bc', held ? 1 : 0, 120, 0.7, dt).x; }
   // a pump: the bolt goes back with it, behind the port, the spoon underneath lifts the next one as it comes home, the catch lets it go
   if (V.pumped) { const k = clamp(act / U.model.actLen, 0, 1); s.going = act > (s.acted || 0) + 1e-5 ? 1 : act < (s.acted || 0) - 1e-5 ? -1 : k > 0 ? s.going || 0 : 0; s.acted = act; B.bolt.position.z = B.bolt.userData.rest.z + act * V.pumped; B.lifter.rotation.x = V.lifter * spring(s, 'lift', k > 0.02 && s.going < 0 ? 1 : 0, 70, 0.55, dt).x; B.release.rotation.x = V.release * spring(s, 'rel', k > 0.01 ? 1 : 0, 110, 0.6, dt).x; }
+  // a revolver: the hammer falls with the shot, and is thumbed back again with the cylinder turning a sixth under it; out to reload, the rod shoves the empties out, the new six go in
+  if (V.crane) { const n = s.turned || 0; if (fired && s.was !== st.lastShot) { s.turned = (n + 1) % 6; s.hot = true; } const k = s.hot ? smooth((since - 0.1) / 0.2) : 1, out = rl ? span(f, 0.02, 0.07) * (1 - span(f, 0.84, 0.9)) : 0, up = (st.mode === undefined || st.ready === false ? 0 : 1) * (1 - out), was = s.hot ? k : 1;
+    B.hammer.rotation.x = V.hammer * (fired && since < 0.1 ? 0 : spring(s, 'ham', up * k, 60, 0.62, dt).x); if (fired && since < 0.1 && s.ham) { s.ham.x = 0; s.ham.v = 0; }
+    B.drum.rotation.z = ((s.turned || 0) - 1 + was) * Math.PI / 3; B.latch.position.z = B.latch.userData.rest.z + V.latch * (rl ? bump(f, 0.01, 0.14) : 0);
+    const push = rl ? span(f, 0.2, 0.25) * (1 - span(f, 0.28, 0.33)) : 0, gone = rl ? f > 0.34 && f < 0.6 : false, fall = rl ? Math.max(0, f - 0.24) * rl.T : 0; B.rod.position.z = B.rod.userData.rest.z + V.rod * push; const c = B.cases; c.scale.setScalar(gone ? 0.0001 : 1); c.position.z = c.userData.rest.z + (rl && f < 0.34 ? V.rod * span(f, 0.2, 0.25) + fall * 0.5 : 0); }
   // a pistol's slide: thrown back and home by each shot, locked back on the last one until the new magazine's in and it's let go; the barrel unlocks with it, the hammer's pushed down by it
   if (V.slide && B.act) { const P = V.slide.back, z0 = B.act.userData.rest.z; if (!rl) s.lock = empty; const on = rl ? (s.lock && f < 0.872 ? 1 : clamp(act / P, 0, 1)) : Math.max(boltAt(since, T), empty ? 1 : 0), go = rl && f >= 0.872 && f < 0.96 ? Math.min(on, 1 - clamp((f - 0.872) * rl.T / 0.05, 0, 1) ** 1.8) : on; B.act.position.z = z0 + P * go;
     if (B.barrel) { const u = clamp(go * P / 0.006, 0, 1); B.barrel.position.z = B.barrel.userData.rest.z + V.barrel.back * u; B.barrel.rotation.x = V.barrel.tip * smooth(u); }

@@ -8,7 +8,7 @@ const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true
 const env = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.03).texture; setWeaponEnv(env, 0.9); const sc = new THREE.Scene(); sc.background = new THREE.Color(0x6d757f);
 const sun = new THREE.DirectionalLight(0xfff0dd, 2.6), fill = new THREE.DirectionalLight(0xdbe6ff, 0.8), rim = new THREE.DirectionalLight(0xffffff, 1.6); for (const l of [sun, fill, rim]) { sc.add(l); sc.add(l.target); } sc.add(new THREE.HemisphereLight(0xe8eef6, 0x403830, 0.4));
 const kept = {};
-const setBones = (g, B = {}) => { const U = g.userData; if (!U.bones) return; for (const b of Object.values(U.bones)) { b.position.copy(b.userData.rest); b.rotation.set(0, 0, 0); } U.parts.mag && (U.parts.mag.position.copy(U.rest.mag), U.parts.mag.rotation.set(0, 0, 0));
+const setBones = (g, B = {}) => { const U = g.userData; if (!U.bones) return; for (const b of Object.values(U.bones)) { b.position.copy(b.userData.rest); b.rotation.set(0, 0, 0); } U.parts.mag && (U.parts.mag.position.copy(U.rest.mag), U.parts.mag.rotation.set(0, 0, 0), U.parts.mag.visible = !U.model.hideMag || !!(B && B.mag));
   for (const [n, [x, y, z, rx, ry, rz]] of Object.entries(B || {})) { const b = n === 'mag' ? U.parts.mag : U.bones[n]; if (!b) { console.warn('no such bone', n); continue; } b.position.add(new THREE.Vector3(x, y, z)); b.rotation.set(rx, ry, rz); } };
 window.shot = async (id, o = {}) => {
   before.on = !!o.old; const k = id + (o.old ? ' old' : '') + (o.lod ?? 0); if (!o.old) { await packReady(id, 0); if (o.lod) await packReady(id, 1); } const g = kept[k] || (kept[k] = newGun(id)); g.userData.lodLock = o.lod ?? 0; setBones(g, o.bones);

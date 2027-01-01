@@ -5,7 +5,7 @@
 // and everyone else's (sndguns.js poseParts is this). It also moves the gun's hand_L node to where the other hand is.
 // Returns what the holder needs: the gun's tilt/roll/lift for a reload, the other hand's spot (gun space), whether a
 // shotgun shell is in that hand, how far the magazine is out.
-import { moveParts } from './moves.js';
+import { moveParts, MOVES } from './moves.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a));       // 0 before a, 1 after b, eased between
@@ -27,8 +27,10 @@ export function poseGun(gun, G, st, t) {
     const pf = bump(f, endS, 1); if (P.act) P.act.position.z += pf * M.actLen; if (pf > 0) { out.hand = [M.fore.x, M.fore.y, M.fore.z + pf * M.actLen]; out.on = 'pump'; }
   } else if (rl && rl.k === 'cyl') {      // the cylinder swings out, the speedloader in, the cylinder back
     const sw = span(f, 0.06, 0.18) * (1 - span(f, 0.72, 0.84)); out.tilt = sw * 0.6; out.lift = bump(f, 0.18, 0.34) * 0.5;
-    if (P.act) { P.act.position.x -= sw * M.actLen; P.act.rotation.z = sw * 1.1; }
-    const ld = span(f, 0.36, 0.6), on = f > 0.34 && f < 0.66; if (P.mag) { P.mag.visible = on; P.mag.position.set(M.cylAt.x - sw * M.actLen - 0.12 * (1 - ld), M.cylAt.y - 0.18 * (1 - ld), M.cylAt.z + 0.06); }
+    const C = U.bones && MOVES[U.gun] && MOVES[U.gun].crane; let cx = -sw * M.actLen, cy = 0;      // (a rebuilt one hangs on an arm, and goes round its hinge)
+    if (C && P.act) { const a = sw * C.turn, x = C.mid[0] - C.at[0], y = C.mid[1] - C.at[1]; P.act.rotation.z = a; cx = C.at[0] + x * Math.cos(a) - y * Math.sin(a) - C.mid[0]; cy = C.at[1] + x * Math.sin(a) + y * Math.cos(a) - C.mid[1]; }
+    else if (P.act) { P.act.position.x -= sw * M.actLen; P.act.rotation.z = sw * 1.1; }
+    const ld = span(f, 0.36, 0.6), on = f > 0.34 && f < 0.66; if (P.mag) { P.mag.visible = on; P.mag.position.set(M.cylAt.x + cx - 0.12 * (1 - ld), M.cylAt.y + cy - 0.18 * (1 - ld), M.cylAt.z + (C ? 0.0194 + 0.046 * (1 - span(f, 0.5, 0.6)) : 0.06)); }
     out.hand = on ? [P.mag.position.x, P.mag.position.y - 0.02, P.mag.position.z + 0.03] : f > 0.1 && f < 0.9 ? [M.cylAt.x - 0.06, M.cylAt.y - 0.06, M.cylAt.z + 0.04] : null; out.on = on ? 'mag' : out.hand ? 'cyl' : 'grip';
   } else if (rl) {      // a magazine (or the gatling's box): out, a new one in, then the action worked
     out.tilt = span(f, 0, 0.14) * (1 - span(f, 0.86, 1)); out.roll = out.tilt * (rl.k === 'box' ? -0.3 : 0.6);
