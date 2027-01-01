@@ -73,10 +73,10 @@ Car.prototype.dummy = function (x, y, z, wheel = {}) { const P = this.P, a = mat
 export const heart2 = (x, y) => { x = abs(x); if (y + x > 1) return Math.hypot(x - 0.25, y - 0.75) - sqrt(2) / 4; return sqrt(min(x * x + (y - 1) * (y - 1), (x - 0.5 * max(x + y, 0)) ** 2 + (y - 0.5 * max(x + y, 0)) ** 2)) * Math.sign(x - y); };      // (a heart, 0 to 1 high, point down)
 export const heart = (x0, y0, z0, s, d, e = 0.02) => (x, y, z) => { const a = heart2((x - x0) / s, (y - y0) / s + 0.5) * s, b = abs(z - z0) - d / 2, u = a + e, v = b + e; return min(max(u, v), 0) + Math.hypot(max(u, 0), max(v, 0)) - e; };
 export const arches = (L) => (x, y, z) => { x = abs(x); let d = 9; for (const [zz, yy, r, x0 = 0.27] of L) d = min(d, max(Math.hypot(y - yy, z - zz) - r, x0 - x)); return d; };      // (where the wheels go)
-// the bodywork: f is a hull still whole; hole: what's cut out for whoever's in it; wheels: [[z, y, r, from x], ...]; paint(p, n): what it's painted (nothing: `main`);
+// the bodywork: f is a hull still whole; hole: what's cut out for whoever's in it; wheels: [[z, y, r, from x], ...] (own: just those, for a car whose wheels aren't quite where the match has them); paint(p, n): what it's painted (nothing: `main`);
 // a strip along the sills in their side's colour, black under it. Returns the finished sum
-Car.prototype.body = function (f, { hole = null, arch = [], main, paint: P = null, inside = { c: [0.05, 0.05, 0.058], gloss: 0.25, metal: 0 }, sill = [-0.005, 0.03], under = dark, cuts = [], k = 0.022, tris = 2600, ...o }) {
-  this.main = main; if (arch.length > 1) arch = [...ARCH, ...arch.slice(2)];
+Car.prototype.body = function (f, { hole = null, arch = [], main, paint: P = null, inside = { c: [0.05, 0.05, 0.058], gloss: 0.25, metal: 0 }, sill = [-0.005, 0.03], under = dark, cuts = [], k = 0.022, tris = 2600, own = false, ...o }) {
+  this.main = main; if (arch.length > 1 && !own) arch = [...ARCH, ...arch.slice(2)];
   const a = arch.length ? arches(arch) : null, parts = [hole, a].filter(Boolean), g = (x, y, z) => { let d = f(x, y, z); for (const q of parts) d = smax(d, -q(x, y, z), k); return d; };
   this.solid(g, (p, n) => { if (hole && hole(...p) < 0.007) return inside; if (a && a(...p) < 0.007) return under; if (sill && p[1] < sill[0]) return under; const q = P && P(p, n); if (q) return q; if (sill && p[1] < sill[1]) return side; return main; }, { tris, cuts: [...(hole ? [(x, y, z) => hole(x, y, z) - 0.007] : []), ...(a ? [(x, y, z) => a(x, y, z) - 0.007] : []), ...(sill ? sill.map(h => (x, y) => y - h) : []), ...cuts], ...o }); return g; };
 export const smax = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return max(a, b) + h * h * h * k / 6; };
