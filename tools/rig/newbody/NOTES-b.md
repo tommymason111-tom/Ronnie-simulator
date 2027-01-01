@@ -11,10 +11,10 @@ Python needs numpy, scipy, pillow, opencv. `MESHOPT=` is a folder with meshoptim
 2. The arms' `line`: `node tools/rig/newbody/line.mjs <who>` (needs a `python3` with numpy).
 3. `node tools/rig/newbody/holds.mjs <who>` (30 s), `NEWBODY=1 node tools/hands/fpfits.mjs <who>` (30 s). Again whenever the hands change.
 4. Everything made ahead out of a whole body, with `RS_SS=rs_newbody=1 MESHOPT=...` (the new ones are written beside today's as `<who>_body.*`), in this order:
-   - `node tools/fives/lods.mjs <who>`, `TRIS=5300 node tools/fives/crowd.mjs <who>`, `TRIS=6900 node tools/fives/crowd.mjs --ref <who>` (across the football pitch, behind the fence, the ref)
-   - `REST=3000 node tools/trolley/riders.mjs <who>` (Chloe `HEAD=3400 REST=3000`: fewer, and the teeth had a gap), `node tools/trolley/made.mjs`
-   - `HEAD=1650 REST=1500 node tools/salad/drivers.mjs <who>`, `node tools/salad/cars.mjs <who> <who>2 <who>3 <who>4`
-     Chloe: `LOW=1.4726 HEAD=1900 REST=1500` (LOW: where today's head ends; without it the neck took the face's triangles and the inside of a smile came out as a moustache). Look at the face in the car close up: `STILL=x.jpg film.mjs <who> <dir> car new`
+   - `node tools/fives/lods.mjs <who>`, `TRIS=5300 node tools/fives/crowd.mjs <who>`, `TRIS=6900 node tools/fives/crowd.mjs --ref <who>` (Ronnie 4850 and 6540, to be no bigger than today's) (across the football pitch, behind the fence, the ref)
+   - `REST=3000 node tools/trolley/riders.mjs <who>` (Ronnie `HEAD=2400 REST=2500`; Chloe `HEAD=3400 REST=3000`: fewer, and the teeth had a gap), `node tools/trolley/made.mjs`
+   - `HEAD=1400 REST=1020 node tools/salad/drivers.mjs <who>` (Ronnie's), `node tools/salad/cars.mjs <who> <who>2 <who>3 <who>4`
+     Chloe: `LOW=1.4726 HEAD=1820 REST=1290` (LOW: where today's head ends; without it the neck took the face's triangles and the inside of a smile came out as a moustache). Look at the face in the car close up: `STILL=x.jpg film.mjs <who> <dir> car new`
    - then `far: 1` in their line in `js/bodies.js`. Without it the game uses today's (no harm, but the old body is in the trolley and the car, and the full body is drawn across the pitch).
    - The trolley and driver tools keep what came out of the game in `trolley-riders-new` and `salad-drivers-new` in the temp folder (`TMPDIR`, or `/tmp`): delete theirs after the body changes.
 5. Look: `view.mjs` (today's left, new right), `does.mjs` (emotes, food, guns: today's above new; `CLOSE=1` for hands), `film.mjs` (the film).
@@ -23,7 +23,7 @@ Python needs numpy, scipy, pillow, opencv. `MESHOPT=` is a folder with meshoptim
 
 Each is a commit of its own. Lewis's body was made before them and shows the first four faults.
 
-Already in Lewis's branch: shoulders, wrists, elbows, no tint, cloth between the legs of shorts. Not yet:
+Already in Lewis's branch: shoulders, wrists, elbows, no tint, cloth between the legs of shorts, creases, the back of the shoulder, the stock, the `newbody` test (all merged into this one, and Ronnie and Chloe made with them). Not yet:
 
 - **Fingers** (`bones.py fists`): shut round a glass, up to 2.7% of the hand's skin folded inside out (`tests/fingers`, nine faults; now none, and today's Ronnie fails it too).
 - **Elbows keep twelve turns** (`bones.py rig`): four is enough for Lewis, not for Ronnie.
@@ -52,6 +52,8 @@ How they stand never changes with any of the bone changes: the shape arms out is
 - `tests/shoulders` fails for the new Chloe on two lines and needs a decision when the bodies go live: it asks for the girdle today's body needs (`girdle: 18`), which the new one doesn't have, and for the skin 8 cm behind the joint to follow the arm, which was a corner in today's shirt. From behind with the arms forward there's no corner.
 - The arms hang closer to the sides than today's (the `rest` in their line, as in the finished models), so an emote's first and last moments differ there: up to 21 cm at Ronnie's hand. In the middle the hands are 3 to 7 cm from today's (narrower shoulders, an arm its own length). Legs, body and head are the same to the millimetre, in all sixteen checked.
 - Ronnie's fall shows 1.2% "inside" in `tests/rig` (limit .4, today's fails too): it's the real inside of a shorts' leg round a bent knee, nothing wrong.
+- **For the owner to choose: Ronnie's legs are paler and less hairy than today's.** It's in the finished model's own picture (shins 198, 143, 118 against 166, 126, 107), which was approved as it is, so it's been left.
+- `tests/shoulders` only ever looks at Chloe.
 - `tests/arms` only ever looks at Lewis. For anyone else, a copy of it with `char: 'lewis'` and `c: 'lewis'` changed.
 - `tests/idles` fails its five `real:` lines on a slow machine with either body.
 - After any change to a body's bones, run `lods.mjs` again: the points come out in another order.
