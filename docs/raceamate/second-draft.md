@@ -13,7 +13,7 @@ Gone through frame by frame (`now.mp4`), next to what's good in the reference: s
 9. **Paint looks like plastic.** Purple went pink in the sun, and parked cars were one flat colour. Paint keeps its colour, and paint and glass outside have some sky in them.
 10. **Names pile up on each other.** Two that overlap: the nearer one stays and the other fades till there's room.
 
-Found while filming again: the wood's shafts of sun had been set out along every part of the track, so over the sea they were bright blobs in the sky. They're in the wood and Lidl's window only. And the plank ramps were flat brown: they're old scaffold boards now, with grain, knots and nails.
+Found while filming again: the wood's shafts of sun had been set out along every part of the track, so over the sea they were bright blobs in the sky. They're in the wood and Lidl's window only. And the plank ramps were flat brown: they're old scaffold boards now, with grain, knots and nails. A racer dropping back past the camera had their name blown up across the screen: a name is never bigger than it is at 6 m now, is gone by 2.5 m, and never sits over your own trolley (`PART=names`).
 
 Inside Lidl, the same three places: `lidl-before-now.jpg` (the squad's picked at random each time; the shop's the same).
 
