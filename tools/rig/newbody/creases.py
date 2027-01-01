@@ -14,27 +14,92 @@ def today(old, R0, T, names, wide=.035):
     m = old.g['materials'][0]; im, rel = (np.asarray(load.image(old, old.g['textures'][k['index']]['source']).convert('RGB'), np.float32) for k in (m['pbrMetallicRoughness']['baseColorTexture'], m['normalTexture'])); h, w = rel.shape[:2]; I = raster.ids(UV[F] * [w, h], w, h); y, x = np.nonzero(I >= 0); t = I[y, x]; a, b = raster.bary(UV[F[t]] * [w, h], x[:, None] + .5, y[:, None] + .5); b3 = np.c_[1 - a - b, a, b]
     p = (P[F[t]] * b3[..., None]).sum(1); n = load.unit((N[F[t]] * b3[..., None]).sum(1)); r = rel[y, x] / 127.5 - 1; gu, gv, _ = sheet.gradients(P, UV[F[t]] * [w, h], F[t]); tu, tv = sheet.frame(gu, gv, n); full = load.unit(r[:, :1] * tu + r[:, 1:2] * tv + np.maximum(r[:, 2:], .05) * n)
     # (on the whole: each point's facing averaged with those round it that face much the same way)
-    u, k = np.unique(np.round(P, 4), axis=0, return_inverse=True); k = k.ravel(); nn = np.zeros((len(u), 3)); np.add.at(nn, k, N); nn = load.unit(nn); tree = cKDTree(u); bn = nn.copy()
-    for i, q in enumerate(tree.query_ball_point(u, wide)): q = np.array(q); g = nn[q] @ nn[i]; q, g = q[g > .2], g[g > .2]; bn[i] = (nn[q] * (g * np.exp(-((u[q] - u[i]) ** 2).sum(1) / (2 * (wide / 2) ** 2)))[:, None]).sum(0)
-    bn = load.unit(bn)[k]; broad = load.unit((bn[F[t]] * b3[..., None]).sum(1)); tilt = full - (full * broad).sum(1, keepdims=True) * broad; return dict(p=p, n=broad, d=tilt, c=im[y, x] @ [.3, .59, .11], rgb=im[y, x] / 255)
-def laid(old, R0, T, names, log=print, much=1., shorts=False):
-    """gives what sheet.bake asks for: (places, facings, colours, which are cloth) -> facings with the creases in"""
+    u, k = np.unique(np.round(P, 4), axis=0, return_inverse=True); k = k.ravel(); nn = np.zeros((len(u), 3)); np.add.at(nn, k, N); nn = load.unit(nn); tree = cKDTree(u)
+    def tilt(wide):
+        bn = nn.copy()
+        for i, q in enumerate(tree.query_ball_point(u, wide)): q = np.array(q); g = nn[q] @ nn[i]; q, g = q[g > .2], g[g > .2]; bn[i] = (nn[q] * (g * np.exp(-((u[q] - u[i]) ** 2).sum(1) / (2 * (wide / 2) ** 2)))[:, None]).sum(0)
+        bk = load.unit(bn)[k]; broad = load.unit((bk[F[t]] * b3[..., None]).sum(1)); return broad, full - (full * broad).sum(1, keepdims=True) * broad
+    (broad, d), d2 = tilt(wide), tilt(.085)[1]      # (d2: for sleeves, whose folds are a hand wide: the new ones are cut as plain tubes)
+    return dict(p=p, n=broad, d=d, d2=d2, im=im, rgb=im[y, x] / 255, xy=np.c_[x, y] + .5, gu=gu, gv=gv)
+def smooth(p, n, D, good, cell=.006, wide=.02):
+    """how far over each dot's place on today's body is, evened out over `wide` metres of the same side of it: the nearest place alone jumps about from dot to dot, and a print or a fold came out ragged"""
+    key = np.c_[np.floor(p / cell).astype(int), (n > 0).astype(int)]; u, k = np.unique(key, axis=0, return_inverse=True); k = k.ravel(); w = good + 1e-4; c = np.bincount(k, w); mean = lambda x: np.stack([np.bincount(k, w * x[:, i]) for i in range(3)], 1) / c[:, None]; cp, cn, cd = mean(p), load.unit(mean(n)), mean(D); tree = cKDTree(cp); d, j = tree.query(cp, 48, workers=-1); ok = np.isfinite(d); j = np.where(ok, j, 0)
+    g = np.exp(-np.where(ok, d, 9) ** 2 / (2 * (wide / 2) ** 2)) * np.clip((cn[j] * cn[:, None]).sum(2), 0, 1) ** 2 * c[j]; cd = (cd[j] * g[..., None]).sum(1) / np.maximum(g.sum(1, keepdims=True), 1e-9); d, j = tree.query(p, 6, workers=-1); g = 1 / (d + .001) * np.clip((cn[j] * n[:, None]).sum(2), .01, 1); return (cd[j] * g[..., None]).sum(1) / g.sum(1, keepdims=True)
+hide = lambda c: ss(1.1, 1.22, c[:, 0] / np.maximum(c[:, 2], .01)) * ss(.2, .3, c[:, 0]) * (c[:, 1] <= c[:, 0])      # (how much like skin a colour is: 0 to 1)
+def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False, shorts=False):
+    """gives what sheet.bake asks for: (places, facings, colours, which are cloth, how much each is an arm's and a leg's skin, how much a hand's) -> facings with the creases in, and colours with today's skin on the arms and legs.
+    tone: what the game itself multiplies today's arms and legs by as it loads them (tones.json), which it doesn't do to these. prints: the badge on a shirt read from today's as well, where its creases are"""
     Y = today(old, R0, T, names)
-    def put(p, n, col, cloth):
-        q = np.flatnonzero(cloth); k = .03; tree = cKDTree(np.c_[Y['p'], k * Y['n']]); d, i = tree.query(np.c_[p[q], k * n[q]], 4, workers=-1); off = np.linalg.norm(Y['p'][i[:, 0]] - p[q], axis=1); w = 1 / (d + .0015); w /= w.sum(1, keepdims=True); t = (Y['d'][i] * w[..., None]).sum(1)
-        f = much * ss(.045, .02, off) * ss(.3, .7, (Y['n'][i[:, 0]] * n[q]).sum(1)); t = t - (t * n[q]).sum(1, keepdims=True) * n[q]; out = n.copy(); out[q] = load.unit(n[q] + f[:, None] * t / np.sqrt(np.maximum(1 - (t ** 2).sum(1, keepdims=True), .1)))
-        a, b = Y['c'][i[:, 0]], col[q] @ [.3, .59, .11] * 255; z = f > .5; log(f'creases: {100 * z.mean():.0f}% of the cloth within reach of today\'s, {1000 * np.median(off):.0f} mm off; they tilt it {np.degrees(np.arcsin(np.clip(np.linalg.norm(t, axis=1), 0, 1)))[z].mean():.1f} degrees'); return out
+    def put(p, n, col, cloth, arm, leg, hand):
+        k = .03; tree = cKDTree(np.c_[Y['p'], k * Y['n']]); out, new = n.copy(), col.copy();  lin, srgb = sheet.lin, sheet.srgb
+        flat = cKDTree(Y['p'])
+        def near(at, N, many=16):      # (the four nearest dots that face the same way: nearest first, so a picture read from them doesn't jump)
+            d, i = flat.query(at, many, workers=-1); d = d + 9 * ((Y['n'][i] * N[:, None]).sum(2) < .2); o = np.argsort(d, 1, kind='stable')[:, :4]; d, i = np.take_along_axis(d, o, 1), np.take_along_axis(i, o, 1); bad = d[:, 0] > 8
+            if bad.any(): d[bad], i[bad] = tree.query(np.c_[at[bad], k * N[bad]], 4, workers=-1)
+            return d, i
+        def match(q, N, limb=False, over=None):
+            o = np.zeros((len(q), 3)) if over is None else over.copy()
+            for s in (-1, 1) if limb else ():      # (today's arm lies a little to one side of the new one, joints and all: the whole of it put over first)
+                e = np.flatnonzero(p[q][:, 0] * s > 0)[::7]
+                for _ in range(8): m = (Y['p'][tree.query(np.c_[p[q[e]] + o[e], k * N[e]], 1, workers=-1)[1]] - p[q[e]] - o[e]).mean(0) if len(e) else 0; o[p[q][:, 0] * s > 0] += m
+            d, i = tree.query(np.c_[p[q] + o, k * N], 1, workers=-1); D = Y['p'][i] - p[q]; l = np.linalg.norm(D - o, axis=1); thr = np.zeros(len(q))
+            if not limb:      # (the front and the back of them: straight through, at the same place seen from in front, or lettering bent wherever the two chests aren't the same shape)
+                for s in (-1, 1):
+                    m = np.flatnonzero(N[:, 2] * s > .25); g = np.flatnonzero(Y['n'][:, 2] * s > .2)
+                    if not len(m) or not len(g): continue
+                    d2, j2 = cKDTree(Y['p'][g][:, :2]).query(p[q[m]][:, :2], 6, workers=-1); z = Y['p'][g[j2], 2]; far = (d2 > .004) | (np.abs(z - p[q[m]][:, 2:]) > .07); z = np.where(far, -9 * s, z); z = (z * s).max(1) * s; ok = np.abs(z) < 8; D2 = np.c_[np.zeros((len(m), 2)), z - p[q[m], 2]]; w = np.where(ok, ss(.2, .4, N[m, 2] * s), 0); D[m] = D[m] * (1 - w[:, None]) + D2 * w[:, None]; l[m] *= 1 - w; thr[m] = w
+            at = p[q] + smooth(p[q], N, D, ss(.05, .02, l)); d, i = near(at, N); off = np.linalg.norm(Y['p'][i[:, 0]] - p[q] - o, axis=1) * (1 - .5 * thr); return at, d, i, off, ss(.045, .02, off) * ss(.3, .7, (Y['n'][i[:, 0]] * N).sum(1))
+        def read(at, i): X = Y['xy'][i] + np.stack([(Y['gu'][i] * (at - Y['p'][i])).sum(1), (Y['gv'][i] * (at - Y['p'][i])).sum(1)], 1).clip(-1, 1); return sheet.sample(Y['im'], X) / 255
+        def through(q, N):
+            """straight through to today's, front or back: the dot over the same place, just where on it, and how much to go by it"""
+            i, at, w = np.zeros(len(q), int), p[q].copy(), np.zeros(len(q)); tn = load.unit(np.cross(Y['gu'], Y['gv'])); tn *= np.sign((tn * Y['n']).sum(1, keepdims=True) + 1e-9)
+            for s in (-1, 1):
+                m = np.flatnonzero(N[:, 2] * s > .2); g = np.flatnonzero((Y['n'][:, 2] * s > .1) & (tn[:, 2] * s > .1))
+                if not len(m) or not len(g): continue
+                d, j = cKDTree(Y['p'][g][:, :2]).query(p[q[m]][:, :2], 12, workers=-1); j = g[j]; z = Y['p'][j, 2] * s; bad = np.abs(Y['p'][j, 2] - p[q[m]][:, 2:]) > .07; top = np.where(bad, -9, z).max(1); d = d + 9 * (bad | (z < top[:, None] - .006)); k9 = np.argmin(d, 1); r = np.arange(len(m)); j = j[r, k9]; D = np.c_[p[q[m]][:, :2] - Y['p'][j, :2], np.zeros(len(m))]; D[:, 2] = -(D[:, :2] * tn[j, :2]).sum(1) / tn[j, 2]; i[m] = j; at[m] = Y['p'][j] + D; w[m] = ss(.2, .4, N[m, 2] * s) * (d[r, k9] < .004)
+            return at, i, w
+        q = np.flatnonzero(cloth); at, d, i, off, f = match(q, n[q]); sl = np.flatnonzero(arm[q] > .02)
+        if len(sl): a2, d2, i2, o2, f2 = match(q[sl], n[q[sl]], True); g = arm[q[sl]] > .5; at[sl[g]], d[sl[g]], i[sl[g]], off[sl[g]], f[sl[g]] = a2[g], d2[g], i2[g], o2[g], f2[g]      # (sleeves: with the arm in them)
+        w = 1 / (d + .0015); w /= w.sum(1, keepdims=True); a3, i3, w3 = through(q, n[q]); g = (w3 > .5) & (arm[q] < .3); i[g] = i3[g][:, None]; d[g] = 0; s = arm[q][:, None, None]; t = ((Y['d'][i] * (1 - s) + Y['d2'][i] * s) * w[..., None]).sum(1); f = much * f
+        t = t - (t * n[q]).sum(1, keepdims=True) * n[q]; out[q] = load.unit(n[q] + f[:, None] * t / np.sqrt(np.maximum(1 - (t ** 2).sum(1, keepdims=True), .1))); z = f > .5; a = np.degrees(np.arcsin(np.clip(np.linalg.norm(t, axis=1), 0, 1))); s = arm[q] > .5
+        log(f'creases: {100 * z.mean():.0f}% of the cloth within reach of today\'s, {1000 * np.median(off):.0f} mm off; they tilt it {a[z].mean():.1f} degrees' + (f' (the sleeves: {100 * z[s].mean():.0f}%, {1000 * np.median(off[s]):.0f} mm, {a[s & z].mean():.1f})' if s.any() else ''))
+        g = np.flatnonzero((arm[q] > .3) & (f > 0))      # (the folds painted on a sleeve: Harry's blue ones came out plain. Only where it's the same cloth, to go by its colour: a cuff or a stripe stays where the new one has it)
+        if len(g):
+            c, c0 = read(at[g], i[g, 0]), col[q[g]]; u = lambda x: x - x.mean(1, keepdims=True); k9 = np.minimum(f[g], 1) * ss(.3, .5, arm[q[g]]) * ss(.12, .06, np.linalg.norm(u(c) - u(c0), axis=1)) * ss(.3, .18, np.abs(c.mean(1) - c0.mean(1))) * (hide(c) < .1); new[q[g]] = c0 * (1 - k9[:, None]) + c * k9[:, None]; log(f'sleeves: {100 * (k9 > .5).mean():.0f}% of their colour today\'s own')
+        if prints:
+            a3, i3, w3 = through(q, n[q]); c = read(at, i[:, 0]) * (1 - w3[:, None]) + read(a3, i3) * w3[:, None]; base = np.median(col[q], 0); odd = lambda x: np.linalg.norm((x - x.mean(1, keepdims=True)) - (base - base.mean()), axis=1) > .07; e = (odd(c) | odd(col[q])) & (hide(c) < .1) & (hide(col[q]) < .1) & (arm[q] < .3) & z; r = p[q][e]
+            if len(r) > 50: cnt = cKDTree(r).query(r, 30)[0][:, -1]; r = r[cnt < .012]; g = ss(.035, .02, cKDTree(r).query(p[q], workers=-1)[0]) * np.minimum(f, 1); new[q] = col[q] * (1 - g[:, None]) + c * g[:, None]; log(f'print: {1e4 * len(r) / 458 ** 2:.0f} square cm of it read from today\'s, {np.ptp(r, axis=0).round(3).tolist()} m')
+        for name, W in (('arms', arm), ('legs', leg)):
+            q = np.flatnonzero((W > .02) & ~cloth & (hide(col) > 0))
+            if len(q) < 500 or (hide(col[q]) * (hand[q] < .05) > .9).sum() < 500: continue      # (long sleeves: nothing bare but the hands)
+            at, d, i, off, f = match(q, n[q], True)
+            if name == 'arms':      # (today's sleeve comes further down than the new one: the skin that shows below its hem is stretched up to the new hem, or there was a line round the arm where it began.)
+                over = np.zeros((len(q), 3)); h1 = hide(read(at, i[:, 0]))
+                for s in (-1, 1):
+                    m = np.flatnonzero((p[q][:, 0] * s > 0)); e = np.flatnonzero(cloth & (arm > .5) & (p[:, 0] * s > 0)); wr = p[q[m]][np.abs(hand[q[m]] - .5) < .2]
+                    if len(e) < 99 or len(wr) < 20: continue
+                    wr = wr.mean(0); far = p[q[m]] - wr; ax = far[np.linalg.norm(far, axis=1) > .1].mean(0); ax /= np.linalg.norm(ax); u = far @ ax; e1 = load.unit(np.cross(ax, [0, 0, 1.])); e2 = np.cross(ax, e1); rim = (p[e] - wr) @ ax; K = 12; turn = lambda X: (lambda y: np.arctan2(y @ e2, y @ e1))(X - wr - ((X - wr) @ ax)[:, None] * ax - mid)
+                    mid = 0; mid = np.median(far[(u > .2)] - u[(u > .2), None] * ax, 0); a, ae = turn(p[q[m]]), turn(p[e]); tops, hems = np.zeros(K), np.zeros(K); G = -np.pi + 2 * np.pi * np.arange(K) / K; by = lambda x, g: np.abs((x - g + np.pi) % (2 * np.pi) - np.pi) < np.pi / K * 1.5
+                    for z, g in enumerate(G):      # (a slice round the arm at a time: Chloe's sleeves are cut on the slant, and with one length for the whole arm her tattoo was stretched for the sake of the skin under her arm)
+                        r = by(a, g); re = rim[by(ae, g)]; hem = (np.percentile(re, 1) if len(re) > 9 else np.percentile(rim, 1)) + .015; b = np.arange(.06, hem + .005, .005); share = np.array([(h1[m][r & (u > x) & (u < x + .005)] > .8).mean() if (r & (u > x) & (u < x + .005)).any() else 1 for x in b]); bad = np.flatnonzero((share < .8) & (b > .12)); hems[z] = hem; tops[z] = min(hem, b[bad[0]] - .02) if len(bad) else hem
+                    rnd = lambda v: np.interp(a, np.r_[G, np.pi], np.r_[v, v[0]]); ev = lambda v: (np.roll(v, 1) + 2 * v + np.roll(v, -1)) / 4; log(f'{"right" if s < 0 else "left"} arm: the new sleeve ends {100 * hems.min():.0f} to {100 * hems.max():.0f} cm above the wrist, today\'s skin {100 * tops.min():.0f} to {100 * tops.max():.0f}'); hem, top = rnd(ev(hems)), rnd(ev(tops))
+                    lo = np.maximum(top - .12, 0) if (hems - tops).max() < .1 else 0 * top; over[m] = ((np.where(u > lo, lo + (np.minimum(u, hem) - lo) * (top - lo) / np.maximum(hem - lo, 1e-3), u) - np.minimum(u, np.maximum(u, hem))) * (top < hem - .002))[:, None] * ax * (u > 0)[:, None]      # (a little of it: all in the last 12 cm)
+                if over.any(): at, d, i, off, f = match(q, n[q], True, over)
+            c = lin(read(at, i[:, 0])); k2 = np.array((tone or {}).get(name[:3], [1, 1, 1])); c = c * (1 + hide(srgb(c))[:, None] * (k2 - 1)); h0, h1 = hide(col[q]), hide(srgb(np.clip(c, 0, 1))); good = (f > .5) & (h1 > .9) & (h0 > .9) & (hand[q] < .05); c0 = lin(col[q]); k2 = np.median(c[good], 0) / np.median(c0[good], 0) if good.sum() > 200 else np.ones(3); hn = (hand[q] > .9) & (f > .5) & (h1 > .9); kh = np.median(c[hn], 0) / np.median(c0[hn], 0) if hn.sum() > 99 else None
+            own = W[q] * ss(.6, .1, hand[q]) * h0; c0 = c0 * (1 + own[:, None] * (k2 - 1)); ok = np.flatnonzero(W[q] > .3); tr = cKDTree(at[ok][::5]); d5, j5 = tr.query(at, 24, distance_upper_bound=.009, workers=-1); fin = np.isfinite(d5); h1 = np.maximum(h1, ss(.45, .7, (h1[ok][::5][np.where(fin, j5, 0)] * fin).sum(1) / np.maximum(fin.sum(1), 1)))      # (a cord round a wrist, a mark: no wider than a few mm)
+            g = (own * f * ss(.6, .95, h1))[:, None]; c0 = c0 * (1 + (W[q] * ss(.1, .6, hand[q]) * h0)[:, None] * (np.clip(kh, .75, 1.25) - 1)) if kh is not None else c0      # (and the hands the tone of today's, in their own detail)
+            new[q] = srgb(np.clip(c0 * (1 - g) + c * g, 0, 1)); log(f'skin of the {name}: {100 * good.sum() / max(1, ((h0 > .9) & (hand[q] < .05)).sum()):.0f}% of it today\'s own, {1000 * np.median(off):.0f} mm off; today\'s is {np.round(k2, 2).tolist()} of the finished model\'s' + (f' (hands {np.round(kh, 2).tolist()})' if kh is not None else ''))
+        return out, new
     hip = next(b['head'][1] for b in R0['bones'] if b['name'] == 'hips')      # (today's shorts part just under it, dark inside: down the middle the cloth's the new one's own, kept plain, with today's seam drawn on it)
-    def paint(p, n, col, shorts, legs, waist):
-        """today's own colours (srgb, 0 to 1) on the shorts and on bare legs: the finished models' had a square of plain cloth down the front where today's have a seam and a drawstring, and Ronnie's shins were pink with half the hair"""
+    def paint(p, n, col, shorts, waist):
+        """today's own colours (srgb, 0 to 1) on the front of the shorts, where the finished models' had a square of plain cloth and today's have pleats and a seam; and on the strip of waist (band)"""
         out = col.copy(); skin = lambda c: (c[:, 0] > c[:, 2] * 1.2) & (c[:, 0] > .27)
         if shorts.any():      # (cloth like their own shorts' by its colour: never the shirt's over it, nor the dark inside)
             mine = np.median(col[shorts], 0); tint = lambda c: c - c.mean(1, keepdims=True); like = (np.abs(tint(Y['rgb']) - (mine - mine.mean())).max(1) < .03) & (Y['rgb'].mean(1) > .75 * mine.mean()) & (Y['rgb'].mean(1) < 1.25 * mine.mean())
-        for what, q in (('shorts', np.flatnonzero(shorts)), ('legs', np.flatnonzero(legs & skin(col))), ('waist', np.flatnonzero(waist))):
+        for what, q in (('shorts', np.flatnonzero(shorts)), ('waist', np.flatnonzero(waist))):
             if len(q) < 50: continue
-            ok = np.flatnonzero((Y['p'][:, 1] < 1.1) & (np.abs(Y['p'][:, 0]) < .4) & (skin(Y['rgb']) if what != 'shorts' else like)); k = .03; z = np.array([1, 1, .35 if what == 'shorts' else 1]); d, i = cKDTree(np.c_[Y['p'][ok] * z, k * Y['n'][ok]]).query(np.c_[p[q] * z, k * n[q]], 4, workers=-1); i = ok[i]; w = 1 / (d + .0007); w /= w.sum(1, keepdims=True); c = (Y['rgb'][i] * w[..., None]).sum(1); off = np.linalg.norm(Y['p'][i[:, 0]] - p[q], axis=1)
+            ok = np.flatnonzero((Y['p'][:, 1] < 1.1) & (np.abs(Y['p'][:, 0]) < .4) & (skin(Y['rgb']) & (Y['rgb'].mean(1) > .42) if what != 'shorts' else like)); k = .03; z = np.array([1, 1, .35 if what == 'shorts' else 1]); d, i = cKDTree(np.c_[Y['p'][ok] * z, k * Y['n'][ok]]).query(np.c_[p[q] * z, k * n[q]], 4, workers=-1); i = ok[i]; w = 1 / (d + .0007); w /= w.sum(1, keepdims=True); c = (Y['rgb'][i] * w[..., None]).sum(1); off = np.linalg.norm(Y['p'][i[:, 0]] - p[q], axis=1)
             fit = (ss(.06, .04, off) * ss(.2, .6, (Y['n'][i[:, 0]] * n[q]).sum(1)) * ss(.35, .7, np.hypot(n[q, 2], np.maximum(n[q, 0] * np.sign(p[q, 0]), 0))) * (1 - ss(.055, .035, np.abs(p[q, 0])))) if what == 'shorts' else ss(.06, .03, off) * ss(-.2, .3, (Y['n'][i[:, 0]] * n[q]).sum(1)); sure = fit > .9; a, b = np.median(out[q][sure], 0), np.median(c[sure], 0); log(f'{what}: {100 * sure.mean():.0f}% within reach of today\'s; {np.round(a * 255).astype(int).tolist()} -> {np.round(b * 255).astype(int).tolist()}')
-            if what == 'legs' and np.abs(a - b).max() < 6 / 255: continue      # (the same skin already)
             if what == 'waist': out[q] = c; continue
             if what == 'shorts': lo = p[q][np.abs(p[q, 1] - hip + .17) < .01]; r, l = lo[lo[:, 0] > 0, 0], lo[lo[:, 0] < 0, 0]; gap = (r.min() + l.max()) / 2; log(f'the legs part {1000 * gap:.0f} mm off the middle')
             if what == 'shorts':      # (where today's has nothing to give, the new cloth's own weave at today's shade just there: it was light and dark squares)
@@ -45,16 +110,16 @@ def laid(old, R0, T, names, log=print, much=1., shorts=False):
     put.paint = paint; put.shorts = shorts; return put
 def hem(M, Y, log=print, deep=.09):
     """a shirt's bottom edge put where today's is, all the way round (Chloe's ran down into the jeans; today's stops short of them). The last `deep` of it drawn up, the skin under it is the body's own. In place"""
-    w = np.flatnonzero(M['part'] == M['parts'].index('shirt')); P = M['P']; ang = lambda X: np.arctan2(X[:, 0], X[:, 2]); trunk = np.abs(P[w, 0]) < .21; w = w[trunk]; G = np.arange(-180, 180, 10); lo, hi = [], []
+    w = np.flatnonzero(M['part'] == M['parts'].index('shirt')); P = M['P']; ang = lambda X: np.arctan2(X[:, 0], X[:, 2]); trunk = np.abs(P[w, 0]) < .21; w = w[trunk]; G = np.arange(-180, 180, 5); lo, hi = [], []
     mid = np.median(Y['rgb'][(np.abs(Y['p'][:, 1] - 1.2) < .03) & (np.abs(Y['p'][:, 0]) < .1)], 0); y = Y['p']; near = lambda X, g, r: np.abs((np.degrees(ang(X)) - g + 180) % 360 - 180) < r
     for g in G:
-        q = P[w][near(P[w], g, 8)]; lo.append(np.percentile(q[:, 1], .5)); m = near(y, g, 8) & (np.abs(y[:, 0]) < .21) & (y[:, 1] > lo[-1] - .01) & (y[:, 1] < lo[-1] + .09); z = y[m]; white = np.abs(Y['rgb'][m] - mid).max(1) < .12; h = lo[-1]
+        q = P[w][near(P[w], g, 3.5)]; lo.append(q[:, 1].min()); m = near(y, g, 8) & (np.abs(y[:, 0]) < .21) & (y[:, 1] > lo[-1] - .01) & (y[:, 1] < lo[-1] + .09); z = y[m]; white = np.abs(Y['rgb'][m] - mid).max(1) < .12; h = lo[-1]
         for t in np.arange(lo[-1], lo[-1] + .08, .002):
             b = np.abs(z[:, 1] - t - .004) < .004
             if b.sum() > 5 and white[b].mean() > .8: h = t; break
-        hi.append(h)
+        hi.append(max(h - .013, lo[-1]))      # (it hangs a centimetre higher on the new body as she stands in the game: never more of her showing than today)
     def ring(v): v = np.array(v); v = np.median([np.roll(v, k) for k in (-1, 0, 1)], 0); return (np.roll(v, 1) + 2 * v + np.roll(v, -1)) / 4
-    lo, hi = ring(lo), ring(hi); at = lambda v, X: np.interp(np.degrees(ang(X)), np.r_[G, 180], np.r_[v, v[0]]); a, b = at(lo, P[w]), at(hi, P[w]); u = np.clip((P[w, 1] - a) / deep, None, 1); up = np.maximum(b - a, 0) * (1 - np.clip(u, 0, 1)); P[w, 1] += up; log(f'hem: up {1000 * (hi - lo).min():.0f} to {1000 * (hi - lo).max():.0f} mm, to where today\'s is')
+    lo, hi = np.array(lo), ring(ring(hi)); at = lambda v, X: np.interp(np.degrees(ang(X)), np.r_[G, 180], np.r_[v, v[0]]); a, b = at(lo, P[w]), at(hi, P[w]); u = np.clip((P[w, 1] - a) / deep, None, 1); up = np.maximum(b - a, 0) * (1 - np.clip(u, 0, 1)); P[w, 1] += up; log(f'hem: up {1000 * (hi - lo).min():.0f} to {1000 * (hi - lo).max():.0f} mm, to where today\'s is')
     band(M, lambda X: at(lo, X), lambda X: at(hi, X), log)
 def band(M, low, high, log=print, n=64, rows=7):
     """the plain strip of waist between a short shirt and their trousers: the finished models have no skin under their clothes. From inside the trousers to inside the shirt, moved by the cloth next to it, coloured as today's (paint)"""
@@ -67,4 +132,4 @@ def band(M, low, high, log=print, n=64, rows=7):
     new['UV'] = np.c_[cx / 1024 + s * (2 * np.tile(np.arange(n + 1) / n, rows) - 1), cy / 1024 + s * .15 * (2 * W - 1)]; log(f'its own corner of the picture: {free.max():.0f} of 1024')
     F = [[a, b, c] for r in range(rows - 1) for k in range(n) for o in [r * (n + 1) + k] for a, b, c in ((o, o + 1, o + n + 2), (o, o + n + 2, o + n + 1))]
     for k in new: M[k] = np.concatenate([M[k], new[k]])
-    M['F'] = np.r_[M['F'], np.array(F) + m0]; log(f'waist: {len(X)} points of plain skin between the shirt and the trousers')
+    M['F'] = np.r_[M['F'], np.array(F) + m0]; M['waist'] = True; log(f'waist: {len(X)} points of plain skin between the shirt and the trousers')

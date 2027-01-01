@@ -47,7 +47,22 @@ def firm(M, CW, J):
         L = CW[:, legs].sum(1); m = np.flatnonzero(L > .02); off = np.zeros(len(CW))
         for j, k in ((i('hips'), 1 - ease(.02, .32)),): o = CW[m, j] * (1 - k[m]); CW[m, j] -= o; off[m] += o
         CW[np.ix_(m, legs)] *= (1 + off[m] / L[m])[:, None]
+    # (and from the top of the leg up, shirt and shorts alike, no more the legs' than on today's bodies: the back of Connor's T-shirt went up and down 4 cm from side to side with his legs. A shirt's hem hardly moves in the middle, and goes with them at the sides)
+    legs = [i(b + s) for s in 'lr' for b in ('thigh_twist_', 'thigh_')]; L = CW[:, legs].sum(1); most = np.interp(y - J['hip'][1], [-.16, -.13, -.1, -.07, -.04, -.01, .02, .05, .11], [1, .92, .75, .56, .36, .15, .07, .05, .02]); sh = np.array(M['parts'])[M['part']] == 'shirt'; most[sh] = np.minimum(most[sh], np.interp(np.abs(M['P'][sh, 0]), [0, .06, .12, .18], [.04, .13, .25, .42])); m = np.flatnonzero(L > most); CW[m, i('hips')] += L[m] - most[m]; CW[np.ix_(m, legs)] *= (most[m] / L[m])[:, None]
     return CW
+def under(M, F, SJ, SW, log=print):
+    """what's hidden under a shirt's hem (shorts, and the body in them) goes with the bones of the shirt over it. With its own, the ones that push a hip or a buttock out as the leg bends, Connor's shorts came out over his shirt tail at every
+    step. In place; how he stands doesn't change (shaped)"""
+    part = np.array(M['parts'])[M['part']]; P, N = M['P'], M['N']; use = np.unique(F); ease = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1)); sh = use[part[use] == 'shirt']
+    if not len(sh): return
+    hip = M['B']['J']['thigh_l'][1]; out = sh[((P[sh] - [0, 0, P[sh][:, 2].mean()]) * N[sh] * [1, 0, 1]).sum(1) > 0]; an = lambda q: np.arctan2(P[q, 0], P[q, 2]); at = np.linspace(-np.pi, np.pi, 73); near = lambda a: np.abs((an(out) - a + np.pi) % (2 * np.pi) - np.pi) < .12
+    low = np.array([P[out[near(a)], 1].min() if near(a).any() else 9 for a in at]); w = use[np.isin(part[use], ['shorts', 'belt', 'body']) & (P[use, 1] > hip - .15) & (P[use, 1] < hip + .25) & (np.abs(P[use, 0]) < .3)]
+    arm = M['CW'][w][:, [i for i, n in enumerate(M['order']) if any(k in n for k in ('arm', 'hand', 'finger', 'middle'))]].sum(1); w = w[arm < .05]; d, i = cKDTree(P[out]).query(P[w], distance_upper_bound=.09); ok = np.isfinite(d); w, i = w[ok], out[i[ok]]; u = ease(-.012, .012, P[w, 1] - np.interp(an(w), at, low)); k = u > .01; w, i, u = w[k], i[k], u[k]
+    for a, b, x in zip(w, i, u):
+        s = {}
+        for j, v in zip(np.r_[SJ[a], SJ[b]], np.r_[SW[a] * (1 - x), SW[b] * x]): s[j] = s.get(j, 0) + v
+        top = sorted(s.items(), key=lambda z: -z[1])[:4]; top += [(top[0][0], 0)] * (4 - len(top)); n = sum(v for _, v in top); SJ[a] = [j for j, _ in top]; SW[a] = [v / n for _, v in top]
+    log(f'under the shirt: {len(w)} points go with it')
 def rig(M, F, P, N, J, drv, old, shift, fingers, log=print, gap0=GAP):
     """P, N: arms out. J: the game's joints. drv: its 32 bones. old: today's rig (his head's and neck's bones come from it, `shift` from old to new). fingers: [(name, head, seg, joint?, side)]"""
     use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = M['part']
