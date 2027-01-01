@@ -218,16 +218,17 @@ export function skinTone(rag) {
         // (arms evened out and given their tone in the model's own picture (tools/rig/armtone.py: Chloe, Ben, Dylan, Aidan W):
         // no tint on top, which also took Ben's beige sleeves and Dylan's for skin and turned them pink)
         const gain = rag.armsToned ? [1, 1, 1] : F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Hd[k]) / lr)) * lk);
+        // (a new body (js/bodies.js) is one tone head to toe in its own picture: nothing on its legs or palms either. Ronnie's legs came out orange and his white shoes pink)
         // (the legs the same way, when enough bare leg shows (shorts): their points carry their share as a negative weight)
         // (only texels of the face's own hue: trousers can be skin-coloured enough (Ian's olive ones), and are left alone
         // unless most of what's on the legs is skin)
         const sr = F.map(x => Math.pow(x, 1 / 2.2)), near = legs.filter(c => Math.abs((c >> 8 & 255) / (c >> 16) - sr[1] / sr[0]) < 0.08 && Math.abs((c & 255) / (c >> 16) - sr[2] / sr[0]) < 0.1);
         const Lg = near.length >= 150 && near.length >= 0.5 * legs.length ? skinStat(near) : null, lrL = Lg ? lum(F) / Math.max(1e-4, lum(Lg)) : 1, lkL = Math.min(1.15, Math.max(0.87, lrL));
-        const gainL = Lg ? F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Lg[k]) / lrL)) * lkL) : null;
+        const gainL = Lg && !rag.allToned ? F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Lg[k]) / lrL)) * lkL) : null;
         if (gainL) for (let i = 0; i < w.length; i++) if (lw[i] > 0 && !(w[i] > 0)) w[i] = -lw[i];
         // (and a palm baked darker than the rest of its hand (Ronnie's: brown under pale fingers), brought to it, its points
         // carrying 1 + their palm's share (the palm's facing, eased in round the side of the hand and up into the fingers))
-        const Pm = skinStat(palm), Fg = skinStat(fing), Tg = Fg && lum(Fg) > lum(Hd) ? Fg : Hd, lrP = Pm ? lum(Tg) / Math.max(1e-4, lum(Pm)) : 1, gainP = lrP > 1.12 ? Tg.map((x, k) => Math.min(1.8, Math.max(0.8, x / Math.max(1e-4, Pm[k])))) : null;
+        const Pm = rag.allToned ? null : skinStat(palm), Fg = skinStat(fing), Tg = Fg && lum(Fg) > lum(Hd) ? Fg : Hd, lrP = Pm ? lum(Tg) / Math.max(1e-4, lum(Pm)) : 1, gainP = lrP > 1.12 ? Tg.map((x, k) => Math.min(1.8, Math.max(0.8, x / Math.max(1e-4, Pm[k])))) : null;
         if (gainP) for (let i = 0; i < w.length; i++) if (pw[i] > 0 && w[i] > 0.9) w[i] = 1 + pw[i];
         T = { face: F, hand: Hd, leg: Lg, palm: Pm, fingers: Fg, gain, gainL, gainP, n: [face.length, hand.length, legs.length, palm.length, fing.length] };
         geo.setAttribute('aTone', new THREE.BufferAttribute(w, 1));
