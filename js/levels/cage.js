@@ -21,8 +21,9 @@ import { PITCH } from '../fives/sim.js';
 import { LAWN } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
+import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
-const MADE = 'b3eed6b836';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '29113a7e56';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -95,7 +96,7 @@ const SH = {
     vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vX = vec4(aX.x, mix(aX.y, aX.w, uHi.x), aX.z, dot(aL * aL, uF)); vec3 n = aN.xyz / 127.0; vN = mat3(modelMatrix) * n; vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
   // every parked car of one sort: one shape, each where and whichever way it was left, in its own paint (aT); what light there is there from the land's own picture
   cars: [`attribute vec2 aU; attribute vec4 aC, aN, aT; attribute vec3 aA; uniform sampler2D uGL; uniform vec2 uHi; varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM;
-  void main() { float s = sin(aA.z), c = cos(aA.z); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz, n = aN.xyz / 127.0; vec4 w = vec4(p.x * c + p.z * s + aA.x, p.y, p.z * c - p.x * s + aA.y, 1.0); vec4 l = texture2D(uGL, (aA.xy - LAND0) / LANDS); vU = aU; vC = vec4(aC.rgb * aC.rgb * (abs(aN.w - 8.0) < 0.5 ? aT.rgb * aT.rgb : vec3(1.0)), 0.0); vX = vec4(0.72 + 0.28 * smoothstep(0.2, 1.1, p.y), max(aT.a, uHi.x), 0.0, l.b * l.b); if (p.y < 0.5) vX.x *= 0.55 + 0.9 * p.y; vN = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
+  void main() { float s = sin(aA.z), c = cos(aA.z); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz, n = aN.xyz / 127.0; vec4 w = vec4(p.x * c + p.z * s + aA.x, p.y, p.z * c - p.x * s + aA.y, 1.0); if (aT.r + aT.g + aT.b == 0.0) w.y = -60.0; vec4 l = texture2D(uGL, (aA.xy - LAND0) / LANDS); vU = aU; vC = vec4(aC.rgb * aC.rgb * (abs(aN.w - 8.0) < 0.5 ? aT.rgb * aT.rgb : vec3(1.0)), 0.0); vX = vec4(0.72 + 0.28 * smoothstep(0.2, 1.1, p.y), max(aT.a, uHi.x), 0.0, l.b * l.b); if (p.y < 0.5) vX.x *= 0.55 + 0.9 * p.y; vN = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
 
   // a tuft of grass: five blades, each tuft where it is, turned and as tall as it is (aG), in the ground's own green and light (js/levels/outside.js: only there in the opening)
   tuft: [`attribute vec4 aG; attribute float aH; uniform float uT; uniform vec2 uHi; uniform sampler2D uSunMap; varying vec3 vC; ${LAMPED}
@@ -134,7 +135,8 @@ const SH = {
   nets: NET, fans: FAN,
 
   // THE LAND: flat shapes laid on each other, last on top, each soft or hard at its edge (tools/cage/heap.mjs LAND has the same numbers)
-  ground: [`attribute vec2 aU; attribute vec4 aC, aM; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM.x; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  ground: [`uniform vec3 uAway[20]; attribute vec2 aU; attribute vec4 aC, aM; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM.x; if (aM.x > 11.5 && aM.x < 12.5 && uAway[0].x < 9e3) for (int i = 0; i < 20; i++) { vec2 d = w.xz - uAway[i].xy; float s = sin(uAway[i].z), c = cos(uAway[i].z); if (abs(d.x * c - d.y * s) < 1.62 && abs(d.x * s + d.y * c) < 2.8) vC.a = 0.0; }      // (a parked car that's been put away takes its shadow with it: js/levels/outfolk.js park)
+    gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + NOISE + SUNNY + GLINT + `uniform sampler2D uTurf, uGL; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM;
   float seam(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() { vec2 p = vP.xz; int m = int(vM + 0.5); vec4 l = texture2D(uGL, (p - LAND0) / LANDS); float px = max(fwidth(p.x), fwidth(p.y)), big = vn(p * 0.045 + 3.0), mid = vn(p * 0.37), fin = vn(p * 2.3), a = vC.a, wet = uWet, shine = 0.0; vec3 c = vC.rgb;
@@ -229,7 +231,7 @@ export async function buildCage(scene) {
   let [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
   await breath();
-  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uStr: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
+  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uStr: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uAway: { value: Array.from({ length: 20 }, () => new THREE.Vector3(1e4, 0, 0)) }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
     uTow: { value: head.tow.map(t => new THREE.Vector3(...t)) }, uMen: { value: Array.from({ length: MEN + 1 }, () => new THREE.Vector4()) }, uAtlas: { value: null }, uLeaf: { value: null }, uAstro: { value: null }, uTurf: { value: null }, uLA: { value: null }, uLB: { value: null }, uGL: { value: null }, uUp: { value: new THREE.Vector4(0, 0, 0, L + 4) }, uBall: V3(), uC0: { value: new THREE.Vector3(0.9, 0.35, 0.03) }, uC1: { value: new THREE.Vector3(0.1, 0.5, 0.9) }, uDots: { value: null } };
   const map = (im, wrap, an = 4) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = an; t.needsUpdate = true; return t; };
   ['uAtlas', 'uLeaf', 'uAstro', 'uTurf'].forEach((k, i) => { U[k].value = map(pics[i], i < 2 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping, i === 2 ? 8 : 4); });
@@ -240,6 +242,7 @@ export async function buildCage(scene) {
   const LT = head.light, GL = head.land, lit = (M, o) => { const t = new THREE.DataTexture(new Uint8Array(buf, head.at + o, M.w * M.h * 4).slice(), M.w, M.h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.userData.keepCPU = true; t.needsUpdate = true; return t; }; U.uLA.value = lit(LT, LT.a); U.uLB.value = lit(LT, LT.b); U.uGL.value = lit(GL, GL.a);
   const SP = head.sunpic, v2 = (a, b) => `vec2(${num(a)}, ${num(b)})`, LN = head.leaves, KNOWN = [[/LIGHT0/g, v2(LT.x0, LT.z0)], [/LIGHTS/g, v2(LT.x1 - LT.x0, LT.z1 - LT.z0)], [/FINE0/g, v2(SP.x0, SP.z0)], [/FINES/g, v2(SP.x1 - SP.x0, SP.z1 - SP.z0)], [/FINEW/g, num(SP.fw / SP.w)], [/LANDH/g, num(SP.sh / SP.h)], [/LAND0/g, v2(GL.x0, GL.z0)], [/LANDS/g, v2(GL.x1 - GL.x0, GL.z1 - GL.z0)], [/DUGX/g, num(head.dug[0][0])], [/DUGZ/g, num(Math.abs(head.dug[0][1]))], [/DUGN/g, num(head.dug[0][2])], [/LINEX/g, num(LN[0] / 1024)], [/LINEY/g, num(LN[1] / 512)], [/LINEW/g, num(LN[2] / 1024)], [/LINEH/g, num(LN[3] / 512)]];
   const T = { i16: Int16Array, u16: Uint16Array, u8: Uint8Array, i8: Int8Array, f32: Float32Array }, room0 = [], made = {};
+  cage.street = { glsl: KNOWN.reduce((a, [r, v]) => a.replace(r, v), LAMPED), uniforms: { uGL: U.uGL, uStr: U.uStr } };
   const mat = (k, o = {}) => { const [vertexShader, fragmentShader] = SH[k].map(t => KNOWN.reduce((a, [r, v]) => a.replace(r, v), t)), uniforms = {}; for (const u in U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }); m.name = 'cage ' + k; return m; };
   const up = (k, g, o, order = 0, scale = 1, name = k) => { const m = new THREE.Mesh(g, made[k] || (made[k] = mat(k, o))); m.name = 'cage ' + name; m.renderOrder = order; m.scale.setScalar(scale); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m); room0.push(m); return m; };
   const shape = (k, G = THREE.BufferGeometry, hd = head, bf = buf) => { const d = hd.meshes[k], g = new G(), v = (o, t, n) => new T[t](bf, hd.at + o, n); for (const [a, [o, t, s, norm]] of Object.entries(d.a)) g.setAttribute(a, new THREE.BufferAttribute(v(o, t, d.n * s), s, !!norm)); g.setIndex(new THREE.BufferAttribute(v(d.i[0], 'u16', d.i[1]), 1));
@@ -252,7 +255,8 @@ export async function buildCage(scene) {
   step('cars', () => { head.cars.forEach((c, k) => { if (!c.n) return; const [g, s] = shape('car' + k, THREE.InstancedBufferGeometry); g.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(buf, head.at + c.a, c.n * 3), 3)); g.setAttribute('aT', new THREE.InstancedBufferAttribute(new Uint8Array(buf, head.at + c.c, c.n * 4), 4, true)); g.instanceCount = c.n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(105, 1, 82).multiplyScalar(1 / s), 125 / s); g.boundingBox = null; up('cars', g, {}, 0, s, 'cars' + k); }); });
   await breath(); let nets, stands;
   step('nets', () => { nets = new Nets({ L, GW, GH }); up('nets', nets.geo, thin, 5).frustumCulled = false; });
-  await breath(); step('crowd', () => { stands = new Stands(head.fans, (o, t, n) => new T[t](buf, head.at + o, n), U); for (const g of stands.g) up('fans', g, {}, 0); for (const g of stands.near) up('fans', g, {}, 0).frustumCulled = false; });
+  await breath(); let side; step('the side', () => { side = makeSide(U, head.spots, 'cage side'); for (const m of side.list) { scene.add(m); room0.push(m); } });
+  await breath(); step('crowd', () => { stands = new Stands(head.fans, (o, t, n) => new T[t](buf, head.at + o, n), U, side.taken); for (const g of stands.g) up('fans', g, {}, 0); for (const g of stands.near) up('fans', g, {}, 0).frustumCulled = false; });
   await breath();
   const quad = (xy) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(xy), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); g.boundingBox = new THREE.Box3(new THREE.Vector3(-60, 0, -60), new THREE.Vector3(60, 12, 60)); return g; };
   let rain, shade, motes;
@@ -275,17 +279,19 @@ export async function buildCage(scene) {
     const r = { name: 'The Astro', big: false, colliders, shotWalls: [], blockers: [], spawns, bounds: { x0: -W, x1: W, z0: -L, z1: L, y1: 4 }, seats: [], hemi, key, start: { x: 0, z: 6, yaw: 0 }, board: { x: 0, y: 1.6, z: -L + 0.1, ry: 0 }, startFood: [], update, cage, warm: cage.warm, drop: dropCage };
     r.nav = new NavGrid(r); r.tommySpots = r.nav.sampleSpots(16); return r;
   });
-  S = { scene, U, meshes: room0, gate, gk: 0, nets, stands, rain, shade, motes, cap, dots, px, hemi, key, rim, head, said: '', flick: [0, 0, 0, 0], base: [1, 1, 1, 1], match: null, dim: 1 }; cage.spots = head.spots || null; cage.room = room; S.up = up; S.shape = shape; buf = blobs = null;      // (the files let go of: what's on the chip has its own)
-  cage.street = { glsl: KNOWN.reduce((a, [r, v]) => a.replace(r, v), LAMPED), uniforms: { uGL: U.uGL, uStr: U.uStr } };
+  S = { scene, U, meshes: room0, gate, gk: 0, nets, stands, side, rain, shade, motes, cap, dots, px, hemi, key, rim, head, said: '', flick: [0, 0, 0, 0], base: [1, 1, 1, 1], match: null, dim: 1 }; cage.spots = head.spots || null; cage.room = room; S.up = up; S.shape = shape; buf = blobs = null;      // (the files let go of: what's on the chip has its own)
   cage.mood({}); cage.gate(0); cage.score(0, 0, 0); return room;
 }
+
+// (for a file drawn with this place's light and sky: js/levels/motors.js)
+export const BITS = { NOISE, LIT, LAMPED, SUNNY, OUT, add(k, v) { SH[k] = v; } };
 
 // ---------------------------------------------------------------- while it's on
 function update(dt) {
   if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; if (c && c.isPerspectiveCamera && c.far < FAR) { c.far = FAR; c.updateProjectionMatrix(); }
   let lit = 0; for (let i = 0; i < 4; i++) { let k = S.base[i]; if (S.flick[i] > 0) { S.flick[i] -= dt; const t = S.flick[i]; k = t > 0 ? (Math.sin(t * 61 + i) + Math.sin(t * 23) > 0.4 - (1.6 - t) * 0.8 ? 0.9 : 0.08) : k; } U.uF.value.setComponent(i, k); lit += k / 4; }
   if (Math.abs(lit - S.dim) > 0.002) { S.dim = lit; const M = MOOD[S.mood], q = 0.35 + 0.65 * lit; S.key.intensity = M.keyI * q; S.rim.intensity = M.rimI * q; }
-  S.nets.step(dt); S.stands.step(dt);
+  S.nets.step(dt); S.stands.step(dt); S.side.step(dt); if (S.side.W.gate !== S.gk) cage.gate(S.side.W.gate);
   if (S.match && S.match.men) shapes(S.match.men);
   if (MOOD[S.mood].storm) { S.bolt = (S.bolt === undefined ? 6 : S.bolt) - dt; if (S.bolt < 0) S.bolt = 7 + Math.random() * 14; const b = S.bolt, k = b < 0.5 ? Math.max(0, Math.sin(b * 31)) * (b < 0.16 ? 0.5 : 1) * Math.min(1, b * 5) : 0; if (k !== S.bk) { S.bk = k; U.uAmb.value.set(...MOOD.storm.amb).addScalar(k * 0.9); U.uSkyB.value.set(...MOOD.storm.B).addScalar(k * 0.35); S.hemi.intensity = MOOD.storm.hemi * (1 + k * 0.8); } }      // (lightning, out over the town)
 }
@@ -298,6 +304,15 @@ function shapes(men) {
     const L = p.who && p.who.list; if (L) for (let n = 0; n < L.length && n < LIMBS; n++) { const { def: d, body: b } = L[n], h = d.half, r = d.sphere || (h ? (h[0] + h[2]) / 2 : 0.07); _q.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); for (const k of [0, 1]) { _a.copy(k ? d.b : d.a).sub(d.center).applyQuaternion(_q); end(b.position.x + _a.x, b.position.y + _a.y, b.position.z + _a.z, r, k); } } else for (const [x, y, z, r, a, c, e] of PLAIN) { end(p.x + x, y, p.z + z, r, 0); end(p.x + a, c, p.z + e, r, 1); }
     v.set(p.x, p.z, top, Math.min(2.4, wide)); }
   const B = U.uBall.value, o = MEN * LIMBS * 8; C[o] = C[o + 4] = B.x; C[o + 1] = B.y; C[o + 5] = B.y + 0.001; C[o + 2] = C[o + 6] = B.z; C[o + 3] = 0.11; M[MEN].set(B.x, B.z, B.y + 0.12, 0.14); cap.needsUpdate = true;
+}
+
+export async function caughtUp(renderer) {
+  const gl = renderer.getContext(); if (gl.fenceSync) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), T0 = performance.now(); gl.flush(); while (f && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - T0 < 3000) await new Promise(r => setTimeout(r, 4)); if (f) gl.deleteSync(f); }      // (the chip gets through all of that on its own time, or the first thing drawn stops the page till it has)
+}
+// what's been asked for, made: waited for gently (the chip gets through it on its own time, and nobody's first draw stops the page for it)
+export async function built(renderer, meshes) {
+  const L0 = performance.now(), P = () => meshes.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - L0 < 4000) await new Promise(r => setTimeout(r, 4));      // (made on the browser's own threads, where it can)
+  await caughtUp(renderer);
 }
 
 export const cage = {
@@ -318,7 +333,7 @@ export const cage = {
   lights(on = true, i = null) { if (off()) return; if (on) { for (let k = 0; k < 4; k++) if (!S.base[k]) { S.base[k] = 1; S.flick[k] = 1.6; } } else { const k = i === null ? Math.floor(Math.random() * 4) : i & 3; S.base[k] = 0; S.flick[k] = 0.7; } },
   net(side, x = 0, y = 0.8, v = 12) { if (off()) return; S.nets.hit(side ? 1 : 0, Math.max(-GW, Math.min(GW, +x || 0)), Math.max(0.1, Math.min(GH, +y || 0)), Math.min(30, Math.abs(+v || 0))); },
   ball(x, y, z) { if (off() || !(x > -99 && y > -99 && z > -99)) return; S.nets.ball(x, y, z); S.U.uBall.value.set(x, y, z); },
-  roar(side) { if (!off()) S.stands.goal(side); }, ooh(k) { if (!off()) S.stands.ooh(k); }, hush() { if (!off()) S.stands.calm(); },
+  roar(side) { if (!off()) { S.stands.goal(side); S.side.say('goal', side ? 1 : 0); } }, ooh(k) { if (!off()) { S.stands.ooh(k); S.side.say('near', k); } }, hush() { if (!off()) { S.stands.calm(); S.side.say(''); } },
   colours(a, b) { if (off()) return; const c = new THREE.Color(); for (const [k, v] of [['uC0', a], ['uC1', b]]) { c.set(v); S.U[k].value.set(c.r, c.g, c.b).clampScalar(0.012, 0.85); } },
   score(a, b, clock = 0, names = null) {
     if (off()) return; const n = typeof clock === 'number' ? Math.floor(clock) : clock; if (!names && a === S.a && b === S.b && n === S.n) return; S.a = a; S.b = b; S.n = n;      // (asked every frame: nothing made unless it's changed)
@@ -327,14 +342,13 @@ export const cage = {
   },
   follow(match) { if (off()) return; S.match = match || null; S.shade.visible = !!match; if (!match) this.eye(0); if (!match) for (const v of S.U.uMen.value) v.z = 0; },
   // each time the camera's moved: who's near it is drawn in full, and the boards it's behind go down out of the way
-  see(camera) { if (off()) return; S.stands.see(EYE.setFromMatrixPosition(camera.matrixWorld), Math.tan(camera.fov * Math.PI / 360) / 0.5, camera.matrixWorld.elements); const z = camera.matrixWorld.elements[14]; this.eye(z); },
+  see(camera) { if (off()) return; S.side.see(camera); S.stands.see(EYE.setFromMatrixPosition(camera.matrixWorld), Math.tan(camera.fov * Math.PI / 360) / 0.5, camera.matrixWorld.elements); const z = camera.matrixWorld.elements[14]; this.eye(z); },
   eye(z) { if (off()) return 0; const k = Math.min(1, Math.max(0, (Math.abs(z) - L + 0.3) / 1.9)); S.U.uOut.value.set(z > 0 ? k : 0, z < 0 ? k : 0); return k; },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {
     if (off() || S.scene !== scene) return steps; const { U, meshes } = S; for (const k of ['uAtlas', 'uLeaf', 'uAstro', 'uTurf', 'uSunMap', 'uLA', 'uLB', 'uGL', 'uCap', 'uDots']) { await breath(); step('send ' + k, () => renderer.initTexture(U[k].value)); }
     for (const m of meshes) { await breath(); step('ask ' + m.name, () => renderer.compile(m, camera, scene)); }
-    const L0 = performance.now(), P = () => meshes.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - L0 < 4000) await new Promise(r => setTimeout(r, 4));      // (made on the browser's own threads, where it can)
-    { const gl = renderer.getContext(); if (gl.fenceSync) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), T0 = performance.now(); gl.flush(); while (f && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - T0 < 3000) await new Promise(r => setTimeout(r, 4)); if (f) gl.deleteSync(f); } }      // (the chip gets through all of that on its own time, or the first thing drawn stops the page till it has)
+    await built(renderer, meshes);
     const small = meshes.slice().sort((x, y) => (x.name === 'cage glow' ? -1 : 0) - (y.name === 'cage glow' ? -1 : 0));      // (the first thing drawn pays for the chip waking up: a small one)
     for (const m of small) { await breath(); const t = performance.now(); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); steps.push({ k: 'draw ' + m.name, ms: +(performance.now() - t).toFixed(1) }); }
     return steps;

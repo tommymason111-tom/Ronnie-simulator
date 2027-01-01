@@ -2,10 +2,11 @@
 // Two draws, there with the people outside (outfolk.js) and gone with them:
 //   worn   a tint laid over the land (js/levels/cage.js 'ground'), never a colour of its own: it's multiplied into what's drawn there already, so it's in the same sun, shade, lamps and
 //          wet as the ground is, whatever the sky. Tracks where everybody cuts across, bare earth and tufts along the paths' edges, mud by the hatch, the dark under things
-//   bits   kerbs, bins, a bike rack, the board with the opening hours (one small picture, drawn here), leaves
+//   bits   bins, a bike rack, the board with the opening hours (one small picture, drawn here), leaves
 // Where: (a, b) as outplay.js has it: a along the cafe's front towards the huts, b out to the car park. The paths are the plan's (docs/kickabout/astro-plan.json, tools/cage/place.mjs)
 import * as THREE from 'three';
 import { CAFE } from './outplay.js';
+import { cage } from './cage.js';
 const { min, max, abs, sin, cos, hypot, PI } = Math, mix = (a, b, t) => a + (b - a) * t;
 const back = (x, z) => { const o = CAFE(0, 0), i = CAFE(1, 0), j = CAFE(0, 1), dx = x - o[0], dz = z - o[1]; return [dx * (i[0] - o[0]) + dz * (i[1] - o[1]), dx * (j[0] - o[0]) + dz * (j[1] - o[1])]; }, W = (...P) => P.map(p => back(...p));
 const bend = (l) => { const n = l.length, g = (i) => l[max(0, min(n - 1, i))], o = []; for (let i = 0; i < n - 1; i++) { const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)], k = max(1, Math.ceil(hypot(c[0] - b[0], c[1] - b[1]) / 3)); for (let j = 0; j < k; j++) { const t = j / k; o.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } } o.push(l[n - 1]); return o; };      // (tools/cage/heap.mjs curve)
@@ -39,7 +40,7 @@ function worn() {
   strip(walk([[-9.2, 0.02], [9.2, 0.02]], 2), 0, 0.5, 2, 0, 1, () => 0.8); for (const [a, b] of BINS) blob(a, b, 0.5, 0.5, 2, 1.25); blob(BOARD[0], BOARD[1], 0.55, 0.45, 2, 1.1, BOARD[2]); for (const k of [0, 1, 2]) blob(RACK[0] + k * 0.8, RACK[1], 0.22, 1.05, 2, 0.8);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); return g;
 }
-const BINS = [[8.55, 0.5], [13.7, 1.5], [16.3, -14.2]], BOARD = [6.5, 3.5, 0.35], RACK = [10.6, -2.1];
+const BINS = [[13.7, 1.5], [16.3, -14.2]], BOARD = [6.5, 3.5, 0.35], RACK = [10.6, -2.1];
 
 // ---- bits: every one in (a, up, b). aC its colour; aT where on the picture, or -1
 function bits() {
@@ -53,9 +54,8 @@ function bits() {
   const wheel = (y, z, R, c) => { const k = 18, p = (t, r, x) => [x, y + sin(t) * r, z + cos(t) * r]; for (let i = 0; i < k; i++) { const t = i / k * 2 * PI, s = (i + 1) / k * 2 * PI, m = (t + s) / 2; quad([p(t, R, -0.02), p(s, R, -0.02), p(s, R, 0.02), p(t, R, 0.02)], [0, sin(m), cos(m)], c); for (const x of [-0.02, 0.02]) quad([p(t, R, x), p(s, R, x), p(s, R - 0.045, x), p(t, R - 0.045, x)], [Math.sign(x), 0, 0], c); if (i % 3 === 0) { const a = p(t, R - 0.04, 0), w = [0, -cos(t) * 0.004, sin(t) * 0.004]; quad([[0, y + w[1], z + w[2]], [0, y - w[1], z - w[2]], [0, a[1] - w[1], a[2] - w[2]], [0, a[1] + w[1], a[2] + w[2]]], [1, 0, 0], 0x8a8f94); } } };
   const bike = (x, z, lean, c, way = 1) => at(x, z, way > 0 ? 0 : PI, () => { const was = M; M = (a, y, b) => was(a + y * lean, y, b); const R = 0.34, B = [0, 0.3, 0.02], S = [0, 0.86, -0.2], H = [0, 0.84, 0.42], r = 0.017; wheel(R, -0.5, R, 0x17181a); wheel(R, 0.56, R, 0x17181a);
     for (const [p, q] of [[B, S], [B, [0, 0.72, 0.43]], [[0, 0.74, -0.14], [0, 0.78, 0.4]], [[0, 0.72, -0.13], [0, R, -0.5]], [B, [0, R, -0.5]], [H, [0, R, 0.56]]]) rod(p, q, r, c); rod(H, [0, 0.98, 0.44], 0.014, 0x202224); rod([-0.3, 1, 0.47], [0.3, 1, 0.47], 0.014, 0x202224); rod([0, 0.86, -0.2], [0, 0.95, -0.22], 0.012, 0x9a9ea2); box(0, 0.94, -0.22, 0.13, 0.05, 0.25, 0x141414); rod([-0.01, 0.3, 0.02], [0.03, 0.3, 0.02], 0.085, 0x3a3d40, 9); M = was; });
-  // kerbs: a stone every 0.9 m, each a little its own colour and height, let down where it's walked over
-  for (let a = -9, i = 0; a < 34; a += 0.92, i++) { const low = GAPS.some(([m, w]) => abs(a + 0.46 - m) < w), s = 0.9 + 0.18 * R1(i), g = Math.round(0x84 * s); box(a + 0.46, 0, EDGE, 0.9, low ? 0.025 : 0.105 + 0.012 * R1(i + 50), 0.15, (g << 16) | (g - 2 << 8) | g - 8); }
-  // bins: two green, round, with a band and a dark mouth; one by the wall
+  // (the kerb and the bin by the hatch are the ground's own: js/levels/outside.js)
+  // bins: two green, round, with a band and a dark mouth
   for (const [a, b] of BINS) at(a, b, 0.2, () => { const G = 0x1f3b2b; rod([0, 0, 0], [0, 0.8, 0], 0.27, G, 14, 0.29); rod([0, 0.74, 0], [0, 0.79, 0], 0.298, 0xb89b3c, 14); rod([0, 0.8, 0], [0, 0.92, 0], 0.24, 0x0d0f0e, 14); rod([0, 0.92, 0], [0, 1.02, 0], 0.31, G, 14, 0.2); rod([0, 1.02, 0], [0, 1.04, 0], 0.2, G, 14, 0.001); });
   // the rack: three hoops on a slab, two bikes left in it
   box(RACK[0] + 0.8, 0, RACK[1], 2.7, 0.03, 1.7, 0x6c6b68); for (let k = 0; k < 3; k++) { const x = RACK[0] + k * 0.8, c = 0x7f858a, p = (z, y) => [x, y, RACK[1] + z]; rod(p(-0.36, 0), p(-0.36, 0.66), 0.025, c, 6); rod(p(0.36, 0), p(0.36, 0.66), 0.025, c, 6); rod(p(-0.36, 0.66), p(-0.26, 0.77), 0.025, c, 6); rod(p(0.36, 0.66), p(0.26, 0.77), 0.025, c, 6); rod(p(-0.27, 0.77), p(0.27, 0.77), 0.025, c, 6); }
@@ -92,9 +92,9 @@ export function makeBits() {
         else if (vW.y > 0.0) { float k = smoothstep(0.30, 0.75, (1.0 - vW.y / 0.85) * 1.1 - (n - 0.42) * 1.5) * smoothstep(0.02, 0.24, vW.y); c = mix(c, EARTH, k * 0.85); }
         else { float k = smoothstep(0.42, 0.62, (1.0 + vW.y / 0.5) * 0.60 + (0.3 * mid + 0.3 * fin + 0.4 * mix(0.5, vn(vP * 22.0), near) - 0.5) * 1.5) * smoothstep(0.02, -0.06, vW.y); c = mix(c, TUFT, k * 0.85 * smoothstep(-0.5, -0.36, vW.y)); }
         gl_FragColor = vec4(c, 1.0); }` });
-  const U = {}; for (const k of ['uAmb', 'uGlow', 'uSun', 'uSunC', 'uBnc']) U[k] = { value: new THREE.Vector3(0.3, 0.3, 0.3) }; U.uPic = { value: pic };
-  const solid = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec3 aN, aC; attribute vec2 aT; varying vec3 vN, vC; varying vec2 vT; void main() { vN = aN; vC = aC; vT = aT; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uAmb, uGlow, uSun, uSunC, uBnc; uniform sampler2D uPic; varying vec3 vN, vC; varying vec2 vT; void main() { vec3 n = normalize(vN), c = vC; float s = dot(n, uSun); vec3 p = texture2D(uPic, vT).rgb; if (vT.x > -0.5) c = p * 0.8; c *= uAmb * (0.68 + 0.32 * n.y) + uGlow * (0.5 + 0.5 * s) + uBnc * (0.5 - 0.5 * n.y) + uSunC * max(0.0, 0.2 + 0.8 * s); gl_FragColor = vec4(c, 1.0);
+  const U = {}; for (const k of ['uAmb', 'uGlow', 'uSun', 'uSunC', 'uBnc']) U[k] = { value: new THREE.Vector3(0.3, 0.3, 0.3) }; U.uPic = { value: pic }; if (cage.street) Object.assign(U, cage.street.uniforms); else U.uStr = { value: new THREE.Vector3() };      // (the lamp posts' light: the ground's own)
+  const solid = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec3 aN, aC; attribute vec2 aT; varying vec3 vN, vC, vW; varying vec2 vT; void main() { vW = position; vN = aN; vC = aC; vT = aT; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uAmb, uGlow, uSun, uSunC, uBnc, uStr; uniform sampler2D uPic; varying vec3 vN, vC, vW; ${cage.street ? cage.street.glsl : 'float lamped(vec3 p, vec3 n) { return 0.0; }'} varying vec2 vT; void main() { vec3 n = normalize(vN), c = vC; float s = dot(n, uSun); vec3 p = texture2D(uPic, vT).rgb; if (vT.x > -0.5) c = p * 0.8; c *= uAmb * (0.68 + 0.32 * n.y) + uGlow * (0.5 + 0.5 * s) + uBnc * (0.5 - 0.5 * n.y) + uSunC * max(0.0, 0.2 + 0.8 * s) + uStr * lamped(vW, n); gl_FragColor = vec4(c, 1.0);
       ${END}
     }` });      // (outfolk.js LIGHT)
   solid.addEventListener('dispose', () => { if (pic) { pic.dispose(); pic.image.width = pic.image.height = 0; } });
