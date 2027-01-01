@@ -1,4 +1,4 @@
-// KICK ABOUT: THE OPENING (docs/kickabout-opening.md). The TV programme before the match: over the streets outside, in over the stand, round
+// KICK ABOUT: THE OPENING (docs/kickabout-opening.md). The TV programme before the match: in off the main road and through Waterside Farm, over the fence, round
 // the players warming up, and down into the match's own camera for the whistle. js/fives/index.js runs it between the line-up and the kick-off:
 //   const O = open(fives)        null: no opening (switched off, or the match is already going). Else: O.update(dt) every frame, true once it's time to kick off
 //   O.skip()                     a tap, a key, a button: straight to the teams in their places
@@ -15,6 +15,7 @@ import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
 import { makeFolk } from '../levels/outfolk.js';
 import { makeBits } from '../levels/outbits.js';
+import { fetchOutside, makeOutside } from '../levels/outside.js';
 import { FLY, flyAt } from './flight.js';
 
 const { min, max, abs, sin, cos, PI, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -25,8 +26,9 @@ let seen = 0, out = null, asked = 0;
 const off = () => ss('rs_fvopen') === '0';
 // everybody outside, got ready while the line-up's up: made, put on the chip, drawn once where it can't be seen. Not there in time: they get the short one, from over the fence
 export function ahead(F) { if (off() || !F) return; drop(); const me = ++asked, on = () => me === asked; (async () => {
-  await breath(); if (!on()) return; const o = makeFolk(5), g = F.g; await breath(); if (!on()) { o.dispose(); return; } o.list.push(...makeBits()); for (const m of o.list) { m.visible = false; g.scene.add(m); } try { o.ground(g.scene); for (const m of o.list) { await breath(); if (!on()) break; g.renderer.compile(m, F.cam, g.scene); await drawInTurns(g.renderer, g.scene, F.cam, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } } catch (e) { o.dispose(); throw e; } if (on()) out = o; else o.dispose(); })().catch(e => console.warn('outside', e)); }
-function drop() { asked++; const o = out; out = null; if (o) o.dispose(); }
+  await breath(); if (!on()) return; fetchOutside(); const o = makeFolk(5, FLY.cues), g = F.g; await breath(); if (!on()) { o.dispose(); return; } o.list.push(...makeBits()); for (const m of o.list) { m.visible = false; g.scene.add(m); } try { o.ground(g.scene); for (const m of o.list) { await breath(); if (!on()) break; g.renderer.compile(m, F.cam, g.scene); await drawInTurns(g.renderer, g.scene, F.cam, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } if (on()) o.near = await makeOutside(g.renderer, g.scene, F.cam); } catch (e) { o.dispose(); throw e; } if (on() && !o.near) console.warn('fives opening: no way in'); if (on() && o.near) out = o; else letGo(o); })().catch(e => console.warn('outside', e)); }
+function drop() { asked++; const o = out; out = null; if (o) letGo(o); }
+const letGo = (o) => { o.dispose(); if (o.near) o.near.dispose(); o.near = null; };
 const ss = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
 // has this phone had the whole of it, this time out? (the next match gets the short one)
 export const short = () => !!seen || ss(KEY) === '1';
@@ -49,9 +51,10 @@ class Opening {
 
   // everything outside comes on, and what can't be made out from out there goes off (in layers: the view turns things on and off itself).
   outside() {
-    this.hid = []; if (!out) return; const F = this.F; out.show(true); out.kits(F.cols[0], F.cols[1]); F.g.scene.traverse(m => { if (m.name === 'cage blades' && (m.isMesh || m.isSprite)) { this.hid.push([m, m.layers.mask]); m.layers.mask = 0; } });
+    this.hid = []; if (!out) return; const F = this.F; out.show(true); out.near.show(true); out.kits(F.cols[0], F.cols[1]); F.g.scene.traverse(m => { const far = m.isSkinnedMesh || m.name === 'fives bib' || m.name === 'fives ball more'; if ((m.name === 'cage blades' && (m.isMesh || m.isSprite)) || (far && !this.brief)) { this.hid.push([m, m.layers.mask, far]); m.layers.mask = 0; } });
   }
-  bring() { for (const [m, l] of this.hid) m.layers.mask = l; this.hid.length = 0; }
+  // (far: only what's a hundred metres off, the twelve and their balls, back while the camera's turned away from the pitch)
+  bring(far) { let k = 0; for (const q of this.hid) { if (far && !q[2]) this.hid[k++] = q; else q[0].layers.mask = q[1]; } this.hid.length = k; }
   inside() { this.bring(); drop(); }
 
   get tall() { return innerWidth / innerHeight < 0.8; }
@@ -59,16 +62,16 @@ class Opening {
   restart() { this.bring(); if (out) this.outside(); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.cut = true; this.i = -1; this.name.className = 'fvo-n'; this.W.restart(this.t); }
   // what it sounds like: a crowd a few streets off and a tannoy, louder as we come over the roof; then the ball, near to; a thud of the drum as the teams are in their places
   hear(k) {
-    const S = this.F.snd, t = this.t; if (!S) return; if (k) { S.play(k[0], null, k[1]); return; } const L = this.shot === 'last' ? 0.5 : this.shot === 'cuts' ? 0.55 : 0.1 + 0.2 * sm(t / 3) + 0.5 * sm((t - 3) / 1.6) - 0.2 * sm((t - 5.4) / 1.5); S.crowd(L);
-    if (!this.tan && this.shot === 'fly' && !this.brief && t > 0.5) { this.tan = true; S.play('tannoy', null, 0.22); } if (!this.roar && this.shot === 'fly' && t > 4.1) { this.roar = true; S.play('cheer', null, 0.28); }
+    const S = this.F.snd, t = this.t; if (!S) return; if (k) { S.play(k[0], null, k[1]); return; } const L = this.shot === 'last' ? 0.5 : this.shot === 'cuts' ? 0.55 : 0.05 + 0.1 * sm(t / 10) + 0.15 * sm((t - FLY.IN) / 6) + 0.5 * sm((t - FLY.named.walk) / 3) - 0.2 * sm((t - FLY.NEAR) / 1.5); S.crowd(L);
+    if (!this.tan && this.shot === 'fly' && !this.brief && t > 0.5) { this.tan = true; S.play('tannoy', null, 0.22); } if (!this.roar && this.shot === 'fly' && t > FLY.named.walk) { this.roar = true; S.play('cheer', null, 0.28); }
   }
   // (a ball kicked in the warm-up: loud if it's the one being looked at)
-  thud(k, x, y, z, v) { const d = Math.hypot(x - this.p.x, y - this.p.y, z - this.p.z); if (this.shot === 'fly' && this.t < 4.6) return; const w = v * min(1, 5 / max(2, d)); if (w > 0.06 && this.F.snd) this.F.snd.play(k, null, w * 1.3); }
+  thud(k, x, y, z, v) { const d = Math.hypot(x - this.p.x, y - this.p.y, z - this.p.z); if (this.shot === 'fly' && this.t < FLY.named.walk) return; const w = v * min(1, 5 / max(2, d)); if (w > 0.06 && this.F.snd) this.F.snd.play(k, null, w * 1.3); }
   // their name and number, along the bottom
   plate(s) { const F = this.F, n = (F.info_.names && F.info_.names[s]) || nameOf(this.W.m.men[s].id); this.name.textContent = ''; const b = document.createElement('b'), i = document.createElement('i'); i.textContent = NUM[s % SIDE]; b.textContent = n; this.name.append(i, b); this.name.className = 'fvo-n on'; this.name.style.setProperty('--c', F.cols[s < SIDE ? 0 : 1]); }
   // ---- where the camera is in each shot, `t` seconds into the whole thing
   // (the lot of them turned to face the sun: it ends on the two passing it, wherever that's put them)
-  fly(t) { this.fov = flyAt(t, this.tall, this.p, this.l); const k = this.W.turn ? 0.8 * sm((t - 4.9) / 2.2) : 0, q = this.W.pair; if (k > 0) { this.l.x += ((q[0] + q[2]) / 2 - this.l.x) * k; this.l.z += ((q[1] + q[3]) / 2 - this.l.z) * k; } }
+  fly(t) { this.fov = flyAt(t, this.tall, this.p, this.l); const k = this.W.turn ? 0.8 * sm((t - FLY.T + 4) / 3.4) : 0, q = this.W.pair; if (k > 0) { this.l.x += ((q[0] + q[2]) / 2 - this.l.x) * k; this.l.z += ((q[1] + q[3]) / 2 - this.l.z) * k; } }
   put() { const c = this.cam; c.position.copy(this.p); _m.lookAt(this.p, this.l, UP); c.quaternion.setFromRotationMatrix(_m); if (abs(c.fov - this.fov) > 1e-3) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
 
   skip() { if (this.over || this.gone) return; if (this.shot !== 'last') { this.last(true); } }
@@ -76,7 +79,7 @@ class Opening {
   last(quick) { this.inside(); this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.hear(['drum', 0.5]); this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
   update(dt) {
     if (this.gone) return true; const F = this.F, v = this.view, place = F.cage; dt = min(dt, 0.1); this.t += dt;
-    if (this.shot === 'fly') { if (this.brief && this.t >= FLY.T - 1) { this.last(false); } else if (this.t >= FLY.T) { this.shot = 'cuts'; this.inside(); } else { this.fly(this.t); this.put(); this.W.step(dt, this.t); v.update(dt, this.W.m, -1); if (out) out.step(this.t, this.cam); if (this.t > FLY.NEAR) this.bring(); } }
+    if (this.shot === 'fly') { if (this.brief && this.t >= FLY.T - 1) { this.last(false); } else if (this.t >= FLY.T) { this.shot = 'cuts'; this.inside(); } else { this.fly(this.t); this.put(); this.W.step(dt, this.t); v.update(dt, this.W.m, -1); if (out) out.step(this.t, this.cam); if (this.t > FLY.NEAR) this.bring(); else if (this.t > FLY.THERE) this.bring(true); } }
     if (this.shot === 'cuts') { const i = this.W.shotAt(this.t); if (i < 0) this.last(false); else { this.W.step(dt, this.t); if (i !== this.i) { this.i = i; this.cut = true; this.plate(this.W.shots[i].slot); } this.W.look(i, this.t, this.tall, this); this.put(); v.update(dt, this.W.m, -1); } }
     if (this.shot === 'last') {
       if (this.w === 0) { v.update(0.001, F.match, F.me); v.cam.first = true; } v.update(dt, F.match, F.me); const c = v.cam;
