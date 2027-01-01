@@ -255,7 +255,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     camera.getWorldDirection(_fw); for (let i = 0; i < all.length; i++) { const b = all[i]; if (b && DN[i] < NEAR && (b.x - _v3.x) * _fw.x + (1 - _v3.y) * _fw.y + (b.z - _v3.z) * _fw.z < -0.6) DN[i] = NEAR; }
     // (a goal: it's whoever scored that it's of, so they're the one in full, even with a mate's shoulder nearer; the others, round them, get the body they'd have a few metres off. The same when it's shown again. Two in full as well as everybody else in the picture was 597k triangles on a wide screen)
     const G = V.match && V.match.phase === 'goal' ? V.match.scorer : -1, one = V.line || !!rp || (G >= 0 && DN[G] < NEAR); if (one && G >= 0 && DN[G] < NEAR) DN[G] = 0;
-    for (let i = 0; i < all.length; i++) { const K = dress[i]; if (!K) continue; let n = 0; if (DN[i] < NEAR) for (let k = 0; k < all.length; k++) if (k !== i && (DN[k] < DN[i] || (DN[k] === DN[i] && k < i))) n++; kit.level(K, DN[i] < NEAR && n < (one ? 1 : 2) ? 0 : DN[i] > (K.lv === 2 ? 27 : 25) ? 2 : 1); } }
+    for (let i = 0; i < all.length; i++) { const K = dress[i]; if (!K) continue; let n = 0; if (DN[i] < NEAR) for (let k = 0; k < all.length; k++) if (k !== i && (DN[k] < DN[i] || (DN[k] === DN[i] && k < i))) n++; kit.level(K, DN[i] < NEAR && n < (one ? 1 : 2) ? 0 : DN[i] > (K.lv === 3 ? 36 : 38) ? 3 : DN[i] > (K.lv === 2 ? 27 : 25) ? 2 : 1); } }
   // a goal: their mates pile in on whoever scored, arms round them, all jumping; then they stand back and it's the scorer's own one
   const PHI = new Float32Array(MEN), orbit = (s) => s.yaw + 0.5 + max(0, cam.t - GOAL.turn) * 0.16;
   function pile(m) {
