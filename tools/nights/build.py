@@ -122,7 +122,8 @@ def make(who):
         return a, b
     near = lambda *pl: (lambda Q: np.min([np.abs(Q @ np.asarray(n, float) - d) for n, d in pl], axis=0) - GAP)
     # the head off: along a line under the chin at the front, up to the hair at the back
-    nk = np.array([0, 1.0, -0.42]); nk /= np.linalg.norm(nk); p0 = np.array([0, chin - 0.022, at['chin_01'][2] - 0.02]); dn = nk @ p0; hm = S.T[:, :, 1].mean(1) > headY - 0.16; arm = (np.abs(S.T[:, :, 0]).mean(1) > 0.082) & (S.T[:, :, 1].mean(1) < chin - 0.012); hi = Soup(S.T[hm & ~arm]); rest = S.T[~(hm & ~arm)]; head, nck = split(hi, nk, dn, CHE, HEA); S = Soup(np.concatenate([nck.T, rest])); hp = (nk, dn)
+    nk = np.array([0, 1.0, -0.42]); nk /= np.linalg.norm(nk); p0 = np.array([0, chin - 0.022, at['chin_01'][2] - 0.02]); dn = nk @ p0; hm = S.T[:, :, 1].mean(1) > headY - 0.16; arm = (np.abs(S.T[:, :, 0]).mean(1) > 0.082) & (S.T[:, :, 1].mean(1) < chin - 0.012); hi = Soup(S.T[hm & ~arm]); rest = S.T[~(hm & ~arm)]; nb = len(O.P); head, nck = split(hi, nk, dn, CHE, HEA); capH = [k for k in range(nb, len(O.P)) if int(O.B[k][0][0]) == HEA]; hc_ = head.T[:, :, :3].mean(1); head = Soup(head.T[~((np.abs(hc_[:, 0]) > 0.070) & (hc_[:, 1] < chin + 0.012))]);      # (bits of shirt collar aren't his head)
+    S = Soup(np.concatenate([nck.T, rest])); hp = (nk, dn)
     r_neck = 0.052 if who != 'ronnie' else 0.058; cn = np.array([0, headY - 0.045, hz - 0.03])
     # the arms, a piece at a time, out from the shoulder
     for s_, (UA, FA, HA) in ((1, (UAL, FAL, HAL)), (-1, (UAR, FAR, HAR))):
@@ -176,6 +177,7 @@ def make(who):
     sm_ = np.array([(FC['m0'][0] + a / 6000, FC['m0'][1] - b / 6000) for a, b in FC['seam']]); seam = lambda x: np.interp(x, sm_[:, 0], sm_[:, 1]); xa, xb = sm_[0, 0], sm_[-1, 0]; cx, mw = (xa + xb) / 2, (xb - xa) / 2; my = float(seam(cx)); hinge = np.array([cx, my + 0.036, hz + 0.012]); zb = hz + 0.035; T_ = H.T
     def jawed(Q, side=0):      # how much goes with the jaw. side: which lip, for the two edges of the cut
         u = np.abs(Q[:, 0] - cx) - mw; y = Q[:, 1] - seam(Q[:, 0]); sg = np.where(y < 0, 1.0, -1.0) if not side else np.full(len(Q), float(side)); s_ = 0.020 + 0.55 * np.maximum(u, 0); v = smooth(0, 1, np.abs(y) / s_); v = np.where(u < 0, np.maximum(v, np.sqrt(1 - (1 - np.clip(-u / mw, 0, 1)) ** 2)), v); w = 0.5 + 0.5 * sg * v; return w * smooth(hz - 0.005, hz + 0.045, Q[:, 2]) * (1 - smooth(0.052, 0.078, np.abs(Q[:, 0])) * 0.8)
+    for k in capH: O.W[k] = jawed(O.P[k])      # (what closes the neck goes down with the chin, or it comes out through it)
     W_ = T_.copy(); W_[:, :, 1] -= seam(W_[:, :, 0]); fr = (W_[:, :, 2].min(1) > zb) & (np.abs(W_[:, :, 0] - cx).max(1) < mw + 0.004) & (np.abs(W_[:, :, 1]).min(1) < 0.012); U_, L_, ed = Soup(W_[fr]).cut([0, 1, 0], 0.0); back_ = lambda T: np.concatenate([T[:, :, :1], T[:, :, 1:2] + seam(T[:, :, 0])[..., None], T[:, :, 2:]], 2)
     eh_ = near(hp); rest_ = T_[~fr]; yr = rest_[:, :, 1].mean(1) - seam(rest_[:, :, 0].mean(1)); in_ = np.abs(rest_[:, :, 0].mean(1) - cx) < mw; fz_ = rest_[:, :, 2].min(1) > zb; hi_ = rest_[in_ & fz_ & (yr > 0)]; lo_ = rest_[in_ & fz_ & (yr <= 0)]; ot_ = rest_[~(in_ & fz_)]
     for T, sd in ((back_(U_.T), -1), (back_(L_.T), 1), (hi_, -1), (lo_, 1), (ot_, 0)): O.soup(T, HEA, eh_, lambda Q, sd=sd: jawed(Q, sd))
@@ -249,11 +251,13 @@ def make(who):
     if who == 'lewis':      # (a bar towel over his shoulder)
         pth = [(-0.17, sh[1] - 0.26), (-0.165, sh[1] - 0.12), (-0.155, sh[1] + 0.0)]; PP, NN, II, CC = [], [], [], []
         L = [np.array([x, y, zc(x, y) + 0.016]) for x, y in pth]; L += [np.array([-0.15, sh[1] + 0.068, sh[2] + 0.03]), np.array([-0.155, sh[1] + 0.055, sh[2] - 0.05]), np.array([-0.16, sh[1] - 0.06, sh[2] - 0.135])]; L = [L[0]] + [L[i] * (1 - t) + L[i + 1] * t for i in range(len(L) - 1) for t in (0.25, 0.5, 0.75, 1)]
-        for i, q in enumerate(L):
-            d = L[min(len(L) - 1, i + 1)] - L[max(0, i - 1)]; nn = np.cross(d, [1, 0, 0]); nn /= np.linalg.norm(nn) + 1e-9; nn = nn if nn[2] + nn[1] * 1.5 > 0 or i > len(L) * 0.7 else -nn
-            for s_ in (-1, -0.72, 0, 0.72, 1): PP.append(q + [s_ * 0.055, 0, 0.0] + nn * 0.004 * math.sin(s_ * 9 + i)); NN.append(nn); CC.append((196, 60, 52) if abs(s_) == 0.72 or i in (2, 3) else (226, 218, 198))
-        for i in range(len(L) - 1):
-            for j in range(4): f = i * 5 + j; II += [(f, f + 1, f + 5), (f + 1, f + 6, f + 5)]
+        L0 = list(L)
+        for i, q in enumerate(L0):
+            d = L0[min(len(L) - 1, i + 1)] - L0[max(0, i - 1)]; nn = np.cross(d, [1, 0, 0]); nn /= np.linalg.norm(nn) + 1e-9; nn = nn if nn[2] + nn[1] * 1.5 > 0 or i > len(L) * 0.7 else -nn
+            L[i] = (q, nn, i)
+        ac = (-1, -0.86, -0.62, 0, 0.62, 0.86, 1); at_ = lambda e, s_: e[0] + [s_ * 0.055, 0, 0.0] + e[1] * 0.004 * math.sin(s_ * 4 + e[2])
+        for i in range(len(L) - 1):      # (each stripe its own, so its edge is sharp)
+            for j in range(6): f = len(PP); PP += [at_(L[i], ac[j]), at_(L[i], ac[j + 1]), at_(L[i + 1], ac[j]), at_(L[i + 1], ac[j + 1])]; NN += [L[i][1]] * 2 + [L[i + 1][1]] * 2; CC += [(176, 48, 42) if j in (1, 4) or i in (1, 3) else (206, 198, 180)] * 4; II += [(f, f + 1, f + 2), (f + 1, f + 3, f + 2)]
         O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.05)
     if who == 'ben':      # (a beer mat for a patch)
         HZ = head.T[:, :, :3].reshape(-1, 3); HZ = HZ[(np.abs(HZ[:, 0] - eyes[1][0] + 0.003) < 0.024) & (np.abs(HZ[:, 1] - eyes[1][1]) < 0.024)]; c = np.array([eyes[1][0] - 0.003, eyes[1][1] - 0.001, np.percentile(HZ[:, 2], 90) + 0.003]); O.box(c, [0.0225, 0.0235, 0.0016], HEA, 1, (255, 255, 255), None, 0.1, uv=(0.66, 0.2, 0.30, 0.26)); pr = None
@@ -264,14 +268,14 @@ def make(who):
     # ---- the picture: their own, with the top painted black and the bottoms dark, never the skin
     im = Image.open(io.BytesIO(m['pic'])).convert('RGB'); A = np.asarray(im).astype(float) / 255; hh, ww = A.shape[:2]; mk = Image.new('L', (ww, hh), 0); dr = ImageDraw.Draw(mk); cen = P[m['I']].mean(1); uv = U[m['I']] * [ww, hh]; lim = chin - 0.03
     for t, c in zip(uv, cen):
-        z = 1 if (c[1] < lim or (abs(c[0]) > 0.07 and c[1] < chin - 0.012) or (c[2] < hz - 0.03 and c[1] < chin - 0.005)) and (c[1] > hipY + 0.02 or abs(c[0]) > 0.24) and abs(c[0]) < wr[0] + 0.02 else 2 if c[1] <= hipY + 0.02 and c[1] > 0.1 else 3 if c[1] <= 0.1 else 0
+        z = 1 if (c[1] < lim or (abs(c[0]) > 0.07 and c[1] < chin + 0.015) or (c[2] < hz - 0.03 and c[1] < chin - 0.005)) and (c[1] > hipY + 0.02 or abs(c[0]) > 0.24) and abs(c[0]) < wr[0] + 0.02 else 2 if c[1] <= hipY + 0.02 and c[1] > 0.1 else 3 if c[1] <= 0.1 else 0
         if z: dr.polygon([tuple(q) for q in t], fill=z * 80, outline=z * 80)
     for z in (80, 160, 240):
         for _ in range(3): q = np.asarray(mk); w_ = np.asarray(Image.fromarray(np.where(q == z, 255, 0).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))); mk = Image.fromarray(np.where((q == 0) & (w_ > 0), z, q).astype(np.uint8))
-    dr = ImageDraw.Draw(mk); hm_ = (cen[:, 1] >= chin - 0.012) | ((cen[:, 1] > lim) & (np.abs(cen[:, 0]) < 0.07) & (cen[:, 2] > hz))
+    dr = ImageDraw.Draw(mk); hm_ = ((cen[:, 1] >= chin - 0.012) & ((np.abs(cen[:, 0]) <= 0.07) | (cen[:, 1] >= chin + 0.015))) | ((cen[:, 1] > lim) & (np.abs(cen[:, 0]) < 0.07) & (cen[:, 2] > hz))
     for t in uv[hm_]: dr.polygon([tuple(q) for q in t], fill=0)
     fs = Image.new('L', (ww, hh), 0); df = ImageDraw.Draw(fs)
-    for t in uv[(cen[:, 1] < chin - 0.012) & (np.abs(cen[:, 0]) > 0.085) & (np.abs(cen[:, 0]) < el[0] * 0.72) | (cen[:, 1] < chin - 0.035) & (cen[:, 1] > sh[1] - 0.1) & (np.abs(cen[:, 0]) < 0.1)]: df.polygon([tuple(q) for q in t], fill=255, outline=255)
+    for t in uv[(cen[:, 1] < chin + 0.015) & (np.abs(cen[:, 0]) > 0.07) & (np.abs(cen[:, 0]) < el[0] * 0.72) | (cen[:, 1] < chin - 0.035) & (cen[:, 1] > sh[1] - 0.1) & (np.abs(cen[:, 0]) < 0.1)]: df.polygon([tuple(q) for q in t], fill=255, outline=255)
     force = np.asarray(fs) > 0; Z = np.asarray(mk) // 80; fc = [tuple((U[i] * [ww, hh]).astype(int)) for i in np.where((P[:, 1] > my + 0.02) & (P[:, 1] < eyes[0][1] - 0.012) & (np.abs(P[:, 0] - cx) < 0.05) & (P[:, 2] > hz + 0.07))[0]]; sk = np.median(np.array([A[min(hh - 1, y), min(ww - 1, x)] for x, y in fc]), 0); lum = A @ [0.3, 0.59, 0.11]
     ch = lambda q: np.stack([q[..., 0] / (q.sum(-1) + 1e-4), q[..., 1] / (q.sum(-1) + 1e-4)], -1); d = np.linalg.norm(ch(A) - ch(sk), axis=-1); skin = np.clip(1 - (d - 0.045) / 0.03, 0, 1) * np.clip((lum - 0.16) / 0.1, 0, 1); skin = np.asarray(Image.fromarray((skin * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(1.2))) / 255.0
     skin = np.where(force, 0, skin)
