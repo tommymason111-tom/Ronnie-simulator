@@ -351,9 +351,10 @@ const PEACE = { thumb: 0.95, index: 0, middle: 0, ring: 1, pinky: 1 }, FLAT = { 
 //   3.95 a step in at you, chin down, two more nods; back to how he stood
 export function folded(em, k, bob = 0, top = -1) {      // (top -1: the right hand on top, 1: the left)
   if (em.warm || k <= 0) return; const r = em.c.rag, kH = em.kH, y = r.parts.uLegL.def.a.y + FOLD.y * kH, S = K.surface(r, 0, y, 0.05 * kH), p = W.real(em, () => K.onPart(em, 'pelvis', S.p, bob, _fo)), f = _ff.set(0, 0, 1).applyQuaternion(r.pose.pelvis).setY(0).normalize().applyAxisAngle(Y, r.yaw), l = _fl.set(f.z, 0, -f.x), a = 0.5 + 0.5 * top;      // (a: how far the left one's the one on top)
-  for (const [H, sx, on] of [['L', 1, a], ['R', -1, 1 - a]]) go(em, H, _fh.copy(p).addScaledVector(l, sx * lerp(-0.042, -0.026, on) * kH).addScaledVector(f, lerp(FOLD.lz, FOLD.rz, on) * kH).setY(p.y + FOLD.up * on * kH), FOLD.tip, k, [0.9, 0.5], bob);
+  // (his elbows out and a little forward: his forearms come round the front of his belly, never through his fleece, whichever's underneath)
+  for (const [H, sx, on] of [['L', 1, a], ['R', -1, 1 - a]]) W.reachTo(em, H, _fh.copy(p).addScaledVector(l, sx * lerp(-0.03, -0.018, on) * kH).addScaledVector(f, lerp(FOLD.lz, FOLD.rz, on) * kH).setY(p.y + FOLD.up * on * kH), [0, -0.02, -0.09], [-sx * 0.86, -0.46, 0.1], [sx * 0.12, lerp(0.22, 0.34, on), 1], [sx * 0.95, -0.35, 0.6], k, bob);
 }
-const FOLD = { y: -0.02, lz: 0.062, rz: 0.098, up: 0.016, tip: 0.05 }, _fo = new THREE.Vector3(), _ff = new THREE.Vector3(), _fl = new THREE.Vector3(), _fh = new THREE.Vector3();
+const FOLD = { y: 0.0, lz: 0.095, rz: 0.134, up: 0.016 }, _fo = new THREE.Vector3(), _ff = new THREE.Vector3(), _fl = new THREE.Vector3(), _fh = new THREE.Vector3();
 export function honest(em, t) {
   const r = em.c.rag, P = r.pose, kH = em.kH, s = W.stood(em), ST = (q) => [q[0], q[1], q[2] * kH, q[3] * kH, ...q.slice(4)];
   const back = bump(t, 0.0, 0.17, 0.3, 0.46), boom = spring(t, 0.43, 16, 0.5) * (1 - ramp(t, 0.7, 1.0)), f1 = ramp(t, 0.36, 0.58) * (1 - ramp(t, 1.84, 2.04)), f2 = ramp(t, 2.82, 3.08) * (1 - ramp(t, 4.86, 5.14)), well = bump(t, 1.86, 2.1, 2.68, 2.92), other = ramp(t, 2.3, 2.52) * (1 - ramp(t, 2.78, 2.94)), inn = bump(t, 3.9, 4.16, 4.72, 4.98);
