@@ -30,7 +30,7 @@ def pack(boxes, size, cell=4, room=None):
     def mask(U):      # (every square it touches, and the gap)
         w, h = (np.ceil(U.max((0, 1)) / cell).astype(int) + 1); q = np.zeros((h, w), np.uint8); cv2.fillPoly(q, [np.round(t / cell * 256 - 128).astype(np.int32) for t in U[:0]], 1)
         for t in np.round((U / cell - .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)
-        q = np.pad(q, 1); return cv2.dilate(q, np.ones((3, 3), np.uint8))
+        q[0, 0] |= not q.any(); q = np.pad(q, 1); return cv2.dilate(q, np.ones((3, 3), np.uint8))
     R4 = [np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) for a in np.arange(4) * np.pi / 2]; big = [np.prod(np.ptp(b.reshape(-1, 2), axis=0)) for b in boxes]
     for i in np.argsort(-np.array(big)):
         best = None
@@ -80,8 +80,11 @@ def layout(M, F, inside, lock, want, size=(2048, 2048), log=print):
     log(f'picture: {nc} pieces ({int(lk.sum())} of them his head\'s, dot for dot), everything else at {k:.2f} of what was asked'); return V, c, k
 def bake(M, F, Fh, hi_inside, lo_inside, V, lock, today, size=(2048, 2048)):
     """the two pictures. Fh: the skin before it was thinned. today: today's two pictures (the head's are read from them)"""
-    P, N = M['P'], M['N']; o = np.r_[np.flatnonzero(lo_inside), np.flatnonzero(~lo_inside)]; I = raster.ids(V[o], *size); y, x = np.nonzero(I >= 0); t = o[I[y, x]]; a, b = raster.bary(V[t], x[:, None] + .5, y[:, None] + .5); b3 = np.c_[1 - a - b, a, b]; col = np.zeros((len(t), 3)); nw = np.zeros((len(t), 3))
-    nl = load.unit((N[F[t]] * b3[..., None]).sum(1)); uv = (M['UV'][F[t]] * b3[..., None]).sum(1); sh = M['sheet'][F[t, 0]].copy(); nT = np.full(len(t), -1); nW = np.zeros((len(t), 3)); q = np.flatnonzero(~lock[t] & ~lo_inside[t]); nT[q], nW[q] = onto((P[F[t[q]]] * b3[q][..., None]).sum(1), nl[q], M['part'][F[t[q], 0]], M, Fh); q = nT >= 0; uv[q] = (M['UV'][Fh[nT[q]]] * nW[q][..., None]).sum(1); sh[q] = M['sheet'][Fh[nT[q], 0]]
+    P, N = M['P'], M['N']; o = np.r_[np.flatnonzero(lo_inside), np.flatnonzero(~lo_inside)]; I = raster.ids(V[o], *size); dot = np.ptp(V, axis=1).max(1) < 1; w0 = np.empty(len(o), int); w0[o] = np.arange(len(o))
+    for i in np.flatnonzero(dot & ~lock):      # (all one dot of the old picture (the caps inside Chloe's sleeves and shoes): a few dots of that round it here, or it was nobody's and came out black)
+        cx, cy = V[i].mean(0).astype(int); q = I[max(0, cy - 3):cy + 4, max(0, cx - 3):cx + 4]; q[q < 0] = w0[i]
+    y, x = np.nonzero(I >= 0); t = o[I[y, x]]; a, b = raster.bary(V[t], x[:, None] + .5, y[:, None] + .5); b3 = np.c_[1 - a - b, a, b]; b3[dot[t]] = 1 / 3; col = np.zeros((len(t), 3)); nw = np.zeros((len(t), 3))
+    nl = load.unit((N[F[t]] * b3[..., None]).sum(1)); uv = (M['UV'][F[t]] * b3[..., None]).sum(1); sh = M['sheet'][F[t, 0]].copy(); nT = np.full(len(t), -1); nW = np.zeros((len(t), 3)); q = np.flatnonzero(~lock[t] & ~lo_inside[t] & ~dot[t]); nT[q], nW[q] = onto((P[F[t[q]]] * b3[q][..., None]).sum(1), nl[q], M['part'][F[t[q], 0]], M, Fh); q = nT >= 0; uv[q] = (M['UV'][Fh[nT[q]]] * nW[q][..., None]).sum(1); sh[q] = M['sheet'][Fh[nT[q], 0]]
     for s, (im, rel, k) in enumerate(M['sheets']):
         w, h = im.size; q = np.flatnonzero(Fh_sheet(M, Fh) == s); o2 = np.r_[q[hi_inside[q]], q[~hi_inside[q]]]; I2 = raster.ids(M['UV'][Fh[o2]] * [w, h], w, h); gone = distance_transform_edt(I2 < 0, return_distances=False, return_indices=True); I2 = I2[gone[0], gone[1]]; del gone
         m = np.flatnonzero(sh == s); X = uv[m] * [w, h]; T = o2[I2[np.clip(X[:, 1], 0, h - 1).astype(int), np.clip(X[:, 0], 0, w - 1).astype(int)]]; a, b = raster.bary(M['UV'][Fh[T]] * [w, h], X[:, :1], X[:, 1:]); bb = np.clip(np.c_[1 - a - b, a, b], 0, 1); bb /= bb.sum(1, keepdims=True); on = nT[m] >= 0; T[on] = nT[m][on]; bb[on] = nW[m][on]
