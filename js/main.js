@@ -309,6 +309,7 @@ if (!kept && room.warm) await room.warm(renderer, scene, camera);      // (a pla
 if (!kept && KEEPS.has(SEL.place) && !fivesOn) await noted(W);
 if (window.__onMade) window.__onMade(scene, room);      // (the place is made, and nobody's in it yet: tests)
 weather.begin(!!(heldNet && heldNet.connected && !heldNet.host));      // (this game's sky: rolled here, or the host's: weather.js)
+await weather.shaded;      // (and its sun's shadows drawn, before anybody's in it: sunlight.js)
 room.camera = camera;              // (the level's light pool follows whoever's looking)
 if (late()) await breath();
 got('place'); const player = new Player(renderer, scene, camera); if (late()) await breath();

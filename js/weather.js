@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
 import { late, breath } from './breath.js';
 import { drawInTurns, readBack } from './drawturns.js';
+import { UL, PARS, SAMPLERS, patchLight, castersOf, drawSun, drawPeople, makeAO } from './sunlight.js';
 import { SKIES, SKY as NEXT_SKY, rollSky, skyOf } from './skyroll.js';
 
 // ---------------------------------------------------------------- the kinds of weather
@@ -39,7 +40,7 @@ const OUTDOOR = new Set(['pub', 'garden', 'grid', 'shop']);       // places with
 // each place: where its sun sits at midday (the level's own sun), its outdoor haze, how much its own sky does sunsets,
 // how dark its rooms go at night (lamps on), how far up the sky is
 const PLACE = {
-  pub: { south: [-0.4, 0.7], haze: [27, 39.5], skyOwn: 0, inNight: [0.9, 0.85, 0.8], sunDist: 14 },
+  pub: { sun: { golden: [-0.94, -0.34] }, south: [-0.4, 0.7], haze: [27, 39.5], skyOwn: 0, inNight: [0.9, 0.85, 0.8], sunDist: 14 },
   garden: { south: [8, -5], haze: [22, 40], skyOwn: 0.6, inNight: [0.82, 0.76, 0.72], sunDist: 20 },
   grid: { south: [0.5, 0.5], haze: [30, 39], skyOwn: 0, inNight: [1, 1, 1], sunDist: 12 },
   bedroom: { inNight: [0.5, 0.5, 0.62], sunLo: 0.08 },
@@ -47,6 +48,24 @@ const PLACE = {
   restaurant: { inNight: [0.95, 0.9, 0.86], sunLo: 0.5 },
   cage: { inNight: [1, 1, 1], sunLo: 1 },      // (its own weather and light: levels/cage.js mood)
 };
+
+// EACH SKY'S LIGHT (outdoors, and what of the sun comes in at a window): the sun's or the moon's colour and strength, how high it is (degrees), how soft
+// its shadows' edges are (in the picture's dots), the sky's light from above, the ground's from below, the rim of light round somebody with the sun behind them,
+// the sky's own colours (up high, along the horizon, round the sun), the haze's colour and how far off it starts and ends (metres), the clouds lit and in shade.
+// Shadows are cooler than what's lit, always: the sky's light is bluer than the sun's. Nothing's ever grey: overcast leans blue, fog leans warm
+const LOOK = {
+  sunny: { sun: [1, 0.93, 0.8, 4.4], el: 47, soft: 1.1, sky: [0.5, 0.7, 1.05, 1.75], gnd: [0.62, 0.55, 0.42, 1.0], rim: 0.5, cover: 0.38, zen: [0.045, 0.22, 0.68], hor: [0.55, 0.76, 0.95], glow: [1, 0.9, 0.7, 0.35], haze: [0.62, 0.76, 0.9], fog: [30, 39.5], cl: [0.98, 0.98, 0.98], cs: [0.62, 0.7, 0.82] },
+  golden: { sun: [1, 0.64, 0.3, 5.6], el: 16, soft: 1.5, sky: [0.52, 0.64, 0.98, 1.75], gnd: [0.74, 0.5, 0.33, 1.15], rim: 1.5, cover: 0.42, zen: [0.045, 0.2, 0.56], hor: [0.95, 0.62, 0.36], glow: [1, 0.55, 0.2, 1.1], haze: [0.93, 0.66, 0.44], fog: [26, 39.5], cl: [1, 0.8, 0.6], cs: [0.52, 0.45, 0.55] },
+  sunset: { sun: [1, 0.42, 0.18, 3.6], el: 9, soft: 2, sky: [0.66, 0.56, 0.88, 1.15], gnd: [0.55, 0.36, 0.34, 0.8], rim: 1.5, zen: [0.1, 0.13, 0.36], hor: [0.98, 0.42, 0.22], glow: [1, 0.36, 0.14, 1], haze: [0.72, 0.42, 0.38], fog: [25, 39.5], cl: [1, 0.55, 0.38], cs: [0.3, 0.24, 0.36] },
+  night: { sun: [0.6, 0.76, 1, 1.9], el: 26, soft: 1.6, sky: [0.36, 0.5, 0.92, 1.25], gnd: [0.28, 0.35, 0.56, 0.95], rim: 0.4, zen: [0.007, 0.016, 0.06], hor: [0.04, 0.075, 0.17], glow: [0, 0, 0, 0], haze: [0.03, 0.05, 0.11], fog: [26, 39.5], cl: [0.05, 0.06, 0.1], cs: [0.012, 0.018, 0.04], lamp: 1 },
+  overcast: { sun: [1, 0.98, 0.94, 0.25], el: 50, soft: 5, sky: [0.84, 0.94, 1.08, 2.3], gnd: [0.62, 0.6, 0.56, 1.05], rim: 0.2, zen: [0.42, 0.5, 0.6], hor: [0.7, 0.76, 0.82], glow: [0, 0, 0, 0], haze: [0.62, 0.69, 0.76], fog: [22, 39.5], cl: [0.74, 0.79, 0.85], cs: [0.46, 0.53, 0.62] },
+  rain: { sun: [1, 0.98, 0.94, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [14, 39.5], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
+  wetnight: { sun: [0.6, 0.76, 1, 0.5], el: 26, soft: 4, sky: [0.4, 0.52, 0.86, 1.3], gnd: [0.3, 0.35, 0.5, 1.0], rim: 0.5, zen: [0.014, 0.02, 0.045], hor: [0.045, 0.06, 0.11], glow: [0, 0, 0, 0], haze: [0.04, 0.055, 0.1], fog: [18, 39.5], cl: [0.05, 0.06, 0.09], cs: [0.02, 0.026, 0.046], lamp: 1.15 },
+  storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [13, 39.5], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
+  fog: { sun: [1, 0.9, 0.74, 0.7], el: 24, soft: 5, sky: [0.94, 0.95, 0.98, 1.9], gnd: [0.66, 0.62, 0.56, 1.0], rim: 0.5, zen: [0.66, 0.69, 0.72], hor: [0.8, 0.78, 0.74], glow: [1, 0.85, 0.6, 0.4], haze: [0.74, 0.73, 0.71], fog: [5, 41], cl: [0.8, 0.8, 0.8], cs: [0.66, 0.67, 0.69], lamp: 0.3 },
+};
+const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (5-A-SIDE's cage and ROCKET LEAGUE's bowl have their own)
+const c3 = (a, k = 1) => v3(a[0] * k, a[1] * k, a[2] * k);
 
 // ---------------------------------------------------------------- the shared bits every lit surface reads
 // (plain objects, not three.js vectors, so every material shares the very same ones: nothing to copy each frame)
@@ -59,10 +78,20 @@ const U = {
   wxBox: { x: 0, y: 0, z: 1, w: 1 },    // where the map is: x0, z0, 1/width, 1/depth
 };
 const NEUTRAL = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; t.userData.keep = true; return t; })();
+// (what a spot is: under a roof or not, open to the sky, in lamp light. wxN: which way it faces)
+const AT = `
+  vec4 wm = texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.3 - wxBox.xy) * wxBox.zw);
+  float wTop = wm.b * 14.0 - 1.0;                                     // the top of whatever's here (roof, parasol, ground)
+  float wIn = wm.r * step(vWxPos.y, wTop - 0.15);                      // indoors (under the roof)
+  float wOut = 1.0 - wIn;
+  float wSky = wOut * smoothstep(wTop - 0.35, wTop - 0.08, vWxPos.y);  // open to the sky: the rain lands on it
+  float wLamp = wm.g * (1.0 - smoothstep(wm.a * 14.0 - 0.2, wm.a * 14.0 + 2.0, vWxPos.y));      // (lamp light: on what's below the lamps)
+`;
 const LIT_VS = { pars: `
 #if defined(LAMBERT) || defined(PHONG) || defined(STANDARD) || defined(WX_BASIC)
 #define WX_ON
 varying vec3 vWxPos;
+varying float vWxSk;
 #endif
 `, main: `
 #ifdef WX_ON
@@ -73,7 +102,13 @@ varying vec3 vWxPos;
 #ifdef USE_INSTANCING
   wxp = instanceMatrix * wxp;
 #endif
-  vWxPos = (modelMatrix * wxp).xyz; }
+  vWxPos = (modelMatrix * wxp).xyz;
+#ifdef USE_SKINNING
+  vWxSk = 1.0;
+#else
+  vWxSk = 0.0;
+#endif
+}
 #endif
 ` };
 const LIT_FS = { pars: `
@@ -89,19 +124,19 @@ float wxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 -
 `, main: `
 float wxFogK = 1.0;
 #ifdef WX_ON
-if (wxA.x > 0.5) {
+#ifndef WX_LIT
 #ifdef WX_BASIC
   vec3 wxN = vec3(0.0, 1.0, 0.0);
 #else
   vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
 #endif
-  vec4 wm = texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.3 - wxBox.xy) * wxBox.zw);
-  float wTop = wm.b * 14.0 - 1.0;                                     // the top of whatever's here (roof, parasol, ground)
-  float wIn = wm.r * step(vWxPos.y, wTop - 0.15);                      // indoors (under the roof)
-  float wOut = 1.0 - wIn;
-  float wSky = wOut * smoothstep(wTop - 0.35, wTop - 0.08, vWxPos.y);  // open to the sky: the rain lands on it
-  float wLamp = wm.g * (1.0 - smoothstep(wm.a * 14.0 - 0.2, wm.a * 14.0 + 2.0, vWxPos.y));      // (lamp light: on what's below the lamps)
+  WX_AT
+#endif
+if (wxA.x > 0.5) {
   vec3 wk = mix(wxIn.rgb, wxOut.rgb, wOut) + wLamp * wxLamp.rgb * wOut * (0.45 + 0.55 * clamp(wxN.y, 0.0, 1.0));
+#ifdef WX_LIT
+  if (wReal) wk = mix(wxIn.rgb, vec3(1.0), wOut);                      // (lit already: sunlight.js)
+#endif
 #ifdef WX_BASIC
   wk = max(wk, vec3(0.42));                                           // (signs and pictures: still readable at night)
 #endif
@@ -139,15 +174,17 @@ if (wxA.x > 0.5) {
   const C = THREE.ShaderChunk;
   C.fog_pars_vertex = LIT_VS.pars + C.fog_pars_vertex;
   C.fog_vertex = LIT_VS.main + C.fog_vertex;
-  C.fog_pars_fragment = LIT_FS.pars + C.fog_pars_fragment;
-  C.fog_fragment = LIT_FS.main + C.fog_fragment.replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, fogColor, fogFactor * wxFogK )');
+  C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => PARS + 'float wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);' + AT);
+  C.fog_fragment = LIT_FS.main.replace('WX_AT', () => AT) + C.fog_fragment.replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, fogColor, fogFactor * wxFogK )');
   const L = THREE.ShaderLib;
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;
-  for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) { if (!L[k]) continue; for (const n in U) L[k].uniforms[n] = { value: U[n] }; L[k].uniforms.wxMask = { value: NEUTRAL }; }
+  for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) { if (!L[k]) continue; for (const X of [U, UL]) for (const n in X) L[k].uniforms[n] = { value: X[n] }; for (const n in SAMPLERS) L[k].uniforms[n] = { value: SAMPLERS[n] }; L[k].uniforms.wxMask = { value: NEUTRAL }; }
 })();
 // (one to a game: the last one's 1MB on the chip goes as the next is put up. three.js copies it for every material it's in, and none of
 // those copies was ever let go of, so it's handed the very same one instead)
-let MASK = null;
+let MASK = null, SHADED = null;
+let AO = null;
+const setAO = (tex) => { if (AO && AO !== tex && AO.image.width > 1) AO.dispose(); AO = tex; for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxAO.value = tex; };
 const setMask = (tex) => { if (MASK && MASK !== tex) MASK.dispose(); MASK = tex; tex.clone = () => tex; for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxMask.value = tex; };
 
 // ---------------------------------------------------------------- little helpers
@@ -241,9 +278,10 @@ const SKY_FS = `uniform vec3 uSun, uMoon, uZen, uHor, uFogCol, uSunCol, uCloudLi
   void main() {
     vec3 d = normalize(vDir); float h = d.y;
     // a sky of our own (sunset / twilight / night), over the level's
-    vec3 sky = mix(uHor, uZen, pow(clamp(h, 0.0, 1.0), 0.55));
+    float side = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(uSun.xz + 1e-4));
+    vec3 sky = mix(mix(uHor, uZen * 1.7 + uHor * 0.22, (1.0 - side) * 0.55), uZen, pow(clamp(h, 0.0, 1.0), 0.5 - 0.12 * (1.0 - side)));
     float sd = max(dot(d, uSun), 0.0);
-    sky += uSunCol * (pow(sd, 6.0) * 0.55 + pow(sd, 40.0) * 0.6) * smoothstep(-0.25, 0.05, h);
+    sky += uSunCol * (pow(sd, 6.0) * 0.4 + pow(sd, 40.0) * 0.5 + pow(sd, 900.0) * 3.0 + smoothstep(0.99965, 0.9998, sd) * 8.0) * smoothstep(-0.25, 0.05, h);
     vec3 add = sky * uRepl; float keep = 1.0 - uRepl;
     if (h < 0.0) { keep = 1.0 - uRepl * 0.85; add = uHor * uRepl * 0.25; }      // (the painted distance below the horizon: darkened)
     // stars and the moon (clear nights)
@@ -254,11 +292,11 @@ const SKY_FS = `uniform vec3 uSun, uMoon, uZen, uHor, uFogCol, uSunCol, uCloudLi
       add += vec3(0.25, 0.28, 0.38) * uStars * 0.12 * (1.0 - smoothstep(0.0, 0.55, abs(dot(d, normalize(vec3(0.3, 0.6, -0.74)))))) * fbm(d.xz * 9.0 / (h + 0.3));   // the milky way
     }
     if (uMoonK > 0.003) { float md = dot(d, uMoon);
-      vec2 mu = vec2(dot(d, normalize(cross(uMoon, vec3(0.0, 1.0, 0.0)))), d.y - uMoon.y) * 45.0;
-      float disc = smoothstep(0.99895, 0.99910, md);
+      vec2 mu = vec2(dot(d, normalize(cross(uMoon, vec3(0.0, 1.0, 0.0)))), d.y - uMoon.y) * 75.0;
+      float disc = smoothstep(0.99960, 0.99967, md);
       float crater = 0.78 + 0.22 * noise(mu * 1.6 + 4.0) - 0.15 * smoothstep(0.55, 0.7, noise(mu * 0.9));
-      add = mix(add, vec3(0.98, 0.96, 0.88) * crater * 1.3, disc * uMoonK); keep *= 1.0 - disc * uMoonK;
-      add += vec3(0.4, 0.46, 0.62) * (pow(max(md, 0.0), 700.0) * 0.7 + pow(max(md, 0.0), 40.0) * 0.2 + pow(max(md, 0.0), 8.0) * 0.04) * uMoonK; }
+      add = mix(add, vec3(0.9, 0.9, 0.86) * crater, disc * uMoonK); keep *= 1.0 - disc * uMoonK;
+      add += vec3(0.4, 0.46, 0.62) * (pow(max(md, 0.0), 1600.0) * 0.5 + pow(max(md, 0.0), 60.0) * 0.1 + pow(max(md, 0.0), 8.0) * 0.025) * uMoonK; }
     // clouds: a high layer drifting with the wind, thickening into overcast
     if (h > -0.02 && uCover > 0.01) {
       vec2 uv = d.xz / (max(h, 0.0) + 0.14) * 1.25 + uDrift;
@@ -454,7 +492,7 @@ function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wx
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uWxWind; uniform float uWxT;').replace('#include <begin_vertex>', `#include <begin_vertex>
     { ${inst ? 'vec3 wb = instanceMatrix[3].xyz; float hh = max(position.y, 0.0);' : 'vec3 wb = position; float hh = max(position.y - 0.25, 0.0);'}
       float ph = uWxT * (1.6 + uWxWind.y * 1.4) + wb.x * 0.9 + wb.z * 0.7, k = ${amt.toFixed(3)} * hh * uWxWind.y;
-      transformed.xz += uWxWind.xz * k * (0.55 + 0.45 * sin(ph)) + vec2(sin(ph * 2.3 + wb.y * 3.0), cos(ph * 1.9 + wb.x)) * k * 0.25; }`); };
+      transformed.xz += uWxWind.xz * k * (0.55 + 0.45 * sin(ph)) + vec2(sin(ph * 2.3 + wb.y * 3.0), cos(ph * 1.9 + wb.x)) * k * 0.25; }`); if (!inst && !/^#define WX_LEAF/.test(sh.fragmentShader)) sh.fragmentShader = '#define WX_LEAF\n' + sh.fragmentShader; };
   m.customProgramCacheKey = () => 'wxsway' + (inst ? 'i' : '') + amt; m.needsUpdate = true; }
 
 export async function setupWeather({ renderer, scene, room, camera, place }) {
@@ -468,7 +506,10 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
 
   // -- the map, and every lit surface pointed at it
   const map = await buildMap(renderer, scene, room, outdoor);
-  setMask(map.tex);
+  setMask(map.tex); const real = REAL.has(place), ao = real ? await makeAO(map) : null, casters = real ? castersOf(scene) : null; if (ao) setAO(ao);
+  let bodies = () => []; if (real) import('./quality.js').then(q => { bodies = q.bodies; });
+  const lampsIn = []; for (const [, list] of (room.kitLights && room.kitLights.lamps) || []) for (const l of list) if (l[1] > 1.7 && l[1] < 7) lampsIn.push(l); for (const h of (room.kitLights && room.kitLights.halos && room.kitLights.halos.list) || []) if (h[3] >= 0.5 && h[1] > 1.7 && h[1] < 7) lampsIn.push(h);
+  const lightDir = new THREE.Vector3(0, 1, 0), drawn = { dir: new THREE.Vector3(), key: '', ready: Promise.resolve() };
   Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
   if (!scene.fog) scene.fog = new THREE.Fog(0x9db7ff, 1e4, 2e4);      // (every place has a fog from the start, so no shader changes when it's needed)
   const fogBase = scene.fog.color.clone();
@@ -476,6 +517,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   // -- the level's own sky, sun and glows (whatever it has)
   const sun = room.sun && room.sun.isDirectionalLight ? room.sun : null;
   if (sun) sun.userData.wx = true;      // (Imposter's lights-out leaves this one to us: see dim())
+  if (real && room.shadows) { room.shadows = false; if (sun) sun.castShadow = false; }      // (the sun's shadows are ours now: drawn once, not every picture)
   const sun0 = sun ? { I: sun.intensity, col: sun.color.clone(), pos: sun.position.clone(), tgt: sun.target.position.clone() } : null;
   const glows = []; scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.uniforms && m.uniforms.uIntensity && m.uniforms.uPow) glows.push({ m, I: m.uniforms.uIntensity.value, flat: m.uniforms.uFlat && m.uniforms.uFlat.value > 0.5, night: !!m.userData.night }); });
   const waters = []; scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.uniforms && m.uniforms.uDeep && m.uniforms.uSkyH) waters.push(m); });
@@ -546,7 +588,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   function applyFog() { const fog = scene.fog; if (!fog || !fog.isFog) { U.wxA.y = 0; return; } if (scene.userData.fogLock) { U.wxA.y = 0; return; }
     U.wxA.y = 1; fog.color.setRGB(FOG.r, FOG.g, FOG.b); fog.near = FOG.near; fog.far = FOG.far; }
   // (and only this scene: anything else drawn off-screen, like the family photos, is left exactly as it was)
-  { const obr0 = scene.onBeforeRender, oar0 = scene.onAfterRender; scene.onBeforeRender = function (...a) { if (obr0) obr0.apply(this, a); applyFog(); U.wxA.x = 1; };
+  { const obr0 = scene.onBeforeRender, oar0 = scene.onAfterRender; scene.onBeforeRender = function (...a) { if (obr0) obr0.apply(this, a); applyFog(); U.wxA.x = 1; UL.wxL.x = real ? 1 : 0; if (real && a[2] && a[2].isPerspectiveCamera && !scene.overrideMaterial) try { drawPeople(a[0], a[2], bodies(), lightDir, lampsIn, room.floorAt); } catch (e) { if (!drawn.bad) console.warn('people\'s shadows', e); drawn.bad = true; } };
     scene.onAfterRender = function (...a) { U.wxA.x = 0; if (oar0) oar0.apply(this, a); }; }
 
   // ---------------------------------------------------------------- per frame
@@ -554,6 +596,24 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   const C = { night: { zen: v3(0.02, 0.04, 0.13), hor: v3(0.06, 0.10, 0.24) }, dusk: { zen: v3(0.12, 0.17, 0.38), hor: v3(1.0, 0.5, 0.24) } };
   const cBuf = { a: new THREE.Color(), b: new THREE.Color() };
   let lastSend = 0, sentKey = '';
+
+  // ---------------------------------------------------------------- this sky's light (LOOK), on the level and everybody in it (sunlight.js)
+  const lookNow = () => S.hold != null ? (S.hold > 0.24 && S.hold < 0.77 ? 'golden' : 'night') : S.sky;
+  // towards this sky's sun (or its moon)
+  function toSun(name, out) { const t = S.hold ?? S.tod, n = LOOK[name], e = n.el * Math.PI / 180; skyDir(name === 'night' || name === 'wetnight' ? (t + 0.5) % 1 : t, 5, PL.south || [0, 1], out); if (!outdoor && sun0) out.copy(sun0.pos).sub(sun0.tgt); if (PL.sun && PL.sun[name]) out.set(PL.sun[name][0], 0, PL.sun[name][1]); out.y = 0; if (out.lengthSq() < 1e-4) out.set(0, 0, 1); return out.normalize().multiplyScalar(Math.cos(e)).setY(Math.sin(e)); }
+  function light(dim, o) {
+    const name = lookNow(), K = LOOK[name], d = dim ? 0.1 : 1, fl = acc.flash * 1.6;
+    toSun(name, lightDir);
+    if (sun) {      // (what it was is what the level was lit with indoors, from its own side: that stays, without the walls casting shadows on everything)
+      const f = sun0.I * (outdoor ? 1 : 1) * (1 - 0.35 * (K.lamp || 0)) * d; setv(UL.wxFill, v3(sun0.col.r * f, sun0.col.g * f, sun0.col.b * f)); tmpV.copy(sun0.pos).sub(sun0.tgt).normalize(); UL.wxFd.x = tmpV.x; UL.wxFd.y = tmpV.y; UL.wxFd.z = tmpV.z;
+      sun.position.copy(sun0.tgt).addScaledVector(lightDir, PL.sunDist || 15); sun.intensity = K.sun[3] * d; sun.color.setRGB(K.sun[0], K.sun[1], K.sun[2]); }
+    setv(UL.wxSkyL, c3(K.sky, K.sky[3] * d + fl), outdoor ? 0.9 : 0); setv(UL.wxGnd, c3(K.gnd, K.gnd[3] * d + fl * 0.5), 3.4 * d);
+    UL.wxL.w = K.rim * d; UL.wxP.x = clamp01(K.sun[3] * 1.2) * 0.96; UL.wxP.y = dim ? 0.2 : 0.5;
+    void o;
+  }
+  // the still things' shadows, for the sky there is: once (the place kept, and the same sun again: not even that)
+  function shade() { if (!real || !sun) return; const name = lookNow(), K = LOOK[name], key = name + S.tod; if (drawn.key === key && SHADED === map) return; drawn.key = key; SHADED = map; toSun(name, drawn.dir);
+    const B = room.bounds || { x0: -10, x1: 10, z0: -10, z1: 10 }, p = outdoor ? 7 : 1.5; drawn.ready = drawSun(renderer, casters, drawn.dir, { x0: B.x0 - p, x1: B.x1 + p, z0: B.z0 - p, z1: B.z1 + p, y0: -0.6, y1: outdoor ? 13 : 4.5 }, K.soft).catch(e => console.warn('sun\'s shadows', e)); }
 
   function update(dt, cam) {
     dt = Math.min(Math.max(dt || 0, 0), 0.25); S.t += dt;
@@ -582,7 +642,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     if (P.heat > 0.01) dayCol = mixc(dayCol, v3(1.08, 1.0, 0.86), P.heat);
     const nightCol = mulc(v3(0.34, 0.41, 0.68), (1 - cloud * 0.3) * (1 - dark * 0.35) * (0.85 + moonUp * 0.3));
     const outCol = mixc(nightCol, dayCol, twi * (0.55 + 0.45 * day));
-    const lampK = smooth(0.12, -0.06, el) + dark * 0.35;
+    const LK = real ? LOOK[lookNow()] : null, lampK = LK ? LK.lamp || 0 : smooth(0.12, -0.06, el) + dark * 0.35;
     const dim = scene.userData.wxDim ? 1 : 0;
     // indoors at night (or very dark days): the lamps take over
     const inN = PL.inNight || [1, 1, 1], inK = clamp01(night + dark * 0.4);
@@ -595,6 +655,8 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     if (P.heat > 0.01) fogCol = mixc(fogCol, v3(0.95, 0.88, 0.72), P.heat * 0.5);
     fogCol = mixc(v3(0.05, 0.075, 0.15), fogCol, twi * (0.25 + 0.75 * day) + 0.02);
 
+    if (LK) fogCol = c3(LK.haze);
+
     // ---- every lit surface
     U.wxA.z = S.t; U.wxA.w = acc.flash * 0.9 * (dim ? 0.2 : 1);
     setv(U.wxOut, outCol, outdoor ? acc.wet : 0); setv(U.wxIn, inCol, outdoor ? acc.snowLie : 0);
@@ -605,6 +667,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     FOG.r = fogCol.r; FOG.g = fogCol.g; FOG.b = fogCol.b;
     if (outdoor) { const [n0, f0] = PL.haze || [30, 39]; const fk = Math.pow(fogK, 0.8);
       FOG.near = lerp(n0, P.fog > 0.5 ? 1.0 : 6, fk) * (1 - P.heat * 0.2); FOG.far = lerp(f0, P.fog > 0.5 ? 15 : 26, fk); }
+    if (LK && outdoor) [FOG.near, FOG.far] = LK.fog;
     applyFog();
 
     // ---- the sun's light: follows the sun round the sky outside (and its shadows), moonlight at night
@@ -621,6 +684,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
       if (dim) I *= 0.08;
       sun.intensity = I; sun.color.setRGB(col.r, col.g, col.b);
     }
+    if (real) light(dim, { el, golden, sunUp: smooth(-0.03, 0.12, el), cloud, dark });
     for (const g of glows) g.m.uniforms.uIntensity.value = g.I * (g.night ? clamp01(lampK) : 1 + (g.flat ? 0.25 : 0.6) * lampK) * (dim ? 0.25 : 1);
     for (const w of waters) { const u = w.uniforms; u.uSun.value.copy(el > 0 ? sunDir : moonDir); u.uSkyH.value.setRGB(hor.r * 0.9 + fogCol.r * 0.1, hor.g * 0.9 + fogCol.g * 0.1, hor.b * 0.9 + fogCol.b * 0.1); u.uSkyZ.value.setRGB(zen.r, zen.g, zen.b);
       if (u.uGlint) u.uGlint.value = (el > 0 ? 1 : 0.25) * (1 - cloud * 0.85); if (u.uDim) u.uDim.value = Math.max(outCol.r, outCol.g, outCol.b); }
@@ -643,7 +707,9 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
       const lit = mulc(mixc(v3(0.95, 0.96, 0.98), v3(1.0, 0.86, 0.72), golden), lerp(0.035, 1, twi) * (1 - dark * 0.55));
       const shade = mulc(v3(0.62, 0.65, 0.7), lerp(0.02, 1, twi) * (1 - dark * 0.75));
       SU.uCloudLit.value.setRGB(lit.r, lit.g, lit.b); SU.uCloudDark.value.setRGB(shade.r, shade.g, shade.b);
-      SU.uCover.value = cloud; SU.uFog.value = clamp01(fogK * 0.95 + P.heat * 0.06); SU.uFogCol.value.setRGB(fogCol.r, fogCol.g, fogCol.b); SU.uFlash.value = acc.flash;
+      if (LK) { const g = LK.glow; SU.uRepl.value = 1; SU.uSun.value.copy(lightDir); if (LK === LOOK.night || LK === LOOK.wetnight) { SU.uMoon.value.copy(lightDir); SU.uSun.value.set(0, -1, 0); }
+        SU.uZen.value.setRGB(...LK.zen); SU.uHor.value.setRGB(...LK.hor); SU.uSunCol.value.setRGB(g[0], g[1], g[2]).multiplyScalar(g[3]); SU.uCloudLit.value.setRGB(...LK.cl); SU.uCloudDark.value.setRGB(...LK.cs); }
+      SU.uCover.value = LK && LK.cover || cloud; SU.uFog.value = clamp01(fogK * 0.95 + P.heat * 0.06); if (LK) SU.uFog.value = P.fog * 0.95; SU.uFogCol.value.setRGB(fogCol.r, fogCol.g, fogCol.b); SU.uFlash.value = acc.flash;
       SU.uStars.value = night * (1 - cloud) * (1 - fogK); SU.uMoonK.value = moonUp * smooth(0.2, -0.05, el) * (1 - cloud * 0.97) * (1 - fogK * 0.8);
       SU.uBoltA.value = acc.boltA; SU.uBoltK.value = boltShow; SU.uTime.value = S.t; SU.uDrift.value.copy(acc.cloudDrift);
       const need = SU.uRepl.value > 0.003 || cloud > 0.02 || SU.uFog.value > 0.003 || SU.uStars.value > 0.003 || SU.uMoonK.value > 0.003 || boltShow > 0;
@@ -686,7 +752,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
 
   // ---------------------------------------------------------------- this game's sky
   // straight there: nothing eases in, as it's all there from the first picture
-  function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 ? 0.9 : 0; acc.snowLie = 0; update(0); if (onSky) onSky(S.sky); }
+  function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 ? 0.9 : 0; acc.snowLie = 0; update(0); shade(); if (onSky) onSky(S.sky); }
   function setSky(name) { wear(skyOf(name)); snap(); }
   // a new one for a new game (main.js newGame: never called for a guest)
   function roll() { setSky(rollSky()); send(); }
@@ -708,13 +774,13 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   function begin(guest = false) {
     net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; window.__weather = api;
     Object.assign(acc, { fall: 0, flash: 0, flashT: -1, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(seed0, seed0 * 0.7); seed0 = (seed0 + 3.1) % 20;
-    setMask(map.tex); Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
+    setMask(map.tex); if (ao) setAO(ao); drawn.key = ''; Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
     setSky(NEXT_SKY.take() || (guest ? 'golden' : rollSky()));
   }
 
   const api = { begin, end() { net = null; onSky = null; },      // (the game that was here is over, the place kept: nothing of it held)
     WEATHERS, SKIES, update, attachNet, setSky, roll, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
     set(w, t) { if (WEATHERS[w]) S.type = w; if (typeof t === 'number') S.tod = ((t % 1) + 1) % 1; snap(); },      // (tests: any weather at any time)
-    onSky(f) { onSky = f; }, get skyName() { return S.sky; }, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
+    onSky(f) { onSky = f; }, get shaded() { return drawn.ready; }, get skyName() { return S.sky; }, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
   return api;
 }
