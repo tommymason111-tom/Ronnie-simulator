@@ -6,6 +6,7 @@
 // Where: (a, b) as outplay.js has it: a along the cafe's front towards the huts, b out to the car park. The paths are the plan's (docs/kickabout/astro-plan.json, tools/cage/place.mjs)
 import * as THREE from 'three';
 import { CAFE } from './outplay.js';
+import { cage } from './cage.js';
 const { min, max, abs, sin, cos, hypot, PI } = Math, mix = (a, b, t) => a + (b - a) * t;
 const back = (x, z) => { const o = CAFE(0, 0), i = CAFE(1, 0), j = CAFE(0, 1), dx = x - o[0], dz = z - o[1]; return [dx * (i[0] - o[0]) + dz * (i[1] - o[1]), dx * (j[0] - o[0]) + dz * (j[1] - o[1])]; }, W = (...P) => P.map(p => back(...p));
 const bend = (l) => { const n = l.length, g = (i) => l[max(0, min(n - 1, i))], o = []; for (let i = 0; i < n - 1; i++) { const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)], k = max(1, Math.ceil(hypot(c[0] - b[0], c[1] - b[1]) / 3)); for (let j = 0; j < k; j++) { const t = j / k; o.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } } o.push(l[n - 1]); return o; };      // (tools/cage/heap.mjs curve)
@@ -91,9 +92,9 @@ export function makeBits() {
         else if (vW.y > 0.0) { float k = smoothstep(0.30, 0.75, (1.0 - vW.y / 0.85) * 1.1 - (n - 0.42) * 1.5) * smoothstep(0.02, 0.24, vW.y); c = mix(c, EARTH, k * 0.85); }
         else { float k = smoothstep(0.42, 0.62, (1.0 + vW.y / 0.5) * 0.60 + (0.3 * mid + 0.3 * fin + 0.4 * mix(0.5, vn(vP * 22.0), near) - 0.5) * 1.5) * smoothstep(0.02, -0.06, vW.y); c = mix(c, TUFT, k * 0.85 * smoothstep(-0.5, -0.36, vW.y)); }
         gl_FragColor = vec4(c, 1.0); }` });
-  const U = {}; for (const k of ['uAmb', 'uGlow', 'uSun', 'uSunC', 'uBnc']) U[k] = { value: new THREE.Vector3(0.3, 0.3, 0.3) }; U.uPic = { value: pic };
-  const solid = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec3 aN, aC; attribute vec2 aT; varying vec3 vN, vC; varying vec2 vT; void main() { vN = aN; vC = aC; vT = aT; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uAmb, uGlow, uSun, uSunC, uBnc; uniform sampler2D uPic; varying vec3 vN, vC; varying vec2 vT; void main() { vec3 n = normalize(vN), c = vC; float s = dot(n, uSun); vec3 p = texture2D(uPic, vT).rgb; if (vT.x > -0.5) c = p * 0.8; c *= uAmb * (0.68 + 0.32 * n.y) + uGlow * (0.5 + 0.5 * s) + uBnc * (0.5 - 0.5 * n.y) + uSunC * max(0.0, 0.2 + 0.8 * s); gl_FragColor = vec4(c, 1.0);
+  const U = {}; for (const k of ['uAmb', 'uGlow', 'uSun', 'uSunC', 'uBnc']) U[k] = { value: new THREE.Vector3(0.3, 0.3, 0.3) }; U.uPic = { value: pic }; if (cage.street) Object.assign(U, cage.street.uniforms); else U.uStr = { value: new THREE.Vector3() };      // (the lamp posts' light: the ground's own)
+  const solid = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: `attribute vec3 aN, aC; attribute vec2 aT; varying vec3 vN, vC, vW; varying vec2 vT; void main() { vW = position; vN = aN; vC = aC; vT = aT; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uAmb, uGlow, uSun, uSunC, uBnc, uStr; uniform sampler2D uPic; varying vec3 vN, vC, vW; ${cage.street ? cage.street.glsl : 'float lamped(vec3 p, vec3 n) { return 0.0; }'} varying vec2 vT; void main() { vec3 n = normalize(vN), c = vC; float s = dot(n, uSun); vec3 p = texture2D(uPic, vT).rgb; if (vT.x > -0.5) c = p * 0.8; c *= uAmb * (0.68 + 0.32 * n.y) + uGlow * (0.5 + 0.5 * s) + uBnc * (0.5 - 0.5 * n.y) + uSunC * max(0.0, 0.2 + 0.8 * s) + uStr * lamped(vW, n); gl_FragColor = vec4(c, 1.0);
       ${END}
     }` });      // (outfolk.js LIGHT)
   solid.addEventListener('dispose', () => { if (pic) { pic.dispose(); pic.image.width = pic.image.height = 0; } });
