@@ -17,7 +17,7 @@ import { fingerRules } from './fingerrules.js';
 import { analyseHands, DIGITS } from './handrig.js';
 import { handsOf } from './bodyprep.js';
 import { numbers } from './geo.js';
-import { newBody } from './bodies.js';
+import { newBody, skinFor } from './bodies.js';
 import { thumbIK, FIST_POSE } from './anatomy.js';      // (each character's own hands: js/anatomy.js)
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -312,7 +312,7 @@ function* bindDigits(rag, rig, geo, k) {
   if (!A && rig.hands) { A = handsMade(rig, geo); HANDS.set(rig, A); }      // (a new body's hands: known, not measured)
   if (!A) { A = handsOf({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints, who: rig.who }, rag.remakeFingers ? { L: regular(rag, 'L'), R: regular(rag, 'R') } : {}, analyseHands); HANDS.set(rig, A); }      // (from its file, if that's here: js/bodyprep.js)      // (fingers made again: their lines laid out again where the scan's make no hand, handrig.js over.regular)
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
-  rag.digits = {}; rag.modelKey = rig.key || rig.who || names.length + ':' + rig.joints.tip.join(',');
+  rag.digits = {}; rag.modelKey = rig.key || rig.who || names.length + ':' + rig.joints.tip.join(','); { const sk = skinFor(rag.modelKey); if (sk != null) rag._skinCol = new THREE.Color(sk); }
   for (const S of ['L', 'R']) {
     const h = A[S]; if (!h) continue; yield; const side = 'lArm' + S;
     // (the skin: each point of the hand onto its digit's bones)
