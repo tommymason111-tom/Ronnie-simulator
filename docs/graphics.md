@@ -1,8 +1,11 @@
 # GRAPHICS: RACE A MATE's look, everywhere (the owner, 1 January 2027)
 
-> **The owner, 1 January, on seeing the pictures (passed on by the release chat): "Don't want that golden hour lighting on everything, the original was fine".**
+## THE OWNER, 1 January 2027, on seeing the pictures: "Don't want that golden hour lighting on everything, the original was fine"
 
-So: daylight is plain. Sunny, overcast, rain, storm and fog have no yellow in their sun, their ground light or their haze (`LOOK`, `js/weather.js`); lamps are a soft white and light only what's below them; the pub's lampshades are linen, not orange. Real shadows stay. `golden` and `sunset` are still in `js/skyroll.js` here (the release chat takes them out of the roll on `claude/next`): no more pictures or films of them. Today's live game beside this one, four spots: `docs/graphics/pub-day.jpg` (live is always clear, so it has no overcast to compare). **Never warm a whole sky again.**
+Plain daylight is the usual look. No golden hour or sunset in the random skies, and no orange or yellow tint on walls, grass, skin or white things. Anything below about a warm key light or a golden hour is from before this.
+
+- **The locker, the guns, the garage and Dylan's workshop** go back to the live game's light (done on `claude/next`). `claude/graphics-garden` still has the other light in them (`9478208` up to `58ec19d`): **don't take `js/camopage.js`, `js/camopics.js`, `assets/camos/`, `js/lobby3d.js`, `js/garage3d.js`, `js/garageroom.js`, `css/lobby.css` or `css/trophies.css` from it.** The one thing worth having is `onChip` in `js/roomlight.js` (it skips uniforms starting `wx`): that's the garage's leftover picture mended.
+- **Lewis's garden in plain daylight (GRAPHICS 3):** `docs/graphics/garden-day.jpg`, live beside now. Was too warm, and mended: the lawn (straw, now green), the house's roof and the garden chair (orange, now brown), the cabin inside (glowed orange, now brown boards as it's always been) and the lamps indoors (white by day, hardly yellow at night). Only the garden's own files: `js/levels/{garden,gardenlook,gardenfit,indoorlight}.js`. The older `garden-*.jpg` and the film show the golden hour and the old lawn.
 
 ## NEEDED in anything joined from `61a05458` or earlier (GRAPHICS 1, 1 January)
 
@@ -97,13 +100,11 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **The sun for Lidl is set** (only its own line of `PLACE` in `js/weather.js`): in at the front windows in the golden hour and sunset, across the car park by day. Nothing else of GRAPHICS 1's was changed.
 - **GRAPHICS 1, to know:** indoors in both places the level's own materials take the sun's light out again and put back what comes through the windows themselves, by `room.sun`'s colour. Outside Lidl they keep yours and only swap the night lamps for the posts where they really stand. It's done by editing the text of `lights_fragment_begin` and `fog_fragment`: if you change the lines it looks for it says "roomlight: ... has changed" in the console, and `tests/roomlight.test.mjs` fails.
 - **RACE A MATE, to know:** in the race Lidl's left exactly as it was, for your own light (`scene.userData.race`, set by `makePlace` in `js/main.js`). Nothing for you to do.
-- **`readymade` can fail on "the shop went up from its file" ("let go of").** It's the test, not the shop: the menus fetch the pub's file ahead of time (`gameAhead`, `js/main.js`) about ten seconds in, which lets go of the one being tested. Run it again.
-- **Per pixel** these two places cost about twice the shared light alone (software drawing, so a guide only). Not tried on a real phone yet: if one struggles, `LITE` in `roomlight.js` has the shorter walks for reflections.
-- **Lidl and the restaurant stay neutral** (owner, 2027-01-01: no golden light): `tell` in `js/levels/roomlight.js` makes Lidl's own sun and daylight white in every sky. Against the live game, sunny and night: `docs/graphics/lidl-day.jpg`, `restaurant-day.jpg`. The older golden pictures and `lidl.mp4` are from before this.
 - **Anything in `js/levels/roomlight.js`, `shopfit.js`, `lidlExterior.js`, `supermarket.js` or `restaurant.js` changed?** `node tools/ready.mjs shop restaurant`. Things moved about? `node tools/graphics/volume.mjs shop` (then again with `AGAIN=1`), `shopout`, `restaurant`, first.
 
 **FROM GRAPHICS 3, for GRAPHICS 1, before anything goes live (1 Jan):**
-- **One more picture left on the chip each time the locker's garage is opened and shut** (19, then 20; level before). `PART=cars SIZES=390x844 node run.mjs garage3d` fails on `claude/graphics` by itself and passes on the code before it. Not mended.
+- **Mended: the picture left on the chip each time the locker's garage is opened and shut.** It was the shade of the map being put up behind the menus (`wxqAo` and the like: every lit material has the world's uniforms to hand), sent to the people's renderer by `onChip` and never taken off. `js/roomlight.js` `onChip` now leaves out every uniform that starts `wx`, so keep to that name.
+- **Lint says two things about `js/levels/roomlight.js`** (lines 23 and 26: a cache that doesn't say why it's kept). Lidl's file, so not touched here: it wants a `(kept: why)` or an ask of `canvasGone`.
 
 **From the garden (GRAPHICS 3), for whoever can use it:**
 - Anything with its own shader bits here (`js/levels/gardenlook.js`) is ordinary Lambert or Phong underneath and takes `#include`d chunks as they are, so what you add to the shared chunks lands on it too. It has `userData.wxSway = true` to do its own sway.

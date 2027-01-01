@@ -1,7 +1,7 @@
 // LIGHT INSIDE A HOUSE (docs/graphics.md; Lewis's first, any map can use it). js/sunlight.js does the sun through the windows and people's shadows; this is the rest: daylight coming in at each real window and fading into the
 // room (the colour of whatever sky's on), the light of each lamp on the walls and the floor under it, dark corners and under things, and the windows shining on a polished floor or a worktop. Worked out once as the place is
 // built (who can see which window past which wall), into two small pictures looked down on (98 KB each): a couple of looks per spot on the screen and no lights, no draws.
-//   const L = await roomLight({ x0, z0, x1, z1, walls: [{ axis: 'x'|'z', c, a0, a1, holes: [[a0, a1, y0, y1]] }], indoors(x, z), lamps: [[x, y, z]], things: [{ x0, x1, z0, z1, y0, y1 }], shut(hole, wall) })
+//   const L = await roomLight({ x0, z0, x1, z1, walls: [{ axis: 'x'|'z', c, a0, a1, holes: [[a0, a1, y0, y1]] }], indoors(x, z), lamps: [[x, y, z]], things: [{ x0, x1, z0, z1, y0, y1 }], shut(hole, wall), dim(x, z) -> how bright a room is, of what it would be (a dark wooden one glows orange otherwise) })
 //   L.u (the uniforms), L.pars and L.main (for a shader of your own, after <lights_fragment_end>), L.wear(material, shine) -> that material, lit by it (shine: 0 carpet .. 1 polished)
 import * as THREE from 'three';
 import { late, breath } from '../breath.js';
@@ -18,14 +18,15 @@ if (wxqReal && wxqOut < 0.99) { vec2 rq = (vWxPos.xz + wxN.xz * 0.07 - uRmBox.xy
   vec4 rd = texture2D(uRmDay, rq), rl = texture2D(uRmLamp, rq); float ry = vWxPos.y, lk = clamp(wxLamp.r, 0.0, 1.0), up = clamp(wxN.y, 0.0, 1.0);
   float ao = mix(1.0, rd.b, (1.0 - smoothstep(0.02, 0.7, ry)) * (0.45 + 0.55 * up)) * mix(1.0, 0.80 + 0.20 * rd.b, smoothstep(1.9, 2.6, ry)) * (1.0 - 0.16 * smoothstep(0.35, 0.0, ry) * (1.0 - up));
   vec3 to = vec3(rd.r * 2.0 - 1.0, 0.0, rd.g * 2.0 - 1.0); to.y = (1.35 - ry) * 0.45; to = normalize(to + vec3(0.0001)); float day = rd.a * rd.a * (0.30 + 0.85 * max(0.0, dot(wxN, to)) + 0.10 * up);
-  vec3 lp = vec3((rl.r * 2.0 - 1.0) * 6.0, ${HEAD} - ry, (rl.g * 2.0 - 1.0) * 6.0); float d2 = dot(lp, lp), lamp = rl.a * 4.0 * (0.25 + 0.75 * max(0.0, dot(wxN, lp) / sqrt(d2 + 0.01))) / (0.9 + d2) * (up > 0.5 ? wxUnder(vWxPos) : 1.0);
-  vec3 sky = wxSkyL.rgb * mix(2.3, 0.5, lk) + wxqSunC * 0.10, add = sky * day + vec3(1.0, 0.72, 0.42) * lamp * (1.6 + 5.4 * lk), base = vec3(mix(0.52, 0.46, lk));
+  vec3 lp = vec3((rl.r * 2.0 - 1.0) * 6.0, ${HEAD} - ry, (rl.g * 2.0 - 1.0) * 6.0); float d2 = dot(lp, lp), lamp = rl.a * rl.b * 4.0 * (0.25 + 0.75 * max(0.0, dot(wxN, lp) / sqrt(d2 + 0.01))) / (0.9 + d2) * (up > 0.5 ? wxUnder(vWxPos) : 1.0);
+  vec3 sky = wxSkyL.rgb * mix(1.9, 0.5, lk) + wxqSunC * 0.06, add = sky * day + mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.84, 0.64), lk) * lamp * (0.5 + 6.5 * lk), base = vec3(mix(0.52, 0.46, lk));
   float rk = 1.0 - wxqOut; reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, (reflectedLight.indirectDiffuse * base + BRDF_Lambert(diffuseColor.rgb) * add) * ao, rk);
+  { vec3 dk = mix(vec3(1.0), mix(vec3(0.84, 0.98, 1.24) * rl.b, vec3(1.0), smoothstep(0.995, 1.0, rl.b)), rk); reflectedLight.indirectDiffuse *= dk; reflectedLight.directDiffuse *= dk; }
   float sh = ${shine}; if (sh > 0.04 && up > 0.8 && rd.a > 0.02) { vec3 V = normalize(cameraPosition - vWxPos); float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(V, wxN), 0.0, 1.0), 5.0); vec3 n2 = normalize(vec3(wxN.x + (wxNoise(vWxPos.xz * 7.0) - 0.5) * 0.02, wxN.y, wxN.z)); reflectedLight.indirectSpecular += rmShine(vWxPos, n2, V, mix(0.16, 0.015, sh)) * sky * fr * sh * 0.9 * rk * smoothstep(0.02, 0.1, rd.a); }
 } }
 #endif
 `;
-export async function roomLight({ x0, z0, x1, z1, walls, indoors, lamps = [], things = [], shut = () => false }) {
+export async function roomLight({ x0, z0, x1, z1, walls, indoors, lamps = [], things = [], shut = () => false, dim = () => 1 }) {
   const nx = ceil((x1 - x0) / S), nz = ceil((z1 - z0) / S), D = new Uint8Array(nx * nz * 4), L = new Uint8Array(nx * nz * 4), W = [], IN = new Uint8Array(nx * nz);
   // the windows: every hole in a wall with the outdoors on one side of it
   for (const w of walls) for (const h of w.holes || []) { if (h[2] > 2.2 || shut(h, w)) continue; const m = (h[0] + h[1]) / 2, at = (o) => w.axis === 'x' ? indoors(m, w.c + o) : indoors(w.c + o, m), a = at(-0.5), b = at(0.5); if (!!a === !!b) continue; W.push({ axis: w.axis, c: w.c, a0: h[0], a1: h[1], y0: h[2], y1: h[3], n: b ? 1 : -1 }); }
@@ -37,7 +38,7 @@ export async function roomLight({ x0, z0, x1, z1, walls, indoors, lamps = [], th
     const vl = hypot(vx, vz) || 1, dk = min(1, vl / (A || 1) * 1.15); D[q] = 128 + 127 * vx / vl * dk; D[q + 1] = 128 + 127 * vz / vl * dk; D[q + 3] = 255 * sqrt(clamp(A * 0.95 + (A > 0 ? 0.015 : 0)));
     let o = 1; for (const w of walls) { const p = w.axis === 'x' ? z : x, a = w.axis === 'x' ? x : z; if (a < w.a0 - 0.05 || a > w.a1 + 0.05) continue; let door = false; for (const h of w.holes || []) if (h[2] < 0.1 && a > h[0] && a < h[1]) door = true; if (door) continue; const d = max(0, abs(p - w.c) - 0.08); if (d < 0.75) o *= 1 - 0.34 * (1 - d / 0.75) ** 2; }
     for (const b of low) { const h = b.y1 - b.y0, R = min(0.9, 0.14 + h * 0.6), d = hypot(max(b.x0 - x, 0, x - b.x1), max(b.z0 - z, 0, z - b.z1)); if (d < R) o *= 1 - (b.y0 > 0.2 ? 0.34 : 0.42) * (1 - d / R) ** 2; } D[q + 2] = 255 * max(0.3, o);
-    let lw = 0, lx = 0, lz = 0, E = 0; for (const l of lamps) { const dx = l[0] - x, dz = l[2] - z, d2 = dx * dx + dz * dz; if (d2 > 36 || !clear(x, z, l[0], l[2], 1.9)) continue; const k = 1 / (0.9 + d2) ** 1.5; lw += k; lx += dx * k; lz += dz * k; E += 1 / (4.5 + d2); } if (lw) { lx /= lw; lz /= lw; const d2 = lx * lx + lz * lz; E = E * (4.5 + d2) * 0.25; E = 0.42 * (1 - Math.exp(-E / 0.42)); } L[q] = clamp(lx / 12 + 0.5) * 255; L[q + 1] = clamp(lz / 12 + 0.5) * 255; L[q + 3] = E * 255; } }
+    let lw = 0, lx = 0, lz = 0, E = 0; for (const l of lamps) { const dx = l[0] - x, dz = l[2] - z, d2 = dx * dx + dz * dz; if (d2 > 36 || !clear(x, z, l[0], l[2], 1.9)) continue; const k = 1 / (0.9 + d2) ** 1.5; lw += k; lx += dx * k; lz += dz * k; E += 1 / (4.5 + d2); } if (lw) { lx /= lw; lz /= lw; const d2 = lx * lx + lz * lz; E = E * (4.5 + d2) * 0.25; E = 0.42 * (1 - Math.exp(-E / 0.42)); } L[q] = clamp(lx / 12 + 0.5) * 255; L[q + 1] = clamp(lz / 12 + 0.5) * 255; L[q + 2] = 255 * dim(x, z); L[q + 3] = E * 255; } }
   // spread a little past the walls' faces, so nothing bleeds in from the next room or the outdoors when it's smoothed
   for (const P of [D, L]) { const Q = P.slice(); for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = j * nx + i; if (IN[o]) continue; for (const n of [o - 1, o + 1, o - nx, o + nx]) if (IN[n]) { for (let c = 0; c < 4; c++) P[o * 4 + c] = Q[n * 4 + c]; break; } } }
   const tex = (d) => { const t = new THREE.DataTexture(d, nx, nz); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.userData.keep = true; return t; };      // (keep: js/memory.js doesn't see them in a material, and one marked as a shader's own would have its ordinary pictures left four times the size on a phone)

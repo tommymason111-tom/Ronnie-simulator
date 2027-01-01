@@ -27,7 +27,7 @@ const THIN = (wrap, thru) => `
 #undef RE_Direct
 void gdDirect(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
   float d = clamp((dot(geometryNormal, directLight.direction) + ${wrap.toFixed(2)}) / ${(1 + wrap).toFixed(2)}, 0.0, 1.0), t = pow(max(0.0, dot(-geometryViewDir, directLight.direction)), 2.5);
-  vec3 c = material.diffuseColor, g = c * vec3(1.16, 1.32, 0.50);      // (light that's come through a leaf is yellower than light off the top of it)
+  vec3 c = material.diffuseColor, g = c * vec3(0.92, 1.30, 0.58);      // (light that's come through a leaf is yellower than light off the top of it)
   reflectedLight.directDiffuse += directLight.color * (c * d * gdDeep + g * (0.16 + ${thru.toFixed(2)} * t) * gdThin) * RECIPROCAL_PI * material.specularStrength;
 }
 #define RE_Direct gdDirect`;
@@ -38,7 +38,7 @@ vec2 gUV(vec2 w) { return (w - uBox.xy) * uBox.zw; }`;
 const LAWN = `vec3 gTone(vec2 w, vec4 m, out float bare) { float a = gN(w * 0.33 + 4.7), b = gN(w * 1.15 + 9.1), c = gN(w * 3.1);
   vec3 k = mix(vec3(0.90, 0.95, 0.86), vec3(1.00, 1.16, 0.74), smoothstep(0.30, 0.80, a * 0.6 + b * 0.4)); k = mix(k, vec3(0.60, 0.92, 0.42), smoothstep(0.62, 0.80, b * 0.55 + c * 0.45) * 0.55);      // (cool and lush, warm and dry; moss)
   float s = sin(w.x * 5.6 + (a - 0.5) * 0.5); k *= 1.0 + 0.085 * smoothstep(-0.35, 0.35, s) - 0.04;      // (the mower went up and down it)
-  bare = smoothstep(0.34, 0.80, m.b + (c - 0.5) * 0.45 + (b - 0.5) * 0.25); return mix(k, vec3(1.35, 1.05, 0.72), 0.5 * smoothstep(0.08, 0.45, m.b)); }`;
+  bare = smoothstep(0.34, 0.80, m.b + (c - 0.5) * 0.45 + (b - 0.5) * 0.25); return mix(k, vec3(1.15, 1.02, 0.86), 0.4 * smoothstep(0.08, 0.45, m.b)) * vec3(0.52, 0.80, 0.56); }`;
 const U = () => ({ uGnd: { value: null }, uLawn: { value: null }, uBox: { value: new THREE.Vector4() }, uEye: { value: new THREE.Vector4() }, uT: { value: 0 } });
 
 // the lawn itself
@@ -50,7 +50,7 @@ function lawnMaterial(u) {
       float e = smoothstep(0.35, 0.65, bare + (0.75 - h) * 0.7 * bare); c = mix(c, so.rgb * vec3(1.35, 1.22, 1.05), e * 0.66); gdH = mix(h * 0.016, so.a * 0.022, e); gdAO = m.a; diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1) * faceDirection, k = 1.0 - smoothstep(5.0, 16.0, vViewPosition.z); vec2 dh = vec2(dFdx(gdH), dFdy(gdH)) * k; if (abs(det) > 0.0) normal = normalize(abs(det) * normal - sign(det) * (dh.x * r1 + dh.y * r2)); }')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= mix(1.0, gdAO, 0.6);'); };
-  m.customProgramCacheKey = () => 'gd-lawn-1'; return m;
+  m.customProgramCacheKey = () => 'gd-lawn-2'; return m;
 }
 // ...and the blades on it: one patch of them that goes along with you (each one always grows at the same spot), none on a path or under a bench, short where it's trodden
 const PATCH = 11, TUFTS = 8200, BLADES = 9;
@@ -66,9 +66,9 @@ function bladeMesh(u) {
         float gE = max(abs(gW.x - gO.x), abs(gW.y - gO.y)), gS = smoothstep(0.25, 0.5, gM.g) * (1.0 - 0.75 * gBare) * (1.0 - smoothstep(5.6, 8.6, gD)) * (1.0 - smoothstep(4.6, 5.3, gE)); gS *= (0.72 + 0.56 * gN(gW * 2.3)) * (1.0 + 1.5 * smoothstep(0.62, 1.0, gM.g));
         float gF = aB.w + gA; vec2 gV = vec2(cos(gF), sin(gF)), gL = vec2(-gV.y, gV.x); vec3 objectNormal = normalize(vec3(gL.x * 0.45, 1.0, gL.y * 0.45));`)
       .replace('#include <begin_vertex>', `float gHt = aB.y * 0.064 * gS; vec2 gQ = gW + gV * aB.x * (1.0 + gD * 0.42) + gL * (aB.z * gHt * position.y) + vec2(sin(uT * 1.7 + gW.x * 1.9 + gW.y), cos(uT * 1.3 + gW.y * 2.3)) * 0.0045 * position.y; vec3 transformed = vec3(gQ.x, (gM.r - 0.5) * 0.25 + 0.002 + gHt * position.y, gQ.y); if (gS < 0.06) transformed = vec3(0.0, -50.0, 0.0);
-        vGt = position.y; vec3 gC = mix(textureLod(uGnd, vec3(gW * 0.62, 0.0), 3.0).rgb, textureLod(uGnd, vec3(vec2(-gW.y, gW.x) * 0.29 + 0.37, 0.0), 3.0).rgb, 0.45); gC = mix(gC, vec3(dot(gC, vec3(0.35, 0.5, 0.15))), 0.14); vGc = gC * gK * (1.75 + 0.6 * aO.w) * mix(0.55, 1.35, position.y); vGc = mix(vGc, vGc * vec3(1.18, 1.12, 0.72), step(0.86, fract(aO.w * 7.3 + aB.w))); vGc *= mix(1.0, gM.a, 0.4);`);
+        vGt = position.y; vec3 gC = mix(textureLod(uGnd, vec3(gW * 0.62, 0.0), 3.0).rgb, textureLod(uGnd, vec3(vec2(-gW.y, gW.x) * 0.29 + 0.37, 0.0), 3.0).rgb, 0.45); gC = mix(gC, vec3(dot(gC, vec3(0.35, 0.5, 0.15))), 0.14); vGc = gC * gK * (1.75 + 0.6 * aO.w) * mix(0.55, 1.35, position.y); vGc = mix(vGc, vGc * vec3(1.10, 1.08, 0.86), step(0.86, fract(aO.w * 7.3 + aB.w))); vGc *= mix(1.0, gM.a, 0.4);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGc; varying float vGt; float gdDeep = 1.0, gdThin = 1.0;').replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>\n' + THIN(0.35, 1.1)).replace('#include <map_fragment>', 'diffuseColor.rgb = vGc; gdThin = vGt;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
-  m.customProgramCacheKey = () => 'gd-blades-1';
+  m.customProgramCacheKey = () => 'gd-blades-2';
   const q = new THREE.Mesh(g, m); q.name = 'garden blades'; q.frustumCulled = false; q.raycast = () => {}; q.userData.foliage = true; q.userData.noCast = true; q.castShadow = false; q.receiveShadow = true; const f = new THREE.Vector3();
   q.onBeforeRender = (R, sc, cam) => { const e = cam.matrixWorld.elements; f.set(-e[8], 0, -e[10]); if (abs(e[9]) > 0.95) f.set(-e[4], 0, -e[6]); f.normalize(); u.uEye.value.set(e[12], e[14], f.x, f.z); m.uniformsNeedUpdate = true; }; return q;
 }
@@ -156,11 +156,11 @@ function outside(u, room) {
         float wear = smoothstep(0.35, 0.85, gN(vec2(gAlong * 0.9, w.y * 1.4)) * 0.7 + x.a * 0.3) * 0.30; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.185, 0.16), wear) * mix(vec3(1.0), q, 0.85); rsH += x.a * 0.0016; rsGl *= 0.6;
       } else if (out1 > 0.5 && rsK > 6.5) { vec3 c0 = diffuseColor.rgb; float red = smoothstep(1.7, 2.4, c0.r / max(c0.b, 0.001));
         if (red > 0.5 && !flatTop && gAn.y < 0.2) { vec4 x = texture(uGnd, vec3(gDn / 1.03, 4.0)); diffuseColor.rgb = mix(c0, vec3(0.20, 0.085, 0.055), 0.35) * x.rgb / vec3(0.155, 0.072, 0.052); rsH += x.a * 0.004; }      // (brick: the neighbours')
-        else if (w.y > 4.0 && gAn.y > 0.2) { vec4 x = texture(uGnd, vec3(w.x * 0.62, length(w.yz - vec2(4.0, 0.0)) * 0.62, 5.0)); float l = dot(x.rgb, vec3(0.3, 0.5, 0.2)); diffuseColor.rgb = c0 * mix(vec3(l / 0.085), x.rgb / vec3(0.12, 0.085, 0.075), 0.35); rsH += x.a * 0.006; }      // (their roofs)
+        else if (w.y > 4.0 && gAn.y > 0.2) { vec4 x = texture(uGnd, vec3(w.x * 0.62, length(w.yz - vec2(4.0, 0.0)) * 0.62, 5.0)); float l = dot(x.rgb, vec3(0.3, 0.5, 0.2)); diffuseColor.rgb = c0 * mix(vec3(l / 0.085), x.rgb / vec3(0.12, 0.085, 0.075), 0.35); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))), 0.45) * 0.55; rsH += x.a * 0.006; }      // (their roofs)
         else if (w.y < 3.0) { vec2 f = (flatTop ? w.xz : gDn) * 1.5; vec4 x = texture(uGnd, vec3(0.02 + 0.29 * abs(fract(f.x / 0.58) * 2.0 - 1.0), 0.015 + 0.135 * abs(fract(f.y / 0.27) * 2.0 - 1.0), 7.0)), y = texture(uGnd, vec3((flatTop ? w.xz : gDn) * 0.45, 1.0)); diffuseColor.rgb = c0 * mix(1.0, dot(x.rgb, vec3(0.33)) / 0.22, 0.30) * mix(vec3(1.0), y.rgb / vec3(0.075, 0.055, 0.04), 0.28 * smoothstep(0.4, 0.75, gN(w.xz * 0.8 + w.y))); }      // (concrete, stone: grime in patches)
       } if (out1 > 0.5) diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.040, 0.041, 0.045)); }      // (nothing outdoors is blacker than black paint)
       #include <normal_fragment_maps>`); };
-  m.customProgramCacheKey = () => surfMat.customProgramCacheKey() + '|gd-1'; return m;
+  m.customProgramCacheKey = () => surfMat.customProgramCacheKey() + '|gd-2'; return m;
 }
 // a wall with its own picture (the cabin's logs, the house's brick): that picture's place taken by a real one, its colour kept
 function skin(mat, u, layer, size, tint, mean, bump) {

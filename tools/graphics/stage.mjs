@@ -11,7 +11,7 @@ const { launch, newPage, startGame } = await import(ROOT + '/tests/lib/game.mjs'
 const [port = 7711, place = 'garden', mode = 'roam'] = process.argv.slice(2), GLC = fs.readFileSync(ROOT + '/tests/lib/glcount.js', 'utf8');
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 // [x, y, z, looking at x, y, z]
-export const SPOTS = { garden: { backdoor: [0.6, 1.62, 0.3, -1.2, 0.75, -8], lawn: [1.2, 1.62, -9.4, -1.8, 1.0, 2], cabin: [3.6, 1.62, -7.6, -1.6, 1.3, -16], kitchen: [-0.2, 1.62, 6.6, 1.9, 1.0, 2] } };
+export const SPOTS = { garden: { backdoor: [0.6, 1.62, 0.3, -1.2, 0.75, -8], lawn: [1.2, 1.62, -9.4, -1.8, 1.6, 2], livingroom: [0.7, 1.62, 11.5, -5, 0.9, 8], cabin: [2.6, 1.62, -15, 4.6, 0.8, -18.5] } };
 const SKY = { sunny: ['clear', 0.42], golden: ['clear', 0.715], sunset: ['cloudy', 0.757], night: ['clear', 0.9], overcast: ['overcast', 0.5], rain: ['rain', 0.56], wetnight: ['rain', 0.88], storm: ['storm', 0.6], fog: ['fog', 0.3] };
 const b = await launch(); let p = null;
 async function load(extra = '', o = {}) { if (p) await p.context().close(); p = await newPage(b, { width: 390, height: 844, mobile: true, dsf: 1 }); await p.addInitScript((ua) => { Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ua }); }, UA); await p.addInitScript({ content: GLC });
