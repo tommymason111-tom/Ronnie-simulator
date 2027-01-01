@@ -8,6 +8,8 @@ Models for a comedy game, seen from outside. The maker (CANVEY ARMS CO.) and eve
 |---|---|---|---|---|
 | ASSAULT RIFLE (`monstor`) | `monstor_new.webp` (before and now), `monstor_moves.webp` (every moving part), `monstor.mp4`, `monstor_draft1.webp` on (each round) | 42,640 / 6,756 / 851 | 2 | 673 KB |
 | 9MM PISTOL (`ketchup`), first draft | `ketchup_new.webp`, `ketchup_moves.webp`, `ketchup_draft1.webp` | 16,711 / 3,745 / 766 | 2 | 308 KB |
+| GRENADE LAUNCHER (`scotch`) | `scotch_new.webp`, `scotch_moves.webp`, `scotch.mp4`, `scotch_draft1.webp` to `_draft3` | 44,447 / 6,757 / 851 | 2 | 584 KB |
+| ROCKET LAUNCHER (`rpg`) | `rpg_new.webp`, `rpg_moves.webp`, `rpg.mp4`, `rpg_draft1.webp` to `_draft3` | 40,000 / 6,771 / 855 | 2 | 473 KB |
 
 Pictures in a phone's memory while they're in your hands: the rifle 12.8 MB, the pistol 5.4 MB, gone again when they're put away for good.
 

@@ -16,10 +16,10 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' }));      // (a phone: its pictures are squeezed)
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await startGame(p, { place: 'pub', mode: 'snd' });
-    const r = await p.evaluate(async () => {
-      const K = await import('/js/sndkit.js'), A = await import('/js/weapons/asset.js'), T = RS.THREE, out = { guns: {}, info: [] }, BK = await import('/js/weapons/baked.js'), AN0 = await import('/js/weapons/anim.js');
-      for (const id of Object.keys(BK.BAKED)) await Promise.all([BK.packReady(id, 0), BK.packReady(id, 1)]);
-      for (const id of Object.keys(A.WPN)) { const o = out.guns[id] = { tris: [0, 1, 2].map(q => A.wpnGeos(id, q).tris) };
+    const r = await p.evaluate(async (only) => {      // (GUNS=scotch,rpg: just those, in a minute or two rather than eight)
+      const mine = (l) => l.filter(q => !only.length || only.includes(q)), K = await import('/js/sndkit.js'), A = await import('/js/weapons/asset.js'), T = RS.THREE, out = { guns: {}, info: [] }, BK = await import('/js/weapons/baked.js'), AN0 = await import('/js/weapons/anim.js');
+      for (const id of mine(Object.keys(BK.BAKED))) await Promise.all([BK.packReady(id, 0), BK.packReady(id, 1)]);
+      for (const id of mine(Object.keys(A.WPN))) { const o = out.guns[id] = { tris: [0, 1, 2].map(q => A.wpnGeos(id, q).tris) };
         const g = K.newGun(id), U = g.userData, N = U.nodes; o.nodes = Object.keys(N).filter(k => N[k]); o.byName = o.nodes.every(k => g.getObjectByName(k) === N[k]);
         o.parts = ['body', 'mag', 'act'].filter(k => U.parts[k] && U.parts[k].name === 'part_' + k); o.rest = !!(U.rest && (U.rest.mag || !U.parts.mag)); o.shell = !!U.model.shell;
         // (the spot other players' right hands reach for, sndguns.js othersGuns: on the grip's own axis, within its length)
@@ -64,12 +64,13 @@ export default async function () {
       RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0;
       for (let i = 0; i < 200 && s.phase !== 'live'; i++) { RS.sim(1 / 30); if (s.phase === 'buy') { s.closePicker && s.closePicker(); s.H.ends = s.clock; } }
       for (let i = 0; i < 10; i++) RS.sim(1 / 30); RS.draw(); out.built = [];
-      for (const id of Object.keys(A.WPN)) { const p0 = RS.renderer.info.programs.length; s.loadGun(id); s.my.drawEnd = 0; for (let i = 0; i < 6; i++) RS.sim(1 / 30); RS.draw(); out.built.push([id, s.my.gun, RS.renderer.info.programs.length - p0]); }
+      for (const id of mine(Object.keys(A.WPN))) { const p0 = RS.renderer.info.programs.length; s.loadGun(id); s.my.drawEnd = 0; for (let i = 0; i < 6; i++) RS.sim(1 / 30); RS.draw(); out.built.push([id, s.my.gun, RS.renderer.info.programs.length - p0]); }
       // (a rebuilt one's pictures on a phone: squeezed, the big ones only while it's yours)
-      out.chip = {}; for (const id of Object.keys(BK.BAKED)) { s.loadGun(id); for (let i = 0; i < 60 && !(BK.pack(id, 0) && BK.pack(id, 0).skin.tex.every(t => t.userData.small !== undefined)); i++) { RS.sim(1 / 30); await new Promise(f => setTimeout(f, 100)); } RS.sim(1 / 30); RS.draw();
+      out.chip = {}; for (const id of mine(Object.keys(BK.BAKED))) { s.loadGun(id); for (let i = 0; i < 300 && !(BK.pack(id, 0) && BK.pack(id, 0).skin.tex.every(t => t.userData.small !== undefined)); i++) { RS.sim(1 / 30); await new Promise(f => setTimeout(f, 100)); } RS.sim(1 / 30); RS.draw();
         const c = out.chip[id] = { mb: 0, pics: [], big: !!(s.vGun && s.vGun.userData.lod === 0 && BK.pack(id, 0)) }; for (const t of [0, 1]) { const k = BK.pack(id, t); for (const x of k ? k.skin.tex : []) { const im = x.image, b = im.width * im.height * 4 / 3 * (x.userData.small !== undefined ? 1 : 4) / 1048576; c.mb += b; c.pics.push(`${im.width} ${x.userData.small !== undefined ? 'squeezed' : 'plain'}`); } }
-        const o = Object.keys(A.WPN).filter(q => !BK.BAKED[q]); s.loadGun(o[0]); BK.BIG.hold.clear(); const k = BK.pack(id, 0); if (k) k.seen = -1e9; BK.tidyBig(0, 0); for (let i = 0; i < 4; i++) RS.sim(1 / 30); RS.draw(); c.after = BK.pack(id, 0) ? 'no' : 'yes'; }
-      return out; });
+        const o = Object.keys(A.WPN).filter(q => q !== id); s.loadGun(o.find(q => !BK.BAKED[q]) || o[0]);      // (every gun's rebuilt now: any other one)
+        BK.BIG.hold.clear(); const k = BK.pack(id, 0); if (k) k.seen = -1e9; BK.tidyBig(0, 0); for (let i = 0; i < 4; i++) RS.sim(1 / 30); RS.draw(); c.after = BK.pack(id, 0) ? 'no' : 'yes'; }
+      return out; }, (process.env.GUNS || '').split(',').filter(Boolean));
     let allKb = 0;
     for (const [id, o] of Object.entries(r.guns)) {
       console.log(`  ${id}: triangles ${o.tris.join(' / ')}, nodes ${o.nodes.join(' ')}, the hands' grip spot ${(o.grip * 1000).toFixed(0)}mm off the grip's axis, LOD ${o.lod.join('>')}`);
