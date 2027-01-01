@@ -188,5 +188,5 @@ export function yard({ w, mesh }) {
   return spots;
 }
 // ---------------------------------------------------------------- every car: [x, z, which way, colour, 0 a hatchback 1 an estate 2 a van]
-const PAINT = [0x1c1f26, 0x1c1f26, 0x2a3038, 0xd9dcde, 0xe8eaea, 0xe8eaea, 0x8d9399, 0xa9afb4, 0x6d737a, 0x223a6a, 0x2a4f8c, 0x1f2c44, 0x3a4a3e, 0x6c5c4c];
-export function cars() { reseed(47); return CARS.map((c, i) => [+(c.x + R(-0.12, 0.12)).toFixed(2), +(c.z + R(-0.2, 0.2)).toFixed(2), +(c.ry + R(-0.03, 0.03) + (rnd() < 0.45 ? PI : 0)).toFixed(3), c.red ? 0xa81e22 : i % 37 === 11 ? 0x39a6cf : PAINT[floor(rnd() * PAINT.length)], i % 41 === 7 ? 2 : rnd() < 0.42 ? 1 : 0]); }
+const PAINT = [0x16181c, 0x1c1f26, 0x2a3038, 0xd9dcde, 0xe8eaea, 0xe8eaea, 0x8d9399, 0xa9afb4, 0x6d737a, 0x4b5157, 0x223a6a, 0x2a4f8c, 0x1f2c44, 0x5d6468], KIND = [['family', 'small', 'family', 'small', 'family'], ['estate', 'rough', 'carrier', 'rough'], ['van']];      // (and which shape each is, from close to: motor.mjs)
+export function cars() { reseed(47); const n = [0, 0, 0]; return CARS.map((c, i) => [+(c.x + R(-0.12, 0.12)).toFixed(2), +(c.z + R(-0.2, 0.2)).toFixed(2), +(c.ry + R(-0.03, 0.03) + (rnd() < 0.45 ? PI : 0)).toFixed(3), c.red ? 0xa81e22 : i % 37 === 11 ? 0x39a6cf : PAINT[floor(rnd() * PAINT.length)], i % 41 === 7 || i === 185 ? 2 : rnd() < 0.42 ? 1 : 0]).map(c => [...c, KIND[c[4]][n[c[4]]++ % KIND[c[4]].length]]).map(c => (c[5] === 'van' ? Object.assign(c, { 3: n[2]++ % 3 ? 0xe8eaea : 0xa9afb4 }) : c)); }

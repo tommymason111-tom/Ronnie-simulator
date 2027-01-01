@@ -1,7 +1,7 @@
 // HOW THE PEOPLE AT THE GROUND MOVE (js/levels/acts.js): every movement, 30 pictures a second, by the numbers: no joint past where a real one goes, no hand or arm through a chest or a head, no joint
 // thrown round quicker than somebody moves, no foot sliding, nobody bobbing, every one of them ending as it began, and most of it spent still. Looking at them is tools/acts/look.mjs's job.
 import { checker } from './lib/game.mjs';
-import { ACTS, BODY, BONES, PARENT, pose, solve, top, mirror, bake, gaze, follow } from '../js/levels/acts.js';
+import { ACTS, BODY, BONES, PARENT, pose, solve, top, mirror, bake, gaze, follow, FOR, TOP } from '../js/levels/acts.js';
 const len = (a) => Math.hypot(...a), sub = (a, b) => a.map((v, i) => v - b[i]), into = (M, d) => M.map(m => m[0] * d[0] + m[1] * d[1] + m[2] * d[2]), DEG = 180 / Math.PI, copy = (O) => JSON.parse(JSON.stringify({ at: O.at, q: O.q }));
 const rel = (O, b) => { const q = O.q[b], p = PARENT[b] && O.q[PARENT[b]]; if (!p) return q; const [x, y, z, w] = [-p[0], -p[1], -p[2], p[3]]; return [w * q[0] + x * q[3] + y * q[2] - z * q[1], w * q[1] - x * q[2] + y * q[3] + z * q[0], w * q[2] + x * q[1] - y * q[0] + z * q[3], w * q[3] - x * q[0] - y * q[1] - z * q[2]]; }, apart = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) * DEG;
 export function check(name, at, n, loop, quick = 1, step = 0) { const bad = {}, say = (k, v, t, hi) => { if (!bad[k] || v > bad[k][0]) bad[k] = [+v.toFixed(3), +t.toFixed(2), hi]; }, F = []; let still = 0;
@@ -24,5 +24,7 @@ export default async function () { const C = checker('acts'), all = process.env.
   // following the ball: across and back in four seconds. The eyes are there before the head, the head before the shoulders, and a tap between two players doesn't turn anybody's head
   { const G = {}, when = {}; for (let i = 0; i < 90; i++) { gaze(G, i < 15 ? 0 : 70, 6, 1 / 30); if (G.eyes[0] > 20) when.eyes ??= i; if (G.head[0] > 20) when.head ??= i; if (G.back > 8) when.back ??= i; } C.ok(when.eyes < when.head && when.head < when.back, `the eyes at ${when.eyes}, the head at ${when.head}, the shoulders at ${when.back}`); C.ok(Math.abs(G.eyes[0] + G.head[0] + G.back - 70) < 6, `looking ${(G.eyes[0] + G.head[0] + G.back).toFixed(0)} degrees round, the ball's at 70`); const g = {}; let most = 0; for (let i = 0; i < 120; i++) { gaze(g, 6 * Math.sin(i / 9), 5, 1 / 30); most = Math.max(most, Math.abs(g.head[0])); } C.ok(most < 1, `a tap turned their head ${most.toFixed(1)} degrees`);
     const H = {}; say('following the ball', check('ball', (t, O) => { const P = pose(ACTS['stand fold'], t, {}); gaze(H, 75 * Math.sin(t * 1.4) + (t > 3 ? 20 : 0), 6, 1 / 30); follow(P, H); solve(P, BODY, O); return P; }, 240, null)); }
+  // whatever the people list can ask for is either here or said not to be
+  { const { MOVES, ARMS } = await import('../js/levels/cast.js'); for (const [L, T] of [[MOVES, FOR], [ARMS, TOP]]) for (const k in L) C.ok(T[k] === null || (T[k] && T[k].every(a => ACTS[a])), `nothing said about ${k}`); }
   { const B = bake('sip', BODY, 30); C.ok(B.q.length === B.n * BONES.length * 4 && B.q.every(Number.isFinite) && B.root.every(Number.isFinite), 'baked with a hole in it'); }
   console.log(`  ${n} movements, and ${m} of them on top of a way of standing`); return C.fails; }

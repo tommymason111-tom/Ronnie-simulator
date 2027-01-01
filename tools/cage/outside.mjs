@@ -1,7 +1,7 @@
 // WHAT'S ONLY SEEN FROM CLOSE TO, outside the Astro: the front of the cafe, the kerb of the car park, grass at the edges of the paths. For KICK ABOUT's opening, which
 // comes in low over the car park, past the cafe and the huts. Not in the match at all: a file of its own, assets/cage/outside.bin (build.mjs writes it, js/levels/outside.js puts it up).
 import { rnd, reseed } from './shapes.mjs'; import { curve } from './heap.mjs';
-import { P, CARS, V, far, lerp } from './plan.mjs'; import { onWall, pane, sides } from './place.mjs'; import { SORT } from './car.mjs';
+import { P, CARS, V, far, lerp } from './plan.mjs'; import { onWall, pane, sides } from './place.mjs'; import { KINDS } from './motor.mjs';
 import { wayin, front, LEFT, RIGHT } from './wayin.mjs';
 const { sin, cos, PI, abs, min, max, hypot, floor, round, atan2 } = Math, R = (a, b) => a + (b - a) * rnd(), r2 = (v) => +v.toFixed(2);
 // where the camera goes (js/fives/flight.js on the opening's branch), near enough
@@ -51,5 +51,7 @@ export function outside({ w, g, bulb, land }) {
   return { tufts, spill: fr.spill, spots: { way: WAY, entrance: way.spots, centre: fr.spots, hatch: { front: F.at(mid, 0, 0.75).map(r2), yaw: r2(F.ry + PI), inside: F.at(mid, 0, -0.55).map(r2), counter: F.at(mid, 1.03, 0.3).map(r2) }, door: F.at(L * 0.72 + 0.5, 0, 1.2).map(r2), walks: Object.fromEntries(['path1', 'path2', 'path3', 'path4', 'track'].map(k => [k, P[k].map(p => p.map(r2))])) } };
 }
 // the driver's door of each car, where you'd stand to open it, and its boot: [x, z, which way the car faces, boot x, boot z]
-export const doors = (cars) => cars.map(([x, z, ry, , k]) => { const s = sin(ry), o = cos(ry), at = (u, v) => [r2(x + u * o + v * s), r2(z - u * s + v * o)]; return [...at(-SORT[k].W / 2 - 0.45, 0.1), r2(ry), ...at(0, -SORT[k].L / 2 - 0.5)]; });
+// which cars the camera goes close by, in the order it comes to them; and the ones a little further off. (The rest are the ground's own)
+export const closeBy = (cars) => { const L = cars.map((c, i) => { let d = 1e9, t = 0, s = 0; for (let k = 0; k + 1 < WAY.length; k++) { const [a, b] = [WAY[k], WAY[k + 1]], l = far(a, b), u = max(0, min(1, ((c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[1]) * (b[1] - a[1])) / l / l)), e = far(c, lerp(a, b, u)); if (e < d) { d = e; t = s + u * l; } s += l; } const e = P.hallwhite; return { i, d: d * (offLine([e[3], e[0]], c) < 9 || offLine([e[2], e[3]], c) < 9 ? 0.5 : 1), t }; }).sort((a, b) => a.d - b.d); return { near: L.slice(0, 38).sort((a, b) => a.t - b.t), mid: L.slice(38, 74).sort((a, b) => a.t - b.t) }; };
+export const doors = (cars) => cars.map(([x, z, ry, , , k]) => { const s = sin(ry), o = cos(ry), at = (u, v) => [r2(x + u * o + v * s), r2(z - u * s + v * o)]; return [...at(-KINDS[k].W / 2 - 0.45, 0.1), r2(ry), ...at(0, -KINDS[k].L / 2 - 0.5)]; });
 void abs; void round;
