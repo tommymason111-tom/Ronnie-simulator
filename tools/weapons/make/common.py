@@ -29,6 +29,9 @@ def base(c, S, table):
             col = C * v * np.array([1.0, 1.0, 0.985], np.float32); r = 0.60 + (md - 0.5) * 0.18 + (b - 0.5) * 0.1; met = 0.15; h = 0; lo, hi = 0.45, 0.88
         elif kind == 'moulded':
             col = C * v; r = 0.58 + (b - 0.5) * 0.24 + (md - 0.5) * 0.14; met = 0.0; h = 0; lo = hi = None
+        elif kind == 'wood':      # (oiled walnut: long figure down the grain, dark pores, a soft sheen that's gone dull in patches)
+            q = p[k] * np.array([1.0, 1.0, 1.0], np.float32); bend = c.fbm((16, 16, 5), 3, 71)[k]; fig = c.fbm((170, 120, 7), 4, 72)[k]; ring = 0.5 + 0.5 * np.sin((q[:, 1] * 210 + q[:, 0] * 90 + bend * 15 + fig * 4)); pore = c.ss(0.58, 0.80, c.noise((1900, 1900, 85), 73)[k]) * (0.45 + 0.55 * c.ss(0.3, 0.7, c.fbm((60, 60, 9), 2, 74)[k])); t = np.clip(0.55 * fig + 0.32 * ring + 0.13 * md, 0, 1)[:, None]
+            col = C * (0.50 + 1.15 * t) * np.array([1.0, 0.97, 0.92], np.float32) * (1 - 0.50 * pore)[:, None] * v; r = 0.44 + (b - 0.5) * 0.24 + (md - 0.5) * 0.16 + pore * 0.14; met = 0.0; h = -pore * 0.016 * mm; lo = hi = None
         elif kind == 'rubber':
             col = C * v; r = 0.86 + (md - 0.5) * 0.1; met = 0.0; h = 0; lo = hi = None
         elif kind in ('steel', 'brass', 'copper'):
@@ -39,6 +42,8 @@ def base(c, S, table):
         S.col[k] = col; S.rough[k] = r; S.metal[k] = met; S.hgt[k] += h
         if lo is not None:      # a bright edge, patchy, and a soft paler rub either side of it
             rag = c.fbm((700, 700, 420), 3, 21)[k] - 0.5; patch = c.ss(0.30, 0.72, c.fbm(75, 2, 22)[k]); t = ed + rag * 0.34; wr = c.ss(hi, hi + 0.16, t + (patch - 0.6) * 0.34) * (0.12 + 0.88 * patch); halo = c.ss(lo, hi, t) * (0.30 + 0.70 * patch); wear_(c, S, k, wr, halo, kind)
+        elif kind == 'wood':      # (edges knocked pale and rounded, grime round where it's held)
+            rag = c.fbm(420, 3, 23)[k] - 0.5; h2 = c.ss(0.50, 0.92, ed + rag * 0.5); S.col[k] = c.mix(S.col[k], np.array([0.27, 0.165, 0.085], np.float32), h2 * 0.5); S.rough[k] += h2 * 0.10
         elif kind in ('moulded', 'rubber'):
             rag = c.fbm(600, 3, 23)[k] - 0.5; h2 = c.ss(0.36, 0.8, ed + rag * 0.4); S.col[k] = S.col[k] * (1 + h2 * 0.55)[:, None] + (h2 * 0.008)[:, None]; S.rough[k] -= h2 * 0.10
         elif kind == 'steel': S.rough[k] -= c.ss(0.35, 0.7, ed) * 0.08; S.col[k] *= (1 + c.ss(0.35, 0.7, ed) * 0.15)[:, None]
