@@ -6,6 +6,7 @@
 //   the rest      the game itself (js/main.js, below), then everybody's models (ragdoll.js preloadModels), then the voices (voices.js)
 // A game picked before that has the line to itself at once: main.js is fetched there and then, and nobodyFirst (runGame) lets everything go.
 import { after, isIn } from './breath.js';
+import './skyroll.js';      // (the sky for the next game: the lobby says which as the room's game starts)
 
 // the game's own code, asked for once; if it can't be got (no signal), again in a moment
 let game = null; const nap = (ms) => new Promise(r => setTimeout(r, ms));

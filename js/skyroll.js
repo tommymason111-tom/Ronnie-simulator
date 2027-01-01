@@ -2,6 +2,9 @@
 // Rolled once as a game starts, by whoever's hosting, and the same for everybody in it till it's over. Nothing on any screen picks it or changes it.
 //   rollSky(rand)    -> a name out of SKIES, never either of the last two this page had. ?sky=rain in the address (tests, films) says which instead
 //   SKIES[name]      { type: a kind of weather (js/weather.js WEATHERS), tod: the time of day it stays at (0 midnight, 0.5 midday), odds }
+//   SKY              the one for the game that's coming: coming() rolls it (whoever's hosting), word() is what to tell somebody who turns up part way, hear(name) is what the host said with 'we're starting' (menu.js, 'setup'), take() hands it to the
+//                    game as it starts (js/weather.js begin), null if nobody's said
+//   pitchSky(name)   the same sky as 5-A-SIDE's cage has it: dusk or night, wet or dry
 // A place with its own way of doing light (the football ground, the arenas, the race track) reads the same name and does its own version of it.
 export const SKIES = {
   sunny: { type: 'clear', tod: 0.42, odds: 4 },         // high sun, short crisp shadows
@@ -25,3 +28,7 @@ export function rollSky(rand = Math.random) {
 }
 // what came over the line from a host: one of ours, or the plain one
 export const skyOf = (n) => (typeof n === 'string' && Object.hasOwn(SKIES, n) ? n : 'golden');
+let next = null;
+export const SKY = { word: () => next || SKY.now() || SKY.coming(), coming: () => next || (next = rollSky()), hear: (n) => { next = n === undefined ? null : skyOf(n); }, take: () => { const n = next; next = null; return n; }, now: () => (typeof window !== 'undefined' && window.__weather ? window.__weather.skyName : null) };
+export const pitchSky = (n) => { const s = SKIES[skyOf(n)]; return { dusk: s.tod > 0.24 && s.tod < 0.8, rain: s.type === 'rain' || s.type === 'storm' }; };
+if (typeof window !== 'undefined') window.RSSky = SKY;      // (menu.js isn't a module)
