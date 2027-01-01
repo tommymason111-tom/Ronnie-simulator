@@ -136,7 +136,8 @@ export function guinness(em, t) {
   // ---- down flat (a plank, from the heels), then springing back up (from his back, a hop)
   const k = fall * (1 - kip), flip = -Math.PI / 2 * k + (lieT > 0 && kip < 0.1 ? Math.sin(lieT * 2.6) * 0.03 : 0), hop = Math.sin(Math.PI * kip) * 0.22 * kH;
   const handsOn = t > 0.2 && t < gone;
-  return { hand: { L: handsOn ? 'grip' : A0.hand.L, R: handsOn ? 'grip' : A0.hand.R }, along: handsOn ? null : A0.along, back: handsOn ? null : A0.back, bob: bob * (1 - k) + Math.max(-0.78 * kH, 0.06 * kH * Math.sin(tip) - hy * (1 - Math.cos(tip))) + hop - (r.bob || 0) * ss(lin(down, 0, 0.12)), flip, full: true };
+  const H0 = W.tipped(A0, flip);
+  return { hand: { L: handsOn ? 'grip' : A0.hand.L, R: handsOn ? 'grip' : A0.hand.R }, along: handsOn ? null : H0.along, back: handsOn ? null : H0.back, bob: bob * (1 - k) + Math.max(-0.78 * kH, 0.06 * kH * Math.sin(tip) - hy * (1 - Math.cos(tip))) + hop - (r.bob || 0) * ss(lin(down, 0, 0.12)), flip, full: true };
 }
 
 // ---------------------------------------------------------------- SPLIT THE G
