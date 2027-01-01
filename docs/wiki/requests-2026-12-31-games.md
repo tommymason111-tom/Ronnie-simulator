@@ -31,3 +31,8 @@
 - The standard, with numbers: `tools/studio/emotes/README.md` on `claude/emotes` (body 260 degrees a second or more, never still, weight and feet moving). Before: Ian's and Tommy's own ones 30 to 145.
 - Three helpers: `claude/emotes-a` (Tommy, Ronnie, Chloe, Lewis, Ian), `-b` (Connor, Noah, Dylan, Ethan, Alfie), `-c` (Harry, Oliver, Aidan, Aidan W, Ben, Joe). A film a person goes to the owner as it's done.
 - Not in the game until the owner says so.
+
+## RACE A MATE: "Instead of trolleys I want to use the cars from rocket league" (1 January 2027, about 02:45 UTC)
+- Said after the second draft's film. No trolleys in RACE A MATE: everybody in their own ROCKET LEAGUE car, set up as in DYLAN'S DINGERS. Lidl stays on the course; the food stays; the old live trolley game isn't touched.
+- Given to the racing computer (`claude/raceamate`) as the third draft: first a short film as soon as the cars drive, then the track widened for cars, the words, three laps.
+- Second draft, where it stood (73e4bda5f): 93 draws, 483k triangles, memory settled 655 MB, longest loading pause 374 ms (limit 250, missed).
