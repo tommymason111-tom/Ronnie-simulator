@@ -58,13 +58,14 @@ export class Mates {
     // (whoever's nearest and still coming, or only just gone by: that's who they're watching)
     let b = null, bd = 30; for (const o of cars) { if (!o || o.gone) continue; const x = p.x - o.x, z = p.z - o.z, d = hypot(x, z), to = x * o.vx + z * o.vz > 0; if (d < bd * (to ? 1 : 0.5)) { bd = d; b = o; } }
     let dy = b ? wrap(atan2(b.x - p.x, b.z - p.z) - p.yaw) : 0.35 * (q.n % 3 - 1); q.lk += (max(0, min(1, 0.5 - dy * 0.66)) - q.lk) * (1 - exp(-dt * (b ? 6 : 1.6)));
-    q.e += dt; if (q.e > q.d) { q.n++; if (q.how !== 'look') this.turn(q, 'look', 2.2 + random() * 3.5); else { const mine = b === c, last = c.place === cars.filter(o => o && !o.gone).length; if (b && bd < 15) this.turn(q, mine && (c.place === 1 || random() < 0.35) ? 'hop' : mine && last && random() < 0.5 ? 'sulk' : 'clap', 0); else { q.e = 0; q.d = 0.25; } } }
-    const g = q.w.uni.uGo.value, to = q.how === 'look' ? LL : q.how === 'clap' ? CLAP : q.how === 'hop' ? HOP : SULK, IN = 0.28;
+    q.e += dt; if (q.e > q.d) { q.n++; if (q.how !== 'look') this.turn(q, 'look', 2.2 + random() * 3.5); else { const mine = b === c, last = c.place === cars.filter(o => o && !o.gone).length; if (b && bd < 15) this.turn(q, mine && (c.place === 1 || random() < 0.35) ? 'hop' : mine && last && random() < 0.5 ? 'sulk' : 'clap', 0); else { q.e = 0.28; q.d = 0.53; } } }
+    const g = q.w.uni.uGo.value, to = q.how === 'look' ? (q.side ? LR : LL) : q.how === 'clap' ? CLAP : q.how === 'hop' ? HOP : SULK, IN = 0.28;
     // (into it from whatever they were doing, held, then back out of it: never a cut)
-    if (q.e < IN) { g.w = to; q.w.uni.uTo.value = sm(q.e / IN); return; } q.w.uni.uTo.value = 0; g.x = to; const t = q.e - IN;
-    if (q.how === 'look') { g.y = LR; g.z = q.lk; } else if (q.how === 'clap') { g.y = CLAP + 1; g.z = 0.5 - 0.5 * cos(t * q.k); } else if (q.how === 'hop') { const u = (t * 1.55) % 1; g.y = HOP + 1; g.z = u < 0.5 ? sm(u * 3) : 1 - sm((u - 0.6) * 2.8); } else { g.y = SULK; g.z = 0; } void far;
+    if (q.e < IN) { if (q.how === 'look') q.lk = q.side; g.w = to; q.w.uni.uTo.value = sm(q.e / IN); return; } q.w.uni.uTo.value = 0; g.x = to; const t = q.e - IN;
+    if (q.how === 'look') { g.x = LL; g.y = LR; g.z = q.lk; } else if (q.how === 'clap') { g.y = CLAP + 1; g.z = 0.5 - 0.5 * cos(t * q.k); } else if (q.how === 'hop') { const u = (t * 1.55) % 1; g.y = HOP + 1; g.z = u < 0.5 ? sm(u * 3) : 1 - sm((u - 0.6) * 2.8); } else { g.y = SULK; g.z = 0; } void far;
   }
-  turn(q, how, d) { q.how = how; q.e = 0; if (how === 'clap') { this.heard = SPOTS[q.at]; q.k = 13 + random() * 3; d = 0.28 + 2 * PI / q.k * (4 + Math.floor(random() * 5)); } else if (how === 'hop') d = 0.28 + (2 + Math.floor(random() * 2)) / 1.55; else if (how === 'sulk') d = 2.4; q.d = d; }
+  turn(q, how, d) { q.how = how; q.e = 0; q.side = q.lk > 0.5 ? 1 : 0;      /* (there's one way to be looking at the end of it, so they come back to that side and turn from there) */
+    if (how === 'clap') { this.heard = SPOTS[q.at]; q.k = 13 + random() * 3; d = 0.28 + 2 * PI / q.k * (4 + Math.floor(random() * 5)); } else if (how === 'hop') d = 0.28 + (2 + Math.floor(random() * 2)) / 1.55; else if (how === 'sulk') d = 2.4; q.d = d; }
   dispose() { this.off = true; this.my = -1; for (const w of GOT.values()) w.drop(); GOT.clear(); this.shade.geometry.dispose(); this.shade.material.dispose(); this.obj.removeFromParent(); }
 }
 void MAIN;
