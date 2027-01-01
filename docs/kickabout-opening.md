@@ -28,3 +28,23 @@ Exactly `docs/kickabout.md`'s, during the opening too. It starts the moment the 
 
 ## What the owner gets
 A film of the whole opening on an upright phone (30 frames a second, under 4 MB, in `docs/kickabout-opening/`), then the same on a wide screen. Second draft, not the first. Nothing goes live until they say so.
+
+## How it stands (1 January 2027, the first whole draft)
+`docs/kickabout-opening/opening-upright.mp4`: 15 seconds, upright. Not live. Suggested update note: "KICK ABOUT starts like the telly: in over the ground, round everybody warming up, and down to kick-off."
+- **Shots:** down the lane to the gate, over the stand and in (7.1 s, no cut); a pass, two stretching, a save, keepy-ups, two jogging (6.5 s); down into the match camera (1.5 s). If you're shooting or finishing a pie, one of the five is you doing that.
+- **Counted (simulated, upright):** at most 47 draws and 343k triangles (limits 90 and 500k). Peak while loading 516 MB with it and 551 without, one run each, so it adds nothing that shows over the noise; both are over the 500 limit. Settled 247 against 245. To fetch: about 490 KB for outside, 110 KB for the stretches.
+- **In a room:** tested with one skipping early, one leaving, a newcomer, and the host leaving (the match carried on with the other phone as host). A phone asleep is only reasoned through: 15 s, then the others start.
+- **Not measured:** the longest stop on a real phone, the match step's cost, how it sounds to an ear, the wide screen as a film (stills only).
+
+### What a harsh critic says, worst first
+1. ~~The ref walks in front of the keepy-ups.~~ Fixed. 2. ~~A black tree fills the picture over the gate.~~ Fixed (two of the trees in `tools/cage/ground.mjs` moved).
+3. The stretching pair hold still and are the smallest in the picture; the bent-over one's face can't be seen.
+4. The passer's mate is never in shot, so it's one man and a ball; his face is the darkest.
+5. The pitch behind is as sharp as they are: no soft background. Costs a second pass over the picture; needs deciding.
+6. The back of the main stand is nearly black as we go over it.
+7. Nobody loses the ball and pretends they meant to, holds a foot behind, waves, or does up a lace yet.
+8. The keeper's cut holds on him lying down for the last half second.
+
+### For the others
+- LOOK: `tools/cage/ground.mjs` has two trees moved off the gate's corner, and `cage.bin` built again; `crowd.js`: the ref waits by half-way in the phase 'warm'. MOVES: `addTakes`, `gaze`, and the arms left alone while `g.own`; your `body.g.take` came after and could take over from it.
+- Failing before this and without it: `fivesview` (chloe's hand 3.2 cm under in a tackle, the same on the moves branch), and `fivesmoves`' saves now and then (whatever the match is doing at the 14th second).
