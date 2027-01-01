@@ -70,6 +70,7 @@ import { sweep, packLevel, releaseLevelGeometry, releaseTextures, noteLevelTextu
 import { noteMade, putBack } from './madeplace.js';
 import { restSqueezer, squeezeFolk, squeezePics } from './astc.js';
 import { BIG, smallPacks, holdBig } from './weapons/baked.js';
+import { weaponSky } from './weapons/mat.js';
 import { openKept, restKept } from './keptsheets.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
@@ -3226,7 +3227,7 @@ await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) |
 performance.mark('place: signs'); const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) levelMeshes.push(o); });      // (the level itself: see memory.js. Not a model that's landed while it was being made: the table tennis player's hand)
 go(scene); await packLevel(levelMeshes); await cutBlocks(levelMeshes); letOff(); releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes); uploadShaderPics(renderer, levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)
-performance.mark('place: packed'); go(scene); const weather = await setupWeather({ renderer, scene, room, place: BUILD[place] ? place : 'bedroom' });      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
+performance.mark('place: packed'); go(scene); const weather = await setupWeather({ renderer, scene, room, place: BUILD[place] ? place : 'bedroom' }); weather.onSky(weaponSky);      // WEATHER + DAY/NIGHT (weather.js): its map of the level, sky, rain; weather.update(dt) each frame
 room.plan = ['pub', 'shop', 'garden'].includes(place) ? await buildPlan(renderer, scene, room).catch(e => { console.warn('map', e); return null; }) : null;      // (THE MAP: the level from above, made now while it's empty: minimap.js)
 performance.mark('place: map'); go(scene); room.placeId = BUILD[place] ? place : 'bedroom';
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
