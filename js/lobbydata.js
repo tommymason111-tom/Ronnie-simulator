@@ -28,7 +28,7 @@ window.LobbyData = {
     runpub: ['Serve the punters, stop the fights.', 'Pull pints, plate up dinners and keep the peace.'],
     imposter: ['Do your jobs. Trust nobody.', 'Finish your jobs. One of you is up to no good.'],
     boss: ['Bring down a giant mate.', 'One of the squad is enormous. Throw everything at him.'],
-    fives: ['Pick your six. Mind the pies.', 'Six a side in the cage. Pass it, shoot it, eat it.'],
+    fives: ['Pick your six. Mind the pies.', 'Six a side on the Astro. Pass it, shoot it, eat it.'],
     salad: ['Car football. Boost, jump, score.', 'Boost, jump, and stick a giant ball in their goal.'],
     trolley: ['Three laps of Lidl, sat in a trolley.', 'Sat in a trolley: the aisles, the tills, the car park, three times.'],
     prophunt: ['Hide as a keg, a bin, a gnome.', 'Turn into something boring and keep very still.'],
