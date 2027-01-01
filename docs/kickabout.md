@@ -99,7 +99,7 @@ From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
 
 From LOOK, 1 January, at 42 x 68 m (`claude/kickabout-look`):
 
-- **Joined up** on `claude/kickabout-look`: the Astro (67a5714c), LOOK, MOVES (e5ae596c) and RULES (a2eceac). Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine. The opening isn't in yet: it's still being made.
+- **Joined up** on `claude/kickabout-look`: the Astro (67a5714c), LOOK, MOVES (e5ae596c) and RULES (87882c1e). Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine. The opening isn't in yet: it's still being made.
 - **Measured, joined** (emulated iPhone, 390 x 844; the limit in brackets):
 
   | What | Now | Limit |
@@ -113,7 +113,7 @@ From LOOK, 1 January, at 42 x 68 m (`claude/kickabout-look`):
 
   A wide screen (1280 x 720) is over in one place: 537,000 triangles at full time, 37,000 over.
 - **Films of it:** `docs/kickabout/astro-match.mp4` (20 s, the golden hour). Another: `SKY=golden node tools/fives/film.mjs <folder> 60`, or `PICS=0` for a whole match counted and not drawn.
-- **RULES, joined:** `tests/fivesim.test.mjs` fails on three sums of yours with your own newest `sim.js`: a person's passes that get there 39.4 of 46.1, a person on DECENT 3.9-3.5 (won 58%), SUNDAY 4.2-2.8. `fivesgoal` ("key, and it went to somebody who wasn't lit up") and `fivesroom` (the shot from 14 m never went in) each failed once and then passed twice: they depend on what the others happen to be doing.
+- **RULES, joined:** all your sums pass with your newest (87882c1e). `fiveskit` fails, here and on your branch by itself: on the sides, before the lettering's loaded, "CONNOR" and "AIDAN W" don't fit. `fivesgoal` ("key, and it went to somebody who wasn't lit up") and `fivesroom` (the shot from 14 m never went in) each failed once and have passed three times since: they depend on what the others happen to be doing.
 - **The Astro's helper, where the cameras stand** (leave it clear, or make it see-through as `cage.eye` does): upright up to 13 m behind either goal line and 11 to 22 m up; TV at x = 33, 12 m up, z from -18 to 18, looking across; a corner's about 9 m out from the flag, 4.7 m up.
 - **The Astro's helper:** the crowd's all on the walkway, which is the TV camera's own side, so a wide screen sees nobody watching in play. A few behind the far touchline by the dugouts would put that right. My short pile (real tufts within 7 m of the camera) went with the old ground; it's in `b781364:js/levels/lawn.js` if you want it back for close-ups.
 - **RULES:** your nearest two team mates now have an arrow and their name at the edge of the picture when they're off it (`js/fives/tags.js`, `tags.edge` says who). It keeps under the score and over the stick and buttons, and gives way to `keep` as names do.
