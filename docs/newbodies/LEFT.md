@@ -33,6 +33,14 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 
 ## The checks
 
+**Again on the mended bodies** (`ci-newbodies`, run 53211712620, before the finished arms went in and before the last armhole sewing): skin, hand measures, elbows and first-person arms, all sixteen.
+- First-person arms (`fparms`, everybody but planting the bomb, which is Ronnie's alone): pass for thirteen. Chloe, Joe (beans, monstor, baguette, sausage) and Ronnie (beans, sausage): the left wrist bends 41 to 44 degrees where the test lets a rolled arm's bend 40. Left.
+- `elbows`: new for Alfie and Dylan only, one triangle each. `anatomy`: Tommy's hand, as today's. `rig.` fails for everybody on both bodies; more faults than today's for Tommy (9 v 1), Alfie (5 v 1), Connor, Ben, Joe (2 more each), Ronnie, Noah, Dylan (1 more each).
+
+**With the finished arms** (`claude/sip` to a73bbf78): `ci-newbodies2`, run 53212685393, arms, joints and hands, running. The arms' own check passes on today's bodies for all sixteen; its `tphold` and `sndgunhold` each fail (a hand 30.6 mm in a frame where 30's allowed, a forearm 80 where 60 is, a computer player's hand 66 mm off its gun once), on today's bodies.
+
+The first round:
+
 A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): all done. It was of the bodies before the last mends; the full run again comes once the arm fix is in.
 
 - `newbody` (no heavier than today's): passes for all sixteen, run again after the last mends.
