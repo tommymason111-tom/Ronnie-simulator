@@ -128,10 +128,14 @@ const TAR = (O) => `float rlPud = 0.0, rlRip = 0.0, rlFine = 0.0; if (rlOn > 0.5
 // (three.js's own sums as weather.js and sunlight.js have them by then: inside, the sun's taken out of them and put back by hand, as it comes through the windows; outside, our lamps in place of the map of where they are)
 const begin = (yard) => { let t = THREE.ShaderChunk.lights_fragment_begin; const a = 'getDirectionalLightInfo( directionalLight, directLight );', b = 'bool wxqReal = '; if (!t.includes(a) || !t.includes(b)) console.warn('roomlight: sunlight.js has changed');
   t = t.replace(a, a + ' if (rlI) { rlSunL = directLight.color; directLight.color = vec3(0.0); }'); return 'vec3 rlSunL = vec3(0.0);\n' + (yard ? t.replace(b, 'rlY = rlYard(vWxPos); if (rlY) { rlNt = rlNight(); wxqLamp *= 1.0 - rlNt; }\n  ' + b) : t); };
+let NO = 0;
 function light(m, name, kind) {
-  if (!m || m.userData.rl === name) return m; const U = setOf(name), V = VOLS[name], ob = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, ck = m.customProgramCacheKey, key0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? ck.call(m) : (ob ? ob.toString().length + ':' : '');
+  if (!m || m.userData.rl === name) return m;
+  // (one that had the other room's light in an earlier game, or is a copy of one that did: back to how it was first, or it's written in twice and nothing with it on is drawn. Lidl, then the restaurant, 2027-01-01)
+  const had = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && m.onBeforeCompile.__rl; if (had) { if (had.ob) m.onBeforeCompile = had.ob; else delete m.onBeforeCompile; if (had.ck) m.customProgramCacheKey = had.ck; else delete m.customProgramCacheKey; }
+  const U = setOf(name), V = VOLS[name], ob = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, ck = m.customProgramCacheKey, key0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? ck.call(m) : (ob ? ob.toString().length + ':' : '');
   const R = ROOMS[name]; m.userData.rl = name; m.__rl = { ob, ck: ob || key0 ? ck : null, kind };      // (as it was: for trying things out, tools/graphics/live.mjs)
-  m.onBeforeCompile = function (s, r) { if (ob) ob.call(this, s, r);
+  const no = m.userData.rlNo = ++NO; m.onBeforeCompile = function (s, r) { if (ob) ob.call(this, s, r); if ((this && this.userData ? this : m).userData.rlNo !== no) return;      // (an earlier room's, under something else's patch: the newest one does it)
     for (const k in U) if (k !== 'shaft') s.uniforms[k] = U[k]; let f = s.fragmentShader; const Y = R.yard;
     f = f.replace('void main() {', `${common(V, R)}${Y ? outside(VOLS[R.out], Y) : ''}\nvoid main() {`)
       .replace('#include <lights_fragment_begin>', `vec3 rlP = vWxPos, rlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); bool rlI = rlOn > 0.5 && rlIn(rlP); float rlJ = rlH(gl_FragCoord.xy), rlAO = 1.0;${Y ? ' bool rlY = false; float rlNt = 0.0;' : ''}\n${begin(Y)}`)
@@ -154,6 +158,7 @@ function light(m, name, kind) {
       if (see) cut('wxFogK = mix(1.0, wxqOut, wxA.y);', `${kind === 'glass' ? '' : 'if (rlY) '}${see}\n  wxFogK = mix(1.0, wxqOut, wxA.y);`);
       f = f.replace('#include <fog_fragment>', g); }
     s.fragmentShader = f; };
+  m.onBeforeCompile.__rl = { ob, ck: Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? ck : null };
   m.customProgramCacheKey = () => key0 + '|rl' + name + kind + TAG + (kind === 'shiny' ? m.shininess : '') + (m.userData.rlShine ?? ''); m.needsUpdate = true; return m;
 }
 // (the two materials every map shares: this room's own of each)

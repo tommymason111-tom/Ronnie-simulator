@@ -56,7 +56,7 @@ const PLACE = {
 const LOOK = {
   sunny: { sun: [1, 0.93, 0.8, 4.4], el: 47, soft: 1.1, sky: [0.5, 0.7, 1.05, 1.75], gnd: [0.62, 0.55, 0.42, 1.0], rim: 0.5, cover: 0.38, zen: [0.045, 0.22, 0.68], hor: [0.55, 0.76, 0.95], glow: [1, 0.9, 0.7, 0.35], haze: [0.62, 0.76, 0.9], fog: [30, 39.5], cl: [0.98, 0.98, 0.98], cs: [0.62, 0.7, 0.82] },
   golden: { sun: [1, 0.64, 0.3, 5.6], el: 16, soft: 1.5, sky: [0.52, 0.64, 0.98, 1.75], gnd: [0.74, 0.5, 0.33, 1.15], rim: 1.5, cover: 0.42, zen: [0.045, 0.2, 0.56], hor: [0.95, 0.62, 0.36], glow: [1, 0.55, 0.2, 1.1], haze: [0.93, 0.66, 0.44], fog: [26, 39.5], cl: [1, 0.8, 0.6], cs: [0.52, 0.45, 0.55] },
-  sunset: { sun: [1, 0.42, 0.18, 3.6], el: 9, soft: 2, sky: [0.66, 0.56, 0.88, 1.15], gnd: [0.55, 0.36, 0.34, 0.8], rim: 1.5, zen: [0.1, 0.13, 0.36], hor: [0.98, 0.42, 0.22], glow: [1, 0.36, 0.14, 1], haze: [0.72, 0.42, 0.38], fog: [25, 39.5], cl: [1, 0.55, 0.38], cs: [0.3, 0.24, 0.36] },
+  sunset: { sun: [1, 0.46, 0.2, 5.2], el: 11, soft: 2, sky: [0.72, 0.6, 0.9, 1.9], gnd: [0.72, 0.46, 0.38, 1.25], rim: 1.5, zen: [0.1, 0.13, 0.36], hor: [0.98, 0.42, 0.22], glow: [1, 0.36, 0.14, 1], haze: [0.72, 0.42, 0.38], fog: [25, 39.5], cl: [1, 0.55, 0.38], cs: [0.3, 0.24, 0.36], lamp: 0.55 },
   night: { sun: [0.6, 0.76, 1, 1.9], el: 26, soft: 1.6, sky: [0.36, 0.5, 0.92, 1.25], gnd: [0.28, 0.35, 0.56, 0.95], rim: 0.4, zen: [0.007, 0.016, 0.06], hor: [0.04, 0.075, 0.17], glow: [0, 0, 0, 0], haze: [0.03, 0.05, 0.11], fog: [26, 39.5], cl: [0.05, 0.06, 0.1], cs: [0.012, 0.018, 0.04], lamp: 1 },
   overcast: { sun: [1, 0.98, 0.94, 0.25], el: 50, soft: 5, sky: [0.84, 0.94, 1.08, 2.3], gnd: [0.62, 0.6, 0.56, 1.05], rim: 0.2, zen: [0.42, 0.5, 0.6], hor: [0.7, 0.76, 0.82], glow: [0, 0, 0, 0], haze: [0.62, 0.69, 0.76], fog: [22, 39.5], cl: [0.74, 0.79, 0.85], cs: [0.46, 0.53, 0.62] },
   rain: { sun: [1, 0.98, 0.94, 0.12], el: 50, soft: 5, sky: [0.72, 0.86, 1.06, 1.75], gnd: [0.5, 0.52, 0.55, 0.9], rim: 0.25, zen: [0.27, 0.34, 0.43], hor: [0.5, 0.57, 0.65], glow: [0, 0, 0, 0], haze: [0.44, 0.51, 0.59], fog: [17, 46], cl: [0.54, 0.6, 0.68], cs: [0.29, 0.35, 0.43], lamp: 0.45 },
@@ -502,7 +502,7 @@ function viewSet(map) {
 // material that sways can be a cache's, kept from one game to the next, and its patch mustn't hold on to the game it was made in)
 const SWAY = { uWxWind: { value: new THREE.Vector3() }, uWxT: { value: 0 } };
 function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wxSway = true; const prev = m.onBeforeCompile;
-  m.onBeforeCompile = (sh, r) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, r); Object.assign(sh.uniforms, SWAY);
+  m.onBeforeCompile = function (sh, r) { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev.call(this, sh, r); Object.assign(sh.uniforms, SWAY);
     if (sh.vertexShader.includes('uniform vec3 uWxWind;')) return;      // (a patch made from one already swaying (a cache's copy of it, made in a later game): once is enough)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uWxWind; uniform float uWxT;').replace('#include <begin_vertex>', `#include <begin_vertex>
     { ${inst ? 'vec3 wb = instanceMatrix[3].xyz; float hh = max(position.y, 0.0);' : 'vec3 wb = position; float hh = max(position.y - 0.25, 0.0);'}
