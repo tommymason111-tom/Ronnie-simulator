@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: opening-solo-and, t: "fivesopening.", b: chromium, PART: "solo" }
-          - { n: opening-solo-ios, t: "fivesopening.", b: webkit, PART: "solo" }
-          - { n: opening-room-and, t: "fivesopening.", b: chromium, PART: "room" }
-          - { n: opening-room-ios, t: "fivesopening.", b: webkit, PART: "room" }
-          - { n: opening-host-and, t: "fivesopening.", b: chromium, PART: "host" }
-          - { n: opening-host-ios, t: "fivesopening.", b: webkit, PART: "host" }
-          - { n: pos-solo-and, t: "fivespos.", b: chromium, PART: "solo" }
-          - { n: pos-solo-ios, t: "fivespos.", b: webkit, PART: "solo" }
-          - { n: pos-room-and, t: "fivespos.", b: chromium, PART: "room" }
-          - { n: pos-room-ios, t: "fivespos.", b: webkit, PART: "room" }
+          - { n: kit-page-and, t: "fiveskit.", b: chromium, ONLY: "page" }
+          - { n: kit-page-ios, t: "fiveskit.", b: webkit, ONLY: "page" }
+          - { n: kit-match-and, t: "fiveskit.", b: chromium, ONLY: "match" }
+          - { n: kit-match-ios, t: "fiveskit.", b: webkit, ONLY: "match" }
+          - { n: kit-names-and, t: "fiveskit.", b: chromium, ONLY: "names" }
+          - { n: kit-names-ios, t: "fiveskit.", b: webkit, ONLY: "names" }
+          - { n: kit-letters-and, t: "fiveskit.", b: chromium, ONLY: "letters" }
+          - { n: kit-letters-ios, t: "fiveskit.", b: webkit, ONLY: "letters" }
+          - { n: kit-room-and, t: "fiveskit.", b: chromium, ONLY: "room" }
+          - { n: kit-room-ios, t: "fiveskit.", b: webkit, ONLY: "room" }
     defaults:
       run:
         working-directory: tests
@@ -33,4 +33,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          PART: ${{ matrix.PART }}
+          ONLY: ${{ matrix.ONLY }}
