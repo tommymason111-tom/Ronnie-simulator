@@ -29,7 +29,7 @@ export function bowMoves(gun, B, V, st, s, t, fired) {
   const rl = st.rl, own = st.mode !== undefined, P = gun.userData.parts; if (fired && s.was !== st.lastShot) { s.loosed = true; s.let = st.lastShot; }
   let k = s.loosed ? 1 : 0, lift = 0, full = !s.loosed;
   if (rl) { const a = t - rl.t0, one = rl.k === 'shell', w = one ? span(a, 0.10, rl.pre + 0.30) : span(a / rl.T, 0.06, 0.40), g = one ? (a - rl.pre) / rl.per : (a / rl.T - 0.2) / 0.6; if (s.loosed) { k = 1 - w; s.wound = w > 0.999; } full = full || (!one && a / rl.T > 0.56); lift = span(g, 0.45, 0.62) * (1 - span(g, 0.80, 0.90)); }
-  else if (s.loosed) { if (own ? st.mag > 0 && !fired : s.wound) { s.loosed = s.wound = false; k = 0; full = true; } else { const a = Math.max(0, t - s.let); k = 1 - Math.exp(-a * 17) * Math.cos(a * 125); } }
+  else if (s.loosed) { if (own ? st.mag > 0 && !fired : s.wound) { s.loosed = s.wound = false; k = 0; full = true; } else { const a = Math.max(0, t - s.let); k = a < 0.018 ? a / 0.018 : 1 - 0.05 * Math.exp(-(a - 0.018) * 11) * Math.sin((a - 0.018) * 125); } }
   bow(B, k); if (B.claw) B.claw.rotation.x = V.claw * clamp(k * 6, 0, 1); if (B.keeper) B.keeper.rotation.x = V.keeper * lift;
   if (P.mag && !full && !own) P.mag.visible = false;
 }
