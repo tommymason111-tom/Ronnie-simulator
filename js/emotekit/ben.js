@@ -166,8 +166,8 @@ export function oldman(em, t) {
   const bob = W.plant(em, st, _bf), A = _bh;
   W.armOn(em, 'R', -1, hc, 12, 14, 30); W.armOn(em, 'L', 1, hc, -4, 14, 24); W.hang(em, A, 'L', 1, hc); W.hang(em, A, 'R', -1, hc); shape(A.hand.L, REST, K.GRIP.flat, on); shape(A.hand.R, REST, K.GRIP.pole, on);
   // right: the stick. Its foot goes out ahead first, and stays there while he comes up to it; off the floor and round the fields; planted again to lean on
-  let tx = -0.27, tz = 0.3, ty = 0; for (const [a, b, x, z, y] of [[0.46, 0.64, -0.27, 0.46, 0.05], [0.9, 1.06, -0.27, 0.56, 0.05], [1.32, 1.48, -0.27, 0.66, 0.05], [2.76, 2.98, -0.3, 0.55, 0.04], [3.5, 3.6, -0.33, 0.5, 0.05], [4.14, 4.34, -0.36, 0.5, 0.06], [4.56, 4.74, -0.42, 0.36, 0.06], [5.04, 5.24, -0.34, 0.42, 0.06], [5.44, 5.62, -0.27, 0.36, 0.05]]) { const u = lin(t, a, b), e = ss(u); tx += (x - tx) * e; tz += (z - tz) * e; ty += y * Math.sin(Math.PI * u) * (u < 1 ? 1 : 0); }
-  const al = [1, -0.05, 0.12], bk = [0.03, 1, -0.05], tip = K.at(em, tx, ty, tz, _v);
+  let tx = -0.36, tz = 0.3, ty = 0; for (const [a, b, x, z, y] of [[0.46, 0.64, -0.39, 0.44, 0.05], [0.9, 1.06, -0.39, 0.54, 0.05], [1.32, 1.48, -0.39, 0.64, 0.05], [2.76, 2.98, -0.36, 0.52, 0.04], [3.48, 3.62, -0.3, 0.56, 0.05], [4.14, 4.34, -0.44, 0.44, 0.06], [4.56, 4.74, -0.5, 0.3, 0.06], [5.04, 5.24, -0.44, 0.4, 0.06], [5.44, 5.62, -0.36, 0.34, 0.05]]) { const u = lin(t, a, b), e = ss(u); tx += (x - tx) * e; tz += (z - tz) * e; ty += y * Math.sin(Math.PI * u) * (u < 1 ? 1 : 0); }
+  const al = [1, -0.05, 0.12], bk = [0.03, 1, -0.05], tip = K.at(em, tx, ty, tz, _v), foot = tip.clone();
   W.place(em, A, 'R', tip, [CANE_AT[0] + CANE_TIP[0] / 1.02, CANE_AT[1] + CANE_TIP[1] / 1.02, CANE_AT[2]], al, bk, [-0.8, 0.1, -0.5], on, bob);
   if (fields > 0) { const x = lerp(0.5, -0.62, sweep) + 0.04 * Math.sin(t * 15), d = [x, -0.42, 0.84], l = Math.hypot(...d), b2 = [-d[0] / l, -d[1] / l, -d[2] / l];      // (held out in front, its foot at knee height, from one side of him right round to the other)
     W.place(em, A, 'R', W.pt(em, _bf, hc, lerp(-0.02, -0.34, sweep), 1.06, 0.4 - 0.06 * sweep), W.PALM, [0.9, lerp(-0.1, 0.1, sweep), 0.4], b2, [-0.9, -0.5, -0.2], fields, bob, hc); }
@@ -176,6 +176,8 @@ export function oldman(em, t) {
   W.place(em, A, 'L', lb, [0.0, -0.02, -0.08], [-0.75, -0.6, -0.1], [0.1, 0.05, -1], [0.9, -0.15, -0.55], on, bob, h);
   const cane = em.prop('cane', () => K.mesh(caneGeo(), K.VCP(30, 0x332211))); cane.visible = on > 0.02; cane.userData.k = Math.max(0.01, outBack(lin(t, 0.05, 0.3)) * (1 - lin(t, D - 0.45, D - 0.2)));
   K.hold(em, cane, 'R', CANE_AT);
+  // (its foot stays where he put it: it turns a little in his hand as he goes over it)
+  K.late(em, () => { const k = on * (1 - fields), d = _v5.set(...CANE_TIP).multiplyScalar(cane.scale.x).applyQuaternion(cane.quaternion), a = _v.copy(foot).sub(cane.position); if (k < 0.01 || em.warm) return; const len = a.length() / d.length(); cane.quaternion.premultiply(_q2.setFromUnitVectors(d.normalize(), a.normalize()).slerp(_q.identity(), 1 - k)); cane.scale.multiplyScalar(1 + (Math.max(0.9, Math.min(1.1, len)) - 1) * k); });
   K.late(em, () => { const fy = K.floorY(cane.position.x, cane.position.z), tip = _v5.set(...CANE_TIP).multiplyScalar(cane.scale.x).applyQuaternion(cane.quaternion).add(cane.position);      // (never through the floor: while his arm's still getting there, it's shorter)
     if (tip.y < fy && cane.position.y > fy) cane.scale.multiplyScalar((cane.position.y - fy) / (cane.position.y - tip.y)); });
   const cap = em.prop('cap', () => capMesh(em)), HD0 = headOf(em); for (const [n, g] of [['crown', capGeo(HD0)], ['peak', peakGeo(HD0)]]) { const o = cap.getObjectByName(n); if (o) o.geometry = g; }
