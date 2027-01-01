@@ -333,6 +333,8 @@ export const BLASTS = {
   // there, so no new shaders), at the brightest blast going, white-yellow at the flash and orange as it burns, flickering;
   // given back when they're all out
   lampTick(X, I) {
+    const Z = this.mz, zk = Z ? (this.clock - Z.t) / 0.07 : 1;      // (a gun going off lights what's round it for two or three frames: the same lamp, when nothing's blowing up)
+    if ((!X || I < 0.02) && zk >= 0 && zk < 1) { const R = this.g.room; if (!this.lamp) this.lamp = R && R.lendLight ? R.lendLight() : null; if (this.lamp) { const L = this.lamp; L.position.copy(Z.at); L.distance = 7; L.intensity = Z.i * (1 - zk * zk); L.color.setRGB(1, 0.74, 0.42); } return; }
     const R = this.g.room; if (!X || I < 0.02) { if (this.lamp) { if (R && R.returnLight) R.returnLight(this.lamp); this.lamp = null; } return; }
     if (!this.lamp) { this.lamp = R && R.lendLight ? R.lendLight() : null; if (!this.lamp) return; }
     const L = this.lamp, hot = Math.min(1, this.glowAt(X.K, X.t) * 1.4); L.position.copy(X.lp); L.distance = X.K.r * 1.8;

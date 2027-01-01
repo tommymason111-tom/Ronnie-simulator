@@ -1386,7 +1386,8 @@ export function setMuted(on) {
 // ---- RAIN AND THUNDER (weather.js drives it): rain hissing and pattering (drumming on the roof when you're in), thunder rolling in
 // after the flash. Gone on 2026-12-07 with the weather; back with the skies (the owner, 2027-01-01). No wind: they found it too loud. All of it
 // goes through one low-pass filter that closes right down indoors, so through the walls it's a muffled rumble. All made from noise
-let wx = null;
+let wx = null, rainK = 1;
+export function rainUnder(k = 1) { rainK = k; }      // (a game you listen out in turns the rain down under the footsteps: SEARCH & DESTROY, GUN GAME. 1: as it is)
 function wxSetup() {
   if (wx || !ctx || !master) return wx;
   const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
@@ -1413,7 +1414,7 @@ export function weatherSound({ rain = 0, heavy = 0, indoor = 0 } = {}) {
   const w = wxSetup(); if (!w) return;
   const now = ctx.currentTime, set = (k, node, v, tc = 0.4) => { if (Math.abs((w.last[k] ?? -1) - v) < 0.004) return; w.last[k] = v; node.setTargetAtTime(v, now, tc); };
   const out = 1 - indoor;
-  set('bus', w.bus.gain, hush ? 0 : 1 - indoor * 0.3, 0.15);
+  set('bus', w.bus.gain, hush ? 0 : (1 - indoor * 0.3) * rainK, 0.15);
   set('lp', w.lp.frequency, 16000 * Math.pow(650 / 16000, indoor), 0.25);
   set('rain', w.rain.gain, rain * 0.16 * (0.6 + 0.4 * out));
   set('sizzle', w.sizzle.gain, rain * 0.07 * out);

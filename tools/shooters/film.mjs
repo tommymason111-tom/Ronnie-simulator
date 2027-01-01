@@ -2,6 +2,7 @@
 // them as smooth as a phone plays them. An upright phone, played the way a stranger plays: two thumbs, late, a bit off.
 //   SCENE=play|out|top|one|aim|down|nade|end|shop|start   PLACE=pub|shop|garden   MODE=snd|gungame   SECS=5  SEED=7  OUT=/path/name
 //   FPS=30  DSF=1  W=390 H=844  JPG=82  SKIP=0 (seconds let go by first)  ROOT=<another copy of the game> (a before)
+//   SKY=golden|night|rain... (which sky: js/skyroll.js)
 //   SPOT=x,z,x2,z2 (you there, facing that: the same place twice)  TOPTEAM=att|def
 //   node tools/shooters/film.mjs    -> OUT.mp4 and OUT.json (what was counted on the way)
 import fs from 'fs'; import path from 'path'; import { spawn } from 'child_process'; import { pathToFileURL, fileURLToPath } from 'url';
@@ -12,7 +13,7 @@ const PAGE = fs.readFileSync(path.join(HERE, 'page.js'), 'utf8');
 E.RS_SEED = E.SEED || '7';
 const t0 = Date.now(), b = await G.launch(), p = await G.newPage(b, { width: W, height: H, mobile: !E.PC, dsf: +(E.DSF || 1) });
 try {
-  await G.startGame(p, { place: E.PLACE || 'pub', mode: E.MODE || 'snd' });
+  await G.startGame(p, { place: E.PLACE || 'pub', mode: E.MODE || 'snd', ...(E.SKY ? { extra: '&sky=' + E.SKY } : {}) });
   await p.evaluate(PAGE); await p.evaluate(([s, t, w, n]) => { if (s) window.SPOT = s.split(',').map(Number); if (t) window.TOPTEAM = t; window.WHO = w; if (n) window.GUNID = n; }, [E.SPOT || '', E.TOPTEAM || '', +(E.WHO || 0), E.GUNID || '']);
   await p.evaluate(() => S.ready()); await G.everybodyDrawn(p);
   const note = await p.evaluate(([s, skip]) => S.scene(s, skip), [SCENE, +(E.SKIP || 0)]);

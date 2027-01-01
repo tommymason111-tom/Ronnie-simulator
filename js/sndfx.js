@@ -6,7 +6,8 @@
 // smoke trail, everyone else's footsteps where they are, and THE BOMB going off (what goes off: js/sndblast.js). All
 // pooled: a few instanced meshes and a handful of reused ones, made once, so nothing's built mid-round.
 import * as THREE from 'three';
-import { sfx } from './audio.js';
+import { sfx, rainUnder } from './audio.js';
+import { SKY } from './skyroll.js';
 import { casingGeo, splatTexture, flashGeo, flashTexture, GUN, GUNS, SDW } from './sndkit.js';
 import { weaponWarmProbe, setWeaponEnv } from './weapons/mat.js';
 import { gunsAhead, firstGuns } from './gunsahead.js';
@@ -52,6 +53,7 @@ function puffMaterial(map) {
 
 export const FX = {
   initFx() {
+    rainUnder(0.28);      // (you listen out for feet in these: in a storm they were drowned out from 5 m off. Put back in disposeFx)
     const grp = this.grp;
     // the guns' material (js/weapons): the level's reflections at full strength, its shader built while the level loads, and
     // every gun's model made beforehand (js/gunsahead.js) (nobody's first sight of a gun builds it mid-round)
@@ -90,8 +92,15 @@ export const FX = {
   // the flash at someone's muzzle (your own gun's is on the gun itself: sndguns.js)
   // (sized by the gun's own fx, js/weapons/guns.js; a crossbow has none; a rocket's backblast out of the back of the tube,
   // not for your own: it goes out behind you, and drawn at your own gun it was a glare over your whole view)
+  // (and its light on the walls, the floor and whoever's near: one lamp between everybody, so your own first, else the nearest
+  // to you; dimmer in daylight, where it'd hardly show. lampTick in js/sndblast.js)
+  flashLit(at, dir, G, mine) {
+    const P = this.g.player && this.g.player.head, Z = this.mz || (this.mz = { at: new THREE.Vector3(), t: -9, i: 0, d: 1e9 }); if (!P) return; const d = mine ? 0 : Math.hypot(at.x - P.x, at.z - P.z); if (d > 26 || (this.clock - Z.t < 0.07 && d > Z.d + 0.5)) return;
+    Z.at.copy(at); if (dir) Z.at.addScaledVector(dir, 0.45); Z.at.y += 0.1; Z.t = this.clock; Z.d = d; Z.i = (G.pellets > 1 || G.dmg > 45 ? 7.5 : 4.5) * (G.rate < 0.15 ? 0.55 : 1);      // (a fast gun's softer: a room that strobes is hard on the eyes)
+  },
   flash(at, G, dir, mine) {
-    const fs = flashSize(G.id, 1.4, 0.45); if (!this.flPool || fs === 0 || (mine && this.my.adsK > 0.3)) return;      // (aimed, you're looking straight down it: its sides were hard yellow sheets across the whole view; the one on the gun's enough)
+    const fs = flashSize(G.id, 1.4, 0.45); if (fs !== 0) this.flashLit(at, dir, G, mine);
+    if (!this.flPool || fs === 0 || (mine && this.my.adsK > 0.3)) return;      // (aimed, you're looking straight down it: its sides were hard yellow sheets across the whole view; the one on the gun's enough)
     const m = this.flPool[this.flI++ % N_FL], u = m.userData; m.position.copy(at); if (dir) { _v.copy(at).add(dir); m.lookAt(_v); m.rotateZ(Math.random() * 6); } else m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
     u.t = 0; u.life = 0.06; u.s = fs ?? (G.pellets > 1 || G.dmg > 45 ? 0.32 : 0.2); m.scale.setScalar(u.s); m.material.color.setHex(G.id === 'monstor' ? 0xb4ff6a : 0xffd890); m.material.opacity = 1; m.visible = true;
     // a wisp of smoke out of the muzzle (the gun's own fx.smoke: a pistol's faint, a shotgun's or a launcher's thick; an
@@ -199,12 +208,13 @@ export const FX = {
   // everyone else's footsteps, from where they are (the louder the closer: you hear them coming round the corner)
   stepsTick() {
     if (!this.inRound()) return; const P = this.g.player.head, h = new THREE.Vector3();
+    const wet = /rain|wet|storm/.test(SKY.now() || '');      // (wet ground: every step slaps, grass and all, over the rain)
     for (const [id, f] of this.F) { if (id === this.me || !f.alive || !this.headOf(id, h)) continue; const was = this.stepAt.get(id); if (!was) { this.stepAt.set(id, { x: h.x, z: h.z, acc: 0 }); continue; }
       const d = Math.hypot(h.x - was.x, h.z - was.z); was.x = h.x; was.z = h.z; if (d > 2) continue; was.acc += d;      // (a jump across the map isn't walking)
       const run = d > 0.28, mate = f.team === this.myTeam(), slow = d < 0.17 ? 0.35 : 1;      // (running: near 3m a second and more: heard further off, louder. Crouched or creeping: hardly. Your own side's quieter than theirs: the ones you listen out for)
       if (was.acc > (run ? 1.8 : 1.45)) { was.acc = 0; const far = Math.hypot(h.x - P.x, h.z - P.z); if (far < (run ? 30 : 22)) { const R = this.g.room, ind = R.indoors && R.indoors(h.x, h.z);      // (what's underfoot: the pub's boards, Lidl's vinyl, the car parks, the grass out the back)
-        const w = this.wallsTo(P, h); sfx('sd_step', h.set(h.x, this.floor(h.x, h.z) + 0.05, h.z), (run ? 0.95 : 0.55) * (1 - far / (run ? 34 : 26)) * slow * (mate ? 0.55 : 1) * [1, 0.75, 0.5, 0.35][w], ind ? (this.place === 'shop' ? 'step_tile' : 'step_wood') : this.place === 'shop' || (this.place === 'pub' && h.z < 14) ? 'step_tarmac' : 'step_grass', w ? { lp: [0, 1800, 900, 600][w] } : null); } } }
+        const w = this.wallsTo(P, h); sfx('sd_step', h.set(h.x, this.floor(h.x, h.z) + 0.05, h.z), (run ? 0.95 : 0.55) * (1 - far / (run ? 34 : 26)) * slow * (mate ? 0.55 : 1) * (wet ? 2 : 1) * [1, 0.75, 0.5, 0.35][w], ind ? (this.place === 'shop' ? 'step_tile' : 'step_wood') : this.place === 'shop' || (this.place === 'pub' && h.z < 14) ? 'step_tarmac' : wet ? 'step_tarmac' : 'step_grass', w ? { lp: [0, 1800, 900, 600][w] } : null); } } }
   },
-  disposeFx() { this.disposeBlasts(); },
+  disposeFx() { this.disposeBlasts(); rainUnder(1); },
 };
 export { GUN };
