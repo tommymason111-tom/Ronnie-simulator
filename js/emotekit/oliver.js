@@ -8,15 +8,11 @@
 // calls it in (the lines on the radio, the squelch and the beep), then sees how big the man is.
 import * as THREE from 'three';
 import * as K from './common.js';
-import * as W from './footwork.js';
-import * as B from './kitb.js';
-import * as A from './act.js';
 import { lidlLogo } from '../brands.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { floorAt, anyHit } from './space.js';
 
-const { hands, feet, shape, spring, REST, HOOK, SPLAY, SCOOP, FIST, POINT } = A;
-const _kl = new THREE.Vector3(), _kr = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _m = new THREE.Matrix4();
 const FONT = '"Arial Black", "Arial Bold", Arial, sans-serif';
@@ -94,7 +90,7 @@ export function vestSpec(rag) {
 // the armband round his upper left arm: black elastic, a bound edge top and bottom
 export function bandSpec(rag) {
   const kH = rag.height / 1.68, U = rag.defs.find(d => d.name === 'uArmL'), a = U.a, ax = U.b.clone().sub(U.a), L2 = ax.lengthSq(), L = Math.sqrt(L2);
-  return { cut: (p, w) => { const t = ((p.x - a.x) * ax.x + (p.y - a.y) * ax.y + (p.z - a.z) * ax.z) / L2; let o = 1; for (const k in w) o -= w[k]; return Math.min((t - 0.3) * L, (0.52 - t) * L, (w.uArmL + Math.max(0, o) - 0.6) * 0.2); },      // (o: moved by a bone that's none of the game's own parts: a new body's upper arm has one for its twist)
+  return { cut: (p, w) => { const t = ((p.x - a.x) * ax.x + (p.y - a.y) * ax.y + (p.z - a.z) * ax.z) / L2; return Math.min((t - 0.3) * L, (0.52 - t) * L, (w.uArmL - 0.6) * 0.2); },
     off: 0.006, size: 128, color: '#151515', inner: '#202020', shininess: 8, specular: 0x111111, rim: { r: 0.0026, w: 0.0035, color: '#0c0c0c', stitch: '#2a2a2a' }, smooth: 2 };
 }
 
@@ -197,53 +193,38 @@ export function security(em, t) {
   const lead = em.prop('lead', () => K.cord({ coil: 0.0055, turns: 22, r: 0.0019, color: 0x141414 }));
   const clipAt = em.prop('clipAt', () => new THREE.Object3D()), radAt = em.prop('radAt', () => new THREE.Object3D());
   const puff = K.puff(em, 'puff');
-  const on = ramp(t, 0.05, 0.5) * (1 - ramp(t, 5.2, 5.5)), s = W.stood(em), ST = (q) => [q[0], q[1], q[2] * kH, q[3] * kH, ...q.slice(4)];
-  // ---- the beats (how he moves made again 31 December 2026; what's said, when, and the kit as they were):
-  //   0.05 on it goes: a shrug of one shoulder into it, then the other, his feet going out wide
-  //   0.45 tugged straight, twice, with a dip of his knees
-  //   0.98 a step in: two fingers to his eyes, and out at you
-  //   1.4  a look down the shop, one way and the other, his weight going with it, a thumb in his belt
-  //   1.65 the mic off its clip and up; side-on to call it in; then half round the other way, a finger jabbed at you down by his hip
-  //   3.28 HE'S GOING IN: two big strides, chest out
-  //   3.8  he's stopped dead, and his head goes up, and up: back he goes, a hand up, easy, mate
-  //   4.5  the mic back on its clip, a tug at the hem, nothing to see here
-  const shrug = bump(t, 0.03, 0.2, 0.36, 0.5), roll = Math.sin((t - 0.05) * 21) * shrug, tug = bump(t, 0.42, 0.56, 0.9, 1.04), yank = bump(t, 0.56, 0.64, 0.66, 0.76) + bump(t, 0.76, 0.83, 0.85, 0.96), watch = bump(t, 0.95, 1.1, 1.42, 1.58), jab = spring(t, 1.18, 20, 0.5) * (1 - ramp(t, 1.4, 1.56)), scan = bump(t, 1.34, 1.5, 1.86, 2.02);
-  const reach = bump(t, 1.45, 1.64, 1.66, 1.8), up = ramp(t, 1.66, 1.96) * (1 - ramp(t, 4.52, 4.74)), back = bump(t, 4.54, 4.74, 4.8, 5.0), belt = bump(t, 1.44, 1.66, 2.36, 2.54), sly = bump(t, 2.5, 2.68, 3.12, 3.28), poke = bump(t, 2.66, 2.74, 2.78, 2.88) + bump(t, 2.9, 2.98, 3.02, 3.12), stride = bump(t, 3.22, 3.36, 3.72, 3.84), easy = bump(t, 3.84, 4.02, 4.56, 4.8);
-  const bigger = bump(t, 3.72, 3.9, 4.62, 4.86), talk = LINES.some(([a, l]) => t > a && t < a + 0.15 + l.length * 0.026), jolt = spring(t, 3.78, 17, 0.5) * (1 - ramp(t, 4.0, 4.3)), word = (d) => Math.sin((t - d) * 13) * (talk ? 1 : 0) * ramp(t, 1.95, 2.1);
-  const Hd = (d) => 0.55 * ramp(t - d, 1.94, 2.24) - 0.95 * ramp(t - d, 2.46, 2.8) + 0.4 * ramp(t - d, 3.16, 3.42), h = Hd(0.03), hc = Hd(0);
-  const L = [[0.08, 0.26, 0.02, 0, 0, 0.07, 1.25], [1.42, 1.6, 0.03, 0.03, 0.15, 0.07, 1.15], [1.96, 2.14, 0.02, 0.02, 0.5, 0.06], [2.6, 2.78, 0, 0.03, -0.25, 0.06, 1.1], [3.5, 3.72, 0, 0.32, 0, 0.12, 1.1], [3.86, 4.02, 0.02, 0.1, 0, 0.09, 1.1], [4.26, 4.42, 0.02, -0.08, 0, 0.06, 1.15], [5.12, 5.3, 0, 0, 0, 0.05]].map(ST), R = [[0.28, 0.44, -0.02, 0, 0, 0.07, 1.25], [0.96, 1.14, 0, 0.14, 0, 0.07, 1.1], [1.64, 1.82, 0, 0.02, 0.05, 0.06, 1.15], [2.1, 2.28, 0, 0, 0.5, 0.06], [2.44, 2.62, 0, 0, -0.3, 0.06, 1.15], [3.26, 3.48, 0, 0.22, 0, 0.12, 1.1], [4.02, 4.2, 0, -0.04, 0, 0.09, 1.1], [4.42, 4.58, 0, -0.08, 0, 0.05, 1.15], [5.28, 5.46, 0, 0, 0, 0.05]].map(ST);
-  const glance = Math.sin(Math.max(0, t - 1.38) * 9.2) * scan, wt = W.steps(_of, s, t, L, R, kH), w = Math.max(-1, Math.min(1, 0.85 * wt + 0.6 * roll + 0.7 * glance - 0.5 * watch + 0.7 * bump(t, 2.24, 2.36, 2.42, 2.54) - 0.7 * sly + 0.35 * word(0) - 0.3 * easy));
-  W.over(_of, s, w, 1.05); _of.shift += kH * (0.05 * jab * watch - 0.05 * jolt - 0.03 * easy); _of.bob = kH * (0.012 - 0.045 * yank - 0.02 * tug - 0.03 * watch - 0.012 * Math.abs(roll) - 0.03 * stride * Math.abs(Math.sin((t - 3.26) * Math.PI / 0.23)) - 0.03 * jolt - 0.02 * easy - 0.01 * Math.abs(word(0.02)));
-  W.pose(P.pelvis, h, 5 * tug + 4 * watch + 6 * stride - 4 * easy, 7 * roll + 9 * glance - 6 * watch, -6 * w);
-  W.pose(P.chest, hc, 12 * tug + 7 * yank - 6 * shrug + 12 * watch * (1 - 0.3 * jab) + 5 * sly + 9 * stride - 12 * jolt - 8 * easy + 3 * word(0), 13 * roll + 13 * glance - 9 * watch + 8 * jab * watch + 7 * sly + 7 * Math.sin((t - 3.26) * Math.PI / 0.23) * stride, 8 * w + 9 * roll);
-  const hq = Math.sin(Math.min(1, Math.max(0, (t - 3.84) / 0.5)) * Math.PI / 2) * bigger;      // (up, and up)
-  W.pose(P.head, hc, 15 * tug - 5 * shrug + 8 * yank + 4 * watch + 7 * up * (1 - bigger) + 5 * word(0.05) - 7 * stride - 24 * hq, 12 * roll + 32 * glance + 6 * watch - 16 * sly * 0 - 5 * up * (1 - bigger) + 24 * bump(t, 2.5, 2.7, 3.1, 3.3), 4 * roll + 9 * bump(t, 2.0, 2.2, 2.4, 2.6) - 8 * sly + 5 * easy);
-  const bob = W.plant(em, s, _of);
-  // ---- arms at his sides; rolled back into it as it goes on; the right on his belt, jabbing at you, swinging as he strides, up flat at the big man
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { const a = S === 'R', sw = Math.sin((t - 3.3) * Math.PI / 0.23) * sx; W.armOn(em, S, sx, hc, 6 + 4 * glance, 12, 18); W.armTo(em, S, sx, hc, [0.62 + 0.2 * sx * roll, -0.66, -0.36 - 0.25 * sx * roll], [0.45, -0.5, 0.55], shrug);
-    if (a) { W.armTo(em, S, sx, hc, [0.74, -0.62, -0.28], [-0.62, -0.46, 0.46], belt); W.armTo(em, S, sx, hc, [0.5, -0.8, 0.12 + 0.2 * poke], [0.05, -0.12 + 0.1 * poke, 0.9], sly); W.armTo(em, S, sx, hc, [0.34, -0.85, 0.55 * sw], [0.1, -0.45 + 0.35 * sw, 0.5 + 0.4 * sw], stride); W.armTo(em, S, sx, hc, [0.46, -0.55, 0.62], [0.12, 0.62, 0.75], easy); }
-    hang(em, S, sx, hc, a ? easy : 0); }
-  const head = W.real(em, () => B.onHead(em, 0, 0, 0, new THREE.Vector3(), bob)), fwd = W.spin([0, 0, 1], r.yaw + hc), left = W.spin([1, 0, 0], r.yaw + hc), vf = new THREE.Vector3(...fwd), vl = new THREE.Vector3(...left);
-  const mouth = W.real(em, () => B.onHead(em, 0, -0.06, 0.1, new THREE.Vector3(), bob));
-  const V = vestPlan(r), O = _oh.hand; shape(O.L, REST, REST, 0); shape(O.R, REST, FLAT, easy); shape(O.R, O.R, POINT, sly);
-  // the tug: both hands to the front of it at the hem, pulling it down, twice
-  const hem = Math.max(tug, bump(t, 4.86, 5.0, 5.08, 5.22));
-  if (hem > 0.01 && !warm) { const G = vest.userData.G.ready ? vest.userData.G : null;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) { const p = G ? G.near(_v.set(sx * 0.1 * kH, V.hem + 0.03 * kH, 0.6)).p : _v.set(sx * 0.1 * kH, V.hem + 0.03 * kH, 0.2 * kH), at = W.real(em, () => K.onPart(em, 'pelvis', p, bob, new THREE.Vector3())).addScaledVector(vf, 0.03 * kH); at.y += kH * (0.02 - 0.05 * yank);
-      go(em, S, at, 0.035, hem, [0.9, 0.5], bob, hc); W.hand(_oh, S, [-sx * 0.3, -0.75, 0.3], [sx * 0.45, 0.25, 0.85], hem); shape(O[S], O[S], HOOK, hem); } }
+  const on = ramp(t, 0.05, 0.5) * (1 - ramp(t, 4.42, 4.76));
+  // ---- the beats
+  const shrug = bump(t, 0.05, 0.2, 0.32, 0.48), tug = bump(t, 0.45, 0.62, 0.86, 1.0), watch = bump(t, 0.95, 1.1, 1.42, 1.58), scan = bump(t, 1.3, 1.45, 1.8, 1.95);
+  const reach = bump(t, 1.45, 1.64, 1.66, 1.8), up = ramp(t, 1.66, 1.96) * (1 - ramp(t, 3.98, 4.2)), back = bump(t, 4.0, 4.2, 4.3, 4.48);
+  const bigger = bump(t, 3.72, 3.9, 4.25, 4.45), talk = LINES.some(([a, l]) => t > a && t < a + 0.15 + l.length * 0.026);
+  // ---- his body: feet apart, chest out; the shrug into it, leaning in to tug it straight; leaning back from the big man
+  em.legsStand(0.1 + 0.1 * ramp(t, 0.1, 0.5) - 0.03 * bigger, 0.06 * bigger + 0.05 * tug);
+  P.pelvis.setFromAxisAngle(X, 0.03 + 0.05 * tug - 0.06 * bigger);
+  P.chest.setFromAxisAngle(X, -0.06 * ramp(t, 0.3, 0.7) + 0.14 * tug - 0.12 * bigger + 0.05 * up).multiply(_q.setFromAxisAngle(Y, 0.1 * up - 0.1 * watch)).multiply(_q2.setFromAxisAngle(Z, 0.05 * shrug));
+  const glance = Math.sin(Math.max(0, t - 1.3) * 7.5) * 0.6 * scan;
+  P.head.setFromAxisAngle(Y, glance + 0.22 * up - 0.1 * watch + 0.15 * bigger).multiply(_q.setFromAxisAngle(X, 0.22 * tug + 0.2 * up * (1 - bigger) - 0.14 * bigger - 0.05 * shrug));
+  // arms at his sides; shrugged out as it goes on
+  em.standArms('R', -1, [0.2 + 0.3 * shrug, -0.9, 0.1], [0.14 + 0.2 * shrug, -0.9, 0.28]);
+  em.standArms('L', 1, [0.2 + 0.3 * shrug, -0.9, 0.1], [0.14 + 0.2 * shrug, -0.9, 0.28]);
+  const q = r.partQuat('head', new THREE.Quaternion()), hp = r.parts.head.body.position, head = new THREE.Vector3(hp.x, hp.y, hp.z);
+  const fwd = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), left = new THREE.Vector3(Math.cos(r.yaw), 0, -Math.sin(r.yaw));
+  const mouth = new THREE.Vector3(0, -0.06 * kH, 0.1 * kH).applyQuaternion(q).add(head);
+  const V = vestPlan(r);
+  // the tug: both hands to the front of it at the hem, pulling it down
+  if (tug > 0.01 && !warm) { const G = vest.userData.G.ready ? vest.userData.G : null;
+    for (const [S, sx] of [['L', 1], ['R', -1]]) { const p = G ? G.near(_v.set(sx * 0.1 * kH, V.hem + 0.03 * kH, 0.6)).p : _v.set(sx * 0.1 * kH, V.hem + 0.03 * kH, 0.2 * kH);
+      K.reach(em, S, loc(em, p.x / kH, (p.y - 0.03 * kH * ramp(t, 0.62, 0.86)) / kH, p.z / kH + 0.03, new THREE.Vector3()), 0.035, tug, [0.9, 0.5]); } }
   // "I'm watching you": two fingers to his eyes, then out at you
-  if (watch > 0.01) { const eyes = W.real(em, () => B.onHead(em, -0.01, 0.03, 0.15, new THREE.Vector3(), bob)), you = head.clone().addScaledVector(vf, 0.6 * kH).addScaledVector(vl, -0.1 * kH).add(_v.set(0, -0.06 * kH, 0)), k = ramp(t, 1.18, 1.3);
-    go(em, 'R', eyes.lerp(you, Math.min(1.06, k * (0.6 + 0.4 * jab))), 0.02, watch, [0.7, 0.4], bob, hc); const l = W.fore(em, 'R'); W.hand(_oh, 'R', [lerp(0.5, l.x, k), lerp(0.25, l.y, k), lerp(-0.85, l.z, k)], [lerp(-0.35, -0.2, k), lerp(0.85, 0.95, k), lerp(0.3, 0.1, k)], watch); shape(O.R, O.R, PEACE, watch * (1 - ramp(t, 1.5, 1.6))); }
+  if (watch > 0.01) { const eyes = new THREE.Vector3(0, 0.03 * kH, 0.2 * kH).applyQuaternion(q).add(head), you = head.clone().addScaledVector(fwd, 0.55 * kH).addScaledVector(left, -0.1 * kH).add(_v.set(0, -0.04 * kH, 0));
+    K.reach(em, 'R', eyes.lerp(you, ramp(t, 1.18, 1.32)), 0.02, watch, [0.7, 0.4]); }
   // ---- the kit on him: the mic's clip on his left brace, the radio on his left hip, the card in the armband, the patch
   if (!warm) {
     const G = vest.userData.G.ready ? vest.userData.G : (vest.userData.near(_v.set(0, 0, 0)), vest.userData.G), B = band.userData.G.ready ? band.userData.G : (band.userData.near(_v.set(0, 0, 0)), band.userData.G);
-    // (each on the cloth where it's meant, the nearest bit of it if there's none just there, and where the cloth would be if there's none at all: a miss never stops him)
     if (!clipAt.userData.b) {
-      const any = (g, f, x, y, z, nx) => f || (g.verts && (f = g.near(_v.set(x, y, z))) && f.n.lengthSq() > 0.1 ? f : { p: new THREE.Vector3(x, y, nx ? z : V.cz + 0.14 * kH), n: new THREE.Vector3(nx || 0, 0, nx ? 0 : 1) });
-      const f = any(G, G.frame(frontS(G.P, 0.125 * kH), V.U2 + 0.12 * kH), 0.125 * kH, V.U2 + 0.12 * kH, 0.6), f2 = any(G, null, 0.45 * kH, (V.L1 + V.L2) / 2 + 0.035 * kH, 0.03 * kH, 1), f3 = any(G, G.frame(frontS(G.P, -0.062 * kH), V.U2 + 0.062 * kH), -0.062 * kH, V.U2 + 0.062 * kH, 0.6);
-      // (the card on the outside of his arm, whichever way his arm hangs in his own model: straight down, or held out to the side)
-      const U = r.defs.find(d => d.name === 'uArmL'), c = U.a.clone().lerp(U.b, 0.41), d = U.b.clone().sub(U.a).normalize(), o = new THREE.Vector3(-d.y, d.x, 0).normalize(), f4 = any(B, null, c.x + 0.3 * o.x, c.y + 0.3 * o.y, c.z + 0.03, 1); f4.p.addScaledVector(d, -_v2.copy(f4.p).sub(c).dot(d)); f4.n.addScaledVector(d, -f4.n.dot(d)).normalize();      // (in the middle of the band, flat along his arm)
-      clipAt.userData.b = onSurface(f.p, f.n, 0.0125 + 0.0045); radAt.userData.b = onSurface(f2.p, f2.n, 0.0215); patch.userData.b = onSurface(f3.p, f3.n, 0.0016); card.userData.b = onSurface(f4.p, f4.n, 0.005, d.negate());
+      const f = G.frame(frontS(G.P, 0.125 * kH), V.U2 + 0.12 * kH), f2 = G.near(_v.set(0.45 * kH, (V.L1 + V.L2) / 2 + 0.035 * kH, 0.03 * kH)), f3 = G.frame(frontS(G.P, -0.062 * kH), V.U2 + 0.062 * kH);
+      const U = r.defs.find(d => d.name === 'uArmL'), c = U.a.clone().lerp(U.b, 0.41), f4 = B.near(c.clone().add(_v.set(0.3, 0, 0.03)));
+      clipAt.userData.b = onSurface(f.p, f.n, 0.0125 + 0.0045); radAt.userData.b = onSurface(f2.p, f2.n, 0.0215); patch.userData.b = onSurface(f3.p, f3.n, 0.0016); card.userData.b = onSurface(f4.p, f4.n, 0.0024);
     }
     K.pin(em, clipAt, 'chest', clipAt.userData.b.p, clipAt.userData.b.q); K.pin(em, radAt, 'pelvis', radAt.userData.b.p, radAt.userData.b.q);
     K.pin(em, patch, 'chest', patch.userData.b.p, patch.userData.b.q); K.pin(em, card, 'uArmL', card.userData.b.p, card.userData.b.q);
@@ -251,18 +232,18 @@ export function security(em, t) {
     K.offAtEnd(em, radio, mic);      // (on their clips when it ends: taken off them too, not left hanging on them)
   }
   // ---- the mic: his hand to its clip, off it and up to his mouth (its grille to his lips), talking; then back on
-  const held = up > 0.02 && t < 4.64;
+  const held = up > 0.02 && t < 4.1;
   if (!warm) {
     if (held) {
       if (mic.parent !== em.scene) em.scene.attach(mic); mic.userData.wasHeld = true;
-      const at = mouth.clone().addScaledVector(vf, 0.06 * kH).addScaledVector(vl, 0.01 * kH).add(_v.set(0, -0.01 * kH, 0)), from = clipAt.getWorldPosition(new THREE.Vector3());
-      go(em, 'L', from.lerp(at, up), 0.075, 1, [0.35, 1], bob, hc);
+      const at = mouth.clone().addScaledVector(fwd, 0.06 * kH).addScaledVector(left, 0.01 * kH).add(_v.set(0, -0.01 * kH, 0)), from = clipAt.getWorldPosition(new THREE.Vector3());
+      K.reach(em, 'L', from.lerp(at, up), 0.075, 1, [0.35, 1]);
       K.hold(em, 'L', mic, 'spkmic', { aim: { at: mouth, axis: '+z' } });
     } else {
       if (mic.parent !== clipAt) { if (mic.parent === em.scene) K.letGo(em, 'L'); clipAt.attach(mic); mic.userData.t0 = mic.userData.wasHeld ? t : -9; mic.userData.wasHeld = false; mic.userData.p0 = mic.position.clone(); mic.userData.q0 = mic.quaternion.clone(); }
       { const k = ss((t - (mic.userData.t0 ?? -9)) / 0.22); mic.position.copy(mic.userData.p0 || _v.set(0, 0, 0)).multiplyScalar(1 - k); mic.quaternion.copy(mic.userData.q0 || _q.identity()).slerp(_q.identity(), k); }
 
-      const rw = Math.max(reach, back); if (rw > 0.01) go(em, 'L', clipAt.getWorldPosition(new THREE.Vector3()).addScaledVector(vf, 0.015 * kH), 0.06, rw, [0.6, 0.85], bob, hc);
+      const rw = Math.max(reach, back); if (rw > 0.01) K.reach(em, 'L', clipAt.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 0.015 * kH), 0.06, rw, [0.6, 0.85]);
     }
   }
   K.wear(em, vest, on); K.wear(em, band, on);
@@ -271,17 +252,16 @@ export function security(em, t) {
   // the lead: from the radio's top up to the bottom of the mic, wherever it is
   K.late(em, () => { if (!lead.visible) return; radio.updateWorldMatrix(true, false); mic.updateWorldMatrix(true, false); lead.userData.set(radio.localToWorld(_v.copy(radio.userData.jack)), mic.localToWorld(_v2.copy(mic.userData.lead)), 0.035 * kH); });
   // a puff as it goes on, and as it comes off
-  K.puffAt(puff, r.parts.chest.body.position, kH * 0.9, t < 1 ? (t - 0.02) / 0.5 : (t - 5.18) / 0.45);
+  K.puffAt(puff, r.parts.chest.body.position, kH * 0.9, t < 1 ? (t - 0.02) / 0.5 : (t - 4.4) / 0.45);
   // ---- his face: deadly serious, eyes narrowed; talking into it; then his eyes go wide
   const jaw = talk ? 0.5 + 0.6 * Math.abs(Math.sin(t * 17)) * (0.6 + 0.4 * Math.sin(t * 5.3)) : 0;
   K.face(em, { jaw: jaw + 0.2 * bigger, blink: 0.42 * (1 - bigger) * ramp(t, 0.4, 0.8), brow: -0.75 * (1 - bigger) + 1.3 * bigger });
   // ---- the words, over the radio (its squelch and beep)
   LINES.forEach(([at, l], i) => em.at(t, at, 's' + i, () => em.say(l, null, 'radio')));
-  const mine = !held && Math.max(reach, back) < 0.3; if (!mine && !held) shape(O.L, O.L, HOOK, 1);
-  return { hand: { L: held ? undefined : O.L, R: O.R }, along: { L: mine ? _oh.along.L : undefined, R: _oh.along.R }, back: { L: mine ? _oh.back.L : undefined, R: _oh.back.R }, bob };
+  return { hand: { L: held ? undefined : tug > 0.3 ? 'grip' : undefined, R: watch > 0.3 ? (t < 1.22 ? 'peace' : 'point') : tug > 0.3 ? 'grip' : undefined } };
 }
 // its place on the cloth: its back at p (normal n), upright, out by `depth`
-function onSurface(p, n, depth, up = Y) { _v.copy(up).addScaledVector(n, -up.dot(n)).normalize(); _v2.crossVectors(_v, n).normalize(); _m.makeBasis(_v2, _v, n); return { p: p.clone().addScaledVector(n, depth), q: new THREE.Quaternion().setFromRotationMatrix(_m) }; }
+function onSurface(p, n, depth) { _v.copy(Y).addScaledVector(n, -Y.dot(n)).normalize(); _v2.crossVectors(_v, n).normalize(); _m.makeBasis(_v2, _v, n); return { p: p.clone().addScaledVector(n, depth), q: new THREE.Quaternion().setFromRotationMatrix(_m) }; }
 // ===================================================================== MY HONEST REACTION, GOING LIVE, UNBOXING
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _qa = new THREE.Quaternion();
 // (a point in his own frame, x to his left, y up from the floor under him, z ahead, in the world: metres for a 1.68m man)
@@ -331,51 +311,32 @@ function lump(r, detail) { const g = new THREE.IcosahedronGeometry(r, detail), p
 const rnd = (i) => { const x = Math.sin(i * 91.7 + 13.1) * 43758.5453; return x - Math.floor(x); };
 const keepM = (m) => { m.userData.keep = true; return m; };
 
-// ===================================================================== HOW HE MOVES (all four made again, 31 December 2026)
-const _of = feet(), _oh = hands(), _ov = new THREE.Vector3(), _ow = new THREE.Vector3(), { lerp } = A;
-// a point that goes with him: x to his left, y up from the floor, z ahead of his hips, when he's facing h and stood on o (metres for a 1.68m man)
-const pt = (em, o, h, x, y, z, out = new THREE.Vector3()) => { const v = W.spin([x, 0, z], h), k = em.kH; em.L(v[0] + o.sway / k, 0, v[2] + o.shift / k, out); out.y = floorAt(em.c.rag.root.x, em.c.rag.root.z) + y * k + o.bob; return out; };
-// common.js reach, worked out from where his hips will really be, and the arm turned with him
-const go = (em, S, at, tip, k, hint, bob, h = 0) => { if (em.warm || k <= 0.001) return; const P = em.c.rag.pose, u = P['uArm' + S].clone(), l = P['lArm' + S].clone(); W.real(em, () => K.reach(em, S, at, tip, 1, hint, bob)); if (h) W.roll(em.c.rag, S, h); if (k < 1) { P['uArm' + S].copy(u.slerp(P['uArm' + S], k)); P['lArm' + S].copy(l.slerp(P['lArm' + S], k)); } };
-// an arm's hand carried on from the forearm, the back of it out to the side and a bit forward (how a hand hangs), or its palm to the front as it goes up
-const hang = (em, S, sx, h, open = 0) => { const l = W.fore(em, S), hi = Math.max(0, l.y), b = W.spin([sx * (1 - 0.8 * hi), 0.06, 0.16 - 1.1 * hi * open + 0.5 * hi * (1 - open)], h); W.hand(_oh, S, [l.x, l.y, l.z], b); };
-const PEACE = { thumb: 0.95, index: 0, middle: 0, ring: 1, pinky: 1 }, FLAT = { thumb: 0.18, index: 0.06, middle: 0.06, ring: 0.08, pinky: 0.1 };
-
 // ===================================================================== MY HONEST REACTION
-// The meme: hands folded low in front of him, one over the other, head tipped forward, looking at you from under his cap.
-//   0.0  he's heard it: back off it on his right foot, his hands half up
-//   0.42 both feet stamped together and his hands come round and go over one another, the right on the left, just as the boom lands (0.5)
-//   0.85 three slow nods, from the knees up: he's taking it in
-//   1.9  "well...": a step out on to his left, both palms turned up, a look off to one side; over on to his right, a look to the other
-//   2.85 feet together again, and his hands over one another the other way, left on right; a slow shake of the head, rocking
-//   3.95 a step in at you, chin down, two more nods; back to how he stood
-export function folded(em, k, bob = 0, top = -1) {      // (top -1: the right hand on top, 1: the left)
-  if (em.warm || k <= 0) return; const r = em.c.rag, kH = em.kH, y = r.parts.uLegL.def.a.y + FOLD.y * kH, S = K.surface(r, 0, y, 0.05 * kH), p = W.real(em, () => K.onPart(em, 'pelvis', S.p, bob, _fo)), f = _ff.set(0, 0, 1).applyQuaternion(r.pose.pelvis).setY(0).normalize().applyAxisAngle(Y, r.yaw), l = _fl.set(f.z, 0, -f.x), a = 0.5 + 0.5 * top;      // (a: how far the left one's the one on top)
-  // (his elbows out and a little forward: his forearms come round the front of his belly, never through his fleece, whichever's underneath)
-  for (const [H, sx, on] of [['L', 1, a], ['R', -1, 1 - a]]) W.reachTo(em, H, _fh.copy(p).addScaledVector(l, sx * lerp(-0.03, -0.018, on) * kH).addScaledVector(f, lerp(FOLD.lz, FOLD.rz, on) * kH).setY(p.y + FOLD.up * on * kH), [0, -0.02, -0.09], [-sx * 0.86, -0.46, 0.1], [sx * 0.12, lerp(0.22, 0.34, on), 1], [sx * 0.95, -0.35, 0.6], k, bob);
+// (js/emotes.js's own, the original, plays; this is its hands: folded low in front of him, the right over the left. They hung
+// 30cm apart, never meeting (the owner, 2026-12-23))
+export function folded(em, k, bob = 0) {
+  if (em.warm || k <= 0) return; const r = em.c.rag, kH = em.kH, y = r.parts.uLegL.def.a.y + FOLD.y * kH, S = K.surface(r, 0, y, 0.05 * kH), p = K.onPart(em, 'pelvis', S.p, bob, _fo), f = _ff.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)), l = _fl.set(f.z, 0, -f.x);
+  K.reach(em, 'L', _fh.copy(p).addScaledVector(l, FOLD.lx * kH).addScaledVector(f, FOLD.lz * kH), FOLD.tip, k, [0.9, 0.5], bob);
+  K.reach(em, 'R', _fh.copy(p).addScaledVector(l, -FOLD.rx * kH).addScaledVector(f, FOLD.rz * kH).setY(p.y + FOLD.up * kH), FOLD.tip, k, [0.9, 0.5], bob);
 }
-const FOLD = { y: 0.0, lz: 0.095, rz: 0.134, up: 0.016 }, _fo = new THREE.Vector3(), _ff = new THREE.Vector3(), _fl = new THREE.Vector3(), _fh = new THREE.Vector3();
+const FOLD = { y: -0.035, lx: -0.04, rx: -0.03, lz: 0.03, rz: 0.062, up: 0.014, tip: 0.05 }, _fo = new THREE.Vector3(), _ff = new THREE.Vector3(), _fl = new THREE.Vector3(), _fh = new THREE.Vector3();
+// (how they're turned as they're folded: the backs of both to the front, his fingers across him and down)
+export const foldTurn = (t) => (t > 0.12 ? { back: { L: [0.1, 0.2, 1], R: [-0.1, 0.25, 1] }, along: { L: [-0.85, -0.5, 0.08], R: [0.85, -0.5, 0.08] } } : null);
+// The meme, dead still: feet together, hands folded in front, head tipped forward, eyes on you. The boom as it comes up
+// (his head jolts back, eyes wide), then nothing in his face, nodding slowly; one slow blink
 export function honest(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, s = W.stood(em), ST = (q) => [q[0], q[1], q[2] * kH, q[3] * kH, ...q.slice(4)];
-  const back = bump(t, 0.0, 0.17, 0.3, 0.46), boom = spring(t, 0.43, 16, 0.5) * (1 - ramp(t, 0.7, 1.0)), f1 = ramp(t, 0.36, 0.58) * (1 - ramp(t, 1.84, 2.04)), f2 = ramp(t, 2.82, 3.08) * (1 - ramp(t, 4.86, 5.14)), well = bump(t, 1.86, 2.1, 2.68, 2.92), other = ramp(t, 2.3, 2.52) * (1 - ramp(t, 2.78, 2.94)), inn = bump(t, 3.9, 4.16, 4.72, 4.98);
-  const NOD = [0.84, 1.18, 1.52, 4.14, 4.44], nod = (d) => { let v = 0; for (const a of NOD) { const u = (t - d - a) / 0.34; if (u > 0 && u < 1) v += Math.sin(Math.PI * u) ** 1.3; } return v; }, shake = (d) => Math.sin((t - d - 3.1) * Math.PI / 0.27) * bump(t, 3.06, 3.2, 3.76, 3.92), rock = Math.sin((t - 3.1) * Math.PI / 0.54) * bump(t, 3.02, 3.2, 3.74, 3.96);
-  const L = [[0.5, 0.66, 0, 0, 0, 0.06, 0.42], [1.88, 2.08, 0.1, 0.03, 0.12, 0.07, 1.1], [2.8, 3.0, 0, 0, 0, 0.08, 0.5], [4.12, 4.28, 0, 0.12, 0, 0.05, 0.7], [4.94, 5.12, 0, 0, 0, 0.05]].map(ST), R = [[0.02, 0.2, -0.03, -0.12, -0.08, 0.06, 1.15], [0.3, 0.46, 0, 0, 0, 0.1, 0.42], [2.06, 2.24, -0.02, 0, -0.1, 0.05, 1.25], [2.96, 3.12, 0, 0, 0, 0.06, 0.5], [3.92, 4.1, 0, 0.14, 0, 0.07, 0.7], [4.76, 4.92, 0, 0, 0, 0.06]].map(ST);
-  const wt = W.steps(_of, s, t, L, R, kH), w = Math.max(-1, Math.min(1, 0.85 * wt - 0.6 * back + 0.75 * well * (1 - 1.9 * other) + 0.95 * rock));
-  W.over(_of, s, w, 1.1); _of.shift += kH * (-0.03 * back - 0.018 * nod(0) + 0.05 * inn); _of.bob = kH * (0.012 - 0.03 * back - 0.05 * boom - 0.052 * nod(0) - 0.02 * well - 0.016 * inn - 0.012 * Math.abs(rock));
-  _of.R.th = Math.max(_of.R.th, 0.3 * Math.max(0, w) * well); _of.L.th = Math.max(_of.L.th, 0.3 * Math.max(0, -w) * well);
-  W.pose(P.pelvis, 0, -4 * back + 5 * boom + 9 * nod(0) + 4 * inn, -9 * back + 8 * well * (1 - 2 * other) + 5 * rock, -5 * w);
-  W.pose(P.chest, 0, -11 * back + 7 * boom + 11 * nod(0.04) - 5 * well + 13 * inn, -12 * back + 9 * well * (1 - 2 * other) - 9 * shake(0.07), 8 * w + 3 * boom);
-  W.pose(P.head, 0, -9 * back + 15 * (f1 + f2) + 9 * boom + 15 * nod(0.08) - 6 * inn - 3 * well, 14 * back + 27 * well * (1 - 2 * other) + 21 * shake(0), -5 * w + 6 * well * (1 - 2 * other));
-  const bob = W.plant(em, s, _of);
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { const mine = S === 'L' ? 1 - other : 0.35 + 0.65 * other, up = Math.max(back, 0);
-    W.armOn(em, S, sx, 0, 6 - 8 * back, 10 + 3 * boom, 16); W.armTo(em, S, sx, 0, [0.42, -0.72, 0.42], [0.16, 0.66, 0.72], up); W.armTo(em, S, sx, 0, [0.4, -0.86, 0.1 + 0.12 * mine], [0.58, 0.06 + 0.3 * mine, 0.8], well); hang(em, S, sx, 0, up);
-    if (well > 0) W.hand(_oh, S, [sx * 0.66, 0.12 + 0.2 * mine, 0.72], [sx * 0.12, -0.96, -0.1], well);      // (both palms turned up)
-    const top = t < 2.5 ? -1 : 1, on = S === 'L' ? top > 0 : top < 0, k = Math.max(f1, f2);
-    W.hand(_oh, S, [-sx * 0.86, -0.46, 0.1], [sx * 0.12, on ? 0.34 : 0.22, 1], k); shape(_oh.hand[S], REST, SPLAY, up); shape(_oh.hand[S], _oh.hand[S], SCOOP, well); shape(_oh.hand[S], _oh.hand[S], on ? { thumb: 0.22, index: 0.2, middle: 0.22, ring: 0.24, pinky: 0.27 } : { thumb: 0.3, index: 0.12, middle: 0.13, ring: 0.15, pinky: 0.17 }, k); }
-  folded(em, Math.max(f1, f2), bob, t < 2.5 ? -1 : 1);
-  K.face(em, { jaw: 0.35 * back + 0.02 + 0.12 * well, blink: 0.3 * (f1 + f2) * (1 - 0.9 * boom) + 0.7 * bump(t, 1.3, 1.38, 1.42, 1.52) + 0.7 * bump(t, 3.5, 3.58, 3.62, 3.72), brow: 0.7 * back - 0.25 * (f1 + f2) + 0.7 * well - 0.3 * inn });
-  em.at(t, 0.5, 'a', () => em.say('MY HONEST REACTION'));
-  return { hand: _oh.hand, along: _oh.along, back: _oh.back, bob };
+  const r = em.c.rag, P = r.pose, warm = em.warm;
+  const set = ramp(t, 0.02, 0.36), step = bump(t, 0.04, 0.13, 0.18, 0.3), boom = bump(t, 0.42, 0.46, 0.56, 0.95);
+  const nod = Math.sin((t - 1.0) * 2.6) * 0.035 * ramp(t, 1.0, 1.5) * (1 - ramp(t, 3.9, 4.3)), breath = Math.sin(t * 1.8) * 0.01;
+  // feet together (the right one stepped in), stood up straight
+  const sp = 0.08 - 0.06 * set; r.aim('uLegL', sp, -1, 0); r.aim('lLegL', sp * 0.75, -1, 0); r.aim('uLegR', -sp, -1, 0.3 * step); r.aim('lLegR', -sp * 0.75, -1, -0.45 * step);
+  // his hands folded low in front of him, the right over the left
+  if (!warm) { K.reach(em, 'L', Lw(em, 0.035, 0.915 + breath, 0.15), 0.07, set, [0.3, 1]); K.reach(em, 'R', Lw(em, -0.012, 0.93 + breath, 0.172), 0.07, set, [0.3, 1]); }
+  P.chest.setFromAxisAngle(X, 0.02 - 0.07 * boom + breath);
+  P.head.setFromAxisAngle(X, (0.27 + nod) * set - 0.18 * boom).multiply(_q.setFromAxisAngle(Z, 0.05 * set * (1 - boom)));
+  K.face(em, { jaw: 0.02, blink: (0.32 * (1 - boom) + 0.68 * bump(t, 2.4, 2.6, 2.7, 2.95)) * set, brow: -0.18 * set * (1 - boom) + 0.6 * boom });
+  em.at(t, 0.42, 'a', () => em.say('MY HONEST REACTION', null, 'boom'));
+  return { hand: { L: 'palm', R: 'palm' } };
 }
 
 // ===================================================================== GOING LIVE
@@ -429,41 +390,30 @@ const HEART_T = [...Array.from({ length: 12 }, (_, i) => 0.75 + i * 0.19), ...Ar
 function heartFlock() { const g = new THREE.Group(); g.name = 'hearts'; const M = heartMats(); HEART_T.forEach((_, i) => { const s = new THREE.Sprite(M[i % M.length]); s.visible = false; g.add(s); }); return g; }
 function glowSprite() { const s = new THREE.Sprite(glowMat()); s.name = 'flash'; s.visible = false; return s; }
 export function live(em, t) {
-  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, s = W.stood(em), ST = (q) => [q[0], q[1], q[2] * kH, q[3] * kH, ...q.slice(4)];
+  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm;
   const phone = em.prop('phone', phoneModel), glow = em.prop('glow', glowSprite), hearts = em.prop('hearts', heartFlock);
-  // ---- the beats (made again 31 December 2026):
-  //   0.0  a look down at his pocket, the phone out of it and up at arm's length, stepping back to get himself in
-  //   0.5  LIVE: waving at them, bouncing on his knees
-  //   1.0  round to his left with it, three little steps, to get what's behind him in; the first picture at 2.0: a hip out, the peace sign, chin up
-  //   2.2  round the other way; the second at 3.0, leaning right over, and it goes viral: a knee up, his fist going
-  //   3.55 bent right over the phone, thumbing down what they've said, rocking; 4.75 back in his pocket
-  const up = ramp(t, 0.12, 0.5), look = ramp(t, 3.66, 3.96), away = ramp(t, 4.62, 4.96), viral = ramp(t, 3.02, 3.14) * (1 - look), pocket0 = bump(t, 0.0, 0.1, 0.16, 0.36) + bump(t, 4.56, 4.78, 4.86, 5.1);
-  const wave = bump(t, 0.36, 0.52, 1.2, 1.42), pz1 = bump(t, 1.58, 1.8, 2.16, 2.36), pz2 = bump(t, 2.62, 2.82, 3.1, 3.24), peace = Math.min(1, pz1 + pz2), fist = bump(t, 3.1, 3.24, 3.62, 3.84), scroll = ramp(t, 3.9, 4.08) * (1 - ramp(t, 4.5, 4.68));
-  const snap = bump(t, 1.94, 2.0, 2.06, 2.2) + bump(t, 2.94, 3.0, 3.06, 3.2), flash = (t > 1.99 && t < 2.08) || (t > 2.99 && t < 3.08), shown = t > 0.1 && t < 4.96, fwd = fwdOf(r), left = leftOf(r);
-  const H = (d) => 0.34 * ramp(t - d, 0.98, 1.5) - 1.02 * ramp(t - d, 2.26, 2.76) + 0.68 * ramp(t - d, 3.52, 3.9), h = H(0.02), hc = H(0);      // (which way he's facing: his shoulders first, his hips after)
-  const L = [[0.28, 0.46, 0.02, -0.07, 0, 0.06, 1.1], [0.98, 1.16, 0.02, -0.02, 0.2, 0.06], [1.34, 1.52, 0.04, 0, 0.42, 0.07], [2.4, 2.58, 0, 0, -0.3, 0.07], [2.68, 2.84, 0, 0, -0.56, 0.05, 1.15], [3.16, 3.44, 0, 0.02, -0.5, 0.2, 1.05], [3.68, 3.86, 0, 0, 0, 0.06]].map(ST), R = [[0.12, 0.3, -0.02, -0.07, 0, 0.06, 1.1], [1.16, 1.34, 0, -0.02, 0.3, 0.06], [1.5, 1.68, 0, 0, 0.3, 0.05, 1.2], [2.24, 2.42, 0, 0, 0, 0.07], [2.56, 2.72, 0, 0, -0.5, 0.06, 1.1], [3.44, 3.7, 0, 0.02, -0.2, 0.17, 1.05], [3.84, 4.02, 0, 0, 0, 0.05]].map(ST);
-  const beat = (d) => Math.abs(Math.sin((t - d - 0.42) * Math.PI / 0.28)) * bump(t, 0.42, 0.56, 1.0, 1.16), sway = Math.sin((t - 3.9) * Math.PI / 0.42) * bump(t, 3.84, 4.02, 4.46, 4.66), pump = (d) => bump(t - d, 3.14, 3.26, 3.3, 3.42) + bump(t - d, 3.42, 3.54, 3.58, 3.7);
-  const wt = W.steps(_of, s, t, L, R, kH), w = Math.max(-1, Math.min(1, 0.85 * wt - 0.5 * pocket0 + 0.9 * pz1 - 0.95 * pz2 + 0.7 * sway + 0.35 * Math.sin((t - 0.42) * Math.PI / 0.28) * bump(t, 0.42, 0.56, 1.0, 1.16)));
-  W.over(_of, s, w, 1.1); _of.shift += kH * (-0.03 * snap + 0.02 * look); _of.bob = kH * (0.012 - 0.035 * pocket0 - 0.035 * beat(0) - 0.03 * peace + 0.028 * snap - 0.035 * look - 0.03 * (1 - pump(0)) * fist);
-  _of.R.th = Math.max(_of.R.th, 0.42 * pz1); _of.L.th = Math.max(_of.L.th, 0.42 * pz2);
-  W.pose(P.pelvis, h, 2 * look + 3 * beat(0) - 3 * peace, 7 * sway, -7 * w); W.pose(P.chest, hc, 9 * pocket0 - 6 * up * (1 - look) + 4 * beat(0.04) - 5 * snap - 6 * fist + 13 * look, -10 * pocket0 * up + 6 * wave * Math.sin(t * 11) * 0.7 - 7 * fist, 9 * w - 3 * pocket0 + 5 * pump(0.03));
-  const H2 = W.look(em, _ov.copy(pt(em, _of, hc, -0.24, 1.68, 0.5)), hc), lk = up * (1 - look);
-  W.pose(P.head, hc, 24 * pocket0 + Math.max(-14, H2.down * 0.7) * lk - 5 * snap + 24 * look * (1 - away) - 7 * fist, Math.max(-34, H2.yaw * 0.85) * lk - 12 * pocket0 - 4 * look, 9 * pz1 - 10 * pz2 + 7 * wave * Math.sin(t * 11 + 0.5) + 3 * sway);
-  const bob = W.plant(em, s, _of), put = (S) => hang(em, S, S === 'L' ? 1 : -1, hc);
-  // ---- the phone: out of his pocket, up at arm's length a little to his right, its screen on his face, out further for each picture; down to his chest to look at
-  W.armOn(em, 'R', -1, hc, 6, 12, 18); put('R'); W.armOn(em, 'L', 1, hc, 4 - 10 * up * (1 - ramp(t, 0.5, 0.8)), 12 + 7 * up, 20 + 12 * look); put('L');
-  const head = warm ? new THREE.Vector3() : W.real(em, () => B.onHead(em, 0, 0.0, 0.07, new THREE.Vector3(), bob));
+  // ---- the beats: out of his pocket and up at arm's length, talking to it, waving; two selfies (the peace sign, the screen
+  // lighting up as its flash); a look at how many are watching; back in his pocket
+  const up = ramp(t, 0.08, 0.55), look = ramp(t, 3.5, 3.85), away = ramp(t, 4.0, 4.3), viral = ramp(t, 2.95, 3.1) * (1 - look);
+  const wave = bump(t, 0.4, 0.55, 1.35, 1.55), peace = bump(t, 1.62, 1.8, 2.2, 2.4) + bump(t, 2.62, 2.8, 3.2, 3.4), scroll = ramp(t, 3.6, 3.8) * (1 - away);
+  const snap = bump(t, 1.98, 2.0, 2.06, 2.2) + bump(t, 2.98, 3.0, 3.06, 3.2), flash = (t > 1.99 && t < 2.08) || (t > 2.99 && t < 3.08);
+  const shown = t > 0.1 && t < 4.28, fwd = fwdOf(r), left = leftOf(r);
+  // ---- his body: stood easy, swaying to it; his head turned and tipped up to the phone, then down at it
+  em.legsStand(0.09); const sw = Math.sin(t * 2.1) * 0.05 * (1 - look);
+  P.pelvis.setFromAxisAngle(Z, sw * 0.5); P.chest.setFromAxisAngle(Z, -sw).multiply(_q.setFromAxisAngle(X, -0.05 * up * (1 - look) + 0.12 * look));
+  P.head.setFromAxisAngle(Y, -0.2 * up * (1 - look)).multiply(_q.setFromAxisAngle(X, -0.08 * up * (1 - look) + 0.4 * look)).multiply(_q2.setFromAxisAngle(Z, (0.1 + sw) * up * (1 - look) + 0.1 * peace));
+  // ---- the phone: up at arm's length in front of him, a little to his right, its screen on his face; down to his chest to look at
+  const head = warm ? new THREE.Vector3() : endAt(em, 'head', 'c', 0).addScaledVector(fwd, 0.07 * kH);
   if (!warm) {
-    const selfie = pt(em, _of, hc, -0.22 - 0.05 * pz2 + 0.012 * Math.sin(t * 1.7), 1.68 + 0.03 * snap + 0.02 * beat(0.05), 0.46 + 0.02 * snap), chest = pt(em, _of, hc, -0.05 + 0.02 * sway, 1.2, 0.3), pocket = pt(em, _of, hc, -0.2, 0.9, 0.06);
-    go(em, 'R', pocket.clone().lerp(selfie, up).lerp(chest, look).lerp(pocket, away), 0.075, Math.min(1, ramp(t, 0, 0.12)) * (1 - ramp(t, 4.98, 5.18)), [0.6 - 0.3 * look, -0.8 + 1.8 * Math.max(look, 1 - up)], bob, hc);
-    // ---- the other hand: waving at it, from the elbow, the hand after; the peace sign by his face for each; a fist going; then a finger down the screen
-    const wv = Math.sin((t - 0.4) * Math.PI / 0.14), wv2 = Math.sin((t - 0.45) * Math.PI / 0.14);
-    W.armTo(em, 'L', 1, hc, [0.78, -0.22 + 0.05 * wv, 0.5], [0.26 + 0.34 * wv, 0.92, 0.28], wave); hang(em, 'L', 1, hc, wave); if (wave > 0) { const l = W.fore(em, 'L'), a = W.spin([0.26 + 0.55 * wv2, 0.9, 0.2], hc); W.hand(_oh, 'L', [l.x * 0.4 + a[0] * 0.6, l.y * 0.4 + a[1] * 0.6, l.z * 0.4 + a[2] * 0.6], W.spin([0, 0.1, -1], hc), wave); }
-    for (const [k, out] of [[pz1, 0], [pz2, 1]]) if (k > 0) { W.armTo(em, 'L', 1, hc, [0.84, -0.3 + 0.25 * out, 0.42], [-0.1 + 0.2 * out, 0.94, 0.3], k); W.hand(_oh, 'L', W.spin([0.16 + 0.12 * out, 0.97, 0.12], hc), W.spin([0.1, 0.15, -1], hc), k); }
-    if (fist > 0) { const a = pump(0.02); W.armTo(em, 'L', 1, hc, [0.72, lerp(-0.55, 0.3, a), 0.45], [lerp(0.1, -0.05, a), lerp(0.35, 1, a), lerp(0.85, 0.2, a)], fist); const l = W.fore(em, 'L'); W.hand(_oh, 'L', [l.x, l.y, l.z], W.spin([0.75, 0.1, 0.5], hc), fist); }
-    if (scroll > 0.01) { phone.updateWorldMatrix(true, false); const f = ((t - 3.9) / 0.3) % 1, at = phone.localToWorld(_a.set(0.004, -0.035 + 0.06 * ss(Math.min(1, f / 0.55)) * (1 - ss((f - 0.6) / 0.4)), PH.d / 2 + 0.012 + 0.014 * bump(f, 0.55, 0.65, 0.85, 1))); go(em, 'L', at, 0.0, scroll, [0.7, 0.6], bob, hc); const l = W.fore(em, 'L'); W.hand(_oh, 'L', [l.x, l.y, l.z], W.spin([0.55, 0.75, 0.2], hc), scroll); }
+    const selfie = Lw(em, -0.24 + 0.012 * Math.sin(t * 1.7), 1.68 + 0.01 * Math.sin(t * 2.3) + 0.015 * snap, 0.45), chest = Lw(em, -0.05, 1.2, 0.3), pocket = Lw(em, -0.12, 0.85, 0.07);
+    K.reach(em, 'R', pocket.clone().lerp(selfie, up).lerp(chest, look).lerp(pocket, away), 0.075, 1, [0.6 + (-0.30) * look, -0.8 + (1.80) * Math.max(look, 1 - up)]);
+    // the other hand: waving at it; the peace sign by his face for each picture; then a finger on the screen, scrolling
+    const face = endAt(em, 'head', 'c', 0).addScaledVector(fwd, 0.12 * kH).addScaledVector(left, 0.19 * kH).add(_a.set(0, 0.04 * kH, 0));
+    em.standArms('L', 1, [0.15, -1, 0.05], [0.12, -1, 0.2]);
+    K.reach(em, 'L', Lw(em, 0.36 + 0.05 * Math.sin(t * 11), 1.58, 0.3), 0.075, wave, [0.9, 0.3]);
+    K.reach(em, 'L', face, 0.06, Math.min(1, peace), [0.35, 1]);
+    if (scroll > 0.01) { phone.updateWorldMatrix(true, false); const at = phone.localToWorld(_a.set(0.004 * Math.sin(t * 9), -0.01 + 0.025 * Math.sin(t * 3.1), PH.d / 2 + 0.012)); K.reach(em, 'L', at, 0.0, scroll, [0.7, 0.6]); }
   }
-  const O = _oh.hand; shape(O.L, REST, SPLAY, wave); shape(O.L, O.L, PEACE, peace); shape(O.L, O.L, FIST, fist); shape(O.L, O.L, POINT, scroll);
   let held = false;
   phone.visible = shown;
   if (!warm) {
@@ -487,10 +437,10 @@ export function live(em, t) {
     });
   }
   // ---- his face: talking to them, eyebrows up; the pout for the pictures; going viral; reading the comments
-  const talk = (t > 0.5 && t < 1.5) || (t > 3.05 && t < 3.6); void fwd;
-  K.face(em, { jaw: talk ? 0.3 + 0.45 * Math.abs(Math.sin(t * 14)) : 0.06, blink: 0.08 + 0.3 * Math.min(1, peace) + 0.15 * look, brow: 0.5 + 0.5 * viral - 0.3 * look, smile: 0.3 * wave + 0.5 * fist });
+  const talk = (t > 0.5 && t < 1.5) || (t > 3.05 && t < 3.5);
+  K.face(em, { jaw: talk ? 0.3 + 0.45 * Math.abs(Math.sin(t * 14)) : 0.06, blink: 0.08 + 0.3 * Math.min(1, peace) + 0.15 * look, brow: 0.5 + 0.5 * viral - 0.3 * look });
   em.at(t, 0.5, 'a', () => em.say('\uE056 LIVE')); em.at(t, 2.0, 'b', () => em.say('\uE06F', null, 'shutter')); em.at(t, 3.0, 'c', () => em.say('\uE06F GONE VIRAL', null, 'shutter'));
-  return { hand: { L: O.L, R: !shown ? O.R : held ? undefined : 'grip' }, along: shown ? { L: _oh.along.L } : _oh.along, back: shown ? { L: _oh.back.L } : _oh.back, bob };
+  return { hand: { L: wave > 0.3 ? 'open' : peace > 0.5 ? 'peace' : scroll > 0.4 ? 'point' : undefined, R: !shown || held ? undefined : 'grip' } };
 }
 
 // ===================================================================== UNBOXING
@@ -573,7 +523,7 @@ export function unbox(em, t) {
   const box = em.prop('box', parcel), spat = em.prop('spatula', spatulaModel), cam = em.prop('tripod', tripod), puffB = K.puff(em, 'puff'), puffC = K.puff(em, 'puff2', 8);
   const pl = unboxPlan(em), U = box.userData;
   // ---- the beats
-  const fall = Math.min(1, Math.max(0, (t - 0.04) / 0.36)), land = bump(t, 0.4, 0.43, 0.47, 0.62), gone = ramp(t, 5.06, 5.2);
+  const fall = Math.min(1, Math.max(0, (t - 0.04) / 0.36)), land = bump(t, 0.4, 0.43, 0.47, 0.62), gone = ramp(t, 4.47, 4.62);
   const down = ramp(t, 0.5, 1.0) * (1 - ramp(t, 2.32, 2.85)), peel = ramp(t, 1.05, 1.4), crumple = ramp(t, 1.4, 1.55);
   const open1 = ramp(t, 1.78, 2.02), open2 = ramp(t, 2.0, 2.18), shock = bump(t, 2.7, 2.84, 3.4, 3.62), dead = ramp(t, 3.45, 3.85);
   const toCam = pl.cd > 0 ? Math.atan2(pl.cx, pl.cd) : 0.6, camLook = bump(t, 0.25, 0.4, 0.8, 0.95) + bump(t, 3.65, 3.85, 4.35, 4.55);
@@ -585,49 +535,32 @@ export function unbox(em, t) {
   cam.visible = pl.cd > 0 && t > 0.1 && gone < 0.999;
   const cp = pl.cd > 0 ? Lw(em, pl.cx, 0, pl.cd) : bp.clone(); cp.y = floorAt(cp.x, cp.z);
   if (pl.cd > 0) { cam.position.copy(cp); cam.rotation.set(0, Math.atan2(r.root.x - cp.x, r.root.z - cp.z), 0); cam.scale.setScalar(Math.max(1e-3, ramp(t, 0.1, 0.24) * (1 - gone))); }
-  K.puffAt(puffB, _a.set(bp.x, bp.y + (t < 2 ? 0.04 : 0.2), bp.z), (t < 2 ? 0.6 : 0.9) * kH, t < 2 ? (t - 0.39) / 0.45 : (t - 5.0) / 0.45);
-  K.puffAt(puffC, _b.set(cp.x, cp.y + 0.9 * kH, cp.z), 1.1 * kH, pl.cd > 0 ? (t < 2 ? (t - 0.08) / 0.45 : (t - 5.0) / 0.45) : -1);
+  K.puffAt(puffB, _a.set(bp.x, bp.y + (t < 2 ? 0.04 : 0.2), bp.z), (t < 2 ? 0.6 : 0.9) * kH, t < 2 ? (t - 0.39) / 0.45 : (t - 4.42) / 0.45);
+  K.puffAt(puffC, _b.set(cp.x, cp.y + 0.9 * kH, cp.z), 1.1 * kH, pl.cd > 0 ? (t < 2 ? (t - 0.08) / 0.45 : (t - 4.42) / 0.45) : -1);
   // its flaps: the long ones on top open out first, then the end ones under them
   const F = U.flaps; if (F) { F[0].rotation.x = 2.45 * open1; F[1].rotation.x = -2.45 * open1; F[2].rotation.z = -2.25 * open2; F[3].rotation.z = 2.25 * open2; }
-  // ---- him (how he moves made again 31 December 2026; the parcel, the tape, what's said and when as they were):
-  //   0.1  a jump back as it drops in front of him; HEY GUYS: round to the camera, waving, bouncing
-  //   0.55 feet out wide either side of it and down he goes, in to it, his right heel up
-  //   1.05 RIIIP: the tape hauled up and back with all of him; screwed up, slung off to his side
-  //   1.75 the flaps flung open, two and two; right in with his head and his arm
-  //   2.3  up with it, on his toes, high as he can; back off it two steps, a hand to his cheek, from it to the camera
-  //   3.5  it's a spatula: everything drops, his shoulders, his knees, his face; 4.05 lobbed back in the box
-  //   4.2  like and subscribe: a step round to the camera, pointing, twice; 5.05 all gone
-  const s = W.stood(em), ST = (q) => [q[0], q[1], q[2] * kH, q[3] * kH, ...q.slice(4)], tc = Math.max(-0.7, Math.min(0.7, toCam)), face = (d) => 0.55 * tc * (bump(t - d, 0.26, 0.44, 0.62, 0.84) + 0.8 * bump(t - d, 3.05, 3.2, 3.36, 3.52) + bump(t - d, 4.16, 4.4, 4.92, 5.14)), h = face(0.03), hc = face(0);
-  const L = [[0.1, 0.27, 0.01, -0.09, 0, 0.1], [0.6, 0.78, 0.03, 0.02, 0.15, 0.07, 1.4], [2.42, 2.58, 0, -0.02, 0, 0.06, 1.15], [3.04, 3.2, 0.01, -0.14, 0.12, 0.07, 1.15], [3.54, 3.72, 0, -0.04, 0, 0.05, 1.05], [4.22, 4.42, 0.05 * Math.sign(tc), 0.0, 0.5 * tc, 0.07, 1.1], [5.04, 5.2, 0, 0, 0, 0.05]].map(ST), R = [[0.14, 0.31, -0.01, -0.1, 0, 0.09], [0.48, 0.64, -0.03, 0, -0.1, 0.07, 1.4], [2.56, 2.72, 0, -0.03, 0, 0.06, 1.15], [2.86, 3.02, -0.01, -0.2, 0, 0.08, 1.15], [3.7, 3.88, 0, -0.02, 0.05, 0.05, 1.05], [4.4, 4.58, 0, 0, 0.45 * tc, 0.06, 1.1], [5.18, 5.34, 0, 0, 0, 0.05]].map(ST);
-  const wv = (d) => Math.sin((t - d - 0.3) * Math.PI / 0.13), hey = bump(t, 0.3, 0.42, 0.6, 0.76), rip = bump(t, 1.03, 1.3, 1.36, 1.52), dig0 = bump(t, 0.86, 0.98, 1.02, 1.12), sling = bump(t, 1.5, 1.6, 1.68, 1.84), fl1 = bump(t, 1.74, 1.9, 1.94, 2.06), fl2 = bump(t, 1.98, 2.1, 2.12, 2.22), dive = bump(t, 2.08, 2.26, 2.3, 2.46), tip = spring(t, 2.44, 11, 0.62) * (1 - ramp(t, 2.84, 2.98)), slump = spring(t, 3.46, 12, 0.55) * (1 - ramp(t, 4.1, 4.3)), lob = bump(t, 3.92, 4.04, 4.06, 4.22), dot = bump(t, 4.36, 4.46, 4.5, 4.62) + bump(t, 4.64, 4.74, 4.78, 4.9), pt2 = bump(t, 4.2, 4.38, 4.88, 5.08), shiver = Math.sin(t * 46) * shock;
-  const wt = W.steps(_of, s, t, L, R, kH), w = Math.max(-1, Math.min(1, 0.85 * wt * (1 - 0.5 * down) + 0.35 * wv(0) * hey - 0.45 * rip * down - 0.5 * sling + 0.4 * fl1 + 0.55 * slump + 0.5 * pt2 * Math.sign(tc)));
-  W.over(_of, s, w, 1); _of.shift += kH * (-0.1 * down + 0.05 * (dig0 + dive) - 0.05 * rip + 0.03 * lob); _of.bob = kH * (0.012 - 0.05 * bump(t, 0.28, 0.36, 0.4, 0.52) - 0.02 * hey * Math.abs(wv(0)) - 0.4 * down + 0.07 * rip - 0.03 * (dig0 + dive) + 0.03 * fl1 + 0.055 * tip - 0.04 * shock - 0.05 * slump - 0.035 * lob - 0.035 * dot);
-  _of.R.th = Math.max(_of.R.th, 0.62 * down, 0.55 * tip); _of.L.th = Math.max(_of.L.th, 0.1 * down, 0.55 * tip);
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { const a = sx * lerp(0.05, 0.62, down); (_of[S].knee = S === 'L' ? _kl : _kr).set(Math.sin(a), 0, Math.cos(a)); }
-  W.pose(P.pelvis, h, 15 * down + 6 * (dig0 + dive) - 8 * rip - 3 * tip + 3 * slump, -10 * rip - 8 * sling + 6 * fl1 - 6 * shock, -5 * w);
-  W.pose(P.chest, hc, 22 * down + 12 * dig0 + 15 * dive - 30 * rip - 12 * fl1 - 7 * tip - 11 * shock + 13 * slump + 9 * lob - 4 * hey + 5 * dot, -24 * rip - 20 * sling + 8 * fl1 - 11 * fl2 - 12 * tip - 7 * shock + 1.2 * shiver - 10 * lob + 4 * wv(0.03) * hey, 7 * w - 6 * tip + 6 * slump);
-  const inBox = down * (1 - rip) * (1 - sling), toSpat = bump(t, 2.44, 2.66, 3.02, 3.18), toCamH = (bump(t, 0.28, 0.42, 0.62, 0.8) + bump(t, 3.04, 3.18, 3.4, 3.54) + bump(t, 3.72, 3.9, 3.98, 4.06) + bump(t, 4.16, 4.36, 4.94, 5.14)) * (toCam - hc) * 57.3 * 0.72;
-  W.pose(P.head, hc, 17 * inBox + 12 * dive - 6 * rip - 27 * toSpat - 3 * shock + 24 * bump(t, 3.48, 3.64, 3.74, 3.9) + 12 * bump(t, 3.98, 4.1, 4.24, 4.36) + 6 * dot + 4 * hey, toCamH - 24 * toSpat - 14 * rip - 26 * sling - 8 * slump, 6 * wv(0.05) * hey + 9 * slump - 6 * shock);
-  const bob = W.plant(em, s, _of);
-  W.armOn(em, 'R', -1, hc, 4 - 6 * slump, 12, 20); W.armOn(em, 'L', 1, hc, 4 - 6 * slump, 12, 20);
+  // ---- him: squats to it (knees out round it), leaning in; stands to hold it up; leans back from it, shocked
+  const bob = squat(r, 1.15 * down, 0.5);
+  P.pelvis.setFromAxisAngle(X, 0.3 * down);
+  P.chest.setFromAxisAngle(X, 0.42 * down - 0.14 * shock + 0.06 * dead).multiply(_q.setFromAxisAngle(Y, 0.18 * toCam * camLook));
+  P.head.setFromAxisAngle(Y, 0.7 * toCam * camLook).multiply(_q2.setFromAxisAngle(X, (0.45 * down + 0.15 * camLook) * (1 - shock) - 0.3 * shock - 0.28 * bump(t, 2.4, 2.75, 3.4, 3.6) * (1 - shock) + 0.3 * dead * (1 - camLook)));
   // ---- his hands (the box's own frame for what's on it): his right on the tape's end, peeling it, screwing it up, flicking it
   // away; the far flaps; in for what's in it, up high with it, down to look at it, tossing it back; his left waving at the
   // camera, holding the box, the near flaps, to his cheek, pointing at the camera
   const held = !warm && t >= 2.3 && t < 4.1, grabbed = !warm && t >= 2.3;
   if (!warm) {
-    const kneeR = () => W.real(em, () => endAt(em, 'uLegR', 'b', bob)).add(_a.set(0, 0.07 * kH, 0)), kneeL = () => W.real(em, () => endAt(em, 'uLegL', 'b', bob)).add(_a.set(0, 0.07 * kH, 0));
+    const kneeR = () => endAt(em, 'uLegR', 'b', bob).add(_a.set(0, 0.07 * kH, 0)), kneeL = () => endAt(em, 'uLegL', 'b', bob).add(_a.set(0, 0.07 * kH, 0));
     const R = chain(t, [kneeR, [0.88, 1.05, () => BL(tapeEnd(0, new THREE.Vector3()))], [1.05, 1.06, () => BL(tapeEnd(peel, new THREE.Vector3()))], [1.55, 1.66, () => BL(new THREE.Vector3(BX.L / 2 + 0.26, 0.66, 0.12))],
       [1.66, 1.8, () => BL(flapEdge(1, 2.45 * open1, new THREE.Vector3()).add(_b.set(0, 0.02, -0.02)))], [1.96, 2.06, () => BL(flapEdge(2, 2.25 * open2, new THREE.Vector3()).add(_b.set(0.015, 0.02, 0)))],
-      [2.1, 2.3, () => BL(SP_AT.clone().add(_b.set(-0.01, 0.035, 0)))], [2.32, 2.85, () => pt(em, _of, hc, -0.26 + 0.004 * shiver, 2.0, 0.26)], [3.45, 3.85, () => pt(em, _of, hc, -0.12, 1.26 - 0.06 * slump, 0.4)],
-      [3.95, 4.05, () => pt(em, _of, hc, -0.17, 1.1, 0.3)], [4.05, 4.14, () => pt(em, _of, hc, -0.1, 1.06, 0.56)]], new THREE.Vector3());
-    go(em, 'R', R, t > 0.95 && t < 1.42 ? 0.03 : 0.075, ramp(t, 0.5, 0.88) * (1 - ramp(t, 4.15, 4.45)), [0.55, 0.8], bob, hc);
-    if (pt2 > 0) W.armTo(em, 'R', -1, hc, [0.74, -0.62, -0.28], [-0.62, -0.46, 0.46], pt2);      // (his right on his hip for the last of it)
-    const cheek = () => W.real(em, () => B.onHead(em, 0.1, -0.05, 0.05, new THREE.Vector3(), bob));
-    const Lh = chain(t, [() => pt(em, _of, hc, 0.22, 0.88, 0.08), [0.28, 0.45, () => pt(em, _of, hc, 0.36 + 0.09 * wv(0), 1.6 - 0.02 * Math.abs(wv(0)), 0.28)], [0.8, 1.0, kneeL], [1.0, 1.12, () => BL(new THREE.Vector3(-BX.L / 2 + 0.03, BX.H + 0.03, 0.06))],
+      [2.1, 2.3, () => BL(SP_AT.clone().add(_b.set(-0.01, 0.035, 0)))], [2.32, 2.85, () => Lw(em, -0.24, 2.02, 0.28)], [3.45, 3.85, () => Lw(em, -0.12, 1.28, 0.4)],
+      [3.95, 4.05, () => Lw(em, -0.16, 1.18, 0.36)], [4.05, 4.14, () => Lw(em, -0.1, 0.98, 0.55)]], new THREE.Vector3());
+    K.reach(em, 'R', R, t > 0.95 && t < 1.42 ? 0.03 : 0.075, ramp(t, 0.5, 0.88) * (1 - ramp(t, 4.15, 4.45)), [0.55, 0.8], bob);
+    const cheek = () => endAt(em, 'head', 'c', bob).addScaledVector(leftOf(r, _b), 0.085 * kH).addScaledVector(fwdOf(r, _c), 0.05 * kH).add(_a.set(0, -0.035 * kH, 0));
+    const Lh = chain(t, [() => Lw(em, 0.22, 0.88, 0.08), [0.28, 0.45, () => Lw(em, 0.38 + 0.05 * Math.sin(t * 11), 1.58, 0.28)], [0.8, 1.0, kneeL], [1.0, 1.12, () => BL(new THREE.Vector3(-BX.L / 2 + 0.03, BX.H + 0.03, 0.06))],
       [1.66, 1.8, () => BL(flapEdge(0, 2.45 * open1, new THREE.Vector3()).add(_b.set(0, 0.02, 0.02)))], [1.96, 2.06, () => BL(flapEdge(3, 2.25 * open2, new THREE.Vector3()).add(_b.set(-0.015, 0.02, 0)))],
-      [2.12, 2.28, () => BL(new THREE.Vector3(-BX.L / 2 + 0.02, BX.H + 0.035, 0.04))], [2.32, 2.62, () => pt(em, _of, hc, 0.24, 0.92, 0.1)], [2.66, 2.82, cheek], [3.4, 3.7, () => pt(em, _of, hc, 0.24, 0.92, 0.1)],
-      [4.2, 4.36, () => pt(em, _of, hc, 0.22 + 0.04 * dot, 1.34 - 0.04 * dot, 0.44 + 0.14 * dot)]], new THREE.Vector3());
-    go(em, 'L', Lh, 0.075, ramp(t, 0.28, 0.45) * (1 - ramp(t, 4.92, 5.16)), [0.7, 0.8], bob, hc);
+      [2.12, 2.28, () => BL(new THREE.Vector3(-BX.L / 2 + 0.02, BX.H + 0.035, 0.04))], [2.32, 2.62, () => Lw(em, 0.22, 0.95, 0.12)], [2.66, 2.82, cheek], [3.4, 3.7, () => Lw(em, 0.2, 0.95, 0.12)],
+      [3.92, 4.08, () => Lw(em, 0.52, 1.3, 0.55)]], new THREE.Vector3());
+    K.reach(em, 'L', Lh, 0.075, ramp(t, 0.28, 0.45) * (1 - ramp(t, 4.3, 4.5)), [0.7, 0.8], bob);
   }
   // ---- the spatula: in the box till he takes it, his fist round it, eased in to his grip; tossed back in, the box's again
   const S = spat.userData;
@@ -660,12 +593,12 @@ export function unbox(em, t) {
       else { const a = Math.min(1, (t - 1.62) / 0.34), to = _c.set(BX.L / 2 + 0.32, 0.018, 0.14); ball.position.lerpVectors(U.thrown.p, to, a).y += 0.22 * 4 * a * (1 - a); ball.rotation.set(a * 9, a * 5, 0); ball.scale.setScalar(1); } }
   });
   // ---- his face: hello to the camera; concentrating; the fake shock (mouth wide, eyebrows up); then nothing
-  const talk = (t > 0.3 && t < 1.0) || (t > 3.7 && t < 4.9);
+  const talk = (t > 0.3 && t < 1.0) || (t > 3.7 && t < 4.4);
   K.face(em, { jaw: (talk ? 0.3 + 0.45 * Math.abs(Math.sin(t * 15)) : 0.05) * (1 - shock) + shock, blink: 0.38 * dead * (1 - shock), brow: 0.5 * camLook * (1 - dead) - 0.25 * down * (1 - shock) + 1.4 * shock - 0.45 * dead });
   em.at(t, 0.3, 'a', () => em.say('HEY GUYS! UNBOXING TIME \uE076')); em.at(t, 0.4, 'l', () => em.say('', bp.clone(), 'thud')); em.at(t, 1.05, 'b', () => em.say('*RIIIP*', null, 'rip'));
   em.at(t, 1.96, 'k', () => em.say('', BL(new THREE.Vector3(BX.L / 2 + 0.32, 0.02, 0.14)), 'tap')); em.at(t, 2.8, 'c', () => em.say('\uE0A3 OH. MY. GOD.', null, 'fanfare'));
   em.at(t, 3.7, 'd', () => em.say('...IT\'S A SPATULA. LIKE AND SUBSCRIBE.')); em.at(t, 4.32, 'e', () => em.say('', BL(SP_AT.clone()), 'tap'));
   const hR = held ? (S.inHand ? undefined : 'grip') : t > 0.95 && t < 1.42 ? 'ok' : t >= 1.42 && t < 1.64 ? 'fist' : t >= 2.15 && t < 2.3 ? 'open' : t >= 4.1 ? 'open' : t > 0.5 ? 'palm' : undefined;
-  const hL = t < 0.28 ? undefined : t < 0.8 ? 'open' : t > 4.24 && t < 5.0 ? 'point' : 'palm';
+  const hL = t < 0.28 ? undefined : t < 0.8 ? 'open' : t > 3.9 && t < 4.4 ? 'point' : 'palm';
   return { hand: { L: hL, R: hR }, bob };
 }

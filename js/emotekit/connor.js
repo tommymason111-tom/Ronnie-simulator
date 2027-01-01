@@ -2,14 +2,13 @@
 // (shapes, materials and pictures made once and shared; real clothes cut from his own skin) and kitc.js (the jointed
 // hand's frame; arms reached exactly).
 //
-// Made again on 31 December 2026 (js/emotekit/beats.js): each one's beats are written above it.
-// YNWA SCARF (5.4s): a knitted bar scarf (the words knitted in, the back in reverse, white-and-red fringes) held up over
+// YNWA SCARF (5s): a knitted bar scarf (the words knitted in, the back in reverse, white-and-red fringes) held up over
 // his head between his fists, pulled nearly taut, the ends hanging from his fists and swinging; swaying with the Kop.
-// MY ROUND (5s): a pint in each hand: up, together (glass on glass: they touch, exactly), a long pull on one (its rim
+// MY ROUND (4.2s): a pint in each hand: up, together (glass on glass: they touch, exactly), a long pull on one (its rim
 // at his bottom lip, the level going down as it tips), AAAH, and the other one held out to you.
-// IRISH JIG (5.7s): arms loose by his sides, chin up: hop-steps with the heel flicked up behind, high kicks, a leap
+// IRISH JIG (5s): arms dead straight at his sides, chin up: hop-steps with the heel flicked up behind, high kicks, a leap
 // with a split, a heel click, a rally of taps; a thud on every landing (his feet on the floor, never through it).
-// THE SLIP (5.7s): Anfield, April 2014, in the kit (a real shirt and shorts over his clothes, GERRARD and the 8 on the back,
+// THE SLIP (5s): Anfield, April 2014, in the kit (a real shirt and shorts over his clothes, GERRARD and the 8 on the back,
 // the armband, red socks): the ball runs under his foot and he's down; Demba Ba (Chelsea, 19) takes it on and slots it
 // into a goal set up behind him where there's room for one (never in a wall: no room, no goal).
 // Everything comes from the emote's clock and where he stood when it started (rounded): the same on every screen.
@@ -20,8 +19,6 @@ import { anyHit, floorAt } from './space.js';
 import { folk } from './folk.js';
 import { pintModel, pintRadius, setPintLevel, PINT } from '../pint.js';
 import { anatomy } from '../anatomy.js';
-import * as B from './beats.js';
-import { REST, FIST, SPLAY, SCOOP } from './act.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -29,7 +26,6 @@ const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a,
 const lerp = (a, b, k) => a + (b - a) * k;
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _m = new THREE.Matrix4();
 const std = (c, o) => K.mat.std(c, o);
-const K3 = (t, w) => { const x = t - w + 0.09; return x <= 0 || x >= 0.3 ? 0 : Math.sin(Math.PI * Math.sqrt(x / 0.3)); };      // (a short, sharp give, its top at w: a glass knocked, a gulp)
 
 // a point in his own frame, turned by `yaw` (x his left, y up from the floor fy, z ahead; metres for a 1.68m body)
 function P(em, yaw, fy, x, y, z, out = new THREE.Vector3()) { const r = em.c.rag, k = em.kH, s = Math.sin(yaw), c = Math.cos(yaw); return out.set(r.root.x + (x * c + z * s) * k, fy + y * k, r.root.z + (-x * s + z * c) * k); }
@@ -89,7 +85,7 @@ export function scarfModel() {
 const _C = Array.from({ length: SC.n + 1 }, () => new THREE.Vector3()), _T = new THREE.Vector3(), _W = new THREE.Vector3(), _dR = new THREE.Vector3(), _dL = new THREE.Vector3();
 function layScarf(sc, kH, gR, gL, fwd, left, swing, t) {
   // (pulled nearly taut: it slides through his fists, the ends taking up what's left)
-  const n = SC.n, Lt = SC.L * kH, Wf = SC.W * kH, d = gR.distanceTo(gL), Lh = Math.min(Lt - 0.16 * kH, Math.max(0.58 * Lt, d * 1.012)), Le = (Lt - Lh) / 2, sag = d < Lh ? Math.sqrt(3 * d * (Lh - d) / 8) : 0;
+  const n = SC.n, Lt = SC.L * kH, Wf = SC.W * kH, d = gR.distanceTo(gL), Lh = Math.min(Lt - 0.16 * kH, Math.max(0.6 * Lt, d * 1.012)), Le = (Lt - Lh) / 2, sag = d < Lh ? Math.sqrt(3 * d * (Lh - d) / 8) : 0;
   // the ends hang from his fists, leaning out (clear of his arms) and swinging
   _dR.set(0, -1, 0).addScaledVector(left, -0.3 + 0.18 * swing).addScaledVector(fwd, 0.06).normalize(); _dL.set(0, -1, 0).addScaledVector(left, 0.3 + 0.18 * swing).addScaledVector(fwd, 0.06).normalize();
   for (let i = 0; i <= n; i++) { const s = i / n * Lt, C = _C[i];
@@ -108,31 +104,24 @@ function layScarf(sc, kH, gR, gL, fwd, left, swing, t) {
     _W.crossVectors(fwd, _T).normalize(); const y = _v.copy(_T).negate(), z = _v2.crossVectors(_W, y).normalize();
     e.position.copy(C); e.quaternion.setFromRotationMatrix(_m.makeBasis(_W, y, z)); e.scale.setScalar(kH); }
 }
-// the beats: down into his knees with the scarf low, thrown up over his head ("SCARVES UP, KOP!") as he comes on to his toes; a step wide and the Kop's sway, his weight right over one
-// leg, then the other, the free foot lifting; down under his chin, pulled tight, his face over the top of it, a nod; thrown up again for the big one, higher, pumped on every sway;
-// down under his chin, proud, and away
-const SC_UP = { go: [[0, 0, 0, 0], [0.03, 0, -0.08, 0.02], [0.32, 0, 0.02, 0.02, 14], [0.85, 0, 0, 0], [2.3, 0, -0.07, 0.02], [2.64, 0, 0.025, 0.02, 14], [3.05, 0, 0, 0], [4.28, 0, -0.045, 0.01], [4.62, 0.02, 0, 0], [4.95, 0, 0, 0]],
-  hips: [[0, 0, 0, 0], [0.02, 13, 0, 0], [0.36, -7, 0, 0], [0.9, 0, 0, 0], [2.28, 12, -5, 0], [2.7, -8, 0, 0], [3.1, 0, 0, 0], [4.28, 7, 5, 0], [4.75, 0, 0, 0]],
-  chest: [[0, 0, 0, 0], [0.03, 13, 6, 0], [0.38, -14, 0, 0], [0.95, -6, 0, 0], [2.28, 10, -6, 0], [2.5, 2, 5, 0], [2.7, -16, 0, 0], [3.2, -8, 0, 0], [4.28, 4, 8, 0], [4.55, -3, -7, 0], [4.9, 0, 0, 0]],
-  head: [[0, 0, 0, 0], [0.02, 22, 4, 0], [0.36, -20, 0, 0], [0.95, -9, 0, 0], [2.26, 16, -8, 0], [2.48, -3, 10, 4], [2.68, -20, 0, 0], [3.2, -11, 0, 0], [4.26, 5, 14, 0], [4.56, -4, -10, 0], [4.9, 0, 0, 0]],
-  R: [[0.62, 0.82, -0.075, 0, 0.06], [4.55, 4.78, 0.075, 0, 0.05]], L: [[0.8, 1.0, 0.07, 0, 0.06], [4.75, 4.97, -0.07, 0, 0.05]] };
-const SC_AT = [[0, 0.27, 1.16, 0.33], [0.04, 0.23, 0.98, 0.33], [0.37, 0.41, 1.93, 0.1, 13], [2.28, 0.37, 1.25, 0.34, 11], [2.71, 0.41, 1.95, 0.1, 14], [4.26, 0.37, 1.25, 0.34, 11], [4.72, 0.25, 1.04, 0.33, 9]], _at = [0, 0, 0];
 export function ynwa(em, t) {
-  const r = em.c.rag, kH = em.kH, yaw = r.yaw, sc = em.prop('scarf', scarfModel), F1 = 0.83, F2 = 0.95;
-  const sw = (d) => B.sway(t, F1, 0.86, 2.4, d) - 1.15 * B.sway(t, F2, 2.95, 4.35, d), mid = (d) => (0.5 + 0.5 * Math.cos(4 * Math.PI * F1 * (t - d - 0.86))) * bump(t, 0.8, 1.0, 2.15, 2.4) + (0.5 + 0.5 * Math.cos(4 * Math.PI * F2 * (t - d - 2.95))) * bump(t, 2.9, 3.1, 4.1, 4.35);
-  const y = sw(0), pull = bump(t, 2.42, 2.52, 2.56, 2.7) + bump(t, 4.4, 4.5, 4.54, 4.68), G = B.body(em, t, SC_UP, { x: 0.062 * y, y: -0.035 * mid(0), hs: -6 * sw(0.02), hy: -5 * sw(0.05), cs: 9 * sw(0.05), cy: 7 * sw(0.08), cf: 6 * mid(0.06), ns: 9 * sw(0.12), ny: -4 * sw(0.1), nf: 8 * mid(0.1) },
-    (F) => { for (const [S, k] of [['R', y], ['L', -y]]) { const u = clamp01((k - 0.5) * 2.4); F[S].up += 0.045 * kH * u; F[S].th += 0.3 * u; } });
-  const chant = (t > 0.8 && t < 1.7) || (t > 2.8 && t < 3.9), up = clamp01((B.track(t - 0.03, SC_AT, 3, _at, 12, 0.72)[1] - 1.3) / 0.55), pump = Math.pow(Math.abs(sw(0.04)), 2) * (t > 2.8 ? 1 : 0.5);
-  K.face(em, { jaw: chant ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9)) : 0.12, brow: 0.25 + 0.4 * up, smile: 0.55, blink: 0.1 });
-  const H = { along: {}, back: {} }, roll = lerp(-0.2, 1.57, clamp01((_at[1] - 0.95) / 0.8)), half = _at[0] + 0.02 * pull, hy = _at[1] + 0.05 * pump * up, hz = _at[2];
-  for (const [S, sx] of [['R', -1], ['L', 1]]) {      // (one hand higher than the other as he sways)
-    const at = B.on(em, G, 'chest', sx * half, hy + sx * (0.05 * sw(0.1) * -1 + 0.035 * pull * (t > 3 ? 1 : -1)), hz);
-    const al = B.way(em, G, -sx * 0.2, Math.sin(roll), Math.cos(roll)).normalize(), bk = B.way(em, G, sx * 0.1, Math.cos(roll), -Math.sin(roll)).normalize();      // (his fists roll over as they go up)
-    const [a, b] = KC.gripTo(em, S, at, AT, al, bk, B.way(em, G, sx * lerp(0.75, 0.9, up), lerp(-0.9, -0.2, up), lerp(-0.2, 0.15, up)).normalize(), 0, G.bob); H.along[S] = a; H.back[S] = b; }
+  const r = em.c.rag, Pz = r.pose, kH = em.kH, fy = floorAt(r.root.x, r.root.z), yaw = r.yaw;
+  const sc = em.prop('scarf', scarfModel);
+  // up from his chest to over his head, swaying with the Kop; pumped up on the big one; down at the end
+  const up = ramp(t, 0.1, 0.75) * (1 - ramp(t, 4.45, 4.95)), sway = Math.sin((t - 0.75) * Math.PI * 1.1) * ramp(t, 0.6, 1.0) * (1 - ramp(t, 4.3, 4.6));
+  const pump = bump(t, 2.75, 2.9, 3.6, 3.85) * Math.max(0, Math.sin((t - 2.75) * 13)), chant = (t > 0.8 && t < 1.7) || (t > 2.8 && t < 3.9);
+  em.legsStand(0.13, 0.04 + 0.05 * pump); Pz.pelvis.setFromAxisAngle(Z, -0.03 * sway);
+  Pz.chest.setFromAxisAngle(Z, 0.07 * sway).multiply(_q.setFromAxisAngle(X, -0.06 * up)); Pz.head.setFromAxisAngle(X, -0.2 * up).multiply(_q.setFromAxisAngle(Z, 0.05 * sway));
+  K.face(em, { jaw: chant ? 0.5 + 0.7 * Math.abs(Math.sin(t * 9)) : 0.15, brow: 0.45 * up, blink: 0.1 });
+  const H = { along: {}, back: {} };
+  for (const [S, sx] of [['R', -1], ['L', 1]]) {
+    const at = P(em, yaw, fy, sx * lerp(0.27, 0.58, up) + 0.07 * sway, lerp(1.26, 1.86, up) + 0.06 * pump, lerp(0.34, 0.12, up));
+    const al = D(yaw, -sx * 0.28, 1, lerp(0.6, 0, up)).normalize(), bk = D(yaw, sx * 0.1, lerp(0.3, 0, up), -1).normalize();
+    const [a, b] = KC.gripTo(em, S, at, AT, al, bk, poleOut(yaw, S, lerp(0.9, 0.3, up), 0.2), 0, 0); H.along[S] = a; H.back[S] = b; }
   KC.late(em, () => { if (!sc.parent) return; const gR = fist(em, 'R', _v3), gL = fist(em, 'L', _v4);
-    layScarf(sc, kH, gR, gL, D(yaw + G.yaw, 0, 0, 1), D(yaw + G.yaw, 1, 0, 0), 2.2 * (sw(0.28) - sw(0.05)) + 0.9 * sw(0.2), t); });
+    layScarf(sc, kH, gR, gL, D(yaw, 0, 0, 1), D(yaw, 1, 0, 0), Math.sin((t - 1.3) * Math.PI * 1.1) * ramp(t, 0.6, 1.2), t); });
   em.at(t, 0.8, 'a', () => em.say('SCARVES UP, KOP!')); em.at(t, 2.8, 'b', () => em.say("YOU'LL NEVER WALK ALONE!", null, 'cheer'));
-  return B.done(em, G, { hand: { L: KC.CURL.rod, R: KC.CURL.rod }, along: H.along, back: H.back });
+  return { hand: { L: KC.CURL.rod, R: KC.CURL.rod }, along: H.along, back: H.back };
 }
 
 // ======================================================================= MY ROUND
@@ -155,14 +144,16 @@ const HOLD_AT = (em, S) => { const A = anatomy(em.c.rag), H = A && A.hands[S], s
 const [RMAX] = (() => { let m = 0, my = 0; for (let i = 0; i <= 40; i++) { const y = PINT.bottom + (PINT.top - PINT.bottom) * i / 40, rr = pintRadius(y); if (rr > m) { m = rr; my = y; } } return [m, my]; })();
 const _gt = new THREE.Vector3(), _gm = new THREE.Vector3();
 const _hfC = { L: { wr: new THREE.Vector3(), along: new THREE.Vector3(), back: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 }, R: { wr: new THREE.Vector3(), along: new THREE.Vector3(), back: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 } };
-// F: { A, palm, along } (the glass's axis, the palm's way to it, the fingers' way): set here for the glass at `c`, up along `A`; b: how far the fingers point ahead, 0 straight on from his
-// forearm. (The hand goes with the forearm, square to the glass: told to face one way whatever the arm did, his wrist was bent to a right angle and the glass left it by up to 11cm)
-const _gq = new THREE.Quaternion();
-function glassGrip(em, S, c, A, pole, b, fwd, F, bob) {
-  const at = HOLD_AT(em, S), An = anatomy(em.c.rag), H = An && An.hands[S], s = H ? H.HL / 0.178 : 1.02 * em.kH, f = _gm.copy(fwd).multiplyScalar(0.9).addScaledVector(Y, -0.2).normalize(), al = F.along, bk = _v5; F.A.copy(A);
-  for (let i = 0; i < 4; i++) { al.copy(f).addScaledVector(A, -f.dot(A)).normalize(); _v4.copy(fwd).addScaledVector(A, -fwd.dot(A)).normalize(); al.lerp(_v4, b).normalize(); if (S === 'R') bk.crossVectors(al, A); else bk.crossVectors(A, al); bk.normalize();
-    KC.handQ(al, bk, _gq); KC.armTo(em, S, _gt.set(at[0], at[1], at[2]).multiplyScalar(s).applyQuaternion(_gq).negate().add(c), pole, 0, bob, f); }
-  F.palm.copy(bk).negate(); return F;
+// F: { A, palm, along } (the glass's axis, the palm's way to it, the fingers' way): set here for the glass at `c`
+function glassWrist(em, S, c, tilt, drink, mouth, F, out) {
+  const r = em.c.rag, kH = em.kH, fwd = D(r.yaw, 0, 0, 1, _v), left = D(r.yaw, 1, 0, 0, _v2), inw = S === 'R' ? 1 : -1;
+  const A = F.A.set(0, Math.cos(tilt), 0).addScaledVector(fwd, -Math.sin(tilt)).normalize(); out.copy(c);
+  for (let i = 0; i < 4; i++) { const to = _gt.copy(left).multiplyScalar(inw * 0.55).addScaledVector(fwd, 0.85);
+    if (drink > 0) { const m = _gm.copy(mouth).sub(out); if (m.lengthSq() > 1e-6) to.lerp(m.normalize(), drink); }
+    const palm = F.palm.copy(to).addScaledVector(A, -to.dot(A)); if (palm.lengthSq() < 1e-6) palm.copy(fwd); palm.normalize();
+    const along = S === 'R' ? F.along.crossVectors(palm, A) : F.along.crossVectors(A, palm); along.normalize();
+    out.copy(c).addScaledVector(along, -gAl(em, S)).addScaledVector(palm, -G_OUT * kH).addScaledVector(A, -G_UP * kH); }
+  return out;
 }
 // the thumb turned to oppose the fingers: its joints (all the wrist's children, side by side) turned about its root, as
 // ModelHand.pose bends them. After gestures() has posed the hand this frame (em.post)
@@ -176,84 +167,90 @@ function oppose(em, S) {
   const b0 = mh.bones[THUMB[0]]; if (!b0) return; _oP.copy(b0.position);
   for (let k = 0; k < THUMB.length; k++) { const b = mh.bones[THUMB[k]]; if (!b) continue; if (k) b.position.sub(_oP).applyQuaternion(O).add(_oP); b.quaternion.premultiply(O); }
 }
-// the beats: in with a step to each side, a glass held out to one mate, then the other; back on his heels, the glasses wide, and together over a dip of his knees (SLAINTE!); his weight back on
-// his right leg, elbow up, his head going further back with every gulp, the other pint out to the side to balance him; down and forward out of it (AAAH), a shake of the head; a step in
-// and the full one's held out to you, then to the lad beside you, the empty one swung wide
-const RO = { go: [[0, 0, 0, 0], [0.02, -0.055, -0.012, 0], [0.3, 0.055, -0.006, 0.02], [0.6, -0.01, 0.004, -0.045], [0.84, 0, -0.05, 0.04], [1.02, 0, 0.004, 0.02], [1.24, -0.055, -0.004, -0.045], [2.5, -0.02, -0.05, 0.03], [2.76, -0.055, -0.006, 0.02], [2.98, 0.03, -0.03, 0.14], [3.4, 0.075, -0.008, 0.13], [3.85, 0.015, -0.02, 0.11], [4.2, -0.03, -0.006, 0.02], [4.55, 0, 0, 0]],
-  hips: [[0, 0, 0, 0], [0.04, 3, 10, 4], [0.32, 3, -10, -4], [0.62, -5, 0, 0], [0.84, 8, 0, 0], [1.06, 0, 0, 0], [1.24, -7, -9, 5], [2.5, 12, 0, 0], [2.96, 4, -12, -2], [3.42, 5, 12, -5], [3.85, 3, 0, 0], [4.3, 0, 0, 0]],
-  chest: [[0, 0, 0, 0], [0.06, 2, 14, -5], [0.34, 3, -16, 5], [0.62, -9, 0, 0], [0.84, 7, 0, 0], [1.06, -4, 0, 0], [1.26, -8, 12, -4], [1.76, -12, 12, -4], [2.04, -15, 12, -5], [2.32, -18, 11, -5], [2.5, 13, 0, 0], [2.8, 2, 0, 0], [2.98, 7, -20, -4], [3.42, 8, 18, 6], [3.85, 4, -4, 0], [4.3, 0, 0, 0]],
-  head: [[0, 0, 0, 0], [0.0, 4, 26, 5], [0.28, 4, -28, -5], [0.58, 12, 0, 0], [0.84, 2, 0, -4], [1.08, -6, 6, 3], [1.26, -7, 2, 0], [1.76, -13, 2, 0], [2.04, -18, 2, 0], [2.32, -23, 2, 0], [2.5, 14, 0, 0], [2.68, 4, 20, 5], [2.8, 4, -18, -5], [2.95, -4, 8, 6], [3.38, -3, 22, 8], [3.7, 7, 4, -4], [3.95, -3, -2, 0], [4.35, 0, 0, 0]],
-  L: [[0.1, 0.3, 0.05, 0.03, 0.05], [2.86, 3.08, 0.02, 0.21, 0.07], [4.12, 4.36, -0.07, -0.24, 0.05]], R: [[0.36, 0.56, -0.05, 0.02, 0.05], [1.2, 1.38, -0.02, -0.08, 0.04], [3.3, 3.5, 0.02, 0.1, 0.05], [4.34, 4.56, 0.05, -0.04, 0.05]] };
-const RO_L = [[0, 0.24, 1.08, 0.32], [0.04, 0.33, 1.26, 0.42], [0.34, 0.27, 1.12, 0.34], [0.6, 0.37, 1.24, 0.3], [0.84, 0.05, 1.3, 0.4], [1.04, 0.2, 1.2, 0.38], [1.28, 0.42, 1.14, 0.26], [2.5, 0.3, 1.08, 0.34], [2.8, 0.25, 1.12, 0.3], [2.98, 0.13, 1.36, 0.6, 12], [3.4, 0.2, 1.34, 0.58, 10], [3.72, 0.22, 1.24, 0.5], [4.08, 0.25, 1.1, 0.32, 9]], RO_R = [[0, -0.24, 1.08, 0.32], [0.06, -0.28, 1.1, 0.33], [0.32, -0.34, 1.26, 0.42], [0.6, -0.37, 1.26, 0.28], [0.84, -0.05, 1.3, 0.4], [1.04, -0.16, 1.24, 0.38], [2.5, -0.24, 1.18, 0.38], [2.7, -0.36, 1.12, 0.36], [2.94, -0.46, 1.16, 0.26], [3.4, -0.4, 1.26, 0.3], [3.75, -0.3, 1.08, 0.36], [4.1, -0.25, 1.1, 0.32, 9]];
 export function round(em, t) {
-  const r = em.c.rag, kH = em.kH, yaw = r.yaw, gulp = (d) => K3(t - d, 1.78) + K3(t - d, 2.06) + K3(t - d, 2.34), hit = K3(t, 1.0) + 0.6 * K3(t, 2.9);
-  const G = B.body(em, t, RO, { y: -0.02 * gulp(0) - 0.025 * hit, cf: -4 * gulp(0.03) + 4 * hit, nf: -5 * gulp(0.05) + 5 * hit, hf: 3 * gulp(0), x: 0.012 * gulp(0.08) }), fwd = D(yaw + G.yaw, 0, 0, 1, new THREE.Vector3()), left = D(yaw + G.yaw, 1, 0, 0, new THREE.Vector3());
-  const clink = bump(t, 0.8, 1.0, 1.03, 1.2), drink = bump(t, 1.26, 1.62, 2.42, 2.66), offer = bump(t, 2.98, 3.2, 3.7, 4.0), gone = 1 - ramp(t, em.dur - 0.44, em.dur - 0.28), came = ramp(t, 0.08, 0.24);      // (there once his fingers are round it, away before they let go)
-  const tip = drink * (0.45 + 0.42 * ramp(t, 1.65, 2.35) + 0.07 * gulp(0.02)), lvl = 1 - 0.5 * (ramp(t, 1.74, 1.9) + ramp(t, 2.02, 2.18) + ramp(t, 2.3, 2.46)) / 3;
-  K.face(em, { jaw: t > 2.72 && t < 3.0 ? 0.9 : offer > 0.3 ? 0.35 + 0.3 * Math.abs(Math.sin(t * 11)) : drink > 0.6 ? 0.22 : t > 0.95 && t < 1.25 ? 0.6 : 0.12, brow: 0.3 + 0.35 * offer, smile: drink > 0.4 ? 0.1 : 0.55, blink: drink > 0.6 ? 0.8 : t > 2.66 && t < 2.84 ? 0.9 : 0.1 });
-  // the glasses: each in front of his chest and going with it; together till they touch, exactly; one to his mouth; the other out to you
-  const cL = B.track(t - 0.03, RO_L, 3, _at, 10, 0.74), CL = B.on(em, G, 'chest', cL[0], cL[1], cL[2] + 0.02 * gulp(0.1), new THREE.Vector3()), cR = B.track(t - 0.03, RO_R, 3, _at, 10, 0.74), CR = B.on(em, G, 'chest', cR[0], cR[1], cR[2], new THREE.Vector3());
-  if (clink > 0) { const m = _v3.copy(CL).add(CR).multiplyScalar(0.5), h = RMAX * kH; CL.lerp(_v4.copy(m).addScaledVector(left, h), clink); CR.lerp(_v4.copy(m).addScaledVector(left, -h), clink); }
+  const r = em.c.rag, Pz = r.pose, kH = em.kH, fy = floorAt(r.root.x, r.root.z), yaw = r.yaw, fwd = D(yaw, 0, 0, 1, new THREE.Vector3());
+  const up = ramp(t, 0.05, 0.6), clink = ramp(t, 0.72, 1.0), apart = ramp(t, 1.0, 1.22), drink = bump(t, 1.3, 1.65, 2.45, 2.8), offer = bump(t, 2.95, 3.3, 3.75, 4.1);
+  const tip = drink * (0.55 + 0.5 * ramp(t, 1.65, 2.35)), lvl = 1 - 0.5 * ramp(t, 1.72, 2.4), down = ramp(t, 3.85, 4.2);
+  em.legsStand(0.11); Pz.chest.setFromAxisAngle(X, -0.04 * drink); Pz.head.setFromAxisAngle(X, -0.3 * drink - 0.08 * offer);
+  K.face(em, { jaw: t > 2.75 && t < 3.15 ? 0.9 : offer > 0.3 ? 0.55 : 0.1, brow: 0.35 + 0.3 * offer, blink: drink > 0.6 ? 0.85 : 0.1 });
+  // the glasses: low, then up and apart (cheers!), together till they touch, apart; one to his mouth; the other out to you
+  const half = lerp(0.24 * kH, RMAX * kH, clink) + 0.05 * kH * apart;
+  const mid = P(em, yaw, fy, 0, lerp(1.02, 1.3, up), lerp(0.3, 0.36, up));
+  const cL = mid.clone().add(D(yaw, half / kH * kH, 0, 0)), cR = mid.clone().add(D(yaw, -half, 0, 0));
+  cL.lerp(P(em, yaw, fy, 0.14, 1.33, 0.56), offer); cL.lerp(P(em, yaw, fy, 0.22, 1.0, 0.25), down); cR.lerp(P(em, yaw, fy, -0.22, 1.0, 0.25), down);
   // drinking: the rim on his bottom lip, the glass tipped up to him
-  const mouth = KC.fk(em, 'head', r.parts.head.def.center, 0, G.bob, new THREE.Vector3()).addScaledVector(fwd, 0.07 * kH).add(_v3.set(0, -0.06 * kH, 0));
+  const mouth = KC.fk(em, 'head', r.parts.head.def.center, 0, 0, new THREE.Vector3()).addScaledVector(fwd, 0.07 * kH).add(_v3.set(0, -0.06 * kH, 0));
   if (drink > 0) { const A = new THREE.Vector3(0, Math.cos(tip), 0).addScaledVector(fwd, -Math.sin(tip)).normalize(), fp = fwd.clone().addScaledVector(A, -fwd.dot(A)).normalize();
     const lip = mouth.clone().add(_v3.set(0, -0.012 * kH, 0)), cd = lip.addScaledVector(A, -PINT.top * kH).addScaledVector(fp, pintRadius(PINT.top) * kH);
-    CR.lerp(cd, drink); }
+    cR.lerp(cd, drink); }
   const tilts = { L: 0, R: tip }, GF = em._conGF || (em._conGF = { L: { A: new THREE.Vector3(), palm: new THREE.Vector3(), along: new THREE.Vector3() }, R: { A: new THREE.Vector3(), palm: new THREE.Vector3(), along: new THREE.Vector3() } });
   const H = { along: {}, back: {} };
-  for (const [S, c] of [['L', CL], ['R', CR]]) { const F = GF[S], dk = S === 'R' ? drink : 0, A = new THREE.Vector3(0, Math.cos(tilts[S]), 0).addScaledVector(fwd, -Math.sin(tilts[S]));
-    glassGrip(em, S, c, A, B.way(em, G, (S === 'L' ? 1 : -1) * lerp(0.8, 1, dk), lerp(-0.75, -0.12, dk), lerp(-0.4, 0.15, dk)).normalize(), 0.45 * (1 - dk), fwd, F, G.bob);
-    const g = em.prop('pint' + S, pintModel); g.visible = gone > 0.02 && came > 0.02; setPintLevel(g, S === 'R' ? lvl : 1, tilts[S]); g.userData.hold = { S, at: HOLD_AT(em, S) }; g.userData.drink = S === 'R' ? drink : 0;
+  for (const [S, c] of [['L', cL], ['R', cR]]) { const F = GF[S], wr = glassWrist(em, S, c, tilts[S], S === 'R' ? drink : 0, mouth, F, new THREE.Vector3());
+    KC.armTo(em, S, wr, poleOut(yaw, S, 0.9, 0.15), 0, 0);
+    const g = em.prop('pint' + S, pintModel); g.visible = true; setPintLevel(g, S === 'R' ? lvl : 1, tilts[S]); g.userData.hold = { S, at: HOLD_AT(em, S) }; g.userData.drink = S === 'R' ? drink : 0;
     H.along[S] = KC.toBody(em, F.along); H.back[S] = KC.toBody(em, _v.copy(F.palm).negate()); }
-  // (each glass in its hand once the body's moved: on his own hand as it's turned now (js/anatomy.js), always the same spot in his palm, so it can't slip; stood up straight (or tipped as he
-  // drinks) as far as it can turn in his fingers, 14 degrees, where his wrist didn't quite get there)
+  // (each glass in its hand once the body's moved: on the wrist where it is now, never a frame behind; the thumb round it)
   KC.late(em, () => { for (const S of ['L', 'R']) { const g = em.props['pint' + S], F = GF[S]; if (!g || !g.parent) continue;
-    const Fh = KC.handFrame(em, S, _hfC[S]), at = g.userData.hold.at, own = _v3.copy(Fh.x).multiplyScalar(S === 'R' ? -1 : 1), off = own.angleTo(F.A), A = own.lerp(F.A, off > 1e-4 ? Math.min(1, 0.25 / off) : 1).normalize(), pa = _v4.copy(Fh.back).negate().addScaledVector(A, Fh.back.dot(A)).normalize();
-    g.position.set(at[0], at[1], at[2]).multiplyScalar(Fh.s).applyQuaternion(Fh.q).add(Fh.wr);
-    _v2.crossVectors(A, pa).normalize(); g.quaternion.setFromRotationMatrix(_m.makeBasis(_v2, A, pa)); g.scale.setScalar(kH * Math.max(0.01, gone * came)); oppose(em, S); } });
+    // (on his own hand as it's turned now (js/anatomy.js): its wrist, its fingers' way, its palm; the glass up its width)
+    // (the glass's axis as planned (upright, or tipped up to drink): his own hand turns most of the way to it but not all, and
+    // not at once as the emote starts, and a glass set by the hand alone leaned with it (up to 80 degrees in the first frames,
+    // 0.2-0.35 rad held up: pint.test's round). The palm and the fingers' way are the hand's own, squared to that axis)
+    const Fh = KC.handFrame(em, S, _hfC[S]), A = _v3.copy(F.A), pa = _v4.copy(Fh.back).negate().addScaledVector(A, Fh.back.dot(A)).normalize(), al = S === 'R' ? _v5.crossVectors(pa, A) : _v5.crossVectors(A, pa);
+    g.position.copy(Fh.wr).addScaledVector(al, gAl(em, S)).addScaledVector(pa, G_OUT * kH).addScaledVector(A, G_UP * kH);
+    _v2.crossVectors(A, pa).normalize(); g.quaternion.setFromRotationMatrix(_m.makeBasis(_v2, A, pa)); g.scale.setScalar(kH); oppose(em, S); } });
   em.at(t, 1.0, 'c', () => em.say('SLÁINTE!', null, 'clink'));
   for (const [k, w] of [['g1', 1.78], ['g2', 2.06], ['g3', 2.34]]) em.at(t, w, k, () => em.say('', null, 'gulp'));
-  em.at(t, 2.68, 'h', () => em.say('AAAH.', null, 'ahh')); em.at(t, 3.05, 'b', () => em.say('MY ROUND, LADS!'));
-  return B.done(em, G, { hand: { L: GLASS_HAND, R: GLASS_HAND }, along: H.along, back: H.back });
+  em.at(t, 2.82, 'h', () => em.say('AAAH.', null, 'ahh')); em.at(t, 3.1, 'b', () => em.say('MY ROUND, LADS!'));
+  return { hand: { L: GLASS_HAND, R: GLASS_HAND }, along: H.along, back: H.back };
 }
 
 // ======================================================================= IRISH JIG
-// the beats: up on the balls of his feet, a toe pointed; four hop-steps going off to his right, the other heel flicked up behind him; seven quick steps across to his left, one foot
-// tucking in behind the other; a high kick each side; a leap with one leg shot out in front and the other heel under him; a heel click; the rally, both feet battering; a stamp, and a
-// fist up for the Reds. His arms stay down by his sides, loose, and shake with it. JF: when each foot sets off and lands, and by how much (metres on a 1.68m body)
-const JB = 0.23, HOPS = [0.32, 0.55, 0.78, 1.01], SEV = 1.3, SV = 0.115, KICK = [2.16, 2.52], LEAP = [2.96, 3.38], CLICK = [3.5, 3.84], RAL = 3.94, RB = 0.1;      // (each hop-step; the sevens and their beat; each kick; off and down; the rally)
-const JI = { heels: 0,
-  go: [[0, 0, 0, 0], [0.02, 0.03, -0.02, 0], [0.2, 0, 0.012, 0.01, 14], [0.32, -0.055, 0, 0.01], [0.55, -0.1, 0, 0], [0.78, -0.15, 0, 0], [1.01, -0.19, 0, 0], [1.24, -0.16, -0.045, 0], [1.34, -0.05, 0.01, 0, 7], [1.62, 0.09, 0.01, 0, 7], [1.88, 0.2, 0.01, 0], [2.08, 0.2, -0.04, 0], [2.18, 0.15, 0, -0.02], [2.5, 0.04, 0, -0.02], [2.8, 0.02, -0.1, 0.02, 14], [2.93, 0, 0, 0.03, 16], [3.36, 0, -0.1, 0.02, 16], [3.48, 0, 0, 0, 18], [3.82, 0, -0.08, 0, 16], [3.94, 0, 0, 0, 16], [4.68, 0.02, -0.05, 0.02], [4.8, 0.03, 0.02, 0.03], [4.93, 0.03, -0.03, 0.03], [5.05, 0.02, 0.02, 0.03], [5.25, 0, 0, 0]],
-  hips: [[0, 0, 0, 0], [0.24, -3, -8, 0], [1.24, 5, 10, 0], [1.36, -2, 22, 0], [2.08, 5, 0, 0], [2.2, -8, 8, 0], [2.52, -8, -8, 0], [2.8, 11, 0, 0], [2.95, -6, 0, 0], [3.36, 12, 0, 0], [3.5, 0, 0, -9], [3.8, 9, 0, 0], [3.98, -2, 9, 0], [4.3, -2, -9, 0], [4.68, 9, 8, 0], [4.8, -5, -6, 0], [5.1, 0, 0, 0]],
-  chest: [[0, 0, 0, 0], [0.1, -5, 0, 0], [1.24, 5, -6, 0], [1.36, -6, -12, 0], [2.08, 3, 0, 0], [2.2, -6, -8, 0], [2.52, -6, 8, 0], [2.8, 10, 0, 0], [2.95, -12, 0, 0], [3.36, 9, 0, 0], [3.5, -4, 0, 14], [3.8, 8, 0, 0], [3.98, -6, -8, 0], [4.3, -6, 8, 0], [4.68, 9, 10, 0], [4.8, -12, -16, -4], [5.05, 0, 0, 0]],
-  head: [[0, 0, 0, 0], [0.04, 12, -10, 0], [0.26, -9, -6, 0], [0.5, -6, -26, -5], [1.2, 2, 0, 0], [1.34, -7, 26, 5], [2.05, 0, 0, 0], [2.2, -8, 0, 5], [2.52, -8, 0, -5], [2.8, 7, 0, 0], [2.95, -12, 0, 0], [3.36, 9, 0, 0], [3.5, -5, -20, 10], [3.8, 13, -6, 0], [4.02, 8, 8, 0], [4.3, -4, -8, 6], [4.66, 9, 0, 0], [4.8, -16, -6, -5], [5.05, 0, 0, 0]],
-  R: [[0.02, 0.2, 0, 0.2, 0.05], [0.32, 0.53, -0.11, -0.2, 0], [0.78, 0.99, -0.1, 0, 0], [1.3, 1.41, 0.24, -0.11, 0.06], [1.53, 1.64, 0.13, 0, 0.06], [1.76, 1.87, 0.13, 0, 0.06], [1.99, 2.1, -0.1, 0.11, 0.05], [2.16, 2.5, -0.19, 0, 0], [4.72, 4.86, -0.02, 0.1, 0.12], [5.12, 5.3, 0.02, -0.1, 0.05]],
-  L: [[0.55, 0.76, -0.1, 0, 0], [1.01, 1.22, -0.09, 0, 0], [1.415, 1.525, 0.13, 0.02, 0.05], [1.645, 1.755, 0.13, 0, 0.05], [1.875, 1.985, 0.12, 0, 0.05], [2.52, 2.86, -0.19, -0.02, 0]] };
-const JARM = (S) => ({ a: [[0, 3, 8, 12, 0.1], [0.05, -4, 9, 15, 0], [1.24, 5, 10, 22, 0.1], [1.4, -5, 8, 13, 0], [2.78, 12, 12, 30, 0.1], [2.95, -14, 13, 12, 0], [3.36, 9, 12, 30, 0.1], [3.5, -6, 14, 12, 0], [3.8, 6, 10, 26, 0.1], ...(S === 'R' ? [[4.6, 16, 14, 60, 0.2], [4.74, 152, 22, 22, 0.1, 16], [4.94, 128, 26, 62, 0.1, 15], [5.06, 150, 22, 24, 0.1, 16], [5.24, 4, 9, 14, 0.1, 10]] : [[4.7, 4, 9, 22, 0.1], [4.8, -8, 12, 30, 0.1], [5.02, 2, 8, 12, 0.1]])],
-  b: S === 'R' ? [[0, 1, 0, 0.12], [4.72, 0.7, 0.1, -0.6], [5.24, 1, 0, 0.12]] : [[0, 1, 0, 0.12]], h: [[0, REST], [0.06, FIST], [5.3, REST]] });
-const JARMS = { L: JARM('L'), R: JARM('R') };
-const JLAND = [...HOPS.map((h) => h + 0.21), ...[1, 2, 3, 4, 5, 6].map((i) => SEV + i * SV), 2.5, 2.86, LEAP[1], CLICK[1], ...[1, 2, 3, 4, 5, 6].map((i) => RAL + i * RB), 4.86];      // (every landing)
-const fly = (t, a, b) => (t <= a || t >= b ? 0 : 4 * (t - a) * (b - t) / ((b - a) ** 2));      // (off the floor and down again under gravity: 1 at the top)
+// his feet on the floor: how far to lift (or drop) him so the lower foot's on it (or `hop` above it)
+function plant(em, hop) {
+  const r = em.c.rag, base = 0.02 + (r.bob || 0) + floorAt(r.root.x, r.root.z); let low = Infinity;
+  for (const S of ['L', 'R']) { const d = r.parts['lLeg' + S].def; low = Math.min(low, KC.fk(em, 'lLeg' + S, d.b, 0, 0, _v).y - base); }
+  return r.parts.lLegL.def.b.y - low + hop;
+}
+const leg = (r, S, th, sh) => { r.aim('uLeg' + S, th[0], th[1], th[2]); r.aim('lLeg' + S, sh[0], sh[1], sh[2]); };
+const JB = 0.23;      // (a beat)
 export function jig(em, t) {
-  const kH = em.kH, hopk = (i) => fly(t, HOPS[i], HOPS[i] + 0.2), hop = 0.075 * (hopk(0) + hopk(1) + hopk(2) + hopk(3)) + 0.055 * (fly(t, KICK[0] + 0.03, KICK[0] + 0.31) + fly(t, KICK[1] + 0.03, KICK[1] + 0.31)) + 0.24 * fly(t, LEAP[0], LEAP[1]) + 0.17 * fly(t, CLICK[0], CLICK[1]);
-  const rl = clamp01((t - RAL) / RB / 7), ri = Math.floor((t - RAL) / RB), ru = (t - RAL) / RB - ri, bat = rl > 0 && rl < 1 ? Math.sin(Math.PI * ru) : 0, sev = t > SEV && t < SEV + 7 * SV ? Math.abs(Math.sin(Math.PI * (t - SEV) / SV)) : 0, toes = bump(t, 0.05, 0.24, 4.6, 4.78);
-  let shake = 0; for (const l of JLAND) { const x = t - l; if (x > 0 && x < 0.4) shake += Math.exp(-x * 11) * Math.sin(x * 26); }
-  const G = B.body(em, t, JI, { y: hop + 0.012 * sev, cf: 3.5 * shake, nf: 4.5 * shake, cs: 3 * bat * (ri % 2 ? 1 : -1), hs: -4 * bat * (ri % 2 ? 1 : -1), hf: 1.5 * shake }, (F, Gb) => {
-    for (const S of ['L', 'R']) F[S].th = Math.max(F[S].th, 0.42 * toes);      // (up on the balls of his feet all the way)
-    F.bob += 0.06 * kH * toes;
-    // hop on one, the other heel flicked up behind
-    HOPS.forEach((h, i) => { const O = i % 2 ? 'R' : 'L', S = i % 2 ? 'L' : 'R', k = bump(t, h - 0.02, h + 0.08, h + 0.12, h + 0.22); if (t > h && t < h + 0.24) { F[O].up += 0.075 * kH * hopk(i); F[O].th += 0.25 * hopk(i); B.swing(em, Gb, S, k, 12, 108, 4, 62); } });
-    // the high kicks: the leg dead straight, the toes pointed, a hop on the other
-    KICK.forEach((h, i) => { const S = i ? 'L' : 'R', O = i ? 'R' : 'L', x = (t - h) / 0.34; if (x > 0 && x < 1) { F[O].up += 0.055 * kH * fly(t, h + 0.03, h + 0.31); B.swing(em, Gb, S, bump(x, 0, 0.34, 0.66, 1), 88 * Math.sin(Math.PI * Math.min(1, x * 1.06)), 6 + 40 * (1 - ramp(x, 0, 0.35)), 3, 44); } });
-    // the leap, and the heel click
-    const lp = (t - LEAP[0]) / (LEAP[1] - LEAP[0]); if (lp > 0 && lp < 1) { const k = bump(lp, 0, 0.36, 0.66, 1), u = 0.24 * kH * fly(t, LEAP[0], LEAP[1]); F.L.up += u; F.R.up += u; B.swing(em, Gb, 'R', k, 82, 5, 2, 46); B.swing(em, Gb, 'L', k, -14, 96, 4, 62); }
-    const ck = (t - CLICK[0]) / (CLICK[1] - CLICK[0]); if (ck > 0 && ck < 1) { const k = bump(ck, 0, 0.36, 0.66, 1), u = 0.17 * kH * fly(t, CLICK[0], CLICK[1]), cl = bump(ck, 0.36, 0.47, 0.5, 0.64); F.L.up += u; F.R.up += u; B.swing(em, Gb, 'R', k, 6, 26, 34 - 3 * cl, 40); B.swing(em, Gb, 'L', k, 6, 26, -22 + 9 * (cl - 1), 40); }
-    if (bat > 0) { const S = ri % 2 ? 'L' : 'R'; F[S].up += 0.085 * kH * bat; F[S].z += 0.05 * kH * bat; F[S].th += 0.15 * bat; } });
-  for (const [S, sx] of [['L', 1], ['R', -1]]) B.arm(em, G, S, JARMS[S], { e: 9 * shake + 5 * bat, f: -4 * shake + 2.5 * sx * bat * (ri % 2 ? 1 : -1), o: 3 * Math.abs(shake) + 6 * fly(t, LEAP[0], LEAP[1]) });
-  K.face(em, { brow: 0.4 + 0.3 * fly(t, LEAP[0], LEAP[1]), smile: 0.6, jaw: t > 0.4 && t < 0.9 ? 0.6 : t > 4.72 && t < 5.1 ? 0.75 : 0.12 + 0.25 * fly(t, LEAP[0], LEAP[1]), blink: 0.5 * bump(t, 3.36, 3.4, 3.44, 3.5) });
-  JLAND.forEach((w, i) => em.at(t, w, 'l' + i, () => em.say('', null, 'thud')));      // (a thud on every landing)
-  em.at(t, 0.4, 'a', () => em.say(' DIDDLY-AYE!')); em.at(t, 4.74, 'b', () => em.say('UP THE REDS!'));
-  return B.done(em, G);
+  const r = em.c.rag, Pz = r.pose, kH = em.kH;
+  // arms dead straight down his sides, fists by his thighs; upright, chin up
+  for (const [S, sx] of [['L', 1], ['R', -1]]) { r.aim('uArm' + S, sx * 0.21, -1, -0.02); r.aim('lArm' + S, sx * 0.13, -1, 0.01); }
+  Pz.chest.setFromAxisAngle(X, -0.05); Pz.head.setFromAxisAngle(X, -0.15);
+  let hop = 0;
+  const still = [0.02, -1, 0], pointR = [[-0.03, -1, 0.16], [-0.02, -1, 0.26]];
+  if (t < 0.3) { leg(r, 'L', [0.04, -1, 0], still); leg(r, 'R', ...pointR); }
+  else if (t < 0.3 + 6 * JB) {      // hop-steps: hop on one, the other heel flicked up behind, then swap
+    const k = Math.floor((t - 0.3) / JB), u = (t - 0.3) / JB - k, S = k % 2 ? 'L' : 'R', O = S === 'L' ? 'R' : 'L', sx = S === 'L' ? 1 : -1, lift = Math.sin(u * Math.PI);
+    leg(r, O, [-sx * 0.04, -1, 0.02], [-sx * 0.03, -1, 0.0]); leg(r, S, [sx * 0.03, -1, 0.05 - 0.14 * lift], [sx * 0.02, -1 + 1.25 * lift, -1.05 * lift]);
+    hop = 0.045 * kH * lift; }
+  else if (t < 1.68 + 4 * JB) {      // high kicks: right, left, the leg dead straight, toe pointed, a hop on the other
+    const k = Math.floor((t - 1.68) / (2 * JB)), u = (t - 1.68) / (2 * JB) - k, S = k % 2 ? 'L' : 'R', O = S === 'L' ? 'R' : 'L', sx = S === 'L' ? 1 : -1, a = 1.3 * Math.sin(u * Math.PI);
+    leg(r, O, [-sx * 0.03, -1, 0], [-sx * 0.02, -1, 0]); leg(r, S, [sx * 0.02, -Math.cos(a), Math.sin(a)], [sx * 0.02, -Math.cos(a * 1.04), Math.sin(a * 1.04)]);
+    hop = 0.05 * kH * Math.sin(u * Math.PI); }
+  else if (t < 3.0) {      // the leap: off both feet, a split in the air
+    const u = (t - 2.6) / 0.4, s = Math.sin(u * Math.PI);
+    leg(r, 'R', [-0.03, -Math.cos(0.85 * s), Math.sin(0.85 * s)], [-0.02, -Math.cos(0.9 * s), Math.sin(0.9 * s)]); leg(r, 'L', [0.03, -Math.cos(0.6 * s), -Math.sin(0.6 * s)], [0.02, -Math.cos(1.1 * s), -Math.sin(1.1 * s)]);
+    hop = 0.2 * kH * s; }
+  else if (t < 3.3) {      // the heel click: up, both legs out to his right, heels together
+    const u = (t - 3.0) / 0.3, s = Math.sin(u * Math.PI);
+    leg(r, 'R', [-0.42 * s - 0.03, -1, 0.02], [-0.5 * s - 0.02, -1, 0.02]); leg(r, 'L', [-0.2 * s + 0.03, -1, 0.02], [-0.42 * s + 0.02, -1, 0.02]);
+    hop = 0.15 * kH * s; }
+  else if (t < 4.5) {      // the rally: the right foot battering the floor, little hops on the left
+    const u = ((t - 3.3) / (JB / 2)) % 1, sw = Math.sin(u * Math.PI * 2);
+    leg(r, 'L', [0.04, -1, 0], [0.03, -1, 0]); leg(r, 'R', [-0.03, -1, 0.22 + 0.06 * sw], [-0.02, -1 + 0.25 * Math.max(0, sw), 0.32 * sw]);
+    hop = 0.018 * kH * Math.abs(Math.sin(((t - 3.3) / JB) * Math.PI)); }
+  else { const k = ramp(t, 4.5, 4.62); leg(r, 'L', [0.04, -1, 0], still); leg(r, 'R', [-0.03, -1, 0.16 * k], [-0.02, -1, 0.26 * k]); }
+  K.face(em, { brow: 0.4, jaw: t > 0.4 && t < 0.9 ? 0.6 : t > 4.55 && t < 4.95 ? 0.7 : 0.05, blink: 0.05 });
+  // a thud on every landing
+  const lands = [];
+  for (let k = 1; k <= 6; k++) lands.push(0.3 + k * JB);
+  for (let k = 1; k <= 2; k++) lands.push(1.68 + k * 2 * JB);
+  lands.push(3.0, 3.3); for (let k = 1; k <= 5; k++) lands.push(3.3 + k * JB); lands.push(4.6);
+  lands.forEach((w, i) => em.at(t, w, 'l' + i, () => em.say('', null, 'thud')));
+  em.at(t, 0.4, 'a', () => em.say(' DIDDLY-AYE!')); em.at(t, 4.6, 'b', () => em.say('UP THE REDS!'));
+  return { hand: { L: 'fist', R: 'fist' }, bob: plant(em, hop) };
 }
 
 // ======================================================================= THE SLIP
@@ -351,42 +348,25 @@ function slipPlan(room, x, z, yaw, fy, k) {
   }
   const shot = pt(-1.2, -2.2); return { goal: false, ba: strip(pick, shot, 0.3 + MARGIN), shot, from, pick };
 }
-// the beats: on his toes, arms low and wide (nothing's slipping here), his eyes on the ball all the way in; his right foot up to trap it, it goes, and so does the other: arms round like
-// windmills, down on his backside, his heels bouncing; sat up, twisted round to find Ba going past behind him, an arm out after him, his heels scrabbling at the grass; a hand down, a foot
-// under him, up and round towards the goal, a step after him, an arm out... and it's in: both hands to his head, his knees going; round to you, doubled over, hands on his knees, a shake of the head
-const SL = { go: [[0, 0, 0, 0], [0.02, 0.05, -0.05, 0], [0.24, -0.05, -0.03, 0.02], [0.48, 0.055, -0.035, 0.01], [0.86, 0.02, 0.01, -0.02], [1.5, 0, 0, 0], [2.4, 0.04, -0.12, 0.12], [2.84, 0, -0.05, 0.04], [3.08, 0.03, -0.02, -0.12], [3.4, 0, 0.01, -0.1], [3.66, 0, -0.1, -0.1], [3.98, 0.03, -0.05, -0.04], [4.24, 0, -0.1, -0.02], [4.85, -0.03, -0.03, 0], [5.2, 0, 0, 0]],
-  hips: [[0, 0, 0, 0], [0.04, 8, 14, 0], [0.5, 9, 4, 0], [0.84, -6, 0, 0], [0.92, -34, -10, 6, 13], [1.2, -20, 0, 0, 14], [1.5, -14, -24, 0], [2.3, 0, -20, 0], [2.42, 26, -40, 0], [2.7, 14, -78, 0], [3.4, -4, -78, 0], [3.68, 12, -70, 0], [3.94, 8, -20, 0], [4.2, 22, 0, 0], [4.85, 4, 0, 0], [5.2, 0, 0, 0]],
-  chest: [[0, 0, 0, 0], [0.04, 8, 8, 4], [0.26, 8, 4, -4], [0.5, 14, 0, 4], [0.84, -8, 0, 0], [0.9, -30, 22, -14, 13], [1.18, 16, -8, 0, 14], [1.36, -8, 0, 0], [1.5, 0, -30, -8], [2.3, 10, -10, 0], [2.42, 26, 0, 8], [2.72, 12, -4, 0], [3.02, 14, 16, 0], [3.36, -12, 0, 0], [3.68, 14, 0, 0], [3.94, 12, 14, 0], [4.2, 34, 0, 0], [4.85, 2, 0, 0], [5.2, 0, 0, 0]],
-  head: [[0, 0, 0, 0], [0.0, 6, 44, 0], [0.3, 14, 34, 0], [0.56, 30, 12, 0], [0.84, 8, 0, 0], [0.92, -26, 0, 8], [1.16, 18, 0, 0, 15], [1.38, 2, 24, 0], [1.56, -6, -72, 0], [2.26, 14, -30, 0], [2.46, -8, -80, 0], [3.4, -22, -70, 0], [3.7, 20, -56, 0], [3.94, 6, -6, 0], [4.24, 4, 0, 0], [4.62, -10, 6, 8], [4.86, -6, 0, 0], [5.2, 0, 0, 0]],
-  R: [[0.3, 0.46, -0.05, 0, 0.04], [0.58, 0.86, 0.03, 0.2, 0.2], [2.4, 2.62, 0.09, -0.32, 0.08, -60], [3.0, 3.2, 0.03, -0.18, 0.07, -18], [3.9, 4.14, -0.1, 0.3, 0.06, 78]],
-  L: [[0.08, 0.28, 0.06, 0.02, 0.04], [2.56, 2.8, -0.14, 0.1, 0.09, -74], [3.72, 3.96, 0.08, -0.12, 0.06, 74]] };
-const SLARM = { L: { a: [[0, 3, 8, 12, 0.1], [0.03, 24, 30, 44, 0.1], [0.3, 12, 36, 34, 0], [0.62, 18, 40, 40, 0], [0.86, 60, 60, 40, 0, 18], [0.96, 150, 40, 30, 0, 14], [1.1, -40, 30, 20, 0, 18], [2.6, 10, 18, 60, 0.1], [2.84, 20, 14, 80, 0.1], [3.04, 78, 10, 22, 0, 13], [3.36, 90, 40, 60, 0], [4.1, 24, 14, 50, 0.1], [4.24, 30, 16, 26, 0.1], [4.86, 6, 10, 24, 0.1], [5.2, 3, 8, 12, 0.1]], b: [[0, 1, 0, 0.12], [0.1, 0.4, 0.9, 0.1], [0.9, 0.6, 0.2, 0.6], [2.6, 1, 0.1, 0.1], [3.04, 0.6, 0.8, 0], [4.1, 0.6, 0.5, 0.6], [4.86, 1, 0, 0.12]], h: [[0, REST], [0.05, SPLAY], [2.62, REST], [3.04, SPLAY], [3.62, SCOOP], [4.24, SPLAY], [4.9, REST]] },
-  R: { a: [[0, 3, 8, 12, 0.1], [0.06, 20, 34, 40, 0.1], [0.36, 10, 32, 30, 0], [0.6, 8, 44, 34, 0], [0.86, 20, 90, 20, 0, 18], [0.98, 110, 70, 40, 0, 14], [1.1, -40, 30, 20, 0, 18], [1.52, 64, 44, 24, 0, 14], [1.86, 72, 52, 60, 0, 13], [2.04, 70, 48, 12, 0, 15], [2.28, -20, 20, 20, 0], [2.6, -10, 16, 60, 0.1], [2.84, 30, 14, 90, 0.1], [3.34, 90, 40, 60, 0], [4.14, 24, 14, 50, 0.1], [4.28, 30, 16, 26, 0.1], [4.88, 6, 10, 24, 0.1], [5.2, 3, 8, 12, 0.1]], b: [[0, 1, 0, 0.12], [0.1, 0.4, 0.9, 0.1], [0.9, 0.6, 0.2, 0.6], [1.52, 0.3, 0.9, 0], [2.6, 1, 0.1, 0.1], [4.1, 0.6, 0.5, 0.6], [4.86, 1, 0, 0.12]], h: [[0, REST], [0.08, SPLAY], [1.86, SCOOP], [2.04, SPLAY], [2.62, REST], [3.56, SCOOP], [4.28, SPLAY], [4.92, REST]] } }, SLA = {};
-const FULL = { full: true }, mix3 = (a, x, y, z, k) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; a[0] = lerp(a[0] / l, x, k); a[1] = lerp(a[1] / l, y, k); a[2] = lerp(a[2] / l, z, k); return a; };
 export function slip(em, t, kitRag) {
   const r = em.c.rag, Pz = r.pose, kH = em.kH, fy = floorAt(r.root.x, r.root.z), yaw = r.yaw, st = plan(em, 'slip', slipPlan);
-
+  const sit = ramp(t, 0.95, 1.25) * (1 - ramp(t, 2.5, 2.9)), chase = ramp(t, 2.7, 3.0);
   // the kit on: shirt, shorts, the armband; red socks painted up to the shorts
   const kin = ramp(t, 0, 0.3);
-  for (const [k, spec] of [['lfc_shirt', shirtSpec], ['lfc_shorts', shortsSpec], ['lfc_band', bandSpec]]) K.wear(em, em.prop(k, () => K.garment(em, k, spec(r))), kin);      // (kept as props: made afresh each picture, there were hundreds of them on him by the end)
+  for (const [k, spec] of [['lfc_shirt', shirtSpec], ['lfc_shorts', shortsSpec], ['lfc_band', bandSpec]]) K.wear(em, K.garment(em, k, spec(r)), kin);
   // (red from the socks up under the shorts: no jeans showing at the knee, or up the shorts as he sits)
   if (kitRag) { const V = kitPlan(r), bb = r.paintBB; kitRag(em, 0xc8102e, 0.07, bb ? Math.min(0.56, (V.hip - bb.min) / bb.h) : 0.31); }
-  // how low he is: sat on the floor from the slip till he gets a foot under him
-  const G0 = r.parts.pelvis.def, hipY = r.parts.uLegL.def.a.y / kH, down = -(hipY - 0.13), add = SLA; void G0;
-  const fall = t < 0.86 ? 0 : t < 1.19 ? Math.pow((t - 0.86) / 0.33, 1.7) : 1, up = ramp(t, 2.42, 2.84), low = fall * (1 - up), bounce = 0.05 * Math.max(0, fly(t, 1.19, 1.36)) + 0.015 * fly(t, 1.36, 1.46), ped = bump(t, 1.62, 1.75, 2.3, 2.45), pd = Math.sin((t - 1.62) * 15.5) * ped, sob = bump(t, 4.0, 4.2, 4.9, 5.2) * Math.sin((t - 4.0) * 9);
-  add.y = down * low + bounce; add.z = -0.2 * low; add.hs = 3 * pd; add.cs = -5 * pd; add.cf = 2.5 * sob; add.nf = 3 * sob; add.ny = 7 * bump(t, 4.1, 4.3, 4.9, 5.15) * Math.sin((t - 4.1) * 8.5);
-  const G = B.body(em, t, SL, add, (F) => { if (low > 0.02) { F.L.th = F.R.th = 0;
-      // (his right foot shoots off the ball and up, his left skids out from under him; down: both heels bounce, then scrabble at the grass)
-      const f = ramp(t, 0.84, 1.08) * (1 - up), kick = bump(t, 0.86, 1.06, 1.16, 1.42), hit = fly(t, 1.2, 1.44); F.R.z += (0.52 - 0.07 * pd) * kH * f; F.L.z += (0.4 + 0.09 * pd) * kH * f; F.R.up += (0.5 * kick + 0.1 * hit + 0.06 * Math.max(0, pd)) * kH; F.L.up += (0.16 * kick + 0.14 * hit + 0.07 * Math.max(0, -pd)) * kH; F.R.x -= 0.05 * kH * f; F.L.x += 0.07 * kH * f; F.R.th = -0.5 * f - 0.3 * kick; F.L.th = -0.4 * f; } });
-  for (const [S, sx] of [['L', 1], ['R', -1]]) B.arm(em, G, S, SLARM[S], { f: (S === 'L' ? 1 : -1) * 9 * pd, e: 6 * sob });
-  // down on his hands behind him; then both to his head
-  const prop = { L: bump(t, 1.08, 1.22, 2.55, 2.75), R: bump(t, 1.08, 1.22, 1.55, 1.75) + bump(t, 2.26, 2.4, 2.55, 2.72) }, head = { L: bump(t, 3.4, 3.62, 4.02, 4.22), R: bump(t, 3.34, 3.54, 4.06, 4.28) };
-  const knees = bump(t, 4.16, 4.36, 4.72, 4.95);
-  for (const [S, sx] of [['L', 1], ['R', -1]]) {
-    if (knees > 0) { const d = r.parts['uLeg' + S].def; K.reach(em, S, K.onPart(em, 'uLeg' + S, _v.copy(d.a).lerp(d.b, 0.8).add(_v2.set(sx * 0.015, 0, 0.08).multiplyScalar(kH)), G.bob, _v), 0.075, knees, [1.1, 0.1], G.bob); mix3(G.along[S], -sx * 0.35, -0.5, 0.75, knees); mix3(G.back[S], sx * 0.2, 0.7, 0.6, knees); }
-    if (prop[S] > 0) { K.reach(em, S, P(em, yaw, fy, sx * 0.36 + G.x + (S === 'L' ? -0.02 : 0.02) * pd, 0.05, G.z - 0.24 - 0.1 * sx * Math.sin(-G.yaw)), 0.1, prop[S], [0.9, 0.3], G.bob); const h = ramp(prop[S], 0.3, 0.9); mix3(G.along[S], sx * 0.75, -0.12, -0.6, h); mix3(G.back[S], 0, 1, -0.2, h); }
-    if (head[S] > 0) { K.reach(em, S, B.onHead(em, G, sx * 0.075, 0.13, 0.0, _v), 0.085, head[S], [1, 0], G.bob); const h = ramp(head[S], 0.3, 0.9), c = Math.cos(G.yaw), s = Math.sin(G.yaw); mix3(G.along[S], -sx * 0.7 * c, 0.6, sx * 0.7 * s, h); mix3(G.back[S], sx * 0.5 * c, 0.75, -sx * 0.5 * s, h); } }
-  K.face(em, { jaw: t > 0.9 && t < 1.35 ? 1.1 : t > 1.6 && t < 2.3 ? 0.25 + 0.3 * Math.abs(Math.sin(t * 8)) : t > 3.36 && t < 4.1 ? 0.8 : 0.15, brow: t < 0.85 ? -0.2 : t < 1.4 ? 0.9 : -0.6, surprise: bump(t, 0.86, 0.95, 1.4, 1.6), sad: ramp(t, 3.4, 3.7), blink: Math.max(bump(t, 1.16, 1.2, 1.26, 1.36), 0.75 * bump(t, 3.7, 3.85, 4.9, 5.1), 0.1) });
+  const scr = t > 1.3 && t < 2.6 ? Math.sin(t * 11) : 0;
+  if (t < 0.85) { em.legsStand(0.13); for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, [0.35, -0.85, 0.2], [0.3, -0.8, 0.4]); Pz.head.setFromAxisAngle(X, 0.45).multiply(_q.setFromAxisAngle(Y, -0.5 * (1 - ramp(t, 0.4, 0.8)))); }
+  else if (sit > 0.05 || t < 2.6) {
+    // the right foot goes on the ball and slides on, the left skids out: arms fly up, then back to the floor behind him
+    const th = [[-1, 0.3], [-0.25, 1]], q0 = lerp(th[0][0], th[1][0], sit), q1 = lerp(th[0][1], th[1][1], sit);
+    r.aim('uLegR', -0.12, q0, q1); r.aim('lLegR', -0.1, -0.15 + scr * 0.08, 1); r.aim('uLegL', 0.14, -0.35 - scr * 0.15, 0.95); r.aim('lLegL', 0.1, -0.6 + scr * 0.3, 0.75 - scr * 0.2);
+    const fly = ramp(t, 0.85, 1.0) * (1 - ramp(t, 1.05, 1.25));
+    for (const [S, sx] of [['L', 1], ['R', -1]]) { const a = [lerp(0.4, 0.7, fly), lerp(-0.75, 0.6, fly), lerp(-0.45 - (S === 'L' ? scr : -scr) * 0.15, 0.2, fly)], b = [lerp(0.3, 0.6, fly), lerp(-0.9, 0.75, fly), lerp(-0.3, 0.2, fly)]; em.standArms(S, sx, a, b); }
+    Pz.head.setFromAxisAngle(X, -0.2 + 0.15 * scr).multiply(_q.setFromAxisAngle(Y, 0.8 * ramp(t, 1.5, 1.9)));      // (watching Ba go)
+  } else { em.walkLegs(t, 2.6, 0.55 * chase); for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, [0.2, -0.8, 0.45 * Math.sin(t * 16) * sx], [0.15, -0.3, 0.95]); Pz.chest.setFromAxisAngle(X, 0.2); Pz.head.setFromAxisAngle(Y, 0.9); }
+  K.face(em, { jaw: t > 0.95 && t < 1.3 ? 1.1 : t > 3.4 ? 0.35 : 0.1, brow: t > 0.95 ? -0.7 : 0, blink: 0.1 });
   // the pass, the ball under his foot and away; Ba takes it on and slots it
   const ball = em.prop('fball', ballModel), R0 = 0.11 * kH, at = (px, pz, out = new THREE.Vector3()) => { P(em, yaw, 0, px, 0, pz, out); out.y = floorAt(out.x, out.z) + R0; return out; };
   const W2 = (q, out = new THREE.Vector3()) => out.set(q[0], floorAt(q[0], q[1]) + R0, q[1]);      // (a planned spot, on the floor)
@@ -421,5 +401,5 @@ export function slip(em, t, kitRag) {
   em.at(t, 1.5, 'd', () => em.say(' GERRARD HAS SLIPPED!', null, 'whistle')); em.at(t, 2.2, 'e', () => em.say(' ...AND DEMBA BA IS IN HERE!'));
   if (st.ba) em.at(t, 3.1, 'k', () => em.say('', null, 'kick'));
   em.at(t, 3.4, 'f', () => em.say(st.goal ? ' ...AND HE SCORES. 0-1.' : ' ...AND HE\'S GONE. 0-1.', null, 'sadviolin'));
-  return B.done(em, G, FULL);
+  return { hand: { L: 'open', R: 'open' }, bob: (-0.7 * sit) * kH, flip: -0.55 * sit, full: true };
 }

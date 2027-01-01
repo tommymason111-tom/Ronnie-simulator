@@ -1,5 +1,5 @@
-// THE GRIDDY, made again from the dance itself (Tommy's from 2.31.440; everybody's since
-// 31 Dec 2026, each on his own leg and arm lengths). Studied frame by frame from a 30 fps reference of the dance (what it found is
+// THE GRIDDY, made again from the dance itself (Tommy first: shared.js NEW_GRIDDY says who has it; everyone else keeps
+// the old one until his is approved). Studied frame by frame from a 30 fps reference of the dance (what it found is
 // below; docs/WHERE.md "THE GRIDDY"; tests/griddy.test.mjs), then keyed for our own rig: nothing of the reference is
 // in the game.
 //
@@ -102,7 +102,7 @@ function footAt(S, b, k, geo, F) {
   return F;
 }
 // ---- the body's own measures (kept on it)
-export function measure(r) {
+function measure(r) {
   let G = r._griddy; if (G && G.fa === r.footAxes) return G;
   const D = r.parts, k = r.height / 1.68; G = { fa: r.footAxes, leg: {}, arm: {} };
   for (const S of ['L', 'R']) {
@@ -123,7 +123,7 @@ export function measure(r) {
 // q: turn the bind direction `from` onto `to`, then twist about `to` so the bind's forward (the front of the knee)
 // faces `fwd` as nearly as it can (as the walking does: gait.js limbQuat)
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
-export function limbQuat(q, from, to, fwd) {
+function limbQuat(q, from, to, fwd) {
   q.setFromUnitVectors(from, to);
   _v.copy(Z).applyQuaternion(q); _v.addScaledVector(to, -_v.dot(to)); _v2.copy(fwd).addScaledVector(to, -fwd.dot(to));
   if (_v.lengthSq() < 1e-8 || _v2.lengthSq() < 1e-8) return q;
@@ -133,7 +133,7 @@ export function limbQuat(q, from, to, fwd) {
 // two bones from `root` to `end` (lengths L1, L2), the joint between them bent towards `pole`: the first bone's
 // direction in `d1`, the second's in `d2`
 const _n = new THREE.Vector3(), _p = new THREE.Vector3(), _j = new THREE.Vector3();
-export function twoBone(root, end, pole, L1, L2, d1, d2) {
+function twoBone(root, end, pole, L1, L2, d1, d2) {
   _n.copy(end).sub(root); let d = _n.length(); if (d < 1e-6) { _n.set(0, -1, 0); d = 1e-6; } else _n.multiplyScalar(1 / d);
   d = clamp(d, Math.abs(L1 - L2) + 1e-3, (L1 + L2) * 0.9995);
   const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
@@ -230,7 +230,6 @@ export function griddy2(em, t) {
   _hc.copy(hd.a).sub(cd.center).applyQuaternion(P.chest).add(_cc).add(_v.copy(hd.center).sub(hd.a).applyQuaternion(P.head));
   // (the arms' own frame: the way the chest faces, and a third of its lean: they hang from the shoulders, not off the spine)
   _qa.setFromAxisAngle(Y, -yawC).multiply(_q.setFromAxisAngle(X, 0.35 * lean * DEG));
-  const hx = Math.max(0, (r.handLen || 0) - 0.165 * k);      // (a big hand's extra length (Ronnie's is 20 cm): his fists that much further apart where they pass in front of him)
   const lead = evLoop(LEAD, b), aU = 0.5 - 0.5 * Math.cos(Math.PI * (c + lead)), aL = 0.5 - 0.5 * Math.cos(Math.PI * (c + lead - FORE_LAG));      // (the arms a little ahead of the feet, the forearm a little behind the upper arm)
   const A = em.warm ? null : anatomy(r);
   if (!em.warm) { const ar = r.armRoom || (r.armRoom = { f: 0, u: 0, l: 0 }); ar.f = r.frameNo || 0; ar.u = ARM_ROOM[0] * w; ar.l = ARM_ROOM[1] * w; }
@@ -240,21 +239,21 @@ export function griddy2(em, t) {
     // IN: the arms hung down in front of him off his leant-over shoulders, all but straight, the hands coming in low in
     // front of his hips: the wrist four fifths of the arm's reach below the shoulders and nearly half of it ahead of them (the
     // way his chest faces), which carries it past the front of his own belly; the elbows a little out and forward
-    _w.set(sx * (0.1 * k + 0.9 * hx), -0.84 * AR.reach, 0.36 * AR.reach).applyQuaternion(_qy).add(_m); _pole.set(sx * 0.8, 0.2, 0.5).applyQuaternion(_qy);
+    _w.set(sx * 0.1 * k, -0.84 * AR.reach, 0.36 * AR.reach).applyQuaternion(_qy).add(_m); _pole.set(sx * 0.8, 0.2, 0.5).applyQuaternion(_qy);
     twoBone(_sh, _w, _pole, AR.L1, AR.L2, _iu, _il);
     armDir(HANG[0], sx, _hu); armDir(HANG[1], sx, _hl); armDir(OUT[S][0], sx, _ou); armDir(OUT[S][1], sx, _ol);
     // (a pendulum: from in front of him, down past his sides, to out behind: a curve through all three)
     swing(_d1, _iu.lerp(_hu, 1 - ampI), _hu, _ou.lerp(_hu, 1 - ampO), aU); swing(_d2, _il.lerp(_hl, 1 - ampI), _hl, _ol.lerp(_hl, 1 - ampO), aL);
     if (hun > 0) { armDir(HUNCH[S][0], sx, _p2); armDir(HUNCH[S][1], sx, _p3);
       if (S === 'R') { const h2 = ramp(n, 6.78, 7.22); _p2.lerp(armDir(HUNCH.R0[0], sx, _v), 1 - h2).normalize(); _p3.lerp(armDir(HUNCH.R0[1], sx, _v), 1 - h2).normalize(); }
-      _p3.x += sx * hx / AR.L2; _d1.lerp(_p2, hun); _d2.lerp(_p3, hun); }
+      _d1.lerp(_p2, hun); _d2.lerp(_p3, hun); }
     _d1.normalize(); _d2.normalize();
     if (carry > 0) {
       // the goggles: a flat hand held up either side of his eyes, palm out, fingers up (his own face and hand: its
       // inner edge at the outer corner of that eye, its middle level with it, a little in front of his face; lifted a
       // touch through the hold); the elbow under the wrist, so the forearm carries straight on into the hand
-      const hl = r.handLen || 0.165 * k, hs = Math.min(hl, 0.165 * k);      // (hs: a big hand's held no further out than anyone's)
-      _w.set(sx * (G.eye.x + (S === 'L' ? 0.24 * hl : Math.min(0.74 * hl, 0.098 * k))), G.eye.y - (0.56 - (S === 'L' ? 0 : 0.12)) * hl + 0.22 * ramp(n, 8.35, 9.4) * hs, G.eye.z + (S === 'L' ? 0.07 : 0.035) * k).applyQuaternion(P.head).add(_hc);
+      const hl = r.handLen || 0.165 * k;
+      _w.set(sx * (G.eye.x + (S === 'L' ? 0.24 : 0.74) * hl), G.eye.y - (0.56 - 0.22 * ramp(n, 8.35, 9.4) - (S === 'L' ? 0 : 0.12)) * hl, G.eye.z + (S === 'L' ? 0.07 : 0.035) * k).applyQuaternion(P.head).add(_hc);
       _p3.set(sx * 0.1, 1, 0.04).normalize().applyQuaternion(P.head).multiplyScalar(-AR.L2).add(_w).addScaledVector(_sh, -0.5).addScaledVector(_w, -0.5);      // (from the middle of shoulder to wrist to where the elbow would be)
       // (his wrist carried there, by his chest, from wherever the swing has it, and the elbow round with it: a path
       // through the air in front of him, not one arm shape faded into another)
@@ -264,7 +263,7 @@ export function griddy2(em, t) {
       // (and down again the way the dancer drops them: his fists to in front of his chest, a little wider and further
       // out than they came up, then let fall into the swing)
       const ex = n < 9 ? 0 : 1;
-      _w.lerp(_p2.set(sx * (G.ch.x + (0.03 * k + 0.8 * hx) * ex), G.ch.y + 0.02 * k * ex, G.ch.z + 0.09 * k * ex).sub(cd.center).applyQuaternion(P.chest).add(_cc), 1 - up).lerp(_v2, 1 - carry);
+      _w.lerp(_p2.set(sx * (G.ch.x + 0.03 * k * ex), G.ch.y + 0.02 * k * ex, G.ch.z + 0.09 * k * ex).sub(cd.center).applyQuaternion(P.chest).add(_cc), 1 - up).lerp(_v2, 1 - carry);
       twoBone(_sh, _w, _pole, AR.L1, AR.L2, _d1, _d2);
     }
     r.aim('uArm' + S, _d1.x, _d1.y, _d1.z); r.aim('lArm' + S, _d2.x, _d2.y, _d2.z);
@@ -290,12 +289,9 @@ export function griddy2(em, t) {
     }
     // (the wrist: straight on from the forearm but for the goggles, the fingers turned up and what's left of the turn)
     _oa[S] = _ob[S] = null;
-    // (his hands otherwise: the back of each out to its own side as the arm hangs, up as it's flung out, so nobody dances with his palms turned out: Ronnie's hands are made further round than anyone's)
-    const lay = Math.min(1, Math.abs(_d2.x) * 1.15) ** 2; _p3.set(sx * (1 - lay), 0.15 + lay, 0.12).normalize().applyQuaternion(_qa);
-    if (H && !(gog > 0.001)) { _back[S][0] = _p3.x; _back[S][1] = _p3.y; _back[S][2] = _p3.z; _ob[S] = _back[S]; }
     if (H && gog > 0.001) {
       _v.set(sx * 0.1, 1, 0.04).normalize().applyQuaternion(P.head).lerp(_d2, 1 - gog).normalize();      // (the fingers: from the forearm's line to up)
-      _v2.copy(H.palm).negate().applyQuaternion(P['lArm' + S]).applyQuaternion(_q.setFromAxisAngle(_d2, rest * gog)).lerp(_p3, 1 - ramp(gog, 0, 0.5)).normalize();      // (the back of the hand)
+      _v2.copy(H.palm).negate().applyQuaternion(P['lArm' + S]).applyQuaternion(_q.setFromAxisAngle(_d2, rest * gog));      // (the back of the hand)
       _along[S][0] = _v.x; _along[S][1] = _v.y; _along[S][2] = _v.z; _back[S][0] = _v2.x; _back[S][1] = _v2.y; _back[S][2] = _v2.z; _oa[S] = _along[S]; _ob[S] = _back[S];
     }
   }

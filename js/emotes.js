@@ -4,13 +4,12 @@
 //
 // The wheel has two pages: DEFAULT EMOTES (anyone) and the character's own emotes (e.g. "CHLOE'S EMOTES").
 //
-// (everyone's four, made again 31 Dec 2026: emotekit/shared.js, and what they stand on is emotekit/moves.js)
-//   MIDDLE FINGER  one hand up, then the other, both pushed at you, then wide apart with his chin up.
-//   THE GRIDDY     the dance, limb by limb, studied from the real thing (emotekit/griddy.js).
-//   SIX SEVEN      forearms out front, palms up, weighing one up against the other ("six" right hand, "seven" left hand),
-//                  each part of him a little later than the one before: hips, chest, shoulders, elbows, hands.
-//   BACKFLIP       a real person's, recorded (emotekit/flipdata.js, made by tools/anim/flip.py): swing, jump, a tuck with
-//                  his hands on his shins, landed sat into it, up, arms out.
+//   MIDDLE FINGER  both hands up in front of the chest, backs of the hands out, middle fingers up. Chin up, cocky hip,
+//                  two little forward pumps with a nod.
+//   THE GRIDDY     the dance, limb by limb (Tommy has it made again: js/emotekit/griddy.js): heel taps out in front while hopping on the other foot, both
+//                  arms flaring out and tucking in together, a hunch, then the OK-sign goggles over the eyes (see griddy())
+//   SIX SEVEN      elbows tucked in, forearms out front palms up, see-sawing ("six" right hand, "seven" left hand)
+//   BACKFLIP       crouch, jump, tucked backwards somersault, land, arms up.
 import * as THREE from 'three';
 import { HAND_SHAPES, poseHand, releaseHand, anatomy, handPoint, handQuat } from './anatomy.js';      // (each character's own hands: the one source of truth)
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
@@ -36,29 +35,29 @@ import * as ALFIE from './emotekit/alfie.js';      // (Alfie's emotes)
 import * as JOE from './emotekit/joe.js';      // (Joe's emotes)
 
 export const EMOTES = [
-  { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 4.1 },
+  { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
   { id: 'griddy', name: 'THE GRIDDY', icon: '\uE07A', dur: 6.5 },
   { id: 'sixseven', name: 'SIX SEVEN', icon: '\uE07B', dur: 4.0 },
-  { id: 'backflip', name: 'BACKFLIP', icon: '\uE07A', dur: 3.0 },
+  { id: 'backflip', name: 'BACKFLIP', icon: '\uE07A', dur: 2.6 },
 ];
 // each character's own emotes
 export const CHAR_EMOTES = {
-  ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.9 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.8 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 6.5 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 6.2 , cam: 1.2 }],
-  ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 5.4 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 6.3 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 10.4 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.8 }],
+  ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.2 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.0 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 5.6 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 5.2 , cam: 1.2 }],
+  ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 4.6 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 5.4 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 9.6 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.0 }],
   tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
-  lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 4.2 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.8, cam: 1.5 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 6.0, cam: 1.55 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 6.2 , cam: 1.3 }],
-  chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.4 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.8 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 6.2 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.4 , cam: 1.1 }],
-  aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 7.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 7.0 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 6.0, cam: 1.5 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 6.0 }],
-  aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 7.5 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 6.2 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 6.0 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 6.2 }],
-  dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 6.3 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.8 }],
-  ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 5.4, cam: 1.45 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 5.2 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 5.0, cam: 1.45 }],
-  oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 5.4 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 5.3 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 5.6 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 5.4 }],
-  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 5.1 }, { id: 'onebite', name: 'ONE BITE', icon: '\uE000', dur: 8.8 }, { id: 'reddevil', name: 'RED DEVIL', icon: '\uE062', dur: 7.2 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 5.1 , cam: 1.4 }],
-  harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 7.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 5.0 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 5.0 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
-  alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.9 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 5.7 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 5.5 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 5.7 , cam: 1.2 }],
-  connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.4 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 5.0 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.7 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.7 , cam: 1.4 }],
+  lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0, cam: 1.5 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0, cam: 1.55 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
+  chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 5.6 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
+  aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0, cam: 1.5 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
+  aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 5.4 }],
+  dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
+  ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8, cam: 1.45 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8, cam: 1.45 }],
+  oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
+  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'onebite', name: 'ONE BITE', icon: '\uE000', dur: 8.8 }, { id: 'reddevil', name: 'RED DEVIL', icon: '\uE062', dur: 7.2 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
+  harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
+  alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.95 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
+  connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.0 , cam: 1.4 }],
   joe: [{ id: 'worm', name: 'THE WORM', icon: '\uE07A', dur: 10.6, cam: 1.2 }, { id: 'reds', name: 'UP THE REDS', icon: '\uE08E', dur: 5.0, cam: 1.25 }, { id: 'scout', name: 'SCOUT\'S HONOUR', icon: '\uE093', dur: 7.2 }, { id: 'aisle4', name: 'CLEAN UP, AISLE 4', icon: '\uE00C', dur: 8.8, cam: 1.15 }],
-  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.9 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 5.4 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 6.2 }, { id: 'stutter', name: 'STUTTERING ATTACK', icon: '\uE078', dur: 9.7 }],
+  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.5 }, { id: 'stutter', name: 'STUTTERING ATTACK', icon: '\uE078', dur: 9.7 }],
 };
 const ALL = [...EMOTES, ...Object.values(CHAR_EMOTES).flat(), { id: 'ballthrow', name: 'THE FINAL BALL', icon: '\uE059', dur: 2.2 }];   // (the last one is Tommy's attack, not on the wheel)
 export const emoteInfo = (id) => ALL.find(e => e.id === id) || IDLE.get(id);
@@ -353,10 +352,10 @@ export class EmotePlayer {
     const D = HK.VAN.door, zc = (D.z0 + D.z1) / 2, vw = (x, y, z, out = new THREE.Vector3()) => out.set(st.x + x * cV + z * sV, fy + y, st.z - x * sV + z * cV);
     const doorOut = vw(HK.VAN.wid / 2 + 0.42, 0, zc), doorIn = vw(0.62, 0, zc), FLOOR = D.y0 + 0.037, head = this.c.headPos(new THREE.Vector3());
     const path = st.path, PL = path ? HK.pathLen(path) : 0, v = Math.min(4.2, Math.max(2.7, PL / 2.2)), gap = path ? Math.min(0.62, Math.max(0.15, (3.6 - PL / v) / 4)) : 0.62;
-    const got = [], kp = this.prop('kidpuff', HK.smokePuff), A = [0, 0, 0], B = [0, 0, 0]; kp.visible = false;
+    const kp = this.prop('kidpuff', HK.smokePuff), A = [0, 0, 0], B = [0, 0, 0]; kp.visible = false;
     for (let i = 0; i < 5; i++) {
       const kid = this.prop('kid' + i, () => HK.person(HK.KIDS[i])), F = kid.userData.folk, hm = st.homes[i], t0 = 2.15 + i * gap, al = Math.min(HK.HUDDLE[i][1], 0.6 * PL);
-      const run = path ? Math.max(0.4, (PL - al) / v) : 0.3, tC = t0 + run, tI = path ? tC + 0.45 : t0 + 0.3, tS = tI + 0.35, tSit = tS + 0.25; got.push(tI);
+      const run = path ? Math.max(0.4, (PL - al) / v) : 0.3, tC = t0 + run, tI = path ? tC + 0.45 : t0 + 0.3, tS = tI + 0.35, tSit = tS + 0.25;
       if (!path && hm && t > t0 - 0.1 && t < t0 + 0.5) { kp.position.set(hm[0], fy, hm[1]); HK.puffPose(kp, (t - t0 + 0.1) / 0.6, 0.35, 0.35, 1.2); }      // (no way through: a puff, and they're in)
       kid.visible = t < 6.95 && (hm ? path || t < t0 + 0.12 || (t > tI && !none) : t > tI && !none); if (!kid.visible) continue;      // (no room by him for one: it's just in there)
       let yaw = st.yaw - Math.PI / 2, y = fy;
@@ -377,15 +376,24 @@ export class EmotePlayer {
       kid.position.y = y; kid.rotation.set(0, yaw, 0); if (t >= tC) F.lookAt(head, 0.6); F.done();
       this.at(t, tI, 'k' + i, () => this.say(`${i + 1}...`, null, path ? 'tick' : 'ph_poof'));
     }
-    // Harry: looks out for it, waves it in, sees each of them off and counts them, waves, and breathes out (js/emotekit/harry.js vanHim)
-    if (st.av == null) { const px = st.x - r.root.x, pz = st.z - r.root.z; st.av = Math.atan2(px * Math.cos(r.yaw) - pz * Math.sin(r.yaw), px * Math.sin(r.yaw) + pz * Math.cos(r.yaw)); }
-    const him = HK.vanHim(this, t, { av: st.av, got, slam: 6.95, away: tGo });
+    // Harry: watches it come (over his shoulder if it's behind him), waves them in with the arm on its side ("go go go"),
+    // counts them, waves them off
+    const vx = van.position.x - r.root.x, vz = van.position.z - r.root.z, lx = vx * Math.cos(r.yaw) - vz * Math.sin(r.yaw), lz = vx * Math.sin(r.yaw) + vz * Math.cos(r.yaw);
+    const av = Math.atan2(lx, lz), sg = av >= 0 ? 1 : -1, turnK = ramp(t, 0.1, 0.5) * (1 - ramp(t, 8.4, 8.9)), look = Math.min(Math.abs(av), 1.7) * turnK, ch = Math.min(0.45, look * 0.3);
+    P.chest.setFromAxisAngle(Y, sg * ch); P.head.setFromAxisAngle(Y, sg * Math.min(1.25, look - ch)).multiply(_q.setFromAxisAngle(X, 0.1));
+    this.legsStand(0.12);
+    const goK = ramp(t, 1.9, 2.2) * (1 - ramp(t, 6.4, 6.7)), byeK = ramp(t, 7.0, 7.3) * (1 - ramp(t, 8.4, 8.8)), beat = Math.sin(t * 9);
+    const S = sg > 0 ? 'L' : 'R', O = sg > 0 ? 'R' : 'L', sx = sg, aw = sg * Math.min(Math.abs(av), 1.9);      // (no further round than a little behind his shoulder)
+    const wx = Math.sin(aw), wz = Math.cos(aw), fh = KC.floorY(this), sh = this.L(sx * 0.19, 1.4, 0).setY(fh + 1.4 * kH);      // (fh: the floor under him)
+    const hang = this.L(sx * 0.22, 0.8, 0.05).setY(fh + 0.8 * kH), go = sh.clone().add(this.L(wx * 0.42, 0.1 + 0.14 * beat, wz * 0.42).sub(this.L(0, 0, 0))), bye = sh.clone().add(this.L(wx * 0.2 + sx * 0.12 * Math.sin(t * 7), 0.42, wz * 0.2 + 0.1).sub(this.L(0, 0, 0)));
+    this.reachTo(S, hang.lerp(go, goK).lerp(bye, byeK), 0.07 * kH, { hint: [0.8, 0.6] });
+    this.standArms(O, -sx, [0.2, -1, 0.0], [0.15, -1, 0.15]);
     if (drive && lane > 0) this.at(t, 0.35, 'r', () => this.say('BEEP... BEEP... BEEP...', null, 'beep'));
     this.at(t, Math.max(0, tUp - 0.1), 'p', () => this.say('', null, 'ph_poof'));
     if (drive) this.at(t, 1.45, 'a', () => this.say(' SCREEECH', null, 'skid')); else this.at(t, 1.3, 'a', () => this.say(' HONK HONK', null, 'ph_honk'));
     this.at(t, 1.9, 'b', () => this.say('IN YOU GET, KIDS!')); this.at(t, 6.95, 'c', () => this.say('*SLAM*', null, 'thud')); this.at(t, 7.45, 'd', () => this.say('SEE YOU LATER KIDS! ', null, 'engine'));
     if (tEnd < 8.9) this.at(t, tEnd - 0.1, 'q', () => this.say('', null, 'ph_poof'));
-    return him;
+    return { hand: { [S]: goK > 0.5 ? 'point' : 'open', [O]: 'open' } };
   }
 
   // a model made with its arms hanging straight down (not half out, like most): lifting its elbows out sideways
@@ -488,8 +496,16 @@ export class EmotePlayer {
   abuse(t) { return IAN.abuse(this, t); }
   // ---- IAN: casting the rod out
   cast(t) { return IAN.cast(this, t); }
-  // ---- OLIVER: "my honest reaction": his hands over one another in front, his head tipped forward (js/emotekit/oliver.js)
-  honest(t) { return OLIVER.honest(this, t); }
+  // ---- OLIVER: "my honest reaction": feet together, hands crossed in front, head tipped forward. Dead still. (The original, kept by the owner, 2026-12-08: not the 2.31.327 remake)
+  honest(t) {
+    // feet together, hands crossed in front, head tipped forward... nodding slowly up and down
+    const r = this.c.rag, P = r.pose, nod = Math.sin(t * 4.2) * 0.22 * ramp(t, 0.4, 0.8);
+    r.aim('uLegL', 0.02, -1, 0); r.aim('lLegL', 0.015, -1, 0); r.aim('uLegR', -0.02, -1, 0); r.aim('lLegR', -0.015, -1, 0);
+    this.standArms('L', 1, [0.12, -1, 0.32], [-0.45, -0.8, 0.35]); this.standArms('R', -1, [0.12, -1, 0.3], [-0.5, -0.8, 0.38]);
+    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1); OLIVER.folded(this, ramp(t, 0.05, 0.45));      // (one hand over the other)
+    this.at(t, 0.5, 'a', () => this.say('MY HONEST REACTION'));
+    return { hand: { L: 'open', R: 'open' }, ...OLIVER.foldTurn(t) };
+  }
   // ---- OLIVER: going live: his phone up at arm's length, selfies, the hearts coming up (js/emotekit/oliver.js)
   live(t) { return OLIVER.live(this, t); }
 
@@ -498,8 +514,30 @@ export class EmotePlayer {
   // ---- HARRY: ON A DATE. His date is his little girl, dressed up: she peeks out from behind his legs, runs round to his
   // side and takes his hand, and they go for a slow stroll side by side, in step, out and back (js/emotekit/harry.js)
   date(t) { return HK.date(this, t); }
-  // ---- HARRY: TOUCHDOWN: the ball held up high, a wind-up, SPIKED nose-first into the floor; it bounces off at a crazy angle and rolls to a stop on its side while he dances (js/emotekit/harry.js)
-  spike(t) { return HK.spike(this, t); }
+  // ---- HARRY: TOUCHDOWN. The ball held up high, both arms up, a wind-up, then SPIKED nose-first into the floor; it
+  // bounces off at a crazy angle, tumbling end over end, and rolls to a stop on its side while he does a little shuffle.
+  spike(t) {
+    const r = this.c.rag, P = r.pose, kH = this.kH, fwdK = ramp(t, 0.1, 0.4), raise = ramp(t, 0.35, 0.7), wind = ramp(t, 0.75, 1.05), slam = ramp(t, 1.05, 1.2), dance = ramp(t, 1.5, 1.8);
+    // the dance: a side-to-side shuffle, a step every 0.36s, arms pumping one up one down, hips and shoulders rolling
+    const ph = Math.max(0, t - 1.5) * Math.PI / 0.36, s = Math.sin(ph), c2 = Math.cos(ph), pumpR = 0.5 + 0.5 * s, pumpL = 1 - pumpR;
+    let u = mixv(mixv([0.2, -1, 0.15], [0.15, 0.1, 1], fwdK), [0.25, 1, 0.05], raise), l = mixv(mixv([0.1, -0.8, 0.5], [0.1, 0.35, 1], fwdK), [0.12, 1, 0.0], raise);
+    u = mixv(u, [0.2, 0.85, -0.45], wind); l = mixv(l, [0.1, 0.7, -0.6], wind);
+    u = mixv(u, [0.25, -0.55, 0.75], slam); l = mixv(l, [0.15, -0.85, 0.45], slam);
+    u = mixv(u, mixv([0.5, -0.6, 0.35], [0.35, 1, 0.1], pumpR), dance); l = mixv(l, mixv([0.1, 0.4, 1], [0.12, 1, 0.05], pumpR), dance);
+    this.standArms('R', -1, u, l);
+    this.standArms('L', 1, mixv(mixv([0.25, -1, 0.05], [0.45, 0.9, 0.1], raise * (1 - slam)), mixv([0.5, -0.6, 0.35], [0.35, 1, 0.1], pumpL), dance), mixv(mixv([0.15, -1, 0.15], [0.2, 0.95, 0.05], raise * (1 - slam)), mixv([0.1, 0.4, 1], [0.12, 1, 0.05], pumpL), dance));
+    const knee = 0.25 * wind * (1 - slam) + 0.35 * slam * (1 - dance) + dance * (0.22 + 0.1 * Math.abs(c2)), step = s * 0.09 * dance;
+    r.aim('uLegL', 0.15 + step + 0.05 * dance, -1, knee * 0.5); r.aim('lLegL', (0.15 + step) * 0.7, -1, -knee * 0.5); r.aim('uLegR', -0.15 + step - 0.05 * dance, -1, knee * 0.5); r.aim('lLegR', (-0.15 + step) * 0.7, -1, -knee * 0.5);
+    P.chest.setFromAxisAngle(X, -0.18 * wind * (1 - slam) + 0.42 * slam * (1 - dance) + 0.06 * dance).multiply(_q.setFromAxisAngle(Z, -0.12 * s * dance)).multiply(_q.setFromAxisAngle(Y, 0.18 * c2 * dance));
+    P.pelvis.setFromAxisAngle(Z, 0.1 * s * dance); P.head.setFromAxisAngle(X, -0.35 * raise * (1 - slam) + 0.45 * slam * (1 - dance) - 0.12 * dance).multiply(_q.setFromAxisAngle(Z, 0.1 * s * dance));
+    const ball = this.prop('nfl', HK.nflBall);
+    let st = this.hst; if (!st || st.id !== 'spike' || t < st.t || st.marks !== this.marks) st = this.hst = { id: 'spike', marks: this.marks, sc: HK.ballRoom(this.c.room, r.root.x, r.root.z, r.yaw), rel: null, relQ: null };
+    st.t = t;
+    if (t < 1.18) KC.hold(this, ball, 'R', HK.BALL_HOLD.at, HK.BALL_HOLD.rot, (p) => { if (st.rel) { st.rel.copy(p.position); st.relQ.copy(p.quaternion); } else { st.rel = p.position.clone(); st.relQ = p.quaternion.clone(); } });
+    else { KC.release(ball); HK.ballFlight(ball, t - 1.18, (x, z) => this.L(x * st.sc, 0, z * st.sc), st.rel, st.relQ, KC.floorY(this)); }
+    this.at(t, 1.25, 's', () => this.say(' TOUCHDOWN!', null, 'cheer'));
+    return { hand: { L: dance > 0.5 ? 'point' : 'open', R: t < 1.18 ? KC.CURL.ball : dance > 0.5 ? 'point' : 'open' }, bob: dance * Math.abs(c2) * 0.03 * kH - knee * 0.05 * kH };
+  }
 
   sugar(t) { return ALFIE.sugar(this, t); }
   // ---- JOE: THE WORM, UP THE REDS, SCOUT'S HONOUR, CLEAN UP ON AISLE 4 (emotekit/joe.js)

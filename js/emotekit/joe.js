@@ -15,8 +15,6 @@
 import * as THREE from 'three';
 import * as K from './common.js';
 import * as KC from './kitc.js';
-import * as W8 from './footwork.js';
-import { feet } from './act.js';
 import { anyHit, floorAt } from './space.js';
 import { anatomy } from '../anatomy.js';
 import { backRules } from '../jointrules.js';
@@ -50,8 +48,7 @@ function plan(em, key, make) {
 // first, however he's turned), in the bind pose. Feet on their own (they turn at the ankle), and how deep each palm is
 // (what's worked out for a body is noted by its shape's own tag (js/handmesh.js bodyCopy), which is the same thing seen through the read-only stand-in
 // the emotes are made ahead on (js/emotes.js readOnly); a shape without one, a lighter copy, by its list of places)
-const worn = (r) => r.mesh && r.mesh.geometry;      // (his shape with his clothes on: what a scarf lies on)
-const bodyKey = (r) => { const g = worn(r), P = g && g.attributes.position; return P && P.array ? g.tag || P.array : null; };
+const bodyKey = (r) => { const g = r.mesh && r.mesh.geometry, P = g && g.attributes.position; return P && P.array ? g.tag || P.array : null; };
 const SHAPES = new WeakMap(), TRUNK = ['pelvis', 'spine', 'chest', 'head', 'arms'], PARTS = ['pelvis', 'spine', 'chest', 'head', 'uLegL', 'uLegR', 'lLegL', 'lLegR', 'footL', 'footR'];
 function shape(r) {
   const geo = r.mesh && r.mesh.geometry, pos = geo && geo.attributes.position && geo.attributes.position.array; if (!pos) return null;
@@ -191,10 +188,10 @@ export function worm(em, t) {
   // ---- his trunk
   const w1 = WAVES.findIndex((a) => t >= a && t < a + WL), wu = w1 < 0 ? 0 : (t - WAVES[w1]) / WL, look = bump(t, STUCK + 0.08, STUCK + 0.34, GATHER - 0.3, GATHER - 0.05), sL = sd || 1;
   const wob = w1 < 0 ? 0 : sL * 0.09 * Math.sin(wu * Math.PI * 2) * (1 + w1 * 0.3), air = t > GO && t < SPLAT ? 1 : 0;
-  const nod = t > KNEEL + 0.5 && t < STAND ? 5 * bump(t, KNEEL + 0.62, KNEEL + 0.76, KNEEL + 0.8, KNEEL + 0.98) : 0, puffed = t > KNEEL && t < STAND ? Math.sin((t - KNEEL) * 9.5) * 1.8 : 0, clearIt = bump(t, 0.05, 0.3, 0.62, 0.85), stuck = Math.sin((t - STUCK) * 15) * bump(t, STUCK + 0.22, STUCK + 0.34, GATHER - 0.3, GATHER - 0.16), breath = Math.sin((t - KNEEL) * 11) * bump(t, KNEEL + 0.24, KNEEL + 0.4, KNEEL + 1.1, KNEEL + 1.3);      // (stuck: he wriggles, and looks round at it again. Up on his knees: his shoulders going, the crowd to one side, the other)
+  const nod = t > KNEEL + 0.5 && t < STAND ? 5 * bump(t, KNEEL + 0.62, KNEEL + 0.76, KNEEL + 0.8, KNEEL + 0.98) : 0, puffed = t > KNEEL && t < STAND ? Math.sin((t - KNEEL) * 9.5) * 1.8 : 0, clearIt = bump(t, 0.05, 0.3, 0.62, 0.85);
   const bounce = bump(t, 0.02, 0.1, 1.2, 1.35) * Math.abs(Math.sin(t * 8.5));
-  tip(P.pelvis, PEL(t) * RAD, wob * 0.5 + 0.1 * look * sL + 0.07 * stuck); tip(P.chest, (CHE(t) + puffed + 2 * breath) * RAD, wob + 0.38 * look * sL - 0.06 * stuck + 0.13 * Math.sin((t - KNEEL) * 5.2) * bump(t, KNEEL + 0.2, KNEEL + 0.4, STAND - 0.4, STAND - 0.2) + 0.12 * Math.sin(t * 8.5) * clearIt);
-  tip(P.head, (HEA(t) + nod) * RAD, wob * 1.4 + 1.12 * look * sL + 0.1 * stuck + 0.35 * Math.sin(t * 4.6) * clearIt + 0.3 * Math.sin((t - KNEEL - 1.0) * 5.2) * bump(t, KNEEL + 1.0, KNEEL + 1.15, STAND - 0.35, STAND - 0.15));
+  tip(P.pelvis, PEL(t) * RAD, wob * 0.5 + 0.1 * look * sL); tip(P.chest, (CHE(t) + puffed) * RAD, wob + 0.38 * look * sL + 0.12 * Math.sin(t * 8.5) * clearIt);
+  tip(P.head, (HEA(t) + nod) * RAD, wob * 1.4 + 1.12 * look * sL + 0.35 * Math.sin(t * 4.6) * clearIt + 0.3 * Math.sin((t - KNEEL - 1.0) * 5.2) * bump(t, KNEEL + 1.0, KNEEL + 1.15, STAND - 0.35, STAND - 0.15));
   backRules(r);      // (as far as a back goes, before he's laid on the floor and his hands are put on it)
   // ---- his legs, and how high his hips are. Stood: feet planted (turning side-on they step round). On the floor: the lowest
   // of his trunk is on it, then each knee is laid on it, then each foot. Getting up: his knees stay where they are
@@ -317,67 +314,30 @@ function ringAt(r, y0, y1, far = 0.2) {
   g = { cx, cz, at: (a) => { const u = ((a / (2 * Math.PI) * N) % N + N) % N, i = Math.floor(u), k = u - i; return R[i % N] * (1 - k) + R[(i + 1) % N] * k; }, mean: R.reduce((a, b) => a + b, 0) / N, n }; m.set(key, g); return g;
 }
 // his neck, where a scarf sits: round his collar, under his chin
-// where cloth lies round his neck (bind pose): a loop dropped over his head and drawn in, settled on whatever's there (the slope of his
-// shoulders, his jacket's collar, round his hood). a: round from the front, + to his left. on(a, out): the middle of a roll lying there
-// (LIE clear of his clothes); nor(a, out): the way its outside faces
-const COLLARS = new WeakMap(), LIE = 0.0135;
+// where cloth lies round his neck (bind pose): on the slope of his shoulders beside it, on his jacket's collar behind, low in front. a: round from
+// the front, + to his left. on(a, out): about there (it's laid clear of him from it: sheet, neckPath); nor(a, out): the way it faces
 function collar(r) {
-  const body = bodyKey(r); let o = COLLARS.get(body); if (o) return o;
-  const k = r.height / 1.68, H = r.parts.head.def.a, n = 60, S = near(r), f = (a) => 1 - Math.pow(0.5 + 0.5 * Math.cos(a), 2.5), bk = (a) => Math.max(0, -Math.cos(a)), A = (i) => i / n * 2 * Math.PI, V = () => new THREE.Vector3();
-  const P = Array.from({ length: n }, (_, i) => { const a = A(i), q = (0.1 + 0.066 * f(a) - 0.03 * bk(a)) * k; return V().set(H.x + Math.sin(a) * q, H.y + (-0.02 + 0.09 * f(a) - 0.02 * bk(a)) * k, H.z + Math.cos(a) * q); });
-  const M = S.settle(P, LIE * k, { c: H, drop: 0.002 * k, draw: 0.0025 * k, at: (i) => 1 - 0.7 * (0.5 + 0.5 * Math.cos(A(i))) ** 2 }), was = (a, v) => { const e = (20 + 20 * f(a) - 26 * bk(a)) * RAD; return v.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); }, v = V();
-  // (which way it faces: as his clothes do under it, never in at his neck or down)
-  for (let i = 0; i < n; i++) { const a = A(i), sa = Math.sin(a), ca = Math.cos(a), out = Math.max(0.35, M[i].x * sa + M[i].z * ca), up = Math.max(0, M[i].y); M[i].set(sa * out, up, ca * out).normalize().lerp(was(a, v), 0.25).normalize(); }
-  for (let it = 0; it < 6; it++) { const B = M.map(m => m.clone()); M.forEach((m, i) => m.addScaledVector(B[(i + 1) % n], 0.5).addScaledVector(B[(i + n - 1) % n], 0.5).normalize()); }
-  const mix = (L, a, v) => { const x = ((a / (2 * Math.PI) * n) % n + n) % n, i = Math.floor(x) % n; return v.lerpVectors(L[i], L[(i + 1) % n], x - Math.floor(x)); }, q = V();
-  o = { on: (a, v) => mix(P, a, v), nor: (a, v) => mix(M, a, v).normalize(), R: (a) => { mix(P, a, q); return Math.hypot(q.x - H.x, q.z - H.z); }, y: (a) => mix(P, a, q).y, cx: H.x, cz: H.z }; COLLARS.set(body, o); return o;
+  const k = r.height / 1.68, H = r.parts.head.def.a, f = (a) => 1 - Math.pow(0.5 + 0.5 * Math.cos(a), 2.5), bk = (a) => Math.max(0, -Math.cos(a)), R = (a) => (0.075 + 0.105 * f(a) + 0.012 * bk(a)) * k, y = (a) => H.y + (-0.027 + 0.08 * f(a) - 0.034 * bk(a)) * k;
+  const nor = (a, o) => { const e = (20 + 20 * f(a) - 26 * bk(a)) * RAD; return o.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); }, on = (a, o) => o.set(H.x + Math.sin(a) * R(a), y(a), H.z + Math.cos(a) * R(a));
+  return { on, nor, R, y, cx: H.x, cz: H.z };
 }
 
 // ---- cloth worn over his clothes: laid clear of them, and moved as they move
 // the skin of his neck, shoulders and chest in little boxes (bind pose), with what moves each point of it
 const NEAR = new WeakMap(), BOX = 0.02;
 function near(r) {
-  const G = worn(r), P = G.attributes.position, body = bodyKey(r); let o = NEAR.get(body); if (o) return o;
-  const k = r.height / 1.68, y1 = r.parts.head.def.a.y + 0.05 * k, y0 = y1 - 0.66 * k, x1 = 0.3 * k, fl = Math.floor, I = G.index, NA = G.attributes.normal, n0 = P.count;
-  // every point of his clothes there: where it is (X), the way it faces (N), the corner it moves with (V). Big triangles are filled in with points
-  // of their own, 1.3 cm apart: cloth slipped through between their corners. Flat arrays, and a plain grid of boxes (HEAD, NEXT): asked a great many times
-  const X = [], N = [], V = [], at3 = (A, v) => [A.getX(v), A.getY(v), A.getZ(v)]; let z0 = Infinity, z1 = -Infinity;
-  for (let i = 0; i < n0; i++) { const y = P.getY(i); if (y < y0 || y > y1) continue; const x = P.getX(i); if (Math.abs(x) > x1) continue; const z = P.getZ(i); X.push(x, y, z); N.push(NA.getX(i), NA.getY(i), NA.getZ(i)); V.push(i); }
-  for (let t = 0, nt = (I ? I.count : n0) / 3; t < nt; t++) { const q = [0, 1, 2].map(c => (I ? I.getX(t * 3 + c) : t * 3 + c)), ya = P.getY(q[0]); if (ya < y0 || ya > y1 || Math.abs(P.getX(q[0])) > x1) continue;
-    const [A, B, C] = q.map(v => at3(P, v)), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), L = Math.max(d(A, B), d(B, C), d(C, A)); if (L < 0.016 || L > 0.2) continue; const n = Math.min(8, Math.ceil(L / 0.013)), [a, b, c] = q.map(v => at3(NA, v));
-    for (let i = 0; i < n; i++) for (let j = i ? 0 : 1; j < n && i + j <= n; j++) { const u = i / n, v = j / n, w = 1 - u - v; for (let e = 0; e < 3; e++) { X.push(A[e] * w + B[e] * u + C[e] * v); N.push(a[e] * w + b[e] * u + c[e] * v); } V.push(w >= u && w >= v ? q[0] : u >= v ? q[1] : q[2]); } }
-  const np = V.length, XA = Float32Array.from(X), NN = Float32Array.from(N); for (let i = 2; i < np * 3; i += 3) { z0 = Math.min(z0, XA[i]); z1 = Math.max(z1, XA[i]); }
-  const gx = fl(-x1 / BOX) - 1, gy = fl(y0 / BOX) - 1, gz = fl(z0 / BOX) - 1, nx = fl(x1 / BOX) + 2 - gx, ny = fl(y1 / BOX) + 2 - gy, nz = fl(z1 / BOX) + 2 - gz, HEAD = new Int32Array(Math.max(1, nx * ny * nz) || 1).fill(-1), NEXT = new Int32Array(np), SEEN = new Int32Array(np); let ask = 0;
-  for (let i = np - 1; i >= 0; i--) { const c = ((fl(XA[i * 3] / BOX) - gx) * ny + fl(XA[i * 3 + 1] / BOX) - gy) * nz + fl(XA[i * 3 + 2] / BOX) - gz; NEXT[i] = HEAD[c]; HEAD[c] = i; }
-  const each = (x, y, z, n, f) => { const a = fl(x / BOX) - gx, b = fl(y / BOX) - gy, c = fl(z / BOX) - gz, a1 = Math.min(nx - 1, a + n), b1 = Math.min(ny - 1, b + n), c1 = Math.min(nz - 1, c + n); for (let i = Math.max(0, a - n); i <= a1; i++) for (let j = Math.max(0, b - n); j <= b1; j++) for (let q = Math.max(0, c - n), e = (i * ny + j) * nz; q <= c1; q++) for (let v = HEAD[e + q]; v >= 0; v = NEXT[v]) f(v); };
+  const G = r.mesh.geometry, P = G.attributes.position, body = bodyKey(r); let o = NEAR.get(body); if (o) return o; const k = r.height / 1.68, y1 = r.parts.head.def.a.y + 0.05 * k, y0 = y1 - 0.52 * k, m = new Map(), id = (a, b, c) => (a + 64) * 65536 + (b + 64) * 256 + c + 64, fl = Math.floor;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < y0 || y > y1) continue; const x = P.getX(i); if (Math.abs(x) > 0.3 * k) continue; const key = id(fl(x / BOX), fl(y / BOX), fl(P.getZ(i) / BOX)); const l = m.get(key); if (l) l.push(i); else m.set(key, [i]); }
+  const each = (x, y, z, n, f) => { const a = fl(x / BOX), b = fl(y / BOX), c = fl(z / BOX); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let q = -n; q <= n; q++) { const l = m.get(id(a + i, b + j, c + q)); if (l) for (const v of l) f(v); } };
   const SI = G.attributes.skinIndex, SW = G.attributes.skinWeight;
   o = {
     // how far p has to go along n to be `gap` clear of him (0: it is already; anything further than `far` on is something else)
-    clear(p, n, gap, far = 0.08 * k) { let d = 0; ask++; for (let t = 0; t <= far; t += BOX) each(p.x + n.x * t, p.y + n.y * t, p.z + n.z * t, 1, (v) => { if (SEEN[v] === ask) return; SEEN[v] = ask; const x = XA[v * 3] - p.x, y = XA[v * 3 + 1] - p.y, z = XA[v * 3 + 2] - p.z, u = x * n.x + y * n.y + z * n.z; if (u + gap <= d || u > far) return; if (x * x + y * y + z * z - u * u < 0.000196) d = u + gap; }); return d; },
-    // the same, but it may come in to him as well (up to `sink`): cloth lies on what's under it, it doesn't stand off it
-    rest(p, n, gap, sink, far = 0.08 * k) { const q = new THREE.Vector3().copy(p).addScaledVector(n, -sink), d = o.clear(q, n, gap, far + sink); return d > 0 ? d - sink : 0; },
-    // a length of cloth (a loop, or `ends`: its two ends stay put) let drop, then drawn in to c as well, till it lies on him `gap` clear of his
-    // clothes: P moved there; out: which way his clothes face under each bit of it. at(i): how much of the drop each bit gets
-    settle(P, gap, { c, drop, draw, ends = false, turns = 100, at = null }) { const n = P.length, M = P.map(() => new THREE.Vector3()), m = new THREE.Vector3(), B = P.map(q => q.clone()), R2 = 4 * gap * gap, W2 = 4 * R2, i0 = ends ? 1 : 0, i1 = ends ? n - 1 : n;
-      let p = null, best = 0, bx = 0, by = 0, bz = 0; const meet = (v) => { const e = v * 3, x = p.x - XA[e], y = p.y - XA[e + 1], z = p.z - XA[e + 2], d2 = x * x + y * y + z * z; if (d2 > R2) return; const u = x * NN[e] + y * NN[e + 1] + z * NN[e + 2], side = d2 - u * u; if (u < -gap || side > gap * gap) return; const need = Math.sqrt(gap * gap - side * 0.6) - u; if (need > best) { best = need; bx = NN[e]; by = NN[e + 1]; bz = NN[e + 2]; } };
-      const ease = (by) => { B.forEach((b, i) => b.copy(P[i])); for (let i = i0; i < i1; i++) P[i].lerp(m.addVectors(B[(i + 1) % n], B[(i + n - 1) % n]).multiplyScalar(0.5), by); };
-      for (let it = 0; it < turns; it++) { const fall = it < turns * 0.4 ? 1 : 0; ease(0.3); for (let i = i0; i < i1; i++) { p = P[i]; const h = (Math.hypot(p.x - c.x, p.z - c.z) || 1) / (draw * (1 - fall)); p.y -= (at ? at(i) : 1) * drop * (1 + fall); if (draw && !fall) { p.x -= (p.x - c.x) / h; p.z -= (p.z - c.z) / h; } best = 0; each(p.x, p.y, p.z, 1, meet); if (best > 0) { p.x += bx * best; p.y += by * best; p.z += bz * best; } } }
-      for (let i = 0; i < n; i++) { p = P[i]; const q = M[i]; each(p.x, p.y, p.z, 2, (v) => { const e = v * 3, d2 = (p.x - XA[e]) ** 2 + (p.y - XA[e + 1]) ** 2 + (p.z - XA[e + 2]) ** 2; if (d2 < W2) { const w = 1 - Math.sqrt(d2 / W2); q.x += NN[e] * w; q.y += NN[e + 1] * w; q.z += NN[e + 2] * w; } }); if (q.lengthSq() < 1e-8) q.set(0, 0.6, 0); q.normalize(); }
-      for (let it = 0; it < 4; it++) ease(0.3);      // (cloth goes straight across a small hollow)
-      return M; },
-    // his front as a map (bind pose): how far forward his clothes come at x, y (-1: not there). Quick: for cloth that's moving
-    map() { if (o._map) return o._map; const q = 0.014, nx = Math.ceil(0.5 * k / q), ny = Math.ceil((y1 - 0.06 * k - y0) / q), x0 = -nx * q / 2, Z = new Float32Array(nx * ny).fill(-1); for (let v = 0; v < np; v++) { if (NN[v * 3 + 2] < 0.1) continue; const i = Math.round((XA[v * 3] - x0) / q), j = Math.round((XA[v * 3 + 1] - y0) / q); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (i + a >= 0 && i + a < nx && j + b >= 0 && j + b < ny) { const e = (i + a) * ny + j + b; if (XA[v * 3 + 2] > Z[e]) Z[e] = XA[v * 3 + 2]; } }
-      return o._map = (x, y) => { const u = (x - x0) / q, w = (y - y0) / q, i = fl(u), j = fl(w); if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return -1; const a = Z[i * ny + j], b = Z[(i + 1) * ny + j], c = Z[i * ny + j + 1], d = Z[(i + 1) * ny + j + 1]; return Math.min(a, b, c, d) < 0 ? Math.max(a, b, c, d) : lerp(lerp(a, b, u - i), lerp(c, d, u - i), w - j); }; },
-    // the front of his clothes at x, y: the nearest of them to whoever's looking, `rad` round (null: nothing there)
-    front(x, y, rad) { let z = -Infinity; const a = Math.ceil(rad / BOX); for (let c = gz * BOX; c < z1 + BOX * a; c += BOX * (2 * a + 1)) each(x, y, c, a, (v) => { const dx = XA[v * 3] - x, dy = XA[v * 3 + 1] - y; if (dx * dx + dy * dy < rad * rad) z = Math.max(z, XA[v * 3 + 2]); }); return z > -Infinity ? z : null; },
+    clear(p, n, gap, far = 0.08 * k) { let d = 0; const seen = new Set(); for (let t = 0; t <= far; t += BOX) each(p.x + n.x * t, p.y + n.y * t, p.z + n.z * t, 1, (v) => { if (seen.has(v)) return; seen.add(v); const x = P.getX(v) - p.x, y = P.getY(v) - p.y, z = P.getZ(v) - p.z, u = x * n.x + y * n.y + z * n.z; if (u + gap <= d || u > far) return; if (x * x + y * y + z * z - u * u < 0.000196) d = u + gap; }); return d; },
     // what moves the clothes round p: [[bone, share], ...], the biggest `top`
-    by(p, top) { for (let n = 2; n < 6; n++) { const w = new Map(), R = n * BOX; each(p.x, p.y, p.z, n, (v) => { const e = 1 - Math.hypot(XA[v * 3] - p.x, XA[v * 3 + 1] - p.y, XA[v * 3 + 2] - p.z) / R; if (e <= 0) return; v = V[v]; for (let c = 0; c < 4; c++) { const q = SW.getComponent(v, c); if (q > 0) { const b = SI.getComponent(v, c); w.set(b, (w.get(b) || 0) + q * e); } } });
+    by(p, top) { for (let n = 2; n < 6; n++) { const w = new Map(), R = n * BOX; each(p.x, p.y, p.z, n, (v) => { const e = 1 - Math.hypot(P.getX(v) - p.x, P.getY(v) - p.y, P.getZ(v) - p.z) / R; if (e <= 0) return; for (let c = 0; c < 4; c++) { const q = SW.getComponent(v, c); if (q > 0) { const b = SI.getComponent(v, c); w.set(b, (w.get(b) || 0) + q * e); } } });
       if (w.size) { const L = [...w].sort((a, b) => b[1] - a[1]).slice(0, top), t = L.reduce((a, b) => a + b[1], 0); return L.map(([b, q]) => [b, q / t]); } } return [[r.list.indexOf(r.parts.chest), 1]]; } };
   NEAR.set(body, o); return o;
 }
-// made beforehand a piece at a time, so nobody feels it: true once what cloth lies on is ready (or it's wanted now)
-function laidOut(em, r) { const b = em.warm && bodyKey(r); if (!b) return true; if (!NEAR.has(b)) { near(r); return false; } if (!COLLARS.has(b)) { collar(r); return false; } return true; }
-const frontAt = (r, x, y, rad) => near(r).front(x, y, rad) ?? K.surface(r, x, y, rad).p.z;
 // a point of his clothes (bind pose) where they are now, the way they're moved there (out: a new place, in the world)
 const _bv = new THREE.Vector3(), _bs = new THREE.Vector3();
 // (the skin's own small bones (rig.js) are worked out as he's drawn: asked for first (skinNow), then read as [turn | place] in his group)
@@ -388,10 +348,10 @@ function moved(r, v, by) {
     const L = K.local, o = (b - ND) * 12, e = inv[b].elements, x = v.x + e[12], y = v.y + e[13], z = v.z + e[14]; _bs.x += w * (L[o] * x + L[o + 3] * y + L[o + 6] * z + L[o + 9]); _bs.y += w * (L[o + 1] * x + L[o + 4] * y + L[o + 7] * z + L[o + 10]); _bs.z += w * (L[o + 2] * x + L[o + 5] * y + L[o + 8] * z + L[o + 11]); }
   return v.copy(_bs).applyMatrix4(r.group.matrixWorld); }
 // bumps in a sheet of offsets (nu by nv) rounded over: never less than each was
-function ease2(D, nu, nv, n = 3) { for (let it = 0; it < n; it++) { const o = D.slice(); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { let t = 0, c = 0, m = -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= nu || y >= nv) continue; const q = o[x * nv + y]; t += q; c++; m = Math.max(m, q); } D[i * nv + j] = Math.max(o[i * nv + j], (t / c) * 0.6 + m * 0.4 * (it ? 0 : 1) + (it ? t / c * 0.4 : 0)); } } return D; }
+function ease2(D, nu, nv, n = 3) { for (let it = 0; it < n; it++) { const o = D.slice(); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { let t = 0, c = 0, m = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= nu || y >= nv) continue; const q = o[x * nv + y]; t += q; c++; m = Math.max(m, q); } D[i * nv + j] = Math.max(o[i * nv + j], (t / c) * 0.6 + m * 0.4 * (it ? 0 : 1) + (it ? t / c * 0.4 : 0)); } } return D; }
 // a sheet f(u, v, out) (bind pose) laid clear of him along n(u, v, out), and moved by the clothes under it
 function sheet(r, nu, nv, f, nor, gap, far) {
-  const N = near(r), pos = [], ns = [], D = new Float64Array((nu + 1) * (nv + 1)), uv = [], idx = [], si = [], sw = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const p = f(i / nu, j / nv, new THREE.Vector3()), n = nor(i / nu, j / nv, new THREE.Vector3()).normalize(); pos.push(p); ns.push(n); D[i * (nv + 1) + j] = N.clear(p, n, typeof gap === 'function' ? gap(i / nu, j / nv) : gap, typeof far === 'function' ? far(i / nu, j / nv) : far); uv.push(i / nu, 1 - j / nv); if (i < nu && j < nv) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } }
+  const N = near(r), pos = [], ns = [], D = new Float64Array((nu + 1) * (nv + 1)), uv = [], idx = [], si = [], sw = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const p = f(i / nu, j / nv, new THREE.Vector3()), n = nor(i / nu, j / nv, new THREE.Vector3()).normalize(); pos.push(p); ns.push(n); D[i * (nv + 1) + j] = N.clear(p, n, typeof gap === 'function' ? gap(i / nu, j / nv) : gap, far); uv.push(i / nu, 1 - j / nv); if (i < nu && j < nv) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } }
   ease2(D, nu + 1, nv + 1); pos.forEach((p, i) => { const L = N.by(p, 4); p.addScaledVector(ns[i], D[i]); for (let c = 0; c < 4; c++) { si.push(L[c] ? L[c][0] : 0); sw.push(L[c] ? L[c][1] : 0); } });
   return skinned(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos.flatMap(p => [p.x, p.y, p.z]), 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setIndex(idx), si, sw);
 }
@@ -446,23 +406,21 @@ function redsTex(back) {
 }
 export const redsScarf = () => strip('joescarf', SN, redsTex(false), redsTex(true), { w: SCW, len: 0.07, a: 0xc8102e, b: 0xf4efe2 });
 const pts = (n) => Array.from({ length: n + 1 }, () => new THREE.Vector3());
-const _A = pts(SN), _AN = pts(SN), _BB = pts(SN), _BN = pts(SN), _CC = pts(SN), _CN = pts(SN), _C = pts(SN), _N = pts(SN), _da = new THREE.Vector3(), _db = new THREE.Vector3(), _EA = new Float64Array((SN + 1) * SM * 3), _EW = new Float64Array(SN + 1), _O = new Float64Array((SN + 1) * SM), _push = new Float64Array(SN + 1), _on = new Float64Array(SM * 3);
+const _A = pts(SN), _AN = pts(SN), _BB = pts(SN), _BN = pts(SN), _CC = pts(SN), _CN = pts(SN), _C = pts(SN), _N = pts(SN), _da = new THREE.Vector3(), _db = new THREE.Vector3(), _EA = new Float64Array((SN + 1) * SM * 3), _EW = new Float64Array(SN + 1), _O = new Float64Array((SN + 1) * SM), _on = new Float64Array(SM * 3);
 // the way it hangs round his neck (bind pose, on his chest): up from one end on his right, round the back, down his left
 const NECKS = new WeakMap();
-const wideA = (s, hang, L, k) => (hang -= 0.07 * k, lerp(0.15, 0.075, ss(clamp01((s - hang + 0.16 * k) / (0.14 * k))) * (1 - ss(clamp01((s - (L - hang) + 0.02 * k) / (0.14 * k))))));      // (how wide it is as it hangs, s along it)
+const wideA = (s, hang, L, k) => lerp(0.15, 0.075, ss(clamp01((s - hang + 0.16 * k) / (0.14 * k))) * (1 - ss(clamp01((s - (L - hang) + 0.02 * k) / (0.14 * k)))));      // (how wide it is as it hangs, s along it)
 function neckPath(r) {
   const body = bodyKey(r); if (!body) return null; let o = NECKS.get(body); if (o) return o;
-  const k = r.height / 1.68, co = collar(r), p = [], n = [], a0 = 72 * RAD, L = SCL * k;
+  const k = r.height / 1.68, co = collar(r), p = [], n = [], a0 = 38 * RAD, L = SCL * k;
   for (let a = -a0; a >= -2 * Math.PI + a0 - 1e-6; a -= (2 * Math.PI - 2 * a0) / 40) { const q = co.on(a, new THREE.Vector3()), m = co.nor(a, new THREE.Vector3()); p.push(q.addScaledVector(m, near(r).clear(q, m, 0.004 * k))); n.push(m); }
   let round = 0; for (let i = 1; i < p.length; i++) round += p[i].distanceTo(p[i - 1]); const hang = (L - round) / 2;
   const down = (from, sx) => { const P = [], M = []; let z = from.z, py = from.y, px = from.x, len = 0; const st = 0.02 * k; let last = from.clone();
-    while (len < hang + 0.03) { py -= st; px += (sx * 0.085 * k - px) * 0.18; const s = frontAt(r, px, py, 0.045 * k); z += (Math.max(s + 0.012 * k, z - 0.012 * k) - z) * 0.6; const q = new THREE.Vector3(px, py, z); len += q.distanceTo(last); last = q; P.push(q); M.push(new THREE.Vector3(sx * 0.12, 0.15, 1).normalize()); } return [P, M]; };
+    while (len < hang + 0.03) { py -= st; px += (sx * 0.085 * k - px) * 0.18; const s = K.surface(r, px, py, 0.045 * k); z += (Math.max(s.p.z + 0.012 * k, z - 0.012 * k) - z) * 0.6; const q = new THREE.Vector3(px, py, z); len += q.distanceTo(last); last = q; P.push(q); M.push(new THREE.Vector3(sx * 0.12, 0.15, 1).normalize()); } return [P, M]; };
   const [rp, rn] = down(p[0], -1), [lp, ln] = down(p[p.length - 1], 1); p.unshift(...rp.reverse()); n.unshift(...rn.reverse()); p.push(...lp); n.push(...ln);
-  // (off his shoulders and down his chest in one easy line: let settle on him as one length, and it faces the way his clothes do there)
-  { const M = near(r).settle(p, 0.008 * k, { c: r.parts.head.def.a, drop: 0.0003 * k, draw: 0, ends: true, turns: 45 }); n.forEach((m, i) => m.addScaledVector(M[i], 1.2).normalize()); for (let it = 0; it < 8; it++) { const B = n.map(m => m.clone()); for (let i = 1; i < n.length - 1; i++) n[i].add(B[i - 1]).add(B[i + 1]).normalize(); } }
   const u = [0]; for (let i = 1; i < p.length; i++) u.push(u[i - 1] + p[i].distanceTo(p[i - 1])); const at0 = rp.length, off = u[at0] - hang;
   // (how far each bit of it's lifted to lie on his jacket, and what of his jacket it moves with)
-  const S = near(r), T = new THREE.Vector3(), X = new THREE.Vector3(), lift = (Q, M, w, loop) => { const n = Q.length, D = new Float64Array(n * SM); for (let i = 0; i < n; i++) { T.subVectors(Q[loop ? (i + 1) % n : Math.min(n - 1, i + 1)], Q[loop ? (i + n - 1) % n : Math.max(0, i - 1)]); X.crossVectors(M[i], T).normalize(); for (let j = 0; j < SM; j++) D[i * SM + j] = S.rest(new THREE.Vector3().copy(Q[i]).addScaledVector(X, w(i) * (j / (SM - 1) - 0.5)), M[i], (Q === p && (i < at0 || i > n - lp.length) ? 0.018 : 0.012) * k, 0.02 * k); } return ease2(D, n, SM, 5); };
+  const S = near(r), T = new THREE.Vector3(), X = new THREE.Vector3(), lift = (Q, M, w, loop) => { const n = Q.length, D = new Float64Array(n * SM); for (let i = 0; i < n; i++) { T.subVectors(Q[loop ? (i + 1) % n : Math.min(n - 1, i + 1)], Q[loop ? (i + n - 1) % n : Math.max(0, i - 1)]); X.crossVectors(M[i], T).normalize(); for (let j = 0; j < SM; j++) D[i * SM + j] = S.clear(new THREE.Vector3().copy(Q[i]).addScaledVector(X, w(i) * (j / (SM - 1) - 0.5)), M[i], (Q === p && (i < at0 || i > n - lp.length) ? 0.018 : 0.014) * k); } return ease2(D, n, SM); };
   // (each point across it on its own, moved by the bit of jacket it's lying on: W, this frame, in the world; onAt: its middle at s, E: the rest from there)
   const nr = p.length, uw = u.map(q => wideA(q - off, hang, L, k) * k), up = lift(p, n, (i) => uw[i]), bp = [], by = [], W = new Float64Array(nr * SM * 3), _w = new THREE.Vector3();
   for (let i = 0; i < nr; i++) { T.subVectors(p[Math.min(nr - 1, i + 1)], p[Math.max(0, i - 1)]); X.crossVectors(n[i], T).normalize(); for (let j = 0; j < SM; j++) { const q = p[i].clone().addScaledVector(X, uw[i] * (j / (SM - 1) - 0.5)).addScaledVector(n[i], up[i * SM + j]); bp.push(q); by.push(S.by(q, 4)); } }
@@ -478,10 +436,8 @@ function neckPath(r) {
   const get = (s, out, no) => { s += off; let i = 0; while (i < u.length - 2 && u[i + 1] < s) i++; const q = clamp01((s - u[i]) / (u[i + 1] - u[i])); out.lerpVectors(p[i], p[i + 1], q); no.lerpVectors(n[i], n[i + 1], q).normalize(); return out; };
   o = { get, now, nowRing, onAt, onRing, rR, hang, L, co }; NECKS.set(body, o); return o;
 }
-const GRIP = { ...KC.CURL.rod, thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1 };      // (the end of it gathered in his fist, his thumb over his fingers)
 const T_GRAB = 0.42, T_UP = 0.95, T_FACE = 2.95, T_WIND = 3.06, T_WOUND = 3.42, T_PULL = 4.02;
 export function reds(em, t) {
-  if (!laidOut(em, em.c.rag)) return { hand: { L: 'palm', R: KC.CURL.rod } };
   const r = em.c.rag, P = r.pose, kH = em.kH, sc = em.prop('scarf', redsScarf), HN = { along: {}, back: {} }, NP = neckPath(r);
   if (em.warm || !NP) return { hand: { L: 'palm', R: KC.CURL.rod } };
   const tight = plan(em, 'reds', (room, x, z, yaw, fy, k) => anyHit(room, x - Math.cos(yaw) * 0.25, z + Math.sin(yaw) * 0.25, 0, 1.15 * k, 1.15 * k, fy + 1.6, fy + 2.0) ? 1 : 0);
@@ -517,27 +473,21 @@ export function reds(em, t) {
     // round his face (k 0) or, pulled down, his neck (1): on from the hand, a turn at a time; what's not wound yet flies on straight
     if (kC > 0) { const eye = hD.center.y - 0.012 * kH, hR = ringAt(r, eye - 0.05 * kH, eye + 0.05 * kH, 0.2 * kH), k = pull, a0 = lerp(-0.75, -0.55, k);
       const Q = (a, out, no, E = _on, o = 0) => { const tn = (a - a0) / (2 * Math.PI), R1 = hR.at(a) + (0.007 + 0.009 * tn) * kH; out.set(hR.cx + Math.sin(a) * R1, eye - 0.018 * kH * tn + 0.01 * kH * Math.sin(a * 2.3), hR.cz + Math.cos(a) * R1); onHead(out);
-        NP.co.nor(a, no); NP.onRing(a, _v3, E, o); _db.copy(no).applyQuaternion(cq); _v3.addScaledVector(_db, 0.019 * kH * tn); out.lerp(_v3, k); no.lerp(_v3.set(Math.sin(a), 0, Math.cos(a)), 1 - k).normalize().applyQuaternion(hq); return out; };
+        NP.co.nor(a, no); NP.onRing(a, _v3, E, o); _db.copy(no).applyQuaternion(cq); _v3.addScaledVector(_db, 0.012 * kH * tn); out.lerp(_v3, k); no.lerp(_v3.set(Math.sin(a), 0, Math.cos(a)), 1 - k).normalize().applyQuaternion(hq); return out; };
       if (k > 0) NP.nowRing(); const c0 = Q(a0, _v, _v2).clone(), _on0 = _on.slice(), n0 = _v2.clone(), d = f.distanceTo(c0), full = Math.max(0, L - d - 0.24 * kH), wound = full * clamp01((t - T_WIND) / (T_WOUND - T_WIND)) ** 1.2, limp = ramp(t, T_WOUND - 0.05, T_WOUND + 0.3); let a = a0, s1 = 0; const tan = new THREE.Vector3();
       for (let i = 0; i <= SN; i++) { const s = i * ds; if (s <= d) { _CC[i].copy(f).lerp(c0, s / d).addScaledVector(D3(r.yaw, 0, 0.1, 1, _v3), 0.36 * kH * k * (s / d) * (1 - s / d)); _CN[i].copy(n0); for (let j = 0; j < SM * 3; j++) _EA[i * SM * 3 + j] = _on0[j]; _EW[i] = k * ss(clamp01((s - d) / (0.08 * kH) + 1)); continue; }
         if (s - d <= wound) { const need = s - d - s1, step = need / Math.max(0.05, lerp(hR.at(a), NP.rR(a), k) + 0.012 * kH * (1 - k)); a += step; s1 += need; Q(a, _CC[i], _CN[i], _EA, i * SM * 3); _EW[i] = k; tan.subVectors(Q(a + 0.05, _v, _v2), _CC[i]).normalize(); }
-        else { const b = _CC[i - 1], left = clamp01((s - d - wound) / (0.12 * kH)); _db.copy(tan).lerp(D3(r.yaw, 0, -1, 0.42 * (1 - k), _v3).addScaledVector(_CN[i - 1], lerp(0.12, 0.22, k)), limp * left).normalize(); _CC[i].copy(b).addScaledVector(_db, ds); _CN[i].copy(_CN[i - 1]); for (let j = 0; j < SM * 3; j++) _EA[i * SM * 3 + j] = _EA[(i - 1) * SM * 3 + j]; _EW[i] = k * (1 - ss(left)); } } }
+        else { const b = _CC[i - 1], left = clamp01((s - d - wound) / (0.12 * kH)); _db.copy(tan).lerp(_v3.set(0, -1, 0).addScaledVector(_CN[i - 1], lerp(0.12, 0.22, k)), limp * left).normalize(); _CC[i].copy(b).addScaledVector(_db, ds); _CN[i].copy(_CN[i - 1]); for (let j = 0; j < SM * 3; j++) _EA[i * SM * 3 + j] = _EA[(i - 1) * SM * 3 + j]; _EW[i] = k * (1 - ss(left)); } } }
     // (from one to the next by the way each length of it points, so it's never longer or shorter than it is)
     _C[0].copy(_A[0]).lerp(f, held); for (let i = 0; i <= SN; i++) { const j = Math.max(1, i); _db.set(0, 0, 0); _N[i].set(0, 0, 0); for (const [w, Ps, Ns] of [[kA, _A, _AN], [kB, _BB, _BN], [kC, _CC, _CN]]) if (w > 0) { _db.addScaledVector(_da.subVectors(Ps[j], Ps[j - 1]).normalize(), w); _N[i].addScaledVector(Ns[i], w); } if (i) _C[i].copy(_C[i - 1]).addScaledVector(_db.normalize(), ds); _C[i].lerp(_da.copy(_A[i]).lerp(f, i ? 0 : held), kA); if (kC > 0) _C[i].lerp(_CC[i], pull * kC); if (_N[i].lengthSq() < 1e-6) _N[i].set(0, 1, 0); _N[i].normalize(); }
     const wide = (i) => { const s = i * ds, u = i / SN, A = wideA(s, NP.hang, L, kH), B = 0.12, C = lerp(0.15, 0.09, pull); return kH * lerp(lerp(0.034, 1, 1 - held) || 0.034, kA * A + kB * B + kC * C, held > 0.5 ? ss(s / (0.13 * kH)) : 1) * (u >= 0 ? 1 : 0); };
-    _O.fill(0.05 * kH * ss(clamp01(kA * (1 - kA) * 16))); turnWords(sc, t < T_UP); 
-    // (and wherever it hangs down his front it's on his coat, a centimetre clear of it)
-    const lay = () => layStrip(sc, _C, _N, wide, kH, _O, kA > 0 || (kC > 0 && pull > 0) ? _EA : null, _EW); lay();
-    if (t < T_UP || t > T_WIND) { const cD = r.parts.chest.def, cp = cB.position, iq = cq.clone().invert(), F = near(r).map(), Q = sc.userData.geo.attributes.position; let any = 0;
-      for (let i = 0; i <= SN; i++) { let most = 0; for (let j = 0; j < SM; j++) { const e = i * SM + j; _da.set(Q.getX(e) - cp.x, Q.getY(e) - cp.y, Q.getZ(e) - cp.z).applyQuaternion(iq).add(cD.center); const z = F(_da.x, _da.y); if (z <= 0) continue; const d = z + 0.011 * kH - _da.z; most = Math.max(most, d * (1 - ss(clamp01((d / kH - 0.11) / 0.07)))); } _push[i] = most *= 1 - clamp01(_EW[i]); any = Math.max(any, most); }      // (what's laid round his neck is where it should be already)
-      // (the lengths next to it come out with it: no kinks)
-      if (any > 0) { for (let q = 0; q < 4; q++) { let was = _push[0]; for (let i = 1; i < SN; i++) { const me = _push[i]; _push[i] = Math.max(me, (was + me + _push[i + 1]) / 3); was = me; } } _push[SN] = Math.max(_push[SN], _push[SN - 1]); _da.set(0, 0, 1).applyQuaternion(cq); for (let i = 0; i <= SN; i++) _C[i].addScaledVector(_da, _push[i] * (held > 0.5 ? ss(clamp01(i * ds / (0.12 * kH))) : 1)); lay(); } } });
+    _O.fill(0.05 * kH * ss(clamp01(kA * (1 - kA) * 16))); turnWords(sc, t < T_UP); layStrip(sc, _C, _N, wide, kH, _O, kA > 0 || (kC > 0 && pull > 0) ? _EA : null, _EW); });
   // ---- his face, what he says
   const say = (a, d) => (t > a && t < a + d ? 0.35 + 0.4 * Math.abs(Math.sin((t - a) * 12)) : 0);
   K.face(em, { jaw: Math.max(say(0.98, 0.7), say(3.5, 0.45), say(T_PULL + 0.24, 0.6), 0.5 * jolt), brow: 0.3 + 0.4 * swing + 0.4 * win, smile: Math.max(0.7 * swing, 0.95 * win), blink: 0.5 * blind, surprise: 0.7 * jolt });
   em.at(t, T_GRAB, 'z', () => em.say('', null, 'rustle')); em.at(t, 0.98, 'a', () => em.say('UP THE REDS!', null, 'cheer')); for (let i = 0; i < 5; i++) em.at(t, 1.0 + i * beat, 'w' + i, () => em.say('', null, 'whoosh'));
   em.at(t, T_WOUND - 0.12, 'b', () => em.say('*FWAP*', null, 'slap')); em.at(t, 3.56, 'c', () => em.say('WHO TURNED THE LIGHTS OFF?')); em.at(t, T_PULL + 0.24, 'd', () => em.say('GET IN!', null, 'crowd_laugh'));
-  return { hand: { L: blind > 0.4 ? 'open' : 'fist', R: reachR > 0.5 ? GRIP : 'palm' }, along: HN.along, back: HN.back, bob };
+  return { hand: { L: blind > 0.4 ? 'open' : 'fist', R: reachR > 0.5 ? KC.CURL.rod : 'palm' }, along: HN.along, back: HN.back, bob };
 }
 
 // ======================================================================= SCOUT'S HONOUR
@@ -548,14 +498,14 @@ const flat = (c) => K.mat.std(c, { rough: 0.9, side: THREE.DoubleSide });
 // the neckerchief, cut to his own collar and chest (bind pose): rolled round his neck, through the woggle, its two ends
 // down his front and the point of it down his back
 function neckerchief(r) {
-  const k = r.height / 1.68, y = r.parts.head.def.a.y - 0.03 * k, co = collar(r), key = 'joe_necker|' + (r.modelKey || '') + '|' + (r.mesh ? r.mesh.geometry.attributes.position.count : 0), G = new THREE.Group(), wy = Math.min(y - 0.115 * k, Math.max(y - 0.16 * k, co.y(80 * RAD) - 0.13 * k)), S = () => near(r), F = new THREE.Vector3(0, 0.12, 1).normalize();
-  const front = (x, yy, off) => frontAt(r, x, yy, 0.03 * k) + off * k, piece = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; G.add(m); return m; };
-  const roll = K.geo(key + 'roll', () => { const P = []; const V0 = new THREE.Vector3(0, wy, front(0, wy, 0.004)), N1 = 7, leg = (sx, q) => { const e = co.on(sx * 80 * RAD, new THREE.Vector3()), v = new THREE.Vector3().lerpVectors(V0, e, q); v.x += sx * 0.012 * k * Math.sin(q * Math.PI); v.z = Math.max(v.z, lerp(V0.z, e.z, q)); return v; };
-    // (from the woggle up over his collar each side, round behind his neck, and down to it again)
-    for (let i = 0; i < N1; i++) P.push(leg(-1, i / N1)); for (let a = -80; a >= -280; a -= 5) P.push(co.on(a * RAD, new THREE.Vector3())); for (let i = N1 - 1; i >= 0; i--) P.push(leg(1, i / N1));
+  const k = r.height / 1.68, y = r.parts.head.def.a.y - 0.03 * k, co = collar(r), key = 'joe_necker|' + (r.modelKey || '') + '|' + (r.mesh ? r.mesh.geometry.attributes.position.count : 0), G = new THREE.Group(), wy = y - 0.115 * k, S = () => near(r), F = new THREE.Vector3(0, 0.12, 1).normalize();
+  const front = (x, yy, off) => K.surface(r, x, yy, 0.03 * k).p.z + off * k, piece = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; G.add(m); return m; };
+  const roll = K.geo(key + 'roll', () => { const P = [], M = []; const put = (x, yy, z, n) => { P.push(new THREE.Vector3(x, yy, z)); M.push(n); }; put(0, wy, front(0, wy, 0.004), F); for (const q of [0.33, 0.66]) put(-0.056 * q * k, wy + 0.07 * q * k, front(-0.056 * q * k, wy + 0.07 * q * k, 0.004), F);
+    for (let a = -42; a >= -318; a -= 6) { P.push(co.on(a * RAD, new THREE.Vector3())); M.push(co.nor(a * RAD, new THREE.Vector3())); }
+    for (const q of [0.66, 0.33]) put(0.056 * q * k, wy + 0.07 * q * k, front(0.056 * q * k, wy + 0.07 * q * k, 0.004), F); put(0, wy, front(0, wy, 0.004), F);
     // (its middle a roll's thickness clear of his jacket all the way round)
-    S().settle(P, LIE * k, { c: r.parts.head.def.a, drop: 0.0006 * k, draw: 0, ends: true, turns: 40 }); const C = new THREE.CatmullRomCurve3(P, false, 'centripetal'), t = new THREE.TubeGeometry(C, 130, 0.0125 * k, 10), Q = t.attributes.position, si = [], sw = [], c = new THREE.Vector3(), by = Array.from({ length: 131 }, (_, i) => S().by(C.getPointAt(i / 130, c), 4));
-    for (let i = 0; i <= 130; i++) { const m = new Map(); for (let q = -12; q <= 12; q += 3) for (const [b, w] of by[Math.max(0, Math.min(130, i + q))]) m.set(b, (m.get(b) || 0) + w * (1 - Math.abs(q) / 15)); const L = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = L.reduce((a, b) => a + b[1], 0); for (const e of L) e[1] /= sum; for (let j = 0; j <= 10; j++) for (let n = 0; n < 4; n++) { si.push(L[n] ? L[n][0] : 0); sw.push(L[n] ? L[n][1] : 0); } } if (si.length !== Q.count * 4) throw new Error('roll'); return skinned(t, si, sw); });
+    const D = ease2(Float64Array.from(P, (p, i) => S().clear(p, M[i], 0.0155 * k)), P.length, 1, 6), C = new THREE.CatmullRomCurve3(P.map((p, i) => p.clone().addScaledVector(M[i], D[i])), false, 'centripetal'), t = new THREE.TubeGeometry(C, 130, 0.0125 * k, 10), Q = t.attributes.position, si = [], sw = [], c = new THREE.Vector3();
+    for (let i = 0; i <= 130; i++) { const m = new Map(); for (let q = -12; q <= 12; q += 3) for (const [b, w] of S().by(C.getPointAt(clamp01((i + q) / 130), c), 4)) m.set(b, (m.get(b) || 0) + w * (1 - Math.abs(q) / 15)); const L = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = L.reduce((a, b) => a + b[1], 0); for (const e of L) e[1] /= sum; for (let j = 0; j <= 10; j++) for (let n = 0; n < 4; n++) { si.push(L[n] ? L[n][0] : 0); sw.push(L[n] ? L[n][1] : 0); } } if (si.length !== Q.count * 4) throw new Error('roll'); return skinned(t, si, sw); });
   const tex = K.tex('joe_roll', 256, 32, (c, w, h) => { c.fillStyle = '#1c6b3c'; c.fillRect(0, 0, w, h); c.lineWidth = 7; c.strokeStyle = '#f2c230'; for (let x = -64; x < w + 64; x += 64) { c.beginPath(); c.moveTo(x, h + 4); c.lineTo(x + 40, -4); c.stroke(); } c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; for (let x = -64; x < w + 64; x += 16) { c.beginPath(); c.moveTo(x, h + 4); c.lineTo(x + 40, -4); c.stroke(); } });
   tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(3, 1); piece(roll, K.mat.std(0xffffff, { rough: 0.9, map: tex }));
   // (its cloth: green, a gold edge the same width all the way down however wide it is there; wide(v): how wide, metres)
@@ -563,7 +513,7 @@ function neckerchief(r) {
   // (the point down his back: over his hood or his collar, whatever's there)
   const ang = (u, v) => Math.PI + (u - 0.5) * 2 * 1.05 * (1 - 0.985 * v), bn = (u, v, o) => { const e = lerp(40, 4, Math.min(1, v * 2)) * RAD, a = ang(u, v); return o.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };
   const back = (u, v, o) => { const a = ang(u, v), R = lerp(co.R(a), 0.2 * k, Math.min(1, v * 3)); return o.set(co.cx + Math.sin(a) * R, lerp(co.y(a), y - 0.2 * k, v), co.cz + Math.cos(a) * R).addScaledVector(bn(u, v, new THREE.Vector3()), -0.05 * k); };
-  piece(K.geo(key + 'back', () => sheet(r, 28, 18, back, bn, (u, v) => (0.009 + 0.013 * ss(Math.min(1, v * 8))) * k, 0.17 * k)), cloth('joe_neckB', (v) => 0.36 * (1 - v), 0.985));
+  piece(K.geo(key + 'back', () => sheet(r, 28, 18, back, bn, (u, v) => (0.004 + 0.016 * ss(Math.min(1, v * 4))) * k, 0.13 * k)), cloth('joe_neckB', (v) => 0.36 * (1 - v), 0.985));
   for (const sx of [1, -1]) { const tail = (u, v, o) => { const x = sx * (0.007 + 0.05 * v + (u - 0.5) * (0.018 + 0.066 * v)) * k, yy = wy - 0.012 * k - v * 0.16 * k - 0.03 * k * v * u * (1 - u) * 2; return o.set(x, yy, front(x, yy, 0.005 + 0.003 * Math.sin(u * 9 + v * 3))); };
     piece(K.geo(key + 'tail' + sx, () => sheet(r, 10, 16, tail, (u, v, o) => o.copy(F), 0.008 * k)), cloth('joe_neckT', (v) => 0.018 + 0.066 * v, 0.95)); }
   // (the woggle: plaited leather)
@@ -583,45 +533,34 @@ function rope(n, rad) {
 }
 // how thick his wrist (and his cuff) is, just above the hand
 const WRISTS = new WeakMap();
-function wristR(r) { const P = worn(r).attributes.position, body = bodyKey(r), m = WRISTS.get(body); if (m) return m; const A = anatomy(r), o = {}; for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, w = A.hands[S].wrist, L = []; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).sub(w); const l = _v.dot(d.dir); if (l > -0.05 && l < -0.015) { const q = Math.sqrt(Math.max(0, _v.lengthSq() - l * l)); if (q < 0.09) L.push(q); } } L.sort((a, b) => a - b); o[S] = L.length ? L[Math.floor(L.length * 0.72)] : 0.035; } WRISTS.set(body, o); return o; }
+function wristR(r) { const P = r.mesh.geometry.attributes.position, body = bodyKey(r), m = WRISTS.get(body); if (m) return m; const A = anatomy(r), o = {}; for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, w = A.hands[S].wrist, L = []; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).sub(w); const l = _v.dot(d.dir); if (l > -0.05 && l < -0.015) { const q = Math.sqrt(Math.max(0, _v.lengthSq() - l * l)); if (q < 0.09) L.push(q); } } L.sort((a, b) => a - b); o[S] = L.length ? L[Math.floor(L.length * 0.72)] : 0.035; } WRISTS.set(body, o); return o; }
 const RN = 150, _R1 = pts(RN), _R2 = pts(RN), _R3 = pts(RN), SAL = { thumb: 0.8, index: 0, middle: 0, ring: 0.02, pinky: 0.85 };
 // the knot itself: a tangle about its middle (u 0..1), `s` across
 const tangle = (u, s, X1, Y1, Z1, c, out) => { const a = u * Math.PI * 2; return out.copy(c).addScaledVector(X1, (u - 0.5) * s * 1.1 + 0.42 * s * Math.sin(a * 2)).addScaledVector(Y1, 0.42 * s * Math.sin(a * 3 + 0.4)).addScaledVector(Z1, 0.34 * s * Math.cos(a * 4)); };
 const T_SAL = 0.32, T_OUT = 1.55, T_TIE = 2.1, T_YANK = 3.4, T_TUG = 4.25, T_HMM = 5.35, T_SAL2 = 5.6, T_END = 6.75;
-const _cf = feet();
 export function scout(em, t) {
-  if (!laidOut(em, em.c.rag)) return { hand: { L: 'fist', R: SAL } };
   const r = em.c.rag, P = r.pose, kH = em.kH, HN = { along: {}, back: {} }, nk = em.prop('necker', () => neckerchief(r)), ro = em.prop('rope', () => rope(RN, 0.0062)), pf = K.puff(em, 'puff', 9);
   if (em.warm || !anatomy(r)) return { hand: { L: 'fist', R: SAL } };
   putOn(em, nk); nk.visible = t > 0.06;      // (there as the puff's round it)
   // ---- the beats
   const sal = bump(t, T_SAL, T_SAL + 0.32, 1.28, 1.58), pocket = bump(t, 1.5, 1.72, 1.78, 2.02), hank = ramp(t, 1.78, 2.04), tie = bump(t, T_TIE - 0.1, T_TIE + 0.1, T_YANK - 0.14, T_YANK), yank = bump(t, T_YANK - 0.02, T_YANK + 0.07, T_YANK + 0.1, T_YANK + 0.3), show = bump(t, T_YANK + 0.14, T_YANK + 0.4, T_TUG - 0.12, T_TUG + 0.06);
   const tugT = t - T_TUG, tug = tugT > 0 && tugT < 1.0 ? Math.max(0, Math.sin(tugT * Math.PI * 2 / 0.4 - 0.6)) : 0, hmm = bump(t, T_HMM - 0.12, T_HMM + 0.05, T_SAL2 - 0.05, T_SAL2 + 0.1), sal2 = bump(t, T_SAL2, T_SAL2 + 0.32, T_END, T_END + 0.36), att = Math.max(sal, sal2), down = bump(t, T_TIE - 0.2, T_TIE + 0.08, T_YANK + 0.05, T_YANK + 0.28) + bump(t, T_TUG - 0.1, T_TUG + 0.1, T_HMM - 0.15, T_HMM + 0.05), busy = ramp(t, 1.84, 2.1) * (1 - ramp(t, T_END + 0.02, T_END + 0.4));
-  // ---- his body (made again 1 January 2027: he stood still from the waist down):
-  //   0.3 a knee up and a stamp, heels together, chest out, rocking on them; 1.5 a hip out to get in his pocket; 2.0 feet apart, down into it, and the whole of him ties the knot: OVER to
-  //   one side, UNDER to the other, ROUND and back; 3.4 a jump as it pulls tight; round to show it to everybody; 4.25 a heave one way with a leg thrown back, a heave the other, one more...
-  //   5.35 it's not coming off. 5.6 the stamp again, both hands up, up on his toes with it, a wobble, a foot out to save himself
-  const wag = tie * Math.sin(t * 13), away = tug * (Math.floor(tugT / 0.4) % 2 ? -1 : 1), st = W8.stood(em), word = (d) => bump(t - d, 2.08, 2.28, 2.42, 2.62) - bump(t - d, 2.48, 2.7, 2.84, 3.02) + bump(t - d, 2.88, 3.1, 3.24, 3.44), jmp = bump(t, 3.4, 3.48, 3.52, 3.62), crouch = bump(t, 1.95, 2.25, 3.3, 3.44), heave = (d) => bump(t - d, 4.24, 4.42, 4.52, 4.68) - bump(t - d, 4.62, 4.8, 4.9, 5.06) + 0.7 * bump(t - d, 5.0, 5.14, 5.2, 5.34);
-  const snap = bump(t, T_SAL + 0.18, T_SAL + 0.25, T_SAL + 0.28, T_SAL + 0.42) + bump(t, T_SAL2 + 0.18, T_SAL2 + 0.25, T_SAL2 + 0.28, T_SAL2 + 0.42), rock = Math.sin((t - 0.6) * 9) * bump(t, 0.6, 0.72, 1.2, 1.36), teeter = bump(t, 5.94, 6.1, 6.2, 6.36), wob = Math.sin((t - 6.08) * 15) * bump(t, 6.06, 6.18, 6.4, 6.62), look = (d) => bump(t - d, 3.56, 3.72, 3.84, 4.0) - bump(t - d, 3.88, 4.04, 4.14, 4.3), hipR = bump(t, 1.46, 1.66, 1.8, 2.0), huh = bump(t, 5.2, 5.34, 5.46, 5.6);
-  const Lf = W8.paces(kH, [[0.14, 0.28, 0, 0, 0, 0.05, 0.7], [1.44, 1.6, 0.03, 0, 0.1, 0.06, 1.05], [2.16, 2.3, 0.04, 0.03, 0.1, 0.06, 1.3], [3.4, 3.58, 0.0, 0.02, 0.1, 0.09, 1.55], [3.66, 3.82, 0.02, 0.0, 0.35, 0.07, 1.15], [4.62, 4.8, 0.06, -0.16, 0.25, 0.1, 1.35], [5.06, 5.2, 0.0, 0.0, 0.1, 0.07, 1.1], [5.46, 5.58, 0, 0, 0, 0.05, 0.7], [6.3, 6.42, 0.06, 0.06, 0.1, 0.08, 1.1], [6.86, 7.0, 0, 0, 0, 0.04]]), Rf = W8.paces(kH, [[T_SAL, T_SAL + 0.24, 0, 0, 0, 0.2, 0.62], [1.98, 2.14, -0.04, 0.02, -0.1, 0.06, 1.3], [3.4, 3.58, 0.0, 0.02, -0.1, 0.09, 1.55], [3.92, 4.08, -0.03, 0.03, -0.3, 0.07, 1.15], [4.22, 4.4, -0.07, -0.16, -0.25, 0.1, 1.35], [4.9, 5.04, -0.02, 0, -0.05, 0.07, 1.15], [T_SAL2, T_SAL2 + 0.24, 0, 0, 0, 0.2, 0.62], [6.5, 6.64, 0, 0, 0, 0.06, 0.85], [7.0, 7.12, 0, 0, 0, 0.03]]);
-  const wt = W8.steps(_cf, st, t, Lf, Rf, kH), w = Math.max(-1, Math.min(1, 0.7 * wt + 0.9 * word(0) + 0.75 * hipR - 0.5 * look(0) - 0.6 * heave(0) + 0.35 * huh + 0.3 * wob)); W8.over(_cf, st, w, 1.05);
-  _cf.sway += kH * (-0.05 * heave(0) + 0.02 * wob); _cf.shift += kH * (0.018 * rock - 0.05 * Math.abs(heave(0)) - 0.04 * crouch + 0.03 * teeter); _cf.bob = kH * (0.014 * (1 - crouch) - 0.07 * crouch - 0.02 * Math.abs(word(0)) + 0.07 * jmp - 0.05 * bump(t, 3.28, 3.38, 3.4, 3.46) - 0.05 * bump(t, 3.58, 3.66, 3.7, 3.84) - 0.045 * snap - 0.06 * Math.abs(heave(0)) + 0.03 * teeter + 0.012 * Math.abs(rock) + 0.02 * show - 0.02 * huh);
-  for (const S of ['L', 'R']) { const F = _cf[S], off = Math.max(0, S === 'L' ? -w : w); F.up += 0.03 * kH * jmp; F.th = Math.max(F.th, 0.6 * jmp, 0.5 * teeter, 0.25 * Math.max(0, rock), 0.3 * off * (crouch + hipR + show)); }
-  W8.pose(P.pelvis, 0, 8 * crouch + 3 * rock + 4 * tug, 8 * word(0.02) + 10 * look(0) + 8 * heave(0), -7 * w); W8.pose(P.chest, 0, -6 * att + 15 * crouch + 5 * tug - 7 * show - 9 * yank - 4 * rock + 5 * snap + 7 * huh, -8 * pocket + 13 * word(0.05) + 20 * look(0.04) + 15 * heave(0.05) + 7 * wob, 7 * w + 2 * wag + 9 * wob + 7 * hipR);
-  W8.pose(P.head, 0, 2 * att + 25 * crouch + 15 * down * (1 - crouch) - 9 * show + 6 * tug - 7 * yank + 5 * snap - 5 * teeter, -18 * pocket + 9 * word(0.1) + 5 * wag + 16 * look(0.09) + 9 * heave(0.1) + 17 * huh, 9 * huh - 6 * w + 8 * word(0.12) + 6 * wob);
-  const bob = W8.plant(em, st, _cf), swayed = r.swayX; if (r.legIK) r.swayX /= 1.25;      // (where he'll be drawn: footwork.js real)
+  // ---- his body: heels together and straight as a post to salute; bent over the knot; his whole back in the tugs
+  const wag = tie * Math.sin(t * 13), away = tug * (Math.floor(tugT / 0.4) % 2 ? -1 : 1);
+  tip(P.pelvis, 0.05 * down + 0.05 * tug); tip(P.chest, -0.07 * att + 0.13 * down + 0.1 * tug - 0.08 * show - 0.1 * yank, 0.12 * away - 0.1 * pocket, 0.02 * wag); tip(P.head, 0.02 * att + 0.38 * down - 0.1 * show + 0.1 * tug - 0.06 * yank, -0.35 * pocket + 0.06 * wag + 0.1 * away + 0.3 * hmm, 0.1 * wag * tie + 0.16 * hmm);
+  const snap = bump(t, T_SAL + 0.08, T_SAL + 0.16, T_SAL + 0.2, T_SAL + 0.28) + bump(t, T_SAL2 + 0.08, T_SAL2 + 0.16, T_SAL2 + 0.2, T_SAL2 + 0.28), bob = stand(em, 0.012 + 0.05 * tug + 0.02 * down + 0.03 * yank, 0, { w: lerp(0.115, 0.075, ramp(t, 0, 0.25) * (1 - ramp(t, 1.5, 1.8)) + sal2), step: { L: 0.035 * snap, R: 0 } });
   // ---- his hands: at his sides, fists; the salute (the fingertips to his brow by the glasses); in his pocket and out with the rope; round
   // and round each other; pulled apart and stopped dead by the knot; both up to salute
   solve(em, 0, bob); const h = r.parts.head.def, tw = ringAt(r, h.center.y + 0.0 * kH, h.center.y + 0.05 * kH, 0.2 * kH), ta = -72 * RAD, tR = tw.at(ta) + 0.008 * kH, temple = at('head', _v.set(tw.cx + Math.sin(ta) * tR, h.center.y + 0.035 * kH, tw.cz + Math.cos(ta) * tR), new THREE.Vector3());
   const A = anatomy(r).hands, HLk = A.R.HL / (kH * 1.02), TIP = [0, 0, -HLk * 0.96];
-  const c0 = W8.pt(em, _cf, 0, 0, 1.1, 0.33, new THREE.Vector3()); c0.add(D3(r.yaw, 0.05 * away * kH, (0.2 * show + 0.03 * tug + 0.06 * hmm) * kH, (0.05 * show - 0.05 * tug) * kH, _v));
+  const c0 = spot(em, 0, 1.1, 0.33, new THREE.Vector3()); c0.y += bob; c0.add(D3(r.yaw, 0.05 * away * kH, (0.2 * show + 0.03 * tug + 0.06 * hmm) * kH, (0.05 * show - 0.05 * tug) * kH, _v));
   for (const [S, sx] of SIDES) { em.standArms(S, sx, [0.16, -1, 0.02], [0.1, -1, 0.12]); const rest = KC.fk(em, 'lArm' + S, A[S].wrist, 0, bob, new THREE.Vector3());
     // (tied: his wrists no further apart than the rope lets them be)
     const roll = tie * (t - T_TIE) * 15, gap = lerp(lerp(0.075, 0.06, tie), lerp(0.105, 0.125, Math.max(yank, tug)), ramp(t, T_YANK - 0.04, T_YANK + 0.06)), wk = c0.clone().add(D3(r.yaw, sx * (gap + 0.018 * tie * Math.cos(roll)) * kH, sx * 0.045 * tie * Math.sin(roll) * kH, sx * 0.03 * tie * Math.cos(roll) * kH, _v));
     let W = rest.clone(), al = [sx * 0.05, -1, 0.15], bk = [sx, 0, 0.1], k = 0; const go = (w, a, b, q, out = 0) => { W.lerp(w, q); if (out) W.add(D3(r.yaw, sx * 0.6 * out * q * (1 - q) * kH, 0, 0.7 * out * q * (1 - q) * kH, _v));      // (`out`: round the outside on the way, not up through his own shoulder)
       al = al.map((v, i) => lerp(v, a[i], q) + (out && i === 2 ? 2.4 * q * (1 - q) : 0)); bk = bk.map((v, i) => lerp(v, b[i], q)); k = Math.max(k, q); };
     const salW = (() => { const a = D3(r.yaw, 0.6, 0.79, -0.05).normalize(), b = D3(r.yaw, 0.15, 0.0, -1), q = KC.handQ(a, b, new THREE.Quaternion()); return _v2.set(...TIP).multiplyScalar(kH * 1.02).applyQuaternion(q).negate().add(temple).clone(); })();
-    if (S === 'R') { go(salW, [0.6, 0.79, -0.05], [0.15, 0, -1], sal, 1); go(W8.pt(em, _cf, 0, -0.225, 0.93, 0.07, new THREE.Vector3()), [0.12, -0.95, 0.25], [-1, 0, 0.1], pocket); }
+    if (S === 'R') { go(salW, [0.6, 0.79, -0.05], [0.15, 0, -1], sal, 1); go(spot(em, -0.225, 0.93, 0.07, new THREE.Vector3()), [0.12, -0.95, 0.25], [-1, 0, 0.1], pocket); }
     go(wk, [-sx * 0.28, 0.12 + 0.2 * show, 1], [sx, 0.25, 0.25], busy);
     if (sal2 > 0) { if (S === 'R') go(salW, [0.6, 0.79, -0.05], [0.15, 0, -1], sal2); else go(salW.clone().add(D3(r.yaw, 0.15 * kH, -0.115 * kH, 0.075 * kH, _v)), [-0.5, 0.85, 0.15], [0.55, 0.3, 0.8], sal2); }
     if (k > 0) { KC.armTo(em, S, W, D3(r.yaw, sx * lerp(0.7, S === 'R' ? 1 : 0.5, att), lerp(-0.8, -0.55, att), lerp(-0.35, -0.1, att), _pole).normalize(), 0, bob); }
@@ -650,7 +589,7 @@ export function scout(em, t) {
   K.face(em, { jaw: Math.max(say(0.6, 0.55), say(2.2, 0.35), say(2.62, 0.35), say(3.0, 0.3), say(T_YANK + 0.18, 0.5), say(T_TUG + 0.95, 0.2), say(T_SAL2 + 0.32, 0.55)), brow: 0.45 * sal - 0.5 * down + 0.6 * show + 0.7 * hmm + 0.5 * sal2, smile: Math.max(0.3 * sal, 0.95 * show, 0.8 * sal2), sad: 0.4 * tug, blink: 0.5 * tug, surprise: 0.6 * bump(t, T_TUG + 0.1, T_TUG + 0.2, T_TUG + 0.4, T_TUG + 0.6) });
   em.at(t, 0.05, 'p', () => em.say('', null, 'pop')); em.at(t, T_SAL + 0.24, 'h', () => em.say('SCOUT\'S HONOUR.', null, 'stomp')); em.at(t, 1.8, 'r', () => em.say('', null, 'rustle')); em.at(t, 2.2, 'o', () => em.say('OVER...')); em.at(t, 2.62, 'u', () => em.say('UNDER...')); em.at(t, 3.0, 'd', () => em.say('ROUND...'));
   em.at(t, T_YANK, 'y', () => em.say('', null, 'snap')); em.at(t, T_YANK + 0.18, 'k', () => em.say('REEF KNOT!', null, 'cheer')); for (let i = 0; i < 2; i++) em.at(t, T_TUG + 0.14 + i * 0.4, 't' + i, () => em.say('', null, 'boing')); em.at(t, T_TUG + 0.95, 'a', () => em.say('AH.')); em.at(t, T_SAL2 + 0.32, 'b', () => em.say('BE PREPARED.', null, 'crowd_laugh'));
-  r.swayX = swayed; const tight = busy > 0.3 && t < T_SAL2 + 0.1;
+  const tight = busy > 0.3 && t < T_SAL2 + 0.1;
   return { hand: { L: tight ? KC.CURL.rod : 'fist', R: sal > 0.4 || sal2 > 0.4 ? SAL : pocket > 0.5 && t < 1.76 ? 'palm' : tight ? KC.CURL.rod : 'fist' }, along: HN.along, back: HN.back, bob };
 }
 
@@ -738,19 +677,10 @@ export function aisle4(em, t) {
   // ---- the beats
   const chik = T_CHIK.reduce((m, a) => Math.max(m, bump(t, a - 0.1, a, a + 0.02, a + 0.14)), 0), price = bump(t, 0.36, 0.78, 1.66, 2.08), setK = bump(t, 1.72, 2.42, 2.86, 3.3), low_ = bump(t, 2.3, 2.7, 2.76, 2.95), proud = bump(t, 2.95, 3.3, 3.45, 3.75), pat = bump(t, 3.46, 3.8, 4.14, 4.42), tap = Math.max(bump(t, T_PAT - 0.1, T_PAT, T_PAT, T_PAT + 0.1), bump(t, T_PAT + 0.12, T_PAT + 0.22, T_PAT + 0.22, T_PAT + 0.32)), eek = bump(t, T_DOWN + 0.1, T_DOWN + 0.3, 4.72, 5.12), shifty = bump(t, 4.95, 5.35, 5.6, 5.8), up_ = bump(t, 5.4, 5.8, 7.86, 8.24), over = ramp(t, 7.2, 7.62), call = up_ * (1 - over), me = up_ * over, hitMe = bump(t, T_ME - 0.09, T_ME, T_ME + 0.03, T_ME + 0.14), end = bump(t, 7.95, 8.15, 8.4, 8.7);
   const hopT = t - T_DOWN - 0.14, hop = hopT > 0 && hopT < 0.36 ? 4 * 0.06 * (hopT / 0.36) * (1 - hopT / 0.36) : 0, lean = Math.max(setK, 0.8 * pat);
-  // ---- his body (made again 1 January 2027: his feet never moved):
-  //   0.0  shrugs his shoulders into it, up on his toes; 0.4 bent over the tin, and every KER-CHIK goes through him: knees, hips, one side, the other
-  //   1.7  a step over to the stack, down into his knees with his tongue out, and on it goes; 2.9 back he steps to see it: PERFECT, a hip out
-  //   3.46 one more pat: right in over it, his other leg off the floor behind him; 4.12 and back he leaps; the tins go past his feet and up they come, one, the other
-  //   4.95 nobody saw that: a shuffle, a whistle round; 5.5 up on his toes for each BONG, and his hips go with the announcement; 7.72 that one knocks him back on his heels; 8.0 a shrug of a pose
-  const st = W8.stood(em), sg = (d) => bump(t - d, 0.8, 0.92, 0.98, 1.14) - bump(t - d, 1.13, 1.25, 1.31, 1.47) + bump(t - d, 1.46, 1.58, 1.64, 1.8), on = bump(t, 0.02, 0.14, 0.2, 0.36) + 0.7 * bump(t, 0.2, 0.32, 0.36, 0.5), stoop = bump(t, 1.82, 2.3, 2.76, 2.96), back_ = bump(t, 2.94, 3.16, 3.34, 3.56), reachIn = bump(t, 3.5, 3.78, 4.06, 4.18), leap = bump(t, T_DOWN + 0.06, T_DOWN + 0.16, T_DOWN + 0.2, T_DOWN + 0.34), crash = bump(t, T_DOWN + 0.04, T_DOWN + 0.22, 4.7, 4.95), dance = (d) => Math.sin((t - d - 4.5) * Math.PI / 0.24) * bump(t, 4.48, 4.6, 5.1, 5.24), bong = bump(t, T_CALL + 0.04, T_CALL + 0.16, T_CALL + 0.24, T_CALL + 0.4) + bump(t, T_CALL + 0.4, T_CALL + 0.52, T_CALL + 0.6, T_CALL + 0.78), groove = (d) => Math.sin((t - d - 6.2) * Math.PI / 0.27) * bump(t, 6.12, 6.3, 7.1, 7.3), rec = bump(t, T_ME - 0.02, T_ME + 0.06, T_ME + 0.1, T_ME + 0.3), nosy = Math.sin((t - 5.0) * 8.6) * shifty;
-  const one = (q) => q.map(([a, b, x, z, y, u, wd]) => [a, b, x * sd, z, (y || 0) * sd, u == null ? 0.06 : u, wd || 1]), Nf = W8.paces(kH, one([[0.44, 0.6, 0, 0.02, 0.1, 0.05, 1.2], [1.28, 1.42, 0.01, 0, 0.1, 0.05, 1.2], [1.8, 2.02, 0.1, 0.06, 0.4, 0.07, 1.15], [2.98, 3.14, 0, -0.08, 0.1, 0.07, 1.1], [3.46, 3.64, 0.1, 0.03, 0.45, 0.07], [4.18, 4.4, -0.06, -0.06, 0.1, 0.1, 1.1], [4.72, 4.92, -0.06, -0.06, 0.1, 0.13, 1.1], [5.36, 5.5, -0.05, -0.02, 0, 0.05, 1.05], [7.76, 7.94, 0, -0.05, 0.1, 0.07, 1.1], [8.42, 8.56, 0, 0, 0, 0.04]])), Ff = W8.paces(kH, one([[0.58, 0.72, 0, 0, -0.1, 0.05, 1.2], [0.94, 1.1, 0, 0.02, -0.1, 0.05, 1.25], [2.0, 2.2, 0.06, 0.0, 0.3, 0.07, 1.1], [3.12, 3.28, -0.02, -0.08, -0.1, 0.07, 1.2], [3.62, 4.12, 0.02, -0.12, 0.3, 0.24], [4.18, 4.42, -0.08, -0.08, 0, 0.1, 1.15], [4.5, 4.7, -0.07, -0.08, 0, 0.13, 1.15], [4.96, 5.14, -0.07, -0.06, 0, 0.1, 1.15], [5.5, 5.64, -0.05, -0.02, -0.1, 0.05, 1.05], [7.9, 8.06, -0.03, 0.02, -0.2, 0.06, 1.2], [8.54, 8.68, 0, 0, 0, 0.04]]));
-  const wt = W8.steps(_cf, st, t, sd > 0 ? Nf : Ff, sd > 0 ? Ff : Nf, kH), w = Math.max(-1, Math.min(1, 0.7 * wt + 0.9 * sg(0) + sd * (0.5 * stoop - 0.7 * back_ + 0.9 * reachIn - 0.25 * crash - 0.6 * end) + 0.5 * nosy + 0.85 * groove(0))); W8.over(_cf, st, w, 1.05);
-  _cf.sway += sd * kH * (0.05 * stoop + 0.07 * reachIn - 0.04 * leap); _cf.shift += kH * (-0.05 * chik - 0.05 * stoop + 0.03 * reachIn - 0.05 * crash - 0.05 * rec + 0.02 * bong - 0.02 * back_); _cf.bob = kH * (0.012 + 0.025 * on - 0.035 * chik - 0.02 * price - 0.11 * stoop - 0.04 * reachIn + 0.03 * bong - 0.02 * Math.abs(groove(0)) - 0.045 * rec - 0.05 * bump(t, T_DOWN + 0.0, T_DOWN + 0.08, T_DOWN + 0.1, T_DOWN + 0.16) - 0.06 * bump(t, T_DOWN + 0.32, T_DOWN + 0.42, T_DOWN + 0.46, T_DOWN + 0.66) - 0.03 * end - 0.02 * shifty) + 1.3 * hop * kH;
-  for (const S of ['L', 'R']) { const F = _cf[S], off = Math.max(0, S === 'L' ? -w : w); F.up += 0.7 * hop * kH; F.th = Math.max(F.th, Math.min(0.5, hop * 9), 0.5 * on, 0.5 * bong, 0.28 * off * (price + stoop + back_ + end + Math.abs(groove(0)))); }
-  W8.pose(P.pelvis, 0, 3 * price + 5 * chik + 11 * stoop + 13 * reachIn - 4 * crash - 4 * rec, sd * (14 * stoop + 17 * reachIn) + 8 * sg(0) + 9 * groove(0), -7 * w); W8.pose(P.chest, 0, -5 * on + 5 * price + 6 * chik + 14 * stoop + 19 * reachIn - 7 * back_ - 15 * crash - 3 * bong + 9 * rec - 5 * end + 4 * shifty, sd * (24 * stoop + 30 * reachIn + 17 * back_ - 20 * crash) - 7 * sg(0.04) + 9 * Math.sin(t * 19) * on - 8 * groove(0.05) + 6 * nosy, 6 * w - sd * 5 * stoop + sd * 6 * crash + 7 * sg(0.05) + 7 * groove(0.06) + 5 * dance(0.04));
-  W8.pose(P.head, 0, 18 * price + 4 * chik + 9 * stoop + 5 * reachIn - 6 * back_ + 18 * crash - 5 * bong + 21 * me * (1 - 0.6 * hitMe) - 9 * rec - 6 * end, sd * (22 * stoop + 20 * reachIn + 24 * back_ + 34 * crash) + 43 * nosy + 5 * sg(0.1) + 9 * groove(0.1), -5 * w + 7 * end + 6 * groove(0.12) + 6 * sg(0.1) + sd * 6 * back_);
-  const bob = W8.plant(em, st, _cf), swayed = r.swayX; if (r.legIK) r.swayX /= 1.25;      // (where he'll be drawn: footwork.js real)
+  // ---- his body: bent to the tin; round and over to the stack, holding his breath; up like a shot when it goes
+  tip(P.pelvis, 0.1 * lean - 0.05 * eek, 0.22 * sd * lean); tip(P.chest, 0.06 * price + 0.26 * lean - 0.08 * proud - 0.2 * eek + 0.05 * hitMe + 0.05 * call, sd * (0.5 * lean + 0.25 * proud - 0.35 * eek), -sd * 0.08 * lean + sd * 0.1 * eek);
+  tip(P.head, 0.32 * price + 0.2 * lean - 0.08 * proud + 0.34 * eek + 0.02 * call + 0.36 * me * (1 - 0.6 * hitMe) - 0.1 * end, sd * (0.5 * lean + 0.45 * proud + 0.62 * eek) + 0.75 * shifty * Math.sin((t - 5.0) * 8.6) + 0.12 * call * Math.sin((t - T_CALL) * 3), 0.12 * end);
+  const bob = stand(em, 0.012 + 0.07 * lean + 0.015 * chik + 0.05 * bump(t, T_DOWN + 0.02, T_DOWN + 0.12, T_DOWN + 0.15, T_DOWN + 0.2) + 0.05 * bump(t, T_DOWN + 0.46, T_DOWN + 0.54, T_DOWN + 0.6, T_DOWN + 0.9), hop, { heel: hop > 0 ? Math.min(0.5, hop * 9) : 0 });
   // ---- the stand and its stack (his own side of it), on the floor
   const base = spot(em, sd * 0.56, 0, 0.3), Fq = new THREE.Quaternion().setFromAxisAngle(Y, r.yaw), S0 = plan0(em, base, Fq); stand_.position.copy(S0.p); stand_.quaternion.copy(S0.q); stand_.scale.setScalar(kH * Math.max(0.01, lerp(0.6, 1, pop)));
   const home = tinHome(), top = home[9], F = tinFall(), topW = _v.copy(top).multiplyScalar(kH).applyQuaternion(S0.q).add(S0.p).clone(), wob = bump(t, T_DOWN - 0.22, T_DOWN - 0.1, T_DOWN, T_DOWN + 0.05) * Math.sin((t - T_DOWN) * 34);
@@ -759,7 +689,7 @@ export function aisle4(em, t) {
     if (m.parent !== em.scene) em.scene.attach(m); m.position.copy(_v).multiplyScalar(kH).applyQuaternion(S0.q).add(S0.p); m.quaternion.copy(S0.q).multiply(q); m.scale.setScalar(kH); });
   // ---- his hands. The near one: the tin at his chest, over to the top of the stack, let go of, a pat, then thrown up, then behind his back.
   // The far one: the price gun, down on the tin, by his side, to his mouth, to his own chest
-  solve(em, 0, bob); const A = anatomy(r).hands, HN = { along: {}, back: {} }, chestAt = W8.pt(em, _cf, 0, sd * 0.06, 1.1 - 0.03 * chik, 0.33, new THREE.Vector3());
+  solve(em, 0, bob); const A = anatomy(r).hands, HN = { along: {}, back: {} }, chestAt = spot(em, sd * 0.06, 1.1, 0.33); chestAt.y += bob;
   const rest = {}; for (const [S, sx] of SIDES) { let u = [0.2, -1, 0.05], l = [0.12, -0.96, 0.24]; const mx = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)); u = mx(u, [0.62, -0.25, 0.4], eek); l = mx(l, [0.35, 1, 0.45], eek); { const b = Math.sin(Math.PI * eek) * 0.8; l[0] += b; l[2] += b; } if (S === NS) { u = mx(u, [0.25, -0.85, 0.35], proud); l = mx(l, [0.45, 0.1, 0.9], proud); u = mx(u, [0.18, -0.9, -0.42], Math.max(shifty, call)); l = mx(l, [-0.5, -0.7, -0.35], Math.max(shifty, call)); u = mx(u, [0.25, -0.8, 0.45], end); l = mx(l, [0.1, 0.75, 0.65], end); { const b = Math.sin(Math.PI * end) * 0.5; l[2] += b; l[0] += b * 0.5; } }
     em.standArms(S, sx, u, l); rollTo(em, S, mx([-sx, 0, 0.25], [-0.2 * sx, 0.1, 1], eek)); rest[S] = KC.fk(em, 'lArm' + S, A[S].wrist, 0, bob, new THREE.Vector3()); }
   const sxN = NS === 'L' ? 1 : -1, holdTin = t > 0.3 && t < T_SET + 0.03;
@@ -791,7 +721,6 @@ export function aisle4(em, t) {
   says.forEach(([a, l], i) => em.at(t, a, 's' + i, () => em.say(l, null, i === 1 ? 'ting' : i === 3 ? 'ding' : i === 4 ? 'radio' : i === 5 ? 'crowd_laugh' : null))); em.at(t, T_CALL + 0.42, 'bong', () => em.say('', null, 'bell'));
   [...T_CHIK, T_ME].forEach((a, i) => em.at(t, a, 'k' + i, () => em.say(i === 3 ? '*KER-CHIK*' : '', null, 'ratchet'))); em.at(t, T_SET, 'set', () => em.say('', null, 'clink')); em.at(t, T_PAT, 'p1', () => em.say('', null, 'hit_metal')); em.at(t, T_DOWN + 0.1, 'cr', () => em.say('*CRASH*', null, 'glass_stack'));
   for (let i = 0; i < 10; i += 2) for (const [n, h] of F[i].hits.slice(0, 2).entries()) em.at(t, T_DOWN + h, 'h' + i + n, () => em.say('', null, 'hit_metal'));
-  r.swayX = swayed;
   return { hand: { L: NS === 'L' && holdTin || FS === 'L' && gun.visible ? undefined : 'palm', R: NS === 'R' && holdTin || FS === 'R' && gun.visible ? undefined : 'palm' }, along: HN.along, back: HN.back, bob };
 }
 // the stand stays where it was put, however he moves (once a go)

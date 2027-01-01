@@ -11,20 +11,20 @@
 //   - in layers the body's rules hold (tests/bodyrules.test.mjs has the limits)
 //   - no pops: nothing jumps as it's blended in or out (speeds), and he's back as he stood when it's over
 //   - no page errors
-// Then Ronnie and Lewis (WHO=chloe,ian: them; VARIANTS=none WHO=harry: only him).
+// The old griddy (everyone else's still) fails it: its feet go through the floor and it isn't that dance.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const LOOP = 182, BEAT = LOOP / 16, PRE = 12, POST = 14;      // (frames, 30 a second)
 // the frame each of the dancer's 16 beats lands on (he's no metronome: up to 3 frames off an even beat; 2.31.443)
 const LANDS = [0, 11, 23, 32, 43, 54, 66, 77, 89, 100, 111, 123, 134, 145, 156, 168];
-const SETUP = async (who) => {
+const SETUP = async () => {
   RS.renderer.setAnimationLoop(null); const T = RS.THREE, dt = 1 / 30;
   let sd = 77; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (const c of [...RS.cast, RS.tommy]) if (c && c.rag) { c.active = false; c.rag.placeAt(30, 30 + Math.random() * 3, 0); }
   const sp = RS.player.rig.position.clone(), at = new T.Vector3(sp.x + 2, 0, sp.z), q = [0, 0, 0, 1];
   RS.player.rig.position.set(at.x, sp.y, at.z - 14);
-  const fy = () => (RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0), pose = () => ({ t: 'p', c: who, h: [at.x, fy() + 1.62, at.z], q, l: [at.x + 0.25, fy() + 1.0, at.z + 0.1], rh: [at.x - 0.25, fy() + 1.05, at.z + 0.15], s: 1, st: 0, flat: 1 });
-  const pup = RS.net.makeAvatar({ id: 'griddy_t', name: '', char: who }); pup.noTag = true;
+  const fy = () => (RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0), pose = () => ({ t: 'p', c: 'tommy', h: [at.x, fy() + 1.62, at.z], q, l: [at.x + 0.25, fy() + 1.0, at.z + 0.1], rh: [at.x - 0.25, fy() + 1.05, at.z + 0.15], s: 1, st: 0, flat: 1 });
+  const pup = RS.net.makeAvatar({ id: 'griddy_t', name: '', char: 'tommy' }); pup.noTag = true;
   for (let i = 0; i < 900; i++) { if (pup.c.rag && pup.c.rag.mesh && pup.c.rag.modelLoaded !== false) break; RS.sim(dt, dt); pup.update(dt, pose()); await new Promise(r => setTimeout(r, 20)); }
   for (let i = 0; i < 90; i++) { RS.sim(dt, dt); pup.update(dt, pose()); if (i % 10 === 0) await new Promise(r => setTimeout(r, 20)); }
   let n = 0; while (!RS.emoteStats.ready && n++ < 30 * 90) { RS.sim(dt, dt); pup.update(dt, pose()); }
@@ -67,12 +67,12 @@ function segSeg(p1, q1, p2, q2) { const sub = (a, b) => a.map((x, i) => x - b[i]
   return dist(p1.map((x, i) => x + d1[i] * s), p2.map((x, i) => x + d2[i] * t)); }
 const PTS = ['pel', 'head', 'tipL', 'tipR', 'elL', 'elR', 'anL', 'anR', 'knL', 'knR'];
 
-async function variant(b, name, flag, C, who = 'tommy') {
+async function variant(b, name, flag, C) {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   try {
     await p.addInitScript((f) => { try { sessionStorage.setItem('rs_rigall', '1'); if (f) sessionStorage.setItem(f, '1'); } catch (e) {} }, flag);
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    const info = await p.evaluate(SETUP, who); if (info.err) { C.ok(false, `${name}: ${info.err}`); return; }
+    const info = await p.evaluate(SETUP); if (info.err) { C.ok(false, `${name}: ${info.err}`); return; }
     C.ok(info.beat > 0, `${name}: js/emotekit/griddy.js has no GRIDDY.beat`); C.ok(flag !== 'rs_tommylayers' || info.layers, `${name}: Tommy in layers never loaded`);
     const t0 = info.t0 || 0.2, hold = t0 + 2 * LOOP / 30 + 0.45, F = [];
     for (let i = 0; i < PRE; i++) F.push(await p.evaluate(STEP, {}));
@@ -115,10 +115,9 @@ async function variant(b, name, flag, C, who = 'tommy') {
       if (up < 0.03) { say(`no hop in beats ${c * 2} to ${c * 2 + 2}: his lower foot gets ${(up * 1000).toFixed(0)} mm off the floor`); break; } }
     // ---- the goggles: his hands at his own eyes
     { let bad = '';
-      for (const turn of [0, 1]) for (let n = 8.6; n <= 9.5 && (!bad || process.env.GRIDDY_LOG); n += 0.15) { const f = F[at(t0 + (n + 16 * turn) * BEAT / 30)];
+      for (const turn of [0, 1]) for (let n = 8.6; n <= 9.5 && !bad; n += 0.15) { const f = F[at(t0 + (n + 16 * turn) * BEAT / 30)];
         for (const S of ['L', 'R']) { const h = f.hands[S], sx = S === 'L' ? 1 : -1; if (!h) { bad = 'no hand to measure'; break; }
           const mid = h.wr.map((x, j) => x + 0.5 * info.handLen * h.along[j]), dy = mid[1] - f.eye[1], dx = sx * mid[0] - f.eye[0], dz = mid[2] - f.eye[2];
-          if (process.env.GRIDDY_LOG && !turn) console.log(`  ${name}: goggles ${n.toFixed(2)} ${S} outside ${(dx * 100).toFixed(1)} up ${(dy * 100).toFixed(1)} front ${(dz * 100).toFixed(1)} hand ${(info.handLen * 100).toFixed(1)} eye ${f.eye.map(x => (x * 100).toFixed(1))}`);
           if (Math.abs(dy) > 0.05) bad = `his ${S} hand's middle is ${(dy * 100).toFixed(0)} cm ${dy > 0 ? 'above' : 'below'} his eyes`;
           else if (dz < 0.02 || dz > 0.13) bad = `his ${S} hand is ${(dz * 100).toFixed(0)} cm in front of his eyes (want 2 to 13)`;
           else if (dx < 0 || dx > 0.14) bad = `his ${S} hand is ${(dx * 100).toFixed(0)} cm outside his eye (want 0 to 14)`;
@@ -132,8 +131,7 @@ async function variant(b, name, flag, C, who = 'tommy') {
       // (as he is live nothing holds him to the rules: his arms out of his head by their measure, and his real forearms
       // and hands, elbow to fingertip, never nearer than 8 cm to each other: not through one another)
       const LIM = info.layers ? { torso: 0.01, head: 0.01, cross: 0.01, hyper: 5, side: 2, flex: 1, twist: 96, wrist: 61 } : { head: 0.01 };
-      let near = 9, nw = 0; const flat = (i) => { const n = ((i - at(t0)) / BEAT) % 16; return n > 8.3 && n < 9.75; };      // (his hands are only flat round the goggles; in fists the knuckles below are what counts)
-      for (let i = PRE; i <= END; i++) { if (!flat(i)) continue; const d = segSeg(F[i].elL, F[i].tipL, F[i].elR, F[i].tipR); if (d < near) { near = d; nw = i - PRE; } }
+      let near = 9, nw = 0; for (let i = PRE; i <= END; i++) { const d = segSeg(F[i].elL, F[i].tipL, F[i].elR, F[i].tipR); if (d < near) { near = d; nw = i - PRE; } }
       // (to the knuckles of a fist, four fifths of the way from elbow to fingertip, 8 cm: fists side by side; the whole
       // line to a straight hand's fingertips, 5 cm)
       const kn = (f, S) => f['el' + S].map((x, j) => x + 0.8 * (f['tip' + S][j] - x));
@@ -162,7 +160,6 @@ export default async function () { const C = checker('griddy'), b = await launch
   const want = (process.env.VARIANTS || 'live,layers,hands').split(',');
   try {
     for (const [name, flag] of [['live', null], ['layers', 'rs_tommylayers'], ['hands', 'rs_tommyhands']]) if (want.includes(name)) await variant(b, name, flag, C);
-    for (const who of (process.env.WHO || (process.env.VARIANTS ? '' : 'ronnie,lewis')).split(',').filter(Boolean)) await variant(b, who, null, C, who);      // (everybody dances it since 31 Dec 2026)
   } finally { await b.close(); }
   return C.fails;
 }
