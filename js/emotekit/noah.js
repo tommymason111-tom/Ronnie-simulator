@@ -480,7 +480,7 @@ export function tryline(em, t) {
   if (st.posts >= 0) { const po = em.prop('posts' + st.posts, postsModel(st.posts)); po.position.copy(Bp).addScaledVector(fwd, st.d * kH); po.position.y = fy; po.rotation.set(0, yaw, 0); po.scale.setScalar(kH); }
   const pf = K.puff(em, 'nb_puff', 12), up = ramp(t, 3.34, 3.6); K.puffAt(pf, _v.copy(Bp).addScaledVector(fwd, -0.5 * kH).setY(fy + 0.03), 0.8 * kH, (t - 1.88) / 0.5);
   K.face(em, { jaw: t > 1.92 && t < 2.7 ? 1.0 : up > 0.5 ? 0.8 : 0.2, brow: up > 0.5 ? 1 : 0.2, blink: squash > 0.3 ? 0.8 : 0.05, angry: 0.5 * bump(t, 0.3, 0.45, 1.4, 1.6), smile: up });
-  em.at(t, 0.2, 'a', () => em.say(' GIVE IT TO THE BIG MAN!')); em.at(t, 1.88, 'b', () => em.say('', null, 'thud')); em.at(t, 2.05, 'c', () => em.say('TRYYYYY!!', null, 'cheer'));
+  em.at(t, 0.2, 'a', () => em.say(' GIVE IT TO THE BIG MAN!')); em.at(t, 1.88, 'b', () => em.say('', null, 'thud')); em.at(t, 2.05, 'c', () => em.say('TRYYYYY!!', null, 'cheer'));
   em.at(t, 3.6, 'd', () => em.say('THAT\'S FIVE POINTS, RON. FIVE.', null, 'siu'));
   const out = B.done(em, G, { full: true }), onBall = (S) => (tuck > 0.5 && S === 'L') || reach > 0.5;      // (no squash here: the ball's on the floor)
   return onBall('L') || onBall('R') ? Object.assign(out, { hand: { L: onBall('L') ? KC.CURL.ball : G.hand.L, R: onBall('R') ? KC.CURL.ball : G.hand.R }, along: { L: alongL || G.along.L, R: G.along.R }, back: { L: backL || G.back.L, R: G.back.R } }) : out;

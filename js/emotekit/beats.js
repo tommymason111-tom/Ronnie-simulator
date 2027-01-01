@@ -58,13 +58,16 @@ export function before(em) { const r = em.c.rag; let b = TRY.get(r); if (!b) TRY
 export function again(em, b) { const r = em.c.rag; PARTS.forEach((k, i) => r.pose[k].copy(b.q[i])); ['lLegL', 'lLegR'].forEach((k, i) => { const f = r.footPose && r.footPose[k]; if (f) f.q.copy(b.f[i]); }); if (!em.warm) { r.swayX = b.x; r.shiftZ = b.z; b.s.mySway = b.mx; b.s.myShift = b.mz; } }
 // a hand put on something of his own or in the world: the middle of his palm at `at`, k of the way there from where his arm had it, the elbow going towards hint (out, down, ahead), his
 // fingers along (x out, y, z) and the back of the hand to (x out, y, z), in his own frame. (It goes there in a line, elbow and all: turning each half of the arm part way flipped it over)
-const _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _t3 = new THREE.Vector3(), _t4 = new THREE.Vector3(), _t5 = new THREE.Vector3(), _tq = new THREE.Quaternion();
-export function touch(em, G, S, at, k, hint, al, bk, lift = 0.022) {
-  if (k <= 0 || em.warm) return; const r = em.c.rag, L = r.parts['lArm' + S].def, sx = S === 'L' ? 1 : -1, h = ramp(k, 0.2, 0.85), hl = r.handLen || 0.165 * em.kH, W = _t1, wr = _t2, pole = _t3;
-  mix(G.along[S], sx * al[0], al[1], al[2], h); mix(G.back[S], sx * bk[0], bk[1], bk[2], h);
-  KC.handQ(_t4.set(...G.along[S]).applyAxisAngle(Y, r.yaw), _t5.set(...G.back[S]).applyAxisAngle(Y, r.yaw), _tq); W.set(0, -lift * em.kH, -0.46 * hl).applyQuaternion(_tq).negate().add(at);
+const _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _t3 = new THREE.Vector3(), _t4 = new THREE.Vector3(), _t5 = new THREE.Vector3(), _t6 = new THREE.Vector3(), _tq = new THREE.Quaternion();
+export function touch(em, G, S, at, k, hint, al, bk, lift = 0.022) { if (k > 0 && !em.warm) { const hl = em.c.rag.handLen || 0.165 * em.kH; _t6.set(0, -lift * em.kH, -0.46 * hl); go(em, G, S, at, _t6, k, hint, al, bk, null); } }
+// the same with something held: the spot `own` of his hand (x, y, z in the hand's own frame, metres on a 1.68m body: what kitb.js calls `at`) on the point `at`. q: along, back and hint turned by this first (his own frame)
+export function take(em, G, S, at, own, k, hint, al, bk, q = null) { if (k > 0) go(em, G, S, at, _t6.set(own[0], own[1], own[2]).multiplyScalar(1.02 * em.kH), k, hint, al, bk, q); }
+function go(em, G, S, at, own, k, hint, al, bk, q) {
+  const r = em.c.rag, L = r.parts['lArm' + S].def, sx = S === 'L' ? 1 : -1, h = ramp(k, 0.2, 0.85), hl = r.handLen || 0.165 * em.kH, W = _t1, wr = _t2, pole = _t3, tq = (v) => (q ? v.applyQuaternion(q) : v);
+  tq(_t4.set(sx * al[0], al[1], al[2])); tq(_t5.set(sx * bk[0], bk[1], bk[2])); mix(G.along[S], _t4.x, _t4.y, _t4.z, h); mix(G.back[S], _t5.x, _t5.y, _t5.z, h);
+  KC.handQ(_t4.set(...G.along[S]).applyAxisAngle(Y, r.yaw), _t5.set(...G.back[S]).applyAxisAngle(Y, r.yaw), _tq); W.copy(own).applyQuaternion(_tq).negate().add(at);
   KC.fk(em, 'lArm' + S, _t4.copy(L.b).sub(L.a).setLength(L.a.distanceTo(L.b) - hl).add(L.a), 0, G.bob, wr); KC.fk(em, 'lArm' + S, L.a, 0, G.bob, pole); KC.fk(em, 'uArm' + S, r.parts['uArm' + S].def.a, 0, G.bob, _t4);
-  pole.sub(_t5.copy(wr).add(_t4).multiplyScalar(0.5)); if (pole.lengthSq() > 1e-5) pole.normalize(); else pole.set(0, -1, 0); _t5.set(sx * hint[0], -hint[1], hint[2] || 0).normalize().applyAxisAngle(Y, r.yaw); pole.lerp(_t5, k);
+  pole.sub(_t5.copy(wr).add(_t4).multiplyScalar(0.5)); if (pole.lengthSq() > 1e-5) pole.normalize(); else pole.set(0, -1, 0); tq(_t5.set(sx * hint[0], -hint[1], hint[2] || 0)).normalize().applyAxisAngle(Y, r.yaw); pole.lerp(_t5, k);
   KC.armTo(em, S, wr.lerp(W, k), pole, 0, G.bob);
 }
 const mix = (a, x, y, z, k) => { const l = Math.hypot(a[0], a[1], a[2]) || 1, m = Math.hypot(x, y, z) || 1; a[0] += (x / m - a[0] / l) * k + a[0] / l - a[0]; a[1] += (y / m - a[1] / l) * k + a[1] / l - a[1]; a[2] += (z / m - a[2] / l) * k + a[2] / l - a[2]; };

@@ -252,7 +252,7 @@ export function jig(em, t) {
   for (const [S, sx] of [['L', 1], ['R', -1]]) B.arm(em, G, S, JARMS[S], { e: 9 * shake + 5 * bat, f: -4 * shake + 2.5 * sx * bat * (ri % 2 ? 1 : -1), o: 3 * Math.abs(shake) + 6 * fly(t, LEAP[0], LEAP[1]) });
   K.face(em, { brow: 0.4 + 0.3 * fly(t, LEAP[0], LEAP[1]), smile: 0.6, jaw: t > 0.4 && t < 0.9 ? 0.6 : t > 4.72 && t < 5.1 ? 0.75 : 0.12 + 0.25 * fly(t, LEAP[0], LEAP[1]), blink: 0.5 * bump(t, 3.36, 3.4, 3.44, 3.5) });
   JLAND.forEach((w, i) => em.at(t, w, 'l' + i, () => em.say('', null, 'thud')));      // (a thud on every landing)
-  em.at(t, 0.4, 'a', () => em.say(' DIDDLY-AYE!')); em.at(t, 4.74, 'b', () => em.say('UP THE REDS!'));
+  em.at(t, 0.4, 'a', () => em.say(' DIDDLY-AYE!')); em.at(t, 4.74, 'b', () => em.say('UP THE REDS!'));
   return B.done(em, G);
 }
 
