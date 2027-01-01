@@ -182,7 +182,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   };
   function putCam() {
     if (!api.camera) return; _m.lookAt(cam.p, cam.l, UP); _q.setFromRotationMatrix(_m); const pa = camera.parent; if (pa) { pa.updateWorldMatrix(true, false); _v.copy(cam.p); pa.worldToLocal(_v); camera.position.copy(_v); pa.getWorldQuaternion(_q2).invert(); camera.quaternion.copy(_q2).multiply(_q); } else { camera.position.copy(cam.p); camera.quaternion.copy(_q); }
-    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); if (place && place.see) place.see(camera, cam.cut); cam.cut = false; if (place && place.eye) { const k = place.eye(cam.p.z); if (fans) fans.out.set(cam.p.z > 0 ? k : 0, cam.p.z < 0 ? k : 0); }
+    if (abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); if (place && place.see) place.see(camera, cam.cut); if (place && place.face && V.match && !rp && (V.match.phase === 'goal' || V.match.phase === 'full')) place.face(camera, cam.l.x, cam.l.z); cam.cut = false; if (place && place.eye) { const k = place.eye(cam.p.z); if (fans) fans.out.set(cam.p.z > 0 ? k : 0, cam.p.z < 0 ? k : 0); }
   }
 
   // ---------------------------------------------------------------------------------------- a frame
@@ -253,7 +253,9 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   function levels() { camera.getWorldPosition(_v3); const z = tan(camera.fov * PI / 360) / 0.5; for (let i = 0; i < all.length; i++) { const K = dress[i], b = all[i]; DN[i] = 99; if (!K) { if (b && lods[i] && !lods[i].then) wear(i, lods[i]); if (b && b.ready !== false) DN[i] = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z; continue; } DN[i] = hypot(_v3.x - b.x, _v3.y - 1, _v3.z - b.z) * z * (K.lv ? 1.06 : 0.94); }
     // (who's behind it doesn't count: at the warm-up's close-ups the two nearest had their backs to the lens, and whoever it was of had the far-off body's rough hands)
     camera.getWorldDirection(_fw); for (let i = 0; i < all.length; i++) { const b = all[i]; if (b && DN[i] < NEAR && (b.x - _v3.x) * _fw.x + (1 - _v3.y) * _fw.y + (b.z - _v3.z) * _fw.z < -0.6) DN[i] = NEAR; }
-    for (let i = 0; i < all.length; i++) { const K = dress[i]; if (!K) continue; let n = 0; if (DN[i] < NEAR) for (let k = 0; k < all.length; k++) if (k !== i && (DN[k] < DN[i] || (DN[k] === DN[i] && k < i))) n++; kit.level(K, DN[i] < NEAR && n < (V.line ? 1 : 2) ? 0 : DN[i] > (K.lv === 2 ? 27 : 25) ? 2 : 1); } }
+    // (a goal: it's whoever scored that it's of, so they're the one in full, even with a mate's shoulder nearer; the others, round them, get the body they'd have a few metres off. Two in full as well as everybody else in the picture was 597k triangles on a wide screen)
+    const G = V.match && V.match.phase === 'goal' && !rp ? V.match.scorer : -1, one = V.line || (G >= 0 && DN[G] < NEAR); if (one && G >= 0) DN[G] = 0;
+    for (let i = 0; i < all.length; i++) { const K = dress[i]; if (!K) continue; let n = 0; if (DN[i] < NEAR) for (let k = 0; k < all.length; k++) if (k !== i && (DN[k] < DN[i] || (DN[k] === DN[i] && k < i))) n++; kit.level(K, DN[i] < NEAR && n < (one ? 1 : 2) ? 0 : DN[i] > (K.lv === 2 ? 27 : 25) ? 2 : 1); } }
   // a goal: their mates pile in on whoever scored, arms round them, all jumping; then they stand back and it's the scorer's own one
   const PHI = new Float32Array(MEN), orbit = (s) => s.yaw + 0.5 + max(0, cam.t - GOAL.turn) * 0.16;
   function pile(m) {

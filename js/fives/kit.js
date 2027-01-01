@@ -6,7 +6,7 @@
 // one small picture between them (the badges, everybody's name and number): look() changes what they're wearing, and nothing's made for it.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { COLS, BIBS, ink, drawBadge } from './teamkit.js';
+import { COLS, BIBS, ink, drawBadge, keepers } from './teamkit.js';
 import { SIDE } from './data.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
@@ -73,7 +73,8 @@ float bibPat(vec2 u, float arm) {
   else if (uPat < 5.5) { vec2 c = (abs(fract(u / 0.15 + 0.25) - 0.5) - 0.25) * 0.15; d = body ? min(abs(c.x), abs(c.y)) * sign(c.x * c.y) : -1.0; }
   else if (uPat < 6.5) d = body ? 0.055 - abs(u.y + 0.225) : -1.0;
   else d = abs(u.x) - (0.02 - u.y) * 0.32 - uBib.x / uZ.y * 0.72;
-  float f = fwidth(d) * 0.7 + 1e-4; return f > 0.05 ? 0.5 : smoothstep(-f, f, d);
+  vec2 w = fwidth(u); float f = max(w.x, w.y) * 0.7 + 1e-4;      // (how big a dot is, from the shirt and not from d: d jumps where the sleeve's sewn on, and that came out as a dotted line down the armhole)
+  return f > 0.05 ? 0.5 : smoothstep(-f, f, d);
 }\n`;
 const cell = (side, role) => { const n = side * SIDE + role; return [n % 5 * CW / W, 1 - (Math.floor(n / 5) + 1) * CH / H, CW / W, CH / H]; };      // (five to a row, so everybody's number is as sharp as it was)
 function shirtMat(art, U, side, shape, role) {
@@ -91,14 +92,14 @@ function shirtMat(art, U, side, shape, role) {
 
 export class Kit {
   // (kits: the two sides', js/fives/teamkit.js; names: ten, what's over each number)
-  constructor(kits = BIBS, names = null) { this.tex = null; this.on = []; this.U = [0, 1].map(() => ({ uMain: { value: new THREE.Color() }, uSec: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uPat: { value: 0 } })); this.said = ''; this.look(kits, names); }
+  constructor(kits = BIBS, names = null) { this.tex = null; this.on = []; this.U = [0, 1, 2, 3].map(() => ({ uMain: { value: new THREE.Color() }, uSec: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uPat: { value: 0 } })); this.said = ''; this.look(kits, names); }
   // what they're all wearing: colours, and the one picture drawn again if anything on it's changed. Shirts that are on already change with it
   look(kits, names) {
-    this.kits = kits; this.names = names || this.names || []; kits.forEach((k, s) => { const u = this.U[s]; u.uMain.value.set(COLS[k.c[0]][1]); u.uSec.value.set(COLS[k.c[1]][1]); u.uTrim.value.set(COLS[k.c[2]][1]); u.uPat.value = k.p; }); if (this.tex) this.paint(); }
+    this.kits = kits; this.gk = keepers(...kits); this.names = names || this.names || []; kits.concat(this.gk).forEach((k, s) => { const u = this.U[s]; u.uMain.value.set(COLS[k.c[0]][1]); u.uSec.value.set(COLS[k.c[1]][1]); u.uTrim.value.set(COLS[k.c[2]][1]); u.uPat.value = k.p; }); if (this.tex) this.paint(); }
   paint() {
     const said = JSON.stringify([this.kits, this.names]); if (said === this.said) return; this.said = said; const c = this.tex.image, g = c.getContext('2d'), F = '"Arial Black", Impact, Arial, sans-serif'; g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    this.kits.forEach((k, s) => { const q = ink(k), put = (t, z, x, y, w, e) => { g.font = `900 ${z}px ${F}`; g.lineWidth = e; g.strokeStyle = q.line; g.strokeText(t, x, y, w); g.fillStyle = q.fill; g.fillText(t, x, y, w); };
-      for (let r = 0; r < SIDE; r++) { const i = s * SIDE + r, x = i % 5 * CW + CW / 2, y = Math.floor(i / 5) * CH, n = String(this.names[s * SIDE + r] || ''); if (n) put(n, n.length > 8 ? 15 : 18, x, y + 14, CW - 8, q.wide ? 5 : 3.5); put(String(NUM[r]), 60, x, y + 56, CW - 16, q.wide ? 7 : 4.5); }
+    this.kits.forEach((k, s) => { let q = ink(this.gk[s]);      /* (the first's the keeper's) */ const put = (t, z, x, y, w, e) => { g.font = `900 ${z}px ${F}`; g.lineWidth = e; g.strokeStyle = q.line; g.strokeText(t, x, y, w); g.fillStyle = q.fill; g.fillText(t, x, y, w); };
+      for (let r = 0; r < SIDE; r++) { const i = s * SIDE + r, x = i % 5 * CW + CW / 2, y = Math.floor(i / 5) * CH, n = String(this.names[s * SIDE + r] || ''); if (n) put(n, n.length > 8 ? 15 : 18, x, y + 14, CW - 8, q.wide ? 5 : 3.5); put(String(NUM[r]), 60, x, y + 56, CW - 16, q.wide ? 7 : 4.5); q = ink(k); }
       drawBadge(g, k, s * BG + 2, H - BG + 2, BG - 4); }); this.tex.needsUpdate = true; }
   // (js/memory.js can't see it's in use: only our own shader has it)
   art() { if (this.tex) return this.tex; const c = document.createElement('canvas'); c.width = W; c.height = H; const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.userData.keep = true; this.said = ''; this.paint(); return t; }
@@ -110,7 +111,7 @@ export class Kit {
     const S = bibShape(rag); if (side >= 0) sleeves(rag, lod, S); K.J = new THREE.BufferAttribute(lod.all, 1);
     // (always a shape of its own over the same points: it's what holds the lists on the chip, and lets go of them: drop())
     const b = K.bg = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) b.setAttribute(n, g.attributes[n]); b.setIndex(K.J); b.setDrawRange(lod.bib[0], lod.bib[1]);
-    if (side >= 0) { const m = new THREE.SkinnedMesh(b, shirtMat(this.art(), this.U[side], side, S, role)); m.bindMode = rag.mesh.bindMode; m.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); m.frustumCulled = false; m.raycast = () => {}; m.name = 'fives bib'; m.renderOrder = -1; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); rag.mesh.parent.add(m); K.bib = m; K.skip = lod.hid || 0; rag._skinN = -1; if (K.fits && K.index.under) g.setDrawRange(K.index.under, Infinity); }
+    if (side >= 0) { const m = new THREE.SkinnedMesh(b, shirtMat(this.art(), this.U[role ? side : side + 2], side, S, role)); m.bindMode = rag.mesh.bindMode; m.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); m.frustumCulled = false; m.raycast = () => {}; m.name = 'fives bib'; m.renderOrder = -1; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); rag.mesh.parent.add(m); K.bib = m; K.skip = lod.hid || 0; rag._skinN = -1; if (K.fits && K.index.under) g.setDrawRange(K.index.under, Infinity); }
     return K;
   }
   // 0: as they are, 1: across the pitch, 2: at the fence
