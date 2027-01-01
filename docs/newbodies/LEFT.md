@@ -18,7 +18,9 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 - **Ian:** trouser ends slightly ragged at the shoe; the red end of his cord shows at his waist. Emotes that paint bare skin read a browner colour off today's body than off his arms; he's been left with his arms' own.
 - **Tommy:** his left hand measures 142 mm where 150's wanted: today's fails that too. Pale flecks on his shirt's sleeves. (He holds his arms further out than the others on purpose, to clear his open shirt: today's does the same.)
 - **Connor:** plainer sleeves than today's. **Aidan:** T-shirt hem slightly ragged.
-- **Ronnie, Harry, Ben, Oliver:** nothing of their own.
+- **Oliver:** the orange tip of one cord's missing, and the edge of his left armhole is slightly toothed.
+- **Noah:** his V-neck's a little lower and rounder than today's.
+- **Ronnie, Harry, Ben:** nothing of their own.
 
 ## Everybody's
 
@@ -35,3 +37,4 @@ A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): still runn
 - `newbody` (no heavier than today's): passes for Joe, Connor, Harry, Ethan, Aidan, Aidan W, Lewis, Oliver and Noah, run again after the last changes to them.
 - `rig.` fails for Joe, Connor, Harry and Ethan, and on today's bodies too. Torn cloth in a fall is less than today's for Joe and Connor (1.7% and 2.0%, today's 3.0% and 2.4%). New: more of the insides of clothes shows in a fall, Connor most (4%, today's 0.1%). Looked at: it's the black lining up the open legs of his shorts as he lies with his knees up, not a hole.
 - `portraits` fails on today's pictures of Ronnie, Chloe, Dylan and Alfie (older than their models: not this work). The new ones pass.
+- From whoever made Ian, Oliver and Noah, just over their limits: Oliver's upper arm bends 14 degrees (12 allowed) and his shin 8.5 (6); Noah's thigh bends 15 (12), his upper arm stretches 12.4% (12), one elbow edge is pulled 4.1 times its length; Ian's and Oliver's skin shakes slightly as they walk. Noah's extra files for 5-a-side and the trolley are 10 to 13% bigger than today's.
