@@ -120,4 +120,8 @@ What each gives the others (made to work when the other's isn't there yet):
 > The zip bag is best but I need it mainly empty with a little bit at the bottom. The bag should be slightly open and Alfie is sitting in it with the steering wheel inside (of six drawn ideas, `docs/cars/bag-mobile-ideas.jpg`)
 
 - Done (2027-01-01, `claude/cars`, not live): `ronnie5` to `ronnie8`, `oliver6`, `oliver7`, `dylan5`, `alfie5`, numbers 71 to 78 in `docs/cars/`. All free for now: unlock rules are still to be decided. No voice clips for Dylan's lines about them.
-- Alfie's special stuff is sugar, as in his emote, and the bag says so.
+- Alfie's special stuff is sugar, as in his emote.
+
+> I want the bag to be thinner, seal to be going from front to back and Alfie's head poking out the top. Should be a bit more stuff in the bag and remove the it's sugar on the side (2027-01-01, of the first Bag Mobile)
+
+- Done the same day: a flat zip bag on its long edge in a blue frame, the seal nose to tail and open round Alfie's neck, about a third full, SPECIAL STUFF alone on the side.
