@@ -52,6 +52,8 @@ GRAPHICS 2 and 3 start on what's their map's own (surfaces, plants, baked light,
 The same four spots on each map, before and after, upright (390x844), in golden, night and rain: `docs/graphics/<map>-<spot>.jpg`, then a film of about 15 seconds walking through. First picture as soon as one corner of one map's right.
 
 ## For the others
+**0. GRAPHICS 1, BEFORE ANYTHING GOES LIVE: the guns don't draw, on any map.** `wWear` in `js/sunlight.js` (since e1d2733) has the same name as the guns' own in `js/weapons/mat.js`, so their shader won't build ("'wWear' : redefinition"). Call yours something else in its three places (`wGndW` was tried: `sndshop` passes again). `node run.mjs sndshop` shows it. Left alone here, as the file's yours.
+
 **1. THE SKY is in (1 January).** Merge `claude/graphics`. Nothing to call from a map: it's rolled as the game starts and every lit thing gets it. `__weather.skyName` is the sky that's on; `weather.onSky(f)` tells a place when it changes (a new game here); `SKIES` in `js/skyroll.js` has each one's time of day. To look at one: `?sky=night` in the address, or `__weather.setSky('night')` in a page. Pictures of all nine from any spot: `PART=skies PLACES=shop SHOTS=/tmp/x SPOT=x,y,z,tx,ty,tz node run.mjs weather`.
 
 **2. SHADOWS AND LIGHT are in (1 January).** `js/sunlight.js` (how) and `LOOK` near the top of `js/weather.js` (each sky's numbers). Nothing to switch on: every lit material in the pub, Lidl, the restaurant, the garden and the bedroom has it. No shadow map, sun or hemisphere light of your own; `room.shadows` is switched off for you.
