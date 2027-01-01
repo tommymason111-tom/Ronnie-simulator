@@ -18,6 +18,7 @@ import { NavGrid } from '../nav.js';
 import { late, breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
 import { PITCH } from '../fives/sim.js';
+import { SAMPLERS } from '../sunlight.js';
 import { LAWN } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
@@ -226,7 +227,9 @@ const MOOD = Object.fromEntries(Object.entries({
   fog: { street: [0.35, 0.22, 0.12], amb: [0.56, 0.59, 0.63], flood: [0.30, 0.30, 0.29], lamp: 1.7, night: 0.3, A: [0.55, 0.58, 0.62], B: [0.60, 0.63, 0.66], C: [0.05, 0.04, 0.03], cl: [0.58, 0.61, 0.65], clw: [0.62, 0.64, 0.66], cloud: 0.5, fog: 0.0115, farC: [0.9, 0.95, 1], sky: 0xd6dde6, floor: 0x606c5e, hemi: 2.4, key: 0xf4f6ff, keyI: 1.0, rim: 0xe6eeff, rimI: 1.0 },
 }).map(([k, m]) => [k, { ...DAY, ...m }]));
 
-export async function buildCage(scene) {
+// (js/sunlight.js's two shadow pictures are never drawn in here, and a browser won't draw anybody, or the ball, with one that's got nothing in it at all: as levels/bowl.js)
+const nothingIn = () => { for (const k of ['wxSun', 'wxDyn']) { const t = SAMPLERS[k]; if (t && !t.version) t.needsUpdate = true; } };
+export async function buildCage(scene) { nothingIn();
   steps.length = 0; if (late()) await breath();
   let [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
