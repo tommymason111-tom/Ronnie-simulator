@@ -168,13 +168,16 @@ function keepOut(rag, A, P, dt) { const B = bodyOf(rag); if (!B) return false; c
   asCame(A);
   for (let go = 0; go < 9; go++) { const n = points(rag, A, P); let most = 0, at = 0, n0 = 0, n1 = 0, n2 = 0;
     for (let i = 0; i < n; i++) { const x = SH[0] + m * PT[i * 3], y = SH[1] + PT[i * 3 + 1], z = SH[2] + PT[i * 3 + 2]; let d;
-      if (y > B.hip) d = inTrunk(B, x, y, z); else { if (!hips) { from(rag, ci, rag.list.indexOf(rag.parts.pelvis), HR); hips = true; } to(HR, x, y, z); d = inTrunk(B, PC[0], PC[1], PC[2]); if (d + SKIN > most) home(HR); } if (d + SKIN > most) { most = d + SKIN; at = i; n0 = G3[0]; n1 = G3[1]; n2 = G3[2]; }
+      // (the chest's shape turns with the chest and the hips' with the hips: each gone within a few centimetres of where the other starts, so there's no jump between them)
+      const u = (y - B.hip) * 3; if (u > -0.2) { d = inTrunk(B, x, y, z) + min(0, u); if (d + SKIN > most) { most = d + SKIN; at = i; n0 = G3[0]; n1 = G3[1]; n2 = G3[2]; } }
+      if (u < 0.2) { if (!hips) { from(rag, ci, rag.list.indexOf(rag.parts.pelvis), HR); hips = true; } to(HR, x, y, z); d = inTrunk(B, PC[0], PC[1], PC[2]) - max(0, u); if (d + SKIN > most) { home(HR); most = d + SKIN; at = i; n0 = G3[0]; n1 = G3[1]; n2 = G3[2]; } }
       if (y > SH[1] - 0.1) { if (!head) { from(rag, ci, rag.list.indexOf(rag.parts.head), HD); head = true; } if (i === 8) continue; to(HD, x, y, z); d = inHead(B, PC[0], PC[1], PC[2]); if (d + SKIN > most) { home(HD); most = d + SKIN; at = i; n0 = G3[0]; n1 = G3[1]; n2 = G3[2]; } } }
-    if (most < 0.0005) return moved; moved = true; if (gun) { const G = rag.gunOut || (rag.gunOut = F64(3)), g = min(most, 0.04) * 0.4; G[0] += n0 * g; G[1] += n1 * g; G[2] += n2 * g; } n0 *= m; most += 0.001; const e = at < 3 ? (at === 0 ? 1 : at === 1 ? 0.65 : 0.3) : 0, x = PT[at * 3], y = PT[at * 3 + 1], z = PT[at * 3 + 2]; let swung = false;
-    // (an elbow, or the forearm near it: the elbow goes round the line from the shoulder to the wrist if that takes it out, or else the whole arm turns at the shoulder)
-    if (e > 0.5) { const l = 1 / (sqrt(X3[0] * X3[0] + X3[1] * X3[1] + X3[2] * X3[2]) || 1), a0 = X3[0] * l, a1 = X3[1] * l, a2 = X3[2] * l, v = (a1 * z - a2 * y) * n0 + (a2 * x - a0 * z) * n1 + (a0 * y - a1 * x) * n2; if (abs(v) > 0.06 * e) about(O3, a0, a1, a2, clamp(most / v, -0.35, 0.35)); 
-      else { const c0 = y * n2 - z * n1, c1 = z * n0 - x * n2, c2 = x * n1 - y * n0, m2 = sqrt(c0 * c0 + c1 * c1 + c2 * c2), t = clamp(most / max(m2, 0.08), 0, 0.35); if (m2 < 1e-4) return moved; about(O3, c0 / m2, c1 / m2, c2 / m2, t); about(X3, c0 / m2, c1 / m2, c2 / m2, t); } swung = true; }
+    if (most < 0.0005) return moved; moved = true; n0 *= m; most += 0.001; const e = at < 3 ? (at === 0 ? 1 : at === 1 ? 0.65 : 0.3) : 0, x = PT[at * 3], y = PT[at * 3 + 1], z = PT[at * 3 + 2]; let swung = false;
+    // (an elbow, or the forearm near it: the elbow goes round the line from the shoulder to the wrist, and the less that takes it out the more the whole arm turns at the shoulder)
+    if (e > 0.5) { const l = 1 / (sqrt(X3[0] * X3[0] + X3[1] * X3[1] + X3[2] * X3[2]) || 1), a0 = X3[0] * l, a1 = X3[1] * l, a2 = X3[2] * l, v0 = a1 * z - a2 * y, v1 = a2 * x - a0 * z, v2 = a0 * y - a1 * x, v = v0 * n0 + v1 * n1 + v2 * n2; const c = 0.0025 / (v * v + 0.0025); about(O3, a0, a1, a2, clamp(most * v / (v * v + 0.0025), -0.35, 0.35));
+      { const c0 = y * n2 - z * n1, c1 = z * n0 - x * n2, c2 = x * n1 - y * n0, m2 = sqrt(c0 * c0 + c1 * c1 + c2 * c2), t = clamp(c * most / max(m2, 0.08), 0, 0.35); if (m2 > 1e-4) { about(O3, c0 / m2, c1 / m2, c2 / m2, t); about(X3, c0 / m2, c1 / m2, c2 / m2, t); } } swung = true; }
     // (anything else: the wrist goes that way, and the elbow where it's nearest to where it was)
+    if (gun) { const G = rag.gunOut || (rag.gunOut = F64(3)), g = min(most, 0.04) * (0.15 + min(0.25, most * 12)); G[0] += m * n0 * g; G[1] += n1 * g; G[2] += n2 * g; }
     if (!swung) { const g = most / (1 - e); X3[0] += n0 * g; X3[1] += n1 * g; X3[2] += n2 * g; let D = sqrt(X3[0] * X3[0] + X3[1] * X3[1] + X3[2] * X3[2]); const d = clamp(D, A.dn, A.L1 + A.L2 - 0.002); for (let i = 0; i < 3; i++) X3[i] *= d / D; D = d;
       const ca = (A.L1 * A.L1 + D * D - A.L2 * A.L2) / (2 * A.L1 * D), sa = sqrt(max(0, 1 - ca * ca)), o = (O3[0] * X3[0] + O3[1] * X3[1] + O3[2] * X3[2]) / D; let l = 0; for (let i = 0; i < 3; i++) { O3[i] -= o * X3[i] / D; l += O3[i] * O3[i]; } l = sqrt(l); if (l < 1e-4) return moved; for (let i = 0; i < 3; i++) O3[i] = A.L1 * (ca * X3[i] / D + sa * O3[i] / l); }
     reset(A, H); } return moved; }
@@ -202,7 +205,7 @@ function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let m
   if (dt > 0) P.hk = A.hold && !(A.gw > 0) ? min(1, P.hk + dt * 5) : max(0, P.hk - dt * 5);      // (something in the hand, not a gun)
   const out = ARMS.out !== false; if (out && keepOut(rag, A, P, dt)) { moved = true; P.out = 0.3; } else if (dt > 0) P.out = max(0, P.out - dt);
   if (follow(rag, A, P, dt)) { moved = true; if (out && keepOut(rag, A, P, 0)) { toJoints(A, A.q, Je); rolledAs(Je, rollIn(P.D)); for (let i = 0; i < 12; i++) { P.D[i] = Je[i]; P.x[i] = Je[i] - P.T[i]; } } }
-  if (A.right && rag.gunOut && dt > 0) { const G = rag.gunOut, l = sqrt(G[0] * G[0] + G[1] * G[1] + G[2] * G[2]), k = (A.gw > 0 ? Math.exp(-0.8 * dt) : Math.exp(-8 * dt)) * min(1, 0.12 / (l + 1e-6)); G[0] *= k; G[1] *= k; G[2] *= k; }
+  if (A.right && rag.gunOut && dt > 0) { const G = rag.gunOut, l = sqrt(G[0] * G[0] + G[1] * G[1] + G[2] * G[2]), k = (A.gw > 0 ? Math.exp(-0.25 * dt) : Math.exp(-8 * dt)) * min(1, 0.12 / (l + 1e-6)); G[0] *= k; G[1] *= k; G[2] *= k; }
   if (moved) { ends(A, A.q, E1, W1); for (let i = 0; i < 3; i++) { A.dE[i] += E1[i] - E0[i]; A.dW[i] += W1[i] - W0[i]; } }
   return moved; }
 ARMS.path = armPath;
