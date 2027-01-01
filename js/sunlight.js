@@ -53,7 +53,7 @@ float wxUnder(vec3 p) {
 `;
 // (before the lights are added up; and in the middle of them: what the sun's does, then the light from all round)
 const PRE = `
-#ifdef WX_ON
+#if defined( WX_ON ) && defined( WX_SUN )
 #define WX_LIT
   WX_AT
   float wSun = 1.0, wAO = 1.0; vec3 wSunC = vec3(0.0), wSunD = vec3(0.0, 1.0, 0.0), wG = wxN;
@@ -63,12 +63,12 @@ const PRE = `
 #endif
 `;
 const SUNLIT = `
-#if 0 == UNROLLED_LOOP_INDEX && defined( WX_ON )
+#if 0 == UNROLLED_LOOP_INDEX && defined( WX_LIT )
   if (wReal) { wSunC = directLight.color; wSunD = directLight.direction; directLight.color *= wSun; }
 #endif
 `;
 const ROUND = `
-#if defined( WX_ON ) && defined( RE_IndirectDiffuse )
+#if defined( WX_LIT ) && defined( RE_IndirectDiffuse )
   if (wReal) {
     float wUnder = wxUnder(vWxPos), wNL = dot(normal, wSunD); vec3 wLit = wSunC * wSun;
     vec3 wo = mix(wxGnd.rgb, wxSkyL.rgb, 0.5 + 0.5 * wxN.y) * wAO + wLamp * wxLamp.rgb * wxGnd.w * (0.4 + 0.6 * clamp(wxN.y, 0.0, 1.0)) * wUnder;

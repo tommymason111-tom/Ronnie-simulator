@@ -157,13 +157,16 @@ if (wxA.x > 0.5) {
         rip = (1.0 - t) * (1.0 - smoothstep(0.0, 0.06, abs(length(f - o * 0.4) - t * 0.42))) * step(h, wxLamp.w * 0.9 + 0.1); }
       // what's reflected: this sky, or whatever stands in the way of it (the map of heights, walked along four steps: houses, walls, trees, dark with their windows lit at night), the sun or the moon, and the lamps
       vec2 wob = (vec2(wxNoise(vWxPos.xz * 5.0 + wxA.z * 0.6), wxNoise(vWxPos.zx * 5.0 - wxA.z * 0.5)) - 0.5) * (0.05 + rip * 0.25); vec3 Rf = normalize(vec3(-V.x + wob.x, V.y, -V.z + wob.y));
-      vec3 refl = wxSky.rgb * (0.75 + rip * 0.55); float hid = 0.0, rl = length(Rf.xz) + 1e-3;
+      vec3 refl = wxSky.rgb * (0.75 + rip * 0.55);
+#ifdef WX_SUN
+      float hid = 0.0, rl = length(Rf.xz) + 1e-3;
       if (wxL.x > 0.5) { for (int i = 0; i < 4; i++) { float d = i == 0 ? 1.2 : i == 1 ? 3.0 : i == 2 ? 6.5 : 12.0; vec4 hm = texture2D(wxMask, (vWxPos.xz + Rf.xz / rl * d - wxBox.xy) * wxBox.zw); float hh = hm.b * 14.0 - 1.0 + hm.r * 5.0; hid = max(hid, smoothstep(0.0, 0.5, hh - vWxPos.y - Rf.y / rl * d)); }
         float warm = step(0.62, wxHash(floor(vWxPos.xz * 0.0 + (vWxPos.xz + Rf.xz * 9.0) * 0.45))) * wxLamp.r; refl = mix(refl, (wxGnd.rgb * 0.16 + vec3(0.5, 0.3, 0.12) * warm * 0.5), hid * 0.85);
 #ifdef WX_LIT
         refl += wSunC * wSun * pow(max(dot(Rf, normalize((vec4(wSunD, 0.0) * viewMatrix).xyz)), 0.0), 260.0) * 1.5;
 #endif
       }
+#endif
       refl += wLamp * wxLamp.rgb * 0.7;
       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.45 + refl * fr, pud * (0.55 + 0.45 * wWet));
       gl_FragColor.rgb += refl * fr * (1.0 - pud) * wWet * 0.3;      // (and the rest of it wet: a sheen, looking along it)
@@ -184,7 +187,7 @@ if (wxA.x > 0.5) {
   const C = THREE.ShaderChunk;
   C.fog_pars_vertex = LIT_VS.pars + C.fog_pars_vertex;
   C.fog_vertex = LIT_VS.main + C.fog_vertex;
-  C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => PARS + 'float wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);' + AT);
+  /* (the sun's light only where there's a fog, which every place has: the lobby, the hero and the camo page draw with a renderer of their own, where the sun's maps were never made, and nothing at all was drawn) */ C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => '#ifdef USE_FOG\n#define WX_SUN\n' + PARS + '#endif\nfloat wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);' + AT);
   C.fog_fragment = LIT_FS.main.replace('WX_AT', () => AT) + C.fog_fragment.replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, fogColor, fogFactor * wxFogK )');
   const L = THREE.ShaderLib;
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;
