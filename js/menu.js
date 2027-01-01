@@ -1174,9 +1174,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // ROCKET LEAGUE's three arenas: in a room with one set, the picture's that one's. Its name's in the heading only when it's both where you're going and what's in the picture (on your own you pick again in the garage)
     const ARENA = { salad: ['THE SALAD BOWL', ['dusk', 'night']], oyster: ['THE OYSTERFLEET', ['oyster']], waterside: ['WATERSIDE', ['waterside']] }, inRoom = () => !!(mp.net && mp.net.connected);
     const arena = () => { if (inRoom()) return Object.keys(ARENA)[mp.RO ? mp.RO.optNum('sbar') : 3] || ''; try { const a = JSON.parse(localStorage.getItem('rs_salad') || '{}').o.arena; return ARENA[a] ? a : 'salad'; } catch (e) { return 'salad'; } };
-    if (window.LoadInk) window.LoadInk.only = (place) => (place === 'bowl' && inRoom() && ARENA[arena()] ? ARENA[arena()][1] : null);
+    // (RACE A MATE's is Lidl with the squad's cars outside; nobody else's Lidl is)
+    let going = null; if (window.LoadInk) window.LoadInk.only = (place) => (place === 'shop' ? ((going || mode) === 'trolley' ? ['race'] : window.LoadInk.looks('shop').filter(x => x !== 'race')) : place === 'bowl' && inRoom() && ARENA[arena()] ? ARENA[arena()][1] : null);
     const nameOf = (p, drawn) => { if (p.id !== 'bowl' || !drawn) return p.name; const A = ARENA[arena()]; return A && A[1].includes(window.LoadInk.coming(p.id)) ? A[0] : ''; };
-    const showLoading = (ls, place, mode) => {
+    const showLoading = (ls, place, mode) => { going = mode;
       const p = ALLPLACES.find(p => p.id === place) || ALLPLACES[0], m = modeInfo(mode), card = CARDS[mode] || CARDS[cardOf(mode)] || CARDS.everyone;
       ls.style.setProperty('--ac', card.ac); ls.style.setProperty('--ac2', card.ac2); if (p.bg) ls.style.setProperty('--lsbg', p.bg);
       const drawn = window.LoadInk && window.LoadInk.places.includes(p.id) && !(window.ronnieHero && window.ronnieHero.inVR);      // (the drawn places have their own icon beside the name, index.html)

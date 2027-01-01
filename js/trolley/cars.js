@@ -26,7 +26,7 @@ const LAND = {
   ground(x, y, z, n) { const g = groundY(x, z), e = 0.35; let a = groundY(x + e, z) - groundY(x - e, z), b = groundY(x, z + e) - groundY(x, z - e); if (abs(a) > 0.5) a = 0; if (abs(b) > 0.5) b = 0; const l = Math.hypot(a, 2 * e, b); n[0] = -a / l; n[1] = 2 * e / l; n[2] = -b / l; return y - g; },
 };
 
-const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), CC = new THREE.Color();
+const E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), CC = new THREE.Color(), FR = new THREE.Frustum(), PV = new THREE.Matrix4(), SP = new THREE.Sphere(new THREE.Vector3(), 1.5);
 export class Cars {
   constructor(n) { this.n = n; this.obj = new THREE.Group(); this.obj.name = 'race cars'; this.R = new Array(n).fill(null); this.key = ''; this.obj.add(trail.obj); }
   // who's in it (null: nobody), their colour, and which of their cars it is
@@ -38,5 +38,7 @@ export class Cars {
   hide(i) { const r = this.R[i]; if (r) r.car.obj.visible = false; }
   // h: { roll: out of the bend, pitch, tilt: the ground's under it; vx, vy, vz, steer, air, burn }
   put(i, x, y, z, a, h, dt) { const r = this.R[i]; if (!r) return; const s = r.S; E.set(h.pitch || 0, a, h.tilt || 0); Q.setFromEuler(E); s.q[0] = Q.x; s.q[1] = Q.y; s.q[2] = Q.z; s.q[3] = Q.w; s.x = x; s.y = y + RIDE; s.z = z; s.vx = h.vx; s.vy = h.vy; s.vz = h.vz; s.steer = h.steer; s.on = !h.air; s.burn = h.burn; s.roll = h.roll; r.car.set(s, dt); }
+  // whoever's out of the picture isn't drawn: about 10,000 triangles each (a metre and a half round them: the car, its flames and its glow)
+  cull(cam) { cam.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const r of this.R) if (r && r.car.obj.visible) { SP.center.set(r.S.x, r.S.y + 0.3, r.S.z); r.car.obj.visible = FR.intersectsSphere(SP); } }
   dispose() { for (const r of this.R) if (r) { r.car.obj.removeFromParent(); r.car.dispose(); } this.R.fill(null); trail.dispose(); this.obj.removeFromParent(); }
 }

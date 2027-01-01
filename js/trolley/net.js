@@ -1,8 +1,8 @@
 // RACE A MATE ONLINE (docs/modes/trolley.md), the way ROCKET LEAGUE does it (js/salad/net.js): one game is the room's word (the host's). It runs the race with everybody's thumbs and sends the
-// whole of it (about 800 bytes for twenty) ten times a second. Everybody else runs the very same race in between with their own thumbs in it at once, so your own trolley never waits for the line; when the
-// host's word comes it's loaded, the bit since then is raced again, and whatever moved is eased over (ox, oz, oa on the trolleys: how far from the truth they're drawn). If the host goes, whoever the
+// whole of it (about 800 bytes for twenty) ten times a second. Everybody else runs the very same race in between with their own thumbs in it at once, so your own car never waits for the line; when the
+// host's word comes it's loaded, the bit since then is raced again, and whatever moved is eased over (ox, oz, oa on the cars: how far from the truth they're drawn). If the host goes, whoever the
 // room picks carries on from their own copy. Where everybody came is the host's word too, so it's the same on every phone
-// Messages: trHi (what's going on?), trS (who's in which trolley), trN (the race), trI (my thumbs), trR (I'm ready: index.js). Everything in them is looked over before it's used
+// Messages: trHi (what's going on? and l: the car I've picked), trS (who's in which car; w: before that, which have you all picked?), trN (the race), trI (my thumbs), trR (I'm ready: index.js). Everything in them is looked over before it's used
 import { DT, SEATS, LAPS, wrap } from './sim.js';
 import { SOFT, LAP } from './track.js';
 import { LEVELS } from './bots.js';
@@ -22,10 +22,13 @@ export function tidyInfo(i) { if (!i || typeof i !== 'object' || !Array.isArray(
 
 export const makeNet = (o) => new TrolleyNet(o);
 class TrolleyNet {
-  // seats: a player's id for each trolley, or null for the computer's
-  constructor({ net, seats, info = {}, onInfo = null, onHost = null }) {
-    this.net = net; this.r = null; this.seats = (seats || []).slice(0, SEATS); this.info = info; this.onInfo = onInfo; this.onHost = onHost; this.inputs = new Map(); this.q = Array.from({ length: SEATS }, () => []); this.ack = new Array(SEATS).fill(0); this.held = new Array(SEATS).fill(null); this.seq = 0; this.n = 0; this.sent = null; this.hist = []; this.out = []; this.toShow = []; this.heard = 0; this.gap = 0; this.far = 0; this.had = {}; this.ph = '';
-    for (const k of ['trHi', 'trS', 'trN', 'trI', 'leave', 'host']) { const was = this.had[k] = net.on[k], f = this['on_' + k].bind(this); net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.warn('trolley', k, e); } if (was && (k === 'leave' || k === 'host')) was(m, p); }; } if (!this.host) net.send({ t: 'trHi', to: net.hostId }); }
+  // seats: a player's id for each car, or null for the computer's
+  constructor({ net, seats, info = {}, onInfo = null, onHost = null, onLook = null, look = null }) {
+    this.onLook = onLook; this.look = look; this.net = net; this.r = null; this.seats = (seats || []).slice(0, SEATS); this.info = info; this.onInfo = onInfo; this.onHost = onHost; this.inputs = new Map(); this.q = Array.from({ length: SEATS }, () => []); this.ack = new Array(SEATS).fill(0); this.held = new Array(SEATS).fill(null); this.seq = 0; this.n = 0; this.sent = null; this.hist = []; this.out = []; this.toShow = []; this.heard = 0; this.gap = 0; this.far = 0; this.had = {}; this.ph = '';
+    for (const k of ['trHi', 'trS', 'trN', 'trI', 'leave', 'host']) { const was = this.had[k] = net.on[k], f = this['on_' + k].bind(this); net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.warn('trolley', k, e); } if (was && (k === 'leave' || k === 'host')) was(m, p); }; } if (!this.host) this.hi(); }
+  // (a host with an older game, or a player with one: no l, and it's their first car)
+  hi() { this.net.send({ t: 'trHi', to: this.net.hostId, l: this.look || undefined }); }
+  ask() { this.net.send({ t: 'trS', w: 1 }); }
   get host() { return !!this.net.host; }
   get me() { return this.seats.indexOf(this.net.id); }
   race(r, info) { this.r = r; this.info = info; this.heard = 0; this.gap = 0; this.hist.length = 0; this.toShow.length = 0; this.out.length = 0; this.ph = ''; this.held.fill(null); r.ghost = !this.host; this.levels(); }
@@ -46,8 +49,8 @@ class TrolleyNet {
   word(to) { const r = this.r; if (!r || !this.host) return; const all = to || r.phase === 'done' || this.out.some(e => e.k === 'lap' || e.k === 'finish'); this.net.send({ t: 'trN', to, id: this.info.id, s: b64(r.snap()), a: this.ack.slice(0, r.cars.length), e: to ? [] : this.out.map(slim), b: all ? r.cars.map(c => (c ? c100(c.best) : 0)) : undefined }); if (!to) this.out.length = 0; }
   from(q) { return !this.host && (!this.net.hostId || q.f === this.net.hostId); }
 
-  on_trHi(q, p) { if (this.host && p) this.tellAll(p.id); }
-  on_trS(q) { if (!this.from(q)) return; const i = tidyInfo(q.info); if (!i || !Array.isArray(q.sh) || q.sh.length > SEATS) return; this.seats = i.L.map((_, k) => (typeof q.sh[k] === 'string' ? q.sh[k].slice(0, 64) : null)); if (this.onInfo) this.onInfo(i); this.levels(); }
+  on_trHi(q, p) { if (!this.host || !p) return; const l = tidyLook(q.l); if (l && this.onLook) this.onLook(p.id, l); if (this.info && this.info.L) this.tellAll(p.id); }
+  on_trS(q) { if (!this.from(q)) return; if (q.w) { this.hi(); return; } const i = tidyInfo(q.info); if (!i || !Array.isArray(q.sh) || q.sh.length > SEATS) return; this.seats = i.L.map((_, k) => (typeof q.sh[k] === 'string' ? q.sh[k].slice(0, 64) : null)); if (this.onInfo) this.onInfo(i); this.levels(); }
   on_trI(q, p) { if (!this.host || !p) return; const s = this.seats.indexOf(p.id), u = unpack(q.i); if (s < 0 || !u) return; const Q = this.q[s]; if (Q.length < 40) Q.push({ n: num(q.n, 0, 1e9), i: q.i.slice(0, 3), u }); }
   on_trN(q) {
     if (!this.from(q) || !this.r || (q.id | 0) !== this.info.id) return; const u = un64(q.s); if (!u) return; const r = this.r, me = this.me, first = !this.heard, was = r.cars.map(c => c && { x: c.x + (c.ox || 0), z: c.z + (c.oz || 0), a: c.a + (c.oa || 0) }); if (!r.load(u)) return; r.ghost = true; this.heard++; this.gap = 0;
@@ -57,7 +60,7 @@ class TrolleyNet {
     let far = 0; r.cars.forEach((c, i) => { const w = was[i]; if (!c || !w) return; const x = w.x - c.x, z = w.z - c.z, d = hypot(x, z), ok = !first && d < 3.5; c.ox = ok ? x : 0; c.oz = ok ? z : 0; c.oa = ok ? wrap(w.a - c.a) : 0; if (abs(c.oa) > 1.2) c.oa = 0; if (ok && d > far) far = d; }); this.far = far;
     if (Array.isArray(q.e)) for (const e of q.e.slice(0, 60)) { const o = tidy(e, r); if (!o || ((o.slot === me || o.on === me) && MINE.has(o.k))) continue; if (o.k === 'lap' && r.cars[o.slot]) { const c = r.cars[o.slot]; if (!c.best || o.v < c.best) c.best = o.v; } if (this.toShow.length < 90) this.toShow.push(o); } }
   on_leave(q) { const s = this.seats.indexOf(q && q.id); if (s < 0) return; this.held[s] = null; this.q[s].length = 0; if (this.host) { this.seats[s] = null; this.levels(); this.tellAll(); } }
-  on_host() { const now = this.host; this.gap = 0; this.hist.length = 0; if (this.r) this.r.ghost = !now; if (now) { this.q.forEach(Q => { Q.length = 0; }); this.ack.fill(0); for (let s = 0; s < this.seats.length; s++) if (this.seats[s] && this.seats[s] !== this.net.id && !this.net.players.has(this.seats[s])) { this.seats[s] = null; this.held[s] = null; } this.levels(); if (this.r) this.tellAll(); } else { this.seq = 0; this.sent = null; this.net.send({ t: 'trHi', to: this.net.hostId }); } if (this.onHost) this.onHost(now); }
+  on_host() { const now = this.host; this.gap = 0; this.hist.length = 0; if (this.r) this.r.ghost = !now; if (now) { this.q.forEach(Q => { Q.length = 0; }); this.ack.fill(0); for (let s = 0; s < this.seats.length; s++) if (this.seats[s] && this.seats[s] !== this.net.id && !this.net.players.has(this.seats[s])) { this.seats[s] = null; this.held[s] = null; } this.levels(); if (this.r) this.tellAll(); } else { this.seq = 0; this.sent = null; this.hi(); } if (this.onHost) this.onHost(now); }
   dispose() { for (const k in this.had) { if (this.had[k]) this.net.on[k] = this.had[k]; else delete this.net.on[k]; } this.had = {}; }
 }
 const STILL = { x: 0, y: 0, slide: 0, use: 0, boost: 0 }; void LAPS; void LAP;

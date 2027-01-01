@@ -40,7 +40,7 @@ export const RAILS = [
   { k: 'board', pts: [[-16.5, 23.5], [-13.6, 23.5]] }, { k: 'board', pts: [[-9.25, 19.1], [-9.05, 15.1]] },
   { k: 'board', pts: [[-16.2, 30.2], [-9.6, 30.2], [-5.6, 29.2], [-3, 26.8], [-2.6, 23.7]] }, { k: 'board', pts: [[-3.6, 19.1], [-3.8, 15.1]] },
   // THE BAKERY: straight on at the bottom of the veg, over a floor that's just been mopped, through what's left between the bread and the magazines
-  { k: 'crate', pts: [[3.55, 7.25], [4.15, 7.25]] }, { k: 'crate', pts: [[3.55, 7.85], [4.15, 7.85]] },
+  { k: 'crate', pts: [[3.55, 7.6], [4.15, 7.6]] }, { k: 'crate', pts: [[3.55, 8.15], [4.15, 8.15]] },
 ];
 const THICK = { crate: 0.27, board: 0.14, tape: 0.08 };
 const RAIL_ = RAILS.flatMap(r => r.pts.slice(1).map((p, i) => [...r.pts[i], ...p, THICK[r.k]]));
