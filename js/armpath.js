@@ -9,6 +9,8 @@
 //      and up, never through anything. What's held stays upright till it's there, and is tipped about their lip
 //   2. ANYTHING ELSE that puts an arm somewhere else faster than an arm goes (an emote cut short, a gun drawn, a throw): from where it was
 //      drawn it catches up, slow at both ends, no joint faster than FAST. One that isn't late is left exactly as it was
+//   3. NEVER IN THEIR OWN BODY: whatever the first two, a movement, a gun or another player's phone ask for, an arm and what's held are
+//      brought out of their own chest, stomach, hips and head by as little as it takes. This is the last word
 // Numbers in lists, nothing made each picture, as in js/joints.js. tests/armpath.test.mjs.
 import { ARMS, KIT } from './joints.js';
 import { biteOf, heldEnds } from './grips.js';
@@ -17,7 +19,6 @@ const { N, M9, Q, V, mul, invMul, fromCols, swing, shoulder, hand, rollFore, cle
 // ---------------------------------------------------------------- three numbers and four numbers in lists
 const T3 = F64(3), T4 = F64(4), U4 = F64(4), W4 = F64(4), C4 = F64(4), U3 = F64(3);
 function rot(q, i, v, o) { const x = q[i], y = q[i + 1], z = q[i + 2], w = q[i + 3], a = v[0], b = v[1], c = v[2], tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a); o[0] = a + w * tx + y * tz - z * ty; o[1] = b + w * ty + z * tx - x * tz; o[2] = c + w * tz + x * ty - y * tx; }
-function unrot(q, i, v, o) { T4[0] = -q[i]; T4[1] = -q[i + 1]; T4[2] = -q[i + 2]; T4[3] = q[i + 3]; rot(T4, 0, v, o); }
 function norm(o) { const l = 1 / (sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) || 1); o[0] *= l; o[1] *= l; o[2] *= l; }
 // the shortest turn from way a to way b, k of it
 function arc(a, b, k, o) { const x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0], s = sqrt(x * x + y * y + z * z); if (s < 1e-7) { o[0] = o[1] = o[2] = 0; o[3] = 1; return; } const t = atan2(s, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) * k / 2, g = sin(t) / s; o[0] = x * g; o[1] = y * g; o[2] = z * g; o[3] = cos(t); }
@@ -144,8 +145,10 @@ function follow(rag, A, P, dt) { const { T, T0, D, x, v, sp, R, dR, rv } = P, fr
 
 // ================================================================ 3. NEVER IN THEIR OWN BODY (the owner: "should not happen when drinking or at all")
 // Whatever a movement asks for, the last word on where an arm's drawn: an elbow, a forearm, a wrist, a palm, the knuckles and what's held that are inside
-// their own chest, stomach, hips or head are brought out of it, by as little as it takes: the whole arm turned at the shoulder, so the elbow and the
-// wrist are as they were. Two hands on a gun: the gun's held that much further out from the next picture on (rag.gunOut, in the chest's frame: js/tphold.js)
+// their own chest, stomach, hips or head are brought out of it, by as little as it takes: the deepest first, till none is (keepOut). An elbow goes round the
+// line from the shoulder to the wrist, which leaves the hand where it is; where that doesn't take it out, the whole arm turns at the shoulder; anything nearer the
+// hand takes the wrist with it. Two hands on a gun: the gun's held that much further out from the next picture on (gunBy). An arm their own body's in the way of comes
+// back round its own side (stuck, round)
 // How each of them's shaped is measured off their own skin, clothes and all, the first time they're seen, a slice at a time (half a millisecond a picture at most, between everybody): how far out the trunk goes at every height (ROWS
 // 3 cm apart), 24 ways round, and the head 24 by 12 ways
 const STEP = 0.03, CAP = 0.04, SKIN = 0.008, SLICE = 6000, BODIES = new WeakMap(), TAU24 = 12 / PI, G3 = F64(3), PC = F64(3), SH = F64(3), HR = F64(12), HD = F64(12), PT = F64(27), TWO = F64(4); let sliceAt = 0, spent = 0;
@@ -179,7 +182,7 @@ function points(rag, A, P) { const q = A.q, H = heldEnds(rag, A.n); ends(A, q, O
 function keepOut(rag, A, P, dt) { const B = bodyOf(rag); if (!B) return false; const ci = rag.list.indexOf(rag.parts.chest), ch = rag.bones[ci], cc = rag.rig.centre[ci], bu = rag.bones[A.iu], k = rag.rig.centre[A.iu], b = bu.quaternion, m = A.right ? -1 : 1, gun = A.gw > 0.3 && dt > 0, H = P.hk; let moved = false, hips = false, head = false;
   N.g0 = b.x; N.g1 = b.y; N.g2 = b.z; N.g3 = b.w; N.g4 = A.up.a.x - k.x; N.g5 = A.up.a.y - k.y; N.g6 = A.up.a.z - k.z; turnBy(D3); N.g0 = -ch.quaternion.x; N.g1 = -ch.quaternion.y; N.g2 = -ch.quaternion.z; N.g3 = ch.quaternion.w; N.g4 = bu.position.x + D3[0] - ch.position.x; N.g5 = bu.position.y + D3[1] - ch.position.y; N.g6 = bu.position.z + D3[2] - ch.position.z; turnBy(SH); SH[0] += cc.x; SH[1] += cc.y; SH[2] += cc.z;
   asCame(A);
-  for (let go = 0; go < 16; go++) { const n = points(rag, A, P); if (go === 0) for (let i = 0; i < 3; i++) P0[i] = PT[12 + i]; let most = 0, at = 0, n0 = 0, n1 = 0, n2 = 0;
+  for (let go = 0; go < 32; go++) { const n = points(rag, A, P); if (go === 0) for (let i = 0; i < 3; i++) P0[i] = PT[12 + i]; let most = 0, at = 0, n0 = 0, n1 = 0, n2 = 0;
     for (let i = 0; i < n; i++) { const x = SH[0] + m * PT[i * 3], y = SH[1] + PT[i * 3 + 1], z = SH[2] + PT[i * 3 + 2]; let d;
       // (the chest's shape turns with the chest and the hips' with the hips: each gone within a few centimetres of where the other starts, so there's no jump between them)
       const u = (y - B.hip) * 3; if (u > -0.2) { d = inTrunk(B, x, y, z) + min(0, u); if (d + SKIN > most) { most = d + SKIN; at = i; n0 = G3[0]; n1 = G3[1]; n2 = G3[2]; } }
@@ -228,17 +231,18 @@ function round(rag, A, P, dt) { toJoints(A, A.q, P.T); rolledAs(P.T, rollIn(P.T0
   for (let i = 0; i < 12; i++) { P.D[i] = Je[i]; P.x[i] = Je[i] - P.T[i]; P.v[i] = 0; } P.late = true; P.seen = rag.frameNo || 0; P.round = abs(a) < 0.35 ? 0 : P.round - dt; }
 
 // ================================================================ every arm, every picture (js/joints.js armsWithin): true if it's been moved
-function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let moved = false; ends(A, A.q, E0, W0);
+const Q0 = F64(12);
+function armPath(rag, A, fr, dt) { const P = A.path || (A.path = fresh()); let moved = false; Q0.set(A.q); ends(A, A.q, E0, W0);
   const cl = A.right ? rag.clips : null; if (cl && cl.cur === 'eat') { cl.reach(S2); if (S2[0] > 1e-5) { toMouth(rag, A, P, S2[0], S2[1]); moved = true; } else P.going = false; } else { P.going = false; if (A.right && dt > 0 && fr - (rag.restF ?? -9) < 2) keep(A, P); }
   // (where it's to be is brought out of their body first; then it's taken there; and if it's still on its way, that's brought out too, and is where it goes on from)
   if (dt > 0) P.hk = A.hold && !(A.gw > 0) ? min(1, P.hk + dt * 5) : max(0, P.hk - dt * 5);      // (something in the hand, not a gun)
   const out = ARMS.out !== false; if (out && keepOut(rag, A, P, dt)) { moved = true; P.out = 0.3; } else if (dt > 0) P.out = max(0, P.out - dt);
   if (dt > 0 && P.round > 0 && rag.mode !== 'ragdoll') { moved = true; round(rag, A, P, dt); } else if (follow(rag, A, P, dt)) { moved = true; const met = out && keepOut(rag, A, P, 0); if (met) { toJoints(A, A.q, Je); rolledAs(Je, rollIn(P.D)); for (let i = 0; i < 12; i++) { P.D[i] = Je[i]; P.x[i] = Je[i] - P.T[i]; } } if (dt > 0) stuck(A, P, met, dt); } else { P.stuck = 0; P.gap = 99; if (!(P.round > 0)) P.tried = false; }
   if (A.right && rag.gunOut && dt > 0) { const G = rag.gunOut, l = sqrt(G[0] * G[0] + G[1] * G[1] + G[2] * G[2]), k = clamp(A.gw > 0 ? l - 0.05 * dt : l * Math.exp(-8 * dt), 0, 0.15) / (l + 1e-6); G[0] *= k; G[1] *= k; G[2] *= k; }
-  if (moved) { ends(A, A.q, E1, W1); for (let i = 0; i < 3; i++) { A.dE[i] += E1[i] - E0[i]; A.dW[i] += W1[i] - W0[i]; } }
+  if (moved) { let all = 0; for (let i = 0; i < 12; i++) all += A.q[i]; if (!(abs(all) < 99)) { A.q.set(Q0); A.path = null; if (rag.gunOut) rag.gunOut.fill(0); return false; }      // (a number that isn't one, from a hand sent nowhere: as it was posed)
+    ends(A, A.q, E1, W1); for (let i = 0; i < 3; i++) { A.dE[i] += E1[i] - E0[i]; A.dW[i] += W1[i] - W0[i]; } }
   return moved; }
 ARMS.path = armPath; ARMS.bite = (rag, n) => { const A = rag.arms2 && rag.arms2[n === 'lArmR' ? 'R' : 'L'], P = A && A.path; if (!P || !P.going || !P.lip || !rag.clips) return null; rag.clips.reach(S2); return { at: S2[0], lip: P.lip, end: P.B.end, kind: P.B.kind, r: P.kind === 2 ? P.rim : 0 }; };      // (for the tests: how far there it is, the lips on the head as it was made, and what of what's held goes to them, from the wrist, or the edge of it r away)
 // (how the arm's been posed this picture, before its limits: true if that's a long way from the last one. The limits' own search goes round from where it was,
 // which for a pose it's never been near is a shoulder rolled right round on the way)
 ARMS.leapt = (A, dt) => { const P = A.path || (A.path = fresh()), q = A.q, o = P.o; let far = false, most = 0; for (let j = 0; j < 12; j += 4) { let d = 0; for (let i = j; i < j + 4; i++) { d += q[i] * o[i]; o[i] = q[i]; } d = abs(d); if (d < 0.976 && j < 8) far = true; if (d < 1) most = max(most, 2 * acos(d)); } P.wp = max(most / dt, P.wp * 0.8); return far; };
-export const LAB = { places, goal, based, taken, reach, seek, arc, Hq, Up, Fw, Lip, Ax, At, faces, MOUTH, nodded, Lip0 };
