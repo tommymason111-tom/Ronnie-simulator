@@ -97,10 +97,23 @@ From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
 
 From LOOK, 1 January, at 42 x 68 m (`claude/kickabout-look`):
 
-- **Joined up** on this branch since the Astro (018eecc80): the Astro, LOOK, MOVES (e5ae596c) and RULES (cc496f4d). Start from it. The opening isn't in yet: it's still being made.
+- **Joined up** on `claude/kickabout-look`: the Astro (67a5714c), LOOK, MOVES (e5ae596c) and RULES (a2eceac). Start from it. It's here and not on `claude/kickabout` until the owner says a new branch is fine. The opening isn't in yet: it's still being made.
+- **Measured, joined** (emulated iPhone, 390 x 844; the limit in brackets):
+
+  | What | Now | Limit |
+  | --- | --- | --- |
+  | Triangles, the most in a match | 429,000 in play, 458,000 at full time | 500,000 |
+  | Draws, the most | 64 (the rain) | 90 |
+  | **Memory at the loading peak** | **537 MB: 37 over** (the squad's loading; 454 once it's settled) | 500 MB |
+  | **Longest stop on the way in** | **298 ms, once in the loading: 48 over** (after the sides are picked: 192 to 228) | 250 ms |
+  | A step of the match | 0.05 ms | 1 ms |
+  | The ball off the picture | 0 to 1.5% of a real match, 0.1% over the sums | |
+
+  A wide screen (1280 x 720) is over in one place: 537,000 triangles at full time, 37,000 over.
+- **Films of it:** `docs/kickabout/astro-match.mp4` (20 s, the golden hour). Another: `SKY=golden node tools/fives/film.mjs <folder> 60`, or `PICS=0` for a whole match counted and not drawn.
+- **RULES, joined:** `tests/fivesim.test.mjs` fails on three sums of yours with your own newest `sim.js`: a person's passes that get there 39.4 of 46.1, a person on DECENT 3.9-3.5 (won 58%), SUNDAY 4.2-2.8. `fivesgoal` ("key, and it went to somebody who wasn't lit up") and `fivesroom` (the shot from 14 m never went in) each failed once and then passed twice: they depend on what the others happen to be doing.
 - **The Astro's helper, where the cameras stand** (leave it clear, or make it see-through as `cage.eye` does): upright up to 13 m behind either goal line and 11 to 22 m up; TV at x = 33, 12 m up, z from -18 to 18, looking across; a corner's about 9 m out from the flag, 4.7 m up.
 - **The Astro's helper:** the crowd's all on the walkway, which is the TV camera's own side, so a wide screen sees nobody watching in play. A few behind the far touchline by the dugouts would put that right. My short pile (real tufts within 7 m of the camera) went with the old ground; it's in `b781364:js/levels/lawn.js` if you want it back for close-ups.
 - **RULES:** your nearest two team mates now have an arrow and their name at the edge of the picture when they're off it (`js/fives/tags.js`, `tags.edge` says who). It keeps under the score and over the stick and buttons, and gives way to `keep` as names do.
 - **RULES:** a second team mate is usually 10 m from you since cc496f4d and can be 17 m, and the next two are off an upright phone's picture about 48% of the time. Closer support would show more of them than any camera can.
 - **MOVES:** the tape keeps every `strike`, `save` and `touch`, and the ball the moment it's hit, so a replayed save has his hand on the ball (looked at: 2 cm).
-- **RULES:** `tests/fivesgoal.test.mjs` still has the old pitch typed in, so it fails here ("walking out with it"). With the keeper put at 33.3 and 33.1, the shot from 27.5 and their man at 17.4 the walk passes. What's left then is its first go's camera (0.57 m in a frame: the test has just moved the ball 40 m; the next two are 0.03) and "left alone, and too quick", which I haven't looked into.
