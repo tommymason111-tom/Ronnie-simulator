@@ -5,7 +5,7 @@ import { P, CARS, V, far, lerp } from './plan.mjs'; import { onWall, pane, sides
 import { wayin, front, LEFT, RIGHT } from './wayin.mjs';
 const { sin, cos, PI, abs, min, max, hypot, floor, round, atan2 } = Math, R = (a, b) => a + (b - a) * rnd(), r2 = (v) => +v.toFixed(2);
 // where the camera goes (js/fives/flight.js on the opening's branch), near enough
-export const WAY = [[151, 139], [143, 127.5], [135.5, 117.5], [128, 108.5], [119.5, 97], [109.5, 88], [98.9, 82.5], [93.2, 78.8], [88.2, 74.4], [84, 70.1], [79.9, 68.5], [73.9, 67.4], [67.4, 64.9], [59.5, 59.6], [51.5, 51.5], [44.5, 42.5]];
+export const WAY = [[185.6, 79], [183.6, 88.5], [179, 104], [170.6, 115.2], [161.6, 118.6], [153, 117.4], [144.4, 115], [136, 111.7], [129, 106.6], [123.4, 100.8], [115.8, 93], [104, 85], [95, 78.8], [88.8, 74], [81.5, 70], [73.2, 67.8], [64.5, 60.5], [57.5, 49.5], [51.5, 39], [46.4, 29.5]];
 const offLine = (L, p) => { let d = 1e9; for (let i = 0; i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], x = b[0] - a[0], z = b[1] - a[1], t = max(0, min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * z) / (x * x + z * z || 1))); d = min(d, hypot(p[0] - a[0] - x * t, p[1] - a[1] - z * t)); } return d; };
 const within = (q, x, z) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > z) !== (q[j][1] > z) && x < (q[j][0] - q[i][0]) * (z - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
 

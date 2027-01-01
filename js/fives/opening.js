@@ -1,4 +1,4 @@
-// KICK ABOUT: THE OPENING (docs/kickabout-opening.md). The TV programme before the match: over the car park at Waterside Farm, in over the fence, round
+// KICK ABOUT: THE OPENING (docs/kickabout-opening.md). The TV programme before the match: in off the main road and through Waterside Farm, over the fence, round
 // the players warming up, and down into the match's own camera for the whistle. js/fives/index.js runs it between the line-up and the kick-off:
 //   const O = open(fives)        null: no opening (switched off, or the match is already going). Else: O.update(dt) every frame, true once it's time to kick off
 //   O.skip()                     a tap, a key, a button: straight to the teams in their places
@@ -9,24 +9,26 @@
 // when the host's match starts coming. So nothing's asked of the server, and a phone that's gone to sleep only holds it up for a bit.
 import * as THREE from 'three';
 import { Warmup } from './warmup.js';
-import { makeFolk } from '../levels/outfolk.js';
-import { FLY, flyAt } from './flight.js';
+import { nameOf } from './hud.js';
+import { NUM } from './kit.js';
 import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
-import { NAME } from './hud.js';
-import { NUM } from './kit.js';
-import { SIDE } from './data.js';
+import { makeFolk } from '../levels/outfolk.js';
+import { makeBits } from '../levels/outbits.js';
+import { fetchOutside, makeOutside } from '../levels/outside.js';
+import { FLY, flyAt } from './flight.js';
 
 const { min, max, abs, sin, cos, PI, exp } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-const LATE = 15, INTO = 1.25, KEY = 'rs_fvseen';      // (INTO: how long it takes to come down into the match's camera, seconds)
+const SIDE = 6, LATE = 15, INTO = 1.5, KEY = 'rs_fvseen';      // (INTO: how long it takes to come down into the match's camera, seconds)
 const UP = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 let seen = 0, out = null, asked = 0;
 const off = () => ss('rs_fvopen') === '0';
 // everybody outside, got ready while the line-up's up: made, put on the chip, drawn once where it can't be seen. Not there in time: they get the short one, from over the fence
 export function ahead(F) { if (off() || !F) return; drop(); const me = ++asked, on = () => me === asked; (async () => {
-  await breath(); if (!on()) return; const o = makeFolk(5), g = F.g; for (const m of o.list) { m.visible = false; g.scene.add(m); } try { o.ground(g.scene); for (const m of o.list) { await breath(); if (!on()) break; g.renderer.compile(m, F.cam, g.scene); await drawInTurns(g.renderer, g.scene, F.cam, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } } catch (e) { o.dispose(); throw e; } if (on()) out = o; else o.dispose(); })().catch(e => console.warn('outside', e)); }
-function drop() { asked++; const o = out; out = null; if (o) o.dispose(); }
+  await breath(); if (!on()) return; fetchOutside(); const o = makeFolk(5, FLY.cues), g = F.g; await breath(); if (!on()) { o.dispose(); return; } o.list.push(...makeBits()); for (const m of o.list) { m.visible = false; g.scene.add(m); } try { o.ground(g.scene); for (const m of o.list) { await breath(); if (!on()) break; g.renderer.compile(m, F.cam, g.scene); await drawInTurns(g.renderer, g.scene, F.cam, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); } if (on()) o.near = await makeOutside(g.renderer, g.scene, F.cam); } catch (e) { o.dispose(); throw e; } if (on() && !o.near) console.warn('fives opening: no way in'); if (on() && o.near) o.swap(o.near.motors); if (on() && o.near) out = o; else letGo(o); })().catch(e => console.warn('outside', e)); }
+function drop() { asked++; const o = out; out = null; if (o) letGo(o); }
+const letGo = (o) => { o.dispose(); if (o.near) o.near.dispose(); o.near = null; };
 const ss = (k, v) => { try { if (v !== undefined) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } };
 // has this phone had the whole of it, this time out? (the next match gets the short one)
 export const short = () => !!seen || ss(KEY) === '1';
@@ -39,7 +41,7 @@ export function open(F) {
 class Opening {
   constructor(F) {
     this.F = F; this.view = F.view; this.cam = F.cam; this.t = 0; this.w = 0; this.over = false; this.gone = false; this.tellT = 0; this.waitT = 0; this.brief = F.info_ && F.info_.brief !== undefined ? !!F.info_.brief : short(); if (!out) this.brief = true; this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); this.fov = 50; this.p0 = new THREE.Vector3(); this.l0 = new THREE.Vector3(); this.f0 = 50; this.cut = true;
-    this.W = new Warmup(F, FLY.T); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
+    this.W = new Warmup(F, FLY.T); this.crew = F.room ? F.folk() : []; this.i = -1; this.W.thud = (...a) => this.thud(...a); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
     this.dom(); this.offs = []; const on = (e, f) => { window.addEventListener(e, f, { capture: true, passive: true }); this.offs.push(() => window.removeEventListener(e, f, { capture: true })); };
     // (the tap that starts the match, or closes the line-up, isn't one to skip it)
     const t0 = performance.now(), mine = (e) => performance.now() - t0 > 350 && !document.body.classList.contains('paused') && !(e.target && e.target.closest && e.target.closest('button, a, input, #pause, #hud-corner, .icon-btn') && !e.target.closest('#fvo'));
@@ -47,43 +49,50 @@ class Opening {
   }
   dom() { const d = this.el = document.createElement('div'); d.id = 'fvo'; d.innerHTML = '<div class="fvo-n"></div><div class="fvo-s">SKIP</div>'; const s = document.createElement('style'); s.textContent = CSS; d.appendChild(s); document.body.appendChild(d); document.body.classList.add('fv-open'); this.name = d.firstChild; this.say = d.children[1]; }
 
-  // everybody outside comes on, and what can't be made out from out there goes off (in layers: the view turns things on and off itself)
+  // everything outside comes on, and what can't be made out from out there goes off (in layers: the view turns things on and off itself).
   outside() {
-    this.hid = []; if (!out) return; const F = this.F; out.show(true); out.kits(F.cols[0], F.cols[1]); const hide = (m) => { if (m.isMesh || m.isSprite) { this.hid.push([m, m.layers.mask]); m.layers.mask = 0; } }; F.g.scene.traverse(m => { if (m.name === 'cage blades') hide(m); });
+    this.hid = []; if (!out) return; const F = this.F; out.show(true); out.near.show(true); out.kits(F.cols[0], F.cols[1]); F.g.scene.traverse(m => { const far = m.isSkinnedMesh || m.name === 'fives bib' || m.name === 'fives ball more'; if ((m.name === 'cage blades' && (m.isMesh || m.isSprite)) || (far && !this.brief)) { this.hid.push([m, m.layers.mask, far]); m.layers.mask = 0; } });
   }
-  bring() { for (const [m, l] of this.hid) m.layers.mask = l; this.hid = []; }
+  // (far: only what's a hundred metres off, the twelve and their balls, back while the camera's turned away from the pitch)
+  bring(far) { let k = 0; for (const q of this.hid) { if (far && !q[2]) this.hid[k++] = q; else q[0].layers.mask = q[1]; } this.hid.length = k; }
   inside() { this.bring(); drop(); }
-
-  plate(s) { const id = this.W.m.men[s].id, c = this.F.cols[s < SIDE ? 0 : 1]; this.name.innerHTML = '<b></b><span></span>'; this.name.firstChild.textContent = NUM[s % SIDE]; this.name.firstChild.style.background = c; { const n = parseInt(c.slice(1), 16), y = 0.3 * (n >> 16) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255); this.name.firstChild.style.color = y > 120 ? '#0a0e18' : '#fff'; } this.name.lastChild.textContent = NAME[id] || String(id).toUpperCase(); this.name.className = 'fvo-n on who'; }
 
   get tall() { return innerWidth / innerHeight < 0.8; }
   // (from the top again: the filming's, tools/fives/opening.mjs)
-  restart(at) { this.bring(); this.outside(); this.t = at || (this.brief ? FLY.IN : 0); this.shot = 'fly'; this.cut = true; this.name.className = 'fvo-n'; this.W.restart(this.t); }
+  restart() { this.bring(); if (out) this.outside(); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.cut = true; this.i = -1; this.name.className = 'fvo-n'; this.W.restart(this.t); }
+  // what it sounds like: a crowd a few streets off and a tannoy, louder as we come over the roof; then the ball, near to; a thud of the drum as the teams are in their places
+  hear(k) {
+    const S = this.F.snd, t = this.t; if (!S) return; if (k) { S.play(k[0], null, k[1]); return; } const L = this.shot === 'last' ? 0.5 : this.shot === 'cuts' ? 0.55 : 0.05 + 0.1 * sm(t / 10) + 0.15 * sm((t - FLY.IN) / 6) + 0.5 * sm((t - FLY.named.walk) / 3) - 0.2 * sm((t - FLY.NEAR) / 1.5); S.crowd(L);
+    if (!this.tan && this.shot === 'fly' && !this.brief && t > 0.5) { this.tan = true; S.play('tannoy', null, 0.22); } if (!this.roar && this.shot === 'fly' && t > FLY.named.walk) { this.roar = true; S.play('cheer', null, 0.28); }
+  }
+  // (a ball kicked in the warm-up: loud if it's the one being looked at)
+  thud(k, x, y, z, v) { const d = Math.hypot(x - this.p.x, y - this.p.y, z - this.p.z); if (this.shot === 'fly' && this.t < FLY.named.walk) return; const w = v * min(1, 5 / max(2, d)); if (w > 0.06 && this.F.snd) this.F.snd.play(k, null, w * 1.3); }
+  // their name and number, along the bottom
+  plate(s) { const F = this.F, n = (F.info_.names && F.info_.names[s]) || nameOf(this.W.m.men[s].id); this.name.textContent = ''; const b = document.createElement('b'), i = document.createElement('i'); i.textContent = NUM[s % SIDE]; b.textContent = n; this.name.append(i, b); this.name.className = 'fvo-n on'; this.name.style.setProperty('--c', F.cols[s < SIDE ? 0 : 1]); }
   // ---- where the camera is in each shot, `t` seconds into the whole thing
-  fly(t) { this.fov = flyAt(t, this.tall, this.p, this.l); }
+  // (the lot of them turned to face the sun: it ends on the two passing it, wherever that's put them)
+  fly(t) { this.fov = flyAt(t, this.tall, this.p, this.l); const k = this.W.turn ? 0.8 * sm((t - FLY.T + 4) / 3.4) : 0, q = this.W.pair; if (k > 0) { this.l.x += ((q[0] + q[2]) / 2 - this.l.x) * k; this.l.z += ((q[1] + q[3]) / 2 - this.l.z) * k; } }
   put() { const c = this.cam; c.position.copy(this.p); _m.lookAt(this.p, this.l, UP); c.quaternion.setFromRotationMatrix(_m); if (abs(c.fov - this.fov) > 1e-3) { c.fov = this.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
 
   skip() { if (this.over || this.gone) return; if (this.shot !== 'last') { this.last(true); } }
   // the teams in their places, and down into the match's own camera (quick: straight there)
-  last(quick) { this.inside(); this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
+  last(quick) { this.inside(); this.shot = 'last'; this.w = quick ? INTO : 0; this.cut = true; this.quick = quick; this.W.stop(); this.view.cam.first = true; this.hear(['drum', 0.5]); this.name.className = 'fvo-n'; this.say.style.display = 'none'; }
   update(dt) {
     if (this.gone) return true; const F = this.F, v = this.view, place = F.cage; dt = min(dt, 0.1); this.t += dt;
-    if (this.shot === 'fly' && this.t >= FLY.T && !this.brief) { this.inside(); this.shot = 'cuts'; this.i = -1; }
-    // (straight from one to the next, each with whose it is at the bottom)
+    if (this.shot === 'fly') { if (this.brief && this.t >= FLY.T - 1) { this.last(false); } else if (this.t >= FLY.T) { this.shot = 'cuts'; this.inside(); } else { this.fly(this.t); this.put(); this.W.step(dt, this.t); v.update(dt, this.W.m, -1); if (out) out.step(this.t, this.cam); if (this.t > FLY.NEAR) this.bring(); else if (this.t > FLY.THERE) this.bring(true); if (out && this.t > FLY.LEFT) out.near.show(false); } }
     if (this.shot === 'cuts') { const i = this.W.shotAt(this.t); if (i < 0) this.last(false); else { this.W.step(dt, this.t); if (i !== this.i) { this.i = i; this.cut = true; this.plate(this.W.shots[i].slot); } this.W.look(i, this.t, this.tall, this); this.put(); v.update(dt, this.W.m, -1); } }
-    if (this.shot === 'fly') { if (this.t >= FLY.T) { this.last(false); } else { this.fly(this.t); this.put(); this.W.step(dt, this.t); v.update(dt, this.W.m, -1); if (out) out.step(this.t, this.cam); if (this.t > FLY.NEAR) this.bring(); } }
     if (this.shot === 'last') {
       if (this.w === 0) { v.update(0.001, F.match, F.me); v.cam.first = true; } v.update(dt, F.match, F.me); const c = v.cam;
       // (low down behind the ball on its spot, the way they'll be going, then up and back)
-      if (!this.set0) { this.set0 = true; const A = v.up.z || -1, wide = !this.tall && !v.up.z; this.l0.set(0, 0.75, 0); if (wide) this.p0.set(9.5, 1.5, 3.2); else this.p0.set(0.9, 1.35, -A * 6.4); this.f0 = this.tall ? 46 : 34; } this.w += dt; const k = sm(this.w / INTO);
+      if (!this.set0) { this.set0 = true; const A = v.up.z || -1, wide = !this.tall && !v.up.z; this.l0.set(0, 0.75, 0); if (wide) this.p0.set(9.5, 1.5, 3.2); else this.p0.set(-1.5 * A, 1.25, -A * 6.4); this.f0 = this.tall ? 46 : 34; } this.w += dt; const k = sm(this.w / INTO);
       this.p.lerpVectors(this.p0, c.p, k); this.l.lerpVectors(this.l0, c.l, k); this.fov = this.f0 + (c.fov - this.f0) * k; this.put();
     }
-    if (place && place.see) place.see(this.cam, this.cut); this.cut = false;
+    if (place && place.see) place.see(this.cam, this.cut); this.cut = false; this.hear();
     if (this.shot === 'last' && this.w >= INTO) return this.everybody(dt); return false;
   }
   // it's been seen here: is it time?
   everybody(dt) {
-    const F = this.F, n = F.g.net; if (!F.room) return this.end(); this.waitT += dt; this.tellT -= dt; if (F.host) { const D = F.opened, id = F.info_.id; if (F.folk().every(p => p === n.id || (D && D.get(p) === id)) || this.waitT > LATE) return this.end(); }
+    const F = this.F, n = F.g.net; if (!F.room) return this.end(); this.waitT += dt; this.tellT -= dt; if (F.host) { const D = F.opened, id = F.info_.id; if (this.crew.every(p => p === n.id || !n.players.has(p) || (D && D.get(p) === id)) || this.waitT > LATE) return this.end(); }
     else { const h = F.N ? F.N.heard : 0; if (this.h0 === undefined) this.h0 = h; if (h > this.h0 + 1) return this.end(); if (this.tellT <= 0) { this.tellT = 1; n.send({ t: 'fvO', to: n.hostId, id: F.info_.id }); } if (this.waitT > LATE + 20) return this.end(); }
     if (this.waitT > 0.6) { this.name.textContent = 'WAITING FOR THE OTHERS'; this.name.className = 'fvo-n on wait'; } return false;
   }
@@ -96,8 +105,8 @@ const CSS = `
 #fvo .fvo-n { position: absolute; left: calc(14px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); opacity: 0; }
 .fv-open #fv-score, .fv-open #fv .fv-b { visibility: hidden !important; }
 #fvo .fvo-n.on { opacity: 1; }
-#fvo .fvo-n.who { display: flex; align-items: stretch; font-weight: 800; font-size: 20px; letter-spacing: 1px; border-radius: 6px; overflow: hidden; background: rgba(6, 10, 20, 0.78); }
-#fvo .fvo-n.who b { min-width: 20px; text-align: center; padding: 8px 10px; }
-#fvo .fvo-n.who span { padding: 8px 14px 8px 12px; }
+#fvo .fvo-n:not(.wait) { display: flex; align-items: stretch; border-radius: 6px; overflow: hidden; background: rgba(6, 10, 20, 0.72); font-size: 17px; line-height: 34px; }
+#fvo .fvo-n:not(.wait) i { font-style: normal; font-weight: 800; padding: 0 10px; box-shadow: inset 0 -4px 0 var(--c); background: rgba(255, 255, 255, 0.1); }
+#fvo .fvo-n b { padding: 0 14px 0 11px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #fvo .fvo-n.wait { font-weight: 800; font-size: 13px; letter-spacing: 1px; padding: 8px 13px; border-radius: 6px; background: rgba(6, 10, 20, 0.62); }
 `;

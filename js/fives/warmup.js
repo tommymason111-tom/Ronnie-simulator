@@ -9,9 +9,12 @@ import * as THREE from 'three';
 import { Match, PITCH } from './sim.js';
 import { SIDE, MEN } from './data.js';
 
-const { L, R, GW } = PITCH, { sin, cos, min, max, abs, atan2, hypot, PI, floor, sqrt, tan, atan } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)), mod = (a, n) => ((a % n) + n) % n, FY = 0.02, G = 9.8;
+const { L, W, R, GW } = PITCH, { sin, cos, min, max, abs, atan2, hypot, PI, floor, sqrt, tan, atan } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)), mod = (a, n) => ((a % n) + n) % n, FY = 0.02, G = 9.8;
 // how long each of these goes round for, and how far into it the picture's best taken from
 const PASS = 0.86, SHOT = 2.55, FLY = 0.5, HAM = 5.2, LAUGH = 7.5, RUN = 2.1, PIE = 3.3, BALLS = 5;
+// (laid out for the floodlights' light, from over -x, +z: LIT. With the sun out it's from somewhere else (js/levels/cage.js MOOD), and the lot of them are turned about the centre spot, so it's still on their faces)
+const LIT = atan2(-6, 8);
+const PAIR = [-2.3, -1.4, -5.8, 1.7];      // (where the two passing it stand: across, along, twice. The first's the one the picture's on)
 // where a shot goes (across, as the keeper sees it: + his left; how high), what with, what comes of it, whether he has to go down for it
 const SAVES = [[1.35, 0.95, 1, 'parry', 1], [-0.45, 1.15, 2, 'parry', 0], [-1.45, 0.45, 1, 'parry', 1], [-0.35, 1.75, 2, 'parry', 0], [1.5, 0.3, 1, 'parry', 1]];
 const UPS = [[0.52, 'R', 0.05], [0.5, 'L', -0.05], [0.56, 'R', 0.1], [0.5, 'R', 0.02], [0.66, 'L', -0.08], [0.5, 'R', 0.04]], UPT = UPS.reduce((a, u) => a + u[0], 0);      // (keeping it up: how long till the next touch, which foot, how far across)
@@ -21,11 +24,12 @@ export class Warmup {
   // t0: when the first cut comes
   constructor(F, t0 = 7.1) {
     const i = F.info_; this.F = F; this.m = new Match({ seed: i.seed, sides: i.sides, opts: { ...i.opts } }); const m = this.m; m.phase = 'warm'; m.set = null; m.ball.owner = -1; m.ghost = true; this.t = 0; this.pace = { x: 0, z: 0 };
+    { let b = 0, k = null; F.g.scene.traverse(o => { if (o.isDirectionalLight && o.intensity > b) { b = o.intensity; k = o.position; } }); const a = k ? wrap(atan2(k.x, k.z) - LIT) : 0; this.turn = abs(a) < 0.6 ? 0 : a; this.way = this.turn && k.x > 0 ? -1 : 1; }      // (way: the one on the half-way line and the one at the boards change sides, no more than that)
     // ---- who does what. The one with the pie's whoever likes one best of that lot
     const B = [7, 8, 9, 10, 11].sort((a, b) => m.men[b].eat - m.men[a].eat), rest = B.slice(1).sort((a, b) => a - b); this.role = {}; this.does = new Array(MEN).fill(''); const give = (s, r) => { this.role[r] = s; this.does[s] = r; };
     give(0, 'keep0'); give(5, 'shoot0'); give(1, 'passA'); give(2, 'passB'); give(3, 'ups'); give(4, 'ham'); give(6, 'keep1'); give(B[0], 'pie'); give(rest[3], 'shoot1'); give(rest[0], 'run'); give(rest[1], 'quad'); give(rest[2], 'mate');
     // ---- the shots: [what they're at, for how long]. Whoever's playing is always in one (by yourself: whoever you picked, not whoever has the ball first)
-    const S = [['keep1', 1.2], ['passA', 1.15], ['ups', 1.5], ['ham', 1.05], ['run', 1.15], ['quad', 1.4]], own = F.room ? F.me : ((n) => (n >= 0 ? n : F.me))(m.men.findIndex(q => q.id === F.char)), me = own >= 0 ? this.does[own] : '', k = { shoot1: 0, keep0: 0, shoot0: 0, passB: 1, pie: 3 }[me]; if (k !== undefined) S[k] = [me, S[k][1]];
+    const S = [['keep1', 1.2], ['passA', 1.15], ['ups', 1.5], ['ham', 1.05], ['run', 1.15], ['quad', 1.35]], own = F.room ? F.me : ((n) => (n >= 0 ? n : F.me))(m.men.findIndex(q => q.id === F.char)), me = own >= 0 ? this.does[own] : '', k = { shoot1: 0, keep0: 0, shoot0: 0, passB: 1, pie: 3 }[me]; if (k !== undefined) S[k] = [me, S[k][1]];
     this.shots = []; let t = t0; for (const [r, d] of S) { this.shots.push({ r, slot: this.role[r === 'quad' && me === 'mate' ? me : r], at: t, d }); t += d; } this.end = t; const when = (r, into, other) => { const s = this.shots.find(q => q.r === r); return s ? s.at + into : other; };
     // (each round's own start, so the best of it's in the picture)
     this.o = { s1: when('keep1', 0.2, when('shoot1', 0.5, t0 + 0.2)), s0: when('keep0', 0.2, when('shoot0', 0.5, t0 + 1.2)), ps: when('passA', 0.45, when('passB', 0.45, t0 + 0.2)), up: when('ups', 0.42, t0 + 3), ham: when('ham', -0.75, t0 - 1.4) - HAM * 2, la: when('quad', -2.3, t0 + 1) - LAUGH, run: when('run', 0.62 - RUN + 0.16, t0), pie: when('pie', 0.12, t0 + 0.6) };
@@ -35,7 +39,8 @@ export class Warmup {
   restart(t = 0) {
     this.t = t; this.k = {}; this.netAt = -1; this.mf = this.ux = undefined; this.free(); const put = (r, x, z, f) => { const q = this.m.men[this.role[r]]; Object.assign(q, { x, z, face: f, vx: 0, vz: 0, act: 'run', t: 1, strike: null, save: null, low: undefined, clip: '', lay: null, eye: null, sc: '', dx: 0 }); return q; };
     for (const e of [0, 1]) { const z = e ? -1 : 1; put('keep' + e, 0, z * (L - 0.9), z > 0 ? PI : 0); const a = this.spot(e, this.nth(e, t)); put('shoot' + e, a.rx, a.rz, z > 0 ? 0 : PI); }
-    put('passA', -6.4, 2.2, 0); put('passB', -1.4, -2.2, 0); put('ups', 3.4, 1.4, -2.3); put('ham', 6.2, -4.4, -2.2); put('quad', -8.6, -6.2, 0.55); put('mate', -8.6, -6.2, 0.55); put('run', 10.2, 0, 0); put('pie', 12.7, -7.4, -PI / 2 + 0.25); this.step(1e-4, t); this.one.visible = false;
+const c = cos(this.turn), d = sin(this.turn), w = this.way, at = (x, z) => [x * c + z * d, z * c - x * d], mid = (r, x, z, f) => put(r, ...at(x, z), f + this.turn); this.pair = [...at(PAIR[0], PAIR[1]), ...at(PAIR[2], PAIR[3])];
+    mid('passA', PAIR[0], PAIR[1], 0); mid('passB', PAIR[2], PAIR[3], 0); mid('ups', 3.4, 1.4, -1.45); mid('ham', 6.2, -4.4, -2.2); mid('quad', -8.6, -6.2, 0.55); mid('mate', -8.6, -6.2, 0.55); put('run', 10.2 * w, 0, 0); put('pie', (W - 1.3) * w, -7.4 * w, -PI / 2 + 0.25 + (w < 0 ? PI : 0)); this.step(1e-4, t); this.one.visible = false;
   }
   free() { for (const b of this.F.view.bodies) if (b) { if (b.g) b.g.told = null; if (b.r) b.r.faceExpr = null; } }
   // ---- small things
@@ -48,7 +53,7 @@ export class Warmup {
   // off to (x, z), at v or to be there in `left` seconds, no quicker to get going or to stop than people are
   go(q, x, z, v, dt, acc = 7) { const dx = x - q.x, dz = z - q.z, d = hypot(dx, dz), w = d < 0.015 ? 0 : min(v, sqrt(2 * acc * 0.55 * d)), tx = d > 1e-4 ? dx / d * w : 0, tz = d > 1e-4 ? dz / d * w : 0, ax = tx - q.vx, az = tz - q.vz, a = hypot(ax, az), k = a > acc * dt ? acc * dt / a : 1; q.vx += ax * k; q.vz += az * k; q.x += q.vx * dt; q.z += q.vz * dt; return d; }
   strike(q, left, x, y, z, foot, hard, dx, dz, how) { const S = q.sk_ || (q.sk_ = {}), l = hypot(dx, dz) || 1; S.in = max(0, left); S.x = x; S.y = y; S.z = z; S.foot = foot; S.hard = hard; S.dx = dx / l; S.dz = dz / l; S.how = how; q.strike = S; }
-  act(q, a) { q.act = a; q.t = 0; }
+  act(q, a) { q.act = a; q.t = 0; if (this.thud && (a === 'kick' || a === 'pass')) this.thud(a === 'kick' ? 'kick' : 'touch', q.x, 0.2, q.z, a === 'kick' ? 0.5 : 0.35); }      // (thud: opening.js hears it)
 
   // ---- a keeper and whoever's shooting at him. e: which end (0: side 0's). Five balls in a row, one after another, each a few steps along from the last
   nth(e, t) { const o = e ? this.o.s1 : this.o.s0; return floor((t - o) / SHOT); }
@@ -58,8 +63,9 @@ export class Warmup {
     const o = e ? this.o.s1 : this.o.s0, k = floor((t - o) / SHOT), u = t - o - k * SHOT, K = this.man('keep' + e), S = this.man('shoot' + e), z = e ? -1 : 1, left = SHOT - u, base = e ? 4 : 4 + BALLS, key = 'n' + e;
     // the one he's hit, on its way, and what came of it
     { const s = this.spot(e, k), c = this.hit(e, k), sg = Math.sign(s.tx) || 1; if (k >= -3 && k < BALLS - 3) { let x, y, zz; if (u < FLY) { const w = u / FLY; x = s.x + (s.tx - s.x) * w; zz = s.z + (s.tz - s.z) * w; y = R + (s.ty - R) * w + 0.5 * G * 0.5 * u * (FLY - u); } else if (c[3] === 'miss') { const g = u - FLY, f = min(1, g / 0.07); x = s.tx - sg * 0.08 * f; zz = s.tz + z * (0.5 + 0.95 * f - 0.35 * sm((g - 0.12) / 0.5)); y = max(R, s.ty - 0.5 * G * max(0, g - 0.1) ** 2 * 0.8); if (this.netAt !== k) { this.netAt = k; const P = this.F.cage; if (P && P.net) P.net(e ? 1 : 0, s.tx, s.ty, 24); } }
-      else { const g = u - FLY, v = c[4] ? 7.5 : 5.2, d = v * (1 - Math.exp(-g * 0.75)) / 0.75, up = c[1] > 0.8 ? 2.6 : 1.5; x = clamp(s.tx + sg * d * 0.86, -12.6, 12.6); zz = s.tz - z * d * (c[4] ? 0.28 : 0.75); const T = (up + sqrt(up * up + 2 * G * (c[1] - R))) / G; y = g < T ? c[1] + up * g - G * g * g / 2 : R + max(0, 0.9 * (g - T) - G * (g - T) ** 2 / 2); }
+      else { const g = u - FLY, v = c[4] ? 7.5 : 5.2, d = v * (1 - Math.exp(-g * 0.75)) / 0.75, up = c[1] > 0.8 ? 2.6 : 1.5; x = clamp(s.tx + sg * d * 0.86, 1.4 - W, W - 1.4); zz = s.tz - z * d * (c[4] ? 0.28 : 0.75); const T = (up + sqrt(up * up + 2 * G * (c[1] - R))) / G; y = g < T ? c[1] + up * g - G * g * g / 2 : R + max(0, 0.9 * (g - T) - G * (g - T) ** 2 / 2); }
       this.ball(base + s.j, x, y, zz); } for (let j = 0; j < BALLS; j++) { const n = j - 3; if (n > k) { const q = this.spot(e, n); this.ball(base + j, q.x, R, q.z); } } }
+    if (this.thud && u >= FLY && k >= -3 && k < BALLS - 3 && this.k['h' + e] !== k) { this.k['h' + e] = k; const s = this.spot(e, k); if (u < FLY + 0.15) this.thud('thump', s.tx, s.ty, s.tz, 0.5); }
     // him: on through it, back to the next, a look at the corner he wants, and in
     { const more = k + 1 < BALLS - 3, n = this.spot(e, k + 1), goal = atan2(n.dx, n.dz); let face = goal; if (u < 0.34) { this.go(S, S.x + S.vx, S.z + S.vz, 2.2, dt, 9); } else if (!more) { this.go(S, n.rx, n.rz, 1.2, dt, 4); } else if (left > 0.74) this.go(S, n.rx, n.rz, 2.5, dt, 6); else { const fx = n.x - n.dx * 0.44 + n.dz * 0.13 * 1, fz = n.z - n.dz * 0.44 - n.dx * 0.13 * 1, d = hypot(fx - S.x, fz - S.z), v = clamp(d / max(0.02, left) * 1.04, 0, 5.4), q = d > 1e-3 ? v / d : 0, ax = (fx - S.x) * q - S.vx, az = (fz - S.z) * q - S.vz, a = hypot(ax, az), w = a > 15 * dt ? 15 * dt / a : 1; S.vx += ax * w; S.vz += az * w; S.x += S.vx * dt; S.z += S.vz * dt; }
       this.face(S, face, dt, 8); if (more && left < 0.24) this.strike(S, left, n.x, R, n.z, 'R', 0.85, n.dx, n.dz); else S.strike = null; if (this.k[key] !== k) { if (this.k[key] !== undefined && k >= -3 && k < BALLS - 3) this.act(S, 'kick'); this.k[key] = k; } if (S.act === 'kick' && S.t > 0.45) this.act(S, 'run');
@@ -73,7 +79,7 @@ export class Warmup {
   }
   // ---- two of them, first time, back and forth. Never quite where the last one was, so their feet never stop
   passing(dt, t) {
-    const o = this.o.ps, k = floor((t - o) / PASS), u = t - o - k * PASS, A = this.man('passA'), B = this.man('passB'), ax = -6.4, az = 2.2, bx = -1.4, bz = -2.2, l = hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, off = (n) => 0.34 * sin(n * 2.4 + 0.7) + 0.12 * sin(n * 5.1), C = (n, v) => { const b = mod(n, 2), q = off(n), s = b ? -1 : 1; v.x = (b ? bx : ax) + dx * s * 0.5 + dz * q; v.z = (b ? bz : az) + dz * s * 0.5 - dx * q; return v; }; const from = C(k, V), to = C(k + 1, V2), w = u / PASS, e = w * (1.16 - 0.16 * w); this.ball(0, from.x + (to.x - from.x) * e, R + (mod(k, 5) === 3 ? 4 * w * (1 - w) * 0.35 : 0), from.z + (to.z - from.z) * e);
+    const o = this.o.ps, k = floor((t - o) / PASS), u = t - o - k * PASS, A = this.man('passA'), B = this.man('passB'), [ax, az, bx, bz] = this.pair, l = hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l, off = (n) => 0.13 * sin(n * 2.4 + 0.7) + 0.05 * sin(n * 5.1), C = (n, v) => { const b = mod(n, 2), q = off(n), s = b ? -1 : 1; v.x = (b ? bx : ax) + dx * s * 0.5 + dz * q; v.z = (b ? bz : az) + dz * s * 0.5 - dx * q; return v; }; const from = C(k, V), to = C(k + 1, V2), w = u / PASS, e = w * (1.16 - 0.16 * w); this.ball(0, from.x + (to.x - from.x) * e, R + (mod(k, 5) === 3 ? 4 * w * (1 - w) * 0.35 : 0), from.z + (to.z - from.z) * e);
     for (let i = 0; i < 2; i++) { const q = i ? B : A, mine = mod(k + 1, 2) === i, n = mine ? k + 1 : k + 2, left = (n - k) * PASS - u, s = i ? -1 : 1, c = C(n, V), side = off(n) * s > 0 ? -1 : 1, px = (i ? bx : ax) + dz * off(n) * 0.9 + dz * 0.1 * side * 0, pz = (i ? bz : az) - dx * off(n) * 0.9; if (!(mod(k, 2) === i && u < 0.2)) this.go(q, px, pz, 1.7, dt, 7); else { q.vx *= 0.9; q.vz *= 0.9; q.x += q.vx * dt; q.z += q.vz * dt; } this.face(q, atan2(dx * s, dz * s), dt); const b = this.b[0];
       this.eye(i ? 'passB' : 'passA', b.x, b.y, b.z); if (mine && left < 0.3) { const c1 = C(n + 1, V2); this.strike(q, left, c.x, R, c.z, mod(n, 4) < 2 ? 'R' : 'L', 0.24, c1.x - c.x, c1.z - c.z); } else q.strike = null; if (this.k['p' + i] !== k) { if (this.k['p' + i] !== undefined && mod(k, 2) === i) this.act(q, 'pass'); this.k['p' + i] = k; } if (q.act === 'pass' && q.t > 0.4) this.act(q, 'run'); }
   }
@@ -109,11 +115,11 @@ export class Warmup {
   run(dt, t) {
     const q = this.man('run'), b = this.body('run'), k = floor((t - this.o.run) / RUN), u = t - this.o.run - k * RUN, d = mod(k, 2) ? -1 : 1, A = 7.5, D = RUNL, vm = 4.9, ta = vm / A, da = vm * ta / 2, tm = (D - 2 * da) / vm, T = 2 * ta + tm; let x, v; if (u < ta) { v = A * u; x = v * u / 2; } else if (u < ta + tm) { v = vm; x = da + vm * (u - ta); } else if (u < T) { const w = T - u; v = A * w; x = D - v * w / 2; } else { v = 0; x = D; }
     q.x = 10.2; q.z = d * (x - D / 2) - D / 2; q.vx = 0; q.vz = d * v; const in_ = sm((u - (T - 0.42)) / 0.4), off = sm(u / 0.34), to = d > 0 ? 0 : PI; q.face = wrap(to - d * PI / 2 * in_ - d * -PI / 2 * (off - 1)); q.u = sm((u - (T - 0.34)) / 0.34) + (1 - sm(u / 0.3)) * (u < 0.3 ? 1 : 0); if (u > 0.3 && u < T - 0.34) q.u = 0;
-    q.w = (u < 0.5 ? -d : d) > 0 ? 1 : -1; const O = this.ruO || (this.ruO = { sink: 0, tilt: 0 }); O.sink = 0.36 * q.u; O.tilt = 0.4 * q.u; if (b && b.g) b.g.told = O; q.lay = TOUCH; const e = u > T - 0.5 || u < 0.15; this.eye('run', 10.2, e ? 0 : 1.2, e ? (u < 0.5 ? -d : d) * D / 2 - D / 2 : d * 14); this.smile('run', 0, e ? 0.1 : 0.3);
+    q.w = (u < 0.5 ? -d : d) > 0 ? 1 : -1; const O = this.ruO || (this.ruO = { sink: 0, tilt: 0 }); O.sink = 0.36 * q.u; O.tilt = 0.4 * q.u; if (b && b.g) b.g.told = O; q.lay = TOUCH; const w = this.way; if (w < 0) { q.x = -q.x; q.z = -q.z; q.vz = -q.vz; q.face = wrap(q.face + PI); } const e = u > T - 0.5 || u < 0.15; this.eye('run', 10.2 * w, e ? 0 : 1.2, w * (e ? (u < 0.5 ? -d : d) * D / 2 - D / 2 : d * 14)); this.smile('run', 0, e ? 0.1 : 0.3);
   }
   smile(r, smile, jaw) { const b = this.body(r); if (!b || !b.r) return; const f = this.fc || (this.fc = {}), o = f[r] || (f[r] = { smile: 0, jaw: 0, left: 0 }); o.smile = smile; o.jaw = jaw; b.r.faceExpr = o; }
   // ---- and him. A bite, a good look at what's left of it, another
-  pie(dt, t) { const q = this.man('pie'), u = mod(t - this.o.pie, PIE); q.act = 'eat'; q.sc = 'pie'; q.t = -0.1; q.u = u; q.lay = EATING; if (u < 0.35 || u > PIE - 0.3) this.eye('pie', q.x - 3, 0.9, q.z); else if (u > 1.7 && u < 2.7) this.eye('pie', q.x - 0.5, 1.1, q.z + 0.1); else this.eye('pie', -2, 0.6, q.z + 1); }
+  pie(dt, t) { const q = this.man('pie'), u = mod(t - this.o.pie, PIE); q.act = 'eat'; q.sc = 'pie'; q.t = -0.1; q.u = u; q.lay = EATING; if (u < 0.35 || u > PIE - 0.3) this.eye('pie', q.x - 3 * this.way, 0.9, q.z); else if (u > 1.7 && u < 2.7) this.eye('pie', q.x - 0.5 * this.way, 1.1, q.z + 0.1); else this.eye('pie', -2 * this.way, 0.6, q.z + 1); }
 
   step(dt, t) {
     dt = max(1e-4, min(0.1, dt)); this.t = t; this.m.t = t; for (const q of this.m.men) q.t += dt; for (const b of this.b) b.on = false; this.shooting(0, dt, t); this.shooting(1, dt, t); this.passing(dt, t); this.ups(dt, t); this.ham(dt, t); this.quad(dt, t); this.run(dt, t); this.pie(dt, t); const b = this.b[0]; Object.assign(this.m.ball, { x: b.x, y: b.y, z: b.z, owner: -1 });
@@ -132,12 +138,12 @@ export class Warmup {
       case 'keep1': case 'keep0': { const c = this.hit(s.r === 'keep1' ? 1 : 0, 0), z = s.r === 'keep1' ? -1 : 1; from(0.22 * (c[0] > 0 ? 1 : -1) + 0.05 * e, 7.8 - 0.5 * u, 0.5, 0.95, tall ? 4.9 : 2.9, 0, c[0] * 0.5, z * (L - 0.9)); break; }
       case 'ham': from(0.98 - 0.12 * e, 4.9 - 0.3 * u, 0.62 * k, 0.74 * k, (tall ? 2.2 : 1.8) * k, 0, s.x + 0.15 * sin(s.f), s.z + 0.15 * cos(s.f)); break;
       case 'quad': { const B = this.man('mate'), x = (q.x + B.x) / 2, z = (q.z + B.z) / 2; s.f = this.man('quad').face; from(-1.08 + 0.1 * e, 5.2 - 0.3 * u, 1.0 * k, 0.95 * k, (tall ? 3.25 : 2.1) * k, 0, x - 0.1 * sin(s.f), z - 0.1 * cos(s.f)); break; }
-      case 'run': { p.set(10.2 - 1.5 - 0.2 * e, 0.55, 3.7 - 0.2 * u); l.set(10.2, 0.72 * k, -0.3); out.fov = tall ? 42 : 30; break; }
+      case 'run': { const w = this.way; p.set(w * (10.2 - 1.5 - 0.2 * e), 0.55, w * (3.7 - 0.2 * u)); l.set(w * 10.2, 0.72 * k, w * -0.3); out.fov = tall ? 42 : 30; break; }
       case 'ups': from(0.34 - 0.1 * e, 5.4 - 0.35 * u, 0.5, 0.88 * k, (tall ? 2.7 : 2.25) * k, -0.16); break;
       case 'pie': from(0.42 - 0.1 * e, 3.6 - 0.25 * u, 1.35 * k, 1.28 * k, (tall ? 1.5 : 1.15) * k); break;
       case 'shoot1': case 'shoot0': { const n = this.spot(s.r === 'shoot1' ? 1 : 0, 0), x = n.x, z = n.z, f = atan2(n.dx, n.dz); const a = f + 0.34 - 0.06 * e, D = 6.6 - 0.4 * u; p.set(x + sin(a) * D, 0.5, z + cos(a) * D); l.set(x - n.dx * 0.7, 0.9 * k, z - n.dz * 0.7); out.fov = 2 * atan((tall ? 2.95 : 2.3) / 2 / 6.6) * 180 / PI; break; }
-      // (over his mate's shoulder)
-      case 'passA': case 'passB': { const o = this.man(s.r === 'passA' ? 'passB' : 'passA'); if (s.ox === undefined) { s.ox = o.x; s.oz = o.z; } const dx = s.ox - s.x, dz = s.oz - s.z, d = hypot(dx, dz), ux = dx / d, uz = dz / d, sd = tall ? 0.95 : 1.5; p.set(s.ox + ux * (2.9 - 0.3 * u) + uz * (sd + 0.1 * e), 1.15, s.oz + uz * (2.9 - 0.3 * u) - ux * (sd + 0.1 * e)); l.set(s.x + uz * 0.1, 0.92 * k, s.z - ux * 0.1); out.fov = tall ? 27 : 20; break; }
+      // (both of them: his mate near to, from behind, all of him; him past that, facing us, and the ball going from one to the other)
+      case 'passA': case 'passB': { const o = this.man(s.r === 'passA' ? 'passB' : 'passA'); if (s.ox === undefined) { s.ox = o.x; s.oz = o.z; } const dx = s.ox - s.x, dz = s.oz - s.z, d = hypot(dx, dz), ux = dx / d, uz = dz / d, sd = tall ? 1.2 : 1.7, D = 4.3 - 0.25 * u, w = sd + 0.1 * e, q = tall ? 0.5 : 0.7; p.set(s.ox + ux * D + uz * w, 0.7, s.oz + uz * D - ux * w); l.set(s.x - uz * q, 0.84 * k, s.z + ux * q); out.fov = tall ? 29 : 24; break; }
       default: from(0.5 + 0.1 * e, 5.4 - 0.3 * u, 0.6, 0.9 * k, (tall ? 2.6 : 2.2) * k); }
     return s;
   }
