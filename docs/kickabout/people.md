@@ -71,5 +71,7 @@ The movements in `js/levels/acts.js`, laid on top of what `folk.js` does by itse
 - **Look at one:** `node tools/fives/people/moves.mjs out.jpg walk gaz 10 1.6 side`. **At the rail:** `node tools/fives/people/walkway.mjs <folder> 390 844 0 12` (`docs/kickabout/walkway.mp4` is the whole of it).
 - **In their hands:** `f.give(i, what)`: `tea can pie` (right hand, sipped or eaten), `phone brolly bag boots` (left). A dog's lead is tied to the real hand (`drawn.hand`).
 - **On a skateboard, a BMX, a motorbike, sat on the ground after coming off, up on somebody's shoulders:** `ride(w, numbers)`, off the same numbers the light body has (`outplay.js` `N`), so the board and bike fit.
-- **A child:** its line in `BODIES` needs `age: [4, 12]`; until there's one, children are the light body. With eight or more different people there's nobody plain within 20 m.
+- **Who can be who:** `BODIES` in `js/levels/cast.js`: `own` keeps the clothes they were made in (bibs, hi-vis), `any` is for a job whoever the list had down for it. A double within 1.5 m takes somebody else's body instead. In the crowd one in eleven at the rail is a child.
+- **How many:** `MANY` 100, 84 of them crowd on a phone and 34 on a wide screen; `f.most` is their triangles. Nobody's flat within about 20 m (`fivesreal` says so).
+- **A child on somebody's shoulders** sits on the real ones' shoulders, and they've got hold of its ankles (`up` in `real.js`).
 - **Not done:** a hood that really goes up (no coat has one as its own piece). Smoking is a hand to the mouth, with nothing in it.
