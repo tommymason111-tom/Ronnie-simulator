@@ -125,3 +125,7 @@ What each gives the others (made to work when the other's isn't there yet):
 > I want the bag to be thinner, seal to be going from front to back and Alfie's head poking out the top. Should be a bit more stuff in the bag and remove the it's sugar on the side (2027-01-01, of the first Bag Mobile)
 
 - Done the same day: a flat zip bag on its long edge in a blue frame, the seal nose to tail and open round Alfie's neck, about a third full, SPECIAL STUFF alone on the side.
+
+> Wheels attached to the bag and no frame for the bottom, number plate on the back and lights etc on the bag, bag can be slightly wider, only slightly / And slightly bigger maybe (2027-01-01, of the second)
+
+- Done the same day: the bag is the whole car. Axles through it, lamps and pipes let into it through rubber rings, plates on patches, blue tape over the seal at the back for the shop's spoilers and stickers. 47 cm wide (was 42), 154 long (was 115, in a frame as long).
