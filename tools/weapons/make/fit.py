@@ -44,10 +44,20 @@ def pack(UV, isl, size, gap, N=1024, say=print, keep=None, start=0.72):
     n = isl.max() + 1; order = [np.where(isl == i)[0] for i in range(n)]; L = []
     for m in order: Q = UV[m].reshape(-1, 2); Q = Q @ turn(Q).T; Q -= Q.min(0); L.append(Q.reshape(-1, 3, 2))
     area = np.array([0.5 * np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])).sum() for q in L]); boxes = np.array([np.ptp(q.reshape(-1, 2), axis=0) for q in L]); rank = np.argsort(-(boxes[:, 0] * boxes[:, 1] + boxes.max(1) ** 2 * 0.15)); g = max(1, round(gap * N / size / 2)); use = start
-    while True:
-        k = math.sqrt(use / area.sum()); at = _try(L, boxes, rank, k, N, g)
-        if at is not None: break
-        use *= 0.95
+    # (the fullest that fits, out of 0.72, 5% less, 5% less again...: three tried at once, then the ones between)
+    import multiprocessing as mp; global _job; _job = (L, boxes, rank, N, g, area.sum(), start); lo, hi, got = -1, 20, {}; last = None
+    if keep:      # (about as full as last time, most likely: looked for there first)
+        last = os.path.join(os.path.dirname(keep), f'fit_last_{size}.txt'); first = int(open(last).read()) if os.path.exists(last) else None
+    else: first = None
+    with mp.get_context('fork').Pool(3) as pool:
+        while hi - lo > 1:
+            n_ = hi - lo; C = [q for q in (first - 1, first, first + 1) if lo < q < hi] if first is not None else sorted({lo + max(1, n_ * q // 4) for q in (1, 2, 3)} & set(range(lo + 1, hi))) or [lo + 1]; R = pool.map(_one, C)
+            first = None
+            for c_, r_ in zip(C, R):
+                if r_ is not None: got[c_] = r_; hi = min(hi, c_)
+            lo = max([lo] + [c_ for c_, r_ in zip(C, R) if r_ is None and c_ < hi])
+    use = start * 0.95 ** hi; k = math.sqrt(use / area.sum()); at = got[hi]
+    if last: open(last, 'w').write(str(hi))
     out = np.zeros_like(UV)
     for i, m in enumerate(order):
         x, y, r = at[i]; q = L[i] * k * N
@@ -56,6 +66,7 @@ def pack(UV, isl, size, gap, N=1024, say=print, keep=None, start=0.72):
     say(f'{n} flat pieces, {use * 100:.0f}% of the picture used')
     if keep: np.savez(keep, uv=out, k=k)
     return out, k
+def _one(c): L, boxes, rank, N, g, A, start = _job; return _try(L, boxes, rank, math.sqrt(start * 0.95 ** c / A), N, g)
 def _try(L, boxes, rank, k, N, g):
     occ = np.zeros((N, N), bool); at = {}; F = None; stale = True; sat = None; S0 = {}
     for c, i in enumerate(rank):
@@ -67,8 +78,8 @@ def _try(L, boxes, rank, k, N, g):
             else: M = np.ones((H + 2 * g, W + 2 * g), bool)
             a, b = M.shape
             if bigone:
-                if F is None: F = rfft2(occ.astype(np.float32), workers=4)
-                K = np.zeros((N, N), np.float32); K[:a, :b] = M; free = irfft2(F * np.conj(rfft2(K, workers=4)), (N, N), workers=4)[:N - a + 1, :N - b + 1] < 0.5
+                if F is None: F = rfft2(occ.astype(np.float32), workers=2)
+                K = np.zeros((N, N), np.float32); K[:a, :b] = M; free = irfft2(F * np.conj(rfft2(K, workers=2)), (N, N), workers=2)[:N - a + 1, :N - b + 1] < 0.5
             else:
                 if sat is None: sat = np.zeros((N + 1, N + 1), np.int32); sat[1:, 1:] = occ.cumsum(0, dtype=np.int32).cumsum(1, dtype=np.int32); S0.clear()
                 free = (sat[a:, b:] - sat[:-a, b:] - sat[a:, :-b] + sat[:-a, :-b]) == 0
