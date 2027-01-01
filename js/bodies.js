@@ -2,9 +2,11 @@
 // today's format and today's skeleton, so everything that reads a body reads these, with the hands' joints and shapes in the file itself (no .hands or .prep beside it).
 // Behind a switch for now: sessionStorage rs_newbody = '1' on, '0' off; off by default. Somebody without a line here is as they were.
 //   model: the file. bind: where his new arms' joints are, in place of js/squad.js's (everything else of his: height, head, eyes, hips, knees, sizes and so where he can be hit, is today's).
+//     rest: how their arms hang (js/rig.js restPose). Without it the game holds the arms of anybody broad out from their sides (today's bodies' clothes are part of them); these have room, and hang as in their films
 //   line: js/joints.js LINES, measured on him (tools/rig/newbody/line.mjs)
 export const NEW_BODIES = {
-  lewis: { model: './assets/squad/lewis_body.glb', bind: { sh: [0.22, 1.5004, -0.022], el: [0.5, 1.5004, -0.022], ha: [0.93, 1.4729, -0.039], wr: [0.737, 1.5004, -0.022] }, line: [8.3, -2, 0.22, 0.17] },
+  lewis: { model: './assets/squad/lewis_body.glb', bind: { sh: [0.22, 1.5004, -0.022], el: [0.5, 1.5004, -0.022], ha: [0.93, 1.5004, -0.022], wr: [0.737, 1.5004, -0.022], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [8.3, -2, 0.22, 0.17] },
+  ronnie: { model: './assets/squad/ronnie_body.glb', bind: { sh: [0.203, 1.4054, -0.012], el: [0.464, 1.4054, -0.012], ha: [0.8627, 1.3762, -0.0184], wr: [0.681, 1.4054, -0.012] }, line: [9.4, -2.4, 0.26, 0.17] },
 };
 const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
