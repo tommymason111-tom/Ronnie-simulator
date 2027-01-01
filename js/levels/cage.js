@@ -24,7 +24,7 @@ import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
-const MADE = '95e9bc4586';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '1653dda482';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -64,6 +64,8 @@ const GLINT = `
   float glint(vec3 p, vec3 V, vec2 n, float sharp) { vec3 N = normalize(vec3(n.x, 1.0, n.y)); float s = 0.0;
     for (int i = 0; i < 4; i++) { vec3 D = uTow[i] - p; float l = length(D); s += uF[i] * pow(max(0.0, dot(N, normalize(V + D / l))), sharp) * (22.0 / (10.0 + l)); } return s; }
 `;
+// what the ground throws back up at a wall: out by the car park it's pale concrete all round, not grass (uBnc is the grass's: js/levels/cage.js mood())
+const PAVED = `sky * (0.5 - 0.5 * N.y) * uBnc * vec3(13.0, 2.7, 6.9) * smoothstep(52.0, 66.0, length(vP.xz))`;
 // what things are made of, drawn by the metre (tools/cage/heap.mjs MADE has the same numbers). fade: gone before it's finer than a pixel, or it'd twinkle
 // the lamp posts' light on whatever stands in it: as much as the ground gets there (the land's own picture of it), less the higher up it is
 const LAMPED = `uniform sampler2D uGL; float lamped(vec3 p, vec3 n) { float g = texture2D(uGL, (p.xz + n.xz * 1.1 - LAND0) / LANDS).g; return g * g * (1.0 - smoothstep(3.2, 9.0, p.y)) * (0.72 + 0.28 * n.y); }`;
@@ -85,10 +87,12 @@ const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 
     else if (m == 12) { a *= (0.94 + 0.1 * vn(vU * 0.8)) * (0.985 + 0.03 * vn(vU * 22.0)); a *= mix(vec3(0.84, 0.83, 0.78), vec3(1.0), smoothstep(0.0, 0.7, vP.y + 0.3 * vn(vU * 1.6))); }
     // (the leisure centre's, tools/cage/centre.mjs: its ribbed band, its white boards, a picture off its own sheet)
     else if (m == 20) { float r = vU.y / 0.2, fd = fade(0.13, px), s = sin(r * 6.2832); a *= mix(1.0, 0.80 + 0.22 * s + 0.08 * sin(r * 12.566), fd) * (0.94 + 0.12 * vn(vU * vec2(0.16, 0.5))); a *= 1.0 - 0.2 * groove(vU.x, 5.0, 0.014, px); N = normalize(N + vec3(0.0, 1.0, 0.0) * cos(r * 6.2832) * 0.28 * fd); gloss = max(gloss, 0.12); }
-    else if (m == 21) { float r = fract(vU.y / 0.2), fd = fade(0.16, px); a *= (0.97 + 0.06 * vn(vU * vec2(0.4, 3.0))) * mix(0.97, (0.90 + 0.12 * smoothstep(0.0, 0.3, r)) * (1.0 - 0.45 * smoothstep(0.10, 0.02, r)), fd); gloss = max(gloss, 0.1); }
-    else if (m == 22) { a *= texture2D(uCentre, vU).rgb; vec3 R = reflect(-V, N); shine = skyAt(normalize(vec3(R.x, abs(R.y) * 0.9 + 0.05, R.z))) * 0.35 * pow(1.0 - nv, 4.0) * sky; }
+    else if (m == 21) { float r = fract(vU.y / 0.2); a *= (0.97 + 0.06 * vn(vU * vec2(0.4, 3.0))) * mix(1.0, 0.95 + 0.07 * r, fade(0.16, px)) * (1.0 - 0.34 * groove(vU.y, 0.2, 0.006, fwidth(vU.y))); gloss = max(gloss, 0.1); }
+    else if (m == 22) { vec3 t = texture2D(uCentre, vU).rgb; a *= mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))), t, 0.84) + 0.006; vec3 R = reflect(-V, N); shine = skyAt(normalize(vec3(R.x, abs(R.y) * 0.9 + 0.05, R.z))) * 0.35 * pow(1.0 - nv, 4.0) * sky; }
+    else if (m == 23) { float w = vn(vU * vec2(6.0, 1.4) + vP.xz), v2 = vn(vP.xz * 3.1 + vP.y * 2.3); a *= 0.84 + 0.20 * v2 + 0.12 * w; a = mix(a, vec3(dot(a, vec3(0.3, 0.6, 0.1))) * 1.5 + 0.03, 0.10 + 0.22 * max(0.0, N.y) + 0.16 * smoothstep(0.55, 0.9, w)); gloss = max(gloss, 0.25); }
+    else if (m == 24) { vec2 q = vU / vec2(0.225, 0.075); float row = floor(q.y); q.x += 0.5 * mod(row, 2.0); vec2 f = fract(q); float fd = fade(0.11, px), e = max(smoothstep(0.040 + px * 2.0, 0.0, min(f.x, 1.0 - f.x)), smoothstep(0.10 + px * 6.0, 0.0, min(f.y, 1.0 - f.y))), h = h2(vec2(floor(q.x), row)); a *= mix(vec3(0.94), mix(vec3(0.72, 0.78, 0.86), vec3(1.20, 1.10, 1.02), h), fd) * (0.84 + 0.20 * vn(vU * 0.6) + 0.12 * vn(vU * vec2(0.35, 1.9) + 7.0)); a = mix(a, vec3(0.235, 0.195, 0.160), e * 0.62 * fd); }
     else a *= 0.95 + 0.1 * vn(vU * 3.0 + vP.xz);
-    vec3 li = lit(N, sky, sun, vX.w); if (uStr.r > 0.1) li += uStr * lamped(vP, N); vec3 c = a * li * (1.0 - 0.16 * uWet) + shine;
+    vec3 li = lit(N, sky, sun, vX.w) + ${PAVED}; if (uStr.r > 0.1) li += uStr * lamped(vP, N); vec3 c = a * li * (1.0 - 0.16 * uWet) + shine;
     if (gloss > 0.0) { vec3 H = normalize(V + uSun); c += gloss * (1.0 + uWet) * (pow(max(0.0, dot(N, H)), 24.0) * uSunC * sun * 0.5 + skyAt(reflect(-V, N)) * 0.10 * pow(1.0 - nv, 3.0) * sky); }
     if (abs(vC.w - 0.62) < 0.02) { float on = smoothstep(0.15, 0.6, uNight); float g = 1.0 - smoothstep(0.24, 0.42, dot(a, vec3(0.333))); c = mix(c, vec3(1.25, 0.70, 0.27) * (0.42 + 1.9 * dot(a, vec3(0.333))) * (0.55 + 0.9 * vn(vP.xz * 1.3 + vP.y * 1.1)), on * g); } else c = mix(c, a * 1.7, vC.w); gl_FragColor = vec4(air(c, vP), 1.0);` + OUT;
 const SH = {
@@ -99,6 +103,9 @@ const SH = {
     // (and the side television's on: only a low kerb of it, or the back of a board's a black bar across the picture)
     if (w.x > ${num(W - 0.05)} && w.x < ${num(W + 0.3)} && w.y < 1.4) w.y *= 1.0 - 0.86 * smoothstep(${num(W + 1.0)}, ${num(W + 4.0)}, cameraPosition.x);
     vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vX = vec4(aX.x, mix(aX.y, aX.w, uHi.x), aX.z, dot(aL * aL, uF)); vec3 n = aN.xyz / 127.0; vN = mat3(modelMatrix) * n; vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
+  // glass you see through: a tint (aC.a how much), and the sky in it, the more the flatter you look at it (the porch of the leisure centre, js/levels/outside.js)
+  clear: [`attribute vec2 aU; attribute vec4 aC, aL, aX, aN; uniform vec4 uF; uniform vec2 uHi; varying vec4 vC, vX; varying vec3 vN, vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vC = vec4(aC.rgb * aC.rgb, aC.a); vX = vec4(aX.x, mix(aX.y, aX.w, uHi.x), aX.z, dot(aL * aL, uF)); vN = aN.xyz / 127.0; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  LIT + `varying vec4 vC, vX; varying vec3 vN, vP; void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; float sky = vX.x, f = (0.05 + 0.75 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0)) * (1.0 - 0.9 * max(0.0, vC.a - 0.3)); vec3 R = reflect(-V, N), c = vC.rgb * (lit(N, sky, vX.y, vX.w) + ${PAVED}), s = skyAt(normalize(vec3(R.x, abs(R.y) * 0.9 + 0.06, R.z))) * (0.3 + 0.7 * sky); float a = vC.a + (1.0 - vC.a) * f; gl_FragColor = vec4(air(mix(c, s, f / a), vP), a);` + OUT],
   // every parked car of one sort: one shape, each where and whichever way it was left, in its own paint (aT); what light there is there from the land's own picture
   cars: [`attribute vec2 aU; attribute vec4 aC, aN, aT; attribute vec3 aA; uniform sampler2D uGL; uniform vec2 uHi; varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM;
   void main() { float s = sin(aA.z), c = cos(aA.z); vec3 p = (modelMatrix * vec4(position, 1.0)).xyz, n = aN.xyz / 127.0; vec4 w = vec4(p.x * c + p.z * s + aA.x, p.y, p.z * c - p.x * s + aA.y, 1.0); if (aT.r + aT.g + aT.b == 0.0) w.y = -60.0; vec4 l = texture2D(uGL, (aA.xy - LAND0) / LANDS); vU = aU; vC = vec4(aC.rgb * aC.rgb * (abs(aN.w - 8.0) < 0.5 ? aT.rgb * aT.rgb : vec3(1.0)), 0.0); vX = vec4(0.72 + 0.28 * smoothstep(0.2, 1.1, p.y), max(aT.a, uHi.x), 0.0, l.b * l.b); if (p.y < 0.5) vX.x *= 0.55 + 0.9 * p.y; vN = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); vM = aN.w; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, STUFF],
@@ -112,7 +119,7 @@ const SH = {
   // leaves: pictures of them on cards (tools/cage/place.mjs leaves), stirring a bit; the light comes through them too
   leaf: [`attribute vec2 aU; attribute vec4 aC, aL, aX, aN; uniform vec4 uF; uniform float uT; varying vec2 vU; varying vec4 vC; varying vec3 vL, vP; ${LAMPED}
   ` + LIT.replace('uniform vec4 uF;', '') + `uniform vec2 uHi; void main() { vec4 w = modelMatrix * vec4(position, 1.0); float k = min(0.16, w.y * 0.016); w.xz += k * vec2(sin(uT * 1.3 + w.x * 0.7 + w.y), cos(uT * 1.1 + w.z * 0.6 + w.y * 1.3)); vec3 n = normalize(aN.xyz); vU = aU; vC = vec4(aC.rgb * aC.rgb, 1.0);
-    float sun = mix(aX.y, aX.w, uHi.x); vP = w.xyz; vL = lit(n, aX.x, sun, dot(aL * aL, uF)) + uStr * lamped(w.xyz, n) + uSunC * vec3(0.9, 1.0, 0.35) * (0.25 * sun + 0.75 * max(sun, 0.35)) * 0.75 * pow(max(0.0, dot(normalize(w.xyz - cameraPosition), uSun)), 2.0);      // (the sun behind them: they light up from inside)
+    float sun = mix(aX.y, aX.w, uHi.x); vP = w.xyz; vL = lit(n, aX.x, sun, dot(aL * aL, uF)) + uStr * lamped(w.xyz, n) + uSunC * vec3(0.9, 1.0, 0.35) * (0.25 * sun + 0.75 * max(sun, 0.35)) * mix(0.75, 0.22, uHi.x) * pow(max(0.0, dot(normalize(w.xyz - cameraPosition), uSun)), 2.0);      // (the sun behind them: they light up from inside)
     gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + `uniform sampler2D uLeaf; varying vec2 vU; varying vec4 vC; varying vec3 vL, vP; void main() { vec4 t = texture2D(uLeaf, vU); float px = length(fwidth(vU)) * 700.0, a = t.a * (1.0 + 0.22 * min(4.0, px)); a = clamp((a - 0.42) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.02) discard; gl_FragColor = vec4(air(t.rgb * vC.rgb * 2.5 * vL, vP), a);` + OUT],
 
@@ -143,6 +150,7 @@ const SH = {
   ground: [`attribute vec2 aU; attribute vec4 aC, aM; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM.x;
     gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + NOISE + SUNNY + GLINT + `uniform sampler2D uTurf, uGL; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM;
+  float stones(vec2 p, float k) { vec2 q = p * k, i = floor(q), o = fract(q) - 0.5 - (vec2(h2(i), h2(i + 7.0)) - 0.5) * 0.55; float h = h2(i + 3.0); return (1.0 - smoothstep(0.16 + 0.20 * h, 0.34 + 0.20 * h, length(o * vec2(1.0, 0.8 + 0.5 * h)))) * (h2(i + 13.0) * 2.0 - 1.0); }
   float fade2(float size, float px) { return 1.0 - smoothstep(size * 0.25, size * 0.75, px); }
   float seam(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() { vec2 p = vP.xz; int m = int(vM + 0.5); vec4 l = texture2D(uGL, (p - LAND0) / LANDS); float px = max(fwidth(p.x), fwidth(p.y)), big = vn(p * 0.045 + 3.0), mid = vn(p * 0.37), fin = vn(p * 2.3), a = vC.a, wet = uWet, shine = 0.0; vec3 c = vC.rgb;
@@ -157,9 +165,15 @@ const SH = {
     else if (m == 8) { c *= 0.9 + 0.14 * fin; a *= 0.86 - 0.3 * smoothstep(0.45, 0.8, fin); }
     else if (m == 9) c *= 0.8 + 0.35 * mid + 0.15 * fin;
     else if (m == 10) { c *= (0.9 + 0.14 * fin) * (0.93 + 0.14 * h2(floor(vU / 0.6))); c *= 1.0 - 0.30 * max(seam(vU.x + 0.3, 0.6, 0.008, px), seam(vU.y + 0.3, 0.6, 0.008, px)); }
+    else if (m == 14) { float n1 = 1.0 - smoothstep(0.003, 0.010, px), n2 = 1.0 - smoothstep(0.007, 0.026, px), n3 = 1.0 - smoothstep(0.02, 0.07, px), blot = vn(p * 0.52 + 9.0), mk = vn(p * 0.23 + 17.0); c *= (0.90 + 0.13 * mid + 0.09 * big) * (1.0 + 0.10 * (fin - 0.5) + 0.12 * (vn(p * 7.3) - 0.5)); c *= 1.0 + 0.34 * n1 * stones(p, 104.0) + 0.27 * n2 * stones(p + 7.3, 47.0) + n3 * (0.20 * (vn(p * 19.0) - 0.5) + 0.16 * (vn(p * 41.0 + 3.0) - 0.5)); c *= 1.0 - 0.17 * smoothstep(0.58, 0.90, blot) - 0.09 * smoothstep(0.60, 0.80, vn(p * vec2(1.9, 1.4) + 40.0)); c *= 1.0 + 0.07 * smoothstep(0.62, 0.80, vn(p * 0.34 + 71.0));
+      float ck = (1.0 - smoothstep(0.0012, 0.0036 + px * 0.35, abs(mk - 0.52 + 0.035 * (fin - 0.5)))) * smoothstep(0.52, 0.66, vn(p * 0.11 + 5.0)) * (1.0 - smoothstep(0.01, 0.05, px)); c *= 1.0 - 0.42 * ck; shine = 0.4; }      // (old concrete, worn till the stones in it show: fine gravel from close to, faint stains, a crack here and there)
     else if (m == 11) { c *= 0.9 + 0.2 * mid; c = mix(c, vec3(0.8), 0.6 * seam(vU.x, 1.22, 0.03, px)); }
-    // (the leisure centre's brick paving: herringbone, a brick 0.2 by 0.1)
-    else if (m == 20) { vec2 q = (mat2(0.7071, -0.7071, 0.7071, 0.7071) * vU) / 0.1, i = floor(q), f = fract(q); float k = mod(i.x - i.y, 4.0), fd = fade2(0.07, px); vec2 b = k < 1.5 ? vec2(i.x - k, i.y) : vec2(i.x, k > 2.5 ? i.y : i.y - 1.0), e = k < 1.5 ? vec2(f.x + k, f.y) : vec2(f.x, k > 2.5 ? f.y : f.y + 1.0), s = k < 1.5 ? vec2(2.0, 1.0) : vec2(1.0, 2.0); float ed = min(min(e.x, s.x - e.x), min(e.y, s.y - e.y)), h = h2(b); c *= mix(vec3(0.95), mix(vec3(0.72, 0.74, 0.80), vec3(1.16, 1.06, 1.0), h) * (1.0 - 0.45 * smoothstep(0.10, 0.03, ed)), fd) * (0.86 + 0.14 * fin) * (0.84 + 0.26 * mid); shine = 0.35; }
+    // (the leisure centre's brick paving: herringbone square to its front, small, dull pink, brown and grey by turns; damp patches; from far off it's all one mauve brown)
+    else if (m == 20) { vec2 q = vU / 0.0925 + 0.12 * (vec2(vn(p * 1.7), vn(p * 1.7 + 9.0)) - 0.5), i = floor(q), f = fract(q); float k = mod(i.x - i.y, 4.0), fd = 1.0 - smoothstep(0.030, 0.115, px); vec2 b = k < 1.5 ? vec2(i.x - k, i.y) : vec2(i.x, k > 2.5 ? i.y : i.y - 1.0), e = k < 1.5 ? vec2(f.x + k, f.y) : vec2(f.x, k > 2.5 ? f.y : f.y + 1.0), s = k < 1.5 ? vec2(2.0, 1.0) : vec2(1.0, 2.0); float ed = min(min(e.x, s.x - e.x), min(e.y, s.y - e.y)), h = h2(b), h3 = h2(b + 37.0), jw = 0.045 + px * 5.0;
+      vec3 t = h < 0.46 ? vec3(1.12, 1.00, 0.98) : h < 0.74 ? vec3(1.04, 0.96, 0.93) : h < 0.91 ? vec3(0.92, 0.96, 0.93) : vec3(0.82, 0.90, 0.93); t *= 0.93 + 0.14 * h3; float jo = (1.0 - smoothstep(jw * 0.5, jw + 0.03, ed)) * min(1.0, 0.10 / (px * 10.0 + 0.02)), sand = smoothstep(0.50, 0.72, vn(p * 0.55 + 3.0)); vec3 jc = mix(vec3(0.42, 0.37, 0.35), vec3(1.14, 1.07, 1.01), sand * 0.62);
+      c *= mix(vec3(1.0), t * mix(vec3(1.0), jc, jo * 0.85), fd) * (0.90 + 0.10 * fin + 0.08 * (vn(p * 31.0) - 0.5) * fd) * (0.86 + 0.22 * mid); c *= 1.0 - 0.22 * smoothstep(0.52, 0.80, vn(p * vec2(0.42, 0.33) + 21.0)) - 0.10 * smoothstep(0.55, 0.8, vn(p * 1.1 + 50.0)); shine = 0.35; }
+    // (and the row of them on end along its kerb)
+    else if (m == 21) { float q = vU.y / 0.097, f = fract(q), h = h2(vec2(floor(q), 5.0)), fd = 1.0 - smoothstep(0.030, 0.115, px); c *= mix(vec3(1.0), (h < 0.5 ? vec3(1.10, 0.98, 0.95) : h < 0.85 ? vec3(0.98, 0.95, 0.92) : vec3(0.84, 0.92, 0.94)) * (1.0 - 0.5 * (1.0 - smoothstep(0.02 + px * 3.0, 0.06 + px * 3.0, min(f, 1.0 - f)))), fd) * (0.90 + 0.16 * mid); shine = 0.35; }
     vec2 fq = (p - FINE0) / FINES; float inn = smoothstep(0.0, 0.02, min(min(fq.x, fq.y), min(1.0 - fq.x, 1.0 - fq.y))), sun = mix(sunLand(p), sunFine(p), inn); vec3 li = lit(vec3(0.0, 1.0, 0.0), l.r, sun, l.b * l.b) + uStr * l.g * l.g; vec3 V = normalize(cameraPosition - vP); float pud = uWet * shine * smoothstep(0.55, 0.72, big * 0.3 + mid * 0.45 + fin * 0.25);
     c = c * li * (1.0 - 0.34 * wet - 0.25 * pud); if (uWet > 0.0 && shine > 0.0) c += uFC * (0.30 * shine * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.10, 90.0) * (0.4 + 0.6 * fin) + pud * 1.3 * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.012, 700.0)); c += skyAt(vec3(-V.x, max(0.02, V.y), -V.z)) * l.r * (shine * 0.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0) + pud * (0.06 + 0.9 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0)));
     gl_FragColor = vec4(air(c, vP), a);` + OUT],
@@ -211,6 +225,8 @@ const SH = {
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
   `uniform vec3 uFC; varying vec3 vK; void main() { float a = vK.z * (1.0 - abs(vK.x)) * (1.0 - vK.y * vK.y); if (a < 0.003) discard; gl_FragColor = vec4(uFC * 0.8, a);` + OUT],
 };
+
+SH.hang = [SH.leaf[0], SH.leaf[1].replaceAll('uLeaf', 'uCentre')];      // (the willows' strands: on the leisure centre's own sheet)
 
 // ---------------------------------------------------------------- the scoreboard's lettering: five dots by seven
 const DOTS = { 0: '3e5149453e', 1: '00427f4000', 2: '4261514946', 3: '2141454b31', 4: '1814127f10', 5: '2745454539', 6: '3c4a494930', 7: '0171090503', 8: '3649494936', 9: '064949291e', ':': '0036360000', '-': '0808080808', '!': '00005f0000', "'": '0000070000', ' ': '0000000000',

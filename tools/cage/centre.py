@@ -27,7 +27,7 @@ def cafe(im, d, w, h):
 pic('cafe', 0, 0, 512, 148, (22, 116, 184), cafe)
 def sign(im, d, w, h):
     wave(d, 48, w - 44, 52, 11, 15, (88, 164, 58)); wave(d, 62, w - 34, 60, 9, 8, (44, 112, 120)); say(d, 'Waterside', 'round', 30, 92, w - 30, 140, (74, 80, 80)); say(d, 'Farm', 'round', 76, 142, w - 76, 184, (74, 80, 80)); say(d, 'Leisure Centre', 'roundi', 40, 200, w - 40, 232, (84, 90, 90))
-pic('sign', 512, 0, 256, 265, (206, 210, 208), sign)
+pic('sign', 512, 0, 256, 265, (176, 180, 180), sign)
 # ---- what's in the windows
 def gym(im, d, w, h):
     for y in range(h): v = 70 + 34 * y / h; box(d, 0, y, w, y + 1, (int(v), int(v * 1.02), int(v * 1.02)))
@@ -43,11 +43,13 @@ pic('blind', 768, 0, 256, 170, (60, 112, 130), blind)
 def inside(seed):
     def f(im, d, w, h):
         random.seed(seed)
-        for y in range(h): v = 40 - 12 * y / h; box(d, 0, y, w, y + 1, (int(v), int(v + 4), int(v + 8)))
-        for _ in range(5): x = random.uniform(0, w); box(d, x, random.uniform(8, 40), x + random.uniform(10, 40), 42, (74, 78, 78))
-        for _ in range(7): x = random.uniform(6, w - 26); y = h * random.uniform(0.66, 0.84); c = random.choice([(98, 178, 40), (86, 160, 36), (60, 70, 90)]); d.rounded_rectangle([x * S, y * S, (x + 24) * S, (y + 26) * S], 6 * S, fill=c)
-        for _ in range(6): x = random.uniform(10, w - 20); y = h * random.uniform(0.5, 0.62); oval(d, x, y, 7, 9, (64, 54, 50)); box(d, x - 11, y + 8, x + 11, y + 32, random.choice([(48, 52, 78), (72, 44, 48), (50, 64, 58)]))
-        im = im.filter(ImageFilter.GaussianBlur(2.2 * S)); a = Image.new('RGB', im.size, (120, 140, 156)); m = Image.new('L', im.size, 0); q = ImageDraw.Draw(m); q.ellipse((int(w * 0.1) * S, int(h * 0.12) * S, int(w * 1.1) * S, int(h * 0.44) * S), fill=46); q.rectangle((0, 0, w * S, int(h * 0.2) * S), fill=26); return Image.composite(a, im, m.filter(ImageFilter.GaussianBlur(10 * S)))
+        for y in range(h): t = y / h; box(d, 0, y, w, y + 1, (int(62 - 24 * t), int(70 - 24 * t), int(68 - 20 * t)))
+        for _ in range(6): x = random.uniform(-10, w); y = random.uniform(0.05, 0.4) * h; box(d, x, y, x + random.uniform(14, 50), y + random.uniform(8, 30), random.choice([(74, 80, 76), (52, 58, 54), (84, 88, 84)]))
+        for _ in range(3): x = random.uniform(10, w - 20); y = h * random.uniform(0.46, 0.58); oval(d, x, y, 8, 10, (92, 78, 70)); box(d, x - 13, y + 9, x + 13, y + 40, random.choice([(66, 70, 88), (82, 62, 62), (70, 78, 74)]))
+        box(d, -4, h * 0.66, w * 0.5, h * 0.93, (58, 64, 82)); x = random.uniform(0.45, 0.62) * w if w > 120 else w * 0.2; d.rounded_rectangle([x * S, h * 0.67 * S, (x + 62) * S, h * 0.95 * S], 10 * S, fill=(104, 186, 52)); box(d, 0, h * 0.95, w, h, (48, 50, 52))
+        im = im.filter(ImageFilter.GaussianBlur(3.2 * S)); a = Image.new('RGB', im.size, (150, 166, 172)); m = Image.new('L', im.size, 0); q = ImageDraw.Draw(m)
+        for _ in range(9): x, y = random.uniform(0, w), random.uniform(0.04, 0.5) * h; q.line((x * S, y * S, (x + random.uniform(20, 90)) * S, (y + random.uniform(-10, 10)) * S), fill=random.randint(40, 120), width=int(random.uniform(1, 4) * S))
+        q.ellipse((int(w * 0.05) * S, int(h * 0.1) * S, int(w * 1.05) * S, int(h * 0.34) * S), outline=90, width=3 * S); return Image.composite(a, im, m.filter(ImageFilter.GaussianBlur(3 * S)))
     return f
 pic('cafe1', 768, 600, 192, 212, (40, 44, 48), inside(3)); pic('cafe2', 768, 814, 192, 210, (40, 44, 48), inside(12)); pic('cafe3', 640, 814, 96, 210, (40, 44, 48), inside(21))
 def grille(im, d, w, h):
@@ -64,7 +66,7 @@ def ban1(im, d, w, h):
     box(d, 0, 0, w, 120, (120, 176, 40)); say(d, 'BOOT SALE', 'black', 8, 14, w - 8, 44, (18, 40, 14)); say(d, 'Every Sunday', 'round', 8, 50, w - 8, 76, (18, 40, 14)); say(d, 'bring a boot', 'roundi', 14, 82, w - 14, 106, (18, 40, 14)); wrap(d, ['Left boots £2', 'Right boots £2', 'Both boots', 'ask Ron'], 'semi', 12, w - 12, 140, 22, (60, 50, 90), 12); box(d, 14, 290, w - 14, 350, (120, 176, 40)); say(d, 'NO DOGS', 'black', 22, 296, w - 22, 320, (30, 50, 20)); say(d, 'except Biscuit', 'round', 22, 322, w - 22, 344, (30, 50, 20)); box(d, 0, 390, w, h, (120, 176, 40))
 pic('ban1', 0, 420, 128, 448, (206, 200, 216), ban1)
 def ban2(im, d, w, h):
-    oval(d, w / 2, 62, 50, 50, (232, 240, 246)); oval(d, w / 2, 62, 44, 44, (28, 104, 176)); [wave(d, 24, w - 24, 62 + i * 13, 4, 4, (232, 240, 246), i) for i in range(3)]; oval(d, w / 2, 46, 9, 9, (244, 196, 84)); box(d, 0, 140, w, 300, (126, 190, 60)); say(d, 'WWSC', 'black', 12, 152, w - 12, 196, (240, 248, 236)); wrap(d, ['The Waterside', 'Waders', 'Swimming Club'], 'round', 10, w - 10, 204, 24, (240, 248, 236)); oval(d, w / 2, 350, 46, 26, (196, 206, 150)); say(d, 'armbands', 'round', 26, 336, w - 26, 352, (80, 100, 40)); say(d, 'welcome', 'round', 30, 352, w - 30, 368, (80, 100, 40)); [wave(d, -4, w + 4, 424 + i * 12, 6, 6, (236, 244, 250), i * 1.4) for i in range(3)]
+    oval(d, w / 2, 62, 50, 50, (232, 240, 246)); oval(d, w / 2, 62, 44, 44, (28, 104, 176)); [wave(d, 24, w - 24, 62 + i * 13, 4, 4, (232, 240, 246), i) for i in range(3)]; oval(d, w / 2, 46, 9, 9, (244, 196, 84)); box(d, 0, 140, w, 300, (126, 190, 60)); say(d, 'WADERS', 'black', 10, 158, w - 10, 192, (240, 248, 236)); wrap(d, ['The Waterside', 'Waders:', 'ankle deep since 1974'], 'round', 10, w - 10, 204, 24, (240, 248, 236)); oval(d, w / 2, 350, 46, 26, (196, 206, 150)); say(d, 'armbands', 'round', 26, 336, w - 26, 352, (80, 100, 40)); say(d, 'welcome', 'round', 30, 352, w - 30, 368, (80, 100, 40)); [wave(d, -4, w + 4, 424 + i * 12, 6, 6, (236, 244, 250), i * 1.4) for i in range(3)]
 pic('ban2', 128, 420, 128, 448, (30, 110, 182), ban2)
 def ban4(im, d, w, h):
     box(d, 0, 0, w, 150, (170, 198, 222))
@@ -102,10 +104,32 @@ def bin1(im, d, w, h): box(d, 16, 12, 50, 22, (24, 12, 18)); say(d, 'RECYCLING',
 pic('bin1', 896, 252, 64, 144, (184, 28, 108), bin1)
 def bin2(im, d, w, h): box(d, 8, 10, w - 8, 28, (6, 6, 8)); say(d, 'PIE TINS', 'bold', 10, 36, w - 10, 45, (220, 222, 224)); say(d, 'ONLY', 'bold', 20, 47, w - 20, 54, (220, 222, 224)); d.rounded_rectangle([20 * S, 62 * S, 44 * S, 104 * S], 5 * S, outline=(210, 212, 214), width=3 * S); [box(d, 24, 72 + i * 8, 40, 74 + i * 8, (210, 212, 214)) for i in range(4)]; box(d, 16, 116, 48, 130, (196, 200, 202))
 pic('bin2', 960, 252, 64, 144, (28, 30, 32), bin2)
-def stain(im, d, w, h):
-    m = Image.new('L', im.size, 0); q = ImageDraw.Draw(m)
-    for x0, x1 in ((0, 54), (w - 60, w), (70, 180)):
-        for _ in range(34): x = random.uniform(x0, x1); l = random.uniform(0.3, 1.0) * h * (0.5 if x0 == 70 else 1); q.rectangle((x * S, 0, (x + random.uniform(2, 9)) * S, l * S), fill=random.randint(60, 190))
-    q.rectangle((0, h * S - 14 * S, w * S, h * S), fill=90); q.rectangle((0, 0, w * S, 8 * S), fill=170); return Image.composite(Image.new('RGB', im.size, (108, 108, 94)), im, m.filter(ImageFilter.GaussianBlur(6 * S)))
-pic('stain', 0, 870, 256, 154, (206, 206, 196), stain)
-sheet.resize((N, N), Image.LANCZOS).save(os.path.join(OUT, 'centre.webp'), quality=86, method=6); json.dump({'size': N, 'pics': R}, open(os.path.join(HERE, 'centre.json'), 'w')); print('centre.webp', os.path.getsize(os.path.join(OUT, 'centre.webp')) // 1024, 'KB,', len(R), 'pictures')
+# the tower's old concrete: streaks down from the top edge, heavy at both corners and under the sign; grime and green
+def streaks(top, edge, mid, base, foot=1.0, soft=2.6):
+    def f(im, d, w, h):
+        px = Image.new('L', im.size, 0); q = ImageDraw.Draw(px)
+        for _ in range(int(w * 1.1)):
+            x = random.random() ** 1.0 * w; e = min(x, w - x) / w; k = edge * math.exp(-e * 16) + mid * (0.4 + 0.6 * math.sin(x * 0.21 + 2) ** 2); l = h * random.uniform(0.12, 1.0) ** (1.4 if e > 0.12 else 0.5) * (top if e > 0.12 else 1); q.line((x * S, 0, (x + random.uniform(-2, 2)) * S, l * S), fill=int(min(235, 255 * k * random.uniform(0.3, 1))), width=int(random.uniform(1, 5) * S))
+        for _ in range(int(40 * mid + 8)): x = random.choice((random.uniform(0, 0.14), random.uniform(0.84, 1), random.random())) * w; y = h * random.uniform(0.6, 0.98) * foot; oval(q, x, y, random.uniform(3, 12), random.uniform(2, 9), random.randint(50, 130))
+        q.rectangle((0, 0, w * S, 5 * S), fill=int(190 * edge)); a = Image.composite(Image.new('RGB', im.size, (92, 88, 74)), im, px.filter(ImageFilter.GaussianBlur(soft * S))); n = Image.effect_noise((w * S // 2, h * S // 2), 26).resize(im.size).convert('L'); return Image.composite(a, Image.new('RGB', im.size, (70, 70, 62)), n.point(lambda v: 255 - max(0, 128 - v) // 2))
+    return f
+pic('stain', 0, 870, 256, 154, (154, 153, 145), streaks(0.75, 0.95, 0.42, 0)); pic('stain2', 258, 870, 160, 154, (166, 166, 160), streaks(0.8, 0.9, 0.5, 0)); pic('wall1', 420, 870, 210, 154, (178, 181, 182), streaks(0.5, 0.26, 0.07, 0, 0.9, 7))
+# the willows' strands: thin stems hung from the top, narrow leaves down both sides; nothing between them
+def hang(name, x, y, w, h, n, seed):
+    rd = random.Random(seed); K = 4; im = Image.new('RGB', (w * K, h * K), (112, 118, 92)); al = Image.new('L', im.size, 0); d, q = ImageDraw.Draw(im), ImageDraw.Draw(al)
+    for i in range(n):
+        x0 = w * (0.12 + 0.76 * (i + rd.random()) / n); l = h * rd.uniform(0.55, 0.985); ph = rd.uniform(0, 6); sw = rd.uniform(0.02, 0.06) * w; v0 = rd.uniform(0.72, 1.12); P = lambda t: (x0 + (x0 - w / 2) * 0.14 * t + math.sin(ph + t * 3.2) * sw * t, t * l)
+        pts = [tuple(c * K for c in P(t / 24)) for t in range(25)]; c = tuple(int(v * v0) for v in (146, 144, 108)); d.line(pts, fill=c, width=5); q.line(pts, fill=255, width=5); m = int(l / 3.1)
+        for j in range(m):
+            t = (j + rd.random()) / m; X, Y = P(t); s = rd.choice((-1, 1)); L = rd.uniform(6, 11) * (1 - 0.3 * t); a = rd.uniform(0.25, 0.8) * s; ex, ey = X + math.sin(a) * L, Y + math.cos(a) * L; nx, ny = math.cos(a) * 1.15, -math.sin(a) * 1.15; mx, my = (X + ex) / 2, (Y + ey) / 2; v = v0 * rd.uniform(0.62, 1.3); g = tuple(int(min(255, k * v)) for k in rd.choice(((146, 156, 112), (132, 146, 106), (162, 166, 122)))); R_ = [(a_ * K, b_ * K) for a_, b_ in ((X, Y), (mx + nx, my + ny), (ex, ey), (mx - nx, my - ny))]; d.polygon(R_, fill=g); q.polygon(R_, fill=255)
+    im, al = im.resize((w * S, h * S), Image.LANCZOS), al.resize((w * S, h * S), Image.LANCZOS); sheet.paste(im, (x * S, y * S)); ALPHA.paste(al, (x * S, y * S)); R[name] = [x, y, w, h]
+ALPHA = Image.new('L', sheet.size, 0); [ALPHA.paste(255, tuple(v * S for v in (x - 2, y - 2, x + w + 2, y + h + 2))) for x, y, w, h in R.values()]; hang('hang1', 962, 600, 60, 420, 7, 4); hang('hang2', 898, 420, 124, 176, 13, 9)
+# a loose handful of leaves, small ones, and the sky between them: the big trees are made of these
+def spray(name, x, y, w, h, n, seed):
+    rd = random.Random(seed); K = 4; im = Image.new('RGB', (w * K, h * K), (106, 116, 84)); al = Image.new('L', im.size, 0); d, q = ImageDraw.Draw(im), ImageDraw.Draw(al); C = [(rd.uniform(0.2, 0.8), rd.uniform(0.2, 0.8), rd.uniform(0.09, 0.165)) for _ in range(13)]
+    for i in range(n):
+        cx, cy, cr = C[i % len(C)]; a, k = rd.uniform(0, 6.283), math.sqrt(rd.random()); X, Y = (cx + math.cos(a) * k * cr) * w, (cy + math.sin(a) * k * cr) * h; t = i / n; v = 0.55 + 0.5 * t + rd.uniform(-0.14, 0.14) - 0.28 * k * math.sin(a); L, b = rd.uniform(2.6, 5.0), rd.uniform(0, 3.1416); ca, sa = math.cos(b), math.sin(b)
+        P = [((X + p * L * ca - e * L * 0.42 * sa) * K, (Y + p * L * sa + e * L * 0.42 * ca) * K) for p, e in ((-1, 0), (-0.2, 0.9), (0.5, 0.65), (1, 0), (0.5, -0.65), (-0.2, -0.9))]; d.polygon(P, fill=tuple(int(max(0, min(255, c * v))) for c in (150, 164, 122))); q.polygon(P, fill=255)
+    im, al = im.resize((w * S, h * S), Image.LANCZOS), al.resize((w * S, h * S), Image.LANCZOS); sheet.paste(im, (x * S, y * S)); ALPHA.paste(al, (x * S, y * S)); R[name] = [x, y, w, h]
+spray('spray', 720, 270, 168, 146, 820, 5)
+sheet.putalpha(ALPHA); sheet.resize((N, N), Image.LANCZOS).save(os.path.join(OUT, 'centre.webp'), quality=86, alpha_quality=80, exact=True, method=6); json.dump({'size': N, 'pics': R}, open(os.path.join(HERE, 'centre.json'), 'w')); print('centre.webp', os.path.getsize(os.path.join(OUT, 'centre.webp')) // 1024, 'KB,', len(R), 'pictures')

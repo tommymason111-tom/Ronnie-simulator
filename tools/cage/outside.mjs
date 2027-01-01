@@ -10,7 +10,7 @@ const offLine = (L, p) => { let d = 1e9; for (let i = 0; i + 1 < L.length; i++) 
 const within = (q, x, z) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > z) !== (q[j][1] > z) && x < (q[j][0] - q[i][0]) * (z - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
 
 const MOUTH = [...LEFT, ...RIGHT.slice().reverse()], THROAT = (p) => offLine([LEFT[0], RIGHT[0]], p) < 1.6;      // (THROAT: where it meets the car park: no kerb across that)
-export function outside({ w, g, bulb, land, built, play, leaf }) {
+export function outside({ w, g, bulb, land, built, play, leaf, hung, panes }) {
   reseed(77); const WHITE = { c: 0xf3f4f4, one: 1, gl: 0.3 }, GREY = { c: 0x5b646b, one: 1 };
   // ---- the cafe's front: F as in place.mjs yard(), s metres along it, out from it
   const q = P.cafe, F = sides(q).map(s => onWall(...s)).sort((a, b) => b.l - a.l).find(s => s.n[0] * V[0] + s.n[1] * V[1] > 0.8), L = F.l, box = (s, y, o, ws, hy, d, k) => { const p = F.at(s, y, o); w.at(p[0], p[1], p[2], F.ry, () => w.box(ws, hy, d, 0, 0, 0, k)); }, pipe = (a, b, r, k = GREY) => w.pole(F.at(...a), F.at(...b), r, r, 6, k);
@@ -40,7 +40,7 @@ export function outside({ w, g, bulb, land, built, play, leaf }) {
       if (n) { const r = 0.11, N = 9, M = 6, pt = (i, j) => { const a = i / N * 2 * PI, b = j / M * PI; return [lx - 0.9 + sin(b) * cos(a) * r, r - cos(b) * r, lz - 0.5 + sin(b) * sin(a) * r]; }; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) w.quad(pt(i + 1, j), pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), { c: (i * 2 + j) % 5 ? 0xf0f0ea : 0x20242a, one: 1 }); }
       const f = w.P([0, 2.5, 0]); bulb(f, 1.5, 0xb07440, 10); });
     { const p = [cx + cos(ry) * (lx + 0.55) + sin(ry) * (lz - 0.2), cz - sin(ry) * (lx + 0.55) + cos(ry) * (lz - 0.2)]; w.pole([p[0], 0, p[1]], [p[0], 0.86, p[1]], 0.22, 0.25, 10, { c: 0x1f3a2c, one: 1 }); w.pole([p[0], 0.86, p[1]], [p[0], 1.0, p[1]], 0.27, 0.13, 10, { c: 0x16291f, one: 1, cap: 1 }); w.pole([p[0], 0.62, p[1]], [p[0], 0.7, p[1]], 0.25, 0.255, 10, { c: 0xe2c23a, one: 1 }); } });
-  const way = wayin({ w, g, bulb }), fr = front({ w: built, p: play, l: leaf, g, bulb }); land = [...land, ...g.list];
+  const way = wayin({ w, g, bulb }), fr = front({ w: built, p: play, l: leaf, h: hung, k: panes, g, bulb }); land = [...land, ...g.list];
   // ---- the kerb round the near side of the car park: stones of it, a hand high
   { const q2 = P.carpark; let n = 0; for (let i = 0; i < q2.length; i++) { const a = q2[i], b = q2[(i + 1) % q2.length], l = far(a, b), ry = atan2(b[0] - a[0], b[1] - a[1]); for (let k = 0; k < floor(l / 0.915); k++) { const p = lerp(a, b, (k + 0.5) * 0.915 / l); if (mine(...p) || offLine(WAY, p) > 24 || within(MOUTH, p[0], p[1]) || THROAT(p) || offLine(LEFT, p) < 1.2 || offLine(RIGHT, p) < 1.2) continue; n++; w.at(p[0], 0, p[1], ry + R(-0.006, 0.006), () => w.box(0.15, 0.125, 0.9, 0, 0.0625, 0, { c: [0xb4b1a8, 0xaba89f, 0xbab7af][floor(rnd() * 3)], one: 1 }, { ny: false })); } } void n; }
   // ---- grass: tufts of it where it meets something, and here and there; what's on top there says if it's grass at all (the land's own list)
