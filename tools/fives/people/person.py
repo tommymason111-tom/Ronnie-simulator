@@ -258,7 +258,7 @@ class Person:
         d = s.far('u' + sd, s.rim[sd][0], p) / s.k; e = np.minimum(s.far('l' + sd, s.rim[sd][1], p) / s.k, 9); return np.clip(np.exp(-np.minimum(d, 9) / 0.055) + 0.35 * np.exp(-e / 0.02), 0, 1)
     def nails(s, p, n): return np.zeros(len(p))
     def beard(s, p):
-        from paint import step, noise; k = s.k; x, y = np.abs(p[:, 0]) / k, (p[:, 1] - s.ey) / k; z = p[:, 2] - s.c[2]; mo = np.minimum(9, s.far('mouth', s.mouth, p)) / k; top = np.interp(x, [0, .22, .30, .45, .62, .75, .9], [-.62, -.62, -.72, -.80, -.45, -.02, .05]); f = step(y, top + 0.07, top - 0.06) * step(y, -1.72, -1.45) * step(z / k, -0.12, 0.12); f = f * step(mo, 0.055, 0.12); return f * (0.75 + 0.35 * noise(p, 0.35, 77, 2)) * np.where(s.isear(p), 0, 1)
+        from paint import step, noise; k = s.k; x, y = np.abs(p[:, 0]) / k, (p[:, 1] - s.ey) / k; z = p[:, 2] - s.c[2]; mo = np.minimum(9, s.far('mouth', s.mouth, p)) / k; top = np.interp(x, [0, .22, .30, .45, .62, .75, .9], [-.62, -.62, -.76, -.94, -.86, -.46, .0]); f = step(y, top + 0.07, top - 0.06) * step(y, -1.72, -1.45) * step(z / k, -0.12, 0.12); f = f * step(mo, 0.055, 0.12); return f * (0.75 + 0.35 * noise(p, 0.35, 77, 2)) * np.where(s.isear(p), 0, 1)
     def isear(s, p):
         if 'ear' not in s.kd: s.kd['ear'] = cKDTree(s.Vt[s.earV])
         return s.kd['ear'].query(p, distance_upper_bound=0.5)[0] < 0.035 * s.k

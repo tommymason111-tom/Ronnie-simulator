@@ -1,6 +1,6 @@
 # KICK ABOUT: the people at the side (`js/fives/folk.js`)
 
-Fifteen made-up people who've come to watch, in place of the flat ones. Films: `people-first.mp4` (the first two), `people.mp4` (everybody).
+Fifteen made-up people who've come to watch, in place of the flat ones. Films: `people-first.mp4` (the first two), `people.mp4` (everybody). Side by side: `people-all.jpg`. How near a smile each is, how high their brows sit and how red the cold has made them: `MOOD` at the foot of `watchers.py` (its `warm` goes to the game: how much of a smile comes and goes).
 
 | id | who | wearing |
 |---|---|---|
@@ -16,7 +16,7 @@ Fifteen made-up people who've come to watch, in place of the flat ones. Films: `
 | `kaz` | 17, big curls | lilac hoodie |
 | `mick` | man, 52, big, grey beard | camel coat, scarf, beanie |
 | `han` | woman, 26 | her side's shirt over a hoodie |
-| `alfie` | boy, 8 | red puffer, bobble hat, gloves |
+| `sonny` | boy, 8 | red puffer, bobble hat, gloves |
 | `bea` | girl, 6 | yellow mac |
 
 `f.J.people` has each one's `sex`, `years`, `kid` and `job` (`manager`, `sub`, `steward`), for `BODIES` in `js/levels/cast.js`. It's there once `f.load()` is done.
@@ -50,7 +50,11 @@ f.say(i, 'point', 3);      // one of ACTS, for so many seconds
 - **How they move:** the sway of hips and back is real (CMU's recordings of people waiting for a bus, `stance.py`); feet are held still and only step or stamp; hands go to places on their own coat, measured all round, so they fit any body; eyes, then head, then shoulders follow the ball. Each has their own clock and likes.
 - **Making one:** a dozen lines in `tools/fives/people/watchers.py`, then `watch.py <id> <dir>` (about a minute, needs numpy, scipy, Pillow and Blender's `bpy`, and MakeHuman's CC0 data: `MH`, `MHX`), `stance.py <bvh> <dir>/stance.json` once, and `folk.py <dir> assets/fives/folk <tile> <ids>`. To look: `line.mjs` (everybody side by side: full, face, back, nape), `hold.mjs` (what they hold), `look.mjs` (a sheet of what their hands do), `tools/fives/folk.mjs` (the film; `ALL=1` for everybody). Test: `fivesfolk`.
 
-**Known, small:** with their feet wide apart a thigh can notch a short coat's hem (the steward's most); where two colours meet on cloth the line wobbles a little close to.
+**Changed in the second look (for KICK ABOUT 5):** the boy's id is now `sonny` (it was a name too near a real friend's). Nothing else you call has changed. People carry `warm` (how much of a smile they have when nothing's happening: about half of them half smile; it goes when they're down, shouting or groaning). Hands on head (`crown`) rest on the hat. Hair's and shoes' second dyes are in use now: where hair starts (nearly the skin's colour), and soles and laces; give both if you dye them.
+
+**Cloth of two colours** (bibs, the steward's stripes, the coach's yoke, the shirt, the wax jacket's cape) is cut along the line, not painted (`blocked()` in `watch.py`): a painted line goes crooked when the shape's thinned. Each piece needs its own patch of the picture.
+
+**Known, small:** with their feet wide apart a thigh can notch a short coat's hem (the steward's most).
 
 ## Walking, sitting and the rest (`js/fives/doing.js`)
 

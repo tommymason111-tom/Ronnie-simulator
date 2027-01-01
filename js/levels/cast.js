@@ -19,7 +19,7 @@ export const drawn = { by: null, can: null, crowd: null, cheer: null, hand: null
 const ANY = ['fan', 'cafe'], YOUNG = ['fan', 'cafe', 'skater'];
 export const BODIES = [{ name: 'gaz', sex: 'm', age: [28, 62], jobs: ['fan'] }, { name: 'deb', sex: 'f', age: [24, 56], jobs: ['fan'] }, { name: 'alf', sex: 'm', age: [56, 90], jobs: ['fan'] }, { name: 'mo', sex: 'f', age: [46, 90], jobs: ANY },
   { name: 'baz', sex: 'm', age: [38, 75], jobs: ['fan', 'manager', 'steward'], any: 1 }, { name: 'col', sex: 'm', age: [15, 48], jobs: ['fan', 'cafe', 'manager', 'skater'], any: 1 }, { name: 'ty', sex: 'm', age: [15, 34], jobs: ['sub'], own: 1, any: 1 }, { name: 'jin', sex: 'm', age: [15, 34], jobs: ['sub'], own: 1, any: 1 }, { name: 'pri', sex: 'f', age: [15, 90], jobs: ['steward'], own: 1, any: 1 },
-  { name: 'dan', sex: 'm', age: [15, 50], jobs: YOUNG }, { name: 'kaz', sex: 'f', age: [13, 30], jobs: YOUNG }, { name: 'mick', sex: 'm', age: [40, 72], jobs: ANY }, { name: 'han', sex: 'f', age: [15, 44], jobs: YOUNG }, { name: 'alfie', sex: 'm', age: [3, 13], jobs: YOUNG }, { name: 'bea', sex: 'f', age: [3, 10], jobs: ['fan'] }];
+  { name: 'dan', sex: 'm', age: [15, 50], jobs: YOUNG }, { name: 'kaz', sex: 'f', age: [13, 30], jobs: YOUNG }, { name: 'mick', sex: 'm', age: [40, 72], jobs: ANY }, { name: 'han', sex: 'f', age: [15, 44], jobs: YOUNG }, { name: 'sonny', sex: 'm', age: [3, 13], jobs: YOUNG }, { name: 'bea', sex: 'f', age: [3, 10], jobs: ['fan'] }];
 
 // ---------------------------------------------------------------- the movements, by name. [kind, what it is]   kind: loop (goes round), once (from start to end, then back to whatever they were stood in)
 // THE WHOLE BODY (mv)
