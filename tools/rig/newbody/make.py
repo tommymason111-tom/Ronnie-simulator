@@ -128,5 +128,7 @@ def main(who, src, X, want=52000):
     rig = dict(v=2, who=who, key=who + '_body', own=1, tone=1, stock=[round(float(a - b), 4) for a, b in zip(R0['joints']['shoulder'], J['shoulder'])], joints=J, drivers=len(drv), soft=BN.SOFT, parts=[], tpart='', bones=bones, hands=hands); size, px = write(SQ + who + '_body.glb', who, P[v], N[v], uv, SJ[v], SW[v], Ft, bones, rig, D['pics']); log(f'assets/squad/{who}_body.glb: {size / 1e6:.2f} MB (pictures {px[0] / 1e3:.0f} and {px[1] / 1e3:.0f} KB), {len(Ft)} triangles, {len(v)} points, {len(bones)} bones')
     # (ha: as far as his fingertips, but along the forearm's own line: the game points that line where the arm's to go, and his fingers, relaxed, hang below it: to their tips, and his forearms splayed out 4 degrees as he walked)
     up = lambda a: [round(float(x), 4) for x in a]; return dict(model=f'./assets/squad/{who}_body.glb', bind=dict(sh=up(J['shoulder']), el=up(J['elbow']), ha=up([J['tip'][0], *(J['elbow'][i] + (J['wrist'][i] - J['elbow'][i]) * (J['tip'][0] - J['elbow'][0]) / (J['wrist'][0] - J['elbow'][0]) for i in (1, 2))]), wr=up(J['wrist']), rest=dict(uArmOut=9, uArmFwd=2, elbow=14, palmBack=12)))
+CARRIED = ('ian', 'oliver', 'noah')      # (made by carried/make.py: their clothes' picture carried over from today's another way. README.md)
 if __name__ == '__main__':
+    if sys.argv[1] in CARRIED: sys.exit(subprocess.run([sys.executable, HERE + '/carried/make.py', *sys.argv[1:]]).returncode)
     print(json.dumps(main(*sys.argv[1:4], *(int(a) for a in sys.argv[4:5]))))

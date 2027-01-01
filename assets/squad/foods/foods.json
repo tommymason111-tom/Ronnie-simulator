@@ -77,6 +77,10 @@
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "ian_body": {
+   "fit": "06a568b4e630",
+   "holds": 101
+  },
   "joe": {
    "fit": "06a568b4e630",
    "holds": 97
@@ -97,9 +101,17 @@
    "fit": "06a568b4e630",
    "holds": 97
   },
+  "noah_body": {
+   "fit": "06a568b4e630",
+   "holds": 105
+  },
   "oliver": {
    "fit": "06a568b4e630",
    "holds": 97
+  },
+  "oliver_body": {
+   "fit": "06a568b4e630",
+   "holds": 104
   },
   "ronnie": {
    "fit": "06a568b4e630",

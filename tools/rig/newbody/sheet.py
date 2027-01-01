@@ -28,9 +28,9 @@ def pack(boxes, size, cell=4, room=None, fixed={}):
     import cv2
     nx, n = size[0] // cell, size[1] // cell; full = np.zeros((n, nx), np.float32); out = [None] * len(boxes)
     def mask(U):      # (every square it touches, and the gap)
-        w, h = (np.ceil(U.max((0, 1)) / cell).astype(int) + 1); q = np.zeros((h, w), np.uint8); cv2.fillPoly(q, [np.round(t / cell * 256 - 128).astype(np.int32) for t in U[:0]], 1)
-        for t in np.round((U / cell - .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)
-        q[0, 0] |= not q.any(); q = np.pad(q, 1); return cv2.dilate(q, np.ones((3, 3), np.uint8))
+        w, h = (np.ceil(U.max((0, 1)) / cell).astype(int) + 1); q = np.zeros((h + 2, w + 2), np.uint8)
+        for t in np.round((U / cell + .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)      # (a dot in from the edge: what's drawn half off it isn't drawn, and two pieces shared a place)
+        q[1, 1] |= not q.any(); return cv2.dilate(q, np.ones((3, 3), np.uint8))
     R4 = [np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) for a in np.arange(4) * np.pi / 2]; big = [np.prod(np.ptp(b.reshape(-1, 2), axis=0)) for b in boxes]
     for i, at in fixed.items():      # (these stay just where they're told)
         lo = np.floor((boxes[i] + at).min((0, 1)) / cell) * cell; k = mask(boxes[i] + at - lo); x, y = (lo / cell).astype(int) - 1; y0, x0 = max(0, -y), max(0, -x); y, x = max(y, 0), max(x, 0); k = k[y0:, x0:][:n - y, :nx - x]; full[y:y + k.shape[0], x:x + k.shape[1]] = np.maximum(full[y:y + k.shape[0], x:x + k.shape[1]], k); out[i] = (0, R4[0], at)

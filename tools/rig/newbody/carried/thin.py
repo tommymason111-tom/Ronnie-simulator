@@ -1,0 +1,85 @@
+# how much each point of a dressed body matters, for thin.mjs (fewer triangles where nobody'd see it)
+import os, json, subprocess, numpy as np
+from scipy.spatial import cKDTree
+import load
+HERE = os.path.dirname(os.path.abspath(__file__)); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+CLOTH = ('shorts', 'trousers', 'jeans', 'legs')
+def patched(M, log=print):
+    """cloth that has next to no picture of its own (the pieces put in by hand where an original was open: one flat grey, or a few dots pulled out into stripes) given some of the same garment's: a sheet of it made
+    from the best square of theirs there is, each such piece laid flat on a place of its own"""
+    import raster; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.ndimage import distance_transform_edt; from PIL import Image
+    F, P = M['F'], M['P']; cloth = np.array([n.split('_')[0] in CLOTH for n in M['parts']])[M['part'][F[:, 0]]]; q = np.flatnonzero(cloth)
+    if not len(q): return
+    a, p = load.bounds(M); wh = np.array([x[0].size for x in M['sheets']]); sh = np.bincount(M['sheet'][F[q, 0]]).argmax(); q = q[M['sheet'][F[q, 0]] == sh]; w, h = wh[sh]; f = F[q]; e1, e2 = P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]; n = np.cross(e1, e2); A = np.maximum((n ** 2).sum(1, keepdims=True), 1e-24); U = M['UV'][f] * [w, h]; u1, u2 = U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]; g1, g2 = np.cross(e2, n) / A, np.cross(n, e1) / A
+    sv = np.linalg.svd(np.stack([g1 * u1[:, :1] + g2 * u2[:, :1], g1 * u1[:, 1:] + g2 * u2[:, 1:]], 1), compute_uv=False); mid = np.median(sv[:, 1]); bad = ((sv[:, 1] < .35 * mid) | (sv[:, 0] > 4 * sv[:, 1])) & (a[q] > 2e-7) & (P[f][:, :, 1].mean(1) < M['B']['J']['thigh_l'][1] + .03); J = M['B']['J']; hip, L = J['thigh_l'][1], J['thigh_l'][1] - J['shin_l'][1]; c3 = P[f].mean(1); good = ~bad & (sv[:, 0] < 2.2 * sv[:, 1])
+    if a[q][bad].sum() < .002: return
+    bad |= (np.abs(c3[:, 0]) < .075) & (c3[:, 1] < hip + .03) & (a[q] > 1e-8)      # (and all of the strip between the legs, so it's one piece of cloth and not scraps)
+    I = raster.ids(U[good], w, h) >= 0; I = np.pad(I, 1); D = np.zeros(I.shape, int)      # (the biggest whole square)
+    for y in range(1, I.shape[0]):
+        r = D[y - 1]
+        for x in np.flatnonzero(I[y]): D[y, x] = min(r[x], r[x - 1], D[y, x - 1]) + 1
+    y, x = np.unravel_index(D.argmax(), D.shape); z = int(D[y, x]); sw = M['sheets'][sh][0].crop((x - z, y - z, x, y)).crop((2, 2, z - 2, z - 2)); z -= 4
+    k = np.unique(np.round(P * 2e4).astype(int), axis=0, return_inverse=True)[1].ravel(); b = np.flatnonzero(bad); fk = k[f[b]]; N = n[b] / np.sqrt(A[b]); ed = np.sort(np.concatenate([fk[:, [0, 1]], fk[:, [1, 2]], fk[:, [2, 0]]]), 1); o = np.lexsort(ed.T); tri = np.tile(np.arange(len(b)), 3); m = (ed[o[1:]] == ed[o[:-1]]).all(1); t0, t1 = tri[o[:-1]][m], tri[o[1:]][m]
+    for _ in range(12): S = N * a[q][b][:, None]; T = S.copy(); np.add.at(T, t0, S[t1]); np.add.at(T, t1, S[t0]); N = load.unit(T)      # (which way each faces, its neighbours' too: few pieces, not hundreds)
+    ax = np.abs(N).argmax(1) * 2 + (N[np.arange(len(b)), np.abs(N).argmax(1)] > 0); j = ax[t0] == ax[t1]; c = connected_components(coo_matrix((np.ones(j.sum()), (t0[j], t1[j])), shape=(len(b),) * 2), directed=False)[1]; dens = float(mid); new, boxes = [], []
+    for i in np.unique(c):
+        t = np.flatnonzero(c == i)
+        if a[q][b[t]].sum() < 2.5e-4: continue      # (specks: left as they are, a piece each costs everything else its sharpness)
+        x3 = P[f[b[t]]]; d = ax[t[0]] // 2; uv = x3[..., [2, 1] if d == 0 else [0, 2] if d == 1 else [0, 1]] * dens; uv = uv - uv.min((0, 1)); new.append((t, uv)); boxes.append(uv.max((0, 1)) + 4)
+    side = 2048; at, y0, x0, row = {}, 0, 0, 0
+    for i in np.argsort([-v[1] for v in boxes]):
+        if x0 + boxes[i][0] > side: y0 += int(row) + 1; x0 = row = 0
+        at[i] = (x0 + 2, y0 + 2); x0 += int(boxes[i][0]) + 1; row = max(row, boxes[i][1])
+    hh = int(np.ceil((y0 + row + 4) / 64) * 64); tile = np.asarray(sw); tile = np.concatenate([tile, tile[:, ::-1]], 1); tile = np.concatenate([tile, tile[::-1]], 0); big = np.tile(tile, (hh // tile.shape[0] + 1, side // tile.shape[1] + 1, 1))[:hh, :side]; M['sheets'].append((Image.fromarray(big), None, 0)); s = len(M['sheets']) - 1; n0 = len(P); v, uvs, to = [], [], F.copy()
+    for i, (t, uv) in enumerate(new):
+        ids = f[b[t]]; un, inv = np.unique(ids, return_inverse=True); inv = inv.reshape(-1, 3); nu = np.zeros((len(un), 2)); nu[inv] = uv + at[i]; to[q[b[t]]] = inv + n0 + len(v); v += un.tolist(); uvs += (nu / [side, hh]).tolist()
+    for key in ('P', 'N', 'UV', 'C', 'J', 'W', 'CW', 'sheet', 'part', *(['ownW'] if 'ownW' in M else [])): M[key] = np.concatenate([M[key], M[key][v]])
+    M['UV'][n0:] = uvs; M['C'][n0:] = 1; M['sheet'][n0:] = s; M['F'] = to; log(f'cloth with no picture of its own: {len(to[to[:, 0] >= n0])} triangles, {1e4 * a[q][b].sum():.0f} of {1e4 * a[q].sum():.0f} square cm, in {len(new)} pieces, given some of a {z} dot square of it')
+def calm(M, log=print):
+    """the cloth between the legs of shorts or trousers, smoothed where it's crumpled: the originals were closed there by hand, in little folded pieces (Ronnie's shorts), and a stride pulled them into shards. Only the
+    strip down the middle, only the cloth: nothing's added, nothing stands out. And it goes evenly from one leg to the other"""
+    from scipy.sparse import coo_matrix
+    P, F = M['P'], M['F']; w = np.isin(np.array(M['parts'])[M['part']], [n for n in M['parts'] if n.split('_')[0] in CLOTH]); hip, knee = (np.array(M['B']['J'][k]) for k in ('thigh_l', 'shin_l'))
+    if not w.any(): return
+    q = np.flatnonzero(w); u, v = np.unique(np.round(P[q] * 2e4).astype(int), axis=0, return_inverse=True); v = v.ravel(); n = len(u); at = np.full(len(P), -1); at[q] = v; f = at[F[w[F[:, 0]]]]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], 1), axis=0); G = coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); d = np.maximum(np.asarray(G.sum(1)).ravel(), 1)[:, None]
+    X = np.zeros((n, 3)); X[v] = P[q]; X0 = X.copy(); C = np.zeros((n, M['CW'].shape[1])); C[v] = M['CW'][q]; L = hip[1] - knee[1]; k = (ss(.06, .025, np.abs(X[:, 0])) * ss(hip[1] - .72 * L, hip[1] - .55 * L, X[:, 1]))[:, None]; edge = np.zeros(n, bool); a = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); ua, c = np.unique(a, axis=0, return_counts=True); edge[ua[c == 1].ravel()] = True; k[edge] = 0      # (an open edge stays where it is)
+    for i in range(16): X += k * (.55 if i % 2 == 0 else -.5) * (G @ X / d - X)      # (there and nearly back: creases go, the shape stays)
+    for i in range(3): X += k * .5 * (G @ X / d - X)
+    for i in range(40): C += k * .6 * (G @ C / d - C)
+    N0 = np.zeros((n, 3)); np.add.at(N0, v, M['N'][q]); N0 = load.unit(N0); nf = np.cross(X[f[:, 1]] - X[f[:, 0]], X[f[:, 2]] - X[f[:, 0]]); wide = (ss(.11, .06, np.abs(X[:, 0])) * ss(hip[1] - .72 * L, hip[1] - .55 * L, X[:, 1]))[:, None]; N = N0.copy()
+    for i in range(30): N += wide * .6 * (G @ N / d - N)      # (how it's lit, over a little more of it: no facets)
+    N = load.unit(N); tq = np.flatnonzero(w[F[:, 0]]); wrong = (wide[f].max(1)[:, 0] > .3) & ((nf * N[f].mean(1)).sum(1) < 0); M['F'] = F.copy(); M['F'][tq[wrong]] = F[tq[wrong]][:, ::-1]      # (pieces put in inside out: the game would light them from behind)
+    m = wide[v, 0] > .02; M['N'], M['P'], M['CW'] = M['N'].copy(), P.copy(), M['CW'].copy(); M['N'][q[m]] = N[v[m]]; M['P'][q[m]] = X[v[m]]; M['CW'][q[m]] = C[v[m]] / C[v[m]].sum(1, keepdims=True)
+    M['ownW'] = np.zeros(len(P), bool); M['ownW'][q[m]] = True; log(f'between his legs: {int(m.sum())} points of cloth smoothed, {int(wrong.sum())} triangles turned the right way out, {1000 * np.linalg.norm(X - X0, axis=1).max():.1f} mm at most')
+def lining(M):
+    """triangles that are the inside of a sleeve, a hem or a collar: they share the outside's place in the picture, just under it, facing the other way"""
+    import raster
+    F, P = M['F'], M['P']; n = load.unit(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])); c = P[F].mean(1); out = np.zeros(len(F), bool)
+    for s, (im, _, _) in enumerate(M['sheets']):
+        w, h = im.size; k = np.flatnonzero(M['sheet'][F[:, 0]] == s); U = M['UV'][F[k]] * [w, h]; mid = np.floor(U.mean(1)).astype(int).clip(0, [w - 1, h - 1])
+        for turn in (0, 1):      # (both ways up: whichever's on top hides the other)
+            o = k if not turn else k[::-1]; I = raster.ids(M['UV'][F[o]] * [w, h], w, h); q = I[mid[:, 1], mid[:, 0]]; a = np.flatnonzero(q >= 0); b = o[q[a]]; a = k[a]; d = np.linalg.norm(c[a] - c[b], axis=1); pair = (a != b) & ((n[a] * n[b]).sum(1) < -.3) & (d < .015); a, b = a[pair], b[pair]; inner = ((c[a] - c[b]) * n[a]).sum(1) < 0; out[a[inner]] = True; out[b[~inner]] = True
+    return out
+def matters(M, H):
+    """weight (how much a millimetre off shows) and the longest edge allowed (so it bends smoothly), a point; H: joints, as it stands"""
+    P, W, nm = M['P'], M['CW'], M['order']; ix = nm.index; part = np.array(M['parts'])[M['part']]; w = np.ones(len(P)); L = np.full(len(P), .03)
+    head = W[:, ix('head')]; neck = W[:, ix('neck')]; hand = W[:, ix('hand_l')] + W[:, ix('hand_r')]; foot = sum(W[:, ix(k + s)] for k in ('foot', 'toe') for s in ('_l', '_r')); body = part == 'body'
+    w[body] = np.maximum(1.3 * (hand > .3) + 1 * (hand <= .3), .55 * (foot > .5))[body]; L[body & (hand > .5)] = .012; L[foot > .5] = .03
+    for j, r, l in (('forearm_', .07, .016), ('hand_', .035, .012), ('upperarm_', .11, .018), ('shin_', .09, .022), ('thigh_', .12, .024)):      # (round a joint: short ones, or it bends in corners)
+        for s in 'lr': d = np.linalg.norm(P - H[j + s], axis=1); L = np.where(d < r, np.minimum(L, l), L)
+    w[body & ((head > .02) | ((neck > .5) & (P[:, 1] > H['neck'][1] + .03)))] = 0      # (his head, hair and neck: every point as it is)
+    for k in ('watch', 'face', 'glasses', 'hat', 'cap'): w[part == k] = 1.2
+    w[part == 'shirt'] = 1.0; w[np.char.endswith(part, '_bit')] = 0; return w, L
+def under(M, tree_parts=('shirt', 'shorts', 'trousers', 'jacket', 'tshirt', 'hood', 'overshirt')):
+    """points of skin and lining nobody sees: cloth over them"""
+    P, N = M['P'], M['N']; part = np.array(M['parts'])[M['part']]; cl = np.isin(part, tree_parts); F = M['F']; c = P[F[cl[F].all(1)]]; d = np.concatenate([c.mean(1), *[(c[:, i] + c[:, i - 1]) / 2 for i in range(3)], c.reshape(-1, 3)]); t = cKDTree(d); out = np.zeros(len(P), bool); skin = ~cl
+    for s in np.arange(.003, .05, .004): i = np.flatnonzero(skin & ~out); q, _ = t.query(P[i] + N[i] * s, distance_upper_bound=.007); out[i[np.isfinite(q)]] = True
+    return out
+def thin(M, want, work, H, log=print):
+    w, L = matters(M, H); inside = lining(M); hid = under(M); w[hid & (w > 0)] *= .12; L[hid] = np.maximum(L[hid], .03); pv = np.zeros(len(M['P'])); np.add.at(pv, M['F'][inside].ravel(), 1); al = np.bincount(M['F'].ravel(), minlength=len(pv)); li = (pv >= al) & (al > 0); w[li] *= .15
+    a, p = load.bounds(M); part = M['part'][M['F'][:, 0]]; U = np.zeros((len(M['P']), 2)); wh = np.array([x[0].size for x in M['sheets']])[M['sheet']]
+    k = np.sqrt(a.sum() / np.abs(p).sum()); dens = np.zeros(len(M['P'])); np.add.at(dens, M['F'].ravel(), np.repeat(np.sqrt(a / np.maximum(np.abs(p), 1e-6)), 3)); U = M['UV'] * wh * (dens / np.maximum(al, 1))[:, None] if False else M['UV'] * wh * np.array([np.sqrt(a[part == i].sum() / max(1e-9, np.abs(p[part == i]).sum())) for i in range(len(M['parts']))])[M['part']][:, None]
+    f = f'{work}/thin'; raw = b''.join(x.tobytes() for x in (M['P'].astype('<f4'), U.astype('<f4'), w.astype('<f4'), L.astype('<f4'), M['F'].astype('<u4'))); open(f + '_in.bin', 'wb').write(raw); json.dump(dict(nv=len(M['P']), nt=len(M['F']), want=want, part=np.array([M['parts'].index(n) for n in M['parts']])[M['part']].tolist()), open(f + '_in.json', 'w'))
+    log(subprocess.run(['node', HERE + '/thin.mjs', f + '_in', f + '_out'], check=True, capture_output=True, text=True).stdout.strip()); F = np.frombuffer(open(f + '_out.bin', 'rb').read(), '<u4').reshape(-1, 3).astype(int)
+    for e in ('_in.bin', '_in.json', '_out.bin'): os.remove(f + e)
+    part = M['part'][F[:, 0]]; log('   ' + ', '.join(f'{n} {int((M["part"][M["F"][:, 0]] == i).sum())} -> {int((part == i).sum())}' for i, n in enumerate(M['parts'])) + f'; {len(np.unique(F))} points, {int(inside.sum())} triangles of lining'); return F
