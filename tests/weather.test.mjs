@@ -19,13 +19,14 @@ export default async function () {
     const keep = {}; globalThis.sessionStorage = { getItem: (k) => keep[k] ?? null, setItem: (k, v) => { keep[k] = v; } };
     const seen = {}, last = []; for (let i = 0; i < 3000; i++) { const n = rollSky(); seen[n] = (seen[n] || 0) + 1; C.ok(SKIES[n] && !last.includes(n), `rolled ${n} after ${last}`); last.unshift(n); last.length = Math.min(2, last.length); if (C.fails.length) break; }
     C.ok(Object.keys(SKIES).every(n => seen[n] > 60), `some skies hardly turn up: ${JSON.stringify(seen)}`); delete globalThis.sessionStorage;
-    for (const x of ['__proto__', 'constructor', '', null, undefined, 7, {}, 'hail']) C.ok(SKIES[skyOf(x)] && skyOf(x) === 'golden', `a host saying ${String(x)} gives ${skyOf(x)}`);
-    const a = SKY.coming(); C.ok(a === SKY.coming() && SKY.take() === a && SKY.take() === null, 'the sky told to the room and the one the game gets are two'); SKY.hear('fog'); C.ok(SKY.word() === 'fog' && SKY.take() === 'fog', 'the host said fog'); SKY.hear('x<y'); C.ok(SKY.take() === 'golden', 'a made up sky'); SKY.hear(undefined); C.ok(SKY.take() === null, 'a host that said nothing');
-    C.ok(pitchSky('wetnight').rain && !pitchSky('wetnight').dusk && pitchSky('golden').dusk && !pitchSky('golden').rain, 'the cage\'s own version');
+    for (const x of ['golden', 'sunset', '__proto__', 'constructor', '', null, undefined, 7, {}, 'hail']) C.ok(SKIES[skyOf(x)] && skyOf(x) === 'sunny', `a host saying ${String(x)} gives ${skyOf(x)}`);
+    const a = SKY.coming(); C.ok(a === SKY.coming() && SKY.take() === a && SKY.take() === null, 'the sky told to the room and the one the game gets are two'); SKY.hear('fog'); C.ok(SKY.word() === 'fog' && SKY.take() === 'fog', 'the host said fog'); SKY.hear('x<y'); C.ok(SKY.take() === 'sunny', 'a made up sky'); SKY.hear(undefined); C.ok(SKY.take() === null, 'a host that said nothing');
+    C.ok(pitchSky('wetnight').rain && !pitchSky('wetnight').dusk && pitchSky('sunny').dusk && !pitchSky('sunny').rain, 'the cage\'s own version');
   }
   if (on('picker')) {      // (in the code itself: nothing that sets a sky but the roll, the room's word and the game's start)
     const read = (f) => fs.readFileSync(`${ROOT}/${f}`, 'utf8'), all = fs.readdirSync(`${ROOT}/js`, { recursive: true }).map(String).filter(f => f.endsWith('.js') && f !== 'updates.js' && f !== 'weather.js' && f !== 'skyroll.js');
-    for (const f of all) { const s = read('js/' + f); C.ok(!/\.(setSky|setTime|setWeather)\(/.test(s), `js/${f} sets the sky`); C.ok(!/TIME OF DAY|data-a="sky"|'fvsky'|'fvrain'|row\('RAIN'/.test(s.replace(/\/\/.*$/gm, '')), `js/${f} has something to pick the sky with`); }
+    for (const f of all) { const s = read('js/' + f); C.ok(!/\.(setSky|setTime|setWeather)\(/.test(f.endsWith('salad/index.js') ? s.replace('w.skyName !== name) w.setSky(name)', '') : s), `js/${f} sets the sky`);      // (ROCKET LEAGUE's one line hands on the sky that was rolled, its own or the host's)
+      C.ok(!/TIME OF DAY|data-a="sky"|'fvsky'|'fvrain'|row\('RAIN'/.test(s.replace(/\/\/.*$/gm, '')), `js/${f} has something to pick the sky with`); }
     C.ok(!/pause-wx|TIME OF DAY/.test(read('index.html')), 'index.html has the old page'); const main = read('js/main.js'); C.ok((main.match(/weather\.roll\(\)/g) || []).length === 1, 'main.js rolls in one place');
   }
   if (on('skies')) { const b = await launch(); try { for (const place of PLACES) {

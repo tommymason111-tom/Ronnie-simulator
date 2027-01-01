@@ -1,4 +1,4 @@
-// THE SKY: sunny, golden hour, sunset, night, overcast, rain, a wet night, a storm, fog (js/skyroll.js SKIES). Rolled once as a game starts
+// THE SKY: sunny, night, overcast, rain, a wet night, a storm, fog (js/skyroll.js SKIES). Rolled once as a game starts
 // (roll), by whoever's hosting, and it stays exactly like that till the game's over: the sun doesn't move. In a room the host's is everyone's
 // ('wx', said again every few seconds, and to whoever comes in; a new host carries on with the same one). Nobody picks it, anywhere (the owner, 2027-01-01).
 //
@@ -513,7 +513,7 @@ function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wx
 export async function setupWeather({ renderer, scene, room, camera, place }) {
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
   // (S.sky: its name; S.tod: the time of day it stays at, 0 midnight, 0.5 midday. ?tod=0.9 in the address holds another, for tests)
-  const S = { sky: 'golden', type: 'clear', tod: SKIES.golden.tod, t: 0 }; let onSky = null, seed0 = 0;
+  const S = { sky: 'sunny', type: 'clear', tod: SKIES.sunny.tod, t: 0 }; let onSky = null, seed0 = 0;
   const wear = (name) => { S.sky = name; S.type = SKIES[name].type; S.tod = SKIES[name].tod; try { const q = new URLSearchParams(location.search).get('tod'); if (q != null && isFinite(+q)) S.tod = ((+q % 1) + 1) % 1; } catch (e) {} };
   try { localStorage.removeItem('rs_wx'); } catch (e) {}      // (what somebody once picked off the pause menu, when you could)
   const P = {}; for (const k of KEYS) P[k] = WEATHERS[S.type][k] || 0;      // the weather right now (eases towards the chosen one)
@@ -616,7 +616,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   let lastSend = 0, sentKey = '';
 
   // ---------------------------------------------------------------- this sky's light (LOOK), on the level and everybody in it (sunlight.js)
-  const lookNow = () => S.hold != null ? (S.hold > 0.24 && S.hold < 0.77 ? 'golden' : 'night') : S.sky;
+  const lookNow = () => S.hold != null ? (S.hold > 0.24 && S.hold < 0.77 ? 'sunny' : 'night') : S.sky;
   // towards this sky's sun (or its moon)
   function toSun(name, out) { const t = S.hold ?? S.tod, n = LOOK[name], e = n.el * Math.PI / 180; skyDir(name === 'night' || name === 'wetnight' ? (t + 0.5) % 1 : t, 5, PL.south || [0, 1], out); if (!outdoor && sun0) out.copy(sun0.pos).sub(sun0.tgt); if (PL.sun && PL.sun[name]) out.set(PL.sun[name][0], 0, PL.sun[name][1]); out.y = 0; if (out.lengthSq() < 1e-4) out.set(0, 0, 1); return out.normalize().multiplyScalar(Math.cos(e)).setY(Math.sin(e)); }
   function light(dim, o) {
@@ -795,7 +795,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; window.__weather = api;
     Object.assign(acc, { fall: 0, flash: 0, flashT: -1, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(seed0, seed0 * 0.7); seed0 = (seed0 + 3.1) % 20;
     setMask(map.tex); if (ao) setAO(ao); drawn.key = ''; Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
-    setSky(NEXT_SKY.take() || (guest ? 'golden' : rollSky()));
+    setSky(NEXT_SKY.take() || (guest ? 'sunny' : rollSky()));
   }
 
   const api = { begin, end() { net = null; onSky = null; },      // (the game that was here is over, the place kept: nothing of it held)

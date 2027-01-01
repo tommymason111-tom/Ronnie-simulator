@@ -34,16 +34,8 @@ async function built(r, L, gone) { if (!L.length) return;
   await settled(r, 8000); let t = 0; for (const q of L) { if (performance.now() - t > 30) { await wait(0); t = performance.now(); } if (gone() || r.getContext().isContextLost()) return; if (q.program) q.getUniforms(); }      // (where they can't be built off to the side, this is what waits for them: once, they've all been asked for by now. It was once for each, and a chip that's a second behind took a second for every shader. Then straight through them, while it's got nothing else to do. No program: whatever wanted it has been let go of since)
 }
 
-// A PHOTOGRAPHER'S STUDIO, for metal: a dark room with a long soft box overhead to the left, a tall one behind to the right and two thin strips, so a slide or a barrel has bright lines that run along it as it turns
-export function studio() {
-  const sc = new THREE.Scene(), g = new THREE.BoxGeometry(), M = [], box = (c, k, x, y, z, w, h, d, side = THREE.FrontSide) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side }); M.push(m); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(w, h, d); sc.add(o); return o; };
-  box(0x8d9ac4, 0.16, 0, 0, 0, 20, 20, 20, THREE.BackSide); box(0xfff2e0, 9, -2.5, 7.5, 2.5, 7, 0.2, 2.0); box(0x8fa4e8, 1.4, 0, -7, 2, 9, 0.2, 6);
-  // (all the way round, tall and soft with dark between them: black steel only gives back a thirtieth of what it sees, so there's to be one in it whichever way it's turned)
-  for (let i = 0; i < 7; i++) { const a = (i + 0.25) / 7 * Math.PI * 2, b = box([0xffffff, 0xffd09a, 0xf6f8ff, 0xc4d4ff, 0xffffff, 0xffdcb0, 0xdbe5ff][i], i % 2 ? 5 : 15, Math.sin(a) * 8.4, 0.6, Math.cos(a) * 8.4, 1.5, 7, 0.2); b.rotation.y = a; }
-  sc.dispose = () => { g.dispose(); for (const m of M) m.dispose(); }; return sc;
-}
-export async function roomLight(r, gone = never, room = new RoomEnvironment()) {
-  const pm = new THREE.PMREMGenerator(r), extra = [], tone = r.toneMapping; await settled(r, 8000);
+export async function roomLight(r, gone = never) {
+  const room = new RoomEnvironment(), pm = new THREE.PMREMGenerator(r), extra = [], tone = r.toneMapping; await settled(r, 8000);
   try {      // (the shaders it's made with, ahead: the same ones, so drawn into the same kind of picture. The one that softens it is three.js's own, made ready the way fromScene does)
     const eye = new THREE.PerspectiveCamera(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), wall = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ side: THREE.BackSide })), soft = new THREE.Scene(); extra.push(rt, wall.geometry, wall.material);
     if (pm._setSize && pm._allocateTargets) { pm._setSize(256); extra.push(pm._allocateTargets()); if (pm._blurMaterial && pm._lodPlanes) soft.add(new THREE.Mesh(pm._lodPlanes[0], pm._blurMaterial)); }

@@ -6,10 +6,9 @@
 //                    game as it starts (js/weather.js begin), null if nobody's said
 //   pitchSky(name)   the same sky as 5-A-SIDE's cage has it: dusk or night, wet or dry
 // A place with its own way of doing light (the football ground, the arenas, the race track) reads the same name and does its own version of it.
+// No golden hour and no sunset (the owner, 2027-01-01: "Don't want that golden hour lighting on everything, the original was fine"): plain daylight's the usual one, and what anything unknown comes out as.
 export const SKIES = {
-  sunny: { type: 'clear', tod: 0.42, odds: 4 },         // high sun, short crisp shadows
-  golden: { type: 'clear', tod: 0.715, odds: 4 },       // low warm sun, cold blue sky, long soft shadows
-  sunset: { type: 'cloudy', tod: 0.757, odds: 2 },
+  sunny: { type: 'clear', tod: 0.42, odds: 6 },         // high sun, short crisp shadows
   night: { type: 'clear', tod: 0.9, odds: 3 },          // moon and stars, every lamp on
   overcast: { type: 'overcast', tod: 0.5, odds: 1.5 },  // no sun: soft light, dark corners do the work
   rain: { type: 'rain', tod: 0.56, odds: 2 },
@@ -27,7 +26,7 @@ export function rollSky(rand = Math.random) {
   return got;
 }
 // what came over the line from a host: one of ours, or the plain one
-export const skyOf = (n) => (typeof n === 'string' && Object.hasOwn(SKIES, n) ? n : 'golden');
+export const skyOf = (n) => (typeof n === 'string' && Object.hasOwn(SKIES, n) ? n : 'sunny');
 let next = null;
 export const SKY = { word: () => next || SKY.now() || SKY.coming(), coming: () => next || (next = rollSky()), hear: (n) => { next = n === undefined ? null : skyOf(n); }, take: () => { const n = next; next = null; return n; }, now: () => (typeof window !== 'undefined' && window.__weather ? window.__weather.skyName : null) };
 export const pitchSky = (n) => { const s = SKIES[skyOf(n)]; return { dusk: s.tod > 0.24 && s.tod < 0.8, rain: s.type === 'rain' || s.type === 'storm' }; };
