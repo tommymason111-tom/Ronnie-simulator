@@ -189,7 +189,7 @@ Looked at, good, not added: 14_20 25 to 30 and 13_29 16 to 21.5 (hand to the oth
 - Nothing loads any more: `js/levels/groundout.js`, `assets/cage/out.bin`, `tools/cage/out.mjs` (the old lane), `assets/fives/warmup.bin`, `tools/fives/warmup.py`. Left where they are, to go when it's tidied up.
 
 ## The outside finished off (KICK ABOUT 5, 1 January 2027)
-Film: `docs/kickabout-opening/astro-entrance-upright.mp4` (the whole of it, upright, golden hour).
+Film: `docs/kickabout-opening/astro-entrance-upright.mp4` (the whole of it, upright, plain daylight).
 - **Nobody flat near the camera** from the centre's doors to the walkway (stepped through, everybody in view within 24 m). Seconds into it:
   - 12 to 14, somebody rides past the centre's wall. 15.3 to 17, kit out of a boot: leant right in, a bag passed across, in for the other. Somebody paying at the hatch all the while.
   - 17 to 19.5, off the end of the cafe, somebody blows on a coffee, tries it, and it's still too hot. 18 to 20, somebody on a phone spots their mates, waves and beckons them over. 18 to 21, somebody crouched doing up a bike's lock at the stands, a tug at it, and up.
@@ -200,4 +200,5 @@ Film: `docs/kickabout-opening/astro-entrance-upright.mp4` (the whole of it, upri
 - **Measured:** the cage test 154,370 triangles and 31 draws (limits 155,000); the whole opening at most 386,264 triangles and 53 draws.
 - **Hair further off:** people lost their hair and bobbles past about six metres and grew them back as the camera came up; `tools/fives/people/rehair.mjs` puts it right in `folk.bin`, and `fivesfolk.test` holds it.
 - **Smaller things:** the two at the centre's doors are already out of them at the first frame (they came through the dark picture behind). The bare trees' twigs all end inside their picture (`twigs` in `tools/cage/atlas.py`): they were cut dead straight.
+- **The light (the owner, 1 January: no golden hour, the original was fine):** the opening's in plain daylight. KICK ABOUT never gets the golden or sunset sky now: if one's rolled it's `sunny` (`dayOf` in `js/fives/index.js`); night, rain and the rest still come up by chance. Films: `SKY=sunny`.
 - **Whoever takes this in:** build the ground again (`node tools/cage/build.mjs`), don't merge the built files.
