@@ -6,6 +6,7 @@
 export const NEW_BODIES = {
   lewis: { model: './assets/squad/lewis_body.glb', bind: { sh: [0.22, 1.5004, -0.022], el: [0.5, 1.5004, -0.022], ha: [0.93, 1.4729, -0.039], wr: [0.737, 1.5004, -0.022] }, line: [8.3, -2, 0.22, 0.17] },
   ronnie: { model: './assets/squad/ronnie_body.glb', bind: { sh: [0.203, 1.4054, -0.012], el: [0.464, 1.4054, -0.012], ha: [0.8627, 1.3762, -0.0184], wr: [0.681, 1.4054, -0.012] }, line: [9.4, -2.4, 0.26, 0.17], far: 1 },
+  chloe: { model: './assets/squad/chloe_body.glb', bind: { sh: [0.165, 1.338, -0.045], el: [0.4345, 1.338, -0.045], ha: [0.8273, 1.3131, -0.0601], wr: [0.659, 1.338, -0.045], girdle: 0 }, line: [-0.7, 6.7, 0.21, 0.19] },
 };
 const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
