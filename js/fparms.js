@@ -493,7 +493,11 @@ export class FPArms {
       // (w.grip: the fingers as that grip, fitted, has them on its thing (gw of the way), once it's fitted: never fitted here)
       if (w.grip && (w.gw ?? 1) > 0) { const f = FITS.get(this.ch + '|' + S + '|' + w.grip.key); if (f) w.fit = f; }
       const R = frameTurn(al0, pa0, _v2, _v3, _q), fg = w.tip && D && D.h && D.h.fingers && D.h.fingers[w.tip];
-      _v4.copy(fg ? _tp.fromArray(fg.tip) : A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
+      // (hands made again open their fingers from where the scan had them (rig.js digitPose's keys: a new body's too), so the
+      // tip's where that puts it, end joint first: read off the scan, Ronnie's new hand pressed 1-2cm beside the bomb's keys)
+      const KO = fg && D.keys && D.keys.open, dn = ['thumb', 'index', 'middle', 'ring', 'pinky'].indexOf(w.tip); if (fg) _tp.fromArray(fg.tip);
+      if (KO && dn >= 0 && KO[dn]) for (let sg = 2; sg >= 0; sg--) { const pv = D.piv[dn * 3 + sg]; _tp.sub(pv).applyQuaternion(KO[dn][sg]).add(pv); }
+      _v4.copy(fg ? _tp : A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
     if (!w.obj || !w.grip) return null;
     const fit = w.fit = fitFor(b, S, w.grip); if (!fit) return null;
     w.obj.updateWorldMatrix(true, false);
