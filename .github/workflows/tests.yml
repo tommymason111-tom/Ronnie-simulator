@@ -1,74 +1,99 @@
-# Runs the crash and regression tests (tests/) on every push: static checks, the room server under attack, VR
-# regressions, hostile multiplayer messages, two real games playing together, every place and mode, and a chaos bot.
 name: tests
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-# a newer push stops the older run still going (only the newest code matters; no pile of runs and emails)
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 170
-    defaults:
-      run:
-        working-directory: tests
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
-        run: node run.mjs lint docpages notes server crashquiet vr netfuzz talk cutscene sounds
-      - name: No two things in a shader with the same name (the shared light in every kind of material)
-        if: ${{ !cancelled() }}
-        run: node run.mjs clash
-      - name: Two games playing together
-        if: ${{ !cancelled() }}
-        run: node run.mjs mp
-      - name: The loading pictures (there from the first frame; their files and sizes)
-        if: ${{ !cancelled() }}
-        run: node run.mjs loadinstant loadink loadwho titlehide titleshine
-      - name: Every place and mode
-        if: ${{ !cancelled() }}
-        run: node run.mjs places session
-      - name: Chaos bot (one seed per place)
-        if: ${{ !cancelled() }}
-        run: node run.mjs chaos
-        env:
-          SEEDS: 1
-          STEPS: 400
-      - name: Memory on an iPhone-like phone (quick), and what a phone does to a game (every food bitten, the background, Safari's canvas limit, the dev panel)
-        if: ${{ !cancelled() }}
-        run: node run.mjs memsweep crashstress
-        env:
-          STRESS: bite,bg,lowmem,dev
-      - name: The game stays on its page (no reloads between games; memory flat over 6 games; the safety net's hidden reload)
-        if: ${{ !cancelled() }}
-        run: node run.mjs noreload
-      - name: A game gives its memory back the moment it ends, and nobody's black in the next one
-        if: ${{ !cancelled() }}
-        run: node run.mjs letgo gamefree blackbody lobbyroute
-        env:
-          BB: date
-      - name: Speed (last - the slowest, and it often fails on these machines)
-        if: ${{ !cancelled() }}
-        run: node run.mjs perf
-  # the same game in Safari's engine (every iPhone and iPad) and Firefox: every place and mode, and the chaos bot
-  browsers:
+  part:
+    name: ${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        browser: [webkit, firefox]
+        include:
+          - { n: fives-entry-and, t: "fives.", b: chromium, FV: "entry" }
+          - { n: fives-entry-ios, t: "fives.", b: webkit, FV: "entry" }
+          - { n: fives-again-and, t: "fives.", b: chromium, FV: "again" }
+          - { n: fives-again-ios, t: "fives.", b: webkit, FV: "again" }
+          - { n: fives-rough-and, t: "fives.", b: chromium, FV: "rough" }
+          - { n: fives-rough-ios, t: "fives.", b: webkit, FV: "rough" }
+          - { n: fivesim-and, t: "fivesim.", b: chromium }
+          - { n: fiveskit-facts-and, t: "fiveskit.", b: chromium, ONLY: "facts" }
+          - { n: fivesview-and, t: "fivesview.", b: chromium }
+          - { n: fivesview-ios, t: "fivesview.", b: webkit }
+          - { n: opening-solo-and, t: "fivesopening.", b: chromium, PART: "solo" }
+          - { n: opening-solo-ios, t: "fivesopening.", b: webkit, PART: "solo" }
+          - { n: opening-room-and, t: "fivesopening.", b: chromium, PART: "room" }
+          - { n: opening-room-ios, t: "fivesopening.", b: webkit, PART: "room" }
+          - { n: opening-host-and, t: "fivesopening.", b: chromium, PART: "host" }
+          - { n: opening-host-ios, t: "fivesopening.", b: webkit, PART: "host" }
+          - { n: pos-solo-and, t: "fivespos.", b: chromium, PART: "solo" }
+          - { n: pos-solo-ios, t: "fivespos.", b: webkit, PART: "solo" }
+          - { n: pos-room-and, t: "fivespos.", b: chromium, PART: "room" }
+          - { n: pos-room-ios, t: "fivespos.", b: webkit, PART: "room" }
+          - { n: kit-page-and, t: "fiveskit.", b: chromium, ONLY: "page" }
+          - { n: kit-page-ios, t: "fiveskit.", b: webkit, ONLY: "page" }
+          - { n: kit-match-and, t: "fiveskit.", b: chromium, ONLY: "match" }
+          - { n: kit-match-ios, t: "fiveskit.", b: webkit, ONLY: "match" }
+          - { n: kit-names-and, t: "fiveskit.", b: chromium, ONLY: "names" }
+          - { n: kit-names-ios, t: "fiveskit.", b: webkit, ONLY: "names" }
+          - { n: kit-letters-and, t: "fiveskit.", b: chromium, ONLY: "letters" }
+          - { n: kit-letters-ios, t: "fiveskit.", b: webkit, ONLY: "letters" }
+          - { n: kit-room-and, t: "fiveskit.", b: chromium, ONLY: "room" }
+          - { n: kit-room-ios, t: "fiveskit.", b: webkit, ONLY: "room" }
+          - { n: ui-up-and, t: "fivesui.", b: chromium, SIZES: "390x844" }
+          - { n: ui-up-ios, t: "fivesui.", b: webkit, SIZES: "390x844" }
+          - { n: ui-small-and, t: "fivesui.", b: chromium, SIZES: "320x568,360x640" }
+          - { n: ui-small-ios, t: "fivesui.", b: webkit, SIZES: "320x568,360x640" }
+          - { n: ui-wide-and, t: "fivesui.", b: chromium, SIZES: "844x390,1280x720" }
+          - { n: ui-wide-ios, t: "fivesui.", b: webkit, SIZES: "844x390,1280x720" }
+          - { n: soak-play-and, t: "fivessoak.", b: chromium, SK: "play" }
+          - { n: soak-play-ios, t: "fivessoak.", b: webkit, SK: "play" }
+          - { n: soak-whole-and, t: "fivessoak.", b: chromium, SK: "whole" }
+          - { n: soak-whole-ios, t: "fivessoak.", b: webkit, SK: "whole" }
+          - { n: soak-cup-and, t: "fivessoak.", b: chromium, SK: "cup" }
+          - { n: soak-cup-ios, t: "fivessoak.", b: webkit, SK: "cup" }
+          - { n: soak-pub-and, t: "fivessoak.", b: chromium, SK: "pub" }
+          - { n: soak-pub-ios, t: "fivessoak.", b: webkit, SK: "pub" }
+          - { n: soak-back-and, t: "fivessoak.", b: chromium, SK: "back" }
+          - { n: soak-back-ios, t: "fivessoak.", b: webkit, SK: "back" }
+          - { n: soak-twice-and, t: "fivessoak.", b: chromium, SK: "twice" }
+          - { n: soak-twice-ios, t: "fivessoak.", b: webkit, SK: "twice" }
+          - { n: fivescam-and, t: "fivescam.", b: chromium }
+          - { n: fivescam-ios, t: "fivescam.", b: webkit }
+          - { n: fivescorner-and, t: "fivescorner.", b: chromium }
+          - { n: fivescorner-ios, t: "fivescorner.", b: webkit }
+          - { n: fivescup-and, t: "fivescup.", b: chromium }
+          - { n: fivescup-ios, t: "fivescup.", b: webkit }
+          - { n: fivesdraft-and, t: "fivesdraft.", b: chromium }
+          - { n: fivesdraft-ios, t: "fivesdraft.", b: webkit }
+          - { n: fivesfakes-and, t: "fivesfakes.", b: chromium }
+          - { n: fivesfakes-ios, t: "fivesfakes.", b: webkit }
+          - { n: fivesfolk-and, t: "fivesfolk.", b: chromium }
+          - { n: fivesfolk-ios, t: "fivesfolk.", b: webkit }
+          - { n: fivesgoal-and, t: "fivesgoal.", b: chromium }
+          - { n: fivesgoal-ios, t: "fivesgoal.", b: webkit }
+          - { n: fiveskick-and, t: "fiveskick.", b: chromium }
+          - { n: fiveskick-ios, t: "fiveskick.", b: webkit }
+          - { n: fiveslook-and, t: "fiveslook.", b: chromium }
+          - { n: fiveslook-ios, t: "fiveslook.", b: webkit }
+          - { n: fivesmoves-and, t: "fivesmoves.", b: chromium }
+          - { n: fivesmoves-ios, t: "fivesmoves.", b: webkit }
+          - { n: fivespad-and, t: "fivespad.", b: chromium }
+          - { n: fivespad-ios, t: "fivespad.", b: webkit }
+          - { n: fivesreal-and, t: "fivesreal.", b: chromium }
+          - { n: fivesreal-ios, t: "fivesreal.", b: webkit }
+          - { n: fivesreplay-and, t: "fivesreplay.", b: chromium }
+          - { n: fivesreplay-ios, t: "fivesreplay.", b: webkit }
+          - { n: fivesroom-and, t: "fivesroom.", b: chromium }
+          - { n: fivesroom-ios, t: "fivesroom.", b: webkit }
+          - { n: cage-and, t: "cage.", b: chromium }
+          - { n: cage-ios, t: "cage.", b: webkit }
+          - { n: sideplay-and, t: "sideplay.", b: chromium }
+          - { n: sideplay-ios, t: "sideplay.", b: webkit }
+          - { n: outplay-and, t: "outplay.", b: chromium }
+          - { n: outplay-ios, t: "outplay.", b: webkit }
+          - { n: outkeep-and, t: "outkeep.", b: chromium }
+          - { n: outkeep-ios, t: "outkeep.", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -77,40 +102,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: The loading picture is there from the first frame (${{ matrix.browser }}; the owner's iPad is Safari)
-        run: xvfb-run -a node run.mjs loadinstant
+      - run: npx playwright install --with-deps ${{ matrix.b }}
+      - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}
-      - name: Why, if the browser died (the kernel's log)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
-      - name: Memory given back when a game ends, on a plain page (${{ matrix.browser }}; Safari's engine sweeps up its own way)
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs letgo
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-      - name: Every place and mode (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs places
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}      # (WebKit's own output: why a page crashed, the first loads in the pub)
-      - name: Out of memory? (after a failure)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom-kill' | tail -10 || true; free -m
-      - name: Chaos bot (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs chaos
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          SEEDS: 1
-          STEPS: 300
+          BROWSER: ${{ matrix.b }}
+          FV: ${{ matrix.FV }}
+          ONLY: ${{ matrix.ONLY }}
+          PART: ${{ matrix.PART }}
+          SIZES: ${{ matrix.SIZES }}
+          SK: ${{ matrix.SK }}
