@@ -34,6 +34,8 @@ export const MAKE = {
   ooh: () => crowd(1.2, [[350, 8, 1.3], [820, 7, 0.55]], (t) => min(1, t * 6) * exp(-t * 2.3)),
   // ('oi!', twice over: a low voice and a higher one; and ''ere!')
   oi: () => voice(0.36, 178, [470, 820, 2500], [330, 2050, 2700], 1.5), oi2: () => voice(0.34, 262, [520, 900, 2800], [360, 2350, 3100], 1.5), ere: () => voice(0.4, 190, [540, 1750, 2550], [520, 1350, 2450], 1.7),
+  // (the tannoy outside, before the match: two notes, then somebody reading the teams out with a hand over it. No words in it)
+  tannoy: () => { const A = band(520, 5), C = band(1500, 6), E = []; let t0 = 0.75; while (t0 < 3.1) { const l = 0.09 + random() * 0.14; E.push([t0, l, 108 + random() * 34, 380 + random() * 420, 1100 + random() * 900]); t0 += l + (random() < 0.2 ? 0.2 : 0.035); } let p = 0, i = 0; return buf(3.5, (t) => { let o = t < 0.7 ? (sin(T * (t < 0.3 ? 660 : 528) * t) * exp(-(t < 0.3 ? t : t - 0.3) * 6) * min(1, (t < 0.3 ? t : t - 0.3) * 90)) * 0.5 : 0; while (i < E.length && t > E[i][0] + E[i][1]) i++; const e = E[i], on = e && t > e[0], u = on ? (t - e[0]) / e[1] : 0; if (e) p = (p + e[2] / R) % 1; const x = on ? (p * 2 - 1) * sin(PI * u) : 0; o += A(x, e ? e[3] : 500) * 0.9 + C(x, e ? e[4] : 1500) * 0.5; return tanh(o * 1.6) * 0.5; }); },
   // (goes round and round: the end's faded into the start)
   murmur: () => { const F = 0.6, L = 5, a = crowd(L + F, [[310, 2.4, 0.8], [620, 3, 0.5], [1250, 4, 0.18]], (t) => 0.5 + 0.12 * sin(t * 2.1) + 0.1 * sin(t * 4.7 + 1)), n = Math.floor(L * R), f = Math.floor(F * R), o = a.slice(0, n); for (let i = 0; i < f; i++) { const k = i / f; o[i] = a[i] * k + a[min(n + i, a.length - 1)] * (1 - k); } return o; },
 };

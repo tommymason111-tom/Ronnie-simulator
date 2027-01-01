@@ -53,13 +53,19 @@ export function readMoves(buf) {
   const kicks = h.clips.map((c, i) => (c.tag === 'k' ? i : -1)).filter(i => i >= 0);
   return (LIB = { n, D, C, F, ok, low, clip, clips: h.clips, kicks });
 }
+// more takes for a while (the warm-up before the match, js/fives/warmup.js): each with its own numbers, never picked, only asked for by name (at). end(): gone again
+export function addTakes(buf) {
+  const L = LIB; if (!L) return null; const dv = new DataView(buf), hl = dv.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl))), n = h.n; if (dv.getUint32(0, true) !== 0x564d414b || h.w !== W) return null;
+  const raw = new Int16Array(buf, 8 + hl, n * W), C = new Uint8Array(buf, 8 + hl + n * W * 2, n), D = new Float32Array(n * W), at = {}, base = L.clips.length; for (let i = 0; i < n; i++) for (let j = 0; j < W; j++) D[i * W + j] = raw[i * W + j] * h.sc[j] / 32767;
+  for (const c of h.clips) { at[c.n] = L.clips.length; L.clips.push({ ...c, tag: 'k', own: 1, D, C }); } return { at, clip: (i) => L.clips[i], end() { L.clips.length = base; } };
+}
 // one moment of one take (f can be between two), this way round or the other, into out
 function sample(ci, f, mir, out) {
-  const L = LIB, c = L.clips[ci], g = clamp(f, 0, c.len - 1.001), i = g | 0, k = g - i, a = (c.at + i) * W, b = a + W, D = L.D; if (!mir) { for (let j = 0; j < W; j++) out[j] = D[a + j] + (D[b + j] - D[a + j]) * k; return; }
+  const L = LIB, c = L.clips[ci], g = clamp(f, 0, c.len - 1.001), i = g | 0, k = g - i, a = (c.at + i) * W, b = a + W, D = c.D || L.D; if (!mir) { for (let j = 0; j < W; j++) out[j] = D[a + j] + (D[b + j] - D[a + j]) * k; return; }
   const at = (j) => D[a + j] + (D[b + j] - D[a + j]) * k; for (let q = 0; q < 12; q += 4) { out[q] = at(q); out[q + 1] = -at(q + 1); out[q + 2] = -at(q + 2); out[q + 3] = at(q + 3); } for (let q = 0; q < 6; q++) { const u = ARM + q, w = u + 6, s = q % 3 ? 1 : -1; out[u] = s * at(w); out[w] = s * at(u); }
   out[HIP] = -at(HIP); out[HIP + 1] = at(HIP + 1); out[HIP + 2] = at(HIP + 2); for (let q = 0; q < 6; q++) { const u = FT[0] + q, w = FT[1] + q, s = q === 0 || q > 3 ? -1 : 1; out[u] = s * at(w); out[w] = s * at(u); } out[VEL] = -at(VEL); out[VEL + 1] = at(VEL + 1); out[VEL + 2] = -at(VEL + 2);
 }
-const contact = (ci, f, mir) => { const c = LIB.clips[ci], b = LIB.C[c.at + clamp(Math.round(f), 0, c.len - 1)]; return mir ? ((b & 1) << 1) | (b >> 1) : b; };
+const contact = (ci, f, mir) => { const c = LIB.clips[ci], b = (c.C || LIB.C)[c.at + clamp(Math.round(f), 0, c.len - 1)]; return mir ? ((b & 1) << 1) | (b >> 1) : b; };
 const S0 = new Float32Array(W), S1 = new Float32Array(W), Q = new Float32Array(ND);
 
 const HL = 0.075, FHL = 0.06;      // (how long what's left of the last movement takes to halve: the body, a foot let go of)
@@ -95,7 +101,7 @@ export class Moves extends Gait {
   jump(ci, f, mir) {
     if (this.ci >= 0 || this.has) { const o = this.off, v = this.offv, dt = 1 / 60, r = LIB.clips[ci].fps * dt; sample(ci, f, mir, S0); sample(ci, f + r, mir, S1); for (let q = 0; q < 12; q += 4) if (S0[q] * this.y[q] + S0[q + 1] * this.y[q + 1] + S0[q + 2] * this.y[q + 2] + S0[q + 3] * this.y[q + 3] < 0) for (let j = q; j < q + 4; j++) { this.y[j] = -this.y[j]; this.pv[j] = -this.pv[j]; }
       for (let j = 0; j < OFF; j++) { o[j] = this.y[j] - S0[j]; v[j] = clamp(this.pv[j] - (S1[j] - S0[j]) / dt, -12, 12); } }
-    this.ci = ci; this.fr = f; this.mir = mir ? 1 : 0; this.age = 0; this.picks++; this.wasLow = LIB.low[LIB.clips[ci].at];
+    this.ci = ci; this.fr = f; this.mir = mir ? 1 : 0; this.age = 0; this.picks++; this.wasLow = LIB.clips[ci].own ? 0 : LIB.low[LIB.clips[ci].at];
   }
 
   // ---- once a frame
@@ -152,7 +158,7 @@ export class Moves extends Gait {
     if (lean || rl) P.chest.premultiply(_q.setFromAxisAngle(X, lean)).premultiply(_q.setFromAxisAngle(Z, rl)); if (ck) { P.pelvis.multiply(_q.setFromAxisAngle(X, 0.35 * ck)); }
     r.swayX = y[HIP] * len * (1 + h); r.shiftZ = y[HIP + 2] * len - 0.1 * kH * ck; let top = 0.93 + (y[HIP + 1] - 0.93) * (mw > 0.5 ? o.up : 1); top += max(0, 0.86 - top) * 0.7 * this.lowW; top += max(0, 0.985 - top) * (this.rise || 0); r.bob = this.leg[0].ank.y + top * len - this.leg[0].hip.y - 0.3 * kH * ck; r.jiggle = 0;
     // (their arms: the recorded ones, swung and bent as much as theirs are, held off a belly; stood still, as they hang)
-    const out = o.out + 0.42 * h + (r.clips && r.clips.out ? r.clips.out * 0.8 : 0), rest = r.rest, wi = rest ? this.idleW * (1 - this.lowW) : 0;
+    const out = o.out + 0.42 * h + (r.clips && r.clips.out ? r.clips.out * 0.8 : 0), rest = r.rest, wi = rest && !this.own ? this.idleW * (1 - this.lowW) : 0;
     for (let i = 0; i < 2; i++) { const S = i ? 'R' : 'L', sx = i ? -1 : 1, a = ARM + i * 6, U = P['uArm' + S], L = P['lArm' + S]; let x = y[a] + sx * out, z = y[a + 2] * (1 + (o.sw - 1) * mw); _v.set(max(x * sx, 0.12) * sx, min(y[a + 1], 0.75), z).normalize(); U.setFromUnitVectors(r.parts['uArm' + S].def.dir, _v); const ey = y[a + 4] + o.el * mw; _v.set(y[a + 3] + sx * out * 0.6, ey, y[a + 5] * (1 + (o.sw - 1) * 0.6 * mw)).normalize(); L.setFromUnitVectors(r.parts['lArm' + S].def.dir, _v); if (wi > 0 && rest.q['uArm' + S]) { U.slerp(rest.q['uArm' + S], wi * 0.85); L.slerp(rest.q['lArm' + S], wi * 0.85); } }
     this.curlTo(0.3 + 0.25 * this.run); if (r.holds || this.cw) this.carry(dt); this.lowW += ((this.low > 0 ? 1 : 0) - this.lowW) * (1 - exp(-dt * 8));
     for (let i = 0; i < 2; i++) { const l = this.lk[i], ft = this.feet[i], leg = this.leg[i]; let p = l.p; ft.free = 0; ft.upx = 0; if (l.on && leg.foot) p = max(p, min(1.1, this.heelUp(ft, leg, p))); if (l.xf !== this.frame) { l.xf = this.frame; l.x0 = l.xp || 0; } p = min(max(p, 1.25), max(p, l.p + l.x0 - 4 * dt));      // (a heel that's had to come up goes back down in its own time)
