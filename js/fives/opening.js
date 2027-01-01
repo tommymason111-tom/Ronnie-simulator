@@ -59,7 +59,7 @@ class Opening {
   constructor(F) {
     this.F = F; this.view = F.view; this.cam = F.cam; this.t = 0; this.w = 0; this.over = false; this.gone = false; this.tellT = 0; this.waitT = 0; this.brief = F.info_ && F.info_.brief !== undefined ? !!F.info_.brief : short(); if (!out) this.brief = true; this.p = new THREE.Vector3(); this.l = new THREE.Vector3(); this.fov = 50; this.p0 = new THREE.Vector3(); this.l0 = new THREE.Vector3(); this.f0 = 50; this.cut = true;
     this.line = FLY.line || (FLY.line = new Line(FLY.path)); this.along = FLY.along || (FLY.along = run(FLY.speed, FLY.T));
-    this.W = new Warmup(F); this.plan(); this.W.thud = (...a) => this.thud(...a); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
+    this.W = new Warmup(F); this.crew = F.room ? F.folk() : []; this.plan(); this.W.thud = (...a) => this.thud(...a); this.t = this.brief ? FLY.IN : 0; this.shot = 'fly'; this.outside(); this.view.camera = false; F.tags.mesh.visible = false; seen++; ss(KEY, '1');
     this.dom(); this.offs = []; const on = (e, f) => { window.addEventListener(e, f, { capture: true, passive: true }); this.offs.push(() => window.removeEventListener(e, f, { capture: true })); };
     // (the tap that starts the match, or closes the line-up, isn't one to skip it)
     const t0 = performance.now(), mine = (e) => performance.now() - t0 > 350 && !document.body.classList.contains('paused') && !(e.target && e.target.closest && e.target.closest('button, a, input, #pause, #hud-corner, .icon-btn') && !e.target.closest('#fvo'));
@@ -121,7 +121,7 @@ class Opening {
   }
   // it's been seen here: is it time?
   everybody(dt) {
-    const F = this.F, n = F.g.net; if (!F.room) return this.end(); this.waitT += dt; this.tellT -= dt; if (F.host) { const D = F.opened, id = F.info_.id; if (F.folk().every(p => p === n.id || (D && D.get(p) === id)) || this.waitT > LATE) return this.end(); }
+    const F = this.F, n = F.g.net; if (!F.room) return this.end(); this.waitT += dt; this.tellT -= dt; if (F.host) { const D = F.opened, id = F.info_.id; if (this.crew.every(p => p === n.id || !n.players.has(p) || (D && D.get(p) === id)) || this.waitT > LATE) return this.end(); }
     else { const h = F.N ? F.N.heard : 0; if (this.h0 === undefined) this.h0 = h; if (h > this.h0 + 1) return this.end(); if (this.tellT <= 0) { this.tellT = 1; n.send({ t: 'fvO', to: n.hostId, id: F.info_.id }); } if (this.waitT > LATE + 20) return this.end(); }
     if (this.waitT > 0.6) { this.name.textContent = 'WAITING FOR THE OTHERS'; this.name.className = 'fvo-n on wait'; } return false;
   }
