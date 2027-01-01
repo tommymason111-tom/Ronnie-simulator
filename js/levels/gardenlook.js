@@ -3,7 +3,7 @@
 // lamps, the rain and the night (weather.js, quality.js) fall on it as they do on everything else. The pictures: assets/garden/look (tools/graphics/garden_look.py)
 import * as THREE from 'three';
 import { late, breath } from '../breath.js';
-import { roomLight, ROOM_PARS, ROOM_MAIN } from './roomlight.js';
+import { roomLight, ROOM_PARS, ROOM_MAIN } from './indoorlight.js';
 import { vcLambert } from '../geo.js';
 const { sin, cos, PI, hypot, min, max, floor, abs, sqrt, atan2 } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const LAYER = { lawn: 0, soil: 1, fence: 2, loglap: 3, brick: 4, tiles: 5, bark: 6, concrete: 7 };

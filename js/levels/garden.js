@@ -64,7 +64,7 @@ export async function buildGarden(scene) {
   // tex = brick/cladding outside; inside = a painted inner skin on side `inSign`
   const boxOf3 = (m) => { m.updateMatrixWorld(); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); return new THREE.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); };
   let SOLAR = [];
-  const WALLS = [];      // (every wall, for the light in the rooms: roomlight.js)
+  const WALLS = [];      // (every wall, for the light in the rooms: indoorlight.js)
   function wallRun(axis, c, a0, a1, h, holes = [], { tex = null, color = PAINT, inColor = null, inTex = null, inSign = 0, t = 0.2 } = {}) {
     WALLS.push({ axis, c, a0, a1, holes });
     const n0 = k.parts.length;      // (walls keep square edges: their pieces butt up. Marked at the end, for ease())
