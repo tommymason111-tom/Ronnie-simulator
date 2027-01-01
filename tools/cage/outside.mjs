@@ -13,11 +13,12 @@ const THROAT = (p) => offLine([LEFT[0], RIGHT[0]], p) < 1.6;      // (THROAT: wh
 export function outside({ w, g, bulb, land }) {
   reseed(77);
   const q = P.cafe, F = sides(q).map(s => onWall(...s)).sort((a, b) => b.l - a.l).find(s => s.n[0] * V[0] + s.n[1] * V[1] > 0.8), L = F.l, h0 = L * 0.18, mid = h0 + 0.95;      // (where the old hatch was: who stands there still asks)
-  const yard = closeUp({ w, g, bulb }).spots;
+  const near = closeUp({ w, g, bulb }), yard = near.spots;
   const way = wayin({ w, g, bulb }), fr = front({ w, g, bulb }); land = [...land, ...g.list];
   // ---- grass: tufts of it where it meets something, and here and there; what's on top there says if it's grass at all (the land's own list)
-  const top = (x, z) => { for (let i = land.length - 1; i >= 0; i--) { const e = land[i]; if (e.of === 'shade') continue; if (e.w ? (e.c_ = e.c_ || curve(e.q), offLine(e.c_, [x, z]) < e.w / 2) : within(e.q, x, z)) return e; } return null; }, GREEN = { meadow: 1, rough: 1, mown: 1 }, grass = (x, z) => { const e = top(x, z); return !!e && !!GREEN[e.of]; }, blds = [P.cafe, P.hut1, P.hut2, P.hallwhite, P.hall], tufts = [];
+  const top = (x, z) => { for (let i = land.length - 1; i >= 0; i--) { const e = land[i]; if (e.of === 'shade') continue; if (e.w ? (e.c_ = e.c_ || curve(e.q), offLine(e.c_, [x, z]) < e.w / 2) : within(e.q, x, z)) return e; } return null; }, GREEN = { meadow: 1, rough: 1, mown: 1, lawn: 1 }, grass = (x, z) => { const e = top(x, z); return !!e && !!GREEN[e.of]; }, blds = [P.cafe, P.hut1, P.hut2, P.hallwhite, P.hall], tufts = [];
   for (let x = 36; x < 176; x += 0.36) for (let z = 36; z < 156; z += 0.36) { const X = x + R(-0.17, 0.17), Z = z + R(-0.17, 0.17), d = offLine(WAY, [X, Z]); if (d > (x > 100 ? 11 : 13) || blds.some(b => within(b, X, Z)) || THROAT([X, Z]) || !grass(X, Z)) continue; let edge = false; for (let k = 0; k < 6 && !edge; k++) { const t = k / 6 * 2 * PI; edge = !grass(X + cos(t) * 0.3, Z + sin(t) * 0.3) || blds.some(b => within(b, X + cos(t) * 0.35, Z + sin(t) * 0.35)); } if (!edge && rnd() > (x > 100 ? 0.42 : 0.5) * max(0, 1 - d / 13)) continue; tufts.push([r2(X), r2(Z), rnd() * 6.28, edge ? R(0.10, 0.20) : R(0.06, 0.12), rnd()]); }
+  tufts.push(...near.weeds);
   // ---- where things are, for whoever's out there
   return { tufts, spill: fr.spill, spots: { way: WAY, yard, entrance: way.spots, centre: fr.spots, hatch: { front: F.at(mid, 0, 0.75).map(r2), yaw: r2(F.ry + PI), inside: F.at(mid, 0, -0.55).map(r2), counter: F.at(mid, 1.03, 0.3).map(r2) }, door: F.at(L * 0.72 + 0.5, 0, 1.2).map(r2), walks: Object.fromEntries(['path1', 'path2', 'path3', 'path4', 'track'].map(k => [k, P[k].map(p => p.map(r2))])) } };
 }

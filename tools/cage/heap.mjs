@@ -5,7 +5,7 @@ const { sin, cos, PI, max, ceil, abs, min, hypot, floor } = Math;
 // what a thing can be made of. `pic`: a picture in the atlas
 export const MADE = { pic: 0, plain: 1, brick: 2, ribs: 3, panel: 4, ply: 5, glass: 6, slate: 7, car: 8, solar: 9, wood: 10, leaf: 11, render: 12 };
 // what a bit of ground can be
-export const LAND = { meadow: 0, rough: 1, path: 2, park: 3, road: 4, slab: 5, pad: 6, earth: 7, paint: 8, dark: 9, paving: 10, track: 11, shade: 12, mown: 13, concrete: 14 };
+export const LAND = { meadow: 0, rough: 1, path: 2, park: 3, road: 4, slab: 5, pad: 6, earth: 7, paint: 8, dark: 9, paving: 10, track: 11, shade: 12, mown: 13, concrete: 14, joint: 15, lawn: 16, cast: 17 };
 export class Heap extends Pile {
   constructor(atlas) { super(atlas); }
   put(p, n, uv, o) { const k = this.v.length; this.v.push({ p, n, uv, mt: o.mt, c: o.col, em: o.em || 0, gl: o.gl || 0, tw: o.tw, noshade: o.ns, sway: o.sway || 0 }); return k; }
