@@ -6,10 +6,10 @@ From somebody's finished model (natural body, own clothes on: `tools/rig/body/`)
 
 Needs python's numpy, scipy, pillow and opencv, and `MESHOPT=<a folder with meshoptimizer 0.22 in it>` for step 4. `RS_SS=rs_newbody=1` in front of any tool or test turns the new bodies on in it.
 
-1. `python3 tools/rig/newbody/make.py <who> <their finished .glb> $W` (a minute; 3 s again if only the bones' code changed). Writes `assets/squad/<who>_body.glb` and prints their line. A fourth number: how many triangles (52000).
+1. `python3 tools/rig/newbody/make.py <who> <their finished .glb> $W` (a minute; 3 s again if only the bones' code changed). Writes `assets/squad/<who>_body.glb` and prints their line. A fourth number: how many triangles (52000; more if theirs today has more, never over it: Ian's has 77,916, his new one 62000). Somebody new to `tidy.py` needs a line in its `PEOPLE` first (below).
 2. Put the line it prints in `js/bodies.js` `NEW_BODIES`, then `node tools/rig/newbody/line.mjs <who>` and add what that prints to it as `line:`.
 3. What they hold: `node tools/rig/newbody/holds.mjs <who>` (30 s: everything they eat, drink, carry and hold in an emote, and the bomb), then `NEWBODY=1 node tools/hands/fpfits.mjs <who>` (a minute: every gun, first person).
-4. What's made ahead out of a whole body, all with `RS_SS=rs_newbody=1 MESHOPT=...`, in this order: `node tools/fives/lods.mjs <who>`, `node tools/fives/crowd.mjs <who>`, `node tools/fives/crowd.mjs --ref <who>` (the pitch, the fence, the ref), `REST=3000 node tools/trolley/riders.mjs <who>` and `node tools/trolley/made.mjs` (the trolley), `node tools/salad/drivers.mjs <who>` and `node tools/salad/cars.mjs <who> <who>2 <who>3 <who>4` (their four cars). Then `far: 1` in their line. If a file comes out bigger than today's, thin it: `TRIS=` for the crowd, `HEAD=` and `REST=` for the driver (Lewis's: 1800 and 1300; Ronnie's: 1650 and 1500). The riders' and drivers' tools keep what came out of the game in `$TMPDIR/trolley-riders-new` and `salad-drivers-new`: delete those when the body changes.
+4. What's made ahead out of a whole body, all with `RS_SS=rs_newbody=1 MESHOPT=...`, in this order: `node tools/fives/lods.mjs <who>`, then `far: 1` in their line (the next ones read that file by it: without it the crowd's 200 triangles and the trolley stops), `node tools/fives/crowd.mjs <who>`, `node tools/fives/crowd.mjs --ref <who>` (the pitch, the fence, the ref), `REST=3000 node tools/trolley/riders.mjs <who>` and `node tools/trolley/made.mjs` (the trolley), `node tools/salad/drivers.mjs <who>` and `node tools/salad/cars.mjs <who> <who>2 <who>3 <who>4` (their four cars). If a file comes out bigger than today's, thin it: `TRIS=` for the crowd, `HEAD=` and `REST=` for the driver (Lewis's: 1800 and 1300; Ronnie's: 1650 and 1500). The riders' and drivers' tools keep what came out of the game in `$TMPDIR/trolley-riders-new` and `salad-drivers-new`: delete those when the body changes.
 5. `NB_WHO=<who> node run.mjs newbody` (from `tests/`, 15 s): no heavier than today's in any way, the same size to be hit, and everything above made for this very body. It says which step to run again.
 6. Look: `view.mjs` (today's left, new right; `LIFT=7` to see the folds in black cloth), `does.mjs` (emotes, food, guns), `skin.py` (their arms' and legs' colour and hair against today's), then the checks below, and the film: `SECS=3 node tools/rig/newbody/film.mjs <who> <folder> <walk|pint|gun|emote|car> <new|old>`, ten runs, and `join`.
 
@@ -24,7 +24,9 @@ One browser at a time (`docs/modes/RULES.md`). After step 1 is run again: 3, 4 a
 | `load.py` | that, read as lists; each point's shares of the game's 32 bones (`CW`) |
 | `thin.py`, `thin.mjs` | 90,000 triangles to 52,000 where nobody'd see: never the head, hair or neck, hands at 12 mm, closer round the joints |
 | `sheet.py`, `raster.py` | one 2048 picture: today's head dot for dot, everything else packed round it; the relief of all the triangles that went |
-| `creases.py` | today's creases, laid on the new clothes (below) |
+| `carry.py` | which dot of today's clothes each dot of the new ones is: `shape` (the body of a top, whose points are today's own: put back in today's folds), `moves` (new sleeves and trousers laid over today's as one smooth sheet), `taken` (each new dot's place in today's picture) |
+| `tidy.py` | the finished model's own small faults, put right one by one before it's thinned (below), and `PEOPLE`: what's each person's own |
+| `creases.py` | today's colours and creases, laid on the new clothes dot for dot by `carry.py` (below) |
 | `bones.py` | today's skeleton (names and places as `tools/rig/detail.py`), so the face, springs, tone, paint, prints, holds and emotes read it as they read today's. Who moves what is the body's own, as in its films |
 
 - **Arms out, worked backwards.** The model's made standing, arms 40 degrees out; the game wants arms straight out. Each point is put where the game's own bones bring it back to EXACTLY where it was made (`make.py`, `shaped`). Don't pose it in Blender instead: the shoulders come back wrong.
@@ -40,7 +42,17 @@ One browser at a time (`docs/modes/RULES.md`). After step 1 is run again: 3, 4 a
 - **A ball at the back of the shoulder with an arm held out.** The game's blending keeps a patch of skin as far from the joint as it was. `bones.py` `behind` gives the patches behind each joint how far to come in (`p.in`), and `js/rig.js` brings them in as the arm comes forward: none with it down or out to the side. What didn't work: binding the back straight to chest and arm (a step across the shoulder, torn under the arm), and fitting each point's four bones to it (crumpled).
 - **Paler, smoother skin.** `skin.py` measures it. Not so on Lewis (forearms 182, 125, 104 against 179, 128, 106, the same grain). Ronnie's shins are: 198, 143, 118 against 166, 126, 107, and half the hair. That's in the finished model's own picture: put it right there, or as the picture's baked (`sheet.py`), not in the game.
 
+- **Details of the clothes lost** (every finished model so far): shoulder seams and sleeve creases gone or ragged, cord ends smeared, hems in points. The dressing tool repainted whatever it cut. `carry.py` brings each of them back from today's picture, so don't paint anything by hand: if a detail's missing, find out why its dots weren't reached (stretched triangles with no picture of their own: `tidy.resewn`; the wrong layer: `moves`' exclusions).
+- **Their ends and edges** (`tidy.py`): `feet` (8000 triangles of bare foot inside the shoes), `bits` (cord ends the dressing lost, taken whole from today's body), `flaps` (the shirt's hem was double, a millimetre apart, and the inside came through in scraps), `hems` (evened), `onto_shoes` (long trousers were cut a finger above the shoe and belled, so the ankle showed), `armholes`, `turned_in`, `resewn`, `veil` (skin under long clothes: 5 mm in, and the cloth's colour).
+
+## Somebody new in `tidy.py` `PEOPLE`
+
+`long`: long trousers and sleeves. `no`: a test for colours that are NOT their trousers' (the shoe, skin, the cord, today's torn cloth between the legs), so a dot that lands on one takes the cloth's round it; leave it out and today's torn inner thighs are painted on the new ones. `bits`: a box round anything small and loose today's has and theirs lost. Somebody in shorts needs none of it.
+
 ## Traps
+
+- Pieces at the picture's very edge weren't drawn whole when it was packed, so two could share a place (a pink sliver at an ankle): `sheet.pack`, put right.
+- Look with `LIFT=1.8` and close (`view.mjs` `ankles`, `hem`, `hemside`, `inthighwalk`, `chest0`, `belt`, `backclose`, `upclose`): every one of these faults was missed at full height.
 
 - Two skins close together (an arm up its sleeve) come through each other once they're thinned to a toy's size: `tools/salad/drivers.mjs` takes out what has cloth right over it. Look at the driver close to.
 

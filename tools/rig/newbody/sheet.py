@@ -28,9 +28,9 @@ def pack(boxes, size, cell=4, room=None):
     import cv2
     nx, n = size[0] // cell, size[1] // cell; full = np.zeros((n, nx), np.float32); out = [None] * len(boxes)
     def mask(U):      # (every square it touches, and the gap)
-        w, h = (np.ceil(U.max((0, 1)) / cell).astype(int) + 1); q = np.zeros((h, w), np.uint8); cv2.fillPoly(q, [np.round(t / cell * 256 - 128).astype(np.int32) for t in U[:0]], 1)
-        for t in np.round((U / cell - .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)
-        q = np.pad(q, 1); return cv2.dilate(q, np.ones((3, 3), np.uint8))
+        w, h = (np.ceil(U.max((0, 1)) / cell).astype(int) + 1); q = np.zeros((h + 2, w + 2), np.uint8)
+        for t in np.round((U / cell + .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)      # (a dot in from the edge: what's drawn half off it isn't drawn, and two pieces shared a place)
+        return cv2.dilate(q, np.ones((3, 3), np.uint8))
     R4 = [np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) for a in np.arange(4) * np.pi / 2]; big = [np.prod(np.ptp(b.reshape(-1, 2), axis=0)) for b in boxes]
     for i in np.argsort(-np.array(big)):
         best = None
@@ -73,7 +73,10 @@ def bake(M, F, Fh, hi_inside, lo_inside, V, lock, today, size=(2048, 2048), crea
     # his head: today's own two pictures, as they are
     hd = lock[t]; im0, rel0 = today; m = np.flatnonzero(hd); X = uv[m] * [im0.size[0], 2 * im0.size[1]]; col[m] = lin(sample(np.asarray(im0, np.float32) / 255, X)) * np.minimum(1, (M['C'][F[t[m]]] * b3[m][..., None]).sum(1)); r = sample(np.asarray(rel0, np.float32) / 255, X) * 2 - 1; gu, gv, _ = gradients(P, M['UV'][F[t[m]]] * [im0.size[0], 2 * im0.size[1]], F[t[m]]); tu, tv = frame(gu, gv, nl[m]); nw[m] = load.unit(r[:, :1] * tu + r[:, 1:2] * tv + np.maximum(r[:, 2:], .05) * nl[m])
     # their clothes: today's creases, which the finished model's came without (creases.py)
-    if creases: cloth = np.isin(M['part'][F[t, 0]], [i for i, n in enumerate(M['parts']) if n.startswith('shirt') or n.startswith('shorts')]) & ~lo_inside[t]; nw = creases((P[F[t]] * b3[..., None]).sum(1), nw, srgb(np.clip(col, 0, 1)), cloth)
+    if creases: cloth = np.isin(M['part'][F[t, 0]], [i for i, n in enumerate(M['parts']) if n.startswith('shirt') or n.startswith('shorts')]) & ~lo_inside[t]; nw, col = creases((P[F[t]] * b3[..., None]).sum(1), nw, col, cloth, F, t, b3)
+    if 'veil' in M:      # (skin inside long sleeves and trousers: tidy.py)
+        v = (M['veil'][F[t]] * b3).sum(1); pt = np.array(M['parts'])[M['part'][F[t, 0]]]; up = (P[F[t]] * b3[..., None]).sum(1)[:, 1] > M['B']['J']['thigh_l'][1]
+        for side, k in ((up, 'shirt'), (~up, 'shorts')): c = np.median(col[np.char.startswith(pt, k)], 0) * .6; m = np.flatnonzero(side & (v > 0)); col[m] += v[m, None] * (c - col[m])
     # into the new picture's own directions: n = x tu + y tv + z N
     gu, gv, _ = gradients(P, V[t], F[t]); tu, tv = frame(gu, gv, nl); flip = (nw * nl).sum(1) < .05; nw[flip] = nl[flip]; G = np.stack([tu, tv, nl], 2); sol = np.linalg.solve(G + np.eye(3) * 1e-9, nw[..., None])[..., 0]; sol[:, 2] = np.maximum(sol[:, 2], .08); sol = load.unit(sol)
     B = np.zeros((size[1], size[0], 3)); R = np.zeros((size[1], size[0], 3)); R[...] = [0, 0, 1]; B[y, x] = srgb(np.clip(col, 0, 1)); R[y, x] = sol; gone, near = distance_transform_edt(I < 0, return_indices=True); far = gone > 0; B[far] = B[near[0][far], near[1][far]]; R[far] = np.where((gone[far] < 12)[:, None], R[near[0][far], near[1][far]], [0, 0, 1])

@@ -69,7 +69,7 @@ def matters(M, H):
         for s in 'lr': d = np.linalg.norm(P - H[j + s], axis=1); L = np.where(d < r, np.minimum(L, l), L)
     w[body & ((head > .02) | ((neck > .5) & (P[:, 1] > H['neck'][1] + .03)))] = 0      # (his head, hair and neck: every point as it is)
     for k in ('watch', 'face', 'glasses', 'hat', 'cap'): w[part == k] = 1.2
-    w[part == 'shirt'] = 1.0; return w, L
+    w[part == 'shirt'] = 1.0; w[np.char.endswith(part, '_bit')] = 0; return w, L
 def under(M, tree_parts=('shirt', 'shorts', 'trousers', 'jacket', 'tshirt', 'hood', 'overshirt')):
     """points of skin and lining nobody sees: cloth over them"""
     P, N = M['P'], M['N']; part = np.array(M['parts'])[M['part']]; cl = np.isin(part, tree_parts); F = M['F']; c = P[F[cl[F].all(1)]]; d = np.concatenate([c.mean(1), *[(c[:, i] + c[:, i - 1]) / 2 for i in range(3)], c.reshape(-1, 3)]); t = cKDTree(d); out = np.zeros(len(P), bool); skin = ~cl

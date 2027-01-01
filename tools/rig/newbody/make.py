@@ -4,7 +4,7 @@
 #   3. sheet.py: one picture and one relief, today's size   4. bones.py: the game's skeleton, and him arms out so that arms down he's as he was made   5. one file, today's format
 import sys, os, json, io, struct, subprocess, time, pickle, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import load, thin, sheet, creases as CR, bones as BN, rig_character as RC
+import load, thin, tidy, sheet, creases as CR, carry, bones as BN, rig_character as RC
 from load import unit, DIG, ROOT, Glb
 SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
 def standin(src, X):
@@ -41,11 +41,12 @@ def main(who, src, X, want=52000):
     if short: thin.calm(M, log); thin.patched(M, log)      # (shorts have cloth put in between the legs by hand. Trousers have their own there, as it was in their film: done to Lewis's it was a dark patch down the front)
     H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
+    names = [b['name'] for b in R0['bones'][:R0['drivers']]]; Y = CR.today(old, R0, T, names); tidy.feet(M, log); carry.shape(Y, M, log); tidy.bits(M, who, old, shift, log); tidy.flaps(M, log); tidy.hems(M, log); tidy.onto_shoes(M, who, log); tidy.armholes(M, log); tidy.turned_in(M, log); tidy.resewn(M, log); same = np.r_[same, np.zeros(len(M['P']) - len(same), bool)]; tidy.veil(M, who, log)
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
-    made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py', 'creases.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
+    made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py', 'creases.py', 'carry.py', 'tidy.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
     if D.get('key') != key:
         F = thin.thin(M, want, X, H, log); ih, il = thin.lining(M), thin.lining(dict(M, F=F)); part = np.array(M['parts'])[M['part'][F[:, 0]]]; hd = M['CW'][F][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).mean(1); y = M['P'][F][:, :, 1]; lock = (M['part'][F[:, 0]] == 0) & (M['sheet'][F[:, 0]] == 0) & (M['UV'][F][:, :, 1].max(1) < .5) & same[F].any(1)
-        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, _, k = sheet.layout(M, F, il, lock, dots, size, log=log); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, today, size, CR.laid(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]], log))
+        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, _, k = sheet.layout(M, F, il, lock, dots, size, log=log); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, today, size, CR.laid(old, R0, T, names, log, Y=Y, M=M, J=R1['joints'], no=tidy.PEOPLE.get(who, {}).get('no')))
         log(f'drawn: {100 * pics[2]:.0f}% of the picture used'); D = dict(key=key, F=F, V=V, pics=pics[:2], lock=lock, k=k); pickle.dump(D, open(made, 'wb'))
     F, V = D['F'], D['V'] / D['pics'][0].size
     # ---- arms out, and the skeleton
