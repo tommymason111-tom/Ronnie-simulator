@@ -91,11 +91,20 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     add(new THREE.HemisphereLight(0xfff4e8, 0x5a6ab0, 1.25), 0, 1, 0); add(new THREE.DirectionalLight(0xfff1dc, 2.2), 1.2, 2.4, 2.6); add(new THREE.DirectionalLight(0xffc868, 1.7), -2.2, 1.8, -1.8); add(new THREE.DirectionalLight(0x7fa0ff, 1.3), 2.2, 1.5, -1.8);
     sc.environment = envRT.texture; sc.environmentIntensity = 0.32;
   }
-  // the one stood in the locker, big and turned by finger: the key's higher and stronger, and it casts. Under the chin, the arms and the hem, and off their feet onto the plinth
+  // the one stood in the locker, big and turned by finger: a photographer's light. A warm key from the upper left that casts (under the chin, the arms and the hem, and off their feet onto the
+  // plinth), a cool fill that doesn't, and an edge of light down both sides of them (EDGE: gold on the far side, blue on the near one), so they stand off the backdrop. Plus the plinth's polish: mirror()
   const SPOT = ['lock'], shade = (sc) => {
-    const [hemi, key] = sc.children.filter(o => o.isLight), c = key.shadow.camera; hemi.intensity = 1.0; key.intensity = 2.9; key.position.set(1.4, 3.8, 3.2); key.target.position.set(0, 0.9, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3.2; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.intensity = 0.85;
+    const [hemi, key, warm, cool] = sc.children.filter(o => o.isLight), c = key.shadow.camera; hemi.intensity = 0.14; hemi.color.set(0xdfe6ff); hemi.groundColor.set(0x6a5a7c); sc.environmentIntensity = 0.1;
+    key.color.set(0xfff0dc); key.intensity = 2.8; key.position.set(-2.9, 4.0, 2.5); key.target.position.set(0, 0.95, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 2.6; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.intensity = 0.95;
+    warm.position.set(2.3, 1.9, -1.5); warm.intensity = 1.8; cool.color.set(0x86a4ff); cool.position.set(2.6, 1.0, 2.4); cool.intensity = 0.24;
     Object.assign(c, { left: -1.25, right: 1.25, top: 1.35, bottom: -1.35, near: 1.5, far: 8 }); c.updateProjectionMatrix();
-    const f = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.5, color: 0x2a1204, depthWrite: false })); f.scale.set(0.5, 1, 0.62); f.position.y = 0.003; f.receiveShadow = true; f.name = 'their shadow'; sc.add(f); return f; };
+    const f = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.72, color: 0x2a1204, depthWrite: false })); f.scale.set(0.62, 1, 0.5); f.position.y = 0.003; f.receiveShadow = true; f.name = 'their shadow'; sc.add(f);
+    const u = f.userData.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uF: { value: [new THREE.Vector4(), new THREE.Vector4()] } }, vertexShader: 'varying vec2 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'varying vec2 vP; uniform vec4 uF[2]; void main() { float a = 0.0; for (int i = 0; i < 2; i++) { vec2 d = vP - uF[i].xy; float s = sin(uF[i].z), c = cos(uF[i].z); d = vec2(c * d.x - s * d.y, s * d.x + c * d.y) / vec2(0.085, 0.18); a = max(a, uF[i].w * smoothstep(1.0, 0.25, length(d))); } gl_FragColor = vec4(0.09, 0.035, 0.01, a * 0.8); }' }));
+    u.scale.set(1.3, 1, 1.1); u.position.y = 0.004; u.name = 'under their feet'; u.userData.noMirror = true; sc.add(u); return f; };
+  const EDGE = `{ vec3 eN = normalize(vNormal), eV = normalize(vViewPosition); float eF = pow(1.0 - clamp(dot(eN, eV), 0.0, 1.0), 3.0), eR = smoothstep(0.30, 0.85, eN.x + eN.y * 0.25), eL = smoothstep(0.15, 0.85, -eN.x + eN.y * 0.15);
+    outgoingLight += vec3(1.0, 0.60, 0.20) * 5.0 * eR * eF * (0.24 + 0.6 * diffuseColor.rgb) + vec3(0.30, 0.48, 1.0) * 2.2 * eL * eF * diffuseColor.rgb; }
+#include <opaque_fragment>`;
   const casts = (m) => { if (m.floor) m.sc.traverse(o => { if (o.isMesh && o !== m.floor && !o.castShadow) { const q = [].concat(o.material)[0]; if (q && !q.transparent) o.castShadow = o.receiveShadow = true; } }); };
   function build(m) {
     const sc = m.sc = new THREE.Scene(), phys = { world }; light(sc); if (SPOT.includes(m.id)) m.floor = shade(sc); m.cam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(TALL / 2 / FAR)), 1, 1, 60);
@@ -117,7 +126,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
       n.userData = { ...t.userData }; n.onUpdate = sentUp(n, i.width, i.height); n.needsUpdate = true; made.set(t, n); kept[slot(t)] = n; return n; };
     const next = [...mats].map(x => [x, SL.map(k => copy(x[k]))]); if (m.gone) return; ours.set(m.ch, kept);
     // (ULTRA's skin and cloth detail is a picture on the game renderer's own chip (quality.js): switched off here)
-    for (const [x, T] of next) { SL.forEach((k, i) => { if (x[k] !== T[i]) x[k] = T[i]; }); const f = x.onBeforeCompile, key = 'lob|' + x.customProgramCacheKey(); x.customProgramCacheKey = () => key; x.onBeforeCompile = function (sh, q) { f.call(this, sh, q); if (sh.uniforms.uDetail) { sh.uniforms.uDetail = { value: null }; sh.uniforms.uDetStr = { value: 0 }; } }; x.needsUpdate = true; }
+    for (const [x, T] of next) { SL.forEach((k, i) => { if (x[k] !== T[i]) x[k] = T[i]; }); const f = x.onBeforeCompile, key = 'lob|' + x.customProgramCacheKey(); if (m.floor) { const k2 = key + '|edge'; x.customProgramCacheKey = () => k2; } else x.customProgramCacheKey = () => key; x.onBeforeCompile = function (sh, q) { f.call(this, sh, q); if (m.floor) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', EDGE); if (sh.uniforms.uDetail) { sh.uniforms.uDetail = { value: null }; sh.uniforms.uDetStr = { value: 0 }; } }; x.needsUpdate = true; }
     try { await ahead1(m, new Set(next.flatMap(([, T]) => T))); } catch (e) { console.warn('lobby3d: ahead', m.ch, e); } if (!m.gone) m.skin = 2;
   }
   // their skin and their shaders on the chip, and one dot of them drawn out of sight, before they're ever drawn on the page (js/roomlight.js): their first
@@ -179,6 +188,15 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const flatCam = new THREE.PerspectiveCamera(2 * THREE.MathUtils.radToDeg(Math.atan(TALL / 2 / FAR)), 1, 1, 60);
   const see = (o) => { let v = o.material; v = v && [].concat(v); return !!v && v.every(x => x.transparent); };
   // (everybody's own plate is drawn just before they are, and is theirs as far as scenery goes: nobody else's van goes over it)
+  // the plinth's polish: whoever's on it again, upside down, only where the plinth's top is, and dim
+  const disc = (() => { const sc = new THREE.Scene(), g = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), M = (o) => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, ...o })), cut = M({ colorWrite: false }), dim = M({ color: 0, transparent: true, opacity: 0.26, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor }); sc.add(cut, dim); for (const o of [cut, dim]) o.scale.set(0.66, 1, 0.55); return { sc, cut, dim, done() { g.dispose(); cut.material.dispose(); dim.material.dispose(); } }; })();
+  function mirror(m, cam) {
+    const gl = r.getContext(), st = r.state.buffers.stencil, sc = m.sc, key = sc.children.find(o => o.isLight && o.castShadow), hid = sc.children.filter(o => o.visible && (o === m.floor || o.userData.noMirror)), test = (f, op) => { st.setLocked(false); st.setTest(true); st.setMask(0xff); st.setFunc(f, 77, 0xff); st.setOp(gl.KEEP, gl.KEEP, op); st.setLocked(true); };
+    test(gl.ALWAYS, gl.REPLACE); disc.cut.visible = true; disc.dim.visible = false; r.render(disc.sc, cam);
+    test(gl.EQUAL, gl.KEEP); for (const o of hid) o.visible = false; key.castShadow = false; sc.scale.y = -1; r.clearDepth(); r.render(sc, cam); sc.scale.y = 1; key.castShadow = true; for (const o of hid) o.visible = true; disc.cut.visible = false; disc.dim.visible = true; r.render(disc.sc, cam);
+    test(gl.ALWAYS, gl.ZERO); disc.cut.visible = true; disc.dim.visible = false; r.render(disc.sc, cam); st.setLocked(false); st.setTest(false); sc.updateMatrixWorld(true); r.clearDepth();
+  }
+  const foot = new THREE.Vector3(), feet = (m) => { const u = m.floor.userData.contact.material.uniforms.uF.value, g = m.c.rag; ['lLegL', 'lLegR'].forEach((k, i) => { const b = g.footBone && g.mesh && g.mesh.skeleton.bones[g.footBone[k]]; if (!b) return u[i].set(0, 0, 0, 0); b.getWorldPosition(foot); u[i].set(foot.x, foot.z + 0.05, 0, Math.max(0, 1 - Math.max(0, foot.y - 0.11) / 0.12)); }); };
   function people(list, now = performance.now()) {
     const L0 = plates ? [...pads.values()].filter(q => !q.dom && !(men.get(q.who) || {}).hide) : [], own = new Map(L0.filter(q => list.some(m => m.id === q.who)).map(q => [q.who, q])), spare = L0.filter(q => !own.has(q.who)).sort((a, b) => a.z - b.z);
     const gl = r.getContext(), st = r.state.buffers.stencil, col = r.state.buffers.color, on = (f, ref, op) => { st.setTest(true); st.setMask(0xff); st.setFunc(f, ref, 0xff); st.setOp(gl.KEEP, gl.KEEP, op); st.setLocked(true); }, off = () => { st.setLocked(false); st.setTest(false); };
@@ -187,7 +205,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     const pad = (q) => drawPad(q, now, any ? no - 1 : 0);
     list.forEach((m, i) => {
       while (spare.length && spare[0].z <= m.z) { pad(spare.shift()); no--; } if (own.has(m.id)) pad(own.get(m.id));
-      const F = !m.up || m.bad, at = F && m.go ? m.go.to : m, cam = aim(at, at.w || m.w, F ? flatCam : m.cam, upCam), L = sets[i], draw = () => r.render(F ? flat(m.ch).sc : m.sc, cam); r.clearDepth(); if (!any) { draw(); return; }
+      const F = !m.up || m.bad, at = F && m.go ? m.go.to : m, cam = aim(at, at.w || m.w, F ? flatCam : m.cam, upCam), L = sets[i], draw = () => r.render(F ? flat(m.ch).sc : m.sc, cam); r.clearDepth(); if (m.floor && !F) { feet(m); if (!any) mirror(m, cam); } if (!any) { draw(); return; }
       no--; if (!L.length) { on(gl.ALWAYS, no, gl.REPLACE); draw(); off(); return; }
       const set = new Set(L), rest = m.sc.children.filter(o => o.visible && !o.isLight && !set.has(o)), show = (A, v) => { for (const o of A) o.visible = v; };
       // where the scenery is, with nothing drawn yet: so what's inside it or behind it of the person isn't drawn
@@ -216,7 +234,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   }
   const skins = (m) => { const s = new Set(); if (m.sc) m.sc.traverse(o => { for (const t of [].concat(o.material || [])) for (const v of Object.values(t)) if (v && v.isTexture) s.add(v); }); s.delete(envRT.texture); return s; };
   const held = new Set(); SKINS_ON.set(r, { ours, held, used: () => { const s = new Set(); for (const q of men.values()) if (q.c) for (const t of skins(q)) s.add(t); return s; } });      // (held: Dylan's, while he's in his workshop: js/dingers/dylan.js. One set between the two of him)
-  function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (m.floor) { m.floor.geometry.dispose(); m.floor.material.dispose(); for (const o of m.sc.children) if (o.isLight && o.castShadow) o.dispose(); } if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
+  function drop(m) { if (m.gone) return; m.gone = true; if (men.get(m.id) === m) men.delete(m.id); if (m.floor) { const u = m.floor.userData.contact; for (const o of [m.floor, u]) { o.geometry.dispose(); o.material.dispose(); } for (const o of m.sc.children) if (o.isLight && o.castShadow) o.dispose(); } if (!m.c) return; const T = skins(m); try { m.em.dispose(); fadeSong('lob_' + m.id); } catch (e) { /* gone anyway */ } try { m.c.dispose(); } catch (e) { console.warn('lobby3d: away', e); }
     const used = new Set(held); for (const q of men.values()) if (q.c) for (const t of skins(q)) used.add(t); if (letGo) for (const t of T) if (!used.has(t) && t.hasEventListener('dispose', letGo)) letGo({ target: t }); for (const k of Object.values(ours.get(m.ch) || {})) if (!used.has(k)) { ours.delete(m.ch); break; } m.c = m.em = m.sc = null; }
   function hand(taken, now) {
     if (now && on) S.pause(); if (dead || on || !envRT || r.getContext().isContextLost()) return null; S.recall();
@@ -256,7 +274,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     dispose() { if (dead) return; S.recall(); S.pause(); dead = true; 
       const one = [...men.values()].find(m => m.sc); if (one && typeof WeakRef !== 'undefined') window.__lastStage = new WeakRef(one.sc);      // (main.js sweepUp: swept up before a game's built)
       for (const m of [...men.values()]) drop(m); for (const k of ['addBodyEvent', 'removeBodyEvent']) if (world[k]) world[k].body = null;      // (the last body in and out of it, which cannon-es keeps, and their whole stage with them: once everybody's out, or the last one's noted all over again)
-      queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); pads.clear(); if (plates) plates.dispose(); plates = null; if (envRT) envRT.dispose(); if (off) off.dispose(); canvas.removeEventListener('webglcontextlost', onLost);
+      queue.length = 0; for (const f of flats.values()) if (f.ok) { f.tex.dispose(); f.mesh.geometry.dispose(); f.mesh.material.dispose(); } flats.clear(); pads.clear(); if (plates) plates.dispose(); plates = null; if (envRT) envRT.dispose(); if (off) off.dispose(); disc.done(); canvas.removeEventListener('webglcontextlost', onLost);
       canvas.width = canvas.height = 1; r.dispose(); try { r.forceContextLoss(); } catch (e) { /* already lost */ } forgetWorld(); },      // (the canvas made tiny FIRST: once its context's lost, an iPhone keeps the picture it had, ~50MB, till it gets round to the canvas)
     // (the tests: how bright somebody is, drawn this moment, from their knees to the top of their head. 0-255; a black shape is under 10)
     lit(id) { const m = men.get(id), g = r.getContext(), k = r.getPixelRatio(), w = Math.round(0.24 * m.k * k), h = Math.round(1.1 * m.k * k), px = new Uint8Array(w * h * 4), cam = aim(m, m.w, m.cam, upCam); r.clear(); r.render(m.sc, cam); g.readPixels(Math.round(m.x * k - w / 2), Math.round((H - m.y + 0.55 * m.k) * k), w, h, g.RGBA, g.UNSIGNED_BYTE, px); let n = 0, t = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { n++; t += px[i] + px[i + 1] + px[i + 2]; } return n ? Math.round(t / n / 3) : -1; },
