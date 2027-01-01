@@ -19,7 +19,7 @@ import { MADE } from './made.js';
 import { whose } from './garage.js';
 import { SURFACES } from './surfaces.js';
 import * as KIT from './kit.js';
-import { PLATES } from '../dingers/parts.js';
+import { plateFor } from '../dingers/parts.js';
 import { People } from './people.js';
 
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (as the bowl's halves)
@@ -148,7 +148,7 @@ export function make(id, side = 0, K = null, fine = false) {
   const g = shapes(id), H = g.head, bits = !!H.meshes.x_rims, i = H.info || {}, W = V4(6); (i.wheels || []).forEach((w, k) => W[k].set(...w)); g.uses = (g.uses || 0) + 1;
   const U = { uW: { value: W }, uPv: { value: new THREE.Vector4(...(i.pivot || [0, 0, 0, 0])) }, uNeck: { value: new THREE.Vector3(...(i.neck || [0, 0, 0])) }, uWave: { value: new THREE.Vector2(...(i.wave || [0, 0])) }, uLean: { value: new THREE.Vector4() }, uMv: { value: new THREE.Vector4() }, uSide: { value: num(SIDES[side ? 1 : 0]) }, uPics: { value: (i.sheet === 2 ? KEEP.pics2 : KEEP.pics) || none() }, uWho: { value: g.tex || none() }, uGp: { value: new THREE.Vector3() }, uGn: { value: new THREE.Vector3(0, 1, 0) }, uGf: { value: new THREE.Vector3(0, 0, 1) }, uFire: { value: new THREE.Vector2(0, 1) }, uSz: { value: new THREE.Vector2(...(i.shade || [0.30, 0.50])) } };
   Object.assign(U, KIT.uniforms()); KIT.colours(U, H, K); U.uOwn = { value: fine ? 0 : 1 };      // (uOwn: in a match its neon's close in, and its side's colour is still round the outside of it)
-  let pic = null; if (KIT.plated(H) || KIT.sheeted(K)) { const [t, r] = KIT.picture(K, (K && K.plate) || PLATES[whose(id)] || ''); pic = U.uKit.value = t; U.uPl.value.set(...r); } else U.uKit.value = none();
+  let pic = null; if (KIT.plated(H) || KIT.sheeted(K)) { const [t, r] = KIT.picture(K, (K && K.plate) || plateFor(id, whose(id))); pic = U.uKit.value = t; U.uPl.value.set(...r); } else U.uKit.value = none();
   // (its own shape, if there's anything on it that isn't on every other one of it: js/salad/kit.js)
   let mine = null; const man = i.man ? new People(i.man, bytes(H, i.man.at)) : null, MAN = man ? { defines: { MAN: i.man.n * 3 } } : {}; if (man) U.uB = { value: man.out }; const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, { ...MAN }, 0), b = mesh(g, 'shine', U, SHINE, { ...CLEAR, ...MAN }, 8); obj.add(a, b); if (bits) { mine = KIT.build(H, K, fine && (g.hi || { meshes: {} })); a.geometry = mine; } else if (man && fine && g.hi && g.hi.meshes.body) a.geometry = mine = geometry(g.hi, 'body')[0];
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();

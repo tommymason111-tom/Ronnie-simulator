@@ -11,7 +11,7 @@
 //   made: only for a car that's been made for it (parts.js READY); without, it's for any of them. places: one line that's several things, each picked on its own ([what it's kept as, what it's called, the view])
 // STANDARD is every line's first and nobody writes it down: it's the car as it came.
 import { CAR, DRIVE, PULL, STEER } from '../salad/sim.js';
-import { PAINTS, NEONS, SMOKES, INSIDES, RIMS, TYRES, SEATS, STEERING, SPOILERS, TOPPERS, FINISHES, HORN_PARTS, STICKS, PLATES, READY, tidyPlate } from './parts.js';
+import { PAINTS, NEONS, SMOKES, INSIDES, RIMS, TYRES, SEATS, STEERING, SPOILERS, TOPPERS, FINISHES, HORN_PARTS, STICKS, PLATES, plateFor, READY, tidyPlate } from './parts.js';
 import { NO_CAR, nm, whose } from '../salad/garage.js';
 
 const L = (id, name, view, parts = [], more = {}) => ({ id, name, view, icon: id, parts, ...more }), made = { made: true };
@@ -37,7 +37,7 @@ export const kitOf = (car) => tidyKit(all()[car], car);
 export const fitted = (car, id) => kitOf(car)[id] || STD;
 export function fit(car, id, part) { const l = lineOf(id); if (!l || !can(car, l) || part !== STD && !okay(l, part, id)) return false; const D = all(), k = { ...kitOf(car) }; if (part === STD) delete k[id]; else k[id] = part; if (Object.keys(k).length) D[car] = k; else delete D[car]; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} return true; }
 // the number plate that's on it, as it reads; and what it says on a line's row
-export const plateOf = (car) => { const v = kitOf(car).plate; return !v ? PLATES[whose(car)] || '' : v[0] === '=' ? v.slice(1) : PLATES[v]; };
+export const plateOf = (car) => { const v = kitOf(car).plate; return !v ? plateFor(car, whose(car)) : v[0] === '=' ? v.slice(1) : PLATES[v]; };
 export const says = (car, l) => { const k = kitOf(car); if (!can(car, l)) return NO_CAR.has(car) ? 'NO CAR TO PUT IT ON' : 'NOT ON THIS ONE YET'; if (l.kind === 'plate') return plateOf(car); const on = (l.also ? [l.id] : keysOf(l)).map(q => k[q]).filter(Boolean); return on.length > 1 ? on.length + ' ON' : on.length ? l.parts.find(p => p.id === on[0]).name : partsOf(l)[0].name; };
 
 // ---- THE STATS: what the car really does, out of the numbers it's really driven with (js/salad/sim.js). There's one set of those, so there's one set of these: every car's. Each is where it comes between a bad one and a very good one

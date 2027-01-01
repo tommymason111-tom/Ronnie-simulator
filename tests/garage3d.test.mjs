@@ -15,7 +15,7 @@
 //   open    DYLAN'S DINGERS OPENS UP: his shut front's there in the page's very first frame, whether it's all ready or none of it is, and never an empty picture after; the shutter goes up, the car that's driven comes in
 //           from the street with its wheels turning, stops on the plate and is swung round to where it always stood, once each time the page is opened; a tap's all of it done at once; never again for another car
 //           or another tab; and with less motion asked for it's just open
-//   views   where the menu sends the camera: every view of all 87 cars worked out from the car itself (what it's a view of is in the middle, big enough, and nothing's in the way), each of them drawn for three cars,
+//   views   where the menu sends the camera: every view of all 88 cars worked out from the car itself (what it's a view of is in the middle, big enough, and nothing's in the way), each of them drawn for three cars,
 //           each corner of the workshop lit, fingers still turning it from there, his head where headAt() says, and no car ever turning into Dylan
 // (Dylan's js/dingers/dylan.js. Till that's in with this there's a plain stand-in for him, in here only: STANDIN=1 has it anyway)
 // SIZES=390x844,...   SHOTS=dir keeps pictures (DSF=3: as sharp as a phone's)   FRAME_MS=250: a machine that only draws four pictures a second, while it's played with or turned round

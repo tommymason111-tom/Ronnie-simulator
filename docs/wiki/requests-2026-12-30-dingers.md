@@ -142,3 +142,18 @@ What each gives the others (made to work when the other's isn't there yet):
 > Lidl mobile should be a Lidl bag like in Lidl but with wheels, and Aidan is out the top of the bag with the handles hanging down (2027-01-01, of the delivery van)
 
 - So: a car that's a THING has its wheels straight on the thing, never a chassis under it (the bag, the bottle, the ball, the pint). Aidan's is `aidan5`. The Ball is a football with curly hair growing out of it: not the emote's skin, which is a body part.
+
+> Turkish airlines should have proper wings so a bit longer, And his scooter should be revolved around the fact that he's old (2027-01-01, `ben5`, `ben6`)
+
+> The dinger car should be called round about nightmare instead / Number plates should go on the plan rather than a random bit sticking out the bottoms, this should be a rule for all other cars too [later] Remove dinger from Dylan's lamppost car
+
+> Aidans scooter should be more detailed to focus on that his knee hurts and he doesn't want to walk (`aidanw`, Aidan W's first car)
+
+> Tommys ball car should be skin colour and like the ball in the emote (not done: a body part. It stays a hairy football; the owner was told)
+
+> Show updated picture of all the cars, make a html page or artifact [...] shows all cars per person and i should be able to mark which ones to keep and comment under each one if it needs a change, i should be able to click on the picture to see car from different angles.
+
+- **Rule, all cars: a number plate goes flat on the thing itself, front and back. Never on a block, bracket or bar sticking out at the bottom.** `X.tag(y, z, side, tilt)` in `fancy.mjs`; make the body flat there and blend it in (`ben5.mjs` `brow`, `connor5.mjs` `chin`).
+- `dylan6` is ROUND ABOUT NIGHTMARE, its boot says NIGHTMARE, its own plate WRONG EXIT (`OWN`, `plateFor` in `js/dingers/parts.js`: a car with its own plate; Dylan's others keep his).
+- `ben6` is THE OLD BOY, `aidanw5` THE LIDL BAG, `aidan5` THE GUINNESS MOBILE.
+- The page to mark them on: made by `tools/salad/picker/` (see its README), a private artifact. What's marked is in its `cars` collection, a document each.
