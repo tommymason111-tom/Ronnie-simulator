@@ -63,6 +63,7 @@ export async function buildGarden(scene) {
   // a wall along x (at z) or along z (at x); holes: [a, b, y0, y1] along its length.
   // tex = brick/cladding outside; inside = a painted inner skin on side `inSign`
   const boxOf3 = (m) => { m.updateMatrixWorld(); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); return new THREE.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); };
+  let SOLAR = [];
   const WALLS = [];      // (every wall, for the light in the rooms: roomlight.js)
   function wallRun(axis, c, a0, a1, h, holes = [], { tex = null, color = PAINT, inColor = null, inTex = null, inSign = 0, t = 0.2 } = {}) {
     WALLS.push({ axis, c, a0, a1, holes });
@@ -971,7 +972,7 @@ export async function buildGarden(scene) {
   }
   for (let i = 0; i < 70; i++) { const x = B.x0 + 0.9 + rnd() * 8.0, z = -10.6 + rnd() * 9.6; if ((x > 1.9 && z > -5.75) || (x > 4.0 && z > -8.45 && z < -5.8)) continue; CLOVER.push([x, z]); }   // clover
   // solar lights along the stepping stones
-  const SOLAR = [[1.0, -3.9], [-0.3, -5.0], [-1.6, -6.3], [0.3, -7.9], [1.5, -9.0], [2.3, -10.2]];
+  SOLAR = [[1.0, -3.9], [-0.3, -5.0], [-1.6, -6.3], [0.3, -7.9], [1.5, -9.0], [2.3, -10.2]];
   for (const [x, z] of SOLAR) { solarLight(k, x, z); k.lamp(x, 0.34, z, 0xfff8e0, 0.03, false); }
   smooth.push([sm, mark()]);
   // the back of the house: hanging baskets, outside light, drainpipe, chimney, step, hose reel
@@ -1122,6 +1123,11 @@ export async function buildGarden(scene) {
   });
   const IN = [[-6.5, 2, 4.5, 12], [2.1, F(-5.95), 6.5, -0.3], [4.25, F(-8.25), 6.4, F(-5.95)], [-4.5, F(-16.2), 5.0, F(-11)]];
   room.indoors = (x, z) => IN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+  // night: the house's own light falling out of its windows and the open back door, the lantern, the festoon and the solar lights along the path, each a warm pool on whatever's under it (weather.js adds them up once); nets lit upstairs, a few of the
+  // neighbours still up. (Nothing here is drawn as a glow: these are only for the light on the ground, so the drawn halos' own list is left alone)
+  { const P = [[-3.8, 1.3, 0.9, 1.35], [0.5, 1.2, 0.9, 1.1], [0.5, 2.2, 1.3, 1.0], [2.75, 1.4, 1.0, 0.95], [-2.5, 1.5, F(-11) + 0.9, 0.9], [1.2, 1.5, F(-11) + 0.9, 0.9], [2.7, 1.2, F(-11) + 0.9, 1.25], [4.2, 1.5, F(-11) + 0.8, 0.8], [1.5, 2.2, -2.6, 0.9], ...SOLAR.map(([x, z]) => [x, 0.34, F(z), 0.5])], L = room.kitLights;
+    const off = { x: 0, y: -5, z: 0, nx: 0, nz: -1, w: 0.001, h: 0.001 }, far = (x, y, w) => ({ x, y, z: F(-23) + 2.62, nx: 0, nz: 1, w, h: 0.9 });
+    room.kitLights = { ...L, halos: { list: [...((L.halos && L.halos.list) || []), ...P] }, windows: [off, off, off, { x: -3.8, y: 3.9, z: 2.05, nx: 0, nz: -1, w: 2.1, h: 1.1 }, off, off, { x: 2.65, y: 3.9, z: 2.05, nx: 0, nz: -1, w: 0.8, h: 0.9 }, far(-7.6, 3.6, 0.82), far(-3.2, 3.6, 0.82), far(4.9, 3.6, 0.82)] }; }
   const inWalls = WALLS.map(w => w.axis === 'x' ? { ...w, c: F(w.c) } : { ...w, a0: F(w.a0), a1: F(w.a1), holes: w.holes.map(h => [F(h[0]), F(h[1]), h[2], h[3]]) });
   const inLamps = [...((room.kitLights && room.kitLights.lamps) || [])].flatMap(([, l]) => l).filter(l => l[1] > 1.6 && l[1] < 2.7 && room.indoors(l[0], l[2])).map(l => [l[0], l[1], l[2]]);
   const look = await gardenLook(scene, { inside: (m) => { const b = boxOf3(m); return b.min.z < 12.3 && b.max.z > F(B.z0) && b.min.x < 6.6 && b.max.x > -6.6; }, rooms: { x0: B.x0 - 0.2, x1: B.x1 + 0.2, z0: F(-16.4), z1: 12.2, walls: inWalls, indoors: room.indoors, lamps: inLamps, shut: (h, w) => w.c === 12 && h[2] === 0, things: k.colliders.map(c => ({ x0: c.min.x, x1: c.max.x, z0: c.min.z, z1: c.max.z, y0: c.min.y, y1: c.max.y })).filter(b => b.y1 < 2 && b.x1 - b.x0 < 4 && b.z1 - b.z0 < 4) }, plants: PL, skins: [[CLAD, 'logs'], [BRICK, 'brick']], lawn: { x0: B.x0, z0: F(B.z0), x1: B.x1, z1: 0.7, at: lawn.at, grows, worn: WORN, tall: stood } });      // (what the lawn, the plants and the light on them look like)
@@ -1257,7 +1263,7 @@ function renderTex() {
   return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#ece4cf'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 2500; i++) { const v = Math.random(); g.fillStyle = v < 0.5 ? 'rgba(160,150,120,0.08)' : 'rgba(255,255,255,0.18)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    g.strokeStyle = 'rgba(150,140,115,0.35)'; g.lineWidth = 1.5;                    // the faint panel joints you can see in the photo
+    g.strokeStyle = 'rgba(150,140,115,0.13)'; g.lineWidth = 1.5;                    // the faint panel joints you can see in the photo
     for (let y = 0; y <= h; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     for (let y = 0; y < h; y += 64) for (let x = (y / 64 % 2) * 64; x <= w; x += 128) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 64); g.stroke(); }
   });

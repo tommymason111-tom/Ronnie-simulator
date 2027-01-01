@@ -158,7 +158,7 @@ function outside(u, room) {
         if (red > 0.5 && !flatTop && gAn.y < 0.2) { vec4 x = texture(uGnd, vec3(gDn / 1.03, 4.0)); diffuseColor.rgb = mix(c0, vec3(0.20, 0.085, 0.055), 0.35) * x.rgb / vec3(0.155, 0.072, 0.052); rsH += x.a * 0.004; }      // (brick: the neighbours')
         else if (w.y > 4.0 && gAn.y > 0.2) { vec4 x = texture(uGnd, vec3(w.x * 0.62, length(w.yz - vec2(4.0, 0.0)) * 0.62, 5.0)); float l = dot(x.rgb, vec3(0.3, 0.5, 0.2)); diffuseColor.rgb = c0 * mix(vec3(l / 0.085), x.rgb / vec3(0.12, 0.085, 0.075), 0.35); rsH += x.a * 0.006; }      // (their roofs)
         else if (w.y < 3.0) { vec2 f = (flatTop ? w.xz : gDn) * 1.5; vec4 x = texture(uGnd, vec3(0.02 + 0.29 * abs(fract(f.x / 0.58) * 2.0 - 1.0), 0.015 + 0.135 * abs(fract(f.y / 0.27) * 2.0 - 1.0), 7.0)), y = texture(uGnd, vec3((flatTop ? w.xz : gDn) * 0.45, 1.0)); diffuseColor.rgb = c0 * mix(1.0, dot(x.rgb, vec3(0.33)) / 0.22, 0.30) * mix(vec3(1.0), y.rgb / vec3(0.075, 0.055, 0.04), 0.28 * smoothstep(0.4, 0.75, gN(w.xz * 0.8 + w.y))); }      // (concrete, stone: grime in patches)
-      } if (out1 > 0.5) diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.024, 0.025, 0.028)); }      // (nothing outdoors is blacker than black paint)
+      } if (out1 > 0.5) diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.040, 0.041, 0.045)); }      // (nothing outdoors is blacker than black paint)
       #include <normal_fragment_maps>`); };
   m.customProgramCacheKey = () => surfMat.customProgramCacheKey() + '|gd-1'; return m;
 }
