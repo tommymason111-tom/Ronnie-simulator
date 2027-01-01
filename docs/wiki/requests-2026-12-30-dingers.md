@@ -71,3 +71,11 @@ What each gives the others (made to work when the other's isn't there yet):
 - `dingers/dylan.js`: `make({ r, turn, gone })` -> `{ group, tick(dt, look), act(name), busy(), head(v), dispose() }`, or null. `group`: feet at 0, 0, 0, facing +z, 1.0 tall. `look`: what he looks at (a Vector3: the car, or you). A new act while one's going blends into it.
 - `dingers/acts.js`: `ACTS`, just names, no three.js: hanging about `rag` `tea` `guitar` `liam` `clipboard` `knee` `bubble` `lean`; people `hello` `helloBig` `himself` `bye`; picks `builds` `spray` `body` `engine` `wheel` `inside`; answers `yes` `love` `tut` `locked` `think` `horn`.
 - `dingers/lines.js`: `line(kind, key)` -> `{ t, act }`, never the same one twice running.
+
+## Real parts (the owner, 2027-01-01; branch `claude/cars`, not live yet)
+
+> Remove full kit tab [...] Remove performance tab for now [...] For body work only have exhaust and spoiler here [...] So only work on burger car first, You should also be able to view in first person too in mod shop
+
+- Asked and made, on THE BURGER: respray (22), neon (12), rims (10), tyres (10), tyre smoke (10), stickers about all of them (any car, three places), their number plate or your own typed in, spoilers and exhausts (8 each), inside colours (10), seats (8), steering wheels (8), horns (26), SIT IN IT. Trails throw real things out (they never stay). Gone: FULL KITS, PERFORMANCE, window tint, the rest of the inside.
+- Other cars wait for the owner to see the burger. Dylan's two lines for INTERIOR COLOUR have no clip yet (`tools/voice_lines/dylan.json`).
+- Not settled: the owner's line "Add a few different horns and" stops there.

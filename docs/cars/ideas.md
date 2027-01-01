@@ -11,7 +11,7 @@ The owner asked for 25 ways, and 15 for each thing (2027-01-01). **Tick: it's on
 5. ✓ Matt paint, for a change from shiny
 6. ✓ Every surface its own stuff: bread, meat, cheese, leather, wood, rubber
 7. ✓ Built up in real layers, not one lump painted to look like it
-8. ✓ Four times the shape detail close up, so curves are round, not chunky
+8. ✓ Three times the shape detail close up, so curves are round, not chunky
 9. ✓ Dark in the gaps, where light can't get in
 10. ✓ Light glowing through thin things: lettuce, cheese, tomato
 11. ✓ Shiny where it's wet or greasy, dull where it's dry

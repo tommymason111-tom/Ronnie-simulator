@@ -71,6 +71,18 @@ The car that's up stands in a 3D garage (`js/garage3d.js`), here and on THE GARA
 - **Pictures of all of them, numbered 1 to 65** (what the owner points at): `docs/cars/`, made by `node tools/salad/sheets.mjs`. Keep the numbers as they are.
 - **To make another car:** its facts in `js/salad/garage.js` MORE, its shape in `tools/salad/cars/<id>.mjs` (the kit's in `bodies.mjs`), look at it with `PEEK=x.png node tools/salad/cars.mjs <id>`, then the same without PEEK. It's in the locker as soon as it's in `js/salad/made.js`. Lettering: `tools/salad/decals2.py`, then make every car again that's on that sheet.
 
+### Real parts on the cars (the owner, 2027-01-01)
+
+THE BURGER (`ronnie2`) only, until the owner's seen it: `READY` in `js/dingers/parts.js` says which cars can be modded; that file has every part, and `tidyPlate` (a plate typed in: 8 characters, no rude words).
+
+- **What's picked** is in `rs_dingers`; `js/dingers/menu.js` `kitOf`, `tidyKit`. In a room it goes with the look, and it's tidied again at the other end.
+- **How it's drawn:** `js/salad/kit.js` swaps a group of the car (`x_rims`, `x_tyres`, `x_seats`, `x_steering`, `x_exhaust`) for one out of `mods.car`, and it's still one mesh: a car is two draws whatever's on it. Paint, plate, stickers and neon are uniforms. `js/salad/surfaces.js`: bread, cheese, leather, paint's finishes, chrome, lamps, rubber.
+- **Close to:** `<id>.hi.car` and `mods.hi.car` (nearly three times the shape) are the lobby garage's alone (28,700 triangles for the burger: its limit, `tests/garage3d.test.mjs`). A match and ROCKET LEAGUE's own garage never fetch them.
+- **Made by:** `tools/salad/cars/ronnie2.mjs` (a car in groups), `tools/salad/mods.mjs` (the parts), `modpics.mjs` (their pictures), `stickers.mjs`. They all write `made.js`: one at a time.
+- **The one driving:** everybody's match copy has torn arms. `RAW=<full models> AS=_hi|_lo HEAD= REST= node tools/salad/drivers.mjs <who>` makes them again from the full model (Ronnie: 2100/5200 and 1660/1020). Do each when their car's done.
+- **The other 63 cars** go through none of this and look the same to the pixel.
+- **What could be next:** `docs/cars/ideas.md`, ticked where the burger has it.
+
 ## Controls
 | | Phone | Keyboard | Pad |
 |---|---|---|---|
