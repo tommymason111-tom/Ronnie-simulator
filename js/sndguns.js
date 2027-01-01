@@ -634,7 +634,7 @@ export const GUNSYS = {
     U.kick = KS.x; const kz = KS.x * (0.024 + G.kick * 0.55) * (1 - k * 0.45), kr = KS.r * (0.05 + G.kick * 2.4) * (1 - k * 0.6), ks = KS.r * KS.s * (0.02 + G.kick * 0.5) * (1 - k * 0.7);
     // getting it out, the reload's tilt, the inspect, a plant or defuse (the gun's put away)
     const draw = my.drawEnd > t ? smooth((my.drawEnd - t) / Math.max(0.1, G.draw)) : 0;
-    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, trig: my.firing, mode: this.fireMode(), spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 };
+    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, trig: my.firing, ads: my.adsK, mode: this.fireMode(), spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 };
     const pp = this.poseParts(g, G, st);
     const ins = my.insp ? clamp((t - my.insp) / 2.6, 0, 1) : 0; if (ins >= 1) my.insp = 0; const iy = bump(ins, 0, 1), ir = Math.sin(ins * Math.PI * 2) * bump(ins, 0, 1);
     const run = P.sprint && mv > 0.2 ? 1 : 0; this.vmRun = (this.vmRun || 0) + (run - (this.vmRun || 0)) * (1 - Math.exp(-dt * 8));
@@ -787,7 +787,7 @@ export const GUNSYS = {
   // the headset: the gun on the right controller; the left hand on its front (holding grip) aims it with both
   poseVR(dt, G, h) {
     const gun = this.vrGun, my = this.my, U = gun.userData, M = U.model, k = this.kick[this.me] || 0, P = this.g.player;
-    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, trig: my.firing, mode: this.fireMode(), spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 }, pp = this.poseParts(gun, G, st);
+    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, trig: my.firing, ads: my.adsK, mode: this.fireMode(), spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 }, pp = this.poseParts(gun, G, st);
     gun.position.set(0, -0.03, 0.05 + k * 0.04); gun.rotation.set(k * 0.3 - pp.tilt * 0.6, 0, pp.roll * 0.8);
     const L = (P.hands || []).find(x => x.source && x.handedness === 'left' && x.ctrl), gp = L && L.source && L.source.gamepad, grip = !!(gp && gp.buttons[1] && gp.buttons[1].pressed);
     this.twoHand = false;

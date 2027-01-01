@@ -10,6 +10,7 @@ const span = (f, a, b) => smooth((f - a) / (b - a)), bump = (f, a, b) => f <= a 
 //   act { latch }: the catch on the handle, folded out while it's pulled     magbutton [dx]  boltcatch: pressed / rocked     selector: where it points for each way of firing     loop: most it swings
 export const MOVES = {
   monstor: { trigger: -0.30, bolt: { back: 0.058, t: 0.078 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
+  sausage: { trigger: -0.26, turn: 1.1, striker: 0.006, legs: 0.035, zoom: -1.9, safety: -1.15, paddle: 0.22, T: 0.5 },
   ketchup: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015 },
 };
 // a part on a spring: from where it was towards `to`, W how stiff, Z how soon it stops (under 1 it bounces)
@@ -19,7 +20,7 @@ export const boltAt = (a, T) => { const k = a / T; return k <= 0 || k >= 1 ? 0 :
 
 export function moveParts(gun, G, st, t) {
   const U = gun.userData, B = U.bones, V = MOVES[U.gun]; if (!B || !V) return; const s = U.mv || (U.mv = { t, shut: true, was: -9 }), dt = clamp(t - s.t, 0, 0.1); s.t = t;
-  const rl = st.rl, f = rl ? clamp((t - rl.t0) / rl.T, 0, 1) : 0, since = t - (st.lastShot ?? -9), fired = since >= 0 && since < 0.1, T = (V.bolt || V.slide).t, empty = st.mag === 0 && since > T * 0.4, act = B.act ? B.act.position.z - B.act.userData.rest.z : 0;
+  const rl = st.rl, f = rl ? clamp((t - rl.t0) / rl.T, 0, 1) : 0, since = t - (st.lastShot ?? -9), fired = since >= 0 && since < 0.1, T = V.T || (V.bolt || V.slide).t, empty = st.mag === 0 && since > T * 0.4, act = B.act ? B.act.position.z - B.act.userData.rest.z : 0;
   // the trigger: down for as long as it's held, and for each shot of anyone you can only see fire
   if (B.trigger) B.trigger.rotation.x = V.trigger * clamp(spring(s, 'trig', st.trig || (fired && since < 0.06) ? 1 : 0, 90, 0.9, dt).x, 0, 1.05);
   // the bolt: with every shot; held back on an empty magazine; pulled back by the handle, and let go from furthest back
@@ -31,6 +32,12 @@ export function moveParts(gun, G, st, t) {
     if (B.barrel) { const u = clamp(go * P / 0.006, 0, 1); B.barrel.position.z = B.barrel.userData.rest.z + V.barrel.back * u; B.barrel.rotation.x = V.barrel.tip * smooth(u); }
     if (B.hammer) { const fell = since >= 0 && since < 0.014 && go < 0.3; B.hammer.rotation.x = fell ? 0 : Math.max(V.hammer[0], V.hammer[1] * clamp(go * 3, 0, 1)); }
     if (B.slidestop) B.slidestop.rotation.x = V.slidestop * spring(s, 'ss', go > 0.97 && (rl ? s.lock : empty) ? 1 : 0, 130, 0.7, dt).x; }
+  // a bolt worked by hand: its tail doesn't turn with it, and the striker inside is cocked as the handle's lifted, and falls with the shot
+  if (B.shroud && B.act) { const up = B.act.rotation.z; B.shroud.rotation.z = -up; if (up > 0.2) s.cock = 1; if (s.cock === undefined) s.cock = 1; if (fired && s.was !== st.lastShot) s.cock = 0; B.striker.position.z = B.striker.userData.rest.z + V.striker * Math.max(s.cock ? 1 : 0, smooth(up / V.turn)); }
+  if (B.safety) B.safety.rotation.x = V.safety * spring(s, 'safe', st.mode === undefined || st.ready === false ? 1 : 0, 46, 0.6, dt).x;
+  if (B.paddle) B.paddle.rotation.x = V.paddle * (rl ? Math.max(bump(f, 0.15, 0.27), 0.5 * bump(f, 0.7, 0.77)) : 0);
+  if (B.zoom) B.zoom.rotation.z = V.zoom * smooth(st.ads || 0);
+  for (const q of ['leg_l', 'leg_r']) if (B[q]) { const o = spring(s, q, 0, q === 'leg_l' ? 74 : 66, 0.1, dt); if (fired && s.was !== st.lastShot) o.v += 2.6; B[q].rotation.x = Math.abs(o.x) * V.legs / 0.03; }      // (the folded legs rattle)
   if (B.trigblade) B.trigblade.rotation.x = V.trigblade * clamp(s.trig.x * 3, 0, 1);
   // the port's cover: shut till it's first fired or cocked, then flung open on its spring, and it bounces
   if (fired || Math.abs(act) > 0.004) s.shut = false; if (B.cover) { const o = spring(s, 'cov', s.shut ? 1 : 0, 62, 0.28, dt); if (o.x < -0.05) { o.x = -0.05; o.v *= -0.4; } if (fired && s.was !== st.lastShot) o.v += 2.2; B.cover.rotation.z = V.cover * o.x; }

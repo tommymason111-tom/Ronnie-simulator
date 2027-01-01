@@ -23,7 +23,7 @@ def base(c, S, table):
         if kind in ('anodised', 'satin'):
             col = C * v; r = (0.45 if kind == 'anodised' else 0.34) + (b - 0.5) * 0.26 + (md - 0.5) * 0.16; met = 0.0; h = 0; lo, hi = 0.42, 0.86
         elif kind == 'blued':      # (a dark oiled blue-black, with a fine brushed line along it)
-            br = c.noise((3000, 3000, 30), 8)[k]; col = C * v * (1 + (br - 0.5) * 0.14)[:, None]; r = 0.37 + (b - 0.5) * 0.22 + (md - 0.5) * 0.14 + (br - 0.5) * 0.10; met = 0.35; h = (br - 0.5) * 0.004 * mm; lo, hi = 0.44, 0.88
+            br = 0.5 + (c.noise((3000, 3000, 30), 8)[k] - 0.5) * getattr(c, 'brushed', 1.0); col = C * v * (1 + (br - 0.5) * 0.14)[:, None]; r = 0.37 + (b - 0.5) * 0.22 + (md - 0.5) * 0.14 + (br - 0.5) * 0.10; met = 0.35; h = (br - 0.5) * 0.004 * mm; lo, hi = 0.44, 0.88
         elif kind == 'paint': col = C * (1 + (md - 0.5) * 0.12)[:, None]; r = 0.42 + (md - 0.5) * 0.15; met = 0.0; h = 0; lo, hi = 0.62, 0.95
         elif kind == 'phosphate':
             col = C * v * np.array([1.0, 1.0, 0.985], np.float32); r = 0.60 + (md - 0.5) * 0.18 + (b - 0.5) * 0.1; met = 0.15; h = 0; lo, hi = 0.45, 0.88
