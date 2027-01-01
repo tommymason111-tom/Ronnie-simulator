@@ -2,6 +2,7 @@
 // THE BOMB and every gun in Search & Destroy the way it does on a phone that's never played, and keeps exactly what it worked out (the same
 // numbers it would keep on that phone), a file a person: assets/squad/fpfits/<who>.json { fmt, url, hands, fits: { 'R|<grip>': { s: the hold, t: the shape, f: the fit } } }
 //   node tools/hands/fpfits.mjs [who,who]
+//   NEWBODY=1 node tools/hands/fpfits.mjs <who>      (somebody's new body's hands, js/bodies.js: <who>_body.json)
 //   ONLY=bat node tools/hands/fpfits.mjs      (just these, added to the files that are there: GUN GAME's ping pong bat, js/gunbat.js, came after the guns)
 // Again after a change to a gun, to its hold (js/sndguns.js fpGrips), to the fitter (js/grips.js) or to anybody's hands: till then the game sees
 // the file isn't for them and fits its own, and tests/fpfits.test.mjs says so. The food guns (a setting) aren't in it: fitted on the phone, as ever.
@@ -11,9 +12,10 @@ import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), DIR = path.join(ROOT, 'assets/squad/fpfits');
 const { launch, newPage, startGame } = await import(path.join(ROOT, 'tests/lib/game.mjs'));
 const chars = (process.argv[2] || 'tommy,ronnie,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(',');
-const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, b = await launch(); let bad = 0;
+const NB = process.env.NEWBODY === '1', fileOf = (ch) => path.join(DIR, ch + (NB ? '_body' : '') + '.json'), ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, b = await launch(); let bad = 0;
 try {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
+  await p.addInitScript((nb) => { try { sessionStorage.setItem('rs_newbody', nb); } catch (e) {} }, NB ? '1' : '0');
   await p.addInitScript(() => { globalThis.__FPFITS = []; try { sessionStorage.setItem('rs_fpship', '0'); localStorage.removeItem('rs_fpfits1'); } catch (e) {} window.requestIdleCallback = (f) => setTimeout(() => f({ timeRemaining: () => 50 }), 0); });
   p.on('console', m => { if (/fparms/.test(m.text())) console.log('  ', m.text().slice(0, 300)); });
   await startGame(p, { place: 'pub', mode: 'snd' });
@@ -26,9 +28,9 @@ try {
       for (let i = 0; i < 6000 && !A.__list.every(x => A.fitted(x.S, x.grip)); i++) await wait(20);
       return { want, left: A.__list.filter(x => !A.fitted(x.S, x.grip)).length, out: globalThis.__FPFITS.filter(e => e.ch === ch && K.has(e.k)) }; }, [ch, ONLY]);
     if (r.out.length !== r.want) { bad++; console.log(ch, 'NOT ALL FITTED:', r.out.length, 'of', r.want, 'still waiting', r.left); if (!r.out.length) continue; }
-    const e0 = r.out[0], old = ONLY ? JSON.parse(fs.readFileSync(path.join(DIR, ch + '.json'), 'utf8')) : null, fits = old ? old.fits : {}; if (old && (old.url !== e0.url || JSON.stringify(old.hands) !== JSON.stringify(e0.hands))) { bad++; console.log(ch, 'has other hands than when the rest were made: do them all again, without ONLY'); continue; }
+    const e0 = r.out[0], old = ONLY ? JSON.parse(fs.readFileSync(fileOf(ch), 'utf8')) : null, fits = old ? old.fits : {}; if (old && (old.url !== e0.url || JSON.stringify(old.hands) !== JSON.stringify(e0.hands))) { bad++; console.log(ch, 'has other hands than when the rest were made: do them all again, without ONLY'); continue; }
     for (const e of r.out) fits[e.k] = { s: e.s, t: e.t, f: e.f };
-    const f = path.join(DIR, ch + '.json'); fs.writeFileSync(f, JSON.stringify({ fmt: 1, url: e0.url, hands: e0.hands, fits }) + '\n');
+    const f = fileOf(ch); fs.writeFileSync(f, JSON.stringify({ fmt: 1, url: e0.url, hands: e0.hands, fits }) + '\n');
     console.log(ch, r.out.length, 'holds', fs.statSync(f).size, 'bytes');
   }
   if (p.errors.length) { bad++; console.log('page errors', p.errors.slice(0, 3)); }

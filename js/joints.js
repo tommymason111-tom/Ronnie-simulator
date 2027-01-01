@@ -13,6 +13,7 @@
 //      (an emote, a gun, something held) keeps it wherever an arm can; one that only came out that way goes back to rest
 // An arm that was fine is left exactly as it was. Limits are eased into over their last degrees, and everything's carried
 // on from the last picture, so nothing pops. Plain numbers all through: nothing's made each frame.
+import { NEW_BODIES } from './bodies.js';
 const DEG = Math.PI / 180, TAU = Math.PI * 2, { abs, sqrt, sin, cos, atan2, acos, asin, min, max, exp, PI } = Math;
 // The numbers the functions below share, all in one place: a `let` each would make a new number every time one's written
 // (a number handed to a function, or handed back by one, makes a new one too, unless the browser folds that function into
@@ -345,6 +346,7 @@ export const MATHS = { mul, mulInv, invMul, flip };
 // joints are 3 or 4 cm off it, so the joints alone would call a straight arm bent. Then how wide and how deep their
 // middle is, metres, for what they carry to keep clear of. `python3 tools/studio/armlines.py`
 export const LINES = { aidan: [-0.5, 3.4, 0.28, 0.18], aidanw: [2.2, 15.3, 0.22, 0.17], alfie: [7.3, 20.8, 0.22, 0.17], ben: [-3.1, 4.8, 0.3, 0.17], chloe: [-0.7, 6.7, 0.21, 0.19], connor: [-5.4, -2.2, 0.27, 0.21], dylan: [2.5, 12.2, 0.2, 0.15], ethan: [-4.5, 13.2, 0.22, 0.19], harry: [-8.9, 2.5, 0.23, 0.2], ian: [-2.8, -5.5, 0.27, 0.23], joe: [-0.9, 10.7, 0.26, 0.2], lewis: [1, 10.1, 0.23, 0.18], noah: [-5.5, -2.5, 0.31, 0.22], oliver: [-2.7, -0.5, 0.26, 0.18], ronnie: [-7, -12.5, 0.26, 0.19], tommy: [3.8, 1.8, 0.26, 0.17] };
+for (const k in NEW_BODIES) if (NEW_BODIES[k].line) LINES[k + '_body'] = NEW_BODIES[k].line;
 export const ARMS = { on: true };      // (off: the tests' "before")
 const quat = (o, i, a) => { o[i] = a.x; o[i + 1] = a.y; o[i + 2] = a.z; o[i + 3] = a.w; };
 const T = new Float64Array(16);

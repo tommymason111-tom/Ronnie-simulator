@@ -112,7 +112,7 @@ export function anatomy(rag) {
     A = { kH, hands, arms, skin: null };
     CACHE.set(geo, A);
   }
-  const who = rag.who || rag.modelKey || null;
+  const who = rag.who || (rag.modelKey || '').replace(/_body$/, '') || null;      // (_body: the same person's new one, js/bodies.js)
   return (rag.anatomy = Object.assign({ mesh: rag.mesh, who }, A, STATIC[who] || {}));
 }
 

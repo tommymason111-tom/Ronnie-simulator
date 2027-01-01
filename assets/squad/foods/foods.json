@@ -64,6 +64,10 @@
   "tommy": {
    "fit": "06a568b4e630",
    "holds": 97
+  },
+  "lewis_body": {
+   "fit": "06a568b4e630",
+   "holds": 101
   }
  }
 }
