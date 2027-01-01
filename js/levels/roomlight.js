@@ -167,6 +167,7 @@ function shafts(U, W) {
     vertexShader: 'attribute vec3 q; uniform vec3 rlSun; varying vec3 vQ, vP; varying float vE; void main() { float L = 2.15 / max(0.12, rlSun.y); vec3 p = position - rlSun * q.x * L; vQ = q; vP = p; vec3 n = normalize(cross(vec3(0.0, 1.0, 0.0), rlSun)); vE = abs(dot(n, normalize(cameraPosition - p))); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
     fragmentShader: `uniform vec3 rlSunC; uniform float rlT; varying vec3 vQ, vP; varying float vE; float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       void main() { if (vP.y < 0.0) discard; float a = smoothstep(0.0, 0.12, vQ.y) * (1.0 - smoothstep(0.8, 1.0, vQ.y)) * smoothstep(0.0, 0.05, vQ.x) * pow(1.0 - vQ.x, 1.4) * smoothstep(0.02, 0.5, vE) * smoothstep(0.4, 2.2, distance(cameraPosition, vP)) * smoothstep(15.5, 14.4, cameraPosition.z) * (0.7 + 0.6 * vQ.z);
+        a *= min(1.0, abs(normalize(vP - cameraPosition).z) * 1.7) * smoothstep(17.0, 6.0, distance(cameraPosition, vP));      // (looking along the windows you look through them all: together they're never thicker than straight on, or nobody stood down there could be seen)
         vec3 c = vP * 26.0 + vec3(0.0, rlT * 1.3, rlT * 0.9), f = fract(c) - 0.5, o = vec3(h(floor(c)), h(floor(c) + 7.0), 0.5) - 0.5; float d = (1.0 - smoothstep(0.05, 0.13, length(f - o * 0.6))) * step(0.965, h(floor(c) + 3.0)); gl_FragColor = vec4(rlSunC * a * (0.0016 + d * 0.03) * 0.6, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
