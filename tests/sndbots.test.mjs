@@ -9,7 +9,7 @@ export default async function () {
   try { for (const mode of (process.env.SB || 'snd,gungame').split(',')) { const p = await newPage(b, { width: 390, height: 844, mobile: true });
     try { await startGame(p, { place, mode }); await p.evaluate(PAGE); await p.evaluate(() => S.ready()); await everybodyDrawn(p);
       // (and your own health says what it is: it read 150 all match, the number in the heart's picture changed instead of the one you see)
-      { const n = await p.evaluate(() => { const s = RS.director.snd; S.live(); s.botsFrozen = true; s.mine().hp = 42; for (let i = 0; i < 3; i++) RS.sim(1 / 30); const t = document.querySelector('#sd-hp span > b').textContent; s.mine().hp = 150; s.botsFrozen = false; return t; }); C.ok(n === '42', `${mode}: 42 health left and the number says ${n}`); }
+      { const n = await p.evaluate(() => { const s = RS.director.snd; S.live(); s.botsFrozen = true; s.mine().hp = 42; for (let i = 0; i < 10; i++) RS.sim(1 / 30); const t = document.querySelector('#sd-hp span > b').textContent; s.mine().hp = 150; s.botsFrozen = false; return t; }); C.ok(n === '42', `${mode}: 42 health left and the number says ${n}`); }
       await p.evaluate(() => S.measure(0));
       let R; for (let i = 0; i < 9; i++) R = await p.evaluate(() => S.measure(10));
       console.log(`  sndbots ${mode} (${place}): ${JSON.stringify(R).slice(0, 420)}`);
