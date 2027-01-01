@@ -25,12 +25,13 @@ function lane(P, s, len, off) { const n = P.length, O = P.map((p, i) => { const 
 
 // what's in a hand: 1 a pie, 2 a phone, 3 a tea, 4 a dog's lead, 5 a can, 6 money, 7 a pair of boots, 8 a sports bag
 // where a hand can be: [out to its own side, up, ahead (m, somebody 1.77 tall), how much it swings as they walk, elbow out]
-const H = { hang: [0.25, 0.83, 0.04, 1, 0], pocket: [0.17, 0.92, 0.1, 0.1, 0.12], belly: [0.07, 1.12, 0.25, 0.12, 0.2], carry: [0.13, 1.2, 0.3, 0.1, 0.1], pay: [0.1, 1.28, 0.5, 0, 0.1], take: [0.02, 1.28, 0.47, 0, 0.1], mouth: [0.02, 1.5, 0.17, 0, 0.35], ear: [0.11, 1.58, 0.07, 0, 0.6], bag: [0.27, 0.8, 0.02, 0.25, 0],
+export const H = { hang: [0.25, 0.83, 0.04, 1, 0], pocket: [0.17, 0.92, 0.1, 0.1, 0.12], belly: [0.07, 1.12, 0.25, 0.12, 0.2], carry: [0.13, 1.2, 0.3, 0.1, 0.1], pay: [0.1, 1.28, 0.5, 0, 0.1], take: [0.02, 1.28, 0.47, 0, 0.1], mouth: [0.02, 1.5, 0.17, 0, 0.35], ear: [0.11, 1.58, 0.07, 0, 0.6], bag: [0.27, 0.8, 0.02, 0.25, 0],
   wave0: [0.4, 1.78, 0.14, 0, 0.8], wave1: [0.2, 1.84, 0.16, 0, 0.8], point: [0.2, 1.47, 0.52, 0, 0.3], fold: [-0.09, 1.17, 0.2, 0, 0.5], rub: [0.02, 1.17, 0.29, 0, 0.35], up: [0.26, 1.88, 0.1, 0, 0.6], talk: [0.16, 1.22, 0.36, 0, 0.1], open: [0.36, 1.2, 0.33, 0, 0], hug: [-0.04, 1.24, 0.4, 0, 0.75],
+  brolly: [0.1, 1.2, 0.24, 0.08, 0.15], shout: [0.055, 1.54, 0.2, 0, 0.45], head: [0.075, 1.72, 0.05, 0, 1.0], clap: [0.03, 1.27, 0.33, 0, 0.15], rail: [0.15, 1.12, 0.4, 0, 0.55], film: [0.05, 1.5, 0.4, 0, 0.25],
   mate: [0.5, 1.42, 0, 0, 0.4], legs: [0.13, 1.2, 0.2, 0, 0.3], stop: [0.2, 1.52, 0.46, 0, 0.3], come: [0.24, 1.5, 0.14, 0, 0.3], shelf: [0.14, 1.5, 0.42, 0, 0.2], counter: [0.17, 1.06, 0.36, 0, 0.3], chin: [0.05, 1.47, 0.14, 0, 0.4], hip: [0.2, 0.98, 0.0, 0, 0.9], in: [0.16, 0.86, 0.6, 0, 0.2], lid: [0.12, 1.84, 0.34, 0, 0.3], lead: [0.2, 1.0, 0.22, 0.15, 0.1], knee: [0.13, 0.66, 0.36, 0, 0.5], lap: [0.07, 0.74, 0.3, 0, 0.4], sitcarry: [0.12, 0.98, 0.3, 0, 0.3], sitmouth: [0.02, 1.13, 0.17, 0, 0.4], sittalk: [0.2, 0.95, 0.38, 0, 0.2], back: [0.04, 0.95, -0.17, 0, 0.9] };
 const TOE = 0.13, ZF = -0.04, UP = 0.61;      // (toes out; feet stood a touch behind the hips; how much of each step a boot's down for)
 
-class One {
+export class One {
   // where they are as it starts, which way, how big. O: kid, kind (1 steward, 2 in the cafe, 3 a skid lid, 4 L-plates: lid and bib), y, sat, feet: [[x, z, turned], ...]
   constructor(W, x, z, f = 0, k = 1, O = {}) { this.n = W.P.length; W.P.push(this); this.W = W; this.id = W.rnd(); this.k = k * (O.kid ? 1 : 0.95 + 0.1 * W.rnd()); this.x = this.x0 = x; this.z = this.z0 = z; this.f = this.f0 = f; this.m = []; this.ch = { l: [], r: [], b: [], h: [], c: [] }; this.hl = []; this.hr = []; this.kind = O.kind || 0; this.y = O.y || 0; this.sat = O.sat || 0; this.pose = null; this.with = []; this.from = -99; this.to = 99;
     this.st = O.feet || [[0.095, ZF, TOE], [-0.095, ZF, -TOE]]; const sit = this.sat; this.key('l', -9, sit ? H.lap : H.hang, 0.1); this.key('r', -9, sit ? H.lap : H.hang, 0.1); this.key('b', -9, [0, 0], 0.1); this.key('h', -9, [0, 0], 0.1); this.key('c', -9, [0, 0], 0.1); }
@@ -46,7 +47,7 @@ class One {
   walk(t, pts, v = 1.25) {
     const Q = [[this.x, this.z], ...pts], R = [Q[0]]; for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], b = Q[i], c = Q[i + 1], l = hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; if (!c) { R.push(b); break; } const m = hypot(c[0] - b[0], c[1] - b[1]) || 1e-6, r = min(1.1, l * 0.45, m * 0.45), p = [b[0] + (a[0] - b[0]) / l * r, b[1] + (a[1] - b[1]) / l * r], q = [b[0] + (c[0] - b[0]) / m * r, b[1] + (c[1] - b[1]) / m * r]; for (let u = 0; u <= 1.001; u += 0.1) { const w = 1 - u; R.push([w * w * p[0] + 2 * w * u * b[0] + u * u * q[0], w * w * p[1] + 2 * w * u * b[1] + u * u * q[1]]); } }
     const D = [0]; for (let i = 1; i < R.length; i++) D.push(D[i - 1] + hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1])); const len = D[D.length - 1]; if (len < 0.02) return t; const k = this.k, n = max(1, round(len / ((0.72 + 0.46 * v / k) * k / 2))), A = min(0.5, len / v * 0.45), T = len / v + A, e = R[R.length - 1];
-    const m = { k: 1, t0: t, t1: t + T, R, D, len, v, A, h: len / n, n, first: this.W.rnd() < 0.5 ? 0 : 1, f0: this.f }; this.m.push(m); this.x = e[0]; this.z = e[1]; this.f = this.f + wrap(way(m, len) - this.f); m.f1 = this.f; return this.t = t + T; }
+    const m = { k: 1, up: v > 1.9 ? 0.42 : UP, t0: t, t1: t + T, R, D, len, v, A, h: len / n, n, first: this.W.rnd() < 0.5 ? 0 : 1, f0: this.f }; this.m.push(m); this.x = e[0]; this.z = e[1]; this.f = this.f + wrap(way(m, len) - this.f); m.f1 = this.f; return this.t = t + T; }
   // round to face that way (or, a pair of numbers, that spot), on their own two feet
   turn(t, to) { const f = Array.isArray(to) ? atan2(to[0] - this.x, to[1] - this.z) : to, d = wrap(f - this.f); if (abs(d) < 0.05) return t; const n = max(2, round(abs(d) / 0.7) + 1), T = 0.29 * n; this.m.push({ k: 2, t0: t, t1: t + T, x: this.x, z: this.z, f0: this.f, d, n, first: d > 0 ? 0 : 1 }); this.f += d; return this.t = t + T; }
   // where a foot is when they're stood there, facing that way -> [x, z, yaw]
@@ -57,25 +58,26 @@ class One {
     if (i < 0) { E.x = this.x0; E.z = this.z0; E.f = this.f0; for (const j of [0, 1]) this.stood(j, E.x, E.z, E.f, F[j]); return E; }
     const m = Mv[i], T = m.t1 - m.t0, u = min(t - m.t0, T);
     if (m.k === 2) { E.x = m.x; E.z = m.z; E.f = m.f0 + m.d * EY(u / T); const s = u / T * m.n, got = (j, k) => { let last = -1; for (let q = 0; q < k; q++) if ((q + m.first) % 2 === j) last = q; return last < 0 ? 0 : min(1, (last + 2) / m.n); }; for (const j of [0, 1]) { const k = min(m.n - 1, floor(s)), w = clamp((s - k - 0.1) / 0.8, 0, 1), mine = (k + m.first) % 2 === j, a = got(j, k), b = mine ? got(j, k + 1) : a; this.stood(j, E.x, E.z, m.f0 + m.d * mix(a, b, sm(w)), F[j]); if (mine) F[j][3] = 0.045 * sin(PI * w) ** 2; } return E; }
-    const { A, v, len, h, n } = m; let d = u < A ? v * u * u / (2 * A) : v * (u - A / 2); if (u > T - A) { const w = T - u; d = len - v * w * w / (2 * A); } d = clamp(d, 0, len); const s = d / h; spot(m, d, E); E.f = m.f0 + wrap(way(m, d) - m.f0) * sm(d / 0.55); if (d >= len) E.f = m.f1;
+    const { A, v, len, h, n, up } = m; let d = u < A ? v * u * u / (2 * A) : v * (u - A / 2); if (u > T - A) { const w = T - u; d = len - v * w * w / (2 * A); } d = clamp(d, 0, len); const s = d / h; spot(m, d, E); E.f = m.f0 + wrap(way(m, d) - m.f0) * sm(d / 0.55); if (d >= len) E.f = m.f1;
     for (const j of [0, 1]) { const B = F[j], A1 = j === m.first ? 1 : 0;      // (A1: this foot's put down at 1, 3, 5...; the other one's at 0, 2, 4...)
-      let c = 2 * round((s - A1) / 2) + A1; if (c > n) c = n; if (c < 0) c = 0; const lo = c - UP, hi = c + UP, last = (c === n), zero = c === 0; let from = c, to = c, w = 0;
-      if (s > hi && !last) { from = c; to = min(n, c + 2); } else if (s < lo && !zero) { from = max(0, c - 2); to = c; } if (A1 && s < 1 - UP) { from = 0; to = min(1, n); }
+      let c = 2 * round((s - A1) / 2) + A1; if (c > n) c = n; if (c < 0) c = 0; const lo = c - up, hi = c + up, last = (c === n), zero = c === 0; let from = c, to = c, w = 0;
+      if (s > hi && !last) { from = c; to = min(n, c + 2); } else if (s < lo && !zero) { from = max(0, c - 2); to = c; } if (A1 && s < 1 - up) { from = 0; to = min(1, n); }
       const at = (q, o) => { const x = q * h; if (q <= 0) return this.stood(j, m.R[0][0], m.R[0][1], m.f0, o); if (q >= n) return this.stood(j, m.R[m.R.length - 1][0], m.R[m.R.length - 1][1], m.f1, o); spot(m, x, _P); return this.stood(j, _P.x, _P.z, way(m, x), o); }, big = min(1, h / 0.6);
-      if (from === to) { at(c, B); const q = (s - c) / UP; if (!last) B[4] = 0.6 * big * sm((q - 0.25) / 0.75); if (!zero && q < 0) B[4] -= 0.26 * big * (1 - sm((q + 1) / 0.3)); }
-      else { const a = from === 0 && A1 ? 0 : from + UP, b = to === n && to - from === 1 ? n : to - UP; w = clamp((s - a) / max(1e-6, b - a), 0, 1); at(from, _a); at(to, _b); const e = mix(w, sm(w), 0.75); B[0] = mix(_a[0], _b[0], e); B[1] = mix(_a[1], _b[1], e); B[2] = _a[2] + wrap(_b[2] - _a[2]) * e; B[3] = (0.05 + 0.03 * big) * sin(PI * w) ** 1.3; B[4] = mix((from === 0 && A1 ? 0 : 0.6) * big, (to === n && to - from === 1 ? 0 : -0.26) * big, sm(w / 0.8)); } }
+      if (from === to) { at(c, B); const q = (s - c) / up; if (!last) B[4] = 0.6 * big * sm((q - 0.25) / 0.75); if (!zero && q < 0) B[4] -= 0.26 * big * (1 - sm((q + 1) / 0.3)); }
+      else { const a = from === 0 && A1 ? 0 : from + up, b = to === n && to - from === 1 ? n : to - up; w = clamp((s - a) / max(1e-6, b - a), 0, 1); at(from, _a); at(to, _b); const e = mix(w, sm(w), 0.75); B[0] = mix(_a[0], _b[0], e); B[1] = mix(_a[1], _b[1], e); B[2] = _a[2] + wrap(_b[2] - _a[2]) * e; B[3] = (0.05 + 0.03 * big) * sin(PI * w) ** 1.3; B[4] = mix((from === 0 && A1 ? 0 : 0.6) * big, (to === n && to - from === 1 ? 0 : -0.26) * big, sm(w / 0.8)); } }
     E.on = min(sm(s / 0.4), sm((n - s) / 0.4)); const g = cos(PI * (s - 0.5)) * E.on; E.g = m.first ? -g : g; E.bob = E.on * (0.014 * cos(2 * PI * s) - 0.022 * min(1.4, h / 0.62)); E.sway = E.on * 0.016 * cos(PI * s) * (m.first ? 1 : -1); return E; }
 }
 const _P = { x: 0, z: 0 }, _a = [0, 0, 0], _b = [0, 0, 0];
 const leg = (m, d) => { let j = 1; while (j < m.D.length - 1 && m.D[j] < d) j++; return j; };
 function spot(m, d, o) { const j = leg(m, d), a = m.R[j - 1], b = m.R[j], k = clamp((d - m.D[j - 1]) / max(1e-6, m.D[j] - m.D[j - 1]), 0, 1); o.x = mix(a[0], b[0], k); o.z = mix(a[1], b[1], k); return o; }
 function way(m, d) { const j = leg(m, d), R = m.R, a = R[j - 1], b = R[j], k = clamp((d - m.D[j - 1]) / max(1e-6, m.D[j] - m.D[j - 1]), 0, 1); let f = atan2(b[0] - a[0], b[1] - a[1]); const l = m.D[j] - m.D[j - 1]; if (k > 0.5 && j + 1 < R.length) { const c = R[j + 1], q = min(1, l / 0.4); f += wrap(atan2(c[0] - b[0], c[1] - b[1]) - f) * max(0, 0.5 - (1 - k) * l / 0.4) * (l > 0.4 ? 1 : q); } else if (k < 0.5 && j > 1) { const c = R[j - 2], q = min(1, l / 0.4); f += wrap(atan2(a[0] - c[0], a[1] - c[1]) - f) * max(0, 0.5 - k * l / 0.4) * (l > 0.4 ? 1 : q); } return f; }
-const at = (K, t, j) => { let i = K.length - 1; while (i > 0 && K[i].t > t) i--; const k = K[i], b = k.v[j] || 0; if (!i) return b; const u = (t - k.t) / k.d; if (u >= 1) return b; const p = K[i - 1], q = (t - p.t) / p.d; let a = p.v[j] || 0; if (q < 1 && i > 1) { const o = K[i - 2].v[j] || 0; a = o + (a - o) * EY(q); } return a + (b - a) * EY(u); }, has = (L, t) => { let w = 0; for (const [q, k] of L) if (q <= t) w = k; return w; };
+export const at = (K, t, j) => { let i = K.length - 1; while (i > 0 && K[i].t > t) i--; const k = K[i], b = k.v[j] || 0; if (!i) return b; const u = (t - k.t) / k.d; if (u >= 1) return b; const p = K[i - 1], q = (t - p.t) / p.d; let a = p.v[j] || 0; if (q < 1 && i > 1) { const o = K[i - 2].v[j] || 0; a = o + (a - o) * EY(q); } return a + (b - a) * EY(u); }, has = (L, t) => { let w = 0; for (const [q, k] of L) if (q <= t) w = k; return w; };
 const E = { x: 0, z: 0, f: 0, on: 0, g: 0, bob: 0, sway: 0, F: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] }, STAND = 0.9;
 // everybody at t -> A
-export function fill(P, t, A) {
+// (a person with a `loop` does theirs over and over, each from their own place in it: js/levels/sideplay.js)
+export function fill(P, now, A) {
   for (let n = 0; n < P.length; n++) {
-    const p = P[n], a = n * N, k = p.k; if (t < p.from || t > p.to) { A.fill(0, a, a + N); A[a + 1] = -500; A[a + 4] = 0.001; continue; } p.where(t, E); const C = p.ch, s = sin(E.f), c = cos(E.f);
+    const p = P[n], a = n * N, k = p.k, t = p.loop ? (now + p.off) % p.loop : now; if (t < p.from || t > p.to) { A.fill(0, a, a + N); A[a + 1] = -500; A[a + 4] = 0.001; continue; } p.where(t, E); p.on = E.on; p.now = t; const C = p.ch, s = sin(E.f), c = cos(E.f);
     A[a] = E.x; A[a + 1] = p.y; A[a + 2] = E.z; A[a + 3] = E.f; A[a + 4] = k; A[a + 5] = p.id; A[a + 6] = E.F[0][4]; A[a + 7] = E.F[1][4]; A[a + 8] = at(C.c, t, 1) + E.sway; A[a + 9] = p.sat ? p.sat / k + 0.09 : STAND - at(C.c, t, 0) + E.bob; A[a + 10] = 0; A[a + 11] = p.kind;
     // (an arm swings against its own leg, from the shoulder; a hand with something to do doesn't)
     for (let q = 0; q < 2; q++) { const K = q ? C.r : C.l, o = a + 12 + q * 4, w = at(K, t, 3) * E.on, g = (q ? 1 : -1) * E.g * 0.25 * w; A[o] = at(K, t, 0); A[o + 1] = at(K, t, 1) + 0.03 * w * E.on + 0.45 * g * g + 0.1 * max(0, g); A[o + 2] = at(K, t, 2) + g + 0.05 * w; A[o + 3] = at(K, t, 4); const f = E.F[q], r = a + 24 + q * 4, x = (f[0] - E.x) / k, z = (f[1] - E.z) / k; A[r] = x * c - z * s; A[r + 1] = f[3]; A[r + 2] = x * s + z * c; A[r + 3] = wrap(f[2] - E.f); }
@@ -84,6 +86,9 @@ export function fill(P, t, A) {
     if (p.pose) p.pose(t, A, a, E);
   }
 }
+
+// it's raining: most have a hood up, and whoever's left hand has nothing to do all the way through has a brolly in it (not sat down, not a child, nobody at work)
+export function rained(P, A) { for (let n = 0; n < P.length; n++) { const p = P[n], a = n * N; if (A[a + 1] < -100 || p.kind) continue; if (p.id % 0.1 < 0.07) A[a + 35] = 4; if (p.dry === undefined) p.dry = !p.sat && !p.pose && p.k > 0.8 && !p.hl.length && p.ch.l.every(k => k.v === H.hang || k.v === H.pocket) && p.id % 0.01 < 0.006; if (p.dry) { A[a + 32] = 9; [A[a + 12], A[a + 13], A[a + 14], , A[a + 15]] = [H.brolly[0], H.brolly[1], H.brolly[2], 0, H.brolly[4]]; } } }
 
 // ---------------------------------------------------------------- everybody
 export function people(seed = 5) {

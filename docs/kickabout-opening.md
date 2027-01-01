@@ -84,3 +84,16 @@ Looked at, good, not added: 14_20 25 to 30 and 13_29 16 to 21.5 (hand to the oth
 1. Film each job for 3 s close up, the 'w' takes first, and put right what's wrong.
 2. Wire the cuts into `opening.js` between the fly-in and the last one, with name plates and SKIP, and count it upright and wide.
 3. With the Astro's plan in, give each scene outside an anchor, teach the shader the 28 numbers, and turn the 12 pairs into a test.
+
+## The people at the side, all match long
+
+`js/levels/sideplay.js` (who, and what they do: plain sums), drawn by `makeSide` in `js/levels/outfolk.js`, put up and run by `js/levels/cage.js` (its `side`). Test: `tests/sideplay.test.mjs`.
+- **The walkway (right):** somebody filming, two mates nattering, a kid up on tiptoes at the rail, a pie, arms folded, somebody who goes for a tea and comes back, a shouter, a dog that gets a fuss made of it, two who come in off the path for a look and go again, and one who takes the ball bag out through the gate and back (it opens: `cage.gate` is driven from here now).
+- **The managers' side (left):** a manager each (pacing, shouting, pointing, asking the bench what that was), four subs each passing a bottle along, one each jogging and stretching.
+- Each has a loop of 48 to 160 seconds that joins up. On top: heads follow the ball; a goal gets one side's hands up and puts the other's on their heads; a near miss. Those come off `cage.roar` / `ooh` / `hush`, which the match calls already.
+- **Rain:** brollies and hoods, here and for everybody outside.
+- **Where they stand** is off `cage.spots` (`walkway`, `dugouts`). They took the places of the crowd's own people there: `Stands` is told who to leave out (`side.taken`).
+- **Cost** against the old crowd, 28 fixed cameras: upright 4,000 triangles and 3 draws fewer on average (worst view 3,300 more); wide the same on average (worst view 12,300 more). Past about 70 m they aren't drawn.
+- **Not done:** nobody wheels a bike through (no room to turn it), no manager sits down, and the bib's already on.
+
+**For whoever has `opening.js`:** on a wide screen the first second and a half, over the car park, can go over the 500,000 triangles (510,592 at 1.0 s). It's the squad's own crowd at the boards (`fives crowd`, 33,262), drawn from 85 m off. It loads in the background, so some runs have it and some don't: the 483k said above was a run without. Hiding `view.crowd`'s mesh till the camera's over the fence puts it at about 477,000. Upright has room (456,162 at most).

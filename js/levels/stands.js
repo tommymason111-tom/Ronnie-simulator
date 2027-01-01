@@ -68,10 +68,11 @@ export const FAN = [`attribute vec3 aQ, aN, aK; attribute vec4 aP, aL, aW, aO; u
     #include <colorspace_fragment>
   }`];
 export class Stands {
-  constructor(F, view, U) {      // (F: cage.bin's own list; view(offset, 'i16', how many) -> it)
+  constructor(F, view, U, skip = () => false) {      // (skip(x, z): somebody else stands there)
+         // (F: cage.bin's own list; view(offset, 'i16', how many) -> it)
     this.U = U; const B = [true, false].map(sit => { const a = person(sit, false), b = strips(sit), J = (k) => { const v = new Float32Array(a[k].length + b[k].length); v.set(a[k]); v.set(b[k], a[k].length); return v; }, m = a.p.length / 3; return { p: J('p'), q: J('q'), n: J('n'), k: J('k'), i: Uint16Array.from([...a.i, ...Array.from(b.i, v => v + m)]), all: a.i.length, legs: a.legs, far: b.i.length }; }), P = view(F.p, 'i16', F.n * 4), L = view(F.l, 'u8', F.n * 4), K = view(F.k, 'u8', F.n * 4); this.g = []; this.up = [0, 0]; this.o = 0; this.tris = B.map(b => [b.all / 3, b.far / 3]);
     // (each lot's in blocks along its length, a draw of their own: only the ones in the picture are drawn. F.st: [where it starts, how many, 1 if they're sat down])
-    const blocks = []; for (const [k, m] of [[0, 2], [1, 4], [2, 1], [3, 1], [4, 1], [5, 2]]) { const [a, n] = F.st[k] || [0, 0]; if (!n) continue; const o = k === 2 || k === 3 ? 0 : 2, ix = Array.from({ length: n }, (_, i) => a + i).sort((i, j) => P[i * 4 + o] - P[j * 4 + o]); for (let q = 0; q < m; q++) blocks.push([F.st[k][2] ? 0 : 1, ix.slice(Math.floor(q * n / m), Math.floor((q + 1) * n / m))]); }
+    const blocks = []; for (const [k, m] of [[0, 2], [1, 4], [2, 1], [3, 1], [4, 1], [5, 2]]) { const [a, n] = F.st[k] || [0, 0]; if (!n) continue; const o = k === 2 || k === 3 ? 0 : 2, ix = Array.from({ length: n }, (_, i) => a + i).filter(i => !skip(P[i * 4] / 512, P[i * 4 + 2] / 512)).sort((i, j) => P[i * 4 + o] - P[j * 4 + o]); for (let q = 0; q < m; q++) blocks.push([F.st[k][2] ? 0 : 1, ix.slice(Math.floor(q * ix.length / m), Math.floor((q + 1) * ix.length / m))]); }
     const AT = B.map(b => { const o = {}; for (const [k, v] of [['position', b.p], ['aQ', b.q], ['aN', b.n], ['aK', b.k]]) o[k] = new THREE.BufferAttribute(v, 3); o.index = new THREE.BufferAttribute(b.i, 1); return o; });
     for (const [s, ix] of blocks) { const n = ix.length, b = B[s ? 1 : 0], g = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'aQ', 'aN', 'aK']) g.setAttribute(k, AT[s ? 1 : 0][k]); g.setIndex(AT[s ? 1 : 0].index); const lo = LOOKS(n, P, ix), la = new Uint8Array(n * 4), wa = new Uint8Array(n * 4);
       // (where they are, 1/64 m: as whole numbers; which way they face, -1 to 1 half turns)
