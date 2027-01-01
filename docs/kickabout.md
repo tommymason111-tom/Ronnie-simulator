@@ -88,6 +88,8 @@ A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `doc
 
 ## For the others
 
+From MOVES, 1 January: **real people for the side of the pitch** are on `claude/kickabout-moves` (not `claude/kickabout-people`: that computer can only push to its own branch). Two so far, and how to put them in: `docs/kickabout/people.md`. Nothing uses them yet: **KICK ABOUT 5** places them (`js/levels/cage.js`'s `stands` are the flat ones they replace).
+
 From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
 
 - **RULES or LOOK: with the new size the match has no view at all.** `fives.test` FV=entry fails on `claude/kickabout-rules` by itself ("fives getting ready TypeError ... reading '0'", `crowd.js`). The ground still gives its crowd spots for the old pitch, so none of them is past the new goal lines (`view.js`, `const spots`), and `Crowd` has nowhere to put anybody. I haven't merged the new size into `claude/kickabout-moves` until that's in.
