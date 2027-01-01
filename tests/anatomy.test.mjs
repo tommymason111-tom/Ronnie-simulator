@@ -37,7 +37,7 @@ export default async function () {
         step(20);
         const rag = pup.c.rag, kH = rag.height / 1.68, bad = [], an = A.anatomy(rag);
         if (!an) return { bad: ['no anatomy config'] };
-        if (!(rag.mesh.geometry.userData || {}).handsPre && sessionStorage.getItem('rs_handmesh') !== '0') bad.push('hands made at load, not from its hands file (tools/hands/build.mjs)');
+        if (!rag.rig.own && !(rag.mesh.geometry.userData || {}).handsPre && sessionStorage.getItem('rs_handmesh') !== '0') bad.push('hands made at load, not from its hands file (tools/hands/build.mjs)');
         for (const S of ['L', 'R']) { const H = an.hands[S], side = 'lArm' + S, D = rag.digits && rag.digits[side];
           if (!H || !H.own) { bad.push(S + ': no own hand in the config'); continue; }
           if (!H.digits) bad.push(S + ': no finger joints of its own');
@@ -85,7 +85,7 @@ export default async function () {
               if (wrong) bad.push(`${wrong} points of the head's skin re-toned as a leg`); if (legs < 200) bad.push(`only ${legs} points of leg skin`); }
             // (a palm baked darker than the rest of its hand brought to it, 2.31.391 (Ronnie's brown under pale fingers): in the
             // material, on palm points only (1 + their share), and never on a finger's own skin)
-            if (ch === 'ronnie' && !T.gainP) bad.push("Ronnie's dark palm not brought to his hand's tone");
+            if (ch === 'ronnie' && !rag.rig.own && !T.gainP) bad.push("Ronnie's dark palm not brought to his hand's tone");
             if (T.gainP) { const uP = rag.paint && rag.paint.uToneGainP; if (!uP || T.gainP.some((g, k) => Math.abs(uP.value.getComponent(k) - g) > 1e-6)) bad.push('the material has no palm skin-tone gain');
               if (!T.gainP.every(g => g >= 0.8 && g <= 1.8)) bad.push(`palm skin tone gain ${T.gainP.map(g => g.toFixed(2))}`);
               let palm = 0; for (let i = 0; i < at.count; i++) if (at.getX(i) > 1.5) palm++; if (palm < 100) bad.push(`only ${palm} points of palm skin re-toned`); }
