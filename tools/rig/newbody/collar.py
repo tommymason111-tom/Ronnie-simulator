@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""collar.py: Ethan's white collar open at the front again, as on today's shirt (it came closed all round): a narrow wedge of it coloured as the black cloth under it, on assets/squad/ethan_body.glb. Only the picture changes. Run after make.py ethan"""
+import io, json, os, struct, sys, numpy as np
+from PIL import Image, JpegImagePlugin
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import load, raster
+f = load.ROOT + '/assets/squad/ethan_body.glb'; b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = load.Glb(f); G = g.g; B = bytearray(b[28 + n:]); V = G['bufferViews'][G['images'][G['textures'][G['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]['bufferView']]; o, l = V.get('byteOffset', 0), V['byteLength']
+im = Image.open(io.BytesIO(bytes(B[o:o + l]))); I = np.asarray(im.convert('RGB')).astype(float).copy(); h, w = I.shape[:2]; pr = G['meshes'][0]['primitives'][0]; p, uv, F = g.get(pr['attributes']['POSITION']), g.get(pr['attributes']['TEXCOORD_0']).astype(float), g.get(pr['indices']).astype(int).reshape(-1, 3); uv = uv / 65535 if uv.max() > 2 else uv
+ids = raster.ids(uv[F] * [w, h], w, h); y, x = np.nonzero(ids >= 0); a, e = raster.bary(uv[F[ids[y, x]]] * [w, h], x[:, None] + .5, y[:, None] + .5); q = (p[F[ids[y, x]]] * np.c_[1 - a - e, a, e][..., None]).sum(1); c = I[y, x]; pale = (c.mean(1) > 75) & (np.ptp(c, 1) < 45)
+up = np.clip((q[:, 1] - 1.415) / .05, 0, 1); k = (q[:, 2] > 0) & (q[:, 1] > 1.405) & (q[:, 1] < 1.49) & (np.abs(q[:, 0] - .001) < .015 - .009 * up) & pale; I[y[k], x[k]] = [20, 20, 24]; r = io.BytesIO(); Image.fromarray(I.round().astype(np.uint8)).save(r, 'JPEG', qtables=im.quantization, subsampling=JpegImagePlugin.get_sampling(im), optimize=True); r = r.getvalue(); print(int(k.sum()), 'dots;', l, '->', len(r), 'bytes'); assert len(r) <= l
+B[o:o + l] = r + b'\0' * (l - len(r)); V['byteLength'] = len(r); J = json.dumps(G, separators=(',', ':'), ensure_ascii=False).encode(); J += b' ' * (-len(J) % 4); open(f, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(J) + len(B)) + struct.pack('<II', len(J), 0x4E4F534A) + J + struct.pack('<II', len(B), 0x004E4942) + B)

@@ -73,7 +73,7 @@ One browser at a time (`docs/modes/RULES.md`). After step 1 is run again: 3, 4 a
 - `node row.mjs <out.jpg>`: all sixteen in one picture (`docs/newbodies/all.jpg`), plain daylight; `ONLY=a,b SIDES=<folder> node row.mjs x grid 1` a sheet each: round them, sat, arms up.
 - `check.sh <who> [tests]`: the checks below on one person, what fails run again on today's body. `checkall.py` makes it a GitHub job a person, and reads how they're doing (its first lines say how).
 - `filmall.sh <who>`: the whole film, a GitHub job a person. NOT until the arms are finished.
-- On a finished body, without making it again: `under.py` (cloth drawn in under raised arms), `sew.py` (a shirt's armholes sewn up), `stripe.py` (Dylan's calf; again after every `make.py dylan`). After any of them: `BODY=1 node tools/portraits.mjs <who>`, `RS_SS=rs_newbody=1 node tools/fives/lods.mjs <who>`, `python3 tools/stamp.py`, the `newbody` test.
+- On a finished body, without making it again: `under.py` (cloth drawn in under raised arms), `sew.py` (a shirt's armholes sewn up), `stripe.py` (Dylan's calf; again after every `make.py dylan`), and for EVERYBODY, in this order: `edges.py` (ragged ends evened out), `lit.py` (cloth lit the wrong way under the arms, rings facing in), `grain.py` (speckles on plain patches). `collar.py` is Ethan's. After any of them: `BODY=1 node tools/portraits.mjs <who>`, `RS_SS=rs_newbody=1 node tools/fives/lods.mjs <who>`, `python3 tools/stamp.py`, the `newbody` test.
 - What's still wrong: `docs/newbodies/LEFT.md`.
 
 ## Checks (each with `rs_newbody=0`, then `1`; from `tests/`)

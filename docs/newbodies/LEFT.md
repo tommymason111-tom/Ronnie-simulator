@@ -4,18 +4,20 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 
 ## Somebody would notice on a phone
 
-1. **Noah:** with an arm forward his sleeve ends in a pale, ragged edge and there's a step in the cloth under it. Sat down, his T-shirt hangs over at the back, and his shorts are ragged between the legs. (Today's has a torn white gap there: that's gone.)
-2. **Joe:** the torn armholes are sewn up. Left: two or three small pale scraps under the back of the armhole with an arm forward, and a point each side of the jacket with both arms up. The bottom of his hoodie's slightly ragged.
-3. **Dylan:** his shorts dip in the middle at the back, with a ragged edge and darker patches on them. (The pale stripe on his calf is painted out; today's still has it.)
-4. **Ethan:** no opening at the front of his collar, his thin bracelet's broken, a brownish patch on his left shin.
-5. **Lewis:** a small point sticks out each side with both arms up; a thin ragged edge on his sleeves.
+1. **Joe:** three or four tiny pale slivers under the back of his armhole with an arm forward, and a small point each side of the jacket with both arms up.
+2. **Noah:** the inside of his sleeve's end shows pale and uneven with an arm forward. Sat down, his T-shirt hangs lower at the back than today's.
+3. **Ronnie:** sat, a few dark scraps show inside the far edge of his shorts.
+
+Mended since this list was first written: everybody's ragged edges (sleeves, shorts, hems, trouser ends: `edges.py`); a white patch under Ethan's arm, Joe's pale ring and Lewis's gleams and points (the cloth under the arms was lit wrongly on all sixteen: `lit.py`); speckles on Chloe's sleeves and Connor's shorts (`grain.py`); Ethan's collar, open at the front again (`collar.py`); Joe's torn armholes; Dylan's shorts at the back.
 
 ## Only if you look for it
 
 - **Aidan W:** sleeves go to a point with his arms up, close to today's.
-- **Chloe:** ragged ends to the sleeves, small points under the arms with both up.
+- **Chloe:** small points under the arms with both up.
+- **Ethan:** his thin bracelet's broken; a brownish patch on his left shin.
+- **Dylan:** darker patches on his shorts.
 - **Alfie:** chest slightly plainer and creased differently; his green sleeves go to a point from behind with his arms up.
-- **Ian:** trouser ends slightly ragged at the shoe; the red end of his cord shows at his waist. Emotes that paint bare skin read a browner colour off today's body than off his arms; he's been left with his arms' own.
+- **Ian:** the red end of his cord shows at his waist. Emotes that paint bare skin read a browner colour off today's body than off his arms; he's been left with his arms' own.
 - **Tommy:** his left hand measures 142 mm where 150's wanted: today's fails that too. Pale flecks on his shirt's sleeves. (He holds his arms further out than the others on purpose, to clear his open shirt: today's does the same.)
 - **Connor:** plainer sleeves than today's. **Aidan:** T-shirt hem slightly ragged.
 - **Oliver:** the orange tip of one cord's missing, and the edge of his left armhole is slightly toothed.
@@ -25,19 +27,19 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 ## Everybody's
 
 - Flat, puffed shoulders. Today's bodies have them too; the owner's to choose (`docs/modes/people.md`, OPEN).
-- The edges of shorts look ragged and doubled, with a dark lining, when they sit (Ronnie, Dylan, Connor, Noah, Ethan most).
+- Sat down, you can see up inside the legs of loose shorts to a second layer of cloth. Cleaner now than it was, and the white holes today's bodies show there are gone.
 - Close up, the folds in cloth are slightly blotchier than today's.
 - A wavy pale line of light round dark clothes. Today's has it too.
 - The skin moves about 0.1 mm more than today's as they walk, a check's fault, not one you can see.
 
 ## The checks
 
-A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): eleven done; Aidan W, Ben, Chloe, Joe and Dylan still running.
+A GitHub job a person, all sixteen (`ci-newbodies`, run 53198507822): fifteen done, Dylan's still running. It was of the bodies before the last mends; the full run again comes once the arm fix is in.
 
 - `newbody` (no heavier than today's): passes for Joe, Connor, Harry, Ethan, Aidan, Aidan W, Lewis, Oliver and Noah, run again after the last changes to them.
 - `rig.` fails for Joe, Connor, Harry and Ethan, and on today's bodies too. Torn cloth in a fall is less than today's for Joe and Connor (1.7% and 2.0%, today's 3.0% and 2.4%). New: more of the insides of clothes shows in a fall, Connor most (4%, today's 0.1%). Looked at: it's the black lining up the open legs of his shorts as he lies with his knees up, not a hole.
-- **Fails on the new body only, of the eleven:** once in all the moves an arm goes past what a real arm does (none allowed): Alfie, Harry, Ian, Ronnie. Alfie: one triangle at his right elbow pulled to 5 times its length. (Ronnie's grips failed once because a model hadn't loaded; run again, it passes.)
-- **Fails on both, worse on the new:** Tommy's skin (9 faults, today's 1: slivers of the insides of his open shirt, a third of 1%), the skin of Connor's thighs (bends 18 degrees, 12 allowed), Oliver's upper arm and Noah's limbs (7, today's 2).
+- **Fails on the new body only:** once in all the moves an arm goes past what a real arm does (none allowed): Alfie, Harry, Ian, Ronnie, Chloe, Aidan W (and once more with a gun). Alfie: one triangle at his right elbow pulled to 5 times its length. (Ronnie's grips failed once because a model hadn't loaded; run again, it passes.)
+- **Fails on both, worse on the new:** Tommy's skin (9 faults, today's 1: slivers of the insides of his open shirt, a third of 1%), the skin of Connor's thighs (bends 18 degrees, 12 allowed), Oliver's upper arm and Noah's limbs (7, today's 2). Joe's left shoulder comes 10 mm apart inside as he runs.
 - **Fails on both, better on the new:** hands and fingers for nearly everybody (hands 8 to 27 faults, today's 28 to 36), elbows, Tommy's left hand.
 - **Not the bodies, for the arm fix to look at:** `fivesview`, switch off: a hand goes 3 to 10 cm under the grass in some tackles (Chloe, Tommy, Ronnie). `claude/sip` alone does it, five times; the next version without it once, Chloe's.
 - `portraits` fails on today's pictures of Ronnie, Chloe, Dylan and Alfie (older than their models: not this work). The new ones pass.

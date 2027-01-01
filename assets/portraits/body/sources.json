@@ -1,70 +1,70 @@
 {
  "aidan": {
   "model": "assets/squad/aidan_body.glb",
-  "hash": "283c7b4c121c337d"
+  "hash": "7046b79f7fe473a7"
  },
  "aidano": {
   "model": "assets/squad/aidan_body.glb",
-  "hash": "283c7b4c121c337d"
+  "hash": "7046b79f7fe473a7"
  },
  "aidanw": {
   "model": "assets/squad/aidanw_body.glb",
-  "hash": "8ce7f1a63cee5ec3"
+  "hash": "fc0d061169d8786d"
  },
  "alfie": {
   "model": "assets/squad/alfie_body.glb",
-  "hash": "b6af32e3aebdbc8f"
+  "hash": "8c3d7f5f0cb67861"
  },
  "ben": {
   "model": "assets/squad/ben_body.glb",
-  "hash": "ff263cf9ce8b2e41"
+  "hash": "0558fc6334334fa9"
  },
  "chloe": {
   "model": "assets/squad/chloe_body.glb",
-  "hash": "a81be9329b066fea"
+  "hash": "0efe2f4da7f0f9df"
  },
  "connor": {
   "model": "assets/squad/connor_body.glb",
-  "hash": "72122870a9003f1d"
+  "hash": "f4d8166579b083b8"
  },
  "dylan": {
   "model": "assets/squad/dylan_body.glb",
-  "hash": "dda18ed0122e824a"
+  "hash": "98b8d84dbb366c78"
  },
  "ethan": {
   "model": "assets/squad/ethan_body.glb",
-  "hash": "89cf2c2023ad0b52"
+  "hash": "d5be4314be7d994d"
  },
  "harry": {
   "model": "assets/squad/harry_body.glb",
-  "hash": "7da86834ccd4a04b"
+  "hash": "91d2158c7f097b3a"
  },
  "ian": {
   "model": "assets/squad/ian_body.glb",
-  "hash": "14ee1b52e5c329f0"
+  "hash": "93b240ec14ac2f16"
  },
  "joe": {
   "model": "assets/squad/joe_body.glb",
-  "hash": "78e511701e5ccd1a"
+  "hash": "fa16457833b0b350"
  },
  "lewis": {
   "model": "assets/squad/lewis_body.glb",
-  "hash": "449592bb8f1189e8"
+  "hash": "80b3d3f0ceba77c3"
  },
  "noah": {
   "model": "assets/squad/noah_body.glb",
-  "hash": "df13f857719daffa"
+  "hash": "e97aeb0e6b28355d"
  },
  "oliver": {
   "model": "assets/squad/oliver_body.glb",
-  "hash": "272020d5efff4b6f"
+  "hash": "64718a6b0075fa78"
  },
  "ronnie": {
   "model": "assets/squad/ronnie_body.glb",
-  "hash": "77c16500a23e71e4"
+  "hash": "251926d056637b70"
  },
  "tommy": {
   "model": "assets/squad/tommy_body.glb",
-  "hash": "1ba3aa2303e84572"
+  "hash": "e727b1cb48576603"
  }
 }
