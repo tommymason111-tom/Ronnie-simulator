@@ -430,7 +430,7 @@ function dungSpec(rag) {
   const pl = oompaPlan(rag), { kH, knee, waist, bibTop, cz, neck, ax, az } = pl, sx = 0.115 * kH, sw = 0.02 * kH, D = pl.D, segd = (p, a, b) => { const ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, k = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.y - a.y) * ey + (p.z - a.z) * ez) / (ex * ex + ey * ey + ez * ez))); return Math.hypot(a.x + ex * k - p.x, a.y + ey * k - p.y, a.z + ez * k - p.z); }, cuff = knee - 0.055 * kH;
   return {
     cut: (p, w) => {
-      if (w.uArmL + w.uArmR + w.lArmL + w.lArmR > 0.3 || w.head > 0.3) return -1;
+      const arm = w.uArmL + w.uArmR + w.lArmL + w.lArmR; if (w.head > 0.3 || arm > (Math.abs(Math.abs(p.x) - sx) < sw * 1.6 ? 0.85 : 0.3)) return -1;      // (his straps run over the top of his shoulders, which go partly with his arms)
       for (const L of [D.lArmL, D.lArmR]) if (segd(p, L.a, _v.copy(L.b).sub(L.a).multiplyScalar(1.5).add(L.a)) < 0.075 * kH) return -1;      // (his forearms and hands, hanging by his hips)
       const legs = Math.min(p.y - cuff, waist - p.y);      // (the breeches: his hips and legs to just under the knee)
       const bib = Math.min(p.y - waist + 0.02 * kH, bibTop - p.y, 0.1 * kH - Math.abs(p.x), p.z - cz - 0.02 * kH);      // (the bib, on his front)
