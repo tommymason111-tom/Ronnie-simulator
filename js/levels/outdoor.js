@@ -195,7 +195,7 @@ export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
 // a round bush / tree crown: a ball of leaf cards round a dark core
 export function leafyBall(k, x, y, z, R, opts = {}) {
   const n = Math.round((opts.n || Math.round(R > 1.2 ? 34 * R * R + 12 : 60 * R * R + 12)) * 0.75), r = opts.r || Math.max(0.12, R > 1.2 ? R * 0.27 : R * 0.22);   // (big crowns: fewer, larger clumps)
-  k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
+  if (opts.core !== 0) k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
   for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u), rr = R * (0.82 + rnd() * 0.22);
     clump(k, x + Math.cos(a) * s * rr, y + u * rr * 0.85, z + Math.sin(a) * s * rr, r * (0.7 + rnd() * 0.6), GREENS, x, y, z); }
 }
