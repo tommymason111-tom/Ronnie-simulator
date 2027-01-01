@@ -10,6 +10,14 @@ if sys.argv[1] == '--read':
     for j in jobs:
         if j['conclusion']: print('\n'.join(f"{j['name']}: {l[:420]}" for l in (re.sub(r'^\S+Z ', '', x) for x in api(f"actions/jobs/{j['id']}/logs").split('\n')) if re.search(pat, l)))
     sys.exit()
+if sys.argv[1] == '--fetch':
+    import io, os, zipfile
+    run = json.loads(api(f'actions/runs?branch=claude/{sys.argv[2]}&per_page=1'))['workflow_runs'][0]
+    for a in json.loads(api(f"actions/runs/{run['id']}/artifacts?per_page=100"))['artifacts']:
+        z = zipfile.ZipFile(io.BytesIO(subprocess.run(['gh', 'api', f"{R}/actions/artifacts/{a['id']}/zip"], capture_output=True).stdout))
+        for n in z.namelist():
+            if os.path.basename(n).split('.')[0] == a['name']: open(os.path.join(sys.argv[3], os.path.basename(n)), 'wb').write(z.read(n)); print(n)
+    sys.exit()
 out, cmd, who, keep = (sys.argv[1:] + ['', ''])[:4]; who = who.split(',') if who else ALL
 open(out, 'w').write(f"""name: newbodies
 on:

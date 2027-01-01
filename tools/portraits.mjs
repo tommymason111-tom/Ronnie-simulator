@@ -9,6 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+// BODY=1: the same from their new bodies (js/bodies.js, behind rs_newbody), into portraits/body/ and portraits/wide/body/; today's stay
 import { launch, newPage, ROOT } from '../tests/lib/game.mjs';
 export const hashOf = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex').slice(0, 16);
 // who uses which model file (and the height their body is scaled to), straight from squad.js
@@ -21,19 +22,19 @@ export function sources() {
   return out;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const S = sources(), only = (process.argv[2] || '').split(',').filter(Boolean), ids = Object.keys(S).filter(i => !only.length || only.includes(i));
+  const S = sources(), NB = process.env.BODY ? 'body/' : ''; if (NB) for (const i in S) S[i].file = `assets/squad/${i}_body.glb`; const only = (process.argv[2] || '').split(',').filter(Boolean), ids = Object.keys(S).filter(i => !only.length || only.includes(i));
   const b = await launch(), p = await newPage(b, { width: 480, height: 480 });
-  const dir = path.join(ROOT, 'assets/portraits'), man = fs.existsSync(path.join(dir, 'sources.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'sources.json'), 'utf8')) : {};
-  fs.mkdirSync(path.join(dir, 'wide'), { recursive: true });
+  const dir = path.join(ROOT, 'assets/portraits'), MAN = path.join(dir, NB, 'sources.json'), man = fs.existsSync(MAN) ? JSON.parse(fs.readFileSync(MAN, 'utf8')) : {}; fs.mkdirSync(path.join(dir, NB), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'wide', NB), { recursive: true });
   try {
     await p.goto('http://game.local/tools/portrait_page.html'); await p.waitForFunction(() => window.ready, null, { timeout: 60000 });
     for (const id of ids) {
       const urls = await p.evaluate(([f, h]) => window.renderPortrait('/' + f, h), [S[id].file, S[id].h]);
-      const [buf, wide] = urls.map(u => Buffer.from(u.split(',')[1], 'base64')), put = (n) => { fs.writeFileSync(path.join(dir, n + '.webp'), buf); fs.writeFileSync(path.join(dir, 'wide', n + '.webp'), wide); };
+      const [buf, wide] = urls.map(u => Buffer.from(u.split(',')[1], 'base64')), put = (n) => { fs.writeFileSync(path.join(dir, NB, n + '.webp'), buf); fs.writeFileSync(path.join(dir, 'wide', NB, n + '.webp'), wide); };
       put(id); man[id] = { model: S[id].file, hash: hashOf(S[id].file) };
       if (id === 'aidan') { put('aidano'); man.aidano = man.aidan; }
       console.log(id, S[id].file, buf.length, '+', wide.length, 'bytes');
     }
   } finally { await b.close(); }
-  fs.writeFileSync(path.join(dir, 'sources.json'), JSON.stringify(Object.fromEntries(Object.keys(man).sort().map(k => [k, man[k]])), null, 1) + '\n');
+  fs.writeFileSync(MAN, JSON.stringify(Object.fromEntries(Object.keys(man).sort().map(k => [k, man[k]])), null, 1) + '\n');
 }

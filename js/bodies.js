@@ -34,3 +34,5 @@ export const handsKey = (who) => (newBodies() && NEW_BODIES[who] ? who + '_body'
 // what's made ahead out of a whole body (across the football pitch and behind its fence, in a trolley, at the wheel of a car: assets/fives, trolley, salad): the new one's, once they've been made for it (far: 1).
 // id: a person, or a car of theirs (ronnie, ronnie2...)
 export const farKey = (id) => { const n = newBodies() && NEW_BODIES[String(id).replace(/\d$/, '')]; return n && n.far ? id + '_body' : id; };
+// everybody's 3D portrait (assets/portraits/body, tools/portraits.mjs BODY=1) goes with the switch: put after assets/portraits/ wherever one's shown. The drawn faces (ink/) are drawings, the same for both
+try { if (newBodies()) window.FACE_D = 'body/'; } catch (e) {}

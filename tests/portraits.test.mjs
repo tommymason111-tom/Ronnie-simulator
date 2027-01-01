@@ -18,6 +18,8 @@ export default async function () {
     C.ok(m.model === d.file, `${id}: portrait is of ${m.model}, the game uses ${d.file}: run node tools/portraits.mjs ${id}`);
     C.ok(m.hash === hashOf(d.file), `${id}: ${d.file} changed since its portrait was made: run node tools/portraits.mjs ${id}`);
     C.ok(fs.readFileSync(path.join(ROOT, `assets/portraits/${id}.webp`)).length > 2000, `${id}: portrait file missing or empty`); }
+  // the same for the new bodies' (js/bodies.js, behind rs_newbody): BODY=1 node tools/portraits.mjs
+  { const bm = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/portraits/body/sources.json'), 'utf8')); for (const id in S) { const f = `assets/squad/${id}_body.glb`; C.ok(bm[id] && bm[id].hash === hashOf(f) && fs.existsSync(path.join(ROOT, `assets/portraits/body/${id}.webp`)) && fs.existsSync(path.join(ROOT, `assets/portraits/wide/body/${id}.webp`)), `${id}: no portrait of their new body as it is now: BODY=1 node tools/portraits.mjs ${id}`); } }
   // a remade face is shown at once: every face picture's address ends in a hash of them all (window.FACE_V, tools/stamp.py), or a phone
   // goes on showing its saved copy of the old one (the owner's MEET THE SQUAD, 2026-12-22)
   { const dir = path.join(ROOT, 'assets/portraits'), all = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => f.endsWith('.webp')).map(f => path.join(dir, f)).sort(), h = crypto.createHash('sha256'); for (const f of all) h.update(fs.readFileSync(f));

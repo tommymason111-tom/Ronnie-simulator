@@ -10,7 +10,7 @@ export const NAME = { ronnie: 'RONNIE', tommy: 'TOMMY', chloe: 'CHLOE', lewis: '
 export const nameOf = (id) => NAME[id] || String(id || '?').toUpperCase();
 export const COL = ['#ffa133', '#5cc8ff'];      // (side 0, side 1, till there are kits: H.team. The car football's too)
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), face = (id) => `./assets/portraits/${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;      // (the lobby's and everyone else's files: they're here already)
+const ic = (k) => (window.Icons ? window.Icons.svg(k) : ''), face = (id) => `./assets/portraits/${window.FACE_D || ''}${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;      // (the lobby's and everyone else's files: they're here already)
 const tint = (id) => { const L = window.LobbyData && window.LobbyData.SQ, q = L && L.find(x => x[0] === id); return q ? q[2] : '#3c4f9e'; }, body = (id) => `./assets/home/s_${id}.webp`;      // (their own colour behind them, and a picture of all of them: the lobby's)
 const FACES = Object.keys(NAME).map(id => { const im = new Image(); im.fetchPriority = 'low'; im.src = face(id); return im; });      // (everybody's, fetched as the place loads and kept: the sides are the first thing on show)
 const por = (id, x = '') => `<img decoding="sync" src="${face(id)}" alt="" draggable="false"${x}>`;

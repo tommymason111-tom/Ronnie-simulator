@@ -694,7 +694,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const MEET = [{ n: 'Ronnie', c: '#ffd400', a: '', t: 'The man himself', l: "I'm not fat, I'm just aerodynamically loaded. Pass the chips.", me: 'Plays: you, obviously' }].concat(SQUAD);   // (Ronnie first, at the top)
   roster.innerHTML = MEET.map((s, i) => `
     <div class="mate" data-i="${i}" style="--c:${s.c};animation-delay:${i * 0.04}s">
-      <div class="face-badge"><img src="./assets/portraits/${s.img || s.n.toLowerCase()}.webp${window.FACE_V || ''}" alt="${s.n}" draggable="false"></div><b>${s.n}</b>
+      <div class="face-badge"><img src="./assets/portraits/${window.FACE_D || ''}${s.img || s.n.toLowerCase()}.webp${window.FACE_V || ''}" alt="${s.n}" draggable="false"></div><b>${s.n}</b>
       <div class="atk">${s.a} ${s.t}</div>
     </div>`).join('');
   const quote = $('#mate-quote');
@@ -720,7 +720,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const cgrid = $('#char-grid');
   cgrid.classList.add('has-sel');
   cgrid.innerHTML = CHARS.map((s, i) => `<div class="mate${s.id === mpChar ? ' sel' : ''}" data-id="${s.id}" style="--c:${s.c};animation-delay:${i * 0.03}s">
-      <div class="face-badge">${s.img ? `<img src="./assets/portraits/${s.img}.webp${window.FACE_V || ''}" alt="${s.n}" draggable="false">` : '<span style="font-size:44px">\uE000</span>'}</div><b>${s.n}</b><div class="atk">${s.a} ${s.t}</div></div>`).join('');
+      <div class="face-badge">${s.img ? `<img src="./assets/portraits/${window.FACE_D || ''}${s.img}.webp${window.FACE_V || ''}" alt="${s.n}" draggable="false">` : '<span style="font-size:44px">\uE000</span>'}</div><b>${s.n}</b><div class="atk">${s.a} ${s.t}</div></div>`).join('');
   // picking who you are: chosen the moment your finger lifts (not on the browser's later "click", which a phone holds
   // back, and drops altogether if the page was still gliding from a scroll), the highlight first, the sound and saving after
   const pickChar = (c) => { if (!c || c.dataset.id === mpChar && c.classList.contains('sel')) return; mpChar = c.dataset.id;
@@ -772,7 +772,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // (each player's own colour (js/pcolors.js), not their character's: a room can be twelve Aidans, 2.31.283)
     const PC = window.RSPcol, colOf = (p) => (PC && PC.pcolOf(mp.net, p.me ? 'me' : p.id)) || (CHARS.find(x => x.id === p.char) || CHARS[0]).c;
     const html = ps.map(p => { const c = CHARS.find(x => x.id === p.char) || CHARS[0], pc = colOf(p);
-      return `<div class="rp${p.ready ? ' isready' : ''}${seen.has(key(p)) ? ' seen' : ''}" style="--c:${pc}" data-pcol="${pc}" data-pid="${p.me ? '' : esc(p.id || '')}">${p.ready ? '<span class="rdy">\uE04A</span>' : ''}${!p.me && boss0 ? `<button class="kick" data-kick="${esc(p.id || '')}" aria-label="Remove ${esc(p.name || 'player')}">\uE04C</button>` : ''}${c.img ? `<img src="./assets/portraits/${c.img}.webp${window.FACE_V || ''}" alt="">` : '<div class="em">\uE000</div>'}<b style="color:${pc}">${esc(p.name || '...')}</b><small>as ${c.n}</small>${p.host ? '<span class="tag">HOST</span>' : ''}${p.me ? '<span class="tag me">YOU</span>' : ''}</div>`; }).join('')
+      return `<div class="rp${p.ready ? ' isready' : ''}${seen.has(key(p)) ? ' seen' : ''}" style="--c:${pc}" data-pcol="${pc}" data-pid="${p.me ? '' : esc(p.id || '')}">${p.ready ? '<span class="rdy">\uE04A</span>' : ''}${!p.me && boss0 ? `<button class="kick" data-kick="${esc(p.id || '')}" aria-label="Remove ${esc(p.name || 'player')}">\uE04C</button>` : ''}${c.img ? `<img src="./assets/portraits/${window.FACE_D || ''}${c.img}.webp${window.FACE_V || ''}" alt="">` : '<div class="em">\uE000</div>'}<b style="color:${pc}">${esc(p.name || '...')}</b><small>as ${c.n}</small>${p.host ? '<span class="tag">HOST</span>' : ''}${p.me ? '<span class="tag me">YOU</span>' : ''}</div>`; }).join('')
       + Array.from({ length: Math.max(0, Math.min(mp.net.max || 20, mp.RO ? mp.RO.optNum('max') : 20) - ps.length) }, () => '<div class="rp empty"><div class="em" data-ic="plus"></div><small>free space</small></div>').join('');      // (all twelve places shown, not six then more as people came in)
     // (only redrawn when something's changed, and only someone new pops in: redrawing restarted every card's pop-in, so they flickered out on each message)
     $('#room-players').classList.toggle('many', Math.max(ps.length, Math.min(mp.net.max || 20, mp.RO ? mp.RO.optNum('max') : 20)) > 12);      // (more than twelve places: smaller cards, four a row on a phone)
@@ -784,7 +784,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     $('#room-count').classList.toggle('notall', nReady < ps.length);
     // who's ready and who isn't (the button at the top opens it): the ones holding everyone up first
     const isR = (p) => !!(p.ready || p.host), order = [...ps].sort((a, b) => (isR(a) ? 1 : 0) - (isR(b) ? 1 : 0));
-    $('#room-who-list').innerHTML = order.map(p => { const c = CHARS.find(x => x.id === p.char) || CHARS[0]; return `<div class="rw ${isR(p) ? 'ok' : 'no'}"><img src="./assets/portraits/${c.img || 'ronnie'}.webp${window.FACE_V || ''}" alt="">${PC ? PC.pcolDot(mp.net, p.me ? 'me' : p.id) : ''}${esc(p.name || 'Someone')}${p.me ? ' (YOU)' : ''}${p.host ? ' \uE066' : ''}<span class="st">${p.host ? '\uE066 STARTS IT' : p.ready ? '\uE04A READY' : '\uE00B NOT READY'}</span></div>`; }).join('');
+    $('#room-who-list').innerHTML = order.map(p => { const c = CHARS.find(x => x.id === p.char) || CHARS[0]; return `<div class="rw ${isR(p) ? 'ok' : 'no'}"><img src="./assets/portraits/${window.FACE_D || ''}${c.img || 'ronnie'}.webp${window.FACE_V || ''}" alt="">${PC ? PC.pcolDot(mp.net, p.me ? 'me' : p.id) : ''}${esc(p.name || 'Someone')}${p.me ? ' (YOU)' : ''}${p.host ? ' \uE066' : ''}<span class="st">${p.host ? '\uE066 STARTS IT' : p.ready ? '\uE04A READY' : '\uE00B NOT READY'}</span></div>`; }).join('');
     goGate();
     drawRoomOpts(boss0);
     const rb = $('#room-ready'); rb.style.display = boss0 ? 'none' : ''; rb.classList.toggle('on', !!mp.ready); rb.textContent = mp.ready ? 'READY! (TAP TO UNDO)' : 'I\'M READY'; rb.dataset.ic = mp.ready ? 'ready' : 'hand';      // (the host doesn't ready up: they press START)
