@@ -91,7 +91,7 @@ const POSES = {
   sw5: { p: [-89, 0, 0], c: [-84, 0, 0], h: [-66, 16, 0], al: [0.92, -0.1, 0.35, 0.3, 0.05, 0.95], ar: [-0.97, -0.1, -0.1, -0.92, -0.08, -0.35], ll: [0.3, 0.66, 0.7, 0.1, -0.76, 0.62], lr: [-0.24, 0.02, 1, -0.2, -0.06, 1], fl: 0, fr: 0.3 },
   // over the top of whoever's down there: hands down, head over heels, and sat up at the end of it wondering
   tu1: { p: [54, 0, 0], c: [72, 0, 0], h: [50, 0, 0], al: [0.4, -0.55, 0.85, 0.2, -0.6, 0.85], ll: [0.1, -0.75, -0.65, 0.05, -0.45, -0.9], lr: [-0.08, -0.55, -0.85, -0.05, 0.1, -1], fl: 0.6, fr: 0.6 },
-  tu2: { p: [112, 0, 0], c: [134, 0, 0], h: [168, 0, 0], al: [0.45, -0.9, 0.3, 0.12, -0.95, 0.4], ll: [0.14, 0.35, -0.95, 0.1, 0.6, -0.85], lr: [-0.12, 0.05, -1, -0.08, 0.5, -0.9], fl: 0.6, fr: 0.6 },
+  tu2: { p: [112, 0, 0], c: [134, 0, 0], h: [168, 0, 0], al: [0.47, -0.92, 0.2, 0.14, -0.98, 0.26], ll: [0.14, 0.35, -0.95, 0.1, 0.6, -0.85], lr: [-0.12, 0.05, -1, -0.08, 0.5, -0.9], fl: 0.6, fr: 0.6 },
   tu3: { p: [188, 0, 0], c: [196, 0, 0], h: [228, 0, 0], al: [0.7, -0.3, 0.6, 0.3, 0.3, 0.9], ll: [0.18, 0.7, -0.65, 0.12, 0.93, 0.3], lr: [-0.16, 0.5, -0.82, -0.1, 0.98, 0.05], fl: 0.5, fr: 0.5 },
   tu4: { p: [282, 0, 0], c: [300, 0, 0], h: [336, 0, 0], al: [0.55, 0.3, 0.8, 0.15, 0.1, 1], ll: [0.2, 0.62, 0.78, 0.1, -0.55, 0.85], lr: [-0.18, 0.5, 0.86, -0.1, -0.7, 0.7] },
   tu5: { p: [338, 0, 0], c: [366, 0, 0], h: [378, 0, 0], al: [0.45, -0.75, 0.5, 0.2, -0.6, 0.8], ll: [0.3, 0.32, 0.92, 0.14, -0.62, 0.78], lr: [-0.28, 0.2, 0.95, -0.12, -0.5, 0.86] },
@@ -370,7 +370,8 @@ export class Body {
     // (which hand: a low one the hand nearest the ground, a high one the top hand)
     const low = V.side > 0 ? 'L' : 'R', top = low === 'L' ? 'R' : 'L', H = dive ? (V.y > 1.15 * kH ? top : low) : ((tx - r.root.x) * c - (tz - r.root.z) * s > 0 ? 'L' : 'R');
     if (dive) { if (V.in > 0 || !V.held) { r.computeFK(this.fk); let x = 0, y = 0, z = 0; if (one) { const p = this.palmAt(H); x = p.x; y = p.y; z = p.z; } else for (const S of LR) { const p = this.palmAt(S); x += p.x / 2; y += p.y / 2; z += p.z / 2; } V.dx = clamp(tx - x, -0.4, 0.4); V.dz = clamp(tz - z, -0.4, 0.4); V.dy = clamp(ty - y, 0.02 - max(0, this.jump), 0.95); V.fall = clamp(sqrt(max(0, V.dy) * 2 / 9.8) * 1.15, 0.2, 0.42); V.held = V.in <= 0 ? 1 : 0; }
-      const q = V.in > 0 ? w : max(0, 1 - (V.in / V.fall) ** 2), k = V.in > 0 ? w * w : w; r.bob += V.dy * q; r.swayX = (r.swayX || 0) + (V.dx * c - V.dz * s) * k; r.shiftZ = (r.shiftZ || 0) + (V.dx * s + V.dz * c) * k; }
+      const q = V.in > 0 ? w : max(0, 1 - (V.in / V.fall) ** 2), k = V.in > 0 ? w * w : w; r.bob += max(V.dy, min(0, 0.02 - max(0, this.jump))) * q; r.swayX = (r.swayX || 0) + (V.dx * c - V.dz * s) * k;      // (never lower than the jump's still got him up)
+      r.shiftZ = (r.shiftZ || 0) + (V.dx * s + V.dz * c) * k; }
     else { V.held = 0; const d = clamp((0.75 * kH - ty) / (0.6 * kH), 0, 1); if (d > 0) this.lean(0.75 * d * w, 0, 0); }
     const gap = 0.1, X0 = tx - r.root.x, Z0 = tz - r.root.z, lx = X0 * c - Z0 * s, lz = X0 * s + Z0 * c;
     // (either side of it across the way they're reaching: level when they're stood up, one over the other when they're lying down)
