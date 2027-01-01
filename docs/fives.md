@@ -114,25 +114,25 @@ The same seed and inputs give the same match, on any machine.
 Like FIFA: slower, passed about, one man pressing. `node tests/lib/fivesplay.mjs [matches=60] [level=1] [seed=1]` measures it, no page. On DECENT, on seeds it wasn't tuned on too. Everything here is SIMULATED: bots, and stand-ins for a person, in Node.
 | What | Target | Now, at 42 x 68 (60 matches) |
 |---|---|---|
-| The ball changes sides | 10 a minute or fewer | 8.4 |
-| Middle time on the ball | 0.8 s or more | 1.13 |
-| Passes that get there | 78 to 85% | 83% |
-| Goals a match | 5 to 8 | 5.9 to 6.5 |
-| End to end | under 3.5 a minute | 2.8 |
-| A person's ordinary shot (5 to 17 m, nobody near, a middling press at a corner) | 40 to 50% in | 50% (right at the top of it) |
+| The ball changes sides | 10 a minute or fewer | 8.7 |
+| Middle time on the ball | 0.8 s or more | 1.12 |
+| Passes that get there | 78 to 85% | 81 to 82% |
+| Goals a match | 5 to 8 | 5.8 (320 matches) |
+| End to end | under 3.5 a minute | 2.5 |
+| A person's ordinary shot (5 to 17 m, nobody near, a middling press at a corner) | 40 to 50% in | 49% (46% saved, 4% off) |
 
-And a match has 16 shots, 3.8 saves, 2.1 crosses, 0.4 corners, 2.5 one-twos, 12 balls in behind, 5.6 tackles won, 2.2 heavy first touches.
+And a match has 15 shots, 3.5 saves, 2.4 crosses, 0.3 corners, 2.3 one-twos, 11 balls in behind, 6.1 tackles won, 2.3 heavy first touches.
 
 **How the room's used** (the pitch went from 28 x 44 to 42 x 68 m on 2027-01-01, the owner: "It should be more like B"). `node tests/lib/fivesroomy.mjs [matches=40] [level=1]`, 60 matches on DECENT:
 | What | Got |
 |---|---|
-| Passes of 15 to 25 m | 14 a match, 83% arrive (under 8 m: 43 and 86%; 8 to 15: 39 and 83%; over 25: 1.6 and 73%) |
-| Switched right across, 16 m or more | 6 a match, 88% arrive |
-| Shots from under 8 m, 8 to 13, 13 to 18, further | 20, 31, 25, 25% of them; of the goals, 36, 31, 17, 16% |
-| Shots from the left, the middle, the right | 29, 44, 26% |
+| Passes of 15 to 25 m | 15 a match, 85% arrive (under 8 m: 40 and 82%; 8 to 15: 43 and 82%; over 25: 2.5 and 72%) |
+| Switched right across, 16 m or more | 7 a match, 87% arrive |
+| Shots from under 8 m, 8 to 13, 13 to 18, further | 26, 30, 24, 20% of them; of the goals, 44, 31, 17, 9% |
+| Shots from the left, the middle, the right | 30, 37, 33% |
 | Stood still for over 3 s | never |
-| Flat out for over 8 s | under 0.05% of the time, 8.7 s the longest |
-| The two sides | 196 goals to 192, 32 wins to 27 |
+| Flat out for over 8 s | under 0.05% of the time, 8.5 s the longest |
+| The two sides | 925 goals to 934, 162 wins to 144 (320 matches) |
 | The whole pitch flat out, from a standing start | 8.5 s the quickest, 9 the middle one, 10.3 the slowest; with the ball 9.7 to 11.8. About half their puff's gone |
 
 What had to change with it, all in `sim.js`: `LEGS` (a sprint's 7 to 8 m/s, a jog about 4), `PASS`, `BIG`, `RANGE`, the places in `spot()`, `LONG` (how much they like a long ball to somebody with room), and how soon bots see what you've done (`lag` in `LEVELS`): at these speeds a third of a second late was a stride and a half, and nine in ten got round them. `BY` in `guard()` has them drop off somebody running at them instead of stepping in and being left. A man's speed goes in the snapshot in tenths (it was twelfths: that stopped at 10.6 m/s).
@@ -187,11 +187,11 @@ What the buttons do (`HOLD` in `sim.js` has the times; under 0.18 s is a tap, an
 **A person's whole match**, by stand-ins (`node tests/lib/fivesperson.mjs [matches] [levels] [kinds]`, held by `FV=person`). *tidy* only runs about and taps, passing to a mate who's free (nine passes in ten get there; it was 78%). *keen* holds TACKLE instead: 5.6-2.5, 97% (93% on the small pitch: sliding at everybody is too good on DECENT, and was before); *runner* never passes, only runs round people: 4.9-2.4, 90% (82% before):
 | | Aim | Now, at 42 x 68 (96 to 192 matches) |
 |---|---|---|
-| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.0-3.3, 58% |
-| on SUNDAY LEAGUE | wins 75% or more | 4.8-2.8, 79% |
-| on SEMI-PRO | about even | 3.8-3.9, won 45%, lost 53% |
-| at the top | loses more than it wins | 2.8-4.0, won 29%, lost 70% |
-| random thumbs on DECENT | let in 8 or fewer | 6.0 |
+| tidy on DECENT | scores 4 to 6, wins 55 to 75% | 4.4-3.3, 67% |
+| on SUNDAY LEAGUE | wins 75% or more | 5.5-3.0, 80% |
+| on SEMI-PRO | about even | 4.0-3.9, won 50%, lost 48% |
+| at the top | loses more than it wins | 2.9-4.2, won 27%, lost 69% |
+| random thumbs on DECENT | let in 8 or fewer | 5.7 |
 
 ## The limits (they come before any extra)
 Everything here is measured on an emulated iPhone, and is SIMULATED until the owner's phone says so.
