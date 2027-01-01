@@ -14,6 +14,7 @@ import { NavGrid } from '../nav.js';
 import { late, breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
 import { PITCH } from '../fives/sim.js';
+import { SAMPLERS } from '../sunlight.js';
 
 const MADE = 'ca84f8449d';      // (tools/cage/build.mjs writes it: the three files go together)
 const { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
@@ -159,7 +160,9 @@ const MOOD = {
   dusk: { amb: [0.44, 0.31, 0.36], flood: [0.56, 0.54, 0.5], sky: 0xc79cb0, floor: 0x5a5a3c, hemi: 2.1, key: 0xffdcb4, keyI: 2.0, rim: 0xffa870, rimI: 1.3 },
 };
 
-export async function buildCage(scene) {
+// (js/sunlight.js's two shadow pictures are never drawn in here, and a browser won't draw anybody, or the ball, with one that's got nothing in it at all: as levels/bowl.js)
+const nothingIn = () => { for (const k of ['wxSun', 'wxDyn']) { const t = SAMPLERS[k]; if (t && !t.version) t.needsUpdate = true; } };
+export async function buildCage(scene) { nothingIn();
   steps.length = 0; if (late()) await breath();
   const [buf, atlas, turf] = await files(); got = null;      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
