@@ -21,6 +21,8 @@ import * as KC from './kitc.js';
 import { anyHit, floorAt } from './space.js';
 import { HI, foodMat } from '../foodmodels.js';
 import { holding } from '../grips.js';
+import { FIST, SPLAY, REST, POINT } from './act.js';
+import * as B from './beats.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -119,33 +121,40 @@ function pushUp(em, k, arch, bob, H) {
   return k > 0.3;
 }
 
+// flat on the floor or in the air: the drop that puts his lowest point `up` off the floor, k of the way from what his planted feet gave him
+const DOWN = { thumb: 0.05, index: 0.04, middle: 0.04, ring: 0.05, pinky: 0.07 };
+function down(em, G, k, up) { if (k > 0) G.bob = lerp(G.bob, lift(em, up), k); }
+// a hand flat on the floor (x out, z ahead: metres on a 1.68m body), the fingers ahead
+const handDown = (em, G, S, x, z, k) => B.touch(em, G, S, P(em, em.c.rag.yaw, floorAt(em.c.rag.root.x, em.c.rag.root.z), (S === 'L' ? 1 : -1) * x, 0.004, z), k, [0.8, 0.1, -0.5], [0.12, 0, 1], [0, 1, 0]);
+
 // ======================================================================= BELLY BOUNCE
+// 0.0 a slap of the belly with each hand, left and right, hopping his feet apart, a grin | 0.5 right down into a squat, arms flung back | 0.84 up and over: superman, arms out ahead | 1.28 flat on
+// his belly, everything on him carrying on past it | 1.46 BOING, 1.96 down, 2.08 boing, 2.46 down: each time his chest and legs bend up like a banana and back | 2.5 swims for it, arms and legs |
+// 3.0 hands down, his feet jumped in under him | 3.5 a spring up off them | 3.85 lands wide: TA-DAA, one hip then the other, his feet back in under him
+const BB = { go: [[0, 0, 0, 0], [0.03, 0.05, -0.02, 0, 13], [0.24, -0.05, -0.02, 0, 13], [0.5, 0, -0.2, -0.05, 13], [0.78, 0, 0.03, 0.1, 18], [3.02, 0, -0.42, -0.02, 11], [3.5, 0, 0.03, 0.02, 15], [3.8, 0, -0.07, 0, 16], [3.98, 0.05, 0, 0, 11], [4.26, -0.05, 0, 0, 11], [4.54, 0, 0, 0, 10]],
+  hips: [[0, 0, 0, 0], [0.03, 4, 12, 4, 13], [0.24, 4, -12, -4, 13], [0.5, 50, 0, 0, 13], [0.8, 84, 0, 0, 15], [1.26, 96, 0, 5, 17], [1.5, 84, 0, 0, 13], [1.94, 96, 0, -7, 17], [2.1, 87, 0, 0, 13], [2.44, 93, 0, 7, 16], [2.64, 90, 0, -7, 14], [2.84, 90, 0, 5, 14], [3.0, 76, 0, 0, 12], [3.5, 6, 0, 0, 14], [3.8, 12, 6, 0, 15], [3.96, -5, 10, -6, 12], [4.24, -5, -12, 6, 12], [4.5, 0, 0, 0, 11]],
+  chest: [[0, 0, 0, 0], [0.03, -6, 8, -5, 14], [0.24, -6, -8, 5, 14], [0.5, 8, 0, 0], [0.8, 20, 0, 0, 14], [1.26, 22, 0, 0, 18], [1.34, 2, 0, 0, 15], [1.52, 26, 0, 0, 12], [1.94, 30, 0, 0, 18], [2.02, 4, 0, 0, 15], [2.14, 22, 0, 0, 12], [2.48, 6, 14, 0, 14], [2.64, 6, -14, 0, 14], [2.84, 6, 12, 0, 14], [3.0, 8, 0, 0], [3.5, -4, 0, 0], [3.96, -12, 6, 8, 12], [4.24, -12, -8, -8, 12], [4.5, 0, 0, 0, 11]],
+  head: [[0, 0, 0, 0], [0.03, 10, -12, 0], [0.24, 10, 12, 0], [0.5, -14, 0, 0], [0.8, -24, 0, 0, 13], [1.26, 8, 0, 0, 20], [1.38, -26, 0, 0, 14], [1.94, 6, 0, 0, 20], [2.04, -24, 0, 0, 14], [2.5, -16, -20, 8, 13], [2.66, -16, 20, -8, 13], [2.86, -14, -8, 0, 13], [3.06, -6, 0, 0], [3.5, -4, 0, 0], [3.96, -12, -8, 5], [4.24, -10, 10, -5], [4.5, 0, 0, 0]],
+  L: [[0.03, 0.17, 0.06, 0.02, 0.07], [3.6, 3.84, 0.05, 0.01, 0.13], [4.3, 4.48, -0.11, -0.03, 0.06]], R: [[0.2, 0.34, -0.06, 0.02, 0.07], [3.6, 3.84, -0.05, 0.01, 0.13], [4.52, 4.7, 0.11, -0.03, 0.06]] };
+const BBARM = { a: [[0, 3, 8, 12, 0.1], [0.5, -62, 22, 14, 0, 14], [0.78, 92, 14, 14, 0.05, 15], [1.26, 84, 20, 30, 0, 20], [1.36, 122, 26, 12, 0, 14], [1.54, 96, 18, 16, 0, 12], [1.94, 86, 20, 28, 0, 20], [2.03, 118, 24, 14, 0, 14], [2.2, 98, 18, 16, 0, 12], [2.72, 62, 62, 84, -0.3, 11], [3.4, 20, 30, 30, 0, 12], [3.5, -34, 24, 24, 0, 15], [3.7, 168, 40, 18, 0, 14], [3.98, 150, 56, 12, 0, 12], [4.24, 166, 42, 20, 0, 12], [4.5, 3, 8, 12, 0.1, 9]],
+  b: [[0, 1, 0, 0.12], [0.8, 0.2, 1, 0], [3.5, 0.6, 0, -0.6], [3.8, 0.1, 0.1, -1], [4.5, 1, 0, 0.12]], h: [[0, REST], [0.02, DOWN], [0.5, FIST], [0.8, SPLAY], [2.5, DOWN], [3.5, FIST], [3.75, SPLAY], [4.55, REST]] };
+const BBLEG = [[0, 0, 0], [0.8, -40, 20], [0.98, -94, 34, 14], [1.26, -84, 6, 20], [1.36, -106, 46, 14], [1.56, -94, 24, 12], [1.94, -84, 6, 20], [2.03, -104, 44, 14], [2.2, -95, 26, 12], [2.48, -92, 40, 14], [3.0, -60, 70, 14]], _bl = [0, 0];
 export function bellybounce(em, t) {
-  const r = em.c.rag, Pz = r.pose, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z);
-  // down on his belly at 0.8, up off it (BOING) 1.0, down 1.5, up 1.62, down 2.02; on his hands 2.5, up round the hips
-  // 2.62-3.25, stood: TA-DAA
-  const crouch = bump(t, 0.02, 0.3, 0.36, 0.5), fl = ss(clamp01((t - 0.4) / 0.4)) * (1 - ramp(t, 2.62, 3.25)), tada = ramp(t, 3.1, 3.45);
-  const hop = arc(t, 0.36, 0.8, 0.22 * kH) + arc(t, 1.0, 1.5, 0.16 * kH) + arc(t, 1.62, 2.02, 0.065 * kH);
-  const squash = pulse(t, 0.8, 0.22) + 0.75 * pulse(t, 1.5, 0.12) + 0.45 * pulse(t, 2.02, 0.1);
-  const kick = t > 2.05 && t < 2.6 ? Math.sin((t - 2.05) * 15) : 0, plank = ramp(t, 2.42, 2.6);
-  // stood (crouched to jump, arms swung back) to flat out (superman: arms out in front, legs out behind, shins up)
-  for (const [S, sx] of [['L', 1], ['R', -1]]) {
-    const st = [sx * 0.1, -1, 0.5 * crouch], fl1 = [sx * 0.07, -1, -0.12], fl2 = [sx * 0.06, -1, -0.1];
-    aimMix(r, 'uLeg' + S, st, plank ? fl2 : fl1, fl); aimMix(r, 'lLeg' + S, [sx * 0.07, -1, -0.55 * crouch], [sx * 0.05, lerp(-0.45 - 0.25 * (S === 'L' ? kick : -kick), -1, plank), lerp(-0.9, -0.1, plank)], fl);
-    const ua = [sx * lerp(0.25, 0.75, tada), lerp(-0.8, 0.75, tada), -0.55 * crouch], la = [sx * lerp(0.2, 0.7, tada), lerp(-0.75, 0.75, tada), -0.25 * crouch + 0.2 * tada];
-    aimMix(r, 'uArm' + S, ua, [sx * 0.16, 1, -0.14], fl); aimMix(r, 'lArm' + S, la, [sx * 0.1, 1, -0.1], fl); }
-  Pz.chest.setFromAxisAngle(X, 0.25 * crouch - 0.18 * fl - 0.08 * tada); Pz.head.setFromAxisAngle(X, 0.15 * crouch - 0.95 * fl - 0.15 * tada);
-  over(r, fl * Math.PI / 2);
-  const bob = lift(em, hop);
-  const H = { along: {}, back: {} }, planted = pushUp(em, ramp(t, 2.4, 2.55) * (1 - ramp(t, 2.95, 3.15)), -0.18, bob, H);
+  const r = em.c.rag, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z), fly = ramp(t, 0.83, 0.96), stood = ramp(t, 3.02, 3.26), kick = bump(t, 2.46, 2.56, 2.86, 3.0), sw = Math.sin((t - 2.46) * 17);
+  const hop = arc(t, 0.84, 1.28, 0.24 * kH) + arc(t, 1.46, 1.96, 0.19 * kH) + arc(t, 2.08, 2.46, 0.09 * kH), squash = pulse(t, 1.28, 0.2) + 0.75 * pulse(t, 1.96, 0.13) + 0.45 * pulse(t, 2.46, 0.1);
+  B.track(t, BBLEG, 2, _bl, 12, 0.66);
+  const G = B.body(em, t, BB, undefined, (F, g) => { const k = fly * (1 - stood); if (k > 0) for (const [S, q] of [['L', sw], ['R', -sw]]) B.swing(em, g, S, k, _bl[0] - 9 * kick * q, Math.max(4, _bl[1] + 34 * kick * q), 5 + 3 * kick, 50); });
+  down(em, G, ramp(t, 0.84, 0.88) * (1 - ramp(t, 3.02, 3.2)), hop);
+  for (const [S, q] of [['L', sw], ['R', -sw]]) B.arm(em, G, S, BBARM, kick ? { f: 22 * kick * q, o: 16 * kick, e: 30 * kick * (1 - q) } : undefined);
+  for (const [S, a] of [['L', 0.03], ['R', 0.24]]) { const sx = S === 'L' ? 1 : -1, k = bump(t, a, a + 0.1, a + 0.17, a + 0.32); if (k) B.touch(em, G, S, K.onPart(em, 'pelvis', _w1.copy(K.surface(r, sx * 0.07 * kH, 1.0 * kH, 0.03).p), G.bob, _w2), k, [0.9, 0.2, -0.3], [-1, -0.25, 0.1], [0, 0.1, 1]); }
+  const hd = bump(t, 2.9, 3.08, 3.4, 3.54); if (hd) for (const S of ['L', 'R']) handDown(em, G, S, 0.25, lerp(0.56, 0.42, ramp(t, 3.0, 3.25)), hd);
   // the dust off the floor where he lands
-  const pf = K.puff(em, 'nb_puff', 12), land = t < 1.45 ? 0.8 : 1.5, belly = KC.fk(em, 'pelvis', defs(r).pelvis.b, 0, bob, _v3); belly.y = fy + 0.03;
-  K.puffAt(pf, belly, (land === 0.8 ? 1.0 : 0.6) * kH, (t - land) / 0.5);
-  K.face(em, { jaw: t > 0.4 && t < 0.8 ? 0.9 : squash > 0.3 ? 0.25 : tada > 0.5 ? 0.75 : 0.35, brow: squash > 0.3 ? -0.6 : 0.6 + 0.6 * tada, blink: squash > 0.3 ? 0.85 : 0.05 });
-  em.at(t, 0.8, 'l', () => em.say('', null, 'thud')); em.at(t, 1.0, 'a', () => em.say('BOING!', null, 'boing')); em.at(t, 1.62, 'b', () => em.say('boing', null, 'boing'));
-  em.at(t, 3.3, 'c', () => em.say('TA-DAA!', null, 'ting'));
-  const hs = planted ? KC.CURL.flat : fl > 0.5 ? 'palm' : 'open';
-  return { hand: { L: hs, R: hs }, along: H.along, back: H.back, bob, stretch: [1 - 0.17 * squash, 1 + 0.1 * squash], full: true };
+  const pf = K.puff(em, 'nb_puff', 12), land = t < 1.9 ? 1.28 : 1.96, belly = KC.fk(em, 'pelvis', defs(r).pelvis.b, 0, G.bob, _v3); belly.y = fy + 0.03;
+  K.puffAt(pf, belly, (land === 1.28 ? 1.0 : 0.6) * kH, (t - land) / 0.5); const tada = ramp(t, 3.7, 3.9);
+  K.face(em, { jaw: t > 0.84 && t < 1.28 ? 0.9 : squash > 0.3 ? 0.25 : tada > 0.5 ? 0.75 : 0.35, brow: squash > 0.3 ? -0.6 : 0.6 + 0.6 * tada, blink: squash > 0.3 ? 0.85 : 0.05, smile: 0.6 * bump(t, 0.05, 0.15, 0.5, 0.7) + tada });
+  em.at(t, 1.28, 'l', () => em.say('', null, 'thud')); em.at(t, 1.46, 'a', () => em.say('BOING!', null, 'boing')); em.at(t, 2.08, 'b', () => em.say('boing', null, 'boing'));
+  em.at(t, 3.84, 'c', () => em.say('TA-DAA!', null, 'ting'));
+  return B.done(em, G, { stretch: [1 - 0.17 * squash, 1 + 0.1 * squash], full: true });
 }
 
 // ======================================================================= ONE BITE
@@ -195,51 +204,64 @@ const _lp = new THREE.Vector3();
 function mouthAt(em, s, bob, out, to) { const r = em.c.rag, a = r.parts.head.def.a, L = K.lips(r), y0 = a.y - 0.08; _lp.set(L.x * s, y0 + (L.y - 0.016 - y0) * s, a.z + (L.z - a.z) * s + out); return KC.fk(em, 'head', _lp, 0, bob, to); }
 const THUMB_UP = { thumb: 0, index: 1, middle: 1, ring: 1, pinky: 1 };
 const T_IN = 3.2, T_SHUT = 3.47;
+// 0.0 shifts from foot to foot with it, weighing it in his hands, showing it round: one side, the other | 1.5 his head goes up in three goes, a dip and a heave of his whole body and a stamp for
+// each | 2.45 winds up: a foot back, the burger drawn down to his belly | 2.95 steps in, up and over and CHOMP, right down after it | 3.6 chews it from his knees up, side to side, rubbing his
+// belly, the other hand saying mmm | 5.1 GULP: down with it (his hand follows it down his front) and up on his toes | 5.8 BURP: thrown back a step by it, a thump of the chest | 6.3 round behind
+// him and out with the bill, a step up | 7.15 PAID: it's stamped and he rocks with it | 7.35 a thumb up, pumped, the bill shown round, his feet back in under him
+const OB = { go: [[0, 0, 0, 0], [0.06, 0.055, -0.015, 0], [0.46, -0.055, -0.015, 0], [0.88, 0.05, -0.015, 0], [1.26, 0, 0, 0], [1.5, -0.03, -0.09, 0, 15], [1.63, -0.045, 0.02, 0.01, 17], [1.83, 0.035, -0.09, 0, 15], [1.96, 0.045, 0.02, 0, 17], [2.15, 0, -0.12, 0, 15], [2.28, 0, 0.03, 0, 17], [2.46, -0.03, -0.05, -0.1, 12], [2.92, 0.03, -0.03, 0.08, 12], [3.38, 0.02, -0.13, 0.1, 18], [3.58, 0, 0, 0.01, 12], [5.08, 0, -0.1, 0.02, 13], [5.32, 0, 0.02, 0, 13], [5.74, 0, -0.06, 0.02, 14], [5.84, 0, -0.01, -0.09, 16], [6.22, -0.05, -0.03, -0.03, 12], [6.56, 0.05, -0.04, 0.05, 13], [6.9, 0.03, 0, 0.03], [7.13, 0.02, -0.1, 0.04, 19], [7.3, 0, 0, 0.02, 12], [7.6, -0.05, -0.01, 0.01], [7.95, 0.05, -0.01, 0.01], [8.25, 0, 0, 0]],
+  hips: [[0, 0, 0, 0], [0.06, 3, 12, 7], [0.46, 3, -14, -7], [0.88, 3, 12, 7], [1.26, 0, 0, 0], [1.5, 16, 4, -5, 14], [1.63, -7, -3, 2, 14], [1.83, 16, -4, 5, 14], [1.96, -7, 3, -2, 14], [2.15, 20, 0, 0, 14], [2.28, -9, 0, 0, 14], [2.46, -4, -16, -6, 12], [2.92, 6, 8, 4, 13], [3.38, 20, 0, 0, 17], [3.58, -3, 0, 0, 12], [5.08, 18, 0, 0, 13], [5.32, -7, 0, 0, 12], [5.74, 14, 0, 0, 14], [5.84, -13, 0, 0, 16], [6.1, 2, 4, -3], [6.26, 4, 24, -6, 12], [6.56, 0, -18, 6, 13], [6.9, -3, 4, 2], [7.13, 15, 0, 0, 19], [7.3, -4, 6, 3], [7.6, -2, -12, -6], [7.95, -2, 10, 6], [8.25, 0, 0, 0]],
+  chest: [[0, 0, 0, 0], [0.06, -4, 8, -5], [0.46, -4, -8, 5], [0.88, -4, 8, -5], [1.26, 2, 0, 0], [1.5, 6, 0, 4, 14], [1.63, -12, 0, 0, 14], [1.83, 6, 0, -4, 14], [1.96, -12, 0, 0, 14], [2.15, 8, 0, 0, 14], [2.28, -16, 0, 0, 14], [2.46, -12, -8, 4, 12], [2.92, -8, 4, 0, 12], [3.38, 16, 0, 0, 17], [3.58, -4, 0, 0, 12], [5.08, 12, 0, 0, 13], [5.32, -8, 0, 0, 12], [5.74, 12, 0, 0, 14], [5.84, -18, 0, 0, 16], [6.1, 4, 0, 4], [6.26, 4, 10, 5, 12], [6.56, -6, -12, -5, 13], [6.9, -4, 0, 0], [7.13, 10, 0, 0, 19], [7.3, -7, 0, -4], [7.6, -5, -6, 5], [7.95, -5, 6, -5], [8.25, 0, 0, 0]],
+  head: [[0, 0, 0, 0], [0.06, 18, -8, 4], [0.46, 10, -16, -5], [0.9, 12, 16, 5], [1.26, 18, 0, 0], [1.5, 8, 0, 0], [1.63, -8, 0, 5, 14], [1.83, 6, 0, 0], [1.96, -8, 0, -5, 14], [2.15, 6, 0, 0], [2.28, -12, 0, 0, 14], [2.46, 4, 10, 0], [2.92, -12, 0, 0], [3.38, -2, 0, 0, 17], [3.58, 2, 0, 0], [5.08, 22, 0, 0, 14], [5.32, -12, 0, 0, 12], [5.74, 14, 0, 0, 14], [5.84, -24, 0, 0, 17], [6.1, 12, -8, 0], [6.3, 4, -20, 0], [6.6, -4, 8, 0], [7.13, 14, 0, 0, 19], [7.32, -6, 0, 6], [7.62, 4, -12, -5], [7.97, -4, 12, 5], [8.25, 0, 0, 0]],
+  L: [[0.03, 0.18, 0.07, 0, 0.06], [1.57, 1.72, 0, 0, 0.09], [2.9, 3.1, 0, 0.13, 0.09], [3.74, 3.92, 0, -0.13, 0.06], [4.3, 4.45, 0, 0, 0.06], [4.97, 5.1, 0, 0, 0.05], [6.58, 6.74, 0, 0.07, 0.08], [8.04, 8.2, -0.07, -0.07, 0.06]],
+  R: [[0.42, 0.57, -0.06, 0, 0.06], [1.9, 2.05, 0, 0, 0.09], [2.42, 2.6, 0, -0.14, 0.07], [3.54, 3.72, 0, 0.14, 0.06], [3.97, 4.12, 0, 0, 0.06], [4.64, 4.79, 0, 0, 0.06], [5.84, 6.0, 0, -0.1, 0.06], [6.4, 6.56, 0, 0.1, 0.06], [7.02, 7.17, 0, 0, 0.1], [7.68, 7.84, 0.06, 0, 0.06]] };
+const SHAKE = { thumb: 0.45, index: 0.42, middle: 0.2, ring: 0.16, pinky: 0.12 };
+const OBL = { a: [[0, 3, 8, 12, 0.1], [3.4, 24, 36, 70, 0.2], [3.75, 4, 28, 76, 0.5], [5.66, -8, 40, 62, 0.3], [5.84, -36, 52, 46, 0, 16], [6.14, 8, 26, 36, 0.1], [6.5, -28, 36, 26, 0, 13], [6.86, 8, 20, 50, 0.1], [7.3, 22, 15, 84, 0.1, 15], [7.55, 40, 18, 74, 0.1, 13], [7.78, 20, 15, 92, 0.1, 13], [8.0, 40, 18, 74, 0.1, 13], [8.25, 24, 14, 84, 0.1, 11]],
+  b: [[0, 1, 0, 0.12], [7.2, 1, 0.05, 0]], h: [[0, REST], [7.2, THUMB_UP]] };
+const OBR = { a: [[0, 3, 8, 12, 0.1], [3.4, 24, 36, 70, 0.2], [3.75, 34, 34, 112, 0.1], [5.66, -8, 40, 62, 0.3], [5.84, -36, 52, 46, 0, 16], [6.02, 10, 26, 90, 0.4], [6.24, -44, 14, 6, 0, 13], [6.52, 118, 34, 30, 0, 14], [6.82, 34, 24, 100, 0, 12], [7.13, 22, 22, 78, 0, 19], [7.28, 36, 24, 102, 0, 13], [7.6, 52, 30, 78, 0, 11], [7.95, 34, 20, 104, 0, 11], [8.25, 40, 22, 96, 0, 10]],
+  b: [[0, 1, 0, 0.12], [3.7, 0.3, 0, -1], [5.6, 1, 0, 0.12]], h: [[0, REST], [3.6, SHAKE], [5.1, DOWN], [5.7, SPLAY], [6.0, FIST], [6.24, REST]] };
 export function onebite(em, t) {
-  const r = em.c.rag, Pz = r.pose, kH = em.kH, yaw = r.yaw, fy = floorAt(r.root.x, r.root.z);
+  const r = em.c.rag, kH = em.kH, yaw = r.yaw;
   // his head: swelling in three goes (and a wobble after each), biggest as it goes in; going down as he chews; a normal
   // size again with the swallow
   const pump = (a) => { const u = t - a; return u <= 0 ? 0 : 1 - Math.exp(-u * 11) * Math.cos(u * 21); };
   const big = 1 + (0.3 * pump(1.6) + 0.3 * pump(1.92) + 0.32 * pump(2.24) + 0.1 * pulse(t, T_SHUT, 0.22)) * (1 - 0.35 * ramp(t, 3.85, 5.05)) * (1 - ramp(t, 5.2, 5.55)) + 0.07 * pulse(t, 5.55, 0.16);
   bigHead(em, big);
   const gape = ramp(t, 1.95, 2.3) * (1 - ramp(t, T_SHUT - 0.09, T_SHUT)), full = ramp(t, T_SHUT - 0.1, T_SHUT) * (1 - ramp(t, 5.2, 5.45)), chew = full * ramp(t, 3.65, 3.85), ch = Math.sin((t - 3.7) * 12.5);
-  const up = ramp(t, 2.6, 3.1), gone = ramp(t, T_IN, T_SHUT), look = ramp(t, 0.1, 0.4) * (1 - ramp(t, 1.45, 1.8)), sw = pulse(t, 5.2, 0.45), burp = bump(t, 5.8, 5.9, 6.2, 6.35), show = ramp(t, 6.55, 6.9);
-  // stood square, a lean back to open up, into it as it goes in; the swallow: chin down then up
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { r.aim('uLeg' + S, sx * 0.13, -1, 0.05 * up); r.aim('lLeg' + S, sx * 0.09, -1, -0.05 * up); }
-  Pz.chest.setFromAxisAngle(X, -0.12 * bump(t, 1.7, 2.4, 2.9, 3.3) + 0.12 * pulse(t, 3.1, 0.5) - 0.1 * burp);
-  Pz.head.setFromAxisAngle(X, 0.34 * look - 0.24 * bump(t, 1.9, 2.4, 3.3, 3.75) + 0.05 * chew * ch + 0.3 * sw - 0.42 * burp);
-  // his arms when they've nothing to hold: down by his sides; a hand to his belly as he chews; the right one round behind
-  // him for the bill and up with it, the left a thumb up
-  const patL = bump(t, 3.95, 4.25, 5.45, 5.85), back = bump(t, 5.95, 6.25, 6.35, 6.6);
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { const R = S === 'R';
-    const u = [sx * lerp(0.24, 0.42, patL), -0.95, 0.04 - (R ? 0.75 * back : 0)], l = [lerp(sx * 0.12, -sx * 0.62, patL), lerp(-0.95, -0.3, patL), lerp(0.22, 0.72, patL) - (R ? 0.75 * back : 0)];
-    aimMix(r, 'uArm' + S, u, R ? [sx * 0.36, -0.78, 0.42] : [sx * 0.34, -0.9, 0.2], show); aimMix(r, 'lArm' + S, l, R ? [sx * 0.22, 0.62, 0.72] : [sx * 0.08, 0.35, 0.92], show); }
-  const bob = -0.02 * kH * pulse(t, T_SHUT, 0.2), H = { along: {}, back: {} };
-  // THE BURGER: held out and looked at, turned a bit one way and the other; up to his mouth; in, in one
-  const bg = em.prop('burger', burgerModel); bg.visible = t < T_SHUT + 0.02;
+  const up = ramp(t, 2.72, 3.1), gone = ramp(t, T_IN, T_SHUT), look = ramp(t, 0.1, 0.4) * (1 - ramp(t, 1.45, 1.8)), sw = pulse(t, 5.2, 0.45), burp = bump(t, 5.8, 5.9, 6.2, 6.35), show = ramp(t, 6.55, 6.9);
+  const S1 = B.sway(t, 1.5, 3.84, 5.1), S2 = B.sway(t, 1.5, 3.84, 5.1, 0.09);
+  const G = B.body(em, t, OB, { x: 0.055 * S1, y: -0.02 * chew * (0.5 - 0.5 * ch), hs: 9 * S1, hy: 9 * S2, cs: -8 * S1, cy: -6 * S2, cf: 5 * chew * ch, nf: 7 * chew * ch, ns: 9 * S2, ny: 8 * S1 });
+  // his arms when they've nothing to hold: a hand round and round on his belly as he chews, the other one shaken; down his front with the swallow; flung back by the burp; his chest thumped;
+  // the right one round behind him for the bill and up with it, the left a thumb up
+  B.arm(em, G, 'L', OBL); B.arm(em, G, 'R', OBR, { e: 16 * chew * ch * bump(t, 3.7, 3.9, 4.9, 5.05) });
+  const bod = (part, x, y, rad) => K.onPart(em, part, _w1.copy(K.surface(r, x * kH, y * kH, 0.03).p).setX(x * kH).setZ(K.surface(r, x * kH, y * kH, 0.03).p.z + (rad || 0) * kH), G.bob, _w2), rub = bump(t, 3.72, 3.95, 5.5, 5.72), a = (t - 3.8) * 9.4;
+  if (rub) B.touch(em, G, 'L', bod('pelvis', 0.055 + 0.045 * Math.cos(a), 1.0 + 0.035 * Math.sin(a)), rub, [0.9, 0.3, -0.2], [-1, -0.1, 0.1], [0.1, 0.1, 1]);
+  const gulp = bump(t, 4.98, 5.14, 5.52, 5.72), dn = ramp(t, 5.14, 5.42); if (gulp) B.touch(em, G, 'R', bod(dn > 0.55 ? 'pelvis' : 'chest', -0.05, lerp(1.3, 1.02, dn)), gulp, [0.9, 0.1, -0.1], [-1, lerp(0.25, -0.2, dn), 0.1], [0.1, 0.1, 1]);
+  const tap = Math.max(pulse(t, 6.0, 0.13), pulse(t, 6.13, 0.13)), th = bump(t, 5.94, 6.03, 6.2, 6.3); if (th) B.touch(em, G, 'R', bod('chest', 0.0, 1.27, 0.03 + 0.07 * (1 - tap)), th, [0.9, 0.2, -0.1], [-1, 0.3, 0.1], [0, 0.1, 1]);
+  const bob = G.bob;
+  // THE BURGER: weighed, shown one side and the other; drawn down to his belly; up to his mouth; in, in one
+  const bg = em.prop('burger', burgerModel); bg.visible = t < T_SHUT + 0.02; let held = false;
   if (bg.visible || t < 3.85) {
-    const turn = 0.24 * Math.sin((t - 0.3) * 3.3) * look, M = mouthAt(em, big, bob, 0.17 * kH, _v), C = P(em, yaw, fy, 0, 1.19, 0.36, _v2).lerp(M, up);
-    C.y += 0.05 * kH * arc(t, 2.6, 3.1, 1);
+    const heft = Math.sin((t - 0.12) * 15) * 0.022 * look, turn = G.yaw + 0.2 * Math.sin((t - 0.3) * 3.3) * look, wind = bump(t, 2.44, 2.7, 2.74, 3.02), M = mouthAt(em, big, bob, 0.17 * kH, _v), C = B.near(em, G, 0, 1.19 + heft - 0.12 * wind, 0.36 - 0.03 * wind, _v2);
+    C.addScaledVector(B.way(em, G, 1, 0, 0, _w2), 0.05 * kH * Math.sin((t - 0.3) * 3.3) * look).lerp(M, up); C.y += 0.07 * kH * arc(t, 2.72, 3.1, 1); C.addScaledVector(B.way(em, G, 0, 0, 1, _w2), 0.08 * kH * arc(t, 2.72, 3.1, 1));
     const f = D(yaw + turn, 0, -0.12 * look + 0.42 * up, 1, _v3).normalize(), off = ramp(t, T_IN + 0.12, T_IN + 0.3);
     const handsAt = _w1.copy(C).addScaledVector(D(yaw, 0, 0, 1, _w2), -0.09 * kH * ramp(t, T_IN, T_IN + 0.15));
-    const down = ramp(t, 3.4, 3.8), keep = down > 0 ? ['L', 'R'].map(S => [r.pose['uArm' + S].clone(), r.pose['lArm' + S].clone()]) : null;
-    const tw = twoHands(em, handsAt, f, 0.05 * off, bob); if (keep) ['L', 'R'].forEach((S, i) => { r.pose['uArm' + S].copy(keep[i][0].slerp(r.pose['uArm' + S], 1 - down)); r.pose['lArm' + S].copy(keep[i][1].slerp(r.pose['lArm' + S], 1 - down)); });
+    const back = ramp(t, 3.4, 3.8), keep = back > 0 ? ['L', 'R'].map(S => [r.pose['uArm' + S].clone(), r.pose['lArm' + S].clone()]) : null; held = back < 0.5;
+    const tw = twoHands(em, handsAt, f, 0.05 * off, bob); if (keep) ['L', 'R'].forEach((S, i) => { r.pose['uArm' + S].copy(keep[i][0].slerp(r.pose['uArm' + S], 1 - back)); r.pose['lArm' + S].copy(keep[i][1].slerp(r.pose['lArm' + S], 1 - back)); });
     if (off > 0) for (const S of ['L', 'R']) K.letGo(em, S);
     const s = kH * BG * (t < 0.35 ? Math.max(0.01, 1 - Math.exp(-t * 16) * Math.cos(t * 17)) : 1), q = Math.sin(Math.PI * Math.min(1, gone * 1.15 + 0.12)) * ramp(t, T_IN - 0.05, T_IN + 0.02), Q = turnOf(f, new THREE.Quaternion());
     const inside = mouthAt(em, big, bob, -0.06 * kH * big, new THREE.Vector3()), at = C.clone();
     K.late(em, () => { if (!bg.parent) return; if (tw.length === 2 && !off) at.copy(tw[0].position).add(tw[1].position).multiplyScalar(0.5); else at.copy(C); if (gone > 0) at.lerp(inside, gone);
       bg.position.copy(at); bg.quaternion.copy(Q); bg.scale.set(s * (1 - 0.34 * q) * (1 - 0.3 * gone), s * (1 - 0.2 * q) * (1 - 0.3 * gone), s * (1 + 0.12 * q)); }); }
   // THE BILL
-  if (t > 6.27) { const b = em.prop('bill', billModel), F = D(yaw, 0.05, 0.02, 1, _w1).normalize(); b.scale.setScalar(kH); const jolt = pulse(t, 7.2, 0.14); r.aim('lArmR', -0.22, 0.62 - 0.1 * jolt, 0.72 - 0.25 * jolt);
-    if (show < 0.999) aimMix(r, 'lArmR', [-0.12 , -0.95, -0.5], [-0.22, 0.62, 0.72], show);
-    if (!em.warm) K.hold(em, 'R', b, 'nbbill', { key: 'nbbill#nb', aim: { at: _w2.copy(P(em, yaw, fy, 0, 1.2, 0, _w2)).addScaledVector(F, 60), axis: '+z', up: '+y' } });
+  const bill = t > 6.27;
+  if (bill) { const b = em.prop('bill', billModel), F = D(yaw + 0.5 * G.yaw, 0.05, 0.02, 1, _w1).normalize(); b.scale.setScalar(kH);
+    if (!em.warm) K.hold(em, 'R', b, 'nbbill', { key: 'nbbill#nb', aim: { at: _w2.copy(B.near(em, G, 0, 1.2, 0, _w2)).addScaledVector(F, 60), axis: '+z', up: '+y' } });
     const st = b.getObjectByName('paid'), k = ramp(t, 7.09, 7.2); st.visible = t > 7.09; st.scale.setScalar(lerp(2.6, 1, k)); }
   K.face(em, { gape, full, jaw: gape * 0.8 + chew * (0.25 + 0.25 * ch) + 0.9 * burp + 0.35 * bump(t, 0.35, 0.45, 1.3, 1.5) + 0.3 * show, brow: 0.5 * look + 1.1 * gape - 0.4 * chew + 0.5 * show, blink: 0.05 + 0.75 * pulse(t, T_SHUT, 0.4) + 0.6 * sw + 0.5 * burp, smile: 0.6 * look + 1.2 * show });
   em.at(t, 0.35, 'a', () => em.say('ONE BITE AND IT\'S FREE, YEAH?')); em.at(t, 1.6, 'b', () => em.say('', null, 'boing')); em.at(t, 2.24, 'b2', () => em.say('', null, 'boing'));
   em.at(t, T_SHUT - 0.07, 'c', () => em.say('CHOMP!', null, 'chomp')); em.at(t, 4, 'd', () => em.say('MMMF. MMF.')); em.at(t, 5.23, 'e', () => em.say('GULP.', null, 'gulp'));
   em.at(t, 5.83, 'f', () => em.say('BUUURP!', null, 'burp')); em.at(t, 7.15, 'g', () => em.say('', null, 'stamp')); em.at(t, 7.3, 'h', () => em.say('PAID IN FULL. WHAT\'S FOR PUDDING?'));
-  if (show > 0.3) { H.along.L = [0.1, 0.12, 1]; H.back.L = [1, 0.05, 0]; }      // (the thumb up)
-  return { hand: { L: show > 0.5 ? THUMB_UP : patL > 0.4 ? KC.CURL.flat : 'palm', R: patL > 0.4 ? KC.CURL.flat : 'palm' }, along: H.along, back: H.back, bob };
+  const out = B.done(em, G); return held || bill ? Object.assign(out, { hand: { L: held ? 'palm' : G.hand.L, R: held || bill ? 'palm' : G.hand.R }, along: { L: held ? undefined : G.along.L }, back: { L: held ? undefined : G.back.L } }) : out;
 }
 
 // ======================================================================= THE BALL, THE POSTS
