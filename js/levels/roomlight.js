@@ -99,7 +99,7 @@ vec3 rlDisp(vec3 c) {
 // (how much of the light from l gets to p: cars and trolleys in the way)
 float rlWay(vec3 p, vec3 l, float d, float j) { float a = 0.0, s = 0.25 + 0.3 * j; for (int i = 0; i < 6; i++) { if (s > d || p.y + l.y * s > 2.4) break; a += rlO(p + l * s, 0.0).a * 0.8; s += 0.42; } return 1.0 - smoothstep(0.15, 0.95, a); }
 vec3 rlOutLamp(vec3 p, vec3 n, float j, bool sh) { float e = 0.0; for (int i = 0; i < ${O.posts.length}; i++) { vec2 d2 = RLP[i] - p.xz; if (dot(d2, d2) > 420.0) continue; for (float s = -1.0; s < 2.0; s += 2.0) { vec3 l = vec3(d2.x + s * 1.12, ${O.head.toFixed(2)} - p.y, d2.y); if (l.y < 0.2) continue; float q = dot(l, l), d = sqrt(q); l /= d; float k = max(0.0, dot(n, l) + 0.12) * pow(l.y, 3.4) * 64.0 / q; if (sh && k > 0.06) k *= rlWay(p + n * 0.2, l, d, j); e += k; } }
-  e *= 1.7; vec3 c = vec3(1.0, 0.74, 0.43) * e / (1.0 + 0.5 * e);
+  e *= 3.0; vec3 c = vec3(1.0, 0.74, 0.43) * e / (1.0 + 0.36 * e);
   // (under the canopy: a row of small white lamps; and what the lit shop throws out through its glass)
   { float x = mod(p.x - (${O.down.x.toFixed(2)}) + 1.5, 3.0) - 1.5, h = ${O.down.y.toFixed(2)} - p.y; if (h > 0.0 && p.x < ${(O.down.x1).toFixed(1)}) { vec3 l = vec3(-x, h, ${O.down.z.toFixed(2)} - p.z); float q = dot(l, l); c += vec3(1.0, 0.95, 0.84) * (max(0.0, dot(n, l)) * h / (q * q) * 4.0); } }
   { vec3 w = vec3(clamp(p.x, -18.3, 10.7), clamp(p.y, 0.5, 2.1), 14.62) - p; float d = length(w); c += vec3(0.86, 0.95, 1.0) * max(0.0, dot(n, w / max(d, 0.05)) * 0.7 + 0.3) * 0.9 / (1.0 + 0.35 * d + 0.16 * d * d) * step(14.6, p.z); }

@@ -18,7 +18,7 @@ export default async function () {
       const lum = (x, z) => { const cam = new T.PerspectiveCamera(40, 1, 0.05, 80); cam.position.set(x, 3, z); cam.lookAt(x, 0, z); cam.updateMatrixWorld(); W.update(0.1, cam); RS.renderer.render(RS.scene, cam);
         const gl = RS.renderer.domElement, c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(gl, 0, 0, 64, 64);
         const d = g.getImageData(24, 24, 16, 16).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
-      W.setSky('night'); RS.sim(0.3, 1 / 30); out.I = m ? m.material.uniforms.uIntensity.value : 0; out.under = lum(px + 0.8, pz); out.between = lum(px + 7.5, pz + 0.01);
+      W.setSky('night'); RS.sim(0.3, 1 / 30); out.I = m ? m.material.uniforms.uIntensity.value : 0; const mean = (d) => list.reduce((t, q) => t + lum(q[0] + d, q[2] + 0.01) + lum(q[0] - d, q[2] + 0.01), 0) / list.length / 2; out.under = mean(1.6); out.between = mean(7.5);      // (every post: the tarmac has its own darks and lights)
       W.setSky('sunny'); RS.sim(0.3, 1 / 30); out.Iday = m ? m.material.uniforms.uIntensity.value : 1;
       return out; });
     console.log(`  posts ${r.posts}, night intensity ${r.I && r.I.toFixed(2)} (day ${r.Iday}), tarmac under a post ${r.under && r.under.toFixed(1)} vs between ${r.between && r.between.toFixed(1)}, real lights ${r.lights}`);
