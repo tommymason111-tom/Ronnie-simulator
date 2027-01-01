@@ -24,14 +24,14 @@ export const POSE = {
   roof: [-0.30, 0.57, 0.60, 2.0], 'roof/body': [-1.13, -0.70, 0.58, 2.7],
   inside: [0.10, 0.90, 0.46, 2.0], 'inside/inside': [0.20, 0.90, 0.50, 2.0],
   under: [0.10, 0.83, 0.08, 3.1], 'under/spray': [0.20, 0.80, 0.08, 2.3], 'under/engine': [-1.82, -0.78, 0.07, 2.0],
-  smoke: [0.20, 2.60, 0.16, 2.2], boost: [0.10, 2.60, 0.14, 2.0], 'boost/engine': [-1.50, -2.88, 0.13, 2.3] };
+  smoke: [0.34, 1.95, 0.15, 2.4], boost: [0.10, 2.60, 0.14, 2.0], 'boost/engine': [-1.50, -2.88, 0.13, 2.3] };
 export const poseOf = (view, tab) => POSE[view + '/' + TAB[tab]] || POSE[view] || POSE.whole;
 // him, stood there: [how far to the side of his middle, how high], his head and then his shoulders
 export const HIM = [[0, 1.02], [-0.09, 0.92], [0.09, 0.92], [-0.17, 0.80], [0.17, 0.80], [-0.17, 0.72], [0.17, 0.72]];
 // what each view's of: the points of the car that have to be in the picture
 const box = (c) => [c.lo[0], c.hi[0]].flatMap(x => [0.05, c.hi[1]].flatMap(y => [c.lo[2], c.hi[2]].map(z => [x, y, z]))), end = (c, z) => [c.lo[0], c.hi[0]].flatMap(x => [0.06, c.hi[1] * 0.62].map(y => [x, y, z * 0.98])), flat = (c, y, a, b) => [c.lo[0], c.hi[0]].flatMap(x => [[x, y, a], [x, y, b]]);
 export const PART = {
-  whole: box, side: box, front: (c) => end(c, c.hi[2]), back: (c) => end(c, c.lo[2]), smoke: (c) => end(c, c.lo[2]), boost: (c) => [...end(c, c.lo[2]), [0, 0.15, c.lo[2] - 0.45]],
+  whole: box, side: box, front: (c) => end(c, c.hi[2]), back: (c) => end(c, c.lo[2]), smoke: (c) => [...box(c), [0, 0.2, c.lo[2] - 0.55]], boost: (c) => [...end(c, c.lo[2]), [0, 0.15, c.lo[2] - 0.45]],
   wheels: (c, s) => c.wheels.filter(w => w[0] * s <= 0.01).flatMap(w => [[w[0], 0, w[2] - w[3]], [w[0], 0, w[2] + w[3]], [w[0], w[1] + w[3] * 1.15, w[2]]]), bonnet: (c) => [...flat(c, 0.3, c.hi[2], c.hi[2]), ...flat(c, c.hi[1] * 0.6, c.mid + 0.1, c.mid + 0.1)],
   roof: (c) => flat(c, c.hi[1], c.lo[2] * 0.6, c.hi[2] * 0.5), inside: (c) => [[-0.3, c.hi[1] * 0.55, -0.35], [0.3, c.hi[1] * 0.55, -0.35], [-0.3, c.hi[1] * 0.5, 0.35], [0.3, c.hi[1] * 0.5, 0.35], [0, c.hi[1], 0]], under: (c) => [...flat(c, 0, c.lo[2], c.hi[2]), [0, 0.35, 0]] };
 export const ORB = [0, 0.32, 0], eyeOf = (az, p, d) => [ORB[0] + sin(az) * d * cos(p), ORB[1] + d * sin(p), ORB[2] + cos(az) * d * cos(p)];

@@ -1,6 +1,6 @@
 // WHAT'S BEEN DONE TO A CAR IN DYLAN'S DINGERS, put on it (the list of it all: js/dingers/parts.js). A car's file has its body and, if it's one that's been made for it, the bits that come off ('x_rims', 'x_tyres',
 // 'x_seats', 'x_steering', 'x_exhaust'), and 'x_fine', what's only drawn close to. The bits that go on are all in one file, assets/salad/mods.car (tools/salad/mods.mjs), got the first time anybody has one on.
-// Each bit's in there twice: one for a match, and '_hi', for close to. Whatever's on it, it's one shape and one draw, put together here once.
+// Each bit's made twice: one for a match, and '_hi', for close to, in a file of its own that a match never asks for (mods.hi.car; a car's own are in <id>.hi.car). fine: that file's head, or nothing in a match. Whatever's on it, it's one shape and one draw, put together here once.
 //   K: a kit worked out (parts.js kitted): { rims, tyres, seats, steering, spoiler, exhaust: an id, or nothing for the car's own; paint [r,g,b,finish], inside [r,g,b], neon [r,g,b,mode], stick [top, sides, back], plate }
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -14,8 +14,10 @@ function raw(h, name) { const d = h.meshes[name]; if (!d) return null; if (d.raw
   for (const k of KEYS) { const [t, c, , from, l] = d.a[k], st = TYPE[t].BYTES_PER_ELEMENT * c, V = new Uint8Array(d.n * st); MeshoptDecoder.decodeVertexBuffer(V, d.n, st, bytes(h, [from, l])); o[k] = new TYPE[t](V.buffer); } return o; }
 
 // ---- the file of bits
-let M = null, mods = null; export const got = () => !!M;
+let M = null, mods = null, M2 = null, mods2 = null; export const got = () => !!M;
 export const fetchMods = () => mods || (mods = Promise.all([load('mods.car', MADE.mods || 0), ready()]).then(([b]) => { const h = open(b); for (const k in h.meshes) h.meshes[k].raw = raw(h, k); h.buf = null; M = h; return h; }).catch(e => { mods = null; throw e; }));
+// (the same, rounder, for close to. Not there: the match's do)
+export const fetchClose = () => mods2 || (mods2 = Promise.all([load('mods.hi.car', MADE.mods_hi || 0), ready()]).then(([b]) => { const h = open(b); for (const k in h.meshes) h.meshes[k].raw = raw(h, k); h.buf = null; M2 = h; return h; }).catch(e => { mods2 = null; console.warn('salad parts, close to', e && e.message); }));
 export const tyreOf = (id) => M.info.tyres[id];
 export const PARTS = ['rims', 'tyres', 'seats', 'steering', 'spoiler', 'exhaust'], needs = (K) => !!K && (PARTS.some(p => K[p]) || !!K.neon);
 export const modsFile = () => './assets/salad/mods.car?v=' + (MADE.mods || 0);
@@ -28,8 +30,8 @@ const moved = (x, y, z, k = 1) => (p) => { p[0] = p[0] * k + x; p[1] = p[1] * k 
 
 // the body of a car with K on it, as a THREE geometry. fine: with what's only for close to
 export function build(head, K, fine = false) {
-  const I = head.info || {}, A = I.at || {}, L = [], own = (g) => { const q = (fine && raw(head, 'x_' + g + '_hi')) || raw(head, 'x_' + g); if (q) L.push([q]); }, mod = (n) => { const m = M && M.meshes, q = m && (fine && m[n + '_hi'] || m[n]); return q ? q.raw : null; }, W = I.wheels || []; K = K || {};
-  L.push([raw(head, 'body')]); own('layers'); own('seeds'); if (fine) own('fine');
+  const I = head.info || {}, A = I.at || {}, L = [], own = (g) => { const q = (fine && raw(fine, 'x_' + g + '_hi')) || raw(head, 'x_' + g) || (fine && raw(fine, 'x_' + g)); if (q) L.push([q]); }, mod = (n) => { const m = M && M.meshes, q = fine && M2 && M2.meshes[n + '_hi'] || m && m[n]; return q ? q.raw : null; }, W = I.wheels || []; K = K || {};
+  L.push([raw(head, 'body')]); for (const g of ['hull', 'layers', 'seeds', 'driver']) own(g); if (fine) own('fine');
   const rim = K.rims && mod('rim_' + K.rims), tyre = K.tyres && mod('tyre_' + K.tyres), info = (M && M.info) || {}, T = tyre ? info.tyres[K.tyres] : I.tyre || { ri: 0.66, w: 1 };
   if (!rim) own('rims'); if (!tyre) own('tyres');
   // (a wheel's made once, its rim 1 across the half and facing +x: the other side's is the same one turned round)
@@ -38,7 +40,7 @@ export function build(head, K, fine = false) {
   for (const g of ['seats', 'steering', 'exhaust']) { const q = K[g] && A[g] && mod(g + '_' + K[g]); if (!q) { own(g); continue; } const [x, y, z, a = 1, b = 0] = A[g]; if (g === 'steering') { const c = cos(b), s = sin(b); L.push([q, (p, n) => { const u = p[1] * a, v = p[2] * a; p[0] = p[0] * a + x; p[1] = c * u - s * v + y; p[2] = s * u + c * v + z; const m = n[1], o = n[2]; n[1] = c * m - s * o; n[2] = s * m + c * o; }, 13]); } else L.push([q, moved(x, y, z, a)]); }
   { const q = K.spoiler && A.spoiler && mod('spoiler_' + K.spoiler); if (q) { const [x, y, z, a = 1] = A.spoiler; L.push([q, moved(x, y, z, a)]); } } if (K.neon && mod('neon')) L.push([mod('neon')]);
   return put(L); }
-export const one = (name) => put([[M.meshes[name + '_hi'] ? M.meshes[name + '_hi'].raw : M.meshes[name].raw]]);
+export const one = (name) => put([[M2 && M2.meshes[name + '_hi'] ? M2.meshes[name + '_hi'].raw : M.meshes[name].raw]]);
 function put(L) {
   const n = L.reduce((s, [q]) => s + q.n, 0), m = L.reduce((s, [q]) => s + q.i.length, 0), D = { at: 0, im: 0, position: new Int16Array(n * 4), aN: new Int8Array(n * 4), aC: new Uint8Array(n * 4), aM: new Uint8Array(n * 4), aU: new Uint16Array(n * 2), i: n > 65535 ? new Uint32Array(m) : new Uint16Array(m) }; for (const [q, f, part] of L) lay(D, q, f, part);
   const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(D.i, 1)); for (const k of KEYS) g.setAttribute(k, new THREE.BufferAttribute(D[k], WIDE[k], k !== 'position')); const b = g.boundingBox = new THREE.Box3(); for (let j = 0; j < n; j++) b.expandByPoint(new THREE.Vector3(D.position[j * 4], D.position[j * 4 + 1], D.position[j * 4 + 2])); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return g;

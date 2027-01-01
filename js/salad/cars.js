@@ -88,8 +88,10 @@ const second = () => KEEP.two || (KEEP.two = load('decals2.webp', MADE.decals2 |
 export const files = (id) => [id + '.car?v=' + (MADE[id] || 0), ...['decals', 'decals2', 'trails'].map(n => n + '.webp?v=' + (MADE[n] || 0))].map(f => './assets/salad/' + f);
 let MINE = null;      // (what the match has asked for: the garage let go of a car between its file coming and its being made, and the match never started)
 export const forMatch = (ids = [], kits = []) => { MINE = new Set([...ids, 'spare']); return Promise.all([prefetch(ids), parts(kits)]).then(() => true); };
+// (for the garage, after prefetch: everything that's only for close to, <id>.hi.car. A car that hasn't been made that well has none)
+export const closeTo = async (id) => { const g = GOT.get(id); if (!g || !g.head || g.hi || !MADE[id + '_hi']) return; try { const b = await load(id + '.hi.car', MADE[id + '_hi']); g.hi = open(b); } catch (e) { console.warn('salad car, close to', id, e && e.message); } };
 // (and what's on them: the file of bits if anybody's got one on, the stickers if anybody's stuck any. Without them they're drawn as they came)
-export const parts = (kits) => Promise.all([kits.some(KIT.needs) ? KIT.fetchMods() : 0, kits.some(KIT.sheeted) ? KIT.fetchSheet() : 0]).catch(e => { console.warn('salad parts', e && e.message); });
+export const parts = (kits, close = false) => Promise.all([kits.some(KIT.needs) ? KIT.fetchMods() : 0, close && kits.some(KIT.needs) ? KIT.fetchClose() : 0, kits.some(KIT.sheeted) ? KIT.fetchSheet() : 0]).catch(e => { console.warn('salad parts', e && e.message); });
 export const prefetch = (ids = []) => Promise.all([shared(), ...[...new Set(ids)].map(id => fetchOne(id).catch(e => { console.warn('salad car', id, e && e.message); return id === 'spare' ? null : fetchOne('spare').then(g => { GOT.set(id, g); }); }))]).then(() => true);
 // a car's shapes, opened the first time one of it's made and shared by any more (js/salad/packed.js)
 function shapes(id) { const g = GOT.get(id) || GOT.get('spare'); if (!g || !g.head) throw new Error('salad: ' + id + ' not fetched'); if (!g.geo) { g.geo = {}; for (const k of ['body', 'shine']) { if (k === 'body' && g.head.meshes.x_rims) { g.geo.body = new THREE.BufferGeometry(); continue; } if (!g.head.meshes[k]) continue; g.geo[k] = geometry(g.head, k)[0]; } g.tex = g.pic ? texture(g.pic) : null; g.pic = null; if (!g.head.meshes.x_rims) g.head.buf = null; } return g; }
@@ -107,7 +109,7 @@ export function make(id, side = 0, K = null, fine = false) {
   Object.assign(U, KIT.uniforms()); KIT.colours(U, H, K); U.uOwn = { value: fine ? 0 : 1 };      // (uOwn: in a match its neon's close in, and its side's colour is still round the outside of it)
   let pic = null; if (KIT.plated(H) || KIT.sheeted(K)) { const [t, r] = KIT.picture(K, (K && K.plate) || PLATES[whose(id)] || ''); pic = U.uKit.value = t; U.uPl.value.set(...r); } else U.uKit.value = none();
   // (its own shape, if there's anything on it that isn't on every other one of it: js/salad/kit.js)
-  let mine = null; const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, {}, 0), b = mesh(g, 'shine', U, SHINE, CLEAR, 8); obj.add(a, b); if (bits) { mine = [KIT.build(H, K, fine), KIT.flames(H, g.geo.shine, K)]; a.geometry = mine[0]; b.geometry = mine[1]; }
+  let mine = null; const obj = new THREE.Group(); obj.name = 'salad car ' + id; const a = mesh(g, 'body', U, BODY, {}, 0), b = mesh(g, 'shine', U, SHINE, CLEAR, 8); obj.add(a, b); if (bits) { mine = [KIT.build(H, K, fine && (g.hi || { meshes: {} })), KIT.flames(H, g.geo.shine, K)]; a.geometry = mine[0]; b.geometry = mine[1]; }
   let roll = 0, st = 0, t = (id.charCodeAt(0) * 7 + id.length * 3) % 60, vf0 = 0, ac = 0, fire = 0, sp = 0, y = 0, vy = 0, on = true, last = 0; const L = U.uLean.value, M = U.uMv.value, q = new THREE.Quaternion(), f = new THREE.Vector3();
   return { obj, id, K,
     // (looked at from the driver's seat: his own head's out of the way)
