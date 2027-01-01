@@ -30,7 +30,7 @@ import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable, flowerPot, solarLight, looPan, cistern, daisy, clover, grassClump, drinksCan, magazine, pingPongTable, lawnEdging, looRoll, broom, bareBulb, cobweb, ladder, mopBucket, downpipe, gutter, meterBox, airBrick, outsideTap, bulkhead, hangingBasket } from './gardenfit.js';
 import { reliefFromMaps } from './surface.js';
 import { groundPatch } from './ground.js';
-import { Plants, growGarden, willow, gardenLook } from './gardenlook.js';
+import { Plants, growGarden, willow, gardenLook, askGardenLook } from './gardenlook.js';
 import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football, gardenTools, hoseReel, potSoil, spikyPlant } from './gardenprops.js';
 import { windowUnit, pipeRun, pipeClip, gutterRun, downpipeRun, wallTap, streak, ridgeRun, fasciaRun, aerial, doorFrame, doorLeaf, backStep, smokeAlarm, loftHatch, stippleTex, stairDress, runner, fruitBowl, candlestick, standFrame, clockCase, sofaReturn, gamesConsole, fridge, fridgeFood, fridgeDoor } from './gardenfit3.js';
 import { put, onWall, mould, rodG } from './gardenfit.js';
@@ -48,6 +48,7 @@ export const IAN_SPOT = { x: -4.8, z: 1.2 };
 export const IAN_YAW = Math.PI;                      // facing the garden
 
 export async function buildGarden(scene) {
+  askGardenLook().catch(() => {});      // (the lawn's and the leaves' pictures on their way while it's built)
   const B = { x0: -6.5, x1: 6.5, z0: -16.5, z1: 12 };
   const k = new Kit(scene, { ...B, y1: 8 });
   const clutter = new Clutter();
