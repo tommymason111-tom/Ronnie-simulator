@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: fives-entry-and, t: "fives.", b: chromium, FV: "entry" }
-          - { n: fives-entry-ios, t: "fives.", b: webkit, FV: "entry" }
-          - { n: fives-again-and, t: "fives.", b: chromium, FV: "again" }
-          - { n: fives-again-ios, t: "fives.", b: webkit, FV: "again" }
-          - { n: fives-rough-and, t: "fives.", b: chromium, FV: "rough" }
-          - { n: fives-rough-ios, t: "fives.", b: webkit, FV: "rough" }
-          - { n: fivesim-and, t: "fivesim.", b: chromium }
-          - { n: fiveskit-facts-and, t: "fiveskit.", b: chromium, ONLY: "facts" }
-          - { n: fivesview-and, t: "fivesview.", b: chromium }
-          - { n: fivesview-ios, t: "fivesview.", b: webkit }
+          - { n: opening-solo-and, t: "fivesopening.", b: chromium, PART: "solo" }
+          - { n: opening-solo-ios, t: "fivesopening.", b: webkit, PART: "solo" }
+          - { n: opening-room-and, t: "fivesopening.", b: chromium, PART: "room" }
+          - { n: opening-room-ios, t: "fivesopening.", b: webkit, PART: "room" }
+          - { n: opening-host-and, t: "fivesopening.", b: chromium, PART: "host" }
+          - { n: opening-host-ios, t: "fivesopening.", b: webkit, PART: "host" }
+          - { n: pos-solo-and, t: "fivespos.", b: chromium, PART: "solo" }
+          - { n: pos-solo-ios, t: "fivespos.", b: webkit, PART: "solo" }
+          - { n: pos-room-and, t: "fivespos.", b: chromium, PART: "room" }
+          - { n: pos-room-ios, t: "fivespos.", b: webkit, PART: "room" }
     defaults:
       run:
         working-directory: tests
@@ -33,5 +33,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          FV: ${{ matrix.FV }}
-          ONLY: ${{ matrix.ONLY }}
+          PART: ${{ matrix.PART }}
