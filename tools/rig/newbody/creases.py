@@ -75,6 +75,8 @@ def laid(old, R0, T, names, log=print, much=1., tone=None, prints=False, straigh
         if straight:
             a3, i3, w3 = through(q, n[q]); c, c0 = read(a3, i3), col[q]; y = p[q][:, 1]; k9 = w3 * (arm[q] < .15) * (hide(c) < .1) * np.where(low[q], c.mean(1) > .4, (c.mean(1) < .6) | (y > straight['waist'])) * np.where(n[q][:, 2] < 0, ss(straight['top'], straight['top'] - .03, y), 1) * np.where(n[q][:, 2] > 0, ~(((c0.mean(1) > .6) != (c.mean(1) > .45)) & (y > straight['collar'])), 1)
             tr = cKDTree(p[q]); d, j = tr.query(p[q], 24, workers=-1); k9 = np.minimum(k9, k9[j].mean(1) ** 2); new[q] = c0 * (1 - k9[:, None]) + c * k9[:, None]; log(f'straight through: {100 * (k9 > .5).mean():.0f}% of the cloth\'s colour today\'s own')
+            s9 = np.flatnonzero(low[q] & (n[q][:, 2] < .3)); x9, l9 = np.abs(p[q[s9], 0]), new[q[s9]].mean(1)      # (the seat of the shorts: today's legs stand apart there, and the shade between them came through as a smudge down the seam of a pair that hangs together)
+            if len(s9) > 500: blur = l9[cKDTree(p[q[s9]]).query(p[q[s9]], 60, workers=-1)[1]].mean(1); k9 = .85 * ss(.075, .04, x9) * ss(.86, .82, p[q[s9], 1]); new[q[s9]] = (new[q[s9]] * (1 + k9 * (np.median(l9[(x9 > .07) & (x9 < .12)]) / np.maximum(blur, .05) - 1))[:, None]).clip(0, 1)
         for name, W in (('arms', arm), ('legs', leg)):
             q = np.flatnonzero((W > .02) & ~cloth & (hide(col) > 0))
             if len(q) < 500 or (hide(col[q]) * (hand[q] < .05) > .9).sum() < 500: continue      # (long sleeves: nothing bare but the hands)
