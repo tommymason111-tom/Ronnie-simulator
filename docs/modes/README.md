@@ -7,6 +7,7 @@ Read the page for what you're working on, then only the lines of code you need. 
 | SEARCH & DESTROY | [snd.md](snd.md) | `snd` |
 | IMPOSTER | [imposter.md](imposter.md) | `imposter` |
 | PROP HUNT | [prophunt.md](prophunt.md) | `prophunt` |
+| 5 NIGHTS AT THE OYSTERFLEET | [nights.md](nights.md) | `nights` |
 | BOSS FIGHT | [boss.md](boss.md) | `boss` |
 | 5-A-SIDE and ROCKET LEAGUE | [football.md](football.md) | `fives`, `salad` |
 | RACE A MATE | [trolley.md](trolley.md) | `trolley` |
