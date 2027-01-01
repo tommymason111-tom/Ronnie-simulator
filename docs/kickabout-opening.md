@@ -39,7 +39,7 @@ The second draft ("everybody alive": the owner, 1 January). Since then the place
 
 **Written, not wired in**
 - The six close cuts: `W.shots` (who, when, how long), `W.shotAt(t)` and `W.look(i, t, tall, out)` (the camera, upright and wide). `opening.js` still goes from the fly-in straight to the centre spot. No name plates either.
-- `js/levels/outplay.js`: 106 people outside, each one's job as data (where, what, when), plain sums, 0.04 ms a frame in Node. Nothing loads it: `groundout.js` still draws the first draft's people, and its shader has to learn the 28 numbers each (`N` says which): two-bone arms to a hand's place, lean, head, crouch, sat on shoulders, what's in each hand. It's all laid out on the old lane (`LANE`, `GATES`, `VAN`, `STALL`, `CAR`), some of it typed straight in, so moving it means an anchor and a turn for each little scene. Still to fix: 12 pairs walk through each other (five in the first 3 s, mostly by the scarves and the phone). No skateboard, BMX or motorbike yet.
+- `js/levels/outplay.js`: 106 people outside, each one's job as data (where, what, when), plain sums, 0.04 ms a frame in Node. Nothing loads it: `groundout.js` still draws the first draft's people, and its shader has to learn the 28 numbers each (`N` says which): two-bone arms to a hand's place, lean, head, crouch, sat on shoulders, what's in each hand. It's all laid out on the old lane (`LANE`, `GATES`, `VAN`, `STALL`, `CAR`), some of it typed straight in, so moving it means an anchor and a turn for each little scene. Still to fix: 12 pairs walk through each other in 6.5 s (three in the first 3 s; most of it by the scarves and the phone). No skateboard, BMX or motorbike yet.
 
 **Recordings added to `moves.bin`** (CMU, tagged 'w', 509 to 574 KB; seconds of the recording; `take()` counts from the start of the piece)
 | Take | Seconds | For | Used |
@@ -54,7 +54,7 @@ Looked at, good, not added: 14_20 25 to 30 and 13_29 16 to 21.5 (hand to the oth
 
 **Checked**
 - On an upright phone (390x844) at 4.8, 5.4, 6, 6.8 and 8.8 s: the opening loads and goes into the match with no page errors; 25 to 38 draws, 168k to 287k triangles. In those stills a keeper's down for a shot and the pair have their ball. `fivesmoves` passes with the new file. That's all.
-- NOT checked: whether the 'w' takes really play on a body, the boot under the ball in the keep-ups, the headers and the catch, the pie in his hand, any cut's camera, a wide screen's triangles (the first draft's worst was 475k), loading, rooms, and leaving or joining part way.
+- NOT checked: eslint (it skips files outside its own folder when called from `tests/` here), whether the 'w' takes really play on a body, the boot under the ball in the keep-ups, the headers and the catch, the pie in his hand, any cut's camera, a wide screen's triangles (the first draft's worst was 475k), loading, rooms, and leaving or joining part way.
 
 **Next three**
 1. Film each job for 3 s close up, the 'w' takes first, and put right what's wrong.
