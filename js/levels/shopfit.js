@@ -86,8 +86,8 @@ export function gondola(k, x, z0, z1, { sides = [-1, 1], spine = 0.25, shelf = 0
   put(bev(L, 0.17, sw, 0.012), COL.SHELF, PAINT, 0.35, 0, H + 0.085, sx);
   { const g = rod(sw / 2 + 0.006, L, 'x', 12); g.scale(1, 0.4, 1); put(g, COL.WHITE, PAINT, 0.45, 0, H + 0.17, sx); }
   for (const e of [-1, 1]) {
-    put(bev(0.025, H + 0.12, sw + 0.02, 0.008), COL.WHITE, PAINT, 0.4, e * (L / 2 - 0.0125), (H + 0.12) / 2, sx);
-    put(bev(0.03, 0.08, ww - 0.04, 0.008), COL.BLACK, PAINT, 0.3, e * (L / 2 - 0.015), 0.04, 0);
+    put(bev(0.025, H + 0.12, sw + 0.02, 0.008), COL.WHITE, PAINT, 0.4, e * (L / 2 - 0.0095), (H + 0.12) / 2, sx);      // (each a few mm proud of what's behind it: flush, they flickered)
+    put(bev(0.03, 0.08, ww - 0.04, 0.008), COL.BLACK, PAINT, 0.3, e * (L / 2 - 0.009), 0.04, 0);
   }
 }
 
