@@ -82,7 +82,7 @@ def skin(D, P):
     L = lum(c); g = lum(np.asarray(o['tone'])[None])[0]; m = o.get('keep', 0.75); m0 = o.setdefault('_m', float(np.median(L))); d = c / np.maximum(1e-4, L)[:, None]; dm_ = np.median(d, 0); tone = np.asarray(o['tone'], float); c = tone[None] * np.power(np.maximum(1e-4, L / m0), m)[:, None] * np.power(np.maximum(0.05, d / dm_), o.get('hue', 1.0))
     p = D.p; ey = P.ey; head = p[:, 1] > ey - 2.2 * k; x, y, z = np.abs(p[:, 0]) / k, (p[:, 1] - ey) / k, p[:, 2]; h = np.zeros(len(p)); nose = P.nosetip; face = head & (z > P.c[2] + 0.2 * k)
     # colour that comes and goes under the skin: cheeks, nose and ears redder, a cooler jaw, blotches
-    dn = np.linalg.norm((p - nose) / k, axis=1); ch = np.exp(-((x - 0.42) / 0.22) ** 2 - ((y + 0.42) / 0.24) ** 2) * face; red = o.get('red', 0.10) * (ch + 0.8 * np.exp(-(dn / 0.26) ** 2) + 0.35 * noise(p, 0.5, 3, 3) * head); c = c * (1 + red[:, None] * np.array([0.35, -0.55, -0.6]))
+    dn = np.linalg.norm((p - nose) / k, axis=1); ch = np.exp(-((x - 0.42) / 0.22) ** 2 - ((y + 0.42) / 0.24) ** 2) * face; red = o.get('red', 0.10) * (ch + o.get('cold', 0.8) * np.exp(-(dn / 0.26) ** 2) + 0.35 * noise(p, 0.5, 3, 3) * head); c = c * (1 + red[:, None] * np.array([0.35, -0.55, -0.6]))
     c = c * (1 + 0.05 * noise(p, 0.12, 11, 3) + 0.035 * noise(p, 0.028, 12, 2))[:, None]
     # pores: a scatter of tiny pits, bigger on the nose and cheeks
     big = 1 + 0.5 * np.exp(-(dn / 0.4) ** 2); s_, _ = spots(p, 0.0125 * o.get('pore', 1.0), 5); pit = step(s_, 0.5, 0.12) * big * head; h -= 0.0008 * pit; c = c * (1 - 0.055 * pit)[:, None]; h += 0.0005 * noise(p, 0.03, 13, 2) + 0.0004 * noise(p, 0.012, 14, 1)

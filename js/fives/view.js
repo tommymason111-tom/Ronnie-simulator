@@ -11,6 +11,7 @@
 // Also: view.screen(slot, out, up) where a head is on the screen (0..1, z < 0: behind), view.look('play' | 'line' | null) a camera held,
 // view.up { x, z }: which way on the pitch is up the screen (right is -up.z, up.x): the stick goes by it. view.tv = false: from BEHIND on a wide screen too (js/fives/chase.js),
 // view.replaying / view.skipReplay(), view.stats (draws' worth, the longest warm-up step), view.camera = false to leave the camera alone.
+import { Real } from './real.js';
 import * as THREE from 'three';
 import { PITCH } from './sim.js';
 import { cardOf, GOAL, SIDE, MEN } from './data.js';
@@ -108,6 +109,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   for (const b of bodies) if (b) b.before = (o, m) => { if (bits) bits.hold(o, m); };
   // the crowd: where they stand (the place's own spots, behind the goals first: that's where the camera looks)
   const spots = ((place && place.spots && place.spots.crowd) || [-6.8, -3.8, 3.8, 6.8].flatMap(x => [[x, -L - 0.9, 0], [x, L + 0.9, PI]])), by = (f, k) => spots.filter(f).sort((a, b) => k(a) - k(b)), A = by(q => q[1] < -L, q => abs(q[0])), Z = by(q => q[1] > L, q => abs(q[0])), seat = []; for (let i = 0; i < 4; i++) for (const q of [A[i], Z[i]]) if (q) seat.push(q); const ENDS = seat.splice(0, MOST - 1); seat.push(...ENDS.filter(q => q[1] < 0), ...ENDS.filter(q => q[1] >= 0));      // (one end and then the other: crowd.js only draws from the first to the last that's in the picture)
+  const real = ON.folk !== false && place && place.see ? new Real({ scene, renderer }) : null;      // (who's come to watch, in place of the light ones on the walkway and outside: real.js)
   const fans = (crowd.length || ref) && ON.crowd ? new Crowd(crowd, seat, FY, ref) : null;
 
   // ---------------------------------------------------------------------------------------- the ball, as it's drawn
@@ -209,7 +211,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     for (const [i, b] of all.entries()) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = whoIs(b.p);
       await Q.list('moves ' + id, b.prepare()); const l = await lods[i]; if (gone) return; await Q.do('bib ' + id, () => { wear(i, l); kit.level(dress[i], 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig)); await Q.send(L); }
     if (bits) bits.clear(); for (const b of all) if (b) b.fresh();
-    { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; if (ON.party) holdsFile().then(go, go); company(CL.Q).catch(e => console.warn('fives crowd', e)).then(() => things(CL.Q)).catch(e => console.warn('fives things', e)); }
+    { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; if (ON.party) holdsFile().then(go, go); (real ? real.load(CL.Q).catch(e => console.warn('fives folk', e)) : Promise.resolve()).then(() => company(CL.Q)).catch(e => console.warn('fives crowd', e)).then(() => things(CL.Q)).catch(e => console.warn('fives things', e)); }
     st.warm = Math.round(Q.longest * 10) / 10; st.warmWhat = Q.what;
   }
 
@@ -306,7 +308,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     warm() { return warming || (warming = warm().catch(e => console.warn('fives warm', e))); },
     dispose() {
       gone = true; show(true); for (const o of idle) o.visible = true; idle.length = 0; people.forEach((p, i) => { if (p) p.c.rag.group.visible = seen[i]; });
-      rp = null; if (place && place.follow && on) place.follow(null); if (made) made.dispose(); if (fans) fans.dispose(); for (const b of all) if (b) b.dispose(); kit.dispose(); people.forEach((p, i) => { if (!p) return; if (p.c.fx && fxWas[i] !== null) p.c.fx.visible = fxWas[i]; p.noTag = false; }); if (camera.fov !== fovWas) { camera.fov = fovWas; camera.updateProjectionMatrix(); }
+      rp = null; if (place && place.follow && on) place.follow(null); if (made) made.dispose(); if (fans) fans.dispose(); if (real) real.dispose(); for (const b of all) if (b) b.dispose(); kit.dispose(); people.forEach((p, i) => { if (!p) return; if (p.c.fx && fxWas[i] !== null) p.c.fx.visible = fxWas[i]; p.noTag = false; }); if (camera.fov !== fovWas) { camera.fov = fovWas; camera.updateProjectionMatrix(); }
       scene.remove(root); shadows.dispose(); rings.dispose(); for (const o of mine) o.dispose(); mine.length = 0; root.clear(); forget();
     },
   };

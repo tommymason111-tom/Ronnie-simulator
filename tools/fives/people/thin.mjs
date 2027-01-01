@@ -1,4 +1,5 @@
 // thin.mjs: a person's triangles taken down to three sizes, each part to its own share (the face keeps most), all three from one list of points
+// (the small sizes lose loose parts with 'Prune', a whole head of hair with them: rehair.mjs puts that right, run it on folk.bin after)
 //   node thin.mjs <in.bin> <out.bin>      (folk.py calls it)
 import fs from 'fs'; import { MeshoptSimplifier as S } from '../../node_modules/meshoptimizer/meshopt_simplifier.module.js'; import { MeshoptEncoder as E } from '../../node_modules/meshoptimizer/meshopt_encoder.module.js';
 S.useExperimentalFeatures = true; await S.ready; await E.ready; const b = fs.readFileSync(process.argv[2]), n32 = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + n32)), ab = b.buffer.slice(b.byteOffset + 4 + n32, b.byteOffset + b.length);
