@@ -7,7 +7,7 @@ export const P = D.metres, RAMPS = D.ramps;
 export const px = (x, y) => { const a = x - 525, b = y - 938; return [(-UY * a + UX * b) / PX, -(UX * a + UY * b) / PX]; };
 // which way the car park's rows and the buildings run: [u: to the right in that picture, v: down it], as directions on the ground
 const un = (a, b) => { const l = hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
-export const U = un(px(0, 0), px(100, 0)), V = un(px(0, 0), px(0, 100)), TURN = atan2(V[0], V[1]);      // (TURN: a thing facing +z turned by this faces down that picture, to the road)
+export const U = un(px(0, 0), px(100, 0)), V = un(px(0, 0), px(0, 100)), TURN = atan2(V[0], V[1]), at = (u, v) => [u * U[0] + v * V[0], u * U[1] + v * V[1]], uv = (x, z) => [x * U[0] + z * U[1], x * V[0] + z * V[1]];      // (TURN: a thing facing +z turned by this faces down that picture, to the road)
 // ---- every car that was parked that day, a row at a time: [how far down, which way (v nose to the road, h across), how far along each]. crop: (80, 1340) into the picture
 const ROWS = [
   [136, 'v', 283, 298, 310, 344, -367, 400, 422, 433, 459, 472, 486, -500, 512, 527, 540, 567], [160, 'h', 521, 561], [126, 'h', 567], [111, 'h', -567],
@@ -22,6 +22,9 @@ const ROWS = [
   [88, 'v', -713, 725, 755, 768, 791, 828, 874], [41, 'v', 715, 729, 755, 768, 813], [41, 'h', 845, -938], [33, 'h', 979], [84, 'd', 1037],
   [418, 'v', 686, 707, -732, 768, 780, 792, 810], [369, 'h', 872], [105, 'v', 1112, 1125, 1158, 1170], [440, 'v', 957], [466, 'v', 957], [446, 'v', 978]];
 export const CARS = ROWS.flatMap(([y, way, ...xs]) => xs.map(x => { const [X, Z] = px(Math.abs(x) + 80, y + 1340); return { x: X, z: Z, ry: TURN + (way === 'h' ? PI / 2 : way === 'd' ? 0.6 : 0), red: x < 0 }; })).filter(c => Math.hypot(c.x - 136.6, c.z - 118.4) > 1);      // (the one just turning in is left out: that's the lane the opening comes in by)
+// ---- and how it was from close to, where the opening comes through: the rows by the hut and the centre weren't full. [u, v, which way (0: nose to the road), its paint, its shape]: these stand where they stood, whatever the picture from above had there
+const STOOD = [[36.4, 151.0, PI / 2, 0x121316, 'rough'], [14.2, 113.4, 0, 0xb4babf, 'small'], [21.0, 113.25, PI, 0x9aa9b6, 'small'], [8.0, 114.3, 0, 0x121316, 'rough'], [24.3, 125.6, PI / 2, 0xe8eaea, 'family']];
+{ const gone = CARS.map(c => uv(c.x, c.z)).map(([u, v]) => (u > 21.9 && u < 39 && v > 105 && v < 182) || [...STOOD, [16, 118.3], [11.6, 113.3], [17.3, 113.3], [5.7, 113.3]].some(p => hypot(p[0] - u, p[1] - v) < 2.3)); for (let i = CARS.length - 1; i >= 0; i--) if (gone[i]) CARS.splice(i, 1); for (const [u, v, t, c, k] of STOOD) { const [x, z] = at(u, v); CARS.push({ x, z, ry: TURN + t, c, k }); } }
 // the spare white goals stood about on it, as they were; the ones that were on our pitch put behind its ends: [x, z, which way they face]
 export const GOALS = [[-15.1, 41.8, 0.1], [15.2, 41.9, PI + 0.1], [-5.2, -46.9, PI], [-26.4, -46.2, PI / 2 + 0.2], [-25.6, 44.6, 2.2]];
 // the line of bushes and trees on the left, [x, z] to [x, z]; the hedges and woods further off, the same: with how tall and how deep

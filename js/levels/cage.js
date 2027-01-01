@@ -24,7 +24,7 @@ import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
-const MADE = '6cb1503b54';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '5db900cdc7';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -152,6 +152,7 @@ const SH = {
     else if (m == 8) { c *= 0.9 + 0.14 * fin; a *= 0.86 - 0.3 * smoothstep(0.45, 0.8, fin); }
     else if (m == 9) c *= 0.8 + 0.35 * mid + 0.15 * fin;
     else if (m == 10) { c *= (0.9 + 0.14 * fin) * (0.93 + 0.14 * h2(floor(vU / 0.6))); c *= 1.0 - 0.30 * max(seam(vU.x + 0.3, 0.6, 0.008, px), seam(vU.y + 0.3, 0.6, 0.008, px)); }
+    else if (m == 14) { float near = 1.0 - smoothstep(0.010, 0.040, px), st = vn(p * 26.0), s2 = vn(p * 61.0 + 5.0), blot = vn(p * 0.9 + 9.0); c *= (0.93 + 0.10 * fin) * (0.88 + 0.16 * mid + 0.10 * big) * mix(1.0, 0.80 + 0.40 * (0.5 * st + 0.5 * s2), near); c *= 1.0 - 0.16 * smoothstep(0.60, 0.86, blot) - 0.10 * smoothstep(0.62, 0.86, vn(p * vec2(0.31, 0.24) + 40.0)); c = mix(c, c * vec3(0.55, 0.52, 0.50), near * 0.6 * smoothstep(0.80, 0.90, s2)); c = mix(c, c * vec3(1.24, 1.22, 1.20), near * 0.7 * smoothstep(0.78, 0.88, st)); shine = 0.4; }      // (old concrete, worn till the stones in it show: speckled from close to, stained)
     else if (m == 11) { c *= 0.9 + 0.2 * mid; c = mix(c, vec3(0.8), 0.6 * seam(vU.x, 1.22, 0.03, px)); }
     vec2 fq = (p - FINE0) / FINES; float inn = smoothstep(0.0, 0.02, min(min(fq.x, fq.y), min(1.0 - fq.x, 1.0 - fq.y))), sun = mix(sunLand(p), sunFine(p), inn); vec3 li = lit(vec3(0.0, 1.0, 0.0), l.r, sun, l.b * l.b) + uStr * l.g * l.g; vec3 V = normalize(cameraPosition - vP); float pud = uWet * shine * smoothstep(0.55, 0.72, big * 0.3 + mid * 0.45 + fin * 0.25);
     c = c * li * (1.0 - 0.34 * wet - 0.25 * pud); if (uWet > 0.0 && shine > 0.0) c += uFC * (0.30 * shine * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.10, 90.0) * (0.4 + 0.6 * fin) + pud * 1.3 * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.012, 700.0)); c += skyAt(vec3(-V.x, max(0.02, V.y), -V.z)) * l.r * (shine * 0.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0) + pud * (0.06 + 0.9 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0)));
