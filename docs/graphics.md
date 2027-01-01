@@ -4,6 +4,14 @@
 
 So: daylight is plain. Sunny, overcast, rain, storm and fog have no yellow in their sun, their ground light or their haze (`LOOK`, `js/weather.js`); lamps are a soft white and light only what's below them; the pub's lampshades are linen, not orange. Real shadows stay. `golden` and `sunset` are still in `js/skyroll.js` here (the release chat takes them out of the roll on `claude/next`): no more pictures or films of them. Today's live game beside this one, four spots: `docs/graphics/pub-day.jpg` (live is always clear, so it has no overcast to compare). **Never warm a whole sky again.**
 
+## Where the tests stand (GRAPHICS 1, 1 January)
+
+The full set ran once, on `c304f4c4`, two at a time: 27 of 35 passed. Since then, each failure by itself on later commits (not the full set again):
+- **Mended, and passing now:** `lint`, `lidllamps`, `noreload` (`NR=mem`), `loadstops` (Lidl 2.7 and 4.2 s, the limit's 4.5; the pub 1.6 s), `perf` (the garden only: the test was after its old shadow map).
+- **Only a busy machine:** `crashstress` (`STRESS=bg`).
+- **Fails just the same on the code before any of this (`785de4a8`):** `session` (food in the pub after RUN THE PUB: 115 to 126, the test wants about 150) and `newlobby` (`crowd` small 10: a bubble 191 from whoever said it; `props`: the plane over everybody not noticed).
+- **Memory, Lidl:** 636 MB held once playing (617 before), 748 at its most while loading (712 before).
+
 ## NEEDED in anything joined from `61a05458` or earlier (GRAPHICS 1, 1 January)
 
 **Lidl, then La Grande Portion in one sitting: some of the restaurant's things weren't drawn** (the room's light written twice into what the two share). Fixed in the commit that has this note: `js/levels/roomlight.js` (`light`, `NO`) and `js/weather.js` (`sway`). `KINDS=after node run.mjs clash` fails without it; `noreload` (`NR=mem`) was what found it.
