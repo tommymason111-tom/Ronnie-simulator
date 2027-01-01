@@ -6,7 +6,7 @@ import fs from 'fs'; import os from 'os'; import path from 'path'; import { exec
 const E = process.env, { launch, newPage, startGame } = await import(E.ROOT_ ? pathToFileURL(path.join(E.ROOT_, 'tests/lib/game.mjs')).href : '../../tests/lib/game.mjs');
 export const SPOTS = {
   shop: { aisle: [-10.7, 1.6, 4.9, -11.2, 0.75, -3, 68], freezers: [-15.9, 1.6, -4.3, -16.1, 0.8, -12, 68], tills: [-1.2, 1.6, 4.6, -3.2, 0.75, 12.5, 68], front: [-13.9, 1.6, 6.9, -13.3, 0.75, 14, 68], park: [-2, 1.7, 27, 1, 2.1, 14, 68] },
-  restaurant: {},
+  restaurant: { room: [-1, 1.6, 6, 1, 1, -4, 68], bar: [7.2, 1.6, 2.2, 10.4, 1.2, -4, 68], window: [-5, 1.6, 4.6, -6.4, 1.2, 8.9, 68], pass: [1.2, 1.6, -2.4, 0, 1.3, -6.2, 68] },
 };
 export const WALKS = { shop: [[12.9, 1.6, 10.2, 6, 1.1, 10.4], [6, 1.6, 10.4, 0, 1, 8], [-1, 1.6, 5.4, -3, 0.8, 12.5], [-6, 1.6, 4.5, -11.6, 0.9, 0], [-12, 1.6, 2.0, -11.6, 0.9, -8], [-11.8, 1.6, -6, -11.6, 1, -14]], restaurant: [] };
 // (the kinds of weather, for a copy of the game that hasn't got them yet)
