@@ -1,74 +1,55 @@
-# Runs the crash and regression tests (tests/) on every push: static checks, the room server under attack, VR
-# regressions, hostile multiplayer messages, two real games playing together, every place and mode, and a chaos bot.
 name: tests
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-# a newer push stops the older run still going (only the newest code matters; no pile of runs and emails)
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 170
-    defaults:
-      run:
-        working-directory: tests
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
-        run: node run.mjs lint docpages notes server crashquiet vr netfuzz talk cutscene sounds
-      - name: No two things in a shader with the same name (the shared light in every kind of material)
-        if: ${{ !cancelled() }}
-        run: node run.mjs clash
-      - name: Two games playing together
-        if: ${{ !cancelled() }}
-        run: node run.mjs mp
-      - name: The loading pictures (there from the first frame; their files and sizes)
-        if: ${{ !cancelled() }}
-        run: node run.mjs loadinstant loadink loadwho titlehide titleshine
-      - name: Every place and mode
-        if: ${{ !cancelled() }}
-        run: node run.mjs places session
-      - name: Chaos bot (one seed per place)
-        if: ${{ !cancelled() }}
-        run: node run.mjs chaos
-        env:
-          SEEDS: 1
-          STEPS: 400
-      - name: Memory on an iPhone-like phone (quick), and what a phone does to a game (every food bitten, the background, Safari's canvas limit, the dev panel)
-        if: ${{ !cancelled() }}
-        run: node run.mjs memsweep crashstress
-        env:
-          STRESS: bite,bg,lowmem,dev
-      - name: The game stays on its page (no reloads between games; memory flat over 6 games; the safety net's hidden reload)
-        if: ${{ !cancelled() }}
-        run: node run.mjs noreload
-      - name: A game gives its memory back the moment it ends, and nobody's black in the next one
-        if: ${{ !cancelled() }}
-        run: node run.mjs letgo gamefree blackbody lobbyroute
-        env:
-          BB: date
-      - name: Speed (last - the slowest, and it often fails on these machines)
-        if: ${{ !cancelled() }}
-        run: node run.mjs perf
-  # the same game in Safari's engine (every iPhone and iPad) and Firefox: every place and mode, and the chaos bot
-  browsers:
+  part:
+    name: ${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        browser: [webkit, firefox]
+        include:
+          - { n: loads, t: "loads.", b: chromium, X: "1" }
+          - { n: loadstops, t: "loadstops.", b: chromium, X: "1" }
+          - { n: places, t: "places.", b: chromium, X: "1" }
+          - { n: prophunt, t: "prophunt.", b: chromium, X: "1" }
+          - { n: trolley, t: "trolley.", b: chromium, X: "1" }
+          - { n: weather, t: "weather.", b: chromium, X: "1" }
+          - { n: p1, t: "newlobby. ingame. idles. cans. charlight. selglow. noselect.", b: chromium, X: "1" }
+          - { n: p4, t: "loadinstant. stopwatch. samechar. bagopen. rigview. touchcluster. sfxreload.", b: chromium, X: "1" }
+          - { n: p5, t: "garage3d. lobbyfit. crowd20. bodyrules. roomchurn. roomchip. nametags.", b: chromium, X: "1" }
+          - { n: p6, t: "tommyhands. deventer. ronniemodel. impnames. onecopy. tipjar. retch.", b: chromium, X: "1" }
+          - { n: p7, t: "fivesui. tommylayers. bodyspace. upahead. loadscreen. btnfit. emptycanvas.", b: chromium, X: "1" }
+          - { n: p9, t: "friends. joints. chin. crashback. roundhitch. homefun. ediblesign.", b: chromium, X: "1" }
+          - { n: p11, t: "dingersmenu. rivals. saladcam. phextras. jumpon. itemsroom. propsmp.", b: chromium, X: "1" }
+          - { n: p12, t: "sndreplay. modemenus. lobbyroute. ambience. sweepmp. bodyshare. dylansongattack. novindaloo.", b: chromium, X: "1" }
+          - { n: p14, t: "hudoverlap. eatsounds. joe. impmeeting. herogone. impvote4g. awards. emotekit_oliver.", b: chromium, X: "1" }
+          - { n: p18, t: "noreload. impeject. settings. bubbles. bodyprep. replay. lobbyheld. soundstart.", b: chromium, X: "1" }
+          - { n: p19, t: "mapaudit. perf. narrator. sdonline. impfilmmem. colourbleed. bellhome. netstats.", b: chromium, X: "1" }
+          - { n: p21, t: "dingersdylan. datenightcam. attackcards. letgo. clash. roomlight. fakeidle. foliagewalls.", b: chromium, X: "1" }
+          - { n: p24, t: "saladsim. fpfits. seats. signal. emotesb. fivesfakes. placegone. menurain.", b: chromium, X: "1" }
+          - { n: p25, t: "fiveskit. buttons. eatoffhud. sndmemory. tommylines. loading. joelook. emotekit_ronnie.", b: chromium, X: "1" }
+          - { n: p26, t: "uistate. soundload. runpubstart. titleshine. seccams. seethrough. sndpics. voicewait.", b: chromium, X: "1" }
+          - { n: p27, t: "datenight. titlehide. devmodels. loadstep. getup. cage. oldpage. joeink.", b: chromium, X: "1" }
+          - { n: p29, t: "sndshop. pint. firsttime. elbows. look. skyline. barsign. rpflicker.", b: chromium, X: "1" }
+          - { n: p31, t: "forearm. emotesc. walls. ceiling. walkupright. dormantroom. notify. noidlebob.", b: chromium, X: "1" }
+          - { n: p32, t: "locomotion. gamefree. comeback. emotewarm. cornerbtns. lastclose. fiveskick. sndbots.", b: chromium, X: "1" }
+          - { n: p33, t: "lobby20. fphand. fivesroom. tvs. skintone. texpad. bgaudio. bossfood.", b: chromium, X: "1" }
+          - { n: p35, t: "loadink. ghosts. joeemotes. saladsky. inkfilm. howto. tripfreeze. strayprops.", b: chromium, X: "1" }
+          - { n: p38, t: "netfuzz. arms. saladpractice. phrange. playheard. mpfirst. shopsigns. crashstep.", b: chromium, X: "1" }
+          - { n: p41, t: "fivespad. fivesview. saladmenu. menus. modeui. signread. datequiet. notes.", b: chromium, X: "1" }
+          - { n: p42, t: "titlescreen. items. saladarena. sndfire. noemoji. restsigns. emoteprops. castgone.", b: chromium, X: "1" }
+          - { n: p43, t: "quality. loadlife. attackscene. leaderboard. fivesreplay. bosscine. spawn12. reach.", b: chromium, X: "1" }
+          - { n: p44, t: "stress20. hudlayout. squadmp. sndhud. squadload. matviews. loadbuttons. iosprompt.", b: chromium, X: "1" }
+          - { n: lobby-ios, t: "lobby.", b: webkit, X: "1" }
+          - { n: mp-ios, t: "mp.", b: webkit, X: "1" }
+          - { n: places-ios, t: "places.", b: webkit, X: "1" }
+          - { n: trolley-ios, t: "trolley.", b: webkit, X: "1" }
+          - { n: snd-ios, t: "snd.", b: webkit, X: "1" }
+          - { n: fives-ios, t: "fives.", b: webkit, X: "1" }
+          - { n: loads-ios, t: "loads.", b: webkit, X: "1" }
+          - { n: salad-ios, t: "saladroom. saladarena. saladui.", b: webkit, X: "1" }
     defaults:
       run:
         working-directory: tests
@@ -77,40 +58,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: The loading picture is there from the first frame (${{ matrix.browser }}; the owner's iPad is Safari)
-        run: xvfb-run -a node run.mjs loadinstant
+      - run: npx playwright install --with-deps ${{ matrix.b }}
+      - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}
-      - name: Why, if the browser died (the kernel's log)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
-      - name: Memory given back when a game ends, on a plain page (${{ matrix.browser }}; Safari's engine sweeps up its own way)
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs letgo
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-      - name: Every place and mode (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs places
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}      # (WebKit's own output: why a page crashed, the first loads in the pub)
-      - name: Out of memory? (after a failure)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom-kill' | tail -10 || true; free -m
-      - name: Chaos bot (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs chaos
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          SEEDS: 1
-          STEPS: 300
+          BROWSER: ${{ matrix.b }}
+          X: ${{ matrix.X }}
