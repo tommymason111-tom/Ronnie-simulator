@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""THE CAGE's pictures: assets/cage/atlas.webp (1024 x 1536: the sponsors' boards, the hut's signs, what things are made of) and
-assets/cage/turf.webp (512: the grass from above, and it repeats; how tall each bit is in how light it is). Then tools/cage/build.mjs. Needs Pillow and numpy.  python3 tools/cage/atlas.py"""
+"""THE ASTRO's pictures (place `cage`): assets/cage/atlas.webp (1024 x 1408: the sponsors' boards, signs, windows and doors), leaves.webp (1024 x 512, see-through
+round them: bunches of leaves, twigs, reeds), astro.webp (512, 1 m of astroturf from above) and turf.webp (512, real grass); those two repeat.
+Then tools/cage/build.mjs. Needs Pillow and numpy.  python3 tools/cage/atlas.py"""
 import json, math, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
@@ -148,22 +149,12 @@ def boards():
     b((226, 238, 244), aidanw)
     return L
 
-# ---------------------------------------------------------------- what things are made of
+# ---------------------------------------------------------------- windows, doors, the lit hatch
 def planks(c, n, w=128, h=128, gap=0.55, up=False):
     im = new(w, h, c); W, H = im.size; k = np.ones((H, W))
     for i in range(n):
         a, b = int(H * i / n), int(H * (i + 1) / n); g = noise(W, b - a, 40)[:, :]; g2 = np.repeat(rng.random((b - a, 1)), W, 1); k[a:b] = (0.86 + 0.2 * rng.random()) * (0.86 + 0.18 * g + 0.1 * g2); k[a:a + 2] = gap; k[a + 2:a + 4] *= 1.12
     im = mul(im, k); return im.rotate(90) if up else im
-def corr(c):
-    im = new(128, 128, c); W, H = im.size; X = np.arange(W) / W * 8 * 2 * math.pi; k = np.repeat((0.72 + 0.34 * np.sin(X) + 0.08 * np.sin(2 * X))[None], H, 0) * (0.86 + 0.24 * noise(W, H, 60)); im = mul(im, k); m = np.clip((noise(W, H, 34) - 0.6) * 5, 0, 1); return lay(im, (112, 62, 34), m * 0.6)
-def brick():
-    im = new(128, 128, (150, 142, 130)); d = ImageDraw.Draw(im); h = 16 * S
-    for j in range(8):
-        for i in range(-1, 5): x = (i * 32 + (16 if j % 2 else 0)) * S; c = random.randint(-16, 16); d.rectangle((x + S, j * h + S, x + 31 * S, (j + 1) * h - S), fill=(142 + c, 74 + c // 2, 54 + c // 2))
-    return mul(im, 0.84 + 0.26 * noise(*im.size, 20))
-def concrete(): im = new(128, 128, (158, 156, 148)); return mul(im, 0.78 + 0.36 * noise(*im.size, 50, 6))
-def paint(): im = new(128, 128, (206, 208, 204)); W, H = im.size; im = mul(im, 0.9 + 0.14 * noise(W, H, 50)); return lay(im, (120, 84, 58), np.clip((noise(W, H, 16) - 0.66) * 6, 0, 1) * 0.6)
-def plain(w=96, h=96): im = new(w, h, (250, 250, 250)); return mul(im, 0.94 + 0.06 * noise(*im.size, 24))
 def shelf():
     """inside the hut: the urn, mugs, crisps, a pie warmer. It's lit"""
     im = new(256, 128, (196, 140, 74)); d = ImageDraw.Draw(im); W, H = im.size
@@ -182,60 +173,107 @@ def lamps():
     for j in range(3):
         for i in range(4): x, y = (6 + i * 30) * S, (5 + j * 30) * S; d.rounded_rectangle((x, y, x + 26 * S, y + 26 * S), 3 * S, fill=(255, 255, 252)); [d.line((x + k * 26 * S / 4, y, x + k * 26 * S / 4, y + 26 * S), fill=(214, 226, 240), width=S) for k in (1, 2, 3)]
     return im
-def window():
-    im = new(128, 128, (255, 214, 140)); W, H = im.size; Y, X = np.mgrid[0:H, 0:W]; im = mul(im, 1.0 - 0.42 * np.hypot(X / W - 0.5, Y / H - 0.35)); d = ImageDraw.Draw(im); d.rectangle((0, 0, 26 * S, H), fill=(196, 96, 70)); d.rectangle((102 * S, 0, W, H), fill=(196, 96, 70))
-    for x in (6, 13, 20, 108, 115, 122): d.line((x * S, 0, x * S, H), fill=(150, 66, 50), width=2 * S)
-    for q in ((0, 0, W, 5 * S), (0, H - 6 * S, W, H), (0, 0, 5 * S, H), (W - 5 * S, 0, W, H), (W / 2 - 2 * S, 0, W / 2 + 2 * S, H), (0, 46 * S, W, 50 * S)): d.rectangle(q, fill=(236, 236, 230))
+def pane(n=2, rows=2):
+    """a window by day: a white frame, dark glass with the sky in the top of it"""
+    im = new(128, 128, (70, 88, 112)); W, H = im.size; Y, X = np.mgrid[0:H, 0:W]; im = mul(im, 1.5 - 1.05 * (Y / H) + 0.25 * np.clip(1 - np.abs((X - Y * 0.5) / W - 0.3) * 5, 0, 1)); im = lay(im, (196, 176, 140), np.clip((Y / H - 0.62) * 2, 0, 1) * np.clip(1 - np.abs(X / W - 0.5) * 2.4, 0, 1) * 0.28); d = ImageDraw.Draw(im)
+    for q in [(0, 0, W, 8 * S), (0, H - 8 * S, W, H), (0, 0, 7 * S, H), (W - 7 * S, 0, W, H)] + [(W * i / n - 3 * S, 0, W * i / n + 3 * S, H) for i in range(1, n)] + ([(0, H * 0.3 - 3 * S, W, H * 0.3 + 3 * S)] if rows > 1 else []): d.rectangle(q, fill=(232, 234, 234))
     return im
-def door(): im = planks((60, 88, 110), 5, 128, 96, up=False).rotate(90, expand=True); d = ImageDraw.Draw(im); d.rectangle((8 * S, 14 * S, 88 * S, 20 * S), fill=(36, 50, 62)); d.rectangle((8 * S, 104 * S, 88 * S, 110 * S), fill=(36, 50, 62)); d.ellipse((78 * S, 62 * S, 86 * S, 70 * S), fill=(200, 190, 150)); return im
+def doors():
+    """a pair of glass doors with push bars"""
+    im = pane(2, 1); d = ImageDraw.Draw(im); W, H = im.size
+    for x in (0.28, 0.72): d.rectangle((W * x - 20 * S, H * 0.56, W * x + 20 * S, H * 0.59), fill=(210, 214, 216))
+    d.rectangle((0, H - 22 * S, W, H), fill=(178, 184, 188)); return im
+def door():
+    im = planks((64, 92, 116), 4, 128, 64, gap=0.7).rotate(90, expand=True); d = ImageDraw.Draw(im); d.rectangle((0, 0, 63 * S, 127 * S), outline=(226, 228, 228), width=4 * S); d.rectangle((16 * S, 16 * S, 48 * S, 48 * S), fill=(96, 116, 136), outline=(40, 56, 70), width=2 * S); d.ellipse((51 * S, 68 * S, 57 * S, 74 * S), fill=(214, 206, 170)); return im
 def sign(w, h, bg, f, dirt=0.5):
     im = new(w, h, bg); d = ImageDraw.Draw(im); f(d); n = noise(*im.size, 40); return lay(mul(im, 0.88 + 0.16 * n), (70, 64, 48), np.clip((noise(*im.size, 26) - 0.62) * 4, 0, 1) * dirt)
 
-R = {}; HS = 1536; sheet = Image.new('RGB', (1024 * S, HS * S), (128, 128, 128))
+R = {}; HS = 1408; sheet = Image.new('RGB', (1024 * S, HS * S), (128, 128, 128))
 def put(name, im, x, y):
     w, h = im.size[0] // S, im.size[1] // S; assert x + w <= 1024 and y + h <= HS, name
     for o, (a, b, c, e) in R.items(): assert x >= a + c or a >= x + w or y >= b + e or b >= y + h, (name, o)
     sheet.paste(im, (x * S, y * S)); R[name] = [x, y, w, h]
 for i, im in enumerate(boards()): put('b%d' % i, im, (i % 2) * 512, (i if i < 10 else i + 6) // 2 * 128)
-def hut(d):
-    d.rectangle((6 * S, 6 * S, 506 * S, 90 * S), outline=(246, 214, 120), width=3 * S); say(d, 'THE HALF-TIME TEA HUT', 'serif', 18, 12, 494, 58, (255, 236, 180), shadow=(40, 6, 8)); say(d, 'CASH ONLY. NO CARDS, RED OR YELLOW.', 'bold', 24, 64, 488, 82, (246, 214, 120))
-put('hutsign', sign(512, 96, (120, 22, 26), hut, 0.2), 0, 640)
-def bov(d): d.rounded_rectangle((3 * S, 3 * S, 253 * S, 61 * S), 8 * S, fill=(24, 14, 10), outline=(250, 190, 40), width=2 * S); say(d, 'BOVRONNIE', 'black', 12, 6, 244, 42, (255, 60, 40), shadow=(90, 10, 8)); say(d, 'BEEF. IN A MUG. FOR SOME REASON.', 'bold', 14, 45, 242, 57, (255, 214, 110))
-put('brand', sign(256, 64, (250, 190, 40), bov, 0.15), 0, 736)
-put('home', sign(128, 64, (22, 60, 130), lambda d: say(d, 'HOME', 'black', 10, 12, 118, 52, (255, 255, 255)), 0.3), 256, 736); put('away', sign(128, 64, (190, 40, 40), lambda d: say(d, 'AWAY', 'black', 10, 12, 118, 52, (255, 255, 255)), 0.3), 384, 736)
-def menu(d):
-    d.rectangle((0, 0, 160 * S, 224 * S), outline=(150, 104, 56), width=7 * S); say(d, 'HALF TIME', 'round', 20, 14, 140, 36, (255, 236, 140)); y = 46
-    for a, b in (('PIE', '2.00'), ('PIE IN A BAP', '2.60'), ('TWO PIES (DIET)', '4.00'), ("RONNIE'S USUAL", 'ASK BANK'), ('BOVRONNIE', '1.20'), ('TEA', '0.80'), ('GOOD TEA', 'NO')): say(d, a, 'round', 14, y, 100, y + 13, (246, 246, 240), align='l'); say(d, b, 'round', 104, y, 146, y + 12, (160, 226, 255), align='r'); y += 21
-    say(d, 'ORANGES: FOR THE KIDS', 'round', 16, 198, 144, 211, (255, 170, 90))
-put('menu', sign(160, 224, (30, 36, 34), menu, 0.1), 0, 800)
-def nbg(d): d.rounded_rectangle((3 * S, 3 * S, 125 * S, 125 * S), 7 * S, outline=(20, 20, 20), width=3 * S); say(d, 'NO', 'black', 34, 12, 94, 46, (200, 20, 26)); say(d, 'BALL GAMES', 'black', 11, 54, 117, 74, (20, 20, 20)); say(d, '(we asked nicely)', 'semi', 18, 84, 110, 98, (60, 60, 60)); say(d, 'LOVE, THE COUNCIL', 'bold', 14, 105, 114, 115, (60, 60, 60))
-put('nogames', sign(128, 128, (244, 244, 236), nbg, 0.6), 160, 800)
-def gate(d): say(d, 'KEEP GATE', 'black', 10, 8, 118, 28, (20, 20, 20)); say(d, 'SHUT', 'black', 24, 32, 104, 62, (20, 20, 20)); say(d, "LEWIS'S DOGS GET THE BALL", 'bold', 8, 72, 120, 86, (150, 20, 20))
-put('gate', sign(128, 96, (250, 204, 40), gate, 0.5), 160, 928)
-put('window', window(), 288, 800); put('lamps', lamps(), 288, 928); put('door', door(), 416, 800); put('plain', plain(), 416, 928)
-put('planks', planks((92, 104, 78), 3), 512, 640); put('timber', planks((214, 206, 190), 8, gap=0.5), 640, 640); put('corr', corr((150, 158, 160)), 768, 640); put('brick', brick(), 896, 640)
-put('concrete', concrete(), 512, 768); put('paint', paint(), 640, 768); put('shelf', shelf(), 768, 768)
-def cage(d): say(d, 'THE CAGE', 'black', 10, 6, 246, 42, (255, 212, 0), shadow=(0, 0, 0)); say(d, 'CANVEY ISLAND SIX-A-SIDE (SEVEN, IF RONNIE STANDS SIDEWAYS)', 'bold', 8, 47, 248, 57, (240, 240, 240))
-put('cage', sign(256, 64, (22, 26, 34), cage, 0.25), 512, 896)
-def rules(d): say(d, 'NO DOGS. NO GLASS. NO SULKING.', 'black', 8, 8, 248, 26, (255, 255, 255)); say(d, 'LOST BALLS: ASK THE ESTUARY', 'bold', 14, 36, 242, 54, (190, 230, 255))
-put('rules', sign(256, 64, (26, 84, 140), rules, 0.4), 512, 960)
+def astro(d):
+    d.rectangle((0, 0, 512 * S, 7 * S), fill=(250, 206, 40)); d.rectangle((0, 121 * S, 512 * S, 128 * S), fill=(250, 206, 40)); x, y, r = 62 * S, 64 * S, 40 * S; d.ellipse((x - r, y - r, x + r, y + r), fill=(250, 250, 250), outline=(12, 40, 30), width=3 * S)
+    for a in range(5): q = a * 2 * math.pi / 5 - math.pi / 2; d.regular_polygon((x + math.cos(q) * r * 0.78, y + math.sin(q) * r * 0.78, r * 0.27), 5, rotation=a * 72 + 180, fill=(20, 24, 24))
+    d.regular_polygon((x, y, r * 0.36), 5, fill=(20, 24, 24)); say(d, 'THE ASTRO', 'black', 118, 14, 498, 82, (255, 255, 255), shadow=(4, 30, 20)); say(d, 'WATERSIDE FARM', 'bold', 122, 90, 494, 114, (250, 206, 40))
+put('astro', sign(512, 128, (16, 78, 54), astro, 0.16), 0, 640)
+def centre(d): d.rectangle((0, 0, 12 * S, 64 * S), fill=(200, 74, 40)); say(d, 'WATERSIDE FARM', 'black', 24, 12, 286, 52, (22, 58, 104), align='l'); say(d, 'SPORTS CENTRE', 'bold', 300, 14, 500, 50, (200, 74, 40), align='r')
+put('centre', sign(512, 64, (244, 246, 248), centre, 0.08), 512, 640)
+def cafe(d): d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=(246, 226, 180), width=2 * S); say(d, 'CAFE', 'serif', 70, 8, 186, 56, (255, 244, 214)); [d.rounded_rectangle((x * S, 24 * S, (x + 20) * S, 44 * S), 4 * S, fill=(246, 226, 180)) for x in (26, 208)]; [d.arc(((x + 15) * S, 27 * S, (x + 27) * S, 39 * S), -90, 90, fill=(246, 226, 180), width=3 * S) for x in (26, 208)]
+put('cafe', sign(256, 64, (40, 62, 92), cafe, 0.12), 512, 704)
+put('skate', sign(256, 64, (28, 30, 40), lambda d: (say(d, 'SKATEPARK', 'blacki', 12, 6, 244, 42, (255, 110, 60), shadow=(0, 0, 0)), say(d, 'WEAR A LID. MIND THE RONNIE.', 'bold', 16, 45, 240, 57, (220, 226, 236))), 0.5), 768, 704)
+put('home', sign(128, 64, (22, 60, 130), lambda d: say(d, 'HOME', 'black', 10, 12, 118, 52, (255, 255, 255)), 0.3), 0, 768); put('away', sign(128, 64, (190, 40, 40), lambda d: say(d, 'AWAY', 'black', 10, 12, 118, 52, (255, 255, 255)), 0.3), 128, 768)
+put('rules', sign(256, 64, (26, 84, 140), lambda d: (say(d, 'NO DOGS. NO GLASS. NO SULKING.', 'black', 8, 8, 248, 26, (255, 255, 255)), say(d, 'LOST BALLS: ASK THE SKATERS', 'bold', 14, 36, 242, 54, (190, 230, 255))), 0.4), 256, 768)
+put('tea', sign(256, 64, (120, 22, 26), lambda d: (say(d, 'HALF-TIME TEAS', 'serif', 12, 6, 244, 38, (255, 236, 180), shadow=(40, 6, 8)), say(d, 'CASH ONLY. NO CARDS, RED OR YELLOW.', 'bold', 12, 43, 244, 56, (246, 214, 120))), 0.2), 512, 768)
+put('bikes', sign(256, 64, (250, 204, 40), lambda d: (say(d, 'MOTORBIKE TRAINING', 'black', 8, 8, 248, 34, (20, 20, 20)), say(d, 'WOBBLING IS FINE. AT FIRST.', 'bold', 14, 40, 242, 55, (60, 40, 10))), 0.35), 768, 768)
 def bin_(d): d.rectangle((0, 0, 128 * S, 36 * S), fill=(236, 190, 20)); say(d, 'SIN BIN', 'black', 10, 7, 118, 31, (20, 20, 20)); say(d, '2 MINS.', 'black', 16, 44, 112, 68, (240, 60, 50)); say(d, 'PIE PROVIDED.', 'black', 10, 76, 118, 92, (30, 30, 30)); say(d, 'NO SWEARING AT THE PIE.', 'bold', 10, 102, 118, 114, (60, 60, 60))
-put('sinbin', sign(128, 128, (244, 242, 232), bin_, 0.4), 768, 896)
-def kiosk(d): say(d, 'LUCKY', 'blacki', 14, 10, 114, 34, (255, 240, 120)); say(d, 'NUMBER 5', 'blacki', 10, 40, 118, 66, (255, 255, 255)); say(d, 'half-time raffle', 'semi', 14, 76, 114, 92, (255, 255, 255)); say(d, 'PRIZE: A PIE', 'black', 12, 98, 116, 116, (255, 240, 120))
-put('raffle', sign(128, 128, (40, 120, 70), kiosk, 0.4), 896, 896)
-# ---- the stands' own: the sign along the main stand's roof, seats, banners, the backs of the terraces (31 Dec 2026)
-def fascia(d): d.rectangle((0, 0, 1024 * S, 5 * S), fill=(255, 212, 0)); d.rectangle((0, 59 * S, 1024 * S, 64 * S), fill=(255, 212, 0)); say(d, 'THE CAGE', 'black', 330, 9, 694, 56, (255, 255, 255)); say(d, 'UP THE CAGE', 'bold', 40, 20, 260, 44, (255, 212, 0)); say(d, 'DOWN THE PUB', 'bold', 764, 20, 984, 44, (255, 212, 0))
-put('fascia', sign(1024, 64, (20, 44, 92), fascia, 0.18), 0, 1408)
-def seats():
-    """a row of tip-up seats from in front, four across: it repeats"""
-    im = new(128, 64, (34, 38, 46)); d = ImageDraw.Draw(im)
-    for i in range(4): x = i * 32; c = (24, 74, 160); d.rounded_rectangle(((x + 3) * S, 4 * S, (x + 29) * S, 40 * S), 5 * S, fill=c, outline=(12, 40, 96), width=S); d.rounded_rectangle(((x + 6) * S, 7 * S, (x + 26) * S, 13 * S), 3 * S, fill=(62, 118, 210)); d.rounded_rectangle(((x + 3) * S, 40 * S, (x + 29) * S, 52 * S), 3 * S, fill=(18, 56, 124)); d.rectangle(((x + 14) * S, 52 * S, (x + 18) * S, 64 * S), fill=(70, 74, 80))
-    return mul(im, 0.86 + 0.2 * noise(*im.size, 24))
-put('seats', seats(), 0, 1472); put('steps', mul(new(128, 64, (142, 140, 132)), np.repeat(np.concatenate([np.full(10, 1.35), np.linspace(1.0, 0.7, 64 * S - 10)])[:, None], 128 * S, 1) * (0.8 + 0.34 * noise(128 * S, 64 * S, 30))), 128, 1472)
+def gate(d): say(d, 'KEEP GATE', 'black', 10, 8, 118, 28, (20, 20, 20)); say(d, 'SHUT', 'black', 24, 32, 104, 62, (20, 20, 20)); say(d, "LEWIS'S DOGS GET THE BALL", 'bold', 8, 72, 120, 86, (150, 20, 20))
+def badge(d): d.ellipse((4 * S, 4 * S, 60 * S, 60 * S), fill=(22, 58, 104)); [d.arc((10 * S, (22 + i * 9) * S, 34 * S, (34 + i * 9) * S), 180, 360, fill=(120, 196, 240), width=3 * S) or d.arc((30 * S, (22 + i * 9) * S, 54 * S, (34 + i * 9) * S), 0, 180, fill=(120, 196, 240), width=3 * S) for i in range(3)]
+put('pane', pane(), 0, 832); put('door', door(), 128, 832); put('doors', doors(), 192, 832); put('hatch', shelf(), 320, 832); put('sinbin', sign(128, 128, (244, 242, 232), bin_, 0.4), 576, 832); put('gate', sign(128, 96, (250, 204, 40), gate, 0.5), 704, 832); put('lamps', lamps(), 832, 832); put('badge', sign(64, 64, (232, 238, 242), badge, 0.05), 960, 832)
 def ban(a, b, bg, fg, k='black'): return lambda d: (say(d, a, k, 8, 6, 184, 34, fg), say(d, b, 'bold', 10, 40, 182, 57, fg))
-for i, (a, b, bg, fg) in enumerate([("RONNIE'S BARMY ARMY", 'WE FOLLOW HIM. SLOWLY.', (250, 206, 40), (150, 20, 26)), ('ONE MORE PINT', 'AWAY DAYS DEPT.', (18, 58, 40), (236, 214, 130)), ("IAN'S LEFT FOOT", "IT'S ON THE WRONG LEG", (240, 240, 236), (22, 96, 150)), ('ESTUARY END', 'BRING A COAT', (176, 24, 30), (255, 255, 255))]): put('ban%d' % i, sign(192, 64, bg, ban(a, b, bg, fg), 0.25), 256 + i * 192, 1472)
+for i, (a, b, bg, fg) in enumerate([("RONNIE'S BARMY ARMY", 'WE FOLLOW HIM. SLOWLY.', (250, 206, 40), (150, 20, 26)), ('ONE MORE PINT', 'AWAY DAYS DEPT.', (18, 58, 40), (236, 214, 130)), ("IAN'S LEFT FOOT", "IT'S ON THE WRONG LEG", (240, 240, 236), (22, 96, 150)), ('SKATEPARK END', 'BRING A HELMET', (176, 24, 30), (255, 255, 255))]): put('ban%d' % i, sign(192, 64, bg, ban(a, b, bg, fg), 0.3), i * 192, 960)
 sheet.resize((1024, HS), Image.LANCZOS).save(os.path.join(OUT, 'atlas.webp'), quality=88, method=6)
-json.dump(R, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'atlas.json'), 'w'))
+
+# ---------------------------------------------------------------- leaves, see-through round them: each a bunch on a card (tools/cage/place.mjs stands them about). Nearly grey: the card says what colour
+LR = {}; LW, LH = 1024, 512; leaf = Image.new('RGBA', (LW * S, LH * S), (90, 96, 80, 0))
+def bunch(w, h, n, size, spread, thin=0.5, gaps=0.0, lo=70, hi=235, twig=0):
+    im = Image.new('RGBA', (w * S, h * S), (92, 98, 82, 0)); d = ImageDraw.Draw(im); cx, cy = w * S / 2, h * S / 2; L = []
+    for _ in range(twig): a = random.uniform(0, 2 * math.pi); r = random.uniform(0.4, 0.9); d.line((cx, cy + h * S * 0.2, cx + math.cos(a) * cx * r, cy + math.sin(a) * cy * r), fill=(84, 74, 62, 255), width=2 * S)
+    lumps = [(0, 0, 0.5)] + [(math.cos(i * 0.9 + random.uniform(-0.25, 0.25)) * (0.62 + 0.14 * (i % 2)), math.sin(i * 0.9 + random.uniform(-0.25, 0.25)) * (0.62 + 0.14 * (i % 3 > 0)), random.uniform(0.24, 0.4)) for i in range(7)]
+    for i in range(n):
+        q = random.choice(lumps); a = random.uniform(0, 2 * math.pi); r = math.sqrt(random.random()) * q[2] * spread * 1.5; x, y = q[0] * spread + math.cos(a) * r, q[1] * spread + math.sin(a) * r
+        if x * x + y * y > 0.9: continue
+        L.append((random.random() * 0.7 + 0.3 * (1 - (y + 1) / 2), x, y))
+    for t, x, y in sorted(L):      # (the ones at the back first and darker; the top of it lighter)
+        v = lo + (hi - lo) * min(1, max(0, 0.25 + 0.62 * t + random.gauss(0, 0.07) - 0.16 * y)); k = random.uniform(0.7, 1.3) * size * S; a = random.uniform(0, math.pi); X, Y = cx + x * (cx - k), cy + y * (cy - k); ca, sa = math.cos(a), math.sin(a); tint = random.uniform(-10, 10)
+        d.polygon([(X + ca * u * k - sa * e * k * thin, Y + sa * u * k + ca * e * k * thin) for u, e in ((-1, 0), (-0.35, 0.8), (0.4, 0.7), (1, 0), (0.4, -0.7), (-0.35, -0.8))], fill=(int(min(255, v * 0.98 + tint)), int(min(255, v * 1.02)), int(v * 0.86), 255))
+    return im
+def twigs(w, h):
+    im = Image.new('RGBA', (w * S, h * S), (110, 98, 86, 0)); d = ImageDraw.Draw(im)
+    def go(x, y, a, l, k):
+        if k == 0 or l < 4 * S: return
+        x1, y1 = x + math.cos(a) * l, y + math.sin(a) * l; v = random.randint(110, 205); d.line((x, y, x1, y1), fill=(v, int(v * 0.95), int(v * 0.88), 255), width=max(2, int(k * 0.95 * S * 0.62)))
+        for _ in range(random.choice((2, 3))): go(x1, y1, a + random.uniform(-0.62, 0.62), l * random.uniform(0.62, 0.86), k - 1)
+    for i in range(9): go(w * S / 2 + random.uniform(-16, 16) * S, h * S * 0.96, -math.pi / 2 + (i - 4) * 0.24 + random.uniform(-0.1, 0.1), h * S * 0.24, 6)
+    return im
+def reeds(w, h):
+    im = Image.new('RGBA', (w * S, h * S), (120, 124, 84, 0)); d = ImageDraw.Draw(im)
+    for i in range(330): x = random.uniform(0.06, 0.94) * w * S; t = i / 330; l = h * S * random.uniform(0.35, 0.95) * (1 - 0.6 * abs(x / w / S - 0.5)); a = random.gauss(0, 0.22); v = 90 + 140 * t; pts = [(x + math.sin(a * u) * l * u, h * S - l * u) for u in (0, 0.35, 0.7, 1)]; c = (int(v), int(v), int(v * 0.72), 255); d.line(pts[:3], fill=c, width=3 * S); d.line(pts[2:], fill=c, width=2 * S)
+    return im
+def line_(w, h):
+    """a hedge or a wood a long way off: it repeats sideways"""
+    im = Image.new('RGBA', (w * S, h * S), (100, 106, 92, 0)); d = ImageDraw.Draw(im); W, H = im.size
+    T = [(random.uniform(0, W), random.random()) for _ in range(150)]
+    for i, (x, big) in enumerate(T):      # (the tall ones first, the low ones in front of them, all the way down)
+        f = i / len(T); r = random.uniform(24, 42) * S * (1.1 - 0.5 * f); top = H * (random.uniform(0.04, 0.3) + 0.55 * f); v0 = random.uniform(95, 190) * (1 - 0.25 * f)
+        for _ in range(110):
+            a, k = random.uniform(0, 2 * math.pi), math.sqrt(random.random()); px, py = x + math.cos(a) * r * k, top + r * 1.3 + math.sin(a) * r * 1.3 * k; q = random.uniform(2.2, 6) * S; v = v0 * (1.2 - 0.6 * (py - top) / (2.6 * r)) + random.uniform(-18, 18)
+            for ox in (-W, 0, W): d.ellipse((px + ox - q, py - q, px + ox + q, py + q), fill=(int(v), int(v), int(v * 0.88), 255))
+    return im
+def lput(name, im, x, y): leaf.paste(im, (x * S, y * S)); LR[name] = [x, y, im.size[0] // S, im.size[1] // S]
+lput('leafA', bunch(256, 256, 1500, 8.5, 0.86, 0.42, twig=14), 0, 0); lput('leafB', bunch(256, 256, 2400, 5.6, 0.92, 0.6, lo=60, hi=215), 256, 0); lput('twigs', twigs(256, 256), 512, 0); lput('reeds', reeds(256, 256), 768, 0); lput('line', line_(1024, 192), 0, 256)
+c = Image.new('RGBA', (32 * S, 32 * S), (150, 152, 140, 255)); lput('core', c, 0, 464)
+# (what's see-through keeps the colour of what's next to it, or its edges go pale as it gets small)
+lf = leaf.resize((LW, LH), Image.LANCZOS); a = np.asarray(lf, float); al = a[..., 3:] / 255; rgb = a[..., :3] * al; w = al.copy()
+for r in (1, 2, 4, 8, 16): f = lambda q: sum(np.roll(q, (j * r, i * r), (0, 1)) for j in (-1, 0, 1) for i in (-1, 0, 1)) / 9; m = np.clip(w * 4, 0, 1); b, bw = f(rgb), f(w); rgb = rgb * m + b * (1 - m); w = w * m + bw * (1 - m)
+rgb = np.where(w > 1e-3, rgb / np.maximum(w, 1e-3), 110); out = np.concatenate([np.clip(rgb, 0, 255), a[..., 3:]], -1).astype('uint8'); Image.fromarray(out, 'RGBA').save(os.path.join(OUT, 'leaves.webp'), quality=80, alpha_quality=80, method=6, exact=True)
+json.dump({'atlas': R, 'leaves': LR, 'high': HS}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'atlas.json'), 'w'))
+
+# ---------------------------------------------------------------- the astroturf, from above: short flat fibres in their rows, mostly lying one way, black rubber and sand between them. 1 m of it, and it repeats. Grey: how light it is
+def astro_turf(N=512, K=3):
+    n = N * K; im = Image.new('L', (n, n), 34); d = ImageDraw.Draw(im)
+    def every(x, y, r, f):
+        for ox in ((0, n) if x < r else (0, -n) if x > n - r else (0,)):
+            for oy in ((0, n) if y < r else (0, -n) if y > n - r else (0,)): f(x + ox, y + oy)
+    rows = 64
+    for i in range(52000):
+        t = i / 52000; x = (random.randrange(rows) + 0.5 + random.gauss(0, 0.3)) * n / rows; y = random.uniform(0, n); a = math.pi / 2 * (1 if random.random() < 0.8 else -1) + random.gauss(0, 0.5); l = random.uniform(9, 22) * K * 0.8; v = int(max(20, min(255, (0.34 + 0.52 * t + random.gauss(0, 0.1)) * 235))); w = random.choice((2, 3, 3, 4))
+        every(x, y, 80, lambda X, Y: d.line((X, Y, X + math.cos(a) * l, Y + math.sin(a) * l), fill=v, width=w))
+    for i in range(5200): x, y = random.uniform(0, n), random.uniform(0, n); r = random.uniform(1.2, 2.8); every(x, y, 6, lambda X, Y: d.ellipse((X - r, Y - r, X + r, Y + r), fill=18 if i % 7 else 210))
+    a = np.asarray(im.resize((N, N), Image.LANCZOS), float); f = np.fft.fftfreq(N) * N; q = np.exp(-(f[:, None] ** 2 + f[None] ** 2) / (2 * 7.0 ** 2)); low = np.real(np.fft.ifft2(np.fft.fft2(a) * q)); a *= a.mean() / low; return Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
+t = astro_turf(); t.convert('RGB').save(os.path.join(OUT, 'astro.webp'), quality=72, method=6); print('astroturf mean', np.asarray(t, float).mean())
 
 # ---------------------------------------------------------------- the grass, from above: blades lying all ways over the soil, lit at the tips. It repeats
 def turf(N=512, K=2):
@@ -256,4 +294,4 @@ def turf(N=512, K=2):
     f = np.fft.fftfreq(N) * N; q = np.exp(-(f[:, None] ** 2 + f[None] ** 2) / (2 * 6.0 ** 2)); L = a.mean(2); low = np.real(np.fft.ifft2(np.fft.fft2(L) * q)); a *= (L.mean() / low)[..., None]
     return Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
 t = turf(); t.save(os.path.join(OUT, 'turf.webp'), quality=80, method=6); print('turf mean', np.asarray(t, float).mean((0, 1)))
-for f in ('atlas.webp', 'turf.webp'): print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
+for f in ('atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp'): print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB')
