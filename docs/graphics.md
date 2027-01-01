@@ -71,6 +71,11 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **After any change in `js/levels/`:** `node tools/ready.mjs` with no names, last of all. A place out of date drops off the list quietly and loads the slow way; `readymade` then says "stuck at its shapes".
 - **Pictures and film:** `node look.mjs <map> golden,night,rain` in `tests/` (add your map to `SPOTS`, and `WALKS` for `FILM=dir`). `NOBODY=1` gives the same numbers every time.
 
+**FROM GRAPHICS 3, for GRAPHICS 1, before anything goes live (1 Jan, 58934ca):**
+- **Guns weren't drawn at all on any map:** `wWear`, new in `js/sunlight.js`, was already a name in the guns' shader, which then doesn't build (`PLACES=garden node run.mjs places` fails on snd and gungame). Mended in `js/weapons/mat.js` on `claude/graphics-garden` (theirs is `wWorn` now): merge it.
+- **One more picture left on the chip each time the locker's garage is opened and shut** (19, then 20; level before). `PART=cars SIZES=390x844 node run.mjs garage3d` fails on `claude/graphics` by itself and passes on the code before it. Not mended.
+- At the merge: `node tools/ready.mjs` with no names. `pub`, `shop` and `restaurant` are out of date on this branch.
+
 **From the garden (GRAPHICS 3), for whoever can use it:**
 - Anything with its own shader bits here (`js/levels/gardenlook.js`) is ordinary Lambert or Phong underneath and takes `#include`d chunks as they are, so what you add to the shared chunks lands on it too. It has `userData.wxSway = true` to do its own sway.
 - A picture only a shader knows about: `texture.userData.keep = true`, or `memory.js` lets go of it after a few seconds. **Not** `material.uniforms`: that stops the material's ordinary picture being squeezed on a phone (35 MB here).
