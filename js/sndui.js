@@ -662,7 +662,7 @@ export const UI = {
     this.foot(me && !me.alive && this.inRound() ? this.gg ? `Back in ${Math.max(1, Math.ceil((this.backAt || 0) - t - 0.25))}` : 'Back next round' : '');
     if (nh !== this.noteHtml) { this.noteHtml = nh; this.noteEl.innerHTML = nh; }
     // health: a bar along the bottom
-    { const on = !!(me && me.alive && this.inRound()); this.hpEl.classList.toggle('on', on); if (on) { const k = Math.max(0, Math.min(1, me.hp / HP)), key = Math.ceil(me.hp); if (key !== this.hpKey) { this.hpKey = key; this.hpEl.querySelector('b').textContent = Math.ceil(me.hp); this.hpEl.querySelector('u').style.width = (k * 100) + '%'; this.hpEl.classList.toggle('low', k < 0.34); } } }
+    { const on = !!(me && me.alive && this.inRound()); this.hpEl.classList.toggle('on', on); if (on) { const k = Math.max(0, Math.min(1, me.hp / HP)), key = Math.ceil(me.hp); if (key !== this.hpKey) { this.hpKey = key; this.hpEl.querySelector('span > b').textContent = Math.ceil(me.hp); this.hpEl.querySelector('u').style.width = (k * 100) + '%'; this.hpEl.classList.toggle('low', k < 0.34); } } }
   },
   // where things are, on the screen: A and B (with how far), the bomb when your side knows where it is, the carrier over
   // your team-mate's head. Off the screen, they wait at its edge pointing the way

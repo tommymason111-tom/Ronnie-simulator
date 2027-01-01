@@ -21,7 +21,7 @@ import { myCamo, wearCamo, gunsGone } from './camos.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
 // the sights you look through: [how wide the tube's open, where it's tightest to your eye, behind the sight's middle]
 // (js/weapons/guns.js redDot: its far end; prism: its eyepiece). The rest have open sights, or a scope (sndui.js)
-const OPTIC = { monstor: [0.0122, -0.03], gravy: [0.0122, -0.03], scotch: [0.0122, -0.03], cheese: [0.011, -0.026], baguette: [0.0114, 0.072], rpg: [0.0114, 0.072], xbow: [0.0125, 0] };
+const OPTIC = { monstor: [0.0122, -0.03], gravy: [0.0122, -0.03, 0.34], scotch: [0.0122, -0.03, 0.26], cheese: [0.011, -0.026, 0.3], baguette: [0.0114, 0.072], rpg: [0.0114, 0.072], xbow: [0.0125, 0] };      // (the third: how far from your eye it's held, where the usual would fill the bottom of the screen with its back end)
 const POST = { mustard: 0.009, flamer: 0.006 };      // (open sights whose front post stands over the line from the back one: held this much lower, so its tip's on what you're aiming at, not over it)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
@@ -603,7 +603,7 @@ export const GUNSYS = {
     const hx = fpOn ? (hu - 0.5) * 2 * th * hd - hs.x : V.hx ?? (por ? 0.07 : 0.12), hy = fpOn ? -(hv - 0.5) * 2 * tv * hd - hs.y : V.hy ?? (por ? -0.15 : -0.13);
     const hz = fpOn ? -hd - hs.z : (V.hz ?? (por ? -0.2 : -0.2)) - Math.max(0, M.rear) * sc;
     // (aimed, the gun's tipped up a touch round its sight, so the stock drops away under your chin)
-    const arx = V.arx ?? (G.scope ? 0.1 : 0), so = _w.copy(M.sight).multiplyScalar(sc).applyEuler(_e.set(arx, 0, 0)), ax = -so.x, az = -(G.scope ? (fpOn ? 0.12 : 0.3) : V.az ?? (fpOn ? (gq.long ? 0.2 : 0.42) : 0.1)) - so.z;
+    const arx = V.arx ?? (G.scope ? 0.1 : 0), so = _w.copy(M.sight).multiplyScalar(sc).applyEuler(_e.set(arx, 0, 0)), ax = -so.x, az = -(G.scope ? (fpOn ? 0.12 : 0.3) : V.az ?? (fpOn ? ((OPTIC[my.gun] || [])[2] || (gq.long ? 0.2 : 0.42)) : 0.1)) - so.z;
     // (aimed, in your own hands the sight's on your eye line: open sights line up on what you're aiming at, and a red dot
     // or a prism sight is looked through (fparms.js fpHole: nothing of the gun is drawn inside its tube). The old floating
     // hands' gun sits lower instead, worked out once per gun from its own shape: nothing of it in the middle)
