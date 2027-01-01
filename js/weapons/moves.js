@@ -16,6 +16,8 @@ export const MOVES = {
   cheese: { trigger: -0.28, bolt: { back: 0.042, t: 0.062 }, latch: 0.35, selector: { safe: 0.5, semi: 0, auto: -0.5 }, paddle: 0.26, loop: 1.2 },
   brown: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015, selector: { safe: 0.6, semi: 0, burst: -0.6, auto: -0.6 } },
   baguette: { trigger: -0.30, bolt: { back: 0.058, t: 0.09 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
+  xbow: { trigger: -0.26, bow: { limb: 0.24, wheel: 3.6, claw: 0.7 }, safety: 1.0, T: 0.4 },
+  gravy: { trigger: -0.30, flap: 1.9, T: 0.4 },
   mustard: { trigger: -0.34, crane: { at: [-0.009, 0.0205], mid: [0, 0.0445], turn: 1.75 }, hammer: 0.60, latch: -0.0022, rod: 0.021, T: 0.48 },
   scotch: { trigger: -0.28, crane: { at: [-0.0140, -0.0120], mid: [0, 0.041], turn: 1.75, one: 1 }, thumb: -0.004, safety: -2.55, loop: 1.15, T: 0.85 },
   rpg: { trigger: -0.28, hammer: 0.75, button: 0.0024, leaf: 1.5, loop: 0.5, rocket: 1, T: 0.6 },
@@ -23,6 +25,13 @@ export const MOVES = {
 };
 // a part on a spring: from where it was towards `to`, W how stiff, Z how soon it stops (under 1 it bounces)
 const spring = (s, k, to, W, Z, dt) => { const o = s[k] || (s[k] = { x: to, v: 0 }); for (let left = Math.min(dt, 0.1); left > 1e-5; left -= 0.008) { const h = Math.min(left, 0.008); o.v += (W * W * (to - o.x) - 2 * Z * W * o.v) * h; o.x += o.v * h; } return o; };
+// A CROSSBOW'S BOW: d 1 drawn back (as it's modelled) .. 0 let go. The limbs swing out about where they're held, carrying the wheels, which
+// wind the string in; the string and the cables are turned and drawn out or in so each still reaches from its wheel to where it's hooked
+const BOW = { root: [0.046, -0.449], cam: [0.175, -0.372], string: [0.1617, -0.3474], cable: [0.169, -0.386], latch: [0, -0.049], slide: [0.007, -0.392] };
+export function bowPose(d, V, put) { const a = V.limb * (1 - d), S = Math.sin(a), C = Math.cos(a), sw = (p) => { const x = p[0] - BOW.root[0], z = p[1] - BOW.root[1]; return [BOW.root[0] + x * C + z * S, BOW.root[1] - x * S + z * C]; }, cam = sw(BOW.cam), k = 1 - d;
+  const line = (n, from, to, a0, b0) => { const ux = to[0] - from[0], uz = to[1] - from[1], vx = b0[0] - a0[0], vz = b0[1] - a0[1]; put(n, from[0] - a0[0], from[1] - a0[1], Math.atan2(ux, uz) - Math.atan2(vx, vz), Math.hypot(ux, uz) / Math.hypot(vx, vz)); };
+  put('limb', 0, 0, a, 1); put('wheel', 0, 0, V.wheel * k, 1);
+  const st = [cam[0] + (BOW.string[0] - BOW.cam[0]) * (1 - k), cam[1] + (BOW.string[1] - BOW.cam[1]) * (1 - k) + 0.027 * k]; line('string', st, [0, BOW.latch[1] + (st[1] + 0.004 - BOW.latch[1]) * k], BOW.string, BOW.latch); line('cable', sw(BOW.cable), BOW.slide, BOW.cable, BOW.slide); }
 // how far back the bolt is, `a` seconds after a shot: thrown back quick, stopped, and home a bit slower
 export const boltAt = (a, T) => { const k = a / T; return k <= 0 || k >= 1 ? 0 : k < 0.38 ? 1 - (1 - k / 0.38) ** 2 : k < 0.48 ? 1 : 1 - ((k - 0.48) / 0.52) ** 1.7; };
 
@@ -50,6 +59,11 @@ export function moveParts(gun, G, st, t) {
     if (B.slidestop) B.slidestop.rotation.x = V.slidestop * spring(s, 'ss', go > 0.97 && (rl ? s.lock : empty) ? 1 : 0, 130, 0.7, dt).x; }
   // a bolt worked by hand: its tail doesn't turn with it, and the striker inside is cocked as the handle's lifted, and falls with the shot
   if (B.shroud && B.act) { const up = B.act.rotation.z; B.shroud.rotation.z = -up; if (up > 0.2) s.cock = 1; if (s.cock === undefined) s.cock = 1; if (fired && s.was !== st.lastShot) s.cock = 0; B.striker.position.z = B.striker.userData.rest.z + V.striker * Math.max(s.cock ? 1 : 0, smooth(up / V.turn)); }
+  // a minigun: the barrels turn (as quick as they always did), the motor's fan goes round far quicker than the barrels, the toothed wheel pulls a round in for each that leaves; the cover's lifted to lay the new belt in
+  if (V.flap) { s.round = ((s.round || 0) + (st.spinK || 0) * 0.66) % (Math.PI * 2); B.spin.rotation.z = s.round; s.fan = ((s.fan || 0) + (st.spinK || 0) * 1.7) % (Math.PI * 2); B.fan.rotation.z = s.fan; if (fired || st.mag > 0) s.belt = ((s.belt || 0) + (st.spinK || 0) * 0.56) % (Math.PI * 2); B.sprocket.rotation.z = -(s.belt || 0); B.cover.rotation.z = -V.flap * (rl ? span(f, 0.10, 0.20) * (1 - span(f, 0.80, 0.86)) : 0); }
+  // a crossbow: the string's away in a blink and the whole bow hums; hauled back to its catch at the start of the reload
+  if (V.bow) { const gone = Math.max(0, since), pull = rl ? span(f, 0.06, 0.06 + 0.5 * (rl.pre || 0.3) / rl.T + 0.08) : 0, up = rl ? pull : st.mag === 0 || (fired && st.mag === undefined) ? 0 : 1, d = rl || up ? up : 1 - clamp(gone / 0.018, 0, 1) - (gone > 0.018 ? 0.10 * Math.exp(-(gone - 0.018) * 9) * Math.sin((gone - 0.018) * 120) : 0);
+    bowPose(d, V.bow, (n, x, z, ry, s1) => { for (const q of ['l', 'r']) { const b = B[n + '_' + q], k = q === 'l' ? -1 : 1, r = b.userData.rest; b.position.set(r.x + x * k, r.y, r.z + z); b.rotation.y = ry * k; b.scale.set(s1, 1, s1); } }); B.claw.rotation.x = V.bow.claw * (1 - smooth((d - 0.9) / 0.1)); }
   if (B.safety) B.safety[V.pumped ? 'position' : 'rotation'].x = (V.pumped ? B.safety.userData.rest.x : 0) + V.safety * spring(s, 'safe', st.mode === undefined || st.ready === false ? 1 : 0, 46, 0.6, dt).x;
   if (B.paddle) B.paddle.rotation.x = V.paddle * (rl ? Math.max(bump(f, 0.15, 0.27), 0.5 * bump(f, 0.7, 0.77)) : 0);
   if (B.zoom) B.zoom.rotation.z = V.zoom * smooth(st.ads || 0);
