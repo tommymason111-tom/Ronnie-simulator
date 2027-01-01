@@ -1,6 +1,7 @@
 # RACE A MATE: how it looks and sounds (`trolley.md` is the rest)
 
 **The look** (the brief is `docs/raceamate.md`; the film of it is in `docs/raceamate/`)
+- **Plain bright daylight (the owner, 1 January 2027): "Don't want that golden hour lighting on everything, the original was fine."** A white sun 42 degrees up, blue sky, white cloud, pale haze; nothing gold. Inside, Lidl's lit exactly as it is in the other modes (`SHOPC`, `SHOPD`). If the light changes, take `shop.webp` again (`tools/trolley/shoppic.mjs`).
 - The sun never moves (`SUN`, `DAY` in `look.js`), so its relief is baked into the pictures (`tools/trolley/look.py`), and one shadow map of the whole country is drawn once while it loads. Each car's shadow is its own shape thrown sixteen ways round, one draw for everybody.
 - Lidl's and our own materials are told about the sun by `sunlit()` and put back by `unlit()`. Anything new and lit in this mode: call `view.sun()`.
 - `grow.js` makes everything from one seed. Its order matters: put new things at the end, or everything after them moves.

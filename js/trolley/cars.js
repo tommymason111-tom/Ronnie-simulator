@@ -9,12 +9,12 @@ import { groundY } from './track.js';
 export { forMatch as fetchCars, warm, drop, trail };
 export const RIDE = CAR.RIDE; const { abs } = Math;
 
-// what a shiny panel shows: the sky over the fields with the sun low in it, or Lidl's ceiling lights
+// what a shiny panel shows: the sky over the fields with the sun in it, or Lidl's ceiling lights
 const HERE = `
   const vec3 LK = vec3(${SUN.x.toFixed(4)}, ${SUN.y.toFixed(4)}, ${SUN.z.toFixed(4)}); ${CARLIGHT}
   uniform float uNd, uGo; float rmS = 1.0; bool rmI = false;
   vec3 env(vec3 r) { if (rmI) { vec3 c = mix(vec3(0.20, 0.19, 0.18), vec3(0.62, 0.64, 0.66), smoothstep(-0.2, 0.5, r.y)); return c + vec3(1.0, 1.02, 1.05) * smoothstep(0.10, 0.03, abs(abs(r.x) - 0.32)) * smoothstep(0.35, 0.8, r.y) * 1.3; }
-    vec3 c = mix(vec3(0.17, 0.15, 0.10), vec3(0.78, 0.68, 0.52), smoothstep(-0.16, 0.05, r.y)); c = mix(c, vec3(0.24, 0.38, 0.66), smoothstep(0.03, 0.7, r.y)); float s = dot(r, LK); return c + vec3(1.0, 0.84, 0.58) * (smoothstep(0.955, 0.985, s) * 3.0 + smoothstep(0.55, 1.0, s) * 0.5) * rmS; }
+    vec3 c = mix(vec3(0.15, 0.15, 0.12), vec3(0.72, 0.77, 0.82), smoothstep(-0.16, 0.05, r.y)); c = mix(c, vec3(0.22, 0.39, 0.70), smoothstep(0.03, 0.7, r.y)); float s = dot(r, LK); return c + vec3(1.0, 0.98, 0.95) * (smoothstep(0.955, 0.985, s) * 3.0 + smoothstep(0.55, 1.0, s) * 0.5) * rmS; }
 `, AFTER = `#include <colorspace_fragment>\n    gl_FragColor.rgb = rmAir(gl_FragColor.rgb, vP);`;
 const swap = (s, L) => L.reduce((a, [x, y]) => { if (!a.includes(x)) throw new Error('race cars: ' + x.slice(0, 60)); return a.replace(x, () => y); }, s);
 const DOTS = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))', LAND = {
@@ -22,7 +22,7 @@ const DOTS = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.0
   body: [swap(SRC.body[0], [['uniform vec3 uNeck;', 'uniform vec3 uNeck; uniform float uLook;'], ['mat2 r = rot(-uMv.y * 0.9 * w);', 'mat2 r = rot((uLook - uMv.y * 0.9) * w);']]), swap(SRC.body[1], [[LOOK, HERE], ['float nl = max(0.0, dot(N, LK)),', 'rmI = rmIn(vP); rmS = rmI ? rmBeam(vP) * 0.9 : rmVis(vP + N * 0.10 + uSun * 0.08); float nl = max(0.0, dot(N, LK)) * rmS,'],
     // (somebody coming past the camera goes to nothing as they reach it: you'd be looking out of the inside of their car)
     ['void main() {', `void main() { if (${DOTS} >= uGo) discard; { float nd = distance(vP, cameraPosition); if (nd < 1.3 * uNd && ${DOTS} > (nd - 0.7) / 0.6) discard; }`],
-    ['vec3 li = mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up) * ao * ao + vec3(1.75, 1.55, 1.25) * nl', 'vec3 li = (rmI ? mix(vec3(0.34, 0.33, 0.32), vec3(1.25, 1.27, 1.30), up) : mix(vec3(0.26, 0.21, 0.14), vec3(0.50, 0.60, 0.84), up)) * ao * ao + vec3(2.5, 1.95, 1.28) * nl'], ['#include <colorspace_fragment>', AFTER]])],
+    ['vec3 li = mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up) * ao * ao + vec3(1.75, 1.55, 1.25) * nl', 'vec3 li = (rmI ? mix(vec3(0.34, 0.33, 0.32), vec3(1.25, 1.27, 1.30), up) : mix(vec3(0.23, 0.22, 0.19), vec3(0.55, 0.63, 0.80), up)) * ao * ao + vec3(1.95, 1.91, 1.85) * nl'], ['#include <colorspace_fragment>', AFTER]])],
   shine: [SRC.shine[0], swap(SRC.shine[1], [[LOOK, HERE], ['void main() { float k = vQ.z; vec4 o;', `void main() { float k = vQ.z; vec4 o; rmI = rmIn(vP); rmS = rmI ? 0.0 : rmVis(vP); if (${DOTS} >= uGo) discard; { float nd = distance(vP, cameraPosition); if (nd < 1.3 * uNd && ${DOTS} > (nd - 0.7) / 0.6) discard; }`], ['vec3 c = mix(vec3(3.2, 2.6, 1.9), mix(vC.rgb, uSide, 0.35) * 2.4,', 'vec3 c = mix(vec3(1.10, 0.46, 0.08), mix(vC.rgb, uSide, 0.35) * 0.9,'], ['o = vec4(uSide * pow(g, 3.2) * 0.55, s * 0.72 + g * 0.10) * uFire.y * e;', 'o = vec4(0.0, 0.0, 0.0, (s * 0.62 + g * 0.12) * pow(uFire.y, 9.0) * e);']])],
   U: { uShade: U.uShade, uShM: U.uShM, uSun: U.uSun },
   // how far up it is, and which way the ground faces there

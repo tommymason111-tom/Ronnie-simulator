@@ -5,7 +5,8 @@ import json, os, subprocess, sys
 import numpy as np
 from PIL import Image
 D = sys.argv[1]; WHAT = sys.argv[2:] or ['ground', 'leaves', 'sky']; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/trolley/look'); os.makedirs(D, exist_ok=True)
-SUN = np.array([-0.774, 0.326, 0.542]); SUN /= np.linalg.norm(SUN)      # (js/trolley/look.js SUN: east, up, south)
+SUN = np.array([-0.609, 0.669, 0.426]); SUN /= np.linalg.norm(SUN)      # (js/trolley/look.js SUN: east, up, south)
+LOW_ = np.array([-0.774, 0.326, 0.542])      # (the ground's relief is picked out by a lower one, from the same side: straight down on it, every stone goes flat)
 def get(url, name):
     p = os.path.join(D, name)
     if not os.path.exists(p) or not os.path.getsize(p): subprocess.run(['curl', '-sf', '-m', '90', '-o', p, url], check=True)
@@ -25,7 +26,7 @@ G = [('tarmac', 'asphalt_04', 0.5, 'g', (0.088, 0.086, 0.088), 0.9), ('track', '
 def ground():
     L = []
     for n, k, r, way, to, much in G:
-        a = lin(pic(k, 'Diffuse', 512)); nm = pic(k, 'nor_gl', 512) * 2 - 1; nm /= np.linalg.norm(nm, axis=2, keepdims=True) + 1e-6; S = np.array([SUN[0], -SUN[2], SUN[1]]) if way == 'g' else np.array([0.55, 0.42, 0.72]); S = S / np.linalg.norm(S)
+        a = lin(pic(k, 'Diffuse', 512)); nm = pic(k, 'nor_gl', 512) * 2 - 1; nm /= np.linalg.norm(nm, axis=2, keepdims=True) + 1e-6; S = np.array([LOW_[0], -LOW_[2], LOW_[1]]) if way == 'g' else np.array([0.55, 0.42, 0.72]); S = S / np.linalg.norm(S)
         f = np.clip((nm * S).sum(2) / S[2], 0, 2.6); f = 1 + (f - 1) * r; f /= f.mean(); a = a * f[..., None]; m = a.reshape(-1, 3).mean(0); t = np.array(to); a = a * (1 + (t / m - 1) * much); L.append(srgb(np.clip(a, 0, 1)))
     print([g[0] for g in G]); save(np.concatenate(L, 0), 'ground.webp', 80)
 
@@ -86,7 +87,7 @@ def leaves():
     N = [spr('nettle_plant', 'Diffuse', 'Alpha', b, 90) for b in comps('nettle_plant', 'Diffuse', 'Alpha', 24) if b[2] - b[0] < 0.4]; A.paste(spray(256, 256, [tint(b, (1.25, 1.15, 0.7)) for b in N], 110, 58, 6, 12, twig=(70, 84, 40)), (768, 768)); W = [spr('weed_plant_02', 'Diffuse', 'Alpha', b, 90) for b in comps('weed_plant_02', 'Diffuse', 'Alpha', 6)]; del W
     a = bleed(A); a[..., 3] = np.clip((a[..., 3] - 0.12) * 1.35, 0, 1); save(a, 'leaves.webp', 82, alpha_quality=70, exact=True); Image.alpha_composite(Image.new('RGBA', A.size, (150, 170, 190, 255)), A).convert('RGB').save(os.path.join(D, 'leaves_seen.jpg'))
 
-# ---------------------------------------------------------------- the sky: a real evening's, turned so its sun's where ours is and stood up a bit so it's as high, with the hills across the way along the bottom
+# ---------------------------------------------------------------- the sky: a real day's, white cloud on plain blue, turned so its sun's where ours is and stood up a bit so it's as high, with the hills across the way along the bottom
 def hdr(p):
     b = open(p, 'rb').read(); i = b.index(b'\n\n') + 2; j = b.index(b'\n', i); s = b[i:j].split(); H, W = int(s[1]), int(s[3]); d = b[j + 1:]; o = np.zeros((H, W, 4), np.uint8); q = 0
     for y in range(H):
@@ -99,7 +100,7 @@ def hdr(p):
                 else: o[y, x:x + n, c] = np.frombuffer(d, np.uint8, n, q); q += n
                 x += n
     e = o[..., 3:].astype(np.float32); return o[..., :3].astype(np.float32) * np.exp2(e - 136) * (e > 0)
-SKIES = (('syferfontein_18d_clear_puresky', 0.62), ('evening_road_01_puresky', 0.38)); SW, SH, LOW, TOP = 2048, 640, -3.0, 66.0      # (degrees)
+SKIES = (('kloofendal_38d_partly_cloudy_puresky', 0.4), ('syferfontein_18d_clear_puresky', 0.6)); SW, SH, LOW, TOP = 2048, 640, -3.0, 66.0      # (degrees)
 def one(SKY):
     a = hdr(get(files(SKY)['hdri']['2k']['hdr']['url'], SKY + '_2k.hdr')); H, W = a.shape[:2]; q = a[: H // 2].sum(2); q = blur(q, 12); y, x = np.unravel_index(q.argmax(), q.shape); el0 = 90 - 180 * y / H; print('its sun', el0, 'up, at', x / W)
     el = TOP - (np.arange(SH) + 0.5) / SH * (TOP - LOW); want = np.degrees(np.arcsin(SUN[1])); k = el0 / want; src = np.where(el < want, el * k, el0 + (el - want) * (90 - el0) / (90 - want)); src = np.maximum(src, 0.7); row = np.clip((90 - src) / 180 * H, 0, H - 1.01)
@@ -108,8 +109,8 @@ def one(SKY):
     return b / np.median(b), el, az
 def sky():
     L = [(one(k), w) for k, w in SKIES]; b = sum(np.minimum(o[0], 14) * w for o, w in L); el, az = L[0][0][1:]
-    D3 = np.stack(np.broadcast_arrays(np.cos(np.radians(el))[:, None] * np.sin(np.arange(SW) / SW * 2 * np.pi)[None], np.sin(np.radians(el))[:, None], np.cos(np.radians(el))[:, None] * np.cos(np.arange(SW) / SW * 2 * np.pi)[None]), 2); cs = np.clip((D3 * SUN).sum(2), 0, 1); b = b / (1 + b * 0.10) * 0.43; lum = b.mean(2, keepdims=True); b = lum + (b - lum) * 1.12; b = np.maximum(b, 0.02)
-    warm = (cs ** 5)[..., None]; low = np.exp(-np.maximum(el, 0) / 11)[:, None, None]; b = b * (1 + warm * (np.array([1.30, 0.86, 0.40]) - 1) * 0.95) * (1 + low * (np.array([1.42, 1.04, 0.70]) - 1)); b += np.array([1.0, 0.74, 0.40]) * (cs ** 900 * 9 + cs ** 90 * 0.55 + cs ** 14 * 0.12)[..., None]
+    D3 = np.stack(np.broadcast_arrays(np.cos(np.radians(el))[:, None] * np.sin(np.arange(SW) / SW * 2 * np.pi)[None], np.sin(np.radians(el))[:, None], np.cos(np.radians(el))[:, None] * np.cos(np.arange(SW) / SW * 2 * np.pi)[None]), 2); cs = np.clip((D3 * SUN).sum(2), 0, 1); b = b / (1 + 1.5 * cs ** 3)[..., None]; b = b / (1 + b * 0.10) * 0.43; lum = b.mean(2, keepdims=True); b = np.maximum(lum + (b - lum) * np.where(b[..., 2:] > b[..., :1], 1.65 + 1.5 * cs[..., None] ** 3, 0.15), 0.02)      # (the blue properly blue, nothing in it gold)
+    low = np.exp(-np.maximum(el, 0) / 9)[:, None, None]; b = b * (1 - low * 0.35) + np.array([0.42, 0.56, 0.70]) * low * 0.35; b += np.array([1.0, 0.99, 0.96]) * (cs ** 2500 * 9 + cs ** 260 * 0.35)[..., None]
     f = lambda v: np.clip(v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14), 0, 1); b = f(b * 0.86)
     # (hills: three lines of them, each further off and more the colour of the air)
     rnd = np.random.default_rng(11); th = np.arange(SW) / SW * 2 * np.pi; hz = b[np.argmin(np.abs(el - 1.2))]; hz = np.asarray([np.convolve(np.r_[c[-200:], c, c[:200]], np.ones(401) / 401, 'valid') for c in hz.T]).T
