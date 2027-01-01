@@ -30,6 +30,8 @@
 - Taken as: everybody's OWN emotes (64: four each) made again to the standard of the four everybody has. The jokes, words, props and sounds stay.
 - The standard, with numbers: `tools/studio/emotes/README.md` on `claude/emotes` (body 260 degrees a second or more, never still, weight and feet moving). Before: Ian's and Tommy's own ones 30 to 145.
 - Three helpers: `claude/emotes-a` (Tommy, Ronnie, Chloe, Lewis, Ian), `-b` (Connor, Noah, Dylan, Ethan, Alfie), `-c` (Harry, Oliver, Aidan, Aidan W, Ben, Joe). A film a person goes to the owner as it's done.
+- Done 1 January 2027, 03:20 UTC: all 64, a film of each of the 16 sent. Joined on `claude/emotes` (base 2.31.543). Lint and the emote tests pass there, `emotekit_oliver` and `emotekit_shared` too, which fail on live; `emoteprops` crashes the same on live's code. Simulated only.
+- Left over: on the new bodies Joe's body warmer has ragged armholes and Aidan W's polo sleeves flap with his arms up; Lewis's bar lies a bit slantwise in his palms; Connor's hands look red in THE SLIP on today's body (not checked against live).
 - Not in the game until the owner says so.
 
 ## RACE A MATE: "Instead of trolleys I want to use the cars from rocket league" (1 January 2027, about 02:45 UTC)
