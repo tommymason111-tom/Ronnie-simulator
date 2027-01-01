@@ -24,7 +24,8 @@ The video (a TikTok by a game developer; never commit it or frames of it) makes 
 ## Settled
 - On screen it's **KICK ABOUT** everywhere 5-A-SIDE was (menus, lobby, boards, loading picture, how-to, trophies, tests' words). Files, saved settings, the mode's id (`fives`) and the place's (`cage`) stay.
 - **Six a side**: a keeper and five. Twelve men, slots 0 to 11, side = slot < 6 ? 0 : 1, index 0 of each side the keeper. Starts 1-2-2-1 or better if you find better; the sides page still sets it by dragging.
-- **The pitch: 28 x 44 m** (`PITCH` W 14, L 22; was 20 x 31), goals 4.2 m wide and 2 m high (GW 2.1, GH 2), box to suit. RULES may move these a little if matches say so; everybody reads them from `PITCH`, nobody types them in.
+- **The pitch: 42 x 68 m** since 2027-01-01 (the owner, shown 28 x 44 and 42 x 68: "It should be more like B"). Everybody reads `PITCH` in `js/fives/sim.js`, nobody types a number in: `W` 21 and `L` 34 (half of each), goals `GW` 2.5 (half) and `GH` 2.2, so 5 x 2.2 m; `AREA` 10 (the area: a half circle that far round the middle of the goal), `PEN` 9 (the spot), `CIRCLE` 6 (the centre circle's radius, new: draw it from this). Boards `BOARD` 1.2 high are still round all four sides and the ball comes back off them. RULES may still move the goals, AREA and PEN a little.
+- **Faster legs with it** (RULES, next): a sprint is about 7 to 8.5 m/s (it was 5 to 6), a jog about 4, so MOVES' runs have to read right at those speeds.
 - `js/fives/data.js` exports `SIDE = 6` and `MEN = 12`: use them, never a 5, 6, 10 or 12.
 - It must fit a phone held upright first (390 x 844), then a wide screen.
 
