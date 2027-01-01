@@ -43,8 +43,8 @@ def spread(M, T):
 def firm(M, CW, J):
     """a thigh's skin keeps to its bone: the hips' share of it (which the films let run half way down) gone by a third (tests/forearm.test.mjs: no rubber limbs). In place"""
     i = M['order'].index; y = M['P'][:, 1]; t = (J['hip'][1] - y) / (J['hip'][1] - J['knee'][1]); ease = lambda a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
-    for s in 'lr':
-        legs = [i('thigh_twist_' + s), i('thigh_' + s)]; L = CW[:, legs].sum(1); m = np.flatnonzero(L > .02); off = np.zeros(len(CW))
+    for legs in ([i(b + s) for s in 'lr' for b in ('thigh_twist_', 'thigh_')],):      # (both legs at once, each by what it has: one after the other, the left had all of what's between them)
+        L = CW[:, legs].sum(1); m = np.flatnonzero(L > .02); off = np.zeros(len(CW))
         for j, k in ((i('hips'), 1 - ease(.02, .32)),): o = CW[m, j] * (1 - k[m]); CW[m, j] -= o; off[m] += o
         CW[np.ix_(m, legs)] *= (1 + off[m] / L[m])[:, None]
     return CW
