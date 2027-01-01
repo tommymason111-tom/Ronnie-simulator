@@ -43,3 +43,5 @@ All of `docs/modes/RULES.md` and `CLAUDE.md`. No server changes, no pull request
 
 ## What the owner gets
 A short film of the first plain drive round the new track, then before and now next to each other (upright phone, 30 frames a second, 10 to 20 s, under 3 MB, in `docs/raceamate/`), then a link to play. Nothing goes live until they say so.
+
+**Changed in `js/salad/` for this** (ROCKET LEAGUE's own, looked after on `claude/rocket`): `trail.js` only. `uLit` (how bright boost smoke is) and `uNear` (how near the camera it goes to nothing). Both are as they always were in ROCKET LEAGUE: 1 and 0. Shared with every mode: `js/roomlight.js`'s off-page target says what its picture's made of (the graphics chip complained), and `warmFirst` and `drawInTurns` can draw into it; only this mode does.
