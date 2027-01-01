@@ -77,7 +77,8 @@ function swing(A) { const c = cos(N.at), s = sin(N.at), qx = c * N.px + s * N.bx
 function shoulder(A) {
   const dx = A.cu * N.ux - A.su * N.cx, dz = A.cu * N.uz - A.su * N.cz; N.dy = A.cu * N.uy - A.su * N.cy;      // (the way the arm's skin runs)
   N.y = sqrt(max(0, 1 - N.dy * N.dy)); N.x = -N.dy; at2(); const up = N.up = N.a; N.y = dz; N.x = dx; at2(); let t = N.a / (PI / 2); if (t < 0) t += 4; const i = min(3, t | 0), f = t - i, a = QUARTER[i], b = QUARTER[(i + 1) & 3], sl = (b - a) / (PI / 2), g = sl / max(0.12, sqrt(dx * dx + dz * dz));
-  N.eUp = up - a - (b - a) * f; N.gUp = g; N.eDir = N.eUp / sqrt(1 + g * g);
+  N.eUp = up - a - (b - a) * f; if (N.eUp > 0 && up > 140 * DEG) { N.g0 = 140 * DEG; N.g1 = 156 * DEG; N.g2 = up; sst(); N.eUp *= 1 - N.r; }      // (straight up, or nearly, there's no across or behind: a hair off it the wrong way was 120 degrees past, and the arm was thrown round behind their neck)
+  N.gUp = g; N.eDir = N.eUp / sqrt(1 + g * g);
   rolled(A); N.roll = N.a; rollOver(); }
 // the whole arm brought back about its shoulder to what a shoulder does (when no swing of the elbow gets it there: then it's
 // the hand that gives way), and its forearm brought round the upper arm to where that can be rolled
