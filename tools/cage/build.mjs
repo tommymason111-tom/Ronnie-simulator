@@ -16,7 +16,6 @@ const pic = A.atlas, lot = { world: new Heap(pic), skate: new Heap(pic), centre:
 const a = astro({ w: lot.world, hung: lot.gate, mesh, W, L, GW, GH, B }), g = new Land(), { turf } = land(g, { rail: a.rail, zs: a.zs, F: P.fence }); ground(g);
 const sk = skatepark({ w: lot.skate, mesh, fan: a.fan }), pd = pad({ w: lot.skate, mesh }); house({ w: lot.skate }); centre({ w: lot.centre }); const yd = yard({ w: lot.yard, mesh }); trees({ east, west, w: lot.yard });
 const CARS = parked(cars()).filter(c => !AWAY.some(a => hypot(a[0] - c[0], a[1] - c[1]) < 0.6)), { far, glow, bulb } = farOff({ A }), LAMPPOSTS = [...always({ w: lot.yard, east, west, close, mesh, bulb }), ...FRONTLAMPS], PORCH = centreAt(40.3, 1), CAFEW = centreAt(49.4, -5.6);
-for (const [x, y, z, s] of [[PORCH[0], 2, PORCH[1], 4]]) bulb([x, y, z], s, 0xb86a30, 9);      // (the way in to the centre: a glow round it after dark)
 MASTS.forEach(([x, y, z], i) => { const t = Math.atan2(-x, -z * 0.7); for (const u of [-1.2, -0.4, 0.4, 1.2]) bulb([x + cos(t) * u + sin(t) * 0.25, y + 0.05, z - sin(t) * u + cos(t) * 0.25], 1.5, 0xe6efff, 1 + i); bulb([x, y, z], 8, 0x2c3444, 1 + i); });
 for (const [p, s, c, k] of a.bulbs) bulb(p, s, c, k);
 // (each car's shadow on the ground under it)
