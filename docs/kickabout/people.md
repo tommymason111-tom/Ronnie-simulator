@@ -1,6 +1,6 @@
 # KICK ABOUT: the people at the side (`js/fives/folk.js`)
 
-Fifteen made-up people who've come to watch, in place of the flat ones. Films: `people-first.mp4` (the first two), `people.mp4` (everybody).
+Fifteen made-up people who've come to watch, in place of the flat ones. Films: `people-first.mp4` (the first two), `people.mp4` (everybody). Side by side: `people-all.jpg`. How near a smile each is, how high their brows sit and how red the cold has made them: `MOOD` at the foot of `watchers.py` (its `warm` goes to the game: how much of a smile comes and goes).
 
 | id | who | wearing |
 |---|---|---|

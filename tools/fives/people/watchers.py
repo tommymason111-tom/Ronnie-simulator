@@ -97,3 +97,15 @@ WATCH = {
    hair=dict(col=(.028, .019, .014), light=(.10, .07, .05), pole=(0, .1, -.99), groove=1.3, shine=.4, soft=.07, wave=.25, clump=.05, bun=dict(at=(0, .55, -.83), r=.42), thick=lambda a, e, f: .13 + 0 * a, line=[(0, .74), (25, .80), (44, .62), (56, .32), (64, .02), (70, -.10), (76, -.02), (82, .13), (90, .16), (98, -.06), (106, -.36), (118, -.60), (140, -.74), (180, -.80)]), brow='eyebrow010', brows=.9, browcol=(.03, .022, .017), eye=dict(iris=(.045, .024, .012), white=.98), lash=(.01, .008, .006), legwear='slacks', loose=.2, shoes='shoes01',
    coat=dict(kind='mac', puff=.17, drop=1.5, flare=.02, hood=1.0, collar='hood', high=.42, hang=.8, pockets=(), flaps=((1.0, 1.3, .46, .42),)), rough=.60, dyes=dict(coat=((.62, .36, .012), (.5, .28, .01)), legs=((.11, .03, .09),) * 2, hair=((.045, .030, .022),) * 2, shoes=((.42, .03, .05),) * 2)),
 }
+# how each of them takes it: how near a smile they are at rest, how high the brows sit, the colour the cold's put in them, how light the eyes
+# (`warm` goes to the game: how much of a smile comes and goes as they watch)
+MOOD = {
+ 'gaz': dict(smile=.10, brow=.10, red=.34, cold=1.1, eye=1.15, warm=.16), 'deb': dict(smile=.42, brow=.50, red=.40, cold=1.15, eye=1.55, warm=.42), 'alf': dict(smile=.30, brow=.45, red=.42, cold=1.1, eye=1.1, warm=.34),
+ 'mo': dict(smile=.55, brow=.40, red=.46, cold=.9, eye=1.25, warm=.50), 'baz': dict(smile=.0, brow=-.1, red=.50, cold=1.0, eye=1.2, warm=.06), 'col': dict(smile=.22, brow=.25, red=.34, cold=1.1, eye=1.2, warm=.20),
+ 'ty': dict(smile=.50, brow=.35, red=.07, cold=.8, eye=1.4, warm=.48), 'jin': dict(smile=.20, brow=.40, red=.22, cold=1.1, eye=1.4, warm=.22), 'pri': dict(smile=.35, brow=.35, red=.14, cold=.9, eye=1.35, warm=.26),
+ 'dan': dict(smile=.45, brow=.35, red=.24, cold=1.1, eye=1.35, warm=.42), 'kaz': dict(smile=.55, brow=.50, red=.15, cold=.9, eye=1.4, warm=.52), 'mick': dict(smile=.60, brow=.30, red=.07, cold=.8, eye=1.4, warm=.55),
+ 'han': dict(smile=.38, brow=.45, red=.32, cold=1.1, eye=1.35, warm=.38), 'alfie': dict(smile=.55, brow=.55, red=.44, cold=1.15, eye=1.2, warm=.62), 'bea': dict(smile=.60, brow=.60, red=.24, cold=1.0, eye=1.4, warm=.62)}
+for k_, m in MOOD.items():
+    o = WATCH[k_]; d = o['body'].setdefault('detail', {}); d[EX + 'mouth-corner-puller'] = .8 * m['smile']
+    for s_ in ('left', 'right'): d[EX + f"eyebrows-{s_}-{'up' if m['brow'] > 0 else 'down'}"] = abs(m['brow'])
+    o['skin'].update(red=m['red'], cold=m['cold']); o['eye'] = {**o['eye'], 'iris': tuple(min(.3, c * m['eye']) for c in o['eye']['iris'])}; o['warm'] = m['warm']
