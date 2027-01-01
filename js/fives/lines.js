@@ -2,7 +2,7 @@
 // as a caption and not heard), nobody's name in them. No imports. The clips: `node tools/narrator_lines.mjs`, then `python3 tools/voices.py narrator
 // nPczCjzI2devNBz1zQrb --emphasis` makes the new ones; fetched only when somebody goes into Kick About (js/voices.js fetchFives)
 export const LINES = {
-  start: ['Under the lights. Over the hill.', 'Welcome to the Astro. Mind the goalpost.', 'Boots on. Bellies in.'],
+  start: ['Under the lights. Over the hill.', 'Boots on. Bellies in.'],
   kickoff: ['And they are off. Some of them slowly.', 'Off we go.', 'The whistle. The hope. The wheezing.'],
   goal: ['GOAL! Put that on a mug.', 'Top bins. Bottom bins. All the bins.', 'That is in. That is very in.', 'What a finish. What a tummy.', 'The net bulges. So do several shirts.', 'Somebody ring their mum.', 'Lovely stuff. Simply lovely stuff.', 'He will be telling people about that for eleven years.'],
   own: ['That is the wrong net. That is the wrong net!', 'An own goal. Lovely finish, mind.', 'He has scored. Against himself.'],

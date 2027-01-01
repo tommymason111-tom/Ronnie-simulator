@@ -20,7 +20,7 @@ const I = (n) => (window.Icons ? window.Icons.svg(n) : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ID_RE = /^[A-HJ-NP-Z2-9]{6}$/, UN_RE = /^[A-Za-z0-9_]{3,16}$/;
 const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'joe', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
-const PLACES = { pub: 'the Oysterfleet', garden: "Lewis's", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'the test grid', cage: 'the Cage', bowl: 'the Salad Bowl' };
+const PLACES = { pub: 'the Oysterfleet', garden: "Lewis's", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'the test grid', cage: 'the Astro', bowl: 'the Salad Bowl' };
 const MODES = { fives: 'Kick About', salad: 'Rocket League', trolley: 'Trolley Racing', everyone: 'The Whole Squad', sweep: 'Supermarket Sweep', bbq: "Ian's Barbecue", date: 'Date Night', eatoff: 'Eat-Off', bulkoff: 'Eat-Off', bulkoff2: 'Eat-Off', bulkoffr: 'Ranked Eat-Off', runpub: 'Run the Pub', runpub1: 'Run the Pub', runpub3: 'Run the Pub', imposter: 'Imposter', imposter2: 'Imposter', boss: 'Boss Fight', bossme: 'Boss Fight', prophunt: 'Prop Hunt', snd: 'Search & Destroy', gungame: 'Gun Game', roam: 'Free Roam', roam0: 'Free Roam' };
 const placeName = (p) => PLACES[p] || '';
 const ago = (t, now) => { const s = Math.max(0, (now - t) / 1000); return !t ? 'a while ago' : s < 90 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
