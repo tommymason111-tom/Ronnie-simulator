@@ -211,14 +211,17 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     for (const [i, b] of all.entries()) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = whoIs(b.p);
       await Q.list('moves ' + id, b.prepare()); const l = await lods[i]; if (gone) return; await Q.do('bib ' + id, () => { wear(i, l); kit.level(dress[i], 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig)); await Q.send(L); }
     if (bits) bits.clear(); for (const b of all) if (b) b.fresh();
-    { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; if (ON.party) holdsFile().then(go, go); (real ? real.load(CL.Q).catch(e => console.warn('fives folk', e)) : Promise.resolve()).then(() => company(CL.Q)).catch(e => console.warn('fives crowd', e)).then(() => things(CL.Q)).catch(e => console.warn('fives things', e)); }
+    { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; if (ON.party) holdsFile().then(go, go); (real ? real.load(quiet(CL.Q)).catch(e => console.warn('fives folk', e)) : Promise.resolve()).then(() => company(CL.Q)).catch(e => console.warn('fives crowd', e)).then(() => things(CL.Q)).catch(e => console.warn('fives things', e)); }
     st.warm = Math.round(Q.longest * 10) / 10; st.warmWhat = Q.what;
   }
 
   // whoever's at the fence, and the ref: got ready behind the line-up too, but it never waits for them. Kicked off already: nothing in the first six seconds, then they're
   // there from the next time the ball's out of play
+  const holdOff = async (Q) => { while (!gone && V.on > 0 && V.on < 6) await Q.frame(); };
+  // (the same manners for the real people at the side, real.js)
+  const quiet = (Q) => ({ do: async (k, f) => { await holdOff(Q); return Q.do(k, f); }, shaders: async (k, L) => { await holdOff(Q); return Q.shaders(k, L); }, send: async (L) => { for (const m of L) { await holdOff(Q); if (V.on > 0) await lull(); await Q.send([m]); } } });
   async function company(Q) {
-    if (!fans) return; const hold = async () => { while (!gone && V.on > 0 && V.on < 6) await Q.frame(); }, c = await fans.load(async (k, f) => { await hold(); return Q.do(k, f); }); if (gone || !c) return; root.add(c); c.visible = false; const L = [c]; if (fans.card) { root.add(fans.card); L.push(fans.card); }
+    if (!fans) return; const hold = () => holdOff(Q), c = await fans.load(async (k, f) => { await hold(); return Q.do(k, f); }); if (gone || !c) return; root.add(c); c.visible = false; const L = [c]; if (fans.card) { root.add(fans.card); L.push(fans.card); }
     await hold(); await Q.do('crowd map', () => renderer.initTexture(fans.map)); await hold(); await Q.do('crowd poses', () => renderer.initTexture(fans.vat)); await hold(); await Q.shaders('crowd', L); await hold(); if (V.on > 0) await lull(); await Q.send(L); if (gone) return; c.visible = fans.in = true;
   }
 
