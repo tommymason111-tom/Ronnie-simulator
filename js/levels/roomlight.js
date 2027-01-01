@@ -131,7 +131,7 @@ const begin = (yard) => { let t = THREE.ShaderChunk.lights_fragment_begin; const
 function light(m, name, kind) {
   if (!m || m.userData.rl === name) return m; const U = setOf(name), V = VOLS[name], ob = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null, ck = m.customProgramCacheKey, key0 = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? ck.call(m) : (ob ? ob.toString().length + ':' : '');
   const R = ROOMS[name]; m.userData.rl = name; m.__rl = { ob, ck: ob || key0 ? ck : null, kind };      // (as it was: for trying things out, tools/graphics/live.mjs)
-  const mine = m.onBeforeCompile = function (s, r) { if (ob) ob.call(this, s, r); if (this.onBeforeCompile !== mine) return;      // (somebody's wrapped it since, with a light of their own: RACE A MATE's js/trolley/look.js. Theirs, then: both at once wouldn't even build)
+  m.onBeforeCompile = function (s, r) { if (ob) ob.call(this, s, r);
     for (const k in U) if (k !== 'shaft') s.uniforms[k] = U[k]; let f = s.fragmentShader; const Y = R.yard;
     f = f.replace('void main() {', `${common(V, R)}${Y ? outside(VOLS[R.out], Y) : ''}\nvoid main() {`)
       .replace('#include <lights_fragment_begin>', `vec3 rlP = vWxPos, rlN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); bool rlI = rlOn > 0.5 && rlIn(rlP); float rlJ = rlH(gl_FragCoord.xy), rlAO = 1.0;${Y ? ' bool rlY = false; float rlNt = 0.0;' : ''}\n${begin(Y)}`)
@@ -174,7 +174,7 @@ function shafts(U, W) {
   const o = new THREE.Mesh(g, m); o.name = 'sun shafts'; o.frustumCulled = false; o.renderOrder = 6; o.raycast = () => {}; U.shaft = { value: o }; return o;
 }
 export async function roomLight(scene, room, name, tag = 0) {
-  if (window.__rlPlain) return; if (tag) TAG = '#' + tag; const U = setOf(name), V = VOLS[name], R = ROOMS[name], d = await roomAhead(name), d2 = R.out ? await roomAhead(R.out) : null; delete fetched[name]; if (!d) return; R.yard = d2 && R.outdoors ? R.outdoors(room) : null; R.make(room);
+  if (window.__rlPlain || scene.userData.race) return; if (tag) TAG = '#' + tag; const U = setOf(name), V = VOLS[name], R = ROOMS[name], d = await roomAhead(name), d2 = R.out ? await roomAhead(R.out) : null; delete fetched[name]; if (!d) return; R.yard = d2 && R.outdoors ? R.outdoors(room) : null; R.make(room);
   for (const k in SETS) if (SETS[k].rlVol.value !== BLANK) { SETS[k].rlVol.value.dispose(); SETS[k].rlVol.value = BLANK; SETS[k].rlOn.value = 0; if (SETS[k].rlOut.value !== BLANK) { SETS[k].rlOut.value.dispose(); SETS[k].rlOut.value = BLANK; } }
   const held = (d, V) => { const t = new THREE.Data3DTexture(d, ...V.n); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.userData.keep = true; t.name = 'room in little'; t.onUpdate = () => { t.image = { data: null, width: V.n[0], height: V.n[1], depth: V.n[2] }; t.onUpdate = null; }; t.needsUpdate = true; return t; }; U.rlVol.value = held(d, V); if (R.yard) { U.rlOut.value = held(d2, VOLS[R.out]); delete fetched[R.out]; } U.rlOn.value = 1;
   const SW = new Map([[surfMat, null], [vcLambert, null]]);

@@ -40,7 +40,7 @@ const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length 
 const inside = (x, z) => { for (let i = 0; i < INSIDE.length; i++) if (inPoly(INSIDE[i], x, z)) return true; return false; };      // (no closure or array made per point: it's asked ~millions of times while the level's lit)
 
 export async function buildSupermarket(scene) {
-  const sceneStart = scene.children.length; if (!window.__rlPlain) roomAhead('shop');
+  const sceneStart = scene.children.length; if (!window.__rlPlain && !scene.userData.race) roomAhead('shop');
   const k = new Kit(scene, { x0: -11, x1: 14.4, z0: -14.7, z1: 14.7, y1: H });
   k.bakeIn = () => true; k.bakeSpec = true;      // (baked light from the strip lights: all of it is indoors)
   const WALL = 0xe2dfd8, BLUE = 0x1e4ea8, YEL = 0xffd400, RED = 0xe53935, SHELF = 0xc6c9cd, LEDGE = 0xdadcdf, BLACK = 0x26282c, STEEL = 0xa8aeb6, CHROME = 0xd8dce0, WHITE = 0xfafafa;
