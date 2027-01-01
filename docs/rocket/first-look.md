@@ -25,3 +25,7 @@ Played as a stranger on an upright phone (390x844) in headless Chromium: the men
 **"The keeper's big kick"** is KICK ABOUT's (`js/fives/`). There's no such kick in this game.
 
 **A real room** was looked at on both phones (`tools/salad/room.mjs`): same score, clock and ball, both drawn properly.
+
+**Films, before and now:** `before-and-now-1.mp4` (the wall, steering, the goal again, the podium), `before-and-now-2.mp4` (a bot and a high ball, the boost, drivers watching the ball, white cars).
+
+**High balls:** one lobbed up in front of an open goal, a BOY RACER's car: in 77 times of 80, was 6. NO LICENCE 60, was 0. A ball flying ACROSS goal up high is met every time but hardly ever turned in: the next thing to do.
