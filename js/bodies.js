@@ -6,7 +6,8 @@
 //   line: js/joints.js LINES, measured on him (tools/rig/newbody/line.mjs)
 export const NEW_BODIES = {
   lewis: { model: './assets/squad/lewis_body.glb', bind: { sh: [0.22, 1.5004, -0.022], el: [0.5, 1.5004, -0.022], ha: [0.93, 1.5004, -0.022], wr: [0.737, 1.5004, -0.022], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [8.3, -1.5, 0.24, 0.17], far: 1 },
-  ronnie: { model: './assets/squad/ronnie_body.glb', bind: { sh: [0.203, 1.4054, -0.012], el: [0.464, 1.4054, -0.012], ha: [0.8627, 1.3762, -0.0184], wr: [0.681, 1.4054, -0.012] }, line: [9.4, -2.4, 0.26, 0.17], far: 1 },
+  ronnie: { model: './assets/squad/ronnie_body.glb', bind: { sh: [0.203, 1.4054, -0.012], el: [0.464, 1.4054, -0.012], ha: [0.8627, 1.4054, -0.012], wr: [0.681, 1.4054, -0.012], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [9.7, -2.1, 0.26, 0.17], far: 1 },
+  chloe: { model: './assets/squad/chloe_body.glb', bind: { sh: [0.165, 1.338, -0.045], el: [0.4345, 1.338, -0.045], ha: [0.8273, 1.338, -0.045], wr: [0.659, 1.338, -0.045], girdle: 0, rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [6.5, -1.5, 0.2, 0.18], far: 1 },
 };
 const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };

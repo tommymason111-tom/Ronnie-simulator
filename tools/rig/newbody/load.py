@@ -27,6 +27,9 @@ def dressed(folder):
             out.append(dict(P=P, N=unit(g.get(A['NORMAL'])), UV=g.get(A['TEXCOORD_0']), C=g.get(A['COLOR_0'])[:, :3] if 'COLOR_0' in A else np.ones((len(P), 3)), J=J, W=W, F=g.get(p['indices']).astype(int).reshape(-1, 3) + n0, sheet=np.full(len(P), sheets.index(key)), part=np.full(len(P), len(out)), name=m.get('name', ''))); n0 += len(P)
     M = {k: np.concatenate([x[k] for x in out]) for k in ('P', 'N', 'UV', 'C', 'J', 'W', 'F', 'sheet', 'part')}; M['parts'] = [x['name'] for x in out]; M['names'] = names; M['order'] = order; M['to'] = to
     CW = np.zeros((n0, len(order))); np.add.at(CW, (np.arange(n0)[:, None], to[M['J']]), M['W']); M['CW'] = CW; M['sheets'] = [(image(g, a), image(g, b) if b is not None else None, s) for a, b, s in sheets]; M['B'] = B
+    for i in range(len(out)):      # (a thing of its own made inside out, its skin facing in (Chloe's wristband): turned round, or it's lit from behind)
+        q = np.flatnonzero(M['part'][M['F'][:, 0]] == i); a, b, c = (M['P'][M['F'][q, k]] - M['P'][M['F'][q]].mean((0, 1)) for k in range(3))
+        if (np.cross(a, b) * c).sum() < 0: M['F'][q] = M['F'][q][:, ::-1]; M['N'][M['part'] == i] *= -1
     f = M['F']; M['F'] = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; return M
 def bounds(M):
     """px and metres of every triangle on its own sheet"""

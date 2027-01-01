@@ -13,7 +13,9 @@ def patched(M, log=print):
     a, p = load.bounds(M); wh = np.array([x[0].size for x in M['sheets']]); sh = np.bincount(M['sheet'][F[q, 0]]).argmax(); q = q[M['sheet'][F[q, 0]] == sh]; w, h = wh[sh]; f = F[q]; e1, e2 = P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]; n = np.cross(e1, e2); A = np.maximum((n ** 2).sum(1, keepdims=True), 1e-24); U = M['UV'][f] * [w, h]; u1, u2 = U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]; g1, g2 = np.cross(e2, n) / A, np.cross(n, e1) / A
     sv = np.linalg.svd(np.stack([g1 * u1[:, :1] + g2 * u2[:, :1], g1 * u1[:, 1:] + g2 * u2[:, 1:]], 1), compute_uv=False); mid = np.median(sv[:, 1]); bad = ((sv[:, 1] < .35 * mid) | (sv[:, 0] > 4 * sv[:, 1])) & (a[q] > 2e-7) & (P[f][:, :, 1].mean(1) < M['B']['J']['thigh_l'][1] + .03); J = M['B']['J']; hip, L = J['thigh_l'][1], J['thigh_l'][1] - J['shin_l'][1]; c3 = P[f].mean(1); good = ~bad & (sv[:, 0] < 2.2 * sv[:, 1])
     if a[q][bad].sum() < .002: return
-    bad |= (np.abs(c3[:, 0]) < .075) & (c3[:, 1] < hip + .03) & (a[q] > 1e-8)      # (and all of the strip between the legs, so it's one piece of cloth and not scraps)
+    strip = (np.abs(c3[:, 0]) < .075) & (c3[:, 1] < hip + .03) & (a[q] > 1e-8); share = a[q][bad & strip].sum() / a[q][strip].sum(); log(f'cloth with no picture of its own: {100 * share:.0f}% of the strip between the legs')
+    if share < .3: return      # (a strip that's mostly right (Chloe's jeans, their seams and all) is left alone)
+    bad |= strip      # (and all of the strip between the legs, so it's one piece of cloth and not scraps)
     I = raster.ids(U[good], w, h) >= 0; I = np.pad(I, 1); D = np.zeros(I.shape, int)      # (the biggest whole square)
     for y in range(1, I.shape[0]):
         r = D[y - 1]
@@ -51,6 +53,13 @@ def calm(M, log=print):
     N = load.unit(N); tq = np.flatnonzero(w[F[:, 0]]); wrong = (wide[f].max(1)[:, 0] > .3) & ((nf * N[f].mean(1)).sum(1) < 0); M['F'] = F.copy(); M['F'][tq[wrong]] = F[tq[wrong]][:, ::-1]      # (pieces put in inside out: the game would light them from behind)
     m = wide[v, 0] > .02; M['N'], M['P'], M['CW'] = M['N'].copy(), P.copy(), M['CW'].copy(); M['N'][q[m]] = N[v[m]]; M['P'][q[m]] = X[v[m]]; M['CW'][q[m]] = C[v[m]] / C[v[m]].sum(1, keepdims=True)
     M['ownW'] = np.zeros(len(P), bool); M['ownW'][q[m]] = True; log(f'between his legs: {int(m.sum())} points of cloth smoothed, {int(wrong.sum())} triangles turned the right way out, {1000 * np.linalg.norm(X - X0, axis=1).max():.1f} mm at most')
+def tuck(M, log=print):
+    """a waistband under a shirt, kept 5 mm inside it: it came through in scraps (Chloe's belt loops)"""
+    part = np.array(M['parts'])[M['part']]; P, N, F = M['P'], M['N'], M['F']; sh = np.flatnonzero(part == 'shirt'); w = np.flatnonzero(np.isin(part, CLOTH))
+    if not len(sh) or not len(w): return
+    o = P[sh] - [0, 0, P[sh][:, 2].mean()]; out = sh[(N[sh] * o * [1, 0, 1]).sum(1) > 0]; lo = np.array([P[out][np.abs(np.arctan2(P[out, 0], P[out, 2]) - a) < .2, 1].min() if (np.abs(np.arctan2(P[out, 0], P[out, 2]) - a) < .2).any() else 9 for a in np.linspace(-np.pi, np.pi, 73)])      # (how low the hem is, each way round)
+    d, i = cKDTree(P[out]).query(P[w], distance_upper_bound=.03); ok = np.isfinite(d); w, i = w[ok], out[i[ok]]; h = np.interp(np.arctan2(P[w, 0], P[w, 2]), np.linspace(-np.pi, np.pi, 73), lo); up = ss(h + .002, h + .012, P[w, 1]); s = ((P[w] - P[i]) * N[i]).sum(1); mv = np.maximum(0, s + .005) * up
+    M['P'] = P.copy(); M['P'][w] -= mv[:, None] * N[i]; log(f'waistband: {int((mv > 1e-4).sum())} points tucked under the shirt, {1000 * mv.max():.0f} mm at most')
 def lining(M):
     """triangles that are the inside of a sleeve, a hem or a collar: they share the outside's place in the picture, just under it, facing the other way"""
     import raster
@@ -69,7 +78,9 @@ def matters(M, H):
         for s in 'lr': d = np.linalg.norm(P - H[j + s], axis=1); L = np.where(d < r, np.minimum(L, l), L)
     w[body & ((head > .02) | ((neck > .5) & (P[:, 1] > H['neck'][1] + .03)))] = 0      # (his head, hair and neck: every point as it is)
     for k in ('watch', 'face', 'glasses', 'hat', 'cap'): w[part == k] = 1.2
-    w[part == 'shirt'] = 1.0; return w, L
+    w[part == 'shirt'] = 1.0; F = M['F']; k = np.unique(np.round(P * 2e4).astype(int), axis=0, return_inverse=True)[1].ravel(); f = k[F]; e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); edge = np.zeros(k.max() + 1, bool); edge[u[n == 1].ravel()] = True; cloth = np.isin(part, ('shirt',) + CLOTH)
+    if (edge[k] & cloth).any(): d, _ = cKDTree(P[edge[k] & cloth]).query(P, distance_upper_bound=.02); w[cloth & np.isfinite(d)] = 2.5      # (a hem, a cuff, a waistband: frayed if they're thinned like the rest)
+    return w, L
 def under(M, tree_parts=('shirt', 'shorts', 'trousers', 'jacket', 'tshirt', 'hood', 'overshirt')):
     """points of skin and lining nobody sees: cloth over them"""
     P, N = M['P'], M['N']; part = np.array(M['parts'])[M['part']]; cl = np.isin(part, tree_parts); F = M['F']; c = P[F[cl[F].all(1)]]; d = np.concatenate([c.mean(1), *[(c[:, i] + c[:, i - 1]) / 2 for i in range(3)], c.reshape(-1, 3)]); t = cKDTree(d); out = np.zeros(len(P), bool); skin = ~cl

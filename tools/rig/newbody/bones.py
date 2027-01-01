@@ -43,12 +43,12 @@ def spread(M, T):
 def firm(M, CW, J):
     """a thigh's skin keeps to its bone: the hips' share of it (which the films let run half way down) gone by a third (tests/forearm.test.mjs: no rubber limbs). In place"""
     i = M['order'].index; y = M['P'][:, 1]; t = (J['hip'][1] - y) / (J['hip'][1] - J['knee'][1]); ease = lambda a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((t - a) / (b - a), 0, 1))
-    for s in 'lr':
-        legs = [i('thigh_twist_' + s), i('thigh_' + s)]; L = CW[:, legs].sum(1); m = np.flatnonzero(L > .02); off = np.zeros(len(CW))
+    for legs in ([i(b + s) for s in 'lr' for b in ('thigh_twist_', 'thigh_')],):      # (both legs at once, each by what it has: one after the other, the left had all of what's between them)
+        L = CW[:, legs].sum(1); m = np.flatnonzero(L > .02); off = np.zeros(len(CW))
         for j, k in ((i('hips'), 1 - ease(.02, .32)),): o = CW[m, j] * (1 - k[m]); CW[m, j] -= o; off[m] += o
         CW[np.ix_(m, legs)] *= (1 + off[m] / L[m])[:, None]
     return CW
-def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
+def rig(M, F, P, N, J, drv, old, shift, fingers, log=print, gap0=GAP):
     """P, N: arms out. J: the game's joints. drv: its 32 bones. old: today's rig (his head's and neck's bones come from it, `shift` from old to new). fingers: [(name, head, seg, joint?, side)]"""
     use = np.unique(F); names = [b['name'] for b in drv]; ix = {n: i for i, n in enumerate(names)}; ND = len(names); part = M['part']
     key = np.c_[part, np.round(P * 1e5).astype(int)]; uq, wv = np.unique(key[use], axis=0, return_inverse=True); wv = wv.ravel(); nw = len(uq); win = np.full(len(P), -1); win[use] = wv
@@ -56,7 +56,7 @@ def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); _, comp = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
     pr = cKDTree(W).query_pairs(JOIN, output_type='ndarray'); pr = pr[comp[pr[:, 0]] != comp[pr[:, 1]]]; e = np.unique(np.sort(np.concatenate([e[e[:, 0] != e[:, 1]], pr]), 1), axis=0); el = np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) + 1e-7; G = coo_matrix((np.r_[el, el], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(nw, nw)).tocsr()
     S, taken = [], []
-    def add(name, v, kind='blend', gap=GAP, **p):
+    def add(name, v, kind='blend', gap=gap0, **p):
         if v is None or v < 0 or (taken and np.linalg.norm(W[taken] - W[v], axis=1).min() < gap): return
         taken.append(int(v)); S.append(dict(name=name, v=int(v), kind=kind, p=p))
     among = lambda nms: np.isin(main, [ix[x] for x in nms if x in ix])
@@ -120,7 +120,7 @@ def rig(M, F, P, N, J, drv, old, shift, fingers, log=print):
     bones += [dict(b, head=(np.array(b['head']) + shift).round(5).tolist()) for b in old['bones'] if b['name'].startswith('tongue')]
     for n, h, seg, joint, s in fingers: bones.append(dict(name=n, head=[round(float(x), 5) for x in h], parent='hand_' + s, kind='finger', c=[[ix['hand_' + s], 1.]], n=[0, 1, 0], p=dict(seg=seg, mid=n.startswith('middle'), side=s, **({'joint': 1} if joint else {}))))
     at = {b['name']: i for i, b in enumerate(bones)}; own = np.array([at.get(k, at['hand_' + k[-1]]) if k.split('_')[0] in DIG + ('hand',) and k[-2:] in ('_l', '_r') else -1 for k in M['names']]); h = np.flatnonzero((own[M['J']] * (M['W'] > 0) >= 0).all(1) & (M['CW'][:, [ix['hand_l'], ix['hand_r']]].sum(1) > .999)); SJ[h], SW[h] = np.maximum(own[M['J'][h]], 0), M['W'][h]; log(f'{len(np.intersect1d(h, use))} points straight on the hands\' bones, {len(bones)} bones in all')
-    SJ, SW = fists(SJ, SW, h, W, G, win, wv, use); SJ, SW = evened(SJ, SW, [np.array(J[k]) * [x, 1, 1] for k in ('elbow', 'knee', 'shoulder', 'ball') for x in (1, -1)], W, G, win, wv, use); SJ, SW = wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log); return bones, SJ, SW, C, h
+    SJ, SW = fists(SJ, SW, h, W, G, win, wv, use); SJ, SW = evened(SJ, SW, [np.array(J['elbow']) * [x, 1, 1] for x in (1, -1)], W, G, win, wv, use, turns=12); SJ, SW = evened(SJ, SW, [np.array(J[k]) * [x, 1, 1] for k in ('knee', 'shoulder', 'ball') for x in (1, -1)], W, G, win, wv, use); SJ, SW = wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log); return bones, SJ, SW, C, h
 def behind(bones, C, J, much=1, log=print):
     """the back of each shoulder drawn in as the arm comes forward (js/rig.js, p.in: the whole of it with the arm straight out in front, none with it down or out to the side): a blend keeps a patch as far from the joint as it was, so with
     the arm held out the back of the shoulder went round into a ball. It's how far averaging the chest's and the arm's moves would have drawn it, for the patches behind the joint; the skin goes smoothly from patch to patch, as it does already.
