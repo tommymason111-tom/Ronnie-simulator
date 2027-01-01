@@ -12,7 +12,7 @@ Python needs numpy, scipy, pillow, opencv. `MESHOPT=` is a folder with meshoptim
 3. `node tools/rig/newbody/holds.mjs <who>` (30 s), `NEWBODY=1 node tools/hands/fpfits.mjs <who>` (30 s). Again whenever the hands change.
 4. Everything made ahead out of a whole body, with `RS_SS=rs_newbody=1 MESHOPT=...` (the new ones are written beside today's as `<who>_body.*`), in this order:
    - `node tools/fives/lods.mjs <who>`, `TRIS=5300 node tools/fives/crowd.mjs <who>`, `TRIS=6900 node tools/fives/crowd.mjs --ref <who>` (across the football pitch, behind the fence, the ref)
-   - `REST=3000 node tools/trolley/riders.mjs <who>`, `node tools/trolley/made.mjs`
+   - `REST=3000 node tools/trolley/riders.mjs <who>` (Chloe `HEAD=3400 REST=3000`: fewer, and the teeth had a gap), `node tools/trolley/made.mjs`
    - `HEAD=1650 REST=1500 node tools/salad/drivers.mjs <who>`, `node tools/salad/cars.mjs <who> <who>2 <who>3 <who>4`
      Chloe: `LOW=1.4726 HEAD=1900 REST=1500` (LOW: where today's head ends; without it the neck took the face's triangles and the inside of a smile came out as a moustache). Look at the face in the car close up: `STILL=x.jpg film.mjs <who> <dir> car new`
    - then `far: 1` in their line in `js/bodies.js`. Without it the game uses today's (no harm, but the old body is in the trolley and the car, and the full body is drawn across the pitch).
