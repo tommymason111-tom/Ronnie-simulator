@@ -57,5 +57,17 @@ No gun's damage was changed: the last four rows are how well the bots shoot.
 - 15: the 80 MB was already let go of in the live game (measured again: nothing held). The shop draws its gun in every frame the browser gives it (187 of 187). In play, the game's own work never stopped anything for more than 120 ms in S&D. Loading still has two longer stops on this slow machine: the first picture (0.5 to 1 s, building shaders) and the map being made (about 0.3 s). They're every mode's, not these two's.
 - Found on the way: **your health's number never changed**. It said 150 all match while the bar went down. Fixed.
 
-Films: `1-worst-five.mp4` (before, then now).
+- The yellow light over the dropped bomb stood right through people in the winning kill's film. Gone.
 
+Films (each thing before, then now): `1-worst-five.mp4`, `2-the-rest.mp4`.
+
+## Ideas for the owner to pick from (none of them built)
+
+1. **Gun attachments**: one of three sights and a quieter barrel for each gun, earned by using it.
+2. **A practice range** behind the pub: pop-up targets, every gun, your best time kept.
+3. **Player of the match**: the best moment of the whole match at the end, not only the last kill.
+4. **A third smoke-and-noise item**: a fog can and a banger, to help a side get into a site. No damage.
+5. **Call-outs on the map**: hold the map to put a mark everybody on your side sees.
+6. **Team deathmatch**: two sides, first to 40, everybody comes back.
+7. **A new map made for it**: the high street at night, with an upstairs.
+8. **Bots you can set**: easy, normal or hard when you start.
