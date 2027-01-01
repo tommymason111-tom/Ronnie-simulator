@@ -10,7 +10,7 @@ import { cage, built, caughtUp } from './cage.js';
 import { makeMotors } from './motors.js';
 import { breath } from '../breath.js';
 import { drawInTurns } from '../drawturns.js';
-const MADE = '0c5e68fe77';      // (tools/cage/build.mjs writes it)
+const MADE = 'f7e91ddf48';      // (tools/cage/build.mjs writes it)
 let file = null;
 export const fetchOutside = () => file || (file = fetch('./assets/cage/outside.bin?v=' + MADE).then(r => { if (!r.ok) throw new Error('outside.bin ' + r.status); return r.arrayBuffer(); }).catch(e => { file = null; console.warn('outside', e); return null; }));      // (kept: the file's bytes, let go of as soon as they're built)
 // five blades: bent outwards, a triangle each and a second one for the bend
