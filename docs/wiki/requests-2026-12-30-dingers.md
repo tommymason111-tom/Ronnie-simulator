@@ -1,0 +1,73 @@
+# DYLAN'S DINGERS (the owner, 2026-12-30)
+
+> I need the garage where you view cars to open up to 'Dylan's Dingers' this is his workshop that opens up and is like a mod shop in gta where you can customise your car, don't add the customisations yet but I will do that later. Add the menu for this though like in gta 6.
+>
+> Dylan's 3d model character should be standing at the back behind the car on the right and have lots of different animations and phrases for this and people choosing diffferent things and different people coming in. The workshop should be styled and detailed. It should be following a Dylan theme with oasis posters and West Ham memorabilia etc. everything about Dylan but anything you put in should be detailed and for a reason, nothing just a random object.
+
+> The cars should also each drive In like gta initially but the just change once you're in there if you pick a different car
+
+Status: [ ] to do, [x] built, [live] in the game.
+
+- [live] It opens up: the shutter with DYLAN'S DINGERS over it rolls up on his workshop. Every time you go in; a tap skips it; the menu works at once
+- [live] "The cars should also each drive in like gta initially but then just change once you're in there if you pick a different car": one shot, 2.8 s: the front from the street, the shutter, their car in past you, stopped on the plate and swung round; Dylan waves it in. Another car's just swapped
+- [live] The workshop, his theme, everything in it for a reason (the list below)
+- [live] Dylan at the back, behind the car, on the right: lots of animations (`js/dingers/dylan.js`, 26 of them, and he talks with his voice)
+- [live] Phrases: for whoever's come in, for whatever's picked, and for hanging about
+- [live] The mod shop menu, like GTA 6's (`js/dingers/menu.js`). No customisations yet: the owner will say what they are
+- [live] Both places the car's garage is: the locker's CARS, and ROCKET LEAGUE's own garage page
+
+## What's decided
+- **West Ham and Oasis by name are the owner's ask.** We draw all of it: the names, claret and blue, crossed hammers, posters of our own. No copied album sleeve or badge artwork, no photo or face of the band, no player's name, no sponsor, and no song words (titles are fine; his bubbles must never be the song's words). Nothing of GTA's: no logo, font, picture or sound; the way its menu's laid out, in our own style (navy, gold, Archivo Black, our icons).
+- He speaks out loud, with his bubble (the owner, 2026-12-30: a random young British voice, "sort of chavvy", for now): ElevenLabs' library voice Bradley, a young Essex lad (`IodXj5ztV6BBsLM59iBW`), eleven_v3, stability 0.5, similarity 0.9. Not his real voice, and not a copy of it. The other two tried: Finley `4T1MNKCpZepmaPkPQpUX`, Harry `kOVqQImaJYcrUxZmjqgl`. Half a credit a letter; about 6,600 credits were left till 20 January, so all his lines with their tags are kept under 11,000 letters.
+- "Dinger": an old banger of a car. Everybody's car is one.
+- Sizes: in the garage's metres he's 1.0 tall (it's a small world: the cars are 1.2 long), so everything a person uses is made for somebody 1.0 tall: a bench is 0.55 high, a door 1.2.
+- It may never look empty or half made. The shutter's what's seen while the rest gets ready behind it: it goes up when it's all there.
+
+## GTA 6's mod shop menu (from guides, Dec 2026; the pages can't be opened from here)
+Six tabs: PRO BUILDS (ready-made kits: the look and the go in one), COSMETICS (paint, liveries, lights), BODYWORK, PERFORMANCE, WHEELS, INTERIOR. A stats panel: speed, acceleration, handling on the road, off it, strength, and a rating; every part shows what it'd change before you have it. Parts are seen on the car as you move through them. Each part has its price.
+
+## The six tabs, ours, and the corner of the workshop each one has
+| Tab | In it | Its corner |
+|---|---|---|
+| BUILDS ("DYLAN'S BUILDS") | whole kits | a drawing board with a blueprint of a banger, pinned with a plectrum |
+| COSMETICS | RESPRAY, STICKERS, NUMBER PLATE, NEON, WINDOW TINT, **BOOST TRAIL (works now)** | the spray booth: tins in claret, sky blue and OOMPA ORANGE (his Oompa Loompa: "tested on staff") |
+| BODYWORK | FRONT BUMPER, BACK BUMPER, BONNET, SKIRTS, SPOILER, ROOF, EXHAUST | the panel rack: bumpers and exhausts hung up |
+| PERFORMANCE | ENGINE, GEARBOX, BRAKES, SUSPENSION, TURBO, BOOST | an engine on a stand, wired to a guitar amp |
+| WHEELS | RIMS, TYRES, TYRE SMOKE | the tyre rack |
+| INTERIOR | SEATS, STEERING WHEEL, DASHBOARD, STEREO, HORN | a car seat and a steering wheel on the bench, and the stereo |
+
+YOUR CARS (their four) and BALLS stay as they are and as easy to get to: cars are the way in.
+
+## What's in the workshop, and why
+| Thing | Why it's Dylan's |
+|---|---|
+| The sign in claret and sky-blue neon | his name, his colours |
+| Two claw hammers crossed on the tool board, in pride of place, the rest of the tools round them | West Ham: the Hammers |
+| A claret and blue scarf over the office door; a framed shirt, DYLAN 2 | West Ham; 2 because "second album's the best, don't start" |
+| Two old tip-up stadium seats: CUSTOMERS WAIT HERE | West Ham |
+| A bubble machine run off the compressor; it goes off when something's picked | his BLOWING BUBBLES |
+| Three gig posters, OASIS, our own designs | "West Ham, Oasis and attacking Ronnie. The three loves of my life" |
+| A gold disc, framed: THE SECOND ALBUM. DON'T START | his line |
+| An electric guitar hung on the tool board where a tool goes, tagged TORQUE WRENCH | he can't leave it alone |
+| A vocal mic on its stand, at Liam height; round shades hung off it | his DON'T LOOK BACK |
+| Liam's olive parka on a hook; a tambourine next to it tagged SPARE HUBCAP | the same |
+| A green wheelie bin, a cushion in it: STAFF ROOM | he hides in bins; his first car |
+| Crutches holding a shelf up; DAYS SINCE LAST KNEE: 0 | his ACL EXPLOSION |
+| The jobs board: today's cars and whose they are (js/salad/garage.js's own names) | it's a workshop: his mates are the customers |
+| Two clocks at the same time, LONDON and MANCHESTER | the team and the band |
+| A kettle and a claret and blue mug | he drinks from it |
+| A sky-blue tool trolley behind him, its top kept clear | he leans on it, and what he picks up is off it (0.55 up, js/dingers/dylan.js) |
+| A brass lamp over the hammers | they're in pride of place, so they're lit |
+| His old knee brace, hung up under the crutch shelf | his ACL EXPLOSION |
+Nothing else goes in unless there's a reason to write in this table.
+
+## Who makes what, and how the three meet
+- **The room** (`claude/dingers-room`): `js/garageroom.js`, `js/garage3d.js`, `tests/garage3d.test.mjs`. The workshop, the shutter, the camera, Dylan stood in it.
+- **Dylan** (`claude/dingers-dylan`): new `js/dingers/dylan.js`, `js/dingers/acts.js`, their test. His body and everything it does.
+- **The menu and his words** (`claude/dingers-menu`): `js/salad/locker.js`, `css/saladlocker.css`, new `js/dingers/menu.js` (the tree, all data), `js/dingers/lines.js`, their test.
+
+What each gives the others (made to work when the other's isn't there yet):
+- `garage3d.js`: `view(name)`: `whole` `front` `back` `side` `wheels` `bonnet` `roof` `inside` `under` `boost`: the camera and the turntable go there, smoothly, fingers still work after. `opening()`: true while the shutter's going up; `skip()`. `dylan(act)`: passed on to him. `corner(tab)`: that tab's corner lights up (`''`: none). `bubbles()`: the machine goes off. `headAt()`: [x, y] in the box's own pixels just over his head, or null when he can't be seen (behind the car, off the edge, or not in yet: `dylanHere()`).
+- `dingers/dylan.js`: `make({ r, turn, gone })` -> `{ group, tick(dt, look), act(name), busy(), head(v), dispose() }`, or null. `group`: feet at 0, 0, 0, facing +z, 1.0 tall. `look`: what he looks at (a Vector3: the car, or you). A new act while one's going blends into it.
+- `dingers/acts.js`: `ACTS`, just names, no three.js: hanging about `rag` `tea` `guitar` `liam` `clipboard` `knee` `bubble` `lean`; people `hello` `helloBig` `himself` `bye`; picks `builds` `spray` `body` `engine` `wheel` `inside`; answers `yes` `love` `tut` `locked` `think` `horn`.
+- `dingers/lines.js`: `line(kind, key)` -> `{ t, act }`, never the same one twice running.

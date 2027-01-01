@@ -43,7 +43,7 @@ export default async function () {
       const im = new T.InstancedMesh(can, mag, 1); im.setMatrixAt(0, new T.Matrix4().makeTranslation(3, 0, 0)); sc.add(im);
       const tbl = new T.Mesh(new T.BoxGeometry(1, 0.75, 1).translate(0, 0.375, 0), new T.MeshLambertMaterial({ color: 0x2060ff })); sc.add(tbl);
       sc.add(new T.AmbientLight(0xffffff, 1)); sc.updateMatrixWorld(true);
-      const pl = buildPlan(RS.renderer, sc, { bounds: { x0: -6, x1: 6, z0: -3, z1: 3 }, floorAt: () => 0, colliders: [] }, { pad: 0 });
+      const pl = await buildPlan(RS.renderer, sc, { bounds: { x0: -6, x1: 6, z0: -3, z1: 3 }, floorAt: () => 0, colliders: [] }, { pad: 0 });
       if (!pl) return null; const d = pl.cv.getContext('2d').getImageData(0, 0, pl.cv.width, pl.cv.height).data; let magenta = 0, blue = 0;
       for (let i = 0; i < d.length; i += 4) { const [r, g, bb] = [d[i], d[i + 1], d[i + 2]]; if (r > g * 1.6 && bb > g * 1.3 && r > 60) magenta++; if (bb > r * 1.8 && bb > g * 1.4 && bb > 60) blue++; }
       return { magenta, blue }; });

@@ -10,8 +10,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: mpfirst-live-1, t: "mpfirst", b: chromium }
-          - { n: mpfirst-live-2, t: "mpfirst", b: chromium }
+          - { n: p15, t: "bitehitch sizes emotekit_dylan", b: chromium, X: "1" }
+          - { n: p16, t: "astc handpose keptroom warmup", b: chromium, X: "1" }
+          - { n: p17, t: "bubblesight", b: chromium, X: "1" }
+          - { n: p36, t: "gpumem signfit", b: chromium, X: "1" }
+          - { n: p37, t: "firstgame physics pickers roomload", b: chromium, X: "1" }
+          - { n: p3, t: "leaveload stats", b: chromium, X: "1" }
+          - { n: p8, t: "attacklockmp farshape juice", b: chromium, X: "1" }
+          - { n: p11, t: "propsmp portraits", b: chromium, X: "1" }
     defaults:
       run:
         working-directory: tests
@@ -25,3 +31,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
+          X: ${{ matrix.X }}

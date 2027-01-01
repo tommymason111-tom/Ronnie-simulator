@@ -2,6 +2,10 @@
 // hands: a shoulder, an elbow and a wrist you can read, fingers that wrap round what's held, an open waving hand, a hand in a
 // pocket. figure(who, pose) gives an SVG body (1 unit = 1 cm, feet at 0,0) and its defs; bake_cast.mjs turns them into pictures.
 //   pose: { yaw, sway, stance: 'L'|'R', tilt, look: [x, y], mouth, L: arm, R: arm, hold: [name, x, y, size], front: 1 = in front of the face, blink: 1 = eyes shut }
+//   (and the Cage's: bib, legs, ball, a keeper's gloves: football.mjs)
+//   (and the pub's: sit = how far down the hips are, in metres; cut = nothing kept below that height, for someone stood behind a bar or sat at a table: bake_cast.mjs)
+//   (and Lewis's cabin and garden: sit = { h, z... } the seat itself, elev = looked down on: lewisplace.mjs)
+//   (and the Cage's: bib, legs, ball, a keeper's gloves: football.mjs; sat down, and Lewis's cabin and garden: sit, elev: lewisplace.mjs; La Grande Portion's: staff: 'waiter' | 'chef' | 'cook', hat: 'toque' | 'skull': staff.mjs)
 //   arm:  { to: [out, down] in arm lengths from the shoulder, bend: 1 (elbow out) | -1, elbow: [out, down] in upper-arm lengths puts it there (an arm coming towards you), hand: 'rest' | 'wave' | 'pocket' | 'fist' | 'grip' | 'point', turn }
 // L is the person's own left (the right of the picture).
 import * as R2 from '../ink/rig2.mjs';
@@ -11,6 +15,11 @@ import { SQUAD } from '../ink/squadppl.mjs';
 import { MEAN } from '../ink/squadscale.mjs';
 import { cr } from '../ink/squadlib.mjs';
 import { uniform } from './uniform.mjs';
+import { ball, bib, leg, PIE, PHONE } from './football.mjs';
+import { sitPose, sitDraw, PROPS } from './lewisplace.mjs';
+import { SHOPPING } from './shopping.mjs';
+import { staff, hat, PROPS as SERVICE } from './staff.mjs';
+import { CAGEKIT } from './cagekit.mjs';
 
 const INK = '#120c0a', f = (n) => Math.round(n * 100) / 100, lerp = (a, b, t) => a + (b - a) * t;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k], len = (a) => Math.hypot(a[0], a[1]), rot = (a, t) => [a[0] * Math.cos(t) - a[1] * Math.sin(t), a[0] * Math.sin(t) + a[1] * Math.cos(t)];
@@ -20,6 +29,7 @@ function caps(p, q, a, b) { const d = sub(q, p), l = len(d) || 1e-6, u = mul(d, 
 // ---- what they hold (centre at 0,0, sizes in cm, k = the hand's length) ----
 const st = (w, c = INK) => `stroke="${c}" stroke-width="${f(w)}" stroke-linejoin="round" stroke-linecap="round"`;
 export const HOLD = {
+  pie: PIE, phone: PHONE, ...PROPS, ...SHOPPING, ...SERVICE, ...CAGEKIT,
   // date night: a dozen roses in paper, a bow tie, a clutch bag
   roses: { hw: 0.17, svg: (k, o) => { const w = o.OUT, R = [[-0.42, -1.18], [0.02, -1.36], [0.44, -1.16], [-0.22, -0.96], [0.24, -0.95], [-0.56, -0.86], [0.58, -0.84], [0, -0.74]]; let g = R.map(([x, y]) => `<circle cx="${f(k * x)}" cy="${f(k * y)}" r="${f(k * 0.235)}" fill="${INK}" ${st(w * 2)}/>`).join('') + `<path d="M${f(-k * 0.74)},${f(-k * 0.78)} L${f(k * 0.74)},${f(-k * 0.78)} L${f(k * 0.16)},${f(k * 0.62)} L${f(-k * 0.16)},${f(k * 0.62)}Z" fill="#f3e6d2" ${st(w * 2)}/>`;
     for (const [x, y] of [[-0.68, -0.98], [0.7, -0.98], [-0.2, -1.42], [0.28, -1.44]]) g += `<ellipse cx="${f(k * x)}" cy="${f(k * y)}" rx="${f(k * 0.13)}" ry="${f(k * 0.2)}" transform="rotate(${f(x * 60)} ${f(k * x)} ${f(k * y)})" fill="#3f8a3a" ${st(o.INN * 1.3)}/>`;
@@ -40,6 +50,9 @@ export const HOLD = {
     // the reel, its spool and handle
     g += `<g transform="translate(-4.4,${f(-k * 1.45)})"><path d="M4.4,-3 L1,-1.6 L1,1.6 L4.4,3" fill="#8f98a2" ${st(1.5)}/><ellipse rx="3.4" ry="4.6" fill="#c3cad1" ${st(1.8)}/><ellipse rx="1.6" ry="2.6" fill="#e8d36a" ${st(1)}/><path d="M-2.4,1.6 L-6.4,4.4" ${st(2.6)}/><path d="M-2.4,1.6 L-6.4,4.4" ${st(1.1, '#aab2ba')}/><circle cx="-7" cy="5" r="1.7" fill="#b3202a" ${st(1)}/></g>`;
     return g; } },
+  // a beer pump's long handle, its foot on the bar (0.8 m up), and the glass being filled
+  pump: { hw: 0.1, svg: (k, o) => { const dn = o.rodDn - 80 / o.bs, H = (p, c, r) => `<path d="${p}" fill="none" ${st(r + o.OUT * 2)}/><path d="${p}" fill="none" ${st(r, c)}/>`; return H(`M0,${f(-k * 0.2)} L0,${f(dn)}`, '#c9ced4', 2.2) + `<path d="M${f(-k * 0.13)},${f(-k * 0.62)} C${f(-k * 0.17)},${f(-k * 0.1)} ${f(-k * 0.1)},${f(k * 0.2)} ${f(-k * 0.08)},${f(k * 0.62)} L${f(k * 0.08)},${f(k * 0.62)} C${f(k * 0.1)},${f(k * 0.2)} ${f(k * 0.17)},${f(-k * 0.1)} ${f(k * 0.13)},${f(-k * 0.62)} Q0,${f(-k * 0.86)} ${f(-k * 0.13)},${f(-k * 0.62)}Z" fill="#7a2a22" ${st(o.OUT * 1.8)}/><rect x="${f(-k * 0.1)}" y="${f(k * 0.52)}" width="${f(k * 0.2)}" height="${f(k * 0.14)}" fill="#e6b84a" ${st(o.INN * 1.3)}/><path d="M${f(-k * 0.06)},${f(-k * 0.5)} L${f(-k * 0.05)},${f(k * 0.3)}" fill="none" ${st(k * 0.04, '#d98a7a')}/>`; } },
+  glass: { hw: 0.3, svg: (k, o) => { const a = k * 0.36, b = k * 0.27, h = k * 0.72, y = -h * 0.1, m = lerp(a, b, 0.45); return `<path d="M${f(-a)},${f(-h)} L${f(a)},${f(-h)} L${f(b)},${f(h)} L${f(-b)},${f(h)}Z" fill="#dfeef2" fill-opacity=".9" ${st(o.OUT * 2)}/><path d="M${f(-m)},${f(y)} L${f(m)},${f(y)} L${f(b)},${f(h)} L${f(-b)},${f(h)}Z" fill="#8a4a1c"/><path d="M${f(-m)},${f(y)} L${f(m)},${f(y)} L${f(m * 0.98)},${f(y + h * 0.2)} L${f(-m * 0.98)},${f(y + h * 0.2)}Z" fill="#fff3d8"/><path d="M${f(-a * 0.66)},${f(-h * 0.7)} L${f(-b * 0.66)},${f(h * 0.8)}" fill="none" ${st(k * 0.07, '#ffffff')} opacity=".7"/>`; } },
   pint: { hw: 0.3, svg: (k, o) => { const a = k * 0.36, b = k * 0.27, h = k * 0.72; return `<path d="M${f(-a)},${f(-h)} L${f(a)},${f(-h)} L${f(b)},${f(h)} L${f(-b)},${f(h)}Z" fill="#f2a51f" ${st(o.OUT * 2)}/><path d="M${f(-a)},${f(-h)} L${f(a)},${f(-h)} L${f(b)},${f(h)} L${f(-b)},${f(h)}Z" fill="#f2a51f"/><path d="M${f(a * 0.35)},${f(-h)} L${f(a)},${f(-h)} L${f(b)},${f(h)} L${f(b * 0.35)},${f(h)}Z" fill="#c9740f" opacity=".55"/><path d="M${f(-a * 0.66)},${f(-h * 0.6)} L${f(-b * 0.66)},${f(h * 0.8)}" fill="none" ${st(k * 0.07, '#ffe59a')} opacity=".85"/>` + [[-0.1, 0.5], [0.12, 0.2], [0.02, -0.2], [0.16, 0.62], [-0.02, 0.1]].map(([x, y]) => `<circle cx="${f(x * k)}" cy="${f(y * h)}" r="${f(k * 0.022)}" fill="#fff0b8" opacity=".9"/>`).join('') + `<path d="M${f(-a * 0.98)},${f(-h * 0.66)} L${f(-a * 1.05)},${f(-h)} Q${f(-a * 1.1)},${f(-h - k * 0.17)} ${f(-a * 0.6)},${f(-h - k * 0.13)} Q${f(-a * 0.3)},${f(-h - k * 0.26)} ${f(a * 0.08)},${f(-h - k * 0.15)} Q${f(a * 0.5)},${f(-h - k * 0.24)} ${f(a * 0.7)},${f(-h - k * 0.11)} Q${f(a * 1.14)},${f(-h - k * 0.14)} ${f(a * 1.05)},${f(-h)} L${f(a * 0.98)},${f(-h * 0.66)} Q${f(a * 0.5)},${f(-h * 0.56)} 0,${f(-h * 0.64)} Q${f(-a * 0.5)},${f(-h * 0.56)} ${f(-a * 0.98)},${f(-h * 0.66)}Z" fill="#fff7e4" ${st(o.INN * 1.3)}/><path d="M${f(-a * 0.7)},${f(-h - k * 0.04)} q${f(a * 0.3)},${f(-k * 0.05)} ${f(a * 0.6)},0" fill="none" ${st(o.INN, '#d9c79c')}/>`; } },
   burger: { hw: 0.5, svg: (k, o) => { const w = k * 0.66, p = (d, c, l = o.INN * 1.3) => `<path d="${d}" fill="${c}" ${st(l)}/>`; const lv = (y, c, n, dp) => { let d = `M${f(-w * 1.05)},${f(y)}`; for (let i = 0; i < n; i++) { const x0 = -w * 1.05 + 2.1 * w * i / n, x1 = -w * 1.05 + 2.1 * w * (i + 1) / n; d += ` Q${f((x0 + x1) / 2)},${f(y + dp * (i % 2 ? 1.5 : 1))} ${f(x1)},${f(y + (i % 2 ? 0 : dp * 0.25))}`; } return p(d + ` L${f(w)},${f(y - k * 0.08)} L${f(-w)},${f(y - k * 0.08)}Z`, c); };
     const bun = `M${f(-w)},${f(-k * 0.06)} C${f(-w * 1.02)},${f(-k * 0.55)} ${f(-w * 0.5)},${f(-k * 0.62)} 0,${f(-k * 0.62)} C${f(w * 0.5)},${f(-k * 0.62)} ${f(w * 1.02)},${f(-k * 0.55)} ${f(w)},${f(-k * 0.06)}Z`, base = `M${f(-w * 0.94)},${f(k * 0.26)} L${f(w * 0.94)},${f(k * 0.26)} Q${f(w * 0.96)},${f(k * 0.5)} ${f(w * 0.7)},${f(k * 0.5)} L${f(-w * 0.7)},${f(k * 0.5)} Q${f(-w * 0.96)},${f(k * 0.5)} ${f(-w * 0.94)},${f(k * 0.26)}Z`;
@@ -48,7 +61,7 @@ export const HOLD = {
 
 // ---- an arm: one outline round the whole of it, so nothing cuts across the wrist or the elbow ----
 function arm(X, P, s, o, bs, objs) {
-  const sx = s === 'L' ? 1 : -1, C = P.col, u = P.hand * 100 * 1.06 * (o.big || 1), skin = C.skin, sh0 = X.pr([sx * P.sh.x, P.sh.y + X.dy, 0]), side = o.side || sx;
+  const sx = s === 'L' ? 1 : -1, C = P.col, u = P.hand * 100 * 1.06 * (o.big || (o.glove ? 1.2 : 1)), skin = o.glove || C.skin, sh0 = X.pr([sx * P.sh.x, P.sh.y + X.dy, 0]), side = o.side || sx;
   const a = P.upper * 100 * (o.fs ? o.fs[0] : 1), b = P.fore * 100 * (o.fs ? o.fs[1] : 1), OUT = X.OUT, INN = X.INN;
   let W, O = null; const H = o.hand || 'rest';
   if (H === 'grip') { O = objs[o.of || 0]; const hw = O.def.hw * O.k; W = [O.c[0] + (o.from || sx) * (hw + u * 0.42), O.c[1] + u * (o.dy ?? 0.3)]; } else if (H === 'pocket') { const pw = P.pelvis[1][1], p = X.pr([sx * pw * (o.in ?? 0.8), P.pelvis[0][0] + X.dy + (o.up || 0), 0]); W = p; } else W = [sh0[0] + sx * o.to[0] * (a + b), sh0[1] + o.to[1] * (a + b)];
@@ -58,7 +71,7 @@ function arm(X, P, s, o, bs, objs) {
   const fd = mul(sub(W, E), 1 / len(sub(W, E))), ud = mul(sub(E, sh0), 1 / len(sub(E, sh0))), fn = [-fd[1], fd[0]], fl = len(sub(W, E));
   const r = (t) => t < 0.3 ? lerp(P.upperR[1] * 0.98, P.foreR[0] * 1.08, t / 0.3) * 100 : lerp(P.foreR[0] * 1.08, P.foreR[1] * 1.04, Math.pow((t - 0.3) / 0.7, 0.85)) * 100;
   const foreP = () => { const L = [], R = []; for (let i = 0; i <= 14; i++) { const t = i / 14; const c = add(E, mul(fd, fl * t)); L.push(add(c, mul(fn, r(t)))); R.push(sub(c, mul(fn, r(t)))); } return X.poly([...L, ...R.reverse()]); };
-  const upC = C.upper || (P.sleeve.to >= 1 && C.fore) || skin, foC = C.fore || skin, shapes = [], after = []; // shapes: [path, fill, own line]
+  const upC = C.upper || (P.sleeve.to >= 1 && C.fore) || C.skin, foC = C.fore || C.skin, shapes = [], after = []; // shapes: [path, fill, own line]
   shapes.push([caps(P.noSleeve ? sh0 : add(sh0, mul(ud, a * 0.24)), E, P.upperR[0] * 96, P.upperR[1] * 100), upC]); shapes.push([foreP(), foC]); shapes.push([caps(E, E, P.upperR[1] * 100, P.upperR[1] * 100), foC]);
   // the hand
   const wr = P.foreR[1] * 100;
@@ -81,7 +94,7 @@ function arm(X, P, s, o, bs, objs) {
   else if (H === 'pocket') { const M = place(ang, -sx); const palm = smooth([M(-0.14 * wide, -0.03), M(-0.17 * wide, 0.1), M(-0.12 * wide, 0.24), M(0.12 * wide, 0.24), M(0.17 * wide, 0.1), M(0.14 * wide, -0.03)]); shapes.push([palm, skin]);
     const lip = [M(-0.36 * wide, 0.13), M(0, 0.2), M(0.34 * wide, 0.1)], low = [M(0.36 * wide, 0.62), M(0, 0.72), M(-0.36 * wide, 0.62)], cloth = C.pelvis || C.jeans;
     after.push({ over: `<g clip-path="url(#${X.idp}_pclip)"><path d="${smooth([...lip, ...low])}" fill="${cloth}"/>${o.pat ? `<path d="${smooth([...lip, ...low])}" fill="${o.pat}"/>` : ''}<path d="${cr(lip)}" fill="none" ${st(OUT * 1.1)}/><path d="${cr(lip.map(p => add(p, mul(fd, 1.5))))}" fill="none" ${st(INN * 0.7)} opacity=".5" stroke-dasharray="1.4 1"/><path d="${cr([M(0.2 * wide, 0.46), M(0.26 * wide, 0.36), M(0.23 * wide, 0.22)])}" fill="none" ${st(INN)} opacity=".45"/></g>` }); }
-  else if (H === 'fist') { const M = place(ang, -sx); const p = smooth([M(-0.15 * wide, -0.03), M(-0.24 * wide, 0.14), M(-0.25 * wide, 0.38), M(-0.1 * wide, 0.48), M(0.1 * wide, 0.48), M(0.25 * wide, 0.38), M(0.24 * wide, 0.14), M(0.15 * wide, -0.03)]); shapes.push([p, skin]); after.push([-0.1, 0.02, 0.13].map(x => `<path d="${cr([M(x * wide, 0.28), M(x * wide, 0.46)])}" fill="none" ${st(INN)} opacity=".7"/>`).join('')); }
+  else if (H === 'fist') { const M = place(ang, -sx); const p = smooth([M(-0.15 * wide, -0.03), M(-0.24 * wide, 0.14), M(-0.25 * wide, 0.38), M(-0.1 * wide, 0.48), M(0.1 * wide, 0.48), M(0.25 * wide, 0.38), M(0.24 * wide, 0.14), M(0.15 * wide, -0.03)]); shapes.push([p, skin]); after.push(`<path d="${p}" fill="${skin}"/>`, [-0.1, 0.02, 0.13].map(x => `<path d="${cr([M(x * wide, 0.28), M(x * wide, 0.46)])}" fill="none" ${st(INN)} opacity=".7"/>`).join('')); }
   else if (H === 'grip') { const q = o.from || sx, hw = O.def.hw * O.k, rr = u * 0.088, F = [], c = [O.c[0], O.c[1] + u * (o.up || 0)], ln = o.reach || [0.86, 1, 0.95, 0.76], cv = o.fan || 0; // four fingers round the front of it, the back of the hand at its side
     for (let i = 0; i < 4; i++) { const y = c[1] + (i - 1.5) * rr * 1.86, x0 = c[0] + q * (hw + u * 0.04), xe = c[0] + q * (hw - Math.min(hw * 1.5, u * 0.46) * ln[i]), dy = (i - 1.5) * cv * u; const p = [x0, y], e = [lerp(x0, xe, 0.55), y - u * 0.02 + dy * 0.5], e2 = [xe, y + u * 0.012 + dy]; F.push([caps(p, e, rr, rr), caps(e, e2, rr, rr * 0.86), e2]); }
     for (const [p, e] of F) { shapes.push([p + ' ' + e, skin, INN]); }
@@ -98,6 +111,7 @@ function arm(X, P, s, o, bs, objs) {
   const L1 = len(sub(E, sh0));
   if (P.foreExtra) g += `<g ${loc(E, fd)}>${P.foreExtra(s, fl, P.foreR[0] * 100, P.foreR[1] * 104, X)}</g>`;
   if (P.id === 'chloe' && s === 'L') g += `<g ${loc(E, fd)}><path d="M${f(-wr * 1.1)},${f(fl - 1.6)} Q0,${f(fl - 0.4)} ${f(wr * 1.1)},${f(fl - 1.6)}" fill="none" ${st(INN * 2.4)}/><path d="M${f(-wr * 1.1)},${f(fl - 1.6)} Q0,${f(fl - 0.4)} ${f(wr * 1.1)},${f(fl - 1.6)}" fill="none" ${st(INN * 1.2, '#d9dde4')}/></g>`;
+  if (o.glove) after.push(`<g ${loc(E, fd)}><rect x="${f(-wr * 1.3)}" y="${f(fl - u * 0.2)}" width="${f(wr * 2.6)}" height="${f(u * 0.24)}" rx="${f(u * 0.05)}" fill="#23252c" ${st(INN * 1.5)}/><path d="M${f(-wr * 1.2)},${f(fl - u * 0.08)} H${f(wr * 1.2)}" fill="none" ${st(INN * 1.3, '#e8ff3a')}/></g>`);
   g += own.map(q => `<path d="${q[0]}" fill="${INK}" ${st(q[2] * 1.5)}/>`).join('') + after.map(q => typeof q === 'string' ? q : q.over).join('');
   // the crease inside the elbow
   const cz = ud[0] * fd[1] - ud[1] * fd[0], be = Math.abs(cz); if (be > 0.25) { const k = cz > 0 ? 1 : -1, un2 = [-ud[1] * k, ud[0] * k], p = add(E, mul(un2, P.upperR[1] * 92)), q = mul(sub(fd, ud), 1 / len(sub(fd, ud))); g += `<path d="${cr([p, sub(add(E, mul(un2, P.upperR[1] * 45)), mul(q, 0.6)), sub(E, mul(un2, P.upperR[1] * 5))])}" fill="none" ${st(INN)} opacity=".6"/>`; }
@@ -120,6 +134,7 @@ export function figure(who, o = {}, PX = 5) {
   const rc = who === 'ronnie' || who === 'chloe', P0 = rc ? R2.PEOPLE[who] : SQUAD[who], id = `f${N++}${who}`;
   const P = Object.assign(Object.create(Object.getPrototypeOf(P0)), P0, { arms: null, armKey: null, gestures: null, hands: { L: 'none', R: 'none' }, ...(o.P || {}) });
   if (o.uniform) uniform(P, who);      // (the shop's uniform, in place of their own clothes)
+  if (o.staff) staff(P, who, o.staff);      // (or a waiter's or a cook's: staff.mjs)
   // (the camo's blotches kept inside the trouser legs)
   if (who === 'ian' && !o.uniform) for (const k of ['thighExtra', 'shinExtra']) { const f0 = P[k]; if (f0) P[k] = (...a) => f0.apply(P, a).replace(/(<path )(d="[^"]*z" fill="[^"]*" opacity="\.85"\/>)/g, '$1transform="translate(' + (k === 'shinExtra' ? -1.4 : -1) + ',0) scale(0.6,1)" $2'); }
   const h = MEAN / 3.4, Hd = P.H, CT = { bs: (Hd - h) / P.chinY, hs: h / (P.H - P.chinY) }, HEADINK = 0.19; let front, defs = '';
@@ -127,15 +142,19 @@ export function figure(who, o = {}, PX = 5) {
   // (eyes shut, for a blink: skin over the eye, the lid's line along the bottom of it, no lashes at the top)
   if (o.blink) { const skin = rc ? P.col.skin : (P.head.col || {}).skin || P.col.skin; front = front.replace(/<path d="([^"]*)" fill="#f7f1ec"\/><g clip-path="[^"]*eyeclip[^"]*">[\s\S]*?<\/g><circle[^>]*\/><circle[^>]*\/><path d="[^"]*"([^>]*)\/><path d="([^"]*)"[^>]*\/>/g, (m, w, up, lo) => `<path d="${w}" fill="${skin}"/><path d="${lo}"${up}/>`); if (who === 'chloe') front = front.replace(/<path d="[^"]*q[^"]*" fill="none" stroke="#120c0a" stroke-width="13" stroke-linecap="round"\/>/g, ''); }
   else if (o.look) { let n = 0; const big = rc && who === 'chloe' ? 0.6 : 1; front = front.replace(/(<circle[^>]*iris\)"\/>(?:<circle[^>]*\/>)*)/g, (m) => { n++; return `<g transform="translate(${f(o.look[0] * 24 * big)},${f((o.look[1] || 0) * 14 * big)})">${m}</g>`; }); }
-  const pose = R2.standPose(P); for (const s of ['L', 'R']) { const l = pose.legs[s], sx = s === 'L' ? 1 : -1; if (o.stance === s) { l.ankle = [l.ankle[0] + sx * 0.055, l.ankle[1], l.ankle[2]]; l.knee = [l.knee[0] + sx * 0.05, l.knee[1], l.knee[2]]; } }
-  pose.swayX = (o.sway || 0);
-  P.props = (X) => { const objs = (o.hold || []).map(([n, x, y, k = 1]) => ({ def: HOLD[n], c: [x * P.sh.x * 100, -lerp(P.sh.y, P.hipY, y) * 100], k: P.hand * 100 * 1.06 * k })), it = [];
-    X.rodUp = 262 + (objs[0] ? objs[0].c[1] : 0); X.rodDn = -(objs[0] ? objs[0].c[1] : 0) - 0.5; const obj = () => objs.map(q => `<g transform="translate(${f(q.c[0])},${f(q.c[1])})${o.lean ? ` rotate(${o.lean})` : ''}">${q.def.svg(q.k, X)}</g>`).join('');
+  if (o.hat) front = front.replace(/<\/g>\s*$/, hat(o.hat) + '</g>');
+  const pose = R2.standPose(P); const low = typeof o.sit === 'number' ? o.sit : 0; if (low) { pose.dy -= low; pose.hipY -= low; for (const s of ['L', 'R']) pose.legs[s].hip[1] -= low; }      // (sitting: the hips that much lower, the knees out in front: legs says where the feet are)
+  for (const s of ['L', 'R']) { const l = pose.legs[s], sx = s === 'L' ? 1 : -1; if (o.stance === s) { l.ankle = [l.ankle[0] + sx * 0.055, l.ankle[1], l.ankle[2]]; l.knee = [l.knee[0] + sx * 0.05, l.knee[1], l.knee[2]]; } if (o.legs && o.legs[s]) leg(P, l, sx, o.legs[s]); }
+  pose.swayX = (o.sway || 0); if (o.sit && !low) sitPose(P, pose, o.sit, CT.bs);      // (or sat down on something in particular, thighs and all: sit: {}, lewisplace.mjs)
+  P.props = (X) => { const objs = (o.hold || []).map(([n, x, y, k = 1]) => ({ def: HOLD[n], c: [x * P.sh.x * 100, -(lerp(P.sh.y, P.hipY, y) + (low ? -low : o.sit ? pose.dy : 0)) * 100 * (o.elev ? Math.cos(o.elev * Math.PI / 180) : 1)], k: P.hand * 100 * 1.06 * k })), it = [];
+    X.rodUp = 262 + (objs[0] ? objs[0].c[1] : 0); X.rodDn = -(objs[0] ? objs[0].c[1] : 0) - 0.5; const obj = () => objs.map(q => `<g transform="translate(${f(q.c[0])},${f(q.c[1])})${o.lean ? ` rotate(${o.lean})` : ''}">${q.def.svg(q.k, q.def.needs ? Object.assign(Object.create(X), { burger: HOLD.burger.svg }) : X)}</g>`).join('');
+    if (o.bib) it.push([0.12, bib(X, P, o.bib)]); if (o.ball) it.push([-0.5, `<g transform="translate(${f(o.ball[0] * 100 / X.bs)},${f(-(o.ball[1] ?? 0.12) * 100 / X.bs)})">${ball(12 / X.bs, o.ball[2] || 0, X.OUT)}</g>`]);
     it.push([o.front ? 0.25 : 0.16, obj()]); for (const s of ['L', 'R']) { const a = o[s] || { to: [0.14, 0.97] }; it.push([a.key ?? (a.hand === 'grip' ? (o.front ? 0.26 : 0.17) : 0.15), arm(X, P, s, a, CT.bs, objs)]); } return it; };
-  let svg = R2.drawFigure(P, pose, { ink: { out: 1.25, inn: 0.68 }, hatchId: 'bhatch', silverId: 'bsilver', stubId: `${who}${rc ? 'inkF' : 'ink'}_stub`, heads: { front, bq: '', back: '' }, ...CT, yaw: o.yaw || 0, idp: id });
+  let svg = R2.drawFigure(P, pose, { ink: { out: 1.25, inn: 0.68 }, hatchId: 'bhatch', silverId: 'bsilver', stubId: `${who}${rc ? 'inkF' : 'ink'}_stub`, heads: { front, bq: '', back: '' }, ...CT, yaw: o.yaw || 0, ...(o.elev ? { elev: o.elev } : {}), idp: id }); if (o.sit && !low) svg = sitDraw(svg, id);
   for (const s of ['L', 'R']) svg = cut(svg, `<g id="${id}_arm_${s}">`);
   if (o.tilt) svg = svg.replace(new RegExp(`(<g id="${id}_head" transform="translate\\([^)]*\\))`), `$1 rotate(${o.tilt})`);
-  svg = svg.replace(/( fill="#2a2a30" fill-opacity="[^"]*") fill="none"/g, '$1');      // (Ben's tattoo sets its fill twice, which a strict SVG reader won't have)
+  if (o.rot) svg = `<g transform="rotate(${o.rot})">${svg}</g>`;      // (leaning on something: the whole of them, from the feet)
+  svg = svg.replace(/( fill="#\w+" fill-opacity="[^"]*") fill="none"/g, '$1');      // (Ben's tattoo and Alfie's sleeves set their fill twice, which a strict SVG reader won't have)
   return { svg, defs, H: Hd };
 }
 function cut(s, tag) { const i = s.indexOf(tag); if (i < 0) return s; let d = 0, j = i; const re = /<g[\s>]|<\/g>/g; re.lastIndex = i; let m; while ((m = re.exec(s))) { d += m[0] === '</g>' ? -1 : 1; if (!d) { j = re.lastIndex; break; } } return s.slice(0, i) + s.slice(j); }

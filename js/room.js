@@ -339,7 +339,7 @@ function label(scene, text, w, h, pos, rot, opts = {}) {
     bg: opts.bg, fg: opts.fg, border: opts.border === undefined ? '#c0392b' : opts.border, size: opts.size || 64, title: opts.title,
   });
   const key = w + 'x' + h;
-  if (!labelGeoCache.has(key)) labelGeoCache.set(key, new THREE.PlaneGeometry(w, h));
+  if (!labelGeoCache.has(key) || labelGeoCache.get(key).__gone) labelGeoCache.set(key, new THREE.PlaneGeometry(w, h));
   const m = new THREE.Mesh(labelGeoCache.get(key), new THREE.MeshLambertMaterial({ map: tex }));
   m.position.set(...pos); m.rotation.set(...rot);
   scene.add(m);
@@ -395,7 +395,7 @@ function streetTex() {
     g.fillStyle = '#fff'; g.fillRect(w * 0.3, h * 0.38, w * 0.26, h * 0.12);
     g.strokeStyle = '#c0392b'; g.lineWidth = 8; g.strokeRect(w * 0.3, h * 0.38, w * 0.26, h * 0.12);
     fitText(g, 'RONNIE EXCLUSION ZONE 50M', w * 0.31, h * 0.385, w * 0.24, h * 0.11, 40, { color: '#c0392b' });
-  });
+  }, { read: true });
   t.userData.view = {}; return t;      // (weather.js: the weather and the time of day out of the window)
 }
 

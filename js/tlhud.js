@@ -1,11 +1,12 @@
 // THE TOP-LEFT HUD, mode by mode (2.31.171, the owner's picks from docs/mockups/topleft.html round 2): on a phone or a
 // computer each of these games has its own box top left in place of the eat meter, drawn in the page (navy, brass and
 // cream like the menus), not on the meter's canvas:
-//   SUPERMARKET SWEEP  option 4, the PRICE TAG: the calories as the price, a round time sticker, the security meter
-//   IAN'S BARBECUE     option 5, the GRILL CLOCK: the clock on a grill, burgers fought off, five KO stars, the hits bar
-//   DATE NIGHT         option 2, the SUSPICION BAR: Chloe's face and a bar from heart to eye; when it's time to eat the
-//                      whole box turns green and says EAT NOW (the owner's note), red when she's turning back
-//   RUN THE PUB        option 2, the BAR TAB: what you've poured and who for, the takings and stars, and the time big
+//   SUPERMARKET SWEEP  the time, the calories (and how many things that is), how near security is
+//   IAN'S BARBECUE     the time, burgers fought off, hits on Ian; five KO stars and what he's fed you under them
+//   DATE NIGHT         the time, Chloe's face and suspicion, your strikes; when it's time to eat the whole box turns
+//                      green and says EAT NOW (the owner's note), amber when she's turning back
+//   RUN THE PUB        the time, the takings, served and stars; the last three you've poured and who for under them
+// (2.31.540: all four in one look, the owner's pick A of 2026-12-29. They were a price tag, a grill, a bar and a paper tab)
 // The rest have theirs in their own files (eatoffhud.js, boss.js, imposter.js, prophunt.js, sndui.js); THE WHOLE SQUAD
 // and FREE ROAM keep the eat meter (player.js drawWrist). A headset keeps its wrist box. main.js gives update() the
 // state each frame (tlState); layout() in main.js treats this box as the top-left box (everything else goes under it).
@@ -34,76 +35,36 @@ body.flat:not(.in-vr):not(.gameover):not(.paused) #tl-hud.on { display: block; }
 @keyframes tlGlow { to { box-shadow: 0 0 0 3px rgba(255,82,82,.55), 0 4px 12px rgba(0,0,0,.45); } }
 .tl-pop { animation: tlPop .4s cubic-bezier(.2,1.7,.4,1); }
 
-/* SUPERMARKET SWEEP: the price tag */
-#tl-hud .sw-tag { left: 0; top: 0; width: 206px; height: 76px; box-sizing: border-box; padding: 6px 12px 6px 36px; color: #14204f; border: 3px solid #14204f; border-radius: 6px 32px 32px 6px;
-  background: linear-gradient(160deg, #ffd766, #f5c242 45%, #e0a92c); box-shadow: 0 4px 0 rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.45); }
-#tl-hud .sw-tag::before { content: ""; position: absolute; left: 10px; top: 26px; width: 14px; height: 14px; border-radius: 50%; background: #2a2030; border: 2px solid #14204f; box-shadow: inset 0 2px 0 rgba(0,0,0,.5); }
-#tl-hud .sw-tag::after { content: ""; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 0; border-left: 2px dashed rgba(20,32,79,.35); }
-#tl-hud .sw-tag .k { display: flex; align-items: baseline; gap: 4px; font: 900 32px "Arial Black", Arial, sans-serif; line-height: 1; letter-spacing: -.5px; margin-top: 1px; }
-#tl-hud .sw-tag .k small { font: 900 11px "Arial Black", Arial, sans-serif; }
-#tl-hud .sw-st { left: 214px; top: 4px; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; transform: rotate(-8deg); box-shadow: 0 3px 0 rgba(0,0,0,.55);
-  background: conic-gradient(var(--sc, #5aa0e0) calc(var(--k, 1) * 360deg), rgba(10,14,40,.85) 0); padding: 4px; box-sizing: border-box; }
-#tl-hud .sw-st > div { width: 100%; height: 100%; border-radius: 50%; background: var(--sc, #5aa0e0); border: 2px solid #fff3d6; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; }
-#tl-hud .sw-st b { font: 900 18px "Arial Black", Arial, sans-serif; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
-#tl-hud .sw-st.low { --sc: #e0584f; animation: tlBeat .6s ease-in-out infinite; }
-#tl-hud .sw-sec { left: 0; top: 86px; width: 206px; height: 28px; box-sizing: border-box; padding: 0 9px; display: flex; align-items: center; gap: 6px; }
-#tl-hud .sw-sec .w { margin-left: auto; color: var(--sage); } #tl-hud .sw-sec.near .w { color: #ffb020; } #tl-hud .sw-sec.close .w { color: var(--red); }
-#tl-hud .sw-sec.close { border-color: #ff5252; animation: tlGlow .45s ease-in-out infinite alternate; }
-
-/* IAN'S BARBECUE: the grill clock */
-#tl-hud .bq-gr { left: 0; top: 0; width: 92px; height: 92px; border-radius: 50%; padding: 5px; box-sizing: border-box; box-shadow: 0 4px 10px rgba(0,0,0,.6);
-  background: conic-gradient(var(--gc, #f0b440) calc(var(--k, 1) * 360deg), rgba(10,14,40,.9) 0); }
-#tl-hud .bq-gr > div { position: relative; width: 100%; height: 100%; border-radius: 50%; border: 2px solid #060a22; box-sizing: border-box; overflow: hidden; display: grid; place-items: center;
-  background: repeating-linear-gradient(#2a2a2a 0 6px, #5a5a5a 6px 9px); }
-#tl-hud .bq-gr > div::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 120%, rgba(255,120,40,.75), rgba(255,80,20,.25) 45%, transparent 70%); animation: bqFlame 1.1s ease-in-out infinite alternate; }
-@keyframes bqFlame { from { opacity: .55; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-#tl-hud .bq-gr b { position: relative; font: 900 21px "Arial Black", Arial, sans-serif; line-height: 1; background: rgba(10,14,40,.88); padding: 4px 7px; border-radius: 7px; border: 1.5px solid rgba(240,180,64,.6); }
-#tl-hud .bq-gr.low { --gc: #e0584f; } #tl-hud .bq-gr.low b { color: #ff8a80; animation: tlBeat .6s ease-in-out infinite; }
-#tl-hud .bq-r { left: 70px; top: 4px; width: 232px; box-sizing: border-box; padding: 6px 10px 7px 30px; display: flex; flex-direction: column; gap: 4px; } #tl-hud .bq-gr { z-index: 1; }      /* (the grill sits on the edge of the navy board) */
-#tl-hud .bq-r .row { display: flex; align-items: center; gap: 6px; }
-#tl-hud .bq-d { font: 900 26px "Arial Black", Arial, sans-serif; line-height: 1; } #tl-hud .bq-d .tl-ic { font-size: 18px; }
-#tl-hud .bq-fed { display: inline-flex; gap: 2px; font-size: 15px; } #tl-hud .bq-fed .tl-ic { opacity: .3; } #tl-hud .bq-fed .tl-ic.on { opacity: 1; }
-#tl-hud .bq-ko { display: inline-flex; gap: 2px; font-size: 17px; } #tl-hud .bq-ko .tl-ic.on { animation: tlPop .5s; }
-#tl-hud .bq-r.force .bq-h { animation: tlBeat .5s ease-in-out infinite; }
-
-/* DATE NIGHT: Chloe's suspicion; EAT NOW turns the whole box green */
-#tl-hud .dn-box { left: 0; top: 0; width: 290px; height: 62px; box-sizing: border-box; padding: 6px 10px; display: flex; align-items: center; gap: 9px; transition: background .2s, border-color .2s; }
-#tl-hud .dn-box .tx { flex: 1; min-width: 0; }
-#tl-hud .dn-box .big { display: none; font: 900 26px "Arial Black", Arial, sans-serif; line-height: 1; letter-spacing: .02em; }
-#tl-hud .dn-box .row { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 15px; }
-#tl-hud .dn-box .tl-bar { flex: 1; height: 10px; }
-#tl-hud .dn-box.eat { background: linear-gradient(180deg, #b9e29c, #8cc46c 60%, #5e9a44); border-color: #e9ffd9; color: #0d2a0a; animation: tlPop .35s cubic-bezier(.2,1.7,.4,1); }
-#tl-hud .dn-box.eat .big, #tl-hud .dn-box.turn .big, #tl-hud .dn-box.bust .big { display: block; } #tl-hud .dn-box.eat .lb, #tl-hud .dn-box.turn .lb, #tl-hud .dn-box.bust .lb { display: none; }
-#tl-hud .dn-box.eat .tl-bar { background: rgba(13,42,10,.25); }
-#tl-hud .dn-box.turn { background: linear-gradient(180deg, #ffd27a, #f0a83a 60%, #c07a1a); border-color: #fff3d6; color: #2a1606; animation: tlBeat .3s ease-in-out infinite; }
-#tl-hud .dn-box.bust { background: linear-gradient(180deg, #ff7a70, #d8464a 60%, #8a1f2a); border-color: #fff3d6; color: #fff; }
-#tl-hud .dn-pl { left: 0; top: 70px; display: flex; gap: 6px; }
-#tl-hud .dn-pl .x { color: var(--red); } #tl-hud .dn-pl .x.off { opacity: .3; color: #fff3d6; }
-#tl-hud .dn-pl .low { border-color: var(--red); color: #ff8a80; }
-
-/* RUN THE PUB: the bar tab and the clock */
-#tl-hud .rp-tab { position: relative; left: 0; top: 0; width: 172px; min-height: 108px; box-sizing: border-box; padding: 9px 10px 8px; color: #26304f; background: #fffbe9; box-shadow: 0 4px 10px rgba(0,0,0,.55);
-  clip-path: polygon(0 4px,6% 0,12% 4px,18% 0,24% 4px,30% 0,36% 4px,42% 0,48% 4px,54% 0,60% 4px,66% 0,72% 4px,78% 0,84% 4px,90% 0,96% 4px,100% 0,100% 100%,0 100%); font: italic 700 12px Georgia, serif;
-  background-image: linear-gradient(rgba(38,48,79,.06) 1px, transparent 1px); background-size: 100% 17px; }
-#tl-hud .rp-tab .hd { font: 900 10px "Arial Black", Arial, sans-serif; letter-spacing: .08em; font-style: normal; display: flex; justify-content: space-between; }
-#tl-hud .rp-tab hr { border: 0; border-top: 1.5px solid #26304f; margin: 3px 0 4px; }
-#tl-hud .rp-tab .ln { display: flex; align-items: center; gap: 4px; height: 17px; white-space: nowrap; } #tl-hud .rp-tab .ln .tl-ic { font-size: 13px; }
-#tl-hud .rp-tab .ln .d { overflow: hidden; text-overflow: ellipsis; max-width: 64px; } #tl-hud .rp-tab .ln .f { flex: 1; min-width: 6px; border-bottom: 1.5px dotted #9aa4c0; }
-#tl-hud .rp-tab .ln .w { font-size: 10px; max-width: 52px; overflow: hidden; text-overflow: ellipsis; } #tl-hud .rp-tab .ln.bad { color: #b3121a; text-decoration: line-through; }
-#tl-hud .rp-tab .ln.new { animation: rpIn .45s ease-out; } @keyframes rpIn { from { opacity: 0; transform: translateX(-8px); } }
-#tl-hud .rp-tab .none { opacity: .6; height: 17px; }
-#tl-hud .rp-tab .tot { display: flex; justify-content: space-between; font: 900 15px "Arial Black", Arial, sans-serif; font-style: normal; color: #14204f; }
-#tl-hud .rp-tab .st { margin-top: 3px; display: flex; gap: 1px; font-size: 12px; }
-#tl-hud .rp-clk { left: 180px; top: 0; width: 112px; height: 74px; box-sizing: border-box; padding: 5px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-#tl-hud .rp-clk .t { font: 900 34px "Arial Black", Arial, sans-serif; line-height: 1; letter-spacing: -.5px; color: #fff; text-shadow: 0 2px 0 #000; font-variant-numeric: tabular-nums; }
-#tl-hud .rp-clk .tl-bar { width: 100%; height: 6px; margin-top: 5px; }
-#tl-hud .rp-clk.low { border-color: #ff5252; animation: tlGlow .5s ease-in-out infinite alternate; } #tl-hud .rp-clk.low .t { color: #ff8a80; }
-#tl-hud .rp-clk.tick .t { animation: tlPop .3s; }
-#tl-hud .rp-srv { left: 180px; top: 82px; }
-/* (customers waiting: SERVED and WAITING on two lines, the clock's width, and the box a little taller to hold them. On one
-   line it ran ~60px out of the box, under PAUSE/CHAT on a phone, where layout() couldn't see it; 2.31.403) */
-#tl-hud .rp-srv .tl-pl.two { max-width: 112px; box-sizing: border-box; border-radius: 12px; padding: 3px 8px; } #tl-hud .rp-srv .sv { display: flex; flex-direction: column; line-height: 13px; }
-#tl-hud.rp-two { min-height: 119px; }
+/* THE FOUR GAMES' OWN BOXES, one look (the owner's pick A of 2026-12-29: they "look like they're from three different
+   games"): navy boxes with a gold edge, the time in the first, the rest in the second, a number and what it is under it */
+#tl-hud .g-row { display: flex; gap: 6px; } #tl-hud .g-b { position: relative; box-sizing: border-box; height: 54px; display: flex; align-items: center; border-radius: 15px; color: #fff6df;
+  background: linear-gradient(180deg, #2a419f, #16226a 60%, #10184e); border: 2px solid #e0a53f; box-shadow: 0 0 0 1px #0a0b1f, 0 5px 12px rgba(3,4,22,.45); transition: background .2s, border-color .2s; }
+#tl-hud .g-c { width: 88px; flex: none; justify-content: center; } #tl-hud .g-w { flex: 1; min-width: 0; padding: 0 4px; }
+#tl-hud .g-k { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 5px; text-align: center; } #tl-hud .g-k + .g-k { box-shadow: -1.5px 0 0 -0.2px rgba(224,165,63,.5); }
+#tl-hud .g-b b { font: 400 19px/1 "Archivo Black", "Arial Black", Arial, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 rgba(6,8,32,.7); } #tl-hud .g-c b { font-size: 21px; }
+#tl-hud .g-b small { font: 700 11px/1 Barlow, "Segoe UI", Arial, sans-serif; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; color: #dbe2fb; } #tl-hud .g-b small.am { color: #ffd166; }
+#tl-hud .g-b .tl-bar { width: 78%; height: 4px; } #tl-hud .g-b.low { border-color: #ff6a5a; animation: tlGlow .5s ease-in-out infinite alternate; } #tl-hud .g-b.low b { color: #ffb0a6; } #tl-hud .g-b.tick b { animation: tlPop .3s; }
+#tl-hud .g-s { position: relative; box-sizing: border-box; margin-top: 5px; min-height: 26px; padding: 4px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 13px; color: #fff6df; background: rgba(16,24,78,.94); border: 1.5px solid rgba(224,165,63,.65); box-shadow: 0 0 0 1px #0a0b1f, 0 4px 9px rgba(3,4,22,.4); font: 700 12px/1 Barlow, "Segoe UI", Arial, sans-serif; }
+#tl-hud .g-s > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* SUPERMARKET SWEEP: how near security is */
+#tl-hud .sw-pp { display: flex; gap: 2.5px; } #tl-hud .sw-pp i { width: 10px; height: 4px; border-radius: 2px; background: rgba(255,246,223,.24); } #tl-hud .sw-pp i.on { background: #ff6a5a; }
+#tl-hud .near .sw-w { color: #ffc45a; } #tl-hud .close .sw-w { color: #ff8a7a; } #tl-hud .g-w.close { border-color: #ff6a5a; animation: tlGlow .45s ease-in-out infinite alternate; }
+/* IAN'S BARBECUE: his knock-downs, the healthy ones you've been fed */
+#tl-hud .bq-ko, #tl-hud .bq-fed { display: inline-flex; gap: 2px; font-size: 14.5px; } #tl-hud .bq-fed .tl-ic { opacity: .3; } #tl-hud .bq-fed .tl-ic.on { opacity: 1; } #tl-hud .bq-ko .tl-ic.on { animation: tlPop .5s; } #tl-hud .g-w.force { border-color: #ff6a5a; animation: tlGlow .45s ease-in-out infinite alternate; }
+/* DATE NIGHT: Chloe's suspicion; EAT NOW turns the lot green */
+#tl-hud .dn-box .g-w { padding: 0 8px 0 7px; gap: 8px; } #tl-hud .dn-box .tx { flex: 1; min-width: 0; display: grid; gap: 6px; } #tl-hud .dn-box .tx b { font-size: 15px; } #tl-hud .dn-box .tx .tl-bar { width: 100%; height: 8px; border-radius: 5px; }
+#tl-hud .dn-box .xs { display: flex; gap: 3px; } #tl-hud .dn-box .xs i { font: 400 16px/1 "Archivo Black", "Arial Black", Arial, sans-serif; font-style: normal; color: #ff7a6a; text-shadow: 0 2px 0 rgba(6,8,32,.7); } #tl-hud .dn-box .xs i.off { color: #fff6df; opacity: .28; }
+#tl-hud .dn-box.eat .g-b { background: linear-gradient(180deg, #c4ecaa, #8cc46c 60%, #5e9a44); border-color: #e9ffd9; } #tl-hud .dn-box.eat :is(b, small) { color: #0d2a0a; text-shadow: none; } #tl-hud .dn-box.eat { animation: tlPop .35s cubic-bezier(.2,1.7,.4,1); } #tl-hud .dn-box.eat .tl-bar { background: rgba(13,42,10,.25); } #tl-hud .dn-box.eat .tx b { font-size: 18px; }
+#tl-hud .dn-box.eat .xs i { color: #8f1018; text-shadow: none; } #tl-hud .dn-box.eat .xs i.off { color: #0d2a0a; }
+#tl-hud .dn-box.turn .g-b { background: linear-gradient(180deg, #ffd98a, #f0a83a 60%, #c07a1a); border-color: #fff6df; } #tl-hud .dn-box.turn :is(b, small) { color: #2a1606; text-shadow: none; } #tl-hud .dn-box.turn { animation: tlBeat .3s ease-in-out infinite; } #tl-hud .dn-box.turn .tx b { font-size: 12.5px; }
+#tl-hud .dn-box.bust .g-b { background: linear-gradient(180deg, #ff7a70, #d8464a 60%, #8a1f2a); border-color: #fff6df; } #tl-hud .dn-box.bust small { color: #fff; } #tl-hud .dn-box:is(.turn,.bust) .xs i { color: #fff; } #tl-hud .dn-box:is(.turn,.bust) .xs i.off { color: #2a1606; }
+/* RUN THE PUB: the last three you've poured, and who for */
+#tl-hud .rp-tab { display: block; } #tl-hud .rp-tab .ln { display: flex; align-items: center; gap: 6px; height: 15.5px; white-space: nowrap; } #tl-hud .rp-tab .ln .tl-ic { font-size: 12px; }
+#tl-hud .rp-tab .ln .d { overflow: hidden; text-overflow: ellipsis; } #tl-hud .rp-tab .ln .f { flex: 1; min-width: 8px; border-bottom: 1.5px dotted rgba(219,226,251,.35); } #tl-hud .rp-tab .ln .w { color: #ffd98f; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+#tl-hud .rp-tab .ln.bad { color: #ff9a8e; } #tl-hud .rp-tab .ln.bad .d { text-decoration: line-through; } #tl-hud .rp-tab .ln.new { animation: rpIn .45s ease-out; } @keyframes rpIn { from { opacity: 0; transform: translateX(-8px); } }
+#tl-hud .rp-tab .none { color: #dbe2fb; height: 15.5px; line-height: 15.5px; }
+#tl-hud .rp-st { display: inline-flex; align-items: center; gap: 2px; } #tl-hud .rp-st .tl-ic { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { #tl-hud .g-b, #tl-hud .dn-box { animation: none !important; } }
 `;
 const I = () => window.Icons;
 export const ic = (k, col) => { const S = I(); return S && S.ICONS[k] ? `<span class="tl-ic">${S.svg(k, col || '#fff3d6')}</span>` : ''; };
@@ -113,7 +74,6 @@ const clean = (id) => String(id || 'ronnie').toLowerCase().replace(/[^a-z0-9_-]/
 export const faceHTML = (id, s, bd = '2px solid #f0b440', extra = '') => { id = clean(id);
   return `<span class="tl-fc" style="width:${s}px;height:${s}px;border:${bd};${extra}"><img alt="" src="./assets/portraits/ink/${id}.webp${window.FACE_V || ''}" onerror="this.onerror=null;this.src='./assets/portraits/${id}.webp${window.FACE_V || ''}'"></span>`; };
 export const clockText = (t) => { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-const pips = (n, of, col) => `<span class="tl-pips" style="--pc:${col}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 let cssOn = false;
 export function tlCSS() { if (cssOn && document.getElementById('tl-css')) return; cssOn = true;      /* (looked for on the page: a game ending takes its styles off, 2.31.261) */ const st = document.createElement('style'); st.id = 'tl-css'; st.textContent = CSS; document.head.appendChild(st); }
 
@@ -132,22 +92,15 @@ export class TopLeftHud {
   pop(k) { const e = this.q(k); if (!e) return; e.classList.remove('tl-pop'); void e.offsetWidth; e.classList.add('tl-pop'); }
   build(kind) {
     this.kind = kind; this.keys = {}; let h = '';
-    if (kind === 'sweep') h = `<div class="tl-b sw-tag" data-k="tag"><div class="tl-L">IN YOUR TROLLEY</div><div class="k"><span data-k="kcal">0</span><small>KCAL</small></div><div class="tl-S" data-k="items"></div></div>
-      <div class="tl-b sw-st" data-k="st"><div><b data-k="clock">1:30</b><span class="tl-S">LEFT</span></div></div>
-      <div class="tl-b sw-sec tl-pn" data-k="sec"><span style="font-size:15px">${ic('guard', '#ff5252')}</span><span class="tl-L">SECURITY</span><span data-k="pips"></span><span class="tl-L w" data-k="word"></span></div>`;
-    else if (kind === 'bbq') h = `<div class="tl-b bq-gr" data-k="gr"><div><b data-k="clock">0:00</b></div></div>
-      <div class="tl-b tl-pn bq-r" data-k="r"><div class="row"><span class="bq-d tl-sh">${ic('burger')} <span data-k="dodged">0</span></span><span class="tl-L tl-sh">FOUGHT OFF</span><span class="bq-fed" data-k="fed"></span></div>
-        <div class="row"><span class="tl-L tl-sh">KO IAN</span><span class="bq-ko" data-k="ko"></span></div>
-        <div class="bq-h"><div class="tl-S tl-sh" data-k="hits"></div><div class="tl-bar" style="height:7px;margin-top:3px"><b data-k="hb" style="width:0;background:linear-gradient(90deg,#ff8a3a,#ffb020)"></b></div></div></div>`;
-    else if (kind === 'date') h = `<div class="tl-b dn-box tl-pn" data-k="box">${faceHTML('chloe', 44, '2px solid #c46ad8')}<div class="tx"><div class="tl-L lb">CHLOE'S SUSPICION</div><div class="big" data-k="big">EAT NOW!</div>
-        <div class="row"><span data-k="i0">${ic('heart', '#ff7ab0')}</span><div class="tl-bar"><b data-k="bar" style="width:0"></b></div><span data-k="i1">${ic('eye', '#ff5252')}</span></div></div></div>
-      <div class="tl-b dn-pl"><span class="tl-pl">STRIKES <span class="x" data-k="x0">X</span><span class="x" data-k="x1">X</span><span class="x" data-k="x2">X</span></span><span class="tl-pl" data-k="clk">${ic('clock')}<span data-k="clock">0:00</span></span></div>`;
-    else if (kind === 'pub') h = `<div class="tl-b rp-tab" data-k="tab"><div class="hd"><span data-k="night">TAB</span></div><hr><div data-k="lines"></div><hr><div class="tot"><span>TAKINGS</span><span data-k="money">£0.00</span></div><div class="st" data-k="stars"></div></div>
-      <div class="tl-b rp-clk tl-pn" data-k="clk"><span class="tl-L" style="color:#f0b440">TIME LEFT</span><span class="t" data-k="clock">0:00</span><div class="tl-bar"><b data-k="tb" style="width:100%;background:#a8d08d"></b></div></div>
-      <div class="tl-b rp-srv"><span class="tl-pl" data-k="srv"></span></div>`;
-    this.el.innerHTML = h; this.el.classList.remove('rp-two');
-    // (its size, for layout(): the boxes are absolutely placed, so the holder is sized to hold them)
-    const S = { sweep: [282, 114], bbq: [302, 92], date: [290, 94], pub: [292, 0] }[kind] || [0, 0]; this.el.style.width = S[0] + 'px'; this.el.style.height = S[1] ? S[1] + 'px' : '';
+    const K = (v, l, x = '') => `<span class="g-k">${v}${l}${x}</span>`, clock = (x = '') => `<div class="g-b g-c" data-k="clk"><span class="g-k"><b data-k="clock">0:00</b><small>Left</small>${x}</span></div>`;
+    if (kind === 'sweep') h = `<div class="g-row">${clock()}<div class="g-b g-w" data-k="sec">${K('<b data-k="kcal">0</b>', '<small data-k="items">Kcal</small>')}${K('<b class="sw-w" data-k="word">Far</b>', '<small data-k="seclab">Security</small>', '<span class="sw-pp" data-k="pips"></span>')}</div></div>`;
+    else if (kind === 'bbq') h = `<div class="g-row">${clock()}<div class="g-b g-w" data-k="r">${K('<b data-k="dodged">0</b>', '<small>Fought off</small>')}${K('<b data-k="hits">0/15</b>', '<small data-k="hitlab">Hits on Ian</small>', '<span class="tl-bar"><b data-k="hb" style="width:0;background:linear-gradient(90deg,#ff8a3a,#ffb020)"></b></span>')}</div></div>
+      <div class="g-s"><span>KO Ian <span class="bq-ko" data-k="ko"></span></span><span>Fed you <span class="bq-fed" data-k="fed"></span></span></div>`;
+    else if (kind === 'date') h = `<div class="g-row dn-box" data-k="box">${clock()}<div class="g-b g-w">${faceHTML('chloe', 38, '2px solid #ffd98f')}<span class="tx"><b data-k="big">Watching</b><span class="tl-bar"><b data-k="bar" style="width:0"></b></span></span><span class="g-k" style="flex:none"><span class="xs"><i data-k="x0">X</i><i data-k="x1">X</i><i data-k="x2">X</i></span><small>Strikes</small></span></div></div>`;
+    else if (kind === 'pub') h = `<div class="g-row">${clock('<span class="tl-bar"><b data-k="tb" style="width:100%;background:#a8d08d"></b></span>')}<div class="g-b g-w">${K('<b data-k="money">£0</b>', '<small>Takings</small>')}${K('<b data-k="served">0</b>', '<small>Served</small>')}${K('<b class="rp-st" data-k="stars"></b>', '<small data-k="wait">Stars</small>')}</div></div>
+      <div class="g-s rp-tab" data-k="tab"><div data-k="lines"></div></div>`;
+    this.el.innerHTML = h;
+    this.el.style.width = h ? '302px' : '0'; this.el.style.height = '';      // (its size, for layout(): as tall as what's in it)
   }
   update(s) {
     const on = !!(s && s.kind);
@@ -155,39 +108,35 @@ export class TopLeftHud {
     if (!on) return;
     if (s.kind !== this.kind) this.build(s.kind);
     const K = this.keys, first = (k, v) => { const c = K[k] !== v; K[k] = v; return c; };
+    const low = (at) => { const sec = Math.ceil(Math.max(0, s.t)); this.txt('clock', clockText(s.t)); this.cls('clk', 'low', s.t > 0 && s.t <= at); if (first('sec', sec) && sec <= at && sec > 0) { const c = this.q('clk'); c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick'); } };
     if (s.kind === 'sweep') {
-      const kc = Math.round(s.kcal); if (first('kc', kc)) { this.txt('kcal', kc.toLocaleString('en-GB')); if (kc > 0) this.pop('tag'); }
-      this.txt('items', `${s.items} ITEM${s.items === 1 ? '' : 'S'}${s.caught ? ` · CAUGHT ${s.caught}` : ''}`);
-      this.txt('clock', clockText(s.t)); this.css('st', '--k', Math.max(0, Math.min(1, s.t / (s.total || 90))).toFixed(3)); this.cls('st', 'low', s.t > 0 && s.t <= 15);
-      if (first('sec', s.sec)) { this.html('pips', pips(s.sec, 5, '#ff5252')); this.txt('word', ['FAR', 'FAR', 'NEAR', 'NEAR', 'CLOSE', 'ON YOU!'][s.sec] || 'FAR'); this.cls('sec', 'near', s.sec >= 2 && s.sec < 4); this.cls('sec', 'close', s.sec >= 4); }
+      const kc = Math.round(s.kcal); if (first('kc', kc)) { this.txt('kcal', kc.toLocaleString('en-GB')); if (kc > 0) this.pop('kcal'); }
+      this.txt('items', s.items ? `Kcal, ${s.items} item${s.items === 1 ? '' : 's'}` : 'Kcal'); low(15); this.txt('seclab', s.caught ? `Caught ${s.caught}` : 'Security');
+      if (first('near', s.sec)) { this.html('pips', Array.from({ length: 5 }, (_, i) => `<i class="${i < s.sec ? 'on' : ''}"></i>`).join('')); this.txt('word', ['Far', 'Far', 'Near', 'Near', 'Close', 'On you!'][s.sec] || 'Far'); this.cls('sec', 'near', s.sec >= 2 && s.sec < 4); this.cls('sec', 'close', s.sec >= 4); }
     } else if (s.kind === 'bbq') {
-      this.txt('clock', clockText(s.t)); this.css('gr', '--k', Math.max(0, Math.min(1, s.t / (s.total || 180))).toFixed(3)); this.cls('gr', 'low', s.t > 0 && s.t <= 30);
+      low(30);
       if (first('d', s.fought)) { this.txt('dodged', String(s.fought)); if (s.fought) this.pop('dodged'); }
-      if (first('fed', s.fed + '/' + s.feeds)) this.html('fed', Array.from({ length: s.feeds }, (_, i) => `<span class="tl-ic${i < s.fed ? ' on' : ''}">${I() ? I().svg('salad', i < s.fed ? '#ff5252' : '#fff3d6') : ''}</span>`).join(''));
-      if (first('ko', s.ko + '/' + s.kos)) this.html('ko', Array.from({ length: s.kos }, (_, i) => `<span class="tl-ic${i < s.ko ? ' on' : ''}">${I() ? I().svg(i < s.ko ? 'star' : 'starOff', '#ff8a3a') : ''}</span>`).join(''));
-      this.txt('hits', s.gaveUp ? 'IAN GAVE UP!' : `HITS ${Math.min(s.hits, s.need)} / ${s.need} TO KNOCK HIM DOWN`); this.css('hb', 'width', (Math.min(1, s.hits / Math.max(1, s.need)) * 100).toFixed(1) + '%');
+      if (first('fed', s.fed + '/' + s.feeds)) this.html('fed', Array.from({ length: s.feeds }, (_, i) => `<span class="tl-ic${i < s.fed ? ' on' : ''}">${I() ? I().svg('salad', i < s.fed ? '#ff7a6a' : '#fff3d6') : ''}</span>`).join(''));
+      if (first('ko', s.ko + '/' + s.kos)) this.html('ko', Array.from({ length: s.kos }, (_, i) => `<span class="tl-ic${i < s.ko ? ' on' : ''}">${I() ? I().svg(i < s.ko ? 'star' : 'starOff', '#ffb84a') : ''}</span>`).join(''));
+      this.txt('hits', s.gaveUp ? 'Done' : `${Math.min(s.hits, s.need)}/${s.need}`); this.txt('hitlab', s.gaveUp ? 'Ian gave up!' : 'Hits on Ian'); this.css('hb', 'width', (s.gaveUp ? 100 : Math.min(1, s.hits / Math.max(1, s.need)) * 100).toFixed(1) + '%');
       this.cls('r', 'force', !!s.force);
     } else if (s.kind === 'date') {
       const mode = s.bust ? 'bust' : !s.look ? (s.warn ? 'turn' : 'eat') : 'watch';
-      if (first('m', mode)) { const b = this.q('box'); b.classList.remove('eat', 'turn', 'bust'); if (mode !== 'watch') b.classList.add(mode);
-        this.txt('big', mode === 'eat' ? 'EAT NOW!' : mode === 'turn' ? 'SHE\'S TURNING!' : 'BUSTED!');
-        this.html('i0', mode === 'eat' ? ic('burger') : ic('heart', '#ff7ab0')); this.html('i1', mode === 'eat' ? ic('eye', '#0d2a0a') : ic('eye', '#ff5252')); }
+      if (first('m', mode)) { const b = this.q('box'); b.classList.remove('eat', 'turn', 'bust'); if (mode !== 'watch') b.classList.add(mode); this.txt('big', { watch: 'Watching', eat: 'EAT NOW!', turn: 'SHE’S TURNING!', bust: 'BUSTED!' }[mode]); }
       const k = Math.max(0, Math.min(1, s.k)), bg = mode === 'watch' ? 'linear-gradient(90deg,#ff7ab0,#c46ad8,#ff3b3b)' : mode === 'eat' ? '#0d2a0a' : '#2a1606';
       this.css('bar', 'width', (k * 100).toFixed(1) + '%'); this.css('bar', 'background', bg);
       for (let i = 0; i < 3; i++) this.cls('x' + i, 'off', i >= s.strikes);
-      this.txt('clock', clockText(s.t)); this.cls('clk', 'low', s.t > 0 && s.t <= 30);
+      low(30);
     } else if (s.kind === 'pub') {
-      this.txt('night', 'TAB · ' + s.night); this.txt('money', '£' + s.money.toFixed(2));
-      const lk = s.tab.map(r => r.n).join(',');
+      this.txt('money', '£' + (s.money % 1 > 0.004 ? s.money.toFixed(2) : Math.round(s.money)));
+      const lk = s.tab.map(r => r.n).join(',') + '|' + s.night;
       if (first('tab', lk)) { const last = s.tab.length ? s.tab[s.tab.length - 1].n : -1;
-        this.html('lines', s.tab.length ? s.tab.map(r => `<div class="ln${r.bad ? ' bad' : ''}${r.n === last && this.keys.seen !== undefined ? ' new' : ''}">${r.guin ? ic('pint', '#14204f') : esc(r.icon || '')}<span class="d">${esc(r.name)}</span><span class="f"></span><span class="w">${esc(String(r.who || '').toUpperCase())}</span></div>`).join('') : '<div class="none">Nothing poured yet</div>');
+        this.html('lines', s.tab.length ? s.tab.map(r => `<div class="ln${r.bad ? ' bad' : ''}${r.n === last && this.keys.seen !== undefined ? ' new' : ''}">${r.guin ? ic('pint', '#ffd98f') : esc(r.icon || '')}<span class="d">${esc(r.name)}</span><span class="f"></span><span class="w">${esc(String(r.who || ''))}</span></div>`).join('') : `<div class="none">${esc(s.night[0] + s.night.slice(1).toLowerCase())}. Nothing poured yet</div>`);
         this.keys.seen = 1; }
-      if (first('stars', s.rating.toFixed(1))) { const n = Math.max(0, Math.min(5, s.rating)); this.html('stars', [0, 1, 2, 3, 4].map(i => `<span class="tl-ic">${I() ? I().svg(i < Math.floor(n) || n - i >= 0.5 ? 'star' : 'starOff', '#d9901a') : ''}</span>`).join('')); }
-      const sec = Math.ceil(Math.max(0, s.t)); if (first('sec', sec)) { this.txt('clock', clockText(s.t)); const c = this.q('clk'); if (c && sec <= 30 && sec > 0) { c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick'); } }
-      this.cls('clk', 'low', s.t > 0 && s.t <= 30);
+      if (first('stars', s.rating.toFixed(1))) this.html('stars', `${Math.max(0, Math.min(5, s.rating)).toFixed(1)}<span class="tl-ic">${I() ? I().svg('star', '#ffc83d') : ''}</span>`);
+      low(30); this.txt('served', String(s.served));
       const k = Math.max(0, Math.min(1, s.t / (s.total || 360))); this.css('tb', 'width', (k * 100).toFixed(1) + '%'); this.css('tb', 'background', s.t <= 30 ? '#ff5252' : k < 0.35 ? '#ffb020' : '#a8d08d');
-      const two = s.waiting > 0; this.html('srv', two ? `${ic('pint', '#f0b440')}<span class="sv"><span>SERVED ${s.served}</span><span>${s.waiting} WAITING</span></span>` : `${ic('pint', '#f0b440')}SERVED ${s.served}`);
-      this.cls('srv', 'two', two); if (this.el.classList.contains('rp-two') !== two) this.el.classList.toggle('rp-two', two);
+      this.txt('wait', s.waiting > 0 ? `${s.waiting} waiting` : 'Stars'); this.cls('wait', 'am', s.waiting > 0);
     }
   }
 }

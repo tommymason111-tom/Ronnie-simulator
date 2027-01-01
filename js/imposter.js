@@ -15,6 +15,9 @@
 // The HOST's game is the referee (roles, kills, meetings, votes, who's won); everyone's game shows it.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
+import { count, flush, sync } from './progress.js';      // (the trophies)
+import { barsOf } from './signal.js';
+import { record as rival, endLine } from './rivals.js';
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { pintGeo, pintMat } from './pint.js';
 import { vcLambert } from './geo.js';
@@ -31,6 +34,8 @@ import { faceHTML } from './tlhud.js';      // (the crew roster's faces)
 import { EjectFilm, FILM_T } from './impeject.js';
 import { myKeys, keyWith, fp, seal, open, openAny } from './impseal.js';      // (each player's role sealed for them alone, 2.31.345)
 import { sightClear } from './bubblesight.js';
+import { foodRest, restFood } from './foods.js';
+import { foodHands } from './fphand.js';
 
 // (the host's room options set some of these at the start of each game: roomopts.js)
 export function impOpts() { IMP.KILL_CD = roomNum('kcd'); IMP.TASKS_EACH = roomNum('jobs'); IMP.MEET_T = roomNum('meet'); IMP.EMERGS = roomNum('emerg'); IMP.EJECTS = !!roomNum('ejects'); }
@@ -203,6 +208,8 @@ const _kx = new THREE.Vector3(1, 0, 0);      // (the knife's blade points along 
 export function orbitEye(yaw, pitch, piv, D, minY, out = new THREE.Vector3()) {
   const c = Math.cos(pitch); return out.set(piv.x + Math.sin(yaw) * c * D, Math.max(minY, piv.y - Math.sin(pitch) * D), piv.z + Math.cos(yaw) * c * D);
 }
+const _cE = new THREE.Vector3(), _cP = new THREE.Vector3(), _cM = new THREE.Matrix4(), _cF = new THREE.Frustum(), _cS = new THREE.Sphere();
+const SEEN_AT = [[0, 0], [0, -0.35], [1, -0.3], [-1, -0.3], [0, -1.1], [1, -1], [-1, -1], [0, 0.25]];      // (thinFar: across, up)
 export class Imposter {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, tommy, avatarOf(id), selfBody(), charName(c), showBanner, restart(), leave() }
   constructor(g, nImp) {
@@ -213,7 +220,7 @@ export class Imposter {
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
     this.buildProps(); this.buildUI(); this.camWarm = warmCamFeeds({ renderer: g.renderer, scene: g.scene });      // (the cameras can be watched from the lobby on)
     // no food in this one: none at all, ever (the host's game takes it all away, and keeps it that way)
-    this.clearFood();
+    this.clearFood(); foodRest.hold = this; if (g.items) restFood(g.items); foodHands();      // (and none made ready in the background till this is over, as in Search & Destroy: a few milliseconds of every frame, and the ~79MB of close-ups let go of)
     // the vision: you only see so far (further as an imposter; hardly at all with the lights out)
     this.fog0 = g.scene.fog; g.scene.fog = new THREE.Fog(0x05060a, 1e4, 2e4); g.scene.userData.fogLock = true;
     // nobody hits anybody, and you can only talk in meetings (ghosts only to ghosts)
@@ -242,7 +249,7 @@ export class Imposter {
     this.respawnRing();
     // the lobby: everyone wanders round the pub until the host rings the bell (3 or more players)
     this.needSpawn = 2; this.lobbyT = 0; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    this.sendKey(true); if (!this.host) this.net.send({ t: 'imHello' });
+    this.sendKey(true); if (!this.host) { this.helloAt = now(); this.net.send({ t: 'imHello' }); }
   }
   // ------------------------------------------------------------------ who's who
   mine() { return this.players.get(this.me); }
@@ -295,7 +302,8 @@ export class Imposter {
   }
   // each player's role, sealed for them alone (same size, imposter or not)
   roleOf(id) { const imps = this.roles ? this.roles.imps : []; return imps.includes(id) ? { imp: 1, imps, cd: Math.max(0, Math.ceil((this.H && this.H.killCD.get(id)) || 0)) } : { imp: 0 }; }
-  dealRoles(only) { const r = {}; if (!this.dealMsg) return r; for (const p of this.dealMsg.list) { if (only && p.id !== only) continue; const s = this.sealTo(p.id, this.roleOf(p.id), 240); if (s) r[p.id] = s; } return r; }
+  dealRoles(only) { const r = {}; if (!this.dealMsg || (this.H && !this.H.ready)) return r;      // (a new host still hearing who's who: an imposter would be told it's faithful. They ask again, imRef)
+    for (const p of this.dealMsg.list) { if (only && p.id !== only) continue; const s = this.sealTo(p.id, this.roleOf(p.id), 240); if (s) r[p.id] = s; } return r; }
   lobbyMsgOut() { const ks = {}; for (const p of this.roster()) if (PKS.has(p.id)) ks[p.id] = fp(PKS.get(p.id)); return { n: this.roster().length, hk: myKeys().pk, ks }; }
   // someone's game started late (or came back, or joined the room mid-game): the deal again (just their role in it),
   // then everything that's happened since. Someone who wasn't dealt in joins the faithful with jobs of their own
@@ -463,7 +471,8 @@ export class Imposter {
       // (the deal we're already playing: back after the line dropped, it's the host's imSync that brings us up to date, not
       // a fresh deal: no role card again, not sent back round the bell, nothing we've done forgotten. A role we didn't
       // have yet (our key reached the host after the deal) is taken now)
-      const key = m.gid ? 'g' + m.gid : JSON.stringify([m.list.map(p => p && p.id), m.tasks]);      // (a game's own id: someone who joined mid-game is in the list now, it's still the same game) this.setHk(m.hk);
+      const key = m.gid ? 'g' + m.gid : JSON.stringify([m.list.map(p => p && p.id), m.tasks]);      // (a game's own id: someone who joined mid-game is in the list now, it's still the same game)
+      this.setHk(m.hk);
       if (key === this.dealKey && this.phase !== 'waiting' && this.phase !== 'over') { if (!this.roleOk) this.takeRole(this.roleIn(m)); return; }
       this.dealKey = key; this.winMsg = null; this.deal = { list: m.list, tasks: m.tasks, n: m.n, tot: m.tot, small: m.small, gid: m.gid };
       impOpts(); (this.replay || (this.replay = new ImpReplay(this))).reset(); this.replayDone = false; this.players.clear(); this.bodies.forEach(b => this.dropBody(b)); this.bodies = []; this.lobbyMsg = null; this.jobsAt = null; this.ref = null;
@@ -471,7 +480,7 @@ export class Imposter {
       if (this.host && this.roles) for (const id of this.roles.imps) { const q = this.players.get(id); if (q) q.realImp = true; }
       this.impList = []; this.nImpsNow = m.n; this.bar = { done: 0, total: Number.isFinite(m.tot) ? m.tot : 0 }; this.roleOk = false;
       this.killCD = IMP.START_CD; this.sabCD = 14; this.emergCD = IMP.EMERG_CD; this.emergLeft = IMP.EMERGS; this.sab = null; this.spect = null; this.setVent(null);
-      this.phase = 'intro'; this.introT = 5; this.respawnRing();
+      this.phase = 'intro'; this.introT = 5; this.introAt = now(); clearInterval(this.introI); this.introI = setInterval(() => this.introTick(0), 250); this.respawnRing();
       if (!this.takeRole(this.roleIn(m))) { this.sendKey(true); this.syncPuppets(); }      // (no role for us in it: our key hadn't reached the host. It sends it again once it has)
       return;
     }
@@ -500,7 +509,11 @@ export class Imposter {
     if (k === 'imWin') { this.reveal(m); this.winMsg = m; this.win(m); return; }
     if (k === 'imNo') { if (m.key) this.sendKey(true); const n = m.why ? m : this.mineOf(m.s); if (!n || typeof n.why !== 'string') return; this.lastNo = n.why; this.toast(n.why); if (n.undo === 'vote' && this.meeting && !this.meeting.res) this.meeting.myVote = null; return; }
     if (k === 'imGone') { const p = this.players.get(m.id); if (!p || p.left) return; p.left = true; p.alive = false; if (this.meeting && this.meeting.pick === m.id) this.meeting.pick = null; this.toast(`${String(p.name).toUpperCase()} LEFT THE PUB`); this.syncPuppets(); return; }
-    if (k === 'imRef') { this.ref = m; this.setHk(m.hk); if (m.e && Number.isFinite(m.e[this.me])) this.emergLeft = m.e[this.me]; return; }
+    if (k === 'imRef') { this.ref = m; this.setHk(m.hk); if (m.e && Number.isFinite(m.e[this.me])) this.emergLeft = m.e[this.me];
+      // (the host says this every 2 seconds of a game. A phone whose line was down as the bell rang never heard the deal, and one whose
+      // key was lost on the way never got its role: neither asked again, and it stood in the lobby, or roleless, all game)
+      if (this.phase === 'waiting') { if (now() - (this.helloAt || -9) > 3) { this.helloAt = now(); this.net.send({ t: 'imHello' }); } } else if (this.phase !== 'over' && !this.roleOk && this.mine()) this.sendKey();
+      return; }
     if (k === 'imWho') { this.hk = null; this.setHk(m.hk); if (this.host) return; this.sendKey(true); const me = this.mine(), M = this.meeting;      // (a new host: tell it what's ours, sealed)
       this.ask('imMe', { imp: me && me.imp ? 1 : 0, imps: me && me.imp ? this.impList : undefined, cd: me && me.imp ? Math.max(0, this.killCD) : undefined, vote: M && !M.res && M.myVote ? M.myVote : undefined, done: me ? [...me.done] : [], full: this.oldH || undefined }); this.oldH = null; return; }
   }
@@ -511,6 +524,14 @@ export class Imposter {
     for (const b of this.bodies) if (!b.by && kb[b.id]) b.by = kb[b.id];
     this.jobsAt = m.jobs && typeof m.jobs === 'object' ? m.jobs : null; }
 
+  // the role card's five seconds, by the clock: a frame counts as 0.05s at most, so on a phone drawing 5 a second it was 20
+  // seconds of NOT NOW, and with none drawn it never ended. (A timer too, for a page that isn't drawing; `introOver`: what's drawn, at the next frame)
+  introTick(dt) {
+    // (not while the loading screen's still over it, main.js firstHeld, 30s at the most: it'd be gone before it was ever seen)
+    if (this.phase === 'intro' && window.RS && window.RS.G && window.RS.G.firstHeld) { this.introAt = now(); return; }
+    if (this.phase === 'intro') { const t = now(); this.introT -= Math.max(dt, t - this.introAt); this.introAt = t; if (this.introT > 0) return; this.phase = 'play'; this.introOver = true; }
+    clearInterval(this.introI);
+  }
   // where things are, from the host: for a game that started late, and for one back after its line dropped mid-game (kills,
   // jobs, bodies, a meeting, the votes, a sabotage, the result said while it was away were never heard: the dead walked
   // about alive on that phone, it missed the meeting, and its jobs bar was wrong until the next game)
@@ -618,7 +639,7 @@ export class Imposter {
     // the body is their own character. Your own death, and anyone with no model of their own to lay out (Ronnie has no
     // first-person body), get a model of the character made for the body: it was a blue blob
     let av = live;
-    if (!live || !live.layOut || b.id === this.me) { try { b.pup = this.net.makeAvatar && this.net.makeAvatar({ id: 'body_' + b.id, name: '', char: b.char || 'ronnie' }); } catch (e) { b.pup = null; }
+    if (!live || !live.layOut || b.id === this.me) { try { b.pup = this.net.makeAvatar && this.net.makeAvatar({ id: 'body_' + b.id, name: '', char: b.char || 'ronnie' }); if (b.pup && b.pup.emote) b.pup.emote.never = true; } catch (e) { b.pup = null; }
       if (b.pup) { b.pup.impBody = true; b.pup.layK = 0; b.pup.tag.visible = false; b.pup.c.rag.placeAt(b.at.x, b.at.z, yaw); av = b.pup; } }
     const kH = av && av.c && av.c.rag ? av.c.rag.height / 1.68 : 1; b.grp.rotation.y = yaw;
     // the pool of blood: dark, glossy, an irregular spread that seeps out from under the body over a few seconds
@@ -737,12 +758,28 @@ export class Imposter {
   }
   dropBody(b) { if (b.grp) this.grp.remove(b.grp); if (b.pup) { try { b.pup.dispose(); } catch (e) {} b.pup = null; } }
   avatar(id) { if (id === this.me) return this.g.selfBody(); const p = this.net.players.get(id); return p && p.avatar; }
+  // PEOPLE YOU CAN'T SEE ARE MOVED EVERY THIRD FRAME (main.js SquadPuppet.update, av.thin): with 20 in the pub, working out
+  // everyone's walk and hands was over half of each frame's JavaScript, most of it for people behind you or behind a wall.
+  // All still drawn as ever. Not while anything else is looking: the film, the replay, the security cameras
+  thinFar() {
+    const cam = this.g.camera, all = this.phase === 'over' || (this.film && this.film.t >= 0) || this.camsGame || this.g.renderer.xr.isPresenting || (this.replay && this.replay.playing), nw = performance.now(); let k = 0;
+    if (!all) { _cF.setFromProjectionMatrix(_cM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); _cE.setFromMatrixPosition(cam.matrixWorld); }
+    for (const np of this.net.players.values()) { const av = np.avatar; if (!av || !av.pos) continue; k++; if (all) { av.thin = 0; continue; }
+      const p = av.pos; _cS.center.set(p.x, p.y - 0.7, p.z); _cS.radius = 2;
+      if (Math.hypot(p.x - _cE.x, p.z - _cE.z) < 3) { av.thin = 0; continue; }
+      if (!_cF.intersectsSphere(_cS)) { av.thin = k; continue; }      // (off the screen, with room to spare)
+      if (!(nw < av.sightAt)) { av.sightAt = nw + 90 + Math.random() * 40; av.walled = !this.seen(_cE, av); }
+      av.thin = av.walled ? k : 0; }
+  }
+  // is any of them in sight (head, chest, knees and either side of them)?
+  seen(e, av) { const p = av.pos, d = Math.hypot(p.x - e.x, p.z - e.z) || 1, sx = -(p.z - e.z) / d * 0.6, sz = (p.x - e.x) / d * 0.6, room = this.g.room;      // (p.y: their eyes)
+    for (const [k, h] of SEEN_AT) if (sightClear(room, e, _cP.set(p.x + sx * k, Math.max(0.3, p.y + h), p.z + sz * k))) return true; return false; }
   // every player's character in the right state: alive (normal), a body (flat on the floor), a ghost (gone, unless
   // you're a ghost too), down a trapdoor (gone)
   syncPuppets() {
     const meDead = !(this.mine() && this.mine().alive), noTag = false;
     // name tags stay over everyone (2.31.295: a room can be several of the same character; their name and colour, never the role: impRed stays off). Hidden bodies hide theirs (impVis)
-    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = noTag;
+    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = noTag || !!np.avatar.film;
     for (const p of this.players.values()) {
       const av = this.avatar(p.id); if (!av) continue;
       const body = this.bodies.find(b => b.id === p.id && !b.cleared);
@@ -922,7 +959,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       draw: (g) => {
         const tally = new Map(); if (M.res) for (const [, v] of M.res.votes) tally.set(v, (tally.get(v) || 0) + 1);
         lineUp(g, { res: M.res, left: Math.max(0, Math.ceil(M.end - now())), talk: M.res ? 0 : Math.max(0, Math.ceil((M.open || 0) - now())), sub: M.body ? `${this.nameOf(M.by).toUpperCase()} FOUND ${this.nameOf(M.body).toUpperCase()}'S BODY` : `${this.nameOf(M.by).toUpperCase()} RANG THE LAST ORDERS BELL`,
-          list: list.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), alive: p.alive, me: p.id === this.me, sel: M.pick === p.id, mine: M.myVote === p.id, voted: M.voted.has(p.id), votes: tally.get(p.id) || 0, team: this.amImp() && p.realImp && p.imp })),
+          list: list.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), alive: p.alive, me: p.id === this.me, sel: M.pick === p.id, mine: M.myVote === p.id, voted: M.voted.has(p.id), votes: tally.get(p.id) || 0, sig: barsOf(this.net, p.id === this.me ? 'me' : p.id), team: this.amImp() && p.realImp && p.imp })),
           skipped: tally.get('skip') || 0, ghost: !me || !me.alive, myVote: M.myVote, myName: M.myVote && M.myVote !== 'skip' ? this.nameOf(M.myVote).toUpperCase() : '', pick: M.pick, pickName: M.pick ? this.nameOf(M.pick).toUpperCase() : '', skipB, okB, card }, now());
       },
       down: (x, y) => {
@@ -936,6 +973,10 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   }
   showResult(m) {
     const M = this.meeting; if (!M) return; M.res = m; this.phase = 'eject';
+    // RIVALRIES: thrown out: who voted for you; or you were one of those who put them out
+    if (m.ej && !M.counted && Array.isArray(m.votes)) { M.counted = true; const V = m.votes.filter(Array.isArray);
+      if (m.ej === this.me) { for (const [from, t] of V) if (t === this.me && from !== this.me) rival(this.net, from, 'imvd'); }
+      else if (V.some(([from, t]) => from === this.me && t === m.ej)) rival(this.net, m.ej, 'imv'); }
     if (!this.panel.open) this.panel.show(this.voteScreen(), { canClose: false });
     // thrown out of the pub: a film everyone watches together (impeject.js), its cast made now while the votes show
     if (this.film) this.film.stop(); let film = null; try { film = this.film = new EjectFilm(this, m, { reveal: IMP.EJECTS }); } catch (e) { console.warn('eject film', e); }
@@ -970,6 +1011,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     // first the game's best moment, played back (impreplay.js); then the result
     if (!this.replayDone && this.replay) { this.replayDone = true; if (this.replay.play(() => this.win(m))) return; }
     const imps = (this.impList || []).map(id => this.players.get(id)).filter(Boolean), me = this.mine(), mine = me && (m.side === 'imposter' ? this.impList.includes(this.me) : !this.impList.includes(this.me));
+    if (me && this.rivDone !== this.dealKey) { this.rivDone = this.dealKey; for (const p of this.players.values()) if (p.id !== this.me && p.killedBy === this.me) rival(this.net, p.id, 'imk'); if (me.killedBy) rival(this.net, me.killedBy, 'imd'); }
+    if (me) { count('jobs', me.done ? me.done.size : 0); if (mine) count(m.side === 'imposter' ? 'impi' : 'impw'); flush(true); sync(); }      // (the trophies)
     sfx(mine ? 'victory' : 'sadviolin', null, 1);
     const playB = { x: 40, y: 430, w: 200, h: 56 }, lobbyB = { x: 272, y: 430, w: 200, h: 56 };
     // the case file: every suspect's role, what happened to them, what they did (kills, jobs, the votes that threw them out), the MVP
@@ -978,7 +1021,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       kills: all.filter(q => q.killedBy === p.id).length, jobs: p.done ? p.done.size : 0, votes: votes.get(p.id) || 0, me: p.id === this.me })).sort((a, b) => (b.imp - a.imp) || (b.alive - a.alive));
     const win = rows.filter(r => r.imp === (m.side === 'imposter')), best = win.sort((a, b) => (m.side === 'imposter' ? b.kills - a.kills : b.jobs - a.jobs) || (b.alive - a.alive))[0];
     const mvp = best ? { name: best.name, img: best.img, what: m.side === 'imposter' ? `${best.kills} KILL${best.kills === 1 ? '' : 'S'}` : `${best.jobs} JOB${best.jobs === 1 ? '' : 'S'}` } : null;
-    const card = { mine, side: m.side, why: m.why, imps: imps.map(p => ({ name: p.name.toUpperCase(), img: portrait(p.char) })), rows, jobs: this.bar, mvp, host: this.host, playB, lobbyB }, t0 = now();
+    const card = { mine, side: m.side, why: m.why, imps: imps.map(p => ({ name: p.name.toUpperCase(), img: portrait(p.char) })), rows, jobs: this.bar, mvp, rival: endLine(), host: this.host, playB, lobbyB }, t0 = now();
     this.panel.show({ draw: (g) => { card.host = this.host; caseFile(g, card, now() - t0);
     }, down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.g.restart(); } else if (In(lobbyB)) this.g.leave(); } }, { canClose: false });
   }
@@ -1092,22 +1135,25 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   clearFood() { const it = this.g.items; if (!it) return; it.minFood = 0; it.respawnQueue.length = 0; for (const f of it.items.slice()) if (!f.def.prop) it.remove(f); }
   // which part of the pub a spot's in (the nearest job's room)
   roomNear(p) { let best = null, bd = 1e9; for (const t of TASKS) { const d = Math.hypot(t.at[0] - p[0], t.at[1] - p[1]); if (d < bd) { bd = d; best = t.room; } } return bd < 9 ? best : null; }
+  askBack() { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+    else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'imHello', to: this.net.hostId || undefined }); } }      // (main.js calls it the moment we're back in, too: waiting for the next frame, a phone that's slow to draw one stayed on its old round)
   update(dt) {
     const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting;
     if (this.replay) { if (this.phase === 'play') this.replay.record(dt); this.replay.update(dt); }
     if (this.film) try { this.film.update(dt); } catch (e) { console.warn('eject film', e); this.film && this.film.stop(); }      // (a broken film never holds up the game)
     if (this.needSpawn > 0 && --this.needSpawn === 0) this.respawnRing();          // (a frame in: everyone starts round the bell)
+    for (const np of this.net.players.values()) if (np.avatar && np.avatar.emote && !np.avatar.emote.never) np.avatar.emote.never = np.avatar.impNever = true;      // (nobody else's emote props made ahead in here (emotes.js warmEmotes): with 13 in the pub that was over 100MB, on phones already near their limit. An emote still plays: its props are made when it starts)
     if (this.host) this.hostUpdate(dt);
     // (back after the line dropped mid-game: ask the host how things stand (sync above). Counted while hosting too: a host
     // whose line drops is back as a player (hosting moved on), and has to ask the same)
-    { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
-      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'imHello', to: this.net.hostId || undefined }); } }
+    this.askBack();
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
     if (this.camsGame && (this.panel.cur !== this.camsGame || !(this.mine() && this.mine().alive))) { if (this.panel.cur === this.camsGame) this.panel.close(true); this.closeCams(); }
     if (this.camLeds) { const on = this.camWatchers.size > 0 && Math.floor(performance.now() / 450) % 2 === 0; for (const l of this.camLeds) l.material.color.setHex(on ? 0xff2020 : 0x330000); }
     { const mt = this.phase === 'meeting'; if (document.body.classList.contains('imp-meeting') !== mt) document.body.classList.toggle('imp-meeting', mt); }      // (the meeting: PAUSE, CHAT and VOICE over the vote screen, however the meeting started or ended)
-    if (this.phase === 'intro') { this.introT -= dt; if (this.introT <= 0) { this.phase = 'play'; this.setFog(); this.warmGhosts(); this.camWarm = warmCamFeeds({ renderer: this.g.renderer, scene: this.g.scene }); } }
+    if (this.phase === 'intro') this.introTick(dt);
+    if (this.introOver) { this.introOver = false; this.setFog(); this.warmGhosts(); this.camWarm = warmCamFeeds({ renderer: this.g.renderer, scene: this.g.scene }); }
     this.updateGhosts(dt);
     const me = this.mine(), alive = !!(me && me.alive);
     if (this.phase === 'play') { if (this.killCD > 0) this.killCD -= dt; if (this.sabCD > 0 && !this.sab) this.sabCD -= dt; if (this.emergCD > 0) this.emergCD -= dt; }
@@ -1149,6 +1195,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       this.alertEl.classList.add('on'); this.alertEl.innerHTML = crit ? `\uE049 KEG PRESSURE! ${left}s<br><small>FIX BOTH VALVES: KEG ROOM ${this.sab.fixed[0] ? '\uE04A' : '\uE04B'} · KITCHEN ${this.sab.fixed[1] ? '\uE04A' : '\uE04B'}</small>` : '\uE09B LIGHTS OUT!<br><small>FIX THE FUSE BOX IN THE STAFF ROOM</small>';
       if (crit && (this.alarmT -= dt) <= 0) { this.alarmT = 1.1; sfx('alarm', null, 0.5); } }
     this.syncTick = (this.syncTick || 0) - dt; if (this.syncTick <= 0) { this.syncTick = 0.5; this.syncPuppets(); }
+    this.thinFar();
     // VR buttons: right A = use / report, left X = kill, left Y = sabotage, left grip-click (stick) = trapdoor
     if (xr) { const pad = (hand) => { const h = (P.hands || []).find(h => h.source && h.handedness === hand); return h && h.source.gamepad; }, R = pad('right'), L = pad('left');
       const press = (key, gp, i) => { const on = !!(gp && gp.buttons[i] && gp.buttons[i].pressed), was = this.btnWas[key]; this.btnWas[key] = on; return on && !was; };
@@ -1251,7 +1298,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const G = this.ghostPups || (this.ghostPups = new Map());
     for (const p of this.players.values()) {
       const want = meDead && !p.alive && !p.left && p.id !== this.me, np = this.net.players.get(p.id); let gp = G.get(p.id);
-      if (want && !gp && np && np.pose && this.net.makeAvatar) { gp = this.net.makeAvatar(np); if (!gp) continue; G.set(p.id, gp); gp.noTag = true;
+      if (want && !gp && np && np.pose && this.net.makeAvatar) { gp = this.net.makeAvatar(np); if (!gp) continue; G.set(p.id, gp); gp.noTag = true; if (gp.emote) gp.emote.never = true;
         for (const pt of gp.c.rag.list) pt.body.collisionResponse = false; }      // (nothing bumps into a ghost)
       if (!want && gp) { gp.dispose(); G.delete(p.id); continue; }
       if (!gp) continue;
@@ -1288,7 +1335,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     } catch (e) { console.warn('ghost warm-up', e); }
   }
   dispose() {
-    clearTimeout(this.readyT); if (window.__voice && window.__voice.gate === this.voiceGate) window.__voice.gate = null;
+    if (foodRest.hold === this) foodRest.hold = null;
+    clearTimeout(this.readyT); clearInterval(this.introI); if (window.__voice && window.__voice.gate === this.voiceGate) window.__voice.gate = null;
     if (this.film) this.film.stop();
     if (this.replay && this.replay.playing) { this.replay.playing.onDone = null; this.replay.stop(); }      // (a new game while the kill replay played: its stand-ins went, and everyone it hid came back. Left, they stayed hidden, 2.31.295)
     document.body.classList.remove('imp-meeting');
@@ -1301,6 +1349,6 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const mp = this.g.mp; mp.noPunch = false; mp.chatGate = null; mp.chatRecvGate = null; this.g.player.noGrab = false;
     this.g.scene.fog = this.fog0 || null; this.g.scene.userData.fogLock = false; this.g.player.menuLock = false;
     for (const p of this.players.values()) { const av = this.avatar(p.id); if (av) { av.impBody = av.impHidden = av.impRed = av.tagLOS = false; av.impLaid = false; } }
-    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = false;      // (name tags back)
+    for (const np of this.net.players.values()) if (np.avatar) { np.avatar.noTag = false; np.avatar.thin = 0; if (np.avatar.impNever) np.avatar.impNever = np.avatar.emote.never = false; }      // (name tags back)
   }
 }

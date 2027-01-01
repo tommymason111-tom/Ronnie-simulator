@@ -209,6 +209,9 @@ const ICONS = {
   hudChat: `<path d="M9 8h30a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H23l-10 8v-8H9a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="none" stroke="currentColor" stroke-width="4.4"/><circle cx="15" cy="21" r="3" fill="currentColor" stroke="none"/><circle cx="24" cy="21" r="3" fill="currentColor" stroke="none"/><circle cx="33" cy="21" r="3" fill="currentColor" stroke="none"/>`,
   hudSprint: `<circle cx="31" cy="7.5" r="5" fill="currentColor" stroke="none"/><path d="M28 15l-6 11 8 6-3 12M28 15l7 8 8-2M25 18l-9 3M22 26l-8 10" fill="none" stroke="currentColor" stroke-width="5"/><path d="M2 21h8M4 30h7" fill="none" stroke="currentColor" stroke-width="3.6" opacity=".75"/>`,
   hudEmote: `<circle cx="24" cy="8" r="5.5" fill="currentColor" stroke="none"/><path d="M24 17v13M24 30l-8 13M24 30l8 13M24 21l-10-9M24 21l10-9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M6 25l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2zM42 23l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z" fill="currentColor" stroke="none"/>`,
+  bat: `<path d="M31 5c8 1 13 8 11 16-2 7-8 11-15 11l-4 3-7-7 3-4C18 15 23 5 31 5z" fill="#e23b2e"/><path d="M16 28l7 7-9 8c-3 2-7-2-5-5z" fill="#c08a4e"/><path d="M22 25l6 6" fill="none" stroke="#fff3d6" stroke-width="2.4"/><path d="M31 10c-4 1-7 5-7 9" fill="none" stroke="#ff9a8a" stroke-width="2.4"/>`,
+  // a trolley with somebody in it, flag up (TROLLEY RACING)
+  trolleyRace: `<path d="M36 21V4" fill="none" stroke-width="2.4"/><path d="M36 4h10v9H36z" fill="#fff3d6"/><path d="M36 4h5v4.5h-5zM41 8.5h5V13h-5z" fill="#0b1238" stroke="none"/><circle cx="22" cy="10" r="6" fill="#e5b08e"/><path d="M13 24q1-8 9-8t9 8z" fill="#d8464a"/><path d="M3 15h7l4 17h24l3-11H11" fill="#9ec3ea"/><path d="M14 26.500h25" fill="none" stroke-width="1.8"/><path d="M14 32l-1 4h25" fill="none"/><circle cx="17" cy="41" r="3.5" fill="#fff3d6"/><circle cx="34" cy="41" r="3.5" fill="#fff3d6"/>`,
 };
 // The icon characters: U+E000 + the place in this list. APPEND ONLY (saved strings and other people's code use them).
 const NAMES = ('burger forks trophy sizes play back swap book speaker people crowd clock trolley guard grill salad flex eye strikes wine fries medal pass pint coin knife spanner bell mask magnifier horn feet dove infinity monster throw coop blaster bomb robot heart house candle bed vs star starOff headset screen grid term '
@@ -216,7 +219,8 @@ const NAMES = ('burger forks trophy sizes play back swap book speaker people cro
   + 'tick cross close plus pause stop left arrow up down right dot dotRed dotGreen dotBlue dotBrown warning no gear lock unlock key signal sparkle fire bolt boom skull crown heartBroken heartEmpty heartPurple target gun mic mute note camera video clapper phone tv gamepad keyboard box receipt chat person runner hand point fist eyes ghost dice door chair loo moon sun cloud rain wind leaf tree flower plane car ball rugby dog paw map compass card slot medkit shield bag bricks siren bulb ice zzz bubbles drop '
   + 'faceHappy faceLaugh faceAngry faceShock faceCool faceSad '
   + 'bin glove swords basket gem menu hole faceShush parasol window '
-  + 'hudMic hudMicOff hudChat hudSprint hudEmote').split(' ');
+  + 'hudMic hudMicOff hudChat hudSprint hudEmote '
+  + 'bat trolleyRace').split(' ');
 const CODE = {}, BYCODE = {};
 NAMES.forEach((n, i) => { const ch = String.fromCharCode(0xE000 + i); CODE[n] = ch; BYCODE[ch] = n; });
 const RE = /[-]/, REG = /[-]/g;

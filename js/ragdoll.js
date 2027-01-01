@@ -13,6 +13,7 @@
 //
 // The visual model can be Tommy's scanned mesh (auto-skinned to one bone per
 // body) or a procedural character built from shapes (see squad.js).
+import { prepAhead } from './bodyprep.js';
 import * as THREE from 'three';
 const _hm = new THREE.Matrix4(), _hm2 = new THREE.Matrix4(), _hm3 = new THREE.Matrix4(), _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hq2 = new THREE.Quaternion(), _hs = new THREE.Vector3();
 // a rotation q about the point p, as a matrix
@@ -23,21 +24,38 @@ import { animPost, selfContact } from './tommyanim.js';
 import { TommyStates } from './tommystates.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-// (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it)
+// (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it, but for
+// the bones' numbers: whole ones, so they're kept as such, in half the room (they were 14MB of the squad's shapes))
 function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a = geo.attributes[k]; if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
-    const n = a.count, sz = a.itemSize, out = new Float32Array(n * sz); for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
+    const whole = k === 'skinIndex'; if (whole && a.array instanceof Uint16Array && !a.isInterleavedBufferAttribute) continue;
+    const n = a.count, sz = a.itemSize, out = new (whole ? Uint16Array : Float32Array)(n * sz); for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
     geo.setAttribute(k, new THREE.BufferAttribute(out, sz)); }
   return geo; }
 import { characterGroup, GROUP } from './physics.js';
-import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
-import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
+import { fallStep, wayUp, upFirst, upNext } from './falls.js';      // (how they go down: a hit's fall)
+import { skinCaps, charGeo, charMat, shellGeo, forgetBody } from './quality.js';      // (QUALITY TIERS: quality.js)
+import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld, ownShoulders } from './rig.js';      // (a model with its own skeleton)
 import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
+import { jointRules } from './jointrules.js';
+import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
+import { remade, readFromSteps, isLent } from './letgo.js';
+import { armsWithin, armLive, armsPosing } from './joints.js';      // (what an arm can and can't do, for everybody)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
+
+// A hands file done with: once a model's finished shape is made it's kept (handmesh.js, hands2.js MADE) and every body's a copy of that, so the
+// file's own lists are the same points a second time (~2MB a person). Its header stays (hands2.js reads it). Wanted again: fetched again (loadModel)
+const spendHands = (rd) => { if (!rd || rd.spent || globalThis.__HANDS_BUILD || globalThis.__HANDS2_BUILD) return; rd.spent = true; rd.changed = rd.keep = rd.extraT = rd.attrs = null; };
+// THE MODEL'S OWN POINTS ONCE, NOT TWICE: the finished shape starts with every one of them (the hands' moved, its new ones after), so once it's kept the model's
+// own lists are read out of it (letgo.js readFrom: ~1.3MB a person, 15 of them about). The next body's copy of the model, and a portrait's, are what they were, to the
+// bit. Done after the body's up, two or three ms at a time, one person after another
+const ONES = []; let oneT = 0; const oneSet = (raw, done) => { if (globalThis.__HANDS_BUILD || globalThis.__HANDS2_BUILD) return; for (const k of ['position', 'normal', 'uv', 'skinIndex']) { const a = raw.attributes[k], b = done.attributes[k]; if (a && b && a.itemSize === b.itemSize && !Object.getOwnPropertyDescriptor(a, 'array').get && isLent(b.array)) ONES.push(readFromSteps(a, b.array)); } if (!oneT) oneT = setTimeout(oneTurn, 50); };
+function oneTurn() { const t = performance.now(); oneT = 0; while (ONES.length && performance.now() - t < 2) try { if (ONES[0].next().done) ONES.shift(); } catch (e) { ONES.shift(); console.warn('one set', e); } if (ONES.length) oneT = setTimeout(oneTurn, 10); }
+const SHAPED = new WeakMap();      // (a model's rig -> its finished shape's kept: 2 hands2.js has it, 1 handmesh.js)
 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
 // (while you're still on the menu), and retried if the connection drops, so nobody turns up invisible.
@@ -51,25 +69,72 @@ export const FLOOR = { at: null };
 const UNPACK = { busy: 0, wait: [] };
 const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 2) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
 const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPACK.busy--; };
+const HERE = new Set();      // (the models that have arrived)
+// their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, and their surface detail
+export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
+const titleFirst = () => after('ronnie', 'his food');
+// HOW FAR EACH PERSON'S GOT: 0 not asked for, 1 asked for, 2 their file's here, 3 in, their hands and all (js/latecomers.js goes by it).
+// 'the place' (breath.js): a level's being made, the most memory the page ever holds: whoever's file comes meanwhile is unpacked once it's done.
+// FOLK.small(g): while a game's on, on a phone, their pictures made small on the chip before anybody has them (main.js). One at a time
+const GOT = new Map(), LAND = new Map(); let QUEUE = []; export const howFar = (url) => GOT.get(url) || 0, inLine = (url) => { const i = QUEUE.indexOf(url); return i < 0 ? 1e6 : i; };
+export const FOLK = { small: null, line: Promise.resolve() };
+const smallOne = (g) => { const f = FOLK.small; if (!f) return null; const did = (FOLK.line = FOLK.line.then(() => f(g)).catch((e) => console.warn('small', e))); return Promise.race([did, new Promise(r => setTimeout(r, 2500))]); };      // (a slow chip: they don't wait long for it, it's finished with them there)
 export function fetchModel(url) {
-  if (!MODELS.has(url)) {
+  if (!MODELS.has(url)) { GOT.set(url, 1);
+    prepAhead([url]);      // (and their hands as measured, a small file beside it, in every game and the lobby: it was only Search & Destroy that asked, and everywhere else each person's were measured again as they came, tens of MB of numbers thrown away a person. js/bodyprep.js; never waited for. tests/prepall.test.mjs)
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
         try {
-          const hands = fetchHands(url);      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
-          const data = await res.arrayBuffer();
-          await unpackSlot();
-          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          const data = await res.arrayBuffer(), hands = titleFirst().then(() => fetchHands(url)); GOT.set(url, 2); if (LAND.has(url)) LAND.get(url)();      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
+          await titleFirst(); await after('the place'); await unpackSlot();      // (the title's before anybody: breath.js)
+          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); await smallOne(g); hands.then(() => { if (GOT.has(url)) GOT.set(url, 3); }); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
-      MODELS.delete(url); throw err;
+      MODELS.delete(url); GOT.delete(url); throw err;
     })();
     MODELS.set(url, p);
   }
-  return MODELS.get(url);
+  return MODELS.get(url).then(g => (blankOf(g).length ? skinBack(g).then(() => g, () => g) : g));
+}
+// NOBODY DRAWN BLACK (the owner's iPad, 2026-12-22: Ronnie at Date Night a solid black shape, everyone else right). A model's skin is
+// kept from game to game, its spare copy let go of once it's on the graphics chip. If the chip's own copy then goes too (a game ending
+// used to let go of the skin of anybody whose model had come during it: memory.js freeGame; or whatever else, one day), there's
+// nothing left to send, and a picture of nothing is black. So it's looked at each time somebody's made: a skin that's nowhere is
+// read from the model again first. And if one ever is sent up empty, the little copy of it goes up in its place at once, and
+// the real one as soon as it's read. tests/blackbody.test.mjs
+const onSomeChip = (t) => !!(t._listeners && t._listeners.dispose && t._listeners.dispose.some(f => !f.__ours));      // (three.js hangs one on every picture it's sent up, one a renderer, and takes it off as it lets go. __ours: ifLost's, below)
+const isBlank = (t) => !!t && t.isDataTexture && (t.userData.stand === 1 || (!(t.image && t.image.data) && !onSomeChip(t)));      // (stand: only its little copy's up)
+const blankOf = (g) => [g.__skin && g.__skin.map, g.__normal].filter(isBlank);
+const little = (t) => { const th = t.userData.thumb, px = th && th.getContext('2d').getImageData(0, 0, th.width, th.height).data; return px ? { data: px, width: th.width, height: th.height } : { data: new Uint8Array([128, 128, 255, 255]), width: 1, height: 1 }; };
+// (let go of with nothing left to send: its little copy's put in its place there and then, before anybody's drawn. It used to wait until the
+// empty one had been drawn once: one frame of a solid black Tommy, whenever he next came into view, 2026-12-22)
+function ifLost(t) { const f = () => { if (t.image && t.image.data) return; try { const im = little(t); t.image = im; t.userData.stand = 1; t.needsUpdate = true; } catch (e) { /* (sentUp, then) */ } }; f.__ours = true; t.addEventListener('dispose', f); }
+function sentUp(t, gltf, w, h) {      // (just been sent to the chip: the spare copy goes)
+  if (globalThis.__HANDS2_KEEPTEX && t.image && t.image.data) return;      // (tools/hands/build2.mjs reads it, so it stays there)
+  const again = () => { skinBack(gltf).catch((e) => console.warn('skin again', gltf.__url, e)); };
+  if (!gltf.__url || (t.image && t.image.data)) { t.image = { data: null, width: w, height: h }; if (gltf.__url && t.userData.stand === 1) again(); return; }      // (stand: that was its little copy going up, so the real one's wanted)
+  t.userData.stand = 1; SKINS.empty++; queueMicrotask(() => { try { if (t.image.data) return; putBack(t, little(t)); } catch (e) { /* the real one's coming */ } again(); });
+}
+const putBack = (t, im) => { t.image = im; t.dispose(); t.needsUpdate = true; };      // (the picture first: ifLost)
+export const SKINS = { empty: 0, again: 0 };      // (how often each has happened: the tests)
+function skinBack(gltf) {
+  if (gltf.__back) return gltf.__back;
+  return (gltf.__back = (async () => { const k = await skinsAgain(gltf.__url); SKINS.again++; if (!k) return;
+    for (const [t, f] of [[gltf.__skin && gltf.__skin.map, k.map], [gltf.__normal, k.normalMap]]) if (t && f && f.image && f.image.data && isBlank(t)) { t.userData.stand = 0; putBack(t, { data: f.image.data, width: f.image.width, height: f.image.height }); }
+  })().finally(() => { gltf.__back = null; }));
+}
+// (whose skins are on which renderer besides the game's: { ours: who -> their pictures there, held: the ones somebody else on it is using too, used(): everything the lobby's people have on }.
+// The lobby's people, js/lobby3d.js, and Dylan in his workshop, js/dingers/dylan.js, who's drawn by the lobby's: one set of pictures between them)
+export const SKINS_ON = new WeakMap();
+// (the lobby's 3D people, js/lobby3d.js, are drawn by a renderer of their own, and a skin's spare copy goes the moment one renderer has it
+// (skinOf, phoneNormal below; memory.js). After a game there's none left for the lobby: the model's pictures read again, for whoever asks to keep)
+export async function skinsAgain(url, off = () => false) {      // (off: true once nobody wants them any more, a game loading: never unpacked on top of its own)
+  const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url); const data = await res.arrayBuffer(); await unpackSlot();
+  try { if (off()) return null; const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); let src = null; g.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+    const m = src.material, k = skinOf(g, m); return { map: k.map, alphaMap: k.alphaMap, normalMap: phoneNormal(g, m.normalMap) }; } finally { unpackDone(); }
 }
 // A character's picture and its cut-out mask (the eye openings; the model keeps it in its occlusion slot) made into
 // ONE picture: the mask goes in the colour picture's spare alpha channel. Drawn exactly the same (the mask is cut at
@@ -97,14 +162,14 @@ function phoneNormal(gltf, n) {
     const t = new THREE.DataTexture(px, NM, NM, THREE.RGBAFormat); t.flipY = n.flipY; t.wrapS = n.wrapS; t.wrapT = n.wrapT; t.channel = n.channel; t.colorSpace = n.colorSpace;
     t.offset.copy(n.offset); t.repeat.copy(n.repeat); t.rotation = n.rotation; t.center.copy(n.center); t.anisotropy = 4; t.userData.keep = true;
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-    t.onUpdate = () => { t.image = { data: null, width: NM, height: NM }; };      // (on the chip: the spare copy goes)
+    t.onUpdate = () => sentUp(t, gltf, NM, NM); ifLost(t);      // (on the chip: the spare copy goes)
     return (gltf.__normal = t); } catch (e) { return (gltf.__normal = n); }
 }
 export function skinOf(gltf, old) {
   if (gltf.__skin) return gltf.__skin;
   const m = old.map, a = old.aoMap, mi = m && m.image; let out = { map: m || null, alphaMap: a || null, thumb: null };
   try {
-    if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it)
+    if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th, { willReadFrequently: true }); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it. Kept off the graphics chip, as it's read back below: asked of the chip, the whole page stopped till it had caught up, up to half a second a person as a game loads)
     const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.224)
       && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
     // (a model with no mask at all (the new-head models, 2026-12-13: colour and surface detail only) packed too: its
@@ -119,6 +184,9 @@ export function skinOf(gltf, old) {
         for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2]; }              // (the mask's green, as three.js reads it)
       else for (let i = 3; i < px.length; i += 4) px[i] = 255;
       c.width = c.height = 1;
+      // (and the little copy's numbers, while the page has the graphics' answer anyway: asked for later, as a body's made in the middle of a round (anatomy.js skinTone, emotes.js skinColour), the
+      // whole game stood still till the graphics had caught up)
+      if (out.thumb) try { out.thumb.__px = out.thumb.getContext('2d').getImageData(0, 0, 128, 128).data; } catch (e) {}
       const t = new THREE.DataTexture(px, w, h, THREE.RGBAFormat);
       t.colorSpace = THREE.SRGBColorSpace; t.flipY = m.flipY; t.wrapS = m.wrapS; t.wrapT = m.wrapT; t.channel = m.channel;
       t.offset.copy(m.offset); t.repeat.copy(m.repeat); t.rotation = m.rotation; t.center.copy(m.center);
@@ -128,8 +196,8 @@ export function skinOf(gltf, old) {
         // on a piece's edge or on a dark fleck in it read as bright, and painted a remade finger dark (Noah's little finger))
         for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { let m = 255; for (let yy = Math.floor(y * h / lh), y1 = Math.max(yy + 1, Math.floor((y + 1) * h / lh)); yy < y1; yy++) for (let xx = Math.floor(x * w / lw), x1 = Math.max(xx + 1, Math.floor((x + 1) * w / lw)); xx < x1; xx++) { const o = (yy * w + xx) * 4, l = 0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2]; if (l < m) m = l; } L[y * lw + x] = m; }
         t.userData.lum = { w: lw, h: lh, data: L }; }
-      t.userData.keep = true; t.userData.thumb = out.thumb; t.needsUpdate = true;
-      t.onUpdate = () => { if (!globalThis.__HANDS2_KEEPTEX) t.image = { data: null, width: w, height: h }; };      // (on the chip: the spare copy goes; tools/hands/build2.mjs reads it, so it stays there)
+      t.userData.keep = true; t.userData.solid = !!bare; t.userData.thumb = out.thumb; t.needsUpdate = true;      // (solid: no see-through in it, so it can be squeezed: astc.js)
+      t.onUpdate = () => sentUp(t, gltf, w, h); ifLost(t);      // (on the chip: the spare copy goes)
       out = { map: t, alphaMap: null, packed: true, thumb: out.thumb };
       for (const im of bare ? [mi] : [mi, a.image]) try { im.close && im.close(); } catch (e) {}
     }
@@ -147,7 +215,18 @@ function packPictures(gltf) {
     if (!m || Array.isArray(m) || !m.map) return;
     skinOf(gltf, m); phoneNormal(gltf, m.normalMap); } catch (e) { console.warn('pack pictures', e); }
 }
-export const preloadModels = (urls, each) => { let n = 0; return Promise.allSettled(urls.map(u => { const p = fetchModel(u); if (each) p.then(() => each(++n, urls.length), () => each(++n, urls.length)); return p; })); };      // (each: one more arrived, for the loading screen's pint)
+// everybody's, ahead of any game (each: one more's arrived, for the loading screen's pint). Not till the title's Ronnie and the menus' pictures are here (js/ahead.js),
+// and three at a time, so whoever's picked in the lobby meanwhile (fetchModel) comes soon. A game's begun: still three at a time, behind the
+// place's own things ('this game', main.js runGame), the people that game wants first (sooner). All at once, as it was, every one of the
+// fifteen (50 MB) took a share of a phone's line from the few the first picture needs: 70 s to get into the pub on 4G
+export function preloadModels(urls, each) {
+  let n = 0; const L = QUEUE = urls.slice(); return new Promise((ok) => { if (!L.length) { ok(); return; }
+    // (the next one once this one's file is here (or it's taking an age: one that's stuck never holds up the rest), not whole: a place is being made meanwhile and nobody's unpacked till it is ('the place'). No more than six files waiting like that)
+    const get = (u) => new Promise((r) => { LAND.set(u, r); setTimeout(r, 12000); const got = () => { r(); n++; if (each) each(n, urls.length); if (n === urls.length) ok(); }; fetchModel(u).then(got, got); }).then(() => LAND.delete(u));
+    const waiting = () => { let k = 0; for (const v of GOT.values()) if (v === 2) k++; return k; };
+    for (let i = 0; i < 3; i++) (async () => { await after('the title', 'the pages'); for (;;) { await after('this game'); if (waiting() >= 6) await after('the place'); if (i === 2) await after('the people'); if (!L.length) return; await get(L.shift()); } })(); });      // (two at a time while a game's people are coming: the first of them are here sooner)
+}
+export function sooner(urls) { const on = new Set(QUEUE), first = [...new Set(urls)].filter(u => on.has(u)), was = new Set(first); QUEUE.splice(0, QUEUE.length, ...first, ...QUEUE.filter(u => !was.has(u))); }
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.
@@ -221,6 +300,30 @@ const _gv = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gq2 = new THREE.
 const _cv = new CANNON.Vec3(), _cv2 = new CANNON.Vec3(), _sq = new THREE.Quaternion();
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
+// PUT TOGETHER BEHIND SOMETHING: while a game has the screen covered (Search & Destroy's PICKING TEAMS and its shop: snd.js bodyRest), the bodies
+// being made rest a frame between the pieces of it, one body's piece at a time: half a second and more each in one go. rest(shown, rag) -> a promise, or
+// null: now, all in one go, as everywhere else (shown: it's on the screen already, all but its skin's tone). Never your own arms (they outlast the
+// game). A body with turns of its own (rag.turns: the lobby's people, js/lobby3d.js, breath.js turns) takes those. Somebody gone in the meantime (they left, or the game did) is never finished: nothing of them turns up in whatever comes next
+export const BEHIND = { rest: null };
+const NEVER = () => new Promise(() => {}), behind = (rag, shown = false) => { if (rag.gone && !rag.fp) return NEVER(); const p = rag.turns ? rag.turns() : BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
+
+// a body's belly swell, point by point (addBellyMorph: what's what)
+function swellOf({ pos, si, sw, torso, coarse, kH, y0, y1, bellyY, zc, W, D }) {
+  const n = pos.count, d = new Float32Array(n * 3), v = new THREE.Vector3(); if (!pos.array || pos.array.length < n * 3) return d;      // (a body that's been let go of)
+  const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) { const b = si.getComponent(i, j); if (torso.has(coarse ? coarse[b] : b)) t += sw.getComponent(i, j); } return t; };
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i); if (v.y < y0 - 0.12 * kH || v.y > y1 - 0.05 * kH) continue;
+    const fy = Math.exp(-(((v.y - bellyY) / (0.2 * kH)) ** 2)), fx = Math.exp(-((v.x / (W * 1.4)) ** 2)), front = THREE.MathUtils.smoothstep(v.z - zc, -D * 0.6, D * 0.9);
+    if (Math.abs(v.x) > W * 2.2) continue;                                               // (not the arms hanging by the sides)
+    const ts = torsoShare(i), belly = fy * fx * front * ts, waist = Math.exp(-(((v.y - (y0 + (y1 - y0) * 0.22)) / (0.22 * kH)) ** 2));
+    d[i * 3] = v.x * 0.38 * waist;                                                        // wider at the waist and hips (sideways: fine on a thigh whichever way it swings)
+    d[i * 3 + 1] = -0.035 * kH * belly;                                                   // the belly hangs a bit
+    d[i * 3 + 2] = 0.2 * kH * belly + (v.z - zc) * 0.25 * waist * ts;                     // out the front (and a bit deeper all round)
+  }
+  return d;
+}
+// (made out here, not in addBellyMorph: a maker made in there would keep hold of the whole body, and the lobby's stage with it (tests/lobbyheld))
+const swellList = (o) => remade(new THREE.BufferAttribute(swellOf(o), 3), () => swellOf(o));
 export class Ragdoll {
   constructor(scene, physics, bodyOpts = {}) {
     this.scene = scene;
@@ -266,8 +369,12 @@ export class Ragdoll {
     this.chestUp = cy('chest').y - cy('pelvis').y;
     this.headUp = cy('head').y - cy('chest').y;
     this.buildBodies();
-    this._ctrl = () => this.control();
+    this._ctrl = () => { if (!(this.fall && this.fall.on)) this.control(); };
     this.world.addEventListener('preStep', this._ctrl);
+    // (going down (js/falls.js), its muscles pull after a step: the next one squares it with the joints before anything moves. preStep's after the joints'
+    // been worked out and straight before the bodies move: the elbows and knees came 15 degrees and more off their hinges)
+    this._post = () => { if (this.fall && this.fall.on && this.mode === 'ragdoll' && !this.resting) { fallStep(this); this.control(); } };
+    this.world.addEventListener('postStep', this._post);
   }
 
   buildBodies() {
@@ -320,9 +427,11 @@ export class Ragdoll {
         const ca = new CANNON.Vec3(axis.x, axis.y, axis.z);
         c = new CANNON.ConeTwistConstraint(A, B, { pivotA, pivotB, axisA: ca, axisB: ca.clone(), angle: d.cone, twistAngle: Math.PI, collideConnected: false });
       }
+      // (its end stop, for a body going down (limits): one equation among the joint's own, asleep unless the joint's near an end)
+      const stop = c.motorEquation || new CANNON.RotationalMotorEquation(A, B, 1e6); stop.enabled = false; if (!c.motorEquation) c.equations.push(stop);
       for (const eq of c.equations) { eq.setSpookParams(5e7, 3, this.physics.STEP); }   // stiff joints: no stretching
       this.world.addConstraint(c);
-      this.joints.push({ c, A, B, def: d, axis, hinge: d.joint === 'hinge' ? d.hinge : null, twist: d.twist || 0 });
+      this.joints.push({ c, A, B, stop, def: d, axis, hinge: d.joint === 'hinge' ? d.hinge : null, twist: d.twist || 0 });
     }
     this.jointsOn = true; this.syncJoints();
   }
@@ -330,21 +439,23 @@ export class Ragdoll {
   // placed by the animation, so the joints are taken out of the physics world: solving them was most of the physics
   // cost (every character's ten-odd joints, sixteen passes, every step, for nothing)
   syncJoints() {
-    const want = this.mode === 'ragdoll'; if (want === this.jointsOn) return; this.jointsOn = want;
+    const want = this.mode === 'ragdoll' && !this.resting; if (want === this.jointsOn) return; this.jointsOn = want;
     for (const j of this.joints) { if (want) this.world.addConstraint(j.c); else this.world.removeConstraint(j.c); }
   }
 
   // Remove this ragdoll from the physics world (used when a squad member leaves).
   dispose() {
+    this.gone = true;
     for (const j of this.joints) this.world.removeConstraint(j.c);
     for (const p of this.list) this.world.removeBody(p.body);
-    this.world.removeEventListener('preStep', this._ctrl);
-    this.scene.remove(this.group);
+    this.world.removeEventListener('preStep', this._ctrl); this.world.removeEventListener('postStep', this._post);
+    this.scene.remove(this.group); forgetBody(this);
   }
 
   // Joint limits (hinge range, twist) + joint friction. Runs every substep, muscles or not.
   limits() {
-    const limp = true;
+    const limp = true, down = !!(this.fall && this.fall.on), was = this.stopsOn; this.stopsOn = down; if (was && !down) for (const j of this.joints) j.stop.enabled = false;
+    const push = this.lay ? 1 - this.lay.calm : 1;      // (push: a dead body quietening down (restWhenStill): the limits let go, as an arm folded past one was flung to and fro by it for good)
     for (const j of this.joints) {
       const qa = j.A.quaternion, qb = j.B.quaternion;
       _q.set(qa.x, qa.y, qa.z, qa.w).invert();
@@ -352,17 +463,25 @@ export class Ragdoll {
       _q.multiply(_q2);                                  // child relative to parent (identity at bind)
       if (_q.w < 0) { _q.x = -_q.x; _q.y = -_q.y; _q.z = -_q.z; _q.w = -_q.w; }
       const ax = j.axis;
-      const ang = 2 * Math.atan2(_q.x * ax.x + _q.y * ax.y + _q.z * ax.z, _q.w);   // rotation about the joint axis
+      let ang = 2 * Math.atan2(_q.x * ax.x + _q.y * ax.y + _q.z * ax.z, _q.w);   // rotation about the joint axis
       let lo, hi;
-      if (j.hinge) { lo = j.hinge[1]; hi = j.hinge[2]; } else { lo = -j.twist; hi = j.twist; }
+      // (an elbow or a knee flung so far past one end that it's nearer the other the long way round is brought back the way it went: it was
+      // pushed on round, and lay there bent the wrong way)
+      if (j.hinge) { lo = j.hinge[1]; hi = j.hinge[2]; if (ang < (lo + hi) / 2 - Math.PI) ang += 2 * Math.PI; else if (ang > (lo + hi) / 2 + Math.PI) ang -= 2 * Math.PI; } else { lo = -j.twist; hi = j.twist; }
       // joint axis in world space (on the child: a twist leaves the bone axis where it is)
       _v.copy(ax).applyQuaternion(_q2.set(qb.x, qb.y, qb.z, qb.w));
       const wa = j.A.angularVelocity, wb = j.B.angularVelocity;
       const rel = (wb.x - wa.x) * _v.x + (wb.y - wa.y) * _v.y + (wb.z - wa.z) * _v.z;
       let fix = 0;
-      if (ang > hi) fix = Math.min(0, (hi - ang) * 30 - rel);
-      else if (ang < lo) fix = Math.max(0, (lo - ang) * 30 - rel);
-      if (fix) {
+      const by = (hi - ang) * 30, from = (lo - ang) * 30;
+      // (going down (js/falls.js): the end stop's part of the joint, so it holds whatever they land on: never closing on an end faster than it can stop
+      // there, and brought back from past it. A push given here is only as good as what the floor does next: a knee went 12 to 28 degrees the wrong
+      // way as somebody landed. A twist can't be told once a limb's swung nearly right round, so it's let be there)
+      if (down) { const s = j.stop, sure = j.hinge ? 1 : Math.min(1, 4 * (_q.w * _q.w + (_q.x * ax.x + _q.y * ax.y + _q.z * ax.z) ** 2)), top = ang > hi - 0.3 || rel > by, end = !top && (ang < lo + 0.3 || rel < from);
+        s.enabled = (top || end) && sure > 0.3; if (s.enabled) { s.axisA.set(_v.x, _v.y, _v.z); s.axisB.copy(s.axisA); s.targetVelocity = -(top ? by : from) * 0.6; s.maxForce = top ? 1e6 : 0; s.minForce = top ? 0 : -1e6; } }
+      else if (ang > hi) fix = Math.min(0, by - rel);
+      else if (ang < lo) fix = Math.max(0, from - rel);
+      fix *= push; if (fix) {
         const ia = 1 / j.A.mass, ib = 1 / j.B.mass, sum = ia + ib;
         wb.x += _v.x * fix * ib / sum; wb.y += _v.y * fix * ib / sum; wb.z += _v.z * fix * ib / sum;
         wa.x -= _v.x * fix * ia / sum; wa.y -= _v.y * fix * ia / sum; wa.z -= _v.z * fix * ia / sum;
@@ -389,10 +508,13 @@ export class Ragdoll {
   }
 
   async loadModel(url) {
-    const gltf = await fetchModel(url), handsPre = await gltf.__hands;      // (the finished hands, if made beforehand)
-    const hands2Pre = hands2On(url) ? await (gltf.__hands2 || (gltf.__hands2 = fetchHands2(url))) : null;      // (and the hands made again as one skin, if switched on: js/hands2.js)
+    const gltf = await fetchModel(url); let handsPre = await gltf.__hands;      // (the finished hands, if made beforehand)
+    let gap = behind(this); if (gap) await gap;
+    let hands2Pre = hands2On(url) ? await (gltf.__hands2 || (gltf.__hands2 = fetchHands2(url))) : null;      // (and the hands made again as one skin, if switched on: js/hands2.js)
     let src = null;
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+    // (the files' lists go once the finished shape's made from them (below). It isn't there after all: the files again, never hands made another way)
+    { const R = rigOf(src), at = (R && SHAPED.get(R)) || 0; if (hands2Pre && hands2Pre.spent && at < 2) hands2Pre = await (gltf.__hands2 = fetchHands2(url)); if (handsPre && handsPre.spent && !at) handsPre = await (gltf.__hands = fetchHands(url)); }
     src.updateWorldMatrix(true, false);
     const quantN = src.geometry.attributes.normal && !(src.geometry.attributes.normal.array instanceof Float32Array);      // (squashed into a few bits: too rough to light)
     const geo = toFloat(src.geometry.clone());
@@ -415,7 +537,7 @@ export class Ragdoll {
         if (y > 0.7 && y < 0.79 && Math.abs(x) < 0.08 * hh) { z0 = Math.min(z0, pa.getZ(i)); z1 = Math.max(z1, pa.getZ(i)); } }
       cx = cn ? cx / cn : mx0; const cz = z1 > z0 ? (z0 + z1) / 2 : (b0.min.z + b0.max.z) / 2;
       geo.translate(-cx, -b0.min.y, -cz); geo.scale(k0, k0, k0); }
-    const old = src.material;
+    if (this.turns) await behind(this); const old = src.material;
     // a little self-lighting from his own texture softens the low-poly facets under harsh lights
     const skin = skinOf(gltf, old);
     const mat = new THREE.MeshLambertMaterial({ map: skin.map, normalMap: phoneNormal(gltf, old.normalMap), color: 0xe6e6e6, emissive: 0x3a3a3a, emissiveMap: skin.map, side: old.side || THREE.FrontSide });   // (double-sided if the model says so)
@@ -428,15 +550,16 @@ export class Ragdoll {
     // between the knees and the neck), all from the model's own texture. Heights are bind-pose fractions of the model.
     geo.computeBoundingBox(); const bb = geo.boundingBox, hgt = bb.max.y - bb.min.y;
     const paint = this.paint = { uToneGain: { value: new THREE.Vector3(1, 1, 1) }, uToneGainL: { value: new THREE.Vector3(1, 1, 1) }, uToneGainP: { value: new THREE.Vector3(1, 1, 1) }, uGrey: { value: 0 }, uOrange: { value: 0 }, uHair: { value: 0 }, uHairCol: { value: new THREE.Color(0x39ff14) }, uCoat: { value: 0 }, uCoatCol: { value: new THREE.Color(0x14213d) },
-      uHairY: { value: bb.max.y - hgt * 0.065 }, uCoatY: { value: new THREE.Vector2(bb.min.y + hgt * 0.3, bb.min.y + hgt * 0.84) } };
+      uHairY: { value: bb.max.y - hgt * 0.065 }, uCoatY: { value: new THREE.Vector2(bb.min.y + hgt * 0.3, bb.min.y + hgt * 0.84) }, uCoatTop: { value: new THREE.Vector4(0, 0, 0, 1e3) } };      // (uCoatTop: a second colour from this height up, w)
     this.paintBB = { min: bb.min.y, h: hgt };
     // (eyeballs baked into the model, e.g. Tommy's (tools/tommy_eyes.py): their picture is the corner of his texture below
     // eyeV and left of eyeU, and the skin paint and ULTRA's cloth detail (quality.js) leave it alone)
     const eye = old.userData || {}; if (eye.eyeV > 0 && eye.eyeU > 0) mat.defines = { RS_EYEV: eye.eyeV.toFixed(5), RS_EYEU: eye.eyeU.toFixed(5) };
+    if (mat.normalMap) mat.defines = { ...mat.defines, RS_RG: '' };      // (it may be held as two numbers, not three: js/astc.js)
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, paint);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBindY; attribute float aTone; varying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindY = position.y; vTone = aTone;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; varying float vTone; uniform vec3 uToneGain, uToneGainL, uToneGainP; float rsToneK = 0.0; vec3 rsToneG = vec3(1.0); uniform float uOrange, uHair, uHairY, uCoat, uGrey; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; varying float vTone; uniform vec3 uToneGain, uToneGainL, uToneGainP; float rsToneK = 0.0; vec3 rsToneG = vec3(1.0); uniform float uOrange, uHair, uHairY, uCoat, uGrey; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY; uniform vec4 uCoatTop;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         // (one skin head to toe: the arms' skin brought to the face's, js/anatomy.js skinTone; skin-coloured texels only)
         // (the legs' skin too: their weight is negative)
@@ -454,7 +577,7 @@ export class Ragdoll {
           float coat = uCoat * (1.0 - skin) * smoothstep(uCoatY.x - 0.02, uCoatY.x + 0.02, vBindY) * (1.0 - smoothstep(uCoatY.y - 0.02, uCoatY.y + 0.02, vBindY));
           c = mix(c, vec3(1.0, 0.17, 0.01) * (0.45 + lum * 1.1), uOrange * mix(0.8, 1.0, skin));
           c = mix(c, uHairCol * (0.75 + lum * 2.0), hair);
-          c = mix(c, uCoatCol * (0.7 + lum * 0.8), coat);
+          c = mix(c, mix(uCoatCol, uCoatTop.rgb, step(uCoatTop.w, vBindY)) * (0.7 + lum * 0.8), coat);
           diffuseColor.rgb = c; }
         // (just hit by another player in a room: a grey blink while they can't be hit again. mpsync.js guardFlash)
         if (uGrey > 0.0) { float gl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42 + gl * 0.5), uGrey); }`)
@@ -463,8 +586,9 @@ export class Ragdoll {
 
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
-    // the parts (rig.js)
-    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { geoH = (hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map })) || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre, url, map: mat.map }); } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    // the parts (rig.js). (A piece at a time: measured on a stand-in that reads as this body, and put on in one go at the end, so
+    // nothing ever finds this one half done)
+    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); if (this.turns) await behind(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { const two = hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map }); geoH = two || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre && !handsPre.spent ? handsPre : null, url, map: mat.map }); if (geoH !== geo) { SHAPED.set(rig, two ? 2 : SHAPED.get(rig) || 1); if (two) spendHands(hands2Pre); spendHands(handsPre); oneSet(src.geometry, geoH); } } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ for (const _ of ownShoulders(this, geoH)) { gap = behind(this); if (gap) await gap; } this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
@@ -849,23 +973,14 @@ export class Ragdoll {
 
   addBellyMorph(geo) {
     const ch = this.parts.chest && this.parts.chest.def, pe = this.parts.pelvis && this.parts.pelvis.def; if (!ch || !pe) return;
-    const pos = geo.attributes.position, d = new Float32Array(pos.count * 3), v = new THREE.Vector3(), kH = this.height / 1.68;
+    const pos = geo.attributes.position, kH = this.height / 1.68;
     const y0 = pe.a.y, y1 = ch.b.y, bellyY = y0 + (y1 - y0) * 0.36, zc = ch.center.z, W = (ch.half ? ch.half[0] : 0.17) * 1.25, D = ch.half ? ch.half[2] : 0.12;
     // (only the torso's own skin swells forwards and down: the belly's push is shared out by how much each point is skinned
     // to the pelvis and chest. The tops of the thighs used to get it too, and since it rides along with the thigh, a high
     // knee (a sprint, sitting down) turned that forward push upwards, straight through the shirt: a big tear at the hips)
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, torso = new Set(this.rig ? this.rig.torso : ['pelvis', 'chest'].map(n => this.defs.findIndex(d => d.name === n)));
-    const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) if (torso.has(this.coarseOf(si.getComponent(i, j)))) t += sw.getComponent(i, j); return t; };
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i); if (v.y < y0 - 0.12 * kH || v.y > y1 - 0.05 * kH) continue;
-      const fy = Math.exp(-(((v.y - bellyY) / (0.2 * kH)) ** 2)), fx = Math.exp(-((v.x / (W * 1.4)) ** 2)), front = THREE.MathUtils.smoothstep(v.z - zc, -D * 0.6, D * 0.9);
-      if (Math.abs(v.x) > W * 2.2) continue;                                               // (not the arms hanging by the sides)
-      const ts = torsoShare(i), belly = fy * fx * front * ts, waist = Math.exp(-(((v.y - (y0 + (y1 - y0) * 0.22)) / (0.22 * kH)) ** 2));
-      d[i * 3] = v.x * 0.38 * waist;                                                        // wider at the waist and hips (sideways: fine on a thigh whichever way it swings)
-      d[i * 3 + 1] = -0.035 * kH * belly;                                                   // the belly hangs a bit
-      d[i * 3 + 2] = 0.2 * kH * belly + (v.z - zc) * 0.25 * waist * ts;                     // out the front (and a bit deeper all round)
-    }
-    geo.morphAttributes.position = [new THREE.BufferAttribute(d, 3)]; geo.morphTargetsRelative = true;
+    // (it's on the chip once he's been drawn: the list here is dropped then, and worked out again, the same, for an emote that asks: letgo.js)
+    geo.morphAttributes.position = [swellList({ pos, si, sw, torso, coarse: this.rig && this.rig.coarse, kH, y0, y1, bellyY, zc, W, D })]; geo.morphTargetsRelative = true;
   }
   // Give each scanned hand (wrist to fingertips) its own bone that normally just follows the forearm, so a hand
   // can be tucked away inside the forearm (scaled to nothing) while a posed gesture hand stands in for it (emotes).
@@ -1128,9 +1243,9 @@ export class Ragdoll {
 
   // Switch between animated (kinematic) and ragdoll (dynamic) bodies.
   setMode(mode, strength = 0) {
-    this.strength = mode === 'ragdoll' ? strength : 0;
-    if (mode === this.mode) return;
-    const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); }
+    this.strength = mode === 'ragdoll' ? strength : 0; if (this.fall) { this.fall.on = false; if (this.stopsOn) { this.stopsOn = false; for (const j of this.joints) j.stop.enabled = false; } }
+    if (mode === this.mode) { this.stir(); return; } this.resting = false; if (this.lay) { this.lay = null; this.damp(0); }      // (knocked down again as it lay: limp again, or the speed it's given would slide it off for good)
+    const dyn = mode === 'ragdoll'; if (dyn) { this._lastP = null; this.fkReady = false; this.intoRoom(); if (this.physics.soon) this.physics.soon(); }
     for (const p of this.list) {
       const b = p.body;
       b.type = dyn ? CANNON.Body.DYNAMIC : CANNON.Body.KINEMATIC;
@@ -1169,7 +1284,7 @@ export class Ragdoll {
       b.aabbNeedsUpdate = true; }
   }
 
-  // Start getting up: stand where the hips landed, facing where the body faces.
+  // Start getting up: stand where the hips landed, facing where the body faces, the way they'd get up from how they lie.
   getUp(duration = 0.9) {
     const pel = this.parts.pelvis.body;
     this.root.set(pel.position.x, 0, pel.position.z);
@@ -1177,22 +1292,22 @@ export class Ragdoll {
     // seat); the blend below then carries the body there smoothly, never a jump once they're up
     this.constrainForget && this.constrainForget();
     if (this.constrain) this.constrain(this.root, true);
-    const q = pel.quaternion; _q.set(q.x, q.y, q.z, q.w);
-    _v.set(0, 0, 1).applyQuaternion(_q);
-    if (Math.hypot(_v.x, _v.z) > 0.2) this.yaw = Math.atan2(_v.x, _v.z);
-    else { _v.set(0, 1, 0).applyQuaternion(_q); this.yaw = Math.atan2(-_v.x, -_v.z); }   // lying flat: face away from where the head points
+    // (which way up they are, and so how they get up and which way they'll face: on their back their feet, on their front where
+    // their head was: js/falls.js)
+    this.via = wayUp(this); this.yaw = this.via.yaw;
     this.blendDur = duration;
     this.setMode('blend');
   }
 
   // Drive the bodies from the animation (anim / blend modes). Call once per frame.
   animate(dt) {
-    this.lastDt = dt;      // (a detailed rig's springs step by it: rig.js)
+    armsPosing(this); this.lastDt = dt;      // (a detailed rig's springs step by it: rig.js)
     if (this.mode === 'ragdoll') { if (this.states) this.states.tick(dt); this.frameNo = (this.frameNo || 0) + 1; return; }
     if (this.constrain) this.constrain(this.root, false, true);
     // the legs again from where the body really is now it's moved this frame (gait.js: planted feet stay planted)
     if (this.legIK) this.legIK.late();
     if (this.anim2 && !this.fp) animPost(this, dt);      // (Tommy: jumps eased, arms kept out of his torso: js/tommyanim.js)
+    jointRules(this);      // (nobody's knee, ankle, back or neck past what a real one does: js/jointrules.js)
     this.frameNo = (this.frameNo || 0) + 1;
     const fk = this.computeFK(this._fk);
     let k = 1;
@@ -1216,7 +1331,7 @@ export class Ragdoll {
       b.quaternion.set(Q.x, Q.y, Q.z, Q.w);
       b.angularVelocity.setZero();
     });
-    if (this.mode === 'blend' && k >= 1) this.setMode('anim');
+    if (this.mode === 'blend' && k >= 1) { this.via = null; this.setMode('anim'); }
   }
 
   // GETTING UP (blend mode, k 0..1): the body moves as one. Each part turns from how it lay to the pose at its own joint
@@ -1227,16 +1342,18 @@ export class Ragdoll {
   // low it lay to how low it stands (the legs swinging down under a body coming up went through the floor)
   blendFK(fk, k) {
     const D = this.defs, F = this._from, E = this._fromErr, B = this._bl || (this._bl = D.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })));
+    // (by way of the shapes a person gets up through from there: sat up, or hands and knees, or up on a hand, then a crouch: js/falls.js wayUp)
+    const V = this.via, t = V ? Math.min(1, this.blendT / this.blendDur) : 0, v = V ? upFirst(t) : 0, w = V ? upNext(t) : 0;
     for (let i = 0; i < D.length; i++) { const d = D[i], o = B[i], pi = this.parentIx(i);
-      if (pi < 0) { o.q.copy(F[i].q).slerp(fk[i].q, k); o.p.copy(F[i].p).lerp(fk[i].p, k); continue; }
-      _q.copy(F[pi].q).invert().multiply(F[i].q); _q2.copy(fk[pi].q).invert().multiply(fk[i].q);
-      o.q.copy(B[pi].q).multiply(_q.slerp(_q2, k));
+      if (pi < 0) { o.q.copy(F[i].q).slerp(fk[i].q, k); if (v > 0) o.q.slerp(V.a.q[i], v); if (w > 0) o.q.slerp(V.b.q[i], w); o.p.copy(F[i].p).lerp(fk[i].p, k); continue; }
+      _q.copy(F[pi].q).invert().multiply(F[i].q); _q2.copy(fk[pi].q).invert().multiply(fk[i].q); _q.slerp(_q2, k); if (v > 0 && V.a.has[i]) _q.slerp(V.a.q[i], v); if (w > 0 && V.b.has[i]) _q.slerp(V.b.q[i], w);
+      o.q.copy(B[pi].q).multiply(_q);
       this.shoulderA(d, B[pi].q, o.q, _v).sub(D[pi].center).applyQuaternion(B[pi].q).add(B[pi].p);
       o.p.copy(d.center).sub(d.a).applyQuaternion(o.q).add(_v);
       if (E) o.p.addScaledVector(E[i], 1 - k);
     }
     const lo = this.lowest(B), ref = this._lowFrom + (this.lowest(fk) - this._lowFrom) * k;
-    if (isFinite(ref) && lo < ref) for (const o of B) o.p.y += ref - lo;
+    if (isFinite(ref) && (lo < ref || V)) for (const o of B) o.p.y += ref - lo;      // (down onto it too: on their hands and knees their hips aren't as high as halfway to stood)
     return B;
   }
   parentIx(i) { const d = this.defs[i]; return d._pi ?? (d._pi = d.parent ? this.defs.indexOf(this.parts[d.parent].def) : -1); }
@@ -1252,13 +1369,13 @@ export class Ragdoll {
 
   // ---- ragdoll mode: joint limits every substep, plus weak flailing muscles when held ----
   control() {
-    if (this.mode !== 'ragdoll') return;
+    if (this.mode !== 'ragdoll' || this.resting) return;
     this.yawQ.setFromAxisAngle(Y_AXIS, this.yaw);
     this.limits();
     // (the arms' joints with the girdle, as it moves)
     if (this.girdle) for (const j of this.joints) { if (!this.girdle.sc[j.def.name]) continue; const a = j.A.quaternion, b = j.B.quaternion, c = this.parts.chest.def.center;
       this.shoulderA(j.def, _gq2.set(a.x, a.y, a.z, a.w), _q.set(b.x, b.y, b.z, b.w), _v); j.c.pivotA.set(_v.x - c.x, _v.y - c.y, _v.z - c.z); }
-    if (this.anim2 && !this.fp) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
+    if (this.anim2 && !this.fp && !(this.lay && this.lay.calm >= 1)) selfContact(this);      // (Tommy limp: his arms land against his torso, not through it)
     const s = this.strength;
     if (s <= 0.001) return;
     for (const p of this.list) {
@@ -1280,7 +1397,7 @@ export class Ragdoll {
   // the bone (a driver) a skin index stands for: a detailed rig's skin bones each belong to one (rig.js)
   coarseOf(b) { const c = this.rig && this.rig.coarse; return c ? c[b] : b; }
   sync() {
-    if (!this.bones) return;
+    if (!this.bones) return; if (this.resting) { if (this.restDrawn) return; this.restDrawn = true; }
     // (thrown about by the physics: drawn between its last two steps, as far as the frame is into the next (physics.js
     // alpha), so it moves as smoothly as the frames come, not in the steps' 1, 2, 1, 2 a frame)
     const a = this.mode === 'ragdoll' ? Math.min(1, Math.max(0, this.physics.alpha || 0)) : 1;
@@ -1300,6 +1417,8 @@ export class Ragdoll {
     if (this.uniform && this.uniform.morphTargetInfluences) this.uniform.morphTargetInfluences[0] = fatNow;     // (the belly: see addBellyMorph)
     if (this.fat > 0.001) for (const name of ['uLegL', 'uLegR']) { const part = this.parts[name]; if (!part) continue; const k = 1 + 0.22 * this.fat; this.bones[this.list.indexOf(part)].scale.set(k, 1, k); }   // thicker thighs
     if (this.hideHead) { const hb = this.bones[this.list.indexOf(this.parts.head)]; hb && hb.scale.setScalar(0.001); }   // (your own body, seen from inside your head)
+    // (a head swollen up, an emote's gag (Noah's ONE BITE): bigger from his chin up. headBig: 1 as it is; never the head you look out of)
+    else if (this.headBig && this.headBig !== 1) { const p = this.parts.head, hb = this.bones[this.list.indexOf(p)]; if (hb) { hb.scale.setScalar(this.headBig); hb.position.add(_hp.copy(p.def.center).sub(p.def.a).setY(p.def.center.y - p.def.a.y + 0.08).multiplyScalar(this.headBig - 1).applyQuaternion(hb.quaternion)); } }
     // a limb that's come off (an emote): it shrinks away into the joint it hung from, leaving a stump
     if (this.partHide) for (const name in this.partHide) { if (!this.partHide[name]) continue; const part = this.parts[name], bone = part && this.bones[this.list.indexOf(part)]; if (!bone) continue;
       const b = part.body, c = part.def.center, a = part.def.a;
@@ -1310,6 +1429,8 @@ export class Ragdoll {
     // (an emote's hand shapes, on his own hands: js/anatomy.js poseHand, the forearms' final turns known by now)
     if (this.handsPre) this.handsPre(this);
     if (this.holds) holdsPre(this, Math.min(1 / 15, Math.max(0, this.lastDt || 1 / 60)));
+    // (whoever posed them: both arms inside what a real one does, js/joints.js)
+    armsWithin(this);
     // the hands (and their fingers) ride on the forearms, turned at the wrist and curled at the knuckles as posed
     if (this.extraBones) this.extraBones.forEach((eb, j) => {
       const bone = this.bones[this.defs.length + j]; if (!bone) return; const b = this.parts[eb.name].body, c = this.parts[eb.name].def.center, ax = this.handAxes && this.handAxes[eb.name], hp = this.handPose && this.handPose[eb.name];
@@ -1319,8 +1440,9 @@ export class Ragdoll {
         if (fp && fp.q.w < 0.99999) _hm.multiply(pivotM(fa.ankle, fp.q));
         if (this.partHide && this.partHide[eb.name]) { const w = this.parts[eb.name].def.a; _hm.multiply(_hm3.makeTranslation(w.x, w.y, w.z).multiply(_pmR.makeScale(0.001, 0.001, 0.001)).multiply(_pmT.makeTranslation(-w.x, -w.y, -w.z))); }
         _hm.multiply(_hm2.makeTranslation(c.x, c.y, c.z)); _hm.decompose(bone.position, bone.quaternion, bone.scale); return; }
-      if (ax && hp) {
-        if (hp.q.w < 0.99999) _hm.multiply(pivotM(ax.wrist, hp.q));
+      if (ax && hp) { const A = armLive(this, eb.name);
+        if (A) _hm.compose(_hp.set(A.pw[0], A.pw[1], A.pw[2]), _hq.set(A.qh[0], A.qh[1], A.qh[2], A.qh[3]), _hs.set(1, 1, 1)).multiply(_hm2.makeTranslation(-ax.wrist.x, -ax.wrist.y, -ax.wrist.z));
+        else if (hp.q.w < 0.99999) _hm.multiply(pivotM(ax.wrist, hp.q));
         const curl = this.digits ? 0 : eb.kind === 'fingers' ? hp.curl : eb.kind === 'middle' ? hp.mid : 0;      // (a rig's digits bend at their own joints: rig.js)
         if (curl) _hm.multiply(pivotM(ax.knuckle, _hq2.setFromAxisAngle(ax.width, curl * 1.55 * ax.curlSign)));
       }
@@ -1392,7 +1514,7 @@ export class Ragdoll {
   }
 
   hit(part, point, impulse) {
-    if (this.mode !== 'ragdoll') return;
+    if (this.mode !== 'ragdoll') return; this.stir(); if (this.fall && this.fall.land >= 0) this.fall.on = false;      // (hit again as they lie: limp, not held still)
     const b = part.body;
     _cv.set(impulse.x, impulse.y, impulse.z);
     _cv2.set(point.x - b.position.x, point.y - b.position.y, point.z - b.position.z);
@@ -1400,7 +1522,33 @@ export class Ragdoll {
   }
 
   // Push the whole body (e.g. a big launch)
-  shove(vx, vy, vz) { for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
+  shove(vx, vy, vz) { this.stir(); if (this.fall && this.fall.land >= 0) this.fall.on = false; for (const p of this.list) { p.body.velocity.x += vx; p.body.velocity.y += vy; p.body.velocity.z += vz; } }
+
+  // A LIMP BODY THAT STAYS WHERE IT FELL (the dead in Search & Destroy, down till the next round: snd.js fall). It falls as it
+  // always did. Once its middle has come to rest (or three seconds on) what's left of its movement is damped away over a
+  // second (in a corner or a heap the arms could go on flapping all round), and as soon as no part of it moves it's left as it lies:
+  // out of the physics (joints and contacts with the floor: five of the dead were about a third of a guest's frame, till the
+  // round ended), and drawn from the skin it has, not worked out again every frame. A hit or a shove stirs it, and
+  // getting up (setMode) ends it. Asked each frame by whoever wants it
+  restWhenStill(dt) {
+    if (this.mode !== 'ragdoll' || this.resting) return;
+    const L = this.lay || (this.lay = { t: 0, next: 0, calm: 0, full: 0, at: null }); L.t += dt;
+    if (L.calm > 0 && L.calm < 1) { L.calm = Math.min(1, L.calm + dt); this.damp(L.calm); }
+    if ((L.next += dt) < 0.5) return; L.next = 0;
+    const was = L.at; L.at = this.list.map(p => { const a = p.body.position, q = p.body.quaternion; return [a.x, a.y, a.z, q.x, q.y, q.z, q.w]; }); if (!was) return;
+    let all = 0, mid = 0, turn = 1; L.at.forEach((n, i) => { const o = was[i], d = Math.hypot(n[0] - o[0], n[1] - o[1], n[2] - o[2]), k = this.list[i].name; if (d > all) all = d; if ((k === 'pelvis' || k === 'chest') && d > mid) mid = d; turn = Math.min(turn, Math.abs(n[3] * o[3] + n[4] * o[4] + n[5] * o[5] + n[6] * o[6])); });
+    const v = this.parts.pelvis.body.velocity, slow = Math.hypot(v.x, v.y, v.z) < 1; if (!L.calm && slow && (mid < 0.05 || (L.t >= 3 && mid < 0.5))) L.calm = 0.01;      // (slow: not at the top of a throw)
+    if (L.calm >= 1) L.full += 0.5;
+    if (!(slow && all < 0.01 && turn > 0.9994) && !(L.full && all < 0.03) && L.full < 2) return;      // (a centimetre and four degrees in half a second; quietened down, three centimetres; two seconds of that at the most)
+    this.restNow();
+  }
+  restNow() { this.lay = this.lay || { t: 0, next: 0, calm: 1, full: 0, at: null }; this.resting = true; this.restDrawn = false; this.limp(false); }
+  stir() { if (!this.lay) return; const up = this.resting; this.resting = false; this.lay = null; this.damp(0); if (up) this.limp(true); }
+  damp(k) { for (const p of this.list) { p.body.linearDamping = 0.08 + (0.9999 - 0.08) * k; p.body.angularDamping = 0.45 + (0.9999 - 0.45) * k; } }      // (k 0: as made, buildBodies)
+  limp(on) {
+    for (const p of this.list) { const b = p.body; b.type = on ? CANNON.Body.DYNAMIC : CANNON.Body.KINEMATIC; b.velocity.setZero(); b.angularVelocity.setZero(); b.previousPosition.copy(b.position); b.previousQuaternion.copy(b.quaternion); b.updateSolveMassProperties(); }
+    this.syncJoints();
+  }
 }
 
 function closestOnSeg(p, a, b, out) {

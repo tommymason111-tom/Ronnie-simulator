@@ -1,6 +1,7 @@
 // SOUND IN THE GAME (2.31.258; the owner's iPhone heard the menu but nothing at all in the game), on an upright phone with
 // an iPhone's rules for sound copied in: a sound context starts 'suspended' unless made in a tap, and only a tap (touchend,
 // pointerup, click, a key) can start it the first time.
+//   - the opening screen: dragging food to Ronnie, with no tap at all, starts the tune, inside that first touch
 //   - menus: the title tune starts with the first tap and keeps playing through PLAY, the pickers and the loading screen,
 //     and fades out as the game starts; one sound context for the whole page (the menu's clicks don't make their own)
 //   - in the game, after a tap: the context is running, the master and effects volumes are up, and an effect really plays
@@ -44,6 +45,12 @@ export default async function () {
   const fine = (r) => r.state === 'running' && r.master > 0.05 && r.fx > 0.05 && r.played;
   const waitFine = async (p, ms = 6000) => { let r; const t0 = Date.now(); do { r = await hear(p); if (fine(r)) return r; await sleep(500); } while (Date.now() - t0 < ms); return r; };
   try {
+    // ---- THE OPENING SCREEN, only ever dragging food to Ronnie (no tap on anything): the very first touch starts the sound itself,
+    // while it's still that touch (an iPhone allows nothing later: with audio.js fetched after it, the menus stayed silent)
+    { const q = await newPage(b, { width: 390, height: 844, mobile: true }); await q.addInitScript(IOS); await q.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' }); await q.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu && window.ronnieHero), null, { timeout: 120000, polling: 500 }); await sleep(1500);
+      await q.evaluate(() => { window.__inTouch = null; addEventListener('touchend', () => { window.__inTouch = window.__acs.length && window.__acs[0].__ok ? 1 : 0; }); });      // (after menu.js's own, in the same touch)
+      const cdp = await q.context().newCDPSession(q), at = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await at('touchStart', 80, 560); for (let i = 1; i <= 8; i++) await at('touchMove', 80 + i * 14, 560 - i * 12); await at('touchEnd');
+      C.ok(await waitTune(q, true, 15000), "the title tune didn't start from dragging food"); C.ok(await q.evaluate(() => window.__inTouch === 1), "the sound wasn't started inside the first touch: an iPhone would stay silent"); await q.context().close(); }
     // ---- SOLO: the menus by finger into the pub, then everything that could stop the sound
     let p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(IOS);
     await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
@@ -53,13 +60,12 @@ export default async function () {
     C.ok(await waitTune(p, true), "the title tune didn't start after the first tap");
     await tapSel(p, '.playbtn'); await sleep(1200);
     C.ok(await tune(p), 'the title tune stopped when PLAY was pressed');
-    await tapSel(p, '#pick-solo'); await sleep(800);
-    await p.evaluate(() => document.querySelector('.scene[data-id="pub"]').click()); await tapSel(p, '.screen[data-s="place"] .bigbtn'); await sleep(800);
-    await p.evaluate(() => { const f = document.querySelector('.flip[data-id="everyone"]'); if (f) f.click(); }); await tapSel(p, '.screen[data-s="mode"] .bigbtn'); await sleep(800);
+    await p.waitForFunction(() => window.LobbyUI && LobbyUI.state.pg === 'home', null, { timeout: 60000, polling: 300 }).catch(() => {}); await sleep(600);      // (into the new lobby, js/lobbyui.js)
+    C.ok(await tapSel(p, '[data-a="tab:games"]'), 'no GAMES button in the lobby'); await sleep(800); await tapSel(p, '[data-a="tab:home"]'); await sleep(800);
     const menu = await p.evaluate(() => ({ screen: document.querySelector('#start .screen.on').dataset.s, live: window.__acs.filter(x => x.state !== 'closed').length, made: window.__acs.length }));
     C.ok(menu.live === 1, `the menus run ${menu.live} sound contexts at once (${menu.made} made): one is all an iPhone should have`);
     C.ok(await tune(p), `the title tune stopped in the menus (${menu.screen})`);
-    await hold(p); await tapSel(p, '#go'); await sleep(2000);
+    await hold(p); C.ok(await tapSel(p, '#lob .play'), 'no PLAY in the lobby'); await sleep(2000);
     const ls = await p.evaluate(() => !!document.querySelector('#loadscreen.on'));
     C.ok(ls && await tune(p), `the title tune stopped on the loading screen (loading: ${ls})`);
     C.ok(!errs(p).length, 'menus: page errors: ' + errs(p).slice(0, 3).join(' | '));

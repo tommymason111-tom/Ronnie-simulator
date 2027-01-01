@@ -1,0 +1,3 @@
+// (what's in assets/trolley, as numbers for the ends of their addresses, so a changed one's fetched again and the rest aren't: js/trolley/made.js.   node tools/trolley/made.mjs, after either of the others)
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; const D = path.dirname(fileURLToPath(import.meta.url)) + '/../../'; const o = {}; for (const f of fs.readdirSync(D + 'assets/trolley').sort()) { let h = 2166136261; for (const b of fs.readFileSync(D + 'assets/trolley/' + f)) h = Math.imul(h ^ b, 16777619); o[f] = (h >>> 0) % 1e6; }
+fs.writeFileSync(D + 'js/trolley/made.js', `// (made by tools/trolley/made.mjs)\nexport const MADE = ${JSON.stringify(o)};\n`); console.log(Object.keys(o).length, 'files');

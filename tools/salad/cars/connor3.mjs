@@ -1,0 +1,13 @@
+// THE BANANA: it's a good sort of slip
+import { start, paint, matt, both, egg, slope } from '../bodies.mjs';
+const { sin, cos, PI, abs, max, min, hypot } = Math, Y = paint('#ffd92e', 0.6), Y2 = matt('#e8b21a', 0.5), in_ = matt('#fff4c8', 0.35), green = matt('#b8c23a', 0.5), tipc = matt('#6b4a1a', 0.3), dk = matt('#3a2810', 0.3), spot = matt('#a8761c', 0.4);
+export default function () { const K = start('connor3'), { P, C } = K, a0 = -0.40, a1 = 0.60;
+  // a bent tube with five flats to it: up at both ends
+  const cy = (z) => 0.055 + 1.02 * (z - 0.09) ** 2, dy = (z) => 2.04 * (z - 0.09), R = (q) => 0.275 * (1 - 0.62 * abs((q - 0.08) / 0.52) ** 3.2);
+  const f = (x, y, z) => { let q = min(a1, max(a0, z)); for (let i = 0; i < 5; i++) { const s = dy(q), e = cy(q) - y, h = 1 + s * s + e * 2.04; q = min(a1, max(a0, q - ((q - z) + e * s) / max(0.4, h))); } const s = dy(q), l = hypot(1, s), n = ((y - cy(q)) - (z - q) * s) / l, t = ((z - q) + (y - cy(q)) * s) / l, a = Math.atan2(n, x) - PI / 2; return (hypot(x * 0.86, n, t * 1.25) - R(q) * (1 - 0.050 * cos(a * 5))) * 0.62; };
+  const far = (p) => (p[2] - 0.09) + (p[1] - 0.2) * 0.5; K.hull(both(0.02, f, (x, y) => -0.10 - y), Y, { hole: egg(0, 0.44, -0.05, 0.225, 0.36, 0.21), inside: in_, sill: [-0.08, -0.045], paint: (p) => (far(p) > 0.68 ? green : null), cuts: [(x, y, z) => far([x, y, z]) - 0.68], tris: 3300, crease: 38 });
+  // its stalk out in front, and the black bit at the other end
+  K.tube([[0, cy(a1) + 0.03, a1 + 0.02], [0, 0.45, 0.70], [0, 0.55, 0.755], [0, 0.635, 0.765]], (t) => 0.088 - 0.046 * min(1, t * 1.3), green, { seg: 8 }); K.cyl(0, 0.645, 0.766, 1, 0.050, 0.018, dk, { seg: 8 }); K.ball(0, 0.375, -0.515, 0.050, 0.050, 0.034, dk, { seg: 8, rx: 0.7 });
+  for (const [x, y, z, r] of [[0.7, 0.03, 0.33, 0.026], [0.7, 0.13, -0.24, 0.020], [-0.7, 0.16, 0.19, 0.026], [-0.7, 0.05, 0.40, 0.018], [-0.7, 0.20, -0.32, 0.022], [0.7, 0.24, 0.40, 0.016]]) { const s = Math.sign(x); let X = x; for (let i = 0; i < 60; i++) { const d = f(X, y, z); if (d < 4e-4) break; X -= s * d * 0.8; } if (abs(X) > 0.4 || abs(X) < 0.08) continue; const n = slope(f, X, y, z); K.ball(X, y, z, max(0.004, r * (1 - abs(n[0]) * 0.86)), r, r * 1.5, spot, { seg: 8, ghost: 1 }); }
+  C.main = Y; for (const s of [1, -1]) C.sticker(f, 'topban', [s * 0.7, 0.10, 0.06], [0, 0, -s * 0.21], [0, 0.144, 0], [-s, 0, 0], 6, 4);
+  K.wheels({ rim: Y2, hub: dk }).pipes(0.12, -0.03, -0.42, 0xffe050, 0.032).in({ id: 'connor', y: 0.155, z: -0.055 }); C.light(0.215, 0.09, 0.53, 0.044, 1, undefined, { ry: 0.3 }); for (const s of [1, -1]) K.tube([[s * 0.12, 0.09, 0.50], [s * 0.215, 0.09, 0.51]], 0.018, dk, { seg: 6 }); return C; }

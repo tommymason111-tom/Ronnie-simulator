@@ -53,12 +53,12 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
    spec, `js/handrig.js`, `js/handdata.js` or the model.
 8. **In the game** (`js/hands2.js`, `js/rig.js` `rebindDigits`): the file is put on in place of the old hands, the digits
    are bound to the file's joints, the half-turn bones are driven (half the joint's turn), every joint gets limits
-   (`digitPose` → `jointLimits`), the fist is fitted on the new skin, and the thumb gets its own places on a closing
+   (`digitPose` → `fingerRules`, js/fingerrules.js), the fist is fitted on the new skin, and the thumb gets its own places on a closing
    fist (it waits out past the fingers, then lies on them over the last tenth; on the middle finger when pointing).
 9. **Holds** (`js/grips.js`): the hold is fitted to the new skin with each half-turn bone a part of its own
    (`h.model.xi/xw`, `partMaps`), exactly as the skin is drawn; read as half each of the two parts beside it, a bent
    knuckle's skin was 3 mm out and a glass sat that far inside the palm. A digit a hold has keeps the hold's own turns
-   (the hold solver has its own limits, the squad's): `jointLimits` on top cut the thumb back into the glass or off it.
+   (the hold solver has its own limits, the squad's; since then it's fitted inside a real hand's, `js/fingerrules.js`): limits on top cut the thumb back into the glass or off it.
 
 ## Natural still and in motion (2.31.441; what the second pass added)
 
@@ -72,6 +72,9 @@ it live for everyone once approved: have `hands2On` in `js/hands2.js` return tru
   first finger at 0.6-0.8 of a fist. Thumbs up is set at the thumb's base (`thumbPose.up`: 22 out, its two joints bent
   back 13 and 7 towards the forearm's line). A thumb straight from its base needs about 18 degrees out to clear the
   shut first finger, so 12-13 degrees off the forearm's line is where his ends up (it was 45).
+- **A scan's own thumb kept** (`remakeFingers` in js/squad.js, Aidan's left): `ownThumb` leaves the scan's thumb on instead of growing one,
+  `thumbLine` gives its knuckle and tip where the skin's too short to find them, `plug` is a lump of his own skin just under the surface
+  behind the first finger's knuckle, where his scan has a gap daylight came through.
 - **Measure the scan's thumb before believing it's wrong** (`stats.LthumbScan`): length past the knuckle, half widths
   and half depths. Tommy's is as long as the scan's; what read as flat was the width over the depth, now nearly round
   (`thumb.hw` / `thumb.ht`), with a pad on the ball of the thumb (`thumb.pad`).

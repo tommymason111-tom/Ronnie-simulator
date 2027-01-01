@@ -16,7 +16,7 @@ export function startBot(url, code, { name, char = 'ethan', net = '', log = fals
     if (m.t === 'p' && !st.anchor && Array.isArray(m.h)) st.anchor = { x: m.h[0], z: m.h[2] }; });      // (it walks about near the first player it sees)
   ws.on('open', () => {
     timer = setInterval(() => {
-      if (!st.anchor || ws.readyState !== 1) return;
+      if (ws.readyState !== 1) return; if (!st.anchor) { if (Date.now() - lastAt > 2000) { lastAt = Date.now(); ws.send(JSON.stringify({ t: 'ping', c: lastAt - t0 })); } return; }      // (sat in the lobby: a ping every 2 seconds, as the game does, or the room lets go of it after a silent minute)
       const t = (Date.now() - t0) / 1000, cyc = (t + R(1) * 5) % 5;      // (walks for 3s, stands for 2s, again and again)
       // (round a circle while walking; standing still, it looks about a little: everything continuous, nothing jumps)
       const walking = cyc < 3, dt = Math.min(0.2, t - prevT); prevT = t; if (ang == null) ang = R(2) * 6.28; if (walking) ang += 0.5 * dt;

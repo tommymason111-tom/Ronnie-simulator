@@ -114,7 +114,7 @@ function beardSVG(o, C, IN, OUT, s, idp) {
 }
 
 function glassesSVG(o, IN, OUT) { // rectangular frames around the (25% bigger) eyes
-  const w = o.thick ? IN * 2.4 : IN * 1.3, col = o.col || '#1a1614';
+  const w = IN * (o.w || (o.thick ? 2.4 : 1.3)), col = o.col || '#1a1614';
   const rect = (sx) => { const x0 = sx * 24, x1 = sx * 214; return `<rect x="${Math.min(x0, x1)}" y="${o.y0 || 468}" width="190" height="${o.h || 120}" rx="${o.rx || 22}" fill="#dfefff" fill-opacity=".14" stroke="${col}" stroke-width="${w}"/>`; };
   const glint = (sx) => `<path d="M${sx * 60},${(o.y0 || 468) + 18} l${sx * 30},0" stroke="#fff" stroke-width="${IN * 0.9}" opacity=".7" stroke-linecap="round"/>`;
   return rect(1) + rect(-1) + glint(1) + glint(-1) + `<path d="M-24,512 Q0,496 24,512" fill="none" stroke="${col}" stroke-width="${w}"/>` + [1, -1].map(sx => `<path d="M${sx * 214},${(o.y0 || 468) + 26} L${sx * 262},${(o.y0 || 468) + 30}" stroke="${col}" stroke-width="${w}"/>`).join('');

@@ -3,14 +3,21 @@
 
 Run after bumping GAME_VERSION in js/menu.js:  python3 tools/stamp.py
   - writes version.json (the page checks it on load and reloads itself once if it's out of date)
+  - takes a place that was saved ready made off the list if its level has changed since (js/readylist.js)
   - rewrites the import map in index.html so every module under js/ is loaded as  js/x.js?v=<version>
 """
 import glob, hashlib
-import json, os, re
+import json, os, re, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 menu = open(os.path.join(ROOT, 'js/menu.js')).read()
 v = re.search(r"GAME_VERSION = '([^']+)'", menu).group(1)
+
+# the places saved ready made (tools/ready.mjs, js/readymade.js): any whose level's code has changed since it was saved comes off the list, and is built on the phone as ever
+try:
+    print(subprocess.run(['node', os.path.join(ROOT, 'tools/ready.mjs'), '--drop'], capture_output=True, text=True, check=True, timeout=60).stdout.strip() or 'every ready-made place is up to date')
+except Exception as e:
+    print('NOT CHECKED: whether the ready-made places are up to date (node tools/ready.mjs --check):', e)
 
 mods = sorted(os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/')
               for d, _, fs in os.walk(os.path.join(ROOT, 'js')) for f in fs if f.endswith('.js'))
@@ -33,6 +40,8 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'assets/portraits/**/*.webp'), recu
     faces.update(open(f, 'rb').read())
 html = re.sub(r"window\.FACE_V = '[^']*'", "window.FACE_V = '?f=" + faces.hexdigest()[:10] + "'", html)
 html = re.sub(r'src="\./js/menu\.js(\?v=[^"]*)?"', 'src="./js/menu.js?v=' + v + '"', html)
+html = re.sub(r'src="\./js/(lobbydata|lobbyfit|lobbylife|lobbypages|lobbytown|lobbyui)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
+html = re.sub(r'href="\./css/(lobby|ingame)\.css(\?v=[^"]*)?"', r'href="./css/\1.css?v=' + v + '"', html)
 html = re.sub(r'src="\./js/loadart\.js(\?v=[^"]*)?"', 'src="./js/loadart.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/(loadink|loadscene/dogs)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/playposter\.js(\?v=[^"]*)?"', 'src="./js/playposter.js?v=' + v + '"', html)

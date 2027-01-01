@@ -1,4 +1,5 @@
 import { hapticFor } from './haptics.js';
+import { after } from './breath.js';
 // Procedural sound effects with the Web Audio API — no audio files to download.
 // Every sound is synthesised from oscillators and a shared noise buffer, so the
 // game loads instantly and costs almost nothing on the Quest.
@@ -106,12 +107,14 @@ export function setMuffle(k) { muffleK = Math.max(0, Math.min(1, +k || 0)); if (
 const MEDIA = new Set(), HELD = new Set(); let away = false;
 if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.play.__rs) {
   const play0 = HTMLMediaElement.prototype.play;
-  const play = function () { MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
+  const play = function () { forget(); MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
   play.__rs = true; HTMLMediaElement.prototype.play = play;
 }
+// (stopped, and not on the page: nothing to silence. It's known again if it ever plays again. Each game's music player stayed on the list for the rest of the visit)
+function forget() { for (const el of MEDIA) if (el.paused && !el.isConnected && !el.srcObject && !HELD.has(el)) MEDIA.delete(el); }
 function goAway() { if (away) return; away = true;
   try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {}
-  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } else if (!el.isConnected && el.paused && !el.srcObject) MEDIA.delete(el); } }
+  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } } forget(); }
 function comeBack() { if (!away) return; away = false;
   try { if (ctx && ctx.state === 'closed') rebuild(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) {}
   for (const el of HELD) { try { const r = el.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -648,6 +651,13 @@ const SOUNDS = {
     for (let i = 0; i < 4; i++) tone(d, t + 0.1 + i * 0.08 + Math.random() * 0.04, 'sine', 700 + Math.random() * 400, 1500 + Math.random() * 600, 0.025, 0.14, 0.002);
   },
   ratchet(d, t) { for (let i = 0; i < 3; i++) { click(d, t + i * 0.025, 2300 - i * 200, 1.0 - i * 0.2); bell(d, t + i * 0.025, 1200 + i * 150, 0.03, 0.14); } },      // a valve wheel cranked round: clack clack clack
+  // DYLAN'S workshop (js/dingers/dylan.js): what he's got in his hands, all of them quiet
+  dd_mug(d, t) { bell(d, t, 1850, 0.07, 0.16); click(d, t, 900, 0.5); }, dd_sip(d, t) { const f = noise(d, t, 0.46, 'bandpass', 2300, 5, 0.3, 0.16); f.frequency.setValueAtTime(2300, t); f.frequency.exponentialRampToValueAtTime(5200, t + 0.44); for (let i = 0; i < 5; i++) tone(d, t + 0.12 + i * 0.066, 'sine', 620 + i * 90, 980 + i * 120, 0.022, 0.07, 0.002); }, dd_ahh(d, t) { noise(d, t, 0.42, 'bandpass', 900, 0.9, 0.1, 0.06); }, dd_teeth(d, t) { const f = noise(d, t, 1.0, 'bandpass', 4200, 2.2, 0.16, 0.35); f.frequency.setValueAtTime(3300, t); f.frequency.exponentialRampToValueAtTime(5600, t + 1.1); },
+  dd_spanner(d, t) { bell(d, t, 1310, 0.35, 0.16); bell(d, t + 0.012, 2090, 0.2, 0.08); click(d, t, 1600, 0.4); }, dd_strum(d, t) { [147, 220, 294, 370].forEach((f, i) => { tone(d, t + i * 0.018, 'triangle', f, f * 0.997, 0.75, 0.13, 0.003); bell(d, t + i * 0.018, f * 4.1, 0.28, 0.045); }); click(d, t, 2100, 0.5); },
+  dd_rag(d, t) { noise(d, t, 0.16, 'bandpass', 1900, 0.8, 0.12, 0.05); }, dd_board(d, t) { noise(d, t, 0.05, 'bandpass', 1150, 1.6, 0.5, 0.002); tone(d, t, 'triangle', 430, 330, 0.05, 0.22, 0.001); noise(d, t + 0.085, 0.03, 'bandpass', 3100, 4, 0.55, 0.001); bell(d, t + 0.085, 2250, 0.04, 0.09); }, dd_tick(d, t) { noise(d, t, 0.05, 'bandpass', 3600, 2, 0.22, 0.006); noise(d, t + 0.14, 0.12, 'bandpass', 4300, 2, 0.26, 0.012); }, dd_bench(d, t) { tone(d, t, 'sine', 120, 85, 0.08, 0.22, 0.003); noise(d, t, 0.06, 'lowpass', 500, 1, 0.2, 0.004); },
+  dd_knee(d, t) { click(d, t, 1250, 1.3); click(d, t + 0.022, 620, 1.2); tone(d, t, 'sine', 330, 150, 0.03, 0.3, 0.001); click(d, t + 0.06, 1900, 0.4); }, dd_pop(d, t) { tone(d, t, 'sine', 620, 1500, 0.03, 0.26, 0.001); noise(d, t, 0.03, 'highpass', 4000, 1, 0.12, 0.001); },
+  dd_tin(d, t) { click(d, t, 1500, 0.6); bell(d, t, 980, 0.06, 0.12); }, dd_rattle(d, t) { for (let i = 0; i < 6; i++) { const u = t + i * 0.052 + Math.random() * 0.008; click(d, u, i % 2 ? 2500 : 1900, 0.75); bell(d, u, i % 2 ? 2350 : 1780, 0.03, 0.09); } }, dd_spray(d, t) { noise(d, t, 0.44, 'highpass', 3600, 0.7, 0.13, 0.03); }, dd_knock(d, t) { tone(d, t, 'sine', 270, 205, 0.06, 0.34, 0.001); bell(d, t, 690, 0.16, 0.13); click(d, t, 1500, 0.8); },
+  dd_ratchet(d, t) { for (let i = 0; i < 5; i++) { click(d, t + i * 0.034, 2500 + i * 60, 0.7); bell(d, t + i * 0.034, 1700, 0.02, 0.06); } }, dd_thud(d, t) { tone(d, t, 'sine', 165, 74, 0.12, 0.5, 0.002); noise(d, t, 0.05, 'bandpass', 1300, 1.2, 0.4, 0.002); bell(d, t, 410, 0.2, 0.09); tone(d, t + 0.17, 'sine', 150, 80, 0.07, 0.2, 0.002); }, dd_kiss(d, t) { noise(d, t, 0.035, 'bandpass', 2600, 3, 0.4, 0.003); tone(d, t, 'sine', 700, 1300, 0.03, 0.12, 0.002); },
   gas_hiss(d, t) {     // gas let out of a keg: a valve thunk and a falling hiss
     tone(d, t, 'sine', 160, 80, 0.07, 0.4, 0.002); click(d, t, 1400, 0.4);
     const f = noise(d, t + 0.02, 0.6, 'bandpass', 2800, 1.2, 0.55, 0.01); f.frequency.setValueAtTime(2800, t + 0.02); f.frequency.exponentialRampToValueAtTime(1100, t + 0.62);
@@ -954,17 +964,17 @@ let _comboN = 0, _comboT = -9;      // (the combo run: how far up it's climbed, 
 // (decoded recordings are mono, ~180 KB a second: smpTrim below drops the longest-unused one-off ones past a cap)
 // (SMP_GAIN: a recording peaks near full scale; this sits it level with the synthesised sounds. A line's own `gain` in
 // tools/sfx_lines.json goes on top: gunshots, the bomb)
-const SMP = {}, smpWant = new Set(['eat']), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
+const SMP = {}, smpWant = new Set(['eat']), smpOff = new Set(), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
 export function loadSfx(...names) { let fresh = false; for (const n of names) if (!smpWant.has(n)) { smpWant.add(n); fresh = true; } if (fresh) smpPump(true); }
 export const sfxReady = (id) => !!(SMP[id] && SMP[id].left === 0);      // (the tests: every recording of it is in, or failed)
 function smpPump(scan) {
-  if (smpMan === null) { smpMan = false; fetch('./assets/sfx/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
+  if (smpMan === null) { smpMan = false; after('the title').then(() => fetch('./assets/sfx/manifest.json')).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
   if (!smpMan) return;      // (no sound context needed: they download and decode from page load, ready for the first tap: decodeClip)
-  if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
-    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
-  while (smpBusy < 3 && smpQ.length) { const [id, k] = smpQ.shift(); smpBusy++;
-    fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) SMP[id].bufs[k] = b; }).catch(() => {})
-      .then(() => { if (SMP[id]) SMP[id].left--; smpBusy--; smpTrim(); smpPump(); }); }
+  if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || smpOff.has(e.grp) || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
+    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k, SMP[id]]); }
+  while (smpBusy < 3 && smpQ.length) { const [id, k, S] = smpQ.shift(); if (SMP[id] !== S) continue; smpBusy++;      // (S: let go of since it was asked for (sfxOff): not fetched)
+    fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) S.bufs[k] = b; }).catch(() => {})
+      .then(() => { S.left--; smpBusy--; smpTrim(); smpPump(); }); }
 }
 // a cap on what stays decoded (SMP_CAP bytes): over it, the recordings played longest ago go, but only ones nobody asked
 // for as a group (a mode's own `loadSfx('guns')` is wanted for the whole game; a one-off sound fetched on first play isn't)
@@ -990,6 +1000,12 @@ function smpTrim() {
 // is over its cap, longest-unused first: a long session kept every game's it had played, ~10MB a game (2.31.225)
 const SMP_KEEP = new Set(['power']);      // (main.js: the power-ups', fetched once for every game)
 export function sfxNewGame() { for (const n of [...smpWant]) if (!SMP_KEEP.has(n)) smpWant.delete(n); }
+// WHAT A GAME CAN'T PLAY: Search & Destroy has nothing to eat and no power-ups, but the place it's in fills with food as
+// it's built (150 things, cleared as the match starts), and every one asked for its own bites: 100-odd files fetched ahead
+// of the guns' own, ~10MB decoded and kept all match. These groups aren't fetched, and what's in goes, until the next game
+// says otherwise (main.js as a game's built, modes.js as one starts): then all that's been asked for since comes back
+export function sfxOff(...grps) { smpOff.clear(); for (const g of grps) smpOff.add(g); for (const id in SMP) if (smpOff.has(SMP[id].grp)) delete SMP[id]; smpPump(true); }
+export const sfxGroups = () => Object.values(SMP).reduce((o, S) => { o[S.grp] = (o[S.grp] || 0) + smpBytes(S); return o; }, {});      // (the tests)
 export const sfxCount = () => ({ clips: Object.keys(SMP).length, bytes: Object.keys(SMP).reduce((n, id) => n + smpBytes(SMP[id]), 0), cap: SMP_CAP });      // (the tests)
 // which recording this time: any that's in, but not the one played last
 function smpPick(S) { let n = 0, pick = -1; S.used = S.played = ctx ? ctx.currentTime : 0; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }
@@ -1260,6 +1276,11 @@ function titleRender() {
     .catch(() => null).then(b => { if (titleJob === job) titleJob = null; return b; });
   return job;
 }
+// (only the menus play it, and it's ~4.5MB: Search & Destroy lets go of it (snd.js), and it's made again the moment a game's
+// left (main.js exitGame), before the menus are back up to play it)
+let titleLead = 0.8; export function titleRest() { titleBuf = null; titleLead = 4; }      // (till the loop's made again its notes are set 4 s ahead, not 0.8: the menus are being built, and a freeze mustn't leave a gap)
+export function titleAhead() { titleRender(); }
+export const titleKept = () => !!titleBuf;      // (the tests)
 // on, or off: a short fade (fade seconds: 0.8 into the game's own sound), and it carries on from where it was if it's
 // put back on this visit. The very first time, until the loop's made (a moment), it plays note by note, and the loop takes
 // over on the next beat
@@ -1276,7 +1297,7 @@ export function titleMusic(on, fade = 0.6) {
     titleTimer = null; if (titleOut !== g || ctx !== c) return;
     if (t < c.currentTime) t = c.currentTime + 0.05;      // (back from a hidden tab: carry on, don't play the missed bit all at once)
     if (titleBuf) { titleLoop(g, t, beat * 0.5); return; }
-    while (t < c.currentTime + 0.8) { titleBeat(g, t, beat % 48); t += 0.5; beat++; }
+    while (t < c.currentTime + titleLead) { titleBeat(g, t, beat % 48); t += 0.5; beat++; }
     titleTimer = setTimeout(sched, 300);
   };
   sched(); titleRender();

@@ -13,11 +13,11 @@ export default async function () {
     await startGame(p, { place: 'pub', mode: 'roam' });
     const r = await p.evaluate(async () => {
       RS.renderer.setAnimationLoop(null); const { FOODS } = await import('/js/config.js'), F = await import('/js/foods.js'), T = RS.THREE, out = [];
-      const avg = (g) => { const p = g.attributes.position.array, c = g.attributes.color.array, s = [0, 0, 0]; let W = 0;
+      const avg = (g0) => { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array, c = g.attributes.color.array, s = [0, 0, 0]; let W = 0;
         for (let t = 0; t < p.length / 9; t++) { const a = t * 9, u = new T.Vector3(p[a + 3] - p[a], p[a + 4] - p[a + 1], p[a + 5] - p[a + 2]), v = new T.Vector3(p[a + 6] - p[a], p[a + 7] - p[a + 1], p[a + 8] - p[a + 2]), w = u.cross(v).length();
           for (let q = 0; q < 3; q++) for (let e = 0; e < 3; e++) s[e] += c[a + q * 3 + e] * w; W += 3 * w; } return s.map(x => x / W); };
       for (const type of Object.keys(FOODS)) { if (FOODS[type].drink || FOODS[type].prop) continue; const it = RS.items.spawn(type, new T.Vector3(0, -50, 0)); F.flushCuts();
-        const lod = it.obj.children.find(c => c.isLOD); if (!lod) { RS.items.remove(it); continue; }
+        const lod = it.obj.children.find(c => c.isLOD); if (!lod || !lod.levels[0].object.geometry) { RS.items.remove(it); continue; }      // (one that's a group of parts has no close-up of its own to compare)
         const hi = lod.levels[0].object.geometry, far = lod.levels[lod.levels.length - 1].object.geometry; hi.computeBoundingBox(); far.computeBoundingBox();
         const hs = hi.boundingBox.getSize(new T.Vector3()), fs = far.boundingBox.getSize(new T.Vector3()), hc = hi.boundingBox.getCenter(new T.Vector3()), fc = far.boundingBox.getCenter(new T.Vector3()), big = Math.max(hs.x, hs.y, hs.z);
         const ha = avg(hi), fa = avg(far);

@@ -5,10 +5,21 @@
 //   'scene'  the whole street and sky, no clouds and nobody in it (it covers the screen, so it can show on its own)
 //   'cloud'  each cloud; 'band' the street again from the horizon up, see-through sky, to go over the clouds
 //   'car' + 'front'  a car side on, and what stands nearer than its lane; 'who' a person; 'pet' a dog (frames in one picture)
+//   'move' one thing with a path of its own (S.live.movers: a ball, a moth: { n, c: its picture, x, y, w, h, d: how far off, ms, keys: [[0 to 1, across, down, degrees]...] from where it starts })
 //   then it returns { smoke, glows }: where the chimneys and the lights are
 (function () {
   // the files a place needs (this one and the engine come first)
-  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...ALSO[p], p];
+  const ALSO = { pub: ['lewiscar'], garden: ['lewiscar', 'dogs'], shop: [], restaurant: [], cage: [], pubin: ['pubkit'], beergarden: ['pubkit'], cabin: ['lewiskit'], lawn: ['lewiskit', 'dogs'], bowl: ['bowlcast', 'inkform', 'bowlcars'], aisle: ['pubkit', 'shop', 'shopkit'], tills: ['pubkit', 'shop', 'shopkit'], bowloyster: ['lewiscar', 'pub', 'bowlcast', 'inkform', 'bowlcars', 'bowlkit'], bowlwaterside: ['bowlcast', 'inkform', 'bowlcars', 'bowlkit'], dining: ['lewiskit', 'pubkit', 'lgpkit'], kitchen: ['lewiskit', 'pubkit', 'lgpkit'], cageside: ['pubkit', 'cage', 'cagekit'], cagegates: ['pubkit', 'cage', 'cagekit'] }, FILES = (p) => ['inkstreet', 'street', 'cast', ...(ALSO[p] || []), p];
+  // THE LOOKS a place has (js/loadink.js PL: the ones that are in the game, in turn): what each is drawn by (js/loadscene/<scene>.js, its PLACES[<scene>]) and its time of day (street.js MOODS: day, dusk, night). A day/dusk/night look is
+  // the place from outside; the others are other parts of it. An indoor scene sets S.live.inside in its draw(): no sky, no clouds, it paints every bit of the picture itself
+  const LOOKS = {
+    pub: { day: ['pub', 'day'], dusk: ['pub', 'dusk'], inside: ['pubin', 'dusk'], beer: ['beergarden', 'day'] },
+    garden: { day: ['garden', 'day'], dusk: ['garden', 'dusk'], cabin: ['cabin', 'dusk'], lawn: ['lawn', 'day'] },
+    shop: { day: ['shop', 'day'], dusk: ['shop', 'dusk'], aisle: ['aisle', 'day'], tills: ['tills', 'day'] },
+    restaurant: { dusk: ['restaurant', 'dusk'], night: ['restaurant', 'night'], dining: ['dining', 'night'], kitchen: ['kitchen', 'night'] },
+    cage: { dusk: ['cage', 'dusk'], night: ['cage', 'night'], side: ['cageside', 'dusk'], gates: ['cagegates', 'night'] },
+    bowl: { dusk: ['bowl', 'dusk'], night: ['bowl', 'night'], oyster: ['bowloyster', 'dusk'], waterside: ['bowlwaterside', 'day'] },
+  };
   const JPG = ['image/jpeg', 0.94], PNG = ['image/png'];
   const lay = (w, h, n, max = 1900) => { const cols = Math.max(1, Math.min(n, Math.floor(max / (w + 2)))); return { cols, w: cols * (w + 2), h: Math.ceil(n / cols) * (h + 2) }; };
 
@@ -38,25 +49,33 @@
     const q = K.make(g, S.W, S.H, cam, S.mood), at = S.unview(0, L.d); q.car(kind, at[0], at[1], (dir > 0 ? 0 : 180) - (cam.yaw || 0), paint, { on: S.mood.lit, tail: 1 }); q.flushGlows(); return [c, { x: x0, y: L.y, w, h: L.h, dir, ms: L.ms }];
   }
 
+  // the lamps that never quite hold steady: the seven brightest, not one on another
+  const lamps = (S, W) => { const near = []; for (const [p, r, , a] of S.glows.slice().sort((x, y) => y[1] * y[3] - x[1] * x[3])) if (near.length < 7 && p[0] > 0 && p[0] < W && p[1] > 0 && !near.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] * 1.2)) near.push([p[0], p[1], r]); return near; };
+  // everything that moves by itself: dogs, people, and what has a path of its own
+  function* moving(L, S, K, o, emit) {
+    for (const p of L.pets || []) { const [c, m] = pet(p, S, K); emit('pet', c, PNG, m); yield; }
+    for (const f of L.folk || []) { const im = o.art[f.n]; if (!im) continue; const [c, m] = who(f, im, S.mood, K); emit('who', c, PNG, m); yield; }
+    for (const { c, keys, ...m } of L.movers || []) { emit('move', c, PNG, { ...m, x: Math.round(m.x), y: Math.round(m.y), keys: keys.map(k => k.map((v, i) => +v.toFixed(i ? 1 : 4))) }); yield; }
+  }
   function* run(o, emit) {
     window.LSROW = !!o.row;
     const { place, mood, W, H } = o, K = InkStreet, PL = PLACES[place], cv = (w, h) => { const c = K.MKCV(w, h); return [c, c.getContext('2d', { willReadFrequently: true })]; }, free = (c) => { c.width = c.height = 1; };
     const [main, g] = cv(W, H), S = yield* PL.draw(g, W, H, mood), hy = Math.min(H, Math.ceil(S.cam.hy) + 1), L = S.live;
+    if (L.inside) { const near = lamps(S, W); S.flushGlows(); PL.people(S, mood, o.who); yield; emit('scene', main, JPG, { w: W, h: H }); yield; free(main); yield* moving(L, S, K, o, emit); return { smoke: L.smoke || [], glows: near, lit: !!S.mood.lit, inside: true }; }
     // the sky, slid in behind; the street's own outline kept first, for the band. Then the lights' glow and the shadows people stand on
     const [cut, cg] = cv(W, hy); cg.drawImage(main, 0, 0); yield;
-    const [sky, sg] = cv(W, hy), S2 = K.make(sg, W, H, S.cam, S.mood); STREET.kit(S2, W > H).paintSky(L.flip); yield;
+    const [sky, sg] = cv(W, hy), S2 = K.make(sg, W, H, S.cam, S.mood); STREET.kit(S2, W > H).paintSky(L.flip, L.low); yield;
     g.globalCompositeOperation = 'destination-over'; g.drawImage(sky, 0, 0); g.globalCompositeOperation = 'source-over'; free(sky);
-    const near = []; for (const [p, r, , a] of S.glows.slice().sort((x, y) => y[1] * y[3] - x[1] * x[3])) if (near.length < 7 && p[0] > 0 && p[0] < W && p[1] > 0 && !near.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] * 1.2)) near.push([p[0], p[1], r]);
-    S.flushGlows(); PL.people(S, mood); yield;
+    const near = lamps(S, W);
+    S.flushGlows(); PL.people(S, mood, o.who); yield;
     emit('scene', main, JPG, { w: W, h: H }); yield;
     cg.globalCompositeOperation = 'source-in'; cg.drawImage(main, 0, 0); emit('band', cut, PNG, { x: 0, y: 0, w: W, h: hy }); yield;
     for (const c of S2.live.clouds) { let p = c.c; if (c.flip) { const [m, mg] = cv(c.w, c.h); mg.translate(c.w, 0); mg.scale(-1, 1); mg.drawImage(c.c, 0, 0); p = m; } emit('cloud', p, PNG, { x: c.x, y: c.y, w: c.w, h: c.h }); yield; }
     const Z = L.lane; if (Z && Z.near) { const im = g.getImageData(0, Z.y, W, Z.h), a = im.data; for (let i = 0; i < Z.mask.length; i++) if (!Z.mask[i]) a[i * 4 + 3] = 0; const [f, fg] = cv(W, Z.h); fg.putImageData(im, 0, 0); emit('front', f, PNG, { x: 0, y: Z.y, w: W, h: Z.h }); yield; }
     if (Z) for (const c of Z.cars) { emit('car', ...((q) => [q[0], PNG, q[1]])(car(c, S, K))); yield; }
     free(main);
-    for (const p of L.pets) { const [c, m] = pet(p, S, K); emit('pet', c, PNG, m); yield; }
-    for (const f of L.folk) { const im = o.art[f.n]; if (!im) continue; const [c, m] = who(f, im, S.mood, K); emit('who', c, PNG, m); yield; }
+    yield* moving(L, S, K, o, emit);
     return { smoke: L.smoke, glows: near, lit: !!S.mood.lit };
   }
-  window.LSBUILD = { run, FILES };
+  window.LSBUILD = { run, FILES, LOOKS };
 })();

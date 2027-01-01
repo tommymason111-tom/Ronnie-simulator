@@ -1123,7 +1123,7 @@ export const makeGame = (kind, o) => { o = o || {}; const s = GAMES[kind](o), a 
 export class Panel {
   constructor({ scene, player, renderer }) {
     this.scene = scene; this.player = player; this.renderer = renderer;
-    this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = S; this.g = this.cv.getContext('2d');
+    this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 0; this.g = this.cv.getContext('2d');      // (1MB: its size while something's on it (redraw), let go of as it's closed)
     // phone / computer: a box in the middle of the screen
     this.wrap = document.createElement('div'); this.wrap.id = 'imp-panel';
     Object.assign(this.wrap.style, { position: 'fixed', inset: '0', display: 'none', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.45)', zIndex: 70, touchAction: 'none' });
@@ -1138,7 +1138,7 @@ export class Panel {
     this.x.addEventListener('click', (e) => { e.stopPropagation(); if (this.canClose) this.close(); });
     ['pointerdown', 'touchstart', 'mousedown', 'wheel'].forEach(k => this.wrap.addEventListener(k, (e) => e.stopPropagation()));
     // VR: the same picture on a panel in front of you, a dot where you're pointing
-    this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.version = 0;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthTest: false, depthWrite: false })); this.mesh.renderOrder = 64; this.mesh.visible = false; scene.add(this.mesh);
     this.dot = new THREE.Mesh(new THREE.CircleGeometry(0.012, 16), new THREE.MeshBasicMaterial({ color: 0xffd400, depthTest: false })); this.dot.renderOrder = 65; this.dot.visible = false; scene.add(this.dot);
     this.ray = new THREE.Raycaster(); this.trigWas = false; this.cur = null; this.t = 0;
@@ -1156,9 +1156,9 @@ export class Panel {
     this.player.menuLock = true; if (this.player.flatMove) this.player.flatMove = { x: 0, z: 0 };
     this.redraw();
   }
-  close(silent) { const was = this.cur; this.cur = null; this.wrap.style.display = 'none'; this.mesh.visible = false; this.dot.visible = false; this.player.menuLock = false; if (was && !silent && this.onClose) this.onClose(); }
+  close(silent) { const was = this.cur; this.cur = null; this.cv.width = this.cv.height = 0; this.wrap.style.display = 'none'; this.mesh.visible = false; this.dot.visible = false; this.player.menuLock = false; if (was && !silent && this.onClose) this.onClose(); }
   input(kind, x, y) { const c = this.cur; if (!c || this.doneT > 0) return; c[kind] && c[kind](x, y); this.redraw(); }
-  redraw() { const c = this.cur; if (!c) return; this.g.clearRect(0, 0, S, S); c.draw(this.g, this.t); if (this.doneT > 0) { this.g.fillStyle = 'rgba(0,40,0,0.55)'; rr(this.g, 4, 4, S - 8, S - 8, 30); this.g.fill(); txt(this.g, '\uE04A TASK DONE!', S / 2, S / 2, 52, '#a8d08d'); } this.tex.needsUpdate = true; }
+  redraw() { const c = this.cur; if (!c) return; if (!this.cv.width) this.cv.width = this.cv.height = S; this.g.clearRect(0, 0, S, S); c.draw(this.g, this.t); if (this.doneT > 0) { this.g.fillStyle = 'rgba(0,40,0,0.55)'; rr(this.g, 4, 4, S - 8, S - 8, 30); this.g.fill(); txt(this.g, '\uE04A TASK DONE!', S / 2, S / 2, 52, '#a8d08d'); } this.tex.needsUpdate = true; }
   update(dt) {
     const c = this.cur; if (!c) return; this.t += dt;
     const vr = this.renderer.xr.isPresenting;

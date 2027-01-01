@@ -6,7 +6,7 @@ import { launch, newPage, checker, sleep } from './lib/game.mjs';
 export default async function () {
   const C = checker('lastclose'), b = await launch();
   try {
-    const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    const p = await newPage(b, { width: 390, height: 844, mobile: true, oldmenu: true });      // (the note itself; the lobby shows what's in it on a page of its own: newlobby.test.mjs)
     await p.addInitScript(() => { try { if (sessionStorage.getItem('__seeded')) return; sessionStorage.setItem('__seeded', '1'); const now = Date.now();
       localStorage.setItem('rs_lastkill', JSON.stringify({ at: now - 60000, st: 'new game: snd', p: 'pub', md: 'roam', fk: 4, mem: 900, v: '9.9.9' }));
       localStorage.setItem('rs_lasterr', JSON.stringify({ at: now - 30000, k: 'error', m: 'boom <b>x</b>', s: 'snd.js:10', p: 'pub', md: 'snd', v: '9.9.9' })); } catch (e) {} });

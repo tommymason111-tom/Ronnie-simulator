@@ -1,0 +1,69 @@
+{
+ "note": "tools/hands/foodholds.mjs: how everybody holds everything there is to eat and drink, as js/grips.js fits it. Run it again when the fit changes",
+ "who": {
+  "aidan": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "aidanw": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "alfie": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "ben": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "chloe": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "connor": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "dylan": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "ethan": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "harry": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "ian": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "joe": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "lewis": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "noah": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "oliver": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "ronnie": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  },
+  "tommy": {
+   "fit": "06a568b4e630",
+   "holds": 97
+  }
+ }
+}

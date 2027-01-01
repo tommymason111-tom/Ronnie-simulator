@@ -3,6 +3,7 @@
 // showing), then it splits and rips (holes, frayed edges), until it's just tatters across his chest.
 // Built in a unit space (radius ~1, front of the belly towards -z) and scaled to the belly's size by the player.
 import * as THREE from 'three';
+import { shareCorners } from './geo.js';
 
 const SKIN = new THREE.Color(0xf1c4a6), CREASE = new THREE.Color(0xb47a62), PINK = new THREE.Color(0xe8a090), NAVEL = new THREE.Color(0x7a4a3a);
 const TEE = new THREE.Color(0x1f4fbf), TEE_DARK = new THREE.Color(0x15398c), FRAY = new THREE.Color(0x8aa6e6);
@@ -75,9 +76,9 @@ function build(st, shirt) {
       C.set([cc.r, cc.g, cc.b], (j * 3 + k) * 3); } });
     const N = new Float32Array(keep.length * 9); keep.forEach((t, j) => { for (let k = 0; k < 3; k++) N.set([g.attributes.normal.getX(t + k), g.attributes.normal.getY(t + k), g.attributes.normal.getZ(t + k)], (j * 3 + k) * 3); });
     ng.setAttribute('position', new THREE.BufferAttribute(P, 3)); ng.setAttribute('color', new THREE.BufferAttribute(C, 3)); ng.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-    g.dispose(); return ng;
+    g.dispose(); return shareCorners(ng);      // (each corner kept once: a quarter of the memory, the same numbers)
   }
-  g.deleteAttribute('orig'); return g;
+  g.deleteAttribute('orig'); return shareCorners(g);
 }
 
 export class Belly {
@@ -96,9 +97,16 @@ export class Belly {
   // grew into it stopped the game dead for a third of a second on a phone, so they're all made beforehand, in quiet
   // moments (main.js). Returns false once every look is ready.
   warm() {
+    if (this.resting) return true;      // (nobody's growing: asked again once they are)
     for (let st = 0; st <= 5; st++) { const c = this.cache[st] || (this.cache[st] = {});
       if (!c.skin) { c.skin = build(st, false); return true; } if (!c.tee) { c.tee = build(st, true); return true; } }
     return false;
+  }
+  // A GAME NOBODY EATS IN (Search & Destroy: snd.js): only the look you've got is kept and no others are made ready till it's
+  // over (~10MB of shapes). One that's wanted anyway is made there and then, as ever (setStage)
+  rest(on) {
+    this.resting = !!on; if (!on) return;
+    for (const st of Object.keys(this.cache)) if (+st !== this.stage) { const c = this.cache[st]; delete this.cache[st]; for (const g of [c.skin, c.tee]) if (g) g.dispose(); }
   }
   // which of the belly model's six looks a belly size means (ten stages' belly values: 1 ... 3)
   static stageFor(b) { return [1.15, 1.5, 1.9, 2.3, 2.7].filter(x => b >= x).length; }
