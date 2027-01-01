@@ -656,7 +656,7 @@ export const GUNSYS = {
     // (where they sit in the old hand: your own hand moves them each frame, fparms.js carry)
     U.shell.position.set(0, 0, -0.03); U.shell.quaternion.identity(); U.shell.scale.setScalar(1); if (U.heldMag) { U.heldMag.position.copy(U.heldMag.userData.base); U.heldMag.quaternion.identity(); U.heldMag.scale.setScalar(1); }
     // the muzzle flash
-    const fl = U.flash, fk = (t - (this.flashT ?? -9)) / 0.05, fs = fpFlash(G); fl.visible = fk >= 0 && fk < 1 && !scoped && fs > 0; if (fl.visible) { fl.position.copy(M.muzzle); fl.rotation.set(0, 0, Math.random() * 6); fl.scale.setScalar(fs * (1.2 - fk * 0.5)); flashMat.color.setHex(G.tr || 0xffd890); }
+    const fl = U.flash, fk = (t - (this.flashT ?? -9)) / 0.05, fs = fpFlash(G); fl.visible = fk >= 0 && fk < 1 && !scoped && fs > 0; if (fl.visible) { fl.position.copy(M.muzzle); fl.rotation.set(0, 0, Math.random() * 6); fl.scale.setScalar(fs * (1.2 - fk * 0.5)); if (k > 0.3) { fl.scale.multiplyScalar(0.7); fl.scale.z *= 0.3; }      /* (aimed: seen end on, so a star, not its length coming back at you) */ flashMat.color.setHex(G.tr || 0xffd890); }
     // planting (the bomb in your hands, going down, a finger on the keypad); defusing, you're lying at the laptop (snd.js bombTick)
     const A = U.actG; A.visible = this.vmPut > 0.05 && (my.act || this.lastAct || {}).k !== 'defuse'; if (A.visible) { const a = my.act || this.lastAct || { k: 'plant', t0: t, T: 1 }; if (my.act) this.lastAct = my.act; const pk = clamp((t - a.t0) / a.T, 0, 1), up = (1 - this.vmPut);
       A.position.set(0, -0.26 - up * 0.3, -0.42); A.rotation.set(0.5, 0, 0); A.scale.setScalar(0.9);

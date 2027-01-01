@@ -91,7 +91,8 @@ export const FX = {
   // (sized by the gun's own fx, js/weapons/guns.js; a crossbow has none; a rocket's backblast out of the back of the tube,
   // not for your own: it goes out behind you, and drawn at your own gun it was a glare over your whole view)
   flash(at, G, dir, mine) {
-    const fs = flashSize(G.id, 1.4, 0.45); if (!this.flPool || fs === 0) return; const m = this.flPool[this.flI++ % N_FL], u = m.userData; m.position.copy(at); if (dir) { _v.copy(at).add(dir); m.lookAt(_v); m.rotateZ(Math.random() * 6); } else m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    const fs = flashSize(G.id, 1.4, 0.45); if (!this.flPool || fs === 0 || (mine && this.my.adsK > 0.3)) return;      // (aimed, you're looking straight down it: its sides were hard yellow sheets across the whole view; the one on the gun's enough)
+    const m = this.flPool[this.flI++ % N_FL], u = m.userData; m.position.copy(at); if (dir) { _v.copy(at).add(dir); m.lookAt(_v); m.rotateZ(Math.random() * 6); } else m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
     u.t = 0; u.life = 0.06; u.s = fs ?? (G.pellets > 1 || G.dmg > 45 ? 0.32 : 0.2); m.scale.setScalar(u.s); m.material.color.setHex(G.id === 'monstor' ? 0xb4ff6a : 0xffd890); m.material.opacity = 1; m.visible = true;
     // a wisp of smoke out of the muzzle (the gun's own fx.smoke: a pistol's faint, a shotgun's or a launcher's thick; an
     // automatic's every few shots; your own fainter, and none from the lighter guns, so it never clouds your aim)
