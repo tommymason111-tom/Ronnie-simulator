@@ -14,8 +14,9 @@ Python needs numpy, scipy, pillow, opencv. `MESHOPT=` is a folder with meshoptim
    - `node tools/fives/lods.mjs <who>`, `TRIS=5300 node tools/fives/crowd.mjs <who>`, `TRIS=6900 node tools/fives/crowd.mjs --ref <who>` (across the football pitch, behind the fence, the ref)
    - `REST=3000 node tools/trolley/riders.mjs <who>`, `node tools/trolley/made.mjs`
    - `HEAD=1650 REST=1500 node tools/salad/drivers.mjs <who>`, `node tools/salad/cars.mjs <who> <who>2 <who>3 <who>4`
+     Chloe: `LOW=1.4726 HEAD=1900 REST=1500` (LOW: where today's head ends; without it the neck took the face's triangles and the inside of a smile came out as a moustache). Look at the face in the car close up: `STILL=x.jpg film.mjs <who> <dir> car new`
    - then `far: 1` in their line in `js/bodies.js`. Without it the game uses today's (no harm, but the old body is in the trolley and the car, and the full body is drawn across the pitch).
-   - The trolley and driver tools keep what came out of the game in `/tmp/trolley-riders-new` and `/tmp/salad-drivers-new`: delete theirs after the body changes.
+   - The trolley and driver tools keep what came out of the game in `trolley-riders-new` and `salad-drivers-new` in the temp folder (`TMPDIR`, or `/tmp`): delete theirs after the body changes.
 5. Look: `view.mjs` (today's left, new right), `does.mjs` (emotes, food, guns: today's above new; `CLOSE=1` for hands), `film.mjs` (the film).
 
 ## Changes to take back to Lewis's branch
