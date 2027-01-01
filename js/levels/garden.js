@@ -272,7 +272,7 @@ export async function buildGarden(scene) {
       for (const q of [A, B, C]) { pos.push(...q); uv.push((q[0] * tu[0] + q[2] * tu[2]) / 1.2, (q[0] * tv[0] + q[1] * tv[1] + q[2] * tv[2]) * 1.46); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     const rt = roofTex(); rt.wrapS = rt.wrapT = THREE.RepeatWrapping;
-    const roof = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: rt, side: THREE.DoubleSide })); scene.add(roof);
+    const roof = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: rt, color: new THREE.Color(0.40, 0.56, 0.74), side: THREE.DoubleSide })); scene.add(roof);      // (brown tiles, not orange: the midday sun's square on this side of it)
     if (late()) await breath(); await buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat: roof.material, roofEnd: { za, zb, y0, R2, xa, hip } });      // the front and the street (lewisFront.js)
     if (late()) await breath(); fasciaRun(k, 'x', HZ0 - 0.1, xa, xb, y0 - 0.16, -1, 0.25); fasciaRun(k, 'z', HX1 + 0.1, za, zb, y0 - 0.16, 1, 0.25); fasciaRun(k, 'x', HZ1 + 0.1, xa + hip + 0.215, xb, y0 - 0.16, 1, 0.25);
     if (late()) await breath(); gutterRun(k, 'x', HZ0 - 0.1, xa + 0.05, xb - 0.3, y0 - 0.04, -1, 0.26, [-12.45, -7.6, -6.15, -1.25]);
@@ -734,7 +734,7 @@ export async function buildGarden(scene) {
   const CX0 = -4.5, CX1 = 5.0, CZ0 = -16.2, CZ1 = -11, CH = 2.4, PART = -0.7;
   const DARK = pineBoards('#b8682e');                                           // honey-orange tongue-and-groove pine, like the real cabin (gardenfit8)
   { const fl = k.floor(CX0, CZ0, CX1, CZ1, DARK, 0.008, 1.0);                                        // the floor: the same pine, a shade deeper (the walls' picture: no more memory)
-    fl.material.map.repeat.set((CX1 - CX0) / BOARD_U, (CZ1 - CZ0) / BOARD_V); fl.material.color.setRGB(0.9, 0.86, 0.9); }
+    fl.material.map.repeat.set((CX1 - CX0) / BOARD_U, (CZ1 - CZ0) / BOARD_V); fl.material.color.setRGB(0.36, 0.39, 0.46); }      // (brown in plain daylight, as it's always been: not orange)
   // a grey concrete plinth all round the bottom, sticking out a touch
   const WINS = [[-3.05, -2.0], [0.85, 1.55], [3.85, 4.55]];      // the front's windows (spare room; the lounge's either side of the doors), all sill 1.05, head 1.9
   wallRun('x', CZ1, CX0, CX1, CH, [...WINS.map(([a, b]) => [a, b, 1.05, 1.9]), [1.9, 3.5, 0, 2.05]], { tex: CLAD, inTex: DARK, inColor: 0xb8682e, inSign: -1, t: 0.14 });   // windows, double doors (lounge)
@@ -840,7 +840,7 @@ export async function buildGarden(scene) {
     cardMachine(k, 1.8, 0.44, -12.55, 0.3);                                                                                           // a card machine
     sweetBowl(k, 1.78, 0.44, -12.82);                                                                                                 // a bowl of marshmallows
     k.spawns.push(new THREE.Vector3(2.4, 0.5, -12.5)); }
-  if (late()) await breath(); k.floor(0.9, -14.8, 3.4, -13.0, fluffTex(), 0.014, 0.35); rugEdge(k, 0.9, -14.8, 3.4, -13.0);                  // the grey fluffy rug (its soft edge and tufts)
+  if (late()) await breath(); k.floor(0.9, -14.8, 3.4, -13.0, fluffTex(), 0.014, 0.35).material.color.setRGB(0.40, 0.43, 0.49); rugEdge(k, 0.9, -14.8, 3.4, -13.0);                  // the grey fluffy rug (its soft edge and tufts)
   // the mess: cans, bottles, pizza boxes, crisp packets everywhere
   // (detailed, instanced: see clutter.js. Thinned out: a piece left out still draws its numbers, so everything after lands where it did)
   // Strewn pieces never land in one already there (a can half into a pizza box): each one's footprint on the floor (its own
@@ -1131,7 +1131,7 @@ export async function buildGarden(scene) {
     room.kitLights = { ...L, halos: { list: [...((L.halos && L.halos.list) || []), ...P] }, windows: [off, off, off, { x: -3.8, y: 3.9, z: 2.05, nx: 0, nz: -1, w: 2.1, h: 1.1 }, off, off, { x: 2.65, y: 3.9, z: 2.05, nx: 0, nz: -1, w: 0.8, h: 0.9 }, far(-7.6, 3.6, 0.82), far(-3.2, 3.6, 0.82), far(4.9, 3.6, 0.82)] }; }
   const inWalls = WALLS.map(w => w.axis === 'x' ? { ...w, c: F(w.c) } : { ...w, a0: F(w.a0), a1: F(w.a1), holes: w.holes.map(h => [F(h[0]), F(h[1]), h[2], h[3]]) });
   const inLamps = [...((room.kitLights && room.kitLights.lamps) || [])].flatMap(([, l]) => l).filter(l => l[1] > 1.6 && l[1] < 2.7 && room.indoors(l[0], l[2])).map(l => [l[0], l[1], l[2]]);
-  const look = await gardenLook(scene, { inside: (m) => { const b = boxOf3(m); return b.min.z < 12.3 && b.max.z > F(B.z0) && b.min.x < 6.6 && b.max.x > -6.6; }, rooms: { x0: B.x0 - 0.2, x1: B.x1 + 0.2, z0: F(-16.4), z1: 12.2, walls: inWalls, indoors: room.indoors, lamps: inLamps, shut: (h, w) => w.c === 12 && h[2] === 0, things: k.colliders.map(c => ({ x0: c.min.x, x1: c.max.x, z0: c.min.z, z1: c.max.z, y0: c.min.y, y1: c.max.y })).filter(b => b.y1 < 2 && b.x1 - b.x0 < 4 && b.z1 - b.z0 < 4) }, plants: PL, skins: [[CLAD, 'logs'], [BRICK, 'brick']], lawn: { x0: B.x0, z0: F(B.z0), x1: B.x1, z1: 0.7, at: lawn.at, grows, worn: WORN, tall: stood } });      // (what the lawn, the plants and the light on them look like)
+  const look = await gardenLook(scene, { inside: (m) => { const b = boxOf3(m); return b.min.z < 12.3 && b.max.z > F(B.z0) && b.min.x < 6.6 && b.max.x > -6.6; }, rooms: { dim: (x, z) => z < -10 ? 0.66 : 1, /* (the cabin: brown wood, and orange in any more light than that) */ x0: B.x0 - 0.2, x1: B.x1 + 0.2, z0: F(-16.4), z1: 12.2, walls: inWalls, indoors: room.indoors, lamps: inLamps, shut: (h, w) => w.c === 12 && h[2] === 0, things: k.colliders.map(c => ({ x0: c.min.x, x1: c.max.x, z0: c.min.z, z1: c.max.z, y0: c.min.y, y1: c.max.y })).filter(b => b.y1 < 2 && b.x1 - b.x0 < 4 && b.z1 - b.z0 < 4) }, plants: PL, skins: [[CLAD, 'logs'], [BRICK, 'brick']], lawn: { x0: B.x0, z0: F(B.z0), x1: B.x1, z1: 0.7, at: lawn.at, grows, worn: WORN, tall: stood } });      // (what the lawn, the plants and the light on them look like)
   // a lovely summer's day: warm low-ish sun with real soft shadows, a light haze in the distance
   room.shadows = true;
   const stoneAt = (x, z) => STONES.some(([sx, sz, r]) => (x - sx) ** 2 + (z - Gs(sz)) ** 2 < r * r * 0.8) ? STONE_TOP : null;      // (on a stepping stone: its top)

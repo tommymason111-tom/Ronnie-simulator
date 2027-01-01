@@ -526,7 +526,7 @@ export function banister(k, { bx, za, zc, rail, stepTop, ceil, col, spCol }) {
 // a back bowed to fit you (a curved top rail and four curved slats between two uprights), arms that sweep forward off
 // the uprights and roll down into the front legs, splayed legs with scuffed feet; the plastic gone a touch grey and
 // chalky where the sun gets it (the arm tops, the top rail), dusty low down
-export function plasticChair(k, x, z, ry, col = 0x5c6068, timber = 0x9a6a3e) {      // (a powder-coated metal frame with slats of oiled wood: all black, it was a hole in the picture whatever the light)
+export function plasticChair(k, x, z, ry, col = 0x5c6068, timber = 0x5e5148) {      // (a powder-coated metal frame with slats of old grey wood: all black, it was a hole in the picture whatever the light)
   const P = put(k, x, z, ry), o = { gloss: 0.45 }, FADE = timber, DUST = 0x34322e;
   const Q = (g, c = col, oo = o) => P(g, c, c === timber ? WOOD : PAINT, 0, 0, 0, [0, 0, 0], c === timber ? { ...oo, grain: V3(1, 0, 0) } : oo);
   const tube = (pts, r, c = col) => Q(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), pts.length * 6, r, 8, false), c);

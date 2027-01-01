@@ -1,5 +1,12 @@
 # GRAPHICS: RACE A MATE's look, everywhere (the owner, 1 January 2027)
 
+## THE OWNER, 1 January 2027, on seeing the pictures: "Don't want that golden hour lighting on everything, the original was fine"
+
+Plain daylight is the usual look. No golden hour or sunset in the random skies, and no orange or yellow tint on walls, grass, skin or white things. Anything below about a warm key light or a golden hour is from before this.
+
+- **The locker, the guns, the garage and Dylan's workshop** go back to the live game's light (done on `claude/next`). `claude/graphics-garden` still has the other light in them (`9478208` up to `58ec19d`): **don't take `js/camopage.js`, `js/camopics.js`, `assets/camos/`, `js/lobby3d.js`, `js/garage3d.js`, `js/garageroom.js`, `css/lobby.css` or `css/trophies.css` from it.** The one thing worth having is `onChip` in `js/roomlight.js` (it skips uniforms starting `wx`): that's the garage's leftover picture mended.
+- **Lewis's garden in plain daylight (GRAPHICS 3):** `docs/graphics/garden-day.jpg`, live beside now. Was too warm, and mended: the lawn (straw, now green), the house's roof and the garden chair (orange, now brown), the cabin inside (glowed orange, now brown boards as it's always been) and the lamps indoors (white by day, hardly yellow at night). Only the garden's own files: `js/levels/{garden,gardenlook,gardenfit,indoorlight}.js`. The older `garden-*.jpg` and the film show the golden hour and the old lawn.
+
 ## NEEDED in anything joined from `61a05458` or earlier (GRAPHICS 1, 1 January)
 
 **Lidl, then La Grande Portion in one sitting: some of the restaurant's things weren't drawn** (the room's light written twice into what the two share). Fixed in the commit that has this note: `js/levels/roomlight.js` (`light`, `NO`) and `js/weather.js` (`sway`). `KINDS=after node run.mjs clash` fails without it; `noreload` (`NR=mem`) was what found it.
