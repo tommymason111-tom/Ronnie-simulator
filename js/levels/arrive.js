@@ -9,9 +9,8 @@ export const FRONT = (a, b) => [170.6 + 0.7723 * a + 0.6353 * b, 64.1 - 0.6353 *
 // (parked cars stood in that lane, in the mouth of it and in the two spaces: put away with the others while the opening's on)
 export const AWAY2 = [[105.29, 75.73], [101.48, 70.2], [109.19, 80.25], [120, 92.3], [124.1, 97.2], [127.9, 102], [132.3, 107.4], [136.1, 111.7], [140.91, 117.48], [116.61, 82.16], [107.8, 123.5], [112.56, 112.47]];
 
-// the hump across the way in (tools/cage/wayin.mjs H0, H1): how high the ground is there
-const H0 = [127.9, 115.6], H1 = [136.6, 108.4], HU = [-0.7704, 0.6376], HN = [0.6376, 0.7704], HY = [[0, 0.075], [0.5, 0.075], [1.1, 0.06], [1.9, 0]];
-export const hump = (x, z) => { const u = (x - H1[0]) * HU[0] + (z - H1[1]) * HU[1], o = abs((x - H1[0]) * HN[0] + (z - H1[1]) * HN[1]); if (o >= 1.9) return 0; let i = 1; while (o > HY[i][0]) i++; const [a, ya] = HY[i - 1], [b, yb] = HY[i]; return mix(ya, yb, (o - a) / (b - a)) * sm((u - 0.1) / 0.5) * sm((11.2 - u) / 0.5); }, over = (u, o) => [H1[0] + HU[0] * u + HN[0] * o, H1[1] + HU[1] * u + HN[1] * o];      // (over: u across it, o along the way in)
+// the crossing over the way in (tools/cage/wayin.mjs H0, H1). over: u across it, o along the way in
+const H1 = [136.6, 108.4], HU = [-0.7704, 0.6376], HN = [0.6376, 0.7704], over = (u, o) => [H1[0] + HU[0] * u + HN[0] * o, H1[1] + HU[1] * u + HN[1] * o];
 // a line with its corners rounded, r at most
 function bend(P, r) { const R = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], c = P[i + 1]; if (!c) { R.push(b); break; } const l = hypot(b[0] - a[0], b[1] - a[1]), m = hypot(c[0] - b[0], c[1] - b[1]), q = min(r, l * 0.48, m * 0.48), p = [b[0] + (a[0] - b[0]) / l * q, b[1] + (a[1] - b[1]) / l * q], e = [b[0] + (c[0] - b[0]) / m * q, b[1] + (c[1] - b[1]) / m * q]; for (let u = 0; u <= 1.001; u += 0.05) { const w = 1 - u; R.push([w * w * p[0] + 2 * w * u * b[0] + u * u * e[0], w * w * p[1] + 2 * w * u * b[1] + u * u * e[1]]); } } return R; }
 const line = (P, r = 5) => { const R = bend(P, r), D = [0]; for (let i = 1; i < R.length; i++) D.push(D[i - 1] + hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1])); return { R, D, len: D[D.length - 1] }; };
@@ -21,7 +20,7 @@ const _a = { x: 0, z: 0 }, _b = { x: 0, z: 0 }, head = (m, d, w = 0.5) => { put(
 const gone = (L, v, A, B, u) => { const T = L / v + A / 2 + B / 2; u = clamp(u, 0, T); return u < A ? v * u * u / (2 * A) : u > T - B ? L - v * (T - u) ** 2 / (2 * B) : v * (u - A / 2); };
 // a car, by its back wheels: legs [{ t, P, v, go: rolling as it starts, on: rolling as it ends, back: in reverse }] -> f(t, q)
 export function drive(legs) { const K = legs.map(l => ({ ...l, m: line(l.P, l.r || 5), A: l.go ? 0 : l.v / 1.6, B: l.on ? 0 : l.v / 1.9 })), o = { x: 0, z: 0 }; let sum = 0; for (const k of K) { k.at = sum; sum += k.m.len * (k.back ? -1 : 1); }
-  return (t, q) => { let i = K.length - 1; while (i > 0 && K[i].t > t) i--; const k = K[i], d = gone(k.m.len, k.v, k.A, k.B, t - k.t), s = k.back ? -1 : 1; put(k.m, d, o); const f = head(k.m, d) + (k.back ? PI : 0), turn = wrap(head(k.m, d + 0.5) - head(k.m, d - 0.5)) * s; q[0] = o.x + 1.3 * sin(f); q[2] = o.z + 1.3 * cos(f); q[3] = f; { const a = hump(o.x, o.z), b = hump(o.x + 2.6 * sin(f), o.z + 2.6 * cos(f)); q[1] = (a + b) / 2; q[8] = (b - a) / 2.6; } q[4] = (k.at + d * s) / 0.31; q[5] = clamp(turn * 2.6, -0.55, 0.55); }; }
+  return (t, q) => { let i = K.length - 1; while (i > 0 && K[i].t > t) i--; const k = K[i], d = gone(k.m.len, k.v, k.A, k.B, t - k.t), s = k.back ? -1 : 1; put(k.m, d, o); const f = head(k.m, d) + (k.back ? PI : 0), turn = wrap(head(k.m, d + 0.5) - head(k.m, d - 0.5)) * s; q[0] = o.x + 1.3 * sin(f); q[2] = o.z + 1.3 * cos(f); q[3] = f; q[1] = q[8] = 0; q[4] = (k.at + d * s) / 0.31; q[5] = clamp(turn * 2.6, -0.55, 0.55); }; }
 
 export function entrance(W, T) {
   const { one, to, pals, chat, wave, scene, H } = T;
@@ -29,7 +28,7 @@ export function entrance(W, T) {
   scene('gate');
   W.T.c2 = drive([{ t: -4.9, v: 5, go: 1, P: [[140, 145.5], [147, 139.7], [145, 129], [134.58, 117.64]] }, { t: 3.0, v: 4.2, r: 3.4, P: [[134.58, 117.64], [129.3, 111.8], [121.8, 113.4], [113.5, 113.6], [108.9, 116.8], [105, 120.1], [107, 122.5]] }]);
   W.T.c3 = drive([{ t: -3.4, v: 5, go: 1, P: [[140, 145.5], [147, 139.7], [146, 130], [138.77, 122.32]] }, { t: 3.9, v: 4, P: [[138.77, 122.32], [130.8, 112.6], LANE(6, 0.3), LANE(14, 0.5), LANE(19, 0.5)] }]);
-  { const G = [0, 1].map(i => { const o = i ? 0.34 : -0.34, p = one(over(-1, o), 0, [1.02, 0.95][i]); p.high = hump; p.f0 = p.f = atan2(HU[0], HU[1]); p.walk(-5 + i * 0.05, [over(12.45 - o, o), [131.5 - 0.8 * o, 122.9 + 0.6 * o]], 1.4); return p; }), a = G[1], b = G[0];      // (a: on the car's side, so the one who says thanks)
+  { const G = [0, 1].map(i => { const o = i ? 0.34 : -0.34, p = one(over(-1, o), 0, [1.02, 0.95][i]); p.f0 = p.f = atan2(HU[0], HU[1]); p.walk(-5 + i * 0.05, [over(12.45 - o, o), [131.5 - 0.8 * o, 122.9 + 0.6 * o]], 1.4); return p; }), a = G[1], b = G[0];      // (a: on the car's side, so the one who says thanks)
     a.head(-0.6, 1.0, 0, 0.4).arm(0.3, 'L', [0.3, 1.62, 0.2, 0, 0.5], 0.4).arm(1.25, 'L', 'hang', 0.5).head(1.5, 0, 0, 0.45); b.arm(-9, 'R', 'pocket').head(-1.2, 0.7, 0, 0.45).head(0.6, 0, 0, 0.5); b.hold(-9, 'L', 8).arm(-9, 'L', 'bag'); b.head(2.6, 0.6, 0.05, 0.4).head(4.2, 0, 0, 0.5); a.head(2.9, -0.6, 0, 0.4).head(4.4, 0, 0, 0.5); pals(a, b); }
   // ================================================================ THE CENTRE. Backed into a space: past it, and back round, somebody stood in the corner of it waving them in
   scene('centre');
