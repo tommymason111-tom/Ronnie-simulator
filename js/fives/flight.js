@@ -7,8 +7,11 @@ import * as THREE from 'three';
 const { min } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // [x, y, z,  metres a second there,  what it's looking at there (none: on its way from the last to the next),  a name]
 export const WAY = [
-  [169.5, 3.8, 124, 5.4, [150.6, 2.0, 114.0], 'gate'],
-  [161.5, 3.6, 120.6, 5.5, [151.6, 1.9, 113.3]],
+  [185.6, 3.0, 79, 5.2, [174.9, 2.4, 61.2], 'doors'],
+  [183.6, 3.3, 88.5, 6.2, [173.5, 2.4, 61.8]],
+  [179, 3.7, 104, 9.4, [163, 2.2, 84]],
+  [171.5, 3.8, 117, 8, [153.5, 2.0, 112.4], 'gate'],
+  [162.4, 3.6, 120.8, 5.5, [151.9, 1.9, 113.4]],
   [153, 3.5, 117.4, 8.4, [136, 1.6, 110.5]],
   [144.4, 3.5, 115, 9.4, [126, 1.6, 100.5]],
   [136, 3.4, 111.7, 8.6, [119.5, 1.9, 84]],
@@ -38,7 +41,7 @@ const AT = new Float32Array(N + 1), M = 6000, D = new Float64Array(M + 1); for (
 const when = (s) => { const k = clamp(s / len, 0, 1) * M, a = min(M - 1, k | 0); return D[a] + (D[a + 1] - D[a]) * (k - a); }, T = D[M];
 for (let i = 1, j = 0; i <= N; i++) { const t = i / N * T; while (j < M - 1 && D[j + 1] < t) j++; AT[i] = min(len, (j + (t - D[j]) / (D[j + 1] - D[j])) / M * len); }
 const LOOK = WAY.map((p, i) => p[4] && [when(S[i]), ...p[4]]).filter(Boolean), named = {}; WAY.forEach((p, i) => { if (p[5]) named[p[5]] = when(S[i]); });
-export const FLY = { T, IN: named.skate - 0.6, NEAR: named.near - 1.5, THERE: named.skate + 0.6, LEFT: named.walk - 1, named, cues: { gate: -7.5, centre: named.centre - 1.2, cafe: named.cafe - 0.3, huts: named.huts - 1, skate: named.skate + 0.3 } };
+export const FLY = { T, IN: named.skate - 0.6, NEAR: named.near - 1.5, THERE: named.skate + 0.6, LEFT: named.walk - 1, named, cues: { doors: 0.4, gate: named.gate - 7.5, centre: named.centre - 1.2, cafe: named.cafe - 0.3, huts: named.huts - 1, skate: named.skate + 0.3 } };
 // numbers with times on, joined up smoothly (each keeps the slope of its neighbours)
 export function keyed(K, t, out) { const n = K.length; if (t <= K[0][0]) return out.set(K[0][1], K[0][2], K[0][3]); if (t >= K[n - 1][0]) return out.set(K[n - 1][1], K[n - 1][2], K[n - 1][3]); let i = 0; while (t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, s = (j, k) => (j <= 0 || j >= n - 1 ? 0 : (K[j + 1][k] - K[j - 1][k]) / (K[j + 1][0] - K[j - 1][0])), f = (k) => { const m0 = s(i, k) * h, m1 = s(i + 1, k) * h, p = a[k], q = b[k]; return (((2 * p - 2 * q + m0 + m1) * u + 3 * q - 3 * p - 2 * m0 - m1) * u + m0) * u + p; }; return out.set(f(1), f(2), f(3)); }
 // which way it's facing, a picture at a time, with the corners rubbed off: a head that turns, not one that's snapped round

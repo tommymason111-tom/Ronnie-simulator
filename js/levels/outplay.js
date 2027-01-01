@@ -8,7 +8,7 @@ import { entrance, skaters, shove, AWAY2 } from './arrive.js';
 export const END = 14;      // (how long after the camera's there they still have something to do)
 // WHEN THE CAMERA'S AT EACH OF THEM, seconds into the opening: people(seed, cues), makeFolk(seed, cues). Everybody's own times count from theirs, and before it they're already at it.
 // (None: all of it from the start, as the short flight has it)
-export const SLOW = { gate: 0, centre: 3.5, cafe: 10.5, huts: 13.5, skate: 15.5 };
+export const SLOW = { doors: 0, gate: 0, centre: 3.5, cafe: 10.5, huts: 13.5, skate: 15.5 };
 export const N = 36;      // x y z yaw | size, who, left foot's tip, right's | hips: across, up, ahead; clothes | left hand x y z, elbow out | right hand | lean, twist, head round, head down | left foot x y z, turned | right foot | in their left hand, right hand, knees out, -
 export const M = 12;      // x y z yaw | wheels round, steered, open, leant over | nose up, legs (the dog's), 0, 0
 export const THINGS = ['in', 'boot', 'doors', 'board', 'bmx', 'bike', 'dog', 'c1', 'c2', 'c3', 'cyc', 'deck2', 'deck3', 'slide'];
