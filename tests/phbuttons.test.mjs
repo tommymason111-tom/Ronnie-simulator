@@ -1,6 +1,6 @@
 // PROP HUNT'S BUTTONS AND BOXES in a real room (two fake players, the bots make it six), waiting, hiding, seeking and found, upright and on its side (five
 // sizes): every button of its own all on the screen and what a tap on it presses, nothing of the HUD on anything else, the middle of an upright phone clear
-// (lib/hudoverlap.js, lib/btncheck.js). `buttons` only looks at START, before a round. SIZES=844x390  ROLES=seeker,hider  SHOTS=dir
+// (lib/hudoverlap.js, lib/btncheck.js). `buttons` only looks at START, before a round. SIZES=844x390  ROLES=seeker | hider (two sizes at a go in 90 s)  SHOTS=dir
 import fs from 'fs';
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -24,7 +24,7 @@ export default async function () {
         console.log(`  ${what} at ${w}x${h}: ${r.up.join(' ') || 'no buttons'}${bad.length ? ': ' + bad.join(' | ') : ': clear'}`); C.ok(!bad.length, `${what} at ${w}x${h}: ${bad.slice(0, 4).join(' | ')}`); C.ok(r.up.length, `${what} at ${w}x${h}: none of its buttons are up`);
         if (SHOTS) await p.screenshot({ path: `${SHOTS}/ph_${what.replace(/\W+/g, '_')}_${w}.png` }).catch(() => {}); } };
     const role = () => ev(() => { const m = RS.director.prophunt, me = m.mine() || {}; return [m.phase, me.role, me.found ? 'found' : ''].join(' ').trim(); });
-    await look('waiting'); await ev(() => { const m = RS.director.prophunt; m.bots.hostUpdate = () => {}; m.hostIn = () => {}; m.doStart(); });      // (nobody else plays: found in the first second, there'd be no hider's buttons to look at)
+    if (ROLES[0] !== 'hider') await look('waiting'); await ev(() => { const m = RS.director.prophunt; m.bots.hostUpdate = () => {}; m.hostIn = () => {}; m.doStart(); });      // (nobody else plays: found in the first second, there'd be no hider's buttons to look at)
     await sleep(1500);
     // (moved on by the host's own clock; the other job's the next round, or the one after)
     const on = (f) => ev((f) => { const m = RS.director.prophunt, t = performance.now() / 1000; if (!m.H) return; if (f === 'hold') m.H.ends = t + 600; else if (m.phase === 'roundend') m.H.nextAt = t; else m.H.ends = t; }, f), calm = () => ev(() => { const m = RS.director.prophunt; m.splashEl.classList.remove('on'); RS.opening && RS.opening.cut && RS.opening.cut(); });
