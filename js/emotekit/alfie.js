@@ -202,7 +202,7 @@ export function sugar(em, t) {
     const f = (d - segL[i - 1]) / Math.max(1e-6, segL[i] - segL[i - 1]), x = lerp(path[i - 1][0], path[i][0], f), z = lerp(path[i - 1][1], path[i][1], f);
     q.position.set(x - S0.cx, TB.h, z - S0.cz - 0.02); q.rotation.y = Math.atan2(-(path[i][1] - path[i - 1][1]), path[i][0] - path[i - 1][0]); q.scale.set(tot / SEG / 0.021, yk, 1);
     const left = clamp01((v - along) * SEG + 0.5); q.visible = left > 0.02; q.scale.x *= Math.max(0.05, Math.min(1, left)); }
-  em.at(t, 0.3, 'a', () => em.say('JUST A BIT OF SUGAR, LADS')); em.at(t, 1.4, 'b', () => em.say('', null, 'psst')); em.at(t, 3.7, 'c', () => em.say(' SUGAR RUSH ', null, 'zap'));
+  em.at(t, 0.3, 'a', () => em.say('JUST A BIT OF SUGAR, LADS')); em.at(t, 1.4, 'b', () => em.say('', null, 'psst')); em.at(t, 3.7, 'c', () => em.say(' SUGAR RUSH ', null, 'zap'));
   return B.done(em, G, { full: true });
 }
 

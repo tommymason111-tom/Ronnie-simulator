@@ -43,7 +43,7 @@ export const EMOTES = [
 ];
 // each character's own emotes
 export const CHAR_EMOTES = {
-  ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.2 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.0 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 5.6 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 5.2 , cam: 1.2 }],
+  ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.9 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.8 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 6.5 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 6.2 , cam: 1.2 }],
   ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 5.4 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 6.3 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 10.4 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.8 }],
   tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
   lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 4.2 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.8, cam: 1.5 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 6.0, cam: 1.55 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 6.2 , cam: 1.3 }],
