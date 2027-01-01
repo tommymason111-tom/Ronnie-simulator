@@ -86,3 +86,10 @@ Owner, on the first whole film at Waterside Farm: **"Looks good at waterside but
 - **For every picture, film and map from now on:** white daylight, no orange or yellow tint. Shadows stay (the owner asked for those).
 
 - 1 January, ~16:30 UTC, asked whether the plain daylight looks right for the update (pictures of the pub, Lidl, Lewis's garden, RACE A MATE): **"Yes looks good"**. Plain daylight is settled, on every map and in every picture and film.
+
+## Waterside Farm like the real place (1 January 2027, ~21:05 UTC)
+- **The owner's words (with nine pictures of the real place, theirs, never in the repo):** "Yes intro looks good but the map needs updating / Use these photos from outside waterside and the car park etc to copy the detail and added extra bits exactly so it looks the same, send picture comparisons to these photos until they look exactly alike"
+- So: KICK ABOUT's **intro is approved** and its route stays; the map it flies over is rebuilt, and each picture goes back to the owner beside ours from the same spot, round after round. KICK ABOUT isn't live before that and a yes.
+- Done on the chief of staff's machine only (the pictures can't go to another computer through a public repo): `claude/waterside-centre` (the sports centre, its porch, tower and cafe) and `claude/waterside-grounds` (car park, hut, skatepark, trees, cars), both from `claude/kickabout-finish` 44c10aaf.
+- What we had wrong: the cafe is in the sports centre's own front (The Centre Cafe), not the small building by the huts, which is a brick hut with white shutters; the way in is a blue steel and glass porch under a tall tower; the car park is sandy concrete slabs, not smooth grey.
+
