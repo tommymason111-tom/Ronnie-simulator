@@ -130,7 +130,7 @@ export class MapView {
   toggle(on) { const want = on === undefined ? !this.open : !!on; if (want && !this.allowed) return; this.full.classList.toggle('on', want); if (want) { this.drawFull(); } }
   // show: the small map wanted now (the mode says: in play, not in a menu); yaw: which way you face
   update(show, P, yaw) {
-    this.allowed = !!show; this.mini.classList.toggle('on', !!show); if (!show) { if (this.open) this.toggle(false); return; }
+    this.allowed = !!show; this.mini.classList.toggle('on', !!show); { const M = this.mini, v = show && M.style.left === '' && (this.unplaced = (this.unplaced || 0) + 1) < 30 ? 'hidden' : ''; if (M.style.visibility !== v) M.style.visibility = v; }      /* (not seen till the HUD's put it in its place: it was drawn once over the top-left box first) */ if (!show) { if (this.open) this.toggle(false); return; }
     const now = performance.now(); if (now - (this.last || 0) < 90) return; this.last = now; const marks = this.marksFn() || []; this.drawMini(P, yaw, marks); if (this.open) this.drawFull(marks);
   }
   drawMini(P, yaw, marks) {

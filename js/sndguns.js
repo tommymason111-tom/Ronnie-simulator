@@ -19,11 +19,15 @@ import { flashSize, wpnRound } from './weapons/asset.js';
 import { gunReady, firstGuns } from './gunsahead.js';
 import { myCamo, wearCamo, gunsGone } from './camos.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
+// the sights you look through: [how wide the tube's open, where it's tightest to your eye, behind the sight's middle]
+// (js/weapons/guns.js redDot: its far end; prism: its eyepiece). The rest have open sights, or a scope (sndui.js)
+const OPTIC = { monstor: [0.0122, -0.03], gravy: [0.0122, -0.03], scotch: [0.0122, -0.03], cheese: [0.011, -0.026], baguette: [0.0114, 0.072], rpg: [0.0114, 0.072], xbow: [0.0125, 0] };
+const POST = { mustard: 0.009, flamer: 0.006 };      // (open sights whose front post stands over the line from the back one: held this much lower, so its tip's on what you're aiming at, not over it)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
 import { wpnMaterial } from './weapons/mat.js';
 import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
-import { fpArms, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
+import { fpArms, fpHole, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
 import { defineGrip } from './grips.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -395,7 +399,21 @@ export const GUNSYS = {
   shotSnd(G, at, id) {
     if (!at) return sfx(G.sfx, null, 0.85, null, { vv: 0.18, choke: 'me' });
     const h = this.g.player && this.g.player.head, d = h ? Math.hypot(at.x - h.x, at.y - h.y, at.z - h.z) : 10;
-    return sfx(G.sfx, at, 0.8, G.sfx + '_far', { vv: 0.2, lp: d < 8 ? 0 : 16000 / (1 + (d - 8) / 7), choke: 'p' + id });
+    // (and through the walls between you: each one takes the crack off it, so a fight in the next room sounds like it)
+    const w = h ? this.wallsTo(h, at) : 0, lp = d < 8 && !w ? 0 : 16000 / (1 + Math.max(0, d - 8) / 7) * [1, 0.3, 0.13, 0.07][w];
+    return sfx(G.sfx, at, 0.8 * [1, 0.8, 0.62, 0.5][w], G.sfx + '_far', { vv: 0.2, lp, choke: 'p' + id });
+  },
+  // how many walls are between two points (0 to 3). A thing lower than your shoulder or so isn't one: sound goes over it
+  wallsTo(a, b) {
+    const d = _v.copy(b).sub(a), L = d.length(); if (L < 1) return 0; let n = 0, end = -1;
+    for (const e of this.hitsAlong(a, d.divideScalar(L).clone(), L - 0.3, false)) { const y = a.y + (b.y - a.y) * (e[0] / L); if (y < this.floor(a.x, a.z) + 1) continue; if (e[0] > end + 0.5) n++; end = Math.max(end, e[1]); }
+    return Math.min(3, n);
+  },
+  // an enemy's shot going past your head: the snap of it, on the side it went by
+  passBy(f, a, b) {
+    const me = this.mine(), h = this.g.player.head; if (!me || !me.alive || !f || f.team === me.team || this.g.renderer.xr.isPresenting) return;
+    const d = _v.copy(b).sub(a), L = d.length(); if (L < 3) return; d.divideScalar(L); const t = (h.x - a.x) * d.x + (h.y - a.y) * d.y + (h.z - a.z) * d.z; if (t < 2.5 || t > L - 0.15) return;
+    const p = a.clone().addScaledVector(d, t), far = p.distanceTo(h); if (far < 1.7) sfx('sd_snap', p, 0.8 * (1 - far / 2.2));
   },
   aimRay(sx, sy) {
     const P = this.g.player, ray = new THREE.Ray();
@@ -422,7 +440,12 @@ export const GUNSYS = {
     if (!P.flatMode || this.g.renderer.xr.isPresenting) return;
     const pat = G.pat ? G.pat[Math.min(this.my.shotN, G.pat.length - 1)] : [0, 1], k = this.my.adsK > 0.5 ? 0.7 : 1;
     const dp = G.kick * pat[1] * k, dy = G.kickY * (pat[0] * 1.5 + (Math.random() - 0.5) * 0.8) * k;
-    P.flatPitch = clamp(P.flatPitch + dp, -1.35, 1.35); P.flatYaw += dy; this.my.rc.p += dp; this.my.rc.y += dy;
+    this.my.kp = (this.my.kp || 0) + dp; this.my.ky = (this.my.ky || 0) + dy;
+  },
+  // (the kick climbs over the next few pictures, most of it in the first two: thrown up in one, it was a cut, not a kick)
+  kickTick(dt) {
+    const my = this.my, P = this.g.player; if (!my.kp && !my.ky) return; const q = dt > 0 ? 1 - Math.exp(-dt * 36) : 0; let p = my.kp * q, y = my.ky * q; if (Math.abs(my.kp - p) + Math.abs(my.ky - y) < 1e-4) { p = my.kp; y = my.ky; }
+    my.kp -= p; my.ky -= y; if (!P.flatMode || this.g.renderer.xr.isPresenting) return; P.flatPitch = clamp(P.flatPitch + p, -1.35, 1.35); P.flatYaw += y; my.rc.p += p; my.rc.y += y;
   },
   // ------------------------------------------------------------------ reloading
   doReload(quiet) {
@@ -467,6 +490,7 @@ export const GUNSYS = {
     // the gatling winds up while the trigger's held
     if (G.spin) { const was = my.spin; my.spin = my.firing && alive ? Math.min(G.spin, my.spin + dt) : Math.max(0, my.spin - dt * 2); if (my.firing && was === 0 && my.spin > 0) sfx('sd_spinup', null, 0.7); }
     if (alive && this.phase === 'live') { const mode = this.fireMode(); if (my.burst > 0) this.burstTick(); else if (my.firing && mode === 'auto' && !my.reloadEnd && t >= my.drawEnd) this.shootOnce(); }
+    this.kickTick(dt);
     // the bloom settles, the spray pattern starts again, the kick comes back down
     my.bloom = Math.max(0, my.bloom - dt * Math.max(0.06, (G.bloomMax || 0.04) * 3)); if (t - my.lastShot > 0.35) my.shotN = 0;
     if (t - my.lastShot > G.rate * 1.4 + 0.04 && (Math.abs(my.rc.p) > 1e-5 || Math.abs(my.rc.y) > 1e-5)) { const k = Math.min(1, dt * 7); if (P.flatMode && !this.g.renderer.xr.isPresenting) { P.flatPitch = clamp(P.flatPitch - my.rc.p * k * 0.85, -1.35, 1.35); P.flatYaw -= my.rc.y * k * 0.85; } my.rc.p -= my.rc.p * k; my.rc.y -= my.rc.y * k; }
@@ -579,18 +603,18 @@ export const GUNSYS = {
     const hx = fpOn ? (hu - 0.5) * 2 * th * hd - hs.x : V.hx ?? (por ? 0.07 : 0.12), hy = fpOn ? -(hv - 0.5) * 2 * tv * hd - hs.y : V.hy ?? (por ? -0.15 : -0.13);
     const hz = fpOn ? -hd - hs.z : (V.hz ?? (por ? -0.2 : -0.2)) - Math.max(0, M.rear) * sc;
     // (aimed, the gun's tipped up a touch round its sight, so the stock drops away under your chin)
-    const arx = V.arx ?? (G.scope ? 0.1 : 0), so = _w.copy(M.sight).multiplyScalar(sc).applyEuler(_e.set(arx, 0, 0)), ax = -so.x, az = -(G.scope ? (fpOn ? 0.12 : 0.3) : V.az ?? (fpOn ? (gq.long ? 0.17 : 0.42) : 0.1)) - so.z;
-    // (aimed, nothing of the gun is ever in the middle of the view: it sits just low enough that the top of every part
-    // in line with your eye (rear sight, front post, the sight's housing) is under the crosshair, so you see the target
-    // over the sights. Worked out once per gun from its own shape)
-    const tz = fpOn ? tv : Math.tan(THREE.MathUtils.degToRad((this.fov0 || cam.fov) * (1 + (G.zoom - 1))) / 2), dk = my.gun + '|' + sc + '|' + arx + '|' + tz.toFixed(3); if (U.dropKey !== dk) { U.dropKey = dk; let need = -Infinity; const e = new THREE.Euler(arx, 0, 0), w = new THREE.Vector3(), y0 = -so.y;
+    const arx = V.arx ?? (G.scope ? 0.1 : 0), so = _w.copy(M.sight).multiplyScalar(sc).applyEuler(_e.set(arx, 0, 0)), ax = -so.x, az = -(G.scope ? (fpOn ? 0.12 : 0.3) : V.az ?? (fpOn ? (gq.long ? 0.2 : 0.42) : 0.1)) - so.z;
+    // (aimed, in your own hands the sight's on your eye line: open sights line up on what you're aiming at, and a red dot
+    // or a prism sight is looked through (fparms.js fpHole: nothing of the gun is drawn inside its tube). The old floating
+    // hands' gun sits lower instead, worked out once per gun from its own shape: nothing of it in the middle)
+    const tz = fpOn ? tv : Math.tan(THREE.MathUtils.degToRad((this.fov0 || cam.fov) * (1 + (G.zoom - 1))) / 2), dk = my.gun + '|' + sc + '|' + arx + '|' + tz.toFixed(3); if (!fpOn && U.dropKey !== dk) { U.dropKey = dk; let need = -Infinity; const e = new THREE.Euler(arx, 0, 0), w = new THREE.Vector3(), y0 = -so.y;
       for (const m of Object.values(g.userData.parts || {})) { const pa = m && m.geometry && m.geometry.attributes.position; if (!pa || !pa.array) continue;
         const I = m.geometry.index, n = I ? I.count : pa.count, tv = [0, 0, 0, 0, 0, 0, 0, 0, 0];      // (each triangle: one that reaches across the middle counts, even if no corner's in it)
         for (let t = 0; t + 2 < n; t += 3) { let x0 = Infinity, x1 = -Infinity, ok = true;
           for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; w.set(pa.getX(i) + m.position.x, pa.getY(i) + m.position.y, pa.getZ(i) + m.position.z).multiplyScalar(sc).applyEuler(e); const D = -(az + w.z); if (D < Math.max(0.03, cam.near)) { ok = false; break; } const sx = (ax + w.x) / D; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); tv[k * 3] = w.y; tv[k * 3 + 1] = D; }
           if (!ok) continue; for (let k = 0; k < 3; k++) need = Math.max(need, y0 + tv[k * 3] + 0.5 * tz * tv[k * 3 + 1]); } }      // (all of it in the bottom quarter of the view: its top under half-way down the lower half)
       U.drop = Math.max(0, need); }
-    const ay = -so.y - (G.scope ? 0 : U.drop || 0);
+    const ay = -so.y - (G.scope ? 0 : V.drop ?? (fpOn ? POST[my.gun] || 0 : U.drop || 0));
     // sway: the gun trails behind as you look round, then settles (a critically damped spring after how fast you're
     // turning: no wobble, the same at any frame rate); it breathes; and walking, it rides the same steps as your view
     // (player.js viewBob: one rhythm), your arms taking a little of each step's rise and fall
@@ -599,8 +623,12 @@ export const GUNSYS = {
     for (const c of ['x', 'y']) { const tg = -clamp((c === 'x' ? dy : dp) * idt, -6, 6) * 0.006 * lag, d = sw[c] - tg, cc = sv[c] + sk * d; sw[c] = tg + (d + cc * dt) * se; sv[c] = (sv[c] - sk * cc * dt) * se; }
     const mv = P.flatMove ? Math.min(1, Math.hypot(P.flatMove.x, P.flatMove.z)) : 0, bk = 1 - k * 0.85;
     const br = Math.sin(t * 1.7) * 0.0022 * (1 - k * 0.8), bx = -(P.bobX || 0) * 0.5 * bk, by = -(P.bobY || 0) * 0.45 * bk;
-    // the kick: back and up, then settling (a spring)
-    U.kick += (this.vmKickV || 0); this.vmKickV = 0; U.kick = Math.min(U.kick, 1.4); const kz = U.kick * (0.02 + G.kick * 0.5) * (1 - k * 0.5), kr = U.kick * (0.05 + G.kick * 2.4) * (1 - k * 0.6); U.kick *= Math.exp(-dt * 16);
+    // the kick: shoved back into your shoulder, the muzzle rising just after it, then both settling (two springs with no
+    // wobble in them; a heavy gun's slower than a light one's). kz: how far back, kr: how far up, ks: a little roll
+    const kw = 34 - clamp(G.kick * 190, 0, 14), kin = this.vmKickV || 0; this.vmKickV = 0; const KS = U.ks || (U.ks = { x: 0, v: 0, r: 0, w: 0, s: 1 });
+    if (kin) { KS.v += kin * kw * 2.5; KS.w += kin * kw * 0.72 * 2.5; KS.s = -KS.s * (0.6 + Math.random() * 0.4) || 1; if (Math.abs(KS.s) < 0.4) KS.s = Math.sign(KS.s) * 0.8; }
+    for (const [x, v, w] of [['x', 'v', kw], ['r', 'w', kw * 0.72]]) { const e = Math.exp(-w * dt), c = KS[v] + w * KS[x]; KS[x] = (KS[x] + c * dt) * e; KS[v] = (KS[v] - w * c * dt) * e; KS[x] = Math.min(KS[x], 1.5); }
+    U.kick = KS.x; const kz = KS.x * (0.024 + G.kick * 0.55) * (1 - k * 0.45), kr = KS.r * (0.05 + G.kick * 2.4) * (1 - k * 0.6), ks = KS.r * KS.s * (0.02 + G.kick * 0.5) * (1 - k * 0.7);
     // getting it out, the reload's tilt, the inspect, a plant or defuse (the gun's put away)
     const draw = my.drawEnd > t ? smooth((my.drawEnd - t) / Math.max(0.1, G.draw)) : 0;
     const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 };
@@ -609,7 +637,7 @@ export const GUNSYS = {
     const run = P.sprint && mv > 0.2 ? 1 : 0; this.vmRun = (this.vmRun || 0) + (run - (this.vmRun || 0)) * (1 - Math.exp(-dt * 8));
     const put = acting ? 1 : 0; this.vmPut = (this.vmPut || 0) + (put - (this.vmPut || 0)) * (1 - Math.exp(-dt * 8));
     g.position.set(hx + (ax - hx) * k + bx + sw.x * 0.5 - iy * 0.06, hy + (ay - hy) * k + by + br + sw.y * 0.5 - draw * 0.22 - pp.tilt * 0.02 + pp.lift * 0.02 - this.vmPut * 0.35, hz + (az - hz) * k + kz + iy * 0.03);
-    g.rotation.set(kr - draw * 0.9 + pp.tilt * 0.3 + pp.lift + sw.y * 1.2 + iy * 0.15 + (fpOn ? hip.rx : V.rx ?? 0.02) * (1 - k) + arx * k - this.vmRun * 0.55, hry * (1 - k) + sw.x * 1.5 + iy * 1.1 + this.vmRun * 0.5, pp.roll * 0.8 + pp.tilt * 0.25 + ir * 0.45 - sw.x * 0.6 + hrz * (1 - k), 'XYZ');
+    g.rotation.set(kr - draw * 0.9 + pp.tilt * 0.3 + pp.lift + sw.y * 1.2 + iy * 0.15 + (fpOn ? hip.rx : V.rx ?? 0.02) * (1 - k) + arx * k - this.vmRun * 0.55, hry * (1 - k) + sw.x * 1.5 + iy * 1.1 + this.vmRun * 0.5, pp.roll * 0.8 + pp.tilt * 0.25 + ir * 0.45 - sw.x * 0.6 + ks + hrz * (1 - k), 'XYZ');
     g.scale.setScalar(sc); g.visible = !scoped && this.vmPut < 0.95;
     // (a round that goes in out of your other hand's reach (a launcher's rocket, into its muzzle): the gun's brought back
     // off your shoulder and turned towards that hand while it's loaded, as far as it needs. Worked out as the reload
@@ -618,6 +646,10 @@ export const GUNSYS = {
     if (my.sw) { const W = swingAt(clamp((t - my.sw.t0) / my.sw.T, 0, 1)), u = fpOn ? 1 : 0.6; g.position.x += W.x * 1.3 * u; g.position.y += W.y * u; g.position.z += W.z * u; g.rotation.x += W.rx; g.rotation.y += W.ry; g.rotation.z += W.rz; }
     const rl = my.rl; if (fpOn && gq && rl && rl.k === 'shell' && rl.fpS == null) rl.fpS = this.fpLoadPull(g, M, gq, k);
     const ps = fpOn && rl && rl.fpS > 0 ? rl.fpS * smooth(pp.tilt) : 0; if (ps > 0) { g.position.x += 0.02 * ps; g.position.z += 0.38 * ps; g.rotation.x -= 0.05 * ps; g.rotation.y += 0.15 * ps; }
+    // (through the sight: the open middle of its tube, wherever the gun's swaying or kicking to, as soon as it's near your
+    // eye; sndui.js draws its glass and dot there)
+    { const O = fpOn && !G.scope ? OPTIC[my.gun] : null, on = O && k > 0.55 && g.visible; if (on) { _w.copy(M.sight); _w.z += O[1]; _w.applyEuler(g.rotation).add(g.position); const D = -_w.z; fpHole.value.set(_w.x / D, _w.y / D, D > 0.03 ? O[0] / D * clamp((k - 0.55) * 4, 0, 1) : 0); } else fpHole.value.z = 0;
+      this.holePx = on && fpHole.value.z > 0 ? [fpHole.value.x / tv, fpHole.value.y / tv, fpHole.value.z / tv] : null; }
     // the other hand: on the front of the gun, or doing the reload
     const hand = pp.hand || [M.fore.x, M.fore.y, M.fore.z]; U.lHold.position.lerp(_v.set(hand[0], hand[1], hand[2]), Math.min(1, dt * (pp.hand ? 22 : 12)));
     U.lH.rotation.set(pp.hand ? -0.4 : 0, 0, pp.hand ? 0.3 : 0); U.shell.visible = !!pp.shell && !U.heldMag; if (U.heldMag) U.heldMag.visible = !!pp.shell;

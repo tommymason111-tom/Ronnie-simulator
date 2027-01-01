@@ -666,7 +666,7 @@ export async function buildSupermarket(scene) {
   room.dormant = dorm; room.foodKeepOut = stock.keepOut.concat(reachOut.map(b => { b.min.x = widenX(b.min.x); b.max.x = widenX(b.max.x); return b; })); room.signLog = signLog; room.stock = { count: stock.count, cells: stock.cells, meshes: stock.meshes };      // (where the shelves' products stand: no extra food spots in them, foods.js densify)
   room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (tiles, concrete, the ceiling get a relief from their own pictures: surface.js)
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round the sky out of the windows)
-  { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
+  { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ceilAt = (x, z) => room.indoors(x, z) ? H : Infinity; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
   room.tills = [-3.45, -0.99, 1.53].map(x => widenAt(x, 9));
   return room;

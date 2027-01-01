@@ -83,14 +83,15 @@ const other = (t) => t === 'R' ? 'B' : 'R';
 // flinch's lean away and step back (character.js flinch), the head snaps back for a headshot, the shoulder on the side
 // that was hit jerks back for a body shot, the hips buckle and they fold over for a leg. Fast in (50ms), eased out (~0.3s)
 const _hq = new THREE.Quaternion(), _ha = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0);
-function hitKick(z, side) {
-  return (pose, f) => {
-    const t = f.t, k = t < 0.05 ? t / 0.05 : Math.max(0, 1 - (t - 0.05) / 0.3); if (k <= 0) return;
-    const e = k * k * (3 - 2 * k), ax = _ha.set(f.z, 0, -f.x); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize();      // (ax: the lean's own axis, away from the shot)
-    if (z === 1) { if (pose.head) pose.head.premultiply(_hq.setFromAxisAngle(ax, 0.3 * e)).premultiply(_hq.setFromAxisAngle(_hy, side * 0.2 * e)); }
-    else if (z === 2) { if (pose.pelvis) pose.pelvis.premultiply(_hq.setFromAxisAngle(_hy, side * 0.22 * e)); if (pose.chest) pose.chest.premultiply(_hq.setFromAxisAngle(ax, -0.25 * e)); }
-    else { if (pose.chest) pose.chest.premultiply(_hq.setFromAxisAngle(_hy, side * 0.32 * e)); if (pose.head) pose.head.premultiply(_hq.setFromAxisAngle(ax, 0.08 * e)); }
+function hitKick(z, side, was = 0) {      // (was: how far over the last shot still has them: the next one carries on from there, so a burst holds them back, not a twitch a round)
+  const K = (pose, f) => {
+    const t = f.t, k = t < 0.05 ? t / 0.05 : Math.max(0, 1 - (t - 0.05) / 0.34); K.e = Math.max(k * k * (3 - 2 * k), was * Math.max(0, 1 - t / 0.2)); K.side = side; if (k <= 0) return;
+    const e = K.e, ax = _ha.set(f.z, 0, -f.x); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize();      // (ax: the lean's own axis, away from the shot)
+    if (z === 1) { if (pose.head) pose.head.premultiply(_hq.setFromAxisAngle(ax, 0.4 * e)).premultiply(_hq.setFromAxisAngle(_hy, side * 0.26 * e)); if (pose.chest) pose.chest.premultiply(_hq.setFromAxisAngle(ax, 0.12 * e)); }
+    else if (z === 2) { if (pose.pelvis) pose.pelvis.premultiply(_hq.setFromAxisAngle(_hy, side * 0.26 * e)); if (pose.chest) pose.chest.premultiply(_hq.setFromAxisAngle(ax, -0.34 * e)); }
+    else { if (pose.chest) pose.chest.premultiply(_hq.setFromAxisAngle(_hy, side * 0.44 * e)).premultiply(_hq.setFromAxisAngle(ax, 0.17 * e)); if (pose.pelvis) pose.pelvis.premultiply(_hq.setFromAxisAngle(_hy, side * 0.12 * e)); if (pose.head) pose.head.premultiply(_hq.setFromAxisAngle(ax, -0.1 * e)); }
   };
+  K.e = was; K.side = side; return K;
 }
 function reachable(nav, p) {
   const out = new Uint8Array(nav.free.length), s = nav.nearestFree(p[0], p[1]); if (s < 0) return out; const q = [s]; out[s] = 1;
@@ -662,10 +663,16 @@ export class SearchDestroy {
     const B = this.F.get(by); if (B) B.dmg = (B.dmg || 0) + d;
     if (by === this.me || v === this.me) { this.dmgLog.push({ by, v, d, z, g: G.id, t: this.clock }); if (this.dmgLog.length > 60) this.dmgLog.shift(); }
     if (at) { const p = at.clone().add({ x: 0, y: hs ? 0 : z === 2 ? -1.1 : -0.5, z: 0 }); this.burst(p, hs ? [0xff2020, 0xffd400, 0xffffff] : [G.splat || 0xc62828, G.tr || 0xff5252], hs ? 14 : 8, 1.4); this.splatFloor(at, G, false);
-      if (v !== this.me) this.g.words && this.g.words.show((hs ? '\uE06A ' : '') + Math.round(d), at.clone().add({ x: 0, y: 0.35, z: 0 }), hs ? '#f0b440' : z === 2 ? '#c3cad6' : '#fff', 0.14, 0.8); }
+      if (by === this.me && v !== this.me) this.dmgNum(v, V, d, hs, at); }
     { const hp = Array.isArray(m.p) && m.p.length === 3 && finite(...m.p) ? new THREE.Vector3(...m.p) : null, bl = v3ok(m.bl) ? new THREE.Vector3(...m.bl) : null, sh = this.headOf(by, new THREE.Vector3()); this.hitReact(v, bl || sh || hp, z, hp); this.rep.note({ k: 'hit', v, by, g: G.i, z, from: bl || sh || hp }); }      // (pushed away from the shooter, or the blast, reacting where it landed)
     if (v === this.me) this.hurt(d, m.p, hs, by);
     if (by === this.me && v !== this.me) { this.hitMarker(false, hs); sfx(hs ? 'sd_headshot' : 'sd_hitmark', null, 0.55); track('sdDmg', d); }      // (the marker and its tick: sndui hitMarker; the thwack of it landing under them)
+  }
+  // what your shots did: one number by their shoulder, adding up while you keep hitting them (the last one gold for a
+  // head), the same size on the screen however far off. (A number a shot climbed up the sky in a column; and everyone
+  // else's were shown as well)
+  dmgNum(v, V, d, hs, at) {
+    const t = this.clock, D = this.dn && this.dn.v === v && t - this.dn.t < 0.9 ? this.dn : (this.dn = { v, n: 0 }); D.n += d; D.t = t; D.hs = hs; D.at = at.clone(); D.new = true;
   }
   killed(m) {
     const v = String(m.v), V = this.F.get(v); if (!V) return; V.alive = false; V.hp = 0; V.d = (V.d || 0) + 1; V.acting = null; const by = String(m.by || ''), K = this.F.get(by), hs = !!m.hs;
@@ -763,12 +770,13 @@ export class SearchDestroy {
   refundFor(slot) { const b = this.boughtNow && this.boughtNow[slot], L = (this.mine() || {}).load || {}; return b && L[slot] === b.g ? b.cost : 0; }
   dmgAt(id, d) { return falloff(GUN[id] || GUN[FREE_GUN], d); }
   setGun(id, g) { const f = this.F.get(id); if (!f || !gunOk(g)) return; if (f.load && f.load.P !== g && f.load.S !== g && g !== FREE_GUN) return; f.gun = g; f.picked = true; }
-  updateSpeed() { const P = this.g.player, G = this.curG(); P.speedMul = G.move * (P.sprint ? 1.3 : 1) * (this.my.adsK > 0.5 ? G.adsMove : 1) * (this.my.crouch ? 0.5 : 1) * (this.my.act ? 0 : 1); }
+  updateSpeed() { const P = this.g.player, G = this.curG(); P.moveEase = true; P.speedMul = G.move * (P.sprint ? 1.3 : 1) * (this.my.adsK > 0.5 ? G.adsMove : 1) * (this.my.crouch ? 0.5 : 1) * (this.my.act ? 0 : 1); }
   // someone else's shot: the tracer and the bang from where they were, and where it landed
   remoteShot(id, m) {
     if (!v3ok(m.a) || !v3ok(m.b)) return; const f = this.F.get(id); if (!f || !f.alive) return; const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b); if (a.distanceTo(b) > 140) return;
     const G = GUNS[Number(m.g)] || GUN[f.gun] || GUN[FREE_GUN]; f.shotT = this.clock;
     const n = clamp(Number(m.n) || 1, 1, 5); for (let i = 0; i < n; i++) { const e = i ? b.clone().add({ x: (Math.random() - 0.5) * 0.8, y: (Math.random() - 0.5) * 0.5, z: (Math.random() - 0.5) * 0.8 }) : b; this.tracer(a, e, G, false); }
+    this.passBy(f, a, b);
     const dir = b.clone().sub(a).normalize(); this.flash(a, G, dir); this.kick[id] = 1; this.shotSnd(G, a, id); this.rep.note({ k: 'shot', by: id, a, b, g: G.i, n });
     // (where it ended: a mark if that's a wall or the floor, not someone)
     const tr = this.trace(a, dir, a.distanceTo(b) + 0.3, null); if (tr.holes.length && tr.holes[0][0].distanceTo(b) < 0.4) this.impact(tr.holes[0][0], tr.holes[0][1], G);
@@ -810,7 +818,8 @@ export class SearchDestroy {
     if (!this.my.slots.P && this.phase === 'live') { const w = this.actWhat(); if (w && w.k === 'grab' && GUN[w.g].slot === 'P' && t > (this.grabT || 0)) { this.grabT = t + 0.8; this.ask('sdGrab', { d: w.d }); } }
     for (let i = 0; i < this.pk.length; i++) { const p = this.pk[i]; if (!p.on || Math.hypot(h.x - p.x, h.z - p.z) > SD.PICK_R) continue; const K = PICKS[p.k]; if (!K) continue;
       const useful = K.heal ? me.hp < SD.HP : this.ammoLow();
-      if (!useful) { if (t > (this.fullT || 0)) { this.fullT = t + 3; this.pop(K.heal ? '\uE028 ALREADY FULL' : '\uE076 AMMO FULL', '#9fb3d9'); } continue; }
+      // (nothing in it for you: said once, and only if you've stopped on it to take it; walked past, it says nothing)
+      if (!useful) { const Q = this.fullQ && this.fullQ.p === p && t - this.fullQ.last < 0.5 ? this.fullQ : (this.fullQ = { p, t0: t, said: false }); Q.last = t; if (!Q.said && t - Q.t0 > 1.1) { Q.said = true; this.pop(K.heal ? '\uE028 ALREADY FULL' : '\uE076 AMMO FULL', '#9fb3d9'); } continue; }
       if (t > (p.askT || 0)) { p.askT = t + 0.8; this.ask('sdTake', { i }); } }
   }
   ammoLow() { this.stash(); for (const k of ['P', 'S']) { const s = this.my.slots[k]; if (s && s.res < GUN[s.g].reserve) return true; } return false; }
@@ -971,8 +980,8 @@ export class SearchDestroy {
     const dir = from ? at.clone().sub(from) : new THREE.Vector3(0, 0, 1); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
     // (where it landed, in their own frame: which side of them, so the right shoulder jerks for a hit on the right)
     const r = av.c.rag, p = hitAt && isFinite(hitAt.x) ? hitAt : null, yaw = r && isFinite(r.yaw) ? r.yaw : 0;
-    const side = p ? Math.sign((p.x - at.x) * Math.cos(yaw) - (p.z - at.z) * Math.sin(yaw)) || 1 : Math.random() < 0.5 ? -1 : 1;
-    try { av.c.flinch(dir, z === 1 ? 1.0 : z === 2 ? 0.45 : 0.6, hitKick(z, side)); } catch (e) {}
+    const F0 = av.c.flinchDir && av.c.flinchDir.extra, was = F0 && F0.e > 0.05 ? F0.e : 0, side = was ? F0.side : p ? Math.sign((p.x - at.x) * Math.cos(yaw) - (p.z - at.z) * Math.sin(yaw)) || 1 : Math.random() < 0.5 ? -1 : 1;
+    try { av.c.flinch(dir, z === 1 ? 1.0 : z === 2 ? 0.45 : 0.6, hitKick(z, side, was)); } catch (e) {}
   }
   // down for good this round: a ragdoll falling the way the shot pushed them (it stays down till the next round)
   fall(v, from, z, blast) { return v !== this.me && this.knockDown(this.avatar(v), from, z, blast, this.headOf(v, new THREE.Vector3())); }
@@ -1106,7 +1115,7 @@ export class SearchDestroy {
     for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.tagTeam = null; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }
     this.rep.dispose(); this.disposeUI();
     for (const k in this.handlers) this.net.on[k] = this.prevOn[k]; this.net.on.leave = this.leaveWas;
-    const mp = g.mp; if (mp) mp.noPunch = false; g.player.noGrab = false; g.player.ghost = false; g.player.speedMul = 1; g.player.camLift = 0; g.player.lyingDown = false; g.player.noTurn = false;
+    const mp = g.mp; if (mp) mp.noPunch = false; g.player.noGrab = false; g.player.ghost = false; g.player.moveEase = false; g.player.speedMul = 1; g.player.camLift = 0; g.player.lyingDown = false; g.player.noTurn = false;
     if (g.player.flatGrip && this.gripHid) g.player.flatGrip.visible = true; if (this.fov0 != null && g.camera) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); }
   }
 }

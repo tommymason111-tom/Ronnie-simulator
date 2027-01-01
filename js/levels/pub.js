@@ -3409,6 +3409,7 @@ export async function buildPub(scene) {
   scene.userData.signPack = 'skyline';      // (its ~200 signs and pictures packed round the gaps on their sheets: perf.js)
   room.foodKeepOut = k.keepOut || [];      // (where the fridges' cans stand: no extra food spots in among them, foods.js densify)
   room.sunFx = k.sunFx || [];      // (weather.js: the sun through the conservatory's glass fades with the sun)
+  room.ceilAt = (x, z) => inPoly(REST.main, x, z) ? REST_H : inside(x, z) ? H : Infinity;      // (how high the ceiling is over a spot: smoke gathers under it, sndblast.js)
   room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z);
   // (ambience.js: which area's recordings you hear where: the restaurant (and its entrance), the conservatory (and the
   // passage to the garden), the rest of the pub (the bar, the toilets, the gambling room, the kitchen), the beer garden,

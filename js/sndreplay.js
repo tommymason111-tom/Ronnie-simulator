@@ -42,7 +42,7 @@ export const FILM_CSS = `
 #sd-film .sk { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(5px + env(safe-area-inset-bottom)); font: 900 10px Arial, sans-serif; letter-spacing: .1em; color: #c3cad6; }
 @media (max-aspect-ratio: 1/1) { #sd-film .b { padding-bottom: calc(16px + env(safe-area-inset-bottom)); } } @media (max-width: 380px) { #sd-film .b { gap: 8px; } #sd-film img { width: 9vh; height: 9vh; } #sd-film canvas { max-width: 26vw; } }
 #sd-film .bar { position: absolute; left: 0; top: -4px; height: 4px; width: 100%; background: #fff; transform-origin: 0 50%; transform: scaleX(0); }
-body.sd-film :is(#touch, #sd-top, #sd-ui, #sd-feed, #sd-left, #sd-hp, #sd-count, #sd-marks, #sd-pop, #sd-prog, #sd-dir, #sd-vig, #sd-dead, #sd-cross, #sd-hm, #sd-scope, #sd-adot, #sd-board, #sd-tint, #mm-mini, #mp-chip, #roster-pop, #chat-log, #vc-list, .hud-top, #menu-btn, #banner, .banner) { visibility: hidden !important; }
+body.sd-film :is(#touch, #sd-top, #sd-ui, #sd-feed, #sd-left, #sd-hp, #sd-count, #sd-marks, #sd-pop, #sd-prog, #sd-dir, #sd-vig, #sd-dead, #sd-cross, #sd-hm, #sd-dn, #sd-scope, #sd-adot, #sd-board, #sd-tint, #mm-mini, #mp-chip, #roster-pop, #chat-log, #vc-list, .hud-top, #menu-btn, #banner, .banner) { visibility: hidden !important; }
 `;
 
 export class SndReplay {
