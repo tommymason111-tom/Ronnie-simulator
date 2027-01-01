@@ -11,7 +11,7 @@ BONES = { 'body': {}, 'mag': {}, 'spin': dict(at=(0, YA, 0)), 'fan': dict(at=(0.
 MARKS = [
     dict(on=['tin'], face='L', at=(-0.1570, 0.0560, -0.0300), h=11.0, text='SUNDAY DINNER', cut=0.0, ink=0.95, col=0xd8b13a, font='b'), dict(on=['tin'], face='L', at=(-0.1570, 0.0385, -0.0300), h=6.4, text='100 CARTRIDGES  7.62', cut=0.0, ink=0.95, col=0xd8b13a, font='b'), dict(on=['tin'], face='L', at=(-0.1570, 0.0240, -0.0300), h=5.0, text='LINKED   LOT CA 001', cut=0.0, ink=0.95, col=0xd8b13a, font='b'),
     dict(on=['plates'], face='L', at=(-0.0560, 0.1385, 0.0700), h=4.4, text='CANVEY ARMS CO.', cut=0.14, ink=0.5), dict(on=['plates'], face='L', at=(-0.0560, 0.1310, 0.0700), h=2.8, text='CA-6B   No 6 0001', cut=0.12, ink=0.5, font='b'),
-    dict(on=['plates'], face='R', at=(0.0560, 0.0455, -0.0300), h=3.4, text='KEEP HAIR AND SLEEVES CLEAR', cut=0.0, ink=0.95, col=0xd8b13a, font='b'), dict(on=['battery'], face='L', at=(-0.0430, 0.1270, 0.1560), h=3.4, text='24 V', cut=0.0, ink=0.9, font='b'), dict(on=['battery'], face='R', at=(0.0430, 0.1270, 0.1560), h=3.4, text='24 V', cut=0.0, ink=0.9, font='b'),
+    dict(on=['plates'], face='R', at=(0.0560, 0.0440, 0.0660), h=2.6, text='KEEP HAIR AND SLEEVES CLEAR', cut=0.0, ink=0.95, col=0xd8b13a, font='b'), dict(on=['battery'], face='L', at=(-0.0430, 0.1270, 0.1560), h=3.4, text='24 V', cut=0.0, ink=0.9, font='b'), dict(on=['battery'], face='R', at=(0.0430, 0.1270, 0.1560), h=3.4, text='24 V', cut=0.0, ink=0.9, font='b'),
     dict(on=['dottube'], face='L', at=(-0.0156, 0.1975, 0.0100), h=2.4, text='CANVEY', cut=0.0, ink=0.6), dict(on=['nose'], face='L', at=(-0.0520, 0.0950, -0.1850), h=3.0, text='', skip=1),
 ]
 MARKS = [m for m in MARKS if not m.get('skip')]

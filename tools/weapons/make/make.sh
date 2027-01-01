@@ -2,7 +2,7 @@
 # A gun made again from nothing, both files: tools/weapons/make/make.sh <gun> [work folder] [0 | 1: just that file]. Needs Blender's Python module (docs/weapons/README.md): BL=<its python>
 set -e; HERE="$(cd "$(dirname "$0")" && pwd)"; G=$1; W=${2:-/tmp/guns}/$G${APART:+_apart}; PY=${BL:-python3}; mkdir -p "$W"; D="$HERE/../../../assets/weapons"; [ -z "$APART$DRAFT" ] || D="$W"      # (APART=1: in pieces, for its page (moves.mjs): stays in the work folder)
 for T in ${3:-0 1}; do
-  if [ "$T" = 0 ]; then S=2048; case $G in ketchup) S=1536;; brown|mustard) S=1280;; esac; SPP=${SPP:-8}; C=42; N=36; [ $G != scotch ] || { C=34; N=30; }; else S=1024; SPP=6; C=50; N=50; fi
+  if [ "$T" = 0 ]; then S=2048; case $G in ketchup|flamer) S=1536;; brown|mustard) S=1280;; esac; SPP=${SPP:-8}; C=42; N=36; [ $G != scotch ] || { C=34; N=30; }; else S=1024; SPP=6; C=50; N=50; fi
   [ -z "$DRAFT" ] || { [ "$T" = 0 ] && S=1024; SPP=4; }      # (DRAFT=1: your own gun's at half size and quickly, to look at; never the one that's kept)
   [ -n "$PAINT" ] || "$PY" "$HERE/bake.py" "$G" "$W" "$T" "$S" "$SPP" 2>&1 | grep "^\[\|Error\|error\|failed" || true
   "$PY" "$HERE/paint.py" "$G" "$W" "$T" | tail -3; "$PY" "$HERE/pack.py" "$G" "$W" "$T" "$D/${G}_$T.gun" $C $N
