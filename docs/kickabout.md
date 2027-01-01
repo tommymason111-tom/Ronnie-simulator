@@ -84,7 +84,6 @@ A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `doc
 - Pushing off for a dive, and getting up from one, a toe drags 8 to 12 cm across the grass for a frame or two.
 - A quick pass can still be 3 to 6 cm off the ball as it goes.
 - A shot's follow-through is much the same whoever hits it.
-- A replay has no hands on a save (the tape keeps no `strike`, `save` or `touch`: LOOK's).
 
 ## For the others
 
