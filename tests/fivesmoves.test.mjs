@@ -1,4 +1,4 @@
-// KICK ABOUT, how they move (docs/fives.md, How they move): real recorded movement, feet that stay where they're put, the boot at the ball as it goes and a keeper's hands at it as it gets there
+// KICK ABOUT, how they move (docs/kickabout/moves.md): real recorded movement, feet that stay where they're put, the boot at the ball as it goes and a keeper's hands at it as it gets there
 //   match   everybody on, SECS of a real match on an upright phone: feet that are down don't slide, boots meet the ball, everybody's got the recordings
 //   saves   a keeper sent six ways: low, middle and high, both sides
 // SECS=14 PRINT=1

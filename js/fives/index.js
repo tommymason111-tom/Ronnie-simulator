@@ -50,6 +50,8 @@ export function start(g) { return new Fives(g); }
 
 // what's kept on this phone: the options and the last sides
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+// the camera on a wide screen: side-on like the telly, or from behind. This phone's own choice, never the room's
+const CAM = 'rs_fives_cam', tvOn = () => { try { return localStorage.getItem(CAM) !== 'behind'; } catch (e) { return true; } }, tvSet = (on) => { try { localStorage.setItem(CAM, on ? 'tv' : 'behind'); } catch (e) {} };
 const store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 // (somebody's name goes in among a line of the page's own: plain letters)
 const plain = (n) => String(n).slice(0, 12).replace(/[<>&]/g, '');
@@ -181,7 +183,7 @@ class Fives {
     if (this.draft && !this.host) { this.capTap(n, +v); return; }
     if (n === 'slot') this.tap(+v); else if (n === 'bench') this.tap('b' + v); else if (n === 'view') this.look(n); else if (n === 'flip') this.look(n); else if (n === 'move') this.move(v);
     else if (n === 'how') { this.how = v; if (this.room) this.keep(); if (v === 'shuffle') this.sort(); else if (this.room && v === 'pick') this.captains(); else if (this.room) { this.sel = null; this.turn = -1; this.caps = null; } else if (v === 'keep' && this.saved.sides) { this.sides = this.saved.sides.map(s => s.slice()); this.shirts = new Array(MEN).fill(null); this.turn = -1; this.sel = null; } else if (v === 'pick') { this.sides = [new Array(SIDE).fill(null), new Array(SIDE).fill(null)]; this.shirts = new Array(MEN).fill(null); this.sel = null; this.turn = random() < 0.5 ? 0 : 1; this.pickAt = this.t + 0.8; } this.draw(); }
-    else if (n === 'options') this.hud.options(this.o, !this.room); else if (n === 'opt') { const [k, x] = String(v).split('='); this.o = cleanOpts({ ...this.o, [k]: +x }); this.keep(); this.hud.options(this.o, !this.room); }
+    else if (n === 'options') this.hud.options(this.o, !this.room, tvOn()); else if (n === 'opt') { const [k, x] = String(v).split('='); if (k === 'tv') { tvSet(x === '1'); if (this.view) this.view.tv = tvOn(); this.hud.options(this.o, !this.room, tvOn()); return; } this.o = cleanOpts({ ...this.o, [k]: +x }); this.keep(); this.hud.options(this.o, !this.room, tvOn()); }
     else if (n === 'sky') { this.o = cleanOpts({ ...this.o, dusk: this.o.dusk ? 0 : 1 }); this.keep(); this.draw(); }
     else if (n === 'done') { this.hud.hide(); this.draw(); } else if (n === 'back' || n === 'leave') this.g.leave();
     else if (n === 'kick') { if (!this.cup && !this.room) { this.saved.sides = this.sides.map(s => s.slice()); this.keep(); } this.begin(); } else if (n === 'start') { if (this.state === 'line') this.kickOff(); } else if (n === 'second') { this.match.skip(); this.toPlay(); }
@@ -231,7 +233,7 @@ class Fives {
   work(P, ms) { const t0 = performance.now(); let t = t0; do { let r; try { r = P.jobs.next(); } catch (e) { console.error('fives getting ready', e); P.done = true; if (!P.view && !standIn) import('./stub.js').then(m => { View = m; standIn = true; if (this.pre === P) this.pre = this.newPre({ k: P.k, need: P.k.split(',') }); }); return; } const n = performance.now(); if (n - t > (this.longest || 0)) this.longest = n - t; t = n; if (r.done) P.done = true; } while (!P.done && !P.wait && t - t0 < ms); }
   // behind the line-up: whatever's left of that, whoever isn't playing gone, and the place told what's on
   prepare() { const P = this.pre; if (this.ready_ || !P) return; if (!P.done) { this.work(P, 5); return; } if (!P.view && !standIn) return; for (const [k, p] of this.people) if (!this.want.need.includes(k)) { this.people.delete(k); try { p.dispose(); } catch (e) {} return; }
-    this.view = P.view; this.cast = P.cast; this.pre = null; this.shirtsOn(); const K = this.cage; if (K) { K.mood({ rain: !!this.info_.opts.rain, dusk: !!this.info_.opts.dusk }); K.follow(this.match); K.lights(true); K.score(0, 0, this.match.len, this.boardNames()); } this.ready_ = true; }
+    this.view = P.view; this.view.tv = tvOn(); this.cast = P.cast; this.pre = null; this.shirtsOn(); const K = this.cage; if (K) { K.mood({ rain: !!this.info_.opts.rain, dusk: !!this.info_.opts.dusk }); K.follow(this.match); K.lights(true); K.score(0, 0, this.match.len, this.boardNames()); } this.ready_ = true; }
   // what's yours, for good (js/progress.js: kept with your username, on your own and in a room): the goals, assists, megs and saves of the man
   // you're being. On your own you may be somebody else by the time it goes in, so it's whoever you were when you hit it
   mine(e) { const me = this.me, T = this.touched, m = this.match; if (e.k === 'shot' || e.k === 'pass') { if (me >= 0 && e.slot === me) T[e.k === 'shot' ? 's' : 'p'] = me; else if (e.k === 'shot' && !this.room) T.s = -1; return; }
@@ -322,7 +324,8 @@ class Fives {
     if (went && !C.pass.off) { I.lob = C.pass.lob; I.thr = C.pass.thr; if (!C.pass.on && !C.pass.rel) C.pass.lob = C.pass.thr = 0; } else if (C.twice) { if (C.tapBy === this.me) I.thr = 1; else if (C.twice === 2 && C.tapBy >= 0) through(m, C.tapBy, I); C.twice--; }
     for (const k of ['skill', 'sig']) { I[k] = C[k] === 2 ? 1 : 0; if (C[k]) C[k]--; }
     if (m.phase === 'pens' && this.sw) { const w = this.sw; x = w.x; y = 0; if (m.pen.tk === this.me && w.t) { I.shoot = w.n++ ? 0 : w.t; if (w.n > 3) this.sw = null; } else if (m.pen.state === 'done') this.sw = null; }
-    I.mx = x * s; I.mz = -y * s;
+    // (what's up the screen is up the pitch, whichever camera it is: view.up, js/fives/view.js)
+    const u = this.view && this.view.up; if (u) { I.mx = u.x * y - u.z * x; I.mz = u.z * y + u.x * x; } else { I.mx = x * s; I.mz = -y * s; }
     // (the step a hold's let go in, they're still pushing the way they were while it was held: thumbs come off together, and it has to go to whoever was lit up)
     if (C.pass.on || C.shoot.on) { C.ux = I.mx; C.uz = I.mz; C.aimed = true; } else if (C.aimed && (I.pass || I.shoot)) { I.mx = C.ux; I.mz = C.uz; } else C.aimed = false;
     return I;
