@@ -8,7 +8,7 @@ export const SCENES = {
   // the menu, a page at a time, by tapping
   menu: { run: async (F) => { await F.roll(2); const tap = async (s) => { await M(F, (s) => { const b = [...document.querySelectorAll('#fv button')].filter(b => b.offsetWidth && new RegExp(s).test(b.textContent + ' ' + (b.dataset.a || '')))[0]; b && b.click(); return !!b; }, s); }; await tap('NORMAL'); await F.roll(2); await tap('SALAD BOWL'); await F.roll(2); await tap('DRIVE'); await F.roll(3); } },
   kickoff: { run: async (F) => { await deal(F); await F.roll(12); } },
-  play: { run: async (F) => { await deal(F); await F.go(14); await F.roll(16); } },
+  play: { run: async (F) => { await deal(F); await F.go(+(process.env.FROM || 14)); await F.roll(+(process.env.SECS || 16)); } },
   long: { run: async (F) => { await deal(F); await F.roll(60); } },
   // the first goal: two seconds before it, and all of it. (Played once out of sight for when it is, then again)
   goal: { run: async (F) => { await deal(F); const at = await till(F, 200, () => RS.director.fives.match.phase === 'goal'); F.say('goal', at); await F.roll(9); } },

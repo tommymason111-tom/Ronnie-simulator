@@ -29,3 +29,14 @@ Played as a stranger on an upright phone (390x844) in headless Chromium: the men
 **Films, before and now:** `before-and-now-1.mp4` (the wall, steering, the goal again, the podium), `before-and-now-2.mp4` (a bot and a high ball, the boost, drivers watching the ball, white cars).
 
 **High balls:** one lobbed up in front of an open goal, a BOY RACER's car: in 77 times of 80, was 6. NO LICENCE 60, was 0. A ball flying ACROSS goal up high is met every time but hardly ever turned in: the next thing to do.
+
+## The light (the owner's rules, `docs/graphics.md`)
+
+Each arena had one light, painted on: dusk, a purple evening, a sunny morning. Now a sky's rolled as each match starts, by the host, the same for the whole room, and nothing in any menu picks it. All nine, in all three arenas: a real sun (floodlights after dark) with real shadows off the stands, trees, cars and ball, wet ground that holds the lamps, rain with rings where it lands, lightning with the storm's thunder, haze, dust on a golden evening. How it's made: `docs/salad.md`, "The light".
+
+- Pictures, four spots each, top row before, then golden, night and rain: `light-salad.jpg`, `light-oyster.jpg`, `light-waterside.jpg`. The first one side by side: `light-before-and-after.jpg`. Film: `three-skies.mp4` (15 s).
+- What it costs: two to five more draws (39 at most in the test, was 34 to 37), a few thousand triangles, about 21 MB more on the graphics chip. A new sky goes on in under 180 ms here, and no shader's made for it. How smooth it is on a real phone isn't known from here.
+- AGAIN! is off the scoreboard (it's at the bottom now, over TAP TO SKIP). YOU WON had the same trouble: the board goes dark while the podium's up.
+- **For CARS:** the white cars aren't small (0.77 to 1.07 square metres from behind, among the biggest). They were bleached flat.
+- **For whoever merges CARS:** `claude/cars` and this branch both change `js/salad/cars.js`, `trail.js`, `view.js` and `index.js`, in 8 places. RACE A MATE merges clean.
+- **For GRAPHICS 1:** `js/sunlight.js`'s two shadow pictures (`wxSun`, `wxDyn`) are never drawn in a place that isn't one of `weather.js`'s REAL ones, and the browser refuses to draw anything that reads one with nothing in it (WebGL 1282: the crumbs). `js/levels/bowl.js` gets round it for the arenas. 5-A-SIDE's cage probably needs the same.

@@ -4,7 +4,7 @@
 //   - WHAT STANDS STILL (the stands, the hotel, the trees, whoever's watching) is drawn once from the sun when the sky's put on, and its depth kept. The sun doesn't move.
 //   - THE CARS AND THE BALL are drawn from the sun every picture, all of them in one go: a rounded block for a car's body, another for what's on top of it, a round one for the ball. The one you're in and
 //     the nearest others are their own real shape. It follows the camera, in whole dots, so an edge never crawls.
-//   light(T, sky, renderer)      that sky on this arena           moving(renderer, T, cars, ball, at, my)   the cars' shadows, this picture
+//   light(T, sky, renderer)      that sky on this arena           moving(renderer, T, cars, ball, at, own)   the cars' shadows, this picture (own: how many of the nearest are their real shape)
 //   outdoors(obj)                a car or a ball put in this light, before it's first drawn
 import * as THREE from 'three';
 import { skyOf } from '../skyroll.js';
@@ -32,10 +32,10 @@ const depth = (w) => { const t = new THREE.WebGLRenderTarget(w, w, { format: THR
 const BLANK = new THREE.DepthTexture(1, 1, THREE.UnsignedShortType); BLANK.compareFunction = THREE.LessEqualCompare; BLANK.minFilter = BLANK.magFilter = THREE.LinearFilter; BLANK.needsUpdate = true; BLANK.userData.keep = true;
 let M = null; const maps = () => M || (M = [depth(SUN), depth(DYN)]);      // (kept: let go of in dropLight, and drawn afresh by whichever arena's next)
 // the numbers. uWx: wet, rain, haze, lamps. uSh: how soft the still ones are (one step), how strong the moving ones, lightning, 1 once the still ones are drawn
-export const LU = { uSun: { value: v3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uZen: { value: v3() }, uHor: { value: v3() }, uUp: { value: v3() }, uGn: { value: v3() }, uHz: { value: v3() }, uCl: { value: v4() }, uCd: { value: v4() }, uWx: { value: v4() }, uSh: { value: v4(1 / SUN, 0, 0, 0) }, uSa: { value: three4() }, uSb: { value: three4() }, uSunM: { value: BLANK }, uCarM: { value: BLANK } };
+export const LU = { uSun: { value: v3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uZen: { value: v3() }, uHor: { value: v3() }, uUp: { value: v3() }, uBelow: { value: v3() }, uHz: { value: v3() }, uCl: { value: v4() }, uCd: { value: v4() }, uWx: { value: v4() }, uSh: { value: v4(1 / SUN, 0, 0, 0) }, uSa: { value: three4() }, uSb: { value: three4() }, uSunM: { value: BLANK }, uCarM: { value: BLANK } };
 
 export const AIR = `
-  uniform vec3 uSun, uSunD, uZen, uHor, uUp, uGn, uHz; uniform vec4 uWx, uSh, uSa[3], uSb[3]; uniform highp sampler2DShadow uSunM, uCarM;
+  uniform vec3 uSun, uSunD, uZen, uHor, uUp, uBelow, uHz; uniform vec4 uWx, uSh, uSa[3], uSb[3]; uniform highp sampler2DShadow uSunM, uCarM;
   vec3 air(vec3 d) { float s = max(0.0, dot(d, uSunD)); return mix(uHor, uZen, smoothstep(-0.02, 0.55, d.y)) + uSun * (0.10 * pow(s, 8.0) + 0.9 * pow(s, 260.0)) * (1.0 - 0.9 * step(0.99, uWx.w)) + uSh.z * 0.6; }      // (the sky, near enough: what's wet shows it)
   float still(vec3 p) { if (uSh.w < 0.5) return 1.0; vec4 q = vec4(p, 1.0); vec3 s = vec3(dot(uSa[0], q), dot(uSa[1], q), dot(uSa[2], q)); if (any(lessThan(s, vec3(0.003))) || any(greaterThan(s, vec3(0.997)))) return 1.0; float v = 0.0;
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) v += texture(uSunM, vec3(s.xy + vec2(float(i), float(j)) * uSh.x, s.z)) * (i == 0 ? (j == 0 ? 0.25 : 0.125) : (j == 0 ? 0.125 : 0.0625)); return v; }
@@ -43,7 +43,7 @@ export const AIR = `
     for (int j = -1; j <= 1; j += 2) for (int i = -1; i <= 1; i += 2) v += texture(uCarM, vec3(s.xy + vec2(float(i), float(j)) * r, s.z)) * 0.25; return mix(1.0, v, k * uSh.y); }
   float shade(vec3 p, vec3 n) { float s = dot(n, uSunD); return s <= 0.0 ? 0.0 : still(p + n * 0.09) * moved(p + n * 0.03); }
   // everything that falls on a place facing n. ao: how open to the sky it is
-  vec3 lit(vec3 n, float sh, float ao) { return mix(uGn, uUp, n.y * 0.5 + 0.5) * ao + uSun * max(0.0, dot(n, uSunD)) * sh + uSh.z * vec3(0.7, 0.8, 1.0) * ao; }
+  vec3 lit(vec3 n, float sh, float ao) { return mix(uBelow, uUp, n.y * 0.5 + 0.5) * ao + uSun * max(0.0, dot(n, uSunD)) * sh + uSh.z * vec3(0.7, 0.8, 1.0) * ao; }
   vec3 haze(vec3 c, vec3 p) { float d = distance(cameraPosition, p) * uWx.z; return mix(c, uHz + uSh.z * 0.25, 1.0 - exp(-d * (0.35 + d))); }
 `;
 // the sky itself, and the far things under it in its light. kind: under 0.2 a far thing, over 0.7 water, between them the sky
@@ -76,7 +76,7 @@ const NONE = [], only = (R, list, mat) => { for (const [o, m] of list) { const k
 
 export function light(T, name, R) {
   name = skyOf(name); const S = SKY[name], U = LU, set = (k, a) => U[k].value.set(...a), way = (S.flood ? FLOOD : WAY)[T.id || T.to] * Math.PI / 180, el = S.el * Math.PI / 180; T.sky = name; T.S = S;
-  set('uSun', S.sun); U.uSunD.value.set(Math.sin(way) * Math.cos(el), Math.sin(el), Math.cos(way) * Math.cos(el)); set('uZen', S.zen); set('uHor', S.hor); set('uUp', S.up); set('uGn', S.gn); set('uHz', S.hz); U.uCl.value.set(...S.cl, S.cover); U.uCd.value.set(...S.cd, S.star || 0); U.uWx.value.set(S.wet || 0, S.rain || 0, S.fog, S.lamp || 0);
+  set('uSun', S.sun); U.uSunD.value.set(Math.sin(way) * Math.cos(el), Math.sin(el), Math.cos(way) * Math.cos(el)); set('uZen', S.zen); set('uHor', S.hor); set('uUp', S.up); set('uBelow', S.gn); set('uHz', S.hz); U.uCl.value.set(...S.cl, S.cover); U.uCd.value.set(...S.cd, S.star || 0); U.uWx.value.set(S.wet || 0, S.rain || 0, S.fog, S.lamp || 0);
   U.uSh.value.x = S.soft / SUN; U.uSh.value.y = S.soft > 4 ? 0.45 : 0.92; U.uSh.value.z = 0; U.uSh.value.w = 0; T.U.uDusk.value = S.lamp > 0.9 ? 0.15 : S.lamp ? 0.5 : 1;
   const top = Math.max(...S.sun) || 1, sky = Math.max(...S.up); T.key.color.setRGB(...S.sun.map(v => v / top)); T.key.intensity = Math.min(3.2, top * 1.35); T.key.position.copy(U.uSunD.value).multiplyScalar(40); T.hemi.color.setRGB(...S.up.map(v => v / sky)); T.hemi.groundColor.setRGB(...S.gn.map(v => v / sky)); T.hemi.intensity = 1.1 + sky; T.scene.background.setRGB(...S.hz.map(v => Math.min(1, v)));
   T.drawn = false; if (R) fixed(R, T);
@@ -90,12 +90,12 @@ export function fixed(R, T) {
 let LUMP = null; /* (kept: a shape, never in a scene that's let go of) */ const lumps = () => { if (LUMP) return LUMP; const g = new THREE.BoxGeometry(2, 2, 2, 4, 3, 4); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.pow(Math.pow(Math.abs(x), 6) + Math.pow(Math.abs(y), 6) + Math.pow(Math.abs(z), 6), 1 / 6); p.setXYZ(i, x / k, y / k, z / k); } LUMP = new THREE.InstancedMesh(g, mats().lumps, 24); LUMP.frustumCulled = false; LUMP.name = 'car shadows'; LUMP.matrixAutoUpdate = false; LUMP.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return LUMP; };
 const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), near = [];
 // cars: [{ obj, id }], ball: its object or null, at: where the camera is
-export function moving(R, T, cars, ball, c) {
+export function moving(R, T, cars, ball, c, own = 2) {
   if (!T.S || LU.uSh.value.y < 0.01) return; fixed(R, T); c.getWorldDirection(D); D.y = 0; D.normalize(); C.copy(c.position).addScaledVector(D, NEAR * 0.72); C.y = Math.max(0, Math.min(c.position.y - 1.5, 18));
   // (in whole dots across and down it)
   const d = LU.uSunD.value, dot = 2 * NEAR / DYN; X.set(d.z, 0, -d.x).normalize(); Y.crossVectors(d, X).normalize(); let a = C.dot(X), b = C.dot(Y); C.addScaledVector(X, Math.round(a / dot) * dot - a).addScaledVector(Y, Math.round(b / dot) * dot - b); view(LU.uSb.value, C, NEAR, 120);
   const L = lumps(); let n = 0; near.length = 0; for (const h of cars) if (h && h.obj.visible) { const q = h.obj.position, r = q.distanceToSquared(c.position); if (q.distanceToSquared(C) > 1200) continue; near.push([r, h]); } near.sort((x, y) => x[0] - y[0]);
-  const real = []; near.forEach(([r, h], i) => { h.obj.updateMatrixWorld(true); if (i < 2 && r < 200) { real.push([h.obj.children[0], null]); return; } M1.compose(h.obj.position, h.obj.quaternion, h.obj.scale); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_BODY)); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_TOP)); });
+  const real = []; near.forEach(([r, h], i) => { h.obj.updateMatrixWorld(true); if (i < own && r < 200) { real.push([h.obj.children[0], null]); return; } M1.compose(h.obj.position, h.obj.quaternion, h.obj.scale); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_BODY)); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_TOP)); });
   if (ball && ball.visible) { const s = ball.scale.x * 0.93; M2.makeScale(s, s, s).setPosition(ball.position); M2.elements[15] = 2; L.setMatrixAt(n++, M2); }
   L.count = n; L.instanceMatrix.needsUpdate = true; aside(R, maps()[1], () => { if (n) only(R, [[L, mats().lumps]]); only(R, real, mats().car); }); LU.uCarM.value = maps()[1].depthTexture;
 }
@@ -108,12 +108,13 @@ const inArena = (src) => swap(src, [
   [LOOK, AIR + `
   #define LK uSunD
   float cSh = 1.0;
-` + LOOK.replace(/const vec3 LK[^;]*;/, '').replace('vec3 env(vec3 r) {', `vec3 env(vec3 r) { vec3 c = mix(uGn * 0.45, uHor, smoothstep(-0.10, 0.05, r.y)); c = mix(c, uZen, smoothstep(0.05, 0.7, r.y)); c += (uHor + uWx.w * 0.5) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.4; float s = dot(r, uSunD); return c + uSun * (smoothstep(0.93, 0.965, s) * 1.5 + smoothstep(0.5, 1.0, s) * 0.18) * cSh; }
+` + LOOK.replace(/const vec3 LK[^;]*;/, '').replace('vec3 env(vec3 r) {', `vec3 env(vec3 r) { vec3 c = mix(uBelow * 0.45, uHor, smoothstep(-0.10, 0.05, r.y)); c = mix(c, uZen, smoothstep(0.05, 0.7, r.y)); c += (uHor + uWx.w * 0.5) * smoothstep(0.035, 0.0, abs(r.y - 0.2)) * 0.4; float s = dot(r, uSunD); return c + uSun * (smoothstep(0.93, 0.965, s) * 1.5 + smoothstep(0.5, 1.0, s) * 0.18) * cSh; }
   vec3 env0(vec3 r) {`)],
   ['void main() {', 'void main() { cSh = still(vP + vec3(0.0, 0.12, 0.0));'],
-  ['mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up)', '(mix(uGn, uUp, up) * 1.1 + uSh.z)'], ['vec3(1.75, 1.55, 1.25) * nl', 'uSun * cSh * nl'],
-  ['mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up)', '(mix(uGn, uUp, up) * 1.05 + 0.06 + uSh.z)'], ['vec3(1.02, 0.95, 0.84) * nl', 'uSun * 0.72 * cSh * nl'],
+  ['mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up)', '(mix(uBelow, uUp, up) * 1.1 + uSh.z)'], ['vec3(1.75, 1.55, 1.25) * nl', 'uSun * cSh * nl'],
+  ['mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up)', '(mix(uBelow, uUp, up) * 1.05 + 0.06 + uSh.z)'], ['vec3(1.02, 0.95, 0.84) * nl', 'uSun * 0.72 * cSh * nl'],
   ['#include <tonemapping_fragment>', 'if (gl_FragColor.a > 0.99) gl_FragColor.rgb = haze(gl_FragColor.rgb, vP);\n    #include <tonemapping_fragment>'],
 ]);
-export function outdoors(obj) { obj.traverse(x => { const m = x.isMesh && x.material, f = m && m.isShaderMaterial && m.fragmentShader; if (!f || !f.includes(LOOK)) return; let s = DONE.get(f); if (!s) DONE.set(f, s = inArena(f)); m.fragmentShader = s; Object.assign(m.uniforms, LU); m.needsUpdate = true; }); return obj; }
+export function outdoors(obj) { obj.traverse(x => { const m = x.isMesh && x.material, f = m && m.isShaderMaterial && m.fragmentShader; if (!f || !f.includes(LOOK)) return; let s = DONE.get(f); if (!s) DONE.set(f, s = inArena(f)); m.fragmentShader = s; for (const k in LU) if (m.uniforms[k] && m.uniforms[k] !== LU[k]) console.error('bowlsky: ' + k + ' is the car\'s own'); Object.assign(m.uniforms, LU);      // (a name of its own already, and each writes over the other's: the ground's light went green)
+  m.needsUpdate = true; }); return obj; }
 export const dropLight = () => { LU.uSh.value.w = 0; LU.uSunM.value = LU.uCarM.value = BLANK; if (M) { for (const t of M) { t.depthTexture.dispose(); t.dispose(); } M = null; } }; // (kept: asked after here to let go of it)
