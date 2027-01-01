@@ -132,7 +132,7 @@ const OUT0 = FROM[0], OUT1 = FROM[FROM.length - 1], ways = WAYS.map(w => { const
 
 // ---------------------------------------------------------------- the ground. By the shop: the tarmac (0), the paving (0.12 up) with a ramp each way at the window and at the doors. Out of the car park it's worked out once,
 // every half metre: as high as the track is near it, and what you're on (KIND); land.js has how the fields and the shore round it go
-export const KIND = [{ n: 'floor', top: 1 }, { n: 'road', top: 1.46 }, { n: 'track', top: 1.38 }, { n: 'grass', top: 0.96, grip: 7 }, { n: 'mud', top: 1.12, grip: 5, slow: 1 }, { n: 'shingle', top: 1.06, grip: 6, slow: 1 }, { n: 'soil', top: 1.12, grip: 6.5, slow: 1 }, { n: 'water', top: 0.86, grip: 7 }];
+export const KIND = [{ n: 'floor', top: 1 }, { n: 'road', top: 1.95 }, { n: 'track', top: 1.78 }, { n: 'grass', top: 1.05, grip: 7 }, { n: 'mud', top: 1.12, grip: 5, slow: 1 }, { n: 'shingle', top: 1.06, grip: 6, slow: 1 }, { n: 'soil', top: 1.12, grip: 6.5, slow: 1 }, { n: 'water', top: 0.86, grip: 7 }];
 const ramp = (v, a, b) => max(0, min(1, (v - a) / (b - a))), G = 0.5; export const LAND = { x0: -112, z0: 40, nx: 452, nz: 352, step: G, h: null, k: null, d: null };
 // planks up and off the end of: [x, z, which way (as three.js turns it), how long, how wide, how high]; water across the way: [x, z, how far along it, half]
 const jumpAt = (s, o, len, w, h, back = 0) => { const p = MAIN.pts[(s + N) % N], n = hypot(p.tx, p.tz) || 1; return { x: p.x - p.tz / n * o - p.tx * back, z: p.z + p.tx / n * o - p.tz * back, a: atan2(p.tx, p.tz), sx: p.tx / n, sz: p.tz / n, len, w, h, i: s, o }; };

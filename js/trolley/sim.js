@@ -9,7 +9,7 @@ import { bend } from '../salad/data.js';
 
 const { sin, cos, abs, min, max, hypot, floor, round, exp, atan2, PI, sign } = Math, TAU = PI * 2;
 export const DT = 1 / 60, SEATS = 20, FILL = 8, LAPS = 3, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
-// how it goes: metres and seconds. It turns as ROCKET LEAGUE's cars do (bend: tight when it's slow, wide when it's quick). top: on a shop floor (a road's 1.46 times it: KIND). acc: from a standstill, acc1: nearly flat
+// how it goes: metres and seconds. It turns as ROCKET LEAGUE's cars do (bend: tight when it's slow, wide when it's quick). top: on a shop floor (a road's nearly twice it: KIND). acc: from a standstill, acc1: nearly flat
 // out. The boost: burn: how much of the tank a second, over: how much quicker it takes you, kick: how hard; start: what's in it on the grid; pay: what a second's drift puts in it, eat: what a bit of food does.
 // r, long: two round ends, so it's as wide and as long as the cars are
 export const GO = { top: 8.2, acc: 12, acc1: 2.4, coast: 9.5, brake: 22, back: 4.5, grip: 10, r: 0.42, long: 0.2, burn: 30, over: 0.36, kick: 11, start: 33, pay: 17, eat: 14 };
@@ -76,7 +76,7 @@ export class Race {
   rise(c) {
     const g = groundY(c.x, c.z); if (!out(c.x, c.z)) { c.y = g; c.vy = c.air = c.at = 0; return; }
     if (c.air) { c.vy -= 9.8 * DT; c.y += c.vy * DT; c.at += DT; if (c.y <= g) { const v = -c.vy; c.y = g; c.air = 0; c.vy = 0; if (c.at > 0.22) this.ev('land', { slot: c.slot, v: max(0, v), x: c.x, z: c.z }); c.at = 0; } return; }
-    const y = c.y + c.vy * DT - 4.9 * DT * DT; if (c.y - g < 1.5 && y > g + 0.03 && c.vx * c.vx + c.vz * c.vz > 9 && !c.gh) { c.air = 1; c.at = 0; c.y = y; c.vy -= 9.8 * DT; if (c.vy > 1) this.ev('air', { slot: c.slot, v: c.vy }); return; } c.vy += (clamp((g - c.y) / DT, -6, 6) - c.vy) * 0.4; c.y = g;
+    const y = c.y + c.vy * DT - 4.9 * DT * DT; if (c.y - g < 1.5 && y > g + 0.03 && c.vx * c.vx + c.vz * c.vz > 9 && !c.gh) { c.air = 1; c.at = 0; c.y = y; c.vy = min(c.vy, 3.4) - 9.8 * DT; if (c.vy > 1) this.ev('air', { slot: c.slot, v: c.vy }); return; } c.vy += (clamp((g - c.y) / DT, -6, 6) - c.vy) * 0.4; c.y = g;
     if (c.on === 7 && !c.wa && c.vx * c.vx + c.vz * c.vz > 4) this.ev('splash', { slot: c.slot, v: hypot(c.vx, c.vz), x: c.x, z: c.z }); c.wa = c.on === 7;
   }
   shove(c, t, v, k) { c.pt = max(c.pt, t); c.pv = max(c.pt > t ? c.pv : 0, v); this.ev(k, { slot: c.slot, v: t }); }
