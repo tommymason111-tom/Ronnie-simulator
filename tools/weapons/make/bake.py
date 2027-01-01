@@ -60,7 +60,7 @@ for q in QS:
     say(f'quality {q}: {gone} faces nobody could see, gone;', sum(len(x[0].data.polygons) for x in L), 'left')
 low = [x for x in low if len(x[0].data.polygons)]
 # ---- and down to its share: near and far have a limit each, shared out by how big a piece is and how much shape it has
-LIMIT = {1: 6800, 2: 870}
+LIMIT = {1: 6800, 2: 870, **getattr(G, "LIMITS", {})}      # (a gun can ask for your own one to be held to a number too)
 for q in QS:
     if q not in LIMIT: continue
     L = [x[0] for x in low if x[3] == q]; n = np.array([len(o.data.polygons) for o in L], float); ar = np.array([sum(p.area for p in o.data.polygons) for o in L]); w = n ** 0.55 * ar ** 0.45; k = 1.0; want = n

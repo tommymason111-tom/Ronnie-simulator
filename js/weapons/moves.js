@@ -3,6 +3,7 @@
 // and the action (the reload's own timings, which the hands follow) and then hands over to this, which never moves a hand.
 // MOVES[gun]: what each bone does, in metres and radians about its own pivot. Only the swinging and springing ones remember
 // anything from one frame to the next; the rest are worked out from the clock, so a slow phone sees the same as a quick one
+import { launcher } from './moves3.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a)), bump = (f, a, b) => f <= a || f >= b ? 0 : Math.sin((f - a) / (b - a) * Math.PI);
 //   trigger [x]: turned this far when it's pulled       bolt { back, t }: how far, and how long there and back takes      cover: how far it turns to shut
@@ -16,6 +17,8 @@ export const MOVES = {
   brown: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015, selector: { safe: 0.6, semi: 0, burst: -0.6, auto: -0.6 } },
   baguette: { trigger: -0.30, bolt: { back: 0.058, t: 0.09 }, cover: 2.60, latch: 0.42, magbutton: -0.0022, boltcatch: 0.14, selector: { safe: 0, semi: -Math.PI / 3, burst: -Math.PI * 2 / 3, auto: -Math.PI }, loop: 1.15 },
   mustard: { trigger: -0.34, crane: { at: [-0.009, 0.0205], mid: [0, 0.0445], turn: 1.75 }, hammer: 0.60, latch: -0.0022, rod: 0.021, T: 0.48 },
+  scotch: { trigger: -0.28, crane: { at: [-0.0140, -0.0120], mid: [0, 0.041], turn: 1.75, one: 1 }, thumb: -0.004, safety: -2.55, loop: 1.15, T: 0.85 },
+  rpg: { trigger: -0.28, hammer: 0.75, button: 0.0024, leaf: 1.5, loop: 0.5, rocket: 1, T: 0.6 },
   ketchup: { trigger: -0.24, trigblade: -0.10, slide: { back: 0.032, t: 0.085 }, barrel: { back: 0.003, tip: 0.026 }, hammer: [0.62, 0.84], slidestop: 0.085, magbutton: 0.0015 },
 };
 // a part on a spring: from where it was towards `to`, W how stiff, Z how soon it stops (under 1 it bounces)
@@ -35,7 +38,8 @@ export function moveParts(gun, G, st, t) {
   // a pump: the bolt goes back with it, behind the port, the spoon underneath lifts the next one as it comes home, the catch lets it go
   if (V.pumped) { const k = clamp(act / U.model.actLen, 0, 1); s.going = act > (s.acted || 0) + 1e-5 ? 1 : act < (s.acted || 0) - 1e-5 ? -1 : k > 0 ? s.going || 0 : 0; s.acted = act; B.bolt.position.z = B.bolt.userData.rest.z + act * V.pumped; B.lifter.rotation.x = V.lifter * spring(s, 'lift', k > 0.02 && s.going < 0 ? 1 : 0, 70, 0.55, dt).x; B.release.rotation.x = V.release * spring(s, 'rel', k > 0.01 ? 1 : 0, 110, 0.6, dt).x; }
   // a revolver: the hammer falls with the shot, and is thumbed back again with the cylinder turning a sixth under it; out to reload, the rod shoves the empties out, the new six go in
-  if (V.crane) { const n = s.turned || 0; if (fired && s.was !== st.lastShot) { s.turned = (n + 1) % 6; s.hot = true; } const k = s.hot ? smooth((since - 0.1) / 0.2) : 1, out = rl ? span(f, 0.02, 0.07) * (1 - span(f, 0.84, 0.9)) : 0, up = (st.mode === undefined || st.ready === false ? 0 : 1) * (1 - out), was = s.hot ? k : 1;
+  if (launcher[U.gun]) launcher[U.gun](B, V, s, st, { f, rl, fired, since, dt, spring });
+  if (V.crane && B.hammer) { const n = s.turned || 0; if (fired && s.was !== st.lastShot) { s.turned = (n + 1) % 6; s.hot = true; } const k = s.hot ? smooth((since - 0.1) / 0.2) : 1, out = rl ? span(f, 0.02, 0.07) * (1 - span(f, 0.84, 0.9)) : 0, up = (st.mode === undefined || st.ready === false ? 0 : 1) * (1 - out), was = s.hot ? k : 1;
     B.hammer.rotation.x = V.hammer * (fired && since < 0.1 ? 0 : spring(s, 'ham', up * k, 60, 0.62, dt).x); if (fired && since < 0.1 && s.ham) { s.ham.x = 0; s.ham.v = 0; }
     B.drum.rotation.z = ((s.turned || 0) - 1 + was) * Math.PI / 3; B.latch.position.z = B.latch.userData.rest.z + V.latch * (rl ? bump(f, 0.01, 0.14) : 0);
     const push = rl ? span(f, 0.2, 0.25) * (1 - span(f, 0.28, 0.33)) : 0, gone = rl ? f > 0.34 && f < 0.6 : false, fall = rl ? Math.max(0, f - 0.24) * rl.T : 0; B.rod.position.z = B.rod.userData.rest.z + V.rod * push; const c = B.cases; c.scale.setScalar(gone ? 0.0001 : 1); c.position.z = c.userData.rest.z + (rl && f < 0.34 ? V.rod * span(f, 0.2, 0.25) + fall * 0.5 : 0); }

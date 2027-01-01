@@ -1,0 +1,548 @@
+{
+ "title": "ROCKET LAUNCHER: WHAT IT'S MADE OF AND WHAT MOVES",
+ "view": [
+  -62,
+  14,
+  1.62,
+  0,
+  0.04,
+  -0.26
+ ],
+ "high": 1000,
+ "groups": {
+  "tube": {
+   "pieces": [
+    "tube",
+    "lining",
+    "muzzle",
+    "breech",
+    "tag",
+    "weld",
+    "hangers",
+    "hangpins"
+   ],
+   "off": [
+    0,
+    0,
+    0
+   ],
+   "name": "TUBE AND BREECH"
+  },
+  "bell": {
+   "pieces": [
+    "bell",
+    "bellring",
+    "belldark"
+   ],
+   "off": [
+    0,
+    0,
+    0.16
+   ],
+   "name": "BELL"
+  },
+  "woodf": {
+   "pieces": [
+    "wood_front"
+   ],
+   "off": [
+    0,
+    0.13,
+    -0.02
+   ],
+   "name": "WOOD GUARD"
+  },
+  "woodb": {
+   "pieces": [
+    "wood_back"
+   ],
+   "off": [
+    0,
+    0.11,
+    0.08
+   ],
+   "name": "CHEEK WOOD"
+  },
+  "bands": {
+   "pieces": [
+    "bands",
+    "bandbolts"
+   ],
+   "off": [
+    0,
+    0,
+    0
+   ],
+   "name": "STEEL BANDS"
+  },
+  "front": {
+   "pieces": [
+    "clamp",
+    "clampbolts",
+    "vgrip",
+    "vscrews",
+    "vplate"
+   ],
+   "off": [
+    0,
+    -0.09,
+    0
+   ],
+   "name": "CLAMP AND FRONT GRIP"
+  },
+  "lower": {
+   "pieces": [
+    "housing",
+    "guard",
+    "grip",
+    "gripcap"
+   ],
+   "off": [
+    0,
+    -0.08,
+    0.03
+   ],
+   "name": "HOUSING AND GRIP"
+  },
+  "sights": {
+   "pieces": [
+    "rail",
+    "railscrews",
+    "mount",
+    "mountnuts",
+    "prism",
+    "eyecup",
+    "lens_front",
+    "lens_back"
+   ],
+   "off": [
+    0,
+    0.09,
+    -0.0
+   ],
+   "name": "RAIL AND x4 SCOPE"
+  },
+  "fclamp": {
+   "pieces": [
+    "frontclamp",
+    "frontbolt",
+    "eyes"
+   ],
+   "off": [
+    0,
+    0,
+    0
+   ],
+   "name": "SIGHT CLAMP"
+  }
+ },
+ "off": {
+  "mag": [
+   0,
+   0,
+   -0.1
+  ],
+  "hammer": [
+   0,
+   -0.05,
+   0.09
+  ],
+  "button": [
+   -0.06,
+   -0.08,
+   0.05
+  ],
+  "trigger": [
+   0,
+   -0.1,
+   0.0
+  ],
+  "leaf": [
+   0,
+   0.06,
+   0
+  ],
+  "loop": [
+   0,
+   -0.04,
+   0
+  ],
+  "loop2": [
+   0,
+   -0.05,
+   0.02
+  ],
+  "turret_top": [
+   0,
+   0.12,
+   0
+  ],
+  "turret_side": [
+   0.05,
+   0.09,
+   0
+  ],
+  "dimmer": [
+   -0.05,
+   0.09,
+   0
+  ]
+ },
+ "labels": {
+  "tube": [
+   -0.02,
+   0.1,
+   -0.42,
+   -0.02,
+   0.1
+  ],
+  "bell": [
+   0,
+   0.12,
+   0.3,
+   0.0,
+   0.07
+  ],
+  "woodf": [
+   0,
+   0.115,
+   -0.25,
+   -0.02,
+   0.06
+  ],
+  "woodb": [
+   0,
+   0.116,
+   0.17,
+   0.02,
+   0.06
+  ],
+  "front": [
+   0,
+   -0.03,
+   -0.26,
+   -0.05,
+   -0.04
+  ],
+  "lower": [
+   -0.012,
+   -0.03,
+   0.03,
+   0.08,
+   -0.03
+  ],
+  "sights": [
+   0,
+   0.17,
+   -0.06,
+   -0.05,
+   0.07
+  ],
+  "mag": [
+   0,
+   0.122,
+   -0.74,
+   0.0,
+   0.07
+  ],
+  "hammer": [
+   0,
+   0.055,
+   0.055,
+   0.08,
+   0.0
+  ],
+  "trigger": [
+   0,
+   0.015,
+   -0.05,
+   -0.03,
+   -0.05
+  ],
+  "leaf": [
+   0,
+   0.13,
+   -0.52,
+   -0.03,
+   0.05
+  ],
+  "loop": [
+   0,
+   0.03,
+   -0.45,
+   -0.02,
+   -0.05
+  ]
+ },
+ "names": {
+  "mag": "ROCKET PROPELLED GRAVY",
+  "hammer": "HAMMER",
+  "trigger": "TRIGGER",
+  "leaf": "FRONT SIGHT",
+  "loop": "SLING LOOP"
+ },
+ "moves": [
+  {
+   "name": "ROCKET",
+   "why": "pushed in from the front till it clicks",
+   "bone": "mag",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.122,
+    -0.7
+   ],
+   "view": [
+    -55,
+    10,
+    0.66,
+    0,
+    0.07,
+    -0.72
+   ],
+   "from": [
+    0,
+    0,
+    -0.15,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "HAMMER",
+   "why": "cocked by a thumb, falls with the shot",
+   "bone": "hammer",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.06,
+    0.054
+   ],
+   "view": [
+    -70,
+    10,
+    0.13,
+    0,
+    0.048,
+    0.03
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    0.75,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "SAFETY",
+   "why": "a button pushed through as it comes up",
+   "bone": "button",
+   "to": [
+    0.0024,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    -0.0195,
+    0.046,
+    0.018
+   ],
+   "view": [
+    -50,
+    14,
+    0.08,
+    -0.01,
+    0.046,
+    0.018
+   ]
+  },
+  {
+   "name": "FRONT SIGHT",
+   "why": "springs up as it comes to your shoulder",
+   "bone": "leaf",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.132,
+    -0.52
+   ],
+   "view": [
+    -60,
+    16,
+    0.15,
+    0,
+    0.11,
+    -0.515
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    1.5,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "TRIGGER",
+   "why": "follows your finger",
+   "bone": "trigger",
+   "to": [
+    0,
+    0,
+    0,
+    -0.28,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.012,
+    -0.06
+   ],
+   "view": [
+    -82,
+    4,
+    0.12,
+    0,
+    0.02,
+    -0.05
+   ]
+  },
+  {
+   "name": "SLING LOOPS",
+   "why": "hang down, and swing with every shot",
+   "bone": "loop",
+   "to": [
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.029,
+    -0.45
+   ],
+   "view": [
+    -58,
+    8,
+    0.14,
+    0,
+    0.045,
+    -0.45
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    -0.5,
+    0,
+    0
+   ]
+  }
+ ],
+ "turn": [
+  [
+   -90,
+   4,
+   1.36,
+   0,
+   0.06,
+   -0.28
+  ],
+  [
+   -40,
+   10,
+   0.5,
+   0,
+   0.08,
+   -0.72
+  ],
+  [
+   -62,
+   8,
+   0.4,
+   0,
+   0.08,
+   -0.5
+  ],
+  [
+   -66,
+   -6,
+   0.4,
+   0,
+   0.05,
+   -0.26
+  ],
+  [
+   -84,
+   10,
+   0.34,
+   0,
+   0.07,
+   0.0
+  ],
+  [
+   -140,
+   14,
+   0.44,
+   0,
+   0.07,
+   0.22
+  ],
+  [
+   -215,
+   24,
+   0.5,
+   0,
+   0.08,
+   0.05
+  ],
+  [
+   -292,
+   12,
+   0.5,
+   0,
+   0.07,
+   -0.2
+  ],
+  [
+   -270,
+   4,
+   1.36,
+   0,
+   0.06,
+   -0.28
+  ]
+ ]
+}

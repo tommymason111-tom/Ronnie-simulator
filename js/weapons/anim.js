@@ -6,6 +6,7 @@
 // Returns what the holder needs: the gun's tilt/roll/lift for a reload, the other hand's spot (gun space), whether a
 // shotgun shell is in that hand, how far the magazine is out.
 import { moveParts, MOVES } from './moves.js';
+import { filling, rocketIn } from './moves3.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a));       // 0 before a, 1 after b, eased between
@@ -21,7 +22,8 @@ export function poseGun(gun, G, st, t) {
   if (P.mag) { P.mag.position.copy(U.rest.mag); P.mag.rotation.set(0, 0, 0); P.mag.visible = !M.hideMag && !(M.shell && st.mag === 0); }
   if (P.act) { P.act.position.copy(U.rest.act); P.act.rotation.set(0, 0, 0); }
   const rl = st.rl, f = rl ? clamp((t - rl.t0) / rl.T, 0, 1) : 0, mo = M.magDir;
-  if (rl && rl.k === 'shell') {      // one at a time: tipped over, a shell from below into the loading port each time, then the pump
+  if (rl && P.mag && U.bones && MOVES[U.gun] && MOVES[U.gun].rocket) rocketIn(f, M, U.rest.mag, P.mag, out);      // (a rocket launcher: its one round, from the front)
+  else if (rl && rl.k === 'shell') {      // one at a time: tipped over, a shell from below into the loading port each time, then the pump
     const pre = rl.pre / rl.T, endS = (rl.pre + rl.n * rl.per) / rl.T; out.tilt = span(f, 0, pre) * (1 - span(f, endS, 1)); out.roll = -out.tilt * 0.5;
     if (f > pre && f < endS) { const per = rl.per / rl.T, u = ((f - pre) % per) / per; out.shell = u < 0.75; out.hand = [M.magAt.x + 0.01, M.magAt.y - 0.14 * (1 - span(u, 0.1, 0.55)) + 0.02 * span(u, 0.55, 0.75), M.magAt.z + 0.02]; out.on = 'shell'; }
     const pf = bump(f, endS, 1); if (P.act) P.act.position.z += pf * M.actLen; if (pf > 0) { out.hand = [M.fore.x, M.fore.y, M.fore.z + pf * M.actLen]; out.on = 'pump'; }
@@ -30,8 +32,9 @@ export function poseGun(gun, G, st, t) {
     const C = U.bones && MOVES[U.gun] && MOVES[U.gun].crane; let cx = -sw * M.actLen, cy = 0;      // (a rebuilt one hangs on an arm, and goes round its hinge)
     if (C && P.act) { const a = sw * C.turn, x = C.mid[0] - C.at[0], y = C.mid[1] - C.at[1]; P.act.rotation.z = a; cx = C.at[0] + x * Math.cos(a) - y * Math.sin(a) - C.mid[0]; cy = C.at[1] + x * Math.sin(a) + y * Math.cos(a) - C.mid[1]; }
     else if (P.act) { P.act.position.x -= sw * M.actLen; P.act.rotation.z = sw * 1.1; }
+    if (C && C.one) { const F = filling(f), h = [M.cylAt.x + cx + (F.dx || 0), M.cylAt.y + cy + (F.dy || 0), M.cylAt.z + 0.0525 + (F.dz ?? 0.1)]; P.mag.visible = F.on; P.mag.position.set(...h); out.on = F.turn === undefined ? f > 0.1 && f < 0.9 ? 'cyl' : 'grip' : 'mag'; const a = [M.cylAt.x - 0.06, M.cylAt.y - 0.06, M.cylAt.z + 0.04], b = [h[0] - 0.034, h[1] - 0.02, h[2] + 0.03], k = span(f, 0.26, 0.32) * (1 - span(f, 0.70, 0.76)); out.hand = f > 0.1 && f < 0.9 ? a.map((v, i) => v + (b[i] - v) * k) : null; } else {      // (a launcher's drum: one at a time, four of them)
     const ld = span(f, 0.36, 0.6), on = f > 0.34 && f < 0.66; if (P.mag) { P.mag.visible = on; P.mag.position.set(M.cylAt.x + cx - 0.12 * (1 - ld), M.cylAt.y + cy - 0.18 * (1 - ld), M.cylAt.z + (C ? 0.0194 + 0.046 * (1 - span(f, 0.5, 0.6)) : 0.06)); }
-    out.hand = on ? [P.mag.position.x, P.mag.position.y - 0.02, P.mag.position.z + 0.03] : f > 0.1 && f < 0.9 ? [M.cylAt.x - 0.06, M.cylAt.y - 0.06, M.cylAt.z + 0.04] : null; out.on = on ? 'mag' : out.hand ? 'cyl' : 'grip';
+    out.hand = on ? [P.mag.position.x, P.mag.position.y - 0.02, P.mag.position.z + 0.03] : f > 0.1 && f < 0.9 ? [M.cylAt.x - 0.06, M.cylAt.y - 0.06, M.cylAt.z + 0.04] : null; out.on = on ? 'mag' : out.hand ? 'cyl' : 'grip'; }
   } else if (rl) {      // a magazine (or the gatling's box): out, a new one in, then the action worked
     out.tilt = span(f, 0, 0.14) * (1 - span(f, 0.86, 1)); out.roll = out.tilt * (rl.k === 'box' ? -0.3 : 0.6);
     const outK = span(f, 0.22, 0.4), inK = span(f, 0.58, 0.76), d = f < 0.5 ? outK : 1 - inK; out.magOff = d;
