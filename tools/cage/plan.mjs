@@ -21,7 +21,7 @@ const ROWS = [
   [298, 'h', 561], [312, 'h', 566], [326, 'h', 566, 587], [342, 'h', 566], [370, 'h', 560], [445, 'v', 585],
   [88, 'v', -713, 725, 755, 768, 791, 828, 874], [41, 'v', 715, 729, 755, 768, 813], [41, 'h', 845, -938], [33, 'h', 979], [84, 'd', 1037],
   [418, 'v', 686, 707, -732, 768, 780, 792, 810], [369, 'h', 872], [105, 'v', 1112, 1125, 1158, 1170], [440, 'v', 957], [466, 'v', 957], [446, 'v', 978]];
-export const CARS = ROWS.flatMap(([y, way, ...xs]) => xs.map(x => { const [X, Z] = px(Math.abs(x) + 80, y + 1340); return { x: X, z: Z, ry: TURN + (way === 'h' ? PI / 2 : way === 'd' ? 0.6 : 0), red: x < 0 }; }));
+export const CARS = ROWS.flatMap(([y, way, ...xs]) => xs.map(x => { const [X, Z] = px(Math.abs(x) + 80, y + 1340); return { x: X, z: Z, ry: TURN + (way === 'h' ? PI / 2 : way === 'd' ? 0.6 : 0), red: x < 0 }; })).filter(c => Math.hypot(c.x - 136.6, c.z - 118.4) > 1);      // (the one just turning in is left out: that's the lane the opening comes in by)
 // the spare white goals stood about on it, as they were; the ones that were on our pitch put behind its ends: [x, z, which way they face]
 export const GOALS = [[-15.1, 41.8, 0.1], [15.2, 41.9, PI + 0.1], [-5.2, -46.9, PI], [-26.4, -46.2, PI / 2 + 0.2], [-25.6, 44.6, 2.2]];
 // the line of bushes and trees on the left, [x, z] to [x, z]; the hedges and woods further off, the same: with how tall and how deep

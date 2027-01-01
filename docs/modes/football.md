@@ -1,4 +1,4 @@
-# KICK ABOUT (`fives`, THE CAGE) and ROCKET LEAGUE (`salad`, the bowl and two more arenas)
+# KICK ABOUT (`fives`, THE ASTRO: `docs/kickabout/astro.md`) and ROCKET LEAGUE (`salad`, the bowl and two more arenas)
 
 The full designs are `docs/fives.md` and `docs/salad.md` (25 KB each): read their list of headings (`grep -n "^#"`) and only the part you need. The match in each (`js/fives/sim.js`, `js/salad/sim.js`) has no three.js in it and runs in plain Node: try things there first.
 
