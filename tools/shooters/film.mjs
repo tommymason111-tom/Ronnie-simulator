@@ -1,7 +1,8 @@
 // FILMS OF THE SHOOTING GAMES (Search & Destroy and GUN GAME), frame by frame on a clock of our own, so a slow machine films
 // them as smooth as a phone plays them. An upright phone, played the way a stranger plays: two thumbs, late, a bit off.
-//   SCENE=play|out|aim|down|nade|end|shop|start   PLACE=pub|shop|garden   MODE=snd|gungame   SECS=5  SEED=7  OUT=/path/name
+//   SCENE=play|out|top|aim|down|nade|end|shop|start   PLACE=pub|shop|garden   MODE=snd|gungame   SECS=5  SEED=7  OUT=/path/name
 //   FPS=30  DSF=1  W=390 H=844  JPG=82  SKIP=0 (seconds let go by first)  ROOT=<another copy of the game> (a before)
+//   SPOT=x,z,x2,z2 (you there, facing that: the same place twice)  TOPTEAM=att|def
 //   node tools/shooters/film.mjs    -> OUT.mp4 and OUT.json (what was counted on the way)
 import fs from 'fs'; import path from 'path'; import { spawn } from 'child_process'; import { pathToFileURL, fileURLToPath } from 'url';
 const E = process.env, HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = E.ROOT || path.resolve(HERE, '../..');
@@ -12,7 +13,7 @@ E.RS_SEED = E.SEED || '7';
 const t0 = Date.now(), b = await G.launch(), p = await G.newPage(b, { width: W, height: H, mobile: !E.PC, dsf: +(E.DSF || 1) });
 try {
   await G.startGame(p, { place: E.PLACE || 'pub', mode: E.MODE || 'snd' });
-  await p.evaluate(PAGE);
+  await p.evaluate(PAGE); await p.evaluate(([s, t]) => { if (s) window.SPOT = s.split(',').map(Number); if (t) window.TOPTEAM = t; }, [E.SPOT || '', E.TOPTEAM || '']);
   await p.evaluate(() => S.ready()); await G.everybodyDrawn(p);
   const note = await p.evaluate(([s, skip]) => S.scene(s, skip), [SCENE, +(E.SKIP || 0)]);
   const t1 = Date.now(), ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', E.CRF || '21', '-preset', 'veryfast', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', OUT + '.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
