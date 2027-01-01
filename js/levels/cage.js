@@ -24,7 +24,7 @@ import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 import { makeSide } from './outfolk.js';      // (the people on the walkway who do things, the managers, the subs: js/levels/sideplay.js)
 
-const MADE = '6cb1503b54';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '95e9bc4586';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -67,7 +67,7 @@ const GLINT = `
 // what things are made of, drawn by the metre (tools/cage/heap.mjs MADE has the same numbers). fade: gone before it's finer than a pixel, or it'd twinkle
 // the lamp posts' light on whatever stands in it: as much as the ground gets there (the land's own picture of it), less the higher up it is
 const LAMPED = `uniform sampler2D uGL; float lamped(vec3 p, vec3 n) { float g = texture2D(uGL, (p.xz + n.xz * 1.1 - LAND0) / LANDS).g; return g * g * (1.0 - smoothstep(3.2, 9.0, p.y)) * (0.72 + 0.28 * n.y); }`;
-const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM; uniform sampler2D uAtlas; uniform float uNight; ${LAMPED}
+const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 vN, vP; flat varying float vM; uniform sampler2D uAtlas, uCentre; uniform float uNight; ${LAMPED}
   float fade(float size, float px) { return 1.0 - smoothstep(size * 0.25, size * 0.75, px); }
   float groove(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() {
@@ -83,6 +83,10 @@ const STUFF = LIT + NOISE + `varying vec2 vU; varying vec4 vC, vX; varying vec3 
     else if (m == 9) { vec3 R = reflect(-V, N); a *= 1.0 - 0.3 * max(groove(vU.x, 1.05, 0.02, px), groove(vU.y, 1.68, 0.02, px)); a = mix(a, vec3(0.30, 0.34, 0.42), 0.5 * max(groove(vU.x, 1.05, 0.012, px), groove(vU.y, 1.68, 0.012, px))); shine = skyAt(normalize(vec3(R.x, abs(R.y), R.z))) * (0.05 + 0.5 * pow(1.0 - nv, 5.0)); }
     else if (m == 10) a *= (0.8 + 0.4 * vn(vU * vec2(26.0, 2.2))) * (0.9 + 0.2 * vn(vU * 3.0));
     else if (m == 12) { a *= (0.94 + 0.1 * vn(vU * 0.8)) * (0.985 + 0.03 * vn(vU * 22.0)); a *= mix(vec3(0.84, 0.83, 0.78), vec3(1.0), smoothstep(0.0, 0.7, vP.y + 0.3 * vn(vU * 1.6))); }
+    // (the leisure centre's, tools/cage/centre.mjs: its ribbed band, its white boards, a picture off its own sheet)
+    else if (m == 20) { float r = vU.y / 0.2, fd = fade(0.13, px), s = sin(r * 6.2832); a *= mix(1.0, 0.80 + 0.22 * s + 0.08 * sin(r * 12.566), fd) * (0.94 + 0.12 * vn(vU * vec2(0.16, 0.5))); a *= 1.0 - 0.2 * groove(vU.x, 5.0, 0.014, px); N = normalize(N + vec3(0.0, 1.0, 0.0) * cos(r * 6.2832) * 0.28 * fd); gloss = max(gloss, 0.12); }
+    else if (m == 21) { float r = fract(vU.y / 0.2), fd = fade(0.16, px); a *= (0.97 + 0.06 * vn(vU * vec2(0.4, 3.0))) * mix(0.97, (0.90 + 0.12 * smoothstep(0.0, 0.3, r)) * (1.0 - 0.45 * smoothstep(0.10, 0.02, r)), fd); gloss = max(gloss, 0.1); }
+    else if (m == 22) { a *= texture2D(uCentre, vU).rgb; vec3 R = reflect(-V, N); shine = skyAt(normalize(vec3(R.x, abs(R.y) * 0.9 + 0.05, R.z))) * 0.35 * pow(1.0 - nv, 4.0) * sky; }
     else a *= 0.95 + 0.1 * vn(vU * 3.0 + vP.xz);
     vec3 li = lit(N, sky, sun, vX.w); if (uStr.r > 0.1) li += uStr * lamped(vP, N); vec3 c = a * li * (1.0 - 0.16 * uWet) + shine;
     if (gloss > 0.0) { vec3 H = normalize(V + uSun); c += gloss * (1.0 + uWet) * (pow(max(0.0, dot(N, H)), 24.0) * uSunC * sun * 0.5 + skyAt(reflect(-V, N)) * 0.10 * pow(1.0 - nv, 3.0) * sky); }
@@ -139,6 +143,7 @@ const SH = {
   ground: [`attribute vec2 aU; attribute vec4 aC, aM; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vU = aU; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM.x;
     gl_Position = projectionMatrix * viewMatrix * w; }`,
   LIT + NOISE + SUNNY + GLINT + `uniform sampler2D uTurf, uGL; varying vec3 vP; varying vec4 vC; varying vec2 vU; flat varying float vM;
+  float fade2(float size, float px) { return 1.0 - smoothstep(size * 0.25, size * 0.75, px); }
   float seam(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() { vec2 p = vP.xz; int m = int(vM + 0.5); vec4 l = texture2D(uGL, (p - LAND0) / LANDS); float px = max(fwidth(p.x), fwidth(p.y)), big = vn(p * 0.045 + 3.0), mid = vn(p * 0.37), fin = vn(p * 2.3), a = vC.a, wet = uWet, shine = 0.0; vec3 c = vC.rgb;
     if (a < 0.995 && m != 8 && m != 12) { float e = 1.0 - abs(2.0 * a - 1.0), k = min(0.5, 0.12 + px * 2.0), near = 1.0 - smoothstep(0.01, 0.06, px); a = smoothstep(0.5 - k, 0.5 + k, a + e * ((fin - 0.5) * 0.30 + (mid - 0.5) * 0.35 + near * ((vn(p * 9.0) - 0.5) * 0.45 + (vn(p * 27.0) - 0.5) * 0.55))); }
@@ -153,6 +158,8 @@ const SH = {
     else if (m == 9) c *= 0.8 + 0.35 * mid + 0.15 * fin;
     else if (m == 10) { c *= (0.9 + 0.14 * fin) * (0.93 + 0.14 * h2(floor(vU / 0.6))); c *= 1.0 - 0.30 * max(seam(vU.x + 0.3, 0.6, 0.008, px), seam(vU.y + 0.3, 0.6, 0.008, px)); }
     else if (m == 11) { c *= 0.9 + 0.2 * mid; c = mix(c, vec3(0.8), 0.6 * seam(vU.x, 1.22, 0.03, px)); }
+    // (the leisure centre's brick paving: herringbone, a brick 0.2 by 0.1)
+    else if (m == 20) { vec2 q = (mat2(0.7071, -0.7071, 0.7071, 0.7071) * vU) / 0.1, i = floor(q), f = fract(q); float k = mod(i.x - i.y, 4.0), fd = fade2(0.07, px); vec2 b = k < 1.5 ? vec2(i.x - k, i.y) : vec2(i.x, k > 2.5 ? i.y : i.y - 1.0), e = k < 1.5 ? vec2(f.x + k, f.y) : vec2(f.x, k > 2.5 ? f.y : f.y + 1.0), s = k < 1.5 ? vec2(2.0, 1.0) : vec2(1.0, 2.0); float ed = min(min(e.x, s.x - e.x), min(e.y, s.y - e.y)), h = h2(b); c *= mix(vec3(0.95), mix(vec3(0.72, 0.74, 0.80), vec3(1.16, 1.06, 1.0), h) * (1.0 - 0.45 * smoothstep(0.10, 0.03, ed)), fd) * (0.86 + 0.14 * fin) * (0.84 + 0.26 * mid); shine = 0.35; }
     vec2 fq = (p - FINE0) / FINES; float inn = smoothstep(0.0, 0.02, min(min(fq.x, fq.y), min(1.0 - fq.x, 1.0 - fq.y))), sun = mix(sunLand(p), sunFine(p), inn); vec3 li = lit(vec3(0.0, 1.0, 0.0), l.r, sun, l.b * l.b) + uStr * l.g * l.g; vec3 V = normalize(cameraPosition - vP); float pud = uWet * shine * smoothstep(0.55, 0.72, big * 0.3 + mid * 0.45 + fin * 0.25);
     c = c * li * (1.0 - 0.34 * wet - 0.25 * pud); if (uWet > 0.0 && shine > 0.0) c += uFC * (0.30 * shine * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.10, 90.0) * (0.4 + 0.6 * fin) + pud * 1.3 * glint(vP, V, vec2(fin - 0.5, mid - 0.5) * 0.012, 700.0)); c += skyAt(vec3(-V.x, max(0.02, V.y), -V.z)) * l.r * (shine * 0.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0) + pud * (0.06 + 0.9 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0)));
     gl_FragColor = vec4(air(c, vP), a);` + OUT],
@@ -210,6 +217,9 @@ const DOTS = { 0: '3e5149453e', 1: '00427f4000', 2: '4261514946', 3: '2141454b31
   A: '7e1111117e', B: '7f49494936', C: '3e41414122', D: '7f4141221c', E: '7f49494941', F: '7f09090901', G: '3e4149497a', H: '7f0808087f', I: '00417f4100', J: '2040413f01', K: '7f08142241', L: '7f40404040', M: '7f020c027f', N: '7f0408107f', O: '3e4141413e', P: '7f09090906', Q: '3e4151215e', R: '7f09192946', S: '4649494931', T: '01017f0101', U: '3f4040403f', V: '1f2040201f', W: '3f4038403f', X: '6314081463', Y: '0708700807', Z: '6151494543' };
 function write(px, s, x, y, k = 1) { for (const ch of s) { const d = DOTS[ch] || DOTS[' ']; for (let c = 0; c < 5; c++) { const b = parseInt(d.substr(c * 2, 2), 16); for (let r = 0; r < 7; r++) if (b >> r & 1) for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const X = x + c * k + i, Y = y + r * k + j; if (X >= 0 && X < 64 && Y >= 0 && Y < 32) px[Y * 64 + X] = 255; } } x += 6 * k; } }
 
+// (a picture that's only there in the opening: js/levels/outside.js puts it up and takes it down)
+export const SHEETS = { uCentre: { value: null } };
+
 // ---------------------------------------------------------------- the skies (names: js/skyroll.js)
 // sun: 0 none, 1 low (golden), 2 high; sunC its light. amb: the sky's. flood: the lamps', lamp: how bright they look. A, B, C: the sky overhead, at the bottom, round the sun; cl: clouds' colour away from it, and near it, how much; disc: the sun itself
 // fog: how soon things go pale; farC: the hills'. Then what lights the people: sky and ground, the main light (from: which way, or the sun's own), one from behind
@@ -234,7 +244,7 @@ export async function buildCage(scene) { nothingIn();
   let [buf, ...blobs] = await files(); got = null; const pics = []; for (const b of blobs) { pics.push(await picture(b)); await breath(); }      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => { const n = new Uint32Array(buf, 0, 2)[1]; return { ...JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at: 8 + n }; });
   await breath();
-  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uStr: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, uCap: { value: null }, uWet: { value: 0 }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
+  const V3 = () => ({ value: new THREE.Vector3() }), U = { uF: { value: new THREE.Vector4(1, 1, 1, 1) }, uFC: V3(), uStr: V3(), uAmb: V3(), uGlow: V3(), uSun: { value: new THREE.Vector3(...head.suns[0]) }, uSunC: V3(), uBnc: V3(), uSkyA: V3(), uSkyB: V3(), uSkyC: V3(), uHaze: V3(), uClA: V3(), uClB: V3(), uDisc: V3(), uFarC: V3(), uCloud: { value: 0.4 }, uFog: { value: 0.0006 }, uLamp: { value: 1 }, uHi: { value: new THREE.Vector2() }, uSunMap: { value: null }, ...SHEETS, uCap: { value: null }, uWet: { value: 0 }, uRain: { value: 0 }, uNight: { value: 0 }, uT: { value: 0 }, uOut: { value: new THREE.Vector2() }, uOn: { value: 1 },
     uTow: { value: head.tow.map(t => new THREE.Vector3(...t)) }, uMen: { value: Array.from({ length: MEN + 1 }, () => new THREE.Vector4()) }, uAtlas: { value: null }, uLeaf: { value: null }, uAstro: { value: null }, uTurf: { value: null }, uLA: { value: null }, uLB: { value: null }, uGL: { value: null }, uUp: { value: new THREE.Vector4(0, 0, 0, L + 4) }, uBall: V3(), uC0: { value: new THREE.Vector3(0.9, 0.35, 0.03) }, uC1: { value: new THREE.Vector3(0.1, 0.5, 0.9) }, uDots: { value: null } };
   const map = (im, wrap, an = 4) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = an; t.needsUpdate = true; return t; };
   ['uAtlas', 'uLeaf', 'uAstro', 'uTurf'].forEach((k, i) => { U[k].value = map(pics[i], i < 2 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping, i === 2 ? 8 : 4); });
