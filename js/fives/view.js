@@ -192,7 +192,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
       if (w.sig > 0) ring(o.x, o.z, 0.62 + 0.07 * sin(V.t * 9), 0xffb300); }
     drawBall(dt, m); { const h = max(0, B.y - R); shade(B.x, B.z, 0.44 + 0.3 * min(1, h / 3), 0, 1.5 / (1 + 2.6 * h) + 0.12); } if (place && place.ball) place.ball(B.x, B.y, B.z);
     if (bits) { bits.update(dt, m, shade); if (m.scr && m.scr.t > 0.7) ring(m.scr.x, m.scr.z, 0.42 + 0.05 * sin(V.t * 6), 0xffffff); }
-    if (fans) fans.update(dt, ctx, shade, m, !!rp); turf.wet = !!(V.match && V.match.o && V.match.o.rain); turf.update(dt, camera);
+    if (api.also) api.also(dt, shade); if (fans) fans.update(dt, ctx, shade, m, !!rp); turf.wet = !!(V.match && V.match.o && V.match.o.rain); turf.update(dt, camera);
     shadows.count = shI; shadows.instanceMatrix.needsUpdate = true; shA.needsUpdate = true; part();
   }
   const ringsOn = () => { rings.visible = rgI > 0; if (rgI) { rings.count = rgI; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true; rK.needsUpdate = true; } };
@@ -277,7 +277,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
   const paint = () => { if (place && place.colours) place.colours(cols[0], cols[1]); };
   const loud = (e) => { if (!place || !place.roar) return; if (e.k === 'goal') place.roar(e.side); else if (e.k === 'full') { if (e.won >= 0) place.roar(e.won); } else if (e.k === 'save') place.ooh(e.v > 14 || e.how === 'tip' ? 1 : 0.6); else if (e.k === 'post' || e.k === 'miss') place.ooh(1); else if (e.k === 'whistle' && e.why === 'kickoff') place.hush(); };
   const api = {
-    camera: true, tv: true, up: { x: 0, z: -1 }, crowd: fans, stats: st, bodies, root, ball: B, cam,
+    camera: true, also: null, tv: true, up: { x: 0, z: -1 }, crowd: fans, stats: st, bodies, root, ball: B, cam,
     get replaying() { return !!rp; }, skipReplay() { if (rp) endBack(); },
     kitted(kits, names) { kit.look(kits, names); if (on) paint(); }, get kit() { return kit; },
     // the last goal again: -> how many seconds it takes (0: nothing worth showing). Keep calling update; view.replaying goes false when it's over

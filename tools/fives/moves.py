@@ -18,7 +18,10 @@ LIST = [('09_01', 0, None, 'r'), ('09_03', 0, None, 'r'), ('09_05', 0, None, 'r'
   ('128_02', 0, None, 'r'), ('128_03', 0, None, 'r'), ('128_05', 0, None, 'r'), ('128_07', 0, None, 'r'), ('77_13', 0, None, 'r'),
   ('141_31', 0.2, None, 'r'), ('113_01', 1, 5, 'r'), ('141_33', 0, None, 'r'), ('111_28', 2, 5, 'r'), ('69_16', 1, 7, 'r'), ('41_02', 2, 9, 'r'),
   ('78_24', 0, None, 'd'), ('78_25', 0, None, 'd'), ('78_26', 0, None, 'd'), ('78_27', 0, None, 'd'), ('78_28', 0, None, 'd'), ('78_29', 0, None, 'd'), ('78_30', 0, None, 'd'),
-  ('10_01', 0, None, 'k'), ('10_02', 0, None, 'k'), ('10_03', 0, None, 'k'), ('10_05', 0, None, 'k'), ('10_06', 0, None, 'k'), ('11_01', 0, None, 'k')]
+  ('10_01', 0, None, 'k'), ('10_02', 0, None, 'k'), ('10_03', 0, None, 'k'), ('10_05', 0, None, 'k'), ('10_06', 0, None, 'k'), ('11_01', 0, None, 'k'),
+  # the warm-up before a match (js/fives/warmup.js), never picked in one: up on their toes and down to touch them, twice; a knee up and round; a wave up at the stand; down to a boot; knee to elbow
+  ('14_20', 14.9, 22.4, 'w'), ('42_01', 4.2, 9.3, 'w'), ('13_26', 20.2, 24.3, 'w'), ('26_09', 0.4, 3.9, 'w'), ('14_06', 13.6, 19.2, 'w')]
+# (w=1: only those read again, the rest as the file already has them)
 FPS = 60; D2 = np.pi / 180; PRINT = os.environ.get('PRINT')
 rotx = lambda a, y, z: (np.cos(a) * y - np.sin(a) * z, np.sin(a) * y + np.cos(a) * z)
 def rocker_inv(ax, ay, az, pitch, yaw, A, ball, heel):
@@ -79,8 +82,13 @@ def one(name, a, b, tag):
 # the scale each number's kept at (int16): turns and directions to 1, places to 4 leg lengths, how quick to 16
 SC = np.array([1] * 12 + [1] * 12 + [2] * 3 + ([4, 4, 4, 2, 4, 2]) * 2 + [16, 16, 16]) / 32767
 def main():
-    clips, X, C, at = [], [], [], 0
+    clips, X, C, at = [], [], [], 0; W1 = 'w=1' in sys.argv
+    if W1:
+        b = open(OUT, 'rb').read(); hl = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + hl]); N, w = h['n'], h['w']; A = np.frombuffer(b, '<i2', N * w, 8 + hl).reshape(N, w) * SC; B = np.frombuffer(b, np.uint8, N, 8 + hl + N * w * 2)
+        for c in h['clips']:
+            if c['tag'] != 'w': X.append(A[c['at']:c['at'] + c['len']]); C.append(B[c['at']:c['at'] + c['len']]); clips.append(dict(c, at=at)); at += c['len']
     for L in LIST:
+        if W1 and L[3] != 'w': continue
         o = one(*L); k = o['tag'] == 'k'; st = 1 if k else 2; x, c = o['X'][::st], o['C'][::st]; lo, hi = (0, len(x)) if k else (1, len(x) - 1)
         if k: lo, hi = max(0, o['hit'] - 75), min(len(x), o['hit'] + 55)
         for q in (0, 4, 8):      # (one way round all along, so two frames next to each other mix)

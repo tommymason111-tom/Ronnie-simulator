@@ -72,7 +72,7 @@ export class Moves extends Gait {
     // each foot: held (hx, hz: the spot), how far off its recorded place it is since it was let go of (ox, oz and how fast that's changing), a step put in to catch up (st: how long it's got)
     this.lk = [0, 1].map(() => ({ on: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, vx: 0, vz: 0, oy: 0, st: 0, sd: 0, up: 0, wx: 0, wz: 0, h: 0, p: 0, k: 0, wy: 0 }));
     // the ball to be met: which foot, when, where (see meet)
-    this.hit = { on: 0, i: 0, t: 0, x: 0, y: 0, z: 0, how: 0, len: 0, w: 0, off: 9, dx: 0, dz: 1, out: 0.16, cx: 0, cy: 0, cz: 0, miss: 0 }; this.force = 0; this.co = { on: false, bob: 0, q: new Float32Array(9) }; this.dropBase = 0;
+    this.hit = { on: 0, i: 0, t: 0, x: 0, y: 0, z: 0, how: 0, len: 0, w: 0, off: 9, dx: 0, dz: 1, out: 0.16, cx: 0, cy: 0, cz: 0, miss: 0 }; this.force = 0; this.tk = false; this.tkW = 0; this.co = { on: false, bob: 0, q: new Float32Array(9) }; this.dropBase = 0;
   }
   // the run's going again from however they are (the feet as f.x, f.y, f.z say, the hips at bob): the next frame's from there
   from(bob, F, was, sw = 0, sh = 0, vb = 0) { const co = this.co; co.on = true; co.bob = bob; co.sw = sw; co.sh = sh; co.vb = vb; for (let j = 0; j < 8; j++) co.q[j] = was ? was[j] : 0; co.q[8] = was ? 1 : 0; for (let i = 0; i < 2; i++) { const l = this.lk[i], f = F[i]; l.cx = f.x; l.cy = f.y; l.cz = f.z; l.cp = clamp(f.pitch || 0, -0.5, 1.2); l.cyaw = f.yaw; } this.seen = false; }
@@ -160,25 +160,43 @@ export class Moves extends Gait {
     if (lean || rl) P.chest.premultiply(_q.setFromAxisAngle(X, lean)).premultiply(_q.setFromAxisAngle(Z, rl)); if (ck) { P.pelvis.multiply(_q.setFromAxisAngle(X, 0.35 * ck)); }
     r.swayX = y[HIP] * len * (1 + h); r.shiftZ = y[HIP + 2] * len - 0.1 * kH * ck; let top = 0.93 + (y[HIP + 1] - 0.93) * (mw > 0.5 ? o.up : 1); top += max(0, 0.86 - top) * 0.7 * this.lowW; top += max(0, 0.985 - top) * (this.rise || 0); r.bob = this.leg[0].ank.y + top * len - this.leg[0].hip.y - 0.3 * kH * ck; r.jiggle = 0;
     // (their arms: the recorded ones, swung and bent as much as theirs are, held off a belly; stood still, as they hang)
-    const out = o.out + 0.42 * h + (r.clips && r.clips.out ? r.clips.out * 0.8 : 0), rest = r.rest, wi = rest ? this.idleW * (1 - this.lowW) : 0;
+    const out = o.out + 0.42 * h + (r.clips && r.clips.out ? r.clips.out * 0.8 : 0), rest = r.rest, wi = rest ? this.idleW * (1 - this.lowW) * (1 - this.tkW) : 0;
     for (let i = 0; i < 2; i++) { const S = i ? 'R' : 'L', sx = i ? -1 : 1, a = ARM + i * 6, U = P['uArm' + S], L = P['lArm' + S]; let x = y[a] + sx * out, z = y[a + 2] * (1 + (o.sw - 1) * mw); _v.set(max(x * sx, 0.12) * sx, min(y[a + 1], 0.75), z).normalize(); U.setFromUnitVectors(r.parts['uArm' + S].def.dir, _v); const ey = y[a + 4] + o.el * mw; _v.set(y[a + 3] + sx * out * 0.6, ey, y[a + 5] * (1 + (o.sw - 1) * 0.6 * mw)).normalize(); L.setFromUnitVectors(r.parts['lArm' + S].def.dir, _v); if (wi > 0 && rest.q['uArm' + S]) { U.slerp(rest.q['uArm' + S], wi * 0.85); L.slerp(rest.q['lArm' + S], wi * 0.85); } }
-    this.curlTo(0.3 + 0.25 * this.run); if (r.holds || this.cw) this.carry(dt); this.lowW += ((this.low > 0 ? 1 : 0) - this.lowW) * (1 - exp(-dt * 8));
+    this.curlTo(0.3 + 0.25 * this.run); if (r.holds || this.cw) this.carry(dt); this.lowW += ((this.low > 0 ? 1 : 0) - this.lowW) * (1 - exp(-dt * 8)); this.tkW += ((this.tk && this.force > 0 ? 1 : 0) - this.tkW) * (1 - exp(-dt * 7));
     for (let i = 0; i < 2; i++) { const l = this.lk[i], ft = this.feet[i], leg = this.leg[i]; let p = l.p; ft.free = 0; ft.upx = 0; if (l.on && leg.foot) p = max(p, min(1.1, this.heelUp(ft, leg, p))); if (l.xf !== this.frame) { l.xf = this.frame; l.x0 = l.xp || 0; } p = min(max(p, 1.25), max(p, l.p + l.x0 - 4 * dt));      // (a heel that's had to come up goes back down in its own time)
       this.rocker(ft, leg, l.wx, 0.02 + leg.ank.y, l.wz, l.wy, p, ft.rk || (ft.rk = { x: 0, y: 0, z: 0 })); ft.ax = ft.rk.x; ft.ay = ft.rk.y + l.h; ft.az = ft.rk.z; ft.pitch = p; ft.fyaw = l.wy; }
-    this.warp(dt); this.bob0 = r.bob; this.solveLegs(true); this.bob1 = r.bob; this.note();
+    if (this.told || this.poW > 0) this.posed(dt); this.warp(dt); this.bob0 = r.bob; this.solveLegs(true); this.bob1 = r.bob; this.note();
+  }
+  // ---- TOLD WHERE THEY STAND (a stretch before a match, js/fives/warmup.js): told = { top, back, side, tilt, sink, f: [left, right] } or null, and they go back to their own. In their own
+  // heights and as they face: how high their hips are (of a leg's length; or how far down they sink), how far back and to their left, tipped forward (radians). Each foot: x, z, yaw where it's
+  // stood, p how it's tipped (under 0: on its heel), up: 0 to 1 off the floor and to hx, hy, hz (the ankle), toe: how far pointed, k: which way the knee goes. A foot that's to be somewhere else
+  // steps there, one at a time, and then it's stood still. No f: the recording's own feet
+  posed(dt) {
+    const r = this.r, kH = this.kH, O = this.told || this.toldWas, s = sin(r.yaw), c = cos(r.yaw), po = this.po || (this.po = [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, t: -1, len: 0.3, h: 0, fx: 0, fz: 0, fy: 0 }))); this.toldWas = O; const was = this.poW || 0; this.poW = clamp(was + (this.told ? dt : -dt) / 0.35, 0, 1); const w = sm(this.poW); if (!O) return;
+    if (O.top !== undefined) r.bob += (this.leg[0].ank.y + O.top * this.L - this.leg[0].hip.y - r.bob) * w; if (O.sink) r.bob -= O.sink * kH * w; if (O.f) { r.swayX = (r.swayX || 0) * (1 - w) + (O.side || 0) * kH * w; r.shiftZ = (r.shiftZ || 0) * (1 - w) + (O.back || 0) * kH * w; } if (O.tilt) r.pose.pelvis.multiply(_q.setFromAxisAngle(X, O.tilt * w));
+    if (!O.f || !this.told) { this.poIn = false; return; }
+    for (let i = 0; i < 2; i++) {
+      const F = O.f[i], l = this.lk[i], ft = this.feet[i], leg = this.leg[i], q = po[i], o = po[1 - i], up = clamp(F.up || 0, 0, 1); if (!this.poIn) { q.x = l.wx; q.z = l.wz; q.yaw = l.wy; q.t = -1; } const X1 = r.root.x + (F.x * c + F.z * s) * kH, Z1 = r.root.z + (-F.x * s + F.z * c) * kH, y1 = r.yaw + (F.yaw || 0), d = hypot(X1 - q.x, Z1 - q.z), tw = abs(wrap(y1 - q.yaw));
+      if (up > 0.02) { q.x = X1; q.z = Z1; q.yaw = y1; q.t = -1; } else if (q.t < 0 && (d > 0.025 || tw > 0.12) && o.t < 0 && !(O.f[1 - i].up > 0.02)) { q.t = 0; q.len = clamp(0.24 + d * 0.4, 0.26, 0.44); q.h = clamp(0.03 + d * 0.12, 0.03, 0.08) * kH; q.fx = q.x; q.fz = q.z; q.fy = q.yaw; }
+      let h = 0; if (q.t >= 0) { q.t += dt; const u = min(1, q.t / q.len), e = sm(u); q.x = q.fx + (X1 - q.fx) * e; q.z = q.fz + (Z1 - q.fz) * e; q.yaw = q.fy + wrap(y1 - q.fy) * e; h = sin(PI * u) * q.h; if (u >= 1) q.t = -1; }
+      const p = F.p || 0, e = sm(up); this.rocker(ft, leg, q.x, 0.02 + leg.ank.y, q.z, q.yaw, p, _rk); ft.ax = _rk.x; ft.ay = _rk.y + h; ft.az = _rk.z; ft.pitch = p; ft.fyaw = q.yaw; l.x = l.wx = q.x; l.z = l.wz = q.z; l.yaw = l.wy = q.yaw; l.h = h; l.ox = l.oz = l.vx = l.vz = l.oy = 0; l.st = 0; l.again = 0; l.on = ft.stance = q.t < 0 && !up; l.k = F.k || 0; l.p = p; ft.px = l.wx; ft.pz = l.wz; ft.pyaw = l.wy; if (!l.on) ft.free = 0.01;
+      if (up) { ft.ax += (r.root.x + (F.hx * c + F.hz * s) * kH - ft.ax) * e; ft.az += (r.root.z + (-F.hx * s + F.hz * c) * kH - ft.az) * e; ft.ay += (F.hy * kH - ft.ay) * e; ft.toe = F.toe || 0; ft.toeW = e; ft.free = 0.01; }
+    } this.poIn = true;
   }
   note() { const r = this.r, P = r.pose; this.sx0 = r.root.x; this.sz0 = r.root.z; this.sy0 = r.yaw; this.sw0 = r.swayX || 0; this.sh0 = r.shiftZ || 0; (this.pq0 || (this.pq0 = new THREE.Quaternion())).copy(P.pelvis); for (let i = 0; i < 4; i++) this.wq[i].copy(P[LEG[i]]); this.written = true; }
   late() { if (this.frame !== this.r.frameNo || !this.written) this.relax(); }
 
   // ---- THE BALL MET. t: seconds till it goes. (x, y, z): the ball's middle then. (dx, dz): which way it'll go. how: 'kick' | 'pass' | 'touch'. foot: 0 their left, 1 their right
   meet(how, foot, t, x, y, z, dx, dz, hard = 0.7) {
-    const H = this.hit; if (!LIB) return; H.on = 1; H.i = foot; H.t = H.len = max(0.001, t); H.x = x; H.y = y; H.z = z; const l = hypot(dx, dz) || 1; H.dx = dx / l; H.dz = dz / l; H.how = how; H.off = 0; H.out = how === 'touch' ? 0.12 : how === 'kick' ? 0.4 : 0.36; H.hard = hard; H.th = 9; H.w = 0; H.miss = 9; if (how === 'touch') return;
+    const H = this.hit; if (!LIB) return; H.on = 1; H.i = foot; H.t = H.len = max(0.001, t); H.x = x; H.y = y; H.z = z; const l = hypot(dx, dz) || 1; H.dx = dx / l; H.dz = dz / l; H.how = how; H.off = 0; H.out = how === 'touch' ? 0.12 : how === 'up' ? 0.24 : how === 'kick' ? 0.4 : 0.36; H.hard = hard; H.th = 9; H.w = 0; H.miss = 9; this.tk = false; if (how === 'touch' || how === 'up') return;
     // (a real kick, the one whose feet and hips are nearest to how they are now that long before the ball goes)
     const L = LIB; let best = -1, bd = 1e9, bf = 0; this.query(this.r.yaw); const other = H.y < 0.35 ? 2 : 1; for (let u = 0; u < other; u++) for (const ci of L.kicks) { const c = L.clips[ci], ff = u ? 1 - foot : foot, mir = c.foot === ff ? 0 : 1; for (let rt = 0.9; rt < 1.75; rt += 0.2) { const f = c.hit - t * c.fps * rt; if (f < 1) continue; const o = (c.at + (f | 0) + (mir ? L.n : 0)) * ND, F = L.F; let s = abs(rt - 1.1) * 0.6 + u * 0.9; for (let j = 0; j < 10; j++) { const d = F[o + j] - Q[j]; s += d * d; } if (s < bd) { bd = s; best = ci; bf = f; this.kr = rt; H.i = ff; } } }
     if (best < 0) return; const c = L.clips[best]; this.jump(best, bf, c.foot === H.i ? 0 : 1); this.rate = this.kr; this.force = t + (how === 'kick' ? 0.36 : 0.12);
   }
   // one named take, from start to finish, in place of the search (the warm-up before a match: takes tagged 'w' are never picked in one). from, to: seconds into it; end(): back to the match's own. True while it's on
-  take(name, o = {}) { if (!LIB) return false; const ci = LIB.clips.findIndex(c => c.n === name); if (ci < 0) return false; const c = LIB.clips[ci], f = clamp((o.from || 0) * c.fps, 0, c.len - 3), len = (o.to ? min(o.to * c.fps, c.len - 3) : c.len - 3) - f; if (len < 1) return false; this.hit.on = 0; this.jump(ci, f, o.mir ? 1 : 0); this.rate = o.rate || 1; this.force = len / c.fps / this.rate; return true; }
+  take(name, o = {}) { if (!LIB) return false; const ci = LIB.clips.findIndex(c => c.n === name); if (ci < 0) return false; const c = LIB.clips[ci], f = clamp((o.from || 0) * c.fps, 0, c.len - 3), len = (o.to ? min(o.to * c.fps, c.len - 3) : c.len - 3) - f; if (len < 1) return false; this.hit.on = 0; this.jump(ci, f, o.mir ? 1 : 0); this.rate = o.rate || 1; this.force = len / c.fps / this.rate; this.tk = true; return true; }
+  // (how fast whoever it was moved about in it just now: across, along, m/s)
+  pace(out) { const k = this.L * this.rate; out.x = out.z = 0; if (this.ci >= 0 && LIB) { const c = LIB.clips[this.ci], a = (c.at + clamp(this.fr | 0, 0, c.len - 1)) * W + VEL; out.x = LIB.D[a] * k * (this.mir ? -1 : 1); out.z = LIB.D[a + 1] * k; } return out; }
   taking() { return this.force > 0 && !this.hit.on; }
   end() { this.force = 0; this.next = 0; }
   drop() { const H = this.hit; H.on = 0; H.w = 0; this.force = 0; this.next = 0; }
@@ -187,6 +205,7 @@ export class Moves extends Gait {
   // where the boot meets it, from the ankle with the foot flat: the laces for a shot, the inside for a pass, the toe end for a touch
   warp(dt) {
     const H = this.hit; if (!H.on) return; const ft = this.feet[H.i], leg = this.leg[H.i], sd = H.i ? -1 : 1, bz = leg.ball.z, low = leg.ball.y; H.t -= H.off < 0.5 ? dt : 0; const now = H.t <= 0 && H.off === 0; if (H.t <= 0) H.off = H.off === 0 ? clamp(-H.t, 1e-4, dt) : H.off + dt;      // (only as far on as it's gone past it)
+    if (H.how === 'up') { this.flick(ft, leg, sd); return; }
     const kick = H.how === 'kick', pass = H.how === 'pass';
     const a = H.t > 0 ? sm(1 - H.t / H.len) : 1 - sm(kick ? (H.off - 0.16) / (H.out - 0.16) : pass ? (H.off - 0.14) / (H.out - 0.14) : H.off / H.out); H.w = a; if (H.t <= 0 && H.off > H.out) { H.on = 0; H.w = 0; const l = this.lk[H.i]; l.on = false; return; }
     // (a shot: the hips come round and back with it, the chest stays over it)
@@ -204,6 +223,11 @@ export class Moves extends Gait {
     if (H.t > 0 && (kick || pass)) { const w = sin(PI * clamp((1 - H.t / H.len) / 0.85, 0, 1)) * (kick ? 0.35 + 0.65 * H.hard : 0.3) * sm(H.len / 0.16) * this.L; ft.ax -= H.dx * 0.34 * w; ft.az -= H.dz * 0.34 * w; ft.ay += 0.32 * w; ft.pitch += 0.7 * w / this.L; }
     // (a man still running on to it: where the boot is in the recording is carried on to the ball by what it'll be out by)
     ft.ax += (tx - ft.ax) * a; ft.ay += (max(ty, lo * 0.7) - ft.ay) * a; ft.az += (tz - ft.az) * a; ft.stance = false; ft.free = a * (kick ? 0.6 : 0); H.cx = ft.ax + ox; H.cy = ft.ay + y1; H.cz = ft.az + oz; if (kick || pass) { const x = ft.ax - hx, y = ft.ay - hy, z = ft.az - hz, f = x * H.dx + z * H.dz; H.th = atan2(f, -y); H.ln = hypot(f, y); H.ab = x * H.dz - z * H.dx; }
+  }
+  // keeping it up: the laces go up under it, toes a touch up, and are back down on the grass before the other one's wanted; their weight's over on the other foot for it
+  flick(ft, leg, sd) {
+    const H = this.hit, r = this.r, a = H.t > 0 ? sm(1 - H.t / H.len) : 1 - sm(H.off / H.out), go = H.t > 0 ? 0 : min(H.off, 0.09); H.w = a; if (H.t <= 0 && H.off > H.out) { H.on = 0; H.w = 0; const l = this.lk[H.i]; l.on = false; l.st = 0; return; }
+    ft.pitch += (-0.12 - ft.pitch) * a; const cp = cos(ft.pitch), sp = sin(ft.pitch), cz = leg.ball.z * 0.72, cy = leg.ball.y + 0.06 * this.kH, y1 = cy * cp - cz * sp, z1 = cy * sp + cz * cp, s = sin(ft.fyaw), c = cos(ft.fyaw), lo = 0.02 + leg.ank.y; ft.ax += (H.x - z1 * s - ft.ax) * a; ft.az += (H.z - z1 * c - ft.az) * a; ft.ay += (max(lo, H.y - 0.115 - y1 + go * 0.7) - ft.ay) * a; ft.stance = false; ft.free = 0.3 * a; r.swayX = (r.swayX || 0) - sd * 0.045 * this.kH * a; H.cx = ft.ax + z1 * s; H.cy = ft.ay + y1 + 0.115; H.cz = ft.az + z1 * c;
   }
   // two bones to each foot; the hips down as far as they have to be for both to reach, no quicker than people drop
   solveLegs(dropOk) {
@@ -224,7 +248,7 @@ export class Moves extends Gait {
         // (in the air an ankle still only goes so far either way of its shin, and what's left of the boot's kept off the grass)
         ft.pitch = clamp(ft.pitch, ft.rigid - 0.42, ft.rigid + 0.8); const cp = cos(ft.pitch), sp = sin(ft.pitch), lo = min(leg.ball.y * cp - leg.ball.z * sp, leg.heel.y * cp - leg.heel.z * sp) + ft.ay - 0.022 - (this.lk[i].cl || 0) * 0.8; if (lo >= 0 || ft.free) break; ft.ay -= lo; _T.y -= lo; _n.subVectors(_T, _H); d = _n.length() || 1e-6; _n.multiplyScalar(1 / d);
       }
-      ft.ankRel = ft.pitch - ft.rigid; if (fp) { _F.setFromAxisAngle(Y, fy).multiply(_q2.setFromAxisAngle(X, ft.pitch)); fp.q.copy(P[S]).invert().multiply(_F); } }
+      ft.ankRel = ft.pitch - ft.rigid; if (fp) { _F.setFromAxisAngle(Y, fy).multiply(_q2.setFromAxisAngle(X, ft.pitch)); fp.q.copy(P[S]).invert().multiply(_F); if (ft.toeW > 0) { fp.q.slerp(_F.setFromAxisAngle(X, ft.toe), ft.toeW); ft.toeW = 0; } } }
     for (let i = 0; i < 2; i++) { const l = this.lk[i], ft = this.feet[i]; l.again = ft.stretch && l.on && hypot(l.ex, l.ez) > 0.1 * this.L ? 1 : 0; l.xp = this.hit.on && this.hit.i === i ? 0 : clamp(ft.pitch - l.p, 0, 1); }      // (it can't be reached any more: a step, next frame)
   }
 }

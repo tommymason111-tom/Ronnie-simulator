@@ -38,11 +38,11 @@ import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld, ownShoulders
 import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
 import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
-import { fetchHands } from './handdata.js';
+import { readHands, gz } from './handdata.js';
 import { jointRules } from './jointrules.js';
 import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
-import { remade, readFromSteps, isLent } from './letgo.js';
+import { remade, readFromSteps, isLent, letGo } from './letgo.js';
 import { armsWithin, armLive, armsPosing } from './joints.js';      // (what an arm can and can't do, for everybody)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
@@ -62,14 +62,23 @@ const SHAPED = new WeakMap();      // (a model's rig -> its finished shape's kep
 const MODELS = new Map();
 // raised floors: the level can tell the ragdolls how high the floor is at (x, z)
 export const FLOOR = { at: null };
-// Every model downloads at once, but only two are unpacked at a time (2.31.224): unpacking decodes a model's pictures at
+// Every model downloads at once, but only one's unpacked at a time (two until 2027-01-01: one's 35 MB less at the worst moment of loading KICK ABOUT, and the squad's in within a quarter of a second of when it was) (2.31.224): unpacking decodes a model's pictures at
 // full size until packPictures packs them, and the whole squad unpacked side by side held ~400MB of decoded pictures at
-// once (tests/memsweep: the biggest single thing in an iPhone's memory while loading). Two at a time: ~70MB at most,
+// once (tests/memsweep: the biggest single thing in an iPhone's memory while loading). One at a time: ~35MB at most,
 // the same pictures, packed the same way.
 const UNPACK = { busy: 0, wait: [] };
-const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 2) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
+const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 1) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
 const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPACK.busy--; };
 const HERE = new Set();      // (the models that have arrived)
+// (a model's whole download, and the loader's own copy of what's in it, given back the moment it's unpacked: its shapes and pictures are copies by then. Left for the browser to sweep up, six MB a person
+// stood there till the whole squad was in: 535 MB at the peak of loading KICK ABOUT. tests/bodyback.test.mjs)
+let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}      // (?v=<game version>: tools/stamp.py)
+// (a model's finished hands: handdata.js's fetchHands, with the file and what it unzips to given back once read. It's here and not there as a change to that file says every pair of hands wants making again: tools/hands/build.mjs)
+async function fetchHands(url) {
+  try { if (typeof DecompressionStream === 'undefined' || !/_rig\.glb(\?|$)/.test(url)) return null; const res = await fetch(url.split('?')[0].replace(/\.glb$/, '.hands') + VER); if (!res.ok) return null;
+    const zip = new Uint8Array(await res.arrayBuffer()), all = await gz(zip, true), r = readHands(all); letGo(zip, all); return r; } catch (e) { return null; }
+}
+const handBack = (data, g) => { const x = g.parser && g.parser.extensions && g.parser.extensions.KHR_binary_glTF; letGo(data, x && x.body); };
 // their pictures, for js/astc.js to hold smaller on the chip (main.js, behind the loading screen): each person's skin, and their surface detail
 export const folkPictures = () => [...HERE].flatMap(g => [[g.__skin && g.__skin.packed && g.__skin.map, 'skin'], [g.__normal, 'relief']]).filter(([t]) => t && t.isDataTexture);
 const titleFirst = () => after('ronnie', 'his food');
@@ -89,7 +98,7 @@ export function fetchModel(url) {
           const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
           const data = await res.arrayBuffer(), hands = titleFirst().then(() => fetchHands(url)); GOT.set(url, 2); if (LAND.has(url)) LAND.get(url)();      // (its finished hands, made beforehand: js/handdata.js, tools/hands/build.mjs)
           await titleFirst(); await after('the place'); await unpackSlot();      // (the title's before anybody: breath.js)
-          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); await smallOne(g); hands.then(() => { if (GOT.has(url)) GOT.set(url, 3); }); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); handBack(data, g); g.parser = null; g.__url = url; packPictures(g); g.__hands = hands; g.__hands2 = hands2On(url) ? fetchHands2(url) : null; HERE.add(g); await smallOne(g); hands.then(() => { if (GOT.has(url)) GOT.set(url, 3); }); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
           finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
@@ -221,10 +230,10 @@ function packPictures(gltf) {
 // fifteen (50 MB) took a share of a phone's line from the few the first picture needs: 70 s to get into the pub on 4G
 export function preloadModels(urls, each) {
   let n = 0; const L = QUEUE = urls.slice(); return new Promise((ok) => { if (!L.length) { ok(); return; }
-    // (the next one once this one's file is here (or it's taking an age: one that's stuck never holds up the rest), not whole: a place is being made meanwhile and nobody's unpacked till it is ('the place'). No more than six files waiting like that)
+    // (the next one once this one's file is here (or it's taking an age: one that's stuck never holds up the rest), not whole: a place is being made meanwhile and nobody's unpacked till it is ('the place'). No more than four files waiting like that, for three seconds past it at most: one that's stuck never holds up the rest)
     const get = (u) => new Promise((r) => { LAND.set(u, r); setTimeout(r, 12000); const got = () => { r(); n++; if (each) each(n, urls.length); if (n === urls.length) ok(); }; fetchModel(u).then(got, got); }).then(() => LAND.delete(u));
     const waiting = () => { let k = 0; for (const v of GOT.values()) if (v === 2) k++; return k; };
-    for (let i = 0; i < 3; i++) (async () => { await after('the title', 'the pages'); for (;;) { await after('this game'); if (waiting() >= 6) await after('the place'); if (i === 2) await after('the people'); if (!L.length) return; await get(L.shift()); } })(); });      // (two at a time while a game's people are coming: the first of them are here sooner)
+    for (let i = 0; i < 3; i++) (async () => { await after('the title', 'the pages'); for (;;) { await after('this game'); for (let k = 0; k < 100 && waiting() >= 4; k++) { await after('the place'); await new Promise(r => setTimeout(r, 30)); } if (i === 2) await after('the people'); if (!L.length) return; await get(L.shift()); } })(); });      // (two at a time while a game's people are coming: the first of them are here sooner)
 }
 export function sooner(urls) { const on = new Set(QUEUE), first = [...new Set(urls)].filter(u => on.has(u)), was = new Set(first); QUEUE.splice(0, QUEUE.length, ...first, ...QUEUE.filter(u => !was.has(u))); }
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
