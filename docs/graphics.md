@@ -99,6 +99,7 @@ The same four spots on each map, before and after, upright (390x844), in golden,
 - **RACE A MATE, to know:** in the race Lidl's left exactly as it was, for your own light (`scene.userData.race`, set by `makePlace` in `js/main.js`). Nothing for you to do.
 - **`readymade` can fail on "the shop went up from its file" ("let go of").** It's the test, not the shop: the menus fetch the pub's file ahead of time (`gameAhead`, `js/main.js`) about ten seconds in, which lets go of the one being tested. Run it again.
 - **Per pixel** these two places cost about twice the shared light alone (software drawing, so a guide only). Not tried on a real phone yet: if one struggles, `LITE` in `roomlight.js` has the shorter walks for reflections.
+- **Lidl and the restaurant stay neutral** (owner, 2027-01-01: no golden light): `tell` in `js/levels/roomlight.js` makes Lidl's own sun and daylight white in every sky. Against the live game, sunny and night: `docs/graphics/lidl-day.jpg`, `restaurant-day.jpg`. The older golden pictures and `lidl.mp4` are from before this.
 - **Anything in `js/levels/roomlight.js`, `shopfit.js`, `lidlExterior.js`, `supermarket.js` or `restaurant.js` changed?** `node tools/ready.mjs shop restaurant`. Things moved about? `node tools/graphics/volume.mjs shop` (then again with `AGAIN=1`), `shopout`, `restaurant`, first.
 
 **FROM GRAPHICS 3, for GRAPHICS 1, before anything goes live (1 Jan):**
