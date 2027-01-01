@@ -63,14 +63,14 @@ export class Crowd {
       // (looking: their heads go with the ball)
       let dy = atan2(ctx.bx - w.x, ctx.bz - w.z) - w.yaw; if (dy > PI) dy -= PI * 2; if (dy < -PI) dy += PI * 2; w.lk += (clamp(0.5 - dy * 0.66, 0, 1) - w.lk) * (1 - exp(-dt * 5)); w.e += dt; const to = w.how === 'look' ? LOOKL : w.how === 'clap' ? CLAP0 : w.how === 'hop' ? HOP0 : SULK;
       if (w.e < 0.24) { g.w = to; this.to[i] = sm(w.e / 0.24); } else { this.to[i] = 0; g.x = to; if (w.how === 'look') { g.y = LOOKR; g.z = w.lk; } else if (w.how === 'clap') { g.y = CLAP1; g.z = 0.5 - 0.5 * cos((w.e - 0.24) * (15 + i % 3)); } else if (w.how === 'hop') { const u = ((w.e - 0.24) * (1.7 + 0.1 * (i % 3))) % 1; g.y = HOP1; g.z = u < 0.5 ? sm(u * 3.2) : 1 - sm((u - 0.62) * 3); } else { g.y = SULK; g.z = 0; } }
-      shade(w.x, w.z, 1.15, 0);
+      if (!(w.z > L ? this.out.x > 0.5 : w.z < -L && this.out.y > 0.5)) shade(w.x, w.z, 1.15, 0);
     }
   }
   // ---- the ref
   on(e, m, bodies = null) {
     const R = this.ref; if (!R) return; const men = m.men, at = (s) => (s >= 0 && bodies && bodies[s] && !bodies[s].first ? bodies[s] : s >= 0 && men[s] ? men[s] : m.ball), call = (p) => { R.call = true; R.wait = 1.1; R.cx = p.x; R.cz = p.z; }, add = (act, D, p, bad = false) => { if (R.q.length < 4) R.q.push({ act, D, x: p.x, z: p.z, bad }); };
     if (e.k === 'whistle') { if (e.why === 'kickoff') add(WHISTLE, 0.65, m.ball); }
-    else if (e.k === 'foul') { R.q.length = 0; R.act = ''; const b = at(e.slot), g = { x: 0, z: ((men[e.slot] || {}).side ? 1 : -1) * (L - 1) }; call(e.pen ? m.ball : b); add(WHISTLE, 0.7, b); if (!e.pen) add(POINT, 1.1, g); else add(POINT, 1.6, { x: 0, z: m.ball.z > 0 ? L - 6 : 6 - L }); }
+    else if (e.k === 'foul') { R.q.length = 0; R.act = ''; const b = at(e.slot), g = { x: 0, z: ((men[e.slot] || {}).side ? 1 : -1) * (L - 1) }; call(e.pen ? m.ball : b); add(WHISTLE, 0.7, b); if (!e.pen) add(POINT, 1.1, g); else add(POINT, 1.6, { x: 0, z: m.ball.z > 0 ? L - PITCH.PEN : PITCH.PEN - L }); }
     else if (e.k === 'card') { const p = R.q.pop(); R.q.length = 0; call(at(e.slot)); add(CARD, 1.9, at(e.slot), !!e.bin); if (p && !e.dive) R.q.push(p); }      // (the card first, while everybody's looking)
     else if (e.k === 'goal') { R.q.length = 0; add(WHISTLE, 0.6, m.ball); add(POINT, 1.6, { x: 0, z: 0 }); }
     else if (e.k === 'tackle' || e.k === 'slip' || e.k === 'barge') { if (!R.q.length && !R.act && random() < 0.5) add(WAVE, 0.9, at(e.slot)); }      // (nothing wrong with that. Get up)

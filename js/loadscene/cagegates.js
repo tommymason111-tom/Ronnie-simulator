@@ -17,11 +17,14 @@
     const ax = S.ax = (q, z) => across(S, q, z), M = S.M = wall(S, Z.mesh), hw = V.half * U / (cam.f / Z.mesh) + 1, G0 = ax(V.gate[0], Z.mesh) - V.gate[1] / 2, G1 = G0 + V.gate[1]; S.gate = [G0, G1]; g.lineJoin = g.lineCap = 'round'; K.sky(1, wide ? 0.3 : 0.37);
     // ================= OVER THE FAR END, and the pitch, all lit up
     estuary(S, { foot: V.h * V.f / 60, k: wide ? 1.22 : 0.8, works: V.works, flare: V.flare || [0.875, 276], stacks: [[0.07, 190, 8], [0.22, 236, 9], [0.93, 206, 8]] }); yield; trees(S); for (const [q, h, d] of V.far) CAGE.mast(S, ax(q, 48), 48, h, d); yield;
-    ground(S, hw); { const F = wall(S, Z.far), n = Math.ceil(hw * 2.2); CAGE.fence(S, F, -SW, SW, [], true); ['tackle', 'pies', 'hire', 'worm', 'leg', 'fleet', 'harry', 'noah'].forEach((id, i) => { const w = SW * 2 / 8; CAGE.advert(S, F, -SW + i * w + 0.02, w - 0.04, id, 0.06, 0.94); }); for (const m of [-1, 1]) CAGE.fence(S, S.plane([m * SW, 0, Z.mesh], [m * SW, 0, Z.mesh + 1], [m * SW, 1, Z.mesh], m < 0 ? 'E' : 'S'), 0, Z.far - Z.mesh, [], true, 1); } goal(S); yield;
+    ground(S, hw); { const F = wall(S, Z.far), n = Math.ceil(hw * 2.2); CAGE.stand(S, F, -SW - 1, SW + 1, { seed: 6, wall: 1.3, rows: 5 }); ['tackle', 'pies', 'hire', 'worm', 'leg', 'fleet', 'harry', 'noah'].forEach((id, i) => { const w = SW * 2 / 8; CAGE.advert(S, F, -SW + i * w + 0.02, w - 0.04, id, 0.06, 0.94); }); } const snap = () => g.getImageData(0, 0, W, H).data, before = snap(); goal(S); yield;
     { const [mb, ma] = [V.mast[1], V.mast[0]]; for (const [q0, h, d] of [ma, mb]) { const q = q0 * (!wide || V.half < 1100 ? 1 : V.half > 1250 ? 1.24 : 1.14); CAGE.mast(S, ax(q, 26.4), 26.4, h, d); } } yield;
     // ================= THE MESH and its gates
-    kick(S, hw); CAGE.fence(S, M, -hw - 2, G1 + Math.ceil(hw * 2 / 2.5) * 2.5, [[G0, G1, GH]], true); yield; gates(S); sign(S); rules(S); yield;
-    booking(S); bench(S); bits(S); if (V.half > 850) beyond(S); yield; light(S); return S; }
+    kick(S, hw); front(S, hw); yield; gates(S); sign(S); rules(S); yield;
+    booking(S); bench(S); bits(S); if (V.half > 850) beyond(S); yield;
+    // (what's been drawn over the far stand since: the crowd's cut to what's left, crowd())
+    { const now = snap(), cov = S.cover = new Uint8Array(W * H); for (let i = 0, j = 0; i < cov.length; i++, j += 4) if (Math.abs(now[j] - before[j]) + Math.abs(now[j + 1] - before[j + 1]) + Math.abs(now[j + 2] - before[j + 2]) > 24) cov[i] = 1; }
+    light(S); return S; }
 
   // dark trees along the far side
   function trees(S) { const { V, tree, U } = S, r = S.rng(61), n = V.half * U / (S.cam.f / 56) + 4; S.haze = 0.12; for (let x = -n; x < n; x += 3.2 + r() * 2.4) tree(x, 56 + r() * 4, (V.wide ? 1.75 : 2.7) + r() * (V.wide ? 0.8 : 1.3), { seed: 40 + Math.round(x * 7), pal: r() < 0.6 ? 'DARKG' : 'GREEN', nosh: 1, n: 9, leaf: 8, w: 4.4 }); S.haze = 0; }
@@ -49,7 +52,9 @@
   // the far goal
   function goal(S) { const { X, raw, ink, U, ax, V } = S, x = ax(V.gate[0], Z.goal), a = x - 1.75, b = x + 1.75, z = Z.goal, L = [], h = 2.05, q = (u, y, d) => [u, y, z + d]; for (let u = a; u <= b + 0.01; u += 0.25) L.push([q(u, h, 0.4), q(u, 0, 0.95)], [q(u, h, 0), q(u, h, 0.4)]); for (let i = 0; i <= 8; i++) { const y = h * i / 8, d = 0.95 - 0.55 * i / 8; L.push([q(a, y, d), q(b, y, d)], [q(a, y, 0), q(a, y, d)], [q(b, y, 0), q(b, y, d)]); } X.web(L, [[ink(0.35), 1.7 * U], [raw('#dfe8ff', 0.75), 0.9 * U]]); const s = S.P(q(a, 0, 0))[2], g = S.g; g.save(); g.lineCap = 'butt'; g.lineJoin = 'miter'; for (const [c, w] of [[ink(), s * 0.14 + 3.4 * U], [raw('#f7f9ff'), s * 0.14]]) { S.path([q(a, 0, 0), q(a, h, 0), q(b, h, 0), q(b, 0, 0)], false); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } g.restore(); }
 
-  // along the foot of the mesh: a low board
+  // the front of the ground: brick with a blue band along it and a coping, brick piers either side of the gates
+  function front(S, hw) { const { M, V, trim, rect, fill, raw, gate: [a, b] } = S, n = hw + 1, h = 2.86; CAGE.brick(S, M, -n, n, h, { seed: 12, gap: [a, b, h + 1] }); for (const [p, q] of [[-n, a], [b, n]]) { trim(rect(M, p, h - 0.42, q - p, 0.28, 0.02), '#2350a8', 'W', 1.3); fill(rect(M, p, h - 0.4, q - p, 0.05, 0.03), raw('#ffffff', 0.55)); } for (const x of [a - 0.34, b]) { CAGE.brick(S, M, x, x + 0.34, h + 0.12, { seed: 14, d: 0.12 }); } }
+  // along the foot of the wall: a low board
   function kick(S, hw) { const { M, trim, rect, gate: [a, b] } = S; trim(rect(M, -hw - 1, 0, a + hw + 1, 0.26, -0.03), '#3b4450', 'W', 1.6); trim(rect(M, b, 0, hw + 1 - b, 0.26, -0.03), '#3b4450', 'W', 1.6); }
 
   // the gates, both wide open towards us; what they say on them
@@ -95,7 +100,7 @@
 
   // ------------------------------------------------------------------------------------------------ who's late, and what won't keep still
   const people = (S) => { const { V, P, ax } = S, k = V.wide ? 1.1 : 1.08, D = { alfie_kit: 19.0, chloe_board: 19.5, ethan_spin: 19.25, dylan_knee: 19.2 }, L = V.folk; S.people(Object.entries(L).filter(([n]) => n !== 'aidan_boot').map(([n, q]) => [n, ax(q, D[n]), D[n], { k }])); { const x = ax(L.aidan_boot, Z.bench), p = P([x, 0.03, Z.bench - 0.05]); S.shadow(x, Z.bench - 0.5, 0.36, 0.14, 0.5); S.live.folk.push({ n: 'aidan_boot', x: p[0], y: p[1], s: p[2] * k * 1.02, d: S.depth(x, Z.bench - 0.05) }); } movers(S, k, ax(L.ethan_spin, D.ethan_spin), D.ethan_spin); };
-  function movers(S, k, ex, ez) { const { P, X, U, live, V, ink, gate: [a, b], M } = S, { flame, moths } = K9(); live.movers = live.movers || []; flame(S);
+  function movers(S, k, ex, ez) { const { P, X, U, live, V, ink, gate: [a, b], M } = S, { flame, moths } = K9(); live.movers = live.movers || []; CAGE.crowd(S); flame(S);
     // THE BALL, going round on the end of Ethan's finger (poses.mjs ethan_spin: that hand never moves)
     { const p = P([ex, 0, ez]), m = p[2] * k, r = 0.137 * m, s = Math.ceil(r + 4 * U), c = InkStreet.MKCV(s * 2, s * 2); X.ball(c.getContext('2d', { willReadFrequently: true }), s, s, r, 8, 1.25 * m / 100); live.movers.push({ n: 'ball', c, x: p[0] + 0.474 * m - s, y: p[1] - 1.468 * m - r - s, w: s * 2, h: s * 2, d: S.depth(ex, ez) - 0.02, ms: 1500, keys: [[0, 0, 0, 0], [1, 0, 0, 360]] }); }
     // the clock's second hand

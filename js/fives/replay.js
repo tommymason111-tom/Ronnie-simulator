@@ -16,7 +16,7 @@ export class Tape {
   shot(slot) { if (this.goalAt < 0) { this.shotAt = this.at; this.by = slot; } }
   goal(slot) { this.goalAt = this.at; this.stop = this.at + 0.75; if (slot >= 0 && this.goalAt - this.shotAt > 2.6) { this.shotAt = this.goalAt - 0.9; this.by = slot; } }
   // is there a goal on it worth showing? -> its two cuts: from, to (on the tape's own clock), and where from
-  cuts() { if (this.goalAt < 0 || this.c < 12) return null; const g = this.goalAt, first = this.t[(this.i - this.c + N) % N], s = max(first + 0.2, this.shotAt), e = min(this.at, g + 0.55); if (g - s < 0.05 || e <= s) return null; return [{ from: max(first, s - 1.15), to: e, kind: 'side', s, g }, { from: max(first, s - 0.3), to: min(e, g + 0.45), kind: 'behind', s, g }]; }
+  cuts() { if (this.goalAt < 0 || this.c < 12) return null; const g = this.goalAt, first = this.t[(this.i - this.c + N) % N], s = max(first + 0.2, this.shotAt), e = min(this.at, g + 0.55); if (g - s < 0.05 || e <= s) return null; return [{ from: max(first, s - 1.15), to: e, kind: 'side', s, g }, { from: max(first, s - 0.3), to: min(e, g + 0.45), kind: floor(g * 7) % 2 ? 'net' : 'behind', s, g }]; }      // (the second one's from behind them, or from behind the net with it coming at us: turn and turn about, near enough)
   // the match as it was at t: a stand-in for it, the same one every time
   see(t, m) {
     let H = this.ghost; if (!H) H = this.ghost = { phase: 'play', pt: 0, goalBy: -1, scorer: -1, ball: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: -1 }, men: m.men.map(w => ({ slot: w.slot, id: w.id, side: w.side, keeper: w.keeper, sk: w.sk, sl: w.sl, rad: w.rad, x: 0, z: 0, vx: 0, vz: 0, face: 0, act: 'run', t: 0, sig: 0, stun: 0, out: 0, hs: 0, dx: 0, dt: 0, sc: '', down: 0 })), scr: null, pen: null, mate: null };
@@ -34,6 +34,8 @@ export const lasts = (cuts) => { let s = 0; for (const c of cuts) for (let t = c
 // where it's seen from: want / look (vectors), the ball and who shot it (bodies). -> the lens
 export function eye(c, want, look, B, by, at) {
   const e = at.gz > 0 ? 1 : -1; if (c.kind === 'side') { want.set(at.side * (W - 1), 1.75, e * (L - 6.4)); look.set(B.x * 0.94, 0.7 + B.y * 0.4, B.z * 0.95 + e * L * 0.05); return 43; }
+  // over the back of the net, the ball and whoever hit it coming at us
+  if (c.kind === 'net') { const s = at.gx > 0 ? -1 : 1; want.set(s * 1.5, 2.75, e * (L + 2.9)); look.set(at.x * 0.35 + B.x * 0.35, 0.6 + B.y * 0.25, e * L - e * 3.2 + (B.z - e * L) * 0.35); return 56; }
   // behind whoever hit it, going after the ball
   const dx = at.gx - at.x, dz = e * L - at.z, l = hypot(dx, dz) || 1, f = clamp(((B.x - at.x) * dx + (B.z - at.z) * dz) / l, 0, l) * 0.42; want.set(clamp(at.x + dx / l * (f - 3) + dz / l * 0.7 * at.side, -W + 0.5, W - 0.5), 2.0 + f * 0.05, clamp(at.z + dz / l * (f - 3) - dx / l * 0.7 * at.side, -L + 0.5, L - 0.5)); look.set(at.x + dx * 0.8 + (B.x - at.x - dx * 0.8) * 0.45, 0.8 + B.y * 0.3, at.z + dz * 0.8 + (B.z - at.z - dz * 0.8) * 0.45); return 50;
 }

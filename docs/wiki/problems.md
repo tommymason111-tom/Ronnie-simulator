@@ -186,3 +186,4 @@ The notes at the top also sat on the trolleys' bar in a room: a mode with a bar 
 
 ## `newlobby` on GitHub: "game: never started", now and then (29 Dec 2026)
 `NL=game,pulled,bring` all in one job fails about one time in two, on 2.31.538 as well as 2.31.539, and never yet with one part a job or here. Three pages at once on two cores with no graphics chip is the likely cause, not proven: the failure now says where the page had got to. Run the three parts as three jobs.
+- **2026-12-31, KICK ABOUT: five people play with no shirt on** (ronnie, aidan, alfie, dylan, chloe), at full detail, and the kit page's picture stays blank for them: `assets/fives/<id>.lod` was made for fewer points than their models have now. On the code from before six a side as well. The cure: `node tools/fives/lods.mjs ronnie aidan alfie dylan chloe` (asked of KICK ABOUT 2, whose files they are). The sign: `fives: no lighter body for ...` in the console.

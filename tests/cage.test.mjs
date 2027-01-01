@@ -3,7 +3,8 @@
 import fs from 'fs'; import path from 'path';
 import { launch, checker, ROOT, TYPES } from './lib/game.mjs';
 import { PITCH } from '../js/fives/sim.js';
-const LIMITS = { draws: 25, tris: 60000, mb: 40, step: 60, all: 400 };
+// (tris: a thousand people and real blades of grass: 60,000 was the empty cage's. What a match may draw in all is counted with twelve on, tests/fiveslook.test.mjs)
+const LIMITS = { draws: 30, tris: 145000, mb: 40, step: 60, all: 400 };
 export async function cagePage(b, width = 390, height = 844, dsf = 1, init = null) {
   const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf }), p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' || /THREE\.WebGLProgram/.test(m.text())) p.errors.push(m.text().slice(0, 900)); }); if (init) await p.addInitScript({ content: init });
   const map = /<script type="importmap">[^]*?<\/script>/.exec(fs.readFileSync(ROOT + '/index.html', 'utf8'))[0], NM = ROOT + '/tests/node_modules/';
@@ -15,7 +16,7 @@ export async function cagePage(b, width = 390, height = 844, dsf = 1, init = nul
 export default async function () {
   const C = checker('cage'), { W, L } = PITCH;
   // (the place is made ahead, to the match's own pitch: change that and it has to be made again)
-  { const f = fs.readFileSync(ROOT + '/assets/cage/cage.bin'), h = JSON.parse(f.subarray(8, 8 + f.readUInt32LE(4))), [x, , z] = h.meshes.pitch.hi; C.ok(Math.abs(x - W) < 0.01 && Math.abs(z - L - 1.16) < 0.01 && h.spots.gate[1][0] === W, `cage.bin was made for a pitch ${x} by ${(z - 1.16).toFixed(2)}, the match's is ${W} by ${L}: node tools/cage/build.mjs`); }
+  { const f = fs.readFileSync(ROOT + '/assets/cage/cage.bin'), h = JSON.parse(f.subarray(8, 8 + f.readUInt32LE(4))), [x, , z] = h.meshes.pitch.hi; C.ok(Math.abs(x - W) < 0.01 && Math.abs(z - L - 1.75) < 0.01 && h.spots.gate[1][0] === W, `cage.bin was made for a pitch ${x} by ${(z - 1.75).toFixed(2)}, the match's is ${W} by ${L}: node tools/cage/build.mjs`); }
   const b = await launch();
   try {
     const p = await cagePage(b, 390, 844, 1, fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8')), r = await p.evaluate(async ([W, L]) => {
