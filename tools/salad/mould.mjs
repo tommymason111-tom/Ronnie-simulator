@@ -1,15 +1,19 @@
 // WHAT SHAPE A CAR IS WHERE THINGS GO ON IT, so they fit it (the owner, 2027-01-01: "it should mold to the car for each one properly"): how high its bodywork is all over the back half of it, and the edge its boot turns down
 // at. js/salad/kit.js sits a spoiler's feet and an aerial's on that, whichever it is and whatever it's on, so a new car only needs this line in its file: mould(C, lid, { spoiler: z, topper: [x, z] })
+//   from: how far back the map of it starts, for a car that's longer there. hull: see below
 //   f: the sum its bodywork is (solid.mjs). spoiler: where its feet go, along the middle; topper: where the aerial's screwed on; duck: how much narrower a ducktail is, on something round; size: how big any of them is. In the car's own metres, before C.fit()
 import { onto } from './garage.mjs'; const { round, max, min, abs } = Math;
 export const GRID = { x: [-0.44, 0.04, 23], z: [-0.56, 0.03, 21] };
-export function mould(C, f, { spoiler, topper, low = 0.2, duck = 0, size = 1 }) {
-  const top = (x, z) => { const [q] = onto(f, [[x, 1.1, z]], [0, -1, 0]); return q[1] > low && abs(f(...q)) < 0.004 ? q[1] : null; }, { x: X, z: Z } = GRID, H = [], at = (x, z) => top(x, z) ?? low;
+export function mould(C, f, { spoiler, topper, low = 0.2, duck = 0, size = 1, from = GRID.z[0], edge = [0, -0.62], hull = null }) {
+  // (hull: the bodywork as a match has it, its flat pieces and all, for something low with edges on it: a foot's sat on those, not on the sum they were cut from)
+  const T = []; if (hull) { const { v: V, i: I } = C.P; for (let i = 0; i < I.length; i += 3) if (V[I[i]].g === hull) { const t = [0, 1, 2].map(k => V[I[i + k]].p); if (max(t[0][1], t[1][1], t[2][1]) > low && min(t[0][2], t[1][2], t[2][2]) < 0.2) T.push(t); } if (!T.length) throw new Error(hull + ': nothing in it'); }
+  const real = (x, z, y0) => { let y = null; for (const [A, B, D] of T) { const d = (B[2] - D[2]) * (A[0] - D[0]) + (D[0] - B[0]) * (A[2] - D[2]); if (abs(d) < 1e-9) continue; const u = ((B[2] - D[2]) * (x - D[0]) + (D[0] - B[0]) * (z - D[2])) / d, v = ((D[2] - A[2]) * (x - D[0]) + (A[0] - D[0]) * (z - D[2])) / d, w = 1 - u - v; if (min(u, v, w) < -1e-3) continue; const h = u * A[1] + v * B[1] + w * D[1]; if (abs(h - y0) < 0.03 && (y === null || h > y)) y = h; } return y; };
+  const top = (x, z) => { const [q] = onto(f, [[x, 1.1, z]], [0, -1, 0]); return q[1] > low && abs(f(...q)) < 0.004 ? (T.length && real(x, z, q[1])) || q[1] : null; }, X = GRID.x, Z = [from, ...GRID.z.slice(1)], H = [], at = (x, z) => top(x, z) ?? low;
   for (let j = 0; j < Z[2]; j++) for (let i = 0; i < X[2]; i++) H.push(top(X[0] + i * X[1], Z[0] + j * Z[1]));
   // (where there's no bodywork, off the edge of it or over whoever's sat in it, it's as high as the nearest there is)
   const had = H.map((h, k) => [h, k % X[2], (k / X[2]) | 0]).filter(q => q[0] !== null); H.forEach((h, k) => { if (h !== null) return; const i = k % X[2], j = (k / X[2]) | 0; let b = [1e9, low]; for (const [y, a, c] of had) { const d = ((a - i) * X[1]) ** 2 + ((c - j) * Z[1]) ** 2; if (d < b[0]) b = [d, y]; } H[k] = b[1]; });
-  // (the edge: as far back as it goes before it's well on its way down)
-  const lip = []; for (let i = 0; i < X[2]; i++) { const x = X[0] + i * X[1]; let b = null; for (let z = 0; z > -0.62; z -= 0.004) { const y = top(x, z); if (y !== null && (!b || y * 2 - z > b[0] * 2 - b[1])) b = [y, z]; } lip.push(b); } for (let i = 0; i < lip.length; i++) if (!lip[i]) { const k = lip.findIndex((q, j) => q && abs(j - i) === min(...lip.map((w, m) => (w ? abs(m - i) : 99)))); lip[i] = [...lip[k]]; }
+  // (the edge, between edge's two: as far back as it goes before it's well on its way down)
+  const lip = []; for (let i = 0; i < X[2]; i++) { const x = X[0] + i * X[1]; let b = null; for (let z = edge[0]; z > edge[1]; z -= 0.004) { const y = top(x, z); if (y !== null && (!b || y * 2 - z > b[0] * 2 - b[1])) b = [y, z]; } lip.push(b); } for (let i = 0; i < lip.length; i++) if (!lip[i]) { const k = lip.findIndex((q, j) => q && abs(j - i) === min(...lip.map((w, m) => (w ? abs(m - i) : 99)))); lip[i] = [...lip[k]]; }
   const soft = lip.map((q, i) => q.map((_, k) => (lip[max(0, i - 1)][k] + 2 * q[k] + lip[min(lip.length - 1, i + 1)][k]) / 4));
   Object.assign(C.info.at, { spoiler: [0, at(0, spoiler), spoiler, size], topper: [topper[0], at(...topper), topper[1], 1] }); C.info.fit = { x: X, z: Z, h: H, lip: soft, ...(duck ? { duck } : {}) }; }
 // an aerial stood on it that it comes with (toppers.mjs): its rubber foot laid along the bodywork
