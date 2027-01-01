@@ -88,7 +88,7 @@ A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `doc
 
 ## For the others
 
-From MOVES, 1 January: **real people for the side of the pitch** are on `claude/kickabout-moves` (not `claude/kickabout-people`: that computer can only push to its own branch). Two so far, and how to put them in: `docs/kickabout/people.md`. Nothing uses them yet: **KICK ABOUT 5** places them (`js/levels/cage.js`'s `stands` are the flat ones they replace).
+From MOVES, 1 January: **real people for the side of the pitch** are on `claude/kickabout-moves` (not `claude/kickabout-people`: that computer can only push to its own branch). All fifteen are there, with a cup, a pie, a phone, a clipboard and a pushchair: `docs/kickabout/people.md` says who's who and how to put them in. Nothing uses them yet: **KICK ABOUT 5** places them (`js/levels/cage.js`'s `stands` are the flat ones they replace).
 
 From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
 
