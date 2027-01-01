@@ -28,7 +28,7 @@ export default async function () {
       RS.renderer.setAnimationLoop(null); const T = RS.THREE, { FLOOR } = await import('./js/ragdoll.js'), out = {};
       const P = RS.player, f = new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize(), at = P.head.clone().addScaledVector(f, 2.0);
       const q = new T.Quaternion().setFromEuler(new T.Euler(0, Math.atan2(at.x - P.head.x, at.z - P.head.z), 0)), fy = FLOOR.at ? FLOOR.at(at.x, at.z) || 0 : 0;
-      const count = () => { let n = 0; RS.scene.traverse(() => n++); return n; };
+      const count = () => { let n = 0; RS.scene.traverse(() => n++); for (const o of RS.scene.children) if (o.name === 'shader warm-up') o.traverse(() => n--); return n; };      // (not the game's own shaders being got ready (js/shaderwarm.js): that lot leaves when it's done, emote or no emote)
       const box = new T.Box3(), v = new T.Vector3(), M = new T.Matrix4(), HF = (await import('./js/emotekit/kitc.js')).handFrame, room = P.room;
       // is this point in a wall, a table, a bar... or out of the room?
       const blocked = (x, y, z) => { const B = room && room.bounds; if (B && (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1)) return true;

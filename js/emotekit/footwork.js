@@ -1,0 +1,49 @@
+// FOOTWORK, and what goes with it: a little more on top of act.js and moves.js, for emotes that walk about, turn round and dance (Harry's, Oliver's, Ben's, Aidan's, Aidan W's, Joe's: 31 December 2026).
+//   - steps(o, s, t, L, R): each foot goes from spot to spot, told in time order; the hips stay over them, over the one that's down as the other lifts
+//   - lean(P, h, ...): hips, chest and head turned with him (h: which way he's facing, + to his left, radians), each a moment after the last
+//   - armOn(em, S, sx, ...): act.js armAt, but the arm goes with a chest that's turned; look(em, at, ...): his head turned to a point; reachTo(...): his hand to a point, the elbow where an elbow goes
+// All of it from the emote's clock and his own sizes, like the rest.
+import * as THREE from 'three';
+import { stood as stoodNow, plant as plantNow } from './moves.js';
+import { DEG, armAt, bump, ss } from './act.js';
+import { reach as handReach, handQ } from './kitb.js';
+
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), { sin, cos, max, min, atan2, hypot } = Math;
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
+export const spin = (v, h) => { const c = cos(h), s = sin(h); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };      // (a direction turned round with him)
+// ---- WHERE HE'S STOOD, kept from the moment the emote starts. The walking under it finds his feet again each picture from a body that's stepped away, so on a walk of 30 cm the spot he set off
+// from went back 30 cm with it (moves.js stood is for somebody who stays put), and his hips came down with it. plant hands back the bob from where his hips really are now
+export function stood(em) { const s = stoodNow(em); if (em.warm || !em.marks) return s; let h = em._stand; if (!h || h.marks !== em.marks) h = em._stand = { marks: em.marks, L: { ...s.L }, R: { ...s.R }, bob: s.bob }; for (const S of ['L', 'R']) { const a = s[S], b = h[S]; a.x = b.x; a.z = b.z; a.yaw = b.yaw; } s.bob = h.bob; return s; }
+export function plant(em, s, o) { const now = em.c.rag.bob || 0, bob = plantNow(em, s, o); return em.warm ? bob : bob + s.bob - now; }
+// ---- FEET. A step: [from when, to when, x, z, which way he faces there (h), how high (0.075), how wide his stance (1)]: x, z the middle of his stance, metres from where he was stood
+function spot(s, S, st, out) { const [, , x, z, h = 0, , wide = 1] = st, mx = (s.L.x + s.R.x) / 2, mz = (s.L.z + s.R.z) / 2, bx = (s[S].x - mx) * wide, bz = s[S].z - mz, c = cos(h), n = sin(h); out.x = mx + x + bx * c + bz * n; out.z = mz + z - bx * n + bz * c; out.yaw = s[S].yaw - h; return out; }
+const _a = {}, _b = {};
+export function steps(o, s, t, L, R, k = 1) {
+  let w = 0;
+  for (const [S, list, sx] of [['L', L, 1], ['R', R, -1]]) { const F = o[S]; _a.x = s[S].x; _a.z = s[S].z; _a.yaw = s[S].yaw; F.up = F.th = 0; F.air = 0; F.knee = null;
+    for (const st of list) { const [t0, t1, , , , up = 0.075] = st; w -= sx * bump(t, t0 - 0.14, t0 + 0.03, t1 - 0.05, t1 + 0.13); if (t <= t0) continue; const u = min(1, (t - t0) / (t1 - t0)), e = ss(u); spot(s, S, st, _b); _a.x += (_b.x - _a.x) * e; _a.z += (_b.z - _a.z) * e; _a.yaw += (_b.yaw - _a.yaw) * e;
+      if (u < 1) { F.up = up * k * sin(Math.PI * min(1, max(0, (u - 0.06) / 0.94))); F.th = max(0, F.up - 0.06) * 3.4 + 0.5 * bump(u, 0, 0.16, 0.3, 0.6) - 0.16 * bump(u, 0.6, 0.8, 0.92, 1); } }      // (a knee brought right up: its toes hang)
+    F.ax = _a.x; F.az = _a.z; F.x = _a.x - s[S].x; F.z = _a.z - s[S].z; F.yaw = _a.yaw; }
+  return max(-1, min(1, w)); }
+// his hips over his feet: w -1 (all on his right) .. 1 (his left)
+export function over(o, s, w, k = 1) { const f = 0.62 * k; o.sway = (o.L.ax + o.R.ax - s.L.x - s.R.x) / 2 + w * f * (o.L.ax - o.R.ax) / 2; o.shift = (o.L.az + o.R.az - s.L.z - s.R.z) / 2 + w * f * (o.L.az - o.R.az) / 2; return o; }
+// ---- HIS BODY: a part turned from how he is: which way he faces (radians), then forward, round, over to his left (degrees)
+export const pose = (q, h, fwd = 0, yaw = 0, side = 0) => q.multiply(_q.setFromAxisAngle(Y, h + yaw * DEG)).multiply(_q.setFromAxisAngle(X, fwd * DEG)).multiply(_q.setFromAxisAngle(Z, -side * DEG));
+// ---- AN ARM (act.js armAt) on a chest turned h (radians): the whole arm goes round with it, not just where it points. Returns which way the forearm points (his own frame)
+export function armOn(em, S, sx, h, f, o, e, inn = 0) { const P = em.c.rag.pose, l = armAt(em, S, sx, f, o, e, inn); if (h) { _q.setFromAxisAngle(Y, h); P['uArm' + S].premultiply(_q); P['lArm' + S].premultiply(_q); l.applyQuaternion(_q); } return l; }
+// an arm already aimed (worked back from a hand) turned about its own length to go with him: its bones face where they point, not where he set off facing
+export function roll(r, S, h) { for (const n of ['uArm' + S, 'lArm' + S]) { const d = r.parts[n].def.dir, v = _v.copy(d).applyQuaternion(r.pose[n]).applyAxisAngle(Y, -h).normalize(); r.pose[n].setFromUnitVectors(d, v).premultiply(_q.setFromAxisAngle(Y, h)); } }
+// (the walking eases a sway a fifth of the way back before it's drawn, so plant asks for that much more: what's worked out from where he'll really be goes in here)
+export function real(em, f) { const r = em.c.rag, x = r.swayX; if (r.legIK && !em.warm) r.swayX = x / 1.25; try { return f(); } finally { r.swayX = x; } }
+// his hand's `at` (the hand's own frame) on a point (world), fingers `along`, its back `back` (his own frame), the elbow towards `pole` (his own frame): k of the way from where the arm is
+export function reachTo(em, S, point, at, along, back, pole, k = 1, bob = 0, h = 0) { const r = em.c.rag; if (k <= 0) return; _w.set(pole[0], pole[1], pole[2]).applyAxisAngle(Y, r.yaw); const u = r.pose['uArm' + S].clone(), l = r.pose['lArm' + S].clone();
+  real(em, () => handReach(em, S, point, at, along, back, _w, 1, bob)); if (h) roll(r, S, h); if (k < 1) { r.pose['uArm' + S].copy(u.slerp(r.pose['uArm' + S], k)); r.pose['lArm' + S].copy(l.slerp(r.pose['lArm' + S], k)); } }
+export { handQ };
+// ---- HIS HEAD to a point in the world: how far round and down from the way his chest faces (degrees), as far as a neck goes
+export function look(em, at, h, out = { yaw: 0, down: 0 }) { const p = em.c.headPos(_u), r = em.c.rag; _v.copy(at).sub(p).applyAxisAngle(Y, -(r.yaw + h)); out.yaw = max(-68, min(68, atan2(_v.x, _v.z) / DEG)); out.down = max(-35, min(42, atan2(-_v.y, hypot(_v.x, _v.z)) / DEG)); return out; }
+// an arm by where its two halves point: [out from his side, up, ahead] each, on a chest turned h; k of the way there from how it is
+export function armTo(em, S, sx, h, u, l, k = 1) { if (k <= 0) return; const r = em.c.rag, P = r.pose; for (const [n, v] of [['uArm' + S, u], ['lArm' + S, l]]) { const was = k < 1 ? P[n].clone() : null; r.aim(n, sx * v[0], v[1], v[2]); if (h) P[n].premultiply(_q.setFromAxisAngle(Y, h)); if (was) P[n].copy(was.slerp(P[n], k)); } }
+// which way a forearm points now (his own frame), and a hand's turn part way to another: { along, back } from act.js hands()
+export const fore = (em, S, out = new THREE.Vector3()) => out.copy(em.c.rag.parts['lArm' + S].def.dir).applyQuaternion(em.c.rag.pose['lArm' + S]);
+export function hand(H, S, along, back, k = 1) { const A = H.along[S], B = H.back[S]; for (let i = 0; i < 3; i++) { A[i] += (along[i] - A[i]) * k; B[i] += (back[i] - B[i]) * k; } }
+export const tup = (v) => [v.x, v.y, v.z];
