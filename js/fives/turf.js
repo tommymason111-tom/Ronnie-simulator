@@ -1,11 +1,11 @@
-// KICK ABOUT: WHAT COMES UP OFF THE PITCH. A slide along it (bits of grass and the soil under it), and a ball won: a burst of
+// KICK ABOUT: WHAT COMES UP OFF THE PITCH. A slide along it (bits of the pile and the black rubber crumb in it), and a ball won: a burst of
 // the same and a quick ring on the floor round it, so it's plain the ball's changed feet. One mesh, one drawing, and only while there's any of it
 // up. Everything's made once, when the view is; nothing's made in play. Only for looking at: nobody's told, and a replay throws up its own.
 //   const t = new Turf({ root, keep, floor }); t.won(x, z, way, hard); t.scrape(dt, x, z, vx, vz); t.update(dt, camera); t.clear();
 import * as THREE from 'three';
 
 const { sin, cos, min, max, sqrt, PI, random } = Math, TAU = PI * 2, NP = 44, NC = 72, NR = 3, N = NP + NC + NR, F = 12;      // (puffs of dust, crumbs and blades, rings; F: x y z, vx vy vz, how long it's lasted, how long it lasts, how big, how dark or which colour, turn, floor)
-const CRUMB = [[0.13, 0.085, 0.045], [0.2, 0.135, 0.07], [0.15, 0.27, 0.05], [0.23, 0.38, 0.08], [0.33, 0.48, 0.13]], _r = new THREE.Vector3(), _u = new THREE.Vector3();
+const CRUMB = [[0.02, 0.02, 0.022], [0.05, 0.05, 0.052], [0.03, 0.03, 0.032], [0.13, 0.27, 0.09], [0.2, 0.36, 0.13]], _r = new THREE.Vector3(), _u = new THREE.Vector3();
 // one small picture for all three: a soft round of dust, a ring, and a plain corner for the crumbs. 128 x 64
 function picture() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.clearRect(0, 0, 128, 64);
@@ -44,7 +44,7 @@ export class Turf {
       if (i >= NP + NC) { const s = A[o + 8] * (0.22 + 0.78 * (1 - (1 - w) * (1 - w))); for (let k = 0; k < 4; k++) { P[p + k * 3] = A[o] + (k === 0 || k === 3 ? -s : s); P[p + k * 3 + 1] = fy + A[o + 1]; P[p + k * 3 + 2] = A[o + 2] + (k < 2 ? s : -s); } r = 1; g = 0.98; b = 0.86; al = 0.95 * (1 - w * w); }
       else { const dust = i < NP, d = dust ? 1 - min(1, 3.2 * dt) : 1 - min(1, 0.5 * dt); A[o + 3] *= d; A[o + 5] *= d; A[o + 4] = dust ? A[o + 4] * d : A[o + 4] - 9.8 * dt; A[o] += A[o + 3] * dt; A[o + 1] += A[o + 4] * dt; A[o + 2] += A[o + 5] * dt; if (A[o + 1] < 0.015) { A[o + 1] = 0.015; A[o + 3] *= 0.6; A[o + 5] *= 0.6; A[o + 4] = 0; }
         const s = dust ? A[o + 8] * (0.7 + 1.5 * sqrt(w)) : A[o + 8], q = dust ? A[o + 10] : A[o + 10] + t * 9, x = cos(q) * s, y = sin(q) * s, y0 = fy + (dust ? max(A[o + 1], s * 0.55) : A[o + 1] + s); for (let k = 0; k < 4; k++) { const a = k === 0 ? -x + y : k === 1 ? x + y : k === 2 ? x - y : -x - y, h = k === 0 ? -y - x : k === 1 ? y - x : k === 2 ? y + x : -y + x, tall = dust ? 1 : 1.5; P[p + k * 3] = A[o] + _r.x * a + _u.x * h * tall; P[p + k * 3 + 1] = y0 + _r.y * a + _u.y * h * tall; P[p + k * 3 + 2] = A[o + 2] + _r.z * a + _u.z * h * tall; }
-        if (dust) { al = A[o + 9] * (1 - w) * min(1, w * 9); if (wet) { r = 0.8; g = 0.9; b = 1; al *= 1.25; } else { r = 0.62; g = 0.6; b = 0.44; } } else { const K = CRUMB[A[o + 9] | 0]; r = K[0]; g = K[1]; b = K[2]; al = min(1, (1 - w) * 4); } }
+        if (dust) { al = A[o + 9] * (1 - w) * min(1, w * 9); if (wet) { r = 0.8; g = 0.9; b = 1; al *= 1.25; } else { r = 0.5; g = 0.53; b = 0.47; } } else { const K = CRUMB[A[o + 9] | 0]; r = K[0]; g = K[1]; b = K[2]; al = min(1, (1 - w) * 4); } }
       for (let k = 0; k < 16; k += 4) { C[c + k] = r; C[c + k + 1] = g; C[c + k + 2] = b; C[c + k + 3] = al; } }
     this.up = any; this.mesh.visible = any > 0; if (any) { this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; }
   }

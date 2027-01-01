@@ -21,7 +21,7 @@ import { LAWN, BLADES, Blades, FEET } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 
-const MADE = '5a284d4d91';      // (tools/cage/build.mjs writes it: the three files go together)
+const MADE = 'f4316aa34e';      // (tools/cage/build.mjs writes it: the three files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FILES = ['cage.bin', 'atlas.webp', 'turf.webp'];
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -64,14 +64,14 @@ const SH = {
   LIT + GLINT + `uniform sampler2D uTurf, uLA, uLB; uniform float uT; varying vec3 vP;` + LAWN(PITCH) + `
   void main() {
     vec2 p = vP.xz, f = max(fwidth(p), 1e-4), q = vec2(p.x / LIGHTX, p.y / LIGHTZ) + 0.5; vec4 la = texture2D(uLA, q), lb = texture2D(uLB, q); vec3 V = normalize(cameraPosition - vP);
-    vec3 t = texture2D(uTurf, p / 1.3).rgb, t2 = texture2D(uTurf, vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 3.9).rgb; float big = vn(p * 0.42 + 7.0), mid = vn(p * 2.3), lum = dot(t, vec3(0.3, 0.6, 0.1)) * 12.6, lum2 = dot(t2, vec3(0.3, 0.6, 0.1)) * 12.6, fine = 1.0 - smoothstep(0.02, 0.09, f.y);
-    float gone = bare(lb.g, big, mid); vec3 soil = mix(SOIL, STRAW, smoothstep(0.5, 1.3, lum)) * (0.62 + 0.42 * lum2);
-    vec3 c = green(p, big, mid) * (0.34 + 0.66 * lum) * (0.66 + 0.34 * lum2) * mix(vec3(1.0), t / max(lum * GREEN * 0.54, vec3(0.004)) * 0.52, 0.35); c = mix(c, soil, gone * (0.92 - 0.3 * smoothstep(0.9, 1.6, lum)));
-    c *= band(mown(lie(p), V) * (1.0 - 0.7 * gone));
-    float l = lines(p, f); l *= mix(1.0, smoothstep(0.30, 0.95, lum + 0.25), 0.72 * fine) * (0.95 - 0.16 * mid) * (1.0 - 0.62 * gone * (0.4 + mid)); c = mix(c, CHALK * (0.72 + 0.28 * min(lum, 1.3)), clamp(l, 0.0, 1.0));      // (painted on the blades, so it's broken up by them)
+    vec3 t = texture2D(uTurf, p / 0.62).rgb, t2 = texture2D(uTurf, vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 3.9).rgb; float big = vn(p * 0.42 + 7.0), mid = vn(p * 2.3), lum = dot(t, vec3(0.3, 0.6, 0.1)) * 12.6, lum2 = dot(t2, vec3(0.3, 0.6, 0.1)) * 12.6, fine = 1.0 - smoothstep(0.02, 0.09, f.y);
+    float gone = bare(lb.g, big, mid); vec3 soil = SAND * (0.7 + 0.3 * lum) * (0.8 + 0.2 * lum2);
+    vec3 c = green(p, big, mid) * (0.56 + 0.44 * lum) * (0.86 + 0.14 * lum2); c = mix(c, soil, gone * 0.5);
+    c *= nap(p, f);
+    float l = lines(p, f); l *= mix(1.0, smoothstep(0.30, 0.95, lum + 0.25), 0.72 * fine) * (0.95 - 0.16 * mid) * (1.0 - 0.3 * gone * (0.4 + mid)); c = mix(c, CHALK * (0.72 + 0.28 * min(lum, 1.3)), clamp(l, 0.0, 1.0));      // (painted on the blades, so it's broken up by them)
     float vL = dot(la * la, uF); vec3 li = uAmb * lb.r + uFC * vL + uWarm * lb.b * lb.b;
     float pool = uWet * smoothstep(0.5, 0.74, big * 0.55 + mid * 0.3 + gone * 0.22); c *= 1.0 - 0.3 * uWet - 0.26 * pool; vec3 col = c * li;
-    vec2 n = vec2(lum - 0.8, lum2 - 0.9) * 0.16 + lie(p) * 0.10; float sheen = 0.010 * glint(vP, V, n, 26.0) * (0.3 + 0.7 * lum) * (1.0 - gone);      // (the lights on the tips)
+    vec2 n = vec2(lum - 0.8, lum2 - 0.9) * 0.16 + vec2(0.0, 0.06); float sheen = 0.010 * glint(vP, V, n, 26.0) * (0.3 + 0.7 * lum) * (1.0 - gone);      // (the lights on the tips)
     if (uWet > 0.0) { float drop = step(0.965, h2(floor(p * 26.0) + floor(uT * 7.0))); sheen += uWet * (0.055 * glint(vP, V, n * 1.6, 9.0) * (0.35 + 0.65 * lum) + pool * (0.45 * glint(vP, V, n * 0.16 + 0.02 * sin(p * 9.0 + uT * 3.0), 420.0) + 0.02) + 0.10 * drop * vL * (1.0 - smoothstep(0.02, 0.09, f.y))); }      // (a lot when it's wet; drops landing)
     col += uFC * sheen * lb.r + uAmb * uWet * (0.2 + 0.5 * pool) * pow(1.0 - V.y, 2.0);
     gl_FragColor = vec4(col, 1.0);` + OUT],

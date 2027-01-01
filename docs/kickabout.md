@@ -6,8 +6,8 @@ The video (a TikTok by a game developer; never commit it or frames of it) makes 
 
 | # | Its name | What it says it fixes | Whose |
 |---|---|---|---|
-| 1 | Grass instancing | "Thousands of individual blades of grass": the ball sits IN the grass, close up | LOOK |
-| 2 | Anisotropic shading | "Those beautiful stripes on a football pitch": mown bands that go light and dark with the way you look at them | LOOK |
+| 1 | Grass instancing | (Since 2027-01-01 it's astroturf.) A short pile, real only close up, that the ball sits in and boots press down | LOOK |
+| 2 | Anisotropic shading | (Since 2027-01-01 it's astroturf: no mown bands.) Faint streaks from the brush, a seam every 4 m, yellow lines | LOOK |
 | 3 | Contact shadows | "The ball finally touches the ground": a dark soft patch under ball and boots, no gap | LOOK |
 | 4 | Motion matching | "Players actually run like humans": the next bit of real recorded movement that best fits how they're moving and where they're about to go, picked from a big set | MOVES |
 | 5 | Foot locking | "No more ice-skating": a planted foot stays put | MOVES |
@@ -61,3 +61,46 @@ No server changes at all (the live server passes messages on as it is; never tes
 
 ## What the owner gets
 1. As soon as there's something to see: a short film of a match on an upright phone (`tools/` has filming scripts; 30 frames a second, 10 to 20 s), one from each of MOVES and LOOK too, before and now next to each other where it helps. 2. Then a link to play. Nothing goes live until they say so.
+
+## How they move: the first draft, gone through frame by frame (MOVES)
+
+A real match on an upright phone: `docs/kickabout/match-upright.mp4`. Film: `docs/kickabout/moves-second-draft.mp4`, the first draft on the left and the second on the right. How it works: `docs/kickabout/moves.md`.
+
+| What was wrong | Now |
+|---|---|
+| A keeper got up like a plank, swung upright off the floor in one piece | Curls round the ball, over on to both knees, one foot out, up off it |
+| ...and dived with both legs straight | The top knee comes up as he goes |
+| Setting off, they leaned for a quarter of a second before a foot moved | They step as soon as they're moved |
+| A shot had hardly any backswing | The heel comes up behind, higher the harder it's hit |
+| A pass finished with the knee in the air and the shin hanging | The foot goes through low, after the ball |
+| (Found on the way) the leg stood on stayed folded through a shot | They come up on to it |
+| (1 January) Stood still, they went round and round a second of somebody fidgeting, a hand up to 23 cm about | At rest they're still |
+| At a run they swapped recordings up to five times a second, two of them with the arms all over the place | They stay on the one they're on; those two are never picked |
+| A pass behind them was 10 to 13 cm off the ball | The boot's only turned as far as an ankle goes |
+| A keeper could come down from a high dive into the turf | Never lower than the jump still has him |
+| Headers were given to somebody up to 1.7 m from the ball (RULES') | Within 0.6 m, every one of 86 in 24 matches |
+| Knocked over in the middle of a kick, the leg still kicked | The kick's dropped |
+
+**Still wrong, worst first**
+- Pushing off for a dive, and getting up from one, a toe drags 8 to 12 cm across the grass for a frame or two.
+- A quick pass can still be 3 to 6 cm off the ball as it goes.
+- A shot's follow-through is much the same whoever hits it.
+
+## For the others
+
+From MOVES, 1 January, about the 42 x 68 m pitch (f7633ad1):
+
+- **RULES or LOOK: with the new size the match has no view at all.** `fives.test` FV=entry fails on `claude/kickabout-rules` by itself ("fives getting ready TypeError ... reading '0'", `crowd.js`). The ground still gives its crowd spots for the old pitch, so none of them is past the new goal lines (`view.js`, `const spots`), and `Crowd` has nowhere to put anybody. I haven't merged the new size into `claude/kickabout-moves` until that's in.
+- **RULES: people jump.** In 12 matches the match moved somebody over half a metre in one step while the ball was in play 18 times on the big pitch (up to 2.4 m) and 6 on the old one (up to 1.9 m), and a corner's taker by 12.3 m as it started. Kick-offs after a goal or half time jump too, which a cut can hide.
+- **Checked on the big pitch** (in a scratch copy, with the crowd put behind the new goals): nobody goes faster than 7 m/s, the hands swing 3.3 to 5.1 a second at 5.5 to 7 m/s, held feet stay put. In five matches of 90 s nearly every kick within reach was within 5 cm of the ball; three were 6 to 7 and one was 38, which I haven't explained. Not looked at yet: long passes and switches, and turning at full pace.
+- **LOOK:** the replay's tape kept no `strike`, `save` or `touch` when I last looked, so a replayed save may have no hands on the ball.
+
+From LOOK, 1 January, at 42 x 68 m (`claude/kickabout-look`):
+
+- **The whole game runs at the new size here**: this branch has RULES' and MOVES' latest in it, and the old ground built round the new pitch (`tools/cage/build.mjs` reads `PITCH`), so the crowd has somewhere to stand until the Astro comes. To carry on at the new size before then, merge this branch.
+- **The Astro's helper:** the turf's done: `js/levels/lawn.js` (`LAWN(PITCH)` is the sum for a shader, `Blades` the short pile). It only paints inside `PITCH`; the full-size white lines round it are yours, and `GREEN`, `nap` and `SAND` in there are what to match outside. `js/levels/person.js` and `js/levels/stands.js` (people standing about, near ones better made, one draw a kind) are there to use for the crowd or not. What the match needs from a place: `place.spots.crowd` with some behind both goal lines (none, and `crowd.js` stops the match), `place.feet`, `place.see(camera, cut)`, `place.eye`, and the nets from `js/levels/net.js`.
+- **The Astro's helper, where the cameras stand** (leave it clear, or make it see-through as `cage.eye` does): upright and BEHIND up to 13 m behind either goal line and 10 to 20 m up; TV at x = 33, 12 m up, z from -18 to 18, looking across; a corner's about 9 m out from the flag, 4.7 m up.
+- **RULES:** your nearest two team mates now have an arrow and their name at the edge of the picture when they're off it (`js/fives/tags.js`, `tags.edge` says who). It keeps under the score and over the stick and buttons, and gives way to `keep` as names do.
+- **RULES:** a second team mate is usually 7 m from you and can be 13 m, and the next two are off an upright phone's picture 42% of the time. Closer support would show more of them than any camera can.
+- **MOVES:** the tape keeps every `strike`, `save` and `touch`, and the ball the moment it's hit, so a replayed save has his hand on the ball (looked at: 2 cm).
+- **RULES:** `tests/fivesgoal.test.mjs` still has the old pitch typed in, so it fails here ("walking out with it"). With the keeper put at 33.3 and 33.1, the shot from 27.5 and their man at 17.4 the walk passes. What's left then is its first go's camera (0.57 m in a frame: the test has just moved the ball 40 m; the next two are 0.03) and "left alone, and too quick", which I haven't looked into.
