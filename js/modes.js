@@ -58,7 +58,7 @@ export const MODES = {
   imposter2:    { name: 'IMPOSTER', desc: 'Multiplayer at the Oysterfleet, with two imposters.', time: 0, place: 'pub', mp: true, hidden: true },
   boss:         { name: 'BOSS FIGHT', desc: 'A giant mate. Eat to power up, throw food to bring them down. Solo or co-op.', time: 0, places: ['pub', 'garden'] },      // (BOSS FIGHT: boss.js)
   // KICK ABOUT (the cage only; solo with bots or a room): see js/fives/index.js
-  fives:        { name: 'KICK ABOUT', desc: 'Six a side in the cage, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
+  fives:        { name: 'KICK ABOUT', desc: 'Six a side on the Astro, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
   // ROCKET LEAGUE (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
   salad:        { name: 'ROCKET LEAGUE', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, bury it.', time: 0, place: 'bowl' },
   // TROLLEY RACING (Lidl only; solo with the squad or a room): see js/trolley/index.js. (this.fives holds it as well)

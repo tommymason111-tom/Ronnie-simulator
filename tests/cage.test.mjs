@@ -4,7 +4,7 @@ import fs from 'fs'; import path from 'path';
 import { launch, checker, ROOT, TYPES } from './lib/game.mjs';
 import { PITCH } from '../js/fives/sim.js';
 // (tris: a thousand people and real blades of grass: 60,000 was the empty cage's. What a match may draw in all is counted with twelve on, tests/fiveslook.test.mjs)
-const LIMITS = { draws: 30, tris: 145000, mb: 40, step: 60, all: 400 };
+const LIMITS = { draws: 30, tris: 155000, mb: 40, step: 60, all: 400 };
 export async function cagePage(b, width = 390, height = 844, dsf = 1, init = null) {
   const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: dsf }), p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' || /THREE\.WebGLProgram/.test(m.text())) p.errors.push(m.text().slice(0, 900)); }); if (init) await p.addInitScript({ content: init });
   const map = /<script type="importmap">[^]*?<\/script>/.exec(fs.readFileSync(ROOT + '/index.html', 'utf8'))[0], NM = ROOT + '/tests/node_modules/';
@@ -16,16 +16,19 @@ export async function cagePage(b, width = 390, height = 844, dsf = 1, init = nul
 export default async function () {
   const C = checker('cage'), { W, L } = PITCH;
   // (the place is made ahead, to the match's own pitch: change that and it has to be made again)
-  { const f = fs.readFileSync(ROOT + '/assets/cage/cage.bin'), h = JSON.parse(f.subarray(8, 8 + f.readUInt32LE(4))), top = (k) => Math.max(...h.spots.crowd.map(q => Math.abs(q[k]))), x = top(0) / 0.7, z = top(1) - 2.3; C.ok(Math.abs(x - W) < 0.02 && Math.abs(z - L) < 0.02, `cage.bin was made for a pitch ${x.toFixed(2)} by ${z.toFixed(2)}, the match's is ${W} by ${L}: node tools/cage/build.mjs`); }
+  { const f = fs.readFileSync(ROOT + '/assets/cage/cage.bin'), h = JSON.parse(f.subarray(8, 8 + f.readUInt32LE(4))), [x, z] = h.pitch, P = JSON.parse(fs.readFileSync(ROOT + '/docs/kickabout/astro-plan.json', 'utf8')).metres, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]); C.ok(x === W && z === L, `cage.bin was made for a pitch ${x} by ${z}, the match's is ${W} by ${L}: node tools/cage/build.mjs`);
+    // (to the real place's measurements: the fence, and how big everything stands, against the plan; and where people can be put is there for whoever wants it)
+    const t = h.meshes.turf, c = h.meshes.centre, all = ['hall', 'hallwhite', 'link', 'solar', 'cafeblock'].flatMap(k => P[k]), box = [0, 1].flatMap(k => [Math.min(...all.map(p => p[k])), Math.max(...all.map(p => p[k]))]), got = [c.lo[0], c.hi[0], c.lo[2], c.hi[2]]; C.ok(Math.abs(t.lo[0] - P.fence[0][0]) < 0.5 && Math.abs(t.lo[2] + 51) < 1.3 && Math.abs(t.hi[2] - 49.4) < 0.5, `the turf isn't the Astro's: ${t.lo} ${t.hi}`); C.ok(got.every((v, i) => Math.abs(v - box[i]) < 1.2), `the sports centre's out: ${got.map(v => v.toFixed(1))}, the plan says ${box}`);
+    const s = h.spots; C.ok(s.walkway && s.walkway.rail.length > 5 && s.dugouts.length === 2 && s.dugouts.every(d => d.sit.length > 3 && d.manager) && s.skatepark && s.cafe && s.cars.length > 150 && s.pad.cones.length > 5, 'a spot people are put at is missing'); C.ok(h.fans.n > 120 && h.suns.length === 2, h.fans.n + ' watching'); void far; }
   const b = await launch();
   try {
     const p = await cagePage(b, 390, 844, 1, fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8')), r = await p.evaluate(async ([W, L]) => {
       const r = await up(), m0 = window.__glmem ? __glmem.tex + __glmem.buf : 0; cage.score(3, 2, 95, ['RON', 'TOM']); dummies([[0, 0, 0xffffff]]); const views = [];
-      for (const v of [[1, 8.5, L - 3, 0.6, 0, -1.5], [0, 1.7, 3, 0, 1.6, -L], [0, 1.7, -3, 0, 1.6, L], [W + 5, 9, L + 6, 0, 0, 0], [0, 8.5, L + 7, 0, 0, 6, 'rain'], [W - 1, 1.6, 2, -W - 2, 1, 0, 'night'], [0, 60, 0.1, 0, 0, 0]]) { look(v); frame(); views.push(frame()); }
-      look([1, 8.5, 11, 0.6, 0, -1.5]); frame(); const P = R.info.programs.length; cage.mood({ sky: 'storm' }); cage.lights(false); cage.net(1, 0, 1, 20); cage.score(4, 2, 'FULL'); room.update(0.03); frame(); const late = R.info.programs.length - P;
+      for (const v of [[1, 8.5, L - 3, 0.6, 0, -1.5], [0, 1.7, 3, 0, 1.6, -L], [0, 1.7, -3, 0, 1.6, L], [W + 5, 9, L + 6, 0, 0, 0], [0, 8.5, L + 7, 0, 0, 6, 'rain'], [W - 1, 1.6, 2, -W - 2, 1, 0, 'night'], [60, 30, 130, 0, 0, 0, 'sunny'], [29, 2, 24, 40, 1.6, -10, 'fog'], [1, 8.5, -L + 3, 0.6, 0, 1.5, 'storm'], [0, 60, 0.1, 0, 0, 0]]) { look(v); frame(); views.push(frame()); }
+      look([1, 8.5, 11, 0.6, 0, -1.5]); frame(); const P = R.info.programs.length; cage.gate(1); for (const sky of Object.keys((await import('./js/skyroll.js')).SKIES)) { cage.mood({ sky }); if (cage.sky !== sky) throw new Error('no such sky: ' + sky); frame(); } cage.lights(false); cage.net(1, 0, 1, 20); cage.score(4, 2, 'FULL'); room.update(0.03); frame(); const late = R.info.programs.length - P;
       // (junk said to it, and before it's up or after it's gone: nothing thrown)
-      cage.net(NaN, 'x', undefined, null); cage.score(undefined, -4, NaN, [null, 7]); cage.lights(false, 99); cage.lights(true); cage.mood(); cage.follow({ men: [] }); cage.follow(null); room.update(NaN); room.update(5); frame();
-      const at = [...room.colliders].length, nav = !!room.nav.path(-6, -10, 6, 10); dropCage(); cage.net(0, 0, 1, 9); cage.score(1, 1, 1); cage.mood({ rain: true }); room.update(0.1);
+      cage.net(NaN, 'x', undefined, null); cage.score(undefined, -4, NaN, [null, 7]); cage.lights(false, 99); cage.lights(true); cage.mood(); cage.mood({ sky: 'x' }); cage.gate('x'); cage.follow({ men: [] }); cage.follow(null); room.update(NaN); room.update(5); frame();
+      const at = [...room.colliders].length, nav = !!room.nav.path(-6, -10, 6, 10); dropCage(); cage.net(0, 0, 1, 9); cage.score(1, 1, 1); cage.mood({ sky: 'rain' }); cage.gate(1); room.update(0.1);
       return { ...r, views, mb: +(m0 / 1e6).toFixed(1), late, at, nav }; }, [W, L]);
     const most = Math.max(...r.views.map(v => v.calls)), tris = Math.max(...r.views.map(v => v.tris)), long = r.steps.slice().sort((a, z) => z.ms - a.ms), sum = r.steps.reduce((a, s) => a + s.ms, 0);
     console.log(`  cage: ${most} draws, ${tris} triangles at most, ${r.mb}MB on the chip; ${r.steps.length} steps, ${sum.toFixed(0)}ms in all (${r.all}ms from start to end), longest ${long.slice(0, 4).map(s => `${s.k} ${s.ms}`).join(', ')}`);

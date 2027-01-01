@@ -47,6 +47,22 @@ export class Pile {
 // ---- rays: is anything between here and there?
 export class Rays {
   constructor(piles) {
+    const T = []; for (const P of piles) for (let i = 0; i < P.i.length; i += 3) { const a = P.v[P.i[i]].p, b = P.v[P.i[i + 1]].p, c = P.v[P.i[i + 2]].p; if (!P.v[P.i[i]].noshade) T.push([a, sub(b, a), sub(c, a), [0, 1, 2].map(k => min(a[k], b[k], c[k])), [0, 1, 2].map(k => max(a[k], b[k], c[k]))]); }
+    this.T = T; const build = (l) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], T[i][3][k]); hi[k] = max(hi[k], T[i][4][k]); }
+      if (l.length <= 6) return { lo, hi, l }; const s = sub(hi, lo), k = s[0] > s[1] ? (s[0] > s[2] ? 0 : 2) : s[1] > s[2] ? 1 : 2; l.sort((p, q) => T[p][3][k] + T[p][4][k] - T[q][3][k] - T[q][4][k]); const m = l.length >> 1; return { lo, hi, a: build(l.slice(0, m)), b: build(l.slice(m)) }; };
+    this.root = build(T.map((_, i) => i));
+  }
+  hit(o, d, far) {      // (d: one metre long)
+    const st = [this.root], iv = [1 / d[0], 1 / d[1], 1 / d[2]], T = this.T;
+    while (st.length) { const n = st.pop(); let t0 = 0.004, t1 = far; for (let k = 0; k < 3; k++) { let a = (n.lo[k] - 1e-5 - o[k]) * iv[k], b = (n.hi[k] + 1e-5 - o[k]) * iv[k]; if (a > b) [a, b] = [b, a]; if (a > t0) t0 = a; if (b < t1) t1 = b; } if (!(t0 <= t1)) continue;
+      if (n.a) { st.push(n.a, n.b); continue; }
+      for (const i of n.l) { const [a, e1, e2] = T[i], p = cross(d, e2), det = dot(e1, p); if (abs(det) < 1e-10) continue; const s = sub(o, a), u = dot(s, p) / det; if (u < -1e-6 || u > 1 + 1e-6) continue; const q = cross(s, e1), v = dot(d, q) / det; if (v < -1e-6 || u + v > 1 + 1e-6) continue; const t = dot(e2, q) / det; if (t > 0.004 && t < far - 0.004) return t; } }
+    return 0;
+  }
+}
+// the same, in plain lists of numbers: ten times as quick, for the Astro's (build.mjs)
+export class Beams {
+  constructor(piles) {
     const T = []; for (const P of piles) for (let i = 0; i < P.i.length; i += 3) { const a = P.v[P.i[i]].p, b = P.v[P.i[i + 1]].p, c = P.v[P.i[i + 2]].p; if (!P.v[P.i[i]].noshade) T.push([a, b, c, [0, 1, 2].map(k => min(a[k], b[k], c[k])), [0, 1, 2].map(k => max(a[k], b[k], c[k]))]); }
     const box = [], kid = [], out = [], build = (l) => { const n = kid.length / 2, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], T[i][3][k]); hi[k] = max(hi[k], T[i][4][k]); } box.push(...lo.map(v => v - 1e-5), ...hi.map(v => v + 1e-5)); kid.push(0, 0);
       if (l.length <= 6) { kid[n * 2] = -1 - out.length; kid[n * 2 + 1] = l.length; out.push(...l); return n; } const s = sub(hi, lo), k = s[0] > s[1] ? (s[0] > s[2] ? 0 : 2) : s[1] > s[2] ? 1 : 2; l.sort((p, q) => T[p][3][k] + T[p][4][k] - T[q][3][k] - T[q][4][k]); const m = l.length >> 1, x = build(l.slice(0, m)), y = build(l.slice(m)); kid[n * 2] = x; kid[n * 2 + 1] = y; return n; };
