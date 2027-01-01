@@ -23,7 +23,7 @@ def gradients(P, U, F):
 def frame(gu, gv, N):
     """three.js's own frame for a relief (getTangentFrame): both directions in the skin's plane, the longer one a metre long"""
     gu = gu - (gu * N).sum(-1, keepdims=True) * N; gv = gv - (gv * N).sum(-1, keepdims=True) * N; s = 1 / np.sqrt(np.maximum(np.maximum((gu ** 2).sum(-1, keepdims=True), (gv ** 2).sum(-1, keepdims=True)), 1e-20)); return gu * s, gv * s
-def pack(boxes, size, cell=4, room=None):
+def pack(boxes, size, cell=4, room=None, fixed={}):
     """pieces (each a list of triangles in dots) put on a picture (size: how wide, how high), biggest first, each at whichever of four turns leaves it lowest: where every piece goes, or None if they don't all fit. On squares of `cell` dots"""
     import cv2
     nx, n = size[0] // cell, size[1] // cell; full = np.zeros((n, nx), np.float32); out = [None] * len(boxes)
@@ -32,7 +32,11 @@ def pack(boxes, size, cell=4, room=None):
         for t in np.round((U / cell - .5) * 256).astype(np.int32): cv2.fillConvexPoly(q, t, 1, shift=8)
         q[0, 0] |= not q.any(); q = np.pad(q, 1); return cv2.dilate(q, np.ones((3, 3), np.uint8))
     R4 = [np.round([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) for a in np.arange(4) * np.pi / 2]; big = [np.prod(np.ptp(b.reshape(-1, 2), axis=0)) for b in boxes]
+    for i, at in fixed.items():      # (these stay just where they're told)
+        lo = np.floor((boxes[i] + at).min((0, 1)) / cell) * cell; k = mask(boxes[i] + at - lo); x, y = (lo / cell).astype(int) - 1; y0, x0 = max(0, -y), max(0, -x); y, x = max(y, 0), max(x, 0); k = k[y0:, x0:][:n - y, :nx - x]; full[y:y + k.shape[0], x:x + k.shape[1]] = np.maximum(full[y:y + k.shape[0], x:x + k.shape[1]], k); out[i] = (0, R4[0], at)
+    if fixed: full = cv2.dilate(full, np.ones((7, 7), np.uint8))      # (well clear of them: from further off the chip averages dots, and white cloth beside his hair showed in it as flecks)
     for i in np.argsort(-np.array(big)):
+        if i in fixed: continue
         best = None
         for q, R in enumerate(R4):
             U = boxes[i] @ R.T; lo = np.floor(U.min((0, 1)) / cell) * cell; k = mask(U - lo); h, w = k.shape
@@ -63,14 +67,15 @@ def onto(X, n, pt, M, Fh, k=12, far=.012):
                 out = (u < 0) | (v < 0) | (u + v > 1); s1, s2 = (r1 / d11).clip(0, 1), (r2 / d22).clip(0, 1); e3 = e2 - e1; s3 = (((d - e1) * e3).sum(1) / np.maximum((e3 * e3).sum(1), 1e-30)).clip(0, 1); z = np.zeros(len(t)); cand = np.stack([np.c_[s1, z], np.c_[z, s2], np.c_[1 - s3, s3]]); ds = [((d - c[:, :1] * e1 - c[:, 1:] * e2) ** 2).sum(1) for c in cand]; b = np.argmin(ds, 0); g = cand[b, np.arange(len(t))]; u, v = np.where(out, g[:, 0], u), np.where(out, g[:, 1], v)
                 l = np.linalg.norm(d - u[:, None] * e1 - v[:, None] * e2, axis=1); y = (l < best) & ((N[t] * n[m]).sum(1) > .3); best[y] = l[y]; T[m[y]] = t[y]; W[m[y]] = np.c_[1 - u - v, u, v][y]
     return T, W
-def layout(M, F, inside, lock, want, size=(2048, 2048), log=print):
+def layout(M, F, inside, lock, want, size=(2048, 2048), log=print, stay=False):
     """where every triangle's corners go on the new picture (dots). lock: triangles whose picture stays dot for dot (today's picture's dots); want: how many dots a metre, a triangle (they all give or take alike till it fits); size: today's picture's own"""
     c = pieces(M, F, inside); wh = np.array([x[0].size for x in M['sheets']], float)[M['sheet'][F[:, 0]]]; U = M['UV'][F] * wh[:, None]; nc = c.max() + 1; P = M['P']; gu, gv, _ = gradients(P, U, F); a = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) / 2 + 1e-12; A = np.bincount(c, a)
     lk = np.bincount(c, a * lock) / A > .5; mu, mv = (usual(np.sqrt((g ** 2).sum(1)), a, c) for g in (gu, gv)); wn = np.bincount(c, a * want) / A; base = np.stack([wn / np.maximum(mu, 1), wn / np.maximum(mv, 1)], 1); base[lk] = np.array([size[0], 2 * size[1]]) / M['sheets'][0][0].size      # (the head's sheet is today's picture in the top half)
     lo3, hi3 = np.full((nc, 3), 9.), np.full((nc, 3), -9.); np.minimum.at(lo3, c, P[F].min(1)); np.maximum.at(hi3, c, P[F].max(1)); a0, a1 = np.full((nc, 2), 1e9), np.full((nc, 2), -1e9); np.minimum.at(a0, c, U.min(1)); np.maximum.at(a1, c, U.max(1)); most = 3.2 * (wn * np.linalg.norm(hi3 - lo3, axis=1))[:, None] / np.maximum(a1 - a0, 1e-6); base[~lk] = np.minimum(base, most)[~lk]      # (never more of the picture than round it three times over: a piece whose own picture is a line (two of Ethan's) asked for 72000 dots)
+    flat = np.bincount(c, np.abs((U[:, 1, 0] - U[:, 0, 0]) * (U[:, 2, 1] - U[:, 0, 1]) - (U[:, 1, 1] - U[:, 0, 1]) * (U[:, 2, 0] - U[:, 0, 0])) / 2) * base[:, 0] * base[:, 1]; over = np.sqrt(np.maximum(1, flat / (1.5 * wn ** 2 * A))); base[~lk] /= over[~lk, None]; log(f'{int((over[~lk] > 1.05).sum())} pieces asked for more than their cloth is worth, {over[~lk].max():.1f} times at most each way')      # (Tommy's shorts had a quarter of his picture, and his checked shirt was a blur)
     mn0 = np.full((nc, 2), 1e9); np.minimum.at(mn0, c, U.min(1)); lo, hi, best = .2, 1.6, None; at = [np.flatnonzero(c == i) for i in range(nc)]
     for it in range(7):
-        k = (lo + hi) / 2; sc = base * np.where(lk, 1, k)[:, None]; r = pack([(U[q] - mn0[i]) * sc[i] for i, q in enumerate(at)], size)
+        k = (lo + hi) / 2; sc = base * np.where(lk, 1, k)[:, None]; r = pack([(U[q] - mn0[i]) * sc[i] for i, q in enumerate(at)], size, fixed={i: mn0[i] * sc[i] for i in np.flatnonzero(lk)} if stay else {})      # (stay: the head's pieces where today's picture has them. Tommy's are 1345, and moved about they left no room for his clothes)
         if r: lo = k; best = (k, sc, r)
         else: hi = k
     k, sc, r = best; V = np.zeros_like(U)
@@ -103,7 +108,7 @@ def bake(M, F, Fh, hi_inside, lo_inside, V, lock, today, size=(2048, 2048), crea
     # his head: today's own two pictures, as they are
     hd = lock[t]; im0, rel0 = today; m = np.flatnonzero(hd); X = uv[m] * [im0.size[0], 2 * im0.size[1]]; col[m] = lin(sample(np.asarray(im0, np.float32) / 255, X)) * np.minimum(1, (M['C'][F[t[m]]] * b3[m][..., None]).sum(1)); r = sample(np.asarray(rel0, np.float32) / 255, X) * 2 - 1; gu, gv, _ = gradients(P, M['UV'][F[t[m]]] * [im0.size[0], 2 * im0.size[1]], F[t[m]]); tu, tv = frame(gu, gv, nl[m]); nw[m] = load.unit(r[:, :1] * tu + r[:, 1:2] * tv + np.maximum(r[:, 2:], .05) * nl[m])
     # their clothes: today's creases, which the finished model's came without (creases.py)
-    if creases: cloth = np.isin(M['part'][F[t, 0]], [i for i, n in enumerate(M['parts']) if n.startswith('shirt') or n.startswith('shorts')]) & ~lo_inside[t]; R9 = lambda *k: (M['CW'][:, [i for i, n in enumerate(M['order']) if any(x in n for x in k)]].sum(1)[F[t]] * b3).sum(1); bare = M['part'][F[t, 0]] == 0; nw, c9 = creases((P[F[t]] * b3[..., None]).sum(1), nw, srgb(np.clip(col, 0, 1)), cloth, R9('arm', 'hand') * (bare | cloth), R9('thigh', 'shin') * bare, R9('hand', 'finger', 'middle'), np.isin(M['part'][F[t, 0]], [i for i, n in enumerate(M['parts']) if n.startswith('shorts')]), nl); q = ~hd; col[q] = lin(c9[q])
+    if creases: cloth = np.isin(M['part'][F[t, 0]], [i for i, n in enumerate(M['parts']) if n.startswith(('shirt', 'tshirt', 'shorts'))]) & ~lo_inside[t]; R9 = lambda *k: (M['CW'][:, [i for i, n in enumerate(M['order']) if any(x in n for x in k)]].sum(1)[F[t]] * b3).sum(1); bare = M['part'][F[t, 0]] == 0; nw, c9 = creases((P[F[t]] * b3[..., None]).sum(1), nw, srgb(np.clip(col, 0, 1)), cloth, R9('arm', 'hand') * (bare | cloth), R9('thigh', 'shin') * bare, R9('hand', 'finger', 'middle'), np.isin(M['part'][F[t, 0]], [i for i, n in enumerate(M['parts']) if n.startswith('shorts')]), nl); q = ~hd & ~(np.array([n == 'tshirt' for n in M['parts']])[M['part'][F[t, 0]]] & bool(creases.straight)); col[q] = lin(c9[q])
     if creases and (creases.shorts or 'waist' in M): part = M['part'][F[t, 0]]; names = np.array([n.split('_')[0] for n in M['parts']]); X = (P[F[t]] * b3[..., None]).sum(1); col = lin(creases.paint(X, nl, srgb(np.clip(col, 0, 1)), (names[part] == 'shorts') & (~lo_inside[t] | (X[:, 1] > M['B']['J']['hips'][1] - .12)) & creases.shorts, (names[part] == 'body') & ~hd & (F[t, 0] >= 0) & (X[:, 1] > .95) & (X[:, 1] < 1.2) & (np.abs(X[:, 0]) < .21) & ('waist' in M)))
     # into the new picture's own directions: n = x tu + y tv + z N
     gu, gv, _ = gradients(P, V[t], F[t]); tu, tv = frame(gu, gv, nl); flip = (nw * nl).sum(1) < .05; nw[flip] = nl[flip]; G = np.stack([tu, tv, nl], 2); sol = np.linalg.solve(G + np.eye(3) * 1e-9, nw[..., None])[..., 0]; sol[:, 2] = np.maximum(sol[:, 2], .08); sol = load.unit(sol)

@@ -56,12 +56,15 @@ def calm(M, log=print):
     m = wide[v, 0] > .02; M['N'], M['P'], M['CW'] = M['N'].copy(), P.copy(), M['CW'].copy(); M['N'][q[m]] = N[v[m]]; M['P'][q[m]] = X[v[m]]; M['CW'][q[m]] = C[v[m]] / C[v[m]].sum(1, keepdims=True)
     M['ownW'] = np.zeros(len(P), bool); M['ownW'][q[m]] = True; log(f'between his legs: {int(m.sum())} points of cloth smoothed, {int(wrong.sum())} triangles turned the right way out, {1000 * np.linalg.norm(X - X0, axis=1).max():.1f} mm at most')
 def tuck(M, log=print):
+    if 'tshirt' in M['parts']: tucked(M, log, 'tshirt'); tucked(M, log, 'shirt', ('tshirt',))      # (Tommy: an open shirt over a T-shirt)
+    else: tucked(M, log)
+def tucked(M, log=print, over='shirt', under=CLOTH):
     """a waistband under a shirt, kept 5 mm inside it: it came through in scraps (Chloe's belt loops)"""
-    part = np.array(M['parts'])[M['part']]; P, N, F = M['P'], M['N'], M['F']; sh = np.flatnonzero(part == 'shirt'); w = np.flatnonzero(np.isin(part, CLOTH))
+    part = np.array(M['parts'])[M['part']]; P, N, F = M['P'], M['N'], M['F']; sh = np.flatnonzero(part == over); w = np.flatnonzero(np.isin(part, under))
     if not len(sh) or not len(w): return
     o = P[sh] - [0, 0, P[sh][:, 2].mean()]; out = sh[(N[sh] * o * [1, 0, 1]).sum(1) > 0]; lo = np.array([P[out][np.abs(np.arctan2(P[out, 0], P[out, 2]) - a) < .2, 1].min() if (np.abs(np.arctan2(P[out, 0], P[out, 2]) - a) < .2).any() else 9 for a in np.linspace(-np.pi, np.pi, 73)])      # (how low the hem is, each way round)
     d, i = cKDTree(P[out]).query(P[w], distance_upper_bound=.03); ok = np.isfinite(d); w, i = w[ok], out[i[ok]]; h = np.interp(np.arctan2(P[w, 0], P[w, 2]), np.linspace(-np.pi, np.pi, 73), lo); up = ss(h + .002, h + .012, P[w, 1]); s = ((P[w] - P[i]) * N[i]).sum(1); mv = np.maximum(0, s + .005) * up
-    M['P'] = P.copy(); M['P'][w] -= mv[:, None] * N[i]; log(f'waistband: {int((mv > 1e-4).sum())} points tucked under the shirt, {1000 * mv.max():.0f} mm at most')
+    M['P'] = P.copy(); M['P'][w] -= mv[:, None] * N[i]; log(f'{"waistband" if under == CLOTH else under[0]}: {int((mv > 1e-4).sum())} points tucked under the {over}, {1000 * mv.max(initial=0):.0f} mm at most')
 def necks(M, H, old, head, collar=False, log=print):
     """his neck and the underside of his chin put back where today's are: the finished models have them bent up and drawn in under the clothes, and on Harry it showed. Their points are still today's own (the same place in today's picture), so each
     goes back to exactly where it was. collar: a collar close up to the chin as well (Harry's snood sat 6 mm lower, with torn-looking scraps of neck above it), the cloth below easing into it. head: how far today's head was moved to sit on this one"""
@@ -94,12 +97,20 @@ def loose(M, much):
     """triangles of a shirt's small scraps, joined to nothing: under so much of its skin"""
     P, F = M['P'], M['F']; k = np.unique(np.c_[np.round(P * 1e5).astype(int), M['part']], axis=0, return_inverse=True)[1].ravel()[F]; n, l = connected_components(coo_matrix((np.ones(len(k) * 2), (k[:, [0, 1]].T.ravel(), k[:, [1, 2]].T.ravel())), shape=(k.max() + 1,) * 2)); l = l[k[:, 0]]; a = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) / 2
     return (np.bincount(l, a, n)[l] < much) & (np.array(M['parts'])[M['part'][F[:, 0]]] == 'shirt') & (np.bincount(l, minlength=n)[l] < 30)
-def skirted(M, low, log=print):
+def skirted(M, low, log=print, back=.12):
     """a neck whose own edge, ragged, came up out of the hood round it (Joe's): a band of its skin 4 cm further down all round the edge, and a little in"""
-    P, F = M['P'], M['F']; pt = np.array(M['parts'])[M['part'][F[:, 0]]]; q = np.flatnonzero((pt == 'body') & (P[F][:, :, 1].min(1) > low)); k = np.unique(np.round(P * 1e5).astype(int), axis=0, return_inverse=True)[1].ravel(); e = np.concatenate([F[q][:, [0, 1]], F[q][:, [1, 2]], F[q][:, [2, 0]]]); ke = np.sort(k[e], 1); _, i, n = np.unique(ke, axis=0, return_inverse=True, return_counts=True); e = e[n[i.ravel()] == 1]; e = e[P[e][:, :, 1].max(1) < low + .125]; v, j = np.unique(e, return_inverse=True); j = j.reshape(-1, 2); mid = P[v].mean(0); n0 = len(P)
+    P, F = M['P'], M['F']; pt = np.array(M['parts'])[M['part'][F[:, 0]]]; q = np.flatnonzero((pt == 'body') & (P[F][:, :, 1].min(1) > low)); k = np.unique(np.round(P * 1e5).astype(int), axis=0, return_inverse=True)[1].ravel(); e = np.concatenate([F[q][:, [0, 1, 2]], F[q][:, [1, 2, 0]], F[q][:, [2, 0, 1]]]); ke = np.sort(k[e[:, :2]], 1); _, i, n = np.unique(ke, axis=0, return_inverse=True, return_counts=True); e = e[n[i.ravel()] == 1]; l = connected_components(coo_matrix((np.ones(len(e)), (k[e[:, 0]], k[e[:, 1]])), shape=(k.max() + 1,) * 2))[1][k[e[:, 0]]]; foot = np.full(l.max() + 1, 9.); np.minimum.at(foot, l, P[e[:, 0], 1]); e = e[(P[e[:, :2]][:, :, 1].max(1) < low + .125) & (foot[l] < low + .06)]; n0 = len(P); m = len(e)      # (only the edge that goes down to the collar: his lips have one too)
+    # (all of a length the colour of the skin just inside it: the edge's own dots are half what was next to them on today's picture, and his neck had a brown line down it)
+    v, ow = np.r_[e[:, 0], e[:, 1], e[:, 0], e[:, 1]], np.tile(e[:, 2], 4); mid = P[v].mean(0)
+    look = np.zeros((m, 3))
+    for s in np.unique(M['sheet'][e[:, 2]]): im = np.asarray(M['sheets'][s][0].convert('RGB')).astype(float); g = M['sheet'][e[:, 2]] == s; xy = (M['UV'][e[g, 2]] * [im.shape[1], im.shape[0]]).astype(int).clip(0, [im.shape[1] - 1, im.shape[0] - 1]); look[g] = im[xy[:, 1], xy[:, 0]]
+    off = np.linalg.norm(look - np.median(look, 0), axis=1); ow = np.tile(np.where(off < 30, e[:, 2], e[off.argmin(), 2]), 4)      # (and no hair)
     for a, x in list(M.items()):
-        if isinstance(x, np.ndarray) and len(x) == n0 and a != 'F': M[a] = np.concatenate([x, x[v]])
-    new = M['P'][n0:]; new[:, [0, 2]] += (mid - new)[:, [0, 2]] * .12; new[:, 1] = np.minimum(new[:, 1] - .04, low - .005); M['F'] = np.concatenate([F, np.c_[e[:, 1], e[:, 0], n0 + j[:, 0]], np.c_[e[:, 1], n0 + j[:, 0], n0 + j[:, 1]]]); log(f'neck: {len(e)} lengths of its edge taken down inside')
+        if isinstance(x, np.ndarray) and len(x) == n0 and a != 'F': M[a] = np.concatenate([x, x[ow if a in ('UV', 'sheet') else np.tile(e[:, 2], 4) if a == 'N' else v]])
+    new = M['P'][n0 + 2 * m:]; new[:, [0, 2]] += (mid - new)[:, [0, 2]] * back; new[:, 1] = np.minimum(new[:, 1] - .04, low - .005); o = n0 + np.arange(m); M['F'] = np.concatenate([F, np.c_[o + m, o, o + 2 * m], np.c_[o + m, o + 2 * m, o + 3 * m]]); log(f'neck: {m} lengths of its edge taken down inside')
+def neckline(M, y, half, log=print):
+    """a T-shirt's neck that had a notch in it, in front: no lower than y within half of the middle"""
+    P = M['P']; q = np.flatnonzero((np.array(M['parts'])[M['part']] == 'tshirt') & (P[:, 2] > 0) & (np.abs(P[:, 0]) < half) & (P[:, 1] > y - .05)); g = np.linspace(-half, half, 25); top = np.array([P[q][np.abs(P[q, 0] - x) < .008, 1].max(initial=y - .05) for x in g]); up = np.clip(y - np.interp(P[q, 0], g, top), 0, .014); M['P'] = P.copy(); M['P'][q, 1] += up * np.clip((P[q, 1] - y + .05) / .05, 0, 1); log(f'neckline: up {1000 * up.max():.0f} mm at most')
 def joined(M, log=print, px=900, size=4096, whole=False):
     """a garment whose every triangle came as a scrap of picture of its own (Ethan's shorts: 4267 triangles in 4157 pieces) can't be thinned, and its scraps fill the sheet: its points joined up and given a plain layout, a flat piece for each side of
     it. What's on it is read from the full model as it was (sheet.py onto), so M['Fsrc'] keeps the triangles that hold the real picture. whole: and the whole shirt with it, whose print's read from today's (the crest on Ethan's was squeezed flat in its picture, and a hand-sized panel of his back had one dot of it)"""
@@ -149,7 +160,7 @@ def matters(M, H):
         for s in 'lr': d = np.linalg.norm(P - H[j + s], axis=1); L = np.where(d < r, np.minimum(L, l), L)
     w[body & ((head > .02) | ((neck > .5) & (P[:, 1] > H['neck'][1] + .03)))] = 0      # (his head, hair and neck: every point as it is)
     for k in ('watch', 'face', 'glasses', 'hat', 'cap'): w[part == k] = 1.2
-    w[part == 'shirt'] = 1.0; F = M['F']; k = np.unique(np.round(P * 2e4).astype(int), axis=0, return_inverse=True)[1].ravel(); f = k[F]; e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); edge = np.zeros(k.max() + 1, bool); edge[u[n == 1].ravel()] = True; cloth = np.isin(part, ('shirt',) + CLOTH)
+    w[np.isin(part, ('shirt', 'tshirt'))] = 1.0; F = M['F']; k = np.unique(np.round(P * 2e4).astype(int), axis=0, return_inverse=True)[1].ravel(); f = k[F]; e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); edge = np.zeros(k.max() + 1, bool); edge[u[n == 1].ravel()] = True; cloth = np.isin(part, ('shirt', 'tshirt') + CLOTH)
     if (edge[k] & cloth).any(): d, _ = cKDTree(P[edge[k] & cloth]).query(P, distance_upper_bound=.02); w[cloth & np.isfinite(d)] = 2.5      # (a hem, a cuff, a waistband: frayed if they're thinned like the rest)
     return w, L
 def under(M, tree_parts=('shirt', 'shorts', 'trousers', 'jacket', 'tshirt', 'hood', 'overshirt')):
