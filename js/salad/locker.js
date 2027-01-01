@@ -4,7 +4,7 @@
 //   locker(S)         ROCKET LEAGUE's own garage (index.js, hud.js garage), and a match's side of it: who's in what, telling a room, and what a match has unlocked
 import { CARS } from './data.js';
 import { MADE } from './made.js';
-import { WHO, carOf, whose, garageOf, carNo, nm, TRAILS, BALLS, how, got, myCar, myTrail, myBall, put, finish, tidyLook, tidyBall, myLook, anyLook, trailOf } from './garage.js';
+import { WHO, NO_CAR, carOf, whose, garageOf, carNo, nm, TRAILS, BALLS, how, got, myCar, myTrail, myBall, put, finish, tidyLook, tidyBall, myLook, anyLook, trailOf } from './garage.js';
 import { packIn, packed, names } from './pics.js';
 import { count, flush, news, rec, sync } from '../progress.js';
 import { TROPHIES } from '../trophies.js';
@@ -61,7 +61,7 @@ function desk(o) {
       return [l.name, `${head}${places}${fin}${ask}<div class="lkg pts${l.kind === 'plate' ? ' dplg' : ''}">${L.map(p => { const sel = p.id === on, std = p.id === STD && l.kind === 'plate'; return btn(`pt:${key}/${p.id}`, 'lkt' + (sel ? ' sel' : ''), `${std ? plate(PLATES[whose(car())] || '') : face(l, p)}<b>${esc(std ? 'THIS CAR\'S' : p.name)}</b>${sel ? '<em>FITTED</em>' : ''}`, ` aria-pressed="${sel}"${p.plate || std ? ` aria-label="${esc(std ? 'This car\'s own' : p.name + '\'s')}: ${esc(p.plate || PLATES[whose(car())])}"` : ''}`); }).join('')}</div>${L.some(p => p.stats) ? bars(car()) : ''}`]; },
     trail() { return ['Boost trails', `${P.from ? top('up:', 'BOOST TRAIL', tabOf(P.from).name, SEAT()) : top('tab:car', '', '', TWO())}<div class="lkg">${trails(A, o.who())}</div>${told_('trail')}`]; },
     ball() { return ['Balls', `${top('tab:car', '', '', TWO())}<div class="lkg b2">${balls(A)}</div>${told_('ball')}`]; } };
-  const SEAT = () => btn('seat:', 'dsw st' + (P.seat ? ' on' : ''), `${icon('steering')}<span>${P.seat ? 'GET OUT' : 'SIT IN IT'}</span>`, ` aria-pressed="${P.seat}" aria-label="See it from the driver's seat"`), TWO = () => [['trail', 'TRAILS'], ['ball', 'BALLS']].map(([k, t]) => btn('tab:' + k, 'dsw' + (k === P.at ? ' on' : ''), t, ` aria-pressed="${k === P.at}"`)).join(''), told_ = (k) => `<p class="lky" role="status">${esc(P.say || many(k) + HINT[k])}</p>`;
+  const SEAT = () => NO_CAR.has(car()) ? '' : btn('seat:', 'dsw st' + (P.seat ? ' on' : ''), `${icon('steering')}<span>${P.seat ? 'GET OUT' : 'SIT IN IT'}</span>`, ` aria-pressed="${P.seat}" aria-label="See it from the driver's seat"`), TWO = () => [['trail', 'TRAILS'], ['ball', 'BALLS']].map(([k, t]) => btn('tab:' + k, 'dsw' + (k === P.at ? ' on' : ''), t, ` aria-pressed="${k === P.at}"`)).join(''), told_ = (k) => `<p class="lky" role="status">${esc(P.say || many(k) + HINT[k])}</p>`;
   const M = { P, get open() { return !!P.at; }, get see() { const e = P.eye; return e && whose(e) === o.who() && !got('car', e) ? e : ''; },
     reset() { P.at = P.line = P.from = P.eye = P.say = P.typed = ''; P.seat = false; },
     // (their cars are always there under whatever's open, so going back to them is only a matter of it going)

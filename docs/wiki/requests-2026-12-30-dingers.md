@@ -110,3 +110,14 @@ What each gives the others (made to work when the other's isn't there yet):
 - Done (2027-01-01, `claude/cars`): THE BATMOBILE (`lewis5`, win 5 as Lewis), THE INCREDIBILE (`lewis6`, finish 10), THE GT3 (`lewis7`, score 15), THE 2 SERIES (`lewis8`, win 8). Numbers 67 to 70 in `docs/cars/`. All four take everything in the mod shop. They're drawn longer than the others; how they hit the ball and drive is the same.
 - The BMW follows the photo, which is the newer shape (G42), not the F22 he named.
 - Dylan has a line for each, with no voice clip yet.
+
+> Don't need to do unlock details for these yet I'm just deciding what cars to add in the game so far. For Ronnie here are some others to add also they can be longer and flatter too: Ferrari f40, An invisible car (because Ronnie doesn't have one yet), DeLorean from back to the future, Red bull car (2027-01-01, a photo of each)
+
+> For Oliver as well I want two more cars. One of him using his e-bike so he pedals when accelerating etc. And one where it's called 'walking' and there's no car it's just him walking (using his model)
+
+> I also want Dylan's other car to be a double decker bus and it's called double decker niblet, this can be on the side too. And for Alfie I need a Bag mobile, which is a car that is based off of a bag of his special stuff
+
+> The zip bag is best but I need it mainly empty with a little bit at the bottom. The bag should be slightly open and Alfie is sitting in it with the steering wheel inside (of six drawn ideas, `docs/cars/bag-mobile-ideas.jpg`)
+
+- Done (2027-01-01, `claude/cars`, not live): `ronnie5` to `ronnie8`, `oliver6`, `oliver7`, `dylan5`, `alfie5`, numbers 71 to 78 in `docs/cars/`. All free for now: unlock rules are still to be decided. No voice clips for Dylan's lines about them.
+- Alfie's special stuff is sugar, as in his emote, and the bag says so.
