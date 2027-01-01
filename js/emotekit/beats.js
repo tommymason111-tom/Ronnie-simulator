@@ -4,6 +4,7 @@
 // A list of beats is [[when, value, value..., how quick (or nothing)], ...], the first one how he starts. All of it is a function of the emote's clock: the same on every screen.
 //   body(em, t, B, add) -> G   B: go [t, x, y, z] his weight (metres on a 1.68m body: to his left, up, ahead); hips, chest, head [t, forward, round to his left, over to his left] (degrees; the
 //                       chest takes most of the hips' turn and the head some of the chest's, on top of its own); L, R his steps [t0, t1, dx, dz, how high, round to his left]; heels: 0 for none.
+//                       far: 1 if he goes off further than a step or two
 //                       add: more of the same for this picture ({ x, y, z, hf, hy, hs, cf, cy, cs, nf, ny, ns }: a sway, a bounce), foot(feet, G): the feet changed before they're planted
 //   arm(em, G, S, A, more)     A: a [t, forward, out, elbow, in across] (act.js armAt, turned with his chest); b [t, out, up, ahead] which way the back of the hand faces; h [t, shape]
 //   swing(em, G, S, k, fwd, bend, out, toes)  a leg off the floor by its own angles, from inside body's `foot`; on / onHead: a spot on his chest or head, in the world
@@ -34,20 +35,27 @@ export function body(em, t, B, add = NO, foot = null) {
   G.t = t; G.s = s; G.x = g[0] + v('x'); G.y = g[1] + v('y'); G.z = g[2] + v('z');
   const hf = h[0] + v('hf'), hy = h[1] + v('hy'), hs = h[2] + v('hs'), cf = 0.55 * hf + c[0] + v('cf'), cy = 0.75 * hy + c[1] + v('cy'), cs = -0.2 * hs + c[2] + v('cs');
   turnBy(P.pelvis, hf, hy, hs); turnBy(P.chest, cf, cy, cs); turnBy(P.head, 0.35 * cf + n[0] + v('nf'), 0.4 * cy + n[1] + v('ny'), 0.3 * cs + n[2] + v('ns'));
-  G.yaw = cy * DEG; G.lean = cf; G.tip = cs; F.sway = G.x * k; F.bob = G.y * k; F.shift = G.z * k;
+  G.yaw = cy * DEG; G.lean = cf; G.tip = cs; F.sway = G.x * k; F.bob = G.y * k - (B.far ? s.bob : 0); F.shift = G.z * k;      // (far: he goes a long way from where he stood. The walking's own legs, left behind there, had pulled his hips down by 30cm)
   for (const S of ['L', 'R']) { const f = F[S]; let yaw = 0; for (const q of B[S] || []) { step(f, t, q[0], q[1], q[2] * k, q[3] * k, (q[4] == null ? 0.05 : q[4]) * k); if (q[5]) yaw += q[5] * ramp(t, q[0], q[1]); } if (yaw) f.yaw = s[S].yaw - yaw * DEG; }
   // (the leg he's not on: its heel comes up and its knee gives; and the one left behind as he goes forward)
   const he = B.heels == null ? 1 : B.heels, over = (F.sway - (F.L.x + F.R.x) / 2) / (0.05 * k); if (he) for (const [S, sx] of [['L', 1], ['R', -1]]) { const f = F[S]; if (f.up > 0.004) continue; f.th += he * (0.34 * clamp(-sx * over - 0.12, 0, 1.2) + clamp((F.shift - f.z) / k - 0.045, 0, 0.3) * 2.4); }
   if (foot) foot(F, G);
   // (which way each knee points: square to the leg, so it's up when he's sat with his legs out and never swaps sides. moves.js's own is straight ahead: along the leg itself, there)
-  _p.set(0, 0, 1).applyQuaternion(P.pelvis); const py = -Math.atan2(_p.x, _p.z), pa = r.parts.pelvis.def.a;
-  for (const [S, sx] of [['L', 1], ['R', -1]]) { const f = F[S]; if (f.knee) continue; const L = s.G.leg[S], a = (f.yaw == null ? s[S].yaw : f.yaw) * 0.6 + py * 0.4 - sx * 0.05, ux = -sin(a), uz = cos(a); _p.copy(L.hip).sub(pa).applyQuaternion(P.pelvis).add(pa);
+  _p.set(0, 0, 1).applyQuaternion(P.pelvis); const py0 = -Math.atan2(_p.x, _p.z), pa = r.parts.pelvis.def.a;
+  for (const [S, sx] of [['L', 1], ['R', -1]]) { const f = F[S]; if (f.knee) continue; const L = s.G.leg[S], fy = f.yaw == null ? s[S].yaw : f.yaw, py = py0 + 2 * Math.PI * Math.round((fy - py0) / (2 * Math.PI)), a = fy * 0.6 + py * 0.4 - sx * 0.05, ux = -sin(a), uz = cos(a); _p.copy(L.hip).sub(pa).applyQuaternion(P.pelvis).add(pa);
     const dx = s[S].x + f.x - _p.x - s.sway - F.sway, dy = L.sole + L.foot.A0 + f.up - _p.y - s.bob - F.bob, dz = s[S].z + f.z - _p.z - s.shift - F.shift, n = f.kp || (f.kp = new THREE.Vector3()), l = Math.hypot(dx, dy, dz) || 1, q = max(0.05, -dy / l); f.knee = n.set(ux * q, (dx * ux + dz * uz) / l, uz * q); }
   G.bob = plant(em, s, F); G.sway = r.swayX; if (r.legIK && !em.warm) r.swayX /= 1.25;      // (moves.js hands the walking a quarter more, which it takes back before he's drawn: what's reached for from here on is reached from where he will be. done() puts it back)
   return G;
 }
 // what an emote hands back: always end with this (its hands, his hips' drop, and anything of its own)
 export function done(em, G, o) { if (!em.warm) em.c.rag.swayX = G.sway; const O = G.out || (G.out = {}); O.hand = G.hand; O.along = G.along; O.back = G.back; O.bob = G.bob; return o ? Object.assign(O, o) : O; }
+// where his feet are as he stands (his own frame, metres: act as if nothing's begun)
+export const feetOf = (em) => stood(em);
+// body() more than once in a picture (to find where something of his comes to, and put him right by it): how he was before it, and back to that before the next go
+const TRY = new WeakMap(), PARTS = ['pelvis', 'chest', 'head', 'uLegL', 'uLegR', 'lLegL', 'lLegR'];
+export function before(em) { const r = em.c.rag; let b = TRY.get(r); if (!b) TRY.set(r, b = { q: PARTS.map(() => new THREE.Quaternion()), f: [new THREE.Quaternion(), new THREE.Quaternion()] });
+  PARTS.forEach((k, i) => b.q[i].copy(r.pose[k])); ['lLegL', 'lLegR'].forEach((k, i) => { const f = r.footPose && r.footPose[k]; if (f) b.f[i].copy(f.q); }); b.x = r.swayX; b.z = r.shiftZ; const s = b.s = stood(em); b.mx = s.mySway; b.mz = s.myShift; return b; }
+export function again(em, b) { const r = em.c.rag; PARTS.forEach((k, i) => r.pose[k].copy(b.q[i])); ['lLegL', 'lLegR'].forEach((k, i) => { const f = r.footPose && r.footPose[k]; if (f) f.q.copy(b.f[i]); }); if (!em.warm) { r.swayX = b.x; r.shiftZ = b.z; b.s.mySway = b.mx; b.s.myShift = b.mz; } }
 // a hand put on something of his own or in the world: the middle of his palm at `at`, k of the way there from where his arm had it, the elbow going towards hint (out, down, ahead), his
 // fingers along (x out, y, z) and the back of the hand to (x out, y, z), in his own frame. (It goes there in a line, elbow and all: turning each half of the arm part way flipped it over)
 const _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _t3 = new THREE.Vector3(), _t4 = new THREE.Vector3(), _t5 = new THREE.Vector3(), _tq = new THREE.Quaternion();
@@ -60,6 +68,8 @@ export function touch(em, G, S, at, k, hint, al, bk, lift = 0.022) {
   KC.armTo(em, S, wr.lerp(W, k), pole, 0, G.bob);
 }
 const mix = (a, x, y, z, k) => { const l = Math.hypot(a[0], a[1], a[2]) || 1, m = Math.hypot(x, y, z) || 1; a[0] += (x / m - a[0] / l) * k + a[0] / l - a[0]; a[1] += (y / m - a[1] / l) * k + a[1] / l - a[1]; a[2] += (z / m - a[2] / l) * k + a[2] / l - a[2]; };
+// a hand turned: its fingers along (x out, y, z), the back of it to (x out, y, z), k of the way from how his arm had it
+export const hand = (G, S, al, bk, k) => { if (k > 0) { const sx = S === 'L' ? 1 : -1; mix(G.along[S], sx * al[0], al[1], al[2], k); mix(G.back[S], sx * bk[0], bk[1], bk[2], k); } };
 // ---- an arm (act.js armAt, turned round with his chest): the elbow a little behind the shoulder, the hand trailing after the forearm
 function dirs(S, f, o, e, inn, yaw) { const sx = S === 'L' ? 1 : -1; f *= DEG; o *= DEG; e = max(4, e) * DEG; _u.set(sx * sin(o), -cos(o) * cos(f), cos(o) * sin(f)); _p.set(-sx * inn, 0.25, 1); _p.addScaledVector(_u, -_p.dot(_u)).normalize(); _l.copy(_u).multiplyScalar(cos(e)).addScaledVector(_p, sin(e)); if (yaw) { _u.applyAxisAngle(Y, yaw); _l.applyAxisAngle(Y, yaw); } return _l; }
 export function arm(em, G, S, A = NO, more = NO) {
@@ -67,6 +77,7 @@ export function arm(em, G, S, A = NO, more = NO) {
   track(t - 0.03, Q, 4, _a, 13, 0.68); track(t - 0.03 - lag, Q, 4, _b, 14, 0.64); track(t - 0.1 - lag, Q, 4, _c, 14, 0.64);
   dirs(S, _a[0] + m('f'), _a[1] + m('o'), _c[2] + m('e'), _c[3] + m('i'), yaw); _f.copy(_l);
   dirs(S, _a[0] + m('f'), _a[1] + m('o'), _b[2] + m('e'), _b[3] + m('i'), yaw); r.aim('uArm' + S, _u.x, _u.y, _u.z); r.aim('lArm' + S, _l.x, _l.y, _l.z);
+  if (A.turn === 1) { _tq.setFromAxisAngle(Y, yaw); for (const [n, v] of [['uArm' + S, _u], ['lArm' + S, _l]]) { _p.copy(v).applyAxisAngle(Y, -yaw); r.aim(n, _p.x, _p.y, _p.z); r.pose[n].premultiply(_tq); } }      // (right round: the arm itself turned with him, not only where it points, or its sleeve's wrung half a turn)
   _f.sub(_l).multiplyScalar(0.8).add(_l); _f.y += m('w'); put3(G.along[S], _f.x, _f.y, _f.z);      // (w: the wrist bent up, or down)
   track(t - 0.06, A.b || OUT, 3, _d, 13, 0.8); _p.set(sx * _d[0], _d[1], _d[2]).applyAxisAngle(Y, yaw); put3(G.back[S], _p.x, _p.y, _p.z); curl(G, S, A.h || OPEN); return _l;
 }
@@ -83,11 +94,12 @@ export function front(em, G, x, y, off = 0, out = new THREE.Vector3()) {
   const r = em.c.rag, k = em.kH, z = K.surface(shapeOf(r), x * k, y * k, 0.03).p.z + off * k, w = ramp(y, 0.92, 1.16); _s1.set(x * k, y * k, z); K.onPart(em, 'chest', _s1, G.bob, _s2); K.onPart(em, 'pelvis', _s1, G.bob, out); return out.lerp(_s2, w);
 }
 // a leg off the floor, by its own angles (degrees): the thigh this far forward, the knee this far bent, out to his side, the toes pointed; k of the way from where the foot was
-export function swing(em, G, S, k, fwd, bend, out = 0, toes = 40) {
+// (turned: how far round to his left he's facing, in degrees, when that's more than his hips' own few)
+export function swing(em, G, S, k, fwd, bend, out = 0, toes = 40, turned = 0) {
   if (k <= 0) return; const F = G.feet[S], L = G.s.G.leg[S], P = em.c.rag.pose, pa = em.c.rag.parts.pelvis.def.a, sx = S === 'L' ? 1 : -1, a = fwd * DEG, b = (fwd - bend) * DEG, o = out * DEG, n = F.kn || (F.kn = new THREE.Vector3());
   _p.copy(L.hip).sub(pa).applyQuaternion(P.pelvis).add(pa); const y = -L.L1 * cos(a) - L.L2 * cos(b), z = L.L1 * sin(a) + L.L2 * sin(b); F.air = k;
-  F.ax = _p.x + G.s.sway + G.feet.sway - sx * y * sin(o); F.ay = _p.y + G.s.bob + G.feet.bob + y * cos(o); F.az = _p.z + G.s.shift + G.feet.shift + z; F.th += (toes * DEG - b - F.th) * k; n.set(sx * sin(o) * 0.6, max(0, sin(a)), cos(a)); if (k > 0.4) F.knee = n;
+  const x = -sx * y * sin(o), tc = cos(turned * DEG), ts = sin(turned * DEG); F.ax = _p.x + G.s.sway + G.feet.sway + x * tc + z * ts; F.ay = _p.y + G.s.bob + G.feet.bob + y * cos(o); F.az = _p.z + G.s.shift + G.feet.shift - x * ts + z * tc; F.th += (toes * DEG - b - F.th) * k; n.set(sx * sin(o) * 0.6, max(0, sin(a)), cos(a)); if (turned) n.set(n.x * tc + n.z * ts, n.y, n.z * tc - n.x * ts); if (k > 0.4) F.knee = n;
 }
 // a direction in his own frame, turned with his chest, in the world
 export const way = (em, G, x, y, z, out = new THREE.Vector3()) => out.set(x, y, z).applyAxisAngle(Y, em.c.rag.yaw + (G ? G.yaw : 0));
-export { clamp, DEG };
+export { clamp, DEG, turnBy as turned };
