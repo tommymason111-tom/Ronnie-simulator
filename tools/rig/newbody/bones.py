@@ -121,6 +121,24 @@ def rig(M, F, P, N, J, drv, old, shift, fingers, log=print, gap0=GAP):
     for n, h, seg, joint, s in fingers: bones.append(dict(name=n, head=[round(float(x), 5) for x in h], parent='hand_' + s, kind='finger', c=[[ix['hand_' + s], 1.]], n=[0, 1, 0], p=dict(seg=seg, mid=n.startswith('middle'), side=s, **({'joint': 1} if joint else {}))))
     at = {b['name']: i for i, b in enumerate(bones)}; own = np.array([at.get(k, at['hand_' + k[-1]]) if k.split('_')[0] in DIG + ('hand',) and k[-2:] in ('_l', '_r') else -1 for k in M['names']]); h = np.flatnonzero((own[M['J']] * (M['W'] > 0) >= 0).all(1) & (M['CW'][:, [ix['hand_l'], ix['hand_r']]].sum(1) > .999)); SJ[h], SW[h] = np.maximum(own[M['J'][h]], 0), M['W'][h]; log(f'{len(np.intersect1d(h, use))} points straight on the hands\' bones, {len(bones)} bones in all')
     SJ, SW = fists(SJ, SW, h, W, G, win, wv, use); SJ, SW = evened(SJ, SW, [np.array(J['elbow']) * [x, 1, 1] for x in (1, -1)], W, G, win, wv, use, turns=12); SJ, SW = evened(SJ, SW, [np.array(J[k]) * [x, 1, 1] for k in ('knee', 'shoulder', 'ball') for x in (1, -1)], W, G, win, wv, use); SJ, SW = wrists(M, SJ, SW, C, h, win, wv, use, G, CW, ix, ND, log); return bones, SJ, SW, C, h
+def behind(bones, C, J, much=1, log=print):
+    """the back of each shoulder drawn in as the arm comes forward (js/rig.js, p.in: the whole of it with the arm straight out in front, none with it down or out to the side): a blend keeps a patch as far from the joint as it was, so with
+    the arm held out the back of the shoulder went round into a ball. It's how far averaging the chest's and the arm's moves would have drawn it, for the patches behind the joint; the skin goes smoothly from patch to patch, as it does already.
+    In place"""
+    from scipy.spatial.transform import Rotation as Q
+    ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); nd = len(bones) - len(C) if 0 else next(i for i, b in enumerate(bones) if b.get('c')); names = [b['name'] for b in bones[:nd]]; n, most = 0, 0
+    for s, x in (('l', 1), ('r', -1)):
+        sh = np.array(J['shoulder']) * [x, 1, 1]; R = Q.from_euler('y', -90 * x, degrees=True).as_matrix(); M4 = np.tile(np.eye(4), (nd, 1, 1))
+        for b in ('upperarm_', 'forearm_', 'hand_', 'upperarm_twist_', 'forearm_twist_'): m = M4[names.index(b + s)]; m[:3, :3] = R; m[:3, 3] = sh - R @ sh
+        D = np.array([dq(m) for m in M4]); B = blend(C, D)
+        for i, b in enumerate(bones[nd:nd + len(C)]):
+            if b.get('kind') == 'finger' or not b.get('c'): continue
+            h = np.r_[b['head'], 1]; X = h[:3] - sh; r = np.linalg.norm(X); k = much * ss(.0, .8, -X[2] / max(np.hypot(X[1], X[2]), 1e-6)) * ss(.24, .13, r)
+            if k < .02: continue
+            d = np.einsum('d,dij,j->i', C[i], M4, h)[:3] - (B[i] @ h)[:3]; v = k * B[i][:3, :3].T @ d
+            if np.linalg.norm(v) < 5e-4: continue
+            b.setdefault('p', {}); b['p'] = dict(b['p'] or {}, **{'in': [s, *(round(float(a), 4) for a in v)]}); n += 1; most = max(most, np.linalg.norm(v))
+    log(f'back of the shoulders: {n} patches drawn in as the arm comes forward, {1000 * most:.0f} mm at most')
 def fists(SJ, SW, h, W, G, win, wv, use, turns=6):
     """the hands' skin evened out the same way, along the skin only, so never from one finger to the next (shut round a glass, up to 2.7% of it folded inside out in the creases, now under 1%: tests/fingers)"""
     n = len(W); first = np.zeros(n, int); first[wv] = np.arange(len(use)); J, V = SJ[use][first].copy(), SW[use][first].copy(); own = np.zeros(len(SJ), bool); own[h] = True; on = np.zeros(n, bool); on[wv[own[use]]] = True; q = np.flatnonzero(on); k = len(q); nb = int(J.max()) + 1

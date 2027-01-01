@@ -78,7 +78,7 @@ def layout(M, F, inside, lock, want, size=(2048, 2048), log=print):
         if lk[i]: z = R @ (-mn0[i] * sc[i]) + t; t = t + np.round(z) - z      # (dot on dot: nothing's blurred)
         V[q] = ((U[q] - mn0[i]) * sc[i]) @ R.T + t
     log(f'picture: {nc} pieces ({int(lk.sum())} of them his head\'s, dot for dot), everything else at {k:.2f} of what was asked'); return V, c, k
-def bake(M, F, Fh, hi_inside, lo_inside, V, lock, today, size=(2048, 2048)):
+def bake(M, F, Fh, hi_inside, lo_inside, V, lock, today, size=(2048, 2048), creases=None):
     """the two pictures. Fh: the skin before it was thinned. today: today's two pictures (the head's are read from them)"""
     P, N = M['P'], M['N']; o = np.r_[np.flatnonzero(lo_inside), np.flatnonzero(~lo_inside)]; I = raster.ids(V[o], *size); dot = np.ptp(V, axis=1).max(1) < 1; w0 = np.empty(len(o), int); w0[o] = np.arange(len(o))
     for i in np.flatnonzero(dot & ~lock):      # (all one dot of the old picture (the caps inside Chloe's sleeves and shoes): a few dots of that round it here, or it was nobody's and came out black)
@@ -94,6 +94,8 @@ def bake(M, F, Fh, hi_inside, lo_inside, V, lock, today, size=(2048, 2048)):
         nw[m] = n
     # his head: today's own two pictures, as they are
     hd = lock[t]; im0, rel0 = today; m = np.flatnonzero(hd); X = uv[m] * [im0.size[0], 2 * im0.size[1]]; col[m] = lin(sample(np.asarray(im0, np.float32) / 255, X)) * np.minimum(1, (M['C'][F[t[m]]] * b3[m][..., None]).sum(1)); r = sample(np.asarray(rel0, np.float32) / 255, X) * 2 - 1; gu, gv, _ = gradients(P, M['UV'][F[t[m]]] * [im0.size[0], 2 * im0.size[1]], F[t[m]]); tu, tv = frame(gu, gv, nl[m]); nw[m] = load.unit(r[:, :1] * tu + r[:, 1:2] * tv + np.maximum(r[:, 2:], .05) * nl[m])
+    # their clothes: today's creases, which the finished model's came without (creases.py)
+    if creases: cloth = np.isin(M['part'][F[t, 0]], [i for i, n in enumerate(M['parts']) if n.startswith('shirt') or n.startswith('shorts')]) & ~lo_inside[t]; nw = creases((P[F[t]] * b3[..., None]).sum(1), nw, srgb(np.clip(col, 0, 1)), cloth)
     # into the new picture's own directions: n = x tu + y tv + z N
     gu, gv, _ = gradients(P, V[t], F[t]); tu, tv = frame(gu, gv, nl); flip = (nw * nl).sum(1) < .05; nw[flip] = nl[flip]; G = np.stack([tu, tv, nl], 2); sol = np.linalg.solve(G + np.eye(3) * 1e-9, nw[..., None])[..., 0]; sol[:, 2] = np.maximum(sol[:, 2], .08); sol = load.unit(sol)
     B = np.zeros((size[1], size[0], 3)); R = np.zeros((size[1], size[0], 3)); R[...] = [0, 0, 1]; B[y, x] = srgb(np.clip(col, 0, 1)); R[y, x] = sol; gone, near = distance_transform_edt(I < 0, return_indices=True); far = gone > 0; B[far] = B[near[0][far], near[1][far]]; R[far] = np.where((gone[far] < 12)[:, None], R[near[0][far], near[1][far]], [0, 0, 1])

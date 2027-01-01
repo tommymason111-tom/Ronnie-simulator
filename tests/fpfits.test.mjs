@@ -16,7 +16,7 @@ import { launch, newPage, startGame, sleep, checker, ROOT, BROWSER } from './lib
 const PARTS = (process.env.FITS_PART || 'keys,same,pick,hush,round').split(','), SECS = +(process.env.FITS_SECS || 90);
 const CHARS = (process.env.FITS_CHARS || 'ronnie,tommy,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(',');
 const WHO = process.env.FITS_WHO === 'all' ? CHARS : (process.env.FITS_WHO || 'ronnie').split(',').map(x => x.trim()).filter(Boolean), MM = 1, DEG = 1;
-const FILE = (ch) => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/fpfits/' + ch + (/rs_newbody=1/.test(process.env.RS_SS || '') && fs.existsSync(path.join(ROOT, 'assets/squad/fpfits/' + ch + '_body.json')) ? '_body' : '') + '.json'), 'utf8'));
+const FILE = (ch) => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/fpfits/' + (/rs_newbody=1/.test(process.env.RS_SS || '') && fs.existsSync(path.join(ROOT, 'assets/squad/fpfits/' + ch + '_body.json')) ? ch + '_body' : ch) + '.json'), 'utf8'));      // (RS_SS=rs_newbody=1: the new bodies' own)
 // how far apart two fits hold a thing ([how deep, the thing's place against the hand (16, by columns: so the other way round for where the hand is on it, palmOn), 15 joints' turns (xyzw)]): the palm and the wrist (`hands`: js/fparms.js
 // Body.nums, left then right: two lengths, the wrist, the palm, the hand's length), in mm, and the joint that's turned furthest from the other's, in degrees
 export function apart(a, b, hands, S) {

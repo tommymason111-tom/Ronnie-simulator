@@ -4,7 +4,7 @@
 #   3. sheet.py: one picture and one relief, today's size   4. bones.py: the game's skeleton, and him arms out so that arms down he's as he was made   5. one file, today's format
 import sys, os, json, io, struct, subprocess, time, pickle, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import load, thin, sheet, bones as BN, rig_character as RC
+import load, thin, sheet, creases as CR, bones as BN, rig_character as RC
 from load import unit, DIG, ROOT, Glb
 SQ = ROOT + '/assets/squad/'; now = time.time(); log = lambda *a: print(f'{time.time() - now:5.0f} s ', *a, flush=True)
 def standin(src, X):
@@ -42,10 +42,10 @@ def main(who, src, X, want=52000):
     thin.tuck(M, log); H = {k: np.array(v) for k, v in B['J'].items()}; T = {k: np.vstack([np.array(v).reshape(3, 4), [0, 0, 0, 1]]) for k, v in B['turn'].items()}
     old = Glb(SQ + who + '_rig.glb'); R0 = rig_in(old); R1 = rig_in(Glb(X + '/game.glb')); same, shift = head_same(M, old); log(f'{len(M["F"])} triangles; his head is today\'s, {int(same.sum())} points of it, put {(shift * 1000).round(1).tolist()} mm over')
     # ---- thinner, and its picture (both kept in the work folder: only made again if the model or the code did)
-    made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
+    made = X + '/drawn.pkl'; key = [want, os.path.getmtime(X + '/body.json'), *(os.path.getmtime(f'{HERE}/{f}') for f in ('thin.py', 'thin.mjs', 'sheet.py', 'raster.py', 'creases.py'))]; D = pickle.load(open(made, 'rb')) if os.path.exists(made) else {}
     if D.get('key') != key:
         F = thin.thin(M, want, X, H, log); ih, il = thin.lining(M), thin.lining(dict(M, F=F)); part = np.array(M['parts'])[M['part'][F[:, 0]]]; hd = M['CW'][F][:, :, [M['order'].index('hand_l'), M['order'].index('hand_r')]].sum(2).mean(1); y = M['P'][F][:, :, 1]; lock = (M['part'][F[:, 0]] == 0) & (M['sheet'][F[:, 0]] == 0) & (M['UV'][F][:, :, 1].max(1) < .5) & same[F].any(1)
-        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, _, k = sheet.layout(M, F, il, lock, dots, size, log=log); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, today, size)
+        dots = np.full(len(F), 800.); dots[hd > .5] = 1000; dots[np.isin(part, ['watch', 'face', 'glasses'])] = 1500; mt = old.g['materials'][0]; im = lambda t: load.image(old, old.g['textures'][t['index']]['source']); today = im(mt['pbrMetallicRoughness']['baseColorTexture']), im(mt['normalTexture']); size = today[0].size; V, _, k = sheet.layout(M, F, il, lock, dots, size, log=log); pics = sheet.bake(M, F, M['F'], ih, il, V, lock, today, size, CR.laid(old, R0, T, [b['name'] for b in R0['bones'][:R0['drivers']]], log))
         log(f'drawn: {100 * pics[2]:.0f}% of the picture used'); D = dict(key=key, F=F, V=V, pics=pics[:2], lock=lock, k=k); pickle.dump(D, open(made, 'wb'))
     F, V = D['F'], D['V'] / D['pics'][0].size
     # ---- arms out, and the skeleton
@@ -54,7 +54,7 @@ def main(who, src, X, want=52000):
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]
     gap = BN.GAP; quiet = lambda *a: None
     while len(BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, quiet, gap)[0]) > len(R0['bones']) and gap < .03: gap += .001      # (no more bones than today's to work out each picture: a slighter body gets them a little further apart)
-    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    log(f'bones no nearer than {1000 * gap:.0f} mm to each other, today\'s has {len(R0["bones"])}'); bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
     for b in bones[len(drv) + len(C):]:
         if b['kind'] == 'finger': A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]])
         else: A[at[b['name']]] = np.eye(4)
@@ -65,9 +65,10 @@ def main(who, src, X, want=52000):
     cor = np.c_[F.ravel(), np.round(V.reshape(-1, 2) * 65535).astype(int)]; u, inv = np.unique(cor, axis=0, return_inverse=True); inv = inv.ravel(); v = u[:, 0]; own = np.isin(v, hand); left = P[v, 0] > 0; q = np.where(own, np.where(left, 1, 2), 0); o = np.argsort(q, kind='stable'); to = np.empty(len(o), int); to[o] = np.arange(len(o)); v, uv, Ft = v[o], u[o, 1:] / 65535, to[inv].reshape(-1, 3); n0, nl = int((q == 0).sum()), int((q == 1).sum()); hands = {}
     # (how long his hand is, measured on the finished skin. The stand-in's, 14 cm of an 18 cm hand, came with the shape it was made from, and everything that holds goes by it: palms met things too near the wrist)
     for S, s, r in (('L', 'l', [n0, n0 + nl]), ('R', 'r', [n0 + nl, len(v)])):
-        f = B['found'][S]; h = dict(B['hands'][S], half=[at[f'{d}_j{k}_{s}'] for d in DIG for k in (1, 2, 3)], v=r); HL = float(np.linalg.norm(np.array(h['fingers']['middle']['tip']) - f['frame']['wrist'])); hands[S] = dict(frame=dict(f['frame'], HL=HL), roles={f'{d}{k}': at[f'{d}_0{k + 1}_{s}'] for d in DIG for k in range(3)}, hand=at['hand_' + s], made=h)
+        f = B['found'][S]; fr = f['frame']; HL = float(max(((P[v[r[0]:r[1]]] - np.array(fr['wrist'])) @ np.array(fr['along'])).max(), np.linalg.norm(np.array(J['tip']) - np.array(J['wrist'])))); f['frame'] = fr = dict(fr, HL=HL); log(f'{S} hand {1000 * HL:.0f} mm, wrist to fingertip'); h = dict(B['hands'][S], HL=HL, half=[at[f'{d}_j{k}_{s}'] for d in DIG for k in (1, 2, 3)], v=r); hands[S] = dict(frame=f['frame'], roles={f'{d}{k}': at[f'{d}_0{k + 1}_{s}'] for d in DIG for k in range(3)}, hand=at['hand_' + s], made=h)
     # (triangles in the order the game's own thinner and the graphics chip like: near ones together)
-    rig = dict(v=2, who=who, key=who + '_body', own=1, tone=1, joints=J, drivers=len(drv), soft=BN.SOFT, parts=[], tpart='', bones=bones, hands=hands); size, px = write(SQ + who + '_body.glb', who, P[v], N[v], uv, SJ[v], SW[v], Ft, bones, rig, D['pics']); log(f'assets/squad/{who}_body.glb: {size / 1e6:.2f} MB (pictures {px[0] / 1e3:.0f} and {px[1] / 1e3:.0f} KB), {len(Ft)} triangles, {len(v)} points, {len(bones)} bones')
+    # (stock: from his new shoulder joint to where today's is: a rifle's put in his shoulder by it, js/tphold.js, and his chest hasn't moved)
+    rig = dict(v=2, who=who, key=who + '_body', own=1, tone=1, stock=[round(float(a - b), 4) for a, b in zip(R0['joints']['shoulder'], J['shoulder'])], joints=J, drivers=len(drv), soft=BN.SOFT, parts=[], tpart='', bones=bones, hands=hands); size, px = write(SQ + who + '_body.glb', who, P[v], N[v], uv, SJ[v], SW[v], Ft, bones, rig, D['pics']); log(f'assets/squad/{who}_body.glb: {size / 1e6:.2f} MB (pictures {px[0] / 1e3:.0f} and {px[1] / 1e3:.0f} KB), {len(Ft)} triangles, {len(v)} points, {len(bones)} bones')
     # (ha: as far as his fingertips, but along the forearm's own line: the game points that line where the arm's to go, and his fingers, relaxed, hang below it: to their tips, and his forearms splayed out 4 degrees as he walked)
     up = lambda a: [round(float(x), 4) for x in a]; return dict(model=f'./assets/squad/{who}_body.glb', bind=dict(sh=up(J['shoulder']), el=up(J['elbow']), ha=up([J['tip'][0], *(J['elbow'][i] + (J['wrist'][i] - J['elbow'][i]) * (J['tip'][0] - J['elbow'][0]) / (J['wrist'][0] - J['elbow'][0]) for i in (1, 2))]), wr=up(J['wrist']), rest=dict(uArmOut=9, uArmFwd=2, elbow=14, palmBack=12)))
 if __name__ == '__main__':
