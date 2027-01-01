@@ -48,3 +48,6 @@ A film of the whole opening on an upright phone (30 frames a second, under 4 MB,
 ### For the others
 - LOOK: `tools/cage/ground.mjs` has two trees moved off the gate's corner, and `cage.bin` built again; `crowd.js`: the ref waits by half-way in the phase 'warm'. MOVES: `addTakes`, `gaze`, and the arms left alone while `g.own`; your `body.g.take` came after and could take over from it.
 - Failing before this and without it: `fivesview` (chloe's hand 3.2 cm under in a tackle, the same on the moves branch), and `fivesmoves`' saves now and then (whatever the match is doing at the 14th second).
+
+### Since then (1 January, the Astro)
+The ground's changed to the Astro at Waterside Farm (`docs/kickabout/astro.md`, its branch), 42 x 68 m. So the lane, gate and stand in this film go, and point 6 above goes with them. The keepers' and shooters' spots and where balls stop now come from `PITCH`; the rest are set round the centre spot. Still to do once the ground's there: the flight (`FLY`), the cuts' backgrounds looked at again, and the best of `claude/kickabout-opening2`'s warm-ups and cuts taken into these.
