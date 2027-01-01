@@ -87,6 +87,11 @@ export function gondola(k, x, z0, z1, { sides = [-1, 1], spine = 0.25, shelf = 0
   { const g = rod(sw / 2 + 0.006, L, 'x', 12); g.scale(1, 0.4, 1); put(g, COL.WHITE, PAINT, 0.45, 0, H + 0.17, sx); }
   for (const e of [-1, 1]) {
     put(bev(0.025, H + 0.12, sw + 0.02, 0.008), COL.WHITE, PAINT, 0.4, e * (L / 2 - 0.0095), (H + 0.12) / 2, sx);      // (each a few mm proud of what's behind it: flush, they flickered)
+    // (the end you walk up to: a blue edge up each side, a price strip across it, and a yellow offer card in a clear holder with its blue stripe)
+    { const xo = e * (L / 2 + 0.0055), wp = sw + 0.02, top = H + 0.12; for (const q of [-1, 1]) put(bev(0.012, top - 0.1, 0.022, 0.003), COL.BLUE, PAINT, 0.5, xo, 0.1 + (top - 0.1) / 2, sx + q * (wp / 2 - 0.011));
+      if (wp > 0.2) { put(bev(0.012, 0.05, wp - 0.05, 0.003), COL.YELLOW || 0xf2c800, PAINT, 0.45, xo, H * 0.52, sx); const cw = Math.min(0.3, wp - 0.1), ch = cw * 1.3, cy = H * 0.52 + 0.07 + ch / 2;
+        put(bev(0.01, ch, cw, 0.003), COL.YELLOW || 0xf2c800, PAINT, 0.5, xo, cy, sx); put(bev(0.006, ch * 0.24, cw - 0.03, 0.002), COL.BLUE, PAINT, 0.5, xo + e * 0.0055, cy + ch * 0.3, sx);
+        for (const [dy, l] of [[0.02, 0.7], [-0.12, 0.5], [-0.26, 0.62]]) put(bev(0.006, ch * 0.07, (cw - 0.05) * l, 0.002), COL.BLUE, PAINT, 0.5, xo + e * 0.0055, cy + ch * dy, sx); } }
     put(bev(0.03, 0.08, ww - 0.04, 0.008), COL.BLACK, PAINT, 0.3, e * (L / 2 - 0.009), 0.04, 0);
   }
 }
