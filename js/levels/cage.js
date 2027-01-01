@@ -22,7 +22,7 @@ import { LAWN } from './lawn.js';
 import { Nets, NET } from './net.js';
 import { Stands, FAN } from './stands.js';
 
-const MADE = 'd747f76f80';      // (tools/cage/build.mjs writes it: the files go together)
+const MADE = '03c1e1fd66';      // (tools/cage/build.mjs writes it: the files go together)
 const EYE = new THREE.Vector3(), { W, L, GW, GH } = PITCH, MEN = 12, DROPS = 900, FAR = 1300, FILES = ['cage.bin', 'atlas.webp', 'leaves.webp', 'astro.webp', 'turf.webp', 'sun.webp'], LIMBS = 11;
 let got = null, S = null; const off = () => S === null;      // (the files on their way; the place that's up, or null: dropCage lets go of it as its game ends, so nothing of one game's is handed to the next)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -40,7 +40,7 @@ const NOISE = `
 `;
 // the sky, whichever way you look: for itself, for what shines, and for how things go into the distance
 const SKY = `uniform vec3 uSkyA, uSkyB, uSkyC, uHaze, uSun;
-  vec3 skyAt(vec3 d) { float h = max(d.y, 0.0), w = pow(0.5 + 0.5 * dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(uSun.x, 0.0, uSun.z))), 3.5); return mix(uSkyB, uSkyA, 1.0 - exp(-h * 3.4)) + uSkyC * w * exp(-h * 6.5); }
+  vec3 skyAt(vec3 d) { float h = max(d.y, 0.0), w = pow(0.5 + 0.5 * dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(uSun.x, 0.0, uSun.z))), 3.5); return mix(uSkyB, uSkyA, 1.0 - exp(-h * 5.2)) + uSkyC * w * exp(-h * 6.5); }
 `;
 // uF: how much of each floodlight's on; uFC their colour; uSunC the sun's, uSun which way it is; uAmb the sky all round, uGlow how much more there is on the sun's side, uBnc what comes up off the grass
 const LIT = SKY + `uniform vec4 uF; uniform vec3 uFC, uAmb, uGlow, uSunC, uBnc; uniform float uWet, uFog;
@@ -100,7 +100,7 @@ const SH = {
   ` + LIT.replace('uniform vec4 uF;', '') + `uniform vec2 uHi; void main() { vec4 w = modelMatrix * vec4(position, 1.0); float k = min(0.16, w.y * 0.016); w.xz += k * vec2(sin(uT * 1.3 + w.x * 0.7 + w.y), cos(uT * 1.1 + w.z * 0.6 + w.y * 1.3)); vec3 n = normalize(aN.xyz); vU = aU; vC = vec4(aC.rgb * aC.rgb, 1.0);
     float sun = mix(aX.y, aX.w, uHi.x); vP = w.xyz; vL = lit(n, aX.x, sun, dot(aL * aL, uF)) + uSunC * vec3(0.9, 1.0, 0.35) * (0.25 * sun + 0.75 * max(sun, 0.35)) * 0.75 * pow(max(0.0, dot(normalize(w.xyz - cameraPosition), uSun)), 2.0);      // (the sun behind them: they light up from inside)
     gl_Position = projectionMatrix * viewMatrix * w; }`,
-  LIT + `uniform sampler2D uLeaf; varying vec2 vU; varying vec4 vC; varying vec3 vL, vP; void main() { vec4 t = texture2D(uLeaf, vU); float px = length(fwidth(vU)) * 700.0, a = t.a * (1.0 + 0.22 * min(4.0, px)); a = clamp((a - 0.42) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.02) discard; gl_FragColor = vec4(air(t.rgb * vC.rgb * 3.1 * vL, vP), a);` + OUT],
+  LIT + `uniform sampler2D uLeaf; varying vec2 vU; varying vec4 vC; varying vec3 vL, vP; void main() { vec4 t = texture2D(uLeaf, vU); float px = length(fwidth(vU)) * 700.0, a = t.a * (1.0 + 0.22 * min(4.0, px)); a = clamp((a - 0.42) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0); if (a < 0.02) discard; gl_FragColor = vec4(air(t.rgb * vC.rgb * 2.5 * vL, vP), a);` + OUT],
 
   // the mesh of a fence, or a goal's net: wires as far as they can be seen, a veil further off. aC.a: how big its holes are
   mesh: [`attribute vec2 aU; attribute vec4 aC, aL; uniform vec4 uF; varying vec2 vU; varying vec4 vC; varying float vL; varying vec3 vP;
@@ -131,7 +131,7 @@ const SH = {
   float seam(float x, float every, float w, float px) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w - px * 0.5, w + px * 0.7, d)) * min(1.0, w * 2.2 / max(px, 1e-4)); }
   void main() { vec2 p = vP.xz; int m = int(vM + 0.5); vec4 l = texture2D(uGL, (p - LAND0) / LANDS); float px = max(fwidth(p.x), fwidth(p.y)), big = vn(p * 0.045 + 3.0), mid = vn(p * 0.37), fin = vn(p * 2.3), a = vC.a, wet = uWet, shine = 0.0; vec3 c = vC.rgb;
     if (a < 0.995 && m != 8 && m != 12) a = smoothstep(0.5 - min(0.5, 0.2 + px * 0.2), 0.5 + min(0.5, 0.2 + px * 0.2), a + (fin - 0.5) * 0.55 * (1.0 - abs(2.0 * a - 1.0)) + (mid - 0.5) * 0.4 * (1.0 - abs(2.0 * a - 1.0)));
-    if (m == 0 || m == 1 || m == 13) { vec3 t = texture2D(uTurf, p / 2.1).rgb, t2 = texture2D(uTurf, vec2(p.y, -p.x) / 7.3).rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1)) * 12.9, l2 = dot(t2, vec3(0.3, 0.6, 0.1)) * 12.9; c *= (0.40 + 0.60 * lum) * (0.62 + 0.38 * l2) * (0.74 + 0.30 * big + 0.24 * mid); float dry = smoothstep(0.52, 0.86, 0.55 * big + 0.45 * mid) * (m == 1 ? 0.55 : 0.30); c = mix(c, vec3(dot(c, vec3(0.4, 0.55, 0.05))) * vec3(1.35, 1.10, 0.52), dry); if (m == 13) c *= 0.95 + 0.10 * smoothstep(-0.15, 0.15, sin(vU.x * 0.7)); wet *= 0.3; }
+    if (m == 0 || m == 1 || m == 13) { vec3 t = texture2D(uTurf, p / 2.1).rgb, t2 = texture2D(uTurf, vec2(p.y, -p.x) / 7.3).rgb; float lum = dot(t, vec3(0.3, 0.6, 0.1)) * 12.9, l2 = dot(t2, vec3(0.3, 0.6, 0.1)) * 12.9; c *= (0.40 + 0.60 * lum) * (0.62 + 0.38 * l2) * (0.74 + 0.30 * big + 0.24 * mid); float dry = smoothstep(0.46, 0.84, 0.5 * big + 0.35 * mid + 0.15 * fin) * (m == 1 ? 0.50 : 0.20); c = mix(c, vec3(dot(c, vec3(0.4, 0.55, 0.05))) * vec3(1.22, 1.06, 0.58), dry); c *= 1.0 - 0.28 * smoothstep(0.55, 0.9, vn(p * 0.16 + 21.0)); if (m == 13) c *= 0.95 + 0.10 * smoothstep(-0.15, 0.15, sin(vU.x * 0.7)); wet *= 0.3; }
     else if (m == 2) { c *= (0.80 + 0.26 * fin) * (0.86 + 0.28 * mid) * (0.94 + 0.12 * h2(floor(p * 40.0)) * (1.0 - smoothstep(0.02, 0.05, px))); }
     else if (m == 3) { float pat = vn(vU * vec2(0.09, 0.31)); c *= (0.87 + 0.14 * fin) * (0.84 + 0.22 * mid + 0.12 * pat); c *= 1.0 - 0.20 * smoothstep(0.66, 0.84, vn(p * 0.9 + 9.0)); c *= 1.0 - 0.12 * seam(vU.x, 9.0, 0.03, px) - 0.12 * seam(vU.y, 11.0, 0.03, px); shine = 0.5; }
     else if (m == 4) { c *= (0.90 + 0.13 * fin) * (0.90 + 0.18 * mid); c *= 0.97 + 0.06 * vn(vec2(vU.x * 0.05, vU.y * 1.6)); shine = 0.7; }
@@ -205,7 +205,7 @@ function write(px, s, x, y, k = 1) { for (const ch of s) { const d = DOTS[ch] ||
 const DAY = { night: 0, wet: 0, lamp: 0, fog: 0.00055, disc: [0, 0, 0], farC: [1, 1, 1], from: [-6, 9, 8], back: [9, 5, 3], sun: 0, sunC: [0, 0, 0], glow: [0, 0, 0] };
 const DARK = { night: 1, lamp: 1.25, sky: 0x9fb2dc, floor: 0x3f5a38, hemi: 1.5, key: 0xfff3dc, keyI: 2.3, rim: 0xd8e6ff, rimI: 1.35, A: [0.008, 0.014, 0.042], B: [0.034, 0.042, 0.078], C: [0.05, 0.022, 0.012], cl: [0.016, 0.019, 0.032], clw: [0.03, 0.025, 0.03], cloud: 0.35 };
 const MOOD = Object.fromEntries(Object.entries({
-  golden: { sun: 1, sunC: [3.30, 1.86, 0.74], amb: [0.185, 0.27, 0.47], glow: [0.16, 0.09, 0.04], flood: [0.10, 0.10, 0.095], lamp: 0.55, night: 0.22, A: [0.055, 0.17, 0.50], B: [0.50, 0.50, 0.55], C: [1.15, 0.50, 0.10], cl: [0.50, 0.46, 0.54], clw: [1.25, 0.74, 0.40], cloud: 0.42, disc: [1.5, 0.95, 0.5], fog: 0.0005, farC: [1.05, 0.84, 0.70], sky: 0xaec6f5, floor: 0x6a7a44, hemi: 1.55, key: 0xffc184, keyI: 3.5, rim: 0x9dbcff, rimI: 1.0, back: [-9, 5, -4] },
+  golden: { sun: 1, sunC: [3.30, 1.86, 0.74], amb: [0.185, 0.27, 0.47], glow: [0.16, 0.09, 0.04], flood: [0.10, 0.10, 0.095], lamp: 0.55, night: 0.22, A: [0.045, 0.185, 0.60], B: [0.58, 0.56, 0.60], C: [1.25, 0.52, 0.10], cl: [0.50, 0.46, 0.54], clw: [1.25, 0.74, 0.40], cloud: 0.42, disc: [1.5, 0.95, 0.5], fog: 0.0005, farC: [1.05, 0.84, 0.70], sky: 0xaec6f5, floor: 0x6a7a44, hemi: 1.55, key: 0xffc184, keyI: 3.5, rim: 0x9dbcff, rimI: 1.0, back: [-9, 5, -4] },
   sunny: { sun: 2, sunC: [1.50, 1.38, 1.14], amb: [0.36, 0.44, 0.60], flood: [0.0, 0.0, 0.0], A: [0.075, 0.22, 0.60], B: [0.46, 0.62, 0.84], C: [0.10, 0.07, 0.03], cl: [0.92, 0.95, 1.0], clw: [1.15, 1.12, 1.05], cloud: 0.38, disc: [1.2, 1.15, 1.0], fog: 0.0006, farC: [0.92, 1.0, 1.08], sky: 0xbcd6ff, floor: 0x6a8a50, hemi: 1.9, key: 0xfff1d8, keyI: 3.0, rim: 0xcfe2ff, rimI: 0.9 },
   sunset: { sun: 1, sunC: [0.55, 0.20, 0.07], amb: [0.28, 0.27, 0.42], glow: [0.62, 0.27, 0.13], flood: [0.34, 0.34, 0.33], lamp: 0.95, night: 0.55, A: [0.085, 0.12, 0.34], B: [0.52, 0.34, 0.38], C: [1.25, 0.42, 0.07], cl: [0.30, 0.22, 0.34], clw: [1.30, 0.46, 0.20], cloud: 0.62, disc: [0.5, 0.2, 0.06], fog: 0.0010, farC: [0.72, 0.56, 0.62], sky: 0xb4a8d8, floor: 0x5a5440, hemi: 1.5, key: 0xffa060, keyI: 2.4, rim: 0xe8eeff, rimI: 1.3, back: [-9, 7, -4] },
   night: { ...DARK, amb: [0.070, 0.092, 0.168], flood: [0.92, 0.93, 0.92], fog: 0.0008 },

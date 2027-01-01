@@ -218,17 +218,20 @@ sheet.resize((1024, HS), Image.LANCZOS).save(os.path.join(OUT, 'atlas.webp'), qu
 
 # ---------------------------------------------------------------- leaves, see-through round them: each a bunch on a card (tools/cage/place.mjs stands them about). Nearly grey: the card says what colour
 LR = {}; LW, LH = 1024, 512; leaf = Image.new('RGBA', (LW * S, LH * S), (90, 96, 80, 0))
-def bunch(w, h, n, size, spread, thin=0.5, gaps=0.0, lo=70, hi=235, twig=0):
-    im = Image.new('RGBA', (w * S, h * S), (92, 98, 82, 0)); d = ImageDraw.Draw(im); cx, cy = w * S / 2, h * S / 2; L = []
-    for _ in range(twig): a = random.uniform(0, 2 * math.pi); r = random.uniform(0.4, 0.9); d.line((cx, cy + h * S * 0.2, cx + math.cos(a) * cx * r, cy + math.sin(a) * cy * r), fill=(84, 74, 62, 255), width=2 * S)
-    lumps = [(0, 0, 0.5)] + [(math.cos(i * 0.9 + random.uniform(-0.25, 0.25)) * (0.62 + 0.14 * (i % 2)), math.sin(i * 0.9 + random.uniform(-0.25, 0.25)) * (0.62 + 0.14 * (i % 3 > 0)), random.uniform(0.24, 0.4)) for i in range(7)]
-    for i in range(n):
-        q = random.choice(lumps); a = random.uniform(0, 2 * math.pi); r = math.sqrt(random.random()) * q[2] * spread * 1.5; x, y = q[0] * spread + math.cos(a) * r, q[1] * spread + math.sin(a) * r
-        if x * x + y * y > 0.9: continue
-        L.append((random.random() * 0.7 + 0.3 * (1 - (y + 1) / 2), x, y))
-    for t, x, y in sorted(L):      # (the ones at the back first and darker; the top of it lighter)
-        v = lo + (hi - lo) * min(1, max(0, 0.25 + 0.62 * t + random.gauss(0, 0.07) - 0.16 * y)); k = random.uniform(0.7, 1.3) * size * S; a = random.uniform(0, math.pi); X, Y = cx + x * (cx - k), cy + y * (cy - k); ca, sa = math.cos(a), math.sin(a); tint = random.uniform(-10, 10)
-        d.polygon([(X + ca * u * k - sa * e * k * thin, Y + sa * u * k + ca * e * k * thin) for u, e in ((-1, 0), (-0.35, 0.8), (0.4, 0.7), (1, 0), (0.4, -0.7), (-0.35, -0.8))], fill=(int(min(255, v * 0.98 + tint)), int(min(255, v * 1.02)), int(v * 0.86), 255))
+def spray(w, h, size, lumps, per, lo=34, hi=228, boughs=9):
+    """a ragged end of a bush: boughs going up and out, a lump of leaves on each, dark at the back and under every lump, light where the sky gets to. Never round, or a row of them's popcorn"""
+    im = Image.new('RGBA', (w * S, h * S), (70, 76, 60, 0)); d = ImageDraw.Draw(im); cx = w * S / 2; B = h * S * 0.93
+    Q = []
+    for i in range(lumps):
+        a = random.uniform(-1.25, 1.25); l = random.uniform(0.16, 0.93) ** 0.8; r = random.uniform(0.07, 0.17) * (1.25 - 0.5 * l); Q.append((min(0.99 - r, max(r + 0.01, 0.5 + math.sin(a) * l * 0.50)), min(0.99 - r, max(r + 0.01, 0.93 - math.cos(a * 0.9) * l * 0.92)), r, random.random()))
+    Q.sort(key=lambda q: q[3])
+    for x, y, r, z in random.sample(Q, min(boughs, len(Q))): mx, my = (cx + x * w * S) / 2 + random.uniform(-8, 8) * S, (B + y * h * S) / 2; d.line((cx, B, mx, my, x * w * S, y * h * S), fill=(70, 62, 52, 255), width=2 * S)
+    for x, y, r, z in Q:
+        L = []
+        for _ in range(per): a = random.uniform(0, 2 * math.pi); k = math.sqrt(random.random()) * (1 + 0.28 * math.sin(a * 3 + x * 40)); L.append((random.random(), math.cos(a) * k, math.sin(a) * k * 0.86))
+        for t, u, v in sorted(L):
+            b = lo + (hi - lo) * min(1, max(0, 0.10 + 0.34 * z + 0.30 * t - 0.36 * v + random.gauss(0, 0.06))); k = random.uniform(0.6, 1.35) * size * S; a = random.uniform(0, math.pi); X, Y = (x + u * r) * w * S, (y + v * r) * h * S; ca, sa = math.cos(a), math.sin(a); tint = random.uniform(-9, 9)
+            d.polygon([(X + ca * p * k - sa * e * k * 0.45, Y + sa * p * k + ca * e * k * 0.45) for p, e in ((-1, 0), (-0.3, 0.9), (0.45, 0.7), (1, 0), (0.45, -0.7), (-0.3, -0.9))], fill=(int(max(0, min(255, b * 0.96 + tint))), int(min(255, b * 1.03)), int(b * 0.84), 255))
     return im
 def twigs(w, h):
     im = Image.new('RGBA', (w * S, h * S), (110, 98, 86, 0)); d = ImageDraw.Draw(im)
@@ -253,7 +256,7 @@ def line_(w, h):
             for ox in (-W, 0, W): d.ellipse((px + ox - q, py - q, px + ox + q, py + q), fill=(int(v), int(v), int(v * 0.88), 255))
     return im
 def lput(name, im, x, y): leaf.paste(im, (x * S, y * S)); LR[name] = [x, y, im.size[0] // S, im.size[1] // S]
-lput('leafA', bunch(256, 256, 1500, 8.5, 0.86, 0.42, twig=14), 0, 0); lput('leafB', bunch(256, 256, 2400, 5.6, 0.92, 0.6, lo=60, hi=215), 256, 0); lput('twigs', twigs(256, 256), 512, 0); lput('reeds', reeds(256, 256), 768, 0); lput('line', line_(1024, 192), 0, 256)
+lput('leafA', spray(256, 256, 4.6, 46, 130), 0, 0); lput('leafB', spray(256, 256, 3.3, 64, 130, lo=28, hi=205), 256, 0); lput('twigs', twigs(256, 256), 512, 0); lput('reeds', reeds(256, 256), 768, 0); lput('line', line_(1024, 192), 0, 256)
 c = Image.new('RGBA', (32 * S, 32 * S), (150, 152, 140, 255)); lput('core', c, 0, 464)
 # (what's see-through keeps the colour of what's next to it, or its edges go pale as it gets small)
 lf = leaf.resize((LW, LH), Image.LANCZOS); a = np.asarray(lf, float); al = a[..., 3:] / 255; rgb = a[..., :3] * al; w = al.copy()
