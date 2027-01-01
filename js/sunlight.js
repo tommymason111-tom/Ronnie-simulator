@@ -87,6 +87,7 @@ const ROUND = `
     irradiance += wLit * vec3(0.75, 0.95, 0.3) * (max(-wNL, 0.0) * 0.55 + 0.12);      // (the sun through a leaf)
 #endif
     if (vWxSk > 0.5) {
+      float wOff = smoothstep(0.25, -0.75, wNL) * clamp(max(wSunC.r, wSunC.b) * 0.3 - 0.35, 0.0, 1.0); irradiance *= mix(1.0, 0.5, wOff * wOut); totalEmissiveRadiance *= mix(1.0, 0.3, wOff * wOut);      // (the side of them that's turned from the sun is in their own shade)
       float wNV = clamp(dot(normal, geometryViewDir), 0.0, 1.0), wBack = clamp(0.35 - dot(geometryViewDir, wSunD), 0.0, 1.0);
       float wFlesh = smoothstep(0.03, 0.16, diffuseColor.r - diffuseColor.g) * smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.b + 0.02);      // (skin, by its colour)
       irradiance += wLit * wFlesh * vec3(0.5, 0.16, 0.08) * smoothstep(-0.45, 0.1, wNL) * (1.0 - smoothstep(0.1, 0.6, wNL));      // (light gets into skin: the edge of a shadow on it is warm)

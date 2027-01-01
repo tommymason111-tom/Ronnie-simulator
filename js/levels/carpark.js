@@ -66,7 +66,7 @@ export async function buildCarPark(k, scene, { brick }) {
   // the verge over to the left (in front of the toilets and the restaurant): grass, a hedge, trees
   // (ground.js: rough grass that only rises off the solid bed under it, flat at the kerbs and the pavement)
   // (flat, under the floor, where it runs on in under the toilets: its bumps came up through the gents' tiles)
-  if (late()) await breath(); for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6, tint: 0xf0d8b0, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
+  if (late()) await breath(); for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'lawn', tile: 2.3, stripes: 0.9, tint: 0xd8c49c, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
   // the road: two lanes, a dashed white line, double yellows along our side, the kerbs and pavements both sides
   for (const [z0, z1, t, y, rep] of [[-31.2, -25.2, ROAD, 0.003, 5], [-25.2, -23.95, FLAGS, 0.12, 0.6], [-32.6, -31.2, FLAGS, 0.12, 0.6]]) {
     if (late()) await breath(); const m = k.floor(-60, z0, 60, z1, t, y, rep); if (!m.geometry.attributes.color) { m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(120, z1 - z0, 20, 1); } }      // (in 6m pieces too)

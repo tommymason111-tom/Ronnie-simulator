@@ -1,5 +1,13 @@
 # GRAPHICS: RACE A MATE's look, everywhere (the owner, 1 January 2027)
 
+## The random sky by itself, if it goes live first (GRAPHICS 1, 1 January)
+
+- **Commits:** `785de4a8` (the roll, not wired in) and `2101f66c` (wired in). Nothing later is needed. They're on top of 2.31.543: not merged with anything newer, or tried there.
+- **Passed on `2101f66c` alone, 1 January:** `lint`; `weather` (`PART=roll,picker,room`, and `PART=skies PLACES=pub`); `blackbody` (`BB=lost BB_WHO=ronnie`: the lobby's people); `loadstops PLACES=pub`, four runs. Not run on it alone: the full suite, a real phone.
+- **The long stop at the first draw** (5.9 s, 8.7 s at worst): the sky alone had 1.2 to 3.2 s, the code before it 0.9 to 3.5 s beside it. Cause, for all of them: `warmFirst` (`js/shaderwarm.js`) gave up after 6 s with 14 to 23 shaders not drawn with yet, and the first frame did them in one go; the new light's are heavier, so its lump was bigger. Now two a turn and up to 14 s, none left over: longest 2.2 to 2.3 s, the old code 3.3 to 3.5 s beside it (software drawing). That fix is separate from the sky and would help the live game too: the garden fails this test without it (4.5 s).
+- **The lobby's invisible people** (GRAPHICS 3's note on `claude/graphics-garden`): fixed in `ae957daf`, by keeping the sun out of shaders with no fog. The `needsUpdate` way isn't needed.
+
+
 **Their words:** "I want you to implement the same rules for graphics etc from the videos that you updated for race a mate to all other game modes, wherever you do this you may need a new computer so create one where needed. I want graphics to be great and include shadows, great lighting etc. I also want you to remove the time of day changer for the maps, I'm not sure if this has already been done but I just want it random so it's either sunny, night time, rainy, etc you shouldn't be able to change it".
 
 This takes over from two older rules: "no changing weather, only a clear sky" (7 December) and "the day goes by from the morning" (29 December).
