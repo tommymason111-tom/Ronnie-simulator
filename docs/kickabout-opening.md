@@ -41,7 +41,12 @@ A film of the whole opening on an upright phone (30 frames a second, under 4 MB,
 - The people use the land's own light numbers (`uAmb uGlow uSun uSunC uBnc`): a new one needs adding to `LIGHT` in `outfolk.js`.
 - `js/levels/groundout.js`, `assets/cage/out.bin` and `tools/cage/out.mjs` (the old lane) aren't loaded by anything now: they can go.
 
+**Checked** (headless Chromium, this code): `fivesopening` alone (four different matches: 16.0 s, at most 61 draws and 438k triangles upright; 61 and 483k on the wide film) and in a room (one skips and waits, somebody comes in, the host goes: everybody still there plays), `outplay`, `laid`, `lint`, `fivesview`. Films: `docs/kickabout-opening/whole-opening.mp4` and `whole-opening-wide.mp4`, both under a sunset (`SKY=` picks another; the sky's rolled for each match).
+Failing, and the same without this work (run on `claude/kickabout-astro` itself): `fivesgoal`, `fivesui`, `fiveslook`, `fivescam`, and `fivesroom` (it asks for a rain option that's gone). `fivesim` fails too, and nothing it tests was touched here.
+Not checked: a real phone. How long the longest stop is, and loading, were never timed on one (making everybody outside took 46 ms here, in Node).
+
 **Not right yet**
+- The camera still turns quickest (67 degrees a second) between the huts and the skatepark; slower, and an upright phone never sees the huts.
 - No sound of its own.
 - Connor's shoulders puff up when he crouches. Orange shirts glow a little from far off (the match's own glow).
 - The skater and the BMX are on screen for under a second on an upright phone; the learner on the motorbike pad and the dog walker aren't on the way in at all unless the screen's wide.
