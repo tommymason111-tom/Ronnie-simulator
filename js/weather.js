@@ -24,7 +24,7 @@ import { late, breath } from './breath.js';
 import { drawInTurns, readBack } from './drawturns.js';
 import { kindsOf, buildOne, unclip } from './shaderwarm.js';
 import { DRY } from './drysky.js';
-import { UL, PARS, SAMPLERS, patchLight, castersOf, drawSun, drawPeople, makeAO, makeAir } from './sunlight.js';
+import { UL, PARS, SAMPLERS, patchLight, castersOf, drawSun, drawPeople, makeAO, makeAir, letSunGo } from './sunlight.js';
 import { SKIES, SKY as NEXT_SKY, rollSky, skyOf, isWet } from './skyroll.js';
 
 // ---------------------------------------------------------------- the kinds of weather
@@ -206,7 +206,9 @@ const THIN = new WeakSet(), thin = (gl) => { if (!gl || THIN.has(gl)) return; TH
   gl.shaderSource = (x, t) => { if (gl.getShaderParameter(x, gl.SHADER_TYPE) === gl.VERTEX_SHADER) bones = t.includes('#define USE_SKINNING'); else if (!bones) t = t.replace('#define WX_SUN\n', '#define WX_SUN\n#define WX_THING\n'); put(x, t); }; };
 // (one to a game: the last one's 1MB on the chip goes as the next is put up. three.js copies it for every material it's in, and none of
 // those copies was ever let go of, so it's handed the very same one instead)
-let MASK = null, SHADED = null;
+let MASK = null, SHADED = null, SUNNY = null;      // (SUNNY: the number of the scene the sun's shadows were drawn for)
+// (a place going for good, main.js letPlaceGo: its sun's and people's shadow pictures with it. Somewhere else's already drawn in them: they stay)
+export const lightGone = (scene) => { if (SUNNY && SUNNY !== scene.id) return; SHADED = SUNNY = null; letSunGo(); };
 let AO = null;
 const setAO = (tex) => { if (AO && AO !== tex && AO.image.width > 1) AO.dispose(); AO = tex; for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxAO.value = tex; };
 const setMask = (tex) => { if (MASK && MASK !== tex) MASK.dispose(); MASK = tex; tex.clone = () => tex; for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) if (THREE.ShaderLib[k]) THREE.ShaderLib[k].uniforms.wxMask.value = tex; };
@@ -657,7 +659,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     void o;
   }
   // the still things' shadows, for the sky there is: once (the place kept, and the same sun again: not even that)
-  function shade() { if (!real || !sun) return; const name = lookNow(), K = LOOK[name], key = name + S.tod; if (drawn.key === key && SHADED === map) return; drawn.key = key; SHADED = map; toSun(name, drawn.dir);
+  function shade() { if (!real || !sun) return; const name = lookNow(), K = LOOK[name], key = name + S.tod; if (drawn.key === key && SHADED === map) return; drawn.key = key; SHADED = map; SUNNY = scene.id; toSun(name, drawn.dir);
     const B = room.bounds || { x0: -10, x1: 10, z0: -10, z1: 10 }, p = outdoor ? 7 : 1.5; drawn.ready = drawSun(renderer, casters, drawn.dir, { x0: B.x0 - p, x1: B.x1 + p, z0: B.z0 - p, z1: B.z1 + p, y0: -0.6, y1: outdoor ? 13 : 4.5 }, K.soft).catch(e => console.warn('sun\'s shadows', e)); }
 
   function update(dt, cam) {
