@@ -1,6 +1,6 @@
 # The new bodies: what's still wrong, worst first
 
-**Carried on** in `claude/newbodies-2` (from 05:00, 2027-01-02): this list from the top, the clothes beside today's, and films 2 to 4 once the bodies stop changing. Here and not there: the third checks, memory and loading, Lewis's and Ian's sloping shoulders (`js/bodies.js girdle`), `film_1.mp4` with the new walk, `slopes.mjs` and `swing.mjs`. Nothing here touches a body's own file, so the two join cleanly (tried at 5a0465ef; the holds and far-off bodies want making again after).
+**Joined again at 06:30, 2027-01-02:** `claude/newbodies-2` to d2d92c7d (everybody's clothes mended, holds and far-off bodies made again, the walk to cbe9f80b) is in here with Lewis's and Ian's sloping shoulders. `newbody` passes for all sixteen on it, and `foodholds`; `armpath` for Lewis. Still to do, and being done there: the longer checks on the mended bodies, and films 1 to 4 of them.
 
 All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 2027-01-01 in plain daylight, front, back and side, sat, arms forward and arms straight up, today's body beside the new one. Pictures: `all.jpg` (everybody), `portraits.jpg` (the head-and-shoulders, today's above, new below).
 
