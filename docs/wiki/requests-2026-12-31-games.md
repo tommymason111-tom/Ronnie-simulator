@@ -128,3 +128,25 @@ Proven 2 January: on Safari, a js file dropped once that another one imports is 
 - 2027-01-02: "And another for oysterfleet map edits": OYSTERFLEET MAP, claude/oysterfleet-map; edits in its chat, what they said yes to in docs/oysterfleet/STATUS.md there. 5 NIGHTS builds its night pub from this one, so it takes the changes after.
 - 2027-01-02, on the film of all 13 guns with the new holds on the new bodies (docs/weapons/all.mp4, claude/guns 0b26466c): "Yes new gun holds look good". Live as 2.31.549, after the new bodies (547) and the cars (548, "then push these live into game"). Aiming separately.
 - 2027-01-02, on the film of DYLAN'S DINGERS' longer opening (claude/dingers-open 4929b9e6): "Yep looks great". Live in 2.31.549 with the guns.
+
+## 2 January 2027, morning: reading every chat (the owner: "I don't want anything worked on twice but I want to make sure everything is the most up to date and nothing is missed")
+
+Found left out of the coming updates, and where each now goes:
+- **Sloping shoulders for everybody but Chloe** (claude/newbodies-all be8680ba): the owner said "Yes" at 08:01 in BODIES JOIN to "Should the other thirteen get sloping shoulders too?". Into 2.31.547, with Noah's, Ethan's, Alfie's and Aidan's mended bodies.
+- **Thumbs up on the new hands** (js/rig.js, claude/walkups d169f9f9): into 2.31.547.
+- **GUNS 2's last two rounds** (crossbow, flamethrower, minigun: nine commits after 48f49ee8): GUNS had joined an earlier copy. Into 2.31.549.
+- **RACE A MATE's quick start** (claude/raceamate cc1625f0; the owner, 05:45: "Race a mate takes ages to load I need this to be instant"): into 2.31.549.
+- **Sixteen small mends** (claude/old-faults e570b7a0): into 2.31.549.
+
+Being made twice, stopped:
+- Parked cars: the Oysterfleet's car park uses js/levels/motors.js (made for Waterside Farm).
+- Pub customers: 5 NIGHTS makes them (strangers, as detailed as the squad); the Oysterfleet map uses those.
+- 5 NIGHTS was about to bake the old glass conservatory; it takes the new flat one.
+
+The owner's words found in the other chats today:
+- BODIES 4, 09:37: "These are only for outfits like football kits etc not Normal body's". So the eight new builds (bigger Ian, Connor, Oliver, Aidan W, Aidan, Ethan, Noah; thin Harry) are for outfits ONLY; everybody's normal body keeps its size. Joe's neck: "Okay looks good to go live".
+- OYSTERFLEET MAP, 09:33: every object there detailed and with a purpose; the conservatory has a flat roof like the rest, not glass; the whole front and the car park at real size ("the carpark is currently very small in comparison to real life"), from 22 photos (never committed); side-by-sides when done.
+- 5 NIGHTS, 09:39: somebody goes up to Aidan, pesters him, he gets "slightly frustrated and then it cuts to the drag but comedically"; the customers are "random npcs not the squad", "Realistic human like npcs like we use in the football crowds", "As much detail as the squad models though in the faces and body etc".
+- CARS, 09:43: Tommy's c2c train car: "Multiple wheels if needed to make it look more like a train and the things going across the wheels too"; "I think it needs to point down at the back too like the front does".
+
+Everything else that looked left over is already in: all eleven football and Waterside branches are inside claude/kickabout-finish; graphics, shooters, rocket, joints are live; Dylan's calf and Chloe's hem were mended a second way in claude/newbodies-2.
