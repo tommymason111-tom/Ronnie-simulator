@@ -52,3 +52,8 @@ All sixteen, out of the game, 30 pictures a second on our own clock, about a min
 - `node everybody.mjs shots <dir> <list.json>`: pictures of anybody at any moment of any clip, and how far the pose is from what was measured.
 
 An angle is from a straight limb, never from how the model was made: the arm's straight line is the middle of its own skin (`everybody.py` `zero`), because some people's elbow joints are 3 or 4 cm off it. A bent elbow or knee says which way the limb above it must be turned; `off_its_hinge` is how far the elbow is drawn from that.
+
+## The game's walk, jog and run (`gamewalk/`)
+
+- `python3 gamewalk/make.py <folder of CMU .bvh files>` turns one recorded stride of each into `js/strides.js` and the walk, jog and run clips of `assets/anim/clips.json`. Which recordings: at the top of `make.py`.
+- `ROOT=<the game's folder> NEW=1 node gamewalk/film.mjs <who> <out>` films them in Lewis's garden: from the front, the side and behind, jogging, running, stopping, setting off (`NEW=0`: today's body; the same with `ROOT` at an older copy for a before and now).
