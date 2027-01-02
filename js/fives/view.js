@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { PITCH } from './sim.js';
 import { cardOf, GOAL, SIDE, MEN } from './data.js';
 import { Warm } from './warm.js';
-import { Kit, fetchLod } from './kit.js';
+import { cutSteps, Kit, fetchLod } from './kit.js';
 import { Bits } from './bits.js';
 import { Crowd, MOST } from './crowd.js';
 import { Tape, speed, lasts, eye } from './replay.js';
@@ -209,7 +209,7 @@ export function makeView({ scene, camera, renderer, people, crowd = [], ref = nu
     await Q.shaders('', ours); await Q.pictures('', ours); await Q.send(ours); if (like) root.remove(like);
     // then the people, one at a time: measured, their moves gone through, their pictures and shaders, their body itself
     for (const [i, b] of all.entries()) { if (!b) continue; for (const t0 = performance.now(); !b.ready && !gone && performance.now() - t0 < 20000;) await Q.frame(); if (gone || !b.ready) continue; const id = whoIs(b.p);
-      await Q.list('moves ' + id, b.prepare()); const l = await lods[i]; if (gone) return; await Q.do('bib ' + id, () => { wear(i, l); kit.level(dress[i], 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig)); await Q.send(L); }
+      await Q.list('moves ' + id, b.prepare()); const l = await lods[i]; if (gone) return; for (const f of l ? cutSteps(b.r, l) : []) { await Q.do('cut ' + id, f); if (gone) return; } await Q.do('bib ' + id, () => { wear(i, l); kit.level(dress[i], 1); }); const L = Q.meshes(b.r.group).filter(m => m.visible); await Q.pictures(id, L); await Q.shaders(id, L); await Q.list('body ' + id, b.rehearse(cx, cardOf(id).sig)); await Q.send(L); }
     if (bits) bits.clear(); for (const b of all) if (b) b.fresh();
     { CL.Q = new Warm(renderer, scene, camera, () => gone, true); st.steps2 = CL.Q.steps; for (const b of bodies) if (b && b.p.emote && b.p.emote.learnt === CHEER[whoIs(b.p)]) b.learnt = b.p.emote.learnt; const go = () => { CL.on = true; }; if (ON.party) holdsFile().then(go, go); (real ? real.load(quiet(CL.Q)).catch(e => console.warn('fives folk', e)) : Promise.resolve()).then(() => company(CL.Q)).catch(e => console.warn('fives crowd', e)).then(() => things(CL.Q)).catch(e => console.warn('fives things', e)); }
     st.warm = Math.round(Q.longest * 10) / 10; st.warmWhat = Q.what;
