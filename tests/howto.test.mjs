@@ -14,6 +14,8 @@ export default async function () {
     const p = await newPage(b, { width: 700, height: 500 });
     await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.__howto, null, { timeout: 60000 }); await sleep(500);
+    // (5 NIGHTS' are photographs, from a file: asked for first, and given the time to come that the card gives them)
+    await p.evaluate(async (pics) => { for (const pic of pics) { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 34; window.__howto.drawHowPic(cv, pic, { device: 'phone', squad: [] }); const g = cv.getContext('2d'), blank = () => { const d = g.getImageData(0, 0, 64, 34).data; for (let i = 4; i < d.length; i += 4) if (d[i] !== d[0]) return false; return true; }; for (let t = 0; t < 150 && blank(); t++) await new Promise(r => setTimeout(r, 100)); } }, pics.filter(q => q.startsWith('n5:')));
     const res = await p.evaluate((pics) => {
       const P = CanvasRenderingContext2D.prototype, ft = P.fillText; let big = [];
       P.fillText = function (t, ...a) { const px = parseFloat((this.font.match(/(\d+(?:\.\d+)?)px/) || [])[1]); if (/\p{Extended_Pictographic}/u.test(String(t)) && px > 64) big.push(`${t} at ${px}px`); return ft.call(this, t, ...a); };

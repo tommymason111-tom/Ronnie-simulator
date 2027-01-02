@@ -27,6 +27,6 @@ Choices made overnight, each one line to change.
 
 Look at, with the sound on: `near.mp4` (them coming up to you: left, right, straight ahead, through the mask), `gold.mp4`, `aidan.mp4`, `dylan.mp4`, then `scares_all.mp4` (all ten jumps). Pictures: `plan.jpg` (who comes which way), `cams.jpg` (the twelve cameras), `close_all.jpg` (the four, front and back), `withered.jpg` (the four withered). `night4.mp4` is from before the seat moved.
 
-**Measured (2 January):** loading peak 368 MB, 626 MB while the film's on, and about 535 MB while you play (that one from before the new bodies; plain free roam in the same pub: 743 and 780, measured the same way). A careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
+**Measured (2 January):** loading peak 368 MB, 604 MB while the film's on, and about 535 MB while you play (that one from before the new bodies; plain free roam in the same pub: 743 and 780, measured the same way). A careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
 
 **Not done:** nobody has listened to it or tried it on a real phone, and the whole game's test suite hasn't been run on this branch (this mode's own tests, lint and the game picker pass). It isn't live.

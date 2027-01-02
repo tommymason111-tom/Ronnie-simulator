@@ -11,11 +11,16 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - { n: nights, t: "nights nightsim", b: chromium, PART: "ui,intro,reel,night,touch,between,scares" }
-          - { n: nights-wk, t: "nights", b: webkit, PART: "ui,intro" }
-          - { n: menus, t: "modepicker menus lobby modeui", b: chromium }
-          - { n: menus2, t: "howto modemenus hudlayout sizes", b: chromium }
-          - { n: folk, t: "loads squadload roomload newlobby", b: chromium, BB: "date" }
+          - { n: menus, t: "howto menus", b: chromium }
+          - { n: lobby, t: "lobby", b: chromium }
+          - { n: modeui, t: "modeui", b: chromium }
+          - { n: mm-phone, t: "modemenus", b: chromium, SIZES: "phone" }
+          - { n: mm-ipad, t: "modemenus", b: chromium, SIZES: "ipad" }
+          - { n: hud-up, t: "hudlayout", b: chromium, VIEWS: "390x844" }
+          - { n: hud-side, t: "hudlayout", b: chromium, VIEWS: "844x390" }
+          - { n: sizes, t: "sizes", b: chromium }
+          - { n: folk, t: "squadload roomload", b: chromium }
+          - { n: newlobby, t: "newlobby", b: chromium, BB: "date" }
     defaults:
       run:
         working-directory: tests
@@ -30,8 +35,5 @@ jobs:
         env:
           BROWSER: ${{ matrix.b }}
           BB: ${{ matrix.BB }}
-          HEADED: ${{ matrix.HEADED }}
-          PART: ${{ matrix.PART }}
-          SEEDS: ${{ matrix.SEEDS }}
-          STEPS: ${{ matrix.STEPS }}
-          WHO: ${{ matrix.WHO }}
+          SIZES: ${{ matrix.SIZES }}
+          VIEWS: ${{ matrix.VIEWS }}
