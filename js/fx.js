@@ -290,6 +290,9 @@ export class Words {
       if (w.pop) w.s.material.rotation = w.tilt * Math.exp(-k * 3) * Math.cos(k * 20);
       w.s.scale.set(w.size * 2.67 * pop, w.size * pop, 1);
       w.s.position.y += w.vy * dt;
+      // (under: how far down the screen the score and what's said under it come (0..1). A word close to the camera's made small enough to fit below them, and kept there)
+      const un = this.under ? this.under() : 0, r = un > 0 ? this.rect(w) : null;
+      if (r) { const f = Math.min(1, 0.13 / r.hh, 0.6 / r.hw); if (f < 1) { w.s.scale.multiplyScalar(f); r.hh *= f; } const over = r.y + r.hh - (1 - 2 * un); if (over > 0 && r.y < 1.6) w.s.position.y -= over * r.half; }
       w.s.material.opacity = k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
       if (k >= 1) { w.s.visible = false; this.live.splice(i, 1); this.pool.push(w.s); }
     }

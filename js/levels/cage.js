@@ -147,7 +147,8 @@ const SH = {
     float l = max(lines(p, f), areas(p, f)); l *= mix(1.0, smoothstep(0.35, 0.9, lum + 0.3), 0.6 * (1.0 - smoothstep(0.006, 0.03, px))) * (0.96 - 0.14 * mid) * (1.0 - 0.4 * gone * mid); c = mix(c, CHALK * (0.76 + 0.24 * min(lum, 1.3)), clamp(l, 0.0, 1.0));
     float flood = dot(la * la, uF), sun = sunFine(p), to = max(0.0, dot(normalize(vP.xz - cameraPosition.xz + 1e-4), normalize(uSun.xz))); vec3 li = lit(vec3(0.0, 1.0, 0.0), lb.r, sun * (0.92 + 0.22 * (lum - 1.0) * (1.0 - uHi.x)), flood) + uSunC * sun * (1.0 - uHi.x) * 0.22 * to * to; float pool = uWet * smoothstep(0.62, 0.95, mid * 0.35 + big * 0.25 + gone * 0.55); c *= 1.0 - 0.26 * uWet - 0.22 * pool; vec3 col = c * li;
     vec2 n = vec2(lum - 1.0, lum2 - 1.0) * 0.14; float sheen = 0.016 * glint(vP, V, n, 18.0) * (0.3 + 0.7 * lum); col += skyAt(vec3(-V.x, V.y, -V.z)) * 0.05 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0) * lb.r;      // (plastic: it catches the light lying low across it)
-    if (uWet > 0.0) { float drop = step(0.965, h2(floor(p * 26.0) + floor(uT * 7.0))); sheen += uWet * ((0.50 * glint(vP, V, n * 1.1, 60.0) + 0.10 * glint(vP, V, n * 1.6, 9.0)) * (0.30 + 0.70 * lum) + pool * (0.45 * glint(vP, V, n * 0.16 + 0.02 * sin(p * 9.0 + uT * 3.0), 420.0) + 0.02) + 0.10 * drop * flood * (1.0 - smoothstep(0.02, 0.09, f.y))); }
+    if (uWet > 0.0) { vec2 dq = p * 26.0; float drop = step(0.965, h2(floor(dq) + floor(uT * 7.0))) * smoothstep(0.5, 0.2, length(fract(dq) - 0.5)) * 1.6;      // (round ones: close to, a whole square lit up was a tile)
+       sheen += uWet * ((0.50 * glint(vP, V, n * 1.1, 60.0) + 0.10 * glint(vP, V, n * 1.6, 9.0)) * (0.30 + 0.70 * lum) + pool * (0.45 * glint(vP, V, n * 0.16 + 0.02 * sin(p * 9.0 + uT * 3.0), 420.0) + 0.02) + 0.10 * drop * flood * (1.0 - smoothstep(0.02, 0.09, f.y))); }
     col += uFC * sheen * lb.r + uAmb * uWet * (0.12 + 0.4 * pool) * pow(1.0 - V.y, 2.0); gl_FragColor = vec4(air(col, vP), 1.0);` + OUT],
   nets: NET, fans: FAN,
 
