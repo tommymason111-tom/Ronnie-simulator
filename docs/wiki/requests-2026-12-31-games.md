@@ -117,3 +117,4 @@ Owner, on the first whole film at Waterside Farm: **"Looks good at waterside but
 
 Proven 2 January: on Safari, a js file dropped once that another one imports is never asked for again until the page is reloaded. It was the refused emotes, and the likeliest cause of the shut garage.
 - Aiming, with two photographs (a side view and one from in front): "Also when zooming into sight people should look down sight more so that means putting gun up to eye level, tilting head closer in, squinting slightly and moving body in similar ways to above". With GUNS; looks only, nothing about hitting or timings changes.
+- 5 NIGHTS, after watching all ten jump scares (second go): "Camera shake slightly on jumpscare".
