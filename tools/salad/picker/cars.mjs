@@ -1,0 +1,9 @@
+// THE PICKER PAGE'S LIST, and the page put together: OUT=<folder> node tools/salad/picker/cars.mjs. Only cars there really are; each keeps its number for good (numbers.json: a new car gets the next one by itself).
+// node cars.mjs done <id> <id>: those have been made again as the owner asked, so they come up unmarked, with what was asked for beside them
+import fs from 'fs'; import { WHO, garageOf, bodiesOf, carOf } from '../../../js/salad/garage.js';
+const here = (f) => new URL(f, import.meta.url), N = JSON.parse(fs.readFileSync(here('numbers.json'))), out = process.env.OUT || '/tmp/picker', [what, ...redone] = process.argv.slice(2);
+if (what === 'done') for (const id of redone) (N[id] ||= {}).done = Date.now();
+const NM = (w) => (w === 'aidanw' ? 'AIDAN W' : w.toUpperCase()), C = []; for (const w of WHO) for (const g of garageOf(w)) { const id = g.id || g, n = N[id] ||= {}; if (!n.no) { n.no = Math.max(...Object.values(N).map(v => v.no || 0)) + 1; n.fresh = 'New'; n.done ||= Date.now(); } C.push({ no: n.no, id, who: w, name: bodiesOf(id).length ? bodiesOf(id).map(b => carOf(b).name).join(' OR ') : carOf(id).name, joke: carOf(id).joke || '', ...(n.done ? { done: n.done } : {}), ...(n.fresh ? { fresh: n.fresh } : {}) }); }
+fs.writeFileSync(here('numbers.json'), '{\n' + Object.entries(N).map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n}\n'); fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(out + '/cars.js', '// whose they are, in order, and every car: its number never changes\nwindow.CARS_VERSION = ' + JSON.stringify(Date.now().toString(36)) + ';\nconst WHO = ' + JSON.stringify(WHO.map(w => [w, NM(w)])) + ';\nconst CARS = [\n  ' + C.map(c => JSON.stringify(c)).join(',\n  ') + '\n];\n');
+for (const f of ['index.html', 'ideas.js']) fs.copyFileSync(here(f), out + '/' + f); console.log(C.length, 'cars,', C.filter(c => c.done).length, 'made again', C.map(c => c.id).join('+'));

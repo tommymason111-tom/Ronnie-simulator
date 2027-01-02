@@ -16,7 +16,7 @@ import { launch, newPage, startGame, sleep, checker, ROOT, BROWSER } from './lib
 const PARTS = (process.env.FITS_PART || 'keys,same,pick,hush,round').split(','), SECS = +(process.env.FITS_SECS || 90);
 const CHARS = (process.env.FITS_CHARS || 'ronnie,tommy,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(',');
 const WHO = process.env.FITS_WHO === 'all' ? CHARS : (process.env.FITS_WHO || 'ronnie').split(',').map(x => x.trim()).filter(Boolean), MM = 1, DEG = 1;
-const FILE = (ch) => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/fpfits/' + ch + '.json'), 'utf8'));
+const FILE = (ch) => JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/squad/fpfits/' + (!/rs_newbody=0/.test(process.env.RS_SS || '') && fs.existsSync(path.join(ROOT, 'assets/squad/fpfits/' + ch + '_body.json')) ? ch + '_body' : ch) + '.json'), 'utf8'));      // (RS_SS=rs_newbody=1: the new bodies' own)
 // how far apart two fits hold a thing ([how deep, the thing's place against the hand (16, by columns: so the other way round for where the hand is on it, palmOn), 15 joints' turns (xyzw)]): the palm and the wrist (`hands`: js/fparms.js
 // Body.nums, left then right: two lengths, the wrist, the palm, the hand's length), in mm, and the joint that's turned furthest from the other's, in degrees
 export function apart(a, b, hands, S) {
@@ -86,7 +86,7 @@ export default async function () {
     if (PARTS.includes('pick')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), asked = []; p.on('request', r => { const m = /fpfits\/(\w+)\.json/.exec(r.url()); if (m) asked.push(m[1]); });
       await p.goto('http://game.local/index.html', { timeout: 240000, waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.MenuCore && window.__fpShip, null, { timeout: 120000, polling: 300 });
       await p.evaluate(() => window.MenuCore.setChar('chloe')); for (let i = 0; i < 50 && !asked.includes('chloe'); i++) await sleep(100);
-      console.log(`  fpfits: ${BROWSER}: asked for on the menu: ${asked.join(', ')}`); C.ok(asked.includes('ronnie') && asked.includes('chloe'), `the menu asked for ${asked.join(', ') || 'nobody'}'s holds: Ronnie's as it opened and Chloe's as she's picked, expected`); await p.context().close(); }
+      console.log(`  fpfits: ${BROWSER}: asked for on the menu: ${asked.join(', ')}`); C.ok(asked.some(x => /^ronnie(_body)?$/.test(x)) && asked.some(x => /^chloe(_body)?$/.test(x)), `the menu asked for ${asked.join(', ') || 'nobody'}'s holds: Ronnie's as it opened and Chloe's as she's picked, expected`); await p.context().close(); }
     if (PARTS.includes('hush')) { const p = await newPage(b, { width: 390, height: 844, mobile: true });
       await p.addInitScript(() => { window.__idle = []; window.requestIdleCallback = (f) => { window.__idle.push(f); return 1; }; try { sessionStorage.setItem('rs_fpship', '0'); } catch (e) {} });
       await startGame(p, { place: 'pub', mode: 'snd' }); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); const r = await p.evaluate(HUSH); console.log(`  fpfits: ${BROWSER}: no file, mid-round:`, JSON.stringify(r));

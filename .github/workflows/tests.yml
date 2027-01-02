@@ -10,16 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: x0, t: "ambience. emoteprops. loadlife. bbqmode. ediblesign. impfix.", b: chromium }
-          - { n: x1, t: "anatomy. emotesc. loadstops. beboss. emotekit_shared. inkfilm.", b: chromium }
-          - { n: x2, t: "astc. forearm. menus. bodyspace. farshape. leaderboard.", b: chromium }
-          - { n: x3, t: "bitehitch. fpfits. modeui. boss. fingers. lobby.", b: chromium }
-          - { n: x4, t: "buttons. fphand. portraits. bubbles. firstgame. lobby20.", b: chromium }
-          - { n: x5, t: "cans. garage3d. rig. bubblesight. fit20. memsweep.", b: chromium }
-          - { n: x6, t: "chin. idles. rigdetail. cornerbtns. ghosts. nametags.", b: chromium }
-          - { n: x7, t: "deventer. joe. samechar. crowd20. gpumem. narrator.", b: chromium }
-          - { n: x8, t: "devmodels. juice. attacklockmp. eatoffhud. grips. phclue.", b: chromium }
-          - { n: x9, t: "dingersdylan. keptroom. bagopen. eatsounds. gungame. phextras.", b: chromium }
+          - { n: fives, t: "fives.", b: chromium }
+          - { n: kit, t: "fiveskit.", b: chromium }
     defaults:
       run:
         working-directory: tests

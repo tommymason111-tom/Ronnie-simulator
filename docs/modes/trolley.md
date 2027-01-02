@@ -32,3 +32,11 @@ Three 750 m laps in your own ROCKET LEAGUE car (no trolleys: owner, 2027-01-01, 
 **Not in it:** boards and trophies (they'd need the server). Best lap and race are on the phone (`rs_trolley`); wins count for rivalries (`trw`, `trl`).
 
 **Quickest tests.** `node run.mjs trolley` is plain Node (`PART=sim,net`: races by bots, a room down a slow line, rubbish), no browser. `PART=race` a whole race by thumb, `PART=page` every screen at four sizes, `PART=look` draws, triangles and light all the way round, `PART=room` two phones, `PART=alive` who's watching, what's heard and the camera in the aisles. One at a time.
+
+## Getting in
+The owner, 2 January 2027: "I need this to be instant." It takes ten seconds to make, more on a phone, so it's made before it's asked for (`tests/racenow.test.mjs`, `PART=lobby`, `PART=now`; times in `docs/perf/loading.md`):
+- **Behind the lobby** as it's picked: its files (`main.js gameAhead`, `index.js ready`), then the lot of it (`upAhead`, `index.js ahead`). That's the **kit** (`W.kit`), and PLAY walks into it. Played it last? It starts as the page opens (`RACED`).
+- **Its first page at once**, on your own (`index.js front`, from `menu.js go`); half-made work waits for it (`breath.js holdFor`). No second PLAY (`main.js straightIn`). Not in a room or a headset.
+- **Kept afterwards** with Lidl (`park`, `kitOf`, `canKeep`). `comesLate` on its root: nobody else's to put back. Anything new a race makes is noted as its own (`ids`, `ours`, `W.also`), or it goes with the game. It mustn't hold on to that game: `look.js forget`.
+- The sun's shadows come before anything's drawn behind the lobby (`weather.begin(..., early)`), or those draws all fail, and only the browser's log says so.
+- No bodies or voices are fetched till it's over: the race has neither.

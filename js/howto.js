@@ -6,7 +6,7 @@
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
   r = Math.min(typeof r === 'number' ? r : (r && r[0]) || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
 const PORTRAITS = {};
-const portrait = (id, redraw) => { if (PORTRAITS[id]) return PORTRAITS[id].complete ? PORTRAITS[id] : null; const im = new Image(); im.onload = redraw; im.src = `./assets/portraits/${id}.webp${window.FACE_V || ''}`; PORTRAITS[id] = im; return null; };
+const portrait = (id, redraw) => { if (PORTRAITS[id]) return PORTRAITS[id].complete ? PORTRAITS[id] : null; const im = new Image(); im.onload = redraw; im.src = `./assets/portraits/${window.FACE_D || ''}${id}.webp${window.FACE_V || ''}`; PORTRAITS[id] = im; return null; };
 const FONT = '"Arial Black", Arial, sans-serif';
 // (tests: window.__figLog collects each person drawn and their pose, to check that everybody in a picture moves)
 // THE SQUAD IN THE PICTURES (js/inkfolk.js): the map and game-mode pictures draw the comic-ink characters. ART is the picture
@@ -2122,7 +2122,7 @@ const CARD = (() => {
   // (the old menus' picker is on the page behind the new ones, out of sight: 0.7 MB of pictures, which came ahead of the title's Ronnie. Till the pages people do open have theirs (js/ahead.js) it gets its sky)
   const LATE = { ids: new Set(), on: false, over: false }, early = (cv, id) => {
     if (LATE.over || window.__straight !== false || !document.documentElement.classList.contains('lob') || document.body.classList.contains('hero-vr') || !cv.closest('#start')) return false; LATE.ids.add(id);
-    if (!LATE.on) { LATE.on = true; import('./breath.js').then(B => B.after('the pages')).catch(() => {}).then(() => { LATE.over = true; const M = window.MenuCore; if (!M || !M.gone || !(M.gone() || M.going())) for (const k of LATE.ids) window.dispatchEvent(new CustomEvent('placecard', { detail: k })); }); } return true; };
+    if (!LATE.on) { LATE.on = true; window.getJs('breath.js').then(B => B.after('the pages')).catch(() => {}).then(() => { LATE.over = true; const M = window.MenuCore; if (!M || !M.gone || !(M.gone() || M.going())) for (const k of LATE.ids) window.dispatchEvent(new CustomEvent('placecard', { detail: k })); }); } return true; };
   function draw(cv, id, o) {
     const behind = early(cv, id);
     const w = cv.width, h = cv.height, sh = shapeOf(w, h), big = !behind && w > 484 && get(id + '_' + sh), im = big || (!behind && get(id + '_s')), g = cv.getContext('2d');
