@@ -40,4 +40,5 @@ export const handsKey = (who) => (newBodies() && NEW_BODIES[who] ? who + '_body'
 // id: a person, or a car of theirs (ronnie, ronnie2...)
 export const farKey = (id) => { const n = newBodies() && NEW_BODIES[String(id).replace(/\d$/, '')]; return n && n.far ? id + '_body' : id; };
 // everybody's 3D portrait (assets/portraits/body, tools/portraits.mjs BODY=1) goes with the switch: put after assets/portraits/ wherever one's shown. The drawn faces (ink/) are drawings, the same for both
-try { if (newBodies()) window.FACE_D = 'body/'; } catch (e) {}
+// (index.html has said so already, before the first picture's fetched: tools/stamp.py writes it there from ON)
+try { window.FACE_D = newBodies() ? 'body/' : ''; } catch (e) {}

@@ -63,6 +63,7 @@ html = re.sub(r"window\.GAME_BUILD = '[^']*'", "window.GAME_BUILD = '" + v + "'"
 faces = hashlib.sha256()
 for f in sorted(glob.glob(os.path.join(ROOT, 'assets/portraits/**/*.webp'), recursive=True)):
     faces.update(open(f, 'rb').read())
+html = re.sub(r"window\.FACE_D = '[^']*'; try", "window.FACE_D = '" + ('body/' if re.search(r'^const ON = true', open('js/bodies.js').read(), re.M) else '') + "'; try", html)      # (the new bodies' portraits, on or off with them)
 html = re.sub(r"window\.FACE_V = '[^']*'", "window.FACE_V = '?f=" + faces.hexdigest()[:10] + "'", html)
 html = re.sub(r'src="\./js/menu\.js(\?v=[^"]*)?"', 'src="./js/menu.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/(lobbydata|lobbyfit|lobbylife|lobbypages|lobbytown|lobbyui)\.js(\?v=[^"]*)?"', r'src="./js/\1.js?v=' + v + '"', html)

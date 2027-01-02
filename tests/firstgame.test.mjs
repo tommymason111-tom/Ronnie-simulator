@@ -18,18 +18,18 @@ async function order(C, menus) {
     const p = await x.newPage(); await slow4g(p); await p.goto(s.url, { waitUntil: 'commit' });
     await p.waitForFunction(() => { const b = document.querySelector('.playbtn'); return b && b.checkVisibility() && window.LobbyUI && window.MenuCore && MenuCore.setPick; }, null, { timeout: 60000, polling: 100 });
     await p.evaluate(() => document.querySelector('.playbtn').click()); await p.waitForFunction(() => document.querySelector('#lob .pg.home'), null, { timeout: 30000, polling: 100 }); await sleep(500);
-    if (menus) { const first = () => s.log.map(l => l[1]).filter(u => /assets\/items\/.*\.glb|_rig\.glb/.test(u) && !/ronnie_rig/.test(u)), t = Date.now(); while (Date.now() - t < 50000 && first().filter(u => /_rig/.test(u)).length < 3) await sleep(300);
-      const L = first(), i = L.findIndex(u => /_rig/.test(u)), late = L.slice(i).filter(u => /items/.test(u)); console.log(`  in the lobby: ${i} of the place's models, then ${L.filter(u => /_rig/.test(u)).map(u => u.split('/').pop().replace('_rig.glb', '')).join(', ')}`);
-      C.ok(i > 25, `somebody's model asked for before the place's own things: ${L.slice(0, i + 1).length} files in`); C.ok(!late.length, `the place's own things asked for behind people's models: ${late.length}`); C.ok(L.slice(i, i + 2).some(u => /tommy_rig/.test(u)), 'Tommy, who is in the first picture, is not one of the first two people asked for'); return; }
+    if (menus) { const first = () => s.log.map(l => l[1]).filter(u => /assets\/items\/.*\.glb|_(rig|body)\.glb/.test(u) && !/ronnie_(rig|body)/.test(u)), t = Date.now(); while (Date.now() - t < 50000 && first().filter(u => /_(rig|body)\.glb/.test(u)).length < 3) await sleep(300);
+      const L = first(), i = L.findIndex(u => /_(rig|body)\.glb/.test(u)), late = L.slice(i).filter(u => /items/.test(u)); console.log(`  in the lobby: ${i} of the place's models, then ${L.filter(u => /_(rig|body)\.glb/.test(u)).map(u => u.split('/').pop().replace(/_(rig|body)\.glb/, '')).join(', ')}`);
+      C.ok(i > 25, `somebody's model asked for before the place's own things: ${L.slice(0, i + 1).length} files in`); C.ok(!late.length, `the place's own things asked for behind people's models: ${late.length}`); C.ok(L.slice(i, i + 2).some(u => /tommy_(rig|body)/.test(u)), 'Tommy, who is in the first picture, is not one of the first two people asked for'); return; }
     await p.evaluate(() => { MenuCore.setPick('pub', 'roam'); LobbyUI.act.start(); }); const t0 = Date.now(); await p.waitForFunction(() => window.__crashStep === 'loading: place', null, { timeout: 60000, polling: 50 }).catch(() => {});
-    const secs = (Date.now() - t0) / 1000, n = new Map(); for (const [, u] of s.log) n.set(u, (n.get(u) || 0) + 1); const people = [...n.keys()].filter(u => /_rig\.glb$/.test(u)), twice = [...n].filter(([u, k]) => k > 1 && /assets\//.test(u) && !/manifest\.json$/.test(u)).map(([u, k]) => u.split('/').pop() + ' x' + k);
+    const secs = (Date.now() - t0) / 1000, n = new Map(); for (const [, u] of s.log) n.set(u, (n.get(u) || 0) + 1); const people = [...n.keys()].filter(u => /_(rig|body)\.glb$/.test(u)), twice = [...n].filter(([u, k]) => k > 1 && /assets\//.test(u) && !/manifest\.json$/.test(u)).map(([u, k]) => u.split('/').pop() + ' x' + k);
     console.log(`  the pub begun ${secs.toFixed(1)} s after PLAY, ${people.length} people's models asked for by then, ${(s.log.reduce((a, l) => a + l[2], 0) / 1e6).toFixed(1)} MB in all`);
     C.ok(secs < 25, `the pub wasn't begun till ${secs.toFixed(1)} s after PLAY: what's it waiting for?`); C.ok(people.length <= 4, `${people.length} people's models asked for before the pub's own things were in: they share the line`);
     C.ok(!twice.length, 'asked for more than once: ' + twice.slice(0, 5).join(', '));
   } finally { await b.close(); await s.close(); } }
 
 // somebody's file held up till go()
-const holdUp = async (p, who) => { let go; const till = new Promise(r => { go = r; }); await p.route(new RegExp(`/(${who.join('|')})_rig\\.glb`), async (r) => { await till; await r.fallback().catch(() => {}); }); return go; };
+const holdUp = async (p, who) => { let go; const till = new Promise(r => { go = r; }); await p.route(new RegExp(`/(${who.join('|')})_(rig|body)\\.glb`), async (r) => { await till; await r.fallback().catch(() => {}); }); return go; };
 async function late(C, b) {
   const HELD = ['joe', 'harry'], p = await newPage(b, { ...PHONE, late: true }), go = await holdUp(p, HELD); await startGame(p, { place: 'pub', mode: 'roam' });
   await p.evaluate(() => { const D = RS.director; RS.renderer.setSize(98, 211, false); window.__ghosts = new Set(); window.__in = [];
