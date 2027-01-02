@@ -38,3 +38,8 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 **Before all of it, the owner's other ask:** everybody's driver made again from the game's own model (`tools/salad/men_raw.mjs`, `men.mjs`, `js/salad/men.js`): "the main part is getting the heads to look correct on the models".
 
 **Then, 2027-01-01, with a picture of each logo:** "KFC logo needs to be like this and same colours", "Wagamamas and Morrisons logos too and follow the same colour scheme". Done (`tools/salad/trace.mjs`, `logos.mjs`). So: the real brand, its real logo and its real colours, never a made-up one.
+
+**After that (2027-01-02):**
+- [x] alfie3: "Alfie should be laying on his front with his back out": face down, shirt off, back half tattooed
+- [x] joe THE WORM: "should be more simple actually like this" (a cartoon worm: smooth pink, darker rings, big round eyes, happy mouth)
+- [ ] dylan7: "Dylan should have the Jack Daniel car" (a photo of the 1 litre bottle)
