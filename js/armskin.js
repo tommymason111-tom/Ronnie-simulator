@@ -109,8 +109,8 @@ export function armPlaces(g, rag, arm) {
   for (const S of ['L', 'R']) { const a = arm[S], d = D['lArm' + S], h = d && d.h; if (!h) continue; const sg = S === 'L' ? 1 : -1; ax[S] = a.f0;
     const pal = V3(h.frame ? h.frame.palm : a.ax.palm), F = [], role = new Map(), HB = new Set();
     for (const k in h.roles) role.set(h.roles[k], k.replace(/\d/, ''));
-    for (const k in h.fingers) { const f = h.fingers[k], J = [f.mcp, f.pip, f.dip, f.tip].map(V3), dr = V3(f.d).normalize(), bk = new THREE.Vector3().crossVectors(dr, V3(f.fx)).normalize(); if (bk.dot(pal) > 0) bk.negate(); F.push({ k, J, bk, s0: 0 }); }
-    { const f = h.thumb, J = [f.cmc, f.mcp, f.ip, f.tip].map(V3), dr = J[3].clone().sub(J[2]).normalize(), bk = V3(f.pad).negate(); bk.addScaledVector(dr, -bk.dot(dr)).normalize(); F.push({ k: 'thumb', J, bk, thumb: true }); }
+    for (const k in h.fingers) { const f = h.fingers[k], J = [f.mcp, f.pip, f.dip, f.tip].map(V3), dr = f.d ? V3(f.d).normalize() : J[3].clone().sub(J[0]).normalize(), bk = f.fx ? new THREE.Vector3().crossVectors(dr, V3(f.fx)).normalize() : pal.clone().negate(); if (bk.dot(pal) > 0) bk.negate(); F.push({ k, J, bk, s0: 0 }); }
+    { const f = h.thumb, J = [f.cmc, f.mcp, f.ip, f.tip].map(V3), dr = J[3].clone().sub(J[2]).normalize(), bk = f.pad ? V3(f.pad).negate() : pal.clone().multiplyScalar(-0.6).add(F.find(q => q.k === 'index').J[0].clone().sub(F.find(q => q.k === 'little').J[0]).normalize()); bk.addScaledVector(dr, -bk.dot(dr)).normalize(); F.push({ k: 'thumb', J, bk, thumb: true }); }
     for (const f of F) { f.L = [0, 1, 2].map(i => f.J[i].distanceTo(f.J[i + 1])); f.D = [0, 1, 2].map(i => f.J[i + 1].clone().sub(f.J[i]).normalize()); f.X = f.D.map(d => { const b = f.bk.clone().addScaledVector(d, -f.bk.dot(d)).normalize(); return [b, new THREE.Vector3().crossVectors(d, b)]; }); }
     const kn = F.filter(f => !f.thumb).reduce((s, f) => s.add(f.J[0]), new THREE.Vector3()).multiplyScalar(0.25), al = kn.clone().sub(a.wr), Lh = al.length(); al.divideScalar(Lh);
     const th = F.find(f => f.thumb), ix0 = F.find(f => f.k === 'index').J[0].clone().sub(F.find(f => f.k === 'little').J[0]);
@@ -196,7 +196,7 @@ vec4 rsWob(vec2 p) { return vec4(sin(p.x * 1.7 + sin(p.y * 2.3)), sin(p.y * 1.9 
 // (colour: after their own picture's been read and toned)
 const COL = `
   { vec3 c = diffuseColor.rgb; float mx = max(c.r, 0.004);
-    rsK = smoothstep(0.14, 0.3, (c.r - c.b) / mx) * smoothstep(0.0, 0.1, (c.r - c.g) / mx) * smoothstep(0.24, 0.34, c.g / mx);      // (skin by its colour, light or dark: not a sleeve, a watch or a band)
+    rsK = smoothstep(0.14, 0.3, (c.r - c.b) / mx) * smoothstep(0.09, 0.18, (c.r - c.g) / mx) * smoothstep(0.24, 0.34, c.g / mx);      // (skin by its colour, light or dark: not a sleeve, a watch or a band)
     rsC = vSB.w < -0.75 ? 1.0 : vSB.w < -0.25 ? 0.0 : (1.0 - rsK) * (1.0 - smoothstep(-0.02, 0.02, vSA.x)) * step(0.001, abs(vSA.x)); if (vSB.w < -0.25) rsK = 0.0; rsSh = vSB.w < -0.25 ? 0.0 : clamp(-vSA.w, 0.0, 1.0) * (1.0 - clamp(vSB.y * 4.0, 0.0, 1.0));
     vec3 bn = normalize(cross(vSX, vSY)), n0 = normalize(vNormal); float wz = smoothstep(0.35, 0.65, abs(dot(n0, bn)) / (abs(dot(n0, bn)) + abs(dot(n0, normalize(vSY))) + 1e-4));
     vec2 p1 = vSQ.xy / ${TILE}, p2 = vSQ.xz / ${TILE} + 0.37; vec4 a = texture2D(rsSheet, p1), b = texture2D(rsSheet, p2), m4 = mix(b, a, wz);
@@ -204,7 +204,7 @@ const COL = `
     float u = vSA.x, lat = vSA.y * 1.1, s = vSA.z * 4.0, fl = vSA.w * step(0.02, vSB.y), fb = vSB.x, fg = clamp(vSB.y, 0.0, 1.0), th = vSB.w, back = smoothstep(-0.3, 0.3, vSB.z), edge = 1.0 - smoothstep(0.66, 0.97, abs(lat)), on = (1.0 - fg) * smoothstep(-0.02, 0.06, u) * edge;
     vec2 mu = vec2(u, clamp(lat * 0.5 + 0.5, 0.004, 0.996) * 0.5); vec4 mb = texture2D(rsMap, mu), mi = texture2D(rsMap, mu + vec2(0.0, 0.5)), mp = mix(mi, mb, back);
     float palm = (1.0 - back) * smoothstep(0.49, 0.56, u), pad = fg * (1.0 - smoothstep(-0.2, 0.25, fb));
-    rsGm = (mp.rg - 0.5) * 2.0 * on * rsOwn.y; float fine = rsOwn.z * (1.0 - 0.45 * max(palm, pad));
+    rsGm = (mp.rg - 0.5) * 2.0 * on * rsOwn.y * mix(1.0, 0.35, smoothstep(0.25, 0.65, abs(lat)) * (1.0 - smoothstep(0.55, 0.7, u))); float fine = rsOwn.z * mix(0.72, 1.0, smoothstep(0.45, 0.6, u)) * (1.0 - 0.45 * max(palm, pad));
     rsG1 = (a.rg - 0.5) * wz * fine; rsG2 = (b.rg - 0.5) * (1.0 - wz) * fine;
     // the colour: blotches (blood near the skin, or not), pores, the veins' blue, the lines' shadow
     float bl = m4.b - 0.5; vec3 k = vec3(1.0) + bl * vec3(0.1, 0.24, 0.24); k *= mix(vec3(1.0), vec3(0.8, 0.93, 0.95), mp.b * on * rsOwn.y * 0.62); k *= mix(vec3(1.0), vec3(0.72, 0.5, 0.46), mp.a * on * min(rsOwn.z, 1.0) * 0.8);
@@ -225,7 +225,7 @@ const COL = `
       k *= mix(vec3(1.0), vec3(0.62, 0.42, 0.38), rim * (1.0 - rsNail) * 0.8); c = mix(c, nc, rsNail); k = mix(k, vec3(1.0), rsNail); rsDg.y = exp(-pow((nr - 1.0) * 8.0, 2.0)) * up; }
     c *= mix(vec3(1.0), k, rsK);
     // hairs: thickest on the back and outside of the forearm, a few on the back of the hand and the fingers' first bones, none inside
-    float hz = (1.0 - fg) * smoothstep(-0.65, 0.3, vSB.z + 0.3 * bl) * (u < 0.5 ? smoothstep(-0.5, 0.15, u) : mix(1.0, 0.3, smoothstep(0.47, 0.6, u)) * (1.0 - smoothstep(0.8, 0.95, u))) + fg * 0.4 * (1.0 - th) * smoothstep(0.3, 0.8, fb) * smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.65, 0.85, s));
+    float hz = (1.0 - fg) * smoothstep(-0.85, 0.15, vSB.z + 0.3 * bl) * (u < 0.5 ? smoothstep(-0.5, 0.15, u) : mix(1.0, 0.3, smoothstep(0.47, 0.6, u)) * (1.0 - smoothstep(0.8, 0.95, u))) + fg * 0.4 * (1.0 - th) * smoothstep(0.3, 0.8, fb) * smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.65, 0.85, s));
     float ha = max(mix(b.a, a.a, wz), mix(b2.a, a2.a, wz) * smoothstep(0.35, 0.6, rsOwn.x)) * hz * smoothstep(0.0, 0.5, rsOwn.x) * rsK * (1.0 - rsNail); c = mix(c, min(rsHair, c * 0.75), min(ha * (0.5 + 0.55 * rsOwn.x), 0.92));
     rsWet = (1.0 - ha) * (0.85 + 0.5 * bl) * (1.0 - 0.6 * mp.a * on);
     // (under a sleeve's end or a band: its shade on the skin)
