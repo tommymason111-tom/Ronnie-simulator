@@ -23,7 +23,7 @@ import { NEW_ON, footOf, displayParts, sceneryParts } from '../newitems.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
 import { meshOf, sp, tag, tagAll, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
-import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
+import { REST, REST_BOUNDS, REST_DOOR, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark, PARK_BOUNDS } from './carpark.js';
 import { buildSite } from './oysterSite.js';
 import { groundPatch } from './ground.js';
@@ -73,7 +73,7 @@ const INSIDE = [
   [[0, 1060], [195, 1060], [195, 1190], [0, 1190]],                                    // restaurant entrance
 ].map(poly => poly.map(([x, y]) => [X(x), Z(y)]));
 INSIDE.push([[GX0, GZ], [GX1, GZ], [GX1, GZ1 + DW], [GX0, GZ1 + DW]]);                   // the beer garden
-for (const poly of Object.values(REST)) INSIDE.push(poly);                          // the restaurant, its side room, toilets, the kitchen extension
+for (const poly of Object.values(REST)) INSIDE.push(poly);                          // the restaurant, its side room, the kitchen extension
 const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const pi = poly[i], pj = poly[j], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 const inside = (x, z) => { for (let i = 0; i < INSIDE.length; i++) if (inPoly(INSIDE[i], x, z)) return true; return false; };      // (no closure or array made per point: it's asked ~millions of times while the level's lit)
 // the raised seating area (top left of the pub floor), and the two steps up into it
@@ -224,7 +224,7 @@ export async function buildPub(scene) {
   const ROOF = [[B.x0, REST_BOUNDS.z0], [-16.7, REST_BOUNDS.z0], [-16.7, -14.45], [-10.2, -14.45], [-10.2, -16.08], [-4.44, -16.08], [-4.44, -15.12], [0.36, -15.12], [0.36, -12.24], [2.28, -14.16], [4.2, -14.16], [5.64, -13.2], [5.64, -11.28], [3.72, -8.88], [6.12, -8.88], [6.12, -6.84], [X(1045), -6.84], [X(1045), GZ], [B.x0, GZ]];   // (the building: out the front is open sky)
   // (west of the pub the outline above takes in the whole width out to the restaurant: the restaurant's rooms have their
   // own outlines, so a ceiling there would hang out over the lawn beside them)
-  const PUBX = X(0), LOW = ['side', 'hall', 'ladies', 'gents'];
+  const PUBX = X(0), LOW = ['side'];
   const clipX = (P, keepEast) => { const out = [], inS = (q) => keepEast ? q[0] >= PUBX : q[0] <= PUBX;
     for (let i = 0; i < P.length; i++) { const a2 = P[i], b2 = P[(i + 1) % P.length], ia = inS(a2), ib = inS(b2); if (ia) out.push(a2); if (ia !== ib) { const t = (PUBX - a2[0]) / (b2[0] - a2[0]); out.push([PUBX, a2[1] + t * (b2[1] - a2[1])]); } } return out; };
   const PUB_ROOF = clipX(ROOF, true), KITCHEN_W = clipX(REST.kitchen, false);
@@ -239,7 +239,7 @@ export async function buildPub(scene) {
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e, map: ct, emissiveMap: ct })); m.position.y = H; scene.add(m);
     // and a solid ceiling at 3m everywhere but the dining room, so thrown food bounces off it
     const inMain = (x, z) => { let c = false; const P = REST.main; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-    if (late()) await breath(); for (let z = REST_BOUNDS.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
+    if (late()) await breath(); for (let z = -16.2; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
       if (solid && a0 === null) a0 = x; if (!solid && a0 !== null) { k.colliders.push({ min: new THREE.Vector3(a0, H, z), max: new THREE.Vector3(Math.min(x, X(1045)), H + 0.3, Math.min(z + 1, GZ)) }); a0 = null; } } }
   }
   // everything outside the rooms is solid (merged into strips so it stays cheap)
@@ -3343,13 +3343,14 @@ export async function buildPub(scene) {
   k.splitX = -14.0;                                   // (the restaurant's furniture merges separately from the pub's, so it can be skipped)
   // WHAT CAN BE SEEN FROM WHERE (sightlines.js): inside, the outdoors (the car park, the garden, the land, the building's own
   // outside walls, the floors over the rooms and the roofs) only shows through the front doorway, the conservatory's four
-  // windows, the corridor's back door, the passage's garden door; outside, the rooms only through the
-  // same. The parts merge in 6m patches that never mix the two (kit.js cellKey), and each draw leaves out the side that can't be seen.
+  // windows, the corridor's back door, the passage's garden door, the restaurant's doors to the yard; outside, the rooms only
+  // through the same. The parts merge in 6m patches that never mix the two (kit.js cellKey), and each draw leaves out the side that can't be seen.
   const SL = (() => { const v = (x0, z0, x1, z1, y0, y1) => [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]];      // (an upright opening, its corners in order round it)
     return sightlines({ roomsAt: (x, z) => z < GZ - 0.02 && inside(x, z), ceilAt: (x, z) => inPoly(REST.main, x, z) ? REST_H : H,
       polys: INSIDE.filter(P => Math.min(...P.map(p => p[1])) < GZ - 0.01), holes: [],
       portals: [v(X(775), Z(385), X(835), Z(425), 0, 2.4),                                            // the front doorway
         ...BACK_HOLES.map(([a, b, y0, y1]) => v(a, GZ, b, GZ, y0, y1)),                              // the conservatory's windows, the corridor's back door
+        v(REST.main[0][0] + REST_DOOR[0], REST.main[0][1], REST.main[0][0] + REST_DOOR[1], REST.main[0][1], 0, REST_DOOR[2]),      // the restaurant's doors to the yard
         v(X(722), GZ, X(788), GZ, 0, 2.2)] }); })();   // the passage's garden door
   k.cellKey = (bb, c, def, w) => bb.max.z < -16.5 && c.z < -24.5 || bb.min.x > 11 && c.z < 21 ? 'Xp' + Math.floor(c.x / 26) + ',' + Math.floor((c.z + 16.5) / 26) : w ? def : SL.cellKey(bb, c, def);      // (the car park and what's round it: big patches, you see right across it)      // (the restaurant's own patches as they were: it has its doorway wedge, below)
   if (late()) await breath(); shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
@@ -3397,13 +3398,13 @@ export async function buildPub(scene) {
     if (late()) await breath(); const all = scene.children.slice(sceneStart);      // (asked: the boxes of a place that's saved ready made come with it, standin.js)
     west.push(...asked(() => { const L = []; all.forEach((o, i) => { if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6 && bx.min.z > -24.4) L.push([i, bx.min.x, bx.max.x, bx.min.z, bx.max.z]); } }); return L; }).map(([i, x0, x1, z0, z1]) => ({ o: all[i], x0, x1, z0, z1 })));
     // The restaurant from outside, all the way round (it's the same building as the pub): brick walls with white
-    // windows, a white coping along the top, and a flat roof (it's a single-storey extension). Built once and always
+    // windows, slate over it (it's a single-storey extension). Built once and always
     // there; every face points outwards, so from inside none of it is seen. Edges that join another room or the pub get
     // no wall (the doorways stay open), and where a taller room rises above a lower one's roof, its wall carries on up.
     { const BRK = BR; BRK.wrapS = BRK.wrapT = THREE.RepeatWrapping;
-      if (late()) await breath(); const HT = { main: 3.2, side: 3.14, hall: 3.0, ladies: 3.0, gents: 3.0, kitchen: 3.0 }, names = ['main', 'side', 'hall', 'ladies', 'gents'];
+      if (late()) await breath(); const HT = { main: 3.2, side: 3.14, kitchen: 3.0 }, names = ['main', 'side'];
       const RESTE = Object.entries(REST), whereIs = (x, z) => { for (let i = 0; i < RESTE.length; i++) if (inPoly(RESTE[i][1], x, z)) return HT[RESTE[i][0]]; return inside(x, z) || x > -10.25 ? Infinity : 0; };   // (the height of whatever's there: 0 = open air)
-      const wpos = [], wuv = [], bits = [], roofs = [], WH = 0xf4f4f0, GL = 0x2a3640;
+      const wpos = [], wuv = [], bits = [], WH = 0xf4f4f0, GL = 0x2a3640;
       const quad = (xa, za, xb, zb, y0, y1, nx, nz) => { const o = 0.1, A = [xa + nx * o, y0, za + nz * o], B = [xb + nx * o, y0, zb + nz * o], C = [xb + nx * o, y1, zb + nz * o], D = [xa + nx * o, y1, za + nz * o];
         const ux = xb - xa, uz = zb - za, cx = -uz, cz = ux, flip = cx * nx + cz * nz < 0, tri = flip ? [A, C, B, A, D, C] : [A, B, C, A, C, D];
         const s0 = Math.abs(xa) + Math.abs(za); for (const v of tri) { wpos.push(...v); wuv.push((s0 + Math.hypot(v[0] - A[0], v[2] - A[2])) / 1.2, v[1] / 1.2); } };
@@ -3418,24 +3419,22 @@ export async function buildPub(scene) {
             if (ok && cur && cur.nb === nb) continue; if (cur) { cur.b = k2 / N * L; runs.push(cur); cur = null; } if (ok) cur = { a: k2 / N * L, nb }; }
           if (cur) { cur.b = L; runs.push(cur); }
           const ry = Math.atan2(nx, nz);
-          for (const r of runs) { const len = r.b - r.a; if (len < 0.15) continue; const xa = x0 + ux * r.a, za = z0 + uz * r.a, xb = x0 + ux * r.b, zb = z0 + uz * r.b;
+          // (the doors from the restaurant to the yard: brick either side of them and over the top)
+          const parts = n === 'main' && i === 0 ? runs.flatMap(r => [{ a: r.a, b: REST_DOOR[0], nb: r.nb }, { a: REST_DOOR[0], b: REST_DOOR[1], nb: REST_DOOR[2] }, { a: REST_DOOR[1], b: r.b, nb: r.nb }]) : runs;
+          for (const r of parts) { const len = r.b - r.a; if (len < 0.15) continue; const xa = x0 + ux * r.a, za = z0 + uz * r.a, xb = x0 + ux * r.b, zb = z0 + uz * r.b;
             const open = (x, z) => whereIs(x, z) === 0 && !inPoly(P, x, z);      // (only carry on round a corner into open air, never into the next room)
             const ea = r.a > 0.01 ? 0 : reflex(i) ? -0.35 : open(xa - ux * 0.3 + nx * 0.05, za - uz * 0.3 + nz * 0.05) ? 0.1 : 0,
               eb = r.b < L - 0.01 ? 0 : reflex((i + 1) % P.length) ? -0.35 : open(xb + ux * 0.3 + nx * 0.05, zb + uz * 0.3 + nz * 0.05) ? 0.1 : 0;
             quad(xa - ux * ea, za - uz * ea, xb + ux * eb, zb + uz * eb, r.nb, h, nx, nz);
             const mx = (xa + xb) / 2, mz = (za + zb) / 2;
-            // (the coping and the plinth stop at the face of a wall they meet: at a corner that turns in, or where the next room's wall comes out)
+            // (the plinth stops at the face of a wall they meet: at a corner that turns in, or where the next room's wall comes out)
             const ta = r.a > 0.01 || reflex(i) ? 0.09 : 0, tb = r.b < L - 0.01 || reflex((i + 1) % P.length) ? 0.09 : 0, lt = len - ta - tb, mcx = mx + ux * (ta - tb) / 2, mcz = mz + uz * (ta - tb) / 2;
-            if (h < 3.1) bits.push(part(new THREE.BoxGeometry(lt + (ta ? 0 : 0.01) + (tb ? 0 : 0.01), 0.14, 0.26), 0xe8e4dc, [mcx + nx * 0.06 + ux * ((tb ? 0 : 0.005) - (ta ? 0 : 0.005)), h + 0.05, mcz + nz * 0.06 + uz * ((tb ? 0 : 0.005) - (ta ? 0 : 0.005))], [0, ry, 0]));      // the coping
             if (r.nb > 0) continue;
             bits.push(part(new THREE.BoxGeometry(lt, 0.16, 0.05), 0x3a3a3a, [mcx + nx * 0.13, 0.08, mcz + nz * 0.13], [0, ry, 0]));                // a dark plinth along the bottom
             } }      // (its windows are oysterExterior.js's: the same ones as you see from inside)
-        if (HT[n] > 3.1) continue;      // (slate over these two: oysterExterior.js)
-        // the flat roof, with a little upstand round it
-        const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), rg = new THREE.ShapeGeometry(sh); rg.rotateX(-Math.PI / 2); rg.translate(0, h + 0.1, 0); rg.deleteAttribute('uv'); roofs.push(rg); }
+        }      // (slate over both: oysterExterior.js)
       const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(wuv, 2)); wg.computeVertexNormals();
       scene.add(new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ map: BRK })));
-      scene.add(new THREE.Mesh(mergeGeometries(roofs, false), new THREE.MeshLambertMaterial({ color: 0x45484e })));
       scene.add(new THREE.Mesh(mergeGeometries(bits, false), new THREE.MeshLambertMaterial({ vertexColors: true }))); }
     // (every piece of the level, sorted by side: the restaurant's, which hide behind its own doorway below, left out; the
     // land all round cut up so each part goes with its side; the bulbs, the bottles and the other rows of one thing one by one)
@@ -3449,7 +3448,7 @@ export async function buildPub(scene) {
     scene.onBeforeRender = (r, sc, camera) => {
       park.parked.tick(camera); SL.update(camera);      // (the near cars in full, the far ones plainer: parkedcars.js)
       cam.setFromMatrixPosition(camera.matrixWorld);
-      const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2 || (cam.x > GX1 && cam.z < 21)),      // (the restaurant's entrance hall and toilets reach out past the front: in there you're inside)
+      const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2 || (cam.x > GX1 && cam.z < 21)),      // (in any of the restaurant's rooms you're inside)
       outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? outFront ? FAR[0] : 27 : 1e4; scene.fog.far = outside ? outFront ? FAR[1] : 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)
       // (the walls themselves hide what's behind them now (walls.js), and to the pixel: this rule could leave out a wall you can see, through the
       // kitchen's door or a gap by the entrance, and show the restaurant or the sky in its place. It's only for a headset, which they don't do)
