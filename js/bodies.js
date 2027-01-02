@@ -23,7 +23,7 @@ export const NEW_BODIES = {
   oliver: { model: './assets/squad/oliver_body.glb', bind: { sh: [0.222, 1.3616, -0.006], el: [0.482, 1.3616, -0.006], ha: [0.8798, 1.3616, -0.006], wr: [0.704, 1.3616, -0.006], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [5.9, -0.9, 0.28, 0.18], skin: 0xc79586, far: 1 },
   noah: { model: './assets/squad/noah_body.glb', bind: { sh: [0.213, 1.3506, -0.022], el: [0.467, 1.3506, -0.022], ha: [0.8576, 1.3506, -0.022], wr: [0.683, 1.3506, -0.022], rest: { uArmOut: 9, uArmFwd: 2, elbow: 14, palmBack: 12 } }, line: [6.5, -2.1, 0.3, 0.21], skin: 0xca9686, far: 1 },
 };
-const ON = false;      // (for everyone, when the owner says)
+const ON = true;       // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
 const whoOf = (def) => { const m = def && def.rig && /([^/]+)_rig\.glb/.exec(def.rig.model || ''); return m ? m[1] : null; };
 // a person's new body, if they have one and it's on
