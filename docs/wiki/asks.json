@@ -76,5 +76,11 @@
   "k": "want",
   "on": "2027-01-02",
   "t": "22 outfits, once they say outfits done"
+ },
+ {
+  "id": 14,
+  "k": "want",
+  "on": "2027-01-02",
+  "t": "Move this chat to a fresh one once the guns are live (their yes, 2 Jan): handover.py, then create_session"
  }
 ]
