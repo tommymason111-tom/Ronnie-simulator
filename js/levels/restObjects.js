@@ -11,7 +11,7 @@
 import * as THREE from './three.js';
 import { mergeGeometries } from './three.js';
 import { made } from './standin.js';
-import { sp, tag, bev, cushion, turned, mergeTagged, surfMat, PLAIN, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { sp, tag, bev, cushion, turned, mergeTagged, surfMat, PLAIN, OAKW as WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { bakeAO } from './kit.js';
 import { vcLambert } from '../geo.js';
 import { canvasTex } from '../textures.js';

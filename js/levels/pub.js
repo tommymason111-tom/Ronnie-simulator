@@ -25,7 +25,7 @@ import { NEW_ON, footOf, displayParts } from '../newitems.js';
 import { stoolGeo, barChairGeo } from '../chairs.js';
 import * as PO from './pubObjects.js'; import * as PB from './pubBar.js'; import * as PR from './pubRooms.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
-import { meshOf, surfMat, sp, tag, tagAll, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
+import { meshOf, surfMat, sp, tag, tagAll, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, OAKW as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, HAZE, grassTufts } from './outdoor.js';
 import * as RESTO from './restObjects.js';
 import { REST, REST_BOUNDS, REST_DOOR, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
@@ -51,7 +51,7 @@ const X = (px) => (px - 600) * S, Z = (py) => (py - 975) * S;
 const KNOWN = new Map([[0xfbfbfb, [5, 0.85]], [0xf8f8f6, [5, 0.75]], [0x7a1f2a, [3, 0.5]], [0x7a1f24, [3, 0.5]], [0xd8b07a, [3, 0.45]], [0xb88e5a, [3, 0.4]],
   [0xeee6d6, [6, 0.12]], [0xf2ecdf, [6, 0.12]], [0xe9dcc6, [6, 0.12]], [0x1a1a1a, [6, 0.35]], [0x111111, [6, 0.35]], [0x222222, [6, 0.35]], [0x161616, [6, 0.4]],
   [0xb8bcc2, [4, 0.6]], [0x8a9098, [4, 0.55]], [0xc8ccd2, [4, 0.65]], [0xd8dce0, [4, 0.8]], [0xc8ccd0, [4, 0.7]], [0x9aa0a6, [4, 0.55]], [0xc9a24a, [4, 0.7]], [0xb87333, [4, 0.6]], [0xd4af37, [4, 0.7]]]);
-const KIND = (hex) => guessKind(hex, KNOWN);      // (what a piece nobody tagged is made of, by its colour)
+const fine = (k) => k === 1 ? KW : Array.isArray(k) && k[0] === 1 ? [KW, k[1]] : k, KIND = (hex) => fine(guessKind(hex, KNOWN));      // (what a piece nobody tagged is made of, by its colour)
 const GZ = Z(1645), GZ1 = GZ + 26, GX0 = -10, GX1 = X(1045);          // the beer garden behind the pub (metres)
 const CONS_WIN = [-6.85, -4.1, -1.35, 1.4], WIN_Y0 = 0.75, WIN_Y1 = 2.45;   // the conservatory's windows (centres, sill, head)
 // a corridor down the left of the conservatory, from the pub to a back door out on to the deck
@@ -376,7 +376,7 @@ export async function buildPub(scene) {
   }
   // ---- furniture, from the photo: honey-pine farmhouse chairs (turned legs, H stretchers, spindles or a carved
   // splat, a wide curved top rail) round dark oak tables with red beer mats, salt & pepper and a cutlery pot
-  const PINE = [0xd49a52, 0xcc9048, 0xd8a25c], PINE_D = 0xb07a38, OAKTOP = 0x4a2412, OAKEDGE = 0x3a1a0c;
+  const PINE = [0xd49a52, 0xcc9048, 0xd8a25c], PINE_D = 0xb07a38, OAKTOP = 0x552b15, OAKEDGE = 0x42200f;
   const put = (geo, color, x, z, ry, lx, y, lz, rx = 0, rz = 0, ry0 = 0) => { geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry0); geo.translate(lx, y, lz); geo.rotateY(ry); geo.translate(x, 0, z); k.parts.push(part(geo, color)); };
   // ...and says what it's made of (surface.js): the grain along the shape's longest side as made, turned with it
   const putS = (geo, color, kind, gloss, x, z, ry, lx, y, lz, rx = 0, rz = 0, ry0 = 0, grain = null) => { if (geo.isStandIn) { put(geo, color, x, z, ry, lx, y, lz, rx, rz, ry0); tag(k.parts[k.parts.length - 1], kind); return; } geo.computeBoundingBox(); const sz = geo.boundingBox.getSize(new THREE.Vector3());
@@ -3372,7 +3372,7 @@ function paintingTex(i) {
 const leafCards = (k) => (k.cards && [...k.cards.values()][0]) || [];      // (outdoor.js's leaf cards, merged at the end like k.parts)
 function takePatio(k, scene, m) {
   const e = m.end, parts = k.parts.splice(m.p, e.p - m.p);
-  for (const g of parts) if (!g.attributes.surf) { const c = g.attributes.color; tag(g, ...[].concat(guessKind(new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(), KNOWN))); }
+  for (const g of parts) if (!g.attributes.surf) { const c = g.attributes.color; tag(g, ...[].concat(KIND(new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex()))); }
   const mesh = meshOf(parts); mesh.name = 'patio furniture'; scene.add(mesh);
   const inst = [];
   { const lc = leafCards(k), cards = lc.splice(m.cd, e.cd - m.cd), mat = k.cards && [...k.cards.keys()][0];      // (the planters' leaves go with them)

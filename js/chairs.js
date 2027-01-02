@@ -5,7 +5,7 @@
 // you pick up of these, levels/dormant.js puts the same ones round the tables, prophunt.js the stool.
 // Each has a far-away version too (geo.userData.distant: a fifth of the corners; dormant.js and kit.js swap it in).
 import * as THREE from './levels/three.js';
-import { sp, bev, turned, mergeTagged, WOOD, LEATHER, METAL } from './levels/surface.js';
+import { sp, bev, turned, mergeTagged, OAKW as WOOD, LEATHER, METAL } from './levels/surface.js';
 import { whole } from './levels/standin.js';
 
 // ---------------------------------------------------------------- shapes by a rule
@@ -42,7 +42,7 @@ export const pad = (w, d, prof, { n = 4, seg = 24, shape = null } = {}) => { con
 const Y = new THREE.Vector3(0, 1, 0), XX = new THREE.Vector3(1, 0, 0), ZZ = new THREE.Vector3(0, 0, 1);
 
 // ---------------------------------------------------------------- the chairs (stood on y = -0.3, facing -z: the item's a ball 0.3 across for physics)
-const PINE = [0xc28c54, 0xb9824b, 0xca985f], OAKD = 0x4e2b19;
+const PINE = [0xc88242, 0xbe783a, 0xd08d4a], OAKD = 0x4e2b19;
 export const CHAIRS = 6;      // 0 spindles, 1 fiddle splat, 2 a carver with arms, 3 the low horseshoe back, 4 dark wheel-back, 5 a dark captain's chair (a model: newitems.js)
 // turned sections: the ring-and-vase legs, the stretchers swelling to a double ring, the baluster spindles
 const LEG = [[0.014, 0], [0.0175, 0.02], [0.021, 0.1], [0.0175, 0.15], [0.0245, 0.165], [0.019, 0.182], [0.0265, 0.235], [0.0255, 0.31], [0.018, 0.345], [0.0245, 0.36], [0.02, 0.38], [0.017, 0.445]];
@@ -106,7 +106,7 @@ export const chairGeo = whole((v) => { v = ((v % CHAIRS) + CHAIRS) % CHAIRS; if 
 // ---------------------------------------------------------------- the square bar stool (its foot at y = 0)
 // a deep box seat in leather (burgundy or cream) buttoned on top and piped round both edges, on four square dark legs,
 // a brass kick plate on the front stretcher where the boots go
-const stools = [], HIDE = [0x8c1f30, 0xe6d6b4, 0xc08a45];
+const stools = [], HIDE = [0xa0464f, 0xe6d6b4, 0xc08a45];
 export const stoolGeo = whole((v = 0) => {
   v = v % 3 || 0; if (stools[v]) return stools[v];
   const make = (far) => { const L = [], C = HIDE[v], D = new THREE.Color(C).multiplyScalar(0.72).getHex(), K = 0x3a1f14, P = (g, c, kd, gloss, pos, rot = [0, 0, 0], grain = null) => L.push(sp(g, c, kd, pos, rot, { gloss, grain }));

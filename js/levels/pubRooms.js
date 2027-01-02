@@ -2,7 +2,7 @@
 // size with what it's for to be seen on it (rotas, clocking-in cards, lines and lagging, hand dryers, baby change). pub.js
 // says where they stand and what's solid. Like pubObjects.js: no chance in it, and it all joins the level's own parts
 import * as THREE from './three.js';
-import { bev, turned as spun, mergeTagged, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT } from './surface.js';
+import { bev, turned as spun, mergeTagged, OAKW as WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT } from './surface.js';
 import { sweep, round, grid, outward } from '../chairs.js';
 import { canvasTex, canvasGone, FONT } from './kit.js';
 import { at } from './pubObjects.js';

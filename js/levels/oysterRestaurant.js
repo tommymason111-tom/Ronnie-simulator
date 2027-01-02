@@ -9,7 +9,7 @@ import * as THREE from './three.js';
 import { part } from '../geo.js';
 import { canvasTex, tileTex, floorWear } from './kit.js';
 import { made } from './standin.js';
-import { bev, cushion, turned, moulding, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { bev, cushion, turned, moulding, OAKW as WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { seeded, extinguisher, callPoint, lightSwitch, socket } from './pubDress.js';
 import { pottedPlant } from './outdoor.js';
 import { late, breath } from '../breath.js';

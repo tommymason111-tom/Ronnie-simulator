@@ -19,6 +19,7 @@ import { isPut } from './crate.js';
 import { late, breath } from '../breath.js';
 import { NONE } from './standin.js';
 
+export const OAKW = 1.25;      // (wood again, with a real oak's fine close grain: a wood by every test below, its quarter more read by the shader alone)
 export const PLAIN = 0, WOOD = 1, FABRIC = 2, LEATHER = 3, METAL = 4, GLAZE = 5, PAINT = 6, STONE = 7;
 const GLOSS = [0, 0.35, 0.05, 0.45, 0.7, 0.85, 0.3, 0.12];      // each kind's usual gloss (0 matt .. 1 mirror)
 
@@ -26,7 +27,7 @@ const _v = new THREE.Vector3(), _e = new THREE.Euler(), AX = [new THREE.Vector3(
 const longAxis = (g) => { g.computeBoundingBox(); const s = g.boundingBox.getSize(_v); return AX[s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2]; };
 
 // tag a (world-placed) geometry: kind, gloss, grain direction
-export function tag(g, kind, gloss = GLOSS[kind], dir = null) {
+export function tag(g, kind, gloss = GLOSS[kind | 0], dir = null) {
   if (g.isStandIn) { g.attributes.surf = NONE; return g; }      // (standin.js)
   const d = (dir || longAxis(g)).clone().normalize(); if (d.y < 0) d.negate();
   const n = g.attributes.position.count, a = new Int8Array(n * 4), q = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 127), v4 = [q(kind / 8), q(gloss), q(d.x), q(d.z)];
@@ -36,7 +37,7 @@ export function tag(g, kind, gloss = GLOSS[kind], dir = null) {
 }
 // part() that also says what it's made of. The grain runs along the shape's longest side as made (before it's turned),
 // unless `grain` (a direction in the shape's own space) says otherwise.
-export function sp(geo, color, kind, pos = [0, 0, 0], rot = [0, 0, 0], { gloss = GLOSS[kind], grain = null, scl = [1, 1, 1] } = {}) {
+export function sp(geo, color, kind, pos = [0, 0, 0], rot = [0, 0, 0], { gloss = GLOSS[kind | 0], grain = null, scl = [1, 1, 1] } = {}) {
   if (geo.isStandIn) return tag(part(geo, color), kind);
   const d = (grain || longAxis(geo)).clone().applyEuler(_e.set(...rot));
   return tag(part(geo, color, pos, rot, scl), kind, gloss, d);
@@ -92,7 +93,14 @@ const GLSL_PATTERN = `
     float t = dot(vSP, g); vec3 cr = vSP - g * t, an = abs(normalize(vSN));
     vec2 uv = (an.x > an.y && an.x > an.z) ? vSP.zy : ((an.y > an.z) ? vSP.xz : vSP.xy);
     float m = 1.0;
-    if (rsK < 1.5) {              // WOOD: growth rings as streaks along the grain, late-wood bands, fine fibres
+    if (rsK < 1.5 && vSurf.x * 8.0 - rsK > 0.12) {      // OAK: the same rings drawn close and fine, with short dark pores along the grain
+      float w0 = rsNoise(cr * 5.0 + g * t * 0.5), w1 = rsNoise(cr * 17.0 + g * t * 0.8);
+      vec3 rq = cr * 64.0 + g * t * 1.1; float a1 = rsAA(rq * 2.2), ring = fract(rsNoise(rq) * 1.8 + w1 * 1.6 + dot(cr, vec3(30.0)));
+      float late = smoothstep(0.35, 0.85, ring) * (1.0 - smoothstep(0.88, 1.0, ring));
+      vec3 pq = cr * 520.0 + g * t * 16.0; float a2 = rsAA(pq), pore = smoothstep(0.66, 0.86, rsNoise(pq)) * (0.35 + 0.65 * late);
+      m = (0.93 + 0.1 * w0 + 0.06 * w1) * mix(0.975, mix(1.04, 0.86, late), a1) * (1.0 - 0.34 * pore * a2);
+      rsH = (1.0 - late) * 0.00007 * a1 - pore * 0.0001 * a2;
+    } else if (rsK < 1.5) {       // WOOD: growth rings as streaks along the grain, late-wood bands, fine fibres
       float w0 = rsNoise(cr * 4.0 + g * t * 0.25), n1 = rsNoise(cr * 24.0 + g * t * 0.9);
       float ring = fract(n1 * 3.0 + w0 * 2.5 + dot(cr, vec3(9.0)));
       float late = smoothstep(0.5, 0.85, ring) * (1.0 - smoothstep(0.9, 1.0, ring));

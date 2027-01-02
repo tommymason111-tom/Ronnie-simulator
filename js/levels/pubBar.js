@@ -4,7 +4,7 @@
 // optics, white tiles under an LED strip), the espresso machine and its grinder, two tills and the COFFEES board. pub.js
 // says where they all go
 import * as THREE from './three.js';
-import { bev, turned as spun, mergeTagged, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { bev, turned as spun, mergeTagged, OAKW as WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { sweep, round } from '../chairs.js';
 import { canvasTex, canvasGone, FONT } from './kit.js';
 import { at, boards } from './pubObjects.js';
