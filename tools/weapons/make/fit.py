@@ -43,7 +43,7 @@ def pack(UV, isl, size, gap, N=1024, say=print, keep=None, start=0.72):
         if os.path.exists(keep): z = np.load(keep); say('laid out as it was last time'); return z['uv'], float(z['k'])
     n = isl.max() + 1; order = [np.where(isl == i)[0] for i in range(n)]; L = []
     for m in order: Q = UV[m].reshape(-1, 2); Q = Q @ turn(Q).T; Q -= Q.min(0); L.append(Q.reshape(-1, 3, 2))
-    area = np.array([0.5 * np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])).sum() for q in L]); boxes = np.array([np.ptp(q.reshape(-1, 2), axis=0) for q in L]); rank = np.argsort(-(boxes[:, 0] * boxes[:, 1] + boxes.max(1) ** 2 * 0.15)); g = max(1, round(gap * N / size / 2)); use = start
+    area = np.array([0.5 * np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])).sum() for q in L]); boxes = np.array([np.ptp(q.reshape(-1, 2), axis=0) for q in L]); rank = np.argsort(-(boxes[:, 0] * boxes[:, 1] + boxes.max(1) ** 2 * 0.15)); g = max(1, round(gap * N / size / 2)); use = float(__import__('os').environ.get('FIT', start))
     while True:
         k = math.sqrt(use / area.sum()); at = _try(L, boxes, rank, k, N, g)
         if at is not None: break
