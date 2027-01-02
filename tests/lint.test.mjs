@@ -19,6 +19,14 @@ export default async function () {
   // the owner banned one word (2026-12-06) from everything the game ships; built in pieces so this file doesn't contain it
   const BAD = new RegExp('ch' + 'onk', 'i');
   const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name === 'node_modules' ? [] : walk(d + '/' + e.name)) : [d + '/' + e.name]);
+  // A PIECE OF THE GAME ASKED FOR WHEN IT'S WANTED (window.getJs, index.html): never a plain import('./...') in js/ (an iPhone never asks again for a file dropped once), what's asked for is there,
+  // and the page's list of which file imports which is today's (tools/stamp.py writes it)
+  { const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), names = Object.keys(JSON.parse(/<script type="importmap">([^]*?)<\/script>/.exec(page)[1]).imports).filter(k => k.startsWith('./js/')), N = JSON.parse(/window\.__needs = (.*?);<\/script>/.exec(page)[1]);
+    C.ok(N && N.n.length === names.length + N.x.length, 'index.html: window.__needs isn\'t today\'s list of files: run python3 tools/stamp.py');
+    for (const f of walk('js').filter(f => f.endsWith('.js') && f !== 'js/getjs.js')) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n'); let m;
+      if (f !== 'js/updates.js' && (m = /[^.\w]import\(\s*['"`]\.[^)]*/.exec(t))) C.ok(false, `${f}: ${m[0].trim()}: use getJs (js/getjs.js), so a dropped download is asked for again`);
+      for (const g of t.matchAll(/getJs\('([^']+)'\)/g)) C.ok(names.includes('./js/' + g[1]), `${f}: getJs('${g[1]}'): there's no such file in js/ (or run python3 tools/stamp.py)`);
+      const k = names.indexOf('./' + f); if (N && k >= 0) { const has = new Set(N.n[k].map(i => names[i])); for (const g of t.matchAll(/^\s*(?:import|export)\s[^'"]*?['"](\.[^'"]+)['"]/gm)) { const q = './' + path.posix.normalize(path.posix.join(path.posix.dirname(f), g[1])); if (names.includes(q)) C.ok(has.has(q), `index.html doesn't know that ${f} imports ${q}: run python3 tools/stamp.py`); } } } }
   for (const f of ['index.html', 'version.json', ...walk('js'), ...walk('assets'), ...walk('tools/voice_lines')]) {
     if (BAD.test(f)) C.ok(false, `banned word in the file name ${f}`);
     if (/\.(js|json|html|css|md|txt|mjs)$/.test(f) && BAD.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))) C.ok(false, `banned word in ${f}`);
