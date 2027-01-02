@@ -1,5 +1,7 @@
 # The new bodies: what's still wrong, worst first
 
+**Carried on** in `claude/newbodies-2` (from 05:00, 2027-01-02): this list from the top, the clothes beside today's, and films 2 to 4 once the bodies stop changing. Here and not there: the third checks, memory and loading, the shoulders try (`js/bodies.js SLOPE`, `shoulders.jpg`), `film_1.mp4` with the new walk, `slopes.mjs` and `swing.mjs`. Nothing here touches a body's own file, so the two join cleanly (tried at 5a0465ef; the holds and far-off bodies want making again after).
+
 All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 2027-01-01 in plain daylight, front, back and side, sat, arms forward and arms straight up, today's body beside the new one. Pictures: `all.jpg` (everybody), `portraits.jpg` (the head-and-shoulders, today's above, new below).
 
 ## Somebody would notice on a phone
@@ -52,7 +54,7 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 - `grips`: celery, the palm or a finger 3 to 5 mm off it: Ronnie, Dylan, Ben, Oliver. Tommy's burger's 20 degrees off level at his mouth (15 allowed).
 - `sndgunhold`: a computer player's hand off its gun once, 50 to 98 mm (45): Ronnie's, Alfie's, Aidan's and Tommy's runs; Ronnie's and Alfie's do on today's bodies too.
 
-**Arms as they walk, with the new walk in** (2027-01-02, all sixteen, how far an upper arm is out from the side): 8 or 9 degrees stood, 16 to 18 at the most walking. **Tommy's was 32, and went up to 60 in a third of a second; mended** (`js/tommyanim.js clearArms`, a pass only he has, measured off today's body, on top of `js/armpath.js`: left out on his new body but for emotes and guns; his emotes are the same, his burger and gun lines as before). Left: Joe's goes 24 out round his stomach and drops 7 degrees in one picture coming back (`js/armpath.js keepOut`, the arms' own). `film_1.mp4` is made again with the new walk; films 2 to 4 are still to do.
+**Arms as they walk, with the new walk in** (2027-01-02, `tools/rig/newbody/swing.mjs`, all sixteen, how far an upper arm is out from the side): 8 or 9 degrees stood, 16 to 18 at the most walking. Tommy's was 32 and went up to 60 (his own old pass, `js/tommyanim.js clearArms`); mended on `claude/walk`, today's body and the new. **For the walk to settle:** `tommyanim` (today's body) fails since that: an arm is 5.9 cm inside the edge of him it's measured against, 3 allowed; it's let in 8 on purpose, to rest against his shirt. Left: Joe's goes 24 out round his stomach and drops 6 degrees in one picture coming back (`js/armpath.js keepOut`, the arms' own). `film_1.mp4` is made again with the new walk.
 
 **Memory and loading, all sixteen on** (2027-01-02, the new walk in, the pub's free roam, `quickmem`, today's and new side by side on one machine): no worse, mostly better.
 
