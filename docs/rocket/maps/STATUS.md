@@ -21,6 +21,8 @@ SIGNS, all three (sent to the owner, no answer yet): every background sign drawn
 
 GOALS: dark inside again at the Oysterfleet and Waterside, the net still showing. And a fault put right that the LIVE game has too: both goals glowed from kick-off until the first goal went in (the flash for a goal was left on). saladarena checks it now.
 
+UP TO DATE with the live game 2.31.549 (the new cars and bodies), merged 2027-01-02 with no clashes; the before and now sheets are taken again with them. Lint, saladarena and saladsim pass. saladsky fails on one line, "3% of the ground round a car's in its shadow" (it wants 5%), in the Food Bowl and at Waterside, and the live game fails it the same way without any of this: it came with the new cars, and isn't a grounds change.
+
 **Know before it goes live:** The signs' sheet is bigger on the graphics chip (about 11 MB a ground against 2, only one ground at a time). The arena files are zipped now, so each ground is less to download than before the signs. Same time to get ready as before (timed four times each, old and new). Waterside gets ready about 0.2 to 0.3 s slower than before on the test machine (1.8 s against 1.5 to 1.6), which draws with no graphics chip; not tried on a phone. saladarena's limit went from 250,000 triangles to 400,000 and no longer says "no more than the salad bowl's", because the people are real ones now (Waterside: 349,000; the brief allows a million).
 
 **Yes from the owner (ready to go live):** nothing yet. **Left:** the Oysterfleet's front to match the real one being rebuilt on claude/oysterfleet-map, once that's finished there; whatever the owner says about the three drafts; a look on a real phone.
