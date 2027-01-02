@@ -136,6 +136,50 @@ export function armPlaces(g, rag, arm) {
   return ax;
 }
 
+// WHICH PIECE EACH POINT IS ON: the skin is the piece the fingers are on; a sleeve is another that goes on up past the elbow or
+// is a hand's width long; anything else is a band, a bracelet or a watch. (A body that's all one piece is told by its colour
+// instead.) rsB's last number: 1 a thumb, 0 skin, -0.5 a band, -1 a sleeve. rsA's last: on the forearm, less than 0 the nearer
+// cloth or a band lies on it (its shade); on a sleeve, how far from its end (1: 4cm). Returns the ends of the sleeves
+function pieces(g, full, arm) {
+  const P = g.attributes.position, A = g.attributes.rsA.array, B = g.attributes.rsB.array, n = P.count, ix = g.index.array, all = full.index.array, used = new Uint8Array(n), id = new Int32Array(n), K = new Map(), q = (x) => Math.round(x * 20000) + 40000;
+  for (let i = 0; i < ix.length; i++) used[ix[i]] = 1;
+  for (let i = 0; i < n; i++) { const k = (q(P.getX(i)) * 131072 + q(P.getY(i))) * 65536 + q(P.getZ(i)) % 65536, v = K.get(k); if (v === undefined) { K.set(k, i); id[i] = i; } else id[i] = v; }
+  const up = Int32Array.from(id), find = (v) => { while (up[v] !== v) v = up[v] = up[up[v]]; return v; };
+  for (let t = 0; t < ix.length; t += 3) { const a = find(id[ix[t]]); up[find(id[ix[t + 1]])] = a; up[find(id[ix[t + 2]])] = a; }
+  const C = new Map(); for (let i = 0; i < n; i++) if (used[i]) { const r = find(id[i]), u = A[i * 4] / 32767; let c = C.get(r); if (!c) C.set(r, c = { r, n: 0, f: 0, lo: 9, hi: -9, side: P.getX(i) > 0 ? 'L' : 'R' }); c.n++; if (B[i * 4 + 1] > 60) c.f++; c.lo = Math.min(c.lo, u); c.hi = Math.max(c.hi, u); }
+  for (const c of C.values()) c.kind = c.f > 20 ? 'skin' : c.hi - c.lo > 0.2 || c.lo < -0.15 ? 'sleeve' : 'band';
+  const near = new Map(), G = 0.02, cell = (x, y, z) => (Math.floor(x / G) + 500) * 1e6 + (Math.floor(y / G) + 500) * 1e3 + Math.floor(z / G) + 500;
+  for (let i = 0; i < n; i++) { if (!used[i]) continue; const c = C.get(find(id[i])); if (c.kind === 'skin') continue; B[i * 4 + 3] = c.kind === 'sleeve' ? -127 : -64; B[i * 4 + 1] = 0; A[i * 4 + 3] = 32767; if (id[i] !== i && used[id[i]]) continue; const k = cell(P.getX(i), P.getY(i), P.getZ(i)); (near.get(k) || near.set(k, []).get(k)).push(i); }
+  if (near.size) for (let i = 0; i < n; i++) { if (!used[i] || B[i * 4 + 3] < 0 || B[i * 4 + 1] > 12) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let d = 4e-4;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const L = near.get(cell(x + a * G, y + b * G, z + c * G)); if (L) for (const j of L) { const e = (P.getX(j) - x) ** 2 + (P.getY(j) - y) ** 2 + (P.getZ(j) - z) ** 2; if (e < d) d = e; } }
+    A[i * 4 + 3] = -Math.round((1 - Math.sqrt(d) / 0.02) * 32767); }
+  // the open ends
+  const E = new Map(), adj = new Map(); for (let t = 0; t < all.length; t += 3) for (let e = 0; e < 3; e++) { const i = all[t + e], j = all[t + (e + 1) % 3]; if (!used[i] && !used[id[i]]) continue; const a = id[i], b = id[j]; if (a === b) continue; const k = a < b ? a * n + b : b * n + a, o = E.get(k); if (o) o[2]++; else E.set(k, [i, j, 1]); }
+  for (const [i, j, c] of E.values()) if (c === 1 && used[i] && used[j] && C.get(find(id[i])).kind === 'sleeve') { const a = id[i], b = id[j]; (adj.get(a) || adj.set(a, { i, to: [] }).get(a)).to.push(b); (adj.get(b) || adj.set(b, { i: j, to: [] }).get(b)).to.push(a); }
+  const ends = [], seen = new Set();
+  for (const s of adj.keys()) { if (seen.has(s) || adj.get(s).to.length !== 2) continue; const L = []; let v = s, was = -1, ok = true; do { seen.add(v); L.push(adj.get(v).i); const t = adj.get(v).to; if (t.length !== 2) { ok = false; break; } const w = t[0] !== was ? t[0] : t[1]; was = v; v = w; } while (v !== s && L.length < 999); if (!ok || L.length < 16) continue;
+    const S = P.getX(s) > 0 ? 'L' : 'R', a = arm[S], m = new THREE.Vector3(), p = new THREE.Vector3(); let lo = 9, hi = -9, r = 0; for (const i of L) { p.fromBufferAttribute(P, i).sub(a.el); const t = p.dot(a.f0); lo = Math.min(lo, t); hi = Math.max(hi, t); r += p.addScaledVector(a.f0, -t).length(); m.add(p.fromBufferAttribute(P, i)); }
+    if (hi - lo < 0.045) ends.push({ S, L, t: (lo + hi) / 2, r: r / L.length, m: m.divideScalar(L.length) }); }
+  const out = []; for (const S of ['L', 'R']) { const e = ends.filter(e => e.S === S).sort((a, b) => b.t - a.t); if (e.length) out.push(e.filter(x => e[0].t - x.t < 0.03).sort((a, b) => b.r - a.r)[0]); }
+  for (const h of out) for (let i = 0; i < n; i++) if (used[i] && B[i * 4 + 3] === -127 && (P.getX(i) > 0) === (h.S === 'L')) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let d = 1.6e-3; for (const j of h.L) { const e = (P.getX(j) - x) ** 2 + (P.getY(j) - y) ** 2 + (P.getZ(j) - z) ** 2; if (e < d) d = e; } A[i * 4 + 3] = Math.round(Math.sqrt(d) / 0.04 * 32767); }
+  return out;
+}
+// a sleeve's end turned over and in, as cloth is (it was one sheet with no edge): a strip round each, 2.4mm thick
+const LIP = [[0, 0, 1, 0], [-0.25, 0.9, 0.75, 0.66], [-1.2, 1.35, 0, 1], [-2.15, 0.9, -0.75, 0.66], [-2.5, -0.6, -1, 0], [-2.5, -16, -1, 0]];
+function hems(g, ends, arm) {
+  if (!ends.length) return null; const names = ['uv', 'skinIndex', 'skinWeight', 'aTone', 'rsA', 'rsB'].filter(k => g.attributes[k]), nv = ends.reduce((s, e) => s + e.L.length * LIP.length, 0), P = g.attributes.position, N0 = g.attributes.normal, pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), ix = [], src = new Int32Array(nv), p = new THREE.Vector3(), u = new THREE.Vector3(), d = new THREE.Vector3(), t = new THREE.Vector3(); let o = 0;
+  for (const e of ends) { const m = e.L.length, f = arm[e.S].f0; let turn = 0;
+    for (let i = 0; i < m; i++) { const v = e.L[i], a = e.L[(i + m - 1) % m], b = e.L[(i + 1) % m]; p.fromBufferAttribute(P, v); t.fromBufferAttribute(P, b).sub(u.fromBufferAttribute(P, a)).normalize();
+      // (out: away from the sleeve's middle; down: along the arm; both square to the edge)
+      u.copy(p).sub(e.m).addScaledVector(f, -p.clone().sub(e.m).dot(f)).addScaledVector(t, -u.dot(t)).normalize(); d.crossVectors(t, u); if (d.dot(f) < 0) d.negate(); if (i === 0) turn = new THREE.Vector3().crossVectors(t, d).dot(u) > 0 ? 1 : 0;
+      LIP.forEach((q, k) => { const w = o + i * LIP.length + k; src[w] = v; for (let c = 0; c < 3; c++) { const uc = u.getComponent(c), dc = d.getComponent(c); pos[w * 3 + c] = p.getComponent(c) + (uc * q[0] + dc * q[1]) * 0.001; nor[w * 3 + c] = k ? uc * q[2] + dc * q[3] : N0.getComponent(v, c); } });
+      for (let k = 0; k < LIP.length - 1; k++) { const A = o + i * LIP.length + k, B = A + 1, C = o + ((i + 1) % m) * LIP.length + k, D = C + 1; if (turn) ix.push(A, B, C, B, D, C); else ix.push(A, C, B, B, C, D); } }
+    o += m * LIP.length; }
+  const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(pos, 3)); h.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  for (const k of names) { const a = g.attributes[k], z = a.itemSize, D = new a.array.constructor(nv * z); for (let i = 0; i < nv; i++) for (let c = 0; c < z; c++) D[i * z + c] = a.array[src[i] * z + c]; if (k === 'rsA') for (let i = 0; i < nv; i++) D[i * 4 + 3] = 0; h.setAttribute(k, new THREE.BufferAttribute(D, z, a.normalized)); }
+  h.setIndex(ix); h.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return h;
+}
+
 // ---------------------------------------------------------------- and how it's drawn
 const VERT = `#include <skinnormal_vertex>
   vSA = rsA; vSB = rsB; vSP = position;
@@ -143,20 +187,21 @@ const VERT = `#include <skinnormal_vertex>
   #ifdef USE_SKINNING
     sm = mat3(skinMatrix);
   #endif
-  vSX = normalMatrix * (sm * ax); vSY = normalMatrix * (sm * by); vSQ = vec3(dot(position, ax), dot(position, by), dot(position, cross(ax, by))); }`;
+  vSX = normalMatrix * (sm * ax); vSY = normalMatrix * (sm * by); if (rsB.w < -0.25 && rsB.w > -0.75) rsOut = 0.0011; vSQ = vec3(dot(position, ax), dot(position, by), dot(position, cross(ax, by))); }`;
 const HEAD = `varying vec4 vSA, vSB; varying vec3 vSX, vSY, vSQ;
 uniform sampler2D rsSheet, rsMap; uniform vec4 rsOwn; uniform vec3 rsHair;
-float rsK = 0.0, rsNail = 0.0, rsWet = 0.0; vec3 rsRat = vec3(1.0); vec2 rsG1 = vec2(0.0), rsG2 = vec2(0.0), rsGm = vec2(0.0), rsDg = vec2(0.0);
+float rsK = 0.0, rsC = 0.0, rsSh = 0.0, rsNail = 0.0, rsWet = 0.0; vec3 rsRat = vec3(1.0); vec2 rsG1 = vec2(0.0), rsG2 = vec2(0.0), rsGm = vec2(0.0), rsDg = vec2(0.0);
 vec4 rsWob(vec2 p) { return vec4(sin(p.x * 1.7 + sin(p.y * 2.3)), sin(p.y * 1.9 + sin(p.x * 1.3)), sin(p.x * 4.1 + p.y), sin(p.y * 3.7 - p.x * 1.1)); }
 `;
 // (colour: after their own picture's been read and toned)
 const COL = `
   { vec3 c = diffuseColor.rgb; float mx = max(c.r, 0.004);
     rsK = smoothstep(0.14, 0.3, (c.r - c.b) / mx) * smoothstep(0.0, 0.1, (c.r - c.g) / mx) * smoothstep(0.24, 0.34, c.g / mx);      // (skin by its colour, light or dark: not a sleeve, a watch or a band)
+    rsC = vSB.w < -0.75 ? 1.0 : vSB.w < -0.25 ? 0.0 : (1.0 - rsK) * (1.0 - smoothstep(-0.02, 0.02, vSA.x)) * step(0.001, abs(vSA.x)); if (vSB.w < -0.25) rsK = 0.0; rsSh = vSB.w < -0.25 ? 0.0 : clamp(-vSA.w, 0.0, 1.0) * (1.0 - clamp(vSB.y * 4.0, 0.0, 1.0));
     vec3 bn = normalize(cross(vSX, vSY)), n0 = normalize(vNormal); float wz = smoothstep(0.35, 0.65, abs(dot(n0, bn)) / (abs(dot(n0, bn)) + abs(dot(n0, normalize(vSY))) + 1e-4));
     vec2 p1 = vSQ.xy / ${TILE}, p2 = vSQ.xz / ${TILE} + 0.37; vec4 a = texture2D(rsSheet, p1), b = texture2D(rsSheet, p2), m4 = mix(b, a, wz);
     vec4 a2 = texture2D(rsSheet, p1 * 0.83 + vec2(0.21, 0.47)), b2 = texture2D(rsSheet, p2 * 0.83 + vec2(0.63, 0.11));
-    float u = vSA.x, lat = vSA.y * 1.1, s = vSA.z * 4.0, fl = vSA.w, fb = vSB.x, fg = clamp(vSB.y, 0.0, 1.0), th = vSB.w, back = smoothstep(-0.3, 0.3, vSB.z), edge = 1.0 - smoothstep(0.66, 0.97, abs(lat)), on = (1.0 - fg) * smoothstep(-0.02, 0.06, u) * edge;
+    float u = vSA.x, lat = vSA.y * 1.1, s = vSA.z * 4.0, fl = vSA.w * step(0.02, vSB.y), fb = vSB.x, fg = clamp(vSB.y, 0.0, 1.0), th = vSB.w, back = smoothstep(-0.3, 0.3, vSB.z), edge = 1.0 - smoothstep(0.66, 0.97, abs(lat)), on = (1.0 - fg) * smoothstep(-0.02, 0.06, u) * edge;
     vec2 mu = vec2(u, clamp(lat * 0.5 + 0.5, 0.004, 0.996) * 0.5); vec4 mb = texture2D(rsMap, mu), mi = texture2D(rsMap, mu + vec2(0.0, 0.5)), mp = mix(mi, mb, back);
     float palm = (1.0 - back) * smoothstep(0.49, 0.56, u), pad = fg * (1.0 - smoothstep(-0.2, 0.25, fb));
     rsGm = (mp.rg - 0.5) * 2.0 * on * rsOwn.y; float fine = rsOwn.z * (1.0 - 0.45 * max(palm, pad));
@@ -183,8 +228,15 @@ const COL = `
     float hz = (1.0 - fg) * smoothstep(-0.65, 0.3, vSB.z + 0.3 * bl) * (u < 0.5 ? smoothstep(-0.5, 0.15, u) : mix(1.0, 0.3, smoothstep(0.47, 0.6, u)) * (1.0 - smoothstep(0.8, 0.95, u))) + fg * 0.4 * (1.0 - th) * smoothstep(0.3, 0.8, fb) * smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.65, 0.85, s));
     float ha = max(mix(b.a, a.a, wz), mix(b2.a, a2.a, wz) * smoothstep(0.35, 0.6, rsOwn.x)) * hz * smoothstep(0.0, 0.5, rsOwn.x) * rsK * (1.0 - rsNail); c = mix(c, min(rsHair, c * 0.75), min(ha * (0.5 + 0.55 * rsOwn.x), 0.92));
     rsWet = (1.0 - ha) * (0.85 + 0.5 * bl) * (1.0 - 0.6 * mp.a * on);
+    // (under a sleeve's end or a band: its shade on the skin)
+    c *= mix(vec3(1.0), vec3(0.5, 0.36, 0.33), pow(rsSh, 2.5) * 0.85);
+    // a sleeve: its weave, its soft folds, the line of stitches 2cm from its end
+    if (rsC > 0.5) { float e = vSB.w < -0.75 ? vSA.w * 40.0 : 40.0, hemL = e - 19.0, st = exp(-hemL * hemL * 2.2), run = (vSQ.y * 0.7 + vSQ.z) * 2200.0; c *= 1.0 - 0.28 * st * (0.55 + 0.45 * sin(run)); c *= 1.0 - 0.1 * exp(-(hemL - 1.6) * (hemL - 1.6) * 0.5); c *= 1.0 + (m4.b - 0.5) * 0.07; rsGm = vec2(hemL * st * 0.55, 0.0) * step(e, 38.0);
+      vec2 wv = vSQ.yz * 5200.0; float q = (1.0 - smoothstep(0.35, 1.2, fwidth(vSQ.x) * 5200.0)), ya = mix(wv.x, wv.y, wz), xa = vSQ.x * 5200.0, tw = sin(xa + ya) * sin(xa - ya); rsG1 = vec2(cos(xa + ya), cos(xa - ya)) * 0.1 * q * wz + rsG1 * 0.25; rsG2 = vec2(cos(xa + ya), cos(xa - ya)) * 0.1 * q * (1.0 - wz) + rsG2 * 0.25; c *= 1.0 + 0.05 * tw * q;
+      vec2 f1 = vec2(vSQ.x * 1.1 + vSQ.z * 1.6, vSQ.y * 2.6 - vSQ.x * 0.9), f2 = f1 + vec2(0.012, 0.0), f3 = f1 + vec2(0.0, 0.012); float h1 = textureLod(rsSheet, f1, 4.5).b; rsDg = (vec2(textureLod(rsSheet, f2, 4.5).b, textureLod(rsSheet, f3, 4.5).b) - h1) * 2.2; }
     rsRat = c / max(diffuseColor.rgb, vec3(0.004)); diffuseColor.rgb = c; }`;
 const NRM = `
+  if (rsC > 0.5) { vec3 X = normalize(vSX), Y = normalize(vSY), Z = cross(X, Y), g = X * (rsG1.x + rsG2.x - rsGm.x + rsDg.x) + Y * (rsG1.y + rsDg.y) + Z * (rsG2.y + rsDg.y * 0.5); g -= normal * dot(g, normal); normal = normalize(normal - g); }
   if (rsK > 0.01) { vec3 X = normalize(vSX), Y = normalize(vSY), Z = cross(X, Y); 
     vec3 g = (X * rsG1.x + Y * rsG1.y + X * rsG2.x + Z * rsG2.y) * 0.62 * (1.0 - rsNail);
     // (the flat map's own across: which way 'vSA.y' grows on the screen, and along a finger the same)
@@ -206,7 +258,7 @@ export function skinMat(m, who, axes) {
   const own = { rsOwn: { value: new THREE.Vector4(o.hair, o.vein, o.line, 0) }, rsHair: { value: new THREE.Vector3(hc.r, hc.g, hc.b) }, rsAxL: { value: axes.L || new THREE.Vector3(1, 0, 0) }, rsAxR: { value: axes.R || new THREE.Vector3(-1, 0, 0) }, rsSheet: U.rsSheet, rsMap: U.rsMap };
   m.userData.armSkin = own;
   m.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); Object.assign(sh.uniforms, own);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rsA, rsB; varying vec4 vSA, vSB; varying vec3 vSX, vSY, vSQ; uniform vec3 rsAxL, rsAxR;').replace('#include <skinnormal_vertex>', VERT.replace(' vSP = position;', ''));
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rsA, rsB; varying vec4 vSA, vSB; varying vec3 vSX, vSY, vSQ; uniform vec3 rsAxL, rsAxR; float rsOut = 0.0;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normal * rsOut;      // (a bracelet sits on the skin, not half in it: 1.1mm)').replace('#include <skinnormal_vertex>', VERT.replace(' vSP = position;', ''));
     let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD);
     f = f.replace('#include <alphamap_fragment>', COL + '\n  #include <alphamap_fragment>');
     f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= rsRat;');
@@ -214,6 +266,6 @@ export function skinMat(m, who, axes) {
     sh.fragmentShader = f; };
   m.customProgramCacheKey = () => 'rsskin|' + key; m.needsUpdate = true; return m;
 }
-export async function armSkin(mesh, rag, arm, who) {
-  await skinPictures(); const g = mesh.geometry; if (!rag.digits) return; skinMat(mesh.material, who, armPlaces(g, rag, arm));
+export async function armSkin(mesh, rag, arm, who, full) {
+  await skinPictures(); const g = mesh.geometry; if (!rag.digits) return null; const axes = armPlaces(g, rag, arm), ends = pieces(g, full, arm); skinMat(mesh.material, who, axes); return hems(g, ends, arm);
 }

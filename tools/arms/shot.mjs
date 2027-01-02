@@ -2,14 +2,14 @@
 // (390x844, three dots to a point). From tests/: node ../tools/arms/shot.mjs <folder> (one browser, the game's own page).
 //   WHO=ronnie,chloe  WHAT=ketchup,cheese,bomb,burger,pint,bare  SKY=sunny,rain,night  AT=garden|inside  YAW=degrees from the sun
 //   CROP=x,y,w,h in points (the part kept; default the bottom half)  ZOOM=1 (2: drawn twice as close: really drawn, not stretched)
-//   ROOT=<another checkout> for the same picture of its game   EVAL=<js run in the page before each picture> (a||b: one of each)   MEM=1: what's held on the chip
+//   ROOT=<another checkout> for the same picture of its game   EVAL=<js run in the page before each picture> (a@@b: one of each)   MEM=1: what's held on the chip
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const root = path.resolve(process.env.ROOT || new URL('../..', import.meta.url).pathname), out = path.resolve(process.argv[2] || '.');
 const { launch, newPage, startGame, everybodyDrawn } = await import(pathToFileURL(path.join(root, 'tests/lib/game.mjs')));
 const E = process.env, L = (k, d) => (E[k] || d).split(','), WHO = L('WHO', 'ronnie'), WHAT = L('WHAT', 'ketchup'), SKY = L('SKY', 'sunny'), AT = E.AT || 'garden', ZOOM = +E.ZOOM || 1, CROP = L('CROP', '0,422,390,422').map(Number), YAW = L('YAW', '120').map(Number);
 const GUN = (w) => !['burger', 'pint', 'bare'].includes(w), snd = WHAT.some(GUN); fs.mkdirSync(out, { recursive: true });
 if (snd && WHAT.some(w => !GUN(w))) throw new Error('guns and food: a run each');
-const EV = (E.EVAL || '').split('||');
+const EV = (E.EVAL || '').split('@@');
 const b = await launch(), t0 = Date.now();
 try {
   const p = await newPage(b, { width: 390, height: 844, mobile: true, dsf: 3 });

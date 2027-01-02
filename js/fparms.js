@@ -192,13 +192,14 @@ class Body {
       const r0 = Math.atan2(_v.crossVectors(dn, pa).dot(f0), dn.dot(pa));
       this.arm[S] = { sh, el, wr, u0, f0, h0, r0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, H: an && an.hands[S], side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
     }
-    if (!SKIN_OFF) try { await armSkin(mesh, rag, this.arm, this.ch); } catch (e) { console.warn('armskin', this.ch, e); }      // (pores, hairs, nails: js/armskin.js. Off with sessionStorage rs_armskin = '0')
+    if (!SKIN_OFF) try { const h = await armSkin(mesh, rag, this.arm, this.ch, base);      /* (and its sleeves' ends turned over) */
+      if (h) { const hm = this.hem = new THREE.SkinnedMesh(h, mesh.material); hm.name = 'fp hems'; hm.frustumCulled = false; hm.castShadow = false; hm.receiveShadow = mesh.receiveShadow; hm.renderOrder = 4; rag.group.add(hm); hm.bind(mesh.skeleton, mesh.bindMatrix); } } catch (e) { console.warn('armskin', this.ch, e); }      // (pores, hairs, nails: js/armskin.js. Off with sessionStorage rs_armskin = '0')
     // (the hands' own shape, in a few numbers: a kept fit is only for these hands)
     const D = rag.digits || {}; this.url = mf.url; this.nums = ['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; }).map(r4); this.sig = hashStr([mf.url, ...this.nums].join(','));
     this.ready = true;
     return this;
   }
-  dispose() { if (this.rag) { try { this.rag.dispose(); } catch (e) {} if (this.rag.group) this.rag.group.removeFromParent(); } if (this.mesh) { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); } }
+  dispose() { if (this.rag) { try { this.rag.dispose(); } catch (e) {} if (this.rag.group) this.rag.group.removeFromParent(); } if (this.hem) { this.hem.removeFromParent(); this.hem.geometry.dispose(); } if (this.mesh) { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); } }
 }
 
 // ---------------------------------------------------------------- THE GRIPS
