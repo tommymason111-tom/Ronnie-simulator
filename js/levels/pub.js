@@ -513,7 +513,7 @@ export async function buildPub(scene) {
     putS(lathe([[0.04, 0], [0.09, 0.005], [0.09, 0.03], [0.05, 0.04]], 16), 0x161616, KP, 0.45, x, z, 0, 0, 0.68, 0);
     for (const a of [0, Math.PI / 2]) { const g = bev(0.62, 0.04, 0.055, 0.012, 1), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const t = Math.abs(q.getX(j)) / 0.31; q.setY(j, q.getY(j) * (1 - 0.4 * t) + 0.025 * (1 - t * t)); } g.computeVertexNormals();
       putS(g, 0x161616, KP, 0.45, x, z, a, 0, 0.022, 0); for (const e of [-1, 1]) putS(CYL(0.03, 0.032, 0.012, 10), 0x2a2a2a, KP, 0.2, x, z, a, e * 0.29, 0.006, 0); }
-    for (const side of [-1, 1]) pubChair(alongX ? x + side * (w / 2 + 0.27) : x, alongX ? z : z + side * (d / 2 + 0.27), alongX ? (side > 0 ? Math.PI / 2 : -Math.PI / 2) : (side > 0 ? 0 : Math.PI), sorts && sorts[side > 0 ? 1 : 0]);
+    for (const side of [-1, 1]) pubChair(alongX ? x + side * (w / 2 + 0.32) : x, alongX ? z : z + side * (d / 2 + 0.32), alongX ? (side > 0 ? Math.PI / 2 : -Math.PI / 2) : (side > 0 ? 0 : Math.PI), sorts && sorts[side > 0 ? 1 : 0]);
     candles.push([x, z]);
   };
   const candles = [];
