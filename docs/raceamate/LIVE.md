@@ -6,7 +6,8 @@
 
 ## Passed on the release
 - iPhone's engine (GitHub): racenow `PART=lobby` (first page 0.2 s, ready 1.7 s, 1.1 s going back in) and `PART=now`, trolley `PART=page`, places, mp, loadinstant, letgo.
-- Chromium: racenow `PART=lobby`, trolley `PART=race`, upahead, putback and readymade for Lidl, quickmem, bodyshare, weather, clash, places (here and on GitHub), mp, menus, menusalive, modemenus, crashstress, crashquiet, netfuzz, talk, cutscene, sounds, loadinstant, loadwho, titlehide, titleshine, letgo, blackbody, lobbyroute, gamefree (`chance`, `left`, `tour`), lint, docpages, notes, server.
+- Chromium: racenow `PART=lobby`, trolley `PART=race`, upahead, putback and readymade for Lidl, quickmem, bodyshare, weather, clash, places (here and on GitHub), mp, menus, modepicker, menusalive, modemenus, crashstress, crashquiet, netfuzz, talk, cutscene, sounds, loadinstant, loadwho, titlehide, titleshine, letgo, blackbody, lobbyroute, gamefree (`chance`, `left`), lint, docpages, notes, server.
+- Stopped part-way: gamefree `tour` (two games in, nothing wrong; my watch on it ran out). GitHub's letgo job (letgo, gamefree, blackbody, lobbyroute) ran out of time, so those were run here.
 - Not run: chaos, memsweep, firstgame, perf, and Firefox. VR is off.
 
 ## Failed, and why it didn't hold it
