@@ -253,10 +253,10 @@ def make(who):
         en = min((q for ab in edge for q in ab), key=lambda q: np.hypot(*(q[:2] - nas))); dn_ = (mid_ - nas) / np.linalg.norm(mid_ - nas); q = nas + dn_ * 0.0021; O.ball([q[0], q[1], en[2] - 0.0022], 1, HEA, 12, look1(*q) * 0.62 + np.array([170, 84, 78]) * 0.38, 14, 0.9, (0.0022, 0.0013, 0.0015))
         # (the lashes: out, and round upwards; short ones under)
         LP, LN_, LI_ = [], [], []
-        for top in (1, 0):
+        for top in (1,):
             sg_ = [(a, b) for a, b in edge if ((a[1] + b[1]) / 2 > mid_[1] + 0.0008) == bool(top)]; wl = np.array([np.linalg.norm(b - a) for a, b in sg_]); cs = np.r_[0, np.cumsum(wl)]
-            for t in np.sort(RNG.random(70 if top else 16)) * cs[-1]:
-                i_ = min(len(wl) - 1, np.searchsorted(cs, t, 'right') - 1); a, b = sg_[i_]; q = a + (b - a) * ((t - cs[i_]) / max(wl[i_], 1e-9)); fan = (q[0] - mid_[0]) / 0.014 + RNG.normal(0, 0.16); ln = (0.0024 if top else 0.0013) * (0.7 + 0.5 * RNG.random()) * (0.75 + 0.35 * min(1, abs(fan))); up = 1 if top else -1; d = np.array([fan * 0.55, -0.10 * up, 1.0]); d /= np.linalg.norm(d); side = np.array([1.0, 0, -fan * 0.3]); f = len(LP); wd = 0.00009 if top else 0.00006; q = q - [0, 0, 0.0006]
+            for t in np.sort(RNG.random(120)) * cs[-1]:
+                i_ = min(len(wl) - 1, np.searchsorted(cs, t, 'right') - 1); a, b = sg_[i_]; q = a + (b - a) * ((t - cs[i_]) / max(wl[i_], 1e-9)); fan = (q[0] - mid_[0]) / 0.014 + RNG.normal(0, 0.16); ln = (0.0024 if top else 0.0013) * (0.7 + 0.5 * RNG.random()) * (0.75 + 0.35 * min(1, abs(fan))); up = 1 if top else -1; d = np.array([fan * 0.55, 0.05, 1.0]); d /= np.linalg.norm(d); side = np.array([1.0, 0, -fan * 0.3]); f = len(LP); wd = 0.00007; q = q + np.array([0, -0.0003, 0.0003])
                 for h_ in range(4): u_ = h_ / 3; c_ = q + d * ln * u_ + np.array([fan * 0.15, up * 0.75, -0.25]) * ln * u_ * u_; LP += [c_ - side * wd * (1 - u_ * 0.9), c_ + side * wd * (1 - u_ * 0.9)]; LN_ += [[0, 0.4, 0.9]] * 2
                 for h_ in range(3): g_ = f + h_ * 2; LI_ += [(g_, g_ + 1, g_ + 3), (g_, g_ + 3, g_ + 2)]
         O.add(LP, LN_, None, LI_, HEA, 4, hairc, gloss=0.12)
@@ -291,10 +291,10 @@ def make(who):
         PP, NN, CC, WW, II = [], [], [], [], []
         for a, b in zip(ring_, ring_[1:]):
             f = len(PP); wa, wb = jawed(np.array([a, b]), sd)
-            for g_, (dy, dz, ny, nz, dk) in enumerate(((-0.0002, -0.0003, 0.35, 0.95, 1.0), (0.0006, -0.0005, 0.62, 0.78, 0.97), (0.0015, -0.0011, 0.90, 0.40, 0.88), (0.0028, -0.0019, 0.8, -0.3, 0.70), (0.0060, -0.0032, 0.3, -0.95, 0.42), (0.0110, -0.0040, 0.1, -1.0, 0.26))):
-                for q in (a, b): k_ = 0.12 + 0.88 * min(1, max(0, (mw - abs(q[0] - cx)) / 0.009)); PP.append(q + [0, -sd * dy * k_, dz * k_]); NN.append([0, sd * ny, nz]); CC.append(lipat(q[0], sd) * dk * np.array([1, 0.94 - 0.05 * g_, 0.94 - 0.05 * g_]))
+            for g_, (dy, dz, ny, nz, dk) in enumerate(((-0.0013, -0.0004, 0.02, 1.0, 1.0), (-0.0006, 0.00012, 0.16, 0.98, 1.0), (0.0001, 0.00012, 0.45, 0.9, 1.0), (0.0006, -0.0005, 0.62, 0.78, 0.97), (0.0015, -0.0011, 0.90, 0.40, 0.88), (0.0028, -0.0019, 0.8, -0.3, 0.70), (0.0060, -0.0032, 0.3, -0.95, 0.42), (0.0110, -0.0040, 0.1, -1.0, 0.26))):
+                for q in (a, b): k_ = 0.12 + 0.88 * min(1, max(0, (mw - abs(q[0] - cx)) / 0.009)); PP.append(q + [0, -sd * dy * k_, dz * k_]); NN.append([0, sd * ny, nz]); CC.append((np.asarray(LOOK(np.array([q[0]]), np.array([seam(q[0]) - sd * (0.0021 if g_ == 0 else 0.0017)])))[0] * (1 - 0.35 * g_) + lipat(q[0], sd) * 0.35 * g_ if g_ < 3 else lipat(q[0], sd)) * dk * np.array([1, 1 - 0.05 * max(0, g_ - 1), 1 - 0.05 * max(0, g_ - 1)]))
                 WW += [wa, wb]
-            for g_ in range(5): h_ = f + g_ * 2; II += [(h_, h_ + 1, h_ + 3), (h_, h_ + 3, h_ + 2)]
+            for g_ in range(7): h_ = f + g_ * 2; II += [(h_, h_ + 1, h_ + 3), (h_, h_ + 3, h_ + 2)]
         O.add(PP, NN, None, II, HEA, 12, CC, gloss=0.62, W=WW)
     fl_ = (lipat(cx, -1) + lipat(cx, 1)) / 2; fl_ = fl_ * 0.55 + np.array([176, 84, 82]) * 0.45      # (the wet parts further in: theirs, and redder)
     # (behind them: cheeks, roof, floor and throat, in one sleeve from the back of the lips, its floor on the jaw, darker all the way down)
@@ -315,7 +315,7 @@ def make(who):
             for i in range(7): w_ = W_w[i]; TT.append((t + w_ / 2, w_, Hh[i] * (0.96 + 0.08 * RNG.random()), i, sg)); t += w_ * 0.978
         mg = []
         for t, w_, h_, i, sg in TT:
-            gold = row == 0 and (sg, i) == GOLD_.get(who, (0, 0)); nu, nv = 14, 11; VS = [0, 0.12, 0.24, 0.38, 0.52, 0.66, 0.78, 0.87, 0.93, 0.965, 0.988, 1.0]; PP, NN, UU, CC = [], [], [], []; lean, turn = RNG.normal(0, 0.022), RNG.normal(0, 0.045); off = RNG.normal(0, 0.00022); ht = h_ + RNG.normal(0, 0.00018); cen, nn = arch(sg * t); tx = np.array([nn[2], 0, -nn[0]]); th = [0.0021, 0.0020, 0.0027, 0.0034, 0.0036, 0.0045, 0.0045][i]; cusp = [0, 0.0002, 0.0011, 0.0007, 0.0005, 0.0004, 0.0004][i]; lft = [0, 0.0005, -0.0001, 0.0002, 0.0005, 0.0008, 0.0010][i]; shade = 1 - 0.028 * i - 0.03 * RNG.random(); ty = np.array([1, 0.985 - 0.012 * i, 0.955 - 0.028 * i - 0.03 * RNG.random()])
+            gold = row == 0 and (sg, i) == GOLD_.get(who, (0, 0)); nu, nv = 14, 11; VS = [0, 0.12, 0.24, 0.38, 0.52, 0.66, 0.78, 0.87, 0.93, 0.965, 0.988, 1.0]; PP, NN, UU, CC = [], [], [], []; lean, turn = RNG.normal(0, 0.022), RNG.normal(0, 0.045); off = RNG.normal(0, 0.00022); ht = h_ + RNG.normal(0, 0.00018); cen, nn = arch(sg * t); tx = np.array([nn[2], 0, -nn[0]]); th = [0.0021, 0.0020, 0.0027, 0.0034, 0.0036, 0.0045, 0.0045][i]; cusp = [0, 0.0002, 0.0011, 0.0007, 0.0005, 0.0004, 0.0004][i]; lft = [0, 0.0005, -0.0001, 0.0002, 0.0005, 0.0008, 0.0010][i]; shade = 1 - 0.026 * i - 0.10 * RNG.random() - (0.05 if i == 2 else 0); ty = np.array([1, 0.985 - 0.012 * i, 0.965 - 0.026 * i - 0.10 * RNG.random()])
             for a in range(nv + 1):
                 v = VS[a]      # (0 where it goes into the gum, 1 the edge it bites with)
                 wv = w_ / 2 * (0.76 + 0.245 * math.sin(min(1, v / 0.72) * math.pi / 2)) * (1 - 0.10 * max(0, (v - 0.86) / 0.14) ** 2); tv = th * (1.15 - 0.72 * v if i < 3 else 1.1 - 0.25 * v)
@@ -327,8 +327,8 @@ def make(who):
         # (gums: over the root of each, down between them)
         mg.sort(); PP, NN, CC, II = [], [], [], []; ts = np.linspace(mg[0][0] - mg[0][1] / 2, mg[-1][0] + mg[-1][1] / 2, 170); nr = 8; mt = np.array([q[0] for q in mg]); mh = np.array([q[2] for q in mg])
         for t in ts:
-            i_ = int(np.argmin(np.abs(mt - t) / np.array([q[1] for q in mg]))); u_ = min(1, abs(t - mt[i_]) / (mg[i_][1] / 2)); y0 = np.interp(t, mt, mh) * 0.5 + mh[i_] * 0.5 - up * (0.0027 * u_ ** 2.6) + RNG.normal(0, 0.00003); q, n_ = arch(t); rt = 0.0005 * (0.5 + 0.5 * math.cos(u_ * math.pi))
-            for g_ in range(nr): h_ = g_ / (nr - 1); o_ = [0.0012, 0.0029, 0.0034, 0.0036, 0.0036, 0.0034, 0.0030, 0.0020][g_] + rt * math.sin(min(1, h_ * 1.6) * math.pi) - 0.0006 * u_ * (g_ < 3); y_ = y0 + up * [-0.0001, 0.0001, 0.0008, 0.0022, 0.0045, 0.0075, 0.0120, 0.0190][g_]; p_ = q + n_ * o_; p_[1] = y_; PP.append(p_); nn = n_ * 1.0 + np.array([0, -up * [1.2, 0.7, 0.3, 0.05, -0.1, -0.2, -0.3, -0.3][g_], 0]); NN.append(nn / np.linalg.norm(nn)); k_ = [0.80, 1.0, 1.05, 1.0, 0.94, 0.84, 0.70, 0.5][g_] * (1 - 0.10 * u_); CC.append(fl_ * k_ * np.array([1.02, 1.0, 1.0]))
+            i_ = int(np.argmin(np.abs(mt - t) / np.array([q[1] for q in mg]))); u_ = min(1, abs(t - mt[i_]) / (mg[i_][1] / 2)); y0 = np.interp(t, mt, mh) * 0.5 + mh[i_] * 0.5 - up * (0.0036 * u_ ** 2.4) + RNG.normal(0, 0.00003); q, n_ = arch(t); rt = 0.0011 * (0.5 + 0.5 * math.cos(u_ * math.pi))
+            for g_ in range(nr): h_ = g_ / (nr - 1); o_ = [0.0012, 0.0029, 0.0034, 0.0036, 0.0036, 0.0034, 0.0030, 0.0020][g_] + rt * math.sin(min(1, h_ * 1.6) * math.pi) - 0.0009 * u_ * (g_ < 4); y_ = y0 + up * [-0.0001, 0.0001, 0.0008, 0.0022, 0.0045, 0.0075, 0.0120, 0.0190][g_]; p_ = q + n_ * o_; p_[1] = y_; PP.append(p_); nn = n_ * 1.0 + np.array([0, -up * [1.2, 0.7, 0.3, 0.05, -0.1, -0.2, -0.3, -0.3][g_], 0]); NN.append(nn / np.linalg.norm(nn)); k_ = [0.80, 1.0, 1.05, 1.0, 0.94, 0.84, 0.70, 0.5][g_] * (1 - 0.10 * u_); CC.append(fl_ * k_ * np.array([1.02, 1.0, 1.0]))
         for i in range(len(ts) - 1):
             for g_ in range(nr - 1): a = i * nr + g_; II += [(a, a + nr, a + nr + 1), (a, a + nr + 1, a + 1)]
         O.add(PP, NN, None, II, bone, 13, CC, gloss=0.75)
