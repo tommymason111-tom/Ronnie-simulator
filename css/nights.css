@@ -1,5 +1,6 @@
 /* 5 NIGHTS (js/nights/hud.js). Upright phone first. Clock and the torch's battery top right (left of the cog), the call and the camera's name on the left, the mask, the torch and the cameras along the bottom, the map over them: the middle's left alone */
 body.nights :is(#touch, #mp-chip, #nextAttack, #snackscore, #net-stats, .hud-top, #roster-pop, #crosshair, #reticle, #hud, #toast) { display: none !important; }
+body.nights:not(.paused) #menu-btn { z-index: 31; }
 #n5 { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --mo: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace; --bh: 54px; position: fixed; inset: 0; z-index: 30; pointer-events: none; color: #f2f2ec; font: 700 15px/1.25 var(--mo); user-select: none; -webkit-user-select: none; }
 #n5 button { pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; font: inherit; color: inherit; cursor: pointer; }
 #n5 .play { display: none; } #n5[data-m="play"] .play { display: block; } #n5[data-scr]:not([data-scr=""]) .play { display: none; }
