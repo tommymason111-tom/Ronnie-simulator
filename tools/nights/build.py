@@ -178,7 +178,7 @@ def make(who):
         return a, b
     near = lambda *pl: (lambda Q: np.min([np.abs(Q @ np.asarray(n, float) - d) for n, d in pl], axis=0) - GAP)
     # the head off: along a line under the chin at the front, up to the hair at the back
-    nk = np.array([0, 1.0, -0.42]); nk /= np.linalg.norm(nk); p0 = np.array([0, chin - 0.022, at['chin_01'][2] - 0.02]); dn = nk @ p0; hm = S.T[:, :, 1].mean(1) > headY - 0.16; arm = (np.abs(S.T[:, :, 0]).mean(1) > 0.082) & (S.T[:, :, 1].mean(1) < chin - 0.012); hi = Soup(S.T[hm & ~arm]); rest = S.T[~(hm & ~arm)]; nb = len(O.P); head, nck = split(hi, nk, dn, CHE, HEA); drop_ = [k for k in range(nb, len(O.P)) if int(O.B[k][0][0]) == HEA]
+    nk = np.array([0, 1.0, -0.42]); nk /= np.linalg.norm(nk); p0 = np.array([0, chin - 0.022, at['chin_01'][2] - 0.02]); dn = nk @ p0; hm = S.T[:, :, 1].mean(1) > headY - 0.16; arm = (np.abs(S.T[:, :, 0]).mean(1) > 0.082) & (S.T[:, :, 1].mean(1) < chin - 0.012); hi = Soup(S.T[hm & ~arm]); rest = S.T[~(hm & ~arm)]; nb = len(O.P); head, nck = split(hi, nk, dn, CHE, HEA); drop_ = list(range(nb, len(O.P)))
     for k in drop_: O.I[k] = O.I[k][:0]      # (nothing across the bottom of the head: it showed under the chin)
     capH = [k for k in range(nb, len(O.P)) if int(O.B[k][0][0]) == HEA]; hc_ = head.T[:, :, :3].mean(1); head = Soup(head.T[~((np.abs(hc_[:, 0]) > 0.070) & (hc_[:, 1] < chin + 0.012))]);      # (bits of shirt collar aren't his head)
     A0 = np.asarray(Image.open(io.BytesIO(m['pic'])).convert('RGB')).astype(float) / 255; hT = head.T; c3 = hT[:, :, :3].mean(1); cu = hT[:, :, 6:8].mean(1); cA = A0[np.clip((cu[:, 1] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((cu[:, 0] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)]; sat = (cA.max(1) - cA.min(1)) / (cA.max(1) + 1e-3); cloth = ((sat < 0.30) | (cA.max(1) < 0.16)) & (c3[:, 1] < chin + (0.0 if who == 'aidan' else 0.045)) & (np.abs(np.arctan2(c3[:, 0], c3[:, 2] - hz + 0.016)) > np.where(c3[:, 1] < chin - 0.012, 0.0, 0.75)); az_ = np.abs(np.arctan2(c3[:, 0], c3[:, 2] - hz + 0.016)); cloth |= (az_ > 1.1) & (c3[:, 1] < chin + 0.075) & (sat < 0.22) & (np.hypot(c3[:, 0], c3[:, 2] - hz + 0.016) < 0.11) & (np.abs(cA @ [1, 0, -1]) < 0.06) & (cA.max(1) < 0.42); head = Soup(hT[~cloth]); print(who, 'collar off the neck', int(cloth.sum()))
@@ -222,7 +222,7 @@ def make(who):
         else: O.soup(shin.T, SH, near((n, -kneeY), (n, -0.098)))
         O.soup(foot.T, FO, near((n, -0.098))); O.ball(ks, 0.042, SH); O.ball(an, 0.03, FO)
         O.lathe([hx * s_, hc + 0.05, hz - 0.02], [hx * s_, hc - 0.05, hz - 0.02], [(0, 0.03), (1, 0.03)], TH, 2, (110, 112, 116))
-    O.lathe(cn + [0, -0.09, -0.012], cn + [0, 0.0, 0.0], [(0, 0.04)] + [(k / 12, 0.036 + 0.008 * (k % 2)) for k in range(1, 12)] + [(1, 0.04)], CHE, 2, (92, 94, 98), 20)
+    O.lathe(cn + [0, -0.09, -0.012], cn + [0, 0.0, 0.0], [(0, 0.026)] + [(k / 12, 0.024 + 0.005 * (k % 2)) for k in range(1, 12)] + [(1, 0.026)], CHE, 2, (92, 94, 98), 20)
     # (a shirt collar, stood up round their own neck however thick it is there: low at the front so the chin's clear, high round the back, where a head dropping over shows what's under it)
     nq = np.concatenate([head.T[:, :, :3].reshape(-1, 3), nck.T[:, :, :3].reshape(-1, 3)]); az = hz - 0.016; nr_ = np.hypot(nq[:, 0], nq[:, 2] - az); na = np.arctan2(nq[:, 0], nq[:, 2] - az); nt_ = 40; cr = []
     for i in range(nt_):
