@@ -187,3 +187,12 @@ The notes at the top also sat on the trolleys' bar in a room: a mode with a bar 
 ## `newlobby` on GitHub: "game: never started", now and then (29 Dec 2026)
 `NL=game,pulled,bring` all in one job fails about one time in two, on 2.31.538 as well as 2.31.539, and never yet with one part a job or here. Three pages at once on two cores with no graphics chip is the likely cause, not proven: the failure now says where the page had got to. Run the three parts as three jobs.
 - **The machine can be swapped for a new one without warning** (2027-01-01 23:35, in the middle of putting 2.31.544 live; the push had gone through, the website then waited ten minutes in GitHub's queue behind our own tests). Everything not pushed was gone: two helpers' half hour, all the little scripts, comparison pictures. What helped: each helper's record is kept (`~/.claude/projects/.../subagents/agent-*.jsonl`), so their edits could be written out as files and run again. So: helpers commit each mend at once and the chief pushes after each; before a release, cancel our own test runs so the website's build isn't stuck behind them.
+
+## Shader count climbing from game to game in `noreload` (2 Jan 2027)
+Each surprise weather builds its own shader programs, so the count depends on which weathers came up (83 > 168 in one run, 83 > 140 in another, on live as well). With the same weathers each time it levels off (83, 87, 110, 110 on both). Fix the weather before blaming an update.
+
+## A download dropped on a phone's first visit (2 Jan 2027)
+Safari and Chromium never ask again for a JavaScript module that failed once in the same page: fetch late files through `getJs` (2.31.546), which asks under a new name.
+
+## Somebody vanishes stepping dead sideways (2 Jan 2027)
+A square root of a hair less than nothing in js/gait.js made their position not-a-number for good, and the sound then threw an error (`bossnan`, `walkmoves`). Mended in 1e5e2659.
