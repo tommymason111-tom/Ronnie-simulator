@@ -19,7 +19,8 @@ export default async function () {
     const r = await p.evaluate(async (only) => {      // (GUNS=scotch,rpg: just those, in a minute or two rather than eight)
       const mine = (l) => l.filter(q => !only.length || only.includes(q)), K = await import('/js/sndkit.js'), A = await import('/js/weapons/asset.js'), T = RS.THREE, out = { guns: {}, info: [] }, BK = await import('/js/weapons/baked.js'), AN0 = await import('/js/weapons/anim.js');
       for (const id of mine(Object.keys(BK.BAKED).filter(i => i !== 'bat'))) await Promise.all([BK.packReady(id, 0), BK.packReady(id, 1)]);
-      for (const id of mine(Object.keys(A.WPN))) { const o = out.guns[id] = { tris: [0, 1, 2].map(q => A.wpnGeos(id, q).tris) };
+      for (const id of mine(Object.keys(A.WPN))) { await Promise.all([BK.packReady(id, 0), BK.packReady(id, 1)]);      // (again: a big one nobody's holding is let go of after four seconds, baked.js tidyBig)
+        const o = out.guns[id] = { tris: [0, 1, 2].map(q => A.wpnGeos(id, q).tris) };
         const g = K.newGun(id), U = g.userData, N = U.nodes; o.nodes = Object.keys(N).filter(k => N[k]); o.byName = o.nodes.every(k => g.getObjectByName(k) === N[k]);
         o.parts = ['body', 'mag', 'act'].filter(k => U.parts[k] && U.parts[k].name === 'part_' + k); o.rest = !!(U.rest && (U.rest.mag || !U.parts.mag)); o.shell = !!U.model.shell;
         // (the spot other players' right hands reach for, sndguns.js othersGuns: on the grip's own axis, within its length)

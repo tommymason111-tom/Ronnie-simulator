@@ -68,6 +68,14 @@ function buttOf(gm) {
   return (U.__butt = new THREE.Vector3(0, my * 0.6, box.isEmpty() ? 0.22 : box.max.z - 0.01));
 }
 
+// how far out in front of the shoulder's joint a stock goes: onto their own chest, as it is there (a slim one 10cm in front of the joint, a coat or a
+// bust 20), a little way into what they're wearing. It was 3cm for everybody till 2.31.545: every stock was inside them, and a thin one came out again lower down
+function pocketOf(r, kH) {
+  if (r.__pocket) return r.__pocket; const g = r.mesh && r.mesh.geometry, P = g && g.attributes.position, a = r.parts.uArmR.def.a; if (!P) return 0.03 * kH;
+  const X = a.x - Math.sign(a.x) * 0.055 * kH, Y = a.y - 0.035 * kH; let z = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - X) < 0.022 && Math.abs(P.getY(i) - Y) < 0.05) z = Math.max(z, P.getZ(i));
+  return (r.__pocket = z < -1 ? 0.03 * kH : clamp((z - a.z) * 0.6 + 0.015, 0.03 * kH, 0.155));
+}
+
 // the mode says what's in their hands this frame. o: { gm: the gun's mesh, kind: 'rifle' | 'pistol' | 'hip' | 'one',
 // run: 0..1 into the sprint carry, kick: 0..1 a shot's kick, left: the left hand's place on the gun (its own frame) or
 // null for none, sw: 0..1 a gun being switched (it dips out of sight and comes back up) }
@@ -137,7 +145,8 @@ export function holdPlace(av, fk, dt) {
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
     _Xa.set(gR.x, my, gR.z + (0.28 * kH - (H.near || 0)) / s).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
   } else if (K === 'rifle') {      // the butt in the right shoulder's pocket (a little in from the joint, under the collarbone)
-    _v.set(0.055 * kH, -0.035 * kH, 0.03 * kH).applyQuaternion(C.q).add(_sR);
+    const deep = 0.03 * kH, out = pocketOf(r, kH);      // (looking steeply up or down it goes back in, or the far hand doesn't reach)
+    _v.set(0.055 * kH, -0.035 * kH, out + (deep - out) * smooth(clamp(Math.abs(pitch) / 0.7, 0, 1))).applyQuaternion(C.q).add(_sR);
     _Xa.copy(buttOf(gm)).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
     // (one whose grip's right by its butt (the flamer's): out in front by as much as the firing arm's elbow needs, folded as far as one goes)
     { const near = 0.3 * kH - _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(_sR).length(); if (near > 0) _Xa.add(_v.set(0, 0, -near).applyQuaternion(_qa)); }
