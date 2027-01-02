@@ -13,7 +13,7 @@ def smooth(P, F, k, turns):      # (ironed where k says, points in one place kep
 def main(who, d, full, out, up):
     os.makedirs(f'{out}/w_{who}', exist_ok=True); b = mend.Body(who, path=f'{d}/{who}.glb'); Z = dict(np.load(f'{d}/w_{who}/stood.npz')); J = json.loads(str(Z['J'])); nd = b.rig['drivers']; names = [q['name'] for q in b.rig['bones']]; was = np.array(b.P); assert len(was) == len(Z['P'])
     neck.raise_(b, up); nk = np.array(b.rig['joints']['neck']); o = POUCH.get(who)
-    if o: k = neck.ss(nk[1] + o['y'][0], nk[1] + o['y'][0] + .025, b.P[:, 1]) * neck.ss(nk[1] + o['y'][1], nk[1] + o['y'][1] - .03, b.P[:, 1]) * neck.ss(o['x'], o['x'] - .04, abs(b.P[:, 0])) * neck.ss(nk[2], nk[2] + .03, b.P[:, 2]); k[(b.W * (b.J == names.index('head'))).sum(1) > .9] = 0; b.P = smooth(b.P, b.F, k, o['turns']); b.weld(); b.normals(k > 0)
+    if o: k = neck.ss(nk[1] + o['y'][0], nk[1] + o['y'][0] + .025, b.P[:, 1]) * neck.ss(nk[1] + o['y'][1], nk[1] + o['y'][1] - .03, b.P[:, 1]) * neck.ss(o['x'], o['x'] - .04, abs(b.P[:, 0])) * neck.ss(nk[2], nk[2] + .03, b.P[:, 2]); k[(b.W * np.isin(b.J, [i for i, q in enumerate(b.rig['bones']) if q['name'] == 'head' or q.get('kind') == 'face'])).sum(1) > .3] = 0; b.P = smooth(b.P, b.F, k, o['turns']); b.weld(); b.normals(k > 0)
     # as he stands: each arm bone turns about its own joint, which is higher now; the patches between go partly with it
     A = np.nan_to_num(Z['A'].astype(float)); D = np.array([0, up, 0.]); dt = np.zeros((len(A), 3)); arm = [n.startswith(('upperarm', 'forearm', 'hand', 'fingers', 'middle')) for n in names[:nd]]
     for i in range(nd): dt[i] = D - A[i][:3, :3] @ D if arm[i] else 0
