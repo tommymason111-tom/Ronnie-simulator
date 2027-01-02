@@ -49,11 +49,14 @@ window.LobbyFit = (function () {
       } });
     return best;
   }
-  // list: [{ m, shapes, faces, was }], and o the rest of a bubble's (walls, bodies, W, H). Whoever can't find anywhere gets first pick next time round
+  // list: [{ m, shapes, faces, was }], and o the rest of a bubble's (walls, bodies, W, H). Whoever can't find anywhere gets first pick next time round, and when
+  // everybody's in, whoever's words are a long way from their mouth: the best of those goes (most in, then the furthest off as near as it can be)
+  const FAR = 120;
   function talk(list, o) {
-    let L = list.map((q, i) => i), best = null, bn = -1;
-    for (let k = 0; k < 4; k++) { const got = list.map(() => null), out = []; for (const i of L) { const q = bubble({ ...o, ...list[i], step: 8, walls: [...o.walls, ...got.filter(Boolean)] }); if (q) got[i] = q; else out.push(i); }
-      const n = list.length - out.length; if (n > bn) { bn = n; best = got; } if (!out.length) break; L = [...out, ...L.filter(i => !out.includes(i))]; }
+    let L = list.map((q, i) => i), best = null, bn = -1, bd = Infinity; const tried = new Set();
+    for (let k = 0; k < 8 && !tried.has('' + L); k++) { tried.add('' + L); const got = list.map(() => null), out = []; for (const i of L) { const q = bubble({ ...o, ...list[i], step: 8, walls: [...o.walls, ...got.filter(Boolean)] }); if (q) got[i] = q; else out.push(i); }
+      const n = list.length - out.length, D = got.map(q => (q ? q.d : 0)), d = Math.max(0, ...D); if (n > bn || (n === bn && d < bd)) { bn = n; bd = d; best = got; } if (!out.length && d <= FAR) break;
+      const up = out.length ? out : [D.indexOf(d)]; L = [...up, ...L.filter(i => !up.includes(i))]; }
     return best;
   }
   // o: { shapes, walls, bodies, W, H, top, flat: a phone on its side: beside the name of the game sooner than lower down, over people }
@@ -64,10 +67,11 @@ window.LobbyFit = (function () {
     return best;
   }
   // a notice while people are talking. n: the notice's (nobody's words in its walls), list and o: talk()'s, now: where their bubbles are, or null. The best
-  // place there is, if everybody talking can still be fitted in round it, not far from their own mouth (said: where), or else the best with their bubbles left where they are
+  // place there is, if everybody talking can still be fitted in round it, not far from their own mouth (said: where), or else the best with their bubbles left where they are (full: nowhere clear of
+  // both, so somebody's words would have to go)
   function call(n, list, o, now) {
     const free = notice(n); if (!free || !list.length) return { at: free, said: null }; const q = notice({ ...n, walls: [...n.walls, ...now.filter(Boolean)] }); if (q && q.c - free.c <= 25) return { at: q, said: null };
-    const got = talk(list, { ...o, walls: [...o.walls, free] }); return got.every((b, i) => b && (!q || b.d <= Math.max(110, now[i] ? now[i].d + 10 : 0))) ? { at: free, said: got } : { at: q || free, said: null };
+    const got = talk(list, { ...o, walls: [...o.walls, free] }); return got.every((b, i) => b && (!q || b.d <= Math.max(110, now[i] ? now[i].d + 10 : 0))) ? { at: free, said: got } : { at: q || free, said: null, full: !q };
   }
   // where everybody's face is. spots: [{ id, x, y, b }], where they stand. live(id): the same for where they are now, if they're up in 3D.
   // Anybody still walking over has both kept clear, so nobody arrives behind a bubble

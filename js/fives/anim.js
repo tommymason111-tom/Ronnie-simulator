@@ -142,7 +142,7 @@ const CLIPS = {
   upB: { k: [[0.16, 'bu1', 's'], [0.32, 'bu2', 's'], [0.45, 'fu3', 's'], [0.56, 'stand', 's']] },
   // legs taken from under them; head over heels over whoever took them; and down on their side
   fallS: { k: [[0.12, 'sw1', 's'], [0.26, 'sw2', 'l'], [0.4, 'sw3', 'l'], [0.6, 'sw4', 'o'], [0.88, 'sw5', 's']], drop: [0.1, 16], m: 1, free: 1 },
-  fallT: { k: [[0.12, 'tu1', 's'], [0.26, 'tu2', 'l'], [0.42, 'tu3', 'l'], [0.63, 'tu4', 'l'], [0.83, 'tu5', 'o'], [1.02, 'tu6', 's']], drop: [1.9, 16, 40], m: 1, free: 1 },
+  fallT: { k: [[0.12, 'tu1', 's'], [0.26, 'tu2', 'l'], [0.42, 'tu3', 'l'], [0.63, 'tu4', 'l'], [0.83, 'tu5', 'o'], [1.02, 'tu6', 's']], rest: 0.006, drop: [1.9, 16, 40], m: 1, free: 1 },
   fallL: { k: [[0.14, 'sd1', 's'], [0.3, 'sd2', 's'], [0.44, 'sd3', 'o'], [0.78, 'sd4', 's']], drop: [0.9, 17], m: 1, free: 1 },
   slide: { k: [[0.08, 'sl0', 'o'], [0.18, 'sl1', 's'], [0.3, 'sl2', 'o'], [0.56, 'sl2', 'l'], [0.76, 'sl3', 's']], m: 1, rest: 0.012, drop: [-0.7, 24], hand: ['R', 0.12, 0.2, 0.62, 0.78, -0.44, -0.42] },
   // (got it, and straight up into the run; got nothing, and up in their own time)

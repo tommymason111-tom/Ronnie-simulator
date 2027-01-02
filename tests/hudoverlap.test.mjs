@@ -142,7 +142,8 @@ export default async function () {
       if (room && v === VIEWS[0] && on('READY')) {      // (the host's READY card for a new game)
         const rc = await p.evaluate(() => { if (!window.__rc) return false; window.__rc.begin(RS.director.fullMode || RS.director.mode); return true; });
         if (rc) { await sleep(900); await look(p, `${what} READY card`, v, { modal: '#rc-card' }); await buttons(p, `${what} READY card`, v, '#rc-card');
-          await p.evaluate(() => { const x = document.querySelector('#rc-card .rc-x'); if (x) x.click(); }); await sleep(600); } }
+          await p.evaluate(() => { const x = document.querySelector('#rc-card .rc-x'); if (x) x.click(); });
+          C.ok(await p.waitForFunction(() => { const e = document.getElementById('rc-card'); return !e || getComputedStyle(e).display === 'none'; }, null, { timeout: 60000 }).then(() => true, () => false), `${v.tag} ${what}: CANCEL, and the READY card never went`); } }      // (it fades out, 0.16 s, which is several of a slow machine's frames and seconds: the pause menu was looked at with it still going, 'in the middle' and 'under the game', as it can't be tapped by then)
       await sdPlay();
       if (STATES.includes('pause')) {
         await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(900);
@@ -235,6 +236,7 @@ export default async function () {
         for (const v of VIEWS.filter(v => v.tag === '390x844n' || v.tag === '844x390')) { await view(p, cdp, v);      // (the panel opens with developer mode: shut first, for the game's own screen)
           const was = await p.evaluate(() => document.getElementById('dev-panel').classList.contains('on')); if (was) { await p.evaluate(() => document.getElementById('dev-btn').click()); await sleep(500); }
           await look(p, 'dev quiet', v);
+          await p.evaluate(() => { RS.opening.cut(); RS.showBanner('FREE ROAM', 'Eat what you like. Nobody\'s coming for you'); }); await sleep(900); await look(p, 'dev words', v); await p.evaluate(() => RS.opening.cut());      // (the big words, clear of the DEVELOPER MODE tag too: their second line was behind it on a phone with a notch, seen only when a slow machine still had them up)
           const opened = await p.evaluate(() => { const t = document.getElementById('dev-btn'); if (!t || !t.checkVisibility()) return false; t.click(); return document.getElementById('dev-panel').classList.contains('on'); });
           C.ok(opened, `${v.tag} dev: the dev panel didn't open`);
           if (opened) { await sleep(900); await look(p, 'dev panel', v, { modal: '#dev-panel' }); await buttons(p, 'dev panel', v, '#dev-panel'); } }
