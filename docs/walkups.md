@@ -6,7 +6,7 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 
 | who | how they turn | what they do |
 |---|---|---|
-| Ronnie | slow and cool, over his left shoulder | wipes the last of it off his mouth, a thumb at himself, a nod |
+| Ronnie | slow and cool, over his left shoulder | wipes the last of it off his mouth, the other thumb at himself, a nod |
 | Tommy | unhurried, the other way round from the rest | a hand to his chin, weighs you up, a slow nod: you'll do |
 | Chloe | hips first, one foot across the other | a hand on her hip, a finger under her eye, then at you: she's watching what you eat |
 | Lewis | jumps round and lands it | both fists pulled in: come on! |
@@ -20,7 +20,7 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 | Ian | backs up into it, looking over his shoulder, then round | a hand out: come on, then |
 | Alfie | quick and light | a breath on his knuckles, polishes them on his chest |
 | Aidan W | careful, round the good knee | two thumbs up, more hope than anything |
-| Ben | slow, his head last of all | hands on his hips, a big breath in, everything held in... and out |
+| Ben | slow, his head last of all | hands on his hips, a big breath in, everything held in... and it all goes |
 | Joe | turns, then smart paces up | a bow: how can he help? |
 
 ## How it works
@@ -38,3 +38,7 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 - A new turn: a line in `tools/studio/walkups/make.py` (it says which recordings), then `python3 make.py <folder of .bvh>`.
 - A start moved, or the new bodies go live: `node tools/studio/walkups/backs.mjs all` (`NEW=1`).
 
+## What's left
+
+- The day the new bodies are everybody's: make the back-view pictures again (last line above).
+- Films: `docs/walkups/<who>.mp4`, all of them in a row in `all.mp4` (today's bodies).
