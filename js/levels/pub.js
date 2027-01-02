@@ -3277,14 +3277,14 @@ export async function buildPub(scene) {
       else { const g = new THREE.PlaneGeometry(L, EH), uv = g.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * L / 1.2, uv.getY(q) * EH / 1.2);      // (the same picture, not a copy of it: UVs in metres)
         g.rotateY(Math.atan2(nx, nz)); g.translate(cx + nx * 0.02, EH / 2, cz + nz * 0.02); slant.push(g); } };
     if (late()) await breath(); face(-10.2, -16.08, -4.44, -16.08, 0, -1); face(-4.44, -16.08, -4.44, -15.12, 1, 0); face(-4.44, -15.12, 0.36, -15.12, 0, -1); face(0.36, -15.12, 0.36, -12.24, 1, 0);
-    face(0.36, -12.24, 2.28, -14.16, -0.7, -0.7); face(2.28, -14.16, 4.2, -14.16, 0, -1); face(5.64, -13.2, 5.64, -11.28, 1, 0); face(5.64, -11.28, 3.72, -8.88, 0.78, 0.62);
-    face(6.12, -8.88, 6.12, -6.84, 1, 0); face(6.12, -6.84, X(1045), -6.84, 0, -1); face(X(1045), -6.84, X(1045), 8.1, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
+    face(0.36, -12.24, 2.28, -14.16, -0.7, -0.7); face(2.28, -14.16, 4.2, -14.16, 0, -1); face(5.64, -13.2, 5.64, -12.06, 1, 0);
+    face(5.64, -12.06, X(1045), -12.06, 0, -1); face(X(1045), -12.06, X(1045), 8.1, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
     face(4.68, 15.48, 9.0, 15.48, 0, 1); face(9.0, 7.92, 9.0, 15.48, 1, 0);      // (the gambling room's outside walls)
     // (and round the gambling room's outside corners, where the rooms' wallpaper showed outside: the back room's back wall
     // beside it, and the end of the conservatory's side wall beyond its back wall)
     face(8.9, 7.92, X(1045) + 0.2, 7.92, 0, 1); face(4.68, 15.402, 4.68, GZ + 0.2, 1, 0);
     // (every corner that sticks out, filled in: the faces stand 12 cm off the walls, and the plaster showed between two of them)
-    for (const [x, z, a, b] of [[-10.2, -16.08, [-1, 0], [0, -1]], [-4.44, -16.08, [0, -1], [1, 0]], [0.36, -15.12, [0, -1], [1, 0]], [2.28, -14.16, [-0.707, -0.707], [0, -1]], [5.64, -11.28, [1, 0], [0.78, 0.62]], [6.12, -8.88, [1, 0], [0, -1]], [X(1045), -6.84, [1, 0], [0, -1]], [X(1045), 8.1, [1, 0], [0, 1]], [9.0, 15.48, [1, 0], [0, 1]]]) {
+    for (const [x, z, a, b] of [[-10.2, -16.08, [-1, 0], [0, -1]], [-4.44, -16.08, [0, -1], [1, 0]], [0.36, -15.12, [0, -1], [1, 0]], [2.28, -14.16, [-0.707, -0.707], [0, -1]], [X(1045), -12.06, [1, 0], [0, -1]], [X(1045), 8.1, [1, 0], [0, 1]], [9.0, 15.48, [1, 0], [0, 1]]]) {
       const d = 0.122, m = d / (1 + a[0] * b[0] + a[1] * b[1]), P = [[x + a[0] * d, z + a[1] * d], [x + (a[0] + b[0]) * m, z + (a[1] + b[1]) * m], [x + b[0] * d, z + b[1] * d]]; for (const [p, q, n] of [[P[0], P[1], a], [P[1], P[2], b]]) sh.face('brick', [[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], EH, q[1]], [p[0], EH, p[1]]], (v) => [(v[0] + v[2]) / 1.2, v[1] / 1.2], [n[0], 0, n[1]]); }
     if (slant.length) scene.add(new THREE.Mesh(mergeGeometries(slant, false), new THREE.MeshLambertMaterial({ map: BR })));      // (the angled faces: one mesh)
   }
@@ -3447,7 +3447,7 @@ export async function buildPub(scene) {
     // another camera never finds the restaurant hidden because of where the last draw looked from)
     room.sightlines = SL; scene.onAfterRender = () => { SL.restore(); for (const w of west) w.o.visible = true; };
     scene.onBeforeRender = (r, sc, camera) => {
-      SL.update(camera);
+      park.parked.tick(camera); SL.update(camera);      // (the near cars in full, the far ones plainer: parkedcars.js)
       cam.setFromMatrixPosition(camera.matrixWorld);
       const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2 || (cam.x > GX1 && cam.z < 21)),      // (the restaurant's entrance hall and toilets reach out past the front: in there you're inside)
       outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? outFront ? FAR[0] : 27 : 1e4; scene.fog.far = outside ? outFront ? FAR[1] : 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)

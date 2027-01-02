@@ -22,7 +22,7 @@ function slateTex() { return canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#
     if (rnd() < 0.13) { g.fillStyle = 'rgba(160,164,120,0.3)'; g.beginPath(); g.arc(x + rnd() * tw, r * rh + rnd() * rh, 1 + rnd() * 4, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(x + 1, r * rh + rh - 3, tw - 2, 2.5); } }); }
 function solarTex() { return canvasTex(256, 512, (g, w, h) => {      // (one panel: 1.0 x 1.7 m, six cells by ten, silver busbars, its alloy frame)
-  const b = g.createLinearGradient(0, 0, w, h); b.addColorStop(0, '#34425a'); b.addColorStop(0.5, '#273349'); b.addColorStop(1, '#3a4962'); g.fillStyle = b; g.fillRect(0, 0, w, h);
+  const b = g.createLinearGradient(0, 0, w, h); b.addColorStop(0, '#4a5466'); b.addColorStop(0.5, '#3b4556'); b.addColorStop(1, '#525c6e'); g.fillStyle = b; g.fillRect(0, 0, w, h);
   const cw = (w - 20) / 6, ch = (h - 20) / 10; for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { g.strokeStyle = 'rgba(150,170,200,0.34)'; g.lineWidth = 1.5; g.strokeRect(10 + i * cw, 10 + j * ch, cw, ch); g.fillStyle = 'rgba(170,186,210,0.2)'; for (const q of [0.33, 0.66]) g.fillRect(10 + (i + q) * cw, 10 + j * ch, 1.5, ch); }
   g.strokeStyle = '#9aa2ac'; g.lineWidth = 9; g.strokeRect(4, 4, w - 8, h - 8); }); }
 function glassTex() { return canvasTex(512, 256, (g, w, h) => {      // (what a window in the daytime shows: the sky in the top of it, a dark room, a net or a blind. Four of them along the picture)
@@ -33,10 +33,14 @@ function glassTex() { return canvasTex(512, 256, (g, w, h) => {      // (what a 
 function redBrickTex(C = ['#84503e', '#8c5844', '#7a4838', '#925f4a', '#704234', '#885442'], joint = '#a89a8c') { return canvasTex(256, 256, (g, w, h) => { g.fillStyle = joint; g.fillRect(0, 0, w, h); const ch = 16, bw = 46;      // (next door's: a darker, redder brick)
   for (let r = 0; r < h / ch; r++) for (let x = -((r % 2) * bw / 2); x < w; x += bw) { g.fillStyle = C[Math.floor(rnd() * C.length)]; g.fillRect(x + 1, r * ch + 1, bw - 2, ch - 2); for (let i = 0; i < 6; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(40,16,10,0.16)' : 'rgba(220,170,140,0.12)'; g.fillRect(x + 2 + rnd() * (bw - 8), r * ch + 2 + rnd() * (ch - 5), 3 + rnd() * 5, 1.5); } } }); }
 
+// glass and solar panels give the sky back when you look along them, and it's whatever sky's out: the haze's own colour (weather.js has it in the fog)
+const SHINY = { solar: 0.5, glass: 0.55, pale: 0.35 };
+function sheen(m, most) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#ifdef USE_FOG\n  { float sk = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); outgoingLight = mix(outgoingLight, fogColor * 0.9, ${most.toFixed(2)} * sk * sk); }\n#endif\n#include <opaque_fragment>`).replace('#include <fog_pars_fragment>', '').replace('#include <common>', '#include <common>\n#include <fog_pars_fragment>'); }; m.customProgramCacheKey = () => 'sheen' + most; }
+function paleTex() { return canvasTex(256, 128, (g, w, h) => { for (let i = 0; i < 4; i++) { const x = i * 64, s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#dfe6ea'); s.addColorStop(0.55, '#c2ccd2'); s.addColorStop(1, '#98a4ab'); g.fillStyle = s; g.fillRect(x, 0, 64, h); g.fillStyle = 'rgba(90,102,110,0.4)'; g.fillRect(x, h * 0.3, 64, 3); g.fillRect(x + 12 + i * 9, 0, 3, h); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(x + 8, 0); g.lineTo(x + 26, 0); g.lineTo(x + 6, h); g.lineTo(x, h); g.lineTo(x, h * 0.3); g.closePath(); g.fill(); } }); }      // (glass with more glass behind it: you see the sky right through)
 function renderTex(base = [236, 231, 219]) { return canvasTex(128, 128, (g, w, h) => { g.fillStyle = `rgb(${base})`; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { const v = (rnd() - 0.5) * 26; g.fillStyle = `rgb(${base.map(c => c + v | 0)})`; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); } }); }      // (pebbledash, painted)
 
 export function shell(k, scene, { brick, board, tile, redBrick = null, dark = null }) {
-  const MAPS = { brick, board, tile, slate: slateTex(), solar: solarTex(), glass: glassTex(), red: redBrick || redBrickTex() }, bags = {}, MADE = { dark: () => dark ? dark() : tile, buff: () => redBrickTex(['#b89a70', '#c2a67c', '#ae8f66', '#c8ae86', '#a88a64', '#bb9e76'], '#cfc4ae'), brown: () => redBrickTex(['#6a4634', '#75503c', '#5f3e2e', '#7c5844', '#694a3a', '#70493a'], '#9a8c7e'), render: () => renderTex(), pink: () => renderTex([214, 168, 160]) };      // (the neighbours' walls: only made if there's any)
+  const MAPS = { brick, board, tile, slate: slateTex(), solar: solarTex(), glass: glassTex(), red: redBrick || redBrickTex() }, bags = {}, MADE = { pale: paleTex, dark: () => dark ? dark() : tile, buff: () => redBrickTex(['#b89a70', '#c2a67c', '#ae8f66', '#c8ae86', '#a88a64', '#bb9e76'], '#cfc4ae'), brown: () => redBrickTex(['#6a4634', '#75503c', '#5f3e2e', '#7c5844', '#694a3a', '#70493a'], '#9a8c7e'), render: () => renderTex(), pink: () => renderTex([214, 168, 160]) };      // (the neighbours' walls: only made if there's any)
   const bag = (kind) => { if (!MAPS[kind] && MADE[kind]) MAPS[kind] = MADE[kind](); return bags[kind] || (bags[kind] = []); };
   const col = (g, c) => k.parts.push(part(g, c)), V = (p) => new THREE.Vector3(...p);
   const B = (w, h, d, x, y, z, c, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); col(g, c); };
@@ -98,14 +102,14 @@ export function shell(k, scene, { brick, board, tile, redBrick = null, dark = nu
 
   // ---------------------------------------------------------------- what's on the walls. (x, z): a point of the wall's face; (nx, nz): the way it faces
   const fr = (x, z, nx, nz) => { const ux = -nz, uz = nx; return { ry: Math.atan2(nx, nz), at: (s, d) => [x + ux * s + nx * d, z + uz * s + nz * d] }; };
-  const pane = (x, y, z, ry, w, h, tilt = 0) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, i = Math.floor(rnd() * 4); for (let j = 0; j < 4; j++) uv.setXY(j, (i + 0.04 + uv.getX(j) * 0.92) / 4, uv.getY(j)); if (tilt) { g.translate(0, -h / 2, 0); g.rotateX(-tilt); g.translate(0, h / 2, 0); } g.rotateY(ry); g.translate(x, y, z); bag('glass').push(g.toNonIndexed()); };
+  const pane = (x, y, z, ry, w, h, tilt = 0, kind = 'glass') => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, i = Math.floor(rnd() * 4); for (let j = 0; j < 4; j++) uv.setXY(j, (i + 0.04 + uv.getX(j) * 0.92) / 4, uv.getY(j)); if (tilt) { g.translate(0, -h / 2, 0); g.rotateX(-tilt); g.translate(0, h / 2, 0); } g.rotateY(ry); g.translate(x, y, z); bag(kind).push(g.toNonIndexed()); };
   // a white plastic casement: so many lights across, a top opener over each (o.top: how much of it, 0 none); open: which of them are propped open
-  function win(x, z, nx, nz, y, w, h, panes = 2, { top = 0.34, open = [], lit = true, frame = WHITE, sill = true } = {}) { const { ry, at } = fr(x, z, nx, nz), F = 0.065, b = (ww, hh, s, yy, d = 0.045, dd = 0.09, c = frame) => { const [px, pz] = at(s, d); B(ww, hh, dd, px, yy, pz, c, ry); };
+  function win(x, z, nx, nz, y, w, h, panes = 2, { top = 0.34, open = [], lit = true, frame = WHITE, sill = true, glass = 'glass' } = {}) { const { ry, at } = fr(x, z, nx, nz), F = 0.065, b = (ww, hh, s, yy, d = 0.045, dd = 0.09, c = frame) => { const [px, pz] = at(s, d); B(ww, hh, dd, px, yy, pz, c, ry); };
     if (lit) (k.wxWindows = k.wxWindows || []).push({ x: x + nx * 0.055, z: z + nz * 0.055, nx, nz, y, w: w - 0.06, h: h - 0.06 });
     b(w, F, 0, y + h / 2 - F / 2); b(w, F, 0, y - h / 2 + F / 2); b(F, h - 2 * F, -w / 2 + F / 2, y); b(F, h - 2 * F, w / 2 - F / 2, y);
     const pw = (w - F) / panes, yt = y + h / 2 - h * top; for (let i = 1; i < panes; i++) b(0.055, h - 2 * F, -w / 2 + F / 2 + i * pw, y);
     for (let i = 0; i < panes; i++) { const s = -w / 2 + F / 2 + (i + 0.5) * pw, gw = pw - 0.05; if (top) b(gw, 0.05, s, yt);
-      const [gx, gz] = at(s, 0.03); pane(gx, top ? (yt + y - h / 2) / 2 : y, gz, ry, gw, top ? yt - (y - h / 2) : h - F);
+      const [gx, gz] = at(s, 0.03); pane(gx, top ? (yt + y - h / 2) / 2 : y, gz, ry, gw, top ? yt - (y - h / 2) : h - F, 0, glass);
       if (top) { const o = open.includes(i), th = h * top - F, [tx, tz] = at(s, o ? 0.1 : 0.03), yy = y + h / 2 - F / 2 - th / 2; pane(tx, yy, tz, ry, gw - 0.05, th - 0.05, o ? 0.5 : 0);
         if (o) { const ca = Math.cos(0.5), sa = Math.sin(0.5), put = (ww, hh, s2, dy) => { const g = new THREE.BoxGeometry(ww, hh, 0.045); g.translate(s2, dy - th / 2, 0); g.rotateX(-0.5); g.translate(0, th / 2, 0); g.rotateY(ry); g.translate(tx, yy, tz); col(g, frame); }; put(gw, 0.05, 0, th / 2 - 0.02); put(gw, 0.05, 0, -th / 2 + 0.02); put(0.05, th, -gw / 2 + 0.025, 0); put(0.05, th, gw / 2 - 0.025, 0); void ca; void sa; } } }
     if (sill) b(w + 0.1, 0.045, 0, y - h / 2 - 0.02, 0.075, 0.15); }
@@ -133,6 +137,6 @@ export function shell(k, scene, { brick, board, tile, redBrick = null, dark = nu
 
   // everything of one material, one mesh
   function flush() { const made = []; for (const kind in bags) { const L = bags[kind]; if (!L.length) continue; const map = MAPS[kind]; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = Math.max(map.anisotropy || 1, 4); const g = mergeGeometries(L.map(x => x.index ? x.toNonIndexed() : x), false);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: ['board', 'tile', 'slate', 'dark'].includes(kind) ? THREE.DoubleSide : THREE.FrontSide })); m.name = 'outside: ' + kind; scene.add(m); made.push(m); bags[kind] = []; } return made; }
+    const mt = new THREE.MeshLambertMaterial({ map, side: ['board', 'tile', 'slate', 'dark'].includes(kind) ? THREE.DoubleSide : THREE.FrontSide }); if (SHINY[kind]) sheen(mt, SHINY[kind]); const m = new THREE.Mesh(g, mt); m.name = 'outside: ' + kind; scene.add(m); made.push(m); bags[kind] = []; } return made; }
   return { MAPS, bag, col, B, BV, TB, face, beam, tube, ridge, eave, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, pane, flush, fr };
 }

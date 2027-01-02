@@ -44,8 +44,8 @@ let hs = 7; const hr = () => (hs = (hs * 16807) % 2147483647) / 2147483647;     
 export function photoBrickTex() {      // (one per level: buildExterior hands it back for the pub's and the restaurant's own brick faces)
   const [hc, hg] = hCanvas(512, 512, 0.12);
   const t = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#b3a794'; g.fillRect(0, 0, w, h);                    // the mortar: pale, a bit grey
-    const ch = 32, bw = 92, cols = ['#a2744f', '#aa7d57', '#96683f', '#b38a62', '#8c5a3c', '#a67a52', '#b5956e', '#85523a', '#a98058', '#9d6c48'];      // (a sandy brown stock brick, as the photos have it in daylight)
+    g.fillStyle = '#bbb1a2'; g.fillRect(0, 0, w, h);                    // the mortar: pale, a bit grey
+    const ch = 32, bw = 92, cols = ['#be9168', '#c79a72', '#b3845c', '#cda37a', '#a9734f', '#bf9368', '#cdab84', '#a06a4a', '#c3976b', '#b8865f'];      // (a sandy brown stock brick, as the photos have it in daylight)
     for (let r = 0; r < h / ch; r++) for (let x = -((r % 2) * bw / 2); x < w; x += bw) {
       const c = cols[Math.floor(rnd() * cols.length)]; g.fillStyle = c; g.fillRect(x + 2, r * ch + 2, bw - 4, ch - 4);
       for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '60,25,10' : '235,190,150'},${0.08 + rnd() * 0.12})`; g.fillRect(x + 2 + rnd() * (bw - 6), r * ch + 2 + rnd() * (ch - 6), 2 + rnd() * 5, 1 + rnd() * 3); }
@@ -63,9 +63,9 @@ export function boardTex() {
   const [hc, hg] = hCanvas(256, 256, 0.3);
   const t = canvasTex(256, 256, (g, w, h) => {
     const n = 8, bh = h / n;
-    for (let i = 0; i < n; i++) { const y = i * bh, base = 76 + Math.floor(rnd() * 16);      // (black stain gone thin and grey in the weather: the sun shows every board. Any darker and it's a hole)
+    for (let i = 0; i < n; i++) { const y = i * bh, base = 97 + Math.floor(rnd() * 20);      // (black stain gone thin and grey in the weather: the sun shows every board. Any darker and it's a hole)
      
-      g.fillStyle = `rgb(${base},${base + 1},${base + 3})`; g.fillRect(0, y, w, bh);
+      g.fillStyle = `rgb(${base + 2},${base + 1},${base})`; g.fillRect(0, y, w, bh);
       // a feather-edged board: thin where it tucks under the one above, thick at its foot, which stands proud of the next
       for (let yy = 0; yy < bh; yy++) { hg.fillStyle = grey(0.18 + 0.62 * Math.pow(yy / (bh - 1), 0.9)); hg.fillRect(0, y + yy, w, 1); }
       for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '142,138,132' : '40,39,40'},${0.15 + rnd() * 0.2})`; g.fillRect(rnd() * w, y + 3 + rnd() * (bh - 8), 20 + rnd() * 60, 1); }   // grain
@@ -80,8 +80,8 @@ export function boardTex() {
 export function tileTex(dull = null) {
   const [hc, hg] = hCanvas(256, 256, 0.1);
   const t = canvasTex(256, 256, (g, w, h) => {
-    const rows = 12, rh = h / rows, tw = 34, cols = dull || ['#9a5a40', '#a5664a', '#8c5038', '#ab7052', '#7f4836', '#9e6046', '#8e563e', '#96664e'];
-    g.fillStyle = '#4a2c20'; g.fillRect(0, 0, w, h);
+    const rows = 12, rh = h / rows, tw = 34, cols = dull || ['#a0705a', '#aa7a63', '#93644f', '#b08470', '#87594a', '#a4745e', '#966a56', '#9c7764'];
+    g.fillStyle = '#51392e'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < rows; r++) for (let x = -((r % 2) * tw / 2); x < w; x += tw) {
       g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.fillRect(x + 1, r * rh, tw - 2, rh - 1);
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, r * rh + rh - 4, tw - 2, 3);                  // the shadow at the bottom of each tile
@@ -131,12 +131,12 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
   const rNW = roof({ ax: 'z', a0: NW.z0, a1: NW.z1, c0: NW.x0, c1: NW.x1, e0: 9, ry: 12.2, walls: 2.98, sides: [1, [[NW.z0, NE.z0]]], eaves: [1, [[NW.z0 - 0.3, NE.z0 - 0.2]]] });
   if (late()) await breath(); solar(rNE, 1, -13.4, 1.15, 5, 2); solar(rNE, 1, 2.9, 1.15, 4, 2); solar(rNW, 1, -15.2, 1.3, 10, 2); solar(rNW, 1, -3.4, 1.3, 10, 2);
   for (const [x, z] of [[NE.x1, NE.z0], [NW.x0, NW.z0], [NW.x0, NW.z1], [NE.x1, NE.z1], [NW.x1, NW.z0]]) B(0.1, 6.0, 0.1, x + (x > 0 ? 0.01 : x < -5 ? -0.01 : 0.01), 6.0, z + (z > 0 ? 0.01 : -0.01), 0x141414);      // (the corner boards)
-  foot(NW.x0, NW.z0, NW.x1, NW.z0); foot(NE.x0, NE.z0, NE.x1, NE.z0); foot(NE.x1, NE.z0, NE.x1, -6.98); foot(NW.x0, -16.2, NW.x0, -8.9);
+  foot(NW.x0, NW.z0, NW.x1, NW.z0); foot(NE.x0, NE.z0, NE.x1, NE.z0); foot(NE.x1, NE.z0, NE.x1, -12.22); foot(NW.x0, -16.2, NW.x0, -8.9);
   // (the left block's corner hangs out over the ground floor's: its white underside, and the post it stands on)
   B(NW.x1 + 4.44, 0.05, 1.1, (NW.x1 - 4.44) / 2, 2.96, -15.68, 0xe8e4dc); B(0.16, 2.95, 0.16, -1.92, 1.475, -16.1, BK); blk(-2.04, -16.22, -1.8, -15.98, 2.95);
   // the front: two wide windows at the top of the left block and two under them, one in the right one's gable; round the corner over the porch, one above the other
   for (const x of [-7.75, -3.95]) { win(x, NW.z0, 0, -1, 7.65, 1.9, 1.05, 3, { open: x < -5 ? [0] : [2] }); win(x, NW.z0, 0, -1, 4.6, 1.05, 1.05, 2, { open: [1] }); }
-  win(2.24, NE.z0, 0, -1, 7.55, 1.0, 1.1, 1, { open: [0] }); win(NE.x1, -10.5, 1, 0, 7.45, 1.5, 1.1, 2, { open: [1] }); win(NE.x1, -10.5, 1, 0, 4.45, 1.5, 1.1, 2, { open: [0] }); win(NW.x1, -15.3, 1, 0, 7.6, 0.8, 1.0, 1);
+  win(2.24, NE.z0, 0, -1, 7.55, 1.0, 1.1, 1, { open: [0] }); win(NE.x1, -13.2, 1, 0, 7.45, 1.35, 1.1, 2, { open: [1] }); win(NE.x1, -13.2, 1, 0, 4.6, 1.35, 1.1, 2, { open: [0] }); win(NW.x1, -15.3, 1, 0, 7.6, 0.8, 1.0, 1);
   win(NW.x0, -12.6, -1, 0, 7.6, 0.9, 1.05, 1); win(NW.x0, 6.4, -1, 0, 7.6, 0.9, 1.05, 1, { open: [0] }); win(NW.x0, 7.0, -1, 0, 4.7, 0.6, 0.6, 1);
   if (late()) await breath();      // the back, over the flat roofs
   win(-6.5, NW.z1, 0, 1, 7.55, 2.0, 1.0, 3, { open: [1] }); win(-3.9, NW.z1, 0, 1, 7.55, 0.9, 1.0, 1); win(-8.7, NW.z1, 0, 1, 4.5, 0.9, 1.15, 1, { open: [0] }); win(-6.9, NW.z1, 0, 1, 4.5, 0.9, 1.15, 1);
@@ -149,29 +149,29 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
 
   // ---------------------------------------------------------------- THE WING ON THE CAR PARK: its end wall's the one you drive past, a clipped gable with a gutter along the top of it;
   // the eave's high at the front, where the gold name is, and comes right down to the ground floor at the back
-  if (late()) await breath(); const EW = { x0: 6.28, x1: 10.84, z0: -6.98, z1: 8.24 };
-  const rE = roof({ ax: 'x', a0: 3.3, a1: EW.x1, c0: EW.z0, c1: EW.z1, e0: 5.6, e1: 3.35, rc: -1.55, ry: 11.35, hip1: 9.0, end0: false, walls: 2.98, sides: [[[EW.x0, EW.x1]], [[EW.x0, EW.x1]]], eaves: [[[EW.x0 + 0.05, EW.x1 + 0.3]], [[EW.x0 + 0.05, EW.x1 + 0.3]]] });
-  solar(rE, 0, 6.75, 1.0, 4, 2); foot(EW.x1, EW.z0, EW.x1, EW.z1); foot(EW.x0, EW.z0, EW.x1, EW.z0);
-  for (const [z, w, h] of [[-2.9, 0.62, 0.95], [0.05, 0.62, 0.95], [1.05, 0.5, 0.85]]) win(EW.x1, z, 1, 0, 8.25, w, h, 1, { open: z < -2 ? [0] : [], top: 0.4 });
-  { const r = roof({ ax: 'z', a0: 0.6, a1: 4.3, c0: 6.7, c1: 8.3, e0: 8.2, ry: 9.05, end0: false, o: 0.18, og: 0.24, walls: 6.3 }); void r; win(7.5, 4.3, 0, 1, 7.55, 1.1, 1.05, 2, { open: [0] }); }      // (the dormer on its back slope)
+  if (late()) await breath(); const EW = { x0: 6.28, x1: 10.84, z0: -12.22, z1: 5.2 }, RC = -5.2;      // (right up beside the porch, and 4 m further out than it: the owner, 2027-01-02)
+  const rE = roof({ ax: 'x', a0: 3.3, a1: EW.x1, c0: EW.z0, c1: EW.z1, e0: 5.6, e1: 3.35, rc: RC, ry: 11.6, hip1: 9.2, end0: false, walls: 2.98, sides: [[[EW.x0, EW.x1]], [[EW.x0, EW.x1]]], eaves: [[[EW.x0 + 0.05, EW.x1 + 0.3]], [[EW.x0 + 0.05, EW.x1 + 0.3]]] });
+  solar(rE, 0, 6.75, 1.0, 4, 2); foot(EW.x1, EW.z0, EW.x1, EW.z1); foot(EW.x0, EW.z0, EW.x1, EW.z0); flat([[EW.x0, EW.z1], [EW.x1, EW.z1], [EW.x1, 8.24], [EW.x0, 8.24]], 3.12, { edges: [1, 2] });
+  for (const [z, w, h] of [[RC - 1.0, 0.72, 1.05], [RC + 1.7, 0.72, 1.05], [RC + 2.8, 0.55, 0.9]]) win(EW.x1, z, 1, 0, 8.35, w, h, 1, { open: z < RC ? [0] : [], top: 0.4 });
+  { const r = roof({ ax: 'z', a0: -2.4, a1: 1.1, c0: 6.7, c1: 8.3, e0: 8.2, ry: 9.05, end0: false, o: 0.18, og: 0.24, walls: 6.3 }); void r; win(7.5, 1.1, 0, 1, 7.55, 1.1, 1.05, 2, { open: [0] }); }      // (the dormer on its back slope)
   air(EW.x0, EW.x1, 3.4, 9, EW.z0, EW.z1);
   // what's on that wall: the black cable tray along the top of the brick with its loops, the downpipe from the gutter in the middle of the gable, the doors, the notices, the bins' picket pen
-  { const X = EW.x1 + 0.02, G = 0x2a2c30; B(0.05, 0.1, 13.4, X + 0.02, 2.86, 0.9, 0x1c1d20); for (let z = -5.4; z < 7.6; z += 0.9) B(0.02, 0.16, 0.05, X + 0.05, 2.87, z, 0x101113);
-    for (const [z0, z1, y] of [[3.2, 7.5, 2.6], [-1.9, 3.1, 2.74], [-4.6, -3.1, 2.3]]) { let p = null; for (let i = 0; i <= 10; i++) { const t = i / 10, q = [X + 0.02, y - Math.sin(t * Math.PI) * 0.09, z0 + (z1 - z0) * t]; if (p) tube(p, q, 0.014, i % 2 ? 0x8d9096 : 0x85888e, 5); p = q; } }
-    pipe(X - 0.02, -1.15, 0, 8.9, 1, 0); pipe(X - 0.02, EW.z0 + 0.25, 0, 5.3, 1, 0);
-    door(X, 5.3, 1, 0, { w: 0.95, h: 2.1, c: 0x241f1d, plank: 7 }); door(X, -0.35, 1, 0, { w: 0.8, h: 2.05, c: 0x1f1c1b, plank: 6 }); door(X, -2.75, 1, 0, { w: 0.78, h: 2.05, c: 0x2a2422, leaves: 2, plank: 6 }); door(X, 7.25, 1, 0, { w: 0.5, h: 1.5, c: 0x2a2624, plank: 3, step: 0.2 });
+  { const X = EW.x1 + 0.02, G = 0x2a2c30; B(0.05, 0.1, 19.0, X + 0.02, 2.86, -2.0, 0x1c1d20); for (let z = -11.2; z < 7.6; z += 0.9) B(0.02, 0.16, 0.05, X + 0.05, 2.87, z, 0x101113);
+    for (const [z0, z1, y] of [[1.2, 7.5, 2.6], [-4.9, 1.1, 2.74], [-8.6, -6.9, 2.3]]) { let p = null; for (let i = 0; i <= 10; i++) { const t = i / 10, q = [X + 0.02, y - Math.sin(t * Math.PI) * 0.09, z0 + (z1 - z0) * t]; if (p) tube(p, q, 0.014, i % 2 ? 0x8d9096 : 0x85888e, 5); p = q; } }
+    pipe(X - 0.02, RC + 0.5, 0, 9.0, 1, 0); pipe(X - 0.02, EW.z0 + 0.25, 0, 5.3, 1, 0);
+    door(X, 5.3, 1, 0, { w: 0.95, h: 2.1, c: 0x241f1d, plank: 7 }); door(X, -3.5, 1, 0, { w: 0.8, h: 2.05, c: 0x1f1c1b, plank: 6 }); door(X, -6.3, 1, 0, { w: 0.78, h: 2.05, c: 0x2a2422, leaves: 2, plank: 6 }); door(X, 7.25, 1, 0, { w: 0.5, h: 1.5, c: 0x2a2624, plank: 3, step: 0.2 });
     if (late()) await breath(); const note = (t, w, h, y, z, o) => k.label(t, w, h, [X + 0.04 + (o.off || 0), y, z], [0, Math.PI / 2, 0], { border: null, size: 54, ...o });
     note('DANGER\nHIGH VOLTAGE', 0.24, 0.24, 1.72, 5.3, { bg: '#ffd21a', fg: '#111', border: '#111', off: 0.06 }); note('FIRE DOOR\nKEEP SHUT', 0.2, 0.13, 1.45, 5.3, { bg: '#1f5fb0', fg: '#fff', off: 0.06, size: 70 });
-    note('POLITE NOTICE\nPARKING IS FOR PATRONS\nOF THE OYSTERFLEET ONLY', 0.5, 0.56, 2.15, 2.15, { bg: '#f6c9d6', fg: '#8c1034', border: '#fff' }); note('CCTV IN\nOPERATION', 0.2, 0.26, 1.72, 2.15, { bg: '#fff', fg: '#222' });
-    note('DELIVERIES\nRING BELL', 0.34, 0.42, 1.6, -3.1, { bg: '#f4f4f0', fg: '#333', off: 0.06 }); note('KITCHEN\nNO ENTRY', 0.3, 0.34, 1.75, -6.2, { bg: '#b3202c', fg: '#fff' });
+    note('POLITE NOTICE\nPARKING IS FOR PATRONS\nOF THE OYSTERFLEET ONLY', 0.5, 0.56, 2.15, 0.4, { bg: '#f6c9d6', fg: '#8c1034', border: '#fff' }); note('CCTV IN\nOPERATION', 0.2, 0.26, 1.72, 0.4, { bg: '#fff', fg: '#222' });
+    note('DELIVERIES\nRING BELL', 0.34, 0.42, 1.6, -6.65, { bg: '#f4f4f0', fg: '#333', off: 0.06 }); note('KITCHEN\nNO ENTRY', 0.34, 0.4, 1.75, -11.2, { bg: '#b3202c', fg: '#fff' });
     // the electric car's charger, its lead coiled on a hook
     BV(0.14, 0.42, 0.26, X + 0.08, 1.35, 6.62, 0x16181b, 0, 0.03); B(0.01, 0.1, 0.14, X + 0.155, 1.44, 6.62, 0x2a6a4a); { const g = new THREE.TorusGeometry(0.13, 0.016, 6, 18); g.rotateY(Math.PI / 2); g.translate(X + 0.09, 1.02, 6.62); col(g, 0x101214); } note('EV CHARGING', 0.24, 0.12, 1.72, 6.62, { bg: '#f4f4f0', fg: '#1b6a3a', size: 70 });
     // two bulkhead lamps over the doors, and a floodlight up by the gutter
-    for (const z of [-0.35, 5.3]) { BV(0.1, 0.1, 0.26, X + 0.06, 2.42, z, 0xe8e6dc, 0, 0.03); k.halo(X + 0.14, 2.42, z, 0.5, 0xfff0cc); }
+    for (const z of [-3.5, 5.3]) { BV(0.1, 0.1, 0.26, X + 0.06, 2.42, z, 0xe8e6dc, 0, 0.03); k.halo(X + 0.14, 2.42, z, 0.5, 0xfff0cc); }
     // the bins' pen: black palings on rails, leaning a bit, a bin behind them
-    for (let i = 0; i < 11; i++) { const z = -5.95 + i * 0.16; B(0.02, 1.35 + (i * 0.37 % 1) * 0.07, 0.11, X + 0.95, 0.72, z, i % 3 ? 0x1a1a1c : 0x222225); } for (let i = 0; i < 6; i++) for (const z of [-6.02, -4.2]) B(0.11, 1.38, 0.02, X + 0.08 + i * 0.16, 0.71, z, 0x1b1b1d);
-    for (const y of [0.35, 1.1]) B(0.04, 0.07, 1.8, X + 0.92, y, -5.11, 0x141416); BV(0.6, 1.02, 0.56, X + 0.42, 0.55, -5.5, 0x3a3d42, 0, 0.04); BV(0.64, 0.07, 0.6, X + 0.42, 1.09, -5.5, 0x2a2c30, 0, 0.02); BV(0.56, 1.0, 0.56, X + 0.42, 0.54, -4.72, 0x4a2c1c, 0, 0.04); BV(0.6, 0.07, 0.6, X + 0.42, 1.08, -4.72, 0x3a2216, 0, 0.02);
-    blk(10.6, -6.08, X + 0.98, -4.14, 1.45); void G; }
+    for (let i = 0; i < 11; i++) { const z = -9.35 + i * 0.16; B(0.02, 1.35 + (i * 0.37 % 1) * 0.07, 0.11, X + 0.95, 0.72, z, i % 3 ? 0x1a1a1c : 0x222225); } for (let i = 0; i < 6; i++) for (const z of [-9.42, -7.6]) B(0.11, 1.38, 0.02, X + 0.08 + i * 0.16, 0.71, z, 0x1b1b1d);
+    for (const y of [0.35, 1.1]) B(0.04, 0.07, 1.8, X + 0.92, y, -8.51, 0x141416); BV(0.6, 1.02, 0.56, X + 0.42, 0.55, -8.9, 0x3a3d42, 0, 0.04); BV(0.64, 0.07, 0.6, X + 0.42, 1.09, -8.9, 0x2a2c30, 0, 0.02); BV(0.56, 1.0, 0.56, X + 0.42, 0.54, -8.12, 0x4a2c1c, 0, 0.04); BV(0.6, 0.07, 0.6, X + 0.42, 1.08, -8.12, 0x3a2216, 0, 0.02);
+    blk(10.6, -9.48, X + 0.98, -7.54, 1.45); void G; }
 
   // ---------------------------------------------------------------- over the kitchens: the low wing to the restaurant (clipped the same, its tiles coming down nearly to your head at the back), and the
   // flat-topped bit in front of it
@@ -195,7 +195,7 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
   for (const [x, z] of [[-7.5, 9.6], [3.6, 10.4], [6.6, 13.2]]) { const g = new THREE.CylinderGeometry(0.11, 0.11, 0.5, 12); g.translate(x, 3.38, z); col(g, 0x8a8e92); const h = new THREE.ConeGeometry(0.2, 0.14, 12); h.translate(x, 3.7, z); col(h, 0x7a7e82); }
 
   // ---------------------------------------------------------------- THE RESTAURANT'S ROOFS: grey slate, hipped, one over the dining room and one over the side room, white eaves over the pointed windows
-  if (late()) await breath(); hipped({ pts: [[-26.26, -14.5], [-16.88, -14.5], [-14.2, -9.7], [-14.2, 5.16], [-17.6, 10.34], [-27.42, 10.34], [-29.3, 6.76], [-29.3, -10.92]], ye: 3.22, top0: [-21.8, -7.1], top1: [-21.8, 2.9], yt: 7.9, o: 0.36 });
+  if (late()) await breath(); hipped({ pts: [[-26.26, -14.5], [-14.87, -14.5], [-12.45, -10.2], [-12.45, 5.16], [-14.2, 5.16], [-17.6, 10.34], [-27.42, 10.34], [-29.3, 6.76], [-29.3, -10.92]], ye: 3.22, top0: [-21.8, -7.1], top1: [-21.8, 2.9], yt: 7.9, o: 0.36 });
   hipped({ pts: [[-39.1, -8.62], [-29.2, -8.62], [-29.2, 3.34], [-39.1, 3.34]], ye: 3.16, top0: [-34.2, -3.5], top1: [-34.2, -1.8], yt: 6.5, o: 0.36 });
   for (const [x, z, nx, nz, w, y0, y1, kind] of REST_WIN) { const X = x + nx * 0.13, Z = z + nz * 0.13; if (kind === 'frost') win(X, Z, nx, nz, (y0 + y1) / 2, w + 0.1, y1 - y0 + 0.1, w > 1 ? 3 : 1, { top: 0 }); else if (kind === 'exit') door(X, Z, nx, nz, { w: w + 0.05, h: y1, c: 0xf0f0ec, frame: 0xf4f4f0, plank: 1, glass: true }); else gothic(X, Z, nx, nz, y0, w, y1 - y0, Math.max(2, Math.round(w / 0.62))); }
 
@@ -235,24 +235,23 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
   if (late()) await breath(); const BX0 = -0.72, BX1 = 1.78; { const z0 = H.s, z1 = NE.z0, m = (z0 + z1) / 2, L = z1 - z0;
     roof({ ax: 'z', a0: z0, a1: z1, c0: BX0, c1: BX1, e0: 5.42, ry: 6.45, end0: false, end1: false, walls: 2.9, o: 0.24 }); B(BX1 - BX0, 0.08, L, (BX0 + BX1) / 2, 2.88, m, 0x1d1b1a); for (const x of [BX0, BX1]) B(0.14, 0.2, L, x, 2.92, m, 0x141416);
     for (let z = z0 + 1; z < z1; z += 1.1) B(BX1 - BX0, 0.1, 0.08, (BX0 + BX1) / 2, 2.8, z, 0x191817);
-    for (const [x, n] of [[BX1, 1], [BX0, -1]]) for (let i = 0; i < 6; i++) { const z = z0 + 1.0 + (L - 2.0) * (i + 0.5) / 6; win(x, z, n, 0, 4.74, 1.72, 1.0, 2, { top: 0 }); B(0.05, 2.3, 0.05, x + n * 0.03, 4.1, z - (L - 2) / 12, 0x141416); }
+    for (const [x, n] of [[BX1, 1], [BX0, -1]]) for (let i = 0; i < 6; i++) { const z = z0 + 1.0 + (L - 2.0) * (i + 0.5) / 6; win(x, z, n, 0, 4.74, 1.78, 1.06, 2, { top: 0, glass: 'pale' }); B(0.05, 2.3, 0.05, x + n * 0.03, 4.1, z - (L - 2) / 12, 0x141416); }
     k.label('HEADROOM 2.7 m', 0.9, 0.42, [BX1 + 0.05, 3.5, m], [0, Math.PI / 2, 0], { bg: '#f4f4f2', fg: '#222', border: '#999', size: 64 }); k.label('HEADROOM 2.7 m', 0.9, 0.42, [BX0 - 0.05, 3.5, m], [0, -Math.PI / 2, 0], { bg: '#f4f4f2', fg: '#222', border: '#999', size: 64 });
     for (const z of [-25, -19.5]) { BV(0.5, 0.07, 0.14, 0.53, 2.82, z, 0xf4f2e6, 0, 0.02); k.halo(0.53, 2.7, z, 0.9, 0xfff0cc); } air(BX0, BX1, 2.8, 6, z0, z1); }
 
   // ---------------------------------------------------------------- the gold name on the boards over the porch's roof, and the blue plaque on the brick under it
   if (late()) await breath(); { const t = canvasTex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowOffsetY = 4; g.shadowBlur = 4;
-      const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#f2d27a'); gold.addColorStop(0.5, '#c9a24a'); gold.addColorStop(1, '#e8c46a'); g.fillStyle = gold;
+      const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#ecc08c'); gold.addColorStop(0.5, '#d29a62'); gold.addColorStop(1, '#e2b07a'); g.fillStyle = gold;
       let fs = 150; do { g.font = `700 ${fs}px Georgia, "Times New Roman", serif`; fs -= 4; } while (g.measureText('OYSTERFLEET').width > w - 40); g.fillText('OYSTERFLEET', w / 2, 130); g.font = '700 92px Georgia, serif'; g.fillText('HOTEL', w / 2, 290); g.font = '700 86px Georgia, serif'; g.fillText('PUB & RESTAURANT', w / 2, 420); });
     if (late()) await breath(); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.75), new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(8.5, 4.3, EW.z0 - 0.05); m.rotation.y = Math.PI; scene.add(m); }
   { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#1d4f9c'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 22px Georgia, serif'; ['THE OYSTERFLEET', '—', 'A HOUSE OF', 'GOOD CHEER', 'SINCE 1820'].forEach((s, i) => g.fillText(s, 128, 72 + i * 28)); });
-    const m = new THREE.Mesh(new THREE.CircleGeometry(0.26, 32), new THREE.MeshLambertMaterial({ map: t })); m.position.set(7.3, 2.15, -6.84 - 0.15); m.rotation.y = Math.PI; scene.add(m); }
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.26, 32), new THREE.MeshLambertMaterial({ map: t })); m.position.set(7.95, 2.3, EW.z0 - 0.03); m.rotation.y = Math.PI; scene.add(m); }
   for (const [x, z, y1, nx, nz] of [[6.5, EW.z0, 5.3, 0, -1], [NE.x1, NE.z0 + 0.2, 8.7, 1, 0], [NW.x0, NW.z0 + 0.25, 8.7, -1, 0], [NW.x0, 7.8, 8.7, -1, 0]]) pipe(x, z, nx < 0 && z > 0 ? 3.2 : 0, y1, nx, nz);
   // the tall block hangs over the angled wall by the side door: a black post carries the corner; its white underside; the short wall at the back of the recess is brick like the rest
-  B(0.18, 3.0, 0.18, 6.02, 1.5, -9.05, 0x1a1a1a); blk(5.88, -9.19, 6.16, -8.91, 2.95);
-  { const P = [[4.2, -14.3], [6.2, -14.3], [6.2, -8.88], [3.72, -8.88], [5.64, -11.28], [5.64, -13.2], [4.2, -14.16]];
+  blk(5.72, -12.2, 10.84, -6.9, 3.2); blk(5.0, -10.4, 5.72, -8.9, 3.0); blk(4.2, -9.4, 5.0, -8.9, 3.0); k.colliders.push({ min: new THREE.Vector3(5.72, 0, -12.2), max: new THREE.Vector3(10.84, 3.4, -6.9) });      // (the wing's ground floor here is the kitchen's stores: shut)
+  { const P = [[4.2, -14.3], [6.2, -14.3], [6.2, -12.1], [5.64, -12.1], [5.64, -13.2], [4.2, -14.16]];
     const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2); g.translate(0, Y0 - 0.02, 0); col(g, 0xe8e4dc); }
-  TB('brick', 6.12 - 3.72, Y0, 0.04, (3.72 + 6.12) / 2, Y0 / 2, -8.88 - 0.12);
 
   // (for the porch: what's solid behind it, and the pieces of its own little roof)
   const solidAt = (x, y, z) => y > Y0 && x > NE.x0 - 0.01 && x < NE.x1 + 0.01 && z > NE.z0 - 0.01 && z < NE.z1 && y < 9;
@@ -356,7 +355,7 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
     B(0.04, 0.04, 0.75, 2.3, 1.0, -14.65, BLACK); B(0.03, 0.03, 0.75, 2.3, 0.55, -14.65, BLACK);
     blk(2.22, -15.05, 2.38, -14.28, 1.1);
     // a hanging basket by the downpipe
-    { const bx = 5.8, bz = -11.15; B(0.4, 0.04, 0.04, bx + 0.1, 2.3, bz, BLACK); const bk = new THREE.SphereGeometry(0.17, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); bk.translate(bx + 0.25, 1.98, bz); col(bk, 0x2a1a10); B(0.01, 0.3, 0.01, bx + 0.25, 2.13, bz, 0x222222);
+    { const bx = 5.76, bz = -12.75; B(0.4, 0.04, 0.04, bx + 0.1, 2.3, bz, BLACK); const bk = new THREE.SphereGeometry(0.17, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); bk.translate(bx + 0.25, 1.98, bz); col(bk, 0x2a1a10); B(0.01, 0.3, 0.01, bx + 0.25, 2.13, bz, 0x222222);
       for (let i = 0; i < 22; i++) { const g = new THREE.IcosahedronGeometry(0.045, 0); g.rotateY(rnd() * 6); g.translate(bx + 0.25 + (rnd() - 0.5) * 0.3, 1.97 + rnd() * 0.08, bz + (rnd() - 0.5) * 0.35); col(g, [0xe8457a, 0xf4f4f4, 0x9b4fd1, 0x2e6b2a, 0x3f8a32][Math.floor(rnd() * 5)]); } }
   }
 
