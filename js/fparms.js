@@ -273,6 +273,8 @@ function shippedOther(D, rag, S, g, who) { const s = who && SHIP.get(who), d = s
 export function fitOther(rag, S, g, who = null) {
   const D = rag && rag.digits && rag.digits[SIDE[S]]; if (!D || !g) return undefined;
   let m = OFITS.get(D); if (!m) OFITS.set(D, (m = new Map())); if (m.has(g.key)) return m.get(g.key);
+  // (the gun's own shape not here yet: not asked, or the saved hold is taken for another gun's and a plainer one kept for good: everybody starts with the pistol)
+  if (g.wait && g.wait()) return null;
   const own = shippedOther(D, rag, S, g, who); if (own === undefined) return null; if (own) { m.set(g.key, own); return own; }
   m.set(g.key, null); OQ.push({ D, m, g }); if (OQ.length === 1) setTimeout(pumpOther, 0); return null;
 }

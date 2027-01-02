@@ -53,7 +53,7 @@ export function under(G) {
 // A PISTOL'S OTHER HAND, cupped under the firing one like a saucer (o: the firing hand as it's posed, its skin in the field already): the palm up under the grip and the little
 // finger, the fingers together up round the outside of it, the thumb straight across the front below the little finger
 export function cup(G, o) {
-  const along = unit([0.94, G.up ?? 0.12, G.in ?? 0.3]), p0 = [0, 1, 0.05], palm = unit(add(p0, along, -dot(p0, along))), L = o.J[4], ring = o.J[3][0];
+  const along = unit([0.94, G.up ?? 0.12, G.in ?? 0.3]), p0 = [G.tip ?? 0, 1, 0.05], palm = unit(add(p0, along, -dot(p0, along))), L = o.J[4], ring = o.J[3][0];
   return { base: H => baseFrom(H, along, palm, [G.x ?? -0.01, G.bottom - 0.02, G.z ?? 0.012]),
     starts: [[-1, 1, 1, 5], [2, 2, 2, 5], [-3, 0, 0, 7], [0, 3, 3, 5]].map(([th, c, k, m]) => curl([th, c, 0, 1, 1], [0, k, m, 2], [0, k, m, 2], [0, k, m, 2], [0, k, m, 2])),
     want(K) { const S = K.S, H = K.H; facing(K, G.face ?? 0.3, along, palm); K.r(1, K.low(H.palmPts, 12)); K.r(0.6, K.low(H.ball, 4)); K.r(0.5, K.low(H.heel, 5));
@@ -86,7 +86,7 @@ export const GUNS = {
   flamer: { R: RIFLE, L: { grip: 1, phi: 8, o: [0, -0.004, -0.291], half: 0.014, top: 0.036, end: -0.043 } },
   beans: { R: { o: [0, -0.03, 0], half: 0.02, phi: 45, a: 0.2, tang: [0, -0.01, 0.034], guard: -0.022, along: { y: 0.016, up: 0.05 }, pull: [0, -0.007, -0.043] }, L: { roll: 2, bottom: 0.007, top: 0.042, back: -0.262 } },
   cheese: { R: { o: [0, 0, 0], half: 0.021, phi: 36, a: 0.28, tang: [0, 0.014, 0.018], guard: -0.003, along: { y: 0.03, up: 0.05 }, pull: [0, 0.014, -0.057] }, L: { bottom: 0.03, top: 0.066, back: -0.16, half: 0.021, first: 0, yaw: 30 } },
-  ketchup: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.016], guard: -0.003, trig: [0, 0.012, -0.0375] }, C: { bottom: -0.073, front: -0.02, in: 0.25, up: 0.1 } },
+  ketchup: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.016], guard: -0.003, trig: [0, 0.012, -0.0375] }, C: { bottom: -0.073, front: -0.02, in: -0.5, tip: 0.6, up: 0.1 } },
   brown: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.022], guard: -0.006, trig: [0, 0.012, -0.0375] }, L: { grip: 1, o: [0, -0.006, -0.105], half: 0.011, top: 0.018, end: -0.028 } },
-  mustard: { loose: 1, R: { o: [0, -0.03, 0.024], half: 0.02, phi: 45, a: 0.5, tang: [0, 0.01, 0.036], guard: -0.02, trig: [0, -0.004, -0.034] }, C: { bottom: -0.081, front: 0, in: 0.25, up: 0.1, z: 0.03 } },
+  mustard: { loose: 1, R: { o: [0, -0.03, 0.024], half: 0.02, phi: 45, a: 0.5, tang: [0, 0.01, 0.036], guard: -0.02, trig: [0, -0.004, -0.034] }, C: { bottom: -0.081, front: 0, in: -0.7, tip: 0.6, face: 0.8, up: 0.1, z: 0.03 } },
 };

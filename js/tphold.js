@@ -125,6 +125,11 @@ export function holdAim(av, dt) {
   return w;
 }
 
+// A PISTOL IN BOTH HANDS, the left cupped under the right (the owner, 2 January 2027): further out and towards the right shoulder, the right arm nearly straight, the left across to it.
+// In the middle and close in, the left wrist couldn't bend as far as the cup wanted and came out 2 to 7cm off it. From the middle of the shoulders, for somebody 1.68 m tall
+// (the new bodies' hands only, and not a gun with a grip of its own under its front)
+const CUPPED = [0.1, -0.04, -0.46];
+function cupped(H, r) { const D = r.digits && r.digits.lArmL, N = H.gm && H.gm.userData.nodes, nL = N && N.grip_L; return H.kind === 'pistol' && !!(D && D.half) && !(nL && nL.userData.kind === 'vgrip'); }
 // 2. the gun from the chest as it's posed now (fk: this frame's ragdoll.computeFK), and where the hands go on it.
 // Returns { R, L, wR, wL, oR, oL } (points in the world, how much each arm's on it, which way its elbow goes) or null
 export function holdPlace(av, fk, dt) {
@@ -153,7 +158,8 @@ export function holdPlace(av, fk, dt) {
   } else {
     // (a pistol with a grip under its front, in hands that take it (underFit): held closer in, as far as the left arm
     // needs to reach it, both elbows bent. At arm's length the front grip's 10cm past the left hand)
-    if (K === 'pistol') _v.set(0.015, -0.07, -0.4 + 0.22 * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0)).multiplyScalar(kH).applyQuaternion(_qa).add(_mid);       // out in front in both hands
+    if (K === 'pistol' && cupped(H, r)) _v.set(...CUPPED).multiplyScalar(kH).applyQuaternion(_qa).add(_mid);
+    else if (K === 'pistol') _v.set(0.015, -0.07, -0.4 + 0.22 * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0)).multiplyScalar(kH).applyQuaternion(_qa).add(_mid);       // out in front in both hands
     else if (K === 'hip') _v.set(-0.03, -0.2, -0.34).multiplyScalar(kH).applyQuaternion(_qa).add(_sR);    // under the chest and out in front, in both hands, the left shoulder forward for it (at the hip, the left arm was 14cm short of its grip and the gun half in his side; over their stomach, as it was till 2.31.543, both forearms went through it)
     else _v.set(-0.07, -0.05, -0.44).multiplyScalar(kH).applyQuaternion(_qa).add(_sR);                   // one hand, out in front
     if (H.near > 0) _v.add(_v2.set(0, 0, H.near).applyQuaternion(_qa));      // (in closer: below)
