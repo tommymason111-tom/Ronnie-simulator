@@ -15,3 +15,7 @@
 - How: `tools/rig/newbody/lift.py`, then `raised.mjs` and `raised.py` (then `shoulders.py lewis,ian`, `stamp.py`, the `newbody` test). `tests/sippath.mjs` traces a sip.
 
 - First person, the bean and sausage guns: the left wrist is 1 to 2 degrees past `fparms`' limit with the new hands. Too small to see; not touched.
+
+## For the walk (`js/gait.js`), 2027-01-02
+- One small guard added there, because it would have gone live broken: `sd` (how much of a step is sideways) came out a rounding hair over 1 stepping dead sideways, the square root below it had no answer, and that person's whole body vanished for good (garden boss fight, four seconds in; also the garden chaos run, seed 607). It's `Math.min(1, ...)` now. `tests/bossnan.test.mjs`. Keep it when you next join.
+- Joined the same morning: everybody's sloping shoulders (the owner's yes, 08:01), the mended armpits, and thumbs up that stand up (`js/rig.js`, from the walk-ups).

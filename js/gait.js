@@ -309,8 +309,9 @@ export class Gait {
     // the stride they're taking, in their own legs, against the recorded ones: everything in a stride is that much smaller, or bigger
     this.stride = vb / Math.max(0.3, f); const sl = this.stride / this.Lg; this.gw[0] = 1 - this.run; this.gw[1] = this.run * (1 - this.spr); this.gw[2] = this.run * this.spr;
     this.ga[0] = clamp(sl / WALK.S, 0, 1.18); this.ga[1] = clamp(sl / JOG.S, 0, 1.15); this.ga[2] = clamp(sl / RUN.S, 0, 1.2);
+    // (sd is never over 1: dead sideways it came out a rounding hair over, the square root below had no answer, and the body was gone for good)
     // (stepping out to the side, or cornerwise, a leg reaches further than it does ahead: the hips ride that much lower, steadily, rather than being hauled down each step)
-    { const w = Math.abs(this.leg[0].ank.x), hx = Math.abs(this.leg[0].hip.x), L1 = (0.988 - 0.045 * this.side) * this.Lg, h = (x, z) => L1 - Math.sqrt(Math.max(0.2 * L1 * L1, L1 * L1 - x * x - z * z)), sd = vd > 1e-3 ? Math.abs(this.vx * Math.cos(this.ly) - this.vz * Math.sin(this.ly)) / vd : 0, A = this.share() * this.stride, o = this.outBy(w, this.side) - hx, x = sd * A + o, z2 = Math.sqrt(1 - sd * sd) * A;
+    { const w = Math.abs(this.leg[0].ank.x), hx = Math.abs(this.leg[0].hip.x), L1 = (0.988 - 0.045 * this.side) * this.Lg, h = (x, z) => L1 - Math.sqrt(Math.max(0.2 * L1 * L1, L1 * L1 - x * x - z * z)), sd = vd > 1e-3 ? Math.min(1, Math.abs(this.vx * Math.cos(this.ly) - this.vz * Math.sin(this.ly)) / vd) : 0, A = this.share() * this.stride, o = this.outBy(w, this.side) - hx, x = sd * A + o, z2 = Math.sqrt(1 - sd * sd) * A;
       this.low += ((sd > 0.02 ? Math.max(0, h(Math.max(0, x), z2) - h(Math.abs(this.outBy(w, 0) - hx), A)) : 0) + this.gw[0] * Math.max(0, this.ga[0] - 1) * 0.12 * this.Lg - this.low) * (dt > 0 ? 1 - Math.exp(-dt / 0.15) : 0); }
     // (stopping, the hips come up to where they stand no quicker than the feet come in under them)
     this.high += (Math.min(1, this.ga[0]) - this.high) * (dt > 0 ? 1 - Math.exp(-dt / (this.ga[0] < this.high ? 0.28 : 0.08)) : 0);
