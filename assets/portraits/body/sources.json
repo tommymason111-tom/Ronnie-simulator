@@ -1,11 +1,11 @@
 {
  "aidan": {
   "model": "assets/squad/aidan_body.glb",
-  "hash": "02261695510f468d"
+  "hash": "43e5f0ac2e76e4e3"
  },
  "aidano": {
   "model": "assets/squad/aidan_body.glb",
-  "hash": "02261695510f468d"
+  "hash": "43e5f0ac2e76e4e3"
  },
  "aidanw": {
   "model": "assets/squad/aidanw_body.glb",
@@ -13,7 +13,7 @@
  },
  "alfie": {
   "model": "assets/squad/alfie_body.glb",
-  "hash": "d9e77d7db0a04006"
+  "hash": "a63c3e767c90f75a"
  },
  "ben": {
   "model": "assets/squad/ben_body.glb",
@@ -33,7 +33,7 @@
  },
  "ethan": {
   "model": "assets/squad/ethan_body.glb",
-  "hash": "83d6166900c333e6"
+  "hash": "7fdd4586d208e4da"
  },
  "harry": {
   "model": "assets/squad/harry_body.glb",
@@ -53,7 +53,7 @@
  },
  "noah": {
   "model": "assets/squad/noah_body.glb",
-  "hash": "5d233ca5268fbd15"
+  "hash": "c22f810ac6e38c1c"
  },
  "oliver": {
   "model": "assets/squad/oliver_body.glb",
