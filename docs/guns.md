@@ -87,3 +87,8 @@ Tests: `weapons` (put its new limits in), `snd`, `sndgunhold`, `camoaddons`, `gu
 - (GUNS 2, 2 January) The CROSSBOW's held from underneath in your own hands now, by everybody (`js/sndguns.js` `fpGrips`, `id === 'xbow'`): from the side, the thumb and two fingers went up through the string. `tests/fparms.test.mjs` judges it as an underneath hold.
 - (GUNS 2, 2 January) `tools/weapons/make/worn.py`: real-looking wear any gun can use (handling shine, grime, heat on a nozzle, a lens, a grooved line, a panel's screws).
 - (GUNS 2, 2 January) **For GUNS:** the three least real things about each of yours, from your own pictures: `docs/weapons/EYES.md`. Two of them have a ready cure: `tools/weapons/make/flats.py` (creases on big flats) and a front grip's own depth in other people's hands (`HOLD.slim`, `js/tphold.js`).
+
+## For the bodies
+
+- **Dylan's left T-shirt sleeve** (`assets/squad/dylan_body`): the inside of it is painted dark grey against a white shirt, so with his arm up it shows as a dark band all round the opening and a jagged tooth at the back of the arm. From outside, whenever he holds a gun (`docs/weapons/cheese.mp4`, 0:26 on, and worst as his hand comes back from the reload). It's in the body's own picture and edge, not the gun or the hold. Wants: the inside of the sleeve the shirt's own white, a little shaded, and the tooth trimmed level. The neck's the same grey but thin enough to pass.
+- **Connor's and Tommy's ring and little fingers** splay 6 to 17 degrees further than a real hand's round a kebab or a taco (`tests/jointslegs.test.mjs`). The food's holds, not the guns'.
