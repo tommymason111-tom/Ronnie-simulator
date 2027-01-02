@@ -421,7 +421,7 @@ function bodyMat(glass) {
   };
   m.onBeforeCompile.noValues = true; m.customProgramCacheKey = () => 'rs-parked-' + (glass ? 'g' : 'b'); return m;
 }
-let MATS = null; const mats = () => (MATS = MATS || { body: bodyMat(false), glass: bodyMat(true) });
+let MATS = null; const mats = () => (MATS = MATS /* (kept: paint and glass, no pictures of their own) */ || { body: bodyMat(false), glass: bodyMat(true) });
 
 const geoOf = ({ P, N, C: Cc, S, I }, rgba) => { const g = new THREE.BufferGeometry(), n = P.length / 3, q = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(clamp(N[i * 3 + k], -1, 1) * 127); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true));
   let c; if (rgba) { c = new THREE.BufferAttribute(Cc, 4); } else { const a = new Uint16Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = Cc[i] * 65535; c = new THREE.BufferAttribute(a, 4, true); } g.setAttribute('color', c); g.setAttribute('surf', new THREE.BufferAttribute(S, 4, true)); g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(I) : I, 1)); return g; };

@@ -253,6 +253,10 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
   { const P = [[4.2, -14.3], [6.2, -14.3], [6.2, -12.1], [5.64, -12.1], [5.64, -13.2], [4.2, -14.16]];
     const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2); g.translate(0, Y0 - 0.02, 0); col(g, 0xe8e4dc); }
 
+  // (the hotel's own walls, as walls.js knows them: what's behind one isn't drawn. Each side's tried by tools/walls.mjs like any other)
+  { const H = HOTEL, T = k.tallTurned = k.tallTurned || [], w = (x0, z0, x1, z1) => T.push([x1 - x0 || 0.1, 5.6, z1 - z0 || 0.1, (x0 + x1) / 2 + (x1 - x0 ? 0 : x0 > 0 ? -0.05 : 0.05), 2.8, (z0 + z1) / 2 + (z1 - z0 ? 0 : z0 < -35 ? 0.05 : -0.05), 0]);
+    for (const [a, b] of [[H.x[3], H.arch[0]], [H.arch[1], H.x[0]]]) { w(a, H.n, b, H.n); w(a, H.s, b, H.s); } w(H.x[0], H.n, H.x[0], H.s); w(H.x[3], H.n, H.x[3], H.s); }
+
   // (for the porch: what's solid behind it, and the pieces of its own little roof)
   const solidAt = (x, y, z) => y > Y0 && x > NE.x0 - 0.01 && x < NE.x1 + 0.01 && z > NE.z0 - 0.01 && z < NE.z1 && y < 9;
   const clear = (a0, a1, ok) => { const R = []; let s = null; const st = 0.04; for (let a = a0; a <= a1 + 1e-6; a += st) { const c = ok(Math.min(a, a1)); if (c && s === null) s = a; if (!c && s !== null) { if (a - st - s > 0.15) R.push([s, a - st]); s = null; } } if (s !== null && a1 - s > 0.15) R.push([s, a1]); return R; };

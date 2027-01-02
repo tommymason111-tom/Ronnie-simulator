@@ -3,7 +3,22 @@
 Branch `claude/oysterfleet-map`, from 2.31.546. Pictures of it as it was: `now_1.jpg` to `now_8.jpg` (48, numbered), the same numbers from above: `plan.jpg`.
 The same spots again: `spots.txt` (number | name | x:y:z:tx:ty:tz), taken with `W=1280 H=720 DPR=1 node tools/graphics/shots.mjs shots <folder> pub sunny <spot,spot>`.
 
-**Nothing in the map has been changed yet.** Waiting for the owner's first edits.
+**Map only. Nothing's live, no mode has been changed** (the owner, 2027-01-02: "don't need to update the live game yet or any game modes, just the map"). Their photos are references only: never in the repo.
 
 | Asked (their words) | Done | They said yes? | Left |
 |---|---|---|---|
+| "The conservatory roof is not actually glass it's just a flat roof like the rest of the oysterfleet" | flat ceiling inside, flat felt roof with the eight-sided tower outside | not yet | |
+| "the whole front of the oysterfleet needs changing, the carpark is currently very small ... keep working on this till it's perfect, show me the side by side comparisons" + 22 street photos, 5 from the air | the building, hotel, bridge, full-size car park, road, neighbours rebuilt to the photos; first side by sides sent | not yet | another round, night and rain, weight |
+| "Looks like the building sticks out a bit more on the left of the entrance" (in the real picture) | the wing with the gold name comes right up beside the porch and 4 m further out than it | not yet | |
+| 7 photos of the back | | | garden, decking, lake (branch wk-back) |
+| 5 photos "inside main pub area", "I need anything in the oysterfleet like objects chairs etc to be detailed and have a purpose" | | | branch wk-inside |
+| 4 photos "inside restaurant area" | | | branch wk-rest |
+
+## Before it can go live
+- `node tools/ready.mjs` for pub, garden, shop, restaurant (the ready-made place files are out of date: they use carpark.js and outdoor.js), `node tools/walls.mjs pub <seed>` then `write`, `python3 tools/stamp.py`.
+- The full test suite once.
+
+## What each mode needs (not done: the map came first)
+The old car park was about 16 x 14 m by the porch. It's now x -33..35, z -59..20, and the wing stands where x 5.6..10.8, z -12.2..-6.9 used to be open ground.
+- BOSS FIGHT `js/boss.js:103`, SEARCH & DESTROY `js/sndkit.js:139` and `tests/snd.test.mjs:123`, IMPOSTER `js/imposter.js:27,78,1036,1075-1097`, RUN PUB `js/runpub.js:18`, PROP HUNT's TASKS: spots and zones in the car park to go over.
+- `js/weather.js:46`, `js/ambience.js`, `js/minimap.js`: where "the car park" is. The loading picture `js/loadscene/pub.js` still shows the old front.
