@@ -67,7 +67,7 @@ const LOOK = {
   storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [16, 46], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
   fog: { sun: [0.98, 0.99, 1, 0.7], el: 24, soft: 5, sky: [0.94, 0.95, 0.98, 1.9], gnd: [0.59, 0.61, 0.64, 1.0], rim: 0.3, zen: [0.66, 0.69, 0.72], hor: [0.75, 0.78, 0.81], glow: [0.95, 0.98, 1, 0.3], haze: [0.69, 0.72, 0.75], fog: [5, 41], cl: [0.8, 0.8, 0.8], cs: [0.66, 0.67, 0.69], lamp: 0.3 },
 };
-const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (5-A-SIDE's cage and ROCKET LEAGUE's bowl have their own)
+const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (KICK ABOUT's cage and ROCKET LEAGUE's bowl have their own)
 const c3 = (a, k = 1) => v3(a[0] * k, a[1] * k, a[2] * k);
 
 // ---------------------------------------------------------------- the shared bits every lit surface reads

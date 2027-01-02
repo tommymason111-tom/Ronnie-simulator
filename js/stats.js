@@ -4,7 +4,7 @@
 //   - only from a room whose server takes it (its welcome says stats: net.statsOk; until then nothing is sent)
 //   - never from developer mode or a room with fake players in it (devLike)
 //   - only players with a username: the friends id each game says in its "hi" (friends.js fromHi), yours from RSFriends
-// 5-A-SIDE's and ROCKET LEAGUE's matches count played on your own as well: nothing's sent from here for those, the server follows each player's own record
+// KICK ABOUT's and ROCKET LEAGUE's matches count played on your own as well: nothing's sent from here for those, the server follows each player's own record
 // (js/progress.js, the fv and sb numbers; server/worker.js OWN).
 // Each mode calls it once, at its own end, with what its host already counts (snd.js hostOver, imposter.js hostWin,
 // prophunt.js hostOver, modes.js end and rankedEnd).
@@ -22,7 +22,7 @@ export function devLike() {
 export function reportGame(net, mode, rows) {
   const sm = statMode(mode); if (!sm || !net || net.status !== 'on' || !net.host || !net.statsOk || devLike()) return false;
   if (sm === 'gungame' && !net.statsGG) return false;      // (the same for GUN GAME)
-  if (sm === 'fives' && !net.statsFives) return false;      // (a server from before 5-A-SIDE: not asked. Everybody's own numbers are kept on their own phone all the same: progress.js)
+  if (sm === 'fives' && !net.statsFives) return false;      // (a server from before KICK ABOUT: not asked. Everybody's own numbers are kept on their own phone all the same: progress.js)
   if (sm === 'salad' && !net.statsSalad) return false;      // (and ROCKET LEAGUE the same)
   const F = window.RSFriends, mine = F && F.code && F.state && F.state.me && F.state.me.u ? F.code() : '';      // (yours: only with a username)
   const fcOf = (id) => (id === net.id ? mine : ((net.players && net.players.get(id)) || {}).fc || '');

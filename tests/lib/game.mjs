@@ -38,13 +38,14 @@ async function warmWebKit(b) {
 export const VR_ON = process.env.VR === '1' || /export const VR_ENABLED = true/.test(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'));
 export function vrSkip(name) { if (VR_ON) return false; console.log(`skip ${name}: VR disabled (config VR_ENABLED is false; VR=1 runs it with the rs_vr dev toggle)`); return true; }
 // a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes (and its __crashNotes in page.notes)
-export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false, oldmenu = false, late = false } = {}) {
+export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false, oldmenu = false, late = false, opening = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
   const page = await ctx.newPage(); page.errors = []; page.crashes = []; page.notes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
   if (!warm) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nowarm', '1'); } catch (e) {} });
+  if (!opening) await page.addInitScript(() => { try { sessionStorage.setItem('rs_fvopen', '0'); } catch (e) {} });      // (KICK ABOUT's opening, js/fives/opening.js: the match's own tests go straight to the kick-off; fivesopening.test.mjs has it, with { opening: true })
   if (!late) await page.addInitScript(() => { window.__castNow = true; });      // (late: true = the squad comes in as it does for a player, whoever's in the first picture and then the rest, js/latecomers.js. Every other test wants them all there from the off)
   // (BUSY_MS=250: a machine as slow at drawing as GitHub's, on this one: from when BUSY_AT's on the page (.dd, DYLAN'S DINGERS) every picture keeps the page itself busy that long, so taps are heard late and nothing's on time)
   if (process.env.BUSY_MS) await page.addInitScript(([ms, at]) => { const q = window.requestAnimationFrame.bind(window); (function f() { if (document.querySelector(at)) { const t = performance.now(); while (performance.now() - t < ms); } q(f); })(); }, [+process.env.BUSY_MS, process.env.BUSY_AT || '.dd']);

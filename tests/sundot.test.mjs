@@ -1,0 +1,13 @@
+// THE SUN'S TWO SHADOW PICTURES (js/sunlight.js): full size where they're drawn in (the pub), and full size again after they've been let go of; a dot each in a match of KICK ABOUT,
+// which never draws in them (12 MB on the chip for nothing, 1 January 2027), and everybody's still drawn there.
+import { launch, newPage, startGame, checker } from './lib/game.mjs';
+const size = (p) => p.evaluate(async () => { const { SAMPLERS: S } = await import('./js/sunlight.js'), P = RS.renderer.properties; return [S.wxSun, S.wxDyn].map(t => [t.image.width, t.image.height, !!P.get(t).__webglTexture].join()).join(' '); });
+export default async function () {
+  const C = checker('sundot'), b = await launch(); try {
+    let p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'pub', mode: 'roam' }); const full = '2048,2048,true 2048,1024,true', ok = await p.waitForFunction(async () => { const { SAMPLERS: S } = await import('./js/sunlight.js'); return S.wxSun.image.width > 1 && S.wxDyn.image.width > 1 && S.wxSun.version && S.wxDyn.version; }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+    C.ok(ok && await size(p) === full, `in the pub: ${await size(p)}`); const gone = await p.evaluate(async () => { const { letSunGo, SAMPLERS: S } = await import('./js/sunlight.js'); RS.renderer.setAnimationLoop(null); letSunGo(); return [S.wxSun.image.width, S.wxDyn.image.width].join(); }); C.ok(gone === '1,1', `let go of: ${gone}`);
+    const err = await p.evaluate(() => { const g = RS.renderer.getContext(); while (g.getError()); for (let i = 0; i < 20; i++) { RS.sim(1 / 30); RS.renderer.render(RS.scene, RS.player.camera); } return g.getError(); }); const back = await size(p); C.ok(/ 2048,1024,true$/.test(back) && !err, `drawn in again: ${back}, error ${err}`); C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 2).join(' | ')); await p.context().close();
+    p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'cage', mode: 'fives' }); await p.evaluate(() => { const f = RS.director.fives; f.say = () => {}; f.act('kick'); }); await p.waitForFunction(() => { const q = document.querySelector('#fv .s-line .go'); if (q && !q.disabled) q.click(); return RS.director.fives.state === 'match'; }, null, { timeout: 40000, polling: 100 }); await p.evaluate(() => { for (let i = 0; i < 5; i++) RS.sim(1 / 30); });
+    const at = await size(p); C.ok(/^1,1,\w+ 1,1,\w+$/.test(at), `in a match: ${at}`); C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 2).join(' | '));
+  } finally { await b.close(); } return C.fails;
+}

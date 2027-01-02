@@ -1,32 +1,29 @@
 // THE CAGE FROM THE TOUCHLINE, its second loading picture: dusk, stood on the pitch at halfway looking off it at the HOME dugout. The bench is what
-// it is, the oranges have gone (Ronnie), the only ball's on the roof, and the manager's got a plan with one arrow on it. Behind them, through the
-// green mesh and over the sea wall: the estuary with the evening going down in it, the pier with its lamps on, the refinery and its flame.
+// it is, the oranges have gone (Ronnie), the only ball's on the roof, and the manager's got a plan with one arrow on it. Behind them there's
+// the paddock, stood along the rail, and over the sea wall: the estuary with the evening going down in it, the pier with its lamps on, the refinery and its flame.
 // Laid out straight on to us (no corner in this one): x across from the middle, z away. The bits it shares with the gates are in cagekit.js.
 (function () {
   const K9 = () => window.CAGEKIT, SAN = '900 $px Arial, "Liberation Sans", sans-serif', HAND = 'italic 700 $px "Comic Sans MS", "Chalkboard SE", "Liberation Sans", Arial, sans-serif';
   const Z = { line: 18.58, turf: 19.0, front: 20.45, seat: 21.25, back: 21.95, mesh: 23.6, wall: 33 };      // the touchline, where the slabs start, the dugout's front, seats and back, the mesh, the sea wall
   // where it all goes, in units across from the middle of the screen (a phone's 1080 wide, held up; a computer's 1080 high): dug: the dugout's ends; joe, conn, ian: who's stood where; sat: Lewis and Oliver; plan: the tactics; sb: the scoreboard, how high it hangs; mast; works, pier: over the water
   const LAY = {
-    a: { dug: [-352, 92], joe: -442, sat: [-243, -15], conn: 196, ian: 418, plan: [122, 424, 2.12, 1.04], sb: [-330, 2.6, 4.66], mast: [[-428, 8.5, -1], [424, 8.1, 1]], works: [104, 510], pier: [-560, 4], stuff: [['bucket', 40], ['bottles', -118], ['cone', 300]] },
-    c: { dug: [-470, 60], joe: -566, sat: [-340, -70], conn: 200, ian: 540, plan: [140, 548, 2.12, 1.26], sb: [-420, 2.8, 4.66], mast: [[-540, 8.5, -1], [540, 8.1, 1]], works: [190, 690], pier: [-740, 70], stuff: [['bucket', 66], ['bottles', -190], ['bag', 384]] },
-    s: { dug: [-620, 0], joe: -724, sat: [-476, -146], conn: 184, ian: 640, plan: [180, 640, 2.12, 1.36], sb: [-520, 2.9, 4.66], mast: [[-800, 8.5, -1], [800, 8.1, 1]], works: [300, 880], pier: [-960, 120], stuff: [['bucket', 30], ['bottles', -300], ['cone', 430], ['bag', 850], ['cones', -872]] },
-    w: { dug: [-566, -56], joe: -655, sat: [-446, -178], conn: 90, ian: 610, plan: [160, 602, 2.2, 1.5], sb: [-560, 2.75, 3.42], mast: [[-840, 7.6, -1], [860, 7.4, 1]], works: [600, 1050], flare: [0.3, 224], pier: [-1000, 60], stuff: [['bucket', -20], ['bottles', -312], ['cone', 330], ['bag', 420], ['cones', -760]] } };
+    a: { dug: [-352, 92], joe: -442, sat: [-243, -15], conn: 196, ian: 418, plan: [122, 424, 2.12, 1.04], sb: [-330, 2.6, 4.66], mast: [[-428, 8.5, -1], [424, 8.1, 1]], hall: [-250, 0.72, 19, 1, 0.42], skate: [[190, 640, 'left', '']], stuff: [['bucket', 40], ['bottles', -118], ['cone', 300]] },
+    c: { dug: [-470, 60], joe: -566, sat: [-340, -70], conn: 200, ian: 540, plan: [140, 548, 2.12, 1.26], sb: [-420, 2.8, 4.66], mast: [[-540, 8.5, -1], [540, 8.1, 1]], hall: [-330, 0.8, 20, 1, 0.5], skate: [[250, 820, 'left', '']], stuff: [['bucket', 66], ['bottles', -190], ['bag', 384]] },
+    s: { dug: [-620, 0], joe: -724, sat: [-476, -146], conn: 184, ian: 640, plan: [180, 640, 2.12, 1.36], sb: [-520, 2.9, 4.66], mast: [[-800, 8.5, -1], [800, 8.1, 1]], hall: [-250, 0.8, 24, 1, 0.5], skate: [[300, 980, 'left', '']], stuff: [['bucket', 30], ['bottles', -300], ['cone', 430], ['bag', 850], ['cones', -872]] },
+    w: { dug: [-566, -56], joe: -655, sat: [-446, -178], conn: 90, ian: 610, plan: [160, 602, 2.2, 1.5], sb: [-560, 2.75, 3.42], mast: [[-840, 7.6, -1], [860, 7.4, 1]], hall: [-250, 0.8, 24, 1, 0.5], skate: [[680, 1400, 'left', 'SKATEPARK']], stuff: [['bucket', -20], ['bottles', -312], ['cone', 330], ['bag', 420], ['cones', -760]] } };
   const lay = (W, H) => { const wide = W > H * 1.05, U = wide ? Math.min(W / 1920, H / 1080) : Math.min(W / 1080, H / 1920), more = H / U - (wide ? 1080 : 1920), half = W / U / 2, L = LAY[wide ? 'w' : half > 800 ? 's' : half > 620 ? 'c' : 'a']; return { wide, U, more, half, ...L, ...(wide ? { f: 2520, h: 2.0, hy: 646 } : { f: 3030, h: 3.45, hy: 968 }) }; };
 
   function* draw(g, W, H, moodName) {
-    const mood = STREET.MOODS[moodName] || STREET.MOODS.dusk, V = lay(W, H), { wide, U } = V, cam = { f: V.f * U, cx: W / 2, hy: (V.hy + V.more * 0.45) * U, h: V.h, U }, S = InkStreet.make(g, W, H, cam, mood), K = STREET.kit(S, wide), { wall, across, cone, bag, bucket, bottles, score, rail, estuary } = K9(); S.V = V; S.X = CAGE.tools(S); S.K = K;
+    const mood = STREET.MOODS[moodName] || STREET.MOODS.dusk, V = lay(W, H), { wide, U } = V, cam = { f: V.f * U, cx: W / 2, hy: (V.hy + V.more * 0.45) * U, h: V.h, U }, S = InkStreet.make(g, W, H, cam, mood), K = STREET.kit(S, wide), { wall, across, cone, bag, bucket, bottles, score, rail } = K9(); S.V = V; S.X = CAGE.tools(S); S.K = K;
     const ax = (q, z) => across(S, q, z), M = S.M = wall(S, Z.mesh), hw = V.half * U / (cam.f / Z.mesh) + 1; g.lineJoin = g.lineCap = 'round'; K.sky(1, wide ? 0.315 : 0.4);
-    // ================= OVER THE WALL
-    estuary(S, { foot: (V.h - 0.2) * V.f / Z.wall + 4, k: wide ? 1.0 : 1.12, pier: [Math.min(V.pier[0], -V.half - 40), V.pier[1]], works: V.works, flare: V.flare }); yield; seaWall(S, hw); for (const [q0, h, d] of V.mast) { const q = wide && V.half > 1100 ? q0 * 1.17 : q0; CAGE.mast(S, ax(q, 27), 27, h, d); } yield;      // (a very wide one's stand clear of the moon)
+    // ================= OVER THE FENCE: the trees, the sports centre, the skatepark
+    S.gpoly([[-90, Z.mesh], [90, Z.mesh], [90, 300], [-90, 300]], S.col('#66774c', 'ground')); CAGE.woods(S, 96, wide ? 8.4 : 11); yield; CAGE.centre(S, ax(V.hall[0], 80), 80, { k: V.hall[1], low: V.hall[2], side: V.hall[3], sign: V.hall[4] }); yield; { const B = wall(S, 31); for (const [p, q, e, t] of V.skate) CAGE.skate(S, B, ax(p, 31), ax(q, 31), { deck: 1.9, curve: 2.6, ends: e, sign: t, at: ax((V.half + p) / 2, 31), fit: 2.9, seed: 4 }); } for (const [q0, h, d] of V.mast) { const q = wide && V.half > 1100 ? q0 * 1.17 : q0; CAGE.mast(S, ax(q, 27), 27, h, d); } yield;      // (a very wide one's stand clear of the moon)
     // ================= THE MESH, what's along the foot of it and what's hung on it
-    ground(S, hw); CAGE.fence(S, M, -hw - 2, ax(V.dug[1], Z.mesh) + 0.2 + Math.ceil(hw * 2 / 2.5) * 2.5, [], false); yield; adverts(S, hw);
+    ground(S, hw); paddock(S, hw); yield; adverts(S, hw);
     { const [q, w, b] = V.sb, x = ax(q, Z.mesh); score(S, M, x, b, w, 1.18, [['HOME', 0.2, 0.7, 0.17], ['AWAY', 0.8, 0.7, 0.17], ['0', 0.2, 0.2, 0.36, '#ffcf4a'], ['11', 0.8, 0.2, 0.36, '#ffcf4a'], ['4:12', 0.5, 0.34, 0.2, '#ff5a3c'], ['1ST HALF', 0.5, 0.12, 0.085, '#ff8a4a']], 0.14); } plan(S); if (V.half > 620) crowd(S); yield;
     // ================= THE DUGOUT, and what's been left about
     dugout(S); yield; for (const [k, q] of V.stuff) { const z = k === 'bucket' ? 19.75 : k === 'bottles' ? 19.55 : k === 'cone' ? 18.95 : 19.7, x = ax(q, z); ({ bucket: () => bucket(S, x, z, ['MAGIC', 'SPONGE']), bottles: () => bottles(S, x, z), cone: () => cone(S, x, z), cones: () => cone(S, x, z, '#ff7a1c', 4), bag: () => bag(S, x, z, '#c8283c', { t: 'SPARE KIT' }) })[k](); }
     light(S); return S; }
-
-  // the sea wall with its railing, a lamp on it; grass this side
-  function seaWall(S, hw) { const { col, ink, raw, X, U, trim, stroke, rect } = S, z = Z.wall, w = K9().wall(S, z), n = hw * 1.45, h = 0.95; S.gpoly([[-n - 9, Z.mesh], [n + 9, Z.mesh], [n + 9, z], [-n - 9, z]], col('#5f7a45', 'ground', 1, 1.15)); trim(rect(w, -n, 0, n * 2, h), '#b9b2a4', 'W', 1.6); trim(rect(w, -n, h - 0.12, n * 2, 0.14, 0.12), '#d2ccbe', 'W', 1.3); for (let x = -Math.ceil(n); x < n; x += 2.4) stroke([w(x, 0.05), w(x, h - 0.12)], ink(0.5), 1.3 * U); for (let x = -Math.ceil(n); x < n; x += 1.6) X.tube([w(x, h), w(x, h + 0.5)], 0.045, '#8b94a4', 'W', 0); for (const y of [h + 0.27, h + 0.52]) X.tube([w(-n, y), w(n, y)], 0.05, '#a4adbc', 'W', 0.4); }
 
   // the pitch we're stood on: strips running away from us, halfway line, touchline; then slabs back to the mesh
   function ground(S, hw) { const { gpoly, gell, gline, col, ink, raw, P, g, cam, H, W, U, lerp, V, K } = S, t = (c, a = 1, k = 1) => col(c, 'ground', a, k * 1.42), z0 = cam.f * cam.h / (H - cam.hy) * 0.97, n = hw + 1;
@@ -44,10 +41,15 @@
     S.stroke([[-n, 0, Z.turf], [n, 0, Z.turf]], ink(0.85), 2 * U);
     S.pool(ax(V.dug[0] * 0.5 + V.dug[1] * 0.5, 19), 19, 4.4, 2.6, '#fff2c8', 0.3); S.pool(ax(V.ian, 19), 19, 3.4, 2.4, '#ffe2a0', 0.26); }
 
-  // the adverts along the foot of the mesh; nothing behind the dugout
+  // who's stood along the rail on the walkway, the tall mesh behind them, the adverts along the front of it; the posts the scoreboard and the plan are up on
+  function paddock(S, hw) { const { V, M, X, col, rect, fill, trim, ink, stroke } = S, ax = (q) => K9().across(S, q, Z.mesh), n = hw + 1; S.gpoly([[-n * 1.1, Z.mesh], [n * 1.1, Z.mesh], [n * 1.1, Z.mesh + 2.4], [-n * 1.1, Z.mesh + 2.4]], col('#77747c', 'ground')); CAGE.fence(S, K9().wall(S, Z.mesh + 2.4), -n * 1.15, n * 1.15, [], !!S.mood.late);
+    for (const [x0, x1, h] of [[ax(V.sb[0]) + 0.25, ax(V.sb[0]) + V.sb[1] - 0.25, V.sb[2] + 0.3], [ax(V.plan[0]) + 0.16, ax(V.plan[1]) - 0.16, V.plan[2] + 0.3]]) for (const x of [x0, x1]) X.tube([M(x, 0, 0.02), M(x, h, 0.02)], 0.09, '#5b636f', 'W', 0.4);
+    trim(rect(M, -n, 0, n * 2, 1.12), '#39424f', 'W', 1.6); X.tube([M(-n, 1.42, 0.05), M(n, 1.42, 0.05)], 0.055, '#dfe5ec', 'W', 0.5); for (let x = -Math.ceil(n); x < n; x += 1.9) X.tube([M(x, 1.14, 0.05), M(x, 1.42, 0.05)], 0.05, '#aeb6c0', 'W', 0.4);
+    CAGE.paddock(S, M, -hw, hw, { rows: 2, y: 0.3, wall: 1.18, seed: 21, skip: [[ax(V.dug[0]) - 0.1, ax(V.dug[1]) + 0.1]] }); }
+  // the adverts along the wall; nothing behind the dugout
   function adverts(S, hw) { const { V, M } = S, ax = (q) => K9().across(S, q, Z.mesh), w = 3.0, L = ['harry', 'worm', 'noah', 'leg', 'album', 'fleet'], R = ['worm', 'harry', 'album', 'leg', 'noah', 'tackle']; let i = 0; for (let x = ax(V.dug[1]) - 0.3; x < hw; x += w) CAGE.advert(S, M, x + 0.03, w - 0.06, R[i++ % R.length], 0.06, 0.96); i = 0; for (let x = ax(V.dug[1]) - 0.3 - w; x > -hw - w; x -= w) CAGE.advert(S, M, x + 0.03, w - 0.06, ['album', 'leg', 'noah', 'fleet', 'worm', 'harry'][i++ % 6], 0.06, 0.96); }
 
-  // THE PLAN, tied to the mesh with cable ties: us, them, and one arrow
+  // THE PLAN, up on two posts: us, them, and one arrow
   function plan(S) { const { V, M, trim, rect, fill, stroke, raw, ink, text, P, g, path, lwAt } = S, x = K9().across(S, V.plan[0], Z.mesh), w = K9().across(S, V.plan[1], Z.mesh) - x, [, , y, h] = V.plan, d = 0.2, q = (a, b) => M(x + a * w, y + b * h, d + 0.012), lw = lwAt(P(q(0, 0))[2]), F = (a, b, c, e) => [q(a, b), q(c, b), q(c, e), q(a, e)];
     trim(rect(M, x - 0.06, y - 0.06, w + 0.12, h + 0.12, d - 0.02), '#b7bec8', 'W', 2.4); fill(rect(M, x, y, w, h, d), raw('#f3ecf0')); fill([q(0, 0.6), q(1, 0.9), q(1, 1), q(0, 1)], raw('#ffffff', 0.55)); path(rect(M, x, y, w, h, d)); g.strokeStyle = ink(0.8); g.lineWidth = lw; g.stroke();
     for (const [a, b] of [[0.03, 1.02], [0.97, 1.02], [0.03, -0.02], [0.97, -0.02]]) stroke([q(a - 0.012, b - 0.06), q(a + 0.012, b + 0.06)], ink(), lw * 2.4);
@@ -88,7 +90,9 @@
   const people = (S) => { const { V, P } = S, ax = K9().across, k = V.wide ? 1.1 : 1.08; S.people([['ian_boss', ax(S, V.ian, 19.2), 19.2, { k }], ['connor_orange', ax(S, V.conn, 19.5), 19.5, { k }], ['joe_flag', ax(S, V.joe, 19.35), 19.35, { k }]]);
     for (const [n, q] of [['lewis_sub', V.sat[0]], ['oliver_sub', V.sat[1]]]) { const x = ax(S, q, Z.seat), p = P([x, 0.1, Z.seat - 0.1]); S.shadow(x, Z.seat - 0.5, 0.36, 0.14, 0.5); S.live.folk.push({ n, x: p[0], y: p[1], s: p[2] * k * 1.02, d: S.depth(x, Z.seat - 0.1) }); } movers(S, k); };
   const POKE = 2000;      // (Joe's poke, tools/loadcast/poses.mjs joe_flag: at 1620 the pole's up)
-  function movers(S, k) { const { V, P, X, U, live, ink, raw } = S, ax = K9().across, { flame, moths, wall } = K9(); live.movers = live.movers || []; flame(S);
+  function movers(S, k) { const { V, P, X, U, live, ink, raw } = S, ax = K9().across, { flame, moths, wall } = K9(); live.movers = live.movers || [];
+    { const at = (pl, x0, y0, x1, y1) => { const a = P(pl(x0, y1)), b = P(pl(x1, y0)); return [a[0], a[1], b[0], b[1]]; }, F = wall(S, Z.front), x = (q) => ax(S, q, Z.mesh), sx = x(V.sb[0]); CAGE.crowd(S, [at(F, ax(S, V.dug[0], Z.front) - 0.2, 0, ax(S, V.dug[1], Z.front) + 0.2, 2.75), at(S.M, x(V.plan[0]) - 0.1, V.plan[2] - 0.1, x(V.plan[1]) + 0.1, V.plan[2] + V.plan[3] + 0.1), at(S.M, sx - 0.12, V.sb[2] - 0.12, sx + V.sb[1] + 0.12, V.sb[2] + 1.3)]); }
+    flame(S);
     // THE BALL, on the dugout's roof: prodded, it rolls along and rolls back
     { const x = ax(S, V.dug[0], Z.front) + 0.13, z = Z.front + 0.25, p = P([x, 2.33, z]), r = 0.137 * p[2] * k, s = Math.ceil(r + 4 * U), c = InkStreet.MKCV(s * 2, s * 2); X.ball(c.getContext('2d', { willReadFrequently: true }), s, s, r, 14, 1.25 * p[2] / 100); const go = 0.5 * p[2], T = (d) => d * go / r * 57.3; live.movers.push({ n: 'ball', c, x: p[0] - s, y: p[1] - r - s, w: s * 2, h: s * 2, d: S.depth(x, z), ms: POKE, keys: [[0, 0.86], [0.1, 0.66], [0.22, 0.3], [0.32, 0.05], [0.37, -0.03], [0.43, 0.02], [0.48, 0], [0.8, 0], [0.85, 0.34], [0.91, 0.68], [0.96, 0.84], [1, 0.86]].map(([t, d]) => [t, d * go, 0, T(d)]) }); }
     // Oliver, well away: up from his cap, gone behind the roof
@@ -99,5 +103,5 @@
     moths(S, (S.lamps || []).map(l => { const q = P(l); return [q[0], q[1], q[2]]; }), 2); }
   const cast = () => ['ian_boss', 'connor_orange', 'joe_flag', 'lewis_sub', 'oliver_sub'];
   window.PLACES = window.PLACES || {};
-  window.PLACES.cageside = { icon: 'ball', moods: ['dusk'], title: 'THE CAGE \u00b7 THE TOUCHLINE', hint: { dusk: 'Ian has a plan. It has one arrow.' }, draw, people, cast };
+  window.PLACES.cageside = { icon: 'ball', moods: ['dusk'], title: 'THE ASTRO \u00b7 THE TOUCHLINE', hint: { dusk: 'Ian has a plan. It has one arrow.' }, draw, people, cast };
 })();

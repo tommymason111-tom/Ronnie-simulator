@@ -39,7 +39,8 @@ for (const [place, looks] of Object.entries(PL)) for (const [look, [scene, mood]
       for (const c of cl) { const x = Math.max(0, c.x - 2), y = Math.max(0, c.y - 2), w = Math.min(W, c.x + c.w + 2) - x, h = Math.min(H, c.y + c.h + 2) - y; if (w > 0 && h > 0) out.push({ k: 'under', x, y, w, h, c: cut(clean, x, y, w, h) }); }
       if (cl.length) { out.push(...cl); const lo = Math.max(...cl.map(c => c.y + c.h)), b = of('band')[0], [l, t, e] = box(b.c), y0 = Math.max(0, t - 1), y1 = Math.min(b.h, Math.ceil(lo) + 1); if (y1 > y0) { const c = cut(b.c, 0, y0, W, y1 - y0), [bl, , be] = box(c); if (be > bl) out.push({ k: 'band', x: bl, y: y0, w: be - bl, h: y1 - y0, c: cut(c, bl, 0, be - bl, y1 - y0) }); } }
       for (const p of of('car')) out.push(p); for (const p of of('front')) { const [l, t, e, b] = box(p.c); if (e > l) out.push({ k: 'front', x: p.x + l, y: p.y + t, w: e - l, h: b - t, c: cut(p.c, l, t, e - l, b - t) }); } out.push(...folk);
-      const name = [place, look, ...(who ? [who] : []), shape].join('_'), pic = still.toBuffer('image/webp', Q), bufs = out.map(p => p.c.toBuffer('image/webp', Q)); let at = 0;
+      const name = [place, look, ...(who ? [who] : []), shape].join('_'), pic = still.toBuffer('image/webp', Q), bufs = out.map(p => p.c.toBuffer('image/webp', p.n === 'crowd' ? Q - 22 : Q));      // (a crowd's small and busy)
+      let at = 0;
       const head = Buffer.from(JSON.stringify({ W, H, ...r.value, parts: out.map((p, i) => { const { c, ...q } = p, z = { ...q, o: at, len: bufs[i].length }; at += z.len; return z; }) })), len = Buffer.alloc(4); len.writeUInt32LE(head.length);
       const bin = Buffer.concat([len, head, ...bufs]); fs.writeFileSync(path.join(OUT, name + '.webp'), pic); fs.writeFileSync(path.join(OUT, name + '.bin'), bin);
       PICS[name] = [crypto.createHash('md5').update(pic).update(bin).digest('hex').slice(0, 8), ''];

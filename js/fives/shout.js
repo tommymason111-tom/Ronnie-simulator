@@ -1,4 +1,4 @@
-// 5-A-SIDE: YOUR MATES SHOUT FOR IT. You've got the ball and one of your own is on their own with a way through to them, or there's a man on your back: somebody
+// KICK ABOUT: YOUR MATES SHOUT FOR IT. You've got the ball and one of your own is on their own with a way through to them, or there's a man on your back: somebody
 // says so, over their head where their name was (js/fives/tags.js) and out loud (js/fives/sound.js). Only the computer's do: a real person's got a voice of
 // their own. It's only ever for whoever has the ball, on their own phone, and it changes nothing in the match (js/fives/index.js calling)
 import { PITCH } from './sim.js';
@@ -18,5 +18,5 @@ export function shout(m, me, backs = true) {
     if (!way || room < 1.9) continue; const s = z * a + room * 0.7 - max(0, d - 9) * 0.5; if (s > bs) { bs = s; best = q.slot; }
   }
   if (on && near >= 0) return near * 4 + 3; if (best < 0) return -1; const q = M[best], z = (q.z - w.z) * a, end = (v) => L - v.z * a;
-  return best * 4 + (end(w) < 8.5 && end(q) < 8.5 && abs(z) < 3.2 && abs(q.x - w.x) > 3 ? 1 : z > 3.5 && q.vz * a > 2 ? 2 : 0);
+  return best * 4 + (end(w) < 10.5 && end(q) < 10.5 && abs(z) < 3.2 && abs(q.x - w.x) > 3 ? 1 : z > 3.5 && q.vz * a > 2 ? 2 : 0);
 }

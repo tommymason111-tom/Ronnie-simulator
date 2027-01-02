@@ -15,7 +15,7 @@ Pictures, 390x844 at double sharpness, into `OUT` (one at a time, about a minute
 
 ## The drafts (`drafts/`)
 
-`node draw.mjs m1|m2|m3|m4 [ids]` draws each screen five ways, side by side at twice size (m1 lobby and locker, m2 in every game, m3 5-A-SIDE, ROCKET LEAGUE and trolleys, m4 pop-ups). `lib.mjs` has the pieces, taken from `css/lobby.css`; `pops.mjs` and `match.mjs` photograph how each looks in the game now. They were made in a scratch folder: set the paths at the top of each before running them again. Pictures aren't kept here, only on the page.
+`node draw.mjs m1|m2|m3|m4 [ids]` draws each screen five ways, side by side at twice size (m1 lobby and locker, m2 in every game, m3 KICK ABOUT, ROCKET LEAGUE and trolleys, m4 pop-ups). `lib.mjs` has the pieces, taken from `css/lobby.css`; `pops.mjs` and `match.mjs` photograph how each looks in the game now. They were made in a scratch folder: set the paths at the top of each before running them again. Pictures aren't kept here, only on the page.
 
 **Round two** (29 December: `m5.mjs`): the "someone attacks" card, five for each person from their own attack (`at_<person>`, `at_ian2` is his fishing rod), and S&D's score (`sndscore`). In order: `m5_now.mjs tommy:trip,noah:tackle` photographs today's card and the same view with nothing on it, `m5_film.mjs` films the emote that goes with each attack, `m5_cut.py` cuts them out as stickers, `draw.mjs m5` draws, `m5_out.py` writes the page's three pictures a row.
 

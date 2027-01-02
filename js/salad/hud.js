@@ -1,5 +1,5 @@
 // ROCKET LEAGUE: everything on the page (docs/salad.md): the score and clock, the stick, BOOST with the tank round it, JUMP, SLIDE
-// and the camera, the words that pop up, the menu (a page at a time) and full time. It wears 5-a-side's clothes (css/fives.css: the same #fv, so the page
+// and the camera, the words that pop up, the menu (a page at a time) and full time. It wears Kick About's clothes (css/fives.css: the same #fv, so the page
 // treats the two alike: js/main.js layout) with css/salad.css for what's its own. The page is only written to when something's changed.
 import { loadCss as fivesCss, nameOf, COL } from '../fives/hud.js';
 import { glyph, padMenu } from '../fives/pad.js';

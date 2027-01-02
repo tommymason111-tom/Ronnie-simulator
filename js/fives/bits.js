@@ -1,4 +1,4 @@
-// 5-A-SIDE: everything on the pitch that isn't a person or the ball: what's in their hands (a phone, a rod, a mic, a pint, their scran), the food
+// KICK ABOUT: everything on the pitch that isn't a person or the ball: what's in their hands (a phone, a rod, a mic, a pint, their scran), the food
 // lobbed over the fence, the crate in the sin bin, a spilt pint, confetti. All of it made once, ahead (view.js warm), then only
 // moved: nothing's made in play. Drawn from the match's state like everybody else.
 import * as THREE from 'three';

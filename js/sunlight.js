@@ -25,7 +25,11 @@ const target = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { format:
   const d = t.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.userData.keep = t.texture.userData.keep = true; d.clone = () => d; return t; };      // (the same one in every material)
 const sunT = target(SUN, SUN), dynT = target(DYN * 2, DYN);
 // (the two of them let go of with the place they were drawn for: 19 MB on the chip. They're made again the next time one's drawn into)
-export const letSunGo = () => { sunT.dispose(); dynT.dispose(); };
+// (let go, or never drawn into, each is one dot and not a full picture, so a place that only needs them to be there has 12 MB less on the chip; `aside` gives it its size back to draw in)
+const dot = (t) => { const i = t.depthTexture.image; i.width = i.height = 1; };
+export const letSunGo = () => { for (const t of [sunT, dynT]) { t.dispose(); dot(t); } };
+// (for a place they're never drawn in, before anybody's in it: a browser won't draw a thing with a picture that's got nothing in it at all)
+export const noSun = () => { for (const t of [sunT, dynT]) if (!t.depthTexture.version) { dot(t); t.depthTexture.needsUpdate = true; } };
 const AO1 = new THREE.DataTexture(new Uint8Array([255, 128]), 1, 1, THREE.RGFormat); AO1.needsUpdate = true; AO1.userData.keep = true; AO1.clone = () => AO1;
 export const PARS = `
 uniform vec4 wxL, wxFill, wxFd, wxSkyL, wxGnd, wxS0, wxS1, wxS2, wxD0, wxD1, wxD2, wxT, wxP;
@@ -140,6 +144,7 @@ const BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 
 const rows = (M, a, b, c) => { const e = M.elements; [a, b, c].forEach((u, i) => { u.x = e[i]; u.y = e[i + 4]; u.z = e[i + 8]; u.w = e[i + 12]; }); };
 // one picture drawn to a target of ours, everything of the renderer's put back as it was after (it's in the middle of a frame of the game)
 function aside(r, t, f) { const was = r.getRenderTarget(), auto = r.autoClear, sh = r.shadowMap.autoUpdate, xr = r.xr.enabled, sc = r.getScissorTest(), ar = r.info.autoReset; r.autoClear = false; r.shadowMap.autoUpdate = false; r.xr.enabled = false; r.info.autoReset = false;
+  if (t.depthTexture && t.depthTexture.image.width !== t.width) t.dispose();      // (a dot till now: a new one, full size)
   try { r.setRenderTarget(t); f(); } finally { r.setRenderTarget(was); r.autoClear = auto; r.shadowMap.autoUpdate = sh; r.xr.enabled = xr; r.info.autoReset = ar; if (sc) r.setScissorTest(true); } }
 let turn = 0; const NONE = [];
 // dir: towards the sun. box: { x0, x1, y0, y1, z0, z1 }. A few things at a time, the page's own pictures in between (not at all while it loads: quick then)

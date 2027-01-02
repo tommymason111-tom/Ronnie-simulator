@@ -4,7 +4,7 @@
 //     (their friends heartbeat's pid) was the one in the room and they have a username; a game every 45s and 60 a day each;
 //     the boards (top 20, your place, ties share it), anyone's page (by username or id, yours), a rename keeps them;
 //     nothing from outside reaches /stats-in; nonsense changes nothing
-//   own (Node): 5-A-SIDE and ROCKET LEAGUE played on your own count too, from your own record (worker.js OWN): once, whatever's sent again or in whatever order a room and
+//   own (Node): KICK ABOUT and ROCKET LEAGUE played on your own count too, from your own record (worker.js OWN): once, whatever's sent again or in whatever order a room and
 //     your phone say it; 40 matches a day at most and no faster than they can be played; no more wins or goals than the matches hold; what was on a phone from before comes over once;
 //     a room's rows made up, or for ROCKET LEAGUE too big; rude names never get on a board
 //   ui (390x844): the leaderboards' PLAYER STATS: a board, the games' chips, tap a name for their page, YOUR STATS, "not
@@ -73,10 +73,10 @@ async function serverPart(C) {
       JSON.stringify({ t: 'stats', m: 'STAT-6', mode: '__proto__', rows: [{ id: B.pid, fc: B.id, k: 1 }] }), JSON.stringify({ t: 'stats', m: 'STAT-7', mode: 'snd', rows: { id: B.pid } }), JSON.stringify({ t: 'stats', m: 'STAT-8', mode: 'snd', rows: [null, 1, 'x', [], { id: 5, fc: 7 }] })]) {
       try { await say(sA, m); } catch (e) { C.ok(false, 'a nonsense report threw: ' + e.message); } }
     C.ok((await st(B)).snd.g === 1, 'a nonsense report counted');
-    // 5-a-side: a match's numbers, each cut to what a match can hold, and its boards
-    C.ok(JSON.parse(sA.got[0]).fives === 1, 'the welcome should say the room takes 5-a-side');
+    // Kick About: a match's numbers, each cut to what a match can hold, and its boards
+    C.ok(JSON.parse(sA.got[0]).fives === 1, 'the welcome should say the room takes Kick About');
     await tick(46000); await say(sA, { t: 'stats', m: 'STAT-F', mode: 'fives', rows: [{ id: A.pid, fc: A.id, w: 1, gl: 3, as: 1, mg: 999, mvp: 1 }, { id: B.pid, fc: B.id, gl: 1, sv: 4, dunk: 9 }] });
-    { const x = (await st(A)).fives, y = (await st(B)).fives; C.ok(x && x.g === 1 && x.w === 1 && x.gl === 3 && x.as === 1 && x.mg === 40 && x.mvp === 1 && y && y.g === 1 && !y.w && y.gl === 1 && y.sv === 4 && !('dunk' in y), `5-a-side: ${JSON.stringify([x, y])}`);
+    { const x = (await st(A)).fives, y = (await st(B)).fives; C.ok(x && x.g === 1 && x.w === 1 && x.gl === 3 && x.as === 1 && x.mg === 40 && x.mvp === 1 && y && y.g === 1 && !y.w && y.gl === 1 && y.sv === 4 && !('dunk' in y), `Kick About: ${JSON.stringify([x, y])}`);
       for (const [bk, v] of [['fv_w', 1], ['fv_gl', 3], ['fv_mg', 40]]) { const d = (await fr({ a: 'board', k: A.k, b: bk })).j; C.ok(d && d.ok && d.top[0] && d.top[0].v === v, `the ${bk} board: ${JSON.stringify(d).slice(0, 200)}`); } }
     // Imposter: who was who
     await tick(46000);
@@ -146,15 +146,15 @@ async function ownPart(C) {
     T += 50000; await here(); await rec(F, { sbp: 1, sbg: 1 }); T += 50000; await here(); C.ok((await page(F)).g === 3, 'one on your own after two in a room');
     // a room's rows made up: too big, somebody who isn't there, the same one twice, a guest saying it, the same one again straight away
     await say(sG, [{ id: G.pid, fc: G.id, w: 1, gl: 9 }]); await say(sF, [{ id: G.pid, fc: G.id, gl: 999, sv: 1e9, dm: -4, pt: 1e7, goals: 5 }, { id: G.pid, fc: G.id, gl: 5 }, { id: 'pidown1', fc: A.id, gl: 9 }, { id: 'bot', fc: 'ZZZZZZ', gl: 9 }, null, 7, { id: F.pid, fc: A.id, gl: 9 }]); await say(sF, [{ id: G.pid, fc: G.id, gl: 9 }]); x = await FS().get('s:' + G.id); C.ok(x.m.salad.g === 3 && x.m.salad.gl === 35 && x.m.salad.sv === 40 && x.m.salad.b === 3000 && !x.m.salad.dm && !x.m.salad.goals && !x.m.salad.pt, `rows made up by a room: ${JSON.stringify(x.m.salad)}`); C.ok(JSON.stringify(await page(A)) === was, 'a room put a match on somebody who wasn\'t in it');
-    // 5-A-SIDE, from before any of this: 25 matches in the record, 10 of them in rooms and counted. The other 15 come over by themselves, once
+    // KICK ABOUT, from before any of this: 25 matches in the record, 10 of them in rooms and counted. The other 15 come over by themselves, once
     { const P = await acct(8, 'Pat_P'), S = FS(); await S.put('r:' + P.id, { v: 1, n: { fvp: 25, fvw: 14, fvg: 60, fva: 12, fvm: 33, fvs: 4 }, g: {}, w: {}, wt: {}, t: {}, q: {}, at: 0 }); await S.put('s:' + P.id, { at: 5, day: '2026-12-24', dn: 10, m: { fives: { g: 10, w: 6, gl: 21, as: 9, mg: 12, mvp: 3 } } }); roomFor('__friends__').room.fr = null; later(5);
-      for (let i = 0; i < 4; i++) { later(4); await rec(P, {}); } x = await page(P, 'fives'); C.ok(JSON.stringify(x) === '{"g":25,"w":14,"gl":60,"as":12,"mg":33,"mvp":3,"sv":4}', `5-a-side from before: ${JSON.stringify(x)}`); const d = await board('fv_gl', P); C.ok(d.top[0].u === 'Pat_P' && d.top[0].v === 60, 'and its board: ' + JSON.stringify(d.top)); await rec(P, { fvp: 1, fvg: 2 }); C.ok((await page(P, 'fives')).g === 26 && (await page(P, 'fives')).gl === 62, 'and the next one after it'); }
+      for (let i = 0; i < 4; i++) { later(4); await rec(P, {}); } x = await page(P, 'fives'); C.ok(JSON.stringify(x) === '{"g":25,"w":14,"gl":60,"as":12,"mg":33,"mvp":3,"sv":4}', `Kick About from before: ${JSON.stringify(x)}`); const d = await board('fv_gl', P); C.ok(d.top[0].u === 'Pat_P' && d.top[0].v === 60, 'and its board: ' + JSON.stringify(d.top)); await rec(P, { fvp: 1, fvg: 2 }); C.ok((await page(P, 'fives')).g === 26 && (await page(P, 'fives')).gl === 62, 'and the next one after it'); }
     // the server starts again: all of it's still there
     { const b = JSON.stringify([await page(F), (await board('sb_gl', F)).top]); roomFor('__friends__').room.fr = null; C.ok(JSON.stringify([await page(F), (await board('sb_gl', F)).top]) === b, 'lost when the server started again'); }
     // a rude name's never taken, so never on a board; nor by somebody who's on one already
     later(26 * 60); await fr({ a: 'hb', k: A.k }); await fr({ a: 'hb', k: N.k }); for (const u of ['shithead', 'Sh1thead', 'f_u_c_k', 'FUCK3R', 'c0ck_1', 'n4z1boy', 'admin', 'M0d', 'Ronnie_Sim', 'a b', 'x', '<b>bob</b>', '__proto__']) for (const who of [N, A]) { const q = await fr({ a: 'name', k: who.k, u }); C.ok(q.st === 409 || q.st === 400, `${u} was taken: ${q.st}`); } for (const b of ['sb_w', 'sb_gl', 'fv_gl', 'wins']) for (const t of (await board(b, A)).top) C.ok(/^[A-Z][a-z]+_[A-Z]$/.test(t.u), 'on a board: ' + t.u);
     C.ok((await fr({ a: 'board', k: A.k, b: 'sb_x' })).st === 400 && (await fr({ a: 'board', k: A.k, b: 'constructor' })).st === 400, 'a made-up board');
-    console.log('  own: a match alone counted once, made-up ones not, 40 a day, a room and a phone the same match, 5-a-side from before');
+    console.log('  own: a match alone counted once, made-up ones not, 40 a day, a room and a phone the same match, Kick About from before');
   } finally { Date.now = real; }
 }
 
@@ -238,7 +238,7 @@ async function uiPart(C, b) {
       const n1 = net(); out.ok = reportGame(n1, 'snd', [{ id: 'pidhost1', w: 1, k: 3 }, { id: 'pidg1', k: 2, d: -1 }, { id: 'pidg2', k: 9 }, { id: 'bot1', k: 4 }]); out.sent = n1.sent[0];
       out.guest = reportGame(net({ host: false }), 'snd', [{ id: 'pidg1', k: 1 }]); out.old = reportGame(net({ statsOk: false }), 'snd', [{ id: 'pidg1', k: 1 }]); out.solo = reportGame(null, 'snd', [{ id: 'x' }]); out.roam = reportGame(net(), 'roam', [{ id: 'pidg1' }]);
       sessionStorage.setItem('rs_dev', '1'); out.dev = reportGame(net(), 'snd', [{ id: 'pidg1', k: 1 }]); sessionStorage.removeItem('rs_dev');
-      out.fvOld = reportGame(net(), 'fives', [{ id: 'pidg1', gl: 1 }]); out.fvNew = reportGame(net({ statsFives: true }), 'fives', [{ id: 'pidg1', gl: 1 }]);      // (5-a-side: only a server that says it takes it)
+      out.fvOld = reportGame(net(), 'fives', [{ id: 'pidg1', gl: 1 }]); out.fvNew = reportGame(net({ statsFives: true }), 'fives', [{ id: 'pidg1', gl: 1 }]);      // (Kick About: only a server that says it takes it)
       out.sbOld = reportGame(net({ statsFives: true }), 'salad', [{ id: 'pidg1', gl: 1 }]); out.sbNew = reportGame(net({ statsSalad: true }), 'salad', [{ id: 'pidg1', gl: 1 }]);
       window.__fakes = {}; out.fakes = reportGame(net(), 'snd', [{ id: 'pidg1', k: 1 }]); delete window.__fakes;
       window.RSFriends.state.me.u = ''; const n2 = net(); reportGame(n2, 'snd', [{ id: 'pidhost1', k: 3 }, { id: 'pidg1', k: 2 }]); out.noname = n2.sent[0]; window.RSFriends.state.me.u = 'Big_Ron';
@@ -261,7 +261,7 @@ async function uiPart(C, b) {
     });
     const rows = (m) => (m && m.rows ? m.rows.map(r => Object.entries(r).map(([k, v]) => k + v).join('')).join('|') : String(m));
     C.ok(rg.ok && rg.sent && rg.sent.t === 'stats' && rg.sent.mode === 'snd' && /^ROOM-/.test(rg.sent.m) && rows(rg.sent) === 'idpidhost1fcHOSTAAw1k3|idpidg1fcGUESTAk2', `reportGame (only players with a username, the numbers kept): ${JSON.stringify(rg.sent)}`);
-    C.ok(rg.sbOld === false && rg.sbNew === true, `ROCKET LEAGUE: an older server was sent it, or one that takes it wasn't: ${rg.sbOld} ${rg.sbNew}`); C.ok(rg.fvOld === false && rg.fvNew === true, `5-a-side: an older server was sent it, or one that takes it wasn't: ${rg.fvOld} ${rg.fvNew}`);
+    C.ok(rg.sbOld === false && rg.sbNew === true, `ROCKET LEAGUE: an older server was sent it, or one that takes it wasn't: ${rg.sbOld} ${rg.sbNew}`); C.ok(rg.fvOld === false && rg.fvNew === true, `Kick About: an older server was sent it, or one that takes it wasn't: ${rg.fvOld} ${rg.fvNew}`);
     C.ok(!rg.guest && !rg.old && !rg.solo && !rg.roam && !rg.dev && !rg.fakes && rows(rg.noname) === 'idpidg1fcGUESTAk2', `reportGame sent from a guest / an old server / no room / free roam / developer mode / fake players, or a host with no username: ${JSON.stringify(rg)}`);
     C.ok(rows(rg.snd) === 'idpidhost1fcHOSTAAw1k4d1hs2as1pl1mvp1|idpidg1fcGUESTAk1d3df1', `S&D's end (the bot has no username): ${rows(rg.snd)}`);
     C.ok(rows(rg.imp) === 'idpidhost1fcHOSTAAjobs2|idpidg1fcGUESTAimp1w1ik1|idpidg2fcGUESTBjobs1', `Imposter's end: ${rows(rg.imp)}`);
