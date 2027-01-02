@@ -107,8 +107,64 @@ class Out:
         for a, b in E: f = len(P); P += [a, b, c]; I.append((f, f + 1, f + 2))
         s.add(P, [n] * len(P), None, I, bone, what, col)
 
+# A FLAT PICTURE OF THEIR FACE FROM THE FRONT, off their own model: px dots a metre. Everything that's added round the eyes and mouth takes its colours from this
+def front(m, x0, x1, y0, y1, px, zmin):
+    P, U, I = m['P'], m['U'], m['I']; A = np.asarray(Image.open(io.BytesIO(m['pic'])).convert('RGB')).astype(float); hh, ww = A.shape[:2]; W, H = int((x1 - x0) * px), int((y1 - y0) * px); O = np.zeros((H, W, 3)); Z = np.full((H, W), -9.0); T = P[I]
+    k = (T[:, :, 0].max(1) > x0) & (T[:, :, 0].min(1) < x1) & (T[:, :, 1].max(1) > y0) & (T[:, :, 1].min(1) < y1) & (T[:, :, 2].mean(1) > zmin)
+    for t, uv in zip(T[k], U[I][k]):
+        M, w, (c, d, a, b) = tri(np.c_[(t[:, 0] - x0) * px, (y1 - t[:, 1]) * px], W, H)
+        if M is None: continue
+        z = w @ t[:, 2]; M &= z > Z[c:d, a:b]; Z[c:d, a:b][M] = z[M]; O[c:d, a:b][M] = samp(A, (w @ uv[:, 0])[M] * ww - 0.5, (w @ uv[:, 1])[M] * hh - 0.5)
+    Zm = np.max([np.roll(np.roll(Z, a, 0), b, 1) for a in range(-4, 5, 2) for b in range(-4, 5, 2)], 0); f = lambda x, y: samp(O, (np.asarray(x, float) - x0) * px - 0.5, (y1 - np.asarray(y, float)) * px - 0.5); f.z = lambda x, y, wide=False: (Zm if wide else Z)[np.clip(((y1 - np.asarray(y, float)) * px).astype(int), 0, H - 1), np.clip(((np.asarray(x, float) - x0) * px).astype(int), 0, W - 1)]; return f
+def tri(q, W, H):      # the dots a triangle covers, and how much of each corner each one is
+    a, b, c, d = max(0, int(q[:, 0].min())), min(W, int(np.ceil(q[:, 0].max())) + 1), max(0, int(q[:, 1].min())), min(H, int(np.ceil(q[:, 1].max())) + 1); D = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
+    if b <= a or d <= c or abs(D) < 1e-9: return None, None, (0, 0, 0, 0)
+    X, Y = np.meshgrid(np.arange(a, b) + 0.5, np.arange(c, d) + 0.5); w1 = ((X - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (Y - q[0, 1])) / D; w2 = ((q[1, 0] - q[0, 0]) * (Y - q[0, 1]) - (X - q[0, 0]) * (q[1, 1] - q[0, 1])) / D; w = np.stack([1 - w1 - w2, w1, w2], -1)
+    return w.min(-1) >= -1e-3, w, (c, d, a, b)
+def samp(A, u, v):
+    hh, ww = A.shape[:2]; u, v = np.clip(u, 0, ww - 1.001), np.clip(v, 0, hh - 1.001); iu, iv = np.floor(u).astype(int), np.floor(v).astype(int); fu, fv = (u - iu)[..., None], (v - iv)[..., None]
+    return (A[iv, iu] * (1 - fu) + A[iv, iu + 1] * fu) * (1 - fv) + (A[iv + 1, iu] * (1 - fu) + A[iv + 1, iu + 1] * fu) * fv
+# THEIR OWN EYE, as the front of a ball (-1 to 1 each way): what's in the picture between the lids, and what's behind the lids made up from that. No pupil (the game draws it, whatever size it is then) and no lamp in it (the game has its own)
+EYE = 256
+def eyepic(look, c, er, lids, rng, own=None):
+    g = (np.arange(EYE) + 0.5) / EYE * 2 - 1; X, Y = np.meshgrid(g, -g); R = np.hypot(X, Y); an = np.arctan2(Y, X); px = look(c[0] + X * er, c[1] + Y * er); mk = Image.new('L', (EYE, EYE), 0); ImageDraw.Draw(mk).polygon([((q[0] - c[0]) / er * EYE / 2 + EYE / 2, EYE / 2 - (q[1] - c[1]) / er * EYE / 2) for q in lids], fill=255)
+    V = np.asarray(mk.filter(ImageFilter.MinFilter(9))) > 0; lum = px @ [0.3, 0.59, 0.11]; I0 = 0.45
+    px = px.copy(); ring = V & (Y < 0.16) & (R < I0 * 0.96); rs = np.linspace(0, I0, 24); pf = np.zeros((24, 3)); got = np.zeros(24, bool)
+    for i, q in enumerate(rs):
+        m = ring & (np.abs(R - q) < 0.016)
+        if m.sum() > 6: pf[i] = np.median(px[m], 0); got[i] = True
+    for j in range(3): pf[:, j] = np.interp(rs, rs[got], pf[got, j])
+    hu_ = np.median(pf[11:19], 0); hu_ = hu_ / (hu_ @ [0.3, 0.59, 0.11]); pf = pf * 0.25 + (pf @ [0.3, 0.59, 0.11])[:, None] * hu_ * 0.75
+    if own is not None: o_ = np.array(own, float); pf = pf * 0.45 + o_ / (o_ @ [0.3, 0.59, 0.11]) * (pf @ [0.3, 0.59, 0.11])[:, None] * 0.55      # (seen through his glasses: the blue of the lens off)
+    pl = pf @ [0.3, 0.59, 0.11]; mid = np.median(pl[9:18]); pu = 0
+    while pu < 11 and pl[pu] < mid * 0.86: pu += 1
+    pf[:pu + 2] = pf[min(23, pu + 2)]; P = np.stack([np.interp(R, rs, pf[:, j]) for j in range(3)], -1); det = np.clip(lum / np.maximum(1, P @ [0.3, 0.59, 0.11]), 0.78, 1.20); ok = V & (R > rs[min(23, pu + 1)])
+    for fl in (np.s_[::-1, :], np.s_[:, ::-1], np.s_[::-1, ::-1]): o2, d2 = ok[fl], det[fl]; det = np.where(~ok & o2, d2, det); ok = ok | o2
+    det = np.where(ok, det, 1.0); det = np.asarray(Image.fromarray((det * 128).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))).astype(float) / 128
+    fib = np.zeros_like(R); nf = 170; am = rng.random((3, nf))      # (and the threads: theirs are only as sharp as the picture)
+    for h_, k_ in ((0, 1.0), (1, 0.53), (2, 0.29)): t = (an / (2 * np.pi) + 0.5) * nf * k_ + 0.8 * np.sin(R * 30 + h_ * 2); i0 = np.floor(t).astype(int); f = t - i0; f = f * f * (3 - 2 * f); n_ = max(2, int(nf * k_)); fib += am[h_][i0 % n_] * (1 - f) + am[h_][(i0 + 1) % n_] * f
+    fib = (fib / 3 - 0.5) * 2; iris = P * (det * (1 + 0.34 * fib * np.clip(R / 0.12, 0, 1)))[..., None]; iris *= (1 + 0.16 * np.exp(-((R - 0.20) / 0.06) ** 2))[..., None]; iris *= (1 - 0.45 * np.clip((R - 0.375) / 0.07, 0, 1) ** 1.5)[..., None]
+    sm = V & (R > I0 * 1.12); L_ = lum[sm]; base = px[sm][L_ > np.percentile(L_, 50)].mean(0); base = base * 0.62 + base.mean() * np.array([1.03, 1.0, 0.96]) * 0.38; base = base * (max(1, 140 / base.mean()) if own is not None else 1); w = np.asarray(Image.fromarray((V * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)))[..., None] / 255.0 * 0.30; wh = np.broadcast_to(base, px.shape) * (1 - w) + np.clip(px, base * 0.72, base * 1.12) * w
+    wh = wh * (1 - 0.30 * np.clip((R - 0.62) / 0.38, 0, 1) ** 1.3)[..., None] * (1 - np.clip((R - 0.55) / 0.45, 0, 1)[..., None] * np.array([0.0, 0.26, 0.24]))
+    ve = Image.new('L', (EYE * 2, EYE * 2), 0); dv = ImageDraw.Draw(ve)      # (veins: in from the corners, forking, thinner as they go)
+    def run(x, y, a, wd, left):
+        for _ in range(left):
+            x2, y2 = x + math.cos(a) * 9, y + math.sin(a) * 9
+            if math.hypot(x2 / EYE - 1, y2 / EYE - 1) < 0.50: return
+            dv.line((x, y, x2, y2), fill=int(70 + 110 * wd / 3), width=max(1, int(round(wd)))); x, y = x2, y2; a += rng.normal(0, 0.33); wd *= 0.94
+            if rng.random() < 0.16: run(x, y, a + rng.choice([-1, 1]) * 0.6, wd * 0.7, left // 2)
+    for i in range(26): b = (0 if i % 2 else math.pi) + rng.normal(0, 0.62); q = 0.86 + 0.12 * rng.random(); run(EYE * (1 + math.cos(b) * q), EYE * (1 + math.sin(b) * q), b + math.pi + rng.normal(0, 0.5), 1.2 + 1.6 * rng.random(), 15)
+    vv = np.asarray(ve.resize((EYE, EYE), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.6)))[..., None] / 255.0; wh = wh * (1 - vv * np.array([0.25, 0.72, 0.70])); k = np.clip((R - 0.428) / 0.05, 0, 1)[..., None]; k = k * k * (3 - 2 * k)
+    iris = (iris * 0.78 + (iris @ [0.3, 0.59, 0.11])[..., None] * np.array([1.0, 1.0, 0.94]) * 0.22) * 1.20; wh = wh * np.array([1.12, 1.10, 1.05])
+    return np.clip(iris * (1 - k) + wh * k, 0, 255), rs[pu], base
+
+# what colour each one's teeth are, by the light their own picture's in; who's got a gold one, and which (side, along)
+TEETH = {'ronnie': (226, 198, 168), 'lewis': (228, 202, 176), 'aidan': (226, 199, 173), 'ben': (230, 203, 176)}; GOLD_ = {'ronnie': (1, 3), 'ben': (-1, 2)}
 def make(who):
     m = glb.read(f'assets/squad/{who}_rig.glb'); X = INFO[who]; at = dict(zip(m['names'], m['at'])); P, N, U = m['P'], m['N'], m['U']; N = N / np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
+    # (the creases in the shading round their lips evened out: with the mouth open they look like nicks)
+    k_ = np.where((np.abs(P[:, 0] - at['lip_upper_01'][0]) < 0.040) & (np.abs(P[:, 1] - at['lip_upper_01'][1]) < 0.020) & (P[:, 2] > at['lip_upper_01'][2] - 0.035) & (N[:, 2] > -0.2))[0]; N = N.copy(); n0 = N[k_].copy(); p0 = P[k_]
+    for a in range(0, len(k_), 500): d2 = ((p0[a:a + 500, None] - p0[None]) ** 2).sum(-1); w = np.exp(-d2 / 0.0016 ** 2) * (n0[a:a + 500] @ n0.T > -0.3); q = w @ n0; N[k_[a:a + 500]] = q / np.linalg.norm(q, axis=1, keepdims=True)
     T = np.concatenate([P, N, U], 1)[m['I']]; S = Soup(T); O = Out(); names = m['names']
     import re; sq = open('js/squad.js').read(); i = sq.index(f"./assets/squad/{who}_rig.glb"); bd = re.search(r'bind: \{(.*?)\}', sq[i:i + 900]).group(1); g = lambda k: [float(x) for x in re.search(k + r': \[(.*?)\]', bd).group(1).split(',')]; f1 = lambda k: float(re.search(k + r': (-?[\d.]+)', bd).group(1))
     sh, el, wr, hipY, kneeY, hx = g('sh'), g('el'), g('wr'), f1('hipY'), f1('kneeY'), f1('hipX'); headY, hz = at['head'][1], at['head'][2]; kz, ankX = at['shin_l'][2], f1('ankX')
@@ -146,9 +202,15 @@ def make(who):
     O.lathe(cn + [0, -0.09, -0.012], cn + [0, 0.06, 0.012], [(0, 0.04)] + [(k / 12, 0.036 + 0.008 * (k % 2)) for k in range(1, 12)] + [(1, 0.04)], CHE, 2, (92, 94, 98), 20)
     ca = np.array([0, chin - 0.085, hz - 0.016]); q_ = P[(P[:, 1] > chin - 0.075) & (P[:, 1] < chin - 0.035) & (np.abs(P[:, 0]) < 0.085)]; rn = min(0.083, max(0.062, float(np.percentile(np.abs(q_[:, 0]), 97)) + 0.008)); O.lathe(ca, ca + nk * 0.062, [(0, rn + 0.030), (0.35, rn + 0.014), (0.75, rn + 0.005), (1, rn + 0.003), (1, rn - 0.003), (0.1, rn - 0.003)], CHE, 4, (24, 24, 28), 30, 0.2)      # (a shirt collar, over where it's cut)
     # ---- the face. the sockets first: cut out as a twelve-sided hole from the front, a rim set in each
-    H = head; FC = FACE[who]; er = FC['ri'] / 8000 / 0.45; Rz = []; exy = lambda q: np.array([FC['e0'][0] + q[0] / 8000, FC['e0'][1] - q[1] / 8000])
+    RNG = np.random.default_rng(len(who) * 7 + ord(who[0])); H = head; FC = FACE[who]; fx = at['head'][0]; LOOK = front(m, fx - 0.085, fx + 0.085, chin - 0.03, FC['e0'][1] + 0.02, 7000, hz); EP = []; look1 = lambda x, y: LOOK(np.array([x]), np.array([y]))[0]; hairc = np.array({'ben': (96, 66, 44)}.get(who, (26, 19, 16)), float)
+    er = FC['ri'] / 8000 / 0.45; Rz = []; exy = lambda q: np.array([FC['e0'][0] + q[0] / 8000, FC['e0'][1] - q[1] / 8000])
     for k, side in enumerate('lr'):
-        ic = exy(FC[side]['iris']); L = np.array([exy(q) for q in FC[side]['lids']]); e = np.array([ic[0], ic[1], eyes[k][2]])
+        ic = exy(FC[side]['iris']); L = np.array([exy(q) for q in FC[side]['lids']]); cn_ = {int(np.argmin(L[:, 0])), int(np.argmax(L[:, 0]))}; L = [(q, i in cn_) for i, q in enumerate(L)]
+        for _ in range(2):      # (round, as a lid is: every corner taken off but the two at the ends)
+            o_ = []
+            for i, (q, k2) in enumerate(L): pr_, nx_ = L[i - 1][0], L[(i + 1) % len(L)][0]; o_ += [(q, True)] if k2 else [(q * 0.75 + pr_ * 0.25, False), (q * 0.75 + nx_ * 0.25, False)]
+            L = o_
+        L = np.array([q for q, _ in L]); e = np.array([ic[0], ic[1], eyes[k][2]])
         # (the hole: round the edge of his own lids, its corners rounded off outwards so it's all planes)
         def cr_(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
         def half(Q):
@@ -160,12 +222,32 @@ def make(who):
         Q = sorted(map(tuple, L)); hull = np.array(half(Q) + half(Q[::-1])); mid_ = hull.mean(0); pl = []; fr = (H.T[:, :, 2].mean(1) > e[2] - 0.045) & (np.abs(H.T[:, :, 0] - e[0]).min(1) < 0.05) & (np.abs(H.T[:, :, 1] - e[1]).min(1) < 0.05)
         for p_, q_ in zip(hull, np.roll(hull, -1, 0)): t_ = (q_ - p_) / np.linalg.norm(q_ - p_); nn = np.array([-t_[1], t_[0], 0]); nn = nn if nn[:2] @ (mid_ - p_) > 0 else -nn; pl.append((nn, float(nn[:2] @ p_)))
         inn, oth, ed = Soup(H.T[fr]).carve(pl); out = [H.T[~fr], oth.T]; edge = [q for k_ in ed for q in k_]
-        VV = inn.T[:, :, :3].reshape(-1, 3); w_ = np.hypot(*(VV[:, :2] - ic).T); z = float(np.median(VV[w_ < max(0.005, np.sort(w_)[min(len(w_) - 1, 8)])][:, 2])); Rz.append(z); H = Soup(np.concatenate(out)); c = np.array([e[0], e[1], z - er - 0.0006]); eyes[k] = c
+        VV = inn.T[:, :, :3].reshape(-1, 3); w_ = np.hypot(*(VV[:, :2] - ic).T); z = float(np.median(VV[w_ < max(0.005, np.sort(w_)[min(len(w_) - 1, 8)])][:, 2])); Rz.append(z); H = Soup(np.concatenate(out)); c = np.array([e[0], e[1], z - er - 0.0006])
+        EV = np.array(edge); EV = np.r_[EV.reshape(-1, 3), EV.mean(1)]; near_s = np.r_[EV, oth.T.reshape(-1, 8)[:, :3]]; rr = np.hypot(*(near_s[:, :2] - c[:2]).T); kp = (rr < er * 0.97) & (near_s[:, 2] > z - 0.009); need = near_s[kp, 2] - 0.0005 - np.sqrt(np.maximum(0, er * er - rr[kp] ** 2)); push = float(np.clip(c[2] - need.min(), 0, 0.0032)) if len(need) else 0; c[2] -= push; eyes[k] = c; print(who, side, 'eye back', round(push * 1000, 2), 'mm')      # (never out through their own lids)
         # (the rim: from the edge of the lids back onto the eye; the upper one dark, with the lashes)
         PP, NN, II, CC = [], [], [], []
         def onto(q): d2 = er * er - (q[0] - c[0]) ** 2 - (q[1] - c[1]) ** 2; return np.array([q[0], q[1], min(q[2] - 0.0008, c[2] + math.sqrt(max(d2, (er * 0.25) ** 2)) - 0.0012)])
-        for a, b in edge: f = len(PP); w = c - (a + b) / 2; w[2] = 0; w /= np.linalg.norm(w) + 1e-9; PP += [a, b, onto(b), onto(a)]; NN += [w * 0.6 + [0, 0, 0.8]] * 4; up_ = (a[1] + b[1]) / 2 > mid_[1] + 0.001; CC += [(46, 30, 26)] * 4 if up_ else [(176, 116, 104)] * 4; II += [(f, f + 1, f + 2), (f, f + 2, f + 3)]
-        O.add(PP, NN, None, II, HEA, 4, CC, gloss=0.5); O.ball(c, er, EYL + k, 3, X['iris'], 30, 1.0); O.ball(c - [0, 0, 0.010], er * 1.10, HEA, 5, (16, 12, 11), 16)
+        pic_, pu_, wh_ = eyepic(LOOK, c, er, L, RNG, X['iris'] if who == 'aidan' else None); EP.append(pic_); nas = L[np.argmin(np.abs(L[:, 0] - fx))]
+        # (the edge of each lid: their own skin to where it turns in, a wet pink edge with a thickness to it, and back onto the eye)
+        for a, b in edge:
+            f = len(PP); up_ = (a[1] + b[1]) / 2 > mid_[1] + 0.001; rows = []
+            for q in (a, b):
+                w = mid_ - q[:2]; w = w / (np.linalg.norm(w) + 1e-9); sk_ = look1(*(q[:2] - w * 0.0009)); n_ = np.array([w[0] * 0.55, w[1] * 0.55, 0.83]); q1 = np.array([q[0] + w[0] * 0.0006, q[1] + w[1] * 0.0006, q[2] - 0.0005]); q2 = onto(np.array([q1[0] + w[0] * 0.0007, q1[1] + w[1] * 0.0007, q1[2]])); wet = sk_ * 0.45 + np.array([196, 116, 104]) * 0.55
+                rows.append([(q, n_, sk_ * (0.50 if up_ else 1.0)), (q1, n_ * [1, 1, 0.7], sk_ * 0.24 if up_ else wet), (q2, [w[0], w[1], 0.3], wet * 0.30 if up_ else wet * 0.86)])
+            for g_ in range(3): PP += [rows[0][g_][0], rows[1][g_][0]]; NN += [rows[0][g_][1], rows[1][g_][1]]; CC += [rows[0][g_][2], rows[1][g_][2]]
+            II += [(f, f + 1, f + 3), (f, f + 3, f + 2), (f + 2, f + 3, f + 5), (f + 2, f + 5, f + 4)]
+        O.add(PP, NN, None, II, HEA, 12, CC, gloss=0.55); O.ball(c, er, EYL + k, 3, wh_, 36, 1.0); O.ball(c - [0, 0, 0.010], er * 1.10, HEA, 5, (16, 12, 11), 16)
+        # (the pink in the corner by the nose)
+        en = min((q for ab in edge for q in ab), key=lambda q: np.hypot(*(q[:2] - nas))); dn_ = (mid_ - nas) / np.linalg.norm(mid_ - nas); q = nas + dn_ * 0.0021; O.ball([q[0], q[1], en[2] - 0.0022], 1, HEA, 12, look1(*q) * 0.62 + np.array([170, 84, 78]) * 0.38, 14, 0.9, (0.0022, 0.0013, 0.0015))
+        # (the lashes: out, and round upwards; short ones under)
+        LP, LN_, LI_ = [], [], []
+        for top in (1, 0):
+            sg_ = [(a, b) for a, b in edge if ((a[1] + b[1]) / 2 > mid_[1] + 0.0008) == bool(top)]; wl = np.array([np.linalg.norm(b - a) for a, b in sg_]); cs = np.r_[0, np.cumsum(wl)]
+            for t in np.sort(RNG.random(70 if top else 16)) * cs[-1]:
+                i_ = min(len(wl) - 1, np.searchsorted(cs, t, 'right') - 1); a, b = sg_[i_]; q = a + (b - a) * ((t - cs[i_]) / max(wl[i_], 1e-9)); fan = (q[0] - mid_[0]) / 0.014 + RNG.normal(0, 0.16); ln = (0.0024 if top else 0.0013) * (0.7 + 0.5 * RNG.random()) * (0.75 + 0.35 * min(1, abs(fan))); up = 1 if top else -1; d = np.array([fan * 0.55, -0.10 * up, 1.0]); d /= np.linalg.norm(d); side = np.array([1.0, 0, -fan * 0.3]); f = len(LP); wd = 0.00009 if top else 0.00006; q = q - [0, 0, 0.0006]
+                for h_ in range(4): u_ = h_ / 3; c_ = q + d * ln * u_ + np.array([fan * 0.15, up * 0.75, -0.25]) * ln * u_ * u_; LP += [c_ - side * wd * (1 - u_ * 0.9), c_ + side * wd * (1 - u_ * 0.9)]; LN_ += [[0, 0.4, 0.9]] * 2
+                for h_ in range(3): g_ = f + h_ * 2; LI_ += [(g_, g_ + 1, g_ + 3), (g_, g_ + 3, g_ + 2)]
+        O.add(LP, LN_, None, LI_, HEA, 4, hairc, gloss=0.12)
         # a lid: half a shell, just outside the eye, turned down to shut
         L, LN, LI = [], [], []; nu, nv = 18, 7
         for i in range(nv + 1):
@@ -174,42 +256,78 @@ def make(who):
             for j in range(nu): f = i * (nu + 1) + j; LI += [(f, f + 1, f + nu + 1), (f + 1, f + nu + 2, f + nu + 1)]
         O.add(L, LN, None, LI, LIL + k, 4, None or (150, 112, 92), gloss=0.35); O.lidcol = len(O.C) - 1; O.lids = getattr(O, 'lids', []) + [O.lidcol]
     # the mouth: cut along where his own lips meet and nowhere else. Under it the skin goes down with the jaw, all of it at the chin, less and less out to the cheeks, half at the corners: it opens like a mouth
-    sm_ = np.array([(FC['m0'][0] + a / 6000, FC['m0'][1] - b / 6000) for a, b in FC['seam']]); seam = lambda x: np.interp(x, sm_[:, 0], sm_[:, 1]); xa, xb = sm_[0, 0], sm_[-1, 0]; cx, mw = (xa + xb) / 2, (xb - xa) / 2; my = float(seam(cx)); hinge = np.array([cx, my + 0.036, hz + 0.012]); zb = hz + 0.035; T_ = H.T
+    sm_ = np.array([(FC['m0'][0] + a / 6000, FC['m0'][1] - b / 6000) for a, b in FC['seam']]); xg_ = np.linspace(sm_[0, 0], sm_[-1, 0], 60); dy_ = np.linspace(-0.0032, 0.0032, 65); y0_ = np.interp(xg_, sm_[:, 0], sm_[:, 1]); lm_ = LOOK(xg_[:, None] * np.ones(65), y0_[:, None] + dy_) @ [0.3, 0.59, 0.11]; sh_y = dy_[np.argmin(lm_ + (dy_ / 0.0032) ** 2 * 22, 1)]; sh_y = np.array([np.median(np.pad(sh_y, 4, 'edge')[i:i + 9]) for i in range(60)]); sh_y = np.convolve(np.pad(sh_y, 3, 'edge'), np.ones(7) / 7, 'valid') * np.minimum(1, np.minimum(np.arange(60), 59 - np.arange(60)) / 4); print(who, 'lips meet, off by', (sh_y[::8] * 1000).round(1))      # (then the darkest line near that: where they really meet)
+    sm_ = np.stack([xg_, y0_ + sh_y], 1); seam = lambda x: np.interp(x, sm_[:, 0], sm_[:, 1]); xa, xb = sm_[0, 0], sm_[-1, 0]; cx, mw = (xa + xb) / 2, (xb - xa) / 2; my = float(seam(cx)); hinge = np.array([cx, my + 0.036, hz + 0.012]); zb = hz + 0.035; T_ = H.T
     def jawed(Q, side=0):      # how much goes with the jaw. side: which lip, for the two edges of the cut
         u = np.abs(Q[:, 0] - cx) - mw; y = Q[:, 1] - seam(Q[:, 0]); sg = np.where(y < 0, 1.0, -1.0) if not side else np.full(len(Q), float(side)); s_ = 0.020 + 0.55 * np.maximum(u, 0); v = smooth(0, 1, np.abs(y) / s_); v = np.where(u < 0, np.maximum(v, np.sqrt(1 - (1 - np.clip(-u / mw, 0, 1)) ** 2)), v); w = 0.5 + 0.5 * sg * v; return w * smooth(hz - 0.005, hz + 0.045, Q[:, 2]) * (1 - smooth(0.052, 0.078, np.abs(Q[:, 0])) * 0.8)
     for k in capH: O.W[k] = jawed(O.P[k])      # (what closes the neck goes down with the chin, or it comes out through it)
     W_ = T_.copy(); W_[:, :, 1] -= seam(W_[:, :, 0]); fr = (W_[:, :, 2].min(1) > zb) & (np.abs(W_[:, :, 0] - cx).max(1) < mw + 0.004) & (np.abs(W_[:, :, 1]).min(1) < 0.012); U_, L_, ed = Soup(W_[fr]).cut([0, 1, 0], 0.0); back_ = lambda T: np.concatenate([T[:, :, :1], T[:, :, 1:2] + seam(T[:, :, 0])[..., None], T[:, :, 2:]], 2)
     eh_ = near(hp); rest_ = T_[~fr]; yr = rest_[:, :, 1].mean(1) - seam(rest_[:, :, 0].mean(1)); in_ = np.abs(rest_[:, :, 0].mean(1) - cx) < mw; fz_ = rest_[:, :, 2].min(1) > zb; hi_ = rest_[in_ & fz_ & (yr > 0)]; lo_ = rest_[in_ & fz_ & (yr <= 0)]; ot_ = rest_[~(in_ & fz_)]
-    for T, sd in ((back_(U_.T), -1), (back_(L_.T), 1), (hi_, -1), (lo_, 1), (ot_, 0)): O.soup(T, HEA, eh_, lambda Q, sd=sd: jawed(Q, sd))
-    ed = [(a + [0, seam(a[0]), 0], b + [0, seam(b[0]), 0]) for a, b in ed]; ed = [(a, b) for a, b in ed if abs((a[0] + b[0]) / 2 - cx) < mw]; E_ = np.array([q for e in ed for q in e]); near_ = E_[np.abs(E_[:, 0] - cx) < 0.012]; zf = float(np.percentile(near_[:, 2], 70)); lipz = max(lu[2], ll[2])
-    # (the inside of each lip: rolled in from the edge)
+    ed = [(a + [0, seam(a[0]), 0], b + [0, seam(b[0]), 0]) for a, b in ed]; ed = [(a, b) for a, b in ed if abs((a[0] + b[0]) / 2 - cx) < mw]; ed = [(a, b) for a, b in ed if (a[2] + b[2]) / 2 > max(LOOK.z((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + t_) for t_ in (-0.0002, 0, 0.0002)) - 0.0012]; E_ = np.array([q for e in ed for q in e]); near_ = E_[np.abs(E_[:, 0] - cx) < 0.012]; zf = float(np.percentile(near_[:, 2], 70)); lipz = max(lu[2], ll[2])
+    ft_ = lambda x: np.array([np.max([a[2] for e in ed for a in e if abs(a[0] - q) < 0.003] or [9]) for q in x]); fg_ = np.linspace(cx - mw, cx + mw, 60); fv_ = ft_(fg_)
+    def tuck(T):      # (and what runs back from the edge of a lip is laid flat against the back of it, or it'd come through the teeth)
+        T = T.copy(); x, y, z = T[:, :, 0], T[:, :, 1], T[:, :, 2]; d = np.abs(y - seam(x)); k_ = (np.abs(x - cx) < mw - 0.001) & (d < 0.012) & (z > zb); lim_ = LOOK.z(x, y, True) - 0.0024 - 0.25 * d; T[:, :, 2] = np.where(k_ & (z < lim_), lim_, z); return T
+    def inside(T):      # (folded in behind their own lips, where you can't see it from the front)
+        c_ = T[:, :, :3].mean(1); k_ = (np.abs(c_[:, 0] - cx) < mw + 0.002) & (np.abs(c_[:, 1] - seam(c_[:, 0])) < 0.014) & (T[:, :, 2].min(1) > zb); Q_ = np.concatenate([T[:, :, :3] * 0.8 + c_[:, None] * 0.2, c_[:, None]], 1); return k_ & (Q_[:, :, 2] < LOOK.z(Q_[:, :, 0], Q_[:, :, 1], True) - 0.0015).all(1)
+    for T, sd in ((back_(U_.T), -1), (back_(L_.T), 1), (hi_, 0), (lo_, 0), (ot_, 0)): T = tuck(T[~inside(T)]); O.soup(T, HEA, eh_, lambda Q, sd=sd: jawed(Q, sd))
+    # (the inside of each lip: their own lip's colour, rolled in over the edge, wetter and darker as it goes. Smoothed along, or every dot of the picture would be a stripe)
+    gx = np.linspace(cx - mw, cx + mw, 90); lipc = {}
+    for sd in (-1, 1): q = np.mean([LOOK(gx, np.array([seam(x) for x in gx]) - sd * d_) for d_ in (0.0022, 0.0028, 0.0034)], 0); q = np.stack([np.convolve(np.pad(q[:, k_], 4, 'edge'), np.ones(9) / 9, 'valid') for k_ in range(3)], 1); lipc[sd] = q
+    lipat = lambda x, sd: np.array([np.interp(x, gx, lipc[sd][:, k_]) for k_ in range(3)])
+    rx_ = np.linspace(cx - mw + 0.0002, cx + mw - 0.0002, 84); rz_ = np.array([max([a[2] + (b[2] - a[2]) * (x - a[0]) / (b[0] - a[0]) for a, b in ed if min(a[0], b[0]) <= x <= max(a[0], b[0]) and abs(a[0] - b[0]) > 1e-7] or [np.nan]) for x in rx_]); ok_ = ~np.isnan(rz_); rz_ = np.interp(rx_, rx_[ok_], rz_[ok_]); pad = np.pad(rz_, 3, 'edge'); rz_ = np.array([np.median(pad[i:i + 7]) for i in range(84)]); rz_ = np.convolve(np.pad(rz_, 1, 'edge'), [0.25, 0.5, 0.25], 'valid'); ring_ = np.stack([rx_, seam(rx_), rz_], 1)
     for sd in (-1, 1):
         PP, NN, CC, WW, II = [], [], [], [], []
-        for a, b in ed:
+        for a, b in zip(ring_, ring_[1:]):
             f = len(PP); wa, wb = jawed(np.array([a, b]), sd)
-            for g_, (dy, dz) in enumerate(((0, 0), (0.0022, -0.0045), (0.0045, -0.013))): ka, kb = [0.12 + 0.88 * min(1, max(0, (mw - abs(q[0] - cx)) / 0.008)) for q in (a, b)]; PP += [a + [0, -sd * dy * ka, dz * ka], b + [0, -sd * dy * kb, dz * kb]]; NN += [[0, sd * 0.8, 0.6]] * 2; CC += [[(168, 92, 88), (150, 70, 70), (92, 34, 36)][g_]] * 2; WW += [wa, wb]
-            II += [(f, f + 1, f + 3), (f, f + 3, f + 2), (f + 2, f + 3, f + 5), (f + 2, f + 5, f + 4)]
-        O.add(PP, NN, None, II, HEA, 4, CC, gloss=0.65, W=WW)
-    # (behind them: a dark bag, its floor on the jaw)
-    PP, NN, CC, WW, II = [], [], [], [], []; nu, nv = 22, 14; bc = np.array([cx, my - 0.001, zf - 0.034]); br = np.array([mw * 1.04, 0.019, 0.034])
+            for g_, (dy, dz, ny, nz, dk) in enumerate(((-0.0002, -0.0003, 0.35, 0.95, 1.0), (0.0006, -0.0005, 0.62, 0.78, 0.97), (0.0015, -0.0011, 0.90, 0.40, 0.88), (0.0028, -0.0019, 0.8, -0.3, 0.70), (0.0060, -0.0032, 0.3, -0.95, 0.42), (0.0110, -0.0040, 0.1, -1.0, 0.26))):
+                for q in (a, b): k_ = 0.12 + 0.88 * min(1, max(0, (mw - abs(q[0] - cx)) / 0.009)); PP.append(q + [0, -sd * dy * k_, dz * k_]); NN.append([0, sd * ny, nz]); CC.append(lipat(q[0], sd) * dk * np.array([1, 0.94 - 0.05 * g_, 0.94 - 0.05 * g_]))
+                WW += [wa, wb]
+            for g_ in range(5): h_ = f + g_ * 2; II += [(h_, h_ + 1, h_ + 3), (h_, h_ + 3, h_ + 2)]
+        O.add(PP, NN, None, II, HEA, 12, CC, gloss=0.62, W=WW)
+    fl_ = (lipat(cx, -1) + lipat(cx, 1)) / 2; fl_ = fl_ * 0.55 + np.array([176, 84, 82]) * 0.45      # (the wet parts further in: theirs, and redder)
+    # (behind them: cheeks, roof, floor and throat, in one sleeve from the back of the lips, its floor on the jaw, darker all the way down)
+    PP, NN, CC, WW, II = [], [], [], [], []; nu, nv = 30, 16
     for i in range(nv + 1):
-        for j in range(nu + 1): a, b = i / nv * math.pi, j / nu * 2 * math.pi; d = np.array([math.sin(a) * math.cos(b), math.cos(a), math.sin(a) * math.sin(b)]); PP.append(bc + d * br); NN.append(-d); k_ = (d[2] + 1) / 2; CC.append(np.array([10, 3, 4]) * (1 - k_) + np.array([120, 36, 38]) * k_); WW.append(float(smooth(0.35, -0.35, d[1])))
-    II = [q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j)) if max(PP[t][2] for t in q) < zf - 0.011]; O.add(PP, NN, None, II, HEA, 5, CC, W=WW)
-    # teeth like a person's, round an arch, in gums; a tongue. One of them's gold
-    nt = 10; tw = [0.0042, 0.0034, 0.0037, 0.0034, 0.0033]; arch = lambda x, d: zf - d - ((x - cx) / mw) ** 2 * 0.024
+        v = i / nv; z_ = zf - 0.0040 - 0.072 * v; sh_ = math.sqrt(max(0, 1 - (max(0, v - 0.45) / 0.55) ** 2)); rx, ry = mw * (0.97 + 0.05 * math.sin(min(1, v * 2) * math.pi)) * sh_, (0.0110 + 0.0110 * smooth(0, 0.35, v)) * sh_
+        for j in range(nu + 1): b = j / nu * 2 * math.pi; cb, sb = math.cos(b), math.sin(b); x_ = cx + rx * cb; PP.append([x_, seam(x_) * (1 - v) + my * v + ry * sb, min(z_, float(np.interp(x_, fg_, fv_)) - 0.0042 - 0.002 * abs(cb) ** 3)]); NN.append([-cb, -sb, 0.25 + 0.6 * v]); CC.append(fl_ * (0.05 + 0.60 * (1 - v) ** 2.2)); WW.append(float(smooth(0.45, -0.45, sb)))
+    II = [q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j))]; O.add(PP, NN, None, II, HEA, 12, CC, gloss=0.2, W=WW)
+    # TEETH: a whole set, fourteen up and fourteen down, touching, round an arch; each its own shape and lean, in gums that come up between them
+    wU, hU = [0.00860, 0.00665, 0.00770, 0.00700, 0.00680, 0.0100, 0.0095], [0.0106, 0.0092, 0.0104, 0.0086, 0.0078, 0.0074, 0.0070]; wL, hL = [0.00530, 0.00590, 0.00680, 0.00700, 0.00710, 0.0108, 0.0102], [0.0088, 0.0092, 0.0104, 0.0086, 0.0080, 0.0074, 0.0070]; axx, azz = 0.0270, 0.0400; tc = np.array(TEETH[who], float)
+    sm2 = np.linspace(0, 1.45, 400); al = np.r_[0, np.cumsum(np.hypot(np.diff(axx * np.sin(sm2)), np.diff(azz * (1 - np.cos(sm2)))))]
     for row in (0, 1):
-        k_ = 1.0 if row == 0 else 0.80; x = [0]
-        for q in tw: x.append(x[-1] + 2 * q * k_)
-        G = []
-        for s_ in (-1, 1):
-            for i in range(5):
-                u = s_ * (x[i] + x[i + 1]) / 2
-                if abs(u) > mw * 0.80: continue
-                h = ([0.0052, 0.0047, 0.0051, 0.0044, 0.0042] if row == 0 else [0.0042, 0.0042, 0.0046, 0.0041, 0.004])[i]; d = 0.0065 if row == 0 else 0.0088; xx = cx + u; yy = seam(xx) * 0.4 + my * 0.6 + (h - 0.0030 if row == 0 else -h - 0.0018); th_ = math.atan(2 * u / mw / mw * 0.024); R = np.array([[math.cos(th_), 0, math.sin(th_)], [0, 1, 0], [-math.sin(th_), 0, math.cos(th_)]]); gold = row == 0 and (s_, i) == ((1, 2) if who == 'ronnie' else (-1, 1) if who == 'ben' else (0, 0)); v_ = 1 - 0.05 * np.random.rand() - 0.035 * i
-                O.tooth(np.array([xx, yy, arch(xx, d)]), [tw[i] * k_ * 0.97, h, 0.0027], HEA if row == 0 else JAW, (206, 160, 60) if gold else (232 * v_, 220 * v_, 194 * v_), R); G.append(np.array([xx, yy + (h if row == 0 else -h) * 0.98, arch(xx, d) - 0.0008]))
-        G.sort(key=lambda q: q[0])
-        for p_, q_ in zip(G, G[1:]): O.lathe(p_, q_, [(-0.15, 0.0034), (1.15, 0.0034)], HEA if row == 0 else JAW, 6, (158, 74, 74), 10, 0.75)
-    O.ball([cx, my - 0.0105, zf - 0.030], 1, JAW, 6, (170, 84, 84), 18, 0.7, (mw * 0.52, 0.0055, 0.021))
+        W_w, Hh, bone, up = (wU, hU, HEA, 1) if row == 0 else (wL, hL, JAW, -1); z0 = zf - (0.0066 if row == 0 else 0.0106); ks = 1.0 if row == 0 else 0.965
+        def arch(t): p_ = np.interp(abs(t), al, sm2); sg = 1 if t >= 0 else -1; q = np.array([cx + sg * axx * ks * math.sin(p_), 0, z0 - azz * ks * (1 - math.cos(p_))]); n_ = np.array([sg * math.sin(p_) / axx, 0, math.cos(p_) / azz]); return q, n_ / np.linalg.norm(n_)
+        bite = my + (-0.0026 if row == 0 else -0.0022); edgeY = lambda t: bite + up * 0.0 + (abs(t) / 0.03) ** 2 * 0.0008 + (seam(cx + np.clip(t, -mw, mw)) - my) * 0.35; TT = []
+        for sg in (1, -1):
+            t = 0.0
+            for i in range(7): w_ = W_w[i]; TT.append((t + w_ / 2, w_, Hh[i] * (0.96 + 0.08 * RNG.random()), i, sg)); t += w_ * 0.978
+        mg = []
+        for t, w_, h_, i, sg in TT:
+            gold = row == 0 and (sg, i) == GOLD_.get(who, (0, 0)); nu, nv = 14, 11; VS = [0, 0.12, 0.24, 0.38, 0.52, 0.66, 0.78, 0.87, 0.93, 0.965, 0.988, 1.0]; PP, NN, UU, CC = [], [], [], []; lean, turn = RNG.normal(0, 0.022), RNG.normal(0, 0.045); off = RNG.normal(0, 0.00022); ht = h_ + RNG.normal(0, 0.00018); cen, nn = arch(sg * t); tx = np.array([nn[2], 0, -nn[0]]); th = [0.0021, 0.0020, 0.0027, 0.0034, 0.0036, 0.0045, 0.0045][i]; cusp = [0, 0.0002, 0.0011, 0.0007, 0.0005, 0.0004, 0.0004][i]; lft = [0, 0.0005, -0.0001, 0.0002, 0.0005, 0.0008, 0.0010][i]; shade = 1 - 0.028 * i - 0.03 * RNG.random(); ty = np.array([1, 0.985 - 0.012 * i, 0.955 - 0.028 * i - 0.03 * RNG.random()])
+            for a in range(nv + 1):
+                v = VS[a]      # (0 where it goes into the gum, 1 the edge it bites with)
+                wv = w_ / 2 * (0.76 + 0.245 * math.sin(min(1, v / 0.72) * math.pi / 2)) * (1 - 0.10 * max(0, (v - 0.86) / 0.14) ** 2); tv = th * (1.15 - 0.72 * v if i < 3 else 1.1 - 0.25 * v)
+                for b in range(nu + 1):
+                    ph = b / nu * 2 * math.pi; cu, su = math.cos(ph), math.sin(ph); ex = math.copysign(abs(cu) ** 0.62, cu); ez = math.copysign(abs(su) ** 0.80, su); rd = 1 if v < 0.9 else math.sqrt(max(0.02, 1 - ((v - 0.9) / 0.1) ** 2 * 0.93)); x_ = ex * wv * (1 - 0.07 * max(0, (v - 0.9) / 0.1) ** 3); y_ = (1 - v) * ht - (cusp * (1 - abs(ex)) * 1.0 if v > 0.8 else 0) * (v - 0.8) / 0.2 + 0.0004 * abs(ex) ** 3 * (v > 0.95); z_ = ez * tv * rd + (0.0006 * math.sin(v * math.pi) if su > 0 else 0)
+                    p_ = cen + off * nn + tx * (x_ * math.cos(turn) - 0) + nn * (z_ + x_ * math.sin(turn)) ; p_ = p_ + tx * (y_ * lean) - nn * (1 - v) * 0.0009 * (1 if row == 0 else -0.2); p_[1] = edgeY(sg * t) + up * (y_ + lft); PP.append(p_); n_ = tx * (math.copysign(abs(cu) ** 1.4, cu)) + nn * (math.copysign(abs(su) ** 0.9, su)) * 1.25; n_[1] -= up * (1.3 * max(0, (v - 0.9) / 0.1) - 0.12); NN.append(n_ / np.linalg.norm(n_)); UU.append(((ex + 1) / 2 * 0.98 + 0.01, v)); CC.append((198, 148, 58) if gold else tc * shade * ty)
+            PP.append(cen + [0, 0, 0]); PP[-1][1] = edgeY(sg * t) + up * (lft - 0.0001 - cusp * 0.8); NN.append([0, -up, 0.3]); UU.append((0.5, 1)); CC.append(CC[-1]); II = [q for a in range(nv) for b in range(nu) for q in ((a * (nu + 1) + b, a * (nu + 1) + b + 1, (a + 1) * (nu + 1) + b), (a * (nu + 1) + b + 1, (a + 1) * (nu + 1) + b + 1, (a + 1) * (nu + 1) + b))] + [(nv * (nu + 1) + b, nv * (nu + 1) + b + 1, len(PP) - 1) for b in range(nu)]
+            O.add(PP, NN, UU, II, bone, 14 if gold else 6, CC, gloss=0.85); mg.append((sg * t, w_, edgeY(sg * t) + up * (lft + ht * (0.80 if i < 3 else 0.74))))
+        # (gums: over the root of each, down between them)
+        mg.sort(); PP, NN, CC, II = [], [], [], []; ts = np.linspace(mg[0][0] - mg[0][1] / 2, mg[-1][0] + mg[-1][1] / 2, 170); nr = 8; mt = np.array([q[0] for q in mg]); mh = np.array([q[2] for q in mg])
+        for t in ts:
+            i_ = int(np.argmin(np.abs(mt - t) / np.array([q[1] for q in mg]))); u_ = min(1, abs(t - mt[i_]) / (mg[i_][1] / 2)); y0 = np.interp(t, mt, mh) * 0.5 + mh[i_] * 0.5 - up * (0.0027 * u_ ** 2.6) + RNG.normal(0, 0.00003); q, n_ = arch(t); rt = 0.0005 * (0.5 + 0.5 * math.cos(u_ * math.pi))
+            for g_ in range(nr): h_ = g_ / (nr - 1); o_ = [0.0012, 0.0029, 0.0034, 0.0036, 0.0036, 0.0034, 0.0030, 0.0020][g_] + rt * math.sin(min(1, h_ * 1.6) * math.pi) - 0.0006 * u_ * (g_ < 3); y_ = y0 + up * [-0.0001, 0.0001, 0.0008, 0.0022, 0.0045, 0.0075, 0.0120, 0.0190][g_]; p_ = q + n_ * o_; p_[1] = y_; PP.append(p_); nn = n_ * 1.0 + np.array([0, -up * [1.2, 0.7, 0.3, 0.05, -0.1, -0.2, -0.3, -0.3][g_], 0]); NN.append(nn / np.linalg.norm(nn)); k_ = [0.80, 1.0, 1.05, 1.0, 0.94, 0.84, 0.70, 0.5][g_] * (1 - 0.10 * u_); CC.append(fl_ * k_ * np.array([1.02, 1.0, 1.0]))
+        for i in range(len(ts) - 1):
+            for g_ in range(nr - 1): a = i * nr + g_; II += [(a, a + nr, a + nr + 1), (a, a + nr + 1, a + 1)]
+        O.add(PP, NN, None, II, bone, 13, CC, gloss=0.75)
+    # (a tongue: flat on top, a line down it, rough)
+    PP, NN, CC, II = [], [], [], []; nu, nv = 20, 20; tz0, tz1 = zf - 0.0125, zf - 0.060
+    for i in range(nv + 1):
+        v = i / nv; z_ = tz0 + (tz1 - tz0) * v; W2 = 0.0165 * min(1, math.sqrt(1 - (1 - min(1, v / 0.34)) ** 2) + 0.02); top = my - 0.0092 + 0.0052 * math.sin(min(1, v * 1.25) * math.pi * 0.62) - 0.0035 * (1 - min(1, v / 0.16)) ** 2
+        for j in range(nu + 1): u_ = j / nu * 2 - 1; gr = 0.0011 * math.exp(-(u_ / 0.13) ** 2) * smooth(0.06, 0.3, v); y_ = top - 0.0032 * abs(u_) ** 2.6 - gr; PP.append([cx + u_ * W2, y_ - (0.004 if abs(u_) > 0.999 else 0), z_]); nx = u_ * 1.0 * abs(u_) ** 1.2 - (u_ / 0.13) * math.exp(-(u_ / 0.13) ** 2) * -0.55 * -1; NN.append(np.array([nx, 1.0, 0.45 * max(0, 1 - v / 0.25)])); k_ = (1 - 0.55 * v) * (0.94 + 0.06 * abs(u_)); CC.append((fl_ * 0.8 + np.array([168, 104, 98]) * 0.28) * k_)
+    for i in range(nv):
+        for j in range(nu): a = i * (nu + 1) + j; II += [(a, a + 1, a + nu + 2), (a, a + nu + 2, a + nu + 1)]
+    NN = np.array(NN); NN /= np.linalg.norm(NN, axis=1, keepdims=True); O.add(PP, NN, None, II, JAW, 12, CC, edge=np.zeros(len(PP)), gloss=0.35)
     # ---- what they wear over it: an apron off the shape of their own front, a badge, a bow tie, something to carry
     fz = np.full((120, 60), -9.0); V = P[(np.abs(P[:, 0]) < 0.30) & (P[:, 1] > 0.3) & (P[:, 1] < 1.5)]
     for p in V: i, j = int((p[1] - 0.3) / 0.01), int((p[0] + 0.3) / 0.01); i < 120 and j < 60 and fz.__setitem__((i, j), max(fz[i, j], p[2]))
@@ -260,13 +378,21 @@ def make(who):
             for j in range(6): f = len(PP); PP += [at_(L[i], ac[j]), at_(L[i], ac[j + 1]), at_(L[i + 1], ac[j]), at_(L[i + 1], ac[j + 1])]; NN += [L[i][1]] * 2 + [L[i + 1][1]] * 2; CC += [(176, 48, 42) if j in (1, 4) or i in (1, 3) else (206, 198, 180)] * 4; II += [(f, f + 1, f + 2), (f + 1, f + 3, f + 2)]
         O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.05)
     if who == 'ben':      # (a beer mat for a patch)
-        HZ = head.T[:, :, :3].reshape(-1, 3); HZ = HZ[(np.abs(HZ[:, 0] - eyes[1][0] + 0.003) < 0.024) & (np.abs(HZ[:, 1] - eyes[1][1]) < 0.024)]; c = np.array([eyes[1][0] - 0.003, eyes[1][1] - 0.001, np.percentile(HZ[:, 2], 90) + 0.003]); O.box(c, [0.0225, 0.0235, 0.0016], HEA, 1, (255, 255, 255), None, 0.1, uv=(0.66, 0.2, 0.30, 0.26)); pr = None
+        HZ = head.T[:, :, :3].reshape(-1, 3); HZ = HZ[(np.abs(HZ[:, 0] - eyes[1][0] + 0.003) < 0.024) & (np.abs(HZ[:, 1] - eyes[1][1]) < 0.024)]; c = np.array([eyes[1][0] - 0.003, eyes[1][1] - 0.001, np.percentile(HZ[:, 2], 99.7) + 0.0026]); O.box(c, [0.0225, 0.0235, 0.0016], HEA, 1, (255, 255, 255), None, 0.1, uv=(0.66, 0.2, 0.30, 0.26)); pr = None
         HV = head.T[:, :, :3].reshape(-1, 3); L = []
         for i in range(33):
             a_ = i / 32 * 2 * math.pi; y = c[1] + 0.008 + 0.032 * (1 + math.sin(a_)); d_ = np.array([math.sin(a_), math.cos(a_)]); q = HV[np.abs(HV[:, 1] - y) < 0.008][:, [0, 2]] - [0, hz]; al = q @ d_; ok = np.abs(q @ [d_[1], -d_[0]]) < 0.02; r_ = (al[ok].max() if ok.any() else 0.09) + 0.004; L.append(np.array([d_[0] * r_, y, hz + d_[1] * r_]))
         for p_, q_ in zip(L, L[1:]): not (p_[0] > 0.0 and p_[2] > hz + 0.06 and p_[0] < 0.0) and O.lathe(p_, q_, [(0, 0.0028), (1, 0.0028)], HEA, 4, (24, 20, 20), 6)
     # ---- the picture: their own, with the top painted black and the bottoms dark, never the skin
     im = Image.open(io.BytesIO(m['pic'])).convert('RGB'); A = np.asarray(im).astype(float) / 255; hh, ww = A.shape[:2]; mk = Image.new('L', (ww, hh), 0); dr = ImageDraw.Draw(mk); cen = P[m['I']].mean(1); uv = U[m['I']] * [ww, hh]; lim = chin - 0.03
+    # (the dark line where their lips were shut goes: it'd be a black edge round an open mouth. Each lip's own colour, from a bit further up it)
+    ep_ = np.concatenate([EP[0], EP[1]], 1); Image.fromarray(ep_.round().astype(np.uint8)).save(f'{OUT}/{who}_e.webp', quality=92, method=6); TP = P[m['I']]; A = A.copy(); dn = np.zeros((hh, ww), bool)
+    for t_, q_ in zip(TP[mk_ := (TP[:, :, 2].mean(1) > zb) & (np.abs(cen[:, 0] - cx) < mw + 0.003) & (np.abs(cen[:, 1] - my) < 0.016)], uv[mk_]):
+        M, w, (c0, d0, a0, b0) = tri(q_, ww, hh)
+        if M is None: continue
+        M = np.asarray(Image.fromarray((M * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0; x_, y_ = w @ t_[:, 0], w @ t_[:, 1]; dy_ = y_ - seam(x_); k_ = np.clip((0.0022 - np.abs(dy_)) / 0.0008, 0, 1) * np.clip((mw - 0.002 - np.abs(x_ - cx)) / 0.008, 0, 1); M &= (k_ > 0) & ~dn[c0:d0, a0:b0]
+        if not M.any(): continue
+        src = LOOK(x_, seam(x_) + np.where(dy_ > 0, 1, -1) * (0.0024 + np.abs(dy_) * 0.3)) / 255; dn[c0:d0, a0:b0][M] = True; A[c0:d0, a0:b0][M] = (A[c0:d0, a0:b0] * (1 - k_[..., None]) + src * k_[..., None])[M]
     for t, c in zip(uv, cen):
         z = 1 if (c[1] < lim or (abs(c[0]) > 0.07 and c[1] < chin + 0.015) or (c[2] < hz - 0.03 and c[1] < chin - 0.005)) and (c[1] > hipY + 0.02 or abs(c[0]) > 0.24) and abs(c[0]) < wr[0] + 0.02 else 2 if c[1] <= hipY + 0.02 and c[1] > 0.1 else 3 if c[1] <= 0.1 else 0
         if z: dr.polygon([tuple(q) for q in t], fill=z * 80, outline=z * 80)
