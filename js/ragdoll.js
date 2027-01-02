@@ -37,7 +37,7 @@ import { skinCaps, charGeo, charMat, shellGeo, forgetBody } from './quality.js';
 import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld, ownShoulders, rebindDigits } from './rig.js';      // (a model with its own skeleton)
 import { holdsPre, holdsPost, foodHolds } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
-import { handMesh, keptBody } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
+import { handMesh, bodyCopy, wholeBones } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
 import { jointRules } from './jointrules.js';
 import { after, goFirst } from './breath.js';
@@ -56,6 +56,8 @@ const spendHands = (rd) => { if (!rd || rd.spent || globalThis.__HANDS_BUILD || 
 // bit. Done after the body's up, two or three ms at a time, one person after another
 const ONES = []; let oneT = 0; const oneSet = (raw, done) => { if (globalThis.__HANDS_BUILD || globalThis.__HANDS2_BUILD) return; for (const k of ['position', 'normal', 'uv', 'skinIndex']) { const a = raw.attributes[k], b = done.attributes[k]; if (a && b && a.itemSize === b.itemSize && !Object.getOwnPropertyDescriptor(a, 'array').get && isLent(b.array)) ONES.push(readFromSteps(a, b.array)); } if (!oneT) oneT = setTimeout(oneTurn, 50); };
 function oneTurn() { const t = performance.now(); oneT = 0; while (ONES.length && performance.now() - t < 2) try { if (ONES[0].next().done) ONES.shift(); } catch (e) { ONES.shift(); console.warn('one set', e); } if (ONES.length) oneT = setTimeout(oneTurn, 10); }
+// (a new body's shape (js/bodies.js), its hands made in the file already: kept once for the model all the same, every body of it a copy of that)
+const KEPT = new WeakMap(), keptBody = (rig, geo) => { const n = geo.attributes.position.count; let c = KEPT.get(rig); if (!c || c.n !== n) KEPT.set(rig, c = { n, geo: wholeBones(geo) }); return bodyCopy(c.geo); };
 const SHAPED = new WeakMap();      // (a model's rig -> its finished shape's kept: 2 hands2.js has it, 1 handmesh.js)
 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
