@@ -230,8 +230,8 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
   for (const [x, z] of [[-7.5, 9.6], [1.6, 12.4], [6.6, 13.2]]) { const g = new THREE.CylinderGeometry(0.11, 0.11, 0.5, 12); g.translate(x, 3.38, z); col(g, 0x8a8e92); const h = new THREE.ConeGeometry(0.2, 0.14, 12); h.translate(x, 3.7, z); col(h, 0x7a7e82); }
 
   // ---------------------------------------------------------------- THE RESTAURANT'S ROOFS: grey slate, hipped, one over the dining room and one over the side room, white eaves over the pointed windows
-  if (late()) await breath(); hipped({ pts: [[-26.26, -14.5], [-14.87, -14.5], [-12.45, -10.2], [-12.45, 5.16], [-14.2, 5.16], [-17.6, 10.34], [-27.42, 10.34], [-29.3, 6.76], [-29.3, -10.92]], ye: 3.22, top0: [-21.8, -7.1], top1: [-21.8, 2.9], yt: 7.9, o: 0.36 });
-  hipped({ pts: [[-39.1, -8.62], [-29.2, -8.62], [-29.2, 3.34], [-39.1, 3.34]], ye: 3.16, top0: [-34.2, -3.5], top1: [-34.2, -1.8], yt: 6.5, o: 0.36 });
+  if (late()) await breath(); hipped({ pts: [[-26.26, -14.5], [-14.87, -14.5], [-12.45, -10.2], [-12.45, 5.16], [-14.2, 5.16], [-17.6, 10.34], [-27.42, 10.34], [-29.3, 6.76], [-29.3, -10.92]], ye: 3.22, top0: [-21.8, -7.1], top1: [-21.8, 2.9], yt: 7.9, o: 0.36, parts: { 7: [[0, 0.19], [0.87, 1]] } });
+  hipped({ pts: [[-39.1, -8.62], [-29.56, -8.62], [-29.56, 3.34], [-39.1, 3.34]], ye: 3.16, top0: [-34.2, -3.5], top1: [-34.2, -1.8], yt: 6.5, o: 0.36, parts: { 1: [] } });
   for (const [x, z, nx, nz, w, y0, y1, kind] of REST_WIN) { const X = x + nx * 0.13, Z = z + nz * 0.13; if (kind === 'frost') win(X, Z, nx, nz, (y0 + y1) / 2, w + 0.1, y1 - y0 + 0.1, w > 1 ? 3 : 1, { top: 0 }); else if (kind === 'exit') door(X, Z, nx, nz, { w: w + 0.05, h: y1, c: 0xf0f0ec, frame: 0xf4f4f0, plank: 1, glass: true }); else gothic(X, Z, nx, nz, y0, w, y1 - y0, Math.max(2, Math.round(w / 0.62))); }
 
   // ---------------------------------------------------------------- THE HOTEL: three blocks in a row facing the road, black boards over brick, orange roofs with the sun panels on, the first and the last clipped

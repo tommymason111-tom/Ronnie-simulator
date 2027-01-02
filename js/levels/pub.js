@@ -232,7 +232,7 @@ export async function buildPub(scene) {
   // (the ceiling covers the rooms themselves, not the whole roof outline: the outline takes in gaps between the rooms
   // and the outside walls, east of the gambling room and west of the conservatory, where it hung out over the brick
   // walls like a slab of ceiling outside the building; ceiling.test.mjs)
-  const CEIL = [...INSIDE.slice(0, 13), clipX(REST.main, true), clipX(REST.kitchen, true)].filter(P => P.length > 2);
+  const CEIL = [...INSIDE.slice(0, 13), clipX(REST.kitchen, true)].filter(P => P.length > 2);
   { const shapes = [INSIDE[9], ...CEIL.filter(P => P !== INSIDE[9]), ...LOW.map(n => REST[n]), ...(KITCHEN_W.length > 2 ? [KITCHEN_W] : [])].map(P => new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));
     const g = mergeGeometries(shapes.map(sh => new THREE.ShapeGeometry(sh)), false); g.rotateX(Math.PI / 2);      // (its uv: metres across the plan)
     const ct = plasterTex(); ct.repeat.set(1 / 1.2, 1 / 1.2);      // (a stippled plaster finish with a fan of swirls: its own relief, surface.js reliefFromMaps)
