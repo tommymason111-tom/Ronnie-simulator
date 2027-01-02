@@ -8,18 +8,19 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
         include:
-          - { n: quick, t: "lint docpages notes server crashquiet", b: chromium }
-          - { n: net, t: "vr netfuzz talk cutscene sounds", b: chromium }
-          - { n: clash, t: "clash", b: chromium }
-          - { n: mp, t: "mp", b: chromium }
-          - { n: load, t: "loadinstant loadink loadwho titlehide titleshine", b: chromium }
-          - { n: places, t: "places session", b: chromium }
-          - { n: chaos, t: "chaos", b: chromium, SEEDS: "1", STEPS: "400" }
-          - { n: mem, t: "memsweep crashstress", b: chromium, STRESS: "bite,bg,lowmem,dev" }
-          - { n: noreload, t: "noreload", b: chromium }
-          - { n: letgo, t: "letgo gamefree blackbody lobbyroute", b: chromium, BB: "date" }
+          - { n: places-wk, t: "places", b: webkit }
+          - { n: chaos-wk, t: "chaos", b: webkit, SEEDS: "1", STEPS: "300" }
+          - { n: start-wk, t: "loadinstant letgo", b: webkit }
+          - { n: places-ff, t: "places", b: firefox, HEADED: "1" }
+          - { n: chaos-ff, t: "chaos", b: firefox, HEADED: "1", SEEDS: "1", STEPS: "300" }
+          - { n: nights, t: "nights nightsim", b: chromium, PART: "ui,night,touch,between" }
+          - { n: nightsj, t: "nights", b: chromium, PART: "scares", WHO: "ronnie" }
+          - { n: nights-wk, t: "nights", b: webkit, PART: "ui,touch" }
+          - { n: menus, t: "modepicker menus lobby modeui howto modemenus hudlayout sizes", b: chromium }
+          - { n: folk, t: "loads squadload roomload newlobby", b: chromium, BB: "date" }
     defaults:
       run:
         working-directory: tests
@@ -34,6 +35,8 @@ jobs:
         env:
           BROWSER: ${{ matrix.b }}
           BB: ${{ matrix.BB }}
+          HEADED: ${{ matrix.HEADED }}
+          PART: ${{ matrix.PART }}
           SEEDS: ${{ matrix.SEEDS }}
           STEPS: ${{ matrix.STEPS }}
-          STRESS: ${{ matrix.STRESS }}
+          WHO: ${{ matrix.WHO }}

@@ -73,4 +73,22 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 9. As the head dropped over you saw what the scan has for a neck: torn edges, and bits of shirt. Each has a whole neck in their own skin.
 10. One menu line still said "two doors". There aren't any.
 
+## Round six (still the morning of 2 January 2027)
+1. Wide open mouths showed two or three top teeth and a black hole. The whole top row comes down into it, gums and all, the bottom row goes all the way round, and there's a tongue and a throat.
+2. The corners of an open mouth were ragged. There's lip behind them now.
+3. The gold one had dark gaps under his jaw. They were the torn necks again: cut straight, and filled from the jaw to the hairline. The backs of their heads as well, since two of the jumps start with them.
+4. Collars were plain tubes. A hem, a front that does up, and buttons; last year's are worn through to the metal.
+
+5. The picture shakes a little as they lunge: most at the scream's first beat, gone in under a second, a bit different for each. Only the picture, never the buttons, and not at all on a phone set to reduce motion. How much is one line each, `SHAKE` in `js/nights/scare.js`.
+
+## Round seven (the owner's list, 2 January 2027)
+1. Up close they looked like a picture stuck on a picture. They walk now (a recorded walk), put a hand round the post before their face, and come over the table with both hands on it. The lamp, the telly and the post are in front of them, they throw a shadow, and your own head moves a little, so near things slide over far ones.
+2. Light came from nowhere. It's the table lamp from below on one side, the telly flickering on the other, the bar behind.
+3. Jumps mixed a stare, a grin and an empty face. All ten scream now, mouth open from the lunge to the end.
+4. Eyes drifted off one each way. Both go straight up.
+5. The grin's for being near you, and it creeps.
+6. Gold was mustard. It reflects, goes dark in the creases, and has worn places.
+7. The cellar's gone: BEN'S KITCHEN is the real one.
+8. The seat's where the DJ booth is, and the map's drawn round it.
+
 **Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).
