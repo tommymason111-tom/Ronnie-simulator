@@ -42,6 +42,9 @@ class Sheet:
     """pictures set out on one sheet; where each is goes in <name>.json next to the tools: [x, y, w, h]"""
     def __init__(s, w, h, mode='RGB', bg=(0, 0, 0)): s.im = Image.new(mode, (w * S, h * S), bg); s.at = {}; s.w = w; s.h = h
     def put(s, k, im, x, y): s.im.paste(im, (x * S, y * S)); s.at[k] = [x, y, im.size[0] // S, im.size[1] // S]
+    def plain(s, name):
+        """at the size it's drawn, for signs.mjs to put the signs on"""
+        d = os.path.join(HERE, 'made'); os.makedirs(d, exist_ok=True); s.im.save(os.path.join(d, name + '.png')); json.dump({'size': [s.w, s.h], **s.at}, open(os.path.join(HERE, name + '.json'), 'w'))
     def save(s, name, q=84):
         im = s.im.resize((s.w, s.h), Image.LANCZOS); p = os.path.join(OUT, name + '.webp'); im.save(p, quality=q, method=6, alpha_quality=80); json.dump({'size': [s.w, s.h], **s.at}, open(os.path.join(HERE, name + '.json'), 'w')); print(name, im.size, os.path.getsize(p) // 1024, 'KB')
 def gradient(w, h, a, b):

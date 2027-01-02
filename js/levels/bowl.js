@@ -28,7 +28,7 @@ import { AIR, SKYS, LU, light, moving, fixed, dropLight } from './bowlsky.js';
 import { skyOf } from '../skyroll.js';
 import { SAMPLERS } from '../sunlight.js';
 
-const MADE = { ads: '0a88737f6c', shell: '2c971dbd76', salad: '1a79bb111e', oyster: '733eace501', waterside: '383c383412' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
+const MADE = { ads: '0a88737f6c', shell: '4d25cba34a', salad: '4ee2b289bc', oyster: 'fef5733e54', waterside: '454a798141' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = { salad: ['bowl.bin', 'bowl.webp', 'grass.webp'], oyster: ['oyster.bin', 'oyster.webp', 'tarmac.webp'], waterside: ['waterside.bin', 'waterside.webp', 'turf.webp'] }, num = (v) => v.toFixed(3);
 export const ARENAS = [['salad', 'THE FOOD BOWL'], ['oyster', 'THE OYSTERFLEET'], ['waterside', 'WATERSIDE']].map(([id, name]) => ({ id, name, pic: `./assets/salad/pic_${id}.webp?v=${MADE[id]}` }));      // (tools/salad/look.mjs pics)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
@@ -232,7 +232,7 @@ export async function buildBowl(scene, id = 'salad') {
   const [buf, around, atlas, floor, , ads] = await files(id); got.clear();      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => open(buf)); await breath();
   const C = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
-  const U = { ...LU, uRT: { value: 0 }, uOff: { value: 0 }, uT: { value: 0 }, uDusk: { value: 0 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: (head.len / 4 - GW - 0.35) / 7 }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uBurst: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null }, uBoard: { value: picture(ads, THREE.ClampToEdgeWrapping) } };
+  const U = { ...LU, uRT: { value: 0 }, uOff: { value: 0 }, uT: { value: 0 }, uDusk: { value: 0 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: (head.len / 4 - GW - 0.35) / 7 }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uBurst: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null }, uBoard: { value: picture(ads, THREE.ClampToEdgeWrapping) } };
   const px = new Uint8Array(64 * 32), dots = U.uDots.value = new THREE.DataTexture(px, 64, 32, THREE.RedFormat); dots.magFilter = dots.minFilter = THREE.LinearFilter; dots.userData.keepCPU = true; dots.needsUpdate = true;
   const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), key = new THREE.DirectionalLight(0xffffff, 1), all = [], T = { id, scene, U, all, own: [], skin: [], look: null, hemi, key }, up = (...a) => mesh(T, ...a), clear = CLEAR; wear(T, id, atlas, floor);
   // (skin: the shell's own shapes that look different in each arena)

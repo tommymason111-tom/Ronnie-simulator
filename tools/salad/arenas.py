@@ -19,7 +19,7 @@ def words(text, w, h):
     v = np.clip(0.5 + np.where(a, far - 0.5, -(far - 0.5)) / R * 0.5, 0, 1); v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055); im = Image.fromarray((v * 255).astype('uint8')).resize((w * S, h * S), Image.BOX); return Image.merge('RGB', (im, im, im))
 def clean():
     """a sheet with nothing on it yet"""
-    return Sheet(1024, 320, bg=(128, 128, 128))
+    return Sheet(1024, 512, bg=(128, 128, 128))
 
 def motors(s, x0, y0, x1, y1):
     """a parked car's face, and its back end"""
@@ -49,7 +49,7 @@ def oyster():
     im = new(128, 64, (242, 242, 238)); d = ImageDraw.Draw(im); d.rectangle((0, 40 * S, 128 * S, 64 * S), fill=(196, 34, 40)); say(d, 'REMOVALS', 'black', 6, 10, 122, 34, (30, 60, 140)); say(d, "we'll have that", 'boldi', 12, 44, 116, 60, (255, 255, 255)); s.put('van', im, 896, 0)
     im = new(384, 64, (20, 22, 34)); d = ImageDraw.Draw(im); say(d, 'BEER GARDEN', 'black', 12, 8, 250, 40, (255, 200, 80)); say(d, 'ducks get served last', 'boldi', 12, 44, 250, 58, CREAM); [d.ellipse(((262 + i * 24) * S, 16 * S, (278 + i * 24) * S, 32 * S), fill=[(255, 196, 80), (255, 240, 190)][i % 2]) for i in range(5)]; s.put('garden', im, 640, 64)
     im = new(256, 64, (250, 246, 232)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=MAROON, width=3 * S); say(d, 'FREE PARKING', 'black', 10, 8, 246, 38, MAROON); say(d, 'GETTING IT BACK IS EXTRA', 'bold', 16, 43, 240, 56, (40, 40, 40)); s.put('free', im, 768, 128)
-    s.save('oyster', 84)
+    s.plain('oyster')
 
 # ---------------------------------------------------------------- WATERSIDE
 def waterside():
@@ -65,7 +65,7 @@ def waterside():
     im = gradient(256, 96, (232, 236, 238), (214, 220, 224)); d = ImageDraw.Draw(im); say(d, 'SPORTS', 'black', 14, 6, 242, 48, (24, 88, 160)); say(d, 'CENTRE', 'black', 14, 50, 242, 90, (24, 88, 160)); s.put('sports', im, 768, 192)
     im = new(128, 64, (252, 250, 244)); d = ImageDraw.Draw(im); [d.rectangle((x * S, 0, (x + 8) * S, 64 * S), fill=(226, 48, 60)) for x in range(0, 128, 16)]; s.put('stripes', im, 256, 128); motors(s, 384, 128, 512, 128)
     im = new(128, 64, (236, 238, 240)); d = ImageDraw.Draw(im); d.ellipse((6 * S, 6 * S, 58 * S, 58 * S), outline=(210, 30, 36), width=6 * S); d.ellipse((20 * S, 30 * S, 42 * S, 42 * S), fill=(30, 30, 30)); d.ellipse((36 * S, 22 * S, 50 * S, 34 * S), fill=(30, 30, 30)); d.line((14 * S, 14 * S, 50 * S, 50 * S), fill=(210, 30, 36), width=6 * S); say(d, 'NO DOGS', 'black', 62, 10, 122, 30, (30, 30, 30)); say(d, 'except No. 4', 'bold', 62, 38, 122, 52, (210, 30, 36)); s.put('dogs', im, 512, 256)
-    s.save('waterside', 84)
+    s.plain('waterside')
 
 # ---------------------------------------------------------------- the floors
 def floor(name, y, cloud, bits, q):

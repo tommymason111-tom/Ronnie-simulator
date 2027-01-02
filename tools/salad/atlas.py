@@ -2,7 +2,7 @@
 """THE FOOD BOWL's pictures: assets/salad/bowl.webp (the food; the boards are everybody's: ads.mjs) and grass.webp (512, it repeats).
 Then tools/salad/bowl.mjs. Needs Pillow and numpy.   python3 tools/salad/atlas.py"""
 from pics import *
-T = Sheet(1024, 320)
+T = Sheet(1024, 512)
 
 # ---------------------------------------------------------------- THE FOOD BOWL (the owner, 2027-01-02: "all kinds of food like kfc, McDonald's chips, Pepsi max"). Real names, our own drawing
 def dims(w, h): Y, X = np.mgrid[0:h * S, 0:w * S]; return X / S, Y / S
@@ -62,7 +62,7 @@ T.put('wood', mul(new(64, 128, (204, 150, 92)), 0.8 + 0.35 * noise(64 * S, 128 *
 def sign():
     im = gradient(512, 128, (222, 24, 30), (164, 6, 14)); d = ImageDraw.Draw(im); d.rounded_rectangle((6 * S, 6 * S, 506 * S, 122 * S), 12 * S, outline=(255, 204, 40), width=5 * S); say(d, 'THE FOOD BOWL', 'black', 24, 15, 488, 84, (255, 214, 50), shadow=(84, 0, 6), stroke=2, sfill=(110, 2, 8)); say(d, 'WASH YOUR CAR BEFORE EATING', 'black', 60, 92, 452, 110, (255, 255, 255)); T.put('sign', im, 0, 192)
 sign()
-if __name__ == '__main__': T.save("bowl", 78)
+if __name__ == '__main__': T.plain("bowl")
 
 # ---------------------------------------------------------------- the grass: short, clean, all one length. Repeats
 def grass():

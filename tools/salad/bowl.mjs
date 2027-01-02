@@ -2,7 +2,7 @@
 // nothing (js/levels/bowl.js puts it on the graphics chip a piece a turn). shell.bin: what you drive on, the goals and the boost, the same in all of them.
 // bowl.bin (THE SALAD BOWL), oyster.bin, waterside.bin: what's round it and the sky over it. After tools/salad/atlas.py and arenas.py:
 //   node tools/salad/bowl.mjs [shell salad oyster waterside]      (all of them if none's named. MESHOPT: solid.mjs)
-import fs from 'fs'; import crypto from 'crypto';
+import zlib from 'zlib'; import fs from 'fs'; import crypto from 'crypto';
 import { ROOT, File, Pile, weld, clamp } from './solid.mjs';
 import { shell, check } from './shell.mjs';
 import { boost, BOARDS } from './dress.mjs';
@@ -46,7 +46,7 @@ function arena(from) { return async (F, put) => { const D = (await import(from))
 for (const id of asked.length ? asked : Object.keys(MAKE)) {
   const t0 = Date.now(), A = MAKE[id], F = new File(); if (!A) throw new Error('no such arena: ' + id); let total = 0; console.log(`---- ${id}`);
   await A.make(F, (n, V, I, a, s) => { const r = F.mesh(n, V, I, a, s); total += r.tris; console.log(n.padEnd(8), String(r.tris).padStart(6), 'triangles', String(r.n).padStart(6), 'corners'); });
-  const out = F.done(0x4c574f42), h = crypto.createHash('sha1'); fs.writeFileSync(OUT + A.file, out); let kb = out.length; h.update(out); for (const f of A.with) { const b = fs.readFileSync(OUT + f); kb += b.length; h.update(b); } const pic = `${OUT}pic_${id}.webp`; if (fs.existsSync(pic)) h.update(fs.readFileSync(pic)); const V = h.digest('hex').slice(0, 10);
+  const out = zlib.gzipSync(F.done(0x4c574f42), { level: 9 }), h = crypto.createHash('sha1'); fs.writeFileSync(OUT + A.file, out); let kb = out.length; h.update(out); for (const f of A.with) { const b = fs.readFileSync(OUT + f); kb += b.length; h.update(b); } const pic = `${OUT}pic_${id}.webp`; if (fs.existsSync(pic)) h.update(fs.readFileSync(pic)); const V = h.digest('hex').slice(0, 10);
   fs.writeFileSync(JS, fs.readFileSync(JS, 'utf8').replace(new RegExp(`(const MADE = \\{[^}]*\\b${id}: )'[^']*'`), `$1'${V}'`));      // (what the game asks for by name: a file's never an old one)
   console.log(`${total} triangles, ${(out.length / 1024).toFixed(0)} KB (${(kb / 1024).toFixed(0)} with its pictures), ${V}, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }

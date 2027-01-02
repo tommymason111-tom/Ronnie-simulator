@@ -91,7 +91,7 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
   // a real goal's net: white string you see through, in front of whatever's behind it; the ground running up into the bottom of it; a little of its side's colour in it, so there's no mistaking whose it is. And what a goal going in does to it, as the salad's does
   const net = (ground, tint, thick = 0.11) => [SH.goals[0], NOISE + LINE + HALF + BURST + AIR + `uniform float uT; varying vec3 vP, vN; varying vec2 vU; varying float vE, vF;
   void main() { vec3 side = vE > 0.0 ? uOr : uBl, won = vE > 0.0 ? uBl : uOr, k = burst(vP, vE), N = normalize(vN), LT = uUp * 0.85 + uSun * 0.30 + uWx.w * 0.30; vec2 q = vU / 0.46 + k.z * vec2(0.55, 0.75); float wire = max(bars(q.x + 0.05, ${num(thick)}), bars(q.y + 0.05, ${num(thick)})), low = smoothstep(0.60, 0.90, N.y) * step(vP.y, 2.2), deep = clamp((abs(vP.z) - ${num(L)}) / 8.8, 0.0, 1.0);
-    vec3 c = mix(vec3(0.84, 0.86, 0.88), side, ${num(tint)}) * LT * wire * 0.92 + side * 0.055 * (1.0 + uWx.w); float a = wire * 0.92 + 0.10; c = mix(c, ${ground} * lit(vec3(0.0, 1.0, 0.0), shade(vP, vec3(0.0, 1.0, 0.0)), 0.85) * (0.9 + 0.3 * vn(vP.xz * 6.0)) + side * 0.03, low * (1.0 - wire * 0.5)); a = mix(a, 1.0, low);
+    vec3 c = mix(vec3(0.84, 0.86, 0.88), side, ${num(tint)}) * LT * wire * 0.92 * mix(0.80, 0.24, deep) + side * 0.055 * (1.0 + uWx.w); float dim = mix(0.80, 0.94, deep), a = mix(dim, 0.96, wire); c += side * 0.035 * (1.0 - wire); c = mix(c, ${ground} * lit(vec3(0.0, 1.0, 0.0), shade(vP, vec3(0.0, 1.0, 0.0)), 0.85) * (0.9 + 0.3 * vn(vP.xz * 6.0)) * mix(0.62, 0.34, deep) + side * 0.03, low * (1.0 - wire * 0.5)); a = mix(a, 1.0, low);
     float rim = smoothstep(0.30, 0.0, abs(vP.z) - ${num(L)}); rim *= 0.55 * (1.0 - 0.6 * step(0.5, vF)); c += side * 1.1 * rim; a = max(a, rim * 0.8);
     if (k.x > 0.0) { c = mix(c, won * 0.05 * a, smoothstep(0.0, 0.22, k.x)) + won * k.x * (0.30 + 2.3 * wire) + vec3(1.0, 0.95, 0.86) * k.y * (0.55 + 1.3 * wire); a = clamp(a + k.x * 0.45 + k.y * 0.3, 0.0, 1.0); }
     gl_FragColor = vec4(c, a);` + OUT];
@@ -147,7 +147,7 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
   void main() { vec3 d = normalize(vP); gl_FragColor = vec4(vK > 0.2 && vK < 0.7 ? sky(d, uT) : far(vC, d, vK > 0.7, vP, uT, uEve > 0.5 ? 2.6 : 0.9), 1.0);` + OUT];
   const INK2 = `float ink2(float d, float f) { return clamp(0.5 - d / f, 0.0, 1.0); }\n`, put = ([v, f]) => [v, INK2 + f];
   // (a word painted on the ground: where it is on the arena's sheet, tools/salad/oyster.json)
-  const at = (x, y, w, h) => `vec4(${[x / 1024, y / 320, (x + w) / 1024, (y + h) / 320].map(v => v.toFixed(6)).join(', ')})`;
+  const at = (x, y, w, h) => `vec4(${[x / 1024, y / 512, (x + w) / 1024, (y + h) / 512].map(v => v.toFixed(6)).join(', ')})`;
   const both = { glass: put(glass), world, sky };
   return {
     oyster: { name: 'The Oysterfleet car park', raw: true, net: true, bg: 0x2a2440, sh: { ...both, goals: net('vec3(0.085, 0.083, 0.090)', 0.45, 0.07), pitch: [SH.pitch[0], tarmac.replace('WORD_A', at(256, 128, 512, 64)).replace('WORD_B', at(256, 64, 384, 64))], base: put([SH.base[0], kerb]) },

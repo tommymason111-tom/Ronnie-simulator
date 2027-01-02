@@ -194,8 +194,8 @@ No street names, house numbers, number plates, phone numbers or real people's ho
 | File | What |
 |---|---|
 | `assets/salad/shell.bin` | What you drive on, the goals, the boost: everybody's |
-| `bowl.bin`, `oyster.bin`, `waterside.bin` | What's round it and the sky's cut-outs, the light baked in |
-| `bowl.webp`, `oyster.webp`, `waterside.webp` | What's each ground's own: signs, and what the food's made of |
+| `bowl.bin`, `oyster.bin`, `waterside.bin` | What's round it and the sky's cut-outs, the light baked in (zipped; `js/salad/packed.js` opens it) |
+| `bowl.webp`, `oyster.webp`, `waterside.webp` | What's each ground's own, 2048 by 1024: signs (`tools/salad/signs.mjs`), and what the food's made of |
 | `ads.webp` | The squad's 16 adverts, 768 by 192 each, the same in all three (`node tools/salad/ads.mjs`) |
 | `grass.webp`, `tarmac.webp`, `turf.webp` | The floor, 512, repeating. The last two hold three things in one: how light, a cloudy pattern, cracks or clods |
 | `pic_<id>.webp` | The picker's picture, 480x270 |
@@ -205,7 +205,7 @@ No street names, house numbers, number plates, phone numbers or real people's ho
 
 Outside, a surface has a KIND (brick, boards, tiles, tin, window, leaves, ground, grass, water, mesh, solar: `place.mjs` `KIND`) and its pattern is drawn by the shader in metres, so it's sharp from anywhere and costs no picture. The glass is fainter than the bowl's: posts and a rail say where it is.
 
-**Making them again**, in this order (`MESHOPT=`: `solid.mjs`): `python3 tools/salad/arenas.py` (pictures), `node tools/salad/bowl.mjs [shell salad oyster waterside]`, `node tools/salad/look.mjs pics`, then `bowl.mjs` again (it writes each arena's number, `MADE` in `bowl.js`, from its files, the picker's picture included). See one: `ARENA=oyster [WIDE=1] node tools/salad/look.mjs bowl kick near side mouth high`.
+**Making them again**, in this order (`MESHOPT=`: `solid.mjs`): `python3 tools/salad/atlas.py; python3 tools/salad/arenas.py` (pictures), `node tools/salad/signs.mjs` (the signs, put on them: every webp is made here), `node tools/salad/bowl.mjs [shell salad oyster waterside]`, `node tools/salad/look.mjs pics`, then `bowl.mjs` again (it writes each arena's number, `MADE` in `bowl.js`, from its files, the picker's picture included). See one: `ARENA=oyster [WIDE=1] node tools/salad/look.mjs bowl kick near side mouth high`.
 
 **Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 45 draws and 261,000 triangles in the Food Bowl, 49 and 352,000 at the Oysterfleet, 49 and 340,000 at Waterside. Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
 

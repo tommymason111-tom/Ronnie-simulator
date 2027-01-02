@@ -71,6 +71,7 @@ export function dress({ S }) {
 
   // ---- what it says: on posts, up over the boards
   sign(P, 'astro', W + 7.6, -33, -PI / 2, 11.4, 3.8, 4.4); sign(P, 'skate', W + 8.4, 29, -PI / 2, 8.4, 4.2, 4.4); sign(P, 'astro', 25, -L - 4.4, 0, 11.4, 3.8, 4.6);
+  sign(P, 'league', -25, -L - 4.4, 0, 12.4, 6.2, 4.2); sign(P, 'map', -W - 7.6, 31, PI / 2, 10.4, 7.8, 3.6); sign(P, 'notice', -W - 7.6, -31, PI / 2, 14.4, 3.6, 4.8); sign(P, 'prices', 23, L + 8, PI, 5.2, 7.8, 3.8);
 
   // ---- floodlights: a pole at each corner, one half way down the left
   P.tally('signs'); { const m = new Pile(), Q = new Place('waterside'); Q.world = m; m.tube([0, 1.6, 4, 12, 21, 23.4, 25].map(y => [0, y, 0]), (t) => 0.42 - 0.18 * t, 7, { mat: STEEL, caps: false }); m.turned([[0.9, 0], [0.9, 1.0], [0.5, 1.2]], 0, 0, 0, 1, 7, { mat: M('#a8a49a', 0.1) }); m.tube([[-2.6, 25, 0.2], [2.6, 25, 0.2]], 0.18, 5, { mat: STEEL }); for (const x of [-1.9, 0, 1.9]) m.put(x, 24.3, 0.7, 0.6, 0, 0, 1, () => { Q.box(-0.8, -0.6, -0.5, 0.8, 0.6, 0.3, DARK, { step: 99 }); Q.quad([-0.7, -0.5, 0.33], [0.7, -0.5, 0.33], [0.7, 0.5, 0.33], [-0.7, 0.5, 0.33], M([0.85, 0.9, 0.95], 0.9, { em: 0.2 }), { step: 99 }); });
