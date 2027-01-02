@@ -47,7 +47,9 @@ export default async function () {
         if (net) c.netZ = -14;
         for (let i = 0; i < 120; i++) step(1 / 60);
         const gg = net ? body.gait : g;
-        const legs = ['L', 'R'].map(S => { const name = 'lLeg' + S, fa = R.footAxes && R.footAxes[name], d = R.parts[name].def; return { S, name, fa, centre: d.center, bi: R.footBone ? R.footBone[name] : -1, heel: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.heel) : null, ball: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.ball) : null, ank: fa ? fa.ankle : d.b }; });
+        const legs = ['L', 'R'].map(S => { const name = 'lLeg' + S, fa = R.footAxes && R.footAxes[name], d = R.parts[name].def; return { S, name, fa, centre: d.center, bi: R.footBone ? R.footBone[name] : -1, heel: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.heel) : null, ball: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.ball) : null, ank: fa ? fa.ankle : d.b,
+          // (the toes, where a model has them: they bend, and stay where they are on the floor as the heel comes up)
+          toe: fa && R.rig ? R.rig.own.find(o => o.kind === 'toe' && o.owner === name) : null, tip: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.toe - 0.012) : null }; });
         const st = { slide: [0, 0], slideAt: ['', ''], lands: 0, t: 0, hipArm: [], elbow: [], kneeBad: 0, reach: 0, nan: 0, stretch: 0, bob: [] };
         const prevC = [null, null], wasSt = [true, true];
         const tiles = [];
@@ -57,9 +59,9 @@ export default async function () {
           for (let i = 0; i < 2; i++) {
             const ft = gg.feet[i], L = legs[i];
             if (ft.stance && !wasSt[i]) st.lands++;
-            // the contact point: the lower of the heel and the ball of the foot, as drawn
+            // the contact point: the lower of the heel and the toes, as drawn
             if (L.fa && L.bi >= 0) {
-              const h = at(R, L.bi, L.centre, L.heel, new T.Vector3()), bl = at(R, L.bi, L.centre, L.ball, new T.Vector3()), cp = h.y < bl.y ? h : bl; cp.which = h.y < bl.y ? 'h' : 'b';      // (whichever it's rolling on: the heel just after landing, the ball later)
+              const h = at(R, L.bi, L.centre, L.heel, new T.Vector3()), tb = L.toe && R.bones[L.toe.i], bl = tb ? L.tip.clone().sub(L.toe.head).applyQuaternion(tb.quaternion).add(tb.position) : at(R, L.bi, L.centre, L.ball, new T.Vector3()), cp = h.y < bl.y ? h : bl; cp.which = h.y < bl.y ? 'h' : 'b';      // (whichever it's rolling on: the heel just after landing, the ball later)
               st.lowY = Math.min(st.lowY ?? 9, cp.y);
               if (ft.stance && wasSt[i] && prevC[i] && prevC[i].which === cp.which && cp.y < 0.06) { st.checked = (st.checked || 0) + 1; const d = Math.hypot(cp.x - prevC[i].x, cp.z - prevC[i].z); st.slide[i] += d; if (d > 0.012) st.slideAt[i] = `frame ${f} moved ${(d * 100).toFixed(1)}cm (ph ${gg.ph.toFixed(2)})`; }
               prevC[i] = ft.stance ? cp : null;
