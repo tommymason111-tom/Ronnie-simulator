@@ -276,7 +276,8 @@ async function buildMap(renderer, scene, room, outdoor) {
   for (let j = 0; j < RES; j++) { if (late()) await breath(); for (let i = 0; i < RES; i++) {
     const x = x0 + (i + 0.5) * sx, z = z0 + (j + 0.5) * sz, r = RES - 1 - j, p = (r * RES + i) * 4;
     const h = ((buf[p] * 256 + buf[p + 1]) / 65535) * 16 - 1, inn = indoors(x, z), q = (j * RES + i) * 4;
-    data[q] = inn ? 255 : 0; data[q + 1] = 0; data[q + 2] = inn ? Math.max(enc(h), enc(4.2)) : enc(h); data[q + 3] = 255;
+    data[q] = inn ? 255 : 0; data[q + 1] = 0; const top = inn && room.indoorTop ? room.indoorTop(x, z) : 0; data[q + 2] = top ? enc(top) : inn ? Math.max(enc(h), enc(4.2)) : enc(h);      // (indoorTop: how high the rooms go where there's more building over them, or the walls up there get the room's light)
+    data[q + 3] = 255;
   } }
   // lamp light at night: a warm pool under every lamp outdoors (street lights, the garden's lights)
   const pools = [], L = room.kitLights || {}, lw = new Float32Array(RES * RES), ly = new Float32Array(RES * RES);
