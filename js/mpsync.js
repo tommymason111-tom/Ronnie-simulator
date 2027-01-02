@@ -100,7 +100,7 @@ export class MPSync {
   emote(id) {
     if (!this.net.connected) return; const e = emoteInfo(id); if (!e) return;      // (default emotes and every character's own)
     if (this.emoteGate && !this.emoteGate()) return;      // (PROP HUNT: a hider's a keg, kegs don't dance)
-    if ((this.emoteCool || 0) > performance.now()) return; this.emoteCool = performance.now() + 600;
+    const cool = (this.emoteCool || 0) - performance.now(); clearTimeout(this.emoteNext); if (cool > 0) { this.emoteNext = setTimeout(() => this.emote(id), cool + 5); return; } this.emoteCool = performance.now() + 600;      // (two quick taps: the second one's done as soon as it can be, never lost)
     this.net.send({ t: 'emote', e: id });
     if (this.selfBody && this.selfBody()) this.selfBody().doEmote(id);
     const P = this.player; this.words.show(e.icon + ' ' + e.name, P.head.clone().addScaledVector(P.fwd, 1.1).add({ x: 0, y: -0.1, z: 0 }), '#ff4fa3', 0.1, 1.6);
