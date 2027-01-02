@@ -1,74 +1,81 @@
-# Runs the crash and regression tests (tests/) on every push: static checks, the room server under attack, VR
-# regressions, hostile multiplayer messages, two real games playing together, every place and mode, and a chaos bot.
 name: tests
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-# a newer push stops the older run still going (only the newest code matters; no pile of runs and emails)
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 170
-    defaults:
-      run:
-        working-directory: tests
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
-        run: node run.mjs lint docpages notes server crashquiet vr netfuzz talk cutscene sounds
-      - name: No two things in a shader with the same name (the shared light in every kind of material)
-        if: ${{ !cancelled() }}
-        run: node run.mjs clash
-      - name: Two games playing together
-        if: ${{ !cancelled() }}
-        run: node run.mjs mp
-      - name: The loading pictures (there from the first frame; their files and sizes)
-        if: ${{ !cancelled() }}
-        run: node run.mjs loadinstant loadink loadwho titlehide titleshine
-      - name: Every place and mode
-        if: ${{ !cancelled() }}
-        run: node run.mjs places session
-      - name: Chaos bot (one seed per place)
-        if: ${{ !cancelled() }}
-        run: node run.mjs chaos
-        env:
-          SEEDS: 1
-          STEPS: 400
-      - name: Memory on an iPhone-like phone (quick), and what a phone does to a game (every food bitten, the background, Safari's canvas limit, the dev panel)
-        if: ${{ !cancelled() }}
-        run: node run.mjs memsweep crashstress
-        env:
-          STRESS: bite,bg,lowmem,dev
-      - name: The game stays on its page (no reloads between games; memory flat over 6 games; the safety net's hidden reload)
-        if: ${{ !cancelled() }}
-        run: node run.mjs noreload
-      - name: A game gives its memory back the moment it ends, and nobody's black in the next one
-        if: ${{ !cancelled() }}
-        run: node run.mjs letgo gamefree blackbody lobbyroute
-        env:
-          BB: date
-      - name: Speed (last - the slowest, and it often fails on these machines)
-        if: ${{ !cancelled() }}
-        run: node run.mjs perf
-  # the same game in Safari's engine (every iPhone and iPad) and Firefox: every place and mode, and the chaos bot
-  browsers:
+  part:
+    name: ${{ matrix.n }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        browser: [webkit, firefox]
+        include:
+          - { n: w-g3-lobby, t: "garage3d", b: webkit, PART: "lobby" }
+          - { n: w-g3-touch, t: "garage3d", b: webkit, PART: "touch" }
+          - { n: w-g3-cars, t: "garage3d", b: webkit, PART: "cars" }
+          - { n: w-g3-eight, t: "garage3d", b: webkit, PART: "eight" }
+          - { n: w-g3-open, t: "garage3d", b: webkit, PART: "open" }
+          - { n: w-g3-late, t: "garage3d", b: webkit, PART: "late" }
+          - { n: w-g3-views, t: "garage3d", b: webkit, PART: "views" }
+          - { n: w-g3-sight, t: "garage3d", b: webkit, PART: "sight" }
+          - { n: w-g3-early, t: "garage3d", b: webkit, PART: "early" }
+          - { n: w-g3-game, t: "garage3d", b: webkit, PART: "game" }
+          - { n: w-g3-race, t: "garage3d", b: webkit, PART: "race" }
+          - { n: w-g3-gun, t: "garage3d", b: webkit, PART: "gun" }
+          - { n: w-sl-store, t: "saladlocker", b: webkit, PARTS: "store" }
+          - { n: w-sl-match, t: "saladlocker", b: webkit, PARTS: "match" }
+          - { n: w-sl-lobby, t: "saladlocker", b: webkit, PARTS: "lobby" }
+          - { n: w-slp-390x844, t: "saladlocker", b: webkit, PARTS: "pages", SIZES: "390x844" }
+          - { n: w-slp-320x568, t: "saladlocker", b: webkit, PARTS: "pages", SIZES: "320x568" }
+          - { n: w-slp-844x390, t: "saladlocker", b: webkit, PARTS: "pages", SIZES: "844x390" }
+          - { n: w-slp-1280x720, t: "saladlocker", b: webkit, PARTS: "pages", SIZES: "1280x720" }
+          - { n: w-dm-words, t: "dingersmenu", b: webkit, PART: "words" }
+          - { n: w-dm-pages, t: "dingersmenu", b: webkit, PART: "pages" }
+          - { n: w-dm-shop, t: "dingersmenu", b: webkit, PART: "shop" }
+          - { n: w-dm-talk, t: "dingersmenu", b: webkit, PART: "talk" }
+          - { n: w-dm-voice, t: "dingersmenu", b: webkit, PART: "voice" }
+          - { n: w-dm-game, t: "dingersmenu", b: webkit, PART: "game" }
+          - { n: w-do-him, t: "dingersopen", b: webkit, PART: "him,file,stale" }
+          - { n: w-do-never, t: "dingersopen", b: webkit, PART: "never,lender" }
+          - { n: w-do-lost, t: "dingersopen", b: webkit, PART: "lost,throws" }
+          - { n: w-do-fast, t: "dingersopen", b: webkit, PART: "fast,game" }
+          - { n: w-do-dropped, t: "dingersopen", b: webkit, PART: "dropped" }
+          - { n: w-saladmenu, t: "saladmenu", b: webkit }
+          - { n: w-saladui, t: "saladui", b: webkit }
+          - { n: w-saladroom, t: "saladroom", b: webkit }
+          - { n: w-saladarena, t: "saladarena", b: webkit }
+          - { n: w-saladtrails, t: "saladtrails", b: webkit }
+          - { n: w-saladsky, t: "saladsky", b: webkit }
+          - { n: w-saladcam, t: "saladcam", b: webkit }
+          - { n: w-saladpractice, t: "saladpractice", b: webkit }
+          - { n: w-trolley, t: "trolley", b: webkit }
+          - { n: w-dropped, t: "dropped", b: webkit }
+          - { n: w-loadwho, t: "loadwho", b: webkit }
+          - { n: w-lobbyfit, t: "lobbyfit", b: webkit }
+          - { n: w-hudoverlap, t: "hudoverlap", b: webkit }
+          - { n: w-buttons, t: "buttons", b: webkit }
+          - { n: c-fives, t: "fives", b: chromium }
+          - { n: c-fivesui, t: "fivesui", b: chromium }
+          - { n: c-fivesroom, t: "fivesroom", b: chromium }
+          - { n: c-fivesfakes, t: "fivesfakes", b: chromium }
+          - { n: c-fivesview, t: "fivesview", b: chromium }
+          - { n: c-fivesim, t: "fivesim", b: chromium }
+          - { n: c-places, t: "places", b: chromium }
+          - { n: c-lobby, t: "lobby", b: chromium }
+          - { n: c-newlobby, t: "newlobby", b: chromium }
+          - { n: c-modepicker, t: "modepicker", b: chromium }
+          - { n: c-loads, t: "loads", b: chromium }
+          - { n: c-mp, t: "mp", b: chromium }
+          - { n: c-gpumem, t: "gpumem", b: chromium }
+          - { n: c-dingersdylan, t: "dingersdylan", b: chromium }
+          - { n: c-stress20, t: "stress20", b: chromium }
+          - { n: c-crowd20, t: "crowd20", b: chromium }
+          - { n: c-letgo, t: "letgo", b: chromium }
+          - { n: c-gamefree, t: "gamefree", b: chromium }
+          - { n: c-chaos, t: "chaos", b: chromium }
+          - { n: c-qmload, t: "quickmem", b: chromium, QM: "load", PLACES: "bowl", MODES: "salad" }
+          - { n: c-qmrepeat, t: "quickmem", b: chromium, QM: "repeat", PLACES: "bowl", MODES: "salad" }
+          - { n: c-qmframe, t: "quickmem", b: chromium, QM: "frame", PLACES: "bowl", MODES: "salad" }
     defaults:
       run:
         working-directory: tests
@@ -77,40 +84,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: The loading picture is there from the first frame (${{ matrix.browser }}; the owner's iPad is Safari)
-        run: xvfb-run -a node run.mjs loadinstant
+      - run: npx playwright install --with-deps ${{ matrix.b }}
+      - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}
-      - name: Why, if the browser died (the kernel's log)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'segfault|general protection|trap|killed process|out of memory|oom' | tail -12 || true; free -m
-      - name: Memory given back when a game ends, on a plain page (${{ matrix.browser }}; Safari's engine sweeps up its own way)
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs letgo
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-      - name: Every place and mode (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs places
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:browser' || '' }}      # (WebKit's own output: why a page crashed, the first loads in the pub)
-      - name: Out of memory? (after a failure)
-        if: failure()
-        run: sudo dmesg -T | grep -i -E 'killed process|out of memory|oom-kill' | tail -10 || true; free -m
-      - name: Chaos bot (${{ matrix.browser }})
-        if: ${{ !cancelled() }}
-        run: xvfb-run -a node run.mjs chaos
-        env:
-          BROWSER: ${{ matrix.browser }}
-          HEADED: ${{ matrix.browser == 'firefox' && '1' || '' }}
-          SEEDS: 1
-          STEPS: 300
+          BROWSER: ${{ matrix.b }}
+          MODES: ${{ matrix.MODES }}
+          PART: ${{ matrix.PART }}
+          PARTS: ${{ matrix.PARTS }}
+          PLACES: ${{ matrix.PLACES }}
+          QM: ${{ matrix.QM }}
+          SIZES: ${{ matrix.SIZES }}

@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2027-01-02. **Live:** 2.31.546 (Dylan's Dingers always opens; a dropped download never breaks anything, `window.getJs`), 2 January 2027, on the owner's word (before it: 2.31.545, emotes are never refused, `f4f76db7`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
+**Last updated:** 2027-01-02. **Live:** 2.31.547 (all 64 cars made again, the mod shop, better drivers: `docs/salad.md`), 2 January 2027, on the owner's word (before it: 2.31.546, Dylan's Dingers always opens, `78c2eea8`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the outfits. What's left (the list they asked to see, 28 December):
