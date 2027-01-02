@@ -139,6 +139,7 @@
     "./js/garage3d.js": "./js/garage3d.js?v=2.31.545",
     "./js/garageroom.js": "./js/garageroom.js?v=2.31.545",
     "./js/geo.js": "./js/geo.js?v=2.31.545",
+    "./js/getjs.js": "./js/getjs.js?v=2.31.545",
     "./js/grips.js": "./js/grips.js?v=2.31.545",
     "./js/gunbat.js": "./js/gunbat.js?v=2.31.545",
     "./js/gungame.js": "./js/gungame.js?v=2.31.545",
@@ -427,6 +428,33 @@
   </script>
   <!-- crash reports: first, so it sees everything (js/crash.js) -->
   <script src="./js/crash.js?v=2.31.545"></script>
+  <!-- A DROPPED DOWNLOAD NEVER BREAKS ANYTHING (2.31.546). On an iPhone, a js file that another one imports and that's dropped once is never asked for again until the
+       page is loaded afresh: every import() that reaches it fails from then on ("Importing a module script failed": emotes refused, Dylan's shutter down for good, a
+       game that never starts). So nothing under js/ is imported before all of it is here: getJs('garage3d.js') fetches that file and every file it imports, each
+       asked for again till it comes, and only then imports it (out of the browser's own store, no second download). Use getJs, never import('./...'), in js/
+       (js/getjs.js for modules). window.__needs, which file imports which, in the import map's order, is written by tools/stamp.py. tests/dropped.test.mjs -->
+  <script>window.__needs = {"x":["three","cannon-es","three/addons/utils/BufferGeometryUtils.js","three/addons/libs/meshopt_decoder.module.js","three/addons/loaders/GLTFLoader.js","three/addons/objects/Sky.js","three/addons/webxr/XRHandModelFactory.js","three/addons/webxr/XRHandMeshModel.js","three/addons/webxr/XRHandPrimitiveModel.js","three/addons/environments/RoomEnvironment.js","three/addons/webxr/XRControllerModelFactory.js","three/addons/libs/motion-controllers.module.js"],"n":[[23,129,349],[10],[128,167,173,413],[2,82,413],[23,55,169,413],[],[],[5,6],[7,9,35,162,365,412,413],[],[23,141],[13,278,302,313],[10,32,119,128,289,413],[],[10,296,413],[10,11,32,86,119,130,186,319,365,413],[10,11,32,170,313,319,362,413],[128,413],[],[369,413],[413],[10,16,31,32,119,168,362,365,367,368,413],[413],[],[25,285,365],[413],[27,410,413],[],[29,30,129,302,395,396],[],[129,302,410],[10,24,25,32,39,86,119,125,130,281,286,291,308,312,365,369,403,412,413],[],[],[175],[9,22,57,365,412],[10,297,365,413],[10,11,13,31,32,54,130,211,278,285,286,362,365,413],[10,32,82,129,157,158,301,320,362,413],[281],[],[2,10,31,40,45,64,73,82,130,155,308,312,318,362,413,414],[],[],[340],[130,413,415],[49,413],[49,413],[413],[50,413],[326,413],[10,47,129],[],[43,403],[10,365],[23,224,413],[413],[],[367],[22,73,296,413],[64,73,128,413],[64,65,68,74,76,80,413],[73,128,413],[73,128,413],[56,80,130,307,413,415],[2,64,68,74,80,296,413],[57,64,80,413],[73,128,413],[413],[2,64,413],[2,64,68,73,74,80,413,415],[64,74,80,413],[2,64,74,80,166,413],[2,128,296,308,413],[2,80,413],[64,73,128,413],[64,74,80,118,130,413],[22,64,80,413,415],[64,80,413],[64,69,413],[308],[64,413],[2,10,59,60,61,62,63,64,65,66,67,70,71,72,74,75,76,77,78,79,81,296,413],[56,365,413,415],[],[132,158,161,288,356,362],[413],[413],[],[],[108,125,413],[108,119,130,362,413],[],[108],[108,413,416],[96],[],[92,96,103,104,112],[10,96,97,101,102,103,105,107,108,109,111,112,129,170,286,302,308,313,319,349,363,393,403,413],[112,413,416],[90,99,112,115,413],[],[108],[],[96],[413],[108],[108],[96],[10],[108,413],[107,413],[],[413],[10,82,90,91,93,94,96,99,106,108,113,115,130,413],[23,55],[119,413],[128,413],[22,56,117,128,413,415],[10,22,23,32,83,118,120,128,165,219,222,224,289,295,296,319,408,413],[117,118,128,413,415],[2,130,140,308,312,362,368,413],[121,130,142,413],[288],[291,365,413],[166,308,413],[23,47,49,51,52,55,127,129,318,322,324,326,331,340,396,413],[46,47,48,49,50,324,413],[87,173,219,413,415],[],[18,89,413],[356,407],[10,13,131,133,135,157,170,278,286,290,302,313,319,350,352,355,356,362,363,413],[30,356,406],[356],[356,406,413],[],[128,136,173,413],[],[413,417],[136,137,312,413],[],[413],[],[],[],[82,147,148,149,150,151,152,153,154,413],[64,73,128,413],[2,64,70,73,74,76,77,296,413],[71,73,128,296,413],[2,64,65,73,413],[64,73,128,155,413],[64,73,128,155,413],[64,66,71,73,128,155,413],[64,73,128,155,413],[2,64,73,413],[10,128,157,296,365,413],[10,413],[10,25,119,122,128,156,157,159,160,161,179,206,278,290,296,302,313,319,348,363,365,367,413],[10,288,413],[278,348],[],[9,84,365],[],[],[413],[413],[],[124,141,365,413],[],[31,308,312,362,368,413],[413],[288,302,313],[],[177],[],[23,55,174,177,183,287,325,333,340,349,364,413],[324,349,413],[23,55,108,287,364,413],[23,128,199,201,204,216,219,222,223],[22,83,219,223,289,365],[87,413],[119,223,289],[],[128,187,216,222,223,365],[187,222,223,365],[23,36,128,180,184,185,187,188,189,190,191,192,193,194,195,196,199,201,202,219,222,223,289,291,295,300,418],[219,222,223],[187,219,222,223],[187,219,222,223],[187,188,219,222,223,365],[187,190,219,222,223],[187,190,219,222,223],[219,222,223,365],[22,187,190,222,223,365],[23,128,200,222,413],[128,216,219,222,223],[413],[201,413],[23,219,223,365],[23,413],[23,34,87,128,181,197,199,216,219,222,223,287,307,365,413],[23,128,179,184,187,188,189,199,201,204,222,223],[23,128,179,199,201,204,207,217,219,222,223],[128,199,219,222,223,365],[23,128,201,219,222,223],[23,128,201,204,216,219,222,223],[219,223,276,365],[22,23,83,128,179,182,199,201,204,205,206,209,216,218,219,222,223,289],[22,219,222,223,289,365],[],[23,187,201,212,213,214,215,222,223],[187,204,222,223],[187,212,219,222,223,365],[187,212,219,222,223,365],[128,222,307,413],[219,413],[222,223],[23,219,223],[413],[83,207,219,223,365],[22,23,128,182,201,203,207,215,217,219,220,222,223,289],[23,128,181,216,219,223,307],[219,223,413,415],[23,225,413],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[10,23,55,82,130,146,270,294,308,312,318,362,368,403,413,414],[],[],[],[],[413],[],[],[413],[1,4,8,10,11,12,13,14,18,20,21,23,24,25,31,32,34,39,55,58,64,82,84,86,116,119,121,122,124,125,129,130,132,133,141,158,162,166,168,169,170,173,186,198,208,211,219,220,221,224,273,275,276,278,279,280,282,283,284,286,288,289,290,291,294,298,301,302,303,307,308,309,311,312,314,317,319,320,347,350,362,365,367,368,371,372,397,398,402,403,404,411,412,413],[413],[4,23,34,173,413],[],[],[23,55,413],[10,141],[],[10,11,15,22,32,35,37,57,119,168,170,172,211,286,291,296,302,313,314,319,320,362,363,365,403,412,413],[10,11,31,32,82,86,130,168,170,289,313,319,362,403,412,413,414],[10,219,222,413],[],[285,403,412],[413],[32,56,290,348,413,417],[22,23,56,118,130,142,165,413,416,417],[],[23,276,365,413,415],[170,319,362,413],[278,348],[32,414],[10,139,142,289,297,365,413],[22,128,413],[413],[17,32,84,119,125,139,141,142,291,294,365,413,414,419],[],[23,55,308,413],[11,168,286,314,413],[363,393],[10,32,119,122,128,157,158,184,204,219,278,279,289,290,292,293,302,313,348,363,365,372,413],[10,122,413],[413],[10,130,305,413],[413,422],[2,18,23,86,130,136,137,140,166,167,171,173,294,307,312,369,370,413,414,416,417],[278,290],[],[34,210,219,289,310,413],[2,18,89,128,138,413],[363],[286,316,403],[23,32,55,119,289,318,404,413,417,419,423],[],[32,83,128,201,365,413],[55,413,422],[],[10,11,14,130,304,305,306,362,366,413],[413],[324,340,413],[325],[23,331,333,340,343,413],[],[325,331],[92,97,103,176,324,325,326,330,334,339],[10,103,126,129,176,286,302,313,319,323,325,326,327,329,330,332,336,338,339,340,341,342,349,363,403,413],[],[42,43,44,53,103,129,302,325,326,331,334,393],[],[],[413,416],[],[413],[340],[340],[103,176,302,337,349,413],[],[323,325,336,339],[10,109],[340],[326,413],[176,177,321,322,324,332,335,340,345,413],[326,340,413],[291,413],[23,55,413],[],[],[10,11,13,18,30,86,119,121,122,128,130,157,158,162,170,286,288,289,302,308,312,313,319,351,352,353,354,356,358,360,361,362,363,368,408,413],[10,356,413],[10,356,413],[10,133,307,349,356,406,410,413],[10,11,30,121,128,130,133,356,362,372,405,406,408,410,413],[13,278],[30,128,357,406,408,410,413],[128],[10,133,278,356,413],[30,133,134,307,356,413],[10,11,13,30,133,157,278,279,290,291,313,355,356,359,413],[10,413],[10,22,31,32,57,66,82,119,130,173,305,312,346,365,413,414,415],[],[23,224,413],[413],[10,365,413],[],[10,31,32,82,312,365,413],[19,166,413,414],[413],[],[167,405,413],[325,391],[324,340,380,391,413],[23,378,391,413],[97,103,326,331,334,373,381,388,391],[1,10,55,103,129,302,313,318,319,326,347,373,376,378,383,388,389,391,392,413],[391],[378,391,413],[23,55,375,378,390,391,413],[],[94,378,380,391,413],[326,373,388,391],[23,380,390,391,413],[386,387,388,391,413],[23,333,381,387,413],[413],[325,373,391],[10,341],[23,413],[],[326,374,379,380,382,385,388,391,413],[],[],[23,129,302,393],[],[10,413],[413],[],[],[],[10],[10,23,57,101,329],[413],[],[407,409,410,413],[410],[409,410,413],[410,413,415],[56,413],[10,23,55,56,129,347,349,364,413],[],[],[],[413],[413],[413,415],[413],[413,420,421],[417],[413],[413],[413,417,424],[]]};</script>
+  <script>
+    window.getJs = (() => {
+      const IM = JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports, N = window.__needs || { x: [], n: [] }, add = IM['three/addons/'] || '';
+      const names = Object.keys(IM).filter(k => k.startsWith('./js/')).concat(N.x), at = new Map(names.map((n, i) => [n, i])), here = new Set(), coming = new Map(), nap = (ms) => new Promise(r => setTimeout(r, ms));
+      const addr = (n) => IM[n] || (n.startsWith('three/addons/') ? add + n.slice(13) : n), LOG = window.__getjs = { again: 0, files: 0, lost: [] };
+      let lastIn = performance.now();
+      // one file, till it's here. (Ten goes, half a second apart at first and five at most: a minute or so with no signal. One that's hung, nothing at all having come
+      // for 15 s, is asked for afresh)
+      const one = (i) => { if (here.has(i)) return null; if (coming.has(i)) return coming.get(i);
+        const p = (async () => { for (let n = 0; ; n++) { const stop = window.AbortController ? new AbortController() : null, t0 = performance.now(), watch = setInterval(() => { if (stop && performance.now() - Math.max(t0, lastIn) > 15000) stop.abort(); }, 2000);
+          try { const r = await fetch(addr(names[i]), stop ? { signal: stop.signal } : {}); if (!r.ok) throw new Error(r.status + ''); await r.arrayBuffer(); lastIn = performance.now(); here.add(i); LOG.files++; return; }
+          catch (e) { LOG.again++; if (LOG.lost.length < 20) LOG.lost.push(names[i]); if (n >= 9) throw new Error('could not get ' + names[i] + ': ' + (e && e.message)); await nap(Math.min(5000, 500 * (n + 1))); }
+          finally { clearInterval(watch); } } })();
+        coming.set(i, p); const over = () => coming.delete(i); p.then(over, over); return p; };
+      const all = (i, S = new Set()) => { const st = [i]; while (st.length) { const a = st.pop(); if (S.has(a)) continue; S.add(a); for (const b of N.n[a] || []) st.push(b); } return S; };
+      const in_ = new Map();
+      return (f) => { const n = './js/' + f; if (in_.has(n)) return in_.get(n); const i = at.get(n), go = () => import(n);
+        const p = (async () => { if (i !== undefined) await Promise.all([...all(i)].map(one)); for (let k = 0; ; k++) try { return await go(); } catch (e) { if (window.__mixed) window.__mixed(e && e.message); if (k >= 2 || !/import|fetch|load/i.test(String(e && e.message))) throw e; await nap(600 * (k + 1)); } })();
+        in_.set(n, p); p.catch(() => { if (in_.get(n) === p) in_.delete(n); }); return p; };
+    })();
+  </script>
   <!-- a game's lifetime: everything it hooks onto the page is taken off again when it ends (no reloads: js/lifetime.js) -->
   <script src="./js/lifetime.js?v=2.31.545"></script>
   <!-- the UI's state: what's up on the screen, and what may show over it (js/uistate.js: window.RSUI) -->
@@ -459,8 +487,8 @@
   <meta name="description" content="RONNIE SIMULATOR — a WebXR comedy eating game for Meta Quest 3.">
   <!-- start fetching the 3D Ronnie straight away, alongside everything else -->
   <link rel="preload" href="./assets/ronnie_head.glb" as="fetch" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" as="fetch" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" as="fetch" crossorigin>
   <style>
     /* phones: no double-tap zoom, no text selection or callout menus when you hold a finger down */
     html, body, button, #start, #ui, #touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -2369,9 +2397,7 @@
   <script type="module">
     // the 3D Ronnie on the title screen. No flat drawing any more (the owner, 2026-12-04): if he can't load, the box stays
     // empty and he's tried again (after a moment, and whenever the page comes back), so he turns up as soon as he can.
-    import { startHero } from './js/ronnieHero.js';   // (through the import map, so it's the stamped version)
-    import { opening } from './js/ahead.js';
-    import { isIn } from './js/breath.js';
+    const [{ startHero }, { opening }, { isIn }] = await Promise.all([window.getJs('ronnieHero.js'), window.getJs('ahead.js'), window.getJs('breath.js')]);
     const box = document.querySelector('.herobox');
     let tries = 0, busy = false;
     // (a link straight into a game (?go: the graphics coming back, an update, developer mode's maps) never shows the title
@@ -2397,7 +2423,7 @@
       else if ((document.querySelector('#start .screen.on') || {}).dataset?.s !== 'title') h.pause();      // (made off the title: drawn when it's back)
       // a headset? offer to see him in VR
       const tvr = document.getElementById('title-vr');
-      import('./js/config.js').then(C => { if (C.vrOn() && navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) tvr.hidden = false; }).catch(() => {}); }).catch(() => {});      // (VR is paused: config.js VR_ENABLED)
+      window.getJs('config.js').then(C => { if (C.vrOn() && navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) tvr.hidden = false; }).catch(() => {}); }).catch(() => {});      // (VR is paused: config.js VR_ENABLED)
     }).catch((e) => { console.warn('3D Ronnie unavailable (try ' + tries + ')', e); box.classList.add('nothree'); isIn('the title'); window.bootDone && window.bootDone(); setTimeout(go, 2500 * tries); })
       .finally(() => { busy = false; }); };
     go();
@@ -2405,7 +2431,7 @@
     // (back on the title after a game, on this same page (menu.js __menuBack): he's made again)
     window.__heroStart = () => { straight = false; tries = 0; box.classList.remove('three', 'nothree'); go(); };
   </script>
-  <script type="module">import './js/friends.js';</script>      <!-- (FRIENDS: the title button, the panel, the bell) -->
-  <script type="module">import './js/homefun.js';</script>      <!-- (the home screen's extras: sleep, shake, rare food, haptics) -->
+  <script>window.getJs('friends.js').catch((e) => console.warn('friends', e));</script>      <!-- (FRIENDS: the title button, the panel, the bell) -->
+  <script>window.getJs('homefun.js').catch((e) => console.warn('home fun', e));</script>      <!-- (the home screen's extras: sleep, shake, rare food, haptics) -->
 </body>
 </html>

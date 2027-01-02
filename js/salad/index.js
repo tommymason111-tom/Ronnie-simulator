@@ -3,6 +3,7 @@
 // sees the page they're on; then everybody's in their own car, and js/salad/net.js steps it, so everybody's on the same match.
 //   ready() (main.js, while the place is being made) then start(g) -> { update(dt), viewCam(), covered, still, resting(), dispose() }
 // (main.js holds it as director.fives, as it does 5-A-SIDE: one match on at a time, and the page, the pause and the frame treat them alike)
+import { getJs } from '../getjs.js';
 import { rollSky, skyOf } from '../skyroll.js';
 import { record as rival, endLine, newGame as newRivals } from '../rivals.js';
 import * as THREE from 'three';
@@ -41,7 +42,7 @@ const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (
 const WAIT = 7, AGAIN = 1.5, OVER = 5.2, COOL = 4;
 const SAY = { goal: ['BURIED IT!', 'TOP BIN!', 'SALAD DAYS!', 'DRESSED FOR IT!', 'FIVE A DAY!'], own: ['WRONG BOWL!', 'WHOSE SIDE ARE YOU ON?'], save: ['GET OUT OF IT!', 'NOT TODAY!', 'KEPT OUT!'] };
 let View = null;
-export async function ready() { loadPics(); try { fetchSalad(); } catch (e) {} const [v] = await Promise.all([import('./view.js'), loadCss()]); View = v; const id = window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.char; v.prefetch([myCar(CARS[id] ? id : load().id || 'ronnie')]); await picsIn(900); return { start }; }
+export async function ready() { loadPics(); try { fetchSalad(); } catch (e) {} const [v] = await Promise.all([getJs('salad/view.js'), loadCss()]); View = v; const id = window.ronnieMP && window.ronnieMP.net && window.ronnieMP.net.char; v.prefetch([myCar(CARS[id] ? id : load().id || 'ronnie')]); await picsIn(900); return { start }; }
 export function start(g) { return new Salad(g); }
 
 class Salad {

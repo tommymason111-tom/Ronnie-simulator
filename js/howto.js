@@ -2122,7 +2122,7 @@ const CARD = (() => {
   // (the old menus' picker is on the page behind the new ones, out of sight: 0.7 MB of pictures, which came ahead of the title's Ronnie. Till the pages people do open have theirs (js/ahead.js) it gets its sky)
   const LATE = { ids: new Set(), on: false, over: false }, early = (cv, id) => {
     if (LATE.over || window.__straight !== false || !document.documentElement.classList.contains('lob') || document.body.classList.contains('hero-vr') || !cv.closest('#start')) return false; LATE.ids.add(id);
-    if (!LATE.on) { LATE.on = true; import('./breath.js').then(B => B.after('the pages')).catch(() => {}).then(() => { LATE.over = true; const M = window.MenuCore; if (!M || !M.gone || !(M.gone() || M.going())) for (const k of LATE.ids) window.dispatchEvent(new CustomEvent('placecard', { detail: k })); }); } return true; };
+    if (!LATE.on) { LATE.on = true; getJs('breath.js').then(B => B.after('the pages')).catch(() => {}).then(() => { LATE.over = true; const M = window.MenuCore; if (!M || !M.gone || !(M.gone() || M.going())) for (const k of LATE.ids) window.dispatchEvent(new CustomEvent('placecard', { detail: k })); }); } return true; };
   function draw(cv, id, o) {
     const behind = early(cv, id);
     const w = cv.width, h = cv.height, sh = shapeOf(w, h), big = !behind && w > 484 && get(id + '_' + sh), im = big || (!behind && get(id + '_s')), g = cv.getContext('2d');
