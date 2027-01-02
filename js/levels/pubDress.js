@@ -551,7 +551,7 @@ const badgeTex = (b) => once('badge-' + b, () => canvasTex(128, 128, (g, w) => {
   BADGES[b](g, w); g.fillStyle = gr; g.fillRect(0, 0, w, w);                                                              // (lit from inside: a sheen, darker round the edge)
   g.strokeStyle = ring; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 9, 0, 7); g.stroke(); g.restore(); }));
 // a font's badge: the picture on the front of its disc (pos: the disc's face; a: the way it faces)
-export function fontBadge(k, pos, a, brand) { return k.label('badge', 0.064, 0.064, pos, [0, a, 0], { tex: badgeTex(brand), see: true, glow: true }); }
+export function fontBadge(k, pos, a, brand, s = 0.064) { return k.label('badge', s, s, pos, [0, a, 0], { tex: badgeTex(brand), see: true, glow: true }); }
 // the hand pumps' clips, 96 x 128 (a clip 7 x 9.5cm): the brewery small at the top, the beer big, what it is under it
 const CLIPS = {
   doombar: ['#0f2a5a', '#ffffff', (g, w, h) => { say(g, "Sharp's", w / 2, h * 0.15, w * 0.6, 16, serifI, '#ffffff'); say(g, 'DOOM', w / 2, h * 0.38, w * 0.8, 26, heavy, '#ffffff'); say(g, 'BAR', w / 2, h * 0.57, w * 0.8, 26, heavy, '#ffffff');
@@ -572,6 +572,7 @@ const clipTex = (b) => once('clip-' + b, () => canvasTex(96, 128, (g, w, h) => {
 export function pumpClipFace(k, pos, a, brand) { return k.label('clip', 0.068, 0.09, pos, [0, a, 0], { tex: clipTex(brand) }); }
 // the rubber runners on the bar top, 384 x 128 (60 x 20cm): dimpled rubber, the brand along it
 const RUNNERS = {
+  heineken: ['#0c5e33', (g, w, h) => { g.strokeStyle = 'rgba(255,255,255,0.13)'; g.lineWidth = 2; for (const r of [26, 38, 50]) { g.beginPath(); g.ellipse(w / 2, h * 0.44, r * 2.6, r, 0, 0, 7); g.stroke(); } star(g, w / 2, h * 0.26, 17, '#e0201e'); say(g, 'Heineken', w / 2, h * 0.66, w * 0.68, 52, plainB, '#ffffff'); }],
   guinness: ['#0d0d0d', (g, w, h) => { say(g, 'GUINNESS', w / 2, h / 2, w * 0.56, 46, serifB, '#efe3c0'); for (const x of [w * 0.1, w * 0.9]) harp(g, x, h / 2, 1.9, '#c9a24a'); }],
   carling: ['#0f3d8c', (g, w, h) => { say(g, 'CARLING', w / 2, h * 0.46, w * 0.6, 52, serifB, '#ffffff'); g.fillStyle = '#d62a2a'; g.fillRect(w * 0.3, h * 0.72, w * 0.4, 6); }],
   peroni: ['#1f3f8a', (g, w, h) => { say(g, 'Peroni', w / 2, h * 0.44, w * 0.5, 56, serifI, '#ffffff'); say(g, 'NASTRO AZZURRO', w / 2, h * 0.78, w * 0.4, 16, plainB, '#ffffff'); }],

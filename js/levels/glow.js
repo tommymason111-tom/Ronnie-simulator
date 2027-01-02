@@ -40,7 +40,7 @@ export class GlowBatch {
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 3)); g.setAttribute('iSize', new THREE.InstancedBufferAttribute(S, 1)); g.setAttribute('iColor', new THREE.InstancedBufferAttribute(C, 3));
     g.instanceCount = n;
     const mat = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: this.dark ? THREE.MultiplyBlending : THREE.AdditiveBlending, premultipliedAlpha: this.dark,
+      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: this.flat ? THREE.DoubleSide : THREE.FrontSide, blending: this.dark ? THREE.MultiplyBlending : THREE.AdditiveBlending, premultipliedAlpha: this.dark,
       uniforms: { uFlat: { value: this.flat ? 1 : 0 }, uIntensity: { value: this.intensity }, uPow: { value: this.pow }, uFlicker: { value: 1 }, uDark: { value: this.dark ? 1 : 0 } },
     });
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = this.dark ? 0 : this.flat ? 1 : 3;
