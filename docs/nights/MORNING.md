@@ -19,7 +19,7 @@ Choices made overnight, each one line to change.
 - **Ben's in chef's whites** cut to fit him: hat, neckerchief, double row of buttons, apron. A spatula for a right hand, no eye patch. Last year's Ben's are torn. All of it is `tools/nights/cook.py`.
 - **The gold one** is worn and dull now, not polished. See `gold.mp4`.
 - **Balloon Dylan** has HALF PINT's place, the same way in and the same rules (`half` in `js/nights/sim.js`). He laughs instead of talking; no new voices. `tools/nights/dylan.py` makes his clothes, balloon and sign.
-- **The conservatory** has its flat ceiling, off `claude/oysterfleet-map`.
+- **The conservatory** has its flat ceiling in this mode's pictures. The pub everybody else plays in isn't touched on this branch: that ceiling comes with `claude/oysterfleet-map`.
 - **Nearer at the gaps.** Whoever's at your left or right fills it now. `ATDOOR` in `js/nights/plan.js`.
 - **The custom night** has ten set lists, as the second game has. Their names are mine (LAST YEAR'S LOT, NEW STARTERS, RONNIE TWICE ...). `SETS` in `js/nights/sim.js`. Win one and something turns up on your table: a cup, a duck, a battery, a gold pint for all twenty.
 
