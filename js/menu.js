@@ -1,5 +1,5 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.547';
+var GAME_VERSION = '2.31.548';
 // (what's new and when each update came out: js/updates.js, fetched by gameNotes below)
 
 // LOADING STEPS: main.js ticks these off as it gets there (the squad's models, the place, the food, then GO)
@@ -1142,6 +1142,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // straight away: the button squashes and a loading screen comes up (with its own animation), THEN the
       // heavy level-building starts, so the screen never just freezes on you. (Nothing on the way can stop it: a
       // loading-screen hiccup used to leave LET'S EAT doing nothing for ever, not even loading)
+      // (RACE A MATE on your own: its own first page straight over it, and the loading goes on behind: js/trolley/index.js front, main.js runGame. Not if nobody's tapped since the page was loaded: PLAY has to be tapped for a phone to give any sound)
+      window.__first = mode === 'trolley' && !(mp.net && mp.net.connected) && navigator.userActivation && navigator.userActivation.hasBeenActive && !document.body.classList.contains('vr-capable') ? window.getJs('trolley/index.js').then(m => m.front(mp.net)).catch(e => { console.warn('the first page', e); return null; }) : null;
+      if (window.__first && window.__holdFor) window.__holdFor(window.__first.then(() => new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); })));      // (whatever's half made behind the lobby waits till it's on the screen: js/breath.js)
       const ls = document.getElementById('loadscreen');
       try { if (ls) showLoading(ls, place, mode); } catch (e) { console.warn('loading screen', e); try { ls.classList.add('on'); } catch (e2) {} }
       // (in a room: this tab's mark says it's in this game now, with the loading screen's look; the room's told it's loading)

@@ -111,3 +111,25 @@ the last value. The other (restaurant) differs in a small patch where loose food
 - Baked light saved with the game's files: judged a poor deal here (up to about 7 MB for the pub). Done since, with the finished shapes themselves in the same file (6 MB for the pub), so there's nothing left to build: see the top.
 - Longest steps left: a character's skeleton (`bindRig`), the shop's packaging pictures, the pub's paintings, single foods.
 - Not tried on a real phone, or in Safari's engine.
+
+# RACE A MATE: from PLAY to RACE there to press (2027-01-02, branch claude/raceamate)
+
+All simulated, as above: `PLACE=shop MODE=trolley node run.mjs firsttime`, and `tests/racenow.test.mjs`. Nobody's timed it on a real phone. How it works: `docs/modes/trolley.md`, "Getting in".
+
+| | before | after |
+|---|---|---|
+| First visit, processor 4x slower, 9 Mbit/s, PLAY half a second after the lobby | 68.8 s | 36.8 s |
+| its first page, RACE on it, in that | 68.8 s | 3.3 s |
+| Processor not slowed, no limit on the line, PLAY as it's picked | 33.6 s | 10 to 11 s, its first page in 0.1 to 0.6 s |
+| PLAY once it's been got ready behind the lobby (10 to 13 s after it's picked, processor not slowed) | 33.6 s | 0.9 to 1.4 s, its first page in 0.1 to 0.6 s |
+| Left, and PLAY again | as above | 0.9 to 1.0 s |
+| held once it's going (`quickmem QM=load`) | 603 to 608 MB, 779 at most | 581 MB, 725 at most |
+
+Where the time went, and what was done about it:
+- People's bodies and voices (60 MB) shared the line with the race, which uses neither: they wait.
+- The sky was rolled, and every shader made again for rain: the race only has its own.
+- `thin.js` made something for each of four million corners: plain lists now, a third of the time and the same numbers to the last one.
+- `weather.js` asked the chip what kind each shader was, which waits for everything the chip's been given: noted as it's made instead. That's every place's, not only this one's.
+- Words on packets were shrunk half a pixel at a time till they fitted: they start from about the right size. The same picture to the last pixel.
+
+Not done: the two big sums (Lidl's shelves, the country) in a worker of their own, about a fifth of what's left when PLAY's pressed at once, going by what they take now. Saving what `thin.js` makes to download instead: 19 MB, slower than making it.
