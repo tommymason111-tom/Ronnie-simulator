@@ -16,11 +16,11 @@ For each: `<id>_new.webp` (before on the left, now on the right: alone, in Ronni
 | SMG (`cheese`) | 28,493 / 6,777 / 848 | 2 | 464 KB | 7.2 MB |
 | MACHINE PISTOL (`brown`) | 24,144 / 5,255 / 865 | 2 | 346 KB | 3.5 MB |
 | BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 600 KB | 7.2 MB |
-| CROSSBOW (`xbow`) | 44,347 / 5,964 / 738 | 2 | 525 KB | 7.2 MB |
-| MINIGUN (`gravy`) | 42,207 / 5,782 / 523 | 2 | 459 KB | 7.2 MB |
+| CROSSBOW (`xbow`) | 44,347 / 5,964 / 738 | 2 | 520 KB | 7.2 MB |
+| MINIGUN (`gravy`) | 42,207 / 5,782 / 523 | 2 | 450 KB | 7.2 MB |
 | GRENADE LAUNCHER (`scotch`) | 44,447 / 6,757 / 851 | 2 | 531 KB | 7.2 MB |
 | ROCKET LAUNCHER (`rpg`) | 40,000 / 6,771 / 855 | 2 | 425 KB | 7.2 MB |
-| FLAMETHROWER (`flamer`) | 33,841 / 5,955 / 693 | 2 | 476 KB | 7.2 MB |
+| FLAMETHROWER (`flamer`) | 33,841 / 5,955 / 693 | 2 | 471 KB | 7.2 MB |
 
 All their files: 6,086 KB. In a round on a phone your own gun's picture is made 1536 dots across (a sidearm's 1024), already finer than the screen shows it in your hands; the GUN LOCKER and a computer have all 2048 (js/weapons/baked.js, lean). The big pictures go again when the gun's put away for good.
 
@@ -45,7 +45,7 @@ One command makes a gun again, both files (2 minutes for a pistol, 5 for a rifle
 
 In the game: `js/weapons/baked.js` reads the file, `mat.js` draws it (the same one material as every gun, camos and all), `asset.js` picks the quality, `moves.js` moves the small parts and `anim.js` the magazine and the action.
 
-**Packed tighter:** `python tools/weapons/make/squeeze.py <gun file> 36 30 28` packs a finished file again without its maker's work folder (the five from the other two computers; about one step in 255 off on average). All thirteen together: 6,127 KB of the 6,144 allowed.
+**Packed tighter:** `python tools/weapons/make/squeeze.py <gun file> 36 30 28` packs a finished file again without its maker's work folder (the five from the other two computers; about one step in 255 off on average). All together: 5,951 KB of the 6,144 allowed.
 
 **All thirteen in one film:** `node tools/weapons/all.mjs <work folder> docs/weapons/all.mp4`, cut from each one's own film.
 
