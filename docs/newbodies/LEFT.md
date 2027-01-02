@@ -52,6 +52,8 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 - `grips`: celery, the palm or a finger 3 to 5 mm off it: Ronnie, Dylan, Ben, Oliver. Tommy's burger's 20 degrees off level at his mouth (15 allowed).
 - `sndgunhold`: a computer player's hand off its gun once, 50 to 98 mm (45): Ronnie's, Alfie's, Aidan's and Tommy's runs; Ronnie's and Alfie's do on today's bodies too.
 
+**Arms as they walk, with the new walk in** (2027-01-02, all sixteen, how far an upper arm is out from the side): 8 or 9 degrees stood, 16 to 18 at the most walking. **Tommy's was 32, and went up to 60 in a third of a second; mended** (`js/tommyanim.js clearArms`, a pass only he has, measured off today's body, on top of `js/armpath.js`: left out on his new body but for emotes and guns; his emotes are the same, his burger and gun lines as before). Left: Joe's goes 24 out round his stomach and drops 7 degrees in one picture coming back (`js/armpath.js keepOut`, the arms' own). `film_1.mp4` is made again with the new walk; films 2 to 4 are still to do.
+
 **Memory and loading, all sixteen on** (2027-01-02, the new walk in, the pub's free roam, `quickmem`, today's and new side by side on one machine): no worse, mostly better.
 
 | | today's | new |

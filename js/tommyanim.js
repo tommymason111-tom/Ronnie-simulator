@@ -197,6 +197,9 @@ function clearArms(rag, prof) {
     // only the elbow's swung, round the line from the shoulder to the wrist, as far as that clears; what's left is the arm
     // against the chest, as anyone's is with a gun held across it. Turned out at the shoulder, the hand left the gun)
     const pin = rag.armPin && rag.armPin[S], held = !!pin && (rag.frameNo || 0) - pin.f <= 1;
+    // (his new body, js/bodies.js: its arms hang at his sides, and the last word on an arm in a body is js/armpath.js's, as it is for everybody. Pushed out here as well, measured off his trunk as it was
+    // scanned, one hung 32 degrees out and went up to 60 as he walked. In an emote, or with a gun in his hands, it's as it was, and it comes and goes with them)
+    if (/_body$/.test(rag.modelKey || '')) { const g = rag.arms2 && rag.arms2[S], w = Math.max(g && g.gw || 0, (rag.frameNo || 0) - (rag.emoF ?? -9) < 2 ? rag.emoW || 0 : 0); if (w < 0.999) { if (w > 0.001) { const U = rag.pose['uArm' + S], L = rag.pose['lArm' + S]; _u0.copy(U); _l0.copy(L); clearArm(rag, prof, S, room, pin, held); _u1.copy(U); _l1.copy(L); U.copy(_u0).slerp(_u1, w); L.copy(_l0).slerp(_l1, w); } continue; } }
     // (pin.k under 1, the lobby's idles: taking hold or letting go, that much of the way from the arm hung free to the wrist held, so neither's a jump)
     if (held && pin.k < 1) { const U = rag.pose['uArm' + S], L = rag.pose['lArm' + S]; _u0.copy(U); _l0.copy(L); clearArm(rag, prof, S, room, pin, false); _u1.copy(U); _l1.copy(L); U.copy(_u0); L.copy(_l0); clearArm(rag, prof, S, room, pin, true); U.slerp(_u1, 1 - pin.k); L.slerp(_l1, 1 - pin.k); }
     else clearArm(rag, prof, S, room, pin, held);
