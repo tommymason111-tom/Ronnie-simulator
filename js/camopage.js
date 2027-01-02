@@ -11,6 +11,7 @@
 // it was found when it's left (it looks for itself) or it's wanted (gone, below): a second graphics context stopped the page for as long
 // as the chip took to finish the people. One of its own only if there's none to be had. Every camo's picture that isn't on one of
 // your guns goes with it. The gun has its picture up till it's made (js/camopics.js, made beforehand). Looks: css/trophies.css. Tests: tests/trophies.test.mjs (PART=locker), tests/garage3d.test.mjs (PART=gun)
+import { getJs } from './getjs.js';
 import { GUN_IDS, GUN_SAY, camosOf, camoState, camoGot, camoWorn, gunCount, putOn, news, seen, sync } from './progress.js';
 import { CAMO, camoAhead, camoKey, camoPicture, camosTidy, wearCamo } from './camos.js';
 import { cssIn, pageCss } from './trophypage.js';
@@ -26,7 +27,7 @@ const LINE = TYPES.flatMap(t => t[1]), typeOf = (g) => TYPES.find(t => t[1].incl
 let root = null, kit = null, open = false, gun = '', sel = '', T = null, making = null, fresh = [], sheets = null;
 
 // (__camoLive: nothing made beforehand, for tools/weapons/camopics.mjs and the tests)
-let getting = null; const numbersIn = () => getting || (getting = Promise.all([import('./sndkit.js'), import('./gunsheet.js')]).then(([{ GUN }, { gunSheet }]) => { sheets = Object.fromEntries(GUN_IDS.map(g => [g, { bars: gunSheet(GUN[g]), line: GUN[g].line || '' }])); }).catch(() => { getting = null; }));
+let getting = null; const numbersIn = () => getting || (getting = Promise.all([getJs('sndkit.js'), getJs('gunsheet.js')]).then(([{ GUN }, { gunSheet }]) => { sheets = Object.fromEntries(GUN_IDS.map(g => [g, { bars: gunSheet(GUN[g]), line: GUN[g].line || '' }])); }).catch(() => { getting = null; }));
 const worn = (g) => camoWorn(g) || '', sheet = (id) => id || 'plain';
 export async function ahead() { gun = root ? gun : firstGun(news()); await Promise.all([pageCss(), numbersIn()]); }
 export const near = () => { if (!root) gun = firstGun(news()); return PIC.near([sheet(root ? sel : worn(gun))]); };      // (what it opens on, unpacked)
@@ -120,8 +121,8 @@ const turn = (st) => { if (Z) Z.off(); Z = turner(st, { box: $('.gc-cv', st), ya
 function make() {
   tries++; making = (async () => {
     // (a bit at a time, a frame between: the page opens at once and never stops for long)
-    const [THREE, RL, { settled }] = await Promise.all([import('three'), import('./roomlight.js'), import('./drawturns.js')]); await frame();
-    const [{ newGun }, { gunReady }, { lendWeapons }] = await Promise.all([import('./sndkit.js'), import('./gunsahead.js'), import('./weapons/mat.js')]); await frame(); if (!here()) return;
+    const [THREE, RL, { settled }] = await Promise.all([import('three'), getJs('roomlight.js'), getJs('drawturns.js')]); await frame();
+    const [{ newGun }, { gunReady }, { lendWeapons }] = await Promise.all([getJs('sndkit.js'), getJs('gunsahead.js'), getJs('weapons/mat.js')]); await frame(); if (!here()) return;
     // (wanted back: the people are on show again, a game's starting, or the phone took the graphics away and there'll be another in a moment)
     let t = null; const taken = () => { again = performance.now() + 900; if (T === t) T = null; if (t) t.off(); }, L = (kit.stage && await kit.stage(taken)) || await ours(THREE, RL, settled, taken); if (!L) return; if (!here() || L.over) { L.back(); return; }
     t = stage(THREE, RL, L, settled, newGun, gunReady, lendWeapons); T = t; mount(); T.gun();

@@ -169,7 +169,7 @@ export class PropHunt {
     const mp = g.mp; mp.noPunch = true; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
     mp.chatGate = () => { const me = this.mine(); if (!me || !this.playing()) return { ok: true }; if (me.found) return { ok: true, ghost: true }; if (me.role === 'hider') return { ok: false, why: 'SHH! PROPS DON\'T TALK' }; return { ok: true }; };
     mp.chatRecvGate = (m) => { const me = this.mine(); return !m.g || !me || me.found || me.role === 'spec' || !this.playing(); };
-    mp.emoteGate = () => { const me = this.mine(); if (me && this.playing() && me.role === 'hider' && !me.found) { this.toast('NO EMOTES: YOU\'RE ' + (me.kind ? KIND[me.kind].name : 'HIDING')); return false; } return true; };
+    mp.emoteGate = () => { const me = this.mine(); if (me && this.playing() && me.role === 'hider' && !me.found) { this.doTaunt(); return false; } return true; };
     // the messages
     this.handlers = {};
     const on = (k, f) => { this.handlers[k] = f; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('prophunt', k, e); } }; };
