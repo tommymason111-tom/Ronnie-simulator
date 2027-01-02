@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { initAudio } from '../audio.js';
 import { readPad, onPad, padMenu, padDir, rumble } from '../fives/pad.js';
-import { Night, CAST, ROADS, RON, LEW, AID, SPARE, HALF, OBEN, BEN, GOLD, CAMS, allTwenty, SETS, setOf, IN } from './sim.js';
+import { Night, CAST, ROADS, RON, LEW, AID, SPARE, HALF, OAID, OBEN, BEN, GOLD, CAMS, allTwenty, SETS, setOf, IN } from './sim.js';
 import { rest } from '../ragdoll.js';
 import { DEN, DOORS, VIEWS, ATDOOR, HALLAT, PANEL, PIN, SEAT, KITCHEN } from './plan.js';
 import { near, drift } from './near.js';

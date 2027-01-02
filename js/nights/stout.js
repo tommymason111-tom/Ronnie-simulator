@@ -66,7 +66,7 @@ void main() { int k = int(vK + 0.5); vec3 N = normalize(vN), V = normalize(eye -
   for (int i = 0; i < 7; i++) { if (lc[i].w < 0.5) continue; vec3 l = lp[i].xyz - vP; float d = length(l); l /= d; float c = smoothstep(ld[i].w, lp[i].w, dot(-l, ld[i].xyz)) / max(d * d, 0.04); if (i == by) c *= lampSees(vP + N * 0.010, 0.0006); float nl = dot(N, l); L += a * lc[i].rgb * c * max(0.0, (nl + wrap) / (1.0 + wrap)) * (1.0 - 0.7 * metal) * (1.0 + lift); s += mix(vec3(1.0), a * 2.0, metal) * lc[i].rgb * c * pow(max(0.0, dot(N, normalize(l + V))), gl) * step(0.0, nl) * (k == 5 ? 0.85 : k == 2 ? 0.8 : k == 3 ? 0.9 : 0.35) * g; }
   // (glass: what's round it, in two soft stripes down the sides)
   vec3 R = reflect(-V, N); if (k == 5 || k == 2) s += mix(vec3(0.10), a, metal) * mix(dn, up, R.y * 0.5 + 0.5) * (metal * 2.0 + fr * 3.5); if (k == 5) { float q = atan(vL.x, vL.z); s += (up + dn) * (1.0 - pr.a) * 0.55 * (smoothstep(0.10, 0.02, abs(q - 1.02)) * 0.9 + smoothstep(0.07, 0.01, abs(q + 1.10)) * 0.55) * smoothstep(0.012, 0.03, vL.y); }
-  if (k == 99) ex = vec3(1.0); gl_FragColor = vec4(grade(L + s + ex * (0.03 + dot(up + dn, vec3(4.0)) + dot(L, vec3(0.8)))), 1.0); }`;
+   gl_FragColor = vec4(grade(L + s + ex * (0.03 + dot(up + dn, vec3(4.0)) + dot(L, vec3(0.8)))), 1.0); }`;
 let G = null, T = null, held = 0;      // (one shape and one label, however many of him there are)
 const A = new M4(), B = new M4(), E = new THREE.Euler(), a0 = new V3(), a1 = new V3(), a2 = new V3(), a3 = new V3(), a4 = new V3(), at = (o, base, p, x, y, z) => { B.makeRotationFromEuler(E.set(x, y, z, 'YXZ')); a4.set(p[0], p[1], p[2]).applyMatrix4(B); B.setPosition(p[0] - a4.x, p[1] - a4.y, p[2] - a4.z); return o.multiplyMatrices(base, B); };
 export class Cup {
