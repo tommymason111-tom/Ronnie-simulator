@@ -508,8 +508,9 @@
       // dropped in one of those, and the page is put on afresh, straight back into the room. Anything smaller does without)
       const kept = (n) => { try { const E = performance.getEntriesByName(full(n)), e = E[E.length - 1]; if (store && E.length > 1 && e.transferSize > 1000) { store = false; LOG.store = false; } } catch (e) { /* (no such numbers: it's taken to keep them) */ } };
       const stuck = () => { if (store || window.__gameOn || !window.__mayReload || !window.__mayReload('dropped')) return; fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => window.__freshPage((j && j.v) || window.GAME_BUILD, 'dropped')).catch(() => {}); };
-      const get = (f) => { const n = './js/' + f; if (in_.has(n)) return in_.get(n); const i = at.get(n), go = () => import(n);
-        const p = (async () => { const first = store; if (i !== undefined && store) await Promise.all([...all(i)].map(one)); for (let k = 0; ; k++) try { const m = await go(); if (first) kept(n); return m; } catch (e) { if (window.__mixed) window.__mixed(e && e.message);
+      // (Chrome can keep a file that was dropped as dropped for good: after that it's asked for by another name, if nothing else is going to ask for it by its own)
+      const other = (i) => (N.n || []).some(l => l && l.includes(i)), get = (f) => { const n = './js/' + f; if (in_.has(n)) return in_.get(n); const i = at.get(n), go = (k) => import(k && i !== undefined && f !== 'main.js' && !other(i) ? full(n) + (full(n).includes('?') ? '&' : '?') + 'again=' + k : n);
+        const p = (async () => { const first = store; if (i !== undefined && store) await Promise.all([...all(i)].map(one)); for (let k = 0; ; k++) try { const m = await go(k); if (first) kept(n); return m; } catch (e) { if (window.__mixed) window.__mixed(e && e.message);
           if (k >= 2 || !/import|fetch|load/i.test(String(e && e.message))) { if (f === 'main.js') stuck(); throw e; } await nap(600 * (k + 1)); } })();
         in_.set(n, p); p.catch(() => { if (in_.get(n) === p) in_.delete(n); }); return p; };
       // (three.js, the biggest of them and wanted by everything, asked for as the page opens)
