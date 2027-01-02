@@ -26,7 +26,7 @@ def save(name, col, hgt, strength, nsize, q=86):
     Image.fromarray((n * 255 + 0.5).astype(np.uint8)).save(f'{OUT}/{name}_n.webp', quality=90, method=6)
     print(name, c.size, 'mean', (col.reshape(-1, 3).mean(0) * 255).round(), os.path.getsize(f'{OUT}/{name}.webp') // 1024, os.path.getsize(f'{OUT}/{name}_n.webp') // 1024, 'KB')
 S = lambda *c: np.array(c, np.float32) / 255
-def faces(W, H, rects, mort, cols, weights, grain, seed, gap=4.4, tone=0.09):      # bricks laid at these places: each its own colour and its own bit of the scan
+def faces(W, H, rects, mort, cols, weights, grain, seed, gap=4.4, tone=0.09, rough=1.0):      # bricks laid at these places: each its own colour and its own bit of the scan
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r = np.random.default_rng(seed); w1 = noise(H, W, 5, seed); w2 = noise(H, W, 2, seed + 1)
     g, _ = grain; col = np.zeros((H, W, 3), np.float32); col[:] = mort; col *= (1 + 0.05 * noise(H, W, 1.1, seed + 2) + 0.05 * noise(H, W, 9, seed + 3))[..., None]; hgt = np.full((H, W), 0.12, np.float32) + 0.03 * noise(H, W, 1.5, seed + 4)
     for (x0, y0, x1, y1) in rects:
@@ -35,7 +35,7 @@ def faces(W, H, rects, mort, cols, weights, grain, seed, gap=4.4, tone=0.09):   
         fx = np.minimum(ix + 0.5 - x0, x1 - ix - 0.5)[None, :]; fy = np.minimum(iy + 0.5 - y0, y1 - iy - 0.5)[:, None]; cr = 3.0; qx, qy = np.maximum(cr - (fx - gap / 2), 0), np.maximum(cr - (fy - gap / 2), 0)
         d = np.minimum(np.minimum(fx, fy) - gap / 2, cr - np.hypot(qx, qy)) + 0.55 * w2[sel] + 0.35 * w1[sel]; a = np.clip(d + 0.5, 0, 1)      # (its edge, rounded at the corners, a bit ragged)
         ox, oy = r.integers(0, g.shape[1]), r.integers(0, g.shape[0]); gg = g[np.ix_((iy + oy) % g.shape[0], (ix + ox) % g.shape[1])]
-        patch = 0.03 * w1[sel] + r.normal(0, 0.05) * np.linspace(-1, 1, len(ix))[None, :]; lit = 1 + 0.11 * np.clip(gg, -1.6, 1.6) + patch - 0.12 * np.exp(-np.maximum(d, 0) / 1.3)
+        patch = 0.03 * w1[sel] + r.normal(0, 0.05) * np.linspace(-1, 1, len(ix))[None, :]; lit = 1 + rough * (0.11 * np.clip(gg, -1.6, 1.6) + patch) - 0.15 * np.exp(-np.maximum(d, 0) / 1.3)
         col[sel] = col[sel] * (1 - a[..., None]) + (c[None, None, :] * lit[..., None]) * a[..., None]
         hh = 0.55 + 0.3 * np.clip(d / 4, 0, 1) + 0.09 * np.clip(gg, -2, 1) + 0.03 * w1[sel] + r.normal(0, 0.05); hgt[sel] = hgt[sel] * (1 - a) + hh * a
     return col, hgt
@@ -44,7 +44,7 @@ def brick():      # 2.25 m x 2.4 m: ten bricks along, thirty-two courses; buff g
     W = H = 1024; bw, ch = W / 10, H / 32; rc = [((i + (0.5 if j % 2 else 0)) * bw, j * ch, (i + 1 + (0.5 if j % 2 else 0)) * bw, (j + 1) * ch) for j in range(32) for i in range(10)]
     cols = [S(186, 150, 106), S(178, 144, 98), S(190, 154, 116), S(170, 140, 96), S(182, 142, 104), S(190, 136, 104), S(194, 122, 92), S(184, 108, 82), S(198, 130, 94), S(152, 132, 100), S(192, 162, 128)]; w = np.array([17, 15, 13, 11, 11, 7, 8, 6, 3, 5, 3])
     mid = S(182, 142, 102); cols = [mid + (c - mid) * 0.8 for c in cols]
-    c, h = faces(W, H, rc, S(184, 152, 114), cols, w / w.sum(), clay(61), 5, gap=3.2, tone=0.034); c = c.mean((0, 1)) + (c - c.mean((0, 1))) * 0.86; st = 1 + 0.03 * noise(H, W, 60, 9); pale = np.clip(noise(H, W, 34, 17) - 1.2, 0, 1)[..., None] * 0.14; c = c * st[..., None] * (1 - pale) + S(206, 198, 190) * pale; save('brick', c, h, 1.1, (512, 512))
+    c, h = faces(W, H, rc, S(184, 152, 114), cols, w / w.sum(), clay(61), 5, gap=3.0, tone=0.03, rough=0.7); L = c.mean(2, keepdims=True); c = c * (L.mean() + (L - L.mean()) * 0.68) / L; L = c.mean(2, keepdims=True); k = c - L; k = k.mean((0, 1)) + (k - k.mean((0, 1))) * 0.74; c = L + k; st = 1 + 0.03 * noise(H, W, 60, 9); pale = np.clip(noise(H, W, 34, 17) - 1.2, 0, 1)[..., None] * 0.14; c = c * st[..., None] * (1 - pale) + S(206, 198, 190) * pale; save('brick', c, h, 0.62, (512, 512))
 def porch():      # 1.35 m x 1.05 m: old reds in blocks, three laid flat then three stood on end, a pale stub let in here and there
     W, H = 768, 600; m = W / 1.35; L, T = 0.225 * m, 0.075 * m; rc = []; sq = []
     for j in range(5):
