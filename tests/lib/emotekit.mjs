@@ -128,5 +128,8 @@ async function PLAY({ id, spec, other }) {
   if (part(() => go(other))) { if (em.id !== other) fails.push(`${other} didn't take over`); for (let i = 0; i < 30 * 30 && em.active; i++) step(); check('swapped for ' + other); }
   if (part(() => sb.knock(new T.Vector3(1, 0, 0), 5))) { step(2); const left = Object.keys(em.props).length; if (left || em.active) fails.push(`knocked down: still on (${left} props)`);
     for (let i = 0; i < 30 * 6 && sb.down > 0; i++) step(); step(15); check('knocked down'); }
+  // (and straight off again, still getting his balance back: what his body's doing under it mustn't take his feet through the floor, 2027-01-02: Ronnie's went 9 cm down)
+  if (spec.feet) { const late = {}; go(id); let t2 = 0; while (em.active && t2 < 30) { step(); t2 += dt; spec.feet.forEach((f, i) => { if (t2 >= f.from && t2 <= f.to) late[i] = Math.max(late[i] || 0, Math.abs(sole() - sole0)); }); }
+    spec.feet.forEach((f, i) => { info['again' + (i || '')] = +(late[i] ?? -1).toFixed(3); if (late[i] > f.max + 0.01) fails.push(`just up after a knock: his lower foot was ${late[i].toFixed(3)} m off the floor (or through it) between ${f.from}s and ${f.to}s (want within ${f.max + 0.01})`); }); }
   return { fails, info };
 }

@@ -69,6 +69,7 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const ss = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const ramp = (t, a, b) => ss((t - a) / (b - a));
+const LEG2 = ['uLeg', 'lLeg'];
 const pulse = (t, at, w) => Math.exp(-(((t - at) / w) ** 2));
 const mixv = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 // drinking (right arm, before standArms flips x): the elbow forward and a little out at chest height, the forearm
@@ -225,13 +226,16 @@ export class EmotePlayer {
     const w = ramp(t, 0, 0.22) * (1 - ramp(t, D - 0.35, D)); this.w = w;
     const r = this.c.rag, base = {};
     for (const k in r.pose) base[k] = r.pose[k].clone();
-    const bob0 = r.bob || 0;
+    const bob0 = r.bob || 0, still = Math.max(-0.012, Math.min(0.012, bob0)); if (this.legs === this.id) r.bob = still;      // (legs: see below)
     this.glasses = null; this.post = null;      // (post: this frame's after-the-body-moves jobs, e.g. a prop held in the jointed hand: emotekit/kitb.js late())
     const own = IDLE.get(this.id), out = (own ? own.f(this, t) : this[this.id](t, vr)) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
+    // (both his legs are the emote's: his hips don't go up and down for what they were doing under it as well, like getting his balance back after a fall, or his feet went 9 cm
+    // through the floor, or off it. Standing about, that's never more than a centimetre)
+    const mine = (S) => LEG2.some(n => { const a = r.pose[n + S], b = base[n + S]; return a && b && Math.abs(a.dot(b)) < 0.99999; }), own2 = mine('L') && mine('R'), rest = own2 ? still : bob0; this.legs = own2 ? this.id : '';
     for (const k in r.pose) { if (vr && !out.full && /Arm/.test(k)) { r.pose[k].copy(base[k]); continue; } r.pose[k].copy(base[k].slerp(r.pose[k], w)); }
     if (out.spin) { r.spun = out.spin * w; r.spunF = r.frameNo; _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
     if (out.flip) { _q.setFromAxisAngle(X, out.flip * (out.flipNoBlend ? 1 : w)); for (const k in r.pose) r.pose[k].premultiply(_q); }      // ...or over (round the hips)
-    r.bob = bob0 + (out.bob || 0) * w;
+    r.bob = bob0 + (rest - bob0 + (out.bob || 0)) * w;
     // stretched tall (and thin), from the floor up
     if (out.stretch) { r.stretchS = [1 + (out.stretch[1] - 1) * w, 1 + (out.stretch[0] - 1) * w]; r.applyScale(); } else this.unstretch();
     this.out = out;
