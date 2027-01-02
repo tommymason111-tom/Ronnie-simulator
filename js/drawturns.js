@@ -2,7 +2,7 @@
 // the first draw of a level sends every shape in it to the graphics chip, half a second and more in one go. Here a few
 // shapes are drawn, the screen gets a turn (breath.js), then a few more, into the same picture: the same picture.
 import * as THREE from 'three';
-import { late, breath } from './breath.js';
+import { late, breath, asideHere } from './breath.js';
 import { drawAll } from './levels/walls.js';
 
 const POINTS = 200000, MESHES = 80;
@@ -27,7 +27,7 @@ export async function drawInTurns(renderer, scene, cam, o = {}) {
   L.sort((a, b) => { const t = one(a).transparent ? 1 : 0, u = one(b).transparent ? 1 : 0, z = o.dot ? 0 : deep.get(a) - deep.get(b);
     return t - u || a.renderOrder - b.renderOrder || (t ? -z : one(a).id - one(b).id || z) || a.id - b.id; });
   const pts = (m) => { const P = m.geometry.attributes.position; return P ? P.count : 0; }, most = o.meshes || MESHES, met = new Set(), progs = (m) => [].concat(m.material).filter(Boolean).map(x => { const p = renderer.properties.get(x).currentProgram; return p ? p.id : x; }), isNew = (m) => !!o.fresh && progs(m).some(k => !met.has(k));
-  for (let i = 0; i < L.length;) { if (late()) await breath(); if (o.until && performance.now() > o.until) { o.over = L.length - i; return; }
+  for (let i = 0; i < L.length;) { if (late()) await breath(); const q = asideHere(); if (q) await q; if (o.until && performance.now() > o.until) { o.over = L.length - i; return; }
     const turn = new Set(); let n = 0; do { n += pts(L[i]); turn.add(L[i]); if (o.fresh) for (const k of progs(L[i])) met.add(k); i++; } while (i < L.length && turn.size < most && n + pts(L[i]) < POINTS && !isNew(L[i]));
     if (o.dot && FRAMES.on && !o.into) await new Promise(r => { let done = false; const go = () => { if (done) return; done = true; if (FRAMES.on) try { drawTurn(turn); } catch (e) { console.warn('a turn', e); } r(); };
       FRAMES.q.push(go); setTimeout(go, 150); });      // (no frames coming, the page out of sight say: drawn anyway. The game's over: not at all)
@@ -49,7 +49,7 @@ export async function drawInTurns(renderer, scene, cam, o = {}) {
 export async function settled(renderer, most = 1500) {
   if (window.__noBreath) return; const gl = renderer.getContext(), f = gl.fenceSync && gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!f) return; gl.flush();
   for (const t0 = performance.now(); performance.now() - t0 < most;) { await new Promise(r => setTimeout(r, 4)); const s = gl.clientWaitSync(f, 0, 0); if (s !== gl.TIMEOUT_EXPIRED) break; }
-  gl.deleteSync(f);
+  gl.deleteSync(f); await asideHere();      // (a place put up behind the lobby: whatever it was about to send or build, not in the middle of somebody walking up)
 }
 // what was drawn, read back without the page standing waiting for the chip to finish. (Where that can't be done: waiting)
 export async function readBack(renderer, rt, w, h, buf) {

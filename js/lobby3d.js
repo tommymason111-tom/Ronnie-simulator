@@ -37,7 +37,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { roomLight, onLoan, shadersIn, offPage, dotIn, letGo as handsOf } from './roomlight.js';
 import { settled } from './drawturns.js';
-import { turns, after } from './breath.js';
+import { turns, after, goFirst, isIn, aside } from './breath.js';
 import { SquadMember, SQUAD } from './squad.js';
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { modelFor, loadClips } from './rig.js';
@@ -68,7 +68,7 @@ export const emoteOf = (ch, i) => ((CHAR_EMOTES[ch] || [])[i] || {}).id;
 export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });      // (stencil: it shares the depth buffer's own 32 bits, so it costs nothing)
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.autoClear = false; r.setClearColor(0, 0);
-  let envRT = null, loan = null; const glow = roomLight(r, () => dead).then(e => { envRT = e; }).catch(e => console.warn('lobby3d: no light', e)).then(() => { if (!envRT && !dead) setTimeout(() => { if (!dead) lost(); }, 300); });      // (nobody's made or drawn till it's there and the chip's done: the first picture on a cold phone stood the page still, 4 s of it on a slow machine)
+  let envRT = null, loan = null; const glow = roomLight(r, () => dead).then(e => { envRT = e; if (e && !dead) handsOf(r); }).catch(e => console.warn('lobby3d: no light', e)).then(() => { if (!envRT && !dead) setTimeout(() => { if (!dead) lost(); }, 300); });      // (nobody's made or drawn till it's there and the chip's done: the first picture on a cold phone stood the page still, 4 s of it on a slow machine)
   // (how this renderer lets go of a picture: found from a tiny one of its own. A skin's own dispose() would take it off the game's renderer too)
   const probe = new THREE.DataTexture(new Uint8Array(4), 1, 1); probe.needsUpdate = true; r.initTexture(probe); const letGo = (probe._listeners && probe._listeners.dispose || [])[0]; probe.dispose();
   const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [], tread = null, resting = false;
@@ -121,12 +121,14 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   async function ahead1(m, T) { const gone = () => dead || m.gone, sc = m.sc, cam = m.cam, turn = turns(); for (const t of T) if (t) { await turn(true); if (gone()) return; r.initTexture(t); }
     await shadersIn(r, sc, cam, gone); if (gone()) return; hush = true; try { await dotIn(r, sc, cam, off || (off = offPage(true)), gone); } finally { hush = false; } }
   const ahead0 = (yaw) => Math.cos(yaw) > 0.8;      // (facing us, near enough)
+  // (somebody walking up: what's being got ready behind them waits till they've done, breath.js. Not before they're up: that's their own model being got ready)
+  const first = (m, on) => { if (!!m.wk === !!on) return; m.wk = !!on; if (on) goFirst('a walk-up', 8000); else isIn('a walk-up'); };
   const still = (m) => { if (m && m.em && m.em.active && isIdle(m.em.id) && !isWalkup(m.em.id)) { m.em.stop(); m.st.wait(); } };      // (one of their own idles put away: they're wanted for something)
   function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
     if (m.due && c.gait) { const id = walkupOf(m.ch); m.due = false; if (id && !less) { m.em.start(id); c.cut = null; m.st.wait(); m.sv = 0; m.rnd = null; m.yaw = 0; } }
-    const wu = m.em.active && isWalkup(m.em.id), idl = m.em.active && isIdle(m.em.id) && !wu; if (idl && (tread || m.go || m.bye || m.sv || m.rnd || !ahead0(m.yaw))) still(m);      // (off somewhere: whatever they were up to is put away)
+    const wu = m.em.active && isWalkup(m.em.id); first(m, wu && m.up); const idl = m.em.active && isIdle(m.em.id) && !wu; if (idl && (tread || m.go || m.bye || m.sv || m.rnd || !ahead0(m.yaw))) still(m);      // (off somewhere: whatever they were up to is put away)
     let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
@@ -142,7 +144,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     else if (m.ease > 0) { m.ease = Math.max(0, m.ease - dt / 0.3); const w = m.ease * m.ease * (3 - 2 * m.ease); for (const k in g.pose) if (m.held[k]) g.pose[k].slerp(m.held[k], w); }
     g.animate(Math.min(0.05, dt)); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
     c.fx.position.set(0, 0, 0);
-    if (!m.up && ++m.n > 2 && m.skin === 2 && (g.clips || performance.now() - m.t0 > 4000)) { m.up = true; told(m.id); }      // (stood properly, not in the pose the model was made in)
+    if (!m.up && ++m.n > 2 && m.skin === 2 && (g.clips || performance.now() - m.t0 > 4000)) { m.up = true; first(m, m.em.active && isWalkup(m.em.id)); told(m.id); }      // (stood properly, not in the pose the model was made in)
   }
   // ---- scenery: what an emote's brought that isn't in their hands or on them. Big (over 40 cm from its middle), or small but gone from
   // reach (a ball kicked off), or puffs and sparkles. Clothes and glasses, a phone, a burger: those stay with the person
@@ -235,11 +237,11 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     spin(id) { const m = men.get(id); if (m) { still(m); m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
     tread(dir, s = 0) { tread = s > 0 ? { dir, t: s } : null; },      // everybody walks on the spot, this way (1: to the right), for so long
     // picked, in the locker: with their back to us from the first picture of them, and then round (js/walkups.js). Nothing for somebody whose phone asks for less movement: they're faced front
-    walkup(id) { const m = men.get(id); if (!m || less || m.bad) return false; if (m.em && m.em.active && !isIdle(m.em.id)) S.stop(id); const f = m.done; m.was = false; m.done = null; if (f) f(); m.due = true; return true; },
+    walkup(id) { const m = men.get(id); if (!m || less || m.bad) return false; if (m.em && m.em.active && !isIdle(m.em.id)) S.stop(id); const f = m.done; m.was = false; m.done = null; if (f) f(); m.due = true; isIn('a walk-up'); return true; },
     // (off this page, or nobody's asking any more: stood as they stand, there and then)
-    stood(id) { const m = men.get(id); if (!m) return; m.due = false; if (m.em && m.em.active && isWalkup(m.em.id)) m.em.stop(); if (m.c) m.c.cut = null; }, turning: (id) => { const m = men.get(id); return !!(m && (m.due || (m.em && isWalkup(m.em.id)))); },
+    stood(id) { const m = men.get(id); if (!m) return; m.due = false; isIn('a walk-up'); if (m.em && m.em.active && isWalkup(m.em.id)) m.em.stop(); if (m.c) m.c.cut = null; }, turning: (id) => { const m = men.get(id); return !!(m && (m.due || (m.em && isWalkup(m.em.id)))); },
     knock(id, side = 1) { const m = men.get(id); still(m); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
-    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.due = false; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
+    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.due = false; isIn('a walk-up'); m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
     stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active && !isIdle(m.em.id)); },
     ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, again(id) { const m = men.get(id); if (m && m.bad) drop(m); },      // (again: their model went wrong: dropped, for set() to make afresh)
      onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,
@@ -251,7 +253,8 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     // something of another page's got ready on the chip while the people are still up (js/garage3d.js), so that page has it as it opens. { r, busy(): somebody's model is on its way and comes first,
     // still(f): f's awaited with nobody drawn, so whatever it has the chip do, they stand still for it and the page doesn't; dot(scene, cam, gone): drawn once where nobody sees, like that }. null: lent
     // already, or it isn't there yet
-    chip() { if (dead || loan || !envRT || r.getContext().isContextLost()) return null; handsOf(r); const still = async (f) => { hush = on; try { await f(); } finally { hush = false; } }; return { r, busy: () => busy || queue.length > 0 || hush, still, dot: (sc, cam, gone) => still(() => dotIn(r, sc, cam, off || (off = offPage(true)), gone)) }; },
+    chip() { if (dead || loan || !envRT || r.getContext().isContextLost()) return null; handsOf(r); const still = async (f) => { const q = !hush && aside(); if (q) await q;      // (nobody's drawn meanwhile: so not in the middle of somebody walking up. One inside another goes straight on, and so does this with nobody walking: its caller counts on it)
+      hush = on; try { await f(); } finally { hush = false; } }; return { r, busy: () => busy || queue.length > 0 || hush, still, dot: (sc, cam, gone) => still(() => dotIn(r, sc, cam, off || (off = offPage(true)), gone)) }; },
     recall() { if (!loan) return; const { L, taken } = loan; try { taken(); } catch (e) { console.warn('lobby3d: lent', e); } L.back(); },
     pause() { if (!on) return; on = false; cancelAnimationFrame(raf); raf = 0; for (const m of [...men.values()]) if (m.bye) drop(m); else S.stop(m.id); if (envRT) r.clear(); }, resume() { if (on || dead) return; S.recall(); on = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     dispose() { if (dead) return; S.recall(); S.pause(); dead = true; 

@@ -550,7 +550,8 @@
   // by the stage as soon as they're on it (stage3). Their picture stands in with its back to you as well, till then: S.back. Six seconds and still no model: they're just stood there)
   function whirl() { if (calm) return; whirling = true; clearTimeout(backT); if (!(T3 && T3.ready('lock'))) { S.back = S.who; stand1(); backT = setTimeout(faced, 6000); } whirl3(); }
   let backT = 0; const whirl3 = () => { const m = whirling && T3 && T3.men.get('lock'); if (m && m.ch === S.who) { whirling = false; T3.walkup('lock'); } };
-  const stand1 = () => { const e = $('.spin img', pgs), w = e && S.pg === 'squad' && pose1(S.who); if (w && e.getAttribute('src') !== w) e.src = w; }, pose1 = (id) => u((S.back === id ? 'w_' : 's_') + id);
+  const stand1 = () => { const e = $('.spin img', pgs), w = e && S.pg === 'squad' && pose1(S.who); if (!w || e.getAttribute('src') === w) return; if (S.back || !e.naturalWidth) { e.src = w; return; }
+    const i = new Image(), on = () => { if (e.isConnected && !S.back && pose1(S.who) === w) e.src = w; }; i.onload = on; i.src = w; /* (their back stays till the front of them's here: on a slow line there was nobody there for two seconds) */ }, pose1 = (id) => u((S.back === id ? 'w_' : 's_') + id);
   // (faced: nobody's owed one any more, their picture's the front of them)
   function faced() { clearTimeout(backT); whirling = false; if (S.back) { S.back = ''; stand1(); } if (T3 && !T3.ready('lock')) T3.stood('lock'); }
   // what they say, beside their head: their name is under their feet, where this never covers it

@@ -29,6 +29,7 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 - **The stage:** `js/lobby3d.js` `walkup(id)`, `turning(id)`, `stood(id)`. It waits at its first picture till they're drawn.
 - **The turn:** only the turn itself is used, sped up to have them facing you in 0.6 s (`trim`). `js/walkups/moves.js` is sixteen real people turning round (CMU's free recordings), as numbers: 20 KB over the wire for all of them. `js/walkups.js` `Plan` puts one on a body: first and last steps are where this person stands, the ones between moved to suit, never off the podium. The walk's own leg sums (`js/gait.js` `solve`) do the legs on a copy of the feet. The eyes go first, then stay on you.
 - **Their thing:** `js/walkups/acts.js`, made with the idles' kit (`js/idles/kit.js`), on top of how they stand.
+- **Nothing gets in its way:** a place or garage being got ready behind it waits till it's done (`js/breath.js` `aside`); PLAY, another pick or leaving ends that.
 - **Cut short:** `easeOut`: from wherever they'd got to into what's next, in 0.2 to 0.3 s.
 
 ## Changing one
@@ -40,7 +41,7 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 
 ## What's left
 
-- The owner's yes: none of it's in the live game yet.
+- Going live: `docs/walkups/READY.md`.
 - A look on a real phone.
-- Films, on the new bodies: `docs/walkups/<who>.mp4`, all of them in a row in `all.mp4`.
+- The film of all of them, on the new bodies: `docs/walkups/all.mp4`.
 - A body thing, not fixed here: an arm lifted above the shoulder shows torn cloth under a short sleeve (Dylan, Connor). No walk-up lifts one that high.
