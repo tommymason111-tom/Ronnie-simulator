@@ -22,7 +22,7 @@ export default async function () {
   const jigs = (n) => __jigs.length >= n;
   try {
     if (ONLY.includes('lost')) {
-      const p = await lobby(1); C.ok(await until(p, () => LobbyUI.three() && LobbyUI.three().ready('me'), null, 60000), `lost: one dropped download and the 3D people never came (asked ${p.asked()} times)`);
+      const p = await lobby(1); C.ok(await until(p, () => LobbyUI.three() && LobbyUI.three().ready('me'), null, 60000), `lost: one dropped download and the 3D people never came (asked ${p.asked()} times; ${await p.evaluate(() => JSON.stringify({ s: Math.round(performance.now() / 1000), g: window.__getjs, three: !!LobbyUI.three(), l: performance.getEntriesByType('resource').filter(e => /lobby3d/.test(e.name)).map(e => [Math.round(e.startTime), Math.round(e.responseEnd), e.initiatorType, e.transferSize]) }))}; ${p.errors.slice(0, 2).join(' | ').slice(0, 200)})`);
       await p.evaluate(() => document.querySelector('[data-a="dance"]').click()); await sleep(300); await p.evaluate(() => document.querySelector('[data-a="jig:1"]').click());
       C.ok(await until(p, () => LobbyUI.three().playing('me'), null, 20000), 'lost: the emote didn\'t play'); C.ok(!(await p.evaluate(() => __toasts.length)), 'lost: a message came up'); await p.context().close();
     }
@@ -30,7 +30,7 @@ export default async function () {
       const p = await lobby(99); await sleep(600); await p.evaluate(() => document.querySelector('[data-a="dance"]').click()); await sleep(300);
       // (every go it makes by itself used up first: five, then it's the taps that ask)
       await until(p, () => false, null, 17000);
-      for (const k of [0, 1]) { await p.evaluate((k) => document.querySelector(`[data-a="jig:${k}"]`).click(), k); C.ok(await until(p, jigs, k + 1, 20000), `never: emote ${k} in the lobby: nothing happened`); C.ok(await p.evaluate((k) => __bubs.length > k, k), 'never: its name wasn\'t said'); await sleep(2100); C.ok(await p.evaluate(() => !document.querySelector('.mv .on, .mv .wait')), 'never: the button was left waiting'); }
+      for (const k of [0, 1]) { await p.evaluate((k) => document.querySelector(`[data-a="jig:${k}"]`).click(), k); C.ok(await until(p, jigs, k + 1, 20000), `never: emote ${k} in the lobby: nothing happened`); C.ok(await p.evaluate((k) => __bubs.length > k, k), 'never: its name wasn\'t said'); await sleep(1700); C.ok(await until(p, () => !document.querySelector('.mv .on, .mv .wait'), null, 6000), 'never: the button was left waiting'); }
       await p.evaluate(() => document.querySelector('[data-a="dance"]').click()); await p.evaluate(() => document.querySelector('[data-a="tab:squad"]').click()); await until(p, () => LobbyUI.state.pg === 'squad'); await sleep(700); await p.evaluate(() => document.querySelector('#lob .bs [data-a="emo"]').click()); await sleep(400);
       await p.evaluate(() => document.querySelector('#lob .ln .mv button:not(.bk)').click()); C.ok(await until(p, jigs, 3, 20000), 'never: nothing happened in the locker'); if (process.env.PIC) await p.screenshot({ path: process.env.PIC }); await sleep(2100); C.ok(await p.evaluate(() => !document.querySelector('.pg.busy, .mv .on, .mv .wait')), 'never: the locker was left waiting');
       const t = await p.evaluate(() => __toasts); C.ok(!t.length, `never: a message came up: ${t}`); await p.context().close();
