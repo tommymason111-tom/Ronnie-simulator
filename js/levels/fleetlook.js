@@ -3,7 +3,6 @@
 // built. What a picture covers is in metres here, so a wall's own measure (1.2 m to a turn of the picture, as ever: oysterShell.js) comes out at the real size.
 import * as THREE from './three.js';
 import { late, breath } from '../breath.js';
-import { canvasGone } from '../textures.js';
 const SIZE = { brick: [2.25, 2.4], boards: [2.4, 1.2], tiles: [1.85, 1.84], porch: [1.35, 1.05], concrete: [2, 2], tarmac: [2, 2] };
 // how far up each picture's moved so its courses fall where the real ones do (metres)
 const UP = { boards: 0.05 };
@@ -13,13 +12,13 @@ export const lit = (mat, map, tint) => { const q = map && map.userData.lit; if (
 const get = async (n) => { const r = await fetch(new URL('../../assets/fleet/' + n + '.webp', import.meta.url)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.blob(); }, NAMES = Object.keys(SIZE).flatMap(n => [n, n + '_n']);
 let asked = null, made = null, have = null;
 // (what was unpacked for an earlier game on this page is let go of with it (memory.js): then it's all got again, or the walls come out blank)
-const gone = () => !!have && Object.values(have).some(t => canvasGone(t) || canvasGone(t.userData.nrm));
+const went = (t) => !t || !!t.__gone || !t.image || !(t.image instanceof ImageBitmap) || !t.image.width, gone = () => !!have && Object.values(have).some(t => went(t) || went(t.userData.nrm));      // (canvasGone's own question, asked here: textures.js can't be had outside a browser, and the cars' test needs this file)
 export const dropFleetLook = () => { made = asked = have = null; };
-export const askFleetLook = () => { if (gone()) dropFleetLook(); return made || asked || (asked = Promise.all(NAMES.map(get)).catch(() => { asked = null; return null; })); };      // (canvasGone: asked just before)
+export const askFleetLook = () => { if (gone()) dropFleetLook(); return made || asked || (asked = Promise.all(NAMES.map(get)).catch(() => { asked = null; return null; })); };      // (gone: __gone asked just before)
 // the pictures, unpacked one at a time. (null where they couldn't be had: whoever asked draws its own, as it used to)
-export const fleetLook = () => { if (gone()) dropFleetLook(); return made || (made = open()); };      // (canvasGone: asked just before)
+export const fleetLook = () => { if (gone()) dropFleetLook(); return made || (made = open()); };      // (gone: __gone asked just before)
 async function open() {
-  const B = await (asked || askFleetLook()); asked = null; if (!B) { made = null; return null; } const out = {};
+  const B = await (asked || askFleetLook()); asked = null; if (!B) { made = null; return null; } const out = {};      // (kept: nothing here is: fleetLook asks first)
   for (let i = 0; i < NAMES.length; i += 2) { const n = NAMES[i], t = [];
     for (const b of [B[i], B[i + 1]]) { const im = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), x = new THREE.Texture(im); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.anisotropy = 8; x.repeat.set(1.2 / SIZE[n][0], 1.2 / SIZE[n][1]); x.offset.y = (UP[n] || 0) / SIZE[n][1]; x.needsUpdate = true; t.push(x); if (late()) await breath(); }
     t[0].colorSpace = THREE.SRGBColorSpace; t[0].userData.nrm = t[1]; t[0].userData.fleet = n; t[0].userData.lit = LIT[n]; out[n] = t[0]; }
@@ -41,7 +40,7 @@ export function outdoors(k) { const P = k.parts, push = Array.prototype.push; P.
 const sR = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055), WALL = new Map();
 const filmed = (c) => { const q = new THREE.Color(c); return '#' + paintFor(q.r, q.g, q.b, FACE, 2).map(v => Math.round(sR(v / 2)).toString(16).padStart(2, '0')).join(''); };
 export function wallFilm(g, w, h, top = 2) { const d = g.getImageData(0, 0, w, h), A = d.data, q = new THREE.Color(); let was = -1, o = null;      // (64 steps a colour worked out, the rest in between by how much brighter)
-  for (let i = 0; i < A.length; i += 4) { const k = ((A[i] >> 2) << 12 | (A[i + 1] >> 2) << 6 | A[i + 2] >> 2) + (top === 2 ? 0 : 262144); if (k !== was) { was = k; o = WALL.get(k); if (!o) { const c = [A[i] & 252, A[i + 1] & 252, A[i + 2] & 252].map(v => v + 2); q.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); WALL.set(k, o = paintFor(q.r, q.g, q.b, FACE, top).map((v, j) => sR(v / top) / c[j])); } } A[i] *= o[0]; A[i + 1] *= o[1]; A[i + 2] *= o[2]; } g.putImageData(d, 0, 0); }
+  for (let i = 0; i < A.length; i += 4) { const k = ((A[i] >> 2) << 12 | (A[i + 1] >> 2) << 6 | A[i + 2] >> 2) + (top === 2 ? 0 : 262144); if (k !== was) { was = k; o = WALL.get(k); if (!o) { const c = [A[i] & 252, A[i + 1] & 252, A[i + 2] & 252].map(v => v + 2); q.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); WALL.set(k, o = paintFor(q.r, q.g, q.b, FACE, top).map((v, j) => sR(v / top) / c[j])); } } A[i] *= o[0]; A[i + 1] *= o[1]; A[i + 2] *= o[2]; } g.putImageData(d, 0, 0); }      // (kept: o's only for this one shape)
 // the same for what lies flat, lit by the whole sky (lines on the ground: brighter than paper, some of them), and for a picture drawn by hand: every dot of a canvas, for a material whose colour's (2, 2, 2)
 export const flatPaint = (c) => { const q = new THREE.Color(c); return paintFor(q.r, q.g, q.b, GROUND, 3.4); };
 export function inFilm(g, w, h) { const d = g.getImageData(0, 0, w, h), A = d.data, L = GROUND.map(e => { const o = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) { const s = i / 255, v = Math.min(s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4, 0.97), a = 1 - 0.983729 * v, q = 0.0245786 - 0.432951 * v, c = -0.000090537 - 0.238081 * v, l = Math.min(1, (-q + Math.sqrt(q * q - 4 * a * c)) / (2 * a) * 0.6 / 1.05 / e / 2); o[i] = 255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055); } return o; }); for (let i = 0; i < A.length; i += 4) { A[i] = L[0][A[i]]; A[i + 1] = L[1][A[i + 1]]; A[i + 2] = L[2][A[i + 2]]; } g.putImageData(d, 0, 0); }
