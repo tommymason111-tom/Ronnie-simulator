@@ -42,3 +42,4 @@ MakeHuman's plain body (CC0) and the targets come from its GitHub (`tools/rig/bo
 - **A spike between touching thighs:** tell whose leg a point is by its bones, not by which side of the middle it's on.
 - **A garment with a second surface inside it** is pushed out through itself: keep one layer.
 - `check.py` marks a neck or calf with `!` where the finished body wears something skin-coloured there (Ian's camouflage, Ben's shirt): look before you believe it.
+- **Joe's neck** (the owner: "looks too long"): after `base.py` for him, `python3 tools/rig/plain/neck.py joe <bases> <his full .glb> <out>` puts his shoulders and arms 26 mm up and smooths the pouch at his throat, the same numbers as his body in the game (`tools/rig/newbody/neck.py`). Then `wear.py`.
