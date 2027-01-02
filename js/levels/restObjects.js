@@ -243,12 +243,12 @@ export const daffodils = (n = 5, white = false) => thing(P => { const r = seeded
     for (let i = 0; i < n; i++) { const a = i * 2.1 + 0.7, d = 0.05 + r() * 0.03; P(barAlong([[0, 0.02, 0], [cos(a) * d * 0.4, 0.12, sin(a) * d * 0.4], [cos(a) * d, 0.2 + r() * 0.03, sin(a) * d]], [-sin(a), 0, cos(a)], box4(0.011, 0.0012), (t) => 1 - 0.75 * t * t), GR[(i + 1) % 2], PAINT); } }, false);
 
 // ================================================================ the benches: deep-buttoned tan velvet
-// one length of it (L across, its back against z = 0, you sit facing +z): a dark kick board, the velvet front, the seat's cushion, the buttoned back with its rolled top
+// one length of it (L across, its back against z = 0, you sit facing +z): a dark kick board, the velvet front, the seat's cushion (and what fills the crease to the next one: you sit on that, not down in it), the buttoned back with its rolled top
 export const BENCH = { L: 0.6, d: 0.6, h: 0.47, top: 1.04 };
 const BX = 0.2, BY = 0.125;
 const tuft = (x, y) => { const u = x / BX + y / (2 * BY), v = x / BX - y / (2 * BY), a = abs(sin(PI * u)), b = abs(sin(PI * v)), m = min(a, b), du = abs(u - round(u)), dv = abs(v - round(v)); return 0.03 * sqrt(m + 0.0004) + 0.014 * (1 - Math.exp(-(du * du + dv * dv) * 26)); };
 export const bench = () => thing(P => { const { L, d, h, top } = BENCH, H = top - h - 0.05, V = { gloss: 0.14 }, D = 0x8a5c29;
-  P(new THREE.BoxGeometry(L, 0.1, d - 0.1), 0x24140b, WOOD, [0, 0.05, (d - 0.1) / 2]); P(new THREE.BoxGeometry(L, 0.25, d - 0.05), D, FABRIC, [0, 0.225, (d - 0.05) / 2], null, V); P(cushion(L - 0.004, 0.14, d - 0.06, 0.035, 0.018), VELVET, FABRIC, [0, h - 0.088, 0.03 + d / 2], null, V);
+  P(new THREE.BoxGeometry(L, 0.1, d - 0.1), 0x24140b, WOOD, [0, 0.05, (d - 0.1) / 2]); P(new THREE.BoxGeometry(L, 0.25, d - 0.05), D, FABRIC, [0, 0.225, (d - 0.05) / 2], null, V); P(new THREE.BoxGeometry(L, 0.1, d - 0.12), 0x94652f, FABRIC, [0, h - 0.078, 0.02 + d / 2], null, V); P(cushion(L - 0.004, 0.14, d - 0.06, 0.035, 0.018), VELVET, FABRIC, [0, h - 0.088, 0.03 + d / 2], null, V);
   P(new THREE.BoxGeometry(L, top - 0.3, 0.09), D, FABRIC, [0, 0.3 + (top - 0.3) / 2 - 0.02, 0.045]);
   { const lean = 0.06, g = relief(L, H, 18, 14, (x, y) => tuft(x, y - H / 2) * (0.25 + 0.75 * min(1, min(y, H - y) / 0.035))); g.rotateX(-lean); g.translate(-L / 2, h, 0.115); P(g, VELVET, FABRIC, null, null, V);
     for (let j = -2; j <= 2; j++) { const y = j * BY, odd = abs(j) % 2; if (abs(y) > H / 2 - 0.03) continue; for (let i = 0; i <= 3; i++) { const x = i * BX + (odd ? BX / 2 : 0); if (x > L - 0.001) continue; P(new THREE.SphereGeometry(0.0115, 6, 2, 0, 2 * PI, 0, PI / 2), D, FABRIC, [x - L / 2, h + H / 2 + y, 0.121 - (H / 2 + y) * lean], [PI / 2, 0, 0], V); } } }
@@ -341,7 +341,7 @@ export class WallGlow {
 
 // ================================================================ more of what's in the photos
 // a bench like the others, in cream leather: plain, a seam between one length and the next, its back a little lower
-export const plainBench = () => thing(P => { const { L, d, h } = BENCH, top = 0.93, C = 0xe9d596, CD = 0xcfb876, V = { gloss: 0.5 }; P(new THREE.BoxGeometry(L, 0.1, d - 0.1), 0x2a1a10, WOOD, [0, 0.05, (d - 0.1) / 2]); P(new THREE.BoxGeometry(L, 0.27, d - 0.05), CD, LEATHER, [0, 0.235, (d - 0.05) / 2], null, V); P(cushion(L - 0.006, 0.14, d - 0.1, 0.04, 0.02), C, LEATHER, [0, h - 0.088, 0.05 + d / 2], null, V);
+export const plainBench = () => thing(P => { const { L, d, h } = BENCH, top = 0.93, C = 0xe9d596, CD = 0xcfb876, V = { gloss: 0.5 }; P(new THREE.BoxGeometry(L, 0.1, d - 0.1), 0x2a1a10, WOOD, [0, 0.05, (d - 0.1) / 2]); P(new THREE.BoxGeometry(L, 0.27, d - 0.05), CD, LEATHER, [0, 0.235, (d - 0.05) / 2], null, V); P(new THREE.BoxGeometry(L, 0.1, d - 0.17), CD, LEATHER, [0, h - 0.078, 0.04 + d / 2], null, V); P(cushion(L - 0.006, 0.14, d - 0.1, 0.04, 0.02), C, LEATHER, [0, h - 0.088, 0.05 + d / 2], null, V);
   P(new THREE.BoxGeometry(L, top - 0.32, 0.07), CD, LEATHER, [0, 0.3 + (top - 0.3) / 2 - 0.01, 0.035]); { const g = cushion(L - 0.006, top - h, 0.13, 0.05, 0.02); g.rotateX(-0.08); P(g, C, LEATHER, [0, h + (top - h) / 2 + 0.005, 0.105], null, V); } });
 export const plainBenchEnd = () => thing(P => { const { d } = BENCH, top = 0.93; const g = flat([[0, 0.1], [d, 0.1], [d, 0.46], [d - 0.03, 0.49], [0.22, 0.53], [0.17, 0.6], [0.15, top - 0.03], [0.1, top + 0.01], [0.03, top + 0.01], [0, top - 0.02]], 0.05); g.rotateY(-PI / 2); P(g, 0xdcc586, LEATHER, [0.025, 0, 0], null, { gloss: 0.45 }); P(bev(0.04, 0.1, d - 0.08, 0.004), 0x2a1a10, WOOD, [0, 0.05, (d - 0.08) / 2]); });
 // big white pompom chrysanthemums with their leaves, to stand in a vase (its neck at y = 0)
