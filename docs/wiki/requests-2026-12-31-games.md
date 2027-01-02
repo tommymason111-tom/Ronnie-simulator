@@ -150,3 +150,5 @@ The owner's words found in the other chats today:
 - CARS, 09:43: Tommy's c2c train car: "Multiple wheels if needed to make it look more like a train and the things going across the wheels too"; "I think it needs to point down at the back too like the front does".
 
 Everything else that looked left over is already in: all eleven football and Waterside branches are inside claude/kickabout-finish; graphics, shooters, rocket, joints are live; Dylan's calf and Chloe's hem were mended a second way in claude/newbodies-2.
+
+- New first-person arms (claude/yourarms), shown with the new guns: the owner said "Sure" to them going live with the guns, 2.31.549. Chloe's two dark lines on her right forearm are cleaned off (told, no objection).
