@@ -1,4 +1,8 @@
-**PLANT MENDED 88f086bc for Ronnie (207 mm down to 28, 4 runs of 4), and with it his gun in a quick turn and the shake at a walk. NOT YET: Aidan W's left arm still checks 74 mm as the gun goes away (60 at most; live gives 42 to 66). `tphold` as a whole doesn't pass yet.**
+**PLANT MENDED 69350aeb. The turn and the walk too: all sixteen are inside the limits for all three, on the new bodies.**
+
+**`tphold` passes whole for 14 of 16.** Two miss something else by 0.2 mm, and no limit's been loosened: Ben's left hand, up off the floor, 30.1 to 30.2 mm (30 at most; live 2.31.549 gives 31), and Ian's foot getting up from a plant, 1.7 mm (1.5 at most; live 1.4). So the test picks somebody at random and can still fail on those two. Lewis's foot did once in three runs (live: once in two).
+
+Arms thrown getting up from a plant, mm (60 at most): Ronnie 207 to 28, Aidan W 74 to 49, Chloe 58 to 32. `armpath`, `locomotion`, `heldpose`, `bellyarm` and `sndgunhold` pass after it; `joints` is as it was. In it: `claude/daily-550` eb4529da. Mends: 88f086bc (js/tphold.js) and 69350aeb (js/armpath.js).
 
 # The guns, joined with everything else: where it is
 
@@ -26,7 +30,7 @@ I said `weapons`, `fparms`, `sndgunhold`, `joints`, `camoaddons`, `locomotion`, 
 | gungame: room, hostile, mem, menu, hud | pass | not run |
 | gungame: me | fails 3 of 3 (no hold for 3 frames as a gun's earned) | fails 1 of 2, the same words |
 | gungame: game | fails: in the shop, came back on somebody's screen 9 of 81 times (no person's) | not run |
-| tphold | everybody's big jumps mended (below); Tommy, Ben, Oliver, Joe and Aidan W miss one limit | Tommy and Ben miss the same one, Aidan W on 1 run of 3 |
+| tphold | see the top of this page | Tommy and Ben miss the limit Ben misses here, Aidan W's arm on 1 run of 3 |
 | joints, jointslegs | fail | fail, nearly the same words |
 | pagepics | fails | fails, the same words |
 | **fparms** | **fails, 124 lines: the left wrist 46 to 69 degrees on the long guns (40 allowed)** | fails, 23 lines: about 41 to 43 |
