@@ -61,6 +61,8 @@ export const MODES = {
   fives:        { name: 'KICK ABOUT', desc: 'Six a side on the Astro, with the squad. Pass, shoot, nutmeg, eat a pie.', time: 0, place: 'cage' },
   // ROCKET LEAGUE (the bowl only; solo with bots or a room): see js/salad/index.js. (this.fives holds it too: one match at a time)
   salad:        { name: 'ROCKET LEAGUE', desc: 'Car football in a giant salad bowl. Everybody has their own car. Boost, jump, bury it.', time: 0, place: 'bowl' },
+  // 5 NIGHTS AT THE OYSTERFLEET (on your own): see js/nights/index.js. (this.fives holds it as well)
+  nights:       { name: '5 NIGHTS', desc: 'You\'re the night watch. Animatronic barmen, twelve cameras, a torch, a mask and no doors. Last till six.', time: 0, place: 'pub' },
   // RACE A MATE (Lidl only; solo with the squad or a room): see js/trolley/index.js. (this.fives holds it as well)
   trolley:      { name: 'RACE A MATE', desc: 'Three laps in your own car from ROCKET LEAGUE: the lane, the wood, the front, and through Lidl. Slide the bends, bump everybody, throw the food.', time: 0, place: 'shop' },
   // PROP HUNT (multiplayer: the pub, Lidl, Lewis's): see prophunt.js
@@ -74,7 +76,7 @@ export const MODES = {
 // what a room's 'restart' / 'warm' name. (Checking MODES alone dropped the nights: a guest never got the host's QUIET NIGHT
 // or CUP FINAL, nor any PLAY AGAIN of one)
 // the recordings a game can't play: not fetched, nor kept decoded, till another starts (audio.js sfxOff)
-export const soundsOff = (id) => id === 'snd' || id === 'gungame' || id === 'fives' || id === 'salad' || id === 'trolley' ? ['food', 'power'] : [];
+export const soundsOff = (id) => id === 'snd' || id === 'gungame' || id === 'fives' || id === 'salad' || id === 'trolley' || id === 'nights' ? ['food', 'power'] : [];
 export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam').replace(/^bossme$/, 'boss'));
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {
@@ -286,7 +288,7 @@ export class Director {
     const SHORT = { snd: 'PLANT IT. DEFUSE IT. NO RESPAWNS', prophunt: 'HIDE AS ANYTHING. FIND THEM ALL', imposter: 'THERE IS AN IMPOSTER AMONG US', imposter2: 'THERE ARE TWO IMPOSTERS AMONG US', runpub: 'SERVE THE PUNTERS', sweep: 'GRAB THE GREEN GLOWS! DODGE OLIVER & AIDAN W', bbq: 'DON\'T LET IAN FEED YOU', classic: 'EAT EVERYTHING', everyone: 'EVERYONE IS HERE', intervention: 'NOBODY CAN STOP YOU', veggie: 'SWAT THE VEG', catch: 'CATCH IT IN YOUR MOUTH', bulkoff: '60 SECONDS', roam: 'HAVE A LOOK ROUND', bulkoff2: 'PLAYER ' + (this.player2 && this.player2.stage === 1 ? 2 : 1), date: 'DON\'T GET CAUGHT' };
     // (the line under it on a phone or a computer (js/band.js), where it's not just SHORT without the shouting: the narrator knows SHORT)
     const LINE = { everyone: 'Everyone’s here to stop you eating', sweep: 'Fill the trolley. Dodge Oliver and Aidan W', bbq: 'Don’t let Ian feed you', bulkoff: '60 seconds. Eat everything', bulkoffr: '60 seconds. Eat everything', bulkoff2: `Player ${this.player2 && this.player2.stage === 1 ? 2 : 1}. 60 seconds`, date: 'Eat when she’s not looking' };
-    if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad' && id !== 'trolley') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING', { l: LINE[id] });      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
+    if (id !== 'boss' && id !== 'snd' && id !== 'fives' && id !== 'salad' && id !== 'trolley' && id !== 'nights') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING', { l: LINE[id] });      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
     if (id === 'bulkoff2') { this.player2 = this.player2 && this.player2.stage === 1 ? { stage: 2, p1: this.player2.p1 } : { stage: 1 }; }
     else this.player2 = null;
     // IMPOSTER (multiplayer, the Oysterfleet): no food, no squad, no Tommy: see imposter.js
@@ -302,7 +304,7 @@ export class Director {
     if (id === 'snd') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.snd = g.makeSnd ? g.makeSnd() : null; sfx('gamestart', null, 1); return; }
     // KICK ABOUT (the cage): no food, no squad about, no Tommy; everything's in js/fives/index.js, on every game in a room
-    if (id === 'fives' || id === 'salad' || id === 'trolley') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
+    if (id === 'fives' || id === 'salad' || id === 'trolley' || id === 'nights') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null); this.removeTrolley();
       this.fives = g.makeFives ? g.makeFives() : null; return; }
     this.nextUp = null; if ((id === 'everyone' || id === 'intervention') && g.fx && g.fx.packCards) g.fx.packCards(Object.values(ATTACKS).flat().map(a => a.key));      // (their cards' pieces are fetched now, still packed: js/attackcards.js)
     if (id === 'bbq') this.bbqm = new BbqMode(this);      // (IAN'S BARBECUE: bbqmode.js, on every game in a room)

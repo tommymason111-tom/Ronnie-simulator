@@ -229,14 +229,16 @@ function packPictures(gltf) {
 // and three at a time, so whoever's picked in the lobby meanwhile (fetchModel) comes soon. A game's begun: still three at a time, behind the
 // place's own things ('this game', main.js runGame), the people that game wants first (sooner). All at once, as it was, every one of the
 // fifteen (50 MB) took a share of a phone's line from the few the first picture needs: 70 s to get into the pub on 4G
+// (rest: nobody else fetched for now: a game with none of them in it (js/nights) has no use for 170 MB of skins, or for one being unpacked in the middle of it. The next game to say who it wants starts it again)
+let RESTING = false; export const rest = (on) => { RESTING = on; };
 export function preloadModels(urls, each) {
   let n = 0; const L = QUEUE = urls.slice(); return new Promise((ok) => { if (!L.length) { ok(); return; }
     // (the next one once this one's file is here (or it's taking an age: one that's stuck never holds up the rest), not whole: a place is being made meanwhile and nobody's unpacked till it is ('the place'). No more than four files waiting like that, for three seconds past it at most: one that's stuck never holds up the rest)
     const get = (u) => new Promise((r) => { LAND.set(u, r); setTimeout(r, 12000); const got = () => { r(); n++; if (each) each(n, urls.length); if (n === urls.length) ok(); }; fetchModel(u).then(got, got); }).then(() => LAND.delete(u));
     const waiting = () => { let k = 0; for (const v of GOT.values()) if (v === 2) k++; return k; };
-    for (let i = 0; i < 3; i++) (async () => { await after('the title', 'the pages'); for (;;) { await after('this game'); for (let k = 0; k < 100 && waiting() >= 4; k++) { await after('the place'); await new Promise(r => setTimeout(r, 30)); } if (i === 2) await after('the people'); if (!L.length) return; await get(L.shift()); } })(); });      // (two at a time while a game's people are coming: the first of them are here sooner)
+    for (let i = 0; i < 3; i++) (async () => { await after('the title', 'the pages'); for (;;) { await after('this game'); while (RESTING) await new Promise(r => setTimeout(r, 700)); for (let k = 0; k < 100 && waiting() >= 4; k++) { await after('the place'); await new Promise(r => setTimeout(r, 30)); } if (i === 2) await after('the people'); if (!L.length) return; await get(L.shift()); } })(); });      // (two at a time while a game's people are coming: the first of them are here sooner)
 }
-export function sooner(urls) { const on = new Set(QUEUE), first = [...new Set(urls)].filter(u => on.has(u)), was = new Set(first); QUEUE.splice(0, QUEUE.length, ...first, ...QUEUE.filter(u => !was.has(u))); }
+export function sooner(urls) { RESTING = false; const on = new Set(QUEUE), first = [...new Set(urls)].filter(u => on.has(u)), was = new Set(first); QUEUE.splice(0, QUEUE.length, ...first, ...QUEUE.filter(u => !was.has(u))); }
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.
