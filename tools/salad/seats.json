@@ -13,5 +13,8 @@
   "ethan4": {"legs": 0},
   "noah": {"feet": [0.44, 1]},
   "ronnie": {"feet": [0.235, 1]},
-  "alfie2": {"legs": 0}
+  "alfie2": {"legs": 0},
+  "_with": {
+    "harry": {"man": "harrysgirl", "at": [0.15, 0.128, -0.11], "k": [0.53, 0.53, 0.53], "shade": [-0.3, 0.3, 0.45, 0.85], "feet": [0, 1], "wave": [5.5, 0.9]}
+  }
 }
