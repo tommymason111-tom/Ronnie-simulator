@@ -110,7 +110,7 @@ export class SpriteLayer {
 // if one is drawn on anyway it simply comes back out as its own sign again (unpackSign), so nothing can go stale.
 const isCanvas = (im) => (typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement) || (typeof OffscreenCanvas !== 'undefined' && im instanceof OffscreenCanvas);
 const OTHER_MAPS = ['normalMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap', 'specularMap', 'envMap'];
-const matKey = (m) => [m.type, m.transparent, m.opacity, m.side, m.depthWrite, m.depthTest, m.alphaTest, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.toneMapped, m.fog, m.blending, m.map.colorSpace].join('|');
+const matKey = (m) => [m.type, m.transparent, m.opacity, m.side, m.depthWrite, m.depthTest, m.alphaTest, m.color && m.color.toArray().map(v => v.toFixed(3)).join(), m.emissive && m.emissive.getHex(), m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.toneMapped, m.fog, m.blending, m.map.colorSpace].join('|');
 export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = null, stop = null } = {}) {      // (2048 and four gaps: four 512 signs or two 1024s to a row (at 2048 it was three and one: a quarter of every sheet empty))
   const cands = scene.children.filter(o => {
     if (!o.isMesh || o.isInstancedMesh || !o.userData.sign || o.userData.live || o.userData.sign === 'photo' || !o.visible || o.children.length) return false;
