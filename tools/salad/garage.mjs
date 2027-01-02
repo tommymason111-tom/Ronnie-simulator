@@ -6,6 +6,7 @@ import { Rays } from '../cage/shapes.mjs'; import { fitted } from './mould.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), { PI, sin, cos, round, sqrt, abs, max, min } = Math;
 // what's drawn -> what's hit: [times, and then] for x, y, z. (The tail's let stick out a couple of centimetres: the back wheels do)
 const BOX = { x: 0.4335, y0: 0.0145, y1: 0.4015, z0: -0.488, z1: 0.7415, floor: -0.170 }, FIT = [[BOX.x / 0.44, 0], [(BOX.y1 - BOX.y0) / 0.4, BOX.y0], [(BOX.z1 - BOX.z0) / 1.24, BOX.z0 + 0.5 * (BOX.z1 - BOX.z0) / 1.24]], back = (v, a) => (v - FIT[a][1]) / FIT[a][0];
+export const unfit = (p) => p.map((v, a) => back(v, a));      // (somewhere on the finished car, as it's drawn before C.fit())
 export const GROUND = BOX.floor, FLOOR = back(BOX.floor, 1);
 // where the wheels stand, as they're drawn. The match has the front ones 0.5125 ahead and 0.259 out, the back ones 0.3375 behind and 0.295 out: the tyre's on that spot, with its outside nearer the bodywork's
 export const SPOTS = { f: { x: 0.309, z: back(0.5125, 2), r: 0.125 / FIT[2][0] }, b: { x: 0.338, z: back(-0.3375, 2), r: 0.15 / FIT[2][0] } }, ARCH = [[SPOTS.f.z, FLOOR + SPOTS.f.r + 0.004, SPOTS.f.r + 0.026, 0.205], [SPOTS.b.z, FLOOR + SPOTS.b.r + 0.004, SPOTS.b.r + 0.026, 0.235]];
