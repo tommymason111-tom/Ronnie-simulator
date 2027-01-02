@@ -11,7 +11,7 @@ export const CARS = {
   noah: { name: 'THE DEMOLITION TRUCK', c: ['#ff9800', '#1b1b1b'], joke: 'Reverses with a beep. Forwards with a wall.', horn: 'reverse', trail: 'dust', bang: 'bricks' },
   oliver: { name: 'THE SECURITY BUGGY', c: ['#ffe21a', '#1a3f9e'], joke: 'Seen you on camera four. Posted it.', horn: 'reverse', trail: 'likes', bang: 'flash' },      // (oliver4: garage.js firstOf)
   dylan: { name: 'CHAMPAGNE SUPERNIBLET', c: ['#17171a', '#d9b25a'], joke: 'Anyway, here\'s Dylan.', horn: 'riff', trail: 'notes', bang: 'rubbish' },      // (dylan2: garage.js firstOf)
-  connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'The meter\'s been on since Friday.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
+  connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'Just the one. Then just the one more.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
   ethan: { name: 'THE CAN', c: ['#0b1e4a', '#cfd8e6'], joke: 'Do not shake before driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
   ian: { name: 'THE BOAT', c: ['#1565c0', '#f5f5f0'], joke: 'Never been on the lake. Never been off the drive.', horn: 'ship', trail: 'bubbles', bang: 'fish' },
   alfie: { name: 'THE BOY RACER', c: ['#034694', '#f5f6f8'], joke: 'The celery\'s the aerial. Don\'t ask.', horn: 'airhorn', trail: 'confetti', bang: 'fireworks' },
