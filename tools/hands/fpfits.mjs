@@ -17,6 +17,8 @@ try {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   await p.addInitScript((nb) => { try { sessionStorage.setItem('rs_newbody', nb); } catch (e) {} }, NB ? '1' : '0');
   await p.addInitScript(() => { globalThis.__FPFITS = []; try { sessionStorage.setItem('rs_fpship', '0'); localStorage.removeItem('rs_fpfits1'); } catch (e) {} window.requestIdleCallback = (f) => setTimeout(() => f({ timeRemaining: () => 50 }), 0); });
+  // (the guns' holds solved beforehand: tools/hands/solve.mjs, `HOLDS=<its file>`: everything it has, by person, hand and hold; the rest are fitted as ever)
+  if (process.env.HOLDS) await p.addInitScript((h) => { globalThis.__HOLDS = h; }, JSON.parse(fs.readFileSync(process.env.HOLDS, 'utf8')));
   p.on('console', m => { if (/fparms/.test(m.text())) console.log('  ', m.text().slice(0, 300)); });
   await startGame(p, { place: 'pub', mode: 'snd' });
   await p.evaluate(() => RS.renderer.setAnimationLoop(null));

@@ -75,6 +75,8 @@ export function fpMat(m) {
   f = m.clone(); f.userData = { fpOf: true }; const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
   f.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.rsFpProj = fpProj; sh.uniforms.rsFpOn = fpOn;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 rsFpProj;\nuniform float rsFpOn;').replace('#include <project_vertex>', FP_VERT);
+    // (the skin always lit from its outside: it's drawn both sides, and as a forearm turned palm up a few of its thinnest triangles folded over and were lit from behind: dark slits across it)
+    if (sh.fragmentShader.includes('varying float vTone')) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     if (sh.fragmentShader.includes('varying vec4 vSurf')) { sh.uniforms.rsHole = fpHole; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rsHole;\nvoid main() {\n  if (rsHole.z > 0.0 && distance(vViewPosition.xy, -rsHole.xy * vViewPosition.z) < rsHole.z * vViewPosition.z) discard;'); } };
   f.customProgramCacheKey = () => 'rsfp|' + key;
   MATS.set(m, f); return f;
@@ -88,7 +90,8 @@ export function fpify(obj) {
 // each twin a first-person thing will draw, with the kind of thing it's on (its program's key here)
 function twins(obj, fn) {
   const walk = (o) => { if (o.userData && o.userData.fpSkip) return;
-    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material && !o.isSkinnedMesh) for (const m of [].concat(o.material)) { const t = fpMat(m); if (t) fn(t.id + (o.isInstancedMesh ? 'i' : o.isSprite ? 's' : o.isPoints ? 'p' : o.isLine ? 'l' : ''), t, o); }
+    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material) for (const m of [].concat(o.material)) { const wk = m.customProgramCacheKey(), gun = /(^|\|)weapon-/.test(wk); if (o.isSkinnedMesh && !gun) continue;      // (the rebuilt guns' pictures are each their own material but one program between them: built once, for a jointed one and for a plain one)
+      const t = fpMat(m); if (t) fn((gun ? wk.replace('rsfp|', '') + JSON.stringify(t.defines || 0) : t.id) + (o.isSkinnedMesh ? 'k' : o.isInstancedMesh ? 'i' : o.isSprite ? 's' : o.isPoints ? 'p' : o.isLine ? 'l' : ''), t, o); }
     for (const c of o.children) walk(c); };
   walk(obj);
 }
@@ -233,9 +236,14 @@ function ship(ch) {
   if (!/^[a-z]+$/.test(ch) || ss('rs_fpship') === '0') return null; if (SHIP.has(ch)) return SHIP.get(ch).got; const s = { d: null, on: true }; SHIP.set(ch, s);
   return s.got = fetch('./assets/squad/fpfits/' + handsKey(ch) + '.json' + VER).then(r => r.ok ? r.json() : null).then(d => { if (d && d.fmt === 1 && d.fits) s.d = d; }).catch(() => {}).then(() => { s.on = false; for (const x of QUEUE) if (x.ch === ch) x.hard = false; });      // (come in the middle of a round: looked at again)
 }
+// (a hold as it's kept: how deep, where the gun is, each finger joint's turn (77 numbers); and for a gun whose first finger lies along it till it fires, twelve more: that finger's
+// three joints on the trigger, trigQ)
+const isHold = f => Array.isArray(f) && (f.length === 77 || f.length === 89), holdOf = f => ({ pen: f[0], T: new THREE.Matrix4().fromArray(f, 1), q: Float32Array.from(f.slice(17, 77)), p: f.length === 89 ? Float32Array.from(f.slice(77)) : null });
+export function trigQ(fit, k) { if (!fit.p || !(k > 0)) return fit.q; const o = fit.tq || (fit.tq = Float32Array.from(fit.q)), a = fit.q, b = fit.p;
+  for (let i = 0; i < 12; i += 4) { const n = 12 + i, s = a[n] * b[i] + a[n + 1] * b[i + 1] + a[n + 2] * b[i + 2] + a[n + 3] * b[i + 3] < 0 ? -k : k; let l = 0; for (let j = 0; j < 4; j++) { const v = a[n + j] * (1 - k) + b[i + j] * s; o[n + j] = v; l += v * v; } l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) o[n + j] /= l; } return o; }
 function shipped(body, S, g, spec, t) {
   const s = SHIP.get(body.ch), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (s && s.on) fitStats.late++; if (!e) return null;
-  if (d.url === body.url && near(d.hands, body.nums, 2.5e-4) && e.s === spec && e.t[0] === t[0] && near(e.t, t, 1e-3) && Array.isArray(e.f) && e.f.length === 77) return e.f;
+  if (d.url === body.url && near(d.hands, body.nums, 2.5e-4) && e.s === spec && e.t[0] === t[0] && near(e.t, t, 1e-3) && isHold(e.f)) return e.f;
   fitStats.not++; return null;
 }
 // (yours, asked for as the page opens and the moment you pick somebody (menu.js pickChar), before the game's own files: it's a few KB, and nothing
@@ -244,13 +252,15 @@ window.__fpShip = ship; try { ship((localStorage.getItem('rs_mp_char') || 'ronni
 // (ready: only if it's worked out already, by this device or in the file; if not, undefined, and nothing's kept)
 function fitFor(body, S, g, ready = false) {
   const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
+  if (g.wait && g.wait()) return undefined;      // (a rebuilt gun whose shape isn't here yet: asked again, never fitted to another and kept)
   const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
-  if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = own && own.length === 77 ? own : shipped(body, S, g, spec, t);
+  if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = isHold(own) ? own : shipped(body, S, g, spec, t);
     how = !kept ? 'made' : kept === own ? 'kept' : 'file'; if (!kept && ready) return undefined;
-    if (kept) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
-    else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1); if (/^food:/.test(g.key)) surfaceDone('fp|' + g.key);
+    if (kept) { b = holdOf(kept); b.kept = true; }
+    else { const X = globalThis.__HOLDS && globalThis.__HOLDS[body.ch + '|' + S + '|' + g.key]; if (X) { b = holdOf(X); b.T.multiply(g.frame || new THREE.Matrix4()); }      // (solved beforehand: tools/hands/solve.mjs, by way of fpfits.mjs)
+      const Sf = b ? null : surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1); if (/^food:/.test(g.key)) surfaceDone('fp|' + g.key);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
-      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); if (globalThis.__FPFITS) globalThis.__FPFITS.push({ ch: body.ch, url: body.url, hands: body.nums, k: S + '|' + g.key, s: spec, t, f: STORE[sk] }); } }
+      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4), ...(b.p ? Array.from(b.p, r4) : [])]; saveSoon(); if (globalThis.__FPFITS) globalThis.__FPFITS.push({ ch: body.ch, url: body.url, hands: body.nums, k: S + '|' + g.key, s: spec, t, f: STORE[sk] }); } }
     if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; }
     fitStats[how]++; if (fitStats.log.length < 400) fitStats.log.push([key, how, Math.round(t0), Math.round(performance.now() - t0)]); }
   FITS.set(key, b); return b;
@@ -259,13 +269,18 @@ function fitFor(body, S, g, ready = false) {
 // hand (its digits) and grip. Never fitted in the frame that asks: null till it's done (one at a time, between frames),
 // and whoever asked holds it some plainer way till then. undefined: it can't be fitted
 const OFITS = new WeakMap(), OQ = [];
-export function fitOther(rag, S, g) {
+// (the same holds as their own eyes see, from their file: who: whose hands these are)
+function shippedOther(D, rag, S, g, who) { const s = who && SHIP.get(who), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (!who) return null; if (!s) { ship(who); return undefined; } if (s.on) return undefined; if (!e || !isHold(e.f)) return null;
+  const o = S === 'L' ? 2 : 11, w = D.h.frame.wrist, c = rag.handC && rag.handC[SIDE[S]], H = d.hands; if (!c || !near([...w, c.x, c.y, c.z, D.HL || 0], H.slice(o, o + 7), 1e-3) || e.s !== hashStr(JSON.stringify(g.spec))) return null;
+  const b = holdOf(e.f); b.Ti = b.T.clone().invert(); return b; }
+export function fitOther(rag, S, g, who = null) {
   const D = rag && rag.digits && rag.digits[SIDE[S]]; if (!D || !g) return undefined;
   let m = OFITS.get(D); if (!m) OFITS.set(D, (m = new Map())); if (m.has(g.key)) return m.get(g.key);
+  const own = shippedOther(D, rag, S, g, who); if (own === undefined) return null; if (own) { m.set(g.key, own); return own; }
   m.set(g.key, null); OQ.push({ D, m, g }); if (OQ.length === 1) setTimeout(pumpOther, 0); return null;
 }
 function pumpOther() {
-  const x = OQ[0]; if (!x) return; let b;
+  const x = OQ[0]; if (!x) return; let b; if (x.g.wait && x.g.wait()) { OQ.push(OQ.shift()); setTimeout(pumpOther, 120); return; }
   try { const Sf = surfaceOf('fp|' + x.g.key, x.g.surf(), x.g.spec.abs ? new THREE.Vector3(...x.g.spec.abs) : null); if (Sf) b = fitGrip(x.D, Sf, x.g.spec, 1);
     if (b && b.T.elements.every(Number.isFinite)) b.Ti = b.T.clone().invert(); else b = undefined; } catch (e) { console.warn('fparms grip (other)', x.g.key, e); b = undefined; }
   x.m.set(x.g.key, b); OQ.shift(); if (OQ.length) setTimeout(pumpOther, 30);
@@ -277,7 +292,7 @@ function pump() {
   // (never worked out while a round's being played (fpArms.hush, js/sndguns.js: half a second to a second each on a slow phone): only what's
   // ready is taken then, and the rest (hard) wait for the shop or the round's end, the hands drawn the old way till they're done, as ever)
   const go = () => { qOn = false; const quiet = !!(fpArms.hush && fpArms.hush()), i = quiet ? QUEUE.findIndex(x => !x.hard) : 0; if (i < 0) { qOn = true; setTimeout(() => { qOn = false; pump(); }, 500); return; }
-    const x = QUEUE.splice(i, 1)[0]; if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && fitFor(b, x.S, x.grip, quiet) === undefined) { x.hard = true; QUEUE.splice(i, 0, x); } } pump(); };
+    const x = QUEUE.splice(i, 1)[0]; if (x && x.grip.wait && x.grip.wait()) { QUEUE.push(x); qOn = true; setTimeout(() => { qOn = false; pump(); }, 150); return; } if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && fitFor(b, x.S, x.grip, quiet) === undefined) { x.hard = true; QUEUE.splice(i, 0, x); } } pump(); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: QUEUE[0].soon && fpArms.hush ? 300 : 2000 }); else setTimeout(go, 80);      // (soon: the gun in your hands, in S&D: done in the shop you bought it in, before the round)
 }
 
@@ -316,8 +331,8 @@ export class FPArms {
   warmFor(obj) {
     if (!obj || !this.renderer) return true; let ok = true; const list = [];
     twins(obj, (k, t, o) => { if (WARMED.has(k)) return; ok = false; if (WARMING.has(k)) return; WARMING.add(k);
-      const s = o.isSprite ? new THREE.Sprite(t) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, t, 1) : o.isPoints ? new THREE.Points(o.geometry, t) : o.isLine ? new THREE.Line(o.geometry, t) : new THREE.Mesh(o.geometry, t);
-      s.userData.wk = k; s.frustumCulled = false; list.push(s); });
+      const s = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, t) : o.isSprite ? new THREE.Sprite(t) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, t, 1) : o.isPoints ? new THREE.Points(o.geometry, t) : o.isLine ? new THREE.Line(o.geometry, t) : new THREE.Mesh(o.geometry, t);
+      if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix); s.userData.wk = k; s.frustumCulled = false; list.push(s); });
     if (list.length) this.gently(list).then(() => { for (const s of list) { WARMED.add(s.userData.wk); WARMING.delete(s.userData.wk); } });
     return ok;
   }
@@ -419,7 +434,10 @@ export class FPArms {
     // two bones from the shoulder: the elbow down, out and a little back
     const sh = A.S, d = _v2.copy(Wt).sub(sh), dist = d.length(), Lu = A.Lu, Lf = A.Lf;
     const D = THREE.MathUtils.clamp(dist, Math.abs(Lu - Lf) + 0.01, Lu + Lf - 0.002); A.reach = dist / (Lu + Lf); A.miss = Math.max(0, dist - D);
-    const P = window.__fppole, dn = d.normalize(), sx = S === 'L' ? 1 : -1, pole = _v3.set(sx * (w.out ?? (P ? P[0] : 0.55)), -1, -(w.back ?? (P ? P[1] : 0.3))).normalize();
+    // (a hold solved beforehand (sndguns.js SOLVED) has the palm turned up under the gun: a real forearm turns about 150 degrees that way from palm down,
+    // not the 80 kept to below, which held the elbow out to the side and bent the wrist 70 degrees instead)
+    const onG = w.mix ? w.mix.a.grip : w.grip, goal = !!(onG && onG.spec && onG.spec.goal), up = S === 'L' ? -1 : 1, wide = goal && onG.key.endsWith(':C') ? 0.11 : 0.05;
+    const P = goal && S === 'L' ? [0.2, 0.1] : window.__fppole, dn = d.normalize(), sx = S === 'L' ? 1 : -1, pole = _v3.set(sx * (w.out ?? (P ? P[0] : 0.55)), -1, -(w.back ?? (P ? P[1] : 0.3))).normalize();
     const perp = pole.addScaledVector(dn, -pole.dot(dn)); if (perp.lengthSq() < 1e-6) perp.set(sx, 0, 0); perp.normalize();
     const a = (Lu * Lu - Lf * Lf + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, Lu * Lu - a * a)), Wc = new THREE.Vector3().copy(sh).addScaledVector(dn, D);
     // (the elbow swung round the shoulder-to-wrist line, from there, onto the plane through your eye and the arm's two
@@ -437,7 +455,9 @@ export class FPArms {
     const bend = (th) => { at(th, _sE); _su.subVectors(_sE, sh).normalize(); _sf.subVectors(Wc, _sE).normalize(); _sh.crossVectors(_su, _sf); if (_sh.lengthSq() < 1e-5) _sh.crossVectors(perp, _su); _sh.normalize();
       const q0 = frameTurn(A.f0, A.h0, _sf, _sh, _sq).invert().multiply(Rh), dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = _sq2.set(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
       let g = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) g = -g; g = wrapPi(g + A.r0);      // (from the palm down)
-      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4) - A.r0).invert().multiply(q0); const wb = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); return 0.6 * Math.abs(th - tE) + 4 * Math.max(0, wb - 0.75) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, Math.abs(g) - 1.4); };
+      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.6, 2.6) - A.r0).invert().multiply(q0); const wb = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); return goal && S === 'L' ? 8 * Math.max(0, _sE.x - Wc.x - wide, wide - 0.05 - _sE.x + Wc.x) + 2.5 * Math.max(0, wb - 1) + 20 * Math.max(0, wb - 1.2) + 2 * Math.max(0, g * up - 1.75) + 4 * Math.max(0, -g * up - 1.4)      // (the elbow under what it holds, no more than 5cm out from the wrist; 11 for a pistol's, that comes in from the side)
+        : goal ? 0.3 * Math.abs(th - tE) + 2 * Math.max(0, wb - 0.35) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, g * up - 2.5, -g * up - 1.4)
+        : 0.6 * Math.abs(th - tE) + 4 * Math.max(0, wb - 0.75) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, Math.abs(g) - 1.4); };
     // (the whole swing looked over too, coarsely: when a hollow elsewhere is clearly better than the one the elbow's in,
     // it heads there instead, at the same pace. Found only near where it was, a new hold could leave it stuck: the
     // corner hand's can, picked up after a burger, had the elbow stay out to the right, the wrist bent 102 degrees and
@@ -457,7 +477,7 @@ export class FPArms {
     const q0 = qh.clone().invert().multiply(Rh);      // (the hand's turn against the forearm, no roll)
     const dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = new THREE.Quaternion(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
     let ang = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) ang = -ang; ang = wrapPi(ang + A.r0);      // (from the palm down: r0)
-    const roll = THREE.MathUtils.clamp(ang, -2.4, 2.4) - A.r0, qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
+    const roll = THREE.MathUtils.clamp(ang, -2.6, 2.6) - A.r0, qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
     const wq = qr.clone().invert().multiply(q0);      // (what's left for the wrist: a bend, 75 degrees at most)
     const wa = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); if (wa > 1.31) wq.slerp(I, 1 - 1.31 / wa); A.wa = wa; A.tw = ang;      // (kept: the wrist's bend and the forearm's roll asked for)
     // (a model whose scan holds its palm forward (Ronnie's, r0 past 30 degrees from palm down) has every hold's forearm
@@ -471,7 +491,7 @@ export class FPArms {
     hp.q.copy(wq);
     // the fingers: the fitted grip's, or a curl
     const gw = w.gw ?? 1;
-    if (w.fit && gw > 0) { hp.grip = w.fit.q; hp.gw = hp.gw && hp.gw.length === 5 ? hp.gw.fill(gw) : new Float32Array(5).fill(gw); hp.open = 0; }
+    if (w.fit && gw > 0) { hp.grip = trigQ(w.fit, w.trig); hp.gw = hp.gw && hp.gw.length === 5 ? hp.gw.fill(gw) : new Float32Array(5).fill(gw); hp.open = 0; }
     else { hp.grip = null; hp.gw = null; hp.open = 0; }
     // (w.shape: one of the hand shapes every character makes (js/anatomy.js HAND_SHAPES: 'point', 'grip'...), through
     // anatomy's poseHand, so a shape's fixed once for everyone, first person too; its wrist turn is the arm's, above)

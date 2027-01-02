@@ -1,23 +1,23 @@
-// A THING'S HOLD IN EVERYBODY'S HAND, WORKED OUT BEFOREHAND: node tools/hands/holds.mjs
-// Runs the game in a browser, has js/grips.js fit S&D's bomb to every squad model's left hand as the game would (at the size it's carried, and the size it's
-// planted), and writes the answers in one file (assets/squad/bomb_holds.prep: js/bodyprep.js's format, gzipped) plus bomb_holds.json (what it was made from).
-// Run it again when a model or its hands, js/grips.js's fit, the bomb's hold (GRIPS) or its model changes (tests/lint.test.mjs, tests/bombhold.test.mjs say so).
-// A file that's out of date is never used: the game fits it itself.
-import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import crypto from 'crypto'; import { fileURLToPath } from 'url';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), DIR = path.join(ROOT, 'assets/squad'), { launch, newPage, startGame } = await import(path.join(ROOT, 'tests/lib/game.mjs')), { fitCode } = await import(path.join(ROOT, 'tests/lib/fitcode.mjs'));
-const people = fs.readdirSync(DIR).filter(f => /_rig\.glb$/.test(f)).map(f => f.replace(/_rig\.glb$/, '')).sort(), b = await launch(); let out;
-try {
-  const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { sessionStorage.setItem('rs_holdfile', '0'); }); await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-  out = await p.evaluate(async (people) => {
-    RS.renderer.setAnimationLoop(null); const G = await import('./js/grips.js'), { bombModel, BOMB_HELD } = await import('./js/snd.js'), { packPrep, readPrep, same } = await import('./js/bodyprep.js'), wait = (ms) => new Promise(r => setTimeout(r, ms));
-    const m = bombModel().mesh, side = 'lArmL', data = { spec: JSON.stringify(G.GRIPS.bomb), looks: G.thingLooks(m), who: {} }, ms = {}; RS.scene.add(m);
-    for (const ch of people) { const av = RS.net.makeAvatar({ id: 'hh-' + ch, name: '', char: ch }), g = av.c.rag; for (let i = 0; i < 1500 && !g.mesh; i++) await wait(20); if (!g.mesh || !g.digits) continue;
-      const at = {}, t0 = performance.now(); for (const s of BOMB_HELD) { m.scale.setScalar(s); const h = G.holdItem(g, side, m, 'bomb'), k = h && h.bake; if (!k || !k.q) continue; at[h.scale] = { q: k.q, T: Float64Array.from(k.T.elements), pen: k.pen, out: k.out, contact: k.contact, tuck: k.tuck, frame: k.frame }; }
-      ms[ch] = Math.round(performance.now() - t0); if (Object.keys(at).length === BOMB_HELD.length) data.who[g.modelKey + '|' + side] = { hand: G.handLooks(g.digits[side]), at }; av.dispose(); }
-    const bytes = packPrep(data); return { b64: btoa(Array.from(bytes, x => String.fromCharCode(x)).join('')), same: same(readPrep(bytes), data), n: Object.keys(data.who).length, ms }; }, people);
-  if (p.errors.length) console.log('page errors', p.errors.slice(0, 3));
-} finally { await b.close(); }
-if (out.n !== people.length || !out.same) { console.log(out.n, 'of', people.length, out.same ? '' : 'NOT THE SAME READ BACK', ': not written'); process.exit(1); }
-const gz = zlib.gzipSync(Buffer.from(out.b64, 'base64'), { level: 9 }); fs.writeFileSync(path.join(DIR, 'bomb_holds.prep'), gz);
-fs.writeFileSync(path.join(DIR, 'bomb_holds.json'), JSON.stringify({ note: 'tools/hands/holds.mjs: how everybody holds S&D\'s bomb, as js/grips.js fits it. Run it again when js/grips.js\'s fit changes', fit: crypto.createHash('sha1').update(fitCode(ROOT)).digest('hex').slice(0, 12), ms: out.ms }, null, 1) + '\n');
-console.log('assets/squad/bomb_holds.prep', people.length, 'people,', Math.round(gz.length / 1024) + ' KB, was', Object.values(out.ms).reduce((a, x) => a + x, 0), 'ms');
+// EVERYBODY'S HOLD ON EVERY GUN, SOLVED (tools/hands/solve.mjs, goals.mjs), several at once:
+//   NEWBODY=1 node tools/hands/dump.mjs <dir>; NEWBODY=1 node tools/hands/holds.mjs <dir> <out.json> [who,who] [gun,gun]; NEWBODY=1 HOLDS=<out.json> node tools/hands/fpfits.mjs
+// Says of each: mm inside (pen), mm off (each digit's three bones, the palm), and adds to what's in out.json already. TRIS=<file>: the hands as posed, to look at
+import fs from 'fs'; import { Worker, isMainThread, workerData, parentPort } from 'worker_threads'; import os from 'os';
+import { makeHand, solve, pull, fieldOf, skinTris, kept } from './solve.mjs'; import { GUNS, firing, under, cup, fist } from './goals.mjs';
+const WHO = 'ronnie,tommy,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe', NB = process.env.NEWBODY === '1' ? '_body' : '', I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+if (isMainThread) {
+  const [dir, out, who = WHO, guns = Object.keys(GUNS).join(',')] = process.argv.slice(2), jobs = guns.split(','), H = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out)) : {}, V = []; let n = Math.min(jobs.length, Math.max(1, os.cpus().length - 1));
+  const next = () => { const g = jobs.shift(); if (!g) return Promise.resolve(); return new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { dir, g, who: who.split(',') } }); w.on('message', m => { if (m.say) console.log(m.say); if (m.k) H[m.k] = m.f; if (m.v) V.push(m.v); }); w.on('error', no); w.on('exit', ok); }).then(next); };
+  await Promise.all(Array.from({ length: n }, next)); fs.writeFileSync(out, JSON.stringify(H)); if (process.env.TRIS) fs.writeFileSync(process.env.TRIS, JSON.stringify(V));
+} else {
+  const { dir, g, who } = workerData, P = JSON.parse(fs.readFileSync(dir + '/guns.json'))[g].parts, G = GUNS[g], all = Object.entries(P).filter(([n]) => !G.loose || n !== 'mag').flatMap(([, l]) => l);
+  const field = (c, r, T = all) => fieldOf(T, c.map(v => v - r), c.map(v => v + r), 0.0015), fR = field(add3(G.R.o, [0, 0, 0]), 0.125); let fL = null;
+  for (const w of who) { const h = JSON.parse(fs.readFileSync(`${dir}/${w}${NB}.json`)), R = makeHand(h.sides.R), L = makeHand(h.sides.L), hands = [];
+    const done = (k, H, r, q = []) => { const d = r.seg.map(s => s.join('/')).join(' '), a = angles(H, r); parentPort.postMessage({ k: `${w}|${k === 'R' ? 'R' : 'L'}|sd:${g}:r:u:${k}`, f: [...kept(H, r, I4), ...q], say: `${g} ${w} ${k} cost ${r.c.toFixed(0)} pen ${r.pen.toFixed(1)} palm ${r.palm.toFixed(1)} bones ${d}${a}` }); hands.push({ T: [...skinTris(H, r.S)].map(v => +v.toFixed(5)), p: H.tri.filter((_, i) => i % 3 === 0).map(v => H.main[v]) }); };
+    const r = solve(R, fR, firing(G.R)), t = G.R.pull && pull(R, fR, firing(G.R), r, G.R.pull); done('R', R, r, t ? t.q : []); if (t) { parentPort.postMessage({ say: `${g} ${w} pull ${t.off.toFixed(1)}mm off the trigger` }); hands.at(-1).T2 = [...skinTris(R, t.S)].map(v => +v.toFixed(5)); }
+    if (G.C) { const f = fR.clone().join(fieldOf([...skinTris(R, r.S)], fR.lo, fR.lo.map((v, k) => v + (fR.n[k] - 1) * fR.h), fR.h, true)); done('C', L, solve(L, f, cup(G.C, r.S))); }
+    if (G.L) { const c = G.L.grip ? G.L.o : [0, (G.L.bottom + G.L.top) / 2 - 0.01, G.L.back - 0.045]; fL = fL || field(c, 0.125); done('L', L, solve(L, fL, G.L.grip ? fist(G.L) : under(G.L))); }
+    parentPort.postMessage({ v: { g, w, hands } }); }
+}
+function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+// (any joint past a real one's limits: what fingerRules would still move)
+function angles(H, r) { return r.S.over > 0.02 ? ` OVER ${r.S.over.toFixed(2)}` : ''; }

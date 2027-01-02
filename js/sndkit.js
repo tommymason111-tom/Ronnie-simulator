@@ -8,8 +8,9 @@
 import * as THREE from 'three';
 import { part, merge, vcLambert, vcPhong, box, cyl, sph } from './geo.js';
 import { REAL, grenadeParts } from './sndreal.js';
-import { hasWpn, wpnModel, wpnGeos, wpnArt, hasGeos, addNodes, lodWatch, HOLD, weaponPreview } from './weapons/asset.js';
+import { isBaked, skinOf, dress, packReady, hasWpn, wpnModel, wpnGeos, wpnArt, hasGeos, addNodes, lodWatch, HOLD, weaponPreview } from './weapons/asset.js';
 import { wpnMaterial } from './weapons/mat.js';
+import { bakedBody, before, pack } from './weapons/baked.js';
 import { CAMO, wearCamo, myCamo, camoSwatch } from './camos.js';      // (the patterns on them)
 import { itemGeo, BOMB_PTS } from './weapons/items.js';      // (THE BOMB and the laptop: made like the guns)
 
@@ -164,7 +165,7 @@ for (const t of ['R', 'B']) { const [name, short, ico] = TEAM_NAMES[t]; Object.a
 Object.assign(SDW, SDW_REAL);
 // one gun's model: geometries for its parts and where things are on it (built once each)
 export const gunCached = (id) => gunCache[id] || null;      // (made already, or nothing: js/gunshelf.js)
-export function gunModel(id) { return gunCache[id] || (gunCache[id] = wpnModel(hasWpn(id) ? id : FREE_GUN)); }      // (js/weapons: every gun has its own model)
+export function gunModel(id) { const k = before.on ? id + ' before' : id; return gunCache[k] || (gunCache[k] = wpnModel(hasWpn(id) ? id : FREE_GUN)); }      // (js/weapons: every gun has its own model)
 // a gun as a thing in the world: a Group of its parts (named body, mag, act, spin) so it can be taken apart.
 // Shiny (the Phong vertex-colour material the game already has)
 // (a tighter, brighter highlight than the shared vcPhong: the same program, so no new shader)
@@ -172,7 +173,7 @@ export function gunModel(id) { return gunCache[id] || (gunCache[id] = wpnModel(h
 // (grip_R, grip_L, hand_L, muzzle, eject, sight, mag, stock: js/weapons/asset.js) are Object3Ds on it (userData.nodes).
 // The real guns are drawn in the weapons' own material (js/weapons/mat.js) and change their level of detail by distance
 export function newGun(id, camo = null) {      // (camo: js/camos.js; none: its own finish)
-  const m = gunModel(id), g = new THREE.Group(); g.name = 'gun ' + id; const mat = wpnMaterial();
+  const m = gunModel(id), pk = isBaked(id) && !m.low ? pack(id, 0) || pack(id, 1) : null, g = new THREE.Group(); g.name = 'gun ' + id; if (pk) return rebuilt(id, m, pk, g, camo); const mat = wpnMaterial();
   const add = (k, geo) => { if (!geo) return null; const ms = new THREE.Mesh(geo, mat); ms.name = 'part_' + k; g.add(ms); return ms; };
   const body = add('body', m.geos.body);
   // (the parts that turn are built round their own middle so they turn on the spot)
@@ -183,6 +184,13 @@ export function newGun(id, camo = null) {      // (camo: js/camos.js; none: its 
   g.userData = { gun: id, muzzle: m.muzzle, eject: m.eject, sight: m.sight, fore: m.fore, model: m, parts: { body, mag, act, spin }, rest: { mag: mag ? mag.position.clone() : null, act: act ? act.position.clone() : null }, lod: 0 };
   g.userData.nodes = addNodes(g, m); if (body) lodWatch(g, body);
   if (camo) wearCamo(g, camo); return g;
+}
+// (a rebuilt gun, js/weapons/baked.js: one body whose small parts are its bones, and its magazine. What's pulled back, act, is a bone too)
+function rebuilt(id, m, pk, g, camo) {
+  const q = pk.tier ? 1 : 0, G = pk.geos[q], { mesh: body, bones } = bakedBody(pk, G.body, wpnMaterial(pk.skin)); body.name = 'part_body'; g.add(body); let mag = null; if (G.mag) { mag = new THREE.Mesh(G.mag, wpnMaterial(pk.skin)); mag.name = 'part_mag'; g.add(mag); }
+  const act = bones.act || null; if (act) act.name = 'part_act';
+  g.userData = { gun: id, muzzle: m.muzzle, eject: m.eject, sight: m.sight, fore: m.fore, model: m, parts: { body, mag, act, spin: null }, bones, rest: { mag: mag ? mag.position.clone() : null, act: act ? act.position.clone() : null }, lod: q };
+  g.userData.nodes = addNodes(g, m); lodWatch(g, body); if (camo) wearCamo(g, camo); return g;
 }
 // FOR THE SHOP (and anything else that shows a gun off): gunPreview(id) is the gun's own model, centred on the origin
 // ({ object, gun, size, radius, dispose }: js/weapons/asset.js weaponPreview); weaponInfo(id) is everything about it, read
