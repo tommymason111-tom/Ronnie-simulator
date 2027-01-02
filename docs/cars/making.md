@@ -10,7 +10,7 @@ Read this, then one recent car close to yours: `tools/salad/cars/aidanw5.mjs` (T
 - **The driver's put in by themself** (`js/salad/men.js`): keep `Q.driver`/`dummy`, the seat and the steering wheel where your copied car has them, in reach. Leave 17 cm round their head and room for their legs. Their feet find the floor. Nobody could see their legs, or they poke out: `"legs": 0` for that car in `tools/salad/seats.json`.
 - A door that's open: cut out of the body and its own piece, made shut and swung (`ronnie7.mjs`, both of the DeLorean's always up). `C.info.low`: no shop aerial goes higher than that, so none lands on one.
 - **Long hair that streams** (`ben`): `v.part = PART.hair`, `v.w` how far from its root (0) to its tip (1, less for a short lock), `v.uv` two numbers of each lock's own (`tress()` in `cars/ben.mjs`). `js/salad/cars.js` ripples it with speed, lifts it on boost, trails it in a turn and hangs it over the back when he's stopped. `PART.blow` is the old, smaller flutter.
-- **Skin**: `tools/salad/ear.mjs` is a human ear as a sum (`chloe4`'s two). `tommy6` is a plain beige ball on purpose (owner, 2027-01-02: "The ball isn't a body part it is just a beige ball"): nothing like hair or skin on it, ever.
+- **Skin**: `tools/salad/ear.mjs` is a human ear as a sum (`chloe4`'s two). `tommy6` is the REINFORCED BALL (owner, 2027-01-02: "beige Metal plated, with one or two hairs coming in between cracks"): riveted armour, nothing like skin, and exactly two hairs.
 - It hits the ball and drives the same as all the others: about 0.8 wide, 1.45 long, its wheels on the ground. Some can be longer, wider or taller to look at.
 
 ## How heavy it can be (phones)
