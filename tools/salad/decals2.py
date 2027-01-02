@@ -102,7 +102,42 @@ words('meals', 160, 28, [('ONE FOR THE ROAD', 'black', 3, 25, (255, 214, 60, O))
 def _(d, im):
     for i in range(24): x, y = 10 + i % 8 * 20 + (i // 8 % 2) * 10, 11 + i // 8 * 21; r = 7; p(d, [(x + (r if k % 2 == 0 else r * 0.42) * math.sin(k * math.pi / 5), y - (r if k % 2 == 0 else r * 0.42) * math.cos(k * math.pi / 5)) for k in range(10)], (255, 214, 82, O))
 
+# (added since: put in where there's room once the rest are where they've always been, or every car there is would have to be baked again)
+OLD = len(L)
+@pic('mayer', 128, 88, (245, 176, 18, O))
+def _(d, im):
+    d.rounded_rectangle((S, S, 127 * S, 87 * S), 16 * S, fill=(196, 22, 30, O)); d.rounded_rectangle((6 * S, 6 * S, 122 * S, 82 * S), 12 * S, fill=(255, 212, 60, O)); d.rounded_rectangle((11 * S, 11 * S, 117 * S, 77 * S), 8 * S, fill=(24, 48, 130, O)); d.rounded_rectangle((13 * S, 13 * S, 115 * S, 75 * S), 7 * S, fill=(196, 22, 30, O))
+    say(d, 'Oliver', 'serifi', 17, 15, 111, 45, WHITE); say(d, 'Mayer', 'serifi', 17, 44, 111, 75, WHITE)
+
+# (Lewis's four, 2027-01-01: the badges on them, drawn here)
+def bat(k, x, y, w, h): return [(x + a * w, y + b * h) for a, b in [(-0.5, -0.30), (-0.30, -0.42), (-0.16, -0.40), (-0.13, -0.16), (-0.055, -0.14), (-0.045, -0.40), (-0.015, -0.28), (0.015, -0.28), (0.045, -0.40), (0.055, -0.14), (0.13, -0.16), (0.16, -0.40), (0.30, -0.42), (0.5, -0.30), (0.40, -0.02), (0.36, 0.20), (0.24, 0.10), (0.13, 0.22), (0.0, 0.48), (-0.13, 0.22), (-0.24, 0.10), (-0.36, 0.20), (-0.40, -0.02)]]
+@pic('bat', 64, 40)
+def _(d, im): p(d, bat(0, 32, 20, 62, 38), (226, 229, 234, O))
+@pic('bmw', 48, 48)
+def _(d, im):
+    e(d, 24, 24, 23.5, 23.5, (226, 229, 234, O)); e(d, 24, 24, 22, 22, (12, 13, 16, O)); e(d, 24, 24, 13.6, 13.6, (226, 229, 234, O)); b = (30, 120, 205, O)
+    for a in (180, 0): d.pieslice((11.5 * S, 11.5 * S, 36.5 * S, 36.5 * S), a, a + 90, fill=b)
+    for a in (270, 90): d.pieslice((11.5 * S, 11.5 * S, 36.5 * S, 36.5 * S), a, a + 90, fill=WHITE)
+    for t, x in (('B', 9.5), ('M', 24), ('W', 38.5)): say(d, t, 'bold', x - 4, 3.0 if t == 'M' else 6.5, x + 4, 9.6 if t == 'M' else 13, WHITE)
+@pic('mpower', 56, 20)
+def _(d, im): [p(d, [(4 + i * 7, 18), (11 + i * 7, 18), (17 + i * 7, 2), (10 + i * 7, 2)], c) for i, c in enumerate(((70, 170, 230, O), (24, 50, 130, O), (220, 40, 44, O)))]; p(d, [(25, 18), (31, 2), (37, 2), (39, 10), (45, 2), (52, 2), (46, 18), (41, 18), (44, 9), (38, 16), (35, 16), (33.5, 9), (30, 18)], (232, 234, 238, O))
+@pic('gt3', 192, 32)
+def _(d, im): k = (14, 14, 16, O); p(d, [(0, 10), (62, 10), (58, 20), (0, 20)], k); say(d, 'GT3', 'blacki', 64, 2, 118, 30, k); p(d, [(124, 10), (192, 10), (192, 20), (120, 20)], k)
+@pic('crest', 40, 48)
+def _(d, im):
+    g, r, k = (226, 178, 62, O), (190, 26, 34, O), (20, 18, 18, O); sh = lambda m: [(1 + m, 5 + m), (20, 1 + m), (39 - m, 5 + m), (38 - m, 30), (20, 47 - m), (2 + m, 30)]; p(d, sh(0), (120, 84, 20, O)); p(d, sh(1.5), g)
+    for i in range(3): R(d, 21, 9 + i * 3.4, 36, 10.7 + i * 3.4, r if i % 2 == 0 else k); R(d, 5, 27 + i * 3.4, 19, 28.7 + i * 3.4, r if i % 2 == 0 else k)
+    p(d, [(13, 15), (27, 15), (26, 28), (20, 33), (14, 28)], (246, 206, 92, O)); ln(d, [(17, 29), (18, 23), (17, 18), (20, 17), (22, 20), (20, 24), (23, 29)], k, 2.2)
+
+# (Ronnie's F40, the same day: the yellow shield on its wings, drawn here)
+@pic('ferrari', 48, 64)
+def _(d, im):
+    sh = lambda m: [(1 + m, 3 + m), (24, 0.5 + m), (47 - m, 3 + m), (47 - m, 26), (41 - m * 0.8, 44), (24, 63.5 - m * 1.3), (7 + m * 0.8, 44), (1 + m, 26)]; p(d, sh(0), (16, 14, 12, O)); p(d, sh(1.6), (255, 214, 22, O))
+    for i, c in enumerate(((20, 130, 66, O), WHITE, (214, 24, 30, O))): R(d, 4, 4.6 + i * 2.2, 44, 6.8 + i * 2.2, c)
+    h = [(0.35, 0.02), (0.52, 0.00), (0.62, 0.10), (0.60, 0.22), (0.80, 0.12), (0.86, 0.20), (0.70, 0.32), (0.66, 0.42), (0.84, 0.46), (0.82, 0.54), (0.62, 0.52), (0.50, 0.62), (0.62, 0.72), (0.56, 0.98), (0.42, 0.98), (0.46, 0.78), (0.30, 0.68), (0.16, 0.80), (0.06, 0.76), (0.20, 0.58), (0.10, 0.44), (0.00, 0.30), (0.06, 0.16), (0.14, 0.34), (0.26, 0.42), (0.36, 0.30)]
+    p(d, [(24 + (0.45 - a) * 31, 13 + b * 37) for a, b in h], (14, 12, 12, O))
+
 T = Sheet(1024, 512, 'RGBA', (0, 0, 0, 0)); top = [0] * 1024      # (each one as high up as it'll go, the tallest first)
-for k, w, h, fn, bg in sorted(L, key=lambda q: (-q[2], -q[1])):
+for k, w, h, fn, bg in sorted(L[:OLD], key=lambda q: (-q[2], -q[1])) + L[OLD:]:
     y, x = min((max(top[x:x + w + 2]), x) for x in range(0, 1024 - w + 1, 2)); assert y + h <= T.h, (k, 'no room'); im = new(w, h, bg, 'RGBA'); fn(ImageDraw.Draw(im), im); T.put(k, im, x, y); top[x:x + w + 2] = [y + h + 2] * len(top[x:x + w + 2])
 print(len(L), 'pictures, down to', max(top)); T.save('decals2', 86)

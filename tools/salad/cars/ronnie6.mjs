@@ -1,0 +1,12 @@
+// THE INVISIBLE CAR (the owner, 2027-01-01: "An invisible car (because Ronnie doesn't have one yet)", with a photo of somebody sat in mid air behind a steering wheel): there isn't one. All of Ronnie, sat back in
+// nothing, one hand on the wheel, the other's thumb up, and the car's shadow on the road. The flame comes out of where its exhaust would be
+import { start } from '../bodies.mjs'; import { GROUND } from '../garage.mjs'; import { person } from '../person.mjs'; import { su, brushed } from '../wheelkit.mjs'; import { STEERING } from '../fitout.mjs';
+const { sin, cos, PI } = Math;
+const drawn = (hi) => { const Q = start('ronnie6'), { P, C } = Q, K = 0.50, Y = 0.075, Z = -0.06, T = 0.42, R = 0.098;
+  const file = 'ronnie_air', probe = { show: ['air', 0] }, WH = [-0.0175, Y + 0.198, Z + 0.152];
+  const man = person(C, file, { k: K, y: Y, z: Z, head: 1.16, lo: !hi, ...probe, gloss: 0.3, move: 'air', lock: 1, turns: 1, part: { steer: [...WH, 0, +sin(T).toFixed(4), +(-cos(T)).toFixed(4)] }, arms: [[/^(hand|fingers|middle)_l/, 0.8], [/^forearm_twist_l/, 0.65], [/^forearm_l/, 0.45], [/^upperarm_l/, 0.08]] });
+  const rim = { c: [0.020, 0.020, 0.022], gloss: 0.42, metal: 0 }, al = brushed('#c3c7ce'), pt = (a, r = R, h = 0) => [WH[0] + cos(a) * r, WH[1] + sin(a) * r * cos(T) + h * sin(T), WH[2] + sin(a) * r * sin(T) - h * cos(T)];
+  man.on('steer', () => { P.tube(Array.from({ length: 41 }, (_, i) => pt(i / 40 * 2 * PI)), 0.0125, 10, { mat: rim, caps: false }); for (const a of [0.12, PI - 0.12, -PI / 2]) { const c = cos(a), s = sin(a); P.sheet((u, v) => { const r = 0.020 + v * (R - 0.024), w = (0.5 - u) * (0.026 - 0.008 * v); return pt(0, 0).map((q, k) => q + [c * r - s * w, (s * r + c * w) * cos(T), (s * r + c * w) * sin(T)][k]); }, 1, 2, { mat: al }); P.sheet((u, v) => { const r = 0.020 + v * (R - 0.024), w = (u - 0.5) * (0.026 - 0.008 * v); return pt(0, 0, -0.003).map((q, k) => q + [c * r - s * w, (s * r + c * w) * cos(T), (s * r + c * w) * sin(T)][k]); }, 1, 2, { mat: al }); }
+    P.put(...WH, T, 0, 0, 1, () => { Q.cyl(0, 0, 0, 2, 0.030, 0.012, rim, { seg: 20 }); Q.cyl(0, 0, -0.0125, 2, 0.014, 0.0015, al, { seg: 14 }); }); });
+  const b = [0.17, 0.005, -0.56]; C.flame(...b, 0.050, 0xff7a20); C.flame(-b[0], b[1], b[2], 0.050, 0xff7a20); Object.assign(C.info, { boost: [0, 0.02, -0.56], shade: [0.12, 0.28] }); void GROUND; void su; void STEERING; return C; };
+export default function () { const C = drawn(false); C.close = drawn(true); return C; }
