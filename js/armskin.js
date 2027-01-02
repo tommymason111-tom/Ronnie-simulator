@@ -13,7 +13,7 @@ const N = 512, TILE = 0.06;
 // each person: hair (0 none .. 1 thick) and its colour, veins and sinews, how lined their skin is. (Everybody's own colour,
 // tattoos, watch and bands are their picture's)
 const OWN = {
-  ronnie: { hair: 0.75, col: 0x3c281a, vein: 0.95, line: 1.1 }, tommy: { hair: 0.6, col: 0x6a4a2c, vein: 0.75, line: 0.95 }, chloe: { hair: 0.08, col: 0x9a7850, vein: 0.35, line: 0.65 },
+  ronnie: { hair: 0.75, col: 0x3c281a, vein: 0.75, line: 1.1 }, tommy: { hair: 0.6, col: 0x6a4a2c, vein: 0.75, line: 0.95 }, chloe: { hair: 0.08, col: 0x9a7850, vein: 0.35, line: 0.65 },
   lewis: { hair: 0.8, col: 0x2e2018, vein: 1, line: 1 }, harry: { hair: 1, col: 0x1e1612, vein: 0.7, line: 1 }, aidan: { hair: 0.8, col: 0x241a14, vein: 0.7, line: 0.9 }, noah: { hair: 0.5, col: 0x8a6a42, vein: 0.5, line: 0.9 },
   oliver: { hair: 0.75, col: 0x5a3c26, vein: 0.5, line: 0.95 }, dylan: { hair: 0.65, col: 0x3a281a, vein: 0.9, line: 1 }, connor: { hair: 0.7, col: 0x3e2a1c, vein: 0.5, line: 0.9 }, ethan: { hair: 0.9, col: 0x201814, vein: 0.6, line: 0.9 },
   ian: { hair: 0.7, col: 0xb4aca0, vein: 1.15, line: 1.45 }, alfie: { hair: 0.8, col: 0x35261a, vein: 0.85, line: 1 }, aidanw: { hair: 0.65, col: 0x7a4c2a, vein: 0.5, line: 0.95 }, joe: { hair: 0.6, col: 0x4a3626, vein: 0.85, line: 0.9 }, ben: { hair: 0.65, col: 0x8a5a34, vein: 1, line: 1.1 },
@@ -207,7 +207,8 @@ const COL = `
     rsGm = (mp.rg - 0.5) * 2.0 * on * rsOwn.y * mix(1.0, 0.35, smoothstep(0.25, 0.65, abs(lat)) * (1.0 - smoothstep(0.55, 0.7, u))); float fine = rsOwn.z * mix(0.72, 1.0, smoothstep(0.45, 0.6, u)) * (1.0 - 0.45 * max(palm, pad));
     rsG1 = (a.rg - 0.5) * wz * fine; rsG2 = (b.rg - 0.5) * (1.0 - wz) * fine;
     // the colour: blotches (blood near the skin, or not), pores, the veins' blue, the lines' shadow
-    float bl = m4.b - 0.5; vec3 k = vec3(1.0) + bl * vec3(0.1, 0.24, 0.24); k *= mix(vec3(1.0), vec3(0.8, 0.93, 0.95), mp.b * on * rsOwn.y * 0.62); k *= mix(vec3(1.0), vec3(0.72, 0.5, 0.46), mp.a * on * min(rsOwn.z, 1.0) * 0.8);
+    // (and a crease is darker inside whatever the light: under cloud or at night that's most of what you see of it)
+    float bl = m4.b - 0.5, cv = clamp(mix(length(b.rg - 0.5), length(a.rg - 0.5), wz) * 2.4, 0.0, 1.0); vec3 k = vec3(1.0) + bl * vec3(0.1, 0.24, 0.24); k *= mix(vec3(1.0), vec3(0.8, 0.68, 0.64), cv * 0.6 * fine); k *= mix(vec3(1.0), vec3(0.8, 0.93, 0.95), mp.b * on * rsOwn.y * 0.62); k *= mix(vec3(1.0), vec3(0.72, 0.5, 0.46), mp.a * on * min(rsOwn.z, 1.0) * 0.8);
     // a finger's: the folds at its joints, in front and behind, its end a little redder, its nail
     if (fg > 0.01) { vec4 w = rsWob(vec2(fl * 3.0 + th * 2.0, s * 2.0) + vSQ.xz * 60.0); float cr = 0.0, sl = 0.0, j1 = th > 0.5 ? 2.0 : 1.0, j2 = 2.0;
       for (int i = 0; i < 2; i++) { float j = i == 0 ? j1 : j2; if (i == 1 && th > 0.5) break; float d = s - j + 0.03, big = i == 0 ? 1.0 : 0.62, bk = smoothstep(0.05, 0.6, fb), in2 = smoothstep(0.0, 0.45, -fb);

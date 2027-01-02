@@ -1,6 +1,5 @@
-// THE ARMS WITHOUT THE GAME: a person's arms as the game posed them (tools/arms/shot.mjs with EVAL='window.__dump=1' writes <who>_<what>.json), put through
-// js/armskin.js again and drawn in grey and in their own skin from four sides, in a few seconds. Inside-out skin and holes are magenta.
-// From tests/: node ../tools/arms/lab.mjs <dump folder> <out.png> ronnie_ketchup [...]   RAW=1: as they were   HAND=R|L   GREY=1 only grey   FAR=metres
+// THE ARMS WITHOUT THE GAME: a person's arms as the game posed them (tools/arms/shot.mjs with EVAL='window.__dump=1' writes <who>_<what>.json), drawn in grey and in their own skin from four sides, in a few seconds. Inside-out skin and holes are magenta.
+// From tests/: node ../tools/arms/lab.mjs <dump folder> <out.png> ronnie_ketchup [...]   HAND=R|L   GREY=1 only grey   FAR=metres
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { launch } from '../../tests/lib/game.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), [dir, out, ...who] = process.argv.slice(2), E = process.env;
@@ -27,5 +26,5 @@ const url = await p.evaluate(async ({ who, raw, hand, grey, far, el }) => {
     const dirs = [bb.clone().negate().normalize(), new T.Vector3(1, 0.3, 0.2), new T.Vector3(-1, 0.3, 0.2), new T.Vector3(0, 1, -0.5)];
     dirs.forEach((q, k) => { const cam = new T.PerspectiveCamera(24, 310 / 320, 0.01, 5); cam.position.copy(bb).addScaledVector(q.normalize(), far); cam.lookAt(bb); R.setViewport(k * 310, H - (w + 1) * 320, 310, 320); R.setScissor(k * 310, H - (w + 1) * 320, 310, 320); R.render(sc, cam); }); }
   return R.domElement.toDataURL('image/png');
-}, { who, raw: !!E.RAW, hand: E.HAND || 'R', grey: !!E.GREY, far: +E.FAR || 0.42, el: !!E.ELBOW });
+}, { who, raw: true, hand: E.HAND || 'R', grey: !!E.GREY, far: +E.FAR || 0.42, el: !!E.ELBOW });
 fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); await b.close();
