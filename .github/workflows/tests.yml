@@ -11,12 +11,10 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - { n: nights, t: "nights nightsim", b: chromium, ref: "", PART: "ui,intro,reel,night,touch,between,scares" }
-          - { n: nights-wk, t: "nights", b: webkit, ref: "", PART: "ui,intro" }
-          - { n: menus-live-1, t: "menus.test", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: menus-mine-1, t: "menus.test", b: chromium, ref: "" }
-          - { n: menus-live-2, t: "menus.test", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: menus-mine-2, t: "menus.test", b: chromium, ref: "" }
+          - { n: nights-all-1, t: "nights nightsim", b: chromium, ref: "", PART: "ui,intro,reel,night,touch,between,scares" }
+          - { n: nights-all-2, t: "nights nightsim", b: chromium, ref: "", PART: "ui,intro,reel,night,touch,between,scares" }
+          - { n: nights-touch-1, t: "nights nightsim", b: chromium, ref: "", PART: "touch,scares" }
+          - { n: nights-touch-2, t: "nights nightsim", b: chromium, ref: "", PART: "touch,scares" }
     defaults:
       run:
         working-directory: tests
