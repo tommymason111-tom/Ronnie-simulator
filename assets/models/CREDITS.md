@@ -23,9 +23,3 @@ downloads below into `assets/anim/clips.json`; none of the downloaded files them
   https://github.com/una-dinosauria/cmu-mocap (`data/013/13_09.bvh`, `data/034/34_01.bvh`).
 - **Used:** take 13_09 "drink soda", 1.0 to 4.2 s (eat: a hand to the mouth); take 34_01 "football - throw, catch",
   10.8 to 12.1 s (throw: a left-handed overhand throw, mirrored onto the right hand).
-
-## MakeHuman, by way of ara3d (Harry's little girl and the team on the parade bus in ROCKET LEAGUE)
-
-- **Licence:** the people's parts are CC0 1.0 (public domain); the tool that puts them together is MIT. No credit needed; given anyway.
-- **Author:** the MakeHuman community (http://www.makehumancommunity.org); ara3d and ara3d-data on npm (https://ara3dgen.com).
-- **What's used:** seven made-up people (`tools/salad/folk/*.json`), posed, made small and baked into `assets/salad/harrysgirl*.man` and `theteam*.man`. Nobody real.

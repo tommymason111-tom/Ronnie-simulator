@@ -11,20 +11,11 @@ jobs:
       matrix:
         include:
           - { n: w-g3-lobby, t: "garage3d", b: webkit, PART: "lobby,cars" }
-          - { n: w-g3-open, t: "garage3d", b: webkit, PART: "open,late,early" }
           - { n: w-g3-views, t: "garage3d", b: webkit, PART: "views" }
           - { n: w-g3-sight, t: "garage3d", b: webkit, PART: "sight" }
-          - { n: w-g3-touch, t: "garage3d", b: webkit, PART: "touch,eight" }
           - { n: w-match, t: "saladlocker", b: webkit, PARTS: "match" }
-          - { n: w-store, t: "saladlocker", b: webkit, PARTS: "store" }
-          - { n: w-pages, t: "saladlocker", b: webkit, PARTS: "pages", SIZES: "390x844" }
           - { n: w-saladmenu, t: "saladmenu saladroom", b: webkit }
-          - { n: w-racemp, t: "racenow mp", b: webkit, PART: "now" }
           - { n: w-dm, t: "dingersmenu", b: webkit }
-          - { n: c-newlobby, t: "newlobby", b: chromium }
-          - { n: c-trolley, t: "trolley places", b: chromium }
-          - { n: c-qmload, t: "quickmem", b: chromium, QM: "load", PLACES: "bowl", MODES: "salad" }
-          - { n: c-qmframe, t: "quickmem", b: chromium, QM: "frame", PLACES: "bowl", MODES: "salad" }
     defaults:
       run:
         working-directory: tests

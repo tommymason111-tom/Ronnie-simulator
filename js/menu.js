@@ -1,5 +1,5 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.549';
+var GAME_VERSION = '2.31.548';
 // (what's new and when each update came out: js/updates.js, fetched by gameNotes below)
 
 // LOADING STEPS: main.js ticks these off as it gets there (the squad's models, the place, the food, then GO)

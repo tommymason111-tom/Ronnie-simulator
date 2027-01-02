@@ -1,0 +1,18 @@
+// THE SAFE: four inches of steel, his name on it, him inside. You can look
+import { start, paint, matt, chrome, gold, steel, dark, box, cut, both, drum, ring, pit, sphere } from '../bodies.mjs';
+const { sin, cos, PI, abs, max } = Math, S1 = { ...paint('#5b6672', 0.75), metal: 0.35 }, S2 = { ...paint('#434c56', 0.7), metal: 0.4 }, brass = { c: [0.88, 0.62, 0.20], gloss: 0.88, metal: 0.8 }, ivory = matt('#f4ecd4', 0.6), ink = matt('#1b1d22', 0.5), velvet = matt('#7a1626', 0.1);
+export default function () { const K = start('tommy4'), { P, C } = K, hole = box(0, 0.62, -0.08, 0.56, 0.98, 0.50, 0.05);
+  const f = cut(0.008, box(0, 0.165, 0.115, 0.84, 0.51, 1.17, 0.035), (x, y, z) => max(abs(abs(x) - 0.42) - 0.012, box(0, 0.18, 0.11, 2, 0.34, 0.86, 0.03)(0, y, z)));
+  K.hull(f, S1, { hole, inside: velvet, arch: [0, 0], paint: (p) => ((abs(p[0]) < 0.418 && abs(p[0]) > 0.39 && p[1] > 0.02 && p[1] < 0.34 && abs(p[2] - 0.11) < 0.42) ? S2 : null), tris: 2300, crease: 30 });
+  // the door: thick, brass round it, hinges, a dial and a wheel to spin
+  K.brick(0, 0.185, 0.715, 0.70, 0.40, 0.045, S2, { r: 0.02, tris: 160 }); for (const [w, h, x, y] of [[0.70, 0.014, 0, 0.375], [0.70, 0.014, 0, -0.005], [0.014, 0.39, 0.343, 0.185], [0.014, 0.39, -0.343, 0.185]]) K.brick(x, y, 0.741, w, h, 0.01, brass);
+  for (const y of [0.30, 0.07]) K.cyl(-0.375, y, 0.72, 1, 0.024, 0.05, brass);
+  K.cyl(0.10, 0.20, 0.755, 2, 0.105, 0.02, brass, { seg: 22 }); K.cyl(0.10, 0.20, 0.772, 2, 0.088, 0.018, ivory, { seg: 22 }); for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * PI; K.brick(0.10 + cos(a) * 0.076, 0.20 + sin(a) * 0.076, 0.7915, i % 5 ? 0.004 : 0.008, i % 5 ? 0.012 : 0.02, 0.003, ink, { rz: a - PI / 2, ghost: 1 }); } K.cyl(0.10, 0.20, 0.80, 2, 0.042, 0.022, chrome, { r1: 0.034, seg: 14 });
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * PI + 0.3, c = [-0.17, 0.20, 0.785]; K.tube([c, [c[0] + cos(a) * 0.10, c[1] + sin(a) * 0.10, 0.785]], 0.010, chrome, { seg: 6 }); K.ball(c[0] + cos(a) * 0.105, c[1] + sin(a) * 0.105, 0.785, 0.021, 0.021, 0.021, brass, { seg: 8 }); } K.cyl(-0.17, 0.20, 0.775, 2, 0.032, 0.03, chrome);
+  // rivets, gold bars and coins; what he's keeping it for
+  for (const s of [1, -1]) for (const z of [-0.36, -0.13, 0.11, 0.35, 0.58]) for (const y of [0.385, -0.03 + (abs(z - 0.11) < 0.3 ? 0.02 : 0.2)]) if (y > 0.3 || abs(z - 0.11) < 0.13) K.ball(s * 0.422, y, z, 0.007, 0.012, 0.012, brass, { seg: 6 });
+  const bar = (x, y, z, r) => P.put(x, y, z, 0, r, 0, 1, () => K.sum(both(0.01, box(0, 0, 0, 0.17, 0.055, 0.085, 0.01), (a, b, c) => (abs(a) - 0.085 + (b + 0.0275) * 0.35), (a, b, c) => (abs(c) - 0.0425 + (b + 0.0275) * 0.35)), [0, 0, 0], [0.1, 0.045, 0.06], gold, 60, { cell: 0.012 })); for (const [x, y, z, r] of [[-0.12, 0.448, 0.36, 0.1], [0.07, 0.448, 0.34, -0.15], [-0.10, 0.448, 0.47, -0.1], [0.10, 0.448, 0.46, 0.12], [-0.02, 0.503, 0.40, 0.4], [0.28, 0.448, 0.42, 1.4]]) bar(x, y, z, r);
+  for (let i = 0; i < 9; i++) K.cyl(-0.28 + (i % 3) * 0.012, 0.428 + i * 0.0135, 0.27 + (i % 2) * 0.01, 1, 0.042, 0.0065, brass, { seg: 12 });
+  // the lid, up behind him
+  P.put(0, 0.42, -0.37, -0.28, 0, 0, 1, () => { K.brick(0, 0.15, -0.02, 0.60, 0.30, 0.045, S1, { r: 0.018, tris: 120 }); K.brick(0, 0.15, 0.006, 0.50, 0.21, 0.01, velvet); }); K.sign('mine', 0, 0.20, -0.4725, 0.30, 0.137, { ry: PI, mat: S1 }); K.sides('mine', 0.411, 0.18, 0.11, 0.26, 0.12, { mat: S2 });
+  K.wheels({ rim: brass, hub: chrome }).pipes(0.25, 0.0, -0.475, 0xffd060, 0.036).in({ id: 'tommy', y: 0.14, z: -0.085 }); C.light(0.33, -0.045, 0.705, 0.034); void dark; void steel; void drum; void ring; void sphere; return C; }
