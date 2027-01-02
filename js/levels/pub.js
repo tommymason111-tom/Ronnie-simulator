@@ -2267,7 +2267,7 @@ export async function buildPub(scene) {
       { const U = new THREE.Shape(); U.moveTo(-w / 2 - 0.07, WIN_Y0 + 0.005); U.lineTo(-w / 2 - 0.07, WIN_Y1 + 0.07); U.lineTo(w / 2 + 0.07, WIN_Y1 + 0.07); U.lineTo(w / 2 + 0.07, WIN_Y0 + 0.005);
         U.lineTo(w / 2, WIN_Y0 + 0.005); U.lineTo(w / 2, WIN_Y1); U.lineTo(-w / 2, WIN_Y1); U.lineTo(-w / 2, WIN_Y0 + 0.005); U.lineTo(-w / 2 - 0.07, WIN_Y0 + 0.005);
         slabShape(U, 0.02, 0.007, WHITE, KP, 0.4, x, 0, z1 - T2 - 0.004, 0, -1); }                                                   // the architrave round it, inside
-      R(x - w / 2 - 0.1, z1 + 0.08, x + w / 2 + 0.1, z1 + 0.22, 0.05, WIN_Y0 - 0.06, 0xd8d4cc); }                                      // outside sill
+      R(x - w / 2 - 0.1, z1 + 0.08, x + w / 2 + 0.1, z1 + 0.22, 0.05, WIN_Y0 - 0.06, 0x332b28); }                                      // outside sill
     for (const [i, z] of [z0 + 2.2, z0 + 4.6].entries()) k.window(x1 - 0.1, 1.6, z, 1.8, 1.7, -Math.PI / 2, leadedTex(), { frame: WHITE, bars: 2 });      // (onto the passage beside it: leaded glass, not a street)
     k.light((x0 + x1) / 2, 2.5, (z0 + z1) / 2, 0xfff4e0, 4, 10);
     k.pool((x0 + x1) / 2, 0, (z0 + z1) / 2, 7, 0xfff8e8);
@@ -2543,15 +2543,7 @@ export async function buildPub(scene) {
     // one floor of brick along the back, under the conservatory's flat roof: what's over it is oysterExterior.js's
     const CX0 = X(195), CX1 = X(715);
     const WX0 = CX0 - 0.1;      // the building's back-left corner: the corridor's outside wall (the restaurant is a lower building further left and forward)
-    // cladding with the conservatory's window openings left clear
-    const cladHoles = (x0, x1, y0, y1, d, z, tex, tile) => { let a = x0;
-      for (const [c0, c1, hy0, hy1] of BACK_HOLES) { const o0 = Math.max(c0, x0), o1 = Math.min(c1, x1); if (o1 <= o0) continue;
-        if (o0 > a) k.texBox(o0 - a, y1 - y0, d, (a + o0) / 2, (y0 + y1) / 2, z, tex, { tile });
-        if (hy0 > y0) k.texBox(o1 - o0, hy0 - y0, d, (o0 + o1) / 2, (y0 + hy0) / 2, z, tex, { tile }); k.texBox(o1 - o0, y1 - hy1, d, (o0 + o1) / 2, (hy1 + y1) / 2, z, tex, { tile }); a = o1; }
-      if (x1 > a) k.texBox(x1 - a, y1 - y0, d, (a + x1) / 2, (y0 + y1) / 2, z, tex, { tile }); };
-    cladHoles(-6, 2.93, 0, H, 0.03, GZ + 0.095, brickO, 1.2); k.texBox(GX1 - 4.63, H, 0.03, (GX1 + 4.63) / 2, H / 2, GZ + 0.095, brickO, { tile: 1.2 }); k.blockers.push({ x0: 4.63, x1: GX1, z0: GZ + 0.07, z1: GZ + 0.11, y1: H });   // (the cladding stands proud of the wall's footprint)
-    cladHoles(WX0 - 0.06, -6, 0, H, 0.03, GZ + 0.095, brickO, 1.2);   // the brick wing on the left
-    k.texBox(0.06, H - 0.01, GZ + 0.11 - Z(1190), WX0 + 0.01, (H - 0.01) / 2, (GZ + 0.11 + Z(1190)) / 2, brickO, { tile: 1.2 });   // ...round its end, down the side to the restaurant
+    k.blockers.push({ x0: 4.63, x1: GX1, z0: GZ + 0.07, z1: GZ + 0.11, y1: H });      // (the wall's own front is oysterExterior.js's: it stands proud of the wall's footprint)
     const goth = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3a4a56'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f4f0'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.lineWidth = 6; for (const x of [w / 3, 2 * w / 3]) { g.beginPath(); g.moveTo(x, h); g.lineTo(x, h * 0.42); g.stroke(); } g.beginPath(); g.moveTo(0, h * 0.42); g.lineTo(w, h * 0.42); g.stroke(); for (const cx of [w / 6, w / 2, 5 * w / 6]) { g.beginPath(); g.moveTo(cx - w / 6, h * 0.42); g.quadraticCurveTo(cx - w / 6, h * 0.1, cx, h * 0.04); g.quadraticCurveTo(cx + w / 6, h * 0.1, cx + w / 6, h * 0.42); g.stroke(); } });
     if (late()) await breath(); k.box(1.9, 0.08, 0.94, (2.93 + 4.63) / 2, 2.55, GZ + 0.58, 0x1a1a1a); for (const sd of [-1, 1]) k.box(0.05, 0.05, 1.0, (2.93 + 4.63) / 2 + sd * 0.9, 2.45, GZ + 0.55, 0x1a1a1a, { rot: [0.5, 0, 0] });   // a canopy over the door
     k.lamp(2.6, 2.3, GZ + 0.2, 0xfff0d0, 0.06); k.lamp(5.0, 2.3, GZ + 0.2, 0xfff0d0, 0.06);
@@ -2851,7 +2843,7 @@ export async function buildPub(scene) {
   const diningTables = []; boarded = false; await buildRestaurant(k, scene, { chairsAt, tables: diningTables }); await k.putAway(KIND);
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
-  const daylit = outdoors(k), { BRICK: BR, sh } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
+  const daylit = outdoors(k), { BRICK: BR, sh } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick, back: { z: GZ, holes: BACK_HOLES, x0: X(195) - 0.16, x1: GX1, zs: Z(1190) } }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
   if (late()) await breath(); const park = await buildCarPark(k, scene, { brick: BR, sh }); await k.putAway(KIND); await buildSite(k, scene, { sh, ...park }); daylit(); await k.putAway(KIND); 
   { const EH = 2.95, UP = 3.19, slant = [];      // (UP: the wing's, right up to the foot of its black boards)
     const face = (x0, z0, x1, z1, nx, nz, H = EH) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;

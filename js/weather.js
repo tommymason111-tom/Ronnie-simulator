@@ -43,7 +43,7 @@ const OUTDOOR = new Set(['pub', 'garden', 'grid', 'shop']);       // places with
 // each place: where its sun sits at midday (the level's own sun), its outdoor haze, how much its own sky does sunsets,
 // how dark its rooms go at night (lamps on), how far up the sky is
 const PLACE = {
-  pub: { sun: { golden: [-0.94, -0.34] }, south: [-0.4, 0.7], haze: [27, 39.5], skyOwn: 0, inNight: [0.9, 0.85, 0.8], sunDist: 14 },
+  pub: { sun: { golden: [-0.94, -0.34] }, south: [-0.4, 0.7], haze: [27, 39.5], skyOwn: 0, inNight: [0.9, 0.85, 0.8], sunDist: 14, sunK: 0.58 },      // (sunK: its walls and roofs are painted to look like its photos under a grey sky (levels/fleetlook.js): the full sun on top of that washed them out)
   garden: { sun: { sunny: [-0.75, -0.66], golden: [0.8, -0.6], sunset: [0.8, -0.6], night: [-0.45, -0.9], fog: [0.36, -0.93] }, south: [-0.9, -0.35], haze: [22, 40], skyOwn: 0.6, inNight: [0.82, 0.76, 0.72], sunDist: 20 },
   grid: { south: [0.5, 0.5], haze: [30, 39], skyOwn: 0, inNight: [1, 1, 1], sunDist: 12 },
   bedroom: { inNight: [0.5, 0.5, 0.62], sunLo: 0.08 },
@@ -655,7 +655,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
     toSun(name, lightDir);
     if (sun) {      // (what it was is what the level was lit with indoors, from its own side: that stays, without the walls casting shadows on everything)
       const f = sun0.I * (outdoor ? 1 : 1) * (1 - 0.35 * (K.lamp || 0)) * d; setv(UL.wxFill, v3(sun0.col.r * f, sun0.col.g * f, sun0.col.b * f)); tmpV.copy(sun0.pos).sub(sun0.tgt).normalize(); UL.wxFd.x = tmpV.x; UL.wxFd.y = tmpV.y; UL.wxFd.z = tmpV.z;
-      sun.position.copy(sun0.tgt).addScaledVector(lightDir, PL.sunDist || 15); sun.intensity = K.sun[3] * d; sun.color.setRGB(K.sun[0], K.sun[1], K.sun[2]); }
+      sun.position.copy(sun0.tgt).addScaledVector(lightDir, PL.sunDist || 15); sun.intensity = K.sun[3] * d * (K.sun[3] > 2 ? PL.sunK || 1 : 1); sun.color.setRGB(K.sun[0], K.sun[1], K.sun[2]); }
     setv(UL.wxSkyL, c3(K.sky, K.sky[3] * d + fl), outdoor ? 0.9 : 0); setv(UL.wxGnd, c3(K.gnd, K.gnd[3] * d + fl * 0.5), 3.4 * d);
     if (air) { const q = K.sun[3] * d * (K.soft > 3 ? 0.25 : 1); air.U.uDir.value.copy(lightDir); air.U.uCol.value.setRGB(K.sun[0] * q, K.sun[1] * q, K.sun[2] * q); air.U.uTime.value = S.t; for (const m of air.mesh) m.geometry.setDrawRange(0, q > 0.3 ? Infinity : 0); }
     if (window.__quality && window.__quality.bloom) window.__quality.bloom.threshold = real ? (K.sun[3] > 2 ? 0.82 : 0.74) : 0.6;      // (quality.js's glow: in full sun only what's a light glows, not the road's yellow lines)

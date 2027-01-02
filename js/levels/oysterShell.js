@@ -10,14 +10,14 @@ import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { mergeGeometries } from './three.js';
 import { part } from '../geo.js';
 import { canvasTex } from './kit.js';
-import { bev } from './surface.js';
+import { bev, tag, PLAIN } from './surface.js';
 
 let sd = 23; onReseed(() => { sd = 23; }); export const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 export const TRIM = 0xcbcac8, WHITE = 0xf2f2ee, BLACK = 0x17181a, DARK = 0x26282b;
 
 // ---- pictures (each 1.2 m of roof, wall or panel unless it says)
 function slateTex() { return canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3a3e44'; g.fillRect(0, 0, w, h); const rows = 10, rh = h / rows, tw = w / 5;
-  for (let r = 0; r < rows; r++) for (let i = -1; i < 6; i++) { const x = (i + (r % 2) * 0.5) * tw, v = 86 + rnd() * 26; g.fillStyle = `rgb(${v - 2 | 0},${v + 2 | 0},${v + 9 | 0})`; g.fillRect(x + 1, r * rh, tw - 2, rh - 1);
+  for (let r = 0; r < rows; r++) for (let i = -1; i < 6; i++) { const x = (i + (r % 2) * 0.5) * tw, v = 112 + rnd() * 34; g.fillStyle = `rgb(${v | 0},${v + 1 | 0},${v + 1 | 0})`; g.fillRect(x + 1, r * rh, tw - 2, rh - 1);
     for (let j = 0; j < 7; j++) { g.fillStyle = rnd() < 0.5 ? 'rgba(160,164,168,0.12)' : 'rgba(20,22,26,0.14)'; g.fillRect(x + 2 + rnd() * (tw - 14), r * rh + rnd() * rh, 4 + rnd() * 14, 1 + rnd() * 2); }
     if (rnd() < 0.13) { g.fillStyle = 'rgba(160,164,120,0.3)'; g.beginPath(); g.arc(x + rnd() * tw, r * rh + rnd() * rh, 1 + rnd() * 4, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(x + 1, r * rh + rh - 3, tw - 2, 2.5); } }); }
@@ -127,7 +127,7 @@ export function shell(k, scene, { brick, board, tile, porch = null, redBrick = n
         if (o) { const ca = Math.cos(0.5), sa = Math.sin(0.5), put = (ww, hh, s2, dy) => { const g = new THREE.BoxGeometry(ww, hh, 0.032); g.translate(s2, dy - th / 2, 0); g.rotateX(-0.5); g.translate(0, th / 2, 0); g.rotateY(ry); g.translate(tx, yy, tz); col(g, frame); }; put(gw, 0.05, 0, th / 2 - 0.02); put(gw, 0.05, 0, -th / 2 + 0.02); put(0.05, th, -gw / 2 + 0.025, 0); put(0.05, th, gw / 2 - 0.025, 0); void ca; void sa; } } }
     if (sill) b(w + 0.06, 0.035, 0, y - h / 2 - 0.015, 0.03, 0.08); }
   // a leaded, arched light in a timber or white frame (the ground floor of the turret, the pavilions): the tracery drawn as real bars
-  function gothic(x, z, nx, nz, y0, w, h, n = 2, c = WHITE) { const { ry, at } = fr(x, z, nx, nz), pw = w / n, bar = (ww, hh, s, yy, dd = 0.07) => { const [px, pz] = at(s, 0.05); B(ww, hh, dd, px, yy, pz, c, ry); }; { const [gx, gz] = at(0, 0.02); pane(gx, y0 + h / 2, gz, ry, w, h); } (k.wxWindows = k.wxWindows || []).push({ x: x + nx * 0.045, z: z + nz * 0.045, nx, nz, y: y0 + h / 2, w: w - 0.06, h: h - 0.06 });
+  function gothic(x, z, nx, nz, y0, w, h, n = 2, c = WHITE, dark = 0) { const { ry, at } = fr(x, z, nx, nz), pw = w / n, bar = (ww, hh, s, yy, dd = 0.07) => { const [px, pz] = at(s, 0.05); B(ww, hh, dd, px, yy, pz, c, ry); }; { const [gx, gz] = at(0, 0.02); if (dark) { const g = new THREE.PlaneGeometry(w, h); g.rotateY(ry); g.translate(gx, y0 + h / 2, gz); tag(g, PLAIN, 0.4); const q = part(g, dark), A = q.attributes.color, Y = q.attributes.position; for (let i = 0; i < A.count; i++) if (Y.getY(i) > y0 + h / 2) A.setXYZ(i, A.getX(i) * 2.1, A.getY(i) * 2.1, A.getZ(i) * 2.1); k.parts.push(q); }      /* (the sky in the top of it) */ else pane(gx, y0 + h / 2, gz, ry, w, h); } (k.wxWindows = k.wxWindows || []).push({ x: x + nx * 0.045, z: z + nz * 0.045, nx, nz, y: y0 + h / 2, w: w - 0.06, h: h - 0.06 });
     bar(w + 0.06, 0.07, 0, y0 + 0.035); bar(w + 0.06, 0.07, 0, y0 + h - 0.035); for (let i = 0; i <= n; i++) bar(i % n ? 0.045 : 0.07, h, -w / 2 + i * pw, y0 + h / 2);
     const sp = y0 + h - Math.min(h * 0.4, pw * 1.15), yt = y0 + h - 0.07; for (let i = 0; i < n; i++) for (const d of [1, -1]) { const s0 = -w / 2 + (i + (d > 0 ? 0 : 1)) * pw, N = 5; let p = null;      // (each arch rib springs from one bar and leans over to the top of the next: crossing in the middle, as theirs do)
       for (let j = 0; j <= N; j++) { const t = j / N, s = s0 + d * pw * (1 - Math.cos(t * Math.PI / 2)), yy = sp + (yt - sp) * Math.sin(t * Math.PI / 2), q = at(s, 0.055), P = [q[0], yy, q[1]]; if (p) beam(p, P, 0.035, 0.03, c); p = P; } } }

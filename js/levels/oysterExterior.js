@@ -15,7 +15,7 @@ import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { part } from '../geo.js'; import { mergeGeometries } from './three.js';
 import { canvasTex } from './kit.js';
 import { bev } from './surface.js';
-import { shell, WHITE } from './oysterShell.js';
+import { shell, WHITE, TRIM } from './oysterShell.js';
 import { REST_WIN } from './oysterRestaurant.js';
 import { late, breath } from '../breath.js';
 import { fleetLook, wallFilm } from './fleetlook.js';
@@ -134,9 +134,9 @@ export const ANNEX = { x0: -33.62, x1: -26.62, z0: -40.1, z1: -29.1 };
 export const PUB = { ne: { x0: 0, x1: 6.28, z0: -15.29, z1: 2.74 }, nw: { x0: -6.55, x1: 0, z0: -15.29, z1: 2.74 }, wing: { x0: 6.28, x1: 10.84, z0: -12.22, z1: 2.34 }, bridge: [3.95, 5.69], yb: 3.2, porch: { a: 9.31, b: -15.11, az: -13.92, bx: 7.9 } };      // the two tall blocks, the wing on the car park, the bridge's sides; where the boards start; the porch's two fronts and where the doorway cuts its corner off
 const Y0 = PUB.yb;
 
-export async function buildExterior(k, scene, { blk, brick = null }) {
+export async function buildExterior(k, scene, { blk, brick = null, back = null }) {
   if (late()) await breath(); const LOOK = await fleetLook() || {}, BRICK = brick || LOOK.brick || photoBrickTex(), BOARD = LOOK.boards || boardTex(), TILE = LOOK.tiles || tileTex();
-  const sh = shell(k, scene, { brick: BRICK, board: BOARD, tile: TILE, porch: LOOK.porch || BRICK, dark: () => tileTex(['#6a5244', '#735a4a', '#604a3e', '#7a6252', '#584438']) }), { col, B, BV, TB, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, face, beam, tube } = sh;
+  const sh = shell(k, scene, { brick: BRICK, board: BOARD, tile: TILE, porch: LOOK.porch || BRICK, dark: () => tileTex(['#6a5244', '#735a4a', '#604a3e', '#7a6252', '#584438']) }), { col, B, BV, TB, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, face, beam, tube, ridge, eave } = sh;
   const BLACK = 0x222327, BK = 0x1b1c1f, CORNER = 0x2b2c30, air = (x0, x1, y0, y1, z0, z1) => k.colliders.push({ min: new THREE.Vector3(x0, y0, z0), max: new THREE.Vector3(x1, y1, z1) });
   const wallUV = (q) => [(q[0] + q[2]) / 1.2, q[1] / 1.2];
   const wallX = (kind, x0, x1, y0, y1, z, nz) => face(kind, [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], wallUV, [0, 0, nz]), wallZ = (kind, z0, z1, y0, y1, x, nx) => face(kind, [[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], wallUV, [nx, 0, 0]);
@@ -242,7 +242,30 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
   air(-14.4, NW.x0, 3.4, 9, -14.6, 2.3);
 
   // ---------------------------------------------------------------- the back: flat roofs over the conservatory and the gambling room, and the eight-sided tower up on them, its windows all round
-  flat([[-14.4, 2.2], [NW.x0, 2.2], [NW.x0, NW.z1 - 0.1], [4.72, NW.z1 - 0.1], [4.72, 16.32], [-9.95, 16.32], [-9.95, 8.24], [-10.32, 8.24], [-10.32, 5.3], [-14.4, 5.3]], 3.14, { edges: [4, 5, 7] }); flat([[4.72, NE.z1 - 0.1], [6.28, NE.z1 - 0.1], [6.28, 8.2], [9.14, 8.2], [9.14, 15.62], [4.72, 15.62]], 3.12, { edges: [3, 4] });
+  flat([[-14.4, 2.2], [NW.x0, 2.2], [NW.x0, NW.z1 - 0.1], [4.72, NW.z1 - 0.1], [4.72, 16.32], [-9.95, 16.32], [-9.95, 8.24], [-10.32, 8.24], [-10.32, 5.3], [-14.4, 5.3]], 3.14, { edges: [7] }); flat([[4.72, NE.z1 - 0.1], [6.28, NE.z1 - 0.1], [6.28, 8.2], [9.14, 8.2], [9.14, 15.62], [4.72, 15.62]], 3.12, { edges: [3] });
+  // THE BACK WALL, as the pictures from the garden have it: brown brick piers with dark timber between them, three round-topped lights in each window, the black boards starting over their heads; on the left of that the
+  // brick wing, the big roof's tiles coming down over it to a gutter; on the right the black boarded lean-to. (back: the wall, its openings and its two ends, from pub.js. The white frames inside are the room's)
+  if (back) { const { z: gz, holes, x0: wx0, x1: wx1, zs } = back, zf = gz + 0.11, WOOD = 0x2c2624, WOOD2 = 0x3a322e, TX0 = -5.47, TX1 = 4.9, wins = holes.filter(h => h[2] > 0), doors = holes.filter(h => !h[2]);
+    const clad = (kind, x0, x1, y1, z) => { let a = x0; for (const [o0, o1, hy0, hy1] of holes.filter(h => h[1] > x0 && h[0] < x1)) { if (o0 > a) wallX(kind, a, o0, 0, y1, z, 1); if (hy0 > 0) wallX(kind, o0, o1, 0, hy0, z, 1); if (hy1 < y1) wallX(kind, o0, o1, hy1, y1, z, 1); a = o1; } if (x1 > a) wallX(kind, a, x1, 0, y1, z, 1); };
+    clad('brick', wx0, TX0, 3.0, zf); clad('brick', TX0, 2.93, 2.78, zf); wallX('brick', 4.63, TX1, 0, 2.78, zf, 1); wallX('board', TX1, wx1, 0, 3.0, zf, 1); wallZ('brick', zs, zf, 0, 3.0, wx0, -1); B(0.07, 3.0, 0.07, TX1, 1.5, zf + 0.01, CORNER);
+    // (each window: a timber front the whole height of the wall, its lights cut out of it, panels under the sill)
+    for (const [o0, o1, y0, y1] of wins) { const c = (o0 + o1) / 2, hw = (o1 - o0) / 2 + 0.03, lw = (o1 - o0) / 3, s = new THREE.Shape([[-hw, 0], [hw, 0], [hw, 2.78], [-hw, 2.78]].map(p => new THREE.Vector2(...p)));
+      for (const i of [-1, 0, 1]) { const h = new THREE.Path(), r = lw / 2 - 0.045, sp = y1 - 0.06 - r; h.moveTo(i * lw - r, y0 + 0.05); h.lineTo(i * lw + r, y0 + 0.05); h.lineTo(i * lw + r, sp); h.absarc(i * lw, sp, r, 0, Math.PI, false); h.lineTo(i * lw - r, y0 + 0.05); s.holes.push(h); }
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.045, bevelEnabled: false, curveSegments: 9 }); g.translate(c, 0, zf + 0.005); col(g, WOOD); BV(hw * 2, 0.05, 0.1, c, y0 + 0.02, zf + 0.07, WOOD2, 0, 0.01); B(hw * 2, 0.12, 0.03, c, 0.06, zf + 0.06, WOOD2);
+      for (const i of [-1, 0, 1]) { BV(lw - 0.16, y0 - 0.3, 0.02, c + i * lw, y0 / 2 + 0.02, zf + 0.055, WOOD2, 0, 0.008); BV(lw - 0.24, y0 - 0.38, 0.016, c + i * lw, y0 / 2 + 0.02, zf + 0.062, WOOD, 0, 0.006); } }
+    // (the glass is dark from out here, by day: a sheet of smoke seen from this side only)
+    { const P = wins.map(([o0, o1, y0, y1]) => new THREE.PlaneGeometry(o1 - o0, y1 - y0).translate((o0 + o1) / 2, (y0 + y1) / 2, zf - 0.002)), m = new THREE.Mesh(mergeGeometries(P), new THREE.MeshBasicMaterial({ color: 0x0b0d10, transparent: true, opacity: 0.5, depthWrite: false })); m.renderOrder = 4; m.name = 'outside: smoked glass'; scene.add(m); }
+    // the piers, a head of brick on end to the brick wing's own window, and a black lantern up on every other one
+    for (const x of [-5.34, -2.725, 0.025, 2.72]) { const w = x > 2 ? 0.36 : x < -5 ? 0.26 : 0.44; TB('brick', w, 2.78, 0.1, x, 1.39, zf + 0.05); B(w + 0.05, 0.05, 0.13, x, 0.03, zf + 0.06, 0x6a5a4c); }
+    for (const x of [-2.725, 0.025]) { B(0.05, 0.13, 0.02, x, 2.42, zf + 0.11, BLACK); tube([x, 2.44, zf + 0.11], [x, 2.47, zf + 0.22], 0.01, BLACK, 6); for (const d of [-0.045, 0.045]) for (const e of [-0.045, 0.045]) B(0.01, 0.19, 0.01, x + d, 2.3, zf + 0.22 + e, BLACK); { const q = new THREE.CylinderGeometry(0.02, 0.09, 0.07, 4); q.rotateY(Math.PI / 4); q.translate(x, 2.43, zf + 0.22); col(q, BLACK); } B(0.11, 0.015, 0.11, x, 2.2, zf + 0.22, BLACK); B(0.06, 0.13, 0.06, x, 2.29, zf + 0.22, 0xf2ead2); k.halo(x, 2.3, zf + 0.24, 0.45, 0xffe2b0); }
+    // the black boards over their heads, standing forward of the piers, up to the flat roof's edge; the lean-to's own edge
+    wallX('board', TX0, TX1, 2.74, 3.22, zf + 0.13, 1); wallZ('board', zf, zf + 0.13, 2.74, 3.22, TX0, -1); wallZ('board', zf, zf + 0.13, 2.74, 3.22, TX1, 1); B(TX1 - TX0, 0.02, 0.14, (TX0 + TX1) / 2, 2.735, zf + 0.065, 0x3c3836); B(TX1 - TX0 + 0.04, 0.035, 0.26, (TX0 + TX1) / 2, 3.235, zf + 0.03, 0x2a2b2e); for (const x of [TX0, TX1]) B(0.06, 0.48, 0.06, x, 2.98, zf + 0.12, CORNER);
+    B(wx1 - TX1, 0.2, 0.04, (TX1 + wx1) / 2, 3.06, zf + 0.03, BLACK); B(wx1 - TX1 + 0.1, 0.03, 0.7, (TX1 + wx1) / 2, 3.17, zf - 0.26, 0x2a2b2e);
+    // the tiles over the brick wing: as steep as the big roof they seem to run on up into, its end hipped
+    { const ze = zf + 0.2, zt = ze - 1.55, ye = 3.06, yt = 4.72, xa = wx0 - 0.2, xb = TX0, xt = xa + 1.4, k2 = Math.hypot(1, (yt - ye) / 1.55), uv = (q) => [q[0] / 1.2, (ze - q[2]) * k2 / 1.2]; face('tile', [[xa, ye, ze], [xb, ye, ze], [xb, yt, zt], [xt, yt, zt]], uv, [0, 1, 1]); face('tile', [[xa, ye, zt - 1.55], [xb, ye, zt - 1.55], [xb, yt, zt], [xt, yt, zt]], (q) => [q[0] / 1.2, (q[2] - zt + 1.55) * k2 / 1.2], [0, 1, -1]); face('tile', [[xa, ye, ze], [xt, yt, zt], [xa, ye, zt - 1.55]], (q) => [q[2] / 1.2, (q[0] - xa) * k2 / 1.2], [-1, 1, 0]); ridge([xa, ye + 0.03, ze], [xt, yt, zt], ...RD); ridge([xt, yt, zt], [xb, yt, zt], ...RD);
+      eave([xa, ye, ze], [xb, ye, ze], [0, 0, 1], 0.18, TRIM); face('board', [[xb, ye - 0.1, ze], [xb, ye - 0.1, zt - 1.55], [xb, yt, zt]], (q) => [q[2] / 1.2, q[1] / 1.2], [1, 0, 0]); beam([xb + 0.02, ye - 0.06, ze], [xb + 0.02, yt - 0.06, zt], 0.04, 0.16, TRIM); pipe(TX0 - 0.16, zf, 0, 2.95, 0, 1); }
+    // (on the brick wing: a white box with its lead, a lamp over the door)
+    BV(0.13, 0.17, 0.07, -5.85, 2.62, zf + 0.035, 0xdedfdc, 0, 0.015); tube([-5.85, 2.7, zf + 0.02], [-5.85, 2.98, zf + 0.02], 0.008, BLACK, 5); for (const [a, b] of doors) { BV(0.3, 0.085, 0.085, (a + b) / 2, 2.42, zf + 0.05, 0xf0efe8, 0, 0.03); k.halo((a + b) / 2, 2.4, zf + 0.14, 0.5, 0xfff0cc); } }
   // (it stands against both gables, half an octagon drawn out sideways: a window in each end and each corner, three along the front; its roof runs up to a point in the valley between them)
   if (late()) await breath(); { const zg = NE.z1, zf = 6.06, cu = 1.5, xe = 4.77, xw = -4.3, P = [[xe, zg], [xe, zf - cu], [xe - cu, zf], [xw + cu, zf], [xw, zf - cu], [xw, zg]], WN = [[[0.56, 0.82, 1]], [[0.5, 0.9, 1]], [[0.16, 0.78, 1], [0.5, 1.7, 2], [0.84, 0.78, 1]], [[0.5, 0.95, 1]], [[0.5, 0.72, 1]]];
     for (let i = 0; i < 5; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), nx = (bz - az) / L, nz = -(bx - ax) / L; face('board', [[ax, 3.1, az], [bx, 3.1, bz], [bx, 6.6, bz], [ax, 6.6, az]], (q) => [Math.hypot(q[0] - ax, q[2] - az) / 1.2, q[1] / 1.2], [nx, 0, nz]);
@@ -259,7 +282,12 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
   // ---------------------------------------------------------------- THE RESTAURANT'S ROOFS: grey slate, hipped, one over the dining room and one over the side room, white eaves over the pointed windows
   if (late()) await breath(); hipped({ pts: [[-26.26, -14.5], [-14.87, -14.5], [-12.45, -10.2], [-12.45, 5.16], [-14.2, 5.16], [-17.6, 10.34], [-27.42, 10.34], [-29.3, 6.76], [-29.3, -10.92]], ye: 3.22, top0: [-21.8, -7.1], top1: [-21.8, 2.9], yt: 7.9, o: 0.36, parts: { 7: [[0, 0.19], [0.87, 1]] } });
   hipped({ pts: [[-39.1, -8.62], [-29.56, -8.62], [-29.56, 3.34], [-39.1, 3.34]], ye: 3.16, top0: [-34.2, -3.5], top1: [-34.2, -1.8], yt: 6.5, o: 0.36, parts: { 1: [] } });
-  for (const [x, z, nx, nz, w, y0, y1, kind] of REST_WIN) { const X = x + nx * 0.13, Z = z + nz * 0.13; if (kind === 'frost') win(X, Z, nx, nz, (y0 + y1) / 2, w + 0.1, y1 - y0 + 0.1, w > 1 ? 3 : 1, { top: 0 }); else if (kind === 'exit') door(X, Z, nx, nz, { w: w + 0.05, h: y1, c: 0xf0f0ec, frame: 0xf4f4f0, plank: 1, glass: true }); else gothic(X, Z, nx, nz, y0, w, y1 - y0, Math.max(2, Math.round(w / 0.62))); }
+  // (on the garden's side it's nearly all glass: tall white lights under crossing arches, black boards under them and for the posts between. The lights stand where the room's own windows are)
+  for (const [ax, az, bx, bz, L] of [[-14.4, 5.16, -17.6, 10.24, [[3.25, 5, 0.94]]], [-17.6, 10.24, -27.38, 10.24, [[1.7, 4, 0.7], [4.89, 4, 0.7], [8.08, 4, 0.7]]], [-27.38, 10.24, -29.2, 6.74, [[2.85, 2, 0.72]]], [-29.2, 6.74, -29.2, 3.34, [[1.72, 4, 0.7]]], [-29.3, 3.24, -39.0, 3.24, [[1.8, 4, 0.7], [4.9, 4, 0.7], [8.0, 4, 0.7]]]]) { const l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, X = uz, Z = -ux, o = 0.122;
+    face('board', [[ax + X * o, 0, az + Z * o], [bx + X * o, 0, bz + Z * o], [bx + X * o, 3.14, bz + Z * o], [ax + X * o, 3.14, az + Z * o]], (q) => [((q[0] - ax) * ux + (q[2] - az) * uz) / 1.2, q[1] / 1.2], [X, 0, Z]);
+    for (const [t, n, lw] of L) { gothic(ax + ux * t + X * (o + 0.01), az + uz * t + Z * (o + 0.01), X, Z, 0.58, n * lw, 2.4, n, WHITE, 0x343c3a); B(n * lw + 0.12, 0.05, 0.12, ax + ux * t + X * (o + 0.06), 0.55, az + uz * t + Z * (o + 0.06), 0xdcdad4, Math.atan2(X, Z)); } }
+  for (const [x, z] of [[-14.3, 5.28], [-17.53, 10.37], [-27.45, 10.37], [-29.33, 6.77]]) B(0.15, 3.1, 0.15, x, 1.55, z, CORNER, 0.4);
+  for (const [x, z, nx, nz, w, y0, y1, kind] of REST_WIN) { if (z > 3 && kind === 'gothic') continue; const X = x + nx * 0.13, Z = z + nz * 0.13; if (kind === 'frost') win(X, Z, nx, nz, (y0 + y1) / 2, w + 0.1, y1 - y0 + 0.1, w > 1 ? 3 : 1, { top: 0 }); else if (kind === 'exit') door(X, Z, nx, nz, { w: w + 0.05, h: y1, c: 0xf0f0ec, frame: 0xf4f4f0, plank: 1, glass: true }); else gothic(X, Z, nx, nz, y0, w, y1 - y0, Math.max(2, Math.round(w / 0.62))); }
 
   // ---------------------------------------------------------------- THE HOTEL: three blocks in a row facing the road, black boards over brick, orange roofs with the sun panels on, the first and the last clipped
   // at both ends; the way through to the back under the middle one
