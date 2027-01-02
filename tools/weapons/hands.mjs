@@ -1,12 +1,12 @@
 // HANDS ON A GUN, close up: from your own eyes on a phone, and somebody else's from in front of the gun's right side, its left and its front
-//   node tools/weapons/hands.mjs <out folder>     G=monstor,ketchup  WHO=ronnie  NEW=1 (the new bodies)  OLD=1 (as the live game has it: today's bodies)  ADS=1 (aiming)  TW='{"L":{...}}' (window.__fpgrip)
+//   node tools/weapons/hands.mjs <out folder>     G=monstor,ketchup  WHO=ronnie  NEW=0 (the old bodies, only to compare: the game's own are the new ones, and so is every picture)  OLD=1 (as the live game has it: today's bodies)  ADS=1 (aiming)  TW='{"L":{...}}' (window.__fpgrip)
 //   STATES=1: and {fp,right,left} again walking, aiming, firing, half way through a reload and just after it (<what>_<state>.jpg)
 // writes <out>/<who>_<gun>_{fp,right,left,front}.jpg
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs'; import fs from 'fs';
 const out = process.argv[2], E = process.env, ids = (E.G || 'monstor').split(','), whos = (E.WHO || 'ronnie').split(','); fs.mkdirSync(out, { recursive: true });
 const b = await launch();
 for (const who of whos) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); p.on('pageerror', e => console.log('ERR', e.message));
-  await p.addInitScript(([w, n, tw]) => { try { localStorage.setItem('rs_mp_char', w); sessionStorage.setItem('rs_newbody', n ? '1' : '0'); } catch (e) {} if (tw) window.__fpgrip = tw; }, [who, E.NEW === '1', E.TW ? JSON.parse(E.TW) : null]);
+  await p.addInitScript(([w, n, tw]) => { try { localStorage.setItem('rs_mp_char', w); sessionStorage.setItem('rs_newbody', n ? '1' : '0'); } catch (e) {} if (tw) window.__fpgrip = tw; }, [who, E.NEW !== '0', E.TW ? JSON.parse(E.TW) : null]);
   await startGame(p, { place: 'pub', mode: 'snd', extra: '&sky=sunny' }); await p.evaluate(() => { RS.fpArms.hush = null; }); await p.waitForFunction(() => RS.fpArms.ok, null, { timeout: 90000 });
   await p.evaluate(async (who) => { const s = RS.director.snd, TH = RS.THREE, wt = (n) => new Promise(r => setTimeout(r, n)); RS.renderer.setAnimationLoop(null); s.startT = 0; s.botsFrozen = true;
     for (let i = 0; i < 200 && s.phase !== 'live'; i++) { RS.sim(1 / 30); if (s.phase === 'buy') { s.closePicker && s.closePicker(); s.H.ends = s.clock; } } s.H.ends = s.clock + 9999; s.bomb = { st: 'none', id: null }; s.respawnAt(0.05, 36.5, 0); s.mine().hp = 1e6;

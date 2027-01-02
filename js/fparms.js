@@ -150,9 +150,10 @@ class Body {
     else {      // (the hands made finer since the parts were marked (handmesh.js: every triangle after the first hand one moved
       // on, so the marks picked the wrong ones: shreds of hand, 2.31.384): each arm found by its bones instead, a point
       // its arm's if at least half its weight is on that arm's bones, a triangle if all three are)
-      const SI = base.attributes.skinIndex, SW = base.attributes.skinWeight, np = base.attributes.position.count, side = new Uint8Array(np);
+      // (a new body (js/bodies.js): a good way into the shoulder too. By halves its sleeve ended in a ragged edge that showed on a short screen, his skin through the holes: Ronnie, the SMG)
+      const half = R.own ? 0.08 : 0.5, SI = base.attributes.skinIndex, SW = base.attributes.skinWeight, np = base.attributes.position.count, side = new Uint8Array(np);
       const arm = R.names.map(n => { const m = /^(upperarm|elbow|forearm|hand|fingers|middle|thumb|index|ring|little|pinky|palm|wrist)/.test(n) && /(?:^|_)([lr])(?:_|$)/.exec(n); return m ? (m[1] === 'l' ? 1 : 2) : 0; });
-      for (let v = 0; v < np; v++) { let l = 0, r = 0; for (let c = 0; c < 4; c++) { const a = arm[SI.getComponent(v, c)], w = SW.getComponent(v, c); if (a === 1) l += w; else if (a === 2) r += w; } side[v] = l >= 0.5 ? 1 : r >= 0.5 ? 2 : 0; }
+      for (let v = 0; v < np; v++) { let l = 0, r = 0; for (let c = 0; c < 4; c++) { const a = arm[SI.getComponent(v, c)], w = SW.getComponent(v, c); if (a === 1) l += w; else if (a === 2) r += w; } side[v] = l >= half && l >= r ? 1 : r >= half ? 2 : 0; }
       for (let t = 0; t < nt; t++) { const a = side[ix[t * 3]]; if (a && a === side[ix[t * 3 + 1]] && a === side[ix[t * 3 + 2]]) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); } }
     const g = new THREE.BufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
     // (not the body's getting-fatter shape: it was never turned on here, and it's a picture more to draw with)

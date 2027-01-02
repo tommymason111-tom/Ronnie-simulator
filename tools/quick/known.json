@@ -1,0 +1,16 @@
+{
+ "crashstress": [
+  {
+   "ex": "ctx from the menus loading: go: the game didn't start itself again into the same game after its graphics came back ({\"l…",
+   "n": "ctx from the menus loading: go: the game didn't start itself again into the same game after its graphics came back ({\"lost\":null,\"fresh\":fal",
+   "v": "2.31.549"
+  }
+ ],
+ "joints": [
+  {
+   "ex": "guns: arms past what a real arm does 1 times (no more than 0; 36 for connor alone with js/joints.js off)",
+   "n": "guns: arms past what a real arm does # times (no more than #; # for connor alone with js/joints.js off)",
+   "v": "2.31.549"
+  }
+ ]
+}

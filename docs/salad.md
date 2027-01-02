@@ -36,6 +36,8 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 | Ben | THE HAIR TRANSPLANT: a full head of hair on the roof, in the wind |
 | Joe | THE WORM: a long bendy limo that wriggles |
 
+- **THE ARROW** (`js/salad/nose.js`; the owner, 2027-01-02: "a small minimalist arrow pointing in the direction you're going in front of your car ... locked onto the way your car is pointing. Should be feint white/grey", then "better looking arrow, slightly smaller too", "just the end of the arrow", and "this is good" of this one): a small faint kite, no tail, in front of your own car only. It goes where the nose goes, lies on the grass, a wall or the roof, and isn't there in a replay or while you're a write-off. Nearer when you're side on, so it stays on an upright phone.
+
 ## The locker (the owner, 2026-12-26: "4 cars per person", "different trails", "10 different balls")
 The car that's up stands in a 3D garage (`js/garage3d.js`), here and on THE GARAGE's own page: turned with a finger, zoomed with two; a locked one can be looked at, with what gets it, and isn't put on. Three pages, opened from THE GARAGE's YOUR CAR, and from the game's own LOCKER (a person's page → CARS). What's yours and what's picked is on the device (`localStorage rs_salad_locker`; anything odd in it's thrown away). Developer mode has the lot.
 

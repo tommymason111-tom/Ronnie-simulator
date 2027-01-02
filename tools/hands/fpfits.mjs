@@ -2,7 +2,7 @@
 // THE BOMB and every gun in Search & Destroy the way it does on a phone that's never played, and keeps exactly what it worked out (the same
 // numbers it would keep on that phone), a file a person: assets/squad/fpfits/<who>.json { fmt, url, hands, fits: { 'R|<grip>': { s: the hold, t: the shape, f: the fit } } }
 //   node tools/hands/fpfits.mjs [who,who]
-//   NEWBODY=1 node tools/hands/fpfits.mjs <who>      (somebody's new body's hands, js/bodies.js: <who>_body.json)
+//   (the new bodies' hands, js/bodies.js: <who>_body.json. NEWBODY=0: the old ones', <who>.json)
 //   ONLY=bat node tools/hands/fpfits.mjs      (just these, added to the files that are there: GUN GAME's ping pong bat, js/gunbat.js, came after the guns)
 // Again after a change to a gun, to its hold (js/sndguns.js fpGrips), to the fitter (js/grips.js) or to anybody's hands: till then the game sees
 // the file isn't for them and fits its own, and tests/fpfits.test.mjs says so. The food guns (a setting) aren't in it: fitted on the phone, as ever.
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), DIR = path.join(ROOT, 'assets/squad/fpfits');
 const { launch, newPage, startGame } = await import(path.join(ROOT, 'tests/lib/game.mjs'));
 const chars = (process.argv[2] || 'tommy,ronnie,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(',');
-const NB = process.env.NEWBODY === '1', fileOf = (ch) => path.join(DIR, ch + (NB ? '_body' : '') + '.json'), ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, b = await launch(); let bad = 0;
+const NB = process.env.NEWBODY !== '0', fileOf = (ch) => path.join(DIR, ch + (NB ? '_body' : '') + '.json'), ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, b = await launch(); let bad = 0;
 try {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   await p.addInitScript((nb) => { try { sessionStorage.setItem('rs_newbody', nb); } catch (e) {} }, NB ? '1' : '0');

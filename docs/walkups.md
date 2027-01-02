@@ -30,6 +30,7 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 - **The turn:** only the turn itself is used, sped up to have them facing you in 0.6 s (`trim`). `js/walkups/moves.js` is sixteen real people turning round (CMU's free recordings), as numbers: 20 KB over the wire for all of them. `js/walkups.js` `Plan` puts one on a body: first and last steps are where this person stands, the ones between moved to suit, never off the podium. The walk's own leg sums (`js/gait.js` `solve`) do the legs on a copy of the feet. The eyes go first, then stay on you.
 - **Their thing:** `js/walkups/acts.js`, made with the idles' kit (`js/idles/kit.js`), on top of how they stand.
 - **Nothing gets in its way:** a place or garage being got ready behind it waits till it's done (`js/breath.js` `aside`); PLAY, another pick or leaving ends that.
+- **A slow phone:** they wait with their back to you till their model's here (20 s at most), then walk up. No 3D to be had: facing you after 6 s.
 - **Cut short:** `easeOut`: from wherever they'd got to into what's next, in 0.2 to 0.3 s.
 
 ## Changing one

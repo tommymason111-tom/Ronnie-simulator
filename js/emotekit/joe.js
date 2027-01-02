@@ -157,7 +157,7 @@ const ALONG = track([[0, 0], [OFF, 0], [FLOP, 0.4], [2.2, 0.44], ...slide([0.44,
 const ACROSS = track([[0, 0], [2.2, 0], ...slide([0, 0.1, 0.13, 0.15]).slice(1)]);
 const ROUND = track([[0, 0], [2.2, 0], ...slide([0, 7, 10, 12]).slice(1)]);
 // where his hands go down: [from, to, whose turn it is of the body's place]: down for the dive (they fold), each shove, propped up to look round, the last go, pushing up
-const DOWN = [[HANDS, 2.44, HANDS], [2.58, 3.16, 2.58], [3.38, 3.96, 3.38], [4.18, 4.8, 4.18], [4.96, GO, 4.96], [UP - 0.12, UP + 0.42, UP]];
+const DOWN = [[HANDS, 2.44, HANDS], [2.58, 3.16, 2.58], [3.38, 3.96, 3.38], [4.18, 4.66, 4.18], [4.96, GO, 4.96], [UP - 0.12, UP + 0.42, UP]];
 // where there's room for it: he's 1.8m long on the floor. Side-on to whoever he's facing if he can (it's a wave: it has to
 // be seen from the side), and the last flop facing them
 function wormPlan(room, x, z, yaw, fy, k) {
@@ -207,7 +207,7 @@ export function worm(em, t) {
     // (in the air and on the floor: from the hips' height off the floor)
     const fold = ramp(t, OFF, OFF + 0.24), kick = bump(t, OFF + 0.16, FLOP - 0.04, FLOP + 0.06, FLOP + 0.3), star = bump(t, GO + 0.05, GO + 0.22, SPLAT + 0.12, UP), slap = bump(t, SPLAT - 0.12, SPLAT + 0.02, SPLAT + 0.04, SPLAT + 0.22);
     for (const S of ['L', 'R']) footTo(r, S, lerp(0.2, 1.12, fold));
-    solve(em, spin, 0); const lie = fy + (0.019 + 0.004 * bump(t, 3.8, 3.94, 4, 4.14) + 0.006 * bump(t, 4.6, 4.76, 4.84, 5)) * kH - low(r, hull, TRUNK); bob = lie;      // (a hair higher as two of the shoves end: his elbow's lowest then, and his sleeve would go in the floor)
+    solve(em, spin, 0); const lie = fy + (0.019 + 0.004 * bump(t, 3.8, 3.94, 4, 4.14) + 0.014 * bump(t, 4.56, 4.7, 4.84, 5)) * kH - low(r, hull, TRUNK); bob = lie;      // (a hair higher as two of the shoves end: his elbow's lowest then, and his sleeve would go in the floor)
     if (t < FLOP) { const u = clamp01((t - OFF) / (FLOP - OFF)), b0 = -0.19 * kH, T = FLOP - OFF; bob = Math.max(lie, b0 + (lie - b0) * u + 4.9 * T * T * u * (1 - u)); }      // (thrown: up a touch and down under gravity)
     else if (t > GO && t < SPLAT) bob = lie + arc(t, GO, SPLAT, 4.9 * (SPLAT - GO) ** 2 / 4);
     else bob += 0.022 * kH * (arc(t, FLOP + 0.03, FLOP + 0.2, 1) + arc(t, SPLAT + 0.03, SPLAT + 0.24, 1.2));      // (a bounce off his belly)
