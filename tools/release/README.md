@@ -2,7 +2,7 @@
 
 One bigger update a day, everything finished in it, checked once. In a spare worktree on the release branch (`claude/salad` at the moment), never in the live checkout:
 
-1. Merge the finished branches (`tools/release/wordmerge.py` for clashes inside one long line).
+1. Merge the finished branches (`tools/release/wordmerge.py` for clashes inside one long line). After each merge: `python3 tools/release/lost.py` (`--now` before it's committed, `--since <where the branches started>`): every file and line either side added that isn't there any more. Each one is knowingly replaced, or put back: merges have dropped things with no clash.
 2. `python3 tools/release/bump.py . <version> "note" "note"`, `python3 tools/stamp.py`, the "Live:" line in `DEVELOPMENT_STATUS.md`. Syntax, lint, commit with `[skip ci]`. **Write that commit's full hash down: it's the release.**
 3. The tests it needs, on GitHub, a job each: `python3 tools/release/mkci.py jobs.yml "name:test:K=V;K=V" ...`, `tools/release/pushci.sh <hash> <branch> jobs.yml "what"`, `tools/release/ci.sh <branch>`. Webkit is what iPhones use, and only runs there: `B=webkit`.
 4. A failure: read it, run the same test on the live version, fix or explain it, run that one again.
