@@ -550,8 +550,9 @@
 
   // ---------------------------------------------------------------- the locker's person: turned by a finger, and once round when picked
   // (the owner, 2 January 2027: "each person to have their own turn around walk up when you select them": js/walkups.js. Asked for here the moment they're picked, and had
-  // by the stage as soon as they're on it (stage3). Their picture stands in with its back to you as well, till then: S.back. Six seconds and still no model: they're just stood there)
-  function whirl() { if (calm) return; whirling = true; clearTimeout(backT); if (!(T3 && T3.ready('lock'))) { S.back = S.who; stand1(); backT = setTimeout(faced, 6000); } whirl3(); }
+  // by the stage as soon as they're on it (stage3). Their picture stands in with its back to you as well, till then: S.back. Six seconds and no 3D to be had: they're just stood there, facing us.
+  // Their model still on its way: they wait for it, twenty at the most, or a slow phone never saw the first walk-up)
+  function whirl() { if (calm) return; whirling = true; clearTimeout(backT); if (!(T3 && T3.ready('lock'))) { S.back = S.who; stand1(); const t0 = performance.now(), owed = () => { if (performance.now() - t0 < 20000 && (T3 ? !T3.failed('lock') : making < 0 || losses && losses < 6)) backT = setTimeout(owed, 1000); else faced(); }; backT = setTimeout(owed, 6000); } whirl3(); }
   let backT = 0; const whirl3 = () => { const m = whirling && T3 && T3.men.get('lock'); if (m && m.ch === S.who) { whirling = false; T3.walkup('lock'); } };
   const stand1 = () => { const e = $('.spin img', pgs), w = e && S.pg === 'squad' && pose1(S.who); if (!w || e.getAttribute('src') === w) return; if (S.back || !e.naturalWidth) { e.src = w; return; }
     const i = new Image(), on = () => { if (e.isConnected && !S.back && pose1(S.who) === w) e.src = w; }; i.onload = on; i.src = w; /* (their back stays till the front of them's here: on a slow line there was nobody there for two seconds) */ }, pose1 = (id) => u((S.back === id ? 'w_' : 's_') + id);

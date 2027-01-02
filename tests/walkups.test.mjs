@@ -17,7 +17,7 @@ export default async function () {
       // ---- 1
       const src = await ev(() => document.querySelector('.spin img').getAttribute('src')); C.ok(/w_\w+\.webp/.test(src), 'the picture standing in till their model is isn\'t the back of them: ' + src);
       C.ok(await ev((s) => new Promise(r => { const i = new Image(); i.onload = () => r(i.width === 470 && i.height === 900); i.onerror = () => r(false); i.src = s; }), src), 'no such picture: ' + src);
-      await p.waitForFunction(() => { const T = LobbyUI.three(); return T && T.ready('lock'); }); let q = await now(); C.ok(q.id === 'w_' + q.ch && q.yaw < 0.9, 'the page opened and they didn\'t have their back to us: ' + JSON.stringify(q));
+      let q = await (await p.waitForFunction(() => { const T = LobbyUI.three(), m = T && T.ready('lock') && T.men.get('lock'); return m && { ch: m.ch, id: m.em.active ? m.em.id : '', due: !!m.due, up: m.up, yaw: Math.cos(m.c.rag.yaw), t: m.em.t }; }, null, { polling: 'raf' })).jsonValue(); C.ok(q.id === 'w_' + q.ch && q.yaw < 0.9, 'the page opened and they didn\'t have their back to us: ' + JSON.stringify(q));
       await pick(p, 'ronnie'); await ev(() => { const m = LobbyUI.three().men.get('lock'); WU.blind(1); __step(30); m.em.stop(); m.c.cut = null; WU.blind(0); });
       // (other things on the page)
       await ev(() => { LobbyUI.act.emo(); __step(3); LobbyUI.act.emo(); __step(3); }); q = await now(); C.ok(!q.id && !q.due, 'the emotes opened and shut, and they walked up again'); 
