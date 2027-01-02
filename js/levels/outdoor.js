@@ -182,7 +182,7 @@ export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
   // (shared pass: a hedge with no picture of its own gets the shared one, packed leaves on twigs, tinted its core colour)
   k.texBox(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, opts.coreTex || hedgeCoreTex(), opts.coreTex ? { tile: 0.8 } : { tile: 0.6, color: shade(core, 2.4) });
   const J = () => (rnd() - 0.5) * step * 0.7, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, S = 1.0;
-  const G = opts.clean ? CLEAN : GREENS, jt = opts.clean ? 0.06 : 0.4, tip = opts.clean ? 0.32 : 0.2;      // clean: a clipped hedge in one even green (no light and dark speckle)
+  const G = opts.greens || (opts.clean ? CLEAN : GREENS), jt = opts.clean ? 0.06 : 0.4, tip = opts.clean ? 0.32 : 0.2;      // clean: a clipped hedge in one even green (no light and dark speckle)
   // tone: darker toward the foot (baked occlusion), a touch lighter on the sunlit top, in soft patches a metre or so across (not per-leaf noise)
   const tone = (x, y, z) => (0.62 + 0.38 * Math.pow(THREE.MathUtils.clamp(y / h, 0, 1), 0.7)) * (1 + 0.07 * Math.sin(x * 2.3 + z * 1.7) * Math.sin(z * 2.9 - x * 0.8));
   for (let x = x0 + step * S / 2; x < x1; x += step * S) for (let z = z0 + step * S / 2; z < z1; z += step * S) clump(k, x + J(), h - 0.05 + rnd() * 0.08, z + J(), r * (0.8 + rnd() * 0.5), G, x, -5, z, jt, tone(x, h, z) * 1.08, tip);    // the top
@@ -195,9 +195,9 @@ export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
 // a round bush / tree crown: a ball of leaf cards round a dark core
 export function leafyBall(k, x, y, z, R, opts = {}) {
   const n = Math.round((opts.n || Math.round(R > 1.2 ? 34 * R * R + 12 : 60 * R * R + 12)) * 0.75), r = opts.r || Math.max(0.12, R > 1.2 ? R * 0.27 : R * 0.22);   // (big crowns: fewer, larger clumps)
-  if (opts.core !== 0) k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
+  if (opts.core !== 0) k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade((opts.greens || GREENS)[0], 0.75), [x, y, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
   for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u), rr = R * (0.82 + rnd() * 0.22);
-    clump(k, x + Math.cos(a) * s * rr, y + u * rr * 0.85, z + Math.sin(a) * s * rr, r * (0.7 + rnd() * 0.6), GREENS, x, y, z); }
+    clump(k, x + Math.cos(a) * s * rr, y + u * rr * 0.85, z + Math.sin(a) * s * rr, r * (0.7 + rnd() * 0.6), opts.greens || GREENS, x, y, z); }
 }
 
 // a clipped cone (a topiary in a pot): leaf cards over a cone of radius R, height H, its base at y0

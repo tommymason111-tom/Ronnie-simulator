@@ -24,9 +24,10 @@ import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
 import { meshOf, sp, tag, tagAll, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
 import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
-import { buildCarPark, inCarPark } from './carpark.js';
+import { buildCarPark, inCarPark, PARK_BOUNDS } from './carpark.js';
+import { buildSite } from './oysterSite.js';
 import { groundPatch } from './ground.js';
-import { buildExterior } from './oysterExterior.js';
+import { buildExterior, photoBrickTex } from './oysterExterior.js'; import { askFleetLook, fleetLook } from './fleetlook.js';
 import { sightlines } from './sightlines.js';
 import { walkersBag } from '../brands.js';
 import { seeded, dressTable, stockShelf, fridgeMood, FRIDGE_THEMES, fridgeGlass, barTopWear, floorWear, poster, socket, lightSwitch, radiator, extinguisher, callPoint, dartboard, framedShirt, fontBadge, pumpClipFace, barRunner, RUNNER_BRANDS } from './pubDress.js';
@@ -51,8 +52,10 @@ const CONS_WIN = [-6.85, -4.1, -1.35, 1.4], WIN_Y0 = 0.75, WIN_Y1 = 2.45;   // t
 const COR_X0 = -9.72, COR_X1 = -8.32, PIL2_X = COR_X1 + 0.08 + 0.28, BDOOR = [-9.45, -8.55], BDOOR_H = 2.2;
 // every opening in the back wall of the conservatory + corridor: [x0, x1, bottom, top]
 const BACK_HOLES = [[BDOOR[0], BDOOR[1], 0, BDOOR_H], ...CONS_WIN.map(c => [c - 1.1, c + 1.1, WIN_Y0, WIN_Y1])];
+const FAR = [70, 128], OUTSIDE = { brick: null };      // (the haze out in the car park: where it starts, where it's all you see)
 const DW = 1.0;                                                         // the deck outside the back door was widened by this much (everything beyond moved back)
-const B = { x0: REST_BOUNDS.x0, x1: X(1045) + 7, z0: REST_BOUNDS.z0, z1: GZ1 + DW };          // (out to the left for the restaurant)
+// (out to the left for the restaurant, to the front and the right for the car park: in whole steps of 30 cm from where they were, so every path indoors is where it was)
+const B = { x0: REST_BOUNDS.x0, x1: PARK_BOUNDS.x1, z0: REST_BOUNDS.z0 - Math.ceil((REST_BOUNDS.z0 - PARK_BOUNDS.z0) / 0.3 - 1e-6) * 0.3, z1: GZ1 + DW };
 // the walkable rooms on the plan (pixels); everything else inside the bounds is solid
 const INSIDE = [
   [[175, 305], [415, 305], [415, 465], [175, 465]],                                    // men's
@@ -89,6 +92,7 @@ export function pubFloorAt(x, z) {
 }
 
 export async function buildPub(scene) {
+  askFleetLook();      // (the outside's pictures on their way while the inside's built)
   const sceneStart = scene.children.length; let patio = null;
   const k = new Kit(scene, { ...B, y1: REST_H });                      // (the restaurant's dining room is the tallest room)
   k.bakeIn = (x, z) => (z < GZ - 0.02 && inside(x, z)) || inNewArea(x, z) || Math.hypot(x + 1.2, z - 31.4) < 3.7 || Math.hypot(x - (GX0 + GX1 + 1.2), z - (31.4 + DW)) < 3.7;   // (the garden bar: where it's built, and where it ends up once the garden is shifted and mirrored, when the light is baked)   // (baked lamp light: the rooms, and under the garden bar's roof)
@@ -217,7 +221,7 @@ export async function buildPub(scene) {
   k.floor(X(0), Z(1060), X(195), Z(1190), tiles, 0.003, 1.0);                          // restaurant entrance
   if (late()) await breath(); k.floor(X(175), Z(305), X(415), Z(605), tileTex('#d8d8d8', '#cfcfcf', '#9a9a9a', 40), 0.003, 0.6);   // men's, disabled, corridor
   k.floor(X(415), Z(345), X(615), Z(605), tileTex('#e8dfe4', '#ddd3d8', '#b0a4aa', 40), 0.003, 0.6);   // women's
-  const ROOF = [[B.x0, B.z0], [-16.7, B.z0], [-16.7, -14.45], [-10.2, -14.45], [-10.2, -16.08], [-4.44, -16.08], [-4.44, -15.12], [0.36, -15.12], [0.36, -12.24], [2.28, -14.16], [4.2, -14.16], [5.64, -13.2], [5.64, -11.28], [3.72, -8.88], [6.12, -8.88], [6.12, -6.84], [X(1045), -6.84], [X(1045), GZ], [B.x0, GZ]];   // (the building: out the front is open sky)
+  const ROOF = [[B.x0, REST_BOUNDS.z0], [-16.7, REST_BOUNDS.z0], [-16.7, -14.45], [-10.2, -14.45], [-10.2, -16.08], [-4.44, -16.08], [-4.44, -15.12], [0.36, -15.12], [0.36, -12.24], [2.28, -14.16], [4.2, -14.16], [5.64, -13.2], [5.64, -11.28], [3.72, -8.88], [6.12, -8.88], [6.12, -6.84], [X(1045), -6.84], [X(1045), GZ], [B.x0, GZ]];   // (the building: out the front is open sky)
   // (west of the pub the outline above takes in the whole width out to the restaurant: the restaurant's rooms have their
   // own outlines, so a ceiling there would hang out over the lawn beside them)
   const PUBX = X(0), LOW = ['side', 'hall', 'ladies', 'gents'];
@@ -235,7 +239,7 @@ export async function buildPub(scene) {
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e, map: ct, emissiveMap: ct })); m.position.y = H; scene.add(m);
     // and a solid ceiling at 3m everywhere but the dining room, so thrown food bounces off it
     const inMain = (x, z) => { let c = false; const P = REST.main; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-    if (late()) await breath(); for (let z = B.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
+    if (late()) await breath(); for (let z = REST_BOUNDS.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
       if (solid && a0 === null) a0 = x; if (!solid && a0 !== null) { k.colliders.push({ min: new THREE.Vector3(a0, H, z), max: new THREE.Vector3(Math.min(x, X(1045)), H + 0.3, Math.min(z + 1, GZ)) }); a0 = null; } } }
   }
   // everything outside the rooms is solid (merged into strips so it stays cheap)
@@ -2757,32 +2761,20 @@ export async function buildPub(scene) {
     const flr = (x0, z0, x1, z1, tex, rep2, y = 0.004) => { const m = k.floor(x0, z0, x1, z1, tex, y, rep2); return m; };
     // ---- the back of the pub from outside: black weatherboard with white windows, a brick wing, a tiled roof
     const weather = canvasTex(256, 128, (g, w, h) => { for (let y = 0; y < h; y += 16) { g.fillStyle = '#1e2228'; g.fillRect(0, y, w, 16); g.fillStyle = '#2a2e36'; g.fillRect(0, y, w, 4); g.fillStyle = '#121418'; g.fillRect(0, y + 14, w, 2); } });
-    if (late()) await breath(); const brickO = oldBrickTex();
-    // upstairs: weatherboard right along the back of the building
+    if (late()) await breath(); const brickO = (await fleetLook() || {}).brick || photoBrickTex(); OUTSIDE.brick = brickO;      // (the same brick all the way round the building: oysterExterior.js)
+    // one floor of brick along the back, under the conservatory's flat roof: what's over it is oysterExterior.js's
     const CX0 = X(195), CX1 = X(715);
     const WX0 = CX0 - 0.1;      // the building's back-left corner: the corridor's outside wall (the restaurant is a lower building further left and forward)
-    k.texBox(GX1 - CX1, 3.9, 0.2, (CX1 + GX1) / 2, H + 1.95, GZ, weather, { tile: 1.2 });
-    k.texBox(CX1 - CX0, 3.9, 0.2, (CX0 + CX1) / 2, H + 1.95, GZ, weather, { tile: 1.2 });   // (the conservatory is part of the building: the upstairs runs straight over it)
     // cladding with the conservatory's window openings left clear
     const cladHoles = (x0, x1, y0, y1, d, z, tex, tile) => { let a = x0;
       for (const [c0, c1, hy0, hy1] of BACK_HOLES) { const o0 = Math.max(c0, x0), o1 = Math.min(c1, x1); if (o1 <= o0) continue;
         if (o0 > a) k.texBox(o0 - a, y1 - y0, d, (a + o0) / 2, (y0 + y1) / 2, z, tex, { tile });
         if (hy0 > y0) k.texBox(o1 - o0, hy0 - y0, d, (o0 + o1) / 2, (y0 + hy0) / 2, z, tex, { tile }); k.texBox(o1 - o0, y1 - hy1, d, (o0 + o1) / 2, (hy1 + y1) / 2, z, tex, { tile }); a = o1; }
       if (x1 > a) k.texBox(x1 - a, y1 - y0, d, (a + x1) / 2, (y0 + y1) / 2, z, tex, { tile }); };
-    cladHoles(-6, 2.93, 0, H, 0.03, GZ + 0.095, weather, 1.2); k.texBox(GX1 - 4.63, H, 0.03, (GX1 + 4.63) / 2, H / 2, GZ + 0.095, weather, { tile: 1.2 }); k.blockers.push({ x0: 4.63, x1: GX1, z0: GZ + 0.07, z1: GZ + 0.11, y1: H });   // (the cladding stands proud of the wall's footprint)
-    cladHoles(WX0 - 0.06, -6, 0, H, 0.06, GZ + 0.11, brickO, 0.9);   // the brick wing on the left
-    k.texBox(0.06, H - 0.01, GZ + 0.14 - Z(1190), WX0 + 0.01, (H - 0.01) / 2, (GZ + 0.14 + Z(1190)) / 2, brickO, { tile: 0.9 });   // ...round its end, down the side to the restaurant
-    // the upstairs' end wall and gable (weatherboard), under the end of the roof
-    k.texBox(0.1, 3.9, 3.43, WX0 + 0.05, H + 1.95, GZ - 1.615, weather, { tile: 1.2 });
-    { const g = new THREE.BufferGeometry(), y0 = H + 3.9, zs = [GZ + 0.13, GZ - 3.33, GZ - 3.33], ys = [y0, y0 + 2.4, y0];
-      g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2].flatMap(i => [WX0 - 0.002, ys[i], zs[i]]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 2].flatMap(i => [zs[i] / 1.2, ys[i] / 1.2]), 2)); g.computeVertexNormals();
-      const gm2 = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: weather, side: THREE.DoubleSide })); scene.add(gm2); }
-    for (const x of [-8.5, -3.5, 0, 6, 9.2]) { const wz = 0; k.box(0.9, 1.0, 0.06, x, H + 1.7, GZ + wz + 0.13, 0xf4f4f0); k.box(0.78, 0.88, 0.02, x, H + 1.7, GZ + wz + 0.165, 0x5a6a78); k.box(0.04, 0.88, 0.03, x, H + 1.7, GZ + wz + 0.17, 0xf4f4f0); k.box(0.78, 0.04, 0.03, x, H + 1.95, GZ + wz + 0.17, 0xf4f4f0); }   // upstairs sash windows
+    cladHoles(-6, 2.93, 0, H, 0.03, GZ + 0.095, brickO, 1.2); k.texBox(GX1 - 4.63, H, 0.03, (GX1 + 4.63) / 2, H / 2, GZ + 0.095, brickO, { tile: 1.2 }); k.blockers.push({ x0: 4.63, x1: GX1, z0: GZ + 0.07, z1: GZ + 0.11, y1: H });   // (the cladding stands proud of the wall's footprint)
+    cladHoles(WX0 - 0.06, -6, 0, H, 0.03, GZ + 0.095, brickO, 1.2);   // the brick wing on the left
+    k.texBox(0.06, H - 0.01, GZ + 0.11 - Z(1190), WX0 + 0.01, (H - 0.01) / 2, (GZ + 0.11 + Z(1190)) / 2, brickO, { tile: 1.2 });   // ...round its end, down the side to the restaurant
     const goth = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3a4a56'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f4f0'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.lineWidth = 6; for (const x of [w / 3, 2 * w / 3]) { g.beginPath(); g.moveTo(x, h); g.lineTo(x, h * 0.42); g.stroke(); } g.beginPath(); g.moveTo(0, h * 0.42); g.lineTo(w, h * 0.42); g.stroke(); for (const cx of [w / 6, w / 2, 5 * w / 6]) { g.beginPath(); g.moveTo(cx - w / 6, h * 0.42); g.quadraticCurveTo(cx - w / 6, h * 0.1, cx, h * 0.04); g.quadraticCurveTo(cx + w / 6, h * 0.1, cx + w / 6, h * 0.42); g.stroke(); } });
-    k.box(GX1 - WX0 + 0.1, 0.1, 0.24, (WX0 - 0.1 + GX1) / 2, H + 0.05, GZ + 0.23, 0xf4f4f0); k.box(0.24, 0.1, 3.6, WX0 - 0.12, H + 0.05, GZ - 1.6, 0xf4f4f0);   // white fascia between the floors (and round the end)
-    { const rf = new THREE.PlaneGeometry(GX1 - B.x0 + 0.6, 4.2), tiles = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#7a3a2a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 12; x < w; x += 24) { g.fillStyle = ['#8a4a32', '#6a3222', '#9a5238'][(x + y) % 3]; g.fillRect(x + 1, y + 1, 22, 14); } }); tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(Math.round(4 * (GX1 - B.x0 + 0.6) / 4.2), 4);      // (as many across as fit at the tiles' own shape: 16 had them three times too wide)
-      const m = new THREE.Mesh(rf, new THREE.MeshLambertMaterial({ map: tiles, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2 + 0.6;
-      for (const [x0, x1, z] of [[WX0 - 0.3, CX0, GZ], [CX1, GX1 + 0.3, GZ], [CX0 - 0.1, CX1 + 0.1, GZ]]) { const r = m.clone(); r.geometry = new THREE.PlaneGeometry(x1 - x0, 4.2); { const u = r.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * (x1 - x0) / (GX1 - B.x0 + 0.6)); }      /* (the tiles their own size: the whole roof's 16 across squeezed into each short piece) */ r.position.set((x0 + x1) / 2, H + 3.9 + 1.2, z - 1.6); scene.add(r); } }
     if (late()) await breath(); k.box(1.9, 0.08, 0.94, (2.93 + 4.63) / 2, 2.55, GZ + 0.58, 0x1a1a1a); for (const sd of [-1, 1]) k.box(0.05, 0.05, 1.0, (2.93 + 4.63) / 2 + sd * 0.9, 2.45, GZ + 0.55, 0x1a1a1a, { rot: [0.5, 0, 0] });   // a canopy over the door
     k.lamp(2.6, 2.3, GZ + 0.2, 0xfff0d0, 0.06); k.lamp(5.0, 2.3, GZ + 0.2, 0xfff0d0, 0.06);
     await k.putAway(KIND);      // (nothing moves what's been made so far again: put away small, crate.js)
@@ -3167,7 +3159,7 @@ export async function buildPub(scene) {
     if (late()) await breath(); hedge(GX0 + 0.1, GZ1 - 0.9, 7.6, GZ1 - 0.1, 1.7); railX(GX0, GX1, GZ1 - 0.05, 1.8);
     // the houses round the garden: a terrace across the end (their back gardens run up to the pub's fence), another down the left
     if (late()) await breath(); terrace(k, scene, { ox: -18.4, oz: GZ1 + 8.5, ry: 0, n: 6, w: 4.9, D: 7.6, garden: 8.3, brick: brickO, seed: 2 });
-    if (late()) await breath(); terrace(k, scene, { ox: -19.0, oz: 16.4, ry: -Math.PI / 2, n: 6, w: 4.6, D: 7.4, garden: 8.8, brick: brickO, seed: 5 });
+    if (late()) await breath(); terrace(k, scene, { ox: -27.0, oz: 30.0, ry: -Math.PI / 2, n: 4, w: 4.6, D: 7.4, garden: 8.8, brick: brickO, seed: 5 });      // (well back from the car park: there's a stand of trees between, and a lane)
     if (late()) await breath(); for (const [x, z, r] of [[-11.5, 30, 2.4], [-12, 40, 2.8], [6, GZ1 + 2.0, 1.8], [12, GZ1 + 4, 2.6], [-6, GZ1 + 2.5, 1.6]]) { if (late()) await breath(); Pt(lathe([[0, 0], [0.42, 0], [0.32, 0.06], [0.26, 0.25], [0.22, 1.5], [0.18, 3.4], [0, 3.42]], 10), 0x5a4030, KW, 0.15, x, 0, z, [0, 0, 0], YA);
       for (let i = 0; i < 3; i++) { if (late()) await breath(); const a = i * 2.1, g = new THREE.CylinderGeometry(0.06, 0.11, 1.35, 6); g.rotateZ(-0.6); g.rotateY(-a); Pt(g, 0x5a4030, KW, 0.15, x + Math.cos(a) * 0.36, 3.35, z + Math.sin(a) * 0.36, [0, 0, 0], YA); } leafyBall(k, x, 3.9, z, r); leafyBall(k, x + r * 0.45, 3.5, z - r * 0.3, r * 0.65); leafyBall(k, x - r * 0.4, 3.7, z + r * 0.35, r * 0.6); }
     // ---- sunshine
@@ -3276,25 +3268,27 @@ export async function buildPub(scene) {
       paper(f, a0, a1, WIN_Y1, H - 0.15 - WIN_Y1, 0.003, upper, 0.6); runFace(f, a0, a1, H - 0.15, PROF.cornice, CORC, KP, 0.25); }
   }
   const diningTables = []; await buildRestaurant(k, scene, { chairsAt, tables: diningTables }); await k.putAway(KIND);
-  if (late()) await breath(); await buildCarPark(k, scene, { brick: oldBrickTex() }); await k.putAway(KIND);
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
-  const ceiled = (x, z) => CEIL.some(P => inPoly(P, x, z)) || LOW.some(n => inPoly(REST[n], x, z)) || (KITCHEN_W.length > 2 && inPoly(KITCHEN_W, x, z));      // (under the ceiling: see above)
-  const { BRICK: BR } = await buildExterior(k, scene, { blk, ceiled });      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
+  const { BRICK: BR, sh } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
+  if (late()) await breath(); const park = await buildCarPark(k, scene, { brick: BR, sh }); await k.putAway(KIND); await buildSite(k, scene, { sh, ...park }); await k.putAway(KIND); 
   { const EH = 2.95, slant = [];
     const face = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;
       if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }
       else { const g = new THREE.PlaneGeometry(L, EH), uv = g.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * L / 1.2, uv.getY(q) * EH / 1.2);      // (the same picture, not a copy of it: UVs in metres)
         g.rotateY(Math.atan2(nx, nz)); g.translate(cx + nx * 0.02, EH / 2, cz + nz * 0.02); slant.push(g); } };
-    if (late()) await breath(); face(-10.2, -16.08, -4.44, -16.08, 0, -1); face(-4.44, -16.08, -4.44, -15.12, 1, 0); face(-4.44, -15.12, 0.36, -15.12, 0, -1); face(0.36, -15.12, 0.36, -12.24, 1, 0);
-    face(0.36, -12.24, 2.28, -14.16, -0.7, -0.7); face(2.28, -14.16, 4.2, -14.16, 0, -1); face(5.64, -13.2, 5.64, -11.28, 1, 0); face(5.64, -11.28, 3.72, -8.88, 0.78, 0.62);
-    face(6.12, -8.88, 6.12, -6.84, 1, 0); face(6.12, -6.84, X(1045), -6.84, 0, -1); face(X(1045), -6.84, X(1045), 8.1, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
+    if (late()) await breath(); { const z = -12.63; k.box(0.05, 2.95, 1.14, 5.74, 1.475, z, 0x3c2230); k.box(0.07, 0.95, 1.14, 5.745, 0.475, z, 0x241a1c); k.box(0.1, 0.05, 1.14, 5.755, 0.96, z, 0x2e2224); }      // (the front itself, the lobby behind the porch and the toilets' boards are oysterExterior.js's: one straight wall across where these rooms step in and out)
+    face(5.64, -12.06, X(1045), -12.06, 0, -1); face(X(1045), -12.06, X(1045), 2.3, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1);
     face(4.68, 15.48, 9.0, 15.48, 0, 1); face(9.0, 7.92, 9.0, 15.48, 1, 0);      // (the gambling room's outside walls)
     // (and round the gambling room's outside corners, where the rooms' wallpaper showed outside: the back room's back wall
     // beside it, and the end of the conservatory's side wall beyond its back wall)
     face(8.9, 7.92, X(1045) + 0.2, 7.92, 0, 1); face(4.68, 15.402, 4.68, GZ + 0.2, 1, 0);
-    if (slant.length) scene.add(new THREE.Mesh(mergeGeometries(slant, false), new THREE.MeshLambertMaterial({ map: BR })));      // (the angled faces: one mesh)
+    // (every corner that sticks out, filled in: the faces stand 12 cm off the walls, and the plaster showed between two of them)
+    for (const [x, z, a, b] of [[X(1045), -12.06, [1, 0], [0, -1]], [9.0, 15.48, [1, 0], [0, 1]]]) {
+      const d = 0.122, m = d / (1 + a[0] * b[0] + a[1] * b[1]), P = [[x + a[0] * d, z + a[1] * d], [x + (a[0] + b[0]) * m, z + (a[1] + b[1]) * m], [x + b[0] * d, z + b[1] * d]]; for (const [p, q, n] of [[P[0], P[1], a], [P[1], P[2], b]]) sh.face('brick', [[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], EH, q[1]], [p[0], EH, p[1]]], (v) => [(v[0] + v[2]) / 1.2, v[1] / 1.2], [n[0], 0, n[1]]); }
+    void slant;
   }
+  if (late()) await breath(); sh.flush();
   // ---- THE PUB, LIVED IN (the AAA pass: pubDress.js), on the walls: sockets low down (by the screens, the machines and
   // along the walls), switches by the doors, column radiators, the fire kit by the ways out (a FIRE ACTION notice, an
   // extinguisher, a call point), posters for what's on, a signed shirt, the dartboard; and the floor worn where feet go
@@ -3357,14 +3351,14 @@ export async function buildPub(scene) {
       portals: [v(X(775), Z(385), X(835), Z(425), 0, 2.4),                                            // the front doorway
         ...BACK_HOLES.map(([a, b, y0, y1]) => v(a, GZ, b, GZ, y0, y1)),                              // the conservatory's windows, the corridor's back door
         v(X(722), GZ, X(788), GZ, 0, 2.2)] }); })();   // the passage's garden door
-  k.cellKey = (bb, c, def, w) => w ? def : SL.cellKey(bb, c, def);      // (the restaurant's own patches as they were: it has its doorway wedge, below)
+  k.cellKey = (bb, c, def, w) => bb.max.z < -16.5 && c.z < -24.5 || bb.min.x > 11 && c.z < 21 ? 'Xp' + Math.floor(c.x / 26) + ',' + Math.floor((c.z + 16.5) / 26) : w ? def : SL.cellKey(bb, c, def);      // (the car park and what's round it: big patches, you see right across it)      // (the restaurant's own patches as they were: it has its doorway wedge, below)
   if (late()) await breath(); shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
   if (late()) await breath(); dorm.build(scene);
   if (stoolModel) { standing(scene, stoolModel, stoolModel2 ? stools.filter((s, i) => i % 2 === 0) : stools); if (stoolModel2) standing(scene, stoolModel2, stools.filter((s, i) => i % 2)); }
   if (late()) await breath(); const sky = skyDome(scene);
   if (late()) await breath(); scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
   // the land all round (ground.js: long gentle swells, rough grass), flat under the lake and the land behind the restaurant
-  groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'rough', tile: 1.6,
+  groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'field', tile: 1.6,
     flat: [{ x0: -60, z0: 14, x1: -8, z1: 64, pad: 4 }, { x0: REST_BOUNDS.x0, z0: 2.5, x1: GX0 + 0.05, z1: 34, pad: 3 }] });
   if (late()) await breath(); backLand(k, scene);
   if (late()) await breath(); await tagAll(k, KIND);      // (every part says what it's made of: surface.js; the ones built with sp() already do)
@@ -3377,6 +3371,8 @@ export async function buildPub(scene) {
     spotCount: 40,
   });
   room.floorAt = pubFloorAt;
+  // (how far you can see: right across the road from the car park, as it was everywhere else. main.js sets the eye by it, weather.js the haze)
+  room.viewFar = (x, z) => !inside(x, z) && (inCarPark(x, z) || z < -15.2 || (x > GX1 && z < 21)) ? FAR[1] : 40;
   scene.userData.signPack = 'skyline';      // (its ~200 signs and pictures packed round the gaps on their sheets: perf.js)
   room.foodKeepOut = k.keepOut || [];      // (where the fridges' cans stand: no extra food spots in among them, foods.js densify)
   room.sunWindows = CONS_WIN.map(x => ({ x, y: (WIN_Y0 + WIN_Y1) / 2, z: Z(1645), nx: 0, nz: 1, w: 2.2, h: WIN_Y1 - WIN_Y0 }));      // (sunlight.js: shafts of sun in the conservatory)
@@ -3399,13 +3395,13 @@ export async function buildPub(scene) {
   // anything of the restaurant's outside that line of sight is behind walls, so it isn't drawn.
   { const west = [], bx = new THREE.Box3(), DX = X(195), DZ0 = Z(1090), DZ1 = Z(1145), cam = new THREE.Vector3();
     if (late()) await breath(); const all = scene.children.slice(sceneStart);      // (asked: the boxes of a place that's saved ready made come with it, standin.js)
-    west.push(...asked(() => { const L = []; all.forEach((o, i) => { if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6) L.push([i, bx.min.x, bx.max.x, bx.min.z, bx.max.z]); } }); return L; }).map(([i, x0, x1, z0, z1]) => ({ o: all[i], x0, x1, z0, z1 })));
+    west.push(...asked(() => { const L = []; all.forEach((o, i) => { if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6 && bx.min.z > -24.4) L.push([i, bx.min.x, bx.max.x, bx.min.z, bx.max.z]); } }); return L; }).map(([i, x0, x1, z0, z1]) => ({ o: all[i], x0, x1, z0, z1 })));
     // The restaurant from outside, all the way round (it's the same building as the pub): brick walls with white
     // windows, a white coping along the top, and a flat roof (it's a single-storey extension). Built once and always
     // there; every face points outwards, so from inside none of it is seen. Edges that join another room or the pub get
     // no wall (the doorways stay open), and where a taller room rises above a lower one's roof, its wall carries on up.
     { const BRK = BR; BRK.wrapS = BRK.wrapT = THREE.RepeatWrapping;
-      if (late()) await breath(); const HT = { main: REST_H, side: 3.0, hall: 3.0, ladies: 3.0, gents: 3.0, kitchen: 3.0 }, names = ['main', 'side', 'hall', 'ladies', 'gents'];
+      if (late()) await breath(); const HT = { main: 3.2, side: 3.14, hall: 3.0, ladies: 3.0, gents: 3.0, kitchen: 3.0 }, names = ['main', 'side', 'hall', 'ladies', 'gents'];
       const RESTE = Object.entries(REST), whereIs = (x, z) => { for (let i = 0; i < RESTE.length; i++) if (inPoly(RESTE[i][1], x, z)) return HT[RESTE[i][0]]; return inside(x, z) || x > -10.25 ? Infinity : 0; };   // (the height of whatever's there: 0 = open air)
       const wpos = [], wuv = [], bits = [], roofs = [], WH = 0xf4f4f0, GL = 0x2a3640;
       const quad = (xa, za, xb, zb, y0, y1, nx, nz) => { const o = 0.1, A = [xa + nx * o, y0, za + nz * o], B = [xb + nx * o, y0, zb + nz * o], C = [xb + nx * o, y1, zb + nz * o], D = [xa + nx * o, y1, za + nz * o];
@@ -3430,21 +3426,11 @@ export async function buildPub(scene) {
             const mx = (xa + xb) / 2, mz = (za + zb) / 2;
             // (the coping and the plinth stop at the face of a wall they meet: at a corner that turns in, or where the next room's wall comes out)
             const ta = r.a > 0.01 || reflex(i) ? 0.09 : 0, tb = r.b < L - 0.01 || reflex((i + 1) % P.length) ? 0.09 : 0, lt = len - ta - tb, mcx = mx + ux * (ta - tb) / 2, mcz = mz + uz * (ta - tb) / 2;
-            bits.push(part(new THREE.BoxGeometry(lt + (ta ? 0 : 0.01) + (tb ? 0 : 0.01), 0.14, 0.26), 0xe8e4dc, [mcx + nx * 0.06 + ux * ((tb ? 0 : 0.005) - (ta ? 0 : 0.005)), h + 0.05, mcz + nz * 0.06 + uz * ((tb ? 0 : 0.005) - (ta ? 0 : 0.005))], [0, ry, 0]));      // the coping
+            if (h < 3.1) bits.push(part(new THREE.BoxGeometry(lt + (ta ? 0 : 0.01) + (tb ? 0 : 0.01), 0.14, 0.26), 0xe8e4dc, [mcx + nx * 0.06 + ux * ((tb ? 0 : 0.005) - (ta ? 0 : 0.005)), h + 0.05, mcz + nz * 0.06 + uz * ((tb ? 0 : 0.005) - (ta ? 0 : 0.005))], [0, ry, 0]));      // the coping
             if (r.nb > 0) continue;
             bits.push(part(new THREE.BoxGeometry(lt, 0.16, 0.05), 0x3a3a3a, [mcx + nx * 0.13, 0.08, mcz + nz * 0.13], [0, ry, 0]));                // a dark plinth along the bottom
-            // windows: tall dining-room ones, smaller in the hall, high frosted ones in the toilets
-            const loo = n === 'ladies' || n === 'gents', ww = loo ? 0.8 : n === 'hall' ? 1.0 : 1.3, wh = loo ? 0.5 : n === 'main' ? 1.9 : 1.5, wy = loo ? 2.2 : n === 'main' ? 1.75 : 1.5, gap = loo ? 1.6 : 2.6;
-            const cnt = Math.floor((len - 0.7) / gap) + (len >= ww + 0.7 ? 1 : 0); if (cnt <= 0) continue;
-            for (let w = 0; w < cnt; w++) { const t = (w - (cnt - 1) / 2) * gap; if (Math.abs(t) + ww / 2 > len / 2 - 0.3) continue; const wx = mx + ux * t, wz = mz + uz * t, at = (d) => [wx + nx * d, 0, wz + nz * d];
-              const F = (g, c, d, y) => { const [px, , pz] = at(d); bits.push(part(g, c, [px, y, pz], [0, ry, 0])); };
-              F(new THREE.BoxGeometry(ww + 0.12, wh + 0.12, 0.06), WH, 0.13, wy);                                  // frame
-              F(new THREE.BoxGeometry(ww - 0.04, wh - 0.04, 0.065), loo ? 0xc4d0d8 : GL, 0.135, wy);              // glass
-              (k.wxWindows = k.wxWindows || []).push({ x: wx + nx * 0.175, z: wz + nz * 0.175, nx, nz, y: wy, w: ww - 0.04, h: wh - 0.04 });      // (weather.js: lit up at night)
-              F(new THREE.BoxGeometry(0.05, wh - 0.04, 0.075), WH, 0.135, wy);                                      // mullion
-              if (!loo) F(new THREE.BoxGeometry(ww - 0.04, 0.05, 0.075), WH, 0.135, wy + wh / 2 - 0.42);           // top openers
-              F(new THREE.BoxGeometry(ww + 0.2, 0.05, 0.16), 0xd8d4cc, 0.16, wy - wh / 2 - 0.08);                  // sill
-            } } }
+            } }      // (its windows are oysterExterior.js's: the same ones as you see from inside)
+        if (HT[n] > 3.1) continue;      // (slate over these two: oysterExterior.js)
         // the flat roof, with a little upstand round it
         const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), rg = new THREE.ShapeGeometry(sh); rg.rotateX(-Math.PI / 2); rg.translate(0, h + 0.1, 0); rg.deleteAttribute('uv'); roofs.push(rg); }
       const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(wuv, 2)); wg.computeVertexNormals();
@@ -3455,21 +3441,21 @@ export async function buildPub(scene) {
     // land all round cut up so each part goes with its side; the bulbs, the bottles and the other rows of one thing one by one)
     { const skip = new Set(west.map(w => w.o));
       if (late()) await breath(); await SL.sort(scene, scene.children.slice(sceneStart).filter(o => !skip.has(o) && !o.userData.sign && o.name !== 'food batch'),
-        { cut: (o) => !o.isInstancedMesh && !o.userData.cell && (/^ground: /.test(o.name) || o.geometry.attributes.position.count > 3000),
+        { cut: (o) => !o.isInstancedMesh && !o.userData.cell && (/^(ground|outside): /.test(o.name) || o.geometry.attributes.position.count > 3000),
           fine: (o) => o.name === 'bulbs' || !!o.userData.static }); }
     // (and both put back straight after each draw: between draws every piece of the level is showing, so a ray, a test or
     // another camera never finds the restaurant hidden because of where the last draw looked from)
     room.sightlines = SL; scene.onAfterRender = () => { SL.restore(); for (const w of west) w.o.visible = true; };
     scene.onBeforeRender = (r, sc, camera) => {
-      SL.update(camera);
+      park.parked.tick(camera); SL.update(camera);      // (the near cars in full, the far ones plainer: parkedcars.js)
       cam.setFromMatrixPosition(camera.matrixWorld);
-      const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2),      // (the restaurant's entrance hall and toilets reach out past the front: in there you're inside)
-      outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? 27 : 1e4; scene.fog.far = outside ? 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)
+      const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2 || (cam.x > GX1 && cam.z < 21)),      // (the restaurant's entrance hall and toilets reach out past the front: in there you're inside)
+      outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? outFront ? FAR[0] : 27 : 1e4; scene.fog.far = outside ? outFront ? FAR[1] : 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)
       // (the walls themselves hide what's behind them now (walls.js), and to the pixel: this rule could leave out a wall you can see, through the
       // kitchen's door or a gap by the entrance, and show the restaurant or the sky in its place. It's only for a headset, which they don't do)
       if (room.walls && !camera.isArrayCamera) return;
       const inPub = cam.x > DX + 0.05 && cam.z < Z(1305) && !outFront;          // (only from inside the pub itself is the restaurant hidden behind walls)
-      if (outFront) { for (const w of west) w.o.visible = false; return; }
+      if (outFront) { for (const w of west) w.o.visible = true; return; }      // (the second yard runs right along to it)
       for (const w of west) {
         if (!inPub) { w.o.visible = !(cam.z > GZ && w.z1 < GZ - 0.3); continue; }      // (out in the garden the restaurant is behind the pub's solid back wall)
         if (w.x1 > -14.6) { w.o.visible = true; continue; }      // (what's on the wall it shares with the kitchen: you see that wall through the kitchen's door too, and with it gone, the restaurant's bottles and the sky behind them)

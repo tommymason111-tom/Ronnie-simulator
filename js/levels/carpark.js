@@ -1,263 +1,224 @@
-// The Oysterfleet's car park, out the front (from the sketch: an L round the front of the pub, the bays along the top and
-// down the right, the way out at the top right). Tarmac with white bays, a disabled bay, two STAFF bays by the pub
-// (one of them Lewis's, with his car in it: the passenger window put through, glass all over the floor, and a note
-// taped over the hole), a cross-hatched KEEP CLEAR in front of the doors, lamp posts, the bins, a barrier and a ticket
-// post at the exit, the pub's big sign by the road. Beyond: the pavement, the road, and houses all round so there's no
-// edge of the world.
+// The Oysterfleet's car park, full size (2027-01-02, from the owner's photos on the ground and from the air; oysterExterior.js says how it was measured). It goes all the way round:
+//   the MAIN DRIVE down the side from the road, pale concrete with its joints, bays in red tarmac both sides: along the fence, and nose-in to the pub's wall
+//   the BACK END: dark tarmac, the hatched box, a row of bays along a hedge, the vans, the pumping station's green doors, the red bins, the smoking shelter and the gate to the garden
+//   the SECOND YARD between the pub and the hotel, under the glass bridge: a drain down the middle, bays against the hotel, a yellow-edged path and a black railing along the pub
+//   the WAY THROUGH under the hotel to the FRONT YARD: more bays along the hedge by the road, planters under the windows
+//   the corner by the road: the tall sign, the white boards, the black one, herringbone paving, the conifer
+// What's beyond the fences (next door, the road, the houses) is oysterSite.js. The cars are parkedcars.js. (car() below is the older, plainer car: Lewis's street and Lidl still use it)
 import { dice, onReseed } from './standin.js';
 import * as THREE from './three.js';
 import { part } from '../geo.js';
 import { RoundedBoxGeometry } from './roundbox.js';
 import { mergeGeometries } from './three.js';
-import { canvasTex, canvasGone, tileTex } from './kit.js';
-import { tag, sp, bev, turned, PAINT, GLAZE, METAL, LEATHER, STONE } from './surface.js';
-import { terrace, leafyHedge, leafyBall } from './outdoor.js';
-import { groundPatch } from './ground.js';
+import { canvasTex, canvasGone } from './kit.js';
+import { tag, sp, bev, turned, PAINT, GLAZE, METAL, LEATHER, STONE, WOOD } from './surface.js';
+import { leafyHedge, leafyBall } from './outdoor.js';
 import { late, breath } from '../breath.js';
+import { handwrite } from './handwriting.js';
 import { atFinish } from './kit.js';
+import { HOTEL, ANNEX } from './oysterExterior.js'; import { fleetLook, lit } from './fleetlook.js';
+import { buildParkedCars, carBox, mobilityScooter } from './parkedcars.js';
+const _shade = new THREE.Color(), shade = (c, f) => _shade.setHex(c).multiplyScalar(f).getHex();
 
-// the walkable car park (and the front of the pub): metres, pub coordinates
-export const CARPARK = [[0.5, -21.7], [7.2, -21.7], [7.2, -23.9], [16.5, -23.9], [16.5, -6.95], [6.12, -6.95], [6.12, -8.88], [3.72, -8.88], [5.64, -11.28], [5.64, -13.2], [4.2, -14.16], [2.28, -14.16], [0.36, -12.24], [0.36, -15.12], [0.5, -15.12]];
+// the walkable car park: metres, pub coordinates. Its outline, and what's cut out of it (the hotel's blocks: the way through under the middle one is left)
+export const CARPARK = [[-33.2, -59.2], [26.0, -59.2], [26.0, -2.7], [26.7, -2.7], [26.7, 6.9], [35.2, 6.9], [35.2, 20.4], [20.6, 20.4], [20.6, 17.3], [19.3, 16.9], [19.3, 11.0], [12.4, 8.3], [11.6, 15.9], [9.2, 15.9], [9.2, 8.3], [10.86, 8.3], [10.86, -12.24], [5.64, -12.24], [5.64, -13.2], [4.2, -14.16], [4.2, -15.31], [-3.53, -15.31], [-3.53, -16.26], [-10.34, -16.26], [-10.34, -14.45], [-16.7, -14.45], [-16.7, -23.9], [-20.45, -23.9], [-20.45, -21.9], [-24.05, -21.9], [-24.05, -19.8], [-20.5, -16.2], [-20.5, -14.45], [-26.3, -14.45], [-29.3, -10.8], [-29.3, -8.6], [-35.5, -8.6], [-35.5, -30.9], [-33.2, -30.9]];
 const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const pi = poly[i], pj = poly[j], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-export const inCarPark = (x, z) => inPoly(CARPARK, x, z);
+const inHotel = (x, z) => (z > HOTEL.n && z < HOTEL.s && x > HOTEL.x[3] && x < HOTEL.x[0] && !(x > HOTEL.arch[0] && x < HOTEL.arch[1])) || (x < ANNEX.x1 && z > ANNEX.z0 - 0.4 && z < ANNEX.z1);
+export const inCarPark = (x, z) => z < 20.5 && inPoly(CARPARK, x, z) && !inHotel(x, z);
+export const PARK_BOUNDS = { x1: 35.4, z0: -59.5 };      // (how far the place has to reach for it: pub.js)
 // Lewis's car (Imposter's "sweep up the glass" job is by it)
-export const LEWIS_CAR = { x: 8.35, z: -10.88 };
+export const LEWIS_CAR = { x: 13.6, z: -2.0 };
 
+// (leaves in the colours of theirs: an English summer's, not a cartoon's)
+export const HEDGE = [0x70765e, 0x7c826a, 0x626a54, 0x8a8e76], WILD = [0x9c9c7c, 0x8c9070, 0xaaa888, 0x7c8064], BOX = [0x97a058, 0xa4ac66, 0x8a944e], PURPLE = [0x6a3c48, 0x7a4450, 0x58323e, 0x884e58];
 let seed = 7; onReseed(() => { seed = 7; }); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-export async function buildCarPark(k, scene, { brick }) {
+export async function buildCarPark(k, scene, { brick, sh }) {
   const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); k.parts.push(part(geo, col)); };
-  // (a long box in pieces of 6m at most: the road's 120m kerbs and bed as single faces were drawn wrong where they ran
-  // past the eye, a line of road showing through the walls (tests/sightlines.test.mjs), and the whole length was drawn
-  // for any of it in view)
-  const B = (w, h, d, x, y, z, col, m) => { const g = new THREE.BoxGeometry(w, h, d, Math.ceil(w / 6), 1, Math.ceil(d / 6)); g.translate(x, y, z); P(g, col, m); };
-  // paint and paving laid flat a few mm on a floor (kit.floor pulls its floors towards the eye, polygonOffset): pulled
-  // further still, as one shape, or the floor under them was drawn over them from a couple of metres off (the disabled
-  // bay's blue only showed looking straight down; the reception's tiles showed through the paving outside its corners)
-  const onFloor = [], OF = (g, col) => { const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); onFloor.push(g.index ? g.toNonIndexed() : g); };
-  const blk = (x0, z0, x1, z1, y1 = 1.2) => k.blockers.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y1 });
-
-  // ---------------------------------------------------------------- the ground: tarmac, the road, pavements, verges
-  // (worn tarmac, light enough for the sun to do the rest: pale stones showing where tyres have polished the black off, darker where it's been mended, cracks filled with
-  // tar, a few oil spots. Stones, mends and cracks stand in or out: its own relief, the picture's bump)
-  const tar = (base, o = {}) => canvasTex(512, 512, (g, w, h) => { const R = Math.random, wrap = (x, y, r, f) => { for (const ox of [0, x < r ? w : x > w - r ? -w : 0]) for (const oy of [0, y < r ? h : y > h - r ? -h : 0]) { f(x + ox, y + oy); if (!oy && y >= r && y <= h - r) break; } };
-    const blob = (x, y, r, col, a) => wrap(x, y, r, (X, Y) => { const q = g.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(X - r, Y - r, 2 * r, 2 * r); });
-    g.fillStyle = `rgb(${base},${base - 1},${base - 3})`; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) blob(R() * w, R() * h, 40 + R() * 90, R() < 0.5 ? '150,146,138' : '44,46,52', 0.1 + R() * 0.12);
-    for (let i = 0; i < 20000; i++) { const v = base - 26 + Math.floor(Math.pow(R(), 1.8) * 74), t = R() * 8 - 4; g.fillStyle = `rgb(${v + t | 0},${v | 0},${v - t | 0})`; const q = 0.8 + R() * 1.1; g.fillRect(R() * w, R() * h, q, q); }
-    for (let i = 0; i < (o.mend ?? 1); i++) { const x = 60 + R() * 250, y = 60 + R() * 250, ww = 70 + R() * 120, hh = 36 + R() * 50; g.fillStyle = 'rgba(52,53,57,0.3)'; g.fillRect(x, y, ww, hh); g.strokeStyle = 'rgba(34,34,36,0.5)'; g.lineWidth = 2; g.strokeRect(x, y, ww, hh); }
-    for (let i = 0; i < 3; i++) { let x = R() * w, y = R() * h, a = R() * 6.3; g.strokeStyle = 'rgba(34,34,36,0.5)'; g.lineWidth = 0.8 + R() * 0.8; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { a += (R() - 0.5) * 1.1; x += Math.cos(a) * 17; y += Math.sin(a) * 17; g.lineTo(x, y); } g.stroke(); }
-    for (let i = 0; i < (o.oil ?? 3); i++) blob(R() * w, R() * h, 12 + R() * 22, '34,34,38', 0.3); });
-  const TARMAC = tar(108); if (late()) await breath(); const ROAD = tar(100, { mend: 2, oil: 1 }); if (late()) await breath();
-  const FLAGS = tileTex('#a8a39a', '#9d978d', '#7f7a72', 64);
-  // (the land round about sits a little low: a solid bed under the tarmac and the road so there's no step to see)
-  const bed = (x0, z0, x1, z1, col = 0x6a6864) => B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, col);
-  bed(0.4, -23.95, 16.6, -14.1); bed(5.6, -14.2, 16.6, -6.9); bed(-16.6, -24.1, 0.5, -14.385, 0x4e6a30); bed(16.5, -32.6, 30, 18, 0x4e6a30); bed(-60, -33, 60, -23.9, 0x66645f);
-  k.floor(0.45, -21.7, 16.55, -14.12, TARMAC, 0.004, 4);  k.floor(5.6, -14.2, 16.55, -6.9, TARMAC, 0.004, 4);
-  // the pavement along the pub's front and round to the door: stone flags, a kerb on the car park side
-  // (block paving, like the photo: red-brown pavers in herringbone, a darker border)
-  const BLOCKS = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5a4a40'; g.fillRect(0, 0, w, h); const u = 32, cols = ['#9a6a52', '#8a5c46', '#a8765c', '#7e5442', '#96705e', '#b08068'];
-    for (let i = -2; i < 10; i++) for (let j = -2; j < 10; j++) { const x = (i - j) * u, y = (i + j) * u / 2;
-      for (const [rx, ry, rw, rh] of [[x, y, 2 * u, u], [x + u, y + u, u, 2 * u]]) { g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; const X = ((rx % w) + w) % w, Y = ((ry % h) + h) % h;
-        for (const ox of [0, -w]) for (const oy of [0, -h]) g.fillRect(X + ox + 2, Y + oy + 2, rw - 4, rh - 4); } } });
-  k.floor(0.36, -15.15, 5.7, -14.12, BLOCKS, 0.008, 1.6); k.floor(5.6, -14.25, 6.25, -8.88, BLOCKS, 0.008, 1.6); k.floor(7.25, -23.9, 16.5, -21.75, BLOCKS, 0.006, 1.6);
-  { const tri = new THREE.Shape([[0.36, -12.24], [2.28, -14.16], [0.36, -14.16]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.009, 0); OF(g, 0x9d978d); }
-  { const tri = new THREE.Shape([[3.72, -8.88], [5.64, -11.28], [5.64, -8.88]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.009, 0); OF(g, 0x9d978d); }
-  B(5.22, 0.04, 0.14, 3.09, 0.02, -15.17, 0x8a8680); B(0.14, 0.04, 5.21, 6.25, 0.02, -11.645, 0x8a8680);
-  // the verge over to the left (in front of the toilets and the restaurant): grass, a hedge, trees
-  // (ground.js: rough grass that only rises off the solid bed under it, flat at the kerbs and the pavement)
-  // (flat, under the floor, where it runs on in under the toilets: its bumps came up through the gents' tiles)
-  if (late()) await breath(); for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'lawn', tile: 2.3, stripes: 0.9, tint: 0xd8c49c, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
-  // the road: two lanes, a dashed white line, double yellows along our side, the kerbs and pavements both sides
-  for (const [z0, z1, t, y, rep] of [[-31.2, -25.2, ROAD, 0.003, 5], [-25.2, -23.95, FLAGS, 0.12, 0.6], [-32.6, -31.2, FLAGS, 0.12, 0.6]]) {
-    if (late()) await breath(); const m = k.floor(-60, z0, 60, z1, t, y, rep); if (!m.geometry.attributes.color) { m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(120, z1 - z0, 20, 1); } }      // (in 6m pieces too)
-  B(120, 0.12, 0.14, 0, 0.06, -25.2, 0x8a8680); B(120, 0.12, 0.14, 0, 0.06, -31.2, 0x8a8680); B(120, 0.12, 1.3, 0, 0.06, -24.6, 0x9d978d); B(120, 0.12, 1.4, 0, 0.06, -31.9, 0x9d978d);
-  B(120, 0.004, 0.16, 0, 0.007, -25.3, 0x4a4844); B(120, 0.004, 0.16, 0, 0.007, -31.1, 0x4a4844);      // (the gutters: what the rain's washed down to the kerb)
-  for (let x = -58; x < 58; x += 3) B(1.6, 0.005, 0.12, x, 0.008, -28.2, 0xbcb8ae);
-  for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xc79a2c);
-  // the dropped kerb and the way in/out of the car park
-  B(9.3, 0.13, 1.3, 11.85, 0.065, -24.6, 0x8a8a86);
-
-  // ---------------------------------------------------------------- the bays: white lines, the disabled bay, staff, keep clear
-  const line = (x0, z0, x1, z1, col = 0xf2f2f0, wdt = 0.1, on = false) => { const L = Math.hypot(x1 - x0, z1 - z0), g = new THREE.BoxGeometry(wdt, 0.006, L); g.rotateY(Math.atan2(x1 - x0, z1 - z0)); g.translate((x0 + x1) / 2, 0.009, (z0 + z1) / 2); (on ? OF : P)(g, col); };
-  // (a sign made twice the very same, the two faces of a board or two STAFF bays: one picture for both, not two on the sheet)
-  const twins = new Map(), twinLabel = (text, w, h, pos, rot, o) => { const key = [text, w, h, o.bg, o.fg, o.border, o.size].join('|'), t = twins.get(key);
-    const m = k.label(text, w, t ? t.userData.size[1] : h, pos, rot, t ? { ...o, tex: t.material.map } : o); if (!t) twins.set(key, m); return m; };
-  const paint = (text, x, z, ry, w = 1.6, h = 0.5, fg = '#f2f2f0', size = 90) => twinLabel(text, w, h, [x, 0.012, z], [-Math.PI / 2, 0, ry], { bg: 'rgba(0,0,0,0)', fg, border: null, size });
-  // along the top: three bays (the first one the disabled bay)
-  for (const x of [0.7, 2.85, 5.0, 7.15]) line(x, -21.6, x, -17.0);
-  line(0.7, -21.6, 7.15, -21.6);
-  { const g = new THREE.PlaneGeometry(2.05, 4.5); g.rotateX(-Math.PI / 2); g.translate(1.775, 0.007, -19.3); OF(g, 0x1f5fa8); }
-  k.label('wheelchair', 1.4, 1.4, [1.775, 0.012, -19.6], [-Math.PI / 2, 0, Math.PI], { tex: wheelchairTex('#ffffff'), see: true }); paint('DISABLED', 1.775, -17.9, Math.PI, 1.6, 0.4, '#f4c20d', 70);
-  for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xc79a2c, 0.08, true);      // (on the blue: pulled forward with it)
-  { const m = new THREE.Mesh(mergeGeometries(onFloor), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.receiveShadow = true; scene.add(m); }
-  // down the right: six bays, the cars go in nose first towards the wall
-  for (let i = 0; i <= 6; i++) line(12.0, -21.9 + i * 2.5, 16.4, -21.9 + i * 2.5);
-  line(16.4, -21.9, 16.4, -6.9);
-  // the staff bays along the pub, and the keep clear in front of the doors
-  for (const z of [-12.1, -9.65, -7.2]) line(6.3, z, 10.4, z, 0xc79a2c);
-  paint('STAFF', 9.6, -10.88, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90); paint('STAFF', 9.6, -8.43, Math.PI / 2, 1.4, 0.45, '#f4c20d', 90);
-  { const t = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4c20d'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.lineWidth = 9; for (let i = -h; i < w; i += 46) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(7.0, 0.011, -13.6); scene.add(m);
-    if (late()) await breath(); paint('KEEP CLEAR', 7.0, -15.2, Math.PI, 2.2, 0.45, '#f4c20d', 90); }
-  // the way out: arrows, EXIT, a stop line at the barrier
-  if (late()) await breath(); paint('EXIT \uE052', 11.2, -20.2, Math.PI, 1.8, 0.7, '#f2f2f0', 120); paint('\uE053 IN', 9.0, -16.5, 0, 1.4, 0.6, '#f2f2f0', 120); paint('\uE052', 11.2, -12.5, Math.PI, 0.8, 0.9, '#f2f2f0', 200);
-  line(7.3, -23.3, 16.3, -23.3, 0xf2f2f0, 0.25); paint('SLOW', 11.8, -22.5, Math.PI, 1.6, 0.55, '#f2f2f0', 110);
-
-  // ---------------------------------------------------------------- the walls round it, hedges, trees
-  const wall = (x0, z0, x1, z1, h = 0.95) => { const L = Math.hypot(x1 - x0, z1 - z0), along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-    k.texBox(along ? L : 0.25, h, along ? 0.25 : L, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, brick, { tile: 0.9 }); k.box(along ? L + 0.06 : 0.33, 0.07, along ? 0.33 : L + 0.06, (x0 + x1) / 2, h + 0.035, (z0 + z1) / 2, 0xb8b0a4); blk(x0 - 0.15, z0 - 0.15, x1 + 0.15, z1 + 0.15, h);
-    for (let s = 0; s <= L + 0.01; s += 3.0) { const x = x0 + (x1 - x0) * s / L, z = z0 + (z1 - z0) * s / L; k.texBox(0.36, h + 0.15, 0.36, x, (h + 0.15) / 2, z, brick, { tile: 0.9 }); k.box(0.42, 0.08, 0.42, x, h + 0.19, z, 0xb8b0a4); } };
-  wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.77); wall(16.55, -23.77, 16.55, -6.95); wall(10.98, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.27);
-  if (late()) await breath(); leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
-  // (a trunk that flares at its foot and forks into the crown; the crown's seven lumps of leaves of different sizes, thick enough that no ball shows through, lighter at the top)
-  const tree = (x, z, h = 4.5, r = 1.5) => { const bark = 0x6b5440, a0 = x * 1.7; k.cyl(0.11, 0.17, h * 0.72, x, h * 0.36, z, bark, 10); k.cyl(0.17, 0.27, 0.34, x, 0.17, z, bark, 10);
-    for (let i = 0; i < 4; i++) { const a = a0 + i * 1.6, L = h * 0.42, g = new THREE.CylinderGeometry(0.035, 0.085, L, 7); g.translate(0, L / 2, 0); g.rotateZ(-0.5 - (i % 2) * 0.14); g.rotateY(-a); g.translate(x, h * 0.64, z); P(g, bark); }
-    for (let i = 0; i < 6; i++) { const a = a0 + i * 1.05, q = 0.56 + (i * 0.37 % 1) * 0.2; leafyBall(k, x + Math.cos(a) * r * 0.5, h + Math.sin(i * 2.1) * 0.38, z + Math.sin(a) * r * 0.5, r * q, { n: 112, r: 0.17, core: 0 }); } leafyBall(k, x + 0.1, h + 0.72, z, r * 0.68, { n: 130, r: 0.17, core: 0 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
-  if (late()) await breath(); tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
-  if (late()) await breath(); leafyHedge(k, -16.4, -17.5, 0.3, -16.85, 1.1);      // (in front of the hotel and the walkway's posts, not through them)
-
-  // ---------------------------------------------------------------- lamp posts (lit), bins, the barrier and ticket post
-  // (2.31.193) a cast base with its flange bolts, a tapering column with collars, a cap, an arm out on a curved brace, and a
-  // shallow head with a rounded housing over its lit diffuser; all of it turned to face along `ry`
+  const B = (w, h, d, x, y, z, col, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d, Math.ceil(w / 6), 1, Math.ceil(d / 6)); if (ry) g.rotateY(ry); g.translate(x, y, z); P(g, col); };      // (long ones in pieces of 6 m: whole, they were drawn wrong where they ran past your eye)
   const S = (g, col, kd, gl, pos, rot = [0, 0, 0]) => k.parts.push(sp(g, col, kd, pos, rot, { gloss: gl }));
-  const lamp = (x, z, ry = 0, col = 0x3a3e44) => { const ax = Math.sin(ry), az = Math.cos(ry), at = (d, y) => [x + ax * d, y, z + az * d], R0 = [0, ry, 0];
-    S(turned([[0.19, 0], [0.19, 0.035], [0.165, 0.05], [0.15, 0.48], [0.125, 0.51], [0.1, 0.55]], 18), col, METAL, 0.45, [x, 0, z]);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; S(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 6), 0x2a2a2a, METAL, 0.5, [x + Math.cos(a) * 0.17, 0.045, z + Math.sin(a) * 0.17]); }
-    S(new THREE.CylinderGeometry(0.06, 0.092, 4.6, 14), col, METAL, 0.5, [x, 0.55 + 2.3, z]);
-    for (const [y, r] of [[0.58, 0.1], [2.6, 0.084], [5.1, 0.068]]) S(new THREE.TorusGeometry(r, 0.012, 6, 18).rotateX(Math.PI / 2), col, METAL, 0.55, [x, y, z]);
-    S(turned([[0.07, 0], [0.078, 0.02], [0.045, 0.06], [0.012, 0.08], [0, 0.1]], 14), col, METAL, 0.5, [x, 5.15, z]);
-    S(new THREE.CylinderGeometry(0.03, 0.034, 0.64, 10).rotateX(Math.PI / 2), 0x3a3e44, METAL, 0.5, at(0.37, 5.1), R0);
-    S(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 4.62, 0.055), new THREE.Vector3(0, 4.7, 0.4), new THREE.Vector3(0, 5.08, 0.52)), 12, 0.012, 6), 0x3a3e44, METAL, 0.5, [x, 0, z], R0);
-    S(bev(0.27, 0.1, 0.6, 0.045, 2), 0x2a2e34, METAL, 0.45, at(0.95, 5.1), R0); S(bev(0.29, 0.02, 0.62, 0.01), 0x1e2226, METAL, 0.5, at(0.95, 5.045), R0);   // the head and its rim
-    S(bev(0.21, 0.014, 0.5, 0.006), 0xfff4d0, GLAZE, 0.9, at(0.95, 5.03), R0);
-    k.halo(x + ax * 0.95, 4.95, z + az * 0.95, 1.4, 0xfff0c0); blk(x - 0.19, z - 0.19, x + 0.19, z + 0.19, 5); };
-  if (late()) await breath(); lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, Math.PI); lamp(1.0, -16.45, Math.PI / 2, 0xc8202a);      // (the red one with the floodlight: in front of the walkway, as in the photo)
-  // the big commercial bins and the bottle bank, by the side wall
-  // (2.31.193) a four-wheeled bin: the body (a moulded rim, ribs down its sides, the lifting trunnions), a domed lid
-  // hinged at the back with its two grips, castors on forks, the push bar; a bottle bank with three holes and their
-  // brush seals, a lifting mushroom on top
-  const euro = (x, z, col, lid = 0x1a1a1a) => {
-    S(bev(1.16, 1.0, 0.9, 0.05, 2), col, PAINT, 0.35, [x, 0.66, z]); S(bev(1.22, 0.06, 0.96, 0.02), col, PAINT, 0.4, [x, 1.18, z]);
-    for (const sx of [-1, 1]) { for (const dz of [-0.25, 0, 0.25]) S(bev(0.025, 0.8, 0.06, 0.01), col, PAINT, 0.35, [x + sx * 0.59, 0.66, z + dz]);
-      S(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12).rotateZ(Math.PI / 2), 0x6a6e74, METAL, 0.5, [x + sx * 0.635, 1.0, z]); }
+  const blk = (x0, z0, x1, z1, y1 = 1.2) => k.blockers.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y1 });
+  const row = (x0, z0, x1, z1, t, h) => { const L = Math.hypot(x1 - x0, z1 - z0); if (Math.abs(x1 - x0) < 0.01 || Math.abs(z1 - z0) < 0.01) return blk(Math.min(x0, x1) - (x0 === x1 ? t : 0), Math.min(z0, z1) - (z0 === z1 ? t : 0), Math.max(x0, x1) + (x0 === x1 ? t : 0), Math.max(z0, z1) + (z0 === z1 ? t : 0), h); const n = Math.ceil(L / 0.5); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; blk(x0 + (x1 - x0) * a - t, z0 + (z1 - z0) * a - t, x0 + (x1 - x0) * b + t, z0 + (z1 - z0) * b + t, h); } };      // (a slanting run: a row of little ones)
+
+  // ---------------------------------------------------------------- what's underfoot: each kind one piece of ground, laid in squares of 6 m
+  const speck = (base, o = {}) => canvasTex(512, 512, (g, w, h) => { const R = Math.random, [r0, g0, b0] = base, wrap = (x, y, r, f) => { for (const ox of [0, x < r ? w : x > w - r ? -w : 0]) for (const oy of [0, y < r ? h : y > h - r ? -h : 0]) { f(x + ox, y + oy); if (!oy && y >= r && y <= h - r) break; } };
+    const blob = (x, y, r, col, a) => wrap(x, y, r, (X, Y) => { const q = g.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(X - r, Y - r, 2 * r, 2 * r); });
+    g.fillStyle = `rgb(${base})`; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) blob(R() * w, R() * h, 40 + R() * 90, R() < 0.5 ? '255,250,240' : '30,30,34', 0.05 + R() * (o.blot ?? 0.07));
+    for (let i = 0; i < 24000; i++) { const v = (Math.pow(R(), 1.5) - 0.42) * (o.grit ?? 70), t = R() * 10 - 5; g.fillStyle = `rgb(${r0 + v + t | 0},${g0 + v | 0},${b0 + v - t | 0})`; const q = 0.8 + R() * 1.3; g.fillRect(R() * w, R() * h, q, q); }
+    for (let i = 0; i < (o.mend ?? 0); i++) { const x = 60 + R() * 250, y = 60 + R() * 250, ww = 70 + R() * 120, hh = 36 + R() * 50; g.fillStyle = 'rgba(44,45,49,0.3)'; g.fillRect(x, y, ww, hh); g.strokeStyle = 'rgba(34,34,36,0.5)'; g.lineWidth = 2; g.strokeRect(x, y, ww, hh); }
+    for (let i = 0; i < (o.crack ?? 2); i++) { let x = R() * w, y = R() * h, a = R() * 6.3; g.strokeStyle = 'rgba(40,38,36,0.42)'; g.lineWidth = 0.8 + R() * 0.8; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 14; j++) { a += (R() - 0.5) * 1.1; x += Math.cos(a) * 17; y += Math.sin(a) * 17; g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < (o.oil ?? 3); i++) blob(R() * w, R() * h, 12 + R() * 26, '34,32,32', 0.24); });
+  const LOOK = await fleetLook() || {}, CONC = LOOK.concrete || speck([152, 138, 121], { grit: 118, oil: 0, crack: 0, blot: 0.008 }), TAR = LOOK.tarmac || speck([152, 146, 136], { grit: 96, mend: 0, crack: 2, oil: 0, blot: 0.02 }); if (late()) await breath();
+  const PAVE = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a5c50'; g.fillRect(0, 0, w, h); const u = 32, cols = ['#8c7460', '#826a56', '#957d68', '#7b634f', '#88725e', '#9a846e'];      // (herringbone blocks, sandy)
+    for (let i = -2; i < 10; i++) for (let j = -2; j < 10; j++) { const x = (i - j) * u, y = (i + j) * u / 2; for (const [rx, ry, rw, rh] of [[x, y, 2 * u, u], [x + u, y + u, u, 2 * u]]) { g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; const X = ((rx % w) + w) % w, Y = ((ry % h) + h) % h; for (const ox of [0, -w]) for (const oy of [0, -h]) g.fillRect(X + ox + 2, Y + oy + 2, rw - 4, rh - 4); } } });
+  // (how light the ground is at a spot: big soft patches, so two metres of picture laid over and over doesn't look it)
+  const hsh = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, nz2 = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hsh(i, j) * (1 - u) + hsh(i + 1, j) * u) * (1 - v) + (hsh(i, j + 1) * (1 - u) + hsh(i + 1, j + 1) * u) * v; }, tone = (x, z) => 0.86 + 0.16 * nz2(x * 0.17 + 3, z * 0.17) + 0.12 * nz2(x * 0.45, z * 0.45 + 9);
+  const lay = (name, tex, rects, y, rep, off, color = 0xffffff) => { if (tex.userData.fleet) rep = 1.2; const P0 = [], U = [], t = tex; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    const tri = (q) => { for (const [x, z] of q) { P0.push(x, y, z); U.push(x / rep, -z / rep); const v = tone(x, z); C0.push(v, v, v * 0.995); } }, C0 = [], near = (r) => r[0] < 30 && r[2] > -36 && r[1] < 22 && r[3] > -60;
+    const split = (t, d) => { const e = [0, 1, 2].map(i => Math.hypot(t[i][0] - t[(i + 1) % 3][0], t[i][1] - t[(i + 1) % 3][1])), m = e.indexOf(Math.max(...e)); if (e[m] < 2.4 || d > 9) return tri(t); const a = t[m], b = t[(m + 1) % 3], c = t[(m + 2) % 3], h = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; split([a, h, c], d + 1); split([h, b, c], d + 1); };
+    for (const r of rects) { if (Array.isArray(r[0])) { const sh2 = new THREE.ShapeGeometry(new THREE.Shape(r.map(([x, z]) => new THREE.Vector2(x, -z)))), p = sh2.attributes.position, ix = sh2.index; for (let i = 0; i < ix.count; i += 3) split([0, 1, 2].map(j => { const v = ix.getX(i + j); return [p.getX(v), -p.getY(v)]; }), 0); continue; }
+      const q = near(r) ? 1.6 : 6, [x0, z0, x1, z1] = r, nx = Math.max(1, Math.ceil((x1 - x0) / q)), nz = Math.max(1, Math.ceil((z1 - z0) / q)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + (x1 - x0) * i / nx, b = x0 + (x1 - x0) * (i + 1) / nx, c = z0 + (z1 - z0) * j / nz, d = z0 + (z1 - z0) * (j + 1) / nz; tri([[a, c], [a, d], [b, d]]); tri([[a, c], [b, d], [b, c]]); } }
+    const g = new THREE.BufferGeometry(), n = P0.length / 3, N = new Float32Array(n * 3); for (let i = 0; i < n; i++) N[i * 3 + 1] = 1; g.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C0, 3));
+    const m = new THREE.Mesh(g, lit(new THREE.MeshLambertMaterial({ map: t, color, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -off, polygonOffsetUnits: -2 * off }), tex, color)); m.name = 'outside: ' + name; m.receiveShadow = true; scene.add(m); return m; };
+  // (a solid bed under it all, or the land round about would show through: it sits a little low)
+  for (const [x0, z0, x1, z1] of [[-36, -59.3, 26.4, -16.3], [-36, -16.4, -29.4, -8.5], [10.9, -16.4, 26.4, -2.5], [6.2, -16.4, 10.9, -7.1], [9.2, 8.1, 19.4, 16.4], [10.9, -2.6, 42, 8.2], [19.3, 8.1, 42, 20.6]]) B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, 0x77716a);
+  const HS = HOTEL.s, HN = HOTEL.n, [A0, A1] = HOTEL.arch, REP = LOOK.concrete ? 1.2 : 2.8;
+  lay('concrete', CONC, [[-36, HS - 0.1, -16.6, -19.6], [-36, -19.7, -24.0, -8.5], [-24.1, -19.9, -20.4, -14.3], [-16.7, HS - 0.1, 6.35, -15.2], [6.3, HS - 0.1, 26.3, -15.0], [9.2, -15.1, 26.3, -12.1], [10.7, -12.2, 26.3, -10.65], [HOTEL.x[0] - 0.1, -44.1, 26.3, HS], [-33.3, -57.6, 26.3, HN + 0.1], [A0, HN, A1, HS], [26.2, -57.6, 48.4, 7.0], [-60, -44, -35.9, -29.8], [-47.2, -29.9, -35.9, -8.4]], 0.004, REP, 1);
+  lay('tarmac', TAR, [[10.7, -10.7, 26.8, 8.2], [9.1, 8.1, 26.8, 16.2], [9.1, 16.1, 19.4, 17.1], [19.3, 16.1, 35.3, 20.6], [26.7, 6.8, 35.3, 16.2]], 0.005, REP, 1.4, 0xdcdcdc);
+  lay('pavement', TAR, [[-60, -59.3, 9.5, -57.5], [22.6, -59.3, 70, -57.5]], 0.006, REP, 1.6); lay('blocks', PAVE, [[[1.6, -57.5], [10.6, -49.4], [13.6, -46.0], [14.4, -52], [14.4, -59.3], [1.6, -59.3]]], 0.008, 1.6, 2);
+  if (late()) await breath();
+
+  // ---------------------------------------------------------------- the paint: every line, hatch and wheelchair one shape, pulled forward of the ground
+  const paintG = [], W = 0xe6e4dc, Y = 0xd9a520, flatten = (g, col) => { const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); paintG.push(g.index ? g.toNonIndexed() : g); };
+  const line = (x0, z0, x1, z1, col = W, w = 0.1) => { const L = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(w, L, 1, Math.ceil(L / 6)); g.rotateX(-Math.PI / 2); g.rotateY(Math.atan2(x1 - x0, z1 - z0)); g.translate((x0 + x1) / 2, 0.012, (z0 + z1) / 2); flatten(g, col); };
+  const hatch = (x0, z0, x1, z1, col, step, w = 0.12, box = true) => { if (box) for (const [a, b, c, d] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) line(a, b, c, d, col, w); const X = x1 - x0, Z = z1 - z0; for (let s = step; s < X + Z; s += step) { const a = Math.max(0, s - Z), b = Math.min(s, X); if (b - a > 0.15) line(x0 + a, z0 + s - a, x0 + b, z0 + s - b, col, w); } };
+  const rung = (x0, z0, x1, z1, col, n) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; if (Math.abs(x1 - x0) > Math.abs(z1 - z0)) line(x0 + (x1 - x0) * t, z0 + 0.1, x0 + (x1 - x0) * t, z1 - 0.1, col, 0.16); else line(x0 + 0.1, z0 + (z1 - z0) * t, x1 - 0.1, z0 + (z1 - z0) * t, col, 0.16); } };
+  const chair = (x, z, ry, s = 1.5) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), chairM); m.rotation.set(-Math.PI / 2, 0, ry); m.position.set(x, 0.013, z); scene.add(m); }, chairM = new THREE.MeshLambertMaterial({ map: wheelchairTex('#d9a520'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
+  const H0 = HOTEL.x[0], red = [], T = 2.37;      // (a bay's width, as theirs measure along the fence)
+  // nose-in to the pub's wall, from the porch to the yellow lines: where each line is on the owner's pictures laid flat on the ground (2027-01-02)
+  const PX0 = 11.35, PX1 = 15.5, PB = [-18.2, -15.15, -13.15, -11.15, -9.15, -7.15, -5.1, -3.05, -0.95, 1.15, 3.4]; red.push([10.95, -18.3, 15.62, -12.2], [10.86, -12.2, 15.62, 5.7]); for (const z of PB) line(PX0, z, PX1, z);
+  // along the fence, all the way from the back to the road
+  const FX0 = 21.5, FX1 = 25.9, N = 20, FB = -3.35, fx = (z) => FX0 + (Math.min(z, -15) + 15) * 0.045; red.push([[fx(FB - N * T), FB - N * T], [FX0, -15], [FX0, FB], [FX1, FB], [FX1, FB - N * T]], [FX0 + 0.3, 2.3, 26.5, 4.75]); for (let i = 0; i <= N; i++) line(fx(FB - i * T), FB - i * T, FX1, FB - i * T); hatch(21.9, -3.2, 26.35, 2.3, Y, 0.85, 0.13); line(21.9, 4.72, 26.35, 4.72);
+  // the row by the hedge at the back, and the vans' along the far side
+  red.push([26.2, 7.7, 35.1, 12.3]); for (let i = 0; i <= 4; i++) { const x = 25.9 + i * 2.3; line(x, 7.8, x - 0.25, 12.3); } for (let i = 0; i <= 5; i++) line(22.7 + i * 2.4, 16.3, 22.7 + i * 2.4, 20.3);
+  // the bay by the pub's corner, and the yellow lines that keep the way to the garden's gate clear
+  line(11.3, 7.75, 15.55, 7.6, Y, 0.13); for (const [a, b, c, d] of [[12.3, 5.75, 11.3, 6.75], [13.55, 5.8, 11.65, 7.7], [14.9, 5.85, 13.0, 7.66], [15.4, 6.5, 14.35, 7.62]]) line(a, b, c, d, Y, 0.12);
+  // against the hotel's back wall, round under the bridge: two disabled by the corner with a hatched strip between, then ordinary ones up to the way through, one past it
+  const HZ0 = HS + 0.3, HZ1 = -21.75; red.push([[-7.2, HS - 0.09], [13.2, HS - 0.09], [15.0, -23.3], [14.7, -22.4], [13.75, HZ1 + 0.05], [-7.2, HZ1 + 0.05]], [-15.9, HS, -12.45, HZ1 + 0.05]); for (const x of [11.45, 10.7, 8.5, 6.18, 3.98, 1.87, -0.27, -2.35, -4.5, -6.65, -13.3, -15.5]) line(x, HZ0, x, HZ1 - 0.05); line(13.66, -23.2, 13.66, HZ1 - 0.1);
+  for (let i = 0; i < 11; i++) line(10.8, HZ0 + 0.12 + i * 0.4, 11.35, HZ0 + 0.42 + i * 0.4, Y, 0.12); chair(12.5, -23.4, 0.12); chair(9.5, -23.35, 0.12);
+  // the two by the planter, on the other side of the low wall; the one by the conifer
+  red.push([H0 - 0.09, -31.75, 12.95, HS - 0.3], [9.3, -42.4, 13.9, -37.6]); line(10.5, HS - 0.45, 10.5, -31.7); line(12.78, -30.2, 12.78, -31.7); line(9.3, -37.7, 13.9, -37.7); line(9.3, -42.3, 13.9, -42.3);
+  // by the restaurant, and along the hedge in the front yard
+  red.push([-35.3, -20.0, -25.3, -15.3]); for (let i = 0; i <= 4; i++) line(-35.1 + i * 2.4, -19.9, -35.1 + i * 2.4, -15.4); red.push([-27.7, -53.8, 3.35, -49.3]); for (let i = 0; i <= 13; i++) line(3.25 - i * T, -53.7, 3.25 - i * T, -49.3);
+  lay('red tarmac', TAR, red, 0.008, REP, 3, 0xdcc0b8); if (late()) await breath();
+  // the yellow edge of the path along the pub's front, the concrete's joints, the drain down the middle of the yard with its grating, drains and covers
+  const J = 0x6e665a, joint = (a, b, c, d, w = 0.03) => line(a, b, c, d, J, w); joint(17.0, -35, 18.05, -21); joint(18.05, -21, 18.55, -10.7); joint(17.0, -57, 17.0, -35); for (let z = -55; z < -11; z += 4.5) joint(15.1, z, fx(z), z + 0.15); joint(8.8, -19.05, 15.6, -19.05); for (const x of [8.65, 4.2, -0.25, -4.7, -9.1, -13.6]) joint(x - 0.1, HZ1, x + 0.05, -16.35); for (let x = -31; x < -17; x += 4.45) joint(x, -22.9, x, -17.9); for (let x = -31; x < 8; x += 5.2) joint(x, -49.2, x, -44.1); joint(-33, -46.6, 7.5, -46.6); for (let z = -40; z < -27; z += 4) joint(A0, z, A1, z);
+  line(15.64, -18.3, 15.64, 5.7, 0x5e564c, 0.05); joint(15.6, -10.66, 21.5, -10.8, 0.05);      // (the seam between the red and the grey; where the concrete stops and the tarmac starts)
+  // the drain down the middle of the yard: a slotted steel channel, in lengths, a trap every so often
+  for (let x = 8.72; x > -14.6; x -= 1.0) { const z = -19.05 + (8.72 - x) * 0.0105; line(x, z, x - 0.985, z + 0.0103, 0xaaa79f, 0.2); line(x - 0.02, z, x - 0.965, z + 0.01, 0x77756f, 0.035); for (const d of [-0.1, 0.1]) line(x, z + d, x - 0.985, z + d, 0xc2bfb6, 0.018); } for (const x of [0.45, -9.2]) line(x, -18.97, x - 0.4, -18.97, 0x3c3a38, 0.2);
+  // the kerb along the pub's front, painted yellow, and the worn path behind it
+  for (const [x0, z0, x1, z1] of [[9.85, -16.37, 6.7, -16.24], [6.7, -16.24, -11.2, -16.27]]) { const L = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), n = Math.round(L / 0.92); for (let i = 0; i < n; i++) { const a = (i + 0.5) / n; B(L / n - 0.008, 0.05, 0.13, x0 + (x1 - x0) * a, 0.02, z0 + (z1 - z0) * a, (i * 7) % 5 ? 0xd9a21e : 0xcf9a22, ry); } }
+  const cover = (x, z, w, d, c = 0x6e5142) => { for (const [a, b, q] of [[w + 0.22, d + 0.22, 0xa39b8e], [w, d, 0x3a3634], [w - 0.05, d - 0.05, c]]) { const g = new THREE.PlaneGeometry(a, b); g.rotateX(-Math.PI / 2); g.translate(x, q === 0xa39b8e ? 0.0105 : q === c ? 0.0135 : 0.012, z); flatten(g, q); } for (let i = -1; i <= 1; i++) line(x - w * 0.3, z + i * d * 0.25, x + w * 0.3, z + i * d * 0.25, 0x58402f, 0.03); };
+  cover(11.8, -19.38, 0.78, 0.66); cover(1.4, -18.45, 0.5, 0.4, 0x8d8f90); cover(17.2, -35.2, 0.6, 0.6); cover(-4.6, -15.85, 0.6, 0.5, 0x9a9a96); cover(9.85, -24.15, 0.5, 0.45, 0x8a8c8c); cover(-9.5, -46.4, 0.7, 0.6, 0x5a5a5c); cover(17.5, 5.5, 0.6, 0.6, 0x55565a);
+  const gully = (x, z, ry = 0) => { for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.07; line(x + Math.cos(ry) * a - Math.sin(ry) * 0.18, z + Math.sin(ry) * a + Math.cos(ry) * 0.18, x + Math.cos(ry) * a + Math.sin(ry) * 0.18, z + Math.sin(ry) * a - Math.cos(ry) * 0.18, 0x26282a, 0.035); } }; gully(15.65, 1.85, 0.2); gully(15.98, 7.35, 0); gully(15.15, -22.95, 0.3); gully(21.2, -46);
+  { const m = new THREE.Mesh(mergeGeometries(paintG, false), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })); m.name = 'outside: paint'; m.receiveShadow = true; scene.add(m); }
+
+  // ---------------------------------------------------------------- what stands round it
+  if (late()) await breath();
+  const wall = (x0, z0, x1, z1, h = 0.9, t = 0.22, pier = 0) => { const X = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; sh.TB('brick', X ? L : t, h - 0.1, X ? t : L, cx, (h - 0.1) / 2, cz); for (let s = 0.05; s < L; s += 0.1) { const a = s / L; S(bev(X ? 0.088 : t + 0.02, 0.1, X ? t + 0.02 : 0.088, 0.012), [0xa4603c, 0x99553a, 0xb06b45][Math.floor(rnd() * 3)], STONE, 0.1, [x0 + (x1 - x0) * a, h - 0.05, z0 + (z1 - z0) * a]); }      // (bricks on edge along the top)
+    row(x0, z0, x1, z1, t / 2 + 0.02, h); if (pier) for (let s = 0; s <= L + 0.01; s += pier) { const a = Math.min(1, s / L), x = x0 + (x1 - x0) * a, z = z0 + (z1 - z0) * a; sh.TB('brick', 0.44, h + 0.12, 0.44, x, (h + 0.12) / 2, z); S(bev(0.52, 0.08, 0.52, 0.02), 0xb8b0a4, STONE, 0.12, [x, h + 0.16, z]); blk(x - 0.23, z - 0.23, x + 0.23, z + 0.23, h + 0.2); } };
+  // black close-board fence between concrete posts (a gravel board at the foot)
+  const fence = (x0, z0, x1, z1, h = 1.55, post = 0xb4aea2, c = 0x605f5e, pw = 2.0) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), n = Math.max(1, Math.round(L / pw)), at = (s) => [x0 + (x1 - x0) * s / L, z0 + (z1 - z0) * s / L];
+    for (let i = 0; i <= n; i++) { const [x, z] = at(L * i / n); S(bev(0.11, h + 0.14, 0.11, 0.012), post, STONE, 0.1, [x, (h + 0.14) / 2, z], [0, ry, 0]); } for (let i = 0; i < n; i++) { const [x, z] = at(L * (i + 0.5) / n); B(L / n - 0.1, 0.16, 0.05, x, 0.1, z, post, ry); }
+    for (let s = 0.05; s < L; s += 0.118) { if (Math.abs((s / (L / n)) % 1) * L / n < 0.05) continue; const [x, z] = at(s), q = (s * 7.3 % 1); const g = new THREE.BoxGeometry(0.128, h - 0.2 + q * 0.012, 0.018); g.rotateX(0.03 * (Math.floor(s / 0.118) % 2 ? 1 : -1)); g.rotateY(ry); g.translate(x, 0.18 + (h - 0.2) / 2, z); P(g, q < 0.3 ? shade(c, 0.9) : q > 0.8 ? shade(c, 1.1) : c); }
+    for (const y of [0.45, h - 0.25]) { const [x, z] = at(L / 2); B(L, 0.07, 0.05, x, y, z, shade(c, 0.8), ry); } row(x0, z0, x1, z1, 0.08, h); };
+  const mesh = (x0, z0, x1, z1, h = 1.8) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0), n = Math.round(L / 2.4), G = 0x2c6a50; for (let i = 0; i <= n; i++) { const a = i / n; B(0.06, h, 0.06, x0 + (x1 - x0) * a, h / 2, z0 + (z1 - z0) * a, 0x24563f, ry); } const g = new THREE.PlaneGeometry(L, h - 0.1), m = new THREE.Mesh(g, meshM || (meshM = new THREE.MeshLambertMaterial({ map: canvasTex(64, 64, (c, w, q) => { c.clearRect(0, 0, w, q); c.fillStyle = 'rgba(44,110,80,0.55)'; c.fillRect(0, 0, w, q); c.fillStyle = '#2c6a50'; for (let i = 0; i < 64; i += 8) { c.fillRect(i, 0, 2, q); c.fillRect(0, i, w, 2); } }), transparent: true, side: THREE.DoubleSide, depthWrite: false }))); const u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * L / 0.5, u.getY(i) * h / 0.5); m.material.map.wrapS = m.material.map.wrapT = THREE.RepeatWrapping; m.rotation.y = ry; m.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); scene.add(m); void G; row(x0, z0, x1, z1, 0.06, h); }; let meshM = null;
+  // next door's side: close-board past their building, a low brick wall with a black rail on it from there to the road
+  fence(26.15, -2.9, 26.15, -33.2); wall(26.15, -33.4, 26.15, -57.2, 0.62); { const x = 26.15; for (let z = -33.8; z > -57; z -= 2.3) { S(bev(0.07, 0.62, 0.07, 0.01), 0x17181a, PAINT, 0.35, [x, 0.9, z]); } for (const y of [0.86, 1.14]) B(0.05, 0.07, 23.4, x, y, -45.5, 0x17181a); blk(x - 0.1, -57.2, x + 0.1, -33.4, 1.2); }
+  // along the open yard at the back of next door's: black bollards with red bands, and the low hedge down to the far corner
+  for (let z = -2.2; z < 6.6; z += 1.1) { S(turned([[0.075, 0], [0.075, 0.9], [0.06, 0.96], [0.03, 0.985], [0, 0.99]], 14), 0x17181a, PAINT, 0.4, [26.72, 0, z]); for (const y of [0.66, 0.84]) S(new THREE.CylinderGeometry(0.078, 0.078, 0.08, 14), 0xc22a2a, PAINT, 0.5, [26.72, y, z]); } row(26.72, -2.7, 26.72, 6.9, 0.1, 1.0);
+  leafyHedge(k, 26.9, 6.5, 35.2, 7.15, 0.7, { greens: WILD, core: 0x3c4a26 }); row(35.3, 7.1, 35.3, 20.5, 0.1, 1.5); mesh(26.2, 20.55, 35.3, 20.55);
+  // the far end: the fence from the pub's corner, the pumping station's box with its green doors, the red bins
+  fence(9.3, 15.98, 11.6, 15.95, 1.7); fence(11.6, 15.95, 12.4, 8.45, 1.6); fence(12.4, 8.35, 17.65, 10.42, 1.7, 0xb4aea2, 0x58585a, 1.87); fence(17.65, 10.42, 19.2, 11.03, 1.8, 0xb4aea2, 0x505052, 1.66); fence(19.3, 11.1, 19.3, 16.9, 1.8, 0x8a7a64, 0x4e4238); fence(19.3, 16.9, 20.6, 17.4, 1.8); fence(20.6, 17.4, 20.6, 20.5, 1.7); { const x = 18.0, z = 12.9; sh.TB('red', 2.1, 2.75, 1.7, x, 1.375, z); S(bev(2.5, 0.16, 2.1, 0.03), 0xa8a298, STONE, 0.1, [x, 2.83, z]); for (const s of [-0.36, 0.36]) { S(bev(0.7, 2.45, 0.04, 0.008), 0x2f6b46, PAINT, 0.4, [x + s, 1.3, z - 0.87]); for (let i = 0; i < 6; i++) S(bev(0.5, 0.02, 0.02, 0.004), 0x24543a, PAINT, 0.3, [x + s, 1.2 + i * 0.045, z - 0.9]); S(bev(0.03, 0.14, 0.04, 0.008), 0xb8bcc0, METAL, 0.6, [x + s * 0.16, 0.95, z - 0.91]); }
+    k.label('PUMPING STATION\nDANGER OF DEATH\nKEEP OUT', 0.4, 0.34, [x + 0.36, 2.2, z - 0.9], [0, Math.PI, 0], { bg: '#ffd21a', fg: '#111', border: '#111', size: 60 }); k.label('PUMPING STATION\nNO PARKING\nIN FRONT OF THE GATE', 0.62, 0.46, [18.38, 1.32, 10.58], [0, Math.PI - 0.374, 0], { bg: '#1f6fc0', fg: '#fff', border: '#fff', size: 56 }); }
+  // a four-wheeled bin: a moulded rim, ribs down its sides, the lifting trunnions, a domed lid with its grips, castors on forks, the push bar
+  const euro = (x, z, col, lid = 0x1a1a1a) => { S(bev(1.16, 1.0, 0.9, 0.05, 2), col, PAINT, 0.35, [x, 0.66, z]); S(bev(1.22, 0.06, 0.96, 0.02), col, PAINT, 0.4, [x, 1.18, z]);
+    for (const sx of [-1, 1]) { for (const dz of [-0.25, 0, 0.25]) S(bev(0.025, 0.8, 0.06, 0.01), col, PAINT, 0.35, [x + sx * 0.59, 0.66, z + dz]); S(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12).rotateZ(Math.PI / 2), 0x6a6e74, METAL, 0.5, [x + sx * 0.635, 1.0, z]); }
     S(bev(1.22, 0.08, 0.98, 0.03, 2), lid, PAINT, 0.4, [x, 1.25, z + 0.02], [0.08, 0, 0]); for (const sx of [-0.35, 0.35]) S(bev(0.16, 0.03, 0.04, 0.012), lid, PAINT, 0.35, [x + sx, 1.25, z - 0.48], [0.08, 0, 0]);
-    for (const sx of [-0.45, 0.45]) for (const sz of [-0.33, 0.33]) { S(bev(0.08, 0.05, 0.08, 0.01), 0x2a2a2a, METAL, 0.5, [x + sx, 0.135, z + sz]); S(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 14).rotateZ(Math.PI / 2), 0x111111, LEATHER, 0.2, [x + sx, 0.055, z + sz]); }
-    S(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8).rotateZ(Math.PI / 2), 0x9a9a9a, METAL, 0.6, [x, 1.0, z - 0.5]); for (const sx of [-0.48, 0.48]) S(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 6).rotateX(Math.PI / 2), 0x9a9a9a, METAL, 0.6, [x + sx, 1.0, z - 0.47]);
-    blk(x - 0.65, z - 0.5, x + 0.65, z + 0.5, 1.3); };
-  if (late()) await breath(); euro(15.6, -6.0 - 2.2, 0x2e6b30); euro(14.2, -8.2, 0x2a2a2a);
-  { const x = 13.0, z = -8.25; S(bev(1.4, 1.45, 1.0, 0.08, 2), 0x1f6fa8, PAINT, 0.35, [x, 0.75, z]); S(bev(1.44, 0.05, 1.04, 0.02), 0x175a8a, PAINT, 0.35, [x, 0.06, z]);
-    S(turned([[0.05, 0], [0.05, 0.12], [0.12, 0.14], [0.13, 0.17], [0.1, 0.2], [0, 0.21]], 16), 0x1a1a1a, PAINT, 0.4, [x, 1.475, z]);   // the lifting mushroom
-    for (let i = 0; i < 3; i++) { const hx = x - 0.4 + i * 0.4; S(new THREE.TorusGeometry(0.1, 0.018, 6, 20), 0x111111, LEATHER, 0.3, [hx, 1.25, z - 0.5]); S(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 16).rotateX(Math.PI / 2), 0x0a0a0a, LEATHER, 0.1, [hx, 1.25, z - 0.497]); }
-    k.label('BOTTLES', 0.9, 0.22, [x, 0.9, z - 0.502], [0, Math.PI, 0], { bg: '#1f6fa8', fg: '#fff', border: null, size: 80 }); blk(x - 0.75, z - 0.55, x + 0.75, z + 0.55, 1.5); }
-  // the barrier at the exit: a striped arm (up), the post, the ticket machine
-  // (2.31.193) the barrier: a cabinet on a plinth (door, vents, the red hood), the hub and its counterweight, a tapered arm
-  // (up) in red and white bands with a rubber strip, merged into the level instead of nine loose meshes; the ticket
-  // machine: a hooded cabinet with the screen, buttons, a card reader and the ticket slot
-  { const x = 7.54, z = -23.4; S(bev(0.36, 0.06, 0.44, 0.01), 0x8a8680, STONE, 0.1, [x, 0.03, z]); S(bev(0.34, 1.0, 0.34, 0.02, 2), 0xd8d8d8, PAINT, 0.4, [x, 0.56, z]);
-    S(bev(0.006, 0.6, 0.24, 0.004), 0xcfcfcf, PAINT, 0.4, [x + 0.172, 0.55, z]); S(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 8).rotateZ(Math.PI / 2), 0x222222, METAL, 0.6, [x + 0.178, 0.75, z + 0.09]);
-    for (let i = 0; i < 5; i++) S(bev(0.004, 0.012, 0.18, 0.002), 0x555555, PAINT, 0.3, [x - 0.172, 0.3 + i * 0.03, z]);
-    S(bev(0.38, 0.12, 0.38, 0.03, 2), 0xd32f2f, PAINT, 0.45, [x, 1.12, z]);
-    const M = new THREE.Matrix4().makeRotationZ(1.2).premultiply(new THREE.Matrix4().makeTranslation(x, 1.0, z + 0.2)), A = (g, col, kd, gl) => { g.applyMatrix4(M); k.parts.push(tag(part(g, col), kd, gl)); };
-    A(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 18).rotateX(Math.PI / 2), 0x2a2a2a, METAL, 0.5); A(bev(0.16, 0.14, 0.06, 0.02).translate(-0.12, 0, 0), 0x2a2a2a, METAL, 0.45);   // the hub, the counterweight
-    if (late()) await breath(); for (let i = 0; i < 9; i++) { const r0 = 0.04 - i * 0.002; A(bev(0.4, r0 * 1.6, r0 * 1.4, 0.01).translate(0.2 + i * 0.4, 0, 0), i % 2 ? 0xd32f2f : 0xffffff, PAINT, 0.5); }
-    blk(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 1.2);
-    const tx = 8.3, tz = -22.6; S(bev(0.5, 0.06, 0.45, 0.01), 0x8a8680, STONE, 0.1, [tx, 0.03, tz]); S(bev(0.45, 1.3, 0.4, 0.03, 2), 0x2a2a2a, PAINT, 0.4, [tx, 0.71, tz]);
-    S(bev(0.5, 0.05, 0.48, 0.02, 2), 0x1e1e1e, PAINT, 0.45, [tx, 1.385, tz + 0.03], [0.12, 0, 0]);   // its hood
-    S(bev(0.38, 0.3, 0.02, 0.01), 0x111111, PAINT, 0.4, [tx, 1.08, tz + 0.205]); S(bev(0.34, 0.24, 0.006, 0.004), 0x0d2a3a, GLAZE, 0.85, [tx, 1.08, tz + 0.217]);
-    for (let i = 0; i < 3; i++) S(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 12).rotateX(Math.PI / 2), [0x2e7d32, 0xffd400, 0xc62828][i], PAINT, 0.5, [tx - 0.08 + i * 0.08, 0.9, tz + 0.206]);
-    S(bev(0.12, 0.04, 0.03, 0.008), 0xc9a24a, METAL, 0.6, [tx, 0.8, tz + 0.214]); S(bev(0.08, 0.006, 0.006, 0.002), 0x050505, PAINT, 0.2, [tx, 0.8, tz + 0.23]);   // the ticket slot
-    S(bev(0.1, 0.07, 0.03, 0.01), 0x333333, PAINT, 0.4, [tx + 0.13, 0.82, tz + 0.214]);   // the card reader
-    k.label('PAY AT BAR · PATRONS ONLY', 0.42, 0.12, [tx, 1.28, tz + 0.206], [0, 0, 0], { bg: '#1b3a2a', fg: '#e8c45a', border: null, size: 70 }); blk(tx - 0.25, tz - 0.22, tx + 0.25, tz + 0.22, 1.4); }
-  // the signs: the pub's big sign by the road, staff parking, Lewis's reserved board, the disabled bay sign, rules
-  const post = (x, z, h = 2.1) => { k.cyl(0.04, 0.04, h, x, h / 2, z, 0x6a6e74, 8); blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, h); };
-  const board = (text, x, z, ry, w, hh, y, o = {}) => { const m = twinLabel(text, w, hh, [x, y, z], [0, ry, 0], { bg: o.bg || '#1b3a2a', fg: o.fg || '#e8c45a', border: o.border === undefined ? '#d4af37' : o.border, size: o.size || 60 });
-    if (o.back) { const [bw, bh] = m.userData.size; k.box(bw + 0.03, bh + 0.03, 0.018, x - Math.sin(ry) * 0.011, y, z - Math.cos(ry) * 0.011, 0x3a3e44, { rot: [0, ry, 0] });      // (on a post: a painted back, so from behind it's a board, not nothing)
-      if (y - bh / 2 < 1.75) { const ax = Math.abs(Math.cos(ry)) > 0.5; blk(ax ? x - bw / 2 : x - 0.04, ax ? z - 0.04 : z - bw / 2, ax ? x + bw / 2 : x + 0.04, ax ? z + 0.04 : z + bw / 2, y + bh / 2); } }      // (low enough to walk your head into: solid)
-    return m; };
-  { // the pub's big roadside sign (from the photo): two tall dark posts, a capped maroon board with the name in gold,
-    // the white restaurant board, then the black event boards hung under it; shrubs and a low wall round its feet
-    const sx = 4.3, sz = -23.2, DK = 0x1e1a18;
-    for (const dx of [-1.15, 1.15]) { S(bev(0.2, 4.9, 0.2, 0.015), DK, PAINT, 0.35, [sx + dx, 2.45, sz]); S(bev(0.26, 0.08, 0.26, 0.012), DK, PAINT, 0.35, [sx + dx, 0.04, sz]);   // (2.31.193) posts on plinths, moulded caps
-      S(turned([[0.13, 0], [0.13, 0.03], [0.1, 0.06], [0.06, 0.1], [0, 0.12]], 4).rotateY(Math.PI / 4), DK, PAINT, 0.4, [sx + dx, 5.06, sz]); blk(sx + dx - 0.14, sz - 0.12, sx + dx + 0.14, sz + 0.12, 5); }
-    S(bev(2.9, 0.16, 0.26, 0.03, 2), DK, PAINT, 0.35, [sx, 4.98, sz]); S(bev(2.1, 0.08, 0.22, 0.02), DK, PAINT, 0.35, [sx, 3.05, sz]);
-    const maroon = canvasTex(384, 384, (g, w, h) => { g.fillStyle = '#7a1424'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d4af37'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24);
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8c45a'; g.font = 'italic 700 46px Georgia, serif'; g.fillText('The', w / 2, 70); g.font = 'italic 700 64px Georgia, serif'; g.fillText('Oysterfleet', w / 2, 130);
-      g.font = 'italic 700 46px Georgia, serif'; g.fillText('Hotel  Pub', w / 2, 215); g.fillText('&', w / 2, 268); g.fillText('Restaurant', w / 2, 322); });
-    for (const [dz, ry] of [[0.07, 0], [-0.07, Math.PI]]) k.label('pubsign', 1.9, 1.85, [sx, 4.0, sz + dz], [0, ry, 0], { tex: maroon });
-    S(bev(2.0, 1.95, 0.12, 0.02), DK, PAINT, 0.35, [sx, 4.0, sz]); for (const d of [-1, 1]) for (const [w, h, ox, oy] of [[2.0, 0.04, 0, 0.955], [2.0, 0.04, 0, -0.955], [0.04, 1.95, 0.98, 0], [0.04, 1.95, -0.98, 0]]) S(bev(w, h, 0.02, 0.008), 0xc9a24a, METAL, 0.6, [sx + ox, 4.0 + oy, sz + d * 0.07]);   // the gilt edge
-    // each board hangs on two S-hooks from the one above it (the first from the lower rail)
-    const hang = (text, y, hh, o, top) => { S(bev(2.04, hh + 0.08, 0.1, 0.015), DK, PAINT, 0.35, [sx, y, sz]); for (const [dz, ry] of [[0.051, 0], [-0.051, Math.PI]]) board(text, sx, sz + dz, ry, 1.96, hh, y, o);
-      const yt = y + (hh + 0.08) / 2; for (const dx of [-0.8, 0.8]) S(new THREE.CylinderGeometry(0.006, 0.006, top - yt, 6), 0x2a2a2a, METAL, 0.55, [sx + dx, (top + yt) / 2, sz]); };
-    if (late()) await breath(); hang('The Lighthouse\nRestaurant', 2.6, 0.62, { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 64 }, 3.01);
-    if (late()) await breath(); hang('SUNDAY CARVERY\nALL YOU CAN EAT · 12 TIL 4\n(RONNIE — ONE PLATE. WE MEAN IT.)', 1.81, 0.72, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 46 }, 2.25);
-    hang('LIVE TONIGHT\nTHE BALTI BOYS', 1.05, 0.6, { bg: '#121212', fg: '#e53935', border: null, size: 64 }, 1.41);
-    k.halo(sx, 3.2, sz - 0.5, 1.4, 0xfff0c0);
-    // the VACANCIES board on its own black posts, along the hedge
-    for (const dx of [-0.5, 0.5]) { S(bev(0.1, 1.9, 0.1, 0.012), DK, PAINT, 0.35, [6.35 + dx, 0.95, -23.4]); S(turned([[0.065, 0], [0.065, 0.02], [0.03, 0.05], [0, 0.06]], 4).rotateY(Math.PI / 4), DK, PAINT, 0.4, [6.35 + dx, 1.9, -23.4]); }
-    for (const [dz, ry] of [[0.04, 0], [-0.04, Math.PI]]) board('THE OYSTERFLEET\nVACANCIES\nCHEF\n(MUST NOT EAT THE STOCK)', 6.35, -23.4 + dz, ry, 0.95, 0.95, 1.35, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 44 });
-    // the low walls along the pavement (brick, a black sleeper edge to the bed) and the shrubs under the sign
-    k.texBox(6.47, 0.42, 0.24, 3.785, 0.21, -23.83, brick, { tile: 0.9 }); S(bev(6.47, 0.06, 0.32, 0.015, 2), 0xb8b0a4, STONE, 0.12, [3.785, 0.45, -23.83]);   // (stopped at the pier)
-    for (const [w, d, x, z] of [[4.2, 0.18, -2.2, -23.86], [0.18, 1.5, -4.25, -23.1]]) for (let i = 0; i < 2; i++) S(bev(w, 0.155, d, 0.012), [0x4a4038, 0x54483c][i], 1, 0.15, [x, 0.08 + i * 0.16, z]);   // sleepers, two high
-    leafyBall(k, 2.55, 0.55, -22.75, 0.6, { n: 120, r: 0.13, core: 0 }); leafyBall(k, 6.05, 0.5, -22.65, 0.5, { n: 90, r: 0.12, core: 0 });
-    if (late()) await breath(); leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 110, r: 0.13, core: 0 });
-    // the brick planters along the front with spiky palms (on the verge, off the pavement)
-    for (const [x, z] of [[-0.5, -15.75], [-2.6, -15.75]]) { k.texBox(1.3, 0.55, 0.7, x, 0.275, z, brick, { tile: 0.9 }); for (const [w, d, ox, oz] of [[1.3, 0.08, 0, -0.34], [1.3, 0.08, 0, 0.34], [0.08, 0.6, -0.61, 0], [0.08, 0.6, 0.61, 0]]) S(bev(w, 0.05, d, 0.012, 2), 0xb8b0a4, STONE, 0.12, [x + ox, 0.575, z + oz]);   // the coping round its top
-      S(bev(1.14, 0.02, 0.6, 0.008), 0x3a2a1c, STONE, 0.05, [x, 0.56, z]); for (let i = 0; i < 14; i++) S(bev(0.05, 0.012, 0.03, 0.004), 0x6a4a2a, 1, 0.1, [x - 0.5 + (i * 0.37) % 1.0, 0.574, z - 0.22 + (i * 0.23) % 0.44], [0, i, 0]);   // soil, bark chips
-      S(turned([[0.06, 0], [0.05, 0.1], [0.045, 0.35], [0.04, 0.42]], 8), 0x6a5040, 1, 0.1, [x, 0.57, z]);   // the palm's stubby trunk
-      for (let i = 0; i < 16; i++) { const L = 0.55 + (i % 3) * 0.15, sh = new THREE.Shape(); sh.moveTo(-0.022, 0); sh.quadraticCurveTo(-0.03, L * 0.5, 0, L); sh.quadraticCurveTo(0.03, L * 0.5, 0.022, 0); sh.lineTo(-0.022, 0);   // the blades: a tapering strap, folded, arching out
-        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false, curveSegments: 4 }), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const t = q.getY(j) / L; q.setZ(j, Math.abs(q.getX(j)) * 0.4 + t * t * 0.2); }
-        g.rotateX(-0.1); g.rotateZ(0.25 + (i % 4) * 0.18); g.rotateY(i * 2.4); g.translate(x, 0.95, z); k.parts.push(tag(part(g, i % 2 ? 0x3f7a2e : 0x2e6a26), 0, 0.3)); } }
-  }
-  post(6.15, -12.4); board('STAFF PARKING ONLY\nALL OTHERS WILL BE CLAMPED (OR SHOUTED AT BY IAN)', 6.15, -12.4, Math.PI / 2, 1.0, 0.5, 1.85, { bg: '#ffffff', fg: '#c62828', border: '#c62828', size: 46, back: true });
-  post(6.15, -10.55); board('RESERVED\nLEWIS\n(STAFF)', 6.15, -10.55, Math.PI / 2, 0.55, 0.55, 1.85, { bg: '#1b3a2a', fg: '#ffffff', border: '#d4af37', size: 64, back: true });
-  post(0.75, -21.3); board('DISABLED BADGE HOLDERS ONLY', 0.75, -21.3, Math.PI, 0.55, 0.5, 1.85, { bg: '#1f5fa8', fg: '#fff', border: '#fff', size: 52, back: true });
-  post(16.2, -23.0); board('CUSTOMER PARKING · MAX 3 HOURS\nNO OVERNIGHT SLEEPING IN CARS (THIS MEANS YOU, RONNIE)', 16.2, -23.0, -Math.PI / 2, 1.1, 0.6, 1.8, { bg: '#ffffff', fg: '#1b3a2a', border: '#1b3a2a', size: 40 , back: true });
-  post(7.4, -21.4); board('WAY OUT \uE052', 7.4, -21.4, Math.PI, 0.6, 0.25, 2.0, { bg: '#1b8a3a', fg: '#fff', border: null, size: 60 , back: true });
+    for (const sx of [-0.45, 0.45]) for (const sz of [-0.33, 0.33]) { S(bev(0.08, 0.05, 0.08, 0.01), 0x2a2a2a, METAL, 0.5, [x + sx, 0.135, z + sz]); S(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 14).rotateZ(Math.PI / 2), 0x1a1a1a, LEATHER, 0.3, [x + sx, 0.06, z + sz]); }
+    S(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8).rotateZ(Math.PI / 2), 0x9a9a9a, METAL, 0.6, [x, 1.0, z - 0.5]); blk(x - 0.65, z - 0.5, x + 0.65, z + 0.5, 1.3); };
+  if (late()) await breath(); euro(20.45, 12.0, 0xb8282c, 0xa42226); euro(20.5, 13.25, 0xb8282c, 0xa42226); { S(turned([[0.2, 0], [0.24, 0.05], [0.28, 0.66], [0.3, 0.7], [0.27, 0.72], [0.2, 0.6]], 16), 0x1c1d20, PAINT, 0.35, [19.75, 0, 11.0]); blk(19.5, 10.75, 20.0, 11.25, 0.7); } euro(-28.2, -14.9 + 0.6, 0x2a2c2e); k.label('GENERAL WASTE', 0.5, 0.2, [21.6, 0.75, 17.03], [0, Math.PI, 0], { bg: '#f4f4f0', fg: '#b02026', border: null, size: 60 });
 
-  // ---------------------------------------------------------------- the cars
-  const cars = [
-    { x: 3.93, z: -19.22, ry: Math.PI, col: 0x2a5aa8, kind: 'hatch', plate: 'RN21 OYS' },
-    { x: 6.07, z: -19.22, ry: Math.PI, col: 0xb8bcc2, kind: 'saloon', plate: 'GU19 PNT' },
-    { x: 14.05, z: -20.65, ry: Math.PI / 2, col: 0x1a1a1c, kind: 'suv', plate: 'BD70 KFC' },
-    { x: 14.05, z: -18.15, ry: Math.PI / 2, col: 0xf2f2f0, kind: 'hatch', plate: 'WH23 HAM' },
-    { x: 14.05, z: -13.15, ry: Math.PI / 2, col: 0x2e5a3a, kind: 'estate', plate: 'LF66 YNW' },
-    { x: 14.05, z: -10.65, ry: Math.PI / 2, col: 0x8a1a24, kind: 'saloon', plate: 'CF18 PAL' },
-    { x: LEWIS_CAR.x, z: LEWIS_CAR.z, ry: -Math.PI / 2, col: 0xc8102e, kind: 'hatch', plate: 'LE7 WIS', smashed: true },
-    { x: 8.62, z: -8.43, ry: -Math.PI / 2, col: 0x3a3e44, kind: 'saloon', plate: 'ST4 FF1' },
-  ];
-  if (late()) await breath(); for (const c of cars) { if (late()) await breath(); car(k, scene, c, P); }
-  // a lone trolley someone's left in the empty bay
-  // (2.31.194) a wire basket (a rolled rim, wires down the sides and ends, a grid floor), the tube chassis down to four
-  // castors on swivel forks, a bottom tray, the handle with its red grip and the coin lock
-  { const x = 14.6, z = -15.6, W = 0x9aa0a6, V = (a, b, c) => new THREE.Vector3(x + a, b, z + c);
-    const rod = (p, q, r, col = W) => { const d = new THREE.Vector3().subVectors(q, p), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); S(g, col, METAL, 0.65, [(p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2]); };
-    const X0 = 0.27, Z0 = 0.42, Y0 = 0.46, Y1 = 0.9;
-    for (const y of [Y0, Y1]) { const r = y === Y1 ? 0.008 : 0.005; for (const sx of [-1, 1]) rod(V(sx * X0, y, -Z0), V(sx * X0, y, Z0), r); for (const sz of [-1, 1]) rod(V(-X0, y, sz * Z0), V(X0, y, sz * Z0), r); }
-    for (let i = 1; i < 17; i++) { const c = -Z0 + i * 2 * Z0 / 17; for (const sx of [-1, 1]) rod(V(sx * X0, Y0, c), V(sx * X0, Y1, c), 0.0025); rod(V(-X0, Y0, c), V(X0, Y0, c), 0.0025); }
-    for (let i = 1; i < 11; i++) { const c = -X0 + i * 2 * X0 / 11; for (const sz of [-1, 1]) rod(V(c, Y0, sz * Z0), V(c, Y1, sz * Z0), 0.0025); }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { rod(V(sx * 0.25, 0.1, sz * 0.32), V(sx * X0, Y0, sz * (sz > 0 ? Z0 : Z0 - 0.04)), 0.012);   // the chassis legs
-      S(bev(0.04, 0.03, 0.05, 0.006), 0x333333, METAL, 0.5, [x + sx * 0.25, 0.095, z + sz * 0.32]); S(bev(0.035, 0.04, 0.02, 0.004), 0x333333, METAL, 0.5, [x + sx * 0.25, 0.06, z + sz * 0.32 - 0.02]);   // the swivel fork
-      S(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 14).rotateZ(Math.PI / 2), 0x111111, LEATHER, 0.2, [x + sx * 0.25, 0.04, z + sz * 0.32 - 0.03]); }
-    for (const sx of [-1, 1]) rod(V(sx * 0.25, 0.22, -0.32), V(sx * 0.25, 0.22, 0.32), 0.008); for (let i = 0; i < 7; i++) rod(V(-0.25, 0.22, -0.3 + i * 0.1), V(0.25, 0.22, -0.3 + i * 0.1), 0.003);   // the bottom tray
-    for (const sx of [-1, 1]) rod(V(sx * X0, Y1, Z0), V(sx * 0.29, 0.98, Z0 + 0.06), 0.01);   // the handle's arms, its grip
-    S(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 12).rotateZ(Math.PI / 2), 0xd32f2f, PAINT, 0.5, [x, 0.98, z + Z0 + 0.06]); S(bev(0.07, 0.05, 0.04, 0.008), 0xffd400, PAINT, 0.45, [x + 0.15, 0.94, z + Z0 + 0.04]);   // the coin lock
-    blk(x - 0.35, z - 0.45, x + 0.35, z + 0.45, 1); }
+  // ---------------------------------------------------------------- the back of the pub: past the smokers' shelter (oysterExterior.js) a black gate stood open between it and the fence, and the path behind to the garden's own
+  if (late()) await breath(); { const K = 0x464648, hx = 12.36, hz = 8.28, a = 1.95, c = Math.cos(a), q = Math.sin(a); for (let i = 0; i < 9; i++) { const d = 0.06 + i * 0.118; B(0.11, 1.62, 0.022, hx - Math.abs(c) * d * 1, 0.92, hz + q * d, i % 3 ? 0x4a4a4c : 0x525254, -a); } for (const y of [0.4, 1.45]) B(1.06, 0.08, 0.05, hx - Math.abs(c) * 0.53, y, hz + q * 0.53 + 0.02, K, -a); blk(hx - 0.45, hz, hx + 0.02, hz + 1.05, 1.7); S(bev(0.1, 1.9, 0.1, 0.01), K, WOOD, 0.2, [hx, 0.95, hz]); S(bev(0.1, 1.9, 0.1, 0.01), K, WOOD, 0.2, [11.28, 0.95, 8.1]); blk(11.22, 8.04, 11.34, 8.16, 1.9);
+    // the gate to the garden: black slats on rails, its latch, a grey lamp post by it
+    for (let i = 0; i < 15; i++) B(0.022, 1.78, 0.1, 9.34, 0.97, 14.08 + i * 0.128, i % 4 ? 0x1c1d1f : 0x242528); for (const y of [0.35, 1.0, 1.65]) B(0.05, 0.08, 1.86, 9.37, y, 14.98, 0x17181a); S(bev(0.03, 0.05, 0.2, 0.006), 0x9a9ea4, METAL, 0.6, [9.41, 1.12, 14.3]); blk(9.28, 14.0, 9.42, 15.95, 1.9); S(turned([[0.09, 0], [0.09, 0.7], [0.05, 0.8], [0.04, 3.6], [0.05, 3.65]], 12), 0x8a8f94, METAL, 0.5, [10.4, 0, 9.05]); S(bev(0.22, 0.3, 0.1, 0.02), 0x2c2d30, METAL, 0.4, [10.46, 3.62, 9.05], [0.5, Math.PI / 2, 0]); blk(10.3, 8.95, 10.5, 9.15, 3.6); k.label('BEER GARDEN\nTHROUGH THE PUB, PLEASE', 0.8, 0.3, [9.415, 1.42, 15.05], [0, Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#f0ece2', border: null, size: 60 }); }
+  // (bike racks along the shelter's step: low steel loops on a rail)
+  for (const z0 of [5.98, 6.86]) { for (let i = 0; i < 3; i++) for (const d of [0, 0.07]) { const z = z0 + i * 0.27 + d, g = new THREE.TorusGeometry(0.1, 0.008, 6, 12, Math.PI); g.scale(1, 1.3, 1); S(g, 0xb4b8bc, METAL, 0.6, [11.62, 0.2, z]); for (const s of [-0.1, 0.1]) S(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6), 0xb4b8bc, METAL, 0.6, [11.62 + s, 0.1, z]); } for (const s of [-0.1, 0.1]) S(new THREE.CylinderGeometry(0.01, 0.01, 0.68, 6).rotateX(Math.PI / 2), 0xb4b8bc, METAL, 0.6, [11.62 + s, 0.03, z0 + 0.3]); blk(11.48, z0 - 0.05, 11.76, z0 + 0.68, 0.35); }
 
-  // ---------------------------------------------------------------- round about: houses across the road and down the side
-  if (late()) await breath(); terrace(k, scene, { ox: 24, oz: -34.2, ry: Math.PI, n: 7, w: 5.0, D: 7.6, garden: 1.2, brick, seed: 11 });
-  if (late()) await breath(); terrace(k, scene, { ox: -12, oz: -34.2, ry: Math.PI, n: 6, w: 4.8, D: 7.4, garden: 1.2, brick, seed: 17 });
-  if (late()) await breath(); terrace(k, scene, { ox: -42, oz: -34.2, ry: Math.PI, n: 5, w: 5.0, D: 7.6, garden: 1.2, brick, seed: 23 });
-  if (late()) await breath(); terrace(k, scene, { ox: 21.0, oz: 15.5, ry: Math.PI / 2, n: 8, w: 4.8, D: 7.5, garden: 2.0, brick, seed: 29 });
-  // a corner shop over the road: a flat-fronted shop, its fascia, a canopy, shutters half up, an A-board
-  if (late()) await breath(); { const x = 30, z = -35.5; k.texBox(9, 6.2, 8, x, 3.1, z - 4, brick, { tile: 1 }); k.box(9.2, 0.2, 8.2, x, 6.3, z - 4, 0x5a5650);
-    k.box(8.6, 2.4, 0.08, x, 1.4, z + 0.02, 0x1d2a33); k.box(8.8, 0.7, 0.2, x, 3.0, z + 0.06, 0x1b6a3a);
-    if (late()) await breath(); k.label('OYSTERFLEET STORES · NEWS · OFF LICENCE · OPEN TIL LATE', 8.4, 0.55, [x, 3.0, z + 0.17], [0, 0, 0], { bg: '#1b6a3a', fg: '#fff', border: null, size: 60 });
-    if (late()) await breath(); for (let i = 0; i < 4; i++) k.box(1.9, 0.9, 0.03, x - 3.15 + i * 2.1, 2.1, z + 0.08, 0x9aa0a6); k.halo(x, 2.6, z + 0.6, 2.5, 0xfff4d0); }
-  // street lamps along the road, a bus stop, a couple of cars parked on the far side
-  for (let x = -40; x <= 40; x += 13) { k.cyl(0.06, 0.09, 5.48, x, 2.86, -32.0, 0x3a3e44, 8); k.box(0.07, 0.07, 1.2, x, 5.5, -31.45, 0x3a3e44); k.box(0.5, 0.12, 0.25, x, 5.45, -30.9, 0x2a2e34); k.box(0.42, 0.03, 0.2, x, 5.38, -30.9, 0xfff4d0); k.halo(x, 5.3, -30.9, 1.4, 0xfff0c0); }
-  { const x = -6, z = -32.2; k.box(3.2, 0.06, 1.3, x, 2.45, z, 0x2a2e34); for (const dx of [-1.5, 1.5]) k.cyl(0.04, 0.04, 2.45, x + dx, 1.22, z - 0.5, 0x2a2e34, 8); k.box(3.1, 2.1, 0.03, x, 1.3, z - 0.62, 0x8ea6ba); k.box(3.0, 0.06, 0.3, x, 0.45, z - 0.4, 0x6a6e74);
-    k.cyl(0.04, 0.04, 2.68, x + 2.2, 1.46, z + 0.5, 0x6a6e74, 8); k.box(0.45, 0.45, 0.04, x + 2.2, 2.6, z + 0.5, 0xd32f2f); k.label('BUS', 0.36, 0.14, [x + 2.2, 2.6, z + 0.53], [0, 0, 0], { bg: '#d32f2f', fg: '#fff', border: null, size: 80 }); }
-  if (late()) await breath(); for (const c of [{ x: -20, z: -30.2, ry: Math.PI / 2, col: 0x6a7a8a, kind: 'hatch', plate: 'KE12 BAB' }, { x: 2, z: -30.2, ry: Math.PI / 2, col: 0xd8c08a, kind: 'estate', plate: 'MU62 FTR' }, { x: 26, z: -26.2, ry: -Math.PI / 2, col: 0x5a1a4a, kind: 'saloon', plate: 'BU66 OFF' }]) { if (late()) await breath(); car(k, scene, c, P); }
+  // ---------------------------------------------------------------- lamp posts: cast base, tapering red column with collars, an arm on a curved brace, a shallow head over its lit glass
+  if (late()) await breath(); const lamp = (x, z, ry = 0, col = 0xa83230) => { const ax = Math.sin(ry), az = Math.cos(ry), at = (d, y) => [x + ax * d, y, z + az * d], R0 = [0, ry, 0];
+    S(turned([[0.13, 0], [0.13, 0.03], [0.085, 0.045], [0.08, 0.3], [0.062, 0.34]], 16), col, METAL, 0.45, [x, 0, z]); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; S(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 6), 0x2a2a2a, METAL, 0.5, [x + Math.cos(a) * 0.108, 0.04, z + Math.sin(a) * 0.108]); }
+    S(new THREE.CylinderGeometry(0.048, 0.056, 2.95, 14), col, METAL, 0.5, [x, 1.78, z]); for (const [y, r] of [[0.35, 0.062], [3.2, 0.052]]) S(new THREE.TorusGeometry(r, 0.012, 6, 18).rotateX(Math.PI / 2), col, METAL, 0.55, [x, y, z]);
+    S(bev(0.07, 0.2, 0.07, 0.01), 0x1c1e22, METAL, 0.4, at(0, 3.3), R0); S(bev(0.3, 0.22, 0.11, 0.025, 2), 0x1c1e22, METAL, 0.45, at(0.09, 3.42), [0.75, ry, 0]); { const g = bev(0.25, 0.17, 0.02, 0.008); g.rotateX(0.75); g.translate(0, 3.376, 0.146); g.rotateY(ry); g.translate(x, 0, z); k.parts.push(tag(part(g, 0xfff4d0), GLAZE, 0.9)); }      // (a floodlight on a bracket, tipped down)
+    k.halo(x + ax * 0.22, 3.33, z + az * 0.22, 0.9, 0xfff0c0); blk(x - 0.12, z - 0.12, x + 0.12, z + 0.12, 3.5); };
+  lamp(13.72, -24.25, Math.PI / 2 + 0.6); lamp(25.75, -14.75, -Math.PI / 2); lamp(25.75, -38.45, -Math.PI / 2); lamp(26.35, 7.35, -Math.PI * 0.6); lamp(19.45, 10.7, -Math.PI * 0.9); lamp(-16.1, -18.0, 0); lamp(-32.6, -48.6, Math.PI / 2);
+
+  // ---------------------------------------------------------------- planting: the sleeper bed by the drive, the conifer's, the planters under the hotel's windows, the hedge along the road
+  if (late()) await breath(); const sleeper = (x0, z0, x1, z1, n = 2) => { const X = Math.abs(x1 - x0) > Math.abs(z1 - z0), L = Math.hypot(x1 - x0, z1 - z0); for (let i = 0; i < n; i++) { const m = Math.max(1, Math.round(L / 2.4)); for (let j = 0; j < m; j++) { const a = (j + 0.5) / m; S(bev(X ? L / m - 0.012 : 0.2, 0.17, X ? 0.2 : L / m - 0.012, 0.014), (i + j) % 2 ? 0x1b1b1c : 0x202021, WOOD, 0.15, [x0 + (x1 - x0) * a, 0.085 + i * 0.172, z0 + (z1 - z0) * a]); } } };
+  const soil = (x0, z0, x1, z1, y = 0.3) => { B(x1 - x0, y, z1 - z0, (x0 + x1) / 2, y / 2, (z0 + z1) / 2, 0x4a3828); for (let i = 0; i < (x1 - x0) * (z1 - z0) * 9; i++) { const s = 0.03 + rnd() * 0.05, g = new THREE.IcosahedronGeometry(s, 0); g.scale(1.4, 0.5, 1); g.translate(x0 + rnd() * (x1 - x0), y + 0.005, z0 + rnd() * (z1 - z0)); P(g, [0x5a432e, 0x6b5238, 0x3c2c1e, 0x7a6248][i % 4]); } };
+  // New Zealand flax: a fan of stiff blades, green going to bronze, some bent over
+  // blades into one lump: each a list of points up its middle, a width, a turn; both sides, one colour a blade
+  const blades = (list) => { const pos = [], cols = [], C = new THREE.Color(); for (const { m, w, sx, sz, c } of list) { C.set(c); const n = m.length - 1; for (let j = 0; j < n; j++) { const w0 = w * (1 - Math.pow(j / n, 2.4)), w1 = w * (1 - Math.pow((j + 1) / n, 2.4)), A = m[j], B2 = m[j + 1], a = [A[0] - sx * w0, A[1], A[2] - sz * w0], b = [A[0] + sx * w0, A[1], A[2] + sz * w0], d = [B2[0] + sx * w1, B2[1], B2[2] + sz * w1], e = [B2[0] - sx * w1, B2[1], B2[2] - sz * w1], sh3 = 0.62 + 0.5 * (j + 0.5) / n; pos.push(...a, ...b, ...d, ...a, ...d, ...e, ...a, ...d, ...b, ...a, ...e, ...d); for (let q = 0; q < 12; q++) cols.push(C.r * sh3, C.g * sh3, C.b * sh3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); { const nn = g.attributes.normal; for (let q = 0; q < nn.count; q++) { const x = nn.getX(q) * 0.5, y = Math.abs(nn.getY(q)) * 0.5 + 0.7, z = nn.getZ(q) * 0.5, l = Math.hypot(x, y, z); nn.setXYZ(q, x / l, y / l, z / l); } } g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); k.parts.push(g); };
+  const flax = (x, z, y, s = 1, n = 190) => { const L0 = []; for (let i = 0; i < n; i++) { const dead = i % 17 === 0, a = rnd() * Math.PI * 2, r0 = Math.sqrt(rnd()) * 0.26 * s, out = r0 / (0.26 * s), lean = dead ? 0.9 + rnd() * 0.5 : 0.04 + out * 0.4 + rnd() * 0.12, L = (dead ? 0.8 : 1.15 + rnd() * 0.5 - out * 0.1) * s, droop = dead ? 0.5 : 0.06 + rnd() * rnd() * 0.5, ca = Math.cos(a), sa = Math.sin(a), m = []; let r = r0, h = y; for (let j = 0; j <= 5; j++) { m.push([x + ca * r, h, z + sa * r]); const b = Math.min(2.3, lean + droop * Math.pow(j / 5, 2)); r += Math.sin(b) * L / 5; h = Math.max(y + 0.03, h + Math.cos(b) * L / 5); } const t = a + Math.PI / 2 + (rnd() - 0.5) * 1.3; L0.push({ m, w: (0.017 + rnd() * 0.01) * s, sx: Math.cos(t), sz: Math.sin(t), c: dead ? 0xb29a70 : [0x5a6230, 0x4a5628, 0x6c6c36, 0x3f4c24, 0x7c5f30, 0x5c6832, 0x8a6a3a][Math.floor(rnd() * 7)] }); } blades(L0); };
+  // a spreading juniper: boughs arching out of the middle, feathery all along
+  const juniper = (x, z, y, R, H, n = 34) => { const L0 = [], G = [0x4f7434, 0x5f8a3c, 0x436a30, 0x6e9a48, 0x3a5c2c]; for (let i = 0; i < n; i++) { const a = i * 2.4 + rnd(), up = rnd(), L = R * (0.7 + rnd() * 0.4), ca = Math.cos(a), sa = Math.sin(a); for (let j = 2; j < 15; j++) { const t = j / 14, r = L * t * (1 - up * 0.35), h = y + H * (0.25 + up * 0.75) * Math.sin(Math.min(1, t * 1.15) * 1.45) - 0.05 * t; for (const s2 of [-1, 1]) { const b = a + s2 * (0.5 + rnd() * 0.5), l = 0.13 * (1.15 - t * 0.5) * (0.7 + rnd() * 0.6), px = x + ca * r, pz = z + sa * r; L0.push({ m: [[px, h, pz], [px + Math.cos(b) * l * 0.55, h + 0.035 + rnd() * 0.05, pz + Math.sin(b) * l * 0.55], [px + Math.cos(b) * l, h + 0.03 + rnd() * 0.06, pz + Math.sin(b) * l]], w: 0.017, sx: -Math.sin(b), sz: Math.cos(b), c: G[Math.floor(rnd() * 5)] }); } } } blades(L0); };
+  { const NWc = [13.02, -30.95], NEc = [14.4, -30.95], SEc = [15.02, -23.25], SWc = [13.9, -23.35], BLK = [0x5c5c5e, 0x646466, 0x525254]; let q = 0;      // (old railway sleepers, tarred, two high along the drive and round both ends; the other side held by brick piers and the yard's low wall)
+    const sl = (a, b, n, w = 0.24, h0 = 0) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(L / 2.5)), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const t = (j + 0.5) / m; S(bev(L / m - 0.012, 0.168, w, 0.018), BLK[q++ % 3], WOOD, 0.16, [a[0] + (b[0] - a[0]) * t, h0 + 0.084 + i * 0.172, a[1] + (b[1] - a[1]) * t], [0, ry, 0]); } };
+    sl([NEc[0] - 0.12, NEc[1]], [SEc[0] - 0.12, SEc[1]], 1); sl([NEc[0] - 0.14, NEc[1]], [NEc[0] - 0.12, NEc[1] + 0.3], 1, 0.2, 0.172); sl([NWc[0], NWc[1] + 0.12], [NEc[0] - 0.25, NEc[1] + 0.12], 1); sl([SWc[0], SWc[1] - 0.12], [SEc[0] - 0.25, SEc[1] - 0.12], 2); sl([13.02, -30.72], [13.85, -30.72], 1, 0.4, 0.172); sl([13.95, -23.85], [14.7, -23.8], 1, 0.5, 0.344);
+    { const P5 = [[12.98, -30.9], [14.3, -30.9], [14.9, -23.4], [13.5, -23.4], [12.5, -26.6]], g = new THREE.ShapeGeometry(new THREE.Shape(P5.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); g.translate(0, 0.2, 0); P(g, 0x86684a); for (let i = 0; i < 150; i++) { const t = rnd(), a = 0.1 + rnd() * 0.8, z = -30.7 + t * 7.2, xl = t < 0.6 ? 13.0 - t * 0.8 : 12.5 + (t - 0.6) * 2.5, xr = 14.15 + t * 0.6, s2 = 0.02 + rnd() * 0.035, g2 = new THREE.IcosahedronGeometry(s2, 0); g2.scale(1.5, 0.5, 1); g2.rotateY(rnd() * 3); g2.translate(xl + (xr - xl) * a, 0.205, z); P(g2, [0x8a6a48, 0x6b5238, 0x4c3a28, 0x9a7a54][i % 4]); } }
+    // (its other side: brick, low, with a pier at each end; the yard's wall runs into it)
+    for (const [a, b] of [[[12.95, -30.6], [12.5, -26.6]], [[12.5, -26.5], [13.5, -23.7]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]); sh.TB('brick', L, 0.42, 0.21, (a[0] + b[0]) / 2, 0.21, (a[1] + b[1]) / 2, ry); } for (const [x, z] of [[12.9, -30.75], [13.25, -24.35]]) { sh.TB('brick', 0.34, 0.72, 0.34, x, 0.36, z); S(bev(0.38, 0.06, 0.38, 0.015), 0x9a6a50, STONE, 0.12, [x, 0.75, z]); }
+    row(13.0, -30.8, 14.35, -30.8, 0.2, 0.5); for (let i = 0; i < 8; i++) { const t = i / 8, z = -30.95 + t * 7.7, xl = t < 0.56 ? 12.95 - t * 0.8 : 12.5 + (t - 0.56) * 3.0; blk(xl - 0.1, z, 14.42 + (t + 0.125) * 0.6, z + 0.97, 0.7); }
+    // what's in it, from the road's end: two spreading junipers, a golden euonymus, the big flax, then a clipped hedge going over the wall
+    const JUN = [0x6c8a3e, 0x7a9648, 0x5c7a36, 0x88a252], GOLD = [0x9ea84a, 0xb4b85c, 0x869440, 0xc8c884]; juniper(13.5, -30.05, 0.2, 0.82, 0.62, 44); juniper(13.9, -29.7, 0.2, 0.5, 0.42, 20); leafyBall(k, 13.95, 0.5, -29.2, 0.3, { n: 110, r: 0.05, greens: [0xb8b878, 0xd2cf9c, 0x8a9850, 0xa4ac60] });
+    flax(13.45, -28.35, 0.18, 1.34, 380); for (const [x, z, r, g] of [[14.0, -27.9, 0.27, GOLD], [14.08, -27.4, 0.3, GOLD], [14.05, -26.85, 0.34, [0x9a9696, 0xaaa4a2, 0x7c8068, 0x8a8a80]], [14.1, -26.25, 0.36, [0x9a9696, 0xa8a2a4, 0x747a60, 0x88887c]], [14.25, -25.6, 0.3, GOLD]]) leafyBall(k, x, 0.24 + r * 0.8, z, r, { n: 110, r: 0.055, greens: g });
+    leafyHedge(k, 12.85, -26.9, 13.75, -25.9, 1.0, { step: 0.2, r: 0.12, greens: JUN, core: 0x38451f }); leafyBall(k, 13.95, 0.82, -24.85, 0.68, { n: 420, r: 0.07, greens: [0x6c8636, 0x7e9a42, 0x5a742c, 0x92a850] });
+    wall(H0 + 0.02, HS - 0.28, 12.5, HS - 0.28, 0.78); { S(turned([[0.08, 0], [0.08, 0.85], [0.06, 0.9], [0, 0.92]], 12), 0x141516, PAINT, 0.4, [8.45, 0, HS - 0.62]); blk(8.35, HS - 0.72, 8.55, HS - 0.52, 0.95); } }
+  // the conifer, in its brick bed at the corner of the front block: a tall dark one, skirts to the ground
+  const conifer = (x, z, H = 8.2, R = 2.55, y0 = 0.3) => { k.cyl(0.05, 0.19, H * 0.96, x, y0 + H * 0.48, z, 0x4c4036, 8); const NE = [0x44543c, 0x3b4a36, 0x506044, 0x344230], pos = [], cols = [], C = new THREE.Color();
+    const leaf = (p, q, w, c) => { const d = new THREE.Vector3().subVectors(q, p), s = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(w), m = p.clone().lerp(q, 0.42), a = m.clone().add(s), b = m.clone().sub(s); a.y -= w * 0.5; b.y -= w * 0.5; C.set(c); for (const t of [[p, a, q], [p, q, b], [p, q, a], [p, b, q]]) for (const v of t) { pos.push(v.x, v.y, v.z); cols.push(C.r, C.g, C.b); } };
+    for (let t = 0.07; t < 0.985; t += 0.034 + 0.022 * (1 - t)) { const r = R * Math.pow(1 - t, 0.72) * (0.62 + rnd() * 0.5), n = Math.max(4, Math.round(4 + r * 3.4)), a0 = rnd() * 6; for (let i = 0; i < n; i++) { const a = a0 + i * 2 * Math.PI / n + (rnd() - 0.5) * 0.5, L = r * (0.66 + rnd() * 0.5), y = y0 + H * t + (rnd() - 0.5) * 0.2, N = Math.max(3, Math.round(L * 5)), at = (u) => new THREE.Vector3(x + Math.cos(a) * L * u, y + L * (0.16 * u - 0.5 * u * u), z + Math.sin(a) * L * u);      // (a limb: up a little as it leaves the trunk, over, and down at its tip)
+        for (let q = 1; q <= N; q++) { const u = q / N, p = at(u * 0.94), f = 0.3 * (1.15 - u * 0.5) + 0.1, c = NE[Math.floor(rnd() * 4)]; for (const s of [-1, 1]) { const b = a + s * (0.95 - 0.3 * u) + (rnd() - 0.5) * 0.3, e = new THREE.Vector3(p.x + Math.cos(b) * f, p.y - f * (0.34 + rnd() * 0.3), p.z + Math.sin(b) * f); leaf(p, e, 0.085, c); } if (q === N) leaf(p, at(1.12), 0.09, c); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.name = 'outside: conifer'; m.castShadow = true; scene.add(m); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]); };
+  if (late()) await breath(); wall(6.6, -46.0, 11.3, -46.0, 0.55); wall(11.3, -46.0, 11.3, -48.7, 0.55); wall(6.6, -46.0, 6.6, -52.6, 0.55); soil(6.8, -52.2, 11.1, -46.15, 0.3); conifer(8.9, -48.1); blk(6.6, -50.4, 11.3, -46.0, 2.5); leafyBall(k, 7.5, 0.75, -51.0, 0.6, { n: 80, r: 0.13 }); blk(6.9, -51.6, 8.1, -50.4, 1.3);
+  if (late()) await breath(); for (const [x0, x1] of [[-1.2, 3.4], [-26.8, -16.2], [-8.0, -5.2]]) { const z = HN - 0.5; sh.TB('brick', x1 - x0, 0.48, 0.7, (x0 + x1) / 2, 0.24, z); B(x1 - x0 + 0.06, 0.05, 0.76, (x0 + x1) / 2, 0.5, z, 0xb0785a); soil(x0 + 0.12, z - 0.24, x1 - 0.12, z + 0.24, 0.54); blk(x0, z - 0.38, x1, z + 0.38, 0.6); for (let x = x0 + 0.5; x < x1 - 0.3; x += 1.25) if (Math.round(x * 3) % 3) leafyBall(k, x, 0.7, z, 0.27, { n: 34, r: 0.09, core: 0 }); else flax(x, z, 0.52, 0.55, 26); }
+  // (the front hedge: clipped once, grown out since; a few dark red ones in it, as theirs has)
+  if (late()) await breath(); leafyHedge(k, -33.0, -55.6, -20.4, -54.2, 1.9, { step: 0.34, r: 0.25, greens: HEDGE, core: 0x34452a }); if (late()) await breath(); leafyHedge(k, -20.5, -55.7, -8.6, -54.3, 1.75, { step: 0.34, r: 0.25, greens: PURPLE, core: 0x3a222a }); if (late()) await breath(); leafyHedge(k, -8.7, -55.6, 1.6, -54.2, 1.85, { step: 0.34, r: 0.25, greens: HEDGE, core: 0x34452a }); wall(-33.1, -56.9, 0.6, -56.9, 0.5);
+  if (late()) await breath(); for (const [x, z, r, h, g] of [[23.2, -52.2, 1.15, 1.5, PURPLE], [24.9, -51.8, 0.95, 1.2, PURPLE], [22.8, -54.0, 0.95, 1.0, WILD], [24.6, -53.9, 1.1, 1.3, HEDGE], [23.3, -55.5, 0.8, 0.85, HEDGE], [25.1, -55.5, 0.85, 1.0, BOX]]) leafyBall(k, x, h, z, r, { n: 140, r: 0.17, greens: g }); blk(21.9, -56.3, 26, -51.2, 2); soil(21.9, -56.3, 26, -51.0, 0.14); wall(21.8, -56.4, 26.1, -56.4, 0.5);
+  // (what you see at the far end of the second yard, under the bridge: black boards between concrete posts, white panels and dark red timbers over them)
+  if (late()) await breath(); { const x = -16.36, T = 0x5e3430; fence(x + 0.02, -23.8, x + 0.02, -15.0, 1.7); sh.face('render', [[x, 1.6, -15.0], [x, 1.6, -23.8], [x, 3.0, -23.8], [x, 3.0, -15.0]], (q) => [q[2] / 1.2, q[1] / 1.2], [1, 0, 0]); for (let z = -23.72; z < -14.9; z += 1.08) B(0.05, 1.36, 0.13, x + 0.02, 2.3, z, T); for (const y of [1.72, 2.94]) B(0.06, 0.14, 8.8, x + 0.02, y, -19.4, T); for (const z of [-21.0, -17.76]) sh.win(x, z, 1, 0, 2.34, 0.86, 0.9, 1); }
+  fence(-35.45, -8.8, -35.45, -30.8, 1.7); leafyHedge(k, -35.1, -9.5, -29.9, -8.9, 1.1, { greens: HEDGE, core: 0x34452a });
+  // (behind the signs at the corner: the hedge theirs stand in, and a brick bed under it)
+  if (late()) await breath(); leafyHedge(k, 2.6, -53.4, 6.5, -52.5, 1.35, { step: 0.3, r: 0.22, greens: HEDGE, core: 0x34452a });
+
+  // ---------------------------------------------------------------- along the pub's front in the second yard: the black railing by the door
+  { const z = -16.1, K = 0x2a2c2f; for (const [x0, x1] of [[6.66, 2.55]]) { const L = Math.abs(x1 - x0), n = Math.round(L / 1.2); for (let i = 0; i <= n; i++) S(bev(0.045, 1.05, 0.045, 0.006), K, PAINT, 0.4, [x0 + (x1 - x0) * i / n, 0.52, z]); for (const y of [0.16, 1.02]) B(L, 0.04, 0.04, (x0 + x1) / 2, y, z, K); for (let i = 0; i < n; i++) for (const s of [1, -1]) { const g = new THREE.BoxGeometry(Math.hypot(L / n, 0.84), 0.025, 0.025); g.rotateZ(s * Math.atan2(0.84, L / n)); g.translate(x0 + (x1 - x0) * (i + 0.5) / n, 0.59, z + s * 0.014); P(g, K); } blk(x0, z - 0.05, x1, z + 0.05, 1.05); } }
+
+  // ---------------------------------------------------------------- the signs by the road, along the slant of the corner so you read them as you turn in
+  if (late()) await breath(); { const ry = Math.atan2(0.66, -0.75), DK = 0x1c1b1b, ux = Math.cos(ry), uz = -Math.sin(ry), nx = Math.sin(ry), nz = Math.cos(ry), at = (c, s, d) => [c[0] + ux * s + nx * d, c[1] + uz * s + nz * d];
+    const bx = (w, h, d, c, s, y, dd, col, r = 0.015) => { const [x, z] = at(c, s, dd); S(bev(w, h, d, r), col, PAINT, 0.35, [x, y, z], [0, ry, 0]); }, face2 = (c, w, h, y, tex, text, o) => { for (const f of [1, -1]) { const [x, z] = at(c, 0, f * 0.066); k.label(text, w, h, [x, y, z], [0, f > 0 ? ry : ry + Math.PI, 0], tex ? { tex } : o); } };
+    const maroon = canvasTex(512, 440, (g, w, h) => { g.fillStyle = '#8a2640'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f0ece6'; g.lineWidth = 7; g.beginPath(); g.ellipse(w / 2, 82, 34, 56, 0.16, 0, 6.3); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2 + 10, 20); g.quadraticCurveTo(w / 2 - 46, 82, w / 2 - 6, 142); g.stroke();
+      g.fillStyle = '#f0ece6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 50px "Trebuchet MS", Arial, sans-serif'; g.fillText('The Oysterfleet Hotel', w / 2, 196); g.beginPath(); g.moveTo(96, 360); g.lineTo(96, 318); g.lineTo(128, 282); g.lineTo(206, 276); g.lineTo(226, 262); g.lineTo(310, 262); g.lineTo(330, 276); g.lineTo(392, 284); g.lineTo(418, 320); g.lineTo(418, 360); g.closePath(); g.fill(); g.fillStyle = '#8a2640'; for (let i = 0; i < 9; i++) g.fillRect(114 + i * 33, 330, 12, 14);
+      g.fillStyle = '#f0ece6'; g.font = '400 21px "Trebuchet MS", Arial, sans-serif'; g.fillText('Hotel - Bar - Function Rooms - Restaurant - Weddings', w / 2, 402); });
+    const light = canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#8a2640'; g.fillRect(0, 0, w, h); g.fillStyle = '#f0ece6'; g.beginPath(); g.moveTo(232, 108); g.lineTo(244, 42); g.lineTo(268, 42); g.lineTo(280, 108); g.closePath(); g.fill(); g.fillRect(240, 26, 32, 12); g.beginPath(); g.moveTo(238, 26); g.lineTo(256, 10); g.lineTo(274, 26); g.fill(); g.fillStyle = '#8a2640'; g.fillRect(238, 60, 36, 8); g.fillRect(235, 82, 42, 8); g.fillStyle = '#f0ece6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 66px "Trebuchet MS", Arial, sans-serif'; g.fillText('The Lighthouse', w / 2, 156); g.font = '400 36px "Trebuchet MS", Arial, sans-serif'; g.fillText('Restaurant', 388, 208); g.font = '400 30px "Trebuchet MS", Arial, sans-serif'; g.fillText('Fine Dining Cuisine', w / 2, 262); });
+    const angela = canvasTex(768, 400, (g, w, h) => { g.fillStyle = '#101011'; g.fillRect(0, 0, w, h); const gd = g.createLinearGradient(0, 20, 0, 150); gd.addColorStop(0, '#f0cf7c'); gd.addColorStop(1, '#b98c34'); g.fillStyle = gd; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 124px Georgia, serif'; g.fillText("Angela's", w / 2, 86); g.fillStyle = '#e9e4d8'; g.font = '700 32px Georgia, serif'; g.fillText('S t e a k h o u s e   R e s t a u r a n t', w / 2, 182); g.strokeStyle = '#a88438'; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2, 276); g.quadraticCurveTo(w / 2 + s * 60, 240, w / 2 + s * 128, 220); g.quadraticCurveTo(w / 2 + s * 90, 272, w / 2 + s * 20, 300); g.stroke(); } g.fillStyle = '#e9e4d8'; g.font = '700 24px Georgia, serif'; g.fillText('Oysterfleet Hotel', w / 2, 366); });
+    const cater = (what) => canvasTex(768, 330, (g, w, h) => { g.fillStyle = '#f3f2ee'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1a1a1a'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#4a4a4a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 46px "Trebuchet MS", Arial, sans-serif'; g.fillText('We cater for', w / 2, 58); g.fillStyle = '#1c1c1c'; g.strokeStyle = '#1c1c1c'; if (what.length > 1) { handwrite(g, what[0], w * 0.43, 196, 46, { maxW: w * 0.72 }); g.font = '400 58px "Trebuchet MS", Arial, sans-serif'; g.fillText('or', w * 0.87, 180); handwrite(g, what[1], w / 2, 296, 42, { maxW: w - 90 }); } else handwrite(g, what[0], w / 2, 246, 74, { maxW: w - 120 }); });
+    const C = [4.9, -54.2]; for (const s of [-1.28, 1.28]) { bx(0.2, 6.3, 0.2, C, s, 3.15, 0, DK); const [x, z] = at(C, s, 0); blk(x - 0.14, z - 0.14, x + 0.14, z + 0.14, 6.3); } bx(3.5, 0.2, 0.24, C, 0, 6.32, 0, DK); bx(3.3, 0.16, 0.16, C, 0, 4.2, 0, DK);
+    bx(2.2, 1.92, 0.1, C, 0, 5.22, 0, 0x4a1020); face2(C, 2.16, 1.86, 5.22, maroon); bx(1.9, 1.12, 0.1, C, 0, 3.54, 0, 0x4a1020); face2(C, 1.86, 1.09, 3.54, light); bx(2.9, 1.44, 0.1, C, 0, 2.2, 0.05, 0x1b1b1c); { const [x, z] = at(C, 0, 0.112); k.label('angela', 2.84, 1.4, [x, 2.2, z], [0, ry, 0], { tex: angela }); } if (late()) await breath();
+    for (const s of [-0.8, 0.8]) for (const y of [4.14, 6.2]) { const [x, z] = at(C, s, 0); S(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6), 0x8a8e92, METAL, 0.6, [x, y, z]); } row(...at(C, -1.5, 0), ...at(C, 1.5, 0), 0.12, 2.3); { const [x, z] = at(C, 0, 0.9); k.halo(x, 4.1, z, 1.5, 0xfff0c0); }
+    const low = (c, w, h, tex) => { bx(w + 0.16, h + 0.1, 0.08, c, 0, 0.32 + h / 2, 0, DK); bx(w * 0.7, 0.1, 0.08, c, 0, 0.32 + h + 0.07, 0, DK, 0.03); for (const s of [-1, 1]) bx(0.1, h + 0.55, 0.1, c, s * (w / 2 + 0.1), (h + 0.55) / 2, 0, DK); const [x, z] = at(c, 0, 0.045); k.label('cater', w, h, [x, 0.32 + h / 2, z], [0, ry, 0], { tex }); const g = canvasTex; void g; row(...at(c, -w / 2 - 0.15, 0), ...at(c, w / 2 + 0.15, 0), 0.08, h + 0.5); };
+    low([7.9, -51.75], 2.5, 1.05, cater(['Funerals'])); if (late()) await breath(); low([5.55, -54.75], 2.6, 1.15, cater(["Birthday's", 'Anniversaries'])); if (late()) await breath();
+    { const c = [2.55, -56.35]; for (const s of [-0.62, 0.62]) { bx(0.12, 2.0, 0.12, c, s, 1.0, 0, DK); const [x, z] = at(c, s, 0); S(turned([[0.075, 0], [0.075, 0.03], [0.04, 0.07], [0, 0.1]], 10), DK, PAINT, 0.4, [x, 2.0, z]); } bx(1.14, 1.4, 0.06, c, 0, 1.15, 0, 0x131313); for (const f of [1, -1]) { const [x, z] = at(c, 0, f * 0.036); k.label('The OYSTERFLEET\nVACANCIES\nCHEF\nBAR STAFF\nWAITRESS', 1.08, 1.34, [x, 1.15, z], [0, f > 0 ? ry : ry + Math.PI, 0], { bg: '#131313', fg: '#f0ece2', border: null, size: 70 }); } row(...at(c, -0.7, 0), ...at(c, 0.7, 0), 0.08, 2); } }
+  // the ones in the car park: on posts, painted backs
+  const postSign = (text, x, z, ry, w, h, y, o) => { S(new THREE.CylinderGeometry(0.035, 0.035, y + h / 2, 10), 0x6a6e74, METAL, 0.5, [x, (y + h / 2) / 2, z]); const m = k.label(text, w, h, [x + Math.sin(ry) * 0.05, y, z + Math.cos(ry) * 0.05], [0, ry, 0], { border: null, size: 50, ...o }), [bw, bh] = m.userData.size; k.box(bw + 0.03, bh + 0.03, 0.018, x + Math.sin(ry) * 0.038, y, z + Math.cos(ry) * 0.038, 0x3a3e44, { rot: [0, ry, 0] }); blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, y); };
+  if (late()) await breath(); postSign('CUSTOMER PARKING · MAX 3 HOURS\nNO OVERNIGHT SLEEPING IN CARS (THIS MEANS YOU, RONNIE)', 25.8, -28.9, -Math.PI / 2, 1.1, 0.6, 1.85, { bg: '#ffffff', fg: '#1b3a2a', border: '#1b3a2a' });
+  k.label('RESERVED\nLEWIS\n(STAFF)', 0.5, 0.5, [10.9, 1.55, -1.95], [0, Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#ffffff', border: '#d4af37', size: 64 });
+  for (const z of [-4.0, -2.85 - 0.0, 1.9, 6.6]) { void z; } for (const z of [2.28, 4.5, -4.05]) { S(bev(0.14, 0.1, 1.7, 0.03), 0x17181a, LEATHER, 0.2, [12.1, 0.05, z]); for (const d of [-0.6, -0.2, 0.2, 0.6]) S(bev(0.145, 0.02, 0.16, 0.004), 0xe8c020, PAINT, 0.4, [12.1, 0.095, z + d]); }      // (rubber wheel stops)
+
+  // ---------------------------------------------------------------- what's parked: one in most bays, a few empty, as you'd find it on a Sunday
+  if (late()) await breath(); const KINDS = ['hatch', 'suv', 'hatch', 'saloon', 'mini', 'suv', 'estate', 'city', 'hatch', 'suv'], COLS = [0x1a1b1e, 0xe9e9e6, 0x8b9096, 0x3c4046, 0xb3b7bb, 0x1f2c4e, 0x8a1a22, 0xb3262b, 0xf0f0ee, 0x22283a, 0x15161a, 0x5b6066, 0xd8d8d4, 0x4a4d52], cars = [], LET = 'ABCDEFGHJKLMNPRSTUVWXY', L3 = () => [0, 0, 0].map(() => LET[Math.floor(rnd() * LET.length)]).join('');
+  const put = (x, z, ry, o = {}) => cars.push({ x: x + (rnd() - 0.5) * 0.18, z: z + (rnd() - 0.5) * 0.3, ry: ry + (rnd() - 0.5) * 0.05, kind: KINDS[Math.floor(rnd() * KINDS.length)], col: COLS[Math.floor(rnd() * COLS.length)], plate: LET[Math.floor(rnd() * 20)] + LET[Math.floor(rnd() * 20)] + String(10 + Math.floor(rnd() * 14) + (rnd() < 0.5 ? 50 : 0)) + ' ' + L3(), ...o }), E = Math.PI / 2;
+  const PZ = (i) => (PB[i] + PB[i + 1]) / 2, FZ = (i) => FB - (i + 0.5) * T;
+  put(13.5, PZ(0) - 0.1, -E, { kind: 'hatch', col: 0xc01820 }); put(13.6, PZ(1), E, { kind: 'suv', col: 0xf0f0ee }); put(13.55, PZ(2), -E, { kind: 'hatch', col: 0xf2f2f0 }); put(13.7, PZ(4), E, { kind: 'suv', col: 0x7e1a22 }); put(13.7, PZ(5), E, { kind: 'saloon', col: 0x17181b }); put(13.6, PZ(6), E, { kind: 'hatch', col: 0xf0f0ee }); cars.push({ ...LEWIS_CAR, ry: -E, kind: 'hatch', col: 0xc8102e, plate: 'LE7 WIS', smashed: true });      // (the pen's in the way of one: that bay's left)
+  for (const i of [0, 2, 3, 4, 6, 7, 8, 10, 11, 13, 14, 16, 19]) put(23.75, FZ(i), rnd() < 0.3 ? -E : E); put(24.1, 3.5, E, { kind: 'suv', col: 0xf0f0ee }); put(27.0, 10.05, 0, { col: 0x8a1a22 }); put(29.3, 10.05, Math.PI, { kind: 'saloon', col: 0x15161a }); put(31.6, 10.05, Math.PI); put(33.9, 10.05, 0, { kind: 'suv', col: 0x1a1b1e }); put(23.9, 18.2, Math.PI, { kind: 'van', col: 0xf0f0ee }); put(27.3, 18.3, 0, { kind: 'saloon', col: 0xf2f2f0 }); put(32.1, 18.5, 0, { kind: 'hatch', col: 0x8a1a22 }); put(13.6, 4.52, E, { kind: 'mini', col: 0xf0efe6 });
+  for (const [x, o] of [[7.34, { kind: 'suv', col: 0x1c2742 }], [5.08, { kind: 'hatch', col: 0x1c2742 }], [2.93, { kind: 'hatch', col: 0xf0f0ee }], [-1.3, { kind: 'suv', col: 0x15161a }], [-3.4, {}], [-5.6, { kind: 'hatch', col: 0x3c4046 }], [-14.4, { kind: 'saloon' }]]) put(x, -24.0, rnd() < 0.7 ? 0 + Math.PI : 0, o);
+  put(11.5, -40.0, E, { kind: 'van', col: 0xf2f2f0 }); put(-33.9, -17.6, 0); put(-29.1, -17.6, Math.PI, { kind: 'saloon', col: 0x1f2c4e }); for (const i of [1, 2, 4, 6, 9, 10, 12]) put(3.25 - (i + 0.5) * T, -51.5, rnd() < 0.4 ? 0 : Math.PI);
+  const over = [{ x: -27, z: -68.9 + 2.5, ry: E, kind: 'hatch', col: 0x6a7a8a, plate: 'KE12 BAB' }, { x: 27, z: -66.4, ry: E, kind: 'estate', col: 0xd8c08a, plate: 'MU62 FTR' }, { x: 33.5, z: -66.4, ry: E, kind: 'saloon', col: 0x5a1a4a, plate: 'BU66 OFF' }, { x: -49, z: -66.4, ry: E, kind: 'suv', col: 0xe9e9e6, plate: 'PI23 ZZA' }, { x: 34.5, z: -4.6, ry: 0.5, kind: 'saloon', col: 0xb3b7bb, plate: 'HA11 LLO' }, { x: -50.5, z: -33.4, ry: 0.2, kind: 'hatch', col: 0xb3262b, plate: 'NA11 SAL' }, { x: -55.5, z: -38.5, ry: E, kind: 'van', col: 0xf0f0ee, plate: 'VA11 ANT' }];      // (over the road)
+  for (const c of cars) { const b = carBox(c); blk(b.x0, b.z0, b.x1, b.z1, b.h); k.colliders.push({ min: new THREE.Vector3(b.x0 + 0.05, 0, b.z0 + 0.05), max: new THREE.Vector3(b.x1 - 0.05, b.h * 0.94, b.z1 - 0.05) }); } const parked = await buildParkedCars(k, scene, cars.concat(over)); if (late()) await breath();
+  for (const [x, z, ry, c] of [[16.3, 8.75, 1.3, 0x1c2c58], [12.95, 8.05, 1.0, 0x22305a]]) { await mobilityScooter(k, x, z, ry, c); blk(x - 0.4, z - 0.65, x + 0.4, z + 0.65, 1.1); }
+  return { parked, lay, tex: { TAR, CONC, SOIL: speck([126, 106, 82], { grit: 70, oil: 0, crack: 0, blot: 0.12 }) }, fence, wall };
 }
 
 // one car, in detail: a rounded body in its paint (a hatch, a saloon, an estate or an SUV), the glasshouse with the

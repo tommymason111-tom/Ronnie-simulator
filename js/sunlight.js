@@ -74,7 +74,7 @@ const PRE = `
 #ifndef WX_LEAF
     if (vWxSk < 0.5 && dot(wxN, wxS2.xyz) >= 0.0) wxqSun = 0.0; else      // (facing away from it: no need to look)
 #endif
-    wxqSun = wxShade(vWxPos, wxqG); vec2 wxqA = texture2D(wxAO, (vWxPos.xz + wxN.xz * 0.35 - wxBox.xy) * wxBox.zw).rg; float ao = wxqA.r; wxqWear = 0.8 + 0.42 * wxqA.g; wxqAO = mix(1.0, mix(ao, 1.0, smoothstep(0.1, 2.6, vWxPos.y - max(wxqTop > vWxPos.y ? 0.0 : wxqTop, 0.0))), wxSkyL.w); }
+    wxqSun = wxShade(vWxPos, wxqG); vec2 wxqA = texture2D(wxAO, (vWxPos.xz + wxN.xz * 0.35 - wxBox.xy) * wxBox.zw).rg; float ao = wxqA.r, wxqFt = wxqTop; if (abs(wxN.y) < 0.3) wxqFt = min(wxqFt, texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.95 - wxBox.xy) * wxBox.zw).b * 14.0 - 1.0); wxqWear = 0.8 + 0.42 * wxqA.g; wxqAO = mix(1.0, mix(ao, 1.0, smoothstep(0.1, 2.6, vWxPos.y - max(wxqFt > vWxPos.y ? 0.0 : wxqFt, 0.0))), wxSkyL.w); }
 #endif
 `;
 const SUNLIT = `

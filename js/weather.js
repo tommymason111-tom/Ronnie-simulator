@@ -631,10 +631,13 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   // -- the fog: set just before each picture is drawn (after the level's own say: the pub turns its haze on and off as
   // you go in and out; here it's only ever on outdoor surfaces anyway, so it stays on). Imposter's fog is its own
   const FOG = { r: fogBase.r, g: fogBase.g, b: fogBase.b, near: 1e4, far: 2e4 };
-  function applyFog() { const fog = scene.fog; if (!fog || !fog.isFog) { U.wxA.y = 0; return; } if (scene.userData.fogLock) { U.wxA.y = 0; return; }
-    U.wxA.y = 1; fog.color.setRGB(FOG.r, FOG.g, FOG.b); fog.near = FOG.near; fog.far = FOG.far; }
+  function applyFog(cam) { const fog = scene.fog; if (!fog || !fog.isFog) { U.wxA.y = 0; return; } if (scene.userData.fogLock) { U.wxA.y = 0; return; }
+    U.wxA.y = 1; fog.color.setRGB(FOG.r, FOG.g, FOG.b); fog.near = FOG.near; fog.far = FOG.far;
+    if (room.viewFar && cam) { const e = cam.matrixWorld.elements, R = room.viewFar(e[12], e[14]); if (R > 41) { const thick = FOG.near < 10; fog.near *= thick ? 1.5 : R / 39.5 * 0.8; fog.far = Math.min(R, FOG.far * (thick ? 1.6 : R / 39.5)); } } }
+  // (and how far the players' own cameras draw: 40 m anywhere else. Set before the picture's worked out, so it's right the same frame)
+  function reach(cam) { if (!cam || !cam.isPerspectiveCamera || cam.isArrayCamera || cam.far !== 40 && !cam.userData.far40) return; const e = cam.matrixWorld.elements, R = room.viewFar ? room.viewFar(e[12], e[14]) : 40; if (cam.far !== R) { cam.far = R; cam.userData.far40 = true; cam.updateProjectionMatrix(); } }      // (somewhere you can see further across: the Oysterfleet's car park)
   // (and only this scene: anything else drawn off-screen, like the family photos, is left exactly as it was)
-  { const obr0 = scene.onBeforeRender, oar0 = scene.onAfterRender; scene.onBeforeRender = function (...a) { if (obr0) obr0.apply(this, a); applyFog(); U.wxA.x = 1; UL.wxL.x = real ? 1 : 0; if (real && a[2] && a[2].isPerspectiveCamera && !scene.overrideMaterial) try { drawPeople(a[0], a[2], bodies(), lightDir, lampsIn, room.floorAt); } catch (e) { if (!drawn.bad) console.warn('people\'s shadows', e); drawn.bad = true; } };
+  { const obr0 = scene.onBeforeRender, oar0 = scene.onAfterRender; scene.onBeforeRender = function (...a) { if (obr0) obr0.apply(this, a); applyFog(a[2]); reach(a[2]); U.wxA.x = 1; UL.wxL.x = real ? 1 : 0; if (real && a[2] && a[2].isPerspectiveCamera && !scene.overrideMaterial) try { drawPeople(a[0], a[2], bodies(), lightDir, lampsIn, room.floorAt); } catch (e) { if (!drawn.bad) console.warn('people\'s shadows', e); drawn.bad = true; } };
     scene.onAfterRender = function (...a) { U.wxA.x = 0; if (oar0) oar0.apply(this, a); }; }
 
   // ---------------------------------------------------------------- per frame

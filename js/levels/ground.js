@@ -38,10 +38,10 @@ function* grassSteps(kind) {
   const hv = document.createElement('canvas'); hv.width = hv.height = N; const h = hv.getContext('2d', { willReadFrequently: true });      // (read straight back below: never asked of the graphics chip)
  
   let sd = kind === 'lawn' ? 11 : 29; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = rough ? '#5a883c' : '#5a8a34'; g.fillRect(0, 0, N, N); h.fillStyle = '#404040'; h.fillRect(0, 0, N, N);
+  g.fillStyle = kind === 'field' ? '#6c7a58' : rough ? '#5a883c' : '#5a8a34'; g.fillRect(0, 0, N, N); h.fillStyle = '#404040'; h.fillRect(0, 0, N, N);
   // the soil showing between the blades, in places
   for (let i = 0; i < N / 6; i++) { const x = r() * N, y = r() * N, rr = 2 + r() * 5; g.fillStyle = `rgba(${90 + r() * 30 | 0},${72 + r() * 20 | 0},${44 + r() * 14 | 0},0.35)`; g.beginPath(); g.ellipse(x, y, rr, rr * 0.7, r() * 3, 0, 7); g.fill(); }
-  const GREENS = rough ? ['#3e6a24', '#5a8a36', '#6e9a40', '#4a7a2a', '#86a64a', '#9aa454', '#33561c'] : ['#467628', '#5c9032', '#6c9e3c', '#52842c', '#80aa46', '#64963a', '#3e6a22'];
+  const GREENS = kind === 'field' ? ['#66744f', '#717f5a', '#7c8863', '#626f4d', '#8b8e6c', '#979370', '#545f42'] : rough ? ['#3e6a24', '#5a8a36', '#6e9a40', '#4a7a2a', '#86a64a', '#9aa454', '#33561c'] : ['#467628', '#5c9032', '#6c9e3c', '#52842c', '#80aa46', '#64963a', '#3e6a22'];
   const blades = (N * N) / (rough ? 22 : 16);
   for (let i = 0; i < blades; i++) { if (!(i & 255)) yield;      // (wrapped round the edges so the picture tiles)
     const x = r() * N, y = r() * N, L = (rough ? 5 : 3.5) + r() * (rough ? 9 : 5), a = -Math.PI / 2 + (r() - 0.5) * 1.4, w = 0.8 + r() * 1.1, c = GREENS[(r() * GREENS.length) | 0], lit = 0.55 + r() * 0.45;

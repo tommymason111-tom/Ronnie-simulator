@@ -153,7 +153,7 @@ export class Kit {
   texBox(w, h, d, x, y, z, tex, { tile = 1, collide = false, block = false, color = 0xffffff, fitV = false } = {}) {      // (fitV: the picture's height fits the box's once, a strip of price tickets)
     const key = tex.uuid;
     this.texMats = this.texMats || new Map();
-    if (!this.texMats.has(key)) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; this.texMats.set(key, new THREE.MeshLambertMaterial({ map: tex, color, vertexColors: !!this.bakeIn })); }
+    if (!this.texMats.has(key)) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; const mt = new THREE.MeshLambertMaterial({ map: tex, color, vertexColors: !!this.bakeIn }); if (tex.userData.lit) mt.color.setRGB(...tex.userData.lit); this.texMats.set(key, mt); }
     const S = this.segs(w, h, d, x, z), g = new THREE.BoxGeometry(w, h, d, ...(S || []));
     // scale UVs per face so the pattern keeps its real-world size
     const uv = g.attributes.uv, nr = g.attributes.normal;
