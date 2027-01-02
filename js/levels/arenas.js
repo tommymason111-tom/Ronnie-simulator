@@ -46,14 +46,14 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
     float low = w.y * 0.72 + u.y * 0.28; col = soaked(col, p, V, lum, low + 0.06, 0.55);
 ` + END;
   // round its foot: a kerb in its side's colour, boards, and a crash barrier along the top
-  const kerb = NOISE + LINE + HALF + AIR + `uniform sampler2D uAtlas; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
+  const kerb = NOISE + LINE + HALF + AIR + `uniform sampler2D uBoard; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
   void main() { float h = vW.y, s = vW.x, fh = max(fwidth(h), 1e-4), fs = max(fwidth(s), 1e-4); bool wire = abs(vP.z) > ${num(L - 1.6)} && abs(vP.x) < ${num(GW + 3.5)} && h > 0.62 && h < 3.36;
     // (in front of a goal's two cones the boards are wire, so the cones are seen right down to the ground)
     if (wire) { float k = max(bars(vP.x / 0.42, 0.10), bars(h / 0.42, 0.10)), po = mark(abs(abs(vP.x) - ${num(GW + 3.4)}), 0.10, fwidth(vP.x)); if (max(k, po) < 0.30) discard; } vec3 side = half2(vP.z, 0.05), N = normalize(vN), V = normalize(cameraPosition - vP); vec3 LT = lit(N, shade(vP, N), 1.0) + uWx.w * 0.28; float li = 0.60 + 0.34 * N.y + 0.12 * vP.y / 2.56, n = vn(vec2(s * 0.45, h * 0.9)), n2 = vn(vec2(s, h) * 7.0);
     vec3 c = vec3(0.30, 0.285, 0.275) * (0.62 + 0.5 * n + 0.2 * n2) * li; c *= 1.0 - 0.35 * smoothstep(0.55, 0.9, vn(vec2(s * 2.3, h * 0.25 + 9.0)));      // (concrete, and what's run down it)
     float wd = uAds - 0.50, hf = uLen * 0.5, t = mod(s, hf), q = t < hf * 0.5 ? t / wd : 14.0 - (hf - t) / wd, i = floor(q) + 14.0 * floor(s / hf), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 0.80) / 2.5;
     vec2 du = vec2(dFdx(s) / 10.0, dFdx(h) / 2.5), dv = vec2(dFdy(s) / 10.0, dFdy(h) / 2.5);
-    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.0952381); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uAtlas, uv, du * sz, vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 1.18; }
+    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0 && !(abs(vP.z) > ${num(L - 1.6)} && abs(vP.x) < ${num(GW + 4.4)})) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.125); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uBoard, uv, du * sz, vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 0.94; }
     else if (h > 0.7) { float x = abs(u < 0.5 ? u : 1.0 - u) * 10.0; c = mix(c, vec3(0.34, 0.36, 0.38) * li * (0.75 + 0.5 * smoothstep(0.0, 0.3, x)), step(u, 0.0) + step(1.0, u)); }      // (a post between two boards)
     // the barrier: two humps of tin, a bolt and a reflector every so often
     if (h > 3.36) { float y = (h - 3.36) / ${num(HB - 3.36)}, sl = sin(y * 12.566), b = (fract(s / 5.42) - 0.5) * 5.42; c = vec3(0.50, 0.52, 0.55) * (0.66 + 0.34 * sl) * (0.86 + 0.22 * n2) + (uSun * 0.10 + vec3(0.10, 0.11, 0.16)) * smoothstep(0.55, 1.0, sl); c *= 1.0 - 0.55 * smoothstep(0.10, 0.0, y); c = mix(c, vec3(0.10), 0.6 * ink2(length(vec2(b - 1.3, h - 3.69)) - 0.05, fh)); c = mix(c, side * 2.4 + 0.25, ink2(length(vec2(b, (h - 3.69) * 1.5)) - 0.15, fh)); c = mix(c, c * 0.45, ink2(abs(b - 2.4) - 0.03, fs)); }
@@ -77,12 +77,12 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
     col = soaked(col, p, V, lum, w.y * 0.5 + u.y * 0.3, 0.30);
 ` + END;
   // round its foot: dark green kickboards, the boards on them, a green rail
-  const rail = NOISE + LINE + HALF + AIR + `uniform sampler2D uAtlas, uGrass; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
+  const rail = NOISE + LINE + HALF + AIR + `uniform sampler2D uBoard, uGrass; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
   void main() { float h = vW.y, s = vW.x, fh = max(fwidth(h), 1e-4), fs = max(fwidth(s), 1e-4); vec3 side = half2(vP.z, 0.05), N = normalize(vN), V = normalize(cameraPosition - vP); vec3 LT = lit(N, shade(vP, N), 1.0) + uWx.w * 0.28; float li = 0.62 + 0.30 * N.y + 0.14 * vP.y / 2.56, n = vn(vec2(s * 0.5, h * 6.0)), pl = fract(h / 0.62), k0 = floor(h / 0.62);
     vec3 c = vec3(0.030, 0.105, 0.062) * (0.86 + 0.16 * vn(vec2(s * 0.35 + k0 * 7.0, h * 9.0)) + 0.10 * h2(vec2(k0, floor(s / 5.38)))) * li * 1.5 * mix(1.0, 0.45, ink2(min(pl, 1.0 - pl) * 0.62 - 0.02, fh)); c = mix(c, vec3(0.16, 0.18, 0.15) * li, 0.35 * smoothstep(1.0, 0.2, h) * smoothstep(0.35, 0.65, n));      // (green planks, scuffed at the bottom by every ball there's been)
     float wd = uAds, hf = uLen * 0.5, t = mod(s, hf), q = t < hf * 0.5 ? t / wd : 14.0 - (hf - t) / wd, i = floor(q) + 14.0 * floor(s / hf), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 0.86) / 2.5;
     vec2 du = vec2(dFdx(s) / 10.0, dFdx(h) / 2.5), dv = vec2(dFdy(s) / 10.0, dFdy(h) / 2.5);
-    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.0952381); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uAtlas, uv, du * sz, vec2(dv.x, -dv.y) * sz).rgb * (0.70 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 1.28; }
+    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.125); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uBoard, uv, du * sz, vec2(dv.x, -dv.y) * sz).rgb * (0.70 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 0.98; }
     // the rail: a green pipe, a band of its side's colour round it at each post; a line of the same along the foot
     if (h > 3.44) { float y = (h - 3.44) / ${num(HB - 3.44)}, b = smoothstep(0.30 - fs * 0.3, 0.30 + fs * 0.3, abs(fract(s / 5.644) - 0.5) * 2.0); vec3 p2 = mix(side * 1.25 + 0.05, vec3(0.045, 0.17, 0.10), b); c = p2 * (0.42 + 0.72 * sin(clamp(y, 0.0, 1.0) * 2.6 + 0.25)) + vec3(0.22) * smoothstep(0.62, 0.72, y) * smoothstep(0.86, 0.76, y) + side * 0.35 * (1.0 - b); c *= 1.0 - 0.5 * smoothstep(0.08, 0.0, y); }
     c = mix(c, side * 1.35 + 0.06, ink2(abs(h - 0.50) - 0.11, fh)); c *= 1.0 - 0.6 * smoothstep(0.14, 0.0, h);
@@ -147,10 +147,10 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
   void main() { vec3 d = normalize(vP); gl_FragColor = vec4(vK > 0.2 && vK < 0.7 ? sky(d, uT) : far(vC, d, vK > 0.7, vP, uT, uEve > 0.5 ? 2.6 : 0.9), 1.0);` + OUT];
   const INK2 = `float ink2(float d, float f) { return clamp(0.5 - d / f, 0.0, 1.0); }\n`, put = ([v, f]) => [v, INK2 + f];
   // (a word painted on the ground: where it is on the arena's sheet, tools/salad/oyster.json)
-  const at = (x, y, w, h) => `vec4(${[x / 1024, y / 1344, (x + w) / 1024, (y + h) / 1344].map(v => v.toFixed(6)).join(', ')})`;
+  const at = (x, y, w, h) => `vec4(${[x / 1024, y / 320, (x + w) / 1024, (y + h) / 320].map(v => v.toFixed(6)).join(', ')})`;
   const both = { glass: put(glass), world, sky };
   return {
-    oyster: { name: 'The Oysterfleet car park', raw: true, net: true, bg: 0x2a2440, sh: { ...both, goals: net('vec3(0.085, 0.083, 0.090)', 0.45, 0.07), pitch: [SH.pitch[0], tarmac.replace('WORD_A', at(256, 1152, 512, 64)).replace('WORD_B', at(256, 1088, 384, 64))], base: put([SH.base[0], kerb]) },
+    oyster: { name: 'The Oysterfleet car park', raw: true, net: true, bg: 0x2a2440, sh: { ...both, goals: net('vec3(0.085, 0.083, 0.090)', 0.45, 0.07), pitch: [SH.pitch[0], tarmac.replace('WORD_A', at(256, 128, 512, 64)).replace('WORD_B', at(256, 64, 384, 64))], base: put([SH.base[0], kerb]) },
       u: { uEve: 1, uTop: 0, uBone: [0.42, 0.44, 0.48] } },
     waterside: { name: 'Waterside', raw: true, net: true, bg: 0x8fc0ea, sh: { ...both, goals: net('vec3(0.058, 0.205, 0.050)', 0.12), pitch: [SH.pitch[0], turf], base: put([SH.base[0], rail]) },
       u: { uEve: 0, uTop: 1, uBone: [0.86, 0.88, 0.90] } },

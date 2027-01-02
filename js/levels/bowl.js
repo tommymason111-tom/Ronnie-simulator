@@ -9,7 +9,7 @@
 //   bowl.arena                       the one that's up (null: none is)
 //   await bowl.swap(id)              another in its place, behind a page that covers the lot: a piece a turn, the old one's shapes and pictures let go of first. Asked again on
 //                                    the way: the last asked for wins. True if it's up. No signal: the old one stays
-//   bowl.pads(m.pads)                the boost: a can or a tray's there while its t is 0
+//   bowl.pads(m.pads)                the boost: an orb's there while its t is 0; a big one shows how long it's got to go
 //   bowl.goal(side, x, y, z)         the net it's gone in goes off, in the colour of whoever scored (z says which end; without it `side`'s: side 0 scores at -z). Gone by the next kick-off
 //   bowl.score(a, b, clock, names)   the scoreboards: seconds, or words; names: ['RON', 'TOM']
 //   bowl.eye(camera.position)        where it's seen from, each time the camera's moved: what's in the way goes see-through
@@ -28,14 +28,14 @@ import { AIR, SKYS, LU, light, moving, fixed, dropLight } from './bowlsky.js';
 import { skyOf } from '../skyroll.js';
 import { SAMPLERS } from '../sunlight.js';
 
-const MADE = { shell: '0ebc00f521', salad: '4566bbaf34', oyster: '3a07e00235', waterside: 'd4d65600a4' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
+const MADE = { ads: '0a88737f6c', shell: '2c971dbd76', salad: '429d34ac96', oyster: '46dbad8d91', waterside: '7303524ece' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = { salad: ['bowl.bin', 'bowl.webp', 'grass.webp'], oyster: ['oyster.bin', 'oyster.webp', 'tarmac.webp'], waterside: ['waterside.bin', 'waterside.webp', 'turf.webp'] }, num = (v) => v.toFixed(3);
 export const ARENAS = [['salad', 'THE SALAD BOWL'], ['oyster', 'THE OYSTERFLEET'], ['waterside', 'WATERSIDE']].map(([id, name]) => ({ id, name, pic: `./assets/salad/pic_${id}.webp?v=${MADE[id]}` }));      // (tools/salad/look.mjs pics)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
 let S = null; const got = new Map(), off = () => S === null;      // (the files on their way or here, kept only till a place is made from them; the place that's up, or null)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
 const file = (f, v) => { let p = got.get(f); if (!p) { p = load(f, v); p.catch(() => { if (got.get(f) === p) got.delete(f); }); got.set(f, p); } return p; };
-const files = (id, shell = true) => { const mine = new Set(['shell.bin', ...FILES[id]]); for (const f of got.keys()) if (!mine.has(f)) got.delete(f); return Promise.all([shell ? file('shell.bin', MADE.shell) : null, ...FILES[id].map(f => file(f, MADE[id])), ready()]); };      // (one arena's at a time)
+const files = (id, shell = true) => { const mine = new Set(['shell.bin', 'ads.webp', ...FILES[id]]); for (const f of got.keys()) if (!mine.has(f)) got.delete(f); return Promise.all([shell ? file('shell.bin', MADE.shell) : null, ...FILES[id].map(f => file(f, MADE[id])), ready(), shell ? file('ads.webp', MADE.ads) : null]); };      // (one arena's at a time)
 
 // ---------------------------------------------------------------- the shaders
 const NOISE = `
@@ -102,12 +102,12 @@ const SH = { bits: BITS,
 
   // where the wall starts: the bright strip, then a white curve with the boards printed on it
   base: [`attribute vec3 aN; attribute vec2 aW; varying vec3 vP, vN; varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = aN; vW = aW * vec2(uLen, 32.0); gl_Position = projectionMatrix * viewMatrix * w; }`.replace('attribute vec3 aN', 'uniform float uLen; attribute vec3 aN'),
-  NOISE + LINE + HALF + AIR + `uniform sampler2D uAtlas; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
+  NOISE + LINE + HALF + AIR + `uniform sampler2D uBoard; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
   void main() { float h = vW.y, s = vW.x, fh = max(fwidth(h), 1e-4); vec3 side = half2(vP.z, 0.05), N = normalize(vN), V = normalize(cameraPosition - vP);
     vec3 c = mix(vec3(0.72, 0.76, 0.74), side, 0.16) * (0.5 + 0.34 * N.y + 0.12 * vP.y / 2.56);
     float wd = uAds, hf = uLen * 0.5, t = mod(s, hf), q = t < hf * 0.5 ? t / wd : 14.0 - (hf - t) / wd, i = floor(q) + 14.0 * floor(s / hf), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 1.14) / 2.5;      // (seven boards from the middle of a side to a post, and none of them cut off by it)
     vec2 du = vec2(dFdx(s) / 10.0, dFdx(h) / 2.5), dv = vec2(dFdy(s) / 10.0, dFdy(h) / 2.5);
-    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.0952381); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uAtlas, uv, du * sz * vec2(1.0, 1.0), vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 1.25; }
+    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.125); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uBoard, uv, du * sz * vec2(1.0, 1.0), vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 0.98; }
     c *= lit(N, shade(vP, N), 1.0) * 0.95 + uWx.w * 0.25; float strip = smoothstep(0.0 - fh, 0.0, h - 0.08) * smoothstep(fh, 0.0, h - 0.56), edge = mark(abs(h - ${num(HB - 0.09)}), 0.08, fh); c = mix(c, side * 2.3 + 0.35, strip); c = mix(c, side * 1.5 + 0.1, edge); c = mix(c, c * 0.5, smoothstep(0.10, 0.0, h));
     float fre = pow(1.0 - max(0.0, dot(N, V)), 4.0); c += (uHor * 0.3 + side * 0.1) * fre;
     gl_FragColor = vec4(c, 1.0);` + OUT],
@@ -150,18 +150,17 @@ const SH = { bits: BITS,
   void main() { if (uGone > 0.0 && distance(cameraPosition, vP) < uGone) discard; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Hh = normalize(uSunD + V); float sh = shade(vP, N), AO = vC.a; vec3 li = lit(N, sh, AO) + vec3(1.0, 0.92, 0.80) * (0.06 + 0.5 * uWx.w) * max(0.0, -N.x * sign(vP.x) * 0.5 - N.z * sign(vP.z) * 0.4) * AO;
     vec3 c = vC.rgb * li * (1.0 - 0.15 * uWx.x) + pow(max(0.0, dot(N, Hh)), 8.0 + 60.0 * vM.x) * vM.x * vM.x * uSun * 0.5 * sh + uHor * (0.05 + 0.10 * uWx.x) * pow(1.0 - max(0.0, dot(N, V)), 3.0) * AO; gl_FragColor = vec4(mix(c, vC.rgb * 2.0, vM.y), 1.0);` + OUT],
 
-  // the boost: aP: x, z, how much of it's there, its own beat
-  pad: [`uniform float uT; attribute vec4 aP, aC, aM; attribute vec3 aN; attribute vec2 aU; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU;
-  void main() { float k = aP.z, t = uT * uSpin + aP.w, c = cos(t), s = sin(t); vec3 p = position * uSize; p *= k; p = vec3(c * p.x + s * p.z, p.y + uLift * k + 0.07 * sin(uT * 2.4 + aP.w * 3.0), c * p.z - s * p.x); vN = vec3(c * aN.x + s * aN.z, aN.y, c * aN.z - s * aN.x); vec4 w = vec4(p + vec3(aP.x, 0.0, aP.y), 1.0); vP = w.xyz; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = k > 0.01 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0); }`.replace('uniform float uT;', 'uniform float uT, uSpin, uSize, uLift;'),
-  AIR + `uniform sampler2D uAtlas; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU;
-  void main() { vec3 b = vC.rgb; if (vM.w > 0.2) b *= texture2D(uAtlas, vU).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Lk = normalize(vec3(-0.35, 0.75, 0.25)), R = reflect(-V, N); float up = N.y * 0.5 + 0.5, fre = pow(1.0 - max(0.0, dot(N, V)), 4.0);
-    vec3 li = lit(N, still(vP), vC.a) + 0.22, env = mix(uBelow * 0.5, uHor + 0.15, smoothstep(-0.15, 0.35, R.y)) + 1.6 * smoothstep(0.93, 0.98, sin(R.x * 4.0 + R.z * 2.0)) * step(0.0, R.y);
-    vec3 c = mix(b * li, b * env, vM.y) + env * vM.x * (0.04 + 0.5 * fre); gl_FragColor = vec4(mix(c, b * 2.4, vM.z), 1.0);` + OUT],
-  // and the ring each stands in. aP as above; aQ: how big, 1 for a can's
-  disc: [`uniform float uT; attribute vec4 aP; attribute vec2 aQ; varying vec2 vQ; varying vec3 vK; void main() { vQ = position.xz; vK = vec3(aP.z, aQ.y, aP.w); vec3 p = vec3(aP.x + position.x * aQ.x, 0.02, aP.y + position.z * aQ.x); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-  LINE + `uniform float uT; varying vec2 vQ; varying vec3 vK; void main() { float r = length(vQ), f = max(fwidth(r), 1e-4), a = atan(vQ.y, vQ.x), k = vK.x; if (r > 1.0) discard; vec3 g = mix(vec3(1.0, 0.62, 0.12), vec3(0.36, 1.0, 0.08), vK.y); float dash = mix(1.0, smoothstep(0.1, 0.2, abs(fract(a / 6.2832 * 12.0 + uT * 0.25) - 0.5)), vK.y);
-    float rim = mark(abs(r - 0.74), 0.055, f), out2 = mark(abs(r - 0.9), 0.022, f) * dash, fill = smoothstep(0.74, 0.0, r), glow = smoothstep(1.0, 0.7, r) * smoothstep(0.3, 0.74, r), p = 0.8 + 0.2 * sin(uT * 3.0 + vK.z);
-    vec3 c = g * (rim * mix(0.25, 1.9, k) + out2 * mix(0.1, 1.3, k) + glow * 0.35 * k * p + fill * fill * 0.4 * k); float al = rim * mix(0.5, 1.0, k) + out2 * 0.6 + (glow * 0.25 + 0.42 * step(r, 0.74)) * mix(0.55, 1.0, k); gl_FragColor = vec4(c, clamp(al, 0.0, 1.0));` + OUT],
+  // the boost, orange orbs: aP: x, z, how much of it's there (below 0: gone, and how far it's got with coming back, 0 to -1), its own beat. A big one that's gone is a dull little ember, growing
+  pad: [`uniform float uT, uSize, uLift; attribute vec4 aP; attribute vec3 aN; varying vec3 vP, vN, vO; varying float vK; void main() { float back = max(0.0, -aP.z), k = aP.z > 0.01 ? aP.z : back > 0.0 ? 0.20 + 0.42 * back : 0.0; vec3 p = position * uSize * k; vO = aN; vN = aN; vK = aP.z > 0.01 ? 1.0 : 0.0; vec4 w = vec4(p + vec3(aP.x, uLift * mix(0.55, 1.0, min(1.0, k)) + 0.09 * sin(uT * 2.2 + aP.w * 3.0) * vK, aP.y), 1.0); vP = w.xyz; gl_Position = k > 0.01 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0); }`,
+  NOISE + AIR + `uniform float uT; varying vec3 vP, vN, vO; varying float vK;
+  void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float d = max(0.0, dot(N, V)), fre = 1.0 - d, sw = vn(vO.xy * 2.6 + vec2(uT * 0.9, vO.z * 2.2 - uT * 0.5)), sh = pow(max(0.0, dot(reflect(-V, N), normalize(vec3(-0.35, 0.75, 0.25)))), 40.0);
+    vec3 hot = mix(vec3(1.0, 0.13, 0.0), vec3(1.25, 0.30, 0.012), smoothstep(0.35, 1.0, d * (0.72 + 0.5 * sw))); hot = mix(hot, vec3(0.72, 0.05, 0.0), smoothstep(0.45, 0.95, fre)) + sh * 0.7;
+    vec3 cold = vec3(0.20, 0.075, 0.03) * (0.5 + 0.5 * N.y) * (uUp + uWx.w * 0.3) + vec3(0.42, 0.10, 0.01) * fre * fre; gl_FragColor = vec4(mix(cold, hot, vK), 1.0);` + OUT],
+  // and the ring each floats over. aP as above; aQ: how big, 1 for a big one's. While a big one's gone its ring fills up again, all the way round, like a clock: when it's full, it's back
+  disc: [`uniform float uT; attribute vec4 aP; attribute vec2 aQ; varying vec2 vQ; varying vec4 vK; void main() { vQ = position.xz; vK = vec4(max(0.0, aP.z), aQ.y, aP.w, max(0.0, -aP.z)); vec3 p = vec3(aP.x + position.x * aQ.x, 0.02, aP.y + position.z * aQ.x); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+  LINE + `uniform float uT; varying vec2 vQ; varying vec4 vK; void main() { float r = length(vQ), f = max(fwidth(r), 1e-4), a = atan(vQ.x, -vQ.y) / 6.2832, k = vK.x; if (r > 1.0) discard; vec3 g = vec3(0.72, 0.13, 0.0); if (a < 0.0) a += 1.0;
+    float rim = mark(abs(r - 0.74), 0.055, f), out2 = mark(abs(r - 0.9), 0.022, f) * vK.y, fill = smoothstep(0.74, 0.0, r), glow = smoothstep(1.0, 0.7, r) * smoothstep(0.3, 0.74, r), p = 0.8 + 0.2 * sin(uT * 3.0 + vK.z), gone = (1.0 - k) * vK.y, t = vK.w, band = mark(abs(r - 0.76), 0.12, f) * gone, on = band * step(a, t) * step(0.001, t), soon = smoothstep(0.8, 1.0, t) * (0.5 + 0.5 * sin(uT * 14.0));
+    vec3 c = g * (rim * mix(0.25, 1.9, k) * (1.0 - gone) + out2 * mix(0.15, 1.3, k) + glow * 0.35 * k * p + fill * fill * 0.5 * k) + vec3(0.05, 0.045, 0.04) * band + (vec3(0.98, 0.15, 0.0) + soon * vec3(0.9, 0.5, 0.2)) * on; float al = rim * mix(0.5, 1.0, k) * (1.0 - gone) + out2 * 0.6 + (glow * 0.25 + 0.34 * step(r, 0.74)) * mix(0.55, 1.0, k) + band * 0.75 + on; gl_FragColor = vec4(c, clamp(al, 0.0, 1.0));` + OUT],
 
   // where the ball is (aR.y 0) and where it's coming down (1). Its corners are put on the floor each frame: ring()
   mark: [`attribute vec3 aR; uniform vec4 uRing; varying vec3 vR; void main() { vR = aR; float on = aR.z > 0.5 ? uRing.y : uRing.x; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); p.z -= 0.0006 * p.w; gl_Position = on > 0.01 ? p : vec4(2.0, 2.0, 2.0, 1.0); }`,
@@ -227,19 +226,19 @@ const NOW = () => { const w = typeof window !== 'undefined' && window.__weather;
 const NR = 28, RR = [0, 0.55, 1];      // (the rings: how many corners round, and how far out each row of them is)
 export async function buildBowl(scene, id = 'salad') {
   id = known(id); steps.length = 0; if (late()) await breath();
-  const [buf, around, atlas, floor] = await files(id); got.clear();      // (nothing kept once it's on the chip: the browser has the files)
+  const [buf, around, atlas, floor, , ads] = await files(id); got.clear();      // (nothing kept once it's on the chip: the browser has the files)
   const head = step('header', () => open(buf)); await breath();
   const C = (h) => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
-  const U = { ...LU, uRT: { value: 0 }, uOff: { value: 0 }, uT: { value: 0 }, uDusk: { value: 0 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: (head.len / 4 - GW - 0.35) / 7 }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uBurst: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null } };
+  const U = { ...LU, uRT: { value: 0 }, uOff: { value: 0 }, uT: { value: 0 }, uDusk: { value: 0 }, uOr: { value: C(SIDES[0]) }, uBl: { value: C(SIDES[1]) }, uLen: { value: head.len }, uRibs: { value: head.ribs }, uAds: { value: (head.len / 4 - GW - 0.35) / 7 }, uCut: { value: 0 }, uHop: { value: new THREE.Vector2() }, uGone: { value: 0 }, uEye: { value: new THREE.Vector3() }, uBurst: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uRing: { value: new THREE.Vector4() }, uAtlas: { value: null }, uGrass: { value: null }, uDots: { value: null }, uBoard: { value: picture(ads, THREE.ClampToEdgeWrapping) } };
   const px = new Uint8Array(64 * 32), dots = U.uDots.value = new THREE.DataTexture(px, 64, 32, THREE.RedFormat); dots.magFilter = dots.minFilter = THREE.LinearFilter; dots.userData.keepCPU = true; dots.needsUpdate = true;
   const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), key = new THREE.DirectionalLight(0xffffff, 1), all = [], T = { id, scene, U, all, own: [], skin: [], look: null, hemi, key }, up = (...a) => mesh(T, ...a), clear = CLEAR; wear(T, id, atlas, floor);
   // (skin: the shell's own shapes that look different in each arena)
   for (const [k, o, order] of [['pitch', {}, 1], ['base', {}, 1], ['goals', {}, 1], ['glass', clear, 5]]) { step('shape ' + k, () => { const [g, s] = geometry(head, k), m = up(k, g, o, order, s); T.skin.push([m, k, o]); nets(T); }); if (late()) await breath(); }
   await round(T, around);
-  // the boost: every can, every tray, every ring they stand in, a draw each. (keepCPU: changed as it goes, so js/memory.js mustn't clear our copy)
+  // the boost: every big orb, every small one, every ring they're over, a draw each. (keepCPU: changed as it goes, so js/memory.js mustn't clear our copy)
   const P = PADS.map(([x, z, big], i) => ({ x, z, big, i, v: 1, to: 1 })), sets = step('boost', () => [1, 0].map(big => {
-    const l = P.filter(p => !!p.big === !!big), [g0, s] = geometry(head, big ? 'can' : 'chips'), g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 4), 4); a.setUsage(THREE.DynamicDrawUsage); l.forEach((p, i) => a.setXYZW(i, p.x, p.z, 1, p.i * 1.7)); g.setAttribute('aP', a); g.instanceCount = l.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90);
-    const m = up('pad', g, {}, 1, 1, { uSpin: { value: big ? 0.9 : 0.6 }, uSize: { value: s }, uLift: { value: big ? 0.22 : 0.16 } }, big ? 'cans' : 'chips'); m.frustumCulled = false; return { l, a }; }));
+    const l = P.filter(p => !!p.big === !!big), [g0, s] = geometry(head, big ? 'orb' : 'dot'), g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 4), 4); a.setUsage(THREE.DynamicDrawUsage); l.forEach((p, i) => a.setXYZW(i, p.x, p.z, 1, p.i * 1.7)); g.setAttribute('aP', a); g.instanceCount = l.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90);
+    const m = up('pad', g, {}, 1, 1, { uSize: { value: s }, uLift: { value: big ? 1.22 : 0.62 } }, big ? 'orbs' : 'dots'); m.frustumCulled = false; return { l, a }; }));
   step('rings', () => { const g = new THREE.InstancedBufferGeometry(); g.userData.keepCPU = true; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new THREE.InstancedBufferAttribute(new Float32Array(P.length * 4), 4), q = new Float32Array(P.length * 2); a.setUsage(THREE.DynamicDrawUsage); P.forEach((p, i) => { a.setXYZW(i, p.x, p.z, 1, p.i * 1.7); q[i * 2] = p.big ? 1.75 : 0.95; q[i * 2 + 1] = p.big ? 1 : 0; }); g.setAttribute('aP', a); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(q, 2)); g.instanceCount = P.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90); up('disc', g, clear, 6).frustumCulled = false; sets.push({ l: P, a }); });
   // the ball's ring and its mark
   const mk = step('mark', () => { const n = NR * RR.length, pos = new Float32Array(n * 6), r = new Float32Array(n * 6), I = []; for (let m = 0; m < 2; m++) RR.forEach((q, j) => { for (let i = 0; i < NR; i++) { const k = m * n + j * NR + i, a = i / NR * Math.PI * 2; r.set([Math.cos(a) * q, Math.sin(a) * q, m], k * 3); if (j) { const b = m * n + (j - 1) * NR, c = m * n + j * NR, e = (i + 1) % NR; I.push(b + i, b + e, c + e, b + i, c + e, c + i); } } }); const g = new THREE.BufferGeometry(), a = new THREE.BufferAttribute(pos, 3); g.userData.keepCPU = true; a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', a); g.setAttribute('aR', new THREE.BufferAttribute(r, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 90); const m = up('mark', g, { ...clear, side: THREE.DoubleSide }, 7); m.frustumCulled = false; return { a, r, n }; });
@@ -265,7 +264,7 @@ function lampsOf() { const P = [], Cc = [], Q = [], Z = [], I = [], put = (x, y,
 function bolt(dt) { const v = LU.uSh.value; if (!S.S || !S.S.bolt) { v.z = 0; return; } /* (kept: this arena's own, gone with it) */ const w = window.__weather && window.__weather.acc && window.__weather.acc.flash; if (typeof w === 'number') { v.z = Math.min(0.5, w * 0.5); return; } S.bt = (S.bt === undefined ? 6 : S.bt) - dt; if (S.bt < -0.45) S.bt = 10 + Math.random() * 15; v.z = S.bt < 0 ? 0.42 * Math.max(0, Math.sin(-S.bt * 14)) * Math.exp(S.bt * 4) : 0; }
 function update(dt) {
   if (off()) return; const { U } = S; dt = Math.min(0.1, Math.max(0, dt || 0)); U.uT.value = (U.uT.value + dt) % 600; const c = this && this.camera; U.uRT.value = U.uT.value % 97; bolt(dt); if (S.air) S.air.visible = LU.uWx.value.y > 0.01 || LU.uSun.value.x > 2; if (c && c.isPerspectiveCamera && c.far < 260) { c.far = 260; c.updateProjectionMatrix(); }
-  let ch = false; for (const p of S.P) if (p.v !== p.to) { p.v = p.to > p.v ? Math.min(1, p.v + dt * 4) : Math.max(0, p.v - dt * 9); ch = true; } if (ch) for (const { l, a } of S.sets) { l.forEach((p, i) => a.setZ(i, p.v < 1 && p.to ? p.v * (1 + 0.35 * Math.sin(p.v * Math.PI)) : p.v)); a.needsUpdate = true; }
+  let ch = false; for (const p of S.P) { if (p.back) ch = true; if (p.v !== p.to) { p.v = p.to > p.v ? Math.min(1, p.v + dt * 4) : Math.max(0, p.v - dt * 9); ch = true; } } if (ch) for (const { l, a } of S.sets) { l.forEach((p, i) => a.setZ(i, p.v < 1 && p.to ? p.v * (1 + 0.35 * Math.sin(p.v * Math.PI)) : p.v > 0.01 || !p.back ? p.v : -p.back)); a.needsUpdate = true; }
   for (let e = 0; e < 2; e++) { const s = S.burst[e]; if (!s) continue; s.t += dt; const v = U.uBurst.value[e], k = Math.max(0, 1 - Math.max(0, s.t - 3.6) / 1.2); v.set(s.x, s.y, s.t, k); if (k <= 0) S.burst[e] = null; }
   { const h = U.uHop.value; for (let e = 0; e < 2; e++) { const s = S.burst[e], to = s && s.t < 4.5 ? 1 : 0; h.setComponent(1 - e, h.getComponent(1 - e) + (to - h.getComponent(1 - e)) * (1 - Math.exp(-dt * (to ? 9 : 1.5)))); } }      // (a goal at one end: the other end's lot go up)
 }
@@ -299,7 +298,7 @@ export const bowl = {
   get arena() { return S ? S.id : null; },
   prefetch: (id = 'salad') => files(known(id), !S).then(() => true, () => false),
   async swap(id) { if (off()) return false; id = want = known(id); while (S && going) await going; if (S && S.id !== want) { going = change(S).finally(() => { going = null; }); await going; } return !!S && S.id === id; },
-  pads(list) { if (off() || !list) return; for (let i = 0; i < S.P.length; i++) S.P[i].to = list[i] && list[i].t > 0 ? 0 : 1; },
+  pads(list) { if (off() || !list) return; for (let i = 0; i < S.P.length; i++) { const t = list[i] ? list[i].t : 0, p = S.P[i]; p.to = t > 0 ? 0 : 1; p.back = p.big && t > 0 ? Math.max(0.002, 1 - t / 10) : 0; } },
   goal(side, x = 0, y = 2, z = 0) { if (off()) return; const e = Math.abs(z || 0) > 1 ? (z > 0 ? 1 : 0) : side ? 1 : 0; S.burst[e] = { t: 0, x: Math.max(-GW + 1, Math.min(GW - 1, +x || 0)), y: Math.max(0.9, Math.min(GH - 0.5, +y || 2)) }; },
   score(a, b, clock = 0, names = null) {
     if (off()) return; const n = typeof clock === 'number' ? Math.ceil(clock) : clock; if (!names && a === S.a && b === S.b && n === S.n) return; S.a = a; S.b = b; S.n = n;      // (asked every frame: nothing made unless it's changed)
@@ -321,9 +320,9 @@ export const bowl = {
   shadows(renderer, cars, ball, camera, own) { if (off() || !S.id) return; if (!S.S) light(S, S.sky); moving(renderer, S, cars, ball, camera, own); },
   // everything on the chip and every shader made before it's seen, one thing a turn (main.js, once the picture's settings are final)
   async warm(renderer, scene, camera) {
-    if (off() || S.scene !== scene) return steps; const T = S; T.on = [renderer, camera]; T.warming = send(T, renderer, camera, T.all, ['uAtlas', 'uGrass', 'uDots']); await T.warming; T.warming = null; if (S === T) light(T, T.sky, renderer); return steps;
+    if (off() || S.scene !== scene) return steps; const T = S; T.on = [renderer, camera]; T.warming = send(T, renderer, camera, T.all, ['uAtlas', 'uGrass', 'uDots', 'uBoard']); await T.warming; T.warming = null; if (S === T) light(T, T.sky, renderer); return steps;
   },
-  dispose() { if (off()) return; const { scene, all, U, hemi, key } = S; for (const m of all) letGo(m); for (const k of ['uAtlas', 'uGrass', 'uDots']) letPic(U[k].value); scene.remove(hemi, key); dropBowl(); },
+  dispose() { if (off()) return; const { scene, all, U, hemi, key } = S; for (const m of all) letGo(m); for (const k of ['uAtlas', 'uGrass', 'uDots', 'uBoard']) letPic(U[k].value); scene.remove(hemi, key); dropBowl(); },
 };
 // (the place gone with its game: nothing of it held here)
 export function dropBowl() { S = null; dropLight(); bowl.room = null; }

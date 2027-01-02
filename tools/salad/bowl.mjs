@@ -24,7 +24,7 @@ const MAKE = {
     const side = { position: ['i16', 4, P4, 1], aN: ['i8', 4, N4], aW: ['u16', 2, v => [v.s / S.LEN * 65535, v.h / 32 * 65535]] };
     put('base', S.wall.v, low, side, 512); { const k = S.wall.v.length, V = [...S.wall.v, ...S.roof.v.map(v => ({ ...v, s: 0, h: 31 }))]; put('glass', V, [...high, ...S.roof.i.map(i => i + k)], side, 512); }
     put('goals', S.goals.v, S.goals.i, { position: ['i16', 4, P4, 1], aN: ['i8', 4, v => [...v.n.map(x => x * 127), v.e * 127]], aW: ['u16', 2, v => [v.u[0] / 24 * 65535, v.u[1] / 24 * 65535]], aK: ['u8', 4, v => [v.f, 0, 0, 0], 1] }, 512);
-    const D = boost(), l = loose(F, put); for (const n of ['can', 'chips']) l(n, D[n], 8192);
+    const D = boost(), l = loose(F, put); for (const n of ['orb', 'dot']) l(n, D[n], 8192);
   } },
   salad: { file: 'bowl.bin', with: ['bowl.webp', 'grass.webp'], async make(F, put) {
     const D = (await import('./dress.mjs')).dress({ S }); loose(F, put)('world', D.world, 256);

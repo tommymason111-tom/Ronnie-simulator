@@ -7,7 +7,7 @@ const BRICK = of('brick', '#b4633f', 0.12), BLACK = of('boards', '#2a2624', 0.25
 
 const BAY = BOWL.GW + 3.9, ZB = BOWL.L + 10.1;
 export function dress({ S }) {
-  const P = new Place('oyster', 'pub'), w = P.world, C = cars(P), PINTS = null; rims(w, S, M([0.42, 0.44, 0.47], 0.9), false); for (const e of [1, -1]) cones(P, e);
+  const P = new Place('oyster', 'pub'), w = P.world, C = cars(P), PINTS = null; rims(w, S, M([0.42, 0.44, 0.47], 0.9), 0.10); for (const e of [1, -1]) cones(P, e);
 
   P.tally('before: the groun');
   // ---- the ground: tarmac all round, up to the hotel's pavement and the lake; bays marked out where the cars are; and nothing to see under it
@@ -101,10 +101,10 @@ export function dress({ S }) {
   P.tally('lights'); P.light(SUN); return P.done({ sky: far(P) });
 }
 
-// ---------------------------------------------------------------- the goals: a cone for a post, one each side, as big as the goal is high; orange at the orange end, blue at the blue. They're stood just past where the ball can
+// ---------------------------------------------------------------- the goals: a cone for a post, one each side, as big as the goal is high; orange at both ends (the owner, 2027-01-02), and a thin bright line for the posts and the crossbar in the side's own colour. They're stood just past where the ball can
 // get to, down in a bay with brick sides; the boards in front of them are wire (js/levels/arenas.js kerb), or you'd only see the top halves
 function cones(P, e) {
-  const w = P.world, L0 = BOWL.L, a = BAY, za = L0 + 0.3, Z = (z) => e * z, FL = of('ground', '#5d5b64', 0.1), c = e > 0 ? M([1.0, 0.20, 0.015], 0.45) : M([0.02, 0.26, 0.95], 0.45), cc = { ...c, em: 0.22 }, wh = { ...M([0.94, 0.94, 0.92], 0.6), em: 0.16 }, H = BOWL.GH + 0.5;
+  const w = P.world, L0 = BOWL.L, a = BAY, za = L0 + 0.3, Z = (z) => e * z, FL = of('ground', '#5d5b64', 0.1), c = M([1.0, 0.20, 0.015], 0.45), cc = { ...c, em: 0.22 }, wh = { ...M([0.94, 0.94, 0.92], 0.6), em: 0.16 }, H = BOWL.GH + 0.5;
   for (const s of [1, -1]) { const x = s * (BOWL.GW + 0.2 + 1.7), z = Z(L0 + 0.3 + 1.7); P.box(x - 1.65, -0.1, z - 1.65, x + 1.65, 0.36, z + 1.65, M('#1d1d21', 0.3), { step: 99 }); w.turned([[1.44, 0.36], [1.38, 0.5], [1.16, 1.75], [0.97, 2.85], [0.78, 3.9], [0.60, 4.95], [0.34, H - 0.15], [0.20, H], [0, H]], x, 0, z, 1, 20, { mats: [cc, cc, wh, cc, wh, cc, cc, cc] }); }
   const q = (...p) => P.quad(...(e > 0 ? p : [p[1], p[0], p[3], p[2]]), BRICK, { step: 6 }); P.quad(...(e > 0 ? [[-a, -0.12, ZB], [a, -0.12, ZB], [a, -0.12, za], [-a, -0.12, za]] : [[-a, -0.12, -za], [a, -0.12, -za], [a, -0.12, -ZB], [-a, -0.12, -ZB]]), FL, { step: 6 });
   q([a, -0.2, Z(ZB)], [-a, -0.2, Z(ZB)], [-a, G + 0.1, Z(ZB)], [a, G + 0.1, Z(ZB)]); q([a, -0.2, Z(za)], [a, -0.2, Z(ZB)], [a, G + 0.1, Z(ZB)], [a, G + 0.1, Z(za)]); q([-a, -0.2, Z(ZB)], [-a, -0.2, Z(za)], [-a, G + 0.1, Z(za)], [-a, G + 0.1, Z(ZB)]);

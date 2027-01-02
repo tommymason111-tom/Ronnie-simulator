@@ -6,7 +6,7 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 
 ## Why that game's good, and what of it we keep
 1. **The car does the talking.** No kick button: how hard and where the ball goes is how fast, where and at what angle you hit it. Kept whole.
-2. **Boost is the game's money.** 33 a second, 100 in the tank; big ones in the corners and half way (MONSTER cans), small ones on the way (chips). Leaving a good place to fill up is the choice you keep making.
+2. **Boost is the game's money.** 33 a second, 100 in the tank; big ones in the corners and half way (big orange orbs; its ring fills up while one's coming back), small ones on the way. Leaving a good place to fill up is the choice you keep making.
 3. **Jump, jump again, flip.** A jump, a second in the air, or push a way and flip that way: a burst of speed and a harder hit.
 4. **The walls are floor.** Everything's curved into everything else, so you drive up the side and across the top if you're quick.
 5. **It never stops.** No throw-ins, no fouls. A goal, a replay, a countdown, off again.
@@ -195,7 +195,8 @@ No street names, house numbers, number plates, phone numbers or real people's ho
 |---|---|
 | `assets/salad/shell.bin` | What you drive on, the goals, the boost: everybody's |
 | `bowl.bin`, `oyster.bin`, `waterside.bin` | What's round it and the sky's cut-outs, the light baked in |
-| `bowl.webp`, `oyster.webp`, `waterside.webp` | The boards and signs (the squad's adverts are in the same spots in all three) |
+| `bowl.webp`, `oyster.webp`, `waterside.webp` | What's each ground's own: signs, and what the food's made of |
+| `ads.webp` | The squad's 16 adverts, 768 by 192 each, the same in all three (`node tools/salad/ads.mjs`) |
 | `grass.webp`, `tarmac.webp`, `turf.webp` | The floor, 512, repeating. The last two hold three things in one: how light, a cloudy pattern, cracks or clods |
 | `pic_<id>.webp` | The picker's picture, 480x270 |
 | `js/levels/arenas.js` | How the other two look: floor, boards, glass, outside, sky, and the light |

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""The other two arenas' pictures (docs/salad.md ARENAS): assets/salad/oyster.webp and waterside.webp, each the squad's boards and the boost's own (just where
-atlas.py has them) with that arena's signs in what's left, and their floors, tarmac.webp and turf.webp (512, they repeat): how light a stone or a blade is, and in
+"""The other two arenas' pictures (docs/salad.md ARENAS): assets/salad/oyster.webp and waterside.webp, that arena's signs (the boards are everybody's: ads.mjs), and their floors, tarmac.webp and turf.webp (512, they repeat): how light a stone or a blade is, and in
 the colour, at half the detail, a cloudy pattern (red) and cracks or clods (blue). Then tools/salad/bowl.mjs.   python3 tools/salad/arenas.py"""
-from atlas import *
+from pics import *
 from pics import find, F
 F.update(sign=find('Caladea-Bold.ttf'), hand=find('Carlito-BoldItalic.ttf'))
 MAROON, GOLD, CREAM = (104, 20, 40), (240, 198, 96), (250, 244, 226)
@@ -20,11 +19,9 @@ def words(text, w, h):
     v = np.clip(0.5 + np.where(a, far - 0.5, -(far - 0.5)) / R * 0.5, 0, 1); v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055); im = Image.fromarray((v * 255).astype('uint8')).resize((w * S, h * S), Image.BOX); return Image.merge('RGB', (im, im, im))
 def gradient(w, h, a, b):
     Y = np.linspace(0, 1, h * S)[:, None, None]; return Image.fromarray((np.array(a) * (1 - Y) + np.array(b) * Y).repeat(w * S, 1).astype('uint8'))
-def clean(sheet):
-    """what's the salad's own taken off: only the boards, the can, its lid and the tray are everybody's"""
-    s = Sheet(1024, 1344); s.im = sheet.im.copy(); d = ImageDraw.Draw(s.im)
-    for x0, y0, x1, y1 in ((256, 1024, 1024, 1216), (0, 1216, 512, 1344), (512, 1280, 640, 1344), (768, 1216, 1024, 1344)): d.rectangle((x0 * S, y0 * S, x1 * S - 1, y1 * S - 1), fill=(128, 128, 128))
-    s.at = {k: v for k, v in sheet.at.items() if k[0] == 'b' and k[1:].isdigit() or k in ('monster', 'tray', 'lid')}; return s
+def clean():
+    """a sheet with nothing on it yet"""
+    return Sheet(1024, 320, bg=(128, 128, 128))
 
 def motors(s, x0, y0, x1, y1):
     """a parked car's face, and its back end"""
@@ -37,39 +34,39 @@ def motors(s, x0, y0, x1, y1):
 
 # ---------------------------------------------------------------- THE OYSTERFLEET
 def oyster():
-    s = clean(T); s.put('w_games', words('NO BALL GAMES', 512, 64), 256, 1152); s.put('w_clear', words('KEEP CLEAR', 384, 64), 256, 1088)
+    s = clean(); s.put('w_games', words('NO BALL GAMES', 512, 64), 256, 128); s.put('w_clear', words('KEEP CLEAR', 384, 64), 256, 64)
     # its name, lit, over the roof
     im = gradient(512, 128, (128, 26, 50), (82, 12, 30)); d = ImageDraw.Draw(im); d.rounded_rectangle((5 * S, 5 * S, 507 * S, 123 * S), 10 * S, outline=GOLD, width=4 * S); d.rounded_rectangle((12 * S, 12 * S, 500 * S, 116 * S), 7 * S, outline=(170, 116, 50), width=int(1.5 * S))
-    say(d, 'THE OYSTERFLEET', 'sign', 26, 18, 486, 82, (255, 226, 140), shadow=(44, 4, 14)); say(d, 'HOTEL  \u00b7  PUB  \u00b7  RESTAURANT', 'sign', 96, 90, 416, 108, CREAM); s.put('sign', im, 0, 1216)
+    say(d, 'THE OYSTERFLEET', 'sign', 26, 18, 486, 82, (255, 226, 140), shadow=(44, 4, 14)); say(d, 'HOTEL  \u00b7  PUB  \u00b7  RESTAURANT', 'sign', 96, 90, 416, 108, CREAM); s.put('sign', im, 0, 192)
     # gold letters on black boards, as they are on the tall end
     im = new(256, 128, (22, 21, 22)); a = np.asarray(im, float); Y = np.mgrid[0:128 * S, 0:256 * S][0] / S; im = Image.fromarray(np.clip(a * (0.75 + 0.8 * ((Y / 9.2) % 1))[..., None], 0, 255).astype('uint8')); d = ImageDraw.Draw(im)
     for t, y0, y1, x in (('OYSTERFLEET', 8, 50, 8), ('HOTEL', 60, 84, 70), ('PUB & RESTAURANT', 95, 119, 16)): say(d, t, 'sign', x, y0, 256 - x, y1, (252, 210, 112), shadow=(4, 4, 4))
-    s.put('gold', im, 768, 1216)
-    im = new(128, 64, MAROON); d = ImageDraw.Draw(im); say(d, 'Hotel & Pub', 'serifi', 10, 12, 118, 40, (255, 222, 140)); say(d, 'ENTRANCE', 'sign', 30, 44, 98, 56, CREAM); s.put('porch', im, 512, 1280)
+    s.put('gold', im, 768, 192)
+    im = new(128, 64, MAROON); d = ImageDraw.Draw(im); say(d, 'Hotel & Pub', 'serifi', 10, 12, 118, 40, (255, 222, 140)); say(d, 'ENTRANCE', 'sign', 30, 44, 98, 56, CREAM); s.put('porch', im, 512, 256)
     # small things, 128 by 64: a skip, a quiz, somebody's banner
-    motors(s, 256, 1024, 384, 1024)
-    im = new(128, 64, (238, 178, 18)); im = mul(im, 0.8 + 0.4 * noise(128 * S, 64 * S, 22)); d = ImageDraw.Draw(im); say(d, "NOAH'S SKIPS", 'black', 6, 8, 122, 34, (24, 24, 24)); say(d, 'IT WAS A WALL', 'bold', 14, 40, 114, 54, (24, 24, 24)); s.put('skip', im, 512, 1024)
-    im = new(128, 64, (24, 92, 60)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 125 * S, 61 * S), outline=CREAM, width=2 * S); say(d, 'QUIZ NIGHT', 'black', 8, 9, 120, 33, (255, 226, 90)); say(d, 'NO PHONES, CONNOR', 'bold', 8, 40, 120, 53, CREAM); s.put('quiz', im, 640, 1024)
-    im = new(128, 64, (26, 74, 170)); d = ImageDraw.Draw(im); say(d, 'P', 'black', 6, 6, 50, 58, (255, 255, 255)); say(d, 'PATRONS', 'black', 54, 12, 122, 28, (255, 255, 255)); say(d, '& FOOTBALL', 'bold', 54, 36, 122, 52, (200, 222, 255)); s.put('park', im, 768, 1024)
-    im = new(128, 64, (242, 242, 238)); d = ImageDraw.Draw(im); d.rectangle((0, 40 * S, 128 * S, 64 * S), fill=(196, 34, 40)); say(d, 'REMOVALS', 'black', 6, 10, 122, 34, (30, 60, 140)); say(d, "we'll have that", 'boldi', 12, 44, 116, 60, (255, 255, 255)); s.put('van', im, 896, 1024)
-    im = new(384, 64, (20, 22, 34)); d = ImageDraw.Draw(im); say(d, 'BEER GARDEN', 'black', 12, 8, 250, 40, (255, 200, 80)); say(d, 'ducks get served last', 'boldi', 12, 44, 250, 58, CREAM); [d.ellipse(((262 + i * 24) * S, 16 * S, (278 + i * 24) * S, 32 * S), fill=[(255, 196, 80), (255, 240, 190)][i % 2]) for i in range(5)]; s.put('garden', im, 640, 1088)
-    im = new(256, 64, (250, 246, 232)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=MAROON, width=3 * S); say(d, 'FREE PARKING', 'black', 10, 8, 246, 38, MAROON); say(d, 'GETTING IT BACK IS EXTRA', 'bold', 16, 43, 240, 56, (40, 40, 40)); s.put('free', im, 768, 1152)
+    motors(s, 256, 0, 384, 0)
+    im = new(128, 64, (238, 178, 18)); im = mul(im, 0.8 + 0.4 * noise(128 * S, 64 * S, 22)); d = ImageDraw.Draw(im); say(d, "NOAH'S SKIPS", 'black', 6, 8, 122, 34, (24, 24, 24)); say(d, 'IT WAS A WALL', 'bold', 14, 40, 114, 54, (24, 24, 24)); s.put('skip', im, 512, 0)
+    im = new(128, 64, (24, 92, 60)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 125 * S, 61 * S), outline=CREAM, width=2 * S); say(d, 'QUIZ NIGHT', 'black', 8, 9, 120, 33, (255, 226, 90)); say(d, 'NO PHONES, CONNOR', 'bold', 8, 40, 120, 53, CREAM); s.put('quiz', im, 640, 0)
+    im = new(128, 64, (26, 74, 170)); d = ImageDraw.Draw(im); say(d, 'P', 'black', 6, 6, 50, 58, (255, 255, 255)); say(d, 'PATRONS', 'black', 54, 12, 122, 28, (255, 255, 255)); say(d, '& FOOTBALL', 'bold', 54, 36, 122, 52, (200, 222, 255)); s.put('park', im, 768, 0)
+    im = new(128, 64, (242, 242, 238)); d = ImageDraw.Draw(im); d.rectangle((0, 40 * S, 128 * S, 64 * S), fill=(196, 34, 40)); say(d, 'REMOVALS', 'black', 6, 10, 122, 34, (30, 60, 140)); say(d, "we'll have that", 'boldi', 12, 44, 116, 60, (255, 255, 255)); s.put('van', im, 896, 0)
+    im = new(384, 64, (20, 22, 34)); d = ImageDraw.Draw(im); say(d, 'BEER GARDEN', 'black', 12, 8, 250, 40, (255, 200, 80)); say(d, 'ducks get served last', 'boldi', 12, 44, 250, 58, CREAM); [d.ellipse(((262 + i * 24) * S, 16 * S, (278 + i * 24) * S, 32 * S), fill=[(255, 196, 80), (255, 240, 190)][i % 2]) for i in range(5)]; s.put('garden', im, 640, 64)
+    im = new(256, 64, (250, 246, 232)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=MAROON, width=3 * S); say(d, 'FREE PARKING', 'black', 10, 8, 246, 38, MAROON); say(d, 'GETTING IT BACK IS EXTRA', 'bold', 16, 43, 240, 56, (40, 40, 40)); s.put('free', im, 768, 128)
     s.save('oyster', 84)
 
 # ---------------------------------------------------------------- WATERSIDE
 def waterside():
-    s = clean(T); BLUE, TEAL = (18, 78, 150), (20, 150, 160)
+    s = clean(); BLUE, TEAL = (18, 78, 150), (20, 150, 160)
     im = gradient(512, 128, (24, 96, 176), (14, 60, 126)); d = ImageDraw.Draw(im)
     for k, c in ((0, (60, 176, 214)), (9, (150, 222, 236))): d.line([(x * S, (108 + k + 5 * math.sin(x / 17 + k)) * S) for x in range(0, 516, 4)], fill=c, width=5 * S)
-    say(d, 'WATERSIDE FARM', 'black', 20, 14, 492, 66, (255, 255, 255), shadow=(8, 34, 80)); say(d, 'SPORTS CENTRE', 'bold', 40, 76, 472, 94, (206, 238, 255)); s.put('sign', im, 0, 1216)
+    say(d, 'WATERSIDE FARM', 'black', 20, 14, 492, 66, (255, 255, 255), shadow=(8, 34, 80)); say(d, 'SPORTS CENTRE', 'bold', 40, 76, 472, 94, (206, 238, 255)); s.put('sign', im, 0, 192)
     # the astro's own board, the skatepark's, the cafe's, the training's, the centre's
-    im = gradient(384, 128, (26, 104, 62), (14, 70, 42)); d = ImageDraw.Draw(im); d.rectangle((6 * S, 6 * S, 378 * S, 122 * S), outline=(240, 246, 240), width=3 * S); say(d, 'THE ASTRO', 'black', 24, 20, 360, 82, (255, 255, 255), shadow=(6, 36, 20)); say(d, 'FLOODLIT. WIPE YOUR FEET.', 'bold', 40, 92, 344, 110, (196, 236, 204)); s.put('astro', im, 256, 1024)
-    im = new(256, 128, (34, 38, 46)); d = ImageDraw.Draw(im); [d.polygon([(x * S, 0), ((x + 26) * S, 0), ((x - 30) * S, 128 * S), ((x - 56) * S, 128 * S)], fill=c) for x, c in ((60, (232, 76, 60)), (118, (244, 186, 44)), (176, (46, 168, 190)), (234, (122, 82, 190)))]; d.rectangle((0, 30 * S, 256 * S, 98 * S), fill=(34, 38, 46)); say(d, 'SKATEPARK', 'black', 10, 34, 246, 80, (255, 255, 255)); say(d, 'MIND YOUR SHINS', 'bold', 60, 82, 196, 95, (244, 186, 44)); s.put('skate', im, 640, 1024)
-    im = gradient(128, 64, (250, 246, 236), (238, 230, 212)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 125 * S, 61 * S), outline=(150, 52, 40), width=3 * S); say(d, 'CAFE', 'black', 12, 8, 116, 42, (150, 52, 40)); say(d, 'tea, and that\'s it', 'boldi', 14, 44, 114, 57, (70, 60, 50)); s.put('cafe', im, 896, 1024)
-    im = new(256, 64, (255, 206, 30)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=(24, 24, 26), width=3 * S); say(d, 'MOTORBIKE TRAINING', 'black', 10, 10, 246, 36, (24, 24, 26)); say(d, 'PLEASE DON\'T LAUGH AT THEM', 'bold', 20, 42, 236, 55, (60, 50, 20)); s.put('bikes', im, 640, 1152)
-    im = gradient(256, 96, (232, 236, 238), (214, 220, 224)); d = ImageDraw.Draw(im); say(d, 'SPORTS', 'black', 14, 6, 242, 48, (24, 88, 160)); say(d, 'CENTRE', 'black', 14, 50, 242, 90, (24, 88, 160)); s.put('sports', im, 768, 1216)
-    im = new(128, 64, (252, 250, 244)); d = ImageDraw.Draw(im); [d.rectangle((x * S, 0, (x + 8) * S, 64 * S), fill=(226, 48, 60)) for x in range(0, 128, 16)]; s.put('stripes', im, 256, 1152); motors(s, 384, 1152, 512, 1152)
-    im = new(128, 64, (236, 238, 240)); d = ImageDraw.Draw(im); d.ellipse((6 * S, 6 * S, 58 * S, 58 * S), outline=(210, 30, 36), width=6 * S); d.ellipse((20 * S, 30 * S, 42 * S, 42 * S), fill=(30, 30, 30)); d.ellipse((36 * S, 22 * S, 50 * S, 34 * S), fill=(30, 30, 30)); d.line((14 * S, 14 * S, 50 * S, 50 * S), fill=(210, 30, 36), width=6 * S); say(d, 'NO DOGS', 'black', 62, 10, 122, 30, (30, 30, 30)); say(d, 'except No. 4', 'bold', 62, 38, 122, 52, (210, 30, 36)); s.put('dogs', im, 512, 1280)
+    im = gradient(384, 128, (26, 104, 62), (14, 70, 42)); d = ImageDraw.Draw(im); d.rectangle((6 * S, 6 * S, 378 * S, 122 * S), outline=(240, 246, 240), width=3 * S); say(d, 'THE ASTRO', 'black', 24, 20, 360, 82, (255, 255, 255), shadow=(6, 36, 20)); say(d, 'FLOODLIT. WIPE YOUR FEET.', 'bold', 40, 92, 344, 110, (196, 236, 204)); s.put('astro', im, 256, 0)
+    im = new(256, 128, (34, 38, 46)); d = ImageDraw.Draw(im); [d.polygon([(x * S, 0), ((x + 26) * S, 0), ((x - 30) * S, 128 * S), ((x - 56) * S, 128 * S)], fill=c) for x, c in ((60, (232, 76, 60)), (118, (244, 186, 44)), (176, (46, 168, 190)), (234, (122, 82, 190)))]; d.rectangle((0, 30 * S, 256 * S, 98 * S), fill=(34, 38, 46)); say(d, 'SKATEPARK', 'black', 10, 34, 246, 80, (255, 255, 255)); say(d, 'MIND YOUR SHINS', 'bold', 60, 82, 196, 95, (244, 186, 44)); s.put('skate', im, 640, 0)
+    im = gradient(128, 64, (250, 246, 236), (238, 230, 212)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 125 * S, 61 * S), outline=(150, 52, 40), width=3 * S); say(d, 'CAFE', 'black', 12, 8, 116, 42, (150, 52, 40)); say(d, 'tea, and that\'s it', 'boldi', 14, 44, 114, 57, (70, 60, 50)); s.put('cafe', im, 896, 0)
+    im = new(256, 64, (255, 206, 30)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=(24, 24, 26), width=3 * S); say(d, 'MOTORBIKE TRAINING', 'black', 10, 10, 246, 36, (24, 24, 26)); say(d, 'PLEASE DON\'T LAUGH AT THEM', 'bold', 20, 42, 236, 55, (60, 50, 20)); s.put('bikes', im, 640, 128)
+    im = gradient(256, 96, (232, 236, 238), (214, 220, 224)); d = ImageDraw.Draw(im); say(d, 'SPORTS', 'black', 14, 6, 242, 48, (24, 88, 160)); say(d, 'CENTRE', 'black', 14, 50, 242, 90, (24, 88, 160)); s.put('sports', im, 768, 192)
+    im = new(128, 64, (252, 250, 244)); d = ImageDraw.Draw(im); [d.rectangle((x * S, 0, (x + 8) * S, 64 * S), fill=(226, 48, 60)) for x in range(0, 128, 16)]; s.put('stripes', im, 256, 128); motors(s, 384, 128, 512, 128)
+    im = new(128, 64, (236, 238, 240)); d = ImageDraw.Draw(im); d.ellipse((6 * S, 6 * S, 58 * S, 58 * S), outline=(210, 30, 36), width=6 * S); d.ellipse((20 * S, 30 * S, 42 * S, 42 * S), fill=(30, 30, 30)); d.ellipse((36 * S, 22 * S, 50 * S, 34 * S), fill=(30, 30, 30)); d.line((14 * S, 14 * S, 50 * S, 50 * S), fill=(210, 30, 36), width=6 * S); say(d, 'NO DOGS', 'black', 62, 10, 122, 30, (30, 30, 30)); say(d, 'except No. 4', 'bold', 62, 38, 122, 52, (210, 30, 36)); s.put('dogs', im, 512, 256)
     s.save('waterside', 84)
 
 # ---------------------------------------------------------------- the floors
