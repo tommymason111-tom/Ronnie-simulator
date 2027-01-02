@@ -525,7 +525,7 @@ export const GUNSYS = {
     this.fpSwitch();
   },
   // (this gun's grips fitted: if not, first in the queue)
-  fpReady() { const q = fpGrips(this.my.gun, fpArms.under), gl = q.L || q.C, ok = fpArms.fitted('R', q.R) && (!gl || fpArms.fitted('L', gl)); if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, gl && { S: 'L', grip: gl }], true); return ok; },
+  fpReady() { const q = fpGrips(this.my.gun, fpArms.under), gl = q.L || q.C, has = (S, g) => fpArms.fitted(S, g) || fpArms.now(S, g), r = has('R', q.R), ok = (!gl || has('L', gl)) && r; if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, gl && { S: 'L', grip: gl }], true); return ok; },
   // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up. A gun
   // at a time, each once it's been made (js/gunsahead.js), with a breath in between: all thirteen were built here in one go, as PLAY was tapped
   // (every hold it'll ask for: THE BOMB's, every gun's: the files the game comes with are made from this, tools/hands/fpfits.mjs)

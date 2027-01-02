@@ -65,6 +65,7 @@ export function cup(G, o) {
 }
 // A FIST ROUND A FRONT GRIP standing under the gun (o: its middle, half: how thick, top: the gun's underside, end: its bottom): the left palm on its left and back, the fingers round
 // its front to the right, together, the first one up against the gun; the thumb round its back to meet them. A finger below its end keeps in line with the one above
+// (phi: how far round to the gun's right the wrist is. 35 had the arm coming from the wrong side: Ronnie's palm lay under the MACHINE PISTOL's trigger and his forearm went through its magazine)
 export function fist(G) {
   const ph = (G.phi ?? 35) * DEG, along = [-Math.sin(ph), 0, -Math.cos(ph)], palm = [Math.cos(ph), 0, -Math.sin(ph)], yaw = (G.up ?? 8) * DEG, al = unit(add(along, [0, 1, 0], Math.tan(yaw))), pa = unit(add(palm, al, -dot(palm, al))), [ox, , oz] = G.o;
   return { base: H => baseFrom(H, al, pa, [ox - (G.half + 0.02) * Math.cos(ph) + 0.01, G.top - 0.045, oz + (G.half + 0.02) * Math.sin(ph) + 0.01]),
@@ -80,13 +81,13 @@ export const GUNS = {
   baguette: { R: RIFLE, L: { bottom: 0.038, top: 0.09, back: -0.164 } },
   sausage: { R: RIFLE, L: { half: 0.025, bottom: 0.037, top: 0.09, back: -0.163 } },
   xbow: { loose: 1, R: { ...RIFLE, tang: [0, 0.018, 0.014] }, L: { roll: 2, bottom: -0.002, top: 0.026, half: 0.019, back: -0.180 } },
-  gravy: { loose: 1, R: { ...RIFLE, along: null, pull: null, trig: [0, 0.019, -0.057] }, L: { grip: 1, o: [0, -0.015, -0.115], half: 0.014, top: 0.027, end: -0.06 } },
+  gravy: { loose: 1, R: { ...RIFLE, along: null, pull: null, trig: [0, 0.019, -0.057] }, L: { grip: 1, phi: 5, up: 10, o: [0, -0.015, -0.115], half: 0.014, top: 0.027, end: -0.06 } },
   scotch: { loose: 1, R: RIFLE, L: { grip: 1, o: [0, -0.012, -0.322], half: 0.014, top: 0.033, end: -0.055 } },
   rpg: { loose: 1, R: RIFLE, L: { grip: 1, o: [0, -0.008, -0.261], half: 0.014, top: 0.031, end: -0.05 } },
   flamer: { R: RIFLE, L: { grip: 1, phi: 8, o: [0, -0.004, -0.291], half: 0.014, top: 0.036, end: -0.043 } },
   beans: { R: { o: [0, -0.03, 0], half: 0.02, phi: 45, a: 0.2, tang: [0, -0.01, 0.034], guard: -0.022, along: { y: 0.016, up: 0.05 }, pull: [0, -0.007, -0.043] }, L: { roll: 2, bottom: 0.007, top: 0.042, back: -0.262 } },
   cheese: { R: { o: [0, 0, 0], half: 0.021, phi: 36, a: 0.28, tang: [0, 0.014, 0.018], guard: -0.003, along: { y: 0.03, up: 0.05 }, pull: [0, 0.014, -0.057] }, L: { bottom: 0.03, top: 0.066, back: -0.16, half: 0.021, first: 0, yaw: 30 } },
   ketchup: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.016], guard: -0.003, trig: [0, 0.012, -0.0375] }, C: { bottom: -0.073, front: -0.02, in: -0.5, tip: 0.6, up: 0.1 } },
-  brown: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.022], guard: -0.006, trig: [0, 0.012, -0.0375] }, L: { grip: 1, o: [0, -0.006, -0.105], half: 0.011, top: 0.018, end: -0.028 } },
+  brown: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.022], guard: -0.006, trig: [0, 0.012, -0.0375] }, L: { grip: 1, phi: 5, up: 10, o: [0, -0.006, -0.105], half: 0.011, top: 0.018, end: -0.028 } },
   mustard: { loose: 1, R: { o: [0, -0.03, 0.024], half: 0.02, phi: 45, a: 0.5, tang: [0, 0.01, 0.036], guard: -0.02, trig: [0, -0.004, -0.034] }, C: { bottom: -0.081, front: 0, in: -0.7, tip: 0.6, face: 0.8, up: 0.1, z: 0.03 } },
 };
