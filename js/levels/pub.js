@@ -3272,20 +3272,20 @@ export async function buildPub(scene) {
   // wall that faces out, up to where the black weatherboarding of the floors above starts
   const daylit = outdoors(k), { BRICK: BR, sh } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
   if (late()) await breath(); const park = await buildCarPark(k, scene, { brick: BR, sh }); await k.putAway(KIND); await buildSite(k, scene, { sh, ...park }); daylit(); await k.putAway(KIND); 
-  { const EH = 2.95, slant = [];
-    const face = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;
-      if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }
+  { const EH = 2.95, UP = 3.19, slant = [];      // (UP: the wing's, right up to the foot of its black boards)
+    const face = (x0, z0, x1, z1, nx, nz, H = EH) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;
+      if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, H, alongX ? 0.04 : L, cx, H / 2, cz, BR, { tile: 1.2 }); }
       else { const g = new THREE.PlaneGeometry(L, EH), uv = g.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * L / 1.2, uv.getY(q) * EH / 1.2);      // (the same picture, not a copy of it: UVs in metres)
         g.rotateY(Math.atan2(nx, nz)); g.translate(cx + nx * 0.02, EH / 2, cz + nz * 0.02); slant.push(g); } };
     if (late()) await breath(); { const z = -12.63; k.box(0.05, 2.95, 1.14, 5.74, 1.475, z, 0x3c2230); k.box(0.07, 0.95, 1.14, 5.745, 0.475, z, 0x241a1c); k.box(0.1, 0.05, 1.14, 5.755, 0.96, z, 0x2e2224); }      // (the front itself, the lobby behind the porch and the toilets' boards are oysterExterior.js's: one straight wall across where these rooms step in and out)
-    face(5.64, -12.06, X(1045), -12.06, 0, -1); face(X(1045), -12.06, X(1045), 2.3, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1);
+    face(5.64, -12.06, X(1045), -12.06, 0, -1, UP); face(X(1045), -12.06, X(1045), 2.3, 1, 0, UP); face(-16.7, -14.45, -10.2, -14.45, 0, -1);
     face(4.68, 15.48, 9.0, 15.48, 0, 1); face(9.0, 7.92, 9.0, 15.48, 1, 0);      // (the gambling room's outside walls)
     // (and round the gambling room's outside corners, where the rooms' wallpaper showed outside: the back room's back wall
     // beside it, and the end of the conservatory's side wall beyond its back wall)
     face(8.9, 7.92, X(1045) + 0.2, 7.92, 0, 1); face(4.68, 15.402, 4.68, GZ + 0.2, 1, 0);
     // (every corner that sticks out, filled in: the faces stand 12 cm off the walls, and the plaster showed between two of them)
-    for (const [x, z, a, b] of [[X(1045), -12.06, [1, 0], [0, -1]], [9.0, 15.48, [1, 0], [0, 1]]]) {
-      const d = 0.122, m = d / (1 + a[0] * b[0] + a[1] * b[1]), P = [[x + a[0] * d, z + a[1] * d], [x + (a[0] + b[0]) * m, z + (a[1] + b[1]) * m], [x + b[0] * d, z + b[1] * d]]; for (const [p, q, n] of [[P[0], P[1], a], [P[1], P[2], b]]) sh.face('brick', [[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], EH, q[1]], [p[0], EH, p[1]]], (v) => [(v[0] + v[2]) / 1.2, v[1] / 1.2], [n[0], 0, n[1]]); }
+    for (const [x, z, a, b, H] of [[X(1045), -12.06, [1, 0], [0, -1], UP], [9.0, 15.48, [1, 0], [0, 1], EH]]) {
+      const d = 0.122, m = d / (1 + a[0] * b[0] + a[1] * b[1]), P = [[x + a[0] * d, z + a[1] * d], [x + (a[0] + b[0]) * m, z + (a[1] + b[1]) * m], [x + b[0] * d, z + b[1] * d]]; for (const [p, q, n] of [[P[0], P[1], a], [P[1], P[2], b]]) sh.face('brick', [[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], H, q[1]], [p[0], H, p[1]]], (v) => [(v[0] + v[2]) / 1.2, v[1] / 1.2], [n[0], 0, n[1]]); }
     void slant;
   }
   if (late()) await breath(); sh.flush();
@@ -3379,7 +3379,7 @@ export async function buildPub(scene) {
   room.sunWindows = CONS_WIN.map(x => ({ x, y: (WIN_Y0 + WIN_Y1) / 2, z: Z(1645), nx: 0, nz: 1, w: 2.2, h: WIN_Y1 - WIN_Y0 }));      // (sunlight.js: shafts of sun in the conservatory)
   room.sunFx = k.sunFx || [];      // (weather.js: the sun through the conservatory's glass fades with the sun)
   room.ceilAt = (x, z) => inPoly(REST.main, x, z) ? REST_H : inside(x, z) ? H : Infinity;      // (how high the ceiling is over a spot: smoke gathers under it, sndblast.js)
-  room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z);
+  room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z) && !(x > 6.3 && z < -11.8);      // (the porch is out in the weather: indoors is anything under 4.2 m, and its own roof came out as dark as a room)
   // (ambience.js: which area's recordings you hear where: the restaurant (and its entrance), the conservatory (and the
   // passage to the garden), the rest of the pub (the bar, the toilets, the gambling room, the kitchen), the beer garden,
   // and outside (the car park, the front))

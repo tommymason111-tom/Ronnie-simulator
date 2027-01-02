@@ -42,9 +42,9 @@ def faces(W, H, rects, mort, cols, weights, grain, seed, gap=4.4, tone=0.09):   
 
 def brick():      # 2.25 m x 2.4 m: ten bricks along, thirty-two courses; buff going olive, about a third of it orange-red in ones and twos, a few burnt grey
     W = H = 1024; bw, ch = W / 10, H / 32; rc = [((i + (0.5 if j % 2 else 0)) * bw, j * ch, (i + 1 + (0.5 if j % 2 else 0)) * bw, (j + 1) * ch) for j in range(32) for i in range(10)]
-    cols = [S(201, 164, 127), S(194, 158, 118), S(206, 168, 138), S(186, 154, 116), S(208, 160, 134), S(205, 150, 124), S(206, 126, 104), S(196, 112, 92), S(214, 128, 92), S(176, 152, 120), S(214, 182, 154)]; w = np.array([17, 15, 14, 9, 13, 9, 6, 4.5, 1.6, 4, 5])
-    mid = S(199, 158, 126); cols = [mid + (c - mid) * 0.62 for c in cols]
-    c, h = faces(W, H, rc, S(197, 163, 134), cols, w / w.sum(), clay(61), 5, gap=3.4, tone=0.026); c = c.mean((0, 1)) + (c - c.mean((0, 1))) * 0.86; st = 1 + 0.03 * noise(H, W, 60, 9); pale = np.clip(noise(H, W, 34, 17) - 0.9, 0, 1)[..., None] * 0.22; c = c * st[..., None] * (1 - pale) + S(206, 198, 190) * pale; save('brick', c, h, 2.4, (512, 512))
+    cols = [S(186, 150, 106), S(178, 144, 98), S(190, 154, 116), S(170, 140, 96), S(182, 142, 104), S(190, 136, 104), S(194, 122, 92), S(184, 108, 82), S(198, 130, 94), S(152, 132, 100), S(192, 162, 128)]; w = np.array([17, 15, 13, 11, 11, 7, 8, 6, 3, 5, 3])
+    mid = S(182, 142, 102); cols = [mid + (c - mid) * 0.8 for c in cols]
+    c, h = faces(W, H, rc, S(184, 152, 114), cols, w / w.sum(), clay(61), 5, gap=3.2, tone=0.034); c = c.mean((0, 1)) + (c - c.mean((0, 1))) * 0.86; st = 1 + 0.03 * noise(H, W, 60, 9); pale = np.clip(noise(H, W, 34, 17) - 1.2, 0, 1)[..., None] * 0.14; c = c * st[..., None] * (1 - pale) + S(206, 198, 190) * pale; save('brick', c, h, 1.1, (512, 512))
 def porch():      # 1.35 m x 1.05 m: old reds in blocks, three laid flat then three stood on end, a pale stub let in here and there
     W, H = 768, 600; m = W / 1.35; L, T = 0.225 * m, 0.075 * m; rc = []; sq = []
     for j in range(5):
@@ -79,13 +79,13 @@ def tiles():      # 2 m x 2 m: ten tiles across, eight courses, in straight line
     cols = [S(190, 108, 78), S(184, 102, 76), S(198, 116, 82), S(178, 100, 78), S(170, 106, 88), S(196, 124, 92), S(166, 98, 78), S(178, 120, 100), S(156, 104, 90)]; w = np.array([8, 7, 6, 5, 3, 3, 3, 2, 1.5]); w /= w.sum()
     for j in range(8):
         for i in range(10):
-            c = np.array(cols[R.choice(len(cols), p=w)]) * (1 + R.normal(0, 0.03)); c = S(186, 108, 78) + (c - S(186, 108, 78)) * 0.5; x0, y0 = i * tw, j * th; X = np.arange(int(round(x0)), int(round(x0 + tw))); Y = np.arange(int(round(y0)), int(round(y0 + th))); u = (X - x0) / tw; v = (Y - y0) / th; sel = np.ix_(Y, X)      # v: 1 at its foot
+            c = np.array(cols[R.choice(len(cols), p=w)]) * (1 + R.normal(0, 0.03)); c = S(186, 108, 78) + (c - S(186, 108, 78)) * 0.62; x0, y0 = i * tw, j * th; X = np.arange(int(round(x0)), int(round(x0 + tw))); Y = np.arange(int(round(y0)), int(round(y0 + th))); u = (X - x0) / tw; v = (Y - y0) / th; sel = np.ix_(Y, X)      # v: 1 at its foot
             foot = R.normal(0, 1.2); ox, oy = R.integers(0, 900, 2); ga = g1[np.ix_((Y + oy) % 1024, (X + ox) % 1024)]; gb = g2[np.ix_((Y + ox) % 1024, (X + oy) % 1024)]
             roll = np.exp(-((u - 0.1) / 0.07) ** 2); dish = 0.16 * np.sin(np.pi * np.clip((u - 0.22) / 0.78, 0, 1)); hh = (0.3 + 0.42 * v[:, None]) + 0.34 * roll[None, :] - 0.3 * dish[None, :]
-            lit = 1 + 0.1 * np.clip(ga, -1.5, 1.5) + 0.07 * np.clip(gb, -1.5, 1.5) + 0.05 * wob[sel] + 0.3 * np.exp(-((u - 0.085) / 0.05) ** 2)[None, :] - 0.66 * np.exp(-((u - 0.205) / 0.04) ** 2)[None, :] - 0.3 * np.exp(-((u - 0.0) / 0.022) ** 2)[None, :] - 0.3 * np.exp(-((u - 1.0) / 0.022) ** 2)[None, :]
-            pxf = (1 - v[:, None]) * th + foot; lit = lit * np.where(pxf < 2.5, 1.12, 1.0); top = v[:, None] * th - R.normal(0, 0.8); lit = lit * np.clip(0.1 + top / 11, 0.08, 1) ** 0.85      # (the lip catches the light; the shade under the course above)
+            lit = 1 + 0.1 * np.clip(ga, -1.5, 1.5) + 0.07 * np.clip(gb, -1.5, 1.5) + 0.05 * wob[sel] + 0.3 * np.exp(-((u - 0.085) / 0.05) ** 2)[None, :] - 0.3 * np.exp(-((u - 0.215) / 0.055) ** 2)[None, :] - 0.16 * np.exp(-((u - 0.0) / 0.03) ** 2)[None, :] - 0.16 * np.exp(-((u - 1.0) / 0.03) ** 2)[None, :]
+            pxf = (1 - v[:, None]) * th + foot; lit = lit * np.where(pxf < 2.5, 1.12, 1.0); top = v[:, None] * th - R.normal(0, 1.0) - (15 * np.exp(-((u - 0.1) / 0.13) ** 2) + 9 * np.exp(-((u - 0.62) / 0.3) ** 2))[None, :]; lit = lit * np.clip(0.16 + top / 8, 0.12, 1) ** 0.8      # (the lip catches the light; the shade under the course above)
             col[sel] = c[None, None, :] * lit[..., None]; hgt[sel] = hh + 0.03 * np.clip(ga, -1.5, 1.5)
-    dirt = np.clip(noise(H, W, 30, 14) * 0.5 + 0.16 * noise(H, W, 2, 15), 0, 1)[..., None]; col = col * (1 - 0.5 * dirt) + col.mean(2, keepdims=True) * S(250, 232, 218) * 0.5 * dirt; lich = np.clip(noise(H, W, 3.2, 16) - 1.9, 0, 1)[..., None]; col = col * (1 - 0.7 * lich) + S(176, 168, 132) * 0.7 * lich; save('tiles', col, hgt, 3.4, (512, 512))
+    dirt = np.clip(noise(H, W, 30, 14) * 0.5 + 0.16 * noise(H, W, 2, 15), 0, 1)[..., None]; col = col * (1 - 0.34 * dirt) + col.mean(2, keepdims=True) * S(250, 232, 218) * 0.34 * dirt; lich = np.clip(noise(H, W, 3.2, 16) - 1.9, 0, 1)[..., None]; col = col * (1 - 0.7 * lich) + S(176, 168, 132) * 0.7 * lich; save('tiles', col, hgt, 3.4, (512, 512))
 def concrete():      # 2 m x 2 m: the yard's old concrete, worn till its stones show
     g, a = scan('gravel_embedded_concrete'); p, b = scan('pebble_cemented_floor'); W = H = 1024; f = np.clip(0.62 * g + 0.62 * p + 0.25 * noise(H, W, 1.2, 44), -2, 2.4); c = S(163, 151, 138) * (1 + 0.3 * f + 0.022 * noise(H, W, 9, 42))[..., None]
     tint = b - b.mean(2, keepdims=True); tint -= tint.mean((0, 1)); save('concrete', c + 0.9 * tint * np.array([1.0, 0.95, 0.9], np.float32), 0.5 + 0.2 * f, 1.6, (512, 512), 82)

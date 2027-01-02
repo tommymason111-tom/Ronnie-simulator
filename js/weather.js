@@ -81,9 +81,9 @@ const U = {
   wxBox: { x: 0, y: 0, z: 1, w: 1 },    // where the map is: x0, z0, 1/width, 1/depth
 };
 const NEUTRAL = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; t.userData.keep = true; return t; })();
-// (what a spot is: under a roof or not, open to the sky, in lamp light. wxN: which way it faces)
+// (what a spot is: under a roof or not, open to the sky, in lamp light. wxN: which way it faces; wxNf: without its bumps, or a bumpy wall's corners came out speckled)
 const AT = `
-  vec4 wxqMap = texture2D(wxMask, (vWxPos.xz + wxN.xz * 0.3 - wxBox.xy) * wxBox.zw);
+  vec4 wxqMap = texture2D(wxMask, (vWxPos.xz + wxNf.xz * 0.3 - wxBox.xy) * wxBox.zw);
   float wxqTop = wxqMap.b * 14.0 - 1.0;                                     // the top of whatever's here (roof, parasol, ground)
   float wxqIn = wxqMap.r * step(vWxPos.y, wxqTop - 0.15);                      // indoors (under the roof)
   float wxqOut = 1.0 - wxqIn;
@@ -129,9 +129,9 @@ float wxFogK = 1.0;
 #ifdef WX_ON
 #ifndef WX_LIT
 #ifdef WX_BASIC
-  vec3 wxN = vec3(0.0, 1.0, 0.0);
+  vec3 wxN = vec3(0.0, 1.0, 0.0), wxNf = wxN;
 #else
-  vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+  vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), wxNf = normalize((vec4(nonPerturbedNormal, 0.0) * viewMatrix).xyz);
 #endif
   WX_AT
 #endif
@@ -194,7 +194,7 @@ if (wxA.x > 0.5) {
   const C = THREE.ShaderChunk;
   C.fog_pars_vertex = LIT_VS.pars + C.fog_pars_vertex;
   C.fog_vertex = LIT_VS.main + C.fog_vertex;
-  /* (the sun's light only where there's a fog, which every place has: the lobby, the hero and the camo page draw with a renderer of their own, where the sun's maps were never made, and nothing at all was drawn) */ C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => '#ifdef USE_FOG\n#define WX_SUN\n' + PARS + '#endif\nfloat wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);' + AT);
+  /* (the sun's light only where there's a fog, which every place has: the lobby, the hero and the camo page draw with a renderer of their own, where the sun's maps were never made, and nothing at all was drawn) */ C.fog_pars_fragment = LIT_FS.pars.replace('float wxHash', () => '#ifdef USE_FOG\n#define WX_SUN\n' + PARS + '#endif\nfloat wxHash') + C.fog_pars_fragment; patchLight(C, 'vec3 wxN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), wxNf = normalize((vec4(nonPerturbedNormal, 0.0) * viewMatrix).xyz);' + AT);
   C.fog_fragment = '#ifdef WX_SUN\n#define WX_FOG min(fogFactor, wxFill.w > 0.01 ? wxFill.w : 1.0)\n#else\n#define WX_FOG fogFactor\n#endif\n' + LIT_FS.main.replace('WX_AT', () => AT) + C.fog_fragment.replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, fogColor, WX_FOG * wxFogK )');
   const L = THREE.ShaderLib;
   L.basic.vertexShader = '#define WX_BASIC\n' + L.basic.vertexShader; L.basic.fragmentShader = '#define WX_BASIC\n' + L.basic.fragmentShader;

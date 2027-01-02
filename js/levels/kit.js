@@ -291,6 +291,8 @@ export class Kit {
   halo(x, y, z, size, color = 0xffd9a0) { (this.halos = this.halos || new GlowBatch(false, 0.42, 3.0)).add(x, y, z, size * 1.25, color); }   // (wide and soft: a glow, not a white disc)
   pool(x, y, z, size, color = 0xffc070) { (this.pools = this.pools || new GlowBatch(true, 0.42, 1.6)).add(x, y + 0.004, z, size, color); }
   // a pool that only shows at night (weather.js scales it by the lamp light: nothing by day): under outdoor lamp posts, one draw for all
+  // a glow that's only there once the lamps are on (nothing by day)
+  nightHalo(x, y, z, size, color = 0xffd9a0) { (this.nhalos = this.nhalos || new GlowBatch(false, 0.5, 3.0)).add(x, y, z, size * 1.25, color); }
   nightPool(x, y, z, size, color = 0xffe2a0) { (this.npools = this.npools || new GlowBatch(true, 0.85, 1.5)).add(x, y + 0.006, z, size, color); }
   // a real (per-pixel) light: use sparingly, a handful per level
   light(x, y, z, color = 0xffb060, intensity = 4, distance = 7, flicker = 0) {
@@ -364,6 +366,7 @@ export class Kit {
     if (this.shades) this.shades.build(this.scene);
     if (this.pools) this.pools.build(this.scene);
     if (this.npools) { const m = this.npools.build(this.scene); if (m) m.material.userData.night = true; }
+    if (this.nhalos) { const m = this.nhalos.build(this.scene); if (m) m.material.userData.night = true; }
     if (this.halos) this.halos.build(this.scene);
     // merge the furniture in 12m patches (not one mesh for the whole level), so patches out of view aren't drawn
     // (a level can sort its parts its own way instead, cellKey(box, centre, the patch it would go in, west of splitX): the pub
@@ -431,7 +434,7 @@ export class Kit {
     }
     room.foliage = this.foliage || [];      // (every hedge / bush / tree crown footprint [x0, z0, x1, z1]: tests/foliagewalls)
     room.npools = this.npools;
-    room.kitLights = { lamps: this.lamps, halos: this.halos, lights, windows: this.wxWindows };      // (weather.js: a warm pool under the outdoor lamps at night)
+    room.kitLights = { lamps: this.lamps, halos: this.nhalos ? { list: [...((this.halos && this.halos.list) || []), ...this.nhalos.list] } : this.halos, lights, windows: this.wxWindows };      // (weather.js: a warm pool under the outdoor lamps at night)
     if (late()) await breath(); room.nav = new NavGrid(room);
     if (late()) await breath(); room.tommySpots = room.nav.sampleSpots(spotCount);
     room.zfixed = this.zfixed;
