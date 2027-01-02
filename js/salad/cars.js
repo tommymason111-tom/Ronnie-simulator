@@ -19,7 +19,7 @@ import { trail } from './trail.js'; export { trail };
 import * as men from './men.js';
 import { MADE } from './made.js';
 import { whose } from './garage.js';
-import { SURFACES } from './surfaces.js';
+import { SURFACES, SURF } from './surfaces.js';
 import * as KIT from './kit.js';
 import { plateFor } from '../dingers/parts.js';
 import { People } from './people.js';
@@ -75,8 +75,8 @@ const BODY = [`
   // (the underneath: two rails, the axles, a gearbox and its exhaust, off its own metres)
   vec4 under(vec3 p) { float x = abs(p.x); vec3 c = vec3(0.055, 0.06, 0.075); float h = 0.0; h = max(h, smoothstep(0.030, 0.022, abs(x - 0.17))); h = max(h, smoothstep(0.034, 0.026, abs(abs(p.z - 0.02) - 0.33)) * step(x, 0.36)); h = max(h, smoothstep(0.018, 0.012, abs(abs(p.z) - 0.12)) * step(x, 0.17)); c = mix(c, vec3(0.19, 0.20, 0.23), h);
     float e = smoothstep(0.034, 0.024, abs(p.x - 0.075)) * step(p.z, 0.14), g = smoothstep(0.085, 0.075, x) * smoothstep(0.17, 0.16, abs(p.z - 0.27)); c = mix(c, vec3(0.42, 0.40, 0.38) * (0.75 + 0.35 * smoothstep(0.03, 0.0, abs(p.x - 0.068))), e); c = mix(c, vec3(0.28, 0.29, 0.31) * (0.8 + 0.2 * step(0.5, fract(p.z * 22.0))), g); c = mix(c, uSide * 0.75, smoothstep(0.016, 0.010, abs(x - 0.30)) * step(abs(p.z), 0.24)); return vec4(c, max(max(e, g), h)); }
-  void main() { vec3 b = vC.rgb; float t = vM.w, gl = vM.x, mt = vM.y, em = vM.z, coat = 0.0, tr = 0.0, su = t < 0.5 ? floor(vU.x * 64.0) : 0.0; if (t > 2.5) b = uSide; else if (t > 1.5) b *= texture2D(uWho, vU).rgb; else if (t > 0.5) { vec4 d = texture2D(uPics, vU); b = mix(b, d.rgb, d.a); }
-    vec3 N = normalize(vN), V = normalize(cameraPosition - vP), N0 = N; float ao = vC.a; if (su > 0.5) surface(su, vec2(clamp((fract(vU.x * 64.0) - 0.01) / 0.98, 0.0, 1.0), vU.y), vL.xyz, V, b, N, gl, mt, em, coat, tr, ao); vec3 R = reflect(-V, N); float un = smoothstep(-0.80, -0.95, vL.w) * step(abs(vL.y + 0.2), 0.22); if (un > 0.0) { vec4 u = under(vL.xyz); b = mix(b, u.rgb, un); ao = mix(ao, 0.62 + 0.30 * u.a, un); gl = mix(gl, 0.25 * u.a, un); }
+  void main() { vec3 b = vC.rgb; float t = vM.w, gl = vM.x, mt = vM.y, em = vM.z, coat = 0.0, tr = 0.0, su = t < 0.5 ? floor(vU.x * 64.0) : 0.0; vec4 pic = vec4(0.0); if (t > 2.5) b = uSide; else if (t > 1.5) b *= texture2D(uWho, vU).rgb; else if (t > 0.5) { pic = texture2D(uPics, vU); b = mix(b, pic.rgb, pic.a); if (gl > 0.99) su = ${SURF.paint}.0; else pic.a = 0.0; }      // (a picture with a gloss of 1 is on the car's own paint, whatever it's been resprayed: tools/salad/badgepic.mjs)
+    vec3 N = normalize(vN), V = normalize(cameraPosition - vP), N0 = N; float ao = vC.a; if (su > 0.5) surface(su, vec2(clamp((fract(vU.x * 64.0) - 0.01) / 0.98, 0.0, 1.0), vU.y), vL.xyz, V, b, N, gl, mt, em, coat, tr, ao); if (pic.a > 0.0) { b = mix(b, pic.rgb, pic.a); mt *= 1.0 - pic.a; } vec3 R = reflect(-V, N); float un = smoothstep(-0.80, -0.95, vL.w) * step(abs(vL.y + 0.2), 0.22); if (un > 0.0) { vec4 u = under(vL.xyz); b = mix(b, u.rgb, un); ao = mix(ao, 0.62 + 0.30 * u.a, un); gl = mix(gl, 0.25 * u.a, un); }
     { float wh = smoothstep(0.42, 0.8, min(b.r, min(b.g, b.b))) * (1.0 - em) * (1.0 - mt) * (1.0 - step(0.001, tr)), q = 1.0 - max(0.0, dot(N, V)); b *= 1.0 - wh * (0.24 + 0.34 * q * q); ao = mix(ao, ao * ao, wh * 0.6); }      // (white paint: a shade down and darker round its edges, or the sun bleaches it flat and it looks smaller than it is)
     float nl = max(0.0, dot(N, LK)), up = N.y * 0.5 + 0.5, fr = pow(1.0 - max(0.0, dot(N, V)), 5.0);
     vec3 li = mix(vec3(0.16, 0.30, 0.12), vec3(0.62, 0.62, 0.86), up) * ao * ao + vec3(1.75, 1.55, 1.25) * nl * smoothstep(0.12, 0.75, ao) + vec3(0.30, 0.36, 0.5) * max(0.0, dot(N, normalize(vec3(0.6, 0.2, -0.7)))) * ao; if (tr > 0.0) li += tr * ao * (vec3(0.55, 0.46, 0.34) * smoothstep(-0.7, 0.5, dot(N0, LK)) + vec3(0.5, 0.4, 0.28) * max(0.0, dot(-V, LK)));

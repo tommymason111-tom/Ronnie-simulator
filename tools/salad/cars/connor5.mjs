@@ -2,7 +2,7 @@
 // seaweed in it, wings half raised in three rows of long feathers, a thin gold edge on each, tips apart like fingers, a fan of a tail (that's its spoiler). YNWA on a scroll across the front, six stars over it. He sits on its back, in the middle
 import { start, paint, gold, cut, box, join, egg, onto } from '../bodies.mjs'; import { FLOOR, add, sub, norm } from '../garage.mjs'; import { curve, rod, cross, lerp, smax } from '../solid.mjs';
 import { su, shiny, righted } from '../wheelkit.mjs'; import { tailpipe } from '../fitout.mjs'; import { mould } from '../mould.mjs'; import { fancy, LAMP, LED, GUM } from '../fancy.mjs';
-import { coach, line, loft, hollow, SIDE, FRONT, BACK, TOP, PAIR, circle } from '../coach.mjs'; import { wordy, board, mend } from './noah5.mjs';
+import { coach, line, loft, hollow, leant, SIDE, FRONT, BACK, TOP, PAIR, circle } from '../coach.mjs'; import { onhull } from '../badgepic.mjs'; import { wordy, board, mend } from './noah5.mjs';
 const { sin, cos, PI, abs, max, min, hypot } = Math, TAU = 2 * PI;
 const skin = su(paint('#a00611', 0.95), 'paint'), deep = su(paint('#7a030b', 0.95), 'paint'), pit = { c: [0.016, 0.010, 0.011], gloss: 0.35, metal: 0 }, blk = { c: [0.016, 0.015, 0.017], gloss: 0.9, metal: 0 }, au = su(gold, 'chrome'), cream = { c: [0.88, 0.80, 0.60], gloss: 0.55, metal: 0 }, weed = { c: [0.035, 0.20, 0.050], gloss: 0.7, metal: 0 }, weed2 = { c: [0.07, 0.32, 0.07], gloss: 0.7, metal: 0 }, smoke = { c: [0.16, 0.165, 0.18], gloss: 0.92, metal: 0.5 }, white = { c: [1, 1, 1], gloss: 0.9, metal: 0, em: 0.5 };
 const WF = { x: 0.316, z: 0.512, r: 0.128 }, WB = { x: 0.326, z: -0.345, r: 0.146 };
@@ -56,6 +56,8 @@ export default function () { const K = start('connor5'), { P, C } = K, X = fancy
     wordy(P, 'YNWA', 0.046, n(0.0034, 0.0042), (a, b) => Q.spot(whole, FRONT, a * 1.28, sy(a * 1.28) + b, n(0.0058, 0.0085)), skin, { k: n(4, 3) });
     for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 0.046, y = 0.123 + 0.55 * x * x, r = 0.0185, c = Q.spot(whole, FRONT, x, y, 0.0075); for (let k = 0; k < 10; k++) { const [a, b] = [k, (k + 1) % 10].map(j => Q.spot(whole, FRONT, x + STAR[j][0] * r, y + STAR[j][1] * r, n(0.0014, 0.003))); tri3(P, c, a, b, [0, 0, 1], au); } }
     for (const s of [1, -1]) { P.tube([[s * 0.178, -0.030, 0.690], [s * 0.182, -0.060, 0.752], [s * 0.184, -0.078, 0.765]], n(0.020, 0.020), n(8, 5), { mat: au }); for (const q of [-1, 0, 1]) { const x = s * 0.184 + q * 0.024; P.tube(curve([[s * 0.184 + q * 0.010, -0.074, 0.758], [x + q * 0.006, -0.068, 0.786], [x + q * 0.010, -0.090, 0.794], [x + q * 0.010, -0.114, 0.782]], n(2, 1), true), (t) => 0.0125 * (1 - t ** 2.2) + 0.0015, n(6, 3), { mat: (p, nn, u, v) => (v > 0.72 ? blk : au), caps: false }); } } });
+  // ---- the club's badge, in gold, on top of each front wing: it reads from in front of it
+  const CH = leant(0.80, 0.60); X.both('layers', (hi, n) => { for (const s of [1, -1]) onhull(P, hi, 'lfcgold', [[s * 0.240, 0.206, 0.606], CH.u, CH.v], 0.104); });
   // ---- lines; two gold pipes; 1892 on the back of it
   X.both('layers', (hi, n) => wordy(P, 'YNWA', 0.036, n(0.0028, 0.0034), (a, b) => Q.spot(whole, BACK, a, 0.096 + b, 0.0014), au, { k: n(4, 3) }));
   const EX = 0.150, EY = -0.062, ER = 0.028, EZ = -0.716; for (const [lo, e] of X.LOOKS) X.put(tailpipe(EX, 0, 0, ER, { l: 0.11, mat: au })({ lo }), 'exhaust' + e, 0, EY, EZ); for (const s of [1, -1]) C.flame(s * EX, EY, EZ + 0.016, 0.042, 0xff5a10);
