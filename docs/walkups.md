@@ -14,8 +14,8 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 | Aidan O | a bit too far, and back | a hand up: he's fine. He's fine |
 | Noah | shoulders first, like a prop | folds his arms. That's it |
 | Oliver | quick, the other way round from most | his hands are the clapperboard, and it claps |
-| Dylan | the big one, arms thrown round with him | arms out low, chin up: have a look |
-| Connor | two quick steps | a finger up to the sky, a look after it, a grin |
+| Dylan | the big one, arms thrown round with him | chin up, a thumb at himself: that's who you want |
+| Connor | two quick steps | kisses his fingers, and it's for you |
 | Ethan | slouches round | flicks the crumbs off his shoulder |
 | Ian | over his shoulder, then round | a hand out: come on, then |
 | Alfie | quick and light | polishes his knuckles on his chest |

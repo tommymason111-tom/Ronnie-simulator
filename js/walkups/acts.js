@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import * as K from '../idles/kit.js';
 const { ramp, span, go, both, front, onBody, onHead, mouth, at, wide, v3, lerp, curls, SIDES, FIST, POINT, OPEN, LOOSE, CUP, PINCH, ONTO, PALM, INDEX } = K, NIP = [0, -0.02, -0.125], { THUMB } = K, FLAT = { thumb: 0.1, index: 0.05, middle: 0.05, ring: 0.06, pinky: 0.08 }, _q = new THREE.Quaternion();
+const lerp3 = (a, b, k) => [0, 1, 2].map(i => lerp(a[i], b[i], k));
 const nod = (em, part, p, y = 0, r = 0) => em.c.rag.pose[part].premultiply(_q.setFromEuler(new THREE.Euler(p, y, r, 'YXZ')));
 // how much of the hands is this (the rest is how they hang): in as it starts, out as it ends
 const hands = (s, n) => ({ hw: span(s, 0, 0.22, n - 0.24, n) }), beat = (s, a, b) => Math.sin(Math.PI * ramp(s, a, b));
@@ -36,14 +37,14 @@ function chloe(em, H, s, n) {
 function lewis(em, H, s, n) {
   const on = held(s, n), hit = Math.pow(ramp(s, 0.42, 0.62), 1.4), up = span(s, 0.66, 0.95, n - 0.65, n - 0.1), k = hit - 0.12 * ramp(s, 0.62, 0.95);
   nod(em, 'chest', -0.05 * on * (1 - hit) + 0.09 * hit * on - 0.13 * up); nod(em, 'head', -0.04 * on + 0.11 * hit * on - 0.17 * up);
-  both(em, H, on, [0.23, 1.33 - 0.2 * k, 0.36 - 0.07 * k], PALM, [-0.16, 0.75 - 0.15 * k, 0.55 + 0.15 * k], [0.55, 0.45, 0.7], [1, -0.7, -0.35], FIST); return hands(s, n);
+  both(em, H, on, [0.23, 1.36 - 0.13 * k, 0.34 - 0.05 * k], PALM, [-0.2, 0.85 - 0.1 * k, 0.5], [0.55, 0.45, 0.7], [1, -0.7, -0.35], FIST); return hands(s, n);
 }
 // HARRY: sees to his cuff, eyes on you the whole time, one eyebrow
 function harry(em, H, s, n) {
   const on = held(s, n), r = held(s, n, 0.06, 0.04), tug = beat(s, 0.62, 1.05), ch = span(s, 0.6, 0.95, n - 0.6, n - 0.05), w = front(em, 0.055, 0.27, 0.12);
   nod(em, 'chest', -0.05 * ch, -0.05 * ch); nod(em, 'head', -0.03 * ch, -0.07 * ch, 0.08 * ch);
   go(em, H, 'L', on, w, [0, 0, 0.0], [-0.94, 0.12, 0.3], [0.1, 0.5, 0.86], [0.9, -0.6, 0], ONTO);
-  go(em, H, 'R', r, front(em, 0.1 + 0.03 * tug, 0.285, 0.165), NIP, [0.9, -0.12, -0.38], [0.2, 0.75, 0.62], [-0.9, -0.55, 0.1], PINCH); return hands(s, n);
+  go(em, H, 'R', r, front(em, 0.1 + 0.03 * tug, 0.262, 0.16), NIP, [0.9, -0.12, -0.38], [0.2, 0.75, 0.62], [-0.9, -0.55, 0.1], PINCH); return hands(s, n);
 }
 // AIDAN O: goes round a bit too far, and a hand up as he comes back: he's fine. He's fine
 function aidan(em, H, s, n) {
@@ -65,17 +66,17 @@ function oliver(em, H, s, n) {
   go(em, H, 'L', on, v3().copy(c).add(at(em, 0, -0.012 * bump, 0).sub(at(em, 0, 0, 0))), PALM, [-0.75, 0.05, 0.66], [0.05, -1, 0.02], [0.9, -0.7, 0], FLAT);
   go(em, H, 'R', on, up, PALM, [0.75, lerp(0.35, 0, shut), 0.66], [-0.1, 1, lerp(-0.3, 0, shut)], [-0.9, -0.5, 0], FLAT); return hands(s, n);
 }
-// DYLAN: round he swings, arms out low, chin up: have a look at him
+// DYLAN: chin up, and a thumb at himself: that's who you want. The front man
 function dylan(em, H, s, n) {
-  const on = held(s, n), up = span(s, 0.25, 0.7, n - 0.65, n - 0.1);
-  nod(em, 'chest', -0.08 * on); nod(em, 'head', -0.13 * up, 0.06 * up, 0.05 * up);
-  both(em, H, on, [0.5, 1.03, 0.16], PALM, [0.8, -0.52, 0.3], [0.12, -0.25, -0.96], [0.3, -0.8, -0.75], LOOSE); return hands(s, n);
+  const on = held(s, n), up = span(s, 0.25, 0.65, n - 0.65, n - 0.1), tap = beat(s, 0.52, 0.76) + beat(s, 0.78, 1.02);
+  nod(em, 'chest', -0.07 * up); nod(em, 'head', -0.1 * up + 0.05 * tap, 0.05 * up, 0.06 * up);
+  go(em, H, 'L', on, front(em, 0.14, 0.36, 0.125 - 0.025 * tap), [0, 0, -0.03], [-0.62, 0.5, 0.58], [0.4, 0.6, -0.68], [1, -0.8, 0], THUMB); return hands(s, n);
 }
-// CONNOR: a finger up to the sky, a look after it, and back to you with a grin
+// CONNOR: kisses his fingers, and it's for you
 function connor(em, H, s, n) {
-  const on = held(s, n), look = span(s, 0.3, 0.6, 0.85, 1.2);
-  nod(em, 'chest', -0.05 * on); nod(em, 'head', -0.3 * look, -0.06 * look, 0.03 * look);
-  go(em, H, 'R', on, at(em, -0.25, 1.72, 0.25), NIP, [0.03, 1, 0.08], [0.05, 0, -0.9], [-0.7, -0.5, 0.25], POINT); return hands(s, n);
+  const on = held(s, n), you = ramp(s, 0.58, 0.95), k = beat(s, 0.3, 0.75), up = span(s, 0.65, 1, n - 0.65, n - 0.1);
+  nod(em, 'chest', 0.03 * k - 0.04 * up, 0.06 * up); nod(em, 'head', 0.08 * k - 0.07 * up, -0.05 * up, 0.05 * up);
+  go(em, H, 'R', on, mouth(em, 0.024, 0.014, v3()).lerp(at(em, -0.27, 1.36, 0.46), you), lerp3(NIP, PALM, you), [lerp(0.35, -0.12, you), lerp(0.8, 0.5, you), lerp(-0.5, 0.8, you)], [lerp(-0.25, -0.3, you), lerp(0.5, -0.9, you), lerp(0.8, 0.5, you)], [-0.5, -1, 0.15], curls(PINCH, LOOSE, you)); return hands(s, n);
 }
 // ETHAN: crumbs, on his shoulder. Flicked off
 function ethan(em, H, s, n) {
