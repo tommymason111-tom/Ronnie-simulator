@@ -8,7 +8,7 @@ export const CARS = {
   lewis: { name: 'THE BATMOBILE', c: ['#1b1c1f', '#c8ccd2'], joke: 'He\'s Batman. At night. In a vest.', horn: 'boost', trail: 'flames', bang: 'protein' },      // (lewis5: garage.js firstOf)
   harry: { name: 'GOING TO THE DATE SPOT', c: ['#b3082a', '#ffe3df'], joke: 'Table for two. Booster seat for one.', horn: 'smooch', trail: 'hearts', bang: 'hearts' },
   aidan: { name: 'THE BARREL', c: ['#9c5a26', '#0d0b0c'], joke: 'Just the one lap.', horn: 'burp', trail: 'froth', bang: 'pints' },
-  noah: { name: 'THE DEMOLITION TRUCK', c: ['#ff9800', '#1b1b1b'], joke: 'Reverses with a beep. Forwards with a wall.', horn: 'reverse', trail: 'dust', bang: 'bricks' },
+  noah: { name: 'THE WRECKING BALL', c: ['#3b3f47', '#f2a900'], joke: 'Came in for a quick look. Left through the kitchen.', horn: 'reverse', trail: 'dust', bang: 'bricks' },
   oliver: { name: 'THE SECURITY BUGGY', c: ['#ffe21a', '#1a3f9e'], joke: 'Seen you on camera four. Posted it.', horn: 'reverse', trail: 'likes', bang: 'flash' },      // (oliver4: garage.js firstOf)
   dylan: { name: 'CHAMPAGNE SUPERNIBLET', c: ['#17171a', '#d9b25a'], joke: 'Anyway, here\'s Dylan.', horn: 'riff', trail: 'notes', bang: 'rubbish' },      // (dylan2: garage.js firstOf)
   connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'Just the one. Then just the one more.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
