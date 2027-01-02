@@ -1,0 +1,48 @@
+1|Front, from the car park|10:1.65:-21:3.5:2.2:-12
+2|Front doors|8.5:1.65:-16.5:4:1.5:-12
+3|Car park, from the road|7.8:1.65:-22.8:13:0.9:-8
+4|Front, from the middle bays|12:1.65:-14:6:2:-16.5
+5|Front, from the far bays|11.8:1.65:-9.5:5:1.8:-17
+6|Front corner by the staff door|1.5:1.65:-17:13:1.2:-15
+7|Entrance, booking desk|4.8:1.6:-11.9:1.2:1.1:-10.3
+8|Entrance, way in to the pub|2.6:1.6:-11.6:2:1.1:-7
+9|Main room, just inside|0.6:1.6:-7.6:-1.5:1.1:4
+10|Main room, looking back to the door|-1.5:1.6:6.8:1.5:1.1:-8
+11|The bar|-0.3:1.6:-4:5:1:2
+12|The bar, from the other end|0.5:1.6:6.5:5:1.1:-2
+13|Behind the bar|5.2:1.65:6.8:3.8:1:-4
+14|End of the bar, by the corridor|6.4:1.6:-0.8:6.4:1.1:7
+15|DJ booth|-3.2:1.7:-5.2:-0.6:1:-8.5
+16|Raised seating|-4.3:1.8:-1.2:-9:1:-8
+17|Raised seating, looking out|-8.8:1.8:-7.8:-3:1:1
+18|Main room, kitchen side|-2.5:1.6:0.5:-9.5:1.1:6.5
+19|Conservatory|1.6:1.6:9.2:-6:1:15.5
+20|Conservatory, looking back to the pub|-7.5:1.6:15.3:2:1.2:8.2
+21|Corridor to the garden|-9:1.6:8.3:-9:1.2:16
+22|Passage to the garden|3.7:1.6:8.4:3.7:1.2:16
+23|Gambling room|6.9:1.6:8.5:6.9:1:15
+24|Gambling room, other way|6.9:1.6:14.9:6.9:1:8
+25|Staff room|6.7:1.6:-6.3:10.2:1:-0.8
+26|Back room, beer kegs|7.5:1.6:0.5:10:0.9:7
+27|Back room, other way|10.1:1.6:7.3:7.6:1:0.5
+28|Pub kitchen|-10.3:1.6:1.4:-13.5:1:-8
+29|Pub kitchen, other way|-10.5:1.6:-8.3:-13.5:1:1
+30|Kitchen, far end|-10.8:1.6:-9.5:-15.5:1:-14
+31|Corridor to the toilets|-5.1:1.6:-9.1:-5.2:1.2:-12.5
+32|Gents (pub)|-5:1.6:-12.8:-9.8:1:-15.5
+33|Disabled toilet|-6.2:1.6:-9.3:-9:0.9:-12
+34|Ladies (pub)|0:1.6:-9.4:-4:1:-14.8
+35|Way into the restaurant|-10:1.6:4.6:-15:1.3:3.2
+36|Restaurant|-15.5:1.6:4:-26:1.1:-6
+37|Restaurant, from the window end|-27.5:1.6:8:-17:1.1:-8
+38|Restaurant, top end|-25:1.6:-13:-19:1.1:4
+39|Restaurant bar|-19.5:1.6:-7:-14.8:1.2:0
+40|Restaurant side room|-30:1.6:2.6:-38:1.2:-5
+41|Hall to the restaurant toilets|-18.5:1.6:-15:-19.5:1.2:-19.7
+42|Ladies (restaurant)|-22.2:1.6:-19.9:-22.6:0.9:-21.8
+43|Gents (restaurant)|-20:1.6:-20.1:-17.2:1:-23.4
+44|Garden, out of the back door|-9:1.65:17.3:0:0.9:27
+45|Garden, back of the pub|1:1.65:28:2:1.9:16
+46|Garden bar and patio|-6:1.65:26:2:1.2:33
+47|Garden, decking by the river|-9:1.95:41:-7:1.1:25
+48|Garden, smoking shelter|6.2:1.65:28.6:9.5:1.1:25
