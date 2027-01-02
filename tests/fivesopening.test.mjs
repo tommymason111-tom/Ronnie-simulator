@@ -5,7 +5,7 @@ import { launch, newPage, sleep, checker, startGame } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';
 const PART = process.env.PART || 'solo,room,host', PH = process.env.WIDE ? { width: 1280, height: 720, opening: true } : { width: 390, height: 844, mobile: true, opening: true }, till = (p, f, a, t = 40000) => p.waitForFunction(f, a, { timeout: t, polling: 50 }).then(() => true, () => false);
-const at = (p) => ev(p, () => { const f = RS.director.fives, o = f.op; return { st: f.state, host: f.host, shot: o && o.shot, t: o && +o.t.toFixed(1), wait: o && +o.waitT.toFixed(1), ph: f.match && f.match.phase, mt: f.match && +f.match.t.toFixed(2) }; });
+const at = (p) => ev(p, () => { const f = RS.director.fives, o = f.op; return { st: f.state, s: +(f.st || 0).toFixed(1), rdy: !!f.ready_, host: f.host, shot: o && o.shot, t: o && +o.t.toFixed(1), wait: o && +o.waitT.toFixed(1), ph: f.match && f.match.phase, mt: f.match && +f.match.t.toFixed(2) }; });
 async function solo(C, b) {
   const p = await newPage(b, PH); await p.addInitScript(() => { window.__fvHold = 1; }); await startGame(p, { place: 'cage', mode: 'fives' }); await till(p, () => RS.director.fives && RS.director.fives.state === 'pick'); await ev(p, () => RS.director.fives.act('kick')); if (!C.ok(await till(p, () => RS.director.fives.state === 'open'), 'no opening') && !(await at(p)).shot) return;
   await ev(p, () => { RS.renderer.setAnimationLoop(null); }); await sleep(1200);
