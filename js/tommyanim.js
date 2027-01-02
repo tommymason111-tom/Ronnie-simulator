@@ -147,7 +147,7 @@ export function animPost(rag, dt) {
   if (rag.posePreset) posePreset(rag, rag.posePreset);      // (a test pose held: arms crossed, hands on hips: js/bodyrules.js)
   backRules(rag);      // (his back and neck no further than they go, before his arms are kept off them)
   // b. the arms kept out of his own torso (a smooth function of the pose: it adds no jumps of its own)
-  const prof = torsoProfile(rag); if (prof) clearArms(rag, prof);
+  const prof = torsoProfile(rag); if (prof) { hung(rag); clearArms(rag, prof); }
   // c. Tommy in layers: the body's rules (joint limits, the head, the forearms past each other: js/bodyrules.js)
   if (rag.layers && !rag.noRules) for (let i = 0; i < 2; i++) { bodyRules(rag); if (prof) clearArms(rag, prof); }      // (and off the torso again after: twice, as each can undo the other a little)
 }
@@ -184,6 +184,15 @@ function pinBack(rag, S, d) {
     P['uArm' + S].premultiply(_q2.setFromUnitVectors(_e1.normalize(), _d.normalize())).normalize(); P['lArm' + S].premultiply(_q2.setFromUnitVectors(_f1.normalize(), _pw)).normalize();
   }
 }
+// AN ARM HUNG AT HIS SIDE RESTS AGAINST HIS SHIRT: standing or walking, his upper arm may sit 8 cm nearer than the profile's edge, which is his
+// baggy sleeve and the shirt under it both, as thick as they ever are. Kept clear of all that, his arms were held out at 45 to 54 degrees, walking and
+// standing. Only for an arm where the walk or the stand has put it (gait.js update: rag.armHang); less and less as anything else moves it, and
+// not at all in an emote, which are as they were
+const HANG_U = 0.08, HANG_L = 0.01;
+function hung(rag) {
+  const h = rag.armHang, f = rag.frameNo || 0; if (!h || f - h.f > 1) return; const em = f - (rag.emoF ?? -9) < 2 ? 1 - (rag.emoW || 0) : 1;
+  for (const S of ['L', 'R']) h[S].k = em * (1 - sstep((qAng(rag.pose['uArm' + S], h[S].q) - 0.26) / 0.52));
+}
 const TS = [[0.5, 'u'], [0.75, 'u'], [1, 'u'], [0.3, 'f'], [0.6, 'f'], [0.85, 'f'], [1, 'h']];
 const _u0 = new THREE.Quaternion(), _l0 = new THREE.Quaternion(), _u1 = new THREE.Quaternion(), _l1 = new THREE.Quaternion();
 function clearArms(rag, prof) {
@@ -203,14 +212,14 @@ function clearArms(rag, prof) {
   }
 }
 function clearArm(rag, prof, S, room, pin, pinned) {
-    let sw = 0;
+    let sw = 0; const h = rag.armHang, hang = h && !pinned && (rag.frameNo || 0) - h.f <= 1 ? h[S].k : 0;
     if (pinned && rag.girdle) { armPts(rag, S); _w0.copy(rag.parts['lArm' + S].def.dir).applyQuaternion(rag.pose['lArm' + S]).multiplyScalar(pin.d).add(_E); }
     for (let it = 0; it < (pinned ? 6 : 3); it++) {
       armPts(rag, S);
       let best = 0, bl = 0;
       for (const [t, k] of TS) {
         if (k === 'u') _pt.copy(_Ju).lerp(_E, t); else _pt.copy(_E).lerp(_H, t);
-        const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh) + prof.cloth - (room ? (k === 'u' ? room.u : room.l) || 0 : 0);
+        const rad = (k === 'u' ? prof.ru : k === 'f' ? prof.rf : prof.rh) + prof.cloth - (room ? (k === 'u' ? room.u : room.l) || 0 : 0) - (k === 'u' ? HANG_U : HANG_L) * hang;
         if (_pt.distanceToSquared(_Ju) < prof.pit2) continue; toBind(rag, _pt, _bd); const o = torsoDepth(prof, _bd.x, _bd.y, _bd.z, rad);
         if (o.d > 0.006 && o.d > best) { best = o.d; _n.set(o.nx, 0, o.nz).applyQuaternion(_q); _d.copy(_pt).sub(_Ju); bl = _d.length(); _e.copy(_n); _c.copy(_d); }
       }

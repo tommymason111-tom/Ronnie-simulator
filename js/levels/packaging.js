@@ -246,8 +246,10 @@ const unitPrice = (d) => { const m = /^([\d.]+)\s*(kg|g|ml|L|cl)$/.exec(d.size |
 export const FITLOG = [];      // every bit of text on a pack or a ticket: did it fit its space at a size you can read? (tests/shopsigns)
 const NAME_PX = 10;      // (a pack's name: the size it's started at, at least, when there's room: tests/shopsigns wants 9 or more)
 const SANS = '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif', NARROW = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
+// (how far down it has to come, near enough, in one go: a word's as wide as it's tall. Then half a pixel at a time from just above that, as ever: a step at a time all the way was most of the half a second all this takes)
+const down = (px, k, min) => { const n = k < 1 ? Math.floor(px * (1 - k) / 0.5) - 2 : 0; return n > 0 && px - n * 0.5 > min ? px - n * 0.5 : px; };
 function T(g, s, cx, cy, maxW, size, col, { w = 900, f = SANS, rot = 0, min = 5, al = 'center', where = '' } = {}) {
-  let px = size; g.font = `${w} ${px}px ${f}`;
+  let px = size; g.font = `${w} ${px}px ${f}`; { const m = g.measureText(s).width, to = down(px, maxW / m, min); if (to !== px) { px = to; g.font = `${w} ${px}px ${f}`; } }
   while (g.measureText(s).width > maxW && px > min) { px -= 0.5; g.font = `${w} ${px}px ${f}`; }
   const fits = g.measureText(s).width <= maxW + 0.5; FITLOG.push({ text: s, where, fits, px });
   g.save(); g.translate(cx, cy); g.rotate(rot); g.fillStyle = col; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore();
@@ -256,8 +258,8 @@ function T(g, s, cx, cy, maxW, size, col, { w = 900, f = SANS, rot = 0, min = 5,
 // words on up to `lines` lines, only ever broken between words, as big as fits (never cut off: it says so in FITLOG if not)
 // (floor: start at least this big when the space is tall enough for a line of it; the fit still shrinks it if it must)
 function TW(g, s, x, y, maxW, maxH, size, col, { w = 900, f = SANS, lines = 2, min = 5, al = 'left', where = '', gap = 1.08, floor = 0 } = {}) {
-  const words = s.split(' '); size = Math.max(size, Math.min(floor, maxH / gap));
-  for (let px = size; px >= min; px -= 0.5) {
+  const words = s.split(' '); size = Math.max(size, Math.min(floor, maxH / gap)); g.font = `${w} ${size}px ${f}`; const from = down(size, Math.min(maxW / Math.max(...words.map(q => g.measureText(q).width)), maxW * lines / g.measureText(words.join('')).width), min);
+  for (let px = from; px >= min; px -= 0.5) {
     g.font = `${w} ${px}px ${f}`; const out = []; let line = '';
     for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; }
     out.push(line);

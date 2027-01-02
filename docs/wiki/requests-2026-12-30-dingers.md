@@ -71,3 +71,89 @@ What each gives the others (made to work when the other's isn't there yet):
 - `dingers/dylan.js`: `make({ r, turn, gone })` -> `{ group, tick(dt, look), act(name), busy(), head(v), dispose() }`, or null. `group`: feet at 0, 0, 0, facing +z, 1.0 tall. `look`: what he looks at (a Vector3: the car, or you). A new act while one's going blends into it.
 - `dingers/acts.js`: `ACTS`, just names, no three.js: hanging about `rag` `tea` `guitar` `liam` `clipboard` `knee` `bubble` `lean`; people `hello` `helloBig` `himself` `bye`; picks `builds` `spray` `body` `engine` `wheel` `inside`; answers `yes` `love` `tut` `locked` `think` `horn`.
 - `dingers/lines.js`: `line(kind, key)` -> `{ t, act }`, never the same one twice running.
+
+## Real parts (the owner, 2027-01-01; branch `claude/cars`, not live yet)
+
+> Remove full kit tab [...] Remove performance tab for now [...] For body work only have exhaust and spoiler here [...] So only work on burger car first, You should also be able to view in first person too in mod shop
+
+- Asked and made, on THE BURGER: respray (22), neon (12), rims (10), tyres (10), tyre smoke (10), stickers about all of them (any car, three places), their number plate or your own typed in, spoilers and exhausts (8 each), inside colours (10), seats (8), steering wheels (8), horns (26), SIT IN IT. Trails throw real things out (they never stay). Gone: FULL KITS, PERFORMANCE, window tint, the rest of the inside.
+- Other cars wait for the owner to see the burger. Dylan's two lines for INTERIOR COLOUR have no clip yet (`tools/voice_lines/dylan.json`).
+- Not settled: the owner's line "Add a few different horns and" stops there.
+
+## 2027-01-01, later: the burger again
+
+> The flag/antenna should be something else you can change with a couple for each person. Not limited to just them though. [...] neon lights should also be more realistic [...] not quite as bright and glow more under the car [...] Also is this something we can turn into a script [...] The antennas and spoilers should all fit the cars correctly [...] mold to the car for each one properly. You should also be able to choose if your paint is matte or shiny [...] Still only edit the burger for now [...] Actually remove exhaust edits from the game, just have one exhaust model different for each car but normal not over the top. Also make sure the antenna doesn't interfere with the spoilers
+
+- Made, on THE BURGER only: AERIAL (33 things: two about each of them and a bare one, anybody can have any), spoilers and aerials moulded to the car, SHINY / MATTE over any paint, neon as four strips tucked under it, EXHAUST gone from the shop and one plain pair on the car.
+- Not started: the script for the other 63. It waits till the owner's happy with the burger.
+
+> Burger is good but needs a bigger central circle boost bit where the chili boost comes out off
+
+> For Oliver I need you to make the Weinermobile from this picture for him as a car
+
+- Made (2027-01-01): one big round booster in the middle of the burger's back. THE WIENERMOBILE, a fifth car for Oliver (none of his four taken away), the badge says Oliver Mayer, and the whole mod shop works on it.
+
+> The back of the weiner mobile is not working with the boost bits, the small and big boosts are going through the back of it which is wrong, the car should be modeled around these so this doesn't happen and so they look integrated
+
+- Done (2027-01-01): the bun swells into a socket round the booster and each pipe, with a seal. The rule for every car from now on. The burger's booster wasn't changed.
+
+> Do the same with the number plates and headlights etc
+
+- Done (2027-01-01) on the burger and the Wienermobile: headlamps, tail lights, number plates, bumpers, and the burger's booster and pipes. The 64 others haven't been done.
+
+> Also show me the all cars photos again
+
+- `docs/cars/` made again with everybody's cars; the Wienermobile is number 66.
+
+> I want a few more cars, for Lewis. Bat mobile, Incredibles Car, Porsche Gt911, BMW 2 Series Coupe (F22). Some cars can be a bit longer/wider/taller if needed. In these colours and styles too for the standard look (2027-01-01, with a photo of each)
+
+- Done (2027-01-01, `claude/cars`): THE BATMOBILE (`lewis5`, win 5 as Lewis), THE INCREDIBILE (`lewis6`, finish 10), THE GT3 (`lewis7`, score 15), THE 2 SERIES (`lewis8`, win 8). Numbers 67 to 70 in `docs/cars/`. All four take everything in the mod shop. They're drawn longer than the others; how they hit the ball and drive is the same.
+- The BMW follows the photo, which is the newer shape (G42), not the F22 he named.
+- Dylan has a line for each, with no voice clip yet.
+
+> Don't need to do unlock details for these yet I'm just deciding what cars to add in the game so far. For Ronnie here are some others to add also they can be longer and flatter too: Ferrari f40, An invisible car (because Ronnie doesn't have one yet), DeLorean from back to the future, Red bull car (2027-01-01, a photo of each)
+
+> For Oliver as well I want two more cars. One of him using his e-bike so he pedals when accelerating etc. And one where it's called 'walking' and there's no car it's just him walking (using his model)
+
+> I also want Dylan's other car to be a double decker bus and it's called double decker niblet, this can be on the side too. And for Alfie I need a Bag mobile, which is a car that is based off of a bag of his special stuff
+
+> The zip bag is best but I need it mainly empty with a little bit at the bottom. The bag should be slightly open and Alfie is sitting in it with the steering wheel inside (of six drawn ideas, `docs/cars/bag-mobile-ideas.jpg`)
+
+- Done (2027-01-01, `claude/cars`, not live): `ronnie5` to `ronnie8`, `oliver6`, `oliver7`, `dylan5`, `alfie5`, numbers 71 to 78 in `docs/cars/`. All free for now: unlock rules are still to be decided. No voice clips for Dylan's lines about them.
+- Alfie's special stuff is sugar, as in his emote.
+
+> I want the bag to be thinner, seal to be going from front to back and Alfie's head poking out the top. Should be a bit more stuff in the bag and remove the it's sugar on the side (2027-01-01, of the first Bag Mobile)
+
+- Done the same day: a flat zip bag on its long edge in a blue frame, the seal nose to tail and open round Alfie's neck, about a third full, SPECIAL STUFF alone on the side.
+
+> Wheels attached to the bag and no frame for the bottom, number plate on the back and lights etc on the bag, bag can be slightly wider, only slightly / And slightly bigger maybe (2027-01-01, of the second)
+
+- Done the same day: the bag is the whole car. Axles through it, lamps and pipes let into it through rubber rings, plates on patches, blue tape over the seal at the back for the shop's spoilers and stickers. 47 cm wide (was 42), 154 long (was 115, in a frame as long).
+
+> Harry's van should be the candy van from his emote more detailed / Ben should have a Turkish airlines plane one. And the mobility scooter. / Make Alfie's bag taller. [then] Alfie's bag car about double the height / Ian should have one called the rice cooker / Tommy should have the mini countryman as pictured, and one call the ball. Noah should have the Red Devil / Tommy should have the kopparberg mobile. / Dylan should have the dinger, this should be a little black car with a lamppost crashed into the front of it. / Connor should have the liverbird / Aidan w should have the Lidl mobile (2027-01-01)
+
+- Ids: `harry2` (made again), `ben5`, `ben6`, `ian5`, `tommy5`, `tommy6`, `tommy7`, `noah5`, `dylan6`, `connor5`, `aidanw5`. Free for now, as the eight before. Aidan W keeps his scooter and Ben has one too ("Aidan and Ben should have one", the owner, 2027-01-01).
+- Alfie's bag, the same day, in three more messages: about double the height; "Less stuff in the bag"; "His chair can be suspended by a bar"; "And colour changes the colour of the powder too" (surface `powder`, 43, takes the respray).
+
+- Done (2027-01-01, `claude/cars`, not live): the eleven above, built and checked in a match. They're numbers 79 on in `tools/salad/sheets.mjs`; `docs/cars/` is still to be made again.
+
+> Add a Guinness mobile for Aidan, I want ones like this to have the wheels on the actual thing so wheels on the Guinness rather than having a bottom. Same with the kopparberg and Tommys ball one. Tommys ball needs to be ball with hair like the emote. (2027-01-01)
+
+> Lidl mobile should be a Lidl bag like in Lidl but with wheels, and Aidan is out the top of the bag with the handles hanging down (2027-01-01, of the delivery van)
+
+- So: a car that's a THING has its wheels straight on the thing, never a chassis under it (the bag, the bottle, the ball, the pint). Aidan's is `aidan5`. The Ball is a football with curly hair growing out of it: not the emote's skin, which is a body part.
+
+> Turkish airlines should have proper wings so a bit longer, And his scooter should be revolved around the fact that he's old (2027-01-01, `ben5`, `ben6`)
+
+> The dinger car should be called round about nightmare instead / Number plates should go on the plan rather than a random bit sticking out the bottoms, this should be a rule for all other cars too [later] Remove dinger from Dylan's lamppost car
+
+> Aidans scooter should be more detailed to focus on that his knee hurts and he doesn't want to walk (`aidanw`, Aidan W's first car)
+
+> Tommys ball car should be skin colour and like the ball in the emote (not done: a body part. It stays a hairy football; the owner was told)
+
+> Show updated picture of all the cars, make a html page or artifact [...] shows all cars per person and i should be able to mark which ones to keep and comment under each one if it needs a change, i should be able to click on the picture to see car from different angles.
+
+- **Rule, all cars: a number plate goes flat on the thing itself, front and back. Never on a block, bracket or bar sticking out at the bottom.** `X.tag(y, z, side, tilt)` in `fancy.mjs`; make the body flat there and blend it in (`ben5.mjs` `brow`, `connor5.mjs` `chin`).
+- `dylan6` is ROUND ABOUT NIGHTMARE, its boot says NIGHTMARE, its own plate WRONG EXIT (`OWN`, `plateFor` in `js/dingers/parts.js`: a car with its own plate; Dylan's others keep his).
+- `ben6` is THE OLD BOY, `aidanw5` THE LIDL BAG, `aidan5` THE GUINNESS MOBILE.
+- The page to mark them on: made by `tools/salad/picker/` (see its README), a private artifact. What's marked is in its `cars` collection, a document each.

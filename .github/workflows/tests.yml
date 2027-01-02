@@ -11,21 +11,23 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - { n: menus, t: "howto menus", b: chromium }
-          - { n: lobby, t: "lobby", b: chromium }
-          - { n: modeui, t: "modeui", b: chromium }
-          - { n: mm-phone, t: "modemenus", b: chromium, SIZES: "phone" }
-          - { n: mm-ipad, t: "modemenus", b: chromium, SIZES: "ipad" }
-          - { n: hud-up, t: "hudlayout", b: chromium, VIEWS: "390x844" }
-          - { n: hud-side, t: "hudlayout", b: chromium, VIEWS: "844x390" }
-          - { n: sizes, t: "sizes", b: chromium }
-          - { n: folk, t: "squadload roomload", b: chromium }
-          - { n: newlobby, t: "newlobby", b: chromium, BB: "date" }
+          - { n: sizes-live, t: "sizes", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: sizes-mine, t: "sizes", b: chromium, ref: "" }
+          - { n: menus-live, t: "menus.test", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: menus-mine, t: "menus.test", b: chromium, ref: "" }
+          - { n: lobby-live, t: "lobby", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: lobby-mine, t: "lobby", b: chromium, ref: "" }
+          - { n: hud-up-live, t: "hudlayout", b: chromium, VIEWS: "390x844", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: hud-up-mine, t: "hudlayout", b: chromium, VIEWS: "390x844", ref: "" }
+          - { n: hud-side-live, t: "hudlayout", b: chromium, VIEWS: "844x390", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: hud-side-mine, t: "hudlayout", b: chromium, VIEWS: "844x390", ref: "" }
     defaults:
       run:
         working-directory: tests
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

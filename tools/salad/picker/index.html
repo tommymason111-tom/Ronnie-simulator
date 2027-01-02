@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dingers car picker</title>
+<meta name="claude:search" content="Every car in the game, grouped by whose it is, as a picture list for deciding what stays, with how many each person has. Tap a name for their whole garage, mark each car keep, change or get rid, write a note under it, and tap a picture to turn the car round and see it from every side, from above and up close. White page with black and yellow number plate headings. A car review sheet, garage checklist or turntable gallery.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..112,500..900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#111,#f4f4f2);--soft:light-dark(#5b5b5b,#b3b3b0);--line:light-dark(#d9d9d6,#3a3a38);--field:light-dark(#f3f3f0,#1f1f1e);--plate:#ffd21c;--keep:#0b7a3b;--change:#b64a00;--drop:#c01824}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:124px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Archivo,"Arial Narrow",Arial,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:16px}
+header{background:var(--plate);color:#111;padding-block:22px 18px}
+h1{margin:0;font-size:clamp(32px,7vw,52px);line-height:1.05;font-weight:900;font-stretch:85%}
+header p{margin:8px 0 0;max-width:60ch}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}
+.row{display:flex;gap:8px;overflow-x:auto;padding-block:7px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+button,.row a{font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.row a,.row button{flex:none;display:flex;align-items:center;padding:0 13px;border-radius:8px;border:1.5px solid var(--line);background:none;text-decoration:none;font-weight:700}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row a{font-size:15px}
+:focus-visible{outline:3px solid #0a66ff;outline-offset:2px}
+section{padding-block:26px 6px}
+h2{margin:0 0 14px;font-size:17px;font-weight:700}
+h2 button{display:inline-flex;align-items:center;gap:12px;border:0;padding:0;background:none}
+h2 b,#lwho{display:inline-block;padding:3px 18px 1px;background:var(--plate);color:#111;border-radius:8px;box-shadow:inset 0 0 0 3px #111;font-size:34px;line-height:1.25;font-weight:900;font-stretch:80%}
+#lwho{font-size:26px;padding:2px 14px 0}
+.row i{font-style:normal;margin-left:7px;min-width:24px;padding:0 6px;border-radius:5px;background:var(--plate);color:#111;text-align:center;font-weight:900}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.box .tiles button{position:relative;padding:0;min-height:0;overflow:hidden;background:#a3a9b3;border:3px solid transparent;border-radius:9px;line-height:0}
+.tiles img{width:100%;height:auto;aspect-ratio:480/380;display:block}
+.tiles b{position:absolute;left:4px;top:4px;padding:0 5px;border-radius:4px;background:var(--plate);color:#111;font-size:13px;line-height:1.4}
+.tiles [data-m=keep] b{background:var(--keep);color:#fff}.tiles [data-m=change] b{background:var(--change);color:#fff}.tiles [data-m=drop] b{background:var(--drop);color:#fff}
+.box .tiles [aria-pressed=true]{border-color:#0a66ff}
+#lname{margin:0}#many{flex:1;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:22px 16px}
+article{display:flex;flex-direction:column;border-radius:12px;background:var(--field);overflow:hidden;box-shadow:0 0 0 1.5px var(--line)}
+article[data-m=keep]{box-shadow:0 0 0 4px var(--keep)}article[data-m=change]{box-shadow:0 0 0 4px var(--change)}article[data-m=drop]{box-shadow:0 0 0 4px var(--drop)}
+article[data-m=drop] img{filter:grayscale(1)}
+.ideas{margin:26px 0 12px;font-size:22px;font-weight:900;font-stretch:88%;scroll-margin-top:124px}
+.idea h3{display:flex;gap:9px;align-items:baseline}.idea h3 b{flex:none;padding:0 7px;border-radius:5px;background:#0a53d6;color:#fff;font-size:15px;line-height:1.5}
+.idea textarea{min-height:46px}
+.pic{position:relative;display:block;width:100%;padding:0;border:0;background:#a3a9b3}
+.pic img{display:block;width:100%;height:auto;aspect-ratio:480/380}
+.pic b{position:absolute;left:10px;top:10px;min-width:36px;padding:2px 8px;border-radius:6px;background:var(--plate);color:#111;font-weight:900}
+.pic span{position:absolute;right:10px;top:10px;padding:4px 10px;border-radius:6px;background:#111c;color:#fff;font-size:14px;font-weight:700}
+.txt{padding:12px 12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+h3{margin:0;font-size:20px;line-height:1.15;font-weight:800;font-stretch:88%}
+.txt p{margin:0;color:var(--soft);font-size:15px;flex:1}
+.was:empty{display:none}.was{font-size:14px;font-style:italic;opacity:.8}
+.new{align-self:start;padding:1px 8px;border-radius:5px;background:#0a53d6;color:#fff;font-size:13px;font-weight:800}
+.marks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.marks button{border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-weight:800;padding:0 4px}
+.marks [data-k=keep][aria-pressed=true]{background:var(--keep);border-color:var(--keep);color:#fff}
+.marks [data-k=change][aria-pressed=true]{background:var(--change);border-color:var(--change);color:#fff}
+.marks [data-k=drop][aria-pressed=true]{background:var(--drop);border-color:var(--drop);color:#fff}
+textarea{width:100%;min-height:62px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;resize:vertical;display:block}
+.say{min-height:1.3em;font-size:13px;color:var(--soft)}
+.none{padding:20px 0;color:var(--soft)}
+#state{font-size:14px;margin:8px 0 0;font-weight:700}
+footer{padding-block:36px 60px;color:var(--soft)}
+dialog{width:min(100vw,900px);max-width:none;height:100%;max-height:none;margin:auto;padding:0;border:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000c}
+.box{min-height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 16px 20px}
+.top{display:flex;gap:10px;align-items:center}.top h3{flex:1;font-size:23px}
+.box button{border:1.5px solid var(--line);border-radius:8px;background:var(--field);font-weight:800;padding:0 14px}
+#spin{position:relative;width:100%;aspect-ratio:480/380;max-height:62vh;background:#a3a9b3 center/contain no-repeat;border-radius:12px;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;display:grid;place-items:center}
+#spin canvas{width:100%;height:100%;object-fit:contain;display:block}
+#spin em{position:absolute;padding:6px 14px;border-radius:8px;background:#111c;color:#fff;font-style:normal;font-weight:700}
+.turn{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center}
+.turn button{font-size:22px;padding:0}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin:0}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ways button{padding:0 4px}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:620px){.ways{grid-template-columns:repeat(6,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Which cars stay?</h1><p>Tap a name to see everything in their garage, or a picture to turn that car round. Mark each one and write what needs changing. Under the cars are new ideas for each person. It saves as you go.</p><p id="state" role="status">Getting your marks…</p></div></header>
+<nav aria-label="Find a car"><div class="in"><div class="row" id="show"></div><div class="row" id="who" style="padding-top:0"></div></div></nav>
+<main class="in" id="list"></main>
+<footer class="in">When you're done, tell Claude "I've marked the cars" and it reads everything here. The ideas you pick get drawn first.</footer>
+<dialog id="look" aria-labelledby="lname"><div class="box">
+<div class="top"><span id="lwho"></span><span id="many"></span><button id="shut">Close</button></div>
+<h3 id="lname"></h3>
+<div id="spin"><canvas id="cv" width="480" height="380"></canvas><em id="wait">Loading…</em></div>
+<div class="turn"><button id="tl" aria-label="Turn left">&#8592;</button><input type="range" id="at" min="0" max="11" value="0" aria-label="Turn the car"><button id="tr" aria-label="Turn right">&#8594;</button></div>
+<div class="tiles" id="tiles" role="group" aria-label="All their cars"></div>
+<div class="ways" id="ways"></div>
+<div class="marks" id="lmarks"></div>
+<textarea id="lnote" maxlength="1500" placeholder="What needs changing?" aria-label="Comment on this car"></textarea>
+<button id="toideas">See their new ideas</button>
+<div class="ends"><button id="prev">Previous person</button><button id="next">Next person</button></div>
+</div></dialog>
+<script src="cars.js"></script>
+<script src="ideas.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+const MARKS = [['keep', 'Keep'], ['change', 'Change'], ['drop', 'Get rid']], PICKS = [['keep', 'Make it'], ['change', 'Maybe'], ['drop', 'No']], ALL = [...CARS, ...IDEAS], V = window.CARS_VERSION;
+// what's been marked: by the car's number. A copy stays on this phone until it's saved for good
+const KEY = 'dingers-marks', got = {}, done = Object.fromEntries(CARS.filter(c => c.done).map(c => [c.no, c.done])); let mine = {}; try { mine = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { mine = {}; }
+const local = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch { /* nowhere to keep it */ } };
+const val = (n) => mine[n] || got[n] || { mark: '', note: '' }, cards = {}; let db = null, show = 'all', busy = {}, tim = {};
+const state = (s) => { $('state').textContent = s; };
+const tally = () => { const c = { keep: 0, change: 0, drop: 0 }; for (const x of CARS) { const m = val(x.no).mark; if (m) c[m]++; } return c; };
+const picked = () => IDEAS.filter(x => val(x.no).mark === 'keep').length, score = (s) => { const c = tally(), left = CARS.length - c.keep - c.change - c.drop; state(`${c.keep} to keep, ${c.change} to change, ${c.drop} to get rid of, ${left} not marked yet. ${picked()} new ideas picked.${s ? ' ' + s : ''}`);
+  for (const b of $('show').children) b.textContent = b.dataset.n + ' ' + ({ all: CARS.length, ideas: IDEAS.length, left, ...c })[b.dataset.k]; };
+async function save(n) { clearTimeout(tim[n]); tim[n] = 0; if (!db) return; if (busy[n]) { busy[n] = 2; return; } const v = mine[n]; if (!v) return; busy[n] = 1; const say = cards[n].say; say.textContent = 'Saving…';
+  try { const car = ALL.find(c => c.no === n); await db.doc('cars/n' + n).set({ no: n, car: car.id || 'idea_' + car.who, name: car.name, mark: v.mark, note: v.note, at: Date.now() }); got[n] = v; if (mine[n] === v) { delete mine[n]; local(); } say.textContent = 'Saved'; }
+  catch (e) { say.textContent = 'Not saved yet. It\'s kept on this phone and will try again.'; tim[n] = setTimeout(() => save(n), 8000); }
+  const again = busy[n] === 2; busy[n] = 0; if (again) save(n); }
+function put(n, x, wait) { mine[n] = { ...val(n), ...x }; local(); paint(n); score(); clearTimeout(tim[n]); tim[n] = setTimeout(() => save(n), wait); if (!db) cards[n].say.textContent = 'Kept on this phone'; }
+function marks(box, n, after, set = MARKS) { box.replaceChildren(...set.map(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.k = k; b.onclick = () => { put(n(), { mark: val(n()).mark === k ? '' : k }, 0); if (after) after(); }; return b; })); }
+const press = (box, m) => { for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.k === m); };
+function paint(n) { const c = cards[n], v = val(n); c.art.dataset.m = v.mark; press(c.marks, v.mark); if (document.activeElement !== c.note && c.note.value !== v.note) c.note.value = v.note; if (open === n) { garage(c.c); press($('lmarks'), v.mark); if (document.activeElement !== $('lnote')) $('lnote').value = v.note; } }
+let open = 0;
+// the list
+for (const [id, name] of WHO) { const s = el('section'); s.id = id; const own = CARS.filter(x => x.who === id), many = own.length + (own.length === 1 ? ' car' : ' cars'), h = el('h2'), hb = el('button'); hb.type = 'button'; hb.setAttribute('aria-label', `${name}, ${many}: see them all in the garage`); hb.append(el('b', '', name), el('span', '', many)); hb.onclick = () => look(own[0].no); h.append(hb); s.append(h); const g = el('div', 'grid'); s.append(g); for (const c of own) {
+  const art = el('article'), pic = el('button', 'pic'), im = el('img'), t = el('div', 'txt'), m = el('div', 'marks'), note = el('textarea'), say = el('div', 'say'); pic.type = 'button'; pic.setAttribute('aria-label', `Look round ${c.name}`); im.loading = 'lazy'; im.width = 480; im.height = 380; im.alt = `${name}: ${c.name}`; im.src = `cars/${c.id}_s.webp?v=${V}`; pic.append(im, el('b', '', c.no), el('span', '', 'Turn it round')); pic.onclick = () => look(c.no);
+  note.id = 'note-' + c.no; note.placeholder = 'What needs changing?'; note.maxLength = 1500; note.setAttribute('aria-label', `Comment on ${c.name}`); note.oninput = () => put(c.no, { note: note.value }, 900); note.onblur = () => { if (mine[c.no]) save(c.no); };
+  const was = el('p', 'was'); if (c.done) t.append(el('span', 'new', c.fresh || 'Changed')); t.append(el('h3', '', c.name), el('p', '', c.joke), was, m, note, say); marks(m, () => c.no); art.append(pic, t); g.append(art); cards[c.no] = { art, marks: m, note, say, c, was }; } 
+  const mineToo = IDEAS.filter(x => x.who === id); if (mineToo.length) { const ih = el('h3', 'ideas', `${mineToo.length} new ideas for ${name}`), ig = el('div', 'grid'); ih.id = 'ideas-' + id; s.append(ih, ig); for (const c of mineToo) { const art = el('article', 'idea'), t = el('div', 'txt'), h3 = el('h3'), m = el('div', 'marks'), note = el('textarea'), say = el('div', 'say'); h3.append(el('b', '', c.no), el('span', '', c.name)); note.placeholder = 'Anything to add or change?'; note.maxLength = 1500; note.setAttribute('aria-label', `Comment on the idea ${c.name}`); note.oninput = () => put(c.no, { note: note.value }, 900); note.onblur = () => { if (mine[c.no]) save(c.no); }; marks(m, () => c.no, null, PICKS); t.append(h3, el('p', '', c.joke), m, note, say); art.append(t); ig.append(art); cards[c.no] = { art, marks: m, note, say, c }; } }
+  $('list').append(s); const a = el('button', '', name); a.type = 'button'; a.append(el('i', '', own.length)); a.setAttribute('aria-label', `${name}, ${many}`); a.onclick = () => (show === 'ideas' ? toIdeas(id) : look(own[0].no)); $('who').append(a); }
+const toIdeas = (id) => { const h = $('ideas-' + id); if (h) h.scrollIntoView({ block: 'start' }); };
+const none = el('p', 'none', 'No cars here.'); none.hidden = true; $('list').append(none);
+const sift = () => { let any = 0; for (const c of CARS) { const m = val(c.no).mark, on = show === 'all' || (show === 'left' ? !m : m === show); cards[c.no].art.hidden = !on; cards[c.no].art.style.display = on ? '' : 'none'; any += on; } for (const c of IDEAS) { const on = show === 'all' || show === 'ideas'; cards[c.no].art.hidden = !on; any += on; } for (const h of document.querySelectorAll('.ideas')) { const on = show === 'all' || show === 'ideas'; h.style.display = h.nextSibling.style.display = on ? '' : 'none'; } for (const s of document.querySelectorAll('section')) s.style.display = [...s.querySelectorAll('article')].some(a => !a.hidden) ? '' : 'none'; none.hidden = any > 0; for (const b of $('show').children) b.setAttribute('aria-pressed', b.dataset.k === show); };
+for (const [k, n] of [['all', 'All'], ['ideas', 'New ideas'], ['left', 'Not marked'], ['keep', 'Keep'], ['change', 'Change'], ['drop', 'Get rid']]) { const b = el('button'); b.type = 'button'; b.dataset.k = k; b.dataset.n = n; b.onclick = () => { show = k; sift(); scrollTo(0, 0); }; $('show').append(b); }
+// one car, turned round: a picture of 15, five across. 12 go round it, then above, him, a wheel
+const X = $('cv').getContext('2d'), W = 480, H = 380, big = new Image(); let at = 0, ready = false;
+const frame = (i) => { at = i; if (ready) X.drawImage(big, i % 5 * W, Math.floor(i / 5) * H, W, H, 0, 0, W, H); if (i < 12) $('at').value = i; for (const b of $('ways').children) b.setAttribute('aria-pressed', +b.dataset.i === i); };
+big.onload = () => { ready = true; $('wait').hidden = true; frame(at); }; big.onerror = () => { $('wait').hidden = false; $('wait').textContent = 'That picture didn\'t load. Close it and try again.'; };
+// (everything they've got, under the one that's up: as in the game)
+let stood = ''; function garage(c) { const own = CARS.filter(x => x.who === c.who), T = $('tiles'); if (stood !== c.who) { stood = c.who; $('lwho').textContent = WHO.find(w => w[0] === c.who)[1]; $('many').textContent = own.length + (own.length === 1 ? ' car' : ' cars'); T.replaceChildren(...own.map(x => { const b = el('button'), i = el('img'); b.type = 'button'; b.dataset.n = x.no; b.setAttribute('aria-label', x.name); i.alt = ''; i.src = `cars/${x.id}_s.webp?v=${V}`; b.append(i, el('b', '', x.no)); b.onclick = () => look(x.no); return b; })); } for (const b of T.children) { b.setAttribute('aria-pressed', +b.dataset.n === c.no); b.dataset.m = val(+b.dataset.n).mark; } }
+const turn = (d) => frame(at > 11 ? 0 : (at + d + 12) % 12);
+function look(n) { const c = cards[n].c; open = n; ready = false; at = 0; $('wait').hidden = false; $('wait').textContent = 'Loading…'; X.clearRect(0, 0, W, H); const s = cards[n].art.querySelector('img'); if (s.complete && s.naturalWidth) X.drawImage(s, 0, 0, W, H); $('lname').textContent = `${c.no}. ${c.name}`; garage(c); $('toideas').hidden = !$('ideas-' + c.who); big.src = `cars/${c.id}.webp?v=${V}`; press($('lmarks'), val(n).mark); $('lnote').value = val(n).note; frame(0); if (!$('look').open) $('look').showModal(); }
+const step = (d) => { const i = WHO.findIndex(w => w[0] === cards[open].c.who), w = WHO[(i + d + WHO.length) % WHO.length][0]; look(CARS.find(c => c.who === w).no); $('look').scrollTop = 0; };
+for (const [t, i] of [['Front', 1], ['Side', 4], ['Back', 7], ['Above', 12], ['Driver', 13], ['Wheel', 14]]) { const b = el('button', '', t); b.type = 'button'; b.dataset.i = i; b.onclick = () => frame(i); $('ways').append(b); }
+$('toideas').onclick = () => { const w = cards[open].c.who; $('look').close(); show = 'ideas'; sift(); toIdeas(w); }; marks($('lmarks'), () => open); $('lnote').oninput = () => { if (open) put(open, { note: $('lnote').value }, 900); }; $('tl').onclick = () => turn(-1); $('tr').onclick = () => turn(1); $('at').oninput = (e) => frame(+e.target.value); $('shut').onclick = () => $('look').close(); $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('look').onclose = () => { const c = cards[open]; open = 0; sift(); if (c && show !== 'ideas' && !c.art.hidden) c.art.scrollIntoView({ block: 'nearest' }); };
+let down = null; const sp = $('spin'); sp.onpointerdown = (e) => { down = [e.clientX, at > 11 ? 0 : at]; sp.setPointerCapture(e.pointerId); }; sp.onpointermove = (e) => { if (down) { const k = Math.round((e.clientX - down[0]) / Math.max(18, sp.clientWidth / 16)); if (k) frame(((down[1] - k) % 12 + 12) % 12); } }; sp.onpointerup = sp.onpointercancel = () => { down = null; };
+$('look').addEventListener('keydown', (e) => { if (e.target === $('at') || e.target === $('lnote')) return; if (e.key === 'ArrowLeft') turn(-1); if (e.key === 'ArrowRight') turn(1); });
+for (const c of ALL) paint(c.no); score(); sift();
+// saved for good, so Claude can read it: and back again on any phone
+(async () => { const t = setTimeout(() => score('Still getting what you saved before.'), 10000); let d = null; try { d = await window.claude?.use?.('db'); } catch { d = null; } if (!d) { clearTimeout(t); score('These are only kept on this phone for now: open the page signed in to save them.'); return; }
+  db = d; db.collection('cars').limit(500).onSnapshot((s) => { clearTimeout(t); for (const q of s.docs) { const v = q.data(); if (v && Number.isInteger(v.no) && cards[v.no]) { // (made again since it was marked: not marked any more, and what was asked for is shown by it)
+    if (done[v.no] && !(v.at >= done[v.no])) { const c = cards[v.no]; if (c.was) c.was.textContent = v.note ? 'You said: ' + v.note : ''; continue; } got[v.no] = { mark: MARKS.some(m => m[0] === v.mark) ? v.mark : '', note: String(v.note ?? '') }; paint(v.no); } } score(); if (!$('look').open && !document.activeElement?.closest('article')) sift(); for (const n of Object.keys(mine)) if (!busy[n] && !tim[n]) save(+n); }, () => { clearTimeout(t); score('Couldn\'t get what you saved before. Anything new is kept on this phone.'); }); })();
+}
+</script>
+</body>
+</html>

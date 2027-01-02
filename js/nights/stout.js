@@ -83,4 +83,4 @@ export class Cup {
     return this; }
   dispose() { this.mat.dispose(); this.sm.dispose(); if (!--held) { G.dispose(); T.dispose(); G = T = null; } }
 }
-export const PALM = [0.092, -0.030, 0.006];      // (off his wrist, as he was modelled: palm down, so down is up)
+export const PALM = [0.092, -0.034, 0.002];      // (off his wrist, as he was modelled: palm down, so down is up)

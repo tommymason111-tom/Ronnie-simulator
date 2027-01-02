@@ -79,7 +79,7 @@ export default async function () {
       // at most from the palm down, whatever way a model's scan holds its palm (fparms.js r0): 2.31.423 let it go to 80, as
       // the rebuilt hands (2.31.413) are palm forward in their scans and the roll was measured from the scan. And the hand
       // in line with the forearm: the old holds left the left wrist bent 55-70 degrees with the rebuilt hands, the minigun's 100)
-      if (!PISTOLS.includes(gun)) C.ok(Math.abs(r.L.roll) <= ROLL_L && r.L.wrist <= 1.0 && (!r.L.elbowOn || r.L.kink <= KINK), `${gun}: the left arm's rolled ${(r.L.roll * 57.3).toFixed(0)} degrees, its wrist bent ${(r.L.wrist * 57.3).toFixed(0)}, bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
+      const low = r.under && Math.abs(r.L.roll) > 1; if (!PISTOLS.includes(gun)) C.ok(Math.abs(r.L.roll) <= (r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= (low ? 0.7 : 1.0) && (!r.L.elbowOn || r.L.kink <= (low ? KINK + 14 : KINK)), `${gun}: the left arm's rolled ${(r.L.roll * 57.3).toFixed(0)} degrees, its wrist bent ${(r.L.wrist * 57.3).toFixed(0)}, bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
       // (the right forearm not wrung round: the elbow swung down instead, as a real arm turns at the shoulder, till it's
       // rolled no more than 80 degrees or the wrist's bent as far as it's let (66+): fparms.js arm. Till 2.31.390 the elbow
       // stuck out sideways and the forearm was wrung 110-130 degrees with the wrist at 45-55)

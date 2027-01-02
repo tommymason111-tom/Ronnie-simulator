@@ -4,7 +4,7 @@
 #   python3 tools/nights/build.py [ronnie lewis aidan ben]
 # The file: gzip of a header (json: counts, where the joints are) then the arrays. Read by js/nights/folk.js
 import sys, os, io, json, gzip, struct, math, numpy as np
-import card, cook      # (tools/nights/cook.py: what Ben wears)
+import body, card, cook      # (tools/nights/cook.py: what Ben wears)
 sys.path.insert(0, os.path.dirname(__file__)); import glb
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 OUT = 'assets/nights'; np.random.seed(4)
@@ -78,10 +78,10 @@ class Soup:      # triangles with everything each corner carries: where, which w
 def frame(t): t = t / np.linalg.norm(t); a = np.array([0, 0, 1.]) if abs(t[2]) < 0.9 else np.array([1., 0, 0]); u = np.cross(a, t); u /= np.linalg.norm(u); return u, np.cross(t, u)
 
 class Out:
-    def __init__(s): s.P, s.N, s.U, s.B, s.C, s.I, s.W, s.n = [], [], [], [], [], [], [], 0      # (W: how much of it goes with the jaw, 0 to 1: the face is one soft skin round the mouth)
+    def __init__(s): s.P, s.N, s.U, s.B, s.C, s.I, s.W, s.F, s.n = [], [], [], [], [], [], [], [], 0      # (W: how much of it goes with the jaw, 0 to 1: the face is one soft skin round the mouth)
     # what: 0 their own picture, 1 the printed bits, 2 steel, 3 glass eye, 4 plain paint or cloth, 5 dark inside, 6 teeth
-    def add(s, P, N, U, I, bone, what, col=(255, 255, 255), edge=None, gloss=0.3, W=0):
-        P = np.asarray(P, float).reshape(-1, 3); n = len(P); s.W.append(np.broadcast_to(np.asarray(W, float), (n,))); N = np.asarray(N, float).reshape(-1, 3); U = np.zeros((n, 2)) if U is None else np.asarray(U, float).reshape(-1, 2)
+    def add(s, P, N, U, I, bone, what, col=(255, 255, 255), edge=None, gloss=0.3, W=0, F=0):
+        P = np.asarray(P, float).reshape(-1, 3); n = len(P); s.F.append(np.broadcast_to(np.asarray(F, float), (n,))); s.W.append(np.broadcast_to(np.asarray(W, float), (n,))); N = np.asarray(N, float).reshape(-1, 3); U = np.zeros((n, 2)) if U is None else np.asarray(U, float).reshape(-1, 2)
         e = np.full(n, 255) if edge is None else np.clip(edge / 0.03 * 255, 0, 255); s.P.append(P); s.N.append(N); s.U.append(U); bn = np.full(n, bone) if np.isscalar(bone) else bone; s.B.append(np.stack([bn, np.full(n, what), e, np.full(n, gloss * 255)], 1)); c = np.asarray(col, float); s.C.append(np.broadcast_to(c, (n, 3)) if c.ndim == 1 else c); s.I.append(np.asarray(I).reshape(-1, 3) + s.n); s.n += n
     def soup(s, T, bone, edge, W=None):      # (bone: one for all of it, or worked out from where each point is -> (bone, how much of it goes with the one before))
         if not len(T): return
@@ -175,55 +175,18 @@ def eyepic(look, c, er, lids, rng, own=None):
     iris = (iris * 0.78 + (iris @ [0.3, 0.59, 0.11])[..., None] * np.array([1.0, 1.0, 0.94]) * 0.22) * 1.20; wh = wh * np.array([1.12, 1.10, 1.05])
     return np.clip(iris * (1 - k) + wh * k, 0, 255), rs[pu], base
 
-# A HAND, MENDED: any hole in it closed, the torn points at the ends of the fingers rounded off, the lumps smoothed. T: its triangles (points, ways out, picture places); xc: where it's cut at the wrist (left alone)
-def mend(T, sx, xc):
-    V = T.reshape(-1, 8); _, f, inv = np.unique(np.round(V[:, :3] * 5000).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); P = V[f, :3].copy(); F = inv.reshape(-1, 3); ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[ok]; UV = V[:, 6:8].reshape(-1, 3, 2)[ok]; n = len(P)
-    E_ = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); key = set(map(tuple, E_)); nx = {}
-    for a, b in key:
-        if (b, a) not in key: nx.setdefault(b, []).append(a)      # (round the hole the other way)
-    done, add, au, ncl = set(), [], [], 0
-    for st in list(nx):
-        if st in done: continue
-        lp, q = [st], st
-        while True:
-            done.add(q); w = [x for x in nx.get(q, []) if x not in done or x == st]
-            if not w or len(lp) > 400: break
-            q = w[0]
-            if q == st: break
-            lp.append(q)
-        if q != st or len(lp) < 3: continue
-        L = P[lp]
-        if (L[:, 0] * sx).min() < xc + 0.02: continue      # (the wrist's own open end)
-        lp_ = list(lp); ncl += 1      # (closed an ear at a time, the shortest way across first)
-        while len(lp_) > 3: k = min(range(len(lp_)), key=lambda i: np.linalg.norm(P[lp_[i - 1]] - P[lp_[(i + 1) % len(lp_)]])); add.append((lp_[k - 1], lp_[k], lp_[(k + 1) % len(lp_)])); lp_.pop(k)
-        add.append(tuple(lp_))
-    uv0 = np.zeros((n, 2)); uv0[F.reshape(-1)] = UV.reshape(-1, 2); F2 = np.concatenate([F, np.array(add, int).reshape(-1, 3)]); UV2 = np.concatenate([UV, np.repeat(uv0[np.array(add, int).reshape(-1, 3)[:, :1]], 3, 1)])
-    e = np.concatenate([F2[:, [0, 1]], F2[:, [1, 2]], F2[:, [2, 0]]]); e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0); dg = np.maximum(1, np.bincount(e[:, 0], minlength=n))[:, None]; mean = lambda Q: np.stack([np.bincount(e[:, 0], Q[e[:, 1], k], n) for k in range(3)], 1) / dg; hold = smooth(xc + 0.015, xc + 0.05, P[:, 0] * sx)[:, None]
-    for _ in range(3): d = mean(P) - P; l = np.linalg.norm(d, axis=1, keepdims=True); P = P + d * hold * np.clip((l - 0.0016) / 0.0016, 0, 1) * 0.9      # (what sticks out on its own)
-    for _ in range(5):
-        for k in (0.55, -0.57): P = P + (mean(P) - P) * k * hold
-    for _ in range(9): d = mean(P) - P; l = np.linalg.norm(d, axis=1, keepdims=True); P = P + d * hold * np.clip((l - 0.0005) / 0.0008, 0, 1) * 0.75      # (round ends to the fingers, not points)
-    N = np.zeros_like(P); fn = np.cross(P[F2[:, 1]] - P[F2[:, 0]], P[F2[:, 2]] - P[F2[:, 0]]); [np.add.at(N, F2[:, k], fn) for k in range(3)]
-    for _ in range(2): N = N * 0.5 + mean(N) * 0.5
-    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; return np.concatenate([P[F2], N[F2], UV2], 2), ncl, len(F)
-# (Lewis's and Aidan's hands are in ribbons between the fingers, past mending: theirs are cast off Ben's good one, to their own size and in their own skin)
-def cast(L, wr, sx, skin):
-    m = glb.read('assets/squad/ben_rig.glb'); at = dict(zip(m['names'], m['at'])); w = at['hand_l']; T = np.concatenate([m['P'], m['N'], m['U']], 1)[m['I']]; w0 = BEN_WR; T = T[T[:, :, 0].min(1) > w0[0] - 0.012]; h_, _, _ = Soup(T).cut([1, 0, 0], w0[0] + 0.004); T = h_.T if isinstance(h_, Soup) else h_; T, nc, _ = mend(T, 1, w0[0]); A = np.asarray(Image.open(io.BytesIO(m['pic'])).convert('RGB')).astype(float); c = samp(A, T[:, :, 6] * A.shape[1], T[:, :, 7] * A.shape[0]); far = T[:, :, 0] > w0[0] + 0.045; lum = c @ [0.3, 0.59, 0.11]; md = np.median(c[far], 0); ml = md @ [0.3, 0.59, 0.11]; bad = (lum < ml * 0.55) | ((c.max(2) - c.min(2)) / (c.max(2) + 1) < 0.14); c[bad] = md * 0.86; c = np.clip(c / md, 0.72, 1.22) * skin
-    k = L / (T[:, :, 0].max() - w0[0]); P = (T[:, :, :3] - w0) * k; P[:, :, 0] *= sx; N = T[:, :, 3:6].copy(); N[:, :, 0] *= sx; P = P + [wr[0] * sx, wr[1], wr[2]]
-    if sx < 0: P, N, c = P[:, ::-1], N[:, ::-1], c[:, ::-1]
-    return P, N, c
 # what colour each one's teeth are, by the light their own picture's in; who's got a gold one, and which (side, along)
+PLATE = 0.034      # (how far under his wrist his plate is: js/nights/stout.js PALM)
 TEETH = {'ronnie': (226, 198, 168), 'lewis': (228, 202, 176), 'aidan': (226, 199, 173), 'ben': (230, 203, 176), 'dylan': (236, 218, 196)}; GOLD_ = {'ronnie': (1, 3), 'ben': (-1, 2)}
-import re as _re; _sq = open('js/squad.js').read(); _i = _sq.index('./assets/squad/ben_rig.glb'); BEN_WR = np.array([float(x) for x in _re.search(r'wr: \[(.*?)\]', _sq[_i:_i + 900]).group(1).split(',')])
 def make(who):
-    m = glb.read(f'assets/squad/{who}_rig.glb'); X = INFO[who]; at = dict(zip(m['names'], m['at'])); at.update({k: np.array(v) for k, v in BONES.get(who, {}).items()}); P, N, U = m['P'], m['N'], m['U']; N = N / np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
+    m = glb.read(f'assets/squad/{who}_rig.glb'); now_ = body.read(who); X = INFO[who]; at = dict(zip(m['names'], m['at'])); at.update({k: np.array(v) for k, v in BONES.get(who, {}).items()}); P, N, U = m['P'], m['N'], m['U']; N = N / np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
     # (the creases in the shading round their lips evened out: with the mouth open they look like nicks)
     k_ = np.where((np.abs(P[:, 0] - at['lip_upper_01'][0]) < 0.040) & (np.abs(P[:, 1] - at['lip_upper_01'][1]) < 0.020) & (P[:, 2] > at['lip_upper_01'][2] - 0.035) & (N[:, 2] > -0.2))[0]; N = N.copy(); n0 = N[k_].copy(); p0 = P[k_]
     for a in range(0, len(k_), 500): d2 = ((p0[a:a + 500, None] - p0[None]) ** 2).sum(-1); w = np.exp(-d2 / 0.0016 ** 2) * (n0[a:a + 500] @ n0.T > -0.3); q = w @ n0; N[k_[a:a + 500]] = q / np.linalg.norm(q, axis=1, keepdims=True)
     T = np.concatenate([P, N, U], 1)[m['I']]; S = Soup(T); O = Out(); names = m['names']
     import re; sq = open('js/squad.js').read(); i = sq.index(f"./assets/squad/{who}_rig.glb"); bd = re.search(r'bind: \{(.*?)\}', sq[i:i + 900]).group(1); g = lambda k: [float(x) for x in re.search(k + r': \[(.*?)\]', bd).group(1).split(',')]; f1 = lambda k: float(re.search(k + r': (-?[\d.]+)', bd).group(1))
     sh, el, wr, hipY, kneeY, hx = g('sh'), g('el'), g('wr'), f1('hipY'), f1('kneeY'), f1('hipX')
-    if who != 'dylan': sh = [0.204, *list(sh)[1:]]; t_ = 0.530; el = [sh[0] + (wr[0] - sh[0]) * t_, *[sh[i] + (wr[i] - sh[i]) * t_ for i in (1, 2)]]; el[2] -= 0.012      # (their scans' elbows were two thirds of the way down the arm: half way, as anybody's is)
+    sh, el, wr = now_['arm']      # (the new bodies' own)
     headY, hz = at['head'][1], at['head'][2]; kz, ankX = at['shin_l'][2], f1('ankX')
     cl, cr, lu, ll = at['mouth_corner_l'], at['mouth_corner_r'], at['lip_upper_01'], at['lip_lower_01']; my = (lu[1] + ll[1]) / 2 * 0.5 + (cl[1] + cr[1]) / 2 * 0.5; cx = (cl[0] + cr[0]) / 2; mw = (cl[0] - cr[0]) / 2
     eyes = [np.array([at['lid_upper_02_' + k][0], (at['lid_upper_02_' + k][1] + at['lid_lower_02_' + k][1]) / 2, at['lid_upper_02_' + k][2]]) for k in 'lr']
@@ -295,20 +258,25 @@ def make(who):
         for g, sub, (l, r), (l2, r2) in ((arm, W[:, 3], (UAL, UAR), (FAL, FAR)), (leg, W[:, 5], (THL, THR), (THL, THR) if steelshin else (SHL, SHR))): k = g > 0.01; bo = np.where(k, np.where(lf, l, r), bo); w = np.where(k, 1 - g, w); k = (sub > 0.01) & (not (steelshin and l2 == THL)); bo = np.where(k, np.where(lf, l2, r2), bo); w = np.where(k, 1 - sub, w)
         return bo, np.where(w < 0.004, 0, w)
     for s_, (FA, HA, SH, FO) in ((1, (FAL, HAL, SHL, FOL)), (-1, (FAR, HAR, SHR, FOR))):
-        ax = np.array([s_, 0, 0.]); far_ = (S.T[:, :, 0].mean(1) * s_ > el[0]) & (S.T[:, :, 1].mean(1) > sh[1] - 0.26); hand, fa = split(Soup(S.T[far_]), ax, wr[0], None if cut else FA, None if cut else HA); S = Soup(np.concatenate([S.T[~far_], fa.T])); hk = 'hand_r' in X['skip'] and s_ < 0; M = lambda p: np.array([p[0] * s_, p[1], p[2]])
+        ax = np.array([s_, 0, 0.]); far_ = (S.T[:, :, 0].mean(1) * s_ > el[0]) & (S.T[:, :, 1].mean(1) > sh[1] - 0.26); hand, fa = split(Soup(S.T[far_]), ax, wr[0], None if cut else FA, None if cut else HA); S = Soup(np.concatenate([S.T[~far_], fa.T])); hand = Soup(body.arm(now_, s_)).cut(ax, wr[0] + GAP)[0]; hand = hand if isinstance(hand, Soup) else Soup(hand); hk = 'hand_r' in X['skip'] and s_ < 0; M = lambda p: np.array([p[0] * s_, p[1], p[2]])
         if not hk:
-            if who in ('lewis', 'aidan'):
-                hv = hand.T.reshape(-1, 8); hA = A0[np.clip((hv[:, 7] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hv[:, 6] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)] * 255; fa2 = (hv[:, 0] * s_ > wr[0] + 0.045) & (hA @ [0.3, 0.59, 0.11] > 60) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1) > 0.16); CP, CN, CCo = cast(0.5 * ((hand.T[:, :, 0] * s_).max() - wr[0]) + 0.098, wr, s_, np.median(hA[fa2], 0)); _, f_, i_ = np.unique(np.round(CP.reshape(-1, 3) * 20000).astype(np.int64), axis=0, return_index=True, return_inverse=True); O.add(CP.reshape(-1, 3)[f_], CN.reshape(-1, 3)[f_], None, i_.reshape(-1, 3), HA, 15, CCo.reshape(-1, 3)[f_], gloss=0.34); hand = Soup(np.concatenate([CP, CN, np.zeros((len(CP), 3, 2))], 2)); print(who, 'hand: cast,', len(CP), 'triangles, skin', np.median(hA[fa2], 0).round())
-            else: hand, nc_, nf_ = mend(hand.T, s_, wr[0]); print(who, 'hand: holes closed', nc_); hand = Soup(hand); hands.append((hand.T, s_)); hand = Soup(card.hand(hand.T)) if who == 'ronnie' and s_ < 0 else hand; O.soup(hand.T, HA, card.edge(near((ax, wr[0]))) if who == 'ronnie' and s_ < 0 else near((ax, wr[0])))
-
-            hp_ = hand.T[:, :, :3].reshape(-1, 3); cu_ = []      # (a cuff: straight, where the scan's sleeve was torn off)
-            for dx, gr_ in ((-0.004, 0.94), (-0.002, 1.04), (0.010, 1.05), (0.030, 1.05), (0.0345, 1.055), (0.036, 1.03), (0.034, 0.97)): k = np.abs(hp_[:, 0] * s_ - wr[0] - np.clip(dx, 0.008, 0.032)) < 0.010; q = hp_[k]; lo3, hi3 = np.percentile(q[:, 1:], 1, 0), np.percentile(q[:, 1:], 99, 0); cu_.append((dx, (lo3 + hi3) / 2, (hi3 - lo3) / 2 * gr_ + 0.0030))
-            cuffed = None
-            if who == 'ronnie':      # (shut round something, the heel of his hand comes out further than a round cuff, and the other's ragged there: so his cuffs go round that)
-                c_, r_ = cu_[3][1:]; q = hp_[(np.abs(hp_[:, 0]) > wr[0] + 0.004) & (np.abs(hp_[:, 0]) < wr[0] + 0.040)][:, 1:] - c_; qa, qr = np.arctan2(q[:, 1] / r_[1], q[:, 0] / r_[0]), np.hypot(q[:, 0] / r_[0], q[:, 1] / r_[1]); cuffed = np.array([max(1.0, 0.07 + qr[np.abs((qa - j / 32 * 2 * math.pi + math.pi) % (2 * math.pi) - math.pi) < 0.22].max(initial=1)) for j in range(32)]); cuffed = np.maximum(cuffed, (np.roll(cuffed, 1) + cuffed + np.roll(cuffed, -1)) / 3); print('cuff', cuffed.max().round(2))
+            # (what he never puts down: Ronnie's card machine, and Aidan's plate, flat on his palm with his thumb out to the side. The rest are left open, and bend live: js/nights/folk.js)
+            grip_ = card.hand(now_) if (who, s_) == ('ronnie', -1) else body.closed(now_, 'L', lambda Q: Q[..., 1] - wr[1] + PLATE, lambda Q, i: 0 if i < 4 else 260 * max(0, 0.088 - (Q[:, 2].mean() - wr[2]))) if (who, s_) == ('aidan', 1) else None
+            hT, fid, lev = body.hand(now_, hand.T, s_, cut=1 if len(hand.T) < 2000 else 0); hands.append((hT, s_, fid, lev)); fc_ = body.code(fid, lev); nP, nN, nC, nI, nf = body.nails(now_, 'L' if s_ > 0 else 'R', hT, fid, lev); nl = np.full(len(nf), 3.0); nF = body.code(nf, nl)
+            hc_ = body.dye(now_, hT[:, :, 6:8].reshape(-1, 2)); hm_ = np.median(hc_, 0); nk_ = np.median(np.asarray(NC, float).reshape(-1, 3), 0); tn_ = (nk_ / nk_.sum()) / (hm_ / hm_.sum()); tn_ = 1 + (tn_ - 1) * 0.65; nC = np.clip(nC * tn_, 0, 255)      # (the colour of his own neck, most of the way: Ben's came out pink beside his face)
+            if grip_: hT = hT.copy(); q, n_ = grip_(hT[:, :, :3].reshape(-1, 3), hT[:, :, 3:6].reshape(-1, 3), fid.reshape(-1), lev.reshape(-1)); hT[:, :, :3], hT[:, :, 3:6] = q.reshape(-1, 3, 3), n_.reshape(-1, 3, 3); nP, nN = grip_(nP, nN, nf, nl); fc_ = fc_ * 0; nF = nF * 0
+            O.add(nP, nN, None, nI, HA, 15, nC, gloss=0.55, F=nF)
+            q = np.concatenate([hT[:, :, :6], np.clip(hc_ * tn_, 0, 255).reshape(-1, 3, 3), fc_[:, :, None]], 2).reshape(-1, 10); _, f_, i_ = np.unique(np.round(q * [20000, 20000, 20000, 50, 50, 50, 0.5, 0.5, 0.5, 1]).astype(np.int64), axis=0, return_index=True, return_inverse=True); q = q[f_]; i_ = i_.reshape(-1, 3); i_ = i_[(i_[:, 0] != i_[:, 1]) & (i_[:, 1] != i_[:, 2]) & (i_[:, 0] != i_[:, 2])]
+            O.add(q[:, :3], q[:, 3:6], None, i_, HA, 15, q[:, 6:9], edge=near((ax, wr[0]))(q[:, :3]), F=q[:, 9]); hand = Soup(hT); print(who, 'hand', len(i_), 'triangles')
+            hp_ = hand.T[:, :, :3].reshape(-1, 3); cu_ = []      # (a cuff: round his own wrist, whatever shape that is)
+            for dx, gr_ in ((-0.004, 0.94), (-0.002, 1.04), (0.010, 1.05), (0.030, 1.05), (0.0345, 1.055), (0.036, 1.03), (0.034, 0.97)):
+                q = hp_[np.abs(hp_[:, 0] * s_ - wr[0] - np.clip(dx, 0.008, 0.028)) < 0.008]; lo3, hi3 = np.percentile(q[:, 1:], 1, 0), np.percentile(q[:, 1:], 99, 0); c_, r_ = (lo3 + hi3) / 2, (hi3 - lo3) / 2; q = (q[:, 1:] - c_) / r_; qa, qr = np.arctan2(q[:, 1], q[:, 0]), np.hypot(*q.T); k_ = np.array([qr[np.abs((qa - j / 32 * 2 * math.pi + math.pi) % (2 * math.pi) - math.pi) < 0.20].max(initial=0.9) for j in range(32)])
+                for _ in range(3): k_ = np.maximum(k_, (np.roll(k_, 1) + k_ * 2 + np.roll(k_, -1)) / 4) * 0.6 + 0.4 * (np.roll(k_, 1) + k_ * 2 + np.roll(k_, -1)) / 4
+                cu_.append((dx, c_, r_, k_ * gr_))
+            c_, r_ = cu_[0][1:3]; O.ball([(wr[0] + 0.001) * s_, c_[0], c_[1]], 1, HA, 4, np.array((24, 24, 27)) * WH, 24, 0.2, (min(0.030, r_[0]), r_[0] * 1.03, r_[1] * 1.03))      # (the shirt sleeve behind it, for when his wrist's bent)
             PP, NN, II = [], [], []
-            for i, (dx, c_, r_) in enumerate(cu_):
-                for j in range(33): a = j / 32 * 2 * math.pi; k_ = cuffed[j % 32] if cuffed is not None and i < 6 else 1; PP.append([(wr[0] + dx) * s_, c_[0] + math.cos(a) * r_[0] * k_, c_[1] + math.sin(a) * r_[1] * k_]); NN.append([(0.9 if i > 4 else 0) * s_, math.cos(a) / r_[0], math.sin(a) / r_[1]] if i < 5 else [s_, math.cos(a) * 0.5, math.sin(a) * 0.5])
+            for i, (dx, c_, r_, k_) in enumerate(cu_):
+                for j in range(33): a = j / 32 * 2 * math.pi; PP.append([(wr[0] + dx) * s_, c_[0] + math.cos(a) * (r_[0] * k_[j % 32] + 0.0030), c_[1] + math.sin(a) * (r_[1] * k_[j % 32] + 0.0030)]); NN.append([(0.9 if i > 4 else 0) * s_, math.cos(a) / r_[0], math.sin(a) / r_[1]] if i < 5 else [s_, math.cos(a) * 0.5, math.sin(a) * 0.5])
             NN = np.array(NN, float); NN /= np.linalg.norm(NN, axis=1, keepdims=True); II = [q for i in range(len(cu_) - 1) for j in range(32) for q in ((i * 33 + j, i * 33 + j + 1, i * 33 + j + 33), (i * 33 + j + 1, i * 33 + j + 34, i * 33 + j + 33))]; O.add(PP, NN, None, II, HA, 4, np.array((24, 24, 27)) * WH, gloss=0.2)
         O.ball(M(wr), 0.023, HA); O.lathe(M(wr) + [-0.05 * s_, 0, 0], M(wr) + [0.03 * s_, 0, 0], [(0, 0.012), (1, 0.012)], FA, 2, (110, 112, 116), 10)
         if hk: cook.spatula(O, M(wr), s_)      # (Ben's right hand's been off for repair since 2019: something out of the kitchen drawer)
@@ -607,10 +575,6 @@ def make(who):
     cl_ = {1: [0.085, 0.085, 0.095] if not chef else [0.70, 0.69, 0.655], 2: [0.12, 0.125, 0.15], 3: [0.10, 0.085, 0.08]}; B = A.copy()
     for z, c in cl_.items(): q = (Z == z)[..., None] * (1 - skin)[..., None] if z != 3 else (Z == 3)[..., None] * 1.0; B = B * (1 - q) + np.array(c) * (rel if not (chef and z == 1) else 0.52 + 0.48 * np.clip(rel, 0.4, 1.15))[..., None] * q
     # (what's between their fingers in the picture is the dark of the room it was taken in: their own skin there, a bit in the shade)
-    if hands:
-      hm = Image.new('L', (ww, hh), 0); dh = ImageDraw.Draw(hm); ht_ = np.concatenate([q for q, _ in hands]); hu = ht_[:, :, 6:8] * [ww, hh]; hx_ = np.abs(ht_[:, :, 0]).mean(1); hc2 = A[np.clip(hu.mean(1)[:, 1].astype(int), 0, hh - 1), np.clip(hu.mean(1)[:, 0].astype(int), 0, ww - 1)]; hl = hc2 @ [0.3, 0.59, 0.11]; hsk = np.median(hc2[(hx_ > wr[0] + 0.045) & (hl > np.median(hl))], 0); hz_ = hx_ > wr[0] + 0.022
-      for t in hu[hz_]: dh.polygon([tuple(q) for q in t], fill=255, outline=255)
-      hm = np.asarray(hm.filter(ImageFilter.MaxFilter(3))) > 0; hL = hsk @ [0.3, 0.59, 0.11]; hr = A @ [0.3, 0.59, 0.11]; hs_ = (A.max(2) - A.min(2)) / (A.max(2) + 1e-3); bad = hm & ((hr < hL * 0.55) | (hs_ < 0.14)); bad = np.asarray(Image.fromarray((bad * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.5))) / 255.0; bad = np.where(hm, bad, 0)[..., None]; B = np.where(hm[..., None], A * (1 - bad) + hsk * 0.86 * bad, B); print(who, 'between the fingers', int((bad > 0.5).sum()))
     if who == 'dylan': import dylan; B = dylan.rosy(B, m, tri, cx)
     Image.fromarray((np.clip(B, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{who}.webp', quality=88, method=6)
     for i in O.lids: O.C[i] = np.broadcast_to(np.clip(sk * 255 * 0.86, 0, 255), O.C[i].shape)
@@ -628,11 +592,11 @@ def make(who):
         pr.paste(bi.resize((Bw, Bh), Image.LANCZOS), (Bx, By)); d = ImageDraw.Draw(pr)
     d.rectangle((676, 205, 983, 471), fill=(206, 176, 120)); d.ellipse((690, 214, 970, 462), outline=(150, 30, 34), width=12); mid('BEST', 262, F(56), (150, 30, 34), 830); mid('BITTER', 322, F(56), (150, 30, 34), 830); card.prints(pr, F) if who == 'ronnie' else None; pr.resize((1024, 1024) if who == 'aidan' else (768, 768), Image.LANCZOS).save(f'{OUT}/{who}_p.webp', quality=84)
     # ---- out
-    if who == 'dylan': O, jd, dy_ = dylan.body(O, Out, dict(chin=chin, cx=at['head'][0], naz=naz, skin=sk)); dylan.prints(f'{OUT}/{who}_p.webp')
+    if who == 'dylan': O, jd, dy_ = dylan.body(O, Out, dict(chin=chin, cx=at['head'][0], naz=naz, skin=sk, m=now_, hands=hands)); dylan.prints(f'{OUT}/{who}_p.webp')
     PP = np.concatenate(O.P); NN = np.concatenate(O.N); NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; UU = np.concatenate(O.U); BB = np.concatenate(O.B); CC = np.concatenate(O.C); II = np.concatenate(O.I); nv = len(PP)
-    jt = {**({'trunk': [[round(float(v), 4) for v in (y_, *girth(y_))] for y_ in np.linspace(hipY - 0.13, sh[1] - 0.02, 14)], 'rip': rip} if cut else {}), 'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, **({'bib': [bt - 0.01, bibz]} if who == 'aidan' else {}), 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
+    jt = {**({'trunk': [[round(float(v), 4) for v in (y_, *girth(y_))] for y_ in np.linspace(hipY - 0.13, sh[1] - 0.02, 14)], 'rip': rip} if cut else {}), 'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, 'fin': np.round(body.joints(now_), 4).tolist(), **({'bib': [bt - 0.01, bibz]} if who == 'aidan' else {}), 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
     if who == 'dylan': jt.update(jd); up_ = lambda q: [q[0], q[1] + dy_, q[2]]; jt.update(jaw=up_(jt['jaw']), eyes=[up_(e) for e in jt['eyes']], mouth=up_(jt['mouth']), head=up_(jt['head']), top=float(PP[:, 1].max()))
-    hdr = json.dumps({'who': who, 'nv': nv, 'ni': int(II.size), 'at': jt}).encode(); hdr += b' ' * (-len(hdr) % 4); body = struct.pack('<I', len(hdr)) + hdr + np.round(np.concatenate([PP, np.zeros((nv, 1))], 1) * 16000).astype('<i2').tobytes() + np.round(np.clip(np.concatenate([NN, np.zeros((nv, 1))], 1), -1, 1) * 127).astype(np.int8).tobytes() + np.round(np.clip(UU, 0, 1) * 65535).astype('<u2').tobytes() + np.clip(BB, 0, 255).astype(np.uint8).tobytes() + np.clip(np.concatenate([CC, np.round(np.concatenate(O.W)[:, None] * 255)], 1), 0, 255).astype(np.uint8).tobytes() + II.astype('<u4').tobytes()
-    open(f'{OUT}/{who}.bin', 'wb').write(gzip.compress(body, 9)); print(who, nv, 'points', II.size // 3, 'triangles', os.path.getsize(f'{OUT}/{who}.bin') // 1024, 'KB', os.path.getsize(f'{OUT}/{who}.webp') // 1024, 'KB', 'mouth', round(mw * 2000), 'mm skin', (sk * 255).round().tolist())
+    hdr = json.dumps({'who': who, 'nv': nv, 'ni': int(II.size), 'at': jt}).encode(); hdr += b' ' * (-len(hdr) % 4); blob = struct.pack('<I', len(hdr)) + hdr + np.concatenate([np.round(PP * 16000), np.round(np.concatenate(O.F))[:, None]], 1).astype('<i2').tobytes() + np.round(np.clip(np.concatenate([NN, np.zeros((nv, 1))], 1), -1, 1) * 127).astype(np.int8).tobytes() + np.round(np.clip(UU, 0, 1) * 65535).astype('<u2').tobytes() + np.clip(BB, 0, 255).astype(np.uint8).tobytes() + np.clip(np.concatenate([CC, np.round(np.concatenate(O.W)[:, None] * 255)], 1), 0, 255).astype(np.uint8).tobytes() + II.astype('<u4').tobytes()
+    open(f'{OUT}/{who}.bin', 'wb').write(gzip.compress(blob, 9)); print(who, nv, 'points', II.size // 3, 'triangles', os.path.getsize(f'{OUT}/{who}.bin') // 1024, 'KB', os.path.getsize(f'{OUT}/{who}.webp') // 1024, 'KB', 'mouth', round(mw * 2000), 'mm skin', (sk * 255).round().tolist())
 if __name__ == "__main__":
     for w in sys.argv[1:] or INFO: make(w)
