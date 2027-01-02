@@ -78,6 +78,16 @@ export default async function () {
       await new Promise(q => { const c = new MessageChannel(); c.port1.onmessage = q; c.port2.postMessage(0); }); window.__life.end();
       const stuck = []; for (const k in P) if (!await Promise.race([P[k].then(() => true, () => true), new Promise(q => setTimeout(q, 1500, false))])) stuck.push(k); FRAMES.on = false; FRAMES.q.length = 0; return stuck; });
     C.ok(!left.length, `left waiting for ever by a game that ended: ${left.join(', ')} (lifetime.js PERSIST)`);
+    // (and what's made once for the whole visit, in turns of its own: none of those turns is a timer of the game's. Your first-person arms' skin was: a game left in its first seconds cleared it, no later
+    // game on the page ever got its arms, and each was held in memory for 20 s waiting for them; the rebuilt guns' pictures the same, 2.31.550)
+    const owed = await p.evaluate(async () => { const { skinPictures } = await import('./js/armskin.js'), { packReady } = await import('./js/weapons/baked.js'), bad = [], live = () => window.__life.stats().live.timers, turn = () => new Promise(q => { const c = new MessageChannel(); c.port1.onmessage = q; c.port2.postMessage(0); });
+      const as = (file) => () => new Function(`return new Promise(r => setTimeout(r, 30));\n//# sourceURL=${location.origin}/js/${file}.js`)();      // (a wait, as if that file had asked for it)
+      // (the timers of that file's that were taken for the game's. The page's own others, the menus' say, go on meanwhile)
+      const taken = async (file, f) => { let n = 0, on = true; const real = window.setTimeout; window.__life.begin(); window.setTimeout = function () { const was = live(), id = real.apply(window, arguments); if (live() > was && new Error().stack.includes(`/js/${file}.js`)) n++; return id; };
+        try { const t0 = performance.now(); f().then(() => { on = false; }, () => { on = false; }); while (on && performance.now() - t0 < 20000) await turn(); } finally { window.setTimeout = real; window.__life.end(); } return on ? 'never done' : n; };
+      if (await taken('main', as('main')) !== 1) bad.push('(this check sees nothing)');
+      for (const [file, f] of [['armskin', skinPictures], ['weapons/baked', () => packReady('monstor', 1)], ['astc', as('astc')], ['camos', as('camos')]]) { const n = await taken(file, f); if (n) bad.push(`${file}.js (${n})`); } return bad; });
+    C.ok(!owed.length, `made once for the whole visit, and waiting on timers that go with the game: ${owed.join(', ')} (lifetime.js PERSIST)`);
     console.log('  ' + JSON.stringify(r) + ' ' + JSON.stringify(n));
     C.ok(n.kept === '0' && n.order.replace(/,9/, '') === '0,1,2,3,4,5,6,7' && n.told === 1, `held messages: heard ${n.order} (0 to 7 in order, and 9 once), ${n.told} error(s) reported (1)`);
     C.ok(n.again === '1,2' && n.all === '1,2,3,4,5', `held again part-way: ${n.again}, then ${n.all}`);

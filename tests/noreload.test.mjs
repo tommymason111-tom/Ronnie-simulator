@@ -10,6 +10,8 @@
 //            to the title and back each time): after the garbage is collected, the JS heap, the graphics chip's shapes,
 //            pictures and shaders, and the page's elements end where they were the round before, no old game, loading
 //            screen or title Ronnie is held, and no picture a cache kept comes back blank
+//   left     a quick look at the same (55 s): one game (SEQ=restaurant/roam, or a few: SEQ=pub/everyone,shop/roam) and out again
+//            before its first-person arms and guns are all made: nothing holds it. If something does, it says what code
 //   memroom  the same in the test room, 6 games through the lobby
 //   net      the safety net (main.js __memNet, menu.js updateNow), forced (rs_memcap=1): picking a second game starts
 //            the page again, hidden, behind the loading screen, which never goes away, and lands in that same game
@@ -21,6 +23,7 @@
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { launch, newPage, sleep, checker, vrSkip } from './lib/game.mjs';
 import { soloMenus, testRoom, phonePage, problems, mark } from './lib/memsweep.mjs';
+import { whoHolds, mark as markIt } from './lib/whoholds.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './lib/room.mjs';
 const PARTS = (process.env.NR || 'flow,mem,net').split(',');
@@ -28,6 +31,7 @@ const TITLE = () => { const s = document.querySelector('#start .screen.on'); ret
 const screen = (p) => p.evaluate(() => { const s = document.querySelector('#start .screen.on'); return s ? s.dataset.s : null; });
 
 // every load of the page, and every unload, counted in this tab's own storage (which a reload keeps)
+async function heldBy(p) { try { await markIt(p, 'window.__lastScene && window.__lastScene.deref()'); const w = (await whoHolds(p, 1)).out[0] || []; return w.filter(x => / @ js\//.test(x)).map(x => x.replace(/^.*? @ /, '')).join(' > ') || w.slice(-6).join(' > '); } catch (e) { return String(e.message).slice(0, 80); } }      // (the code on the shortest way from the page to it: tests/lib/whoholds.mjs)
 async function counted(p) {
   await p.addInitScript(() => { if (window.top !== window) return;      // (the page itself: not a frame inside it (the headset's menu picture copies the page into one))
     const k = (n) => sessionStorage.setItem(n, String(+(sessionStorage.getItem(n) || 0) + 1));
@@ -141,7 +145,7 @@ async function room(C, host) {
 
 // one page through 6 games: settled memory after each, judged against where it was after the first two
 function judgeMem(C, label, rows) {
-  for (const [i, r] of rows.entries()) { C.ok(!r.scene, `${label}: after game ${i + 1} the game is still held in memory`); C.ok(!r.old, `${label}: after game ${i + 1}, ${r.old} canvas(es) of an earlier loading screen or title Ronnie are still held (loadart.js drop, ronnieHero.js HOOKS)`); C.ok(!r.live.listeners && !r.live.timers && !r.live.nodes, `${label}: after game ${i + 1} its hooks are still on the page: ${JSON.stringify(r.live)}`); }
+  for (const [i, r] of rows.entries()) { C.ok(!r.scene, `${label}: after game ${i + 1} the game is still held in memory${r.by ? ' by ' + r.by : ''}`); C.ok(!r.old, `${label}: after game ${i + 1}, ${r.old} canvas(es) of an earlier loading screen or title Ronnie are still held (loadart.js drop, ronnieHero.js HOOKS)`); C.ok(!r.live.listeners && !r.live.timers && !r.live.nodes, `${label}: after game ${i + 1} its hooks are still on the page: ${JSON.stringify(r.live)}`); }
   for (const [i, r] of rows.entries()) if (r.small) C.ok(!r.small.twice && r.small.mb <= 1.3, `${label}: after game ${i + 1} the loading pictures' small copies are ${r.small.n}, ${r.small.mb} MB, ${r.small.twice} of them a second one of the same (loadink.js near: one each, 1.28 MB for all nine)`);
   const z0 = rows[rows.length - 1]; C.ok(!z0 || !z0.blank, `${label}: ${z0 && z0.blank} picture(s) kept by a cache from an earlier game had nothing to send (memory.js revive: blank; the cache should make a new one, textures.js canvasGone)`);
   const z = rows[rows.length - 1], ai = Math.max(1, rows.findIndex((r, i) => i >= 1 && z && r.pl && r.pl === z.pl)), a = rows[ai]; if (!a || !z) return;      // (against the same place a round before)
@@ -154,7 +158,8 @@ function judgeMem(C, label, rows) {
   console.log(`  noreload ${label}: heap ${rows.map(r => r.heap).join('>')}MB, shapes ${rows.map(r => r.geo).join('>')}, pictures ${rows.map(r => r.tex).join('>')}, shaders ${rows.map(r => r.prog).join('>')}, elements ${rows.map(r => r.dom).join('>')}, the loading pictures' small copies ${rows.map(r => r.small ? r.small.mb : 0).join('>')}MB`);
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-async function mem(C) {
+const SIX = ['pub/everyone', 'shop/roam', 'restaurant/roam', 'pub/everyone', 'shop/roam', 'restaurant/roam'];
+async function mem(C, seq = SIX, label = 'mem (on your own)') {
   const b = await launch();
   try {
     const p = await phonePage(b); await counted(p);
@@ -163,7 +168,7 @@ async function mem(C) {
     await p.route(/js\/skyroll\.js/, r => { const was = fs.readFileSync(path.join(ROOT, 'js/skyroll.js'), 'utf8'), now = was.replace(/export function rollSky\([^)]*\) \{/, '$& if (window.__skyWant) return window.__skyWant;'); C.ok(now !== was, 'mem: js/skyroll.js has changed: the weathers are not fixed'); return r.fulfill({ contentType: 'application/javascript', body: now }); });
     await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(1500);
-    const rows = [], seq = ['pub/everyone', 'shop/roam', 'restaurant/roam', 'pub/everyone', 'shop/roam', 'restaurant/roam'];      // (three places: a fourth would start a fresh page, main.js __memNet)
+    const rows = [];      // (three places: a fourth would start a fresh page, main.js __memNet)
     // (each loading screen's people and each title Ronnie, noted as they go: none may still be held after the next game. Not the small soft copies, lsblur: loadink.js keeps those on purpose, `near`, one of each picture, nine for the screen's shape, 0.14 MB each at most, so there's something to show at once. Those are held to that: never two of one, never more than 1.3 MB)
     await p.evaluate(() => { const L = window.LoadArt, st = L.stop; window.__oldPics = []; window.__small = [];
       L.stop = function () { for (const c of document.querySelectorAll('#loadscreen .lsact canvas, #loadscreen .lsact img')) (c.classList.contains('lsblur') ? window.__small : window.__oldPics).push(new WeakRef(c)); return st.apply(this, arguments); }; });
@@ -174,8 +179,9 @@ async function mem(C) {
       await soloMenus(p, pl, md); await p.evaluate(() => { for (let i = 0; i < 90; i++) RS.sim(1 / 30); }).catch(() => {}); await sleep(1500);
       C.ok(await place(p) === pl, `mem ${i + 1}: the menus started ${await place(p)}, not ${pl}`);
       await skyNext(i + 1); await p.evaluate(() => window.__gameExit('title')); await toTitle(p).catch(() => {}); await sleep(1500);
-      rows.push({ ...(await memNow(p)), pl }); }
-    judgeMem(C, 'mem (on your own)', rows); await noNav(C, p, 'mem: 6 games');
+      rows.push({ ...(await memNow(p)), pl }); const r = rows[rows.length - 1];
+      if (r.scene && !rows.some(x => x.by)) r.by = await heldBy(p); }
+    judgeMem(C, label, rows); await noNav(C, p, `${label}: ${seq.length} game(s)`);
     const bad = problems(p); C.ok(!bad.length, 'mem: ' + bad.join(' | '));
   } finally { await b.close(); }
 }
@@ -326,12 +332,13 @@ export default async function () {
         if (part === 'flow') await flow(C);
         else if (part === 'room') await room(C, host);
         else if (part === 'mem') await mem(C);
+        else if (part === 'left') await mem(C, (process.env.SEQ || 'restaurant/roam').split(','), 'left');
         else if (part === 'memroom') await memRoom(C, host);
         else if (part === 'net') await net(C);
         else if (part === 'netroom') await netRoom(C, host);
         else if (part === 'iphone') await iphone(C);
         else if (part === 'vr') { if (!vrSkip('noreload vr')) await vr(C); }
-        else C.ok(false, `NR=${part}: no such part (flow, room, mem, memroom, net, netroom, iphone, vr)`);
+        else C.ok(false, `NR=${part}: no such part (flow, room, mem, left, memroom, net, netroom, iphone, vr)`);
       } catch (e) { C.ok(false, `${part}: ${String(e.stack || e.message).slice(0, 400)}`); }
     }
   } finally { if (host) await host.close(); }
