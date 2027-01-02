@@ -22,6 +22,7 @@ import { fitGrip, surfaceOf, surfaceDone } from './grips.js';
 import { anatomy, poseHand } from './anatomy.js';
 import { hands2On } from './hands2.js';
 import { newBody, handsKey } from './bodies.js';
+import { armSkin } from './armskin.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export const FP_OFF = ss('rs_fparms') === '0';      // (sessionStorage rs_fparms = '0': the old view models, for comparing)
@@ -127,6 +128,7 @@ function shrugOf(A, S, st, v, Wt) {
   return v.set(v.x + (S === 'R' ? s[0] : -s[0]) * k, v.y + s[1] * k, v.z - s[2] * k);
 }
 
+const SKIN_OFF = (() => { try { return sessionStorage.getItem('rs_armskin') === '0'; } catch (e) { return false; } })();
 class Body {
   constructor(ch) { this.ch = ch; this.ready = false; this.failed = false; ship(ch); }
   async load() {
@@ -190,6 +192,7 @@ class Body {
       const r0 = Math.atan2(_v.crossVectors(dn, pa).dot(f0), dn.dot(pa));
       this.arm[S] = { sh, el, wr, u0, f0, h0, r0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, H: an && an.hands[S], side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
     }
+    if (!SKIN_OFF) try { await armSkin(mesh, rag, this.arm, this.ch); } catch (e) { console.warn('armskin', this.ch, e); }      // (pores, hairs, nails: js/armskin.js. Off with sessionStorage rs_armskin = '0')
     // (the hands' own shape, in a few numbers: a kept fit is only for these hands)
     const D = rag.digits || {}; this.url = mf.url; this.nums = ['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; }).map(r4); this.sig = hashStr([mf.url, ...this.nums].join(','));
     this.ready = true;
