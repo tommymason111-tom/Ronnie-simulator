@@ -83,7 +83,7 @@ import { SearchDestroy, sndAhead } from './snd.js';      // (SEARCH AND DESTROY)
 import { GunGame, STEPS as GG_STEPS } from './gungame.js';      // (GUN GAME: Search & Destroy's second game)
 const sdMode = (m) => m === 'snd' || m === 'gungame';
 import { gunsAhead, gunsInOrder, firstGuns } from './gunsahead.js';
-import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
+import { holdAim, holdPlace, holdHands, holdLetGo, holdDrawn, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
@@ -1775,7 +1775,7 @@ function showPauseChars() {
   const grid = document.getElementById('pause-char-grid');      // (anyone can be anyone: two players the same character is fine, 2.31.283)
   const ids = ['ronnie', 'tommy', ...Object.keys(SQUAD).filter(id => id !== 'ronnie' && !/^p\d+$/.test(id) && SQUAD[id].model)];
   const nm = (id) => id === 'tommy' ? 'Tommy' : (SQUAD[id] && SQUAD[id].name) || id;
-  grid.innerHTML = ids.map(id => `<button class="alt${id === net.char ? ' cur' : ''}" data-id="${id}"><img src="./assets/portraits/${id}.webp${window.FACE_V || ''}" alt="">${nm(id).toUpperCase()}</button>`).join('');
+  grid.innerHTML = ids.map(id => `<button class="alt${id === net.char ? ' cur' : ''}" data-id="${id}"><img src="./assets/portraits/${window.FACE_D || ''}${id}.webp${window.FACE_V || ''}" alt="">${nm(id).toUpperCase()}</button>`).join('');
   grid.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; const id = b.dataset.id; if (id === net.char) { pauseEl.classList.remove('show-chars'); return; }
     mp.setChar(id); try { localStorage.setItem('rs_mp_char', id); } catch (e) {} if (selfBody) { selfBody.dispose(); selfBody = null; } G.wristDirty = true; try { preloadInkTurkey(id); } catch (e) {}
     words.show(`YOU'RE ${nm(id).toUpperCase()} NOW`, player.head.clone().addScaledVector(player.fwd, 1.1), '#f0b440', 0.1, 1.6); pauseEl.classList.remove('show-chars'); initAudio(); setPaused(false); }));
@@ -2364,7 +2364,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   net.on.status = (s) => { chip(); if (s === 'connected') queueMicrotask(() => { for (const d of [director.prophunt, director.imposter, director.snd]) if (d && d.askBack) d.askBack(); }); };
   // (out of the room for good: the game carries on, on your own, and says so instead of the room chip just going)
   net.on.gone = (why) => { chip(); try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
-  window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
+  window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + (window.FACE_D || '') + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' + (window.FACE_V || '') });
   // a new host (the old one left, or handed it over): everyone's told who; if it's you, your game takes over running
   // everything (the squad, the food, the game) from exactly where it was
   net.on.host = (m, was) => { chip();
@@ -2405,7 +2405,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
 #roster-pop .p { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 10px; background: rgba(255,255,255,0.08); margin: 4px 0; }
 #roster-pop img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #f0b440; flex: none; } #roster-pop b { display: block; } #roster-pop small { color: #c9d3ff; }`; document.head.appendChild(st);
     const charName = (c) => (c === 'tommy' ? 'Tommy' : (SQUAD[c] && SQUAD[c].name) || 'Ronnie'), esc = (t) => String(t || '').replace(/</g, '&lt;');
-    const row = (name, c, tags, id) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp${window.FACE_V || ''}" onerror="this.style.visibility='hidden'" style="border-color:${pcolOf(net, id) || '#f0b440'}"><div><b style="color:${pcolOf(net, id) || '#fff'}">${pcolDot(net, id)}${window.RSSig ? window.RSSig.html(net, id) : ''}${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
+    const row = (name, c, tags, id) => `<div class="p"><img src="./assets/portraits/${window.FACE_D || ''}${c || 'ronnie'}.webp${window.FACE_V || ''}" onerror="this.style.visibility='hidden'" style="border-color:${pcolOf(net, id) || '#f0b440'}"><div><b style="color:${pcolOf(net, id) || '#fff'}">${pcolDot(net, id)}${window.RSSig ? window.RSSig.html(net, id) : ''}${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
     const draw = () => { const orig = net.orig && net.orig !== net.id && net.players.get(net.orig);
       pop.innerHTML = `<h4>\uE009 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 20}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · \uE066 HOST' : ''), 'me') + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · \uE066 HOST' : '', p.id)).join('')
         + (net.host && orig ? `<button id="give-host" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f0b440;color:#111;font:900 13px 'Arial Black',Arial;cursor:pointer">\uE066 GIVE HOST BACK TO ${esc(orig.name || 'THEM').toUpperCase()}</button>` : '');
@@ -2448,7 +2448,7 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '\uE0B1' : '\uE0B1 MUTED') : '\uE0B0';
     const rows = []; if (voice.on) rows.push({ id: 'me', name: (net.name || 'You') + ' (you)', char: net.char, m: voice.muted });
     for (const [id, o] of voice.remoteOn) { const p = net.players.get(id); rows.push({ id, name: p ? p.name || 'Player' : 'Player', char: p && p.char, m: o.muted }); }
-    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp${window.FACE_V || ''}" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}${window.RSSig ? window.RSSig.html(net, r.id) : ''}<span></span></div>`).join('');
+    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${window.FACE_D || ''}${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp${window.FACE_V || ''}" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}${window.RSSig ? window.RSSig.html(net, r.id) : ''}<span></span></div>`).join('');
     [...list.children].forEach((d, i) => { d.querySelector('span').textContent = rows[i].name; d.querySelector('img').onerror = function () { this.style.visibility = 'hidden'; }; });
     list.classList.toggle('any', rows.length > 0); list.classList.toggle('many', rows.length > 10);
     // (a notification (js/uistate.js): it used to sit over the middle of the screen, and under the pause menu (where VOICE is
@@ -2514,13 +2514,13 @@ if (window.ronnieMP && window.ronnieMP.role && !net.host) director.remote = true
 const CHAR_ALIAS = { aidano: 'aidan' };
 net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
 // which way a pose faces (its yaw), and a phone player's hand as it sits relative to them: [right-ish, up, forward-ish]
-const _Y = new THREE.Vector3(0, 1, 0), _tagTop = new THREE.Vector3();
+const _Y = new THREE.Vector3(0, 1, 0), _rest = new THREE.Vector3(), _tagTop = new THREE.Vector3(), _ride = new THREE.Vector3(), _ride2 = new THREE.Vector3(), _rideQ = new THREE.Quaternion(), STRODE = 0.35;
 function yawOfQ(q) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3])); return Math.atan2(f.x, f.z); }
 function localHand(m) { const v = new THREE.Vector3(m.rh[0] - m.h[0], m.rh[1] - m.h[1], m.rh[2] - m.h[2]).applyAxisAngle(_Y, -yawOfQ(m.q)); return [v.x, v.y, v.z]; }
 // the squad's faces for the name tags (loaded once each; every tag waiting on one is redrawn when it arrives)
 const PORTRAITS = new Map();
 function portrait(ch, onload) { if (!ch) return null; let e = PORTRAITS.get(ch);
-  if (!e) { const img = new Image(); e = { img, wait: [] }; PORTRAITS.set(ch, e); img.onload = () => { const w = e.wait; e.wait = []; for (const f of w) try { f(); } catch (er) {} }; img.onerror = () => { e.wait = []; }; img.src = `./assets/portraits/${ch}.webp${window.FACE_V || ''}`; }
+  if (!e) { const img = new Image(); e = { img, wait: [] }; PORTRAITS.set(ch, e); img.onload = () => { const w = e.wait; e.wait = []; for (const f of w) try { f(); } catch (er) {} }; img.onerror = () => { e.wait = []; }; img.src = `./assets/portraits/${window.FACE_D || ''}${ch}.webp${window.FACE_V || ''}`; }
   if (!e.img.complete && onload && e.wait.length < 30) e.wait.push(onload); return e.img; }
 // (a slerp from a to b just as they're signed: the way round the caller chose, not always the shorter one)
 function slerpAsIs(out, a, b, t) {
@@ -2571,7 +2571,7 @@ class SquadPuppet {
     const want = now - J.D, Tl = T(last);
     if (J.pt == null || Math.abs(want - J.pt) > 3000) { J.pt = want; J.rv = 1; J.xo = J.xb = null; }
     // (behind after a hiccup: catches up faster the further behind it is, a quick glide rather than a long drag or a jump)
-    else { const rate = 1 + Math.max(-0.5, Math.min(0.6, (want - J.pt) / 300)), ahead = Tl - J.pt, cap = ahead < -40 ? Math.max(0, 1 + (ahead + 40) / 80) : 9;      // (out of poses: carries on the way they were going for a moment, then eases to a stop. It used to start slowing 50ms before running out, every time a pose was a little late: a stutter)
+    else { const rate = 1 + Math.max(-0.5, Math.min(0.6, (want - J.pt) / 300)), ahead = Tl - J.pt, go = ahead < 0 ? this.steady(buf, J, last) : 0, lim = 40 + 110 * go, cap = ahead < -lim ? Math.max(0, 1 + (ahead + lim) / 80) : 9;      // (out of poses: carries on the way they were going for a moment, then eases to a stop. It used to start slowing 50ms before running out, every time a pose was a little late: a stutter)
       // (its speed changes by at most 4x real time a second, and never past the poses it has: after a stall, every late pose
       // arriving at once, it went from stood still to 1.6x real time in one frame, the body from 0 to 3.8m/s, and running,
       // the gait leant into it and flung the arms out: the hands at 12m/s)
@@ -2599,11 +2599,11 @@ class SquadPuppet {
     // stop just there too, so when poses come again they carry on from where this left them, no jump). Which way and how
     // fast is taken over at least 40ms of poses, and never faster than a person moves: from just the last two, sent a
     // few milliseconds apart after a hitch, a millimetre of wobble came out as metres a second and threw them across the room
-    if (k > 1) { const ex = Math.min(rt - tb, 120); let j = i; while (j > 0 && tb - T(buf[j]) < 40) j--;
+    if (k > 1) { const most = 120 + 110 * this.steady(buf, J, last), ex = Math.min(rt - tb, most); let j = i; while (j > 0 && tb - T(buf[j]) < 40) j--;
       const o = buf[j], to = T(o), dtv = Math.max(40, tb - to);
       const on = (key, vmax) => B[key].map((v, n) => { const vel = Math.max(-vmax, Math.min(vmax, (v - o.m[key][n]) / dtv)); return v + vel * ex; });
       const q2 = new THREE.Quaternion(...B.q);
-      J.xb = { b, o, dtv };      // (the guess it's carrying on with, to take over from smoothly when the poses come again)
+      J.xb = { b, o, dtv, most };      // (the guess it's carrying on with, to take over from smoothly when the poses come again)
       return xFade({ ...B, h: on('h', 0.006), rh: on('rh', 0.004), l: on('l', 0.004), q: [q2.x, q2.y, q2.z, q2.w], fcv: null, rl: B.flat ? localHand(B) : null }); }
     // between two poses: a smooth curve through them, its slopes scaled by the real time between each pair (they don't
     // arrive evenly: assuming they did bent the curve out past the poses when one gap was short and the next long)
@@ -2620,10 +2620,18 @@ class SquadPuppet {
     const res = { ...B, h: cr(P0.h, A.h, B.h, P3.h), rh: cr(P0.rh, A.rh, B.rh, P3.rh), l: cr(P0.l, A.l, B.l, P3.l), q: [q.x, q.y, q.z, q.w], fcv, rl };
     // (back on their poses after running out: the guess it carried on with (a straight line) was a little off their real way
     // (a curve): the difference is let out over a moment, not jumped in a frame (2cm, after every phone network hiccup)
-    if (J.xb) { const X = J.xb, tX = T(X.b), ex = Math.max(0, Math.min(rt - tX, 120)), xo = (J.xo && xFade.at()) || [0, 0, 0];
+    if (J.xb) { const X = J.xb, tX = T(X.b), ex = Math.max(0, Math.min(rt - tX, X.most)), xo = (J.xo && xFade.at()) || [0, 0, 0];
       const e = X.b.m.h.map((v, n) => v + Math.max(-0.006, Math.min(0.006, (v - X.o.m.h[n]) / X.dtv)) * ex + xo[n] - res.h[n]);      // (where the guess has them now, less where they really were)
       J.xb = null; J.xo = Math.hypot(...e) < 1 ? e : null; J.xn = now; }
     return xFade(res);
+  }
+  // going along steadily, the same way at the same speed for the last quarter of a second (1), or not (0): somebody who is goes on being drawn that way for 0.15s with
+  // no word from them, not 0.04. A late update a second or two made a steady walk slow right down, and hurry to catch up, over and over
+  steady(buf, J, last) {
+    if (J.sv === last) return J.sk; J.sv = last; J.sk = 0; const t = (e) => e.ts ?? e.t, n = buf.length, tl = t(last); let i = n - 1, j; while (i > 0 && tl - t(buf[i]) < 90) i--; j = i; while (j > 0 && t(buf[i]) - t(buf[j]) < 90) j--;
+    const a = buf[j], b = buf[i], d1 = tl - t(b), d2 = t(b) - t(a); if (d1 < 60 || d2 < 60 || d1 > 250 || d2 > 250) return 0;
+    const vx = (last.m.h[0] - b.m.h[0]) / d1, vz = (last.m.h[2] - b.m.h[2]) / d1, ux = (b.m.h[0] - a.m.h[0]) / d2, uz = (b.m.h[2] - a.m.h[2]) / d2, v = Math.hypot(vx, vz), e = Math.hypot(vx - ux, vz - uz);
+    return J.sk = v > 0.0004 && v < 0.007 ? 1 - THREE.MathUtils.smoothstep(e / v, 0.12, 0.35) : 0;
   }
   // Imposter: a body (flat out where they were killed), hidden (a ghost, or down a trapdoor), or an imposter's mate (red tag)
   impVis(v) { const r = this.c.rag; if (r.group) r.group.visible = v; if (this.c.fx) this.c.fx.visible = v; if (this.c.prop) this.c.prop.visible = v && !this.emote.active; this.tag.visible = v && !this.p.self && !this.noTag; if (!v) { if (this.c.bubble) this.c.bubble.visible = false; this.emote.active && this.emote.stop && this.emote.stop(); } }
@@ -2730,14 +2738,15 @@ class SquadPuppet {
     // not thrown straight back to standing in its first frame)
     if (this.emote.active && this.tpHold) { if (this.tpHold.w > 0) holdAim(this, dt); holdLetGo(this, dt, false); }
     const em = this.emote.active ? this.emote.update(dt, false) : 0;
-    if (em > 0) { r.animate(dt); r.sync(); this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt); return; }
+    if (em > 0) { if (this.tpHold) this.tpHold.emN = this.tpHold.n; r.animate(dt); r.sync(); this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt); return; }
     // a VR player's arms are their real arms: shoulder to elbow to hand, wherever they hold them.
     // A phone player's arm hangs naturally and only comes up to hit something (a swing or punch we were told
     // about) or to eat (hand up at the mouth), then drops back down
     const head = this.pos, chest = r.pos('chest', new THREE.Vector3());
     if (this.swingT > 0) this.swingT -= dt;
-    if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y), -0.6, 0.6));
+    if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y) + (pose.flat && r.clips ? r.clips.nod() : 0), -0.6, 0.6));
     // a gun in their hands (S&D: tphold.js): the upper body turned to the aim, before the flinch leans the lot
+    { const H = this.tpHold; if (!em && H && H.emN >= H.n - 2 && H.gm && r.mode === 'anim') H.gm.visible = true; }      // (the first two pictures out of an emote: the mode shows the gun again only after this, so the arms hung for a picture between the emote and the gun)
     const hw = em ? 0 : holdAim(this, dt);
     // (the flinch before the arms: leant after them, a bot shot holding the S&D gun took its hands 15cm off it, 2.31.294)
     if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
@@ -2747,7 +2756,9 @@ class SquadPuppet {
     // the body in a turn, rose to the face at a sprint and was carried behind the hips: 2.31.348)
     let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1, dt); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
     this.holdIK = !!held;
-    for (const [side, h] of [['R', this.rh], ['L', this.lh]]) {
+    // (a phone player carrying something: their arm's worked out from this picture's chest too, and goes with it as they walk, `carried`)
+    const carries = !held && pose.flat && r.mode === 'anim' && performance.now() - (this.carry || -1e9) < 250; if (carries) this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); this.strode(carries, dt);
+    for (let [side, h] of [['R', this.rh], ['L', this.lh]]) {
       if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : null;      // (the new hands' left: under the gun, tphold.js underOf)
           // (his own pass that keeps his arms out of his torso (js/tommyanim.js clearArms) turned the whole arm out at the shoulder
           // after this: the hand 10-19cm off the gun. Told the wrist's held (pinArm): it swings the elbow round instead, and the hand's turned again)
@@ -2768,23 +2779,21 @@ class SquadPuppet {
           const fc = 1.6 + 6 * f.v, a = 1 - Math.exp(-dt * 2 * Math.PI * fc); ft.lerp(h, a); } }
       const hv = h.distanceTo(this.prevH[side]) / Math.max(dt, 1e-3); this.prevH[side].copy(h);
       const atMouth = h.distanceTo(head) < 0.28, swinging = !pose.flat && hv > 2.2;
-      // (a rigged body (js/rig.js) eats with a motion-captured hand to the mouth, a phone player's hand only)
-      // (and the IK takes the hand the last bit to the mouth, its elbow well out: round the belly, not through it)
-      if (pose.flat && side === 'R' && r.clips) { if (atMouth && !r.clips.busy()) r.clips.play('eat', 1.6, 0.35);
-        // (the arm the spring had already brought up handed over to the clip as it fades in (0.35s), not dropped: switched
-        // off the frame the clip started, with the clip still fading in, it fell 15-48cm in a frame and came back up, 2.31.282)
-        if (r.clips.busy()) { const w0 = this.armW[side] = Math.min(this.armW[side], 1 - r.clips.curW); if (this.armV) this.armV[side] = 0;
-          // (and how far out its elbow goes eased over with the clip's own fade-in: the frame before the clip the spring's arm
-          // reached with the elbow in (0.6); put out to 1.5 all at once, the forearm jumped 8-10cm in a frame. The target
-          // itself goes straight to the mouth: eased there from the hand too, it passed by the chin and the arm flipped
-          // over, 12-29cm, 2026-12-13)
-          const k = Math.max(r.clips.reach(), w0), e = THREE.MathUtils.smoothstep(r.clips.curW, 0, 1);
-          if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 0.6 + 0.9 * e); } continue; } }
+      // (a phone player's bite or sip, on a rigged body (js/rig.js): the clip's for the head, the jaw and the chest. The arm keeps to what
+      // it was doing, carrying something or hung at their side, and js/armpath.js takes the hand to the mouth from there and back. Their
+      // own hand isn't followed up there: it goes in a quarter of a second, and through wherever this body's stomach happens to be)
+      const fed = pose.flat && side === 'R' && !!r.clips; if (fed) { const cl = r.clips, rest = this.restH || (this.restH = new THREE.Vector3(-0.18, -0.21, 0.4)), eats = cl.cur === 'eat';
+        // (on its way up to their face, there, or coming back: the arm keeps to where the hand last rested. Once it's been still, or a third of a second after, it's followed again)
+        const md = h.distanceTo(head), st = Math.max(dt, 1e-3), was = this.restP || (this.restP = new THREE.Vector3(9, 9, 9)), d = _rest.copy(h).sub(head).applyAxisAngle(_Y, -this.yaw).distanceTo(was), near = (was.length() - _rest.length()) / st > 0.4 && d < 5; was.copy(_rest);
+        this.restT = eats || md < 0.46 || near ? 0.35 : d < 0.4 * st ? 0 : Math.max(0, (this.restT || 0) - dt);
+        if (this.restT > 0) h = _rest.copy(rest).applyAxisAngle(_Y, this.yaw).add(head); else { rest.copy(_rest); r.restF = r.frameNo; }
+        if (atMouth && !cl.busy()) cl.play('eat', 1.6, 0.35); cl.stay = atMouth && !!(r.holds && r.holds.lArmR && r.holds.lArmR.spec.drink);
+        if (cl.busy() && cl.cur !== 'eat') { const w = this.armW[side] = Math.min(this.armW[side], 1 - cl.curW); if (this.armV) this.armV[side] = 0; if (w > 0.01) { this.ikDt = dt; this.reachArm(side, h, w); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
       // (and up to carry what they're holding (mpsync.js placeHeld: it's in this hand), not hung at their side)
       // (a gun their body holds (tphold.js) is its own business: with it hidden (an emote, getting up, a plant) the arm hangs.
       // Raised to the hand the network last sent, it stretched a metre out to the side as they got up off the floor)
-      if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R' && !this.tpHold) || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
+      if (!pose.flat || (atMouth && !fed) || swinging || punching || (this.gunArm && side === 'R' && !this.tpHold) || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
       else this.armT[side] -= dt;
       let want = this.armT[side] > 0 ? 1 : 0;
       if (!pose.flat) this.armW[side] += (want - this.armW[side]) * Math.min(1, dt * (want ? 14 : 5));
@@ -2796,7 +2805,7 @@ class SquadPuppet {
       const w = this.armW[side]; if (w < 0.01) continue;
       if (!pose.flat) { this.ikDt = dt; this.reachArm(side, this.hT[side], w); continue; }
       // (eating: the hand goes to their mouth with the elbow bent, like a real arm, not the whole arm swung straight up)
-      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; this.reachArm(side, atMouth && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
+      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; if (carries && side === 'R') { this.holdIK = true; this.reachArm(side, this.carried(h), w); this.holdIK = false; continue; } this.reachArm(side, atMouth && !fed && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
       let d;
       if (pose.flat && punching && !atMouth) { const k = 1 - this.swingT / 0.38; d = new THREE.Vector3(side === 'R' ? 0.1 : -0.1, 0.2 + 0.25 * (1 - k), 0.6 + k); }   // a phone player's jab: cocked, then straight out in front
       else { d = h.clone().sub(chest).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); if (d.length() > 1.2 || d.lengthSq() < 1e-6) continue; }
@@ -2811,7 +2820,7 @@ class SquadPuppet {
     // not a hand that's holding something. netF: gait.js leaves these fingers alone meanwhile)
     if (this.swingT > 0 && this.swingKind === 'punch' && !em && r.handPose && r.digits) { const n = 'lArm' + (this.swingSide || 'R'), hp = r.handPose[n], Dg = r.digits[n];
       if (hp && Dg && Dg.half && !hp.fc && !(r.holds && r.holds[n])) { const k = Math.min(1, dt * 22); hp.curl += (1 - hp.curl) * k; hp.mid += (1 - hp.mid) * k; hp.netF = r.frameNo; } }
-    r.animate(dt); r.sync(); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
+    r.animate(dt); r.sync(); if (held) holdDrawn(this); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
     c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
@@ -2825,6 +2834,12 @@ class SquadPuppet {
   // two-bone reach: put the palm on the target, with the elbow bending down and out like a real arm
   // this arm's hand is holding on to something this frame, d along the forearm from the elbow (rag.armPin: js/tommyanim.js clearArms)
   pinArm(side, d, fix) { const r = this.c.rag, pn = r.armPin || (r.armPin = {}), p = pn[side] || (pn[side] = { f: -9, d: 0, fix: null }); p.f = r.frameNo || 0; p.d = d; p.fix = fix || null; }
+  // WHAT THEY'RE CARRYING GOES WITH THEM AS THEY WALK. Where their own screen has the hand is a place in the air, and a chest that rises, turns and leans with every stride
+  // comes and goes from it: the elbow was let out and taken in to make it up, found a better place to be in the middle of a step and went over to it, and a pint tipped 20 degrees.
+  // So the hand keeps its place by their chest through a stride (STRODE of it: how far the chest is from its own middle of the last half second), and the arm hardly works at all
+  strode(on, dt) { const R = this.stR || (this.stR = { n: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), p1: new THREE.Vector3(), q1: new THREE.Quaternion() }), r = this.c.rag; if (!on) { R.n = 0; return; } const F = this.fkNow[r.list.indexOf(r.parts.chest)], y = _rideQ.setFromAxisAngle(_Y, -r.yaw);
+    R.p1.copy(F.p).sub(r.root); R.p1.y -= FLOOR.at ? FLOOR.at(r.root.x, r.root.z) : 0; R.p1.applyQuaternion(y); R.q1.copy(y).multiply(F.q); if (!R.n++) { R.p.copy(R.p1); R.q.copy(R.q1); } else { const k = 1 - Math.exp(-dt / 0.5); R.p.lerp(R.p1, k); R.q.slerp(R.q1, k); } }
+  carried(h) { const R = this.stR, r = this.c.rag, o = _ride.copy(h).sub(r.root).applyAxisAngle(_Y, -r.yaw), b = _ride2.copy(o).sub(R.p).applyQuaternion(_rideQ.copy(R.q).invert()).applyQuaternion(R.q1).add(R.p1); return o.lerp(b, STRODE).applyAxisAngle(_Y, r.yaw).add(r.root); }
   reachArm(side, target, w, out = 0.6, l2 = 0) {
     const r = this.c.rag, U = r.parts['uArm' + side], L = r.parts['lArm' + side], kH = r.height / 1.68, Yax = new THREE.Vector3(0, 1, 0);
     // the shoulder: where the animation last put the upper arm (not where the physics has carried it on to since)

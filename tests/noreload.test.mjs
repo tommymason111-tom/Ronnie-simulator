@@ -18,6 +18,7 @@
 //            fresh before the fifth; another place starts it fresh at once (as it always has). BROWSER=webkit too
 //   vr       the headset (VR=1): ENTER VR on the title, a game from the menus in the headset, MAIN MENU, and again
 // Default (no NR): flow, mem, net. VR: vr.test.mjs (into a game from the headset and out again).
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { launch, newPage, sleep, checker, vrSkip } from './lib/game.mjs';
 import { soloMenus, testRoom, phonePage, problems, mark } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -152,10 +153,14 @@ function judgeMem(C, label, rows) {
   for (const k of Object.keys(LIM)) C.ok(d[k] <= LIM[k], `${label}: ${k} grew by ${d[k]} from game ${ai + 1} to game ${rows.length} (limit ${LIM[k]}): ${rows.map(r => r[k]).join(' > ')}`);
   console.log(`  noreload ${label}: heap ${rows.map(r => r.heap).join('>')}MB, shapes ${rows.map(r => r.geo).join('>')}, pictures ${rows.map(r => r.tex).join('>')}, shaders ${rows.map(r => r.prog).join('>')}, elements ${rows.map(r => r.dom).join('>')}, the loading pictures' small copies ${rows.map(r => r.small ? r.small.mb : 0).join('>')}MB`);
 }
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 async function mem(C) {
   const b = await launch();
   try {
     const p = await phonePage(b); await counted(p);
+    // (the same three weathers both times round, not rolled: each new one builds its own shaders, on any version, so six different skies climbed from 83 to 188 with nothing wrong, 2.31.548)
+    const SKY3 = ['sunny', 'rain', 'night'], skyNext = (i) => p.evaluate((s) => { window.__skyWant = s; }, SKY3[i % 3]); await p.addInitScript((s) => { window.__skyWant = s; }, SKY3[0]);
+    await p.route(/js\/skyroll\.js/, r => { const was = fs.readFileSync(path.join(ROOT, 'js/skyroll.js'), 'utf8'), now = was.replace(/export function rollSky\([^)]*\) \{/, '$& if (window.__skyWant) return window.__skyWant;'); C.ok(now !== was, 'mem: js/skyroll.js has changed: the weathers are not fixed'); return r.fulfill({ contentType: 'application/javascript', body: now }); });
     await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(1500);
     const rows = [], seq = ['pub/everyone', 'shop/roam', 'restaurant/roam', 'pub/everyone', 'shop/roam', 'restaurant/roam'];      // (three places: a fourth would start a fresh page, main.js __memNet)
@@ -168,7 +173,7 @@ async function mem(C) {
       await p.evaluate(() => { if (window.ronnieHero && window.ronnieHero.canvas) window.__oldPics.push(new WeakRef(window.ronnieHero.canvas)); });
       await soloMenus(p, pl, md); await p.evaluate(() => { for (let i = 0; i < 90; i++) RS.sim(1 / 30); }).catch(() => {}); await sleep(1500);
       C.ok(await place(p) === pl, `mem ${i + 1}: the menus started ${await place(p)}, not ${pl}`);
-      await p.evaluate(() => window.__gameExit('title')); await toTitle(p).catch(() => {}); await sleep(1500);
+      await skyNext(i + 1); await p.evaluate(() => window.__gameExit('title')); await toTitle(p).catch(() => {}); await sleep(1500);
       rows.push({ ...(await memNow(p)), pl }); }
     judgeMem(C, 'mem (on your own)', rows); await noNav(C, p, 'mem: 6 games');
     const bad = problems(p); C.ok(!bad.length, 'mem: ' + bad.join(' | '));

@@ -299,7 +299,7 @@ const MOVES = {
   }],
   // both hands on a wheel: left a bit, a big one to the right, and back in a straight line, his elbow out
   inside: [5.4, (em, t, b, D) => {
-    const g = em.thing('wheel', off(t, D)), g2 = em.thing('wheel2', t > 1.12 && t < D - 1.55 ? 1 : 0), out = mine(t, D), two = span(t, 0.95, 1.4, D - 1.38, D - 0.93), s = 0.42 * span(t, 1.45, 1.8, 1.95, 2.35) - 0.6 * span(t, 2.1, 2.7, 3.05, 3.65) + 0.05 * sin(t * 5.1) * span(t, 3.5, 3.7, 4, 4.2), nod = pulse(t, 3.95, 0.14);
+    const g = em.thing('wheel', off(t, D)), g2 = em.thing('wheel2', t > 1.12 && t < D - 1.55 ? 1 : 0), out = mine(t, D), two = span(t, 0.95, 1.4, D - 1.38, D - 0.93), s = 0.42 * span(t, 1.45, 1.8, 1.95, 2.35) - 0.45 * span(t, 2.1, 2.7, 3.05, 3.65) + 0.05 * sin(t * 5.1) * span(t, 3.5, 3.7, 4, 4.2), nod = pulse(t, 3.95, 0.14);
     reachBack(em, b, 'R', t, D); b.x *= 1 - out; crouch(b, 0.05 * out); b.pn -= 0.05 * out; b.cn -= 0.06 * out; b.ct += -0.2 * s * out; b.x += 0.06 * s * out; b.pt += -0.03 * s; b.hy = lerp(b.hy, 0.6 * s, out); b.hn = lerp(b.hn, 0.02, out); b.ht += -0.1 * s * out; b.hn += 0.12 * nod;
     set(em, b); const H = hang(em); bench(em, H, 'R', t, D); const h = grab(em, H, 'R', g, 'dd_rimR', 'dd_rimR'), C = at(em, 0.02 * s, 1.16, 0.36, v3()), Q = new THREE.Quaternion().setFromAxisAngle(X, 0.42).multiply(_q.setFromAxisAngle(Z, s)), rim = (sx) => v3(sx * 0.165, 0, 0).multiplyScalar(em.kH).applyQuaternion(Q).add(C);
     carry(em, H, 'R', out, h, { p: [-0.165, 0, 0], to: I.settle(em, g, [-0.165, 0, 0], rim(-1), out, 'rr'), q: Q, pole: [-0.95, -0.7, -0.1] });

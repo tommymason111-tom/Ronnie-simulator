@@ -42,7 +42,7 @@ export const GG = { READY: 6, TIME: 600, BACK_T: 2.2, SAFE: 1, FAR: 8, EYES: 1.3
 const IOS = (() => { try { return new URLSearchParams(location.search).has('gglow') || /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
 const r2 = (v) => Math.round(v * 100) / 100, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), finite = (...v) => v.every(n => typeof n === 'number' && isFinite(n));
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-const nm = (f) => String((f && f.name) || '').replace(/^\uE027 /, ''), pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp${window.FACE_V || ''}`;
+const nm = (f) => String((f && f.name) || '').replace(/^\uE027 /, ''), pic = (c) => `./assets/portraits/${window.FACE_D || ''}${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp${window.FACE_V || ''}`;
 const turn = (d) => { while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const place = (p) => (Array.isArray(p) && p.length >= 3 && finite(p[0], p[1], p[2]) && Math.abs(p[0]) < 1e3 && Math.abs(p[1]) < 1e3 ? p : null);
