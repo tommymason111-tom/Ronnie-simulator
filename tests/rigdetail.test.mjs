@@ -4,8 +4,9 @@
 //   - BONES: at least 480 (the old body had 16-19), with a face rig (jaw, chins, lips, mouth corners, cheeks, lids, brows,
 //     tongue), every finger's three joints, rings round the trunk, neck and every limb, correctives at the shoulders,
 //     elbows, wrists, hips and knees, and soft bones (belly, chest, chins, cheeks, the shirt's hem)
-//   - FOLLOW-THROUGH: walking then stopping, the belly carries on and settles (it moves after the body has stopped, and
-//     it's still within a millimetre two seconds later)
+//   - STILL CLOTHES (the owner, 1 January 2027: "stop the clothes/body shaking when they move"): walking, no soft bone on the trunk
+//     changes its speed against the part it's on by more than 4 mm in a picture (on springs of their own, 14). Stopping dead,
+//     the shirt's hem carries on by 2 to 7 mm, once, and it's back within two seconds
 //   - SECONDARY ACTION: standing still, the chest rises and falls (breathing), at 8-30 breaths a minute
 //   - ANTICIPATION: eating, the mouth is open before the hand gets to it, and it chews after
 //   - ARCS: a fist curls each finger over three joints (the end joint turned more than the first)
@@ -50,7 +51,6 @@ export default async function () {
       const bone = (n) => rag.bones[names.indexOf(n)], wp = (n) => new T.Vector3().setFromMatrixPosition(bone(n).matrixWorld);
       // (how far a skin bone is from where the body alone would put it: its spring's offset, and its push)
       const belly = names.filter(n => /^trunk_0[3-5]_0[12]$/.test(n) && K.spring[names.indexOf(n) - K.ND] >= 0);
-      const off = (n) => { const j = names.indexOf(n) - K.ND, s = K.spring[j]; if (s < 0) return 0; return Math.hypot(K.sp.x[s * 3] - K.sp.pt[s * 3], K.sp.x[s * 3 + 1] - K.sp.pt[s * 3 + 1], K.sp.x[s * 3 + 2] - K.sp.pt[s * 3 + 2]); };
       out.belly = belly.length;
       // ---- breathing: standing still for 12 s, the chest's skin bones rise and fall
       if (rag.clips) rag.clips.mix = 0;      // (the idle clip's own sway off for this: breathing alone)
@@ -59,10 +59,11 @@ export default async function () {
       if (ys.length) { const m = ys.reduce((a, c) => a + c, 0) / ys.length; let cross = 0; for (let i = 1; i < ys.length; i++) if ((ys[i - 1] - m) < 0 && (ys[i] - m) >= 0) cross++;
         out.breath = { amp: +((Math.max(...ys) - Math.min(...ys)) * 1000).toFixed(2), perMin: cross * 60 / 12 }; }
       if (rag.clips) rag.clips.mix = 1;
-      // ---- follow-through: walk, stop dead, watch the belly
-      step(120, { v: 1.4 }); const after = [];
-      for (let f = 0; f < 150; f++) { step(1); after.push(Math.max(...belly.map(off))); }
-      out.follow = { moving: +(Math.max(...after.slice(0, 30)) * 1000).toFixed(2), settled: +(Math.max(...after.slice(120)) * 1000).toFixed(2) };
+      // ---- still clothes: two seconds of walking, every soft bone on the trunk in the frame of the part it's most on; then stop dead and watch the hem
+      base0.copy(RS.player.head).addScaledVector(fw, 7.5); base0.y = 0; step(120, { v: 1.4 }); const softs = names.filter(n => /^trunk_/.test(n) && K.spring[names.indexOf(n) - K.ND] >= 0), inPart = (n) => { const j = names.indexOf(n) - K.ND; let d = K.di[j * 4], w = 0; for (let q = 0; q < 4; q++) if (K.dw[j * 4 + q] > w) { w = K.dw[j * 4 + q]; d = K.di[j * 4 + q]; } const b = rag.bones[d]; return wp(n).sub(b.position).applyQuaternion(b.quaternion.clone().invert()); };
+      const was = {}; let jolt = 0, jn = ''; for (let f = 0; f < 120; f++) { step(1, { v: 1.4 }); for (const n of softs) { const q = inPart(n), w = was[n] = was[n] || []; w.push(q); if (w.length > 2) { const d = w[w.length - 1].clone().addScaledVector(w[w.length - 2], -2).add(w[w.length - 3]).length(); if (d > jolt) { jolt = d; jn = n; } } } }
+      const hem = []; for (let f = 0; f < 150; f++) { step(1); const h = rag.hem || { x: 0, z: 0 }; hem.push(Math.hypot(h.x, h.z)); }
+      out.still = { soft: softs.length, jolt: +(jolt * 1000).toFixed(2), on: jn, hem: +(Math.max(...hem.slice(0, 40)) * 1000).toFixed(2), settled: +(Math.max(...hem.slice(120)) * 1000).toFixed(2) };
       // ---- the jaw while eating: open before the hand gets to the mouth, chewing after
       step(30); const jaw = []; const hand = () => { const c = rag.parts.lArmR.body.position; return c; };
       for (let f = 0; f < 150; f++) { step(1, { eat: f < 100 }); const reach = rag.clips ? rag.clips.reach() : 0; jaw.push([K.face.jaw, reach]); }
@@ -111,7 +112,8 @@ export default async function () {
     C.ok(g.corr && g.corr.every(c => c >= 4), `correctives at the shoulders, elbows, wrists, hips and knees (${g.corr})`);
     C.ok(r.soft >= 40 && r.belly >= 2, `soft bones on springs: ${r.soft} (belly ${r.belly})`);
     C.ok(r.breath && r.breath.amp >= 1 && r.breath.perMin >= 8 && r.breath.perMin <= 30, `standing still he breathes (${JSON.stringify(r.breath)})`);
-    C.ok(r.follow && r.follow.moving >= 2 && r.follow.settled <= 1, `after a stop the belly carries on, then settles (${JSON.stringify(r.follow)} mm)`);
+    C.ok(r.still && r.still.soft > 20 && r.still.jolt <= 4, `walking, the clothes and belly stay still on the body (${JSON.stringify(r.still)} mm)`);
+    C.ok(r.still && r.still.hem >= 2 && r.still.hem <= 7 && r.still.settled < 0.1, `stopping dead, the hem gives once and settles (${JSON.stringify(r.still)} mm)`);
     C.ok(r.eat && r.eat.maxJaw > 0.5 && r.eat.openAt >= 0 && (r.eat.reachAt < 0 || r.eat.openAt < r.eat.reachAt) && r.eat.chew, `eating: the mouth opens before the hand gets there and chews after (${JSON.stringify(r.eat)})`);
     C.ok(r.fist && r.fist.every(([a, c]) => c > a + 15), `a fist curls over three joints: the end joint turns more than the first (${JSON.stringify(r.fist)} degrees)`);
     C.ok(r.elbowMade || r.elbowPush >= 5, `a bent elbow's point is pushed out ${r.elbowPush}mm (its corrective; not asked of an arm made round in its file, tools/rig/armfill.mjs PUSH: the thickness below is, and tests/elbows.test.mjs)`);

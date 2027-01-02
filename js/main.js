@@ -2716,7 +2716,7 @@ class SquadPuppet {
     // not thrown straight back to standing in its first frame)
     if (this.emote.active && this.tpHold) { if (this.tpHold.w > 0) holdAim(this, dt); holdLetGo(this, dt, false); }
     const em = this.emote.active ? this.emote.update(dt, false) : 0;
-    if (em > 0) { r.animate(dt); r.sync(); this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt); return; }
+    if (em > 0) { if (this.tpHold) this.tpHold.emN = this.tpHold.n; r.animate(dt); r.sync(); this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt); return; }
     // a VR player's arms are their real arms: shoulder to elbow to hand, wherever they hold them.
     // A phone player's arm hangs naturally and only comes up to hit something (a swing or punch we were told
     // about) or to eat (hand up at the mouth), then drops back down
@@ -2724,6 +2724,7 @@ class SquadPuppet {
     if (this.swingT > 0) this.swingT -= dt;
     if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y) + (pose.flat && r.clips ? r.clips.nod() : 0), -0.6, 0.6));
     // a gun in their hands (S&D: tphold.js): the upper body turned to the aim, before the flinch leans the lot
+    { const H = this.tpHold; if (!em && H && H.emN >= H.n - 2 && H.gm && r.mode === 'anim') H.gm.visible = true; }      // (the first two pictures out of an emote: the mode shows the gun again only after this, so the arms hung for a picture between the emote and the gun)
     const hw = em ? 0 : holdAim(this, dt);
     // (the flinch before the arms: leant after them, a bot shot holding the S&D gun took its hands 15cm off it, 2.31.294)
     if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)

@@ -131,7 +131,7 @@ export function* bindRigSteps(rag, rig, geo) {
     let sole = Infinity; for (let i = 0; i < pos.count; i++) { const b = coarse[si.getX(i)]; if ((b === fb || b === tb) && sw.getX(i) > 0.5) sole = Math.min(sole, pos.getY(i)); }
     let heel = Infinity, toe = -Infinity; for (let i = 0; i < pos.count; i++) { const b = coarse[si.getX(i)]; if ((b !== fb && b !== tb) || pos.getY(i) > sole + 0.045) continue; heel = Math.min(heel, pos.getZ(i)); toe = Math.max(toe, pos.getZ(i)); }
     if (!isFinite(sole) || !(toe > heel)) continue;
-    rag.footAxes[name] = { ankle: mirror(J.ankle, S), sole, heel, toe, ball: mirror(J.ball, S).z };
+    rag.footAxes[name] = { ankle: mirror(J.ankle, S), sole, heel, toe, ball: mirror(J.ball, S).z, ballY: J.ball[1] };
     rag.footPose[name] = { q: new THREE.Quaternion() }; rag.footBone[name] = fb;
   }
   if (!Object.keys(rag.footAxes).length) { rag.footAxes = null; rag.footPose = null; }
@@ -194,7 +194,8 @@ export function syncRig(rag) {
       moveOf(rag, o.foot, M);
       // the toes stay flat on the floor when the heel comes up (the foot pitched toes-down about the ball)
       const fq = rag.bones[o.foot].quaternion; _v.set(0, 0, 1).applyQuaternion(fq);
-      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); let lim = Math.min(1, ((fq.x * fq.y - fq.z * fq.w) * _v2.x + (fq.y * fq.z + fq.x * fq.w) * _v2.z > 0 ? 1.15 : 0.66) / Math.max(1e-3, _v.angleTo(_v2)));      // (toes bend back 66 degrees at most, and under 38: at 40 a heel right up in a crouch dug them into the floor)
+      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); { const fp = rag.footPose && rag.footPose[o.owner]; if (fp && fp.toe > 0 && rag.frameNo - fp.toeF < 2) { _v2.multiplyScalar(Math.cos(fp.toe)); _v2.y = -Math.sin(fp.toe); } }      // (up on the tip of the shoe, or straightening in the air: as far as the walk has them, js/gait.js)
+        let lim = Math.min(1, ((fq.x * fq.y - fq.z * fq.w) * _v2.x + (fq.y * fq.z + fq.x * fq.w) * _v2.z > 0 ? 1.15 : 0.66) / Math.max(1e-3, _v.angleTo(_v2)));      // (toes bend back 66 degrees at most, and under 38: at 40 a heel right up in a crouch dug them into the floor)
         // (Tommy getting up: the toes flatten as he comes up, not in the first frame off the floor: js/tommyanim.js)
         if (rag.anim2 && rag.mode === 'blend') { const t = Math.min(1, (rag.blendT || 0) / (rag.blendDur || 1)); lim *= t * t * (3 - 2 * t); }
         _q.setFromUnitVectors(_v, _v2); if (lim < 1) _q.slerp(I, 1 - lim);
@@ -217,9 +218,12 @@ export function syncRig(rag) {
 //     skinning does, shrinks them). The skin then blends between nearby skin bones, which are never far apart in turn.
 //     (A driver that's been scaled - a hidden hand, a part come off, fat thighs - is blended as matrices instead: the
 //     scale has to come through.)
-//   - SOFT ones (belly, chest, buttocks, the shirt's hem, the shorts and sleeves): a damped spring each,
-//     chasing where the body puts it. They lag, overshoot and settle (follow-through, overlapping action, squash and
-//     stretch), each at its own frequency (timing), by real time (any frame rate), never past its limit (no tears)
+//   - SOFT ones (belly, chest, buttocks, the shirt's hem, the shorts and sleeves): STILL ON THE BODY, whatever it's doing
+//     (the owner, 1 January 2027: "stop the clothes/body shaking when they move"). Each had a damped spring of its own at
+//     1.4 to 2.4 swings a second, and people take two steps a second: walking shook every one of them to its limit, 3 cm
+//     and a metre a second against the skin beside it. Now only the shirt's hem and the shorts give, all together and by half
+//     a centimetre, once, when somebody stops dead (rag.hem, js/gait.js). The springs are kept for the emotes alone
+//     (rag.emoF, js/emotes.js), which stay as they were: by real time (any frame rate), never past their limit (no tears)
 //   - CORRECTIVES at the shoulders, elbows, wrists, hips and knees: pushed out along the skin by the joint's bend (the
 //     point of the elbow, the knee cap, the buttock as the hip bends): a bent joint keeps its volume
 //   - the FACE: the jaw on a hinge (it opens as food comes up to the mouth, before it gets there, and chews after),
@@ -726,6 +730,7 @@ function* bindSkin(rag, rig, geo) {
     (b.c || []).slice(0, 4).forEach(([i, w], q) => { k.di[j * 4 + q] = i; k.dw[j * 4 + q] = w; });
     k.kind[j] = DQ[b.kind] || 0;
     const tag = b.kind === 'soft' ? p.tag : b.kind === 'face' ? null : p.soft;      // (the face's chins and cheeks: no springs, they lagged the head: faceRigid)
+    if (tag === 'hem' || tag === 'shorts') (k.hems || (k.hems = [])).push(j, tag === 'hem' ? 1 : 0.5);
     if (tag && soft[tag]) { k.spring[j] = springs.length; springs.push(soft[tag]); }
     k.jaw[j] = p.jaw || 0; k.blink[j] = p.blink || 0; k.brow[j] = p.brow || 0; k.breath[j] = p.breath || 0;
     if (p.in) (k.drawn || (k.drawn = [])).push(j, boneIdx('chest'), boneIdx('uArm' + p.in[0].toUpperCase()), p.in[0] === 'l' ? 1 : -1, p.in[1], p.in[2], p.in[3]);      // (a new body's, tools/rig/newbody/bones.py behind)
@@ -1211,9 +1216,12 @@ function syncSkin(rag, cheap) {
     const o = D[i] * 12, x = D[i + 4], y = D[i + 5], z = D[i + 6]; L[o + 9] += f * (L[o] * x + L[o + 3] * y + L[o + 6] * z); L[o + 10] += f * (L[o + 1] * x + L[o + 4] * y + L[o + 7] * z); L[o + 11] += f * (L[o + 2] * x + L[o + 5] * y + L[o + 8] * z); } }
   if (k.risen) { let was = -1, f = 0; const D = k.risen; for (let i = 0; i < D.length; i += 7) { const a = D[i + 2]; if (a !== was) { was = a; _fq.copy(rag.bones[D[i + 1]].quaternion).invert().multiply(rag.bones[a].quaternion); f = Math.max(0, 2 * (_fq.x * _fq.y + _fq.w * _fq.z) * D[i + 3]); f = f * f; } if (f < 1e-3) continue;
     const o = D[i] * 12, x = D[i + 4], y = D[i + 5], z = D[i + 6]; L[o + 9] += f * (L[o] * x + L[o + 3] * y + L[o + 6] * z); L[o + 10] += f * (L[o + 1] * x + L[o + 4] * y + L[o + 7] * z); L[o + 11] += f * (L[o + 2] * x + L[o + 5] * y + L[o + 8] * z); } }
-  // 5. the soft parts: each spring chases its spot
+  // 5. the soft parts: still on the body, but for the hem's one small swing as they stop dead
   const sp2 = k.sp, IS = k.iSpring, SPR = k.spring;
   if (cheap) return;      // (only its shadow is drawn: the face's and soft parts' small moves don't show in it)
+  const hm = rag.hem; if (hm && (hm.x || hm.z) && k.hems) for (let i = 0; i < k.hems.length; i += 2) { const o = k.hems[i] * 12, w = k.hems[i + 1]; L[o + 9] += hm.x * w; L[o + 11] += hm.z * w; }
+  // (an emote: each on its spring, as they've always been in them, let go of over the third of a second after it)
+  const em = k.em = rag.emoF != null && rag.frameNo - rag.emoF < 3 ? 1 : Math.max(0, (k.em || 0) - dt / 0.35); if (!em) { sp2.on = false; return; }
   if (dt > 0) for (let ii = 0; ii < IS.length; ii++) {
     const j = IS[ii], o = j * 12, si = SPR[j], s3 = si * 3, x = sp2.x, v = sp2.v, pt = sp2.pt;
     let X = L[o + 9], Y = L[o + 10], Z = L[o + 11];
@@ -1228,7 +1236,7 @@ function syncSkin(rag, cheap) {
     }
     let ox = x[s3] - X, oy = x[s3 + 1] - Y, oz = x[s3 + 2] - Z; const ol = Math.sqrt(ox * ox + oy * oy + oz * oz);
     if (ol > mx) { const fk = mx / ol; ox *= fk; oy *= fk; oz *= fk; x[s3] = X + ox; x[s3 + 1] = Y + oy; x[s3 + 2] = Z + oz; v[s3] = vpx; v[s3 + 1] = vpy; v[s3 + 2] = vpz; }
-    L[o + 9] = X + ox; L[o + 10] = Y + oy; L[o + 11] = Z + oz;
+    L[o + 9] = X + ox * em; L[o + 10] = Y + oy * em; L[o + 11] = Z + oz * em;
   }
   sp2.on = true;
 }
@@ -1264,8 +1272,9 @@ function writeWorld(rag, k) {
 // T-pose). Played with three.js's AnimationMixer onto stand-ins for the parts (so blending and cross-fades are its own),
 // then laid over the pose the game's own layers made:
 //   - the base: idle, walk, jog, run, by how fast the body really goes (gait.js), the walk cycles locked to the gait's
-//     own step (its left foot lands when the clip's does), so the arms swing against the planted legs. The legs and
-//     hips stay gait.js's (feet planted where they land, never sliding); the clip gives the chest, head and arms
+//     own step (each starts as its left foot lands), so the arms swing against the planted legs, as much as the stride
+//     they're taking (gait.js armK). The legs, hips, chest and head are gait.js's (the same recorded people's:
+//     js/strides.js, tools/studio/gamewalk/make.py makes both); the clip gives the arms
 //   - one-offs over that: eat (the hand to the mouth) and throw, faded in and out
 // Anything posed after (an emote, a seat, a gun, a reach) still wins, as before.
 const CLIP_URL = './assets/anim/clips.json';
@@ -1279,15 +1288,11 @@ function buildClips(d) {
     const tracks = d.parts.map(p => new THREE.QuaternionKeyframeTrack(p + '.quaternion', times, new Float32Array(c[p])));
     tracks.push(new THREE.VectorKeyframeTrack('hipsOff.position', times, new Float32Array(c.root)));
     const clip = new THREE.AnimationClip(name, (c.n - 1) / d.fps, tracks);
-    // (a walk cycle: when its left foot lands, as a share of the cycle: where its left ankle is furthest forward)
+    // (a walk cycle: when its left foot lands, as a share of the cycle: at its start, in one of ours (own); or else where its left ankle is furthest forward)
     let land = 0;
-    if (c.loop && name !== 'idle') { let best = -9; const u = new THREE.Quaternion(), l = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
+    if (c.loop && name !== 'idle' && !c.own) { let best = -9; const u = new THREE.Quaternion(), l = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
       for (let i = 0; i < c.n; i++) { u.fromArray(c.uLegL, i * 4); l.fromArray(c.lLegL, i * 4); const z = a.set(0, -0.43, 0).applyQuaternion(u).z + b.set(0, -0.39, 0).applyQuaternion(l).z; if (z > best) { best = z; land = i / (c.n - 1); } } }
-    // (and when its left upper arm is furthest back: the arms are timed to gait.js's, which swing against the legs)
-    let armBack = 0;
-    if (c.loop && name !== 'idle') { let best = 9; const u = new THREE.Quaternion(), a = new THREE.Vector3();
-      for (let i = 0; i < c.n; i++) { u.fromArray(c.uArmL, i * 4); const z = a.set(1, 0, 0).applyQuaternion(u).z; if (z < best) { best = z; armBack = i / (c.n - 1); } } }
-    out.clips[name] = { clip, loop: c.loop, land, armBack, dur: clip.duration };
+    out.clips[name] = { clip, loop: c.loop, land, dur: clip.duration };
   }
   return out;
 }
@@ -1322,33 +1327,30 @@ export class ClipLayer {
   apply(g, dt) {
     const r = this.rag, P = r.pose;
     if (this.frame !== r.frameNo) { this.frame = r.frameNo;
-      const mw = g ? g.moveW || 0 : 0, v = g ? g.vb || 0 : 0;
-      // the base: by speed (m/s, as gait.js measures it)
-      const run = THREE.MathUtils.smoothstep(v, 3.4, 4.8), jog = THREE.MathUtils.smoothstep(v, 1.9, 2.8) * (1 - run), walk = (1 - jog - run);
-      let w = { idle: 1 - mw, walk: mw * walk, jog: mw * jog, run: mw * run };
+      
+      // the base: as gait.js has them walking, jogging or running
+      const run = g ? g.run * g.spr : 0, jog = g ? g.run * (1 - g.spr) : 0, arm = this.armK = g ? g.armK || 0 : 0;
+      let w = { idle: 1 - arm, walk: arm * (1 - jog - run), jog: arm * jog, run: arm * run };
       // (Tommy's redone movement, js/tommyanim.js: the clips cross-faded over ~0.25s as his speed changes, never in the
       // 2-3 frames a raw speed crossing the walk/jog line took (the arms jumped 20 degrees a frame))
       if (r.states) { r.states.tick(dt); w = this.ws = r.states.clipW; }      // (Tommy in layers: his states and their cross-fades, js/tommystates.js)
       else if (r.anim2) { const s = this.ws || (this.ws = { ...w }), e = 1 - Math.exp(-Math.max(0, dt || 0) / 0.12); for (const n in w) s[n] += (w[n] - s[n]) * e; w = s; }
       for (const [n, k] of Object.entries(w)) { const a = this.acts[n], c = this.lib.clips[n]; if (!a) continue; a.setEffectiveWeight(k);
-        if (n === 'idle') a.time = 0; else if (n === 'fall') a.time = (r.states ? r.states.t : 0) % c.dur;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
-      // (each moving clip's time: its left arm furthest back when gait.js has it so, a touch after that leg's furthest
-      // forward. Timed by the left foot's landing instead, a sprint clip's arms (whose own timing against its legs is
-      // loose) swung a third of a stride late, nearly in step with the legs)
+        if (n === 'idle') a.time = 0; else if (n === 'fall') a.time = (r.states ? r.states.t : 0) % c.dur;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else { const ph = g ? g.back > 0.5 ? g.duty - g.ph : g.ph || 0 : 0; a.time = (((ph + c.land) % 1) + 1) % 1 * c.dur; } }      // (backwards, run backwards)
       this.base.update(0);
       // (one-offs eased in and out: slow in, slow out)
       if (this.cur) { if (this.cur === 'eat' && this.stay && this.curT > EAT.stay && this.stayT < 2) this.stayT += dt; else this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k) * (this.curMax ?? 1); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
     }
     const k = this.mix; if (k <= 0) return;
-    // (on the move the trunk is mostly gait.js's: the library's jog and sprint lean far more than real runners do)
-    const mw = g ? g.moveW || 0 : 0, part = { chest: 1 - 0.6 * mw, head: 1 - 0.5 * mw };
+    // (on the move the trunk is gait.js's)
+    const mw = g ? g.moveW || 0 : 0, part = { chest: 1 - mw, head: 1 - mw };
     const target = (root, p) => { _q.copy(root.getObjectByName(p).quaternion).multiply(this.C[p]);
       // (arms held out round a broad body: turned out about the way the body faces)
       if (this.out && p.startsWith('uArm')) _q.premultiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), p.endsWith('L') ? this.out : -this.out));
       return _q; };
     // (stood still, a body with its arms' rest stored (rig.js restPose) hangs them there, not at the idle clip's bent
     // elbows; walking, the clips swing them from it)
-    const rest = r.rest, wi = rest ? (this.ws ? this.ws.idle : 1 - mw) : 0;
+    const rest = r.rest, wi = rest ? (this.ws ? this.ws.idle : 1 - (this.armK || 0)) : 0;
     for (const p of UPPER) {
       let tq = target(this.baseRoot, p); if (wi > 0 && rest.q[p]) tq.slerp(rest.q[p], wi);
       const kb = k * (part[p] ?? 1); if (kb >= 0.999) P[p].copy(tq); else if (kb > 0) P[p].slerp(tq, kb);
