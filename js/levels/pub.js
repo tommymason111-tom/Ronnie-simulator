@@ -1915,27 +1915,17 @@ export async function buildPub(scene) {
     R(bX - 0.02, zT, fX + 0.07, zB + 0.07, 0.006, TOP - 0.003, 0xc9bfa6);
     blk(bX - 0.02, zT, fX + 0.09, zB + 0.09, TOP + 0.05);
     // on top: tulips in a glass vase, the bell, the signing-in book and pen, the leaflet rack, a pot of yellow flowers, the card machine
-    { const vx = fX - 0.2, vz = zT + 0.45; k.cyl(0.05, 0.04, 0.24, vx, TOP + 0.155, vz, 0xd8eef0, 12); k.cyl(0.046, 0.036, 0.1, vx, TOP + 0.085, vz, 0x9ac0a0, 12);
-      for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.02 + (i % 3) * 0.025, hgt = 0.3 + (i % 4) * 0.05, tx = vx + Math.cos(a) * r, tz = vz + Math.sin(a) * r;
-        const stm = new THREE.CylinderGeometry(0.004, 0.004, hgt, 4); stm.rotateZ(Math.cos(a) * r * 2.5); stm.rotateX(-Math.sin(a) * r * 2.5); k.parts.push(part(stm, 0x4a8a2a, [(vx + tx) / 2, TOP + 0.04 + hgt / 2, (vz + tz) / 2]));
-        k.parts.push(part(new THREE.SphereGeometry(0.026, 8, 6).scale(1, 1.4, 1), i % 3 ? 0xffd21a : 0xf5c000, [tx, TOP + 0.05 + hgt, tz]));
-        const lf = new THREE.SphereGeometry(0.03, 6, 4); lf.scale(0.35, 1.6, 0.12); lf.rotateY(a); k.parts.push(part(lf, 0x3a7a24, [vx + Math.cos(a) * 0.03, TOP + 0.3, vz + Math.sin(a) * 0.03])); } }
-    k.cyl(0.04, 0.05, 0.035, fX - 0.1, TOP + 0.053, -12.85, 0xd4af37, 12); k.cyl(0.006, 0.006, 0.03, fX - 0.1, TOP + 0.083, -12.85, 0x333333, 6);
-    R(fX - 0.32, -12.6, fX - 0.06, -12.1, 0.025, TOP + 0.048, 0x7a1f24); R(fX - 0.3, -12.58, fX - 0.08, -12.12, 0.012, TOP + 0.066, 0xfaf6ea);
-    k.label('SIGN IN: "RONNIE: TABLE FOR ONE, FOOD FOR TWELVE"', 0.42, 0.2, [fX - 0.19, TOP + 0.073, -12.35], [-Math.PI / 2, 0, Math.PI / 2], { bg: '#faf6ea', fg: '#111', border: null, size: 44 });
-    k.parts.push(part(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 6), 0x1a1a1a, [fX - 0.12, TOP + 0.078, -12.2], [0, 1.2, Math.PI / 2]));
-    { const lx = fX - 0.2, lz = -13.35; R(lx - 0.08, lz - 0.16, lx + 0.08, lz + 0.16, 0.02, TOP + 0.045, 0x3a2416);
-      for (let i = 0; i < 3; i++) { const z = lz - 0.1 + i * 0.1; R(lx - 0.03, z - 0.045, lx - 0.02, z + 0.045, 0.2, TOP + 0.15, 0x2a1a10, { rot: [0, 0, 0.25] });
+    { const A = (x, z, ry = Math.PI / 2) => PO.at(k.parts, x, TOP + 0.035, z, ry); PR.tulips(A(fX - 0.2, zT + 0.45)); PR.deskBell(A(fX - 0.1, -12.85)); PR.guestBook(A(fX - 0.19, -12.35)); PR.primroses(A(bX + 0.1, zB - 0.17)); }
+    k.label('SIGN IN: "RONNIE: TABLE FOR ONE, FOOD FOR TWELVE"', 0.42, 0.2, [fX - 0.19, TOP + 0.0765, -12.35], [-Math.PI / 2, 0, Math.PI / 2], { bg: '#faf6ea', fg: '#111', border: null, size: 44 });
+    { const lx = fX - 0.2, lz = -13.35; Pt(bev(0.16, 0.02, 0.34, 0.005), 0x3a2416, KW, 0.5, lx, TOP + 0.045, lz, [0, 0, 0], ZA); Pt(bev(0.012, 0.05, 0.34, 0.004), 0x3a2416, KW, 0.5, lx + 0.03, TOP + 0.07, lz, [0, 0, 0], ZA);
+      for (let i = 0; i < 3; i++) { const z = lz - 0.1 + i * 0.1; Pt(bev(0.01, 0.2, 0.092, 0.002), 0xe9e0c8, KP, 0.4, lx - 0.0165, TOP + 0.151, z, [0, 0, 0.25]);
         k.label(['TONIGHT: QUIZ', 'SUNDAY ROAST', 'DARTS LEAGUE'][i], 0.08, 0.17, [lx - 0.01, TOP + 0.17, z], [0, Math.PI / 2, -0.25], { bg: ['#1b3a2a', '#7a1f24', '#d4af37'][i], fg: '#fff', border: null, size: 226, ppm: LABEL_PPM }); } }
-    { const px = bX + 0.1, pz = zB - 0.17; k.cyl(0.065, 0.05, 0.11, px, TOP + 0.09, pz, 0xf6f2e8, 14);
-      for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.02 + (i % 4) * 0.018; k.parts.push(part(new THREE.SphereGeometry(0.022, 6, 4), i % 2 ? 0xffd21a : 0xffe56a, [px + Math.cos(a) * r, TOP + 0.163 + (i % 3) * 0.004, pz + Math.sin(a) * r])); }
-      for (let i = 0; i < 8; i++) { const lf = new THREE.SphereGeometry(0.03, 6, 4); lf.scale(0.4, 1.4, 0.12); lf.rotateY(i * 0.8); k.parts.push(part(lf, 0x3a7a24, [px + Math.cos(i * 0.8) * 0.03, TOP + 0.17, pz + Math.sin(i * 0.8) * 0.03])); } }
     PR.cardMachine(PO.at(k.parts, fX - 0.17, TOP + 0.035, -11.47, Math.PI / 2 - 0.3)); PR.menuStack(PO.at(k.parts, bX + 0.16, TOP + 0.035, -11.87, 1.4));
     k.spawns.push(new THREE.Vector3(fX - 0.25, TOP + 0.15, -12.9));
     // behind the desk: a lower work top on cupboards (the booking screen, the phone, the till drawer), a swivel chair
     { const zC = -13.87;      // (where its back corner clears the angled wall)
-      R(bX - 0.3, zC, bX, zB, 0.03, 0.78, 0xe8dfc8); R(bX - 0.28, zC, bX, zB, 0.76, 0.38, 0xd8cdb4);
-      for (let z = zC + 0.05; z < zB - 0.4; z += 0.5) { R(bX - 0.29, z, bX - 0.28, z + 0.46, 0.66, 0.4, 0xe2d8c0); k.box(0.012, 0.012, 0.1, bX - 0.3, 0.66, z + 0.23, 0xb8bcc2); }
+      Pt(bev(0.3, 0.03, zB - zC, 0.006, 2), 0xefe7d2, KS, 0.6, bX - 0.15, 0.78, (zB + zC) / 2); Pt(bev(0.27, 0.68, zB - zC - 0.01, 0.004), 0x7d5129, KW, 0.4, bX - 0.135, 0.425, (zB + zC) / 2, [0, 0, 0], YA); Pt(bev(0.24, 0.09, zB - zC - 0.02, 0.003), 0x2a1c12, KW, 0.3, bX - 0.125, 0.045, (zB + zC) / 2);      // (oak doors under it, a drawer over each, as the front)
+      for (let z = zC + 0.06; z < zB - 0.44; z += 0.505) { const c = z + 0.245; Pt(bev(0.018, 0.14, 0.47, 0.005, 2), 0x8a5c32, KW, 0.5, bX - 0.278, 0.685, c, [0, 0, 0], ZA); Pt(bev(0.018, 0.48, 0.47, 0.005, 2), 0x8a5c32, KW, 0.5, bX - 0.278, 0.36, c, [0, 0, 0], YA); Pt(bev(0.012, 0.35, 0.34, 0.004), 0x9a6a3a, KW, 0.5, bX - 0.284, 0.36, c, [0, 0, 0], YA); for (const y of [0.685, 0.56]) Pt(lathe([[0.006, 0], [0.006, 0.012], [0.013, 0.018], [0.012, 0.026], [0, 0.029]], 12).rotateZ(Math.PI / 2), 0xb8954a, KM, 0.8, bX - 0.287, y, y > 0.6 ? c : c + 0.19); }
       PR.deskScreen(PO.at(k.parts, bX - 0.07, 0.795, -12.9, -Math.PI / 2)); PR.deskPhone(PO.at(k.parts, bX - 0.15, 0.795, -12.2, -Math.PI / 2 + 0.2)); PR.menuStack(PO.at(k.parts, bX - 0.14, 0.795, -11.6, 1.5), 3);
       const sx = bX - 0.52, sz = -12.45; PR.officeChair(PO.at(k.parts, sx, 0, sz, Math.PI / 2 - 0.35));
       blk(sx - 0.28, sz - 0.22, sx + 0.2, sz + 0.22, 0.9); blk(bX - 0.3, zT, bX, zB, 0.8); }
@@ -1982,11 +1972,9 @@ export async function buildPub(scene) {
     // on the wall between the desk and the doors: framed awards and an "Est. 1931" brass plaque; a brass lantern overhead
     { const wz2 = Z(385) + T2;
       [[3.35, 1.75, 'CAMRA PUB OF THE YEAR 2019\nESSEX'], [3.85, 1.75, 'GOOD BEER GUIDE\nLISTED'], [3.6, 1.32, 'FOOD HYGIENE RATING 5\nVERY GOOD']].forEach(([x, y, t]) => {
-        R(x - 0.2, wz2, x + 0.2, wz2 + 0.025, 0.28, y, 0xb8923a); k.label(t, 0.34, 0.21, [x, y, wz2 + 0.027], [0, 0, 0], { bg: '#faf6ea', fg: '#2a1a0a', border: '#7a1f24', size: 54 }); });      // (never taller than its frame, 0.28)
-      R(3.42, wz2, 3.78, wz2 + 0.02, 0.14, 2.15, 0xc9a24a); k.label('EST. 1931', 0.32, 0.1, [3.6, 2.15, wz2 + 0.022], [0, 0, 0], { bg: '#c9a24a', fg: '#2a1a0a', border: null, size: 60 });
-      const lx = 3.9, lz = -12.0; k.cyl(0.006, 0.006, 0.5, lx, H - 0.25, lz, 0x222222, 4); k.cyl(0.12, 0.14, 0.04, lx, H - 0.52, lz, 0x2a2a2a, 4);
-      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; k.box(0.015, 0.34, 0.015, lx + Math.cos(a) * 0.12, H - 0.71, lz + Math.sin(a) * 0.12, 0xb8923a); }
-      k.parts.push(part(new THREE.CylinderGeometry(0.11, 0.11, 0.32, 4, 1, true), 0xf4ecd0, [lx, H - 0.71, lz], [0, Math.PI / 4, 0])); k.cyl(0.13, 0.1, 0.05, lx, H - 0.9, lz, 0x2a2a2a, 4); k.lamp(lx, H - 0.72, lz, 0xffd8a0, 0.06); k.pool(lx, 0, lz, 2.4, 0xffd8a0); }
+        Pt(bev(0.4, 0.28, 0.025, 0.008, 2), 0xb8923a, KM, 0.6, x, y, wz2 + 0.0125); k.label(t, 0.34, 0.21, [x, y, wz2 + 0.027], [0, 0, 0], { bg: '#faf6ea', fg: '#2a1a0a', border: '#7a1f24', size: 54 }); });      // (never taller than its frame, 0.28)
+      Pt(bev(0.36, 0.14, 0.02, 0.006, 2), 0xc9a24a, KM, 0.75, 3.6, 2.15, wz2 + 0.01); k.label('EST. 1931', 0.32, 0.1, [3.6, 2.15, wz2 + 0.022], [0, 0, 0], { bg: '#c9a24a', fg: '#2a1a0a', border: null, size: 60 });
+      const lx = 3.9, lz = -12.0; PR.hallLantern(PO.at(k.parts, lx, H, lz)); k.lamp(lx, H - 0.72, lz, 0xffd8a0, 0.06); k.pool(lx, 0, lz, 2.4, 0xffd8a0); }
     // a "please wait to be seated" stand on the way into the pub
     // (by the angled wall, out of the way in)
     // the "please wait" sign (2.31.182): a weighted cast-iron foot, a turned brass pole with collars and a cup at the
@@ -2099,7 +2087,7 @@ export async function buildPub(scene) {
   { const xc = (X(722) + X(788)) / 2;
     const hx = xc - (X(788) - X(722)) / 2 + 0.06;      // one door, folded back against the wall and hooked open. (There was a right-hand one: the gambling room's
     // corner kept it from folding flat, so it stood square out across the way through to site A. Gone: the owner, 2026-12-23)
-    k.box(0.75, 2.15, 0.05, hx - 0.44, 1.08, GZ + 0.135, 0xf4f2ec, { block: true }); k.blockers[k.blockers.length - 1].pad = 0.15; k.box(0.6, 1.9, 0.02, hx - 0.44, 1.08, GZ + 0.165, 0xbfdce8); k.box(0.04, 0.04, 0.04, hx - 0.78, 1.0, GZ + 0.18, 0x222222);
+    PR.glazedDoor(PO.at(k.parts, hx - 0.44, 0.005, GZ + 0.25, 0), 0.75, 2.15); k.colliders.push({ min: new THREE.Vector3(hx - 0.815, 0, GZ + 0.225), max: new THREE.Vector3(hx - 0.065, 2.155, GZ + 0.275) }); k.blockers.push({ x0: hx - 0.815, x1: hx - 0.065, z0: GZ + 0.11, z1: GZ + 0.275, y1: 2.155, pad: 0.15 });
     k.label('BEER GARDEN →', 1.2, 0.3, [xc, 2.55, Z(1645) - 0.115], [0, Math.PI, 0], { bg: '#2e7d32', fg: '#fff', border: null, size: 60 }); }
 
   // ================================================================ toilets
@@ -2422,9 +2410,9 @@ export async function buildPub(scene) {
       k.spawns.push(new THREE.Vector3(x + 0.12, 0.84, tz)); }
     if (late()) await breath(); const mir = canvasTex(256, 160, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#9aa4a8'); gr.addColorStop(0.5, '#d8e0e2'); gr.addColorStop(1, '#8a9498'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#c9a24a'; g.font = '700 25px Georgia, serif'; g.textAlign = 'center'; g.fillText('OYSTER STOUT', w / 2, 62, w - 40); g.font = 'italic 17px Georgia, serif'; g.fillText('is good for Ronnie', w / 2, 96, w - 40); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(14, 14, w - 28, h - 28); });
     const mc = (cx0 + 0.56 + cx1) / 2, fz = zc - 0.1;
-    R(mc - 0.55, fz - 0.02, mc + 0.55, fz, 0.7, 1.45, 0x2a1a10); k.label('mirror', 1.0, 0.6, [mc, 1.45, fz - 0.026], [0, Math.PI, 0], { tex: mir });
+    Pt(bev(1.1, 0.7, 0.022, 0.008, 2), 0x3c1e10, KW, 0.5, mc, 1.45, fz - 0.011, [0, 0, 0], XA); { const P = PO.at(k.parts, mc, 1.45, fz - 0.022, Math.PI); for (const s of [-1, 1]) { P(bev(1.1, 0.055, 0.02, 0.008, 2), 0x52280f, KW, 0.55, 0, s * 0.3225, 0.006, null, XA); P(bev(0.055, 0.59, 0.02, 0.008, 2), 0x52280f, KW, 0.55, s * 0.5225, 0, 0.006, null, YA); } } k.label('mirror', 1.0, 0.6, [mc, 1.45, fz - 0.026], [0, Math.PI, 0], { tex: mir });
     const arch = new THREE.TorusGeometry(0.6, 0.05, 6, 18, Math.PI); arch.rotateY(Math.PI); k.parts.push(part(arch, 0x7a3020, [mc, 1.8, fz - 0.02], [0, 0, 0], [1, 0.35, 1]));
-    k.box(1.3, 0.76, 0.06, mc, 2.4, fz - 0.03, 0x111111); regTV(k.label('tv', 1.22, 0.69, [mc, 2.4, fz - 0.065], [0, Math.PI, 0], { tex: tvTex(), glow: true }), 1.22, 0.69); k.box(0.3, 0.1, 0.05, mc, 2.0, fz - 0.025, 0x111111);
+    Pt(bev(1.3, 0.76, 0.06, 0.01, 2), 0x141416, KP, 0.5, mc, 2.4, fz - 0.03); regTV(k.label('tv', 1.22, 0.69, [mc, 2.4, fz - 0.065], [0, Math.PI, 0], { tex: tvTex(), glow: true }), 1.22, 0.69); k.box(0.3, 0.1, 0.05, mc, 2.0, fz - 0.025, 0x111111);
     for (const x of [mc - 0.86, mc + 0.86]) { k.box(0.1, 0.16, 0.05, x, 2.0, fz - 0.03, 0x1a1a1a); k.lamp(x, 2.08, fz - 0.07, 0xffd8a0, 0.05); sconceGlow(k, x, 2.0, fz - 0.09, x, fz + 1); }
     k.lamp(mc, H - 0.01, zc - 0.6, 0xfffbe8, 0.04); k.light(mc, 2.2, zc - 1.0, 0xffc884, 2.5, 4);
     // a fern in a pot by the window and the pillar, like the photo
@@ -2460,9 +2448,8 @@ export async function buildPub(scene) {
     k.label('BEER GARDEN', 0.8, 0.2, [cx, 2.62, Z(1305) - 0.09], [0, Math.PI, 0], { bg: '#2e7d32', fg: '#fff', border: null, size: 60 });
     for (let z = Z(1305) + 1.0; z < gz; z += 2.0) { k.lamp(cx, H - 0.01, z, 0xfffbe8, 0.035); k.pool(cx, 0, z, 1.4, 0xfff0d0); }
     k.light(cx, 2.5, (Z(1305) + gz) / 2, 0xffe8c8, 1.6, 6);
-    k.cyl(0.07, 0.07, 0.5, COR_X1 - 0.17, 0.45, gz - 0.6, 0xd32f2f, 10); k.box(0.05, 0.08, 0.05, COR_X1 - 0.17, 0.74, gz - 0.6, 0x222222); k.box(0.07, 0.05, 0.04, COR_X1 - 0.115, 0.6, gz - 0.6, 0x222222);   // extinguisher (on its wall bracket)
-    R(COR_X1 - 0.1, gz - 0.85, COR_X1 - 0.08, gz - 0.35, 0.3, 1.25, 0xd32f2f); k.label('FIRE EXIT\nKEEP CLEAR (RONNIE)', 0.42, 0.26, [COR_X1 - 0.11, 1.65, gz - 0.6], [0, -Math.PI / 2, 0], { bg: '#1b8a3a', fg: '#fff', border: null, size: 44 });
-    k.box(dw + 0.1, 0.012, 0.75, dcx, 0.008, gz - 0.55, 0x8a6a3a);                                                                 // coir mat
+    extinguisher(k, COR_X1 - 0.082, gz - 0.6, -Math.PI / 2, 'water'); k.label('FIRE EXIT\nKEEP CLEAR (RONNIE)', 0.42, 0.26, [COR_X1 - 0.11, 1.65, gz - 0.6], [0, -Math.PI / 2, 0], { bg: '#1b8a3a', fg: '#fff', border: null, size: 44 });
+    Pt(bev(dw + 0.1, 0.014, 0.75, 0.005), 0x1e1e1e, KP, 0.2, dcx, 0.007, gz - 0.55); Pt(bev(dw + 0.02, 0.005, 0.67, 0.002), 0x8a6a3a, KF, 0.05, dcx, 0.0145, gz - 0.55);                                                                 // coir mat
     // outside: a stone step, a black lantern over the door, a sign
     R(BDOOR[0] - 0.15, gz + 0.14, BDOOR[1] + 0.15, gz + 0.45, 0.05, 0.025, 0x9a968e);
     k.box(0.1, 0.12, 0.2, dcx, 2.5, gz + 0.24, 0x111111); k.cyl(0.08, 0.1, 0.24, dcx, 2.38, gz + 0.32, 0x111111, 6); k.lamp(dcx, 2.36, gz + 0.32, 0xfff0d0, 0.05);
