@@ -9,8 +9,8 @@ from scipy.sparse.csgraph import connected_components
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 T = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}; K = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 class Body:
-    def __init__(s, who, key=None):
-        s.who = who; s.f = load.ROOT + f'/assets/squad/{key or who + "_body"}.glb'; b = open(s.f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; s.G = json.loads(b[20:20 + n]); s.B = b[28 + n:]; s.size = len(b); G = s.G; s.pr = G['meshes'][0]['primitives'][0]; at = s.pr['attributes']
+    def __init__(s, who, key=None, path=None):
+        s.who = who; s.f = path or load.ROOT + f'/assets/squad/{key or who + "_body"}.glb'; b = open(s.f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; s.G = json.loads(b[20:20 + n]); s.B = b[28 + n:]; s.size = len(b); G = s.G; s.pr = G['meshes'][0]['primitives'][0]; at = s.pr['attributes']
         s.P, s.N = s.raw(at['POSITION']).astype(float), s.raw(at['NORMAL']).astype(float); s.U = s.raw(at['TEXCOORD_0']) / 65535.; s.J = s.raw(at['JOINTS_0']).astype(int); s.W = s.raw(at['WEIGHTS_0']).astype(float); s.W /= s.W.sum(1, keepdims=True); s.F = s.raw(s.pr['indices']).astype(int).reshape(-1, 3)
         m = G['materials'][0]; s.pics = {}; s.im, s.nm = (s.pic(x) for x in (m['pbrMetallicRoughness']['baseColorTexture']['index'], m['normalTexture']['index'])); s.rig = next(x['extras']['rig'] for x in G['nodes'] + G['meshes'] + G['scenes'] if 'rig' in x.get('extras', {})); s.was = [s.im.copy(), s.nm.copy()]; s.weld()
     def raw(s, i):
