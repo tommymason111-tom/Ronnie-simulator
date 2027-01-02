@@ -24,4 +24,4 @@ Five nights alone in the pub, twelve till six. Mechanical bar staff wander, this
 - The camera id `stage` is the one behind the bar.
 - There are four bodies. Everybody else is a `twin()` of one (same shape and pictures, own pose). `CAST` in `sim.js` has who's whose.
 
-**Quickest tests.** `nightsim` (the rules, no browser; `N=60`). `nights` with `PART=ui`, `night`, `touch`, `between` (the dreams, the quiz machine) or `scares` (`WHO=lewis` for one). Not with a bake running: they time out.
+**Quickest tests.** `nightsim` (the rules, no browser; `N=60`). `nights` with `PART=ui`, `PART=night`, `PART=touch`, `PART=between` (the dreams, the quiz machine) or `PART=scares` (`WHO=lewis` for one). Not with a bake running: they time out.
