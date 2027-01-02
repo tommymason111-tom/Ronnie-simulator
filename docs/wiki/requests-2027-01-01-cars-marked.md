@@ -42,4 +42,4 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 **After that (2027-01-02):**
 - [x] alfie3: "Alfie should be laying on his front with his back out": face down, shirt off, back half tattooed
 - [x] joe THE WORM: "should be more simple actually like this" (a cartoon worm: smooth pink, darker rings, big round eyes, happy mouth)
-- [ ] dylan7: "Dylan should have the Jack Daniel car" (a photo of the 1 litre bottle)
+- [x] dylan7 THE JACK DANIEL'S: "Dylan should have the Jack Daniel car" (a photo of the 1 litre bottle). Then "Keep proportions of bottle more", "Dylan should be up a bit higher too": a real one's shape, measured off the photo
