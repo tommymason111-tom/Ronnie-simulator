@@ -13,7 +13,7 @@ import { grid, sweep, round, board, pad, outward } from '../chairs.js';
 import { whole } from './standin.js';
 
 const XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), ZA = new THREE.Vector3(0, 0, 1);
-export const LILAC = 0x98959c, GLOSSCREAM = 0xf1ead6, OAKPOST = 0x4e3b2d, DARKOAK = 0x3c1e10, TOPOAK = 0x52280f;
+export const LILAC = 0x98959c, GLOSSCREAM = 0xf4e9c6, OAKPOST = 0x4e3b2d, DARKOAK = 0x3c1e10, TOPOAK = 0x52280f;
 
 // a little workbench stood at (x, y, z) and turned by ry: each piece in its own place on it. rot turns the piece first
 const _b = new THREE.Vector3(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
@@ -42,8 +42,8 @@ export const weaveCarpet = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
 }), 'pub carpet'));
 // riven slate along the bar: big slate-brown tiles, each its own shade, split-stone ridges across them. 0.9m: three tiles
 export const slateFloor = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
-  const r = seeded(5, 2, 7), n = 3, s = w / n; g.fillStyle = '#332b24'; g.fillRect(0, 0, w, h);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = 0.9 + r() * 0.2, x = i * s + 2.5, y = j * s + 2.5, q = s - 5, c = [[116, 99, 82], [106, 92, 79], [122, 102, 83]][(r() * 3) | 0].map(v => v * k | 0);
+  const r = seeded(5, 2, 7), n = 3, s = w / n; g.fillStyle = '#453b31'; g.fillRect(0, 0, w, h);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = 0.9 + r() * 0.2, x = i * s + 2.5, y = j * s + 2.5, q = s - 5, c = [[140, 124, 106], [130, 116, 101], [147, 127, 107]][(r() * 3) | 0].map(v => v * k | 0);
     g.save(); g.beginPath(); g.rect(x, y, q, q); g.clip(); g.fillStyle = `rgb(${c})`; g.fillRect(x, y, q, q);
     for (let p = 0; p < 34; p++) { g.fillStyle = r() < 0.5 ? 'rgba(70,54,42,0.16)' : 'rgba(168,146,120,0.13)'; g.beginPath(); g.ellipse(x + r() * q, y + r() * q, 10 + r() * 34, 5 + r() * 16, r() * 3, 0, 7); g.fill(); }
     for (let p = 0; p < 9; p++) { const yy = y + r() * q, am = 6 + r() * 16, lt = r() < 0.5; g.strokeStyle = lt ? 'rgba(176,156,134,0.2)' : 'rgba(34,26,20,0.3)'; g.lineWidth = 0.8 + r() * 1.6; g.beginPath(); g.moveTo(x - 4, yy); for (let t = 0; t <= q + 20; t += 16) g.lineTo(x + t, yy + Math.sin(t * 0.03 + p) * am + r() * 5); g.stroke(); }
@@ -55,14 +55,14 @@ export const slateFloor = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
 export const oldBrick = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
   const r = seeded(7, 3, 7), nx = 4, ny = 12, bw = w / nx, bh = h / ny, M = 5; g.fillStyle = '#b9a992'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(70,56,44,0.25)' : 'rgba(232,220,200,0.25)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r()); }
-  const RED = [[162, 84, 60], [176, 100, 72], [146, 72, 55], [186, 116, 84], [156, 92, 70], [168, 80, 60]], ODD = [[78, 52, 48], [96, 60, 52], [66, 46, 44], [188, 122, 84]];
+  const RED = [[160, 96, 70], [174, 112, 82], [146, 86, 64], [186, 126, 92], [154, 102, 78], [166, 94, 70]], ODD = [[106, 76, 62], [120, 84, 66], [92, 68, 60], [192, 138, 100]];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const kind = r(), c0 = kind < 0.74 ? RED[(r() * 6) | 0] : ODD[(r() * 4) | 0], k = 0.9 + r() * 0.2, c = c0.map(v => v * k), x = i * bw + (j % 2 ? bw / 2 : 0) + M / 2 + r(), y = j * bh + M / 2 + r(), W = bw - M - r() * 2, H = bh - M - r();
     over(w, h, x, y, x + W, y + H, (dx, dy) => { const X = x + dx, Y = y + dy, q = seeded(i + 1, j + 1, 3);
       const P = []; for (let t = 0; t < 8; t++) P.push([X + W * t / 8, Y + q() * 1.6]); for (let t = 0; t < 3; t++) P.push([X + W - q() * 1.6, Y + H * t / 3]); for (let t = 0; t < 8; t++) P.push([X + W - W * t / 8, Y + H - q() * 1.6]); for (let t = 0; t < 3; t++) P.push([X + q() * 1.6, Y + H - H * t / 3]);
       g.save(); g.beginPath(); P.forEach(([a, b], t) => t ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fillStyle = `rgb(${c.map(v => v | 0)})`; g.fill(); g.clip();
       for (let t = 0; t < 7; t++) { g.fillStyle = `rgba(${q() < 0.5 ? '40,20,16' : '214,140,104'},${0.08 + q() * 0.12})`; g.beginPath(); g.ellipse(X + q() * W, Y + q() * H, 8 + q() * 26, 3 + q() * 9, q() - 0.5, 0, 7); g.fill(); }
       for (let t = 0; t < 90; t++) { g.fillStyle = q() < 0.55 ? 'rgba(40,18,14,0.3)' : 'rgba(238,196,166,0.26)'; g.fillRect(X + q() * W, Y + q() * H, 1 + q() * 2.4, 1 + q() * 1.4); }
-      if (kind > 0.9 || (kind < 0.16)) { const all = kind > 0.94, N = all ? 30 : 7; for (let t = 0; t < N; t++) { g.fillStyle = `rgba(228,218,196,${0.5 + q() * 0.4})`; g.beginPath(); const a = X + q() * W, b = Y + q() * H, rr = all ? 10 : 4; g.moveTo(a - rr * q() * 1.6, b); for (let e = 0; e < 7; e++) g.lineTo(a + Math.cos(e) * rr * (0.5 + q()) * 1.7, b + Math.sin(e) * rr * (0.3 + q() * 0.7)); g.fill(); } }      // (old white paint)
+      if (kind > 0.88 || (kind < 0.24)) { const all = kind > 0.92, N = all ? 30 : 8; for (let t = 0; t < N; t++) { g.fillStyle = `rgba(228,218,196,${0.5 + q() * 0.4})`; g.beginPath(); const a = X + q() * W, b = Y + q() * H, rr = all ? 10 : 4; g.moveTo(a - rr * q() * 1.6, b); for (let e = 0; e < 7; e++) g.lineTo(a + Math.cos(e) * rr * (0.5 + q()) * 1.7, b + Math.sin(e) * rr * (0.3 + q() * 0.7)); g.fill(); } }      // (old white paint)
       g.strokeStyle = 'rgba(255,214,184,0.28)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(X + 1, Y + H); g.lineTo(X + 1, Y + 1); g.lineTo(X + W, Y + 1); g.stroke(); g.strokeStyle = 'rgba(20,8,6,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(X, Y + H - 1); g.lineTo(X + W - 1, Y + H - 1); g.lineTo(X + W - 1, Y); g.stroke(); g.restore(); }); }
 }), 'reclaimed brick'));
 // the bookshelf wallpaper: old leather and cloth spines shelf over shelf, faded, gilt bands and labels, a few lying flat.

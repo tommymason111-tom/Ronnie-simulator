@@ -12,7 +12,7 @@ import { seeded } from './pubDress.js';
 import { whole } from './standin.js';
 const XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), once = (make) => { let v = null; return () => (v && !canvasGone(v.map || v) ? v : (v = make())); };
 const tone = (hex, f) => new THREE.Color(hex).multiplyScalar(f).getHex();
-export const OAKF = 0x98733f, OAKS = 0x876336, OAKT = 0xa27a40, BRASS = 0xb0904e, CREAM = 0xf5eed4, CHROME = 0xdde1e5;
+export const OAKF = 0x9a6a3a, OAKS = 0x8a5c32, OAKT = 0xa4733e, BRASS = 0xb0904e, CREAM = 0xf5eed4, CHROME = 0xdde1e5;
 // (turned either way up: an outline drawn from the top down would come out inside out)
 const turned = (pts, seg) => spun(pts[0][1] > pts[pts.length - 1][1] ? [...pts].reverse() : pts, seg);
 const rod = (r, L, seg = 12) => new THREE.CylinderGeometry(r, r, L, seg).rotateZ(Math.PI / 2);

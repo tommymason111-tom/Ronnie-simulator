@@ -2326,7 +2326,7 @@ export async function buildPub(scene) {
   const roses = [], rose = (x, z, r = 0.2) => { roses.push([x, z, r]); Pt(lathe([[r, 0], [r, 0.006], [r * 0.86, 0.012], [r * 0.8, 0.02], [r * 0.62, 0.024], [r * 0.5, 0.03], [r * 0.3, 0.034], [r * 0.16, 0.04], [0, 0.044]], 28).rotateX(Math.PI), 0xf4efe4, KP, 0.2, x, H, z);
     for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; Pt(new THREE.SphereGeometry(r * 0.045, 6, 4), 0xf6f2e8, KP, 0.2, x + Math.cos(a) * r * 0.7, H - 0.02, z + Math.sin(a) * r * 0.7); }
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, lf = new THREE.SphereGeometry(r * 0.12, 6, 4); lf.scale(1.8, 0.35, 0.7); lf.rotateY(-a); Pt(lf, 0xf4efe4, KP, 0.2, x + Math.cos(a) * r * 0.32, H - 0.036, z + Math.sin(a) * r * 0.32); } };
-  const antlers = [], antler = (x, z, y0 = 0) => { const A = PO.ANT, y = H + A.y + y0; roses.push([x, z, 0.3]); antlers.push([x, H + y0, z, 0]);
+  const antlers = [], antler = (x, z, y0 = 0) => { const A = PO.ANT, y = H + A.y + y0; roses.push([x, z, 0.3]); antlers.push([x, H + y0, z, 0]); k.pool(x, H + y0 - 0.02, z, 1.6, 0xffd88c);
     for (let i = 0; i < A.n; i++) { const a = i / A.n * Math.PI * 2 + 0.3, ex = x + Math.cos(a) * A.r, ez = z + Math.sin(a) * A.r;
       Pt(new THREE.CylinderGeometry(0.006, 0.006, 0.04, 6), 0xf5f0dc, KP, 0.2, ex, y + 0.02, ez);
       for (const [r, c] of [[0.075, [[0.03, 0.022, 0.018], [0.042, 0.03, 0.023], [0.042, 0.03, 0.023], [0.03, 0.022, 0.018]]], [0.073, [[0.95, 0.77, 0.56], [0.98, 0.82, 0.62], [1, 0.88, 0.7], [0.98, 0.82, 0.62]]]]) {      // a dark drum shade, as in the photo and the game before, lit cream inside (never glowing orange: the owner, 2027-01-01)

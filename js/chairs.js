@@ -129,16 +129,17 @@ export const stoolGeo = whole((v = 0) => {
 // one curved back that wraps round into low wings running down to the seat, buttoned inside in diamonds, plain hide
 // outside, the top edge rolled over; a deep sprung seat, piped; four dark raked legs in a hooped foot ring.
 // (2: the same made low and wide, a tub chair in chestnut hide, its seat at 0.45)
-const barChairs = [], TAN = [0xcf9650, 0xc98d48, 0x8a4a34];
+const barChairs = [], TAN = [0xc98a55, 0xc28150, 0x8a4a34];
 export const barChairGeo = whole((v = 0) => {
   v %= 3; if (barChairs[v]) return barChairs[v]; const low = v === 2;
   const make = (far) => { const L = [], C = TAN[v], D = new THREE.Color(C).multiplyScalar(0.74).getHex(), K = 0x38221a, P = (g, c, kd, gloss, pos = [0, 0, 0], rot = [0, 0, 0], grain = null) => L.push(sp(g, c, kd, pos, rot, { gloss, grain }));
-    const SEAT = 0.8, RX = 0.235, RZ = 0.215, AM = 1.92;      // (AM: how far round each wing comes, from the middle of the back)
+    const SEAT = 0.8, RX = low ? 0.235 : 0.262, RZ = low ? 0.215 : 0.23, AM = 1.92, BH = low ? 1 : 0.74;      // (AM: how far round each wing comes, from the middle of the back)
     // how high the back stands at an angle a round from its middle: level across the back, then down in a curve into the wing
-    const top = (a) => { const t = Math.min(1, Math.max(0, (Math.abs(a) - 0.74) / 0.6)), s = t * t * (3 - 2 * t); return 1.245 + 0.012 * Math.cos(a * 4.4) - s * 0.285 - Math.max(0, Math.abs(a) - 1.4) * 0.05; };      // (ears at the corners)
+    const top = (a) => { const t = Math.min(1, Math.max(0, (Math.abs(a) - 0.74) / 0.6)), s = t * t * (3 - 2 * t); return 0.8 + BH * (0.445 + 0.012 * Math.cos(a * 4.4) - s * 0.285 - Math.max(0, Math.abs(a) - 1.4) * 0.05); };      // (ears at the corners)
     const plan = (a, out, h) => { const n = 3.1, c = Math.cos(a), s = Math.sin(a), q = 1 / Math.pow(Math.pow(Math.abs(s), n) + Math.pow(Math.abs(c), n), 1 / n), k = Math.max(0, h) * (0.25 + 0.75 * Math.max(0, Math.cos(a * 0.75))); return [s * q * (RX + out) * (1 + 0.1 * h * h), c * q * (RZ + out) + k * 0.085]; };
     const BT = []; for (let r = 0; r < 4; r++) for (let c = -2; c <= 2; c++) { const a = (c + (r % 2 ? 0.5 : 0)) * 0.37; if (Math.abs(a) < 0.82) BT.push([a, 0.27 + r * 0.185]); }
     const nu = far ? 10 : 46, IN = far ? 2 : 15, RO = far ? 2 : 5, nv = IN + RO + (far ? 2 : 3), TH = 0.058, y0 = SEAT - 0.07;      // (rows: up the inside, over the roll, down the outside)
+    const SW = low ? 1 : 1.1;      // (the real ones at the bar: broad and low in the back)
     P(outward(grid(nu, nv, (u0, v0) => { const u = u0 - 0.05 * Math.sin(u0 * Math.PI * 2), i = Math.round(v0 * nv), a = (u - 0.5) * 2 * AM, end = Math.min(1, (1 - Math.abs(u - 0.5) * 2) / 0.075), full = Math.sqrt(Math.max(0, 1 - (1 - end) ** 2)), th = TH * full, T = top(a) - (1 - full) * 0.03;
       let out, y;
       if (i < IN) { const t = i / IN; y = y0 + (T - y0 - 0.02) * t; out = -th / 2; if (!far) { let d = 0; for (const [ba, bt] of BT) d = Math.max(d, Math.exp(-Math.hypot((a - ba) * 0.23, (t - bt) * 0.45) / 0.02)); const ed = Math.min(1, Math.max(0, (0.92 - Math.abs(a)) / 0.2));
@@ -148,8 +149,8 @@ export const barChairGeo = whole((v = 0) => {
       const [x, z] = plan(a, out, (y - SEAT) / 0.5); return [x, y, z - 0.005]; })), C, LEATHER, 0.55, [0, 0, 0], [0, 0, 0], XX);
     // the seat: deep and domed, its front edge rolled over, piped top and bottom
     const SP = (o) => ({ n: 4.2, seg: far ? 12 : 30, ...o });
-    P(pad(0.47, 0.49, far ? [[0, -0.1], [0.96, -0.1], [1, 0], [0.9, 0.04], [0, 0.056]] : [[0, -0.105], [0.93, -0.105], [0.985, -0.095], [1, -0.05], [1, -0.005], [0.985, 0.018], [0.94, 0.035], [0.8, 0.047], [0.45, 0.056], [0, 0.058]], SP({ shape: (x, y, z) => [x, y - (z < -0.17 ? (z + 0.17) * -0.12 : 0), z] })), C, LEATHER, 0.58, [0, SEAT - 0.03, -0.035], [0, 0, 0], XX);
-    if (!far) for (const y of [SEAT - 0.022, SEAT - 0.128]) P(sweep((u) => { const a = u * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), q = 1 / Math.pow(Math.pow(Math.abs(c), 4.2) + Math.pow(Math.abs(s), 4.2), 1 / 4.2); return [c * q * 0.236, y, s * q * 0.246 - 0.035]; }, round(0.0045, 4), 30, { close: false }), D, LEATHER, 0.5);
+    P(pad(0.47 * SW, 0.49 * (low ? 1 : 1.04), far ? [[0, -0.1], [0.96, -0.1], [1, 0], [0.9, 0.04], [0, 0.056]] : [[0, -0.105], [0.93, -0.105], [0.985, -0.095], [1, -0.05], [1, -0.005], [0.985, 0.018], [0.94, 0.035], [0.8, 0.047], [0.45, 0.056], [0, 0.058]], SP({ shape: (x, y, z) => [x, y - (z < -0.17 ? (z + 0.17) * -0.12 : 0), z] })), C, LEATHER, 0.58, [0, SEAT - 0.03, -0.035], [0, 0, 0], XX);
+    if (!far) for (const y of [SEAT - 0.022, SEAT - 0.128]) P(sweep((u) => { const a = u * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), q = 1 / Math.pow(Math.pow(Math.abs(c), 4.2) + Math.pow(Math.abs(s), 4.2), 1 / 4.2); return [c * q * 0.236 * SW, y, s * q * 0.246 * (low ? 1 : 1.04) - 0.035]; }, round(0.0045, 4), 30, { close: false }), D, LEATHER, 0.5);
     if (!far) P(sweep((u) => { const a = (u - 0.5) * 2 * AM * 0.94, y = top(a) - 0.034, [x, z] = plan(a, TH / 2 + 0.0055, (y - SEAT) / 0.5); return [x, y, z - 0.005]; }, round(0.0042, 4), 36), D, LEATHER, 0.5);      // (the seam piped all round the outside of the roll)
     const B3 = [], hide = L[0]; if (!far) { for (const [a, t] of BT) { const y = y0 + (top(a) - y0 - 0.02) * t, [x, z] = plan(a, -TH / 2 + 0.01, (y - SEAT) / 0.5); B3.push([x, y, z - 0.006]); P(new THREE.SphereGeometry(0.0095, 7, 5), D, LEATHER, 0.6, [x, y, z - 0.006]); } }
     // (the shade in the folds round each button)
