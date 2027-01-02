@@ -3,10 +3,11 @@
 #   python3 tools/nights/build.py dylan
 # Two bones that are shins on everybody else are toys on him: 12 the balloon and its stick, 13 the propeller (folk.js: toys())
 import math, numpy as np
+import body as bd
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 PEL, CHE, HEA, THL, THR, FOL, FOR, UAL, UAR, FAL, FAR, HAL, HAR, BAL, PRO = 0, 1, 2, 10, 11, 14, 15, 4, 5, 6, 7, 8, 9, 12, 13
 RED, BLUE, PURP, NAVY, BROWN, WOOD, STEEL = (184, 34, 46), (36, 64, 150), (92, 40, 118), (30, 36, 72), (92, 56, 34), (150, 104, 62), (150, 152, 156)
-GAIN = np.array([1.19, 1.25, 1.17]); SH, EL, WR, NECK = [0.138, 0.462, -0.004], [0.208, 0.462, -0.004], [0.272, 0.462, -0.004], 0.525
+GAIN = np.array([1.19, 1.25, 1.17]); SH, EL, WR, NECK = [0.138, 0.462, -0.004], [0.208, 0.462, -0.004], [0.272, 0.462, -0.004], 0.525; HS, GRIP = 0.72, [0.054, -0.0290, 0]      # (how big his hands are made, off his own; and where the sticks go through them, off his wrist)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 def norm(P, I): F = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); N = np.stack([sum(np.bincount(I[:, k], F[:, c], len(P)) for k in range(3)) for c in range(3)], 1); return N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-12)
 def grid(nv, nu, flip=False): i, j = np.meshgrid(np.arange(nv), np.arange(nu), indexing='ij'); a = (i * (nu + 1) + j).ravel(); q = np.stack([a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1], 1).reshape(-1, 3); return q[:, ::-1] if flip else q
@@ -70,7 +71,7 @@ def body(O0, Out, c):      # c: what build.py knows: chin, cx, naz (the middle o
             a = np.arctan2(P[:, 0] - cx, P[:, 2] - naz); HV.append(P); up = P[:, 1] > byb(a) + 0.014; I = I[~up[I].all(1)]
         elif np.isin(B[:, 1], (12, 15, 19)).all(): C = np.clip(C * (GAIN if neck else 1.12), 0, 255)
         u, inv = np.unique(I, return_inverse=True); inv = inv.reshape(-1, 3); P = P[u]; P[:, 1] += dy; kept.append((P, N[u], U[u], B[u], C[u], inv, np.asarray(W)[u]))
-    for P, N, U, B, C, I, W in kept: O.P.append(P); O.N.append(N); O.U.append(U); O.B.append(B); O.C.append(C); O.I.append(I + O.n); O.W.append(W); O.n += len(P)
+    for P, N, U, B, C, I, W in kept: O.F.append(np.zeros(len(P))); O.P.append(P); O.N.append(N); O.U.append(U); O.B.append(B); O.C.append(C); O.I.append(I + O.n); O.W.append(W); O.n += len(P)
     # ---- THE CAP. its edge off his own head, all the way round
     V = np.concatenate(HV); ha = np.arctan2(V[:, 0] - cx, V[:, 2] - naz); hr = np.hypot(V[:, 0] - cx, V[:, 2] - naz); na = 160; A = np.arange(na) / na * 2 * math.pi; sec = np.full(na, np.nan)
     for i, a in enumerate(A): k = (np.abs((ha - a + math.pi) % (2 * math.pi) - math.pi) < 0.07) & (np.abs(V[:, 1] - byb(a)) < 0.012); sec[i] = np.percentile(hr[k], 96) if k.sum() > 4 else np.nan
@@ -139,13 +140,14 @@ def body(O0, Out, c):      # c: what build.py knows: chin, cx, naz (the middle o
         b = np.linspace(0, 2 * math.pi, 37); G = np.array([[[sh[0] + x, sh[1] + math.cos(w) * r, sh[2] + math.sin(w) * r] for w in b] for x, r in ((-0.040, 0.012), (-0.034, 0.030), (-0.018, 0.0455), (0.004, 0.0515), (0.024, 0.0530), (0.034, 0.0520), (0.0355, 0.048), (0.034, 0.030))]); ub = np.broadcast_to(b / (2 * math.pi) * (9 / 27) * 0.998 + 0.001, G.shape[:2]); vb = np.broadcast_to(np.array([0.05, 0.07, 0.10, 0.15, 0.2, 0.22, 0.222, 0.225])[:, None], G.shape[:2]); sheet(O, M(G), ua, 1, (255, 255, 255), np.stack([ub, vb], -1).reshape(-1, 2), 0.14, M(sh))
         q = [M([sh[0] + 0.0345, sh[1] + math.cos(w) * 0.0515, sh[2] + math.sin(w) * 0.0515]) for w in b]; sausage(O, q, [0.0034] * 37, ua, 4, (236, 228, 208), 8, 0.1, 1)
         O.lathe(M(sh + [0.01, 0, 0]), M(el - [0.011, 0, 0]), [(0, 0.026), (0.7, 0.0290), (0.94, 0.0270), (1, 0.0225), (1, 0.008)], ua, 15, skin, 24, 0.30); O.ball(M(el), 0.0195, ua, 2, STEEL, 18); O.lathe(M(el + [0.010, 0, 0]), M(wr - [0.006, 0, 0]), [(0, 0.008), (0, 0.0215), (0.08, 0.0265), (0.45, 0.0285), (0.90, 0.0235), (1.0, 0.0195), (1, 0.008)], fa, 15, skin, 24, 0.30); O.ball(M(wr), 0.0150, fa, 2, STEEL, 16)
-        g = wr + [0.041, -0.0205, 0]; RS = 0.0054; fr = 0.0098      # (where the stick goes through)
-        n0 = len(O.P); G = []      # (the palm: a soft pad, thicker at the heel)
-        for w in np.linspace(0.02, math.pi - 0.02, 15): G.append([[wr[0] + 0.029 - math.cos(w) * 0.0235, wr[1] + 0.0010 + np.sign(math.sin(f)) * abs(math.sin(f)) ** 0.8 * math.sin(w) ** 0.7 * 0.0135, np.sign(math.cos(f)) * abs(math.cos(f)) ** 0.75 * math.sin(w) ** 0.55 * 0.0325] for f in np.linspace(0, 2 * math.pi, 29)])
-        sheet(O, M(np.array(G)), ha_, 15, skin, None, 0.30, M(wr + [0.029, 0, 0]))
-        for k, (z, ln, f_) in enumerate(((0.0252, 1.0, 1.0), (0.0086, 1.06, 1.03), (-0.0082, 1.0, 1.0), (-0.0245, 0.86, 0.90))):      # (four fingers, over the top and right round)
-            r = RS + fr * f_ * 0.97; A_ = np.radians(np.linspace(112, 112 - 268 * ln, 9)); pts = [[wr[0] + 0.022, wr[1] + 0.0015, z * 0.90]] + [[g[0] + math.cos(t) * (r + 0.0065 * max(0, 1 - i / 2.5)), g[1] + math.sin(t) * (r + 0.0062 * max(0, 1 - i / 2.5)), z] for i, t in enumerate(A_)]; sausage(O, M(pts), np.array([1.0, 1.08, 1.02, 0.98, 1.03, 0.97, 0.93, 0.95, 0.90, 0.82]) * fr * f_, ha_, 15, skin * (1.0 if k % 2 else 0.97), 14, 0.30, 4)
-        pts = [[wr[0] + 0.012, wr[1] - 0.004, 0.020], [wr[0] + 0.018, wr[1] - 0.014, 0.034], [g[0] - 0.014, g[1] - 0.010, 0.0385], [g[0] - 0.004, g[1] - 0.0195, 0.0365], [g[0] + 0.010, g[1] - 0.0205, 0.0300]]; sausage(O, M(pts), np.array([1.15, 1.22, 1.08, 1.05, 0.88]) * fr, ha_, 15, skin, 14, 0.30, 5)
+        g = wr + GRIP; RS = 0.0054      # (where the stick goes through)
+        # (his own hands, off his new model, as big as the rest of him's made: shut round the stick at their own joints, the heel of each rounded off to go on the ball)
+        hT, _, fid, lev = next(q for q in c['hands'] if q[1] == s); side = 'L' if s > 0 else 'R'; w0 = np.array(c['m']['rig']['hands'][side]['frame']['wrist']); fid, lev = fid.reshape(-1), lev.reshape(-1); V = hT.reshape(-1, 8); a_, o_ = GRIP[0] / HS, GRIP[1] / HS
+        solid = lambda Q: np.hypot((Q[..., 0] - w0[0]) * s - a_, Q[..., 1] - w0[1] - o_) - RS / HS; go = bd.closed(c['m'], side, solid, lambda Q, i: 0 if i < 4 else 150 * max(0, 0.010 - (Q[:, 2].mean() - w0[2])))
+        col = bd.dye(c['m'], V[:, 6:8]); md = np.median(col, 0); col = np.clip(skin * (1 + (col / md - 1) * 0.8), 0, 255); col[np.abs(col - skin).max(1) > 60] = skin
+        nP, nN, nC, nI, nf = bd.nails(c['m'], side, hT, fid.reshape(-1, 3), lev.reshape(-1, 3)); P, N = go(V[:, :3], V[:, 3:6], fid, lev); nP, nN = go(nP, nN, nf, np.full(len(nf), 3.0)); set_ = lambda Q: wr * X + (Q - w0) * HS
+        P, nP = set_(P), set_(nP); t = np.clip(((P - wr * X)[:, 0] * s + 0.002) / 0.020, 0, 1); k = np.sqrt(np.maximum(0, 1 - (1 - t) ** 2)) * 0.97 + 0.03; P[:, 1:] = wr[1:] + (P[:, 1:] - wr[1:]) * k[:, None]; lean = (1 - t)[:, None] * np.array([-s, 0, 0]); N = N * k[:, None] + lean; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+        _, f_, i_ = np.unique(np.round(np.concatenate([P * 40000, col], 1)).astype(np.int64), axis=0, return_index=True, return_inverse=True); i_ = i_.reshape(-1, 3); O.add(P[f_], N[f_], None, i_, ha_, 15, col[f_], gloss=0.30); O.add(nP, nN, None, nI, ha_, 15, np.clip(nC / np.median(nC, 0) * skin * [1.04, 1.06, 1.06], 0, 255), gloss=0.55); print('dylan hand', len(i_), 'triangles')
         st = lambda a_, b_, bone, r=RS, col=WOOD: O.lathe(M(g + [0, 0, a_]), M(g + [0, 0, b_]), [(0, 0.0001), (0, r), (1, r), (1, 0.0001)], bone, 4, col, 14, 0.25)
         if s > 0:      # (the balloon: a stick, a little cup, a knot, and a round one, a bit narrower at the bottom)
             st(-0.050, 0.235, BAL, 0.0046, (232, 226, 212)); z0 = 0.235; O.lathe(M(g + [0, 0, z0 - 0.010]), M(g + [0, 0, z0 + 0.010]), [(0, 0.005), (0.6, 0.0085), (1, 0.0125), (1, 0.004)], BAL, 4, (232, 226, 212), 18, 0.3); O.lathe(M(g + [0, 0, z0 + 0.004]), M(g + [0, 0, z0 + 0.024]), [(0, 0.0095), (0.25, 0.0085), (0.5, 0.0042), (1, 0.0060)], BAL, 4, (190, 24, 34), 16, 0.7)
@@ -160,5 +162,5 @@ def body(O0, Out, c):      # c: what build.py knows: chin, cx, naz (the middle o
             O.add(M(F), [[s, 0, 0]] * 4, uvf, ori(M(F), np.array([s, 0, 0]), f4), ha_, 1, gloss=0.12); O.add(M(K), [[-s, 0, 0]] * 4, None, ori(M(K), np.array([-s, 0, 0]), f4), ha_, 4, WOOD, gloss=0.12)
             for i in range(4):
                 P = np.array([F[i], F[(i + 1) % 4], K[(i + 1) % 4], K[i]]); P = M(P); n = np.cross(P[1] - P[0], P[3] - P[0]); n /= np.linalg.norm(n); cc = M(np.array([x1, g[1], cz])); n = n if n @ (P.mean(0) - cc) > 0 else -n; O.add(P, [n] * 4, None, ori(P, n, f4), ha_, 4, np.array(WOOD) * 0.8, gloss=0.12)
-    jt = {'size': 1.25, 'neck': [0, NECK + 0.012, naz - 0.004], 'sh': SH, 'el': EL, 'wr': WR, 'waist': [0, 0.225, 0], 'hip': hip, 'knee': kn, 'ank': an, 'grip': (wr + [0.041, -0.0205, 0]).tolist(), 'prop': hub.tolist()}
+    jt = {'size': 1.25, 'neck': [0, NECK + 0.012, naz - 0.004], 'sh': SH, 'el': EL, 'wr': WR, 'waist': [0, 0.225, 0], 'hip': hip, 'knee': kn, 'ank': an, 'grip': (wr + GRIP).tolist(), 'prop': hub.tolist()}
     return O, jt, dy
