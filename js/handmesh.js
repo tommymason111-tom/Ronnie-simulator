@@ -758,6 +758,8 @@ export function bodyCopy(geo) {
   if (geo.boundingBox) g.boundingBox = geo.boundingBox.clone(); if (geo.boundingSphere) g.boundingSphere = geo.boundingSphere.clone();
   return g;
 }
+// (a new body's shape (js/bodies.js), its hands made in the file already: kept once for the model all the same, every body of it a copy of that)
+export function keptBody(rig, geo) { const n = geo.attributes.position.count; let c = MADE.get(rig); if (!c || c.n !== n) MADE.set(rig, c = { n, geo: wholeBones(geo), stats: { own: true } }); return bodyCopy(c.geo); }
 // (the bones' numbers out of a hands file: whole ones, held as such, as the model's own are: js/ragdoll.js toFloat)
 export function wholeBones(g) { const a = g && g.attributes.skinIndex; if (a && a.array instanceof Float32Array) g.setAttribute('skinIndex', new THREE.BufferAttribute(Uint16Array.from(a.array), a.itemSize)); return g; }
 export function handMesh(rag, rig, geo, o = {}) {
