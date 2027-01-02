@@ -3,7 +3,10 @@
 //   keys: for everyone you can play, every hold Search & Destroy asks for comes from the file, none worked out here: in THIS browser (the danger: numbers
 //         that differ in the last place in Safari's engine, and an iPhone quietly using none of them). BROWSER=webkit runs it there
 //   same: worked out here from nothing, they're the file's, for each of FITS_WHO (Ronnie; all: everybody): so no hold looks different, and a file left
-//         behind by a change to the fitter shows. The palm and the wrist where each puts them on the gun, in mm, and each finger joint's turn, in degrees
+//         behind by a change to the fitter shows. Only the holds the game works out itself (THE BOMB's): every gun's is solved beforehand (tools/hands, 2.31.550;
+//         its spec says `goal`), which a phone can't do, so they aren't compared. If the file doesn't come, those guns are held as the game itself works it out: on the
+//         gun and never empty, the old looser way, till the next load. `made` still checks it can do all of them.
+//         The palm and the wrist where each puts them on the gun, in mm, and each finger joint's turn, in degrees
 //   pick: the file's asked for the moment you pick somebody on the menu, not when the game's already loading (nothing waits for it)
 //   hush: with no file at all, none is worked out while a round's being played (the hands are drawn the old way, never empty); at the round's end the
 //         gun in your hands is done first, then the rest, and your own arms take over
@@ -40,12 +43,13 @@ const HUSH = async () => { const { fitStats: F } = await import('./js/fparms.js'
   for (let i = 0; i < 900 && !(s.phase === 'live' && s.vm && s.vm.userData.fpOn); i++) { if (s.phase === 'buy') { s.closePicker(); s.H.ends = s.clock; } if (s.phase === 'live') { s.H.ends = s.clock + 900; await wait(20); } sim(1); }
   sim(20); out.next = { phase: s.phase, ...shown() }; return out; };
 // (in the page) somebody's arms, and every hold S&D asks for with them: how many, and where each came from
-const ASK = async (ch) => { await window.__fpShip(ch); const { fitStats } = await import('./js/fparms.js'), A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch; A.hush = null;      // (the game goes on asking for whoever you are; the round goes on too)
+// (bat: GUN GAME's ping pong bat by itself, asked there: its own shape isn't in Search & Destroy. goal: the holds the game can't work out itself)
+const ASK = async ([ch, bat]) => { await window.__fpShip(ch); const { fitStats } = await import('./js/fparms.js'), A = RS.fpArms, body = A.use(ch), wait = (ms) => new Promise(r => setTimeout(r, ms)); RS.net.char = ch; A.hush = null;      // (the game goes on asking for whoever you are; the round goes on too)
   for (let i = 0; i < 3000 && !body.ready && !body.failed; i++) await wait(20); if (!body.ready) return { ch, want: -1 };
-  const s = RS.director.snd, L = [...s.fpHolds(), ...s.fpHolds(['bat']).slice(1)]; A.prefit(L);      // (every gun, and GUN GAME's ping pong bat)
+  const s = RS.director.snd, L = bat ? s.fpHolds(['bat']).filter(x => x.grip.key.startsWith('sd:bat')) : s.fpHolds(); A.prefit(L);
   for (let i = 0; i < 3000 && !L.every(x => A.fitted(x.S, x.grip)); i++) await wait(20);
   // (the log keeps the last 400, and everybody's holds are more than that: emptied after each. What the game itself asked for meanwhile, a can on a table, isn't a gun)
-  const log = fitStats.log.splice(0).filter(x => x[0].startsWith(ch + '|') && !x[0].includes('|food:')), n = (h) => log.filter(x => x[1] === h).length; return { ch, want: L.length, file: n('file'), made: n('made'), kept: n('kept'), notForIt: fitStats.not, late: fitStats.late, who: log.filter(x => x[1] !== 'file').map(x => x[0]).slice(0, 4) }; };
+  const keys = new Set(L.map(x => ch + '|' + x.S + '|' + x.grip.key)), log = fitStats.log.splice(0).filter(x => keys.has(x[0])), n = (h) => log.filter(x => x[1] === h).length; return { ch, goal: L.filter(x => x.grip.spec.goal).map(x => x.S + '|' + x.grip.key), want: L.length, file: n('file'), made: n('made'), kept: n('kept'), notForIt: fitStats.not, late: fitStats.late, who: log.filter(x => x[1] !== 'file').map(x => x[0]).slice(0, 4) }; };
 async function round(b, ship) {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   if (!ship) await p.addInitScript(() => { try { sessionStorage.setItem('rs_fpship', '0'); } catch (e) {} });
@@ -62,7 +66,7 @@ async function round(b, ship) {
     const phaseAt = (t) => { let ph = 'wait'; for (const x of T) { if (x[2] > t) break; ph = x[0]; } return ph; };
     for (const ph of ['buy', 'live']) { const g = T.filter(x => x[0] === ph).map(x => x[1]), z = g.slice().sort((a, b) => a - b), L = F.log.filter(x => x[2] >= at && phaseAt(x[2]) === ph), made = L.filter(x => x[1] === 'made');
       out[ph] = { ticks: g.length, usual: z[z.length >> 1] || 0, over300: g.filter(x => x > 300).length, longest: z[z.length - 1] || 0, holds: L.length, workedOut: made.length, longestHold: L.reduce((m, x) => Math.max(m, x[3]), 0) }; }
-    return { ...out, all: { file: F.file, made: F.made, late: F.late, notForIt: F.not, who: F.log.filter(x => x[1] === 'made').map(x => x[0]).slice(0, 4) }, left: RS.fpArms.pending, phases: T.map(x => x[0]).filter((x, i, a) => x !== a[i - 1]).join('>') }; }, at);
+    return { ...out, all: { file: F.file, made: F.made, late: F.late, notForIt: F.not, gunsMade: F.log.filter(x => x[1] === 'made' && !x[0].includes('|food:')).length, who: F.log.filter(x => x[1] === 'made').map(x => x[0]).slice(0, 4) }, left: RS.fpArms.pending, phases: T.map(x => x[0]).filter((x, i, a) => x !== a[i - 1]).join('>') }; }, at);
   const errs = p.errors.slice(0, 3); await p.context().close(); return { r, errs };
 }
 export default async function () {
@@ -70,17 +74,19 @@ export default async function () {
   try {
     if (PARTS.includes('keys')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(quick);
       await startGame(p, { place: 'pub', mode: 'snd' }); await p.evaluate(() => RS.renderer.setAnimationLoop(null)); let want = 0, file = 0;
-      for (const ch of CHARS) { const r = await p.evaluate(ASK, ch); want += r.want; file += r.file; if (r.file !== r.want) console.log('  fpfits:', JSON.stringify(r));
+      for (const ch of CHARS) { const r = await p.evaluate(ASK, [ch]); want += r.want; file += r.file; if (r.file !== r.want) console.log('  fpfits:', JSON.stringify(r));
         C.ok(r.want >= 20, `${ch}: only ${r.want} holds asked for`); C.ok(r.file === r.want && !r.made, `${ch}: ${r.file} of ${r.want} holds came from the file, ${r.made} worked out here (${r.notForIt} not for this one, ${r.late} late): ${(r.who || []).join(' ')}. Run tools/hands/fpfits.mjs if a gun, a hold or a model changed`); }
-      console.log(`  fpfits: ${BROWSER}: ${file} of ${want} holds from the file, ${CHARS.length} people`); C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
+      await p.context().close(); const q = await newPage(b, { width: 390, height: 844, mobile: true }); await q.addInitScript(quick); await startGame(q, { place: 'pub', mode: 'gungame' }); await q.evaluate(() => RS.renderer.setAnimationLoop(null));
+      for (const ch of CHARS) { const r = await q.evaluate(ASK, [ch, true]); want += r.want; file += r.file; C.ok(r.want === 1 && r.file === 1, `${ch}: GUN GAME's bat isn't held from the file: ${JSON.stringify(r)}. Run ONLY=bat node tools/hands/fpfits.mjs`); } p.errors.push(...q.errors); await q.context().close();
+      console.log(`  fpfits: ${BROWSER}: ${file} of ${want} holds from the file, ${CHARS.length} people`); C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); }
     if (PARTS.includes('same')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(quick); await p.addInitScript(() => { globalThis.__FPFITS = []; try { sessionStorage.setItem('rs_fpship', '0'); } catch (e) {} });
       await startGame(p, { place: 'pub', mode: 'snd' }); await p.evaluate(() => RS.renderer.setAnimationLoop(null));
-      for (const ch of WHO) { const r = await p.evaluate(ASK, ch), got = await p.evaluate((ch) => globalThis.__FPFITS.filter(e => e.ch === ch), ch), F = FILE(ch), L = [];
-        for (const e of got) { const f = F.fits[e.k]; if (f) L.push({ k: e.k, ...apart(f.f, e.f, e.hands, e.k[0]) }); }
+      for (const ch of WHO) { const r = await p.evaluate(ASK, [ch]), got = await p.evaluate((ch) => globalThis.__FPFITS.filter(e => e.ch === ch), ch), F = FILE(ch), L = [];
+        const goal = new Set(r.goal), own = r.want - goal.size; for (const e of got) { const f = F.fits[e.k]; if (f && !goal.has(e.k)) L.push({ k: e.k, ...apart(f.f, e.f, e.hands, e.k[0]) }); }
         const off = L.filter(x => x.mm > MM || x.deg > DEG).sort((a, b) => b.mm - a.mm || b.deg - a.deg), top = (k) => L.reduce((m, x) => Math.max(m, x[k]), 0);
-        console.log(`  fpfits: ${BROWSER}: same ${ch}: ${L.length} of ${r.want} worked out here against the file's: the hand ${top('mm').toFixed(2)}mm apart at most, a finger joint ${top('deg').toFixed(2)} degrees`);
+        console.log(`  fpfits: ${BROWSER}: same ${ch}: ${L.length} worked out here against the file's (${goal.size} more are solved beforehand, not compared): the hand ${top('mm').toFixed(2)}mm apart at most, a finger joint ${top('deg').toFixed(2)} degrees`);
         for (const x of off) console.log(`     ${ch} ${x.k}: the hand ${x.mm.toFixed(1)}mm apart, a joint ${x.deg.toFixed(1)} degrees`);
-        C.ok(r.want >= 20 && r.made === r.want && L.length === r.want, `${ch}: with the file off, ${r.made} of ${r.want} were worked out here, ${L.length} of them in the file`);
+        C.ok(r.want >= 20 && r.made === r.want && own > 0 && L.length === own, `${ch}: with the file off, ${r.made} of ${r.want} were worked out here, ${L.length} of the game's own ${own} in the file`);
         C.ok(!off.length, `${ch}: ${off.length} of the file's holds aren't what the game works out (${off.slice(0, 5).map(x => `${x.k} ${x.mm.toFixed(1)}mm ${x.deg.toFixed(1)}deg`).join(', ')}). Run tools/hands/fpfits.mjs`); }
       C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('pick')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), asked = []; p.on('request', r => { const m = /fpfits\/(\w+)\.json/.exec(r.url()); if (m) asked.push(m[1]); });
@@ -97,8 +103,9 @@ export default async function () {
       C.ok(r.after.made >= 25, `only ${r.after.made} of 25 worked out once the round was over`); C.ok(r.next.gun && r.next.own && !r.next.old, `the next round, your own arms didn't hold it: ${JSON.stringify(r.next)}`);
       C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('round') && BROWSER === 'chromium') {
+      // (the guns' and THE BOMB's: 27. What's lying about in the place, a crushed can, isn't in the file: it's worked out between rounds, and never in one: workedOut counts it too)
       for (const ship of process.env.FITS_BOTH === '1' ? [false, true] : [true]) { const { r, errs } = await round(b, ship); console.log(`  fpfits: first round ${ship ? 'WITH' : 'WITHOUT'} the file:`, JSON.stringify(r));
-        C.ok(r.live.ticks > 100, `the round was hardly played: ${JSON.stringify(r)}`); C.ok(!r.live.workedOut, `${r.live.workedOut} holds worked out in the middle of the round`); if (ship) C.ok(!r.all.made && r.all.file === 25, `a first-ever game worked out ${r.all.made} holds itself (${r.all.file} from the file, ${r.all.late} late): ${r.all.who.join(', ')}`); C.ok(!errs.length, `page errors: ${errs.join(' | ')}`); } }
+        C.ok(r.live.ticks > 100, `the round was hardly played: ${JSON.stringify(r)}`); C.ok(!r.live.workedOut, `${r.live.workedOut} holds worked out in the middle of the round`); if (ship) C.ok(!r.all.gunsMade && r.all.file >= 27, `a first-ever game worked out ${r.all.gunsMade} guns' holds itself (${r.all.file} from the file, ${r.all.late} late): ${r.all.who.join(', ')}`); C.ok(!errs.length, `page errors: ${errs.join(' | ')}`); } }
   } catch (e) { C.ok(false, 'crashed: ' + (e.stack || e).toString().slice(0, 400)); }
   finally { await b.close(); }
   return C.fails;

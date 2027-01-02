@@ -14,6 +14,14 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const GUNS = (process.env.FP_GUNS || 'ketchup,brown,mustard,cheese,beans,monstor,baguette,sausage,gravy,scotch,rpg,flamer,xbow').split(',');      // (every gun)
 const HOLD_MM = 6, STILL_MM = 3, JOINT_MM = 2, WRIST = 1.31, ROLL_OK = 1.42, ROLL_L = 1.2, WRIST_FULL = 1.15, KINK = 45, PISTOLS = ['ketchup', 'brown', 'mustard'];      // (radians: 75 degrees, the most a wrist bends)
+// A LONG GUN'S FRONT HAND AS IT'S SOLVED BEFOREHAND (tools/hands, 2.31.550; a hold whose spec says `goal`): the palm flat up against the gun and the fingers up its far side, which
+// bends the wrist more than the old holds did. NEW LIMITS FOR A NEW HOLD, not the old ones met: the approved ones measured (16 people, phone and wide) and a few degrees added.
+// The SMG, the rifles and the sniper: the wrist to 62 degrees, the forearm to 100 from palm down. The SHOTGUN's and the CROSSBOW's go further: to 69 and 127. 69 is where
+// fparms.js stops a wrist (1.2), so for those two the wrist's limit can't fail by itself: it's the forearm's that would show one going wrong (a real one turns about 150).
+// And the arm's bend at the elbow on the screen: 63 at most (the ROCKET LAUNCHER's front grip), held to 65
+const SOLVED = (gun) => gun === 'beans' || gun === 'xbow' ? { wrist: 1.23, roll: 2.29 } : { wrist: 1.15, roll: 1.83 };
+const leftOk = (gun, r) => { const X = r.L.goal ? SOLVED(gun) : null, low = r.under && Math.abs(r.L.roll) > 1, bow = gun === 'xbow';
+  return Math.abs(r.L.roll) <= (X ? X.roll : r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= (X ? X.wrist : low ? (bow ? 0.76 : 0.7) : 1.0) && (!r.L.elbowOn || r.L.kink <= (X ? KINK + 20 : low || bow ? KINK + 14 : KINK)); };
 const CHARS = (process.env.FP_CHARS || 'ronnie,chloe,lewis,harry,aidan,noah,oliver,dylan,connor,ethan,ian,alfie,aidanw,ben,tommy,joe').split(',');      // (every character you can play: js/menu.js, Ronnie and the squad)
 
 // (in the page) wait for the arms and their grips, put the round live and hand over a gun
@@ -42,7 +50,7 @@ const MEASURE = () => {
     // (the arm on the screen: the turn at the elbow between the upper arm and the forearm as you see them, in degrees)
     const scr = (p) => { const q = p.clone().applyMatrix4(cam.matrixWorldInverse).applyMatrix4(RS.fpProj.value); return new T.Vector2(q.x * innerWidth, q.y * innerHeight); };
     const sh = P('uArm' + S, U.a), e2 = scr(elU), a2 = e2.clone().sub(scr(sh)), b2 = scr(wristF).sub(e2), kink = Math.abs(Math.atan2(a2.x * b2.y - a2.y * b2.x, a2.dot(b2))) * 57.3, elbowOn = Math.abs(e2.x) < innerWidth && Math.abs(e2.y) < innerHeight;
-    out[S] = { miss: A.miss, reach: A.reach, wrist: A.wa || 0, roll: A.tw || 0, kink, elbowOn, palmOnGun: g.worldToLocal(palm.clone()).toArray(), palmOnHand: hl ? hl.worldToLocal(palm.clone()).toArray() : null, elbowGap: elU.distanceTo(elF) * 1000, wristGap: wristH.distanceTo(wristF) * 1000 }; }
+    out[S] = { miss: A.miss, reach: A.reach, goal: !!A.goal, wrist: A.wa || 0, roll: A.tw || 0, kink, elbowOn, palmOnGun: g.worldToLocal(palm.clone()).toArray(), palmOnHand: hl ? hl.worldToLocal(palm.clone()).toArray() : null, elbowGap: elU.distanceTo(elF) * 1000, wristGap: wristH.distanceTo(wristF) * 1000 }; }
   // the gun through the arms' lens: its box on the screen (fractions of it)
   const v = new T.Vector3(), M = new T.Matrix4(); let x0 = 1, x1 = 0, y0 = 1, y1 = 0, mid = 0;
   g.traverse(o => { const pa = o.isMesh && o.visible && o.geometry && o.geometry.attributes.position; if (!pa) return; M.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld);
@@ -79,7 +87,7 @@ export default async function () {
       // at most from the palm down, whatever way a model's scan holds its palm (fparms.js r0): 2.31.423 let it go to 80, as
       // the rebuilt hands (2.31.413) are palm forward in their scans and the roll was measured from the scan. And the hand
       // in line with the forearm: the old holds left the left wrist bent 55-70 degrees with the rebuilt hands, the minigun's 100)
-      const low = r.under && Math.abs(r.L.roll) > 1; if (!PISTOLS.includes(gun)) C.ok(Math.abs(r.L.roll) <= (r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= (low ? 0.7 : 1.0) && (!r.L.elbowOn || r.L.kink <= (low ? KINK + 14 : KINK)), `${gun}: the left arm's rolled ${(r.L.roll * 57.3).toFixed(0)} degrees, its wrist bent ${(r.L.wrist * 57.3).toFixed(0)}, bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
+      if (!PISTOLS.includes(gun)) C.ok(leftOk(gun, r), `${gun}: the left arm's rolled ${(r.L.roll * 57.3).toFixed(0)} degrees, its wrist bent ${(r.L.wrist * 57.3).toFixed(0)}, bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
       // (the right forearm not wrung round: the elbow swung down instead, as a real arm turns at the shoulder, till it's
       // rolled no more than 80 degrees or the wrist's bent as far as it's let (66+): fparms.js arm. Till 2.31.390 the elbow
       // stuck out sideways and the forearm was wrung 110-130 degrees with the wrist at 45-55)
@@ -229,8 +237,8 @@ export default async function () {
         // more on the screen)
         // (2.31.444: gripped, the palm turned up and a little across under the gun: the wrist's bent less (28-36 degrees, held
         // to 40) and the elbow's line on the screen bends 53-58 at the very corner of it, the forearm one straight line up to the gun)
-        const bow = gun === 'xbow';      // (held from underneath by everybody, clear of its string: the wrist as far as the arm's own sum lets it go before it turns the elbow, 0.75: fparms.js)
-        C.ok(Math.abs(r.L.roll) <= (r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= 1.0 && (!r.L.elbowOn || r.L.kink <= (r.under && (bow || Math.abs(r.L.roll) > 1) ? KINK + 14 : KINK)) && (!(r.under && Math.abs(r.L.roll) > 1) || r.L.wrist <= (bow ? 0.76 : 0.7)), `${at}: the left forearm's rolled ${deg(r.L.roll)} degrees from the palm down, its wrist bent ${deg(r.L.wrist)}, the arm bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
+        // (the crossbow's: clear of its string, the wrist as far as the arm's own sum lets it go before it turns the elbow, 0.75: fparms.js. Which limits: leftOk)
+        C.ok(leftOk(gun, r), `${at}: the left forearm's rolled ${deg(r.L.roll)} degrees from the palm down, its wrist bent ${deg(r.L.wrist)}, the arm bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
         C.ok(Math.abs(r.R.roll) <= 1.45 && r.R.wrist <= 1.2, `${at}: the right forearm's wrung round ${deg(r.R.roll)} degrees from the palm down, the wrist bent ${deg(r.R.wrist)} (sndguns.js GRIP_R, poseVM; fparms.js arm)`);
         C.ok(r.box[1] < r.btnTop - 0.03 && r.mid === 0, `${at}: the gun's on the buttons or the crosshair (its top at ${r.box[1]}, the buttons from ${r.btnTop}; ${r.mid} in the middle)`);
       }

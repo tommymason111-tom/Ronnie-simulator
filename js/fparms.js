@@ -370,6 +370,8 @@ export class FPArms {
       const i = QUEUE.findIndex(q => q.k === k); if (i >= 0 && !first) continue; const q = i >= 0 ? QUEUE.splice(i, 1)[0] : { k, ch: this.ch, S: x.S, grip: x.grip }; if (first) q.soon = true; add.push(q); }
     if (!add.length) return; if (first) QUEUE.unshift(...add); else QUEUE.push(...add); if (b && b.ready) pump(); else if (b) b.whenReady = () => pump(); }
   get pending() { return QUEUE.length + (qOn ? 1 : 0) + WARMING.size; }      // (grips still to fit, shaders still to build, in the background)
+  // (one that's in the file, or kept, taken up this very frame if the thing's shape is here: a gun just earned in GUN GAME waited its turn behind the others, in the old hands. False: it's still to come)
+  now(S, grip) { const b = this.bodies.get(this.ch); return !!(b && b.ready && fitFor(b, S, grip, true)); }
   // is this grip fitted yet (or kept)?
   fitted(S, grip) { return FITS.has(this.ch + '|' + S + '|' + grip.key); }
   // this frame, the hand on this side holds:
@@ -439,7 +441,7 @@ export class FPArms {
     const D = THREE.MathUtils.clamp(dist, Math.abs(Lu - Lf) + 0.01, Lu + Lf - 0.002); A.reach = dist / (Lu + Lf); A.miss = Math.max(0, dist - D);
     // (a hold solved beforehand (sndguns.js SOLVED) has the palm turned up under the gun: a real forearm turns about 150 degrees that way from palm down,
     // not the 80 kept to below, which held the elbow out to the side and bent the wrist 70 degrees instead)
-    const onG = w.mix ? w.mix.a.grip : w.grip, goal = !!(onG && onG.spec && onG.spec.goal), up = S === 'L' ? -1 : 1, wide = goal && onG.key.endsWith(':C') ? 0.11 : 0.05;
+    const onG = w.mix ? w.mix.a.grip : w.grip, goal = !!(onG && onG.spec && onG.spec.goal), up = (A.goal = goal, S === 'L') ? -1 : 1, wide = goal && onG.key.endsWith(':C') ? 0.11 : 0.05;
     const P = goal && S === 'L' ? [0.2, 0.1] : window.__fppole, dn = d.normalize(), sx = S === 'L' ? 1 : -1, pole = _v3.set(sx * (w.out ?? (P ? P[0] : 0.55)), -1, -(w.back ?? (P ? P[1] : 0.3))).normalize();
     const perp = pole.addScaledVector(dn, -pole.dot(dn)); if (perp.lengthSq() < 1e-6) perp.set(sx, 0, 0); perp.normalize();
     const a = (Lu * Lu - Lf * Lf + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, Lu * Lu - a * a)), Wc = new THREE.Vector3().copy(sh).addScaledVector(dn, D);
