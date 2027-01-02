@@ -38,6 +38,8 @@ class Body:
         w = np.zeros((len(on), s.J.max() + 1)); np.add.at(w, (np.arange(len(on))[:, None], s.J[on]), s.W[on]); return w
     def save(s, tell=''):
         at = s.pr['attributes']; W = np.round(s.W * 65535).astype(int); W[np.arange(len(W)), W.argmax(1)] += 65535 - W.sum(1); used = np.unique(s.F); back = np.zeros(len(s.P), int); back[used] = np.arange(len(used)); assert len(used) < 65536
+        for h in s.rig.get('hands', {}).values():      # (each hand is a run of points, by number: js/rig.js rebindDigits)
+            if 'made' in h and 'v' in h['made']: h['made']['v'] = [int(np.searchsorted(used, x)) for x in h['made']['v']]
         new = {at['POSITION']: s.P.astype('<f4'), at['NORMAL']: unit(s.N).astype('<f4'), at['TEXCOORD_0']: np.clip(np.round(s.U * 65535), 0, 65535).astype('<u2'), at['JOINTS_0']: s.J.astype('<u2'), at['WEIGHTS_0']: W.astype('<u2')}; new = {k: v[used] for k, v in new.items()}; ia = s.pr['indices']; A = s.G['accessors']; new[ia] = back[s.F].ravel().astype(T[A[ia]['componentType']])[:, None]; swap = {A[i]['bufferView']: (i, x) for i, x in new.items()}; out = b''
         for k, im in ((0, s.im), (1, s.nm)):
             if not np.array_equal(im, s.was[k]): v, fm, q, sub = s.pics[k]; r = io.BytesIO(); assert fm == 'JPEG'; Image.fromarray(im).save(r, 'JPEG', qtables=q, subsampling=sub, optimize=True); swap[v] = (None, r.getvalue())
