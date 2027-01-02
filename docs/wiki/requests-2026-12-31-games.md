@@ -106,3 +106,13 @@ Owner, on the first whole film at Waterside Farm: **"Looks good at waterside but
 **The front hand on a gun (2 January, about 05:02 UTC, with the first-person rifle picture, the left hand ringed):** "This hand should be under the gun". Every two-handed gun: its front lies in the upturned palm, thumb up the near side, fingers up the far side, in your own view and as others see you. Given to GUNS, Ronnie with the assault rifle first.
 
 **How every gun's held (2 January, three stock photographs: a rifle, a pistol, an SMG; to look at only, never in the repo):** "Like this to understand finger placement"; "Also here's pistol and smg too, I want finger placement to be exactly the same and correct for each person, I think new model hands would be best if they're ready". Rifle: front hand under the guard by the magazine, four fingers together up the far side. Pistol: one hand, web high under the slide, three fingers stacked, thumb down the near side, index on the trigger. SMG: front hand palm up under the front, forearm straight up from below. Made on the NEW bodies' hands, each person's own. GUNS: Ronnie first. Then a fourth photograph, "This is two handed pistol": two hands it is (the left palm up under the grip and the right hand, its fingers up round the outside, its thumb across the front below the little finger); one hand kept as a setting.
+
+## 2 January 2027, morning (owner's words)
+
+- "Tried to load emote and it said can't do this right now, remove this so it just posts emote no matter what": live in 2.31.545.
+- "Also I need player models finished now surely almost done now": BODIES JOIN 2 finishing.
+- "Dylan's dingers also doesn't open sometimes and is just stuck on the front. Fix this. Also I want the animation slightly longer with zoom into the garage door and Dylan also should already be in there": claude/dingers-open.
+- "Also need clothes off models for all 16 models so we can do other outfits, give this to one of the computers to do by the time I get up in a few hours": BODIES 4, claude/bodies-plain. Trunks for the men, vest and cycling shorts for Chloe; handed over encrypted (this repo's public).
+- Guns, two marked pictures: "The gun holding are looks wrong, I've shown with a blue zig zag line how it's bent wrong, it should be not bent like that at the wrist. Also circled a bit where there's a gap holding the gun fix this to wrap hand around it correctly. Then do the same for all guns". So: forearm and hand in one line (the elbow moves, never the wrist), and the gun down in the hand with no gap at the thumb.
+
+Proven 2 January: on Safari, a js file dropped once that another one imports is never asked for again until the page is reloaded. It was the refused emotes, and the likeliest cause of the shut garage.
