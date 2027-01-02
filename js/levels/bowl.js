@@ -1,4 +1,4 @@
-// WHERE ROCKET LEAGUE'S DRIVEN (docs/salad.md): THE SALAD BOWL, the glass bowl by the estuary, and two more just its shape (js/levels/arenas.js has how they look):
+// WHERE ROCKET LEAGUE'S DRIVEN (docs/salad.md): THE FOOD BOWL, the glass bowl by the estuary, and two more just its shape (js/levels/arenas.js has how they look):
 // THE OYSTERFLEET's car park and WATERSIDE's field. Nothing's built here: every shape and the light on it was made ahead (tools/salad/bowl.mjs -> assets/salad
 // shell.bin, what you drive on, and bowl.bin, oyster.bin, waterside.bin, what's round it; the pictures, tools/salad/atlas.py and arenas.py), and what you drive on
 // was felt out of js/salad/sim.js's own room(), so what's seen is what's hit. Entering it is four small files put on the graphics chip, a piece a turn. No shadow lights.
@@ -28,9 +28,9 @@ import { AIR, SKYS, LU, light, moving, fixed, dropLight } from './bowlsky.js';
 import { skyOf } from '../skyroll.js';
 import { SAMPLERS } from '../sunlight.js';
 
-const MADE = { ads: '0a88737f6c', shell: '2c971dbd76', salad: '429d34ac96', oyster: '46dbad8d91', waterside: '7303524ece' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
+const MADE = { ads: '0a88737f6c', shell: '2c971dbd76', salad: 'a9e9ba4973', oyster: '733eace501', waterside: '72e5646794' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = { salad: ['bowl.bin', 'bowl.webp', 'grass.webp'], oyster: ['oyster.bin', 'oyster.webp', 'tarmac.webp'], waterside: ['waterside.bin', 'waterside.webp', 'turf.webp'] }, num = (v) => v.toFixed(3);
-export const ARENAS = [['salad', 'THE SALAD BOWL'], ['oyster', 'THE OYSTERFLEET'], ['waterside', 'WATERSIDE']].map(([id, name]) => ({ id, name, pic: `./assets/salad/pic_${id}.webp?v=${MADE[id]}` }));      // (tools/salad/look.mjs pics)
+export const ARENAS = [['salad', 'THE FOOD BOWL'], ['oyster', 'THE OYSTERFLEET'], ['waterside', 'WATERSIDE']].map(([id, name]) => ({ id, name, pic: `./assets/salad/pic_${id}.webp?v=${MADE[id]}` }));      // (tools/salad/look.mjs pics)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
 let S = null; const got = new Map(), off = () => S === null;      // (the files on their way or here, kept only till a place is made from them; the place that's up, or null)
 const steps = []; const step = (k, f) => { const t = performance.now(), r = f(), ms = performance.now() - t; steps.push({ k, ms: +ms.toFixed(1) }); return r; };
@@ -104,10 +104,11 @@ const SH = { bits: BITS,
   base: [`attribute vec3 aN; attribute vec2 aW; varying vec3 vP, vN; varying vec2 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vN = aN; vW = aW * vec2(uLen, 32.0); gl_Position = projectionMatrix * viewMatrix * w; }`.replace('attribute vec3 aN', 'uniform float uLen; attribute vec3 aN'),
   NOISE + LINE + HALF + AIR + `uniform sampler2D uBoard; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
   void main() { float h = vW.y, s = vW.x, fh = max(fwidth(h), 1e-4); vec3 side = half2(vP.z, 0.05), N = normalize(vN), V = normalize(cameraPosition - vP);
+    bool open = abs(vP.z) > ${num(L - 1.6)} && abs(vP.x) < ${num(GW + 3.2)} && h > 0.60; if (open && h < ${num(HB - 0.2)} && abs(abs(vP.x) - ${num(GW + 3.14)}) > 0.07) discard;      // (nothing in front of the knife and fork a goal stands between)
     vec3 c = mix(vec3(0.72, 0.76, 0.74), side, 0.16) * (0.5 + 0.34 * N.y + 0.12 * vP.y / 2.56);
-    float wd = uAds, hf = uLen * 0.5, t = mod(s, hf), q = t < hf * 0.5 ? t / wd : 14.0 - (hf - t) / wd, i = floor(q) + 14.0 * floor(s / hf), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 1.14) / 2.5;      // (seven boards from the middle of a side to a post, and none of them cut off by it)
+    float wd = uAds - 0.44, hf = uLen * 0.5, t = mod(s, hf), q = t < hf * 0.5 ? t / wd : 14.0 - (hf - t) / wd, i = floor(q) + 14.0 * floor(s / hf), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 1.14) / 2.5;      // (seven boards from the middle of a side to a post, and none of them cut off by it)
     vec2 du = vec2(dFdx(s) / 10.0, dFdx(h) / 2.5), dv = vec2(dFdy(s) / 10.0, dFdy(h) / 2.5);
-    if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.125); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uBoard, uv, du * sz * vec2(1.0, 1.0), vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 0.98; }
+    if (!open && u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.125); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uBoard, uv, du * sz * vec2(1.0, 1.0), vec2(dv.x, -dv.y) * sz).rgb * (0.62 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 0.98; }
     c *= lit(N, shade(vP, N), 1.0) * 0.95 + uWx.w * 0.25; float strip = smoothstep(0.0 - fh, 0.0, h - 0.08) * smoothstep(fh, 0.0, h - 0.56), edge = mark(abs(h - ${num(HB - 0.09)}), 0.08, fh); c = mix(c, side * 2.3 + 0.35, strip); c = mix(c, side * 1.5 + 0.1, edge); c = mix(c, c * 0.5, smoothstep(0.10, 0.0, h));
     float fre = pow(1.0 - max(0.0, dot(N, V)), 4.0); c += (uHor * 0.3 + side * 0.1) * fre;
     gl_FragColor = vec4(c, 1.0);` + OUT],
@@ -122,6 +123,7 @@ const SH = { bits: BITS,
     vec3 col = env * fre + (uHor * 0.5 + 0.06) * sheen + uUp * 0.02; float a = fre * 0.55 + sheen * 0.5 + 0.05;
     float up = (1.0 - roof) * smoothstep(8.2, ${num(HB)}, h); col += side * up * 0.22; a += up * 0.10; float ln = fine * 0.16; col += (uUp * 0.9 + 0.08) * ln; a += ln;
     if (abs(vP.z) > ${num(L - 0.05)} && abs(vP.x) < 7.7 && abs(h - ${num(HB + 11.4 - BOWL.R)}) < 3.9) rib = hoop = 0.0;      // (not across the scoreboard)
+    if (abs(vP.z) > ${num(L - 0.05)} && abs(vP.x) < ${num(GW + 3.3)} && h < 14.5) { rib = hoop = 0.0; }      // (nor the knife and fork)
     float fr = max(max(rib, hoop), beam); vec3 fc = mix(vec3(0.62, 0.70, 0.72), side, 0.25) * (0.5 * (uUp + uSun * 0.35) + 0.25 * fre); col = mix(col, fc, fr * 0.92); a = mix(a, 1.0, fr * mix(0.92, 0.5, roof));
     float near = smoothstep(1.2, 5.0, far) * (1.0 - 0.6 * uCut * smoothstep(14.0, 3.0, far)); gl_FragColor = vec4(col * near, a * near);` + OUT],
 
@@ -136,7 +138,8 @@ const SH = { bits: BITS,
   world: [`uniform float uGone, uT; uniform vec2 uHop; uniform vec3 uEye; attribute vec4 aC, aM; attribute vec3 aN; attribute vec2 aU; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU; void main() { vec4 w = modelMatrix * vec4(position, 1.0); if (aM.y > 0.02) { float k = w.z > 0.0 ? uHop.x : uHop.y; float u = fract(uT * (0.11 + 0.09 * aM.y) + aM.y * 40.0) * (5.2 + 3.0 * aM.y); w.y += (u < 1.0 ? abs(sin(u * 6.2832)) * (0.15 - 0.08 * u) * (1.0 - k) : 0.0) + abs(sin(uT * (4.7 + 2.0 * aM.y) + aM.y * 40.0)) * 1.4 * k; } vP = w.xyz; vN = aN; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; }`,      // (aM.y: somebody watching, and their own beat; uHop: how pleased each end is)
   AIR + `uniform sampler2D uAtlas; uniform float uGone; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU;
   void main() { if (uGone > 0.0 && vP.y > -2.9 && distance(cameraPosition, vP) < uGone) discard; vec3 b = vC.rgb; if (vM.w > 0.2) b *= texture2D(uAtlas, vU).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Hh = normalize(uSunD + V); float sh = shade(vP, N), glim = mix(0.35, 1.0, uWx.w);
-    vec3 li = lit(N, sh * smoothstep(0.1, 0.5, vC.a), vC.a) + vec3(0.5, 0.62, 0.42) * (0.25 + 0.5 * uWx.w) * max(0.0, -N.x * sign(vP.x) * 0.5 - N.z * sign(vP.z) * 0.3) * vC.a, c = b * li + pow(max(0.0, dot(N, Hh)), 8.0 + 90.0 * vM.x) * vM.x * vM.x * uSun * 0.7 * sh * vC.a; c += b * vec3(0.9, 1.0, 0.7) * uSun * 0.16 * pow(max(0.0, dot(-V, uSunD)), 2.0) * max(0.0, -dot(N, uSunD)) * vC.a; c *= 1.0 - 0.18 * uWx.x; c += air(reflect(-V, N)) * (0.04 + 0.3 * uWx.x * max(0.0, N.y)) * pow(1.0 - max(0.0, dot(N, V)), 3.0) * vC.a; gl_FragColor = vec4(mix(c, b * 2.0 * glim, vM.z), 1.0);` + OUT],
+    vec3 li = lit(N, sh * smoothstep(0.1, 0.5, vC.a), vC.a) + vec3(0.56, 0.54, 0.50) * (0.25 + 0.5 * uWx.w) * max(0.0, -N.x * sign(vP.x) * 0.5 - N.z * sign(vP.z) * 0.3) * vC.a, c = b * li + pow(max(0.0, dot(N, Hh)), 8.0 + 90.0 * vM.x) * vM.x * vM.x * uSun * 0.7 * sh * vC.a; c += b * vec3(1.0, 0.95, 0.85) * uSun * 0.16 * pow(max(0.0, dot(-V, uSunD)), 2.0) * max(0.0, -dot(N, uSunD)) * vC.a; c *= 1.0 - 0.18 * uWx.x; c += air(reflect(-V, N)) * (0.04 + 0.3 * uWx.x * max(0.0, N.y)) * pow(1.0 - max(0.0, dot(N, V)), 3.0) * vC.a; if (vM.x > 0.99) { vec3 R = reflect(-V, N); vec3 up = air(vec3(R.x, abs(R.y) + 0.05, R.z)); up = mix(vec3(dot(up, vec3(0.3, 0.6, 0.1))), up, 0.25); float w = sin((vP.x + vP.y * 0.8) * 1.15 + R.x * 4.0), q = R.y + 0.34 * w; vec3 e = up * mix(0.34, 1.35, smoothstep(-0.55, 0.45, q)); e = mix(e, up * 0.16, 0.8 * smoothstep(0.55, 0.95, abs(N.x)) * (1.0 - smoothstep(0.6, 1.0, N.y))); c = b * e * (0.45 + 0.55 * vC.a) + b * li * 0.10 + pow(max(0.0, dot(N, Hh)), 60.0) * uSun * 1.2 * sh; }      // (silver)
+    gl_FragColor = vec4(mix(c, b * 2.0 * glim, vM.z), 1.0);` + OUT],
 
   // everybody watching (tools/salad/folk.mjs): each sort of person once, stood wherever aI says (x, y, z, which way) in their own colours. aJ: how big, their own beat (0: not bothered), which side; aN.w: how far that bit
   // of arm goes up at a goal, about the shoulder. They shift about, hop now and then, and when it goes in their lot jump with their arms up
@@ -183,8 +186,8 @@ const SH = { bits: BITS,
     float on = mix(texture2D(uDots, c).r * near, texture2D(uDots, q / vec2(64.0, 32.0)).r * 0.75, smoothstep(0.35, 0.9, f)); gl_FragColor = vec4(vec3(0.010, 0.012, 0.018) + vec3(0.02) * near * (1.0 - smoothstep(0.35, 0.9, f)) + vec3(2.2, 1.0, 0.16) * on * (1.0 - uOff), 1.0);` + OUT],
 };
 
-// how each arena looks: its own shaders where it has them (any it hasn't are THE SALAD BOWL's), its light, what they're told (u)
-const LOOKS = { salad: { name: 'The Salad Bowl', sh: {}, u: {}, bg: 0x0a0c1a }, ...looks({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }) };
+// how each arena looks: its own shaders where it has them (any it hasn't are THE FOOD BOWL's), its light, what they're told (u)
+const LOOKS = { salad: { name: 'The Food Bowl', sh: {}, u: {}, bg: 0x0a0c1a }, ...looks({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }) };
 const known = (id) => (LOOKS[id] ? id : 'salad'), CLEAR = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, LIGHT = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };      // (CLEAR: how bright and how solid are told apart)
 const picture = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 8; t.needsUpdate = true; return t; };
 const mat = (T, k, o = {}, more = {}) => { const [vertexShader, fragmentShader] = T.look.sh[k] || SH[k], uniforms = { ...more }; for (const u in T.U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = T.U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader: (['pitch', 'base', 'world', 'goals', 'folk', 'pad', 'board'].includes(k) && fragmentShader.includes('vec3 haze(') ? '#define HAZE\n' : '') + fragmentShader, uniforms, ...o }); m.name = 'bowl ' + k; return m; };

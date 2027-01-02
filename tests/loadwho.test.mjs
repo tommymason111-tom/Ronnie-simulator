@@ -53,13 +53,13 @@ async function kept(b, C) {
 }
 
 async function arena(b, C) {
-  const p = await open(b, [390, 844, 1]), NAME = { dusk: 'THE SALAD BOWL', night: 'THE SALAD BOWL', oyster: 'THE OYSTERFLEET', waterside: 'WATERSIDE' }, AT = { salad: ['dusk', 'night'], oyster: ['oyster'], waterside: ['waterside'] };
+  const p = await open(b, [390, 844, 1]), NAME = { dusk: 'THE FOOD BOWL', night: 'THE FOOD BOWL', oyster: 'THE OYSTERFLEET', waterside: 'WATERSIDE' }, AT = { salad: ['dusk', 'night'], oyster: ['oyster'], waterside: ['waterside'] };
   // (room: the room's own setting, 0 to 2 an arena, 3 any of them; mine: the arena you had on last, on your own)
   const load = (room, mine) => p.evaluate(async ([room, mine]) => { const mp = window.ronnieMP, was = [mp.net, mp.RO]; if (room !== null) { mp.net = { connected: true, players: new Map() }; mp.RO = { optNum: () => room }; } if (mine) localStorage.setItem('rs_salad', JSON.stringify({ o: { arena: mine } })); else localStorage.removeItem('rs_salad');
     const next = LoadInk.coming('bowl'); window.__lsShow('bowl', 'salad'); const r = { next, look: LoadInk.mood(), says: document.getElementById('ls-place').textContent.replace(/\u00a0/g, ' ') }; [mp.net, mp.RO] = was; await LoadArt.ready(); return r; }, [room, mine]);
   const all = new Set();
   for (const [room, mine] of [...[0, 1, 2].flatMap(n => [[n, 'waterside'], [n, null]]), ...Array.from({ length: 4 }, () => [3, null]), ...Array.from({ length: 4 }, () => [null, null]), ...Array.from({ length: 4 }, () => [null, 'oyster'])]) {
-    const r = await load(room, mine), tag = room === null ? `on your own (${mine || 'nothing picked yet'})` : `in a room set to ${['the Salad Bowl', 'the Oysterfleet', 'Waterside', 'any'][room]}`, set = room === null ? mine || 'salad' : Object.keys(AT)[room]; await away(p);
+    const r = await load(room, mine), tag = room === null ? `on your own (${mine || 'nothing picked yet'})` : `in a room set to ${['the Food Bowl', 'the Oysterfleet', 'Waterside', 'any'][room]}`, set = room === null ? mine || 'salad' : Object.keys(AT)[room]; await away(p);
     C.ok(r.next === r.look, `${tag}: ${r.next} was got ready, ${r.look} came up`); if (room !== null && room < 3) C.ok(AT[set].includes(r.look), `${tag}: the picture's ${r.look}`); else all.add((room === null ? 'own ' : 'any ') + r.look);
     const want = set && AT[set].includes(r.look) ? `${NAME[r.look]} · ROCKET LEAGUE` : 'ROCKET LEAGUE'; C.ok(r.says === want, `${tag}, the ${r.look} picture: the heading says ${r.says} (${want} wanted)`); }
   C.ok(all.size === 8, `all four pictures should take turns, on your own and in a room set to any of them: ${[...all].join(', ')}`); console.log('  the arenas: the room\'s own when it\'s set, taking turns otherwise'); C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.context().close();

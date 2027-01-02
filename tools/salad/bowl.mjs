@@ -12,6 +12,7 @@ const P4 = (v) => [...v.p.map(x => x * 512), 0], N4 = (v) => [...v.n.map(x => x 
 const look = (n4) => ({ aN: ['i8', 4, n4], aC: ['u8', 4, v => [...v.c.map(q8), v.a * 255]], aM: ['u8', 4, v => [v.m[0] * 255, v.m[1] * 255, v.m[2] * 255, v.t < 9 ? v.t * 85 : 0]], aU: ['u16', 2, v => v.uv.map(x => clamp(x) * 65535)] });
 const key = (s) => (v) => [...v.p.map(x => round(x * s)), ...v.n.map(x => round(x * 60)), ...v.c.map(x => round(x * 99)), ...v.m.map(x => round(x * 50)), v.t, ...v.uv.map(x => round(x * 4000)), round(v.a * 60), round((v.sun || 0) * 8), v.part].join();
 const loose = (F, put) => (n, pile, s, n4 = N4) => { const [V, I] = weld(pile, key(s)); put(n, V, I, { position: ['i16', 4, v => [...v.p.map(x => x * s), 0], 1], ...look(n4) }, s); };
+const crowd = (F, put, D) => { if (D.folk) { F.head.pots = D.pots; F.head.folk = D.folk.map(({ pile, list, lift }, i) => { const [V, I] = weld(pile, (v) => key(8192)(v) + [v.slot, round(v.arm * 50)]); put('folk' + i, V, I, { position: ['i16', 4, v => [...v.p.map(x => x * 8192), 0], 1], aN: ['i8', 4, v => [...v.n.map(x => x * 127), v.arm * 127]], aC: ['u8', 4, v => [...v.c.map(q8), v.a * 255]], aM: ['u8', 4, v => [v.m[0] * 255, v.slot * 40, v.m[2] * 255, 0]] }, 8192); return { lift, at: list.map(l => l.map((q, j) => round(q * (j < 3 ? 50 : j < 6 ? 250 : 1)))) }; }); } };
 const glows = (K) => ({ position: ['i16', 4, v => [...v.p.map(x => x * K * 64), 0], 1], aC: ['u8', 4, v => [...v.c.map(q8), v.kind || 0]], aQ: ['i8', 4, v => [v.q[0] * 127, v.q[1] * 127, 0, 0]], aS: ['u16', 2, v => v.s.map(x => x * K / 128 * 65535)] });
 
 const MAKE = {
@@ -27,7 +28,7 @@ const MAKE = {
     const D = boost(), l = loose(F, put); for (const n of ['orb', 'dot']) l(n, D[n], 8192);
   } },
   salad: { file: 'bowl.bin', with: ['bowl.webp', 'grass.webp'], async make(F, put) {
-    const D = (await import('./dress.mjs')).dress({ S }); loose(F, put)('world', D.world, 256);
+    const D = (await import('./dress.mjs')).dress({ S }); loose(F, put)('world', D.world, 256); crowd(F, put, D);
     // the sky, the estuary, the town: THE CAGE's own, three times as far off and three times as big
     const { sky, glow } = backdrop({ TOW: [], extra: { bulbs: [], warm: [] } }), K = 3; put('sky', sky.v, sky.i, { position: ['i16', 4, v => [...v.p.map(x => x * K * 64), 0], 1], aC: ['u8', 4, v => [...v.c.map(q8), (v.water || 0) * 255]], aD: ['u8', 4, v => [...v.d.map(q8), (v.em || 0) * 255]] }, 64);
     put('glow', [...glow.v, ...D.glow.map(v => ({ ...v, p: v.p.map(x => x / K), s: v.s.map(x => x / K) }))], [...glow.i, ...D.glow.flatMap((v, i) => i % 4 ? [] : [0, 1, 2, 0, 2, 3].map(q => glow.v.length + i + q))], glows(K), 64);
@@ -39,7 +40,7 @@ const MAKE = {
 function arena(from) { return async (F, put) => { const D = (await import(from)).dress({ S }), n4 = (v) => [...v.n.map(x => x * 127), (v.t > 9 ? v.t - 10 : 0) * 10 + round(clamp(v.sun ?? 1) * 8)], l = loose(F, put);
   l('world', D.world, D.steps || 160, n4); put('sky', D.sky.v, D.sky.i, { position: ['i16', 4, v => [...v.p.map(x => x * 64), 0], 1], aC: ['u8', 4, v => [...v.c.map(q8), (v.k || 0) * 255]] }, 64);
   // (who's watching: folk.mjs. x, y, z, turn, size, beat, then which skin, hair, legs, top, side)
-  if (D.folk) { F.head.pots = D.pots; F.head.folk = D.folk.map(({ pile, list, lift }, i) => { const [V, I] = weld(pile, (v) => key(8192)(v) + [v.slot, round(v.arm * 50)]); put('folk' + i, V, I, { position: ['i16', 4, v => [...v.p.map(x => x * 8192), 0], 1], aN: ['i8', 4, v => [...v.n.map(x => x * 127), v.arm * 127]], aC: ['u8', 4, v => [...v.c.map(q8), v.a * 255]], aM: ['u8', 4, v => [v.m[0] * 255, v.slot * 40, v.m[2] * 255, 0]] }, 8192); return { lift, at: list.map(l => l.map((q, j) => round(q * (j < 3 ? 50 : j < 6 ? 250 : 1)))) }; }); }
+  crowd(F, put, D);
   if (D.glow && D.glow.length) put('glow', D.glow, D.glow.flatMap((v, i) => i % 4 ? [] : [0, 1, 2, 0, 2, 3].map(q => i + q)), glows(1), 64); }; }
 
 for (const id of asked.length ? asked : Object.keys(MAKE)) {

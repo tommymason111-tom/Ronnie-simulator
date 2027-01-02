@@ -1,4 +1,4 @@
-// THE SALAD BOWL's inside: exactly what the match says it is (js/salad/sim.js room() and out()), walked round and felt for, never retyped, so what's drawn is what
+// THE FOOD BOWL's inside: exactly what the match says it is (js/salad/sim.js room() and out()), walked round and felt for, never retyped, so what's drawn is what
 // a car drives on. tools/salad/bowl.mjs puts it in the file
 import { BOWL, room, out } from '../../js/salad/sim.js';
 import { lerp, add, norm, sub, clamp } from './solid.mjs';

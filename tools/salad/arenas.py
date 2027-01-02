@@ -17,8 +17,6 @@ def words(text, w, h):
             r = math.hypot(x, y)
             if 0 < r <= R: s = A[R + y:R + y + a.shape[0], R + x:R + x + a.shape[1]] != a; far = np.where(s & (r < far), r, far)
     v = np.clip(0.5 + np.where(a, far - 0.5, -(far - 0.5)) / R * 0.5, 0, 1); v = np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055); im = Image.fromarray((v * 255).astype('uint8')).resize((w * S, h * S), Image.BOX); return Image.merge('RGB', (im, im, im))
-def gradient(w, h, a, b):
-    Y = np.linspace(0, 1, h * S)[:, None, None]; return Image.fromarray((np.array(a) * (1 - Y) + np.array(b) * Y).repeat(w * S, 1).astype('uint8'))
 def clean():
     """a sheet with nothing on it yet"""
     return Sheet(1024, 320, bg=(128, 128, 128))

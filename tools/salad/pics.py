@@ -44,3 +44,5 @@ class Sheet:
     def put(s, k, im, x, y): s.im.paste(im, (x * S, y * S)); s.at[k] = [x, y, im.size[0] // S, im.size[1] // S]
     def save(s, name, q=84):
         im = s.im.resize((s.w, s.h), Image.LANCZOS); p = os.path.join(OUT, name + '.webp'); im.save(p, quality=q, method=6, alpha_quality=80); json.dump({'size': [s.w, s.h], **s.at}, open(os.path.join(HERE, name + '.json'), 'w')); print(name, im.size, os.path.getsize(p) // 1024, 'KB')
+def gradient(w, h, a, b):
+    Y = np.linspace(0, 1, h * S)[:, None, None]; return Image.fromarray((np.array(a) * (1 - Y) + np.array(b) * Y).repeat(w * S, 1).astype('uint8'))

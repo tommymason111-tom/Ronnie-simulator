@@ -1,4 +1,4 @@
-# ROCKET LEAGUE: car football in THE SALAD BOWL (the owner, 2026-12-25)
+# ROCKET LEAGUE: car football in THE FOOD BOWL (the owner, 2026-12-25)
 
 The owner wanted car football of our own in the game, understood properly and written for this one, with everybody in their own car.
 
@@ -14,7 +14,7 @@ Cars, a giant football, two goals, and a glass bowl you can drive up the sides o
 7. **Easy to drive, years to be good at.** So on a phone one thumb does it: push the stick and it goes that way, let go and it stops; held down, the pedal pulls it back over on to its wheels; the camera watches the ball for you.
 
 ## Ours
-- **THE SALAD BOWL**: 81.92 by 102.4 m, 20.48 high (the real size: THE NUMBERS), a glass bowl by the estuary, croutons for seats. The ball is a white football with dark panels (it was a tomato till 2.31.515; the owner: "I need it to be a ball and not a tomato"). A goal goes off in the colour of whoever scored it: a flash, a ring running out over the net and the grass, the net shaking.
+- **THE FOOD BOWL** (THE SALAD BOWL till 2027-01-02; still `salad` in the code): 81.92 by 102.4 m, 20.48 high (the real size: THE NUMBERS), a glass bowl by the estuary, chicken nuggets for seats. The ball is a white football with dark panels (it was a tomato till 2.31.515; the owner: "I need it to be a ball and not a tomato"). A goal goes off in the colour of whoever scored it: a flash, a ring running out over the net and the grass, the net shaking.
 - **Everybody's own car** (`js/salad/data.js` CARS): all the same size and speed underneath, so it's fair; the look, the horn, the boost trail and what a goal does are theirs.
 
 | Who | Car |
@@ -181,7 +181,7 @@ The count (3, 2, 1 in a thin ring, GO) and a goal go in the middle of the screen
 
 ## ARENAS
 Three places to play it (the owner, 2026-12-27: "I want oysterfleet car park as an arena, waterside field"). **What you drive on is the same in all three**: size, walls, curves, goals, pads (`sim.js` knows nothing about arenas). What changes is what it looks like.
-- **THE SALAD BOWL** (`salad`): the giant salad.
+- **THE FOOD BOWL** (`salad`): fast food, as big as houses (the owner, 2027-01-02: "all kinds of food like kfc, McDonald's chips, Pepsi max"): pizzas, doughnuts, burgers and onion rings in the front row, nuggets to sit on, and cartons of chips, chicken buckets, cans, burgers and milkshakes over them. Little dinners with faces watch. A goal is a silver fork and knife with a spoon across the top (`cutlery()` in `tools/salad/dress.mjs`), just outside the mouth, so the shape the ball feels hasn't changed.
 - **THE OYSTERFLEET** (`oyster`): the hotel and pub on Canvey, its car park, in the evening. Tarmac with worn bays, arrows, KEEP CLEAR, a yellow box in each goalmouth, puddles, oil, drains; a kerb and a crash barrier; bulbs strung over it; the hotel lit up at one end, the lake with its ducks and the sun going down at the other; the crowd on car roofs, the wall and the balcony. The boards, tiles, porch, balcony and conservatory are as the walk-in one's (`js/levels/oysterExterior.js`, made from photos). Which way things face, the right-hand wing, the fountain and the swan pedalos are ours.
 - **WATERSIDE** (`waterside`): Waterside Farm's sports field on a bright Sunday. Mown stripes, mud where everybody stands, whitewash that wobbles, daisies; a white rail and bunting; the leisure centre at one end, the sea wall, boats and the estuary at the other; dugouts, changing rooms, a burger van, a gazebo, camping chairs, another game going on next door. Sports hall, pool, squash, skate park, solar panels, sea wall and the castle on the ridge are really there; no picture of the building was found, so its colours and shape, the flume too, are ours.
 
@@ -207,7 +207,7 @@ Outside, a surface has a KIND (brick, boards, tiles, tin, window, leaves, ground
 
 **Making them again**, in this order (`MESHOPT=`: `solid.mjs`): `python3 tools/salad/arenas.py` (pictures), `node tools/salad/bowl.mjs [shell salad oyster waterside]`, `node tools/salad/look.mjs pics`, then `bowl.mjs` again (it writes each arena's number, `MADE` in `bowl.js`, from its files, the picker's picture included). See one: `ARENA=oyster [WIDE=1] node tools/salad/look.mjs bowl kick near side mouth high`.
 
-**Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 38 draws and 241,000 triangles in the salad bowl, 38 and 238,000 at the Oysterfleet, 37 and 220,000 at Waterside. Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
+**Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 38 draws and 241,000 triangles in the Food Bowl, 38 and 238,000 at the Oysterfleet, 37 and 220,000 at Waterside. Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
 
 **Another one**: a `<name>.mjs` as `waterside.mjs` is, its pictures in `arenas.py`, its look in `arenas.js`, a line in `bowl.mjs` `MAKE` and in `bowl.js` `ARENAS`, `FILES`, `MADE` and `LOOKS`.
 

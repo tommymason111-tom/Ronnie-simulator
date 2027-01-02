@@ -2,7 +2,7 @@ import sys,os
 from PIL import Image,ImageDraw,ImageFont
 src,out=sys.argv[1:3]; os.makedirs(out,exist_ok=True)
 F=lambda n:ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',n)
-for g,name,f in (('salad','THE SALAD BOWL','salad'),('oyster','THE OYSTERFLEET (car park)','oyster'),('waterside','WATERSIDE','waterside')):
+for g,name,f in (('salad','THE FOOD BOWL','salad'),('oyster','THE OYSTERFLEET (car park)','oyster'),('waterside','WATERSIDE','waterside')):
     W=1800;pw=584;ph=round(pw*844/390);ww=W-24;wh=round(ww*9/16)
     im=Image.new('RGB',(W,90+ph+12+wh+12),(20,22,26));d=ImageDraw.Draw(im);d.text((16,18),name,font=F(46),fill='white')
     def put(k,x,y,w,h,n):

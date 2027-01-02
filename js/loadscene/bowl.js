@@ -1,4 +1,4 @@
-// THE SALAD BOWL's loading picture: the car football ground under its floodlights, the squad's own cars (bowlcars.js) parked up on the
+// THE FOOD BOWL's loading picture: the car football ground under its floodlights, the squad's own cars (bowlcars.js) parked up on the
 // grass before kick-off with their owners beside them, the football behind, the goal and a full stand behind that. An evening and a late
 // night: the ground's own lights are on in both. x runs across the pitch, z away from us; the end wall's at FZ and turns towards us at the sides.
 (function () {
@@ -82,7 +82,7 @@
       const FONT = { R: ['1110', '1001', '1001', '1110', '1010', '1001', '1001'], O: ['0110', '1001', '1001', '1001', '1001', '1001', '0110'], N: ['1001', '1101', '1101', '1011', '1011', '1001', '1001'], T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'], M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], C: ['0111', '1000', '1000', '1000', '1000', '1000', '0111'], H: ['1001', '1001', '1001', '1111', '1001', '1001', '1001'], L: ['1000', '1000', '1000', '1000', '1000', '1000', '1111'], E: ['1111', '1000', '1000', '1110', '1000', '1000', '1111'], 0: ['0110', '1001', '1001', '1001', '1001', '1001', '0110'], 1: ['010', '110', '010', '010', '010', '010', '111'], 2: ['0110', '1001', '0001', '0010', '0100', '1000', '1111'], 4: ['0010', '0110', '1010', '1010', '1111', '0010', '0010'], '-': ['000', '000', '000', '111', '000', '000', '000'], ':': ['0', '1', '0', '0', '0', '1', '0'], ' ': ['00', '00', '00', '00', '00', '00', '00'] };
       const NX = 54, NY = 20, on2 = {}; const put = (str, y, c) => { const w = [...str].reduce((a, q) => a + FONT[q][0].length + 1, -1); let x = Math.round((NX - w) / 2); for (const q of str) { FONT[q].forEach((l, j) => [...l].forEach((v, i) => { if (v === '1') on2[(x + i) + ',' + (y + j)] = c; })); x += FONT[q][0].length + 1; } }; put('RON 2-1 TOM', 2, '#ffd23a'); put('1:14', 11, '#ff7a3a'); const s = P(F(0, 0))[2], cw = (bw - 0.8) / NX, ch = (bh - 0.75) / NY; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const p = P(F(-bw / 2 + 0.4 + (i + 0.5) * cw, bh - 0.38 - (j + 0.5) * ch)), c = on2[i + ',' + j]; g.fillStyle = c ? raw(c) : raw('#1d4a33', 0.75); g.beginPath(); g.arc(p[0], p[1], cw * s * (c ? 0.5 : 0.27), 0, TAU); g.fill(); } S.glow(F(0, bh / 2), 3.2, '#ffc24a', 0.2); }
     // the ground's name along the edge of the roof
-    { const pl = plane([-7, RF + 0.75, FZ + 3.2], [7, RF + 0.75, FZ + 3.2], [-7, RF + 3, FZ + 3.2], 'W'); S.haze = hz * 0.5; for (const x of [2, 5.4, 8.6, 12]) bar(pl(x, 0), pl(x, 0.5), 0.8); trim(rect(pl, 0.9, 0.3, 12.2, 1.75), '#1c5a35', 'W', 2.6); stroke(rect(pl, 1.12, 0.5, 11.76, 1.35), raw('#c9f28a', 0.9), 1.8 * U, true); text(pl, 'THE SALAD BOWL', 7, 0.73, 0.92, SAN, raw('#f6ffd9'), { max: 10.8, sp: 0.03 }); S.glow(pl(7, 1.4), 4.2, '#b8f07a', 0.1); }
+    { const pl = plane([-7, RF + 0.75, FZ + 3.2], [7, RF + 0.75, FZ + 3.2], [-7, RF + 3, FZ + 3.2], 'W'); S.haze = hz * 0.5; for (const x of [2, 5.4, 8.6, 12]) bar(pl(x, 0), pl(x, 0.5), 0.8); trim(rect(pl, 0.9, 0.3, 12.2, 1.75), '#1c5a35', 'W', 2.6); stroke(rect(pl, 1.12, 0.5, 11.76, 1.35), raw('#c9f28a', 0.9), 1.8 * U, true); text(pl, 'THE FOOD BOWL', 7, 0.73, 0.92, SAN, raw('#f6ffd9'), { max: 10.8, sp: 0.03 }); S.glow(pl(7, 1.4), 4.2, '#b8f07a', 0.1); }
     S.haze = 0; yield;
 
     // ================= THE GRASS: mown towards the goal and across it, brighter where the lights fall
@@ -123,5 +123,5 @@
   // ------------------------------------------------------------------------------------------------ the squad: each by their own car
   const people = (S) => { const q = SPOT[S.W > S.H ? 'wide' : 'tall'].who; S.people(Object.keys(q).map(n => [n, ...q[n], { k: 1.08 }])); };
   const cast = () => Object.keys(SPOT.tall.who);
-  window.PLACES.bowl = { icon: 'ball', moods: ['dusk', 'night'], title: 'ROCKET LEAGUE · THE SALAD BOWL', hint: { dusk: 'Tommy\'s car is not a hire car. Ask him again.', night: 'Same rules as Lidl. No fighting in the salad.' }, draw, people, cast };
+  window.PLACES.bowl = { icon: 'ball', moods: ['dusk', 'night'], title: 'ROCKET LEAGUE · THE FOOD BOWL', hint: { dusk: 'Tommy\'s car is not a hire car. Ask him again.', night: 'Same rules as Lidl. No fighting in the salad.' }, draw, people, cast };
 })();

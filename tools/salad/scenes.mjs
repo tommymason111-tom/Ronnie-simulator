@@ -6,7 +6,7 @@ const deal = async (F, { hands = 1, start = true } = {}) => {
 const M = (F, f, a) => F.p.evaluate(f, a), till = async (F, max, f) => { F.quiet = true; let ok = false; for (let i = 0; i < max * 30 && !ok; i++) { await F.tick(); ok = await F.p.evaluate(f); } F.quiet = false; return ok; };
 export const SCENES = {
   // the menu, a page at a time, by tapping
-  menu: { run: async (F) => { await F.roll(2); const tap = async (s) => { await M(F, (s) => { const b = [...document.querySelectorAll('#fv button')].filter(b => b.offsetWidth && new RegExp(s).test(b.textContent + ' ' + (b.dataset.a || '')))[0]; b && b.click(); return !!b; }, s); }; await tap('NORMAL'); await F.roll(2); await tap('SALAD BOWL'); await F.roll(2); await tap('DRIVE'); await F.roll(3); } },
+  menu: { run: async (F) => { await F.roll(2); const tap = async (s) => { await M(F, (s) => { const b = [...document.querySelectorAll('#fv button')].filter(b => b.offsetWidth && new RegExp(s).test(b.textContent + ' ' + (b.dataset.a || '')))[0]; b && b.click(); return !!b; }, s); }; await tap('NORMAL'); await F.roll(2); await tap('FOOD BOWL'); await F.roll(2); await tap('DRIVE'); await F.roll(3); } },
   kickoff: { run: async (F) => { await deal(F); await F.roll(12); } },
   play: { run: async (F) => { await deal(F); await F.go(+(process.env.FROM || 14)); await F.roll(+(process.env.SECS || 16)); } },
   long: { run: async (F) => { await deal(F); await F.roll(60); } },
