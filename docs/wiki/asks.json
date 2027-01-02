@@ -54,6 +54,8 @@
   "t": "Rocket League: small faint arrow in front of your car (in 2.31.550)"
  },
  {
+  "a": "yes: 'Sure', 2 January, live after the guns",
+  "done": "2027-01-02",
   "id": 10,
   "k": "want",
   "on": "2027-01-02",
@@ -82,5 +84,11 @@
   "k": "want",
   "on": "2027-01-02",
   "t": "Move this chat to a fresh one once the guns are live (their yes, 2 Jan): handover.py, then create_session"
+ },
+ {
+  "id": 15,
+  "k": "want",
+  "on": "2027-01-02",
+  "t": "KICK ABOUT live straight after the guns (2.31.551): their yes, 'Sure', 2 Jan"
  }
 ]

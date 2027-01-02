@@ -12,6 +12,7 @@ def settle(f):
     A, B, C = [run(['git', 'show', f'{r}:{f}'])[1] for r in (base, head, b)]
     if f == 'version.json' or bare(B) == bare(C) or bare(C) == bare(A): return 'ours (stamps only)', B
     if bare(B) == bare(A): return 'theirs (ours was stamps only)', C
+    if f.startswith('tools/quick/'): return 'ours (the scripts are kept here)', B      # (a computer's own copy of them is an older one, and added on both sides there's nothing to merge them from)
     if not f.endswith(('.js', '.mjs', '.html', '.css', '.py', '.md', '.json')): return 'NEEDS A LOOK: not text', None
     w = os.path.join(TMP, 'join_' + os.path.basename(f))
     if f == 'index.html':      # (everybody's version made ours first: 437 lines differ by nothing else)
