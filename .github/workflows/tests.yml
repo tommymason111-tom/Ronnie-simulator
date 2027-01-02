@@ -10,16 +10,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { n: loadink, t: "loadink.", b: chromium }
+          - { n: lint, t: "lint.", b: chromium }
+          - { n: static, t: "static.", b: chromium }
           - { n: look, t: "fiveslook.", b: chromium }
           - { n: look-ios, t: "fiveslook.", b: webkit }
-          - { n: look-ios2, t: "fiveslook.", b: webkit }
-          - { n: real, t: "fivesreal.", b: chromium }
-          - { n: real-ios, t: "fivesreal.", b: webkit }
-          - { n: goal-ios, t: "fivesgoal.", b: webkit }
-          - { n: room, t: "fivesroom.", b: chromium }
-          - { n: cam, t: "fivescam.", b: chromium }
-          - { n: stats, t: "stats.", b: chromium }
-          - { n: loadink, t: "loadink.", b: chromium }
+          - { n: again, t: "fives.", b: chromium, FV: "again" }
+          - { n: rough-ios, t: "fives.", b: webkit, FV: "rough" }
+          - { n: places, t: "places.", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -33,3 +31,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
+          FV: ${{ matrix.FV }}
