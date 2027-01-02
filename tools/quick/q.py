@@ -22,7 +22,7 @@ def save(p, v): json.dump(v, open(p, 'w', encoding='utf8'), ensure_ascii=False, 
 mem = lambda n: os.path.join(TMP, n + '.json')
 def cut(s, n=150): s = re.sub(r'\s+', ' ', s).strip(); return s if len(s) <= n else s[:n - 1] + '…'
 def now(): return datetime.datetime.now(datetime.timezone.utc).strftime('%H:%M')
-def computers(): return load(os.path.join(HERE, 'computers.json'), {})
+def computers(every=False): return {n: c for n, c in load(os.path.join(HERE, 'computers.json'), {}).items() if every or not c.get('done')}      # (done: true in computers.json: it's finished, and nobody's woken for it)
 # ---- crash reports: the groups naming these versions (looked at, never posted to)
 def crashes(vs):
     g = json.loads(sh('curl', '-s', '-m', '20', CRASHES, t=30) or '{"groups":[]}')['groups']; return len(g), [(x.get('m') or x.get('k') or '?', {v: n for v, n in (x.get('v') or {}).items() if v in vs}) for x in g if any(v in vs for v in (x.get('v') or {}))]
