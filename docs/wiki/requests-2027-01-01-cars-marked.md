@@ -59,3 +59,11 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] Seven clubs' badges (Chelsea, West Ham, Manchester United, Tottenham, Norwich, Real Madrid, Liverpool) "to use a base cars around where needed", then "Badges lost detail keep going": alfie, alfie2, aidan4, harry4, aidanw2, noah5, connor2, connor5, joe5, ethan
 - [x] ronnie6 THE INVISIBLE CAR: "I need the better Ronnie model on invisible car and hands on wheel" (he's the same Ronnie as in his others now)
 - [x] all of it live: 2.31.547
+
+## 2 January 2027, the owner's next notes
+
+- [ ] tommy8 THE C2C: "I want Tommys final car to be the c2c train, as he always gets this to work" (two pictures)
+- [ ] tommy6 THE BALL: "The ball isn't a body part it is just a beige ball": plain beige, no hairs
+- [ ] chloe4 OLD BIG EARS: "With actual human ears I mean, nothing in the top just black around chloe"
+- [ ] ben THE HAIR TRANSPLANT: "Hair should move as he drives"
+- [x] oliver6, oliver7: "The e bike and walk should be combined into one, for this car you should be able to change the full body kit from e bike to walk in game so that everyone has 4 cars still"
