@@ -440,8 +440,8 @@ export class Gait {
     const hx = root.x + (_H.x * cs + _H.z * sn) * sx, hy = 0.02 + r.bob + this.floorAt(root.x, root.z) + _H.y, hz = root.z + (-_H.x * sn + _H.z * cs) * sx;
     const kn = (this.legAt('kn', u, false) * (1 - this.back) + (this.back > 0.01 ? this.legAt('kn', 1 - u, false) * this.back : 0)) * D * clamp(0.35 + 0.6 * this.amp, 0, 0.9), most = Math.sqrt(leg.L1 * leg.L1 + leg.L2 * leg.L2 + 2 * leg.L1 * leg.L2 * Math.cos(Math.max(9 * D, kn))), soft = 0.005 * L; let p = pitch;
     for (let i = 0; i < 3; i++) { this.roller(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, p, _rk2); const x = (hx - _rk2.x) / sx, y = hy - _rk2.y, z = (hz - _rk2.z) / sx, d = Math.sqrt(x * x + y * y + z * z), over = (d - most) / soft;
-      if (!i) { if (over < -5) break; this._tk = sstep(0, 0.22, (x * sn + z * cs) / L) * (1 - this.idleW) * (1 - this.side); this._te = soft * (over > 20 ? over : Math.log1p(Math.exp(over))); this._td = d; if (this._tk <= 0) break; }      // (how far behind them it is)
-      const e = this._te * this._tk - (this._td - d); p = clamp(p + e / 0.15, pitch, pitch + 0.28); }
+      if (!i) { if (over < -5) break; const bk = sstep(0, 0.22, (x * sn + z * cs) / L) * (1 - this.side), ow = this.vb > 0.25 ? sstep(0.22, 0.34, (x * this.vx + z * this.vz) / (this.vb * L)) : 0; this._tw = ow * (1 - bk); this._tk = Math.max(bk, ow) * (1 - this.idleW); this._te = soft * (over > 20 ? over : Math.log1p(Math.exp(over))); this._td = d; if (this._tk <= 0) break; }      // (how far behind them it is; or left behind some other way, them going off sideways or back: they come right up onto the ball of it, as the hips would have to drop 7 cm for a flat one)
+      const e = this._te * this._tk - (this._td - d); p = clamp(p + e / 0.15, pitch, pitch + 0.28 + 0.4 * this._tw); }
     return Math.min(p, 1.2);
   }
   // the swing's shape, from the hip and knee curves: ankle along / up from the hip, in the leg's own plane
@@ -655,7 +655,7 @@ export class Gait {
       // from the way the hips face it's less and less of it, and the foot does the rest. Which way that is goes round with
       // the leg as it swings up, as a thigh's front does: a leg out flat ahead has its knee on top (told to point straight
       // ahead, along the leg, a kick's knee had no way to point and fell out sideways: joint-faults.md 5)
-      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), kw = globalThis.__kn === 0 ? 0 : this.moveW * (1 - this.side), ky = py + ease(fy - ft.side * OUT * (1 - this.run * 0.6) * kw + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) * (1 - 0.85 * kw) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
+      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), kw = this.moveW * (1 - this.side), ky = py + ease(fy - ft.side * OUT * (1 - this.run * 0.6) * kw + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) * (1 - 0.85 * kw) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
       legFront(_qi.identity(), _n, _v3, _P); _v3.multiplyScalar(Math.cos(ky)).addScaledVector(_P, Math.sin(ky));
       _K.copy(_H).addScaledVector(_n, a).addScaledVector(_v3, hh);
       _u.subVectors(_K, _H).normalize(); _s.copy(_H).addScaledVector(_n, d).sub(_K).normalize();
