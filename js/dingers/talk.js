@@ -9,7 +9,7 @@
 // HIS VOICE (js/voices.js shopSay): the bubble comes up as the sound starts. No clip, or it isn't here in 0.4 s: just the bubble. The hello's is fetched while the car's driving in. It stops as the page goes, or the phone's locked
 import { line } from './lines.js';
 import { shopSay, shopGet, shopHush, shopLoud } from '../voices.js';
-const now = () => performance.now(), LONG = (t) => Math.max(1600, t.split(/\s+/).length * 350), BACK = 40000, LATE = 5200;
+const now = () => performance.now(), LONG = (t) => Math.max(1600, t.split(/\s+/).length * 350), BACK = 40000, LATE = 9500;      // (the shutter's never shut that long: js/garage3d.js watch)
 let el = null, box = null, o = null, raf = 0, who = '', met = '', left = -1e9, t0 = 0, here = false, coming = false, want = null, tapped = -1e9, till = 0, idle = 0, bored = 0, lost = 0, w = 0, h = 0, bw = 0, up = false, from = 0, words = 0, n = 0, was = '', px = 0, py = 0;
 const G = () => (o && o.G && o.G()) || null;
 function make() { el = document.createElement('div'); el.className = 'dgb'; el.hidden = true; el.innerHTML = '<b>DYLAN</b><p></p>'; }
