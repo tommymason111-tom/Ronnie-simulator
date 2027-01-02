@@ -27,7 +27,7 @@ import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } f
 import { buildCarPark, inCarPark, PARK_BOUNDS } from './carpark.js';
 import { buildSite } from './oysterSite.js';
 import { groundPatch } from './ground.js';
-import { buildExterior, photoBrickTex } from './oysterExterior.js';
+import { buildExterior, photoBrickTex } from './oysterExterior.js'; import { askFleetLook, fleetLook } from './fleetlook.js';
 import { sightlines } from './sightlines.js';
 import { walkersBag } from '../brands.js';
 import { seeded, dressTable, stockShelf, fridgeMood, FRIDGE_THEMES, fridgeGlass, barTopWear, floorWear, poster, socket, lightSwitch, radiator, extinguisher, callPoint, dartboard, framedShirt, fontBadge, pumpClipFace, barRunner, RUNNER_BRANDS } from './pubDress.js';
@@ -92,6 +92,7 @@ export function pubFloorAt(x, z) {
 }
 
 export async function buildPub(scene) {
+  askFleetLook();      // (the outside's pictures on their way while the inside's built)
   const sceneStart = scene.children.length; let patio = null;
   const k = new Kit(scene, { ...B, y1: REST_H });                      // (the restaurant's dining room is the tallest room)
   k.bakeIn = (x, z) => (z < GZ - 0.02 && inside(x, z)) || inNewArea(x, z) || Math.hypot(x + 1.2, z - 31.4) < 3.7 || Math.hypot(x - (GX0 + GX1 + 1.2), z - (31.4 + DW)) < 3.7;   // (the garden bar: where it's built, and where it ends up once the garden is shifted and mirrored, when the light is baked)   // (baked lamp light: the rooms, and under the garden bar's roof)
@@ -2760,7 +2761,7 @@ export async function buildPub(scene) {
     const flr = (x0, z0, x1, z1, tex, rep2, y = 0.004) => { const m = k.floor(x0, z0, x1, z1, tex, y, rep2); return m; };
     // ---- the back of the pub from outside: black weatherboard with white windows, a brick wing, a tiled roof
     const weather = canvasTex(256, 128, (g, w, h) => { for (let y = 0; y < h; y += 16) { g.fillStyle = '#1e2228'; g.fillRect(0, y, w, 16); g.fillStyle = '#2a2e36'; g.fillRect(0, y, w, 4); g.fillStyle = '#121418'; g.fillRect(0, y + 14, w, 2); } });
-    if (late()) await breath(); const brickO = photoBrickTex(); OUTSIDE.brick = brickO;      // (the same brick all the way round the building: oysterExterior.js)
+    if (late()) await breath(); const brickO = (await fleetLook() || {}).brick || photoBrickTex(); OUTSIDE.brick = brickO;      // (the same brick all the way round the building: oysterExterior.js)
     // one floor of brick along the back, under the conservatory's flat roof: what's over it is oysterExterior.js's
     const CX0 = X(195), CX1 = X(715);
     const WX0 = CX0 - 0.1;      // the building's back-left corner: the corridor's outside wall (the restaurant is a lower building further left and forward)
@@ -3276,17 +3277,16 @@ export async function buildPub(scene) {
       if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }
       else { const g = new THREE.PlaneGeometry(L, EH), uv = g.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * L / 1.2, uv.getY(q) * EH / 1.2);      // (the same picture, not a copy of it: UVs in metres)
         g.rotateY(Math.atan2(nx, nz)); g.translate(cx + nx * 0.02, EH / 2, cz + nz * 0.02); slant.push(g); } };
-    if (late()) await breath(); face(-10.2, -16.08, -4.44, -16.08, 0, -1); face(-4.44, -16.08, -4.44, -15.12, 1, 0); face(-4.44, -15.12, 0.36, -15.12, 0, -1); face(0.36, -15.12, 0.36, -12.24, 1, 0);
-    face(0.36, -12.24, 2.28, -14.16, -0.7, -0.7); face(2.28, -14.16, 4.2, -14.16, 0, -1); face(5.64, -13.2, 5.64, -12.06, 1, 0);
-    face(5.64, -12.06, X(1045), -12.06, 0, -1); face(X(1045), -12.06, X(1045), 8.1, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
+    if (late()) await breath(); face(5.64, -13.2, 5.64, -12.06, 1, 0);      // (the front itself, the lobby behind the porch and the toilets' boards are oysterExterior.js's: one straight wall across where these rooms step in and out)
+    face(5.64, -12.06, X(1045), -12.06, 0, -1); face(X(1045), -12.06, X(1045), 2.3, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1);
     face(4.68, 15.48, 9.0, 15.48, 0, 1); face(9.0, 7.92, 9.0, 15.48, 1, 0);      // (the gambling room's outside walls)
     // (and round the gambling room's outside corners, where the rooms' wallpaper showed outside: the back room's back wall
     // beside it, and the end of the conservatory's side wall beyond its back wall)
     face(8.9, 7.92, X(1045) + 0.2, 7.92, 0, 1); face(4.68, 15.402, 4.68, GZ + 0.2, 1, 0);
     // (every corner that sticks out, filled in: the faces stand 12 cm off the walls, and the plaster showed between two of them)
-    for (const [x, z, a, b] of [[-10.2, -16.08, [-1, 0], [0, -1]], [-4.44, -16.08, [0, -1], [1, 0]], [0.36, -15.12, [0, -1], [1, 0]], [2.28, -14.16, [-0.707, -0.707], [0, -1]], [X(1045), -12.06, [1, 0], [0, -1]], [X(1045), 8.1, [1, 0], [0, 1]], [9.0, 15.48, [1, 0], [0, 1]]]) {
+    for (const [x, z, a, b] of [[X(1045), -12.06, [1, 0], [0, -1]], [9.0, 15.48, [1, 0], [0, 1]]]) {
       const d = 0.122, m = d / (1 + a[0] * b[0] + a[1] * b[1]), P = [[x + a[0] * d, z + a[1] * d], [x + (a[0] + b[0]) * m, z + (a[1] + b[1]) * m], [x + b[0] * d, z + b[1] * d]]; for (const [p, q, n] of [[P[0], P[1], a], [P[1], P[2], b]]) sh.face('brick', [[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], EH, q[1]], [p[0], EH, p[1]]], (v) => [(v[0] + v[2]) / 1.2, v[1] / 1.2], [n[0], 0, n[1]]); }
-    if (slant.length) scene.add(new THREE.Mesh(mergeGeometries(slant, false), new THREE.MeshLambertMaterial({ map: BR })));      // (the angled faces: one mesh)
+    void slant;
   }
   if (late()) await breath(); sh.flush();
   // ---- THE PUB, LIVED IN (the AAA pass: pubDress.js), on the walls: sockets low down (by the screens, the machines and
