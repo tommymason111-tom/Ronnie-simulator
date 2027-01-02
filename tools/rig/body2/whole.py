@@ -16,10 +16,11 @@ def parent(C, folder):
     """MakeHuman's ordinary young man or woman of C's height and build, standing on the floor: points, quads, joints, weights by bone"""
     p = C['parent']; V, UV, quads, qt, gr = skin.load_mh(folder); m, w = p['muscle'], p['weight']; more = folder.rstrip('/') + '2'
     if p['sex'] == 'male':
-        skin.target(folder, 'caucasian-male-young', V); y = 'universal-male-young-'; skin.target(folder, y + 'averagemuscle-averageweight', V, (1 - m) * (1 - w))
-        for n, k in ((y + 'maxmuscle-averageweight', m * (1 - w)), (y + 'averagemuscle-maxweight', (1 - m) * w), (y + 'maxmuscle-maxweight', m * w)): skin.target(more, n, V, k)
+        skin.target(folder, 'caucasian-male-young', V); y = 'universal-male-young-'; skin.target(folder, y + 'averagemuscle-averageweight', V, (1 - m) * (1 - abs(w)))
+        for n, k in ((y + 'maxmuscle-averageweight', m * (1 - abs(w))), (y + f'averagemuscle-{"max" if w > 0 else "min"}weight', (1 - m) * abs(w)), (y + f'maxmuscle-{"max" if w > 0 else "min"}weight', m * abs(w))): skin.target(more, n, V, k)
     else:
         f = folder.rstrip('/') + '/female'; skin.target(f, 'caucasian-female-young', V); y = 'universal-female-young-averagemuscle-'; skin.target(f, y + 'averageweight', V, 1 - w); skin.target(f, y + 'maxweight', V, w)
+    for n, k in (p.get('shape') or {}).items(): [skin.target(more, a + n, V, k) for a in (('l-', 'r-') if n.startswith(('upper', 'lower')) else ('',))]      # (more belly, hip, limb: body/plain_builds.py)
     b = np.unique(np.concatenate(quads)); s = C['height'] / np.ptp(V[b, 1]); V = (V - [0, V[b, 1].min(), 0]) * s; k = json.load(open(folder + '/default.mhskel')); J = {n: (V[k['joints'][q['head']]].mean(0), V[k['joints'][q['tail']]].mean(0)) for n, q in k['bones'].items()}
     w = json.load(open(folder + '/default_weights.mhw'))['weights']; W = {}
     for n, l in w.items(): a = np.zeros(len(V)); a[np.array([x[0] for x in l], int)] = [x[1] for x in l]; W[n] = a
@@ -43,6 +44,7 @@ def fit(M, C):
         def seg(A0, A1, B0, d, L): R = turn(A1 - A0, d); r = (U - A0) @ R.T; t = r @ d; return B0 + d * (t * L / np.linalg.norm(A1 - A0))[:, None] + (r - t[:, None] * d)
         s0 = C['shoulder']; el = s0 + a * C['upper']; up = seg(S, E, s0, a, C['upper']); fo = seg(E, H, el, a, C['fore']); hp, kn, an = C['hip'], C['knee'], C['ankle']; th = seg(P, K, hp, unit(kn - hp), np.linalg.norm(kn - hp)); si = seg(K, N, kn, unit(an - kn), np.linalg.norm(an - kn))
         out += wu[:, None] * (up * m - T) + wf[:, None] * (fo * m - T) + wl[:, None] * (th * m - T) + ws[:, None] * (si * m - T); wa += wu + wf
+    if C.get('fat'): import plain_builds; out = plain_builds.layer(out, np.asarray(quads), C, W)
     return out, wa
 
 # ---- their own parts

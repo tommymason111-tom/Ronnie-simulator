@@ -8,7 +8,7 @@ def plain(C):
     C = {k: v for k, v in C.items() if k not in ('sock_line', 'bare', 'knees', 'shins', 'new_calves')}      # (shins: only a leg with a tattoo keeps its original's, painted())
     C['plain'] = True; C['bare_calf'] = (C['sock_top'] + .012, C['cut_leg'] - .008) if 'sock_top' in C and not C.get('long') else None
     if 'trunk' not in C: C['long'] = True
-    return C
+    import plain_builds; return plain_builds.apply(C)
 def painted(C):
     """what of their original's legs is laid over the new ones: a tattoo, and nothing else (the light and shade round a knee has its sock's edge and its shorts' shadow in it)"""
     s = C.get('shins') or {}; ink = {k: s[k] for k in 'lr' if s.get(k, {}).get('ink')}; C = {k: v for k, v in C.items() if k != 'shins'}
