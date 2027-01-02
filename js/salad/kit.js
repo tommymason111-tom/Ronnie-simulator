@@ -39,7 +39,7 @@ const sat = (F, [x, y, z, a = 1], lip) => { if (!F) return moved(x, y, z, a); co
 export function build(head, K, fine = false) {
   const I = head.info || {}, A = I.at || {}, L = [], own = (g) => { const q = (fine && raw(fine, 'x_' + g + '_hi')) || raw(head, 'x_' + g) || (fine && raw(fine, 'x_' + g)); if (q) L.push([q]); }, mod = (n) => { const m = M && M.meshes, q = fine && M2 && M2.meshes[n + '_hi'] || m && m[n]; return q ? q.raw : null; }, W = I.wheels || []; K = K || {};
   L.push([raw(head, 'body')]); for (const g of ['hull', 'layers', 'seeds', 'driver']) own(g); if (fine) own('fine');
-  const rim = K.rims && mod('rim_' + K.rims), tyre = K.tyres && mod('tyre_' + K.tyres), info = (M && M.info) || {}, T = tyre ? info.tyres[K.tyres] : I.tyre || { ri: 0.66, w: 1 };
+  const rim = K.rims && !I.rod && mod('rim_' + K.rims), tyre = K.tyres && !I.rod && mod('tyre_' + K.tyres), info = (M && M.info) || {}, T = tyre ? info.tyres[K.tyres] : I.tyre || { ri: 0.66, w: 1 };
   if (!rim) own('rims'); if (!tyre) own('tyres');
   // (a wheel's made once, its rim 1 across the half and facing +x: the other side's is the same one turned round)
   const wheels = (q, r) => W.slice(0, 4).forEach((w, k) => { const s = w[0] < 0 ? -1 : 1, R = Math.abs(w[3]), h = (I.wide ? I.wide[k] : 0.07) * (r ? T.w || 1 : T.w || 1), kr = r ? R * T.ri : R; L.push([q, (p, n) => { p[0] = s * p[0] * h + w[0]; p[1] = p[1] * kr + w[1]; p[2] = s * p[2] * kr + w[2]; n[0] *= s / h; n[1] /= kr; n[2] *= s / kr; }, k + 1]); });
