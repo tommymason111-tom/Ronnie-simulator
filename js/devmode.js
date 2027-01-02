@@ -99,14 +99,14 @@ export function startDev(RS) {
   let nextQ = 0;
 
   // ---- ATTACKS: the character comes in a couple of metres in front of you and does it
-  const attack = (who, key) => {
+  let atkT = null; const attack = (who, key, n = 0) => { clearTimeout(atkT);
     const c = RS.cast.find(x => x.id === who) || (who === 'tommy' ? RS.tommy : null); if (!c) return toast('THEY\'RE NOT IN THIS GAME');
     if (pup) { try { pup.dispose(); } catch (e) {} pup = null; pupChar = null; queue = []; }      // (the emote stand-in would be in their way)
     for (const o of RS.cast) if (o.state === 'act') o.state = 'idle';
     const fx = D.g.fx; fx && fx.endCutscene && fx.endCutscene(); fx && fx.hideCard && fx.hideCard(); P.clearEffects && P.clearEffects(); D.pending = null;
     const f = new THREE.Vector3(P.fwd.x, 0, P.fwd.z).normalize(); 
     if (c === RS.tommy) { c.attacks = true; c.devTrip = true; c.directed = true; }
-    const ok = D.launch({ c, attack: { key } }); if (!ok) return toast('THEY\'RE BUSY: TRY AGAIN IN A SECOND');
+    const ok = D.launch({ c, attack: { key } }); if (!ok) { open(false); if (n < 40) atkT = setTimeout(() => attack(who, key, n + 1), 250); return; }      // (they're in the middle of something: it goes as soon as they're free, ten seconds at most)
     open(false); };
 
   // ---- IMPOSTER JOBS: the job's own game, straight away
