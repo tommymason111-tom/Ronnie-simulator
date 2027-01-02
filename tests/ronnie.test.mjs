@@ -62,6 +62,10 @@ export default async function () {
         RS.renderer.render(RS.scene, RS.player.camera || RS.camera);
         return out; });
       await shot(p, 'ronnie-caption-solo.png');
+      // (the screen's size changed with it up, a phone turned: in the next frame it's somewhere clear of the middle, or hidden. It stayed put for a third of a second of the game's time: in the middle, or on the stick, 2.31.544)
+      { const vp = p.viewportSize(); await p.evaluate(() => { RS.renderer.setAnimationLoop(null); RS.ronnie.say('hit.beer'); RS.sim(0.4, 1 / 30); }); await p.setViewportSize({ width: 430, height: 932 }); const c = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 300)); const R = RS.ronnie; if (!R.caption()) return null; RS.sim(1 / 60, 1 / 60); const e = document.getElementById('ron-cap'), q = e.getBoundingClientRect(); return { hid: getComputedStyle(e).visibility === 'hidden', y: [q.top, q.bottom].map(Math.round), mid: [innerHeight * 0.3, innerHeight * 0.7].map(Math.round) }; });
+        console.log('  the size changed with the caption up: ' + JSON.stringify(c));
+        if (c) C.ok(c.hid || c.y[0] >= c.mid[1] || c.y[1] <= c.mid[0], `the screen's size changed with the caption up: it's in the middle: ${JSON.stringify(c)}`); else console.log('  (the caption had gone before the size changed)'); await p.setViewportSize(vp); }
       const btns = await p.evaluate(() => window.__btnCheck());
       console.log(`  solo: ${r.keys.length} lines: ${[...new Set(r.keys)].join(' ')}`);
       C.ok(r.voiced, 'Ronnie is not a voiced character');

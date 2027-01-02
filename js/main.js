@@ -1435,7 +1435,7 @@ body.flat.mpon #chat-log { display: flex; }
     // so the chip shrinks to its head count (the code's in its list) and goes down the edge with the buttons)
     // (and anywhere else the place under the box would be down in the middle of the screen: the eat-off's tall box on a
     // 375x667 phone put the chip at y 195-232, in the clear middle; 2.31.403)
-    { const chip = $('mp-chip'), pop = $('roster-pop'), naLo = !!naR && !!m && naR.top > m.bottom - 4, mini = !!chip && !!m && (stack ? !!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3 || naLo : !!naR && !side && innerHeight > innerWidth && innerWidth - 160 < naR.right + gap && naR.bottom + gap + 38 > innerHeight * 0.3);      // (or the round clock's under the box, where it goes; a small phone: it'd be under the clock then, in the middle of the screen)
+    { const chip = $('mp-chip'), pop = $('roster-pop'), naLo = !!naR && !!m && naR.top > m.bottom - 4, mini = !!chip && !m ? !!sbR && upright && sbR.bottom + gap + chip.offsetHeight > innerHeight * 0.3 : !!chip && (stack ? !!R($('rp-orders')) || m.bottom + gap + chip.offsetHeight > innerHeight * 0.3 || naLo : !!naR && !side && innerHeight > innerWidth && innerWidth - 160 < naR.right + gap && naR.bottom + gap + 38 > innerHeight * 0.3);      // (or the round clock's under the box, where it goes; a small phone: it'd be under the clock then, in the middle of the screen. SEARCH & DESTROY and GUN GAME on a small phone: under the scoreboard, its code's end was in the middle of the screen)
       if (chip && chip.classList.contains('mini') !== mini) chip.classList.toggle('mini', mini);
       const cr0 = R(chip);
       if (chip && cr0 && chip.classList.contains('on')) {
@@ -1447,7 +1447,7 @@ body.flat.mpon #chat-log { display: flex; }
         else if (mini) put(chip, Math.round(xr0 - cr0.width), Math.round(rightBottom));
         else if (stack) put(chip, Math.round(rightLeft - gap - cr0.width), Math.round(m.bottom + gap));      // (the buttons stacked down the edge: beside them, under the box)
         else put(chip, Math.round(innerWidth - Math.max(10, safeR()) - cr0.width), Math.round(rightBottom));
-        let cr = drop(chip); if (cr) { placed.push(cr); if (mini) { rightLeft = Math.min(rightLeft, cr.left); rightBottom = cr.bottom + gap; } else chipB = cr.bottom; if (upright && m && !stack) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (upright && !m) chipLeftB = cr.bottom + gap; if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
+        let cr = drop(chip); if (cr) { placed.push(cr); if (mini && m) { rightLeft = Math.min(rightLeft, cr.left); rightBottom = cr.bottom + gap; } else chipB = cr.bottom; if (upright && m && !stack) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (upright && !m) chipLeftB = cr.bottom + gap; if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
       else if (chip) { unput(chip); if (pop) unput(pop); } }
     // (THE EAT-OFF's box, eatoffhud.js, is the top-left box: topBox() above, and everything goes under it)
     // the Boss Fight's health bar: along the top, under the corner's buttons on a phone (they're a row now: it gets the width)
