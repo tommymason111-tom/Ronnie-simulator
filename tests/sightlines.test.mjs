@@ -1,7 +1,7 @@
 // WHAT CAN BE SEEN FROM WHERE (js/levels/sightlines.js): each draw of the pub leaves out whatever of the outdoors can't be
 // seen from inside its rooms (and of its rooms from outside) through its openings. That must never change the picture:
 // from a sweep of spots (every room, the garden, the car park, at eye height and up where a camera behind you goes),
-// looking every way (and up into the roof lantern), the picture with it on is the very picture with it off, and it
+// looking every way (and up at the ceiling), the picture with it on is the very picture with it off, and it
 // leaves out a good share of the level's triangles. SIGHT_STEP (metres between spots, 5), SIGHT_YAWS (6), SIGHT_OUT=dir
 // (the first few pictures that differ, on and off side by side). The rows of one thing it sends one by one (the bulbs,
 // the bottles) are checked the same way: off, every one of them is drawn
@@ -27,7 +27,7 @@ export default async function () {
         const c = nav.center(k); if (Math.hypot(c.x - x, c.y - z) > STEP * 0.7) continue;
         const f = room.floorAt ? room.floorAt(c.x, c.y) : 0;
         for (const [dy, pitch] of [[1.6, -0.12], [2.55, -0.35]]) for (let i = 0; i < YAWS; i++) views.push([c.x, f + dy, c.y, (i + (dy > 2 ? 0.5 : 0)) / YAWS * Math.PI * 2, pitch]);
-        if (SL.where(c.x, f + 1.6, c.y) === 'I') views.push([c.x, f + 1.6, c.y, 0, 1.25]);      // (and up: the ceiling, the roof lantern)
+        if (SL.where(c.x, f + 1.6, c.y) === 'I') views.push([c.x, f + 1.6, c.y, 0, 1.25]);      // (and up: the ceiling)
       }
       let compared = 0, bad = 0, triOn = 0, triOff = 0; const fails = [], pics = [], at = { I: 0, X: 0, A: 0 };
       // (and between draws the whole level is back: nothing left hidden, every row whole, so a ray or a test from anywhere
