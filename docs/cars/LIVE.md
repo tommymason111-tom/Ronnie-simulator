@@ -17,7 +17,10 @@
 | fives, fivescorner, fivespad, fivessoak | 5-A-SIDE's own: one stop, a button over the chat, the pause menu, the last scene held | fivessoak and fivescorner known on older ones; fives and fivespad not compared. No car code in that mode |
 | crashstress | ran out of my 15 minutes | Its bite, menu, rejoin and background parts ran with nothing wrong |
 
-Still running on GitHub as it went up: garage3d `open,late,early` on iPhone's engine (`open` passes here) and newlobby (fails on GitHub without the cars as well).
+Finished after it went up (15:10 UTC):
+- garage3d `open,late,early` on iPhone's engine hung for 75 minutes. Run again four times each: it hung once in four with the cars (853a1bae) and once in four without (48f34373), and the opening fails the same lines on both ("it was open with none of it seen", frames with nothing in the box). Not the cars, but not explained either: it passes on Chromium, and nobody's seen it on a real iPhone. Worth finding.
+- newlobby on GitHub: bubbles (known), the friends list, a guest not getting in, the game not starting, the plane. Here the release passes `NL=game`, `friends` and `roads`; `props` (the plane) didn't finish in 400 s here, so it's not known whether it's new. No car code in the lobby's emotes.
+- Crash reports at 14:45: still 186 kinds, none from 2.31.549.
 
 ## Weight
 Ten of the heaviest on the winners' podium in the rain: 251,800 to 253,300 triangles by the moment (242,300 before). A match: 236,956 (237,847 before).
