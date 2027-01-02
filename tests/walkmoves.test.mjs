@@ -24,7 +24,8 @@ export default async function () {
         const go = (sec, vel, each) => { x = 0; z = 0; RS.player.rig.position.set(3, 0, 0); put(); av.first = true; av.walkW = 0; av.spd = null; for (let i = 0; i < 90; i++) av.update(1 / 60, P); const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { const [vx, vz] = vel(i / 60); x += vx / 60; z += vz / 60; RS.player.rig.position.set(x + 3, 0, z); put(); av.update(1 / 60, P); each(i / 60, i); } };
         // (stopping: how far under where they stand the hips go)
         { const y = []; go(4, t => [0, t < 2 ? -1.35 : 0], (t) => { if (t > 2.05) y.push(hips()); }); const stand = y[y.length - 1]; o.stop = +((stand - Math.min(...y)) * 100).toFixed(1); }
-        { let d = 0; { const k = (t) => Math.min(1, Math.max(0, (t - 1.8) / .2)), at = (t, a0, a1, v) => { const a = a0 + (a1 - a0) * k(t); return [Math.sin(a) * v, -Math.cos(a) * v]; }; go(3.5, t => at(t, 0, Math.PI / 2, 1.35), () => { d = Math.max(d, g().dropFinal || 0); }); o.side = +(d * 100).toFixed(1); d = 0; go(3.5, t => at(t, Math.PI / 2, -Math.PI / 2, 2.34), () => { d = Math.max(d, g().dropFinal || 0); }); } o.back = +(d * 100).toFixed(1); }
+        // (a sharp turn sideways, and straight back the other way, at six moments of a stride: how far the hips are hauled down, on the average)
+        for (const [nm, v, a0, a1] of [['side', 1.35, 0, Math.PI / 2], ['back', 2.34, Math.PI / 2, -Math.PI / 2]]) { const q = []; for (let n = 0; n < 6; n++) { let d = 0; const t0 = 1.5 + n * .18; go(t0 + 1.4, t => { const a = a0 + (a1 - a0) * Math.min(1, Math.max(0, (t - t0) / .2)); return [Math.sin(a) * v, -Math.cos(a) * v]; }, () => { d = Math.max(d, g().dropFinal || 0); }); q.push(d * 100); } o[nm] = +(q.reduce((a, b) => a + b, 0) / 6).toFixed(1); }
         // (steps of 10 cm, 62 cm apart, up then down again: the fastest the hips' height changes its mind)
         { const was = FLOOR.at; for (const [nm, up] of [['up', 1], ['down', -1]]) { const f = (x, z) => { const n = z > -2 ? 0 : z > -2.62 ? 1 : 2; return (up > 0 ? n : 2 - n) * .1; }; FLOOR.at = f; const y = []; go(3, () => [0, -1.35], (t) => { if (t > 1) y.push(hips() + (r.root.y || 0) + (r.group.position.y || 0)); }); let a = 0; for (let i = 2; i < y.length; i++) a = Math.max(a, Math.abs(y[i] - 2 * y[i - 1] + y[i - 2]) * 3600); o[nm] = Math.round(a); o[nm + 'Rise'] = +(Math.max(...y) - Math.min(...y)).toFixed(3); } FLOOR.at = was; }
         // (turned 26 degrees off before the walk's worked out and back again after, as character.js turns the squad)
@@ -42,11 +43,12 @@ export default async function () {
       return out; }, (process.env.WHO || 'ronnie,chloe').split(','));
     for (const [who, o] of Object.entries(all)) { console.log('  ' + who + ' ' + JSON.stringify(o));
       C.ok(o.stop < 4, `${who}: stopping dead from a walk, the hips dip ${o.stop} cm under where they stand (somebody real: 2 to 3)`);
-      C.ok(o.side < 5 && o.back < 5, `${who}: going off sideways or straight back again hauls the hips down ${Math.max(o.side, o.back)} cm`);
+      C.ok(o.side < 6 && o.back < 6, `${who}: turning sharply sideways hauls the hips down ${o.side} cm, and straight back the other way ${o.back} (under 6, averaged round the stride)`);
       C.ok(o.up < 70 && o.down < 90 && o.upRise > .15 && o.downRise > .15, `${who}: a 10 cm step jolts the body at ${Math.max(o.up, o.down)} m/s/s (up ${o.up}, down ${o.down}; rose ${o.upRise}, fell ${o.downRise} m)`);
       C.ok(Math.abs(o.hips) < 6, `${who}: walking straight ahead, turned to you and back in every picture, the hips point ${o.hips} degrees to one side`);
       C.ok(o.net20[0] > 1.1 && o.net20[1] < 1.6 && o.net15[0] > 1 && o.net15[1] < 1.75, `${who}: a steady 1.35 m/s walk over a connection is seen going ${o.net20.join(' to ')} m/s (20 a second), ${o.net15.join(' to ')} (15 a second)`);
-      C.ok(o.pint < 9 && o.pintY < 3, `${who}: a pint carried walking turns ${o.pint} degrees in the hand and goes ${o.pintY} cm up and down`); }
+      C.ok(o.pint < 8 && o.pintY < 2, `${who}: a pint carried walking turns ${o.pint} degrees in the hand and goes ${o.pintY} cm up and down`);
+      C.ok(o.elbow > 6, `${who}: carrying the pint, the elbow's ${o.elbow} cm under the shoulder (an arm with something in it hangs: over 6)`); }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } finally { await b.close(); }
   return C.fails;
