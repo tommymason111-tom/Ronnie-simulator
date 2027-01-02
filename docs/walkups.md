@@ -36,10 +36,11 @@ Pick somebody on the SQUAD page and they're stood with their back to you; they t
 - In `js/walkups/acts.js`: `move` (whose turn), `flip`, `turn` (how long till they're facing you), `cut` (which seconds of the recording), `z` (how far back, 0.36 m at most or they're off the podium), `at` (when their thing starts), `dur`, `f` (the thing), `face`.
 - Measure it: `node tools/studio/walkups/measure.mjs ronnie` (`OLD=1`: the bodies before the new ones). See it: `film.mjs <folder> ronnie` (rows of moments; `MODE=film`: an mp4). Test: `WHO=ronnie ONLY=numbers node tests/run.mjs walkups`.
 - A new turn: a line in `tools/studio/walkups/make.py` (it says which recordings), then `python3 make.py <folder of .bvh>`.
-- A start moved (`z`), or a body changed: `node tools/studio/walkups/backs.mjs <who,who>` makes the back views again.
+- A start moved (`z`), or a body changed: `node tools/studio/walkups/backs.mjs <who,who>` makes the back views (`w_`) and the front ones (`s_`, the faded neighbours) again.
 
 ## What's left
 
 - The owner's yes: none of it's in the live game yet.
 - A look on a real phone.
 - Films, on the new bodies: `docs/walkups/<who>.mp4`, all of them in a row in `all.mp4`.
+- A body thing, not fixed here: an arm lifted above the shoulder shows torn cloth under a short sleeve (Dylan, Connor). No walk-up lifts one that high.
