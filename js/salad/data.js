@@ -2,7 +2,7 @@
 
 // everybody's own car: its name, its two colours, its joke, its horn (js/salad/sound.js), its boost trail and what a goal of theirs does (js/salad/fx.js). They all drive the same: it's fair
 export const CARS = {
-  ronnie: { name: 'THE BURGER', c: ['#d98a2b', '#6b2f14'], joke: 'Comes with a side. The side\'s another one.', horn: 'burp', trail: 'chilli', bang: 'kebab' },      // (ronnie2: garage.js firstOf)
+  ronnie: { name: 'THE F40', c: ['#d40d12', '#0d0d0f'], joke: 'No radio, no carpets. Still found somewhere for a kebab.', horn: 'airhorn', trail: 'chilli', bang: 'kebab' },      // (ronnie5: garage.js firstOf)
   tommy: { name: 'THE COUNTRYMAN', c: ['#474644', '#0d0d10'], joke: 'Goes anywhere. Mostly Tesco.', horn: 'toot', trail: 'smoke', bang: 'broccoli' },      // (tommy5: garage.js firstOf)
   chloe: { name: 'THE DREAM', c: ['#e0a530', '#f4f1e8'], joke: 'Woke up and it was still there. So was the lettuce.', horn: 'toot', trail: 'petals', bang: 'lettuce' },
   lewis: { name: 'THE BATMOBILE', c: ['#1b1c1f', '#c8ccd2'], joke: 'He\'s Batman. At night. In a vest.', horn: 'boost', trail: 'flames', bang: 'protein' },      // (lewis5: garage.js firstOf)

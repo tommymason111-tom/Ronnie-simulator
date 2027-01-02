@@ -6,7 +6,6 @@ import { MADE } from './made.js';
 
 // as CARS is, `trail` and `horn` and `bang` out of the ones there are. <who>2: finish a match as them; 3: win two; 4: score five; 5: win five
 export const MORE = {
-  ronnie2: { name: 'THE BURGER', c: ['#d98a2b', '#6b2f14'], joke: 'Comes with a side. The side\'s another one.', horn: 'burp', trail: 'chilli', bang: 'kebab' },
   ronnie5: { name: 'THE F40', c: ['#d40d12', '#0d0d0f'], joke: 'No radio, no carpets. Still found somewhere for a kebab.', horn: 'airhorn', trail: 'chilli', bang: 'kebab' },
   ronnie6: { name: 'THE INVISIBLE CAR', c: ['#dfe9ee', '#15161a'], joke: 'He hasn\'t got a car yet. This is it.', horn: 'kazoo', trail: 'smoke', bang: 'kebab' },
   ronnie7: { name: 'THE DELOREAN', c: ['#aeb4ba', '#2f9dff'], joke: 'Gone back to 1985 for a chippy tea at the old price.', horn: 'riff', trail: 'bolts', bang: 'kebab' },

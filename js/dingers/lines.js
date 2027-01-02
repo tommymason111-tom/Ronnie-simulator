@@ -32,7 +32,7 @@ const T = {
     joe: [['Joe! No worms in here. There\'s oil down.', 'helloBig'], ['The lads have gone, Joe. Fancy a cuppa?', 'tea'], ['Longer than a guitar solo, that. I love it.', 'love', PR]],
   },
   car: {
-    ronnie2: ['That\'s not oil, mate. That\'s mayo.', 'tut'], ronnie5: ['No carpets. Less to hoover.', 'swap'], ronnie6: ['Lovely paint. Where is it?', 'tut'], ronnie7: ['Take me back to last Friday.', 'swap'], ronnie8: ['Had five cans, that.', 'swap'],
+    ronnie5: ['No carpets. Less to hoover.', 'swap'], ronnie6: ['Lovely paint. Where is it?', 'tut'], ronnie7: ['Take me back to last Friday.', 'swap'], ronnie8: ['Had five cans, that.', 'swap'],
     tommy5: ['Roof bars. For what, Tommy?', 'swap'], tommy6: ['Don\'t head that one.', 'tut'], tommy7: ['That don\'t fit in my bottle bin.', 'swap'],
     chloe: ['Gold, that is. I\'ve only licked it once.', 'swap'], chloe2: ['I\'ve rewired that. Or it\'s noodles.', 'think'], chloe3: ['Best driver out of all of you, that dog.', 'love', PR], chloe4: ['Gave it a polish. Found a crouton.', 'swap'],
     lewis5: ['Tell nobody who he is. Hide the vest.', 'swap'], lewis6: ['Roof\'s off. I\'m not finding it for him.', 'swap'], lewis7: ['Nobody sits on the protein\'s seat.', 'swap'], lewis8: ['Indicators work. Never been tried.', 'swap'],
