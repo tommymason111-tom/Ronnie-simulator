@@ -14,9 +14,9 @@ export function standing(scene, parts, list) {
   for (const c of cells.values()) for (const [geo, mat] of parts) { const im = new THREE.InstancedMesh(geo, mat, c.length); scene.add(im);
     c.forEach(([x, y, z, yaw], i) => im.setMatrixAt(i, _m.compose(_w.set(x, y, z), _q.setFromEuler(_e.set(0, yaw, 0)), _s))); im.computeBoundingSphere(); distantSwap(im, geo); }
 }
-function distantSwap(im, geo) {
+export function distantSwap(im, geo, m = DISTANT_M) {      // (m: how far off it goes over to the lighter shape)
   im.nearGeo = geo;      // (its shape close up, whichever it's wearing now: trolley/index.js sends both)
-  im.onBeforeRender = (r, sc, cam) => { const dg = geo.userData.distant; if (!dg || !im.boundingSphere) return; _w.setFromMatrixPosition(cam.matrixWorld); const far = _w.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius > DISTANT_M; im.geometry = far ? dg : geo; };
+  im.onBeforeRender = (r, sc, cam) => { const dg = geo.userData.distant; if (!dg || !im.boundingSphere) return; _w.setFromMatrixPosition(cam.matrixWorld); const far = _w.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius > m; im.geometry = far ? dg : geo; };
 }
 
 // (a room's players mean the same thing by the same number in `entries` (mpsync.js 'wake'/'woke'), so a level adds the same

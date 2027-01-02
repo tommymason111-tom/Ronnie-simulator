@@ -20,7 +20,7 @@ import { mergeGeometries, cyl as CYL } from './three.js';
 import { part, merge, vcLambert, sealSolid } from '../geo.js';
 import { RoundedBoxGeometry } from './roundbox.js';
 import { streetViewTex } from './kit.js'; import { GlowBatch } from './glow.js';
-import { Dormant, standing } from './dormant.js';
+import { Dormant, standing, distantSwap } from './dormant.js';
 import { NEW_ON, footOf, displayParts } from '../newitems.js';
 import { stoolGeo, barChairGeo } from '../chairs.js';
 import * as PO from './pubObjects.js'; import * as PB from './pubBar.js'; import * as PR from './pubRooms.js';
@@ -556,7 +556,7 @@ export async function buildPub(scene) {
     for (let i = chairsAt.length - 1; i >= 0; i--) if (wedged(chairsAt[i][0], chairsAt[i][1])) chairsAt.splice(i, 1);
     for (let i = k.seats.length - 1; i >= 0; i--) if (wedged(k.seats[i].x, k.seats[i].z)) k.seats.splice(i, 1); }
   // ================================================================ the main pub floor
-  // (each piece where the photos have it: see the plan in docs/modes/pub.md)
+  // (each piece where the photos have it: docs/WHERE.md, the Oysterfleet's furniture)
   const face = (dx, dz) => Math.atan2(dx, dz);      // (a chair that much off its table, facing it)
   // the dark refectory table in front of the side half wall: pine chairs down both sides and at the end, a carver at the other
   if (late()) await breath(); { const x = -1.92, z = -0.74; table(x, z, 1.8, 0.85, 0); candles.push([x, z]); for (const [cx, cz, a, v] of [[-1.5, 0.0, 0, 0], [-2.1, 0.0, 0, 0], [-1.72, -1.47, Math.PI, 3], [-2.32, -1.47, Math.PI, 0], [-3.08, -0.62, -Math.PI / 2, 0], [-0.7, -0.5, Math.PI / 2, 2]]) pubChair(cx, cz, a, v); }
@@ -1183,7 +1183,7 @@ export async function buildPub(scene) {
       k.spawns.push(new THREE.Vector3(fxc, y + 0.1, fz1 - 0.1)); (k.keepOut = k.keepOut || []).push(new THREE.Box3(new THREE.Vector3(fx0 + 0.06, y, fz0 + 0.1), new THREE.Vector3(fx1 - 0.06, y + 0.18, fz0 + 0.42))); });      // (in front of the cans, not dropped in among them)
     CANM.forEach((ms, v) => { const np = NEW_ON && displayParts('can', v), nf = np && footOf('can', v);
       if (nf) { const up = new THREE.Matrix4().makeTranslation(0, nf.foot, 0);      // (the new models, when they're on: newitems.js; stood on the deck by their own foot)
-        for (const [geo, mat] of np) { const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m.clone().multiply(up))); im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); } return; }
+        for (const [geo, mat] of np) { const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m.clone().multiply(up))); im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); distantSwap(im, geo, 3); } return; }      // (120 cans of 4,000 triangles: their lighter shape from 3m off, where a can's the size of a thumbnail)
       const im = new THREE.InstancedMesh(canGeo(true, 16, 1), canMat(v), ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); });
     for (const y of [0.45, 0.87, 1.29, 1.71]) k.lamp(fxc, y, fz0 + 0.1, 0x6aff4a, 0.05, false);
     // the doors: a glass pane each in a moulded frame, gasket, a bar handle on stand-offs by the middle, hinge pins

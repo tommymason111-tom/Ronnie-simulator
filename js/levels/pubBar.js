@@ -12,7 +12,7 @@ import { seeded } from './pubDress.js';
 import { whole } from './standin.js';
 const XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), once = (make) => { let v = null; return () => (v && !canvasGone(v.map || v) ? v : (v = make())); };
 const tone = (hex, f) => new THREE.Color(hex).multiplyScalar(f).getHex();
-export const OAKF = 0xb68a5c, OAKS = 0xa57a50, OAKT = 0xb08a58, BRASS = 0xb0904e, CREAM = 0xf5eed4, CHROME = 0xdde1e5;
+export const OAKF = 0xb68a5c, OAKS = 0xa57a50, OAKT = 0xb08a58, BRASS = 0xb8945f, CREAM = 0xf5eed4, CHROME = 0xdde1e5;
 // (turned either way up: an outline drawn from the top down would come out inside out)
 const turned = (pts, seg) => spun(pts[0][1] > pts[pts.length - 1][1] ? [...pts].reverse() : pts, seg);
 const rod = (r, L, seg = 12) => new THREE.CylinderGeometry(r, r, L, seg).rotateZ(Math.PI / 2);
@@ -48,7 +48,7 @@ export function barBrass(list, x0, z0, ry, posts, { arm, foot }) { const P = at(
   P(rod(0.036, arm.b - arm.a, 18), OAKT, WOOD, 0.75, (arm.a + arm.b) / 2, arm.y, arm.z, null, XA); P(rod(0.0255, foot.b - foot.a, 16), 0xb08860, METAL, 0.6, (foot.a + foot.b) / 2, foot.y, foot.z);
   for (const [e, dir] of [[0, -1], [1, 1]]) { if (arm.cap[e]) P(turned([[0, 0.014], [0.03, 0.012], [0.041, 0.004], [0.042, -0.012], [0.0375, -0.014]], 16).rotateZ(-dir * Math.PI / 2), BRASS, METAL, 0.72, e ? arm.b : arm.a, arm.y, arm.z); if (foot.cap[e]) P(turned([[0, 0.012], [0.022, 0.01], [0.03, 0.003], [0.03, -0.01], [0.0258, -0.012]], 14).rotateZ(-dir * Math.PI / 2), BRASS, METAL, 0.72, e ? foot.b : foot.a, foot.y, foot.z); } }
 // the step under it: bricks on edge, side by side, near black with use
-export function brickStep(list, x0, z0, ry, L, d = 0.15, h = 0.085) { const P = at(list, x0, 0, z0, ry), r = seeded(x0, z0, 41), n = Math.round(L / 0.074), w = L / n, C = [0x54485a, 0x5c4c60, 0x664e58, 0x4c4656, 0x6e5a5c, 0x464252]; P(new THREE.BoxGeometry(L, h - 0.007, d - 0.008), 0x2a2526, STONE, 0.05, L / 2, (h - 0.007) / 2, (d - 0.008) / 2);
+export function brickStep(list, x0, z0, ry, L, d = 0.15, h = 0.085) { const P = at(list, x0, 0, z0, ry), r = seeded(x0, z0, 41), n = Math.round(L / 0.074), w = L / n, C = [0x544c54, 0x5c5058, 0x665254, 0x4c484e, 0x6c5c5a, 0x46434a]; P(new THREE.BoxGeometry(L, h - 0.007, d - 0.008), 0x2a2526, STONE, 0.05, L / 2, (h - 0.007) / 2, (d - 0.008) / 2);
   for (let i = 0; i < n; i++) { const g = frontTop(w - 0.008, h, d, 0.006) ; P(g, C[(r() * C.length) | 0], STONE, 0.22 + r() * 0.15, (i + 0.5) * w, (r() - 0.5) * 0.004, (r() - 0.5) * 0.006); } }
 function frontTop(w, h, d, e) { const X = w / 2, q = [[[-X + e, h, 0], [-X + e, h, d - e], [X - e, h, d - e], [X - e, h, 0]], [[-X + e, h, d - e], [-X + e, h - e, d], [X - e, h - e, d], [X - e, h, d - e]], [[-X + e, h - e, d], [-X + e, 0, d], [X - e, 0, d], [X - e, h - e, d]], [[-X, h - e, 0], [-X, h - e, d - e], [-X + e, h, d - e], [-X + e, h, 0]], [[X - e, h, 0], [X - e, h, d - e], [X, h - e, d - e], [X, h - e, 0]]], pos = []; for (const [a, b, c, f] of q) pos.push(...a, ...b, ...c, ...a, ...c, ...f);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.computeVertexNormals(); return g; }
