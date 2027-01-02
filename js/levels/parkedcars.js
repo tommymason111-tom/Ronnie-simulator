@@ -227,6 +227,7 @@ const KINDS = {
     cab: { cz: 1.66, cs: 0.44, hz: 0.72, hs: 0.2, bz: 0.06, rz: -2.34, rs: 0.1, tz: -2.3, ts: 0.1, xb: 0.89, xr: 0.755, xe: 0.99, xt: 0.99 }, roof: [[-2.4, 2.14], [-1, 2.175], [0.3, 2.175], [0.75, 2.12]], crown: 0.06, cowl: 0.06, bow: 0.02, roll: [[0.05, 0.035], [0.15, 0.07], [0.02, 0.02]],
     dlo: [[1.14, 0.05, 0.02], [0.36, 0.05, 0.05], [0.36, 0.62, 0.06], [1.0, 0.68, 0.12]], posts: [[0.86, 0.9, 0.035]], screen: [0.04, 0.8, 2.72, 2.74], back: [0.1, 0.66, 7.5, 7.5], gaps: [1.28, 0.27, -0.85], van: 1, mirCol: 'trim', mir: [0.115, 0.15, -0.15, 1.05], trimHandles: 1, aerial: 'front', handleY: [0.17, 0.17] },
 };
+KINDS.vanlow = { ...KINDS.van, h: 1.91, roof: [[-2.4, 1.79], [-1, 1.825], [0.3, 1.825], [0.7, 1.785]] };      // (a shorter one of the same: round the back, by the garages)
 export const SIZES = Object.fromEntries(Object.entries(KINDS).map(([k, c]) => [k, { l: c.l, w: c.w, h: c.h }]));
 
 // ---------------------------------------------------------------- the skins of one kind
@@ -546,6 +547,7 @@ const FACES = {
         for (const [a, b] of [[D[1] - 0.14, D[2] + 0.12], [D[2] - 0.14, s.zC + 0.1]]) { const A = s.qAtZ(a), E = s.qAtZ(b), L = (p, q) => t.ribbon(seg(p, q, 5), (x, v) => c(x, v), 0.014, M.press, 0); L([A, 0.1], [E, 0.1]); L([E, 0.1], [E, 0.84]); L([E, 0.84], [A, 0.84]); L([A, 0.84], [A, 0.1]); } } },
   },
 };
+FACES.vanlow = FACES.van;
 const ringOf = (u, y, r, n) => Array.from({ length: n }, (_, i) => { const a = i / n * PI * 2; return [u + cos(a) * r, y + sin(a) * r]; });
 // the back of a hatchback below its window: the door's gap, the plate in its dish with a handle over it, the badge, the bumper's black skirt, a reflector each side
 function hatchBack(t, { y0, w, plate, badge, low, refl, skid, chrome }) { const { R, seg, f, s } = t, top = s.belt(-s.hl) - 0.004; if (refl) t.refl(refl);
