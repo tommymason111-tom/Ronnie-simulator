@@ -7,7 +7,7 @@ const SIZE = { brick: [2.25, 2.4], boards: [2.4, 1.2], tiles: [1.85, 1.84], porc
 // how far up each picture's moved so its courses fall where the real ones do (metres)
 const UP = { boards: 0.05 };
 // how strongly each takes the light: the game's own film look crushes the darks and warms the reds, so these are set against the owner's pictures, seen through it (red, green, blue, in light not in paint)
-const LIT = { boards: [2.68, 2.54, 2.36], brick: [1.93, 2.08, 2.42], tiles: [1.75, 2.75, 3.3], porch: [2.1, 2.5, 2.7], concrete: [1.42, 1.3, 1.19], tarmac: [1.8, 1.58, 1.35] };
+const LIT = { boards: [2.68, 2.54, 2.36], brick: [1.93, 2.08, 2.42], tiles: [1.47, 2.06, 2.77], porch: [2.1, 2.5, 2.7], concrete: [1.42, 1.3, 1.19], tarmac: [1.8, 1.58, 1.35] };
 export const lit = (mat, map, tint) => { const q = map && map.userData.lit; if (q) { const c = new THREE.Color(tint ?? 0xffffff); mat.color.setRGB(c.r * q[0], c.g * q[1], c.b * q[2]); } return mat; };
 const get = async (n) => { const r = await fetch(new URL('../../assets/fleet/' + n + '.webp', import.meta.url)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.blob(); }, NAMES = Object.keys(SIZE).flatMap(n => [n, n + '_n']);
 let asked = null; export const askFleetLook = () => asked || (asked = Promise.all(NAMES.map(get)).catch(() => { asked = null; return null; }));

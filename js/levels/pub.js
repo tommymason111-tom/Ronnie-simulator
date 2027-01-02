@@ -52,7 +52,7 @@ const CONS_WIN = [-6.85, -4.1, -1.35, 1.4], WIN_Y0 = 0.75, WIN_Y1 = 2.45;   // t
 const COR_X0 = -9.72, COR_X1 = -8.32, PIL2_X = COR_X1 + 0.08 + 0.28, BDOOR = [-9.45, -8.55], BDOOR_H = 2.2;
 // every opening in the back wall of the conservatory + corridor: [x0, x1, bottom, top]
 const BACK_HOLES = [[BDOOR[0], BDOOR[1], 0, BDOOR_H], ...CONS_WIN.map(c => [c - 1.1, c + 1.1, WIN_Y0, WIN_Y1])];
-const FAR = [70, 128], OUTSIDE = { brick: null };      // (the haze out in the car park: where it starts, where it's all you see)
+const FAR = [105, 290], OUTSIDE = { brick: null };      // (the haze out in the car park: where it starts, where it's all you see)
 const DW = 1.0;                                                         // the deck outside the back door was widened by this much (everything beyond moved back)
 // (out to the left for the restaurant, to the front and the right for the car park: in whole steps of 30 cm from where they were, so every path indoors is where it was)
 const B = { x0: REST_BOUNDS.x0, x1: PARK_BOUNDS.x1, z0: REST_BOUNDS.z0 - Math.ceil((REST_BOUNDS.z0 - PARK_BOUNDS.z0) / 0.3 - 1e-6) * 0.3, z1: GZ1 + DW };
