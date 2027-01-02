@@ -45,6 +45,13 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 - `fpfits`: fails on both for everybody (a first game works out 3 or 4 holds itself): the file of holds wants making again since the last merge, and that's not the bodies'.
 - On today's bodies the arms' own `tphold` and `sndgunhold` each fail (a hand 30.6 mm in a frame where 30's allowed, a forearm 80 where 60 is, a computer player's hand 66 mm off its gun once).
 
+**The third checks** (`ci-newbodies3`, run 53222234856, all sixteen, arms to d17810a9, before the last arm commits and the new walk): `newbody`, `armpath` and `foodholds` pass for everybody. New-only, all of it the arms' or the holds', not the bodies':
+- `joints.`, taking hold of a burger, the right forearm rolls past what one does: Tommy 11 degrees (0.57 s), Harry 9, Alfie 8, Ronnie 7, Ethan 7, Ian 6 (0.3 s), Aidan W 6, Noah 6, Oliver 5; the rest 0.13 to 0.2 s. Reloading brown sauce, the left: Aidan W 9 (0.1 s), Dylan 6 (0.43 s), Alfie 3; Noah's left shoulder 7 (0.27 s).
+- `fparms`: one fault, the same in everybody's run (the test's own part is as Ronnie): on the beans and the sausage the left wrist's bent 41 degrees, 40 allowed. As Chloe and as Joe 42 to 44, on the baguette and the monstor too.
+- `tphold`: down to plant and up to the gun, the left forearm's thrown 64 to 67 mm in a frame (60 allowed): Tommy, Noah, Dylan, Oliver. Up off the floor to the gun, the hand jumps 43 mm (30): Joe, Connor. The arms were mended again after this.
+- `grips`: celery, the palm or a finger 3 to 5 mm off it: Ronnie, Dylan, Ben, Oliver. Tommy's burger's 20 degrees off level at his mouth (15 allowed).
+- `sndgunhold`: a computer player's hand off its gun once, 50 to 98 mm (45): Ronnie's, Alfie's, Aidan's and Tommy's runs; Ronnie's and Alfie's do on today's bodies too.
+
 **How the cloth moves as they walk** (`tools/rig/newbody/flap.mjs`, all sixteen, each point beside today's, the springs held still; `walk.jpg`, today's on the left of each pair):
 - Noah was the only one: the bottom 6 cm of his T-shirt went with his legs (half to nine tenths; today's hardly at all), so it dipped to a point with each step and hung low when he sat. Mended (`hems.py`).
 - Everybody else's hems, sleeve ends, shorts' ends and Tommy's open shirt go as today's do, half of all points within a millimetre. What's left is between the thighs, where today's has gaps and the new ones are closed.
