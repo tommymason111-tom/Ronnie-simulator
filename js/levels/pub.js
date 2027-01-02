@@ -2976,7 +2976,7 @@ export async function buildPub(scene) {
   // the land all round (ground.js: long gentle swells, rough grass), flat under the lake and the land behind the restaurant
   const DRY = new THREE.Color(), sm01 = THREE.MathUtils.smoothstep;      // (the rough down by the lake is drier and browner than the verges out the front)
   groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'rough', tile: 1.6,
-    flat: [{ x0: -62, z0: 0, x1: 18, z1: 92, pad: 4 }], keep: (x, z) => lakeD(x, z) > 2.4, tint: (x, z) => DRY.setRGB(1, 1 - 0.43 * sm01(z, 2, 14), 1 - 0.34 * sm01(z, 2, 14)).getHex() });      // (none under the lake: its own bank comes up to it, oysterGarden.js)
+    flat: [{ x0: -62, z0: 0, x1: 18, z1: 92, pad: 4 }], keep: (x, z) => lakeD(x, z) > 2.4, tint: (x, z) => { const d = Math.max(sm01(z, 2, 14), sm01(x, 38, 50)); return DRY.setRGB(1, 1 - 0.43 * d, 1 - 0.34 * d).getHex(); } });      // (none under the lake: its own bank comes up to it, oysterGarden.js)
   if (late()) await breath(); backLand(k, scene);
   if (late()) await breath(); await tagAll(k, KIND);      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   if (late()) await breath(); const room = await k.finish({

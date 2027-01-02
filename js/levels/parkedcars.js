@@ -46,7 +46,7 @@ const M = {
   paint: { c: [1, 1, 1], k: PLAST, g: 1, p: 1, id: ++NM }, black: mat(0x1b1c1f, PLAST, 0.95), trim: mat(0x2f3033, PLAST, 0.32), rubber: mat(0x26272a, PLAST, 0.4), gap: mat(0x0c0c0e, GAP, 0.1), tyre: mat(0x343436, PLAST, 0.2), tread: mat(0x242425, PLAST, 0.1),
   alloy: mat(0x95989b, PLAST, 0.8), bright: mat(0xa6a9ac, PLAST, 0.9), gunmetal: mat(0x66696d, PLAST, 0.7), graphite: mat(0x44464a, PLAST, 0.7), mirror: mat(0xd6dade, METAL, 0.9), dark: mat(0x3e4147, METAL, 0.7), chrome: mat(0xe8ebee, METAL, 1), disc: mat(0x85888c, METAL, 0.6), liner: mat(0x121213, DULL, 0), inside: mat(0x1c1d20, DULL, 0), seat: mat(0x34363b, DULL, 0), dash: mat(0x26272b, DULL, 0), trimlight: mat(0x8f8d88, DULL, 0),
   red: mat(0xb01620, PLAST, 1), redlit: mat(0xe23a3c, PLAST, 1), redark: mat(0x5a0c12, PLAST, 1), amber: mat(0xe08a20, PLAST, 1), peach: mat(0xb5a088, PLAST, 1), wine: mat(0x86202e, PLAST, 1), deep: mat(0x7a1622, PLAST, 1), press: mat(0xb4b4b4, GAP, 0.1, 1), clear: mat(0xe6eaec, PLAST, 1), bowl: mat(0x70767d, METAL, 0.9), house: mat(0x2b2e33, PLAST, 0.9), drl: mat(0xfafcfd, PLAST, 1), steel: mat(0x8d9196, METAL, 0.6), white: mat(0xf2f2ee, PLAST, 1), bulb: mat(0xb4c2cc, METAL, 1), blue: mat(0x2f6fb8, PLAST, 0.7), green: mat(0x3c8c50, PLAST, 0.7), paper: mat(0xd6e6ee, PLAST, 0.6),
-  satin: mat(0x9b9fa4, METAL, 0.45), silver: mat(0xc2c6c9, PLAST, 0.8), lampclear: mat(0xb6b9ba, PLAST, 0.9), lampgrey: mat(0x868e95, PLAST, 0.85), pearl: mat(0xdadddf, PLAST, 0.9), fogbox: mat(0x3a3b3f, PLAST, 0.3), mesh: mat(0x232427, PLAST, 0.15), grey: mat(0x55575b, PLAST, 0.3),
+  satin: mat(0x9b9fa4, METAL, 0.45), silver: mat(0xc2c6c9, PLAST, 0.8), lampclear: mat(0xb6b9ba, PLAST, 0.9), lampgrey: mat(0x868e95, PLAST, 0.85), pearl: mat(0xdadddf, PLAST, 0.9), fogbox: mat(0x3a3b3f, PLAST, 0.3), mesh: mat(0x232427, PLAST, 0.15), grey: mat(0x55575b, PLAST, 0.3), night: mat(0x23262e, PLAST, 0.8),
 };
 // the paint for a colour seen: what the sky in it adds is taken off first (in the darkest it's most of what you see)
 export const carPaint = (hex) => { const c = new THREE.Color(hex ?? 0x8a9098); return paintFor(c.r, c.g, c.b, LIT).map(v => max(v * 0.6, v - 0.016)); };
@@ -227,7 +227,7 @@ const KINDS = {
     cab: { cz: 1.66, cs: 0.44, hz: 0.72, hs: 0.2, bz: 0.06, rz: -2.34, rs: 0.1, tz: -2.3, ts: 0.1, xb: 0.89, xr: 0.755, xe: 0.99, xt: 0.99 }, roof: [[-2.4, 2.14], [-1, 2.175], [0.3, 2.175], [0.75, 2.12]], crown: 0.06, cowl: 0.06, bow: 0.02, roll: [[0.05, 0.035], [0.15, 0.07], [0.02, 0.02]],
     dlo: [[1.14, 0.05, 0.02], [0.36, 0.05, 0.05], [0.36, 0.62, 0.06], [1.0, 0.68, 0.12]], posts: [[0.86, 0.9, 0.035]], screen: [0.04, 0.8, 2.72, 2.74], back: [0.1, 0.66, 7.5, 7.5], gaps: [1.28, 0.27, -0.85], van: 1, mirCol: 'trim', mir: [0.115, 0.15, -0.15, 1.05], trimHandles: 1, aerial: 'front', handleY: [0.17, 0.17] },
 };
-KINDS.vanlow = { ...KINDS.van, h: 1.91, roof: [[-2.4, 1.79], [-1, 1.825], [0.3, 1.825], [0.7, 1.785]] };      // (a shorter one of the same: round the back, by the garages)
+KINDS.vanlow = { ...KINDS.van, h: 1.91, wheel: ['trim', 'gunmetal'], deep: 0.63, panel: [0.74, 0.1, 0.9], wrap: 0.16, roof: [[-2.4, 1.79], [-1, 1.825], [0.3, 1.825], [0.7, 1.785]] };      // (a shorter one of the same: round the back, by the garages)
 export const SIZES = Object.fromEntries(Object.entries(KINDS).map(([k, c]) => [k, { l: c.l, w: c.w, h: c.h }]));
 
 // ---------------------------------------------------------------- the skins of one kind
@@ -361,7 +361,9 @@ function make(kind, lod, s, G = null) {
   // (the roof and its edge, and on the two-tone ones the pillars, are in the roof's colour)
   if (G) G.panes = { from: [G.half.t, 0] };
   const topV = K.topCol ? 0.9 : 2; const post = (P) => cregs.push({ poly: P, box: boxOf(P), mat: M.black }); if (K.topCol) cregs.push({ poly: [[-1, topV], [s.qMax + 1, topV], [s.qMax + 1, 2], [-1, 2]], box: [-1, topV, s.qMax + 1, 2], mat: roofMat }); for (const [a, b] of K.pillar || []) post([[q(a), 0], [q(b), 0], [q(b), 0.9], [q(a), 0.9]]); if (K.float) post(K.float.map(([a, v]) => [a > 2.5 ? q(a) : s.qAtZ(a), v]));
+  if (K.wrap) { const c = s.qAtZ(K.wrap), d = s.qMax + 1, P = [[c, -1], [d, -1], [d, 0.95], [c, 0.95]]; cregs.push({ poly: P, box: boxOf(P), mat: M.night }); }
   ck.draw(B, M.paint, near || !G ? cregs : cregs.map(r => ({ ...r, kids: r.kids && r.kids.map(k => ({ ...k, lens: null })) }))); if (G) { gk.draw(B, null, cregs, null, true); G.panes.to = [G.half.t, 0]; }
+  if (K.wrap) { const a = s.atZ(K.wrap), b = s.sMax, c = s.qAtZ(K.wrap), P = [[a, -1], [b, -1], [b, 3], [a, 3]]; regs.push({ poly: P, box: boxOf(P), mat: M.night }); }      // (its back half's wrapped in dark film)
   sk.draw(B, M.paint, regs);
   // ---- the lids: bonnet, tail, roof; the ledge under the side glass; a lip under every edge, so nothing shows through a crack
   const lidG = (L, nu, nv, m) => B.grid(nu, nv, (i, j) => { const u = i / nu, v = j / nv; return [L.at(u, v), L.n(u, v)]; }, m), edge = s.edge;
@@ -536,7 +538,8 @@ const FACES = {
   },
   van: {
     front(t) { const { F } = t; t.headlamp([[0.5, 0.72], [0.58, 0.64], [0.96, 0.66], [1.18, 0.9], [1.1, 0.97], [0.82, 0.92]], { r: 0.03, bezel: M.bowl, eyes: [[0.68, 0.725, 0.056, 'bowl'], [0.86, 0.775, 0.056, 'bowl']], bits: [[[[0.94, 0.83], [1.04, 0.84], [1.1, 0.92], [0.98, 0.91]], M.peach, 0.02]], al: 0.14 });
-      t.grille(F, [[0, 0.64], [0.42, 0.64], [0.48, 0.72], [0.46, 0.8], [0, 0.82]], { type: 'bars', n: 3, slat: M.trim, h: 0.026, r: 0.025, depth: 0.045 }); t.band(F, -1, 0.53, 0, 1.0, 5, M.trim); t.grille(F, [[0, 0.32], [0.5, 0.32], [0.56, 0.42], [0, 0.43]], { type: 'bars', n: 3, slat: M.trim }); t.badge(F, 0.73, 0.06); t.plate(F, 0.49, 0, 0.004); t.gap([...t.seg([0, 0.865], [0.42, 0.855], 8)]); },
+      t.grille(F, [[0, 0.64], [0.42, 0.64], [0.48, 0.72], [0.46, 0.8], [0, 0.82]], { type: 'bars', n: 3, slat: M.trim, h: 0.026, r: 0.025, depth: 0.045 }); t.band(F, -1, t.K.deep || 0.53, 0, 1.0, 5, t.K.deep ? M.grey : M.trim); t.grille(F, [[0, 0.32], [0.5, 0.32], [0.56, 0.42], [0, 0.43]], { type: 'bars', n: 3, slat: M.trim }); t.badge(F, 0.73, 0.06);
+      if (t.K.panel) { const [u1, v0, v1] = t.K.panel, n = t.f(10, 6, 3), m = t.f(8, 4, 2); t.B.grid(n, m, (i, j) => { const u = lerp(0, u1, i / n), v = lerp(v0 + 0.05 * u * u, v1, j / m), q = t.s.bonnet.n(u, v); return [add(t.s.bonnet.at(u, v), q, 0.0035), q]; }, M.grey); }      /* (the dark sheet stuck on its bonnet) */ t.plate(F, 0.49, 0, 0.004); t.gap([...t.seg([0, 0.865], [0.42, 0.855], 8)]); },
     back(t) { const { R, seg, zy, s } = t; t.tail([[0.82, 0.72], [0.93, 0.72], [0.96, 0.75], [0.96, 1.1], [0.84, 1.1]], { r: 0.018, bits: [[[[0.85, 0.96], [0.94, 0.96], [0.94, 1.08], [0.86, 1.08]], M.redlit, 0.01], [[[0.845, 0.86], [0.94, 0.86], [0.94, 0.945], [0.85, 0.945]], M.amber, 0.008], [[[0.84, 0.75], [0.94, 0.755], [0.94, 0.845], [0.845, 0.845]], M.lampclear, 0.008]] });
       t.band(R, -1, 0.53, 0, 0.99, 4, M.trim); t.plate(R, 0.44); t.gap(seg([R(0), 0.56], [R(0.8), 0.56], 7)); t.gap(seg([R(0.8), 0.56], [R(0.8), 1.155], 6)); const c = (q, v) => t.cat(q, v, 0.0015), g = 0.0065, D = t.K.gaps;
       if (!t.far) { t.B.both(() => { const P = range(0.56, 1.155, 6).map(y => t.at(t.sMax, y, 0.0015)).concat(range(0.02, 0.93, 8).map(v => c(s.qMax, v))); t.B.grid(1, P.length - 1, (i, j) => [add(P[j][0], [1, 0, 0], (i - 0.5) * 0.008), P[j][1], null, 1], M.gap); }); t.ribbon(range(0.02, 0.93, 8).map(v => [s.qMax - 0.8, v]), (a, v) => c(a, v), g, M.gap, 0);
