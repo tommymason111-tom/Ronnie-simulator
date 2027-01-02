@@ -439,20 +439,28 @@
       const IM = JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports, N = window.__needs || { x: [], n: [] }, add = IM['three/addons/'] || '';
       const names = Object.keys(IM).filter(k => k.startsWith('./js/')).concat(N.x), at = new Map(names.map((n, i) => [n, i])), here = new Set(), coming = new Map(), nap = (ms) => new Promise(r => setTimeout(r, ms));
       const addr = (n) => IM[n] || (n.startsWith('three/addons/') ? add + n.slice(13) : n), LOG = window.__getjs = { again: 0, files: 0, lost: [] };
-      let lastIn = performance.now();
+      let lastIn = performance.now(), store = true;      // (store: whether this browser keeps what it's fetched, below)
       // one file, till it's here. (Ten goes, half a second apart at first and five at most: a minute or so with no signal. One that's hung, nothing at all having come
       // for 15 s, is asked for afresh)
       const one = (i) => { if (here.has(i)) return null; if (coming.has(i)) return coming.get(i);
         const p = (async () => { for (let n = 0; ; n++) { const stop = window.AbortController ? new AbortController() : null, t0 = performance.now(), watch = setInterval(() => { if (stop && performance.now() - Math.max(t0, lastIn) > 15000) stop.abort(); }, 2000);
-          try { const r = await fetch(addr(names[i]), stop ? { signal: stop.signal } : {}); if (!r.ok) throw new Error(r.status + ''); await r.arrayBuffer(); lastIn = performance.now(); here.add(i); LOG.files++; if (names[i] === 'three') import('three').catch(() => {}); return; }      // (the biggest, and it needs nothing else: read while the rest is on its way)
+          try { const r = await fetch(addr(names[i]), Object.assign(n ? { cache: 'reload' } : {}, stop ? { signal: stop.signal } : {})); if (!r.ok) throw new Error(r.status + ''); await r.arrayBuffer(); lastIn = performance.now(); here.add(i); LOG.files++; if (names[i] === 'three') import('three').catch(() => {}); return; }      // (the biggest, and it needs nothing else: read while the rest is on its way)
           catch (e) { LOG.again++; if (LOG.lost.length < 20) LOG.lost.push(names[i]); if (n >= 9) throw new Error('could not get ' + names[i] + ': ' + (e && e.message)); await nap(Math.min(5000, 500 * (n + 1))); }
           finally { clearInterval(watch); } } })();
         coming.set(i, p); const over = () => coming.delete(i); p.then(over, over); return p; };
       const all = (i, S = new Set()) => { const st = [i]; while (st.length) { const a = st.pop(); if (S.has(a)) continue; S.add(a); for (const b of N.n[a] || []) st.push(b); } return S; };
-      const in_ = new Map();
-      return (f) => { const n = './js/' + f; if (in_.has(n)) return in_.get(n); const i = at.get(n), go = () => import(n);
-        const p = (async () => { if (i !== undefined) await Promise.all([...all(i)].map(one)); for (let k = 0; ; k++) try { return await go(); } catch (e) { if (window.__mixed) window.__mixed(e && e.message); if (k >= 2 || !/import|fetch|load/i.test(String(e && e.message))) throw e; await nap(600 * (k + 1)); } })();
+      const in_ = new Map(), full = (n) => new URL(addr(n), location.href).href;
+      // (a private tab on an iPhone keeps nothing, so each file would be downloaded twice: seen from the first small one, and from then on it's a plain import there. Dropped in one of those, the newest page is put on,
+      // straight back into the room)
+      const kept = (n) => { try { const E = performance.getEntriesByName(full(n)), e = E[E.length - 1]; if (store && E.length > 1 && e.transferSize > 1000) { store = false; LOG.store = false; } } catch (e) { /* (no such numbers: it's taken to keep them) */ } };
+      const stuck = () => { if (store || window.__gameOn || !window.__mayReload || !window.__mayReload('dropped')) return; fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => window.__freshPage((j && j.v) || window.GAME_BUILD, 'dropped')).catch(() => {}); };
+      const get = (f) => { const n = './js/' + f; if (in_.has(n)) return in_.get(n); const i = at.get(n), go = () => import(n);
+        const p = (async () => { const first = store; if (i !== undefined && store) await Promise.all([...all(i)].map(one)); for (let k = 0; ; k++) try { const m = await go(); if (first) kept(n); return m; } catch (e) { if (window.__mixed) window.__mixed(e && e.message);
+          if (k >= 2 || !/import|fetch|load/i.test(String(e && e.message))) { if (/import|fetch|load/i.test(String(e && e.message))) stuck(); throw e; } await nap(600 * (k + 1)); } })();
         in_.set(n, p); p.catch(() => { if (in_.get(n) === p) in_.delete(n); }); return p; };
+      // (three.js, the biggest of them and wanted by everything, asked for as the page opens)
+      for (const n of ['three', 'three/addons/loaders/GLTFLoader.js']) if (at.has(n)) { const p = one(at.get(n)); if (p) p.catch(() => {}); }
+      return get;
     })();
   </script>
   <!-- a game's lifetime: everything it hooks onto the page is taken off again when it ends (no reloads: js/lifetime.js) -->
@@ -487,8 +495,6 @@
   <meta name="description" content="RONNIE SIMULATOR — a WebXR comedy eating game for Meta Quest 3.">
   <!-- start fetching the 3D Ronnie straight away, alongside everything else -->
   <link rel="preload" href="./assets/ronnie_head.glb" as="fetch" crossorigin>
-  <link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" as="fetch" crossorigin>
-  <link rel="preload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" as="fetch" crossorigin>
   <style>
     /* phones: no double-tap zoom, no text selection or callout menus when you hold a finger down */
     html, body, button, #start, #ui, #touch { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
