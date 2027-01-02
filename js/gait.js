@@ -281,7 +281,7 @@ export class Gait {
     this.f = f;
     // (and a planted foot's turn to lift comes when the body's gone as far past it as it ever goes, whatever they're doing: setting off, or speeding up, the
     // steps come quicker till the feet have caught up. Going steadily it's the same thing. Left to the clock, the first step was left so far behind that the hips dropped 4 cm)
-    let q = 1; if (vb > 0.15 && this.stride > 0.05) { const end = (this.duty - this.share()) * this.stride * sx; for (const ft of feet) if (ft.stance) { const p = frac(this.ph + (ft.side > 0 ? 0 : 0.5)), gone = -((ft.px - root.x) * this.vx + (ft.pz - root.z) * this.vz) / vd, left = this.duty - p; if (left > 0.01) q = Math.max(q, left * this.stride * sx / Math.max(0.12 * this.stride * sx, end - gone)); } }
+    let q = 1; if (vb > 0.15 && this.stride > 0.05) { const end = (this.duty - this.share()) * this.stride * sx; for (const ft of feet) if (ft.stance) { const p = frac(this.ph + (ft.side > 0 ? 0 : 0.5)), nn = this.side > 0.01 ? this.neutral(ft, root.x, root.z, r.yaw, _rk) : null, gone = -((ft.px - root.x) * this.vx + (ft.pz - root.z) * this.vz) / vd + (nn ? ((nn.x - root.x) * this.vx + (nn.z - root.z) * this.vz) / vd * this.side : 0), left = this.duty - p; if (left > 0.01) q = Math.max(q, left * this.stride * sx / Math.max(0.12 * this.stride * sx, end - gone)); } }
     this.quick += (Math.max(hurry, q > 1.06 ? Math.min(q, 2) : 1) - this.quick) * (dt > 0 ? 1 - Math.exp(-dt / 0.05) : 0);
     this.dph = this.need ? f * this.quick * dt : 0; if (this.need) this.ph = frac(this.ph + this.dph);
     this.idleW += ((vb < 0.07 && !anySwing ? 1 : 0) - this.idleW) * (dt > 0 ? 1 - Math.exp(-dt / 0.2) : 0);
@@ -561,6 +561,9 @@ export class Gait {
         ft.ax = _P.x + ft.o0x * s0 + o1x * s + out * cy_ * sx + (ft.ovx || 0) * go;
         ft.az = _P.z + ft.o0z * s0 + o1z * s - out * sy_ * sx + (ft.ovz || 0) * go;
         ft.ay = _P.y + ft.o0y * s0 + o1y * s + (ft.ovy || 0) * go;
+        // (sideways it's a plain step out, or one up to the other: from where it stood to where it goes, low over the floor. Swung like a leg going forwards, turned
+        // to the side, it whipped out and back at 9 m/s and the hips jolted after it)
+        if (this.side > 0.001 && leg.foot && !ft.free) { const q = 0.5 * s + 0.5 * w * w * (3 - 2 * w), u = Math.sin(Math.PI * w), h = (0.045 + 0.02 * Math.min(1, this.amp)) * kH * u * Math.sqrt(u), k = this.side; ft.ax += (ft.x0 + (x1 - ft.x0) * q - ft.ax) * k; ft.az += (ft.z0 + (z1 - ft.z0) * q - ft.az) * k; ft.ay += (ft.y0 + (y1 - ft.y0) * q + h - ft.ay) * k; }
         // how it's tipped on the way: the recorded foot's, from how it was as it came up. And never through the floor: whichever of its heel and ball is lower
         // clears it by a centimetre and a half in the middle of the swing, eased into, as the recorded person's does
         if (leg.foot) { ft.pitch = this.roll(w, true) + (ft.pitch0 - this.roll(0, true)) * (1 - sstep(0, 0.5, w)) + (ft.ovp || 0) * go * 0.8;
