@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""skin.py <who,...> [--out=.045] [--try]: the skin of the upper arm by the sleeve's end, and up inside it, painted again in the arm's own clean skin from just below (it had scuffs, and a square of another shade, where the cloth used to lie on it). By the angle round the arm, faded in. Never on an arm with a tattoo there"""
+"""armskin.py <who,...> [--out=.045] [--try]: the skin of the upper arm by the sleeve's end, and up inside it, painted again in the arm's own clean skin from just below (it had scuffs, and a square of another shade, where the cloth used to lie on it). By the angle round the arm, faded in. Never on an arm with a tattoo there"""
 import sys, cv2, numpy as np
 import mend, ends
 from mend import Body
