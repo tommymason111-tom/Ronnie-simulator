@@ -12,7 +12,7 @@ Choices made overnight, each one line to change.
 - **Ben's kitchen** is the pub's own kitchen, his curtain across the doorway at the far end. `KITCHEN` in `js/nights/plan.js`.
 - **Aidan's pint** is one Guinness with a face, on a plate on his open hand, drawn live in `js/nights/stout.js`. Its eyes follow you and it shuts them out of time with his. Last year's Aidan has a chipped plate, a flat pint and one dead eye. THE SPARE hasn't got one. You hear glass chinking when he moves. At your right gap he stops a step back, so it's never off the edge of the picture.
 - **Ben's in chef's whites** cut to fit him: hat, neckerchief, double row of buttons, apron. A spatula for a right hand, no eye patch. Last year's Ben's are torn. All of it is `tools/nights/cook.py`.
-- **The gold one** is worn and dull now, not polished. Side by side in `gold.jpg`.
+- **The gold one** is worn and dull now, not polished. See `gold.mp4`.
 - **Balloon Dylan** has HALF PINT's place, the same way in and the same rules (`half` in `js/nights/sim.js`). He laughs instead of talking; no new voices. `tools/nights/dylan.py` makes his clothes, balloon and sign.
 - **The conservatory** has its flat ceiling, off `claude/oysterfleet-map`.
 - **Nearer at the gaps.** Whoever's at your left or right fills it now. `ATDOOR` in `js/nights/plan.js`.
@@ -21,8 +21,8 @@ Choices made overnight, each one line to change.
 - **The static after a jump** is 1.9 seconds, down from 3.6. `this.st > 1.9` in `js/nights/index.js`.
 - **The kitchen camera** is lighter than the other eleven, because it's the one you have to keep looking at. `low ?` in `js/nights/index.js`.
 
-Look at, with the sound on: `near.mp4` (them coming up to you: left, right, straight ahead, through the mask), `gold.mp4`, `aidan.mp4`, `dylan.mp4`, then `scares_all.mp4` (all ten jumps). Pictures: `plan.jpg` (who comes which way), `cams.jpg` (the twelve cameras), `kitchen.jpg`, `gold.jpg`, `aidan.jpg`, `ben.jpg`, `dylan.jpg`, `close_all.jpg`. `night4.mp4` is from before the seat moved.
+Look at, with the sound on: `near.mp4` (them coming up to you: left, right, straight ahead, through the mask), `gold.mp4`, `aidan.mp4`, `dylan.mp4`, then `scares_all.mp4` (all ten jumps). Pictures: `plan.jpg` (who comes which way), `cams.jpg` (the twelve cameras), `close_all.jpg` (the four, front and back), `withered.jpg` (the four withered). `night4.mp4` is from before the seat moved.
 
-**Measured (2 January):** loading peak 448 MB, and about 535 MB while you play (plain free roam in the same pub: 743 and 780, measured the same way). A careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
+**Measured (2 January):** loading peak 368 MB, 626 MB while the film's on, and about 535 MB while you play (that one from before the new bodies; plain free roam in the same pub: 743 and 780, measured the same way). A careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
 
 **Not done:** nobody has listened to it or tried it on a real phone, and the whole game's test suite hasn't been run on this branch (this mode's own tests, lint and the game picker pass). It isn't live.

@@ -317,7 +317,7 @@ def make(who):
         if who == 'dylan': O.soup(foot.T, FO, near((n, -0.098)))
         O.ball(an, 0.03, FO)
     clT = S.T
-    O.lathe(cn + [0, -0.09, -0.012], cn + [0, 0.0, 0.0], [(0, 0.026)] + [(k / 12, 0.024 + 0.005 * (k % 2)) for k in range(1, 12)] + [(1, 0.026)], CHE, 2, (92, 94, 98), 20)
+    O.lathe(cn + [0, -0.09, 0.006], cn + [0, 0.0, 0.0], [(0, 0.018)] + [(k / 12, 0.018 + 0.004 * (k % 2)) for k in range(1, 12)] + [(1, 0.022)], CHE, 2, (92, 94, 98), 20)
     # (a shirt collar, stood up round their own neck however thick it is there: low at the front so the chin's clear, high round the back, where a head dropping over shows what's under it)
     nq = np.concatenate([head.T[:, :, :3].reshape(-1, 3), nck.T[:, :, :3].reshape(-1, 3)]); az = hz - 0.016; nr_ = np.hypot(nq[:, 0], nq[:, 2] - az); na = np.arctan2(nq[:, 0], nq[:, 2] - az); nt_ = 40; cr = []
     for i in range(nt_):

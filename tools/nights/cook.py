@@ -26,7 +26,7 @@ def coat(O, cloth, sh, el, wr, hipY, chin, white, g=1.0, long=True, ga=1.0):    
         d = smin(d, arm, 0.050); px = np.exp(-((X - 0.175) / 0.05) ** 2 - ((y - sh[1] + 0.085) / 0.07) ** 2); d = d + 0.0060 * px * np.sin((X + (y - sh[1]) * 0.9) * 110)      # (pulled from under the arm)
         wa = np.exp(-((y - hipY - 0.115) / 0.055) ** 2); d = d + 0.0042 * wa * np.sin(y * 150 + np.sin(Q[:, 0] * 17 + Q[:, 2] * 9) * 2.0); sk = sm(hipY + 0.06, y0, y); d = d - 0.0070 * sk * np.sin(np.arctan2(Q[:, 0], z) * 9 + 0.7)      # (gathered at the apron string, and hanging in soft pleats below)
         d = d + 0.0042 * sm(0.285, 0.245, X) * sm(hipY + 0.10, hipY + 0.16, y) * sm(hipY + 0.44, hipY + 0.30, y) * np.sin(y * 62 + X * 30 + 2.2 * np.sin(Q[:, 0] * 11 + 1) + 0.75 * np.tanh(z / 0.06))      # (and it hangs: long soft folds across him)
-        return np.maximum(d, y0 - y)
+        return -smin(-d, y - y0, 0.026)      # (the hem's rolled: cut off square, the corner fell between the points of it, and showed as nicks all along)
     rig = cloth
     def cloth(Q):      # (his arms turn at the seam of the sleeve, rounded off, and at the elbow)
         b, w = rig(Q); X = np.abs(Q[:, 0]); g = sm(sh[0] - 0.085, sh[0] + 0.030, X) * np.maximum(sm(sh[1] - 0.17, sh[1] - 0.085, Q[:, 1]), sm(0.28, 0.34, X)); e = sm(el[0] - 0.055, el[0] + 0.055, X); lf = Q[:, 0] > 0; a = (g > 0.004) | (X > 0.34); b = np.where(a, np.where(lf, 4, 5), np.where((b == 0) | (b == CHE) | (Q[:, 1] < sh[1] - 0.2), b, CHE)); w = np.where(a, 1 - g, np.where(Q[:, 1] > sh[1] - 0.16, 0, w)); k = e > 0.004; return np.where(k, np.where(lf, FAL, FAR), b), np.where(k, 1 - e, w)
@@ -94,9 +94,9 @@ def frame(O, sh, el, wr, hipY, chin, kneeY, kz, ankX, az, girth, seed=3):      #
     rod = lambda a, b, r, bo, col=STEEL, n=12: O.lathe(np.asarray(a, float), np.asarray(b, float), [(0, 0.0), (0.0, r), (1, r), (1, 0.0)], bo, 2, col, n); bolt = lambda p, r, bo, col=BRASS: O.ball(np.asarray(p, float), r, bo, 2, col, 10)
     ring = lambda y, k: (lambda a, b, c: [np.array([math.sin(t) * (a - k), y - 0.018 * math.cos(t), c + math.cos(t) * (b - k)]) for t in np.linspace(0, 2 * math.pi, 29)])(*[float(v) for v in girth(y)])
     top, bot = sh[1] - 0.140, hipY + 0.17; zs = float(girth((top + bot) / 2)[2]) - 0.075
-    for i in range(7): y = bot + (top - bot) * i / 6; O.tape(np.array(ring(y, 0.058)), 0.0072, CHE, 2, STEEL if i % 2 else DARKS, 8)
+    for i in range(7): y = bot + (top - bot) * i / 6; O.tape(np.array(ring(y, 0.058 if i < 6 else 0.078)), 0.0072, CHE, 2, STEEL if i % 2 else DARKS, 8)
     for y in np.linspace(hipY + 0.11, chin - 0.10, 13): O.lathe([0, y - 0.010, zs], [0, y + 0.010, zs], [(0, 0.0), (0, 0.021), (0.3, 0.027), (0.7, 0.027), (1, 0.021), (1, 0)], CHE, 2, DARKS, 14)
-    rod([0, hipY - 0.02, zs], [0, chin - 0.07, zs], 0.012, CHE); f0 = lambda y: float(girth(y)[1]) + float(girth(y)[2]) - 0.044; rod([0, bot, f0(bot)], [0, top, f0(top)], 0.011, CHE, BRASS)
+    rod([0, hipY - 0.02, zs], [0, chin - 0.105, zs], 0.012, CHE); f0 = lambda y: float(girth(y)[1]) + float(girth(y)[2]) - 0.044; rod([0, bot, f0(bot)], [0, top, f0(top)], 0.011, CHE, BRASS)
     ym = (top + bot) / 2 + 0.01; O.box(np.array([0.0, ym, 0.02]), [0.060, 0.075, 0.045], CHE, 4, (58, 62, 60), gloss=0.35)      # (the works: a box with a dial, a lamp and a fan belt)
     for k, (x, y, r, c) in enumerate(((-0.026, 0.040, 0.016, (226, 220, 200)), (0.026, 0.040, 0.010, (150, 30, 26)), (0.0, -0.022, 0.030, BRASS))): O.lathe([x, ym + y, 0.064], [x, ym + y, 0.073], [(0, 0), (0, r), (1, r), (1, 0)], CHE, 2 if k == 2 else 4, c, 18)
     for s in (1, -1):
