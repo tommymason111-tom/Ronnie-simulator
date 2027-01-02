@@ -2,6 +2,7 @@
 // (view.js), the page (hud.js) and the sounds (sound.js). In a room there's nothing to pick: everybody's themselves, and it's off as soon as they're all there (net.js)
 //   ready() (main.js, while the place is being made) then start(g) -> { update(dt), viewCam(), covered, still, resting(), dispose() }
 // (main.js holds it as director.fives, as it does 5-A-SIDE and ROCKET LEAGUE: one match on at a time, and the page, the pause and the frame treat them alike)
+import { getJs } from '../getjs.js';
 import * as THREE from 'three';
 import { record as rival, endLine, newGame as newRivals } from '../rivals.js';
 import { Race, DT, SEATS, FILL, LAPS, F, FOOD, GO, clock, nth } from './sim.js';
@@ -23,7 +24,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') 
 // how long everybody's waited for before it's off without them (s); how long after you're home before how it finished comes up
 const WAIT = 9, HOME = 4.2; let View = null, FOODS = null;
 // (rest: everything else the race is made of, on its way. Nobody's own body and no voices come till it's here: the phone's line is narrow, and the race has neither)
-export async function ready(up = false) { if (up && View && FOODS) return { start, ahead, rest: Promise.resolve() }; loadPics(); more(WHO.map(w => carNo(w, myLook(w)[0]))); const [v] = await Promise.all([import('./view.js'), loadCss()]), L = likely(); View = v; const mine = v.fetchAll(L.filter(q => q.level === null).slice(0, 1)), all = Promise.all([v.fetchLook(), v.fetchAll(L), v.fetchLidl(), v.fetchMates(L.map(q => q.id))]).catch(() => {}); [, FOODS] = await mine; return { start, ahead, rest: all }; }
+export async function ready(up = false) { if (up && View && FOODS) return { start, ahead, rest: Promise.resolve() }; loadPics(); more(WHO.map(w => carNo(w, myLook(w)[0]))); const [v] = await Promise.all([getJs('trolley/view.js'), loadCss()]), L = likely(); View = v; const mine = v.fetchAll(L.filter(q => q.level === null).slice(0, 1)), all = Promise.all([v.fetchLook(), v.fetchAll(L), v.fetchLidl(), v.fetchMates(L.map(q => q.id))]).catch(() => {}); [, FOODS] = await mine; return { start, ahead, rest: all }; }
 // who's most likely to be in it: you and seven more, or the room's people and the computer's. (Kept till it's been raced, so that what's got ready ahead is what's wanted)
 let LIKELY = null; function likely() {
   const net = window.ronnieMP && window.ronnieMP.net, on = !!(net && net.connected), is = (c) => (WHO.includes(c) ? c : 'ronnie'), mine = is(net && net.char), me = (!on && WHO.includes(load().id) && load().id) || mine, folk = on ? [...new Set([mine, ...[...net.players.values()].map(p => is(p.char))])].slice(0, SEATS) : [me], k = on + folk.join() + myLook(me);

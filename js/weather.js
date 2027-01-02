@@ -18,6 +18,7 @@
 //   - Lights are never added or removed (that rebuilds every shader): only the sun's light moves, dims and turns to
 //     moonlight, and the level's own glows get brighter at night.
 // Imposter's lights-out and its fog are left in charge while they're on (see dim() in imposter.js and fogLock).
+import { getJs } from './getjs.js';
 import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
 import { late, breath } from './breath.js';
@@ -539,7 +540,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   // -- the map, and every lit surface pointed at it
   const map = await buildMap(renderer, scene, room, outdoor);
   setMask(map.tex); const real = REAL.has(place), ao = real ? await makeAO(map) : null, casters = real ? castersOf(scene) : null; if (ao) setAO(ao);
-  let bodies = () => []; if (real) import('./quality.js').then(q => { bodies = q.bodies; });
+  let bodies = () => []; if (real) getJs('quality.js').then(q => { bodies = q.bodies; });
   const lampsIn = []; for (const [, list] of (room.kitLights && room.kitLights.lamps) || []) for (const l of list) if (l[1] > 1.7 && l[1] < 7) lampsIn.push(l); for (const h of (room.kitLights && room.kitLights.halos && room.kitLights.halos.list) || []) if (h[3] >= 0.5 && h[1] > 1.7 && h[1] < 7) lampsIn.push(h);
   // PUDDLES IN THE SURFACES, OR NOT (WX_DRY, above). Once this place has had them it keeps them, so nothing's built again for the next dry game in it. Pitches with a sky of their own have them always
   let hadWet = !real, asked = new Set(), lookT = 0, waiting = [], later = null; const isIn = () => DRY.WX_DRY === undefined, rains = () => { const T = WEATHERS[S.type]; return T.rain > 0 || T.snow > 0 || T.hail > 0; };

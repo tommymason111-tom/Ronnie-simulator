@@ -1,5 +1,5 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.544';
+var GAME_VERSION = '2.31.546';
 // (what's new and when each update came out: js/updates.js, fetched by gameNotes below)
 
 // LOADING STEPS: main.js ticks these off as it gets there (the squad's models, the place, the food, then GO)
@@ -138,7 +138,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // (back a step: from one of those to the list, and from the list out)
   const setOpen = () => { gameNotes(); setY = 0; setTab('game'); $('#settings').hidden = false; }, setShut = () => { $('#settings').hidden = true; }, setBack = window.__setBack = () => { if (setAt === 'game') setShut(); else setTab('game'); };
   $('#cog').addEventListener('click', setOpen);
-  $('#lb-open').addEventListener('click', () => { import('./leaderboard.js').then(m => m.openBoards()).catch(() => {}); });
+  $('#lb-open').addEventListener('click', () => { window.getJs('leaderboard.js').then(m => m.openBoards()).catch(() => {}); });
   // (the leaderboards or a FRIENDS box up over the title: body.m-modal hides the title under it (index.html). Watched at the
   // page's top level only (they're its children), not with a page-wide :has() in the style, which was a whole restyle of
   // the title every frame in Search & Destroy; leaderboard.js calls it too as its box starts to fade, 2.31.401)
@@ -159,12 +159,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { const sb = $('#set-stats'), on = () => { try { return localStorage.getItem('rs_stats2') === '1'; } catch (e) { return false; } }, lab = () => sw(sb, on());
       if (sb) { lab(); setSync.push(lab); sb.addEventListener('click', () => { try { localStorage.setItem('rs_stats2', on() ? '0' : '1'); } catch (e) {} lab(); }); } }
     // SOUND and VOICES: the two sliders that matter most, as switches (mixui.js sndOn). CONTROLS: how to play
-    { const A = () => import('./mixui.js'); for (const [id, k] of [['#set-sound', 'master'], ['#set-voices', 'voices']]) { const b = $(id), lab = () => A().then(M => sw(b, M.sndOn(k))).catch(() => {}); setSync.push(lab); b.addEventListener('click', () => A().then(M => { M.setSnd(k, !M.sndOn(k)); sw(b, M.sndOn(k)); }).catch(() => {})); }
+    { const A = () => window.getJs('mixui.js'); for (const [id, k] of [['#set-sound', 'master'], ['#set-voices', 'voices']]) { const b = $(id), lab = () => A().then(M => sw(b, M.sndOn(k))).catch(() => {}); setSync.push(lab); b.addEventListener('click', () => A().then(M => { M.setSnd(k, !M.sndOn(k)); sw(b, M.sndOn(k)); }).catch(() => {})); }
       try { const m = JSON.parse(localStorage.getItem('rs_mix') || '{}'); sw($('#set-sound'), m.master !== 0); sw($('#set-voices'), m.voices !== 0); } catch (e) {} }
     $('#set-how').addEventListener('click', () => { setShut(); show('how'); });
     // SOUND: the sliders and the buzz (mixui.js, the pause menu's too), built fresh each time SETTINGS opens, so the page is
     // ready when you get to it
-    const mixUp = async () => { const m = await import('./mixui.js'); if (!document.getElementById('mixcss')) { const st = document.createElement('style'); st.id = 'mixcss'; st.textContent = m.MIX_CSS; document.head.appendChild(st); } m.buildMix($('#set-mix')); };
+    const mixUp = async () => { const m = await window.getJs('mixui.js'); if (!document.getElementById('mixcss')) { const st = document.createElement('style'); st.id = 'mixcss'; st.textContent = m.MIX_CSS; document.head.appendChild(st); } m.buildMix($('#set-mix')); };
     setSync.push(() => { mixUp().catch(() => {}); });
     $('#set-mixbtn').addEventListener('click', () => { if (!$('#set-mix .mixui')) mixUp().catch(() => {}); });
     // DEV: the code box opens with the page (not again once the maps are showing)
@@ -187,7 +187,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const start = $('#start');
 
   // ---------------------------------------------------------------- little sounds + buzz
-  let AUD = null; import('./audio.js').then(m => { AUD = m; }).catch(() => {});
+  let AUD = null; window.getJs('audio.js').then(m => { AUD = m; }).catch(() => {});
   // (menu clicks never sound the same twice running: the pitch moves a few percent either way and the waveform changes)
   const BLIPS = [['square', 1], ['triangle', 1.6], ['sine', 1.8], ['sawtooth', 0.7]]; let lastBlip = { w: '', k: 1 }; window.__blipLog = [];
   function blip(f = 660, d = 0.08, type = 'square', vol = 0.06) {
@@ -210,7 +210,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the home screen's eating sounds are the game's own recordings (the recording set bite_home is 4 real bites, a different one each time with a
   // slight pitch change; 'bleurgh' for the bad snack (no gulp: the owner took the swallow sound out)), through the sound mix. The old beeps are only the fallback
   // for a browser that can't play them.
-  const homeSfx = (name, rec, vol, fall) => (navigator.userActivation && !navigator.userActivation.hasBeenActive ? Promise.reject() : import('./audio.js')).then(A => { A.initAudio(); const c = A.audioCtx(); if (!c || c.state !== 'running') { try { fall(); } catch (e) {} if (c) c.resume().catch(() => {}); return; } A.sfx(name, null, vol, rec); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {} }).catch(() => { try { fall(); } catch (e) {} });
+  const homeSfx = (name, rec, vol, fall) => (navigator.userActivation && !navigator.userActivation.hasBeenActive ? Promise.reject() : window.getJs('audio.js')).then(A => { A.initAudio(); const c = A.audioCtx(); if (!c || c.state !== 'running') { try { fall(); } catch (e) {} if (c) c.resume().catch(() => {}); return; } A.sfx(name, null, vol, rec); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {} }).catch(() => { try { fall(); } catch (e) {} });
   const chompSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('bite_home'); homeSfx('chomp', 'bite_home', 0.8, () => { blip(180, 0.07, 'sawtooth', 0.08); setTimeout(() => blip(140, 0.06, 'sawtooth', 0.07), 90); }); };
   // a drink (the can): a gulp each swallow as the can tips back, then an "ahh" (the game's own synthesised gulp and ahh in audio.js; food's swallow stays silent)
   const drinkSfx = (n) => { window.__homeSfx = (window.__homeSfx || []).concat(n); homeSfx(n, null, n === 'ahh' ? 0.6 : 0.85, () => blip(n === 'ahh' ? 300 : 120, 0.1, 'sine', 0.07)); };
@@ -263,15 +263,15 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // PLAY). Never in a headset. Back to the menu (a new page), it starts again with the first tap
   // (audio.js is fetched as the page opens, so the first tap itself starts the sound. Fetched after it, an iPhone no longer counted
   // that tap, and the menus were silent until the next one)
-  let tuneOK = false, AU = null; const auP = import('./audio.js').then(A => (AU = A), () => null);
+  let tuneOK = false, AU = null; const auP = window.getJs('audio.js').then(A => (AU = A), () => null);
   const titleTune = () => { if (!tuneOK) return; const on = !window.__gameOn && !document.body.classList.contains('hero-vr'), go = (A) => { if (!A) return; if (on) A.initAudio(); A.titleMusic(on); };
-    if (AU) try { go(AU); } catch (e) {} else auP.then(A => A || import('./audio.js')).then(go).catch(() => {}); };
+    if (AU) try { go(AU); } catch (e) {} else auP.then(A => A || window.getJs('audio.js')).then(go).catch(() => {}); };
   for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, (e) => { if (!e.isTrusted) return; const c = tuneOK && AU && AU.audioCtx(); if (!tuneOK || (AU && !c)) { tuneOK = true; titleTune(); } }, { capture: true, passive: true });      // (capture: a tap that something on the page keeps to itself still counts)
   window.__titleTune = titleTune;
   // PLAY: squashes under your thumb, with a crunch and a buzz (the game's own sound and haptics: audio.js sfx)
   { const pb = $('.playbtn'), up = () => setTimeout(() => pb.classList.remove('press'), 90);
     pb.addEventListener('pointerdown', () => { pb.classList.add('press');
-      import('./audio.js').then(A => { A.initAudio(); const c = A.audioCtx(); if (c && c.state !== 'running') c.resume().then(() => A.sfx('crunch', null, 0.9)).catch(() => {}); else A.sfx('crunch', null, 0.9); }).catch(() => {}); });
+      window.getJs('audio.js').then(A => { A.initAudio(); const c = A.audioCtx(); if (c && c.state !== 'running') c.resume().then(() => A.sfx('crunch', null, 0.9)).catch(() => {}); else A.sfx('crunch', null, 0.9); }).catch(() => {}); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) pb.addEventListener(ev, up); }
   start.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return;
@@ -289,7 +289,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const HM = window.__homeRonnie = { score: 0, stage: 0, talkUntil: 0, lastTouch: performance.now(), lastFeed: performance.now(), lastHangry: 0, hangry: false, hint: null, log: [], fed: 0 };
   const FALLBACK = { 'home.tap0': ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?'], 'home.tap1': ['Oi. Hands off the face, mate.'], 'home.tap2': ['Right, that\'s enough of that now.'], 'home.tap3': ['OI! WHAT DID I JUST SAY?!'], 'home.calm': ['Fine. I\'m calm.'], 'home.hangry': ['Oi. Is anyone going to feed me, or what?'], 'home.happy': ['Lovely. Now THAT\'S service.'], 'home.spit': ['BLEURGH! Is that broccoli?!'] };
   let LINES = null, VOICES = null;
-  Promise.all([import('./ronnielines.js'), import('./voices.js')]).then(([L, V]) => { LINES = L.RONNIE_LINES; VOICES = V; }).catch(() => {});
+  Promise.all([window.getJs('ronnielines.js'), window.getJs('voices.js')]).then(([L, V]) => { LINES = L.RONNIE_LINES; VOICES = V; }).catch(() => {});
   // (the title page is the one on show AND nothing's up over it: SETTINGS, the leaderboards, friends and its bell's list
   // are boxes over this page, not pages of their own, so "current" alone said yes under them (FEED RONNIE came up over the
   // settings, the owner 2026-12-08). js/uistate.js knows what's up)
@@ -306,7 +306,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       say.textContent = text; say.dataset.stage = HM.stage; say.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => say.classList.remove('on'), ms);
       if (window.ronnieHero) window.ronnieHero.talk(ms / 1000); HM.log.push({ key, text, stage: HM.stage, t: Math.round(performance.now()) }); if (HM.log.length > 60) HM.log.shift(); };
     const tapped = !navigator.userActivation || navigator.userActivation.hasBeenActive;      // (before the first tap there's no sound to start: he's shown, silently)
-    import('./audio.js').then(A => { if (!tapped) return null; A.initAudio(); const c = A.audioCtx(); return c && c.state !== 'running' ? c.resume().catch(() => {}) : null; }).catch(() => {}).then(() => {
+    window.getJs('audio.js').then(A => { if (!tapped) return null; A.initAudio(); const c = A.audioCtx(); return c && c.state !== 'running' ? c.resume().catch(() => {}) : null; }).catch(() => {}).then(() => {
       let spoke = false; try { spoke = !!(VOICES && VOICES.voiceLine('ronnie', text, null, { key: 'ronnie-home', pri: 3, vol: 1, onStart: show, onCut: () => { HM.talkUntil = 0; say.classList.remove('on'); } })); } catch (e) {}
       if (!spoke) show(0); });
   }
@@ -804,12 +804,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // (the loading screen as it is now: to put it straight back up as a new page opens)
   const lsLook = () => { const cs = document.getElementById('loadscreen').style; return { label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg'), ...(window.LoadInk ? window.LoadInk.now() : {}) }; };
   async function mpConnect(code) {
-    const { Net, RELAY } = await import('./net.js'); await import('./rivals.js');      // (window.RSRivals, for the lobby's cards)
+    const { Net, RELAY } = await window.getJs('net.js'); await window.getJs('rivals.js');      // (window.RSRivals, for the lobby's cards)
     if (mp.net) mp.net.leave();
     const net = mp.net = new Net(); net.char = mpChar;
     { const leave0 = net.leave.bind(net); net.leave = () => { unmarkRoom(); return leave0(); }; }      // (out of the room on purpose)
     const relay = window.__relay || RELAY;
-    mp.RO = mp.RO || await import('./roomopts.js');      // (fetched BEFORE connecting: while it loaded, the host's "we're playing X" could arrive with nobody listening, and a guest sat on "waiting for the host" for ever)
+    mp.RO = mp.RO || await window.getJs('roomopts.js');      // (fetched BEFORE connecting: while it loaded, the host's "we're playing X" could arrive with nobody listening, and a guest sat on "waiting for the host" for ever)
     // a guest hears which game to load (the host starting one, or one already going when you join or come back): one
     // handler from the moment the line's open, so it can't be missed
     net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string' || !ALLPLACES.some(x => x.id === m.place) || !modeInfo(m.mode)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; if (window.RSSky) window.RSSky.hear(m.sky); const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
@@ -870,7 +870,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     return w;
   }
   $('#mp-host2').addEventListener('click', async () => {
-    const { newCode } = await import('./net.js'); let code = newCode();
+    const { newCode } = await window.getJs('net.js'); let code = newCode();
     mpStatus('Setting up your room…');
     // (a new code that turns out to be someone else's room, with people in it: another code. It used to go in as its "host"
     // with the host's buttons, while the room's real host ran the game)
@@ -890,7 +890,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $('#room-chat-send').addEventListener('click', sendChat); $('#room-chat-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
   $('#room-ready').addEventListener('click', () => { if (!mp.net) return; mp.ready = !mp.ready; mp.net.send({ t: 'ready', r: mp.ready ? 1 : 0 }); if (mp.ready) sndUI('ready'); else blip(500, 0.08); lobby(); });
   // the lobby's own sounds (audio.js: joining, leaving, ready, being removed)
-  const sndUI = (n) => { import('./audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.7); } catch (e) {} }).catch(() => {}); };
+  const sndUI = (n) => { window.getJs('audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.7); } catch (e) {} }).catch(() => {}); };
   $('#room-players').addEventListener('click', (e) => { const k = e.target.closest('[data-kick]'); if (!k || !mp.net) return; const p = mp.net.players.get(k.dataset.kick) || [...mp.net.players.values()].find(x => String(x.id) === k.dataset.kick);
     if (!p || !confirm(`Remove ${p.name || 'this player'} from the room?`)) return; mp.net.send({ t: 'kick', to: p.id, why: 'kick' }); sysChat(`${p.name || 'A player'} was removed`); });
   // the host's room options (everyone else sees them, greyed)
@@ -989,7 +989,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const fakesSaved = () => { try { return JSON.parse(sessionStorage.getItem('rs_fakes') || 'null'); } catch (e) { return null; } };
   const saveFakes = () => { try { const f = window.__fakes; if (f && f.code) sessionStorage.setItem('rs_fakes', JSON.stringify({ code: f.code, n: f.bots.length, pids: f.pids() })); else sessionStorage.removeItem('rs_fakes'); } catch (e) {} };
   async function startFakes(code, n) {
-    const m = await import('./fakeplayers.js'), ft = fakesSaved();
+    const m = await window.getJs('fakeplayers.js'), ft = fakesSaved();
     if (window.__fakes) window.__fakes.stop();
     window.__fakes = m.startFakePlayers(code, n, window.__relay || undefined, ft && ft.code === code ? ft.pids || [] : []);
     saveFakes(); drawFakes();
@@ -1012,7 +1012,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // the page into a newer version part-way through setting up, and that reload used to land on the title screen)
     const open = async () => {
       show('mp'); mpStatus(`\uE027 Setting up a test room with ${n} fake player${n === 1 ? '' : 's'}…`);
-      try { const { newCode } = await import('./net.js'); const code = newCode();
+      try { const { newCode } = await window.getJs('net.js'); const code = newCode();
         await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `ROOM ${code}`; mpStatus(''); show('room'); lobby();
         try { sessionStorage.removeItem('rs_devmp_req'); history.replaceState(null, '', location.pathname); } catch (e) {}
         try { sessionStorage.removeItem('rs_fakes'); } catch (e) {} await startFakes(code, n);
@@ -1104,7 +1104,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const devOn = (d) => $$('#devrow .dev').forEach(x => x.classList.toggle('on', x.dataset.d === d));
   devOn(touchy ? 'touch' : 'pc');
   // (VR is paused, config.js VR_ENABLED: the QUEST icon, the HEADSET tab and ENTER VR stay hidden unless html.vr-on, and nothing asks for a headset)
-  import('./config.js').then(C => { if (!C.vrOn()) return; document.documentElement.classList.add('vr-on');
+  window.getJs('config.js').then(C => { if (!C.vrOn()) return; document.documentElement.classList.add('vr-on');
     try { if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) { devOn('vr'); pickTab('vr'); } }).catch(() => {}); } catch (e) {}
   }).catch(() => {});
 
@@ -1143,7 +1143,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // heavy level-building starts, so the screen never just freezes on you. (Nothing on the way can stop it: a
       // loading-screen hiccup used to leave LET'S EAT doing nothing for ever, not even loading)
       // (RACE A MATE on your own: its own first page straight over it, and the loading goes on behind: js/trolley/index.js front, main.js runGame. Not if nobody's tapped since the page was loaded: PLAY has to be tapped for a phone to give any sound)
-      window.__first = mode === 'trolley' && !(mp.net && mp.net.connected) && navigator.userActivation && navigator.userActivation.hasBeenActive && !document.body.classList.contains('vr-capable') ? import('./trolley/index.js').then(m => m.front(mp.net)).catch(e => { console.warn('the first page', e); return null; }) : null;
+      window.__first = mode === 'trolley' && !(mp.net && mp.net.connected) && navigator.userActivation && navigator.userActivation.hasBeenActive && !document.body.classList.contains('vr-capable') ? window.getJs('trolley/index.js').then(m => m.front(mp.net)).catch(e => { console.warn('the first page', e); return null; }) : null;
       if (window.__first && window.__holdFor) window.__holdFor(window.__first.then(() => new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); })));      // (whatever's half made behind the lobby waits till it's on the screen: js/breath.js)
       const ls = document.getElementById('loadscreen');
       try { if (ls) showLoading(ls, place, mode); } catch (e) { console.warn('loading screen', e); try { ls.classList.add('on'); } catch (e2) {} }
@@ -1391,7 +1391,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       tvr.addEventListener('click', () => {
         const h = window.ronnieHero;
         if (!h || !h.enterVR) { tvr.textContent = 'LOADING RONNIE…'; return; }
-        import('./audio.js').then(A => A.titleMusic(false)).catch(() => {});      // (no title tune in the headset)
+        window.getJs('audio.js').then(A => A.titleMusic(false)).catch(() => {});      // (no title tune in the headset)
         h.enterVR().catch(err => { tvr.textContent = 'VR FAILED: ' + err.message; });
       });
     }

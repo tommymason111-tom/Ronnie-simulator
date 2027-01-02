@@ -21,7 +21,7 @@ export async function shadersIn(r, scene, cam, gone = never, into = null) { cons
 export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f(), turn = null) {
   await by(() => shadersIn(r, scene, cam, gone, into)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
   scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const u of Object.values(r.properties.get(m).uniforms || {})) add(u && u.value); } });
-  for (const t of T) { const p = r.properties.get(t); if (p.__webglTexture && p.__version === t.version) T.delete(t); } const open = (t) => t.image.decode ? t.image.decode().catch(() => {}) : null; if (turn) await Promise.all([...T].map(open));      // (each opened takes a picture of the page's own: together, where that's a quarter of a second)
+  for (const t of T) { const p = r.properties.get(t); if (p.__webglTexture && p.__version === t.version) T.delete(t); } const open = (t) => t.image.decode ? Promise.race([t.image.decode().catch(() => {}), wait(3000)]) : null; if (turn) await Promise.all([...T].map(open));      // (each opened takes a picture of the page's own: together, where that's a quarter of a second)
   for (const t of T) { if (!turn) await open(t); await (turn ? turn() : wait(0)); if (gone()) return; by(() => r.initTexture(t)); }
 }
 // (drawn on as if it was the page's own canvas, so with the very same shaders)

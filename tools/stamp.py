@@ -29,8 +29,33 @@ imports = {
 for m in mods:
     imports['./' + m] = './' + m + '?v=' + v
 
+# which file imports which, by its place in the import map (window.getJs in index.html fetches the lot before it imports any of it: a file dropped once on an
+# iPhone is never asked for again). n: a list for each file; x: the ones from outside js/, which come after them
+AT = {m: i for i, m in enumerate(mods)}
+BUF, GLTF, MESH = 'three/addons/utils/BufferGeometryUtils.js', 'three/addons/loaders/GLTFLoader.js', 'three/addons/webxr/XRHandMeshModel.js'
+OUT = {GLTF: [BUF, 'three'], BUF: ['three'], MESH: [GLTF], 'three/addons/webxr/XRHandPrimitiveModel.js': ['three'], 'three/addons/webxr/XRHandModelFactory.js': [MESH, 'three/addons/webxr/XRHandPrimitiveModel.js', 'three'],
+       'three/addons/libs/motion-controllers.module.js': [], 'three/addons/webxr/XRControllerModelFactory.js': ['three/addons/libs/motion-controllers.module.js', GLTF, 'three']}      # (three's own files at 0.170: what each imports)
+FROM = re.compile(r"""(?:^|[;}\s])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?['"]([^'"\n]+)['"]""")
+needs, outside = [], []
+def num(u):
+    if u not in outside:
+        outside.append(u)
+        for w in OUT.get(u, ['three'] if u.startswith('three/addons/') else []): num(w)
+    return len(mods) + outside.index(u)
+for m in mods:
+    s, r = open(os.path.join(ROOT, m), encoding='utf8').read(), set()
+    for u in FROM.findall(s):
+        q = os.path.normpath(os.path.join(os.path.dirname(m), u)).replace(os.sep, '/') if u.startswith('.') else None
+        if q in AT: r.add(AT[q])
+        elif q is None and (u == 'cannon-es' or u.split('/')[0] == 'three'): r.add(num(u))
+    needs.append(sorted(r))
+k = 0
+while k < len(outside):
+    needs.append(sorted({num(w) for w in OUT.get(outside[k], ['three'] if outside[k].startswith('three/addons/') else [])})); k += 1
+
 p = os.path.join(ROOT, 'index.html')
 html = open(p).read()
+html = re.sub(r'<script>window\.__needs = .*?;</script>', lambda _: '<script>window.__needs = ' + json.dumps({'x': outside, 'n': needs}, separators=(',', ':')) + ';</script>', html, count=1)
 block = '<script type="importmap">\n' + json.dumps({'imports': imports}, indent=2) + '\n  </script>'
 html = re.sub(r'<script type="importmap">.*?</script>', lambda _: block, html, count=1, flags=re.S)
 html = re.sub(r"window\.GAME_BUILD = '[^']*'", "window.GAME_BUILD = '" + v + "'", html)
