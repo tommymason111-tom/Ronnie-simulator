@@ -20,6 +20,54 @@ def regions(c, n, CW, order, J):
         out[side & (own('clavicle_' + s, 'upperarm') > .35) & (c[:, 1] > sh - .09)] = ri('shoulder_' + s); out[arm & (t < .22)] = ri('shoulder_' + s); out[arm & (t >= .22)] = ri('upperarm_' + s); out[arm & (f > 0) & (t > .8)] = ri('forearm_' + s); out[side & (own('hand', 'fingers', 'middle') > .5)] = ri('hand_' + s)
         k, an = J['shin_' + s][1], J['foot_' + s][1]; leg = side & (c[:, 1] < hip - .055 + .25 * np.clip(np.abs(c[:, 0]) - .05, 0, .12)) & (a < .3); out[leg] = ri('thigh_' + s); out[leg & (c[:, 1] < k)] = ri('shin_' + s); out[leg & (c[:, 1] < an + .012)] = ri('foot_' + s)
     up = (c - np.array(neck)) @ unit(np.array([0, 1., .35])); nk = own('neck', 'head'); out[(nk > .5) & (up > -.02)] = ri('neck'); out[own('head') > .5] = ri('head'); return out
+def poses(J, names):
+    """the driving bones' moves from arms out, in the ways an arm goes: up, half up, forward, down, back a little"""
+    from scipy.spatial.transform import Rotation as Q
+    out = []
+    for dn, fw in ((90, 0), (45, 0), (0, -90), (-80, 0), (-60, 35), (60, -60)):
+        M4 = np.tile(np.eye(4), (len(names), 1, 1))
+        for s, x in (('l', 1), ('r', -1)):
+            sh = np.array(J['shoulder']) * [x, 1, 1]; R = (Q.from_euler('z', dn * x, degrees=True) * Q.from_euler('y', fw * x, degrees=True)).as_matrix()
+            for b in ('upperarm_', 'forearm_', 'hand_', 'upperarm_twist_', 'forearm_twist_'): m = M4[names.index(b + s)]; m[:3, :3] = R; m[:3, 3] = sh - R @ sh
+        out.append(M4)
+    return out
+def shares(bones, C, CW, J, P, F, SJ, SW, log, far=.34):
+    """each point of a bare shoulder's shares of the patches round it, worked out so that it goes where its own smooth shares of chest and arm would take it, in every pose (by nearness alone two points side by side went different ways: nicks all along the outline with the arms up)"""
+    from scipy.spatial import cKDTree
+    nd = next(i for i, b in enumerate(bones) if b.get('c')); names = [b['name'] for b in bones[:nd]]; use = np.unique(F); u, ix, wv = np.unique(np.round(P[use] * 1e5).astype(int), axis=0, return_index=True, return_inverse=True); wv = wv.ravel(); first = use[ix]; W = P[first]; cw = CW[first]; sh = np.array(J['shoulder'])
+    q = np.flatnonzero((np.minimum(np.linalg.norm(W - sh, axis=1), np.linalg.norm(W - sh * [-1, 1, 1], axis=1)) < far) & (cw[:, names.index('head')] < .02)); pj = np.array([i for i in range(nd, nd + len(C)) if bones[i].get('kind') not in ('finger', 'face') and not bones[i]['name'].startswith(('skull', 'ear'))]); hd = np.array([bones[i]['head'] for i in pj]); K = 10
+    f = np.zeros(len(P), int); f[use] = wv; nb = np.zeros((len(W), 3)); c = P[F]; n = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]); [np.add.at(nb, f[F[:, a]], n) for a in range(3)]; nb = unit(nb); hn = nb[cKDTree(W).query(hd)[1]]
+    dd = np.linalg.norm(W[q][:, None] - hd[None], axis=2) + .05 * np.clip(.3 - nb[q] @ hn.T, 0, 1) + .03 * np.abs(cw[q][:, None] - C[pj - nd][None]).sum(2); o = np.argsort(dd, 1)[:, :K]; d = np.take_along_axis(dd, o, 1); w0 = np.clip(1 - d / (d[:, 4:5] * 1.25), 0, 1) ** 2; w0 /= w0.sum(1, keepdims=True); h = np.c_[W[q], np.ones(len(q))]; A, T = [], []
+    for M4 in poses(J, names):
+        D = np.array([BN.dq(m) for m in M4]); B = BN.blend(C[pj - nd], D); A.append(np.einsum('vkij,vj->vki', B[o], h)[:, :, :3]); T.append(np.einsum('vij,vj->vi', BN.blend(cw[q], D), h)[:, :3])
+    A, T = np.concatenate(A, 2), np.concatenate(T, 1); off = lambda w, A: np.linalg.norm((np.einsum('vk,vkc->vc', w, A) - T).reshape(len(q), -1, 3), axis=2).max(1)
+    def fit(A, w0, keep=2e-5, turns=400):
+        H = np.einsum('vkc,vjc->vkj', A - T[:, None], A - T[:, None]); k = A.shape[1]; H = H + keep * np.eye(k); st = 1 / np.maximum(np.trace(H, axis1=1, axis2=2), 1e-9); w = w0.copy(); y, t = w.copy(), 1.
+        for _ in range(turns):
+            g = np.einsum('vkj,vj->vk', H, y) - keep * w0; z = y - st[:, None] * g; r = -np.sort(-z, 1); c = np.cumsum(r, 1) - 1; ok = r - c / np.arange(1, k + 1) > 0; m = k - 1 - np.argmax(ok[:, ::-1], 1); z = np.maximum(z - (c[np.arange(len(z)), m] / (m + 1))[:, None], 0); t1 = (1 + np.sqrt(1 + 4 * t * t)) / 2; y = z + (t - 1) / t1 * (z - w); w, t = z, t1
+        return w
+    w = fit(A, w0); b4 = np.argsort(-w, 1)[:, :4]; A4 = np.take_along_axis(A, b4[:, :, None], 1); w4 = np.take_along_axis(w, b4, 1); w4 /= w4.sum(1, keepdims=True); w4 = fit(A4, w4); ease = np.clip((far - np.minimum(np.linalg.norm(W[q] - sh, axis=1), np.linalg.norm(W[q] - sh * [-1, 1, 1], axis=1))) / .06, 0, 1)
+    j0, v0 = SJ[first[q]], SW[first[q]]; X = np.zeros((len(q), len(bones))); r = np.arange(len(q))[:, None]; np.add.at(X, (r, j0), v0 * (1 - ease)[:, None]); np.add.at(X, (r, pj[np.take_along_axis(o, b4, 1)]), w4 * ease[:, None]); i = np.argsort(-X, 1)[:, :4]; v = np.take_along_axis(X, i, 1); v /= v.sum(1, keepdims=True)
+    a, b = off(w0, A), off(w4, A4); log(f'bare shoulders: {len(q)} points, off their smooth way by {1000 * np.percentile(a, 98):.1f} mm by nearness, {1000 * np.percentile(b, 98):.1f} now'); at = np.full(len(W), -1); at[q] = np.arange(len(q)); m = at[wv]; k = m >= 0; SJ, SW = SJ.copy(), SW.copy(); SJ[use[k]], SW[use[k]] = i[m[k]], v[m[k]]; return SJ, SW
+def raised(bones, C, J, P, F, SJ, SW, log, turns=12, keep=.01):
+    """bare shoulders with the arm straight up: the skin there folded on itself in nicks, each patch going its own way (sleeves hide it on the dressed ones). The shape the patches make is smoothed, and how far each of them has to be moved as the arm goes up (js/rig.js, p.up) is solved
+    from that, all together. In place; arms down or out to the side nothing changes"""
+    from scipy.spatial.transform import Rotation as Q; from scipy.sparse import coo_matrix, vstack, identity; from scipy.sparse.linalg import lsqr
+    nd = next(i for i, b in enumerate(bones) if b.get('c')); names = [b['name'] for b in bones[:nd]]; ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    use = np.unique(F); u, wv = np.unique(np.round(P[use] * 1e5).astype(int), axis=0, return_inverse=True); wv = wv.ravel(); win = np.full(len(P), -1); win[use] = wv; first = np.zeros(len(u), int); first[wv] = use; f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.r_[e, e[:, ::-1]]; n = len(u)
+    G = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)).tocsr(); G.data[:] = 1; dg = np.maximum(np.asarray(G.sum(1)).ravel(), 1); W0 = P[first]; sj, sw = SJ[first], SW[first]
+    for s, x in (('l', 1), ('r', -1)):
+        sh = np.array(J['shoulder']) * [x, 1, 1]; R = Q.from_euler('z', 90 * x, degrees=True).as_matrix(); M4 = np.tile(np.eye(4), (nd, 1, 1))
+        for b in ('upperarm_', 'forearm_', 'hand_', 'upperarm_twist_', 'forearm_twist_'): m = M4[names.index(b + s)]; m[:3, :3] = R; m[:3, 3] = sh - R @ sh
+        A = np.tile(np.eye(4), (len(bones), 1, 1)); A[:nd] = M4; A[nd:nd + len(C)] = BN.blend(C, np.array([BN.dq(m) for m in M4]))
+        for i in range(nd + len(C), len(bones)): A[i] = M4[names.index(bones[i]['parent'])]
+        X = np.einsum('vk,vkij,vj->vi', sw, A[sj], np.c_[W0, np.ones(n)])[:, :3]; r = np.linalg.norm(W0 - sh, axis=1); near = ss(.24, .13, r); T = X.copy()
+        for it in range(turns): T += (.6 * near)[:, None] * ((G @ T) / dg[:, None] - T)
+        q = np.flatnonzero(r < .26); js = np.unique(sj[q]); js = js[(js >= nd) & (js < nd + len(C))]; js = np.array([j for j in js if bones[j].get('kind') != 'finger' and np.linalg.norm(np.array(bones[j]['head']) - sh) < .24]); at = np.full(len(bones), -1); at[js] = np.arange(len(js)); jj = at[sj[q]]; ok = jj >= 0
+        S = coo_matrix((sw[q][ok], (np.repeat(np.arange(len(q)), 4).reshape(-1, 4)[ok], jj[ok])), shape=(len(q), len(js))).tocsr(); L = vstack([S, identity(len(js)) * np.sqrt(keep * len(q) / len(js))]); D = np.stack([lsqr(L, np.r_[(T - X)[q][:, a], np.zeros(len(js))])[0] for a in range(3)], 1)
+        for j, d in zip(js, D):
+            if np.linalg.norm(d) > 4e-4: b = bones[j]; b['p'] = dict(b.get('p') or {}, **{'up': [s, *(round(float(a), 4) for a in A[j][:3, :3].T @ d)]})
+        res = np.linalg.norm((S @ D - (T - X)[q]), axis=1); log(f'arm {s} straight up: {len(js)} patches moved by {1000 * np.linalg.norm(D, axis=1).max():.0f} mm at most; off the smooth shape {1000 * np.percentile(np.linalg.norm((T - X)[q], axis=1), 98):.1f} mm before, {1000 * np.percentile(res, 98):.1f} after')
 def tone(who, im, F, V, M, lock):
     """one skin from face to feet, and the finished body's own: what the plain body's forearms and hands have to be multiplied by to be the ones in the game"""
     import mend
@@ -42,11 +90,12 @@ def main(who, src, X, out, want=52000):
     BN.shoulders(M, F, T, log); P1, N1 = BN.spread(M, T); J, moved = MK.joints(R1['joints'], R0['joints']); log("joints: today's but for the arms" + (': NOT TODAY\'S NOW, ' + ', '.join(moved) if moved else '')); drv = [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in RC.bones_for(J)]; BN.firm(M, M['CW'], J)
     hp = {b['name']: b['head'] for b in R1['bones']}; fing = [(n, hp[n], int(n[-3]) - 1, '_j' in n, n[-1]) for d in DIG for s in 'lr' for q in (1, 2, 3) for n in (f'{d}_0{q}_{s}', f'{d}_j{q}_{s}')]; gap = BN.GAP; quiet = lambda *a: None
     while len(BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, quiet, gap)[0]) > len(R0['bones']) and gap < .03: gap += .001
-    bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); BN.behind(bones, C, J, log=log); BN.armpits(bones, C, J, 1, log, .32); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
+    bones, SJ, SW, C, hand = BN.rig(M, F, P1, N1, J, drv, R0, shift, fing, log, gap); SJ, SW = shares(bones, C, M['CW'], J, P1, F, SJ, SW, log); BN.behind(bones, C, J, log=log); A = BN.shaped(M, SJ, SW, C, T, drv, len(bones)); at = {b['name']: i for i, b in enumerate(bones)}
     for b in bones[len(drv) + len(C):]: A[at[b['name']]] = np.linalg.inv(T['hand_' + b['name'][-1]]) if b['kind'] == 'finger' else np.eye(4)
     for s in 'lr':
         for k in ('fingers_', 'middle_'): A[at[k + s]] = np.linalg.inv(T['hand_' + s])
     L = np.einsum('vk,vkij->vij', SW, A[SJ]); use = np.unique(F); Li = np.tile(np.eye(4), (len(L), 1, 1)); Li[use] = np.linalg.inv(L[use]); P = np.einsum('vij,vj->vi', Li, np.c_[M['P'], np.ones(len(L))])[:, :3]; N = unit(np.einsum('vij,vj->vi', Li[:, :3, :3], M['N']))
+    raised(bones, C, J, P, F, SJ, SW, log)
     # ---- the triangles sorted by part of the body, then one list of points as newbody/make.py has it
     c3 = M['P'][F]; fn = unit(np.cross(c3[:, 1] - c3[:, 0], c3[:, 2] - c3[:, 0])); reg = regions(c3.mean(1), fn, M['CW'][F].mean(1), M['order'], H); o = np.argsort(reg, kind='stable'); F, V, reg = F[o], V[o], reg[o]; runs = {n: [int(3 * np.searchsorted(reg, i)), int(3 * (reg == i).sum())] for i, n in enumerate(REGIONS)}
     cor = np.c_[F.ravel(), np.round(V.reshape(-1, 2) * 65535).astype(int)]; u, inv = np.unique(cor, axis=0, return_inverse=True); inv = inv.ravel(); v = u[:, 0]; own = np.isin(v, hand); left = P[v, 0] > 0; q = np.where(own, np.where(left, 1, 2), 0); o = np.argsort(q, kind='stable'); to = np.empty(len(o), int); to[o] = np.arange(len(o)); v, uv, Ft = v[o], u[o, 1:] / 65535, to[inv].reshape(-1, 3); n0, nl = int((q == 0).sum()), int((q == 1).sum()); hands = {}
