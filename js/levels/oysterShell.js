@@ -144,6 +144,6 @@ export function shell(k, scene, { brick, board, tile, porch = null, redBrick = n
 
   // everything of one material, one mesh
   function flush() { const made = []; for (const kind in bags) { const L = bags[kind]; if (!L.length) continue; const map = MAPS[kind]; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = Math.max(map.anisotropy || 1, 4); const g = mergeGeometries(L.map(x => x.index ? x.toNonIndexed() : x), false);
-    const mt = new THREE.MeshLambertMaterial({ map, side: ['board', 'tile', 'slate', 'dark'].includes(kind) ? THREE.DoubleSide : THREE.FrontSide }); if (kind === 'glass') mt.color.setRGB(1.5, 1.38, 1.28); if (map.userData.lit) mt.color.setRGB(...map.userData.lit); if (SHINY[kind]) sheen(mt, SHINY[kind]); const m = new THREE.Mesh(g, mt); m.name = 'outside: ' + kind; scene.add(m); made.push(m); bags[kind] = []; } return made; }
+    const mt = new THREE.MeshLambertMaterial({ map, side: ['board', 'tile', 'slate', 'dark'].includes(kind) ? THREE.DoubleSide : THREE.FrontSide }); if (kind === 'glass' || kind === 'pale') mt.color.setRGB(1.6, 1.45, 1.32); if (map.userData.lit) mt.color.setRGB(...map.userData.lit); if (SHINY[kind]) sheen(mt, SHINY[kind]); const m = new THREE.Mesh(g, mt); m.name = 'outside: ' + kind; scene.add(m); made.push(m); bags[kind] = []; } return made; }
   return { MAPS, bag, col, B, BV, TB, face, beam, tube, ridge, eave, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, pane, flush, fr };
 }

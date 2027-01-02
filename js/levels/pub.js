@@ -3277,7 +3277,7 @@ export async function buildPub(scene) {
       if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }
       else { const g = new THREE.PlaneGeometry(L, EH), uv = g.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * L / 1.2, uv.getY(q) * EH / 1.2);      // (the same picture, not a copy of it: UVs in metres)
         g.rotateY(Math.atan2(nx, nz)); g.translate(cx + nx * 0.02, EH / 2, cz + nz * 0.02); slant.push(g); } };
-    if (late()) await breath(); { const z = -12.63; k.box(0.05, 2.95, 1.14, 5.655, 1.475, z, 0x3c2230); k.box(0.07, 0.95, 1.14, 5.66, 0.475, z, 0x241a1c); k.box(0.1, 0.05, 1.14, 5.67, 0.96, z, 0x2e2224); }      // (the front itself, the lobby behind the porch and the toilets' boards are oysterExterior.js's: one straight wall across where these rooms step in and out)
+    if (late()) await breath(); { const z = -12.63; k.box(0.05, 2.95, 1.14, 5.74, 1.475, z, 0x3c2230); k.box(0.07, 0.95, 1.14, 5.745, 0.475, z, 0x241a1c); k.box(0.1, 0.05, 1.14, 5.755, 0.96, z, 0x2e2224); }      // (the front itself, the lobby behind the porch and the toilets' boards are oysterExterior.js's: one straight wall across where these rooms step in and out)
     face(5.64, -12.06, X(1045), -12.06, 0, -1); face(X(1045), -12.06, X(1045), 2.3, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1);
     face(4.68, 15.48, 9.0, 15.48, 0, 1); face(9.0, 7.92, 9.0, 15.48, 1, 0);      // (the gambling room's outside walls)
     // (and round the gambling room's outside corners, where the rooms' wallpaper showed outside: the back room's back wall
