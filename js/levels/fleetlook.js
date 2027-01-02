@@ -7,7 +7,7 @@ const SIZE = { brick: [2.25, 2.4], boards: [2.4, 1.2], tiles: [1.85, 1.84], porc
 // how far up each picture's moved so its courses fall where the real ones do (metres)
 const UP = { boards: 0.05 };
 // how strongly each takes the light: the game's own film look crushes the darks and warms the reds, so these are set against the owner's pictures, seen through it (red, green, blue, in light not in paint)
-const LIT = { boards: [2.38, 2.22, 2.0], brick: [1.64, 1.7, 1.72], tiles: [1.85, 2.38, 2.62], porch: [1.6, 1.8, 1.9], concrete: [1.52, 1.4, 1.29], tarmac: [1.95, 1.72, 1.48] };
+const LIT = { boards: [2.38, 2.22, 2.0], brick: [1.64, 1.7, 1.72], tiles: [1.85, 2.38, 2.62], porch: [1.6, 1.8, 1.9], concrete: [1.42, 1.3, 1.19], tarmac: [1.8, 1.58, 1.35] };
 export const lit = (mat, map, tint) => { const q = map && map.userData.lit; if (q) { const c = new THREE.Color(tint ?? 0xffffff); mat.color.setRGB(c.r * q[0], c.g * q[1], c.b * q[2]); } return mat; };
 const get = async (n) => { const r = await fetch(new URL('../../assets/fleet/' + n + '.webp', import.meta.url)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.blob(); }, NAMES = Object.keys(SIZE).flatMap(n => [n, n + '_n']);
 let asked = null; export const askFleetLook = () => asked || (asked = Promise.all(NAMES.map(get)).catch(() => { asked = null; return null; }));
@@ -20,3 +20,15 @@ async function open() {
     t[0].colorSpace = THREE.SRGBColorSpace; t[0].userData.nrm = t[1]; t[0].userData.fleet = n; t[0].userData.lit = LIT[n]; out[n] = t[0]; }
   return out;
 }
+
+// WHAT'S PAINTED, OUT OF DOORS: a part's colour is written down as it looks in the owner's pictures on a cloudy day, and turned here into the paint that looks like that through the game's own film look (three.js
+// ACESFilmicToneMapping, worked backwards) in the light an upright face gets. Without it a red goes neon, its green and blue squeezed out, and every dark grey goes to plain black.
+const IN = [1.764741, -0.675778, -0.088963, -0.147028, 1.160252, -0.013224, -0.036336, -0.162436, 1.198772], OUT = [0.643038, 0.311187, 0.045775, 0.059269, 0.931436, 0.009295, 0.005962, 0.063929, 0.930118], FACE = [0.33, 0.37, 0.43], GROUND = [0.43, 0.47, 0.53], HELD = new Map();
+const mul = (m, a) => [0, 1, 2].map(i => m[i * 3] * a[0] + m[i * 3 + 1] * a[1] + m[i * 3 + 2] * a[2]);
+export function paintFor(r, g, b, on = FACE, most = 1.5) { const t = mul(OUT, [r, g, b]).map(v => { v = Math.min(Math.max(v, 0), 0.97); const a = 1 - 0.983729 * v, q = 0.0245786 - 0.432951 * v, c = -0.000090537 - 0.238081 * v; return (-q + Math.sqrt(q * q - 4 * a * c)) / (2 * a); }); return mul(IN, t).map((v, i) => Math.min(most, Math.max(0.002, v * 0.6 / 1.05 / on[i]))); }
+const repaint = (g) => { const C = g && !g.isStandIn && g.attributes && g.attributes.color; if (!C || !(C.array instanceof Float32Array)) return; const A = C.array; for (let i = 0, lr = -1, lg = -1, lb = -1, q = null; i < A.length; i += C.itemSize) { const r = A[i], gr = A[i + 1], b = A[i + 2]; if (r !== lr || gr !== lg || b !== lb || !q) { const k = Math.round(r * 4095) * 16777216 + Math.round(gr * 4095) * 4096 + Math.round(b * 4095); q = HELD.get(k); if (!q) HELD.set(k, q = paintFor(r, gr, b)); lr = r; lg = gr; lb = b; } A[i] = q[0]; A[i + 1] = q[1]; A[i + 2] = q[2]; } };
+// every part a builder adds from here on is painted so, till what this gives back is called
+export function outdoors(k) { const P = k.parts, push = Array.prototype.push; P.push = function (...a) { for (const g of a) repaint(g); return push.apply(this, a); }; return () => { delete P.push; HELD.clear(); }; }
+// the same for what lies flat, lit by the whole sky (lines on the ground: brighter than paper, some of them), and for a picture drawn by hand: every dot of a canvas, for a material whose colour's (2, 2, 2)
+export const flatPaint = (c) => { const q = new THREE.Color(c); return paintFor(q.r, q.g, q.b, GROUND, 3.4); };
+export function inFilm(g, w, h) { const d = g.getImageData(0, 0, w, h), A = d.data, L = GROUND.map(e => { const o = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) { const s = i / 255, v = Math.min(s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4, 0.97), a = 1 - 0.983729 * v, q = 0.0245786 - 0.432951 * v, c = -0.000090537 - 0.238081 * v, l = Math.min(1, (-q + Math.sqrt(q * q - 4 * a * c)) / (2 * a) * 0.6 / 1.05 / e / 2); o[i] = 255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055); } return o; }); for (let i = 0; i < A.length; i += 4) { A[i] = L[0][A[i]]; A[i + 1] = L[1][A[i + 1]]; A[i + 2] = L[2][A[i + 2]]; } g.putImageData(d, 0, 0); }

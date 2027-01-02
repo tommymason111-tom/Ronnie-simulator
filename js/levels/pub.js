@@ -27,7 +27,7 @@ import { REST, REST_BOUNDS, REST_DOOR, REST_H, inRestaurant, inNewArea, buildRes
 import { buildCarPark, inCarPark, PARK_BOUNDS } from './carpark.js';
 import { buildSite } from './oysterSite.js';
 import { groundPatch } from './ground.js';
-import { buildExterior, photoBrickTex } from './oysterExterior.js'; import { askFleetLook, fleetLook } from './fleetlook.js';
+import { buildExterior, photoBrickTex } from './oysterExterior.js'; import { askFleetLook, fleetLook, outdoors } from './fleetlook.js';
 import { sightlines } from './sightlines.js';
 import { walkersBag } from '../brands.js';
 import { seeded, dressTable, stockShelf, fridgeMood, FRIDGE_THEMES, fridgeGlass, barTopWear, floorWear, poster, socket, lightSwitch, radiator, extinguisher, callPoint, dartboard, framedShirt, fontBadge, pumpClipFace, barRunner, RUNNER_BRANDS } from './pubDress.js';
@@ -3270,8 +3270,8 @@ export async function buildPub(scene) {
   const diningTables = []; await buildRestaurant(k, scene, { chairsAt, tables: diningTables }); await k.putAway(KIND);
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
-  const { BRICK: BR, sh } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
-  if (late()) await breath(); const park = await buildCarPark(k, scene, { brick: BR, sh }); await k.putAway(KIND); await buildSite(k, scene, { sh, ...park }); await k.putAway(KIND); 
+  const daylit = outdoors(k), { BRICK: BR, sh } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
+  if (late()) await breath(); const park = await buildCarPark(k, scene, { brick: BR, sh }); await k.putAway(KIND); await buildSite(k, scene, { sh, ...park }); daylit(); await k.putAway(KIND); 
   { const EH = 2.95, slant = [];
     const face = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;
       if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }
