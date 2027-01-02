@@ -2,6 +2,7 @@
 // steady sixty steps a second whatever the screen does, and passes what happens on to the view (view.js), the page (hud.js), the sounds
 // (sound.js) and the narrator (lines.js). In a room js/fives/net.js steps it instead, so everybody's on the same match.
 //   ready() (main.js, while the place is being made) then start(g) -> { update(dt), viewCam(), covered, still, dispose() }
+import { getJs } from '../getjs.js';
 import * as THREE from 'three';
 import * as SIM from './sim.js';
 import { tick, through, forget } from './net.js';
@@ -44,8 +45,8 @@ const DT = PITCH.DT, ALL = Object.keys(CARDS), KEY = 'rs_fives', { hypot, min, m
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let View = null, Net = null, Cup = null, KitPage = null, standIn = false; const HELD = 12;
 export async function ready() {
-  const opt = (p) => import(p).catch((e) => { console.warn('fives', p, e && e.message); return null; });
-  [View, Net, Cup, KitPage] = await Promise.all([opt('./view.js'), opt('./net.js'), opt('./cup.js'), opt('./kitpage.js'), loadCss()]); if (!View) { View = await import('./stub.js'); standIn = true; } return { start };
+  const opt = (p) => getJs(p).catch((e) => { console.warn('fives', p, e && e.message); return null; });
+  [View, Net, Cup, KitPage] = await Promise.all([opt('fives/view.js'), opt('fives/net.js'), opt('fives/cup.js'), opt('fives/kitpage.js'), loadCss()]); if (!View) { View = await getJs('fives/stub.js'); standIn = true; } return { start };
 }
 export function start(g) { return new Fives(g); }
 
@@ -234,7 +235,7 @@ class Fives {
     const frame = () => new Promise(ok => { let d = false; const go = () => { if (!d) { d = true; ok(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
     return this.line = this.line.then(async () => { if (performance.now() - this.cutT < 9) return; await frame(); for (let i = 0; i < 40 && this.state !== 'line' && (this.finger || performance.now() - this.fingerT < 220); i++) await frame(); this.cutT = performance.now(); }); }
   // (as many small jobs as fit in ms; at least one)
-  work(P, ms) { const t0 = performance.now(); let t = t0; do { let r; try { r = P.jobs.next(); } catch (e) { console.error('fives getting ready', e); P.done = true; if (!P.view && !standIn) import('./stub.js').then(m => { View = m; standIn = true; if (this.pre === P) this.pre = this.newPre({ k: P.k, need: P.k.split(',') }); }); return; } const n = performance.now(); if (n - t > (this.longest || 0)) this.longest = n - t; t = n; if (r.done) P.done = true; } while (!P.done && !P.wait && t - t0 < ms); }
+  work(P, ms) { const t0 = performance.now(); let t = t0; do { let r; try { r = P.jobs.next(); } catch (e) { console.error('fives getting ready', e); P.done = true; if (!P.view && !standIn) getJs('fives/stub.js').then(m => { View = m; standIn = true; if (this.pre === P) this.pre = this.newPre({ k: P.k, need: P.k.split(',') }); }); return; } const n = performance.now(); if (n - t > (this.longest || 0)) this.longest = n - t; t = n; if (r.done) P.done = true; } while (!P.done && !P.wait && t - t0 < ms); }
   // behind the line-up: whatever's left of that, whoever isn't playing gone, and the place told what's on
   prepare() { const P = this.pre; if (this.ready_ || !P) return; if (!P.done) { this.work(P, 5); return; } if (!P.view && !standIn) return; for (const [k, p] of this.people) if (!this.want.need.includes(k)) { this.people.delete(k); try { p.dispose(); } catch (e) {} return; }
     this.view = P.view; this.view.tv = tvOn(); this.cast = P.cast; this.pre = null; this.shirtsOn(); const K = this.cage; if (K) { K.mood({ sky: this.info_.opts.sky }); K.follow(this.match); K.lights(true); K.score(0, 0, this.match.len, this.boardNames()); } this.ready_ = true; }

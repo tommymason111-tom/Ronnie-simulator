@@ -67,7 +67,7 @@ export const emoteOf = (ch, i) => ((CHAR_EMOTES[ch] || [])[i] || {}).id;
 export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null } = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, powerPreference: 'high-performance' });      // (stencil: it shares the depth buffer's own 32 bits, so it costs nothing)
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.autoClear = false; r.setClearColor(0, 0);
-  let envRT = null, loan = null; const glow = roomLight(r, () => dead).then(e => { envRT = e; }).catch(e => console.warn('lobby3d: no light', e));      // (nobody's made or drawn till it's there and the chip's done: the first picture on a cold phone stood the page still, 4 s of it on a slow machine)
+  let envRT = null, loan = null; const glow = roomLight(r, () => dead).then(e => { envRT = e; }).catch(e => console.warn('lobby3d: no light', e)).then(() => { if (!envRT && !dead) setTimeout(() => { if (!dead) lost(); }, 300); });      // (nobody's made or drawn till it's there and the chip's done: the first picture on a cold phone stood the page still, 4 s of it on a slow machine)
   // (how this renderer lets go of a picture: found from a tiny one of its own. A skin's own dispose() would take it off the game's renderer too)
   const probe = new THREE.DataTexture(new Uint8Array(4), 1, 1); probe.needsUpdate = true; r.initTexture(probe); const letGo = (probe._listeners && probe._listeners.dispose || [])[0]; probe.dispose();
   const world = new CANNON.World(), men = new Map(), queue = []; let W = 1, H = 1, on = false, raf = 0, last = 0, dead = false, busy = false, ours = new Map(), told = () => {}, moved = () => {}, boxes = [], tread = null, resting = false;
@@ -235,7 +235,8 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     knock(id, side = 1) { const m = men.get(id); still(m); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
     play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
     stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active && !isIdle(m.em.id)); },
-    ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,
+    ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, again(id) { const m = men.get(id); if (m && m.bad) drop(m); },      // (again: their model went wrong: dropped, for set() to make afresh)
+     onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,
     head(id) { const m = men.get(id); if (!m || !m.up || m.bad || m.hide || !m.c) return null; return seen(m, m.w, m.c.headPos(new THREE.Vector3())); }, behind(b) { boxes = b || []; }, people,
     size(w, h, ratio) { W = w; H = h; r.setPixelRatio(ratio); r.setSize(w, h, false); },
     // (a second context, for the guns, was seconds of the page standing still while the chip finished these people)

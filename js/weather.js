@@ -18,6 +18,7 @@
 //   - Lights are never added or removed (that rebuilds every shader): only the sun's light moves, dims and turns to
 //     moonlight, and the level's own glows get brighter at night.
 // Imposter's lights-out and its fog are left in charge while they're on (see dim() in imposter.js and fogLock).
+import { getJs } from './getjs.js';
 import * as THREE from 'three';
 import { weatherSound, thunder } from './audio.js';
 import { late, breath } from './breath.js';
@@ -66,7 +67,7 @@ const LOOK = {
   storm: { sun: [0.8, 0.9, 1, 0.1], el: 50, soft: 5, sky: [0.62, 0.78, 0.98, 1.25], gnd: [0.4, 0.44, 0.48, 0.75], rim: 0.3, zen: [0.09, 0.12, 0.17], hor: [0.27, 0.34, 0.4], glow: [0, 0, 0, 0], haze: [0.23, 0.29, 0.35], fog: [16, 46], cl: [0.28, 0.33, 0.4], cs: [0.08, 0.1, 0.14], lamp: 0.75 },
   fog: { sun: [0.98, 0.99, 1, 0.7], el: 24, soft: 5, sky: [0.94, 0.95, 0.98, 1.9], gnd: [0.59, 0.61, 0.64, 1.0], rim: 0.3, zen: [0.66, 0.69, 0.72], hor: [0.75, 0.78, 0.81], glow: [0.95, 0.98, 1, 0.3], haze: [0.69, 0.72, 0.75], fog: [5, 41], cl: [0.8, 0.8, 0.8], cs: [0.66, 0.67, 0.69], lamp: 0.3 },
 };
-const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (5-A-SIDE's cage and ROCKET LEAGUE's bowl have their own)
+const REAL = new Set(['pub', 'garden', 'grid', 'shop', 'restaurant', 'bedroom']);      // (KICK ABOUT's cage and ROCKET LEAGUE's bowl have their own)
 const c3 = (a, k = 1) => v3(a[0] * k, a[1] * k, a[2] * k);
 
 // ---------------------------------------------------------------- the shared bits every lit surface reads
@@ -538,7 +539,7 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   // -- the map, and every lit surface pointed at it
   const map = await buildMap(renderer, scene, room, outdoor);
   setMask(map.tex); const real = REAL.has(place), ao = real ? await makeAO(map) : null, casters = real ? castersOf(scene) : null; if (ao) setAO(ao);
-  let bodies = () => []; if (real) import('./quality.js').then(q => { bodies = q.bodies; });
+  let bodies = () => []; if (real) getJs('quality.js').then(q => { bodies = q.bodies; });
   const lampsIn = []; for (const [, list] of (room.kitLights && room.kitLights.lamps) || []) for (const l of list) if (l[1] > 1.7 && l[1] < 7) lampsIn.push(l); for (const h of (room.kitLights && room.kitLights.halos && room.kitLights.halos.list) || []) if (h[3] >= 0.5 && h[1] > 1.7 && h[1] < 7) lampsIn.push(h);
   // PUDDLES IN THE SURFACES, OR NOT (WX_DRY, above). Once this place has had them it keeps them, so nothing's built again for the next dry game in it. Pitches with a sky of their own have them always
   let hadWet = !real, asked = new Set(), lookT = 0, waiting = [], later = null; const isIn = () => DRY.WX_DRY === undefined, rains = () => { const T = WEATHERS[S.type]; return T.rain > 0 || T.snow > 0 || T.hail > 0; };

@@ -2,6 +2,7 @@
 // (view.js), the page (hud.js) and the sounds (sound.js). In a room there's nothing to pick: everybody's themselves, and it's off as soon as they're all there (net.js)
 //   ready() (main.js, while the place is being made) then start(g) -> { update(dt), viewCam(), covered, still, resting(), dispose() }
 // (main.js holds it as director.fives, as it does KICK ABOUT and ROCKET LEAGUE: one match on at a time, and the page, the pause and the frame treat them alike)
+import { getJs } from '../getjs.js';
 import * as THREE from 'three';
 import { record as rival, endLine, newGame as newRivals } from '../rivals.js';
 import { Race, DT, SEATS, FILL, LAPS, F, FOOD, GO, clock, nth } from './sim.js';
@@ -22,7 +23,7 @@ const KEY = 'rs_trolley', { min, max, abs, hypot, random, floor, ceil, sin, cos 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }, store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 // how long everybody's waited for before it's off without them (s); how long after you're home before how it finished comes up
 const WAIT = 9, HOME = 4.2; let View = null, FOODS = null;
-export async function ready() { loadPics(); more(WHO.map(w => carNo(w, myLook(w)[0]))); const net = window.ronnieMP && window.ronnieMP.net, id = net && net.char, me = WHO.includes(id) ? id : 'ronnie'; const [v] = await Promise.all([import('./view.js'), loadCss()]); View = v; v.fetchLook().catch(() => {}); [, FOODS] = await v.fetchAll([(!(net && net.connected) && WHO.includes(load().id) && load().id) || me].map(id => ({ id, look: myLook(id) }))); return { start }; }
+export async function ready() { loadPics(); more(WHO.map(w => carNo(w, myLook(w)[0]))); const net = window.ronnieMP && window.ronnieMP.net, id = net && net.char, me = WHO.includes(id) ? id : 'ronnie'; const [v] = await Promise.all([getJs('trolley/view.js'), loadCss()]); View = v; v.fetchLook().catch(() => {}); [, FOODS] = await v.fetchAll([(!(net && net.connected) && WHO.includes(load().id) && load().id) || me].map(id => ({ id, look: myLook(id) }))); return { start }; }
 export const start = (g) => new Trolley(g);
 
 class Trolley {
