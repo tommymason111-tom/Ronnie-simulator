@@ -125,7 +125,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
-    if (m.due && c.gait) { const id = walkupOf(m.ch); m.due = false; if (id && !less) { m.em.start(id); m.sv = 0; m.rnd = null; m.yaw = 0; } }
+    if (m.due && c.gait) { const id = walkupOf(m.ch); m.due = false; if (id && !less) { m.em.start(id); c.cut = null; m.st.wait(); m.sv = 0; m.rnd = null; m.yaw = 0; } }
     const wu = m.em.active && isWalkup(m.em.id), idl = m.em.active && isIdle(m.em.id) && !wu; if (idl && (tread || m.go || m.bye || m.sv || m.rnd || !ahead0(m.yaw))) still(m);      // (off somewhere: whatever they were up to is put away)
     let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
@@ -235,9 +235,11 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     spin(id) { const m = men.get(id); if (m) { still(m); m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
     tread(dir, s = 0) { tread = s > 0 ? { dir, t: s } : null; },      // everybody walks on the spot, this way (1: to the right), for so long
     // picked, in the locker: with their back to us from the first picture of them, and then round (js/walkups.js). Nothing for somebody whose phone asks for less movement: they're faced front
-    walkup(id) { const m = men.get(id); if (!m || less) return false; m.due = true; m.cut = null; return true; }, turning: (id) => { const m = men.get(id); return !!(m && (m.due || (m.em && isWalkup(m.em.id)))); },
+    walkup(id) { const m = men.get(id); if (!m || less || m.bad) return false; if (m.em && m.em.active && !isIdle(m.em.id)) S.stop(id); const f = m.done; m.was = false; m.done = null; if (f) f(); m.due = true; return true; },
+    // (off this page, or nobody's asking any more: stood as they stand, there and then)
+    rest(id) { const m = men.get(id); if (!m) return; m.due = false; if (m.em && m.em.active && isWalkup(m.em.id)) m.em.stop(); if (m.c) m.c.cut = null; }, turning: (id) => { const m = men.get(id); return !!(m && (m.due || (m.em && isWalkup(m.em.id)))); },
     knock(id, side = 1) { const m = men.get(id); still(m); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
-    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
+    play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.due = false; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
     stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active && !isIdle(m.em.id)); },
     ready: (id) => { const m = men.get(id); return !!(m && m.up && !m.bad); }, failed: (id) => { const m = men.get(id); return !!(m && m.bad); }, again(id) { const m = men.get(id); if (m && m.bad) drop(m); },      // (again: their model went wrong: dropped, for set() to make afresh)
      onReady(f) { told = f; }, onFrame(f) { moved = f; }, men, canvas,

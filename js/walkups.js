@@ -17,15 +17,16 @@ import { ACTS } from './walkups/acts.js';
 const D = Math.PI / 180, { sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = (x) => { x = clamp(x, 0, 1); return x * x * x * (10 + x * (6 * x - 15)); }, ramp = (t, a, b) => ease((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 };
 const turnBy = (q, p, y, r) => q.premultiply(_q.setFromEuler(_e.set(p * D, y * D, r * D, 'YXZ')));
-const STILL = 0.22, EASE = 0.3;      // (stood with their back to you before anything moves; and how long the recording takes to get going)
-// a channel of a move at a moment (pictures, 30 a second), smooth through its numbers
+const ARM4 = ['uArmL', 'lArmL', 'uArmR', 'lArmR'], _arm = {};
+const HZ = 15, STILL = 0.22, EASE = 0.3;      // (stood with their back to you before anything moves; and how long the recording takes to get going)
+// a channel of a move at a moment (pictures, HZ a second), smooth through its numbers
 function read(c, f) { const n = c.length, i = clamp(Math.floor(f), 0, n - 1), u = clamp(f - i, 0, 1), a = c[max(0, i - 1)], b = c[i], d = c[min(n - 1, i + 1)], e = c[min(n - 1, i + 2)]; return b + 0.5 * u * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a))); }
 
 // where this person's feet and hips go: worked out once, as it starts. act: move, flip (the other way round), z and x (how far back and to the side they start, metres), speed
 class Plan {
   constructor(c, act, yaw) {
     const g = this.g = c.gait, m = this.m = MOVES[act.move], f = act.flip ? -1 : 1, L = g.Lg, v = act.speed || 1, k0 = m.py[0] / 10; this.f = f; this.L = L; this.v = v; this.round = 180 / abs(k0); this.dir = Math.sign(k0) * f; this.at0 = act.still ?? STILL;
-    this.T = this.at0 + EASE / 2 + (m.n - 1) / 30 / v; const tOf = (s) => this.at0 + (s / v < EASE / 2 ? Math.sqrt(2 * EASE * s / v) : s / v + EASE / 2), X0 = act.x || 0, Z0 = -(act.z ?? 0.55), S = Math.sin(-yaw), C = cos(-yaw);
+    this.T = this.at0 + EASE / 2 + (m.n - 1) / HZ / v; const tOf = (s) => this.at0 + (s / v < EASE / 2 ? Math.sqrt(2 * EASE * s / v) : s / v + EASE / 2), X0 = act.x || 0, Z0 = -(act.z ?? 0.55), S = Math.sin(-yaw), C = cos(-yaw);
     // how they stand: each foot's ankle and the ball of it, in their own frame, faced front; and the same stood back there with their back to us
     const ball = (ax, az, y, b) => [ax + b * sin(y), az + b * cos(y)]; this.feet = [0, 1].map((i) => {
       const ft = g.feet[i], lg = g.leg[i], bz = lg.ball.z, lx = ft.px * C + ft.pz * S, lz = -ft.px * S + ft.pz * C, y = Math.atan2(sin(ft.pyaw - yaw), cos(ft.pyaw - yaw)), end = ball(lx, lz, y, bz), beg = [X0 - end[0], Z0 - end[1]], o = (i === 0) === (f > 0) ? 'L' : 'R', A = m.feet[o].map(p => ({ on: tOf(p[0]), off: tOf(p[1]), x: p[2] * L * f, z: p[3] * L, y: [p[4], p[5], p[6]].map(a => a * f * this.round * D) })), B = this.dir * PI;
@@ -41,7 +42,7 @@ class Plan {
     const h = [read(m.x, 0) / 1000 * L * f, read(m.z, 0) / 1000 * L], h1 = [m.x[m.n - 1] / 1000 * L * f, m.z[m.n - 1] / 1000 * L]; this.h0 = [X0 - h[0] - this.d0[0], Z0 - h[1] - this.d0[1]]; this.h1 = [-h1[0] - this.d1[0], -h1[1] - this.d1[1]];
   }
   gone(t) { return Math.pow(ramp(t, this.g0, this.g1), this.late); }
-  pic(t) { const s = t - this.at0; return (s <= 0 ? 0 : s < EASE ? s * s / (2 * EASE) : s - EASE / 2) * this.v * 30; }
+  pic(t) { const s = t - this.at0; return (s <= 0 ? 0 : s < EASE ? s * s / (2 * EASE) : s - EASE / 2) * this.v * HZ; }
   // the middle of the hips (x, z), how high (y, off how they stand) and how far round they still are (radians)
   hips(t, o) { const m = this.m, f = this.pic(t), a = 1 - ramp(t, this.at0, this.at0 + 0.55), b = ramp(t, this.T - 0.55, this.T - 0.05), w = this.on(t);
     o.x = read(m.x, f) / 1000 * this.L * this.f + read(this.dh[0], t * 60) + this.h0[0] * a + this.h1[0] * b; o.z = read(m.z, f) / 1000 * this.L + read(this.dh[1], t * 60) + this.h0[1] * a + this.h1[1] * b; o.y = read(m.y, f) / 1000 * this.L * 0.8 * w;
@@ -55,12 +56,13 @@ class Plan {
   hit(p) { return p.fw > 0.22 ? -9 * min(1, p.fw / 0.5) : 7; }
   foot(i, yaw, x0, z0, ft) { const q = this.feet[i], t = this.t, A = q.A, g = this.g; let p = A[0], o = _f; for (const a of A) if (t >= a.on) p = a;
     const put = (o) => { if (o.pitch > 0) g.roller(ft, q.lg, o.px, q.py, o.pz, o.yaw, o.pitch, _a); else { ft.tip = 0; g.rocker(ft, q.lg, o.px, q.py, o.pz, o.yaw, o.pitch, _a); } return _a; };
-    if (t <= p.off || !p.next) { this.down(q, p, t, o); put(o); ft.stance = true; ft.w = 0; ft.toe = o.pitch > 0 ? ft.tip : o.pitch; o.x = _a.x; o.y = _a.y; o.z = _a.z; }
+    let tx = 0, ty = 0, tz = 0; if (t <= p.off || !p.next) { this.down(q, p, t, o); put(o); tx = _a.x; ty = _a.y; tz = _a.z; ft.stance = true; ft.w = 0; ft.toe = o.pitch > 0 ? ft.tip : o.pitch; o.x = _a.x; o.y = _a.y; o.z = _a.z; }
     else { const n = p.next, w = (t - p.off) / (n.on - p.off), s = ease(w), e = clamp(w * 0.5 + 0.5 * (1 - cos(PI * w)) / 2 + 0.25 * s, 0, 1), k = lerp(s, e, 0); this.down(q, p, p.off, o); put(o); const x = _a.x, y = _a.y, z = _a.z, t0 = ft.tip, p0 = o.pitch, y0 = o.yaw; this.down(q, n, n.on, o); put(o); const up = (0.035 + 0.05 * min(1, n.far / 0.45)) * g.kH; 
-      o.x = lerp(x, _a.x, k); o.z = lerp(z, _a.z, k); o.pitch = lerp(p0, o.pitch, ramp(w, 0.1, 0.95)) + 9 * D * sin(PI * w) * (1 - w); o.y = lerp(y, _a.y, k) + up * Math.pow(sin(PI * w), 1.3); o.yaw = y0 + (o.yaw - y0) * k; ft.stance = false; ft.w = w; ft.toe = lerp(t0, max(0, ft.tip), w);
+      tx = _a.x; ty = _a.y; tz = _a.z; o.x = lerp(x, _a.x, k); o.z = lerp(z, _a.z, k); o.pitch = lerp(p0, o.pitch, ramp(w, 0.1, 0.95)) + 9 * D * sin(PI * w) * (1 - w); o.y = lerp(y, _a.y, k) + up * Math.pow(sin(PI * w), 1.3); o.yaw = y0 + (o.yaw - y0) * k; ft.stance = false; ft.w = w; ft.toe = lerp(t0, max(0, ft.tip), w);
       // (never through the floor: whichever of its heel and ball is lower is clear of it)
       const cp = cos(o.pitch), sp = sin(o.pitch), lo = o.y - q.py + q.lg.ank.y + min(q.lg.ball.y * cp - q.lg.ball.z * sp, q.lg.heel.y * cp - q.lg.heel.z * sp), want = 0.012 * sin(PI * w); if (lo < want) o.y += want - lo; }
-    const S = sin(yaw), C = cos(yaw); ft.ax = x0 + o.x * C + o.z * S; ft.az = z0 - o.x * S + o.z * C; ft.ay = o.y; ft.pitch = o.pitch; ft.fyaw = o.yaw + yaw; ft.up = 0; ft.free = 0; }
+    // (and where it's coming down: the walk's sums bring the hips down to what they'll need to be for it. Left where the lobby's own stand is, half a metre off, they dropped him 24 cm in the middle of his turn)
+    const S = sin(yaw), C = cos(yaw); ft.tx = x0 + tx * C + tz * S; ft.tz = z0 - tx * S + tz * C; ft.ty = ty; ft.ax = x0 + o.x * C + o.z * S; ft.az = z0 - o.x * S + o.z * C; ft.ay = o.y; ft.pitch = o.pitch; ft.fyaw = o.yaw + yaw; ft.up = 0; ft.free = 0; }
 }
 const _f = { x: 0, y: 0, z: 0, px: 0, pz: 0, yaw: 0, pitch: 0 }, _h = { x: 0, y: 0, z: 0, yaw: 0 };
 // the legs put where the feet are, by the walk's own sums (js/gait.js solve): put(feet) in place of its own planting, for this picture
@@ -76,11 +78,14 @@ function play(em, t, act) {
   // the eyes first: over the shoulder they're turning by, then on you while the rest of them comes round under it
   const ld = act.lead || {}, go = ramp(t, ld.at ?? 0.06, (ld.at ?? 0.06) + (ld.s ?? 0.42)), cy = ch('cy') * fl, body = h.yaw / D + cy, most = ld.deg ?? 62, want = -clamp(body, -999, 999), held = most * Math.tanh(want / most), hy = held * go * (act.look ? act.look(t) : 1);
   turnBy(P.pelvis, ch('pp'), 0, ch('pr') * fl); turnBy(P.chest, ch('cp') * 0.9 + 0, cy + hy * 0.12, ch('cr') * fl); turnBy(P.head, ch('hp') * 0.5, cy + hy, ch('hr') * fl * 0.5 - hy * 0.05);
+  // (round a bit too far, and back: over, degrees)
+  if (act.over) { const k = pl.dir * act.over * ramp(t, pl.T - 0.8, pl.T - 0.35) * (1 - ramp(t, pl.T - 0.25, pl.T + 0.5)) * -1; turnBy(P.pelvis, 0, k * 0.5, 0); turnBy(P.chest, 0, k, k * 0.12); turnBy(P.head, 0, k * 0.6, 0); }
   for (const [S, q] of I.SIDES) { const k = 'a' + (fl > 0 ? S : S === 'L' ? 'R' : 'L'), fw = ch(k + 'f') * A, ou = max(-4, ch(k + 'o') * A), el = max(-6, ch(k + 'e') * A), cr = ch(k + 'c') * A * 0.6; _q2.setFromEuler(_e.set(-fw * D, cy * D, q * ou * D, 'YXZ')); P['uArm' + S].premultiply(_q2); P['lArm' + S].premultiply(_q.setFromEuler(_e.set(-el * D, 0, -q * cr * D, 'XYZ'))).premultiply(_q2); }
   // where they are, and which way round: the body's own place and turn (js/lobby3d.js puts them back to the middle, faced as your finger has them, every picture)
   const C = cos(yaw), S = sin(yaw), x0 = r.root.x, z0 = r.root.z; r.root.x = x0 + h.x * C + h.z * S; r.root.z = z0 - h.x * S + h.z * C; r.yaw = yaw + h.yaw;
   const o = { whole: 1, hw: 0, bob: h.y, hand: H.hand, along: H.along, back: H.back }; for (const s of 'LR') { const d = r.parts['lArm' + s].def.dir, q = s === 'L' ? 1 : -1; H.hand[s] = I.LOOSE; H.along[s] = _v.copy(d).applyQuaternion(P['lArm' + s]).toArray(); H.back[s] = [q, 0, 0.3]; }
-  const s = t - act.at; if (s > 0 && act.f) Object.assign(o, act.f(em, H, s, act.dur - act.at, t) || {}); legs(c, bob + o.bob, (F) => { pl.foot(0, yaw, x0, z0, F[0]); pl.foot(1, yaw, x0, z0, F[1]); });
+  const s = t - act.at; if (s > 0 && act.f) { const n = act.dur - act.at; for (const k of ARM4) (_arm[k] || (_arm[k] = new THREE.Quaternion())).copy(P[k]); Object.assign(o, act.f(em, H, s, n, t) || {}); const k = I.span(s, 0, 0.2, n - 0.35, n); if (k < 1) for (const a of ARM4) P[a].copy(_arm[a].slerp(P[a], k)); }      // (an arm that's sent somewhere loses how it was rolled: in and out of that a bit at a time)
+     legs(c, bob + o.bob, (F) => { pl.foot(0, yaw, x0, z0, F[0]); pl.foot(1, yaw, x0, z0, F[1]); });
   if (act.face) face(em, act.face(s, t) || {}); M.st = { x: h.x, z: h.z, yaw: h.yaw, bob: o.bob }; return o;
 }
 // ---------------------------------------------------------------- cut short: from wherever they'd got to, to how they stand, in a quarter of a second or so

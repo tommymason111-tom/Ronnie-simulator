@@ -1,14 +1,14 @@
 # THE SQUAD PAGE'S WALK-UPS (js/walkups.js): real people turning round, each in a mood of their own, as numbers: python3 make.py <folder for the .bvh files> -> js/walkups/moves.js
-# A move: from stood with their back to you to stood facing you. Lengths are in legs, turns in degrees, 30 a second. What's kept: where the middle of the hips goes, how the hips, chest and
+# A move: from stood with their back to you to stood facing you. Lengths are in legs, turns in degrees, 15 a second. What's kept: where the middle of the hips goes, how the hips, chest and
 # head are turned, how each arm swings, and where and when each foot's down (which way it points as it lands, half way and as it leaves). js/walkups.js puts it on a body.
 import json, sys, os
 from take import *
 src = sys.argv[1]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
 # name: the recording, from and to (seconds)
 MOVES = dict(
-    cool=('91_23', 8.55, 11.2), lavish=('91_11', 6.95, 9.0), toocool=('91_12', 13.7, 16.7), sad=('91_13', 10.8, 13.0), quick=('91_17', 5.15, 7.1), march=('91_19', 6.75, 8.7), shy=('91_20', 10.3, 12.7),
-    casual=('91_22', 7.5, 9.5), swagger=('91_28', 12.7, 15.0), normal=('91_31', 5.4, 7.7), macho=('91_33', 9.3, 11.9), careful=('91_35', 12.3, 14.5), strut=('91_30', 13.1, 15.3), jump=('91_53', 2.0, 4.3),
-    stepup=('36_02', 2.6, 6.5), swivel=('36_02', 10.1, 13.2), twosteps=('36_02', 15.2, 19.2), slow=('36_03', 3.2, 6.6), brisk=('38_04', 2.2, 4.7), backin=('69_40', 2.6, 6.3))
+    cool=('91_23', 8.55, 11.2), lavish=('91_11', 6.95, 9.0), toocool=('91_12', 13.7, 16.7), sad=('91_13', 10.8, 13.0), quick=('91_17', 5.15, 7.1), shy=('91_20', 10.3, 12.7),
+    casual=('91_22', 7.5, 9.5), swagger=('91_28', 12.7, 15.0), normal=('91_31', 5.4, 7.7), macho=('91_33', 9.3, 11.9), careful=('91_35', 12.3, 14.5), jump=('91_53', 2.0, 4.3),
+    stepup=('36_02', 2.6, 6.5), slow=('36_03', 3.2, 6.6), brisk=('38_04', 2.2, 4.7), backin=('69_40', 2.6, 6.3))
 def move(name, a, b):
     P, M, n = load(name, src); a, b = int(a * 60), min(n, int(b * 60)); L = np.mean([np.linalg.norm(P[s + 'Leg'] - P[s + 'UpLeg'], axis=1).mean() + np.linalg.norm(P[s + 'Foot'] - P[s + 'Leg'], axis=1).mean() for s in ('Left', 'Right')])
     l = P['LeftUpLeg'] - P['RightUpLeg']; yaw = soft(np.degrees(np.unwrap(np.arctan2(-l[:, 2], l[:, 0]))), .12); end = yaw[b - 8:b].mean(); e = np.radians(end); F = np.array([np.sin(e), 0, np.cos(e)]); S = np.array([np.cos(e), 0, -np.sin(e)])
@@ -36,10 +36,10 @@ def move(name, a, b):
             if j - i >= 6: m = (i + j) // 2; R_.append([round((i - a) / 60, 3), round((j - a) / 60, 3), *[round(float(x), 3) for x in (q[i:j, 0].mean(), q[i:j, 2].mean())], *[round(float(fy[k])) for k in (i, m, j - 1)]])
             i = j
         feet[s[0]] = R_
-    r = dict(n=len(range(a, b, 2)), feet=feet)
-    for k, v in c.items(): g = 1000 if k in 'xyz' else 10; r[k] = [int(round(float(x) * g)) for x in v[a:b:2]]
+    r = dict(n=len(range(a, b, 4)), feet=feet)
+    for k, v in c.items(): g = 1000 if k in 'xyz' else 10; r[k] = [int(round(float(x) * g)) for x in v[a:b:4]]
     return r
 out = {k: move(*v) for k, v in MOVES.items()}
 j = '{\n' + ',\n'.join(f'{k}: ' + json.dumps(v, separators=(',', ':')).replace('"', '') for k, v in out.items()) + ' }'
-os.makedirs(ROOT + '/js/walkups', exist_ok=True); open(ROOT + '/js/walkups/moves.js', 'w').write('// REAL PEOPLE TURNING ROUND, as numbers: made by tools/studio/walkups/make.py (which says whose), played by js/walkups.js. Nothing to change by hand.\n// Thousandths of a leg for places (x, y, z: the middle of the hips), tenths of a degree for turns, 30 a second. feet: [down, up, x, z, pointing as it lands, half way, as it goes].\nexport const MOVES = ' + j + ';\n')
-for k, v in out.items(): print(k, v['n'] / 30, 'turns', v['py'][0] / 10, 'L', [(f[0], f[1], f[2], f[3], f[4], f[6]) for f in v['feet']['L']], 'R', [(f[0], f[1], f[2], f[3], f[4], f[6]) for f in v['feet']['R']])
+os.makedirs(ROOT + '/js/walkups', exist_ok=True); open(ROOT + '/js/walkups/moves.js', 'w').write('// REAL PEOPLE TURNING ROUND, as numbers: made by tools/studio/walkups/make.py (which says whose), played by js/walkups.js. Nothing to change by hand.\n// Thousandths of a leg for places (x, y, z: the middle of the hips), tenths of a degree for turns, 15 a second. feet: [down, up, x, z, pointing as it lands, half way, as it goes].\nexport const MOVES = ' + j + ';\n')
+for k, v in out.items(): print(k, v['n'] / 15, 'turns', v['py'][0] / 10, 'L', [(f[0], f[1], f[2], f[3], f[4], f[6]) for f in v['feet']['L']], 'R', [(f[0], f[1], f[2], f[3], f[4], f[6]) for f in v['feet']['R']])

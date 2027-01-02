@@ -1,0 +1,5 @@
+// A walk-up's numbers, from the real page: node measure.mjs <who,who...>   NEW=1 the new bodies; MOVE=a,b other turns; SET='{json}'
+import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url'; const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), { launch } = await import(ROOT + '/tests/lib/game.mjs'), { lockerPage, pick } = await import(ROOT + '/tests/lib/walkups.mjs'), E = process.env;
+const b = await launch(), p = await lockerPage(b, { nw: E.NEW === '1' }); if (E.YS) await p.evaluate(() => { window.__ys = 1; });
+for (const who of process.argv[2].split(',')) for (const mv of (E.MOVE || ' ').split(',')) { await p.evaluate(async ([w, mv, set]) => { const { ACTS } = await import('./js/walkups/acts.js'); Object.assign(ACTS[w], mv ? { move: mv } : {}, set); }, [who, mv.trim(), JSON.parse(E.SET || '{}')]); await pick(p, who); console.log(who, mv, JSON.stringify(await p.evaluate(async () => WU.sum(await WU.run())))); }
+console.log([...new Set(p.errors)].slice(0, 3).join(' | ')); await b.close();

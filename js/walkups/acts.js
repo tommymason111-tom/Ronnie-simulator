@@ -4,21 +4,135 @@
 //   at: when they start to do their own thing, dur: all of it, f(em, H, s, n): the thing, s seconds in, n long (H: js/idles/kit.js), face(s, t): what their face does
 import * as THREE from 'three';
 import * as K from '../idles/kit.js';
-const { ramp, span, go, front, onBody, mouth, face, v3, lerp, FIST, LOOSE, POINT, OPEN, THUMB, CUP, PALM, TIPS, Y, X, Z } = K, _q = new THREE.Quaternion();
+const { ramp, span, go, both, front, onBody, onHead, mouth, at, pin, wide, v3, lerp, curls, SIDES, FIST, POINT, OPEN, THUMB, CUP, PINCH, ONTO, PALM, TIPS } = K, TWO = { thumb: 0.75, index: 0.02, middle: 0.02, ring: 1, pinky: 1 }, NIP = [0, -0.02, -0.125], _q = new THREE.Quaternion();
 const nod = (em, part, p, y = 0, r = 0) => em.c.rag.pose[part].premultiply(_q.setFromEuler(new THREE.Euler(p, y, r, 'YXZ')));
 // how much of the hands is this (the rest is how they hang): in as it starts, out as it ends
-const hands = (s, n) => span(s, 0, 0.22, n - 0.24, n);
+const hands = (s, n) => ({ hw: span(s, 0, 0.22, n - 0.24, n) }), beat = (s, a, b) => Math.sin(Math.PI * ramp(s, a, b));
 
 // RONNIE: caught at it. A look over his shoulder, round he strolls, the last of it wiped off his mouth with the back of his hand, and a thumb at himself: the man himself
 function ronnie(em, H, s, n) {
-  const up = ramp(s, 0, 0.5), at = ramp(s, 0.46, 0.8), me = ramp(s, 0.78, 1.22), tap = 0.022 * (Math.sin(Math.PI * K.ramp(s, 1.26, 1.5)) ), off = 1 - ramp(s, n - 0.62, n - 0.06), up_ = span(s, 0.1, 0.5, 0.75, 1.1), chin = span(s, 0.95, 1.3, n - 0.6, n);
-  nod(em, 'chest', -0.05 * chin, 0.05 * up_ - 0.05 * chin); nod(em, 'head', 0.1 * up_ - 0.1 * chin + 0.09 * Math.sin(Math.PI * ramp(s, 1.2, 1.55)), 0.06 * up_, 0.05 * chin);
-  const m = mouth(em, 0, 0.012, v3()).add(K.at(em, lerp(0.035, -0.045, at), 0, 0).sub(K.at(em, 0, 0, 0)));
+  const up = ramp(s, 0, 0.72), wp = ramp(s, 0.6, 1.02), me = ramp(s, 1, 1.55), tap = 0.02 * Math.sin(Math.PI * ramp(s, 1.6, 1.86)), off = 1 - ramp(s, n - 0.85, n - 0.04), down = span(s, 0.15, 0.7, 0.98, 1.4), chin = span(s, 1.15, 1.6, n - 0.75, n);
+  nod(em, 'chest', -0.05 * chin, 0.05 * down - 0.05 * chin); nod(em, 'head', 0.1 * down - 0.1 * chin + 0.09 * Math.sin(Math.PI * ramp(s, 1.56, 1.95)), 0.06 * down, 0.05 * chin);
+  const m = mouth(em, 0, 0.012, v3()).add(at(em, lerp(0.035, -0.045, wp), 0, 0).sub(K.at(em, 0, 0, 0)));
   go(em, H, 'R', up * (me < 1 ? 1 : off), m, [0, 0.014, -0.055], [0.93, 0.28, 0.12], [0.05, 0.1, -1], [-1, -0.75, 0.35], K.CUP);
   go(em, H, 'R', me * off, front(em, -0.015, 0.385, 0.1 + tap), [0.02, -0.01, -0.07], [0.95, 0.05, 0.25], [0, 1, 0.12], [-1, -0.45, 0.1], THUMB);
-  return { hw: hands(s, n) };
+  return hands(s, n);
+}
+
+// TOMMY: weighs you up. A hand to his chin, a stroke of it, and a slow nod: you'll do
+function tommy(em, H, s, n) { pin(em);
+  const on = span(s, 0, 0.75, n - 0.9, n - 0.04), st = beat(s, 0.85, 1.5), ok = beat(s, 1.45, 2), th = span(s, 0.3, 0.9, 1.3, 1.7);
+  nod(em, 'chest', -0.02 * on, -0.05 * th, 0.02 * th); nod(em, 'head', 0.03 * on + 0.13 * ok, -0.12 * th, 0.09 * th);
+  go(em, H, 'R', on, mouth(em, -0.05 - 0.02 * st, 0.022 + 0.008 * st, v3()), NIP, [0.5, 0.82, -0.3], [-0.35, 0.35, 0.87], [-0.55, -1, 0.1], { thumb: 0.45, index: 0.4, middle: 0.55, ring: 0.66, pinky: 0.72 });
+  return hands(s, n);
+}
+// CHLOE: a hand on her hip, two fingers at her own eyes, then at you: she's watching what you eat
+function chloe(em, H, s, n) {
+  const hip = span(s, 0, 0.6, n - 0.72, n - 0.04), on = span(s, 0.1, 0.72, n - 0.8, n - 0.04), you = ramp(s, 0.95, 1.38), lean = span(s, 1, 1.4, n - 0.8, n - 0.2), p = onHead(em, -0.03, 0.02, 0.175, v3()).lerp(at(em, -0.14, 1.36, 0.47), you);
+  nod(em, 'chest', 0.05 * lean, 0.1 * lean, 0.02 * hip); nod(em, 'head', 0.07 * lean, -0.08 * lean, 0.05 * lean);
+  go(em, H, 'L', hip, onBody(em, 'pelvis', wide(em) + 0.005, 0.12, 0.03, v3()), PALM, [-0.42, -0.42, 0.8], [0.88, 0.1, 0.45], [1, 0.05, -0.55], ONTO);
+  const a = Math.PI * 0.86 * (1 - you), al = [0.12, 0.55 * Math.sin(Math.PI * you) + 0.35 * (1 - you), Math.cos(a)], bk = [0.1, 1 - 0.3 * (1 - you), 0.75 * (1 - you)];
+  go(em, H, 'R', on, p, TIPS, al, bk, [-0.75, -1, 0.1], TWO); return hands(s, n);
+}
+// LEWIS: lands it, and both fingers point at the floor: his pitch, this
+function lewis(em, H, s, n) {
+  const on = span(s, 0, 0.5, n - 0.72, n - 0.04), hit = beat(s, 0.5, 0.82) + beat(s, 0.86, 1.18), up = span(s, 0.3, 0.8, n - 0.7, n - 0.1);
+  nod(em, 'chest', 0.05 * on * hit - 0.06 * up); nod(em, 'head', 0.1 * hit * on - 0.09 * up);
+  both(em, H, on, [0.27, 0.9 - 0.055 * hit, 0.25], PALM, [-0.12, -1, 0.3], [0.75, 0.1, 0.66], [1, 0.1, -0.5], POINT); return hands(s, n);
+}
+// HARRY: the cuff seen to, then the chin up and the one eyebrow
+function harry(em, H, s, n) {
+  const on = span(s, 0, 0.7, n - 0.8, n - 0.04), r = span(s, 0.12, 0.8, n - 0.95, n - 0.14), tug = beat(s, 0.85, 1.12) + beat(s, 1.16, 1.42), look = span(s, 0.25, 0.65, 1.2, 1.55), ch = span(s, 1.3, 1.65, n - 0.7, n - 0.1), w = front(em, 0.055, 0.27, 0.12);
+  nod(em, 'chest', 0.03 * look - 0.05 * ch, -0.05 * ch); nod(em, 'head', 0.2 * look - 0.08 * ch, 0.14 * look - 0.07 * ch, 0.08 * ch);
+  go(em, H, 'L', on, w, [0, 0, 0.0], [-0.94, 0.12, 0.3], [0.1, 0.5, 0.86], [0.9, -0.6, 0], ONTO);
+  go(em, H, 'R', r, front(em, 0.05 + 0.024 * tug, 0.285, 0.165), NIP, [0.9, -0.12, -0.38], [0.2, 0.75, 0.62], [-0.9, -0.55, 0.1], PINCH); return hands(s, n);
+}
+// AIDAN O: goes round a bit too far, comes back, and a hand up: he's fine. He's fine
+function aidan(em, H, s, n) {
+  const on = span(s, 0.1, 0.7, n - 0.8, n - 0.04), pat = beat(s, 0.85, 1.15) + beat(s, 1.2, 1.5), bal = span(s, 0, 0.45, 0.8, 1.5), n2 = beat(s, 1, 1.5);
+  nod(em, 'chest', 0.03 * on, 0, 0.05 * bal); nod(em, 'head', 0.1 * n2 * on, 0, -0.07 * bal + 0.06 * span(s, 1, 1.5, n - 0.8, n - 0.1));
+  go(em, H, 'L', bal * 0.8, at(em, 0.5, 1.02, 0.12), PALM, [0.8, -0.4, 0.3], [0.2, 1, 0], [0.6, -0.6, -0.5], OPEN);
+  go(em, H, 'R', on, at(em, -0.2, 1.27, 0.4 + 0.035 * pat), PALM, [0.08, 1, 0.12], [0.1, 0.1, -1], [-0.7, -1, 0], OPEN); return hands(s, n);
+}
+// NOAH: stops, squares up, folds his arms. That's it. That's the line-up
+function noah(em, H, s, n) {
+  const l = span(s, 0, 0.75, n - 0.85, n - 0.1), r = span(s, 0.1, 0.85, n - 0.95, n - 0.04), up = span(s, 0.9, 1.25, n - 0.95, n - 0.3), jut = beat(s, 1.15, 1.6);
+  nod(em, 'chest', -0.05 * l); nod(em, 'head', -0.03 * up - 0.11 * jut, 0, 0.03 * up);
+  go(em, H, 'L', l, front(em, -0.1, 0.33, 0.035), [0, -0.012, -0.08], [-0.97, 0.1, -0.12], [0.05, 0.25, 1], [0.9, -0.8, 0.1], ONTO);
+  go(em, H, 'R', r, front(em, 0.13, 0.375, 0.085), [0, -0.012, -0.08], [0.96, 0.05, -0.22], [0.2, 0.25, 0.95], [-0.9, -0.8, 0.1], ONTO); return hands(s, n);
+}
+// OLIVER: sees the camera, looks again, claps the clapperboard shut and points down the lens: we're rolling
+function oliver(em, H, s, n) {
+  const open = ramp(s, 0, 0.62), shut = Math.pow(ramp(s, 0.62, 0.86), 1.5), pt = ramp(s, 1.05, 1.5), off = 1 - ramp(s, n - 0.8, n - 0.04), l = open * (1 - ramp(s, 1.15, 1.85)), c = at(em, 0.02, 1.16, 0.36), bump = beat(s, 0.78, 1);
+  nod(em, 'chest', 0.03 * open * off, 0.1 * pt * off); nod(em, 'head', 0.07 * bump, -0.06 * pt * off, 0.07 * pt * off);
+  go(em, H, 'L', l, v3().copy(c).add(at(em, 0, -0.012 * bump, 0).sub(at(em, 0, 0, 0))), PALM, [-0.75, 0.05, 0.66], [0.05, -1, 0.02], [0.9, -0.7, 0], OPEN);
+  const up = v3().copy(c).add(at(em, 0, lerp(0.2, 0.012, shut), 0).sub(at(em, 0, 0, 0)));
+  go(em, H, 'R', open * off, up.lerp(at(em, -0.1, 1.33, 0.5), pt), PALM, [lerp(0.75, 0.06, pt), lerp(lerp(0.35, 0, shut), 0.05, pt), lerp(0.66, 1, pt)], [lerp(-0.1, -0.5, pt), 1, lerp(lerp(-0.3, 0, shut), 0, pt)], [-0.9, -0.5, 0], curls(OPEN, { thumb: 0.2, index: 0, middle: 0.88, ring: 0.94, pinky: 0.98 }, pt)); return hands(s, n);
+}
+// DYLAN: arms out low, chin up, lets them have a look at him: the front man
+function dylan(em, H, s, n) {
+  const on = span(s, 0, 0.85, n - 0.95, n - 0.04), up = span(s, 0.35, 0.95, n - 0.85, n - 0.1);
+  nod(em, 'chest', -0.08 * on); nod(em, 'head', -0.13 * up, 0.06 * up, 0.05 * up);
+  both(em, H, on, [0.56, 1.06, 0.14], PALM, [0.86, -0.42, 0.28], [0.12, -0.25, -0.96], [0.3, -0.8, -0.75], OPEN); return hands(s, n);
+}
+// CONNOR: kisses his fingers and sends it up to the sky, then back to you with a grin
+function connor(em, H, s, n) {
+  const on = ramp(s, 0, 0.62), sky = ramp(s, 0.85, 1.3), off = 1 - ramp(s, n - 0.95, n - 0.04), look = span(s, 0.9, 1.25, 1.65, 2), k = beat(s, 0.5, 0.95);
+  nod(em, 'chest', -0.05 * sky * off); nod(em, 'head', 0.06 * k - 0.3 * look, -0.06 * look, 0.03 * look);
+  go(em, H, 'R', on * off, mouth(em, -0.005, 0.012, v3()).lerp(at(em, -0.25, 1.8, 0.25), sky), NIP, [lerp(0.3, 0.03, sky), lerp(0.75, 1, sky), lerp(-0.6, 0.08, sky)], [-0.25, lerp(0.5, 0, sky), lerp(0.8, 1, sky)], [-0.7, lerp(-1, -0.5, sky), 0.25], curls(PINCH, POINT, sky)); return hands(s, n);
+}
+// ETHAN: a look at his own shoulder, two flicks: crumbs, mostly
+function ethan(em, H, s, n) {
+  const on = span(s, 0, 0.72, n - 0.85, n - 0.04), fl = beat(s, 0.72, 1.02) + beat(s, 1.06, 1.36), look = span(s, 0.2, 0.6, 1.2, 1.6), y = span(s, 1.35, 1.75, n - 0.7, n - 0.1);
+  nod(em, 'chest', -0.04 * y, 0.05 * look); nod(em, 'head', 0.14 * look - 0.06 * y, 0.5 * look, -0.05 * look + 0.05 * y);
+  go(em, H, 'R', on, onBody(em, 'chest', wide(em) - 0.05 + 0.07 * fl, 0.175 - 0.02 * fl, 0.065, v3()), [0, -0.02, -0.11], [0.82, 0.42, -0.25], [-0.1, 0.55, 0.8], [-0.35, -0.9, 0.5], ONTO); return hands(s, n);
+}
+// IAN: backs up into it as if the van's behind him, comes round, and a hand out: come on then
+function ian(em, H, s, n) {
+  const on = span(s, 0, 0.6, n - 0.75, n - 0.04), c = beat(s, 0.62, 0.98) + beat(s, 1.02, 1.38), j = span(s, 0.3, 0.7, n - 0.7, n - 0.1);
+  nod(em, 'chest', 0.05 * j, 0.1 * j); nod(em, 'head', 0.06 * j - 0.08 * c * on, -0.1 * j, -0.05 * j);
+  go(em, H, 'R', on, at(em, -0.15, 1.1 + 0.02 * c, 0.42 - 0.03 * c), PALM, [0.14, 0.22 + 0.3 * c, 1], [-0.1, -1, 0.2 + 0.3 * c], [-0.8, -0.9, -0.2], curls(OPEN, { thumb: 0.15, index: 0.62, middle: 0.66, ring: 0.7, pinky: 0.72 }, c)); return hands(s, n);
+}
+// ALFIE: a breath on his knuckles and a polish of them on his chest. No bother
+function alfie(em, H, s, n) {
+  const on = ramp(s, 0, 0.58), ch = ramp(s, 0.9, 1.3), off = 1 - ramp(s, n - 0.85, n - 0.04), rub = Math.sin(Math.PI * 2 * ramp(s, 1.25, 1.95)), bl = span(s, 0.25, 0.55, 0.85, 1.15), c = span(s, 1.1, 1.5, n - 0.75, n - 0.1);
+  nod(em, 'chest', -0.05 * c); nod(em, 'head', 0.12 * bl - 0.07 * c, -0.05 * bl + 0.09 * c, 0.08 * c);
+  go(em, H, 'R', on * off, mouth(em, -0.012, 0.045, v3()).lerp(front(em, 0.06 + 0.032 * rub, 0.4, 0.05), ch), [0, lerp(0, -0.02, ch), lerp(-0.1, -0.07, ch)], [lerp(0.62, 0.95, ch), lerp(0.72, 0.22, ch), lerp(-0.3, -0.05, ch)], [lerp(-0.5, 0, ch), lerp(0.2, 0.1, ch), 0.85], [-0.8, -0.9, 0.15], FIST); return hands(s, n);
+}
+// AIDAN W: round on the good knee, and two thumbs up, more hope than anything: could be our year
+function aidanw(em, H, s, n) {
+  const on = span(s, 0, 0.68, n - 0.8, n - 0.04), p = beat(s, 0.7, 1.05), w = span(s, 0.5, 0.9, n - 0.8, n - 0.1);
+  nod(em, 'chest', 0.03 * w); nod(em, 'head', 0.05 * w + 0.07 * beat(s, 0.95, 1.4), 0, -0.1 * w);
+  both(em, H, on, [0.2, 1.17 + 0.03 * p, 0.37], PALM, [-0.45, 0.05, 0.9], [0.88, 0, 0.45], [0.9, -1, 0], THUMB); return hands(s, n);
+}
+// BEN: round he comes, slow, the head last of all; hands on his hips, a big breath in, everything held in... and out
+function ben(em, H, s, n) {
+  const on = span(s, 0, 0.75, n - 0.85, n - 0.04), big = span(s, 0.65, 1.15, 1.6, 2.05), so = beat(s, 1.65, 2.15);
+  nod(em, 'chest', -0.1 * big + 0.04 * so); nod(em, 'head', -0.03 * big + 0.1 * so, 0, 0.04 * big);
+  for (const [S, q] of SIDES) go(em, H, S, on, onBody(em, 'pelvis', q * (wide(em) + 0.005), 0.12, 0.03, v3()), PALM, [-q * 0.42, -0.42, 0.8], [q * 0.88, 0.1, 0.45], [q, 0.05, -0.55], ONTO); return hands(s, n);
+}
+// JOE: three smart paces, heels together, and a bow: how can he help?
+function joe(em, H, s, n) {
+  const on = span(s, 0, 0.65, n - 0.8, n - 0.04), bow = span(s, 0.5, 1.05, 1.3, 1.9);
+  nod(em, 'pelvis', 0.13 * bow); nod(em, 'chest', 0.34 * bow); nod(em, 'head', 0.42 * bow);
+  go(em, H, 'R', on, front(em, 0.05, 0.2, 0.035), PALM, [0.97, 0.1, 0.05], [0.05, 0.1, 1], [-1, -0.45, -0.1], ONTO); return hands(s, n);
 }
 
 export const ACTS = {
-  ronnie: { move: 'cool', z: 0.6, at: 1.62, dur: 4.2, lead: { at: 0.05, s: 0.4, deg: 64 }, f: ronnie, face: (s) => ({ smile: 0.55 * span(s, 0.9, 1.3, 2.2, 2.58), brow: 0.35 * span(s, 1.1, 1.3, 1.7, 2.1), shut: 0 }) },
+  ronnie: { move: 'cool', z: 0.6, at: 1.45, dur: 4.4, lead: { at: 0.05, s: 0.4, deg: 64 }, f: ronnie, face: (s) => ({ smile: 0.55 * span(s, 1.1, 1.6, 2.5, 2.95), brow: 0.35 * span(s, 1.35, 1.6, 2, 2.4) }) },
+  tommy: { move: 'slow', speed: 1.35, z: 0.45, at: 1.9, dur: 4.5, f: tommy, face: (s) => ({ shut: 0.22 * span(s, 0.5, 0.9, 1.3, 1.6), brow: -0.25 * span(s, 0.4, 0.8, 1.2, 1.5) + 0.35 * span(s, 1.4, 1.7, 2.1, 2.5), angry: 0, smile: 0.45 * span(s, 1.4, 1.75, 2.1, 2.6) }) },
+  chloe: { move: 'swagger', z: 0.6, at: 1.75, dur: 4.4, f: chloe, face: (s) => ({ shut: 0.2 * span(s, 0.9, 1.3, 1.8, 2.3), brow: -0.3 * span(s, 0.6, 0.9, 1.3, 1.5) + 0.4 * span(s, 1.4, 1.7, 2, 2.4), angry: 0, smile: 0.4 * span(s, 1.35, 1.7, 2.1, 2.6) }) },
+  lewis: { move: 'jump', z: 0.55, at: 1.75, dur: 4.1, f: lewis, face: (s) => ({ brow: -0.4 * span(s, 0.1, 0.5, 1.2, 1.5), angry: 0.2 * span(s, 0.1, 0.5, 1.1, 1.4), smile: 0.6 * span(s, 1.2, 1.5, 1.9, 2.3) }) },
+  harry: { move: 'toocool', speed: 1.15, z: 0.9, at: 1.95, dur: 4.5, f: harry, face: (s) => ({ brow: 0.7 * span(s, 1.3, 1.5, 2, 2.4), smile: 0.45 * span(s, 1.25, 1.6, 2.1, 2.5) }) },
+  aidan: { move: 'casual', z: 0.25, at: 1.7, dur: 4.3, over: 16, f: aidan, face: (s) => ({ surprise: 0.3 * span(s, 0, 0.2, 0.5, 0.9), shut: 0.25 * span(s, 0.9, 1.3, 2, 2.5), smile: 0.5 * span(s, 0.8, 1.2, 2, 2.5) }) },
+  noah: { move: 'macho', z: 0.2, at: 1.85, dur: 4.5, f: noah, face: (s) => ({ brow: -0.45 * span(s, 0.3, 0.8, 1.7, 2.2), angry: 0.15 * span(s, 0.3, 0.8, 1.7, 2.2), shut: 0.12 * span(s, 0.8, 1.2, 1.7, 2.2) }) },
+  oliver: { move: 'normal', flip: true, z: 0.5, at: 1.8, dur: 4.4, look: (t) => 1 - 0.55 * span(t, 0.62, 0.82, 0.92, 1.1), f: oliver, face: (s, t) => ({ surprise: 0.5 * span(t, 0.95, 1.1, 1.5, 1.9), smile: 0.65 * span(s, 0.7, 1, 2, 2.5), brow: 0.5 * span(s, 1, 1.3, 1.8, 2.3) }) },
+  dylan: { move: 'lavish', z: 0.25, at: 1.5, dur: 4.3, f: dylan, face: (s) => ({ shut: 0.2 * span(s, 0.5, 1, 1.9, 2.4), smile: 0.2 * span(s, 0.9, 1.4, 1.9, 2.4) }) },
+  connor: { move: 'brisk', z: 0.85, at: 1.95, dur: 4.5, f: connor, face: (s) => ({ shut: 0.85 * span(s, 0.45, 0.62, 0.78, 0.95), smile: 0.7 * span(s, 1.2, 1.6, 2, 2.5), brow: 0.4 * span(s, 1.5, 1.8, 2.1, 2.5) }) },
+  ethan: { move: 'sad', z: 0.2, at: 1.75, dur: 4.3, f: ethan, face: (s) => ({ brow: 0.4 * span(s, 1.3, 1.6, 2, 2.4), smile: 0.4 * span(s, 1.3, 1.65, 2, 2.5) }) },
+  ian: { move: 'backin', speed: 1.4, z: 0.95, at: 2.1, dur: 4.4, f: ian, face: (s) => ({ brow: -0.5 * span(s, 0.2, 0.6, 1.5, 2), angry: 0.25 * span(s, 0.2, 0.6, 1.4, 1.9), smile: 0.3 * span(s, 1.2, 1.5, 1.8, 2.2) }) },
+  alfie: { move: 'quick', z: 0.5, at: 1.35, dur: 4.1, f: alfie, face: (s) => ({ jaw: 0.28 * span(s, 0.45, 0.6, 0.8, 0.95), surprise: 0.2 * span(s, 0.45, 0.6, 0.8, 0.95), brow: 0.5 * span(s, 1.2, 1.5, 2, 2.5), smile: 0.55 * span(s, 1.2, 1.5, 2.1, 2.6) }) },
+  aidanw: { move: 'careful', z: 0.25, at: 1.75, dur: 4.2, f: aidanw, face: (s) => ({ brow: 0.5 * span(s, 0.4, 0.8, 1.6, 2.1), sad: 0.25 * span(s, 0.4, 0.8, 1.6, 2.1), smile: 0.5 * span(s, 0.5, 0.9, 1.7, 2.2) }) },
+  ben: { move: 'shy', z: 0.2, at: 1.8, dur: 4.5, lead: { at: 0.45, s: 0.8, deg: 45 }, f: ben, face: (s) => ({ shut: 0.3 * span(s, 0.6, 1, 1.5, 1.8), jaw: 0.25 * span(s, 1.65, 1.8, 1.95, 2.2), smile: 0.4 * span(s, 0.7, 1.1, 1.6, 2), brow: 0.3 * span(s, 0.7, 1.1, 1.5, 1.9) }) },
+  joe: { move: 'stepup', speed: 1.5, z: 0.8, at: 2.15, dur: 4.5, f: joe, face: (s) => ({ shut: 0.5 * span(s, 0.6, 1, 1.25, 1.6), smile: 0.5 * span(s, 0.2, 0.6, 1.9, 2.3) }) },
 };
