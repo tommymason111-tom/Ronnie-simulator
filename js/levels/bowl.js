@@ -28,7 +28,7 @@ import { AIR, SKYS, LU, light, moving, fixed, dropLight } from './bowlsky.js';
 import { skyOf } from '../skyroll.js';
 import { SAMPLERS } from '../sunlight.js';
 
-const MADE = { ads: '0a88737f6c', shell: '2c971dbd76', salad: '1a79bb111e', oyster: '733eace501', waterside: '72e5646794' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
+const MADE = { ads: '0a88737f6c', shell: '2c971dbd76', salad: '1a79bb111e', oyster: '733eace501', waterside: '383c383412' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = { salad: ['bowl.bin', 'bowl.webp', 'grass.webp'], oyster: ['oyster.bin', 'oyster.webp', 'tarmac.webp'], waterside: ['waterside.bin', 'waterside.webp', 'turf.webp'] }, num = (v) => v.toFixed(3);
 export const ARENAS = [['salad', 'THE FOOD BOWL'], ['oyster', 'THE OYSTERFLEET'], ['waterside', 'WATERSIDE']].map(([id, name]) => ({ id, name, pic: `./assets/salad/pic_${id}.webp?v=${MADE[id]}` }));      // (tools/salad/look.mjs pics)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
