@@ -97,11 +97,14 @@ function fpGrips(id, under = false, back = 0, tp = false) {
     // the left and behind (Tommy's forearm rolled 80 degrees, his wrist bent 38-48, on every long gun). Everyone else's
     // hold is as it was, till the owner's seen this one)
     const sp = under && !v ? { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['-z', 'w'], m2: ['-y', '-n'], spread: UNDER_SPREAD, dig: ['wrap', 'close', 'close', 'close', 'close'], tilt: 35, slide: -0.1, pads: true }
+      // (the crossbow: closed round its fore-end from underneath, all of the hand below the string. Held from the side, as
+      // the others are, the thumb and two fingers stood up through the string and over the bolt)
+      : id === 'xbow' ? { abs: [0, -0.012, 0], m1: ['-z', 'w'], m2: ['-y', '-n'], dig: ['close', 'close', 'close', 'close', 'close'], tilt: 72, slide: -0.1, pads: true }
       : { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
     // (under: the hold's own frame rolled round the barrel (UNDER_ROLL), so the palm faces up and a little across: the gun's
     // near bottom edge lies in the palm's hollow with the ball of the thumb up its near side. Square under it the gun stood
     // on the ball of the thumb, the palm 10mm clear of it)
-    const roll = under && !v ? (tw && tw.roll != null ? tw.roll : UNDER_ROLL) : 0, fU = roll ? fL.clone().multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)) : fL;
+    const roll = (under || id === 'xbow') && !v ? (tw && tw.roll != null ? tw.roll : id === 'xbow' && !under ? 10 : UNDER_ROLL) : 0, fU = roll ? fL.clone().multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)) : fL;
     L = late(makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fU, true), fU), id); }
   return (FPG[fk] = { R, L, long });
 }
