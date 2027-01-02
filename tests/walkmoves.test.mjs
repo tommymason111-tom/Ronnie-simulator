@@ -1,5 +1,6 @@
 // WHAT A WALK DOES BESIDES GOING STRAIGHT (js/gait.js, js/main.js SquadPuppet), on other players' bodies as the network moves them, in the empty test grid, on a fake clock:
 // - stopping dead's one short step and a settle of an inch: the hips don't dip (they went down 8 to 10 cm)
+// - turning on the spot they step round under themselves, and don't lean out over their feet (they went 7 cm forwards and back)
 // - setting off sideways, or going straight back the other way, doesn't haul the hips down
 // - up and down the pub's steps (10 cm each) the body rises and falls in half a stride, never all in one picture
 // - the squad, turned to you and back to the way they're going in every picture, walk with their hips straight ahead
@@ -24,6 +25,9 @@ export default async function () {
         const go = (sec, vel, each) => { x = 0; z = 0; RS.player.rig.position.set(3, 0, 0); put(); av.first = true; av.walkW = 0; av.spd = null; for (let i = 0; i < 90; i++) av.update(1 / 60, P); const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { const [vx, vz] = vel(i / 60); x += vx / 60; z += vz / 60; RS.player.rig.position.set(x + 3, 0, z); put(); av.update(1 / 60, P); each(i / 60, i); } };
         // (stopping: how far under where they stand the hips go)
         { const y = []; go(4, t => [0, t < 2 ? -1.35 : 0], (t) => { if (t > 2.05) y.push(hips()); }); const stand = y[y.length - 1]; o.stop = +((stand - Math.min(...y)) * 100).toFixed(1); }
+        // (stood there, turning to look at you: how far their head goes, forwards and back, and up and down)
+        { x = 0; z = 0; put(); av.first = true; av.walkW = 0; av.spd = null; r.placeAt(0, 0, r.yaw); const q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), k = r.defs.findIndex(d => d.name === 'head'), fa = [], ud = []; for (let i = 0; i < 240; i++) { q.setFromAxisAngle(up, .7 * Math.min(1, Math.max(0, (i - 120) / 50))); P.q = q.toArray(); av.update(1 / 60, P); if (i > 100) { V.copy(r._fk[k].p).sub(r.root); fa.push(V.x * Math.sin(r.yaw) + V.z * Math.cos(r.yaw)); ud.push(V.y); } } P.q = [0, 0, 0, 1];
+          const w = (a) => Math.round((Math.max(...a) - Math.min(...a)) * 1000); o.turn = [w(fa), w(ud)]; }
         // (a sharp turn sideways, and straight back the other way, at six moments of a stride: how far the hips are hauled down, on the average)
         for (const [nm, v, a0, a1] of [['side', 1.35, 0, Math.PI / 2], ['back', 2.34, Math.PI / 2, -Math.PI / 2]]) { const q = []; for (let n = 0; n < 6; n++) { let d = 0; const t0 = 1.5 + n * .18; go(t0 + 1.4, t => { const a = a0 + (a1 - a0) * Math.min(1, Math.max(0, (t - t0) / .2)); return [Math.sin(a) * v, -Math.cos(a) * v]; }, () => { d = Math.max(d, g().dropFinal || 0); }); q.push(d * 100); } o[nm] = +(q.reduce((a, b) => a + b, 0) / 6).toFixed(1); }
         // (steps of 10 cm, 62 cm apart, up then down again: the fastest the hips' height changes its mind)
@@ -43,6 +47,7 @@ export default async function () {
       return out; }, (process.env.WHO || 'ronnie,chloe').split(','));
     for (const [who, o] of Object.entries(all)) { console.log('  ' + who + ' ' + JSON.stringify(o));
       C.ok(o.stop < 4, `${who}: stopping dead from a walk, the hips dip ${o.stop} cm under where they stand (somebody real: 2 to 3)`);
+      C.ok(o.turn[0] < 25 && o.turn[1] < 22, `${who}: turning round where they stand, the head goes ${o.turn[0]} mm forwards and back and ${o.turn[1]} up and down (under 25 and 22)`);
       C.ok(o.side < 6 && o.back < 6, `${who}: turning sharply sideways hauls the hips down ${o.side} cm, and straight back the other way ${o.back} (under 6, averaged round the stride)`);
       C.ok(o.up < 70 && o.down < 90 && o.upRise > .15 && o.downRise > .15, `${who}: a 10 cm step jolts the body at ${Math.max(o.up, o.down)} m/s/s (up ${o.up}, down ${o.down}; rose ${o.upRise}, fell ${o.downRise} m)`);
       C.ok(Math.abs(o.hips) < 6, `${who}: walking straight ahead, turned to you and back in every picture, the hips point ${o.hips} degrees to one side`);

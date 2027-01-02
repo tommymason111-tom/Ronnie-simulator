@@ -115,7 +115,7 @@ export class Gait {
     this.ph = 0.05; this.frame = -1; this.lastT = null; this.stride = 0; this.reset = true; this.hard = true;
     this.vx = 0; this.vz = 0; this.vb = 0; this.acc = 0; this.accL = 0; this.yawRate = 0; this.lastYaw = 0; this.lx = 0; this.lz = 0;
     this.run = 0; this.spr = 0; this.duty = 0.66; this.f = 0; this.moveW = 0; this.idleW = 1; this.heavy = 0; this.shift = 0; this.need = false;
-    this.meas = 0; this.mvT = 0; this.lean = 0; this.brake = 0; this.push = 0; this.rise = 0; this.riseV = 0; this.flY = null; this.flX = 0; this.flZ = 0; this.over = 0; this.overF = -1; this.turn = 0; this.turnW = 0; this.tb = false; this.ly = r.yaw || 0; this.bank = 0; this.back = 0; this.side = 0; this.fat = 0; this.armK = 0; this.pk = 0; this.reach = REACH; this.quick = 1; this.calm = 1; this.low = 0; this.high = 0; this.hem = { x: 0, z: 0, vx: 0, vz: 0, on: false }; this.gw = [1, 0, 0]; this.ga = [0, 0, 0]; this.tr = newTrunk(); this.still = true;
+    this.meas = 0; this.mvT = 0; this.lean = 0; this.brake = 0; this.push = 0; this.rise = 0; this.riseV = 0; this.flY = null; this.flX = 0; this.flZ = 0; this.over = 0; this.overF = -1; this.ov = 0; this.ovY = 0; this.turn = 0; this.turnW = 0; this.tb = false; this.ly = r.yaw || 0; this.bank = 0; this.back = 0; this.side = 0; this.fat = 0; this.armK = 0; this.pk = 0; this.reach = REACH; this.quick = 1; this.calm = 1; this.low = 0; this.high = 0; this.hem = { x: 0, z: 0, vx: 0, vz: 0, on: false }; this.gw = [1, 0, 0]; this.ga = [0, 0, 0]; this.tr = newTrunk(); this.still = true;
     this.feet = [makeFoot(1), makeFoot(-1)];
     this.wq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
     this.written = false; this.curlF = -1;
@@ -483,7 +483,10 @@ export class Gait {
     // crouched and stood. Last frame's taken back off first, unless something else has set it since)
     // (stopped with one foot in front, their weight goes on over it, a third of the way, as a person's does: 10 cm at most, 7 once they're stood; not in an emote)
     { const f0 = this.feet[0], f1 = this.feet[1], n = this.leg[0].ank.z, sn = Math.sin(this.ly), cs = Math.cos(this.ly), at = (f) => (f.ax - r.root.x) * sn + (f.az - r.root.z) * cs, em = r.frameNo - (r.emoF ?? -9) < 3 ? 1 - (r.emoW || 0) : 1;
-      const want = clamp((Math.max(at(f0), at(f1)) / this._s[0] - n) * 0.3, 0, 0.1 * kH) * (1 - sstep(0.4, 1.1, this.vb)) * (1 - ck) * em; if (this.overF !== this.frame) { this.overF = this.frame; this.over += (want - this.over) * (1 - Math.exp(-(this.dtLast || 0.016) / 0.11)); if (this.over < 2e-4 && want === 0) this.over = 0; } }
+      const want = clamp((Math.max(at(f0), at(f1)) / this._s[0] - n) * 0.3, 0, 0.1 * kH) * (1 - sstep(0.4, 1.1, this.vb)) * (1 - ck) * em * this.ov; if (this.overF !== this.frame) { this.overF = this.frame;
+        // (only where a walk has just come to a stop: somebody stood there, turning to look at you, steps round under themselves. With it, they went 7 cm forwards and back again)
+        if (this.vb > 0.4) { this.ov = 1; this.ovY = this.fy; } else if (this.ov && Math.abs(wrap(this.fy - this.ovY)) > 0.1) this.ov = 0;
+        this.over += (want - this.over) * (1 - Math.exp(-(this.dtLast || 0.016) / (this.ov ? 0.11 : 0.35))); if (this.over < 2e-4 && want === 0) this.over = 0; } }
     const sh = (mw < 1e-4 ? 0 : Tz * L * mw - d.z) - CK_BACK * kH * ck + this.over;
     if (sh || this.ckSh) { if (r.shiftZ === this.ckShW) r.shiftZ -= this.ckSh; this.ckSh = sh; r.shiftZ = (r.shiftZ || 0) + sh; this.ckShW = r.shiftZ; }
     r.jiggle = 0;      // (nothing wobbles as they walk: the owner, 1 January 2027)
