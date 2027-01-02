@@ -128,7 +128,9 @@ export class Gait {
     this.leg = ['L', 'R'].map((S) => {
       const u = P['uLeg' + S].def, l = P['lLeg' + S].def, fa = r.footAxes && r.footAxes['lLeg' + S];
       const ank = fa ? fa.ankle.clone() : l.b.clone(), sole = fa ? fa.sole : Math.min(0, l.b.y - 0.04 * kH);
-      const heelZ = fa ? fa.heel : ank.z - 0.055 * kH, ballZ = fa ? fa.ball : ank.z + 0.12 * kH;
+      const fo = r.footAxes && r.footAxes['lLeg' + (S === 'L' ? 'R' : 'L')];
+      // (a pair of feet are as long as each other: today's Ronnie's right heel, 4 mm off the floor in his scan, was measured 4.5 cm short, and his hips came down 2 cm on to it every stride)
+      const heelZ = fa ? fo && fa.heel - fo.heel > 0.02 * kH ? fo.heel : fa.heel : ank.z - 0.055 * kH, ballZ = fa ? fa.ball : ank.z + 0.12 * kH;
       return { hip: u.a.clone(), knee: u.b.clone(), ank, L1: u.a.distanceTo(u.b), L2: l.a.distanceTo(ank),
         vT: u.b.clone().sub(u.a).normalize(), vS: ank.clone().sub(l.a).normalize(),
         heel: new THREE.Vector3(0, sole - ank.y, heelZ - ank.z), ball: new THREE.Vector3(0, sole - ank.y, ballZ - ank.z), foot: !!fa,
