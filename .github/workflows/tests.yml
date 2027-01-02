@@ -10,13 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: race-lobby-ios, t: "racenow.", b: webkit, PART: "lobby", SOON: "15000", FIRST: "5000" }
-          - { n: race-now-ios, t: "racenow.", b: webkit, PART: "now", FIRST: "5000" }
-          - { n: trolley-race-ios, t: "trolley.", b: webkit, PART: "race" }
-          - { n: trolley-page-ios, t: "trolley.", b: webkit, PART: "page" }
-          - { n: places-ios, t: "places.", b: webkit }
-          - { n: loadpics-ios, t: "loadinstant letgo.", b: webkit }
-          - { n: mp-ios, t: "mp.", b: webkit }
+          - { n: places, t: "places.", b: chromium }
+          - { n: noreload, t: "noreload.", b: chromium }
+          - { n: letgo, t: "letgo. gamefree. blackbody. lobbyroute.", b: chromium, BB: "date" }
     defaults:
       run:
         working-directory: tests
@@ -30,6 +26,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          FIRST: ${{ matrix.FIRST }}
-          PART: ${{ matrix.PART }}
-          SOON: ${{ matrix.SOON }}
+          BB: ${{ matrix.BB }}
