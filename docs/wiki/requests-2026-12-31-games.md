@@ -152,3 +152,4 @@ The owner's words found in the other chats today:
 Everything else that looked left over is already in: all eleven football and Waterside branches are inside claude/kickabout-finish; graphics, shooters, rocket, joints are live; Dylan's calf and Chloe's hem were mended a second way in claude/newbodies-2.
 
 - New first-person arms (claude/yourarms), shown with the new guns: the owner said "Sure" to them going live with the guns, 2.31.549. Chloe's two dark lines on her right forearm are cleaned off (told, no objection).
+- RACE A MATE, 09:40 in its own chat: "Yes go live now". So the order is: **2.31.547 RACE A MATE, 2.31.548 new bodies, 2.31.549 cars, 2.31.550 guns, arms, the Dingers opening and the small mends.** (Lesson: when reading another chat, read what the owner typed since its last closing message, not only the closing message.)
