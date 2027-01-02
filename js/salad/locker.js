@@ -2,6 +2,7 @@
 // menu. The facts and what's been earned are garage.js's, the menu's own list js/dingers/menu.js's, what he says js/dingers/lines.js's. No three.js in here. The same page twice:
 //   show(box, kit)    the lobby's (js/lobbyui.js: LOCKER, CARS), drawn into `box`; ahead(), stand(), fresh(), off3(), letGo(): got ready before it's opened, and let go of
 //   locker(S)         ROCKET LEAGUE's own garage (index.js, hud.js garage), and a match's side of it: who's in what, telling a room, and what a match has unlocked
+import { getJs } from '../getjs.js';
 import { CARS } from './data.js';
 import { MADE } from './made.js';
 import { WHO, carOf, whose, garageOf, carNo, nm, TRAILS, BALLS, how, got, myCar, myTrail, myBall, put, finish, tidyLook, tidyBall, myLook, anyLook, trailOf } from './garage.js';
@@ -138,12 +139,12 @@ function wire(r, M, A) {
 let HOLD = null, of = '', lob = null, G3 = null;
 // (every picture's held by an <img> nobody sees: not unpacked, but it's there in the page's first frame when it's wanted)
 const hold = (src) => { const i = new Image(); i.src = src; return i.decode ? new Promise(r => { i.onload = i.onerror = () => r(); HOLD.push(i); }) : 0; }; let here = false;
-const garage = () => (G3 ? Promise.resolve(G3) : import('../garage3d.js').then(M => (G3 = M)));
+const garage = () => (G3 ? Promise.resolve(G3) : getJs('garage3d.js').then(M => (G3 = M)));
 const LOBBY = desk({ a: 'data-lk', who: () => of, g3: () => G3, draw: (sel) => { if (lob && lob.box.isConnected) draw(sel); } });
 export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(id))); } return Promise.all([packIn(), lockCss(), garage().catch(() => {})]).then(async ([ok]) => { if (ok && !here) { here = true; await Promise.all(names().map(k => hold(packed(k)))); } }); }
 // (everything the workshop will want off the internet, once nobody else is waiting for anything: js/garage3d.js quiet)
 // (the game's own code first, which says what's wanted for the game that's picked: 'this game'. The first go of this began before that had come, on 4G, and Dylan's 3 MB were in front of the pub's food and Tommy: tests/firstgame.test.mjs, the 'menus' part)
-export async function quiet(who, off = () => false) { const { after } = await import('../breath.js'); await new Promise(r => setTimeout(r, 1200)); await after('the title', 'the pages', 'ronnie', 'his food'); await import('../ahead.js').then(A => A.theGame()).catch(() => {}); await after('this game', 'the people'); if (!off()) (await garage()).quiet(stood(CARS[who] ? who : 'ronnie', '').car); }
+export async function quiet(who, off = () => false) { const { after } = await getJs('breath.js'); await new Promise(r => setTimeout(r, 1200)); await after('the title', 'the pages', 'ronnie', 'his food'); await getJs('ahead.js').then(A => A.theGame()).catch(() => {}); await after('this game', 'the people'); if (!off()) (await garage()).quiet(stood(CARS[who] ? who : 'ronnie', '').car); }
 export const stand = (who, kit) => (HOLD ? garage().then(M => M.ahead(stood(CARS[who] ? who : 'ronnie', ''), kit)).catch(() => {}) : 0);      // (whoever's stood in the locker: their garage got ready behind them)
 export function fresh() { LOBBY.reset(); LOBBY.aim(); talk.out(); }      // (left: it opens on their cars next time)
 export function off3(back = false) { if (G3) G3.off(back); }      // (the renderer it's on is going. back: the phone took it, and the page is still up: it's made again)

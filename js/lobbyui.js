@@ -487,8 +487,8 @@
   // ---------------------------------------------------------------- everyone in 3D, live: the game's own bodies and emotes, with their
   // sounds (js/lobby3d.js), on one see-through canvas among the people here or on the locker's stand. The picture of somebody
   // stands in till their model's ready. T3: the stage. It's made when it's first needed, and gone while a game's on
-  let cv = document.createElement('canvas'), T3 = null, M3 = null, making = 0, losses = 0, whirling = false, fails = 0; const pend = new Map();
-  const mod3 = () => (M3 ? Promise.resolve(M3) : import(fails ? './lobby3d.js?again=' + Date.now() : './lobby3d.js').then(M => (M3 = M), (e) => { fails++; throw e; }));      // (again: a browser can keep a download that failed as failed for good)
+  let cv = document.createElement('canvas'), T3 = null, M3 = null, making = 0, losses = 0, whirling = false; const pend = new Map();
+  const mod3 = () => (M3 ? Promise.resolve(M3) : window.getJs('lobby3d.js').then(M => (M3 = M)));
   // (behind a page's own loading screen (back into a room's game: index.html __seamless) nobody sees the lobby: its 3D people
   // aren't made just to be thrown away as the game loads; made if the lobby shows after all, menu.js lsOff)
   const covered = () => !!window.__seamless && !!document.querySelector('#loadscreen.on');
@@ -605,7 +605,7 @@
   // THE SIGN'S EDIBLE (the owner, 2026-12-24): a tap anywhere on it takes a bite out of some letter or other (two for RONNIE's, one
   // for SIMULATOR's: 21 to finish it). All gone, and only then: a burp, it pops back, and it can't be done again for 3 s. Left alone half eaten for six and a half seconds, it grows back
   let signRest = 0, growT = 0;
-  const eatSnd = (n) => import('./audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
+  const eatSnd = (n) => window.getJs('audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
   function nibble() {
     const letters = $$('.lgo i', pgs), left = EAT.map((n, q) => q).filter(q => EAT[q] < full(q)); if (letters.length !== 15 || !left.length || performance.now() < signRest) return;
     const q = left[Math.floor(Math.random() * left.length)], i = letters[q], big = q < 6, r = i.getBoundingClientRect(), gone = ++EAT[q] >= full(q), last = gone && left.length === 1;
@@ -697,7 +697,7 @@
   // a page's picture is then only a matter of putting it up. A game starting lets go of them (away, below); back from it, they come out of the browser's own store.
   // A new page's pictures go in this list, or in its own module's ahead()
   const HELD = new Map(), holdPic = (src) => { let e = HELD.get(src); if (!e) { const im = new Image(); e = { im }; HELD.set(src, e); e.p = new Promise(r => { im.onload = () => r(true); im.onerror = () => { HELD.delete(src); r(false); }; im.src = src; }); } return e.p; };
-  let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => import('./salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
+  let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => window.getJs('salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : window.getJs('camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : window.getJs('trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
     return [...str(pls[0]), u('plates'), u('s_' + c), u('b_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
@@ -709,7 +709,7 @@
     await many(picList(), 10); if (off()) return; carsMod().then(M => M.ahead().then(() => M.quiet(C.char(), off))).catch(() => {});      // (ROCKET LEAGUE's cars, trails and balls: one file. Then, in the quiet, what Dylan's workshop is made of)
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
-    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
+    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await window.getJs('breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
       const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|plates|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
     const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made; if (!off() && window.gameNotes) window.gameNotes();
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));

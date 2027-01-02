@@ -41,7 +41,7 @@
 
   window.LobbyPages = function (K) {
     const { S, C, $, esc, u, face, ic, hd, wall, hl, brk, SO, known, F, mp, picOf, rejoin, statusText, lastOn, gmNow, go, draw, drawOv, toast, open, shut, pop, gh, LS, MOD, trophyMod, badge, rb } = K, pgs = K.pgs;
-    const lbMod = () => import('./leaderboard.js'), on = (id) => $(id, pgs), UN = /^[A-Za-z0-9_]{3,16}$/;
+    const lbMod = () => window.getJs('leaderboard.js'), on = (id) => $(id, pgs), UN = /^[A-Za-z0-9_]{3,16}$/;
     const sq = (c, src) => `<span class="por sq" style="--c:${SO[c].c}"><img src="${src || face(c)}" alt=""></span>`, faceOf = (p) => { const c = known(p.c || 'ronnie'); return sq(c, picOf(p.pic, p.id, c)); };
     const chv = '<i class="chv" aria-hidden="true"></i>';
     const pic = (k) => `<img class="gp" src="${u('m_' + k)}" alt="">`;

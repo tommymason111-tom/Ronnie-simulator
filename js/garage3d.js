@@ -27,6 +27,7 @@
 // The room's js/garageroom.js, the fingers are js/turner.js. It's all drawn with whichever renderer's there already (the lobby's people's, or the game's), never another. While they're waiting for it nothing
 // else of the menus' is begun (breath.js 'their car'), the chip's waited for as few times as can be (a slow one's a second behind, every time), and it's asked for again for as long as the page is open. The page
 // up, this person's other three are got ready behind it, one at a time: a tap on one is that one, there and then.
+import { getJs } from './getjs.js';
 import * as THREE from 'three';
 import { onChip, onLoan, offPage, dotIn } from './roomlight.js';
 import { settled } from './drawturns.js';
@@ -84,7 +85,7 @@ export function view(name = 'whole') { VIEW = name; if (S) S.aim(); }
 export function corner(tab = '') { TABS = tab || ''; if (S) S.aim(); }
 export const dylan = (act) => (S && S.up ? S.act(act) : false), bubbles = () => { if (S && S.up) S.blow(); }, headAt = () => (S && S.up && root ? S.head() : null), loud = (v) => { LOUD = +v || 0; }, dylanHere = () => !!(S && S.up && S.here);      // (dylanHere: he's stood there, or he isn't to be had: nothing's said by him till then)
 // HIS CODE AND HIS BODY, asked for once: the tests stand somebody in for him if they're not here
-const his = (body) => { HIS = HIS || Promise.all(['dylan', 'acts'].map(f => import(`./dingers/${f}.js`).catch(() => null))); if (body) HIS.then(async ([M]) => { if (M && M.make.length) { const [u, { fetchModel }] = await Promise.all([hisFile(), import('./ragdoll.js')]); await fetchModel(u); mark('his body read'); } }).catch(() => {}); return HIS; }, hisFile = async () => { const [{ modelFor }, { SQUAD }] = await Promise.all([import('./rig.js'), import('./squad.js')]); return modelFor(SQUAD.dylan).url; }; let HIS = null;
+const his = (body) => { HIS = HIS || Promise.all(['dylan', 'acts'].map(f => getJs(`dingers/${f}.js`).catch(() => null))); if (body) HIS.then(async ([M]) => { if (M && M.make.length) { const [u, { fetchModel }] = await Promise.all([hisFile(), getJs('ragdoll.js')]); await fetchModel(u); mark('his body read'); } }).catch(() => {}); return HIS; }, hisFile = async () => { const [{ modelFor }, { SQUAD }] = await Promise.all([getJs('rig.js'), getJs('squad.js')]); return modelFor(SQUAD.dylan).url; }; let HIS = null;
 // IN THE QUIET, the lobby settled and nobody near CARS yet: every file it'll want, got from the internet and no more than that (nothing read, nothing held: the browser keeps them), so a tap's never waiting for one
 let hushed = false; export async function quiet(id = 'ronnie') { if (hushed) return; hushed = true; try { const c = navigator.connection; if (c && c.saveData) return; const get = async (u) => { await after('this game', 'the people'); const q = await fetch(u, { priority: 'low' }); await q.arrayBuffer(); return 0; };      /* (a game begun meanwhile, or another one picked: its things and its people first, as with the voices) */ for (const u of files(id)) await get(u); const [M] = await his(); if (!M) return; const u = await hisFile(); await get(u); await get(u.replace('.glb', '.hands')).catch(() => {}); } catch (e) { hushed = false; } }
 // (whoever's stood in the locker, their car: the one before's room, if there is one, and only the car changed)
