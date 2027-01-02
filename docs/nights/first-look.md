@@ -61,4 +61,14 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 12. Ninety draws failed behind the loading screen (the sun's shadow pictures, empty in here). None now, and the tests say so.
 13. The menu card was still laughing. It grins.
 
+## Round five (the morning of 2 January 2027)
+1. Last year's lot, under the work light, had murky green clothes you could nearly see through and aprons with half the words gone. The cloth's solid, in its own colours, torn in a few places with plate behind, and the words stay.
+2. The cellar was a lit curtain in a black room. You can tell what's what now: the carpet, the door, the machines.
+3. Close to, there was a thin dark line drawn round the lips, and lashes floating. The lips roll over the edge; the lashes grow out of the lid.
+4. The gums were one smooth band. They rise and dip, with veins and a wet shine. No two teeth are quite one colour.
+5. Skin went like clay as it stretched. Pores and stubble are worked out where the face is before it moves, so they stay as fine.
+6. 3.6 seconds of static after a jump. 1.9 now, with the face in it sooner. (Nobody publishes how long the real one's is.)
+7. On a wide screen the one that drops in upside down had his mouth off the top. All of his face shows. All ten jumps looked at from the left, the middle and the right, on 320x568 and 1280x720.
+8. One menu line still said "two doors". There aren't any.
+
 **Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).

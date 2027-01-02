@@ -8,7 +8,10 @@ Choices made overnight, each one line to change.
 - **Nearer at the gaps.** Whoever's at your left or right fills it now. `ATDOOR` in `js/nights/plan.js`.
 - **The custom night** has ten set lists, as the second game has. Their names are mine (LAST YEAR'S LOT, NEW STARTERS, RONNIE TWICE ...). `SETS` in `js/nights/sim.js`. Win one and something turns up on your table: a cup, a duck, a battery, a gold pint for all twenty.
 
-Look at, with the sound on: `night4.mp4` (two minutes of night 4, twelve to six; filmed before the table toys went in), then the `scare_` films. `ronnie_close.jpg` and `others_close.jpg` are your models beside ours.
+- **The static after a jump** is 1.9 seconds, down from 3.6. `this.st > 1.9` in `js/nights/index.js`.
+- **The cellar camera** is lighter than the other eleven, because it's the one you have to keep looking at. `low ?` in `js/nights/index.js`.
+
+Look at, with the sound on: `scares_all.mp4` (all ten jumps, one after another), then `night4.mp4` (two minutes of night 4, twelve to six, with everything you can win on the table). `ronnie_close.jpg` and `others_close.jpg` are your models beside ours.
 
 **Measured (2 January):** loading peak 423 MB (it was 624), twenty goes in a row leave nothing behind, a careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
 
