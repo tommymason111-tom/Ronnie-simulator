@@ -202,8 +202,9 @@ if (wxA.x > 0.5) {
 // (WX_DRY: a dry game's surfaces have no puddles in them, js/drysky.js)
 const wasDry = (r, m) => { const P = r.properties.get(m).programs; if (P) for (const q of P.values()) if (q.cacheKey.includes('WX_DRY')) return true; return false; };
 // (what only people need, the light in their skin and the rim of it round them, is left out of everything that isn't skin on bones: three.js writes each pair's first half, which says, just before its second)
-const THIN = new WeakSet(), thin = (gl) => { if (!gl || THIN.has(gl)) return; THIN.add(gl); const put = gl.shaderSource.bind(gl); let bones = false;
-  gl.shaderSource = (x, t) => { if (gl.getShaderParameter(x, gl.SHADER_TYPE) === gl.VERTEX_SHADER) bones = t.includes('#define USE_SKINNING'); else if (!bones) t = t.replace('#define WX_SUN\n', '#define WX_SUN\n#define WX_THING\n'); put(x, t); }; };
+const THIN = new WeakSet(), thin = (gl) => { if (!gl || THIN.has(gl)) return; THIN.add(gl); const put = gl.shaderSource.bind(gl), make = gl.createShader.bind(gl), KIND = new WeakMap(); let bones = false;      // (KIND: noted as it's made. Asked of the chip, the page stood waiting for everything it had been given, twice for every surface: 0.6 s of RACE A MATE's loading)
+  gl.createShader = (k) => { const x = make(k); if (x) KIND.set(x, k); return x; };
+  gl.shaderSource = (x, t) => { if ((KIND.get(x) || gl.getShaderParameter(x, gl.SHADER_TYPE)) === gl.VERTEX_SHADER) bones = t.includes('#define USE_SKINNING'); else if (!bones) t = t.replace('#define WX_SUN\n', '#define WX_SUN\n#define WX_THING\n'); put(x, t); }; };
 // (one to a game: the last one's 1MB on the chip goes as the next is put up. three.js copies it for every material it's in, and none of
 // those copies was ever let go of, so it's handed the very same one instead)
 let MASK = null, SHADED = null, SUNNY = null;      // (SUNNY: the number of the scene the sun's shadows were drawn for)
