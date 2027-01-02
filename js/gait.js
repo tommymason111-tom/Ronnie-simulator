@@ -86,7 +86,7 @@ export const CADENCE = curve([0, 70, 0.5, 82, 1.0, 102, 1.25, 110, 1.45, 116, 1.
 // it's a run (a flight phase), ~0.35 jogging, under 0.3 fast running.
 export const DUTY = curve([0, 0.64, 1.0, 0.585, 1.45, 0.56, 1.9, 0.545, 2.15, 0.345, 2.5, 0.312, 3.0, 0.285, 3.4, 0.268, 4.0, 0.25, 5.0, 0.226, 6.5, 0.208]);
 // (crouched (Search & Destroy): how far the hips sit back as they go down, for a body 1.68m tall)
-const HALF = 0.55, OUT = 5 * D, REACH = 0.992, FAR = 0.9985, CK_BACK = 0.1, CK_FRONT = 0.15, CK_BEHIND = 0.16, HIP_ROLL = 45 * D, ANKLE_UP = 25 * D, PI = Math.PI;
+const HALF = 0.55, FOOT_OUT = 60 * D, OUT = 5 * D, REACH = 0.992, FAR = 0.9985, CK_BACK = 0.1, CK_FRONT = 0.15, CK_BEHIND = 0.16, HIP_ROLL = 45 * D, ANKLE_UP = 25 * D, PI = Math.PI;
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _H = new THREE.Vector3(), _T = new THREE.Vector3(), _K = new THREE.Vector3(), _P = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -195,7 +195,7 @@ export class Gait {
   }
 
   doReset() {
-    const r = this.r; this.reset = false; this._s = this.scales(); if (this.hard) this.turn = this.turnW = 0; this.ly = r.yaw + this.turn;
+    const r = this.r; this.reset = false; this._s = this.scales(); if (this.hard) this.turn = this.turnW = this.yo = 0; this.ly = r.yaw + this.turn;
     for (const f of this.feet) {
       const n = this.neutral(f, r.root.x, r.root.z, this.ly, _rk);
       f.px = f.tx = f.ax = n.x; f.pz = f.tz = f.az = n.z; f.pyaw = f.tyaw = f.fyaw = n.yaw;
@@ -214,6 +214,9 @@ export class Gait {
     this.dtLast = dt; this.dropPrev = this.dropFinal || 0;
     const r = this.r, c = this.c, root = r.root;
     this._s = this.scales(); const [sx, sy] = this._s;
+    // (the way they'll be facing when they're drawn: the squad are turned to you, then back to the way they're going, in every picture (character.js turnTo, faceTheWay), and
+    // this comes between the two. Gone by as it stood, up to 30 degrees out, they walked straight ahead with their hips turned 40 degrees to one side)
+    this.uy = r.yaw; this.fy = r.yaw + (this.yo || 0);
     const jump = Math.hypot(root.x - this.lx, root.z - this.lz);
     // (placed somewhere new, getting up or sat down: start again stood still; only a jump on its own (another player's body
     // catching up after a stall) keeps how fast they were going)
@@ -239,8 +242,8 @@ export class Gait {
       // (going down, they sink as the foot goes down to the next one, and aren't left hanging off it: to: the lower of the two)
       let to = 0; if (FLOOR.at) for (const ft of this.feet) { const u = ft.stance ? 1 : ft.tx ? sstep(0.1, 0.7, ft.w) : 0; if (!u) continue; const d = (ft.stance ? this.floorAt(ft.px, ft.pz) : this.floorAt(ft.tx, ft.tz)) - f; if (d < 0 && d > -0.45) to = Math.min(to, d * u); }
       if (this.rise || this.riseV || to) { const W = 11, x = this.rise - to, g = this.riseV + W * x, e = Math.exp(-W * dt); this.riseV = (this.riseV - W * g * dt) * e; this.rise = to + (x + g * dt) * e; if (!to && Math.abs(this.rise) < 1e-4 && Math.abs(this.riseV) < 1e-3) this.rise = this.riseV = 0; } }
-    if (dt > 0) { const yr = wrap(r.yaw - this.lastYaw) / dt; this.yawRate += (clamp(yr, -8, 8) - this.yawRate) * (1 - Math.exp(-dt / 0.15)); }
-    this.lastYaw = r.yaw;
+    if (dt > 0) { const yr = wrap(this.fy - this.lastYaw) / dt; this.yawRate += (clamp(yr, -8, 8) - this.yawRate) * (1 - Math.exp(-dt / 0.15)); }
+    this.lastYaw = this.fy;
     const vd = Math.hypot(this.vx, this.vz), vb = vd / sx, vn = vd / sy * this.norm;
     if (dt > 0) { const a = (vb - this.vb) / dt; this.acc += (clamp(a, -12, 12) - this.acc) * (1 - Math.exp(-dt / 0.2)); const b = clamp(-a, 0, 14); this.brake += (b - this.brake) * (1 - Math.exp(-dt / (b > this.brake ? 0.04 : 0.1))); const u = clamp(a, 0, 14); this.push += (u - this.push) * (1 - Math.exp(-dt / (u > this.push ? 0.03 : 0.12))); }      // (brake: how hard they're slowing, known quickly: where the next foot goes hangs on it)
     // (the shirt's hem carries on by half a centimetre as they stop dead, and settles: js/rig.js syncSkin 5. Nothing else about clothes moves on its own, and going steadily it's exactly nought)
@@ -249,11 +252,13 @@ export class Gait {
     this.vb = vb; this.vn = vn;
     // (going backwards, how much (eased): a foot then lands on its ball and leaves from its heel, the walk's roll run backwards.
     // Rolled as walking forwards, the foot out in front was tipped onto its toes past what the ankle bends, and slid)
-    // GOING SIDEWAYS OR CORNERWISE, people turn their hips and legs to go that way and keep their chest and eyes to the front: up to 70 degrees of it, half in
+    // GOING SIDEWAYS OR CORNERWISE, people turn their hips and legs to go that way and keep their chest and eyes to the front: up to 60 degrees of it (and no foot points further than that off the way they face, FOOT_OUT), half in
     // the hips and half at the top of the legs, so what's left is nearly a walk, or a jog, forwards (or backwards). Kept square to the front, full speed sideways
     // was star jumps: the feet a metre apart, five steps a second. Slow, it's a plain side step
-    { const on = vb > 0.15 ? sstep(0.35, 1.0, vb) * (1 - clamp(c.crouchK || 0, 0, 1)) : 0; let w = 0; if (on > 0) { const a = wrap(Math.atan2(this.vx, this.vz) - r.yaw), m = Math.abs(a); if (m > 1.9) this.tb = true; else if (m < 1.45) this.tb = false; w = clamp(this.tb ? wrap(a - PI) : a, -1.2, 1.2) * on; }
-      this.turnW += (w - this.turnW) * (dt > 0 ? 1 - Math.exp(-dt / 0.07) : 0); this.turn += (this.turnW - this.turn) * (dt > 0 ? 1 - Math.exp(-dt / 0.09) : 0); if (Math.abs(this.turn) < 1e-4 && !w) this.turn = 0; this.ly = r.yaw + this.turn; }
+    { const on = vb > 0.15 ? sstep(0.35, 1.0, vb) * (1 - clamp(c.crouchK || 0, 0, 1)) : 0; let w = 0; if (on > 0) { const a = wrap(Math.atan2(this.vx, this.vz) - this.fy), m = Math.abs(a); if (m > 1.9) this.tb = true; else if (m < 1.45) this.tb = false; w = clamp(this.tb ? wrap(a - PI) : a, -FOOT_OUT, FOOT_OUT) * on; }
+      // (and the body coming round after them - the squad's do, round a corner - comes round to where the legs are: they don't go on round ahead of it)
+      { const y = wrap(this.fy - (this.tyaw ?? this.fy)), k = (v) => (v * y > 0 ? v - Math.sign(v) * Math.min(Math.abs(v), Math.abs(y)) : v); this.tyaw = this.fy; this.turn = k(this.turn); this.turnW = k(this.turnW); }
+      this.turnW += (w - this.turnW) * (dt > 0 ? 1 - Math.exp(-dt / 0.07) : 0); this.turn += (this.turnW - this.turn) * (dt > 0 ? 1 - Math.exp(-dt / 0.09) : 0); if (Math.abs(this.turn) < 1e-4 && !w) this.turn = 0; this.ly = this.fy + this.turn; }
     if (vb > 0.15) this.back += (sstep(0.2, 0.6, -(this.vx * Math.sin(this.ly) + this.vz * Math.cos(this.ly)) / vd) - this.back) * (dt > 0 ? 1 - Math.exp(-dt / 0.15) : 0);
     const g = c.cfg && c.cfg.body && c.cfg.body.girth || 1;
     this.heavy = clamp(Math.max(r.fat || 0, c.heavy || 0, (g - 1.1) * 1.8), 0, 1);
@@ -273,7 +278,7 @@ export class Gait {
     // (a planted foot pivots on its ball as the body turns over it: never more than ~40 degrees off the way the body faces.
     // Left where it was through a quick turn (or a body turned round on the spot by whatever it's doing), it pointed
     // back the way they'd come and its knee, which follows the foot, twisted round behind the leg)
-    for (const ft of feet) if (ft.stance) { const tw = wrap(ft.pyaw - this.ly); if (Math.abs(tw) > 0.7) { const ny = this.ly + Math.sign(tw) * 0.7;
+    for (const ft of feet) if (ft.stance) { const t = this.turn, tw = wrap(ft.pyaw - this.ly), tn = clamp(tw, Math.max(-0.7, -FOOT_OUT - t), Math.min(0.7, FOOT_OUT - t)); if (Math.abs(tw - tn) > 1e-6) { const ny = this.ly + tn;
       // (round its ball, which stays put, as a real foot pivots; round the ankle the whole foot slid 1cm a frame)
       { const bz = this.leg[ft.side > 0 ? 0 : 1].ball.z * (this._s || this.scales())[0];
         ft.px += bz * (Math.sin(ft.pyaw) - Math.sin(ny)); ft.pz += bz * (Math.cos(ft.pyaw) - Math.cos(ny)); }
@@ -548,6 +553,7 @@ export class Gait {
   place() {
     const r = this.r, [sx] = this._s || this.scales(), kH = this.kH;
     const yaw = r.yaw, sy_ = Math.sin(yaw), cy_ = Math.cos(yaw);
+    this.ly = yaw + this.turn;      // (turned since the step was worked out, in the same picture)
     // where each ankle is this frame (as drawn), and its pitch
     for (let i = 0; i < 2; i++) {
       const ft = this.feet[i], leg = this.leg[i];
@@ -561,7 +567,7 @@ export class Gait {
           // (as it lands it's tipped as it was in the air, and what holding it there adds eases in: a foot down on its ball behind, walking backwards, jolted to where its stance has it)
           if (ft.new) { ft.new = false; ft.dp = this.roll(u, false) - pitch; ft.dpT = 0; ft.dpF = f; } if (ft.dp) { if (ft.dpF !== f) { ft.dpF = f; ft.dpT += this.dtLast || 0.016; } const k = ft.dpT / 0.07; if (k > 7) ft.dp = 0; else pitch += ft.dp * (1 + k) * Math.exp(-k); } }
         if (leg.foot) this.roller(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, pitch, _rk); else this.rocker(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, pitch, _rk);
-        ft.ax = _rk.x; ft.ay = _rk.y; ft.az = _rk.z; ft.pitch = pitch; ft.toe = pitch > 0 ? ft.tip : pitch; ft.fyaw = ft.pyaw; { const tw = wrap(ft.fyaw - this.ly); if (Math.abs(tw) > 0.75) ft.fyaw = this.ly + Math.sign(tw) * 0.75; }
+        ft.ax = _rk.x; ft.ay = _rk.y; ft.az = _rk.z; ft.pitch = pitch; ft.toe = pitch > 0 ? ft.tip : pitch; ft.fyaw = ft.pyaw; { const tw = wrap(ft.fyaw - this.ly), tn = clamp(tw, Math.max(-0.75, -FOOT_OUT - this.turn), Math.min(0.75, FOOT_OUT - this.turn)); if (tn !== tw) ft.fyaw = this.ly + tn; }
       } else {
         // in the air: the hip's own swing (the hip and knee curves, so it's always in reach: the heel kicks up behind, the
         // knee drives through), carried along with the hips, eased from where it took off to where it'll land
@@ -593,7 +599,7 @@ export class Gait {
         // way it lands passed half a turn from the way it lifted, the shortest way flipped to the other side mid-swing, the
         // foot's yaw jumped ~170 degrees and the knee that points with it swung round: the leg popped 40cm in a frame)
         ft.dyw = ft.dyw == null ? wrap(ft.tyaw - ft.pyaw) : ft.dyw + wrap(ft.tyaw - ft.pyaw - ft.dyw);
-        ft.fyaw = ft.pyaw + ft.dyw * s; { const tw = wrap(ft.fyaw - this.ly); if (Math.abs(tw) > 0.8) ft.fyaw = this.ly + Math.sign(tw) * 0.8; }      // (a foot in the air points near the way the body faces too)
+        ft.fyaw = ft.pyaw + ft.dyw * s; { const tw = wrap(ft.fyaw - this.ly), tn = clamp(tw, Math.max(-0.8, -FOOT_OUT - this.turn), Math.min(0.8, FOOT_OUT - this.turn)); if (tn !== tw) ft.fyaw = this.ly + tn; }      // (a foot in the air points near the way the body faces too)
       }
     }
   }
@@ -698,7 +704,8 @@ export class Gait {
   late() {
     const r = this.r;
     if (this.frame !== r.frameNo || !this.written) { this.relax(); return; }
-    const eye = Gait.eye; if (eye && (r.root.x - eye.x) ** 2 + (r.root.z - eye.z) ** 2 > 256) return;
+    this.yo = wrap(r.yaw - this.uy);
+    const eye = Gait.eye; if (eye && (r.root.x - eye.x) ** 2 + (r.root.z - eye.z) ** 2 > 256) { if (this.yo) for (const ft of this.feet) ft.fyaw += this.yo; return; }      // (far off: their legs go round with them, as they are)
     const P = r.pose; for (let i = 0; i < 4; i++) { const a = P[LEG[i]], b = this.wq[i]; if (a.x !== b.x || a.y !== b.y || a.z !== b.z || a.w !== b.w) { this.relax(); return; } }
     // (nothing's moved since the legs were solved this frame (stood about, most of a crowd): they're right as they are)
     if (r.root.x === this.sx0 && r.root.z === this.sz0 && r.yaw === this.sy0 && r.bob === this.bob1 && (r.swayX || 0) === this.sw0 && (r.shiftZ || 0) === this.sh0 && r.pose.pelvis.equals(this.pq0)) return;

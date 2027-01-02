@@ -1,11 +1,11 @@
 # The new bodies: what's still wrong, worst first
 
-## For claude/newbodies-2: what's here that isn't there (06:45, 2027-01-02; newbodies-2 is joined in here to d2d92c7d, so merging this branch is enough)
-- Lewis's and Ian's shoulders slope (`girdle: 10`, `js/bodies.js`): the owner's yes. The other thirteen: asked, no answer yet (`shoulders_everyone.jpg`).
-- `noah_body.glb`, `ethan_body.glb`: shirts no longer fold inside out under a lifted arm. Take these two, or run `folds.py` again after any `pits.py`.
-- New tools: `folds.py`, `slopes.mjs`, `swing.mjs`; `view.mjs` takes `GLB=` (another copy of a body) and `BONES=`.
-- Found, not mended: `tommyanim` fails on today's Tommy since the new walk (arms 6 cm into him, 3 allowed); Ian's `joints.` and Lewis's first-person wrist, both below.
-- Not run since the clothes were mended: the memory table, and everything but `newbody`, `foodholds` and (Lewis) `armpath`. Film 1 is from before the mending.
+## For claude/newbodies-2: what's here that isn't there (2027-01-02; joined here to 45d2bd8e, the live 2.31.546 and the new walk with it)
+- **Everybody's shoulders slope** (`girdle: 10`, `js/bodies.js`; Chloe as she was): the owner's yes, off `shoulders.jpg` and `shoulders_everyone.jpg`. Looked at with and without (`sessionStorage rs_slope` = degrees): arms up, out and forward are the same either way.
+- `noah_body.glb`, `ethan_body.glb`: `folds.py` on your newest ones. Keep these two, or run it again.
+- **Your `lift.py` brings back bright slivers with the arms forward** (there with the slope off too): under Noah's arm, a small one under Alfie's, a split behind Aidan's (`view.mjs <who> <folder> armhole,armback`). Left for you, as it's being done again for the owner.
+- The slim try's `rs_shoulders` is still yours; the slope's own is `rs_slope`.
+- `newbody` for all sixteen, `foodholds`, `tphold`, `sndgunhold` and `lint` pass on this. Found, not mended: `tommyanim` on today's Tommy since the new walk (arms 6 cm into him, 3 allowed, when last run).
 
 **Joined again at 06:30, 2027-01-02:** `claude/newbodies-2` to d2d92c7d (everybody's clothes mended, holds and far-off bodies made again, the walk to cbe9f80b) is in here with Lewis's and Ian's sloping shoulders. `newbody` passes for all sixteen on it, and `foodholds`; `armpath` for Lewis. Noah's and Ethan's shirts folded inside out under the arm with it lifted in front (sharp bright patches: `pits.py` had given neighbouring corners different amounts of the arm); mended here with the new `folds.py` (`--mend`, Noah's `--back`), arms up still as good. **Keep these two `*_body.glb`, or run `folds.py` again after `pits.py`.** By its count Ronnie, Dylan, Connor, Alfie, Aidan W and Joe fold about twice as much as before `pits.py` too, but it's out of sight in the armpit: looked at, all clean. Still to do, and being done there: the longer checks on the mended bodies, and films 1 to 4 of them.
 
@@ -34,7 +34,7 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 
 ## Everybody's
 
-- **Shoulders that slope: Lewis and Ian have it** (10 degrees, the owner's yes, 2 January 2027, off `shoulders.jpg`; `girdle` in `js/bodies.js`). Level again with the arms up or forward. With it, Lewis passes `newbody`, `armpath`, `joints.`, `grips`, `foodholds`, `tphold`, `sndgunhold`; so does Ian but for `joints.`, which he failed before. What it adds: Ian, what he's holding 4.1 cm out in a movement (4 allowed) and his left shoulder 5 degrees past for 0.1 s reloading brown sauce; Lewis in first person, his left wrist just past 40 degrees on the beans and the sausage. **The other thirteen (Chloe's are as she was made): the owner hasn't been asked before now.** `shoulders_everyone.jpg` has each without and with it: clean on all of them. Each wants the same checks when it's on.
+- **Shoulders that slope: everybody but Chloe has it** (10 degrees, the owner's yes, 2 January 2027; `girdle` in `js/bodies.js`). Level again with the arms up or forward. Its checks: below the list at the top.
 - Sat down, you can see up inside the legs of loose shorts to a second layer of cloth. Cleaner now than it was, and the white holes today's bodies show there are gone.
 - Close up, the folds in cloth are slightly blotchier than today's.
 - A wavy pale line of light round dark clothes. Today's has it too.
