@@ -2792,7 +2792,7 @@ class SquadPuppet {
       const w = this.armW[side]; if (w < 0.01) continue;
       if (!pose.flat) { this.ikDt = dt; this.reachArm(side, this.hT[side], w); continue; }
       // (eating: the hand goes to their mouth with the elbow bent, like a real arm, not the whole arm swung straight up)
-      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; if (carries && side === 'R') { this.holdIK = true; this.reachArm(side, this.carried(h), w); this.holdIK = false; continue; } this.reachArm(side, atMouth && !fed && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
+      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; if (carries && side === 'R') { this.holdIK = 'carry'; this.reachArm(side, this.carried(h).clone(), w); this.holdIK = false; continue; } this.reachArm(side, atMouth && !fed && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
       let d;
       if (pose.flat && punching && !atMouth) { const k = 1 - this.swingT / 0.38; d = new THREE.Vector3(side === 'R' ? 0.1 : -0.1, 0.2 + 0.25 * (1 - k), 0.6 + k); }   // a phone player's jab: cocked, then straight out in front
       else { d = h.clone().sub(chest).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); if (d.length() > 1.2 || d.lengthSq() < 1e-6) continue; }
@@ -2866,7 +2866,9 @@ class SquadPuppet {
       // a gun swinging up or down, or into the sprint, stays on it, not a hand's width behind it, 2.31.294)
       // (the shoulder again, for the arm with its elbow there: left where the elbow it's eased towards had it, Chloe's right
       // hand was 9 to 11mm off a rifle's grip)
-      pb.copy(prev.p).lerp(pb, ke);
+      // (carrying something, the elbow's brought round to hang under the arm. On a gun `pb` is eased towards itself, and stays the way it pointed when they took hold: js/tphold.js
+      // has the say there. Left like that, the second pint they picked up was carried with the elbow up level with the shoulder)
+      const to = this.holdIK === 'carry' ? _ride.copy(pb) : pb; pb.copy(prev.p).lerp(to, ke);
       for (let n = 0; n < 5; n++) { const dB = dir.clone().applyAxisAngle(Yax, -this.yaw); pb.addScaledVector(dB, -pb.dot(dB)); if (pb.lengthSq() <= 1e-6) break;
         pb.normalize(); const Eb = dB.clone().multiplyScalar(a).addScaledVector(pb, hh); du = Eb.clone().normalize(); dl = dB.multiplyScalar(D).sub(Eb).normalize();
         if (!r.girdle || !r.shoulderMoved(side, cp, cq, S, Eb.applyAxisAngle(Yax, this.yaw).add(S))) break; span(); }

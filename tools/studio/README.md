@@ -56,4 +56,4 @@ An angle is from a straight limb, never from how the model was made: the arm's s
 ## The game's walk, jog and run (`gamewalk/`)
 
 - `python3 gamewalk/make.py <folder of CMU .bvh files>` turns one recorded stride of each into `js/strides.js` and the walk, jog and run clips of `assets/anim/clips.json`. Which recordings: at the top of `make.py`.
-- `ROOT=<the game's folder> NEW=1 node gamewalk/film.mjs <who> <out>` films them in Lewis's garden: from the front, the side and behind, jogging, running, stopping, setting off (`NEW=0`: today's body; the same with `ROOT` at an older copy for a before and now).
+- `ROOT=<the game's folder> NEW=1 node gamewalk/film.mjs <who> <out>` films them in Lewis's garden: from the front, the side and behind, jogging, running, stopping, setting off (`NEW=0`: today's body; the same with `ROOT` at an older copy for a before and now; several people with commas; `HOLD=pint` or a gun's id for something in their hands).

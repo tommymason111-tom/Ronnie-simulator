@@ -8,14 +8,14 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true }); await p.click('#play-flat').catch(() => {});
     const r = await p.evaluate(() => {
-      RS.renderer.setAnimationLoop(null); RS.sim(8);      // (they've turned to face you and settled)
+      RS.renderer.setAnimationLoop(null); RS.sim(8);      // (they've turned to face you and settled. Anybody who steps round again while they're watched isn't standing still: left out)
       const out = [];
       for (const c of RS.cast) {
         if (c.state !== 'idle' || c.down || c.speakT > 0 || c.glide || (c.gait && c.gait.need)) continue;
         const x0 = c.rag.root.x, z0 = c.rag.root.z, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], v = new RS.THREE.Vector3();
-        for (let t = 0; t < 5; t += 1 / 30) { RS.sim(1 / 30); c.headPos(v); const rt = c.rag.root, sn = Math.sin(c.rag.yaw), cs = Math.cos(c.rag.yaw), dx = v.x - rt.x, dz = v.z - rt.z;      // (their head in their own frame, so turning or stepping about doesn't count)
+        let stepped = false; for (let t = 0; t < 5; t += 1 / 30) { RS.sim(1 / 30); c.headPos(v); if (c.gait && c.gait.feet.some(f => !f.stance)) stepped = true; const rt = c.rag.root, sn = Math.sin(c.rag.yaw), cs = Math.cos(c.rag.yaw), dx = v.x - rt.x, dz = v.z - rt.z;      // (their head in their own frame, so turning or stepping about doesn't count)
           [dx * cs - dz * sn, v.y - rt.y, dx * sn + dz * cs].forEach((x, i) => { lo[i] = Math.min(lo[i], x); hi[i] = Math.max(hi[i], x); }); }
-        if (c.state !== 'idle' || (c.gait && c.gait.need) || Math.hypot(c.rag.root.x - x0, c.rag.root.z - z0) > 0.01) continue; out.push({ id: c.id, state: c.state, mm: hi.map((h, i) => Math.round((h - lo[i]) * 1e4) / 10) });
+        if (stepped || c.state !== 'idle' || (c.gait && c.gait.need) || Math.hypot(c.rag.root.x - x0, c.rag.root.z - z0) > 0.01) continue; out.push({ id: c.id, state: c.state, mm: hi.map((h, i) => Math.round((h - lo[i]) * 1e4) / 10) });
       }
       return out;
     });
