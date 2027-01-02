@@ -254,8 +254,10 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
     const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2); g.translate(0, Y0 - 0.02, 0); col(g, 0xe8e4dc); }
 
   // (the hotel's own walls, as walls.js knows them: what's behind one isn't drawn. Each side's tried by tools/walls.mjs like any other)
-  { const H = HOTEL, T = k.tallTurned = k.tallTurned || [], w = (x0, z0, x1, z1) => T.push([x1 - x0 || 0.1, 5.6, z1 - z0 || 0.1, (x0 + x1) / 2 + (x1 - x0 ? 0 : x0 > 0 ? -0.05 : 0.05), 2.8, (z0 + z1) / 2 + (z1 - z0 ? 0 : z0 < -35 ? 0.05 : -0.05), 0]);
-    for (const [a, b] of [[H.x[3], H.arch[0]], [H.arch[1], H.x[0]]]) { w(a, H.n, b, H.n); w(a, H.s, b, H.s); } w(H.x[0], H.n, H.x[0], H.s); w(H.x[3], H.n, H.x[3], H.s); }
+  // (one thin box to each flat piece of wall, where it's really drawn: the boards and the brick under them aren't quite in line)
+  { const H = HOTEL, [A0, A1] = H.arch, T = k.tallTurned = k.tallTurned || [], X = (x0, x1, z, n, y0, y1) => T.push([x1 - x0, y1 - y0, 0.1, (x0 + x1) / 2, (y0 + y1) / 2, z - n * 0.05, 0]), Z = (z0, z1, x, n, y0, y1) => T.push([0.1, y1 - y0, z1 - z0, x - n * 0.05, (y0 + y1) / 2, (z0 + z1) / 2, 0]);
+    for (const [a, b] of [[H.x[3], A0], [A1, H.x[0]]]) { X(a, b, H.n, -1, 0.5, 5.6); X(a + 0.06, b - 0.06, H.s - 0.06, 1, 0, 2.95); } X(H.x[3], H.x[0], H.s, 1, 2.9, 5.6);
+    Z(H.n + 0.06, H.s - 0.06, H.x[3] + 0.06, -1, 0, 2.95); Z(H.n, H.s, H.x[3], -1, 2.9, 5.6); Z(-32.1, H.s - 0.06, H.x[0] - 0.06, 1, 0, 2.95); Z(H.n + 0.06, -32.1, H.x[0] - 0.01, 1, 0.12, 2.95); Z(H.n, H.s, H.x[0], 1, 2.9, 5.6); }
 
   // (for the porch: what's solid behind it, and the pieces of its own little roof)
   const solidAt = (x, y, z) => y > Y0 && x > NE.x0 - 0.01 && x < NE.x1 + 0.01 && z > NE.z0 - 0.01 && z < NE.z1 && y < 9;
