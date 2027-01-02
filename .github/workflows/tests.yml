@@ -10,16 +10,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: entry, t: "fives.", b: chromium, FV: "entry" }
-          - { n: again, t: "fives.", b: chromium, FV: "again" }
-          - { n: match, t: "fiveskit.", b: chromium, ONLY: "match" }
-          - { n: up, t: "fivesui.", b: chromium, SIZES: "390x844" }
-          - { n: wide, t: "fivesui.", b: chromium, SIZES: "844x390,1280x720" }
-          - { n: replay-a, t: "fivesreplay.", b: webkit }
-          - { n: replay-b, t: "fivesreplay.", b: webkit }
-          - { n: replay-c, t: "fivesreplay.", b: webkit }
-          - { n: trophies, t: "trophies.", b: chromium }
-          - { n: matespages-ios, t: "matespages.", b: webkit }
+          - { n: cage-a, t: "cage.", b: chromium }
+          - { n: cage-b, t: "cage.", b: chromium }
+          - { n: cage-c, t: "cage.", b: chromium }
+          - { n: look-a, t: "fiveslook.", b: webkit }
+          - { n: look-b, t: "fiveslook.", b: webkit }
+          - { n: look-c, t: "fiveslook.", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -33,6 +29,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          FV: ${{ matrix.FV }}
-          ONLY: ${{ matrix.ONLY }}
-          SIZES: ${{ matrix.SIZES }}
