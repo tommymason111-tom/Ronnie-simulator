@@ -129,7 +129,7 @@ export const stoolGeo = whole((v = 0) => {
 // one curved back that wraps round into low wings running down to the seat, buttoned inside in diamonds, plain hide
 // outside, the top edge rolled over; a deep sprung seat, piped; four dark raked legs in a hooped foot ring.
 // (2: the same made low and wide, a tub chair in chestnut hide, its seat at 0.45)
-const BROAD = [1.1, 1.03, 1.05], barChairs = [], TAN = [0xc98a55, 0xc28150, 0x8a4a34];
+const BROAD = [1.1, 1.03, 1.05], barChairs = [], TAN = [0xc6a274, 0xc09a6c, 0x8a4a34];
 export const barChairGeo = whole((v = 0) => {
   v %= 3; if (barChairs[v]) return barChairs[v]; const low = v === 2;
   const make = (far) => { const L = [], C = TAN[v], D = new THREE.Color(C).multiplyScalar(0.74).getHex(), K = 0x38221a, P = (g, c, kd, gloss, pos = [0, 0, 0], rot = [0, 0, 0], grain = null) => L.push(sp(g, c, kd, pos, rot, { gloss, grain }));
