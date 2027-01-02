@@ -207,7 +207,7 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
 
   // ---------------------------------------------------------------- over the kitchens: the low wing to the restaurant (clipped the same, its tiles coming down nearly to your head at the back), and the
   // flat-topped bit in front of it
-  if (late()) await breath(); roof({ ax: 'x', a0: -14.4, a1: -4.6, c0: -11.9, c1: 2.3, e0: 5.6, e1: 3.3, rc: -4.9, ry: 10.3, hip0: 8.3, end1: false, walls: 2.98, sides: [[[-14.4, NW.x0]], [[-14.4, NW.x0]]], eaves: [[[-14.7, NW.x0 - 0.05]], [[-14.7, NW.x0 - 0.05]]] });
+  if (late()) await breath(); roof({ ax: 'x', a0: -14.0, a1: -4.6, c0: -11.9, c1: 2.3, e0: 5.6, e1: 3.3, rc: -4.9, ry: 10.3, hip0: 8.3, end1: false, walls: 2.98, sides: [[[-14.4, NW.x0]], [[-14.4, NW.x0]]], eaves: [[[-14.7, NW.x0 - 0.05]], [[-14.7, NW.x0 - 0.05]]] });
   for (const z of [-6.1, -3.9]) win(-14.4, z, -1, 0, 7.6, 0.85, 1.0, 1, { open: z < -5 ? [0] : [] }); win(-14.4, -8.6, -1, 0, 5.3, 0.6, 0.6, 1);
   roof({ ax: 'z', a0: -4.4, a1: -1.5, c0: -12.95, c1: -11.35, e0: 8.15, ry: 9.0, end0: false, o: 0.18, og: 0.24, walls: 6.4 }); win(-12.15, -1.5, 0, 1, 7.5, 1.1, 0.95, 2, { open: [1] });
   wallX('board', -13.5, -10.3, 3.0, 6.3, -14.62, -1); wallZ('board', -14.62, -8.9, 3.0, 6.3, -13.5, -1); wallZ('board', -14.62, -8.9, 3.0, 6.3, -10.3, 1); flat([[-13.5, -14.62], [-10.3, -14.62], [-10.3, -8.9], [-13.5, -8.9]], 6.3, { edges: [0, 1, 3] }); foot(-13.5, -14.62, -10.3, -14.62); win(-11.9, -14.62, 0, -1, 4.7, 1.0, 1.05, 2, { open: [0] });
