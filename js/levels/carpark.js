@@ -14,7 +14,7 @@ import { canvasTex, canvasGone } from './kit.js';
 import { tag, sp, bev, turned, PLAIN, PAINT, GLAZE, METAL, LEATHER, STONE, WOOD } from './surface.js';
 import { leafyHedge as hedgeOf, leafyBall as ballOf } from './outdoor.js';
 // (what's in the middle of a bush is dark: its own shade, seen between the leaves)
-const leafyBall = (k, x, y, z, r, o = {}) => ballOf(k, x, y, z, r, { core: shade((o.greens || [0x4c5c38])[0], 0.5), ...o }), leafyHedge = (k, a, b, c, d, h, o = {}) => hedgeOf(k, a, b, c, d, h, { core: 0x262e1c, ...o });
+const leafyBall = (k, x, y, z, r, o = {}) => ballOf(k, x, y, z, r, { core: shade((o.greens || [0x4c5c38])[0], 0.3), ...o }), leafyHedge = (k, a, b, c, d, h, o = {}) => hedgeOf(k, a, b, c, d, h, { core: 0x262e1c, ...o });
 import { late, breath } from '../breath.js';
 import { handwrite } from './handwriting.js';
 import { atFinish } from './kit.js';
@@ -32,7 +32,7 @@ export const PARK_BOUNDS = { x1: 35.4, z0: -59.5 };      // (how far the place h
 export const LEWIS_CAR = { x: 13.6, z: -2.0 };
 
 // (leaves in the colours of theirs: an English summer's, not a cartoon's)
-export const GROWN = [0x5c5a42, 0x716e54, 0x8f8a70, 0xb2ac94, 0x66493f, 0x6c7850, 0x7c8460], HEDGE = [0x70765e, 0x7c826a, 0x626a54, 0x8a8e76], WILD = [0x9c9c7c, 0x8c9070, 0xaaa888, 0x7c8064], BOX = [0x97a058, 0xa4ac66, 0x8a944e], PURPLE = [0x6a3c48, 0x7a4450, 0x58323e, 0x884e58];
+export const GROWN = [0x5c5a42, 0x716e54, 0x8f8a70, 0xb2ac94, 0x66493f, 0x6c7850, 0x7c8460], HEDGE = [0x70765e, 0x7c826a, 0x626a54, 0x8a8e76], WILD = [0x9c9c7c, 0x8c9070, 0xaaa888, 0x7c8064], BOX = [0x97a058, 0xa4ac66, 0x8a944e], PURPLE = [0x7c4450, 0x95525e, 0x663844, 0xac6a74, 0x70525a];
 let seed = 7; onReseed(() => { seed = 7; }); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 export async function buildCarPark(k, scene, { brick, sh }) {
@@ -201,7 +201,7 @@ export async function buildCarPark(k, scene, { brick, sh }) {
   if (late()) await breath(); for (const [x0, x1] of [[-1.2, 3.4], [-26.8, -16.2], [-8.0, -5.2]]) { const z = HN - 0.5; sh.TB('brick', x1 - x0, 0.48, 0.7, (x0 + x1) / 2, 0.24, z); B(x1 - x0 + 0.06, 0.05, 0.76, (x0 + x1) / 2, 0.5, z, 0xb0785a); soil(x0 + 0.12, z - 0.24, x1 - 0.12, z + 0.24, 0.54); blk(x0, z - 0.38, x1, z + 0.38, 0.6); for (let x = x0 + 0.5; x < x1 - 0.3; x += 1.25) if (Math.round(x * 3) % 3) leafyBall(k, x, 0.7, z, 0.27, { n: 34, r: 0.09, core: 0 }); else flax(x, z, 0.52, 0.55, 26); }
   // (the front hedge: clipped once, grown out since; a few dark red ones in it, as theirs has)
   if (late()) await breath(); leafyHedge(k, -33.0, -55.6, -20.4, -54.2, 1.9, { step: 0.34, r: 0.2, greens: GROWN, core: 0x38331f }); if (late()) await breath(); leafyHedge(k, -20.5, -55.7, -8.6, -54.3, 1.75, { step: 0.34, r: 0.25, greens: PURPLE, core: 0x3a222a }); if (late()) await breath(); leafyHedge(k, -8.7, -55.6, 1.6, -54.2, 1.85, { step: 0.34, r: 0.2, greens: GROWN, core: 0x38331f }); wall(-33.1, -56.9, 0.6, -56.9, 0.5);
-  if (late()) await breath(); for (const [x, z, r, h, g] of [[22.5, -43.2, 1.1, 1.5, HEDGE], [23.1, -44.4, 1.25, 2.0, PURPLE], [22.2, -45.6, 1.35, 2.3, PURPLE], [21.3, -44.4, 1.0, 1.2, WILD], [21.9, -47.2, 1.2, 1.7, PURPLE], [21.1, -48.4, 1.1, 1.5, WILD], [21.0, -49.9, 1.0, 1.3, HEDGE], [20.5, -51.3, 0.75, 0.95, BOX]]) leafyBall(k, x, h + 0.25, z, r, { n: Math.round(520 * r * r), r: 0.12, greens: g }); { const BD = [[20.25, -42.0], [24.2, -42.0], [22.8, -46.5], [20.65, -52.5], [19.9, -52.5]], g = new THREE.ShapeGeometry(new THREE.Shape(BD.map(([x, z]) => new THREE.Vector2(x, -z)))).toNonIndexed(); g.rotateX(-Math.PI / 2); g.translate(0, 0.14, 0); g.computeVertexNormals(); tag(g, STONE, 0.02); P(g, 0x5e4e3c); for (const [a, b] of [[BD[0], BD[1]], [BD[4], BD[0]], [BD[3], BD[4]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); B(L, 0.18, 0.13, (a[0] + b[0]) / 2, 0.09, (a[1] + b[1]) / 2, 0xaaa498, -Math.atan2(b[1] - a[1], b[0] - a[0])); } blk(20.1, -52.6, 22.6, -41.9, 2); }
+  if (late()) await breath(); for (const [x, z, r, h, g] of [[22.5, -43.2, 1.1, 1.5, HEDGE], [23.1, -44.4, 1.25, 2.0, PURPLE], [22.2, -45.6, 1.35, 2.3, PURPLE], [21.3, -44.4, 1.0, 1.2, WILD], [21.9, -47.2, 1.2, 1.7, PURPLE], [21.1, -48.4, 1.1, 1.5, WILD], [21.0, -49.9, 1.0, 1.3, HEDGE], [20.5, -51.3, 0.75, 0.95, BOX]]) leafyBall(k, x, h + 0.25, z, r, { n: Math.round(1000 * r * r), r: 0.1, greens: g }); { const BD = [[20.25, -42.0], [24.2, -42.0], [22.8, -46.5], [20.65, -52.5], [19.9, -52.5]], g = new THREE.ShapeGeometry(new THREE.Shape(BD.map(([x, z]) => new THREE.Vector2(x, -z)))).toNonIndexed(); g.rotateX(-Math.PI / 2); g.translate(0, 0.14, 0); g.computeVertexNormals(); tag(g, STONE, 0.02); P(g, 0x5e4e3c); for (const [a, b] of [[BD[0], BD[1]], [BD[4], BD[0]], [BD[3], BD[4]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); B(L, 0.18, 0.13, (a[0] + b[0]) / 2, 0.09, (a[1] + b[1]) / 2, 0xaaa498, -Math.atan2(b[1] - a[1], b[0] - a[0])); } blk(20.1, -52.6, 22.6, -41.9, 2); }
   // (the far end of the second yard, under the bridge: black boards between concrete posts; the timbered house behind it is oysterSite's)
   fence(-31.72, -8.8, -31.72, -29.05, 1.36, 0xa09a90, 0x201d23, 1.93); leafyHedge(k, -31.4, -9.5, -29.9, -8.9, 1.1, { greens: HEDGE, core: 0x34452a });
 
