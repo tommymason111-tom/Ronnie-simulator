@@ -13,3 +13,4 @@ Most noticeable first. How to dress them: `tools/rig/plain/README.md`. The bodie
 9. **Chloe's own vest shows at the T-shirt's neck:** it's high-necked on purpose. Her outfits want a higher collar.
 10. **Not tried:** a real headset or phone, every emote, or a real outfit (the owner hasn't picked any). Seen in the game's own walk, sat down, arms up and arms forward.
 11. **Joe's neck, mended the same day:** shoulders 26 mm up, head not moved. His body in the game has the same on `claude/joe-neck` (not live).
+12. **What these are for (the owner, 2 January 2027):** "These are only for outfits like football kits etc not Normal body's". So the bigger builds and skinny Harry stay on these bases: everybody's normal body in the game, in their own clothes, keeps its own size. Don't carry the new sizes over.
