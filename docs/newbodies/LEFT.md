@@ -1,6 +1,6 @@
 # The new bodies: what's still wrong, worst first
 
-**Carried on** in `claude/newbodies-2` (from 05:00, 2027-01-02): this list from the top, the clothes beside today's, and films 2 to 4 once the bodies stop changing. Here and not there: the third checks, memory and loading, the shoulders try (`js/bodies.js SLOPE`, `shoulders.jpg`), `film_1.mp4` with the new walk, `slopes.mjs` and `swing.mjs`. Nothing here touches a body's own file, so the two join cleanly (tried at 5a0465ef; the holds and far-off bodies want making again after).
+**Carried on** in `claude/newbodies-2` (from 05:00, 2027-01-02): this list from the top, the clothes beside today's, and films 2 to 4 once the bodies stop changing. Here and not there: the third checks, memory and loading, Lewis's and Ian's sloping shoulders (`js/bodies.js girdle`), `film_1.mp4` with the new walk, `slopes.mjs` and `swing.mjs`. Nothing here touches a body's own file, so the two join cleanly (tried at 5a0465ef; the holds and far-off bodies want making again after).
 
 All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 2027-01-01 in plain daylight, front, back and side, sat, arms forward and arms straight up, today's body beside the new one. Pictures: `all.jpg` (everybody), `portraits.jpg` (the head-and-shoulders, today's above, new below).
 
@@ -27,7 +27,7 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 
 ## Everybody's
 
-- Flat, puffed shoulders. Today's bodies have them too; the owner's to choose (`docs/modes/people.md`, OPEN). **A try on Lewis and Ian, off, its own switch** (`sessionStorage rs_shoulders = '1'`, `js/bodies.js SLOPE`): the shoulders come 10 degrees down when the arms hang, Chloe's way; still broad, level again with the arms up or forward, nothing in their files different. `shoulders.jpg`: today's, new, new with the try. 16 degrees looked droopy. Another number or person: `tools/rig/newbody/slopes.mjs`. With a yes, everybody needs theirs looked at in idles, emotes, guns and first person.
+- **Shoulders that slope: Lewis and Ian have it** (10 degrees, the owner's yes, 2 January 2027, off `shoulders.jpg`; `girdle` in `js/bodies.js`). Level again with the arms up or forward. With it, Lewis passes `newbody`, `armpath`, `joints.`, `grips`, `foodholds`, `tphold`, `sndgunhold`; so does Ian but for `joints.`, which he failed before. What it adds: Ian, what he's holding 4.1 cm out in a movement (4 allowed) and his left shoulder 5 degrees past for 0.1 s reloading brown sauce; Lewis in first person, his left wrist just past 40 degrees on the beans and the sausage. **The other thirteen (Chloe's are as she was made): the owner hasn't been asked before now.** `shoulders_everyone.jpg` has each without and with it: clean on all of them. Each wants the same checks when it's on.
 - Sat down, you can see up inside the legs of loose shorts to a second layer of cloth. Cleaner now than it was, and the white holes today's bodies show there are gone.
 - Close up, the folds in cloth are slightly blotchier than today's.
 - A wavy pale line of light round dark clothes. Today's has it too.
