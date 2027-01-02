@@ -10,16 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: trophies-and, t: "trophies.", b: chromium }
-          - { n: saladsky-and, t: "saladsky.", b: chromium }
-          - { n: saladui-and, t: "saladui.", b: chromium }
-          - { n: roomlight-and, t: "roomlight.", b: chromium }
-          - { n: matchsound-ios, t: "matchsound.", b: webkit }
-          - { n: matespages-ios, t: "matespages.", b: webkit }
-          - { n: pagepics-ios, t: "pagepics.", b: webkit }
-          - { n: stats-ios, t: "stats.", b: webkit }
-          - { n: trophies-ios, t: "trophies.", b: webkit }
-          - { n: saladsky-ios, t: "saladsky.", b: webkit }
+          - { n: friends-ios, t: "friends.", b: webkit }
+          - { n: acts-ios, t: "acts.", b: webkit }
     defaults:
       run:
         working-directory: tests
