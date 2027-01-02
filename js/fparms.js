@@ -74,6 +74,8 @@ export function fpMat(m) {
   f = m.clone(); f.userData = { fpOf: true }; const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
   f.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.rsFpProj = fpProj; sh.uniforms.rsFpOn = fpOn;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 rsFpProj;\nuniform float rsFpOn;').replace('#include <project_vertex>', FP_VERT);
+    // (the skin always lit from its outside: it's drawn both sides, and as a forearm turned palm up a few of its thinnest triangles folded over and were lit from behind: dark slits across it)
+    if (sh.fragmentShader.includes('varying float vTone')) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     if (sh.fragmentShader.includes('varying vec4 vSurf')) { sh.uniforms.rsHole = fpHole; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 rsHole;\nvoid main() {\n  if (rsHole.z > 0.0 && distance(vViewPosition.xy, -rsHole.xy * vViewPosition.z) < rsHole.z * vViewPosition.z) discard;'); } };
   f.customProgramCacheKey = () => 'rsfp|' + key;
   MATS.set(m, f); return f;
@@ -247,7 +249,8 @@ function fitFor(body, S, g, ready = false) {
   if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = own && own.length === 77 ? own : shipped(body, S, g, spec, t);
     how = !kept ? 'made' : kept === own ? 'kept' : 'file'; if (!kept && ready) return undefined;
     if (kept) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
-    else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1); if (/^food:/.test(g.key)) surfaceDone('fp|' + g.key);
+    else { const X = globalThis.__HOLDS && globalThis.__HOLDS[body.ch + '|' + S + '|' + g.key]; if (X) b = { pen: X[0], T: new THREE.Matrix4().fromArray(X, 1).multiply(g.frame || new THREE.Matrix4()), q: Float32Array.from(X.slice(17)) };      // (solved beforehand: tools/hands/solve.mjs, by way of fpfits.mjs)
+      const Sf = b ? null : surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1); if (/^food:/.test(g.key)) surfaceDone('fp|' + g.key);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
       if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); if (globalThis.__FPFITS) globalThis.__FPFITS.push({ ch: body.ch, url: body.url, hands: body.nums, k: S + '|' + g.key, s: spec, t, f: STORE[sk] }); } }
     if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; }
@@ -258,9 +261,14 @@ function fitFor(body, S, g, ready = false) {
 // hand (its digits) and grip. Never fitted in the frame that asks: null till it's done (one at a time, between frames),
 // and whoever asked holds it some plainer way till then. undefined: it can't be fitted
 const OFITS = new WeakMap(), OQ = [];
-export function fitOther(rag, S, g) {
+// (the same holds as their own eyes see, from their file: who: whose hands these are)
+function shippedOther(D, rag, S, g, who) { const s = who && SHIP.get(who), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (!who) return null; if (!s) { ship(who); return undefined; } if (s.on) return undefined; if (!e || !Array.isArray(e.f) || e.f.length !== 77) return null;
+  const o = S === 'L' ? 2 : 11, w = D.h.frame.wrist, c = rag.handC && rag.handC[SIDE[S]], H = d.hands; if (!c || !near([...w, c.x, c.y, c.z, D.HL || 0], H.slice(o, o + 7), 1e-3) || e.s !== hashStr(JSON.stringify(g.spec))) return null;
+  const b = { pen: e.f[0], T: new THREE.Matrix4().fromArray(e.f, 1), q: Float32Array.from(e.f.slice(17)) }; b.Ti = b.T.clone().invert(); return b; }
+export function fitOther(rag, S, g, who = null) {
   const D = rag && rag.digits && rag.digits[SIDE[S]]; if (!D || !g) return undefined;
   let m = OFITS.get(D); if (!m) OFITS.set(D, (m = new Map())); if (m.has(g.key)) return m.get(g.key);
+  const own = shippedOther(D, rag, S, g, who); if (own === undefined) return null; if (own) { m.set(g.key, own); return own; }
   m.set(g.key, null); OQ.push({ D, m, g }); if (OQ.length === 1) setTimeout(pumpOther, 0); return null;
 }
 function pumpOther() {
@@ -418,7 +426,10 @@ export class FPArms {
     // two bones from the shoulder: the elbow down, out and a little back
     const sh = A.S, d = _v2.copy(Wt).sub(sh), dist = d.length(), Lu = A.Lu, Lf = A.Lf;
     const D = THREE.MathUtils.clamp(dist, Math.abs(Lu - Lf) + 0.01, Lu + Lf - 0.002); A.reach = dist / (Lu + Lf); A.miss = Math.max(0, dist - D);
-    const P = window.__fppole, dn = d.normalize(), sx = S === 'L' ? 1 : -1, pole = _v3.set(sx * (w.out ?? (P ? P[0] : 0.55)), -1, -(w.back ?? (P ? P[1] : 0.3))).normalize();
+    // (a hold solved beforehand (sndguns.js SOLVED) has the palm turned up under the gun: a real forearm turns about 150 degrees that way from palm down,
+    // not the 80 kept to below, which held the elbow out to the side and bent the wrist 70 degrees instead)
+    const onG = w.mix ? w.mix.a.grip : w.grip, goal = !!(onG && onG.spec && onG.spec.goal), up = S === 'L' ? -1 : 1, wide = goal && onG.key.endsWith(':C') ? 0.11 : 0.05;
+    const P = goal && S === 'L' ? [0.2, 0.1] : window.__fppole, dn = d.normalize(), sx = S === 'L' ? 1 : -1, pole = _v3.set(sx * (w.out ?? (P ? P[0] : 0.55)), -1, -(w.back ?? (P ? P[1] : 0.3))).normalize();
     const perp = pole.addScaledVector(dn, -pole.dot(dn)); if (perp.lengthSq() < 1e-6) perp.set(sx, 0, 0); perp.normalize();
     const a = (Lu * Lu - Lf * Lf + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, Lu * Lu - a * a)), Wc = new THREE.Vector3().copy(sh).addScaledVector(dn, D);
     // (the elbow swung round the shoulder-to-wrist line, from there, onto the plane through your eye and the arm's two
@@ -436,7 +447,9 @@ export class FPArms {
     const bend = (th) => { at(th, _sE); _su.subVectors(_sE, sh).normalize(); _sf.subVectors(Wc, _sE).normalize(); _sh.crossVectors(_su, _sf); if (_sh.lengthSq() < 1e-5) _sh.crossVectors(perp, _su); _sh.normalize();
       const q0 = frameTurn(A.f0, A.h0, _sf, _sh, _sq).invert().multiply(Rh), dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = _sq2.set(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
       let g = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) g = -g; g = wrapPi(g + A.r0);      // (from the palm down)
-      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4) - A.r0).invert().multiply(q0); const wb = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); return 0.6 * Math.abs(th - tE) + 4 * Math.max(0, wb - 0.75) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, Math.abs(g) - 1.4); };
+      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.6, 2.6) - A.r0).invert().multiply(q0); const wb = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); return goal && S === 'L' ? 8 * Math.max(0, _sE.x - Wc.x - wide, wide - 0.05 - _sE.x + Wc.x) + 2.5 * Math.max(0, wb - 1) + 20 * Math.max(0, wb - 1.2) + 2 * Math.max(0, g * up - 1.75) + 4 * Math.max(0, -g * up - 1.4)      // (the elbow under what it holds, no more than 5cm out from the wrist; 11 for a pistol's, that comes in from the side)
+        : goal ? 0.3 * Math.abs(th - tE) + 2 * Math.max(0, wb - 0.35) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, g * up - 2.5, -g * up - 1.4)
+        : 0.6 * Math.abs(th - tE) + 4 * Math.max(0, wb - 0.75) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, Math.abs(g) - 1.4); };
     // (the whole swing looked over too, coarsely: when a hollow elsewhere is clearly better than the one the elbow's in,
     // it heads there instead, at the same pace. Found only near where it was, a new hold could leave it stuck: the
     // corner hand's can, picked up after a burger, had the elbow stay out to the right, the wrist bent 102 degrees and
@@ -456,7 +469,7 @@ export class FPArms {
     const q0 = qh.clone().invert().multiply(Rh);      // (the hand's turn against the forearm, no roll)
     const dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = new THREE.Quaternion(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
     let ang = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) ang = -ang; ang = wrapPi(ang + A.r0);      // (from the palm down: r0)
-    const roll = THREE.MathUtils.clamp(ang, -2.4, 2.4) - A.r0, qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
+    const roll = THREE.MathUtils.clamp(ang, -2.6, 2.6) - A.r0, qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
     const wq = qr.clone().invert().multiply(q0);      // (what's left for the wrist: a bend, 75 degrees at most)
     const wa = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); if (wa > 1.31) wq.slerp(I, 1 - 1.31 / wa); A.wa = wa; A.tw = ang;      // (kept: the wrist's bend and the forearm's roll asked for)
     // (a model whose scan holds its palm forward (Ronnie's, r0 past 30 degrees from palm down) has every hold's forearm
