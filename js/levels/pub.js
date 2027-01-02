@@ -8,7 +8,7 @@
 //           BAR down the right with stools all along it; staff room, a corridor and the back room
 //           (beer kegs) behind it
 //   left:   the Kitchen and the restaurant's own entrance
-//   bottom: the Conservatory (booths and tables), a passage out to the beer garden, and
+//   bottom: the Conservatory (booths and tables, glass roof), a passage out to the beer garden, and
 //           the Gambling room full of fruit machines
 // Look kept from the old pub: cream tongue-and-groove bulkheads, red-brick pillar with up/down lights,
 // dark wood posts and beams, burgundy carpet, honey-oak bar with brass rails and burgundy stools,
@@ -47,6 +47,7 @@ const KNOWN = new Map([[0xfbfbfb, [5, 0.85]], [0xf8f8f6, [5, 0.75]], [0x7a1f2a, 
 const KIND = (hex) => guessKind(hex, KNOWN);      // (what a piece nobody tagged is made of, by its colour)
 const GZ = Z(1645), GZ1 = GZ + 26, GX0 = -10, GX1 = X(1045);          // the beer garden behind the pub (metres)
 const CONS_WIN = [-6.85, -4.1, -1.35, 1.4], WIN_Y0 = 0.75, WIN_Y1 = 2.45;   // the conservatory's windows (centres, sill, head)
+const LANTERN = [-7.9, 8.55, 2.35, 15.5], LANTERN_UP = 0.28, LANTERN_RISE = 1.25;   // the conservatory's glass roof lantern: the hole in the ceiling [x0, z0, x1, z1], its upstand, and the pitch up to the ridge
 // a corridor down the left of the conservatory, from the pub to a back door out on to the deck
 const COR_X0 = -9.72, COR_X1 = -8.32, PIL2_X = COR_X1 + 0.08 + 0.28, BDOOR = [-9.45, -8.55], BDOOR_H = 2.2;
 // every opening in the back wall of the conservatory + corridor: [x0, x1, bottom, top]
@@ -230,9 +231,10 @@ export async function buildPub(scene) {
   // walls like a slab of ceiling outside the building; ceiling.test.mjs)
   const CEIL = [...INSIDE.slice(0, 13), clipX(REST.main, true), clipX(REST.kitchen, true)].filter(P => P.length > 2);
   { const shapes = [INSIDE[9], ...CEIL.filter(P => P !== INSIDE[9]), ...LOW.map(n => REST[n]), ...(KITCHEN_W.length > 2 ? [KITCHEN_W] : [])].map(P => new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));
+    { const [a, b, c, d] = LANTERN; shapes[0].holes.push(new THREE.Path([new THREE.Vector2(a, b), new THREE.Vector2(c, b), new THREE.Vector2(c, d), new THREE.Vector2(a, d)])); }   // ceiling (the building only: sky over the garden;
     const g = mergeGeometries(shapes.map(sh => new THREE.ShapeGeometry(sh)), false); g.rotateX(Math.PI / 2);      // (its uv: metres across the plan)
     const ct = plasterTex(); ct.repeat.set(1 / 1.2, 1 / 1.2);      // (a stippled plaster finish with a fan of swirls: its own relief, surface.js reliefFromMaps)
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e, map: ct, emissiveMap: ct })); m.position.y = H; scene.add(m);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e, map: ct, emissiveMap: ct })); m.position.y = H; scene.add(m);      // (with the conservatory's lantern cut out of it: see the glass roof further down)
     // and a solid ceiling at 3m everywhere but the dining room, so thrown food bounces off it
     const inMain = (x, z) => { let c = false; const P = REST.main; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
     if (late()) await breath(); for (let z = B.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
@@ -2427,7 +2429,7 @@ export async function buildPub(scene) {
   }
   k.label('TOILETS →', 0.7, 0.22, [X(385), 2.5, Z(605) + 0.09], [0, 0, 0], { bg: '#1b3a2a', fg: '#d4af37', border: null, size: 60 });
 
-  // ================================================================ the conservatory: booths, tables, a flat ceiling
+  // ================================================================ the conservatory: booths, tables, a glass roof
   if (late()) await breath(); bench(false, Z(1305) + 0.1, -5.75, X(700), 1);                                                     // "Tables with booth" along the partition
   if (late()) await breath(); boothTable(X(390), Z(1305) + 0.95, false, 1); boothTable(X(510), Z(1305) + 0.95, false, 1); boothTable(X(635), Z(1305) + 0.95, false, 1);
   if (late()) await breath(); bench(true, COR_X1 + 0.08, Z(1390), Z(1530), 1);                                       // "Table booth" on the corridor wall
@@ -2482,7 +2484,34 @@ export async function buildPub(scene) {
       const pm = new THREE.Mesh(quads(patches), patchM), sm = new THREE.Mesh(quads(shafts), shaftM); pm.renderOrder = 3; sm.renderOrder = 5; pm.name = 'conservatory sun'; sm.name = 'conservatory sunbeams';
       scene.add(pm, sm); (k.sunFx = k.sunFx || []).push(pm, sm);
       k.bakeLamps = (k.bakeLamps || []).concat(CONS_WIN.map(x => [x + 0.5, 0.3, z1 - 1.6, 0.9, 3.2])); }      // (and the floor and furniture there a touch warmer and brighter, baked)
-    { // (a flat ceiling, like the rest of the pub: the owner, 2027-01-02. It was a glass lantern)
+    // THE GLASS ROOF: a pitched roof lantern over the middle of the conservatory (the ceiling's cut away under it), white
+    // uPVC glazing bars, a ridge, glazed gable ends, and pale sky-tinted panes you see the sky through. Bars are plain boxes
+    // merged with the level; the glass is one see-through mesh.
+    { const [la, lb, lc, ld] = LANTERN, y0 = H + LANTERN_UP, zm = (lb + ld) / 2, half = (ld - lb) / 2, yr = y0 + LANTERN_RISE, pitch = Math.atan2(LANTERN_RISE, half), slope = Math.hypot(half, LANTERN_RISE);
+      // the upstand (white kerb, inside faces) round the hole
+      R(la - 0.06, lb - 0.06, lc + 0.06, lb, LANTERN_UP - 0.002, H + 0.001 + LANTERN_UP / 2, WHITE); R(la - 0.06, ld, lc + 0.06, ld + 0.06, LANTERN_UP - 0.002, H + 0.001 + LANTERN_UP / 2, WHITE);
+      R(la - 0.06, lb, la, ld, LANTERN_UP - 0.002, H + 0.001 + LANTERN_UP / 2, WHITE); R(lc, lb, lc + 0.06, ld, LANTERN_UP - 0.002, H + 0.001 + LANTERN_UP / 2, WHITE);
+      R(la - 0.1, lb - 0.1, lc + 0.1, lb - 0.04, 0.06, H - 0.03, WHITE); R(la - 0.1, ld + 0.04, lc + 0.1, ld + 0.1, 0.06, H - 0.03, WHITE);   // trim where the ceiling meets it
+      R(la - 0.1, lb - 0.04, la - 0.04, ld + 0.04, 0.06, H - 0.03, WHITE); R(lc + 0.04, lb - 0.04, lc + 0.1, ld + 0.04, 0.06, H - 0.03, WHITE);
+      // ridge and eaves
+      k.box(lc - la, 0.12, 0.09, (la + lc) / 2, yr, zm, WHITE); k.box(lc - la, 0.07, 0.1, (la + lc) / 2, y0, lb + 0.02, WHITE); k.box(lc - la, 0.07, 0.1, (la + lc) / 2, y0, ld - 0.02, WHITE);
+      // rafters (glazing bars) down both slopes
+      const nr = Math.round((lc - la) / 0.68);
+      for (let i = 0; i <= nr; i++) { const x = la + (lc - la) * i / nr, w = i === 0 || i === nr ? 0.08 : 0.045;
+        k.box(w, 0.06, slope, x, (y0 + yr) / 2, lb + half / 2, WHITE, { rot: [-pitch, 0, 0] }); k.box(w, 0.06, slope, x, (y0 + yr) / 2, ld - half / 2, WHITE, { rot: [pitch, 0, 0] }); }
+      // a purlin half way up each slope
+      k.box(lc - la, 0.05, 0.05, (la + lc) / 2, (y0 + yr) / 2, lb + half / 2, WHITE); k.box(lc - la, 0.05, 0.05, (la + lc) / 2, (y0 + yr) / 2, ld - half / 2, WHITE);
+      // gable ends: a vertical bar or two in each glazed triangle
+      for (const x of [la, lc]) for (const t of [-0.5, 0, 0.5]) { const zz = zm + t * half, hh = LANTERN_RISE * (1 - Math.abs(t)); if (hh > 0.05) k.box(0.05, hh, 0.05, x, y0 + hh / 2, zz, WHITE); }
+      // the glass: both slopes and both gables, one mesh
+      const P = [], q = (...v) => P.push(...v.flat());
+      q([la, y0, lb], [lc, y0, lb], [lc, yr, zm], [la, y0, lb], [lc, yr, zm], [la, yr, zm]);
+      q([la, y0, ld], [la, yr, zm], [lc, yr, zm], [la, y0, ld], [lc, yr, zm], [lc, y0, ld]);
+      for (const x of [la, lc]) q([x, y0, lb], [x, yr, zm], [x, y0, ld]);
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.computeVertexNormals();
+      const gm = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: 0xd8eef8, emissive: 0x6a8aa0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+      gm.renderOrder = 4; gm.name = 'conservatory roof glass'; scene.add(gm);
+      k.halo((la + lc) / 2, H - 0.2, zm, 6, 0x5a6a80);      // (a soft daylight glow down from the glass)
       // hanging baskets between the windows, on chains from the ceiling
       for (const x of [-5.47, -2.72, 0.03]) { const z = z1 - 0.3;
         k.cyl(0.006, 0.006, 0.5, x, H - 0.25, z, 0x333333, 4); k.cyl(0.2, 0.13, 0.16, x, H - 0.58, z, 0x8a6a3a, 12);
@@ -2512,7 +2541,7 @@ export async function buildPub(scene) {
   clad(X(195) + 0.08, Z(605) + T2 + 0.005, X(195) + 0.1, Z(960), BRICK, H - RAISE, 0.9, RAISE);
   for (const [za, zb] of [[Z(1035) + 0.065, Z(1090) - 0.065], [Z(1145) + 0.065, Z(1305) - T2]]) runSeg(X(195) + 0.1, za, X(195) + 0.1, zb, 1, 0, 0.88, PROF.dado, DARKWOOD, KW, 0.5);   // dado rail (not across the doorways)
   // ceiling spotlights everywhere (in the rooms), iron chandeliers, red wall lights
-  for (let x = B.x0 + 1; x < B.x1; x += 2) for (let z = B.z0 + 1; z < GZ; z += 2) if (inside(x, z) && !inRestaurant(x, z) && z < GZ) downAt.push([x, z]);   // (placed at the end, clear of the walls' cornices and the bulkheads)
+  for (let x = B.x0 + 1; x < B.x1; x += 2) for (let z = B.z0 + 1; z < GZ; z += 2) if (inside(x, z) && !inRestaurant(x, z) && z < GZ && !(x > LANTERN[0] - 0.3 && x < LANTERN[2] + 0.3 && z > LANTERN[1] - 0.3 && z < LANTERN[3] + 0.3)) downAt.push([x, z]);   // (placed at the end, clear of the walls' cornices and the bulkheads)
   // antler chandeliers (dark bronze antlers, little dark drum shades lit warm inside), as in the photo
   const shadeIn = [];      // (the lit insides of every drum shade: one mesh, drawn without lighting, so the shades glow rather than read as black blobs)
   // a plaster ceiling rose: stepped rings, a bead ring, a leaf boss in the middle
@@ -2551,7 +2580,6 @@ export async function buildPub(scene) {
     Pt(lathe([[0.022, 0], [0.026, 0.01], [0.026, 0.04], [0.016, 0.05]], 12), 0xc9a24a, KM, 0.7, x, H - 0.9, z); k.lamp(x, H - 1.0, z, 0xfff0c0, 0.05); k.pool(x, 0.76, z, 1.4, 0xffe0a0); };
   for (const [x, z] of [[X(370), Z(1065) - 0.5], [X(430), Z(1065) - 0.5], [X(370), Z(1065) + 0.49]]) greenPendant(x, z);
   if (late()) await breath(); [[X(300), Z(760)], [X(400), Z(870)], [X(580), Z(1000)], [X(400), Z(1150)], [X(600), Z(1180)], [X(820), Z(780)]].forEach(([x, z], i) => i < 5 && chandelier(x, z));
-  for (const x of [-5.6, -1.0]) chandelier(x, 12.0);      // (and two down the conservatory, now it has a ceiling like the rest)
   if (late()) await breath(); flushShades();
   for (const [x, z, ry] of [[X(195) + 0.1, Z(1100) + 1.45, 1], [X(195) + 0.1, Z(1250), 1], [X(195) + 0.1, Z(700), 1]]) { k.lamp(x + 0.08, 2.05, z, 0xff5040, 0.07); Pt(lathe([[0.05, 0], [0.05, 0.01], [0.035, 0.016]], 16).rotateZ(-Math.PI / 2), 0x2a1a10, KW, 0.5, x, 2.05, z);
     Pt(lathe([[0.02, 0], [0.06, 0.04], [0.068, 0.1], [0.064, 0.13], [0.04, 0.14]], 16), 0x8a1a1a, KF, 0.1, x + 0.08, 1.99, z); Pt(new THREE.TorusGeometry(0.066, 0.004, 4, 18).rotateX(Math.PI / 2), 0xc9a24a, KM, 0.7, x + 0.08, 2.12, z); }
@@ -3189,7 +3217,8 @@ export async function buildPub(scene) {
   // on the ceiling, clear of the lights and anything up there: smoke alarms (a domed body, vent slots, a test button,
   // a red light), air-conditioning cassettes over the big rooms (a panel, four louvred slots, a grille), a loft hatch
   { const lampsNear = (x, z, d) => [...(k.lamps || new Map()).values()].some(L => L.some(([lx, ly, lz]) => ly > 2.2 && Math.hypot(lx - x, lz - z) < d));
-    const free = (x, z, d) => deepIn(x, z, d + 0.1) && !inRestaurant(x, z) && z < GZ && !lampsNear(x, z, d + 0.25) && !roses.some(([rx, rz, rr]) => Math.hypot(rx - x, rz - z) < rr + d + 0.15) && !(k.boxRec || []).some(r => r.max[1] > H - 0.3 && x > r.min[0] - d && x < r.max[0] + d && z > r.min[2] - d && z < r.max[2] + d);
+    const free = (x, z, d) => deepIn(x, z, d + 0.1) && !inRestaurant(x, z) && z < GZ && !lampsNear(x, z, d + 0.25) && !roses.some(([rx, rz, rr]) => Math.hypot(rx - x, rz - z) < rr + d + 0.15) && !(k.boxRec || []).some(r => r.max[1] > H - 0.3 && x > r.min[0] - d && x < r.max[0] + d && z > r.min[2] - d && z < r.max[2] + d)
+      && !(x > LANTERN[0] - 0.4 && x < LANTERN[2] + 0.4 && z > LANTERN[1] - 0.4 && z < LANTERN[3] + 0.4);
     const near = (x, z, d) => { for (const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4], [0.5, 0.5], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]]) if (free(x + dx, z + dz, d)) return [x + dx, z + dz]; return null; };
     for (let x = B.x0 + 2; x < B.x1; x += 4.2) for (let z = B.z0 + 2; z < GZ; z += 4.2) { const p = near(x, z, 0.12); if (!p) continue; const [sx, sz] = p;
       Pt(lathe([[0.065, 0], [0.065, 0.006], [0.058, 0.03], [0.04, 0.042], [0, 0.046]], 20).rotateX(Math.PI), 0xf6f6f2, KP, 0.35, sx, H, sz);
@@ -3349,14 +3378,15 @@ export async function buildPub(scene) {
   k.splitX = -14.0;                                   // (the restaurant's furniture merges separately from the pub's, so it can be skipped)
   // WHAT CAN BE SEEN FROM WHERE (sightlines.js): inside, the outdoors (the car park, the garden, the land, the building's own
   // outside walls, the floors over the rooms and the roofs) only shows through the front doorway, the conservatory's four
-  // windows, the corridor's back door, the passage's garden door; outside, the rooms only through the
+  // windows, the corridor's back door, the passage's garden door and the roof lantern; outside, the rooms only through the
   // same. The parts merge in 6m patches that never mix the two (kit.js cellKey), and each draw leaves out the side that can't be seen.
   const SL = (() => { const v = (x0, z0, x1, z1, y0, y1) => [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]];      // (an upright opening, its corners in order round it)
     return sightlines({ roomsAt: (x, z) => z < GZ - 0.02 && inside(x, z), ceilAt: (x, z) => inPoly(REST.main, x, z) ? REST_H : H,
-      polys: INSIDE.filter(P => Math.min(...P.map(p => p[1])) < GZ - 0.01), holes: [],
+      polys: INSIDE.filter(P => Math.min(...P.map(p => p[1])) < GZ - 0.01), holes: [LANTERN],
       portals: [v(X(775), Z(385), X(835), Z(425), 0, 2.4),                                            // the front doorway
         ...BACK_HOLES.map(([a, b, y0, y1]) => v(a, GZ, b, GZ, y0, y1)),                              // the conservatory's windows, the corridor's back door
-        v(X(722), GZ, X(788), GZ, 0, 2.2)] }); })();   // the passage's garden door
+        v(X(722), GZ, X(788), GZ, 0, 2.2),                                                           // the passage's garden door
+        [[LANTERN[0], H, LANTERN[1]], [LANTERN[2], H, LANTERN[1]], [LANTERN[2], H, LANTERN[3]], [LANTERN[0], H, LANTERN[3]]]] }); })();   // the roof lantern
   k.cellKey = (bb, c, def, w) => w ? def : SL.cellKey(bb, c, def);      // (the restaurant's own patches as they were: it has its doorway wedge, below)
   if (late()) await breath(); shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
   if (late()) await breath(); dorm.build(scene);
