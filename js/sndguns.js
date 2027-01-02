@@ -667,6 +667,10 @@ export const GUNSYS = {
       U.bomb.visible = true; U.bomb.position.set(0, a.k === 'plant' ? -0.04 - pk * 0.12 : -0.16, 0); U.bomb.rotation.set(-0.4, 0, 0);      // (its screen and keypad towards you)
       U.pl.visible = a.k === 'defuse'; U.pl.position.set(0.06, 0.02, 0.18); U.pl.rotation.set(-0.9, 0, Math.sin(t * 14) * 0.25);
       U.aH.visible = !fpOn; if (a.k === 'plant') U.aH.position.set(0.02 + Math.sin(t * 7) * 0.02, 0.07 + Math.abs(Math.sin(t * 9)) * 0.03 - pk * 0.12, 0.16); else U.aH.position.set(0.07, 0.03, 0.3); U.aH.rotation.set(-1.1, 0.2, 0); }
+    // (your own arms not ready for it yet: it waits under the screen and comes up in your hands, never in the stand-in ones. Only if your arms
+    // can't be had at all (their files never came) does it come up in those)
+    const wait = U.fpWant && !fpOn && !(fpArms.body && fpArms.body.failed); if (!fpOn) U.rH.visible = U.lH.visible = !wait; if (wait) { U.aH.visible = false; U.rise = 0; }
+    if (U.rise != null && U.rise < 1) { if (!wait) U.rise = Math.min(1, U.rise + dt / 0.22); const d = (1 - smooth(U.rise)) * 0.7; g.position.y -= d; A.position.y -= d; }
     if (fpOn) this.fpHands(U, g, gq, A, k, pp, dt);
   },
   // your stance with a gun (fparms.js): the chest turned well round for a long gun (its front further out, the firing arm back along it: a straight wrist), and your body a little
