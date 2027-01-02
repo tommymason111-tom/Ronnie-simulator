@@ -10,8 +10,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: mpo, t: "mp.", b: chromium, X: "1" }
-          - { n: mpo2, t: "mp.", b: chromium, X: "2" }
+          - { n: fr, t: "friends.", b: chromium, X: "1" }
+          - { n: ft, t: "firsttime.", b: chromium, X: "1" }
+          - { n: fg, t: "firstgame.", b: chromium, X: "1" }
+          - { n: mn, t: "menus.", b: chromium, X: "1" }
+          - { n: pp, t: "pagepics.", b: chromium, X: "1" }
     defaults:
       run:
         working-directory: tests
