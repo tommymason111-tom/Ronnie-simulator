@@ -47,19 +47,22 @@ export default async function () {
         if (net) c.netZ = -14;
         for (let i = 0; i < 120; i++) step(1 / 60);
         const gg = net ? body.gait : g;
-        const legs = ['L', 'R'].map(S => { const name = 'lLeg' + S, fa = R.footAxes && R.footAxes[name], d = R.parts[name].def; return { S, name, fa, centre: d.center, bi: R.footBone ? R.footBone[name] : -1, heel: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.heel) : null, ball: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.ball) : null, ank: fa ? fa.ankle : d.b }; });
+        const legs = ['L', 'R'].map(S => { const name = 'lLeg' + S, fa = R.footAxes && R.footAxes[name], d = R.parts[name].def; return { S, name, fa, centre: d.center, bi: R.footBone ? R.footBone[name] : -1, heel: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.heel) : null, ball: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.ball) : null, ank: fa ? fa.ankle : d.b,
+          // (the toes, where a model has them: they bend, and stay where they are on the floor as the heel comes up)
+          toe: fa && R.rig ? R.rig.own.find(o => o.kind === 'toe' && o.owner === name) : null, tip: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.toe - 0.012) : null }; });
         const st = { slide: [0, 0], slideAt: ['', ''], lands: 0, t: 0, hipArm: [], elbow: [], kneeBad: 0, reach: 0, nan: 0, stretch: 0, bob: [] };
         const prevC = [null, null], wasSt = [true, true];
         const tiles = [];
         const N = 240;
         for (let f = 0; f < N; f++) {
           step(1 / 60); st.t += 1 / 60;
+          { const h = ptOf(R, 'uLegL', R.parts.uLegL.def.a).clone().add(ptOf(R, 'uLegR', R.parts.uLegR.def.a)).multiplyScalar(50), s = st.hips = st.hips || [9e3, -9e3, 9e3, -9e3]; s[0] = Math.min(s[0], h.x); s[1] = Math.max(s[1], h.x); s[2] = Math.min(s[2], h.y); s[3] = Math.max(s[3], h.y); }      // (the middle of the hips: side to side, and up and down, cm)
           for (let i = 0; i < 2; i++) {
             const ft = gg.feet[i], L = legs[i];
             if (ft.stance && !wasSt[i]) st.lands++;
-            // the contact point: the lower of the heel and the ball of the foot, as drawn
+            // the contact point: the lower of the heel and the toes, as drawn
             if (L.fa && L.bi >= 0) {
-              const h = at(R, L.bi, L.centre, L.heel, new T.Vector3()), bl = at(R, L.bi, L.centre, L.ball, new T.Vector3()), cp = h.y < bl.y ? h : bl; cp.which = h.y < bl.y ? 'h' : 'b';      // (whichever it's rolling on: the heel just after landing, the ball later)
+              const h = at(R, L.bi, L.centre, L.heel, new T.Vector3()), tb = L.toe && R.bones[L.toe.i], bl = tb ? L.tip.clone().sub(L.toe.head).applyQuaternion(tb.quaternion).add(tb.position) : at(R, L.bi, L.centre, L.ball, new T.Vector3()), cp = h.y < bl.y ? h : bl; cp.which = h.y < bl.y ? 'h' : 'b';      // (whichever it's rolling on: the heel just after landing, the ball later)
               st.lowY = Math.min(st.lowY ?? 9, cp.y);
               if (ft.stance && wasSt[i] && prevC[i] && prevC[i].which === cp.which && cp.y < 0.06) { st.checked = (st.checked || 0) + 1; const d = Math.hypot(cp.x - prevC[i].x, cp.z - prevC[i].z); st.slide[i] += d; if (d > 0.012) st.slideAt[i] = `frame ${f} moved ${(d * 100).toFixed(1)}cm (ph ${gg.ph.toFixed(2)})`; }
               prevC[i] = ft.stance ? cp : null;
@@ -85,7 +88,7 @@ export default async function () {
         }
         const corr = (a) => { const n = a.length, mx = a.reduce((s, x) => s + x[0], 0) / n, my = a.reduce((s, x) => s + x[1], 0) / n; let sxy = 0, sxx = 0, syy = 0; for (const [x, y] of a) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; } return sxy / Math.sqrt(sxx * syy || 1); };
         const cadence = st.lands / st.t * 60, stride = v / (st.lands / st.t / 2);
-        const res = { label, v, cadence: +cadence.toFixed(1), stride: +stride.toFixed(2), slide: st.slide.map(x => +(x * 100).toFixed(2)), slideAt: st.slideAt, armCorr: +corr(st.hipArm).toFixed(2), elbow: +(st.elbow.reduce((s, x) => s + x, 0) / st.elbow.length * 180 / Math.PI).toFixed(1), kneeBad: st.kneeBad, reach: +(st.reach * 100).toFixed(2), reachAt: st.reachAt, stretch: +(st.stretch * 1000).toFixed(2), nan: st.nan, bob: [+(Math.min(...st.bob) * 100).toFixed(1), +(Math.max(...st.bob) * 100).toFixed(1)], lands: st.lands, checked: st.checked || 0, lowY: +((st.lowY ?? 9) * 100).toFixed(1) };
+        const res = { label, v, hips: st.hips, cadence: +cadence.toFixed(1), stride: +stride.toFixed(2), slide: st.slide.map(x => +(x * 100).toFixed(2)), slideAt: st.slideAt, armCorr: +corr(st.hipArm).toFixed(2), elbow: +(st.elbow.reduce((s, x) => s + x, 0) / st.elbow.length * 180 / Math.PI).toFixed(1), kneeBad: st.kneeBad, reach: +(st.reach * 100).toFixed(2), reachAt: st.reachAt, stretch: +(st.stretch * 1000).toFixed(2), nan: st.nan, bob: [+(Math.min(...st.bob) * 100).toFixed(1), +(Math.max(...st.bob) * 100).toFixed(1)], lands: st.lands, checked: st.checked || 0, lowY: +((st.lowY ?? 9) * 100).toFixed(1) };
         if (tiles.length) { const cv = document.createElement('canvas'); cv.width = 200 * tiles.length; cv.height = 400; const g2 = cv.getContext('2d');
           for (let i = 0; i < tiles.length; i++) { const im = new Image(); im.src = tiles[i]; await im.decode(); g2.drawImage(im, i * 200, 0); }
           out.shots[label.replace(/\W+/g, '_')] = cv.toDataURL('image/jpeg', 0.85); RS.renderer.setSize(innerWidth, innerHeight, false); }
@@ -195,6 +198,8 @@ export default async function () {
         C.ok(x.armCorr < -0.4, `${x.label}: arms don't swing against the legs (correlation ${x.armCorr})`);
         C.ok(x.checked > 20, `${x.label}: only ${x.checked} frames of planted feet measured (lowest contact ${x.lowY}cm)`);
         C.ok(Math.max(...x.slide) < 3, `${x.label}: a planted foot slid ${Math.max(...x.slide)}cm over the run (${x.slideAt.join(' / ')})`);
+        // (the recorded person's hips go 4.7cm from side to side and 3.5cm up and down at this pace: js/strides.js. Before 2 January 2027 they went 7-8 and 11, and everybody waddled and bobbed)
+        if (/walk/.test(x.label)) { const h = x.hips; C.ok(h[1] - h[0] < 6.5 && h[3] - h[2] < 5.5, `${x.label}: the hips go ${(h[1] - h[0]).toFixed(1)}cm from side to side and ${(h[3] - h[2]).toFixed(1)}cm up and down (somebody real: 4.7 and 3.5)`); }
         C.ok(x.kneeBad === 0, `${x.label}: a knee bent backwards ${x.kneeBad} times`);
         C.ok(x.reach < 1.5, `${x.label}: an ankle ended up ${x.reach}cm from where its foot should be (a stretched or short leg): ${x.reachAt}`);
         C.ok(x.stretch < 1, `${x.label}: a leg changed length by ${x.stretch}mm`);
