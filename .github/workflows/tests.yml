@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: ui-up-and, t: "fivesui.", b: chromium, SIZES: "390x844" }
-          - { n: ui-up-ios, t: "fivesui.", b: webkit, SIZES: "390x844" }
-          - { n: ui-small-and, t: "fivesui.", b: chromium, SIZES: "320x568,360x640" }
-          - { n: ui-small-ios, t: "fivesui.", b: webkit, SIZES: "320x568,360x640" }
-          - { n: ui-wide-and, t: "fivesui.", b: chromium, SIZES: "844x390,1280x720" }
-          - { n: ui-wide-ios, t: "fivesui.", b: webkit, SIZES: "844x390,1280x720" }
-          - { n: soak-play-and, t: "fivessoak.", b: chromium, SK: "play" }
-          - { n: soak-whole-and, t: "fivessoak.", b: chromium, SK: "whole" }
-          - { n: soak-cup-and, t: "fivessoak.", b: chromium, SK: "cup" }
-          - { n: soak-pub-and, t: "fivessoak.", b: chromium, SK: "pub" }
+          - { n: trophies-and, t: "trophies.", b: chromium }
+          - { n: saladsky-and, t: "saladsky.", b: chromium }
+          - { n: saladui-and, t: "saladui.", b: chromium }
+          - { n: roomlight-and, t: "roomlight.", b: chromium }
+          - { n: matchsound-ios, t: "matchsound.", b: webkit }
+          - { n: matespages-ios, t: "matespages.", b: webkit }
+          - { n: pagepics-ios, t: "pagepics.", b: webkit }
+          - { n: stats-ios, t: "stats.", b: webkit }
+          - { n: trophies-ios, t: "trophies.", b: webkit }
+          - { n: saladsky-ios, t: "saladsky.", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -33,5 +33,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          SIZES: ${{ matrix.SIZES }}
-          SK: ${{ matrix.SK }}
