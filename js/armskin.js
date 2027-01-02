@@ -13,7 +13,10 @@ const N = 512, TILE = 0.06;
 // each person: hair (0 none .. 1 thick) and its colour, veins and sinews, how lined their skin is. (Everybody's own colour,
 // tattoos, watch and bands are their picture's)
 const OWN = {
-  ronnie: { hair: 0.75, col: 0x5a3c26, vein: 0.9, line: 1.15 }, chloe: { hair: 0.1, col: 0xb89468, vein: 0.35, line: 0.65 },
+  ronnie: { hair: 0.75, col: 0x3c281a, vein: 0.95, line: 1.1 }, tommy: { hair: 0.6, col: 0x6a4a2c, vein: 0.75, line: 0.95 }, chloe: { hair: 0.08, col: 0x9a7850, vein: 0.35, line: 0.65 },
+  lewis: { hair: 0.8, col: 0x2e2018, vein: 1, line: 1 }, harry: { hair: 1, col: 0x1e1612, vein: 0.7, line: 1 }, aidan: { hair: 0.8, col: 0x241a14, vein: 0.7, line: 0.9 }, noah: { hair: 0.5, col: 0x8a6a42, vein: 0.5, line: 0.9 },
+  oliver: { hair: 0.75, col: 0x5a3c26, vein: 0.5, line: 0.95 }, dylan: { hair: 0.65, col: 0x3a281a, vein: 0.9, line: 1 }, connor: { hair: 0.7, col: 0x3e2a1c, vein: 0.5, line: 0.9 }, ethan: { hair: 0.9, col: 0x201814, vein: 0.6, line: 0.9 },
+  ian: { hair: 0.7, col: 0xb4aca0, vein: 1.15, line: 1.45 }, alfie: { hair: 0.8, col: 0x35261a, vein: 0.85, line: 1 }, aidanw: { hair: 0.65, col: 0x7a4c2a, vein: 0.5, line: 0.95 }, joe: { hair: 0.6, col: 0x4a3626, vein: 0.85, line: 0.9 }, ben: { hair: 0.65, col: 0x8a5a34, vein: 1, line: 1.1 },
 };
 const DEF = { hair: 0.55, col: 0x5a4028, vein: 0.75, line: 0.9 };
 
@@ -39,12 +42,12 @@ const b8 = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
 function* makeSheet() {
   const H = new Float32Array(N * N), C = new Float32Array(N * N), A = new Float32Array(N * N), r = rnd(11);
   yield* cells(H, 40, 0.62, 3, 0.72); yield* cells(H, 88, 0.3, 5);
-  yield* blotch(C, 5, 0.42, 21); yield* blotch(C, 13, 0.3, 22); yield* blotch(C, 41, 0.2, 23);
+  yield* blotch(C, 5, 0.42, 21); yield* blotch(C, 9, 0.2, 22); yield* blotch(C, 41, 0.2, 23);
   const dot = (x, y, w, h, k) => { for (let j = -3; j < 4; j++) for (let i = -3; i < 4; i++) { const q = k * Math.exp(-(i * i + j * j) / (w * w)), o = ((Math.round(y) + j + N) % N) * N + (Math.round(x) + i + N) % N; H[o] -= q * h; C[o] -= q * 0.55; } };
   for (let i = 0; i < 900; i++) dot(r() * N, r() * N, 1.1 + r() * 0.5, 0.75, 0.5 + r() * 0.5);      // (pores)
   yield;
   // hairs: thin, a little curved, lying down the arm (x) and a touch across it, each from its own pore
-  for (let i = 0; i < 74; i++) { let x = r() * N, y = r() * N, a = -0.35 + (r() - 0.5) * 0.75; const L = 65 + r() * 85, c = (r() - 0.5) * 0.011, w = 0.62 + r() * 0.3; dot(x, y, 1.5, 0.8, 1);
+  for (let i = 0; i < 150; i++) { let x = r() * N, y = r() * N, a = -0.35 + (r() - 0.5) * 0.75; const L = 65 + r() * 85, c = (r() - 0.5) * 0.011, w = 0.68 + r() * 0.34; dot(x, y, 1.5, 0.8, 1);
     for (let s = 0; s < L; s += 0.5) { const f = s / L, k = (1 - f * f) * (0.75 + 0.25 * f), ww = w * (1 - 0.55 * f), ix = Math.floor(x), iy = Math.floor(y);
       for (let j = -1; j < 3; j++) for (let q = -1; q < 3; q++) { const dx = ix + q - x, dy = iy + j - y, v = k * Math.exp(-(dx * dx + dy * dy) / (ww * ww)), o = ((iy + j + N) % N) * N + (ix + q + N) % N; if (v > A[o]) A[o] = v; }
       x = (x + Math.cos(a) * 0.5 + N) % N; y = (y + Math.sin(a) * 0.5 + N) % N; a += c * 0.5; }
@@ -70,16 +73,16 @@ function* makeMap() {
   // the back: the muscle down the thumb's side and the groove beside it, the wrist's knob, the sinews to each knuckle
   line(true, [[0, 0.1], [0.2, 0.25], [0.4, 0.42]], 11, -1.3, 0, 0, 0.3); put(); line(true, [[0.05, -0.55], [0.25, -0.35], [0.45, -0.2]], 9, -0.9, 0, 0, 0.3); put(); yield;
   bump(true, 0.478, -0.6, 9, 2.2); yield;
-  for (const [v0, v1, h] of [[0.16, 0.66, 1.1], [0.06, 0.22, 1.25], [-0.04, -0.22, 1.1], [-0.12, -0.62, 0.9]]) { line(true, [[0.53, v0], [0.75, v0 + (v1 - v0) * 0.55], [0.985, v1]], 2.6, h, 0, 0, 0.35); yield; }
-  line(true, [[0.46, 0.42], [0.56, 0.62], [0.68, 0.92]], 2.6, 1, 0, 0, 0.3); put();
+  for (const [v0, v1, h] of [[0.16, 0.66, 0.6], [0.06, 0.22, 0.7], [-0.04, -0.22, 0.6], [-0.12, -0.62, 0.45]]) { line(true, [[0.58, v0], [0.75, v0 + (v1 - v0) * 0.55], [0.985, v1]], 2.6, h, 0, 0, 0.35); yield; }
+  line(true, [[0.46, 0.42], [0.56, 0.62], [0.68, 0.92]], 2.8, 0.7, 0, 0, 0.3); put();
   for (const v of [0.66, 0.22, -0.22, -0.62]) bump(true, 0.985, v, 6.5, 1.9); for (const v of [0.44, 0, -0.42]) bump(true, 0.95, v, 5, -1.1); yield;
   // its veins: the arch across the back of the hand, up over the wrist, and down the forearm
-  for (const [P, w, h] of [[[[0.93, 0.44], [0.84, 0.36], [0.76, 0.2], [0.72, -0.1], [0.76, -0.38], [0.9, -0.42]], 1.9, 0.8], [[[0.93, 0], [0.84, 0.03], [0.74, -0.02]], 1.7, 0.7], [[[0.76, 0.25], [0.66, 0.5], [0.52, 0.62], [0.38, 0.66], [0.22, 0.6], [0.02, 0.72]], 2.1, 0.85], [[[0.74, -0.25], [0.62, -0.42], [0.5, -0.3], [0.36, -0.42], [0.2, -0.62], [0.05, -0.8]], 1.9, 0.75], [[[0.4, 0.64], [0.3, 0.3], [0.17, 0.12], [0.06, 0.2]], 1.7, 0.6], [[[0.36, -0.42], [0.27, -0.12], [0.18, 0.1]], 1.5, 0.5], [[[0.62, 0.55], [0.6, 0.1], [0.63, -0.4]], 1.4, 0.45], [[[0.22, 0.6], [0.12, 0.9]], 1.6, 0.5]]) { line(true, P, w, h, 1, 0, 0.12, 0.028); yield; }
+  for (const [P, w, h] of [[[[0.93, 0.44], [0.84, 0.36], [0.76, 0.2], [0.72, -0.1], [0.76, -0.38], [0.9, -0.42]], 1.9, 0.8], [[[0.93, 0], [0.84, 0.03], [0.74, -0.02]], 1.7, 0.7], [[[0.76, 0.25], [0.66, 0.5], [0.52, 0.62], [0.38, 0.66], [0.22, 0.6], [0.02, 0.72]], 2.1, 0.85], [[[0.74, -0.25], [0.62, -0.42], [0.5, -0.3], [0.36, -0.42], [0.2, -0.62], [0.05, -0.8]], 1.9, 0.75], [[[0.4, 0.64], [0.3, 0.3], [0.17, 0.12], [0.06, 0.2]], 1.7, 0.6], [[[0.36, -0.42], [0.27, -0.12], [0.18, 0.1]], 1.5, 0.5], [[[0.62, 0.55], [0.6, 0.1], [0.63, -0.4]], 1.4, 0.45], [[[0.22, 0.6], [0.12, 0.9]], 1.6, 0.5]]) { line(true, P, w * 1.15, h * 0.55, 1, 0, 0.14, 0.028); yield; }
   put();
   for (const [u, k] of [[0.487, 0.6], [0.505, 0.8], [0.522, 0.6]]) line(true, [[u + 0.006, -0.85], [u - 0.003, 0], [u + 0.008, 0.8]], 0.9, -0.3 * k, 0, 0.35 * k, 0.25, 0.01); put(); yield;
   // the inside: two sinews to the wrist, veins lying deeper, the wrist's creases, the palm's three lines and its small ones
-  line(false, [[0.28, 0.02], [0.4, 0.04], [0.5, 0.06]], 2.4, 1.3, 0, 0, 0.3); line(false, [[0.26, 0.3], [0.4, 0.27], [0.5, 0.3]], 2.8, 1.2, 0, 0, 0.3); line(false, [[0.36, -0.55], [0.5, -0.6]], 2.6, 0.7, 0, 0, 0.3); put(); yield;
-  for (const [P, w, h, k] of [[[[0.5, 0.45], [0.4, 0.52], [0.26, 0.36], [0.12, 0.42], [0, 0.2]], 2.2, 0.5, 1], [[[0.49, -0.1], [0.38, -0.18], [0.25, 0.02], [0.12, -0.12], [0, -0.3]], 2, 0.4, 0.9], [[[0.26, 0.36], [0.17, 0.12], [0.1, -0.1]], 1.7, 0.35, 0.8], [[[0.44, -0.6], [0.3, -0.5], [0.16, -0.66], [0.02, -0.55]], 2, 0.4, 0.8], [[[0.4, 0.5], [0.34, 0.2], [0.38, -0.15]], 1.3, 0.2, 0.7]]) { line(false, P, w, h, k, 0, 0.12, 0.03); yield; } put();
+  line(false, [[0.28, 0.02], [0.4, 0.04], [0.5, 0.06]], 2.6, 0.85, 0, 0, 0.3); line(false, [[0.26, 0.3], [0.4, 0.27], [0.5, 0.3]], 3, 0.8, 0, 0, 0.3); line(false, [[0.36, -0.55], [0.5, -0.6]], 2.8, 0.45, 0, 0, 0.3); put(); yield;
+  for (const [P, w, h, k] of [[[[0.5, 0.45], [0.4, 0.52], [0.26, 0.36], [0.12, 0.42], [0, 0.2]], 2.2, 0.5, 1], [[[0.49, -0.1], [0.38, -0.18], [0.25, 0.02], [0.12, -0.12], [0, -0.3]], 2, 0.4, 0.9], [[[0.26, 0.36], [0.17, 0.12], [0.1, -0.1]], 1.7, 0.35, 0.8], [[[0.44, -0.6], [0.3, -0.5], [0.16, -0.66], [0.02, -0.55]], 2, 0.4, 0.8], [[[0.4, 0.5], [0.34, 0.2], [0.38, -0.15]], 1.3, 0.2, 0.7]]) { line(false, P, w * 1.15, h * 0.7, k, 0, 0.14, 0.03); yield; } put();
   for (const [u, k] of [[0.472, 0.55], [0.497, 1], [0.514, 0.8]]) line(false, [[u - 0.004, -0.95], [u + 0.006, -0.3], [u, 0.2], [u + 0.01, 0.9]], 0.95, -0.55 * k, 0, 0.75 * k, 0.12, 0.012); yield;
   for (const [P, k] of [[[[0.86, 0.95], [0.84, 0.6], [0.76, 0.3], [0.65, 0.12], [0.54, 0.1]], 1], [[[0.855, 0.95], [0.83, 0.45], [0.78, 0], [0.7, -0.55]], 0.9], [[[0.965, 0.4], [0.9, 0.2], [0.86, -0.3], [0.855, -0.95]], 0.95], [[[0.92, -0.1], [0.75, -0.02], [0.58, -0.05]], 0.4]]) { line(false, P, 1.15, -0.8 * k, 0, 0.9 * k, 0.14, 0.01); yield; }
   for (let i = 0; i < 26; i++) { const u = 0.57 + r() * 0.36, v = r() * 1.5 - 0.7, a = r() < 0.6 ? 0.6 + r() * 0.5 : -0.9 + r() * 0.5, L = 0.03 + r() * 0.06; line(false, [[u, v], [u + Math.cos(a) * L, v + Math.sin(a) * L * 2.4]], 0.6, -0.25, 0, 0.28, 0.3); } put(); yield;
@@ -153,7 +156,7 @@ const COL = `
     vec3 bn = normalize(cross(vSX, vSY)), n0 = normalize(vNormal); float wz = smoothstep(0.35, 0.65, abs(dot(n0, bn)) / (abs(dot(n0, bn)) + abs(dot(n0, normalize(vSY))) + 1e-4));
     vec2 p1 = vSQ.xy / ${TILE}, p2 = vSQ.xz / ${TILE} + 0.37; vec4 a = texture2D(rsSheet, p1), b = texture2D(rsSheet, p2), m4 = mix(b, a, wz);
     vec4 a2 = texture2D(rsSheet, p1 * 0.83 + vec2(0.21, 0.47)), b2 = texture2D(rsSheet, p2 * 0.83 + vec2(0.63, 0.11));
-    float u = vSA.x, lat = vSA.y * 1.1, s = vSA.z * 4.0, fl = vSA.w, fb = vSB.x, fg = clamp(vSB.y, 0.0, 1.0), th = vSB.w, back = smoothstep(-0.3, 0.3, vSB.z), edge = 1.0 - smoothstep(0.82, 1.0, abs(lat)), on = (1.0 - fg) * smoothstep(-0.02, 0.06, u) * edge;
+    float u = vSA.x, lat = vSA.y * 1.1, s = vSA.z * 4.0, fl = vSA.w, fb = vSB.x, fg = clamp(vSB.y, 0.0, 1.0), th = vSB.w, back = smoothstep(-0.3, 0.3, vSB.z), edge = 1.0 - smoothstep(0.66, 0.97, abs(lat)), on = (1.0 - fg) * smoothstep(-0.02, 0.06, u) * edge;
     vec2 mu = vec2(u, clamp(lat * 0.5 + 0.5, 0.004, 0.996) * 0.5); vec4 mb = texture2D(rsMap, mu), mi = texture2D(rsMap, mu + vec2(0.0, 0.5)), mp = mix(mi, mb, back);
     float palm = (1.0 - back) * smoothstep(0.49, 0.56, u), pad = fg * (1.0 - smoothstep(-0.2, 0.25, fb));
     rsGm = (mp.rg - 0.5) * 2.0 * on * rsOwn.y; float fine = rsOwn.z * (1.0 - 0.45 * max(palm, pad));
@@ -177,8 +180,8 @@ const COL = `
       k *= mix(vec3(1.0), vec3(0.62, 0.42, 0.38), rim * (1.0 - rsNail) * 0.8); c = mix(c, nc, rsNail); k = mix(k, vec3(1.0), rsNail); rsDg.y = exp(-pow((nr - 1.0) * 8.0, 2.0)) * up; }
     c *= mix(vec3(1.0), k, rsK);
     // hairs: thickest on the back and outside of the forearm, a few on the back of the hand and the fingers' first bones, none inside
-    float hz = (1.0 - fg) * smoothstep(-0.4, 0.45, vSB.z + 0.25 * bl) * (u < 0.5 ? smoothstep(-0.5, 0.15, u) : mix(1.0, 0.3, smoothstep(0.47, 0.6, u)) * (1.0 - smoothstep(0.8, 0.95, u))) + fg * 0.4 * (1.0 - th) * smoothstep(0.3, 0.8, fb) * smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.65, 0.85, s));
-    float ha = max(mix(b.a, a.a, wz), mix(b2.a, a2.a, wz) * smoothstep(0.35, 0.6, rsOwn.x)) * hz * smoothstep(0.0, 0.5, rsOwn.x) * rsK * (1.0 - rsNail); c = mix(c, min(rsHair, c * 0.75), ha * (0.35 + 0.5 * rsOwn.x));
+    float hz = (1.0 - fg) * smoothstep(-0.65, 0.3, vSB.z + 0.3 * bl) * (u < 0.5 ? smoothstep(-0.5, 0.15, u) : mix(1.0, 0.3, smoothstep(0.47, 0.6, u)) * (1.0 - smoothstep(0.8, 0.95, u))) + fg * 0.4 * (1.0 - th) * smoothstep(0.3, 0.8, fb) * smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.65, 0.85, s));
+    float ha = max(mix(b.a, a.a, wz), mix(b2.a, a2.a, wz) * smoothstep(0.35, 0.6, rsOwn.x)) * hz * smoothstep(0.0, 0.5, rsOwn.x) * rsK * (1.0 - rsNail); c = mix(c, min(rsHair, c * 0.75), min(ha * (0.5 + 0.55 * rsOwn.x), 0.92));
     rsWet = (1.0 - ha) * (0.85 + 0.5 * bl) * (1.0 - 0.6 * mp.a * on);
     rsRat = c / max(diffuseColor.rgb, vec3(0.004)); diffuseColor.rgb = c; }`;
 const NRM = `
