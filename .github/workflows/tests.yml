@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: soak-back-and, t: "fivessoak.", b: chromium, SK: "back" }
-          - { n: soak-twice-and, t: "fivessoak.", b: chromium, SK: "twice" }
-          - { n: fivescam-and, t: "fivescam.", b: chromium }
-          - { n: fivescam-ios, t: "fivescam.", b: webkit }
-          - { n: fivescorner-and, t: "fivescorner.", b: chromium }
-          - { n: fivescorner-ios, t: "fivescorner.", b: webkit }
-          - { n: fivescup-and, t: "fivescup.", b: chromium }
-          - { n: fivescup-ios, t: "fivescup.", b: webkit }
-          - { n: fivesdraft-and, t: "fivesdraft.", b: chromium }
-          - { n: fivesdraft-ios, t: "fivesdraft.", b: webkit }
+          - { n: ui-up-and, t: "fivesui.", b: chromium, SIZES: "390x844" }
+          - { n: ui-up-ios, t: "fivesui.", b: webkit, SIZES: "390x844" }
+          - { n: ui-small-and, t: "fivesui.", b: chromium, SIZES: "320x568,360x640" }
+          - { n: ui-small-ios, t: "fivesui.", b: webkit, SIZES: "320x568,360x640" }
+          - { n: ui-wide-and, t: "fivesui.", b: chromium, SIZES: "844x390,1280x720" }
+          - { n: ui-wide-ios, t: "fivesui.", b: webkit, SIZES: "844x390,1280x720" }
+          - { n: soak-play-and, t: "fivessoak.", b: chromium, SK: "play" }
+          - { n: soak-whole-and, t: "fivessoak.", b: chromium, SK: "whole" }
+          - { n: soak-cup-and, t: "fivessoak.", b: chromium, SK: "cup" }
+          - { n: soak-pub-and, t: "fivessoak.", b: chromium, SK: "pub" }
     defaults:
       run:
         working-directory: tests
@@ -33,4 +33,5 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
+          SIZES: ${{ matrix.SIZES }}
           SK: ${{ matrix.SK }}
