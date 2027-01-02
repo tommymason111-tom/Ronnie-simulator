@@ -4,11 +4,11 @@
 cd "$(dirname "$0")/../.." || exit 1; D=$1; T=$(mktemp -d)
 one() { X=(); [ $1 = lfc ] && X=(-fill white -draw 'circle 276,466 292,466'); n=$1 w=$2 kind=$3 fine=$4 pal=$5; P=(); for c in ${pal//,/ }; do P+=("xc:#$c"); done; convert -size 1x1 "${P[@]}" +append "$T/p_$n.png"; convert "$D/$n.png" -alpha off "${X[@]}" -resize ${w}x -bordercolor white -border 6 +dither -remap "$T/p_$n.png" -statistic Mode 3x3 "$T/$n.png"
   if [ "$kind" = crest ]; then convert "$T/$n.png" -fill '#ff00ff' -draw 'color 0,0 floodfill' "$T/$n.png"; pal=ff00ff,$pal; fi; FINE=$fine PEEK="$D/$n.svg" node tools/salad/trace.mjs "$T/$n.png" $n $kind '' $pal; }
-one chelsea 900 crest 0.0016,0.0055,0.008,0.040 ffffff,051495,fbb701,ee2936
-one westham 900 crest 0.0018,0.0060,0.010,0.022 fefefe,7c2b3b,2cafe5,f8d742
-one manutd 900 crest 0.0018,0.0065,0.010,0.028 ffffff,d8050e,fde100,0c0a05
-one norwich 900 crest 0.0016,0.0055,0.008,0.030 ffffff,038c40,fff200
-one real 900 crest 0.0016,0.0055,0.008,0.040 ffffff,fcbf00,014a96,e62644
-one spurs 700 words 0.0022,0.0070,60 ffffff,132257
-one lfc 900 words 0.0018,0.0060,60 ffffff,c2001f
+one chelsea 1400 crest 0.0009,0.0055,0.005,0.040 ffffff,051495,fbb701,ee2936
+one westham 1400 crest 0.0010,0.0060,0.006,0.022 fefefe,7c2b3b,2cafe5,f8d742
+one manutd 1400 crest 0.0012,0.0065,0.006,0.028 ffffff,d8050e,fde100,0c0a05
+one norwich 1400 crest 0.0009,0.0055,0.005,0.030 ffffff,038c40,fff200
+one real 1400 crest 0.0009,0.0055,0.005,0.040 ffffff,fcbf00,014a96,e62644
+one spurs 1000 words 0.0012,0.0040,30 ffffff,132257
+one lfc 1200 words 0.0012,0.0035,30 ffffff,c2001f
 rm -r "$T"
