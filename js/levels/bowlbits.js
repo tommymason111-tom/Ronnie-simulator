@@ -8,7 +8,7 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:'-!", SIZE = [1024, 768], 
 export const BOARD = {
   waterside: { names: [[245, 184, 52, 310], [779, 184, 52, 310]], score: [[245, 347, 196], [779, 347, 196]], clock: [512, 419, 56, 146], or: [1.25, 0.20, 0.0], bl: [0.0, 0.24, 1.35], t: [1.15, 0.62, 0.02], lamp: 0.16 },
   oyster: { names: [[270, 172, 66, 330], [755, 172, 66, 330]], score: [[292, 314, 190], [732, 314, 190]], clock: [512, 412, 70, 260], or: [1.05, 0.27, 0.02], bl: [0.07, 0.42, 1.05], t: [0.95, 0.93, 0.86], lamp: 0.34 },
-  salad: { names: [[252, 218, 66, 330], [772, 218, 66, 330]], score: [[252, 336, 182], [772, 336, 182]], clock: [512, 476, 42, 180], or: [1.15, 0.22, 0.0], bl: [0.02, 0.30, 1.2], t: [0.80, 0.05, 0.02], lamp: 0.32 },
+  salad: { names: [[236, 224, 66, 246], [780, 224, 66, 246]], score: [[236, 336, 176], [780, 336, 176]], clock: [512, 476, 42, 180], or: [1.15, 0.22, 0.0], bl: [0.02, 0.30, 1.2], t: [0.80, 0.05, 0.02], lamp: 0.32 },
 };
 export function boards(list, half) {      // list: [x, y, z, which way], half: half its width, metres
   const n = list.length * (1 + MOST) * 4, g = new THREE.BufferGeometry(), I = []; for (let i = 0; i < n; i += 4) I.push(i, i + 1, i + 2, i, i + 2, i + 3);
