@@ -459,9 +459,9 @@ export class Gait {
     // (crouched, the hips sit back as well as down, as a person's do: straight down, the shins tipped past what an ankle
     // bends and the feet were tipped onto their toes about the ankle, sliding 1cm a frame and lifting off the floor as they
     // crouched and stood. Last frame's taken back off first, unless something else has set it since)
-    // (stopped with one foot in front, their weight's over the two of them, up to 6 cm ahead; not in an emote)
+    // (stopped with one foot in front, their weight goes on over it, a third of the way, as a person's does: 10 cm at most, 7 once they're stood; not in an emote)
     { const f0 = this.feet[0], f1 = this.feet[1], n = this.leg[0].ank.z, sn = Math.sin(r.yaw), cs = Math.cos(r.yaw), at = (f) => (f.ax - r.root.x) * sn + (f.az - r.root.z) * cs, em = r.frameNo - (r.emoF ?? -9) < 3 ? 1 - (r.emoW || 0) : 1;
-      const want = clamp((at(f0) + at(f1)) / 2 / this._s[0] - n, 0, 0.12 * kH) * 0.5 * (1 - sstep(0.3, 0.9, this.vb)) * (1 - ck) * em; if (this.overF !== this.frame) { this.overF = this.frame; this.over += (want - this.over) * (1 - Math.exp(-(this.dtLast || 0.016) / 0.14)); if (this.over < 2e-4 && want === 0) this.over = 0; } }
+      const want = clamp((Math.max(at(f0), at(f1)) / this._s[0] - n) * 0.3, 0, 0.1 * kH) * (1 - sstep(0.4, 1.1, this.vb)) * (1 - ck) * em; if (this.overF !== this.frame) { this.overF = this.frame; this.over += (want - this.over) * (1 - Math.exp(-(this.dtLast || 0.016) / 0.11)); if (this.over < 2e-4 && want === 0) this.over = 0; } }
     const sh = (mw < 1e-4 ? 0 : T.z * L * mw - d.z) - CK_BACK * kH * ck + this.over;
     if (sh || this.ckSh) { if (r.shiftZ === this.ckShW) r.shiftZ -= this.ckSh; this.ckSh = sh; r.shiftZ = (r.shiftZ || 0) + sh; this.ckShW = r.shiftZ; }
     r.jiggle = 0;      // (nothing wobbles as they walk: the owner, 1 January 2027)
@@ -616,6 +616,8 @@ export class Gait {
             // (running, with the heel up: it's in reach until the very last, then all at once it isn't, and the hips only come down so fast. Lifted while it still reaches, not dragged a frame)
             if (pass === 0 && this.run > 0.5 && ft.up > 0.05) { const st = this.dtLast || 0.016, dn = Math.sqrt(dh2) + this.vb * st; if (dn >= L || _H.y - (_T.y + Math.sqrt(L * L - dn * dn)) > (this.dropPrev || 0) + 2 * st + 0.004) ft.stretch = true; } }
           drop = Math.max(drop, need * wk); }
+        // (stopping, a foot coming down where they'll stand: the hips come down to where they'll need to be for it as it comes, not all at once as it lands)
+        if (!ft.stance && !ft.free && this.moveW < 0.98) { const L = (leg.L1 + leg.L2) * this.reach, tx = root.x + (ft.tx - root.x) / sx - bx - (_H.x * cs + _H.z * sn), tz = root.z + (ft.tz - root.z) / sx - bz - (_H.z * cs - _H.x * sn), d2 = tx * tx + tz * tz; if (d2 < 0.9 * L * L) drop = Math.max(drop, (_H.y - (ft.ty - by + Math.sqrt(L * L - d2))) * sstep(0.15, 1, ft.w) * (1 - this.moveW)); }
       }
       // (lowered no faster than ~2 m/s more than last frame: a foot left far behind (another player catching up after a stall)
       // is lifted and put down again under them, never the whole body dropping a quarter of a metre in one frame)
