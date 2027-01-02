@@ -65,7 +65,7 @@ export default async function () {
         for (const t of r) C.ok(false, 'own: ' + t);
       }
       if (PARTS.includes('locker') || PARTS.includes('real')) {
-        const stand = async (ch) => { await p.evaluate((ch) => { window.__hold = false; __run(0.03); LobbyUI.act.who(ch); }, ch); await p.waitForFunction((ch) => { const T = LobbyUI.three(), m = T && T.men.get('lock'); return m && m.ch === ch && T.ready('lock') && !m.rnd; }, ch, { timeout: T0 }); await hold(p); };
+        const stand = async (ch) => { await p.evaluate((ch) => { LobbyUI.three().chip = () => null; /* (their garage is got ready once they've walked up, and nobody's drawn for a moment: not in here) */ window.__hold = false; __run(0.03); LobbyUI.act.who(ch); }, ch); await p.waitForFunction((ch) => { const T = LobbyUI.three(), m = T && T.men.get('lock'); return m && m.ch === ch && T.ready('lock') && !m.rnd && !T.turning('lock'); }, ch, { timeout: T0 }); await hold(p); };
         await p.evaluate(() => { window.__hold = false; __run(0.03); LobbyUI.act.tab('squad'); });
         if (PARTS.includes('locker')) {
           await stand('ronnie').catch(() => stand('lewis')); await p.tap('#lob [data-a="emo"]'); await p.waitForSelector('#lob [data-a^="act:"]', { timeout: 20000 }); C.ok(await p.evaluate(() => __due('lock')) === 'i_test', 'locker: it never started'); const n = await p.$$eval('#lob [data-a^="act:"]', l => l.length); C.ok(n > 2, `locker: ${n} emote buttons`);
