@@ -98,6 +98,8 @@ export default async function () {
       f.acting = 'plant'; for (let i = 0; i < 70; i++) pstep(); f.acting = null;
       if (av.ik) for (const n of ['uArmL', 'lArmL']) { const q = rag.pose[n]; av.ik['r' + n] = q.clone(); av.ik['t' + n] = new T.Quaternion(-q.x, -q.y, -q.z, -q.w); }
       for (let i = 0; i < 60; i++) pstep();
+      // (a short step whose landing place moves on once it's in the air: the way it swings is the way it was lifted, or the foot's swept round sideways)
+      { const ft = G.feet[1], keep = { ...ft }; G.lift(ft, 0.6); const a0 = G.swingAng(ft); ft.tx = ft.x0 - Math.sin(a0) * 0.3; ft.tz = ft.z0 - Math.cos(a0) * 0.3; const d = G.swingAng(ft) - a0; J.sweep = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 57.3; Object.assign(ft, keep); }
       for (const k in J) J[k] = +J[k].toFixed(1); J.plantAt = plantAt;
       s.puppetsUpdate = orig;
       const q = (a, k) => { if (!a.length) return -1; const v = a.slice().sort((x, y) => x - y); return +v[Math.min(v.length - 1, Math.floor(v.length * k))].toFixed(1); };
@@ -119,6 +121,7 @@ export default async function () {
     C.ok(J.landedCm > 20 && J.landedCm < 800 && J.slidCm < 5 && J.backS < 6, `knocked ${J.landedCm}cm from the bot (a punch: never 8m+, it was fired 36m off the garden's wall planes before 2.31.428: ragdoll.js intoRoom), getting up the body slid ${J.slidCm}cm across the floor (it gets up where it landed, then walks back, in ${J.backS}s: main.js SquadPuppet upHold)`);
     console.log(`  plant: a part's move changed ${J.plant}mm in a frame at most (${J.plantAt}), the feet moved ${J.plantFeet}mm in a frame at most`);
     C.ok(J.plant < PLANT_POP, `down to plant and up again to the gun, the ${J.plantAt} was thrown ${J.plant}mm a frame, a frame (at most ${PLANT_POP}: snd.js, sndguns.js, main.js reachArm, gait.js)`);
+    C.ok(J.sweep < 5, `a step on the spot turned ${J.sweep} degrees round in the air when where it lands moved (gait.js swingAng)`);
     C.ok(J.plantFeet < PLANT_FEET_MM, `down to plant and up again, a foot on the floor slid ${J.plantFeet}mm in a frame (at most ${PLANT_FEET_MM}: gait.js, the hips back)`);
     C.ok(J.plantDown > 120, `down to plant and up again, the feet were hardly on the floor (${J.plantDown} of 260 frames)`);
     C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
