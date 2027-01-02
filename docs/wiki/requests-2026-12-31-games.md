@@ -160,3 +160,4 @@ Everything else that looked left over is already in: all eleven football and Wat
 - ElevenLabs: the month's limit is now 351,000 credits, 290,611 used on 2 January (about 60,000 left until 20 January). 5 NIGHTS' intro used about 1,300.
 - 2.31.547 (RACE A MATE's quick start) went live 2 January 11:59 UTC, dc298d6a. Undo: 78c2eea8.
 - 2.31.550's parts: claude/daily-550 481df071 (Dingers' longer opening on the new cars, 16 small mends, the last of the walk) + claude/guns-live (guns, holds, first-person arms) + claude/walkups (walk-ups, approved). Merge onto live once the cars (2.31.549) are out. Film Tommy's train in Dingers: it passes within 13 cm of Dylan.
+- 5 NIGHTS' characters (Aidan with one Guinness with a face, Balloon Dylan with PINTS!, satin gold Ronnie, Ben in chef's whites): the owner said "Yep look good" (2 January, 12:25). That's the looks, not yet a yes to going live: ask once the intro has realistic customers.
