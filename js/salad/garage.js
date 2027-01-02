@@ -15,7 +15,7 @@ export const MORE = {
   tommy7: { name: 'THE KOPPARBERG MOBILE', c: ['#131316', '#d9a02a'], joke: 'Best served chilled. Like his driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
   chloe2: { name: 'THE WAGAMAMA', c: ['#f8f6f2', '#d20a0a'], joke: 'Ordered no prawns. Got three.', horn: 'ping', trail: 'petals', bang: 'lettuce' },
   chloe3: { name: 'THE GOOD BOY', c: ['#c98a4b', '#f3dcb6'], joke: 'Chester\'s driving. She\'s just holding on.', horn: 'squelch', trail: 'hair', bang: 'lettuce' },
-  chloe4: { name: 'OLD BIG EARS', c: ['#e6e9f2', '#0b1f6b'], joke: 'Won it. Put a salad in it.', horn: 'airhorn', trail: 'confetti', bang: 'lettuce' },
+  chloe4: { name: 'OLD BIG EARS', c: ['#e6e9f2', '#0b1f6b'], joke: 'Won it. It heard what you said about it, too.', horn: 'airhorn', trail: 'confetti', bang: 'lettuce' },
   lewis5: { name: 'THE BATMOBILE', c: ['#1b1c1f', '#c8ccd2'], joke: 'He\'s Batman. At night. In a vest.', horn: 'boost', trail: 'flames', bang: 'protein' },
   lewis6: { name: 'THE INCREDIBILE', c: ['#0c0d10', '#4cc4ee'], joke: 'The roof\'s off. His shoulders wouldn\'t go in.', horn: 'boost', trail: 'sparks', bang: 'protein' },
   lewis7: { name: 'THE GT3', c: ['#f4f5f6', '#14151a'], joke: 'Two seats. One\'s for the protein.', horn: 'boost', trail: 'smoke', bang: 'protein' },
