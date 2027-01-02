@@ -16,7 +16,7 @@ const OWN = {
   ronnie: { hair: 0.75, col: 0x3c281a, vein: 0.75, line: 1.1 }, tommy: { check: [20, 0.019], hair: 0.6, col: 0x6a4a2c, vein: 0.75, line: 0.95 }, chloe: { hair: 0.08, col: 0x9a7850, vein: 0.35, line: 0.65 },
   lewis: { hair: 0.8, col: 0x2e2018, vein: 1, line: 1 }, harry: { hair: 1, col: 0x1e1612, vein: 0.7, line: 1 }, aidan: { hair: 0.8, col: 0x241a14, vein: 0.7, line: 0.9 }, noah: { hair: 0.5, col: 0x8a6a42, vein: 0.5, line: 0.9 },
   oliver: { hair: 0.75, col: 0x5a3c26, vein: 0.5, line: 0.95 }, dylan: { hair: 0.65, col: 0x3a281a, vein: 0.9, line: 1 }, connor: { hair: 0.7, col: 0x3e2a1c, vein: 0.5, line: 0.9 }, ethan: { hair: 0.9, col: 0x201814, vein: 0.6, line: 0.9 },
-  ian: { hair: 0.7, col: 0xb4aca0, vein: 1.15, line: 1.45 }, alfie: { hair: 0.8, col: 0x35261a, vein: 0.85, line: 1 }, aidanw: { hair: 0.65, col: 0x7a4c2a, vein: 0.5, line: 0.95 }, joe: { hair: 0.6, col: 0x4a3626, vein: 0.85, line: 0.9 }, ben: { hair: 0.65, col: 0x8a5a34, vein: 1, line: 1.1 },
+  ian: { hair: 0.7, col: 0xb4aca0, vein: 1.15, line: 1.45 }, alfie: { hair: 0.8, col: 0x35261a, vein: 0.85, line: 1 }, aidanw: { hair: 0.65, col: 0x7a4c2a, vein: 0.5, line: 0.95 }, joe: { hair: 0.6, col: 0x4a3626, vein: 0.85, line: 0.9 }, ben: { check: [-1, 1], hair: 0.65, col: 0x8a5a34, vein: 1, line: 1.1 },
 };
 const DEF = { hair: 0.55, col: 0x5a4028, vein: 0.75, line: 0.9 };
 
@@ -284,6 +284,8 @@ const COL = `
     // (a check shirt's checks drawn again, sharp: its picture has five dots to a check. The same two colours and size, square to the sleeve, its own folds' shade kept)
     if (rsC > 0.5 && rsCheck.x > 0.0 && vSB.w < -0.75) { float sy = vSQ.y < 0.0 ? -1.0 : 1.0; vec2 ck = vec2(vSQ.x / rsCheck.y, atan(vSQ.y - sy * rsCheck.z, vSQ.z - rsCheck.w) * rsCheck.x / 6.28318), fw = vec2(fwidth(ck.x), rsCheck.x * 0.1592 * length(fwidth(vSQ.yz)) / max(length(vec2(vSQ.y - sy * rsCheck.z, vSQ.z - rsCheck.w)), 0.01)), tr = abs(fract(ck) - 0.5) * 2.0, st2 = mix(smoothstep(vec2(0.5) - fw * 2.0, vec2(0.5) + fw * 2.0, tr), vec2(0.5), clamp(fw * 1.6 - 0.5, 0.0, 1.0));
       vec3 far = textureLod(map, vMapUv, 5.0).rgb; float sh = clamp(dot(far, vec3(0.3, 0.59, 0.11)) / 0.16, 0.55, 1.2); c = vec3(0.7, 0.53, 0.65) * mix(vec3(1.0), vec3(0.33, 0.15, 0.24), st2.x) * mix(vec3(1.0), vec3(0.33, 0.15, 0.24), st2.y) * sh; }
+    // (Ben's: his arm's brown had run onto the cloth's edge in his picture: the cloth's own colour there)
+    if (rsC > 0.5 && rsCheck.x < 0.0 && vSB.w < -0.75) c = mix(c, vec3(0.4, 0.34, 0.26), smoothstep(1.9, 2.8, c.r / max(c.b, 0.004)));
     // a sleeve: its weave, its soft folds, the line of stitches 2cm from its end
     if (rsC > 0.5) { float e = vSB.w < -0.75 ? vSA.w * 40.0 : 40.0, hemL = e - 19.0, st = exp(-hemL * hemL * 2.2), run = (vSQ.y * 0.7 + vSQ.z) * 2200.0; c *= 1.0 - 0.28 * st * (0.55 + 0.45 * sin(run)); c *= 1.0 - 0.1 * exp(-(hemL - 1.6) * (hemL - 1.6) * 0.5); c *= 1.0 + (m4.b - 0.5) * 0.07; rsGm = vec2(hemL * st * 0.55, 0.0) * step(e, 38.0);
       vec2 wv = vSQ.yz * 5200.0; float q = (1.0 - smoothstep(0.35, 1.2, fwidth(vSQ.x) * 5200.0)), ya = mix(wv.x, wv.y, wz), xa = vSQ.x * 5200.0, tw = sin(xa + ya) * sin(xa - ya); rsG1 = vec2(cos(xa + ya), cos(xa - ya)) * 0.1 * q * wz + rsG1 * 0.25; rsG2 = vec2(cos(xa + ya), cos(xa - ya)) * 0.1 * q * (1.0 - wz) + rsG2 * 0.25; c *= 1.0 + 0.05 * tw * q;

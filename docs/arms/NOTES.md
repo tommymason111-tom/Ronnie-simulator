@@ -23,8 +23,20 @@ The brief: the arms and hands you see in first person look poor beside the rebui
 - **Tests, with and without this work** (against `origin/claude/walk` 93256249): `anatomy` (20 lines) and `handpose` for Tommy (28) fail the same way without it.
   `fparms` on the new bodies fails on the same 6 holds without it. `fphand` fails on Prop Hunt's gun without it too; its can also failed in 2 runs of 3
   here and not in the 1 run without (the can is a different size each run, which may be all it is: not proved).
-- **Still wrong**: Connor's new body has a scrap of dark cloth showing through his left sleeve (the model's). Tommy's check shirt is blurred this close (his picture's size).
-  Noah's sleeve is joined to his arm, so it has no turned-over end. The forearms' outlines are still a little straight-edged.
+- **Rounder outlines** (`rounder`): the forearms and sleeves were 10 to 25 mm triangles. Each edge over 6 mm is halved (twice if it's still over
+  11), the new point set on the curve between its ends, 1.5 mm out at most. No point that was there is moved and the hands aren't touched, so
+  nobody's size changed. A halved point follows the bones of BOTH its ends (up to seven; three.js has four): cut to four, the outline went
+  jagged at every step.
+- **Tommy's checks** are drawn by the shader (19 mm a check, 20 round the sleeve, his picture's two colours): his picture has about five dots a check.
+- **Connor's scrap** was a few triangles pointing at the wrong bit of his picture: they take their neighbours'. **Ben's** brown patch at the
+  right sleeve's edge was his arm's colour run onto the cloth in the new body's picture: covered in first person only, his body's picture still has it.
+- **Noah's sleeve** is closed onto its lining, so `armSkin` finds its furthest points round the arm and turns that over.
+- **What it costs** (phone-size page, new bodies): 2 draw calls (98 to 100), 23,000 triangles, 4.1 to 4.5 MB held. The body's
+  getting-fatter shape (1.2 to 1.5 MB a person), held for these arms and never used, isn't now: 2.5 to 3.1 MB more than before.
+- **With the guns** (`with_guns.jpg`): `claude/guns`' holds, merged 2027-01-02. Ronnie, Tommy, Chloe and Ben; standing, aiming, reloading.
+- **Still open**: two thin dark lines on Chloe's right forearm are in both her bodies' pictures, so they're taken for her own and left alone.
+  Failing the same on `claude/guns` without this work: `fpfits` (the gun isn't in the old hands while it waits; 2 or 3 crushed-can
+  holds worked out live) and `fphand` (Prop Hunt's gun; a can picked up jumps 28 mm, some runs).
 - **The minigun** (the owner, with a picture, 2027-01-02): hairy, veined forearms, thick rolled cuffs, right hand round the back grip, left
   hand on top of a carry handle. Ours has no top handle, both grips are underneath, and the ammo box hides the left hand in first person.
   The gun and its hold are `claude/guns`' files: the owner's asked whether to change them.
