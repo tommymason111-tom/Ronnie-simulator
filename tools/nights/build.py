@@ -14,7 +14,7 @@ INFO = {
   'ronnie': dict(iris=[112, 122, 120], apron=[32, 60, 46], trim=[214, 176, 84], skip=[], words='THE BOSS'),
   'lewis': dict(iris=[106, 92, 58], apron=[112, 28, 38], trim=[224, 208, 168], skip=[], words='HAPPY TO HELP'),
   'aidan': dict(iris=[74, 66, 60], apron=[36, 52, 92], trim=[220, 190, 120], skip=[], words='SAME AGAIN?'),
-  'ben': dict(iris=[88, 64, 44], apron=[74, 40, 100], trim=[214, 176, 84], skip=['shin', 'hand_r'], words='OUT OF ORDER'),
+  'ben': dict(iris=[88, 64, 44], apron=[222, 219, 210], trim=[96, 52, 130], skip=['shin', 'hand_r'], words='OUT OF ORDER'),
 }
 # THEIR OWN MOUTHS AND EYES, read off a flat picture of each face from the front (the owner, 2027-01-01: the mouths to fit their real mouths, the eyes to look like their real ones). at0: that picture's top left corner (m), px: dots a metre.
 # seam: where the lips meet, corner to corner; lids: round the edge of each eye ('l' is his left); iris: its middle; ri: how big (dots)
@@ -74,15 +74,23 @@ class Out:
     def add(s, P, N, U, I, bone, what, col=(255, 255, 255), edge=None, gloss=0.3, W=0):
         P = np.asarray(P, float).reshape(-1, 3); n = len(P); s.W.append(np.broadcast_to(np.asarray(W, float), (n,))); N = np.asarray(N, float).reshape(-1, 3); U = np.zeros((n, 2)) if U is None else np.asarray(U, float).reshape(-1, 2)
         e = np.full(n, 255) if edge is None else np.clip(edge / 0.03 * 255, 0, 255); s.P.append(P); s.N.append(N); s.U.append(U); bn = np.full(n, bone) if np.isscalar(bone) else bone; s.B.append(np.stack([bn, np.full(n, what), e, np.full(n, gloss * 255)], 1)); c = np.asarray(col, float); s.C.append(np.broadcast_to(c, (n, 3)) if c.ndim == 1 else c); s.I.append(np.asarray(I).reshape(-1, 3) + s.n); s.n += n
-    def soup(s, T, bone, edge, W=None):
+    def soup(s, T, bone, edge, W=None):      # (bone: one for all of it, or worked out from where each point is -> (bone, how much of it goes with the one before))
         if not len(T): return
-        q = T.reshape(-1, 8); k = np.round(q * [20000, 20000, 20000, 50, 50, 50, 8000, 8000]).astype(np.int64); _, f, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); v = q[f]; I = inv.reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; s.add(v[:, :3], v[:, 3:6], v[:, 6:8], I, bone, 0, edge=edge(v[:, :3]), W=0 if W is None else W(v[:, :3]))
+        q = T.reshape(-1, 8); k = np.round(q * [20000, 20000, 20000, 50, 50, 50, 8000, 8000]).astype(np.int64); _, f, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); v = q[f]; I = inv.reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+        if callable(bone): b_, w_ = bone(v[:, :3]); s.add(v[:, :3], v[:, 3:6], v[:, 6:8], I, b_, 0, edge=edge(v[:, :3]), W=w_); return
+        s.add(v[:, :3], v[:, 3:6], v[:, 6:8], I, bone, 0, edge=edge(v[:, :3]), W=0 if W is None else W(v[:, :3]))
     def lathe(s, a, b, prof, bone, what, col, n=18, gloss=0.7):      # turned round the line a to b: prof [(along 0..1, radius)]
         a, b = np.asarray(a, float), np.asarray(b, float); t = b - a; L = np.linalg.norm(t); u, v = frame(t); P, N = [], []; m = len(prof)
         for i, (k, r) in enumerate(prof):
             p0, p1 = prof[max(0, i - 1)], prof[min(m - 1, i + 1)]; dr, dl = p1[1] - p0[1], (p1[0] - p0[0]) * L; ln = math.hypot(dr, dl) or 1
             for j in range(n + 1): w = j / n * 2 * math.pi; d = u * math.cos(w) + v * math.sin(w); P.append(a + t * k + d * r); N.append((d * dl - t / L * dr) / ln)
         I = [q for i in range(m - 1) for j in range(n) for q in ((i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j), (i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j))]; s.add(P, N, None, I, bone, what, col, gloss=gloss)
+    def tape(s, pts, r, bone, what, col, n=8, gloss=0.1, W=None):      # one soft cord through a row of points, flat to what it lies on
+        L = np.asarray(pts, float); T_ = np.gradient(L, axis=0); T_ /= np.linalg.norm(T_, axis=1, keepdims=True) + 1e-9; P, N = [], []
+        for p, t in zip(L, T_):
+            u = np.cross(t, [0, 1, 0.01]); u /= np.linalg.norm(u) + 1e-9; v = np.cross(t, u)
+            for j in range(n + 1): w = j / n * 2 * math.pi; d = u * math.cos(w) + v * math.sin(w); P.append(p + d * r); N.append(d)
+        s.add(P, N, None, [q for i in range(len(L) - 1) for j in range(n) for q in ((i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j), (i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j))], bone, what, col, gloss=gloss, W=W(np.array(P)) if W else 0)
     def ball(s, c, r, bone, what=2, col=(150, 152, 156), n=16, gloss=0.8, sq=(1, 1, 1)):
         P, N = [], []; m = n // 2
         for i in range(m + 1):
@@ -158,8 +166,46 @@ def eyepic(look, c, er, lids, rng, own=None):
     iris = (iris * 0.78 + (iris @ [0.3, 0.59, 0.11])[..., None] * np.array([1.0, 1.0, 0.94]) * 0.22) * 1.20; wh = wh * np.array([1.12, 1.10, 1.05])
     return np.clip(iris * (1 - k) + wh * k, 0, 255), rs[pu], base
 
+# A HAND, MENDED: any hole in it closed, the torn points at the ends of the fingers rounded off, the lumps smoothed. T: its triangles (points, ways out, picture places); xc: where it's cut at the wrist (left alone)
+def mend(T, sx, xc):
+    V = T.reshape(-1, 8); _, f, inv = np.unique(np.round(V[:, :3] * 5000).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); P = V[f, :3].copy(); F = inv.reshape(-1, 3); ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[ok]; UV = V[:, 6:8].reshape(-1, 3, 2)[ok]; n = len(P)
+    E_ = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); key = set(map(tuple, E_)); nx = {}
+    for a, b in key:
+        if (b, a) not in key: nx.setdefault(b, []).append(a)      # (round the hole the other way)
+    done, add, au, ncl = set(), [], [], 0
+    for st in list(nx):
+        if st in done: continue
+        lp, q = [st], st
+        while True:
+            done.add(q); w = [x for x in nx.get(q, []) if x not in done or x == st]
+            if not w or len(lp) > 400: break
+            q = w[0]
+            if q == st: break
+            lp.append(q)
+        if q != st or len(lp) < 3: continue
+        L = P[lp]
+        if (L[:, 0] * sx).min() < xc + 0.02: continue      # (the wrist's own open end)
+        lp_ = list(lp); ncl += 1      # (closed an ear at a time, the shortest way across first)
+        while len(lp_) > 3: k = min(range(len(lp_)), key=lambda i: np.linalg.norm(P[lp_[i - 1]] - P[lp_[(i + 1) % len(lp_)]])); add.append((lp_[k - 1], lp_[k], lp_[(k + 1) % len(lp_)])); lp_.pop(k)
+        add.append(tuple(lp_))
+    uv0 = np.zeros((n, 2)); uv0[F.reshape(-1)] = UV.reshape(-1, 2); F2 = np.concatenate([F, np.array(add, int).reshape(-1, 3)]); UV2 = np.concatenate([UV, np.repeat(uv0[np.array(add, int).reshape(-1, 3)[:, :1]], 3, 1)])
+    e = np.concatenate([F2[:, [0, 1]], F2[:, [1, 2]], F2[:, [2, 0]]]); e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0); dg = np.maximum(1, np.bincount(e[:, 0], minlength=n))[:, None]; mean = lambda Q: np.stack([np.bincount(e[:, 0], Q[e[:, 1], k], n) for k in range(3)], 1) / dg; hold = smooth(xc + 0.015, xc + 0.05, P[:, 0] * sx)[:, None]
+    for _ in range(3): d = mean(P) - P; l = np.linalg.norm(d, axis=1, keepdims=True); P = P + d * hold * np.clip((l - 0.0016) / 0.0016, 0, 1) * 0.9      # (what sticks out on its own)
+    for _ in range(5):
+        for k in (0.55, -0.57): P = P + (mean(P) - P) * k * hold
+    for _ in range(9): d = mean(P) - P; l = np.linalg.norm(d, axis=1, keepdims=True); P = P + d * hold * np.clip((l - 0.0005) / 0.0008, 0, 1) * 0.75      # (round ends to the fingers, not points)
+    N = np.zeros_like(P); fn = np.cross(P[F2[:, 1]] - P[F2[:, 0]], P[F2[:, 2]] - P[F2[:, 0]]); [np.add.at(N, F2[:, k], fn) for k in range(3)]
+    for _ in range(2): N = N * 0.5 + mean(N) * 0.5
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; return np.concatenate([P[F2], N[F2], UV2], 2), ncl, len(F)
+# (Lewis's and Aidan's hands are in ribbons between the fingers, past mending: theirs are cast off Ben's good one, to their own size and in their own skin)
+def cast(L, wr, sx, skin):
+    m = glb.read('assets/squad/ben_rig.glb'); at = dict(zip(m['names'], m['at'])); w = at['hand_l']; T = np.concatenate([m['P'], m['N'], m['U']], 1)[m['I']]; w0 = BEN_WR; T = T[T[:, :, 0].min(1) > w0[0] - 0.012]; h_, _, _ = Soup(T).cut([1, 0, 0], w0[0] + 0.004); T = h_.T if isinstance(h_, Soup) else h_; T, nc, _ = mend(T, 1, w0[0]); A = np.asarray(Image.open(io.BytesIO(m['pic'])).convert('RGB')).astype(float); c = samp(A, T[:, :, 6] * A.shape[1], T[:, :, 7] * A.shape[0]); far = T[:, :, 0] > w0[0] + 0.045; lum = c @ [0.3, 0.59, 0.11]; md = np.median(c[far], 0); ml = md @ [0.3, 0.59, 0.11]; bad = (lum < ml * 0.55) | ((c.max(2) - c.min(2)) / (c.max(2) + 1) < 0.14); c[bad] = md * 0.86; c = np.clip(c / md, 0.72, 1.22) * skin
+    k = L / (T[:, :, 0].max() - w0[0]); P = (T[:, :, :3] - w0) * k; P[:, :, 0] *= sx; N = T[:, :, 3:6].copy(); N[:, :, 0] *= sx; P = P + [wr[0] * sx, wr[1], wr[2]]
+    if sx < 0: P, N, c = P[:, ::-1], N[:, ::-1], c[:, ::-1]
+    return P, N, c
 # what colour each one's teeth are, by the light their own picture's in; who's got a gold one, and which (side, along)
 TEETH = {'ronnie': (226, 198, 168), 'lewis': (228, 202, 176), 'aidan': (226, 199, 173), 'ben': (230, 203, 176)}; GOLD_ = {'ronnie': (1, 3), 'ben': (-1, 2)}
+import re as _re; _sq = open('js/squad.js').read(); _i = _sq.index('./assets/squad/ben_rig.glb'); BEN_WR = np.array([float(x) for x in _re.search(r'wr: \[(.*?)\]', _sq[_i:_i + 900]).group(1).split(',')])
 def make(who):
     m = glb.read(f'assets/squad/{who}_rig.glb'); X = INFO[who]; at = dict(zip(m['names'], m['at'])); P, N, U = m['P'], m['N'], m['U']; N = N / np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
     # (the creases in the shading round their lips evened out: with the mouth open they look like nicks)
@@ -211,43 +257,92 @@ def make(who):
     if who != 'aidan': ht = head.T; hm_ = ht[:, :, :3].mean(1); hu = ht[:, :, 6:8].mean(1); hA = A0[np.clip((hu[:, 1] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hu[:, 0] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)]; ha = np.arctan2(hm_[:, 0], hm_[:, 2] - naz); head = Soup(ht[~((np.abs(ha) > 1.5) & (hm_[:, 1] < chin + 0.11) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1e-3) < 0.22) & (hA.max(1) > 0.50))])
     if who != 'aidan': hup, hdn, _ = head.cut([0, 1, 0], chin + (0.070 if who == 'lewis' else 0.060)); hup, hdn = [q.T if isinstance(q, Soup) else q for q in (hup, hdn)]; hd = hdn[:, :, :3].mean(1); head = Soup(np.concatenate([hup, hdn[~((np.abs(np.arctan2(hd[:, 0], hd[:, 2] - naz)) > 1.75) & (np.hypot(hd[:, 0], hd[:, 2] - naz) < 0.105))]]))      # (the nape: ours, to a straight line)
     hup, hdn, _ = head.cut([0, 1, 0], chin - 0.009); hup, hdn = [q.T if isinstance(q, Soup) else q for q in (hup, hdn)]; hd = hdn[:, :, :3].mean(1); head = Soup(np.concatenate([hup, hdn[np.hypot(hd[:, 0], hd[:, 2] - naz) > 0.10]]))
+    # (the bottom edge of the head, all the way round, drawn in till it lies on that neck: no points of it stood out under the jaw)
+    hT_ = head.T; hX_, hY_, hz_ = hT_[:, :, 0], hT_[:, :, 1], hT_[:, :, 2] - naz; hr_ = np.hypot(hX_, hz_); ha = np.arctan2(hX_, hz_); rn = np.interp(ha, np.r_[an_, math.pi], np.r_[nr0, nr0[0]]) + 0.0006; k_ = np.clip((chin + 0.016 - hY_) / 0.020, 0, 1) * (hr_ > rn) * (hr_ < 0.12); k_ = k_ * k_ * (3 - 2 * k_); sc_ = (hr_ + (rn - hr_) * k_) / np.maximum(hr_, 1e-5); hT_[:, :, 0] = hX_ * sc_; hT_[:, :, 2] = naz + hz_ * sc_; head = Soup(hT_)
     nh = nck.T[:, :, :3].mean(1); nkeep = nck.T[~((np.hypot(nh[:, 0], nh[:, 2] - naz) < 0.088) & (nh[:, 1] > chin - 0.095)) & (nh[:, 1] < chin - 0.02)]
     rh = rest[:, :, :3]; rest = rest[~((np.hypot(rh[:, :, 0], rh[:, :, 2] - naz).min(1) < 0.14) & (rh[:, :, 1].max(1) > chin - 0.020) & (rh[:, :, 2].mean(1) < naz))]      # (nor shirt stood up over the collar behind)
     nh = nkeep[:, :, :3]; nkeep = nkeep[~((nh[:, :, 1].max(1) > chin - 0.020) & (nh[:, :, 2].mean(1) < naz) & (np.hypot(nh[:, :, 0], nh[:, :, 2] - naz).min(1) < 0.16))]
     S = Soup(np.concatenate([nkeep, rest])); hp = (nk, dn)
     r_neck = 0.052 if who != 'ronnie' else 0.058; cn = np.array([0, headY - 0.045, hz - 0.03])
-    # the arms, a piece at a time, out from the shoulder
-    for s_, (UA, FA, HA) in ((1, (UAL, FAL, HAL)), (-1, (UAR, FAR, HAR))):
-        ax = np.array([s_, 0, 0.]); low = S.T[:, :, 1].min(1) < sh[1] - 0.26; arms, keep = Soup(S.T[~low]), S.T[low]; arms, body = split(arms, ax, sh[0] - 0.012, CHE, UA); S = Soup(np.concatenate([body.T, keep])); ua, fa_ = None, None; rest_, ua = split(arms, ax, el[0], UA, FA); hand, fa = split(rest_, ax, wr[0], FA, HA)
-        UT = ua.T.copy(); t_ = np.clip((UT[:, :, 0] * s_ - sh[0] + 0.012) / 0.078, 0, 1); k_ = 0.34 + 0.66 * np.sqrt(1 - (1 - t_) ** 2); UT[:, :, 1] = sh[1] + (UT[:, :, 1] - sh[1]) * k_; UT[:, :, 2] = sh[2] + (UT[:, :, 2] - sh[2]) * k_; O.soup(UT, UA, near((ax, sh[0] - 0.012), (ax, el[0]))); O.soup(fa.T, FA, near((ax, el[0]), (ax, wr[0]))); hk = 'hand_r' in X['skip'] and s_ < 0
-        if not hk: O.soup(hand.T, HA, near((ax, wr[0])))
-        M = lambda p: np.array([p[0] * s_, p[1], p[2]]); O.ball(M(sh) + [-0.012 * s_, 0, 0], 0.045, UA); O.ball(M(el), 0.031, FA); O.lathe(M(el) + [0, 0, -0.046], M(el) + [0, 0, 0.046], [(0, 0), (0, 0.014), (0.12, 0.016), (0.88, 0.016), (1, 0.014), (1, 0)], FA, 2, (120, 122, 126)); O.ball(M(wr), 0.023, HA); O.lathe(M(wr) + [-0.05 * s_, 0, 0], M(wr) + [0.03 * s_, 0, 0], [(0, 0.012), (1, 0.012)], FA, 2, (110, 112, 116), 10)
+    # THE CLOTHES ARE ONE PIECE (the owner's chief of staff, 2027-01-02: torn up close when it was cut at every joint): they bend at the shoulder, elbow, waist, hip and knee, and the steel shows only at the wrists, ankles and neck.
+    # each point goes with its own piece and, near a joint, partly with the one before it (folk.js mixes them by way of a half turn, so nothing pinches)
+    chef = who == 'ben'; WH = np.array([8.6, 8.45, 7.2]) if chef else 1.0      # (Ben's the cook: whites)
+    hands = []; hc = hipY - 0.13; steelshin = 'shin' in X['skip']
+    # (how much goes with what: the game's own rig says, each of its little bones counted with the big one it hangs off, then smoothed along the cloth itself so there's never a step between one point and the next)
+    big = {'hips': 0, 'pelvis': 0, 'spine_01': 1, 'spine_02': 1, 'spine_03': 1, 'chest': 1, 'neck': 1, 'head': 1}; big.update({k + s: v for s in ('_l', '_r') for k, v in (('clavicle', 1), ('upperarm', 2), ('forearm', 3), ('hand', 3), ('thigh', 4), ('shin', 5), ('foot', 5))})
+    def grp(i):
+        while i >= 0 and names[i] not in big: i = m['parent'][i]
+        return big[names[i]] if i >= 0 else 1
+    gp = np.array([grp(i) for i in range(len(names))]); GW = np.stack([(m['W'] * (gp[m['J']] == k)).sum(1) for k in range(6)], 1); _, wf_, wi_ = np.unique(np.round(P * 4000).astype(np.int64), axis=0, return_index=True, return_inverse=True); wi_ = wi_.reshape(-1); WP = P[wf_]; WW_ = np.stack([np.bincount(wi_, GW[:, k]) / np.bincount(wi_) for k in range(6)], 1); tw = wi_[m['I']]; ed_ = np.concatenate([tw[:, [0, 1]], tw[:, [1, 2]], tw[:, [2, 0]]]); ed_ = np.concatenate([ed_, ed_[:, ::-1]]); dg = np.maximum(1, np.bincount(ed_[:, 0], minlength=len(WP)))
+    for _ in range(14): WW_ = WW_ * 0.4 + 0.6 * np.stack([np.bincount(ed_[:, 0], WW_[ed_[:, 1], k], len(WP)) for k in range(6)], 1) / dg[:, None]
+    wk_ = WP[:, 1] < chin + 0.02; WP, WW_ = WP[wk_], WW_[wk_] / WW_[wk_].sum(1, keepdims=True)
+    def cloth(Q):
+        W = np.zeros((len(Q), 6))
+        for a in range(0, len(Q), 600): d = ((Q[a:a + 600, None] - WP[None]) ** 2).sum(-1); nn = np.argpartition(d, 3, 1)[:, :4]; k = 1 / (np.take_along_axis(d, nn, 1) + 1e-7); W[a:a + 600] = (WW_[nn] * (k / k.sum(1, keepdims=True))[..., None]).sum(1)
+        lf = Q[:, 0] >= 0; bo, w = np.full(len(Q), CHE), W[:, 0].copy(); arm, leg = W[:, 2] + W[:, 3], W[:, 4] + W[:, 5]
+        k = w > 0.97; bo[k] = PEL; w[k] = 0
+        for g, sub, (l, r), (l2, r2) in ((arm, W[:, 3], (UAL, UAR), (FAL, FAR)), (leg, W[:, 5], (THL, THR), (THL, THR) if steelshin else (SHL, SHR))): k = g > 0.01; bo = np.where(k, np.where(lf, l, r), bo); w = np.where(k, 1 - g, w); k = (sub > 0.01) & (not (steelshin and l2 == THL)); bo = np.where(k, np.where(lf, l2, r2), bo); w = np.where(k, 1 - sub, w)
+        return bo, np.where(w < 0.004, 0, w)
+    for s_, (FA, HA, SH, FO) in ((1, (FAL, HAL, SHL, FOL)), (-1, (FAR, HAR, SHR, FOR))):
+        ax = np.array([s_, 0, 0.]); far_ = (S.T[:, :, 0].mean(1) * s_ > el[0]) & (S.T[:, :, 1].mean(1) > sh[1] - 0.26); hand, fa = split(Soup(S.T[far_]), ax, wr[0], FA, HA); S = Soup(np.concatenate([S.T[~far_], fa.T])); hk = 'hand_r' in X['skip'] and s_ < 0; M = lambda p: np.array([p[0] * s_, p[1], p[2]])
+        if not hk:
+            if who in ('lewis', 'aidan'):
+                hv = hand.T.reshape(-1, 8); hA = A0[np.clip((hv[:, 7] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hv[:, 6] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)] * 255; fa2 = (hv[:, 0] * s_ > wr[0] + 0.045) & (hA @ [0.3, 0.59, 0.11] > 60) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1) > 0.16); CP, CN, CCo = cast(0.5 * ((hand.T[:, :, 0] * s_).max() - wr[0]) + 0.098, wr, s_, np.median(hA[fa2], 0)); _, f_, i_ = np.unique(np.round(CP.reshape(-1, 3) * 20000).astype(np.int64), axis=0, return_index=True, return_inverse=True); O.add(CP.reshape(-1, 3)[f_], CN.reshape(-1, 3)[f_], None, i_.reshape(-1, 3), HA, 15, CCo.reshape(-1, 3)[f_], gloss=0.34); hand = Soup(np.concatenate([CP, CN, np.zeros((len(CP), 3, 2))], 2)); print(who, 'hand: cast,', len(CP), 'triangles, skin', np.median(hA[fa2], 0).round())
+            else: hand, nc_, nf_ = mend(hand.T, s_, wr[0]); print(who, 'hand: holes closed', nc_); hand = Soup(hand); hands.append((hand.T, s_)); O.soup(hand.T, HA, near((ax, wr[0])))
+
+            hp_ = hand.T[:, :, :3].reshape(-1, 3); cu_ = []      # (a cuff: straight, where the scan's sleeve was torn off)
+            for dx, gr_ in ((-0.004, 0.94), (-0.002, 1.04), (0.010, 1.05), (0.030, 1.05), (0.0345, 1.055), (0.036, 1.03), (0.034, 0.97)): k = np.abs(hp_[:, 0] * s_ - wr[0] - np.clip(dx, 0.008, 0.032)) < 0.010; q = hp_[k]; lo3, hi3 = np.percentile(q[:, 1:], 1, 0), np.percentile(q[:, 1:], 99, 0); cu_.append((dx, (lo3 + hi3) / 2, (hi3 - lo3) / 2 * gr_ + 0.0030))
+            PP, NN, II = [], [], []
+            for i, (dx, c_, r_) in enumerate(cu_):
+                for j in range(33): a = j / 32 * 2 * math.pi; PP.append([(wr[0] + dx) * s_, c_[0] + math.cos(a) * r_[0], c_[1] + math.sin(a) * r_[1]]); NN.append([(0.9 if i > 4 else 0) * s_, math.cos(a) / r_[0], math.sin(a) / r_[1]] if i < 5 else [s_, math.cos(a) * 0.5, math.sin(a) * 0.5])
+            NN = np.array(NN, float); NN /= np.linalg.norm(NN, axis=1, keepdims=True); II = [q for i in range(len(cu_) - 1) for j in range(32) for q in ((i * 33 + j, i * 33 + j + 1, i * 33 + j + 33), (i * 33 + j + 1, i * 33 + j + 34, i * 33 + j + 33))]; O.add(PP, NN, None, II, HA, 4, np.array((24, 24, 27)) * WH, gloss=0.2)
+        O.ball(M(wr), 0.023, HA); O.lathe(M(wr) + [-0.05 * s_, 0, 0], M(wr) + [0.03 * s_, 0, 0], [(0, 0.012), (1, 0.012)], FA, 2, (110, 112, 116), 10)
         if hk:      # (Ben's right hand's been off for repair since 2019: a bar hook)
             w = M(wr); O.lathe(w + [0.006 * s_, 0, 0], w + [-0.0 * s_ + 0.06 * s_, 0, 0], [(0, 0.0), (0, 0.036), (0.3, 0.036), (0.8, 0.02), (1, 0.014)], HA, 2, (128, 110, 70)); c = w + np.array([0.125 * s_, 0, 0]); pr = None
             for i in range(15): a = math.pi * (1.0 - 1.5 * i / 14); q = c + np.array([math.cos(a) * 0.065 * s_, math.sin(a) * 0.065, 0]); pr is not None and O.lathe(pr, q, [(0, 0.0095 * (1 - 0.055 * i)), (1, 0.0095 * (1 - 0.055 * (i + 1)))], HA, 2, (176, 178, 182), 10); pr = q
-    # waist, hips, knees, ankles
-    top, leg = split(S, [0, 1, 0], hipY + 0.10, PEL, CHE); TT = top.T.copy(); t_ = np.clip((np.abs(TT[:, :, 0]) - sh[0] + 0.082) / 0.07, 0, 1); hi_ = TT[:, :, 1] > sh[1] - 0.16; k_ = np.where(hi_, 0.42 + 0.58 * np.sqrt(1 - t_ ** 2), 1); TT[:, :, 1] = sh[1] + (TT[:, :, 1] - sh[1]) * k_; TT[:, :, 2] = sh[2] + (TT[:, :, 2] - sh[2]) * k_; O.soup(TT, CHE, near(([0, 1, 0], hipY + 0.10), ([1, 0, 0], sh[0] - 0.012), ([-1, 0, 0], sh[0] - 0.012), hp)); O.lathe([0, hipY + 0.06, hz - 0.02], [0, hipY + 0.14, hz - 0.02], [(0, 0.055), (0.2, 0.062), (0.4, 0.05), (0.6, 0.062), (0.8, 0.05), (1, 0.06)], PEL, 2, (96, 98, 102), 22)
-    hc = hipY - 0.13; legs, _ = S, None; lo, pel = Soup(leg.T), None; n = [0, -1, 0]; lo, pel = split(Soup(leg.T), n, -hc, PEL, THL); O.soup(pel.T, PEL, near((n, -hc), ([0, 1, 0], hipY + 0.10)))
-    for s_, (TH, SH, FO) in ((1, (THL, SHL, FOL)), (-1, (THR, SHR, FOR))):
-        q = lo.T[(lo.T[:, :, 0].mean(1) * s_) > 0]; below, th = split(Soup(q), n, -kneeY, TH, SH); foot, shin = split(below, n, -0.098, SH, FO); O.soup(th.T, TH, near((n, -kneeY), (n, -hc))); ks = np.array([ankX * s_ * 0.98, kneeY, kz]); an = np.array([ankX * s_, 0.098, at['foot_l'][2]])
-        if 'shin' in X['skip']: O.lathe(ks, an, [(0, 0.02), (0.06, 0.03), (0.1, 0.017), (0.85, 0.014), (0.92, 0.026), (1, 0.02)], SH, 2, (126, 128, 132), 14); O.lathe(ks + [0.026, -0.02, 0.022], an + [0.024, 0.02, 0.022], [(0, 0.007), (0.45, 0.007), (0.46, 0.0115), (1, 0.0115)], SH, 2, (150, 120, 70), 10); O.lathe(ks + [-0.026, -0.02, 0.022], an + [-0.024, 0.02, 0.022], [(0, 0.007), (0.45, 0.007), (0.46, 0.0115), (1, 0.0115)], SH, 2, (150, 120, 70), 10)
-        else: O.soup(shin.T, SH, near((n, -kneeY), (n, -0.098)))
-        O.soup(foot.T, FO, near((n, -0.098))); O.ball(ks, 0.042, SH); O.ball(an, 0.03, FO)
-        O.lathe([hx * s_, hc + 0.05, hz - 0.02], [hx * s_, hc - 0.05, hz - 0.02], [(0, 0.03), (1, 0.03)], TH, 2, (110, 112, 116))
+        n = [0, -1, 0]; lo_ = (S.T[:, :, 1].mean(1) < (kneeY + 0.06 if steelshin else 0.20)) & (S.T[:, :, 0].mean(1) * s_ > 0); leg, keep = Soup(S.T[lo_]), S.T[~lo_]; ks = np.array([ankX * s_ * 0.98, kneeY, kz]); an = np.array([ankX * s_, 0.098, at['foot_l'][2]])
+        if steelshin: below, th = split(leg, n, -kneeY, THL if s_ > 0 else THR, SH); foot, _ = split(below, n, -0.098, SH, FO); keep = np.concatenate([keep, th.T]); O.ball(ks, 0.042, SH)
+        else: foot, shin = split(leg, n, -0.098, SH, FO); keep = np.concatenate([keep, shin.T])
+        S = Soup(keep)
+        if steelshin: O.lathe(ks, an, [(0, 0.02), (0.06, 0.03), (0.1, 0.017), (0.85, 0.014), (0.92, 0.026), (1, 0.02)], SH, 2, (126, 128, 132), 14); O.lathe(ks + [0.026, -0.02, 0.022], an + [0.024, 0.02, 0.022], [(0, 0.007), (0.45, 0.007), (0.46, 0.0115), (1, 0.0115)], SH, 2, (150, 120, 70), 10); O.lathe(ks + [-0.026, -0.02, 0.022], an + [-0.024, 0.02, 0.022], [(0, 0.007), (0.45, 0.007), (0.46, 0.0115), (1, 0.0115)], SH, 2, (150, 120, 70), 10)
+        O.soup(foot.T, FO, near((n, -0.098))); O.ball(an, 0.03, FO)
+    clT = S.T
     O.lathe(cn + [0, -0.09, -0.012], cn + [0, 0.0, 0.0], [(0, 0.026)] + [(k / 12, 0.024 + 0.005 * (k % 2)) for k in range(1, 12)] + [(1, 0.026)], CHE, 2, (92, 94, 98), 20)
     # (a shirt collar, stood up round their own neck however thick it is there: low at the front so the chin's clear, high round the back, where a head dropping over shows what's under it)
     nq = np.concatenate([head.T[:, :, :3].reshape(-1, 3), nck.T[:, :, :3].reshape(-1, 3)]); az = hz - 0.016; nr_ = np.hypot(nq[:, 0], nq[:, 2] - az); na = np.arctan2(nq[:, 0], nq[:, 2] - az); nt_ = 40; cr = []
     for i in range(nt_):
         a = i / nt_ * 2 * math.pi - math.pi; df = np.abs((na - a + math.pi) % (2 * math.pi) - math.pi); top_ = chin - 0.024 + 0.038 * smooth(0.35, 1.5, abs(a)); k = (df < 0.16) & (nq[:, 1] > chin - 0.085) & (nq[:, 1] < top_ + 0.004) & (nr_ < 0.095); cr.append((np.percentile(nr_[k], 98) if k.sum() > 3 else np.nan, top_))
-    cr = np.array(cr); bad = np.isnan(cr[:, 0]); cr[bad, 0] = np.nanmedian(cr[:, 0]); q_ = np.maximum.reduce([np.roll(cr[:, 0], k) for k in (-1, 0, 1)]); q_ = sum(np.roll(q_, k) * w for k, w in ((-2, 0.1), (-1, 0.2), (0, 0.4), (1, 0.2), (2, 0.1))); PP, NN, II, CC = [], [], [], []; rows_ = [(-0.100, 0.030, 1), (-0.060, 0.012, 1), (-0.0165, 0.0072, 1), (-0.0150, 0.0060, 1), (-0.0135, 0.0086, 1), (-0.003, 0.0092, 1), (0, 0.0072, 1), (-0.002, 0.0055, 0), (-0.030, 0.0035, 0), (-0.060, 0.0045, 0), (-0.098, 0.012, 0)]
+    cr = np.array(cr); bad = np.isnan(cr[:, 0]); cr[bad, 0] = np.nanmedian(cr[:, 0]); q_ = np.maximum.reduce([np.roll(cr[:, 0], k) for k in (-1, 0, 1)]); q_ = sum(np.roll(q_, k) * w for k, w in ((-2, 0.1), (-1, 0.2), (0, 0.4), (1, 0.2), (2, 0.1))); q_ = np.minimum(q_, np.interp(np.arange(nt_) / nt_ * nn_, np.arange(nn_ + 1), np.r_[np.maximum(nr0, nr1), max(nr0[0], nr1[0])]) + 0.0015); PP, NN, II, CC = [], [], [], []; rows_ = [(-0.100, 0.026, 1), (-0.060, 0.010, 1), (-0.0165, 0.0072, 1), (-0.0150, 0.0060, 1), (-0.0135, 0.0086, 1), (-0.003, 0.0092, 1), (0, 0.0072, 1), (-0.002, 0.0055, 0), (-0.030, 0.0035, 0), (-0.060, 0.0045, 0), (-0.098, 0.012, 0)]
     for dy, dr_, out_ in rows_:
-        for i in range(nt_ + 1): a = (i % nt_) / nt_ * 2 * math.pi - math.pi; R_ = q_[i % nt_] + dr_; PP.append([math.sin(a) * R_, max(chin - 0.115, cr[i % nt_, 1] + dy), az + math.cos(a) * R_]); sg = 1 if out_ else -1; NN.append([math.sin(a) * sg, 0.25, math.cos(a) * sg]); CC.append((26, 26, 30) if out_ else (21, 21, 24))
+        for i in range(nt_ + 1): a = (i % nt_) / nt_ * 2 * math.pi - math.pi; R_ = q_[i % nt_] + dr_; PP.append([math.sin(a) * R_, max(chin - 0.115, cr[i % nt_, 1] + dy), az + math.cos(a) * R_]); sg = 1 if out_ else -1; NN.append([math.sin(a) * sg, 0.25, math.cos(a) * sg]); CC.append(np.array((26, 26, 30) if out_ else (21, 21, 24)) * WH)
     for g_ in range(len(rows_) - 1):
         for i in range(nt_): a = g_ * (nt_ + 1) + i; II += [(a, a + 1, a + nt_ + 2), (a, a + nt_ + 2, a + nt_ + 1)]
     O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.2)
+    cq_, cr_t, caz = q_.copy(), cr.copy(), az      # (kept: the bib goes round it)
+    # (THE YOKE: the top of the shirt, off the collar and over the shoulders, whole. What the scan has there is torn where its own neck and hood were: this lies over that, the shape of it, measured from a point inside the chest, with a hem)
+    yc = np.array([0, chin - 0.215, az - 0.005]); vq = clT[:, :, :3].reshape(-1, 3); vq = np.concatenate([vq, clT[:, :, :3].mean(1)]) - yc; vr = np.linalg.norm(vq, axis=1); va = np.arctan2(vq[:, 0], vq[:, 2]); ve = np.arcsin(vq[:, 1] / vr); na_, ne_ = 72, 22; gr = np.full((ne_ + 1, na_), np.nan); ek = lambda i, a: (1.22 - (1.22 - (0.44 + 0.34 * abs(math.sin(a)) ** 3)) * i / ne_)
+    for i in range(ne_ + 1):
+        for j in range(na_):
+            a = j / na_ * 2 * math.pi - math.pi; e = ek(i, a); k = (np.abs((va - a + math.pi) % (2 * math.pi) - math.pi) * math.cos(e) < 0.075) & (np.abs(ve - e) < 0.06) & (vr < 0.34)
+            if k.sum() > 2: gr[i, j] = np.percentile(vr[k], 92)
+    for j in range(na_):      # (up by the collar there's nothing to go by: from its foot to the first of the cloth)
+        ok = np.where(~np.isnan(gr[:, j]))[0]; c_ = float(np.interp(j / na_ * nt_, np.arange(nt_ + 1), np.r_[cq_, cq_[0]])) + 0.012; top0 = math.hypot(c_, 0.215 - 0.070); ok = ok[ok >= 4]; gr[:, j] = np.interp(np.arange(ne_ + 1), np.r_[0, ok], np.r_[top0, gr[ok, j]]) if len(ok) else top0
+    g0 = gr.copy()
+    for _ in range(1): gr = np.maximum.reduce([gr, np.roll(gr, 1, 1) * 0.997, np.roll(gr, -1, 1) * 0.997, np.r_[gr[:1], gr[:-1]] * 0.995, np.r_[gr[1:], gr[-1:]] * 0.995])
+    for _ in range(7): gr = gr * 0.4 + 0.15 * (np.roll(gr, 1, 1) + np.roll(gr, -1, 1) + np.r_[gr[:1], gr[:-1]] + np.r_[gr[1:], gr[-1:]])
+    PP, CC = [], []
+    for i in range(ne_ + 4):
+        for j in range(na_ + 1):
+            a = (j % na_) / na_ * 2 * math.pi - math.pi; i_ = min(i, ne_); e = ek(i_, a); c_ = float(np.interp((j % na_) / na_ * nt_, np.arange(nt_ + 1), np.r_[cq_, cq_[0]])) + 0.0075; hr = gr[i_, j % na_] + 0.0035; x = yc + hr * np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)]); k = float(smooth(5, 0, i)); x = x * (1 - k) + k * np.array([math.sin(a) * c_, chin - 0.064, az + math.cos(a) * c_]); d_ = x - yc; d_ /= np.linalg.norm(d_); dn__ = np.array([-math.sin(a) * math.sin(e), math.cos(e), -math.cos(a) * math.sin(e)])
+            if i == ne_ - 1: x = x - d_ * 0.0012
+            if i > ne_: x = x + [d_ * 0.0003 - dn__ * 0.002, -d_ * 0.0016 - dn__ * 0.0026, -d_ * 0.014 - dn__ * 0.001][i - ne_ - 1]
+            PP.append(x); CC.append(np.array((22, 22, 25)) * WH * (0.72 if i == ne_ - 1 else 1.12 if ne_ <= i < ne_ + 2 else 1))
+    PP = np.array(PP); II = np.array([q for i in range(ne_ + 3) for j in range(na_) for q in ((i * (na_ + 1) + j, (i + 1) * (na_ + 1) + j, i * (na_ + 1) + j + 1), (i * (na_ + 1) + j + 1, (i + 1) * (na_ + 1) + j, (i + 1) * (na_ + 1) + j + 1))]); NN = np.zeros_like(PP); fn = np.cross(PP[II[:, 1]] - PP[II[:, 0]], PP[II[:, 2]] - PP[II[:, 0]]); [np.add.at(NN, II[:, k], fn) for k in range(3)]; nr__ = NN.reshape(ne_ + 4, na_ + 1, 3); nr__[:, 0] += nr__[:, -1]; nr__[:, -1] = nr__[:, 0]; NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-12; yb, yw_ = cloth(PP); yokeP = PP; O.add(PP, NN, None, II, yb, 4, CC, gloss=0.22, W=yw_)
+    cq3 = clT[:, :, :3].mean(1) - yc; c_r = np.linalg.norm(cq3, axis=1); c_a = np.arctan2(cq3[:, 0], cq3[:, 2]); under_ = (np.arcsin(cq3[:, 1] / c_r) > 0.44 + 0.34 * np.abs(np.sin(c_a)) ** 3 + 0.07) & (c_r < 0.34); clT = clT[~under_]; print(who, 'under the yoke, gone:', int(under_.sum()))
+    O.soup(clT, cloth, near(([1, 0, 0], wr[0]), ([-1, 0, 0], wr[0]), ([0, -1, 0], -0.098), hp))
     LP_ = [[math.sin(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_ + 0, max(chin - 0.060, cr[i % nt_, 1] - 0.014 - (0.006 if f_ < 1 else 0)), az + math.cos(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_] for f_ in (1.07, 0.66) for i in range(nt_ + 1)]; O.add(LP_, [[0, 0.35, 0.94]] * len(LP_), None, [t_ for i in range(nt_) for t_ in ((i, i + 1, i + nt_ + 2), (i, i + nt_ + 2, i + nt_ + 1))], CHE, 4, (24, 24, 27), gloss=0.1)      # (and across, between that and the neck: nothing to see down there)
-    fr_ = float(q_[nt_ // 2]); O.lathe([0.004, chin - 0.036, az + fr_ + 0.0098], [0.004, chin - 0.112, az + fr_ + 0.030], [(0, 0.0007), (1, 0.0007)], CHE, 4, (9, 9, 11), 6, 0.1)      # (the front of the shirt: where it does up, and its buttons)
-    for y_ in (0.046, 0.074): u_ = (y_ - 0.036) / 0.076; O.ball([-0.004, chin - y_, az + fr_ + 0.0102 + 0.020 * u_ ** 1.3], 1, CHE, 4, (60, 60, 66), 12, 0.7, (0.0042, 0.0042, 0.0016))
+    fr_ = float(q_[nt_ // 2]); O.lathe([0.004, chin - 0.036, az + fr_ + 0.0098], [0.004, chin - 0.112, az + fr_ + 0.030], [(0, 0.0007), (1, 0.0007)], CHE, 4, (9, 9, 11) if not chef else (150, 147, 140), 6, 0.1)      # (the front of the shirt: where it does up, and its buttons)
+    for y_ in (0.046, 0.074): u_ = (y_ - 0.036) / 0.076; O.ball([-0.004, chin - y_, az + fr_ + 0.0102 + 0.020 * u_ ** 1.3], 1, CHE, 4, (60, 60, 66) if not chef else (200, 197, 188), 12, 0.7, (0.0042, 0.0042, 0.0016))
     # ---- the face. the sockets first: cut out as a twelve-sided hole from the front, a rim set in each
     RNG = np.random.default_rng(len(who) * 7 + ord(who[0])); H = head; FC = FACE[who]; fx = at['head'][0]; LOOK = front(m, fx - 0.085, fx + 0.085, chin - 0.03, FC['e0'][1] + 0.02, 7000, hz); EP = []; look1 = lambda x, y: LOOK(np.array([x]), np.array([y]))[0]; hairc = np.array({'ben': (96, 66, 44)}.get(who, (26, 19, 16)), float)
     er = FC['ri'] / 8000 / 0.45; Rz = []; exy = lambda q: np.array([FC['e0'][0] + q[0] / 8000, FC['e0'][1] - q[1] / 8000])
@@ -381,6 +476,7 @@ def make(who):
     NN = np.array(NN); NN /= np.linalg.norm(NN, axis=1, keepdims=True); O.add(PP, NN, None, II, JAW, 12, CC, edge=np.zeros(len(PP)), gloss=0.35)
     # ---- what they wear over it: an apron off the shape of their own front, a badge, a bow tie, something to carry
     fz = np.full((120, 60), -9.0); V = P[(np.abs(P[:, 0]) < 0.30) & (P[:, 1] > 0.3) & (P[:, 1] < 1.5)]
+    V = np.concatenate([V, yokeP[(np.abs(yokeP[:, 0]) < 0.29) & (yokeP[:, 1] < 1.49)]])
     for p in V: i, j = int((p[1] - 0.3) / 0.01), int((p[0] + 0.3) / 0.01); i < 120 and j < 60 and fz.__setitem__((i, j), max(fz[i, j], p[2]))
     for _ in range(40):      # (holes filled from round about)
         b_ = fz < -5
@@ -392,31 +488,43 @@ def make(who):
     raw = np.where(fz < -5, fz.max(), fz); g3 = fz
     for _ in range(3): g3 = np.maximum.reduce([np.roll(np.roll(raw if _ == 0 else g3, a_, 0), b_, 1) for a_ in (-1, 0, 1) for b_ in (-1, 0, 1)])
     for _ in range(4): g3 = sum(k * np.roll(g3, s - 2, 0) for s, k in enumerate(K3)); g3 = sum(k * np.roll(g3, s - 2, 1) for s, k in enumerate(K3))
-    fz = g3; yt, yw, yh = sh[1] - 0.14, hipY + 0.085, kneeY + 0.09; PP, UU, BB = [], [], []; nu, nv = 24, 40
+    fz = g3; yt, yw, yh = sh[1] - 0.14, hipY + 0.085, kneeY + 0.09; yt = yw - 0.002 if chef else yt; PP, UU, BB = [], [], []; nu, nv = 24, 40
     for i in range(nv + 1):
         v = i / nv; y = yt + (yh - yt) * v; W = 0.105 + (0.205 - 0.105) * min(1, max(0, (yt - y) / (yt - yw))) ** 1.5 if y > yw else 0.205 + 0.02 * (yw - y) / (yw - yh)
-        for j in range(nu + 1): u = j / nu * 2 - 1; x = u * W; gi, gj = min(118, max(0, (y - 0.3) / 0.01)), min(58, max(0, (x + 0.3) / 0.01)); a0, b0 = int(gi), int(gj); fa_, fb = gi - a0, gj - b0; z = (fz[a0, b0] * (1 - fa_) + fz[a0 + 1, b0] * fa_) * (1 - fb) + (fz[a0, b0 + 1] * (1 - fa_) + fz[a0 + 1, b0 + 1] * fa_) * fb; z += 0.014 + (0.012 * math.sin(u * 7 + v * 2) * max(0, (yw - y) / (yw - yh)) if y < yw else 0); PP.append([x, y, z]); UU.append([0.02 + (u * W / 0.23 * 0.5 + 0.5) * 0.60, 0.02 + v * 0.96]); BB.append(CHE if y > hipY + 0.10 else PEL)
+        for j in range(nu + 1): u = j / nu * 2 - 1; x = u * W; gi, gj = min(118, max(0, (y - 0.3) / 0.01)), min(58, max(0, (x + 0.3) / 0.01)); a0, b0 = int(gi), int(gj); fa_, fb = gi - a0, gj - b0; z = (fz[a0, b0] * (1 - fa_) + fz[a0 + 1, b0] * fa_) * (1 - fb) + (fz[a0, b0 + 1] * (1 - fa_) + fz[a0 + 1, b0 + 1] * fa_) * fb; z += 0.014 + (0.012 * math.sin(u * 7 + v * 2) * max(0, (yw - y) / (yw - yh)) if y < yw else 0); PP.append([x, y, z]); UU.append([0.02 + (u * W / 0.23 * 0.5 + 0.5) * 0.60, 0.02 + v * 0.96]); BB.append(0)
     PP = np.array(PP); I = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, (i + 1) * (nu + 1) + j, i * (nu + 1) + j + 1), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j, (i + 1) * (nu + 1) + j + 1))]); NN = np.zeros_like(PP); fn = np.cross(PP[I[:, 1]] - PP[I[:, 0]], PP[I[:, 2]] - PP[I[:, 0]])
     for k in range(3): np.add.at(NN, I[:, k], fn)
-    NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; O.add(PP, NN, UU, I, np.array(BB), 1, gloss=0.12); tr = X['trim']
+    NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; BB, BW = cloth(PP * [0.5, 1, 1]); O.add(PP, NN, UU, I, BB, 1, gloss=0.12, W=BW); tr = X['trim']
     zc = lambda x, y: float(fz[min(119, max(0, int((y - 0.3) / 0.01))), min(59, max(0, int((x + 0.3) / 0.01)))])
     for s_ in (-1, 1):
         L = [np.array([s_ * (0.1 - 0.0 * t), yt + t * (headY - 0.07 - yt), 0]) for t in np.linspace(0, 1, 7)]
         for i, q in enumerate(L): q[0] = s_ * (0.1 - 0.02 * (i / 6) ** 2); q[2] = zc(q[0], min(q[1], sh[1] + 0.02)) + 0.011 - max(0, q[1] - sh[1]) * 0.9
-        for p, q in zip(L, L[1:]): O.lathe(p, q, [(0, 0.0075), (1, 0.0075)], CHE, 4, X['apron'], 8, 0.1)
+        for p, q in zip(L, L[1:] if not chef else []): O.lathe(p, q, [(0, 0.0075), (1, 0.0075)], CHE, 4, X['apron'], 8, 0.1)
         y = hipY + 0.09; L = [np.array([s_ * (0.2 + 0.03 * math.sin(t * 1.5)), y, zc(0.19 * s_, y) + 0.008 - t * 0.2]) for t in np.linspace(0, 1, 5)]
         for p, q in zip(L, L[1:]): O.lathe(p, q, [(0, 0.008), (1, 0.008)], CHE, 4, X['apron'], 8, 0.1)
     by = sh[1] - 0.085; bx = 0.146; bz = zc(bx, by) + 0.012; nb = np.array([-(zc(bx + .02, by) - zc(bx - .02, by)) / .04, -(zc(bx, by + .02) - zc(bx, by - .02)) / .04, 1]); nb /= np.linalg.norm(nb); rx = np.cross([0, 1, 0], nb); rx /= np.linalg.norm(rx); O.box(np.array([bx, by, bz]), [0.041, 0.0165, 0.0025], CHE, 1, (255, 255, 255), np.stack([rx, np.cross(nb, rx), nb], 1), 0.7, uv=(0.645, 0.02, 0.335, 0.135))
     ty = sh[1] + 0.022; tz = zc(0, min(1.49, ty)) + 0.014
-    if who in ('ronnie', 'aidan'):
+    if who == 'ronnie':
         for s_ in (-1, 1): O.ball([s_ * 0.034, ty, tz], 0.03, CHE, 4, tr if who == 'ronnie' else (150, 30, 40), 12, 0.3, (1, 0.62, 0.36))
         O.ball([0, ty, tz + 0.005], 0.0125, CHE, 4, [c * 0.8 for c in (tr if who == 'ronnie' else (150, 30, 40))], 10)
     w = np.array([wr[0], wr[1], wr[2]])
     if who == 'ronnie': c = w * [-1, 1, 1] + [-0.085, -0.03, 0.01]; O.lathe(c + [0, -0.0, -0.10], c + [0, 0, 0.085], [(0, 0.0), (0, 0.012), (1, 0.017)], HAR, 4, (30, 30, 32), 14, 0.6); O.ball(c + [0, 0, 0.11], 0.031, HAR, 2, (120, 122, 128), 16)
-    if who == 'aidan':      # (a tray, two pints and a bag of something: always full, never spilt)
-        # (on his palm, which faces down as he's stood with his arms out: so it's all upside down here)
-        c = w + [0.10, -0.040, 0.02]; O.lathe(c + [0, 0.006, 0], c + [0, -0.008, 0], [(0, 0), (0, 0.16), (0.3, 0.175), (1, 0.178), (1, 0.168), (0.4, 0.162), (0.4, 0)], HAL, 2, (150, 142, 120), 36, 0.8)
-        for q in ((-0.05, 0.05), (0.07, -0.04)): k = c + [q[0], -0.001, q[1]]; O.lathe(k, k - [0, 0.14, 0], [(0, 0.0), (0, 0.029), (0.86, 0.037), (0.86, 0.0)], HAL, 4, (188, 112, 30), 18, 0.9); O.lathe(k - [0, 0.12, 0], k - [0, 0.15, 0], [(0, 0.0375), (0.7, 0.039), (1, 0.03), (1, 0)], HAL, 4, (236, 226, 200), 18, 0.2)
+    if who == 'aidan':      # (what he carries is drawn by stout.js. Here: the bib, tied round his neck over the lot: what 9, so the spare can go without)
+        nu, nv = 30, 22; PP, UU, II = [], [], []; bt, bh = sh[1] + 0.045, 0.225; q_, cr, az, nt_ = cq_, cr_t, caz, 40; cf = float(q_[nt_ // 2]); zs = lambda x, y: zc(x, min(y, 1.48))
+        for i in range(nv + 1):
+            v = i / nv; wb = (0.068 + 0.060 * math.sin(min(1, v / 0.42) * math.pi / 2)) * (1 - max(0, (v - 0.42) / 0.58) ** 2.7 * 0.985) ** 0.5
+            for j in range(nu + 1):
+                u = j / nu * 2 - 1; x = u * wb; y = bt - bh * v + 0.036 * u * u * (1 - v) ** 2; r_ = math.sqrt(max(0, (cf + 0.017 + 0.05 * v) ** 2 - x * x)); z = max(zs(x, y) + 0.0215, az + r_ * (1 - smooth(0.10, 0.42, v)) - 9 * smooth(0.10, 0.42, v)); z += 0.0035 * math.sin(u * 5.2 + 0.6) * v + 0.0025 * math.sin(u * 11 + v * 3) * v; PP.append([x, y, z]); UU.append([0.648 + (x / 0.262 + 0.5) * 0.334, 0.492 + (bt + 0.036 - y) / (bh + 0.036) * 0.49])
+        PP = np.array(PP); II = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, (i + 1) * (nu + 1) + j, i * (nu + 1) + j + 1), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j, (i + 1) * (nu + 1) + j + 1))]); g_ = PP.reshape(nv + 1, nu + 1, 3)
+        for _ in range(26): g_[1:-1, 1:-1, 2] = (g_[1:-1, 1:-1, 2] * 2 + g_[2:, 1:-1, 2] + g_[:-2, 1:-1, 2] + g_[1:-1, 2:, 2] + g_[1:-1, :-2, 2]) / 6
+        PP = g_.reshape(-1, 3); NN = np.zeros_like(PP); fn = np.cross(PP[II[:, 1]] - PP[II[:, 0]], PP[II[:, 2]] - PP[II[:, 0]]); [np.add.at(NN, II[:, k], fn) for k in range(3)]; NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; bv = lambda Q: np.clip((bt + 0.02 - Q[:, 1]) / bh, 0.001, 1); bibz = float(g_[2, nu // 2][2]); O.add(PP, NN, UU, II, CHE, 9, gloss=0.10, W=bv(PP))
+        rim = [g_[i, 0] for i in range(nv + 1)] + [g_[nv, j] for j in range(1, nu)] + [g_[i, nu] for i in range(nv, -1, -1)] + [g_[0, j] for j in range(nu - 1, -1, -1)]      # (its hem, piped in purple)
+        for p_, q2 in zip(rim, rim[1:]): pass
+        O.tape([r_ for i, r_ in enumerate(rim) if i == 0 or np.linalg.norm(r_ - rim[i - 1]) > 1e-4], 0.0021, CHE, 9, (122, 62, 168), W=bv)
+        for s_ in (-1, 1):      # (the ties: from its two corners, round over the collar to the back)
+            a0 = math.atan2(g_[0, nu if s_ > 0 else 0][0], g_[0, nu if s_ > 0 else 0][2] - az); Ls = [g_[0, nu if s_ > 0 else 0]]
+            for t in np.linspace(0.08, 1, 14): a = a0 + (s_ * math.pi - a0) * t; rr2 = float(np.interp((a + math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[q_, q_[0]])) + 0.0125; y0 = float(np.interp((a + math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[cr[:, 1], cr[0, 1]])) - 0.024; Ls.append(np.array([math.sin(a) * rr2, Ls[0][1] * (1 - t) ** 3 + y0 * (1 - (1 - t) ** 3), az + math.cos(a) * rr2]))
+            O.tape(Ls, 0.0042, CHE, 9, (214, 209, 198))
     if who == 'lewis':      # (a bar towel over his shoulder)
         pth = [(-0.17, sh[1] - 0.26), (-0.165, sh[1] - 0.12), (-0.155, sh[1] + 0.0)]; PP, NN, II, CC = [], [], [], []
         L = [np.array([x, y, zc(x, y) + 0.016]) for x, y in pth]; L += [np.array([-0.15, sh[1] + 0.068, sh[2] + 0.03]), np.array([-0.155, sh[1] + 0.055, sh[2] - 0.05]), np.array([-0.16, sh[1] - 0.06, sh[2] - 0.135])]; L = [L[0]] + [L[i] * (1 - t) + L[i + 1] * t for i in range(len(L) - 1) for t in (0.25, 0.5, 0.75, 1)]
@@ -428,6 +536,34 @@ def make(who):
         for i in range(len(L) - 1):      # (each stripe its own, so its edge is sharp)
             for j in range(6): f = len(PP); PP += [at_(L[i], ac[j]), at_(L[i], ac[j + 1]), at_(L[i + 1], ac[j]), at_(L[i + 1], ac[j + 1])]; NN += [L[i][1]] * 2 + [L[i + 1][1]] * 2; CC += [(176, 48, 42) if j in (1, 4) or i in (1, 3) else (206, 198, 180)] * 4; II += [(f, f + 1, f + 2), (f + 1, f + 3, f + 2)]
         O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.05)
+    if chef:      # (THE COOK: the flap of his jacket with two rows of buttons, a red scarf knotted at the neck, and the hat)
+        y0_, y1_ = yw + 0.012, chin - 0.118; nu, nv = 20, 26; PP, UU = [], []; fl = lambda v: (-0.118 + 0.022 * v, 0.085 - 0.020 * v)
+        for i in range(nv + 1):
+            v = i / nv; y = y0_ + (y1_ - y0_) * v; a, b = fl(v)
+            for j in range(nu + 1): x = a + (b - a) * j / nu; PP.append([x, y, zc(x, y) + 0.0075 + 0.0015 * math.sin(y * 60 + x * 20)])
+        PP = np.array(PP); g_ = PP.reshape(nv + 1, nu + 1, 3)
+        for _ in range(10): z_ = np.pad(g_[:, :, 2], 1, 'edge'); g_[:, :, 2] = np.maximum(g_[:, :, 2], (z_[1:-1, 1:-1] * 2 + z_[2:, 1:-1] + z_[:-2, 1:-1] + z_[1:-1, 2:] + z_[1:-1, :-2]) / 6)
+        II = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j))]); nrm = lambda PP, II: (lambda N: N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-12))(sum(np.stack([np.bincount(II[:, k], np.cross(PP[II[:, 1]] - PP[II[:, 0]], PP[II[:, 2]] - PP[II[:, 0]])[:, c], len(PP)) for c in range(3)], 1) for k in range(3))); PP = g_.reshape(-1, 3); bb_, bw_ = cloth(PP); white = np.array((22, 22, 25)) * WH; O.add(PP, nrm(PP, II), None, II, bb_, 4, white, gloss=0.12, W=bw_); O.tape([g_[i, 0] + [0, 0, -0.001] for i in range(nv + 1)] , 0.0032, CHE, 4, white * 0.86, W=lambda Q: cloth(Q)[1] * (cloth(Q)[0] == CHE)); O.tape([g_[i, 2] + [0, 0, 0.0003] for i in range(nv + 1)], 0.0009, CHE, 4, white * 0.62, W=lambda Q: cloth(Q)[1] * (cloth(Q)[0] == CHE))
+        for k in range(5):
+            i = int(round(2 + k * (nv - 5) / 4))
+            for j in (4, 16): q = g_[i, j]; n0_ = len(O.W); O.ball(q + [0, 0, 0.0035], 1, CHE, 4, (34, 32, 36), 16, 0.8, (0.0098, 0.0098, 0.0048)); w_ = float(cloth(np.array([q]))[1][0]); O.W[n0_:] = [np.full(len(w), w_) for w in O.W[n0_:]]
+        # (the scarf: a roll round the collar, a knot, two ends)
+        q_, cr, az, nt_ = cq_, cr_t, caz, 40; red = (158, 34, 38); Lp = []
+        for i in range(49): a = i / 48 * 2 * math.pi; rr2 = float(np.interp((a + math.pi) % (2 * math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[q_, q_[0]])) + 0.014; Lp.append([math.sin(a) * rr2, chin - 0.064 + 0.024 * float(smooth(0.5, 2.2, min(a, 2 * math.pi - a))), az + math.cos(a) * rr2])
+        for dy, r_ in ((0, 0.0105), (-0.011, 0.0090), (0.0095, 0.0075)): O.tape(np.array(Lp) + [0, dy, 0.001 if dy else 0.003], r_, CHE, 4, np.array(red) * (1 if not dy else 0.88), 12)
+        kz_ = Lp[0][2] + 0.012; ky = chin - 0.070; O.ball([0.004, ky, kz_], 1, CHE, 4, red, 20, 0.15, (0.019, 0.016, 0.014))
+        for s_, ln in ((1, 0.085), (-1, 0.070)):
+            PP = []; nu, nv = 8, 10
+            for i in range(nv + 1):
+                v = i / nv; y = ky - 0.006 - ln * v; cx_ = 0.004 + s_ * (0.006 + 0.028 * v); w_ = 0.007 + 0.019 * v
+                for j in range(nu + 1): u = j / nu * 2 - 1; x = cx_ + u * w_; PP.append([x, y - 0.006 * u * s_ * v, max(zc(x, y) + 0.015, kz_ - 0.004 - 0.35 * ln * v) + 0.004 * math.cos(u * 5) * (1 - 0.5 * v)])
+            PP = np.array(PP); II = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, (i + 1) * (nu + 1) + j, i * (nu + 1) + j + 1), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j, (i + 1) * (nu + 1) + j + 1))]); O.add(PP, nrm(PP, II), None, II, CHE, 4, red, gloss=0.12)
+        # (the hat: a band that fits his own head, and the tall part pleated into it, puffed out and flopping a bit over one side)
+        ht = head.T[:, :, :3].reshape(-1, 3); by = eyes[0][1] + 0.052; tilt = 0.10; na_ = 120; hcx = float(np.median(ht[np.abs(ht[:, 1] - by) < 0.01, 0])); k = (ht[:, 1] > by - 0.004) & (ht[:, 1] < by + 0.050); hcz = (np.percentile(ht[k, 2], 1) + np.percentile(ht[k, 2], 99)) / 2; hq = ht[k] - [hcx, 0, hcz]; hr_, ha_ = np.hypot(hq[:, 0], hq[:, 2]), np.arctan2(hq[:, 0], hq[:, 2]); sec = np.array([np.percentile(hr_[np.abs((ha_ - a + math.pi) % (2 * math.pi) - math.pi) < 0.2], 98) for a in np.arange(na_) / na_ * 2 * math.pi]); sec = sum(np.roll(sec, k) for k in range(-7, 8)) / 15 + 0.0055
+        rw = [(0.0, 0.000, 0), (0.001, 0.0022, 0), (0.030, 0.0030, 0), (0.056, 0.0034, 0), (0.058, 0.0010, 0.1), (0.064, 0.0030, 0.6), (0.080, 0.0130, 1), (0.105, 0.0230, 1), (0.135, 0.0290, 0.8), (0.165, 0.0280, 0.6), (0.190, 0.0180, 0.5), (0.206, 0.0000, 0.5), (0.212, -0.030, 0.4), (0.211, -0.060, 0.3), (0.209, -0.2, 0)]; PP, CC = [], []
+        for y, dr_, pl_ in rw:
+            for j in range(na_ + 1): a = (j % na_) / na_ * 2 * math.pi; r_ = max(0.0, sec[j % na_] + dr_) + pl_ * 0.0042 * math.cos(a * 20); fl_h = float(smooth(0.06, 0.21, y)); PP.append([hcx + math.sin(a) * r_ + 0.030 * fl_h, by + y - tilt * (math.cos(a) * -r_) * 0.9 * (1 - 0.4 * fl_h) - 0.020 * fl_h * math.sin(a) + 0.004 * pl_ * math.sin(a * 3 + 1), hcz + math.cos(a) * r_ - 0.012 * fl_h]); CC.append(np.array((214, 211, 202)) * (1 - 0.20 * pl_ * (0.5 - 0.5 * math.cos(a * 20))) * (0.80 if 0.0575 < y < 0.0645 else 1))
+        PP = np.array(PP); m_ = na_ + 1; II = np.array([q for i in range(len(rw) - 1) for j in range(na_) for q in ((i * m_ + j, i * m_ + j + 1, (i + 1) * m_ + j), (i * m_ + j + 1, (i + 1) * m_ + j + 1, (i + 1) * m_ + j))]); N_ = nrm(PP, II).reshape(len(rw), m_, 3); N_[:, 0] += N_[:, -1]; N_[:, -1] = N_[:, 0]; O.add(PP, N_.reshape(-1, 3), None, II, HEA, 4, CC, gloss=0.08)
     if who == 'ben':      # (a beer mat for a patch)
         HZ = head.T[:, :, :3].reshape(-1, 3); HZ = HZ[(np.abs(HZ[:, 0] - eyes[1][0] + 0.003) < 0.024) & (np.abs(HZ[:, 1] - eyes[1][1]) < 0.024)]; c = np.array([eyes[1][0] - 0.003, eyes[1][1] - 0.001, np.percentile(HZ[:, 2], 99.7) + 0.0026]); O.box(c, [0.0225, 0.0235, 0.0016], HEA, 1, (255, 255, 255), None, 0.1, uv=(0.66, 0.2, 0.30, 0.26)); pr = None
         HV = head.T[:, :, :3].reshape(-1, 3); L = []
@@ -461,8 +597,13 @@ def make(who):
     ch = lambda q: np.stack([q[..., 0] / (q.sum(-1) + 1e-4), q[..., 1] / (q.sum(-1) + 1e-4)], -1); d = np.linalg.norm(ch(A) - ch(sk), axis=-1); skin = np.clip(1 - (d - 0.045) / 0.03, 0, 1) * np.clip((lum - 0.16) / 0.1, 0, 1); skin = np.asarray(Image.fromarray((skin * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(1.2))) / 255.0
     skin = np.where(force, 0, skin)
     bl = np.asarray(Image.fromarray((lum * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))) / 255.0; rel = np.clip(lum / (bl + 0.04), 0.4, 1.7)
-    cl_ = {1: [0.085, 0.085, 0.095], 2: [0.12, 0.125, 0.15], 3: [0.10, 0.085, 0.08]}; B = A.copy()
-    for z, c in cl_.items(): q = (Z == z)[..., None] * (1 - skin)[..., None] if z != 3 else (Z == 3)[..., None] * 1.0; B = B * (1 - q) + np.array(c) * rel[..., None] * q
+    cl_ = {1: [0.085, 0.085, 0.095] if not chef else [0.70, 0.69, 0.655], 2: [0.12, 0.125, 0.15], 3: [0.10, 0.085, 0.08]}; B = A.copy()
+    for z, c in cl_.items(): q = (Z == z)[..., None] * (1 - skin)[..., None] if z != 3 else (Z == 3)[..., None] * 1.0; B = B * (1 - q) + np.array(c) * (rel if not (chef and z == 1) else 0.52 + 0.48 * np.clip(rel, 0.4, 1.15))[..., None] * q
+    # (what's between their fingers in the picture is the dark of the room it was taken in: their own skin there, a bit in the shade)
+    if hands:
+      hm = Image.new('L', (ww, hh), 0); dh = ImageDraw.Draw(hm); ht_ = np.concatenate([q for q, _ in hands]); hu = ht_[:, :, 6:8] * [ww, hh]; hx_ = np.abs(ht_[:, :, 0]).mean(1); hc2 = A[np.clip(hu.mean(1)[:, 1].astype(int), 0, hh - 1), np.clip(hu.mean(1)[:, 0].astype(int), 0, ww - 1)]; hl = hc2 @ [0.3, 0.59, 0.11]; hsk = np.median(hc2[(hx_ > wr[0] + 0.045) & (hl > np.median(hl))], 0); hz_ = hx_ > wr[0] + 0.022
+      for t in hu[hz_]: dh.polygon([tuple(q) for q in t], fill=255, outline=255)
+      hm = np.asarray(hm.filter(ImageFilter.MaxFilter(3))) > 0; hL = hsk @ [0.3, 0.59, 0.11]; hr = A @ [0.3, 0.59, 0.11]; hs_ = (A.max(2) - A.min(2)) / (A.max(2) + 1e-3); bad = hm & ((hr < hL * 0.55) | (hs_ < 0.14)); bad = np.asarray(Image.fromarray((bad * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.5))) / 255.0; bad = np.where(hm, bad, 0)[..., None]; B = np.where(hm[..., None], A * (1 - bad) + hsk * 0.86 * bad, B); print(who, 'between the fingers', int((bad > 0.5).sum()))
     Image.fromarray((np.clip(B, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{who}.webp', quality=88, method=6)
     for i in O.lids: O.C[i] = np.broadcast_to(np.clip(sk * 255 * 0.86, 0, 255), O.C[i].shape)
     # ---- the printed bits: the apron's front, the badge, a beer mat
@@ -471,10 +612,16 @@ def make(who):
     tr = tuple(tr); mid('THE', 250, F(26), tr); mid('OYSTERFLEET', 282, F(40), tr); d.ellipse((cxp - 46, 150, cxp + 46, 236), outline=tr, width=5); d.arc((cxp - 30, 162, cxp + 30, 250), 200, 340, fill=tr, width=4); d.ellipse((cxp - 9, 196, cxp + 9, 214), fill=(236, 230, 214)); d.line((cxp - 120, 336, cxp + 120, 336), fill=tr, width=3); mid('PROPER PUB', 346, F(20), tr); d.rectangle((150, 560, 505, 720), outline=tuple(int(c * 0.6) for c in X['apron']), width=4); d.line((cxp, 560, cxp, 720), fill=tuple(int(c * 0.6) for c in X['apron']), width=4)
     for _ in range(26): x, y, r = np.random.randint(60, 590), np.random.randint(380, 1000), np.random.randint(6, 40); q = Image.new('L', (1024, 1024), 0); ImageDraw.Draw(q).ellipse((x - r, y - r * 0.8, x + r, y + r * 0.8), fill=np.random.randint(12, 46)); pr.paste(Image.new('RGB', (1024, 1024), (46, 34, 22)), (0, 0), q.filter(ImageFilter.GaussianBlur(4)))
     d = ImageDraw.Draw(pr); d.rectangle((660, 20, 1004, 158), fill=(232, 226, 208)); d.rectangle((666, 26, 998, 152), outline=(150, 120, 50), width=5); nm_ = {'aidan': 'AIDAN O'}.get(who, who.upper()); mid(nm_, 34, F(62), (28, 26, 30), 832); mid(X['words'], 110, F(26), (140, 30, 34), 832)
-    d.rectangle((676, 205, 983, 471), fill=(206, 176, 120)); d.ellipse((690, 214, 970, 462), outline=(150, 30, 34), width=12); mid('BEST', 262, F(56), (150, 30, 34), 830); mid('BITTER', 322, F(56), (150, 30, 34), 830); pr.resize((768, 768), Image.LANCZOS).save(f'{OUT}/{who}_p.webp', quality=84)
+    if who == 'aidan':      # (his bib: white, flecks of every colour, fat yellow letters edged in purple)
+        Bx, By, Bw, Bh = 663, 503, 342, 502; BS = 3; bi = Image.new('RGB', (Bw * BS, Bh * BS), (238, 235, 226)); e_ = ImageDraw.Draw(bi); rg = np.random.default_rng(12)
+        for _ in range(150): x, y, r, a = rg.random() * Bw * BS, rg.random() * Bh * BS, rg.uniform(5, 11), rg.random() * 3.14; c_ = [(220, 52, 66), (52, 128, 214), (62, 172, 92), (240, 150, 40), (150, 80, 190)][rg.integers(5)]; e_.polygon([(x + math.cos(a + k_) * r * m_, y + math.sin(a + k_) * r * m_) for k_, m_ in ((0, 1.6), (1.57, .6), (3.14, 1.6), (4.71, .6))], fill=c_)
+        for t_, y_, px_, tl in (("LET'S", 128, 92, 5), ('DRINK!!!', 236, 80, -3)):
+            fo = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', px_ * BS); wd = e_.textlength(t_, font=fo); k_ = min(1, (Bw - 62) * BS / wd); fo = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(px_ * BS * k_)); wd = e_.textlength(t_, font=fo); ly = Image.new('RGBA', (Bw * BS, 160 * BS), (0, 0, 0, 0)); el2 = ImageDraw.Draw(ly); el2.text(((Bw * BS - wd) / 2, 30 * BS), t_, font=fo, fill=(250, 206, 40), stroke_width=int(6.5 * BS), stroke_fill=(98, 42, 150)); el2.text(((Bw * BS - wd) / 2, 30 * BS), t_, font=fo, fill=(252, 212, 48), stroke_width=int(1.2 * BS), stroke_fill=(252, 212, 48)); ly = ly.rotate(tl, Image.BICUBIC); bi.paste(ly, (0, (y_ - 36) * BS), ly)
+        pr.paste(bi.resize((Bw, Bh), Image.LANCZOS), (Bx, By)); d = ImageDraw.Draw(pr)
+    d.rectangle((676, 205, 983, 471), fill=(206, 176, 120)); d.ellipse((690, 214, 970, 462), outline=(150, 30, 34), width=12); mid('BEST', 262, F(56), (150, 30, 34), 830); mid('BITTER', 322, F(56), (150, 30, 34), 830); pr.resize((1024, 1024) if who == 'aidan' else (768, 768), Image.LANCZOS).save(f'{OUT}/{who}_p.webp', quality=84)
     # ---- out
     PP = np.concatenate(O.P); NN = np.concatenate(O.N); NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; UU = np.concatenate(O.U); BB = np.concatenate(O.B); CC = np.concatenate(O.C); II = np.concatenate(O.I); nv = len(PP)
-    jt = {'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
+    jt = {'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, **({'bib': [bt - 0.01, bibz]} if who == 'aidan' else {}), 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
     hdr = json.dumps({'who': who, 'nv': nv, 'ni': int(II.size), 'at': jt}).encode(); hdr += b' ' * (-len(hdr) % 4); body = struct.pack('<I', len(hdr)) + hdr + np.round(np.concatenate([PP, np.zeros((nv, 1))], 1) * 16000).astype('<i2').tobytes() + np.round(np.clip(np.concatenate([NN, np.zeros((nv, 1))], 1), -1, 1) * 127).astype(np.int8).tobytes() + np.round(np.clip(UU, 0, 1) * 65535).astype('<u2').tobytes() + np.clip(BB, 0, 255).astype(np.uint8).tobytes() + np.clip(np.concatenate([CC, np.round(np.concatenate(O.W)[:, None] * 255)], 1), 0, 255).astype(np.uint8).tobytes() + II.astype('<u4').tobytes()
     open(f'{OUT}/{who}.bin', 'wb').write(gzip.compress(body, 9)); print(who, nv, 'points', II.size // 3, 'triangles', os.path.getsize(f'{OUT}/{who}.bin') // 1024, 'KB', os.path.getsize(f'{OUT}/{who}.webp') // 1024, 'KB', 'mouth', round(mw * 2000), 'mm skin', (sk * 255).round().tolist())
 for w in sys.argv[1:] or INFO: make(w)

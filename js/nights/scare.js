@@ -11,7 +11,7 @@ export const FACE = {
 // (the eyes: on you till it opens its mouth, and then both of them together straight up under the lids, till there's hardly anything but white. Never to the side, never one each way)
 export const UPWARD = -0.62;
 import { DEN } from './plan.js';
-import { ARMS } from './folk.js';
+import { ARMS, serve } from './folk.js';
 const { PI, sin, cos, min, max, abs, floor, pow } = Math, D = PI / 180;
 // how long each goes on; STILL: stood there first, not a sound (then the scream, and it's as long as the scream is)
 export const STILL = 0.55, LASTS = { lewis: 1.35, aidan: 1.35, ben: 1.3, ronnie: 1.45, gold: 2.0 };
@@ -40,8 +40,12 @@ export function scare(who, t, yaw, id = who) {
   // each comes in their own way, over the table, before the face is in yours
   const inn = snap(t, STILL - 0.02, 0.12), H = u > 0 ? ARMS.UP : ARMS.HANG, G = u > 0 ? ARMS.REACH : ARMS.HANG; L = R = G; if (how === 'side') { x = -0.34 * (1 - inn); roll = 0.55 * (1 - inn); L = H; R = ARMS.HANG; } else if (how === 'round') { back = PI; hea[0] *= inn; L = R = ARMS.HANG; } else if (how === 'down') { y = 0.50 * (1 - snap(t, 0.10, 0.30)) - 0.005; L = R = H; } else if (how === 'far') L = G; else y = -0.46 * (1 - snap(t, 0.02, 0.38)); if (who === 'ben') R = ARMS.HOOK;
   if (how === 'round') d -= 0.06 * inn;
+  // (Aidan, this year's and last year's: the pint's in the picture with him and screaming as well, in front of his chest, under his chin. So he stops a bit further off and higher up; and after his head's come round, the rest of him does)
+  const pint = who === 'aidan' && id !== 'spare', turn = pint && back ? snap(t, STILL + 0.03, 0.20) : 0; if (pint) { d += 0.13 * inn; y += 0.055 * inn; }
   const l = mix('light'); l[2] = min(l[2], d - 0.26); const q = 0.34 * (0.35 + 0.65 * min(1, d / 0.62));      // (never past the end of their nose: it goes black down one side)
   o.face = put(d, x + jit(t, 1) * 0.006 * sh, y + 0.02 * on + jit(t, 2) * 0.006 * sh); o.add = { at: [e[0] + r[0] * l[0] + f[0] * l[2], e[1] + l[1], e[2] + r[2] * l[0] + f[2] * l[2]], c: [0.95 * q, 0.86 * q, 0.72 * q] };
   // (from the waist: its legs stay the other side of the table)
-  const over = how === 'down' || back ? 0 : 0.85 * at01((1.66 - d) / 1.1);
-  o.P = { at: [o.face[0], 0, o.face[2]], yaw: -yaw + (back ? 0 : 180), tip: how === 'down' ? [0, 0, PI] : null, tipAt: [0, 1, 0], pel: [over * 0.5, 0, 0], che: [0.05 + over * 0.5, 0, 0], legs: [[-over * 0.5, 0, 0], [-over * 0.5, 0, 0]], hea: [hea[0] - over * 0.92 + jit(t, 4) * 0.02 * sh, hea[1] + sway * 0.6 + (back ? PI * (0.12 + 0.88 * inn) : 0), hea[2] + sway + roll], jaw: max(0, jaw), lid: lr(A.lid, C.lid), eye: [0, 1].map(() => [UPWARD * up, 0, 0]), look: { x: e[0], y: e[1], z: e[2] }, eyes: 1 - 0.85 * up, lip: mix('lip'), warp: mix('warp'), L, R, glow: 0, fing: [0.5 * on, 0.5 * on, 0.3 * on] }; return o; }
+  const over = how === 'down' || (back && !turn) ? 0 : (back ? turn : 1) * 0.85 * at01((1.66 - d) / 1.1);
+  o.P = { at: [o.face[0], 0, o.face[2]], yaw: -yaw + (back ? 180 * turn : 180), tip: how === 'down' ? [0, 0, PI] : null, tipAt: [0, 1, 0], pel: [over * 0.5, 0, 0], che: [0.05 + over * 0.5, 0, 0], legs: [[-over * 0.5, 0, 0], [-over * 0.5, 0, 0]], hea: [hea[0] - over * 0.92 + jit(t, 4) * 0.02 * sh, hea[1] + sway * 0.6 + (back ? PI * (0.12 + 0.88 * inn - turn) : 0), hea[2] + sway + roll], jaw: max(0, jaw), lid: lr(A.lid, C.lid), eye: [0, 1].map(() => [UPWARD * up, 0, 0]), look: { x: e[0], y: e[1], z: e[2] }, eyes: 1 - 0.85 * up, lip: mix('lip'), warp: mix('warp'), L, R, glow: 0, fing: [0.5 * on, 0.5 * on, 0.3 * on] };
+  if (pint) { const k = back ? turn : 1, m = (p, q) => p + (q - p) * k, go = snap(t, STILL - 0.02, 0.30); o.P.hold = [serve(put(m(d + 0.02, d - 0.055 * inn - 0.24 * min(1, max(0, d - 0.43))), m(-0.33, 0.26 - 0.221 * go), m(y - 0.20, -0.212 - 0.07 * (1 - go)) + jit(t, 7) * 0.004 * sh), [f[0] * m(0.3, -1) + r[0] * m(-1, -0.5), 0, f[2] * m(0.3, -1) + r[2] * m(-1, -0.5)], 1, 0.7), null]; o.P.fing = [0.12, 0.5 * on, 0]; }
+  return o; }

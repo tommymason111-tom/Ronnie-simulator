@@ -24,7 +24,7 @@ const POSTER = [PIN.at[0] + Math.cos(PIN.ry) * PIN.poster[0], PIN.at[1] + PIN.po
 const NTH = { ronnie: 1, lewis: 2, aidan: 3, spare: 5, half: 4, oldron: 2, oldlew: 1, oldaid: 4, oldben: 1, gold: 3 };
 const BODIES = ['ronnie', 'lewis', 'aidan', 'ben'], LAST = new Set(['oldron', 'oldlew', 'oldaid', 'oldben']);
 let F = null, FP = null;      // (everybody, by CAST's ids, for as long as the mode's on: four models, and twins of them)
-const folks = () => FP || (FP = Promise.all(BODIES.map(loadFolk)).then(a => { F = {}; for (const c of CAST) { const b = a[BODIES.indexOf(c.body)], f = F[c.id] = c.id === c.body ? b : b.twin(); f.u.old.value = LAST.has(c.id) ? 1 : c.id === 'spare' ? 0.55 : 0; f.u.plain.value = c.id === 'gold' ? 1 : 0; } return F; }).catch(e => { FP = null; throw e; }));
+const folks = () => FP || (FP = Promise.all(BODIES.map(loadFolk)).then(a => { F = {}; for (const c of CAST) { const b = a[BODIES.indexOf(c.body)], f = F[c.id] = c.id === c.body ? b : b.twin(); f.u.old.value = LAST.has(c.id) ? 1 : c.id === 'spare' ? 0.55 : 0; f.u.plain.value = c.id === 'gold' ? 1 : 0; if (c.id === 'spare') f.bare(); } return F; }).catch(e => { FP = null; throw e; }));
 let bored = 0; const letGo = () => { const f = F; F = FP = null; if (f) for (const w in f) f[w].dispose(); };      // (got ready for from the menus, and then something else was played)
 export async function ready() { rest(true); clearTimeout(bored); bored = setTimeout(() => { if (!window.__n5) { letGo(); rest(false); } }, 90000); makeSounds().dispose(); await Promise.all([loadCss(), folks().catch(() => {})]); return { start }; }
 export const start = (g) => new Den(g);

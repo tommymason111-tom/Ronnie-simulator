@@ -2,7 +2,7 @@
 //   near(where, body, u, o) -> a pose (folk.js) for somebody u seconds into being seen. where: 'gapl', 'gapr' (round the post by your elbow), 'hall' (down the pub, in the torch), 'front' (over the table at you; o.of: how long they stop)
 //   drift(t, yaw, calm, in_) -> how far your own head is off where it's pinned (metres): you turn your neck, you breathe, you lean back from whatever's leaning in
 import { DEN, TABLE, POST, SEAT } from './plan.js';
-import { ARMS } from './folk.js';
+import { ARMS, serve } from './folk.js';
 import { stride, STRIDE } from './walk.js';
 const { PI, sin, cos, min, max, hypot, floor } = Math, MID = (DEN.x0 + DEN.x1) / 2;
 const sm = (a, b, t) => { const k = max(0, min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k, h1 = (n) => { const x = sin(n * 127.1) * 43758.5; return x - floor(x); };
@@ -30,7 +30,7 @@ function front(body, t, n, o) {
   // over the table: one hand down on it, then the other, its weight on them, and then its head comes round to you
   const A = alive(t, n), T = o.of || 3.2, sd = n % 2 ? 1 : -1, a = sm(-0.35, 0.18, t), b = sm(0.30, 0.52, t), l = sm(0.25, 1.5, t), q = sm(1.5, T, t), tr = sm(0.55, 1.25, t), y = TABLE.y + 0.042, z = TABLE.z1 - 0.24, x = MID + 0.03 * sd, pel = 0.14 + 0.12 * l + 0.04 * q, che = 0.34 + 0.44 * l + 0.16 * q + 0.012 * A.br;
   const hand = (s, k, up) => ({ at: [x - s * (0.29 + 0.03 * n % 0.05), y + up, z - 0.05 * (s === sd ? 1 : 0)], h: [-s * 0.22, -0.02 + up * 1.2, -1], p: [0, -1, 0], k, out: 1.1 }), first = hand(sd, a, 0), then = hand(-sd, sm(0.10, 0.42, t), 0.26 * (1 - b));
-  return { at: [x, 0, TABLE.z1 + 0.32 - 0.08 * l - 0.10 * q], yaw: 180 - sd * 30 * (1 - sm(0.3, 1.4, t)), legs: [[-pel, 0.02, 0], [-pel, 0.02, 0]], pel: [pel, 0, 0], che: [che, 0, 0.05 * sd * (1 - l) - 0.02 * A.tilt], hea: [-(pel + che) * 0.80 + 0.10 + 0.03 * A.tw, -sd * 0.55 * (1 - tr), sd * (0.06 + 0.12 * q) + 0.05 * A.tilt + 0.08 * A.tw], track: 0.15 + 0.35 * tr, eyes: 0.9, L: body === 'aidan' ? ARMS.TRAY : ARMS.HANG, R: body === 'ben' ? ARMS.HOOK : ARMS.HANG, hold: body === 'aidan' ? [{ at: [x + 0.34 + 0.07 * l, 1.02 - 0.03 * l + 0.008 * A.br, TABLE.z1 - 0.02 - 0.24 * l], h: [-0.35, 0.02, -1], p: [0, 1, 0], k: 1, out: 0.5 }, sd > 0 ? then : first] : sd > 0 ? [first, then] : [then, first], fing: [0.12, 0.12, 0.34 * sm(0.9, 1.3, t)], ...smirk(sm(0.9, T * 0.92, t)) };
+  return { at: [x, 0, TABLE.z1 + 0.32 - 0.08 * l - 0.10 * q], yaw: 180 - sd * 30 * (1 - sm(0.3, 1.4, t)), legs: [[-pel, 0.02, 0], [-pel, 0.02, 0]], pel: [pel, 0, 0], che: [che, 0, 0.05 * sd * (1 - l) - 0.02 * A.tilt], hea: [-(pel + che) * 0.80 + 0.10 + 0.03 * A.tw, -sd * 0.55 * (1 - tr), sd * (0.06 + 0.12 * q) + 0.05 * A.tilt + 0.08 * A.tw], track: 0.15 + 0.35 * tr, eyes: 0.9, L: body === 'aidan' ? ARMS.TRAY : ARMS.HANG, R: body === 'ben' ? ARMS.HOOK : ARMS.HANG, hold: body === 'aidan' ? [serve([x + 0.315 - 0.02 * q, 1.06 - 0.01 * l + 0.008 * A.br, TABLE.z1 - 0.05 - 0.28 * l - 0.03 * q], [-0.45, 0, -1]), sd > 0 ? then : first] : sd > 0 ? [first, then] : [then, first], fing: [0.12, 0.12, 0.34 * sm(0.9, 1.3, t)], ...smirk(sm(0.9, T * 0.92, t)) };
 }
 // (what they carry stays in its own hand, the right way up, whichever side they come from; it's the other one that goes round the post)
 const carry = (P, body) => { const c = CARRY[body]; if (c) { P[c[0] ? 'R' : 'L'] = c[1]; if (P.hold && P.hold[c[0]]) P.hold[c[0]] = null; } return P; };
