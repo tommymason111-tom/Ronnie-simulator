@@ -51,46 +51,25 @@ def shares(bones, C, CW, J, P, F, SJ, SW, log, far=.34):
     w = fit(A, w0); b4 = np.argsort(-w, 1)[:, :4]; A4 = np.take_along_axis(A, b4[:, :, None], 1); w4 = np.take_along_axis(w, b4, 1); w4 /= w4.sum(1, keepdims=True); w4 = fit(A4, w4); ease = np.clip((far - np.minimum(np.linalg.norm(W[q] - sh, axis=1), np.linalg.norm(W[q] - sh * [-1, 1, 1], axis=1))) / .06, 0, 1)
     j0, v0 = SJ[first[q]], SW[first[q]]; X = np.zeros((len(q), len(bones))); r = np.arange(len(q))[:, None]; np.add.at(X, (r, j0), v0 * (1 - ease)[:, None]); np.add.at(X, (r, pj[np.take_along_axis(o, b4, 1)]), w4 * ease[:, None]); i = np.argsort(-X, 1)[:, :4]; v = np.take_along_axis(X, i, 1); v /= v.sum(1, keepdims=True)
     a, b = off(w0, A), off(w4, A4); log(f'bare shoulders: {len(q)} points, off their smooth way by {1000 * np.percentile(a, 98):.1f} mm by nearness, {1000 * np.percentile(b, 98):.1f} now'); at = np.full(len(W), -1); at[q] = np.arange(len(q)); m = at[wv]; k = m >= 0; SJ, SW = SJ.copy(), SW.copy(); SJ[use[k]], SW[use[k]] = i[m[k]], v[m[k]]; return SJ, SW
-def slim(T, sh, x, big, edge, say=None):
-    """the arm straight up: nothing of the shoulder further out than a line from the side of the ribs to the outside of the arm (the owner, 2027-01-02, with photographs: "shoulders are massive when arms go up". The skin of an armpit swings out in an arc with the arm, and stood 5 to 8 cm outside both)"""
-    a = T[:, 0] * x; y = T[:, 1] - sh[1]; lo, hi = -.24 * big, .17 * big;      # (big: how thick their arm is, by Ronnie's)
-    ys = np.arange(lo - .03, hi + .13, .01); on = (np.hypot(T[:, 2] - sh[2], 0) < .2) & (a > 0)
-    e = np.array([a[on & (abs(y - v) < .012)].max(initial=0) for v in ys]); e = np.convolve(np.pad(e, 1, 'edge'), [.25, .5, .25], 'valid'); e0, e1 = np.interp([lo, hi], ys, e); e1 = min(e1, edge);      # (edge: the arm's own outside. A big man's swung skin reaches so far up that it was taken for the arm, and stood up like a wing)
-    t = np.clip((ys - lo) / (hi - lo), 0, 1); lim = e0 + (e1 - e0) * t - .010 * np.sin(np.pi * t);      # (a little inside the line: cloth stands further off than skin and swings further out)
-    c0, c1 = .5 * e0, e1 - .055; xc = c0 + (c1 - c0) * t
-    k = np.minimum(1, (lim - xc) / np.maximum(e - xc, .01)); k[ys < lo] = 1; k = k + (1 - k) * np.clip((ys - hi - .06) / .06, 0, 1); m = np.interp(y, ys, k); c = np.interp(y, ys, xc); out = T.copy(); out[:, 0] = np.where((a > c) & on, c + (a - c) * m, a) * x
-    if say: say(f'   arm up: stood out {1000 * (e - lim)[(ys > lo) & (ys < hi)].max():.0f} mm past the line from ribs ({100 * e0:.1f} cm) to arm ({100 * e1:.1f})')
-    return out
-def flat(T, sh, x, say=None):
-    """the arm straight forward: the back of the shoulder no further back than the shoulder blade beside it"""
-    a = T[:, 0] * x; y = T[:, 1]; ys = np.arange(sh[1] - .26, sh[1] + .12, .01); b = np.array([T[(a > .06) & (a < .13) & (abs(y - v) < .014), 2].min(initial=sh[2]) for v in ys]); b = np.convolve(np.pad(b, 2, 'edge'), np.ones(5) / 5, 'valid'); ss = lambda v: (lambda t: t * t * (3 - 2 * t))(np.clip(v, 0, 1))
-    zb = np.interp(y, ys, b) + .045 * ss((a - .11) / .14); over = np.maximum(zb - T[:, 2], 0) * ss((a - .11) / .05) * ss((y - ys[0]) / .06) * (y < ys[-1]); out = T.copy(); out[:, 2] += .85 * over
-    if say: say(f'   arm forward: stood out {1000 * over.max():.0f} mm behind the shoulder blade')
-    return out
-def raised(bones, C, J, P, F, SJ, SW, log, turns=12, keep=.002):
+def raised(bones, C, J, P, F, SJ, SW, log, turns=12, keep=.01):
     """bare shoulders with the arm straight up: the skin there folded on itself in nicks, each patch going its own way (sleeves hide it on the dressed ones). The shape the patches make is smoothed, and how far each of them has to be moved as the arm goes up (js/rig.js, p.up) is solved
     from that, all together. In place; arms down or out to the side nothing changes"""
     from scipy.spatial.transform import Rotation as Q; from scipy.sparse import coo_matrix, vstack, identity; from scipy.sparse.linalg import lsqr
     nd = next(i for i, b in enumerate(bones) if b.get('c')); names = [b['name'] for b in bones[:nd]]; ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
     use = np.unique(F); u, wv = np.unique(np.round(P[use] * 1e5).astype(int), axis=0, return_inverse=True); wv = wv.ravel(); win = np.full(len(P), -1); win[use] = wv; first = np.zeros(len(u), int); first[wv] = use; f = win[F]; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); e = np.r_[e, e[:, ::-1]]; n = len(u)
     G = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)).tocsr(); G.data[:] = 1; dg = np.maximum(np.asarray(G.sum(1)).ravel(), 1); W0 = P[first]; sj, sw = SJ[first], SW[first]
-    for s, x, way in (('l', 1, 'up'), ('r', -1, 'up'), ('l', 1, 'in'), ('r', -1, 'in')):
-        sh = np.array(J['shoulder']) * [x, 1, 1]; R = (Q.from_euler('z', 90 * x, degrees=True) if way == 'up' else Q.from_euler('y', -90 * x, degrees=True)).as_matrix(); M4 = np.tile(np.eye(4), (nd, 1, 1))
+    for s, x in (('l', 1), ('r', -1)):
+        sh = np.array(J['shoulder']) * [x, 1, 1]; R = Q.from_euler('z', 90 * x, degrees=True).as_matrix(); M4 = np.tile(np.eye(4), (nd, 1, 1))
         for b in ('upperarm_', 'forearm_', 'hand_', 'upperarm_twist_', 'forearm_twist_'): m = M4[names.index(b + s)]; m[:3, :3] = R; m[:3, 3] = sh - R @ sh
         A = np.tile(np.eye(4), (len(bones), 1, 1)); A[:nd] = M4; A[nd:nd + len(C)] = BN.blend(C, np.array([BN.dq(m) for m in M4]))
         for i in range(nd + len(C), len(bones)): A[i] = M4[names.index(bones[i]['parent'])]
-        if way == 'in':      # (what bones.py has them do already)
-            for j, b in enumerate(bones):
-                if (b.get('p') or {}).get('in', [0])[0] == s: A[j][:3, 3] += A[j][:3, :3] @ np.array(b['p']['in'][1:])
-        X = np.einsum('vk,vkij,vj->vi', sw, A[sj], np.c_[W0, np.ones(n)])[:, :3]; r = np.linalg.norm(W0 - sh, axis=1); ring = W0[abs((W0 - sh)[:, 0] * x - .10) < .012]; big = float(np.clip(np.ptp(ring[:, 1]) / .150, 1, 1.5)); far = W0[abs((W0 - sh)[:, 0] * x - .17 * big) < .012]; edge = abs(sh[0]) + sh[1] - float(np.percentile(far[:, 1], 2)) + .004; near = ss(.24 * big, .13 * big, r); T = slim(X, sh, x, big, edge, log) if way == 'up' else flat(X, sh, x, log)
-        for it in range(turns if way == 'up' else 4): T += (.6 * near)[:, None] * ((G @ T) / dg[:, None] - T)
-        T = slim(T, sh, x, big, edge) if way == 'up' else flat(T, sh, x)
-        q = np.flatnonzero(r < .36 * big); js = np.unique(sj[q]); js = js[(js >= nd) & (js < nd + len(C))]; js = np.array([j for j in js if bones[j].get('kind') != 'finger' and np.linalg.norm(np.array(bones[j]['head']) - sh) < .34 * big]); at = np.full(len(bones), -1); at[js] = np.arange(len(js)); jj = at[sj[q]]; ok = jj >= 0
-        S = coo_matrix((sw[q][ok], (np.repeat(np.arange(len(q)), 4).reshape(-1, 4)[ok], jj[ok])), shape=(len(q), len(js))).tocsr(); hj = np.array([bones[j]['head'] for j in js]); dj = np.linalg.norm(hj[:, None] - hj[None], axis=2); nj = np.argsort(dj, 1)[:, 1:7]; E = identity(len(js)) - coo_matrix((np.full(nj.size, 1 / 6), (np.repeat(np.arange(len(js)), 6), nj.ravel())), shape=(len(js),) * 2)      # (and each moves much as those round it do: one on its own stood up like a wing)
-        L = vstack([S, identity(len(js)) * np.sqrt(keep * len(q) / len(js)), E * np.sqrt(.03 * len(q) / len(js))]); D = np.stack([lsqr(L, np.r_[(T - X)[q][:, a], np.zeros(2 * len(js))])[0] for a in range(3)], 1)
+        X = np.einsum('vk,vkij,vj->vi', sw, A[sj], np.c_[W0, np.ones(n)])[:, :3]; r = np.linalg.norm(W0 - sh, axis=1); near = ss(.24, .13, r); T = X.copy()
+        for it in range(turns): T += (.6 * near)[:, None] * ((G @ T) / dg[:, None] - T)
+        q = np.flatnonzero(r < .26); js = np.unique(sj[q]); js = js[(js >= nd) & (js < nd + len(C))]; js = np.array([j for j in js if bones[j].get('kind') != 'finger' and np.linalg.norm(np.array(bones[j]['head']) - sh) < .24]); at = np.full(len(bones), -1); at[js] = np.arange(len(js)); jj = at[sj[q]]; ok = jj >= 0
+        S = coo_matrix((sw[q][ok], (np.repeat(np.arange(len(q)), 4).reshape(-1, 4)[ok], jj[ok])), shape=(len(q), len(js))).tocsr(); L = vstack([S, identity(len(js)) * np.sqrt(keep * len(q) / len(js))]); D = np.stack([lsqr(L, np.r_[(T - X)[q][:, a], np.zeros(len(js))])[0] for a in range(3)], 1)
         for j, d in zip(js, D):
-            if np.linalg.norm(d) > 4e-4: b = bones[j]; was = (b.get('p') or {}).get(way); was = np.array(was[1:]) if was and was[0] == s and way == 'in' else 0; b['p'] = dict(b.get('p') or {}, **{way: [s, *(round(float(a), 4) for a in A[j][:3, :3].T @ d + was)]})
-        res = np.linalg.norm((S @ D - (T - X)[q]), axis=1); log(f'arm {s} {way} (arm {big:.2f} of Ronnie\'s): {len(js)} patches moved by {1000 * np.linalg.norm(D, axis=1).max():.0f} mm at most; off the smooth shape {1000 * np.percentile(np.linalg.norm((T - X)[q], axis=1), 98):.1f} mm before, {1000 * np.percentile(res, 98):.1f} after')
+            if np.linalg.norm(d) > 4e-4: b = bones[j]; b['p'] = dict(b.get('p') or {}, **{'up': [s, *(round(float(a), 4) for a in A[j][:3, :3].T @ d)]})
+        res = np.linalg.norm((S @ D - (T - X)[q]), axis=1); log(f'arm {s} straight up: {len(js)} patches moved by {1000 * np.linalg.norm(D, axis=1).max():.0f} mm at most; off the smooth shape {1000 * np.percentile(np.linalg.norm((T - X)[q], axis=1), 98):.1f} mm before, {1000 * np.percentile(res, 98):.1f} after')
 def tone(who, im, F, V, M, lock):
     """one skin from face to feet, and the finished body's own: what the plain body's forearms and hands have to be multiplied by to be the ones in the game"""
     import mend
