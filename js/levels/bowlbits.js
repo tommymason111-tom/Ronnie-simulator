@@ -8,7 +8,7 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:'-!", SIZE = [1024, 768], 
 export const BOARD = {
   waterside: { names: [[245, 184, 52, 310], [779, 184, 52, 310]], score: [[245, 347, 196], [779, 347, 196]], clock: [512, 419, 56, 146], or: [1.25, 0.20, 0.0], bl: [0.0, 0.24, 1.35], t: [1.15, 0.62, 0.02], lamp: 0.16 },
   oyster: { names: [[270, 172, 66, 330], [755, 172, 66, 330]], score: [[292, 314, 190], [732, 314, 190]], clock: [512, 412, 70, 260], or: [1.05, 0.27, 0.02], bl: [0.07, 0.42, 1.05], t: [0.95, 0.93, 0.86], lamp: 0.34 },
-  salad: { names: [[250, 106, 74, 300], [774, 106, 74, 300]], score: [[262, 300, 182], [762, 300, 182]], clock: [512, 452, 62, 262], or: [1.1, 0.19, 0.0], bl: [0.02, 0.27, 1.1], t: [0.95, 0.10, 0.05], lamp: 0.30 },
+  salad: { names: [[252, 218, 66, 330], [772, 218, 66, 330]], score: [[252, 336, 182], [772, 336, 182]], clock: [512, 476, 42, 180], or: [1.15, 0.22, 0.0], bl: [0.02, 0.30, 1.2], t: [0.80, 0.05, 0.02], lamp: 0.32 },
 };
 export function boards(list, half) {      // list: [x, y, z, which way], half: half its width, metres
   const n = list.length * (1 + MOST) * 4, g = new THREE.BufferGeometry(), I = []; for (let i = 0; i < n; i += 4) I.push(i, i + 1, i + 2, i, i + 2, i + 3);
@@ -30,38 +30,34 @@ export const boardLook = ({ NOISE, AIR, OUT }) => [`attribute vec4 aT; varying v
   void main() { vec3 t = texture2D(uFace, vU).rgb, c; float a; vec2 m = vec2((764.0 + vU.x * 256.0) / 1024.0, (512.0 + clamp(vU.y * 1.5, 0.004, 0.996) * 128.0) / 768.0); float e = texture2D(uFace, clamp(m, vec2(0.7471, 0.6680), vec2(0.9951, 0.8320))).r;
     vec3 day = min(uUp * 0.78 + uSun * 0.10 + uLamp + uWx.w * 0.25, vec3(1.15));
     if (vT.w < 0.5) { float f = max(fwidth(e), 0.02); a = smoothstep(0.5 - f, 0.5 + f, e); c = pow(t, vec3(2.2)) * day * (1.0 - 0.7 * uOff); }
-    else { a = smoothstep(0.06, 0.62, t.r) * (1.0 - uOff); c = (vT.rgb * pow(t.g / max(t.r, 0.25), 2.0) + (vT.rgb * 0.5 + 0.12) * t.b * t.b) * mix(day, vec3(1.0), 0.55); }
+    else { a = smoothstep(0.06, 0.62, t.r) * (1.0 - uOff); c = (vT.rgb * pow(t.g / max(t.r, 0.25), 2.0) + (vT.rgb * 0.5 + 0.30) * t.b * t.b) * mix(day, vec3(1.0), 0.55); }
     if (a < 0.01) discard; gl_FragColor = vec4(c, a);` + OUT];
 
 // ---------------------------------------------------------------- the boost
 // (the owner, 2027-01-02: "The orbs should look more magical and move up and down also, they need to be more detail and easily tell between small and big boosts. Better animations too")
-// a big one: a ball of fire under glass, as big as a car's wide, in two gold rings turning round each other, a light going up from it. A small one: one little amber ball, low down, on its own.
+// a big one: a ball of fire under glass, as big as a car's wide, high up, a light going up from it (it had two gold rings round it: "Don't have the rings around the big boosts"). A small one: one little amber
+// ball, low down, on its own.
 // aP: x, z, how much of it's there (below 0: gone, and how far it's got with coming back, 0 to -1), its own beat. aS: seconds since it was taken, seconds since it came back, 1 for a big one
-const BOB = `uniform float uT; attribute vec4 aP; attribute vec3 aS; float bob() { return aS.z > 0.5 ? 1.50 + 0.24 * sin(uT * 1.9 + aP.w) : 0.66 + 0.13 * sin(uT * 2.6 + aP.w); }\n`;
-// one shape of each: the ball (aK 0), and round a big one two rings (1, 2)
+const BOB = `uniform float uT; attribute vec4 aP; attribute vec3 aS; float bob() { return aS.z > 0.5 ? 1.62 + 0.24 * sin(uT * 1.9 + aP.w) : 0.66 + 0.13 * sin(uT * 2.6 + aP.w); }\n`;
 export function orbShape(big) {
-  const p = [], n = [], k = [], I = [], r = big ? 0.80 : 0.33, A = big ? 24 : 14, B = big ? 16 : 9;
-  for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const e = j / B * Math.PI, a = i / A * Math.PI * 2, v = [Math.sin(e) * Math.sin(a), -Math.cos(e), Math.sin(e) * Math.cos(a)]; p.push(...v.map(q => q * r)); n.push(...v); k.push(0); if (j < B && i < A) { const q = j * (A + 1) + i; I.push(q, q + 1, q + A + 2, q, q + A + 2, q + A + 1); } }
-  if (big) for (const [w, R, th] of [[1, 1.16, 0.052], [2, 1.36, 0.036]]) { const o = p.length / 3, M = 56, Q = 6; for (let i = 0; i <= M; i++) for (let j = 0; j <= Q; j++) { const a = i / M * Math.PI * 2, b = j / Q * Math.PI * 2, x = Math.cos(b), y = Math.sin(b); p.push((R + x * th * 1.9) * Math.cos(a), y * th, (R + x * th * 1.9) * Math.sin(a)); n.push(x * Math.cos(a), y, x * Math.sin(a)); k.push(w + i / M * 0.9); if (i < M && j < Q) { const q = o + i * (Q + 1) + j; I.push(q, q + 1, q + Q + 2, q, q + Q + 2, q + Q + 1); } } }
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(k, 1)); g.setIndex(I); return g;
+  const p = [], n = [], I = [], r = big ? 0.98 : 0.33, A = big ? 28 : 14, B = big ? 18 : 9;
+  for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const e = j / B * Math.PI, a = i / A * Math.PI * 2, v = [Math.sin(e) * Math.sin(a), -Math.cos(e), Math.sin(e) * Math.cos(a)]; p.push(...v.map(q => q * r)); n.push(...v); if (j < B && i < A) { const q = j * (A + 1) + i; I.push(q, q + 1, q + A + 2, q, q + A + 2, q + A + 1); } }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(I); return g;
 }
-// what's in the air round every one of them, big and small, all of it facing you: aV: which sort (0 its glow, 1 the light going up, 2 sparks round it, 3 sparks off the floor, 4 the flash when it's had, 5 what flies off it), and a number of its own
+// what's in the air round every one of them, big and small, all of it facing you: aV: which sort (-1 its ring on the ground, 0 its glow, 1 the light going up, 2 sparks round it, 3 sparks off the floor, 4 the flash when it's had, 5 what flies off it), and a number of its own
 export function airShape() {
   const p = [], v = [], I = [], one = (s, q) => { const i = p.length / 3; p.push(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0); for (let j = 0; j < 4; j++) v.push(s, q); I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
-  one(1, 0); one(0, 0); for (let i = 0; i < 7; i++) one(2, i / 7); for (let i = 0; i < 9; i++) one(3, i / 9); one(4, 0); for (let i = 0; i < 14; i++) one(5, i / 14);
+  one(-1, 0); one(1, 0); one(0, 0); for (let i = 0; i < 7; i++) one(2, i / 7); for (let i = 0; i < 9; i++) one(3, i / 9); one(4, 0); for (let i = 0; i < 14; i++) one(5, i / 14);
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aV', new THREE.Float32BufferAttribute(v, 2)); g.setIndex(I); return g;
 }
 export const boostLook = ({ NOISE, LINE, AIR, OUT }) => ({
-  pad: [BOB + `attribute vec3 aN; attribute float aK; varying vec3 vP, vN, vO; varying vec3 vK;
-  vec3 tip(vec3 p, float a, float b) { float c = cos(a), s = sin(a); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); c = cos(b); s = sin(b); return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
-  void main() { float here = aP.z > 0.01 ? 1.0 : 0.0, back = max(0.0, -aP.z), pop = exp(-aS.y * 4.5), k = here > 0.5 ? aP.z * (1.0 + 0.30 * pop * sin(aS.y * 17.0)) : back > 0.0 ? 0.14 + 0.44 * back * back : 0.0, which = floor(aK + 0.001); vec3 p = position, n = aN; float t = uT + aP.w;
-    if (which > 0.5) { float a = which < 1.5 ? 0.42 : -0.62, sp = which < 1.5 ? 1.15 : -0.85; float o = (1.0 + 2.2 * pop) * 1.0; p = tip(p, a + 0.25 * sin(t * 0.7 * o), t * sp * 0.7); n = tip(n, a + 0.25 * sin(t * 0.7 * o), t * sp * 0.7); float c = cos(t * sp), s = sin(t * sp); p.xz = mat2(c, s, -s, c) * p.xz; n.xz = mat2(c, s, -s, c) * n.xz; if (here < 0.5) k *= smoothstep(0.55, 1.0, back); else k *= 1.0 + 0.5 * pop; }
-    vO = aN; vN = n; vK = vec3(here, aK, aS.z + 2.0 * floor(min(9.0, pop * 9.0))); vec4 w = vec4(p * k + vec3(aP.x, mix(0.30 + 0.9 * back * aS.z, bob(), here), aP.y), 1.0); vP = w.xyz; gl_Position = k > 0.01 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0); }`,
-  NOISE + AIR + `uniform float uT; varying vec3 vP, vN, vO; varying vec3 vK;
+  pad: [BOB + `attribute vec3 aN; varying vec3 vP, vN, vO; varying vec2 vK;
+  void main() { float here = aP.z > 0.01 ? 1.0 : 0.0, back = max(0.0, -aP.z), pop = exp(-aS.y * 4.5), k = here > 0.5 ? aP.z * (1.0 + 0.30 * pop * sin(aS.y * 17.0)) : back > 0.0 ? 0.14 + 0.44 * back * back : 0.0;
+    vO = vN = aN; vK = vec2(here, aS.z + 2.0 * floor(min(9.0, pop * 9.0))); vec4 w = vec4(position * k + vec3(aP.x, mix(0.30 + 0.9 * back * aS.z, bob(), here), aP.y), 1.0); vP = w.xyz; gl_Position = k > 0.01 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0); }`,
+  NOISE + AIR + `uniform float uT; varying vec3 vP, vN, vO; varying vec2 vK;
   float fire(vec3 q, float t) { float a = vn(q.xy * 2.1 + vec2(t, q.z * 1.7)), b = vn(q.zy * 2.9 + vec2(-t * 0.8, q.x * 2.3 + 5.0)), c = vn(vec2(q.x - q.z, q.y) * 5.2 + vec2(a * 2.4 + 3.0, b * 2.4 - t * 1.6)); return a * 0.38 + b * 0.34 + c * 0.28; }
-  void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float d = max(0.0, dot(N, V)), fre = 1.0 - d, big = mod(vK.z, 2.0), pop = floor(vK.z * 0.5) / 9.0, sh = pow(max(0.0, dot(reflect(-V, N), normalize(vec3(-0.35, 0.78, 0.25)))), 60.0); vec3 c;
-    if (vK.y > 0.5) { float run = fract(fract(vK.y) * 1.1112 * 3.0 - uT * 0.55), m = pow(max(0.0, 1.0 - abs(run - 0.5) * 2.6), 2.2); vec3 gold = mix(vec3(0.34, 0.075, 0.002), vec3(0.98, 0.36, 0.02), d * 0.60 + 0.40 * N.y) + sh * 0.9; c = gold + vec3(0.75, 0.42, 0.10) * m; c = mix(c * 0.35, c, vK.x); }
-    else {
+  void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float d = max(0.0, dot(N, V)), fre = 1.0 - d, big = mod(vK.y, 2.0), pop = floor(vK.y * 0.5) / 9.0, sh = pow(max(0.0, dot(reflect(-V, N), normalize(vec3(-0.35, 0.78, 0.25)))), 60.0); vec3 c;
+    {
       // the fire's inside it: looked up a little way in from the glass, and again further in, so the two slide over each other as you go by
       vec3 in1 = normalize(vO - V * 0.42), in2 = normalize(vO - V * 1.1) * 1.3; float t = uT * mix(0.55, 0.35, big), f1 = fire(in1, t), f2 = fire(in2 + 4.0, -t * 0.7), vein = pow(1.0 - min(1.0, abs(f1 - 0.5) * 7.0), 3.0), deep = pow(1.0 - min(1.0, abs(f2 - 0.5) * 5.0), 2.0);
       vec3 hot = mix(vec3(0.34, 0.010, 0.0), vec3(0.80, 0.085, 0.0), smoothstep(0.1, 0.95, d)) * (0.45 + 1.1 * f2); hot += vec3(0.55, 0.13, 0.004) * deep * d + vec3(1.15, 0.46, 0.04) * vein * (0.35 + 0.65 * d) + vec3(0.9, 0.48, 0.12) * pow(d, 14.0) * (0.7 + 0.3 * sin(uT * 3.1 + vP.x));
@@ -69,9 +65,10 @@ export const boostLook = ({ NOISE, LINE, AIR, OUT }) => ({
       c += vec3(1.15, 0.36, 0.03) * pow(fre, 2.6) + vec3(1.0, 0.97, 0.9) * sh * 1.2 + vec3(0.55, 0.24, 0.03) * pop;
       vec3 cold = vec3(0.16, 0.050, 0.022) * (0.5 + 0.5 * N.y) * (uUp + uWx.w * 0.3) + vec3(0.95, 0.20, 0.01) * (vein * 0.8 + fre * fre * 0.5); c = mix(cold, c, vK.x); }
     gl_FragColor = vec4(c, 1.0);` + OUT],
-  air: [BOB + `attribute vec2 aV; varying vec2 vQ; varying vec4 vC; varying float vS;
+  disc: [BOB + `attribute vec2 aV; varying vec2 vQ; varying vec4 vC; varying float vS; varying vec3 vL;
   float r1(float n) { return fract(sin(n * 91.7 + aP.w * 7.3) * 4375.5); }
-  void main() { float s = aV.x, i = aV.y, here = clamp(aP.z, 0.0, 1.0), back = max(0.0, -aP.z), big = aS.z, a = 0.0, sz = 0.0, tall = 1.0, y = bob(), R = mix(0.33, 0.80, big); vec3 o = vec3(0.0, y, 0.0), c = vec3(1.0, 0.42, 0.06); bool up = false;
+  void main() { float s = aV.x, i = aV.y, here = clamp(aP.z, 0.0, 1.0), back = max(0.0, -aP.z), big = aS.z, a = 0.0, sz = 0.0, tall = 1.0, y = bob(), R = mix(0.33, 0.98, big); vec3 o = vec3(0.0, y, 0.0), c = vec3(1.0, 0.42, 0.06); bool up = false; vL = vec3(0.0);
+    if (s < -0.5) { vQ = vec2(position.x, -position.y); vS = s; vC = vec4(here, big, aP.w, back); vL = vec3(big > 0.5 ? 0.5 - 0.5 * sin(uT * 1.9 + aP.w) : 0.5 - 0.5 * sin(uT * 2.6 + aP.w), aS.xy); float z = mix(0.86, 2.0, big); gl_Position = projectionMatrix * viewMatrix * vec4(aP.x + vQ.x * z, 0.02, aP.y + vQ.y * z, 1.0); return; }
     if (s < 0.5) { sz = R * mix(2.5, 2.7, big) * (1.0 + 0.07 * sin(uT * 3.1 + aP.w)); a = mix(0.50, 0.75, big) * here + 0.20 * back * big; c = vec3(1.0, 0.20, 0.0); if (here < 0.01) { o.y = 0.3 + 0.9 * back; sz *= 0.3 + 0.5 * back; } }
     else if (s < 1.5) { up = true; sz = 0.62; tall = 5.5; o.y = 3.9; a = 0.34 * here * big * (0.85 + 0.15 * sin(uT * 2.3 + aP.w)); c = vec3(1.0, 0.45, 0.08); }
     else if (s < 2.5) { float n = i * 7.0, t = uT * (1.3 + 0.5 * r1(n)) * (mod(n, 2.0) < 0.5 ? 1.0 : -1.0) + i * 6.2832, e = (r1(n + 3.0) - 0.5) * 2.2; float q = R * mix(1.75, 1.95, big); o += vec3(cos(t) * q, sin(t) * sin(e) * q * 0.8 + 0.1 * sin(uT * 2.0 + n), sin(t) * cos(e) * q); sz = mix(0.055, 0.105, big) * (0.7 + 0.3 * sin(uT * 9.0 + n * 2.0)); a = here * (big > 0.5 ? 1.0 : step(n, 2.5)); c = vec3(1.25, 0.85, 0.30);
@@ -82,24 +79,24 @@ export const boostLook = ({ NOISE, LINE, AIR, OUT }) => ({
     vec3 m = vec3(aP.x, 0.0, aP.y) + o, rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = up ? vec3(0.0, 1.0, 0.0) : vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); float far = length(cameraPosition - m); if (s > 1.5 && s < 3.6 || s > 4.5) sz = max(sz, far * 0.0016); a *= smoothstep(0.6, s > 3.5 && s < 4.5 ? 6.0 : 2.4, far);      // (never in your face: the ball's got to be seen through it)
    
     m += rt * position.x * sz + u * position.y * (up ? tall * 0.5 * 1.3 : sz); vQ = position.xy; vC = vec4(c, a); vS = s; gl_Position = a > 0.004 && sz > 0.0 ? projectionMatrix * viewMatrix * vec4(m, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
-  `varying vec2 vQ; varying vec4 vC; varying float vS; void main() { float r = length(vQ), g; if (vS < 0.5) g = pow(max(0.0, 1.0 - r), 1.7) * smoothstep(0.16, 0.44, r) * 1.25; else if (vS < 1.5) { float y = vQ.y * 0.5 + 0.5; g = pow(max(0.0, 1.0 - abs(vQ.x)), 2.2) * (1.0 - y) * (1.0 - y) * smoothstep(0.0, 0.14, y); } else if (vS > 3.5 && vS < 4.5) g = smoothstep(1.0, 0.86, r) * smoothstep(0.74, 0.94, r) + 0.22 * pow(max(0.0, 1.0 - r), 1.5); else { vec2 q = abs(vQ); g = pow(max(0.0, 1.0 - r), 2.0) * 1.2 + 0.9 * max(0.0, 1.0 - q.x - q.y * 7.0) + 0.9 * max(0.0, 1.0 - q.y - q.x * 7.0); }
-    float a = clamp(g * vC.a, 0.0, 1.0); if (a < 0.004) discard; gl_FragColor = vec4(vC.rgb * a, a * 0.62);` + OUT],
+  LINE + `uniform float uT; varying vec2 vQ; varying vec4 vC; varying float vS; varying vec3 vL;
   // what each floats over. A big one's is a wheel of marks turning in two rings; gone, its ring fills up again like a clock: when it's full, it's back. A small one's is one thin ring
-  disc: [`uniform float uT; attribute vec4 aP; attribute vec3 aS; varying vec2 vQ; varying vec4 vK; varying vec3 vL; void main() { vQ = position.xz; float big = aS.z; vK = vec4(clamp(aP.z, 0.0, 1.0), big, aP.w, max(0.0, -aP.z)); vL = vec3(big > 0.5 ? 0.5 - 0.5 * sin(uT * 1.9 + aP.w) : 0.5 - 0.5 * sin(uT * 2.6 + aP.w), aS.xy); float z = mix(0.86, 2.0, big); gl_Position = projectionMatrix * viewMatrix * vec4(aP.x + position.x * z, 0.02, aP.y + position.z * z, 1.0); }`,
-  LINE + `uniform float uT; varying vec2 vQ; varying vec4 vK; varying vec3 vL; void main() { float r = length(vQ), f = max(fwidth(r), 1e-4), k = vK.x, big = vK.y; if (r > 1.0) discard; float a = atan(vQ.x, -vQ.y) / 6.2832; if (a < 0.0) a += 1.0; vec3 c = vec3(0.0), g = vec3(1.0, 0.18, 0.0); float al = 0.0;
+  vec4 floorOf(vec4 vK, vec3 vL) { float r = length(vQ), f = max(fwidth(r), 1e-4), k = vK.x, big = vK.y; if (r > 1.0) return vec4(0.0); float a = atan(vQ.x, -vQ.y) / 6.2832; if (a < 0.0) a += 1.0; vec3 c = vec3(0.0), g = vec3(1.0, 0.18, 0.0); float al = 0.0;
     float pool = pow(max(0.0, 1.0 - r), mix(2.0, 1.5, big)) * (0.55 + 0.65 * vL.x) * k; c += g * pool * 0.85; al += pool * 0.45;      // (its light on the ground, brighter as it comes down)
     if (big > 0.5) { float s1 = fract(a * 24.0 + uT * 0.35), s2 = fract(a * 8.0 - uT * 0.16), e = f * 1.5; float teeth = mark(abs(r - 0.70), 0.045, f) * smoothstep(0.22, 0.22 + min(0.3, e * 8.0), abs(s1 - 0.5)), in2 = mark(abs(r - 0.52), 0.014, f), out2 = mark(abs(r - 0.93), 0.016, f), dia = clamp((0.055 - abs(r - 0.81) - abs(s2 - 0.5) * r * 0.785) / f + 0.5, 0.0, 1.0);
       float lines = max(max(teeth, dia), max(in2, out2)); c += mix(vec3(0.16, 0.06, 0.02), vec3(1.0, 0.24, 0.005) * (0.85 + 0.25 * sin(uT * 3.0 + vK.z)), k) * lines; al += lines * mix(0.5, 0.95, k); al += 0.22 * step(r, 0.93) * (1.0 - 0.3 * k);
       float gone = (1.0 - k) * step(0.001, vK.w), band = mark(abs(r - 0.70), 0.085, f) * gone, on = band * step(a, vK.w), head = band * smoothstep(0.05, 0.0, abs(a - vK.w)), soon = smoothstep(0.8, 1.0, vK.w) * (0.5 + 0.5 * sin(uT * 14.0)); c = mix(c, vec3(0.05, 0.042, 0.036), band * 0.9); c += (vec3(1.05, 0.24, 0.005) + soon * vec3(0.8, 0.5, 0.2)) * on + vec3(1.0, 0.8, 0.5) * head; al += band; }
     else { float rim = mark(abs(r - 0.80), 0.055, f); c += mix(vec3(0.10, 0.05, 0.02), vec3(0.95, 0.26, 0.005), k) * rim; al += rim * mix(0.45, 0.95, k) + 0.16 * step(r, 0.80); }
     { float w = vL.y / 0.5; if (w < 1.0) { float q = mark(abs(r - (0.2 + 0.78 * sqrt(w))), 0.05, f) * (1.0 - w); c += vec3(1.3, 0.8, 0.35) * q; al += q; } }      // (had: a ring runs out across it)
-    gl_FragColor = vec4(c, clamp(al, 0.0, 1.0));` + OUT],
+    return vec4(c, clamp(al, 0.0, 1.0)); }
+  void main() { if (vS < -0.5) { gl_FragColor = floorOf(vC, vL); if (gl_FragColor.a < 0.004) discard; } else { float r = length(vQ), g; if (vS < 0.5) g = pow(max(0.0, 1.0 - r), 1.7) * smoothstep(0.16, 0.44, r) * 1.25; else if (vS < 1.5) { float y = vQ.y * 0.5 + 0.5; g = pow(max(0.0, 1.0 - abs(vQ.x)), 2.2) * (1.0 - y) * (1.0 - y) * smoothstep(0.0, 0.14, y); } else if (vS > 3.5 && vS < 4.5) g = 0.9 * pow(max(0.0, 1.0 - r), 1.6); else { vec2 q = abs(vQ); g = pow(max(0.0, 1.0 - r), 2.0) * 1.2 + 0.9 * max(0.0, 1.0 - q.x - q.y * 7.0) + 0.9 * max(0.0, 1.0 - q.y - q.x * 7.0); }
+    float a = clamp(g * vC.a, 0.0, 1.0); if (a < 0.004) discard; gl_FragColor = vec4(vC.rgb * a, a * 0.62); }` + OUT],
 });
 
 // ---------------------------------------------------------------- the astro's blades
 // real ones, standing up, wherever you are: a square of them that goes with the camera, each staying put where it's planted (as the rain does), shorter and shorter towards the edge till there's none. Past
 // that it's the floor's own picture. A white line's blades are white. (the owner, 2027-01-02: "the Astro pitch should be more detailed too with grass you can see")
-export const TUFTS = 17000, SPAN = 22;
+export const TUFTS = 7200, SPAN = 14.8;
 export function bladeShape() {
   const g = new THREE.InstancedBufferGeometry(), p = [], I = []; for (let b = 0; b < 3; b++) { const o = b * 3; p.push(-1, 0, b, 1, 0, b, 0, 1, b); I.push(o, o + 1, o + 2); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(I);
   const r = new Float32Array(TUFTS * 4); let q = 11; for (let i = 0; i < r.length; i++) { q = (q * 16807) % 2147483647; r[i] = q / 2147483647; } const n = Math.ceil(Math.sqrt(TUFTS)); for (let i = 0; i < TUFTS; i++) { r[i * 4] = ((i % n) + r[i * 4]) / n; r[i * 4 + 1] = (Math.floor(i / n) + r[i * 4 + 1]) / n; }      // (one to a square, or there are bald bits)
