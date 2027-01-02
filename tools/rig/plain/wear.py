@@ -86,7 +86,7 @@ def load(path):
     """the outfit: [dict(name, P, F, uv, grey or pic, hides)]"""
     if path.endswith('.npz'):
         Z = np.load(path, allow_pickle=True); hides = json.loads(str(Z['hides'])); out = []
-        for i, n in enumerate(Z['names']): k = Z['part'] == i; u, f = np.unique(Z['F'][k], return_inverse=True); out.append(dict(name=str(n), P=Z['P'][u].astype(float), F=f.reshape(-1, 3), grey=Z['grey'][k], uv=None, hides=hides[str(n)], see=.07 if n == 'shorts' else .012 if n[:4] == 'shoe' else .03))
+        for i, n in enumerate(Z['names']): k = Z['part'] == i; u, f = np.unique(Z['F'][k], return_inverse=True); out.append(dict(name=str(n), P=Z['P'][u].astype(float), F=f.reshape(-1, 3), grey=Z['grey'][k], uv=None, hides=hides[str(n)], see=.055 if n == 'shorts' else .012 if n[:4] == 'shoe' else .03))
         return out
     g = PM.Glb(path); hides = json.load(open(path[:-4] + '.json')); out = []
     for nd in g.g['nodes']:
