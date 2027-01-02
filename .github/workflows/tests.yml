@@ -10,7 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: title, t: "titlescreen.", b: chromium, X: "1" }
+          - { n: mpo, t: "mp.", b: chromium, X: "1" }
+          - { n: mpo2, t: "mp.", b: chromium, X: "2" }
     defaults:
       run:
         working-directory: tests
