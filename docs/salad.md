@@ -207,7 +207,7 @@ Outside, a surface has a KIND (brick, boards, tiles, tin, window, leaves, ground
 
 **Making them again**, in this order (`MESHOPT=`: `solid.mjs`): `python3 tools/salad/arenas.py` (pictures), `node tools/salad/bowl.mjs [shell salad oyster waterside]`, `node tools/salad/look.mjs pics`, then `bowl.mjs` again (it writes each arena's number, `MADE` in `bowl.js`, from its files, the picker's picture included). See one: `ARENA=oyster [WIDE=1] node tools/salad/look.mjs bowl kick near side mouth high`.
 
-**Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 38 draws and 241,000 triangles in the Food Bowl, 38 and 238,000 at the Oysterfleet, 37 and 220,000 at Waterside. Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
+**Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 45 draws and 261,000 triangles in the Food Bowl, 49 and 352,000 at the Oysterfleet, 49 and 340,000 at Waterside. Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
 
 **Another one**: a `<name>.mjs` as `waterside.mjs` is, its pictures in `arenas.py`, its look in `arenas.js`, a line in `bowl.mjs` `MAKE` and in `bowl.js` `ARENAS`, `FILES`, `MADE` and `LOOKS`.
 

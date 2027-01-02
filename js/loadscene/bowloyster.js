@@ -40,7 +40,7 @@
     { const wz = FZ + 2.6, X = wide ? [[-26, -5.4], [5.4, 26]] : [[-16, -5.2], [5.2, 16]]; for (const [a, b] of X) back(wz, () => { const pl = plane([a, 0, wz], [b, 0, wz], [a, 1, wz], 'W'); mass([{ pl, pts: [[0, 0], [b - a, 0], [b - a, 0.95], [0, 0.95]], mat: 'brick', seed: 12 }], { lw: 2 }); trim([[a - 0.06, 0.95, wz - 0.06], [b + 0.06, 0.95, wz - 0.06], [b + 0.06, 1.07, wz - 0.06], [a - 0.06, 1.07, wz - 0.06]], '#c9c2b4', 'W', 1.2); });
       const list = wide ? [-17, -15.9, -14.6, -12.8, -11.4, -8.9, -7.4, -6.3, 6.4, 7.5, 9.2, 10.4, 12.2, 19.6, 21, 22] : [-10.2, -9.2, -5.5, 5.4, 6.7, 7.8, 9.3, 10.5, 13.5]; list.forEach((x, i) => { if (seen(x, wz, 40)) back(wz - 0.1 - i * 0.001, () => fan(x, wz - 0.1, 1.06, i + 2, { a: ['pint', 0, 'up', 0, 'pint'][i % 5], b: [0, 'pint', 'up', 0, 0][i % 5], scarf: i % 3 ? 0 : x < 0 ? ORG : BLU })); }); }
     // signs on poles
-    sign(back, wide ? 11.45 : 7.0, FZ + 3.4, 2.3, wide ? 3.3 : 2.7, 2.0, '#1c56b0', [['FREE PARKING', 1.24, 0.42, '#ffffff'], ['GETTING IT BACK', 0.7, 0.27, '#ffe27a'], ['IS EXTRA', 0.32, 0.27, '#ffe27a']]);
+    sign(back, wide ? 11.45 : 8.75, FZ + 3.4, 2.3, wide ? 3.3 : 2.7, 2.0, '#1c56b0', [['FREE PARKING', 1.24, 0.42, '#ffffff'], ['GETTING IT BACK', 0.7, 0.27, '#ffe27a'], ['IS EXTRA', 0.32, 0.27, '#ffe27a']]);
     if (wide) sign(back, -15.9, FZ + 4, 2.2, 2.7, 1.9, '#7e1230', [['QUIZ NIGHT', 1.14, 0.36, '#ffd77e'], ['NO PHONES', 0.66, 0.3, '#ffffff'], ['(ETHAN)', 0.28, 0.24, '#ffffff']]);
     yield* S.stand(low); yield;
 
@@ -53,7 +53,7 @@
     // ================= THE GLASS round the pitch, the squad's boards at the foot of it, and THE GOAL: you can see right through it to the pub's front door
     R.glass();
     const ADS = [['TOMMY\'S CAR HIRE: NO.', '#ffc81e', '#1d1d22'], ['CONNOR\'S CABS', '#0f6b3f', '#fff3cf'], ['AIDAN: JUST THE ONE LAP', '#7e1230', '#ffd77e'], ['HARRY & WHOEVER', '#d81b60', '#ffffff'], ['NO FOOTBALL. (CARS ONLY)', '#f4f1e8', '#1d1d22'], ['OI OI LEWIS\'S TYRES', '#15161c', '#f2c12e'], ['JOE\'S LIMOS', '#2f8f3c', '#ffffff'], ['NOAH PARKING', '#f0a21e', '#1d1d22']];
-    R.boards(ADS); yield; R.goal(GW, GH, '#5fb2ff'); yield;
+    R.boards(ADS); yield; R.goal(GW, GH, '#5fb2ff', 0.5); for (const x of [-1, 1]) R.cone(x * (GW + 1.0), 6.4); yield;
 
     // ================= THE TARMAC, as far as the boards
     const zn = cam.f * cam.h / (H - cam.hy) * 0.95, wh = (a = 0.86) => col('#f1ede2', 'ground', a), rg = S.rng(9);
@@ -96,7 +96,7 @@
     // the air over a warm engine
     { const [x, z, a] = V.cars.connor, t = a * Math.PI / 180, j = C.connor.model().jets[0]; S.smoke([x + j[0] * Math.cos(t) + j[2] * Math.sin(t), j[1] + 0.2, z + j[0] * Math.sin(t) - j[2] * Math.cos(t)], 0.4); }
     // ---- two flags going in the crowd
-    S.live.movers = []; if (wide) { R.flag(-21.05, 2.38, FZ + 3.8, ORG, -1, 0); R.flag(15.7, 2.38, FZ + 4.4, BLU, -1, 1); } else { R.flag(-6.48, 2.38, FZ + 4, ORG, 1, 0); R.flag(5.62, 1.98, FZ + 2.4, BLU, -1, 1); }
+    S.live.movers = []; if (wide) { R.flag(-21.05, 2.38, FZ + 3.8, ORG, -1, 0); R.flag(15.7, 2.38, FZ + 4.4, BLU, -1, 1); } else { R.flag(-9.2, 1.98, FZ + 2.4, ORG, -1, 0); R.flag(10.4, 1.98, FZ + 2.4, BLU, 1, 1); }
     return S;
   }
 

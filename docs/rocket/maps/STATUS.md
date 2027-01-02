@@ -12,8 +12,10 @@ WATERSIDE, first draft (not looked at by the owner yet): the astro floor, white 
 
 OYSTERFLEET, first draft (not looked at by the owner yet): a big cone each side of each goal (orange end, blue end) with a faint net behind, wire boards in front of the cones so they show, pub people with pints round the wall, at garden tables, on the balcony; lamp posts, hanging baskets, bunting, a tent, hedges, the lawn, bungalows over the wall. Picture: oyster_before_now.jpg.
 
+FOOD BOWL, first draft (sent to the owner, no answer yet): renamed everywhere; each goal has a silver fork one side, a silver knife the other and a silver spoon across the top; all round it KFC buckets, McDonald's chips and milkshakes, Pepsi Max, Fanta, burgers, pizzas, doughnuts, onion rings, hot dogs, nuggets for seats and little dinners with faces watching. Same walls for the ball and cars. Picture: salad_before_now.jpg. Its loading picture, menu card and lobby pictures are remade to match, and the other two grounds' loading pictures too (cones; fence, white goal and the green camera).
+
 **Know before it goes live:** Waterside gets ready about 0.2 to 0.3 s slower than before on the test machine (1.8 s against 1.5 to 1.6), which draws with no graphics chip; not tried on a phone. saladarena's limit went from 250,000 triangles to 400,000 and no longer says "no more than the salad bowl's", because the people are real ones now (Waterside: 349,000; the brief allows a million).
 
-**Yes from the owner (ready to go live):** nothing yet. **Left:** loading pictures and menu pictures for all three; Food Bowl.
+**Yes from the owner (ready to go live):** nothing yet. **Left:** whatever the owner says about the three drafts; a look on a real phone.
 
 Sheets of today: `node tools/salad/sheet.mjs <folder>`, then `python3 tools/salad/sheet.py <folder> <out folder>`.

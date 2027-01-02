@@ -22,7 +22,7 @@ export const CARS = {
 const FALL = { name: 'THE HIRE CAR', c: ['#9aa3ad', '#40464d'], joke: 'Excess applies.', horn: 'toot', trail: 'smoke', bang: 'fireworks' };
 export const carOf = (id) => CARS[id] || FALL;
 
-// where the boost is: [x, z, big]. The big ones (a can of MONSTER: all of it) half way and in the corners; the small ones (chips: 12) on the lines people drive. The real thing's own spots
+// where the boost is: [x, z, big]. The big orange orbs (all of it) half way and in the corners; the small ones (12) on the lines people drive. The real thing's own spots
 const four = (x, z, big) => [[x, z, big], [-x, z, big], [x, -z, big], [-x, -z, big]];
 export const PADS = [[35.84, 0, 1], [-35.84, 0, 1], ...four(30.72, 40.96, 1), [0, 42.4, 0], [0, -42.4, 0], ...four(17.92, 41.84, 0), ...four(9.4, 33.08, 0), [0, 28.16, 0], [0, -28.16, 0], ...four(35.84, 24.84, 0), ...four(17.88, 23, 0), ...four(20.48, 10.36, 0), [0, 10.24, 0], [0, -10.24, 0], [10.24, 0, 0], [-10.24, 0, 0]];
 
