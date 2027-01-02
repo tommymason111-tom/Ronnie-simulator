@@ -86,7 +86,8 @@ export function fpify(obj) {
 // each twin a first-person thing will draw, with the kind of thing it's on (its program's key here)
 function twins(obj, fn) {
   const walk = (o) => { if (o.userData && o.userData.fpSkip) return;
-    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material && !o.isSkinnedMesh) for (const m of [].concat(o.material)) { const t = fpMat(m); if (t) fn(t.id + (o.isInstancedMesh ? 'i' : o.isSprite ? 's' : o.isPoints ? 'p' : o.isLine ? 'l' : ''), t, o); }
+    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material) for (const m of [].concat(o.material)) { const wk = m.customProgramCacheKey(), gun = /(^|\|)weapon-/.test(wk); if (o.isSkinnedMesh && !gun) continue;      // (the rebuilt guns' pictures are each their own material but one program between them: built once, for a jointed one and for a plain one)
+      const t = fpMat(m); if (t) fn((gun ? wk.replace('rsfp|', '') + JSON.stringify(t.defines || 0) : t.id) + (o.isSkinnedMesh ? 'k' : o.isInstancedMesh ? 'i' : o.isSprite ? 's' : o.isPoints ? 'p' : o.isLine ? 'l' : ''), t, o); }
     for (const c of o.children) walk(c); };
   walk(obj);
 }
@@ -313,8 +314,8 @@ export class FPArms {
   warmFor(obj) {
     if (!obj || !this.renderer) return true; let ok = true; const list = [];
     twins(obj, (k, t, o) => { if (WARMED.has(k)) return; ok = false; if (WARMING.has(k)) return; WARMING.add(k);
-      const s = o.isSprite ? new THREE.Sprite(t) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, t, 1) : o.isPoints ? new THREE.Points(o.geometry, t) : o.isLine ? new THREE.Line(o.geometry, t) : new THREE.Mesh(o.geometry, t);
-      s.userData.wk = k; s.frustumCulled = false; list.push(s); });
+      const s = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, t) : o.isSprite ? new THREE.Sprite(t) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, t, 1) : o.isPoints ? new THREE.Points(o.geometry, t) : o.isLine ? new THREE.Line(o.geometry, t) : new THREE.Mesh(o.geometry, t);
+      if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix); s.userData.wk = k; s.frustumCulled = false; list.push(s); });
     if (list.length) this.gently(list).then(() => { for (const s of list) { WARMED.add(s.userData.wk); WARMING.delete(s.userData.wk); } });
     return ok;
   }

@@ -212,3 +212,20 @@ Outside, a surface has a KIND (brick, boards, tiles, tin, window, leaves, ground
 
 ## Limits
 Entry within 2.5 s once the files are on the device, nothing built in the game: every shape's made ahead. Under 60 draws and 250k triangles with ten cars. Nothing on the screen over anything else, the middle of an upright phone clear but for the big words. No other game's assets, sounds, names or text.
+
+## How the bots, the goal again and the podium work since the first look (1 January 2027; `docs/rocket/first-look.md` has what was wrong)
+- **Bots** (`bots.js`): a job each, kept for a while (on it, waiting for the pass, last one back, who sits deeper and lunges). `B.race` is how clear they are of the other side; `B.hold` stands somebody up instead of diving in (not in HEAT SEEKER). `via()` picks boost up on the way. `sky()/aim()/fly()` are going up for a high ball: levels with `sky` (the height in metres) in `data.js`. `lead` is how much of the ball's own roll they allow for; it fades out for a ball rolling across an open goal (`cl`), or they never get there. Measure a change: `tools/salad/playstats.mjs`; `tests/saladsim.test.mjs` PART=bots holds the numbers.
+- **A save** (`sim.js touched()`) is a shot that was going in, stopped by somebody at their own end. Never a kick-off.
+- **The goal again** (`view.js repCam`): in behind the ball with the goal in the picture, and it stays on the goal once the ball's gone.
+- **Drivers look at the ball** (`view.js watch()`, `c.look`, the cars' `uEye`): a glance, held, then away. RACE A MATE swaps exact lines of the shaders in `cars.js` (`js/trolley/cars.js`) and stops if one's gone: change nothing there without trying a merge with it.
+- **The crowd and the podium**: short hops, then really still. Nothing sways.
+- **Filming it**: `tools/salad/film.mjs <out.mp4> <scene>` (scenes in `scenes.mjs`; `NOFILM=1 EVERY= STRIP=` for stills), `beforenow.sh` joins clips into a before-and-now, `room.mjs` is a real room on two phones.
+
+## The light (`js/levels/bowlsky.js`, 2027-01-01)
+
+- One table (`SKY`) of nine skies, one set of numbers (`LU`) every shader in the arena, every car and the ball read. A sky's only new numbers, so no shader's made for it. Where the sun is from each arena: `WAY`. After dark the "sun" is the floodlights in one corner.
+- **Rolled in `js/salad/index.js`** (`info.sky`, by whoever's hosting, sent with everything else about the match), put on in `build()` with `sky(name)`, which tells `js/weather.js` too, so the rain and thunder you hear are the ones you see. A host on an older version sends none: golden.
+- **Shadows:** what stands still is drawn once from the sun (2048), the cars and ball every picture (1024, 42 m across, in front of the camera). The nearest two cars are their real shape, the rest are two rounded blocks each, all in one draw.
+- **Cars and ball** are put in this light as they're put in the arena (`outdoors()`): `js/salad/cars.js` knows nothing about it, because the garage and RACE A MATE swap the same piece for their own. Don't give `LU` a name a car's shader already has (it did once: everything went teal). It says so in the console.
+- See it: `node tools/salad/skies.mjs <folder> oyster,salad,waterside golden,night,rain` (`SHEET=`). Film it: `SKY=rain node tools/salad/film.mjs`. Test: `ARENA=oyster node run.mjs saladsky`.
+

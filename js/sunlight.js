@@ -24,19 +24,26 @@ export const UL = {
 const target = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
   const d = t.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.userData.keep = t.texture.userData.keep = true; d.clone = () => d; return t; };      // (the same one in every material)
 const sunT = target(SUN, SUN), dynT = target(DYN * 2, DYN);
+// (the two of them let go of with the place they were drawn for: 19 MB on the chip. They're made again the next time one's drawn into)
+export const letSunGo = () => { sunT.dispose(); dynT.dispose(); };
 const AO1 = new THREE.DataTexture(new Uint8Array([255, 128]), 1, 1, THREE.RGFormat); AO1.needsUpdate = true; AO1.userData.keep = true; AO1.clone = () => AO1;
 export const PARS = `
 uniform vec4 wxL, wxFill, wxFd, wxSkyL, wxGnd, wxS0, wxS1, wxS2, wxD0, wxD1, wxD2, wxT, wxP;
 uniform highp sampler2DShadow wxSun, wxDyn;
 uniform sampler2D wxAO;
+#ifdef WX_THING
+#define vWxSk 0.0
+#else
 varying float vWxSk;
+#endif
 // how much of the sun gets to a place: still things, then people
 float wxShade(vec3 p, vec3 g) {
   vec4 q = vec4(p + g * wxL.y, 1.0); vec3 s = vec3(dot(wxS0, q), dot(wxS1, q), dot(wxS2, q)); float v = 1.0;
   if (all(greaterThan(s, vec3(0.002))) && all(lessThan(s, vec3(0.998)))) { float r = wxL.z;
     // (the middle and the four corners first: all in the sun or all out of it, which is nearly everywhere, and that's the answer. Only an edge needs the rest)
-    float m = texture(wxSun, s), c = texture(wxSun, vec3(s.xy + vec2(-r, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(-r, r), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, r), s.z));
-    if (m + c < 0.004) v = 0.0; else if (m + c < 4.996) v = m * 0.25 + c * 0.0625 + 0.125 * (texture(wxSun, vec3(s.xy + vec2(-r, 0.0), s.z)) + texture(wxSun, vec3(s.xy + vec2(r, 0.0), s.z)) + texture(wxSun, vec3(s.xy + vec2(0.0, -r), s.z)) + texture(wxSun, vec3(s.xy + vec2(0.0, r), s.z))); }
+    // (in turns, not written out nine times: every surface in the game has this in it, and a phone has to build each one while it loads)
+    float m = texture(wxSun, s), c = 0.0; for (int i = 0; i < 4; i++) c += texture(wxSun, vec3(s.xy + vec2((i & 1) == 0 ? -r : r, i < 2 ? -r : r), s.z));
+    if (m + c < 0.004) v = 0.0; else if (m + c < 4.996) { float n = 0.0; for (int i = 0; i < 4; i++) { float o = (i & 1) == 0 ? -r : r; n += texture(wxSun, vec3(s.xy + (i < 2 ? vec2(o, 0.0) : vec2(0.0, o)), s.z)); } v = m * 0.25 + c * 0.0625 + 0.125 * n; } }
   if (wxP.x > 0.01 && vWxSk < 0.5 && v > 0.01) { s = vec3(dot(wxD0, q), dot(wxD1, q), dot(wxD2, q));
     vec2 e = abs(s.xy - 0.5); float in1 = 1.0 - smoothstep(0.42, 0.49, max(e.x, e.y));
     if (in1 > 0.0 && s.z < 1.0) { float d = 0.0; const float r = ${(1.3 / DYN).toFixed(6)};
@@ -49,9 +56,10 @@ float wxUnder(vec3 p) {
   if (wxP.y < 0.01 || vWxSk > 0.5) return 1.0;
   vec2 s = (p.xz - wxT.xy) * wxT.z + 0.5, e = abs(s - 0.5); float in1 = 1.0 - smoothstep(0.4, 0.48, max(e.x, e.y)); if (in1 <= 0.0) return 1.0;
   float d = 0.0, z = clamp((7.0 - p.y) / 9.0 - 0.006, 0.0, 1.0); const float r = ${(2.6 / DYN).toFixed(6)};
-  #define WX_U(a, b) texture(wxDyn, vec3(0.5 + (s.x + a * r) * 0.5, s.y + b * r, z))
-  d = WX_U(0.0, 0.0) + WX_U(-1.0, -1.0) + WX_U(1.0, -1.0) + WX_U(-1.0, 1.0) + WX_U(1.0, 1.0);
-  if (d > 4.996) return 1.0; d = (d + WX_U(0.0, -1.0) + WX_U(0.0, 1.0) + WX_U(-1.0, 0.0) + WX_U(1.0, 0.0)) / 9.0;
+  for (int i = 0; i < 9; i++) { if (i == 5 && d > 4.996) return 1.0;      // (the middle and the corners first, as above)
+    vec2 o = i == 0 ? vec2(0.0) : i < 5 ? vec2((i & 1) == 0 ? 1.0 : -1.0, i < 3 ? -1.0 : 1.0) : i < 7 ? vec2(0.0, i == 5 ? -1.0 : 1.0) : vec2(i == 7 ? -1.0 : 1.0, 0.0);
+    d += texture(wxDyn, vec3(0.5 + (s.x + o.x * r) * 0.5, s.y + o.y * r, z)); }
+  d /= 9.0;
   return mix(1.0, d, in1 * wxP.y);
 }
 `;
@@ -60,38 +68,39 @@ const PRE = `
 #if defined( WX_ON ) && defined( WX_SUN )
 #define WX_LIT
   WX_AT
-  float wSun = 1.0, wAO = 1.0, wWear = 1.0; vec3 wSunC = vec3(0.0), wSunD = vec3(0.0, 1.0, 0.0), wG = wxN;
-  bool wReal = wxA.x > 0.5 && wxL.x > 0.5;
-  if (wReal) { wG = normalize(cross(dFdx(vWxPos), dFdy(vWxPos))); wG *= dot(wG, cameraPosition - vWxPos) < 0.0 ? -1.0 : 1.0; if (vWxSk > 0.5) wG = wxN;
+  float wxqSun = 1.0, wxqAO = 1.0, wxqWear = 1.0; vec3 wxqSunC = vec3(0.0), wxqSunD = vec3(0.0, 1.0, 0.0), wxqG = wxN;
+  bool wxqReal = wxA.x > 0.5 && wxL.x > 0.5;
+  if (wxqReal) { wxqG = normalize(cross(dFdx(vWxPos), dFdy(vWxPos))); wxqG *= dot(wxqG, cameraPosition - vWxPos) < 0.0 ? -1.0 : 1.0; if (vWxSk > 0.5) wxqG = wxN;
 #ifndef WX_LEAF
-    if (vWxSk < 0.5 && dot(wxN, wxS2.xyz) >= 0.0) wSun = 0.0; else      // (facing away from it: no need to look)
+    if (vWxSk < 0.5 && dot(wxN, wxS2.xyz) >= 0.0) wxqSun = 0.0; else      // (facing away from it: no need to look)
 #endif
-    wSun = wxShade(vWxPos, wG); vec2 wA = texture2D(wxAO, (vWxPos.xz + wxN.xz * 0.35 - wxBox.xy) * wxBox.zw).rg; float ao = wA.r; wWear = 0.8 + 0.42 * wA.g; wAO = mix(1.0, mix(ao, 1.0, smoothstep(0.1, 2.6, vWxPos.y - max(wTop > vWxPos.y ? 0.0 : wTop, 0.0))), wxSkyL.w); }
+    wxqSun = wxShade(vWxPos, wxqG); vec2 wxqA = texture2D(wxAO, (vWxPos.xz + wxN.xz * 0.35 - wxBox.xy) * wxBox.zw).rg; float ao = wxqA.r; wxqWear = 0.8 + 0.42 * wxqA.g; wxqAO = mix(1.0, mix(ao, 1.0, smoothstep(0.1, 2.6, vWxPos.y - max(wxqTop > vWxPos.y ? 0.0 : wxqTop, 0.0))), wxSkyL.w); }
 #endif
 `;
 const SUNLIT = `
 #if 0 == UNROLLED_LOOP_INDEX && defined( WX_LIT )
-  if (wReal) { wSunC = directLight.color; wSunD = directLight.direction; directLight.color *= wSun; }
+  if (wxqReal) { wxqSunC = directLight.color; wxqSunD = directLight.direction; directLight.color *= wxqSun; }
 #endif
 `;
 const ROUND = `
 #if defined( WX_LIT ) && defined( RE_IndirectDiffuse )
-  if (wReal) {
-    float wUnder = wIn > 0.01 || wLamp * wxLamp.r * wxGnd.w > 0.01 ? wxUnder(vWxPos) : 1.0, wNL = dot(normal, wSunD); vec3 wLit = wSunC * wSun;
-    vec3 wo = mix(wxGnd.rgb, wxSkyL.rgb, 0.5 + 0.5 * wxN.y) * wAO + wLamp * wxLamp.rgb * wxGnd.w * (0.4 + 0.6 * clamp(wxN.y, 0.0, 1.0)) * wUnder;
-    vec3 wi = (irradiance + wxFill.rgb * max(dot(wxN, wxFd.xyz), 0.0)) * wUnder;
-    irradiance = mix(wi, wo, wOut);
-    if (wOut > 0.5 && wxN.y > 0.7 && vWxSk < 0.5) {      // (the ground's never one flat colour: big soft patches of worn and clean, a little paler where it's dry)
-      irradiance *= wWear; reflectedLight.directDiffuse *= wWear; }
+  if (wxqReal) {
+    float wxqUnder = wxqIn > 0.01 || wxqLamp * wxLamp.r * wxGnd.w > 0.01 ? wxUnder(vWxPos) : 1.0, wxqNL = dot(normal, wxqSunD); vec3 wxqLit = wxqSunC * wxqSun;
+    vec3 wxqO = mix(wxGnd.rgb, wxSkyL.rgb, 0.5 + 0.5 * wxN.y) * wxqAO + wxqLamp * wxLamp.rgb * wxGnd.w * (0.4 + 0.6 * clamp(wxN.y, 0.0, 1.0)) * wxqUnder;
+    vec3 wxqI = (irradiance + wxFill.rgb * max(dot(wxN, wxFd.xyz), 0.0)) * wxqUnder;
+    irradiance = mix(wxqI, wxqO, wxqOut);
+    if (wxqOut > 0.5 && wxN.y > 0.7 && vWxSk < 0.5) {      // (the ground's never one flat colour: big soft patches of worn and clean, a little paler where it's dry)
+      irradiance *= wxqWear; reflectedLight.directDiffuse *= wxqWear; }
 #ifdef WX_LEAF
-    irradiance += wLit * vec3(0.75, 0.95, 0.3) * (max(-wNL, 0.0) * 0.55 + 0.12);      // (the sun through a leaf)
+    irradiance += wxqLit * vec3(0.75, 0.95, 0.3) * (max(-wxqNL, 0.0) * 0.55 + 0.12);      // (the sun through a leaf)
 #endif
     if (vWxSk > 0.5) {
-      float wNV = clamp(dot(normal, geometryViewDir), 0.0, 1.0), wBack = clamp(0.35 - dot(geometryViewDir, wSunD), 0.0, 1.0);
-      float wFlesh = smoothstep(0.03, 0.16, diffuseColor.r - diffuseColor.g) * smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.b + 0.02);      // (skin, by its colour)
-      irradiance += wLit * wFlesh * vec3(0.5, 0.16, 0.08) * smoothstep(-0.45, 0.1, wNL) * (1.0 - smoothstep(0.1, 0.6, wNL));      // (light gets into skin: the edge of a shadow on it is warm)
-      reflectedLight.directDiffuse += wLit * (0.35 + 0.65 * diffuseColor.rgb) * pow(1.0 - wNV, 3.0) * smoothstep(-0.5, 0.35, wNL + wBack * 0.5) * wBack * wxL.w;      // (a low sun behind them: a rim of it)
-      totalEmissiveRadiance *= mix(vec3(1.0), min((wxSkyL.rgb + wxGnd.rgb) * 0.4, vec3(1.0)), wOut);      // (and their model's own faint glow never brighter than the night they're in)
+      float wxqOff = smoothstep(0.25, -0.75, wxqNL) * clamp(max(wxqSunC.r, wxqSunC.b) * 0.3 - 0.35, 0.0, 1.0); irradiance *= mix(1.0, 0.5, wxqOff * wxqOut); totalEmissiveRadiance *= mix(1.0, 0.3, wxqOff * wxqOut);      // (the side of them that's turned from the sun is in their own shade)
+      float wxqNV = clamp(dot(normal, geometryViewDir), 0.0, 1.0), wxqBack = clamp(0.35 - dot(geometryViewDir, wxqSunD), 0.0, 1.0);
+      float wxqFlesh = smoothstep(0.03, 0.16, diffuseColor.r - diffuseColor.g) * smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.b + 0.02);      // (skin, by its colour)
+      irradiance += wxqLit * wxqFlesh * vec3(0.5, 0.16, 0.08) * smoothstep(-0.45, 0.1, wxqNL) * (1.0 - smoothstep(0.1, 0.6, wxqNL));      // (light gets into skin: the edge of a shadow on it is warm)
+      reflectedLight.directDiffuse += wxqLit * (0.35 + 0.65 * diffuseColor.rgb) * pow(1.0 - wxqNV, 3.0) * smoothstep(-0.5, 0.35, wxqNL + wxqBack * 0.5) * wxqBack * wxL.w;      // (a low sun behind them: a rim of it)
+      totalEmissiveRadiance *= mix(vec3(1.0), min((wxSkyL.rgb + wxGnd.rgb) * 0.4, vec3(1.0)), wxqOut);      // (and their model's own faint glow never brighter than the night they're in)
     }
   }
 #endif

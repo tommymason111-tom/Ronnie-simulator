@@ -591,8 +591,10 @@ function patchSize(d) {
 export const FAM_UP = { tray: true };      // (shapes built with their picture on top)
 let ATLAS = null;
 // paint every design (and its ticket, and the trays) onto one canvas; returns { tex, cell(key), ticket(key), tray(i) }
-export function productAtlas() {
-  if (ATLAS) return ATLAS;      // (kept: shared(), till forgetAtlas)
+export function productAtlas() { if (ATLAS) return ATLAS; const w = painting(); while (!w.next().done); return ATLAS; }      // (kept: shared(), till forgetAtlas)
+// (the same, ahead of the shop being made and a few designs at a time, the page free in between: it's 400 ms in one go. RACE A MATE asks for it)
+export async function atlasAhead(late, breath) { if (ATLAS) return; const w = painting(); while (!w.next().done) if (late()) await breath(); }      // (kept: only asks if it's been painted, hands out nothing)
+function* painting() {
   _s = 4242;
   const items = [];
   for (const d of DESIGNS) { if (d.nrg !== undefined) continue; const [W, H, fw] = patchSize(d); items.push({ id: d.key, W, H, fw, paint: (g) => paintOf(d)(g, d, W, H, fw) }); }
@@ -613,7 +615,7 @@ export function productAtlas() {
     tmp.width = it.W; tmp.height = it.H; tg.clearRect(0, 0, it.W, it.H); tg.save(); it.paint(tg); tg.restore();
     G.drawImage(tmp, it.x - PAD, it.y - PAD, it.W + PAD * 2, it.H + PAD * 2);      // (stretched underneath: its own edge colours run on into the margin)
     G.drawImage(tmp, it.x, it.y);
-    cells.set(it.id, [it.x / PW, 1 - (it.y + it.H) / PH, it.W / PW, it.H / PH]);
+    cells.set(it.id, [it.x / PW, 1 - (it.y + it.H) / PH, it.W / PW, it.H / PH]); { const mine = _s; yield; _s = mine; }      // (whoever else throws these dice meanwhile: the same pictures come out)
   }
   tmp.width = tmp.height = 1;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.flipY = true;

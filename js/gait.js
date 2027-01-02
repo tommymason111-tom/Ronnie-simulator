@@ -163,7 +163,7 @@ export class Gait {
   // (further than a wrist goes) to keep the glass upright, the skin by it pulled apart. Eased in as it's taken,
   // out as it's let go; handed over to a one-off (eating, an emote) as that eases in
   carry(dt) {
-    const r = this.r, P = r.pose, cw = this.cw || (this.cw = { L: 0, R: 0 }), one = r.clips && r.clips.cur ? r.clips.curW || 0 : 0, h = this.heavy;
+    const r = this.r, P = r.pose, cw = this.cw || (this.cw = { L: 0, R: 0 }), one = r.clips && r.clips.cur && r.clips.cur !== 'eat' ? r.clips.curW || 0 : 0, h = this.heavy;
     for (const S of SIDES) {
       const hd = r.holds && r.holds['lArm' + S], on = hd && !hd.out && hd.spec && hd.spec.up && !(hd.opts && hd.opts.up === false) ? 1 : 0;
       cw[S] += (on - cw[S]) * Math.min(1, (dt || 0) * 8); if (cw[S] < 0.001) { cw[S] = 0; continue; }

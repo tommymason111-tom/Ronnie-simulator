@@ -1,4 +1,4 @@
-// TROLLEY RACING: a pile of tubes, boxes and cards made into one shape (docs/modes/trolley.md): what the trolley, the barriers and the things you go through are built from. One draw however
+// RACE A MATE: a pile of tubes, boxes and cards made into one shape (docs/modes/trolley.md): what the trolley, the barriers and the things you go through are built from. One draw however
 // much is in it. Colours are the points' own, over one sheet of pictures (props.js sheet); w: what the shader's told about a point (paint, shine), p: what it turns about
 import * as THREE from 'three';
 const { sin, cos, PI, hypot } = Math, C = new THREE.Color();

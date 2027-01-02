@@ -1,6 +1,6 @@
 # FITTING THE PIECES ONTO THE PICTURE: each flat piece turned to its tightest box, the biggest first, each put as low and as
 # far left as it'll go among the ones already there (by its real outline for the big ones, so small ones sit in their holes).
-import numpy as np, math
+import numpy as np, math, os
 from scipy.fft import rfft2, irfft2
 def islands(F):
     """which triangles are joined (F: three corner ids each)"""
@@ -38,12 +38,12 @@ def grow(M, g):
 def pack(UV, isl, size, gap, N=1024, say=print, keep=None, start=0.72):
     """UV (triangles x 3 x 2, metres) -> the same in 0..1, and how many pictures wide a metre is"""
     if keep:      # (the same pieces as last time: where they went last time)
-        import hashlib, os
+        import hashlib
         keep = f"{keep}/fit_{hashlib.md5(np.round(UV * 1e5).astype(np.int64).tobytes() + isl.tobytes() + str((size, gap, N)).encode()).hexdigest()[:12]}.npz"
         if os.path.exists(keep): z = np.load(keep); say('laid out as it was last time'); return z['uv'], float(z['k'])
     n = isl.max() + 1; order = [np.where(isl == i)[0] for i in range(n)]; L = []
     for m in order: Q = UV[m].reshape(-1, 2); Q = Q @ turn(Q).T; Q -= Q.min(0); L.append(Q.reshape(-1, 3, 2))
-    area = np.array([0.5 * np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])).sum() for q in L]); boxes = np.array([np.ptp(q.reshape(-1, 2), axis=0) for q in L]); rank = np.argsort(-(boxes[:, 0] * boxes[:, 1] + boxes.max(1) ** 2 * 0.15)); g = max(1, round(gap * N / size / 2)); use = start
+    area = np.array([0.5 * np.abs((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])).sum() for q in L]); boxes = np.array([np.ptp(q.reshape(-1, 2), axis=0) for q in L]); rank = np.argsort(-(boxes[:, 0] * boxes[:, 1] + boxes.max(1) ** 2 * 0.15)); g = max(1, round(gap * N / size / 2)); start = float(os.environ.get('FIT', start)); use = start
     # (the fullest that fits, out of 0.72, 5% less, 5% less again...: three tried at once, then the ones between)
     import multiprocessing as mp; global _job; _job = (L, boxes, rank, N, g, area.sum(), start); lo, hi, got = -1, 20, {}; last = None
     if keep:      # (about as full as last time, most likely: looked for there first)

@@ -6,7 +6,7 @@ Pictures, 390x844 at double sharpness, into `OUT` (one at a time, about a minute
 
     export OUT=/tmp/menus; mkdir -p $OUT
     node ../tools/menus/shot_lobby.mjs;  node ../tools/menus/shot_lobby2.mjs l;  node ../tools/menus/shot_lobby2.mjs s
-    node ../tools/menus/shot_room.mjs room;  node ../tools/menus/shot_room.mjs tr      # (tr: trolley racing's results)
+    node ../tools/menus/shot_room.mjs room;  node ../tools/menus/shot_room.mjs tr      # (tr: RACE A MATE's results)
     node ../tools/menus/shot_game.mjs a;  node ../tools/menus/shot_game.mjs b      # (a: paused, receipt  b: the gun shop)
     node ../tools/menus/shot_match.mjs fv      # (sb, tr)
     node ../tools/menus/shot_play.mjs pub/classic,shop/sweep 6000      # (any place/mode; Eat-Off, Prop Hunt and Imposter need a room of players, on your own they turn into The Whole Squad)

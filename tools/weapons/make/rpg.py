@@ -1,106 +1,174 @@
 # THE ROCKET LAUNCHER, piece by piece (shape.py has the tools, rpg_look.py what it's made of and how it's worn).
-# Made up: a painted steel tube with a fatter middle, wooden hand guards round it banded in steel, a burnt bell on the back, a leaf sight that folds,
-# and a fat rocket sat in the front. The grip and trigger are the ASSAULT RIFLE's (monstor.py), the scope the BATTLE RIFLE's (baguette.py), the front grip the MINIGUN's (gravy.py)
+# Made up: an olive tube with laminated wood round it where hands and cheeks go, held by steel bands; a bell at the back; a fat green gravy rocket in front.
+# The grip, the trigger and the rail are the ASSAULT RIFLE's (monstor.py), the prism scope the BATTLE RIFLE's (baguette.py), the small round tools the GRENADE LAUNCHER's (scotch.py)
 from shape import *
-import shape as S, monstor as M, baguette as B, gravy as V
-YT, TOP = 0.080, 0.122                      # the tube's height, the rail's top: the game's own numbers, as are the sight (0.154), the front grip and the rocket's nose (-0.906)
-M.TOP = TOP
-hexhead = M.hexhead
-T = (0, YT, 0); R = lambda: seg(120, 44, 20, 10)
-moved = lambda f, dy, dz: place(f(), (0, dy, dz))
-SC = lambda f: (lambda: moved(f, 0.0240, 0.0200))      # (the scope, sat where this one's sight is)
-ring_ = lambda r0, r1, z0, z1, b=0.0008, n=None: lathe([(r0, z0), (r1, z0, b), (r1, z1, b), (r0, z1)], T, ring=True, n=n or R())
+import shape as S, sausage as N, monstor as M, baguette as BG, scotch as SC
+M.TOP = 0.098; YT, TOP = 0.080, 0.122               # the tube's height, the rail's top
+lathe, hexhead, both_sides, up, ring = SC.lathe, SC.hexhead, SC.both_sides, SC.up, SC.ring
+T = (0, YT, 0); R_ = lambda: seg(144, 60, 20, 9)
+def band(z0, z1, r, ri=0.0262, e=0.0008): return lathe([(ri, z0), (r, z0, e), (r, z1, e), (ri, z1)], T, ring=True, n=R_())
+def clampfoot(z, r, l=0.0130):      # where a band's ends are drawn together by a bolt, under it
+    return add(box(0.0150, 0.0110, l, (0, YT - r - 0.0030, z), b=0.0016), *[])
 
-def tube_(): return lathe([(0.0207, 0.2050), (0.0265, 0.2050), (0.0265, -0.6180), (0.0255, -0.6200), (0.0215, -0.6200), (0.0207, -0.6190)], T, ring=True, n=R()) if S.Q < 2 else lathe([(0, 0.2050), (0.0265, 0.2050), (0.0265, -0.6200), (0, -0.6200)], T, n=10)
-def bore(): return lathe([(0.0209, -0.4980), (0.0202, -0.4980), (0.0202, -0.6180), (0.0209, -0.6180)], T, ring=True, n=R()) if S.Q < 2 else None
-def boreend(): return cyl(0.0204, 0.0020, (0, YT, -0.4990), n=R(), ch=0)
+# ---- the tube, its ring in front, the breech in the middle, the bell behind
+def tubebody():
+    o = lathe([(0.0207, -0.6200), (0.0265, -0.6200, 0.0010), (0.0265, 0.2050), (0.0207, 0.2050)], T, ring=True, n=R_())
+    return o
+def lining():      # dark down inside it, from either end
+    return lathe([(0.0204, -0.6190), (0.0209, -0.6190), (0.0209, -0.3600), (0, -0.3600), (0, -0.3610), (0.0204, -0.3610)], T, n=seg(96, 36, 12))
 def muzzle():
-    o = ring_(0.0262, 0.0310, -0.6000, -0.6230, 0.0016)
-    if S.Q < 1: o = cut(o, *[place(box(0.0050, 0.0060, 0.0300, (0.0315, 0, -0.6110)), T, (0, 0, i / 12 * math.tau)) for i in range(12)])
+    o = lathe([(0.0262, -0.5960), (0.0292, -0.5975, 0.001), (0.0310, -0.6000, 0.001), (0.0310, -0.6180, 0.0012), (0.0292, -0.6232, 0.0012), (0.0222, -0.6232, 0.0008), (0.0206, -0.6190)], T, ring=True, n=R_())
+    if fine():
+        o = cut(o, *[place(box(0.0060, 0.0052, 0.0090, (0.0322, 0, -0.6100), b=0.0008), T, (0, 0, i / 12 * math.tau + 0.13)) for i in range(12)])
+        o = cut(o, box(0.0070, 0.0080, 0.0160, (0, YT + 0.0250, -0.6200), b=0.0008))      # (a notch the rocket's peg sits in)
     return o
 def breech():
-    o = lathe([(0.0258, 0.1380), (0.0270, 0.1380), (0.0345, 0.1120, 0.006), (0.0345, -0.1020, 0.006), (0.0270, -0.1280), (0.0258, -0.1280)], T, ring=True, n=R())
-    if S.Q < 1: o = add(o, *[lathe([(0.0330, z + 0.0016), (0.0345, z + 0.0016), (0.0353, z), (0.0345, z - 0.0016), (0.0330, z - 0.0016)], T, ring=True, n=R()) for z in (0.1080, -0.0980)])      # (the weld round each end)
-    return o
-def bell():
-    P = [(0.0205, 0.2000), (0.0285, 0.2000, 0.001), (0.0290, 0.2160), (0.0320, 0.2440, 0.020), (0.0455, 0.3160, 0.010), (0.0480, 0.3260, 0.001), (0.0480, 0.3320, 0.0008), (0.0455, 0.3320, 0.0008), (0.0430, 0.3160, 0.010), (0.0290, 0.2460, 0.020), (0.0205, 0.2200)]
-    if S.Q == 2: P = [(0.0205, 0.2000), (0.0285, 0.2000), (0.0480, 0.3260), (0.0480, 0.3320), (0.0440, 0.3320), (0.0205, 0.2200)]
-    return lathe(P, T, ring=True, n=R())
-def bellplug(): return cyl(0.0208, 0.0020, (0, YT, 0.2190), n=R(), ch=0)
-def bellbolts(): return join(*[place(hexhead(0.0268, 0, 0.2090, 0.0032, 0.0026, 1), T, (0, 0, i / 6 * math.tau + 0.26)) for i in range(6)])
-
-# ---- the hand guards: turned wood in two halves, slotted to let the heat out, steel bands round them
-def wood_f():
-    o = ring_(0.0264, 0.0360, -0.1400, -0.3800, 0.0060)
+    o = lathe([(0.0262, -0.1250), (0.0300, -0.1250, 0.001), (0.0345, -0.1060, 0.005), (0.0345, 0.1120, 0.005), (0.0300, 0.1350, 0.001), (0.0262, 0.1350)], T, ring=True, n=R_())
     if S.Q == 2: return o
-    for a in ((-1.05, 1.05) if S.Q > 0 else (-1.05, -0.35, 0.35, 1.05)):
-        for z0 in (-0.1700, -0.2950):
-            o = cut(o, place(place(plan([(-0.0024, z0, 0.0023), (0.0024, z0, 0.0023), (0.0024, z0 - 0.0560, 0.0023), (-0.0024, z0 - 0.0560, 0.0023)], 0.0290, 0.0400), (0, 0, 0), (0, 0, -a)), T))
-    if S.Q < 1: o = cut(o, *[box(0.0030, 0.0008, 0.30, (sx * 0.0362, YT, -0.26)) for sx in (-1, 1)], *[ring_(0.0352, 0.0380, z, z - 0.0016, 0) for z in (-0.1560, -0.3640)])
+    o = add(o, runz([(-0.0112, 0.1080), (0.0112, 0.1080), (0.0098, 0.1158, 0.0016), (-0.0098, 0.1158, 0.0016)], 0.0720, -0.0880, b=0.0014 if fine() else 0))
+    if fine():
+        for z in (-0.1020, 0.1070): o = cut(o, lathe([(0.0337, z), (0.04, z), (0.04, z - 0.0016), (0.0337, z - 0.0016)], T, ring=True, n=R_()))
     return o
-def wood_r():
-    o = ring_(0.0264, 0.0360, 0.1400, 0.1940, 0.0050)
-    if S.Q < 1: o = cut(o, *[box(0.0030, 0.0008, 0.10, (sx * 0.0362, YT, 0.167)) for sx in (-1, 1)], *[ring_(0.0352, 0.0380, z, z - 0.0016, 0) for z in (0.1535, 0.1820)])
+def tag():      # a tin plate bent round it, a rivet in each corner
+    o = lathe([(0.0344, -0.0480), (0.0351, -0.0480), (0.0351, 0.0120), (0.0344, 0.0120)], T, ring=True, n=seg(160, 64, 24)); return both(o, hull([(-0.05, y, z) for y in (YT - 0.0150, YT + 0.0170) for z in (-0.06, 0.02)] + [(-0.02, y, z) for y in (YT - 0.0150, YT + 0.0170) for z in (-0.06, 0.02)]))
+def weld():      # a bead laid round each end of the breech
+    out = []
+    for z in (-0.1262, 0.1362):
+        n = seg(220, 64, 20); m = seg(8, 4, 3); sec = []
+        for i in range(n):
+            a = i / n * math.tau; k = 1 + (0.10 * math.cos(a * 44) if S.Q < 0 else 0); sec.append([(math.cos(a) * (0.0264 + 0.0030 * k * math.cos(b)), YT + math.sin(a) * (0.0264 + 0.0030 * k * math.cos(b)), z + 0.0034 * k * math.sin(b)) for b in [j / m * math.tau for j in range(m)]])
+        bm = bmesh.new(); V = [[bm.verts.new(p) for p in s] for s in sec]
+        for i in range(n):
+            for j in range(m): bm.faces.new((V[i][j], V[i][(j + 1) % m], V[(i + 1) % n][(j + 1) % m], V[(i + 1) % n][j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); out.append(from_bm(bm))
+    return join(*out)
+def bell():
+    P = [(0.0200, 0.2000), (0.0275, 0.2000, 0.001), (0.0285, 0.2150, 0.006), (0.0335, 0.2540, 0.020), (0.0440, 0.3040, 0.020), (0.0480, 0.3200, 0.004), (0.0480, 0.3320, 0.0012), (0.0454, 0.3320, 0.001), (0.0430, 0.3080, 0.020), (0.0310, 0.2560, 0.020), (0.0207, 0.2200, 0.004)]
+    o = lathe(P if S.Q < 2 else [(p[0], p[1]) for p in (P[1], P[3], P[6], P[7], P[9])], T, ring=True, n=R_())
+    if fine():
+        for z, r in ((0.3215, 0.0474), (0.2240, 0.0288)): o = cut(o, lathe([(r, z), (r + 0.004, z), (r + 0.004, z + 0.0013), (r, z + 0.0013)], T, ring=True, n=R_()))
     return o
-def bands(): return join(*[ring_(0.0266, 0.0372, z, z - 0.0070, 0.0008) for z in ((-0.1400, -0.3735) if S.Q < 1 else ())], ring_(0.0340, 0.0378, -0.2440, -0.2760, 0.0010))
-def bandscrews():
-    o = [hexhead(sx * 0.0378, YT, z, 0.0032, 0.0020, sx) for sx in (-1, 1) for z in (-0.2520, -0.2680)]; return join(*o)
-def clampfoot(): return ext([(-0.2440, 0.0460), (-0.2760, 0.0460), (-0.2760, 0.0310, 0.003), (-0.2440, 0.0310, 0.003)], 0.0260, b=0.0016)
-def vgrip(): return moved(V.vgrip, 0.0090, -0.1450)
+def bellring():      # a steel collar, lugs all round it, that screws the bell on
+    o = band(0.2000, 0.2130, 0.0312)
+    return cut(o, *[place(box(0.0050, 0.0044, 0.02, (0.0320, 0, 0.2065), b=0.0006), T, (0, 0, i / 10 * math.tau)) for i in range(10)]) if fine() else o
+def belldark(): return lathe([(0, 0.2300), (0.0205, 0.2300), (0.0205, 0.2310), (0, 0.2310)], T, n=seg(64, 24, 8))
 
-# ---- the trigger group under the middle: its housing, a hammer you can see on the back of it, a push-through safety
+# ---- the wood: two halves round the tube, a slot down each side where they meet, cooling slots on the front one; steel bands to hold them
+def wood_(z0, z1, slots):
+    o = lathe([(0.0266, z0), (0.0330, z0, 0.002), (0.0360, z0 - 0.0060, 0.005), (0.0360, z1 + 0.0060, 0.005), (0.0330, z1, 0.002), (0.0266, z1)], T, ring=True, n=R_())
+    if S.Q == 2: return o
+    if fine(): o = cut(o, *[box(0.0060, 0.0011, abs(z0 - z1) + 0.01, (sx * 0.0352, YT, (z0 + z1) / 2)) for sx in (-1, 1)])
+    for a in (0.66, math.pi - 0.66, 1.18, math.pi - 1.18) if slots and S.Q < 1 else ():
+        o = cut(o, *[place(slotcut(0.0360, 0, zs, zs - 0.0340, 0.0058, 0.0085), T, (0, 0, a)) for zs in (-0.1780, -0.2960)])
+    return o
+def wood_front(): return wood_(-0.1400, -0.3800, True)
+def wood_back(): return wood_(0.1980, 0.1390, False)
+def bands():
+    o = join(band(-0.1540, -0.1600, 0.0370, 0.0350, 0.0005), band(-0.3600, -0.3660, 0.0370, 0.0350, 0.0005), band(0.1560, 0.1500, 0.0370, 0.0350, 0.0005), band(0.1870, 0.1810, 0.0370, 0.0350, 0.0005)); return o
+def bandbolts():
+    return join(*[add(box(0.0100, 0.0060, 0.0060, (0, YT - 0.0388, z), b=0.0006), *[]) for z in (-0.1570, -0.3630, 0.1530, 0.1840)], *[hexhead(0.0056, YT - 0.0390, z, 0.0021, 0.0020, 1) for z in (-0.1570, -0.3630, 0.1530, 0.1840)])
+
+# ---- the grip in front on its clamp: wood cheeks on a steel post
+VZ = -0.2603
+def clamp():
+    o = band(VZ + 0.0145, VZ - 0.0145, 0.0382, 0.0355, 0.0010)
+    if S.Q == 2: return o
+    o = add(o, box(0.0240, 0.0150, 0.0300, (0, YT - 0.0420, VZ), b=0.0022 if fine() else 0))
+    if fine(): o = cut(o, box(0.0016, 0.03, 0.05, (0, YT - 0.0420, VZ)), *[lathe([(0.0376, VZ + s * 0.0075), (0.041, VZ + s * 0.0075), (0.041, VZ + s * 0.0075 - 0.0016), (0.0376, VZ + s * 0.0075 - 0.0016)], T, ring=True, n=R_()) for s in (-1, 1.2)])
+    return o
+def clampbolts(): return both_sides(lambda sx: join(*[hexhead(sx * 0.0130, YT - 0.0430, VZ + z, 0.0030, 0.0026, sx) for z in (-0.0085, 0.0085)]))
+def vgrip():
+    H = [(0.0320, 0.0118, 0.0128), (0.0300, 0.0130, 0.0140), (0.0200, 0.0134, 0.0142), (0.0080, 0.0128, 0.0134), (-0.0040, 0.0131, 0.0136), (-0.0160, 0.0128, 0.0133), (-0.0290, 0.0133, 0.0140), (-0.0420, 0.0143, 0.0154), (-0.0480, 0.0142, 0.0152), (-0.0510, 0.0126, 0.0136)]
+    if S.Q == 2: H = [H[i] for i in (0, 4, 9)]
+    o = loft([[(x, y, VZ + z) for x, z in superell(0, 0, hw, hd, 2.6, seg(88, 32, 14, 7))] for y, hw, hd in H])
+    if fine(): o = cut(o, *[cyl(0.0042, 0.0050, (sx * 0.0135, y, VZ), 'x', ch=0) for sx in (-1, 1) for y in (0.0180, -0.0340)])
+    return o
+def vscrews(): return both_sides(lambda sx: join(*[lathe([(0, 0), (0.0040, 0), (0.0040, 0.0010), (0.0030, 0.0016), (0, 0.0016)], (sx * 0.0112, y, VZ), 'x', rot=(0, 0 if sx > 0 else math.pi, 0)) for y in (0.0180, -0.0340)]))
+def vplate(): return place(lathe([(0, 0.0500), (0.0120, 0.0500), (0.0128, 0.0512), (0.0120, 0.0536, 0.001), (0, 0.0536)], (0, 0, 0), n=seg(72, 28, 12, 6)), (0, 0, VZ), (math.pi / 2, 0, 0))
+
+# ---- the trigger's housing, hung under the breech; the hammer at its back, the button through it
 def housing():
-    o = ext([(0.0500, 0.0600), (0.0500, 0.0400, 0.003), (0.0320, 0.0300, 0.005), (-0.0180, 0.0300, 0.002), (-0.0215, 0.0340, 0.002), (-0.0750, 0.0340, 0.004), (-0.0765, 0.0050, 0.003), (-0.0870, 0.0050, 0.003), (-0.0920, 0.0340, 0.006), (-0.1000, 0.0420, 0.006), (-0.1100, 0.0600)], 0.0300, b=0.0026)
-    if S.Q < 1:
-        for sx in (-1, 1): o = cut(o, ext([(0.0080, 0.0400, 0.002), (0.0080, 0.0490, 0.002), (-0.0780, 0.0490, 0.002), (-0.0780, 0.0400, 0.002)], 0.0016, sx * 0.0151))
-        o = cut(o, box(0.0100, 0.03, 0.0340, (0, 0.0330, -0.0520)), box(0.0100, 0.0300, 0.0200, (0, 0.0400, 0.0520)))
+    o = ext([(0.0400, 0.0560), (0.0400, 0.0420, 0.006), (0.0320, 0.0318, 0.004), (-0.0920, 0.0318, 0.003), (-0.1000, 0.0400, 0.004), (-0.1000, 0.0560)], 0.0330, b=0.0026, bs=seg(6, 3, 1, 1))
+    o = add(o, box(0.0130, 0.0100, 0.0110, (0, 0.0290, -0.0866), b=0.0014 if fine() else 0))      # (the foot the guard's pinned into)
+    if S.Q == 2: return o
+    o = cut(o, box(0.0086, 0.0300, 0.0360, (0, 0.0330, -0.0510)))
+    if fine():
+        for sx in (-1, 1): o = cut(o, ext([(-0.0880, 0.0375, 0.002), (-0.0300, 0.0375, 0.002), (-0.0300, 0.0490, 0.002), (-0.0880, 0.0490, 0.002)], 0.0016, sx * 0.0165), cyl(0.0056, 0.0030, (sx * 0.0165, 0.0460, 0.0180), 'x', ch=0))
+        o = cut(o, ext([(0.0295, 0.0300), (0.0500, 0.0300), (0.0500, 0.0462), (0.0295, 0.0462, 0.001)], 0.0104))
     return o
-def housepins(): return join(*[hexhead(sx * 0.0150, y, z, 0.0032, 0.0018, sx) for sx in (-1, 1) for y, z in ((0.0520, -0.0900), (0.0520, 0.0320))])
-HAM = (0.0385, 0.0470)
+def hangers():      # the two lugs it's pinned to
+    o = [ext([(z + 0.0080, 0.0490), (z + 0.0060, 0.0580, 0.002), (z - 0.0060, 0.0580, 0.002), (z - 0.0080, 0.0490)], 0.0420, b=0.0010 if fine() else 0) for z in (-0.0800, 0.0080)]; return join(*o)
+def hangpins(): return both_sides(lambda sx: join(*[lathe([(0, 0), (0.0034, 0), (0.0034, 0.0012), (0.0028, 0.0018), (0, 0.0018)], (sx * 0.0206, 0.0535, z), 'x', rot=(0, 0 if sx > 0 else math.pi, 0)) for z in (-0.0800, 0.0080)]))
+HAM = (0.0392, 0.0350)
 def hammer():
-    y, z = HAM; o = ext([(z - 0.0050, y - 0.0030, 0.003), (z + 0.0030, y - 0.0052, 0.003), (z + 0.0120, y - 0.0040, 0.006), (z + 0.0230, y + 0.0018, 0.003), (z + 0.0250, y + 0.0050, 0.0012), (z + 0.0222, y + 0.0058, 0.0012), (z + 0.0110, y + 0.0026, 0.006), (z + 0.0030, y + 0.0050, 0.003), (z - 0.0050, y + 0.0040, 0.003)], 0.0080, b=0.0011)
-    return cut(o, *[box(0.02, 0.0009, 0.0011, (0, y + 0.0058 - i * 0.0009, z + 0.0222 - i * 0.0020), rot=(0.5, 0, 0)) for i in range(4)]) if fine() else o
-def safety(): return cyl(0.0040, 0.0350, (0, 0.0445, 0.0180), 'x', n=seg(36, 16, 8), ch=0.0008)
-def railpad():
-    o = runz([(-0.0100, 0.1100), (0.0100, 0.1100), (0.0090, 0.1160), (-0.0090, 0.1160)], 0.0690, -0.0840, b=0.0010); return o
-def padbolts(): return join(*[hexhead(sx * 0.0094, 0.1130, z, 0.0022, 0.0014, sx) for sx in (-1, 1) for z in (0.0500, -0.0050, -0.0650)])
+    y, z = HAM; o = ext([(z - 0.0040, y - 0.0034, 0.002), (z + 0.0080, y - 0.0040, 0.002), (z + 0.0170, y - 0.0042, 0.004), (z + 0.0255, y - 0.0082, 0.003), (z + 0.0275, y - 0.0064, 0.0012), (z + 0.0215, y + 0.0020, 0.004), (z + 0.0120, y + 0.0044, 0.002), (z - 0.0040, y + 0.0040, 0.002)], 0.0090, b=0.0008)
+    return cut(o, *[box(0.02, 0.0009, 0.0009, (0, y - 0.0012 - i * 0.0014, z + 0.0240 + i * 0.0010), rot=(-0.9, 0, 0)) for i in range(3)]) if fine() else o
+def button(): return lathe([(0, -0.0195), (0.0036, -0.0195, 0.0006), (0.0042, -0.0188), (0.0042, 0.0188), (0.0036, 0.0195, 0.0006), (0, 0.0195)], (0, 0.0460, 0.0180), 'x')
+def guard(): return N.guard()
 
-# ---- the leaf sight near the front, on a clamp; it folds back flat
-LEAF = (0.1120, -0.5200)
-def leafbase():
-    o = ring_(0.0262, 0.0292, -0.5090, -0.5310, 0.0010); y, z = LEAF
-    return add(o, box(0.0200, 0.0080, 0.0160, (0, 0.1065, z), b=0.0012), *[ext([(z - 0.0050, 0.1080), (z + 0.0050, 0.1080), (z + 0.0045, y + 0.0030, 0.003), (z - 0.0045, y + 0.0030, 0.003)], 0.0030, sx * 0.0084) for sx in (-1, 1)]) if S.Q < 2 else o
+# ---- the sights: a rail and a prism scope on the breech; a leaf that folds down on its clamp near the front
+def rail():
+    t = M.TOP; M.TOP = TOP; o = M.rail(0.0675, -0.0825); M.TOP = t; return o
+def railscrews(): return join(*[place(hexhead(0, 0, 0, 0.0022, 0.0018, 1), (0, TOP - 0.0030, z), (0, 0, math.pi / 2)) for z in (0.0575, -0.0725)])
+GL = lambda f: up(f, 0.024, 0.020)
+FZ = -0.5200
+def frontclamp():
+    o = band(FZ + 0.0090, FZ - 0.0090, 0.0290)
+    if S.Q == 2: return o
+    o = add(o, box(0.0230, 0.0080, 0.0160, (0, YT + 0.0300, FZ), b=0.0012 if fine() else 0), box(0.0120, 0.0090, 0.0130, (0, YT - 0.0310, FZ), b=0.0012 if fine() else 0))
+    return cut(o, box(0.0108, 0.0070, 0.03, (0, YT + 0.0330, FZ))) if fine() else o
+def frontbolt(): return join(hexhead(0.0066, YT - 0.0320, FZ, 0.0026, 0.0026, 1), hexhead(0.0121, YT + 0.0305, FZ, 0.0024, 0.0020, 1))
+LEAF = (YT + 0.0315, FZ)
 def leaf():
-    y, z = LEAF; o = box(0.0126, 0.0060, 0.0040, (0, y + 0.0006, z), b=0.0008); o = add(o, *[box(0.0024, 0.0220, 0.0034, (sx * 0.0052, y + 0.0110, z), b=0.0006) for sx in (-1, 1)], box(0.0128, 0.0024, 0.0034, (0, y + 0.0222, z), b=0.0006), cyl(0.0009, 0.0140, (0, y + 0.0090, z), 'y', n=seg(20, 8, 5)))
-    return add(o, box(0.0034, 0.0016, 0.0034, (0, y + 0.0155, z), b=0.0003)) if S.Q < 1 else o
-def leafpin(): y, z = LEAF; return cyl(0.0014, 0.0215, (0, y, z), 'x', n=seg(20, 10, 6))
+    y, z = LEAF; o = ext([(z - 0.0030, y - 0.0030, 0.002), (z + 0.0030, y - 0.0030, 0.002), (z + 0.0022, y + 0.0210, 0.001), (z - 0.0022, y + 0.0210, 0.001)], 0.0100, b=0.0007)
+    if fine(): o = cut(o, hull([(x, yy, zz) for zz in (z - 0.01, z + 0.01) for x, yy in [(math.cos(a) * 0.0034, y + 0.0125 + math.sin(a) * 0.0058) for a in [i / 16 * math.tau for i in range(16)]]]))
+    return add(o, lathe([(0, y + 0.0060), (0.0008, y + 0.0060), (0.0008, y + 0.0130), (0, y + 0.0136)], (0, 0, z), 'y', n=seg(20, 8))) if fine() else o
+# ---- two wire loops for the sling, under it
+LZ = (-0.4500, 0.1200)
+def eyes():
+    def e(z, r): return add(box(0.0090, 0.0100, 0.0120, (0, YT - r - 0.0030, z), b=0.0014), *[])
+    o = join(band(LZ[0] + 0.0060, LZ[0] - 0.0060, 0.0284, e=0.0005), e(LZ[0], 0.0275), e(LZ[1], 0.0340)); return o
+def loop_(z, y): return sweep([(0.0000, y, z), (0.0100, y - 0.0015, z), (0.0125, y - 0.0060, z), (0.0125, y - 0.0140, z), (0.0095, y - 0.0180, z), (-0.0095, y - 0.0180, z), (-0.0125, y - 0.0140, z), (-0.0125, y - 0.0060, z), (-0.0100, y - 0.0015, z), (0.0000, y, z)] if S.Q > 0 else smoothpath([(0.0000, y, z), (0.0100, y - 0.0015, z), (0.0125, y - 0.0060, z), (0.0125, y - 0.0140, z), (0.0095, y - 0.0180, z), (-0.0095, y - 0.0180, z), (-0.0125, y - 0.0140, z), (-0.0125, y - 0.0060, z), (-0.0100, y - 0.0015, z), (0.0000, y, z)]), 0.0017)
+LY = (YT - 0.0330, YT - 0.0400)
+def loop(): return loop_(LZ[0], LY[0])
+def loop2(): return loop_(LZ[1], LY[1])
 
-# ---- the sling's loops: a D of wire hung from a lug, one each end
-def lugs(): return join(*[add(ring_(0.0262, 0.0284, z + 0.0070, z - 0.0070, 0.0008), box(0.0080, 0.0080, 0.0080, (0, YT - 0.0300, z), b=0.0010)) if zr < 0 else box(0.0080, 0.0090, 0.0100, (0, YT - 0.0385, z), b=0.0010) for z, zr in ((-0.4500, -1), (0.1670, 1))])
-LOOP_R, LOOP_F = (YT - 0.0410, 0.1670), (YT - 0.0320, -0.4500)
-def dring(y, z): P = [(-0.0060, y, z), (-0.0100, y - 0.0015, z), (-0.0125, y - 0.0060, z), (-0.0125, y - 0.0130, z), (-0.0095, y - 0.0170, z), (0, y - 0.0178, z), (0.0095, y - 0.0170, z), (0.0125, y - 0.0130, z), (0.0125, y - 0.0060, z), (0.0100, y - 0.0015, z), (0.0060, y, z), (0, y, z)]; return sweep(smoothpath(P + [P[0]], seg(6, 3, 1)), 0.0014, n=seg(16, 7, 4), up=(0, 0.01, 1))
-
-# ---- the rocket: what shows of it out of the front
-def rneck():
-    o = lathe([(0, -0.5750), (0.0120, -0.5750), (0.0195, -0.5850), (0.0195, -0.6460), (0.0160, -0.6500), (0, -0.6500)], T, n=R())
-    if S.Q < 1: o = cut(o, *[place(cyl(0.0022, 0.0060, (0.0195, 0, -0.6350), 'x', ch=0, n=12), T, (0, 0, i / 8 * math.tau)) for i in range(8)], ring_(0.0186, 0.021, -0.6260, -0.6272, 0))
+# ---- the rocket: a green can of gravy with a nose on it, its neck down the tube
+def warhead():
+    k = seg(28, 9, 4, 3); nose = [(0.0420 - 0.0268 * (i / k) ** 1.75, -0.7640 - 0.0840 * i / k) for i in range(1, k + 1)]      # (a smooth curve to its tip)
+    P = [(0.0196, -0.6280), (0.0196, -0.6440, 0.003), (0.0400, -0.6880, 0.006), (0.0420, -0.6960, 0.003), (0.0420, -0.7640)] + nose + [(0.0140, -0.8500)]
+    o = lathe([(0, -0.6280)] + (P if S.Q < 2 else [P[i] for i in (0, 1, 3, 4, 6, 7)]) + [(0, -0.8500)], T, n=R_())
+    if fine():
+        for z, r in ((-0.6990, 0.0414), (-0.7610, 0.0414)): o = cut(o, lathe([(r, z), (r + 0.004, z), (r + 0.004, z - 0.0012), (r, z - 0.0012)], T, ring=True, n=R_()))
+        o = cut(o, *[place(lathe([(0, 0), (0.0026, 0), (0.0026, 0.01), (0, 0.01)], (0.0392, 0, -0.7540), 'x', n=12), T, (0, 0, a)) for a in (0.9, 0.9 + math.pi)])
+        o = cut(o, *[place(lathe([(0.0102, 0), (0.0111, 0), (0.0111, 0.01), (0.0102, 0.01)], (0.0410, 0, -0.7360), 'x', ring=True, n=seg(56, 24)), T, (0, 0, math.pi / 2))])
     return o
-def rbody():
-    P = [(0, -0.6440), (0.0200, -0.6440, 0.001), (0.0230, -0.6520, 0.003), (0.0410, -0.6860, 0.010), (0.0420, -0.6960, 0.004), (0.0420, -0.7620, 0.006), (0.0395, -0.7800, 0.02), (0.0310, -0.8110, 0.02), (0.0160, -0.8460), (0.0150, -0.8500, 0.001), (0, -0.8500)]
-    o = lathe(P if S.Q < 2 else [P[i] for i in (0, 1, 4, 5, 8, 10)], T, n=seg(140, 52, 22, 10))
-    if S.Q < 1: o = cut(o, *[ring_(0.0413, 0.044, z, z - 0.0012, 0) for z in (-0.6990, -0.7560)])
-    return o
-def rcollar(): o = ring_(0.0120, 0.0168, -0.8440, -0.8540, 0.0010); return cut(o, *[place(box(0.0030, 0.0030, 0.0200, (0.0172, 0, -0.8490)), T, (0, 0, i / 6 * math.tau)) for i in range(6)]) if S.Q < 1 else o
-def rprobe(): return lathe([(0, -0.8480), (0.0110, -0.8480), (0.0110, -0.8600, 0.001), (0.0085, -0.8640), (0.0085, -0.8940, 0.002), (0.0055, -0.9040, 0.001), (0, -0.9060)], T, n=seg(64, 26, 12, 6))
+def neck():
+    o = lathe([(0, -0.5600), (0.0120, -0.5600, 0.001), (0.0120, -0.5660), (0.0192, -0.5760, 0.001), (0.0192, -0.6290), (0, -0.6290)], T, n=seg(112, 40, 14, 7)); return o
+def neckring():
+    o = lathe([(0.0190, -0.6240), (0.0222, -0.6240, 0.0005), (0.0222, -0.6315, 0.0005), (0.0190, -0.6315)], T, ring=True, n=seg(112, 40, 14))
+    return cut(o, *[place(box(0.0030, 0.0014, 0.02, (0.0226, 0, -0.6280)), T, (0, 0, i / 30 * math.tau)) for i in range(30)]) if S.Q < 0 else o
+def filler():      # where the gravy goes in: a cap to unscrew with a coin
+    o = lathe([(0, 0), (0.0100, 0), (0.0100, 0.0012), (0.0092, 0.0022, 0.0004), (0, 0.0022)], (0, YT + 0.0408, -0.7360), 'y', n=seg(64, 24, 8)); return cut(o, box(0.0130, 0.0016, 0.0018, (0, YT + 0.0430, -0.7360), rot=(0, 0.5, 0))) if fine() else o
+def peg(): return box(0.0050, 0.0066, 0.0130, (0, YT + 0.0220, -0.6215), b=0.0008)
+def nosecone():      # a turned steel tip with a cap like a sauce bottle's
+    o = lathe([(0, -0.8480), (0.0142, -0.8480), (0.0142, -0.8530, 0.0006), (0.0098, -0.8560, 0.001), (0.0098, -0.8800), (0.0104, -0.8810, 0.0005), (0.0104, -0.8900, 0.0008), (0.0062, -0.9040, 0.002), (0, -0.9060)], T, n=seg(96, 32, 12, 6))
+    return cut(o, *[place(box(0.0020, 0.0013, 0.0150, (0.0101, 0, -0.8690)), T, (0, 0, i / 20 * math.tau)) for i in range(20)]) if S.Q < 0 else o
 
 PIECES = [
-    ('tube', tube_, 'od', 'body', 2), ('bore', lambda: bore() or boreend(), 'dark', 'body', 1), ('boreend', boreend, 'dark', 'body', 1), ('muzzle', muzzle, 'phos', 'body', 2), ('breech', breech, 'od', 'body', 2), ('bell', bell, 'burnt', 'body', 2), ('bellplug', bellplug, 'dark', 'body', 1), ('bellbolts', bellbolts, 'bright', 'body', 0),
-    ('wood_f', wood_f, 'wood', 'body', 2), ('wood_r', wood_r, 'wood', 'body', 2), ('bands', bands, 'phos', 'body', 2), ('bandscrews', bandscrews, 'bright', 'body', 0), ('clampfoot', clampfoot, 'phos', 'body', 1), ('vgrip', vgrip, 'poly', 'body', 2),
-    ('housing', housing, 'phos', 'body', 2), ('housepins', housepins, 'bright', 'body', 0), ('hammer', hammer, 'bare', 'hammer', 1), ('safety', safety, 'bright', 'safety', 1), ('trigger', M.trigger, 'bright', 'trigger', 1), ('guard', M.guard, 'phos', 'body', 2), ('grip', M.grip, 'poly', 'body', 2), ('gripcap', M.gripcap, 'poly', 'body', 0),
-    ('railpad', railpad, 'od', 'body', 1), ('padbolts', padbolts, 'bright', 'body', 0), ('rail', lambda: M.rail(0.0690, -0.0840), 'anod', 'body', 2),
-    ('prism', SC(B.prism), 'optic', 'body', 2), ('eyecup', SC(B.eyecup), 'rubber', 'body', 2), ('cap_top', SC(B.cap_top), 'optic', 'body', 1), ('cap_side', SC(B.cap_side), 'optic', 'body', 1), ('dial', SC(B.dial), 'optic', 'body', 1), ('lens_front', SC(B.lens_front), 'glassF', 'body', 2), ('lens_back', SC(B.lens_back), 'glassB', 'body', 2), ('mount', SC(B.mount), 'anod', 'body', 2), ('mountnuts', SC(B.mountnuts), 'bright', 'body', 1),
-    ('leafbase', leafbase, 'phos', 'body', 2), ('leafpin', leafpin, 'bright', 'body', 0), ('leaf', leaf, 'bare', 'leaf', 1),
-    ('lugs', lugs, 'phos', 'body', 1), ('loop_r', lambda: dring(*LOOP_R), 'bright', 'loop', 1), ('loop_f', lambda: dring(*LOOP_F), 'bright', 'loop2', 1),
-    ('rneck', rneck, 'bare', 'mag', 1), ('rbody', rbody, 'rocket', 'mag', 2), ('rcollar', rcollar, 'phos', 'mag', 1), ('rprobe', rprobe, 'bare', 'mag', 2),
+    ('tube', tubebody, 'od', 'body', 2), ('lining', lining, 'bore', 'body', 1), ('muzzle', muzzle, 'park', 'body', 2), ('breech', breech, 'od', 'body', 2), ('tag', tag, 'tin', 'body', 1), ('weld', weld, 'od', 'body', 1), ('bell', bell, 'hot', 'body', 2), ('bellring', bellring, 'park', 'body', 1), ('belldark', belldark, 'bore', 'body', 1),
+    ('wood_front', wood_front, 'ply', 'body', 2), ('wood_back', wood_back, 'ply', 'body', 2), ('bands', bands, 'phos', 'body', 1), ('bandbolts', bandbolts, 'phos', 'body', 1),
+    ('clamp', clamp, 'phos', 'body', 2), ('clampbolts', clampbolts, 'bright', 'body', 0), ('vgrip', vgrip, 'ply', 'body', 2), ('vscrews', vscrews, 'bright', 'body', 0), ('vplate', vplate, 'phos', 'body', 1),
+    ('housing', housing, 'phos', 'body', 2), ('hangers', hangers, 'od', 'body', 1), ('hangpins', hangpins, 'bright', 'body', 0), ('hammer', hammer, 'bolt', 'hammer', 1), ('button', button, 'bolt', 'button', 1), ('guard', guard, 'phos', 'body', 2), ('trigger', M.trigger, 'bolt', 'trigger', 1), ('grip', M.grip, 'poly2', 'body', 2), ('gripcap', M.gripcap, 'poly', 'body', 0),
+    ('rail', rail, 'anod', 'body', 2), ('railscrews', railscrews, 'bright', 'body', 0),
+    ('prism', GL(BG.prism), 'optic', 'body', 2), ('eyecup', GL(BG.eyecup), 'rubber', 'body', 2), ('cap_top', GL(BG.cap_top), 'optic', 'turret_top', 1), ('cap_side', GL(BG.cap_side), 'optic', 'turret_side', 1), ('dial', GL(BG.dial), 'optic', 'dimmer', 1),
+    ('lens_front', GL(BG.lens_front), 'glassF', 'body', 2), ('lens_back', GL(BG.lens_back), 'glassB', 'body', 2), ('mount', GL(BG.mount), 'anod', 'body', 2), ('mountnuts', GL(BG.mountnuts), 'bright', 'body', 1),
+    ('frontclamp', frontclamp, 'phos', 'body', 2), ('frontbolt', frontbolt, 'bright', 'body', 0), ('leaf', leaf, 'phos', 'leaf', 1), ('eyes', eyes, 'phos', 'body', 1), ('loop', loop, 'phos', 'loop', 1), ('loop2', loop2, 'phos', 'loop2', 1),
+    ('warhead', warhead, 'green', 'mag', 2), ('neck', neck, 'tin', 'mag', 2), ('neckring', neckring, 'brass', 'mag', 1), ('peg', peg, 'bolt', 'mag', 0), ('filler', filler, 'tin', 'mag', 1), ('nosecone', nosecone, 'bright', 'mag', 2),
 ]
-BONES = {'body': {}, 'mag': {'apart': True, 'alone': True}, 'trigger': {'at': (0, *M.TRG)}, 'hammer': {'at': (0, *HAM), 'apart': True, 'alone': True}, 'safety': {'apart': True}, 'leaf': {'at': (0, *LEAF), 'apart': True, 'alone': True}, 'loop': {'at': (0, *LOOP_R), 'apart': True}, 'loop2': {'at': (0, *LOOP_F), 'apart': True}}
+# WHAT MOVES (monstor.py says what each word means)
+BONES = {
+    'body': {}, 'mag': {'apart': True, 'alone': True}, 'trigger': {'at': (0, 0.0392, -0.0472)}, 'hammer': {'at': (0, *HAM), 'apart': True}, 'button': {'apart': True}, 'leaf': {'at': (0, *LEAF), 'apart': True},
+    'turret_top': {'at': (0, 0.174, -0.010)}, 'turret_side': {'at': (0.0200, 0.154, -0.010)}, 'dimmer': {'at': (-0.0170, 0.154, -0.004)}, 'loop': {'at': (0, LY[0], LZ[0]), 'apart': True}, 'loop2': {'at': (0, LY[1], LZ[1]), 'apart': True},
+}
+LIMITS = {0: 44600}

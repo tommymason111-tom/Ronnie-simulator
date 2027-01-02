@@ -84,7 +84,7 @@ import { SearchDestroy, sndAhead } from './snd.js';      // (SEARCH AND DESTROY)
 import { GunGame, STEPS as GG_STEPS } from './gungame.js';      // (GUN GAME: Search & Destroy's second game)
 const sdMode = (m) => m === 'snd' || m === 'gungame';
 import { gunsAhead, gunsInOrder, firstGuns } from './gunsahead.js';
-import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
+import { holdAim, holdPlace, holdHands, holdLetGo, holdDrawn, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
@@ -95,7 +95,7 @@ import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
 import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box on a phone or a computer: SWEEP, BARBECUE, DATE NIGHT, RUN THE PUB)
 import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
-import { setupWeather } from './weather.js';
+import { setupWeather, dryFor, lightGone } from './weather.js';
 import { setYou, resetYou, youName, toYou } from './youname.js';
 import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body's picture, loaded early)      // (the lines about you: your character's name, not Ron's)      // (weather and the time of day; importing it also readies every shader for it)
 
@@ -185,7 +185,7 @@ const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 
 // and PLAY in the same place walks straight back in. The making of it (makePlace, below runGame) was most of the wait. ONE at most; let go of when somewhere else is played, after KEEP_MS, when the
 // page has been away for half a minute, when memory's short or the graphics have gone. Not for 5-A-SIDE, ROCKET LEAGUE, the developer's rooms or a headset: those load as they always did, and so
 // does anything this can't take on. window.__keepPlace = false: never (tests, a before-and-after); true: in developer mode too
-const isMatch = (m) => m === 'fives' || m === 'salad' || m === 'trolley';      // (one match on at a time, run by its own index.js and held as director.fives: 5-A-SIDE, ROCKET LEAGUE, TROLLEY RACING)
+const isMatch = (m) => m === 'fives' || m === 'salad' || m === 'trolley';      // (one match on at a time, run by its own index.js and held as director.fives: 5-A-SIDE, ROCKET LEAGUE, RACE A MATE)
 const KEEPS = new Set(['pub', 'shop', 'garden', 'bedroom', 'restaurant']), KEEP_MS = 240000; let KEPT = null, keptT = 0, heapT = 0, awayAt = 0;
 const developing = () => { try { return !!window.__fakes || !!sessionStorage.getItem('rs_fakes') || (sessionStorage.getItem('rs_dev') === '1' && window.__keepPlace !== true); } catch (e) { return false; } };
 const canKeep = () => window.__keepPlace !== false && !window.__glLost && !window.__needReload && !vrOn() && !(renderer && renderer.xr.isPresenting) && !developing(), keepable = (W) => !!W.P && canKeep();
@@ -249,7 +249,7 @@ async function foodPictures(stop) {
 }
 const foodFor = (room) => [...(room.startFood || []), ...(room.big ? JUNK_TYPES : [])];
 function letPlaceGo(W, more, rts, only = false) {
-  const { scene } = W; warmGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { place: W.top && ((kind, x) => x.id >= W.since[kind] && x.id < W.top[kind]), only });
+  const { scene } = W; warmGone(scene); lightGone(scene); window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, ...more], rts, renderer, { place: W.top && ((kind, x) => x.id >= W.since[kind] && x.id < W.top[kind]), only });
   takeApart([scene]); scene.background = null; scene.environment = null; renderer.renderLists.dispose();
 }
 function takeApart(roots) { const all = []; for (const r of roots) if (r && r.traverse) r.traverse(x => all.push(x)); for (const x of all) x.removeFromParent(); }
@@ -989,6 +989,8 @@ function newGame(id, why) {
   // (only the games this place has: Run the Pub needs the pub's bar and seats, the sweep needs Lidl. A game from anywhere
   // else (another player's restart message, a stray call) starts this place's own first game instead of crashing)
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
+  // (RACE A MATE's Lidl is cut open for its track, and holds only what the track can see: trolley/open.js. Into it from another game, or out of it into one, the place is made again)
+  if (room.placeId === 'shop' && (id === 'trolley') !== !!room.opened && window.__startAgain) { noteGame(id); if (window.__startAgain('shop', id, 'another Lidl')) return; }
   player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
   if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); delete document.body.dataset.mt; pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
     const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; receiptSync(); } }
@@ -1067,7 +1069,7 @@ function tlState() {
     return { kind: 'pub', t, total, night: (nm.split(' · ')[1] || 'FRIDAY NIGHT'), money: G.moneyShown ?? rp.money, rating: rp.rating || 0, served: rp.served || 0, waiting: window.__rpWaiting ?? (rp.punters ? rp.punters.filter(c => c.rp && c.rp.phase === 'waiting').length : 0), tab: rp.tab || [] }; }
   return null; }
 function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !window.__devMode && window.RSLocks.blocks(id, room.placeId, !!net.connected)) { showBanner('LOCKED', 'that game is locked for now'); return; }      // (MODE LOCKS: menu.js)
-  if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
+  if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); weather.ahead(); window.__rc.begin(id); return; } startForAll(id); }
 // (told the moment it changes, not once its opening's over: a page loaded again in those seconds came back into the game before it, Free Roam mostly)
 function noteGame(m) { if (!m || m === G.notedMode) return; G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} }
 function startForAll(id) { if (!warm) weather.roll(); warm = null;      // (a new game, a new sky; not from the warm-up into its own game. Whoever's hosting, and the rest are told: weather.js)
@@ -1217,7 +1219,7 @@ window.addEventListener('resize', fitCamera);
 // a hitch and a peak for a phone: tests/shaderburst.test.mjs). Those are built a beat later, a few at a time (shaderwarm.js)
 // (sendFresh, below runGame: in turns, js/drawturns.js, and only what's not been sent yet: once behind the loading screen, then again a beat into the
 // game for whoever's turned up since)
-async function warmUpload() { G.sending = (G.sending || 0) + 1; try { await sendFresh(W, camera, () => gone); } finally { G.sending--; } }
+async function warmUpload(how = null) { G.sending = (G.sending || 0) + 1; try { await sendFresh(W, camera, () => gone, how); } finally { G.sending--; } }
 { let released = false, ticks = 0;
   setInterval(() => {
     if (!document.body.classList.contains('ready') || window.__glLost || G.sending || G.firstHeld) return; ticks++;      // (nor while the shapes and pictures are still going up, in turns: one emptied before its turn went up blank, and the graphics error it left turned the glow off)
@@ -1259,7 +1261,7 @@ const director = new Director({
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
   makeSnd: () => new (director.gg ? GunGame : SearchDestroy)({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
-  makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
+  makeFives: () => { if (FIVES) return FIVES.start({ scene, room, player, net, mp, renderer, items, director, touch, weather, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
     import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && isMatch(director.mode) && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
   hint: (t) => touch.hint(t),
   stageName: () => stageNameOf(G.stage), stageNo: () => G.stage,
@@ -1576,6 +1578,7 @@ const pauseEl = document.getElementById('pause');
 // and the only way on is MAIN MENU (or, in multiplayer, back to the room's lobby with the same people)
 function gameOver(lines) {
   if (G.over) return;
+  weather.ahead();      // (the next game's sky: weather.js)
   if (paused && !renderer.xr.isPresenting) setPaused(false);      // (a menu left open as the game ends (multiplayer carries on while you're in it): it closes, so the receipt and its buttons aren't under it)
   G.over = true; gameDone(director); player.menuLock = true; player.noTurn = true; player.flatMove = { x: 0, z: 0 };
   document.body.classList.add('gameover'); touch.show(false); if (player.wrist) player.wrist.visible = false;
@@ -1725,7 +1728,7 @@ const PAUSE_MODES = {
   bossme: ['\uE022', 'BOSS FIGHT · YOU\'RE THE BOSS', 'You\'re the giant. The squad bring the food'],      // (on your own: beboss.js)
   fives: ['\uE08E', '5-A-SIDE', 'Five a side in the cage: pass, shoot, nutmeg, eat a pie'],      // (5-A-SIDE)
   salad: ['\uE08D', 'ROCKET LEAGUE', 'Car football in a salad bowl: boost, jump, score'],      // (ROCKET LEAGUE)
-  trolley: ['\uE0B6', 'TROLLEY RACING', 'Three laps of Lidl in a shopping trolley: slide, bump, use the food'],      // (TROLLEY RACING)
+  trolley: ['\uE0B6', 'RACE A MATE', 'Three laps in your own car: slide, boost, throw the food'],      // (RACE A MATE)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
   gungame: ['\uE0B5', 'GUN GAME', 'Everybody for themselves: every kill gives you the next gun, first through them all wins'],      // (GUN GAME)
@@ -2306,7 +2309,7 @@ let frameErrs = 0;
 let firstHeld = !renderer.xr.isPresenting; G.firstHeld = firstHeld;
 // (a phone: the level's pictures a quarter of the size before any of that (memory.js squeezeLevel), or they'd all go up plain. It has a limit of its own)
 let squeezed = !quality.PHONE || !firstHeld || W.squeezed; const small = async () => { const turn = GAME.n, on = () => GAME.busy && GAME.n === turn; try { await squeezeLevel(renderer, levelMeshes, on); } catch (e) { console.warn('squeeze', e); } squeezed = W.squeezed = true; };
-const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await Promise.all([breath(), holdsFile()]); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); await warmFirst(renderer, scene, menuCam); mark('done'); };
+const firstReady = async () => { const mark = (k) => performance.mark('first: ' + k); mark('start'); await Promise.all([breath(), holdsFile()]); if (gone) return; await warmUpload(); mark('sent'); releaseTextures(renderer, scene); if (gone || window.__glLost) return; newMenuShot(); menuCam.rotation.set(-0.12, menuShot.yaw, 0, 'YXZ'); menuCam.aspect = camera.aspect; menuCam.fov = camera.fov; menuCam.updateProjectionMatrix(); { const into = trolleyOn ? (await import('./roomlight.js')).offPage() : null; try { await warmFirst(renderer, scene, menuCam, into); } finally { if (into) into.dispose(); } } mark('done'); };
 if (firstHeld) (squeezed ? Promise.resolve() : small()).then(() => Promise.race([firstReady().catch(e => console.warn('first frame', e)), new Promise(r => setTimeout(r, 30000))]))      // (the warm-up has limits of its own, shaderwarm.js: this is only for one that never ends. At 12 s a slow device ran out in the garden, and had all that was left to do in one 10 s stop)
   .then(() => { firstHeld = G.firstHeld = false; if (gone) return; fitCamera(); FRAMES.on = true; clock.getDelta(); });
 const mainLoop = () => { if (window.__glLost || firstHeld && !renderer.xr.isPresenting) return; try { FRAMES.next(); frame(); } catch (e) { window.__crash && window.__crash('frame', e); if (frameErrs++ < 5) console.error('frame', e); try { renderer.render(scene, camera); } catch (e2) {} } }; renderer.setAnimationLoop(mainLoop);
@@ -2499,7 +2502,7 @@ if (window.ronnieMP && window.ronnieMP.role && !net.host) director.remote = true
 const CHAR_ALIAS = { aidano: 'aidan' };
 net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
 // which way a pose faces (its yaw), and a phone player's hand as it sits relative to them: [right-ish, up, forward-ish]
-const _Y = new THREE.Vector3(0, 1, 0), _tagTop = new THREE.Vector3();
+const _Y = new THREE.Vector3(0, 1, 0), _rest = new THREE.Vector3(), _tagTop = new THREE.Vector3();
 function yawOfQ(q) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3])); return Math.atan2(f.x, f.z); }
 function localHand(m) { const v = new THREE.Vector3(m.rh[0] - m.h[0], m.rh[1] - m.h[1], m.rh[2] - m.h[2]).applyAxisAngle(_Y, -yawOfQ(m.q)); return [v.x, v.y, v.z]; }
 // the squad's faces for the name tags (loaded once each; every tag waiting on one is redrawn when it arrives)
@@ -2721,7 +2724,7 @@ class SquadPuppet {
     // about) or to eat (hand up at the mouth), then drops back down
     const head = this.pos, chest = r.pos('chest', new THREE.Vector3());
     if (this.swingT > 0) this.swingT -= dt;
-    if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y), -0.6, 0.6));
+    if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y) + (pose.flat && r.clips ? r.clips.nod() : 0), -0.6, 0.6));
     // a gun in their hands (S&D: tphold.js): the upper body turned to the aim, before the flinch leans the lot
     const hw = em ? 0 : holdAim(this, dt);
     // (the flinch before the arms: leant after them, a bot shot holding the S&D gun took its hands 15cm off it, 2.31.294)
@@ -2732,7 +2735,7 @@ class SquadPuppet {
     // the body in a turn, rose to the face at a sprint and was carried behind the hips: 2.31.348)
     let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1, dt); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
     this.holdIK = !!held;
-    for (const [side, h] of [['R', this.rh], ['L', this.lh]]) {
+    for (let [side, h] of [['R', this.rh], ['L', this.lh]]) {
       if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : null;      // (the new hands' left: under the gun, tphold.js underOf)
           // (his own pass that keeps his arms out of his torso (js/tommyanim.js clearArms) turned the whole arm out at the shoulder
           // after this: the hand 10-19cm off the gun. Told the wrist's held (pinArm): it swings the elbow round instead, and the hand's turned again)
@@ -2753,23 +2756,21 @@ class SquadPuppet {
           const fc = 1.6 + 6 * f.v, a = 1 - Math.exp(-dt * 2 * Math.PI * fc); ft.lerp(h, a); } }
       const hv = h.distanceTo(this.prevH[side]) / Math.max(dt, 1e-3); this.prevH[side].copy(h);
       const atMouth = h.distanceTo(head) < 0.28, swinging = !pose.flat && hv > 2.2;
-      // (a rigged body (js/rig.js) eats with a motion-captured hand to the mouth, a phone player's hand only)
-      // (and the IK takes the hand the last bit to the mouth, its elbow well out: round the belly, not through it)
-      if (pose.flat && side === 'R' && r.clips) { if (atMouth && !r.clips.busy()) r.clips.play('eat', 1.6, 0.35);
-        // (the arm the spring had already brought up handed over to the clip as it fades in (0.35s), not dropped: switched
-        // off the frame the clip started, with the clip still fading in, it fell 15-48cm in a frame and came back up, 2.31.282)
-        if (r.clips.busy()) { const w0 = this.armW[side] = Math.min(this.armW[side], 1 - r.clips.curW); if (this.armV) this.armV[side] = 0;
-          // (and how far out its elbow goes eased over with the clip's own fade-in: the frame before the clip the spring's arm
-          // reached with the elbow in (0.6); put out to 1.5 all at once, the forearm jumped 8-10cm in a frame. The target
-          // itself goes straight to the mouth: eased there from the hand too, it passed by the chin and the arm flipped
-          // over, 12-29cm, 2026-12-13)
-          const k = Math.max(r.clips.reach(), w0), e = THREE.MathUtils.smoothstep(r.clips.curW, 0, 1);
-          if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 0.6 + 0.9 * e); } continue; } }
+      // (a phone player's bite or sip, on a rigged body (js/rig.js): the clip's for the head, the jaw and the chest. The arm keeps to what
+      // it was doing, carrying something or hung at their side, and js/armpath.js takes the hand to the mouth from there and back. Their
+      // own hand isn't followed up there: it goes in a quarter of a second, and through wherever this body's stomach happens to be)
+      const fed = pose.flat && side === 'R' && !!r.clips; if (fed) { const cl = r.clips, rest = this.restH || (this.restH = new THREE.Vector3(-0.18, -0.21, 0.4)), eats = cl.cur === 'eat';
+        // (on its way up to their face, there, or coming back: the arm keeps to where the hand last rested. Once it's been still, or a third of a second after, it's followed again)
+        const md = h.distanceTo(head), st = Math.max(dt, 1e-3), was = this.restP || (this.restP = new THREE.Vector3(9, 9, 9)), d = _rest.copy(h).sub(head).applyAxisAngle(_Y, -this.yaw).distanceTo(was), near = (was.length() - _rest.length()) / st > 0.4 && d < 5; was.copy(_rest);
+        this.restT = eats || md < 0.46 || near ? 0.35 : d < 0.4 * st ? 0 : Math.max(0, (this.restT || 0) - dt);
+        if (this.restT > 0) h = _rest.copy(rest).applyAxisAngle(_Y, this.yaw).add(head); else { rest.copy(_rest); r.restF = r.frameNo; }
+        if (atMouth && !cl.busy()) cl.play('eat', 1.6, 0.35); cl.stay = atMouth && !!(r.holds && r.holds.lArmR && r.holds.lArmR.spec.drink);
+        if (cl.busy() && cl.cur !== 'eat') { const w = this.armW[side] = Math.min(this.armW[side], 1 - cl.curW); if (this.armV) this.armV[side] = 0; if (w > 0.01) { this.ikDt = dt; this.reachArm(side, h, w); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
       // (and up to carry what they're holding (mpsync.js placeHeld: it's in this hand), not hung at their side)
       // (a gun their body holds (tphold.js) is its own business: with it hidden (an emote, getting up, a plant) the arm hangs.
       // Raised to the hand the network last sent, it stretched a metre out to the side as they got up off the floor)
-      if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R' && !this.tpHold) || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
+      if (!pose.flat || (atMouth && !fed) || swinging || punching || (this.gunArm && side === 'R' && !this.tpHold) || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
       else this.armT[side] -= dt;
       let want = this.armT[side] > 0 ? 1 : 0;
       if (!pose.flat) this.armW[side] += (want - this.armW[side]) * Math.min(1, dt * (want ? 14 : 5));
@@ -2781,7 +2782,7 @@ class SquadPuppet {
       const w = this.armW[side]; if (w < 0.01) continue;
       if (!pose.flat) { this.ikDt = dt; this.reachArm(side, this.hT[side], w); continue; }
       // (eating: the hand goes to their mouth with the elbow bent, like a real arm, not the whole arm swung straight up)
-      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; this.reachArm(side, atMouth && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
+      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; this.reachArm(side, atMouth && !fed && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
       let d;
       if (pose.flat && punching && !atMouth) { const k = 1 - this.swingT / 0.38; d = new THREE.Vector3(side === 'R' ? 0.1 : -0.1, 0.2 + 0.25 * (1 - k), 0.6 + k); }   // a phone player's jab: cocked, then straight out in front
       else { d = h.clone().sub(chest).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); if (d.length() > 1.2 || d.lengthSq() < 1e-6) continue; }
@@ -2796,7 +2797,7 @@ class SquadPuppet {
     // not a hand that's holding something. netF: gait.js leaves these fingers alone meanwhile)
     if (this.swingT > 0 && this.swingKind === 'punch' && !em && r.handPose && r.digits) { const n = 'lArm' + (this.swingSide || 'R'), hp = r.handPose[n], Dg = r.digits[n];
       if (hp && Dg && Dg.half && !hp.fc && !(r.holds && r.holds[n])) { const k = Math.min(1, dt * 22); hp.curl += (1 - hp.curl) * k; hp.mid += (1 - hp.mid) * k; hp.netF = r.frameNo; } }
-    r.animate(dt); r.sync(); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
+    r.animate(dt); r.sync(); if (held) holdDrawn(this); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
     c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
@@ -3173,12 +3174,12 @@ if (GAME.pending) { const [to, o] = GAME.pending; GAME.pending = null; exitGame(
 
 // (what's not been sent to the graphics chip yet: runGame's warmUpload, and a place put up from the menus, upAhead. stop(): is it over?)
 const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); UPLOAD_MAT.userData.keep = true;
-async function sendFresh({ scene, uploaded, sentPic }, camera, stop) {
+async function sendFresh({ scene, uploaded, sentPic }, camera, stop, how = null) {      // (how: smaller turns, each one finished before the next; trolley/index.js)
   // (of the people, only who's in view: the rest go up as each is first seen, as they always did. All of them at once was 45MB more on the
   // chip behind the loading screen, some of them never met: tests/quickmem.test.mjs)
   camera.updateMatrixWorld(); const see = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const fresh = new Set(); scene.traverseVisible(o => { if (o.geometry && o.material && !uploaded.has(o) && !(o.isSkinnedMesh && o.frustumCulled && !see.intersectsObject(o))) fresh.add(o); });
-  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: stop }); if (stop()) return; } catch (e) { console.warn('warm', e); }
+  try { await drawInTurns(renderer, scene, camera, { only: fresh, all: true, dot: true, mat: UPLOAD_MAT, gone: stop, ...how }); if (stop()) return; } catch (e) { console.warn('warm', e); }
   // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
   const pics = new Map(), pic = (t, o) => { if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || sentPic.get(t) === t.version) return; const l = pics.get(t); if (l) l.push(o); else pics.set(t, [o]); };
   try { for (const o of fresh) { uploaded.add(o); for (const m of [].concat(o.material || [])) if (m) { for (const k in m) pic(m[k], o); if (m.uniforms) for (const k in m.uniforms) pic(m.uniforms[k] && m.uniforms[k].value, o); } } }
@@ -3209,7 +3210,7 @@ const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, resta
 const readyFor = ({ place }) => !!BUILD[place] && NEW_ITEMS;      // (a place's shapes are the same at every quality; they were saved with the new objects in)
 // (off: put up from the menus (upAhead): is it still wanted? From its file or not at all, and what it's let go of by is what's in it: the lobby goes on making things of its own meanwhile)
 async function makePlace(place, off = null, race = false) {
-const go = (scene) => { if (off && off()) { warmGone(scene); freeGame([scene], [], renderer, { place: () => false, only: true }); takeApart([scene]); throw new Error(UNWANTED); } }, NONE = { geo: 0, mat: 0, tex: 0 };
+const go = (scene) => { if (off && off()) { warmGone(scene); lightGone(scene); freeGame([scene], [], renderer, { place: () => false, only: true }); takeApart([scene]); throw new Error(UNWANTED); } }, NONE = { geo: 0, mat: 0, tex: 0 };
 const t0 = performance.now(), scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db7ff);
 drawLater(true); if (quality.PHONE) openKept(); if (!off) try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
@@ -3218,11 +3219,13 @@ const since = off ? NONE : markGame(), from = new THREE.Object3D().id, rts0 = ne
 // THE LEVEL'S MADE A STEP AT A TIME (breath.js): the page draws, and hears you, between one step and the next, all the way
 // down to the food
 // (saved ready made: its shapes come from its file, everything else about it is made as ever, readymade.js; or all of it's made, in a scene of its own)
-performance.mark('place: begun'); let room = null; if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
+performance.mark('place: begun'); dryFor(BUILD[place] ? place : 'bedroom'); let room = null; if (race) scene.userData.race = true;      // (RACE A MATE lights Lidl itself: js/levels/roomlight.js keeps out of it)
+ if (race && place === 'shop') await import('./levels/packaging.js').then(m => m.atlasAhead(late, breath)).catch(e => console.warn('trolley', e));
+ if (readyFor({ place })) { try { room = await putUp(place, BUILD[place], scene, off); } catch (e) { if (!off) console.warn('ready made', e); } if (!room && off) { drawLater(false); go(scene); throw new Error(UNWANTED); } if (!room) { takeApart([scene]); await takeOn(); } }
 if (!room) room = await (BUILD[place] || buildRoom)(scene); if (late()) await breath();
 performance.mark('place: made'); const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 { const was = REVIVED.blank, bad = revive(renderer, scene), n = REVIVED.blank - was, msg = n && `memory: wanted again after its game (${GAME.was || '?'}, then ${place}), ${n} of them, ${bad ? 'started again' : 'made do'}: ${REVIVED.last}`; if (bad) throw new Error(msg); if (n) try { window.__crashNote && window.__crashNote(msg, { where: 'memory' }); } catch (e) {} } GAME.was = place;      // (something a cache kept from the last game on this page that went with it: reported, and shown soft or flat if it can be, or else the page starts again behind the loading screen, where there was no last game (the catch above). memory.js)
-await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t), stop: off }); restSqueezer(renderer); restKept(); drawLater(false); go(scene); if (late()) await breath(); mergeMaterialGroups(scene); if (race) await import('./trolley/open.js').then(m => m.openUp(scene, room)).catch(e => console.warn('trolley', e));      // (TROLLEY RACING's ways through, cut in this one only: js/trolley/open.js)
+await atlasSigns(scene, { onSheet: async (t) => await uploadSmall(renderer, t) || (quality.PHONE && waitsForBlocks(t)) || uploadNow(renderer, t), stop: off }); restSqueezer(renderer); restKept(); drawLater(false); go(scene); if (late()) await breath(); mergeMaterialGroups(scene); if (race) await import('./trolley/open.js').then(m => m.openUp(scene, room)).catch(e => console.warn('trolley', e));      // (RACE A MATE's ways through, cut in this one only: js/trolley/open.js)
       // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 performance.mark('place: signs'); const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) levelMeshes.push(o); });      // (the level itself: see memory.js. Not a model that's landed while it was being made: the table tennis player's hand)

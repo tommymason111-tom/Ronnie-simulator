@@ -9,6 +9,7 @@
 // map, a roughness tweak and a cavity/albedo tweak. Worn edges (only where the modeller bevelled them) show a little bare
 // metal or a scuff: light, believable wear. Reflections are the level's own environment (quality.js), at full strength.
 import * as THREE from 'three';
+import '../drysky.js';
 
 // the micro-surfaces (a detail layer each; the number is packed into the vertex, three bits)
 export const T = { SMOOTH: 0, STIPPLE: 1, BRUSH: 2, BLAST: 3, WOOD: 4, KNURL: 5, FABRIC: 6, GLOW: 7 };
@@ -187,7 +188,7 @@ const FRAG_GLOW = `#include <emissivemap_fragment>
 // A GUN WITH A CAMO has the same material again with that camo's picture and numbers in it (one a camo, made when it's first
 // worn): the same program, so nothing new to build and no more draws; a gun with none skips the camo's lines
 let MAT = null, NONE = null, envNow = null;
-const CAMS = new Map(), SKINS = new Map(), clock = { still: null, get value() { return clock.still ?? (performance.now() / 1000) % 3600; } }; export const stillCamos = (t = null) => { clock.still = t; };      // (read as it's drawn: nothing to run each frame)
+const CAMS = new Map(), SKINS = new Map(), clock = { still: null, get value() { return clock.still ?? (performance.now() / 1000) % 3600; } }; export const stillCamos = (t = null) => { clock.still = t; };      export const holdCamos = stillCamos;      // (held still while a picture's taken, or no two are the same. Read as it's drawn: nothing to run each frame)
 function make(name, C) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1 }); m.name = name;
   const det = detailTexture();

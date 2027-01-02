@@ -4,6 +4,7 @@
 // grill marks, melted cheese drooping over the edge, sauce drizzles, sprinkles, crumbs.
 // Each one keeps the size and orientation of the simple version (so it sits in the hand the same way).
 import * as THREE from 'three';
+import './drysky.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part as part0, merge as merge0, cyl, sph, box } from './geo.js';
 import { specks, capsule } from './foodfx.js';

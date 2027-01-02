@@ -109,7 +109,7 @@ export function boardFloor(k, x0, z0, x1, z1, tex, { y = 0.004, repeat = 1.4, bw
     c.setScalar(boardTone(j, b) * (0.95 + n * 0.08));
     const w = wear(x, z); if (w > 0) c.lerp(PATINA, w * 0.32).multiplyScalar(1 + w * 0.06);
     const d = dust(x, z); if (d > 0) c.multiplyScalar(1 - d * 0.18);
-  } });
+  } }); m.material.userData.shine = 0.55;
   // the butt joints (a dark hairline, a touch sunk) and their nail heads
   const pos = [], nails = [];
   joints.forEach((list, j) => { const zc = z1 - (j + 0.5) * bw;
@@ -129,7 +129,7 @@ export function tileFloor(k, x0, z0, x1, z1, tex, { y = 0.004, repeat = 0.8, sz 
     if (odd && i === odd[0] && j === odd[1]) c.multiply(ODD);
     const w = wear(x, z); if (w > 0) c.lerp(DULL, w * 0.3);
     const d = dust(x, z); if (d > 0) c.multiplyScalar(1 - d * 0.14);
-  } });
+  } }); m.material.userData.shine = 0.75;
   if (cracked) { const [i, j] = cracked, ax = x0 + i * sz, az = z1 - j * sz;      // (corner to corner, wandering, with a chip out at the start)
     const pts = [[ax + 0.012, az - 0.02], [ax + 0.06, az - 0.07], [ax + 0.085, az - 0.083], [ax + 0.13, az - 0.14], [ax + 0.19, az - 0.188]];
     for (let q = 1; q < pts.length; q++) { const [px, pz] = pts[q - 1], [qx, qz] = pts[q], L = Math.hypot(qx - px, qz - pz);

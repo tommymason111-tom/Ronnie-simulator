@@ -20,6 +20,8 @@ const RELATED = {
   // (GUN GAME is Search & Destroy's second game, and the winning kill's film shows what was just heard: the same sounds for the same things)
   blocked: { why: 'the boss: a hit that does nothing, or your own move when you\'re the one and it isn\'t ready', in: ['boss.js', 'beboss.js'] },
   fight_bell: { why: 'the bell for a boss fight', in: ['boss.js', 'beboss.js'] },
+  sd_planting: { why: 'S&D: the bomb being put down, by you, somebody in your room or one of the bots', in: ['snd.js', 'sndbots.js'] },
+  sd_defusing: { why: 'S&D: the bomb being cut off, by you, somebody in your room or one of the bots', in: ['snd.js', 'sndbots.js'] },
   sd_multi: { why: 'S&D: somebody on a run (MULTI KILL, LAST GUN)', in: ['sndui.js', 'gungame.js'] },
   sd_dead: { why: 'S&D: you\'re down', in: ['sndui.js', 'gungame.js'] },
   sd_round: { why: 'S&D: a round or a game about to start', in: ['sndui.js', 'gungame.js'] },

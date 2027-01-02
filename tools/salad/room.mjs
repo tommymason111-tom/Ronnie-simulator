@@ -1,0 +1,15 @@
+// ROCKET LEAGUE in a real room, looked at on both phones: two pages on a local room server, a few pictures of each side by side.
+//   node tools/salad/room.mjs <out.jpg> [pictures=5] [seconds between=2.5]
+import { execFileSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
+import { launch, newPage, sleep } from '../../tests/lib/game.mjs'; import { startRoomHost } from '../../tests/lib/roomhost.mjs'; import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from '../../tests/lib/room.mjs';
+const [out, n = 5, gap = 2.5] = process.argv.slice(2), host = await startRoomHost(), b = await launch(), D = fs.mkdtempSync(path.join(os.tmpdir(), 'room')), till = (p, f) => p.waitForFunction(f, null, { timeout: 40000, polling: 150 });
+try {
+  const [H, G] = await Promise.all([0, 1].map(() => newPage(b, { width: 390, height: 844, mobile: true }))); await Promise.all([openMenu(H, host.url), openMenu(G, host.url)]); const code = await hostRoom(H, 'HOSTY', 'tommy'); await joinRoom(G, code, 'BETH', 'chloe'); await readyUp(G); await sleep(800);
+  await pickGame(H, 'bowl', 'salad'); await Promise.all([tapIn(H), tapIn(G)]); await freeRun(H); await freeRun(G); await till(H, () => RS.director.fives && RS.director.fives.state === 'garage'); await ev(H, () => { RS.director.fives.act('go'); });
+  await Promise.all([H, G].map(p => till(p, () => { const f = RS.director.fives; return f && f.state === 'match' && f.match.phase === 'play'; })));
+  // (the bots' hands on both wheels)
+  for (const p of [H, G]) await ev(p, async () => { const { drive } = await import('./js/salad/bots.js'), f = RS.director.fives, was = f.input.bind(f); f.input = () => { const w = was(), c = f.match && f.match.cars[f.me]; if (!c || c.out > 0) return w; const o = drive(f.match, c); return { ...w, x: o.x, y: o.y, gas: o.gas, boost: o.boost, jump: o.jump, slide: o.slide }; }; });
+  for (let i = 0; i < n; i++) { await sleep(gap * 1000); await Promise.all([H, G].map(async (p, k) => { await ev(p, () => { const f = RS.director.fives; RS.renderer.render(RS.scene, f.viewCam()); }); await p.screenshot({ path: path.join(D, `${k}${i}.png`) }); })); }
+  const row = (k) => Array.from({ length: n }, (_, i) => ['-i', path.join(D, `${k}${i}.png`)]).flat(), m = +n; execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...row(0), ...row(1), '-filter_complex', `${Array.from({ length: 2 * m }, (_, i) => `[${i}]scale=300:-2[s${i}]`).join(';')};${Array.from({ length: m }, (_, i) => `[s${i}]`).join('')}hstack=${m}[a];${Array.from({ length: m }, (_, i) => `[s${i + m}]`).join('')}hstack=${m}[b];[a][b]vstack`, out]);
+  for (const p of [H, G]) console.log(JSON.stringify({ errors: p.errors.slice(0, 3), ...(await ev(p, () => { const f = RS.director.fives, m = f.match; return { score: m.score, clock: +m.clock.toFixed(1), ball: [m.ball.x, m.ball.z].map(Math.round) }; })) }));
+} finally { await b.close(); await (host.close ? host.close() : host.stop && host.stop()); fs.rmSync(D, { recursive: true }); } process.exit(0);

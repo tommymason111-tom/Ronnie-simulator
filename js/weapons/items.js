@@ -3,6 +3,7 @@
 // named nodes in its own space, like the guns' (grip_R / grip_L for the hands: the weapons' NODES notes), and the
 // game's own spots on it (the bomb's timer face, its two lights, the fuse's end, the keypad; the laptop's screen and
 // keys). sndkit.js bombGeo / bombLightGeo / laptopGeo hand them out; tools/weapons/sheet.mjs draws their sheets.
+import { laptop, LAPTOP_LID, LAPTOP_PTS, LH } from './laptop.js';
 import * as THREE from 'three';
 import { Kit, rrect } from './kit.js';
 import { wpnMaterial } from './mat.js';
@@ -62,31 +63,8 @@ function bomb(k) {
   [[-0.013, 'red', 0xb3201a], [0, 'plastic', 0x1f4c9e], [0.013, 'yellow', 0xd6b01c]].forEach(([x, s, c], i) => k.tube([[x, 0.1525, 0.118], [x * 1.05, 0.168, 0.1175], [x * 0.95, 0.1905, 0.0985], [x * 0.8, 0.2075, 0.0745], [x * 0.62, 0.2195, 0.0505], [x * 0.55, 0.2235, 0.0365]], 0.0021, { s, c, r: 0.35, n: 18, rs: 6 }));
 }
 
-// ---- the defuser's laptop (lying on the floor at the bomb, the defuser typing on it): a dark grey rugged laptop, the
-// base with its keys and trackpad, the hinge, the lid open past upright (LAPTOP_LID) with the screen's bezel (the
-// screen is the game's own picture). Its space: the middle of its underside at the origin, +y up, the user at +z.
-export const LAPTOP_LID = 0.3;
-const LW = 0.34, LD = 0.24, LH = 0.018;
-export const LAPTOP_PTS = {
-  // the screen's middle and its turn (the game's picture goes 7 mm out from the lid, laptop() in snd.js)
-  screen: [0, LH + 0.11 * Math.cos(LAPTOP_LID) + 0.007 * Math.sin(LAPTOP_LID), -LD / 2 - 0.11 * Math.sin(LAPTOP_LID) + 0.007 * Math.cos(LAPTOP_LID)],
-};
-function laptop(k) {
-  const a = LAPTOP_LID, hz = -LD / 2, lid = (y, z) => [0, LH + y * Math.cos(a) + z * Math.sin(a), hz - y * Math.sin(a) + z * Math.cos(a)];      // (a point on the lid: up it from the hinge, out of its face)
-  // the base: a dark rugged shell, rubber corners, the keyboard well and the trackpad
-  k.box(LW, LH, LD, { s: 'polymer', c: 0x2c2f35, r0: 0.007, b: 0.004, at: [0, LH / 2, 0] });
-  k.fine(k => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.03, LH + 0.003, 0.03, { s: 'rubber', c: 0x1a1b1e, r0: 0.006, b: 0.003, at: [sx * (LW / 2 - 0.013), LH / 2, sz * (LD / 2 - 0.013)] }); });
-  k.box(0.302, 0.002, 0.118, { s: 'polymer', c: 0x15171a, r0: 0.003, at: [0, LH + 0.0002, -0.034] });
-  k.fine(k => { for (let r = 0; r < 5; r++) for (let c = 0; c < 13; c++) { if (r === 4 && c > 3 && c < 9) continue; k.blk(0.0172, 0.003, 0.0172, { s: 'plastic', c: 0x3b3f47, r: 0.5, at: [-0.1416 + c * 0.0236, LH + 0.0016, -0.084 + r * 0.0225] }); }
-    k.blk(0.112, 0.003, 0.0172, { s: 'plastic', c: 0x3b3f47, r: 0.5, at: [0, LH + 0.0016, 0.006] }); });      // (the space bar)
-  if (k.q > 0) k.box(0.29, 0.0025, 0.105, { s: 'plastic', c: 0x30333a, r0: 0.002, at: [0, LH + 0.0012, -0.039] });
-  k.box(0.095, 0.0012, 0.058, { s: 'plastic', c: 0x24272d, r: 0.55, r0: 0.004, at: [0, LH + 0.0002, 0.075] });
-  // the hinge, and the lid open past upright with the screen's bezel
-  k.cyl(0.007, 0.25, { s: 'alu', c: 0x3a3d44, rot: [0, PI / 2, 0], at: [0, LH - 0.001, hz + 0.004] });
-  k.box(LW, 0.228, 0.012, { s: 'polymer', c: 0x2c2f35, r0: 0.006, b: 0.003, rot: [-a, 0, 0], at: lid(0.11, 0) });
-  k.ext(rrect(-0.158, -0.099, 0.158, 0.099, 0.004), 0.0015, { s: 'polymer', c: 0x121316, holes: [rrect(-0.1555, -0.0955, 0.1555, 0.0955, 0.002)], rot: [-a, PI / 2, 0], at: lid(0.11, 0.00675), b: 0.0005 });
-  k.fine(k => { k.cyl(0.0022, 0.0015, { s: 'glass', at: lid(0.2165, 0.0063), rot: [-a, 0, 0] }); for (const sx of [-1, 1]) k.box(0.03, 0.03, 0.0135, { s: 'rubber', c: 0x1a1b1e, r0: 0.006, b: 0.003, rot: [-a, 0, 0], at: lid(0.211, 0).map((v, i) => i === 0 ? sx * (LW / 2 - 0.013) : v) }); });
-}
+// ---- the defuser's laptop: a file of its own (js/weapons/laptop.js)
+export { LAPTOP_LID, LAPTOP_PTS };
 
 export const ITEM = {
   bomb: { name: 'THE BOMB', build: bomb, wear: 0.5,
