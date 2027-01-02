@@ -81,7 +81,7 @@ export default async function () {
       m.say = say; const root = v.root, geo = RS.renderer.info.memory.geometries, big = v.bodies.some(o => o && o.r.hideHead); f.endMatch(); return { bad, n, at, took, slip, geo, gone: !root.parent && !v.root.children.length, big, after: RS.renderer.info.memory.geometries, t: Math.round(performance.now() - t0) };
     });
     if (process.env.PRINT) console.log('  ' + JSON.stringify(r)); for (const k in r.bad) C.ok(false, r.bad[k]);
-    console.log(`  the scran there ${r.took} ms after the match began, at ${r.at} s of it`); C.ok(r.at > 0, 'the scran was never ready to be drawn, in a minute'); for (const k of ['scran', 'eat', 'bin', 'both', 'falls']) C.ok(r.n[k] > 0, `never saw any: ${k} (${JSON.stringify(r.n)})`);
+    console.log(`  the scran there ${r.took} ms after the match began, at ${r.at} s of it`); /* (-1: never. 0 is there from the start) */ C.ok(r.at >= 0, 'the scran was never ready to be drawn, in a minute'); for (const k of ['scran', 'eat', 'bin', 'both', 'falls']) C.ok(r.n[k] > 0, `never saw any: ${k} (${JSON.stringify(r.n)})`);
     C.ok(r.slip <= r.n.feet * 0.015,      // (0.4 to 1.2% in eleven matches, every one different)
        `feet slide: ${r.slip} of ${r.n.feet} frames with a foot down`); C.ok(r.gone, 'its things are still in the place after'); C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));
   } finally { await b.close(); }

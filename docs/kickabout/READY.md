@@ -16,8 +16,10 @@ KICK ABOUT: six a side at The Astro, Waterside Farm. Not live: it waits for the 
 
 **Fail, and aren't KICK ABOUT's**
 - fivesview: in a falling tackle the hands go 6 to 12 cm under the grass. The same on claude/next (`js/armpath.js`, the arms' own work).
-- fiveskit and fivesui on iPhone: the cup's name boxes. The same on claude/next.
+- fiveskit and fivesui on iPhone: the cup's two-line names measure 1.8 px over the bottom of their box. The letters are 13 px in a line the iPhone counts as 16, so it's the blank under them. The same on claude/next.
 - The rest of the suite: nothing found that only KICK ABOUT broke, but it isn't all of it. About 77 tests never finished and 13 were cut off by time.
+
+**On GitHub, the last game code (1f993be0a), ten jobs, Android and iPhone**: 32 ok, 6 failed. Four of the six are the ones above. The other two: the line-up took 14.7 s on that slow machine (limit 12; it passed when run again), and "GOAL!" was looked for after a stall had outlasted it (claude/next fails it the same way; the check now measures again if its own wait overran, and passes). "The scran was never ready" on iPhone was the check reading 0 seconds as never: mended, not run again on iPhone.
 
 **Not perfect**
 - Ian's shirt has a small crease on top of each shoulder when his arms lift.
