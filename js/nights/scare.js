@@ -41,7 +41,7 @@ export function scare(who, t, yaw, id = who) {
   const inn = snap(t, STILL - 0.02, 0.12), H = u > 0 ? ARMS.UP : ARMS.HANG, G = u > 0 ? ARMS.REACH : ARMS.HANG; L = R = G; if (how === 'side') { x = -0.34 * (1 - inn); roll = 0.55 * (1 - inn); L = H; R = ARMS.HANG; } else if (how === 'round') { back = PI; hea[0] *= inn; L = R = ARMS.HANG; } else if (how === 'down') { y = 0.50 * (1 - snap(t, 0.10, 0.30)) - 0.005; L = R = H; } else if (how === 'far') L = G; else y = -0.46 * (1 - snap(t, 0.02, 0.38)); if (who === 'ben') R = ARMS.HOOK;
   if (how === 'round') d -= 0.06 * inn;
   // (Aidan, this year's and last year's: the pint's in the picture with him and screaming as well, in front of his chest, under his chin. So he stops a bit further off and higher up; and after his head's come round, the rest of him does)
-  const pint = who === 'aidan' && id !== 'spare', turn = pint && back ? snap(t, STILL + 0.03, 0.20) : 0; if (pint) { d += 0.13 * inn; y += 0.055 * inn; }
+  const pint = who === 'aidan' && id !== 'spare', turn = pint && back ? snap(t, STILL + 0.03, 0.20) : 0; if (pint) { d += (id === 'oldaid' ? 0.10 : 0.13) * inn; y += 0.055 * inn; }
   const l = mix('light'); l[2] = min(l[2], d - 0.26); const q = 0.34 * (0.35 + 0.65 * min(1, d / 0.62));      // (never past the end of their nose: it goes black down one side)
   o.face = put(d, x + jit(t, 1) * 0.006 * sh, y + 0.02 * on + jit(t, 2) * 0.006 * sh); o.add = { at: [e[0] + r[0] * l[0] + f[0] * l[2], e[1] + l[1], e[2] + r[2] * l[0] + f[2] * l[2]], c: [0.95 * q, 0.86 * q, 0.72 * q] };
   // (from the waist: its legs stay the other side of the table)

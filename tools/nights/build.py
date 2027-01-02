@@ -4,6 +4,7 @@
 #   python3 tools/nights/build.py [ronnie lewis aidan ben]
 # The file: gzip of a header (json: counts, where the joints are) then the arrays. Read by js/nights/folk.js
 import sys, os, io, json, gzip, struct, math, numpy as np
+import cook      # (tools/nights/cook.py: what Ben wears)
 sys.path.insert(0, os.path.dirname(__file__)); import glb
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 OUT = 'assets/nights'; np.random.seed(4)
@@ -14,7 +15,7 @@ INFO = {
   'ronnie': dict(iris=[112, 122, 120], apron=[32, 60, 46], trim=[214, 176, 84], skip=[], words='THE BOSS'),
   'lewis': dict(iris=[106, 92, 58], apron=[112, 28, 38], trim=[224, 208, 168], skip=[], words='HAPPY TO HELP'),
   'aidan': dict(iris=[74, 66, 60], apron=[36, 52, 92], trim=[220, 190, 120], skip=[], words='SAME AGAIN?'),
-  'ben': dict(iris=[88, 64, 44], apron=[222, 219, 210], trim=[96, 52, 130], skip=['shin', 'hand_r'], words='OUT OF ORDER'),
+  'ben': dict(iris=[88, 64, 44], apron=[222, 219, 210], trim=[96, 52, 130], skip=['hand_r'], words='HEAD COOK'),
   'dylan': dict(iris=[74, 128, 196], apron=[40, 44, 92], trim=[240, 236, 226], skip=[], words='PINTS!'),      # (only his head's made here: the rest of him's tools/nights/dylan.py)
 }
 # THEIR OWN MOUTHS AND EYES, read off a flat picture of each face from the front (the owner, 2027-01-01: the mouths to fit their real mouths, the eyes to look like their real ones). at0: that picture's top left corner (m), px: dots a metre.
@@ -303,9 +304,7 @@ def make(who):
                 for j in range(33): a = j / 32 * 2 * math.pi; PP.append([(wr[0] + dx) * s_, c_[0] + math.cos(a) * r_[0], c_[1] + math.sin(a) * r_[1]]); NN.append([(0.9 if i > 4 else 0) * s_, math.cos(a) / r_[0], math.sin(a) / r_[1]] if i < 5 else [s_, math.cos(a) * 0.5, math.sin(a) * 0.5])
             NN = np.array(NN, float); NN /= np.linalg.norm(NN, axis=1, keepdims=True); II = [q for i in range(len(cu_) - 1) for j in range(32) for q in ((i * 33 + j, i * 33 + j + 1, i * 33 + j + 33), (i * 33 + j + 1, i * 33 + j + 34, i * 33 + j + 33))]; O.add(PP, NN, None, II, HA, 4, np.array((24, 24, 27)) * WH, gloss=0.2)
         O.ball(M(wr), 0.023, HA); O.lathe(M(wr) + [-0.05 * s_, 0, 0], M(wr) + [0.03 * s_, 0, 0], [(0, 0.012), (1, 0.012)], FA, 2, (110, 112, 116), 10)
-        if hk:      # (Ben's right hand's been off for repair since 2019: a bar hook)
-            w = M(wr); O.lathe(w + [0.006 * s_, 0, 0], w + [-0.0 * s_ + 0.06 * s_, 0, 0], [(0, 0.0), (0, 0.036), (0.3, 0.036), (0.8, 0.02), (1, 0.014)], HA, 2, (128, 110, 70)); c = w + np.array([0.125 * s_, 0, 0]); pr = None
-            for i in range(15): a = math.pi * (1.0 - 1.5 * i / 14); q = c + np.array([math.cos(a) * 0.065 * s_, math.sin(a) * 0.065, 0]); pr is not None and O.lathe(pr, q, [(0, 0.0095 * (1 - 0.055 * i)), (1, 0.0095 * (1 - 0.055 * (i + 1)))], HA, 2, (176, 178, 182), 10); pr = q
+        if hk: cook.spatula(O, M(wr), s_)      # (Ben's right hand's been off for repair since 2019: something out of the kitchen drawer)
         n = [0, -1, 0]; lo_ = (S.T[:, :, 1].mean(1) < (kneeY + 0.06 if steelshin else 0.20)) & (S.T[:, :, 0].mean(1) * s_ > 0); leg, keep = Soup(S.T[lo_]), S.T[~lo_]; ks = np.array([ankX * s_ * 0.98, kneeY, kz]); an = np.array([ankX * s_, 0.098, at['foot_l'][2]])
         if steelshin: below, th = split(leg, n, -kneeY, THL if s_ > 0 else THR, SH); foot, _ = split(below, n, -0.098, SH, FO); keep = np.concatenate([keep, th.T]); O.ball(ks, 0.042, SH)
         else: foot, shin = split(leg, n, -0.098, SH, FO); keep = np.concatenate([keep, shin.T])
@@ -343,10 +342,12 @@ def make(who):
             if i == ne_ - 1: x = x - d_ * 0.0012
             if i > ne_: x = x + [d_ * 0.0003 - dn__ * 0.002, -d_ * 0.0016 - dn__ * 0.0026, -d_ * 0.014 - dn__ * 0.001][i - ne_ - 1]
             PP.append(x); CC.append(np.array((22, 22, 25)) * WH * (0.72 if i == ne_ - 1 else 1.12 if ne_ <= i < ne_ + 2 else 1))
-    PP = np.array(PP); II = np.array([q for i in range(ne_ + 3) for j in range(na_) for q in ((i * (na_ + 1) + j, (i + 1) * (na_ + 1) + j, i * (na_ + 1) + j + 1), (i * (na_ + 1) + j + 1, (i + 1) * (na_ + 1) + j, (i + 1) * (na_ + 1) + j + 1))]); NN = np.zeros_like(PP); fn = np.cross(PP[II[:, 1]] - PP[II[:, 0]], PP[II[:, 2]] - PP[II[:, 0]]); [np.add.at(NN, II[:, k], fn) for k in range(3)]; nr__ = NN.reshape(ne_ + 4, na_ + 1, 3); nr__[:, 0] += nr__[:, -1]; nr__[:, -1] = nr__[:, 0]; NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-12; yb, yw_ = cloth(PP); yokeP = PP; O.add(PP, NN, None, II, yb, 4, CC, gloss=0.22, W=yw_)
+    PP = np.array(PP); II = np.array([q for i in range(ne_ + 3) for j in range(na_) for q in ((i * (na_ + 1) + j, (i + 1) * (na_ + 1) + j, i * (na_ + 1) + j + 1), (i * (na_ + 1) + j + 1, (i + 1) * (na_ + 1) + j, (i + 1) * (na_ + 1) + j + 1))]); NN = np.zeros_like(PP); fn = np.cross(PP[II[:, 1]] - PP[II[:, 0]], PP[II[:, 2]] - PP[II[:, 0]]); [np.add.at(NN, II[:, k], fn) for k in range(3)]; nr__ = NN.reshape(ne_ + 4, na_ + 1, 3); nr__[:, 0] += nr__[:, -1]; nr__[:, -1] = nr__[:, 0]; NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-12; yb, yw_ = cloth(PP); yokeP = PP
+    if chef: cP_, girth, front_ = cook.coat(O, cloth, sh, el, wr, hipY, chin, np.array((22, 22, 25)) * WH); yokeP = np.concatenate([cP_, cook.trousers(O, cloth, hipY, kneeY, kz, ankX, at['foot_l'][2], (40, 41, 47))])      # (cut for him: none of what his scan had on)
+    else: O.add(PP, NN, None, II, yb, 4, CC, gloss=0.22, W=yw_)
     cq3 = clT[:, :, :3].mean(1) - yc; c_r = np.linalg.norm(cq3, axis=1); c_a = np.arctan2(cq3[:, 0], cq3[:, 2]); under_ = (np.arcsin(cq3[:, 1] / c_r) > 0.44 + 0.34 * np.abs(np.sin(c_a)) ** 3 + 0.07) & (c_r < 0.34); clT = clT[~under_]; print(who, 'under the yoke, gone:', int(under_.sum()))
-    O.soup(clT, cloth, near(([1, 0, 0], wr[0]), ([-1, 0, 0], wr[0]), ([0, -1, 0], -0.098), hp))
-    LP_ = [[math.sin(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_ + 0, max(chin - 0.060, cr[i % nt_, 1] - 0.014 - (0.006 if f_ < 1 else 0)), az + math.cos(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_] for f_ in (1.07, 0.66) for i in range(nt_ + 1)]; O.add(LP_, [[0, 0.35, 0.94]] * len(LP_), None, [t_ for i in range(nt_) for t_ in ((i, i + 1, i + nt_ + 2), (i, i + nt_ + 2, i + nt_ + 1))], CHE, 4, (24, 24, 27), gloss=0.1)      # (and across, between that and the neck: nothing to see down there)
+    chef or O.soup(clT, cloth, near(([1, 0, 0], wr[0]), ([-1, 0, 0], wr[0]), ([0, -1, 0], -0.098), hp))
+    LP_ = [[math.sin(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_ + 0, max(chin - 0.060, cr[i % nt_, 1] - 0.014 - (0.006 if f_ < 1 else 0)), az + math.cos(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_] for f_ in (1.07, 0.66) for i in range(nt_ + 1)]; O.add(LP_, [[0, 0.35, 0.94]] * len(LP_), None, [t_ for i in range(nt_) for t_ in ((i, i + 1, i + nt_ + 2), (i, i + nt_ + 2, i + nt_ + 1))], CHE, 4, np.array((24, 24, 27)) * (WH * 0.62 if chef else 1), gloss=0.1)      # (and across, between that and the neck: nothing to see down there)
     fr_ = float(q_[nt_ // 2]); O.lathe([0.004, chin - 0.036, az + fr_ + 0.0098], [0.004, chin - 0.112, az + fr_ + 0.030], [(0, 0.0007), (1, 0.0007)], CHE, 4, (9, 9, 11) if not chef else (150, 147, 140), 6, 0.1)      # (the front of the shirt: where it does up, and its buttons)
     for y_ in (0.046, 0.074): u_ = (y_ - 0.036) / 0.076; O.ball([-0.004, chin - y_, az + fr_ + 0.0102 + 0.020 * u_ ** 1.3], 1, CHE, 4, (60, 60, 66) if not chef else (200, 197, 188), 12, 0.7, (0.0042, 0.0042, 0.0016))
     # ---- the face. the sockets first: cut out as a twelve-sided hole from the front, a rim set in each
@@ -482,7 +483,7 @@ def make(who):
     NN = np.array(NN); NN /= np.linalg.norm(NN, axis=1, keepdims=True); O.add(PP, NN, None, II, JAW, 12, CC, edge=np.zeros(len(PP)), gloss=0.35)
     # ---- what they wear over it: an apron off the shape of their own front, a badge, a bow tie, something to carry
     fz = np.full((120, 60), -9.0); V = P[(np.abs(P[:, 0]) < 0.30) & (P[:, 1] > 0.3) & (P[:, 1] < 1.5)]
-    V = np.concatenate([V, yokeP[(np.abs(yokeP[:, 0]) < 0.29) & (yokeP[:, 1] < 1.49)]])
+    V = np.concatenate([V[:0] if chef else V, yokeP[(np.abs(yokeP[:, 0]) < 0.29) & (yokeP[:, 1] < 1.49) & (yokeP[:, 1] > 0.3)]])
     for p in V: i, j = int((p[1] - 0.3) / 0.01), int((p[0] + 0.3) / 0.01); i < 120 and j < 60 and fz.__setitem__((i, j), max(fz[i, j], p[2]))
     for _ in range(40):      # (holes filled from round about)
         b_ = fz < -5
@@ -500,15 +501,18 @@ def make(who):
         for j in range(nu + 1): u = j / nu * 2 - 1; x = u * W; gi, gj = min(118, max(0, (y - 0.3) / 0.01)), min(58, max(0, (x + 0.3) / 0.01)); a0, b0 = int(gi), int(gj); fa_, fb = gi - a0, gj - b0; z = (fz[a0, b0] * (1 - fa_) + fz[a0 + 1, b0] * fa_) * (1 - fb) + (fz[a0, b0 + 1] * (1 - fa_) + fz[a0 + 1, b0 + 1] * fa_) * fb; z += 0.014 + (0.012 * math.sin(u * 7 + v * 2) * max(0, (yw - y) / (yw - yh)) if y < yw else 0); PP.append([x, y, z]); UU.append([0.02 + (u * W / 0.23 * 0.5 + 0.5) * 0.60, 0.02 + v * 0.96]); BB.append(0)
     PP = np.array(PP); I = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, (i + 1) * (nu + 1) + j, i * (nu + 1) + j + 1), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j, (i + 1) * (nu + 1) + j + 1))]); NN = np.zeros_like(PP); fn = np.cross(PP[I[:, 1]] - PP[I[:, 0]], PP[I[:, 2]] - PP[I[:, 0]])
     for k in range(3): np.add.at(NN, I[:, k], fn)
-    NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; BB, BW = cloth(PP * [0.5, 1, 1]); O.add(PP, NN, UU, I, BB, 1, gloss=0.12, W=BW); tr = X['trim']
+    NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; BB, BW = cloth(PP * [0.5, 1, 1]); tr = X['trim']
+    if chef: cook.apron(O, cloth, girth, yw + 0.01, yh, X['apron'])
+    else: O.add(PP, NN, UU, I, BB, 1, gloss=0.12, W=BW)
     zc = lambda x, y: float(fz[min(119, max(0, int((y - 0.3) / 0.01))), min(59, max(0, int((x + 0.3) / 0.01)))])
+    if chef: zc = lambda x, y: max(front_(x + a, y + b) for a in (-0.006, 0, 0.006) for b in (-0.006, 0, 0.006))
     for s_ in (-1, 1):
         L = [np.array([s_ * (0.1 - 0.0 * t), yt + t * (headY - 0.07 - yt), 0]) for t in np.linspace(0, 1, 7)]
         for i, q in enumerate(L): q[0] = s_ * (0.1 - 0.02 * (i / 6) ** 2); q[2] = zc(q[0], min(q[1], sh[1] + 0.02)) + 0.011 - max(0, q[1] - sh[1]) * 0.9
         for p, q in zip(L, L[1:] if not chef else []): O.lathe(p, q, [(0, 0.0075), (1, 0.0075)], CHE, 4, X['apron'], 8, 0.1)
         y = hipY + 0.09; L = [np.array([s_ * (0.2 + 0.03 * math.sin(t * 1.5)), y, zc(0.19 * s_, y) + 0.008 - t * 0.2]) for t in np.linspace(0, 1, 5)]
-        for p, q in zip(L, L[1:]): O.lathe(p, q, [(0, 0.008), (1, 0.008)], CHE, 4, X['apron'], 8, 0.1)
-    by = sh[1] - 0.085; bx = 0.146; bz = zc(bx, by) + 0.012; nb = np.array([-(zc(bx + .02, by) - zc(bx - .02, by)) / .04, -(zc(bx, by + .02) - zc(bx, by - .02)) / .04, 1]); nb /= np.linalg.norm(nb); rx = np.cross([0, 1, 0], nb); rx /= np.linalg.norm(rx); O.box(np.array([bx, by, bz]), [0.041, 0.0165, 0.0025], CHE, 1, (255, 255, 255), np.stack([rx, np.cross(nb, rx), nb], 1), 0.7, uv=(0.645, 0.02, 0.335, 0.135))
+        for p, q in zip(L, L[1:] if not chef else []): O.lathe(p, q, [(0, 0.008), (1, 0.008)], CHE, 4, X['apron'], 8, 0.1)
+    by = sh[1] - 0.085; bx = 0.146; bz = zc(bx, by) + (0.012 if not chef else 0.005); nb = np.array([-(zc(bx + .02, by) - zc(bx - .02, by)) / .04, -(zc(bx, by + .02) - zc(bx, by - .02)) / .04, 1]); nb /= np.linalg.norm(nb); rx = np.cross([0, 1, 0], nb); rx /= np.linalg.norm(rx); O.box(np.array([bx, by, bz]), [0.041, 0.0165, 0.0025], CHE, 1, (255, 255, 255), np.stack([rx, np.cross(nb, rx), nb], 1), 0.7, uv=(0.645, 0.02, 0.335, 0.135))
     ty = sh[1] + 0.022; tz = zc(0, min(1.49, ty)) + 0.014
     if who == 'ronnie':
         for s_ in (-1, 1): O.ball([s_ * 0.034, ty, tz], 0.03, CHE, 4, tr if who == 'ronnie' else (150, 30, 40), 12, 0.3, (1, 0.62, 0.36))
@@ -555,14 +559,14 @@ def make(who):
             for j in (4, 16): q = g_[i, j]; n0_ = len(O.W); O.ball(q + [0, 0, 0.0035], 1, CHE, 4, (34, 32, 36), 16, 0.8, (0.0098, 0.0098, 0.0048)); w_ = float(cloth(np.array([q]))[1][0]); O.W[n0_:] = [np.full(len(w), w_) for w in O.W[n0_:]]
         # (the scarf: a roll round the collar, a knot, two ends)
         q_, cr, az, nt_ = cq_, cr_t, caz, 40; red = (158, 34, 38); Lp = []
-        for i in range(49): a = i / 48 * 2 * math.pi; rr2 = float(np.interp((a + math.pi) % (2 * math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[q_, q_[0]])) + 0.014; Lp.append([math.sin(a) * rr2, chin - 0.064 + 0.024 * float(smooth(0.5, 2.2, min(a, 2 * math.pi - a))), az + math.cos(a) * rr2])
+        for i in range(49): a = i / 48 * 2 * math.pi; rr2 = float(np.interp((a + math.pi) % (2 * math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[q_, q_[0]])) + 0.017; Lp.append([math.sin(a) * rr2, chin - 0.054 + 0.024 * float(smooth(0.5, 2.2, min(a, 2 * math.pi - a))), az + math.cos(a) * rr2])
         for dy, r_ in ((0, 0.0105), (-0.011, 0.0090), (0.0095, 0.0075)): O.tape(np.array(Lp) + [0, dy, 0.001 if dy else 0.003], r_, CHE, 4, np.array(red) * (1 if not dy else 0.88), 12)
-        kz_ = Lp[0][2] + 0.012; ky = chin - 0.070; O.ball([0.004, ky, kz_], 1, CHE, 4, red, 20, 0.15, (0.019, 0.016, 0.014))
+        kz_ = Lp[0][2] + 0.012; ky = chin - 0.062; O.ball([0.004, ky, kz_], 1, CHE, 4, red, 20, 0.15, (0.019, 0.016, 0.014))
         for s_, ln in ((1, 0.085), (-1, 0.070)):
             PP = []; nu, nv = 8, 10
             for i in range(nv + 1):
                 v = i / nv; y = ky - 0.006 - ln * v; cx_ = 0.004 + s_ * (0.006 + 0.028 * v); w_ = 0.007 + 0.019 * v
-                for j in range(nu + 1): u = j / nu * 2 - 1; x = cx_ + u * w_; PP.append([x, y - 0.006 * u * s_ * v, max(zc(x, y) + 0.015, kz_ - 0.004 - 0.35 * ln * v) + 0.004 * math.cos(u * 5) * (1 - 0.5 * v)])
+                for j in range(nu + 1): u = j / nu * 2 - 1; x = cx_ + u * w_; PP.append([x, y - 0.006 * u * s_ * v, max(zc(x, y) + 0.016, kz_ - 0.002 - 0.9 * ln * v) + 0.004 * math.cos(u * 5) * (1 - 0.5 * v)])
             PP = np.array(PP); II = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, (i + 1) * (nu + 1) + j, i * (nu + 1) + j + 1), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j, (i + 1) * (nu + 1) + j + 1))]); O.add(PP, nrm(PP, II), None, II, CHE, 4, red, gloss=0.12)
         # (the hat: a band that fits his own head, and the tall part pleated into it, puffed out and flopping a bit over one side)
         ht = head.T[:, :, :3].reshape(-1, 3); by = eyes[0][1] + 0.052; tilt = 0.10; na_ = 120; hcx = float(np.median(ht[np.abs(ht[:, 1] - by) < 0.01, 0])); k = (ht[:, 1] > by - 0.004) & (ht[:, 1] < by + 0.050); hcz = (np.percentile(ht[k, 2], 1) + np.percentile(ht[k, 2], 99)) / 2; hq = ht[k] - [hcx, 0, hcz]; hr_, ha_ = np.hypot(hq[:, 0], hq[:, 2]), np.arctan2(hq[:, 0], hq[:, 2]); sec = np.array([np.percentile(hr_[np.abs((ha_ - a + math.pi) % (2 * math.pi) - math.pi) < 0.2], 98) for a in np.arange(na_) / na_ * 2 * math.pi]); sec = sum(np.roll(sec, k) for k in range(-7, 8)) / 15 + 0.0055
@@ -570,12 +574,6 @@ def make(who):
         for y, dr_, pl_ in rw:
             for j in range(na_ + 1): a = (j % na_) / na_ * 2 * math.pi; r_ = max(0.0, sec[j % na_] + dr_) + pl_ * 0.0042 * math.cos(a * 20); fl_h = float(smooth(0.06, 0.21, y)); PP.append([hcx + math.sin(a) * r_ + 0.030 * fl_h, by + y - tilt * (math.cos(a) * -r_) * 0.9 * (1 - 0.4 * fl_h) - 0.020 * fl_h * math.sin(a) + 0.004 * pl_ * math.sin(a * 3 + 1), hcz + math.cos(a) * r_ - 0.012 * fl_h]); CC.append(np.array((214, 211, 202)) * (1 - 0.20 * pl_ * (0.5 - 0.5 * math.cos(a * 20))) * (0.80 if 0.0575 < y < 0.0645 else 1))
         PP = np.array(PP); m_ = na_ + 1; II = np.array([q for i in range(len(rw) - 1) for j in range(na_) for q in ((i * m_ + j, i * m_ + j + 1, (i + 1) * m_ + j), (i * m_ + j + 1, (i + 1) * m_ + j + 1, (i + 1) * m_ + j))]); N_ = nrm(PP, II).reshape(len(rw), m_, 3); N_[:, 0] += N_[:, -1]; N_[:, -1] = N_[:, 0]; O.add(PP, N_.reshape(-1, 3), None, II, HEA, 4, CC, gloss=0.08)
-    if who == 'ben':      # (a beer mat for a patch)
-        HZ = head.T[:, :, :3].reshape(-1, 3); HZ = HZ[(np.abs(HZ[:, 0] - eyes[1][0] + 0.003) < 0.024) & (np.abs(HZ[:, 1] - eyes[1][1]) < 0.024)]; c = np.array([eyes[1][0] - 0.003, eyes[1][1] - 0.001, np.percentile(HZ[:, 2], 99.7) + 0.0026]); O.box(c, [0.0225, 0.0235, 0.0016], HEA, 1, (255, 255, 255), None, 0.1, uv=(0.66, 0.2, 0.30, 0.26)); pr = None
-        HV = head.T[:, :, :3].reshape(-1, 3); L = []
-        for i in range(33):
-            a_ = i / 32 * 2 * math.pi; y = c[1] + 0.008 + 0.032 * (1 + math.sin(a_)); d_ = np.array([math.sin(a_), math.cos(a_)]); q = HV[np.abs(HV[:, 1] - y) < 0.008][:, [0, 2]] - [0, hz]; al = q @ d_; ok = np.abs(q @ [d_[1], -d_[0]]) < 0.02; r_ = (al[ok].max() if ok.any() else 0.09) + 0.004; L.append(np.array([d_[0] * r_, y, hz + d_[1] * r_]))
-        for p_, q_ in zip(L, L[1:]): not (p_[0] > 0.0 and p_[2] > hz + 0.06 and p_[0] < 0.0) and O.lathe(p_, q_, [(0, 0.0028), (1, 0.0028)], HEA, 4, (24, 20, 20), 6)
     # ---- the picture: their own, with the top painted black and the bottoms dark, never the skin
     im = Image.open(io.BytesIO(m['pic'])).convert('RGB'); A = np.asarray(im).astype(float) / 255; hh, ww = A.shape[:2]; mk = Image.new('L', (ww, hh), 0); dr = ImageDraw.Draw(mk); cen = P[m['I']].mean(1); uv = U[m['I']] * [ww, hh]; lim = chin - 0.03
     # (the dark line where their lips were shut goes: it'd be a black edge round an open mouth. Each lip's own colour, from a bit further up it)
