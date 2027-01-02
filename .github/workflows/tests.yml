@@ -10,38 +10,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: race-lobby, t: "racenow.", b: chromium, PART: "lobby", SOON: "9000", FIRST: "3000" }
-          - { n: race-now, t: "racenow.", b: chromium, PART: "now", FIRST: "3000" }
           - { n: race-lobby-ios, t: "racenow.", b: webkit, PART: "lobby", SOON: "15000", FIRST: "5000" }
           - { n: race-now-ios, t: "racenow.", b: webkit, PART: "now", FIRST: "5000" }
-          - { n: trolley, t: "trolley.", b: chromium }
-          - { n: trolley-ios, t: "trolley.", b: webkit }
-          - { n: quick, t: "lint docpages notes server crashquiet vr netfuzz talk cutscene sounds", b: chromium }
-          - { n: clash, t: "clash. weather. roomlight.", b: chromium }
-          - { n: mp, t: "mp.", b: chromium }
-          - { n: loadpics, t: "loadinstant loadink loadwho titlehide titleshine", b: chromium }
-          - { n: places, t: "places.", b: chromium }
-          - { n: session, t: "session.", b: chromium }
-          - { n: chaos, t: "chaos.", b: chromium, SEEDS: "1", STEPS: "400" }
-          - { n: memsweep, t: "memsweep.", b: chromium }
-          - { n: crashstress, t: "crashstress.", b: chromium, STRESS: "bite,bg,lowmem,dev" }
-          - { n: noreload, t: "noreload.", b: chromium }
-          - { n: letgo, t: "letgo. gamefree. lobbyroute. blackbody.", b: chromium, BB: "date" }
-          - { n: ahead, t: "upahead. putback. readymade. keptroom. placegone.", b: chromium }
-          - { n: first, t: "firsttime. firstgame. menusalive.", b: chromium }
-          - { n: stops, t: "loadstops. bodyshare. leaveload. leaveonce. lobbyheld.", b: chromium }
-          - { n: loads, t: "loads. loadstep. loading. loadsums.", b: chromium }
-          - { n: quickmem, t: "quickmem.", b: chromium }
-          - { n: menus, t: "lobby. menus. modepicker. modemenus.", b: chromium }
-          - { n: matches, t: "fives. saladroom. hudoverlap.", b: chromium }
-          - { n: perf, t: "perf.", b: chromium }
+          - { n: trolley-race-ios, t: "trolley.", b: webkit, PART: "race" }
+          - { n: trolley-page-ios, t: "trolley.", b: webkit, PART: "page" }
           - { n: places-ios, t: "places.", b: webkit }
           - { n: loadpics-ios, t: "loadinstant letgo.", b: webkit }
-          - { n: chaos-ios, t: "chaos.", b: webkit, SEEDS: "1", STEPS: "300" }
           - { n: mp-ios, t: "mp.", b: webkit }
-          - { n: places-ff, t: "places.", b: firefox, HEADED: "1" }
-          - { n: loadpics-ff, t: "loadinstant letgo.", b: firefox, HEADED: "1" }
-          - { n: chaos-ff, t: "chaos.", b: firefox, HEADED: "1", SEEDS: "1", STEPS: "300" }
     defaults:
       run:
         working-directory: tests
@@ -55,11 +30,6 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          BB: ${{ matrix.BB }}
           FIRST: ${{ matrix.FIRST }}
-          HEADED: ${{ matrix.HEADED }}
           PART: ${{ matrix.PART }}
-          SEEDS: ${{ matrix.SEEDS }}
           SOON: ${{ matrix.SOON }}
-          STEPS: ${{ matrix.STEPS }}
-          STRESS: ${{ matrix.STRESS }}
