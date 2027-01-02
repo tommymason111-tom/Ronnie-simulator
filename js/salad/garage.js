@@ -13,6 +13,7 @@ export const MORE = {
   tommy5: { name: 'THE COUNTRYMAN', c: ['#474644', '#0d0d10'], joke: 'Goes anywhere. Mostly Tesco.', horn: 'toot', trail: 'smoke', bang: 'broccoli' },
   tommy6: { name: 'THE BALL', c: ['#e8eaee', '#14151a'], joke: 'It\'s his ball. If he goes home, so does everyone.', horn: 'whistle', trail: 'dust', bang: 'broccoli' },
   tommy7: { name: 'THE KOPPARBERG MOBILE', c: ['#131316', '#d9a02a'], joke: 'Best served chilled. Like his driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
+  tommy8: { name: 'THE C2C', c: ['#f3f4f6', '#bb0b7f'], joke: 'He always gets it to work. Rarely on time.', horn: 'toot', trail: 'sparks', bang: 'rubbish' },
   chloe2: { name: 'THE WAGAMAMA', c: ['#f8f6f2', '#d20a0a'], joke: 'Ordered no prawns. Got three.', horn: 'ping', trail: 'petals', bang: 'lettuce' },
   chloe3: { name: 'THE GOOD BOY', c: ['#c98a4b', '#f3dcb6'], joke: 'Chester\'s driving. She\'s just holding on.', horn: 'squelch', trail: 'hair', bang: 'lettuce' },
   chloe4: { name: 'OLD BIG EARS', c: ['#e6e9f2', '#0b1f6b'], joke: 'Won it. Put a salad in it.', horn: 'airhorn', trail: 'confetti', bang: 'lettuce' },
@@ -89,7 +90,7 @@ export const developing = () => { try { return sessionStorage.getItem('rs_dev') 
 const NAME = { aidan: 'AIDAN O', aidanw: 'AIDAN W' }; export const nm = (w) => NAME[w] || w.toUpperCase();
 // (the owner, 2027-01-01: "Don't need to do unlock details for these yet I'm just deciding what cars to add": they're everybody's who's him, till somebody says how they're won)
 export const NO_CAR = new Set(['oliver6', 'oliver7', 'ronnie6']);      // (only somebody on a bike, on foot, or sat on nothing: nothing to spray or bolt anything to)
-const FREE = new Set(['ronnie5', 'ronnie6', 'ronnie7', 'ronnie8', 'oliver6', 'oliver7', 'oliver8', 'dylan5', 'alfie5', 'dylan6', 'dylan7', 'noah5', 'noah6', 'connor5', 'ian5', 'tommy5', 'tommy6', 'tommy7', 'ben5', 'ben6', 'aidanw5', 'aidan5', 'joe5']);
+const FREE = new Set(['ronnie5', 'ronnie6', 'ronnie7', 'ronnie8', 'oliver6', 'oliver7', 'oliver8', 'dylan5', 'alfie5', 'dylan6', 'dylan7', 'noah5', 'noah6', 'connor5', 'ian5', 'tommy5', 'tommy6', 'tommy7', 'tommy8', 'ben5', 'ben6', 'aidanw5', 'aidan5', 'joe5']);
 function need(kind, id) {
   const d = data(), of = (have, n, line) => ({ have: Math.min(have, n), of: n, line, ok: have >= n }); if (kind === 'car') { if (FREE.has(id) || id === firstOf(whose(id))) return of(0, 0, 'Yours'); const w = whose(id), b = d.by[w] || {}, n = which(id); return n === 2 ? of(b.m || 0, 1, `Finish a match as ${nm(w)}`) : n === 3 ? of(b.w || 0, 2, `Win 2 matches as ${nm(w)}`) : n === 4 ? of(b.g || 0, 5, `Score 5 goals as ${nm(w)}`) : n === 5 ? of(b.w || 0, 5, `Win 5 matches as ${nm(w)}`) : n === 6 ? of(b.m || 0, 10, `Finish 10 matches as ${nm(w)}`) : n === 7 ? of(b.g || 0, 15, `Score 15 goals as ${nm(w)}`) : n === 8 ? of(b.w || 0, 8, `Win 8 matches as ${nm(w)}`) : of(0, 0, 'Yours'); }
   const q = (kind === 'ball' ? BALLS : TRAILS).find(x => x.id === id); if (!q) return of(0, 1, ''); if (!q.by) return of(0, 0, 'Yours'); if (q.by === 'gof') return of((d.by[q.who] || {}).g || 0, 1, `Score a goal as ${nm(q.who)}`); return of(d.t[q.by], q.n, SAY[q.by][q.n > 1 ? 1 : 0].replace('#', q.n)); }
