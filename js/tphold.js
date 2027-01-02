@@ -97,7 +97,7 @@ export function holdAim(av, dt) {
   if (H.n - H.aimN > 3) { H.w = 0; H.up = null; H.pt = null; } H.aimN = H.n;
   const on = H.miss < 3 && H.gm && H.gm.visible !== false && r.mode === 'anim';
   H.w = clamp(H.w + (on ? dt : -dt) / 0.2, 0, 1);
-  if (H.w <= 0) { H.up = null; H.pt = null; av.gunHold = null; dropFit(av); return 0; }
+  if (H.w <= 0) { H.up = null; H.pt = null; H.ubv = 0; av.gunHold = null; dropFit(av); return 0; }
   const w = smooth(H.w), lq = av.lookQ || _q.identity(); _e.setFromQuaternion(lq, 'YXZ');
   const aim = wrap(_e.y + Math.PI), pitch = clamp(_e.x, -1.2, 1.2), run = smooth(H.run);
   // (the upper body after the aim: quick, never overshooting; the legs follow on their own spring, main.js)
@@ -114,7 +114,9 @@ export function holdAim(av, dt) {
   // twist and swing softened (the gun's on it). On the sprint carry it runs as it would
   // (the left hand under the gun (underOf, below) and short of its fore-end: the left shoulder further forward, as far as
   // 41 degrees, as anyone with short arms stands to a rifle. H.ub: how short it was, eased, holdPlace)
-  const blade = ((H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.5 : H.kind === 'one' ? 0.18 : 0) + (H.kind === 'rifle' ? 0.3 * (H.ub || 0) + (H.gm.userData.model && H.gm.userData.model.act === 'pump' ? 0.65 : 0.4) * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0) : 0)) * (1 - run), keep = 0.35 + 0.65 * run;
+  // (ubv: that shoulder's turn as it's used: eased off when nothing's asking for it any more. It was dropped two frames after the gun was put away, and Ronnie's chest turned 17 degrees in one)
+  { const to = H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0; H.ubv = clamp(to, (H.ubv || 0) - 3 * dt, (H.ubv || 0) + 3 * dt); }
+  const blade = ((H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.5 : H.kind === 'one' ? 0.18 : 0) + (H.kind === 'rifle' ? 0.3 * (H.ub || 0) + 0.4 * (H.ubv || 0) : 0)) * (1 - run), keep = 0.35 + 0.65 * run;
   _q2.identity().slerp(P.chest, keep);
   _q3.setFromAxisAngle(_Y, wrap(tw - blade)).multiply(_q.setFromAxisAngle(_X, -H.pt * 0.22 * (1 - run))).multiply(_q2);
   if (w >= 0.999) P.chest.copy(_q3); else P.chest.slerp(_q3, w);
@@ -170,7 +172,7 @@ export function holdPlace(av, fk, dt) {
     // (a pistol with a grip under its front, in hands that take it (underFit): held closer in, as far as the left arm
     // needs to reach it, both elbows bent. At arm's length the front grip's 10cm past the left hand)
     if (K === 'pistol' && cupped(H, r)) _v.set(...CUPPED).multiplyScalar(kH).applyQuaternion(_qa).add(_mid);
-    else if (K === 'pistol') _v.set(0.015, -0.07, -0.4 + 0.22 * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0)).multiplyScalar(kH).applyQuaternion(_qa).add(_mid);       // out in front in both hands
+    else if (K === 'pistol') _v.set(0.015, -0.07, -0.4 + 0.22 * (H.ubv || 0)).multiplyScalar(kH).applyQuaternion(_qa).add(_mid);       // out in front in both hands
     else if (K === 'hip') _v.set(-0.03, -0.2, -0.34).multiplyScalar(kH).applyQuaternion(_qa).add(_sR);    // under the chest and out in front, in both hands, the left shoulder forward for it (at the hip, the left arm was 14cm short of its grip and the gun half in his side; over their stomach, as it was till 2.31.543, both forearms went through it)
     else _v.set(-0.07, -0.05, -0.44).multiplyScalar(kH).applyQuaternion(_qa).add(_sR);                   // one hand, out in front
     if (H.near > 0) _v.add(_v2.set(0, 0, H.near).applyQuaternion(_qa));      // (in closer: below)
@@ -312,13 +314,16 @@ function underFit(H, gm, s, DL, r, dt) {
   let bk = Math.min(H.ubk || 0, max), c = at(bk); if (!c) { bk = 0; c = at(0); }
   if (c.d > Rm) { while (c.d > Rm && bk < max) { const n = at(bk + 1); if (n === null) return null; if (!n) break; c = n; bk++; } at(bk); }
   else if (bk > 0) { const n = at(bk - 1); if (n && n.d < Rm - 0.012) { bk--; c = n; } else at(bk); }      // (at: _fm's left as this one's)
-  // (still short of it, as far back as it goes: the left shoulder further forward (holdAim's blade), till the arm reaches)
-  H.ub2 = clamp((H.ub2 || 0) + clamp((c.d - (Rm - 0.004)) * 40, -1, 1) * clamp(dt || 0, 0, 0.1) * 1.5, 0, 1); H.ub2F = r.frameNo || 0;
   H.ubk = bk; const q = new THREE.Quaternion(); _fm.decompose(_fw, q, _fs); const wrist = new THREE.Vector3(F.wrist[0], F.wrist[1], F.wrist[2]).applyMatrix4(_fm);
-  // (and with that shoulder as far forward as it goes: the same hold slid back along the fore-end, to where the arm does reach and never off it. Till 2 January 2027 it was left where it
-  // was and the hand stopped short, up to 11cm off the gun for Tommy)
-  const nk = gm.userData.nodes && gm.userData.nodes.grip_L && gm.userData.nodes.grip_L.userData.kind; if (H.kind === 'rifle' && nk !== 'vgrip' && c.d > Rm && max - bk > 0) {
-    const z = _v2.set(0, 0, 1).applyQuaternion(gm.getWorldQuaternion(_uq)), e = _v.copy(wrist).sub(off).sub(_sL), b = e.dot(z), disc = b * b - e.lengthSq() + Rm * Rm; wrist.addScaledVector(z, clamp(disc >= 0 ? -b - Math.sqrt(disc) : -b, 0, (max - bk) * 0.02)); }
+  // (still short of it, as far back as it goes: the same hold slid back along the fore-end, to where the arm does reach and never off it. Till 2 January 2027 it was left where it was and the
+  // hand stopped short, up to 11cm off the gun for Tommy)
+  let d = c.d; const nk = gm.userData.nodes && gm.userData.nodes.grip_L && gm.userData.nodes.grip_L.userData.kind, pump = gm.userData.model && gm.userData.model.act === 'pump';
+  if (H.kind === 'rifle' && nk !== 'vgrip' && c.d > Rm && max - bk > 0) {
+    const z = _v2.set(0, 0, 1).applyQuaternion(gm.getWorldQuaternion(_uq)), e = _v.copy(wrist).sub(off).sub(_sL), b = e.dot(z), disc = b * b - e.lengthSq() + Rm * Rm; wrist.addScaledVector(z, clamp(disc >= 0 ? -b - Math.sqrt(disc) : -b, 0, (max - bk) * 0.02));
+    if (pump) d = _v.copy(wrist).sub(off).distanceTo(_sL) - 0.006; }
+  // (and the left shoulder further forward (holdAim's blade), till the arm reaches: before the hand's slid, or on a pump, as good a hold anywhere along it, only for what sliding leaves. The
+  // other way round, Ronnie stood 59 degrees side on with the shotgun, for a hand a little short of the middle of the pump)
+  H.ub2 = clamp((H.ub2 || 0) + clamp((d - (Rm - 0.004)) * 40, -1, 1) * clamp(dt || 0, 0, 0.1) * 1.5, 0, 1); H.ub2F = r.frameNo || 0;
   return { wrist, aim: wrist.clone().sub(off), q, l2, kind: 'fit', fit: c.fit };
 }
 // (how far back a hand under the gun's front goes before it meets the magazine, in 2cm steps)
