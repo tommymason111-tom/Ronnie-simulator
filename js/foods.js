@@ -13,7 +13,8 @@ import { roomNum } from './roomopts.js';
 import { pintGeo, pintGeoLow, pintMat, glassMaterial } from './pint.js';
 import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.js';
 import { loadSfx } from './audio.js';
-import { sp, bev as bevel, turned as lathed, surfMat, WOOD } from './levels/surface.js';
+import { bev as bevel, turned as lathed, surfMat } from './levels/surface.js';
+import { chairGeo } from './chairs.js';
 import { whole } from './levels/standin.js'; const bev = whole(bevel), turned = whole(lathed);
 import { PROP, propGeo, addItemNodes } from './weapons/items.js';
 import { NEW_ON, newFood, itemObject, displayParts, whenReady, pickNew, footOf, insideOf, restModels } from './newitems.js';
@@ -444,49 +445,6 @@ function beermatGeo(v) {
   const [a, b] = MATC[v % MATC.length];
   return (matGeos[v] = merge([part(bev(0.095, 0.003, 0.095, 0.0012, 2), a), part(bev(0.08, 0.001, 0.08, 0.0004, 1), b, [0, 0.0014, 0]), part(bev(0.07, 0.0012, 0.07, 0.0005, 1), a, [0, 0.0018, 0]),
     part(turned([[0.019, 0], [0.024, 0], [0.024, 0.0008], [0.019, 0.0008], [0.019, 0]], 24), b, [0, 0.0024, 0]), part(STAR.clone(), b, [0, 0.0021, 0])]));
-}
-// the pub's honey-pine wheelback chair (stands on y = -0.3: the item is a 0.3 ball for physics), facing -z. Made like the
-// real thing: a dished saddle seat rounded off at the back, four turned legs splayed out with an H stretcher, two turned
-// back posts, a wide steam-bent top rail, the pierced splat with its wheel, turned spindles either side; varnished pine
-// (surface.js: the grain runs along each piece)
-const PINEC = [0xd49a52, 0xcc9048, 0xd8a25c];
-const chairGeos = [];
-const LEG = [[0.014, 0], [0.017, 0.012], [0.02, 0.05], [0.022, 0.12], [0.018, 0.155], [0.024, 0.185], [0.024, 0.215], [0.018, 0.245], [0.021, 0.3], [0.021, 0.38], [0.017, 0.43], [0.0165, 0.445]];
-const SPINDLE = [[0.008, 0], [0.0105, 0.06], [0.009, 0.16], [0.0075, 0.32], [0.0065, 0.43], [0.006, 0.45]];
-const POST = [[0.017, 0], [0.019, 0.04], [0.016, 0.08], [0.021, 0.11], [0.019, 0.2], [0.016, 0.3], [0.0145, 0.42], [0.015, 0.45]];
-const STRETCH = [[0.009, 0], [0.011, 0.03], [0.014, 0.15], [0.016, 0.17], [0.014, 0.19], [0.011, 0.31], [0.009, 0.34]];
-function chairGeo(v) {
-  if (chairGeos[v]) return chairGeos[v];
-  const C = PINEC[v % 3], D = new THREE.Color(C).multiplyScalar(0.84).getHex(), y0 = -0.3, p = [], W = (g, col, pos, rot, grain) => p.push(sp(g, col, WOOD, pos, rot, { gloss: 0.42, grain }));
-  const Y = new THREE.Vector3(0, 1, 0);
-  // the seat: dished in the middle, the back corners rounded away, a softened edge all round
-  { const g = bev(0.44, 0.045, 0.42, 0.016, 2), q = g.attributes.position;
-    for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), y = q.getY(i), bz = Math.max(0, z / 0.21);
-      q.setX(i, x * (1 - 0.2 * bz * bz * bz)); if (y > 0) q.setY(i, y - 0.009 * Math.max(0, 1 - (x / 0.2) ** 2) * Math.max(0, 1 - ((z + 0.02) / 0.19) ** 2)); }
-    g.computeVertexNormals(); W(g, C, [0, y0 + 0.455, -0.01], [0, 0, 0], new THREE.Vector3(1, 0, 0)); }
-  // legs: turned, splayed out a little at the foot
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = turned(LEG, 10); g.translate(0, -0.445, 0);
-    W(g, C, [sx * 0.165, y0 + 0.445, sz * 0.15], [-sz * 0.08, 0, sx * 0.08], Y); }
-  // the H stretcher: front-to-back each side, one across the middle
-  for (const sx of [-1, 1]) { const g = turned(STRETCH, 8); g.translate(0, -0.17, 0); W(g, C, [sx * 0.187, y0 + 0.15, 0], [Math.PI / 2, 0, 0], Y); }
-  { const g = turned(STRETCH.map(([r, y]) => [r * 0.95, y * 1.06]), 8); g.translate(0, -0.18, 0); W(g, C, [0, y0 + 0.15, 0], [0, 0, Math.PI / 2], Y); }
-  // two back posts, leaning back
-  for (const sx of [-1, 1]) { const g = turned(POST, 10); W(g, C, [sx * 0.18, y0 + 0.47, 0.175], [0.12, 0, sx * -0.04], Y); }
-  // the top rail: wide, bent round the sitter's back, its edges rounded
-  { const g = bev(0.46, 0.085, 0.026, 0.01, 2), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i); q.setZ(i, q.getZ(i) - 0.22 * x * x); q.setY(i, q.getY(i) + 0.05 * (1 - (x / 0.23) ** 2)); }
-    g.computeVertexNormals(); W(g, C, [0, y0 + 0.93, 0.25], [0.12, 0, 0], new THREE.Vector3(1, 0, 0)); }
-  // the splat: a vase-shaped board pierced with the wheel (six spokes), its edges softened
-  { const K = 1.4, sh = new THREE.Shape(); sh.moveTo(-0.035, 0); sh.bezierCurveTo(-0.03, 0.08 * K, -0.075, 0.12 * K, -0.07, 0.2 * K); sh.bezierCurveTo(-0.068, 0.26 * K, -0.05, 0.28 * K, -0.058, 0.32 * K);
-    sh.lineTo(0.058, 0.32 * K); sh.bezierCurveTo(0.05, 0.28 * K, 0.068, 0.26 * K, 0.07, 0.2 * K); sh.bezierCurveTo(0.075, 0.12 * K, 0.03, 0.08 * K, 0.035, 0); sh.lineTo(-0.035, 0);
-    const wy = 0.2 * K; for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI * 2 + 0.16, a1 = (i + 1) / 6 * Math.PI * 2 - 0.16, h = new THREE.Path(); h.moveTo(Math.cos(a0 + 0.1) * 0.013, wy + Math.sin(a0 + 0.1) * 0.013);
-      h.absarc(0, wy, 0.043, a0, a1, false); h.lineTo(Math.cos(a1 - 0.1) * 0.013, wy + Math.sin(a1 - 0.1) * 0.013); sh.holes.push(h); }
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 8 }); g.deleteAttribute('uv'); g.translate(0, 0, -0.005);
-    W(g, D, [0, y0 + 0.48, 0.2], [0.12, 0, 0], Y); }
-  // turned spindles either side of it
-  for (const t of [-0.15, -0.105, 0.105, 0.15]) { const g = turned(SPINDLE, 7); W(g, C, [t, y0 + 0.48, 0.195], [0.12, 0, -t * 0.25], Y); }
-  // the joints: little wedged ends showing through the seat top
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.push(sp(new THREE.CylinderGeometry(0.012, 0.012, 0.002, 8), D, WOOD, [sx * 0.165, y0 + 0.4775 - 0.007, sz * 0.15], [0, 0, 0], { gloss: 0.42 }));
-  return (chairGeos[v] = merge(p));
 }
 
 // ---------- BITES ----------

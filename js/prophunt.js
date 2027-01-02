@@ -25,7 +25,8 @@ import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a 
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
-import { sceneryParts } from './newitems.js';
+import { stoolGeo } from './chairs.js';
+import { surfMat } from './levels/surface.js';
 import { wheelieBin } from './levels/furniture.js';
 import { pottedPlant } from './levels/outdoor.js';
 import { whole } from './levels/standin.js';
@@ -65,10 +66,7 @@ const T = (ps, R, tube, c, x, y, z, r, arc = Math.PI * 2) => ps.push(part(new TH
 const one = (ps) => [[merge(ps.map(g => { g.deleteAttribute('surf'); return g; })), vcLambert]];      // (vcLambert has no use for the level's surface tags, and a mix of tagged and untagged parts won't merge)
 const kitParts = (f) => { const k = { parts: [], blockers: [], colliders: [] }; f(k); return one(k.parts); };      // (the level's own builders, e.g. the wheelie bin)
 const BUILD = {
-  stool() { const d = sceneryParts('wooden_stool'); if (d) return d;      // (the new one, when the pub has it: newitems.js)
-    const p = []; C(p, 0.19, 0.18, 0.07, 0x7a1f24, 0, 0.77, 0, null, 20); T(p, 0.18, 0.02, 0x5a1218, 0, 0.75, 0, [Math.PI / 2, 0, 0]); C(p, 0.05, 0.05, 0.05, 0xc0c4c8, 0, 0.71, 0);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; C(p, 0.014, 0.018, 0.74, 0xc0c4c8, Math.cos(a) * 0.14, 0.37, Math.sin(a) * 0.14, [Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12], 8); }
-    T(p, 0.155, 0.012, 0xc0c4c8, 0, 0.27, 0, [Math.PI / 2, 0, 0]); return one(p); },
+  stool() { return [[stoolGeo(0), surfMat]]; },      // (the bar's own: chairs.js)
   keg() { const p = []; C(p, 0.2, 0.2, 0.56, 0xb8bcc2, 0, 0.3, 0, null, 22); for (const y of [0.03, 0.57]) T(p, 0.2, 0.02, 0x9aa0a6, 0, y, 0, [Math.PI / 2, 0, 0]);
     T(p, 0.204, 0.008, 0x9aa0a6, 0, 0.3, 0, [Math.PI / 2, 0, 0]); C(p, 0.05, 0.05, 0.05, 0x333333, 0, 0.6, 0); B(p, 0.12, 0.02, 0.03, 0x2a6df4, 0.03, 0.64, 0); return one(p); },
   barrel() { const p = [], pts = []; for (let i = 0; i <= 8; i++) pts.push(new THREE.Vector2(0.24 + 0.05 * Math.sin(Math.PI * i / 8), i / 8 * 0.8));

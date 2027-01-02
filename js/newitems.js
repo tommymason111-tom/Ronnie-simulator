@@ -65,7 +65,7 @@ export const ITEMS = {
   poop: { at: () => ({ model: 'poop_emoji', rough: 0.35 }) },
   dart: { at: () => ({ model: 'red_dart', rough: 0.35 }) },
   sodagun: { at: () => ({ model: 'toy_gun', rough: 0.35 }) },
-  chair: { n: 3, at: (v) => ({ model: v % 3 === 2 ? 'wooden_chair_red' : 'wooden_chair', rough: 0.55 }) },      // (the pub's chairs; its bar stools aren't items: SCENERY)
+  chair: { n: 6, at: (v) => v % 6 === 5 ? { model: 'wooden_chair', rough: 0.55 } : null },      // (the pub's one dark captain's chair in six; the honey-pine ones and the wheel-backs are the game's own: chairs.js)
   magazine: { n: 9, at: (v) => v % 9 === 8 ? { model: 'magazine', rough: 0.35 } : null },      // (a ninth one on Lidl's racks, beside the game's own eight)
   // (the savoury food; label: a food whose own picture is replaced by one made from the reference, tools/items/labels.json)
   baguette: { food: 'baguette_bread', surf: [0.25, 0.5] },
@@ -181,7 +181,7 @@ for (const [place, types] of [['pub', ['wine', 'coffee', 'mug', 'cup', 'soft', '
 PLACES.pub.push('chair');
 // (the savoury food: the garden's start food and its mess, Lidl's bakery bins)
 PLACES.garden.push('hotdog', 'chicken', 'crisps'); PLACES.shop.push('baguette', 'pretzel');
-const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'], pub: ['wooden_stool', 'wooden_stool_cream'] };
+const SCENE_AT = { garden: ['pizza_box', 'pepperoni_pizza'] };
 
 PLACES.shop.push(...Object.keys(ITEMS).filter(t => ITEMS[t].show));      // (Lidl's produce and bakery displays)
 // (and every food a match starts with (main.js: foods), so it's all there, new, when the loading screen goes: never the old one
@@ -311,12 +311,6 @@ export function displayParts(type, v) {
   const s = specOf(type, v); if (!s) return null; const m = READY.get(s.model); if (!m) return null;
   if (s.food) return ITEMS[type].show ? foodDisplay(m, s) : null;
   return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, s, p.part)]; });
-}
-// a scenery model's parts ([geometry, material], its lighter level as the far shape): the pub's bar stools. null: not on /
-// not loaded yet
-export function sceneryParts(name) {
-  const m = NEW_ON ? READY.get(name) : null; if (!m) return null;
-  return m.hi.map((p, i) => { const lo = m.lod1[i]; if (lo) p.geo.userData.distant = lo.geo; return [p.geo, partMat(m, { model: name, rough: 0.55 }, p.part)]; });
 }
 // a food in a shop's display: its own lighter levels, drawn with the close-up's picture and material
 function foodDisplay(m, s) {
