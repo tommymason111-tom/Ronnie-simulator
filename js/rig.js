@@ -17,6 +17,7 @@ import { fingerRules } from './fingerrules.js';
 import { analyseHands, DIGITS } from './handrig.js';
 import { handsOf } from './bodyprep.js';
 import { numbers } from './geo.js';
+import { newBody, skinFor } from './bodies.js';
 import { thumbIK, FIST_POSE } from './anatomy.js';      // (each character's own hands: js/anatomy.js)
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
@@ -27,7 +28,8 @@ export function rigOn(def) { const s = ss('rs_rig'); if (s === '1' || s === '32'
 // (a model in layers, body + shirt + overshirt on one skeleton (tools/rig/layers.py, js/layers.js), for a def with
 // `rig.layers`: Tommy's, behind sessionStorage rs_tommylayers = '1' until the owner approves)
 export const layersOn = (def) => !!(def && def.rig && def.rig.layers) && ss('rs_tommylayers') === '1' && ss('rs_rig') !== '32';
-export function modelFor(def) { return def.rig && rigOn(def) ? { url: layersOn(def) ? def.rig.layers : ss('rs_rig') === '32' ? def.rig.model.replace('_rig.glb', '_rig32.glb') : def.rig.model, body: { ...def.modelBody, bind: def.rig.bind } } : { url: def.model, body: def.modelBody }; }
+export function modelFor(def) { const nb = def.rig && rigOn(def) && ss('rs_rig') !== '32' ? newBody(def) : null; if (nb) return { url: nb.model, body: { ...def.modelBody, bind: { ...def.rig.bind, ...nb.bind } } };      // (their new body: js/bodies.js)
+  return def.rig && rigOn(def) ? { url: layersOn(def) ? def.rig.layers : ss('rs_rig') === '32' ? def.rig.model.replace('_rig.glb', '_rig32.glb') : def.rig.model, body: { ...def.modelBody, bind: def.rig.bind } } : { url: def.model, body: def.modelBody }; }
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -129,7 +131,7 @@ export function* bindRigSteps(rag, rig, geo) {
     let sole = Infinity; for (let i = 0; i < pos.count; i++) { const b = coarse[si.getX(i)]; if ((b === fb || b === tb) && sw.getX(i) > 0.5) sole = Math.min(sole, pos.getY(i)); }
     let heel = Infinity, toe = -Infinity; for (let i = 0; i < pos.count; i++) { const b = coarse[si.getX(i)]; if ((b !== fb && b !== tb) || pos.getY(i) > sole + 0.045) continue; heel = Math.min(heel, pos.getZ(i)); toe = Math.max(toe, pos.getZ(i)); }
     if (!isFinite(sole) || !(toe > heel)) continue;
-    rag.footAxes[name] = { ankle: mirror(J.ankle, S), sole, heel, toe, ball: mirror(J.ball, S).z };
+    rag.footAxes[name] = { ankle: mirror(J.ankle, S), sole, heel, toe, ball: mirror(J.ball, S).z, ballY: J.ball[1] };
     rag.footPose[name] = { q: new THREE.Quaternion() }; rag.footBone[name] = fb;
   }
   if (!Object.keys(rag.footAxes).length) { rag.footAxes = null; rag.footPose = null; }
@@ -192,7 +194,8 @@ export function syncRig(rag) {
       moveOf(rag, o.foot, M);
       // the toes stay flat on the floor when the heel comes up (the foot pitched toes-down about the ball)
       const fq = rag.bones[o.foot].quaternion; _v.set(0, 0, 1).applyQuaternion(fq);
-      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); let lim = Math.min(1, ((fq.x * fq.y - fq.z * fq.w) * _v2.x + (fq.y * fq.z + fq.x * fq.w) * _v2.z > 0 ? 1.15 : 0.66) / Math.max(1e-3, _v.angleTo(_v2)));      // (toes bend back 66 degrees at most, and under 38: at 40 a heel right up in a crouch dug them into the floor)
+      if (_v.y < -0.02 && !(rag.mode === 'ragdoll')) { _v2.set(_v.x, 0, _v.z).normalize(); { const fp = rag.footPose && rag.footPose[o.owner]; if (fp && fp.toe > 0 && rag.frameNo - fp.toeF < 2) { _v2.multiplyScalar(Math.cos(fp.toe)); _v2.y = -Math.sin(fp.toe); } }      // (up on the tip of the shoe, or straightening in the air: as far as the walk has them, js/gait.js)
+        let lim = Math.min(1, ((fq.x * fq.y - fq.z * fq.w) * _v2.x + (fq.y * fq.z + fq.x * fq.w) * _v2.z > 0 ? 1.15 : 0.66) / Math.max(1e-3, _v.angleTo(_v2)));      // (toes bend back 66 degrees at most, and under 38: at 40 a heel right up in a crouch dug them into the floor)
         // (Tommy getting up: the toes flatten as he comes up, not in the first frame off the floor: js/tommyanim.js)
         if (rag.anim2 && rag.mode === 'blend') { const t = Math.min(1, (rag.blendT || 0) / (rag.blendDur || 1)); lim *= t * t * (3 - 2 * t); }
         _q.setFromUnitVectors(_v, _v2); if (lim < 1) _q.slerp(I, 1 - lim);
@@ -215,9 +218,12 @@ export function syncRig(rag) {
 //     skinning does, shrinks them). The skin then blends between nearby skin bones, which are never far apart in turn.
 //     (A driver that's been scaled - a hidden hand, a part come off, fat thighs - is blended as matrices instead: the
 //     scale has to come through.)
-//   - SOFT ones (belly, chest, buttocks, the shirt's hem, the shorts and sleeves): a damped spring each,
-//     chasing where the body puts it. They lag, overshoot and settle (follow-through, overlapping action, squash and
-//     stretch), each at its own frequency (timing), by real time (any frame rate), never past its limit (no tears)
+//   - SOFT ones (belly, chest, buttocks, the shirt's hem, the shorts and sleeves): STILL ON THE BODY, whatever it's doing
+//     (the owner, 1 January 2027: "stop the clothes/body shaking when they move"). Each had a damped spring of its own at
+//     1.4 to 2.4 swings a second, and people take two steps a second: walking shook every one of them to its limit, 3 cm
+//     and a metre a second against the skin beside it. Now only the shirt's hem and the shorts give, all together and by half
+//     a centimetre, once, when somebody stops dead (rag.hem, js/gait.js). The springs are kept for the emotes alone
+//     (rag.emoF, js/emotes.js), which stay as they were: by real time (any frame rate), never past their limit (no tears)
 //   - CORRECTIVES at the shoulders, elbows, wrists, hips and knees: pushed out along the skin by the joint's bend (the
 //     point of the elbow, the knee cap, the buttock as the hip bends): a bent joint keeps its volume
 //   - the FACE: the jaw on a hinge (it opens as food comes up to the mouth, before it gets there, and chews after),
@@ -295,13 +301,22 @@ const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
 const HANDS = new WeakMap();
 const regular = (rag, S) => { const TL = (rag.remakeFingers.thumbLine || {})[S]; return TL ? { regular: true, thumbLine: TL } : { regular: true }; };
 const _pr = new Int32Array(4), _pw = new Float64Array(4);
+// (a new body (tools/rig/newbody/bones.py) says where its hands' joints are and which bones they're on: every point of each hand with the bones it has)
+function handsMade(rig, geo) {
+  const SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, o = {};
+  for (const S of ['L', 'R']) { const H = rig.hands[S], [a, b] = H.made.v, n = b - a, v = new Uint32Array(n), i = new Uint16Array(n * 4), w = new Float32Array(n * 4);
+    for (let q = 0; q < n; q++) { v[q] = a + q; for (let c = 0; c < 4; c++) { i[q * 4 + c] = SI.getComponent(a + q, c); w[q * 4 + c] = SW.getComponent(a + q, c); } }
+    o[S] = { S, frame: H.frame, fingers: H.made.fingers, thumb: H.made.thumb, roles: H.roles, hand: H.hand, made: true, stats: {}, fix: { v, i, w }, skin: v }; }
+  return o;
+}
 function* bindDigits(rag, rig, geo, k) {
   if (ss('rs_digits') === '0' || !geo || !geo.index) return;
   const names = rig.bones.map(b => b.name), ND = k.ND;
   let A = HANDS.get(rig);
+  if (!A && rig.hands) { A = handsMade(rig, geo); HANDS.set(rig, A); }      // (a new body's hands: known, not measured)
   if (!A) { A = handsOf({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints, who: rig.who }, rag.remakeFingers ? { L: regular(rag, 'L'), R: regular(rag, 'R') } : {}, analyseHands); HANDS.set(rig, A); }      // (from its file, if that's here: js/bodyprep.js)      // (fingers made again: their lines laid out again where the scan's make no hand, handrig.js over.regular)
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
-  rag.digits = {}; rag.modelKey = rig.who || names.length + ':' + rig.joints.tip.join(',');
+  rag.digits = {}; rag.modelKey = rig.key || rig.who || names.length + ':' + rig.joints.tip.join(','); { const sk = skinFor(rag.modelKey); if (sk != null) rag._skinCol = new THREE.Color(sk); }
   for (const S of ['L', 'R']) {
     const h = A[S]; if (!h) continue; yield; const side = 'lArm' + S;
     // (the skin: each point of the hand onto its digit's bones)
@@ -427,12 +442,15 @@ export function rebindDigits(rag, rig, geo, J2, n0) {
       const d0 = V3(th.d).normalize(), U = V3(fr.along), ac = V3(fr.across), TP = J.thumbPose || {}, bends = (b) => [new THREE.Quaternion().setFromAxisAngle(fx, (b ? b[0] : 0) * RD), new THREE.Quaternion().setFromAxisAngle(fx, (b ? b[1] : 0) * RD)];
       const aimed = (p, dflt) => { p = p || dflt; const t = U.clone().multiplyScalar(Math.cos(p.out * RD)).addScaledVector(ac, Math.sin(p.out * RD)).addScaledVector(pn, Math.sin((p.fwd || 0) * RD)).normalize(), q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(d0, t), p.k ?? 1); if (p.roll) q.premultiply(new THREE.Quaternion().setFromAxisAngle(t, p.roll * RD * (fr.thumbSign || 1))); return [q, ...bends(p.bend)]; };      // (roll: the thumb turned about its own line at its base, as a real one's is as it comes round: its two joints then bend the other way round)
       h.thumbSet = onIM ? { TC, fEnd, onI, onIM, onM, open: aimed(TP.open, { out: 0, k: 0.4 }), rest: aimed(TP.rest, { out: 14, fwd: 12, bend: [10, 14] }), up: aimed(TP.up, { out: 21, fwd: -5, roll: 38, bend: [15, 8] }) } : null;
-      h.thumbFist2 = onIM ? onIM[TC.length - 1][0].clone() : new THREE.Quaternion(); }
+      // (a new body's hand (tools/studio/emotes/fist.py): its own shapes, open, at rest and shut, each joint's turn worked out on its skin; the thumb waits out of the way while the fingers shut, then comes down over them)
+      if (J.keys) { const K = J.keys, q3 = (a) => a.map(x => new THREE.Quaternion(...x)), way = (to) => TC.map(c => q3(K.wait).map((q, i) => q.slerp(new THREE.Quaternion(...to[i]), sOf(c)))); h.keys = { open: K.open.map(q3), rest: K.rest.map(q3), fist: K.fist.map(q3) }; h.keys.share = h.keys.rest.map((q, d) => q.map((x, i) => Math.min(0.9, x.angleTo(h.keys.open[d][i]) / Math.max(0.1, h.keys.fist[d][i].angleTo(h.keys.open[d][i])))));      // (share: how much of a fist the relaxed hand already is, so a light curl doesn't come on top of it)
+        h.thumbSet = { ...h.thumbSet, TC, fEnd, onI: way(K.over), onIM: way(K.fist[0]), onM: way(K.fist[0]), open: h.keys.open[0], rest: h.keys.rest[0] }; h.fist2 = h.fist2 || [null]; h.fist2.thumbAt = h.fist2.thumbAt || true; }
+      h.thumbFist2 = J.keys ? h.keys.fist[0][0].clone() : onIM ? onIM[TC.length - 1][0].clone() : new THREE.Quaternion(); }
     DIGITS.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) { const j = J.half[d * 3 + sg] - ND; if (j < 0) continue; k.kind[j] = DQ.finger; k.fside[j] = side; k.fm[j] = 16 + d * 3 + sg; } });
     const th = h.thumb, fi = h.fingers, fr = h.frame, piv = [], ax = [];
     for (const dn of DIGITS) { if (dn === 'thumb') { piv.push(V3(th.cmc), V3(th.mcp), V3(th.ip)); ax.push(V3(th.fx), V3(th.fx), V3(th.fx)); } else { const f = fi[dn]; piv.push(V3(f.mcp), V3(f.pip), V3(f.dip)); ax.push(V3(f.fx), V3(f.fx), V3(f.fx)); } }
     const restF = [0].concat(['index', 'middle', 'ring', 'little'].map(f => { const d = fi[f].d; return Math.atan2(d[0] * fr.palm[0] + d[1] * fr.palm[1] + d[2] * fr.palm[2], d[0] * fr.along[0] + d[1] * fr.along[1] + d[2] * fr.along[2]); }));
-    rag.digits[side] = { ...D0, h, piv, ax, q: new Float32Array(60), thumbFist: h.thumbFist2, restF, fist: h.fist2, pack: h.fist2 && h.fist2.pack, thumbSet: h.thumbSet, remade: true, half: true, own: true, lim: h.lim, rest: J.rest || [[18, 24, 12], [22, 27, 14], [27, 31, 16], [32, 35, 18]], couple: J.couple || null, restK: 1, fit: null }; }
+    rag.digits[side] = { ...D0, h, piv, ax, q: new Float32Array(60), thumbFist: h.thumbFist2, restF, fist: h.fist2, pack: h.fist2 && h.fist2.pack, thumbSet: h.thumbSet, remade: true, half: true, own: true, keys: h.keys || null, lim: h.lim, rest: J.rest || [[18, 24, 12], [22, 27, 14], [27, 31, 16], [32, 35, 18]], couple: J.couple || null, restK: 1, fit: null }; }
   const ix = (f) => Int16Array.from([...Array(k.K).keys()].filter(f));
   k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger); k.fcN = 31; k.fc = null;
   return true;
@@ -614,11 +632,12 @@ export function digitPose(rag, side, out) {
       // sixth less), a fist the same: the scans' coarse fingers bent further fold their palm side's skin inside out)
       // (closing, the knuckle leads and the end joint follows (each joint's share of the curl a power of it): all three
       // in step left a half-shut hand hooked at the ends round air, a claw (hands rework stage 5, 2026-12-14))
+      else if (D.keys) { const K = D.keys, k = c > 0 ? Math.pow(Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), CURL_POW[sg]) : 0; _dq.copy(K.open[d][sg]); if (rk > 0.001) _dq.slerp(K.rest[d][sg], rk); if (k > 0) { const m = rk * K.share[d][sg]; if (k > m) _dq.slerp(K.fist[d][sg], (k - m) / (1 - m)); } else if (c < 0) _dq.premultiply(_dq3.setFromAxisAngle(D.ax[d * 3 + sg], inLimit(D, d, sg, c * deg[sg] * Math.PI / 180))); }
       else { let a = (c > 0 ? Math.pow(Math.min(1, c) * (0.75 + 0.25 * Math.min(1, c)), CURL_POW[sg]) * Math.max(1, c) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0);
         if (rk > 0.001 && d > 0) a = Math.max(a, D.rest[d - 1][sg] * rk * Math.PI / 180);
         _dq.setFromAxisAngle(D.ax[d * 3 + sg], inLimit(D, d, sg, a)); }
       // (and turned in against the next finger as it closes (D.pack, above): a fist, not a row of fingers apart)
-      if (sg === 0 && d > 0 && D.pack && D.pack[d] && c > 0) _dq.multiply(_dq3.setFromAxisAngle(D.palm, D.pack[d] * smooth(Math.min(1, c))));
+      if (sg === 0 && d > 0 && !D.keys && D.pack && D.pack[d] && c > 0) _dq.multiply(_dq3.setFromAxisAngle(D.palm, D.pack[d] * smooth(Math.min(1, c))));
       // (opened, taking hold of something (js/grips.js): the fingers straight and a little back, the thumb already
       // swung round to where it'll hold)
       if (op > 0) { if (d === 0 && sg === 0) { if (g) _dq3.set(g[o], g[o + 1], g[o + 2], g[o + 3]); else _dq3.identity().slerp(D.thumbFist, -0.3); }
@@ -711,16 +730,20 @@ function* bindSkin(rag, rig, geo) {
     (b.c || []).slice(0, 4).forEach(([i, w], q) => { k.di[j * 4 + q] = i; k.dw[j * 4 + q] = w; });
     k.kind[j] = DQ[b.kind] || 0;
     const tag = b.kind === 'soft' ? p.tag : b.kind === 'face' ? null : p.soft;      // (the face's chins and cheeks: no springs, they lagged the head: faceRigid)
+    if (tag === 'hem' || tag === 'shorts') (k.hems || (k.hems = [])).push(j, tag === 'hem' ? 1 : 0.5);
     if (tag && soft[tag]) { k.spring[j] = springs.length; springs.push(soft[tag]); }
     k.jaw[j] = p.jaw || 0; k.blink[j] = p.blink || 0; k.brow[j] = p.brow || 0; k.breath[j] = p.breath || 0;
+    if (p.in) (k.drawn || (k.drawn = [])).push(j, boneIdx('chest'), boneIdx('uArm' + p.in[0].toUpperCase()), p.in[0] === 'l' ? 1 : -1, p.in[1], p.in[2], p.in[3]);      // (a new body's, tools/rig/newbody/bones.py behind)
+    if (p.up) (k.risen || (k.risen = [])).push(j, boneIdx('chest'), boneIdx('uArm' + p.up[0].toUpperCase()), p.up[0] === 'l' ? 1 : -1, p.up[1], p.up[2], p.up[3]);      // (and under the arm, as it goes up: bones.py armpits)
     if (b.kind === 'corr') { const key = p.joint.join('|'); if (!(key in jkey)) { jkey[key] = joints.length; joints.push(p.joint.map(boneIdx)); } k.corrJ[j] = jkey[key]; k.gain[j] = p.gain || 0; }
     if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); k.fm[j] = k.fmid[j] * 3 + k.fseg[j]; }
   }
   faceRigid(k, names, J, geo);
   faceExpressions(k, names, B, ND, J);
   const alone = rag.girdle && rag.bindOpts.alone;      // (this body has a girdle and the model's others haven't: ownShoulders)
-  yield; if (!alone) { shoulderSkin(rag, rig, k, names); yield* shoulderLayers(rag, k, names, geo); } yield;
-  yield* limbRigid(rag, k, names, geo, rig.armfill > 1); if (alone) shoulderSkin(rag, rig, k, names); yield;
+  yield; if (!rig.own) {      // (own: a new body's shares are its own, as its film was made with: nothing here to put right)
+    if (!alone) { shoulderSkin(rag, rig, k, names); yield* shoulderLayers(rag, k, names, geo); } yield;
+    yield* limbRigid(rag, k, names, geo, rig.armfill > 1); if (alone) shoulderSkin(rag, rig, k, names); yield; }
   yield* bindDigits(rag, rig, geo, k); yield;
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
@@ -1188,9 +1211,17 @@ function syncSkin(rag, cheap) {
     if (!push) continue; const nx = NN[n3], ny = NN[n3 + 1], nz = NN[n3 + 2];
     L[o + 9] += push * (L[o] * nx + L[o + 3] * ny + L[o + 6] * nz); L[o + 10] += push * (L[o + 1] * nx + L[o + 4] * ny + L[o + 7] * nz); L[o + 11] += push * (L[o + 2] * nx + L[o + 5] * ny + L[o + 8] * nz);
   }
-  // 5. the soft parts: each spring chases its spot
+  // (a new body's shoulders: the patches behind each joint drawn in as the arm comes forward, or the back of it goes round into a ball. f: how far forward the arm points from the chest, 0 to 1)
+  if (k.drawn) { let was = -1, f = 0; const D = k.drawn; for (let i = 0; i < D.length; i += 7) { const a = D[i + 2]; if (a !== was) { was = a; _fq.copy(rag.bones[D[i + 1]].quaternion).invert().multiply(rag.bones[a].quaternion); f = Math.max(0, 2 * (_fq.x * _fq.z - _fq.w * _fq.y) * D[i + 3]); f = f * f * f; } if (f < 1e-3) continue;
+    const o = D[i] * 12, x = D[i + 4], y = D[i + 5], z = D[i + 6]; L[o + 9] += f * (L[o] * x + L[o + 3] * y + L[o + 6] * z); L[o + 10] += f * (L[o + 1] * x + L[o + 4] * y + L[o + 7] * z); L[o + 11] += f * (L[o + 2] * x + L[o + 5] * y + L[o + 8] * z); } }
+  if (k.risen) { let was = -1, f = 0; const D = k.risen; for (let i = 0; i < D.length; i += 7) { const a = D[i + 2]; if (a !== was) { was = a; _fq.copy(rag.bones[D[i + 1]].quaternion).invert().multiply(rag.bones[a].quaternion); f = Math.max(0, 2 * (_fq.x * _fq.y + _fq.w * _fq.z) * D[i + 3]); f = f * f; } if (f < 1e-3) continue;
+    const o = D[i] * 12, x = D[i + 4], y = D[i + 5], z = D[i + 6]; L[o + 9] += f * (L[o] * x + L[o + 3] * y + L[o + 6] * z); L[o + 10] += f * (L[o + 1] * x + L[o + 4] * y + L[o + 7] * z); L[o + 11] += f * (L[o + 2] * x + L[o + 5] * y + L[o + 8] * z); } }
+  // 5. the soft parts: still on the body, but for the hem's one small swing as they stop dead
   const sp2 = k.sp, IS = k.iSpring, SPR = k.spring;
   if (cheap) return;      // (only its shadow is drawn: the face's and soft parts' small moves don't show in it)
+  const hm = rag.hem; if (hm && (hm.x || hm.z) && k.hems) for (let i = 0; i < k.hems.length; i += 2) { const o = k.hems[i] * 12, w = k.hems[i + 1]; L[o + 9] += hm.x * w; L[o + 11] += hm.z * w; }
+  // (an emote: each on its spring, as they've always been in them, let go of over the third of a second after it)
+  const em = k.em = rag.emoF != null && rag.frameNo - rag.emoF < 3 ? 1 : Math.max(0, (k.em || 0) - dt / 0.35); if (!em) { sp2.on = false; return; }
   if (dt > 0) for (let ii = 0; ii < IS.length; ii++) {
     const j = IS[ii], o = j * 12, si = SPR[j], s3 = si * 3, x = sp2.x, v = sp2.v, pt = sp2.pt;
     let X = L[o + 9], Y = L[o + 10], Z = L[o + 11];
@@ -1205,7 +1236,7 @@ function syncSkin(rag, cheap) {
     }
     let ox = x[s3] - X, oy = x[s3 + 1] - Y, oz = x[s3 + 2] - Z; const ol = Math.sqrt(ox * ox + oy * oy + oz * oz);
     if (ol > mx) { const fk = mx / ol; ox *= fk; oy *= fk; oz *= fk; x[s3] = X + ox; x[s3 + 1] = Y + oy; x[s3 + 2] = Z + oz; v[s3] = vpx; v[s3 + 1] = vpy; v[s3 + 2] = vpz; }
-    L[o + 9] = X + ox; L[o + 10] = Y + oy; L[o + 11] = Z + oz;
+    L[o + 9] = X + ox * em; L[o + 10] = Y + oy * em; L[o + 11] = Z + oz * em;
   }
   sp2.on = true;
 }
@@ -1241,8 +1272,9 @@ function writeWorld(rag, k) {
 // T-pose). Played with three.js's AnimationMixer onto stand-ins for the parts (so blending and cross-fades are its own),
 // then laid over the pose the game's own layers made:
 //   - the base: idle, walk, jog, run, by how fast the body really goes (gait.js), the walk cycles locked to the gait's
-//     own step (its left foot lands when the clip's does), so the arms swing against the planted legs. The legs and
-//     hips stay gait.js's (feet planted where they land, never sliding); the clip gives the chest, head and arms
+//     own step (each starts as its left foot lands), so the arms swing against the planted legs, as much as the stride
+//     they're taking (gait.js armK). The legs, hips, chest and head are gait.js's (the same recorded people's:
+//     js/strides.js, tools/studio/gamewalk/make.py makes both); the clip gives the arms
 //   - one-offs over that: eat (the hand to the mouth) and throw, faded in and out
 // Anything posed after (an emote, a seat, a gun, a reach) still wins, as before.
 const CLIP_URL = './assets/anim/clips.json';
@@ -1256,19 +1288,17 @@ function buildClips(d) {
     const tracks = d.parts.map(p => new THREE.QuaternionKeyframeTrack(p + '.quaternion', times, new Float32Array(c[p])));
     tracks.push(new THREE.VectorKeyframeTrack('hipsOff.position', times, new Float32Array(c.root)));
     const clip = new THREE.AnimationClip(name, (c.n - 1) / d.fps, tracks);
-    // (a walk cycle: when its left foot lands, as a share of the cycle: where its left ankle is furthest forward)
+    // (a walk cycle: when its left foot lands, as a share of the cycle: at its start, in one of ours (own); or else where its left ankle is furthest forward)
     let land = 0;
-    if (c.loop && name !== 'idle') { let best = -9; const u = new THREE.Quaternion(), l = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
+    if (c.loop && name !== 'idle' && !c.own) { let best = -9; const u = new THREE.Quaternion(), l = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
       for (let i = 0; i < c.n; i++) { u.fromArray(c.uLegL, i * 4); l.fromArray(c.lLegL, i * 4); const z = a.set(0, -0.43, 0).applyQuaternion(u).z + b.set(0, -0.39, 0).applyQuaternion(l).z; if (z > best) { best = z; land = i / (c.n - 1); } } }
-    // (and when its left upper arm is furthest back: the arms are timed to gait.js's, which swing against the legs)
-    let armBack = 0;
-    if (c.loop && name !== 'idle') { let best = 9; const u = new THREE.Quaternion(), a = new THREE.Vector3();
-      for (let i = 0; i < c.n; i++) { u.fromArray(c.uArmL, i * 4); const z = a.set(1, 0, 0).applyQuaternion(u).z; if (z < best) { best = z; armBack = i / (c.n - 1); } } }
-    out.clips[name] = { clip, loop: c.loop, land, armBack, dur: clip.duration };
+    out.clips[name] = { clip, loop: c.loop, land, dur: clip.duration };
   }
   return out;
 }
-const UPPER = ['chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR'];
+export const NOD = [0.28, 0.26];
+const EAT = { up: 0.72, tip: 0.56, tipT: 0.4, stay: 1, back: 1.02, down: 1.24 };      // (a bite or a sip, in seconds from the start: ClipLayer.reach)
+const _s2 = [0, 0], UPPER = ['chest', 'head', 'uArmL', 'lArmL', 'uArmR', 'lArmR'];
 export class ClipLayer {
   constructor(rag, lib) {
     this.rag = rag; this.lib = lib; this.frame = -1;
@@ -1284,51 +1314,52 @@ export class ClipLayer {
     this.mix = 1;           // how much the clips take over (1 = all of the chest, head and arms)
   }
   // a one-off: 'eat' or 'throw' (speed: how much faster than captured)
-  play(name, speed = 1, fadeIn = 0.18, most = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.curIn = fadeIn; this.curMax = most; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
+  play(name, speed = 1, fadeIn = 0.18, most = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.stay = false; this.stayT = 0; this.nodK = 1; this.nodB = false; this.curIn = fadeIn; this.curMax = most; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
   busy() { return !!this.cur; }
   // eating: how much the hand should be pinned at the mouth now (the clip lifts it there and holds it; the person it was
   // captured from was a different shape, so the game's arm reach puts the hand right on the mouth while it's up)
-  reach() { if (this.cur !== 'eat') return 0; const f = this.curT / this.curDur, S = THREE.MathUtils.smoothstep; return S(f, 0.1, 0.34) * (1 - S(f, 0.62, 0.84)); }
+  // (into s: how far the hand is from where it was to the mouth, and how far what's in it is tipped, 0 to 1, at this moment:
+  // up in EAT.up seconds, slow at both ends, tipped once it's there, and as long down again. `stay`: a drink still at their lips)
+  reach(s = _s2) { s[0] = s[1] = 0; if (this.cur !== 'eat') return 0; const t = this.curT, e = (a, d) => { const x = Math.min(1, Math.max(0, (t - a) / d)); return x * x * x * (x * (x * 6 - 15) + 10); }; s[0] = e(0, EAT.up) * (1 - e(EAT.down, EAT.up)); s[1] = e(EAT.tip, EAT.tipT) * (1 - e(EAT.back, EAT.tipT)); return s[0]; }
+  // (their head goes to it, a little, and comes back up as it's tipped: radians forward)
+  nod() { if (this.cur !== 'eat') return 0; this.reach(_s2); return this.nodK * (NOD[0] * _s2[0] + (this.nodB ? (NOD[1] - NOD[0]) * _s2[1] : 0)); }
   // after gait.js has posed the body this frame: g = the gait (its phase, speed, how much it's moving)
   apply(g, dt) {
     const r = this.rag, P = r.pose;
     if (this.frame !== r.frameNo) { this.frame = r.frameNo;
-      const mw = g ? g.moveW || 0 : 0, v = g ? g.vb || 0 : 0;
-      // the base: by speed (m/s, as gait.js measures it)
-      const run = THREE.MathUtils.smoothstep(v, 3.4, 4.8), jog = THREE.MathUtils.smoothstep(v, 1.9, 2.8) * (1 - run), walk = (1 - jog - run);
-      let w = { idle: 1 - mw, walk: mw * walk, jog: mw * jog, run: mw * run };
+      
+      // the base: as gait.js has them walking, jogging or running
+      const run = g ? g.run * g.spr : 0, jog = g ? g.run * (1 - g.spr) : 0, arm = this.armK = g ? g.armK || 0 : 0;
+      let w = { idle: 1 - arm, walk: arm * (1 - jog - run), jog: arm * jog, run: arm * run };
       // (Tommy's redone movement, js/tommyanim.js: the clips cross-faded over ~0.25s as his speed changes, never in the
       // 2-3 frames a raw speed crossing the walk/jog line took (the arms jumped 20 degrees a frame))
       if (r.states) { r.states.tick(dt); w = this.ws = r.states.clipW; }      // (Tommy in layers: his states and their cross-fades, js/tommystates.js)
       else if (r.anim2) { const s = this.ws || (this.ws = { ...w }), e = 1 - Math.exp(-Math.max(0, dt || 0) / 0.12); for (const n in w) s[n] += (w[n] - s[n]) * e; w = s; }
       for (const [n, k] of Object.entries(w)) { const a = this.acts[n], c = this.lib.clips[n]; if (!a) continue; a.setEffectiveWeight(k);
-        if (n === 'idle') a.time = 0; else if (n === 'fall') a.time = (r.states ? r.states.t : 0) % c.dur;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
-      // (each moving clip's time: its left arm furthest back when gait.js has it so, a touch after that leg's furthest
-      // forward. Timed by the left foot's landing instead, a sprint clip's arms (whose own timing against its legs is
-      // loose) swung a third of a stride late, nearly in step with the legs)
+        if (n === 'idle') a.time = 0; else if (n === 'fall') a.time = (r.states ? r.states.t : 0) % c.dur;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else { const ph = g ? g.back > 0.5 ? g.duty - g.ph : g.ph || 0 : 0; a.time = (((ph + c.land) % 1) + 1) % 1 * c.dur; } }      // (backwards, run backwards)
       this.base.update(0);
       // (one-offs eased in and out: slow in, slow out)
-      if (this.cur) { this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k) * (this.curMax ?? 1); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
+      if (this.cur) { if (this.cur === 'eat' && this.stay && this.curT > EAT.stay && this.stayT < 2) this.stayT += dt; else this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k) * (this.curMax ?? 1); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
     }
     const k = this.mix; if (k <= 0) return;
-    // (on the move the trunk is mostly gait.js's: the library's jog and sprint lean far more than real runners do)
-    const mw = g ? g.moveW || 0 : 0, part = { chest: 1 - 0.6 * mw, head: 1 - 0.5 * mw };
+    // (on the move the trunk is gait.js's)
+    const mw = g ? g.moveW || 0 : 0, part = { chest: 1 - mw, head: 1 - mw };
     const target = (root, p) => { _q.copy(root.getObjectByName(p).quaternion).multiply(this.C[p]);
       // (arms held out round a broad body: turned out about the way the body faces)
       if (this.out && p.startsWith('uArm')) _q.premultiply(_q2.setFromAxisAngle(_v.set(0, 0, 1), p.endsWith('L') ? this.out : -this.out));
       return _q; };
     // (stood still, a body with its arms' rest stored (rig.js restPose) hangs them there, not at the idle clip's bent
     // elbows; walking, the clips swing them from it)
-    const rest = r.rest, wi = rest ? (this.ws ? this.ws.idle : 1 - mw) : 0;
+    const rest = r.rest, wi = rest ? (this.ws ? this.ws.idle : 1 - (this.armK || 0)) : 0;
     for (const p of UPPER) {
       let tq = target(this.baseRoot, p); if (wi > 0 && rest.q[p]) tq.slerp(rest.q[p], wi);
       const kb = k * (part[p] ?? 1); if (kb >= 0.999) P[p].copy(tq); else if (kb > 0) P[p].slerp(tq, kb);
-      if (this.curW > 0) P[p].slerp(target(this.oneRoot, p), this.curW * k);
+      if (this.curW > 0 && !(this.cur === 'eat' && p.endsWith('ArmR'))) P[p].slerp(target(this.oneRoot, p), this.curW * k);      // (eating: that arm stays as it was, and js/armpath.js takes its hand to the mouth and back)
     }
     if (r.states) r.states.post(P);
     // the hands' turn at the wrist (the fingers are left to gait.js / the game)
     if (r.handPose) for (const S of ['L', 'R']) { const hp = r.handPose['lArm' + S]; if (!hp) continue; const b = this.baseRoot.getObjectByName('hand' + S).quaternion; _q.copy(b);
-      if (this.curW > 0) _q.slerp(this.oneRoot.getObjectByName('hand' + S).quaternion, this.curW); hp.q.copy(I).slerp(_q, k * 0.7);
+      if (this.curW > 0 && !(this.cur === 'eat' && S === 'R')) _q.slerp(this.oneRoot.getObjectByName('hand' + S).quaternion, this.curW); hp.q.copy(I).slerp(_q, k * 0.7);
       // (the throwing hand opens as it lets go: straight fingers, not the walk's soft curl. Half-curled through the swing, the
       // scans' fingers folded their skin inside out between the ring and little fingers, 2.31.293)
       if (S === 'R' && this.cur === 'throw' && this.curW > 0) { const o = 1 - this.curW * k; hp.curl *= o; hp.mid *= o; } }

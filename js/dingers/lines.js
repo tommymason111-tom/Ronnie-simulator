@@ -34,7 +34,7 @@ const T = {
   car: {
     ronnie5: ['No carpets. Less to hoover.', 'swap'], ronnie6: ['Lovely paint. Where is it?', 'tut'], ronnie7: ['Take me back to last Friday.', 'swap'], ronnie8: ['Had five cans, that.', 'swap'],
     tommy5: ['Roof bars. For what, Tommy?', 'swap'], tommy6: ['Don\'t head that one.', 'tut'], tommy7: ['That don\'t fit in my bottle bin.', 'swap'], tommy8: ['He always gets it to work. I never could.', 'think'],
-    chloe: ['Gold, that is. I\'ve only licked it once.', 'swap'], chloe2: ['I\'ve rewired that. Or it\'s noodles.', 'think'], chloe3: ['Best driver out of all of you, that dog.', 'love', PR], chloe4: ['Gave it a polish. Found a crouton.', 'swap'],
+    chloe: ['Gold, that is. I\'ve only licked it once.', 'swap'], chloe2: ['I\'ve rewired that. Or it\'s noodles.', 'think'], chloe3: ['Best driver out of all of you, that dog.', 'love', PR], chloe4: ['Gave it a polish. Behind the ears and all.', 'swap'],
     lewis5: ['Tell nobody who he is. Hide the vest.', 'swap'], lewis6: ['Roof\'s off. I\'m not finding it for him.', 'swap'], lewis7: ['Nobody sits on the protein\'s seat.', 'swap'], lewis8: ['Indicators work. Never been tried.', 'swap'],
     harry: ['Three seats, one date. She\'s had all the chocolates.', 'swap', LA], harry2: ['I asked for a lolly. He cried.', 'think'], harry3: ['Dropped it once. The screen was like that, honest.', 'swap', CH], harry4: ['Which half broke down? I need it for the form.', 'clipboard', SA],
     aidan: ['Runs on stout. Stops for crisps.', 'love'], aidan2: ['Went in to fix the till. Two hours ago.', 'swap'], aidan4: ['Topped up the bubbles. That\'s the whole service.', 'swap'], aidan5: ['Sip it. Don\'t skid it.', 'swap'],

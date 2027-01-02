@@ -2,7 +2,7 @@
 // Each person's first car (garage.js firstOf) is a file of its own, assets/salad/<who>.webp, there before the rest; the others go in pics.bin (pack.mjs). 384 by 320, nothing behind it. OUT=<folder>: only put there, to look at
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath } from 'url'; import { launch, newPage } from '../../tests/lib/game.mjs'; import { repack, read } from './pack.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'); globalThis.localStorage ||= { getItem: () => null, setItem() {} }; globalThis.sessionStorage ||= { getItem: () => null };
-const { WHO, garageOf, firstOf, whose } = await import('../../js/salad/garage.js'), all = WHO.flatMap(garageOf), ids = process.argv.length > 2 ? process.argv.slice(2) : all, OUT = process.env.OUT, more = {}, first = {}, b = await launch();
+const { WHO, madeOf, firstOf, whose } = await import('../../js/salad/garage.js'), all = WHO.flatMap(madeOf), ids = process.argv.length > 2 ? process.argv.slice(2) : all, OUT = process.env.OUT, more = {}, first = {}, b = await launch();
 try {
   const p = await newPage(b, { width: 600, height: 440 }); p.on('pageerror', e => { console.log('ERR', e.message); process.exitCode = 1; });
   await p.goto('http://game.local/tools/salad/look.html'); await p.waitForFunction(() => document.body.dataset.ready, null, { timeout: 60000 }); await p.evaluate(() => { const { R, scene } = L; scene.background = null; R.setClearColor(0, 0); R.setPixelRatio(2); L.fit(384, 320); });
