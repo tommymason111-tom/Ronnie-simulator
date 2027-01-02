@@ -11,10 +11,13 @@
 - They're real friends: the joke's never cruel, nothing private, clothes stay on.
 - No bobbing up and down while standing. Feet on the ground.
 - Nothing from another game: no animation files, no copied dances' data. No Mixamo.
+- Walking is a recorded person's, for everybody, and clothes stay still on the body as they move (1 January 2027: "stop the clothes/body shaking when they move", "weird side to side still when walking"). A big lad may stand a touch wider, never waddle. `js/gait.js`; `locomotion` and `rigdetail` check it.
 - People go down differently depending on where they're hit, and how fast (the owner's pick, floppy falls). How long they're down, and your own view as you fall, stay as they were.
 - Outfits: nothing's made until the owner's picked from the list (`docs/wiki/requests-2026-12-28-ideas.md`).
 
 **Dylan in his workshop** (DYLAN'S DINGERS): `js/dingers/dylan.js`, 26 acts and his talking, on the game's own body; a new act is one entry in its `MOVES` and one name in `js/dingers/acts.js`, then `PART=acts,cuts` of `tests/dingersdylan.test.mjs`.
+
+**New bodies** (the owner, 2027-01-01: everybody gets their natural body, in their own clothes; no heavier on a phone than today's): behind `sessionStorage rs_newbody` = `'1'`, off for players. All sixteen have theirs (`docs/newbodies/all.jpg`; what's still wrong: `docs/newbodies/LEFT.md`). Who has one: `js/bodies.js`; how to make the next: `tools/rig/newbody/README.md`; `tests/newbody.test.mjs`. Any test runs on them with `RS_SS=rs_newbody=1` in front.
 
 **Traps**
 - A SPIKY ELBOW IS A FOREARM SHORT OF BONES, not a pose. `tools/rig/detail.py` hangs a limb's skin bones on the skin's own points, so a forearm thinned to long triangles got hardly any: Dylan 4 and 7 where a full arm has 24, triangles up to 84 mm where Lewis's are 20, one bone carrying everything from 24 to 76 mm past the elbow. Cured in his file, and Chloe's, Alfie's and Ronnie's, by `tools/rig/armfill.mjs` (bones level along the forearm, long triangles cut where they lie) and `tools/rig/armhands.mjs` (his finished hands carried over point for point: `tools/hands/build.mjs` makes them a few mm different today, and every ready-made hold goes stale). `tests/elbows.test.mjs`. Dylan's was done with the first version of the tool: clean at 100 degrees, not at 130 as the other three are; doing his again would change him in every mode.
@@ -26,5 +29,7 @@
 - A pose baked beforehand must be baked again if the rig changes, or a hand's off by a finger.
 - A body's speed set in the physics' `preStep` bypasses its joints (elbows came off their hinges): `postStep`, as `js/falls.js` does.
 - Measure an arm by its bones, not by eye in one picture; look from the front and the side.
+
+**Emotes, the standard (31 December 2026):** every emote moves as much as the four everybody has: the numbers, the rules and how to film one on a new body are in `tools/studio/emotes/README.md`; its tools aren't in yet.
 
 **Quickest tests.** `floppy` (`FL_ONLY=lab`: 480 falls in plain Node, 16 s), `anatomy`, `arms`, `getup`, `emotesb`, `emotesc`, `blackbody`, `idles`; more: `python3 tools/where.py <the emote or person>`.
