@@ -27,7 +27,9 @@ const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
 const whoOf = (def) => { const m = def && def.rig && /([^/]+)_rig\.glb/.exec(def.rig.model || ''); return m ? m[1] : null; };
 // a person's new body, if they have one and it's on
-export const newBody = (def) => (newBodies() && NEW_BODIES[whoOf(def)]) || null;
+export const newBody = (def) => { const w = whoOf(def), n = (newBodies() && NEW_BODIES[w]) || null; return n && SLIM[w] && slimOn() ? SLIM[w] : n; };
+// A TRY, for the owner to choose (off): the round cap of cloth at the shoulder drawn in, Lewis and Ian only (tools/rig/newbody/shoulders.py), sessionStorage rs_shoulders '1'
+const SLIM = Object.fromEntries(['lewis', 'ian'].map(w => [w, { ...NEW_BODIES[w], model: `./assets/squad/${w}_body_sh.glb` }])), slimOn = () => { try { return sessionStorage.getItem('rs_shoulders') === '1'; } catch (e) { return false; } };
 export const skinFor = (key) => { const n = /_body$/.test(key) && NEW_BODIES[key.slice(0, -5)]; return n && n.skin != null ? n.skin : null; };      // (js/emotes.js skinColour)
 // what a person's holds are kept under (js/grips.js: assets/squad/*_holds.prep): their new hands' own, beside the old ones'
 export const handsKey = (who) => (newBodies() && NEW_BODIES[who] ? who + '_body' : who);
