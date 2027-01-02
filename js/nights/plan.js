@@ -15,7 +15,7 @@ export const VIEWS = {
   gents: { n: '02', name: 'THE TOILETS', eye: [-4.75, 2.4, -9.15], to: [-5.35, 1.15, -12.2], swing: 13, lamp: { at: [-5.15, 2.5, -10.9], to: [-5.2, 0, -11.3], cone: 62, soft: 0.1, c: [0.72, 0.95, 1], i: 20 },
     stand: { aidan: [-5.2, -11.0, 8, 'close'], spare: [-5.25, -11.4, 8, 'hung'], oldaid: [-5.3, -11.6, 12, 'still'] } },
   front: { n: '03', name: 'RECEPTION', eye: [0.95, 2.4, -8.35], to: [3.0, 1.0, -11.8], swing: 16, lamp: { at: [3.2, 2.45, -9.9], to: [3.3, 0, -11.0], cone: 60, soft: 0.1, c: [0.75, 0.86, 1], i: 26 },
-    stand: { aidan: [3.0, -10.5, 318, 'tray'], oldron: [2.7, -10.9, 322, 'mic'] } },
+    stand: { aidan: [2.72, -10.62, 318, 'tray'], oldron: [2.7, -10.9, 322, 'mic'] } },
   booths: { n: '04', name: 'THE BOOTHS', eye: [-4.9, 2.5, -0.6], to: [-7.2, 0.75, -4.6], swing: 16, lamp: { at: [-5.7, 2.65, -2.4], to: [-6.5, 0, -3.7], cone: 60, soft: 0.1, c: [1, 0.66, 0.36], i: 30 },
     stand: { aidan: [-6.5, -3.4, 40, 'stand'], lewis: [-7.3, -5.6, 35, 'still'], oldaid: [-6.0, -2.6, 40, 'close'] } },
   // (the two that watch the gaps by your elbows, from outside)

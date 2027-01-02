@@ -1,8 +1,8 @@
 // 5 NIGHTS AT THE OYSTERFLEET: THE RULES, as the second game's (docs/nights.md says where every number came from). No doors: a torch down the pub, a light at each gap, a mask, and Ben's tune to keep wound.
 // No pictures, no sound, no page: it runs in Node (tests/nightsim.test.mjs).   new Night({ night: 1..7, levels: [ten, in the order of CAST] (night 7), full: the computer's length, seed })   step(dt)   what happened is in .ev
-// THE CAST: the three new ones behind the bar, last year's four in the back room, the spare, the half pint, and Ben in the kitchen. body: whose model; old: last year's
+// THE CAST: the three new ones behind the bar, last year's four in the back room, the spare, Balloon Dylan, and Ben in the kitchen. body: whose model; old: last year's
 export const CAST = [
-  { id: 'ronnie', name: 'RONNIE', body: 'ronnie' }, { id: 'aidan', name: 'AIDAN O', body: 'aidan' }, { id: 'lewis', name: 'LEWIS', body: 'lewis' }, { id: 'spare', name: 'THE SPARE', body: 'aidan' }, { id: 'half', name: 'HALF PINT', body: 'ronnie' },
+  { id: 'ronnie', name: 'RONNIE', body: 'ronnie' }, { id: 'aidan', name: 'AIDAN O', body: 'aidan' }, { id: 'lewis', name: 'LEWIS', body: 'lewis' }, { id: 'spare', name: 'THE SPARE', body: 'aidan' }, { id: 'half', name: 'BALLOON DYLAN', body: 'dylan' },
   { id: 'oldron', name: 'OLD RONNIE', body: 'ronnie', old: 1 }, { id: 'oldlew', name: 'OLD LEWIS', body: 'lewis', old: 1 }, { id: 'oldaid', name: 'OLD AIDAN O', body: 'aidan', old: 1 }, { id: 'oldben', name: 'OLD BEN', body: 'ben', old: 1 }, { id: 'ben', name: 'BEN', body: 'ben' }, { id: 'gold', name: '', body: 'ronnie' }];
 export const [RON, AID, LEW, SPARE, HALF, ORON, OLEW, OAID, OBEN, BEN, GOLD] = CAST.map((_, i) => i);
 // THE CAMERAS, 1 to 12. Where each looks is in plan.js. HALL: straight ahead of you, down the pub (no camera: your torch). GAPL, GAPR: at the gaps, by your elbow (no camera: the lights). IN: in with you

@@ -15,6 +15,7 @@ INFO = {
   'lewis': dict(iris=[106, 92, 58], apron=[112, 28, 38], trim=[224, 208, 168], skip=[], words='HAPPY TO HELP'),
   'aidan': dict(iris=[74, 66, 60], apron=[36, 52, 92], trim=[220, 190, 120], skip=[], words='SAME AGAIN?'),
   'ben': dict(iris=[88, 64, 44], apron=[222, 219, 210], trim=[96, 52, 130], skip=['shin', 'hand_r'], words='OUT OF ORDER'),
+  'dylan': dict(iris=[74, 128, 196], apron=[40, 44, 92], trim=[240, 236, 226], skip=[], words='PINTS!'),      # (only his head's made here: the rest of him's tools/nights/dylan.py)
 }
 # THEIR OWN MOUTHS AND EYES, read off a flat picture of each face from the front (the owner, 2027-01-01: the mouths to fit their real mouths, the eyes to look like their real ones). at0: that picture's top left corner (m), px: dots a metre.
 # seam: where the lips meet, corner to corner; lids: round the edge of each eye ('l' is his left); iris: its middle; ri: how big (dots)
@@ -27,7 +28,12 @@ FACE = {
     r=dict(iris=(222, 152), lids=[(105, 165), (150, 142), (190, 127), (230, 120), (275, 128), (310, 145), (335, 160), (300, 176), (250, 187), (205, 188), (160, 182), (130, 174)]), l=dict(iris=(757, 148), lids=[(660, 162), (695, 140), (735, 123), (775, 120), (815, 131), (850, 150), (815, 173), (770, 185), (730, 185), (690, 175)])),
   'ben': dict(m0=(-0.0346, 1.6631), seam=[(68, 472), (120, 470), (200, 468), (270, 467), (330, 450), (390, 435), (440, 425)], e0=(-0.05401, 1.68014), ri=55,
     r=dict(iris=(152, 175), lids=[(50, 196), (90, 162), (125, 143), (165, 140), (210, 153), (245, 170), (285, 190), (240, 204), (200, 216), (155, 224), (110, 216), (75, 206)]), l=dict(iris=(722, 103), lids=[(600, 142), (640, 110), (675, 84), (715, 69), (760, 74), (800, 90), (828, 107), (790, 129), (750, 143), (710, 148), (665, 145), (630, 145)])),
+  'dylan': dict(m0=(-0.0470, 1.5400), seam=[(50, 486), (90, 491), (150, 491), (220, 497), (300, 501), (360, 506), (415, 506)], e0=(-0.0620, 1.5420), ri=53,      # (wide open: his lids a bit further apart than they are in the scan)
+    r=dict(iris=(194, 165), lids=[(62, 184), (95, 152), (140, 128), (195, 118), (245, 126), (290, 152), (318, 188), (285, 204), (240, 213), (195, 216), (145, 211), (100, 199)]), l=dict(iris=(694, 183), lids=[(578, 200), (610, 162), (648, 138), (695, 129), (745, 138), (792, 166), (832, 208), (790, 221), (745, 231), (695, 234), (645, 228), (605, 216)])),
 }
+# (he's no little bones in his face: where they'd be)
+BONES = {'dylan': {'head': (-0.0075, 1.42, 0.046), 'chin_01': (-0.008, 1.402, 0.134), 'lip_upper_01': (-0.010, 1.4620, 0.146), 'lip_lower_01': (-0.010, 1.4530, 0.145), 'mouth_corner_l': (0.022, 1.456, 0.127), 'mouth_corner_r': (-0.039, 1.459, 0.126),
+  'lid_upper_02_l': (0.0248, 1.5245, 0.122), 'lid_lower_02_l': (0.0248, 1.5150, 0.120), 'lid_upper_02_r': (-0.0377, 1.5265, 0.122), 'lid_lower_02_r': (-0.0377, 1.5175, 0.120), 'foot_l': (0.10, 0.08, 0.0), 'foot_r': (-0.10, 0.08, 0.0)}}
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 class Soup:      # triangles with everything each corner carries: where, which way out, where on the picture
     def __init__(s, T): s.T = T      # (n, 3, 8)
@@ -204,10 +210,10 @@ def cast(L, wr, sx, skin):
     if sx < 0: P, N, c = P[:, ::-1], N[:, ::-1], c[:, ::-1]
     return P, N, c
 # what colour each one's teeth are, by the light their own picture's in; who's got a gold one, and which (side, along)
-TEETH = {'ronnie': (226, 198, 168), 'lewis': (228, 202, 176), 'aidan': (226, 199, 173), 'ben': (230, 203, 176)}; GOLD_ = {'ronnie': (1, 3), 'ben': (-1, 2)}
+TEETH = {'ronnie': (226, 198, 168), 'lewis': (228, 202, 176), 'aidan': (226, 199, 173), 'ben': (230, 203, 176), 'dylan': (236, 218, 196)}; GOLD_ = {'ronnie': (1, 3), 'ben': (-1, 2)}
 import re as _re; _sq = open('js/squad.js').read(); _i = _sq.index('./assets/squad/ben_rig.glb'); BEN_WR = np.array([float(x) for x in _re.search(r'wr: \[(.*?)\]', _sq[_i:_i + 900]).group(1).split(',')])
 def make(who):
-    m = glb.read(f'assets/squad/{who}_rig.glb'); X = INFO[who]; at = dict(zip(m['names'], m['at'])); P, N, U = m['P'], m['N'], m['U']; N = N / np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
+    m = glb.read(f'assets/squad/{who}_rig.glb'); X = INFO[who]; at = dict(zip(m['names'], m['at'])); at.update({k: np.array(v) for k, v in BONES.get(who, {}).items()}); P, N, U = m['P'], m['N'], m['U']; N = N / np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True))
     # (the creases in the shading round their lips evened out: with the mouth open they look like nicks)
     k_ = np.where((np.abs(P[:, 0] - at['lip_upper_01'][0]) < 0.040) & (np.abs(P[:, 1] - at['lip_upper_01'][1]) < 0.020) & (P[:, 2] > at['lip_upper_01'][2] - 0.035) & (N[:, 2] > -0.2))[0]; N = N.copy(); n0 = N[k_].copy(); p0 = P[k_]
     for a in range(0, len(k_), 500): d2 = ((p0[a:a + 500, None] - p0[None]) ** 2).sum(-1); w = np.exp(-d2 / 0.0016 ** 2) * (n0[a:a + 500] @ n0.T > -0.3); q = w @ n0; N[k_[a:a + 500]] = q / np.linalg.norm(q, axis=1, keepdims=True)
@@ -252,13 +258,13 @@ def make(who):
     for g_ in range(len(rr_) - 1):
         for i in range(nn_): a = g_ * (nn_ + 1) + i; NI += [(a, a + nn_ + 2, a + 1), (a, a + nn_ + 1, a + nn_ + 2)]
     O.add(NP, NN_, None, NI, np.array(NB), 15, NC, gloss=0.12)
-    above, under, _ = head.cut([0, 1, 0], chin + 0.030); hh = under[:, :, :3].mean(1) if not isinstance(under, Soup) else under.T[:, :, :3].mean(1); uT = under.T if isinstance(under, Soup) else under; aT = above.T if isinstance(above, Soup) else above; ha = np.arctan2(hh[:, 0], hh[:, 2] - naz); hr = np.hypot(hh[:, 0], hh[:, 2] - naz); head = Soup(np.concatenate([aT, uT[~((hr < 0.098) & ((np.abs(ha) > 0.95) | ((hh[:, 1] < chin + 0.010) & (np.abs(ha) > 0.50))))]]))      # (and no torn edges: cut straight, behind the jaw)
-    if who != 'aidan': hh = head.T[:, :, :3]; hm_ = hh.mean(1); ha = np.arctan2(hm_[:, 0], hm_[:, 2] - naz); head = Soup(head.T[~((np.abs(ha) > 1.5) & (hm_[:, 1] < chin + 0.070) & (np.hypot(hh[:, :, 0], hh[:, :, 2] - naz).max(1) > np.interp(ha, an_, nr1) + 0.014))])      # (nor shards of shirt off the back of it)
-    if who != 'aidan': ht = head.T; hm_ = ht[:, :, :3].mean(1); hu = ht[:, :, 6:8].mean(1); hA = A0[np.clip((hu[:, 1] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hu[:, 0] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)]; ha = np.arctan2(hm_[:, 0], hm_[:, 2] - naz); head = Soup(ht[~((np.abs(ha) > 1.5) & (hm_[:, 1] < chin + 0.11) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1e-3) < 0.22) & (hA.max(1) > 0.50))])
-    if who != 'aidan': hup, hdn, _ = head.cut([0, 1, 0], chin + (0.070 if who == 'lewis' else 0.060)); hup, hdn = [q.T if isinstance(q, Soup) else q for q in (hup, hdn)]; hd = hdn[:, :, :3].mean(1); head = Soup(np.concatenate([hup, hdn[~((np.abs(np.arctan2(hd[:, 0], hd[:, 2] - naz)) > 1.75) & (np.hypot(hd[:, 0], hd[:, 2] - naz) < 0.105))]]))      # (the nape: ours, to a straight line)
-    hup, hdn, _ = head.cut([0, 1, 0], chin - 0.009); hup, hdn = [q.T if isinstance(q, Soup) else q for q in (hup, hdn)]; hd = hdn[:, :, :3].mean(1); head = Soup(np.concatenate([hup, hdn[np.hypot(hd[:, 0], hd[:, 2] - naz) > 0.10]]))
+    if who != 'dylan': above, under, _ = head.cut([0, 1, 0], chin + 0.030); hh = under[:, :, :3].mean(1) if not isinstance(under, Soup) else under.T[:, :, :3].mean(1); uT = under.T if isinstance(under, Soup) else under; aT = above.T if isinstance(above, Soup) else above; ha = np.arctan2(hh[:, 0], hh[:, 2] - naz); hr = np.hypot(hh[:, 0], hh[:, 2] - naz); head = Soup(np.concatenate([aT, uT[~((hr < 0.098) & ((np.abs(ha) > 0.95) | ((hh[:, 1] < chin + 0.010) & (np.abs(ha) > 0.50))))]]))      # (and no torn edges: cut straight, behind the jaw)
+    if who not in ('aidan', 'dylan'): hh = head.T[:, :, :3]; hm_ = hh.mean(1); ha = np.arctan2(hm_[:, 0], hm_[:, 2] - naz); head = Soup(head.T[~((np.abs(ha) > 1.5) & (hm_[:, 1] < chin + 0.070) & (np.hypot(hh[:, :, 0], hh[:, :, 2] - naz).max(1) > np.interp(ha, an_, nr1) + 0.014))])      # (nor shards of shirt off the back of it)
+    if who not in ('aidan', 'dylan'): ht = head.T; hm_ = ht[:, :, :3].mean(1); hu = ht[:, :, 6:8].mean(1); hA = A0[np.clip((hu[:, 1] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hu[:, 0] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)]; ha = np.arctan2(hm_[:, 0], hm_[:, 2] - naz); head = Soup(ht[~((np.abs(ha) > 1.5) & (hm_[:, 1] < chin + 0.11) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1e-3) < 0.22) & (hA.max(1) > 0.50))])
+    if who not in ('aidan', 'dylan'): hup, hdn, _ = head.cut([0, 1, 0], chin + (0.070 if who == 'lewis' else 0.060)); hup, hdn = [q.T if isinstance(q, Soup) else q for q in (hup, hdn)]; hd = hdn[:, :, :3].mean(1); head = Soup(np.concatenate([hup, hdn[~((np.abs(np.arctan2(hd[:, 0], hd[:, 2] - naz)) > 1.75) & (np.hypot(hd[:, 0], hd[:, 2] - naz) < 0.105))]]))      # (the nape: ours, to a straight line)
+    if who != 'dylan': hup, hdn, _ = head.cut([0, 1, 0], chin - 0.009); hup, hdn = [q.T if isinstance(q, Soup) else q for q in (hup, hdn)]; hd = hdn[:, :, :3].mean(1); head = Soup(np.concatenate([hup, hdn[np.hypot(hd[:, 0], hd[:, 2] - naz) > 0.10]]))
     # (the bottom edge of the head, all the way round, drawn in till it lies on that neck: no points of it stood out under the jaw)
-    hT_ = head.T; hX_, hY_, hz_ = hT_[:, :, 0], hT_[:, :, 1], hT_[:, :, 2] - naz; hr_ = np.hypot(hX_, hz_); ha = np.arctan2(hX_, hz_); rn = np.interp(ha, np.r_[an_, math.pi], np.r_[nr0, nr0[0]]) + 0.0006; k_ = np.clip((chin + 0.016 - hY_) / 0.020, 0, 1) * (hr_ > rn) * (hr_ < 0.12); k_ = k_ * k_ * (3 - 2 * k_); sc_ = (hr_ + (rn - hr_) * k_) / np.maximum(hr_, 1e-5); hT_[:, :, 0] = hX_ * sc_; hT_[:, :, 2] = naz + hz_ * sc_; head = Soup(hT_)
+    if who != 'dylan': hT_ = head.T; hX_, hY_, hz_ = hT_[:, :, 0], hT_[:, :, 1], hT_[:, :, 2] - naz; hr_ = np.hypot(hX_, hz_); ha = np.arctan2(hX_, hz_); rn = np.interp(ha, np.r_[an_, math.pi], np.r_[nr0, nr0[0]]) + 0.0006; k_ = np.clip((chin + 0.016 - hY_) / 0.020, 0, 1) * (hr_ > rn) * (hr_ < 0.12); k_ = k_ * k_ * (3 - 2 * k_); sc_ = (hr_ + (rn - hr_) * k_) / np.maximum(hr_, 1e-5); hT_[:, :, 0] = hX_ * sc_; hT_[:, :, 2] = naz + hz_ * sc_; head = Soup(hT_)
     nh = nck.T[:, :, :3].mean(1); nkeep = nck.T[~((np.hypot(nh[:, 0], nh[:, 2] - naz) < 0.088) & (nh[:, 1] > chin - 0.095)) & (nh[:, 1] < chin - 0.02)]
     rh = rest[:, :, :3]; rest = rest[~((np.hypot(rh[:, :, 0], rh[:, :, 2] - naz).min(1) < 0.14) & (rh[:, :, 1].max(1) > chin - 0.020) & (rh[:, :, 2].mean(1) < naz))]      # (nor shirt stood up over the collar behind)
     nh = nkeep[:, :, :3]; nkeep = nkeep[~((nh[:, :, 1].max(1) > chin - 0.020) & (nh[:, :, 2].mean(1) < naz) & (np.hypot(nh[:, :, 0], nh[:, :, 2] - naz).min(1) < 0.16))]
@@ -369,7 +375,7 @@ def make(who):
         # (the rim: from the edge of the lids back onto the eye; the upper one dark, with the lashes)
         PP, NN, II, CC = [], [], [], []
         def onto(q): d2 = er * er - (q[0] - c[0]) ** 2 - (q[1] - c[1]) ** 2; return np.array([q[0], q[1], min(q[2] - 0.0008, c[2] + math.sqrt(max(d2, (er * 0.25) ** 2)) - 0.0012)])
-        pic_, pu_, wh_ = eyepic(LOOK, c, er, L, RNG, X['iris'] if who == 'aidan' else None); EP.append(pic_); nas = L[np.argmin(np.abs(L[:, 0] - fx))]
+        pic_, pu_, wh_ = eyepic(LOOK, c, er, L, RNG, X['iris'] if who in ('aidan', 'dylan') else None); EP.append(pic_); nas = L[np.argmin(np.abs(L[:, 0] - fx))]
         # (the edge of each lid: their own skin to where it turns in, a wet pink edge with a thickness to it, and back onto the eye)
         for a, b in edge:
             f = len(PP); up_ = (a[1] + b[1]) / 2 > mid_[1] + 0.001; rows = []
@@ -604,6 +610,7 @@ def make(who):
       hm = Image.new('L', (ww, hh), 0); dh = ImageDraw.Draw(hm); ht_ = np.concatenate([q for q, _ in hands]); hu = ht_[:, :, 6:8] * [ww, hh]; hx_ = np.abs(ht_[:, :, 0]).mean(1); hc2 = A[np.clip(hu.mean(1)[:, 1].astype(int), 0, hh - 1), np.clip(hu.mean(1)[:, 0].astype(int), 0, ww - 1)]; hl = hc2 @ [0.3, 0.59, 0.11]; hsk = np.median(hc2[(hx_ > wr[0] + 0.045) & (hl > np.median(hl))], 0); hz_ = hx_ > wr[0] + 0.022
       for t in hu[hz_]: dh.polygon([tuple(q) for q in t], fill=255, outline=255)
       hm = np.asarray(hm.filter(ImageFilter.MaxFilter(3))) > 0; hL = hsk @ [0.3, 0.59, 0.11]; hr = A @ [0.3, 0.59, 0.11]; hs_ = (A.max(2) - A.min(2)) / (A.max(2) + 1e-3); bad = hm & ((hr < hL * 0.55) | (hs_ < 0.14)); bad = np.asarray(Image.fromarray((bad * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.5))) / 255.0; bad = np.where(hm, bad, 0)[..., None]; B = np.where(hm[..., None], A * (1 - bad) + hsk * 0.86 * bad, B); print(who, 'between the fingers', int((bad > 0.5).sum()))
+    if who == 'dylan': import dylan; B = dylan.rosy(B, m, tri, cx)
     Image.fromarray((np.clip(B, 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/{who}.webp', quality=88, method=6)
     for i in O.lids: O.C[i] = np.broadcast_to(np.clip(sk * 255 * 0.86, 0, 255), O.C[i].shape)
     # ---- the printed bits: the apron's front, the badge, a beer mat
@@ -620,8 +627,11 @@ def make(who):
         pr.paste(bi.resize((Bw, Bh), Image.LANCZOS), (Bx, By)); d = ImageDraw.Draw(pr)
     d.rectangle((676, 205, 983, 471), fill=(206, 176, 120)); d.ellipse((690, 214, 970, 462), outline=(150, 30, 34), width=12); mid('BEST', 262, F(56), (150, 30, 34), 830); mid('BITTER', 322, F(56), (150, 30, 34), 830); pr.resize((1024, 1024) if who == 'aidan' else (768, 768), Image.LANCZOS).save(f'{OUT}/{who}_p.webp', quality=84)
     # ---- out
+    if who == 'dylan': O, jd, dy_ = dylan.body(O, Out, dict(chin=chin, cx=at['head'][0], naz=naz, skin=sk)); dylan.prints(f'{OUT}/{who}_p.webp')
     PP = np.concatenate(O.P); NN = np.concatenate(O.N); NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; UU = np.concatenate(O.U); BB = np.concatenate(O.B); CC = np.concatenate(O.C); II = np.concatenate(O.I); nv = len(PP)
     jt = {'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, **({'bib': [bt - 0.01, bibz]} if who == 'aidan' else {}), 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
+    if who == 'dylan': jt.update(jd); up_ = lambda q: [q[0], q[1] + dy_, q[2]]; jt.update(jaw=up_(jt['jaw']), eyes=[up_(e) for e in jt['eyes']], mouth=up_(jt['mouth']), head=up_(jt['head']), top=float(PP[:, 1].max()))
     hdr = json.dumps({'who': who, 'nv': nv, 'ni': int(II.size), 'at': jt}).encode(); hdr += b' ' * (-len(hdr) % 4); body = struct.pack('<I', len(hdr)) + hdr + np.round(np.concatenate([PP, np.zeros((nv, 1))], 1) * 16000).astype('<i2').tobytes() + np.round(np.clip(np.concatenate([NN, np.zeros((nv, 1))], 1), -1, 1) * 127).astype(np.int8).tobytes() + np.round(np.clip(UU, 0, 1) * 65535).astype('<u2').tobytes() + np.clip(BB, 0, 255).astype(np.uint8).tobytes() + np.clip(np.concatenate([CC, np.round(np.concatenate(O.W)[:, None] * 255)], 1), 0, 255).astype(np.uint8).tobytes() + II.astype('<u4').tobytes()
     open(f'{OUT}/{who}.bin', 'wb').write(gzip.compress(body, 9)); print(who, nv, 'points', II.size // 3, 'triangles', os.path.getsize(f'{OUT}/{who}.bin') // 1024, 'KB', os.path.getsize(f'{OUT}/{who}.webp') // 1024, 'KB', 'mouth', round(mw * 2000), 'mm skin', (sk * 255).round().tolist())
-for w in sys.argv[1:] or INFO: make(w)
+if __name__ == "__main__":
+    for w in sys.argv[1:] or INFO: make(w)
