@@ -47,7 +47,7 @@ const T = {
     alfie: ['That spoiler\'s got its own weather, bruv.', 'swap'], alfie2: ['Laces have gone. So\'s my knee. Same match.', 'knee', SI], alfie3: ['Hold still, Alf. I\'m only changing a bulb.', 'think'], alfie5: ['I wanted one in my tea.', 'swap'],
     aidanw: ['Same knee as me, that. Same parts and all.', 'knee'], aidanw2: ['Dusted that. There was nothing in the way.', 'rag', SA], aidanw3: ['Nee naw? Knee naw. You can have that.', 'knee', LA], aidanw5: ['Went in for milk. Came out with that.', 'swap'],
     ben: ['It doesn\'t need a service. It needs a trim.', 'swap'], ben3: ['Four rings, no brakes. Lovely egg, though.', 'love'], ben5: ['He\'s got the window seat.', 'swap'], ben6: ['It overtook me once. Uphill.', 'swap'],
-    joe: ['Parked the front. The back\'s coming Friday.', 'swap'], joe2: ['First clean that floor\'s had. Leave it on.', 'love'], joe3: ['Central locking\'s a zip. I respect that.', 'swap'], 
+    joe: ['Parked the front. The back\'s coming Friday.', 'swap'], joe2: ['First clean that floor\'s had. Leave it on.', 'love'], joe3: ['Central locking\'s a zip. I respect that.', 'swap'], joe5: ['Touch the sign on your way out. Everyone does.', 'love'], 
   },
   tab: {
     builds: [['I do the whole job. You stand there and cry.', 'builds', PR], ['It\'s like an album, a build. No fillers.', 'builds'], ['I\'ve done drawings. I\'m a professional.', 'builds']],

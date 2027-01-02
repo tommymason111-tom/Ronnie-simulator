@@ -59,6 +59,7 @@ export const MORE = {
   ben6: { name: 'THE OLD BOY', c: ['#b59a70', '#6a1c26'], joke: 'Flat out at eight. In bed by nine.', horn: 'reverse', trail: 'dust', bang: 'wigs' },
   joe2: { name: 'THE MORRISONS SCRUBBER', c: ['#00563f', '#ffc20e'], joke: 'Clean up, aisle four.', horn: 'reverse', trail: 'bubbles', bang: 'worms' },
   joe3: { name: 'THE TENT', c: ['#4f7a35', '#e8dcb8'], joke: 'Be prepared. He\'s brought a spoon.', horn: 'toot', trail: 'clover', bang: 'worms' },
+  joe5: { name: 'THE KOPITE', c: ['#c8102e', '#f2b632'], joke: 'Six stars, one beach ball. This does not slip.', horn: 'airhorn', trail: 'gold', bang: 'fireworks' },
 };
 export const WHO = Object.keys(CARS), carOf = (id) => CARS[id] || MORE[id] || first('');
 // whose it is, and which of theirs (three to eight each)
@@ -89,7 +90,7 @@ export const developing = () => { try { return sessionStorage.getItem('rs_dev') 
 const NAME = { aidan: 'AIDAN O', aidanw: 'AIDAN W' }; export const nm = (w) => NAME[w] || w.toUpperCase();
 // (the owner, 2027-01-01: "Don't need to do unlock details for these yet I'm just deciding what cars to add": they're everybody's who's him, till somebody says how they're won)
 export const NO_CAR = new Set(['oliver6', 'oliver7', 'ronnie6']);      // (only somebody on a bike, on foot, or sat on nothing: nothing to spray or bolt anything to)
-const FREE = new Set(['ronnie5', 'ronnie6', 'ronnie7', 'ronnie8', 'oliver6', 'oliver7', 'oliver8', 'dylan5', 'alfie5', 'dylan6', 'dylan7', 'noah5', 'noah6', 'connor5', 'ian5', 'tommy5', 'tommy6', 'tommy7', 'ben5', 'ben6', 'aidanw5', 'aidan5']);
+const FREE = new Set(['ronnie5', 'ronnie6', 'ronnie7', 'ronnie8', 'oliver6', 'oliver7', 'oliver8', 'dylan5', 'alfie5', 'dylan6', 'dylan7', 'noah5', 'noah6', 'connor5', 'ian5', 'tommy5', 'tommy6', 'tommy7', 'ben5', 'ben6', 'aidanw5', 'aidan5', 'joe5']);
 function need(kind, id) {
   const d = data(), of = (have, n, line) => ({ have: Math.min(have, n), of: n, line, ok: have >= n }); if (kind === 'car') { if (FREE.has(id) || id === firstOf(whose(id))) return of(0, 0, 'Yours'); const w = whose(id), b = d.by[w] || {}, n = which(id); return n === 2 ? of(b.m || 0, 1, `Finish a match as ${nm(w)}`) : n === 3 ? of(b.w || 0, 2, `Win 2 matches as ${nm(w)}`) : n === 4 ? of(b.g || 0, 5, `Score 5 goals as ${nm(w)}`) : n === 5 ? of(b.w || 0, 5, `Win 5 matches as ${nm(w)}`) : n === 6 ? of(b.m || 0, 10, `Finish 10 matches as ${nm(w)}`) : n === 7 ? of(b.g || 0, 15, `Score 15 goals as ${nm(w)}`) : n === 8 ? of(b.w || 0, 8, `Win 8 matches as ${nm(w)}`) : of(0, 0, 'Yours'); }
   const q = (kind === 'ball' ? BALLS : TRAILS).find(x => x.id === id); if (!q) return of(0, 1, ''); if (!q.by) return of(0, 0, 'Yours'); if (q.by === 'gof') return of((d.by[q.who] || {}).g || 0, 1, `Score a goal as ${nm(q.who)}`); return of(d.t[q.by], q.n, SAY[q.by][q.n > 1 ? 1 : 0].replace('#', q.n)); }
