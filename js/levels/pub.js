@@ -1255,16 +1255,18 @@ export async function buildPub(scene) {
   // (the cabinet, its lights and its printed glass: pubObjects.js. Stood in batches once they're all placed: flushMachines)
   const cabs = [], flushMachines = () => { standing(scene, [[PO.slotBody(), surfMat]], cabs); const halves = [cabs.filter(c => c[2] < Z(1305)), cabs.filter(c => c[2] >= Z(1305))];
     const artM = new THREE.MeshBasicMaterial({ map: PO.slotArtTex(), alphaTest: 0.5 });
-    for (const L of halves) { if (!L.length) continue; const a = [], g = []; for (const [x, , z, ry, v] of L) { PO.slotArt(a, x, z, ry, v); PO.slotGlow(g, x, z, ry, PO.SLOT_GLOW[v]); } const am = new THREE.Mesh(mergeGeometries(a, false), artM), gm = new THREE.Mesh(merge(g), GLOWM); am.userData.sign = ''; am.name = 'machine glass'; gm.name = 'machine lights'; scene.add(am, gm); } };
+    for (const L of halves) { if (!L.length) continue; const a = [], g = []; for (const [x, , z, ry, v] of L) { PO.slotArt(a, x, z, ry, v); PO.slotGlow(g, x, z, ry, PO.SLOT_GLOW[v]); } const am = new THREE.Mesh(mergeGeometries(a, false), artM), gm = new THREE.Mesh(merge(g), GLOWM); am.userData.sign = ''; am.name = 'machine glass'; gm.name = 'machine lights'; scene.add(am, gm);
+      // (their screens till they're played, all one shape (16 of them were a draw each); a machine's own comes up in front of its bit of it the first time it spins)
+      const sm = new THREE.Mesh(mergeGeometries(L.map(([x, , z, ry]) => { const S0 = PO.slotScreen; return new THREE.PlaneGeometry(S0.w, S0.h).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x + Math.sin(ry) * S0.z, S0.y, z + Math.cos(ry) * S0.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(S0.tilt, ry, 0, 'YXZ')), new THREE.Vector3(1, 1, 1))); }), false), new THREE.MeshBasicMaterial({ map: idleScreen.tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); sm.userData.sign = 'TOUCH TO PLAY'; sm.userData.live = true; sm.name = 'machine screens'; scene.add(sm); } };
   const machine = (x, z, ry) => {
     const nx = Math.sin(ry), nz = Math.cos(ry), cx = x - nx * 0.25, cz = z - nz * 0.25, S0 = PO.slotScreen; cabs.push([x, 0, z, ry, cabs.length % 4]);
     // (its screen: until it's first played, the one TOUCH TO PLAY picture all the machines share; its own once it spins)
     if (!idleScreen) { idleScreen = { cv: document.createElement('canvas'), reels: [0, 1, 2], win: null }; idleScreen.cv.width = 320; idleScreen.cv.height = 308;
       idleScreen.tex = new THREE.CanvasTexture(idleScreen.cv); idleScreen.tex.colorSpace = THREE.SRGBColorSpace; drawMachine(idleScreen, 0); }
-    const mesh = k.label('THE CHIP MACHINE', S0.w, S0.h, [x + nx * S0.z, S0.y, z + nz * S0.z], [0, ry, 0], { tex: idleScreen.tex, glow: true }); mesh.rotation.set(S0.tilt, ry, 0, 'YXZ'); mesh.userData.live = true;      // (its screen is drawn on as it plays: not packed onto a sheet, perf.js)
+    const mesh = k.label('THE CHIP MACHINE', S0.w, S0.h, [x + nx * S0.z, S0.y, z + nz * S0.z], [0, ry, 0], { tex: idleScreen.tex, glow: true }); mesh.rotation.set(S0.tilt, ry, 0, 'YXZ'); mesh.userData.live = true; mesh.visible = false; Object.assign(mesh.material, { polygonOffsetFactor: -4, polygonOffsetUnits: -8 });      // (its screen is drawn on as it plays: not packed onto a sheet, perf.js)
     const m = { z, screen: new THREE.Vector3(x, S0.y, z), front: new THREE.Vector3(x + nx * 0.4, 1.0, z + nz * 0.4), tray: new THREE.Vector3(x + nx * 0.2, 0.75, z + nz * 0.2), cv: null, tex: idleScreen.tex, mesh, t: -1, reels: [0, 1, 2], win: null, cool: 0 };
     m.spin = () => { if (m.t >= 0 || m.cool > 0) return false;
-      if (!m.cv) { m.cv = document.createElement('canvas'); m.cv.width = 320; m.cv.height = 308; m.tex = new THREE.CanvasTexture(m.cv); m.tex.colorSpace = THREE.SRGBColorSpace; m.mesh.material.map = m.tex; }
+      if (!m.cv) { m.cv = document.createElement('canvas'); m.cv.width = 320; m.cv.height = 308; m.tex = new THREE.CanvasTexture(m.cv); m.tex.colorSpace = THREE.SRGBColorSpace; m.mesh.material.map = m.tex; } m.mesh.visible = true;
       m.t = 0; m.win = MACHINE_SYMS[Math.floor(Math.random() * MACHINE_SYMS.length)]; return true; };
     machines.push(m);
     k.halo(x + nx * 0.1, 1.2, z + nz * 0.1, 0.9, PO.SLOT_GLOW[(cabs.length - 1) % 4]);
@@ -2988,7 +2990,7 @@ export async function buildPub(scene) {
   room.floorAt = pubFloorAt;
   // (how far you can see: right across the road from the car park, as it was everywhere else. main.js sets the eye by it, weather.js the haze)
   room.viewFar = (x, z) => !inside(x, z) && (inCarPark(x, z) || z < -15.2 || (x > GX1 && z < 21)) ? FAR[1] : z > GZ || x < GX0 && z > 10.4 && !inside(x, z) ? 100 : 40;      // (and right down the lake from the garden)
-  scene.userData.signPack = 'skyline';      // (its ~200 signs and pictures packed round the gaps on their sheets: perf.js)
+  scene.userData.signPack = 'skyline'; scene.userData.signCell = 90;      // (its ~200 signs and pictures packed round the gaps on their sheets: perf.js)
   room.foodKeepOut = k.keepOut || [];      // (where the fridges' cans stand: no extra food spots in among them, foods.js densify)
   room.sunWindows = CONS_WIN.map(x => ({ x, y: (WIN_Y0 + WIN_Y1) / 2, z: Z(1645), nx: 0, nz: 1, w: 2.2, h: WIN_Y1 - WIN_Y0 }));      // (sunlight.js: shafts of sun in the conservatory)
   room.sunFx = k.sunFx || [];      // (weather.js: the sun through the conservatory's glass fades with the sun)

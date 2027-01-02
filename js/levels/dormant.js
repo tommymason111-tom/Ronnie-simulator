@@ -21,6 +21,7 @@ export function distantSwap(im, geo, m = DISTANT_M) {      // (m: how far off it
 
 // (a room's players mean the same thing by the same number in `entries` (mpsync.js 'wake'/'woke'), so a level adds the same
 // things in the same order on every device: never by Math.random(), only seeded. tests/dormantroom.test.mjs)
+const WIDE = ['beermat', 'condiment'];
 export class Dormant {
   constructor() { this.entries = []; }
   // an item of `type` (variant v) resting at (x, y, z) turned by yaw, optionally tipped (rx, rz)
@@ -33,7 +34,7 @@ export class Dormant {
     if (NEW_ON) this.entries = [...this.entries.filter(e => !e.own), ...this.entries.filter(e => e.own)];      // (own: only there with the new models on. Last, so a room's players mean the same thing by the same number: mpsync.js 'wake')
     const groups = new Map();
     for (const e of this.entries) {
-      const key = e.type + ':' + (['magazine', 'spirit', 'condiment', 'beermat', 'chair', 'lager'].includes(e.type) ? e.v : 0) + ':' + Math.floor(e.pos.x / 5) + ',' + Math.floor(e.pos.z / 5);   // (5m patches: off-screen ones aren't drawn)
+      const key = e.type + ':' + (['magazine', 'spirit', 'condiment', 'beermat', 'chair', 'lager'].includes(e.type) ? e.v : 0) + ':' + (WIDE.includes(e.type) ? Math.floor(e.pos.x / 15) + ',' + Math.floor((e.pos.z - 4.5) / 12) : Math.floor(e.pos.x / 5) + ',' + Math.floor(e.pos.z / 5));   // (5m patches: off-screen ones aren't drawn. WIDE: little things, a few of each about: bigger patches, or it's a draw or two each)
       if (!groups.has(key)) groups.set(key, { parts: itemParts(e.type, e.v), list: [] });
       const g = groups.get(key); e.group = g; e.index = g.list.length; g.list.push(e);
     }

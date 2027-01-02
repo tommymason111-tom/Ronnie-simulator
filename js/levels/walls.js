@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { late, breath } from '../breath.js';
 import { PROVEN } from './wallsproven.js';
 
-const BLOCK = 1.25, FEW = 500, GAP = 128 * 3;      // (metres (a shape over 120 m across, the land, in bigger ones); a triangle longer than its block goes in with the big ones, four times the size; shapes of fewer triangles are asked about whole; a gap this small (corners) is drawn through, not a piece of its own)
+const BLOCK = 1.25, LEAVES = 4, FEW = 500, WIDE = 30, GAP = 256 * 3, LGAP = 1200 * 3;      // (metres (a shape over 120 m across, the land, in bigger ones); a triangle longer than its block goes in with the big ones, four times the size; shapes of fewer triangles are asked about whole; a gap this small (corners) is drawn through, not a piece of its own)
 const N = 2048, S = N / 8, BLKS = new WeakMap();      // (geometry > its blocks: { n, start, count, box: where it is in its own space })
 
 // ------------------------------------------------------------------ the blocks
@@ -38,11 +38,12 @@ function putIn(I, V, of, slot, at, box, out, t0, t1) {
 export async function cutBlocks(meshes) {
   if (globalThis.__wallsTool) globalThis.__wallsTool(meshes);      // (tools/walls.mjs reads the shapes here, before their copies go)
   for (const o of meshes) { const g = o.geometry, ix = g && g.index, P = g && g.attributes.position;
-    if (!ix || !ix.array || !P || !(P.array instanceof Float32Array) || P.itemSize !== 3 || P.isInterleavedBufferAttribute || o.isInstancedMesh || BLKS.has(g) || ix.count < FEW * 3 || !oneOf(o) || (g.userData && g.userData.keepCPU) || g.drawRange.count !== Infinity) continue;      // (kept: numbers alone, gone with their shape; one already in order stays so)
-    if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; if (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < BLOCK * 1.5) continue;
+    if (!ix || !ix.array || !P || !(P.array instanceof Float32Array) || P.itemSize !== 3 || P.isInterleavedBufferAttribute || o.isInstancedMesh || BLKS.has(g) || ix.count < 24 || !oneOf(o) || (g.userData && g.userData.keepCPU) || g.drawRange.count !== Infinity) continue;      // (kept: numbers alone, gone with their shape; one already in order stays so)
+    if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, span = Math.max(b.max.x - b.min.x, b.max.z - b.min.z); if (span < (ix.count < FEW * 3 ? WIDE : BLOCK * 1.5)) continue;      // (few triangles, but all over the map: a bit of roof here, a bit there. Asked about whole it was always in sight somewhere)
+   
     if (late()) await breath();
     // (which block each triangle's in: a cell of a grid over the shape, by its middle)
-    const I = ix.array, V = P.array, T = ix.count / 3 | 0, X0 = b.min.x, Y0 = b.min.y, Z0 = b.min.z, fit = Math.max(BLOCK, Math.max(b.max.x - X0, b.max.y - Y0, b.max.z - Z0) / 96), wide = fit * 4, cells = (s) => [X0, Y0, Z0].map((m, a) => Math.floor((b.max.getComponent(a) - m) / s) + 1), [ax, ay, az] = cells(fit), [bx, by, bz] = cells(wide), fine = ax * ay * az, all = fine + bx * by * bz, f = 1 / fit, c = 1 / wide;
+    const I = ix.array, V = P.array, T = ix.count / 3 | 0, X0 = b.min.x, Y0 = b.min.y, Z0 = b.min.z, fit = Math.max(o.userData.leaves ? LEAVES : BLOCK, Math.max(b.max.x - X0, b.max.y - Y0, b.max.z - Z0) / 96), wide = fit * 4, cells = (s) => [X0, Y0, Z0].map((m, a) => Math.floor((b.max.getComponent(a) - m) / s) + 1), [ax, ay, az] = cells(fit), [bx, by, bz] = cells(wide), fine = ax * ay * az, all = fine + bx * by * bz, f = 1 / fit, c = 1 / wide;
     if (!(all < 4e5)) continue;
     if (OF.length < T) OF = new Uint32Array(T); if (NUM.length < all) NUM = new Uint32Array(all); if (OUT.length < T * 3) OUT = new Uint32Array(T * 3); const of = OF, num = NUM, out = OUT;      // (num: all noughts but what the shape before left, cleared below)
     const G = { X0, Y0, Z0, f, c, fit, ax, az, bx, bz, fine }; for (let t = 0; t < T; t += 2048) sortIn(I, V, of, num, t, Math.min(T, t + 2048), G);
@@ -88,11 +89,12 @@ export class Walls {
     this.lf = new Float64Array(N); this.rf = new Float64Array(N); this.li = new Int16Array(N); this.ri = new Int16Array(N); this.part = new Int32Array(N); this.P = new Float64Array(24); this.O = new Uint8Array(18);
     // what's asked about: every shape of the level that stays put, and the rows of one thing (where each of them is now)
     this.recs = []; this.holders = []; const sl = room.sightlines && new Set(room.sightlines.fine.map(f => f.o)); let blocks = 0;
-    for (const o of meshes) { const g = o.geometry; if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || !o.parent || !g || !o.frustumCulled || o.userData.foliage || (!o.isInstancedMesh && o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (sl && sl.has(o))) continue;
+    for (const o of meshes) { const g = o.geometry; if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || !o.parent || !g || !o.frustumCulled || (o.userData.foliage && !o.userData.leaves) || (!o.isInstancedMesh && !o.userData.leaves && o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (sl && sl.has(o))) continue;
       // (something pulled nearer so it lies on another (polygonOffset: marks on a floor, a sign's print): it can come out through the foot of a wall. off: by how much)
-      const ms = [].concat(o.material); if (!ms.every(plain)) continue; const off = ms.reduce((n, m) => (m.polygonOffset ? Math.max(n, 0.01 - Math.min(0, m.polygonOffsetFactor), 0.01 - Math.min(0, m.polygonOffsetUnits)) : n), 0);
+      const ms = [].concat(o.material); if (!o.userData.leaves && !ms.every(plain)) continue;      // (leaves: how far the wind can take one, all round its block: kit.js's cards)
+      const off = ms.reduce((n, m) => (m.polygonOffset ? Math.max(n, 0.01 - Math.min(0, m.polygonOffsetFactor), 0.01 - Math.min(0, m.polygonOffsetUnits)) : n), 0);
       if (!g.boundingBox && !(g.attributes.position && g.attributes.position.array)) continue;
-      const K = !off && !o.isInstancedMesh && oneOf(o) && !o.material.transparent ? BLKS.get(g) : null, r = { o, g, im: o.isInstancedMesh ? o.instanceMatrix : null, v: 0, c: 0, dg: null, m: new Float64Array(16), box: new Float32Array(6), K, B: null, s: null, k: null, n: 0, tot: 0, f: 0, moves: 0, off };
+      const K = !off && !o.isInstancedMesh && oneOf(o) && !o.material.transparent ? BLKS.get(g) : null, r = { o, g, im: o.isInstancedMesh ? o.instanceMatrix : null, v: 0, c: 0, dg: null, m: new Float64Array(16), box: new Float32Array(6), K, B: null, s: null, k: null, n: 0, tot: 0, f: 0, moves: 0, off, pad: o.userData.leaves || 0, gap: o.userData.leaves ? LGAP : GAP };
       if (K) { r.B = new Float32Array(K.n * 6); r.s = new Int32Array(K.n); r.k = new Int32Array(K.n); blocks += K.n; }
       o.updateMatrixWorld(true); this.place(r); o.blk = r; this.recs.push(r); if (K) this.holders.push(o); }
     this.blocks = blocks;
@@ -103,7 +105,7 @@ export class Walls {
       for (let i = 0; i < o.count; i++) { if (!A[i * 16] && !A[i * 16 + 1] && !A[i * 16 + 2]) continue;      // (one that's been picked up: shrunk to nothing, dormant.js)
         _m.fromArray(A, i * 16).premultiply(o.matrixWorld); for (const s of dg ? [g, dg] : [g]) { B.copy(s.boundingBox).applyMatrix4(_m); q[0] = Math.min(q[0], B.min.x); q[1] = Math.min(q[1], B.min.y); q[2] = Math.min(q[2], B.min.z); q[3] = Math.max(q[3], B.max.x); q[4] = Math.max(q[4], B.max.y); q[5] = Math.max(q[5], B.max.z); } }
       return; }
-    const put = (b, bi, to, ti) => { _b.min.set(b[bi], b[bi + 1], b[bi + 2]); _b.max.set(b[bi + 3], b[bi + 4], b[bi + 5]); _b.applyMatrix4(o.matrixWorld); to[ti] = _b.min.x; to[ti + 1] = _b.min.y; to[ti + 2] = _b.min.z; to[ti + 3] = _b.max.x; to[ti + 4] = _b.max.y; to[ti + 5] = _b.max.z; }, bb = g.boundingBox;
+    const put = (b, bi, to, ti) => { _b.min.set(b[bi], b[bi + 1], b[bi + 2]); _b.max.set(b[bi + 3], b[bi + 4], b[bi + 5]); _b.applyMatrix4(o.matrixWorld); to[ti] = _b.min.x; to[ti + 1] = _b.min.y; to[ti + 2] = _b.min.z; to[ti + 3] = _b.max.x; to[ti + 4] = _b.max.y; to[ti + 5] = _b.max.z; if (r.pad) { const w = r.pad + 0.065 * Math.max(0, to[ti + 4]); to[ti] -= w; to[ti + 3] += w; to[ti + 1] -= r.pad; to[ti + 4] += r.pad; to[ti + 2] -= w; to[ti + 5] += w; }      /* (the wind takes a leaf further the higher it is: weather.js sway) */ }, bb = g.boundingBox;
     put([bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z], 0, r.box, 0); if (r.K && BLKS.get(g) !== r.K) r.K = null; if (r.K) for (let i = 0; i < r.K.n; i++) put(r.K.box, i * 6, r.B, i * 6); }
   same(r) { const o = r.o, m = r.m, e = o.matrixWorld.elements; if (o.geometry !== r.g && !(r.im && o.geometry === r.dg)) return false; for (let i = 0; i < 16; i++) if (e[i] !== m[i]) return false;
     return !r.im || (o.instanceMatrix === r.im && r.im.version === r.v && o.count === r.c && (r.dg !== null || !r.g.userData.distant)); }
@@ -120,8 +122,8 @@ export class Walls {
       if (!this.same(r)) { if (r.moves > 40) { r.f = -1; continue; } this.place(r); }      // (something always on the move: just drawn, from now on.)
       if (r.f === -1) continue; r.f = this.f; asked++; const B = r.box; if (r.off ? this.goneOff(r) : this.gone(B, 0)) { r.n = 0; continue; }
       drawn++; const K = r.K; if (!K) { r.n = -1; continue; }
-      let n = 0, end = -GAP - 1, tot = 0; const A = r.B, ss = r.s, kk = r.k; asked += K.n;
-      for (let i = 0; i < K.n; i++) { if (this.gone(A, i * 6)) continue; const s = K.start[i], c = K.count[i]; if (s - end <= GAP) { kk[n - 1] += s - end + c; } else { ss[n] = s; kk[n++] = c; } end = s + c; }
+      const gap = r.gap; let n = 0, end = -gap - 1, tot = 0; const A = r.B, ss = r.s, kk = r.k; asked += K.n;
+      for (let i = 0; i < K.n; i++) { if (this.gone(A, i * 6)) continue; const s = K.start[i], c = K.count[i]; if (s - end <= gap) { kk[n - 1] += s - end + c; } else { ss[n] = s; kk[n++] = c; } end = s + c; }
       for (let i = 0; i < n; i++) { tot += kk[i]; ss[i] *= K.wide; } r.n = n; r.tot = tot; runs += n; }
     const t = this.stats; t.asked = asked; t.drawn = drawn; t.runs = runs;
   }

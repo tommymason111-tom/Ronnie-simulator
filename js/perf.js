@@ -151,9 +151,9 @@ export async function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onShe
       if (onSheet) try { const z = await onSheet(tex); if (z && z.isTexture) s.tex = z; } catch (e) { console.warn('sign sheet', e); }      // (main.js: on the chip now and its canvas freed, before the next sheet is drawn: the pub's eight sheets, ~110MB, were all held at once with every sign they're drawn from, 2.31.224)
     }
     // each sheet's signs, part of the map by part of the map, as one shape
-    const byCell = new Map();
+    const byCell = new Map(), own = scene.userData.signCell, cl = own || cell, mid = own ? own / 2 : 0;      // (signCell: a level's own size of part, with the middle of the map in the middle of one, not on a corner of four)
     for (const o of list) { const r = where.get(o.material.map); o.updateWorldMatrix(true, false); const p = o.getWorldPosition(new THREE.Vector3());
-      const k = sheets.indexOf(r.sheet) + ':' + Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); (byCell.get(k) || byCell.set(k, []).get(k)).push(o); }
+      const k = sheets.indexOf(r.sheet) + ':' + Math.floor((p.x + mid) / cl) + ',' + Math.floor((p.z + mid) / cl); (byCell.get(k) || byCell.set(k, []).get(k)).push(o); }
     for (const members of byCell.values()) { if (late()) await breath(); if (over(sheets)) return { packed, pages, draws };
       const r0 = where.get(members[0].material.map), sheet = r0.sheet, parts = [];
       for (const o of members) { const r = where.get(o.material.map), g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
