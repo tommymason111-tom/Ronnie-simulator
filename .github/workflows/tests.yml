@@ -10,14 +10,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: now-open, t: "garage3d", b: webkit, PART: "open", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: now-late, t: "garage3d", b: webkit, PART: "late", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: now-early, t: "garage3d", b: webkit, PART: "early", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: now-lobbygame, t: "newlobby", b: chromium, PART: "game", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: before-open, t: "garage3d", b: webkit, PART: "open", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
-          - { n: before-late, t: "garage3d", b: webkit, PART: "late", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
-          - { n: before-early, t: "garage3d", b: webkit, PART: "early", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
-          - { n: before-lobbygame, t: "newlobby", b: chromium, PART: "game", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
+          - { n: now-all0, t: "garage3d", b: webkit, PART: "open,late,early", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: now-all1, t: "garage3d", b: webkit, PART: "open,late,early", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: now-all2, t: "garage3d", b: webkit, PART: "open,late,early", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: now-all3, t: "garage3d", b: webkit, PART: "open,late,early", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: before-all0, t: "garage3d", b: webkit, PART: "open,late,early", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
+          - { n: before-all1, t: "garage3d", b: webkit, PART: "open,late,early", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
+          - { n: before-all2, t: "garage3d", b: webkit, PART: "open,late,early", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
+          - { n: before-all3, t: "garage3d", b: webkit, PART: "open,late,early", ref: "48f343732365b252ae65634660d61f0180fadcc0" }
     defaults:
       run:
         working-directory: tests
