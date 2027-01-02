@@ -9,13 +9,13 @@ const nod = (em, part, p, y = 0, r = 0) => em.c.rag.pose[part].premultiply(_q.se
 // how much of the hands is this (the rest is how they hang): in as it starts, out as it ends
 const hands = (s, n) => ({ hw: span(s, 0, 0.22, n - 0.24, n) }), beat = (s, a, b) => Math.sin(Math.PI * ramp(s, a, b));
 
-// RONNIE: caught at it. A look over his shoulder, round he strolls, the last of it wiped off his mouth with his hand, and a thumb at himself: the man himself
+// RONNIE: caught at it. A look over his shoulder, round he strolls, the last of it wiped off his mouth with one hand, and the other's thumb at himself: the man himself
 function ronnie(em, H, s, n) {
   const up = ramp(s, 0, 0.74), wp = ramp(s, 0.6, 1.0), me = ramp(s, 0.98, 1.5), tap = 0.02 * beat(s, 1.56, 1.84), off = 1 - ramp(s, n - 0.85, n - 0.04), down = span(s, 0.15, 0.6, 0.95, 1.35), chin = span(s, 1.1, 1.55, n - 0.75, n);
   nod(em, 'chest', -0.05 * chin, 0.05 * down - 0.05 * chin); nod(em, 'head', 0.08 * down - 0.1 * chin + 0.09 * beat(s, 1.52, 1.92), 0.08 * down * (1 - 2 * wp), 0.05 * chin);
   const m = mouth(em, 0.012, 0.014, v3()).add(at(em, lerp(0.05, -0.03, wp), 0, 0).sub(at(em, 0, 0, 0)));
-  go(em, H, 'R', up * (me < 1 ? 1 : off), m, [0, -0.02, -0.105], [0.82, 0.52, -0.22], [-0.2, 0.35, 0.9], [-0.9, -0.8, 0.2], CUP);
-  go(em, H, 'R', me * off, front(em, -0.015, 0.385, 0.1 + tap), [0.02, -0.01, -0.07], [0.95, 0.05, 0.25], [0, 1, 0.12], [-1, -0.45, 0.1], THUMB);
+  go(em, H, 'R', up * (1 - ramp(s, 1.0, 1.6)), m, [0, -0.02, -0.105], [0.82, 0.52, -0.22], [-0.2, 0.35, 0.9], [-0.9, -0.8, 0.2], CUP);
+  go(em, H, 'L', me * off, front(em, 0.13, 0.36, 0.1 + tap), [0, 0, -0.03], [-0.2, 0.85, 0.48], [0.45, 0.48, -0.72], [1, -0.8, 0], THUMB);
   return hands(s, n);
 }
 // TOMMY: weighs you up. A hand to his chin, a stroke of it, and a slow nod: you'll do
