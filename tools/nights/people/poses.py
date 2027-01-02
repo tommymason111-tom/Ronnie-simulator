@@ -1,6 +1,6 @@
-# poses.py: a punter (punters.py made them) stood in each of their poses, worked out here so the game only goes from one to the next, and packed: assets/nights/intro/<id>.pz and .jpg (js/nights/guest.js)
-#   python poses.py <folder punters.py wrote to> <out folder> <picture size> <id> [<id> ...]         -s: only a sheet of them to look at (<folder>/<id>_poses.jpg)
-# .pz, gzipped: 'PNT1', points, triangles x 3, poses; then a column at a time, each as what it is more than the one before: for each pose x y z (half millimetres) and the way out (two bytes), then the place on the picture, then the list
+# poses.py: a punter (punters.py made them) packed for the game with the bones they move by: assets/nights/intro/<id>.pz and .jpg (js/nights/guest.js turns the bones: these poses, and how real people move, moves.py)
+#   python poses.py <folder punters.py wrote to> <out folder> <picture size> <id> [<id> ...]         -s: only a sheet of them in their poses, to look at (<folder>/<id>_poses.jpg)
+# .pz, gzipped: 'PNT2', points, triangles x 3, how long the list is, the list (JSON: where the joints are, how thick they are, their poses); then a column at a time, each as what it is more than the one before: x y z (tenths of a millimetre), the way out (two bytes), which four bones and how much of each, the face's three shapes (eyes shut, shout, grin), then the place on the picture, then the list
 import os, sys, json, gzip, numpy as np; W = os.environ.get('WORKSHOP') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../fives/people'); sys.path.insert(0, W); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from scipy import ndimage as nd
@@ -49,6 +49,13 @@ KID = dict(
   mim0=dict(neck=(-4, 0, 0), head=(-8, 0, 9), chest=(0, 0, 6), hips=(0, 0, 3), look=-5, L=ARM(.16, 1), R=ARM(-.10, 1), face=(0, .55, .6)), mim1=dict(neck=(-4, 0, 0), head=(-8, 0, -9), chest=(0, 0, -6), hips=(0, 0, -3), look=-5, L=ARM(-.10, 1), R=ARM(.16, 1), face=(0, .15, 1)),
 )
 SETS = dict(trev=list(POSE), mia=list(KID), theo=list(KID), ade=list(KID)); ALSO = list(POSE)[:6] + ['tell0', 'tell1']
+def under(z, same):
+    """the skin under their clothes drawn in a little, a way in from the edge of the cloth: so that it stays under it, whatever they're doing"""
+    from scipy.spatial import cKDTree; P, F, part = z['P'], z['F'], z['part']; nm = [str(n) for n in z['names']]; N = ways(P, F, same); Q = P.copy(); skin = np.unique(F[np.isin(part, [i for i, n in enumerate(nm) if n in ('head', 'hands', 'under', 'vest')])])
+    for c in [i for i, n in enumerate(nm) if n in ('top', 'legs', 'coat')]:
+        f = same[F[part == c]]; v = np.unique(F[part == c]); e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, k = np.unique(e, axis=0, return_counts=True); first = np.zeros(same.max() + 1, int); first[same[::-1]] = np.arange(len(same))[::-1]; edge = P[first[np.unique(u[k == 1])]]
+        C = P[v]; d, i = cKDTree(C).query(P[skin]); ins = (((P[skin] - C[i]) * N[v][i]).sum(1) < .004) & (d < .05); b = cKDTree(edge).query(P[skin])[0] if len(edge) else np.full(len(skin), 1.); t = np.clip((b - .012) / .03, 0, 1) * ins; Q[skin] -= N[skin] * (t * .011)[:, None]
+    return Q
 def posed(z, J, o):
     if 'meet' in o:      # (clapping: the forearms in until the hands are that far from the middle, whoever's arms they are)
         m = z['w'][:, [BI[b + 'L'] for b in ('hand', 'fa', 'fb', 'th')]].sum(1) > .6; a, b = -.7, .6; n = {k: v for k, v in o.items() if k != 'meet'}
@@ -97,16 +104,28 @@ def picture(d, id, z, dyes, size):
 def main(d, out, size, ids, sheet):
     from punters import PEOPLE
     for id in ids:
-        z = np.load(f'{d}/{id}.npz'); J = json.loads(str(z['J']))['J']; F, U = z['F'], z['U']; names = SETS.get(id, ALSO); pic = picture(d, id, z, PEOPLE[id]['dyes'], size); _, same = np.unique(np.round(z['P'] * 20000).astype(int), axis=0, return_inverse=True); same = same.ravel(); pz = dict(z); Q = [posed(pz, J, (KID if PEOPLE[id].get('kid') else POSE)[n]) for n in names]; N = [ways(q, F, same) for q in Q]
+        z = np.load(f'{d}/{id}.npz'); J = json.loads(str(z['J']))['J']; F, U = z['F'], z['U']; names = SETS.get(id, ALSO); pic = picture(d, id, z, PEOPLE[id]['dyes'], size); _, same = np.unique(np.round(z['P'] * 20000).astype(int), axis=0, return_inverse=True); same = same.ravel(); pz = dict(z)
         if sheet:
-            import peek; KH = PEOPLE[id]['h'] / 1.66 if PEOPLE[id].get('kid') else 1; c = np.asarray(pic.resize((1024, 1024))).astype('f4') / 255; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); g = [peek.draw(q * 10, F, U, c, np.zeros_like(c), at=[0, 9.6 * KH, 1], frm=f, h=20.5 * KH, size=(330, 560), ss=1, cull=False) for q in Q for f in ([.35, .05, 1],)]; W_ = 6; s = Image.new('RGB', (330 * W_, 560 * -(-len(g) // W_)))
+            Q = [posed(pz, J, (KID if PEOPLE[id].get('kid') else POSE)[n]) for n in names]; import peek; KH = PEOPLE[id]['h'] / 1.66 if PEOPLE[id].get('kid') else 1; c = np.asarray(pic.resize((1024, 1024))).astype('f4') / 255; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); g = [peek.draw(q * 10, F, U, c, np.zeros_like(c), at=[0, 9.6 * KH, 1], frm=f, h=20.5 * KH, size=(330, 560), ss=1, cull=False) for q in Q for f in ([.35, .05, 1],)]; W_ = 6; s = Image.new('RGB', (330 * W_, 560 * -(-len(g) // W_)))
             for i, x in enumerate(g): s.paste(x, (i % W_ * 330, i // W_ * 560))
             s.save(f'{d}/{id}_poses.jpg', quality=85); continue
         key = np.column_stack([F.ravel(), np.round(U.reshape(-1, 2) * 65535).astype(int)]); u, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); first = np.unique(inv, return_index=True)[1]; od = np.argsort(np.argsort(first)); u = u[np.argsort(first)]; I = od[inv]; v = u[:, 0]; n = len(u); assert n < 65536, n
+        P, W_, M = z['P'], z['w'], z['morph']; W_ = np.column_stack([W_, np.zeros((len(P), 4))])
+        for q_, (s, sg) in enumerate((('L', 1), ('R', -1))):      # (the first finger has bones of its own, so that they can point: it's told by being the nearest the thumb)
+            h, tp, th = (np.array(J[b + s]) for b in ('hand', 'tip', 'th')); rh = (tp - h) / np.linalg.norm(tp - h); sd = (th - h) - ((th - h) @ rh) * rh; sd /= np.linalg.norm(sd); wf = W_[:, BI['fa' + s]] + W_[:, BI['fb' + s]]; a = (P - h) @ sd; m = wf > .3; c0 = np.percentile(a[m], 97) - .021 * min(1, np.linalg.norm(tp - h) / .175); on = np.clip((a - c0) / .003 + .5, 0, 1)
+            for i_, b in enumerate(('fa', 'fb')): W_[:, len(BONES) + q_ * 2 + i_] = W_[:, BI[b + s]] * on; W_[:, BI[b + s]] *= 1 - on
+        P = under(z, same)
         col = []; dl = lambda a, t: col.append(np.diff(np.asarray(a).astype(np.int64), prepend=0).astype(t).tobytes())
-        for q, w in zip(Q, N):
-            for c in range(3): dl(np.clip(np.round(q[v, c] * 2000), -32000, 32000), '<i2')
-            w = np.where(np.abs(w[v]).sum(1, keepdims=True) < .5, [0, 1., 0], w[v]); w = w / np.abs(w).sum(1, keepdims=True); lo = w[:, 2] < 0; x, y = w[:, 0].copy(), w[:, 1].copy(); x[lo], y[lo] = ((1 - np.abs(w[:, 1])) * np.where(w[:, 0] < 0, -1, 1))[lo], ((1 - np.abs(w[:, 0])) * np.where(w[:, 1] < 0, -1, 1))[lo]
-            dl(np.round(x * 127), 'i1'); dl(np.round(y * 127), 'i1')
-        dl(u[:, 1], '<u2'); dl(u[:, 2], '<u2'); dl(I, '<u2'); raw = b'PNT1' + np.array([n, len(I), len(Q)], '<u4').tobytes() + b''.join(col); b = gzip.compress(raw, 9, mtime=0); os.makedirs(out, exist_ok=True); open(f'{out}/{id}.pz', 'wb').write(b); pic.save(f'{out}/{id}.jpg', quality=86, optimize=True); print(id, n, 'points', len(I) // 3, 'triangles', len(Q), 'poses', len(b) // 1024, 'KB, picture', os.path.getsize(f'{out}/{id}.jpg') // 1024, 'KB')
+        for c in range(3): dl(np.round(P[v, c] * 10000), '<i2')      # (tenths of a millimetre: nobody's 3.2 m)
+        w = ways(P, F, same)[v]; w = np.where(np.abs(w).sum(1, keepdims=True) < .5, [0, 1., 0], w); w = w / np.abs(w).sum(1, keepdims=True); lo = w[:, 2] < 0; x, y = w[:, 0].copy(), w[:, 1].copy(); x[lo], y[lo] = ((1 - np.abs(w[:, 1])) * np.where(w[:, 0] < 0, -1, 1))[lo], ((1 - np.abs(w[:, 0])) * np.where(w[:, 1] < 0, -1, 1))[lo]; dl(np.round(x * 127), 'i1'); dl(np.round(y * 127), 'i1')
+        top = np.argsort(-W_, axis=1)[:, :4]; tw = np.take_along_axis(W_, top, 1); tw = tw / tw.sum(1, keepdims=True); q = np.round(tw * 255).astype(int); q[:, 0] += 255 - q.sum(1)
+        for c in range(4): col.append(top[v, c].astype('u1').tobytes()); col.append(q[v, c].astype('u1').tobytes())
+        ms = float(np.abs(M).max()) or 1e-3
+        for c in range(9): dl(np.round(M[v, c] / ms * 127), 'i1')
+        dl(u[:, 1], '<u2'); dl(u[:, 2], '<u2'); dl(I, '<u2')
+        # (how thick they are, up from the hips: [how high, how far out to the side, how far front and back, where the middle is]: what an arm mustn't go into. And their soles: heel, toe)
+        arms = W_[:, [BI[b + s] for s in 'LR' for b in ('uarm', 'farm', 'hand', 'fa', 'fb', 'th', 'sho', 'elb')]].sum(1); tk = []; hp, sh = J['hips'][1], J['uarmL'][1]
+        for h in np.linspace(hp - .16 * sh / 1.38, sh - .02, 12): m = (np.abs(P[:, 1] - h) < .025) & (arms < .25) & (W_[:, [BI['thighL'], BI['thighR']]].sum(1) < .98); X = P[m]; tk.append([round(float(h), 3), *([round(float(v_), 3) for v_ in (np.percentile(np.abs(X[:, 0]), 99), (X[:, 2].max() - X[:, 2].min()) / 2, (X[:, 2].max() + X[:, 2].min()) / 2)] if len(X) > 8 else [.1, .1, 0])])
+        f = P[W_[:, BI['footL']] > .5]; h = dict(h=PEOPLE[id]['h'], kid=int(bool(PEOPLE[id].get('kid'))), J={k: [round(float(c), 4) for c in J[k]] for k in J}, ms=ms, trunk=tk, sole=[round(float(f[:, 1].min()), 4), round(float(f[:, 2].min()), 4), round(float(f[:, 2].max()), 4)], poses={k: (KID if PEOPLE[id].get('kid') else POSE)[k] for k in names}); h = json.dumps(h, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
+        raw = b'PNT2' + np.array([n, len(I), len(h)], '<u4').tobytes() + h + b''.join(col); b = gzip.compress(raw, 9, mtime=0); os.makedirs(out, exist_ok=True); open(f'{out}/{id}.pz', 'wb').write(b); pic.save(f'{out}/{id}.jpg', quality=86, optimize=True); print(id, n, 'points', len(I) // 3, 'triangles', len(b) // 1024, 'KB, picture', os.path.getsize(f'{out}/{id}.jpg') // 1024, 'KB')
 if __name__ == '__main__': a = [x for x in sys.argv[1:] if x != '-s']; main(a[0], a[1], int(a[2]), a[3:], '-s' in sys.argv)

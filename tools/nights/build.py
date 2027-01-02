@@ -528,7 +528,7 @@ def make(who):
         for s_ in (-1, 1): O.ball([s_ * 0.034, ty, tz], 0.03, CHE, 4, tr if who == 'ronnie' else (150, 30, 40), 12, 0.3, (1, 0.62, 0.36))
         O.ball([0, ty, tz + 0.005], 0.0125, CHE, 4, [c * 0.8 for c in (tr if who == 'ronnie' else (150, 30, 40))], 10)
     w = np.array([wr[0], wr[1], wr[2]])
-    if who == 'ronnie': c = w * [-1, 1, 1] + [-0.085, -0.03, 0.01]; O.lathe(c + [0, -0.0, -0.10], c + [0, 0, 0.085], [(0, 0.0), (0, 0.012), (1, 0.017)], HAR, 4, (30, 30, 32), 14, 0.6); O.ball(c + [0, 0, 0.11], 0.031, HAR, 2, (120, 122, 128), 16)
+    if who == 'ronnie': c = w * [-1, 1, 1] + [-0.078, 0.004, 0.030]; O.lathe(c + [0, -0.10, 0.006], c + [0, 0.085, -0.005], [(0, 0.0), (0, 0.012), (1, 0.017)], HAR, 4, (30, 30, 32), 14, 0.6); O.ball(c + [0, 0.11, -0.0066], 0.031, HAR, 2, (120, 122, 128), 16)
     if who == 'aidan':      # (what he carries is drawn by stout.js. Here: the bib, tied round his neck over the lot: what 9, so the spare can go without)
         nu, nv = 30, 22; PP, UU, II = [], [], []; bt, bh = sh[1] + 0.045, 0.225; q_, cr, az, nt_ = cq_, cr_t, caz, 40; cf = float(q_[nt_ // 2]); zs = lambda x, y: zc(x, min(y, 1.48))
         for i in range(nv + 1):
