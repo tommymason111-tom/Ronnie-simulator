@@ -1,0 +1,36 @@
+// THE OYSTERFLEET'S FRONT AND CAR PARK (js/levels/oysterExterior.js, carpark.js), built to the owner's photos:
+//   1. you can walk out of the front door and all round the car park, and into none of the buildings, beds or next door's
+//   2. the foot of each outside wall is clean: nothing pokes out of it low down further than it stands out higher up (owner, 2027-01: "fix the floor and walls so it doesn't have bits coming underneath")
+import { launch, newPage, startGame, checker } from './lib/game.mjs';
+
+const REACH = { 'the porch': [9.2, -16.2], 'the drive': [18.5, -5], 'the back row of bays': [24, 8.5], 'the vans': [26.9, 12], 'the road end': [17, -56], 'the yard under the bridge': [-5, -19.5], 'the front yard, through the arch': [-10, -46], 'the path by the green shed': [10.7, 11] },
+  SHUT = { 'the bed with the signs': [10, -47.5], 'the hotel': [0, -32], 'the wing': [8, -10], 'next door\'s hall': [31, -16], 'next door\'s yard': [31, -7], 'the pumping station': [17.8, 13.4] };
+// a stretch of wall: along x (z given, looking n) or along z (x given), with nothing meant to stand at its foot
+const WALLS = [['the front, by the doors', 'x', -2.7, -0.25, -15.31, -1], ['the wing, on the drive', 'z', -4.6, -0.3, 10.86, 1], ['the hotel, on the drive', 'z', -41.3, -37.7, 8.3, 1], ['the hotel, on the yard', 'x', -0.1, 1.6, -26.9, 1]];
+
+export default async function () {
+  const C = checker('oysterfront'), b = await launch();
+  try {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'pub', mode: 'roam' });
+    const r = await p.evaluate(async ({ REACH, SHUT, WALLS }) => {
+      RS.renderer.setAnimationLoop(null); const T = RS.THREE, room = RS.room, { NavGrid } = await import('./js/nav.js'), nav = new NavGrid(room, 0.1, 0.22), seen = new Uint8Array(nav.free.length), q = [nav.nearestFree(room.start.x, room.start.z)]; seen[q[0]] = 1;
+      while (q.length) { const k = q.pop(), i = k % nav.nx; for (const n of [i > 0 ? k - 1 : -1, i < nav.nx - 1 ? k + 1 : -1, k - nav.nx, k + nav.nx]) if (n >= 0 && n < seen.length && nav.free[n] && !seen[n]) { seen[n] = 1; q.push(n); } }
+      const at = ([x, z]) => { const k = nav.idx(x, z); return k >= 0 && !!seen[k]; }, out = { reach: {}, shut: {}, feet: {} }; for (const n in REACH) out.reach[n] = at(REACH[n]); for (const n in SHUT) out.shut[n] = at(SHUT[n]);
+      // the walls' feet: each drawn flat on from 0.6 m out, how far off everything is for its colour (5 mm a shade), 2 cm a pixel along, 1 cm up
+      const R = RS.renderer, mt = new T.MeshDepthMaterial({ side: T.DoubleSide }), hid = []; RS.scene.traverse(o => { if (o.visible && (o.isSkinnedMesh || o.isSprite || o.isPoints || o.isLight || (o.material && o.material.transparent) || /sky|rain|shadow|dust|halo|food/i.test(o.name || ''))) hid.push(o); }); for (const o of hid) o.visible = false;
+      const bg = RS.scene.background; RS.scene.background = null; RS.scene.overrideMaterial = mt; const cc = new T.Color(), ca = R.getClearAlpha(); R.getClearColor(cc); R.setClearColor(0, 0);
+      for (const [name, ax, a, e, c, n] of WALLS) { const W = Math.round((e - a) / 0.02), H = 150, rt = new T.WebGLRenderTarget(W, H), px = new Uint8Array(W * H * 4), cam = new T.OrthographicCamera(-(e - a) / 2, (e - a) / 2, 1.5, 0, 0, 1.2), m = (a + e) / 2;
+        if (ax === 'x') { cam.position.set(m, 0, c + n * 0.6); cam.lookAt(m, 0, c); } else { cam.position.set(c + n * 0.6, 0, m); cam.lookAt(c, 0, m); } cam.updateMatrixWorld(true); R.setRenderTarget(rt); R.clear(); R.render(RS.scene, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, px); R.setRenderTarget(null);
+        const off = (i, j) => { const k = (j * W + i) * 4; return px[k + 3] ? (1 - px[k] / 255) * 1.2 : 9; }; let worst = [0, null], tried = 0;      // (metres from the camera)
+        for (let i = 0; i < W; i++) { const hi = Math.min(off(i, 100), off(i, 140)); if (hi > 1.1) continue; tried++; for (const j of [4, 8, 15, 30, 50]) { const o = hi - off(i, j); if (o > worst[0]) worst = [o, [+(ax === 'x' ? a + (n < 0 ? W - 1 - i : i) * 0.02 : a + (n > 0 ? W - 1 - i : i) * 0.02).toFixed(2), j / 100]]; } }
+        out.feet[name] = { out: +worst[0].toFixed(3), at: worst[1], tried: +(tried / W).toFixed(2) }; rt.dispose(); }
+      RS.scene.overrideMaterial = null; RS.scene.background = bg; R.setClearColor(cc, ca); for (const o of hid) o.visible = true;
+      return out;
+    }, { REACH, SHUT, WALLS });
+    for (const n in r.reach) C.ok(r.reach[n], `you can walk to ${n}`);
+    for (const n in r.shut) C.ok(!r.shut[n], `you can't walk into ${n}`);
+    for (const n in r.feet) C.ok(r.feet[n].tried > 0.6 && r.feet[n].out <= 0.07, `${n}: nothing pokes out at its foot ${JSON.stringify(r.feet[n])}`);
+    C.ok(!p.errors.length, 'no page errors: ' + p.errors.slice(0, 2).join(' | ').slice(0, 300));
+  } finally { await b.close(); }
+  return C.fails;
+}
