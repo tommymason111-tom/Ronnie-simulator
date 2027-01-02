@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: charlight-and, t: "charlight.", b: chromium }
-          - { n: placegone-and, t: "placegone.", b: chromium }
-          - { n: acts-and, t: "acts.", b: chromium }
-          - { n: friends-and, t: "friends.", b: chromium }
-          - { n: loadink-and, t: "loadink.", b: chromium }
-          - { n: loadinstant-and, t: "loadinstant.", b: chromium }
-          - { n: matchsound-and, t: "matchsound.", b: chromium }
-          - { n: matespages-and, t: "matespages.", b: chromium }
-          - { n: pagepics-and, t: "pagepics.", b: chromium }
-          - { n: stats-and, t: "stats.", b: chromium }
+          - { n: r00, t: "aidanw. bgaudio. buttons. devcode. emotekit_tommy. floppy. heldpose. joe. loadbuttons. menurain. noidlebob. playposter. rig. samechar. skintone. strayprops. turnloose.", b: chromium }
+          - { n: r01, t: "ambience. bitehitch. camoaddons. deventer. emoteorbit. foliagewalls. herogone. joeemotes. loading. menus. noreload. portraits. rigdetail. sdonline. skyline. stress20. tvs.", b: chromium }
+          - { n: r02, t: "anatomy. bites. cans. devmodels. emoteprops. foodholds. homefun. joeink. loadlife. menusalive. noselect. prepall. rigview. sdrings. snd. sweepmp. uistate.", b: chromium }
+          - { n: r03, t: "animviewer. blackbody. castgone. devreload. emotesb. forearm. howto. joelook. loads. modelocks. notes. prophunt. rivals. seats. sndbots. tablenums. upahead.", b: chromium }
+          - { n: r04, t: "arms. bodyback. ceiling. dingersdylan. emotesc. fparms. hudlayout. joints. loadscreen. modemenus. notify. propsmp. ronnie. seccams. sndfire. talk. username.", b: chromium }
+          - { n: r05, t: "armtone. bodybehind. chaos. dingersmenu. emoteself. fpfits. hudoverlap. jointslegs. loadstep. modepicker. novindaloo. puddles. ronniemodel. seethrough. sndgunhold. texpad. voice.", b: chromium }
+          - { n: r06, t: "astc. bodyline. chin. docpages. emotewarm. fphand. idles. juice. loadstops. modeui. oldpage. punters. roomchip. selglow. sndhud. throwdist. voiceoverlap.", b: chromium }
+          - { n: r07, t: "atkarrow. bodyprep. clash. dormantroom. emptycanvas. gamefree. imp4. jumpon. loadsums. mp. onecopy. puroom. roomchurn. server. sndmemory. tipjar. voicewait.", b: chromium }
+          - { n: r08, t: "atkcardsmall. bodyrules. colourbleed. dylansong. faceattacker. gamesound. impeject. keptroom. loadwalk. mpcatchup. perf. pustuck. roomload. session. sndpics. titlehide. walkupright.", b: chromium }
+          - { n: r09, t: "attackcards. bodyshare. comeback. dylansongattack. facetalk. garage3d. impfilmmem. knockonce. loadwho. mpdiff. perfsnd. putback. roundhitch. settings. sndreplay. titlescreen. walls.", b: chromium }
     defaults:
       run:
         working-directory: tests
