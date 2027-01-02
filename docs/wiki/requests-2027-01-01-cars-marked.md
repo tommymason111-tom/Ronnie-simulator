@@ -58,7 +58,7 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] ronnie2 THE BURGER out: "Remove Ronnie burger car" (he starts in the F40)
 - [x] Seven clubs' badges (Chelsea, West Ham, Manchester United, Tottenham, Norwich, Real Madrid, Liverpool) "to use a base cars around where needed", then "Badges lost detail keep going": alfie, alfie2, aidan4, harry4, aidanw2, noah5, connor2, connor5, joe5, ethan
 - [x] ronnie6 THE INVISIBLE CAR: "I need the better Ronnie model on invisible car and hands on wheel" (he's the same Ronnie as in his others now)
-- [x] all of it live: 2.31.548 (2.31.547 is the new bodies)
+- [x] all of it live: 2.31.549 (2.31.548 is the new bodies)
 
 ## 2 January 2027, the owner's next notes
 
@@ -72,4 +72,4 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] tommy6: "Smaller gaps in between panels and more hairs"; "Number plate for ball should be LAST 1"; "Hairs should be a little bit shorter and smaller gaps between panels again"
 - [x] (2027-01-02) "Make sure all attachments like spoilers etc work with each car I think all cars are finalised now": every car looked at with the big wing, the ducktail, seats, wheels, rims, tyres and aerials on; ten moved or put on a rack (tools/salad/refit.mjs HAND). THE BANANA and THE SECURITY BUGGY made again so they take everything
 - [x] (2027-01-02) "make sure the glow underneath goes around the size of the car, so if it's a circular car then it should go around this shape. It also still looks like it goes where the wheels go too in some of them"; "For ones like Ollie's bike and walking I want a smaller glow underneath each wheel and foot": tools/salad/glow.mjs
-- Everybody at the wheel was made again from their new body (2.31.547) the same day, all but Alfie face down on the tattoo table: the new body's arms and shirt are separate skins and his bare back tore, so `alfieflat.man` is still from the old one.
+- Everybody at the wheel was made again from their new body (2.31.548) the same day, all but Alfie face down on the tattoo table: the new body's arms and shirt are separate skins and his bare back tore, so `alfieflat.man` is still from the old one.
