@@ -58,4 +58,18 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] ronnie2 THE BURGER out: "Remove Ronnie burger car" (he starts in the F40)
 - [x] Seven clubs' badges (Chelsea, West Ham, Manchester United, Tottenham, Norwich, Real Madrid, Liverpool) "to use a base cars around where needed", then "Badges lost detail keep going": alfie, alfie2, aidan4, harry4, aidanw2, noah5, connor2, connor5, joe5, ethan
 - [x] ronnie6 THE INVISIBLE CAR: "I need the better Ronnie model on invisible car and hands on wheel" (he's the same Ronnie as in his others now)
-- [x] all of it live: 2.31.547
+- [x] all of it live: 2.31.549 (2.31.548 is the new bodies)
+
+## 2 January 2027, the owner's next notes
+
+- [x] tommy8 THE C2C: "I want Tommys final car to be the c2c train, as he always gets this to work" (two pictures)
+- [x] tommy6 THE BALL: "The ball isn't a body part it is just a beige ball": plain beige, no hairs
+- [x] (2027-01-02) tommy6 again: "Tommys ball should be called reinforced ball. It should be beige Metal plated, with one or two hairs coming in between cracks": REINFORCED BALL, riveted beige armour, two hairs
+- [x] chloe4 OLD BIG EARS: "With actual human ears I mean, nothing in the top just black around chloe"
+- [x] ben THE HAIR TRANSPLANT: "Hair should move as he drives"
+- [x] oliver6, oliver7: "The e bike and walk should be combined into one, for this car you should be able to change the full body kit from e bike to walk in game so that everyone has 4 cars still"
+- [x] tommy8: "C2c should look more train like, the wheels make it look like a van and it should be longer"; "Multiple wheels if needed ... and the things going across the wheels too"; "it needs to point down at the back too like the front does"; then "train looks much better now"
+- [x] tommy6: "Smaller gaps in between panels and more hairs"; "Number plate for ball should be LAST 1"; "Hairs should be a little bit shorter and smaller gaps between panels again"
+- [x] (2027-01-02) "Make sure all attachments like spoilers etc work with each car I think all cars are finalised now": every car looked at with the big wing, the ducktail, seats, wheels, rims, tyres and aerials on; nine moved or put on a rack (tools/salad/refit.mjs HAND), and every seat given its back (they'd all been made facing in, so you looked through the seat at whoever was in it: tools/salad/backs.mjs). THE BANANA and THE SECURITY BUGGY made again so they take everything
+- [x] (2027-01-02) "make sure the glow underneath goes around the size of the car, so if it's a circular car then it should go around this shape. It also still looks like it goes where the wheels go too in some of them"; "For ones like Ollie's bike and walking I want a smaller glow underneath each wheel and foot": tools/salad/glow.mjs
+- Everybody at the wheel was made again from their new body (2.31.548) the same day, all but Alfie face down on the tattoo table: the new body's arms and shirt are separate skins and his bare back tore, so `alfieflat.man` is still from the old one.
