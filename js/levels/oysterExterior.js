@@ -195,7 +195,7 @@ export async function buildExterior(k, scene, { blk, brick = null }) {
     if (late()) await breath(); const note = (t, w, h, y, z, o) => k.label(t, w, h, [X + 0.04 + (o.off || 0), y, z], [0, Math.PI / 2, 0], { border: null, size: 54, ...o });
     k.label('volts', 0.2, 0.33, [X + 0.1, 1.68, 0.6], [0, Math.PI / 2, 0], { tex: voltsTex() }); note('FIRE DOOR\nKEEP LOCKED\nTHANK YOU', 0.28, 0.2, 1.37, 0.6, { bg: '#1f5fd0', fg: '#fff', off: 0.06, size: 70 }); BV(0.02, 0.1, 0.24, X + 0.09, 0.42, 0.6, 0xa8842e, 0, 0.005);
     k.label('polite', 0.9, 0.64, [X + 0.04, 2.1, -3.26], [0, Math.PI / 2, 0], { tex: politeTex() }); note('CCTV IN\nOPERATION', 0.16, 0.3, 1.6, -3.33, { bg: '#f2f0ea', fg: '#333' });
-    note('DELIVERIES\nRING BELL', 0.5, 0.46, 1.5, -7.48, { bg: '#f4f4f0', fg: '#aaa', off: 0.07 }); note('NO RESPONSIBILITY\nCAN BE ACCEPTED\nFOR DAMAGE TO OR\nTHEFT FROM VEHICLES', 0.34, 0.42, 1.76, -11.93, { bg: '#ecd4d0', fg: '#c42f38' });
+    note('DELIVERIES\nRING BELL', 0.5, 0.46, 1.5, -7.48, { bg: '#f4f4f0', fg: '#aaa', off: 0.07 }); note('NO RESPONSIBILITY\nCAN BE ACCEPTED\nFOR DAMAGE TO OR\nTHEFT FROM VEHICLES', 0.33, 0.3, 1.77, -11.95, { bg: '#e98a8e', fg: '#fff6f4' });
     // the electric car's charger by the far corner, its lead coiled under it, and its sign
     BV(0.14, 0.4, 0.26, X + 0.08, 1.12, 2.0, 0x16181b, 0, 0.03); B(0.01, 0.1, 0.14, X + 0.155, 1.2, 2.0, 0x2a6a4a); { const g = new THREE.TorusGeometry(0.12, 0.014, 6, 18); g.rotateY(Math.PI / 2); g.translate(X + 0.09, 0.82, 1.96); col(g, 0x101214); } note('ELECTRIC VEHICLE\nCHARGING ONLY', 0.34, 0.2, 1.58, 2.02, { bg: '#eef2f4', fg: '#3a5a86', size: 60 });
     // a bulkhead lamp over the middle door, two little black cameras, a white box with a lead, and the rusty bracket by the corner
