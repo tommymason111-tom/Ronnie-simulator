@@ -10,10 +10,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: dgwk, t: "dingersopen.", b: webkit }
-          - { n: dg, t: "dingersopen.", b: chromium, X: "1" }
-          - { n: nlwk, t: "newlobby.", b: webkit, NL: "you,locker" }
-          - { n: em, t: "emoteplays. emoteself.", b: chromium, X: "1" }
+          - { n: fr, t: "friends.", b: chromium, X: "1" }
+          - { n: ft, t: "firsttime.", b: chromium, X: "1" }
+          - { n: fg, t: "firstgame.", b: chromium, X: "1" }
+          - { n: mn, t: "menus.", b: chromium, X: "1" }
+          - { n: pp, t: "pagepics.", b: chromium, X: "1" }
     defaults:
       run:
         working-directory: tests
@@ -27,5 +28,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          NL: ${{ matrix.NL }}
           X: ${{ matrix.X }}
