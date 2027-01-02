@@ -280,12 +280,15 @@
   // name, a button or a speech bubble, and off everybody altogether if it can be
   let toastT = 0; const nots = () => $$('.toast', lob);
   // (a long name in it ends in dots where it would run out of the box, css .toast span, like the ones over their heads)
-  function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
+  function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => { e.remove(); moreUp(); }, 2650); }
+  const moreUp = () => { const m = $('#lob-more', pgs); if (m) m.classList.remove('off'); };
   function seatToast() {
-    const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
-    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], w = who3(), B = talkers(w.heads);
+    moreUp(); const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
+    let B; const seat = () => { const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], w = who3(); B = talkers(w.heads);
     // (along the top's better than over people: whoever's talking up there moves over, but only if everybody still gets their say)
-    const { at: q, said: got } = FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, B.list.map(q => q.was));
+    return FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, B.list.map(q => q.was)); };
+    // (more than ten in on a small phone and a few of them talking: '+10 MORE' gives up its place while the notice is up)
+    let r = seat(); const m = $('#lob-more', pgs); if ((!r.at || r.full) && m && !m.hidden) { m.classList.add('off'); r = seat(); } const { at: q, said: got } = r;
     if (!q) { e.style.visibility = 'hidden'; return; } e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (got) B.move(got); else if (said.size) follow3(1);
   }
 
@@ -335,7 +338,7 @@
   let spots = null;
   const at = (e) => { let x = 0, y = 0; for (let q = e; q && q !== lob; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; } return { x, y, w: e.offsetWidth, h: e.offsetHeight }; };
   const fixed = () => { const L = []; for (const e of $$('.hd > button, .side .rc, .deck, .nav', pgs)) if (e.offsetWidth) L.push(at(e)); for (const l of $$('.lgo > span', pgs)) { const A = [...l.children].map(at); if (A.length) L.push({ x: A[0].x, y: A[0].y, w: A[A.length - 1].x + A[A.length - 1].w - A[0].x, h: A[0].h * (l.className === 'l2' ? 1.34 : 1) }); }      // (the last line's letters stand on 8px of brass, below their own box)
-    const m = $('#lob-more', pgs); if (m && !m.hidden) { const b = at(m); L.push({ x: (S.w - b.w) / 2, y: b.y + 6, w: b.w, h: b.h - 12 }); } return L; };      // (6: it's a bit bigger to press than it's drawn)
+    const m = $('#lob-more', pgs); if (m && !m.hidden && !m.classList.contains('off')) { const b = at(m); L.push({ x: (S.w - b.w) / 2, y: b.y + 6, w: b.w, h: b.h - 12 }); } return L; };      // (6: it's a bit bigger to press than it's drawn)
   const faceBox = (x, y, k) => ({ x: x - 10.5 * k, y: y - 14.5 * k, w: 21 * k, h: 26.5 * k });      // (x, y: the middle of a head; k: pixels a centimetre)
   const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k * (s.r || 1) });
   function slotsAt(P, L, capn) {
@@ -386,11 +389,11 @@
     for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
       let q = b.at && b.off ? { ...b.at, x: m.x + b.off.x, y: m.y + b.off.y } : null; if (q) { const T = FIT.tail(q, m, walls); if (q.x < 4 || q.y < 4 || q.x + q.w > S.w - 4 || q.y + q.h > S.h - 4 || T.n < 5 || walls.some(k => FIT.hit(q, k, 1))) q = null; else { q.tip = T.tip; q.base = T.base; } }
       if (!q && !late) continue; if (!q) { moved = 1; const o = { bodies: spots.bodies, W: S.w, H: S.h }; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), ...o, was: b.at });
-        if (!q && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
+        if ((!q || q.d > 150) && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
       b.at = q; show(b, q); }
     if (moved) bubT = performance.now();
   }
-  // (somebody can't get a word in: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
+  // (somebody can't get a word in, or only a long way off: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
   function budge(heads, stuck, o) { const B = talkers(heads); B.move(FIT.talk(B.list, { ...o, walls: stuck })); }
   function show(b, q) {
     b.e.style.visibility = q ? 'visible' : 'hidden'; if (!q) return; b.e.style.maxWidth = b.shapes[q.s].m + 'px'; b.e.style.transform = `translate(${(q.x - S.w / 2).toFixed(1)}px,${(q.y - S.h).toFixed(1)}px)`;

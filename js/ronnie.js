@@ -108,7 +108,7 @@ const onLine = () => { if (cap.el.style.visibility === 'hidden') return false; c
 // the lowest spot near the bottom middle where it sits on nothing: no button, no panel, no text (layout() in main.js
 // lays out the rest of the screen; this just finds the gap it left). Nowhere free: hidden (the voice still plays)
 function place() {
-  const el = cap.el, W = innerWidth, H = innerHeight; el.style.visibility = ''; el.style.top = '0px';
+  const el = cap.el, W = cap.w = innerWidth, H = cap.h = innerHeight; el.style.visibility = ''; el.style.top = '0px';
   const r0 = el.getBoundingClientRect(), w = r0.width, h = r0.height, x0 = (W - w) / 2;
   const obs = [], seen = new Set(), boxed = new Set();
   const add = (e) => { if (!e || seen.has(e) || e === el || el.contains(e) || e.contains(el)) return; seen.add(e); const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || (r.width > W * 0.95 && r.height > H * 0.85)) return;
@@ -154,7 +154,8 @@ const P0 = {};
 function update(dt) {
   S.t += dt;
   if (cap && cap.until && S.t > cap.until) { cap.until = 0; cap.el.classList.remove('on'); if (vr) vr.s.visible = false; }
-  else if (cap && cap.until && !(RS.renderer.xr && RS.renderer.xr.isPresenting) && ((cap.placeT -= dt) <= 0 || onLine())) { cap.placeT = 0.3; place(); }      // (the boss starting to talk under it: out of his way at once)
+  else if (cap && cap.until && !(RS.renderer.xr && RS.renderer.xr.isPresenting) && ((cap.placeT -= dt) <= 0 || cap.w !== innerWidth || cap.h !== innerHeight || onLine())) { cap.placeT = cap.w === innerWidth && cap.h === innerHeight ? 0.3 : 0.1; place(); }      // (the phone turned, or the window's size changed, with it up: it's found a new place in the next frame, and once more when the rest of the screen's moved. It stayed where it was for a third of a second: on the stick, or in the middle)
+       // (the boss starting to talk under it: out of his way at once)
   if (S.queue.length && S.queue[0].at <= S.t) { const q = S.queue.shift(); say(q.key, q.o); }
   const d0 = D(), G = RS.G, P = RS.player; if (!d0 || !G) return;
   const was = { ...P0 }, mode = /^imposter/.test(d0.mode) ? 'imposter' : d0.mode, run = d0.running;

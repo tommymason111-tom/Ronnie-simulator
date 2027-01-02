@@ -39,7 +39,8 @@ export default async function () {
       for (let i = 0; i < 3; i++) {
         const it = RS.items.spawn('can', P.camera.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, -0.3, -0.4)), null, i);
         P.flatGrab(it); RS.sim(0.5, 1 / 30); it.obj.updateMatrixWorld(true);
-        const m = it.obj.getObjectByProperty('isMesh', true); out.mats.push(m && m.userData.canVariant);
+        // (which one it is: the model's own label since the new item models came in, js/newitems.js, monster0 to 2; the drawn can's variant where there's no model)
+        const ms = []; it.obj.traverse(o => { if (o.isMesh) ms.push(o); }); const lab = ms.map(o => o.material && o.material.map && o.material.map.userData.itemLabel).find(Boolean), old = ms.map(o => o.userData.canVariant).find(Boolean); out.mats.push(lab ? ['green', 'mango', 'white'][+(/^monster(\d)$/.exec(lab) || [])[1]] || lab : old);
         // looking at the front of it (its +z), half a metre off
         const wp = it.obj.getWorldPosition(new T.Vector3()), fz = new T.Vector3(0, 0, 1).applyQuaternion(it.obj.getWorldQuaternion(new T.Quaternion())), up = new T.Vector3(0, 1, 0).applyQuaternion(it.obj.getWorldQuaternion(new T.Quaternion()));
         const cam = new T.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 20); cam.position.copy(wp).addScaledVector(fz, 0.45); cam.up.copy(up); cam.lookAt(wp); cam.updateMatrixWorld();
@@ -67,7 +68,8 @@ export default async function () {
       C.ok(r.mats[i] === ['green', 'mango', 'white'][i], `held can ${i} is variant ${r.mats[i]}`);
       C.ok(h.hold, `can ${i} wasn't held`);
       C.ok(h.diff < 35 && h.big < 0.15, `held can ${i}: the label looks garbled (columns change by ${h.diff.toFixed(1)} on average, ${(h.big * 100).toFixed(1)}% sharply)`);
-      C.ok(i === 0 ? Math.max(...h.mean) < 110 : i === 1 ? h.mean[2] > h.mean[0] + 10 && h.mean[1] > 150 : Math.min(...h.mean) > 120, `held can ${i}: its front is rgb(${h.mean}), not ${want[i][2]}`);
+      // (its colour, not how bright the day outside is: the weather's picked at random)
+      const [R, G, B] = h.mean, lo = Math.min(R, G, B), hi = Math.max(R, G, B); C.ok(i === 0 ? hi < 110 : i === 1 ? B > R + 60 && G > R + 60 && lo > 15 : hi - lo < 30 && lo > 90, `held can ${i}: its front is rgb(${h.mean}), not ${want[i][2]}`);
       if (shots) fs.writeFileSync(`${shots}/can_held_${i}.png`, Buffer.from(h.png.split(',')[1], 'base64')); });
     console.log(`  Lidl's MONSTER fridge: column change ${r.shelf.diff.toFixed(1)}, sharp ${(r.shelf.big * 100).toFixed(1)}%, mean rgb(${r.shelf.mean})`);
     C.ok(r.shelf.diff < 40 && r.shelf.big < 0.2, `the fridge's cans look garbled (${r.shelf.diff.toFixed(1)}, ${(r.shelf.big * 100).toFixed(1)}%)`);

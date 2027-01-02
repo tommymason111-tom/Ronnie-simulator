@@ -262,7 +262,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
 #rs-notes .won > i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 2px #0b1238; background: linear-gradient(135deg, #cfe0ff, #5a78d8 55%, #22358a); } #rs-notes .won > i svg { width: 22px; height: 22px; }
 #rs-notes .won > .b { background: linear-gradient(135deg, #ffd9b0, #d98a4e 45%, #7c3d17); } #rs-notes .won > .s { background: linear-gradient(135deg, #fff, #b8c2d2 45%, #6b7488); } #rs-notes .won > .g { background: linear-gradient(135deg, #fff3c0, #f3b947 45%, #a8661a); }
 #rs-notes .won > .p { background: linear-gradient(135deg, #fff, #bfe6fa 45%, #6f8fd0); } #rs-notes .won > .d { background: radial-gradient(circle at 35% 35%, #ffb35c, #7a2ce0 45%, #12062e 85%); }
-.rsui-way { visibility: hidden !important; }
+.rsui-way { visibility: hidden !important; } #fv.rsui-way { visibility: visible !important; } #fv.rsui-way .fv-scr .hd h1 { visibility: hidden !important; }
 @keyframes rsnPulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #rs-notes .rs-note { transition: opacity .15s linear; transform: translate3d(var(--x, 0px), var(--y, 0px), 0) !important; } }`;
   (document.head || document.documentElement).appendChild(noteCss);
@@ -415,7 +415,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     // (a match's own pages, js/fives, js/salad, js/trolley: edge to edge, so in its heading's row, the heading making way and the buttons either side of it left alone)
     { const hd = document.querySelector('#fv .fv-scr .hd'), hb = box(hd), h1 = hb && hd.querySelector('h1'); if (h1 && !BOXES[cur.layer] && hb.top < H * 0.2) { let x0 = Math.max(8, hb.left), x1 = Math.min(W - 8, hb.right); const y = Math.max(safeTop() + 4, Math.min(hb.top, hb.bottom - (need || 0)));
       for (const c of [...document.querySelectorAll('#fv .fv-scr .hd button, #menu-btn, #chat-btn, #vc-bar, #mp-chip')].map(box)) if (c && c.top < hb.bottom && c.bottom > y) { if (c.left + c.right < W) x0 = Math.max(x0, c.right + 8); else x1 = Math.min(x1, c.left - 8); }
-      if (x1 - x0 >= 160) { const wd = Math.min(380, x1 - x0); return { x: (x0 + x1 - wd) / 2, y, w: wd, maxH: Math.max(hb.height, NH), ok: true, in: 'heading', way: [h1] }; } } }
+      if (x1 - x0 >= 160) { const wd = Math.min(380, x1 - x0); return { x: (x0 + x1 - wd) / 2, y, w: wd, maxH: Math.max(hb.height, NH), ok: true, in: 'heading', way: [document.getElementById('fv')] }; } } }      // (the page's heading, whichever page it is: marked on the match's own box, as each page makes its heading again, which came up under the note for a moment)
     if (inPlay()) return (upGame() && !others() && [...notes, ...queue].some(a => a.cls === 'trophy') && topSpace()) || gameSpace();
     if (cur.layer === 'end' || bodyHas('sd-over')) { const e = endSpace(); if (e) return e; }      // (sd-over: Search & Destroy's and GUN GAME's own end screen)
     let b = null, be = null; const sel = BOXES[cur.layer];
