@@ -8,7 +8,7 @@ The same spots again: `spots.txt` (number | name | x:y:z:tx:ty:tz), taken with `
 | Asked (their words) | Done | They said yes? | Left |
 |---|---|---|---|
 | "The conservatory roof is not actually glass it's just a flat roof like the rest of the oysterfleet" | flat ceiling inside, flat felt roof with the eight-sided tower outside | not yet | |
-| "the whole front of the oysterfleet needs changing, the carpark is currently very small ... keep working on this till it's perfect, show me the side by side comparisons" + 22 street photos, 5 from the air | the building, hotel, bridge, full-size car park, road, neighbours rebuilt to the photos; first side by sides sent | not yet | another round, night and rain, weight |
+| "the whole front of the oysterfleet needs changing, the carpark is currently very small ... keep working on this till it's perfect, show me the side by side comparisons" + 22 street photos, 5 from the air | the building, hotel, bridge, full-size car park, road, neighbours rebuilt to the photos; five side by sides sent; looked at by day, night and in rain; every pub mode loads and plays 20 s (before the last round of changes) | not yet | too heavy: up to 640 draws and 4.2M triangles from the air, 540 and 2.6M from the road (the limit's 200 and 1M) |
 | "Looks like the building sticks out a bit more on the left of the entrance" (in the real picture) | the wing with the gold name comes right up beside the porch and 4 m further out than it | not yet | |
 | 7 photos of the back | | | garden, decking, lake (branch wk-back) |
 | 5 photos "inside main pub area", "I need anything in the oysterfleet like objects chairs etc to be detailed and have a purpose" | | | branch wk-inside |
