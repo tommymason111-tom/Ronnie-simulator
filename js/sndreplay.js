@@ -230,7 +230,7 @@ export class SndReplay {
   card(F) {
     const s = this.s, e = F.e, by = s.F.get(String(e.by || '')), G = F.kind === 'wiped' ? GUNS[e.g] || null : null, what = F.last ? 'THE MATCH' : 'THE ROUND', el = this.el, q = (c) => el.querySelector(c);
     q('h1').textContent = F.kind === 'wiped' ? 'KILL TO WIN ' + what : F.kind === 'boom' ? 'BOOM TO WIN ' + what : 'DEFUSE TO WIN ' + what; el.style.setProperty('--c', TEAMS[F.win].col);
-    const nm = by ? by.name.replace(/^\uE027 /, '') : SDW.bomb, im = q('img'); im.hidden = !by; if (by) im.src = `./assets/portraits/${encodeURIComponent(by.char)}.webp${window.FACE_V || ''}`; im.style.display = by ? '' : 'none';
+    const nm = by ? by.name.replace(/^\uE027 /, '') : SDW.bomb, im = q('img'); im.hidden = !by; if (by) im.src = `./assets/portraits/${window.FACE_D || ''}${encodeURIComponent(by.char)}.webp${window.FACE_V || ''}`; im.style.display = by ? '' : 'none';
     q('.w b').innerHTML = (by && by.bot ? svg('robot') + ' ' : '') + esc(nm.toUpperCase()); q('.w span').innerHTML = F.kind === 'boom' ? `\uE064 PLANTED ${esc(SDW.bomb)}` : F.kind === 'defused' ? `\uE01A DEFUSED ${esc(SDW.bomb)}` : (G ? `${G.icon} ${esc(G.name)}` : '') + (e.hs ? ' · \uE06A HEADSHOT' : '');
     const cv = q('canvas'); cv.hidden = !(G && gunArtHere(G.id, ART_W, ART_H)); if (!cv.hidden) { const c = cv.getContext('2d'); c.clearRect(0, 0, ART_W, ART_H); try { drawGunArt(c, G.id, 0, 0, ART_W, ART_H); } catch (er) { cv.hidden = true; } }
   }

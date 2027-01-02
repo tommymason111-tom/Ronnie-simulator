@@ -14,6 +14,7 @@
     "./js/ambience.js": "./js/ambience.js?v=2.31.544",
     "./js/anatomy.js": "./js/anatomy.js?v=2.31.544",
     "./js/animviewer.js": "./js/animviewer.js?v=2.31.544",
+    "./js/armpath.js": "./js/armpath.js?v=2.31.544",
     "./js/astc.js": "./js/astc.js?v=2.31.544",
     "./js/attackcardart.js": "./js/attackcardart.js?v=2.31.544",
     "./js/attackcardmoves.js": "./js/attackcardmoves.js?v=2.31.544",
@@ -28,6 +29,7 @@
     "./js/bbqmode.js": "./js/bbqmode.js?v=2.31.544",
     "./js/beboss.js": "./js/beboss.js?v=2.31.544",
     "./js/belly.js": "./js/belly.js?v=2.31.544",
+    "./js/bodies.js": "./js/bodies.js?v=2.31.544",
     "./js/bodyprep.js": "./js/bodyprep.js?v=2.31.544",
     "./js/bodyrules.js": "./js/bodyrules.js?v=2.31.544",
     "./js/bodyspace.js": "./js/bodyspace.js?v=2.31.544",
@@ -1828,7 +1830,7 @@
     // opens, before you've touched anything: found later (back from a game, a mate on a newer one) it's put on behind
     // the next loading screen instead, never in the middle of a game or a menu (menu.js updateNow, 2.31.261)
     window.GAME_BUILD = '2.31.544';
-    window.FACE_V = '?f=c905538bc5';   // (on the end of every face picture's address: changes when a face does, so no browser shows a saved old one; tools/stamp.py)
+    window.FACE_V = '?f=8e8b7cb734';   // (on the end of every face picture's address: changes when a face does, so no browser shows a saved old one; tools/stamp.py)
     (() => { const touched = () => { window.__menuTouched = true; }; addEventListener('pointerdown', touched, { capture: true, once: true }); addEventListener('keydown', touched, { capture: true, once: true }); })();
     window.__checkVersion = (boot) => { try { fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
       if (!j || !j.v || j.v === window.GAME_BUILD || !window.__mayReload(j.v)) return;
