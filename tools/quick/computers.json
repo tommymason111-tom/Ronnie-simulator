@@ -1,0 +1,10 @@
+{
+ "GUNS": {"branch": "claude/guns", "note": "docs/weapons/READY.md"},
+ "WALK UPS": {"branch": "claude/walkups", "note": "docs/walkups/READY.md"},
+ "5 NIGHTS": {"branch": "claude/nights", "note": "docs/nights/READY.md"},
+ "BODIES JOIN 2": {"branch": "claude/newbodies-2", "note": "docs/newbodies/LIVE.md"},
+ "CARS": {"branch": "claude/cars", "note": "docs/cars/LIVE.md"},
+ "OYSTERFLEET MAP": {"branch": "claude/oysterfleet-map", "note": "docs/oysterfleet/READY.md"},
+ "ROCKET LEAGUE MAPS": {"branch": "claude/rocket-maps", "note": "docs/rocket/maps/STATUS.md"},
+ "KICK ABOUT FINISH": {"branch": "claude/kickabout-finish", "note": "docs/kickabout/READY.md"}
+}
