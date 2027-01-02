@@ -6,6 +6,9 @@ import { late, breath } from '../breath.js';
 const SIZE = { brick: [2.25, 2.4], boards: [2.4, 1.2], tiles: [1.85, 1.84], porch: [1.35, 1.05], concrete: [2, 2], tarmac: [2, 2] };
 // how far up each picture's moved so its courses fall where the real ones do (metres)
 const UP = { boards: 0.05 };
+// how strongly each takes the light: the game's own film look crushes the darks and warms the reds, so these are set against the owner's pictures, seen through it (red, green, blue, in light not in paint)
+const LIT = { boards: [2.0, 1.86, 1.66], brick: [1.45, 1.47, 1.52], tiles: [1.85, 2.2, 2.4], porch: [1.5, 1.7, 1.8], concrete: [1.3, 1.2, 1.12], tarmac: [1.16, 1.1, 1.05] };
+export const lit = (mat, map, tint) => { const q = map && map.userData.lit; if (q) { const c = new THREE.Color(tint ?? 0xffffff); mat.color.setRGB(c.r * q[0], c.g * q[1], c.b * q[2]); } return mat; };
 const get = async (n) => { const r = await fetch(new URL('../../assets/fleet/' + n + '.webp', import.meta.url)); if (!r.ok) throw new Error(n + ' ' + r.status); return r.blob(); }, NAMES = Object.keys(SIZE).flatMap(n => [n, n + '_n']);
 let asked = null; export const askFleetLook = () => asked || (asked = Promise.all(NAMES.map(get)).catch(() => { asked = null; return null; }));
 // the pictures, unpacked one at a time. (null where they couldn't be had: whoever asked draws its own, as it used to)
@@ -14,6 +17,6 @@ async function open() {
   const B = await askFleetLook(); asked = null; if (!B) { made = null; return null; } const out = {};
   for (let i = 0; i < NAMES.length; i += 2) { const n = NAMES[i], t = [];
     for (const b of [B[i], B[i + 1]]) { const im = await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), x = new THREE.Texture(im); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.anisotropy = 8; x.repeat.set(1.2 / SIZE[n][0], 1.2 / SIZE[n][1]); x.offset.y = (UP[n] || 0) / SIZE[n][1]; x.needsUpdate = true; t.push(x); if (late()) await breath(); }
-    t[0].colorSpace = THREE.SRGBColorSpace; t[0].userData.nrm = t[1]; t[0].userData.fleet = n; out[n] = t[0]; }
+    t[0].colorSpace = THREE.SRGBColorSpace; t[0].userData.nrm = t[1]; t[0].userData.fleet = n; t[0].userData.lit = LIT[n]; out[n] = t[0]; }
   return out;
 }

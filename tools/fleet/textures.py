@@ -42,8 +42,9 @@ def faces(W, H, rects, mort, cols, weights, grain, seed, gap=4.4, tone=0.09):   
 
 def brick():      # 2.25 m x 2.4 m: ten bricks along, thirty-two courses; buff going olive, about a third of it orange-red in ones and twos, a few burnt grey
     W = H = 1024; bw, ch = W / 10, H / 32; rc = [((i + (0.5 if j % 2 else 0)) * bw, j * ch, (i + 1 + (0.5 if j % 2 else 0)) * bw, (j + 1) * ch) for j in range(32) for i in range(10)]
-    cols = [S(190, 160, 112), S(178, 148, 100), S(199, 166, 124), S(168, 142, 98), S(202, 150, 116), S(196, 138, 106), S(188, 112, 82), S(178, 98, 72), S(208, 122, 76), S(158, 140, 112), S(206, 176, 144)]; w = np.array([17, 15, 13, 9, 11, 10, 8, 7, 2.5, 4, 4]); 
-    c, h = faces(W, H, rc, S(196, 174, 138), cols, w / w.sum(), clay(61), 5, gap=4.0); st = 1 + 0.035 * noise(H, W, 60, 9); save('brick', c * st[..., None], h, 3.2, (512, 512))
+    cols = [S(201, 164, 127), S(194, 158, 118), S(206, 168, 138), S(186, 154, 116), S(208, 160, 134), S(205, 150, 124), S(206, 126, 104), S(196, 112, 92), S(214, 128, 92), S(176, 152, 120), S(214, 182, 154)]; w = np.array([17, 15, 14, 9, 13, 9, 6, 4.5, 1.6, 4, 5])
+    mid = S(199, 158, 126); cols = [mid + (c - mid) * 0.62 for c in cols]
+    c, h = faces(W, H, rc, S(197, 163, 134), cols, w / w.sum(), clay(61), 5, gap=3.4, tone=0.026); c = c.mean((0, 1)) + (c - c.mean((0, 1))) * 0.86; st = 1 + 0.03 * noise(H, W, 60, 9); pale = np.clip(noise(H, W, 34, 17) - 0.9, 0, 1)[..., None] * 0.22; c = c * st[..., None] * (1 - pale) + S(206, 198, 190) * pale; save('brick', c, h, 2.4, (512, 512))
 def porch():      # 1.35 m x 1.05 m: old reds in blocks, three laid flat then three stood on end, a pale stub let in here and there
     W, H = 768, 600; m = W / 1.35; L, T = 0.225 * m, 0.075 * m; rc = []; sq = []
     for j in range(5):
@@ -58,37 +59,37 @@ def porch():      # 1.35 m x 1.05 m: old reds in blocks, three laid flat then th
     for (x0, y0, x1, y1) in sq: ix, iy = np.arange(int(x0), int(x1)) % W, np.arange(int(y0), int(y1)) % H; c[np.ix_(iy, ix)] = c2[np.ix_(iy, ix)]
     bloom = np.clip(noise(H, W, 26, 31) - 0.3, 0, 1)[..., None]; c = c * (1 - 0.2 * bloom) + S(205, 176, 158) * 0.2 * bloom; save('porch', c, h, 3.0, (768 // 2, 600 // 2))
 def boards():      # 2.4 m x 1.2 m: eight black boards, each lapped over the one below; the grain standing up through the stain, butt joints, nail heads, bleached at the lip
-    W, H = 1024, 512; n = 8; bh = H / n; g1, _ = scan('weathered_plank_siding', 1024); g2, _ = scan('black_painted_planks', 1024, True); base = nd.gaussian_filter1d(R.standard_normal((H * 2, W)).astype(np.float32), 60, axis=1, mode='wrap'); base /= base.std()
+    W, H = 1024, 512; n = 8; bh = H / n; g1, _ = scan('weathered_plank_siding', 1024); g2, _ = scan('black_painted_planks', 1024, True); base = nd.gaussian_filter1d(R.standard_normal((H * 2, W)).astype(np.float32), 60, axis=1, mode='wrap'); base /= base.std(); base2 = nd.gaussian_filter(R.standard_normal((H * 2, W)).astype(np.float32), (7, 90), mode='wrap'); base2 /= base2.std()
     col = np.zeros((H, W, 3), np.float32); hgt = np.zeros((H, W), np.float32); yy = np.arange(H)
     for i in range(n):
         y0, y1 = int(i * bh), int((i + 1) * bh); joints = [0] if R.random() < 0.25 else [int(R.integers(80, W - 80))]; segs = [(joints[0], joints[0] + W)]
         for (xa, xb) in segs:
-            k = R.normal(1, 0.1); ix = np.arange(xa, xb) % W; rows = np.arange(y0, y1); sel = np.ix_(rows, ix); o1, o2 = R.integers(0, 1024, 2); q = (rows - y0) / (bh - 1)      # q: 0 at its top, under the next board's lip; 1 at its foot
-            ga = g1[np.ix_((rows + o1) % 1024, (np.arange(xb - xa) + o2) % 1024)]; gb = g2[np.ix_((rows + o2) % 1024, (np.arange(xb - xa) + o1) % 1024)]; gs = base[np.ix_(rows + R.integers(0, H), ix)]
-            v = 70 * k * (1 + 0.1 * np.clip(ga, -1.5, 1.8) + 0.1 * np.clip(gb, -1.4, 2.0) + 0.1 * gs) * (0.86 + 0.24 * q[:, None]); v[-3:, :] *= 1.18; v[:5, :] *= np.array([0.16, 0.2, 0.32, 0.55, 0.82])[:, None]
-            col[sel] = v[..., None] * np.array([0.985, 1.0, 1.045]) / 255; hgt[sel] = 0.1 + 0.8 * q[:, None] ** 0.9 + 0.045 * np.clip(ga, -1.5, 1.5) + 0.035 * gs + 0.02 * gb
+            k = R.normal(1, 0.05); ix = np.arange(xa, xb) % W; rows = np.arange(y0, y1); sel = np.ix_(rows, ix); o1, o2 = R.integers(0, 1024, 2); q = (rows - y0) / (bh - 1)      # q: 0 at its top, under the next board's lip
+            ga = g1[np.ix_((rows + o1) % 1024, (np.arange(xb - xa) + o2) % 1024)]; gb = g2[np.ix_((rows + o2) % 1024, (np.arange(xb - xa) + o1) % 1024)]; gs = base[np.ix_(rows + R.integers(0, H), ix)]; worn = np.clip(0.5 + 0.3 * base2[np.ix_(rows + R.integers(0, H), ix)] + R.normal(0, 0.2), 0, 1)
+            v = 82 * k * (1 + 0.085 * np.clip(ga, -1.5, 1.8) + 0.085 * np.clip(gb, -1.4, 2.0) + 0.045 * gs) * (0.92 + 0.16 * q[:, None]) * (0.92 + 0.16 * worn); v[-4:, :] *= 1.16; v[:9, :] *= np.array([0.02, 0.02, 0.03, 0.06, 0.14, 0.32, 0.56, 0.76, 0.9])[:, None]
+            warm = np.array([1.03, 0.998, 0.97]) * (1 - worn[..., None]) + np.array([0.985, 0.998, 1.02]) * worn[..., None]; col[sel] = v[..., None] * warm / 255; hgt[sel] = 0.1 + 0.8 * q[:, None] ** 0.9 + 0.045 * np.clip(ga, -1.5, 1.5) + 0.035 * gs + 0.02 * gb
         if joints[0]:
             j = joints[0]; col[y0:y1, j:j + 2] *= 0.3; hgt[y0:y1, j:j + 2] -= 0.3
             for s in (-9, 10): col[y1 - 22:y1 - 19, (j + s) % W:(j + s) % W + 3] *= 0.5
         for _ in range(3): x = int(R.integers(0, W - 3)); col[y1 - 21:y1 - 18, x:x + 3] = S(38, 36, 36)
     for _ in range(14): x, y = int(R.integers(4, W - 8)), int(R.integers(4, H - 14)); col[y:y + int(R.integers(2, 7)), x:x + 2] += 0.16      # (a few pale specks: gulls)
-    bl = noise(H, W, 48, 3); col *= (1 + 0.07 * bl)[..., None]; save('boards', col, hgt, 2.6, (1024, 512))
+    save('boards', col, hgt, 2.6, (1024, 512), 94)
 def tiles():      # 2 m x 2 m: ten tiles across, eight courses, in straight lines up the roof; a roll down each one's side, its foot standing off the course below
     W = H = 1024; tw, th = W / 10, H / 8; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); g1, _ = clay(81); g2, _ = clay(91); col = np.zeros((H, W, 3), np.float32); hgt = np.zeros((H, W), np.float32); wob = noise(H, W, 6, 12)
-    cols = [S(192, 98, 56), S(182, 90, 54), S(204, 110, 62), S(170, 84, 58), S(160, 92, 74), S(196, 118, 78), S(150, 82, 62), S(176, 112, 92), S(136, 88, 76)]; w = np.array([8, 7, 6, 5, 3, 3, 3, 2, 1.5]); w /= w.sum()
+    cols = [S(190, 108, 78), S(184, 102, 76), S(198, 116, 82), S(178, 100, 78), S(170, 106, 88), S(196, 124, 92), S(166, 98, 78), S(178, 120, 100), S(156, 104, 90)]; w = np.array([8, 7, 6, 5, 3, 3, 3, 2, 1.5]); w /= w.sum()
     for j in range(8):
         for i in range(10):
-            c = np.array(cols[R.choice(len(cols), p=w)]) * (1 + R.normal(0, 0.07)); x0, y0 = i * tw, j * th; X = np.arange(int(round(x0)), int(round(x0 + tw))); Y = np.arange(int(round(y0)), int(round(y0 + th))); u = (X - x0) / tw; v = (Y - y0) / th; sel = np.ix_(Y, X)      # v: 1 at its foot
+            c = np.array(cols[R.choice(len(cols), p=w)]) * (1 + R.normal(0, 0.03)); c = S(186, 108, 78) + (c - S(186, 108, 78)) * 0.5; x0, y0 = i * tw, j * th; X = np.arange(int(round(x0)), int(round(x0 + tw))); Y = np.arange(int(round(y0)), int(round(y0 + th))); u = (X - x0) / tw; v = (Y - y0) / th; sel = np.ix_(Y, X)      # v: 1 at its foot
             foot = R.normal(0, 1.2); ox, oy = R.integers(0, 900, 2); ga = g1[np.ix_((Y + oy) % 1024, (X + ox) % 1024)]; gb = g2[np.ix_((Y + ox) % 1024, (X + oy) % 1024)]
-            roll = np.exp(-((u - 0.1) / 0.075) ** 2); dish = 0.16 * np.sin(np.pi * np.clip((u - 0.22) / 0.78, 0, 1)); hh = (0.3 + 0.42 * v[:, None]) + 0.34 * roll[None, :] - 0.3 * dish[None, :]
-            lit = 1 + 0.1 * np.clip(ga, -1.5, 1.5) + 0.07 * np.clip(gb, -1.5, 1.5) + 0.05 * wob[sel] + 0.16 * roll[None, :] - 0.3 * np.exp(-((u - 0.235) / 0.035) ** 2)[None, :] - 0.1 * np.exp(-((u - 0.0) / 0.03) ** 2)[None, :]
-            pxf = (1 - v[:, None]) * th + foot; lit = lit * np.where(pxf < 2.5, 1.12, 1.0); top = v[:, None] * th - R.normal(0, 0.8); lit = lit * np.clip(0.2 + top / 9, 0.2, 1) ** 0.75      # (the lip catches the light; the shade under the course above)
+            roll = np.exp(-((u - 0.1) / 0.07) ** 2); dish = 0.16 * np.sin(np.pi * np.clip((u - 0.22) / 0.78, 0, 1)); hh = (0.3 + 0.42 * v[:, None]) + 0.34 * roll[None, :] - 0.3 * dish[None, :]
+            lit = 1 + 0.1 * np.clip(ga, -1.5, 1.5) + 0.07 * np.clip(gb, -1.5, 1.5) + 0.05 * wob[sel] + 0.3 * np.exp(-((u - 0.085) / 0.05) ** 2)[None, :] - 0.66 * np.exp(-((u - 0.205) / 0.04) ** 2)[None, :] - 0.3 * np.exp(-((u - 0.0) / 0.022) ** 2)[None, :] - 0.3 * np.exp(-((u - 1.0) / 0.022) ** 2)[None, :]
+            pxf = (1 - v[:, None]) * th + foot; lit = lit * np.where(pxf < 2.5, 1.12, 1.0); top = v[:, None] * th - R.normal(0, 0.8); lit = lit * np.clip(0.1 + top / 11, 0.08, 1) ** 0.85      # (the lip catches the light; the shade under the course above)
             col[sel] = c[None, None, :] * lit[..., None]; hgt[sel] = hh + 0.03 * np.clip(ga, -1.5, 1.5)
-    dirt = np.clip(noise(H, W, 30, 14) * 0.5 + 0.1 * noise(H, W, 2, 15), 0, 1)[..., None]; col = col * (1 - 0.45 * dirt) + S(112, 84, 68) * 0.45 * dirt; lich = np.clip(noise(H, W, 3.2, 16) - 1.9, 0, 1)[..., None]; col = col * (1 - 0.7 * lich) + S(176, 168, 132) * 0.7 * lich; save('tiles', col, hgt, 3.4, (512, 512))
+    dirt = np.clip(noise(H, W, 30, 14) * 0.5 + 0.16 * noise(H, W, 2, 15), 0, 1)[..., None]; col = col * (1 - 0.5 * dirt) + col.mean(2, keepdims=True) * S(250, 232, 218) * 0.5 * dirt; lich = np.clip(noise(H, W, 3.2, 16) - 1.9, 0, 1)[..., None]; col = col * (1 - 0.7 * lich) + S(176, 168, 132) * 0.7 * lich; save('tiles', col, hgt, 3.4, (512, 512))
 def concrete():      # 2 m x 2 m: the yard's old concrete, worn till its stones show
-    g, a = scan('gravel_embedded_concrete'); p, b = scan('pebble_cemented_floor'); W = H = 1024; f = np.clip(0.62 * g + 0.62 * p + 0.25 * noise(H, W, 1.2, 44), -2, 2.4); c = S(176, 164, 144) * (1 + 0.24 * f + 0.022 * noise(H, W, 9, 42))[..., None]
+    g, a = scan('gravel_embedded_concrete'); p, b = scan('pebble_cemented_floor'); W = H = 1024; f = np.clip(0.62 * g + 0.62 * p + 0.25 * noise(H, W, 1.2, 44), -2, 2.4); c = S(163, 151, 138) * (1 + 0.3 * f + 0.022 * noise(H, W, 9, 42))[..., None]
     tint = b - b.mean(2, keepdims=True); tint -= tint.mean((0, 1)); save('concrete', c + 0.9 * tint * np.array([1.0, 0.95, 0.9], np.float32), 0.5 + 0.2 * f, 1.6, (512, 512), 82)
 def tarmac():      # 2 m x 2 m: grey and open, bleached by the weather
-    g, a = scan('asphalt_01'); p, b = scan('gravel_embedded_concrete'); W = H = 1024; f = np.clip(0.5 * g + 0.7 * p + 0.3 * noise(H, W, 1.1, 52), -2, 2.4); c = S(150, 148, 146) * (1 + 0.2 * f + 0.015 * noise(H, W, 12, 51))[..., None]; save('tarmac', c, 0.5 + 0.16 * f, 1.4, (512, 512), 80)
+    g, a = scan('asphalt_01'); p, b = scan('gravel_embedded_concrete'); W = H = 1024; f = np.clip(0.5 * g + 0.7 * p + 0.3 * noise(H, W, 1.1, 52), -2, 2.4); c = S(146, 142, 138) * (1 + 0.28 * f + 0.015 * noise(H, W, 12, 51))[..., None]; save('tarmac', c, 0.5 + 0.16 * f, 1.4, (512, 512), 80)
 for f in (brick, porch, boards, tiles, concrete, tarmac):
     if not ONLY or f.__name__ in ONLY: f()
