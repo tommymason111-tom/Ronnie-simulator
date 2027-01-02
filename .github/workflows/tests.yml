@@ -10,12 +10,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: opening-a, t: "fivesopening.", b: chromium, PART: "solo" }
-          - { n: opening-b, t: "fivesopening.", b: chromium, PART: "solo" }
-          - { n: opening-wide, t: "fivesopening.", b: chromium, PART: "solo", WIDE: "1" }
-          - { n: sim, t: "fivesim.", b: chromium }
-          - { n: goal, t: "fivesgoal.", b: chromium }
-          - { n: goal-ios, t: "fivesgoal.", b: webkit }
+          - { n: up-a, t: "fivesui.", b: chromium }
+          - { n: up-b, t: "fivesui.", b: chromium }
+          - { n: up-c, t: "fivesui.", b: chromium }
+          - { n: cam, t: "fivescam.", b: chromium }
+          - { n: cam-ios, t: "fivescam.", b: webkit }
+          - { n: replay-a, t: "fivesreplay.", b: webkit }
+          - { n: replay-b, t: "fivesreplay.", b: webkit }
+          - { n: replay-c, t: "fivesreplay.", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -29,5 +31,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          PART: ${{ matrix.PART }}
-          WIDE: ${{ matrix.WIDE }}
