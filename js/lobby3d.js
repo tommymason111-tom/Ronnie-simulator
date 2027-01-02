@@ -237,7 +237,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     // picked, in the locker: with their back to us from the first picture of them, and then round (js/walkups.js). Nothing for somebody whose phone asks for less movement: they're faced front
     walkup(id) { const m = men.get(id); if (!m || less || m.bad) return false; if (m.em && m.em.active && !isIdle(m.em.id)) S.stop(id); const f = m.done; m.was = false; m.done = null; if (f) f(); m.due = true; return true; },
     // (off this page, or nobody's asking any more: stood as they stand, there and then)
-    rest(id) { const m = men.get(id); if (!m) return; m.due = false; if (m.em && m.em.active && isWalkup(m.em.id)) m.em.stop(); if (m.c) m.c.cut = null; }, turning: (id) => { const m = men.get(id); return !!(m && (m.due || (m.em && isWalkup(m.em.id)))); },
+    stood(id) { const m = men.get(id); if (!m) return; m.due = false; if (m.em && m.em.active && isWalkup(m.em.id)) m.em.stop(); if (m.c) m.c.cut = null; }, turning: (id) => { const m = men.get(id); return !!(m && (m.due || (m.em && isWalkup(m.em.id)))); },
     knock(id, side = 1) { const m = men.get(id); still(m); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
     play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.due = false; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
     stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active && !isIdle(m.em.id)); },

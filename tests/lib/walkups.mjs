@@ -1,7 +1,7 @@
 // The squad page on an upright phone with its people on a clock of our own (tests/walkups.test.mjs, tools/studio/walkups)
 import fs from 'fs'; import { newPage, sleep } from './game.mjs';
-export async function lockerPage(b, { nw = false, dsf = 1, fps = 60, hold = true } = {}) {
-  const p = await newPage(b, { width: 390, height: 844, mobile: true, dsf }); p.setDefaultTimeout(80000);
+export async function lockerPage(b, { nw = false, dsf = 1, fps = 60, calm = false } = {}) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true, dsf }); p.setDefaultTimeout(60000); if (calm) await p.emulateMedia({ reducedMotion: 'reduce' });
   await p.addInitScript(([n, fps]) => { try { localStorage.setItem('rs_uname', 'big_ron_99'); if (n) sessionStorage.setItem('rs_newbody', '1'); } catch (e) {} const real = requestAnimationFrame.bind(window); let held = null, t = 0;
     window.requestAnimationFrame = (f) => { if (window.__hold && String(f).includes('raf = on')) { held = f; return 1; } return real(f); }; window.__held = () => !!held;
     window.__free = () => { if (held) { const f = held; held = null; t = 0; real(f); } }; window.__step = (n) => { for (; n > 0; n--) { const f = held; held = null; t = t ? t + 1000 / fps : performance.now() + 50; f(t); } }; }, [nw, fps]);
