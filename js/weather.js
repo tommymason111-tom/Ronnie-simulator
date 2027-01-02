@@ -804,14 +804,14 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 ? 0.9 : 0; acc.snowLie = 0; if (rains()) puddlesIn(); update(0); shade(); if (onSky) onSky(S.sky); }
   function setSky(name) { wear(skyOf(name)); snap(); }
   // a new one for a new game (main.js newGame: never called for a guest)
-  function roll() { const n = later || rollSky(Math.random, isIn() ? null : (x) => !isWet(x)); later = null; setSky(n); send(); }
+  function roll() { if (S.only) return; const n = later || rollSky(Math.random, isIn() ? null : (x) => !isWet(x)); later = null; setSky(n); send(); }
   // the next game's is picked as this one ends, or as its ready card goes up: if it's a wet one, its puddles are built behind that, here and on everybody else's (send). A game started again with neither stays dry if it was
-  function ahead() { if (later || (net && net.connected && !net.host)) return; later = rollSky(); if (isWet(later)) { puddlesIn(); send(); } }
+  function ahead() { if (S.only || later || (net && net.connected && !net.host)) return; later = rollSky(); if (isWet(later)) { puddlesIn(); send(); } }
 
   // ---------------------------------------------------------------- multiplayer: the host's sky is everyone's
   let net = null;
   function send(to) { if (!net || !net.connected || !net.host) return; lastSend = S.t; sentKey = S.sky; const m = { t: 'wx', s: S.sky, w: S.type, a: 0, tm: S.tod, c: 'fixed', ds: 1200 }; if (later && isWet(later)) m.nx = 1; if (to) m.to = to; net.send(m); }      // (w, tm...: for somebody still on a version from before the skies)
-  function onWx(m) { if (!m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return; if (m.nx === 1) puddlesIn(); const n = skyOf(m.s); if (n !== S.sky) setSky(n); }
+  function onWx(m) { if (S.only || !m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return; if (m.nx === 1) puddlesIn(); const n = skyOf(m.s); if (n !== S.sky) setSky(n); }
   function attachNet(n) {
     net = n; if (!n) return;
     const prev = n.on.wx; n.on.wx = (m, p) => { prev && prev(m, p); try { onWx(m); } catch (e) {} };
@@ -821,12 +821,12 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   }
 
   // A GAME STARTING HERE (main.js). guest: somebody else is hosting, so it's what they said with 'we're starting', or the plain one till they do.
-  // The place, with all this in it, can be kept from the last game
-  function begin(guest = false) {
+  // The place, with all this in it, can be kept from the last game. only: this game has the one sky, whoever's hosting and however often it's played (RACE A MATE: dry, in the middle of the day)
+  function begin(guest = false, only = null) {
     net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; window.__weather = api;
     Object.assign(acc, { fall: 0, flash: 0, flashT: -1, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(seed0, seed0 * 0.7); seed0 = (seed0 + 3.1) % 20;
     setMask(map.tex); if (ao) setAO(ao); drawn.key = ''; Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
-    wear(skyOf(NEXT_SKY.take() || (guest ? 'sunny' : rollSky()))); puddlesAtStart(); snap();
+    S.only = only; { const next = NEXT_SKY.take(); wear(only || skyOf(next || (guest ? 'sunny' : rollSky()))); } puddlesAtStart(); snap();
   }
 
   const api = { begin, end() { net = null; onSky = null; },      // (the game that was here is over, the place kept: nothing of it held)
