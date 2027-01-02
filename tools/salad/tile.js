@@ -1,0 +1,19 @@
+// A trail's picture for the menus (tools/salad/trailpics.mjs pics): the real things, blowing back from a pipe: small and new by it, and one close to, so it's plain what it is at 40 px. In the page: tile(L, id) -> a webp
+const W = 192, FAR = 3.4, SPAN = 1.82, UP = { ducks: 20, burgers: 20, pints: 16, broccoli: 12, skulls: 8, ghosts: 4, hair: 18, crowns: 30, popcorn: 30, bricks: 38, dumbbells: 32, dust: 30, cash: 42 };      // (how far from above each is looked at, in degrees: 55 for what lies flat)
+// the next number, the same every time
+const dice = (n) => () => (n = n * 16807 % 2147483647) / 2147483647;
+export async function tile(L, id) {
+  const { C, scene, THREE, cam } = L, T = C.trail; await C.prefetch(['tommy']); scene.background = null; if (!L.tr) { const c = document.createElement('canvas'); c.width = c.height = W * 2; L.tr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true }); L.tr.toneMapping = L.R.toneMapping; L.tr.toneMappingExposure = L.R.toneMappingExposure; L.tr.setSize(W * 2, W * 2, false); L.tr.setClearColor(0, 0); }
+  const o = T.obj, e = (UP[id] ?? 55) * Math.PI / 180, S = Math.sin(e), K = Math.cos(e); scene.add(o); cam.aspect = 1; L.see([0, 10.5 + FAR * S, FAR * K], [0, 10.5, 0], 30); const own = Math.random; let seed = 7; for (const c of id) seed = seed * 31 + c.charCodeAt(0) & 0xffffff; Math.random = dice(seed + 5);
+  // (px across, py down, this much nearer: where that is)
+  const at = (px, py, z = 0) => { const k = (FAR - z) / FAR * SPAN, x = (px / W - 0.5) * k, y = (0.5 - py / W) * k; return [x, 10.5 + y * K + z * S, -y * S + z * K]; }, go = (x, y) => [x, y * K, -y * S];
+  for (let k = 0; k < 40; k++) T.update(0.1); const row = T.things(id) - 1; for (let k = 0; k < 46; k++) { T.puff(id, 0, ...at(172, 166, -0.4), ...go(-2.3, 2.1)); T.update(1 / 60); }
+  const X = o.children[0], a = X.geometry.attributes; T.only(0); let H = null, d = null, was = null; if (row < 0) { for (let k = 0; k < 3; k++) T.puff(id, 0, ...at(96 - k * 12, 96 - k * 9, 1.2)); T.update(0.2); } else {
+    // the big one, and the rest behind it: held still, facing us (that row of its numbers, for as long as this takes)
+    H = X.material.uniforms.uHow.value; const q = (H.image.height - T.now.rows + row) * H.image.width * 4; d = H.image.data; was = d.slice(q, q + 12); was.q = q; d[q + 1] = -0.001; d[q + 3] = 0; d[q + 6] = 0; d[q + 9] = 1; H.needsUpdate = true;
+    const P = [[86, 86, 2.15], [156, 112, 0.5], [112, 160, 0.4], [168, 166, -0.9], [42, 156, 0.1], [160, 40, -0.1]], now = X.material.uniforms.uT.value; P.forEach(([x, y, z], i) => { const p = at(x, y, z); a.aA.setXYZW(i, ...p, row); a.aB.setXYZW(i, 0, 0, 0, now - 0.15 - i * 0.07); a.aS.array[i] = i & 1; }); T.only(P.length); }
+  o.visible = X.visible = true; Math.random = own; L.tr.render(scene, cam); if (was) { d.set(was, was.q); H.needsUpdate = true; L.tr.initTexture(H); }
+  // (light has no thickness of its own: on a menu it's as solid as it is bright)
+  const gl = L.tr.getContext(), n = W * 2, px = new Uint8Array(n * n * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px); const im = new ImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = ((n - 1 - y) * n + x) * 4, j = (y * n + x) * 4, k = Math.max(px[i], px[i + 1], px[i + 2], px[i + 3]); if (!k) continue; for (let c = 0; c < 3; c++) im.data[j + c] = px[i + c] * 255 / k; im.data[j + 3] = k; }
+  const big = document.createElement('canvas'); big.width = big.height = n; big.getContext('2d').putImageData(im, 0, 0); const q = document.createElement('canvas'); q.width = q.height = W; const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, W, W); return q.toDataURL('image/webp', 0.78);
+}
