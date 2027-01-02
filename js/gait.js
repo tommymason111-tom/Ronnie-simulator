@@ -115,7 +115,7 @@ export class Gait {
     this.ph = 0.05; this.frame = -1; this.lastT = null; this.stride = 0; this.reset = true; this.hard = true;
     this.vx = 0; this.vz = 0; this.vb = 0; this.acc = 0; this.accL = 0; this.yawRate = 0; this.lastYaw = 0; this.lx = 0; this.lz = 0;
     this.run = 0; this.spr = 0; this.duty = 0.66; this.f = 0; this.moveW = 0; this.idleW = 1; this.heavy = 0; this.shift = 0; this.need = false;
-    this.meas = 0; this.mvT = 0; this.lean = 0; this.brake = 0; this.over = 0; this.overF = -1; this.turn = 0; this.turnW = 0; this.tb = false; this.ly = r.yaw || 0; this.bank = 0; this.back = 0; this.side = 0; this.fat = 0; this.armK = 0; this.pk = 0; this.reach = REACH; this.quick = 1; this.calm = 1; this.low = 0; this.high = 0; this.hem = { x: 0, z: 0, vx: 0, vz: 0, on: false }; this.gw = [1, 0, 0]; this.ga = [0, 0, 0]; this.tr = newTrunk(); this.still = true;
+    this.meas = 0; this.mvT = 0; this.lean = 0; this.brake = 0; this.push = 0; this.over = 0; this.overF = -1; this.turn = 0; this.turnW = 0; this.tb = false; this.ly = r.yaw || 0; this.bank = 0; this.back = 0; this.side = 0; this.fat = 0; this.armK = 0; this.pk = 0; this.reach = REACH; this.quick = 1; this.calm = 1; this.low = 0; this.high = 0; this.hem = { x: 0, z: 0, vx: 0, vz: 0, on: false }; this.gw = [1, 0, 0]; this.ga = [0, 0, 0]; this.tr = newTrunk(); this.still = true;
     this.feet = [makeFoot(1), makeFoot(-1)];
     this.wq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
     this.written = false; this.curlF = -1;
@@ -210,7 +210,7 @@ export class Gait {
   // ---- moving on: speed, the phase, the feet ----
   advance(dt) {
     // (how far the hips were lowered last frame, as it was drawn, and how fast they were coming back up)
-    this.dropRise = Math.max(0, ((this.dropPrev || 0) - (this.dropFinal || 0)) / Math.max(1e-3, this.dtLast || dt));
+    this.dropFall = Math.max(0, ((this.dropFinal || 0) - (this.dropPrev || 0)) / Math.max(1e-3, this.dtLast || dt)); this.dropRise = Math.max(0, ((this.dropPrev || 0) - (this.dropFinal || 0)) / Math.max(1e-3, this.dtLast || dt));
     this.dtLast = dt; this.dropPrev = this.dropFinal || 0;
     const r = this.r, c = this.c, root = r.root;
     this._s = this.scales(); const [sx, sy] = this._s;
@@ -236,7 +236,7 @@ export class Gait {
     if (dt > 0) { const yr = wrap(r.yaw - this.lastYaw) / dt; this.yawRate += (clamp(yr, -8, 8) - this.yawRate) * (1 - Math.exp(-dt / 0.15)); }
     this.lastYaw = r.yaw;
     const vd = Math.hypot(this.vx, this.vz), vb = vd / sx, vn = vd / sy * this.norm;
-    if (dt > 0) { const a = (vb - this.vb) / dt; this.acc += (clamp(a, -12, 12) - this.acc) * (1 - Math.exp(-dt / 0.2)); const b = clamp(-a, 0, 14); this.brake += (b - this.brake) * (1 - Math.exp(-dt / (b > this.brake ? 0.04 : 0.1))); }      // (brake: how hard they're slowing, known quickly: where the next foot goes hangs on it)
+    if (dt > 0) { const a = (vb - this.vb) / dt; this.acc += (clamp(a, -12, 12) - this.acc) * (1 - Math.exp(-dt / 0.2)); const b = clamp(-a, 0, 14); this.brake += (b - this.brake) * (1 - Math.exp(-dt / (b > this.brake ? 0.04 : 0.1))); const u = clamp(a, 0, 14); this.push += (u - this.push) * (1 - Math.exp(-dt / (u > this.push ? 0.03 : 0.12))); }      // (brake: how hard they're slowing, known quickly: where the next foot goes hangs on it)
     // (the shirt's hem carries on by half a centimetre as they stop dead, and settles: js/rig.js syncSkin 5. Nothing else about clothes moves on its own, and going steadily it's exactly nought)
     { const h = this.hem, d = dt > 0 && vb < this.vb - 0.6 * dt ? Math.min(1, (this.vb - vb) / dt * 0.16) * 0.0055 * this.kH * sstep(0.9, 0.3, vb) : 0; if (d || h.on) { const tx = vd > 1e-3 ? this.vx / vd * d : 0, tz = vd > 1e-3 ? this.vz / vd * d : 0, n = Math.ceil(Math.min(dt, 0.1) * 120), q = Math.min(dt, 0.1) / Math.max(1, n);
       for (let i = 0; i < n; i++) { h.vx += (170 * (tx - h.x) - 13 * h.vx) * q; h.vz += (170 * (tz - h.z) - 13 * h.vz) * q; h.x += h.vx * q; h.z += h.vz * q; } h.on = d > 0 || Math.abs(h.x) + Math.abs(h.z) > 5e-5 || Math.abs(h.vx) + Math.abs(h.vz) > 1e-3; if (!h.on) h.x = h.z = h.vx = h.vz = 0; r.hem = h; } }
@@ -254,8 +254,9 @@ export class Gait {
     this.reach = REACH + (FAR - REACH) * this.moveW;      // (how straight a leg goes, of its whole length: a knee just off straight standing, a shade straighter as it reaches out to land)
     this.fat = clamp(Math.max(r.fat || 0, c.heavy || 0), 0, 1);      // (grown, a stage at a time, or a boss: not how somebody's made)
     // (walk / jog / sprint by speed, eased: a speed that jumps about (another player's after a stall) never snaps the arms)
-    const kb = dt > 0 ? 1 - Math.exp(-dt / 0.2) : 0;
-    this.run += (sstep(1.9, 2.15, vn) - this.run) * kb; this.spr += (sstep(3.4, 4.8, vn) - this.spr) * kb;
+    // (setting off hard, they're running from the first step: where their speed's got to in a tenth of a second. Still walking, at a jogger's speed, they strode out and the hips dropped 5 cm)
+    const go = sstep(3, 8, this.push), kb = dt > 0 ? 1 - Math.exp(-dt / (0.2 - 0.14 * go)) : 0, vr = vn + 0.1 * this.push * go * this.norm / sy;
+    this.run += (sstep(1.9, 2.15, vr) - this.run) * kb; this.spr += (sstep(3.4, 4.8, vn) - this.spr) * (dt > 0 ? 1 - Math.exp(-dt / 0.2) : 0);
     this.moveW += (sstep(0.05, 0.55, vb) - this.moveW) * (dt > 0 ? 1 - Math.exp(-dt / 0.12) : 0);
     // (and how much of it's sideways, and which way: eased, as going backwards is)
     if (vb > 0.15) { const lv = Math.abs(this.vx * Math.cos(this.ly) - this.vz * Math.sin(this.ly)) / vd; this.side += (sstep(0.5, 0.95, lv) - this.side) * (dt > 0 ? 1 - Math.exp(-dt / 0.15) : 0); }
@@ -267,8 +268,8 @@ export class Gait {
     // Left where it was through a quick turn (or a body turned round on the spot by whatever it's doing), it pointed
     // back the way they'd come and its knee, which follows the foot, twisted round behind the leg)
     for (const ft of feet) if (ft.stance) { const tw = wrap(ft.pyaw - this.ly); if (Math.abs(tw) > 0.7) { const ny = this.ly + Math.sign(tw) * 0.7;
-      // (Tommy: round its ball, which stays put, as a real foot pivots; round the ankle the whole foot slid 1cm a frame)
-      if (r.anim2) { const bz = this.leg[ft.side > 0 ? 0 : 1].ball.z * (this._s || this.scales())[0];
+      // (round its ball, which stays put, as a real foot pivots; round the ankle the whole foot slid 1cm a frame)
+      { const bz = this.leg[ft.side > 0 ? 0 : 1].ball.z * (this._s || this.scales())[0];
         ft.px += bz * (Math.sin(ft.pyaw) - Math.sin(ny)); ft.pz += bz * (Math.cos(ft.pyaw) - Math.cos(ny)); }
       ft.pyaw = ny; ft.tyaw = ft.pyaw; } }
     // stood still: only step when a foot's been left behind (turning on the spot, a shove) or one's still in the air
@@ -320,7 +321,7 @@ export class Gait {
         // the other's down, never left pointing back with its knee twisted round behind)
         // (or one left out to the side of where it belongs, the body having turned or been pushed off it: the leg splayed)
         const nn = this.neutral(ft, root.x, root.z, this.ly, _rk2), lat = ((ft.px - nn.x) * Math.cos(this.ly) - (ft.pz - nn.z) * Math.sin(this.ly)) / sx;
-        const other = feet[ft.side > 0 ? 1 : 0], twisted = other.stance && (Math.abs(wrap(ft.pyaw - this.ly)) > (r.anim2 ? 0.5 : 1.05) || Math.abs(lat) > (0.16 + 0.12 * sstep(0.3, 0.8, vb)) * this.kH + 0.6 * this.stride * sstep(0.1, 0.6, Math.abs(this.vx * Math.cos(this.ly) - this.vz * Math.sin(this.ly)) / Math.max(0.1, vd)));
+        const other = feet[ft.side > 0 ? 1 : 0], twisted = other.stance && (Math.abs(wrap(ft.pyaw - this.ly)) > 0.5 || Math.abs(lat) > (0.16 + 0.12 * sstep(0.3, 0.8, vb)) * this.kH + 0.6 * this.stride * sstep(0.1, 0.6, Math.abs(this.vx * Math.cos(this.ly) - this.vz * Math.sin(this.ly)) / Math.max(0.1, vd)));
         // (Tommy: never lifted with too little of the stride left to swing in (under ~0.15 of it): late in the stride it
         // waits for the next one, unless it's at full stretch. Lifted at 0.96 the foot flew to where it lands in 2 frames)
         const late = r.anim2 && phf > 0.85 && !far;
@@ -623,7 +624,7 @@ export class Gait {
           if (behind) { need = Math.min(need, 0.085 * this.kH);       // (a trailing leg never drags the hips right down: it's about to lift)
             // (and lifts a couple of frames early rather than late: near full stretch what it needs grows fast)
             const dh = Math.sqrt(dh2) + this.vb * 0.012, nAhead = dh < L ? _H.y - (_T.y + Math.sqrt(L * L - dh * dh)) : 1;
-            if (pass === 0 && nAhead > 0.075 * this.kH) ft.stretch = true;
+            if (pass === 0 && nAhead > (0.075 - 0.045 * this.run) * this.kH) ft.stretch = true;      // (running, sooner: both feet are off the floor half the time anyway)
             // (running, with the heel up: it's in reach until the very last, then all at once it isn't, and the hips only come down so fast. Lifted while it still reaches, not dragged a frame)
             if (pass === 0 && this.run > 0.5 && (ft.up > 0.05 || ft.pitch > 0.3)) { const st = this.dtLast || 0.016, dn = Math.sqrt(dh2) + this.vb * st; if (dn >= L || _H.y - (_T.y + Math.sqrt(L * L - dn * dn)) > (this.dropPrev || 0) + 0.004) ft.stretch = true; } }
           drop = Math.max(drop, need * wk); }
@@ -639,7 +640,7 @@ export class Gait {
         // instead of stopping dead. A rise that started or stopped all at once put a corner in the hips' path, and every bone
         // above them and every knee shook with it, the frame a trailing foot lifted and the frame the hips got back up)
         const want = Math.min(drop, 0.3 * this.kH), rise = dp - want;
-        const d = Math.max(0, rise > 0 ? dp - st * Math.min((this.dropRise || 0) + 8 * st, 1.2 + 0.002 / st, rise * 0.3 / st) : Math.min(want, dp + 2 * st + 0.004));
+        const d = Math.max(0, rise > 0 ? dp - st * Math.min((this.dropRise || 0) + 8 * st, 1.2 + 0.002 / st, rise * 0.3 / st) : Math.min(want, dp + Math.min(2 * st + 0.004, (this.dropFall || 0) * st + 35 * st * st)));      // (and lowered no quicker than somebody's knees give: a leg that runs out all at once, going the other way in a tenth of a second, jolted them down a whole step in one picture)
         if (d > 1e-4) { this.dropNow = d; r.bob -= d; by -= d; continue; } }
       break;
     }
