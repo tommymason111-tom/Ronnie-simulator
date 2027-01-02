@@ -29,6 +29,7 @@ One browser at a time (`docs/modes/RULES.md`). After step 1 is run again: 3, 4 a
 | `carry.py` | which dot of today's clothes each dot of the new ones is: `shape` (the body of a top, whose points are today's own: put back in today's folds), `moves` (new sleeves and trousers laid over today's as one smooth sheet), `taken` (each new dot's place in today's picture) |
 | `tidy.py` | the finished model's own small faults, put right one by one before it's thinned (below), and `PEOPLE`: what's each person's own |
 | `creases.py` | today's colours and creases, laid on the new clothes dot for dot by `carry.py` (below) |
+| `clear.py` | thin dark lines taken off somebody's skin in the finished file's picture (Chloe's forearm); once more after step 1 |
 | `bones.py` | today's skeleton (names and places as `tools/rig/detail.py`), so the face, springs, tone, paint, prints, holds and emotes read it as they read today's. Who moves what is the body's own, as in its films |
 
 - **Arms out, worked backwards.** The model's made standing, arms 40 degrees out; the game wants arms straight out. Each point is put where the game's own bones bring it back to EXACTLY where it was made (`make.py`, `shaped`). Don't pose it in Blender instead: the shoulders come back wrong.
