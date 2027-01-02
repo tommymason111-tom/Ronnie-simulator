@@ -341,6 +341,7 @@ export function underHand(av, u, w, wristOnly = false) {
 const HOLD = {
   grip: { a: [0, 0.3, -0.95], n: [-1, 0, 0], off: 0.03, t: [0, 1, 0], fx: 0.3 },      // the firing hand: from the right, the thumb up
   guard: { a: [0.6, 0.1, -0.79], n: [0.42, 0.9, 0], off: 0.036, t: [0, 0, 1], fx: 0.12 },      // a fore-end: from under it and the left
+  slim: { a: [0.6, 0.1, -0.79], n: [0.42, 0.9, 0], off: 0.018, t: [0, 0, 1], fx: 0.12 },      // the same, half as deep: the crossbow's (held as the rest are, the hand was 2 to 4cm under it, in the air)
   front: { a: [0, 0.35, -0.94], n: [1, 0, 0], off: 0.03, t: [0, 1, 0], fx: 0.06 },      // a grip standing under its front: from the left, in a fist
   near: { a: [0.9, 0.2, -0.4], n: [0.4, 0, 0.92], off: 0.03, t: [0, 1, 0], fx: 0.06 },      // the same, right by the trigger (the minigun's): round its front, the forearm across from the left
   mag: { a: [0.3, 0, -0.95], n: [0.75, 0.66, 0], off: 0.03, t: [0, 1, 0], fx: 0.06 },      // a magazine, a pump or a cylinder, in a reload
@@ -362,7 +363,7 @@ export function holdDrawn(av) { const H = av.tpHold, r = av.c.rag, L = r.gunLag;
   _v.set(L[0], L[1], L[2]).applyQuaternion(r.bones[r.list.indexOf(r.parts.chest)].quaternion); if (r.group) _v.multiply(r.group.scale); H.gm.position.add(_v); }
 const _ha = new THREE.Vector3(), _hn = new THREE.Vector3(), _hp = new THREE.Vector3(), _ht = new THREE.Vector3();
 function turnTo(H, r, S, at, w, dt) {
-  const gm = H.gm, nL = gm.userData.nodes && gm.userData.nodes.grip_L, C = S === 'R' ? HOLD.grip : !H.leftFore ? HOLD.mag : nL && nL.userData.kind === 'vgrip' && !(H.short > 0.035) ? (gm.userData.nodes.grip_R && gm.userData.nodes.grip_R.position.z - nL.position.z < 0.18 ? HOLD.near : HOLD.front) : H.kind === 'pistol' ? HOLD.cup : HOLD.guard, was = H['turn' + S] || (H['turn' + S] = { a: C.a.clone(), n: C.n.clone(), off: C.off });
+  const gm = H.gm, nL = gm.userData.nodes && gm.userData.nodes.grip_L, C = S === 'R' ? HOLD.grip : !H.leftFore ? HOLD.mag : nL && nL.userData.kind === 'vgrip' && !(H.short > 0.035) ? (gm.userData.nodes.grip_R && gm.userData.nodes.grip_R.position.z - nL.position.z < 0.18 ? HOLD.near : HOLD.front) : H.kind === 'pistol' ? HOLD.cup : (gm.userData.gun === 'xbow' ? HOLD.slim : HOLD.guard), was = H['turn' + S] || (H['turn' + S] = { a: C.a.clone(), n: C.n.clone(), off: C.off });
   const k = was.gm === gm ? 1 - Math.exp(-12 * clamp(dt || 0, 0, 0.1)) : 1; was.gm = gm; was.a.lerp(C.a, k).normalize(); was.n.lerp(C.n, k); was.n.addScaledVector(was.a, -was.n.dot(was.a)).normalize(); was.off += (C.off - was.off) * k;      // (one hold to the next (a reload), not in one frame)
   const q = gm.quaternion; _hn.copy(was.n).applyQuaternion(q); askHand(r, 'lArm' + S, w, _ha.copy(was.a).applyQuaternion(q), _hn, _hp.copy(at).addScaledVector(_hn, -was.off * r.height / 1.68), _ht.copy(C.t).applyQuaternion(q), C.fx);
 }
