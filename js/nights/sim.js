@@ -27,7 +27,7 @@ export const rng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.i
 
 export class Night {
   constructor({ night = 1, levels = null, full = false, seed = 1, gold } = {}) {
-    this.R = rng(seed); this.night = min(7, night); this.full = full; this.P = full ? PACE.full : PACE.phone; this.t = 0; this.hour = 0; this.ev = []; this.over = null; this.set = levels && night === 7 ? levels.slice(0, 9) : null; this.lv = (this.set || LEVELS[min(6, this.night)][0]).slice();
+    this.R = rng(seed); this.night = min(7, night); this.full = full; this.P = full ? PACE.full : PACE.phone; this.stare = STARE * (full ? 1 : 0.76); this.t = 0; this.hour = 0; this.ev = []; this.over = null; this.set = levels && night === 7 ? levels.slice(0, 9) : null; this.lv = (this.set || LEVELS[min(6, this.night)][0]).slice();
     this.gold = gold ?? [0, 0, 1e3, 1e3, 100, 100, 10, 10][this.night];      // (one in this many, each time the screen comes down)
     this.pos = [STAGE, STAGE, STAGE, STAFF, GARDEN, BACK, BACK, BACK, BACK, CELLAR]; this.next = this.pos.map((_, i) => (EVERY + i * 0.37) * this.P);
     this.cam = false; this.camT = 0; this.at = STAGE; this.mask = false; this.maskT = 0; this.torch = false; this.side = -1; this.winding = false;      // (torch: down the pub, or the light on the camera you're on. side: whose gap's light's on)
@@ -60,20 +60,20 @@ export class Night {
     if (this.over) return; const P = this.P; this.t += dt; const h = min(6, floor(this.t / (HOUR * P))); if (h !== this.hour) { this.hour = h; if (h === 6) { this.over = 'six'; this.say('six', {}); return; } this.say('hour', { h }); const L = !this.set && LEVELS[min(6, this.night)][h]; if (L) this.lv = L.slice(); }
     const was = this.up; this.camT = max(0, min(1, this.camT + (this.cam ? dt : -dt) / FLIP)); this.maskT = max(0, min(1, this.maskT + (this.mask ? dt : -dt) / MASK));
     if (this.up && !was) this.say('up', {});
-    if (this.torch) { this.batt -= dt / P; if (this.batt <= 0) { this.batt = 0; this.torch = false; this.say('flat', {}); } else if (!this.cam && this.pos[OBEN] === HALL) this.flash += dt * 0.5; }
+    if (this.torch) { this.batt -= dt / P; if (this.batt <= 0) { this.batt = 0; this.torch = false; this.say('flat', {}); } else if (!this.cam && this.pos[OBEN] === HALL) this.flash += dt / P; }
     // Ben's tune
     if (this.ben < 3) { const was = this.tune; if (this.winding) this.tune = min(2000, max(300, this.tune) + dt * 320 / P); else if (this.night > 1 || this.hour >= 2) this.tune = max(0, this.tune - dt * TUNE[this.night] / P); if (was > 0 && this.tune <= 0) { this.say('stopped', {}); this.benN = EVERY * P; }
       if (this.tune > 0 && this.ben) { if (this.winding) { this.ben = 0; this.say('ben', { n: 0 }); } } else if (this.tune <= 0 && !(this.up && this.at === CELLAR && this.torch)) { this.benN -= dt; if (this.benN <= 0) { this.benN = EVERY * P; if (this.R() * 20 < KEEN[this.night] + 5) { this.ben++; this.say('ben', { n: this.ben }); if (this.ben === 3) this.benT = (6 + this.R() * 14) * P; } } } }
     else { this.benT -= dt; if (this.benT <= 0) { this.get(BEN, 'tune'); return; } }
     // (somebody with their face in yours: the lights going, and have you got it on?)
-    if (this.look_) { const L = this.look_; L.t += dt; if (!L.ok && this.on_) L.ok = true; if (!L.ok && L.t > REACT[this.night]) { this.get(L.who, 'late'); return; } if (L.ok && !this.mask && L.t < STARE) { this.get(L.who, 'off'); return; } if (L.ok && L.t >= STARE) { this.look_ = null; this.home(L.who); this.say('fooled', { who: L.who }); } return; }
+    if (this.look_) { const L = this.look_; L.t += dt; if (!L.ok && this.on_) L.ok = true; if (!L.ok && L.t > REACT[this.night]) { this.get(L.who, 'late'); return; } if (L.ok && !this.mask && L.t < this.stare) { this.get(L.who, 'off'); return; } if (L.ok && L.t >= this.stare) { this.look_ = null; this.home(L.who); this.say('fooled', { who: L.who }); } return; }
     if (this.golden === 'sat') { this.goldT += dt; if (this.on_) { this.golden = ''; this.say('goldgone', {}); } else if (this.goldT > REACT[this.night] + 1.2) { this.get(GOLD, 'gold'); return; } } else if (this.golden === 'hall') { this.goldT += dt; if (this.goldT > 9 * P || this.cam) { this.golden = ''; this.say('goldgone', {}); } }
     // (in, and you've left the screen up: it's pulled out of your hands in the end)
     if (this.queue.length) { this.inT += dt; if (!this.cam) { this.face(this.queue.shift()); return; } if (this.inT > 17 * P) { this.cam = false; this.torch = this.winding = false; this.say('cam', { on: false, pulled: true }); this.face(this.queue.shift()); return; } }
     // the mask on, and one at a gap: a good look at you, and off
-    for (const s of [0, 1]) { const w = this.gap(s); if (w >= 0 && this.on_) { this.still[s] += dt; if (this.still[s] > (w === SPARE ? 4.2 : 2.4) + 0.2 * w) { this.still[s] = 0; this.home(w); this.say('left', { side: s, who: w }); } } else this.still[s] = 0; }
+    for (const s of [0, 1]) { const w = this.gap(s); if (w >= 0 && this.on_) { this.still[s] += dt * STARE / this.stare; if (this.still[s] > (w === SPARE ? 4.2 : 2.4) + 0.2 * w) { this.still[s] = 0; this.home(w); this.say('left', { side: s, who: w }); } } else this.still[s] = 0; }
     // old Ben: the mask's nothing to him. The torch in his face till he's had enough, or he runs at you
-    if (this.pos[OBEN] === HALL) { this.hallT += dt; if (this.flash >= 0.9 + this.lv[OBEN] * 0.07) { this.home(OBEN); this.say('off', { who: OBEN }); } else if (this.hallT > 50 * P || (this.ready && (this.ready -= dt) <= 0)) { this.get(OBEN, 'ran'); return; } }
+    if (this.pos[OBEN] === HALL) { this.hallT += dt; if (this.flash >= 0.8 + this.lv[OBEN] * 0.02) { this.home(OBEN); this.say('off', { who: OBEN }); } else if (this.hallT > 50 * P || (this.ready && (this.ready -= dt) <= 0)) { this.get(OBEN, 'ran'); return; } }
     for (let w = 0; w < 9; w++) { this.next[w] -= dt; if (this.next[w] <= 0) { this.next[w] += EVERY * P; if (1 + floor(this.R() * 20) <= this.lv[w]) this.try_(w); if (this.over) return; } }
   }
   // back to where they started, more or less
@@ -97,3 +97,6 @@ export class Night {
   get(by, how) { if (this.over) return; this.over = { by, how }; this.say('got', { by, how }); }
 }
 export const allTwenty = (L) => L.slice(0, 9).every(x => x === 20);
+// THE CUSTOM NIGHT'S TEN SET LISTS, as the second game has (its names and who's in each are its own; these are ours on the same plan): what it's called, and how awake each of the nine is, in CAST's order. Each one done puts something on your table (props.js)
+export const SETS = [['LAST YEAR\'S LOT', [0, 0, 0, 0, 0, 20, 20, 20, 20]], ['NEW STARTERS', [10, 10, 10, 10, 10, 0, 0, 0, 0]], ['RONNIE TWICE', [20, 0, 0, 0, 5, 20, 0, 0, 0]], ['ODDS AND ENDS', [0, 0, 0, 20, 20, 0, 0, 0, 0]], ['BEN AND THE BITS', [0, 0, 0, 20, 0, 0, 0, 0, 20]], ['GLASSES NIGHT', [0, 20, 0, 20, 0, 0, 0, 20, 0]], ['THE RONNIE SHOW', [20, 0, 0, 0, 10, 10, 0, 0, 20]], ['A QUIET TUESDAY', Array(9).fill(5)], ['A BUSY FRIDAY', Array(9).fill(10)], ['ALL TWENTY', Array(9).fill(20)]];
+export const setOf = (L) => SETS.findIndex(s => s[1].every((v, i) => v === L[i]));

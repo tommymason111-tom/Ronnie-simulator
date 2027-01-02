@@ -54,5 +54,8 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 5. Whoever's in front of you with the mask on had one face. It goes from nothing to a grin, in steps, while you wait.
 6. Nothing checked the gold one. `PART=scares WHO=gold`.
 7. In a room, the pause menu still offered this, which is for one. Not now.
+8. On a phone old Ben took more torch than the whole night had in it, if he was keen enough, and they stared as long as on the full shift. Both keep time with the shorter night now.
+9. All twenty couldn't be won. It can, just: 2 goes in 1,500 by our best player on a phone.
+10. The custom night had no set lists and nothing to win. Ten of them, and something for your table for each.
 
-**Still not the same, or not known:** nobody's listened to it. The toys on the table for doing the custom night's set challenges aren't there. The timings nobody publishes are ours (docs/nights.md).
+**Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).

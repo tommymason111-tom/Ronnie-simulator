@@ -21,7 +21,11 @@ The first build followed the first game (doors, power). That's gone; its researc
 
 **Who's who:** RONNIE (down the middle), AIDAN O (right gap) and LEWIS (left gap) are this year's, behind the bar. THE SPARE is bits of everybody, hung up, heard by its radio. HALF PINT is a Ronnie somebody ordered too small: he takes your batteries. OLD RONNIE, OLD LEWIS, OLD AIDAN O and OLD BEN are last year's, in the back room. BEN's down the cellar with his tune. A golden Ronnie turns up when he likes.
 
-**How hard it is** (`nightsim`, 4,200 nights): a careful player gets through nights 1 to 5 on a phone 100, 100, 100, 97 and 87 times in a hundred, night 6 10, all at 20 never; our best player does night 6 35 times. Asleep, or sat in the mask all night, always loses.
+**How hard it is** (`nightsim` and a few thousand more, 2 January 2027): a careful player gets through nights 1 to 5 on a phone about 97 to 100, 100, 98, 93 and 95 times in a hundred, night 6 58 (our best player 77). All at twenty: 2 in 1,500 on a phone, 23 in 1,500 on the full shift, so it can just be done. Asleep, or sat in the mask all night, always loses.
+
+**The custom night's set lists** (`SETS` in `sim.js`): ten, as the second game has ([a cheats page](https://www.cheatcc.com/articles/five-nights-at-freddy-s-2-cheats-codes-cheat-codes-walkthrough-guide-faq-unlockables-for-pc-pc/), read by the search; pages don't agree on every level); the names and who's in each are ours. Each one done leaves something on your table for good.
+
+**Put right 2 January 2027:** how long old Ben wants the torch and how long they stare at you weren't speeded up on the phone's shorter night, though the battery and the tune were, so a full-strength old Ben took more torch than there was. He goes after about a second of light in all now: a guide says five to seven flashes, and there's a counter in the game that sends him home ([one page on how it works](https://rorotestsite.neocities.org/mechanics), read by the search).
 
 ## The first game, for the screens and the history (researched 1 January 2027; its doors and power aren't used now)
 
