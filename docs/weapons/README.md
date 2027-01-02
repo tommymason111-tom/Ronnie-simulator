@@ -8,21 +8,23 @@ For each: `<id>_new.webp` (before on the left, now on the right: alone, in Ronni
 
 | Gun | Triangles: own / near / far | Draws | Files | Pictures in a phone's memory while it's in your hands |
 |---|---|---|---|---|
-| ASSAULT RIFLE (`monstor`) | 42,640 / 6,756 / 851 | 2 | 600 KB | 7.2 MB |
-| SNIPER RIFLE (`sausage`) | 44,939 / 6,724 / 846 | 2 | 573 KB | 7.2 MB |
-| PUMP SHOTGUN (`beans`) | 31,077 / 6,018 / 873 | 1 | 383 KB | 7.2 MB |
-| REVOLVER (`mustard`) | 29,999 / 6,794 / 867 | 2 | 328 KB | 3.5 MB |
+| ASSAULT RIFLE (`monstor`) | 42,640 / 6,756 / 851 | 2 | 564 KB | 7.2 MB |
+| SNIPER RIFLE (`sausage`) | 44,939 / 6,724 / 846 | 2 | 538 KB | 7.2 MB |
+| PUMP SHOTGUN (`beans`) | 31,077 / 6,018 / 873 | 1 | 359 KB | 7.2 MB |
+| REVOLVER (`mustard`) | 29,999 / 6,794 / 867 | 2 | 329 KB | 3.5 MB |
 | 9MM PISTOL (`ketchup`) | 16,710 / 3,745 / 766 | 2 | 307 KB | 3.5 MB |
-| SMG (`cheese`) | 28,493 / 6,777 / 848 | 2 | 464 KB | 7.2 MB |
+| SMG (`cheese`) | 28,493 / 6,777 / 848 | 2 | 436 KB | 7.2 MB |
 | MACHINE PISTOL (`brown`) | 24,144 / 5,255 / 865 | 2 | 346 KB | 3.5 MB |
-| BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 600 KB | 7.2 MB |
-| CROSSBOW (`xbow`) | 44,347 / 5,964 / 738 | 2 | 560 KB | 7.2 MB |
-| MINIGUN (`gravy`) | 42,207 / 5,782 / 523 | 2 | 484 KB | 7.2 MB |
-| GRENADE LAUNCHER (`scotch`) | 44,447 / 6,757 / 851 | 2 | 531 KB | 7.2 MB |
-| ROCKET LAUNCHER (`rpg`) | 40,000 / 6,771 / 855 | 2 | 425 KB | 7.2 MB |
-| FLAMETHROWER (`flamer`) | 33,841 / 5,955 / 693 | 2 | 513 KB | 7.2 MB |
+| BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 562 KB | 7.2 MB |
+| CROSSBOW (`xbow`) | 44,347 / 5,964 / 738 | 2 | 561 KB | 7.2 MB |
+| MINIGUN (`gravy`) | 42,207 / 5,782 / 523 | 2 | 485 KB | 7.2 MB |
+| GRENADE LAUNCHER (`scotch`) | 44,447 / 6,757 / 851 | 2 | 533 KB | 7.2 MB |
+| ROCKET LAUNCHER (`rpg`) | 40,000 / 6,771 / 855 | 2 | 426 KB | 7.2 MB |
+| FLAMETHROWER (`flamer`) | 33,841 / 5,955 / 693 | 2 | 514 KB | 7.2 MB |
 
-All their files: 6,086 KB. In a round on a phone your own gun's picture is made 1536 dots across (a sidearm's 1024), already finer than the screen shows it in your hands; the GUN LOCKER and a computer have all 2048 (js/weapons/baked.js, lean). The big pictures go again when the gun's put away for good.
+The PING PONG BAT (`bat`, GUN GAME's last step, `js/gunbat.js`) is made the same way: about 3,900 triangles, 109 KB.
+
+All their files, the bat too: 6,070 KB (limit 6,144). In a round on a phone your own gun's picture is made 1536 dots across (a sidearm's 1024), already finer than the screen shows it in your hands; the GUN LOCKER and a computer have all 2048 (js/weapons/baked.js, lean). The big pictures go again when the gun's put away for good.
 
 The limits: 45,000 / 7,000 / 900, 5 draws, about 450 KB a gun and 6 MB for all of them. `tests/weapons.test.mjs` holds them.
 
