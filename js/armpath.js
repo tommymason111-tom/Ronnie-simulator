@@ -155,7 +155,7 @@ function gunned(rag, A, fr) { const h = rag.handPose.lArmR; return A.gw > 0.5 ? 
 function swerves(P, dt) { for (let n = 0; n < 12; n += 3) { let s = 0; for (let c = n; c < n + 3; c++) { const d = P.T[c] - P.D[c] - P.dv[c] * dt; s += d * d; } if (s > 2.5 * PUSH * PUSH * dt * dt * dt * dt && s < 9) return true; } return false; }
 // A.q is where the arm's to be: caught up with from where it was last drawn. True if it's still on its way
 function follow(rag, A, P, dt) { if (dt > 0) P.snap = P.wp > SNAP ? 0.2 : max(0, P.snap - dt);      // (an emote whose arm's somewhere else in the next picture: taken there, as anything else is)
-  const { T, T0, D, x, v, sp, R, dR, rv } = P, fr = rag.frameNo || 0, cl = rag.clips, emo = fr - (rag.emoF ?? -9) < 2 && rag.emoW > 0.995, free = emo && !(P.out > 0) && !(P.bad > 0) && !(P.snap > 0), hinge = hinged(A); let put = hinge > 0; toJoints(A, A.q, T);
+  const { T, T0, D, x, v, sp, R, dR, rv } = P, fr = rag.frameNo || 0, cl = rag.clips, emo = fr - (rag.emoF ?? -9) < 2 && rag.emoW > 0.995 || fr - (rag.poseF ?? -9) < 2, free = emo && !(P.out > 0) && !(P.bad > 0) && !(P.snap > 0), hinge = hinged(A); let put = hinge > 0; toJoints(A, A.q, T);
   if (hinge) { T[7] += hinge * (clamp(T[7], -A.fore, A.fore) - T[7]); fromJoints(A, T, A.q); }
   // (somewhere no arm goes, for a moment - the limits' search passing behind a head on its way from one good place to another: it's left out, and the arm goes straight to what comes after)
   if (dt > 0 && fr - P.seen <= 3) { const bad = wrong(A) > 15 * DEG; if ((bad ? P.bad > 0.1 : P.as) && asPosed(rag, A, P, T, bad)) put = true; else if (bad) { if (P.bad < 0.3) { P.bad += dt; T.set(T0); fromJoints(A, T, A.q); put = true; } } else if (P.bad > 0) P.bad = max(0, P.bad - dt); }
