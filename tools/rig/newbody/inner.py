@@ -43,14 +43,14 @@ def one(b, name, i, rings, c, axis, skin, deep):
     if abs(axis[0]) > .5: old |= look & (face < .1)
     E3 = np.sort(np.r_[b.T[:, :2], b.T[:, 1:], b.T[:, [2, 0]]], 1); _, ei = np.unique(E3, axis=0, return_inverse=True); ei = ei.ravel(); of3 = np.tile(np.arange(len(F)), 3); near3 = np.isin(of3, np.flatnonzero(cloth))
     for _ in range(3):      # (one on its own goes with those beside it)
-        on = np.bincount(ei[near3], old[of3[near3]], ei.max() + 1); al = np.bincount(ei[near3], minlength=ei.max() + 1); x = np.zeros(len(F)); y = np.zeros(len(F)); np.add.at(x, of3[near3], (on[ei] - old[of3])[near3]); np.add.at(y, of3[near3], (al[ei] - 1)[near3]); old = np.where(x > y * .6, True, np.where(x < y * .4, False, old)) & cloth & (dd < .02) & ~own & (face < .3) & (dd > (-.02 if abs(axis[1]) > .5 else -1))
+        on = np.bincount(ei[near3], old[of3[near3]], ei.max() + 1); al = np.bincount(ei[near3], minlength=ei.max() + 1); x = np.zeros(len(F)); y = np.zeros(len(F)); np.add.at(x, of3[near3], (on[ei] - old[of3])[near3]); np.add.at(y, of3[near3], (al[ei] - 1)[near3]); old = np.where(x > y * .6, True, np.where(x < y * .4, False, old)) & cloth & (dd < .02) & ~own & (face < .3) & (dd > -.022)
     drop = np.isin(b.part, rings) & side; keep = cloth & ~drop; sg = np.sign(c[0]) or 1; body = np.flatnonzero(keep); col = np.median(b.col(F[np.flatnonzero(keep & (face > .25) & (dd > -.05))]), 0)
     want = col * ((.62 if np.ptp(col) < 24 else .5) if col.max() > 128 else .55 if col.max() > 51 else .8); uv, du, dv = spot(b, want); N = 32; an = np.arange(N) * 360 / N; ring = lambda Z: np.interp(an, np.arange(NB + 1) * 360 / NB, np.r_[Z, Z[0]])
     depth = [-.004, -.016, -.034, -deep]; rows = []; gs = ring(G)
     for q, d in enumerate(depth):
         last = q == 3; Ri = line(b, axis, c, u, v, body, G, d - .006, d + .004 if q == 0 else d + .01, False); Rs = line(b, axis, c, u, v, skin, G, d - .006, d + .03, True) if last else None
         if last and Rs is None: print('   ', name, 'no skin at', d); return None
-        Ri = np.minimum.reduce([np.roll(Ri, x) for x in range(-q, q + 1)]) if Ri is not None else None; r = ring(Ri) - (.0004, .003, .008, .014)[q] if Ri is not None else rows[-1][1]; r = np.minimum(r, rows[-1][1]) if q else r
+        Ri = np.minimum.reduce([np.roll(Ri, x) for x in range(-q, q + 1)]) if Ri is not None else None; r = ring(Ri) - (.0004, .004, .010, .016)[q] if Ri is not None else rows[-1][1]; r = np.minimum(r, rows[-1][1]) if q else r
         if last: r = np.minimum(ring(Rs) - .006, r)
         r = (np.roll(r, 1) + 2 * r + np.roll(r, -1)) / 4 if q else r; p = c + np.outer(gs + d, axis) + r[:, None] * (np.cos(np.radians(an))[:, None] * u + np.sin(np.radians(an))[:, None] * v)
         if abs(axis[1]) > .5: p[:, 0] = np.maximum(p[:, 0] * sg, .003) * sg
@@ -63,7 +63,6 @@ def one(b, name, i, rings, c, axis, skin, deep):
     for q in range(4):      # (each row goes as the cloth just outside it does)
         et = np.flatnonzero(sure & (np.abs(dd - depth[q]) < .03)); es = np.einsum('kc,tcd->ktd', BC, P[F[et]]).reshape(-1, 3); th = np.degrees(np.arctan2((es - c) @ v, (es - c) @ u)); d9 = np.abs((an[:, None] - th[None] + 180) % 360 - 180); hh = (es - c) @ axis - ring(G)[((th % 360) * N / 360).astype(int) % N] - depth[q]; w9 = np.exp(-(d9 / 5) ** 2 / 2 - (hh / .006) ** 2 / 2) + 1e-12
         f9 = (w9 / w9.sum(1, keepdims=True)) @ np.einsum('kc,tcd->ktd', BC, b.full(F[et].ravel()).reshape(len(et), 3, -1)).reshape(len(es), -1); j9 = np.argsort(-f9, 1)[:, :4]; x9 = np.take_along_axis(f9, j9, 1); x9 /= x9.sum(1, keepdims=True); J[q * N:q * N + N], Wt[q * N:q * N + N] = np.where(x9 > 0, j9, 0), x9
-    if abs(axis[0]) > .5: J[3 * N:], Wt[3 * N:] = b.J[ws], b.W[ws]
     print(f'    {name}: {int(drop.sum())} loose triangles out, {len(T)} in, {int(old.sum())} turned in and shaded; {col.astype(int).tolist()} in shade {want.astype(int).tolist()}'); return drop, X, NN, UU, J, Wt, T + base, old, uv, np.array([du, dv])
 if __name__ == '__main__':
     only = next((a[7:].split(',') for a in sys.argv if a.startswith('--only=')), ['sleeve', 'leg'])
