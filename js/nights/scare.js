@@ -18,6 +18,14 @@ const h1 = (n) => { const x = sin(n * 127.1) * 43758.5; return x - floor(x); }, 
 const GO = [[0, 1.16], [STILL, 0.70], [STILL + 0.17, 0.48], [STILL + 0.52, 0.31]];
 // HOW: by CAST's id. side: leans in from one side. up: comes up from under the table. round: stood with its back to you, and the head goes right round. down: off the ceiling, upside down. far: stood down the pub in the dark, and then it isn't
 export const HOW = { ronnie: 'up', lewis: 'side', aidan: 'round', spare: 'down', oldron: 'round', oldlew: 'side', oldaid: 'up', oldben: 'far', ben: 'far', gold: 'up' };
+// THE SHAKE (the owner's, 2027-01-02: slight). The picture only, never what's on the glass: from the lunge, most at the scream's first beat, gone in under a second. across: how much of the screen's width (0.0125: 1.25 %), roll: degrees, hz: how quick, lasts: seconds
+export const SHAKE = { ronnie: { across: 0.0140, roll: 0.60, hz: 7.0, lasts: 0.85 }, lewis: { across: 0.0125, roll: 0.80, hz: 8.0, lasts: 0.75 }, aidan: { across: 0.0115, roll: 0.70, hz: 9.0, lasts: 0.65 }, ben: { across: 0.0150, roll: 0.55, hz: 6.5, lasts: 0.95 }, gold: { across: 0.0100, roll: 0.40, hz: 5.0, lasts: 1.0 } };
+// -> [across, up (both a share of the screen's width), roll (degrees)]: smooth, and never more than it says above
+export function shake(who, t) {
+  const s = SHAKE[who], u = t - STILL; if (!s || u <= 0 || u >= s.lasts) return [0, 0, 0];
+  const e = snap(u, 0, 0.05) * pow(1 - u / s.lasts, 1.8), w = u * s.hz * 2 * PI, n = (a, b) => 0.68 * sin(w * a + b) + 0.32 * sin(w * a * 1.73 + b * 2.1);
+  return [s.across * e * n(1, 1.2), s.across * 0.7 * e * n(0.87, 2.9), s.roll * e * n(0.74, 0.9)];
+}
 export function scare(who, t, yaw, id = who) {
   const e = DEN.eye, a = yaw * D, f = [-sin(a), 0, cos(a)], r = [-cos(a), 0, -sin(a)], gold = who === 'gold', put = (d, x, y) => [e[0] + f[0] * d + r[0] * x, e[1] + y, e[2] + f[2] * d + r[2] * x];
   const how = HOW[id] || 'up', d0 = how === 'far' ? 3.3 : GO[0][1]; let d = d0; for (let i = 1; i < GO.length; i++) d += (GO[i][1] - (i > 1 ? GO[i - 1][1] : d0)) * snap(t, GO[i][0], i === 1 && how === 'far' ? 0.13 : 0.05); const u = t - STILL, N = FACES[gold ? 'gold' : who], A = FACE[N[0]], B = FACE[N[1]], C = FACE[N[2]], z3 = [0, 0, 0], z4 = [0, 0, 0, 0];
@@ -26,7 +34,7 @@ export function scare(who, t, yaw, id = who) {
   // (after it's landed: its head knocks from one side to the other in steps, its jaw chattering)
   const beat = u > 1.02 ? 1 + floor((u - 1.02) / 0.22) : 0, sh = u > 0 ? (u < 0.7 ? 1 : 0.45) : 0, k = gold ? 0.25 : 1, tilt = beat ? [0.06, -0.13, 0.09, -0.07][beat % 4] * k : 0, hea = mix('hea', z3, hm), chat = hk > 0 && !gold ? hk * (0.05 * abs(sin(u * 23)) - 0.26 * (beat ? pow(1 - at01((u - 1.02 - (beat - 1) * 0.22) / 0.10), 2) : 0)) : 0; if (beat) d += [0, 0.03, -0.02, 0.02][beat % 4] * k;      // (its jaw snaps to at every knock, and drops again)
  
-  const o = { cam: { yaw, pitch: 0, roll: jit(t, 9) * 0.014 * sh, zoom: 1 }, main: 0.14 - 0.06 * hk + 0.5 * (u > 0 ? 0 : 0.5), rest: 0.3 - 0.18 * hk, hot: 0, wob: 0, dark: 0, gold }; let x = 0, y = 0, roll = 0, L = ARMS.HANG, R = ARMS.HANG;
+  const o = { cam: { yaw, pitch: 0, roll: 0, zoom: 1 }, main: 0.14 - 0.06 * hk + 0.5 * (u > 0 ? 0 : 0.5), rest: 0.3 - 0.18 * hk, hot: 0, wob: 0, dark: 0, gold }; let x = 0, y = 0, roll = 0, L = ARMS.HANG, R = ARMS.HANG;
   // each comes in their own way, before the face is in yours
   const inn = snap(t, STILL - 0.02, 0.10); const H = u > 0 ? ARMS.UP : ARMS.HANG, G = u > 0 ? ARMS.REACH : ARMS.HANG; let back = 0; L = R = G; if (how === 'side') { x = -0.34 * (1 - inn); roll = 0.62 * (1 - inn); L = H; R = ARMS.HANG; } else if (how === 'round') { back = PI; hea[0] *= inn; L = R = ARMS.HANG; } else if (how === 'down') { y = 0.50 * (1 - snap(t, 0.10, 0.30)) - 0.005 - 0.055 * hk; L = R = H; } else if (how === 'far') L = G; else y = -0.42 * (1 - snap(t, 0.02, 0.38)); if (who === 'ben') R = ARMS.HOOK;
   if (how === 'round') d -= (0.11 - 0.07 * snap(t, STILL + 0.72, 0.10)) * inn;      // (and back again as the head drops: any nearer and you're up their nose)

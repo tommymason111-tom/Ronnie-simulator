@@ -11,10 +11,11 @@ import { loadFolk, POSES, ARMS, LIT } from './folk.js';
 import { View, fovFor } from './view.js';
 import { Props } from './props.js';
 import { makeBits } from './bits.js';
-import { scare, LASTS, STILL } from './scare.js';
+import { scare, shake, LASTS, STILL } from './scare.js';
 import { makeSounds } from './sound.js';
 import { makeHud, loadCss, MAP } from './hud.js';
 import { CALLS, OVER, ODD } from './words.js';
+const STEADY = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');      // (asked for less moving about: no shake)
 const KEY = 'rs_nights', { min, max, abs, sin, cos, exp, random, floor, hypot, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), ease = (k, dt) => 1 - exp(-k * dt), pick = (a) => a[floor(random() * a.length)], V3 = THREE.Vector3;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }, store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
 const POSTER = [PIN.at[0] + Math.cos(PIN.ry) * PIN.poster[0], PIN.at[1] + PIN.poster[1], PIN.at[2] - Math.sin(PIN.ry) * PIN.poster[0]], CELL = ['cellar', 'cellar_peep', 'cellar_out', 'cellar_gone'];
@@ -173,7 +174,7 @@ class Den {
       const low = c === 'cellar' ? 1 : 0, dim = low ? 0.52 : 0.11, t = this.tl;      // (the cellar's the one you have to keep looking at: light enough to tell what's what on a phone in a lit room)
       this.view.frame({ name, yaw, pitch: 0, fov: this.camfov, folk: L, main: (dim + (1 - dim) * t) * (0.94 + 0.06 * sin(this.clock * 9 + sin(this.clock * 3.1) * 2)), rest: (low ? 1.7 : 0.45) + 0.55 * t, ir: 0.10 + 0.34 * low + (0.9 - 0.34 * low) * t, expo: low ? 2.15 : 1.8 }); } this.screen({ cctv: 1, snow, tear: this.blip > 0 ? 0.6 : this.tw.n > 0 && L.length ? 0.35 : 0 }); }
   benAt(N) { const s = VIEWS.cellar.stand.ben, f = this.put('ben', s, VIEWS.cellar.eye); if (N.ben === 1) f.pose({ ...POSES.hook('ben'), at: [s[0] + 0.34, 0, s[1]], yaw: s[2], look: this.l_.ben, eyes: 1, track: 1 }); return f; }
-  scaring() { const w = this.by, t = this.st, f = F[this.byId]; this.tab.style.display = 'none'; if (t >= LASTS[w] + STILL) { this.go('static'); this.screen({ snow: 1 }); return; } if (this.hitT && t >= STILL) { this.hitT = 0; this.buzz([300, 40, 500]); rumble(1, 1, 900); } const o = scare(w, t, this.y0, this.byId); this.faced(f, o); this.view.frame({ name: 'den', yaw: o.cam.yaw, pitch: o.cam.pitch, roll: o.cam.roll, fov: this.fov, folk: [f], props: this.lever(this.N, 0.016), main: o.main, rest: o.rest, add: o.add, expo: 1.6 }); this.screen({ bow: 0.05 }); }
+  scaring() { const w = this.by, t = this.st, f = F[this.byId]; this.tab.style.display = 'none'; if (t >= LASTS[w] + STILL) { this.go('static'); this.screen({ snow: 1 }); return; } if (this.hitT && t >= STILL) { this.hitT = 0; this.buzz([300, 40, 500]); rumble(1, 1, 900); } const o = scare(w, t, this.y0, this.byId), q = STEADY && STEADY.matches ? [0, 0, 0] : shake(w, t), wd = 2 * Math.tan(this.fov * Math.PI / 360) * this.asp * 180 / Math.PI; this.faced(f, o); this.view.frame({ name: 'den', yaw: o.cam.yaw + q[0] * wd, pitch: o.cam.pitch + q[1] * wd, roll: o.cam.roll + q[2] * Math.PI / 180, fov: this.fov, folk: [f], props: this.lever(this.N, 0.016), main: o.main, rest: o.rest, add: o.add, expo: 1.6 }); this.screen({ bow: 0.05 }); }
 
   dispose() { this.gone = true; this.bits?.dispose(); for (const f of this.offs) f(); this.snd.dispose(); this.view.dispose(); this.props.dispose(); this.hud.dispose(); clearTimeout(bored); letGo(); rest(false); const g = this.g; document.body.classList.remove('fives', 'nights', 'padnav', 'fives-scr'); if (g.touch) g.touch.show(true); g.player.rig.visible = true; if (window.__n5 === this) window.__n5 = null; }
 }

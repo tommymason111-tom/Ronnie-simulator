@@ -79,4 +79,6 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 3. The gold one had dark gaps under his jaw. They were the torn necks again: cut straight, and filled from the jaw to the hairline. The backs of their heads as well, since two of the jumps start with them.
 4. Collars were plain tubes. A hem, a front that does up, and buttons; last year's are worn through to the metal.
 
+5. The picture shakes a little as they lunge: most at the scream's first beat, gone in under a second, a bit different for each. Only the picture, never the buttons, and not at all on a phone set to reduce motion. How much is one line each, `SHAKE` in `js/nights/scare.js`.
+
 **Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).
