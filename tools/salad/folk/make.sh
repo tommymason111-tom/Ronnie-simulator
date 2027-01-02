@@ -12,7 +12,7 @@ job() { case $1 in
   p3) echo '{"id":"p3","shut":1,"hair":0.3,"clip":"Idle","over":"Wave","bones":'$R',"t":[0.4,0.2,0.6],"legs":0}';;
   p4) echo '{"id":"p4","shut":1,"hair":0.3,"clip":"Clap","t":[0.3,0.1,0.5],"legs":0}';;
   p6) echo '{"id":"p6","shut":1,"hair":0.3,"clip":"Idle","over":"Wave","flip":1,"bones":'$L',"t":[0.4,0.2,0.6],"legs":0}';; esac; }
-one() { glb $1; node tools/salad/folk_raw.mjs "$(job $1)" | cut -c1-90; OUT="$W/men" TRIS=1700 FAR=430 SIZE=512 SMALL=256 node tools/salad/men.mjs $1 | tail -1 | cut -c1-200; }
+one() { glb $1; node tools/salad/folk_raw.mjs "$(job $1)" | cut -c1-90; OUT="$W/men" TRIS=1700 FAR=365 SIZE=512 SMALL=256 node tools/salad/men.mjs $1 | tail -1 | cut -c1-200; }
 # (where each of them stands: connor2.mjs TEAM, as it is once the car's been fitted, and sunk till the sides of the bus are at their hips: they've no legs)
 join() { IN="$W/men" node tools/salad/folk_join.mjs theteam "$(W="$W" python3 -c '
 import json,os
