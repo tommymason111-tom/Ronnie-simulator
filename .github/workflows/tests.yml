@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: r00, t: "aidanw. bgaudio. buttons. devcode. emotekit_tommy. floppy. heldpose. joe. loadbuttons. menurain. noidlebob. playposter. rig. samechar. skintone. strayprops. turnloose.", b: chromium }
-          - { n: r01, t: "ambience. bitehitch. camoaddons. deventer. emoteorbit. foliagewalls. herogone. joeemotes. loading. menus. noreload. portraits. rigdetail. sdonline. skyline. stress20. tvs.", b: chromium }
-          - { n: r02, t: "anatomy. bites. cans. devmodels. emoteprops. foodholds. homefun. joeink. loadlife. menusalive. noselect. prepall. rigview. sdrings. snd. sweepmp. uistate.", b: chromium }
-          - { n: r03, t: "animviewer. blackbody. castgone. devreload. emotesb. forearm. howto. joelook. loads. modelocks. notes. prophunt. rivals. seats. sndbots. tablenums. upahead.", b: chromium }
-          - { n: r04, t: "arms. bodyback. ceiling. dingersdylan. emotesc. fparms. hudlayout. joints. loadscreen. modemenus. notify. propsmp. ronnie. seccams. sndfire. talk. username.", b: chromium }
-          - { n: r05, t: "armtone. bodybehind. chaos. dingersmenu. emoteself. fpfits. hudoverlap. jointslegs. loadstep. modepicker. novindaloo. puddles. ronniemodel. seethrough. sndgunhold. texpad. voice.", b: chromium }
-          - { n: r06, t: "astc. bodyline. chin. docpages. emotewarm. fphand. idles. juice. loadstops. modeui. oldpage. punters. roomchip. selglow. sndhud. throwdist. voiceoverlap.", b: chromium }
-          - { n: r07, t: "atkarrow. bodyprep. clash. dormantroom. emptycanvas. gamefree. imp4. jumpon. loadsums. mp. onecopy. puroom. roomchurn. server. sndmemory. tipjar. voicewait.", b: chromium }
-          - { n: r08, t: "atkcardsmall. bodyrules. colourbleed. dylansong. faceattacker. gamesound. impeject. keptroom. loadwalk. mpcatchup. perf. pustuck. roomload. session. sndpics. titlehide. walkupright.", b: chromium }
-          - { n: r09, t: "attackcards. bodyshare. comeback. dylansongattack. facetalk. garage3d. impfilmmem. knockonce. loadwho. mpdiff. perfsnd. putback. roundhitch. settings. sndreplay. titlescreen. walls.", b: chromium }
+          - { n: r10, t: "attacklock. bodyspace. cornerbtns. eatmeter. fakeidle. getbackin. impfix. laid. lobby. mpfirst. phbots. quality. rpflicker. sfxreload. sndshop. titleshine. warmup.", b: chromium }
+          - { n: r11, t: "attacklockmp. bombhold. crashback. eatoffhud. fakeplayers. getup. impmeeting. lastclose. lobby20. mpname. phclue. quickmem. runpubstart. shaderburst. sndsounds. tommyanim. weapons.", b: chromium }
+          - { n: r12, t: "attackrepeat. boss. crashquiet. eatsounds. farseal. ghosts. impnames. lastman. lobbyfit. nametags. phextras. reach. saladarena. shapeshare. sndstart. tommyhands. weather.", b: chromium }
+          - { n: r13, t: "attackscene. bosscine. crashstep. ediblesign. farshape. gpumem. impvote4g. leaderboard. lobbyheld. narrator. phrange. readymade. saladcam. shopsigns. soundload. tommylayers. whosthere.", b: chromium }
+          - { n: r14, t: "awards. bossfood. crashstress. elbows. feel. griddy. ingame. leaveload. lobbyroute. netfuzz. physics. readymodes. saladlocker. shoulders. sounds. tommylines.", b: chromium }
+          - { n: r15, t: "bagopen. bosspunch. crowd20. emotecam. fingers. grips. inkarms. leaveonce. locomotion. netstats. pickers. remotearm. saladmenu. sightlines. soundstart. tommystates.", b: chromium }
+          - { n: r16, t: "barsign. bridges. cutscene. emotekit_dylan. firstgame. gungame. inkfilm. letgo. look. newlobby. picmotion. replay. saladpractice. signal. spawn12. touchcluster.", b: chromium }
+          - { n: r17, t: "bbqmode. btnfit. datenight. emotekit_oliver. firsttime. handpose. iosprompt. lewis. mapaudit. noattackhit. pint. restpics. saladroom. signfit. squadload. tphold.", b: chromium }
+          - { n: r18, t: "beboss. bubbles. datenightcam. emotekit_ronnie. fit20. headsheet. items. lidllamps. matviews. nocrumbs. places. restsigns. saladsim. signread. squadmp. tripfreeze.", b: chromium }
+          - { n: r19, t: "bellhome. bubblesight. datequiet. emotekit_shared. flight. heldfood. itemsroom. limbskept. memsweep. noemoji. playheard. retch. saladspin. sizes. stopwatch. trolley.", b: chromium }
     defaults:
       run:
         working-directory: tests
