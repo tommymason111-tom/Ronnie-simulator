@@ -2500,7 +2500,7 @@ if (window.ronnieMP && window.ronnieMP.role && !net.host) director.remote = true
 const CHAR_ALIAS = { aidano: 'aidan' };
 net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
 // which way a pose faces (its yaw), and a phone player's hand as it sits relative to them: [right-ish, up, forward-ish]
-const _Y = new THREE.Vector3(0, 1, 0), _rest = new THREE.Vector3(), _tagTop = new THREE.Vector3();
+const _Y = new THREE.Vector3(0, 1, 0), _rest = new THREE.Vector3(), _tagTop = new THREE.Vector3(), _ride = new THREE.Vector3(), _ride2 = new THREE.Vector3(), _rideQ = new THREE.Quaternion(), STRODE = 0.35;
 function yawOfQ(q) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3])); return Math.atan2(f.x, f.z); }
 function localHand(m) { const v = new THREE.Vector3(m.rh[0] - m.h[0], m.rh[1] - m.h[1], m.rh[2] - m.h[2]).applyAxisAngle(_Y, -yawOfQ(m.q)); return [v.x, v.y, v.z]; }
 // the squad's faces for the name tags (loaded once each; every tag waiting on one is redrawn when it arrives)
@@ -2557,7 +2557,7 @@ class SquadPuppet {
     const want = now - J.D, Tl = T(last);
     if (J.pt == null || Math.abs(want - J.pt) > 3000) { J.pt = want; J.rv = 1; J.xo = J.xb = null; }
     // (behind after a hiccup: catches up faster the further behind it is, a quick glide rather than a long drag or a jump)
-    else { const rate = 1 + Math.max(-0.5, Math.min(0.6, (want - J.pt) / 300)), ahead = Tl - J.pt, cap = ahead < -40 ? Math.max(0, 1 + (ahead + 40) / 80) : 9;      // (out of poses: carries on the way they were going for a moment, then eases to a stop. It used to start slowing 50ms before running out, every time a pose was a little late: a stutter)
+    else { const rate = 1 + Math.max(-0.5, Math.min(0.6, (want - J.pt) / 300)), ahead = Tl - J.pt, go = ahead < 0 ? this.steady(buf, J, last) : 0, lim = 40 + 110 * go, cap = ahead < -lim ? Math.max(0, 1 + (ahead + lim) / 80) : 9;      // (out of poses: carries on the way they were going for a moment, then eases to a stop. It used to start slowing 50ms before running out, every time a pose was a little late: a stutter)
       // (its speed changes by at most 4x real time a second, and never past the poses it has: after a stall, every late pose
       // arriving at once, it went from stood still to 1.6x real time in one frame, the body from 0 to 3.8m/s, and running,
       // the gait leant into it and flung the arms out: the hands at 12m/s)
@@ -2585,11 +2585,11 @@ class SquadPuppet {
     // stop just there too, so when poses come again they carry on from where this left them, no jump). Which way and how
     // fast is taken over at least 40ms of poses, and never faster than a person moves: from just the last two, sent a
     // few milliseconds apart after a hitch, a millimetre of wobble came out as metres a second and threw them across the room
-    if (k > 1) { const ex = Math.min(rt - tb, 120); let j = i; while (j > 0 && tb - T(buf[j]) < 40) j--;
+    if (k > 1) { const most = 120 + 110 * this.steady(buf, J, last), ex = Math.min(rt - tb, most); let j = i; while (j > 0 && tb - T(buf[j]) < 40) j--;
       const o = buf[j], to = T(o), dtv = Math.max(40, tb - to);
       const on = (key, vmax) => B[key].map((v, n) => { const vel = Math.max(-vmax, Math.min(vmax, (v - o.m[key][n]) / dtv)); return v + vel * ex; });
       const q2 = new THREE.Quaternion(...B.q);
-      J.xb = { b, o, dtv };      // (the guess it's carrying on with, to take over from smoothly when the poses come again)
+      J.xb = { b, o, dtv, most };      // (the guess it's carrying on with, to take over from smoothly when the poses come again)
       return xFade({ ...B, h: on('h', 0.006), rh: on('rh', 0.004), l: on('l', 0.004), q: [q2.x, q2.y, q2.z, q2.w], fcv: null, rl: B.flat ? localHand(B) : null }); }
     // between two poses: a smooth curve through them, its slopes scaled by the real time between each pair (they don't
     // arrive evenly: assuming they did bent the curve out past the poses when one gap was short and the next long)
@@ -2606,10 +2606,18 @@ class SquadPuppet {
     const res = { ...B, h: cr(P0.h, A.h, B.h, P3.h), rh: cr(P0.rh, A.rh, B.rh, P3.rh), l: cr(P0.l, A.l, B.l, P3.l), q: [q.x, q.y, q.z, q.w], fcv, rl };
     // (back on their poses after running out: the guess it carried on with (a straight line) was a little off their real way
     // (a curve): the difference is let out over a moment, not jumped in a frame (2cm, after every phone network hiccup)
-    if (J.xb) { const X = J.xb, tX = T(X.b), ex = Math.max(0, Math.min(rt - tX, 120)), xo = (J.xo && xFade.at()) || [0, 0, 0];
+    if (J.xb) { const X = J.xb, tX = T(X.b), ex = Math.max(0, Math.min(rt - tX, X.most)), xo = (J.xo && xFade.at()) || [0, 0, 0];
       const e = X.b.m.h.map((v, n) => v + Math.max(-0.006, Math.min(0.006, (v - X.o.m.h[n]) / X.dtv)) * ex + xo[n] - res.h[n]);      // (where the guess has them now, less where they really were)
       J.xb = null; J.xo = Math.hypot(...e) < 1 ? e : null; J.xn = now; }
     return xFade(res);
+  }
+  // going along steadily, the same way at the same speed for the last quarter of a second (1), or not (0): somebody who is goes on being drawn that way for 0.15s with
+  // no word from them, not 0.04. A late update a second or two made a steady walk slow right down, and hurry to catch up, over and over
+  steady(buf, J, last) {
+    if (J.sv === last) return J.sk; J.sv = last; J.sk = 0; const t = (e) => e.ts ?? e.t, n = buf.length, tl = t(last); let i = n - 1, j; while (i > 0 && tl - t(buf[i]) < 90) i--; j = i; while (j > 0 && t(buf[i]) - t(buf[j]) < 90) j--;
+    const a = buf[j], b = buf[i], d1 = tl - t(b), d2 = t(b) - t(a); if (d1 < 60 || d2 < 60 || d1 > 250 || d2 > 250) return 0;
+    const vx = (last.m.h[0] - b.m.h[0]) / d1, vz = (last.m.h[2] - b.m.h[2]) / d1, ux = (b.m.h[0] - a.m.h[0]) / d2, uz = (b.m.h[2] - a.m.h[2]) / d2, v = Math.hypot(vx, vz), e = Math.hypot(vx - ux, vz - uz);
+    return J.sk = v > 0.0004 && v < 0.007 ? 1 - THREE.MathUtils.smoothstep(e / v, 0.12, 0.35) : 0;
   }
   // Imposter: a body (flat out where they were killed), hidden (a ghost, or down a trapdoor), or an imposter's mate (red tag)
   impVis(v) { const r = this.c.rag; if (r.group) r.group.visible = v; if (this.c.fx) this.c.fx.visible = v; if (this.c.prop) this.c.prop.visible = v && !this.emote.active; this.tag.visible = v && !this.p.self && !this.noTag; if (!v) { if (this.c.bubble) this.c.bubble.visible = false; this.emote.active && this.emote.stop && this.emote.stop(); } }
@@ -2734,6 +2742,8 @@ class SquadPuppet {
     // the body in a turn, rose to the face at a sprint and was carried behind the hips: 2.31.348)
     let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1, dt); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
     this.holdIK = !!held;
+    // (a phone player carrying something: their arm's worked out from this picture's chest too, and goes with it as they walk, `carried`)
+    const carries = !held && pose.flat && r.mode === 'anim' && performance.now() - (this.carry || -1e9) < 250; if (carries) this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); this.strode(carries, dt);
     for (let [side, h] of [['R', this.rh], ['L', this.lh]]) {
       if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; const un = side === 'L' ? held.under : null;      // (the new hands' left: under the gun, tphold.js underOf)
           // (his own pass that keeps his arms out of his torso (js/tommyanim.js clearArms) turned the whole arm out at the shoulder
@@ -2781,7 +2791,7 @@ class SquadPuppet {
       const w = this.armW[side]; if (w < 0.01) continue;
       if (!pose.flat) { this.ikDt = dt; this.reachArm(side, this.hT[side], w); continue; }
       // (eating: the hand goes to their mouth with the elbow bent, like a real arm, not the whole arm swung straight up)
-      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; this.reachArm(side, atMouth && !fed && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
+      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; if (carries && side === 'R') { this.holdIK = true; this.reachArm(side, this.carried(h), w); this.holdIK = false; continue; } this.reachArm(side, atMouth && !fed && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
       let d;
       if (pose.flat && punching && !atMouth) { const k = 1 - this.swingT / 0.38; d = new THREE.Vector3(side === 'R' ? 0.1 : -0.1, 0.2 + 0.25 * (1 - k), 0.6 + k); }   // a phone player's jab: cocked, then straight out in front
       else { d = h.clone().sub(chest).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); if (d.length() > 1.2 || d.lengthSq() < 1e-6) continue; }
@@ -2810,6 +2820,12 @@ class SquadPuppet {
   // two-bone reach: put the palm on the target, with the elbow bending down and out like a real arm
   // this arm's hand is holding on to something this frame, d along the forearm from the elbow (rag.armPin: js/tommyanim.js clearArms)
   pinArm(side, d, fix) { const r = this.c.rag, pn = r.armPin || (r.armPin = {}), p = pn[side] || (pn[side] = { f: -9, d: 0, fix: null }); p.f = r.frameNo || 0; p.d = d; p.fix = fix || null; }
+  // WHAT THEY'RE CARRYING GOES WITH THEM AS THEY WALK. Where their own screen has the hand is a place in the air, and a chest that rises, turns and leans with every stride
+  // comes and goes from it: the elbow was let out and taken in to make it up, found a better place to be in the middle of a step and went over to it, and a pint tipped 20 degrees.
+  // So the hand keeps its place by their chest through a stride (STRODE of it: how far the chest is from its own middle of the last half second), and the arm hardly works at all
+  strode(on, dt) { const R = this.stR || (this.stR = { n: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), p1: new THREE.Vector3(), q1: new THREE.Quaternion() }), r = this.c.rag; if (!on) { R.n = 0; return; } const F = this.fkNow[r.list.indexOf(r.parts.chest)], y = _rideQ.setFromAxisAngle(_Y, -r.yaw);
+    R.p1.copy(F.p).sub(r.root); R.p1.y -= FLOOR.at ? FLOOR.at(r.root.x, r.root.z) : 0; R.p1.applyQuaternion(y); R.q1.copy(y).multiply(F.q); if (!R.n++) { R.p.copy(R.p1); R.q.copy(R.q1); } else { const k = 1 - Math.exp(-dt / 0.5); R.p.lerp(R.p1, k); R.q.slerp(R.q1, k); } }
+  carried(h) { const R = this.stR, r = this.c.rag, o = _ride.copy(h).sub(r.root).applyAxisAngle(_Y, -r.yaw), b = _ride2.copy(o).sub(R.p).applyQuaternion(_rideQ.copy(R.q).invert()).applyQuaternion(R.q1).add(R.p1); return o.lerp(b, STRODE).applyAxisAngle(_Y, r.yaw).add(r.root); }
   reachArm(side, target, w, out = 0.6, l2 = 0) {
     const r = this.c.rag, U = r.parts['uArm' + side], L = r.parts['lArm' + side], kH = r.height / 1.68, Yax = new THREE.Vector3(0, 1, 0);
     // the shoulder: where the animation last put the upper arm (not where the physics has carried it on to since)
