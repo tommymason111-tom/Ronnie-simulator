@@ -1,6 +1,6 @@
 # FITTING THE PIECES ONTO THE PICTURE: each flat piece turned to its tightest box, the biggest first, each put as low and as
 # far left as it'll go among the ones already there (by its real outline for the big ones, so small ones sit in their holes).
-import numpy as np, math
+import numpy as np, math, os
 from scipy.fft import rfft2, irfft2
 def islands(F):
     """which triangles are joined (F: three corner ids each)"""
@@ -38,7 +38,7 @@ def grow(M, g):
 def pack(UV, isl, size, gap, N=1024, say=print, keep=None, start=0.72):
     """UV (triangles x 3 x 2, metres) -> the same in 0..1, and how many pictures wide a metre is"""
     if keep:      # (the same pieces as last time: where they went last time)
-        import hashlib, os
+        import hashlib
         keep = f"{keep}/fit_{hashlib.md5(np.round(UV * 1e5).astype(np.int64).tobytes() + isl.tobytes() + str((size, gap, N)).encode()).hexdigest()[:12]}.npz"
         if os.path.exists(keep): z = np.load(keep); say('laid out as it was last time'); return z['uv'], float(z['k'])
     n = isl.max() + 1; order = [np.where(isl == i)[0] for i in range(n)]; L = []
