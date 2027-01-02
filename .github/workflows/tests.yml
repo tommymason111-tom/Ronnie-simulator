@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: x0, t: "crashstress. hudoverlap. loadscreen. mpdiff. phbots. putback. roomchurn.", b: chromium }
-          - { n: x1, t: "datenight. imp4. loadstep. netfuzz. physics. quality. roomload.", b: chromium }
-          - { n: x2, t: "elbows. ingame. loadsums. newlobby. picmotion. readymodes. roundhitch.", b: chromium }
-          - { n: x3, t: "emotekit_oliver. iosprompt. loadwho. noattackhit. pint. replay. rpflicker.", b: chromium }
-          - { n: x4, t: "feel. joints. lobbyroute. nocrumbs. places. restpics. runpubstart.", b: chromium }
-          - { n: x5, t: "firsttime. jointslegs. mapaudit. notify. prophunt. restsigns. saladlocker.", b: chromium }
-          - { n: x6, t: "gamefree. jumpon. matviews. novindaloo. propsmp. rivals. saladpractice.", b: chromium }
-          - { n: x7, t: "griddy. knockonce. modemenus. onecopy. puddles. ronnie. saladroom.", b: chromium }
-          - { n: x8, t: "handpose. leaveload. modepicker. perf. puroom. ronniemodel. saladsim.", b: chromium }
-          - { n: x9, t: "hudlayout. lewis. mp. perfsnd. pustuck. roomchip. sdonline.", b: chromium }
+          - { n: x0, t: "crashstress. netfuzz. restsigns. seethrough. signread. sndshop.", b: chromium }
+          - { n: x1, t: "datenight. newlobby. rivals. selglow. skyline. sndsounds.", b: chromium }
+          - { n: x2, t: "gamefree. novindaloo. roomchurn. server. snd. sounds.", b: chromium }
+          - { n: x3, t: "hudoverlap. phbots. roomload. session. sndbots. spawn12.", b: chromium }
+          - { n: x4, t: "imp4. physics. roundhitch. settings. sndfire. squadload.", b: chromium }
+          - { n: x5, t: "jumpon. picmotion. runpubstart. sfxreload. sndgunhold. squadmp.", b: chromium }
+          - { n: x6, t: "loadscreen. propsmp. saladlocker. shaderburst. sndhud. stress20.", b: chromium }
+          - { n: x7, t: "loadstep. putback. saladpractice. shoulders. sndmemory. sweepmp.", b: chromium }
+          - { n: x8, t: "matviews. quality. seats. signal. sndpics. tablenums.", b: chromium }
+          - { n: x9, t: "mpdiff. readymodes. seccams. signfit. sndreplay. talk.", b: chromium }
     defaults:
       run:
         working-directory: tests
