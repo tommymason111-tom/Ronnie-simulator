@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: fivesfakes-and, t: "fivesfakes.", b: chromium }
-          - { n: fivesfakes-ios, t: "fivesfakes.", b: webkit }
-          - { n: fivesfolk-and, t: "fivesfolk.", b: chromium }
-          - { n: fivesfolk-ios, t: "fivesfolk.", b: webkit }
-          - { n: fivesgoal-and, t: "fivesgoal.", b: chromium }
-          - { n: fivesgoal-ios, t: "fivesgoal.", b: webkit }
-          - { n: fiveskick-and, t: "fiveskick.", b: chromium }
-          - { n: fiveskick-ios, t: "fiveskick.", b: webkit }
-          - { n: fiveslook-and, t: "fiveslook.", b: chromium }
-          - { n: fiveslook-ios, t: "fiveslook.", b: webkit }
+          - { n: cage-and, t: "cage.", b: chromium }
+          - { n: cage-ios, t: "cage.", b: webkit }
+          - { n: sideplay-and, t: "sideplay.", b: chromium }
+          - { n: sideplay-ios, t: "sideplay.", b: webkit }
+          - { n: outplay-and, t: "outplay.", b: chromium }
+          - { n: outplay-ios, t: "outplay.", b: webkit }
+          - { n: outkeep-and, t: "outkeep.", b: chromium }
+          - { n: outkeep-ios, t: "outkeep.", b: webkit }
+          - { n: opening-wide-and, t: "fivesopening.", b: chromium, PART: "solo", WIDE: "1" }
+          - { n: sundot-and, t: "sundot.", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -33,3 +33,5 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
+          PART: ${{ matrix.PART }}
+          WIDE: ${{ matrix.WIDE }}
