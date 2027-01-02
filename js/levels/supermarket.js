@@ -13,15 +13,16 @@
 import * as THREE from './three.js'; import { boxOf, made } from './standin.js';
 import { Stock, priceTex } from './stock.js';
 import { BRAND, PLUS, BY_KEY, CATS, priceLines, money } from './packaging.js';
-import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
+import { Kit, floorWear, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
-import { buildLidlExterior } from './lidlExterior.js';
+import { buildLidlExterior, lidlYard } from './lidlExterior.js';
 import { lidlLogo as drawLogo } from '../brands.js';
 import { NEW_ON } from '../newitems.js';
 import { part } from '../geo.js';
 import { moulding, tagAll, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { frame, FACE, bev, gondola, tongs, bagRack, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit, wallDressing, firePoint, snapFrame, cctvDome, shopWindows } from './shopfit.js';
 import { late, breath } from '../breath.js';
+import { roomLight, roomAhead } from './roomlight.js';
 
 const H = 4.0;
 // what the shop's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
@@ -39,7 +40,7 @@ const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length 
 const inside = (x, z) => { for (let i = 0; i < INSIDE.length; i++) if (inPoly(INSIDE[i], x, z)) return true; return false; };      // (no closure or array made per point: it's asked ~millions of times while the level's lit)
 
 export async function buildSupermarket(scene) {
-  const sceneStart = scene.children.length;
+  const sceneStart = scene.children.length; if (!window.__rlPlain && !scene.userData.race) roomAhead('shop');
   const k = new Kit(scene, { x0: -11, x1: 14.4, z0: -14.7, z1: 14.7, y1: H });
   k.bakeIn = () => true; k.bakeSpec = true;      // (baked light from the strip lights: all of it is indoors)
   const WALL = 0xe2dfd8, BLUE = 0x1e4ea8, YEL = 0xffd400, RED = 0xe53935, SHELF = 0xc6c9cd, LEDGE = 0xdadcdf, BLACK = 0x26282c, STEEL = 0xa8aeb6, CHROME = 0xd8dce0, WHITE = 0xfafafa;
@@ -61,7 +62,7 @@ export async function buildSupermarket(scene) {
     sign(t, w, 0.45, [x + Math.sin(ry) * 0.012, H - 0.98, z + Math.cos(ry) * 0.012], [0, ry, 0], BS);
     sign(t, w, 0.45, [x - Math.sin(ry) * 0.012, H - 0.98, z - Math.cos(ry) * 0.012], [0, ry + Math.PI, 0], BS);
   };
-  const glassMat = new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  const glassMat = new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }); glassMat.userData.rlKind = 'glass';
   const glass = (x, y, z, w, h, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 3; scene.add(m); return m; };
   // grime (crumbs in the bakery's trays where bakes have been taken, finger marks and the odd wipe on the fridge doors):
   // quads on the surfaces, drawn together in one see-through mesh at the end (grimeMesh)
@@ -646,7 +647,7 @@ export async function buildSupermarket(scene) {
       const c = Math.cos(ry), sn = Math.sin(ry), L = [sn * l, 0, c * l], Wd = [c * 0.06, 0, -sn * 0.06];
       gq([x - (L[0] + Wd[0]) / 2, 0.0032, z - (L[2] + Wd[2]) / 2], L, Wd, 3); }
   }
-  if (late()) await breath(); ceilingPanels(k, scene);
+  if (late()) await breath(); const panels = ceilingPanels(k, scene);
   if (late()) await breath(); const logoSq = logoSqTex(), sky = await buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex, logoSq: () => logoSq });      // (one picture for the pylons' four faces: they pack as one)
   if (late()) await breath(); shopAtlas(k, scene, cartons, WALL);
   if (late()) await breath(); grimeMesh(scene, grime);
@@ -666,9 +667,10 @@ export async function buildSupermarket(scene) {
   room.dormant = dorm; room.foodKeepOut = stock.keepOut.concat(reachOut.map(b => { b.min.x = widenX(b.min.x); b.max.x = widenX(b.max.x); return b; })); room.signLog = signLog; room.stock = { count: stock.count, cells: stock.cells, meshes: stock.meshes };      // (where the shelves' products stand: no extra food spots in them, foods.js densify)
   room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (tiles, concrete, the ceiling get a relief from their own pictures: surface.js)
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round the sky out of the windows)
-  { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
+  { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ceilAt = (x, z) => room.indoors(x, z) ? H : Infinity; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
   room.tills = [-3.45, -0.99, 1.53].map(x => widenAt(x, 9));
+  room.panels = panels; room.yard = lidlYard(widenX(-11)); room.mullions = Array.from({ length: 9 }, (_, i) => widenX(-10.6 + i * 2.4)); await roomLight(scene, room, 'shop');      // (the shop's own light: roomlight.js)
   return room;
 }
 
@@ -762,7 +764,7 @@ function widenAisles(k, scene, sceneStart, stock, dorm) {
     if (Math.abs(lx.x) > 0.9) o.scale.x *= r; else o.scale.z *= r;                       // (the local axis that lies along world x)
     o.position.x = (M(a) + M(b)) / 2 + (o.position.x - cx) * r;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    o.material = mats.map(m => { if (!m.map) return m; const c = m.clone(); c.map = m.map.clone(); c.map.needsUpdate = true; c.map.wrapS = THREE.RepeatWrapping; c.map.repeat.x *= r; return c; });
+    o.material = mats.map(m => { if (!m.map) return m; const c = m.clone(); c.map = m.map.clone(); c.map.needsUpdate = true; c.map.wrapS = THREE.RepeatWrapping; c.map.repeat.x *= r; if (m.customProgramCacheKey && m.customProgramCacheKey() === 'kitfloor') floorWear(c, M(a), box.min.z, M(b), box.max.z); return c; });      // (a copy forgets its floor's wear: told again, where it is now)
     if (!Array.isArray(o.userData.mats) && o.material.length === 1) o.material = o.material[0];
   }
   for (const c of k.colliders) [c.min.x, c.max.x] = mapRange(c.min.x, c.max.x, (c.min.z + c.max.z) / 2);
@@ -1013,4 +1015,5 @@ function ceilingPanels(k, scene) {
     fragmentShader: `uniform float k; varying vec2 vC; varying float vF;
       void main() { vec2 q = abs(vC); float a = (1.0 - smoothstep(0.35, 1.0, q.x)) * (1.0 - smoothstep(0.25, 1.0, q.y)); gl_FragColor = vec4(vec3(0.93, 0.96, 1.0) * a * k * vF, 1.0); }` });
   const sheen = new THREE.Mesh(sg, sm); sheen.name = 'floor sheen'; sheen.frustumCulled = false; sheen.renderOrder = 1; scene.add(sheen);
+  const cols = new Map(); for (const [x, z] of at) { const c = cols.get(x) || cols.set(x, [x, z, z]).get(x); c[1] = Math.min(c[1], z); c[2] = Math.max(c[2], z); } return [...cols.values()];      // (each row of them: x, the first's z, the last's)
 }

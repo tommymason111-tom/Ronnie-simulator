@@ -51,6 +51,7 @@ const pull = (b, c, far, k, h) => { const x = c.x + c.f[0] * 1.4 - b.x, y = c.y 
 
 // would a bot use what it's got, now?
 function wants(m, c) {
-  const b = m.ball; if (b.st === c.slot) return c.et < 2 && m.rnd() < 0.1; if (!c.pw || b.y < -5) return false; c.wait = (c.wait || 0) - 1 / 60; if (c.wait > 0 || m.rnd() > 0.08) return false; const w = m.way(c.side), d = hyp(b.x - c.x, b.y - c.y, b.z - c.z), near = (f) => foes(m, c, f).length > 0;
-  switch (c.pw) { case 1: return near(16); case 2: return b.z * w > -10 && abs(b.x) < 32; case 3: return m.in === -w && m.inT < 1.6; case 4: return d < 9; case 5: return d < 17; case 6: return b.z * w < -5 && d > 22; case 7: return near(30); case 8: return d < 9 || near(7); case 9: return near(20); } return false;
+  const b = m.ball; if (b.st === c.slot) return c.et < 2 && m.rnd() < 0.1; if (!c.pw || b.y < -5) return false; c.wait = (c.wait || 0) - 1 / 60; if (c.wait > 0 || m.rnd() > 0.08) return false; const w = m.way(c.side), d = hyp(b.x - c.x, b.y - c.y, b.z - c.z), k = c.wait < -5 ? 1.8 : 1, near = (f) => foes(m, c, f * k).length > 0;      // (kept it a while: near enough will do)
+ 
+  switch (c.pw) { case 1: return near(16); case 2: return b.z * w > -10 && abs(b.x) < 32; case 3: return m.in === -w && m.inT < 1.6; case 4: return d < 9 * k; case 5: return d < 17 * k; case 6: return b.z * w < -5 && d > 22 / k; case 7: return near(30); case 8: return d < 9 * k || near(7); case 9: return near(20); } return false;
 }

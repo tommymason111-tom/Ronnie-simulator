@@ -1,6 +1,6 @@
 // HOW A PERSON'S WHOLE MATCH GOES at 5-A-SIDE, by sums: a stand-in for a person on side 0 (they're whoever's got it, the keeper too, or is nearest it, as the game switches them, 0.6 s apart), bots for everybody else, as good as the game has them (index.js: yours never worse than DECENT).
 // node tests/lib/fivesperson.mjs [matches] [levels] [kinds] [tree with js/fives]: goals for and against, how many won, and what the match was made of
-// idle: no thumbs. silly: random ones, another way to run and another button three times a second. tidy: somebody who only runs about and taps: at the ball (tapping TACKLE when it's near), at the goal with it (tapping PASS when they're crowded, with the stick at a mate
+// idle: no thumbs, but for a tap to take a kick-off. silly: random ones, another way to run and another button three times a second. tidy: somebody who only runs about and taps: at the ball (tapping TACKLE when it's near), at the goal with it (tapping PASS when they're crowded, with the stick at a mate
 // who's free, a fifth of a second after they see it), and SHOOT for 0.3 s inside 8 m, at a corner. keen: tidy, but they hold TACKLE whenever he's near, till they've slid. runner: tidy, but they never pass: whoever's in front of them, they run round him flat out
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,8 @@ export function match(kind, level, k, mins = 4) {
     const o = m.men[me], has = b.owner === me; I.shoot = I.pass = I.sprint = 0; if (kind !== 'keen') I.tackle = 0;
     if (kind === 'silly') { if (n % 20 === 0) { const a = rnd() * 7; I.mx = Math.cos(a); I.mz = Math.sin(a); I.b = Math.floor(rnd() * 6); I.h = 3 + rnd() * 16; } const h = (n % 20 + 1) / 60; if (n % 20 < I.h) { if (I.b === 0) I.pass = h; if (I.b === 1) I.shoot = h; if (I.b === 2) I.tackle = h; } I.sprint = I.b === 3 ? 1 : 0; }
     else if (me === 0) { I.tackle = I.mx = I.mz = 0; if (m.phase !== 'play') held = 0; else if (held++ > 40 && held < 40 + (k + T.passes & 3 ? 6 : 22)) I[k + T.passes & 3 ? 'pass' : 'shoot'] = (held - 40) / 60; else if (held > 80) held = 0; }      // (their keeper's got it, so they're him: a look, then a tap of PASS, or one time in four the big kick)
-    else if (kind !== 'idle') { let tx = b.x + b.vx * 0.25, tz = b.z + b.vz * 0.25; if (rest > 0) rest--;
+    else if (kind === 'idle') I.pass = m.ko && has && m.pt > 1 && m.pt < 1.1 ? m.pt - 0.98 : 0;      // (a kick-off waits for a person till it's been played: that's all they do)
+    else { let tx = b.x + b.vx * 0.25, tz = b.z + b.vz * 0.25; if (rest > 0) rest--;
       if (has) { I.tackle = 0; tx = 0; tz = A * PITCH.L; const d = Math.hypot(o.x, tz - o.z); let near = 9; for (let s = 6; s < 10; s++) if (!m.men[s].out) near = Math.min(near, far(m.men[s], o));
         if (!shoot && !pass && !rest && d < 8) { shoot = 1; side = rnd() < 0.5 ? -1 : 1; } seen = near < 1.5 ? seen + 1 : 0; if (kind !== 'runner' && !shoot && !pass && !rest && seen > 12) { to = null; let bs = 0.5; for (let s = 1; s < 5; s++) { const q = m.men[s]; if (q === o || q.out) continue; const e = far(q, o); if (e < 2 || e > 12) continue; const g = Math.min(1.5, m.gap(o.x, o.z, q.x, q.z, 0)) + A * (q.z - o.z) * 0.06; if (g > bs) { bs = g; to = q; } } if (to) pass = 1; }
         if (shoot) { if (shoot <= 18) I.shoot = shoot++ / 60; else { shoot = 0; rest = 40; } tx = side * 1.5; } else if (pass) { if (pass <= 5) I.pass = pass++ / 60; else { pass = 0; rest = 30; } tx = to.x; tz = to.z; }

@@ -15,7 +15,7 @@ export class People {
     for (let k = 0; k < 4; k++) { const p = o[i + k] - (k === 3 ? x : 0), q = o[i + 4 + k] - (k === 3 ? y : 0), r = o[i + 8 + k] - (k === 3 ? z : 0); o[i + k] = R[0] * p + R[1] * q + R[2] * r + (k === 3 ? x : 0); o[i + 4 + k] = R[4] * p + R[5] * q + R[6] * r + (k === 3 ? y : 0); o[i + 8 + k] = R[8] * p + R[9] * q + R[10] * r + (k === 3 ? z : 0); } }
   still(b) { const i = b * 12, o = this.out; o.fill(0, i, i + 12); o[i] = o[i + 5] = o[i + 10] = 1; }
   set(dt, { v, ac, st, sp, on, burn, t }) {
-    const m = this.m, k = (r) => 1 - exp(-dt * r), P = m.part || {}; this.out.fill(0); this.look += (clamp(st * 1.5, -0.7, 0.7) - this.look) * k(8);
+    const m = this.m, k = (r) => 1 - exp(-dt * r), P = m.part || {}; this.out.fill(0); this.look += (clamp(-st * 1.5, -0.7, 0.7) - this.look) * k(8);
     if (m.move === 'walk') {      // (he walks wherever he's going, quicker and quicker, and only runs on the boost)
       const go = on ? sm(abs(v) / 0.5) : 1, run = !on || burn || v > 15 ? 1 : 0; this.go += (go - this.go) * k(10); this.run += (run - this.run) * k(7); const st1 = m.stride[0] * (1 - this.run) + m.stride[1] * this.run, want = on ? clamp(v / st1, -2.6, 3.1 + 0.7 * this.run) : 1.1; this.rate += (want - this.rate) * k(12); this.ph = (this.ph + this.rate * dt) % 1;
       this.add('stand', 0, 1 - this.go); this.add('walk', this.ph, this.go * (1 - this.run)); this.add('run', this.ph, this.go * this.run); this.roll = clamp(st * sp * 0.55, -0.35, 0.35); }
@@ -25,7 +25,7 @@ export class People {
     for (const b in P) this.still(P[b][0]);
     if (m.head) for (const [b, w] of m.head) this.turn(b, m.neck[0], m.neck[1], m.neck[2], 0, 1, 0, this.look * w);
     if (P.crank) { const a = this.ph * TAU, c = P.crank; this.turn(c[0], c[1], c[2], c[3], 1, 0, 0, a); for (const [n, s] of [['pedL', 1], ['pedR', -1]]) { const q = P[n], i = q[0] * 12; this.out[i + 7] += -s * sin(a) * m.crank; this.out[i + 11] += s * (cos(a) - 1) * m.crank; } this.turn(P.back[0], P.back[1], P.back[2], P.back[3], 1, 0, 0, this.spin / m.r); this.turn(P.front[0], P.front[1], P.front[2], P.front[3], 1, 0, 0, this.spin / m.r); }
-    if (P.steer) { const q = P.steer, a = clamp(-st * (m.lock || 0.5), -0.6, 0.6) * (m.move === 'bike' ? -1 : 1); this.turn(q[0], q[1], q[2], q[3], q[4], q[5], q[6], a * (m.turns || 1)); if (P.front) this.turn(P.front[0], q[1], q[2], q[3], q[4], q[5], q[6], a); for (const [b, w] of m.arm || []) this.turn(b, q[1], q[2], q[3], q[4], q[5], q[6], a * w); } }
+    if (P.steer) { const q = P.steer, a = clamp(st * (m.lock || 0.5), -0.6, 0.6) * (m.move === 'bike' ? -1 : 1); this.turn(q[0], q[1], q[2], q[3], q[4], q[5], q[6], a * (m.turns || 1)); if (P.front) this.turn(P.front[0], q[1], q[2], q[3], q[4], q[5], q[6], a); for (const [b, w] of m.arm || []) this.turn(b, q[1], q[2], q[3], q[4], q[5], q[6], a * w); } }
   mix(i, w) { if (w < 0.002) return; const A = i * this.n, F = this.F, o = this.out; for (let k = 0; k < this.n; k++) o[k] += F[A + k] * w; }
 }
 void min; void max;

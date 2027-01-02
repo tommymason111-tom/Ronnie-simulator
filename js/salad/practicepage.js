@@ -1,6 +1,7 @@
 // ROCKET LEAGUE: PRACTICE, what's on the screen for it and what each button does (docs/salad.md PRACTICE). The practice itself, and every challenge, is practice.js.
 //   drills(S)   a match's side of it (index.js), as locker.js's is: S.act('practice') from the garage starts one. On the screen: a strip at the top where the score goes (what it's called, how it's
 //               going, and one short line saying what to do), and a card down the left, as quick chat's is down the right, with a ball for the asking on it. Nothing in the middle, nothing that jolts
+import { rollSky } from '../skyroll.js';
 import { Practice, DRILLS, MEDALS, drill, medal, nudge, score, best, golds } from './practice.js';
 import { glyph } from '../fives/pad.js';
 import { bowl } from '../levels/bowl.js';
@@ -23,7 +24,7 @@ export function drills(S) {
     begin(m) { if (!el) make(); P = new Practice(m); P.out.length = 0; res = null; D.page(); },
     end() { P = null; if (el) { el.remove(); card.remove(); el = card = null; S.hud.el.classList.remove('prac'); S.hud.mum = null; } },
     act(n, v) {
-      if (n === 'practice' && S.state === 'garage') { S.begin({ id: 1, seed: 1 + Math.floor(Math.random() * 1e9), sides: [[S.char], []], opts: { mins: 5, level: 0, mode: 'normal', rules: {}, arena: S.place() }, names: null, drill: true }); return true; } if (!P) return false;
+      if (n === 'practice' && S.state === 'garage') { S.begin({ id: 1, seed: 1 + Math.floor(Math.random() * 1e9), sides: [[S.char], []], opts: { mins: 5, level: 0, mode: 'normal', rules: {}, arena: S.place() }, names: null, sky: rollSky(), drill: true }); return true; } if (!P) return false;
       if (n === 'back' || n === 'free') { if (P.id || n === 'free') P.stop(); D.play(); return true; } if (n === 'drill') { if (P.begin(v)) D.play(); return true; } if (n === 'garage') { S.garage(); return true; } return n !== 'leave'; },
     // a button of the card's, a key or a controller's
     press(k) {

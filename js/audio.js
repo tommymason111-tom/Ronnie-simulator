@@ -869,6 +869,7 @@ const SOUNDS = {
   sd_win(d, t) { [523, 659, 784, 1047].forEach((f, i) => tone(d, t + i * 0.09, 'triangle', f, f, i === 3 ? 0.5 : 0.1, 0.3, 0.003)); bell(d, t + 0.27, 2093, 0.6, 0.25); },      // a round won: a quick fanfare
   sd_lose(d, t) { const o = tone(d, t, 'triangle', 220, 196, 0.3, 0.35, 0.01); wobble(o, t, 0.3, 5, 6); const o2 = tone(d, t + 0.32, 'triangle', 185, 147, 0.6, 0.35, 0.01); wobble(o2, t + 0.32, 0.6, 5, 9); const f = filt(d, 'lowpass', 900, 3); tone(f, t, 'square', 110, 74, 0.9, 0.12, 0.02); },      // a round lost: wah-waaah
   sd_heartbeat(d, t) { tone(d, t, 'sine', 62, 45, 0.09, 0.9, 0.004); tone(d, t + 0.19, 'sine', 55, 40, 0.08, 0.7, 0.004); noise(d, t, 0.05, 'lowpass', 200, 1, 0.3, 0.004); },      // low health: lub-dub
+  sd_snap(d, t) { noise(d, t, 0.018, 'highpass', 3200, 0.8, 1.0, 0.0004); noise(d, t + 0.006, 0.11, 'bandpass', 2600 + Math.random() * 900, 1.6, 0.45, 0.002); },      // (a shot going past your head)
   sd_glass(d, t) { noise(d, t, 0.06, 'highpass', 3000, 0.7, 1.0, 0.0005); for (let i = 0; i < 9; i++) bell(d, t + 0.03 + Math.random() * 0.35, 2500 + Math.random() * 4500, 0.12 + Math.random() * 0.15, 0.12); noise(d, t + 0.05, 0.4, 'bandpass', 6000, 1.5, 0.25, 0.01); },      // a window shot out: a crack and the glass coming down
   sd_egg(d, t) { tone(d, t, 'sine', 180, 60, 0.18, 0.9, 0.002); noise(d, t, 0.12, 'lowpass', 700, 1, 0.6, 0.002); tone(d, t + 0.02, 'triangle', 520, 300, 0.12, 0.25, 0.005); },      // the scotch egg launcher: a hollow FWUMP
   sd_eggboom(d, t) { noise(d, t, 0.7, 'lowpass', 1400, 0.8, 1.0, 0.002); tone(d, t, 'sine', 90, 30, 0.6, 1.0, 0.002); noise(d, t + 0.05, 0.9, 'bandpass', 350, 0.8, 0.35, 0.08); for (let i = 0; i < 5; i++) click(d, t + 0.15 + Math.random() * 0.4, 600 + Math.random() * 900, 0.5); },      // a scotch egg going off
@@ -1054,7 +1055,7 @@ export const hasSound = (name) => !!(SOUNDS[name] || SOUNDS[ALIAS[name]]);
 export const SOUND_GROUPS = [
   ['GAME & STINGS', ['combo', 'combo_fire', 'throw_ding', 'stageup', 'meterpop', 'countdown', 'go', 'gamestart', 'timeup', 'award', 'drumroll', 'victory', 'loadwhoosh', 'airhorn', 'whistle_ref', 'fanfare', 'sadviolin', 'trumpet', 'bwoomp', 'powerup', 'powerdown']],
   ['BOSS FIGHT', ['slam', 'roar', 'rumble', 'boss_win', 'defeat', 'boss_step', 'boss_stagger', 'boss_hitme', 'boss_charge', 'boss_summon', 'fight_bell', 'boss_warn', 'boss_throw', 'boss_food_land', 'crit', 'blocked', 'heart_up']],
-  ['SEARCH & DESTROY', ['sd_pistol', 'sd_shotgun', 'sd_sniper', 'sd_smg', 'sd_rifle', 'sd_lmg', 'sd_spinup', 'sd_empty', 'sd_reload', 'sd_rack', 'sd_scope', 'sd_hitmark', 'sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'sd_headshot', 'sd_kill', 'sd_hurt', 'sd_dead', 'sd_down', 'sd_heal', 'sd_ammo', 'sd_pickup', 'sd_planting', 'sd_defusing', 'sd_planted', 'sd_defused', 'sd_beep', 'sd_boom', 'sd_go', 'sd_round', 'sd_win', 'sd_lose', 'sd_heartbeat', 'sd_mpistol', 'sd_magnum', 'sd_dmr', 'sd_magout', 'sd_magin', 'sd_shell', 'sd_pump', 'sd_bolt', 'sd_swap', 'sd_mode', 'sd_buy', 'sd_nocash', 'sd_grab', 'sd_tick', 'sd_multi', 'sd_mvp', 'sd_impact', 'sd_casing', 'sd_step', 'sd_glass', 'sd_egg', 'sd_eggboom', 'sd_rpg', 'sd_rpgboom', 'sd_rl_rpg', 'sd_dry_rpg', 'sd_flame', 'sd_xbow', 'sd_thunk', 'sd_rl_ketchup', 'sd_rl_brown', 'sd_rl_mustard', 'sd_rl_cheese', 'sd_rl_beans', 'sd_rl_monstor', 'sd_rl_baguette', 'sd_rl_sausage', 'sd_rl_gravy', 'sd_rl_scotch', 'sd_rl_flamer', 'sd_rl_xbow', 'sd_dry_ketchup', 'sd_dry_brown', 'sd_dry_mustard', 'sd_dry_cheese', 'sd_dry_beans', 'sd_dry_monstor', 'sd_dry_baguette', 'sd_dry_sausage', 'sd_dry_gravy', 'sd_dry_scotch', 'sd_dry_flamer', 'sd_dry_xbow']],
+  ['SEARCH & DESTROY', ['sd_pistol', 'sd_shotgun', 'sd_sniper', 'sd_smg', 'sd_rifle', 'sd_lmg', 'sd_spinup', 'sd_empty', 'sd_reload', 'sd_rack', 'sd_scope', 'sd_snap', 'sd_hitmark', 'sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'sd_headshot', 'sd_kill', 'sd_hurt', 'sd_dead', 'sd_down', 'sd_heal', 'sd_ammo', 'sd_pickup', 'sd_planting', 'sd_defusing', 'sd_planted', 'sd_defused', 'sd_beep', 'sd_boom', 'sd_go', 'sd_round', 'sd_win', 'sd_lose', 'sd_heartbeat', 'sd_mpistol', 'sd_magnum', 'sd_dmr', 'sd_magout', 'sd_magin', 'sd_shell', 'sd_pump', 'sd_bolt', 'sd_swap', 'sd_mode', 'sd_buy', 'sd_nocash', 'sd_grab', 'sd_tick', 'sd_multi', 'sd_mvp', 'sd_impact', 'sd_casing', 'sd_step', 'sd_glass', 'sd_egg', 'sd_eggboom', 'sd_rpg', 'sd_rpgboom', 'sd_rl_rpg', 'sd_dry_rpg', 'sd_flame', 'sd_xbow', 'sd_thunk', 'sd_rl_ketchup', 'sd_rl_brown', 'sd_rl_mustard', 'sd_rl_cheese', 'sd_rl_beans', 'sd_rl_monstor', 'sd_rl_baguette', 'sd_rl_sausage', 'sd_rl_gravy', 'sd_rl_scotch', 'sd_rl_flamer', 'sd_rl_xbow', 'sd_dry_ketchup', 'sd_dry_brown', 'sd_dry_mustard', 'sd_dry_cheese', 'sd_dry_beans', 'sd_dry_monstor', 'sd_dry_baguette', 'sd_dry_sausage', 'sd_dry_gravy', 'sd_dry_scotch', 'sd_dry_flamer', 'sd_dry_xbow']],
   ['LOBBY & CHAT', ['ready', 'join', 'leave', 'kick', 'mic_on', 'mic_off', 'tap', 'toggle', 'notify', 'error', 'tick', 'beep']],
   ['IMPACTS', ['hit_wood', 'hit_metal', 'hit_glass', 'hit_soft', 'hit_plastic', 'hit_ceramic', 'hit_cardboard', 'shatter', 'smash', 'slosh', 'tipjar', 'land', 'thud', 'body_fall', 'bonk', 'ko', 'tackle', 'punch', 'slap', 'thwack', 'splat']],
   ['CROWDS', ['crowd_ooh', 'crowd_laugh', 'cheer', 'aww', 'brawl', 'oneeighty', 'anthem', 'siu']],
@@ -1382,7 +1383,68 @@ export function setMuted(on) {
   master.gain.setTargetAtTime(on ? 0 : 0.8 * MIX.master, ctx.currentTime, 0.05);      // (back to the mix's master volume, not full)
 }
 
-// ---- WEATHER SOUND: gone (owner 2026-12-07: no wind, rain, hail or thunder). weather.js still calls these; they do nothing.
-let wx = null;
-export function weatherSound() {}
-export function thunder() {}
+// ---- RAIN AND THUNDER (weather.js drives it): rain hissing and pattering (drumming on the roof when you're in), thunder rolling in
+// after the flash. Gone on 2026-12-07 with the weather; back with the skies (the owner, 2027-01-01). No wind: they found it too loud. All of it
+// goes through one low-pass filter that closes right down indoors, so through the walls it's a muffled rumble. All made from noise
+let wx = null, rainK = 1;
+export function rainUnder(k = 1) { rainK = k; }      // (a game you listen out in turns the rain down under the footsteps: SEARCH & DESTROY, GUN GAME. 1: as it is)
+function wxSetup() {
+  if (wx || !ctx || !master) return wx;
+  const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const filt = (type, f, q) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const gain = (v = 0) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const bus = gain(0), lp = filt('lowpass', 16000, 0.4); bus.connect(lp); lp.connect(ambienceOut() || master);
+  const voice = (rate, ...nodes) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; let a = s; for (const n of nodes) { a.connect(n); a = n; } const g = gain(0); a.connect(g); g.connect(bus); s.start(ctx.currentTime, Math.random() * 2.5); return g; };
+  wx = { buf, bus, lp, next: 0, last: {},
+    rain: voice(1, filt('bandpass', 1900, 0.45)), sizzle: voice(1.13, filt('highpass', 5200, 0.6)), body: voice(0.71, filt('lowpass', 380, 0.7)) };
+  return wx;
+}
+// a single tick: a rain drop splatting close by
+function wxTick(t, f, peak, dur) {
+  const s = ctx.createBufferSource(); s.buffer = wx.buf; s.playbackRate.value = 1.3 + Math.random();
+  const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 2.5;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(b); b.connect(g); g.connect(wx.bus); s.start(t, Math.random() * 2.5); s.stop(t + dur + 0.02);
+  s.onended = () => { try { s.disconnect(); b.disconnect(); g.disconnect(); } catch (e) {} };
+}
+// how much of each there is (0..1), and how far indoors you are (0 out in it .. 1 inside)
+export function weatherSound({ rain = 0, heavy = 0, indoor = 0 } = {}) {
+  if (!ctx || ctx.state !== 'running') return; if (!wx && rain < 0.02) return;
+  const w = wxSetup(); if (!w) return;
+  const now = ctx.currentTime, set = (k, node, v, tc = 0.4) => { if (Math.abs((w.last[k] ?? -1) - v) < 0.004) return; w.last[k] = v; node.setTargetAtTime(v, now, tc); };
+  const out = 1 - indoor;
+  set('bus', w.bus.gain, hush ? 0 : (1 - indoor * 0.3) * rainK, 0.15);
+  set('lp', w.lp.frequency, 16000 * Math.pow(650 / 16000, indoor), 0.25);
+  set('rain', w.rain.gain, rain * 0.16 * (0.6 + 0.4 * out));
+  set('sizzle', w.sizzle.gain, rain * 0.07 * out);
+  set('body', w.body.gain, (heavy * 0.32 + rain * 0.06) * (1 + indoor * 0.8));
+  if (hush || indoor > 0.97) { w.next = now; return; }
+  // close drops, one at a time
+  if (w.next < now) w.next = now;
+  const rate = rain * 16 * out;
+  while (rate > 0.3 && w.next < now + 0.2) { const t = w.next; w.next += -Math.log(1 - Math.random() * 0.999) / rate;
+    wxTick(t, 3500 + Math.random() * 5000, (0.02 + Math.random() * 0.05) * out, 0.015 + Math.random() * 0.02); }
+}
+// thunder: dist 0 (right overhead: a crack, then a long roll) .. 1 (miles off: a low grumble)
+export function thunder(dist = 0.5, indoor = 0, vol = 1) {
+  if (!ctx || ctx.state !== 'running' || hush) return; const w = wxSetup(); if (!w) return;
+  const t = ctx.currentTime + 0.02, near = 1 - dist, nodes = [], dur = 4 + dist * 3.5;
+  const out = ctx.createGain(); out.gain.value = vol * (1 - indoor * 0.2); out.connect(w.bus); nodes.push(out);
+  if (near > 0.45) { const s = ctx.createBufferSource(); s.buffer = w.buf; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1400; const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * near, t + 0.004); g.gain.exponentialRampToValueAtTime(0.05 * near, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + 0.5); nodes.push(s, f, g); }
+  // the roll: low noise swelling and falling a few times as it echoes round
+  { const s = ctx.createBufferSource(); s.buffer = w.buf; s.loop = true; s.playbackRate.value = 0.32 + Math.random() * 0.08;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 150 + near * 260; f.Q.value = 0.8; f.frequency.setTargetAtTime(90, t + 1, dur / 3);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); let k = t + 0.06 + dist * 0.25, pk = (0.5 + near * 0.6) * vol;
+    g.gain.exponentialRampToValueAtTime(pk, k);
+    while (k < t + dur - 0.5) { k += 0.35 + Math.random() * 0.9; pk *= 0.55 + Math.random() * 0.5; g.gain.exponentialRampToValueAtTime(Math.max(0.002, pk * (0.4 + Math.random() * 0.6)), k); }
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 2); s.stop(t + dur + 0.1); nodes.push(s, f, g); }
+  // the thump you feel more than hear
+  { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.6);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45 * near * vol + 0.02, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.9); nodes.push(o, g); }
+  setTimeout(() => { for (const n of nodes) try { n.disconnect(); } catch (e) {} }, (dur + 0.6) * 1000);
+}

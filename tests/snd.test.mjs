@@ -401,13 +401,17 @@ async function guns(b, C) {
       const gm = s.rGuns.get(e.id), pitch = () => { const v = new RS.THREE.Vector3(0, 0, -1).applyQuaternion(gm.quaternion); return +v.y.toFixed(2); }; out.aim = pitch();
       for (let i = 0; i < 20; i++) { b.x += 0.15; T.step(1 / 30); } out.run = pitch(); return out; });
     C.ok(cs.ck > 0.8 && cs.drop > 0.15 && cs.run < cs.aim - 0.4, `guns: other players' crouch (lower) and sprint (gun down) poses: ${JSON.stringify(cs)}`);
-    // aimed down the sights, every gun: nothing of it (or the hands) in the middle of the view, so the target shows
+    // aimed down the sights, every gun: its own sight's on your eye line and you can see past it. Nothing of the gun (or
+    // the hands) over what you're aiming at or anywhere above it but the sight's own housing; a red dot or a prism sight
+    // is looked through (nothing drawn inside its tube: fparms.js fpHole, which these rays don't know about: left out here)
     const sights = await ev(p, (ids) => { const s = T.s(), Th = RS.THREE, cam = RS.player.camera, rc = new Th.Raycaster(), bad = []; s.mine().alive = true;
       for (const g of ids) { s.loadGun(g); s.my.drawEnd = 0; s.my.ads = true; T.step(0.7); if (!s.vm) { bad.push([g, 'no view model']); continue; } s.vm.updateMatrixWorld(true); cam.updateMatrixWorld(true);
-        let hits = 0, first = ''; for (const x of [-0.3, -0.15, 0, 0.15, 0.3]) for (const y of [-0.3, -0.15, 0, 0.15, 0.3]) {      /* (a 5x5 grid over the middle 30% of the screen, the centre included) */ rc.setFromCamera(new Th.Vector2(x, y), cam); const hs = rc.intersectObject(s.vm, true).filter(h => { if (h.distance > 3 || h.distance < cam.near || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.9)) return false; for (let o = h.object; o; o = o.parent) { if (!o.visible) return false; if (o === s.vm) return true; } return true; }); if (hs.length) { hits++; first = first || hs[0].object.name + '@' + hs[0].distance.toFixed(3) + ' y' + hs[0].point.clone().applyMatrix4(cam.matrixWorldInverse).y.toFixed(3); } }
-        if (hits) bad.push([g, hits, +(s.my.adsK || 0).toFixed(2), first, +(s.vm.userData.drop || 0).toFixed(3)]); s.my.ads = false; T.step(0.4); }
+        const H = s.holePx, tube = ['monstor', 'gravy', 'scotch', 'cheese', 'baguette', 'rpg', 'xbow'].includes(g), asp = cam.aspect; if (tube !== !!H || (H && !(H[2] > 0.03 && Math.hypot(H[0], H[1]) < H[2] * 0.5))) bad.push([g, 'looked through', H]);
+        if (H) { const A = document.querySelector('#sd-adot'), q = A.getBoundingClientRect(); if (!A.classList.contains('on') || Math.hypot(q.left + q.width / 2 - innerWidth / 2, q.top + q.height / 2 - innerHeight / 2) > q.width / 4) bad.push([g, 'the glass', q.left, q.top, q.width]); }
+        let hits = 0, first = ''; for (const x of [-0.3, -0.15, 0, 0.15, 0.3]) for (const y of [0.02, 0.05, 0.1, 0.15, 0.3]) { if (H && Math.hypot(x * asp - H[0], y - H[1]) < H[2] * 3.3) continue;      /* (the tube itself) */ rc.setFromCamera(new Th.Vector2(x, y), cam); const hs = rc.intersectObject(s.vm, true).filter(h => { if (h.distance > 3 || h.distance < cam.near || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.9)) return false; for (let o = h.object; o; o = o.parent) { if (!o.visible) return false; if (o === s.vm) return true; } return true; }); if (hs.length) { hits++; first = first || [x, y] + ' ' + hs[0].object.name + '@' + hs[0].distance.toFixed(3); } }
+        if (hits) bad.push([g, hits, +(s.my.adsK || 0).toFixed(2), first]); s.my.ads = false; T.step(0.4); }
       return bad; }, GUN_IDS);
-    C.ok(!sights.length, `guns: aimed in, the gun covers the middle of the view: ${JSON.stringify(sights)}`);
+    C.ok(!sights.length, `guns: aimed in, the gun's own sights aren't what you aim with, or it's in the way: ${JSON.stringify(sights)}`);
     // the guns are the real-looking ones, whatever was picked before (the food guns and their switch are out: 2.31.476)
     const fw = await ev(p, async () => { const K = await import('./js/sndkit.js'), s = T.s(), ph = s.phase; s.closePicker(); s.phase = 'buy'; s.openPicker(); const n = document.querySelector('#sd-pick .card[data-g="ketchup"] .nm').textContent; s.closePicker(); s.phase = ph;
       return { shop: n, own: K.GUNS.every(G => K.gunModel(G.id).pbr), names: K.GUNS.map(G => G.name).join(), kept: localStorage.getItem('rs_foodguns') }; });
@@ -1064,6 +1068,8 @@ async function mp(C) {
     const hpBack = await ev(G, (id) => Math.ceil(T.s().F.get(id).hp), target.id);
     C.ok(gs && hpBack === st0.hp, `mp: a guest coming back mid-match didn't get everyone from the host's state (${gs}, the bot's health ${hpBack} not ${st0.hp})`);
     // ---- the host's referee hurts the guest: the guest's own health and its red flash
+    // (not till the guest's own screen is drawing the round: bots can't hurt anybody before that, `blind` in js/snd.js, and a slow machine takes its time. Without the hurt, the health kit after this isn't theirs to take either)
+    C.ok(await H.waitForFunction((id) => !T.s().blind(id), ids.guest, { timeout: 60000 }).then(() => true, () => false), 'mp: the host still thinks the guest can\'t see the game, a minute on');
     await ev(H, ([gid, bid]) => { T.s().hostDamage(gid, bid, 25, false, new RS.THREE.Vector3(0, 1.5, 0)); }, [ids.guest, target.id]);
     const gh = await G.waitForFunction(() => T.s().mine().hp === 125, null, { timeout: 30000 }).then(() => true, () => false); C.ok(gh, 'mp: the guest\'s health didn\'t drop to 125 (150 - 25): ' + await ev(G, () => T.s().mine().hp));
     // ---- the guest walks onto a pick-up: the host gives it them (stood on it till the host's heard where they are)

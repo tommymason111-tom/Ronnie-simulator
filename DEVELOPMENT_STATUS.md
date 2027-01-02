@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2027-01-01. **Live:** 2.31.543 (PLAY always heard, lobby memory, back into your room, joints), `44e7126f`, 1 January 2027 09:30 UTC, on the owner's word (before it: 2.31.541, `05e8bcd8`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
+**Last updated:** 2027-01-01. **Live:** 2.31.544 (RACE A MATE, random weather and the new light, ROCKET LEAGUE, the shooting games, the 5-A-SIDE kick-off), `2c699b0a`, 1 January 2027 23:42 UTC, on the owner's word (before it: 2.31.543, `44e7126f`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the outfits. What's left (the list they asked to see, 28 December):
@@ -35,9 +35,6 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - The pub has 115 to 125 bits of food 4 s into a game after others have been played, not about 150 (`session`; the same numbers on 2.31.540 and 2.31.541).
 - The lobby's crowd of 10 or 20: a speech bubble far from whoever said it, or one missing (`NL=crowd node run.mjs newlobby` on GitHub; both versions). `lobbyroute` times out there on both.
 - Going into a second game from the lobby (looked into 2026-12-30): one of the lobby's people was still held each time; fixed (`js/lobby3d.js` `dispose`). The 170 to 199 MB on the graphics chip is the pub itself, kept for the next game there on purpose, and what that game uses; a second game somewhere else starts at 38 to 40 MB (`LR=else node run.mjs lobbyroute`). The earlier counts weren't tidied first: the browser's `--expose-gc` was never on.
-- PLAY tapped just as a mate's READY arrives, on a slow phone: refused and never tried again. **Fixed in `claude/salad`** (`js/menu.js` `hearOut`, `tests/playheard.test.mjs`): in on 5 of 5 long runs on GitHub, where live stuck on 1 of 4.
-- A guest's page reloaded in the middle of a game, on a slow machine: left in the lobby or on the loading screen (`LR=back node run.mjs lobbyroute`, 3 of 3 on GitHub, 2.31.541 and `claude/salad`). **Fixed in `claude/get-back-in`** (2026-12-30): the host only said what was on when its own load was over, so the guest's began that much later (69 s after its reload here, 1 to 3 s now; in the game after 191 s, 62 to 103 now over four runs), and 15 s on the clock took its loading screen down meanwhile. `tests/getbackin.test.mjs`. Not run on GitHub yet.
-- **2.31.542 is checked and waiting for the owner's word** (`claude/salad`, 31 Dec 01:16 UTC): PLAY always heard, straight back in after a reload (14 of 14 on GitHub's slow machines, 0 of 6 before), the lobby let go of. What still fails fails on 2.31.541 too: `lobby20` full (cards), `firstgame` late, `puroom`, `friends`, `session` (pub food), `newlobby` friends and (Safari's engine) room. Once in 14 the loading picture was gone for two looks just before the game came up: not found, not seen in 931 frames of a plain load.
 - A second game in the same place on a slow machine: the chip's highest while it loads is 320 to 436 MB against about 255 in the first (live the same, 335 to 426; `lobbyroute LR=mem`). Worth doing: it's what an iPhone would close the page for.
 - SEARCH & DESTROY on GitHub, both versions: 2 to 4 of 16 end-of-match films have a wall between the camera and somebody (`REP_ONLY=seen`), and `sndshop`'s showcase isn't drawn every frame there (it is here).
 - The first explosion in SEARCH & DESTROY builds a shader; about 80 MB is held there after a free roam (fix begun, `claude/snd-held`).
@@ -45,6 +42,9 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - Date Night, Boss Fight and Prop Hunt still wait for everybody on 4G.
 - Imposter: cooldowns run slow on a slow phone; its banner covers the jobs box with twenty in.
 - `quickmem` `QM=frame` is over its limits at the pub.
+- Checks that fail on 2.31.543 as well (none of them the update's), to be gone through one by one, because seven missing football shirts were hiding in such a list (2027-01-01): `cans` (the size of one of them), `fivesview` (Chloe's hand 3 cm under the grass in one fall), `fivescorner` (phone on its side: a football button over the chat), `gamefree GF=next` (the last world still held when the next one's built), Prop Hunt's buttons on a phone on its side, `friends` (never ready), `newlobby` on GitHub (bubbles, the sign, the town).
+- 5-A-SIDE's line-up: one stop of 0.3 to 0.5 s as ten players are first drawn (2.31.543: 0.3). Over 90% of it's the test machine drawing in software; not seen on a real chip yet.
+- Football and ROCKET LEAGUE put the new light's two shadow pictures on the chip (12 MB) though they never draw them (`nothingIn` in `js/levels/cage.js`, `js/levels/bowl.js`).
 - Small: Tommy's fingers through some guns, Ian's cuffs, Oliver's armband, one Lidl label squeezed, Ben's plane in his second emote, white cars in ROCKET LEAGUE look small.
 - Tests that fail now and then on older versions too: `docs/wiki/problems.md`, and `git log --grep "older versions"`.
 

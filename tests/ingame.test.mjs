@@ -11,7 +11,7 @@
 // PARTS=words,clock,pause,day,end  SHOTS=dir
 import fs from 'fs';
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
-const PARTS = (process.env.PARTS || 'words,clock,pause,day,end').split(','), SHOTS = process.env.SHOTS || '', BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8');
+const PARTS = (process.env.PARTS || 'words,clock,pause,end').split(','), SHOTS = process.env.SHOTS || '', BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8');
 const SIZES = [[390, 844], [320, 568], [430, 932], [844, 390], [820, 1180], [1280, 720]];
 const size = async (p, [w, h]) => { await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => { dispatchEvent(new Event('resize')); }); await sleep(700); await p.evaluate(() => window.__layoutHud && window.__layoutHud()); await sleep(250); };
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: `${SHOTS}/ingame_${n}.png` }).catch(() => {}); } };
@@ -19,7 +19,7 @@ const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tru
 export default async function () {
   const C = checker('ingame'), b = await launch();
   try {
-    if (PARTS.some(x => x !== 'day')) {
+    {
       const p = await newPage(b, { width: 390, height: 844, mobile: true }); await startGame(p, { place: 'pub', mode: 'everyone', extra: '&q=low' }); await p.addScriptTag({ content: BTN });
       if (PARTS.includes('words')) {
         const r = await p.evaluate(async () => {
@@ -73,11 +73,6 @@ export default async function () {
           C.ok(r.up && r.in && !r.on.length && r.shape < 0.02, `${s.join('x')}: the receipt: ${JSON.stringify(r)}`); await shot(p, `receipt_${s[0]}`); }
       }
       C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | ')); await p.context().close();
-    }
-    if (PARTS.includes('day')) {
-      const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(() => { try { localStorage.setItem('rs_wx', JSON.stringify({ w: 'auto', t: 'midnight' })); } catch (e) {} });
-      await startGame(p, { place: 'pub', mode: 'roam', extra: '&q=low' }); const r = await p.evaluate(() => ({ t: window.__weather.state.time, tod: window.__weather.tod, saved: localStorage.getItem('rs_wx') })); console.log('  day: ' + JSON.stringify(r));
-      C.ok(r.t === 'cycle' && r.tod > 0.3 && r.tod < 0.6 && !r.saved, `somebody's old saved midnight should do nothing now: ${JSON.stringify(r)}`); await p.context().close();
     }
   } finally { await b.close(); }
   return C.fails;

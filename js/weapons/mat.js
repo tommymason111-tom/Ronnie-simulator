@@ -9,6 +9,7 @@
 // map, a roughness tweak and a cavity/albedo tweak. Worn edges (only where the modeller bevelled them) show a little bare
 // metal or a scuff: light, believable wear. Reflections are the level's own environment (quality.js), at full strength.
 import * as THREE from 'three';
+import '../drysky.js';
 
 // the micro-surfaces (a detail layer each; the number is packed into the vertex, three bits)
 export const T = { SMOOTH: 0, STIPPLE: 1, BRUSH: 2, BLAST: 3, WOOD: 4, KNURL: 5, FABRIC: 6, GLOW: 7 };
@@ -138,7 +139,7 @@ const FRAG_COLOR = `#include <color_fragment>
   float wPack = floor( vSurf.w * 255.0 + 0.5 ); int wT = int( floor( wPack / 32.0 + 0.001 ) ); float wEdge = clamp( ( wPack - float( wT ) * 32.0 ) / 31.0, 0.0, 1.0 );
   vec2 wUv = vWuv * W_TILE[ wT ]; vec4 wD = texture( wDet, vec3( wUv, float( wT ) ) );
   diffuseColor.rgb *= 0.6 + 0.8 * wD.a;
-  float wMet = vSurf.y, wWear = wEdge * wEdge, wRgh = vSurf.x * ( 0.6 + 0.8 * wD.b ), wPlate = 0.0; vec3 wLit = vec3( 0.0 ), wCn = vec3( 0.0, 0.0, 1.0 ); vec2 wCx = vec2( 0.0 ), wCy = vec2( 0.0 );
+  float wMet = vSurf.y, wRub = wEdge * wEdge, wRgh = vSurf.x * ( 0.6 + 0.8 * wD.b ), wPlate = 0.0; vec3 wLit = vec3( 0.0 ), wCn = vec3( 0.0, 0.0, 1.0 ); vec2 wCx = vec2( 0.0 ), wCy = vec2( 0.0 );
   // THE CAMO (wCamK.x: 0 none, 1 a picture, 2 an engraved plate, 3 dark matter), on everything but rubber, webbing, glass,
   // lights, holes (their shadow's baked in: vSurf.z) and, for a picture, small bright metal
   if ( wCamK.x > 0.5 ) {
@@ -161,13 +162,13 @@ const FRAG_COLOR = `#include <color_fragment>
         wLit = vec3( 0.022, 0.001, 0.070 ) * cl + vec3( 0.20, 0.008, 0.62 ) * th * ( 0.3 + 0.8 * cl ) + vec3( 0.62, 0.16, 0.95 ) * hot + vec3( 0.80, 0.66, 1.25 ) * k.b * ( 0.3 + 0.7 * tw ) + vec3( 0.75, 0.62, 1.0 ) * k.a * ( 1.1 - 0.8 * tw ) + vec3( 0.10, 0.004, 0.30 ) * rim;
         wLit *= mix( 0.35, 1.0, vSurf.z ) * wCamF.y; diffuseColor.rgb = vec3( 0.006, 0.003, 0.012 ); wMet = 0.0; wRgh = wCamK.w; wPlate = 2.0;
       }
-      wWear *= wCamF.z;
+      wRub *= wCamF.z;
     }
   }
   vec3 wBare = mix( diffuseColor.rgb * 1.5 + 0.015, vec3( 0.42, 0.43, 0.45 ), step( 0.3, wMet ) * 0.75 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, wBare, wWear * 0.85 );`;
-const FRAG_ROUGH = `float roughnessFactor = clamp( wRgh * ( 1.0 - 0.3 * wWear ), 0.03, 1.0 );`;
-const FRAG_METAL = `float metalnessFactor = clamp( wMet + wWear * step( 0.3, wMet ) * 0.15, 0.0, 1.0 );`;
+  diffuseColor.rgb = mix( diffuseColor.rgb, wBare, wRub * 0.85 );`;
+const FRAG_ROUGH = `float roughnessFactor = clamp( wRgh * ( 1.0 - 0.3 * wRub ), 0.03, 1.0 );`;
+const FRAG_METAL = `float metalnessFactor = clamp( wMet + wRub * step( 0.3, wMet ) * 0.15, 0.0, 1.0 );`;
 const FRAG_NORMAL = `{ vec3 wN = vec3( wD.xy * 2.0 - 1.0, 1.0 ); wN.xy *= W_BUMP[ wT ] * ( 1.0 - 0.7 * min( wPlate, 1.0 ) ); mat3 wTbn = wFrame( - vViewPosition, normal, wUv ); wTbn[0] *= faceDirection; wTbn[1] *= faceDirection;
   if ( wCn.x != 0.0 || wCn.y != 0.0 ) { vec3 cQ0 = dFdx( - vViewPosition ), cQ1 = dFdy( - vViewPosition ), cP1 = cross( cQ1, normal ), cP0 = cross( normal, cQ0 ), cTn = cP1 * wCx.x + cP0 * wCy.x, cBn = cP1 * wCx.y + cP0 * wCy.y; float cD = max( dot( cTn, cTn ), dot( cBn, cBn ) ); if ( cD > 0.0 ) normal = normalize( normal + ( cTn * wCn.x + cBn * wCn.y ) * inversesqrt( cD ) * faceDirection ); }
   normal = normalize( wTbn[0] * wN.x + wTbn[1] * wN.y + normal ); }`;
@@ -185,7 +186,8 @@ const FRAG_GLOW = `#include <emissivemap_fragment>
 // A GUN WITH A CAMO has the same material again with that camo's picture and numbers in it (one a camo, made when it's first
 // worn): the same program, so nothing new to build and no more draws; a gun with none skips the camo's lines
 let MAT = null, NONE = null, envNow = null;
-const CAMS = new Map(), clock = { get value() { return (performance.now() / 1000) % 3600; } };      // (read as it's drawn: nothing to run each frame)
+let held = null; export const holdCamos = (t = null) => { held = t; };      // (Dark Matter drifts: held still while its picture's taken, or no two are the same)
+const CAMS = new Map(), clock = { get value() { return held ?? (performance.now() / 1000) % 3600; } };      // (read as it's drawn: nothing to run each frame)
 function make(name, C) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1 }); m.name = name;
   const det = detailTexture();

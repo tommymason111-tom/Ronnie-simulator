@@ -35,10 +35,10 @@ export const BACKS = [[23.04, 46.08], [26.88, 46.08], [-23.04, 46.08], [-26.88, 
 // bots. think: how often they look (s); err: how far out their aim is (m); wait: how late they see a change (s); boost: how much of it they use on purpose, 0 to 1; air: how high they'll go for it (m);
 // turn: how hard they steer; flip: how often they flip into it; wits: how well they share out who goes and who stays
 export const LEVELS = [
-  { name: 'LEARNER', think: 0.34, err: 1.5, wait: 0.3, boost: 0.25, air: 1.6, top: 0.74, flip: 0.1, wits: 0.25 },
-  { name: 'SUNDAY DRIVER', think: 0.22, err: 0.85, wait: 0.18, boost: 0.55, air: 2.6, top: 0.86, flip: 0.35, wits: 0.6 },
-  { name: 'BOY RACER', think: 0.13, err: 0.45, wait: 0.08, boost: 0.8, air: 3.6, top: 0.95, flip: 0.65, wits: 0.85 },
-  { name: 'NO LICENCE', think: 0.08, err: 0.2, wait: 0, boost: 1, air: 5.5, top: 1, flip: 0.9, wits: 1 },
+  { name: 'LEARNER', think: 0.34, err: 1.5, wait: 0.3, boost: 0.25, air: 1.6, top: 0.74, flip: 0.1, wits: 0.25, lead: 0.2 },
+  { name: 'SUNDAY DRIVER', think: 0.22, err: 0.85, wait: 0.18, boost: 0.55, air: 2.6, top: 0.86, flip: 0.35, wits: 0.6, lead: 0.6 },
+  { name: 'BOY RACER', think: 0.13, err: 0.45, wait: 0.08, boost: 0.8, air: 3.6, sky: 6, top: 0.95, flip: 0.65, wits: 0.85, lead: 0.9 },
+  { name: 'NO LICENCE', think: 0.08, err: 0.2, wait: 0, boost: 1, air: 5.5, sky: 11, top: 1, flip: 0.9, wits: 1, lead: 1 },
 ];
 export const OPTS = { mins: 5, level: 1, gold: true, goalT: 5 };      // (goalT: how long a goal's cheered and shown again, s)
 export const POINTS = { goal: 100, assist: 50, save: 50, shot: 20, touch: 2, demo: 25 };
