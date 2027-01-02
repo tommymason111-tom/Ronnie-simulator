@@ -22,7 +22,7 @@
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const u = (k) => `./assets/home/${k}.webp`, F = () => window.RSFriends;
-  const face = (id) => `./assets/portraits/${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;
+  const face = (id) => `./assets/portraits/${window.FACE_D || ''}${id === 'aidan' ? 'aidano' : id}.webp${window.FACE_V || ''}`;
   const wide = (id) => face(id).replace('portraits/', 'portraits/wide/');      // (the same head, with shoulders to either side: for the tiles, which are wider than they're tall)
   // (the pictures in assets/home/icons.webp, in its order: tools/home/icons.mjs. The rest are the line drawings)
   const PIC = ['house', 'dice', 'people', 'chat', 'trophy', 'swap', 'hudEmote', 'map', 'bell', 'friends', 'gear', 'speaker', 'plus', 'crown'];
@@ -488,24 +488,24 @@
   // sounds (js/lobby3d.js), on one see-through canvas among the people here or on the locker's stand. The picture of somebody
   // stands in till their model's ready. T3: the stage. It's made when it's first needed, and gone while a game's on
   let cv = document.createElement('canvas'), T3 = null, M3 = null, making = 0, losses = 0, whirling = false; const pend = new Map();
-  const mod3 = () => (M3 ? Promise.resolve(M3) : import('./lobby3d.js').then(M => (M3 = M)));
+  const mod3 = () => (M3 ? Promise.resolve(M3) : window.getJs('lobby3d.js').then(M => (M3 = M)));
   // (behind a page's own loading screen (back into a room's game: index.html __seamless) nobody sees the lobby: its 3D people
   // aren't made just to be thrown away as the game loads; made if the lobby shows after all, menu.js lsOff)
   const covered = () => !!window.__seamless && !!document.querySelector('#loadscreen.on');
   // THEIR GARAGE, got ready while you're looking at them, so it's stood there as CARS is tapped (js/garage3d.js ahead): a few ms of it a frame, and it leaves the chip to them till they're up themselves
   let garT = 0; const garage = () => { clearTimeout(garT); garT = setTimeout(() => { if (S.on && !S.away && S.pg === 'squad' && T3 && MOD.cars) MOD.cars.stand(S.who, { chip: chip3, lend: lend3, keep: true, z: S.z }); }, 250); };
-  const drop3 = () => { clearTimeout(garT); if (MOD.cars) MOD.cars.off3(); making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
+  const drop3 = (back = false) => { clearTimeout(garT); if (MOD.cars) MOD.cars.off3(back); making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
   function make3() {
     if (T3 || making < 0 || losses > 5) return; const k = making = Math.abs(making) + 1; making = -k;
     Promise.all([mod3(), Promise.race([window.__swept, new Promise(r => setTimeout(r, 2500))])]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || covered() || T3 || !/^(home|squad|camo|cars)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
-      T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
-      T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
+      T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(true); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
+      T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses++; console.warn('lobby3d', e); if (losses < 6) setTimeout(() => { if (!T3) stage3(); }, 1200 * losses); });      // (a dropped download or a busy chip: tried again by itself, and again at a tap. It was one go, then no emotes till the page was opened again)
   }
   // (the GUN LOCKER draws its guns with the people's renderer, and the CARS page its garage, made if it isn't there yet: js/camopage.js, js/garage3d.js. null: there's none to be had)
   const px3 = () => Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h)));
   const lend3 = (taken, now) => (now ? (T3 && cv._k ? T3.lend(taken, true) : null) : lent3(taken)), chip3 = () => (T3 ? T3.chip() : null);      // (now: there and then, for what's been got ready on it already)
-  async function lent3(taken) {
-    if (!T3) { make3(); for (const t0 = performance.now(); !T3 && making < 0 && performance.now() - t0 < 20000;) await new Promise(r => setTimeout(r, 40)); }
+  let asked3 = -1e5; async function lent3(taken) {      // (lost too many times, or never come at all: once more for whoever asks, but not over and over on a phone that can't)
+    if (!T3) { if (losses > 5 && performance.now() - asked3 > 8000) { asked3 = performance.now(); losses = 5; } make3(); for (const t0 = performance.now(); !T3 && making < 0 && performance.now() - t0 < 20000;) await new Promise(r => setTimeout(r, 40)); }
     const t = T3; if (!t) return null; if (!cv._k && !cv._z) { cv._z = 1; t.size(S.w, S.h, px3()); } return t.lend(taken);
   }
   function up3(id) {
@@ -528,12 +528,17 @@
     if (cv._k !== k) { cv._k = k; cv.style.cssText = box + `width:${S.w}px;height:${S.h}px`; T3.size(S.w, S.h, px); }
     T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); plates3(ms); const e = $('.spin', pgs); if (e) { e.classList.toggle('on3', T3.ready('lock')); garage(); }
   }
-  // an emote: 'me' or a mate's id in the lobby, 'lock' on the locker's stand
+  // an emote: 'me' or a mate's id in the lobby, 'lock' on the locker's stand. NEVER REFUSED (the owner, 2027-01-02: "just posts emote no matter what"):
+  // if their 3D model isn't there a second and a bit after the tap, their picture does it (flatJig), and the model as soon as it's up
+  function flatJig(id, i, off) {
+    const o = ppl.get(id), lock = id === 'lock', h = lock ? $('.spin img', pgs) : o && $('.ht', o.e), t = (SO[lock ? S.who : o ? o.f : ''] || { e: [] }).e[i]; if (!h || !t) { off(); return; } if (lock) say(t); else speak(id, t); C.blip(620, 0.05); setTimeout(() => C.blip(830, 0.05), 170); setTimeout(off, 1900);
+    if (!calm && h.animate) { h.style.transformOrigin = '50% 100%'; const k = lock ? 1 : 0.7, at = (y, r, sx = 1, sy = 1) => ({ transform: `translateY(${-y * k}px) rotate(${r * k}deg) scale(${sx},${sy})`, easing: 'ease-in-out' }); h.animate([at(0, 0), at(0, 0, 1.04, 0.95), at(20, -7), at(0, -4, 1.04, 0.96), at(20, 7), at(0, 4, 1.04, 0.96), at(26, -9), at(0, 0, 1.05, 0.95), at(0, 0)], { duration: 1800 }); }
+  }
   function jig(id, i, btn) {
     const o = ppl.get(id), ch = id === 'lock' ? S.who : o && o.f; if (!ch) return; if (btn) { $$('.mv button', lob).forEach(b => b.classList.remove('on', 'wait')); btn.classList.add('on'); }
-    const pg = $('.pg', pgs), off = () => { if (btn) btn.classList.remove('on', 'wait'); if (id === 'lock') pg.classList.remove('busy'); }; if (losses > 5) { off(); if (btn) toast('That one did not load. Try again.'); return; }
-    if (!T3 || !T3.ready(id)) { if (btn) btn.classList.add('wait'); pend.set(id, { i, btn, at: performance.now() }); return; }
-    if (id === 'lock') { $$('.say', lob).forEach(x => x.remove()); pg.classList.add('busy'); T3.front('lock'); } if (!T3.play(id, M3.emoteOf(ch, i), { vol: id === 'me' || id === 'lock' ? 1 : 0.55, done: off })) off();
+    const pg = $('.pg', pgs), off = () => { if (btn) btn.classList.remove('on', 'wait'); if (id === 'lock') pg.classList.remove('busy'); };
+    if (!T3 || !T3.ready(id)) { const q = { i, btn, at: performance.now() }; if (btn) btn.classList.add('wait'); pend.set(id, q); if (losses > 5) losses = 5; if (T3 && T3.failed(id)) T3.again(id); if (!T3 || !T3.men.has(id)) stage3(); setTimeout(() => { if (pend.get(id) === q) flatJig(id, i, off); }, 1300); return; }
+    if (id === 'lock') { $$('.say', lob).forEach(x => x.remove()); pg.classList.add('busy'); T3.front('lock'); } if (!T3.play(id, M3.emoteOf(ch, i), { vol: id === 'me' || id === 'lock' ? 1 : 0.55, done: off })) flatJig(id, i, off);
   }
   addEventListener('rs-jig', (e) => { const { id, k } = e.detail || {}; if (S.on && S.pg === 'home' && k >= 0 && !calm) jig(String(id), k); });
   // a tap on somebody: a little knock away from your finger, and straight back
@@ -543,7 +548,7 @@
   // ---------------------------------------------------------------- the locker's person: turned by a finger, and once round when picked
   function whirl() { if (T3 && T3.ready('lock')) { if (!calm) T3.spin('lock'); } else whirling = true; }
   // what they say, beside their head: their name is under their feet, where this never covers it
-  function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') return; const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
+  function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') return; { const h = $('.hint', pgs); if (h) h.remove(); } const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
     const { sh, p, cx } = geo(), hy = sh - FLR - (HT[S.who] - 0.13) * p, top = Math.max(56 + S.st, Math.min(62 + S.st, hy - 20)), h = e.offsetHeight; if (S.wide) { e.style.left = 'auto'; e.style.right = S.w - cx + 0.36 * p + 'px'; e.style.maxWidth = '210px'; } e.style.top = top + 'px'; e.style.setProperty('--ty', Math.max(8, Math.min(h - 30, hy - top - 8)) + 'px'); setTimeout(() => e.remove(), 3200); }
   lob.addEventListener('pointerdown', (ev) => { const e = ev.target.closest('.spin'); if (!e) return; const x = ev.clientX, y0 = T3 ? T3.yaw('lock') : 0; let mv = 0, lx = x, lt = ev.timeStamp, v = 0; try { e.setPointerCapture(ev.pointerId); } catch (er) {}
     const at = (cx) => y0 + (cx - x) / S.z * 0.0145, m = (q) => { if (Math.abs(q.clientX - x) / S.z > 4) mv = 1; if (!mv || !T3) return; const dt = Math.max(1, q.timeStamp - lt) / 1000; v = 0.6 * v + 0.4 * ((q.clientX - lx) / S.z * 0.0145 / dt); lx = q.clientX; lt = q.timeStamp; T3.turn('lock', at(q.clientX)); S.spun = true; const h = $('.hint', pgs); if (h) h.remove(); };
@@ -600,7 +605,7 @@
   // THE SIGN'S EDIBLE (the owner, 2026-12-24): a tap anywhere on it takes a bite out of some letter or other (two for RONNIE's, one
   // for SIMULATOR's: 21 to finish it). All gone, and only then: a burp, it pops back, and it can't be done again for 3 s. Left alone half eaten for six and a half seconds, it grows back
   let signRest = 0, growT = 0;
-  const eatSnd = (n) => import('./audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
+  const eatSnd = (n) => window.getJs('audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
   function nibble() {
     const letters = $$('.lgo i', pgs), left = EAT.map((n, q) => q).filter(q => EAT[q] < full(q)); if (letters.length !== 15 || !left.length || performance.now() < signRest) return;
     const q = left[Math.floor(Math.random() * left.length)], i = letters[q], big = q < 6, r = i.getBoundingClientRect(), gone = ++EAT[q] >= full(q), last = gone && left.length === 1;
@@ -692,7 +697,7 @@
   // a page's picture is then only a matter of putting it up. A game starting lets go of them (away, below); back from it, they come out of the browser's own store.
   // A new page's pictures go in this list, or in its own module's ahead()
   const HELD = new Map(), holdPic = (src) => { let e = HELD.get(src); if (!e) { const im = new Image(); e = { im }; HELD.set(src, e); e.p = new Promise(r => { im.onload = () => r(true); im.onerror = () => { HELD.delete(src); r(false); }; im.src = src; }); } return e.p; };
-  let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => import('./salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
+  let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => window.getJs('salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : window.getJs('camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : window.getJs('trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
     return [...str(pls[0]), u('plates'), u('s_' + c), u('b_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
@@ -704,7 +709,7 @@
     await many(picList(), 10); if (off()) return; carsMod().then(M => M.ahead().then(() => M.quiet(C.char(), off))).catch(() => {});      // (ROCKET LEAGUE's cars, trails and balls: one file. Then, in the quiet, what Dylan's workshop is made of)
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
-    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
+    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await window.getJs('breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
       const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|plates|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
     const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made; if (!off() && window.gameNotes) window.gameNotes();
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));

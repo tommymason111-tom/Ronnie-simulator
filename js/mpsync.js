@@ -22,6 +22,7 @@ import { track } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { juice } from './juice.js';
 import { NEW_ON } from './newitems.js';
+import { handsKey } from './bodies.js';
 import { holdItem, holdsPost, foodHolds } from './grips.js';      // (what other players hold, in their bodies' hands)
 
 const TYPES = Object.keys(FOODS);
@@ -99,7 +100,7 @@ export class MPSync {
   emote(id) {
     if (!this.net.connected) return; const e = emoteInfo(id); if (!e) return;      // (default emotes and every character's own)
     if (this.emoteGate && !this.emoteGate()) return;      // (PROP HUNT: a hider's a keg, kegs don't dance)
-    if ((this.emoteCool || 0) > performance.now()) return; this.emoteCool = performance.now() + 600;
+    const cool = (this.emoteCool || 0) - performance.now(); clearTimeout(this.emoteNext); if (cool > 0) { this.emoteNext = setTimeout(() => this.emote(id), cool + 5); return; } this.emoteCool = performance.now() + 600;      // (two quick taps: the second one's done as soon as it can be, never lost)
     this.net.send({ t: 'emote', e: id });
     if (this.selfBody && this.selfBody()) this.selfBody().doEmote(id);
     const P = this.player; this.words.show(e.icon + ' ' + e.name, P.head.clone().addScaledVector(P.fwd, 1.1).add({ x: 0, y: -0.1, z: 0 }), '#ff4fa3', 0.1, 1.6);
@@ -226,7 +227,7 @@ export class MPSync {
   // after everything else that moves things (the smoothing above). Their body's arm comes up to carry it (main.js)
   placeHeld() {
     const now = performance.now(), P = this.net.players;
-    if (P) for (const p of P.values()) { if (p.char && p.fedAs !== p.char) foodHolds(p.fedAs = p.char); const av = p.avatar; if (!av || av.foods) continue; const k = av.c && av.c.rag && av.c.rag.digits ? av.c.rag.modelKey : null; if (k) av.foods = foodHolds(k); }      // (how each of them holds things, 20 kB: asked for as soon as who they are is known, before their body, so it's in first and nothing hangs beside them)
+    if (P) for (const p of P.values()) { if (p.char && p.fedAs !== p.char) foodHolds(handsKey(p.fedAs = p.char)); const av = p.avatar; if (!av || av.foods) continue; const k = av.c && av.c.rag && av.c.rag.digits ? av.c.rag.modelKey : null; if (k) av.foods = foodHolds(k); }      // (how each of them holds things, 20 kB: asked for as soon as who they are is known, before their body, so it's in first and nothing hangs beside them)
     for (const it of this.items.items) {
       const id = it.handOf; if (!id) continue;
       const p = P && P.get(id), av = p && p.avatar, rag = av && av.c && av.c.rag;

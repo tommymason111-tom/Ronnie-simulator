@@ -1,5 +1,5 @@
 import fs from 'fs'; import { room } from './lib.mjs'; const OUT = process.argv[2]; fs.mkdirSync(OUT, { recursive: true }); const LAY = !!process.env.LAYERS;
-const { b, p, save } = await room({ layers: LAY, W: 1000, H: 1300 }); await p.evaluate(fs.readFileSync(new URL('./man.js', import.meta.url), 'utf8'));
+const { b, p, save } = await room({ layers: LAY, W: +(process.env.W || 1000), H: +(process.env.H || 1300) }); await p.evaluate(fs.readFileSync(new URL('./man.js', import.meta.url), 'utf8'));
 const J = await p.evaluate(async (LAY) => { const { tom, r, L, T } = STU, R = RS.renderer; const all = []; RS.scene.traverse(o => { if (o.isSkinnedMesh && (o === r.mesh || o.skeleton.bones.includes(r.mesh.skeleton.bones[0]) || /^tommy/.test(o.name))) all.push(o); }); for (const m of all) { m.layers.enable(L); m.castShadow = true; } STU.all = all;
   tom.active = false; tom.attacks = false; tom.state = 'idle'; r.setMode('anim'); r.placeAt(0, 0, 0); r.moveVel.set(0, 0, 0); tom.path = null; tom.faceYaw = 0; for (let i = 0; i < 150; i++) { RS.player.rig.position.set(0, 0, 4.5); tom.nextMove = 1e9; tom.speakT = 0; RS.sim(1 / 60, 1 / 60); }
   STU.cam = new T.OrthographicCamera(-.77, .77, 1.86, -.14, .05, 20); STU.cam.layers.set(L); MAN.g.visible = false;

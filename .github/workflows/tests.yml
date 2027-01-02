@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: x0, t: "crashstress. netfuzz. restsigns. seethrough. signread. sndshop.", b: chromium }
-          - { n: x1, t: "datenight. newlobby. rivals. selglow. skyline. sndsounds.", b: chromium }
-          - { n: x2, t: "gamefree. novindaloo. roomchurn. server. snd. sounds.", b: chromium }
-          - { n: x3, t: "hudoverlap. phbots. roomload. session. sndbots. spawn12.", b: chromium }
-          - { n: x4, t: "imp4. physics. roundhitch. settings. sndfire. squadload.", b: chromium }
-          - { n: x5, t: "jumpon. picmotion. runpubstart. sfxreload. sndgunhold. squadmp.", b: chromium }
-          - { n: x6, t: "loadscreen. propsmp. saladlocker. shaderburst. sndhud. stress20.", b: chromium }
-          - { n: x7, t: "loadstep. putback. saladpractice. shoulders. sndmemory. sweepmp.", b: chromium }
-          - { n: x8, t: "matviews. quality. seats. signal. sndpics. tablenums.", b: chromium }
-          - { n: x9, t: "mpdiff. readymodes. seccams. signfit. sndreplay. talk.", b: chromium }
+          - { n: play, t: "fives. fivesim. fivespos.", b: chromium }
+          - { n: play-ios, t: "fives. fivesui. fiveskit.", b: webkit }
+          - { n: look, t: "fiveslook. fivesview. fivesmoves. fivesgoal.", b: chromium }
+          - { n: look-ios, t: "fiveslook. fivesview. fivesgoal.", b: webkit }
+          - { n: cam, t: "fivescam. fivescorner. fivesfolk. fivesreal.", b: chromium }
+          - { n: crowd-ios, t: "fivesreal. fivesfolk. fivescorner.", b: webkit }
+          - { n: ui, t: "fivesui. fiveskit. fivespad. fivescup. fivesdraft.", b: chromium }
+          - { n: room, t: "fivesroom. fivesreplay. fivesfakes. fiveskick.", b: chromium }
+          - { n: open, t: "fivesopening. laid. outplay. sideplay. whosthere. acts.", b: chromium }
+          - { n: room-ios, t: "fivesroom. fivesreplay. fivesopening.", b: webkit }
     defaults:
       run:
         working-directory: tests

@@ -15,6 +15,7 @@ export default async function () {
   const C = checker('shoulders'), b = await launch();
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    await p.addInitScript(() => { try { sessionStorage.setItem('rs_newbody', '0'); } catch (e) {} });      // (the old body's own girdle and skin: the new ones have no girdle, and the patches behind their shoulders are drawn in by js/rig.js `k.drawn`, checked by newbody and armpath)
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     await p.evaluate(() => RS.renderer.setAnimationLoop(null));
     for (const ch of Object.keys(WHO)) {

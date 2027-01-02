@@ -33,16 +33,25 @@ const tackles = async (ids) => {
   }
   for (const o of who) o.force = ''; [m.ball.owner, m.phase] = kept; return { bad, ways, n, worst: +(worst * 100).toFixed(1), off: +(off * 100).toFixed(1), pts: skin.map(s => [s.L.length, s.R.length, s.hand.length]) };
 };
+// a bite, in goal with their hands out and on the move, from every part of a stride, by the two with the most stomach in an arm's way: it's at their mouth while they eat it, and stays there. (An arm well on its way up was
+// taken for one held back by their own body and sent back round it: Noah's pie was half a metre from his head, js/armpath.js stuck.) In the page
+const bites = async (ids) => { const f = RS.director.fives, m = f.match, v = f.view, DT = 1 / 30, far = { n: 0, most: 0, at: '' }; RS.renderer.setAnimationLoop(null); v.skipReplay(); const V = new RS.THREE.Vector3(), who = ids.map(id => v.bodies.find(o => o && m.men[o.slot].id === id)).filter(o => o && o.ready), kept = [m.ball.owner, m.phase], goalie = who.map(o => m.men[o.slot].keeper); m.phase = 'play'; m.ball.owner = -1;
+  for (let i = 0; i < 1200 && !v.bits; i++) { v.update(DT, m, -1); await new Promise(r => setTimeout(r, 24)); } if (!v.bits || who.length !== ids.length) return far;
+  for (const speed of [0, 1.3, 2.1]) for (let j = 0; j < 8; j++) { who.forEach((o, i) => { Object.assign(m.men[o.slot], { x: -3 + i * 4, z: -5, vx: 0, vz: speed, face: 0, out: 0, sig: 0, stun: 0, act: 'run', t: 1, keeper: !speed }); o.fresh(); }); m.ball.x = -1; m.ball.z = 0; m.ball.y = 0.11; const on = Math.round((0.7 + j * 0.07) / DT);
+    for (let k = 0; k < on + 15; k++) { for (const o of who) { const w = m.men[o.slot]; w.z += w.vz * DT; if (k >= on) { w.act = 'eat'; w.sc = j & 1 ? 'pie' : 'burger'; w.t = (k - on + 1) * DT; } } v.update(DT, m, -1);
+      if (k >= on + 10) for (const o of who) { const h = v.bits.hand[o.slot], q = o.r.parts.head.body.position; if (!h || !h.visible) continue; far.n++; const e = h.getWorldPosition(V).distanceTo(q); if (e > far.most) { far.most = e; far.at = `${m.men[o.slot].id}'s ${m.men[o.slot].sc} at ${speed} m/s, ${((k - on + 1) * DT).toFixed(2)} s in`; } } } await new Promise(r => setTimeout(r, 0)); }
+  who.forEach((o, i) => { Object.assign(m.men[o.slot], { act: 'run', sc: '', t: 1, keeper: goalie[i] }); }); [m.ball.owner, m.phase] = kept; return far; };
 export default async function () {
   const C = checker('fivesview');
   // everybody has their match body, their crowd body and their ref: right mark, right sizes, no point of them metres away
-  const ids = fs.readdirSync(DIR).filter(f => f.endsWith('.lod')).map(f => f.slice(0, -4)); C.ok(ids.length === 16, 'bodies for the match: ' + ids.length + ' of 16');
+  const ids = fs.readdirSync(DIR).filter(f => f.endsWith('.lod')).map(f => f.slice(0, -4)); { const n = ids.filter(i => !i.endsWith('_body')).length, m = ids.length - n; C.ok(n === 16 && m === 16, `bodies for the match: ${n} of 16, and ${m} of the 16 new ones`); }      // (today's, and the new bodies' beside them: js/bodies.js)
   for (const id of ids) for (const e of ['fan', 'ref']) { const f = path.join(DIR, id + '.' + e); if (!fs.existsSync(f)) { C.ok(false, `no ${id}.${e}`); continue; } const b = fs.readFileSync(f), h = new Uint32Array(b.buffer.slice(b.byteOffset, b.byteOffset + 32)), pad = (n) => (n + 3) & ~3;
     C.ok(h[0] === 0x4e414635 && h[1] === 2 && h[7] > 0 && b.length === 64 + pad(h[4]) + pad(h[5]) + h[6], `${id}.${e} isn't whole`); C.ok(h[3] / 3 < (e === 'ref' ? 15000 : 14000), `${id}.${e}: ${h[3] / 3} triangles`); }
   const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true }), F = (f, a) => p.evaluate(f, a), till = (f, t = 45000) => p.waitForFunction(f, null, { timeout: t, polling: 30 }).then(() => true, () => false);
   try {
     await startGame(p, { place: 'cage', mode: 'fives' }); await till(() => RS.director.fives && RS.director.fives.state === 'pick'); await F(() => { const f = RS.director.fives; f.o.scran = true; f.sides = [['ben', 'ronnie', 'tommy', 'chloe', 'noah', 'ethan'], ['joe', 'lewis', 'harry', 'dylan', 'connor', 'alfie']]; f.draw(); f.act('kick'); }); C.ok(await till(() => RS.director.fives.state === 'match'), 'it never kicked off');
     const tk = await F(tackles, TRIO); if (process.env.PRINT) console.log('  ' + JSON.stringify(tk)); for (const s of tk.bad) C.ok(false, 'tackles: ' + s); for (const k of ['poke', 'slide', 'slup', 'upS', 'stTrip', 'stSpin', 'stHop', 'stWide', 'stReel', 'fallS', 'fallT', 'fallL', 'upB', 'upF']) C.ok(tk.ways[k] > 0, `never saw one: ${k}`); C.ok(tk.off < 4, `a foot that's down is ${tk.off} cm from where it was put`); console.log(`  tackles: ${tk.n} looked at, the lowest hand or foot ${tk.worst} cm, feet that are down within ${tk.off} cm of their spot`);
+    { const e = await F(bites, ['noah', 'ben']); C.ok(e.n > 150 && e.most < 0.4, `a bite, ${e.at}: ${e.most.toFixed(2)} m from their head (${e.n} looked at)`); console.log(`  bites: ${e.n} looked at, the furthest from their head ${e.most.toFixed(2)} m (${e.at})`); }
     if (process.env.FV === 'tackle') { C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | ')); return C.fails; }
     // moved on by hand from here, thirty a second, each frame looked at
     const r = await F(async () => {

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { COLS, BIBS, ink, drawBadge, keepers } from './teamkit.js';
 import { SIDE } from './data.js';
+import { farKey } from '../bodies.js';
 
 let VER = ''; try { VER = new URL(import.meta.url).search; } catch (e) {}
 export const NUM = [1, 3, 2, 11, 7, 9];
@@ -18,8 +19,15 @@ export function signOf(g) { const P = g.attributes.position, I = g.index; let h 
 // edges are covered). NECK: whose own collar is higher than where their neck starts.
 // FOLDS: whose top folds over at the shoulder as the arm comes down, where the lighter list's a good way off the real thing (PULL, below)
 const LONG = { ronnie: 0.075, tommy: 0.05, noah: 0.07, connor: 0.065 }, LOW = { ronnie: 0.055, noah: 0.045, connor: 0.04, alfie: 0.05 }, OPEN = { tommy: 0.3, ben: 0.3 }, NECK = { ethan: 0.045, connor: 0.012 }, FOLDS = { chloe: 0.032, tommy: 0.032 };
+// THE NEW BODIES (js/bodies.js), measured on each as it was made, its arms straight out (tools/fives/kits.mjs FLAT=1 draws them with a ruler). Metres: how far out their own sleeves go, and how low their own top comes, a
+// centimetre past each so nothing of theirs is left: whoever's in long sleeves has a long-sleeved shirt. Then how much higher than usual their collar is, and OPEN as above.
+// Then where the top edge of what's round their neck is, seen from the side: from the back (how far forward, how high from where their head starts) to the front, in a straight line, level past both ends. With a third point it drops away there, and the front's the round neck everybody else has. Below it's all shirt.
+// HOODS: one that's thrown open has no band round it, which would come and go over its folds
+const FIT = { ronnie: [0.405, 0.83, 0, 0, -0.043, 0.01, 0.087, -0.048], tommy: [0.362, 0.815, 0.02, 0.3, -0.052, 0.029, 0.062, -0.032], chloe: [0.322, 0.875, 0, 0, -0.075, 0.006, 0, -0.045, 0.03, -0.15], lewis: [0.396, 0.957, 0, 0, -0.046, -0.033, 0.075, -0.09], harry: [0.7, 0.87, 0.03, 0.01, -0.045, 0.063, 0.106, 0], aidan: [0.72, 0.855, 0.03, 0.3, -0.04, 0.026, 0.056, -0.036], noah: [0.438, 0.775, 0, 0, -0.063, 0.013, 0.03, -0.035, 0.05, -0.15], oliver: [0.738, 0.858, 0.03, 0.01, -0.079, 0.06, 0.102, -0.035], dylan: [0.344, 0.813, 0, 0, -0.04, -0.008, 0.073, -0.06], connor: [0.45, 0.827, 0.012, 0, -0.065, 0.039, 0.067, -0.023], ethan: [0.403, 0.85, 0.055, 0, -0.063, 0.082, 0.063, 0.024], ian: [0.742, 0.804, 0.03, 0.01, -0.103, 0.128, 0.102, -0.002], alfie: [0.384, 0.84, 0.01, 0, -0.047, 0.021, 0.034, -0.035, 0.05, -0.15], aidanw: [0.371, 0.833, 0, 0, -0.08, -0.006, 0.053, -0.028, 0.07, -0.15], ben: [0.583, 0.842, 0.02, 0.3, -0.043, 0.045, 0.067, -0.04], joe: [0.7, 0.837, 0.03, 0.3, -0.09, 0.124, 0.07, 0.026] }, HOODS = new Set(['joe', 'ian']);
+const edge = (F, y) => { const go = (i) => { const b = (F[i + 3] - F[i + 1]) / (F[i + 2] - F[i]); return [y + F[i + 1] - b * F[i], b]; }, A = go(4); return [...A, y + F[5], ...(F.length > 8 ? go(6) : A), F.length > 8 ? 0 : y + F[F.length - 1]]; };
 // where a shirt sits on this body, in its bind: arms straight out (metres). cuff: how far out its sleeves come
-export function bibShape(r) { const p = r.parts, a = p.uArmL.def.a, k = r.height / 1.68; return { sx: Math.abs(a.x), sy: a.y, neck: p.head.def.a.y + (NECK[r.qlodId || r.modelKey] || 0) * k, hem: p.uLegL.def.a.y + (0.015 - (LOW[r.qlodId || r.modelKey] || 0)) * k, zc: p.chest.def.center.z, za: a.z, k, cuff: Math.abs(a.x) + Math.max(0.155 * k, 0.56 * Math.abs(p.uArmL.def.b.x - a.x)) + (LONG[r.qlodId || r.modelKey] || 0) * k, open: OPEN[r.qlodId || r.modelKey] || 0, pull: FOLDS[r.qlodId || r.modelKey] || PULL }; }
+export function bibShape(r) { const p = r.parts, a = p.uArmL.def.a, k = r.height / 1.68, key = String(r.qlodId || r.modelKey || ''), id = key.replace(/_body$/, ''), F = id !== key || /_body$/.test(r.modelKey || '') ? FIT[id] : null;
+  return { sx: Math.abs(a.x), sy: a.y, neck: p.head.def.a.y + (F ? F[2] || 0 : (NECK[id] || 0) * k), hem: F ? F[1] : p.uLegL.def.a.y + (0.015 - (LOW[id] || 0)) * k, zc: p.chest.def.center.z, za: a.z, k, cuff: F ? F[0] : Math.abs(a.x) + Math.max(0.155 * k, 0.56 * Math.abs(p.uArmL.def.b.x - a.x)) + (LONG[id] || 0) * k, open: (F ? F[3] : OPEN[id]) || 0, pull: FOLDS[id] || PULL, line: F && F.length > 4 ? edge(F, p.head.def.a.y) : null, hood: HOODS.has(id) }; }
 // fetched and unpacked once a person: { sig, n, all: both lists, one after the other, l1, l2, bib: [from, how many] }
 export function readLod(buf, m) {
   const h = new Uint32Array(buf.slice(0, 40)); if (h[0] !== 0x444c5635 || h[1] !== 2) throw new Error('lod file'); const cnt = [h[6], h[8]], len = [h[7], h[9]], size = h[3] < 65536 ? 2 : 4, all = size === 2 ? new Uint16Array(cnt[0] + cnt[1]) : new Uint32Array(cnt[0] + cnt[1]);
@@ -27,22 +35,22 @@ export function readLod(buf, m) {
   return { sig: h[2], n: h[3], base: h[4], all, l1: [0, cnt[0]], l2: [cnt[0], cnt[1]], bib: [0, h[5]] };
 }
 export function fetchLod(id) {
-  if (!FILES.has(id)) FILES.set(id, (async () => { const r = await fetch('./assets/fives/' + id + '.lod' + VER); if (!r.ok) throw new Error('lod ' + r.status); const b = await r.arrayBuffer(); await MeshoptDecoder.ready; return readLod(b, MeshoptDecoder); })().catch((e) => { FILES.delete(id); return null; }));
+  if (!FILES.has(id)) FILES.set(id, (async () => { const r = await fetch('./assets/fives/' + farKey(id) + '.lod' + VER); if (!r.ok) throw new Error('lod ' + r.status); const b = await r.arrayBuffer(); await MeshoptDecoder.ready; return readLod(b, MeshoptDecoder); })().catch((e) => { FILES.delete(id); return null; }));
   return FILES.get(id);
 }
 export const forgetLods = () => FILES.clear();
 
 // The bib was only what's round the trunk. A shirt's the tops of their arms too: those triangles of the first list go next to the trunk's, once a person, so it's still
 // one stretch of the one list (the order they're in makes no odds to the body itself)
-const ARM = /arm|hand|finger|thumb/i, HEAD = /head|jaw|hair/i;
+const rim = (S, z) => Math.max(S.line[5], Math.min(S.line[2], S.line[0] + S.line[1] * z, S.line[3] + S.line[4] * z)), ARM = /arm|hand|finger|thumb/i, HEAD = /head|jaw|hair/i;
 function sleeves(rag, lod, S) {
   if (lod.sl !== undefined) return; lod.sl = 0; const g = rag.qlod ? rag.qlod.base : rag.mesh.geometry, P = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, B = rag.mesh.skeleton.bones, kind = B.map(b => (HEAD.test(b.name) ? 2 : ARM.test(b.name) ? 1 : 0)), A = lod.all, end = lod.l1[1], seen = new Map(), out = S.cuff + 0.2 * S.k;
-  const ok = (v) => { let r = seen.get(v); if (r === undefined) { const x = Math.abs(P.getX(v)), y = P.getY(v); r = (x > S.sx * 0.7 && x < out && Math.abs(y - S.sy) < 0.2 * S.k) || (x < S.sx * (y < S.sy - 0.2 * S.k ? 1.6 : 0.7) && y > S.hem - 0.2 * S.k && y < S.neck + 0.06 * S.k); if (r) { let h = 0; for (let j = 0; j < 4; j++) if (kind[si.getComponent(v, j)] === 2) h += sw.getComponent(v, j); r = h < 0.5; } seen.set(v, r); } return r; };
+  const ok = (v) => { let r = seen.get(v); if (r === undefined) { const x = Math.abs(P.getX(v)), y = P.getY(v); r = (x > S.sx * 0.7 && x < out && Math.abs(y - S.sy) < 0.2 * S.k) || (x < S.sx * (y < S.sy - 0.2 * S.k ? 1.6 : 0.7) && y > S.hem - 0.2 * S.k && y < (S.line ? rim(S, P.getZ(v)) + 0.04 : S.neck + 0.06 * S.k)); if (r) { let h = 0; for (let j = 0; j < 4; j++) if (kind[si.getComponent(v, j)] === 2) h += sw.getComponent(v, j); r = h < 0.5; } seen.set(v, r); } return r; };
   // (every triangle that's any of it inside the outline, however far out its other corners are: one left off is a bite out of the cuff)
-  const inside = (v) => { const y = P.getY(v); return Math.abs(P.getX(v)) < S.cuff && y > S.hem && y < S.neck + 0.02 * S.k; };
+  const inside = (v) => { const y = P.getY(v); return Math.abs(P.getX(v)) < S.cuff && y > S.hem && y < Math.max(S.line ? rim(S, P.getZ(v)) : 0, S.line && S.line[5] ? 0 : S.neck + 0.02 * S.k); };
   let to = lod.bib[1]; for (let i = to; i < end; i += 3) if (ok(A[i]) && ok(A[i + 1]) && ok(A[i + 2]) && (inside(A[i]) || inside(A[i + 1]) || inside(A[i + 2]))) { for (let c = 0; c < 3; c++) { const t = A[to + c]; A[to + c] = A[i + c]; A[i + c] = t; } to += 3; } lod.sl = to - lod.bib[1]; lod.bib = [0, to];
   // (and of those, the ones well inside the shirt's edges come first: across the pitch their own clothes aren't drawn under it, a third of a body nobody could see)
-  const m = 0.025 * S.k, deep = (v) => { const x = Math.abs(P.getX(v)), y = P.getY(v); return x < S.cuff - m && y > S.hem + m && (Math.hypot(x / (0.084 * S.k), Math.max(0, S.neck + 0.035 * S.k - y) / (0.1 * S.k)) - 1) * 0.084 * S.k > m; };
+  const m = 0.025 * S.k, deep = (v) => { const x = Math.abs(P.getX(v)), y = P.getY(v); return x < S.cuff - m && y > S.hem + m && ((S.line && y < rim(S, P.getZ(v)) - 1.5 * m) || (!(S.line && S.line[5]) && Math.hypot(x / (0.084 * S.k), Math.max(0, S.neck + 0.035 * S.k - y) / (0.1 * S.k)) - 1) * 0.084 * S.k > m); };
   let hid = 0; for (let i = 0; i < to; i += 3) if (deep(A[i]) && deep(A[i + 1]) && deep(A[i + 2])) { for (let c = 0; c < 3; c++) { const t = A[hid + c]; A[hid + c] = A[i + c]; A[i + c] = t; } hid += 3; } lod.hid = hid;
   // (and from further off than the whole pitch, where 3 cm is less than a dot of the screen: every point to the nearest of a few over the same bone and the same bit of their picture, and nothing under the shirt. The opening sees all twelve from 60 metres)
   const CELL = 0.03 * S.k, uv = g.attributes.uv; let rep = new Map(), own = new Map(), pic = uv; const near = (v) => { let r = own.get(v); if (r === undefined) { let b = 0; for (let j = 1; j < 4; j++) if (sw.getComponent(v, j) > sw.getComponent(v, b)) b = j; const q = (x) => Math.round(x / CELL) + 256, key = ((q(P.getX(v)) * 512 + q(P.getY(v))) * 512 + q(P.getZ(v))) * 256 + si.getComponent(v, b) + '/' + (pic ? Math.round(uv.getX(v) * 24) * 64 + Math.round(uv.getY(v) * 24) : 0); r = rep.get(key); if (r === undefined) rep.set(key, r = v); own.set(v, r); } return r; };
@@ -52,6 +60,19 @@ function sleeves(rag, lod, S) {
   const I = g.index, B2 = I && I.array; if (!B2 || !B2.length || g.groups.length || I.under !== undefined) return; const D = new Uint8Array(P.count); let u = 0; for (let i = 0; i < B2.length; i += 3) { let k = 0; for (let c = 0; c < 3; c++) { const v = B2[i + c]; if (!D[v]) D[v] = deep(v) ? 2 : 1; if (D[v] === 2) k++; else break; } if (k < 3) continue; for (let c = 0; c < 3; c++) { const t = B2[u + c]; B2[u + c] = B2[i + c]; B2[i + c] = t; } u += 3; }
   I.under = u; I.needsUpdate = true; }
 
+// A SHIRT OVER A JACKET HANGS STRAIGHT FROM ONE THING TO THE NEXT: it doesn't go in between an open front's two edges or round a pocket. Who's in something with a shape of its own (DRAPE), how far each point of the trunk goes out
+// to lie on a cloth drawn tight round all of it at that height: level by level, as far as anything goes each way (h), then the nearest of those to where the point is. Two numbers a point, once a person
+const DRAPE = new Set(['tommy', 'harry', 'aidan', 'oliver', 'ian', 'ben', 'joe']), WAYS = 48, OUT = 0.12, st = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function drape(g, lod, S) {
+  if (lod.out) return lod.out; const P = g.attributes.position, A = lod.all, n = lod.bib[1], k = S.k, STEP = 0.025 * k, lo = S.hem - 0.1 * k, N = Math.ceil((S.neck + 0.1 * k - lo) / STEP) + 1, h = new Float32Array(N * WAYS).fill(-1), c = [], sn = [], O = new Int16Array(P.count * 2), had = new Uint8Array(P.count), arm = (x, y) => st(S.sx * 0.55, S.sx * 0.95, Math.abs(x)) * st(-0.24, -0.08, (y - S.sy) / k);
+  for (let w = 0; w < WAYS; w++) { c.push(Math.cos(w / WAYS * 2 * Math.PI)); sn.push(Math.sin(w / WAYS * 2 * Math.PI)); }
+  for (let i = 0; i < n; i++) { const v = A[i]; if (had[v]) continue; had[v] = 1; const x = P.getX(v), y = P.getY(v), z = P.getZ(v) - S.zc; if (arm(x, y) > 0.15 || y < S.hem - 0.01) continue; const r = Math.round((y - lo) / STEP); if (r < 0 || r >= N) continue; for (let w = 0; w < WAYS; w++) { const d = x * c[w] + z * sn[w], j = r * WAYS + w; if (d > h[j]) h[j] = d; } }
+  // (no level's empty, and each is eased into the ones above and below it)
+  const get = (r, w) => { for (let q = 0; q < N; q++) { if (r - q >= 0 && h[(r - q) * WAYS + w] > 0) return h[(r - q) * WAYS + w]; if (r + q < N && h[(r + q) * WAYS + w] > 0) return h[(r + q) * WAYS + w]; } return 0; }, H2 = new Float32Array(h.length); for (let r = 0; r < N; r++) for (let w = 0; w < WAYS; w++) { let m = 0, t = 0; for (let q = -2; q <= 2; q++) { const e = [1, 2, 3, 2, 1][q + 2]; m += e * get(Math.min(N - 1, Math.max(0, r + q)), w); t += e; } H2[r * WAYS + w] = m / t; }
+  for (let v = 0; v < P.count; v++) { if (!had[v]) continue; const x = P.getX(v), y = P.getY(v), z = P.getZ(v) - S.zc, w0 = (1 - arm(x, y)) * (1 - st(S.sy + 0.04 * k, S.neck, y)), R = Math.hypot(x, z); if (w0 <= 0 || R < 1e-3) continue; const f = Math.min(N - 1.001, Math.max(0, (y - lo) / STEP)), r0 = f | 0, e = f - r0; let to = 9;
+    for (let w = 0; w < WAYS; w++) { const q = (x * c[w] + z * sn[w]) / R; if (q > 0.2) to = Math.min(to, (H2[r0 * WAYS + w] * (1 - e) + H2[(r0 + 1) * WAYS + w] * e) / q); } const d = Math.min(OUT, Math.max(0, to - R)) * w0 / OUT * 32767; O[v * 2] = Math.round(x / R * d); O[v * 2 + 1] = Math.round(z / R * d); }
+  return (lod.out = O); }
+
 // ---- the shirt's look: the game's plain cloth, cut to shape. (transparent, and before anything else that is: only the last pixel of its edges, so they're soft against the skin)
 // the one picture: five to a row, a side to a row (name, then number, in the kit's own colours), and the two badges underneath
 const W = 512, H = 352, CW = 102, CH = 92, BG = 68;
@@ -59,12 +80,13 @@ const W = 512, H = 352, CW = 102, CH = 92, BG = 68;
 // that it's DRAWN a little nearer than it is (PULL metres, along the line you're looking down): that changes which of the two is seen, never the outline.
 // bibDir: straight out from the middle of the trunk or of the arm. The push goes that way more than along the skin (where a garment's pieces meet their skins face different ways, and the
 // shirt came apart in little gaps along every seam), and the light on it is mostly that way too: what's raised on their own top, a pocket or some lettering, isn't on this one
-const PULL = 0.024, VTX = `uniform vec4 uBib; uniform vec4 uZ; uniform vec4 uPush; varying vec3 vBib;
+const PULL = 0.024, VTX = `attribute vec2 aOut; uniform vec4 uBib; uniform vec4 uZ; uniform vec4 uPush; varying vec3 vBib;
 float bibArm(vec3 p) { return smoothstep(uBib.x * 0.6, uBib.x * 1.05, abs(p.x)) * smoothstep(-0.16, -0.06, (p.y - uBib.y) / uZ.y); }
-vec3 bibDir(vec3 p, float a) { return normalize(p - mix(vec3(p.x * 0.4, min(p.y, uBib.y - 0.09 * uZ.y), uZ.x), vec3(p.x, uBib.y, uPush.z), a) + 1e-5); }\n`, FRG = `uniform vec4 uBib; uniform vec4 uZ; uniform vec3 uMain; uniform vec3 uSec; uniform vec3 uTrim; uniform float uPat; uniform sampler2D uArt; varying vec3 vBib;
+vec3 bibDir(vec3 p, float a) { return normalize(p - mix(vec3(p.x * 0.4, min(p.y, uBib.y - 0.09 * uZ.y), uZ.x), vec3(p.x, uBib.y, uPush.z), a) + 1e-5); }\n`, FRG = `uniform vec4 uBib; uniform vec4 uZ; uniform vec3 uMain; uniform vec3 uSec; uniform vec3 uTrim; uniform float uPat; uniform sampler2D uArt; uniform vec3 uNk; uniform vec4 uNl; varying vec3 vBib;
 float bibEdge(vec3 p) {
   float k = uZ.y, x = abs(p.x); vec2 n = vec2(x / (0.084 * k), max(0.0, uBib.z + 0.035 * k - p.y) / (mix(0.07, 0.1, smoothstep(-0.05, 0.05, (p.z - uZ.x) / k)) * k));
-  return min(min((length(n) - 1.0) * 0.084 * k, p.y - uBib.w), uZ.w - x);
+  float e = (length(n) - 1.0) * 0.084 * k; if (uNk.z > 0.0) { float l = max(uNl.w - p.y, min(uNk.z - p.y, min((uNk.x + uNk.y * p.z - p.y) / length(vec2(1.0, uNk.y)), (uNl.x + uNl.y * p.z - p.y) / length(vec2(1.0, uNl.y))))); e = uNl.w > 0.0 ? l : max(e, l); }
+  return min(min(e, p.y - uBib.w), uZ.w - x);
 }
 // how much of the second colour there is here: u across them and v down from the shoulder, as if they were all 1.68 m
 float bibPat(vec2 u, float arm) {
@@ -82,13 +104,13 @@ float bibPat(vec2 u, float arm) {
 }\n`;
 const cell = (side, role) => { const n = side * SIDE + role; return [n % 5 * CW / W, 1 - (Math.floor(n / 5) + 1) * CH / H, CW / W, CH / H]; };      // (five to a row, so everybody's number is as sharp as it was)
 function shirtMat(art, U, side, shape, role) {
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true }), at = cell(side, role), k = shape.k, u = { uPush: { value: new THREE.Vector4(0.005 * k, 0.0025 * k, shape.za, shape.open) }, uBib: { value: new THREE.Vector4(shape.sx, shape.sy, shape.neck, shape.hem) }, uZ: { value: new THREE.Vector4(shape.zc, k, shape.pull, shape.cuff) }, uBack: { value: new THREE.Vector4(...at) }, uBadge: { value: new THREE.Vector4(side * BG / W, 0, BG / W, BG / H) }, uArt: { value: art }, ...U };
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = VTX + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nfloat bA = bibArm(position); vec3 bD = bibDir(position, bA); objectNormal = normalize(mix(objectNormal, bD, mix(0.62, 0.45, bA)));')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBib = position; transformed += mix(bD, normal, uPush.w) * mix(uPush.x, uPush.y, bA);')
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, forceSinglePass: true }), at = cell(side, role), k = shape.k, u = { uPush: { value: new THREE.Vector4(0.005 * k, 0.0025 * k, shape.za, shape.open) }, uBib: { value: new THREE.Vector4(shape.sx, shape.sy, shape.neck, shape.hem) }, uZ: { value: new THREE.Vector4(shape.zc, k, shape.pull, shape.cuff) }, uBack: { value: new THREE.Vector4(...at) }, uBadge: { value: new THREE.Vector4(side * BG / W, 0, BG / W, BG / H) }, uArt: { value: art }, uNk: { value: new THREE.Vector3(...(shape.line || [0, 0, 0]).slice(0, 3)) }, uNl: { value: new THREE.Vector4(...(shape.line || [0, 0, 0, 0, 0]).slice(3, 5), shape.hood ? 1 : 0, shape.line ? shape.line[5] : 0) }, ...U };
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = VTX + s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nfloat bA = bibArm(position); vec3 bP = position + vec3(aOut.x, 0.0, aOut.y) * ${OUT}; vec3 bD = bibDir(bP, bA); objectNormal = normalize(mix(objectNormal, bD, mix(uPush.w > 0.0 ? 0.92 : 0.62, 0.45, bA)));`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBib = bP; transformed = bP + mix(bD, normal, uPush.w) * mix(uPush.x, uPush.y, bA);')
       .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = projectionMatrix * vec4(mvPosition.xyz * (1.0 - uZ.z / max(0.2, length(mvPosition.xyz))), 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }');
-    s.fragmentShader = 'uniform vec4 uBack; uniform vec4 uBadge;\n' + FRG + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = 'uniform vec4 uBack; uniform vec4 uBadge;\n' + FRG + s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);').replace('#include <color_fragment>', `#include <color_fragment>
   float bE = bibEdge(vBib), bk = uZ.y, bS = clamp(bE / max(1e-5, fwidth(bE)) + 0.5, 0.0, 1.0); if (bS <= 0.0) discard; vec2 bu = vec2(vBib.x, vBib.y - uBib.y) / bk; diffuseColor.rgb = mix(uMain, uSec, bibPat(bu, bu.y > -0.14 ? (abs(vBib.x) - uBib.x * 1.02) / bk : -1.0));
-  float bT = smoothstep(0.014, 0.018, vBib.y - uBib.w < bE + 1e-4 ? 1.0 : bE); diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, bT); diffuseColor.a = bS;
+  float bT = smoothstep(0.014, 0.018, vBib.y - uBib.w < bE + 1e-4 || (uNl.z > 0.0 && abs(vBib.x) < uBib.x * 1.3 && vBib.y > uBib.y - 0.05) ? 1.0 : bE); diffuseColor.rgb = mix(uTrim, diffuseColor.rgb, bT); diffuseColor.a = bS;
   bool bB = vBib.z < uZ.x; vec4 bA = bB ? uBack : uBadge; vec2 bq = (bB ? vec2(-bu.x / 0.32, (bu.y + 0.145) / 0.29) : vec2(bu.x - 0.085, bu.y + 0.115) / 0.088) + 0.5, bI = step(vec2(0.0), bq) * step(bq, vec2(1.0));
   vec4 bt = texture2D(uArt, bA.xy + bq * bA.zw) * bI.x * bI.y; diffuseColor.rgb = diffuseColor.rgb * (1.0 - bt.a) + bt.rgb;`); };
   m.customProgramCacheKey = () => 'fivesbib'; return m;
@@ -115,6 +137,7 @@ export class Kit {
     const S = bibShape(rag); if (side >= 0) sleeves(rag, lod, S); K.J = new THREE.BufferAttribute(lod.all, 1);
     // (always a shape of its own over the same points: it's what holds the lists on the chip, and lets go of them: drop())
     const b = K.bg = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) b.setAttribute(n, g.attributes[n]); b.setIndex(K.J); b.setDrawRange(lod.bib[0], lod.bib[1]);
+    if (side >= 0 && DRAPE.has(String(rag.qlodId || rag.modelKey).replace(/_body$/, ''))) b.setAttribute('aOut', new THREE.BufferAttribute(drape(g, lod, S), 2, true));
     if (side >= 0) { const m = new THREE.SkinnedMesh(b, shirtMat(this.art(), this.U[role ? side : side + 2], side, S, role)); m.bindMode = rag.mesh.bindMode; m.bind(rag.mesh.skeleton, rag.mesh.bindMatrix); m.frustumCulled = false; m.raycast = () => {}; m.name = 'fives bib'; m.renderOrder = -1; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); rag.mesh.parent.add(m); K.bib = m; K.skip = lod.hid || 0; rag._skinN = -1; if (K.fits && K.index.under) g.setDrawRange(K.index.under, Infinity); }
     return K;
   }
