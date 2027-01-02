@@ -61,6 +61,6 @@ def main(src, out):
         an = J['foot_' + s]; foot = legs[s] & (Y < an[1] + .09); D = hung(foot, an[1] - .03, low - .03, 8, 0.); near = away(foot); t = ss(an[1] + .0, an[1] - .03, Y); D = near * (1 - t) + D * t - .0075 - .0045 * (Y < low + .020) ; D = np.maximum(D, low + .0015 - Y); surface(D, 'shoe_' + s, 1500, [lambda V: an[1] + .018 + .12 * np.clip(an[2] - V[:, 2] - .02, -.03, .05) - V[:, 1]], 1.0, low + .021)
     Ps, Fs, pt, col, o = [], [], [], [], 0
     for i, (name, V, T) in enumerate(parts): c = np.full(len(T), 150 if name == 'tshirt' else 95 if name == 'shorts' else 62); c[(name[:4] == 'shoe') & (V[T][:, :, 1].mean(1) < low + .021)] = 205; Ps.append(V); Fs.append(T + o); pt += [i] * len(T); col.append(c); o += len(V)
-    hides = dict(tshirt=['chest', 'back', 'belly', 'hips', 'neck', 'shoulder_l', 'shoulder_r', 'upperarm_l', 'upperarm_r'], shorts=['hips', 'belly', 'back', 'thigh_l', 'thigh_r'], shoe_l=['foot_l', 'shin_l'], shoe_r=['foot_r', 'shin_r'])
+    hides = dict(tshirt=['chest', 'back', 'belly', 'neck', 'shoulder_l', 'shoulder_r', 'upperarm_l', 'upperarm_r'], shorts=['belly', 'back', 'thigh_l', 'thigh_r'], shoe_l=['foot_l', 'shin_l'], shoe_r=['foot_r', 'shin_r'])
     np.savez_compressed(out, P=np.concatenate(Ps), F=np.concatenate(Fs), part=np.array(pt), grey=np.concatenate(col), names=np.array([p[0] for p in parts]), hides=json.dumps(hides))
 if __name__ == '__main__': main(*sys.argv[1:3])
