@@ -44,7 +44,7 @@ import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade, readFromSteps, isLent } from './letgo.js';
 import { armsWithin, armLive, armsPosing } from './joints.js';      // (what an arm can and can't do, for everybody)
-import { swellAt, SW } from './armpath.js';      // (...and how it gets from one place to another: it puts itself in joints.js ARMS.path)
+import { swellAt, bellyLine, SW } from './armpath.js';      // (...and how it gets from one place to another: it puts itself in joints.js ARMS.path)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
 
@@ -309,17 +309,20 @@ export const BEHIND = { rest: null };
 const NEVER = () => new Promise(() => {}), behind = (rag, shown = false) => { if (rag.gone && !rag.fp) return NEVER(); const p = rag.turns ? rag.turns() : BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
 
 // a body's belly swell, point by point (addBellyMorph: what's what)
-function swellOf({ pos, si, sw, torso, coarse, kH, y0, y1, bellyY, zc, W, D }) {
-  const n = pos.count, d = new Float32Array(n * 3), v = new THREE.Vector3(), S = { kH, y0, y1, bellyY, zc, W, D }; if (!pos.array || pos.array.length < n * 3) return d;      // (a body that's been let go of)
-  const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) { const b = si.getComponent(i, j); if (torso.has(coarse ? coarse[b] : b)) t += sw.getComponent(i, j); } return t; };
-  for (let i = 0; i < n; i++) {
-    v.fromBufferAttribute(pos, i); if (v.y < y0 - 0.12 * kH || v.y > y1 - 0.05 * kH) continue;
-    if (Math.abs(v.x) > W * 2.2) continue;                                               // (not the arms hanging by the sides)
-    swellAt(S, v.x, v.y, v.z, torsoShare(i));
-    d[i * 3] = SW[0]; d[i * 3 + 1] = SW[1]; d[i * 3 + 2] = SW[2];                          // (wider at the waist and hips; the belly hangs a bit; out the front, and a bit deeper all round: js/armpath.js swellAt)
+function swellOf({ pos, si, sw, torso, coarse, S }) {
+  const n = pos.count, d = new Float32Array(n * 3), P = pos.array, { kH, y0, y1, W } = S; if (!P || P.length < n * 3) return d;      // (a body that's been let go of)
+  const share = torsoShare(si, sw, torso, coarse), lo = y0 - 0.12 * kH, hi = y1 - 0.05 * kH;
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1];
+    if (y < lo || y > hi || Math.abs(x) > W * 2.2) continue;                              // (not the arms hanging by the sides)
+    swellAt(S, x, y, P[i * 3 + 2], share(i));
+    d[i * 3] = SW[0]; d[i * 3 + 1] = SW[1]; d[i * 3 + 2] = SW[2];                          // (wider at the waist and hips, a round belly out the front, and a bit deeper behind: js/armpath.js swellAt)
   }
   return d;
 }
+// how much of a point of the skin is the torso's own, 0 to 1
+function torsoShare(si, sw, torso, coarse) { if (!si || !sw) return () => 1; const I = si.array, Q = sw.array, is = new Uint8Array(Math.max(256, coarse ? coarse.length : 0)); for (let b = 0; b < is.length; b++) is[b] = torso.has(coarse ? coarse[b] : b) ? 1 : 0;
+  if (sw.normalized || si.isInterleavedBufferAttribute || sw.isInterleavedBufferAttribute) return (i) => { let t = 0; for (let j = 0; j < 4; j++) if (is[si.getComponent(i, j)]) t += sw.getComponent(i, j); return t; };
+  return (i) => { const j = i * 4; return is[I[j]] * Q[j] + is[I[j + 1]] * Q[j + 1] + is[I[j + 2]] * Q[j + 2] + is[I[j + 3]] * Q[j + 3]; }; }
 // (made out here, not in addBellyMorph: a maker made in there would keep hold of the whole body, and the lobby's stage with it (tests/lobbyheld))
 const swellList = (o) => remade(new THREE.BufferAttribute(swellOf(o), 3), () => swellOf(o));
 export class Ragdoll {
@@ -972,14 +975,14 @@ export class Ragdoll {
   addBellyMorph(geo) {
     const ch = this.parts.chest && this.parts.chest.def, pe = this.parts.pelvis && this.parts.pelvis.def; if (!ch || !pe) return;
     const pos = geo.attributes.position, kH = this.height / 1.68;
-    const y0 = pe.a.y, y1 = ch.b.y, bellyY = y0 + (y1 - y0) * 0.36, zc = ch.center.z, W = (ch.half ? ch.half[0] : 0.17) * 1.25, D = ch.half ? ch.half[2] : 0.12;
+    const y0 = pe.a.y, y1 = ch.b.y, zc = ch.center.z, W = (ch.half ? ch.half[0] : 0.17) * 1.25;
     // (only the torso's own skin swells forwards and down: the belly's push is shared out by how much each point is skinned
     // to the pelvis and chest. The tops of the thighs used to get it too, and since it rides along with the thigh, a high
     // knee (a sprint, sitting down) turned that forward push upwards, straight through the shirt: a big tear at the hips)
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, torso = new Set(this.rig ? this.rig.torso : ['pelvis', 'chest'].map(n => this.defs.findIndex(d => d.name === n)));
     // (it's on the chip once he's been drawn: the list here is dropped then, and worked out again, the same, for an emote that asks: letgo.js)
-    this.swell = { kH, y0, y1, bellyY, zc, W, D };
-    geo.morphAttributes.position = [swellList({ pos, si, sw, torso, coarse: this.rig && this.rig.coarse, kH, y0, y1, bellyY, zc, W, D })]; geo.morphTargetsRelative = true;
+    const S = this.swell = bellyLine({ kH, y0, y1, zc, W }, pos.array, pos.count, torsoShare(si, sw, torso, this.rig && this.rig.coarse));
+    geo.morphAttributes.position = [swellList({ pos, si, sw, torso, coarse: this.rig && this.rig.coarse, S })]; geo.morphTargetsRelative = true;
   }
   // Give each scanned hand (wrist to fingertips) its own bone that normally just follows the forearm, so a hand
   // can be tucked away inside the forearm (scaled to nothing) while a posed gesture hand stands in for it (emotes).
