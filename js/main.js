@@ -82,7 +82,7 @@ import { SearchDestroy, sndAhead } from './snd.js';      // (SEARCH AND DESTROY)
 import { GunGame, STEPS as GG_STEPS } from './gungame.js';      // (GUN GAME: Search & Destroy's second game)
 const sdMode = (m) => m === 'snd' || m === 'gungame';
 import { gunsAhead, gunsInOrder, firstGuns } from './gunsahead.js';
-import { holdAim, holdPlace, holdHands, holdLetGo, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
+import { holdAim, holdPlace, holdHands, holdLetGo, holdDrawn, underHand, underAfter } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
@@ -2795,7 +2795,7 @@ class SquadPuppet {
     // not a hand that's holding something. netF: gait.js leaves these fingers alone meanwhile)
     if (this.swingT > 0 && this.swingKind === 'punch' && !em && r.handPose && r.digits) { const n = 'lArm' + (this.swingSide || 'R'), hp = r.handPose[n], Dg = r.digits[n];
       if (hp && Dg && Dg.half && !hp.fc && !(r.holds && r.holds[n])) { const k = Math.min(1, dt * 22); hp.curl += (1 - hp.curl) * k; hp.mid += (1 - hp.mid) * k; hp.netF = r.frameNo; } }
-    r.animate(dt); r.sync(); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
+    r.animate(dt); r.sync(); if (held) holdDrawn(this); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
     c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
