@@ -127,3 +127,4 @@ Proven 2 January: on Safari, a js file dropped once that another one imports is 
 - 2027-01-02: "Start a new computer for rocket league map edits": ROCKET LEAGUE MAPS, claude/rocket-maps; the owner gives the edits in its chat, what they said yes to is in docs/rocket/maps/STATUS.md there.
 - 2027-01-02: "And another for oysterfleet map edits": OYSTERFLEET MAP, claude/oysterfleet-map; edits in its chat, what they said yes to in docs/oysterfleet/STATUS.md there. 5 NIGHTS builds its night pub from this one, so it takes the changes after.
 - 2027-01-02, on the film of all 13 guns with the new holds on the new bodies (docs/weapons/all.mp4, claude/guns 0b26466c): "Yes new gun holds look good". Live as 2.31.549, after the new bodies (547) and the cars (548, "then push these live into game"). Aiming separately.
+- 2027-01-02, on the film of DYLAN'S DINGERS' longer opening (claude/dingers-open 4929b9e6): "Yep looks great". Live in 2.31.549 with the guns.
