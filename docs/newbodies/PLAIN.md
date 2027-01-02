@@ -5,7 +5,7 @@ Most noticeable first. How to dress them: `tools/rig/plain/README.md`. The bodie
 1. **Done:** all sixteen, in plain trunks (Chloe a vest and cycling shorts), full quality and game-ready, own heads, hands, heights and tattoos; and all sixteen in one grey T-shirt, shorts and shoes fitted by a tool. Nothing in the live game has changed.
 2. **Builds changed by the owner the same day:** Ian, Connor, Oliver, Aidan W, Aidan and Ethan heavier, Noah heaviest, Harry skinny. So these eight no longer match their bodies in the game, which are still the old sizes.
 3. **Shoulders are broad with the arms straight up.** A slimmer version was made and the owner had it undone. Left as they were.
-4. **The handed-over files:** not pushed yet, the key for locking them hadn't come. They're only on the machine that made them until it does.
+4. **Handed over:** everything's on `claude/bodies-plain-files`, locked, in seven parts (opened again and compared before it went up: identical). The chief of staff's chat has the key.
 5. **Skin tone isn't perfectly even:** hands are the game's, and shins are 5 to 15% off them; Ben's and Connor's arms are a little pinker than their chests.
 6. **The test shorts crease at the front on the heaviest,** most on Noah, and skin still shows as a speck at the shorts' edge on four: Aidan W and Noah sat down, Dylan walking, Alfie with the arms up. The other twelve show none.
 7. **Sat down, you can see up the test shorts** to the built-in trunks. Shorter or tighter shorts won't.
