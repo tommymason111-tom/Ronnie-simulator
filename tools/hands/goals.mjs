@@ -85,9 +85,14 @@ export const GUNS = {
   scotch: { loose: 1, R: RIFLE, L: { grip: 1, o: [0, -0.012, -0.322], half: 0.014, top: 0.033, end: -0.055 } },
   rpg: { loose: 1, R: RIFLE, L: { grip: 1, o: [0, -0.008, -0.261], half: 0.014, top: 0.031, end: -0.05 } },
   flamer: { R: RIFLE, L: { grip: 1, phi: 8, o: [0, -0.004, -0.291], half: 0.014, top: 0.036, end: -0.043 } },
-  beans: { R: { o: [0, -0.03, 0], half: 0.02, phi: 45, a: 0.2, tang: [0, -0.01, 0.034], guard: -0.022, along: { y: 0.016, up: 0.05 }, pull: [0, -0.007, -0.043] }, L: { roll: 2, bottom: 0.007, top: 0.042, back: -0.262 } },
-  cheese: { R: { o: [0, 0, 0], half: 0.021, phi: 36, a: 0.28, tang: [0, 0.014, 0.018], guard: -0.003, along: { y: 0.03, up: 0.05 }, pull: [0, 0.014, -0.057] }, L: { bottom: 0.03, top: 0.066, back: -0.16, half: 0.021, first: 0, yaw: 30 } },
+  beans: { R: { o: [0, -0.03, 0], half: 0.02, phi: 45, a: 0.2, tang: [0, -0.01, 0.034], guard: -0.022, along: { y: 0.016, up: 0.05 }, pull: [0, -0.007, -0.043] }, L: { roll: 2, rise: 31, bottom: 0.007, top: 0.042, back: -0.262 } },
+  cheese: { R: { o: [0, 0, 0], half: 0.021, phi: 36, a: 0.28, tang: [0, 0.014, 0.018], guard: -0.003, along: { y: 0.03, up: 0.05 }, pull: [0, 0.014, -0.057] }, L: { bottom: 0.03, top: 0.066, back: -0.16, half: 0.021, first: 0, yaw: 30, rise: 27 } },
   ketchup: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.016], guard: -0.003, trig: [0, 0.012, -0.0375] }, C: { bottom: -0.073, front: -0.02, in: -0.5, tip: 0.6, up: 0.1 } },
   brown: { R: { o: [0, -0.025, 0.012], half: 0.022, phi: 30, a: 0.255, tang: [0, 0.017, 0.022], guard: -0.006, trig: [0, 0.012, -0.0375] }, L: { grip: 1, phi: 5, up: 10, o: [0, -0.006, -0.105], half: 0.011, top: 0.018, end: -0.028 } },
   mustard: { loose: 1, R: { o: [0, -0.03, 0.024], half: 0.02, phi: 45, a: 0.5, tang: [0, 0.01, 0.036], guard: -0.02, trig: [0, -0.004, -0.034] }, C: { bottom: -0.081, front: 0, in: -0.7, tip: 0.6, face: 0.8, up: 0.1, z: 0.03 } },
 };
+// THE SAME HAND IN YOUR OWN VIEW (key :V): turned along the barrel and its front a little up, in line with the forearm, which comes up to the gun from below and behind (about 0.3, 0.6, -0.73
+// in the gun's space on everybody). Square across, as the others see it, the wrist had to make up 49 to 69 degrees of it, a sharp corner right in front of you; so, 28 to 39
+// (rise: how far up its front goes: more for the SHOTGUN and the SMG, whose arm comes up steeper)
+// (RISE, FACE: for somebody the sum leaves off the slant: RISE=27 FACE=0.7, as Connor, Ben and Aidan W were for the crossbow. 40 degrees of wrist at most: tests/fparms.test.mjs)
+const EV = globalThis.process ? process.env : {}; export const own = (L) => ({ ...L, yaw: 66, roll: +(EV.RISE || L.rise || 22), face: +(EV.FACE || 0.3), lean: 0.45 });

@@ -14,12 +14,11 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const GUNS = (process.env.FP_GUNS || 'ketchup,brown,mustard,cheese,beans,monstor,baguette,sausage,gravy,scotch,rpg,flamer,xbow').split(',');      // (every gun)
 const HOLD_MM = 6, STILL_MM = 3, JOINT_MM = 2, WRIST = 1.31, ROLL_OK = 1.42, ROLL_L = 1.2, WRIST_FULL = 1.15, KINK = 45, PISTOLS = ['ketchup', 'brown', 'mustard'];      // (radians: 75 degrees, the most a wrist bends)
-// A LONG GUN'S FRONT HAND AS IT'S SOLVED BEFOREHAND (tools/hands, 2.31.550; a hold whose spec says `goal`): the palm flat up against the gun and the fingers up its far side, which
-// bends the wrist more than the old holds did. NEW LIMITS FOR A NEW HOLD, not the old ones met: the approved ones measured (16 people, phone and wide) and a few degrees added.
-// The SMG, the rifles and the sniper: the wrist to 62 degrees, the forearm to 100 from palm down. The SHOTGUN's and the CROSSBOW's go further: to 69 and 127. 69 is where
-// fparms.js stops a wrist (1.2), so for those two the wrist's limit can't fail by itself: it's the forearm's that would show one going wrong (a real one turns about 150).
-// And the arm's bend at the elbow on the screen: 63 at most (the ROCKET LAUNCHER's front grip), held to 65
-const SOLVED = (gun) => gun === 'beans' || gun === 'xbow' ? { wrist: 1.23, roll: 2.29 } : { wrist: 1.15, roll: 1.83 };
+// A LONG GUN'S FRONT HAND AS IT'S SOLVED BEFOREHAND (tools/hands, 2.31.550; a hold whose spec says `goal`), in your own view (key :V, turned along the barrel to meet the forearm): the wrist to 40
+// degrees as ever, the SHOTGUN's 45 (the owner, 2027-01-02, of 49 to 69: "it should be not bent like that at the wrist"). Measured on all sixteen: 39 at most, the shotgun's 37.
+// The forearm turned to 100 from palm down, held to 105 (the palm's up under the gun; a real one turns about 150). The arm's bend at the elbow on the screen: held to 65
+// A fist round a front grip (the ROCKET LAUNCHER's, the GRENADE LAUNCHER's, the FLAMETHROWER's, the MINIGUN's) has the 57 degrees it always had: 51 at most (Alfie, the ROCKET LAUNCHER)
+const FRONT_GRIP = ['rpg', 'scotch', 'flamer', 'gravy'], SOLVED = (gun) => ({ wrist: FRONT_GRIP.includes(gun) ? 1.0 : gun === 'beans' ? 0.785 : 0.7, roll: 1.83 });
 const leftOk = (gun, r) => { const X = r.L.goal ? SOLVED(gun) : null, low = r.under && Math.abs(r.L.roll) > 1, bow = gun === 'xbow';
   return Math.abs(r.L.roll) <= (X ? X.roll : r.under ? ROLL_OK : ROLL_L) && r.L.wrist <= (X ? X.wrist : low ? (bow ? 0.76 : 0.7) : 1.0) && (!r.L.elbowOn || r.L.kink <= (X ? KINK + 20 : low || bow ? KINK + 14 : KINK)); };
 const CHARS = (process.env.FP_CHARS || 'ronnie,chloe,lewis,harry,aidan,noah,oliver,dylan,connor,ethan,ian,alfie,aidanw,ben,tommy,joe').split(',');      // (every character you can play: js/menu.js, Ronnie and the squad)
