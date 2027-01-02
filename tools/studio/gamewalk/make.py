@@ -65,9 +65,9 @@ def straight(c, m, by, late=99):
     by: the degrees taken off (late: and no more bent than this as the body goes on over the foot, .28 to .5 of the stride, where he sagged and people mostly don't). The thigh goes back by half of it (the ankle stays where it was), and the hips ride as much higher as the leg that's down is longer"""
     ln = lambda k: np.sqrt(.53 ** 2 + .47 ** 2 + 2 * .53 * .47 * np.cos(D(k))); k2 = np.maximum(c['kn'] - by, 3); q = np.clip((G - .2) / .1, 0, 1) * np.clip((.58 - G) / .1, 0, 1); k2 = k2 - np.maximum(0, k2 - late) * q * q * (3 - 2 * q); up = (ln(k2) - ln(c['kn'])) * np.cos(D(c['th'] - c['kn'] * .47)); w = np.clip(np.minimum((G + .04) / .08, (m['duty'] + .04 - G) / .08), 0, 1); w = np.maximum(w, np.clip((G - .96) / .08, 0, 1)) + 1e-4
     c['y'] = c['y'] + 100 * (up * w + np.roll(up * w, M // 2)) / (w + np.roll(w, M // 2)); c['th'] = c['th'] - (c['kn'] - k2) * .47; c['kn'] = k2
-def opened(c, by):
-    """the elbows opened by this many degrees: he held them tighter than most"""
-    for s in 'LR': u, f = c['u' + s], c['f' + s]; p = unit(f - (f * u).sum(1, keepdims=True) * u); a = np.arccos(np.clip((u * f).sum(1), -1, 1)) - D(by); c['f' + s] = u * np.cos(a)[:, None] + p * np.sin(a)[:, None]
+def opened(c, by, across, out):
+    """the elbows opened by this many degrees, the forearms turned this much less across the belly, and the elbows this much further out from the ribs: he ran with them tucked in tighter than most, and on a broader body the hands met in the middle"""
+    for s in 'LR': u, f = c['u' + s], c['f' + s]; p = unit(f - (f * u).sum(1, keepdims=True) * u); a = np.arccos(np.clip((u * f).sum(1), -1, 1)) - D(by); c['f' + s] = u * np.cos(a)[:, None] + p * np.sin(a)[:, None]; q = 1 if s == 'L' else -1; c['f' + s] = c['f' + s] @ axis('Y', np.array([q * across]))[0].T; R = axis('Z', np.array([q * out]))[0].T; c['u' + s], c['f' + s] = c['u' + s] @ R, c['f' + s] @ R
 def bases(a, h): a = unit(a); h = unit(h - (h * a).sum(-1, keepdims=True) * a); return np.stack([a, h, np.cross(a, h)], -1)
 def turns(c):
     """the arms as turns from a T-pose (fit.py's way): each half along its line, the elbow's hinge across both"""
@@ -76,7 +76,7 @@ def turns(c):
         a, f = c['u' + s], c['f' + s]; h = unit(np.cross(a, f)); aT, hT = np.array([q, 0, 0.]), np.array([0, -q, 0.]); o['uArm' + s] = bases(a, h) @ bases(aT, hT).T; o['lArm' + s] = bases(f, h) @ bases(aT, hT).T
     return o
 if __name__ == '__main__':
-    B = sys.argv[1]; wc, wm, WQ, hand, src = walk(); jc, jm = run(B + '/35_17.bvh', 17, 62, True, .335); rc, rm = mixed(run(B + '/09_01.bvh', 21, 65, False, .275), run(B + '/16_45.bvh', 7, 50, False, .27), .5); steady(jc, 4.5, 7.); steady(rc, 6., 10.); opened(jc, 15); opened(rc, 10); straight(wc, wm, 6, 9); straight(jc, jm, 5); straight(rc, rm, 5)
+    B = sys.argv[1]; wc, wm, WQ, hand, src = walk(); jc, jm = run(B + '/35_17.bvh', 17, 62, True, .335); rc, rm = mixed(run(B + '/09_01.bvh', 21, 65, False, .275), run(B + '/16_45.bvh', 7, 50, False, .27), .5); steady(jc, 4.5, 7.); steady(rc, 6., 10.); opened(jc, 15, 10, 5); opened(rc, 10, 5, 4); straight(wc, wm, 6, 9); straight(jc, jm, 5); straight(rc, rm, 5); jc['y'] = jc['y'] + .8
     out = {}; kk = dict(walk=(wc, wm), jog=(jc, jm), run=(rc, rm))
     for n, (c, m) in kk.items():
         o = {k: (round(float(v), 4)) for k, v in m.items()}; o['t'] = {k: [round(float(x), 2) for x in four(c[k], 5 if n == 'walk' else 4)] for k in TRUNK}

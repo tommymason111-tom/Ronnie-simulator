@@ -223,7 +223,7 @@ export function syncRig(rag) {
 //     1.4 to 2.4 swings a second, and people take two steps a second: walking shook every one of them to its limit, 3 cm
 //     and a metre a second against the skin beside it. Now only the shirt's hem and the shorts give, all together and by half
 //     a centimetre, once, when somebody stops dead (rag.hem, js/gait.js). The springs are kept for the emotes alone
-//     (rag.emoW, js/emotes.js), which stay as they were: by real time (any frame rate), never past their limit (no tears)
+//     (rag.emoF, js/emotes.js), which stay as they were: by real time (any frame rate), never past their limit (no tears)
 //   - CORRECTIVES at the shoulders, elbows, wrists, hips and knees: pushed out along the skin by the joint's bend (the
 //     point of the elbow, the knee cap, the buttock as the hip bends): a bent joint keeps its volume
 //   - the FACE: the jaw on a hinge (it opens as food comes up to the mouth, before it gets there, and chews after),
@@ -1220,8 +1220,8 @@ function syncSkin(rag, cheap) {
   const sp2 = k.sp, IS = k.iSpring, SPR = k.spring;
   if (cheap) return;      // (only its shadow is drawn: the face's and soft parts' small moves don't show in it)
   const hm = rag.hem; if (hm && (hm.x || hm.z) && k.hems) for (let i = 0; i < k.hems.length; i += 2) { const o = k.hems[i] * 12, w = k.hems[i + 1]; L[o + 9] += hm.x * w; L[o + 11] += hm.z * w; }
-  // (an emote: each on its spring, as they've always been in them, as far as they're into it)
-  const em = rag.emoF != null && rag.frameNo - rag.emoF < 3 ? rag.emoW || 0 : 0; if (!em) { sp2.on = false; return; }
+  // (an emote: each on its spring, as they've always been in them, let go of over the third of a second after it)
+  const em = k.em = rag.emoF != null && rag.frameNo - rag.emoF < 3 ? 1 : Math.max(0, (k.em || 0) - dt / 0.35); if (!em) { sp2.on = false; return; }
   if (dt > 0) for (let ii = 0; ii < IS.length; ii++) {
     const j = IS[ii], o = j * 12, si = SPR[j], s3 = si * 3, x = sp2.x, v = sp2.v, pt = sp2.pt;
     let X = L[o + 9], Y = L[o + 10], Z = L[o + 11];
