@@ -46,7 +46,7 @@ import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
 import { late, breath, hurry, behind, nobodyFirst, goFirst, isIn, isFirst, after, holdFor } from './breath.js'; window.__holdFor = holdFor;
 import { takeOn, letOff } from './crew.js';
-import { haveReady, putUp, isReady } from './readymade.js';
+import { haveReady, putUp, isReady, letReady } from './readymade.js';
 import { UNWANTED } from './levels/standin.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
@@ -263,7 +263,8 @@ const got = (k) => performance.mark('run: ' + k);      // (how far a load had go
 // (RACE A MATE on your own: its own first page is there as PLAY's pressed, and everything below goes on behind it: menu.js go, js/trolley/index.js front)
 RACED = false; let FRONT = null; const tapped = !!(navigator.userActivation && navigator.userActivation.hasBeenActive), frontIn = window.__first ? window.__first.then(f => { FRONT = f; }) : null; window.__first = null;
 if (UP) { if (UP.place === SEL.place && UP.race === isRace(SEL.mode) && (UP.race || !isMatch(SEL.mode))) UP.want(); else UP.stop(); await UP.done; }      // (being put up already: it's finished off, or stopped)
-const kept = takePlace(SEL), saved = !kept && readyFor(SEL) ? haveReady(SEL.place) : null;
+if (SEL.mode === 'nights') letReady(SEL.place);      // (5 NIGHTS isn't played in the pub itself: its saved shapes are 90 MB once they're opened, for nothing)
+const kept = takePlace(SEL), saved = !kept && SEL.mode !== 'nights' && readyFor(SEL) ? haveReady(SEL.place) : null;
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
 // (5-A-SIDE: its code comes in while the people do, and none of the food, the plan of the place or the rest of a normal game is made for it)
 // (ROCKET LEAGUE, js/salad/index.js, is held and treated just as 5-A-SIDE is: a match with its own cars or people, camera and page. MATCH: whose files)

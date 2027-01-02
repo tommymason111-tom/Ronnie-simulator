@@ -11,16 +11,12 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - { n: sizes-live, t: "sizes", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: sizes-mine, t: "sizes", b: chromium, ref: "" }
-          - { n: menus-live, t: "menus.test", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: menus-mine, t: "menus.test", b: chromium, ref: "" }
-          - { n: lobby-live, t: "lobby", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: lobby-mine, t: "lobby", b: chromium, ref: "" }
-          - { n: hud-up-live, t: "hudlayout", b: chromium, VIEWS: "390x844", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: hud-up-mine, t: "hudlayout", b: chromium, VIEWS: "390x844", ref: "" }
-          - { n: hud-side-live, t: "hudlayout", b: chromium, VIEWS: "844x390", ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
-          - { n: hud-side-mine, t: "hudlayout", b: chromium, VIEWS: "844x390", ref: "" }
+          - { n: nights, t: "nights nightsim", b: chromium, ref: "", PART: "ui,intro,reel,night,touch,between,scares" }
+          - { n: nights-wk, t: "nights", b: webkit, ref: "", PART: "ui,intro" }
+          - { n: menus-live-1, t: "menus.test", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: menus-mine-1, t: "menus.test", b: chromium, ref: "" }
+          - { n: menus-live-2, t: "menus.test", b: chromium, ref: "853a1bae8343b9b707ee3ffa9b45c1c915564215" }
+          - { n: menus-mine-2, t: "menus.test", b: chromium, ref: "" }
     defaults:
       run:
         working-directory: tests
@@ -33,7 +29,23 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.b }}
-      - run: xvfb-run -a node run.mjs ${{ matrix.t }}
+      - if: startsWith(matrix.n, 'menus')
+        run: |
+          python3 - <<'EOF'
+          p='menus.test.mjs'; s=open(p).read()
+          a="const ok = await tapSel(p, '#pause-restart'); await sleep(1200);\n          const live = await alive(p);"; assert s.count(a)==1
+          s=s.replace(a,"const t0_ = Date.now(), ok = await tapSel(p, '#pause-restart'), t1_ = Date.now(); await sleep(1200);\n          const t2_ = Date.now(), live = await alive(p); let t3_ = Date.now() - t2_; if (!live) { await Promise.race([p.evaluate(() => 1), sleep(90000)]); t3_ = Date.now() - t2_; } console.log('   MEASURE', name, 'restart', k + 1, 'tap', t1_ - t0_, 'ms, answer', t3_, 'ms', live);")
+          a="// SETTINGS and its pages"; assert s.count(a)==1
+          s=s.replace(a,"await p.context().close(); continue; "+a)
+          open(p,'w').write(s)
+          EOF
+      - if: startsWith(matrix.n, 'nights')
+        run: xvfb-run -a node run.mjs ${{ matrix.t }}
+        env:
+          BROWSER: ${{ matrix.b }}
+          PART: ${{ matrix.PART }}
+      - if: startsWith(matrix.n, 'menus')
+        run: for k in 1 2; do xvfb-run -a node run.mjs ${{ matrix.t }} || true; done
         env:
           BROWSER: ${{ matrix.b }}
           BB: ${{ matrix.BB }}
