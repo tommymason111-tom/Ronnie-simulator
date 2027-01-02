@@ -53,7 +53,7 @@ A short film of the first plain drive round the new track, then before and now n
 
 **Update note for the getting-in work (2 January 2027):** "RACE A MATE gets in far quicker: pick it and it's getting ready while you're still in the lobby, its first page is there the moment you press PLAY, and going back in after a race takes about a second."
 
-**Putting the getting-in work out (2 January 2027):** it's all on `claude/raceamate`, with 2.31.546 merged in. Not released, no version given to it, and the owner hasn't said when it goes out. `tools/stamp.py` as usual at release.
+**Putting the getting-in work out (2 January 2027):** it's all on `claude/raceamate`, with 2.31.546 merged in, and goes out as 2.31.547 on the owner's word ("Yes go live now").
 - Files other modes use too: `js/main.js`, `js/menu.js`, `js/breath.js` (`holdFor`), `js/weather.js` (`begin` can be told the sky; which kind a shader is gets noted as it's made, in every place), `js/levels/packaging.js`.
 - Passing with 2.31.546 in: racenow (both parts), trolley `PART=race`, `look` and `room`, upahead `PLACE=pub`, lint. Passing just before it was merged in, and not run since: trolley `sim,net`, `alive`, `page,names`, `swap`; putback and upahead `PLACE=shop`; quickmem `QM=load` and `QM=repeat` for the race. The full suite hasn't been run.
 - Seen and not looked into: `bodyshare` and `loadstops` find a file with `performance.getEntriesByType('resource')`, which stopped working in `trolley.test.mjs` once `getJs` came in (it's `window.getJs('memory.js')` there now).
