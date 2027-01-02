@@ -14,7 +14,7 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] harry3 THE SWAN: "Change this car for a phone car with tinder on it and call it matches"
 - [x] harry4 THE TABLE FOR TWO: "Change this car to a half and half themed car for westham and Norwich as he supports both"
 - [x] aidan4 THE SOFA: "Change to a West Ham car"
-- [x] alfie3 THE BACK PIECE: "Make it Alfie laying on a tattoo table instead"
+- [x] alfie3 THE BACK PIECE: "Make it Alfie laying on a tattoo table instead"; then "Alfie should be laying flat on a tattoo table In his car, not driving it" (done: flat on his back, no steering wheel)
 
 **A theme**
 - [x] chloe2 THE NOODLE BOWL: "More detailed and Wagamamas themed and branding"

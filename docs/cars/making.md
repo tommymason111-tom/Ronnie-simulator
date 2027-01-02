@@ -19,3 +19,7 @@ Read this, then one recent car close to yours: `tools/salad/cars/aidanw5.mjs` (T
 2. Build it: `node tools/salad/cars.mjs <id>` (35 to 80 s; one at a time in a checkout; it sits the driver in too).
 3. Look at it as the game draws it: `node tools/salad/view.mjs /abs/out.png front,side,back,pit,mug,l1 440x330 1 '' <id> 3`, then the same with `0` for a match's. Look for: holes, bits floating or poking through, flickering where two things lie on each other, arms through things, a wheel hidden in an arch, the plate readable front and back.
 4. `node tools/salad/menupics.mjs <id>` takes its picture for the menus.
+
+## Somebody who isn't driving
+
+alfie3: Alfie's flat on his back on the table, no steering wheel (the owner: "laying flat ... not driving it"). `FLAT=1 RAW=<folder> node tools/salad/men_raw.mjs alfie`, then `RAW=<folder> node tools/salad/men.mjs alfieflat` makes `assets/salad/alfieflat.man`; `tools/salad/seats.json` says `man`, `lie` 1.5708, where (`at`) and how big (`k`); the car's own file puts the same shape in to make it dark under him. Another pose is another few lines in men_raw.mjs.

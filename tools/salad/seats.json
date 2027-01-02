@@ -1,7 +1,7 @@
 {
   "aidanw": {"legs": 0},
   "aidanw2": {"legs": 0},
-  "alfie3": {"lie": 0.65, "feet": [0, 1]},
+  "alfie3": {"man": "alfieflat", "lie": 1.5708, "at": [0, 0.358, 0.07], "k": 0.62, "shade": [-0.9, 0.8, 0.86, 0.96], "feet": [0, 1]},
   "alfie5": {"legs": 0},
   "ben6": {"legs": 0, "head": 1.15, "hat": [0.17, 0.3], "hatAt": [0, 0.004, -0.024]},
   "chloe2": {"legs": 0},
