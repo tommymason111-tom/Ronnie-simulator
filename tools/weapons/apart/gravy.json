@@ -1,334 +1,469 @@
 {
  "title": "MINIGUN: WHAT IT'S MADE OF AND WHAT MOVES",
- "name": "MINIGUN",
  "view": [
-  -66,
-  20,
-  1.72,
+  -60,
+  18,
+  1.75,
   0,
-  0.07,
-  -0.2
+  0.05,
+  -0.3
  ],
- "high": 920,
+ "high": 1000,
  "groups": {
-  "frame": {
+  "six": {
    "pieces": [
-    "core"
+    "barrels",
+    "bores"
    ],
    "off": [
     0,
     0,
-    0
+    -0.2
    ],
-   "name": "MAIN BLOCK"
+   "name": "SIX BARRELS"
   },
-  "plates": {
+  "hold": {
    "pieces": [
-    "plates",
-    "screws",
-    "belly",
-    "guard",
-    "tray",
-    "bracket",
-    "chute",
-    "vmount",
-    "motorfeet"
-   ],
-   "off": [
-    0,
-    -0.0,
-    0.0
-   ],
-   "name": "SIDE PLATES"
-  },
-  "top": {
-   "pieces": [
-    "topdeck",
-    "rail",
-    "carry",
-    "carrygrip",
-    "carryfeet"
-   ],
-   "off": [
-    0,
-    0.1,
-    0
-   ],
-   "name": "TOP DECK, RAIL, CARRY HANDLE"
-  },
-  "sight": {
-   "pieces": [
-    "dottube",
-    "mount",
-    "turret_top",
-    "turret_side",
-    "dimmer",
-    "glass_front",
-    "glass_back",
-    "mountbolts"
+    "discs",
+    "discbolts",
+    "shaft",
+    "shaftnut"
    ],
    "off": [
     0,
     0.17,
-    0.03
+    -0.2
    ],
-   "name": "RED DOT"
+   "name": "SHAFT AND ITS THREE DISCS"
   },
-  "motor": {
+  "drum2": {
+   "pieces": [
+    "drum",
+    "drumbolts"
+   ],
+   "off": [
+    0,
+    0,
+    -0.12
+   ],
+   "name": "DRUM"
+  },
+  "coll": {
+   "pieces": [
+    "collar",
+    "collarbolts",
+    "nipple"
+   ],
+   "off": [
+    0,
+    0,
+    -0.06
+   ],
+   "name": "COLLAR"
+  },
+  "mot": {
    "pieces": [
     "motor",
-    "motorbolts",
-    "grille",
-    "gland",
-    "lead"
+    "motorcap",
+    "brushes",
+    "capbolts",
+    "gearcase",
+    "gearbolts",
+    "gearcap",
+    "straps",
+    "strapbolts"
    ],
    "off": [
-    0.16,
-    0.14,
-    0.2
+    0.15,
+    0.27,
+    -0.12
    ],
-   "name": "MOTOR AND ITS LEAD"
+   "name": "MOTOR AND GEAR CASE"
   },
-  "battery": {
+  "bod": {
    "pieces": [
-    "battery",
-    "batstrap",
-    "lights",
-    "lightoff",
-    "batclips"
+    "block",
+    "plates",
+    "platebolts",
+    "ribs",
+    "topstrip",
+    "rail_top",
+    "railbolts",
+    "guardlugs",
+    "guard",
+    "grip",
+    "gripcap",
+    "dataplate"
    ],
    "off": [
     0,
     0,
-    0.13
+    0.03
+   ],
+   "name": "BODY"
+  },
+  "bat": {
+   "pieces": [
+    "pack",
+    "packrails",
+    "lights",
+    "lead",
+    "plugs",
+    "stud"
+   ],
+   "off": [
+    0,
+    0,
+    0.14
    ],
    "name": "BATTERY"
   },
-  "grip": {
+  "fg": {
    "pieces": [
-    "grip",
-    "gripcap"
+    "gripclamp",
+    "gripbolts",
+    "frontgrip",
+    "gripfoot"
    ],
    "off": [
     0,
     -0.1,
-    0.05
-   ],
-   "name": "GRIP"
-  },
-  "vgrip": {
-   "pieces": [
-    "vgrip"
-   ],
-   "off": [
-    0,
-    -0.1,
-    -0.03
+    -0.16
    ],
    "name": "FRONT GRIP"
   },
-  "nose": {
+  "sp": {
    "pieces": [
-    "nose",
-    "nosebolts"
+    "spout"
    ],
    "off": [
     0,
-    0,
-    -0.07
+    -0.07,
+    0.02
    ],
-   "name": "BEARING HOUSING"
+   "name": "SPOUT"
+  },
+  "dot": {
+   "pieces": [
+    "dottube",
+    "mount",
+    "glass_front",
+    "glass_back",
+    "mountlever",
+    "mountbolts"
+   ],
+   "off": [
+    0,
+    0.1,
+    0.03
+   ],
+   "name": "RED DOT SIGHT"
+  },
+  "feed": {
+   "pieces": [
+    "cheeks",
+    "cheekbolts",
+    "bracket",
+    "bracketbolts"
+   ],
+   "off": [
+    -0.07,
+    0.04,
+    0
+   ],
+   "name": "FEEDER"
+  },
+  "box2": {
+   "pieces": [
+    "tin",
+    "tinlid",
+    "mouth",
+    "clasps",
+    "handlefeet"
+   ],
+   "off": [
+    -0.16,
+    -0.07,
+    0.02
+   ],
+   "name": "TIN OF 200"
+  },
+  "belt": {
+   "pieces": [
+    "case0",
+    "tip0",
+    "link0",
+    "case1",
+    "tip1",
+    "link1",
+    "case2",
+    "tip2",
+    "link2",
+    "case3",
+    "tip3",
+    "link3",
+    "case4",
+    "tip4",
+    "link4",
+    "case5",
+    "tip5",
+    "link5",
+    "case6",
+    "tip6",
+    "link6"
+   ],
+   "off": [
+    -0.15,
+    0.09,
+    0
+   ],
+   "name": "BELT"
   }
  },
  "off": {
-  "spin": [
-   0,
-   0,
-   -0.15
-  ],
-  "fan": [
-   0.16,
-   0.14,
-   0.27
-  ],
   "trigger": [
    0,
-   -0.07,
-   0.0
+   -0.09,
+   0.03
+  ],
+  "safety": [
+   -0.06,
+   0,
+   0.05
+  ],
+  "catch": [
+   0,
+   0.06,
+   0.14
+  ],
+  "loop": [
+   0,
+   -0.05,
+   0.14
   ],
   "sprocket": [
+   -0.06,
+   0.1,
+   -0.04
+  ],
+  "lid": [
+   -0.06,
+   0.19,
+   0
+  ],
+  "handle": [
+   -0.16,
+   -0.02,
+   0.02
+  ],
+  "turret_top": [
+   0,
+   0.13,
+   0.03
+  ],
+  "turret_side": [
+   0.03,
+   0.1,
+   0.03
+  ],
+  "dimmer": [
    -0.03,
-   -0.145,
-   0.17
-  ],
-  "cover": [
-   -0.06,
-   0.14,
-   -0.28
-  ],
-  "mag": [
-   -0.06,
-   -0.19,
-   -0.16
+   0.1,
+   0.03
   ]
  },
  "labels": {
-  "plates": [
-   -0.056,
-   0.05,
-   0.1,
+  "six": [
+   0,
    0.07,
-   -0.05
-  ],
-  "top": [
+   -0.5,
    0,
-   0.155,
-   -0.02,
-   -0.02,
-   0.075
-  ],
-  "sight": [
-   0,
-   0.205,
-   0.03,
-   -0.02,
-   0.06
-  ],
-  "motor": [
-   0.076,
-   0.13,
-   -0.02,
-   0.04,
-   0.06
-  ],
-  "battery": [
-   0,
-   0.06,
-   0.19,
-   0.03,
    -0.07
   ],
-  "grip": [
+  "hold": [
+   0,
+   0.095,
+   -0.5,
+   0,
+   0.08
+  ],
+  "drum2": [
+   0,
+   0.05,
+   -0.225,
+   0,
+   -0.08
+  ],
+  "coll": [
+   0,
+   0.05,
+   -0.18,
+   0,
+   -0.11
+  ],
+  "mot": [
+   0.072,
+   0.13,
+   -0.03,
+   0,
+   0.06
+  ],
+  "bod": [
+   0,
+   0.03,
+   0.05,
+   0.05,
+   -0.07
+  ],
+  "bat": [
+   0,
+   0.06,
+   0.17,
+   0,
+   -0.07
+  ],
+  "fg": [
    0,
    -0.05,
+   -0.115,
+   0,
+   -0.06
+  ],
+  "dot": [
+   0,
+   0.215,
    0.03,
-   0.07,
-   -0.03
-  ],
-  "vgrip": [
    0,
-   -0.04,
-   -0.1153,
-   -0.02,
-   -0.06
-  ],
-  "nose": [
-   0,
-   0.045,
-   -0.17,
-   -0.03,
-   -0.06
-  ],
-  "spin": [
-   0,
-   0.13,
-   -0.5,
-   -0.03,
-   0.07
-  ],
-  "fan": [
-   0.076,
-   0.105,
-   0.04,
-   0.08,
-   0.02
-  ],
-  "sprocket": [
-   -0.033,
-   0.09,
-   -0.035,
-   0.08,
-   -0.02
-  ],
-  "cover": [
-   -0.062,
-   0.12,
-   -0.035,
-   -0.06,
    0.05
   ],
-  "mag": [
+  "box2": [
    -0.123,
-   0.0,
-   -0.1,
-   -0.1,
-   -0.02
+   -0.02,
+   -0.03,
+   0,
+   -0.05
+  ],
+  "belt": [
+   -0.085,
+   0.145,
+   -0.04,
+   -0.06,
+   0.06
+  ],
+  "lid": [
+   -0.07,
+   0.155,
+   -0.04,
+   -0.04,
+   0.05
   ]
  },
  "names": {
-  "spin": "SIX BARRELS, THREE RINGS",
-  "fan": "COOLING FAN",
-  "sprocket": "TOOTHED WHEEL",
-  "cover": "FEED COVER",
-  "mag": "BELT BOX"
+  "lid": "FEEDER LID"
  },
  "moves": [
   {
    "name": "BARRELS",
-   "why": "wound up by the motor before the first shot",
-   "bone": "spin",
+   "why": "all six turn: up to speed before the first shot",
+   "bone": "barrels",
    "to": [
     0,
     0,
     0,
     0,
     0,
-    2.0944
+    2.094
    ],
    "tip": [
     0.026,
     0.095,
-    -0.7
+    -0.7005
    ],
    "view": [
-    -150,
-    10,
-    0.26,
+    -28,
+    12,
+    0.34,
     0,
-    0.09,
-    -0.64
-   ],
-   "far": "900 shots a minute"
-  },
-  {
-   "name": "MOTOR'S FAN",
-   "why": "far quicker than the barrels",
-   "bone": "fan",
-   "to": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    1.8
-   ],
-   "tip": [
-    0.076,
-    0.124,
-    0.04
-   ],
-   "view": [
-    18,
-    10,
-    0.14,
-    0.076,
-    0.1,
-    0.03
+    0.095,
+    -0.62
    ]
   },
   {
-   "name": "TOOTHED WHEEL",
-   "why": "pulls the next round in for each that leaves",
+   "name": "BELT",
+   "why": "each round climbs into the next one's place",
+   "bone": "round2",
+   "to": [
+    0.008300000000000002,
+    0.00799999999999998,
+    0
+   ],
+   "tip": [
+    -0.0968,
+    0.1365,
+    -0.07
+   ],
+   "view": [
+    -38,
+    30,
+    0.17,
+    -0.085,
+    0.13,
+    -0.04
+   ],
+   "with": {
+    "round0": [
+     -0.0002999999999999947,
+     0.012499999999999997,
+     0
+    ],
+    "round1": [
+     0.0030000000000000027,
+     0.01200000000000001,
+     0
+    ],
+    "round3": [
+     0.011999999999999997,
+     -0.0005000000000000004,
+     0
+    ],
+    "round4": [
+     0.009999999999999995,
+     -0.0069999999999999785,
+     0
+    ],
+    "round5": [
+     0.009500000000000001,
+     -0.008000000000000007,
+     0
+    ],
+    "round6": [
+     0.0095,
+     -0.008,
+     0
+    ],
+    "sprocket": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     -0.8976
+    ]
+   },
+   "still": {
+    "lid": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     -1.9
+    ]
+   }
+  },
+  {
+   "name": "FEED WHEEL",
+   "why": "one tooth round for every shot",
    "bone": "sprocket",
    "to": [
     0,
@@ -336,23 +471,23 @@
     0,
     0,
     0,
-    -0.9
+    -0.8976
    ],
    "tip": [
-    -0.053,
-    0.106,
-    -0.016
+    -0.078,
+    0.13,
+    -0.026
    ],
    "view": [
-    -84,
-    10,
-    0.18,
-    -0.03,
-    0.105,
-    -0.035
+    -62,
+    34,
+    0.14,
+    -0.07,
+    0.122,
+    -0.04
    ],
    "still": {
-    "cover": [
+    "lid": [
      0,
      0,
      0,
@@ -360,20 +495,57 @@
      0,
      -1.9
     ],
+    "round0": [
+     -3,
+     0,
+     0
+    ],
+    "round1": [
+     -3,
+     0,
+     0
+    ],
+    "round2": [
+     -3,
+     0,
+     0
+    ],
+    "round3": [
+     -3,
+     0,
+     0
+    ],
+    "round4": [
+     -3,
+     0,
+     0
+    ],
+    "round5": [
+     -3,
+     0,
+     0
+    ],
+    "round6": [
+     -3,
+     0,
+     0
+    ],
     "mag": [
-     -0.3,
-     -0.3,
+     -3,
      0,
-     0,
+     0
+    ],
+    "handle": [
+     -3,
      0,
      0
     ]
    }
   },
   {
-   "name": "FEED COVER",
-   "why": "lifted to lay the new belt in",
-   "bone": "cover",
+   "name": "FEEDER LID",
+   "why": "thrown up to lay the belt in",
+   "bone": "lid",
    "to": [
     0,
     0,
@@ -383,28 +555,153 @@
     -1.9
    ],
    "tip": [
-    -0.065,
-    0.107,
-    -0.035
+    -0.0925,
+    0.147,
+    -0.01
    ],
    "view": [
-    -128,
-    18,
+    -42,
+    22,
     0.24,
-    -0.05,
-    0.12,
-    -0.035
+    -0.07,
+    0.14,
+    -0.04
+   ]
+  },
+  {
+   "name": "TIN",
+   "why": "off with its belt, and a full one on",
+   "bone": "mag",
+   "to": [
+    -0.12,
+    -0.06,
+    0
    ],
-   "still": {
-    "mag": [
-     -0.3,
-     -0.3,
-     0,
-     0,
-     0,
+   "tip": [
+    -0.123,
+    -0.02,
+    -0.03
+   ],
+   "view": [
+    -40,
+    14,
+    0.62,
+    -0.09,
+    0.05,
+    -0.05
+   ],
+   "with": {
+    "round0": [
+     -0.12,
+     -0.06,
+     0
+    ],
+    "round1": [
+     -0.12,
+     -0.06,
+     0
+    ],
+    "round2": [
+     -0.12,
+     -0.06,
+     0
+    ],
+    "round3": [
+     -0.12,
+     -0.06,
+     0
+    ],
+    "round4": [
+     -0.12,
+     -0.06,
+     0
+    ],
+    "round5": [
+     -0.12,
+     -0.06,
+     0
+    ],
+    "round6": [
+     -0.12,
+     -0.06,
+     0
+    ],
+    "handle": [
+     -0.12,
+     -0.06,
      0
     ]
+   },
+   "still": {
+    "lid": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     -1.9
+    ]
    }
+  },
+  {
+   "name": "TIN'S HANDLE",
+   "why": "stands up to be picked up by",
+   "bone": "handle",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    -1.1
+   ],
+   "tip": [
+    -0.146,
+    0.126,
+    -0.03
+   ],
+   "view": [
+    -48,
+    24,
+    0.24,
+    -0.125,
+    0.11,
+    -0.03
+   ]
+  },
+  {
+   "name": "BATTERY CATCH",
+   "why": "snaps down as you bring it up",
+   "bone": "catch",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.136,
+    0.146
+   ],
+   "view": [
+    -140,
+    26,
+    0.17,
+    0,
+    0.12,
+    0.15
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    -0.5,
+    0,
+    0
+   ]
   },
   {
    "name": "TRIGGER",
@@ -414,133 +711,204 @@
     0,
     0,
     0,
-    -0.3,
+    -0.24,
     0,
     0
    ],
    "tip": [
     0,
-    0.0105,
-    -0.05
+    0.021,
+    -0.044
    ],
    "view": [
-    -78,
-    6,
-    0.11,
+    66,
+    2,
+    0.13,
     0,
-    0.022,
+    0.01,
     -0.045
+   ]
+  },
+  {
+   "name": "SAFETY",
+   "why": "off as you bring it up",
+   "bone": "safety",
+   "to": [
+    0,
+    0,
+    0,
+    0.6,
+    0,
+    0
+   ],
+   "tip": [
+    -0.058,
+    0.056,
+    0.025
+   ],
+   "view": [
+    -70,
+    4,
+    0.12,
+    -0.055,
+    0.056,
+    0.012
    ],
    "still": {
+    "round0": [
+     -3,
+     0,
+     0
+    ],
+    "round1": [
+     -3,
+     0,
+     0
+    ],
+    "round2": [
+     -3,
+     0,
+     0
+    ],
+    "round3": [
+     -3,
+     0,
+     0
+    ],
+    "round4": [
+     -3,
+     0,
+     0
+    ],
+    "round5": [
+     -3,
+     0,
+     0
+    ],
+    "round6": [
+     -3,
+     0,
+     0
+    ],
     "mag": [
-     -0.3,
-     -0.3,
+     -3,
      0,
-     0,
+     0
+    ],
+    "handle": [
+     -3,
      0,
      0
     ]
    }
   },
   {
-   "name": "BELT BOX",
-   "why": "off, and a full one on, belt and all",
-   "bone": "mag",
+   "name": "SLING LOOP",
+   "why": "swings as you walk, turn and fire",
+   "bone": "loop",
    "to": [
-    -0.12,
-    -0.06,
     0,
     0,
+    0,
+    0.75,
     0,
     0
    ],
    "tip": [
-    -0.157,
-    0.04,
-    -0.03
+    0,
+    0.034,
+    0.16
    ],
    "view": [
-    -140,
-    18,
-    0.62,
-    -0.04,
-    0.07,
-    -0.03
+    -86,
+    0,
+    0.13,
+    0,
+    0.045,
+    0.16
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    -0.75,
+    0,
+    0
    ]
   }
  ],
  "turn": [
   [
    -90,
-   4,
-   1.0,
+   6,
+   1.15,
    0,
-   0.06,
-   -0.26
+   0.05,
+   -0.25
   ],
   [
-   -150,
-   14,
-   0.34,
+   -50,
+   12,
+   0.42,
    0,
-   0.09,
-   -0.62
+   0.095,
+   -0.55
   ],
   [
-   -122,
+   -55,
    18,
    0.36,
-   0,
-   0.09,
-   -0.36
-  ],
-  [
-   -112,
-   26,
-   0.3,
-   -0.06,
+   -0.07,
    0.11,
    -0.05
   ],
   [
-   -76,
-   12,
-   0.42,
+   -80,
+   10,
+   0.46,
    -0.05,
    0.06,
-   0.0
+   0
   ],
   [
-   -20,
+   -130,
+   18,
+   0.46,
+   0,
+   0.08,
+   0.1
+  ],
+  [
+   -185,
    22,
-   0.34,
+   0.5,
    0,
    0.1,
    0.1
   ],
   [
-   40,
-   18,
-   0.34,
-   0.05,
-   0.1,
-   0.02
-  ],
-  [
-   78,
-   4,
-   0.44,
+   -290,
+   12,
+   0.42,
    0.03,
-   0.06,
-   -0.08
+   0.09,
+   0
   ],
   [
-   90,
-   4,
-   1.0,
+   -320,
+   8,
+   0.42,
    0,
-   0.06,
-   -0.26
+   0.095,
+   -0.5
+  ],
+  [
+   -270,
+   6,
+   1.15,
+   0,
+   0.05,
+   -0.25
   ]
  ]
 }

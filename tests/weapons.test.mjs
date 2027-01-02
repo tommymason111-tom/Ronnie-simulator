@@ -46,7 +46,7 @@ export default async function () {
       // (and every flat face's triangles fill its outline, no more, no less: a corner rounded tighter than its bevel folded
       // the face's outline over itself, and a hole came out half filled, part of a frame missing: kit.js unfold, Kit.faults)
       { const KT = await import('/js/weapons/kit.js'), GN = await import('/js/weapons/guns.js'); KT.Kit.debug = true; out.float = []; out.faces = [];
-        for (const id of Object.keys(A.WPN)) for (const q of [0, 1, 2]) { KT.Kit.faults = []; const k = new KT.Kit(q, 0.5); GN.WPN[id].build(k); for (const g of KT.floating(k.pieces)) out.float.push(`${id} LOD${q}: ${g.map(p => `${p.part} (guns.js:${p.line}, ${p.s})`).join(', ')}`);
+        for (const id of these(A.WPN)) for (const q of [0, 1, 2]) { KT.Kit.faults = []; const k = new KT.Kit(q, 0.5); GN.WPN[id].build(k); for (const g of KT.floating(k.pieces)) out.float.push(`${id} LOD${q}: ${g.map(p => `${p.part} (guns.js:${p.line}, ${p.s})`).join(', ')}`);
           for (const f of KT.Kit.faults) out.faces.push(`${id} LOD${q}: ${f}`); }
         // (what the launchers and the crossbow fire, as it flies: the same checks, and it's there, nose at the origin, down -z)
         out.rounds = {}; for (const id of Object.keys(A.WPN)) { if (!GN.WPN[id].round) continue; KT.Kit.faults = []; const k = new KT.Kit(0, 0.5); GN.WPN[id].round(k);
