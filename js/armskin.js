@@ -191,6 +191,8 @@ function hems(g, ends, arm) {
 // both, square to both their normals: under half a millimetre out on most). No point that was there is moved, nor any of the
 // hand's, so nobody's size changes. These triangles are drawn from here instead of the body's (which keeps its list, the hands'
 // first: setDrawRange). A scrap of a sleeve whose bit of picture is somewhere else altogether (Connor's) takes its neighbours'
+// (once it's on the chip, the page's own copy of a list goes)
+const once = (a) => { a.onUploadCallback = function () { this.array = new this.array.constructor(0); this.onUploadCallback = () => {}; }; return a; };
 const EDGE = 0.006;
 function rounder(g) {
   const at = g.attributes, P = at.position.array, NA = at.normal, B = at.rsB.array, A = at.rsA.array, ix = g.index.array, np = at.position.count, keep = [], mine = [];
@@ -222,10 +224,10 @@ function rounder(g) {
       else { const k = m.findIndex(x => x < 0), a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3], x = m[(k + 1) % 3], y = m[(k + 2) % 3]; out.push(x, c, y, a, b, x, a, x, y); } }
     T = out; }
   g.setIndex(keep.concat(mine)); g.setDrawRange(0, keep.length);
-  const n = wid.length, h = new THREE.BufferGeometry(), set = (k, D, z, nm) => { const a = new THREE.BufferAttribute(D, z, !!nm); a.onUploadCallback = function () { this.array = new D.constructor(0); this.onUploadCallback = () => {}; }; h.setAttribute(k, a); };
+  const n = wid.length, h = new THREE.BufferGeometry(), set = (k, D, z, nm) => { h.setAttribute(k, once(new THREE.BufferAttribute(D, z, !!nm))); };
   const nb = new Int8Array(n * 4), wb = new Uint8Array(n * 4), wc = new Uint8Array(n * 4), i1 = new Uint16Array(n * 4), i2 = new Uint16Array(n * 4); for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) nb[i * 4 + c] = Math.round(nor[i * 3 + c] * 127); let left = 255, hi = 0; for (let c = 0; c < 7; c++) { const w = Math.round(sw[i * 7 + c] * 255); if (c < 4) { wb[i * 4 + c] = w; i1[i * 4 + c] = si[i * 7 + c]; if (sw[i * 7 + c] > sw[i * 7 + hi]) hi = c; } else { wc[i * 4 + c - 4] = w; i2[i * 4 + c - 4] = si[i * 7 + c]; } left -= w; } wb[i * 4 + hi] += left; }
   set('position', Float32Array.from(pos), 3); set('normal', nb, 4, true); set('uv', Float32Array.from(uv), 2); set('skinIndex', i1, 4); set('rsI2', i2, 4); set('rsW2', wc, 4, true); set('skinWeight', wb, 4, true); set('aTone', Float32Array.from(tone), 1); set('rsA', Int16Array.from(ra), 4, true); set('rsB', Int8Array.from(rb), 4, true);
-  h.setIndex(new THREE.BufferAttribute(n > 65535 ? Uint32Array.from(T) : Uint16Array.from(T), 1)); h.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); h.userData = { points: n, tris: T.length / 3, was: mine.length / 3, keepCPU: true, bytes: n * 64 + T.length * 2 }; return h;
+  h.setIndex(once(new THREE.BufferAttribute(n > 65535 ? Uint32Array.from(T) : Uint16Array.from(T), 1))); h.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); h.userData = { points: n, tris: T.length / 3, was: mine.length / 3, keepCPU: true, bytes: n * 64 + T.length * 2 }; return h;
 }
 
 // ---------------------------------------------------------------- and how it's drawn
@@ -322,5 +324,7 @@ export function skinMat(m, who, axes, el) {
   m.customProgramCacheKey = () => 'rsskin|' + key; m.needsUpdate = true; return m;
 }
 export async function armSkin(mesh, rag, arm, who, full) {
-  await skinPictures(); const g = mesh.geometry; if (!rag.digits) return null; const axes = armPlaces(g, rag, arm), ends = pieces(g, full, arm); skinMat(mesh.material, who, axes, arm.L.el); return [hems(g, ends, arm), rounder(g)].filter(Boolean);
+  await skinPictures(); const g = mesh.geometry; if (!rag.digits) return null; const axes = armPlaces(g, rag, arm), ends = pieces(g, full, arm); skinMat(mesh.material, who, axes, arm.L.el); const out = [hems(g, ends, arm), rounder(g)].filter(Boolean), B = g.attributes.rsB.array, kinds = { skin: 0, band: 0, sleeve: 0 };
+  for (const i of new Set(g.index.array)) kinds[B[i * 4 + 3] < -100 ? 'sleeve' : B[i * 4 + 3] < -30 ? 'band' : 'skin']++;
+  g.userData = { ...g.userData, kinds, skinBytes: g.attributes.rsA.array.byteLength + B.byteLength }; once(g.attributes.rsA); once(g.attributes.rsB); return out;
 }
