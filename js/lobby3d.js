@@ -44,6 +44,7 @@ import { modelFor, loadClips } from './rig.js';
 import { fetchModel, skinsAgain, SKINS_ON } from './ragdoll.js';
 import { EmotePlayer, emoteInfo, CHAR_EMOTES, warmEmotes, isIdle } from './emotes.js';
 import { Stand } from './idles.js';      // (how they stand and what they get up to while they wait)
+import { easeOut, isWalkup, walkupOf } from './walkups.js';      // (the locker: with their back to you, then round, up and a thing of their own, as they're picked)
 import { forgetWorld } from './physics.js';
 import { holdsFile } from './grips.js'; holdsFile();      // (how each of them holds what's in their emotes, from a file: never worked out while you watch)
 import { makePlates } from './lobbyplate.js';
@@ -74,7 +75,7 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   const onLost = (e) => { e.preventDefault(); if (!dead) lost(); }; canvas.addEventListener('webglcontextlost', onLost);
 
   // ---- the plates: one of each kind in a scene of its own, drawn once for everybody who has one
-  const pads = new Map(), calm = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; let plates = null;
+  const pads = new Map(), calm = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, less = calm; let plates = null;
   glow.then(async () => {
     if (dead || !envRT) return; const gone = () => dead, P = makePlates(), turn = turns(); for (const b of [1, 0]) { const sc = P.scene(b); light(sc); sc.environmentIntensity = 0.85; for (const o of sc.children) if (o.isDirectionalLight) o.intensity *= 0.8; }
     try { for (const t of P.textures) { await turn(true); if (dead) return P.dispose(); r.initTexture(t); } for (const b of [1, 0]) { await after('their car'); if (dead) return P.dispose(); P.set(b, { lit: 1, foot: 1 }); await shadersIn(r, P.scene(b), upCam, gone); } } catch (e) { console.warn('lobby3d: plates', e); } if (dead) return P.dispose();
@@ -120,23 +121,24 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
   async function ahead1(m, T) { const gone = () => dead || m.gone, sc = m.sc, cam = m.cam, turn = turns(); for (const t of T) if (t) { await turn(true); if (gone()) return; r.initTexture(t); }
     await shadersIn(r, sc, cam, gone); if (gone()) return; hush = true; try { await dotIn(r, sc, cam, off || (off = offPage(true)), gone); } finally { hush = false; } }
   const ahead0 = (yaw) => Math.cos(yaw) > 0.8;      // (facing us, near enough)
-  const still = (m) => { if (m && m.em && m.em.active && isIdle(m.em.id)) { m.em.stop(); m.st.wait(); } };      // (one of their own idles put away: they're wanted for something)
+  const still = (m) => { if (m && m.em && m.em.active && isIdle(m.em.id) && !isWalkup(m.em.id)) { m.em.stop(); m.st.wait(); } };      // (one of their own idles put away: they're wanted for something)
   function step(m, dt) {
     const c = m.c, g = c.rag; if (!g.mesh || !g.pose) return; if (!m.skin) { m.skin = 1; own(m).catch((e) => { console.warn('lobby3d', m.ch, e); m.bad = true; told(m.id); }); }
     // where they are on the screen, and how fast that is on their own two feet
-    const idl = m.em.active && isIdle(m.em.id); if (idl && (tread || m.go || m.bye || m.sv || m.rnd || !ahead0(m.yaw))) still(m);      // (off somewhere: whatever they were up to is put away)
+    if (m.due && c.gait) { const id = walkupOf(m.ch); m.due = false; if (id && !less) { m.em.start(id); m.sv = 0; m.rnd = null; m.yaw = 0; } }
+    const wu = m.em.active && isWalkup(m.em.id), idl = m.em.active && isIdle(m.em.id) && !wu; if (idl && (tread || m.go || m.bye || m.sv || m.rnd || !ahead0(m.yaw))) still(m);      // (off somewhere: whatever they were up to is put away)
     let sp = tread && !m.em.active ? tread.dir * 1.5 : 0; if (m.go && m.up) { const f = m.go, t = Math.min(1, (f.t += dt) / f.s), e = f.walk ? t : ease(t), x = m.x; m.x = lerp(f.x, f.to.x, e); m.y = lerp(f.y, f.to.y, e); m.k = lerp(f.k, f.to.k, e); if (f.w !== f.to.w) m.w = t >= 1 ? f.to.w : { X: lerp(f.w.X, f.to.w.X, e), h: lerp(f.w.h, f.to.w.h, e), d: lerp(f.w.d, f.to.w.d, e), p: lerp(f.w.p, f.to.w.p, e) }; sp = (m.x - x) / m.k / dt; if (t >= 1) { m.go = null; if (m.bye) { drop(m); return; } } }
     m.sp = lerp(m.sp, sp, 1 - Math.exp(-dt * 12)); const v = Math.abs(m.sp); m.ww = lerp(m.ww, v > 0.25 ? 1 : 0, 1 - Math.exp(-dt * 9)); if (m.ww < 0.004) m.ww = 0;
     if (m.sv) { m.yaw += m.sv * dt; m.sv *= Math.exp(-dt * 3.2); if (Math.abs(m.sv) < 0.02) m.sv = 0; }      // (let go of mid-turn: carries on a little)
     if (m.rnd) { m.rnd.t = Math.min(1, m.rnd.t + dt / 1.1); m.yaw = lerp(m.rnd.a, m.rnd.b, ease(m.rnd.t)); if (m.rnd.t >= 1) m.rnd = null; }
     m.face = lerp(m.face, v > 0.25 ? Math.sign(m.sp) * 1.15 : 0, 1 - Math.exp(-dt * 8));
-    g.root.x = 0; g.root.z = 0; g.yaw = m.yaw + m.face; c.setIdlePose(c.t += dt); if (m.ww) c.walkPose(dt, Math.min(3.4, v), m.ww); g.pose.head.identity();
+    g.root.x = 0; g.root.z = 0; g.yaw = m.yaw + m.face; if (c.wuF && c.gait) c.gait.yo = 0; c.setIdlePose(c.t += dt); easeOut(c, dt); if (m.ww) c.walkPose(dt, Math.min(3.4, v), m.ww); g.pose.head.identity();
     // (how they stand: faded out under an emote or a walk, and back in after. One of their own: only stood still, facing us)
     const calm = m.up && !m.em.active && !m.was && !m.ww && !m.go && !tread; m.st.pose(g.pose, dt, calm); if (calm && !m.sv && !m.rnd && ahead0(m.yaw)) { const id = m.st.due(dt); if (id) m.em.start(id); }
-    if (m.em.active) m.em.update(m.em.t < 0.1 ? Math.min(0.05, dt) : dt, false); else if (c.flinchDir) c.applyFlinch(dt);
+    if (m.em.active) m.em.update(wu && !m.up ? 0 : m.em.t < 0.1 ? Math.min(0.05, dt) : dt, false); else if (c.flinchDir) c.applyFlinch(dt);
     // (one of their own: no arm turns faster than a real one, so an elbow that has to come round comes round, it doesn't flip across in a frame.
     // Put away halfway: the arms come down, they don't jump)
-    if (m.em.active && isIdle(m.em.id)) { const L = m.held || (m.held = {}), on = m.ease === 1; for (const k in g.pose) { const q = g.pose[k], h = L[k]; if (!h) L[k] = q.clone(); else if (on && /Arm/.test(k)) q.copy(h.rotateTowards(q, ARM * dt)); else h.copy(q); } m.ease = 1; }
+    if (wu) m.ease = 0; else if (m.em.active && isIdle(m.em.id)) { const L = m.held || (m.held = {}), on = m.ease === 1; for (const k in g.pose) { const q = g.pose[k], h = L[k]; if (!h) L[k] = q.clone(); else if (on && /Arm/.test(k)) q.copy(h.rotateTowards(q, ARM * dt)); else h.copy(q); } m.ease = 1; }
     else if (m.ease > 0) { m.ease = Math.max(0, m.ease - dt / 0.3); const w = m.ease * m.ease * (3 - 2 * m.ease); for (const k in g.pose) if (m.held[k]) g.pose[k].slerp(m.held[k], w); }
     g.animate(Math.min(0.05, dt)); g.sync(); if (m.em.active) m.em.place(); else if (m.was) { m.was = false; const f = m.done; m.done = null; if (f) f(); }
     c.fx.position.set(0, 0, 0);
@@ -232,6 +234,8 @@ export function makeStage(canvas, { word = () => {}, lost = () => {}, pic = null
     turn(id, yaw, v = 0) { const m = men.get(id); if (m) { still(m); m.rnd = null; m.yaw = yaw; m.sv = v; } }, yaw: (id) => { const m = men.get(id); return m ? m.yaw : 0; },
     spin(id) { const m = men.get(id); if (m) { still(m); m.sv = 0; m.yaw = 0; m.rnd = { a: -Math.PI * 2, b: 0, t: 0 }; } }, front(id) { const m = men.get(id); if (m) { m.sv = 0; m.rnd = { a: Math.atan2(Math.sin(m.yaw), Math.cos(m.yaw)), b: 0, t: 0.4 }; } },
     tread(dir, s = 0) { tread = s > 0 ? { dir, t: s } : null; },      // everybody walks on the spot, this way (1: to the right), for so long
+    // picked, in the locker: with their back to us from the first picture of them, and then round (js/walkups.js). Nothing for somebody whose phone asks for less movement: they're faced front
+    walkup(id) { const m = men.get(id); if (!m || less) return false; m.due = true; m.cut = null; return true; }, turning: (id) => { const m = men.get(id); return !!(m && (m.due || (m.em && isWalkup(m.em.id)))); },
     knock(id, side = 1) { const m = men.get(id); still(m); if (m && m.up && !m.em.active) m.c.flinch(new THREE.Vector3(side, 0, -0.35), 0.42); },
     play(id, emote, { vol = 1, done = null } = {}) { const m = men.get(id); if (!m || !m.up || m.bad || !emoteInfo(emote)) return false; m.vol = vol; m.em.start(emote); m.st.wait(); m.was = true; m.done = done; return true; },
     stop(id) { const m = men.get(id); if (m && m.em && m.em.active) { m.em.stop(); fadeSong('lob_' + id); } }, playing: (id) => { const m = men.get(id); return !!(m && m.em && m.em.active && !isIdle(m.em.id)); },

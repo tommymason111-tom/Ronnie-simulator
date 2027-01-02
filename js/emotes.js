@@ -222,20 +222,20 @@ export class EmotePlayer {
     this.t += dt; const t = this.t, D = this.dur;
     if (t >= D) { this.stop(); return 0; }
     for (const k in this.props) { const p = this.props[k], u = p.userData; if (u.rawP) { p.position.copy(u.rawP); p.scale.copy(u.rawS); u.rawP = null; } }   // (undo last frame's drawn-bigger move: see drawProps)
-    const w = ramp(t, 0, 0.22) * (1 - ramp(t, D - 0.35, D)); this.w = w;
+    const own = IDLE.get(this.id), w = own && own.whole ? 1 : ramp(t, 0, 0.22) * (1 - ramp(t, D - 0.35, D)); this.w = w;      // (whole: all of the body's its own from the first picture to the last: js/walkups.js)
     const r = this.c.rag, base = {}; r.emoW = w; r.emoF = r.frameNo;      // (js/armpath.js: how arms get into it and out of it)
     for (const k in r.pose) base[k] = r.pose[k].clone();
     const bob0 = r.bob || 0;
     this.glasses = null; this.post = null;      // (post: this frame's after-the-body-moves jobs, e.g. a prop held in the jointed hand: emotekit/kitb.js late())
-    const own = IDLE.get(this.id), out = (own ? own.f(this, t) : this[this.id](t, vr)) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
+    const out = (own ? own.f(this, t) : this[this.id](t, vr)) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
     for (const k in r.pose) { if (vr && !out.full && /Arm/.test(k)) { r.pose[k].copy(base[k]); continue; } r.pose[k].copy(base[k].slerp(r.pose[k], w)); }
     if (out.spin) { r.spun = out.spin * w; r.spunF = r.frameNo; _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
     if (out.flip) { _q.setFromAxisAngle(X, out.flip * (out.flipNoBlend ? 1 : w)); for (const k in r.pose) r.pose[k].premultiply(_q); }      // ...or over (round the hips)
-    r.bob = bob0 + (out.bob || 0) * w;
+    if (!out.whole) r.bob = bob0 + (out.bob || 0) * w;      // (whole: it's put its own legs down, and its hips are where they have to be for it)
     // stretched tall (and thin), from the floor up
     if (out.stretch) { r.stretchS = [1 + (out.stretch[1] - 1) * w, 1 + (out.stretch[0] - 1) * w]; r.applyScale(); } else this.unstretch();
     this.out = out;
-    if (!vr || out.full) r.handsPre = this._pre || (this._pre = () => { if (this.id && this.out) this.gestures(this.out, this.w); });      // (his hands, as the body's placed: gestures)
+    if (!vr || out.full) r.handsPre = this._pre || (this._pre = () => { if (this.id && this.out) this.gestures(this.out, this.out.hw ?? this.w); });      // (his hands, as the body's placed: gestures)
     return w;
   }
   // after the body has moved this frame: the hands (the model's own fingers), and any props
