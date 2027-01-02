@@ -10,9 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: cage-a, t: "cage.", b: chromium }
-          - { n: cage-b, t: "cage.", b: chromium }
-          - { n: cage-c, t: "cage.", b: chromium }
+          - { n: stats-a, t: "stats.", b: chromium }
+          - { n: stats-b, t: "stats.", b: chromium }
+          - { n: loadink-a, t: "loadink.", b: chromium }
+          - { n: loadink-b, t: "loadink.", b: chromium }
     defaults:
       run:
         working-directory: tests
