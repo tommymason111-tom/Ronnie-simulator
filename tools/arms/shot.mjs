@@ -13,7 +13,7 @@ const EV = (E.EVAL || '').split('@@');
 const b = await launch(), t0 = Date.now();
 try {
   const p = await newPage(b, { width: 390, height: 844, mobile: true, dsf: 3 });
-  p.on('console', m => { if (/armskin|SAY|Shader Error|ERROR:/.test(m.text())) console.log('  ', m.text().slice(0, 1500)); });
+  p.on('console', m => { if (/armskin|SAY|Shader Error|ERROR:/.test(m.text())) console.log('  ', m.text().startsWith('SAY img') ? (fs.writeFileSync(path.join(out, 'map.png'), Buffer.from(m.text().split(',')[1], 'base64')), m.text().slice(0, 14)) : m.text().slice(0, 1500)); });
   await p.addInitScript((c) => { try { localStorage.setItem('rs_mp_char', c); } catch (e) {} }, WHO[0]);
   if (E.SS) await p.addInitScript((kv) => { for (const x of kv.split(',')) { const [k, v] = x.split('='); sessionStorage.setItem(k, v); } }, E.SS);
   await startGame(p, { place: E.PLACE || 'pub', mode: snd ? 'snd' : 'roam' });
@@ -44,7 +44,7 @@ try {
       R.render(RS.scene, cam); const url = R.domElement.toDataURL('image/png');
       cam.projectionMatrix.copy(P0); cam.projectionMatrixInverse.copy(P0).invert(); RS.fpProj.value.copy(L0); R.setPixelRatio(pr); R.setSize(size.x, size.y, false);
       let studio = null; if (window.__studio) { const m = F.body.mesh, D = F.body.rag.digits, nm = m.skeleton.bones.map(b => b.name), A = F.body.arm; studio = []; m.updateMatrixWorld(true); m.skeleton.update(); const on = RS.fpProj && window.__fpOn;
-        const all = [m, ...(F.body.sleeves || [])]; RS.scene.traverse(o => { if (o.isLight) o.layers.enable(5); }); for (const o of all) o.layers.enable(5); const c2 = new T.PerspectiveCamera(window.__studio.fov || 24, 1, 0.01, 5); c2.layers.set(5); R.setPixelRatio(1); R.setSize(700, 700, false); const L1 = RS.fpProj.value.clone(); RS.fpProj.value.copy(c2.projectionMatrix);
+        const all = [m, F.body.hem, F.body.fore, ...(F.body.sleeves || [])].filter(Boolean); RS.scene.traverse(o => { if (o.isLight) o.layers.enable(5); }); for (const o of all) o.layers.enable(5); const c2 = new T.PerspectiveCamera(window.__studio.fov || 24, 1, 0.01, 5); c2.layers.set(5); R.setPixelRatio(1); R.setSize(700, 700, false); const L1 = RS.fpProj.value.clone(); RS.fpProj.value.copy(c2.projectionMatrix);
         for (const S of window.__studio.S || ['R', 'L']) { const h = D['lArm' + S].h, fr = h.frame, M = m.matrixWorld.clone().multiply(m.bindMatrixInverse).multiply(new T.Matrix4().fromArray(m.skeleton.boneMatrices, nm.indexOf((window.__studio.at === 'arm' ? 'forearm_' : 'hand_') + S.toLowerCase()) * 16)).multiply(m.bindMatrix); const V = (a) => a.isVector3 ? a.clone() : new T.Vector3(...a);
           const al = V(fr.along), pa = V(fr.palm), ac = V(fr.across), c = A[S].wr.clone().addScaledVector(al, window.__studio.at === 'arm' ? -0.1 : 0.085), q = (v) => v.clone().transformDirection(M), C = c.applyMatrix4(M), up = q(al);
           for (const d of [q(pa).negate(), q(pa), q(ac).addScaledVector(q(pa), -0.35), q(ac).negate()]) { c2.position.copy(C).addScaledVector(d.normalize(), window.__studio.far || 0.5); c2.up.copy(up); c2.lookAt(C); c2.updateMatrixWorld(); R.render(RS.scene, c2); studio.push(R.domElement.toDataURL('image/png')); } }

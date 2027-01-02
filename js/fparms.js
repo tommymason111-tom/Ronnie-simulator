@@ -152,12 +152,11 @@ class Body {
       for (let v = 0; v < np; v++) { let l = 0, r = 0; for (let c = 0; c < 4; c++) { const a = arm[SI.getComponent(v, c)], w = SW.getComponent(v, c); if (a === 1) l += w; else if (a === 2) r += w; } side[v] = l >= 0.5 ? 1 : r >= 0.5 ? 2 : 0; }
       for (let t = 0; t < nt; t++) { const a = side[ix[t * 3]]; if (a && a === side[ix[t * 3 + 1]] && a === side[ix[t * 3 + 2]]) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); } }
     const g = new THREE.BufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
-    if (base.morphAttributes.position) { g.morphAttributes.position = base.morphAttributes.position; }
+    // (not the body's getting-fatter shape: it was never turned on here, and it's a picture more to draw with)
     g.setIndex(out); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
     const mesh = this.mesh = new THREE.SkinnedMesh(g, fpMat(rag.mesh.material)); mesh.name = 'fp arms ' + this.ch;
     mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = rag.mesh.receiveShadow; mesh.renderOrder = 4;
     rag.group.add(mesh); mesh.bind(rag.mesh.skeleton, rag.mesh.bindMatrix);
-    if (rag.mesh.morphTargetInfluences) { mesh.updateMorphTargets(); }
     rag.mesh.visible = false; rag.__rigHooked = null;      // (the rig hooks its skin work onto whatever of it is drawn: rig.js hookSkin, again with this one)
     // (a body in layers (js/layers.js, Tommy in layers): its sleeves are the overshirt's and the T-shirt's, not its body's
     // (under them its upper arms are the hidden body, bare): their arms' triangles too, through the same lens, and the
@@ -192,14 +191,14 @@ class Body {
       const r0 = Math.atan2(_v.crossVectors(dn, pa).dot(f0), dn.dot(pa));
       this.arm[S] = { sh, el, wr, u0, f0, h0, r0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, H: an && an.hands[S], side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
     }
-    if (!SKIN_OFF) try { const h = await armSkin(mesh, rag, this.arm, this.ch, base);      /* (and its sleeves' ends turned over) */
-      if (h) { const hm = this.hem = new THREE.SkinnedMesh(h, mesh.material); hm.name = 'fp hems'; hm.frustumCulled = false; hm.castShadow = false; hm.receiveShadow = mesh.receiveShadow; hm.renderOrder = 4; rag.group.add(hm); hm.bind(mesh.skeleton, mesh.bindMatrix); } } catch (e) { console.warn('armskin', this.ch, e); }      // (pores, hairs, nails: js/armskin.js. Off with sessionStorage rs_armskin = '0')
+    if (!SKIN_OFF) try { const more = await armSkin(mesh, rag, this.arm, this.ch, base);      /* (its sleeves' ends turned over, and the forearms rounder: two small skins more) */
+      for (const h of more || []) { const hm = new THREE.SkinnedMesh(h, mesh.material); hm.name = h.userData.points ? 'fp forearms' : 'fp hems'; this[h.userData.points ? 'fore' : 'hem'] = hm; hm.frustumCulled = false; hm.castShadow = false; hm.receiveShadow = mesh.receiveShadow; hm.renderOrder = 4; rag.group.add(hm); hm.bind(mesh.skeleton, mesh.bindMatrix); } } catch (e) { console.warn('armskin', this.ch, e); }      // (pores, hairs, nails: js/armskin.js. Off with sessionStorage rs_armskin = '0')
     // (the hands' own shape, in a few numbers: a kept fit is only for these hands)
     const D = rag.digits || {}; this.url = mf.url; this.nums = ['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; }).map(r4); this.sig = hashStr([mf.url, ...this.nums].join(','));
     this.ready = true;
     return this;
   }
-  dispose() { if (this.rag) { try { this.rag.dispose(); } catch (e) {} if (this.rag.group) this.rag.group.removeFromParent(); } if (this.hem) { this.hem.removeFromParent(); this.hem.geometry.dispose(); } if (this.mesh) { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); } }
+  dispose() { if (this.rag) { try { this.rag.dispose(); } catch (e) {} if (this.rag.group) this.rag.group.removeFromParent(); } for (const x of [this.hem, this.fore]) if (x) { x.removeFromParent(); x.geometry.dispose(); } if (this.mesh) { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); } }
 }
 
 // ---------------------------------------------------------------- THE GRIPS
