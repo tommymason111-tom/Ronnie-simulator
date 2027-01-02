@@ -5,6 +5,7 @@
 //   nums()           what the lobby's other pages say about you: bites, wins, how many trophies, and your matches (js/lobbypages.js)
 //   ahead(stop)      its looks and every picture, drawn beforehand and kept, a few at a time, till letGo(): a game's starting
 //   pageCss()        this page's looks and the GUN CAMOS page's (js/camopage.js), fetched once
+import { getJs } from './getjs.js';
 import { trophies, news, seen, sync, rec } from './progress.js';
 import { GROUPS, TIERS } from './trophies.js';
 import { breath, late } from './breath.js';
@@ -15,7 +16,7 @@ let css = null, cssOK = false; export const cssIn = () => cssOK; export function
 const many = (n) => n.toLocaleString('en-GB'), pct = (h, n) => Math.floor(100 * h / n);
 let box = null, kit = null, fresh = [], run = 0;
 // every picture as it is now (got, or not yet), drawn once: its own little canvas, by which it is and whether it's got
-const PICS = new Map(); let art = null; const artMod = () => art || import('./trophyart.js').then(M => { art = M.drawTrophy; }).catch(() => {});
+const PICS = new Map(); let art = null; const artMod = () => art || getJs('trophyart.js').then(M => { art = M.drawTrophy; }).catch(() => {});
 const picOf = (t) => { const k = t.id + (t.got ? '' : ':no'); let p = PICS.get(k); if (!p) PICS.set(k, p = art(document.createElement('canvas'), t, t.got)); return p; };
 export const artIn = () => Promise.all([pageCss(), artMod()]);
 export async function ahead(stop = () => false) { await artIn(); for (const t of trophies()) { if (stop() || !art) return; if (late()) await breath(); picOf(t); } }
