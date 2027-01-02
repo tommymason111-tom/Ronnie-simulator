@@ -6,9 +6,9 @@ from take import *
 src = sys.argv[1]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
 # name: the recording, from and to (seconds)
 MOVES = dict(
-    cool=('91_23', 8.55, 11.2), lavish=('91_11', 6.95, 9.0), toocool=('91_12', 13.7, 16.7), sad=('91_13', 10.8, 13.0), quick=('91_17', 5.15, 7.1), shy=('91_20', 10.3, 12.7),
+    cool=('91_23', 8.55, 11.2), lavish=('91_11', 6.95, 9.0), sad=('91_13', 10.8, 13.0), quick=('91_17', 5.15, 7.1), shy=('91_20', 10.3, 12.7),
     casual=('91_22', 7.5, 9.5), swagger=('91_28', 12.7, 15.0), normal=('91_31', 5.4, 7.7), macho=('91_33', 9.3, 11.9), careful=('91_35', 12.3, 14.5), jump=('91_53', 2.0, 4.3),
-    stepup=('36_02', 2.6, 6.5), slow=('36_03', 3.2, 6.6), brisk=('38_04', 2.2, 4.7), backin=('69_40', 2.6, 6.3))
+    swivel=('36_02', 10.0, 12.95), stepup=('36_02', 2.6, 6.5), slow=('36_03', 3.2, 6.6), brisk=('38_04', 2.2, 4.05), backin=('69_40', 2.6, 6.3))
 def move(name, a, b):
     P, M, n = load(name, src); a, b = int(a * 60), min(n, int(b * 60)); L = np.mean([np.linalg.norm(P[s + 'Leg'] - P[s + 'UpLeg'], axis=1).mean() + np.linalg.norm(P[s + 'Foot'] - P[s + 'Leg'], axis=1).mean() for s in ('Left', 'Right')])
     l = P['LeftUpLeg'] - P['RightUpLeg']; yaw = soft(np.degrees(np.unwrap(np.arctan2(-l[:, 2], l[:, 0]))), .12); end = yaw[b - 8:b].mean(); e = np.radians(end); F = np.array([np.sin(e), 0, np.cos(e)]); S = np.array([np.cos(e), 0, -np.sin(e)])

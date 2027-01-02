@@ -13,5 +13,5 @@ export async function pick(p, who, yaw = 0) {
   await p.evaluate(() => { const T = LobbyUI.three(), m = T.men.get('lock'); m.st.next = 1e9; m.sv = 0; m.rnd = null; if (m.em.active) m.em.stop(); m.c.cut = null; });
   // (the page is still getting something else ready on the chip now and then, and draws nobody meanwhile: till there's been half a second of nobody waiting)
   for (let i = 0, ok = 0; i < 400 && ok < 30; i++) { ok = await p.evaluate(([ok]) => { const c = LobbyUI.three().men.get('lock').c, t = c.t; WU.blind(1); __step(1); WU.blind(0); return c.t === t ? 0 : ok + 1; }, [ok]); if (!ok) await sleep(40); }
-  return p.evaluate((y) => { const T = LobbyUI.three(), m = T.men.get('lock'); T.walkup('lock'); __step(1); m.em.t = 0; m.yaw = y; return m.em.active ? m.em.dur : 0; }, yaw);
+  for (let i = 0; i < 200; i++) { const d = await p.evaluate(([y, i]) => { const T = LobbyUI.three(), m = T.men.get('lock'); if (!i) T.walkup('lock'); __step(1); if (m.due || !m.em.active) return 0; m.em.t = 0; m.yaw = y; return m.em.dur; }, [yaw, i]); if (d) return d; await sleep(40); } return 0;
 }

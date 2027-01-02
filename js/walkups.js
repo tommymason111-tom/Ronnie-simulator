@@ -14,11 +14,11 @@ import { addIdles } from './emotes.js';
 import { MOVES } from './walkups/moves.js';
 import { ACTS } from './walkups/acts.js';
 
-const D = Math.PI / 180, { sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = (x) => { x = clamp(x, 0, 1); return x * x * x * (10 + x * (6 * x - 15)); }, ramp = (t, a, b) => ease((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
+const D = Math.PI / 180, { sin, cos, min, max, abs, sqrt, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = (x) => { x = clamp(x, 0, 1); return x * x * x * (10 + x * (6 * x - 15)); }, ramp = (t, a, b) => ease((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 };
 const turnBy = (q, p, y, r) => q.premultiply(_q.setFromEuler(_e.set(p * D, y * D, r * D, 'YXZ')));
 const ARM4 = ['uArmL', 'lArmL', 'uArmR', 'lArmR'], _arm = {};
-const HZ = 15, STILL = 0.22, EASE = 0.3;      // (stood with their back to you before anything moves; and how long the recording takes to get going)
+const HZ = 15, ROUND = 0.42, STILL = 0.22, EASE = 0.3;      // (stood with their back to you before anything moves; and how long the recording takes to get going)
 // a channel of a move at a moment (pictures, HZ a second), smooth through its numbers
 function read(c, f) { const n = c.length, i = clamp(Math.floor(f), 0, n - 1), u = clamp(f - i, 0, 1), a = c[max(0, i - 1)], b = c[i], d = c[min(n - 1, i + 1)], e = c[min(n - 1, i + 2)]; return b + 0.5 * u * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a))); }
 
@@ -26,15 +26,21 @@ function read(c, f) { const n = c.length, i = clamp(Math.floor(f), 0, n - 1), u 
 class Plan {
   constructor(c, act, yaw) {
     const g = this.g = c.gait, m = this.m = MOVES[act.move], f = act.flip ? -1 : 1, L = g.Lg, v = act.speed || 1, k0 = m.py[0] / 10; this.f = f; this.L = L; this.v = v; this.round = 180 / abs(k0); this.dir = Math.sign(k0) * f; this.at0 = act.still ?? STILL;
-    this.T = this.at0 + EASE / 2 + (m.n - 1) / HZ / v; const tOf = (s) => this.at0 + (s / v < EASE / 2 ? Math.sqrt(2 * EASE * s / v) : s / v + EASE / 2), X0 = act.x || 0, Z0 = -(act.z ?? 0.55), S = Math.sin(-yaw), C = cos(-yaw);
+    const Bk = this.brake = act.brake || 0, N1 = this.len = (m.n - 1) / HZ / v; this.T = this.at0 + EASE / 2 + N1 + Bk;
+    const tOf = (s) => this.at0 + (s / v < EASE / 2 ? sqrt(2 * EASE * s / v) : s / v > N1 - Bk ? N1 + Bk + EASE / 2 - 2 * sqrt(Bk * max(0, N1 - s / v)) : s / v + EASE / 2), X0 = act.x || 0, Z0 = -(act.z ?? 0.55), S = Math.sin(-yaw), C = cos(-yaw);
     // how they stand: each foot's ankle and the ball of it, in their own frame, faced front; and the same stood back there with their back to us
     const ball = (ax, az, y, b) => [ax + b * sin(y), az + b * cos(y)]; this.feet = [0, 1].map((i) => {
       const ft = g.feet[i], lg = g.leg[i], bz = lg.ball.z, lx = ft.px * C + ft.pz * S, lz = -ft.px * S + ft.pz * C, y = Math.atan2(sin(ft.pyaw - yaw), cos(ft.pyaw - yaw)), end = ball(lx, lz, y, bz), beg = [X0 - end[0], Z0 - end[1]], o = (i === 0) === (f > 0) ? 'L' : 'R', A = m.feet[o].map(p => ({ on: tOf(p[0]), off: tOf(p[1]), x: p[2] * L * f, z: p[3] * L, y: [p[4], p[5], p[6]].map(a => a * f * this.round * D) })), B = this.dir * PI;
-      if (A[0].on > this.at0 + 0.3) A.unshift({ x: A[0].x, z: A[0].z, y: [B, B, B], off: max(this.at0 + 0.1, A[0].on - 0.36 / v), made: true }); const a = A[0], e = A[A.length - 1]; if (A.length < 2) throw new Error('walkups: a foot that never lifts: ' + act.move);
+      if (A[0].on > this.at0 + 0.3) A.unshift({ x: A[0].x, z: A[0].z, y: [B, B, B], off: max(this.at0 + 0.1, A[0].on - 0.36 / v), made: true }); 
+      // (walking when the recording stops: one foot's still a step behind, and is brought up beside the other)
+      { const l = A[A.length - 1], z = m.feet[o === 'L' ? 'R' : 'L'].at(-1)[3] * L; if (l.z < z - 0.4 * L) { const on = min(this.T - 0.12, l.off + 0.36 / sqrt(v)); A.push({ x: l.x, z: 0, y: [0, 0, 0], on, off: 99 }); } }
+      const a = A[0], e = A[A.length - 1]; if (A.length < 2) throw new Error('walkups: a foot that never lifts: ' + act.move);
       a.on = -9; e.off = 99; a.rec = [a.x, a.z]; e.rec = [e.x, e.z]; [a.x, a.z] = beg; [e.x, e.z] = end; const r0 = a.y[2]; a.y = [B + y, B + y, B + y + clamp(r0 - B, -65 * D, 65 * D)]; e.y = [e.y[0], lerp(e.y[0], y, 0.6), y]; e.settle = true; return { A, bz, lg, py: ft.py, y }; });
     // (what's between is moved by what the first and the last are, more and more of the last's as it goes)
     const mid = (k) => this.feet.reduce((s, q) => { const p = q.A[k ? q.A.length - 1 : 0]; return [s[0] + (p.x - p.rec[0]) / 2, s[1] + (p.z - p.rec[1]) / 2]; }, [0, 0]); this.d0 = mid(0); this.d1 = mid(1); this.g0 = min(...this.feet.map(q => q.A[0].off)); this.g1 = max(...this.feet.map(q => q.A[q.A.length - 1].on)); this.late = act.late ?? 1;
-    for (const q of this.feet) for (const p of q.A.slice(1, -1)) { const k = this.gone((p.on + p.off) / 2); p.was = [p.x, p.z]; p.x += lerp(this.d0[0], this.d1[0], k); p.z += lerp(this.d0[1], this.d1[1], k); }
+    // (walked a good way in the recording: every step's shortened alike, not just the last)
+    const from = this.feet.reduce((s, q) => s + q.A[0].rec[1] / 2, 0), far = this.feet.reduce((s, q) => s + q.A[q.A.length - 1].rec[1] / 2, 0) - from;
+    for (const q of this.feet) for (const p of q.A.slice(1, -1)) { const k = abs(far) > 0.8 * L ? clamp((p.z - from) / far, 0, 1) : this.gone((p.on + p.off) / 2); p.was = [p.x, p.z]; p.x += lerp(this.d0[0], this.d1[0], k); p.z += lerp(this.d0[1], this.d1[1], k); const q = Math.hypot(p.x, p.z), most = ROUND * g.kH; if (q > most) { p.x *= most / q; p.z *= most / q; } }      // (and never off the round thing they're stood on)
     for (const q of this.feet) for (let i = 1; i < q.A.length; i++) { const p = q.A[i], o = q.A[i - 1]; if (p.on - o.off < 0.2) { const h = (0.2 - p.on + o.off) / 2; o.off = max(o.off - h, (o.on < 0 ? this.at0 : o.on) + 0.06); p.on += h; } p.far = Math.hypot(p.x - o.x, p.z - o.z); p.fw = ((p.x - o.x) * sin(p.y[0]) + (p.z - o.z) * cos(p.y[0])); o.next = p; }
     // (the hips moved by what the feet under them are, as the weight goes from one to the other: 60 a second, smoothed over a sixth of one)
     const N = Math.ceil(this.T * 60) + 2, raw = [0, 1].map(j => Array.from({ length: N }, (_, i) => { const t = i / 60; return this.feet.reduce((s, q) => { let p = q.A[0]; for (const a of q.A) if (t >= a.on) p = a; const a = p.rec || p.was, v = (j ? p.z : p.x) - a[j]; if (t <= p.off || !p.next) return s + v / 2; const n = p.next, b = n.rec || n.was; return s + lerp(v, (j ? n.z : n.x) - b[j], ease((t - p.off) / (n.on - p.off))) / 2; }, 0); }));
@@ -42,7 +48,8 @@ class Plan {
     const h = [read(m.x, 0) / 1000 * L * f, read(m.z, 0) / 1000 * L], h1 = [m.x[m.n - 1] / 1000 * L * f, m.z[m.n - 1] / 1000 * L]; this.h0 = [X0 - h[0] - this.d0[0], Z0 - h[1] - this.d0[1]]; this.h1 = [-h1[0] - this.d1[0], -h1[1] - this.d1[1]];
   }
   gone(t) { return Math.pow(ramp(t, this.g0, this.g1), this.late); }
-  pic(t) { const s = t - this.at0; return (s <= 0 ? 0 : s < EASE ? s * s / (2 * EASE) : s - EASE / 2) * this.v * HZ; }
+  // (brake: somebody still walking as the recording ends slows to a stop over the last of it)
+  pic(t) { const s = t - this.at0, B = this.brake, l = this.T - t; return (s <= 0 ? 0 : s < EASE ? s * s / (2 * EASE) : B && l < 2 * B ? this.len - max(0, l) ** 2 / (4 * B) : s - EASE / 2) * this.v * HZ; }
   // the middle of the hips (x, z), how high (y, off how they stand) and how far round they still are (radians)
   hips(t, o) { const m = this.m, f = this.pic(t), a = 1 - ramp(t, this.at0, this.at0 + 0.55), b = ramp(t, this.T - 0.55, this.T - 0.05), w = this.on(t);
     o.x = read(m.x, f) / 1000 * this.L * this.f + read(this.dh[0], t * 60) + this.h0[0] * a + this.h1[0] * b; o.z = read(m.z, f) / 1000 * this.L + read(this.dh[1], t * 60) + this.h0[1] * a + this.h1[1] * b; o.y = read(m.y, f) / 1000 * this.L * 0.8 * w;
@@ -77,13 +84,16 @@ function play(em, t, act) {
   const ch = (k) => read(m[k], f) / 10 * w;
   // the eyes first: over the shoulder they're turning by, then on you while the rest of them comes round under it
   const ld = act.lead || {}, go = ramp(t, ld.at ?? 0.06, (ld.at ?? 0.06) + (ld.s ?? 0.42)), cy = ch('cy') * fl, body = h.yaw / D + cy, most = ld.deg ?? 62, want = -clamp(body, -999, 999), held = most * Math.tanh(want / most), hy = held * go * (act.look ? act.look(t) : 1);
-  turnBy(P.pelvis, ch('pp'), 0, ch('pr') * fl); turnBy(P.chest, ch('cp') * 0.9 + 0, cy + hy * 0.12, ch('cr') * fl); turnBy(P.head, ch('hp') * 0.5, cy + hy, ch('hr') * fl * 0.5 - hy * 0.05);
+  turnBy(P.pelvis, ch('pp'), 0, ch('pr') * fl); turnBy(P.chest, ch('cp') * 0.9 * (act.lean ?? 1), cy + hy * 0.12, ch('cr') * fl * (act.lean ?? 1)); turnBy(P.head, ch('hp') * 0.5, cy + hy, ch('hr') * fl * 0.5 - hy * 0.05);
   // (round a bit too far, and back: over, degrees)
   if (act.over) { const k = pl.dir * act.over * ramp(t, pl.T - 0.8, pl.T - 0.35) * (1 - ramp(t, pl.T - 0.25, pl.T + 0.5)) * -1; turnBy(P.pelvis, 0, k * 0.5, 0); turnBy(P.chest, 0, k, k * 0.12); turnBy(P.head, 0, k * 0.6, 0); }
   for (const [S, q] of I.SIDES) { const k = 'a' + (fl > 0 ? S : S === 'L' ? 'R' : 'L'), fw = ch(k + 'f') * A, ou = max(-4, ch(k + 'o') * A), el = max(-6, ch(k + 'e') * A), cr = ch(k + 'c') * A * 0.6; _q2.setFromEuler(_e.set(-fw * D, cy * D, q * ou * D, 'YXZ')); P['uArm' + S].premultiply(_q2); P['lArm' + S].premultiply(_q.setFromEuler(_e.set(-el * D, 0, -q * cr * D, 'XYZ'))).premultiply(_q2); }
   // where they are, and which way round: the body's own place and turn (js/lobby3d.js puts them back to the middle, faced as your finger has them, every picture)
   const C = cos(yaw), S = sin(yaw), x0 = r.root.x, z0 = r.root.z; r.root.x = x0 + h.x * C + h.z * S; r.root.z = z0 - h.x * S + h.z * C; r.yaw = yaw + h.yaw;
   const o = { whole: 1, hw: 0, bob: h.y, hand: H.hand, along: H.along, back: H.back }; for (const s of 'LR') { const d = r.parts['lArm' + s].def.dir, q = s === 'L' ? 1 : -1; H.hand[s] = I.LOOSE; H.along[s] = _v.copy(d).applyQuaternion(P['lArm' + s]).toArray(); H.back[s] = [q, 0, 0.3]; }
+  // (Tommy's arms are kept off his own sides by his own sums: let go of a bit at a time, all the way through, or they jump as his hand goes up)
+  const wh = I.span(t, 0, 0.3, act.dur - 0.45, act.dur - 0.02); r.emoW = wh;      // (how much of an emote this is to the arms' own sums (js/tommyanim.js, js/armpath.js): none as it starts and ends, when they just hang)
+  if (r.anim2) { const w0 = em.w; em.w = wh; I.pin(em); em.w = w0; }
   const s = t - act.at; if (s > 0 && act.f) { const n = act.dur - act.at; for (const k of ARM4) (_arm[k] || (_arm[k] = new THREE.Quaternion())).copy(P[k]); Object.assign(o, act.f(em, H, s, n, t) || {}); const k = I.span(s, 0, 0.2, n - 0.35, n); if (k < 1) for (const a of ARM4) P[a].copy(_arm[a].slerp(P[a], k)); }      // (an arm that's sent somewhere loses how it was rolled: in and out of that a bit at a time)
      legs(c, bob + o.bob, (F) => { pl.foot(0, yaw, x0, z0, F[0]); pl.foot(1, yaw, x0, z0, F[1]); });
   if (act.face) face(em, act.face(s, t) || {}); M.st = { x: h.x, z: h.z, yaw: h.yaw, bob: o.bob }; return o;

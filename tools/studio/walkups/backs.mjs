@@ -1,0 +1,9 @@
+// THE SQUAD PAGE'S STAND-INS FROM BEHIND (assets/home/w_<who>.webp, 470x900, as s_<who>.webp is from the front): the first picture of their walk-up, off the real page,
+// there till their model is: node backs.mjs <who,who... or all>   NEW=1 the new bodies (the day they're everybody's, all of these want making again, and when a start (js/walkups/acts.js z, x) is moved)
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), { launch } = await import(ROOT + '/tests/lib/game.mjs'), { lockerPage, pick } = await import(ROOT + '/tests/lib/walkups.mjs');
+const b = await launch(), p = await lockerPage(b, { nw: process.env.NEW === '1', dsf: 2, fps: 60 }), all = await p.evaluate(async () => Object.keys((await import('./js/walkups/acts.js')).ACTS)), L = process.argv[2] === 'all' ? all : process.argv[2].split(',');
+for (const who of L) { if (!await pick(p, who)) { console.log(who, 'no walk-up'); continue; }
+  const d = await p.evaluate(async () => { const m = LobbyUI.three().men.get('lock'), cv = document.getElementById('lob3'), s = document.querySelector('.spin').getBoundingClientRect(), q = cv.getBoundingClientRect(), k = cv.width / q.width, o = document.createElement('canvas'); o.width = 470; o.height = 900; const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; 
+    for (let i = 0; i < 100; i++) { const t = m.c.t; m.em.t = 0; __step(1); if (m.c.t !== t) { g.drawImage(cv, (s.left - q.left) * k, (s.top - q.top) * k, s.width * k, s.height * k, 0, 0, 470, 900); break; } await new Promise(r => setTimeout(r, 40)); } return o.toDataURL('image/webp', 0.8); });
+  const f = `${ROOT}/assets/home/w_${who}.webp`; fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(who, Math.round(fs.statSync(f).size / 1024) + ' KB'); }
+await b.close();
