@@ -26,7 +26,7 @@ import { stoolGeo, barChairGeo } from '../chairs.js';
 import * as PO from './pubObjects.js'; import * as PB from './pubBar.js'; import * as PR from './pubRooms.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
 import { meshOf, surfMat, sp, tag, tagAll, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
-import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, terrace, HAZE, grassTufts } from './outdoor.js';
+import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, HAZE, grassTufts } from './outdoor.js';
 import { REST, REST_BOUNDS, REST_DOOR, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark, PARK_BOUNDS } from './carpark.js';
 import { buildSite } from './oysterSite.js';
@@ -2731,8 +2731,6 @@ export async function buildPub(scene) {
       k.label('SMOKING SHELTER', 0.95, 0.18, [x - 0.14, 1.64, zm - 0.62], [0, W, 0], { bg: '#1b3a2a', fg: '#f0e0b0', border: '#d4af37', size: 60 }); k.label('PLEASE USE THE BIN. NOT THE HEDGE. NOT RONNIE.', 0.5, 0.3, [x - 0.14, 1.3, zm - 0.62], [0, W, 0], { bg: '#fff', fg: '#111', border: '#c0392b', size: 44 });
       for (const e of [-0.8, 0, 0.8]) k.seats.push({ x: x - 0.37, z: zm + e, yaw: W, h: 0.46 }); }
     if (late()) await breath(); patio = takePatio(k, scene, patioMark);
-    // the houses down the lane (in the place's own metres, now it's turned round: their lawns were left behind, out on the lake)
-    if (late()) await breath(); terrace(k, scene, { ox: GX0 + GX1 + 27.0, oz: 30.0 + DW + 4 * 4.6, ry: Math.PI / 2, n: 4, w: 4.6, D: 7.4, garden: 8.8, brick: brickO, seed: 5, lawn: { kind: 'rough', tile: 1.6, tint: 0xffdcd8 } });
     if (late()) await breath(); await restaurantDeck(k, scene, { blk }); await buildLake(k, scene); await beyond(k, scene); await k.putAway(KIND);
   }
   // ---------------- the walls: dark wood skirting, embossed burgundy anaglypta to the dado, a dark dado rail,
