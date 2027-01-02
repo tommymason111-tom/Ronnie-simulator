@@ -82,8 +82,8 @@ const boardTex = () => canvasTex(512, 512, (g, w, h) => { const r = seeded(1, 1)
   for (let j = 0; j < rows; j++) { let x = -r() * 300; while (x < w) { const len = 230 + r() * 210, sh = 0.93 + r() * 0.13, c = [150 * sh, 113 * sh, 84 * sh * (0.94 + r() * 0.1)].map(Math.round), y0 = j * rh; g.fillStyle = `rgb(${c})`; g.fillRect(x, y0, len, rh);
       for (let i = 0; i < 26; i++) { const y = y0 + 2 + r() * (rh - 4), a = r() * 0.16; g.strokeStyle = r() < 0.7 ? `rgba(78,46,20,${a})` : `rgba(226,184,130,${a * 0.8})`; g.lineWidth = 0.6 + r() * 1.2; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + len * 0.3, y + (r() - 0.5) * 7, x + len * 0.6, y + (r() - 0.5) * 7, x + len, y + (r() - 0.5) * 4); g.stroke(); }
       if (r() < 0.4) { const kx = x + len * r(), ky = y0 + rh * (0.3 + r() * 0.4); for (let q = 4; q > 0; q--) { g.strokeStyle = `rgba(70,38,16,${0.12 + 0.05 * (4 - q)})`; g.lineWidth = 1.2; g.beginPath(); g.ellipse(kx, ky, q * 4, q * 1.8, 0, 0, 7); g.stroke(); } }
-      g.fillStyle = 'rgba(40,20,8,0.55)'; g.fillRect(x, y0, 1.6, rh); x += len; }
-    g.fillStyle = 'rgba(36,18,8,0.6)'; g.fillRect(0, j * rh, w, 1.8); g.fillStyle = 'rgba(255,226,180,0.14)'; g.fillRect(0, j * rh + 1.8, w, 1.2); } });
+      g.fillStyle = 'rgba(40,20,8,0.4)'; g.fillRect(x, y0, 1.3, rh); x += len; }
+    g.fillStyle = 'rgba(36,18,8,0.42)'; g.fillRect(0, j * rh, w, 1.5); g.fillStyle = 'rgba(255,226,180,0.14)'; g.fillRect(0, j * rh + 1.8, w, 1.2); } });
 // the carpet: dark brown plum, a fine scrolling vine all over it a shade or two lighter, the pile in rows
 const scrollTex = () => canvasTex(512, 512, (g, w, h) => { const r = seeded(2, 2); g.fillStyle = '#4a3532'; g.fillRect(0, 0, w, h); g.lineCap = 'round';
   for (let i = 0; i < 9000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(104,74,74,0.3)' : 'rgba(24,12,14,0.3)'; g.fillRect(r() * w, r() * h, 1.6, 1.6); }
@@ -119,8 +119,9 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   const SHINE = { gloss: 0.9 }, SATIN = { gloss: 0.4 };
 
   // ---------------------------------------------------------------- textures and colours
-  const BOARD = boardTex(), CARPET = scrollTex(), DAMASK = damaskTex(), KTILE = tileTex('#ffffff', '#f2f2f2', '#c0c0c0', 32), QUARRY = tileTex('#a04a32', '#94442e', '#6a2e1e', 48);
-  const RW = 0xf3e2b6, PAPERED = 0xffe5b2, DADO = 1.0, DTILE = 0.44, PAPER = 0xcdbf9e;
+  const BOARD = boardTex(), CARPET = scrollTex(), DAMASK = damaskTex(), WALLP = DAMASK.clone(), KTILE = tileTex('#ffffff', '#f2f2f2', '#c0c0c0', 32), QUARRY = tileTex('#a04a32', '#94442e', '#6a2e1e', 48);
+  WALLP.needsUpdate = true;      // (the same picture, for the main room: a shade deeper there, PAPER)
+  const RW = 0xf3e2b6, PAPERED = 0xffe5b2, DADO = 1.0, DTILE = 0.44, PAPER = 0xdccdac;
 
   // ---------------------------------------------------------------- floors: cut to any outline, in squares small enough for the lamps' light to fall off across them
   const clip = (p, x, z, nx, nz) => { const out = [], d = (q) => (q[0] - x) * nx + (q[1] - z) * nz; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], da = d(a), db = d(b); if (da >= 0) out.push(a); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return out; };
@@ -186,11 +187,11 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
     for (const [a, b] of runs) {
       if (style === 'kitchen') { slab(e, a, b, 0, 1.8, T, 0.012, 0, KTILE, 0.3); slab(e, a + 0.002, b - 0.002, 0, 0.1, T, 0.03, 0x9aa0a8); slab(e, a, b, 1.8, H - 1.8, T, 0.004, 0xf4f4f0); continue; }
       const ol = style === 'olive', pc = ol ? OLIVE : CREAM;
-      if (pap) { slab(e, a, b, 0, DADO, d, 0.01, pc); papered(e, a, b, DADO, d, 0.004, ol ? 0 : PAPER, DAMASK, DTILE, top); } else if (d === T) slab(e, a, b, 0, top, d, 0.006, PAPERED);
+      if (pap) { slab(e, a, b, 0, DADO, d, 0.01, pc); papered(e, a, b, DADO, d, 0.004, ol ? 0 : PAPER, ol ? DAMASK : WALLP, DTILE, top); } else if (d === T) slab(e, a, b, 0, top, d, 0.006, PAPERED);
       const dd = d + (pap ? 0.01 : d === T ? 0.006 : 0); panels(e, a + 0.02, b - 0.02, 0.215, pap ? 0.79 : DADO - 0.09, dd, pc, pap ? 0.61 : 0.8, pap ? 0.19 : 0.09); run(e, a, b, 0, SKIRT, ol ? OLIVED : WHITE, dd); if (rail) run(e, a, b, DADO - 0.025, RAIL, ol ? OLIVER : WHITE, dd);
     }
     // architraves round the doorways
-    for (const [g0, g1, dt] of gaps) { if (dt == null || g1 < from || g0 > to) continue; if (pap) papered(e, g0, g1, dt, d, 0.004, style === 'olive' ? 0 : PAPER, DAMASK, DTILE, top); else if (d === T) slab(e, g0, g1, dt, top - dt, T, 0.006, PAPERED);      // (over it, and its case)
+    for (const [g0, g1, dt] of gaps) { if (dt == null || g1 < from || g0 > to) continue; if (pap) papered(e, g0, g1, dt, d, 0.004, style === 'olive' ? 0 : PAPER, style === 'olive' ? DAMASK : WALLP, DTILE, top); else if (d === T) slab(e, g0, g1, dt, top - dt, T, 0.006, PAPERED);      // (over it, and its case)
       const A = [[0, 0], [0.016, 0], [0.024, 0.01], [0.022, 0.03], [0.028, 0.06], [0.026, 0.08], [0, 0.08]], put = e.on(d + 0.008), x0 = Math.min(e.X(g0), e.X(g1)), x1 = Math.max(e.X(g0), e.X(g1));
       for (const sd of [-1, 1]) { const g = moulding(A, dt + 0.08); g.rotateZ(sd * Math.PI / 2); put(g, WHITE, PAINT, [sd < 0 ? x0 : x1, (dt + 0.08) / 2, 0], null, { gloss: 0.4, grain: Y1 }); } put(moulding(A, x1 - x0), WHITE, PAINT, [(x0 + x1) / 2, dt, 0], null, { gloss: 0.4, grain: X1 }); }
   };
@@ -216,9 +217,9 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   if (late()) await breath(); R(-14.48, -8.88, -14.32, 2.1, 0.95, 3.475, RW); for (let z = 2.1; z < 5.1; z += 0.4) { const b = Math.min(5.2, z + 0.4), y = Math.max(restCeil(-14.55, z), restCeil(-14.55, b)) + 0.012; if (y > H + 0.01) R(-14.55, z, -14.25, b, y - H, (H + y) / 2, RW); }      // (stepped with the slope over the way in)
   const over = edge([[-14.5, 5.16], [-14.5, 2.04], [-15.5, 2.04], [-15.5, 5.16]], 0);      // (edge 3: the nook by the kitchen door, then behind the bar)
   if (late()) await breath(); dress(me[0], 'damask', [REST_DOOR], { from: 7.2, top: REST_EAVE }); dress(me[1], 'damask', [KDOOR], { top: 'ceil' }); dress(me[2], 'damask', [], { top: 'ceil' }); dress(me[3], 'damask', [], { to: 1.18, top: 'ceil' });
-  if (late()) await breath(); dress(me[8], 'cream', [SIDEOPEN], { from: 3.44, to: 15.3, top: REST_EAVE }); papered(over, 0, 3.02, 2.43, 0.065, 0.004, PAPER, DAMASK, DTILE, 'ceil');
+  if (late()) await breath(); dress(me[8], 'cream', [SIDEOPEN], { from: 3.44, to: 15.3, top: REST_EAVE }); papered(over, 0, 3.02, 2.43, 0.065, 0.004, PAPER, WALLP, DTILE, 'ceil');
   for (const [i, o] of [[0, { to: 7.2 }], [5, { from: 0.16 }], [6, {}], [7, {}], [9, {}], [8, { to: 3.44 }], [8, { from: 15.3 }]]) { if (late()) await breath(); const e = me[i], a = o.from || 0, b = o.to ?? e.len, ws = winsOf('main', i).filter(w => w.s > a && w.s < b); lining(e, ws, a, b, REST_EAVE + 0.06); dress(e, 'cream', ws.filter(w => w.y0 < 0.5).map(w => [w.s - w.w / 2 - 0.03, w.s + w.w / 2 + 0.03]), { from: a, to: b, top: REST_EAVE, d: D, rail: false }); for (const w of ws) { if (late()) await breath(); if (w.kind !== 'exit') winIn(e, w); } }
-  { const x = -14.4, z = -8.88; R(x - 0.13, z - 0.11, x + 0.05, z + 0.12, DADO, DADO / 2, CREAM); k.texBox(0.178, RH - DADO, 0.226, x - 0.04, (RH + DADO) / 2, z + 0.005, DAMASK, { tile: DTILE, color: PAPER }); R(x - 0.145, z - 0.125, x + 0.05, z + 0.12, 0.05, DADO, WHITE); R(x - 0.145, z - 0.125, x + 0.05, z + 0.12, 0.13, 0.065, WHITE); }
+  { const x = -14.4, z = -8.88; R(x - 0.13, z - 0.11, x + 0.05, z + 0.12, DADO, DADO / 2, CREAM); k.texBox(0.178, RH - DADO, 0.226, x - 0.04, (RH + DADO) / 2, z + 0.005, WALLP, { tile: DTILE, color: PAPER }); R(x - 0.145, z - 0.125, x + 0.05, z + 0.12, 0.05, DADO, WHITE); R(x - 0.145, z - 0.125, x + 0.05, z + 0.12, 0.13, 0.065, WHITE); }
   // (a door that stays shut: a panelled leaf flat on the wall, its knob; of wood: with its own frame)
   const shutDoor = (e, s, w, top, c, kind = PAINT) => { const put = e.on(T + 0.003), x = e.X(s), o = kind === WOOD ? { gloss: 0.45, grain: Y1 } : SATIN, pw = (w - 0.27) / 2; put(bev(w - 0.012, top - 0.014, 0.034, 0.004), c, kind, [x, top / 2 + 0.003, 0.017], null, o);
     for (const sd of [-1, 1]) for (const [y0, y1] of [[0.2, 0.84], [1.02, top - 0.14]]) { const g = O.panel(pw, y1 - y0); g.translate(-pw / 2, 0, 0); put(g, c, kind, [x + sd * (pw / 2 + 0.045), y0, 0.033], null, o); } put(turned([[0, 0], [0.024, 0], [0.024, 0.006], [0.01, 0.01], [0.009, 0.03], [0.024, 0.042], [0.024, 0.054], [0, 0.062]], 14).rotateX(PI_2), BRASS, METAL, [x + w / 2 - 0.06, 0.95, 0.034], null, SHINE);
@@ -232,7 +233,7 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   // the damask wall to the right of the wine, up to the corner: the way through to the cellar let into it, lit yellow
   if (late()) await breath(); { const z0 = -0.7, a = -0.68, b = 0.42, z1 = SCREEN.z0, top = 2.17, h = RH + 0.02, xb = -14.47, YEL = 0xffd988, back = -14.48;
     for (const [q0, q1, y0, y1] of [[b, z1 + 0.06, 0, h], [a, b, top, h]]) { k.box(back - BARX, y1 - y0, q1 - q0, (BARX + back) / 2, (y0 + y1) / 2, (q0 + q1) / 2, RW, { collide: true, block: y0 < 0.5 }); }
-    const w = edge([[BARX + T, z1], [BARX + T, z0], [BARX - 2, z0], [BARX - 2, z1]], 0), S0 = z1 - b; dress(w, 'damask', [], { from: 0, to: S0, top: 'ceil' }); papered(w, S0, z1 - a, top, T, 0.004, PAPER, DAMASK, DTILE, 'ceil');
+    const w = edge([[BARX + T, z1], [BARX + T, z0], [BARX - 2, z0], [BARX - 2, z1]], 0), S0 = z1 - b; dress(w, 'damask', [], { from: 0, to: S0, top: 'ceil' }); papered(w, S0, z1 - a, top, T, 0.004, PAPER, WALLP, DTILE, 'ceil');
     k.box(0.012, top, b - a, xb - 0.006, top / 2, (a + b) / 2, YEL); k.box(back - BARX, top, 0.012, (BARX + back) / 2, top / 2, b - 0.006, YEL); k.box(back - BARX, h, 0.02, (BARX + back) / 2, h / 2, z0 + 0.01, PAPERED); k.box(back - BARX, 0.012, b - a, (BARX + back) / 2, top - 0.006, (a + b) / 2, YEL);
     const n = edge([[xb - 0.012 + T, b], [xb - 0.012 + T, a], [xb - 2, a], [xb - 2, b]], 0); shutDoor(n, b - 0.1, 0.56, 1.86, 0x6a3c22, WOOD); k.label('CELLAR', 0.24, 0.08, [xb - 0.06, 1.94, 0.1], [0, -Math.PI / 2, 0], { bg: '#3a2416', fg: '#ead9a4', border: '#8a6f40', size: 60 }); lit(-14.9, 1.9, (a + b) / 2, 1.1, 2.0); k.halo(-14.62, 2.06, -0.3, 0.7, 0xffcf70);
     picture(w, z1 - 1.27, 1.775, 'shells', 0.3, 0.38, 0.06, T + 0.004); }
@@ -372,7 +373,7 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   const CHS = O.chandelier(), CRY = O.crystals(), chandelier = (x, z, top, y) => { inst(CHS, O.SURF, x, y, z, x + z); inst(CRY, O.glassMat, x, y, z, x + z); S(turned([[0, 0], [0.02, -0.03], [0.055, -0.018], [0.06, 0]].reverse(), 16), BRONZE, METAL, [x, top, z], null, { gloss: 0.6 });
     for (let yy = y + O.CHAND_H, i = 0; yy < top - 0.03; yy += 0.034, i++) { const g = new THREE.TorusGeometry(0.014, 0.0032, 4, 8); g.scale(0.75, 1.35, 1); if (i % 2) g.rotateY(Math.PI / 2); S(g, BRONZE, METAL, [x, yy, z], null, { gloss: 0.6 }); }      // (its chain)
     O.CHAND.forEach(([r, h, a], i) => { const b = a - (x + z), px = x + r * Math.cos(b), pz = z + r * Math.sin(b); O.addFlame(glow, [px, y + h + 0.086, pz]); k.halo(px, y + h + 0.115, pz, 0.3, 0xffd08a); if (i % 3 === 0) lit(px, y + h + 0.1, pz, 0.55, 6); }); k.pool(x, 0.012, z, 3.0, 0xffc480); };
-  if (late()) await breath(); for (const [x, z] of CH) chandelier(x, z, RH, 2.82);
+  if (late()) await breath(); for (const [x, z] of CH) chandelier(x, z, RH, 2.795);
   if (late()) await breath(); for (const [e, ss] of [[me[0], [1.86, 4.27]], [me[5], [1.95, 5.3]], [me[6], [0.28, 3.3, 6.48, 9.5]], [me[8], [0.5, 3.05]], [me[9], [0.93, 4.3]]]) for (const s of ss) sconce(e, s, D, e === me[0] || e === me[9] ? 2.07 : 1.95);
   for (const s of [4.9, 5.95, 12.0, 13.5, 15.0]) sconce(me[8], s, T + 0.006); for (const [e, s] of [[me[1], 0.5], [me[1], 4.55], [se[0], 3.3], [se[0], 6.5], [se[2], 1.35], [se[2], 4.9], [se[2], 8.45]]) sconce(e, s, T + 0.004);
   { const e = edge([[SCREEN.x0, SCREEN.z0 + T], [-14.3, SCREEN.z0 + T], [-14.3, 0], [SCREEN.x0, 0]], 0); sconce(e, -17.24 - SCREEN.x0, T + 0.006, 1.94); }
@@ -477,7 +478,7 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   // ---------------------------------------------------------------- the side room's own things: the big gilt mirror on the end wall between two lights, a sideboard, yellow-shaded lamps in the corners
   if (late()) await breath(); { const e = se[3], sz = (z) => 3.24 - z, s = sz(-2.64), w = 2.16, h = 1.42, y = 2.01; O.giltFrame(shift(e.on(T + 0.006), e.X(s), y, 0), w, h, 0.15); const [x, z] = e.at(s, T + 0.024); pics.add(O.SHEET.wide, w + 0.01, h + 0.01, [x, y, z], e.rz); for (const q of [-2.06, 2.06]) sconce(e, s + q, T + 0.004, 2.2, [1, 0.36, 0.07], 0.95);
     for (const pz of [-7.1, 1.85]) picture(e, sz(pz), 1.8, pz < 0 ? 'boats' : 'marsh', 0.62, 0.45, 0.06);
-    for (const bz of [-5.4, 0.28]) { k.box(9.6, 0.16, 0.26, -34.1, H - 0.08, bz, 0xfff7e6); for (const bx of [-38.9, -29.3]) S(bev(0.06, 0.26, 0.3, 0.008), WHITE, PAINT, [bx, H - 0.13, bz], null, SATIN); } }      // (the two boxed beams across the ceiling)
+    for (const bz of [-5.13, -0.2]) { k.box(9.6, 0.13, 0.26, -34.1, H - 0.065, bz, 0xfff7e6); for (const bx of [-38.9, -29.3]) S(bev(0.06, 0.17, 0.3, 0.008), WHITE, PAINT, [bx, H - 0.085, bz], null, SATIN); } }      // (the two boxed beams across the ceiling)
   for (const [x, z] of [[-38.3, -6.24], [-38.3, 0.84]]) { O.tripodLamp(S, x, 0, z); O.addDrum(glow, [x, 1.44, z]); k.halo(x, 1.6, z, 0.8, 0xffcf6a); k.pool(x, 0.012, z, 1.6, 0xffd070); lit(x, 1.5, z, 0.8, 3.4); blk(x - 0.24, z - 0.24, x + 0.24, z + 0.24, 1.8); col(x - 0.2, 0, z - 0.2, x + 0.2, 1.72, z + 0.2); }
   if (late()) await breath(); { const e = se[0], q = dresser(e, 3.45, 6.35, 0.44, 0.9, T + 0.01, 5), cx = -34.1, cz = -8.52 + T + 0.23, h = 0.9; picture(e, 4.9, 1.62, 'marsh', 0.95, 0.7, 0.09, T, true); plates(q, -1.15, 0, 14); plates(q, -0.86, 0.02, 9, 0.1);
     for (let i = 0; i < 12; i++) wine(cx + 0.35 + (i % 4) * 0.1, h, cz - 0.13 + Math.floor(i / 4) * 0.1); inst(DAFF, O.SURF, cx - 0.35, h, cz, 1, 1.1, 1, 1.1); inst(TB, O.glassMat, cx - 0.35, h, cz);
@@ -574,5 +575,5 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   k.label('THE OYSTERFLEET — THE PUB & THE BAR', 1.9, 0.3, [-14.6, 2.72, 3.6], [0, -Math.PI / 2, 0], { bg: '#4a4930', fg: '#ead9a4', border: '#c9a75a', size: 44 }); S(bev(0.022, 0.34, 1.94, 0.005), GILT, METAL, [-14.586, 2.72, 3.6], null, { gloss: 0.6 });
   spawnsOn.forEach(([x, z]) => { k.spawns.push(new THREE.Vector3(x, TY + 0.08, z)); });      // (foods.js finds more round each: about as many as there were)
   if (late()) await breath(); glow.build(scene); lid.build(scene, 'restaurant ceiling', [0.56, 0.56, 0.58]); fans.build(scene); pics.build(scene); panes.build(scene);
-  for (const m of [...k.texMats.values()]) if (m.map === DAMASK) O.evening(m);
+  for (const m of [...k.texMats.values()]) if (m.map === DAMASK || m.map === WALLP) O.evening(m);
 }

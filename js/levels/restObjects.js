@@ -82,7 +82,7 @@ const X1 = new THREE.Vector3(1, 0, 0), Y1 = new THREE.Vector3(0, 1, 0), Z1 = new
 export const glassMat = new THREE.MeshPhongMaterial({ color: 0xe9f3f2, specular: 0xffffff, shininess: 90, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 glassMat.name = 'restaurant glass';
 glassMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
-  { float gF = 1.0 - abs(dot(normalize(vViewPosition), normalize(normal))); gl_FragColor.a = clamp(0.1 + 0.74 * gF * gF + dot(reflectedLight.directSpecular, vec3(0.4)), 0.0, 0.9); }`); };
+  { float gF = 1.0 - abs(dot(normalize(vViewPosition), normalize(normal))); gl_FragColor.a = clamp(0.055 + 0.85 * gF * gF * gF + dot(reflectedLight.directSpecular, vec3(0.4)), 0.0, 0.9); }`); };
 glassMat.onBeforeCompile.noValues = true; glassMat.customProgramCacheKey = () => 'rs-rest-glass';
 // what lights itself: one mesh, its brightness in its corners. glow.add(shape, colour at a height...)
 export class Glow {
@@ -181,14 +181,14 @@ export const curtain = (w, h, n, deep = 0.045) => relief(w, h, n * 6, 5, (x, y) 
 // ================================================================ the chairs: honey oak, a curved top rail over five slats, a black leather pad
 const bar = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const chairShape = (tone = OAK, back = 'slats') => thing(P => { const D = new THREE.Color(tone).multiplyScalar(0.86).getHex(), o = { gloss: 0.5, grain: Y1 }, ox = { gloss: 0.5, grain: X1 };
-  const post = [[0, 0.245], [0.2, 0.222], [0.44, 0.2], [0.58, 0.203], [0.76, 0.23], [0.93, 0.27]], zAt = (y) => { for (let i = 1; i < post.length; i++) if (y <= post[i][0]) { const [a, b] = post[i - 1], [c, d] = post[i]; return b + (d - b) * (y - a) / (c - a); } return 0.27; };
-  for (const sx of [-1, 1]) { P(barAlong(post.map(([y, z]) => [sx * 0.195, y, z]), [1, 0, 0], box8(0.034, 0.038, 0.006)), tone, WOOD, null, null, o); P(cham(0.042, 0.44, 0.042, 0.007, 0.76), tone, WOOD, [sx * 0.195, 0.22, -0.185], null, o);      // the back posts, raked and bent; the front legs, tapered
-    P(bar(0.022, 0.055, 0.35), D, WOOD, [sx * 0.196, 0.418, 0.005]); P(bar(0.016, 0.026, 0.385), D, WOOD, [sx * 0.195, 0.19, 0.022]); }      // the seat's side rails, the stretchers
-  P(bar(0.36, 0.055, 0.022), tone, WOOD, [0, 0.418, -0.19]); P(bar(0.36, 0.055, 0.022), D, WOOD, [0, 0.418, 0.195]); P(bar(0.38, 0.016, 0.026), D, WOOD, [0, 0.19, 0.02]);
-  { const g = new THREE.BoxGeometry(0.455, 0.1, 0.026, 10, 2, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 0.2275, up = p.getY(i) > 0.01; p.setY(i, p.getY(i) + (up ? 0.022 * (1 - t * t) - 0.004 : 0.008 * (1 - t * t))); p.setZ(i, p.getZ(i) + 0.03 * (1 - t * t) + (p.getY(i) - 0.0) * 0.2); } g.computeVertexNormals(); P(g, tone, WOOD, [0, 0.925, 0.262], null, { gloss: 0.6, grain: X1 }); }      // the top rail: arched, and bent round your back
-  if (back === 'slats') { P(bar(0.36, 0.042, 0.02), tone, WOOD, [0, 0.575, 0.206], null, ox);
-    for (const x of [-0.136, -0.068, 0, 0.068, 0.136]) { const b = 0.026 * (1 - (x / 0.2) ** 2); P(barAlong([0.585, 0.7, 0.8, 0.9].map(y => [x, y, zAt(y) + b * (y - 0.5) / 0.42]), [1, 0, 0], box4(0.036, 0.012)), tone, WOOD, null, null, o); } }
-  else { P(bar(0.36, 0.035, 0.022), tone, WOOD, [0, 0.545, 0.204], null, ox); for (const f of [0, 1]) P(mitre(0.352, 0.31, [[0, 0], [0.002, 0.012], [0.01, 0.019], [0.05, 0.026]], true), BLACK, LEATHER, [0, 0.725, 0.222], [0, 0, 0].map((_, i) => i === 1 ? (f ? PI : 0) : i === 0 ? (f ? -0.16 : 0.16) : 0), { gloss: 0.55 }); }      // (or a padded leather back)
+  const post = [[0, 0.25], [0.2, 0.224], [0.44, 0.2], [0.58, 0.203], [0.76, 0.228], [0.93, 0.264], [0.962, 0.272], [0.974, 0.275]], zAt = (y) => { for (let i = 1; i < post.length; i++) if (y <= post[i][0]) { const [a, b] = post[i - 1], [c, d] = post[i]; return b + (d - b) * (y - a) / (c - a); } return 0.275; };
+  for (const sx of [-1, 1]) { P(barAlong(post.map(([y, z]) => [sx * 0.206, y, z]), [1, 0, 0], box8(0.042, 0.036, 0.008), (t) => (t > 0.99 ? 0.6 : 1)), tone, WOOD, null, null, o); P(cham(0.044, 0.44, 0.044, 0.007, 0.76), tone, WOOD, [sx * 0.2, 0.22, -0.185], null, o);      // the back posts, raked and bent, standing up past the rail between them, their tops rounded; the front legs, tapered
+    P(bar(0.022, 0.06, 0.35), D, WOOD, [sx * 0.2, 0.416, 0.005]); P(bar(0.018, 0.028, 0.385), D, WOOD, [sx * 0.2, 0.19, 0.022]); }      // the seat's side rails, the stretchers
+  P(bar(0.36, 0.06, 0.022), tone, WOOD, [0, 0.416, -0.19]); P(bar(0.37, 0.06, 0.022), D, WOOD, [0, 0.416, 0.197]); P(bar(0.39, 0.018, 0.028), D, WOOD, [0, 0.19, 0.02]);
+  { const g = new THREE.BoxGeometry(0.376, 0.1, 0.024, 12, 2, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 0.188, q = 1 - t * t, v = p.getY(i) / 0.1 + 0.5, y = 0.852 + 0.005 * q + v * (0.064 + 0.06 * q); p.setY(i, y); p.setZ(i, p.getZ(i) + zAt(y) + 0.02 * q); } g.computeVertexNormals(); P(g, tone, WOOD, null, null, { gloss: 0.6, grain: X1 }); }      // the top rail between them: high in the middle, lower at its ends, bent round your back
+  if (back === 'slats') { P(bar(0.374, 0.046, 0.022), tone, WOOD, [0, 0.575, 0.206], null, ox);
+    for (const x of [-0.123, -0.041, 0.041, 0.123]) { const b = 0.019 * (1 - (x / 0.19) ** 2); P(barAlong([0.585, 0.7, 0.8, 0.87].map(y => [x, y, zAt(y) + b * (y - 0.5) / 0.37]), [1, 0, 0], box4(0.038, 0.012)), tone, WOOD, null, null, o); } }
+  else { P(bar(0.374, 0.04, 0.022), tone, WOOD, [0, 0.545, 0.204], null, ox); for (const f of [0, 1]) P(mitre(0.362, 0.3, [[0, 0], [0.002, 0.012], [0.01, 0.019], [0.05, 0.026]], true), BLACK, LEATHER, [0, 0.71, 0.22], [f ? -0.16 : 0.16, f ? PI : 0, 0], { gloss: 0.55 }); }      // (or a padded leather back)
   P(mitre(0.425, 0.4, [[0, 0], [0, 0.03], [0.005, 0.04], [0.018, 0.047], [0.07, 0.053]], true), BLACK, LEATHER, [0, 0.445, -0.008], [-PI / 2, 0, 0], { gloss: 0.5 }); });
 
 // ================================================================ the tables' cloths
