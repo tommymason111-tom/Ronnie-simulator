@@ -61,13 +61,14 @@ def body(O0, Out, c):      # c: what build.py knows: chin, cx, naz (the middle o
     chin, cx, naz = c['chin'], c['cx'], c['naz']; dy = NECK - 0.012 - chin; O = Out(); skin = np.clip(np.asarray(c['skin']) * 255 * GAIN * [1.06, 1.04, 1.0], 0, 255); off = 0; byb = lambda a: 1.577 + 0.0165 * np.cos(a) - 0.010 * sm(0.35, 1.0, 1 - np.abs(np.cos(a)))      # (where the cap's edge sits: along his hair at the front, lower behind)
     kept = []; HV = []
     for P, N, U, B, C, I, W in zip(O0.P, O0.N, O0.U, O0.B, O0.C, O0.I, O0.W):
-        I = np.asarray(I) - off; off += len(P); b = B[:, 0]; neck = (B[:, 1] == 15).all() and (b <= HEA).all()
+        I = np.asarray(I) - off; off += len(P); b = B[:, 0]; neck = np.isin(B[:, 1], (15, 19)).all() and (b <= HEA).all()
+        if (B[:, 1] == 5).all() and np.percentile(P[:, 1], 90) < chin + 0.03 and P[:, 2].mean() < naz + 0.06: continue      # (the dark ends of what was cut)
         if not (neck or np.isin(b, [2, 3, 16, 17, 18, 19]).all()) or not len(I): continue
         B, C, P = B.copy(), np.asarray(C, float).copy(), P.copy()
         if neck: B[:, 0] = HEA
         if (B[:, 1] == 0).all():      # (what's under the cap goes)
             a = np.arctan2(P[:, 0] - cx, P[:, 2] - naz); HV.append(P); up = P[:, 1] > byb(a) + 0.014; I = I[~up[I].all(1)]
-        elif np.isin(B[:, 1], (12, 15)).all(): C = np.clip(C * (GAIN if neck else 1.12), 0, 255)
+        elif np.isin(B[:, 1], (12, 15, 19)).all(): C = np.clip(C * (GAIN if neck else 1.12), 0, 255)
         u, inv = np.unique(I, return_inverse=True); inv = inv.reshape(-1, 3); P = P[u]; P[:, 1] += dy; kept.append((P, N[u], U[u], B[u], C[u], inv, np.asarray(W)[u]))
     for P, N, U, B, C, I, W in kept: O.P.append(P); O.N.append(N); O.U.append(U); O.B.append(B); O.C.append(C); O.I.append(I + O.n); O.W.append(W); O.n += len(P)
     # ---- THE CAP. its edge off his own head, all the way round

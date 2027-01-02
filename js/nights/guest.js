@@ -2,7 +2,7 @@
 //   g = await loadGuest('trev'); g.put({ at: [x, y, z], yaw, a, b, k, tip }) -> what view.js frame() takes in `folk`; g.dispose()      a, b, k: two of their poses by name (GO, and MORE for trev) and how far from one to the other; tip: laid back by so much (rad)
 import * as THREE from 'three';
 import { LIT, GRADE, URL_, gunzip, mine, coarse } from './folk.js';
-const GO = ['lookl', 'lookr', 'clap0', 'clap1', 'hop0', 'hop1'], MORE = { trev: ['poke0', 'poke1', 'tell0', 'tell1', 'cheek0', 'cheek1', 'robo0', 'robo1', 'drag0', 'drag1'] };      // (as poses.py has them, in order)
+const GO = ['lookl', 'lookr', 'clap0', 'clap1', 'hop0', 'hop1'], MORE = { trev: ['poke0', 'poke1', 'tell0', 'tell1', 'cheek0', 'cheek1', 'robo0', 'robo1', 'drag0', 'drag1'], ...Object.fromEntries(['mia', 'theo', 'ade'].map(k => [k, ['reach0', 'reach1', 'run0', 'run1', 'poin0', 'poin1', 'mim0', 'mim1']])) };      // (as poses.py has them, in order)
 const V = `attribute vec4 pA, pB; attribute vec2 pic; uniform mat4 M; uniform float k; varying vec3 vP, vN; varying vec2 vU;
 vec3 un(float w) { int i = int(w); vec2 e = vec2(float((i << 24) >> 24), float(i >> 8)) / 127.0; vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0); return normalize(n); }
 void main() { vec4 w = M * vec4(mix(pA.xyz, pB.xyz, k) * 0.0005, 1.0); vP = w.xyz; vN = mat3(M) * mix(un(pA.w), un(pB.w), k); vU = pic; gl_Position = projectionMatrix * viewMatrix * w; }`;

@@ -32,6 +32,8 @@ FACE = {
   'dylan': dict(m0=(-0.0470, 1.5400), seam=[(50, 486), (90, 491), (150, 491), (220, 497), (300, 501), (360, 506), (415, 506)], e0=(-0.0620, 1.5420), ri=53,      # (wide open: his lids a bit further apart than they are in the scan)
     r=dict(iris=(194, 165), lids=[(62, 184), (95, 152), (140, 128), (195, 118), (245, 126), (290, 152), (318, 188), (285, 204), (240, 213), (195, 216), (145, 211), (100, 199)]), l=dict(iris=(694, 183), lids=[(578, 200), (610, 162), (648, 138), (695, 129), (745, 138), (792, 166), (832, 208), (790, 221), (745, 231), (695, 234), (645, 228), (605, 216)])),
 }
+# what each of them has on: the shirt, the trousers, how broad he is, his shoes
+CLOTH = {'ronnie': ((35, 35, 40), (38, 39, 45), 0.97, (34, 31, 30)), 'lewis': ((33, 33, 38), (36, 37, 43), 0.95, (40, 29, 24)), 'aidan': ((36, 36, 42), (37, 39, 47), 1.0, (33, 31, 32)), 'ben': (None, (40, 41, 47), 1.0, (30, 29, 30))}
 # (he's no little bones in his face: where they'd be)
 BONES = {'dylan': {'head': (-0.0075, 1.42, 0.046), 'chin_01': (-0.008, 1.402, 0.134), 'lip_upper_01': (-0.010, 1.4620, 0.146), 'lip_lower_01': (-0.010, 1.4530, 0.145), 'mouth_corner_l': (0.022, 1.456, 0.127), 'mouth_corner_r': (-0.039, 1.459, 0.126),
   'lid_upper_02_l': (0.0248, 1.5245, 0.122), 'lid_lower_02_l': (0.0248, 1.5150, 0.120), 'lid_upper_02_r': (-0.0377, 1.5265, 0.122), 'lid_lower_02_r': (-0.0377, 1.5175, 0.120), 'foot_l': (0.10, 0.08, 0.0), 'foot_r': (-0.10, 0.08, 0.0)}}
@@ -220,7 +222,9 @@ def make(who):
     for a in range(0, len(k_), 500): d2 = ((p0[a:a + 500, None] - p0[None]) ** 2).sum(-1); w = np.exp(-d2 / 0.0016 ** 2) * (n0[a:a + 500] @ n0.T > -0.3); q = w @ n0; N[k_[a:a + 500]] = q / np.linalg.norm(q, axis=1, keepdims=True)
     T = np.concatenate([P, N, U], 1)[m['I']]; S = Soup(T); O = Out(); names = m['names']
     import re; sq = open('js/squad.js').read(); i = sq.index(f"./assets/squad/{who}_rig.glb"); bd = re.search(r'bind: \{(.*?)\}', sq[i:i + 900]).group(1); g = lambda k: [float(x) for x in re.search(k + r': \[(.*?)\]', bd).group(1).split(',')]; f1 = lambda k: float(re.search(k + r': (-?[\d.]+)', bd).group(1))
-    sh, el, wr, hipY, kneeY, hx = g('sh'), g('el'), g('wr'), f1('hipY'), f1('kneeY'), f1('hipX'); headY, hz = at['head'][1], at['head'][2]; kz, ankX = at['shin_l'][2], f1('ankX')
+    sh, el, wr, hipY, kneeY, hx = g('sh'), g('el'), g('wr'), f1('hipY'), f1('kneeY'), f1('hipX')
+    if who != 'dylan': sh = [0.204, *list(sh)[1:]]; t_ = 0.530; el = [sh[0] + (wr[0] - sh[0]) * t_, *[sh[i] + (wr[i] - sh[i]) * t_ for i in (1, 2)]]; el[2] -= 0.012      # (their scans' elbows were two thirds of the way down the arm: half way, as anybody's is)
+    headY, hz = at['head'][1], at['head'][2]; kz, ankX = at['shin_l'][2], f1('ankX')
     cl, cr, lu, ll = at['mouth_corner_l'], at['mouth_corner_r'], at['lip_upper_01'], at['lip_lower_01']; my = (lu[1] + ll[1]) / 2 * 0.5 + (cl[1] + cr[1]) / 2 * 0.5; cx = (cl[0] + cr[0]) / 2; mw = (cl[0] - cr[0]) / 2
     eyes = [np.array([at['lid_upper_02_' + k][0], (at['lid_upper_02_' + k][1] + at['lid_lower_02_' + k][1]) / 2, at['lid_upper_02_' + k][2]]) for k in 'lr']
     chin = at['chin_01'][1]; seams = []      # (each cut, for the wear along it)
@@ -258,7 +262,7 @@ def make(who):
         for i in range(nn_ + 1): a = an_[i % nn_]; y_ = chin + min(dy, -0.006 + 0.020 * float(smooth(0.25, 0.65, abs(a))) + 0.042 * float(smooth(0.85, 1.25, abs(a))) + 0.038 * float(smooth(1.7, 2.1, abs(a))) * (who != 'aidan')); u_ = float(smooth(-0.01, 0.034, y_ - chin)) * float(smooth(0.9, 1.3, abs(a))); w_ = float(smooth(0.040, 0.074, y_ - chin)); wc_ = float(smooth(-0.02, 0.05, y_ - chin)) * float(smooth(1.5, 2.1, abs(a))); q_r = nr0[i % nn_] * (1 - u_) + nr1[i % nn_] * u_; q_r += (nr2[i % nn_] - q_r) * w_; NP.append([math.sin(a) * q_r, y_, naz + math.cos(a) * q_r]); NN_.append([math.sin(a), 0, math.cos(a)]); NC.append((nc0[i % nn_] * (1 - wc_) + nc2[i % nn_] * wc_) * 255 * (1 - 0.18 * (bn_ == CHE))); NB.append(bn_)
     for g_ in range(len(rr_) - 1):
         for i in range(nn_): a = g_ * (nn_ + 1) + i; NI += [(a, a + nn_ + 2, a + 1), (a, a + nn_ + 1, a + nn_ + 2)]
-    O.add(NP, NN_, None, NI, np.array(NB), 15, NC, gloss=0.12)
+    oldneck = [len(O.P)]; O.add(NP, NN_, None, NI, np.array(NB), 15, NC, gloss=0.12)
     if who != 'dylan': above, under, _ = head.cut([0, 1, 0], chin + 0.030); hh = under[:, :, :3].mean(1) if not isinstance(under, Soup) else under.T[:, :, :3].mean(1); uT = under.T if isinstance(under, Soup) else under; aT = above.T if isinstance(above, Soup) else above; ha = np.arctan2(hh[:, 0], hh[:, 2] - naz); hr = np.hypot(hh[:, 0], hh[:, 2] - naz); head = Soup(np.concatenate([aT, uT[~((hr < 0.098) & ((np.abs(ha) > 0.95) | ((hh[:, 1] < chin + 0.010) & (np.abs(ha) > 0.50))))]]))      # (and no torn edges: cut straight, behind the jaw)
     if who not in ('aidan', 'dylan'): hh = head.T[:, :, :3]; hm_ = hh.mean(1); ha = np.arctan2(hm_[:, 0], hm_[:, 2] - naz); head = Soup(head.T[~((np.abs(ha) > 1.5) & (hm_[:, 1] < chin + 0.070) & (np.hypot(hh[:, :, 0], hh[:, :, 2] - naz).max(1) > np.interp(ha, an_, nr1) + 0.014))])      # (nor shards of shirt off the back of it)
     if who not in ('aidan', 'dylan'): ht = head.T; hm_ = ht[:, :, :3].mean(1); hu = ht[:, :, 6:8].mean(1); hA = A0[np.clip((hu[:, 1] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hu[:, 0] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)]; ha = np.arctan2(hm_[:, 0], hm_[:, 2] - naz); head = Soup(ht[~((np.abs(ha) > 1.5) & (hm_[:, 1] < chin + 0.11) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1e-3) < 0.22) & (hA.max(1) > 0.50))])
@@ -273,7 +277,7 @@ def make(who):
     r_neck = 0.052 if who != 'ronnie' else 0.058; cn = np.array([0, headY - 0.045, hz - 0.03])
     # THE CLOTHES ARE ONE PIECE (the owner's chief of staff, 2027-01-02: torn up close when it was cut at every joint): they bend at the shoulder, elbow, waist, hip and knee, and the steel shows only at the wrists, ankles and neck.
     # each point goes with its own piece and, near a joint, partly with the one before it (folk.js mixes them by way of a half turn, so nothing pinches)
-    chef = who == 'ben'; WH = np.array([8.6, 8.45, 7.2]) if chef else 1.0      # (Ben's the cook: whites)
+    chef = who == 'ben'; cut = who != 'dylan'; WH = np.array([8.6, 8.45, 7.2]) if chef else 1.0      # (Ben's the cook: whites)
     hands = []; hc = hipY - 0.13; steelshin = 'shin' in X['skip']
     # (how much goes with what: the game's own rig says, each of its little bones counted with the big one it hangs off, then smoothed along the cloth itself so there's never a step between one point and the next)
     big = {'hips': 0, 'pelvis': 0, 'spine_01': 1, 'spine_02': 1, 'spine_03': 1, 'chest': 1, 'neck': 1, 'head': 1}; big.update({k + s: v for s in ('_l', '_r') for k, v in (('clavicle', 1), ('upperarm', 2), ('forearm', 3), ('hand', 3), ('thigh', 4), ('shin', 5), ('foot', 5))})
@@ -291,7 +295,7 @@ def make(who):
         for g, sub, (l, r), (l2, r2) in ((arm, W[:, 3], (UAL, UAR), (FAL, FAR)), (leg, W[:, 5], (THL, THR), (THL, THR) if steelshin else (SHL, SHR))): k = g > 0.01; bo = np.where(k, np.where(lf, l, r), bo); w = np.where(k, 1 - g, w); k = (sub > 0.01) & (not (steelshin and l2 == THL)); bo = np.where(k, np.where(lf, l2, r2), bo); w = np.where(k, 1 - sub, w)
         return bo, np.where(w < 0.004, 0, w)
     for s_, (FA, HA, SH, FO) in ((1, (FAL, HAL, SHL, FOL)), (-1, (FAR, HAR, SHR, FOR))):
-        ax = np.array([s_, 0, 0.]); far_ = (S.T[:, :, 0].mean(1) * s_ > el[0]) & (S.T[:, :, 1].mean(1) > sh[1] - 0.26); hand, fa = split(Soup(S.T[far_]), ax, wr[0], FA, HA); S = Soup(np.concatenate([S.T[~far_], fa.T])); hk = 'hand_r' in X['skip'] and s_ < 0; M = lambda p: np.array([p[0] * s_, p[1], p[2]])
+        ax = np.array([s_, 0, 0.]); far_ = (S.T[:, :, 0].mean(1) * s_ > el[0]) & (S.T[:, :, 1].mean(1) > sh[1] - 0.26); hand, fa = split(Soup(S.T[far_]), ax, wr[0], None if cut else FA, None if cut else HA); S = Soup(np.concatenate([S.T[~far_], fa.T])); hk = 'hand_r' in X['skip'] and s_ < 0; M = lambda p: np.array([p[0] * s_, p[1], p[2]])
         if not hk:
             if who in ('lewis', 'aidan'):
                 hv = hand.T.reshape(-1, 8); hA = A0[np.clip((hv[:, 7] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hv[:, 6] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)] * 255; fa2 = (hv[:, 0] * s_ > wr[0] + 0.045) & (hA @ [0.3, 0.59, 0.11] > 60) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1) > 0.16); CP, CN, CCo = cast(0.5 * ((hand.T[:, :, 0] * s_).max() - wr[0]) + 0.098, wr, s_, np.median(hA[fa2], 0)); _, f_, i_ = np.unique(np.round(CP.reshape(-1, 3) * 20000).astype(np.int64), axis=0, return_index=True, return_inverse=True); O.add(CP.reshape(-1, 3)[f_], CN.reshape(-1, 3)[f_], None, i_.reshape(-1, 3), HA, 15, CCo.reshape(-1, 3)[f_], gloss=0.34); hand = Soup(np.concatenate([CP, CN, np.zeros((len(CP), 3, 2))], 2)); print(who, 'hand: cast,', len(CP), 'triangles, skin', np.median(hA[fa2], 0).round())
@@ -307,17 +311,18 @@ def make(who):
         if hk: cook.spatula(O, M(wr), s_)      # (Ben's right hand's been off for repair since 2019: something out of the kitchen drawer)
         n = [0, -1, 0]; lo_ = (S.T[:, :, 1].mean(1) < (kneeY + 0.06 if steelshin else 0.20)) & (S.T[:, :, 0].mean(1) * s_ > 0); leg, keep = Soup(S.T[lo_]), S.T[~lo_]; ks = np.array([ankX * s_ * 0.98, kneeY, kz]); an = np.array([ankX * s_, 0.098, at['foot_l'][2]])
         if steelshin: below, th = split(leg, n, -kneeY, THL if s_ > 0 else THR, SH); foot, _ = split(below, n, -0.098, SH, FO); keep = np.concatenate([keep, th.T]); O.ball(ks, 0.042, SH)
-        else: foot, shin = split(leg, n, -0.098, SH, FO); keep = np.concatenate([keep, shin.T])
+        else: foot, shin = split(leg, n, -0.098, None if cut else SH, None if cut else FO); keep = np.concatenate([keep, shin.T])
         S = Soup(keep)
         if steelshin: O.lathe(ks, an, [(0, 0.02), (0.06, 0.03), (0.1, 0.017), (0.85, 0.014), (0.92, 0.026), (1, 0.02)], SH, 2, (126, 128, 132), 14); O.lathe(ks + [0.026, -0.02, 0.022], an + [0.024, 0.02, 0.022], [(0, 0.007), (0.45, 0.007), (0.46, 0.0115), (1, 0.0115)], SH, 2, (150, 120, 70), 10); O.lathe(ks + [-0.026, -0.02, 0.022], an + [-0.024, 0.02, 0.022], [(0, 0.007), (0.45, 0.007), (0.46, 0.0115), (1, 0.0115)], SH, 2, (150, 120, 70), 10)
-        O.soup(foot.T, FO, near((n, -0.098))); O.ball(an, 0.03, FO)
+        if who == 'dylan': O.soup(foot.T, FO, near((n, -0.098)))
+        O.ball(an, 0.03, FO)
     clT = S.T
     O.lathe(cn + [0, -0.09, -0.012], cn + [0, 0.0, 0.0], [(0, 0.026)] + [(k / 12, 0.024 + 0.005 * (k % 2)) for k in range(1, 12)] + [(1, 0.026)], CHE, 2, (92, 94, 98), 20)
     # (a shirt collar, stood up round their own neck however thick it is there: low at the front so the chin's clear, high round the back, where a head dropping over shows what's under it)
     nq = np.concatenate([head.T[:, :, :3].reshape(-1, 3), nck.T[:, :, :3].reshape(-1, 3)]); az = hz - 0.016; nr_ = np.hypot(nq[:, 0], nq[:, 2] - az); na = np.arctan2(nq[:, 0], nq[:, 2] - az); nt_ = 40; cr = []
     for i in range(nt_):
         a = i / nt_ * 2 * math.pi - math.pi; df = np.abs((na - a + math.pi) % (2 * math.pi) - math.pi); top_ = chin - 0.024 + 0.038 * smooth(0.35, 1.5, abs(a)); k = (df < 0.16) & (nq[:, 1] > chin - 0.085) & (nq[:, 1] < top_ + 0.004) & (nr_ < 0.095); cr.append((np.percentile(nr_[k], 98) if k.sum() > 3 else np.nan, top_))
-    cr = np.array(cr); bad = np.isnan(cr[:, 0]); cr[bad, 0] = np.nanmedian(cr[:, 0]); q_ = np.maximum.reduce([np.roll(cr[:, 0], k) for k in (-1, 0, 1)]); q_ = sum(np.roll(q_, k) * w for k, w in ((-2, 0.1), (-1, 0.2), (0, 0.4), (1, 0.2), (2, 0.1))); q_ = np.minimum(q_, np.interp(np.arange(nt_) / nt_ * nn_, np.arange(nn_ + 1), np.r_[np.maximum(nr0, nr1), max(nr0[0], nr1[0])]) + 0.0015); PP, NN, II, CC = [], [], [], []; rows_ = [(-0.100, 0.026, 1), (-0.060, 0.010, 1), (-0.0165, 0.0072, 1), (-0.0150, 0.0060, 1), (-0.0135, 0.0086, 1), (-0.003, 0.0092, 1), (0, 0.0072, 1), (-0.002, 0.0055, 0), (-0.030, 0.0035, 0), (-0.060, 0.0045, 0), (-0.098, 0.012, 0)]
+    cr = np.array(cr); bad = np.isnan(cr[:, 0]); cr[bad, 0] = np.nanmedian(cr[:, 0]); q_ = np.maximum.reduce([np.roll(cr[:, 0], k) for k in (-1, 0, 1)]); q_ = sum(np.roll(q_, k) * w for k, w in ((-2, 0.1), (-1, 0.2), (0, 0.4), (1, 0.2), (2, 0.1))); q_ = np.minimum(q_, np.interp(np.arange(nt_) / nt_ * nn_, np.arange(nn_ + 1), np.r_[np.maximum(nr0, nr1), max(nr0[0], nr1[0])]) + 0.0015); q_ = np.maximum(q_, np.interp(np.arange(nt_) / nt_ * nn_, np.arange(nn_ + 1), np.r_[nr0, nr0[0]]) + 0.0035) + (0.0015 if cut else 0); PP, NN, II, CC = [], [], [], []; rows_ = [(-0.100, 0.026, 1), (-0.060, 0.010, 1), (-0.0165, 0.0072, 1), (-0.0150, 0.0060, 1), (-0.0135, 0.0086, 1), (-0.003, 0.0092, 1), (0, 0.0072, 1), (-0.002, 0.0055, 0), (-0.030, 0.0035, 0), (-0.060, 0.0045, 0), (-0.098, 0.012, 0)]
     for dy, dr_, out_ in rows_:
         for i in range(nt_ + 1): a = (i % nt_) / nt_ * 2 * math.pi - math.pi; R_ = q_[i % nt_] + dr_; PP.append([math.sin(a) * R_, max(chin - 0.115, cr[i % nt_, 1] + dy), az + math.cos(a) * R_]); sg = 1 if out_ else -1; NN.append([math.sin(a) * sg, 0.25, math.cos(a) * sg]); CC.append(np.array((26, 26, 30) if out_ else (21, 21, 24)) * WH)
     for g_ in range(len(rows_) - 1):
@@ -343,11 +348,11 @@ def make(who):
             if i > ne_: x = x + [d_ * 0.0003 - dn__ * 0.002, -d_ * 0.0016 - dn__ * 0.0026, -d_ * 0.014 - dn__ * 0.001][i - ne_ - 1]
             PP.append(x); CC.append(np.array((22, 22, 25)) * WH * (0.72 if i == ne_ - 1 else 1.12 if ne_ <= i < ne_ + 2 else 1))
     PP = np.array(PP); II = np.array([q for i in range(ne_ + 3) for j in range(na_) for q in ((i * (na_ + 1) + j, (i + 1) * (na_ + 1) + j, i * (na_ + 1) + j + 1), (i * (na_ + 1) + j + 1, (i + 1) * (na_ + 1) + j, (i + 1) * (na_ + 1) + j + 1))]); NN = np.zeros_like(PP); fn = np.cross(PP[II[:, 1]] - PP[II[:, 0]], PP[II[:, 2]] - PP[II[:, 0]]); [np.add.at(NN, II[:, k], fn) for k in range(3)]; nr__ = NN.reshape(ne_ + 4, na_ + 1, 3); nr__[:, 0] += nr__[:, -1]; nr__[:, -1] = nr__[:, 0]; NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-12; yb, yw_ = cloth(PP); yokeP = PP
-    if chef: cP_, girth, front_ = cook.coat(O, cloth, sh, el, wr, hipY, chin, np.array((22, 22, 25)) * WH); yokeP = np.concatenate([cP_, cook.trousers(O, cloth, hipY, kneeY, kz, ankX, at['foot_l'][2], (40, 41, 47))])      # (cut for him: none of what his scan had on)
+    if cut: cP_, girth, front_ = cook.coat(O, cloth, sh, el, wr, hipY, chin, np.array((22, 22, 25)) * WH if chef else CLOTH[who][0], CLOTH[who][2], chef, 1.0 if chef else 0.86); yokeP = np.concatenate([cP_, cook.trousers(O, cloth, hipY, kneeY, kz, ankX, at['foot_l'][2], CLOTH[who][1])]); cook.shoes(O, ankX, at['foot_l'][2], CLOTH[who][3]); cook.frame(O, sh, el, wr, hipY, chin, kneeY, kz, ankX, at['foot_l'][2], girth)      # (cut for him: none of what his scan had on)
     else: O.add(PP, NN, None, II, yb, 4, CC, gloss=0.22, W=yw_)
     cq3 = clT[:, :, :3].mean(1) - yc; c_r = np.linalg.norm(cq3, axis=1); c_a = np.arctan2(cq3[:, 0], cq3[:, 2]); under_ = (np.arcsin(cq3[:, 1] / c_r) > 0.44 + 0.34 * np.abs(np.sin(c_a)) ** 3 + 0.07) & (c_r < 0.34); clT = clT[~under_]; print(who, 'under the yoke, gone:', int(under_.sum()))
-    chef or O.soup(clT, cloth, near(([1, 0, 0], wr[0]), ([-1, 0, 0], wr[0]), ([0, -1, 0], -0.098), hp))
-    LP_ = [[math.sin(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_ + 0, max(chin - 0.060, cr[i % nt_, 1] - 0.014 - (0.006 if f_ < 1 else 0)), az + math.cos(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_] for f_ in (1.07, 0.66) for i in range(nt_ + 1)]; O.add(LP_, [[0, 0.35, 0.94]] * len(LP_), None, [t_ for i in range(nt_) for t_ in ((i, i + 1, i + nt_ + 2), (i, i + nt_ + 2, i + nt_ + 1))], CHE, 4, np.array((24, 24, 27)) * (WH * 0.62 if chef else 1), gloss=0.1)      # (and across, between that and the neck: nothing to see down there)
+    cut or O.soup(clT, cloth, near(([1, 0, 0], wr[0]), ([-1, 0, 0], wr[0]), ([0, -1, 0], -0.098), hp))
+    LP_ = [[math.sin(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_ + 0, max(chin - 0.060, cr[i % nt_, 1] - 0.014 - (0.006 if f_ < 1 else 0)), az + math.cos(i / nt_ * 2 * math.pi - math.pi) * q_[i % nt_] * f_] for f_ in (0.99 if cut else 1.07, 0.66) for i in range(nt_ + 1)]; O.add(LP_, [[0, 0.35, 0.94]] * len(LP_), None, [t_ for i in range(nt_) for t_ in ((i, i + 1, i + nt_ + 2), (i, i + nt_ + 2, i + nt_ + 1))], CHE, 4, np.array((24, 24, 27)) * (WH * 0.62 if chef else 1), gloss=0.1)      # (and across, between that and the neck: nothing to see down there)
     fr_ = float(q_[nt_ // 2]); O.lathe([0.004, chin - 0.036, az + fr_ + 0.0098], [0.004, chin - 0.112, az + fr_ + 0.030], [(0, 0.0007), (1, 0.0007)], CHE, 4, (9, 9, 11) if not chef else (150, 147, 140), 6, 0.1)      # (the front of the shirt: where it does up, and its buttons)
     for y_ in (0.046, 0.074): u_ = (y_ - 0.036) / 0.076; O.ball([-0.004, chin - y_, az + fr_ + 0.0102 + 0.020 * u_ ** 1.3], 1, CHE, 4, (60, 60, 66) if not chef else (200, 197, 188), 12, 0.7, (0.0042, 0.0042, 0.0016))
     # ---- the face. the sockets first: cut out as a twelve-sided hole from the front, a rim set in each
@@ -481,9 +486,13 @@ def make(who):
     for i in range(nv):
         for j in range(nu): a = i * (nu + 1) + j; II += [(a, a + 1, a + nu + 2), (a, a + nu + 2, a + nu + 1)]
     NN = np.array(NN); NN /= np.linalg.norm(NN, axis=1, keepdims=True); O.add(PP, NN, None, II, JAW, 12, CC, edge=np.zeros(len(PP)), gloss=0.35)
+    cook.neck(O, who, oldneck, chin, naz, an_, nr0, nc0, A0 / 255 if A0.max() > 2 else A0, my)
+    if cut: ga_ = np.arange(41) / 40 * 2 * math.pi - math.pi; cook.tuck(O, chin, caz, ga_, np.r_[cr_t[:, 1], cr_t[0, 1]], np.interp(ga_, np.r_[an_, math.pi], np.r_[nr0, nr0[0]]) - 0.003)
+    if cut: cook.pokes(O, sh)
+    rip = cook.skull(O, who, eyes, er, cx, my, hz) if cut else []
     # ---- what they wear over it: an apron off the shape of their own front, a badge, a bow tie, something to carry
     fz = np.full((120, 60), -9.0); V = P[(np.abs(P[:, 0]) < 0.30) & (P[:, 1] > 0.3) & (P[:, 1] < 1.5)]
-    V = np.concatenate([V[:0] if chef else V, yokeP[(np.abs(yokeP[:, 0]) < 0.29) & (yokeP[:, 1] < 1.49) & (yokeP[:, 1] > 0.3)]])
+    V = np.concatenate([V[:0] if cut else V, yokeP[(np.abs(yokeP[:, 0]) < 0.29) & (yokeP[:, 1] < 1.49) & (yokeP[:, 1] > 0.3)]])
     for p in V: i, j = int((p[1] - 0.3) / 0.01), int((p[0] + 0.3) / 0.01); i < 120 and j < 60 and fz.__setitem__((i, j), max(fz[i, j], p[2]))
     for _ in range(40):      # (holes filled from round about)
         b_ = fz < -5
@@ -505,14 +514,15 @@ def make(who):
     if chef: cook.apron(O, cloth, girth, yw + 0.01, yh, X['apron'])
     else: O.add(PP, NN, UU, I, BB, 1, gloss=0.12, W=BW)
     zc = lambda x, y: float(fz[min(119, max(0, int((y - 0.3) / 0.01))), min(59, max(0, int((x + 0.3) / 0.01)))])
-    if chef: zc = lambda x, y: max(front_(x + a, y + b) for a in (-0.006, 0, 0.006) for b in (-0.006, 0, 0.006))
+    if cut: zc = lambda x, y: max(front_(x + a, y + b) for a in (-0.006, 0, 0.006) for b in (-0.006, 0, 0.006))
     for s_ in (-1, 1):
-        L = [np.array([s_ * (0.1 - 0.0 * t), yt + t * (headY - 0.07 - yt), 0]) for t in np.linspace(0, 1, 7)]
-        for i, q in enumerate(L): q[0] = s_ * (0.1 - 0.02 * (i / 6) ** 2); q[2] = zc(q[0], min(q[1], sh[1] + 0.02)) + 0.011 - max(0, q[1] - sh[1]) * 0.9
+        L = [np.array([s_ * (0.1 - 0.0 * t), yt + t * ((chin - 0.055 if cut else headY - 0.07) - yt), 0]) for t in np.linspace(0, 1, 15 if cut else 7)]
+        for i, q in enumerate(L): q[0] = s_ * (0.1 - (0.034 if cut else 0.02) * (i / (len(L) - 1)) ** 2); q[2] = (zc(q[0], min(q[1], chin - 0.072)) + 0.0065 - max(0, q[1] - chin + 0.072) * 1.2) if cut else zc(q[0], min(q[1], sh[1] + 0.02)) + 0.011 - max(0, q[1] - sh[1]) * 0.9
         for p, q in zip(L, L[1:] if not chef else []): O.lathe(p, q, [(0, 0.0075), (1, 0.0075)], CHE, 4, X['apron'], 8, 0.1)
         y = hipY + 0.09; L = [np.array([s_ * (0.2 + 0.03 * math.sin(t * 1.5)), y, zc(0.19 * s_, y) + 0.008 - t * 0.2]) for t in np.linspace(0, 1, 5)]
-        for p, q in zip(L, L[1:] if not chef else []): O.lathe(p, q, [(0, 0.008), (1, 0.008)], CHE, 4, X['apron'], 8, 0.1)
-    by = sh[1] - 0.085; bx = 0.146; bz = zc(bx, by) + (0.012 if not chef else 0.005); nb = np.array([-(zc(bx + .02, by) - zc(bx - .02, by)) / .04, -(zc(bx, by + .02) - zc(bx, by - .02)) / .04, 1]); nb /= np.linalg.norm(nb); rx = np.cross([0, 1, 0], nb); rx /= np.linalg.norm(rx); O.box(np.array([bx, by, bz]), [0.041, 0.0165, 0.0025], CHE, 1, (255, 255, 255), np.stack([rx, np.cross(nb, rx), nb], 1), 0.7, uv=(0.645, 0.02, 0.335, 0.135))
+        for p, q in zip(L, L[1:] if not cut else []): O.lathe(p, q, [(0, 0.008), (1, 0.008)], CHE, 4, X['apron'], 8, 0.1)
+    if cut and not chef: cook.ties(O, cloth, girth, hipY + 0.085, 0.196, [v * 0.9 for v in X['apron']])
+    by = sh[1] - 0.085; bx = 0.172 if who == 'aidan' else 0.140; bz = zc(bx, by) + (0.012 if not cut else 0.005); nb = np.array([-(zc(bx + .02, by) - zc(bx - .02, by)) / .04, -(zc(bx, by + .02) - zc(bx, by - .02)) / .04, 1]); nb /= np.linalg.norm(nb); rx = np.cross([0, 1, 0], nb); rx /= np.linalg.norm(rx); O.box(np.array([bx, by, bz]), [0.034, 0.0140, 0.0022], CHE, 1, (255, 255, 255), np.stack([rx, np.cross(nb, rx), nb], 1), 0.7, uv=(0.645, 0.02, 0.335, 0.135))
     ty = sh[1] + 0.022; tz = zc(0, min(1.49, ty)) + 0.014
     if who == 'ronnie':
         for s_ in (-1, 1): O.ball([s_ * 0.034, ty, tz], 0.03, CHE, 4, tr if who == 'ronnie' else (150, 30, 40), 12, 0.3, (1, 0.62, 0.36))
@@ -524,7 +534,7 @@ def make(who):
         for i in range(nv + 1):
             v = i / nv; wb = (0.068 + 0.060 * math.sin(min(1, v / 0.42) * math.pi / 2)) * (1 - max(0, (v - 0.42) / 0.58) ** 2.7 * 0.985) ** 0.5
             for j in range(nu + 1):
-                u = j / nu * 2 - 1; x = u * wb; y = bt - bh * v + 0.036 * u * u * (1 - v) ** 2; r_ = math.sqrt(max(0, (cf + 0.017 + 0.05 * v) ** 2 - x * x)); z = max(zs(x, y) + 0.0215, az + r_ * (1 - smooth(0.10, 0.42, v)) - 9 * smooth(0.10, 0.42, v)); z += 0.0035 * math.sin(u * 5.2 + 0.6) * v + 0.0025 * math.sin(u * 11 + v * 3) * v; PP.append([x, y, z]); UU.append([0.648 + (x / 0.262 + 0.5) * 0.334, 0.492 + (bt + 0.036 - y) / (bh + 0.036) * 0.49])
+                u = j / nu * 2 - 1; x = u * wb; y = bt - bh * v + 0.036 * u * u * (1 - v) ** 2; r_ = math.sqrt(max(0, (cf + 0.017 + 0.05 * v) ** 2 - x * x)); z = max(zs(x, y) + 0.0265, az + r_ * (1 - smooth(0.10, 0.42, v)) - 9 * smooth(0.10, 0.42, v)); z += 0.0035 * math.sin(u * 5.2 + 0.6) * v + 0.0025 * math.sin(u * 11 + v * 3) * v; PP.append([x, y, z]); UU.append([0.648 + (x / 0.262 + 0.5) * 0.334, 0.492 + (bt + 0.036 - y) / (bh + 0.036) * 0.49])
         PP = np.array(PP); II = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, (i + 1) * (nu + 1) + j, i * (nu + 1) + j + 1), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j, (i + 1) * (nu + 1) + j + 1))]); g_ = PP.reshape(nv + 1, nu + 1, 3)
         for _ in range(26): g_[1:-1, 1:-1, 2] = (g_[1:-1, 1:-1, 2] * 2 + g_[2:, 1:-1, 2] + g_[:-2, 1:-1, 2] + g_[1:-1, 2:, 2] + g_[1:-1, :-2, 2]) / 6
         PP = g_.reshape(-1, 3); NN = np.zeros_like(PP); fn = np.cross(PP[II[:, 1]] - PP[II[:, 0]], PP[II[:, 2]] - PP[II[:, 0]]); [np.add.at(NN, II[:, k], fn) for k in range(3)]; NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; bv = lambda Q: np.clip((bt + 0.02 - Q[:, 1]) / bh, 0.001, 1); bibz = float(g_[2, nu // 2][2]); O.add(PP, NN, UU, II, CHE, 9, gloss=0.10, W=bv(PP))
@@ -536,16 +546,16 @@ def make(who):
             for t in np.linspace(0.08, 1, 14): a = a0 + (s_ * math.pi - a0) * t; rr2 = float(np.interp((a + math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[q_, q_[0]])) + 0.0125; y0 = float(np.interp((a + math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[cr[:, 1], cr[0, 1]])) - 0.024; Ls.append(np.array([math.sin(a) * rr2, Ls[0][1] * (1 - t) ** 3 + y0 * (1 - (1 - t) ** 3), az + math.cos(a) * rr2]))
             O.tape(Ls, 0.0042, CHE, 9, (214, 209, 198))
     if who == 'lewis':      # (a bar towel over his shoulder)
-        pth = [(-0.17, sh[1] - 0.26), (-0.165, sh[1] - 0.12), (-0.155, sh[1] + 0.0)]; PP, NN, II, CC = [], [], [], []
-        L = [np.array([x, y, zc(x, y) + 0.016]) for x, y in pth]; L += [np.array([-0.15, sh[1] + 0.068, sh[2] + 0.03]), np.array([-0.155, sh[1] + 0.055, sh[2] - 0.05]), np.array([-0.16, sh[1] - 0.06, sh[2] - 0.135])]; L = [L[0]] + [L[i] * (1 - t) + L[i + 1] * t for i in range(len(L) - 1) for t in (0.25, 0.5, 0.75, 1)]
+        pth = [(-0.150, sh[1] - 0.26), (-0.145, sh[1] - 0.12), (-0.136, sh[1] + 0.0)]; PP, NN, II, CC = [], [], [], []
+        L = [np.array([x, y, zc(x, y) + 0.016]) for x, y in pth]; L += [np.array([-0.132, sh[1] + 0.068, sh[2] + 0.03]), np.array([-0.134, sh[1] + 0.055, sh[2] - 0.05]), np.array([-0.14, sh[1] - 0.06, sh[2] - 0.135])]; L = [L[0]] + [L[i] * (1 - t) + L[i + 1] * t for i in range(len(L) - 1) for t in (0.25, 0.5, 0.75, 1)]
         L0 = list(L)
         for i, q in enumerate(L0):
             d = L0[min(len(L) - 1, i + 1)] - L0[max(0, i - 1)]; nn = np.cross(d, [1, 0, 0]); nn /= np.linalg.norm(nn) + 1e-9; nn = nn if nn[2] + nn[1] * 1.5 > 0 or i > len(L) * 0.7 else -nn
             L[i] = (q, nn, i)
-        ac = (-1, -0.86, -0.62, 0, 0.62, 0.86, 1); at_ = lambda e, s_: e[0] + [s_ * 0.055, 0, 0.0] + e[1] * 0.004 * math.sin(s_ * 4 + e[2])
+        ac = (-1, -0.86, -0.62, 0, 0.62, 0.86, 1); at_ = lambda e, s_: e[0] + [s_ * 0.047, 0, 0.0] + e[1] * 0.004 * math.sin(s_ * 4 + e[2])
         for i in range(len(L) - 1):      # (each stripe its own, so its edge is sharp)
             for j in range(6): f = len(PP); PP += [at_(L[i], ac[j]), at_(L[i], ac[j + 1]), at_(L[i + 1], ac[j]), at_(L[i + 1], ac[j + 1])]; NN += [L[i][1]] * 2 + [L[i + 1][1]] * 2; CC += [(176, 48, 42) if j in (1, 4) or i in (1, 3) else (206, 198, 180)] * 4; II += [(f, f + 1, f + 2), (f + 1, f + 3, f + 2)]
-        O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.05)
+        O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.05); cook.over(O, len(O.P) - 1, 0.009)
     if chef:      # (THE COOK: the flap of his jacket with two rows of buttons, a red scarf knotted at the neck, and the hat)
         y0_, y1_ = yw + 0.012, chin - 0.118; nu, nv = 20, 26; PP, UU = [], []; fl = lambda v: (-0.118 + 0.022 * v, 0.085 - 0.020 * v)
         for i in range(nv + 1):
@@ -566,7 +576,7 @@ def make(who):
             PP = []; nu, nv = 8, 10
             for i in range(nv + 1):
                 v = i / nv; y = ky - 0.006 - ln * v; cx_ = 0.004 + s_ * (0.006 + 0.028 * v); w_ = 0.007 + 0.019 * v
-                for j in range(nu + 1): u = j / nu * 2 - 1; x = cx_ + u * w_; PP.append([x, y - 0.006 * u * s_ * v, max(zc(x, y) + 0.016, kz_ - 0.002 - 0.9 * ln * v) + 0.004 * math.cos(u * 5) * (1 - 0.5 * v)])
+                for j in range(nu + 1): u = j / nu * 2 - 1; x = cx_ + u * w_; PP.append([x, y - 0.006 * u * s_ * v, max(zc(x, y) + 0.0205, kz_ - 0.002 - 0.9 * ln * v) + 0.004 * math.cos(u * 5) * (1 - 0.5 * v)])
             PP = np.array(PP); II = np.array([q for i in range(nv) for j in range(nu) for q in ((i * (nu + 1) + j, (i + 1) * (nu + 1) + j, i * (nu + 1) + j + 1), (i * (nu + 1) + j + 1, (i + 1) * (nu + 1) + j, (i + 1) * (nu + 1) + j + 1))]); O.add(PP, nrm(PP, II), None, II, CHE, 4, red, gloss=0.12)
         # (the hat: a band that fits his own head, and the tall part pleated into it, puffed out and flopping a bit over one side)
         ht = head.T[:, :, :3].reshape(-1, 3); by = eyes[0][1] + 0.052; tilt = 0.10; na_ = 120; hcx = float(np.median(ht[np.abs(ht[:, 1] - by) < 0.01, 0])); k = (ht[:, 1] > by - 0.004) & (ht[:, 1] < by + 0.050); hcz = (np.percentile(ht[k, 2], 1) + np.percentile(ht[k, 2], 99)) / 2; hq = ht[k] - [hcx, 0, hcz]; hr_, ha_ = np.hypot(hq[:, 0], hq[:, 2]), np.arctan2(hq[:, 0], hq[:, 2]); sec = np.array([np.percentile(hr_[np.abs((ha_ - a + math.pi) % (2 * math.pi) - math.pi) < 0.2], 98) for a in np.arange(na_) / na_ * 2 * math.pi]); sec = sum(np.roll(sec, k) for k in range(-7, 8)) / 15 + 0.0055
@@ -627,7 +637,7 @@ def make(who):
     # ---- out
     if who == 'dylan': O, jd, dy_ = dylan.body(O, Out, dict(chin=chin, cx=at['head'][0], naz=naz, skin=sk)); dylan.prints(f'{OUT}/{who}_p.webp')
     PP = np.concatenate(O.P); NN = np.concatenate(O.N); NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; UU = np.concatenate(O.U); BB = np.concatenate(O.B); CC = np.concatenate(O.C); II = np.concatenate(O.I); nv = len(PP)
-    jt = {'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, **({'bib': [bt - 0.01, bibz]} if who == 'aidan' else {}), 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
+    jt = {**({'trunk': [[round(float(v), 4) for v in (y_, *girth(y_))] for y_ in np.linspace(hipY - 0.13, sh[1] - 0.02, 14)], 'rip': rip} if cut else {}), 'neck': cn.tolist(), 'sh': sh, 'el': el, 'wr': wr, 'waist': [0, hipY + 0.10, hz - 0.02], 'hip': [hx, hc, hz - 0.02], 'knee': [ankX * 0.98, kneeY, kz], 'ank': [ankX, 0.098, at['foot_l'][2]], 'jaw': hinge.tolist(), 'eyes': [e.tolist() for e in eyes], 'mouth': [cx, my, lipz], 'mw': mw, 'er': er, **({'bib': [bt - 0.01, bibz]} if who == 'aidan' else {}), 'top': float(P[:, 1].max()), 'head': [0, (eyes[0][1] + my) / 2, hz]}
     if who == 'dylan': jt.update(jd); up_ = lambda q: [q[0], q[1] + dy_, q[2]]; jt.update(jaw=up_(jt['jaw']), eyes=[up_(e) for e in jt['eyes']], mouth=up_(jt['mouth']), head=up_(jt['head']), top=float(PP[:, 1].max()))
     hdr = json.dumps({'who': who, 'nv': nv, 'ni': int(II.size), 'at': jt}).encode(); hdr += b' ' * (-len(hdr) % 4); body = struct.pack('<I', len(hdr)) + hdr + np.round(np.concatenate([PP, np.zeros((nv, 1))], 1) * 16000).astype('<i2').tobytes() + np.round(np.clip(np.concatenate([NN, np.zeros((nv, 1))], 1), -1, 1) * 127).astype(np.int8).tobytes() + np.round(np.clip(UU, 0, 1) * 65535).astype('<u2').tobytes() + np.clip(BB, 0, 255).astype(np.uint8).tobytes() + np.clip(np.concatenate([CC, np.round(np.concatenate(O.W)[:, None] * 255)], 1), 0, 255).astype(np.uint8).tobytes() + II.astype('<u4').tobytes()
     open(f'{OUT}/{who}.bin', 'wb').write(gzip.compress(body, 9)); print(who, nv, 'points', II.size // 3, 'triangles', os.path.getsize(f'{OUT}/{who}.bin') // 1024, 'KB', os.path.getsize(f'{OUT}/{who}.webp') // 1024, 'KB', 'mouth', round(mw * 2000), 'mm skin', (sk * 255).round().tolist())

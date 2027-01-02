@@ -15,6 +15,7 @@ def half(R): t = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)); return np.eye
 # lL lR: thigh's way and shin's; up: how much the hips are lifted; face: (eyes shut, shout, grin)
 LAX = dict(u=(.22, -1, .05), f=(.10, -1, .34), curl=.35); HIP = dict(u=(.75, -.75, -.25), f=(-.62, -.50, .55), curl=.5, tw=30)
 CL = lambda x: dict(u=(.34, -.80, .46), f=(-.42 + x, .38, .95), curl=.06, tw=10)
+CK = lambda x: CL(x) | dict(hy=42, tw=-32)
 POSE = dict(
   lookl=dict(head=(2, 20, 3), chest=(0, 5, 0), L=LAX, R=HIP, face=(0, 0, .35)), lookr=dict(head=(3, -16, -4), chest=(0, -4, 1), hips=(0, 0, 1), L=LAX, R=HIP, face=(0, .08, .7)),
   clap0=dict(head=(-2, 4, 4), L=CL(.30), R=CL(.30), face=(0, .25, .8)), clap1=dict(head=(1, 2, -2), chest=(2, 0, 0), L=CL(-.05), R=CL(-.05), face=(0, .10, 1)),
@@ -33,31 +34,55 @@ POSE = dict(
   drag0=dict(neck=(18, 0, 0), head=(20, 14, 0), chest=(6, 10, 0), L=dict(u=(.75, .75, .25), f=(.20, .70, .75), curl=.2), R=dict(u=(.95, .10, .55), f=(.35, .30, 1), curl=.2), lL=((.10, -1, .06), (.02, -1, -.02)), lR=((.16, -1, .62), (.05, -1, -.62)), face=(0, 1, 0)),
   drag1=dict(neck=(14, 0, 0), head=(16, -16, 4), chest=(4, -10, 0), L=dict(u=(.95, .10, .60), f=(.35, .25, 1), curl=.1), R=dict(u=(.75, .80, .20), f=(.25, .75, .70), curl=.1), lL=((.10, -1, .04), (.02, -1, .0)), lR=((.22, -1, .18), (.10, -1, -.12)), face=(.2, .55, 0)),
 )
-SETS = dict(trev=list(POSE)); ALSO = list(POSE)[:6] + ['tell0', 'tell1']
+# the children (punters.py KIDS): the same six, looking up at somebody far taller; then up for a balloon, chasing, pointing at it, and being a robot. look: how far up the eyes go; toe: on tiptoe by so much; floor: whatever's lowest is stood on the floor; bL bR: how far the foot's bent at the ankle
+STR = lambda a, b: dict(lL=(a[0], a[1]), lR=(b[0], b[1])); FWD, BACK = ((.06, -1, .72), (.03, -1, -.10)), ((.06, -1, -.42), (.03, -.62, -1)); PUMP = dict(u=(.34, -.80, .62), f=(-.10, .62, 1), curl=.75), dict(u=(.50, -.80, -.62), f=(.14, -.55, 1), curl=.75)
+LOW = dict(u=(.35, -1, .05), f=(.20, -1, .30), curl=.35); ARM = lambda y, f, c=.08: dict(u=(1, y, .10), f=(1, y * f, .14), curl=c)
+KID = dict(
+  lookl=dict(neck=(-7, 3, 0), head=(-15, 16, 4), chest=(-2, 5, 0), look=-7, L=LOW, R=LOW, face=(0, .05, .8)), lookr=dict(neck=(-7, -3, 0), head=(-14, -14, -6), chest=(-2, -5, 1), look=-7, L=LOW, R=dict(u=(.40, -1, .30), f=(-.02, .10, 1), curl=.4), face=(0, .35, .6)),
+  clap0=dict(neck=(-6, 0, 0), head=(-13, 4, 5), chest=(-2, 0, 0), look=-7, L=CK(.34), R=CK(.34), meet=.045, face=(0, .45, .6)), clap1=dict(neck=(-6, 0, 0), head=(-12, 2, -3), look=-7, L=CK(.02), R=CK(.02), meet=.002, face=(0, .15, 1)),
+  hop0=dict(neck=(-6, 0, 0), head=(-14, 0, 5), chest=(-3, 0, 0), look=-6, L=dict(u=(.70, -.10, .40), f=(.15, 1, .35), curl=.9), R=dict(u=(.70, -.10, .40), f=(.15, 1, .35), curl=.9), face=(0, .6, .5)),
+  hop1=dict(neck=(-7, 0, 0), head=(-15, 0, -5), chest=(-5, 0, 0), look=-6, toe=26, L=dict(u=(.62, .70, .20), f=(.22, 1, .12), curl=.9), R=dict(u=(.62, .70, .20), f=(.22, 1, .12), curl=.9), face=(.15, .9, .4)),
+  reach0=dict(neck=(-10, 0, 0), head=(-20, -4, 3), chest=(-4, -6, -3), look=-8, L=dict(u=(.38, -1, .12), f=(.25, -1, .35), curl=.3), R=dict(u=(.42, .80, .42), f=(.10, 1, .30), curl=.25), face=(0, .35, .6)),
+  reach1=dict(neck=(-10, 0, 0), head=(-23, -5, 5), chest=(-6, -8, -6), spine=(-2, 0, -2), look=-9, toe=34, L=dict(u=(.75, -.75, -.05), f=(.60, -.75, .35), curl=.15), R=dict(u=(.30, 1, .30), f=(.06, 1, .16), curl=.05), face=(0, .7, .4)),
+  run0=dict(hips=(6, -5, 0), spine=(4, 0, 0), chest=(2, 12, 0), neck=(-6, 0, 0), head=(-12, -8, 3), look=-3, floor=1, **STR(FWD, BACK), bL=-8, bR=10, L=PUMP[1], R=PUMP[0], face=(0, .8, .6)), run1=dict(hips=(6, 5, 0), spine=(4, 0, 0), chest=(2, -12, 0), neck=(-6, 0, 0), head=(-12, 8, -3), look=-3, floor=1, **STR(BACK, FWD), bL=10, bR=-8, L=PUMP[0], R=PUMP[1], face=(.15, .6, .8)),
+  poin0=dict(neck=(-10, 0, 0), head=(-19, -8, 3), chest=(-3, -5, 0), look=-8, L=LOW, R=dict(u=(.36, .62, .72), f=(.14, .80, .72), curl=1, pt=1, tw=30), face=(0, .6, .5)), poin1=dict(neck=(-2, 8, 0), head=(-3, 34, 5), chest=(-2, 2, 0), L=dict(u=(.42, -1, .25), f=(.35, -.35, 1), curl=.25, tw=-40), R=dict(u=(.36, .66, .68), f=(.14, .86, .66), curl=1, pt=1, tw=30), face=(0, .35, .9)),
+  mim0=dict(neck=(-4, 0, 0), head=(-8, 0, 9), chest=(0, 0, 6), hips=(0, 0, 3), look=-5, L=ARM(.16, 1), R=ARM(-.10, 1), face=(0, .55, .6)), mim1=dict(neck=(-4, 0, 0), head=(-8, 0, -9), chest=(0, 0, -6), hips=(0, 0, -3), look=-5, L=ARM(-.10, 1), R=ARM(.16, 1), face=(0, .15, 1)),
+)
+SETS = dict(trev=list(POSE), mia=list(KID), theo=list(KID), ade=list(KID)); ALSO = list(POSE)[:6] + ['tell0', 'tell1']
 def posed(z, J, o):
+    if 'meet' in o:      # (clapping: the forearms in until the hands are that far from the middle, whoever's arms they are)
+        m = z['w'][:, [BI[b + 'L'] for b in ('hand', 'fa', 'fb', 'th')]].sum(1) > .6; a, b = -.7, .6; n = {k: v for k, v in o.items() if k != 'meet'}
+        for _ in range(9): c = (a + b) / 2; q = posed(z, J, n | dict(L=CK(c), R=CK(c))); a, b = (a, c) if q[m, 0].min() > o['meet'] else (c, b)
+        return q
     P, W_ = z['P'], z['w']; j = {b: np.array(J[b]) for b in BONES if b in J}; G, T = {}, {}; E = lambda k: eu(*o.get(k, (0, 0, 0))); f = o.get('face', (0, 0, 0)); M = z['morph']; P = P + M[:, :3] * f[0] + M[:, 3:6] * f[1] + M[:, 6:9] * f[2]
     j['tipL'], j['tipR'] = np.array(J['tipL']), np.array(J['tipR'])
-    G['hips'] = E('hips'); T['hips'] = j['hips'] + [0, o.get('up', 0), 0]
+    G['hips'] = E('hips'); toe, lift = {}, 0
+    for s in 'LR':      # (up on the ball of the foot: the heel goes up and forwards about it)
+        m = W_[:, BI['foot' + s]] > .5; a = P[m, 2]; ball = np.array([j['foot' + s][0], P[m, 1].min(), a.min() + .72 * (a.max() - a.min())]); R = eu(o.get('toe', 0)); toe[s] = R, ball + R @ (j['foot' + s] - ball), ball; lift = toe[s][1][1] - j['foot' + s][1]
+    T['hips'] = j['hips'] + [0, o.get('up', 0) + lift, (toe['L'][1] - j['footL'])[2]]
     def hang(b, R): u = UP[b]; G[b] = R; T[b] = T[u] + G[u] @ (j[b] - j[u])
     for b in ('spine', 'chest', 'neck', 'head'): hang(b, G[UP[b]] @ E(b))
-    for e in 'LR': hang('eye' + e, G['head'] @ eu(0, o.get('eye', 0)))
+    for e in 'LR': hang('eye' + e, G['head'] @ eu(o.get('look', 0), o.get('eye', 0)))
     for s, sg in (('L', 1), ('R', -1)):
         a = o.get(s, LAX); d = lambda v: G['chest'] @ (np.array(v, float) * [sg, 1, 1]); lift = max(0, a['u'][1] / np.linalg.norm(a['u'])); hang('clav' + s, G['chest'] @ ax([0, 0, 1], sg * .45 * lift)); C = G['clav' + s]
         ru = j['farm' + s] - j['uarm' + s]; rf = j['hand' + s] - j['farm' + s]; hang('uarm' + s, to(C @ ru, d(a['u'])) @ C); U = G['uarm' + s]; hang('farm' + s, to(U @ rf, d(a['f'])) @ U); F = G['farm' + s]; n = F @ rf; n = n / np.linalg.norm(n); t = np.radians(a.get('tw', 0)) * sg
-        hang('hand' + s, ax(n, t) @ F); H = G['hand' + s]; c = a.get('curl', .3); rh = j['tip' + s] - j['hand' + s]; across = np.cross(rh, j['th' + s] - j['hand' + s]) * -sg; across = np.cross(across, rh); across /= np.linalg.norm(across); k = -sg
+        hang('hand' + s, ax(n, t) @ eu(0, a.get('hy', 0) * sg) @ F); H = G['hand' + s]; c = a.get('curl', .3); rh = j['tip' + s] - j['hand' + s]; across = np.cross(rh, j['th' + s] - j['hand' + s]) * -sg; across = np.cross(across, rh); across /= np.linalg.norm(across); k = -sg
         pal = np.cross(rh, j['th' + s] - j['hand' + s]); pal = pal / np.linalg.norm(pal) * sg; side = np.cross(rh / np.linalg.norm(rh), pal); hang('fa' + s, H @ ax(side, 1.5 * c)); hang('fb' + s, G['fa' + s] @ ax(side, 1.75 * c)); hang('th' + s, H @ ax(side, .5 * c))
         q = np.trace(C.T @ U); G['sho' + s] = C @ half(C.T @ U); T['sho' + s] = T['uarm' + s]; G['elb' + s] = U @ half(U.T @ F); T['elb' + s] = T['farm' + s]; j['sho' + s], j['elb' + s] = j['uarm' + s], j['farm' + s]
         l = o.get('l' + s); rt, rs = j['shin' + s] - j['thigh' + s], j['foot' + s] - j['shin' + s]; dl = lambda v: G['hips'] @ (np.array(v, float) * [sg, 1, 1]); Hp = G['hips']
-        if l: hang('thigh' + s, to(Hp @ rt, dl(l[0])) @ Hp); hang('shin' + s, to(G['thigh' + s] @ rs, dl(l[1])) @ G['thigh' + s]); hang('foot' + s, G['shin' + s])
+        if l: hang('thigh' + s, to(Hp @ rt, dl(l[0])) @ Hp); hang('shin' + s, to(G['thigh' + s] @ rs, dl(l[1])) @ G['thigh' + s]); hang('foot' + s, G['shin' + s] @ eu(o.get('b' + s, 0)))
         else:      # (stood: the foot stays where it is, and the leg turns from the hip to meet it)
-            hang('thigh' + s, np.eye(3)); v = (j['foot' + s] - j['thigh' + s]); w = j['foot' + s] - T['thigh' + s]; R = to(v, w); hang('thigh' + s, R); hang('shin' + s, R); hang('foot' + s, np.eye(3)); T['foot' + s] = j['foot' + s]
+            hang('thigh' + s, np.eye(3)); v = (j['foot' + s] - j['thigh' + s]); w = toe[s][1] - T['thigh' + s]; R = to(v, w); hang('thigh' + s, R); hang('shin' + s, R); hang('foot' + s, toe[s][0]); T['foot' + s] = toe[s][1]
     R = np.stack([G[b] for b in BONES]); O = np.stack([T[b] - G[b] @ j[b] for b in BONES])
     if any(o.get(s, {}).get('pt') for s in 'LR'): pass
     Q = np.einsum('ij,jkl,il->ik', W_, R, P) + W_ @ O
     for s, sg in (('L', 1), ('R', -1)):      # (pointing: what's of the first finger goes with the hand, straight. The fingers go as one otherwise: it's told by being the nearest the thumb)
         if not o.get(s, {}).get('pt'): continue
         h, tp, th = j['hand' + s], j['tip' + s], j['th' + s]; rh = (tp - h) / np.linalg.norm(tp - h); sd = (th - h) - ((th - h) @ rh) * rh; sd /= np.linalg.norm(sd); wf = W_[:, BI['fa' + s]] + W_[:, BI['fb' + s]]; a = (P - h) @ sd; m = wf > .3
-        if m.any(): c0 = np.percentile(a[m], 97) - .021; on = np.clip((a - c0) / .003 + .5, 0, 1) * np.minimum(1, wf * 2); S_ = P @ G['hand' + s].T + (T['hand' + s] - G['hand' + s] @ j['hand' + s]); Q = Q * (1 - on[:, None]) + S_ * on[:, None]
+        if m.any(): c0 = np.percentile(a[m], 97) - .021 * min(1, np.linalg.norm(tp - h) / .175); on = np.clip((a - c0) / .003 + .5, 0, 1) * np.minimum(1, wf * 2); S_ = P @ G['hand' + s].T + (T['hand' + s] - G['hand' + s] @ j['hand' + s]); Q = Q * (1 - on[:, None]) + S_ * on[:, None]
+    for s in 'LR':      # (and the toes stay flat on the floor in front of it)
+        if o.get('toe'): t = np.clip((P[:, 2] - toe[s][2][2]) / .03 + .5, 0, 1); t = (t * t * (3 - 2 * t) * np.clip(W_[:, BI['foot' + s]] * 2, 0, 1))[:, None]; Q = Q * (1 - t) + P * t
+    if o.get('floor'): Q[:, 1] -= Q[:, 1].min()
     return Q
 def ways(P, F, same):
     f = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); n = np.zeros((same.max() + 1, 3))
@@ -72,16 +97,16 @@ def picture(d, id, z, dyes, size):
 def main(d, out, size, ids, sheet):
     from punters import PEOPLE
     for id in ids:
-        z = np.load(f'{d}/{id}.npz'); J = json.loads(str(z['J']))['J']; F, U = z['F'], z['U']; names = SETS.get(id, ALSO); pic = picture(d, id, z, PEOPLE[id]['dyes'], size); _, same = np.unique(np.round(z['P'] * 20000).astype(int), axis=0, return_inverse=True); same = same.ravel(); pz = dict(z); Q = [posed(pz, J, POSE[n]) for n in names]; N = [ways(q, F, same) for q in Q]
+        z = np.load(f'{d}/{id}.npz'); J = json.loads(str(z['J']))['J']; F, U = z['F'], z['U']; names = SETS.get(id, ALSO); pic = picture(d, id, z, PEOPLE[id]['dyes'], size); _, same = np.unique(np.round(z['P'] * 20000).astype(int), axis=0, return_inverse=True); same = same.ravel(); pz = dict(z); Q = [posed(pz, J, (KID if PEOPLE[id].get('kid') else POSE)[n]) for n in names]; N = [ways(q, F, same) for q in Q]
         if sheet:
-            import peek; c = np.asarray(pic.resize((1024, 1024))).astype('f4') / 255; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); g = [peek.draw(q * 10, F, U, c, np.zeros_like(c), at=[0, 9.6, 1], frm=f, h=20.5, size=(330, 560), ss=1, cull=False) for q in Q for f in ([.35, .05, 1],)]; W_ = 6; s = Image.new('RGB', (330 * W_, 560 * -(-len(g) // W_)))
+            import peek; KH = PEOPLE[id]['h'] / 1.66 if PEOPLE[id].get('kid') else 1; c = np.asarray(pic.resize((1024, 1024))).astype('f4') / 255; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); g = [peek.draw(q * 10, F, U, c, np.zeros_like(c), at=[0, 9.6 * KH, 1], frm=f, h=20.5 * KH, size=(330, 560), ss=1, cull=False) for q in Q for f in ([.35, .05, 1],)]; W_ = 6; s = Image.new('RGB', (330 * W_, 560 * -(-len(g) // W_)))
             for i, x in enumerate(g): s.paste(x, (i % W_ * 330, i // W_ * 560))
             s.save(f'{d}/{id}_poses.jpg', quality=85); continue
         key = np.column_stack([F.ravel(), np.round(U.reshape(-1, 2) * 65535).astype(int)]); u, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); first = np.unique(inv, return_index=True)[1]; od = np.argsort(np.argsort(first)); u = u[np.argsort(first)]; I = od[inv]; v = u[:, 0]; n = len(u); assert n < 65536, n
         col = []; dl = lambda a, t: col.append(np.diff(np.asarray(a).astype(np.int64), prepend=0).astype(t).tobytes())
         for q, w in zip(Q, N):
             for c in range(3): dl(np.clip(np.round(q[v, c] * 2000), -32000, 32000), '<i2')
-            w = w[v]; w = w / np.abs(w).sum(1, keepdims=True); lo = w[:, 2] < 0; x, y = w[:, 0].copy(), w[:, 1].copy(); x[lo], y[lo] = ((1 - np.abs(w[:, 1])) * np.where(w[:, 0] < 0, -1, 1))[lo], ((1 - np.abs(w[:, 0])) * np.where(w[:, 1] < 0, -1, 1))[lo]
+            w = np.where(np.abs(w[v]).sum(1, keepdims=True) < .5, [0, 1., 0], w[v]); w = w / np.abs(w).sum(1, keepdims=True); lo = w[:, 2] < 0; x, y = w[:, 0].copy(), w[:, 1].copy(); x[lo], y[lo] = ((1 - np.abs(w[:, 1])) * np.where(w[:, 0] < 0, -1, 1))[lo], ((1 - np.abs(w[:, 0])) * np.where(w[:, 1] < 0, -1, 1))[lo]
             dl(np.round(x * 127), 'i1'); dl(np.round(y * 127), 'i1')
         dl(u[:, 1], '<u2'); dl(u[:, 2], '<u2'); dl(I, '<u2'); raw = b'PNT1' + np.array([n, len(I), len(Q)], '<u4').tobytes() + b''.join(col); b = gzip.compress(raw, 9, mtime=0); os.makedirs(out, exist_ok=True); open(f'{out}/{id}.pz', 'wb').write(b); pic.save(f'{out}/{id}.jpg', quality=86, optimize=True); print(id, n, 'points', len(I) // 3, 'triangles', len(Q), 'poses', len(b) // 1024, 'KB, picture', os.path.getsize(f'{out}/{id}.jpg') // 1024, 'KB')
 if __name__ == '__main__': a = [x for x in sys.argv[1:] if x != '-s']; main(a[0], a[1], int(a[2]), a[3:], '-s' in sys.argv)
