@@ -11,7 +11,7 @@ export const MORE = {
   ronnie7: { name: 'THE DELOREAN', c: ['#aeb4ba', '#2f9dff'], joke: 'Gone back to 1985 for a chippy tea at the old price.', horn: 'riff', trail: 'bolts', bang: 'kebab' },
   ronnie8: { name: 'THE RED BULL CAR', c: ['#c3c8cf', '#173a8f'], joke: 'The can\'s empty. He isn\'t.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
   tommy5: { name: 'THE COUNTRYMAN', c: ['#474644', '#0d0d10'], joke: 'Goes anywhere. Mostly Tesco.', horn: 'toot', trail: 'smoke', bang: 'broccoli' },
-  tommy6: { name: 'THE BALL', c: ['#cfb482', '#5d4a2c'], joke: 'It\'s his ball. If he goes home, so does everyone.', horn: 'whistle', trail: 'dust', bang: 'broccoli' },
+  tommy6: { name: 'REINFORCED BALL', c: ['#bc9d69', '#a9a79f'], joke: 'It\'s his ball. Nobody\'s popping this one.', horn: 'whistle', trail: 'dust', bang: 'broccoli' },
   tommy7: { name: 'THE KOPPARBERG MOBILE', c: ['#131316', '#d9a02a'], joke: 'Best served chilled. Like his driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
   tommy8: { name: 'THE C2C', c: ['#f3f4f6', '#bb0b7f'], joke: 'He always gets it to work. Rarely on time.', horn: 'toot', trail: 'sparks', bang: 'rubbish' },
   chloe2: { name: 'THE WAGAMAMA', c: ['#f8f6f2', '#d20a0a'], joke: 'Ordered no prawns. Got three.', horn: 'ping', trail: 'petals', bang: 'lettuce' },

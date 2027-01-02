@@ -89,6 +89,7 @@ Every car made the new way, 52 of them (2027-01-02): `READY` in `js/dingers/part
 - **The one driving:** everybody's match copy has torn arms. `RAW=<full models> AS=_hi|_lo HEAD= REST= node tools/salad/drivers.mjs <who>` makes them again from the full model (Ronnie: 2100/5200 and 1660/1020). Do each when their car's done.
 - **The other 63 cars** go through none of this and look the same to the pixel.
 - **What could be next:** `docs/cars/ideas.md`, ticked where the burger has it.
+- **A train (`tommy8`, THE C2C):** eight steel wheels, so no rims or tyres in the shop (`TRAIN` in `js/dingers/parts.js`; `kit.js` leaves them off too). In its `C.info`: `rod` (the crank, for the coupling rods: wheel parts 5 and 6, which go round and stay level), `long` and `mid` (its shadow and neon's length and middle). They're shader defines, so no other car pays for them. Its middle is near where the garage's plate turns: 1.32 m out at the most, and Dylan is at 1.34, so don't make it longer.
 
 ## Controls
 | | Phone | Keyboard | Pad |
