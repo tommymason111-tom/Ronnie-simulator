@@ -23,3 +23,15 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 18. Somebody in front of you went when the lights came back, all at once. They go in the dark.
 19. Losing said the same whoever did it. Each has a line, last year's too.
 20. The calls were about doors and electric. Rewritten for six nights, and they say what the mask, the torch and the tune are for.
+
+## Round two (2 January 2027)
+1. You couldn't tell anybody was near till you looked. There's a slow thud when somebody's at a gap, down the pub or in with you, looked at or not.
+2. Nothing happened in the room when they moved. The lights sag for a moment as somebody gets to a gap or the middle.
+3. Whoever's in front of you stood at one distance. They come on, an inch at a time, while you wait for the lights.
+4. Old Ben was nowhere till the torch was on. You can only just make him out down there in the dark, his eyes first.
+5. The static after a jump was only static. For half a second there's a face in it, not screaming, just looking.
+6. The little old-fashioned games between goes weren't there. Ours is in the quiz machine: you're Ronnie, five tables want a pint, and somebody gold is by the bar. One go in three, never the first (`bits.js`).
+7. Something spells words out a letter at a time in them. Ours does.
+8. Losing named the body, not who it was: old Lewis said "Lewis". Right now.
+9. The cameras stopped dead as soon as anybody had left the bar (my own mistake in round one). Mended.
+10. Films were made by acting the jumps out on a bench. They're now the game itself, buttons and sound and all (`play.mjs`).

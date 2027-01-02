@@ -53,6 +53,8 @@ export const MAKE = {
   off: () => level(room(buf(2.4, (() => { const a = low(1200); return (t) => { const k = exp(-t * 1.7); return tanh(saw((118 * (1 - exp(-t * 1.7)) / 1.7)) * 0.5 * k + sin(T * 300 * (1 - exp(-t * 1.5)) / 1.5) * 0.3 * k + a(nz(), 1600 * k + 60) * 0.9 * exp(-t * 2) + sin(T * 44 * t) * exp(-t * 3) * 1.4 + nz() * exp(-t * 70) * 1.4); }; })()), 0.5, 1.6)),
   // the pub at night, under everything: pipes, and something that isn't pipes
   deep: () => { const l = low(210), b = band(330, 9); return level(loop(7, (t) => { const a = sin(T * t / 7), c = sin(T * 2 * t / 7 + 1); return 0.5 * sin(T * 41 * t + 1.5 * a) + 0.34 * sin(T * (43 + 2 / 7) * t) + l(nz()) * (0.9 + 0.5 * a) + b(nz(), 300 + 50 * c) * 0.5 * (1 + c) + 0.05 * sin(T * 123 * t + 4 * c) * (1 - a); }, 0.6), 0.6); },
+  // somebody's near: a slow thud you feel more than hear, and a breath held over it
+  pulse: () => { const b = band(520, 7); return level(loop(2.4, (t) => { const k = exp(-t * 13) * sm(0, 0.012, t), q = t > 0.34 ? exp(-(t - 0.34) * 15) * sm(0.34, 0.352, t) * 0.7 : 0; return sin(T * (46 + 26 * k) * t) * k + sin(T * (43 + 22 * q) * t) * q + b(nz()) * 0.14 * (0.5 + 0.5 * sin(T * t / 2.4)) + 0.03 * sin(T * 740 * t) * sin(T * 741.25 * t) * (0.5 + 0.5 * sin(T * t / 1.2)); }, 0.15), 0.7); },
   // the winder: a ratchet, a tooth at a time, and the spring behind it
   wind: () => { const b = band(2600, 9), c = band(700, 6), d = band(190, 5); return level(loop(1, (t) => { const q = (t * 9) % 1 / 9, w = nz(); return b(w * exp(-q * 190)) * 1.3 + c(w * exp(-q * 80)) * 0.8 + d(nz() * 0.10) + 0.05 * sin(T * 92 * t) * (0.6 + 0.4 * sin(T * 9 * t)); }, 0.1), 0.6); },
   // somebody big, moving about behind a stack of crates: two knocks and a drag
