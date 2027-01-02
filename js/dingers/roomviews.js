@@ -48,7 +48,9 @@ export const OVER = 100, SIDE = 12, FOOT = 10; const SIGN = [[-0.96, 1.56], [-0.
 // (but for one with wings: room's made for most of them)
 const wide = (c) => (c.hi[0] > 0.6 ? { lo: [c.lo[0] * 0.9, 0, -0.56], hi: [c.hi[0] * 0.9, 0.90, 0.82] } : c.lo[2] < -1 ? { lo: [-0.45, 0, c.lo[2] * 0.72] } : null);
 // (and the big ones, a kebab van, a boat with its rod up: the camera goes round that bit more, so he's not stood behind it. tests/garage3d.test.mjs PART=views says when one's needed. How far round, how the car's turned, up, off)
-const TALL = { alfie: { whole: [0.2] }, connor: { whole: [0.3, 0, 0.06] }, joe3: { whole: [0.3, 0, 0.06] }, aidanw2: { whole: [0.2] }, ian: { whole: [0.3], 'back/wheel': [-0.15], 'boost/engine': [-0.15] }, oliver8: { roof: [0.1, 0, 0.12, 0.3], 'roof/body': [-0.15, 0, 0.12], under: [0.1] }, chloe4: { 'boost/engine': [-0.12] }, harry: { 'boost/engine': [0, 0.3] }, ethan2: { 'roof/body': [-0.15, 0, 0.12] } };
+const TALL = { alfie: { whole: [0.2] }, connor: { whole: [0.3, 0, 0.06] }, joe3: { whole: [0.3, 0, 0.06] }, aidanw2: { whole: [0.2] }, ian: { whole: [0.3], 'back/wheel': [-0.15], 'boost/engine': [-0.15] }, oliver8: { roof: [0.1, 0, 0.12, 0.3], 'roof/body': [-0.15, 0, 0.12], under: [0.1] }, chloe4: { 'boost/engine': [-0.12] }, harry: { 'boost/engine': [0, 0.3] }, ethan2: { 'roof/body': [-0.15, 0, 0.12] },
+  connor2: { whole: [0.4, -0.15], 'whole/builds': [-0.1], 'back/body': [-0.1], 'back/wheel': [0, 0.15], 'bonnet/body': [-0.1], 'bonnet/engine': [-0.1], 'under/engine': [0, 0, 0.06], 'boost/engine': [-0.1] },
+  ethan3: { 'wheels/wheel': [0, 0, -0.2, -0.5], 'wheels/engine': [0, 0, -0.1, -0.5] } };      // (ethan3: its wheels are close together, so nearer)
 const posed = (view, tab, car) => { const P = poseOf(view, tab), t = TAB[tab], m = car && TALL[car.id], k = POSE[view + '/' + t] ? view + '/' + t : view, a = m && m[k]; return a ? P.map((v, i) => v + (a[i] || 0)) : P; };
 export function goal(view, tab, car, home, W, H, him) {
   view = viewFor(view, car);
