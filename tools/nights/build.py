@@ -276,6 +276,9 @@ def make(who):
     for t in uv[hm_]: dr.polygon([tuple(q) for q in t], fill=0)
     fs = Image.new('L', (ww, hh), 0); df = ImageDraw.Draw(fs)
     for t in uv[(cen[:, 1] < chin + 0.015) & (np.abs(cen[:, 0]) > 0.07) & (np.abs(cen[:, 0]) < el[0] * 0.72) | (cen[:, 1] < chin - 0.035) & (cen[:, 1] > sh[1] - 0.1) & (np.abs(cen[:, 0]) < 0.1)]: df.polygon([tuple(q) for q in t], fill=255, outline=255)
+    # (a pale shirt collar stood up round the back of the neck: too pale and too grey to be skin. Black, like the rest of the shirt)
+    cu = uv.mean(1).astype(int); cA = A[np.clip(cu[:, 1], 0, hh - 1), np.clip(cu[:, 0], 0, ww - 1)]; pale = (cA @ [0.3, 0.59, 0.11] > 0.30) & ((cA.max(1) - cA.min(1)) / (cA.max(1) + 1e-4) < 0.36) & (cen[:, 1] < chin + 0.065) & (cen[:, 1] > sh[1] - 0.1) & (cen[:, 2] < hz + 0.03) & (np.abs(cen[:, 0]) < 0.2); print('collar', int(pale.sum()))
+    for t in uv[pale]: dr.polygon([tuple(q) for q in t], fill=80, outline=80); df.polygon([tuple(q) for q in t], fill=255, outline=255)
     force = np.asarray(fs) > 0; Z = np.asarray(mk) // 80; fc = [tuple((U[i] * [ww, hh]).astype(int)) for i in np.where((P[:, 1] > my + 0.02) & (P[:, 1] < eyes[0][1] - 0.012) & (np.abs(P[:, 0] - cx) < 0.05) & (P[:, 2] > hz + 0.07))[0]]; sk = np.median(np.array([A[min(hh - 1, y), min(ww - 1, x)] for x, y in fc]), 0); lum = A @ [0.3, 0.59, 0.11]
     ch = lambda q: np.stack([q[..., 0] / (q.sum(-1) + 1e-4), q[..., 1] / (q.sum(-1) + 1e-4)], -1); d = np.linalg.norm(ch(A) - ch(sk), axis=-1); skin = np.clip(1 - (d - 0.045) / 0.03, 0, 1) * np.clip((lum - 0.16) / 0.1, 0, 1); skin = np.asarray(Image.fromarray((skin * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.GaussianBlur(1.2))) / 255.0
     skin = np.where(force, 0, skin)
