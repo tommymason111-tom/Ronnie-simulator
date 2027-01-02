@@ -34,6 +34,33 @@ const REST_IN = ['main', 'side', 'hall', 'ladies', 'gents'];
 export const inRestaurant = (x, z) => { for (let i = 0; i < REST_IN.length; i++) if (inPoly(REST[REST_IN[i]], x, z)) return true; return false; };      // (nothing made per point)
 export const inNewArea = (x, z) => inRestaurant(x, z) || inPoly(REST.kitchen, x, z);
 
+// ---- an edge of a room: where it starts, how long it is, which way it runs, the way into the room
+const edgeOf = (poly, i) => { const a = poly[i], b = poly[(i + 1) % poly.length], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+  let nx = -uz, nz = ux; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (!inPoly(poly, mx + nx * 0.3, mz + nz * 0.3)) { nx = -nx; nz = -nz; }
+  return { ax: a[0], az: a[1], len, ux, uz, nx, nz, ry: Math.atan2(-uz, ux), at: (s, d = 0) => [a[0] + ux * s + nx * d, a[1] + uz * s + nz * d] }; };
+// ---- THE WINDOWS, one list for the inside and the outside: [room, edge, how far along it, lights across (62cm each), sill, head, kind]
+// gothic: a white frame, the lights' bars crossing in pointed arches in the top half; exit: the glazed fire door (the same
+// arches, a push bar inside); frost: the toilets' high obscured ones
+const LIGHT = 0.62, WINS = [
+  ['main', 0, 1.45, 3, 1.0, 2.6], ['main', 0, 4.35, 3, 1.0, 2.6],                                     // the front
+  ['main', 9, 2.3, 4, 1.0, 2.6], ['main', 8, 16.45, 3, 1.0, 2.6],                                     // the front's corner, and round it
+  ['main', 8, 1.75, 3, 1.0, 2.6], ['main', 7, 3.0, 2, 1.0, 2.6], ['main', 7, 1.15, 0, 0, 2.35, 'exit'],   // the far corner, with the fire door
+  ['main', 6, 8.08, 4, 1.0, 2.6], ['main', 6, 4.89, 4, 1.0, 2.6], ['main', 6, 1.7, 4, 1.0, 2.6],      // the back
+  ['main', 5, 3.5, 4, 1.0, 2.6],                                                                     // the corner by the way in
+  ['side', 0, 1.75, 3, 1.0, 2.5], ['side', 0, 8.05, 3, 1.0, 2.5], ['side', 2, 3.05, 3, 1.0, 2.5], ['side', 2, 6.75, 3, 1.0, 2.5],
+  ['hall', 3, 2.5, 2, 1.0, 2.4],
+  ['ladies', 0, 0.56, 0.6, 1.75, 2.35, 'frost'], ['ladies', 0, 1.52, 0.6, 1.75, 2.35, 'frost'], ['gents', 0, 2.23, 1.8, 1.85, 2.4, 'frost'],
+];
+// every window as it's seen inside: [x, z, nx, nz, width, sillY, headY, kind]: on the wall's line (its middle), n pointing outdoors, the glass's own size
+export const REST_WIN = WINS.map(([room, i, s, n, y0, y1, kind = 'gothic']) => { const e = edgeOf(REST[room], i), [x, z] = e.at(s); return [x, z, -e.nx, -e.nz, kind === 'gothic' ? n * LIGHT : kind === 'exit' ? 1.0 : n, y0, y1, kind]; });
+// ---- the dining room's ceiling: the underside of the pavilion's roof. From REST_EAVE at the outside walls it slopes up
+// over REST_SLOPE metres to flat at REST_H; along the walls shared with the kitchen and the way in it's REST_H right up to them
+export const REST_EAVE = 2.95, REST_SLOPE = 2.4;
+export const REST_OUT = [0, 5, 6, 7, 8, 9];      // (the main room's edges that the slope comes down to)
+export const REST_WALL = REST_H;      // how high the outside walls' own boxes go (they stand 8cm either side of the line): a lower roof outside: bring this down with it, never under REST_EAVE
+const SLOPES = REST_OUT.map(i => edgeOf(REST.main, i));
+export const restCeil = (x, z) => { let d = REST_SLOPE; for (const e of SLOPES) d = Math.min(d, (x - e.ax) * e.nx + (z - e.az) * e.nz - 0.08); return REST_EAVE + (REST_H - REST_EAVE) * Math.max(0, d) / REST_SLOPE; };
+
 // ---- textures
 function plankTex() {
   return canvasTex(512, 512, (g, w, h) => {
