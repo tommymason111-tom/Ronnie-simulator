@@ -115,7 +115,7 @@ export class Gait {
     this.ph = 0.05; this.frame = -1; this.lastT = null; this.stride = 0; this.reset = true; this.hard = true;
     this.vx = 0; this.vz = 0; this.vb = 0; this.acc = 0; this.accL = 0; this.yawRate = 0; this.lastYaw = 0; this.lx = 0; this.lz = 0;
     this.run = 0; this.spr = 0; this.duty = 0.66; this.f = 0; this.moveW = 0; this.idleW = 1; this.heavy = 0; this.shift = 0; this.need = false;
-    this.meas = 0; this.mvT = 0; this.lean = 0; this.brake = 0; this.push = 0; this.over = 0; this.overF = -1; this.turn = 0; this.turnW = 0; this.tb = false; this.ly = r.yaw || 0; this.bank = 0; this.back = 0; this.side = 0; this.fat = 0; this.armK = 0; this.pk = 0; this.reach = REACH; this.quick = 1; this.calm = 1; this.low = 0; this.high = 0; this.hem = { x: 0, z: 0, vx: 0, vz: 0, on: false }; this.gw = [1, 0, 0]; this.ga = [0, 0, 0]; this.tr = newTrunk(); this.still = true;
+    this.meas = 0; this.mvT = 0; this.lean = 0; this.brake = 0; this.push = 0; this.rise = 0; this.riseV = 0; this.flY = null; this.flX = 0; this.flZ = 0; this.over = 0; this.overF = -1; this.turn = 0; this.turnW = 0; this.tb = false; this.ly = r.yaw || 0; this.bank = 0; this.back = 0; this.side = 0; this.fat = 0; this.armK = 0; this.pk = 0; this.reach = REACH; this.quick = 1; this.calm = 1; this.low = 0; this.high = 0; this.hem = { x: 0, z: 0, vx: 0, vz: 0, on: false }; this.gw = [1, 0, 0]; this.ga = [0, 0, 0]; this.tr = newTrunk(); this.still = true;
     this.feet = [makeFoot(1), makeFoot(-1)];
     this.wq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
     this.written = false; this.curlF = -1;
@@ -233,6 +233,12 @@ export class Gait {
     const k = dt > 0 ? 1 - Math.exp(-dt / 0.1) : 0;
     this.vx += (vx - this.vx) * k; this.vz += (vz - this.vz) * k;
     this.lx = root.x; this.lz = root.z;
+    // UP AND DOWN A STEP: the floor under them is 10 cm higher in the next picture, and the whole body was with it. So they're where they were, and go up (or down) over the
+    // next half a step, as the leg straightens: rise, how far off the floor's own height they still are
+    { const f = this.floorAt(r.root.x, r.root.z), jump = this.flY == null || this.reset || Math.abs(f - this.flY) > 0.45 || Math.abs(r.root.x - this.flX) + Math.abs(r.root.z - this.flZ) > 0.8; if (jump) this.rise = this.riseV = 0; else this.rise += this.flY - f; this.flY = f; this.flX = r.root.x; this.flZ = r.root.z;
+      // (going down, they sink as the foot goes down to the next one, and aren't left hanging off it: to: the lower of the two)
+      let to = 0; if (FLOOR.at) for (const ft of this.feet) { const u = ft.stance ? 1 : ft.tx ? sstep(0.1, 0.7, ft.w) : 0; if (!u) continue; const d = (ft.stance ? this.floorAt(ft.px, ft.pz) : this.floorAt(ft.tx, ft.tz)) - f; if (d < 0 && d > -0.45) to = Math.min(to, d * u); }
+      if (this.rise || this.riseV || to) { const W = 11, x = this.rise - to, g = this.riseV + W * x, e = Math.exp(-W * dt); this.riseV = (this.riseV - W * g * dt) * e; this.rise = to + (x + g * dt) * e; if (!to && Math.abs(this.rise) < 1e-4 && Math.abs(this.riseV) < 1e-3) this.rise = this.riseV = 0; } }
     if (dt > 0) { const yr = wrap(r.yaw - this.lastYaw) / dt; this.yawRate += (clamp(yr, -8, 8) - this.yawRate) * (1 - Math.exp(-dt / 0.15)); }
     this.lastYaw = r.yaw;
     const vd = Math.hypot(this.vx, this.vz), vb = vd / sx, vn = vd / sy * this.norm;
@@ -440,8 +446,8 @@ export class Gait {
     const hx = root.x + (_H.x * cs + _H.z * sn) * sx, hy = 0.02 + r.bob + this.floorAt(root.x, root.z) + _H.y, hz = root.z + (-_H.x * sn + _H.z * cs) * sx;
     const kn = (this.legAt('kn', u, false) * (1 - this.back) + (this.back > 0.01 ? this.legAt('kn', 1 - u, false) * this.back : 0)) * D * clamp(0.35 + 0.6 * this.amp, 0, 0.9), most = Math.sqrt(leg.L1 * leg.L1 + leg.L2 * leg.L2 + 2 * leg.L1 * leg.L2 * Math.cos(Math.max(9 * D, kn))), soft = 0.005 * L; let p = pitch;
     for (let i = 0; i < 3; i++) { this.roller(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, p, _rk2); const x = (hx - _rk2.x) / sx, y = hy - _rk2.y, z = (hz - _rk2.z) / sx, d = Math.sqrt(x * x + y * y + z * z), over = (d - most) / soft;
-      if (!i) { if (over < -5) break; this._tk = sstep(0, 0.22, (x * sn + z * cs) / L) * (1 - this.idleW) * (1 - this.side); this._te = soft * (over > 20 ? over : Math.log1p(Math.exp(over))); this._td = d; if (this._tk <= 0) break; }      // (how far behind them it is)
-      const e = this._te * this._tk - (this._td - d); p = clamp(p + e / 0.15, pitch, pitch + 0.28); }
+      if (!i) { if (over < -5) break; const bk = sstep(0, 0.22, (x * sn + z * cs) / L) * (1 - this.side), ow = this.vb > 0.25 ? sstep(0.22, 0.34, (x * this.vx + z * this.vz) / (this.vb * L)) : 0; this._tw = ow * (1 - bk); this._tk = Math.max(bk, ow) * (1 - this.idleW); this._te = soft * (over > 20 ? over : Math.log1p(Math.exp(over))); this._td = d; if (this._tk <= 0) break; }      // (how far behind them it is; or left behind some other way, them going off sideways or back: they come right up onto the ball of it, as the hips would have to drop 7 cm for a flat one)
+      const e = this._te * this._tk - (this._td - d); p = clamp(p + e / 0.15, pitch, pitch + 0.28 + 0.4 * this._tw); }
     return Math.min(p, 1.2);
   }
   // the swing's shape, from the hip and knee curves: ankle along / up from the hip, in the leg's own plane
@@ -464,7 +470,7 @@ export class Gait {
     const m = this.mid, a = this.pelA, d = _v.copy(m).sub(a).applyQuaternion(P.pelvis).add(a).sub(m); if (mw < 1e-4 && !ck) d.set(0, 0, 0); else if (ck > 0) d.multiplyScalar(mw * (1 - ck));
     const tc = Math.cos(this.turn), ts = Math.sin(this.turn), Tx = T.x * tc + T.z * ts, Tz = T.z * tc - T.x * ts;      // (side to side and forwards: as their legs are going)
     r.swayX = Tx * L * mw - d.x + this.bank * this.leg[0].hip.y * 0.6 - this.shift * 0.022 * kH * (1 - mw);
-    r.bob = (T.y * L + (this.up0 - 0.0075 * this.Lg) * this.high - this.low) * mw - d.y - 0.008 * kH * Math.abs(this.shift) * (1 - mw) - 0.3 * kH * ck;
+    r.bob = (T.y * L + (this.up0 - 0.0075 * this.Lg) * this.high - this.low) * mw - d.y - 0.008 * kH * Math.abs(this.shift) * (1 - mw) - 0.3 * kH * ck + this.rise;
     // (crouched, the hips sit back as well as down, as a person's do: straight down, the shins tipped past what an ankle
     // bends and the feet were tipped onto their toes about the ankle, sliding 1cm a frame and lifting off the floor as they
     // crouched and stood. Last frame's taken back off first, unless something else has set it since)
@@ -577,7 +583,7 @@ export class Gait {
         // clears it by a centimetre and a half in the middle of the swing, eased into, as the recorded person's does
         if (leg.foot) { ft.pitch = this.roll(w, true) + (ft.pitch0 - this.roll(0, true)) * (1 - sstep(0, 0.5, w)) + (ft.ovp || 0) * go * 0.8;
           { const q = 1 - sstep(0, 0.3, w), e = sstep(0.8, 1, w); ft.toe = ft.pitch + (ft.pitch > 0 ? (Math.min(ft.toe0, ft.pitch) - ft.pitch) * q + (Math.min(tip1, ft.pitch) - ft.pitch) * e : 0); }      // (the toes straighten as it comes through)
-          const cp = Math.cos(ft.pitch), sp = Math.sin(ft.pitch), bl = leg.ball.y * cp - leg.ball.z * sp, hl = leg.heel.y * cp - leg.heel.z * sp, low = ft.ay - this.floorAt(ft.ax, ft.az) - 0.02 + Math.min(bl, hl) - 0.009 * Math.log1p(Math.exp(-Math.abs(bl - hl) / 0.009)), want = (0.016 - 0.013 * sstep(0.4, 0.8, w)) * kH * Math.sqrt(Math.sin(Math.PI * w)) - low; ft.ay += 0.5 * (want + Math.sqrt(want * want + 1e-4)) * sstep(0, 0.12, w) * (1 - sstep(0.88, 1, w)); }
+          const cp = Math.cos(ft.pitch), sp = Math.sin(ft.pitch), bl = leg.ball.y * cp - leg.ball.z * sp, hl = leg.heel.y * cp - leg.heel.z * sp, low = ft.ay - this.over_(ft) - 0.02 + Math.min(bl, hl) - 0.009 * Math.log1p(Math.exp(-Math.abs(bl - hl) / 0.009)), want = (0.016 - 0.013 * sstep(0.4, 0.8, w)) * kH * Math.sqrt(Math.sin(Math.PI * w)) - low; ft.ay += 0.5 * (want + Math.sqrt(want * want + 1e-4)) * sstep(0, 0.12, w) * (1 - sstep(0.88, 1, w)); }
         else ft.ay = Math.max(ft.ay, ft.y0 + (y1 - ft.y0) * s + 0.035 * kH * Math.sin(Math.PI * w));
         // (down in a crouch the shin leans right over and the toes hang from it: the ankle's lifted by what it takes to carry them over the floor, or they skimmed along it the whole step)
         { const ck = clamp(this.c.crouchK || 0, 0, 1); if (ck > 0.05 && ft.pitch > 0 && !ft.free) { const by = -leg.ball.y, bz = leg.ball.z, up = this.floorAt(ft.ax, ft.az) + 0.02 + leg.ank.y - by + Math.hypot(by, bz) * Math.cos(Math.atan2(bz, by) - ft.pitch) + 0.03 * kH; if (up > ft.ay) ft.ay += Math.min(up - ft.ay, 0.08 * kH) * ck * sstep(0, 0.25, w) * (1 - sstep(0.7, 1, w)); } }
@@ -591,6 +597,10 @@ export class Gait {
       }
     }
   }
+  // the floor a foot in the air has to clear: the highest of what's under its heel, its ankle and its toes, and what its toes come to next (a step up: it went through the
+  // front of it), gone up to and down from as quickly as a foot's lifted, not all at once
+  over_(ft) { const s = Math.sin(ft.fyaw), c = Math.cos(ft.fyaw), k = this._s[0] * this.kH, dt = this.dtLast || 0.016, t = ft.flF === this.frame ? 0 : dt; let m = this.floorAt(ft.ax, ft.az); if (FLOOR.at) { const q = 0.18 * k, x = ft.ax + s * q, z = ft.az + c * q; m = Math.max(m, this.floorAt(x, z), this.floorAt(x + this.vx * 0.15, z + this.vz * 0.15), this.floorAt(ft.ax - s * 0.07 * k, ft.az - c * 0.07 * k)); }
+    if (ft.flF !== this.frame) { const on = ft.flF === this.frame - 1 && Math.abs(m - ft.fl) < 0.45; ft.fl = on ? ft.fl + clamp(m - ft.fl, -1.2 * t, 1.6 * t) : this.floorAt(ft.px, ft.pz); ft.flF = this.frame; } return ft.fl; }
   // two-bone IK for both legs from the ankle spots; lowers the hips if a leg can't reach (no stretched legs, no sliding)
   solveLegs(dropOk) {
     const r = this.r, P = r.pose, root = r.root, [sx] = this._s || this.scales();
@@ -655,7 +665,7 @@ export class Gait {
       // from the way the hips face it's less and less of it, and the foot does the rest. Which way that is goes round with
       // the leg as it swings up, as a thigh's front does: a leg out flat ahead has its knee on top (told to point straight
       // ahead, along the leg, a kick's knee had no way to point and fell out sideways: joint-faults.md 5)
-      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), kw = globalThis.__kn === 0 ? 0 : this.moveW * (1 - this.side), ky = py + ease(fy - ft.side * OUT * (1 - this.run * 0.6) * kw + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) * (1 - 0.85 * kw) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
+      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), kw = this.moveW * (1 - this.side), ky = py + ease(fy - ft.side * OUT * (1 - this.run * 0.6) * kw + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) * (1 - 0.85 * kw) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
       legFront(_qi.identity(), _n, _v3, _P); _v3.multiplyScalar(Math.cos(ky)).addScaledVector(_P, Math.sin(ky));
       _K.copy(_H).addScaledVector(_n, a).addScaledVector(_v3, hh);
       _u.subVectors(_K, _H).normalize(); _s.copy(_H).addScaledVector(_n, d).sub(_K).normalize();

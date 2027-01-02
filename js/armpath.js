@@ -259,7 +259,7 @@ function reset(A, held) { upper(A, U3); rot(A.q, 0, U3, D3); for (let i = 0; i <
 // (an arm that's the wrong side of them from where it's to be - a hand sent right round their back - is held there by their own body: after a fifth of a second of getting no
 // nearer it comes back round its own shoulder till the elbow's out on its own side, and goes on from there; and if that's no good either it's put where it's to be)
 const ROUND = 500 * DEG;
-function stuck(A, P, met, dt) { let g = 0; for (let c = 0; c < 6; c++) g += P.x[c] * P.x[c]; P.met = met ? 0.1 : max(0, P.met - dt); if (P.go && g > 1.2 * P.gap) P.gap = g;      // (somewhere else to go)
+function stuck(A, P, met, dt) { let g = 0; for (let c = 0; c < 6; c++) g += P.x[c] * P.x[c]; P.met = met ? 0.1 : max(0, P.met - dt); if ((P.go || P.snap > 0) && g > 1.2 * P.gap) P.gap = g;      // (somewhere else to go: counted from there. A bite at a jog was counted from how late the arm had been in its swing, so a hand well on its way up counted as held there, and went back round: Noah's and Ben's pie half a metre from their heads)
   if (g < 0.97 * P.gap || g < 0.1) { P.gap = g; P.stuck = max(0, P.stuck - 2 * dt); } else { P.gap *= 1 + dt; if (P.met > 0) P.stuck += dt; }
   if (P.stuck > 0.2) { P.stuck = 0; P.gap = 99; if (!P.tried) { P.tried = true; P.round = 0.8; } else { P.x.fill(0); P.v.fill(0); P.D.set(P.T); P.late = P.tried = false; P.round = 0; fromJoints(A, P.T, A.q); } } }
 
