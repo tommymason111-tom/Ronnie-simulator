@@ -30,6 +30,7 @@ def sizes(Q, F, of, at, heights=(.44, .38, .32, .26)):
         o['upper round 60/70/80/90'] = [r(arm & (h < .1), a + (b - a) * t, b - a) for t in (.6, .7, .8, .9)]; o['fore round 15/40/70/85/95'] = [r(arm & (h < .6), b + (c - b) * t, c - b) for t in (.15, .4, .7, .85, .95)]; o['palm round 25/50/75/95'] = [r((h > .6) & (th < .35), c + (k - c) * t, k - c) for t in (.25, .5, .75, .95)]
         o['fingers round'] = []; o['fingers long'] = []
         for f in DIGITS:
+            if not (of(f, '_' + s) > .7).any(): o['fingers round'].append(None); o['fingers long'].append(None); continue      # (a finger that never moves on its own)
             j = [at[f'{f}_0{i}_{s}'] for i in (1, 2, 3)]; on = of(f, '_' + s) > .7; e = Q[on]; d = unit(j[2] - j[1]); o['fingers round'].append((r(on, j[0] * .35 + j[1] * .65, j[1] - j[0]), r(on, (j[1] + j[2]) / 2, j[2] - j[1]))); o['fingers long'].append(round(100 * float(np.linalg.norm(j[1] - j[0]) + np.linalg.norm(j[2] - j[1]) + ((e - j[2]) @ d).max()), 1))
         leg = of(('thigh', 'shin', 'foot'), '_' + s) > .6; o[f'leg round at {" ".join("%.0f" % (100 * y) for y in heights)}'] = [r(leg, V3(0, y, 0), V3(0, 1, 0)) for y in heights]
     return O

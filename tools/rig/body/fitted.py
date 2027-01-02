@@ -39,7 +39,7 @@ def through(b, wa, C):
     print('upper arm, the shape before, cm round', out[1]); return dict(b, P=P)
 def shoe(rest, pic, C, q, sd):
     """one of their own shoes, cut off along its own top edge, turned in at the top and closed inside"""
-    c = rest['P'][rest['F']]; s = take(rest, ((c[:, :, 0] * q > .003) & (c[:, :, 1] < .17)).all(1)); s['tag'][:] = 'leg';
+    c = rest['P'][rest['F']]; s = take(rest, ((c[:, :, 0] * q > .003) & (c[:, :, 1] < C.get('shoe_upto', .17))).all(1)); s['tag'][:] = 'leg';
     c0 = V3(C['ankle'][0] * q, 0, C['ankle'][2]); an = lambda P: np.degrees(np.arctan2(P[:, 2] - c0[2], (P[:, 0] - c0[0]) * q)) % 360; th = np.arange(0, 360, 5.); ys = np.arange(.068, .150, .0015); top = np.zeros(len(th)); d = np.stack([np.cos(np.radians(th)) * q, 0 * th, np.sin(np.radians(th))], 1)
     # (where the shoe's white stops, going up, all round the ankle)
     up = np.array([seen(c0 + [0, y, 0], d, s, pic) for y in ys]); white = (up[:, :, 0] < 1.35 * up[:, :, 2]) & (up[:, :, 2] < 1.30 * up[:, :, 0])
@@ -56,8 +56,12 @@ def shoe(rest, pic, C, q, sd):
     for f_, d in C.get('shoe_in', ((.95, -.002), (.88, -.012), (.74, -.032))): v = c + (r - c) * [f_, 0, f_]; v[:, 1] = r[:, 1] + d; new.append(v); rings.append(N + np.arange(len(o))); N += len(o)
     for a, b in zip(rings[:-1], rings[1:]):
         for i in range(len(o)): j = (i + 1) % len(o); add += [[a[j], a[i], b[i]], [a[j], b[i], b[j]]]
-    F2 = np.array(add); z = lambda s_, v: np.r_[s_, np.broadcast_to(v, (len(F2), 3, np.shape(v)[-1]))]; s = dict(P=np.r_[P, np.concatenate(new)], F=np.r_[F, F2], uv=z(s['uv'], pic.white), col=z(s['col'], C.get('shoe_inside', V3(.52, .52, .55))), W=None, tag=np.array(['shoe'] * (len(F) + len(F2)), object)); p = s['P'].copy(); p[:, 0] *= q
-    W = np.zeros((len(p), len(W2.BN))); toe = smooth((p[:, 2] - C['ball']) / .05); W[:, W2.AT['foot_' + sd]] = 1 - toe; W[:, W2.AT['toe_' + sd]] = toe; return dict(s, W=W), r[:, 1].min()
+    F2 = np.array(add); z = lambda s_, v: np.r_[s_, np.broadcast_to(v, (len(F2), 3, np.shape(v)[-1]))]; s = dict(P=np.r_[P, np.concatenate(new)], F=np.r_[F, F2], uv=z(s['uv'], pic.white), col=z(s['col'], C.get('shoe_inside', V3(.52, .52, .55))), W=None, tag=np.array(['shoe'] * (len(F) + len(F2)), object))
+    if 'shoe_not' in C: k = np.where((s['P'][s['F']][:, :, 1].mean(1) > min(C['shoe_top']) - .03) & np.r_[(lambda v: v[:, 2] > C['shoe_not'] * v[:, 0])(pic.at(s['uv'][:len(F)]).mean(1)), np.zeros(len(F2), bool)])[0]; s['uv'][k] = pic.white; s['col'][k] = C.get('shoe_edge', V3(.66, .66, .69)); print('shoe', sd, 'cloth on its edge made the shoe\'s own colour:', len(k), 'triangles')      # (shoe_edge: that colour, white unless it says. shoe_not: this much bluer than it's red is the jeans', not the shoe's)
+    p = s['P'].copy(); p[:, 0] *= q
+    W = np.zeros((len(p), len(W2.BN))); toe = smooth((p[:, 2] - C['ball']) / .05); W[:, W2.AT['foot_' + sd]] = 1 - toe; W[:, W2.AT['toe_' + sd]] = toe
+    if 'sock_bend' in C: lo, hi = C['sock_bend']; t = smooth((p[:, 1] - lo) / (hi - lo)); W *= (1 - t)[:, None]; W[:, W2.AT['shin_' + sd]] += t      # (their own sock comes with the shoe: from the one height to the other it goes over from the foot to the shin)
+    return dict(s, W=W), r[:, 1].min()
 def taut(b, P, on, n, front=None):
     """cloth over it: drawn straight over every hollow (it only moves outwards), then evened"""
     F = b['F']; L = lap(len(P), F[(on > 0)[F].all(1)]); N = facing(b, P); p = P.copy()
@@ -93,6 +97,7 @@ def seen(o, d, m, pic, keep=None):
     F = m['F']; G = np.arange(len(F)) if keep is None else keep; A = m['P'][F[G]]; a = A[:, 0]; e1, e2 = A[:, 1] - a, A[:, 2] - a; h = np.cross(d[:, None], e2[None]); de = (e1[None] * h).sum(2); iv = 1 / np.where(np.abs(de) < 1e-14, 1e9, de); s = o - a; u = (s[None] * h).sum(2) * iv; qv = np.cross(s, e1); v = (d @ qv.T) * iv; t = (e2 * qv).sum(1)[None] * iv; t = np.where((u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > .01), t, -1); j = t.argmax(1); g = np.arange(len(d)); uu, vv = u[g, j], v[g, j]; T = m['uv'][G[j]]; return pic.at(T[:, 0] * (1 - uu - vv)[:, None] + T[:, 1] * uu[:, None] + T[:, 2] * vv[:, None], False) * (t[g, j] > 0)[:, None]
 def tattoos(C, rest, pic):
     """the lines on their own arms, read off their original's picture: how dark at (which side, how far down the arm, how far round it)"""
+    if 'whole' in C['ink']: return sleeve_of_ink(C, rest, pic)
     from scipy.ndimage import grey_closing, grey_dilation, gaussian_filter, map_coordinates, zoom; import bake; P, F = rest['P'], rest['F']; o = {}; ph = np.arange(-40., 110., .25); P_ = type('Smooth', (), {'at': lambda s, uv, soft=False: bake.sample(pic.a, uv)})(); ay, az = C['ink']['axis']
     for sd, q in (('l', 1), ('r', -1)):
         G = np.where((P[F][:, :, 0] * q).min(1) > .18)[0]; A = P[F[G]] * [q, 1, 1]; arm = dict(P=P * [q, 1, 1], F=F[G], uv=rest['uv'][G])
@@ -109,6 +114,21 @@ def tattoos(C, rest, pic):
             for xs, D in o[sd]: k = np.where((side * q > 0) & (x > xs[0]) & (x < xs[-1]) & (a > ph[0]) & (a < ph[-1]))[0]; r[k] = np.maximum(r[k], map_coordinates(D, [(x[k] - xs[0]) / .0002, (a[k] - ph[0]) / .25], order=1))
         return r
     return ink
+def sleeve_of_ink(C, rest, pic):
+    """an arm tattooed all the way round (ink's whole: each side's stretch of it): its picture as it is, colour and all, against the plain skin of the other arm; mirrored on past both ends, faded out above, so no edge shows under a cuff"""
+    from scipy.ndimage import gaussian_filter, map_coordinates; import bake; P, F = rest['P'], rest['F']; k = C['ink']; ay, az = k['axis']; ph = np.arange(-180., 180., .5); P_ = type('Smooth', (), {'at': lambda s, uv, soft=False: bake.sample(pic.a, uv)})(); d = np.stack([0 * ph, np.sin(np.radians(ph)), np.cos(np.radians(ph))], 1); o = {}
+    def round_it(q, xs):
+        G = np.where((P[F][:, :, 0] * q).min(1) > .18)[0]; A = P[F[G]] * [q, 1, 1]; arm = dict(P=P * [q, 1, 1], F=F[G], uv=rest['uv'][G]); return np.stack([seen(V3(x, ay, az), d, arm, P_, np.where((A[:, :, 0].min(1) <= x) & (A[:, :, 0].max(1) >= x))[0]) for x in xs])
+    for sd, q in (('l', 1), ('r', -1)):
+        if sd not in k['whole']: continue
+        lo, hi = k['whole'][sd]; xs = np.arange(lo, hi, .0004); I = np.log(np.maximum(round_it(q, xs), .01)); plain = np.median(np.log(np.maximum(round_it(-q, xs[::10]), .01)), (0, 1)); D = plain - I; D = D - gaussian_filter(D.mean(2), (20, 60), mode=('nearest', 'wrap'))[..., None] * .35 + .35 * float(D.mean()); o[q] = (xs, np.clip(D, -.12, 1.6)); print('tattoo all round', sd, (lo, hi), 'darker by', D.mean((0, 1)).round(2), 'plain skin', np.exp(plain).round(3))      # (.35: some of the light and shade painted in taken out)
+    S_, up, fo = k['from'], C['arm']['up'], C['arm']['fore']
+    def ink(side, down, a):
+        x = np.where(down <= 1, S_ + down * up, S_ + up + (down - 1) * fo); r = np.zeros((len(x), 3))
+        for q, (xs, D) in o.items():
+            n = len(xs); u = (x - xs[0]) / .0004; j = np.where((side * q > 0) & (u > -n * .8) & (u < n * 1.3))[0]; w = np.abs(u[j]); w = np.where(w > n - 1, 2 * (n - 1) - w, w); c = np.stack([map_coordinates(np.concatenate([D, D[:, :1]], 1)[..., i], [w, ((a[j] + 180) % 360) / .5], order=1, mode='nearest') for i in range(3)], 1); r[j] = c * (smooth((u[j] + n * .8) / (.35 * n)) * smooth((n * 1.10 - u[j]) / (.10 * n)))[:, None]
+        return r
+    return ink
 def wear(b, Q, C, I):
     """where the vest and shorts are: over 0 inside them. Up to under the neck, down to above the knee, round the arms"""
     y = Q[:, 1] - Q[:, 1].min(); arm = b['W'][:, W2.ARMCOLS].sum(1); L = lap(len(Q), b['F'][b['tag'] == 'body']); o, d = I['joins']['head']
@@ -116,11 +136,19 @@ def wear(b, Q, C, I):
     return np.minimum.reduce([np.maximum(-((Q - o) @ d) - C['neckline'], np.hypot(Q[:, 0] - o[0], Q[:, 2] - o[2]) - .078), y - C['hem'], (.40 - arm) * .10])
 def ordinary(C, src, log=print):
     """long trousers and loose clothes (people.py: long=True): an ordinary body of their height and build, whole, between their own head and neck and their own shoes; its own arms till the approved ones go on. Below the knee it wears a dark sock"""
-    hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); b['uv'][:] = pic.white; cx = C['cx']; nk = C['neck'] - [cx, 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt'])))
+    hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); b['uv'][:] = pic.white; cx = C['cx']
+    if 'legs_under' in C and not C.get('plain'):      # (slimmer by this share, from the one height up to the other, about their own bones: nobody sees them, and tight leggings lie where the original's do)
+        k, lo, hi = C['legs_under']; p = b['P']; j = np.array([C['ankle'], C['knee'], C['hip']]); sx = np.sign(p[:, 0]); at = np.stack([np.interp(p[:, 1], j[:, 1], j[:, 0]) * sx, p[:, 1], np.interp(p[:, 1], j[:, 1], j[:, 2])], 1); g = (1 - k) * (1 - smooth((p[:, 1] - lo) / (hi - lo))) * (1 - b['W'][:, W2.ARMCOLS].sum(1)); b['P'] = p + (at - p) * g[:, None]
+    nk = C['neck'] - [cx, 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt'])))
     h = dict(hd, P=hd['P'] - [cx, 0, 0], W=np.where(np.arange(len(W2.BN)) == W2.AT['head'], 1., 0.) * np.ones((len(hd['P']), 1))); t = smooth(((h['P'] - nk) @ nd) / .05)[:, None]; h['W'] = h['W'] * t + (1 - t) * np.eye(len(W2.BN))[W2.AT['neck']]
-    b = W2.joined(b, h, 'head', nk, nd, lambda P: (P[:, 1] > C['shoulder'][1] + .05) & (np.abs(P[:, 0]) < .125), .075, pic.white, log); b = keep_side(b, b['P'][:, 1] - C['cut_leg']); c = b['P'][b['F']].mean(1); sock = (c[:, 1] < C['sock_top']) & (b['tag'] == 'body'); b['tag'][sock] = 'sock'; b['col'][sock] = C.get('sock', V3(.030, .030, .034)); maps, parts = {}, [b]
+    curls = []
+    if C.get('curls'): h, hair = W2.hanging(h, nk, nd, log); curls = [hair]
+    b = W2.joined(b, h, 'head', nk, nd, lambda P: (P[:, 1] > C['shoulder'][1] + .05) & (np.abs(P[:, 0]) < .125), .075, pic.white, log); lean = C.get('lean', (0., 1., 0.)); b['P'] = b['P'] + V3(1, 0, 0) * (lean[2] * smooth((lean[1] - b['P'][:, 1]) / (lean[1] - lean[0])))[:, None]      # (lean: (from, to, how far) both shins to one side, down to where their original's shoes really stand)
+    if C.get('plain'): import plainlegs; b, maps, el, a = plainlegs.legs(b, C, log); b = W2.rejoined(b, curls[0], log) if curls else b; return b, dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a, curls=bool(curls))      # (PLAIN=1: their own bare legs and feet, no shoes: tools/rig/plain)
+    if 'lean' in C: k = .22 * smooth((.155 - b['P'][:, 1]) / .05); q = V3(1, 0, 0) * (np.sign(b['P'][:, :1] - lean[2]) * C['ankle'][0] + lean[2]) + [0, 0, C['ankle'][2]]; b['P'] = b['P'] + ((q - b['P']) * [1, 0, 1]) * k[:, None]      # (and drawn in at the ankle, so none of it stands out of the shoe)
+    b = keep_side(b, b['P'][:, 1] - C['cut_leg']); c = b['P'][b['F']].mean(1); sock = (c[:, 1] < C['sock_top']) & (b['tag'] == 'body'); b['tag'][sock] = 'sock'; b['col'][sock] = C.get('sock', V3(.030, .030, .034)); maps, parts = {}, [b]
     for sd, q in (('l', 1), ('r', -1)): maps[sd], el, a = W2.forearm(C, q); to = C.get('shoe_shift', V3(0, 0, 0)) * [q, 1, 1] - [cx, 0, 0]; early = C.get('shoe_first'); s, lo = shoe(dict(rest, P=rest['P'] + to) if early else rest, pic, C, q, sd); s['P'] = s['P'] + (0 if early else to); parts.append(s); log('shoe', sd, len(s['F']), 'triangles, its top edge lowest at', round(100 * lo, 1))      # (shoe_first: put where he stands before it's cut, so `ankle` is its middle)
-    return join(parts), dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a)
+    b = join(parts); b = W2.rejoined(b, curls[0], log) if curls else b; return b, dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a, curls=bool(curls))
 def build(C, src, log=print):
     hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = W2.fit(M, C); b = mesh(Pb, F, W=W2.weights(M[3], len(Pb)), tag='body'); u = np.unique(F); wa = wa[u]; b = take(b, np.ones(len(F), bool)); arms = b['W'][:, W2.ARMCOLS].sum(1); b = through(b, arms, C)
     # (smooth from the first: chest, back, waist and hips are cloth)
@@ -128,6 +156,7 @@ def build(C, src, log=print):
     Q = b['P']; FT = b['F'][(arms < .5)[b['F']].all(1)]; T = np.array(C['trunk']); got = [(lambda s: (round(100 * np.abs(s[:, 0]).max(), 1), round(100 * s[:, 2].min(), 1), round(100 * s[:, 2].max(), 1)))(section(Q, FT, V3(0, v, 0), V3(0, 1, 0))) for v in T[:, 0]]; log('trunk, half width/back/front, cm: asked, got', [(round(float(a[0]), 2), np.round(100 * a[1:], 1).tolist(), [float(x) for x in g]) for a, g in zip(T, got)])
     nk = C['neck'] - [C['cx'], 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt']))); h = dict(hd, P=hd['P'] - [C['cx'], 0, 0], W=np.where(np.arange(len(W2.BN)) == W2.AT['head'], 1., 0.) * np.ones((len(hd['P']), 1))); t = smooth(((h['P'] - nk) @ nd) / .05)[:, None]; h['W'] = h['W'] * t + (1 - t) * np.eye(len(W2.BN))[W2.AT['neck']]
     b['uv'][:] = pic.white; b = W2.joined(b, h, 'head', nk, nd, lambda P: (P[:, 1] > C['shoulder'][1] + .05) & (np.abs(P[:, 0]) < .125), .075, pic.white, log)
+    if C.get('plain'): import plainlegs; b, maps, el, a = plainlegs.legs(b, C, log); return b, dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a)
     b = keep_side(b, b['P'][:, 1] - C['cut_leg']); maps = {}; el = a = None; parts = [b]
     for sd, q in (('l', 1), ('r', -1)): maps[sd], el, a = W2.forearm(C, q); s, lo = shoe(rest, pic, C, q, sd); s['P'][:, 0] -= C['cx']; parts.append(s); log('shoe', sd, len(s['F']), 'triangles, its top edge lowest at', round(100 * lo, 1))
     return join(parts), dict(maps=maps, joins={'head': (nk, nd)}, elbow=el, arm=a)

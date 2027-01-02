@@ -53,17 +53,24 @@ def home(n):
     for a, b in (('forearm', 'forearm'), ('elbow', 'forearm'), ('upperarm', 'upperarm'), ('deltoid', 'upperarm'), ('hand', 'hand'), ('palm', 'hand'), ('wrist', 'hand'), ('thigh', 'thigh'), ('hip_', 'thigh'), ('knee', 'shin'), ('shin', 'shin'), ('foot', 'foot'), ('heel', 'foot'), ('toe', 'toe')):
         if k.startswith(a) and sd: return f'{b}_{sd}'
     return 'neck' if n.startswith('neck') else 'chest' if n.startswith(('trunk', 'armpit', 'shoulder', 'spine', 'chest')) else 'head'
-def original(path):
+def original(path, curls=False):
     """the original model's skin with points in one place made one, their weights over our bones: (head, everything else)"""
     g = skin.load_glb(path); P, G, inv, ok, ix = skin.weld(g['P'], g['F']); a = g['json']['meshes'][0]['primitives'][0]['attributes']; W = None
     if 'JOINTS_0' in a:
         names = [g['json']['nodes'][i]['name'] for i in g['json']['skins'][0]['joints']]; mp = np.array([AT[home(n)] for n in names]); w = g['acc'](a['WEIGHTS_0']).astype(float); j = g['acc'](a['JOINTS_0']).astype(int); W0 = np.zeros((len(g['P']), len(BN))); [np.add.at(W0, (np.arange(len(W0)), mp[j[:, k]]), w[:, k]) for k in range(4)]; W = (W0 / W0.sum(1, keepdims=True))[ix]
     F0 = g['F'][ok]; m = mesh(P, G[ok], g['uv'][F0], None, W); l = skin.pieces(len(P), m['F'])[m['F'][:, 0]]; top = np.array([P[np.unique(m['F'][l == k])][:, 1].max() if (l == k).any() else -9 for k in range(l.max() + 1)]); cnt = np.bincount(l); h = max(np.where(cnt > 1000)[0], key=lambda k: top[k])
-    return dict(take(m, l == h), tag=np.array(['head'] * int((l == h).sum()), object)), take(m, l != h), m
+    on = l == h
+    if curls:
+        from scipy.spatial import cKDTree      # (loose bits of hair, each a piece of its own)
+        c = np.bincount(l); ce = np.stack([np.bincount(l, m['P'][m['F']].mean(1)[:, i], len(c)) for i in range(3)], 1) / np.maximum(c, 1)[:, None]; on |= ((c > 0) & (c < 1000) & (ce[:, 1] > 1.47) & (cKDTree(m['P'][np.unique(m['F'][l == h])]).query(ce)[0] < .05))[l]
+    return dict(take(m, on), tag=np.array(['head'] * int(on.sum()), object)), take(m, ~on), m
 def blur(m, pic, n, k=.6):
     c = colours(m, pic); L = lap(len(c), m['F']); b = c.copy()
     for _ in range(n): b = b + k * (L @ b)
     return b
+def sock_edge(C, P, q):
+    """how high the top edge of a sock is at each point (sock_line: for each leg, 1 the left: a height, its slope across and forward, and where that's measured from), to cut the mesh there: big triangles made a torn edge of it"""
+    a, b, c, x, z = C['sock_line'][q]; return a + b * (P[..., 0] - x) + c * (P[..., 2] - z)
 def level(m, pic, share, n=400, k=.85, tone=None):
     """broad light and shade baked into the picture taken out (their own mean colour kept, the fine detail left): share, by point"""
     b = blur(m, pic, n); mean = np.median(b, 0); mean = mean if tone is None else mean * .45 + tone * .55; g = 1 + ((mean / np.maximum(b, .02)) ** k - 1) * share[:, None]; return dict(m, col=m['col'] * np.clip(g, .45, 2.2)[m['F']])
@@ -94,6 +101,17 @@ def joined(b, part, name, o, d, mk, reach, white, log=print):
     w = np.where(on, np.clip(1 - t / .07, 0, 1), 0)
     for _ in range(45): m['W'] = m['W'] + (.6 * w)[:, None] * (L @ m['W'])
     log(name, 'moved %.1f mm' % (i['moved'] * 1000), 'girth: own %.1f, the shape before %.1f cm' % tuple(100 * x for x in i['girth'])); return m
+def hanging(h, o, d, log=print):
+    """hair that hangs past the neck's line (loose curls, and curls that are one skin with the head): apart from the join, which is the neck's own skin: (the head, the hair)"""
+    F = h['F']; l = skin.pieces(len(h['P']), F)[F[:, 0]]; go = l != np.argmax(np.bincount(l)); k = np.where(~go & ((h['P'][F] - o) @ d < 0).any(1))[0]; c = skin.pieces(len(h['P']), F[k])[F[k][:, 0]]; r = h['P'][F[k]].mean(1) - o
+    front = np.argmin(np.linalg.norm(r - [0, 0, .05], axis=1)); go[k[c != c[front]]] = True
+    u = unit(np.cross(d, [.2, .1, 1.])); v = np.cross(d, u); q = h['P'] - o; t = q @ d; r = np.hypot(q @ u, q @ v); a = np.c_[q @ u, q @ v] / r[:, None]; n = np.unique(F[k[c == c[front]]]); n = n[np.abs(t[n]) < .012]; out = r > r[n][cKDTree(a[n]).query(a)[1]] + .007; f = (out & (t < .024))[F].all(1)      # (and on up past where the join smooths, so the two cut edges stay as they are)
+    for _ in range(40): at = np.zeros(len(q), bool); at[F[go]] = True; more = f & ~go & at[F].any(1); go |= more
+    log('hair past the neck: %d loose, %d of the head itself' % ((l != np.argmax(np.bincount(l))).sum(), (go & (l == np.argmax(np.bincount(l)))).sum())); return take(h, ~go), take(h, go)
+def rejoined(m, hair, log=print):
+    """that hair back on the head it was cut from: its cut edge and the head's made one again"""
+    edge = lambda z, k: (lambda e: np.unique(e[0][e[1] == 1]))(skin.edge_count(z['F'][k])); a = edge(m, m['tag'] == 'head'); b = edge(hair, np.ones(len(hair['F']), bool)); d, i = cKDTree(m['P'][a]).query(hair['P'][b]); ok = d < .004; n = len(m['P']); to = np.arange(n + len(hair['P'])); j = join([m, hair]); to[n + b[ok]] = a[i[ok]]; j['P'][a[i[ok]]] = hair['P'][b[ok]]; j['F'] = to[j['F']]
+    F = j['F']; log('hair back on: %d of its %d edge points, moved by up to %.1f mm' % (ok.sum(), len(b), 1000 * d[ok].max())); return take(j, (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0]))
 def build(C, src, log=print):
     hd, rest, M, pic = src; F = tris(M[1]); Pb, wa = fit(M, C); b = mesh(Pb, F, W=weights(M[3], len(Pb)), tag='body'); b = take(b, np.ones(len(F), bool)); white = pic.white; parts, joins, maps = {}, [], {}
     nk = C['neck'] - [C['cx'], 0, 0]; nd = V3(0, np.cos(np.radians(C['tilt'])), np.sin(np.radians(C['tilt']))); parts['head'] = dict(hd, P=hd['P'] - [C['cx'], 0, 0], W=np.where(np.arange(len(BN)) == AT['head'], 1., 0.) * np.ones((len(hd['P']), 1))); h = parts['head']; t = smooth(((h['P'] - nk) @ nd) / .05)[:, None]; h['W'] = h['W'] * t + (1 - t) * np.eye(len(BN))[AT['neck']]
@@ -102,7 +120,7 @@ def build(C, src, log=print):
         m = V3(q, 1, 1); f, el, a = forearm(C, q); maps[sd] = f; s = take(rest, (rest['P'][rest['F']][:, :, 0] * q > C['cut_arm'] - .03).all(1)); s['tag'][:] = 'arm'; s = denser(s, s['P'][:, 0] * q < C['wrist'][0], .011, 'arm'); x = s['P'][:, 0] * q; s = relax(s, 14, 1 - smooth((x - C['wrist'][0] + .07) / .05)); x = s['P'][:, 0] * q
         s = level(s, pic, np.ones(len(x)) * .9, tone=C['tone']); s = hand(s, C, q, sd); x = s['P'][:, 0] * q; s['P'] = f(s['P']); hw = s['W'][:, [i for i, k in enumerate(BN) if k.startswith(('hand',) + DIGITS)]].sum(1); far = smooth((x - C['elbow'][0] - .06) / .10); keep = s['W'].copy(); keep[:, [AT[k + sd] for k in ('forearm_', 'upperarm_', 'forearm_twist_')]] = 0; keep[:, AT['forearm_' + sd]] = (1 - hw) * (1 - far); keep[:, AT['forearm_twist_' + sd]] = (1 - hw) * far; s['W'] = keep / np.maximum(keep.sum(1, keepdims=True), 1e-9); parts['arm_' + sd] = s
         o = (el + a * (C['cut_arm'] - C['elbow'][0])) * m; joins.append(('arm_' + sd, o, a * m, (lambda q: lambda P: (P[:, 0] * q > C['shoulder'][0] + .04) & (((P * [q, 1, 1] - C['shoulder']) @ a) > .06))(q), .13))
-        s = take(rest, ((rest['P'][rest['F']][:, :, 0] * q > .012) & (rest['P'][rest['F']][:, :, 1] < C['cut_leg'] + .03)).all(1)); s = biggest(s); s['tag'][:] = 'leg'; s = denser(s, s['P'][:, 1] > .26, .012, 'leg'); s = relax(s, 30, smooth((s['P'][:, 1] - .28) / .05)); s = level(s, pic, .9 * smooth((s['P'][:, 1] - C['sock_top'] + .01) / .02), tone=C['tone']); s['P'] = s['P'] + C['leg_shift'][q]; W = np.zeros_like(s['W']); y = s['P'][:, 1]; k = smooth((y - C['knee'][1] + .05) / .10); f_ = 1 - smooth((y - C['ankle'][1] + .03) / .06); toe = smooth((s['P'][:, 2] - .07) / .05) * f_; W[:, AT['thigh_' + sd]] = k; W[:, AT['shin_' + sd]] = (1 - k) * (1 - f_); W[:, AT['foot_' + sd]] = (1 - k) * f_ * (1 - toe); W[:, AT['toe_' + sd]] = (1 - k) * f_ * toe; s['W'] = W; parts['leg_' + sd] = s
+        s = take(rest, ((rest['P'][rest['F']][:, :, 0] * q > .012) & (rest['P'][rest['F']][:, :, 1] < C['cut_leg'] + .03)).all(1)); s = biggest(s); s = s if 'sock_line' not in C else split(s, s['P'][:, 1] - sock_edge(C, s['P'], q), .12)[0]; s['tag'][:] = 'leg'; s = denser(s, s['P'][:, 1] > .26, .012, 'leg'); s = relax(s, 30, smooth((s['P'][:, 1] - .28) / .05)); s = level(s, pic, .9 * smooth((s['P'][:, 1] - C['sock_top'] + .01) / .02), tone=C['tone']); s['P'] = s['P'] + C['leg_shift'][q] + (0. if 'leg_lean' not in C else np.interp(s['P'][:, 1], [C['ankle'][1] + .03, C['knee'][1]], [C['leg_lean'][q] * q, 0])[:, None] * [1, 0, 0]); W = np.zeros_like(s['W']); y = s['P'][:, 1]; k = smooth((y - C['knee'][1] + .05) / .10); f_ = 1 - smooth((y - C['ankle'][1] + .03) / .06); toe = smooth((s['P'][:, 2] - .07) / .05) * f_; W[:, AT['thigh_' + sd]] = k; W[:, AT['shin_' + sd]] = (1 - k) * (1 - f_); W[:, AT['foot_' + sd]] = (1 - k) * f_ * (1 - toe); W[:, AT['toe_' + sd]] = (1 - k) * f_ * toe; s['W'] = W; parts['leg_' + sd] = s
         joins.append(('leg_' + sd, V3(q * C['knee'][0], C['cut_leg'], C['knee'][2]), -Y, (lambda q: lambda P: (P[:, 0] * q > 0) & (P[:, 1] < C['cut_leg'] + .2) & (P[:, 0] * q < .24))(q), .11))
     for name, o, d, mk, reach in joins:
         b = joined(b, parts[name], name, o, d, mk, reach, white, log)
@@ -169,7 +187,14 @@ def fair(m, faces, where):
 def evened(m, Q, I, wide=.017):
     """each join once more as they stand: a narrow band either side of the line drawn again from beyond it, so no step is left in the outline"""
     for n, (o, d) in I['joins'].items():
-        t = (m['P'] - o) @ unit(d); near = np.linalg.norm(m['P'] - o, axis=1) < .15; fb = (near & (np.abs(t) < .07))[m['F']].all(1) & ~np.isin(m['tag'], ['fill']); hold = np.abs(t) < (wide if n != 'head' else .010); Q = fair(dict(m, P=Q), fb, lambda P: hold)['P']; Q = relax(dict(m, P=Q), 12, near * (1 - smooth((np.abs(t) - wide * .8) / .02)) * (.5 if n == 'head' else 1.))['P']
+        t = (m['P'] - o) @ unit(d); near = np.linalg.norm(m['P'] - o, axis=1) < .15
+        if I.get('curls') and n == 'head':      # (his hair past the line stays as it is)
+            f = m['F'][m['tag'] == 'head']; hair = np.zeros(len(t), bool); l = skin.pieces(len(t), f)[f[:, 0]]; hair[f[l != np.argmax(np.bincount(l))]] = True; hair[f[(t[f] < -.002).any(1)]] = True
+            for _ in range(3): hair[f[hair[f].any(1)]] = True
+            near &= ~hair
+        fb = (near & (np.abs(t) < .07))[m['F']].all(1) & ~np.isin(m['tag'], ['fill'])
+        if I.get('curls') and n == 'head': l = skin.pieces(len(t), m['F'][fb])[m['F'][fb][:, 0]]; fb[np.where(fb)[0][l != np.argmax(np.bincount(l))]] = False      # (the neck's own band, no scraps of hair)
+        hold = np.abs(t) < (wide if n != 'head' else .010); Q = fair(dict(m, P=Q), fb, lambda P: hold)['P']; Q = relax(dict(m, P=Q), 12, near * (1 - smooth((np.abs(t) - wide * .8) / .02)) * (.5 if n == 'head' else 1.))['P']
     return Q
 def lay(m, P, C, u):
     """how much of the light round it each point of the new skin sees (0 to 1), and how far it stands out from what's round it (mm)"""
