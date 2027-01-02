@@ -1,4 +1,4 @@
-READY: b3183af0d
+READY: 5b6625186
 
 KICK ABOUT: six a side at The Astro, Waterside Farm. Not live: it waits for the owner's yes.
 
