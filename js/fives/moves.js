@@ -23,7 +23,7 @@ const AH = [0.2, 0.4, 0.7];      // (how far ahead the path's looked at, seconds
 // how much each thing counts: where the feet are, how they're going, the hips; the path ahead, and which way they'll face
 const WT = [3.2, 3.2, 3.2, 3.2, 0.32, 0.32, 0.32, 0.32, 0.62, 0.62, 1.5, 1.5, 1.7, 1.7, 1.5, 1.5, 0.7, 0.9, 0.9, 0.6, 0.35];
 
-const STEADY = 0.75;
+const STEADY = 0.75, BEND = 0.38;
 // ---- everybody's own way of going (over the recordings): sw: how much their arms swing, el: how bent, out: how far off their sides, lean: forward (degrees),
 // up: how much they bounce, st: how long their stride is (under 1: short and quick), wide: feet apart, roll: shoulders from side to side
 const OWN = {
@@ -161,6 +161,8 @@ export class Moves extends Gait {
     if (lean || rl) P.chest.premultiply(_q.setFromAxisAngle(X, lean)).premultiply(_q.setFromAxisAngle(Z, rl)); if (ck) { P.pelvis.multiply(_q.setFromAxisAngle(X, 0.35 * ck)); }
     // (STEADY: their back stays over their hips. What's left of a lean to one side is the slow part, into a turn; the quick part, over and back with every step, is most of it taken out, or their head swung 5 to 7 cm each way at a run)
     { const q = P.chest, u = 2 * (q.x * q.y - q.w * q.z), e = 1 - exp(-dt * 3.2); if (this.slow === undefined || abs(u - this.slow) > 0.5) this.slow = u; this.slow += (u - this.slow) * e; const k = (u - this.slow) * STEADY * mw; if (abs(k) > 1e-4) q.premultiply(_q.setFromAxisAngle(Z, k)); }
+    // (and nobody goes about bent double: some of those recorded were down at 40 to 55 degrees to guard somebody, which from up here looked like looking for a contact lens. Past BEND most of it's taken off; their head and their arms are as they were, and a tackle's left alone)
+    { const w = 1 - this.tkW; for (let i = 0; i < 2; i++) { const q = i ? P.pelvis : P.chest, a = atan2(2 * (q.y * q.z + q.w * q.x), 1 - 2 * (q.x * q.x + q.y * q.y)), c = BEND * (i ? 0.8 : 1); if (a > c && a < 1.5) q.premultiply(_q.setFromAxisAngle(X, -(a - c) * 0.75 * w)); } }
     r.swayX = y[HIP] * len * (1 + h); r.shiftZ = y[HIP + 2] * len - 0.1 * kH * ck; let top = 0.93 + (y[HIP + 1] - 0.93) * (mw > 0.5 ? o.up : 1); top += max(0, 0.86 - top) * 0.7 * this.lowW; top += max(0, 0.985 - top) * (this.rise || 0); r.bob = this.leg[0].ank.y + top * len - this.leg[0].hip.y - 0.3 * kH * ck; r.jiggle = 0;
     // (their arms: the recorded ones, swung and bent as much as theirs are, held off a belly; stood still, as they hang)
     const out = o.out + 0.42 * h + (r.clips && r.clips.out ? r.clips.out * 0.8 : 0), rest = r.rest, wi = rest ? this.idleW * (1 - this.lowW) * (1 - this.tkW) : 0;
