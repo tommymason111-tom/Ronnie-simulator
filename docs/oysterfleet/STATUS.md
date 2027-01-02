@@ -22,3 +22,6 @@ The same spots again: `spots.txt` (number | name | x:y:z:tx:ty:tz), taken with `
 The old car park was about 16 x 14 m by the porch. It's now x -33..35, z -59..20, and the wing stands where x 5.6..10.8, z -12.2..-6.9 used to be open ground.
 - BOSS FIGHT `js/boss.js:103`, SEARCH & DESTROY `js/sndkit.js:139` and `tests/snd.test.mjs:123`, IMPOSTER `js/imposter.js:27,78,1036,1075-1097`, RUN PUB `js/runpub.js:18`, PROP HUNT's TASKS: spots and zones in the car park to go over.
 - `js/weather.js:46`, `js/ambience.js`, `js/minimap.js`: where "the car park" is. The loading picture `js/loadscene/pub.js` still shows the old front.
+
+## Two sets of parked cars
+`js/levels/motors.js` (KICK ABOUT, claude/kickabout-finish) was looked at, 2027-01-02: it only draws inside that mode's own sky and lighting (`cage.js`, its packed shapes), so it can't stand in this map's sun, rain and night. `js/levels/parkedcars.js` stays here: an ordinary level part any map can use.
