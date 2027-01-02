@@ -5,7 +5,7 @@ export const FACES = { ronnie: ['stare', 'grin', 'nobody'], lewis: ['stare', 'gr
 export const FACE = {
   stare: { hea: [0.10, 0, 0.07], jaw: 0, lid: [-1.15, -1.15], lip: [0, 0.10, 0, 0.45], warp: [0, 0, 0.05, 0], light: [0.16, 0.24, 0.10] },
   grin: { hea: [0.07, 0, -0.14], jaw: 0, lid: [-1.15, -1.15], lip: [0.66, 0.80, 0, 0.6], warp: [0, 0, 0.07, 0], light: [-0.09, -0.24, 0.04] },
-  nobody: { hea: [-0.02, 0.06, 0.40], jaw: 0.30, skew: 0.13, lid: [-1.1, -0.42], off: [[-0.40, 0.20], [0.16, -0.38]], lip: [0.16, -0.38, 0, 0.15], warp: [0.03, 0, 0.05, 0], light: [0.10, -0.14, -0.02] },
+  nobody: { hea: [-0.02, 0.06, 0.40], jaw: 0.30, skew: 0.13, lid: [-1.1, -0.42], off: [[-0.40, 0.20], [0.16, -0.38]], lip: [0.55, -0.14, 0, 0.15], warp: [0.03, 0, 0.05, 0], light: [0.10, -0.14, -0.02] },
 };
 import { DEN } from './plan.js';
 import { ARMS } from './folk.js';

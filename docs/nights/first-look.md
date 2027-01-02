@@ -73,4 +73,10 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 9. As the head dropped over you saw what the scan has for a neck: torn edges, and bits of shirt. Each has a whole neck in their own skin.
 10. One menu line still said "two doors". There aren't any.
 
+## Round six (still the morning of 2 January 2027)
+1. Wide open mouths showed two or three top teeth and a black hole. The whole top row comes down into it, gums and all, the bottom row goes all the way round, and there's a tongue and a throat.
+2. The corners of an open mouth were ragged. There's lip behind them now.
+3. The gold one had dark gaps under his jaw. They were the torn necks again: cut straight, and filled from the jaw to the hairline. The backs of their heads as well, since two of the jumps start with them.
+4. Collars were plain tubes. A hem, a front that does up, and buttons; last year's are worn through to the metal.
+
 **Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).
