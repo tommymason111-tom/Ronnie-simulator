@@ -25,7 +25,7 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 
 ## Everybody's
 
-- Flat, puffed shoulders. Today's bodies have them too; the owner's to choose (`docs/modes/people.md`, OPEN).
+- Flat, puffed shoulders. Today's bodies have them too; the owner's to choose (`docs/modes/people.md`, OPEN). **A try on Lewis and Ian, off, its own switch** (`sessionStorage rs_shoulders = '1'`, `js/bodies.js SLOPE`): the shoulders come 10 degrees down when the arms hang, Chloe's way; still broad, level again with the arms up or forward, nothing in their files different. `shoulders.jpg`: today's, new, new with the try. 16 degrees looked droopy. Another number or person: `tools/rig/newbody/slopes.mjs`. With a yes, everybody needs theirs looked at in idles, emotes, guns and first person.
 - Sat down, you can see up inside the legs of loose shorts to a second layer of cloth. Cleaner now than it was, and the white holes today's bodies show there are gone.
 - Close up, the folds in cloth are slightly blotchier than today's.
 - A wavy pale line of light round dark clothes. Today's has it too.
@@ -51,6 +51,18 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 - `tphold`: down to plant and up to the gun, the left forearm's thrown 64 to 67 mm in a frame (60 allowed): Tommy, Noah, Dylan, Oliver. Up off the floor to the gun, the hand jumps 43 mm (30): Joe, Connor. The arms were mended again after this.
 - `grips`: celery, the palm or a finger 3 to 5 mm off it: Ronnie, Dylan, Ben, Oliver. Tommy's burger's 20 degrees off level at his mouth (15 allowed).
 - `sndgunhold`: a computer player's hand off its gun once, 50 to 98 mm (45): Ronnie's, Alfie's, Aidan's and Tommy's runs; Ronnie's and Alfie's do on today's bodies too.
+
+**Memory and loading, all sixteen on** (2027-01-02, the new walk in, the pub's free roam, `quickmem`, today's and new side by side on one machine): no worse, mostly better.
+
+| | today's | new |
+|---|---|---|
+| loading, the tab at its most | 837 MB | 775 MB |
+| loading, everything counted at its most | 767 | 732 |
+| settled, 15 people | 695 | 652 |
+| 22 people | 843 | 835 |
+| each one more | 7.2 | 6.1 |
+| the tab, 22 people | 769 | 788 (25 either way is the browser's own sweeping) |
+| their files | 60.7 | 51.4 |
 
 **How the cloth moves as they walk** (`tools/rig/newbody/flap.mjs`, all sixteen, each point beside today's, the springs held still; `walk.jpg`, today's on the left of each pair):
 - Noah was the only one: the bottom 6 cm of his T-shirt went with his legs (half to nine tenths; today's hardly at all), so it dipped to a point with each step and hung low when he sat. Mended (`hems.py`).

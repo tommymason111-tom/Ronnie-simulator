@@ -26,8 +26,12 @@ export const NEW_BODIES = {
 const ON = false;      // (for everyone, when the owner says)
 export const newBodies = () => { try { const s = sessionStorage.getItem('rs_newbody'); return s === '1' ? true : s === '0' ? false : ON; } catch (e) { return ON; } };
 const whoOf = (def) => { const m = def && def.rig && /([^/]+)_rig\.glb/.exec(def.rig.model || ''); return m ? m[1] : null; };
+// A TRY, off for everybody: shoulders that come down with the arms hanging, for the owner to choose (docs/newbodies/shoulders.jpg). sessionStorage rs_shoulders = '1', or a number of degrees for both. It's Chloe's way
+// (js/ragdoll.js THE SHOULDER GIRDLE): the collarbone turns, none of it left by the time the arm's level. Nothing in their files is different
+const SLOPE = { lewis: 10, ian: 10 }, made = {};
+const sloped = (w) => { let d = 0; try { d = SLOPE[w] ? +(sessionStorage.getItem('rs_shoulders') || 0) : 0; } catch (e) {} if (!(d > 0)) return null; if (d === 1) d = SLOPE[w]; const n = NEW_BODIES[w]; return made[w] && made[w].bind.girdle === d ? made[w] : (made[w] = { ...n, bind: { ...n.bind, girdle: d } }); };
 // a person's new body, if they have one and it's on
-export const newBody = (def) => (newBodies() && NEW_BODIES[whoOf(def)]) || null;
+export const newBody = (def) => { const w = newBodies() ? whoOf(def) : null; return (w && (sloped(w) || NEW_BODIES[w])) || null; };
 export const skinFor = (key) => { const n = /_body$/.test(key) && NEW_BODIES[key.slice(0, -5)]; return n && n.skin != null ? n.skin : null; };      // (js/emotes.js skinColour)
 // what a person's holds are kept under (js/grips.js: assets/squad/*_holds.prep): their new hands' own, beside the old ones'
 export const handsKey = (who) => (newBodies() && NEW_BODIES[who] ? who + '_body' : who);
