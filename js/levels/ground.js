@@ -84,7 +84,7 @@ export function groundMaterial(kind = 'lawn') {
 // { x, z, r, pad } circles; keep(x, z): where there's ground at all (cells outside are left out); worn: [x, z, r] bare
 // patches where people walk; stripes: mowing stripes along x (their width); tile: metres the blade picture covers;
 // wave: how much bigger the waves are (far fields); y may be a function (x, z) (a shaped bank: the bumps go on top);
-// mask(x, z): 0..1, a soft extra flattening; nx, nz: the grid's cells (instead of step).
+// mask(x, z): 0..1, a soft extra flattening; tint may be a function (x, z) too; nx, nz: the grid's cells (instead of step).
 // Returns { at(x, z) (the bumps alone, over y), drape(geos) }; the patch's shape is added to k's ground and drawn when
 // the level finishes.
 export function groundPatch(k, { x0, z0, x1, z1, y = 0, step = 0.2, amp = 0.045, bias = 0.42, seed = 1, edge = 0.35, flat = [], keep = null, worn = [], stripes = 0, tile = 1.5, kind = 'lawn', tint = 0xffffff, wave = 1, mask = null, nx: NX = 0, nz: NZ = 0 }) {
@@ -99,13 +99,13 @@ export function groundPatch(k, { x0, z0, x1, z1, y = 0, step = 0.2, amp = 0.045,
     return mask && w > 0 ? w * mask(x, z) : w;
   };
   const W1 = nx + 1, NV = W1 * (nz + 1), hts = new Float32Array(NV), ready = MODE.on === 2, pos = new Float32Array(ready ? 0 : NV * 3), uv = new Float32Array(ready ? 0 : NV * 2), col = new Float32Array(ready ? 0 : NV * 3);      // (ready: standin.js: only the heights are wanted)
-  const base = new THREE.Color(tint), c = new THREE.Color();
+  const base = new THREE.Color(typeof tint === 'function' ? 0xffffff : tint), c = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const v = j * W1 + i, x = x0 + i * sx, z = z0 + j * sz, n = swell(x / wave, z / wave, seed), w = weight(x, z), hh = amp * (n - bias) * w;
     hts[v] = hh; if (ready) continue; pos[v * 3] = x; pos[v * 3 + 1] = Y(x, z) + hh; pos[v * 3 + 2] = z; uv[v * 2] = x / tile; uv[v * 2 + 1] = -z / tile;
     // colour: big soft patches (lush / dry), worn where people walk, darker in the hollows, a touch of mowing stripe
     const p = vnoise(x / (4.2 * wave) + 31, z / (4.2 * wave) - 11, seed + 3), q = vnoise(x / 1.7 - 5, z / 1.7 + 8, seed + 5);
-    c.copy(base); let lr = 1, lg = 1, lb = 1;
+    c.copy(typeof tint === 'function' ? base.set(tint(x, z)) : base); let lr = 1, lg = 1, lb = 1;
     const dry = Math.max(0, p - 0.56) * 2.6, lush = Math.max(0, 0.44 - p) * 1.8;
     lr += dry * 0.22 - lush * 0.06; lg += dry * 0.06 + lush * 0.04; lb += -dry * 0.25 - lush * 0.02;
     const fine = (q - 0.5) * 0.12; lr += fine; lg += fine; lb += fine * 0.6;

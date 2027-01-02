@@ -180,7 +180,8 @@ export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
   const step = opts.step || 0.22, r = opts.r || 0.15, core = opts.core ?? 0x2c5420;
   // (coreTex: the core is printed with packed little leaves, so the gaps between the cards read as more hedge, not a green block)
   // (shared pass: a hedge with no picture of its own gets the shared one, packed leaves on twigs, tinted its core colour)
-  k.texBox(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, opts.coreTex || hedgeCoreTex(), opts.coreTex ? { tile: 0.8 } : { tile: 0.6, color: shade(core, 2.4) });
+  const box = k.texBox(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, opts.coreTex || hedgeCoreTex(), opts.coreTex ? { tile: 0.8 } : { tile: 0.6, color: shade(core, 2.4) });
+  if (opts.mixed) { const C = box && box.geometry && !box.geometry.isStandIn && box.geometry.attributes.color; if (C) { const c = new THREE.Color(opts.mixed); for (let i = 0; i < C.count; i++) C.setXYZ(i, c.r, c.g, c.b); } }      // (mixed: a hedge of several plants: the one picture, each stretch in its own colour)
   const J = () => (rnd() - 0.5) * step * 0.7, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, S = 1.0;
   const G = opts.greens || (opts.clean ? CLEAN : GREENS), jt = opts.clean ? 0.06 : 0.4, tip = opts.clean ? 0.32 : 0.2;      // clean: a clipped hedge in one even green (no light and dark speckle)
   // tone: darker toward the foot (baked occlusion), a touch lighter on the sunlit top, in soft patches a metre or so across (not per-leaf noise)
@@ -317,7 +318,7 @@ function panoramaTex() {
 // ---- a terrace of houses seen from the back: brick or render, uPVC windows with curtains, back doors, kitchen
 // extensions, gutters and downpipes, a tiled roof with chimney stacks and pots, and long back gardens with fences,
 // lawns, sheds, washing lines and shrubs. The back wall faces local -z, at (ox, oz), turned by ry; houses run along local +x.
-export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eave = 5.4, garden = 8, brick, seed: sd0 = 3 }) {
+export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eave = 5.4, garden = 8, brick, seed: sd0 = 3, lawn = {} }) {
   seed = sd0 * 977 + 13;
   const M4 = new THREE.Matrix4().compose(new THREE.Vector3(ox, 0, oz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
   const P = (geo, col, lx, ly, lz, rx = 0, rz = 0) => { geo.rotateZ(rz); geo.rotateX(rx); geo.translate(lx, ly, lz); geo.applyMatrix4(M4); k.parts.push(part(geo, col)); };
@@ -356,7 +357,7 @@ export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eav
     if (rnd() < 0.3) { B(0.06, 0.4, 0.06, x0 + 0.6, eave - 0.5, -0.05, 0x333333); P(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 16), 0xe8e8e8, x0 + 0.6, eave - 0.2, -0.12, Math.PI / 2 - 0.4); }   // a satellite dish
     // the back garden: lawn, a patio by the house, the fences, a shed or a trampoline, a washing line, shrubs
     { const a = new THREE.Vector3(x0 + 0.05, 0, 0).applyMatrix4(M4), b = new THREE.Vector3(x0 + w - 0.05, 0, -garden).applyMatrix4(M4), t = [0xffffff, 0xeef4e4, 0xf8f4ea][Math.floor(rnd() * 3)];   // the lawn (ground.js: it only rises, so nothing standing on it shows a gap)
-      groundPatch(k, { x0: Math.min(a.x, b.x), z0: Math.min(a.z, b.z), x1: Math.max(a.x, b.x), z1: Math.max(a.z, b.z), y: 0.022, step: 0.25, amp: 0.035, bias: 0, seed: 20 + i + Math.round(ox), edge: 0.25, tint: t, tile: 1.4,
+      groundPatch(k, { x0: Math.min(a.x, b.x), z0: Math.min(a.z, b.z), x1: Math.max(a.x, b.x), z1: Math.max(a.z, b.z), y: 0.022, step: 0.25, amp: 0.035, bias: 0, seed: 20 + i + Math.round(ox), edge: 0.25, tint: t, tile: 1.4, ...lawn,
         flat: [(() => { const c = new THREE.Vector3(x0, 0, -2.2 - (ext ? 2.6 : 0)).applyMatrix4(M4), d = new THREE.Vector3(x0 + w, 0, 0).applyMatrix4(M4); return { x0: Math.min(c.x, d.x), z0: Math.min(c.z, d.z), x1: Math.max(c.x, d.x), z1: Math.max(c.z, d.z), pad: 0.4 }; })()] }); }   // (flat by the patio and the extension)
     { const pd = Math.min(2.2, garden - 0.1); B(w - 0.1, 0.03, pd, cx, 0.02, -pd / 2 - (ext ? 2.6 : 0), 0xb0a89a); }      // (the patio: no deeper than the garden)
     for (let z = -garden + 0.1; z < -0.3; z += 1.83) { B(0.04, 1.8, 1.8, x0, 0.92, z + 0.9, 0x7a5a3a); if (!(ext && z > -2.65)) B(0.1, 1.9, 0.1, x0, 0.95, z, 0x5a4028); for (let s = 0.1; s < 1.8; s += 0.15) if (!(ext && z + s > -2.6)) B(0.06, 1.75, 0.012, x0 + 0.03, 0.9, z + s, 0x6a4c30); }      // (no posts or pales alongside the extension: the panel's fixed to its wall)

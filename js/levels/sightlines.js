@@ -123,16 +123,16 @@ export function sightlines({ roomsAt, ceilAt, polys, portals: quads, holes = [],
       _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
       SEEN.length = 0; if (at !== 'A') for (const pt of portals) if (_fr.intersectsBox(pt.box)) SEEN.push(pt);
       // the rows, one by one: in view, and on this side or through an opening
-      const mine = at === 'I' ? 1 : at === 'X' ? 2 : -1; this.fineCut = 0;
+      const mine = at === 'I' ? 1 : at === 'X' ? 2 : -1, R = at === 'X' && this.roomReach || Infinity, gone = (sp) => sp.center.distanceTo(_c) - sp.radius > R; this.fineCut = 0;      // (roomReach: how far into the rooms you see from out of doors, where the view out there goes on much further)
       for (const f of FINE) { const o = f.o; if (!o.visible) continue; let k = 0; f.ordered = false;
         for (let i = 0; i < f.n; i++) { const q = i * 4; _sp.center.set(f.sph[q], f.sph[q + 1], f.sph[q + 2]); _sp.radius = f.sph[q + 3];
           if (!_fr.intersectsSphere(_sp) || (this.walls && this.walls.hidesBall(_sp))) continue;      // (or behind a wall: walls.js)
-          const cl = f.cls[i]; if (mine > 0 && cl && cl !== mine) { let on = false; for (let s = 0; s < SEEN.length && !on; s++) on = through(SEEN[s], _c, _sp); if (!on) continue; }
+          const cl = f.cls[i]; if (mine > 0 && cl && cl !== mine) { if (gone(_sp)) continue; let on = false; for (let s = 0; s < SEEN.length && !on; s++) on = through(SEEN[s], _c, _sp); if (!on) continue; }
           f.list[k++] = i; }
         pack(f, k); o.count = k; this.fineCut += f.n - k; if (!k) { o.visible = false; HID.push(o); } }
       if (at === 'A') { this.hid = HID.length; return at; }
       for (const o of at === 'I' ? VIS.X : VIS.I) { if (!o.visible) continue;
-        let on = false; if (SEEN.length) { const sp = SPH.get(o); for (let k = 0; k < SEEN.length && !on; k++) on = through(SEEN[k], _c, sp); }
+        let on = false; if (SEEN.length) { const sp = SPH.get(o); if (!gone(sp)) for (let k = 0; k < SEEN.length && !on; k++) on = through(SEEN[k], _c, sp); }
         if (!on) { o.visible = false; HID.push(o); } }
       this.hid = HID.length;
       return at;
