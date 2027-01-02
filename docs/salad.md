@@ -219,7 +219,8 @@ No street names, house numbers, number plates, phone numbers or real people's ho
 
 | File | What |
 |---|---|
-| `assets/salad/shell.bin` | What you drive on, the goals, the boost: everybody's |
+| `assets/salad/shell.bin` | What you drive on, the goals: everybody's (the boost's made as it loads: `js/levels/bowlbits.js`) |
+| `board_salad.webp`, `board_oyster.webp`, `board_waterside.webp` | Each place's scoreboard, its figures and letters, its outline (`tools/salad/boards.mjs`; where the names, score and time go: `BOARD` in `js/levels/bowlbits.js`) |
 | `bowl.bin`, `oyster.bin`, `waterside.bin` | What's round it and the sky's cut-outs, the light baked in (zipped; `js/salad/packed.js` opens it) |
 | `bowl.webp`, `oyster.webp`, `waterside.webp` | What's each ground's own, 2048 by 1024: signs (`tools/salad/signs.mjs`), and what the food's made of |
 | `ads.webp` | The squad's 16 adverts, 768 by 192 each, the same in all three (`node tools/salad/ads.mjs`) |
@@ -233,7 +234,7 @@ Outside, a surface has a KIND (brick, boards, tiles, tin, window, leaves, ground
 
 **Making them again**, in this order (`MESHOPT=`: `solid.mjs`): `python3 tools/salad/atlas.py; python3 tools/salad/arenas.py` (pictures), `node tools/salad/signs.mjs` (the signs, put on them: every webp is made here), `node tools/salad/bowl.mjs [shell salad oyster waterside]`, `node tools/salad/look.mjs pics`, then `bowl.mjs` again (it writes each arena's number, `MADE` in `bowl.js`, from its files, the picker's picture included). See one: `ARENA=oyster [WIDE=1] node tools/salad/look.mjs bowl kick near side mouth high`.
 
-**Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 45 draws and 261,000 triangles in the Food Bowl, 49 and 352,000 at the Oysterfleet, 49 and 340,000 at Waterside. Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
+**Costs** (ten cars, the whole frame, an upright phone, `tests/saladarena.test.mjs`): about (it depends who is playing) 55 draws and 263,000 triangles in the Food Bowl, 59 and 360,000 at the Oysterfleet, 60 and 395,000 at Waterside (22,000 of them its blades of grass). Neither may go over the bowl's own. Files with the shell: 993, 986 and 832 KB. One arena's held at a time.
 
 **Another one**: a `<name>.mjs` as `waterside.mjs` is, its pictures in `arenas.py`, its look in `arenas.js`, a line in `bowl.mjs` `MAKE` and in `bowl.js` `ARENAS`, `FILES`, `MADE` and `LOOKS`.
 
