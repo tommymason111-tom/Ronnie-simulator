@@ -44,7 +44,7 @@ import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade, readFromSteps, isLent } from './letgo.js';
 import { armsWithin, armLive, armsPosing } from './joints.js';      // (what an arm can and can't do, for everybody)
-import './armpath.js';      // (...and how it gets from one place to another: it puts itself in joints.js ARMS.path)
+import { swellAt, SW } from './armpath.js';      // (...and how it gets from one place to another: it puts itself in joints.js ARMS.path)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
 
@@ -310,16 +310,13 @@ const NEVER = () => new Promise(() => {}), behind = (rag, shown = false) => { if
 
 // a body's belly swell, point by point (addBellyMorph: what's what)
 function swellOf({ pos, si, sw, torso, coarse, kH, y0, y1, bellyY, zc, W, D }) {
-  const n = pos.count, d = new Float32Array(n * 3), v = new THREE.Vector3(); if (!pos.array || pos.array.length < n * 3) return d;      // (a body that's been let go of)
+  const n = pos.count, d = new Float32Array(n * 3), v = new THREE.Vector3(), S = { kH, y0, y1, bellyY, zc, W, D }; if (!pos.array || pos.array.length < n * 3) return d;      // (a body that's been let go of)
   const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) { const b = si.getComponent(i, j); if (torso.has(coarse ? coarse[b] : b)) t += sw.getComponent(i, j); } return t; };
   for (let i = 0; i < n; i++) {
     v.fromBufferAttribute(pos, i); if (v.y < y0 - 0.12 * kH || v.y > y1 - 0.05 * kH) continue;
-    const fy = Math.exp(-(((v.y - bellyY) / (0.2 * kH)) ** 2)), fx = Math.exp(-((v.x / (W * 1.4)) ** 2)), front = THREE.MathUtils.smoothstep(v.z - zc, -D * 0.6, D * 0.9);
     if (Math.abs(v.x) > W * 2.2) continue;                                               // (not the arms hanging by the sides)
-    const ts = torsoShare(i), belly = fy * fx * front * ts, waist = Math.exp(-(((v.y - (y0 + (y1 - y0) * 0.22)) / (0.22 * kH)) ** 2));
-    d[i * 3] = v.x * 0.38 * waist;                                                        // wider at the waist and hips (sideways: fine on a thigh whichever way it swings)
-    d[i * 3 + 1] = -0.035 * kH * belly;                                                   // the belly hangs a bit
-    d[i * 3 + 2] = 0.2 * kH * belly + (v.z - zc) * 0.25 * waist * ts;                     // out the front (and a bit deeper all round)
+    swellAt(S, v.x, v.y, v.z, torsoShare(i));
+    d[i * 3] = SW[0]; d[i * 3 + 1] = SW[1]; d[i * 3 + 2] = SW[2];                          // (wider at the waist and hips; the belly hangs a bit; out the front, and a bit deeper all round: js/armpath.js swellAt)
   }
   return d;
 }
@@ -981,6 +978,7 @@ export class Ragdoll {
     // knee (a sprint, sitting down) turned that forward push upwards, straight through the shirt: a big tear at the hips)
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, torso = new Set(this.rig ? this.rig.torso : ['pelvis', 'chest'].map(n => this.defs.findIndex(d => d.name === n)));
     // (it's on the chip once he's been drawn: the list here is dropped then, and worked out again, the same, for an emote that asks: letgo.js)
+    this.swell = { kH, y0, y1, bellyY, zc, W, D };
     geo.morphAttributes.position = [swellList({ pos, si, sw, torso, coarse: this.rig && this.rig.coarse, kH, y0, y1, bellyY, zc, W, D })]; geo.morphTargetsRelative = true;
   }
   // Give each scanned hand (wrist to fingertips) its own bone that normally just follows the forearm, so a hand
