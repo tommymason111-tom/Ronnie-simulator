@@ -79,7 +79,7 @@
 #fv.sb.corner .dd { --up: 0px !important; } #fv.sb.wide.corner:not(.low) .fv-scr.s-gar { padding-right: var(--row); }
 
 /* (the car's driving in: the window has the lot, and the menu slides in as it stops: locker.js wait, arrive) */
-.dd.coming .dd-p { margin-bottom: calc(-1 * var(--ph, 300px)); visibility: hidden; } .dd.came .dd-p { transition: margin-bottom .38s cubic-bezier(.2,.9,.3,1), transform .38s cubic-bezier(.2,.9,.3,1); } .dd.came .g3b { transition: left .38s cubic-bezier(.2,.9,.3,1); }
+.dd.coming .dd-p { margin-bottom: calc(-1 * var(--ph, 300px)); visibility: hidden; } .dd.came .dd-p { transition: margin-bottom .42s cubic-bezier(.38,.06,.2,1), transform .42s cubic-bezier(.38,.06,.2,1); } .dd.came .g3b { transition: left .42s cubic-bezier(.38,.06,.2,1); }
 @container dd (orientation: landscape) { .dd.coming .dd-p { margin: 0; transform: translateX(-100%); } .dd.coming .g3b { left: 0; } }
 @media (prefers-reduced-motion: reduce) { .dd.came :is(.dd-p, .g3b) { transition: none; } .dgb.in { animation: none; } }
 
