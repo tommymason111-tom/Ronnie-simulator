@@ -135,6 +135,9 @@ export class Gait {
         joint: new THREE.Vector3(0, (fa && fa.ballY != null ? fa.ballY : sole + 0.03 * kH) - ank.y, ballZ - ank.z), tip: new THREE.Vector3(0, sole - ank.y, (fa ? fa.toe - 0.012 : ballZ + 0.07 * kH) - ank.z) };      // (joint: where the toes bend; tip: the front of the shoe)
     });
     this.legLen = this.leg[0].hip.y; this.Lg = this.leg[0].L1 + this.leg[0].L2; this.mid = this.leg[0].hip.clone().add(this.leg[1].hip).multiplyScalar(0.5); this.up0 = this.leg[0].ank.y + this.Lg - this.mid.y;      // (the middle of the hips; and how much higher they'd be with both legs right under them, straight)
+    // (landing on its heel, a foot with a short heel has its ankle that much lower, and the leg has further to reach: it lands a little nearer, 1 to 3 cm, as a share
+    // of the stride. Reached for as far as anybody's, the hips were pulled down a centimetre and a half after it, every step: Joe, Chloe, Aidan W, Lewis)
+    this.near = clamp((0.108 * this.Lg - Math.abs(this.leg[0].heel.z)) * 0.9, 0, 0.035) / (WALK.S * this.Lg);
     this.norm = Math.sqrt(0.9 / Math.max(0.3, this.legLen));        // (dynamic similarity: a short leg at the same speed is going "faster")
   }
   // which way round the floor is at a point
@@ -153,6 +156,7 @@ export class Gait {
     this.solve();
     if (r.clips) r.clips.apply(this, dt);      // (a rigged body's motion-captured chest, head and arms: rig.js)
     if (r.holds || this.cw) this.carry(dt);
+    if (r.anim2) { const h = r.armHang || (r.armHang = { f: 0, L: { q: new THREE.Quaternion(), k: 0 }, R: { q: new THREE.Quaternion(), k: 0 } }); h.f = r.frameNo; h.L.q.copy(r.pose.uArmL); h.R.q.copy(r.pose.uArmR); }      // (where his arms hang, or swing as he walks: js/tommyanim.js hung)
   }
   // a drink (or anything else kept upright as it's held: grips.js) carried the way people carry one, standing or on the
   // move: the upper arm hung a touch forward, the elbow bent about square, the forearm out in front and level, hardly
@@ -249,7 +253,7 @@ export class Gait {
     // (and how much of it's sideways, and which way: eased, as going backwards is)
     if (vb > 0.15) { const lv = Math.abs(this.vx * Math.cos(r.yaw) - this.vz * Math.sin(r.yaw)) / vd; this.side += (sstep(0.5, 0.95, lv) - this.side) * (dt > 0 ? 1 - Math.exp(-dt / 0.15) : 0); }
     // heavier: shorter, quicker steps (the same speed); sideways too
-    let f = ev(CADENCE, vn) / 120 * (1 + 0.12 * this.fat + 0.9 * this.side + (0.14 + 0.12 * this.run) * this.back);      // (backwards too)
+    let f = ev(CADENCE, vn) / 120 * this.norm * (1 + 0.12 * this.fat + 0.9 * this.side + (0.14 + 0.12 * this.run) * this.back);      // (backwards too)
     this.duty = clamp(ev(DUTY, vn) * (1 - 0.08 * this.side), 0.2, 0.7);
     const feet = this.feet, anySwing = !feet[0].stance || !feet[1].stance;
     // (a planted foot pivots on its ball as the body turns over it: never more than ~40 degrees off the way the body faces.
@@ -361,7 +365,7 @@ export class Gait {
   // how far they'll have gone in t seconds, round the corner they're turning, and slowing as they are (stopping, the last step's a short one)
   onBy(t) { t *= clamp(1 + 0.5 * this.acc * t / Math.max(0.4, this.vb), 0.4, 1); const th = clamp(this.yawRate * (t * 0.5 + 0.1), -1.1, 1.1) * sstep(0.3, 0.8, this.vb), c = Math.cos(th) * t, s = Math.sin(th) * t; _by.x = this.vx * c + this.vz * s; _by.z = this.vz * c - this.vx * s; return _by; }
   // how much of a stride ahead of the middle of the hips a foot lands
-  share() { const g = this.gw, land = g[0] * WALK.land + g[1] * JOG.land + g[2] * RUN.land, l = land + (this.duty * 0.7 - 1.4 * land) * this.back; return l + (this.duty * 0.5 - l) * this.side; }
+  share() { const g = this.gw, land = g[0] * (WALK.land - this.near) + g[1] * JOG.land + g[2] * RUN.land, l = land + (this.duty * 0.7 - 1.4 * land) * this.back; return l + (this.duty * 0.5 - l) * this.side; }
   // where the foot in the air will land
   target(ft, phf, f, Tst) {
     const r = this.r, tr = Math.max(0, 1 - phf) / Math.max(0.3, f), ahead = this.vb > 0.07 ? tr + this.share() / Math.max(0.3, f) : 0, yawT = r.yaw + clamp(this.yawRate * (tr + 0.5 * (ahead - tr)), -0.8, 0.8);
@@ -627,7 +631,7 @@ export class Gait {
       // from the way the hips face it's less and less of it, and the foot does the rest. Which way that is goes round with
       // the leg as it swings up, as a thigh's front does: a leg out flat ahead has its knee on top (told to point straight
       // ahead, along the leg, a kick's knee had no way to point and fell out sideways: joint-faults.md 5)
-      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), ky = py + ease(fy + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
+      const fy = ft.fyaw - r.yaw, pw = P.pelvis, py = 2 * Math.atan2(pw.y, pw.w), kw = globalThis.__kn === 0 ? 0 : this.moveW * (1 - this.side), ky = py + ease(fy - ft.side * OUT * (1 - this.run * 0.6) * kw + (this.heavy ? Math.atan(ft.side * 0.25 * this.heavy) * (1 - 0.85 * kw) : 0) - py, -HIP_ROLL, HIP_ROLL, 20 * D);
       legFront(_qi.identity(), _n, _v3, _P); _v3.multiplyScalar(Math.cos(ky)).addScaledVector(_P, Math.sin(ky));
       _K.copy(_H).addScaledVector(_n, a).addScaledVector(_v3, hh);
       _u.subVectors(_K, _H).normalize(); _s.copy(_H).addScaledVector(_n, d).sub(_K).normalize();
