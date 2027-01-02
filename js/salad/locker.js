@@ -155,7 +155,7 @@ function wire(r, M, A) {
     if (e.key === 'Escape' && q.M.back()) stop(); else if (way) { padMenu(q.r.closest('.pg, .fv-scr') || q.r, way, null, '.dd-p button.sel, .dd-p .go'); stop(); } else if ((e.key === 'q' || e.key === 'e') && q.M.step(e.key === 'q' ? -1 : 1)) stop(); }, true); }
 
 // ---- THE LOBBY'S PAGE of it: whoever you're looking at in the LOCKER
-let HOLD = null, of = '', lob = null, G3 = null;
+let HOLD = null, of = '', lob = null, G3 = null, anew = 0;
 // (every picture's held by an <img> nobody sees: not unpacked, but it's there in the page's first frame when it's wanted)
 const hold = (src) => { const i = new Image(); i.src = src; return i.decode ? new Promise(r => { i.onload = i.onerror = () => r(); HOLD.push(i); }) : 0; }; let here = false;
 const garage = () => (G3 ? Promise.resolve(G3) : getJs('garage3d.js').then(M => (G3 = M)));
@@ -174,5 +174,5 @@ function put_(box, kit) {
   draw(); }
 function draw(sel) {
   const { box, kit } = lob, e = box.querySelector('.g3b'), alive = () => box.isConnected && box.offsetWidth > 0, k = { lend: kit.stage, chip: kit.chip, keep: true, z: kit.z, alive }; paint(box, LOBBY, 'data-lk', sel); const w = stood(of, LOBBY.see);
-  if (G3) G3.show(e, w, k); else { e.insertAdjacentHTML('beforeend', im(w.pic)); garage().then(M => { if (e.isConnected) { const q = e.querySelector(':scope > .pc'); if (q) q.remove(); M.show(e, w, k); } }).catch(() => {}); }
+  if (G3) G3.show(e, w, k); else { e.insertAdjacentHTML('beforeend', im(w.pic)); const go = () => garage().then(M => { if (e.isConnected) { const q = e.querySelector(':scope > .pc'); if (q) q.remove(); M.show(e, w, k); } }).catch(() => { clearTimeout(anew); anew = setTimeout(() => { if (alive()) go(); }, 4000); }); go(); }      // (it couldn't be had: asked for again for as long as they're looking at the picture)
   LOBBY.aim(); if (talk.into(e, { who: of, G: () => G3, alive, came: () => arrive(lob && lob.box) })) wait(box); }
