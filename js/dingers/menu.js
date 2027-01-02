@@ -11,7 +11,7 @@
 //   made: only for a car that's been made for it (parts.js READY); without, it's for any of them. places: one line that's several things, each picked on its own ([what it's kept as, what it's called, the view])
 // STANDARD is every line's first and nobody writes it down: it's the car as it came.
 import { CAR, DRIVE, PULL, STEER } from '../salad/sim.js';
-import { PAINTS, NEONS, SMOKES, INSIDES, RIMS, TYRES, SEATS, STEERING, SPOILERS, TOPPERS, FINISHES, HORN_PARTS, STICKS, PLATES, plateFor, READY, tidyPlate } from './parts.js';
+import { PAINTS, NEONS, SMOKES, INSIDES, RIMS, TYRES, SEATS, STEERING, SPOILERS, TOPPERS, FINISHES, HORN_PARTS, STICKS, PLATES, plateFor, READY, TRAIN, tidyPlate } from './parts.js';
 import { NO_CAR, nm, whose, bodiesOf, carOf } from '../salad/garage.js';
 
 const L = (id, name, view, parts = [], more = {}) => ({ id, name, view, icon: id, parts, ...more }), made = { made: true };
@@ -25,7 +25,7 @@ export const TABS = [
 const keysOf = (l) => (l.places ? l.places.map(p => p[0]) : l.also ? [l.id, l.also[0]] : [l.id]), listOf = (l, k) => (l.also && l.also[0] === k ? l.also[1] : l.parts);
 export const tabOf = (id) => TABS.find(t => t.id === id), lineOf = (id) => { for (const t of TABS) for (const l of t.lines) if (keysOf(l).includes(id)) return l; return null; }, homeOf = (id) => TABS.find(t => t.lines.some(l => keysOf(l).includes(id)));
 // (has this car been made for it?)
-export const can = (car, l) => !l.made || READY.includes(car);
+export const can = (car, l) => !l.made || READY.includes(car) && !(TRAIN.has(car) && (l.id === 'rims' || l.id === 'tyres'));
 // (and the lines there are for this car: FULL BODY KIT's only for one with two bodies, garage.js)
 export const linesOf = (t, car) => t.lines.filter(l => l.kind !== 'body' || bodiesOf(car).length > 1);
 export const STD = 'std', partsOf = (l) => [{ id: STD, name: l.std || 'STANDARD' }, ...l.parts];
