@@ -2,6 +2,8 @@
 
 Choices made overnight, each one line to change.
 
+- **The intro** (`docs/nights/intro.mp4`, just under two minutes, plays after the warning, INTRO on the title plays it again, SKIP stops it). Mine to choose, yours to change, all in `js/nights/intro.js`: the words (`SAY`), the four hellos (each in a different room), the five customers (made-up people: Trev, who pesters Aidan and gets dragged off for it, Linda, Kev, Yas and Sid). The voices are ElevenLabs library ones, not copies of anyone: change the words in `tools/nights/intro_voice.py` and run it for new ones.
+- **The story, to match it:** the paper and Dave's first call said the staff were brand new. Now they're the ones off the advert, switched back on. `js/nights/words.js`.
 - **Where you sit.** Where the DJ booth is, as you said, in place of it: bar on your left, toilets on your right, the rest ahead. His decks and sign are shoved to one side. Only this mode: the pub itself isn't touched. `SEAT` in `js/nights/plan.js`.
 - **Two cameras changed rooms** so the ones you named are all there: the garden door is THE RESTAURANT, the staff room is THE GAMBLING ROOM. The rest keep their numbers. `VIEWS` in `js/nights/plan.js`.
 - **Every jump's a scream.** `FACE` in `js/nights/scare.js`; the eyes go straight up, `UPWARD`, the line under it.

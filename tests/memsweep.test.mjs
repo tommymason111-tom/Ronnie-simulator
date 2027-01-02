@@ -50,6 +50,9 @@ const record = (r) => { rows.push(r); console.log(line(r)); save(); };      // (
 async function play(p, secs = PLAY_S) {
   await p.evaluate((s) => { const seen = new Set(), it = (RS.items && RS.items.items || []).filter(i => { const d = i.def; if (i.dead || i.heldBy || !d || d.bites < 2 || d.drink || d.prop || d.veg || d.poop || seen.has(i.type)) return false; seen.add(i.type); return true; }).slice(0, 12);
     for (const i of it) RS.bite(i); RS.sim(s, 1 / 30); }, secs).catch((e) => { p.errors.push('play: ' + e.message); });      // (one bite of each kind of food about, then the game's clock run on)
+  // (5 NIGHTS: into its intro, where the most is about at once: five rooms, the four and the customers)
+  await p.waitForFunction(() => !window.__n5 || __n5.state !== 'wait', null, { timeout: 30000 }).catch(() => {});
+  if (await p.evaluate(() => window.__n5?.state === 'warn').catch(() => false)) { await p.evaluate(() => __n5.act('ok')); await p.waitForFunction(() => __n5.rolling, null, { timeout: 30000 }).catch(() => p.errors.push('play: the intro never started')); await p.evaluate(async () => { __n5.film.t = 56; await new Promise(r => setTimeout(r, 300)); await __n5.film.settled(); }); }
   await sleep(2500);
   // (and drawn: what a new game puts on the graphics chip goes there as it's first drawn. A slow machine hadn't drawn one frame of it in 2.5 s, so that game was measured
   // with the last one's still on it, and the next one, drawn, looked like 46-54MB left behind. 2.31.493)

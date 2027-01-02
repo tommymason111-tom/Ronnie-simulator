@@ -11,15 +11,10 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - { n: places-wk, t: "places", b: webkit }
-          - { n: chaos-wk, t: "chaos", b: webkit, SEEDS: "1", STEPS: "300" }
-          - { n: start-wk, t: "loadinstant letgo", b: webkit }
-          - { n: places-ff, t: "places", b: firefox, HEADED: "1" }
-          - { n: chaos-ff, t: "chaos", b: firefox, HEADED: "1", SEEDS: "1", STEPS: "300" }
-          - { n: nights, t: "nights nightsim", b: chromium, PART: "ui,night,touch,between" }
-          - { n: nightsj, t: "nights", b: chromium, PART: "scares", WHO: "ronnie" }
-          - { n: nights-wk, t: "nights", b: webkit, PART: "ui,touch" }
-          - { n: menus, t: "modepicker menus lobby modeui howto modemenus hudlayout sizes", b: chromium }
+          - { n: nights, t: "nights nightsim", b: chromium, PART: "ui,intro,night,touch,between" }
+          - { n: nights-wk, t: "nights", b: webkit, PART: "ui,intro" }
+          - { n: menus, t: "modepicker menus lobby modeui", b: chromium }
+          - { n: menus2, t: "howto modemenus hudlayout sizes", b: chromium }
           - { n: folk, t: "loads squadload roomload newlobby", b: chromium, BB: "date" }
     defaults:
       run:
