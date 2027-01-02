@@ -8,7 +8,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const BUDGET = [16000, 4000, 800];      // (triangles a gun at LOD 0 / 1 / 2)
 // THE REBUILT GUNS (js/weapons/baked.js, docs/guns.md): your own and the shop's; near in others' hands; far. Draws a gun; KB a gun's files, and all of theirs
-const REBUILT = { tris: [45000, 7000, 900], draws: 5, kb: 800, all: 6144, mb: 15 };
+const REBUILT = { tris: [45000, 7000, 900], draws: 5, kb: 800, all: 6144, mb: 9 };
 
 export default async function () {
   const C = checker('weapons'), b = await launch();
@@ -72,9 +72,9 @@ export default async function () {
       for (let i = 0; i < 10; i++) RS.sim(1 / 30); RS.draw(); out.built = [];
       for (const id of these(A.WPN)) { const p0 = RS.renderer.info.programs.length; s.loadGun(id); s.my.drawEnd = 0; for (let i = 0; i < 6; i++) RS.sim(1 / 30); RS.draw(); out.built.push([id, s.my.gun, RS.renderer.info.programs.length - p0]); }
       // (a rebuilt one's pictures on a phone: squeezed, the big ones only while it's yours)
-      out.chip = {}; for (const id of these(BK.BAKED)) { s.loadGun(id); for (let i = 0; i < 400 && !(BK.pack(id, 0) && BK.pack(id, 0).skin.tex.every(t => t.userData.small !== undefined)); i++) { RS.sim(1 / 30); await new Promise(f => setTimeout(f, 100)); } RS.sim(1 / 30); RS.draw();
-        const c = out.chip[id] = { mb: 0, pics: [], big: !!(s.vGun && s.vGun.userData.lod === 0 && BK.pack(id, 0)) }; for (const t of [0, 1]) { const k = BK.pack(id, t); for (const x of k ? k.skin.tex : []) { const im = x.image, b = im.width * im.height * 4 / 3 * (x.userData.small !== undefined ? 1 : 4) / 1048576; c.mb += b; c.pics.push(`${im.width} ${x.userData.small !== undefined ? 'squeezed' : 'plain'}`); } }
-        const o = Object.keys(A.WPN).filter(q => !BK.BAKED[q]); s.loadGun(o[0]); BK.BIG.hold.clear(); const k = BK.pack(id, 0); if (k) k.seen = -1e9; BK.tidyBig(0, 0); for (let i = 0; i < 4; i++) RS.sim(1 / 30); RS.draw(); c.after = BK.pack(id, 0) ? 'no' : 'yes'; }
+      out.chip = {}; s.botsFrozen = true; s.H.ends = s.clock + 9999; for (const id of these(BK.BAKED)) { s.mine().alive = true; s.mine().hp = 1e6; /* (shot by a bot while it waited, there was no gun in your hands to look at) */ s.loadGun(id); for (let i = 0; i < 400 && !(BK.pack(id, 0) && BK.pack(id, 0).skin.tex.every(t => t.userData.small !== undefined)); i++) { RS.sim(1 / 30); await new Promise(f => setTimeout(f, 100)); } RS.sim(1 / 30); RS.draw();
+        const c = out.chip[id] = { mb: 0, pics: [], big: !!(s.vGun && s.vGun.userData.lod === 0 && BK.pack(id, 0)), why: [s.mine().alive, s.phase, s.my.gun, s.vGun && s.vGun.userData.lod, !!BK.pack(id, 0)] }; for (const t of [0, 1]) { const k = BK.pack(id, t); for (const x of k ? k.skin.tex : []) { const im = x.image, b = im.width * im.height * 4 / 3 * (x.userData.small !== undefined ? 1 : 4) / 1048576; c.mb += b; c.pics.push(`${im.width} ${x.userData.small !== undefined ? 'squeezed' : 'plain'}`); } }
+        s.loadGun(id === 'mustard' ? 'ketchup' : 'mustard'); BK.BIG.hold.clear(); const k = BK.pack(id, 0); if (k) k.seen = -1e9; BK.tidyBig(0, 0); for (let i = 0; i < 4; i++) RS.sim(1 / 30); RS.draw(); c.after = BK.pack(id, 0) ? 'no' : 'yes'; }
       return out; }, process.env.GUNS ? process.env.GUNS.split(',') : null);
     let allKb = 0;
     for (const [id, o] of Object.entries(r.guns)) {
@@ -103,7 +103,7 @@ export default async function () {
     C.ok(r.faces.length === 0, `${r.faces.length} flat face(s) whose triangles don't fill their outline: ${r.faces.slice(0, 4).join(' | ')}`);
     for (const [name, n, bad] of r.lathe) C.ok(n > 0 && bad === 0, `a lathe drawn ${name} doesn't face out (${bad} of ${n} side normals point in)`);
     for (const [id, n, ok, pv] of r.info) C.ok(n >= 10 && ok && pv, `${id}: weaponInfo/gunPreview incomplete (stats ${n}, values ok ${ok}, preview ${pv})`);
-    for (const [id, m] of Object.entries(r.chip)) { console.log(`  ${id} in your hands: ${m.mb.toFixed(1)} MB of pictures (${m.pics.join(', ')}), its big ones gone ${m.after} once it's put away for good`); C.ok(m.mb <= REBUILT.mb, `${id}: ${m.mb.toFixed(1)} MB of pictures in your hands (limit ${REBUILT.mb})`); C.ok(m.big, `${id}: in your hands it hasn't got its big pictures`); C.ok(m.after === 'yes', `${id}: its big pictures stay when nobody's holding or looking at it`); }
+    for (const [id, m] of Object.entries(r.chip)) { console.log(`  ${id} in your hands: ${m.mb.toFixed(1)} MB of pictures (${m.pics.join(', ')}), its big ones gone ${m.after} once it's put away for good`); C.ok(m.mb <= REBUILT.mb, `${id}: ${m.mb.toFixed(1)} MB of pictures in your hands (limit ${REBUILT.mb})`); C.ok(m.big, `${id}: in your hands it hasn't got its big pictures (${m.why})`); C.ok(m.after === 'yes', `${id}: its big pictures stay when nobody's holding or looking at it`); }
     for (const [id, now, progs] of r.built) { console.log(`  in the round: ${id} out, ${progs} new shaders`); C.ok(now === id, `couldn't get the ${id} out`); C.ok(progs === 0, `getting the ${id} out built ${progs} shader(s) mid-game (weaponWarmProbe)`); }
     C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   } finally { await b.close(); }
