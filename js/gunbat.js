@@ -4,6 +4,7 @@
 // shop, it has no camos, and its place on the network (`i`) is the one after the last gun's. sndkit.js gunAt(i) finds it.
 import { WPN } from './weapons/guns.js';
 import { GUN, GUNS } from './sndkit.js';
+import { BAKED } from './weapons/baked.js';
 
 const FACE = [0, Math.PI / 2, 0];      // (an outline drawn across the bat (x, y), as thick as it is along z: its faces look forward and back)
 // (the blade: a little taller than it's wide, cut off flat where the handle starts)
@@ -26,5 +27,6 @@ const ENTRY = { name: 'PING PONG BAT', hold: 'one', wear: 0.35, build: bat,
 export const BAT = { id: 'bat', hand: true, i: GUNS.length, type: 'HAND TO HAND', name: 'PING PONG BAT', icon: '\uE0B5', kind: 'PING PONG BAT', slot: 'P', cost: 0, kill: 0, col: '#ff5a3d', tr: 0xffffff, splat: 0xe53935,
   dmg: 160, pellets: 1, fall: [3, 4, 1], rate: 0.62, modes: ['semi'], mag: 1, reserve: 0, reload: 1, rtype: 'mag',
   spread: 0, ads: 0, bloom: 0, bloomMax: 0, kick: 0, kickY: 0, range: 2.2, eff: 2.3, hs: 1, limb: 1, pen: 0, move: 1.16, adsMove: 1, zoom: 1, draw: 0.3, sfx: 'whoosh', line: 'Straight in the face. Tock.' };
+BAKED.bat = 1;      // (rebuilt like the guns: tools/weapons/make/bat.py, assets/weapons/bat_0.gun and _1; what's above is what a ping pong table's own is made from, and what's shown till the file's here)
 if (!WPN.bat) Object.defineProperty(WPN, 'bat', { value: ENTRY, enumerable: false });      // (not one of the guns when they're gone through)
 if (!GUN.bat) Object.defineProperty(GUN, 'bat', { value: BAT, enumerable: false });

@@ -1,0 +1,659 @@
+{
+ "title": "CROSSBOW: WHAT IT'S MADE OF AND WHAT MOVES",
+ "view": [
+  -58,
+  24,
+  1.5,
+  0,
+  0.05,
+  -0.1
+ ],
+ "high": 1060,
+ "groups": {
+  "limbs": {
+   "pieces": [
+    "limb_l0",
+    "limb_l1",
+    "limb_l2",
+    "limb_l3",
+    "limb_r0",
+    "limb_r1",
+    "limb_r2",
+    "limb_r3",
+    "tips_l",
+    "tips_r",
+    "axle_l",
+    "axle_r",
+    "wound_l",
+    "wound_r",
+    "cabend_l",
+    "cabend_r"
+   ],
+   "off": [
+    0,
+    0.0,
+    -0.14
+   ],
+   "name": "TWO LIMBS"
+  },
+  "wheels": {
+   "pieces": [
+    "cam_l",
+    "cam_r",
+    "module_l",
+    "module_r",
+    "camtop_l",
+    "camtop_r",
+    "camscrews_l",
+    "camscrews_r"
+   ],
+   "off": [
+    0,
+    0.16,
+    -0.08
+   ],
+   "name": "WHEELS"
+  },
+  "string": {
+   "pieces": [
+    "string_l",
+    "string_r",
+    "wrap_l",
+    "wrap_r",
+    "serving_l",
+    "serving_r",
+    "knot"
+   ],
+   "off": [
+    0,
+    0.15,
+    0.06
+   ],
+   "name": "STRING"
+  },
+  "cables": {
+   "pieces": [
+    "cable_l0",
+    "cable_l1",
+    "cable_r0",
+    "cable_r1",
+    "slide"
+   ],
+   "off": [
+    0,
+    -0.12,
+    -0.1
+   ],
+   "name": "CABLES AND THEIR SLIDE"
+  },
+  "front": {
+   "pieces": [
+    "riser",
+    "caps",
+    "capscrews",
+    "limbbolts",
+    "limbwashers",
+    "bumpers",
+    "bumpertips",
+    "stirrup",
+    "stirsleeve",
+    "stirlugs"
+   ],
+   "off": [
+    0,
+    0,
+    -0.07
+   ],
+   "name": "FRONT BLOCK AND FOOT LOOP"
+  },
+  "body2": {
+   "pieces": [
+    "boxbody",
+    "panels",
+    "screws",
+    "keeperscrew",
+    "guard",
+    "grip",
+    "gripcap",
+    "deck",
+    "strips",
+    "rail_top",
+    "cablerod",
+    "cablepost",
+    "rodend"
+   ],
+   "off": [
+    0,
+    0,
+    0.03
+   ],
+   "name": "BODY AND DECK"
+  },
+  "fore": {
+   "pieces": [
+    "foreend",
+    "foreside",
+    "wings",
+    "forescrews"
+   ],
+   "off": [
+    0,
+    -0.09,
+    0
+   ],
+   "name": "FRONT GRIP"
+  },
+  "scope": {
+   "pieces": [
+    "scopetube",
+    "eyepiece",
+    "rings",
+    "ringbolts",
+    "glass_front",
+    "glass_back"
+   ],
+   "off": [
+    0,
+    0.13,
+    0.05
+   ],
+   "name": "SCOPE"
+  },
+  "stock2": {
+   "pieces": [
+    "stock",
+    "comb",
+    "combscrews",
+    "plate",
+    "pad",
+    "stud"
+   ],
+   "off": [
+    0,
+    0,
+    0.14
+   ],
+   "name": "STOCK"
+  },
+  "bolt2": {
+   "pieces": [
+    "shaft",
+    "nock",
+    "vane_w",
+    "vane_y",
+    "ferrule",
+    "blades"
+   ],
+   "off": [
+    0,
+    0.1,
+    -0.2
+   ],
+   "name": "BOLT"
+  }
+ },
+ "off": {
+  "claw": [
+   0,
+   0.06,
+   0.04
+  ],
+  "safety": [
+   -0.05,
+   0.05,
+   0.06
+  ],
+  "keeper": [
+   0,
+   0.1,
+   0
+  ],
+  "trigger": [
+   0,
+   -0.08,
+   0.02
+  ],
+  "loop": [
+   0,
+   -0.05,
+   0.14
+  ],
+  "zoom": [
+   0,
+   0.13,
+   0.05
+  ],
+  "turret_top": [
+   0,
+   0.17,
+   0.05
+  ],
+  "turret_side": [
+   0.03,
+   0.13,
+   0.05
+  ],
+  "turret_left": [
+   -0.03,
+   0.13,
+   0.05
+  ]
+ },
+ "labels": {
+  "limbs": [
+   -0.1,
+   0.068,
+   -0.43,
+   0,
+   -0.07
+  ],
+  "wheels": [
+   -0.175,
+   0.068,
+   -0.372,
+   0.02,
+   0.06
+  ],
+  "string": [
+   -0.1,
+   0.068,
+   -0.2,
+   0,
+   0.06
+  ],
+  "cables": [
+   -0.08,
+   0.05,
+   -0.38,
+   0,
+   -0.06
+  ],
+  "front": [
+   0,
+   -0.02,
+   -0.47,
+   0,
+   -0.05
+  ],
+  "body2": [
+   -0.02,
+   0.05,
+   0.03,
+   0,
+   -0.04
+  ],
+  "fore": [
+   -0.02,
+   0,
+   -0.25,
+   0,
+   -0.06
+  ],
+  "scope": [
+   0,
+   0.14,
+   -0.06,
+   0,
+   0.07
+  ],
+  "stock2": [
+   0,
+   0.03,
+   0.22,
+   0,
+   0.07
+  ],
+  "bolt2": [
+   0,
+   0.07,
+   -0.22,
+   0,
+   0.09
+  ],
+  "trigger": [
+   0,
+   0.012,
+   -0.042,
+   0,
+   -0.06
+  ]
+ },
+ "names": {
+  "trigger": "TRIGGER"
+ },
+ "moves": [
+  {
+   "name": "STRING",
+   "why": "let go: pulled straight across, and wound back to load",
+   "bone": "serve",
+   "to": [
+    0,
+    0,
+    -0.32726306418642953
+   ],
+   "tip": [
+    0,
+    0.0705,
+    -0.049
+   ],
+   "view": [
+    -38,
+    48,
+    0.62,
+    0,
+    0.05,
+    -0.27
+   ],
+   "with": {
+    "~bow": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "LIMBS",
+   "why": "spring forward, bending at four places",
+   "bone": "limb_l0",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    -0.088,
+    0
+   ],
+   "tip": [
+    -0.175,
+    0.068,
+    -0.372
+   ],
+   "view": [
+    -20,
+    62,
+    0.5,
+    0,
+    0.05,
+    -0.38
+   ],
+   "with": {
+    "~bow": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "WHEELS",
+   "why": "spin round as the string runs off them",
+   "bone": "cam_r",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    4.348,
+    0
+   ],
+   "tip": [
+    0.19,
+    0.076,
+    -0.35
+   ],
+   "view": [
+    30,
+    58,
+    0.22,
+    0.175,
+    0.06,
+    -0.39
+   ],
+   "with": {
+    "~bow": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "CATCH",
+   "why": "lets go of the string",
+   "bone": "claw",
+   "to": [
+    0,
+    0,
+    0,
+    0.75,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.07,
+    -0.047
+   ],
+   "view": [
+    -52,
+    38,
+    0.11,
+    0,
+    0.07,
+    -0.04
+   ],
+   "with": {
+    "~bow": [
+     0.02
+    ]
+   }
+  },
+  {
+   "name": "HOLD-DOWN SPRING",
+   "why": "lifts to let a bolt in",
+   "bone": "keeper",
+   "to": [
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.08,
+    -0.08
+   ],
+   "view": [
+    -62,
+    16,
+    0.16,
+    0,
+    0.085,
+    -0.06
+   ]
+  },
+  {
+   "name": "TRIGGER",
+   "why": "follows your finger",
+   "bone": "trigger",
+   "to": [
+    0,
+    0,
+    0,
+    -0.24,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    0.012,
+    -0.044
+   ],
+   "view": [
+    -78,
+    6,
+    0.11,
+    0,
+    0.005,
+    -0.04
+   ]
+  },
+  {
+   "name": "SAFETY",
+   "why": "off as you bring it up",
+   "bone": "safety",
+   "to": [
+    0,
+    0,
+    0,
+    0.42,
+    0,
+    0
+   ],
+   "tip": [
+    -0.03,
+    0.083,
+    0.03
+   ],
+   "view": [
+    -60,
+    22,
+    0.11,
+    0,
+    0.08,
+    0.045
+   ]
+  },
+  {
+   "name": "ZOOM RING",
+   "why": "turns as you aim",
+   "bone": "zoom",
+   "to": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    -1.6
+   ],
+   "tip": [
+    0,
+    0.1385,
+    0
+   ],
+   "view": [
+    -58,
+    24,
+    0.15,
+    0,
+    0.121,
+    0.01
+   ]
+  },
+  {
+   "name": "SLING LOOP",
+   "why": "swings as you walk, turn and fire",
+   "bone": "loop",
+   "to": [
+    0,
+    0,
+    0,
+    0.75,
+    0,
+    0
+   ],
+   "tip": [
+    0,
+    -0.085,
+    0.272
+   ],
+   "view": [
+    -86,
+    4,
+    0.13,
+    0,
+    -0.06,
+    0.27
+   ],
+   "from": [
+    0,
+    0,
+    0,
+    -0.75,
+    0,
+    0
+   ]
+  }
+ ],
+ "turn": [
+  [
+   -90,
+   6,
+   1.0,
+   0,
+   0.03,
+   -0.1
+  ],
+  [
+   -48,
+   30,
+   0.5,
+   0,
+   0.06,
+   -0.38
+  ],
+  [
+   -20,
+   40,
+   0.42,
+   -0.05,
+   0.06,
+   -0.38
+  ],
+  [
+   -62,
+   16,
+   0.34,
+   0,
+   0.07,
+   -0.05
+  ],
+  [
+   -110,
+   16,
+   0.42,
+   0,
+   0.05,
+   0.16
+  ],
+  [
+   -180,
+   24,
+   0.42,
+   0,
+   0.06,
+   0.1
+  ],
+  [
+   -285,
+   18,
+   0.34,
+   0,
+   0.06,
+   -0.04
+  ],
+  [
+   -322,
+   24,
+   0.5,
+   0,
+   0.05,
+   -0.38
+  ],
+  [
+   -270,
+   6,
+   1.0,
+   0,
+   0.03,
+   -0.1
+  ]
+ ]
+}

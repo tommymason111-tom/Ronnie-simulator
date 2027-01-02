@@ -50,6 +50,10 @@ export default async function () {
         const gf = new T.Vector3(0, 0, -1).transformDirection(gm.matrixWorld).setY(0).normalize(), deg = Math.acos(Math.max(-1, Math.min(1, cf.dot(gf)))) * 57.3;
         if (tt >= 1.5 && tt < 2.4) out.turn = Math.max(out.turn, deg); if (tt > 3.2) out.sprint = Math.max(out.sprint, deg);
       }
+      // looking steeply down and up: both hands still on it. Straight down it lay against their stomach, the left hand let go and up to 57 cm off (js/tphold.js steep)
+      { const was = s.puppetsUpdate, x1 = bot.x, z1 = bot.z; out.steep = []; let pit = 0; s.puppetsUpdate = (dt) => { bot.x = x1; bot.z = z1; bot.yaw = Math.PI; bot.pitch = pit; f.shotT = s.clock; orig(dt); };
+        for (const g of ['beans', 'flamer', 'cheese']) for (pit of [-1.3, -0.9, 1.3]) { f.gun = bot.gun = g; for (let i = 0; i < 45; i++) RS.sim(1 / 60, 1 / 60); const L = []; for (let i = 0; i < 9; i++) { RS.sim(1 / 60, 1 / 60); if (av.gunHold && av.gunHold.L) L.push(off(palm('L').distanceTo(av.gunHold.L), 50)); } L.sort((a, b) => a - b); out.steep.push([g, pit, L.length ? Math.round(L[L.length >> 1]) : -1]); }
+        f.gun = bot.gun = 'beans'; s.puppetsUpdate = was; for (let i = 0; i < 45; i++) RS.sim(1 / 60, 1 / 60); }
       // put away (planting: the gun hidden): the arms let go at once, not a fifth of a second later on a gun nobody sees
       f.acting = true; let held = 0; for (let i = 0; i < 4; i++) { RS.sim(1 / 60, 1 / 60); if (i >= 1 && av.holdIK) held++; } f.acting = false;      // (holdIK: main.js, the arms on the held gun this frame)
       // into an emote and back to the gun, then knocked flat and up again to it: never a jump in one frame. The emote's first
@@ -97,13 +101,14 @@ export default async function () {
       for (const k in J) J[k] = +J[k].toFixed(1); J.plantAt = plantAt;
       s.puppetsUpdate = orig;
       const q = (a, k) => { if (!a.length) return -1; const v = a.slice().sort((x, y) => x - y); return +v[Math.min(v.length - 1, Math.floor(v.length * k))].toFixed(1); };
-      return { char: av.p.char, frames: out.frames, walkP90: q(out.walk, 0.9), walkMax: q(out.walk, 1), leftMed: q(out.left, 0.5), rightMax: q(out.right, 1), turn: +out.turn.toFixed(1), sprint: +out.sprint.toFixed(1), held, J };
+      return { char: av.p.char, frames: out.frames, walkP90: q(out.walk, 0.9), walkMax: q(out.walk, 1), leftMed: q(out.left, 0.5), rightMax: q(out.right, 1), steep: out.steep, turn: +out.turn.toFixed(1), sprint: +out.sprint.toFixed(1), held, J };
     }, [process.env.WHO || '', !!process.env.BOMB]);
     console.log(`  ${r.char}: gun vs chest walking p90 ${r.walkP90}mm (max ${r.walkMax}), left palm off its place median ${r.leftMed}mm, right palm worst ${r.rightMax}mm, gun vs chest turning worst ${r.turn} deg, sprinting ${r.sprint} deg`);
     C.ok(r.frames > 200, `the gun was shown for only ${r.frames} frames`);
     C.ok(r.walkP90 >= 0 && r.walkP90 <= WALK_P90_MM, `walking, the gun moved ${r.walkP90}mm a frame against the chest (90th percentile; at most ${WALK_P90_MM}: tphold.js holdPlace)`);
     if (!process.env.BOMB) C.ok(r.leftMed >= 0 && r.leftMed <= LEFT_MED_MM, `the left hand was ${r.leftMed}mm off the gun's front (median; at most ${LEFT_MED_MM})`);
     C.ok(r.rightMax >= 0 && r.rightMax <= RIGHT_MAX_MM, `the right hand was up to ${r.rightMax}mm off the grip (at most ${RIGHT_MAX_MM})`);
+    for (const [g, p, mm] of r.steep) C.ok(mm >= 0 && mm <= 45, `${g}: looking ${p < 0 ? 'down' : 'up'} ${Math.abs(Math.round(p * 57.3))} degrees, the left hand was ${mm}mm off it (at most 45: tphold.js steep)`);
     C.ok(r.turn <= TURN_MAX_DEG, `turning, the gun pointed ${r.turn} degrees off the chest's way (at most ${TURN_MAX_DEG}: tphold.js holdAim turns the chest with the aim)`);
     C.ok(r.held === 0, `put away, the hands stayed on the hidden gun for ${r.held} more frames (tphold.js holdPlace)`);
     const J = r.J; console.log(`  jumps: emote in: hand ${J.emIn}mm, chest ${J.emInDeg} deg a frame; out to the gun: hand ${J.emOut}mm (left ${J.emOutL}), chest ${J.emOutDeg} deg; up off the floor to the gun: hand ${J.up}mm (left ${J.upL}); knocked ${J.landedCm}cm, slid ${J.slidCm}cm getting up, back in ${J.backS}s`);
