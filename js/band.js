@@ -55,14 +55,14 @@ export class Band {
   // how big: the big words on one line as large as they go, or over two lines if that'd make them small
   size(W = innerWidth, H = innerHeight) {
     const e = this.el, small = Math.min(W, H); this.W = W; this.H = H; const wide = W > 700; e.classList.toggle('wide', wide);
-    this.w = wide ? Math.min(this.mid ? 760 : 660, W - 40) : W; e.style.width = this.w + 'px';
+    this.w = wide ? Math.min(this.mid ? 760 : H < 480 ? 560 : 660, W - 40) : W; e.style.width = this.w + 'px';
     const max = (this.tilt ? 1.5 : this.mid ? 1.36 : 1) * (small <= 340 ? 25 : small < 480 ? 30 : 36), min = this.mid ? 26 : small <= 340 ? 19 : 22, room = this.w * (wide ? 0.76 : 0.92), s = this.tEl.firstChild;
     this.tEl.classList.remove('two'); this.tEl.style.fontSize = max + 'px'; const w = s.offsetWidth || 1; let f = Math.min(max, Math.floor(max * room / w * 10) / 10);
     if (f < min) { this.tEl.classList.add('two'); f = Math.min(max, Math.max(15, Math.floor(max * room * 1.8 / w))); } this.tEl.style.fontSize = f + 'px';
     this.lEl.style.fontSize = ((this.mid ? 1.12 : 1) * (small <= 340 ? 14.5 : small < 480 ? 16.5 : 18)) + 'px'; this.h = this.z.offsetHeight || 82;
     if (this.tilt) { const t = this.tEl, pad = Math.round(f * 0.3); e.style.setProperty('--bt', t.offsetTop - pad + 'px'); e.style.setProperty('--bh', t.offsetHeight + pad * 2 + 'px'); }      // (the band's behind the big words only: the face is over it, the line under it)
   }
-  at(y, f = 1) { const w = this.w, h = this.h * f, x = (this.W - w) / 2, in0 = this.el && this.el.classList.contains('wide') ? w * 0.09 : 0; return { x0: x + in0, x1: x + w - in0, y0: y, y1: y + h }; }      // (a wide one's ends have faded to nothing)
+  at(y, f = 1) { const wide = this.el && this.el.classList.contains('wide'), w = this.w * (wide ? f : 1), h = this.h * f, x = (this.W - w) / 2, in0 = wide ? w * 0.09 : 0; return { x0: x + in0, x1: x + w - in0, y0: y, y1: y + h }; }      // (a wide one's ends have faded to nothing, and it's narrower when it's smaller: a narrow one goes edge to edge whatever its size)
   box() { return this.on && this.y !== null ? this.at(this.y, this.f) : null; }
   place(hard = [], soft = [], W = innerWidth, H = innerHeight) {
     if (!this.on || this.st === 'out') return; if (W !== this.W || H !== this.H) { this.size(W, H); this.y = null; }
