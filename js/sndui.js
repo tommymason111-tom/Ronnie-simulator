@@ -28,7 +28,7 @@ const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt
 const CARD_ART = new Map();      // (the shop cards' gun pictures, by look and gun)
 // (when a tap happened: the event's own time, when the finger did it, not when a busy phone got round to it)
 const tapAt = (e, now) => (e && e.timeStamp > 0 && e.timeStamp <= now + 1 ? e.timeStamp : now);
-const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp${window.FACE_V || ''}`;
+const pic = (c) => `./assets/portraits/${window.FACE_D || ''}${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp${window.FACE_V || ''}`;
 // (every frame: written only when it's changed, or the browser lays the page out again for it the next time anything's measured)
 const hide = (e, v) => { if (e.hidden !== v) e.hidden = v; }, write = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 const nm = (f) => esc(String(f.name || '').replace(/^\uE027 /, ''));

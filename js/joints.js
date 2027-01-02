@@ -13,6 +13,7 @@
 //      (an emote, a gun, something held) keeps it wherever an arm can; one that only came out that way goes back to rest
 // An arm that was fine is left exactly as it was. Limits are eased into over their last degrees, and everything's carried
 // on from the last picture, so nothing pops. Plain numbers all through: nothing's made each frame.
+import { NEW_BODIES } from './bodies.js';
 const DEG = Math.PI / 180, TAU = Math.PI * 2, { abs, sqrt, sin, cos, atan2, acos, asin, min, max, exp, PI } = Math;
 // The numbers the functions below share, all in one place: a `let` each would make a new number every time one's written
 // (a number handed to a function, or handed back by one, makes a new one too, unless the browser folds that function into
@@ -346,6 +347,7 @@ export const MATHS = { mul, mulInv, invMul, flip };
 // joints are 3 or 4 cm off it, so the joints alone would call a straight arm bent. Then how wide and how deep their
 // middle is, metres, for what they carry to keep clear of. `python3 tools/studio/armlines.py`
 export const LINES = { aidan: [-0.5, 3.4, 0.28, 0.18], aidanw: [2.2, 15.3, 0.22, 0.17], alfie: [7.3, 20.8, 0.22, 0.17], ben: [-3.1, 4.8, 0.3, 0.17], chloe: [-0.7, 6.7, 0.21, 0.19], connor: [-5.4, -2.2, 0.27, 0.21], dylan: [2.5, 12.2, 0.2, 0.15], ethan: [-4.5, 13.2, 0.22, 0.19], harry: [-8.9, 2.5, 0.23, 0.2], ian: [-2.8, -5.5, 0.27, 0.23], joe: [-0.9, 10.7, 0.26, 0.2], lewis: [1, 10.1, 0.23, 0.18], noah: [-5.5, -2.5, 0.31, 0.22], oliver: [-2.7, -0.5, 0.26, 0.18], ronnie: [-7, -12.5, 0.26, 0.19], tommy: [3.8, 1.8, 0.26, 0.17] };
+for (const k in NEW_BODIES) if (NEW_BODIES[k].line) LINES[k + '_body'] = NEW_BODIES[k].line;
 export const ARMS = { on: true };      // (off: the tests' "before")
 const quat = (o, i, a) => { o[i] = a.x; o[i + 1] = a.y; o[i + 2] = a.z; o[i + 3] = a.w; };
 const T = new Float64Array(16);
@@ -413,10 +415,11 @@ export function armsWithin(rag) {
     const put = solveArm(A, w, A.hold, again ? 0 : dt), gone = ARMS.path ? ARMS.path(rag, A, fr, again ? 0 : dt) : false; if (!put && !gone) continue;      // (gone: on its way from one place to another, js/armpath.js)
     // back onto the bones: the shoulder where it was, the elbow and wrist moved by dE and dW
     const m = A.right ? -1 : 1, c1 = ctr[A.iu], c2 = ctr[A.il];
-    N.g0 = bu.quaternion.x; N.g1 = bu.quaternion.y; N.g2 = bu.quaternion.z; N.g3 = bu.quaternion.w; N.g4 = A.up.a.x - c1.x; N.g5 = A.up.a.y - c1.y; N.g6 = A.up.a.z - c1.z; turnBy(P3); const s0 = bu.position.x + P3[0], s1 = bu.position.y + P3[1], s2 = bu.position.z + P3[2];
+    N.g0 = bu.quaternion.x; N.g1 = bu.quaternion.y; N.g2 = bu.quaternion.z; N.g3 = bu.quaternion.w; N.g4 = A.up.a.x - c1.x; N.g5 = A.up.a.y - c1.y; N.g6 = A.up.a.z - c1.z; turnBy(P3); let s0 = bu.position.x + P3[0], s1 = bu.position.y + P3[1], s2 = bu.position.z + P3[2];
     N.g0 = bl.quaternion.x; N.g1 = bl.quaternion.y; N.g2 = bl.quaternion.z; N.g3 = bl.quaternion.w; N.g4 = A.low.a.x - c2.x; N.g5 = A.low.a.y - c2.y; N.g6 = A.low.a.z - c2.z; turnBy(P3); let e0 = bl.position.x + P3[0], e1 = bl.position.y + P3[1], e2 = bl.position.z + P3[2];
     N.g0 = bq.x; N.g1 = bq.y; N.g2 = bq.z; N.g3 = bq.w; N.g4 = A.wr.x - A.low.center.x; N.g5 = A.wr.y - A.low.center.y; N.g6 = A.wr.z - A.low.center.z; turnBy(P3); const w0 = A.p0[0] = b.position.x + P3[0], w1 = A.p0[1] = b.position.y + P3[1], w2 = A.p0[2] = b.position.z + P3[2];
     N.g0 = ch.x; N.g1 = ch.y; N.g2 = ch.z; N.g3 = ch.w; N.g4 = m * A.dE[0]; N.g5 = A.dE[1]; N.g6 = A.dE[2]; turnBy(P3); e0 += P3[0]; e1 += P3[1]; e2 += P3[2]; N.g0 = ch.x; N.g1 = ch.y; N.g2 = ch.z; N.g3 = ch.w; N.g4 = m * A.dW[0]; N.g5 = A.dW[1]; N.g6 = A.dW[2]; turnBy(P3); A.pw[0] = w0 + P3[0]; A.pw[1] = w1 + P3[1]; A.pw[2] = w2 + P3[2];
+    if (gone) { const o = A.path && A.path.so; if (o && o[1]) { N.g0 = ch.x; N.g1 = ch.y; N.g2 = ch.z; N.g3 = ch.w; N.g4 = o[0]; N.g5 = o[1]; N.g6 = o[2]; turnBy(P3); s0 += P3[0]; s1 += P3[1]; s2 += P3[2]; e0 += P3[0]; e1 += P3[1]; e2 += P3[2]; A.pw[0] += P3[0]; A.pw[1] += P3[1]; A.pw[2] += P3[2]; } }      // (its shoulder's on its way too)
     if (gone && rag.mode === 'ragdoll') { const E = A.path.E, W = A.path.W; N.g0 = ch.x; N.g1 = ch.y; N.g2 = ch.z; N.g3 = ch.w; N.g4 = m * E[0]; N.g5 = E[1]; N.g6 = E[2]; turnBy(P3); e0 = s0 + P3[0]; e1 = s1 + P3[1]; e2 = s2 + P3[2]; N.g4 = m * W[0]; N.g5 = W[1]; N.g6 = W[2]; turnBy(P3); A.pw[0] = s0 + P3[0]; A.pw[1] = s1 + P3[1]; A.pw[2] = s2 + P3[2]; }      // (thrown about: js/armpath.js)
     mulInv(T, 8, q, 0, A.KU, 0); if (A.right) flip(T, 8); mul(T, 4, T, 0, T, 8); bu.quaternion.fromArray(T, 4); N.g0 = T[4]; N.g1 = T[5]; N.g2 = T[6]; N.g3 = T[7]; N.g4 = A.up.a.x - c1.x; N.g5 = A.up.a.y - c1.y; N.g6 = A.up.a.z - c1.z; turnBy(P3); bu.position.x = s0 - P3[0]; bu.position.y = s1 - P3[1]; bu.position.z = s2 - P3[2];
     mulInv(T, 8, q, 4, A.KF, 0); if (A.right) flip(T, 8); mul(T, 4, T, 0, T, 8); bl.quaternion.fromArray(T, 4); N.g0 = T[4]; N.g1 = T[5]; N.g2 = T[6]; N.g3 = T[7]; N.g4 = A.low.a.x - c2.x; N.g5 = A.low.a.y - c2.y; N.g6 = A.low.a.z - c2.z; turnBy(P3); bl.position.x = e0 - P3[0]; bl.position.y = e1 - P3[1]; bl.position.z = e2 - P3[2];

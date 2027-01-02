@@ -21,6 +21,7 @@ import { TOMMY_DEF } from './tommy.js';
 import { fitGrip, surfaceOf, surfaceDone } from './grips.js';
 import { anatomy, poseHand } from './anatomy.js';
 import { hands2On } from './hands2.js';
+import { newBody, handsKey } from './bodies.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export const FP_OFF = ss('rs_fparms') === '0';      // (sessionStorage rs_fparms = '0': the old view models, for comparing)
@@ -228,7 +229,7 @@ const SHIP = new Map(), near = (a, b, by) => Array.isArray(a) && a.length === b.
 export const fitStats = { file: 0, kept: 0, made: 0, not: 0, late: 0, log: [] };      // (from the file, from this device, worked out here; the file's isn't for this one, isn't here yet; log: [what, how, when, how long])
 function ship(ch) {
   if (!/^[a-z]+$/.test(ch) || ss('rs_fpship') === '0') return null; if (SHIP.has(ch)) return SHIP.get(ch).got; const s = { d: null, on: true }; SHIP.set(ch, s);
-  return s.got = fetch('./assets/squad/fpfits/' + ch + '.json' + VER).then(r => r.ok ? r.json() : null).then(d => { if (d && d.fmt === 1 && d.fits) s.d = d; }).catch(() => {}).then(() => { s.on = false; for (const x of QUEUE) if (x.ch === ch) x.hard = false; });      // (come in the middle of a round: looked at again)
+  return s.got = fetch('./assets/squad/fpfits/' + handsKey(ch) + '.json' + VER).then(r => r.ok ? r.json() : null).then(d => { if (d && d.fmt === 1 && d.fits) s.d = d; }).catch(() => {}).then(() => { s.on = false; for (const x of QUEUE) if (x.ch === ch) x.hard = false; });      // (come in the middle of a round: looked at again)
 }
 function shipped(body, S, g, spec, t) {
   const s = SHIP.get(body.ch), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (s && s.on) fitStats.late++; if (!e) return null;
@@ -343,7 +344,7 @@ export class FPArms {
   // (are these arms' hands the ones made again as one skin (js/hands2.js: Tommy's, behind his switch)? Asked before the
   // body's loaded too: by its model's switch. sndguns.js fpGrips: they hold a long gun's front from underneath)
   get under() { const b = this.bodies.get(this.ch); if (b && b.ready) { const D = b.rag.digits && b.rag.digits.lArmL; return !!(D && D.half); }
-    const def = this.ch && defOf(this.ch); try { return !!(def && def.model && hands2On(modelFor(def).url)); } catch (e) { return false; } }
+    const def = this.ch && defOf(this.ch); try { return !!(def && def.model && (newBody(def) || hands2On(modelFor(def).url))); } catch (e) { return false; } }
   // grips likely to be needed soon, fitted in the background ([{ S, grip }])
   prefit(list, first = false) { if (!this.ch) return; const b = this.bodies.get(this.ch), add = [];
     for (const x of list) { if (!x || !x.grip) continue; const k = this.ch + '|' + x.S + '|' + x.grip.key; if (FITS.has(k)) continue;
@@ -494,7 +495,11 @@ export class FPArms {
       // (w.grip: the fingers as that grip, fitted, has them on its thing (gw of the way), once it's fitted: never fitted here)
       if (w.grip && (w.gw ?? 1) > 0) { const f = FITS.get(this.ch + '|' + S + '|' + w.grip.key); if (f) w.fit = f; }
       const R = frameTurn(al0, pa0, _v2, _v3, _q), fg = w.tip && D && D.h && D.h.fingers && D.h.fingers[w.tip];
-      _v4.copy(fg ? _tp.fromArray(fg.tip) : A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
+      // (hands made again open their fingers from where the scan had them (rig.js digitPose's keys: a new body's too), so the
+      // tip's where that puts it, end joint first: read off the scan, Ronnie's new hand pressed 1-2cm beside the bomb's keys)
+      const KO = fg && D.keys && D.keys.open, dn = ['thumb', 'index', 'middle', 'ring', 'pinky'].indexOf(w.tip); if (fg) _tp.fromArray(fg.tip);
+      if (KO && dn >= 0 && KO[dn]) for (let sg = 2; sg >= 0; sg--) { const pv = D.piv[dn * 3 + sg]; _tp.sub(pv).applyQuaternion(KO[dn][sg]).add(pv); }
+      _v4.copy(fg ? _tp : A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
     if (!w.obj || !w.grip) return null;
     const fit = w.fit = fitFor(b, S, w.grip); if (!fit) return null;
     w.obj.updateWorldMatrix(true, false);

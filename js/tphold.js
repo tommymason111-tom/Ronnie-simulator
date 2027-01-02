@@ -80,7 +80,7 @@ function pocketOf(r, kH) {
 // run: 0..1 into the sprint carry, kick: 0..1 a shot's kick, left: the left hand's place on the gun (its own frame) or
 // null for none, sw: 0..1 a gun being switched (it dips out of sight and comes back up) }
 export function setHold(av, o) {
-  const H = av.tpHold || (av.tpHold = { w: 0, wL: 0, n: 0, seenN: -1, aimN: -1, miss: 9, up: null, upV: 0, lS: null, lV: new THREE.Vector3(), R: new THREE.Vector3(), L: new THREE.Vector3(), placedN: -1, dw: 0, let: 0, armQ: null });
+  const H = av.tpHold || (av.tpHold = { w: 0, wL: 0, n: 0, seenN: -1, aimN: -1, miss: 9, up: null, upV: 0, lS: null, lV: new THREE.Vector3(), R: new THREE.Vector3(), L: new THREE.Vector3(), dX: new THREE.Vector3(), dq: new THREE.Quaternion(), up1: false, placedN: -1, dw: 0, let: 0, armQ: null });
   H.gm = o.gm; H.kind = o.kind || 'rifle'; H.run = o.run || 0; H.kick = o.kick || 0; H.left = o.left || null; H.leftFore = !!o.leftFore; H.sw = o.sw || 0; H.grip = o.grip || null; H.ufit = o.ufit || null; H.swing = o.swing || 0; H.n++;
   return H;
 }
@@ -145,8 +145,8 @@ export function holdPlace(av, fk, dt) {
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
     _Xa.set(gR.x, my, gR.z + (0.28 * kH - (H.near || 0)) / s).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
   } else if (K === 'rifle') {      // the butt in the right shoulder's pocket (a little in from the joint, under the collarbone)
-    const deep = 0.03 * kH, out = pocketOf(r, kH);      // (looking steeply up or down it goes back in, or the far hand doesn't reach)
-    _v.set(0.055 * kH, -0.035 * kH, out + (deep - out) * smooth(clamp(Math.abs(pitch) / 0.7, 0, 1))).applyQuaternion(C.q).add(_sR);
+    const st = r.rig && r.rig.stock, deep = 0.03 * kH + (st ? st[2] : 0), out = pocketOf(r, kH);      // (stock: a new body's shoulder isn't quite where it was, and its chest is: tools/rig/newbody. Looking steeply up or down it goes back in, or the far hand doesn't reach)
+    _v.set(0.055 * kH - (st ? st[0] : 0), -0.035 * kH + (st ? st[1] : 0), out + (deep - out) * smooth(clamp(Math.abs(pitch) / 0.7, 0, 1))).applyQuaternion(C.q).add(_sR);
     _Xa.copy(buttOf(gm)).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
     // (one whose grip's right by its butt (the flamer's): out in front by as much as the firing arm's elbow needs, folded as far as one goes)
     { const near = 0.3 * kH - _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(_sR).length(); if (near > 0) _Xa.add(_v.set(0, 0, -near).applyQuaternion(_qa)); }
@@ -181,17 +181,21 @@ export function holdPlace(av, fk, dt) {
   // left hand going to it as it comes (js/armpath.js). The arm used to jump onto the grip in one frame, 40cm at the shoulder
   if (H.placedN !== H.n - 1) { H.dw = 0; H.p0 = H.p0 || new THREE.Vector3(); H.q0 = H.q0 || new THREE.Quaternion(); inHand(r, H.p0, H.q0); }
   H.dw = Math.min(1, H.dw + clamp(dt || 0, 0, 0.1) / DRAW); const de = smooth(H.dw);
-  if (de < 1) { _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(C.p).applyQuaternion(_q.copy(C.q).invert());      // (the grip, in the chest's frame: round the front of them from where the hand was, not straight across through a stomach)
+  H.dq.copy(_qa); const up = de < 1;
+  if (up) { _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(C.p).applyQuaternion(_q.copy(C.q).invert());      // (the grip, in the chest's frame: round the front of them from where the hand was, not straight across through a stomach)
     const P = H.p0, r0 = Math.hypot(P.x, P.z), r1 = Math.hypot(_v.x, _v.z), t0 = Math.atan2(P.z, P.x), t = t0 + wrap(Math.atan2(_v.z, _v.x) - t0) * de, rr = r0 + (r1 - r0) * de;
     _v4.set(Math.cos(t) * rr, P.y + (_v.y - P.y) * de, Math.sin(t) * rr).applyQuaternion(C.q).add(C.p);
-    _qa.slerp(_qd.copy(C.q).multiply(H.q0), 1 - de); _Xa.copy(gR).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v4); }
+    H.dq.slerp(_qd.copy(C.q).multiply(H.q0), 1 - de); H.dX.copy(gR).multiplyScalar(s).applyQuaternion(H.dq).negate().add(_v4); } else H.dX.copy(_Xa);
   H.de = de;
-  { const o = r.gunOut; r.gunFore = !!H.leftFore; if (o && r.gunOf !== gm) o.fill(0); r.gunOf = gm; if (o) _Xa.add(_v.set(o[0], o[1], o[2]).applyQuaternion(C.q)); }      // (and as far out from him as both arms need to be clear of him: js/armpath.js)
+  { const o = r.gunOut; r.gunFore = !!H.leftFore; if (o && r.gunOf !== gm) o.fill(0); r.gunOf = gm; if (o) { _v.set(o[0], o[1], o[2]).applyQuaternion(C.q); _Xa.add(_v); H.dX.add(_v); } }      // (and as far out from him as both arms need to be clear of him: js/armpath.js)
   // the gun where the body has it (drawn: a body drawn bigger has its hands further out, the gun goes with them)
+  // (on its way up, it's drawn there once the body has been (holdDrawn). Till then it's put where it's going, and that's where the left hand goes, straight there to meet it:
+  // sent after it, the hand went down round a stomach to the other hip and up again with it, its elbow in and out of their side)
+  if (up && !PATH.path) { _qa.copy(H.dq); _Xa.copy(H.dX); } H.up1 = up && !!PATH.path;
   gm.quaternion.copy(_qa); gm.position.copy(_Xa); if (r.drawn) r.drawn(gm.position); H.placedN = H.n;
   // where the hands go: the right on the grip; the left on the front (or wherever the reload has it), eased in the
   // gun's own frame (a reload's steps are joined up, never a jump, and never behind the gun)
-  H.R.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa);
+  H.R.copy(gR).multiplyScalar(s).applyQuaternion(H.dq).add(H.dX);
   let left = H.left; if (left && H.leftFore) { const nL = gunNode(gm, 'grip_L', _v2); if (nL) left = nL; }      // (its own grip_L when it names one)
   if (left) { if (!H.lS || H.wL <= 0.001) { H.lS = (H.lS || new THREE.Vector3()).copy(left); H.lV.set(0, 0, 0); }
     else for (const a of AX) { const c = crit(H.lS[a], H.lV[a], left[a], 24, clamp(dt || 0, 0, 0.1)); H.lS[a] = c.x; H.lV[a] = c.v; } }
@@ -356,13 +360,14 @@ function inHand(r, p, q) { const n = 'lArmR', D = r.digits && r.digits[n], F = D
 export function holdReady(av, gm) { const r = av.c && av.c.rag, H = av.tpHold, cb = r && r.bones && r.bones[r.list.indexOf(r.parts.chest)]; if (!H || !cb || r.mode !== 'anim' || !(r.digits && r.digits.lArmR)) return false;
   inHand(r, _hp, _qd); gm.quaternion.copy(cb.quaternion).multiply(_qd); _hp.applyQuaternion(cb.quaternion).add(cb.position); const gR = gunNode(gm, 'grip_R', _g) || _g.copy(H.grip || GRIP_R); gm.position.copy(gR).multiplyScalar(gm.scale.x || 1).applyQuaternion(gm.quaternion).negate().add(_hp); if (r.drawn) r.drawn(gm.position); return true; }
 // the gun in the right hand wherever that's been drawn, on its way to where the gun's held (main.js, once the body's drawn: js/armpath.js says how far off it is)
-export function holdDrawn(av) { const H = av.tpHold, r = av.c.rag, L = r.gunLag; if (!H || !L || L[3] !== (r.frameNo || 0) || H.placedN !== H.n || !H.gm) return;
+export function holdDrawn(av) { const H = av.tpHold, r = av.c.rag, L = r.gunLag; if (!H || H.placedN !== H.n || !H.gm) return; if (H.up1) { H.gm.quaternion.copy(H.dq); H.gm.position.copy(H.dX); if (r.drawn) r.drawn(H.gm.position); }
+  if (!L || L[3] !== (r.frameNo || 0)) return;
   _v.set(L[0], L[1], L[2]).applyQuaternion(r.bones[r.list.indexOf(r.parts.chest)].quaternion); if (r.group) _v.multiply(r.group.scale); H.gm.position.add(_v); }
 const _ha = new THREE.Vector3(), _hn = new THREE.Vector3(), _hp = new THREE.Vector3(), _ht = new THREE.Vector3();
 function turnTo(H, r, S, at, w, dt) {
   const gm = H.gm, nL = gm.userData.nodes && gm.userData.nodes.grip_L, C = S === 'R' ? HOLD.grip : !H.leftFore ? HOLD.mag : nL && nL.userData.kind === 'vgrip' && !(H.short > 0.035) ? (gm.userData.nodes.grip_R && gm.userData.nodes.grip_R.position.z - nL.position.z < 0.18 ? HOLD.near : HOLD.front) : H.kind === 'pistol' ? HOLD.cup : HOLD.guard, was = H['turn' + S] || (H['turn' + S] = { a: C.a.clone(), n: C.n.clone(), off: C.off });
   const k = was.gm === gm ? 1 - Math.exp(-12 * clamp(dt || 0, 0, 0.1)) : 1; was.gm = gm; was.a.lerp(C.a, k).normalize(); was.n.lerp(C.n, k); was.n.addScaledVector(was.a, -was.n.dot(was.a)).normalize(); was.off += (C.off - was.off) * k;      // (one hold to the next (a reload), not in one frame)
-  const q = gm.quaternion; _hn.copy(was.n).applyQuaternion(q); askHand(r, 'lArm' + S, w, _ha.copy(was.a).applyQuaternion(q), _hn, _hp.copy(at).addScaledVector(_hn, -was.off * r.height / 1.68), _ht.copy(C.t).applyQuaternion(q), C.fx);
+  const q = S === 'R' ? H.dq : gm.quaternion; _hn.copy(was.n).applyQuaternion(q); askHand(r, 'lArm' + S, w, _ha.copy(was.a).applyQuaternion(q), _hn, _hp.copy(at).addScaledVector(_hn, -was.off * r.height / 1.68), _ht.copy(C.t).applyQuaternion(q), C.fx);
 }
 // the hands round what they hold: closed on the grip (the gait's walk and the clips' swing leave the wrists alone)
 export function holdHands(av, w, dt) {
