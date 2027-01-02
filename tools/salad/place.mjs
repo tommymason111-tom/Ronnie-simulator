@@ -46,13 +46,13 @@ export class Place {
   static from(x, y, z, ry, k = 1) { const c = cos(ry), s = sin(ry); return (a, b, d) => [x + (c * a + s * d) * k, y + b * k, z + (c * d - s * a) * k]; }
 
   // the ground right up to the back of the boards, all the way round but for the goals: from the bowl's own lip out to the square hole left for it
-  apron(S, mt) {
+  apron(S, mt, hole = 9.4) {
     const C = S.cols, X = W + 0.6, Z = L + 0.4, y = G - 0.02, up = (...q) => { const n = cross(sub(q[1], q[0]), sub(q[2], q[0]))[1]; return n < 0 ? q.reverse() : q; }, at = C.map(c => { const x = c.p[0] - c.n[0] * 0.5, z = c.p[2] - c.n[2] * 0.5, end = abs(z) > BOWL.L - 0.6 && abs(x) < W - 1; return { end, a: [x, y, z], b: end ? [x, y, Math.sign(z) * Z] : [Math.sign(x) * X, y, z] }; });
-    for (let i = 0; i + 1 < at.length; i++) { const p = at[i], q = at[i + 1]; if (p.end && q.end && min(abs(p.a[0]), abs(q.a[0])) < 9.4) continue; this.quad(...up(p.a, q.a, q.b, p.b), mt, { step: 12 }); if (p.end !== q.end) this.tri(...up(p.b, q.b, [Math.sign(p.a[0]) * X, y, Math.sign(p.a[2]) * Z]), mt); } return this;
+    for (let i = 0; i + 1 < at.length; i++) { const p = at[i], q = at[i + 1]; if (p.end && q.end && min(abs(p.a[0]), abs(q.a[0])) < hole) continue; this.quad(...up(p.a, q.a, q.b, p.b), mt, { step: 12 }); if (p.end !== q.end) this.tri(...up(p.b, q.b, [Math.sign(p.a[0]) * X, y, Math.sign(p.a[2]) * Z]), mt); } return this;
   }
 
   // somebody watching (folk.mjs), their feet at y; sit: on something, and y's the top of it. gear: one of these in their hands, if it's asked for; k: how big; hop: 0 for somebody who doesn't get excited
-  one(x, y, z, nx, nz, { gear = null, k = 1, hop = true, sit = false } = {}) {
+  one(x, y, z, nx, nz, { gear = null, k = 1, hop = true, sit = false } = {}) { if (Array.isArray(gear)) gear = null;
     const i = ++this.seen + 300, s = 1.95 * (0.93 + 0.13 * rnd(i, 41)) * k, L = this.folk.filter(w => !!w.sit === !!sit && (!gear || sit || w.gear === gear)), T = L.reduce((a, w) => a + (w.n || 1), 0); let q = rnd(i, 42) * T, w = L[0]; for (const e of L) { q -= e.n || 1; if (q <= 0) { w = e; break; } }
     const pick = (l, j) => floor(rnd(i, j) * l.length * 0.9999), ry = face(nx, nz) + (rnd(i, 43) - 0.5) * 0.45; w.list.push([x, y - (sit ? 0.83 * s : 0), z, ry, s, hop ? 0.12 + 0.86 * rnd(i, 45) : 0, pick(POTS.skin, 46), pick(POTS.hair, 47), pick(POTS.leg, 48), pick(POTS[this.who], 49), (z > 0) !== (rnd(i, 50) < 0.14) ? 0 : 1]); return this;
   }

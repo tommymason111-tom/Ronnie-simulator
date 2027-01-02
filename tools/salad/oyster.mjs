@@ -1,30 +1,31 @@
 // THE OYSTERFLEET'S CAR PARK (docs/salad.md ARENAS; put in its file by tools/salad/bowl.mjs): what's round the pitch, late on a summer evening. The hotel's from the photos the
 // pub's own outside was built from (js/levels/oysterExterior.js): brick below, black boards above, orange tiles, white bargeboards, gold letters, a maroon porch. It's behind the
 // end you attack if you're side 0; its long wing and the beer garden down the right; the lake, the ducks and the sun going down behind the other end; cars down the left
-import { Place, Far, G, W, L, M, of, col, cars, car, rnd, loop } from './place.mjs'; import { rims } from './dress.mjs'; import { Pile, sphere, egg, join, rod, lerp } from './solid.mjs';
+import { Place, Far, G, W, L, M, of, col, cars, car, rnd, loop } from './place.mjs'; import { rims } from './dress.mjs'; import { BOWL } from '../../js/salad/sim.js'; import { Pile, sphere, egg, join, rod, lerp } from './solid.mjs';
 const { PI, sin, cos, abs, max, min } = Math; export const SUN = [0.2425, 0.1455, 0.9592];
 const BRICK = of('brick', '#b4633f', 0.12), BLACK = of('boards', '#2a2624', 0.25), TILE = of('tiles', '#b4532a', 0.2), WHITE = M('#e6e3da', 0.35), OAK = M('#3a2416', 0.3), IRON = M('#1b1c20', 0.5), MAROON = M('#7a1a2e', 0.4), STEEL = M('#8f959c', 0.7), TAR = of('ground', '#686670', 0.1);
 
+const BAY = BOWL.GW + 3.9, ZB = BOWL.L + 10.1;
 export function dress({ S }) {
-  const P = new Place('oyster'), w = P.world, C = cars(P), PINTS = ['flag', 'pint', 'pint', 'scarf', '', '']; rims(w, S, M([0.42, 0.44, 0.47], 0.9));
+  const P = new Place('oyster', 'pub'), w = P.world, C = cars(P), PINTS = null; rims(w, S, M([0.42, 0.44, 0.47], 0.9), false); for (const e of [1, -1]) cones(P, e);
 
   P.tally('before: the groun');
   // ---- the ground: tarmac all round, up to the hotel's pavement and the lake; bays marked out where the cars are; and nothing to see under it
-  { const n = 14, X = W + 88, Z0 = -(L + 66), Z1 = L + 15.5; for (const [x0, x1, z0, z1] of [[-X, -W - 0.6, Z0, Z1], [W + 0.6, X, Z0, Z1], [-W - 0.6, W + 0.6, Z0, -L - 0.4], [-W - 0.6, W + 0.6, L + 0.4, Z1]]) P.quad([x0, G, z1], [x1, G, z1], [x1, G, z0], [x0, G, z0], TAR, { step: n }); P.quad([-X, -3, Z1], [X, -3, Z1], [X, -3, Z0], [-X, -3, Z0], M('#17171b', 0), { step: 99 }); }
-  P.apron(S, TAR);
+  { const n = 14, X = W + 88, Z0 = -(L + 66), Z1 = L + 15.5; for (const [x0, x1, z0, z1] of [[-X, -W - 0.6, Z0, Z1], [W + 0.6, X, Z0, Z1], [-W - 0.6, W + 0.6, Z0, -ZB], [-W - 0.6, W + 0.6, ZB, Z1], [-W - 0.6, -BAY, -ZB, -L - 0.4], [BAY, W + 0.6, -ZB, -L - 0.4], [-W - 0.6, -BAY, L + 0.4, ZB], [BAY, W + 0.6, L + 0.4, ZB]]) P.quad([x0, G, z1], [x1, G, z1], [x1, G, z0], [x0, G, z0], TAR, { step: n }); P.quad([-X, -3, Z1], [X, -3, Z1], [X, -3, Z0], [-X, -3, Z0], M('#17171b', 0), { step: 99 }); }
+  P.apron(S, TAR, BAY + 0.1);
   const line = (x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), a = -dz / l * 0.13, b = dx / l * 0.13, y = G + 0.03; P.quad([x0 + a, y, z0 + b], [x1 + a, y, z1 + b], [x1 - a, y, z1 - b], [x0 - a, y, z0 - b], M('#b9b8b2', 0.1), { step: 99 }); };
 
   P.tally('before: the low w');
   // ---- the low wall round the pitch, for sitting on, and who's sat on it
-  { const o = loop(2.7), o2 = loop(3.7), n = 60, h = 1.15; for (let i = 0; i < n; i++) { const [x0, z0] = o.at(i / n), [x1, z1] = o.at((i + 1) / n), [X0, Z0] = o2.at(i / n), [X1, Z1] = o2.at((i + 1) / n), u = i * 6.1; P.quad([x0, G, z0], [x1, G, z1], [x1, G + h, z1], [x0, G + h, z0], BRICK, { step: 99, u0: u }); P.quad([x0, G + h, z0], [x1, G + h, z1], [X1, G + h, Z1], [X0, G + h, Z0], M('#c9c1b2', 0.1), { step: 99 }); } }
-  P.row(3.2, G + 1.15, 3.5, 0.30, PINTS);
+  { const o = loop(2.7), o2 = loop(3.7), n = 60, h = 1.15; for (let i = 0; i < n; i++) { const [x0, z0] = o.at(i / n), [x1, z1] = o.at((i + 1) / n), [X0, Z0] = o2.at(i / n), [X1, Z1] = o2.at((i + 1) / n), u = i * 6.1; if (min(abs(x0), abs(x1)) < BAY && abs(z0) > L - 1) continue; P.quad([x0, G, z0], [x1, G, z1], [x1, G + h, z1], [x0, G + h, z0], BRICK, { step: 99, u0: u }); P.quad([x0, G + h, z0], [x1, G + h, z1], [X1, G + h, Z1], [X0, G + h, Z0], M('#c9c1b2', 0.1), { step: 99 }); } }
+  { const o = loop(3.2), q = loop(4.9), n = 78; for (let i = 0; i < n; i++) { const t = (i + 0.5 * rnd(i, 200)) / n, sat = rnd(i, 201) < 0.55, [x, z, nx, nz] = (sat ? o : q).at(t); if (abs(x) < BAY + 1.5 && abs(z) > L || rnd(i, 202) < 0.16) continue; P.one(x, sat ? G + 1.15 : G, z, nx, nz, { sit: sat }); } }
 
   P.tally('before: everybody');
   // ---- everybody's cars, some of them stood on
-  let n = 0; const park = (x, z, ry, o = {}) => { n++; car(P, C, x, G, z, ry, n, { on: rnd(n, 70) < 0.55 ? 1 + Math.floor(rnd(n, 71) * 3) : 0, gear: PINTS, ...o }); };
+  let n = 0; const park = (x, z, ry, o = {}) => { n++; car(P, C, x, G, z, ry, n, { on: rnd(n, 70) < 0.25 ? 1 : 0, gear: PINTS, ...o }); };
   for (let i = 0; i < 13; i++) { const z = -46 + i * 7.1; if (i !== 4 && i !== 9) park(-W - 11.4, z, rnd(i, 1) < 0.3 ? -PI / 2 : PI / 2); line(-W - 17.5, z - 3.55, -W - 6.2, z - 3.55); if (i % 2 && i < 12) park(-W - 27.5, z + 3, rnd(i, 2) < 0.4 ? -PI / 2 : PI / 2, { on: 0 }); }
   for (let i = 0; i < 9; i++) { const z = 41 - i * 7.1; if (i > 1 && i !== 5) park(W + 11.4, z - 20, rnd(i, 3) < 0.3 ? PI / 2 : -PI / 2); line(W + 6.2, z - 16.4, W + 17.5, z - 16.4); }
-  for (const x of [-40, -32.8, -25.6, 16.5, 31, 38.2]) { park(x, -L - 11.2, x === -32.8 ? 0 : PI); line(x - 3.6, -L - 6, x - 3.6, -L - 17); } for (const x of [-37, -29.8, -15.4, 20, 27.2, 41.6]) { park(x, L + 10.4, x === 20 ? PI : 0, { on: 1 + (n % 3) }); line(x - 3.6, L + 5.4, x - 3.6, L + 15.5); }
+  for (const x of [-40, -32.8, -25.6, 16.5, 31, 38.2]) { park(x, -L - 11.2, x === -32.8 ? 0 : PI); line(x - 3.6, -L - 6, x - 3.6, -L - 17); } for (const x of [-37, -29.8, -15.4, 20, 27.2, 41.6]) { park(x, L + 10.4, x === 20 ? PI : 0, { on: n % 2 }); line(x - 3.6, L + 5.4, x - 3.6, L + 15.5); }
 
   P.tally('before: THE HOTEL');
   // ---- THE HOTEL
@@ -68,7 +69,9 @@ export function dress({ S }) {
   { const gx = W + 21, gz = 27, f = Place.from(gx, G, gz, 0); P.set(gx, G, gz, 0, () => { const R = 8; w.turned([[R + 1.2, 7.2], [R + 1.1, 7.6], [R * 0.5, 11], [0.5, 13.4], [0, 13.5]], 0, 0, 0, 1, 8, { mats: [WHITE, M('#8a3f22', 0.2), M('#7a351c', 0.2), M('#6a2c16', 0.2)] }); for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI, x = cos(a) * R, z = sin(a) * R; w.tube([[x, 0, z], [x, 7.3, z]], 0.24, 5, { mat: WHITE, caps: false }); }
       w.turned([[5.2, 0], [5.2, 2.5], [5.7, 2.5], [5.7, 2.9], [4.6, 2.9]], 0, 0, 0, 1, 8, { mats: [M('#5a3a20', 0.3), OAK, OAK, OAK] }); w.turned([[3.0, 0], [3.0, 5.6], [0, 5.6]], 0, 0, 0, 1, 8, { mat: M([0.50, 0.24, 0.08], 0.3, { em: 0.22 }) }); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI, h = 0.7 + 0.5 * rnd(i, 66); w.turned([[0.17, 0], [0.17, h], [0.06, h + 0.25], [0.06, h + 0.5]], cos(a) * 3.3, 3.2 + (i % 2) * 0.0, sin(a) * 3.3, 1, 5, { mat: M([[0.06, 0.30, 0.10], [0.55, 0.20, 0.03], [0.65, 0.62, 0.55]][i % 3], 0.9) }); } w.turned([[3.6, 3.0], [3.6, 3.2], [2.9, 3.2]], 0, 0, 0, 1, 8, { mat: OAK }); }); for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; P.lamp(f(cos(a) * 9.2, 7.0, sin(a) * 9.2), i % 3 ? [1, 0.62, 0.24] : [1, 0.30, 0.12], 1.3); } P.lamp(f(0, 5, 0), [0.42, 0.22, 0.07], 11);
     for (const [x, z, y] of [[0, -6.6, 0], [-6.4, -2, 0], [-6.4, 2.4, 0], [-4.4, 6.0, 0]]) { const p = f(x, y, z); P.one(p[0], p[1] + 0.4, p[2], 1, 0, { gear: PINTS }); }
-    for (const [x, z] of [[-9.5, 13], [-9, -13.4]]) P.set(gx + x, G, gz + z, 0.3, () => table(P)); }
+    for (const [x, z, a] of [[10, -2, 0.1], [10, 7.5, -0.15], [10.4, 42, 0.2], [20, 9.5, 0.5], [20, 46, -0.3], [32, 18, 0.2], [33, 38, 0.9]]) { P.set(W + x, G, z, a, () => table(P)); const q = Place.from(W + x, G, z, a); for (const e of [1, -1]) for (const u of [-1.3, 1.2]) if (rnd(x + u, z + e) > 0.28) { const p = q(u, 1.5, e * 2.35); P.one(p[0], p[1], p[2], sin(a) * e, cos(a) * e, { sit: true }); } }
+    for (let i = 0; i < 9; i++) { const a = i * 2.3, q = 10.6 + 2 * rnd(i, 210), x = gx + cos(a) * q, z = gz + sin(a) * q; if (x > W + 6) P.one(x, G, z, cos(a), sin(a)); } }
+  P.tally('garden'); around(P, hotel);
 
   P.tally('before: behind th');
   // ---- behind the other end: a rail, reeds, the lake, a fountain, ducks, willows
@@ -85,8 +88,9 @@ export function dress({ S }) {
   // ---- down the left: a skip, trolleys, cones, the wall at the back, trees behind it
   P.set(-W - 12, G, 6.8 - 7.1 * 2.9, PI / 2 + 0.12, () => skip(P)); P.set(-W - 11.5, G, 17.6, 0, () => { for (let i = 0; i < 4; i++) trolley(P, -3.2 + i * 1.5, 0.3 * i, -0.5); trolley(P, 4.4, 3.2, 0.9, true); });
   for (const [x, z] of [[-W - 6.4, -32], [-W - 6.6, -4], [W + 6.6, 7], [W + 7.2, 11], [-20, -L - 6.5], [12, L + 6.8], [8, L + 7.6], [9.5, -L - 7]]) cone(P, x, G, z);
-  { const x = -W - 40; P.set(x, G, -8, PI / 2, () => { P.box(-62, 0, -0.6, 70, 4.6, 0, BRICK, { sides: 'f', step: 12 }); P.box(-62, 4.6, -0.8, 70, 5.1, 0.2, M('#c9c1b2'), { sides: 'ft', step: 12 }); for (const [X, k, w2, h2] of [[-24, 'free', 13.6, 3.4], [22, 'park', 7, 3.5]]) P.quad([X - w2 / 2, 0.8, 0.12], [X + w2 / 2, 0.8, 0.12], [X + w2 / 2, 0.8 + h2, 0.12], [X - w2 / 2, 0.8 + h2, 0.12], M([1, 1, 1], 0.3, { em: 0.12 }), { pic: P.at(k), step: 99 }); }); for (let i = 0; i < 15; i++) if (rnd(i, 110) > 0.25) P.one(x + 0.3, G + 5.1, -58 + i * 7.6 + 3 * rnd(i, 111), -1, 0, { gear: PINTS });
-    for (let i = 0; i < 9; i++) P.tree(x - 9 - 6 * rnd(i, 120), G, -72 + i * 17 + 5 * rnd(i, 121), 17 + 7 * rnd(i, 122), 6.6 + 2.2 * rnd(i, 123), ['#3f5a26', '#4c6428', '#5c6a2a'][i % 3], i); }
+  { const x = -W - 36; P.set(x, G, -8, PI / 2, () => { P.box(-62, 0, -0.6, 70, 4.6, 0, BRICK, { sides: 'f', step: 12 }); P.box(-62, 4.6, -0.8, 70, 5.1, 0.2, M('#c9c1b2'), { sides: 'ft', step: 12 }); for (const [X, k, w2, h2] of [[-24, 'free', 13.6, 3.4], [22, 'park', 7, 3.5]]) P.quad([X - w2 / 2, 0.8, 0.12], [X + w2 / 2, 0.8, 0.12], [X + w2 / 2, 0.8 + h2, 0.12], [X - w2 / 2, 0.8 + h2, 0.12], M([1, 1, 1], 0.3, { em: 0.12 }), { pic: P.at(k), step: 99 }); }); for (let i = 0; i < 15; i++) if (rnd(i, 110) > 0.5) P.one(x + 0.3, G + 5.1, -58 + i * 7.6 + 3 * rnd(i, 111), -1, 0, { sit: true });
+    for (let i = 0; i < 6; i++) bungalow(P, x - 17, -68 + i * 28, PI / 2, i);
+    for (let i = 0; i < 9; i++) P.tree(x - 5 - 3 * rnd(i, 120), G, -74 + i * 18.5 + 5 * rnd(i, 121), 17 + 7 * rnd(i, 122), 6.6 + 2.2 * rnd(i, 123), ['#3f5a26', '#4c6428', '#5c6a2a'][i % 3], i); }
   for (const [x, z, h] of [[W + 58, 8, 19], [W + 50, 62, 17], [-64, -L - 44, 22], [60, -L - 40, 20], [72, -L - 20, 18]]) P.tree(x, G, z, h, h * 0.36, '#46602a', x);
 
   P.tally('before: floodligh');
@@ -96,6 +100,39 @@ export function dress({ S }) {
 
   P.tally('lights'); P.light(SUN); return P.done({ sky: far(P) });
 }
+
+// ---------------------------------------------------------------- the goals: a cone for a post, one each side, as big as the goal is high; orange at the orange end, blue at the blue. They're stood just past where the ball can
+// get to, down in a bay with brick sides; the boards in front of them are wire (js/levels/arenas.js kerb), or you'd only see the top halves
+function cones(P, e) {
+  const w = P.world, L0 = BOWL.L, a = BAY, za = L0 + 0.3, Z = (z) => e * z, FL = of('ground', '#5d5b64', 0.1), c = e > 0 ? M([1.0, 0.20, 0.015], 0.45) : M([0.02, 0.26, 0.95], 0.45), cc = { ...c, em: 0.22 }, wh = { ...M([0.94, 0.94, 0.92], 0.6), em: 0.16 }, H = BOWL.GH + 0.5;
+  for (const s of [1, -1]) { const x = s * (BOWL.GW + 0.2 + 1.7), z = Z(L0 + 0.3 + 1.7); P.box(x - 1.65, -0.1, z - 1.65, x + 1.65, 0.36, z + 1.65, M('#1d1d21', 0.3), { step: 99 }); w.turned([[1.44, 0.36], [1.38, 0.5], [1.16, 1.75], [0.97, 2.85], [0.78, 3.9], [0.60, 4.95], [0.34, H - 0.15], [0.20, H], [0, H]], x, 0, z, 1, 20, { mats: [cc, cc, wh, cc, wh, cc, cc, cc] }); }
+  const q = (...p) => P.quad(...(e > 0 ? p : [p[1], p[0], p[3], p[2]]), BRICK, { step: 6 }); P.quad(...(e > 0 ? [[-a, -0.12, ZB], [a, -0.12, ZB], [a, -0.12, za], [-a, -0.12, za]] : [[-a, -0.12, -za], [a, -0.12, -za], [a, -0.12, -ZB], [-a, -0.12, -ZB]]), FL, { step: 6 });
+  q([a, -0.2, Z(ZB)], [-a, -0.2, Z(ZB)], [-a, G + 0.1, Z(ZB)], [a, G + 0.1, Z(ZB)]); q([a, -0.2, Z(za)], [a, -0.2, Z(ZB)], [a, G + 0.1, Z(ZB)], [a, G + 0.1, Z(za)]); q([-a, -0.2, Z(ZB)], [-a, -0.2, Z(za)], [-a, G + 0.1, Z(za)], [-a, G + 0.1, Z(ZB)]);
+  w.tube([[-a, G + 1.3, Z(za + 1)], [-a, G + 1.3, Z(ZB)], [a, G + 1.3, Z(ZB)], [a, G + 1.3, Z(za + 1)]], 0.1, 5, { mat: IRON }); for (const x of [-a, -6.5, 0, 6.5, a]) w.tube([[x, G, Z(ZB)], [x, G + 1.3, Z(ZB)]], 0.09, 4, { mat: IRON, caps: false });
+  for (let i = 0; i < 6; i++) P.one(-9.5 + i * 3.8 + rnd(i, 220 + e), G, Z(ZB + 1.1 + 0.9 * rnd(i, 222 + e)), 0, e);
+}
+// ---------------------------------------------------------------- what makes it a pub's car park and not any old one
+function around(P, hotel) {
+  const w = P.world, HZ = -(L + 27), LAWN = of('grass', '#5c7a32'), HEDGE = of('leaves', '#47602c', 0), CREAM = M('#ece4d0', 0.1);
+  // black lamp posts with a basket of flowers each side
+  for (const [x, z] of [[-W - 20.5, -44], [-W - 20.5, -14], [-W - 20.5, 17], [-W - 20.5, 46], [-24, -L - 20], [13, -L - 20], [W + 18.5, -2], [W + 27, 30], [-26, L + 12.5], [24, L + 12.5]]) { w.tube([[x, G, z], [x, G + 9.6, z]], (t) => 0.24 - 0.1 * t, 7, { mat: IRON }); w.turned([[0.55, 0], [0.5, 0.9], [0.28, 1.2]], x, G, z, 1, 8, { mat: IRON }); w.turned([[0.35, 0], [0.62, 1.0], [0.62, 1.1], [0, 1.6]], x, G + 9.6, z, 1, 6, { mats: [M([1, 0.86, 0.62], 0.5, { em: 0.5 }), IRON, IRON] }); w.tube([[x - 1.5, G + 7.3, z], [x + 1.5, G + 7.3, z]], 0.07, 4, { mat: IRON }); for (const s of [1, -1]) flowers(P, x + s * 1.5, G + 6.4, z, 0.95); P.lamp([x, G + 10.1, z], [0.9, 0.62, 0.32], 3); }
+  // the front of the pub: tubs, baskets along the walkway, bunting on it, benches, the board out on the pavement, somebody having a smoke
+  for (let i = 0; i < 6; i++) { const [x, y, z] = hotel(-7.6 + i * 6.2, 5.3, 5.4); flowers(P, x, y, z, 0.9); } for (const x of [-34, -21.6, -10.4, 1, 14, 26, 33.5, 41.5]) { const [a, b, c] = hotel(x, 0.25, 8.6); P.box(a - 1.3, b, c - 0.6, a + 1.3, b + 1.1, c + 0.6, OAK, { step: 99 }); for (const u of [-0.7, 0.7]) flowers(P, a + u, b + 1.5, c, 0.75); }
+  for (let i = 0; i < 24; i++) { const a = hotel(-10.8 + i * 1.57, 9.05, 5.25), b = hotel(-10.8 + (i + 0.85) * 1.57, 9.05, 5.25), m = hotel(-10.8 + (i + 0.42) * 1.57, 7.75, 5.25); P.tri(m, b, a, i % 2 ? MAROON : CREAM); }
+  for (const x of [-28, 7.5, 20]) { const [a, b, c] = hotel(x, 0.25, 7.2); P.box(a - 2.3, b + 0.85, c - 0.5, a + 2.3, b + 1.0, c + 0.5, OAK, { step: 99 }); P.box(a - 2.3, b + 1.3, c - 0.6, a + 2.3, b + 2.1, c - 0.45, OAK, { step: 99 }); for (const s of [1, -1]) P.box(a + s * 2 - 0.12, b, c - 0.5, a + s * 2 + 0.12, b + 1.5, c + 0.5, IRON, { step: 99 }); for (const u of [-1.2, 1]) P.one(a + u, b + 1.0, c, 0, -1, { sit: true }); }
+  { const [a, b, c] = hotel(-7.8, 0.25, 9.3); P.set(a, b, c, 0.35, () => { P.quad([-1.3, 0, 0.7], [1.3, 0, 0.7], [1.3, 3.0, 0.1], [-1.3, 3.0, 0.1], MAROON, { step: 99 }); P.quad([-1.1, 0.9, 0.54], [1.1, 0.9, 0.54], [1.1, 2.7, 0.19], [-1.1, 2.7, 0.19], M([1, 1, 1], 0.3, { em: 0.2 }), { pic: P.at('quiz'), step: 99 }); P.quad([1.3, 0, -0.7], [-1.3, 0, -0.7], [-1.3, 3.0, -0.1], [1.3, 3.0, -0.1], MAROON, { step: 99 }); }); }
+  for (let i = 0; i < 11; i++) { const [x, y, z] = hotel(-24 + i * 5.1 + 2 * rnd(i, 230), 0.25, 8.9 + rnd(i, 231)); P.one(x, y, z, 0, -1); }
+  // barrels by the kitchen
+  for (let i = 0; i < 9; i++) { const [x, y, z] = hotel(44 + (i % 4) * 1.5 + (i > 7 ? 1.2 : i > 3 ? 0 : 0), i > 7 ? 2.0 : 0, 6 + Math.floor(i / 4) * 1.5 * (i > 7 ? 0.4 : 1)); w.turned([[0.5, 0], [0.64, 0.15], [0.64, 0.55], [0.7, 0.65], [0.64, 0.75], [0.64, 1.5], [0.7, 1.6], [0.64, 1.7], [0.64, 1.85], [0.4, 1.95], [0, 1.9]], x, y, z, 1, 9, { mat: STEEL }); }
+  // a big tent for the do, in the corner by the pub: white, maroon round the edge, people under it
+  { const x = -W - 9, z = -L - 8, a = 8, h = 5.6; P.set(x, G, z, 0.5, () => { for (const [p, q] of [[-a, -a], [a, -a], [a, a], [-a, a]]) w.tube([[p, 0, q], [p, h, q]], 0.16, 5, { mat: WHITE, caps: false }); const C = [[-a, h, a], [a, h, a], [a, h, -a], [-a, h, -a]]; for (let i = 0; i < 4; i++) { const p = C[i], q = C[(i + 1) % 4], t = [0, h + 5, 0], ml = [lerp(p[0], 0, 0.5) * 0.88, h + 1.9, lerp(p[2], 0, 0.5) * 0.88], mr = [lerp(q[0], 0, 0.5) * 0.88, h + 1.9, lerp(q[2], 0, 0.5) * 0.88], cl = i % 2 ? CREAM : WHITE; P.quad(p, q, mr, ml, cl, { step: 99 }); P.tri(ml, mr, t, cl); P.tri(mr, ml, t, CREAM); P.quad(q, p, ml, mr, CREAM, { step: 99 }); const d = (v) => [v[0], v[1] - 1.1, v[2]]; P.quad(d(p), d(q), q, p, MAROON, { step: 99 }); P.quad(d(q), d(p), p, q, MAROON, { step: 99 }); } P.box(-5, 0, -4.5, 5, 2.3, -2.9, OAK, { top: CREAM, step: 99 }); }); const f = Place.from(x, G, z, 0.5); for (let i = 0; i < 9; i++) { const p = f(-5.5 + 11 * rnd(i, 240), 0, -1.5 + 8 * rnd(i, 241)); P.one(p[0], p[1], p[2], -0.6, -0.8); } P.lamp(f(0, 4.5, 0), [0.5, 0.32, 0.14], 9); }
+  // low hedges between the bays and round the garden, with a bit of lawn in it
+  const hedge = (x0, z0, x1, z1, h = 2.4, d = 1.1) => { const n = max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / 2.6)), ry = Math.atan2(x1 - x0, z1 - z0), len = Math.hypot(x1 - x0, z1 - z0); P.set(x0, G, z0, ry, () => w.sheet((u, v) => { const a = v * PI, b = 1 + 0.10 * sin(u * n * 5.1) + 0.08 * sin(u * n * 2.3 + v * 6), e = min(1, sin(min(u, 1 - u) * n * 1.6 + 0.35)); return [cos(a) * d * b * (0.75 + 0.25 * e), h * sin(a) ** 0.45 * b * (0.86 + 0.14 * e), u * len]; }, n * 2, 6, { mat: HEDGE })); };
+  hedge(-W - 21.5, -40, -W - 21.5, -18); hedge(-W - 21.5, 12, -W - 21.5, 42); hedge(W + 14.5, -6, W + 24, -6, 2.2); hedge(W + 39, 12, W + 39, 50, 3.2, 1.5); hedge(-24, -L - 20.6, -33, -L - 20.6, 1.8); hedge(13, -L - 20.6, 24, -L - 20.6, 1.8); hedge(-62, L + 13, -45, L + 13, 2.2); hedge(44, L + 13, 62, L + 13, 2.2);
+  P.quad([W + 15, G + 0.05, 52], [W + 40, G + 0.05, 52], [W + 40, G + 0.05, 9], [W + 15, G + 0.05, 9], LAWN, { step: 12 });
+}
+// next door, over the wall: a bungalow, its chimney, its dish, a bit of its garden
+function bungalow(P, x, z, ry, i) { P.set(x, G, z, ry, () => { const b = [BRICK, M('#d8cfbc', 0.1), of('brick', '#a8794f', 0.1), M('#cfd4d2', 0.1)][i % 4], a = 9.5; P.box(-a, 0, -6, a, 6.2, 6, b, { sides: 'frl', step: 12 }); P.roof(-a, -6, a, 6, 6.2, 12.6, i % 3 === 1 ? 'z' : 'x', of('tiles', ['#8a4a30', '#5a5450', '#7a3f2c'][i % 3], 0.15), b, WHITE, 1); for (const u of [-5.6, 5.6]) P.win(u, 2.0, 6.1, 4.4, 2.9, 3, rnd(i, u) < 0.6 ? 0.7 : 0); P.box(-1.2, 0, 6, 1.2, 4.9, 6.2, [MAROON, M('#22503a', 0.4), M('#1f3f6a', 0.4)][i % 3], { sides: 'f', step: 99 }); P.box(a * 0.45, 8, -2.4, a * 0.45 + 1.7, 14, -0.7, BRICK, { step: 99 }); if (i % 2) P.world.turned([[0.9, 0], [0.5, -0.2], [0, -0.28]], -a + 1.2, 5.2, 6.4, 2, 9, { mat: M('#c9ccd0', 0.4) }); }); }
 
 // ---------------------------------------------------------------- the bits and pieces
 function flowers(P, x, y, z, r) { const c = [[0.75, 0.05, 0.16], [0.9, 0.9, 0.86], [0.42, 0.10, 0.62], [0.95, 0.42, 0.05]]; P.world.turned([[0, -0.9], [r * 0.7, -0.4], [r * 0.85, 0]], x, y, z, 1, 7, { mat: M('#2a1a10') }); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = r * 0.75 * Math.sqrt(rnd(i, 7)); P.world.turned([[0, -0.3], [0.34, 0], [0, 0.3]], x + cos(a) * q, y + 0.2 + 0.3 * rnd(i, 8), z + sin(a) * q, 1, 5, { mat: M(i % 3 === 2 ? [0.10, 0.26, 0.04] : c[i % 4]) }); } }
