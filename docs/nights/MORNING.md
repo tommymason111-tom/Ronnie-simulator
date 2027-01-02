@@ -14,8 +14,8 @@ Choices made overnight, each one line to change.
 - **The static after a jump** is 1.9 seconds, down from 3.6. `this.st > 1.9` in `js/nights/index.js`.
 - **The kitchen camera** is lighter than the other eleven, because it's the one you have to keep looking at. `low ?` in `js/nights/index.js`.
 
-Look at, with the sound on: `scares_all.mp4` (all ten jumps, one after another), then `night4.mp4` (two minutes of night 4, twelve to six, with everything you can win on the table). `ronnie_close.jpg` and `others_close.jpg` are your models beside ours.
+Look at, with the sound on: `near.mp4` (them coming up to you: left, right, straight ahead, through the mask), `gold.mp4`, then `scares_all.mp4` (all ten jumps). Pictures: `plan.jpg` (who comes which way), `cams.jpg` (the twelve cameras), `kitchen.jpg`, `gold.jpg`, `aidan_pint.jpg`. `night4.mp4` is from before the seat moved.
 
-**Measured (2 January):** loading peak about 440 MB (it was 624), twenty goes in a row leave nothing behind, a careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
+**Measured (2 January):** loading peak 448 MB, and about 535 MB while you play (plain free roam in the same pub: 743 and 780, measured the same way). A careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
 
 **Not done:** nobody has listened to it or tried it on a real phone, and the whole game's test suite hasn't been run on this branch (this mode's own tests, lint and the game picker pass). It isn't live.
