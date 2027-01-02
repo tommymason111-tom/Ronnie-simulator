@@ -34,16 +34,17 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
 import { characterGroup, GROUP } from './physics.js';
 import { fallStep, wayUp, upFirst, upNext } from './falls.js';      // (how they go down: a hit's fall)
 import { skinCaps, charGeo, charMat, shellGeo, forgetBody } from './quality.js';      // (QUALITY TIERS: quality.js)
-import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld, ownShoulders } from './rig.js';      // (a model with its own skeleton)
-import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
+import { rigOf, bindRig, bindRigSteps, useClips, syncRig, rigWorld, ownShoulders, rebindDigits } from './rig.js';      // (a model with its own skeleton)
+import { holdsPre, holdsPost, foodHolds } from './grips.js';      // (things held in the hands: their fit and place)
 import { skinTone } from './anatomy.js';      // (one skin tone head to toe: the arms' brought to the face's)
-import { handMesh } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
+import { handMesh, bodyCopy, wholeBones } from './handmesh.js';      // (each character's own hands made fine enough to bend: joined fingers parted, joints spread)
 import { fetchHands } from './handdata.js';
 import { jointRules } from './jointrules.js';
 import { after, goFirst } from './breath.js';
 import { fetchHands2, hands2, hands2On } from './hands2.js';      // (hands made again as one skin, behind a switch: Tommy first)
 import { remade, readFromSteps, isLent } from './letgo.js';
 import { armsWithin, armLive, armsPosing } from './joints.js';      // (what an arm can and can't do, for everybody)
+import { swellAt, bellyLine, SW } from './armpath.js';      // (...and how it gets from one place to another: it puts itself in joints.js ARMS.path)
 import { addLayers } from './layers.js';      // (a model in layers: its shirt and overshirt on the body's skeleton)      // (the finished hands, made beforehand)
 const HANDMESH_OFF = () => { try { return sessionStorage.getItem('rs_handmesh') === '0'; } catch (e) { return false; } };      // (sessionStorage rs_handmesh=0: the scans' hands as they were)
 
@@ -55,6 +56,8 @@ const spendHands = (rd) => { if (!rd || rd.spent || globalThis.__HANDS_BUILD || 
 // bit. Done after the body's up, two or three ms at a time, one person after another
 const ONES = []; let oneT = 0; const oneSet = (raw, done) => { if (globalThis.__HANDS_BUILD || globalThis.__HANDS2_BUILD) return; for (const k of ['position', 'normal', 'uv', 'skinIndex']) { const a = raw.attributes[k], b = done.attributes[k]; if (a && b && a.itemSize === b.itemSize && !Object.getOwnPropertyDescriptor(a, 'array').get && isLent(b.array)) ONES.push(readFromSteps(a, b.array)); } if (!oneT) oneT = setTimeout(oneTurn, 50); };
 function oneTurn() { const t = performance.now(); oneT = 0; while (ONES.length && performance.now() - t < 2) try { if (ONES[0].next().done) ONES.shift(); } catch (e) { ONES.shift(); console.warn('one set', e); } if (ONES.length) oneT = setTimeout(oneTurn, 10); }
+// (a new body's shape (js/bodies.js), its hands made in the file already: kept once for the model all the same, every body of it a copy of that)
+const KEPT = new WeakMap(), keptBody = (rig, geo) => { const n = geo.attributes.position.count; let c = KEPT.get(rig); if (!c || c.n !== n) KEPT.set(rig, c = { n, geo: wholeBones(geo) }); return bodyCopy(c.geo); };
 const SHAPED = new WeakMap();      // (a model's rig -> its finished shape's kept: 2 hands2.js has it, 1 handmesh.js)
 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
@@ -308,20 +311,20 @@ export const BEHIND = { rest: null };
 const NEVER = () => new Promise(() => {}), behind = (rag, shown = false) => { if (rag.gone && !rag.fp) return NEVER(); const p = rag.turns ? rag.turns() : BEHIND.rest && !rag.fp ? BEHIND.rest(shown, rag) : null; return p && p.then(() => (rag.gone ? new Promise(() => {}) : null)); };
 
 // a body's belly swell, point by point (addBellyMorph: what's what)
-function swellOf({ pos, si, sw, torso, coarse, kH, y0, y1, bellyY, zc, W, D }) {
-  const n = pos.count, d = new Float32Array(n * 3), v = new THREE.Vector3(); if (!pos.array || pos.array.length < n * 3) return d;      // (a body that's been let go of)
-  const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) { const b = si.getComponent(i, j); if (torso.has(coarse ? coarse[b] : b)) t += sw.getComponent(i, j); } return t; };
-  for (let i = 0; i < n; i++) {
-    v.fromBufferAttribute(pos, i); if (v.y < y0 - 0.12 * kH || v.y > y1 - 0.05 * kH) continue;
-    const fy = Math.exp(-(((v.y - bellyY) / (0.2 * kH)) ** 2)), fx = Math.exp(-((v.x / (W * 1.4)) ** 2)), front = THREE.MathUtils.smoothstep(v.z - zc, -D * 0.6, D * 0.9);
-    if (Math.abs(v.x) > W * 2.2) continue;                                               // (not the arms hanging by the sides)
-    const ts = torsoShare(i), belly = fy * fx * front * ts, waist = Math.exp(-(((v.y - (y0 + (y1 - y0) * 0.22)) / (0.22 * kH)) ** 2));
-    d[i * 3] = v.x * 0.38 * waist;                                                        // wider at the waist and hips (sideways: fine on a thigh whichever way it swings)
-    d[i * 3 + 1] = -0.035 * kH * belly;                                                   // the belly hangs a bit
-    d[i * 3 + 2] = 0.2 * kH * belly + (v.z - zc) * 0.25 * waist * ts;                     // out the front (and a bit deeper all round)
+function swellOf({ pos, si, sw, torso, coarse, S }) {
+  const n = pos.count, d = new Float32Array(n * 3), P = pos.array, { kH, y0, y1, W } = S; if (!P || P.length < n * 3) return d;      // (a body that's been let go of)
+  const share = torsoShare(si, sw, torso, coarse), lo = y0 - 0.12 * kH, hi = y1 - 0.05 * kH;
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1];
+    if (y < lo || y > hi || Math.abs(x) > W * 2.2) continue;                              // (not the arms hanging by the sides)
+    swellAt(S, x, y, P[i * 3 + 2], share(i));
+    d[i * 3] = SW[0]; d[i * 3 + 1] = SW[1]; d[i * 3 + 2] = SW[2];                          // (wider at the waist and hips, a round belly out the front, and a bit deeper behind: js/armpath.js swellAt)
   }
   return d;
 }
+// how much of a point of the skin is the torso's own, 0 to 1
+function torsoShare(si, sw, torso, coarse) { if (!si || !sw) return () => 1; const I = si.array, Q = sw.array, is = new Uint8Array(Math.max(256, coarse ? coarse.length : 0)); for (let b = 0; b < is.length; b++) is[b] = torso.has(coarse ? coarse[b] : b) ? 1 : 0;
+  if (sw.normalized || si.isInterleavedBufferAttribute || sw.isInterleavedBufferAttribute) return (i) => { let t = 0; for (let j = 0; j < 4; j++) if (is[si.getComponent(i, j)]) t += sw.getComponent(i, j); return t; };
+  return (i) => { const j = i * 4; return is[I[j]] * Q[j] + is[I[j + 1]] * Q[j + 1] + is[I[j + 2]] * Q[j + 2] + is[I[j + 3]] * Q[j + 3]; }; }
 // (made out here, not in addBellyMorph: a maker made in there would keep hold of the whole body, and the lobby's stage with it (tests/lobbyheld))
 const swellList = (o) => remade(new THREE.BufferAttribute(swellOf(o), 3), () => swellOf(o));
 export class Ragdoll {
@@ -588,7 +591,7 @@ export class Ragdoll {
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js). (A piece at a time: measured on a stand-in that reads as this body, and put on in one go at the end, so
     // nothing ever finds this one half done)
-    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); if (this.turns) await behind(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone;      /* (tools/rig/armtone.py) */ let geoH = geo; if (!HANDMESH_OFF()) try { const two = hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map }); geoH = two || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre && !handsPre.spent ? handsPre : null, url, map: mat.map }); if (geoH !== geo) { SHAPED.set(rig, two ? 2 : SHAPED.get(rig) || 1); if (two) spendHands(hands2Pre); spendHands(handsPre); oneSet(src.geometry, geoH); } } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ for (const _ of ownShoulders(this, geoH)) { gap = behind(this); if (gap) await gap; } this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
+    const rig = rigOf(src); if (rig) { gap = behind(this); if (gap) { await gap; const T = Object.create(this); for (const _ of bindRigSteps(T, rig, geo)) { gap = behind(this); if (gap) await gap; } Object.assign(this, T); useClips(this); if (this.turns) await behind(this); } else bindRig(this, rig, geo); this.rigged = true; this.armsToned = !!rig.tone; this.allToned = !!rig.own; if (rig.own) foodHolds(this.modelKey);      /* (a new body's holds are all in its own file, the bomb's too: nobody else's are fetched for it) */      /* (tools/rig/armtone.py) */ let geoH = geo; if (rig.hands) rebindDigits(this, rig, geo, { L: rig.hands.L.made, R: rig.hands.R.made }, geo.attributes.position.count), geoH = keptBody(rig, geo), SHAPED.set(rig, SHAPED.get(rig) || 1), oneSet(src.geometry, geoH);      /* (a new body's hands are made already, finer than these: js/bodies.js) */ else if (!HANDMESH_OFF()) try { const two = hands2On(url) && hands2(this, rig, geo, hands2Pre, { rebuild: this.remakeFingers, url, map: mat.map }); geoH = two || handMesh(this, rig, geo, { rebuild: this.remakeFingers, pre: handsPre && !handsPre.spent ? handsPre : null, url, map: mat.map }); if (geoH !== geo) { SHAPED.set(rig, two ? 2 : SHAPED.get(rig) || 1); if (two) spendHands(hands2Pre); spendHands(handsPre); oneSet(src.geometry, geoH); } } catch (e) { console.warn('handmesh', e); } if (geoH.attributes.color) mat.vertexColors = true;      /* (hands made again: the new skin's own colours, js/hands2.js) */ for (const _ of ownShoulders(this, geoH)) { gap = behind(this); if (gap) await gap; } this.finishModel(geoH, mat, false); if (rig.layers) try { addLayers(this, gltf, src, mat, rig, toFloat); this.states = new TommyStates(this); } catch (e) { console.warn('layers', e); } gap = behind(this, true); if (gap) await gap; { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); if (T.gainP) paint.uToneGainP.value.fromArray(T.gainP); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
@@ -974,13 +977,14 @@ export class Ragdoll {
   addBellyMorph(geo) {
     const ch = this.parts.chest && this.parts.chest.def, pe = this.parts.pelvis && this.parts.pelvis.def; if (!ch || !pe) return;
     const pos = geo.attributes.position, kH = this.height / 1.68;
-    const y0 = pe.a.y, y1 = ch.b.y, bellyY = y0 + (y1 - y0) * 0.36, zc = ch.center.z, W = (ch.half ? ch.half[0] : 0.17) * 1.25, D = ch.half ? ch.half[2] : 0.12;
+    const y0 = pe.a.y, y1 = ch.b.y, zc = ch.center.z, W = (ch.half ? ch.half[0] : 0.17) * 1.25;
     // (only the torso's own skin swells forwards and down: the belly's push is shared out by how much each point is skinned
     // to the pelvis and chest. The tops of the thighs used to get it too, and since it rides along with the thigh, a high
     // knee (a sprint, sitting down) turned that forward push upwards, straight through the shirt: a big tear at the hips)
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, torso = new Set(this.rig ? this.rig.torso : ['pelvis', 'chest'].map(n => this.defs.findIndex(d => d.name === n)));
     // (it's on the chip once he's been drawn: the list here is dropped then, and worked out again, the same, for an emote that asks: letgo.js)
-    geo.morphAttributes.position = [swellList({ pos, si, sw, torso, coarse: this.rig && this.rig.coarse, kH, y0, y1, bellyY, zc, W, D })]; geo.morphTargetsRelative = true;
+    const S = this.swell = bellyLine({ kH, y0, y1, zc, W }, pos.array, pos.count, torsoShare(si, sw, torso, this.rig && this.rig.coarse));
+    geo.morphAttributes.position = [swellList({ pos, si, sw, torso, coarse: this.rig && this.rig.coarse, S })]; geo.morphTargetsRelative = true;
   }
   // Give each scanned hand (wrist to fingertips) its own bone that normally just follows the forearm, so a hand
   // can be tucked away inside the forearm (scaled to nothing) while a posed gesture hand stands in for it (emotes).

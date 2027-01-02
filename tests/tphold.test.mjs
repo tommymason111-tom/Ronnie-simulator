@@ -16,12 +16,14 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     await startGame(p, { place: 'garden', mode: 'snd' });
-    const r = await p.evaluate(async () => { const { handPoint: HP } = await import('./js/anatomy.js');
+    const r = await p.evaluate(async ([WHO, BOMB]) => { const { handPoint: HP } = await import('./js/anatomy.js');
       RS.renderer.setAnimationLoop(null); const s = RS.director.snd, T = RS.THREE; s.startT = 0;
       for (let i = 0; i < 200 && s.phase !== 'live'; i++) { RS.sim(1 / 30); if (s.phase === 'buy') { s.closePicker && s.closePicker(); s.H.ends = s.clock; } }
+      // (WHO=alfie: that one of them. BOMB=1: with the bomb in their left hand)
+      if (WHO) { const i0 = [...s.bots.keys()][0], f0 = s.F.get(i0), a0 = s.puppets.get(i0); if (a0) { a0.dispose(); s.puppets.delete(i0); } f0.char = WHO; s.makePuppet(f0); }
       for (let k = 0; k < 160; k++) { const all = [...s.puppets.values()]; if (all.length && all.every(a => a.c.rag.mesh && a.c.rag.bones)) break; await new Promise(res => setTimeout(res, 250)); RS.sim(1 / 60, 1 / 60); }
       s.botsFrozen = true;
-      const id = [...s.puppets.keys()][0], av = s.puppets.get(id), rag = av.c.rag, f = s.F.get(id), bot = s.bots.get(id);
+      const id = WHO ? [...s.bots.keys()][0] : [...s.puppets.keys()][0], av = s.puppets.get(id), rag = av.c.rag, f = s.F.get(id), bot = s.bots.get(id);
       f.gun = bot.gun = 'beans'; f.hp = 1e9; f.alive = bot.alive = true;
       let k0 = 0; for (const [oid, ob] of s.bots) if (oid !== id) { ob.x = 200 + (k0++) * 3; ob.z = 200; }
       const x0 = bot.x, z0 = bot.z;
@@ -30,7 +32,8 @@ export default async function () {
         : t < 2.4 ? { x: x0, z: z0 - 1.68, yaw: Math.PI * Math.min(1, (t - 1.5) / 0.3), shot: true }
         : { x: x0, z: z0 - 1.68 + 4.6 * (t - 2.4), yaw: Math.PI, shot: false };
       const orig = s.puppetsUpdate.bind(s); let tt = 0;
-      s.puppetsUpdate = (dt) => { const c = prog(tt); bot.x = c.x; bot.z = c.z; bot.yaw = c.yaw; bot.pitch = 0; if (c.shot) f.shotT = s.clock; else if (tt < 2.45) f.shotT = -99; orig(dt); };
+      s.puppetsUpdate = (dt) => { const c = prog(tt); if (BOMB) { s.att = f.team; s.bomb.st = 'carried'; s.bomb.id = id; } else if (s.bomb.st === 'carried' && s.bomb.id === id) s.bomb.id = 'nobody';      // (the bomb's given to somebody at random: whoever has it hasn't a left hand for the gun)
+        bot.x = c.x; bot.z = c.z; bot.yaw = c.yaw; bot.pitch = 0; if (c.shot) f.shotT = s.clock; else if (tt < 2.45) f.shotT = -99; orig(dt); };
       av.first = true; for (let i = 0; i < 30; i++) RS.sim(1 / 60, 1 / 60);
       const bone = (n) => rag.bones[rag.list.indexOf(rag.parts[n])];
       const ptOf = (n, pt) => { const bn = bone(n); return pt.clone().sub(rag.parts[n].def.center).applyQuaternion(bn.quaternion).add(bn.position); };
@@ -58,19 +61,19 @@ export default async function () {
       // (a jump: how much the hand's move against the hips changes from one frame to the next (mm a frame, a frame); a hand
       // swung quickly but smoothly changes a little each frame, one thrown somewhere in a frame all at once. Against the
       // hips: a body knocked a long way slides back to where the bot is as it gets up)
-      const hand = () => palm('R').sub(bone('pelvis').position);
-      let pp = hand(), pv = new T.Vector3(), pq = bone('chest').quaternion.clone(); const J = { emIn: 0, emInDeg: 0, emOut: 0, emOutDeg: 0, up: 0 };
-      const step = () => { RS.sim(1 / 60, 1 / 60); const np = hand(), nq = bone('chest').quaternion.clone(), v = np.clone().sub(pp), d = v.distanceTo(pv) * 1000, a = 2 * Math.acos(Math.min(1, Math.abs(nq.dot(pq)))) * 57.3; pp = np; pv = v; pq = nq; const gm = s.rGuns.get(id); return { d, a, vis: !!(gm && gm.visible) }; };
+      const hand = (S = 'R') => palm(S).sub(bone('pelvis').position);      // (and the left: round their own stomach onto the gun's front: up to 87mm a frame for Alfie, 2 January 2027)
+      let pp = hand(), pv = new T.Vector3(), lp = hand('L'), lv = new T.Vector3(), pq = bone('chest').quaternion.clone(); const J = { emIn: 0, emInDeg: 0, emOut: 0, emOutDeg: 0, up: 0, emOutL: 0, upL: 0 };
+      const step = () => { RS.sim(1 / 60, 1 / 60); const np = hand(), nq = bone('chest').quaternion.clone(), v = np.clone().sub(pp), d = v.distanceTo(pv) * 1000, a = 2 * Math.acos(Math.min(1, Math.abs(nq.dot(pq)))) * 57.3; pp = np; pv = v; pq = nq; const nl = hand('L'), w = nl.clone().sub(lp), l = w.distanceTo(lv) * 1000; lp = nl; lv = w; const gm = s.rGuns.get(id); return { d, a, l, vis: !!(gm && gm.visible) }; };
       av.emote.start('finger'); for (let i = 0; i < 2; i++) { const o = step(); J.emIn = Math.max(J.emIn, o.d); J.emInDeg = Math.max(J.emInDeg, o.a); }
       for (let i = 0; i < 600 && av.emote.active; i++) step();
-      for (let i = 0, shown = 0; i < 40; i++) { const o = step(); if (o.vis) shown++; J.emOutDeg = Math.max(J.emOutDeg, o.a); if (shown && shown < 30) J.emOut = Math.max(J.emOut, o.d); }
+      for (let i = 0, shown = 0; i < 40; i++) { const o = step(); if (o.vis) shown++; J.emOutDeg = Math.max(J.emOutDeg, o.a); if (shown && shown < 30) { J.emOut = Math.max(J.emOut, o.d); J.emOutL = Math.max(J.emOutL, o.l); } }
       // (and up where it landed, then walking back to where the bot is: it was carried back across the floor as it got up, 2.31.373)
       av.knock(new T.Vector3(1, 0, 0.3), 4); let upAt = null, upF = 0; J.slidCm = 0; J.landedCm = 0;
       const gu = rag.getUp; rag.getUp = function (...a) { gu.apply(this, a); upAt = { x: this.root.x, z: this.root.z }; J.landedCm = Math.hypot(upAt.x - x1, upAt.z - z1) * 100; };
       const slid = () => { if (upAt && upF++ < 50) J.slidCm = Math.max(J.slidCm, Math.hypot(rag.root.x - upAt.x, rag.root.z - upAt.z) * 100); };      // (while getting up)
       for (let i = 0; i < 600 && (av.down > 0 || rag.mode !== 'anim'); i++) { step(); slid(); }
       delete rag.getUp;
-      for (let i = 0, shown = 0; i < 40; i++) { const o = step(); slid(); if (o.vis) shown++; if (shown && shown < 30) J.up = Math.max(J.up, o.d); }
+      for (let i = 0, shown = 0; i < 40; i++) { const o = step(); slid(); if (o.vis) shown++; if (shown && shown < 30) { J.up = Math.max(J.up, o.d); J.upL = Math.max(J.upL, o.l); } }
       J.backS = 0; for (let i = 0; i < 300 && av.upHold != null; i++) { RS.sim(1 / 60, 1 / 60); J.backS += 1 / 60; } for (let i = 0; i < 30; i++) RS.sim(1 / 60, 1 / 60);      // (and straight on to plant)
       // down to plant (the gun put away) and up again to it: no part of the body thrown about in a frame (a part's move
       // changing by more than PLANT_POP mm a frame, a frame), the feet where they are. The head nodded 35 degrees down in a
@@ -95,16 +98,17 @@ export default async function () {
       s.puppetsUpdate = orig;
       const q = (a, k) => { if (!a.length) return -1; const v = a.slice().sort((x, y) => x - y); return +v[Math.min(v.length - 1, Math.floor(v.length * k))].toFixed(1); };
       return { char: av.p.char, frames: out.frames, walkP90: q(out.walk, 0.9), walkMax: q(out.walk, 1), leftMed: q(out.left, 0.5), rightMax: q(out.right, 1), turn: +out.turn.toFixed(1), sprint: +out.sprint.toFixed(1), held, J };
-    });
+    }, [process.env.WHO || '', !!process.env.BOMB]);
     console.log(`  ${r.char}: gun vs chest walking p90 ${r.walkP90}mm (max ${r.walkMax}), left palm off its place median ${r.leftMed}mm, right palm worst ${r.rightMax}mm, gun vs chest turning worst ${r.turn} deg, sprinting ${r.sprint} deg`);
     C.ok(r.frames > 200, `the gun was shown for only ${r.frames} frames`);
     C.ok(r.walkP90 >= 0 && r.walkP90 <= WALK_P90_MM, `walking, the gun moved ${r.walkP90}mm a frame against the chest (90th percentile; at most ${WALK_P90_MM}: tphold.js holdPlace)`);
-    C.ok(r.leftMed >= 0 && r.leftMed <= LEFT_MED_MM, `the left hand was ${r.leftMed}mm off the gun's front (median; at most ${LEFT_MED_MM})`);
+    if (!process.env.BOMB) C.ok(r.leftMed >= 0 && r.leftMed <= LEFT_MED_MM, `the left hand was ${r.leftMed}mm off the gun's front (median; at most ${LEFT_MED_MM})`);
     C.ok(r.rightMax >= 0 && r.rightMax <= RIGHT_MAX_MM, `the right hand was up to ${r.rightMax}mm off the grip (at most ${RIGHT_MAX_MM})`);
     C.ok(r.turn <= TURN_MAX_DEG, `turning, the gun pointed ${r.turn} degrees off the chest's way (at most ${TURN_MAX_DEG}: tphold.js holdAim turns the chest with the aim)`);
     C.ok(r.held === 0, `put away, the hands stayed on the hidden gun for ${r.held} more frames (tphold.js holdPlace)`);
-    const J = r.J; console.log(`  jumps: emote in: hand ${J.emIn}mm, chest ${J.emInDeg} deg a frame; out to the gun: hand ${J.emOut}mm, chest ${J.emOutDeg} deg; up off the floor to the gun: hand ${J.up}mm; knocked ${J.landedCm}cm, slid ${J.slidCm}cm getting up, back in ${J.backS}s`);
+    const J = r.J; console.log(`  jumps: emote in: hand ${J.emIn}mm, chest ${J.emInDeg} deg a frame; out to the gun: hand ${J.emOut}mm (left ${J.emOutL}), chest ${J.emOutDeg} deg; up off the floor to the gun: hand ${J.up}mm (left ${J.upL}); knocked ${J.landedCm}cm, slid ${J.slidCm}cm getting up, back in ${J.backS}s`);
     C.ok(J.emIn < 100 && J.emInDeg < 8, `an emote starting threw the hand ${J.emIn}mm and the chest ${J.emInDeg} degrees in a frame (at most 100mm, 8: tphold.js holdLetGo)`);
+    C.ok(J.emOutL < 30 && J.upL < 30, `the left hand jumped ${J.emOutL}mm in a frame on its way back to the gun after an emote, ${J.upL}mm after being knocked over (at most 30: js/armpath.js keepOut, going)`);
     C.ok(J.emOut < 30 && J.emOutDeg < 8, `back to the gun after an emote, the hand jumped ${J.emOut}mm and the chest ${J.emOutDeg} degrees in a frame (at most 30mm, 8: tphold.js holdAim, the draw)`);
     C.ok(J.up < 30, `up off the floor to the gun, the hand jumped ${J.up}mm in a frame (at most 30: tphold.js holdPlace's draw)`);
     C.ok(J.landedCm > 20 && J.landedCm < 800 && J.slidCm < 5 && J.backS < 6, `knocked ${J.landedCm}cm from the bot (a punch: never 8m+, it was fired 36m off the garden's wall planes before 2.31.428: ragdoll.js intoRoom), getting up the body slid ${J.slidCm}cm across the floor (it gets up where it landed, then walks back, in ${J.backS}s: main.js SquadPuppet upHold)`);

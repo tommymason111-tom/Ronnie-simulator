@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import { Cars, fetchCars, warm as warmCars, drop as dropCars, trail } from './cars.js';
 import { carNo, trailOf } from '../salad/garage.js';
 import { Props, fetchFood, dropFood } from './props.js';
-import { Look, fetchLook, sunlit, PIECES, U } from './look.js'; import { life } from './life.js'; import { Mates } from './mates.js';
+import { Look, fetchLook, fetchSeen, sunlit, PIECES, U } from './look.js'; import { life } from './life.js'; import { Mates, fetchMates } from './mates.js'; import { fetchThin, fetchShows } from './thin.js';
 import { out, under, PARTS, groundY, HIGH, START, MAIN, N, LAP } from './track.js';
 import { SEATS, F, GO, wrap, clamp } from './sim.js';
 const { sin, cos, min, max, abs, hypot, exp, atan2, PI, random, tan, sign } = Math, RAD = PI / 180;
-export { Look, fetchLook };
+export { Look, fetchLook, fetchMates };
+// (which bits of Lidl ever show, and from where)
+export const fetchLidl = () => Promise.all([fetchThin(), fetchShows(), fetchSeen()]);
 // (who: the racers, [{ id, look }]: whose car, and which of theirs it is)
 export const carOf_ = (q) => carNo(q.id, q.look ? q.look[0] : 1), fetchAll = (who) => Promise.all([fetchCars(who.map(carOf_)), fetchFood()]);
 export const COLOURS = [0xffc400, 0xe8302a, 0x2f7bff, 0x35b24a, 0xff7a1a, 0x9b4dff, 0x18b7c9, 0xff5fa8, 0xf4f4f0, 0x8c5a2b, 0x1f3fae, 0xa8d516, 0x7d1330, 0x5a6470, 0xffa98a, 0x0f7f63, 0xd9b2ff, 0xb8860b, 0x7fd0ff, 0x2a2c33];

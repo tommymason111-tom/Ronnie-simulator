@@ -203,8 +203,9 @@ if (wxA.x > 0.5) {
 // (WX_DRY: a dry game's surfaces have no puddles in them, js/drysky.js)
 const wasDry = (r, m) => { const P = r.properties.get(m).programs; if (P) for (const q of P.values()) if (q.cacheKey.includes('WX_DRY')) return true; return false; };
 // (what only people need, the light in their skin and the rim of it round them, is left out of everything that isn't skin on bones: three.js writes each pair's first half, which says, just before its second)
-const THIN = new WeakSet(), thin = (gl) => { if (!gl || THIN.has(gl)) return; THIN.add(gl); const put = gl.shaderSource.bind(gl); let bones = false;
-  gl.shaderSource = (x, t) => { if (gl.getShaderParameter(x, gl.SHADER_TYPE) === gl.VERTEX_SHADER) bones = t.includes('#define USE_SKINNING'); else if (!bones) t = t.replace('#define WX_SUN\n', '#define WX_SUN\n#define WX_THING\n'); put(x, t); }; };
+const THIN = new WeakSet(), thin = (gl) => { if (!gl || THIN.has(gl)) return; THIN.add(gl); const put = gl.shaderSource.bind(gl), make = gl.createShader.bind(gl), KIND = new WeakMap(); let bones = false;      // (KIND: noted as it's made. Asked of the chip, the page stood waiting for everything it had been given, twice for every surface: 0.6 s of RACE A MATE's loading)
+  gl.createShader = (k) => { const x = make(k); if (x) KIND.set(x, k); return x; };
+  gl.shaderSource = (x, t) => { if ((KIND.get(x) || gl.getShaderParameter(x, gl.SHADER_TYPE)) === gl.VERTEX_SHADER) bones = t.includes('#define USE_SKINNING'); else if (!bones) t = t.replace('#define WX_SUN\n', '#define WX_SUN\n#define WX_THING\n'); put(x, t); }; };
 // (one to a game: the last one's 1MB on the chip goes as the next is put up. three.js copies it for every material it's in, and none of
 // those copies was ever let go of, so it's handed the very same one instead)
 let MASK = null, SHADED = null, SUNNY = null;      // (SUNNY: the number of the scene the sun's shadows were drawn for)
@@ -809,14 +810,14 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 ? 0.9 : 0; acc.snowLie = 0; if (rains()) puddlesIn(); update(0); shade(); if (onSky) onSky(S.sky); }
   function setSky(name) { wear(skyOf(name)); snap(); }
   // a new one for a new game (main.js newGame: never called for a guest)
-  function roll() { const n = later || rollSky(Math.random, isIn() ? null : (x) => !isWet(x)); later = null; setSky(n); send(); }
+  function roll() { if (S.only) return; const n = later || rollSky(Math.random, isIn() ? null : (x) => !isWet(x)); later = null; setSky(n); send(); }
   // the next game's is picked as this one ends, or as its ready card goes up: if it's a wet one, its puddles are built behind that, here and on everybody else's (send). A game started again with neither stays dry if it was
-  function ahead() { if (later || (net && net.connected && !net.host)) return; later = rollSky(); if (isWet(later)) { puddlesIn(); send(); } }
+  function ahead() { if (S.only || later || (net && net.connected && !net.host)) return; later = rollSky(); if (isWet(later)) { puddlesIn(); send(); } }
 
   // ---------------------------------------------------------------- multiplayer: the host's sky is everyone's
   let net = null;
   function send(to) { if (!net || !net.connected || !net.host) return; lastSend = S.t; sentKey = S.sky; const m = { t: 'wx', s: S.sky, w: S.type, a: 0, tm: S.tod, c: 'fixed', ds: 1200 }; if (later && isWet(later)) m.nx = 1; if (to) m.to = to; net.send(m); }      // (w, tm...: for somebody still on a version from before the skies)
-  function onWx(m) { if (!m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return; if (m.nx === 1) puddlesIn(); const n = skyOf(m.s); if (n !== S.sky) setSky(n); }
+  function onWx(m) { if (S.only || !m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return; if (m.nx === 1) puddlesIn(); const n = skyOf(m.s); if (n !== S.sky) setSky(n); }
   function attachNet(n) {
     net = n; if (!n) return;
     const prev = n.on.wx; n.on.wx = (m, p) => { prev && prev(m, p); try { onWx(m); } catch (e) {} };
@@ -826,12 +827,13 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   }
 
   // A GAME STARTING HERE (main.js). guest: somebody else is hosting, so it's what they said with 'we're starting', or the plain one till they do.
-  // The place, with all this in it, can be kept from the last game
-  function begin(guest = false) {
-    net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; window.__weather = api;
+  // The place, with all this in it, can be kept from the last game. only: this game has the one sky, whoever's hosting and however often it's played (RACE A MATE: dry, in the middle of the day)
+  // (early: behind the lobby, for its sun's shadows, which everything drawn there is drawn by. No game's begun: the next one's sky is still to come)
+  function begin(guest = false, only = null, early = false) {
+    net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; if (!early) window.__weather = api;
     Object.assign(acc, { fall: 0, flash: 0, flashT: -1, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(seed0, seed0 * 0.7); seed0 = (seed0 + 3.1) % 20;
     setMask(map.tex); if (ao) setAO(ao); drawn.key = ''; Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
-    wear(skyOf(NEXT_SKY.take() || (guest ? 'sunny' : rollSky()))); puddlesAtStart(); snap();
+    S.only = only; { const next = early ? null : NEXT_SKY.take(); wear(only || skyOf(next || (guest ? 'sunny' : rollSky()))); } puddlesAtStart(); snap();
   }
 
   const api = { begin, end() { net = null; onSky = null; },      // (the game that was here is over, the place kept: nothing of it held)

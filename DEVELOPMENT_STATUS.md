@@ -2,7 +2,7 @@
 
 Where things are NOW, kept short by the chief-of-staff session (agents report to it, they don't edit this). What came before: `docs/wiki/status-to-2026-12-27.md`. The owner's calls: `docs/wiki/decisions.md`. Finding code: `docs/modes/README.md`.
 
-**Last updated:** 2027-01-02. **Live:** 2.31.546 (Dylan's Dingers always opens; a dropped download never breaks anything, `window.getJs`), 2 January 2027, on the owner's word (before it: 2.31.545, emotes are never refused, `f4f76db7`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
+**Last updated:** 2027-01-02. **Live:** 2.31.549 (ROCKET LEAGUE and the garage: all the cars made again, the mod shop, everybody at the wheel from their new body: `docs/salad.md`), 2 January 2027, on the owner's word; before it 2.31.548 (everybody's new body, sloping shoulders, the new walk, a held drink doesn't twitch, round bellies), 2 January 2027, on the owner's word; the new bodies go off again with one line, `ON` in `js/bodies.js`, or all of it with `tools/release/undo.sh <new version> dc298d6a`; only the cars come off with `undo.sh <new version> 48f3437` (before it: 2.31.547, RACE A MATE gets in far quicker (docs/modes/trolley.md, "Getting in"); 2.31.546, Dylan's Dingers always opens; a dropped download never breaks anything, `window.getJs`, and before that 2.31.545, `f4f76db7`), on `claude/ronnie-webxr-quest-x7q4x5` (always check with `git ls-remote`: the local copy of that branch's name is stale).
 
 ## Being built (picked by the owner on 28 December, word for word in `docs/wiki/requests-2026-12-28-ideas.md`)
 Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the outfits. What's left (the list they asked to see, 28 December):
@@ -18,7 +18,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 | Cars in a real 3D garage, pinch to zoom on cars and guns (owner, 28 Dec) | **live in 2.31.539** (`js/garage3d.js`, `js/garageroom.js`, `js/turner.js`; `tests/garage3d.test.mjs`) |
 | Maps' sign sheets kept on the phone for next time | **live in 2.31.539**: a map played before draws its signs in 3.7 s instead of 9 (simulated); a first visit is the same, because saved sheets would change the lettering |
 | Splitting `js/main.js` (346 KB) | not started; nothing holds it up now |
-| Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts |
+| Small faults | not started: a few pub item pictures lose sharpness (`AS=level node run.mjs astc`); the NEXT ATTACK pill overlaps for a moment before the layout runs; THROW sits on a banner in Ian's Barbecue; 5-A-SIDE's team page in a room (a note over the top of a card, the mic on the edge of BACK at 320 wide); a big hit bends an arm too far for a moment; shoulders sit high; Ronnie's lettering shows faintly through plain shirts; Lewis's Griddy on his in-game body: his right hand 5 cm high at the goggles, two frames late on beat 15, a knee at 4.84 m/s (the same before 31 December: look again on his new body) |
 
 ## Waiting on the owner
 - Outfits: which ones from https://claude.ai/artifact/L99dM3RdnL1hnjqoqW9omV (they say "outfits done"). Make none before that.
@@ -28,7 +28,7 @@ Everything they picked from the 50 ideas is live (2.31.537 and 2.31.538) but the
 - The light plan's text was cut off at "...plus": the rest was never sent.
 
 ## Known faults, live
-- Ronnie as others see him: his lower foot is 7 to 10 cm off the floor for a moment in THE GRIDDY, BACKFLIP and SIX SEVEN (`node run.mjs emotekit_shared`; the same on 2.31.541 and 2.31.543). His new body will want it looked at anyway.
+- Ronnie as others see him: his lower foot is 7 to 10 cm off the floor for a moment in THE GRIDDY, BACKFLIP and SIX SEVEN (`node run.mjs emotekit_shared`): put right in the four emotes made again (`claude/emotes`, not live yet).
 - 5-a-side's scene is still held in memory after going on to another map (`SK=pub node run.mjs fivessoak`; still on 2.31.539).
 - ROCKET LEAGUE's menu page: a notice can cover its top for a moment. Run the Pub on a small phone: TO DO growing can touch the opening words for a moment.
 - Opening the locker for the first time can stand still on a slow chip, now and then for seconds (GitHub, five runs each: 0.1 to 5.3 s on 2.31.540, 0.2 to 4.8 s on 2.31.541; 0.13 s here), before anything of the garage's. `PART=lobby node run.mjs garage3d` fails there on it (the first stop it lists).

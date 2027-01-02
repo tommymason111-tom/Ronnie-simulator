@@ -13,7 +13,7 @@
  },
  "alfie": {
   "model": "assets/squad/alfie_rig.glb",
-  "hash": "e55307e42bd893a1"
+  "hash": "83cfbb93f206f54f"
  },
  "ben": {
   "model": "assets/squad/ben_rig.glb",
@@ -21,7 +21,7 @@
  },
  "chloe": {
   "model": "assets/squad/chloe_rig.glb",
-  "hash": "c5d681ea08616026"
+  "hash": "0910171a854c4a23"
  },
  "connor": {
   "model": "assets/squad/connor_rig.glb",
@@ -29,7 +29,7 @@
  },
  "dylan": {
   "model": "assets/squad/dylan_rig.glb",
-  "hash": "966a1340d1d0e1f4"
+  "hash": "60e84df98f219d88"
  },
  "ethan": {
   "model": "assets/squad/ethan_rig.glb",
@@ -61,7 +61,7 @@
  },
  "ronnie": {
   "model": "assets/squad/ronnie_rig.glb",
-  "hash": "7645eae5af8abc95"
+  "hash": "cbda005a5527a49d"
  },
  "tommy": {
   "model": "assets/tommy.glb",
