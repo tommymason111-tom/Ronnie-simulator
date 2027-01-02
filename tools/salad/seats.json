@@ -11,6 +11,7 @@
   "connor3": {"legs": 0},
   "ethan2": {"legs": 0},
   "ethan4": {"legs": 0},
+  "ronnie6": {"man": "ronnie", "at": [0, 0.06, -0.13], "k": 0.56, "shade": [-0.5, 0.5, 0.82, 1], "feet": [0, 1]},
   "ronnie": {"feet": [0.235, 1]},
   "alfie2": {"legs": 0},
   "_with": {
