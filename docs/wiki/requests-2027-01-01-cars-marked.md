@@ -25,14 +25,15 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] alfie THE BOY RACER: "Chelsea themed"
 - [x] alfie2 THE FOOTBALL BOOT: "More detailed, with Nike tick"
 - [x] aidanw2 THE TROPHY CABINET: "More detailed And spurs themed"
-- [ ] ben3 THE COOKER: "More chef themed"
+- [x] (2027-01-02) ben3 THE COOKER: "More chef themed"
 - [x] joe2 THE FLOOR SCRUBBER: "More detailed Morrisons themed"
 - [x] noah5 THE RED DEVIL: "Make it man united themed too"
 - [x] lewis8 THE 2 SERIES: "Call it the BM" (the name only)
 
 **More detail**
-- [ ] chloe3 THE GOOD BOY, aidan THE BARREL, aidan2 THE BAR, ethan THE CAN, ian THE BOAT, ian2 THE BARBECUE, ian3 THE BIG CATCH, aidanw3 THE AMBULANCE, ben THE HAIR TRANSPLANT, joe3 THE TENT: "More detailed"
-- [ ] joe THE WORM: "More detailed , not wavy moving"
+- [x] (2027-01-02) joe3 THE TENT: "More detailed"
+- [x] (2027-01-02) chloe3 THE GOOD BOY, aidan THE BARREL, aidan2 THE BAR, ethan THE CAN, ian THE BOAT, ian2 THE BARBECUE, ian3 THE BIG CATCH, aidanw3 THE AMBULANCE, ben THE HAIR TRANSPLANT: "More detailed"
+- [x] (2027-01-02) joe THE WORM: "More detailed , not wavy moving"
 
 **Before all of it, the owner's other ask:** everybody's driver made again from the game's own model (`tools/salad/men_raw.mjs`, `men.mjs`, `js/salad/men.js`): "the main part is getting the heads to look correct on the models".
 
