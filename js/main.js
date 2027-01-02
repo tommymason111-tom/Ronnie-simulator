@@ -2678,7 +2678,7 @@ class SquadPuppet {
     const prev = this.pos.clone(); this.pos.lerp(tH, k); if (pose.flat) { this.rh.lerp(_b.set(...pose.rh).add(off), k); this.lh.lerp(_b.set(...pose.l).add(off), k); } else { this.rh.set(...pose.rh).add(off); this.lh.set(...pose.l).add(off); }
     // knocked flat: a limp ragdoll (like the NPCs), then up again where they landed
     if (this.down > 0) { if (this.down > 1e5) this.wasDead = true; this.down -= dt; r.sync(); const pl = r.parts.pelvis.body.position; c.fx.position.set(pl.x, 0, pl.z);
-      if (this.down <= 0) { c.state = 'idle'; c.setIdlePose(c.t); r.pose.head.identity(); r.getUp(0.9);
+      if (this.down <= 0) { c.state = 'idle'; c.setIdlePose(c.t); r.pose.head.identity(); r.getUp(0.9); { const q = this.emNext; this.emNext = null; if (q && performance.now() - q.at < 6000) this.emote.start(q.id); }
         // (up where they landed, then walking over to where they really are: the body was carried across the floor to its
         // spot as it got up, a knocked bot to wherever it had got to meanwhile, 2.31.373. Shot dead last round: up at the new
         // round's spawn at once, not slid across the map. Further than a walk back: carried there getting up, as before. No hit
@@ -2932,7 +2932,7 @@ class SquadPuppet {
     const c = this.c; this.emote.stop(); this.down = 2.4;
     c.floored('hit', { part: at || b ? '' : 'head', at, x: v.x, z: v.z, k: hardness(s, 3.1, 7.5), ...b });
   }
-  doEmote(id) { if (this.down > 0) return; this.emote.start(id); }
+  doEmote(id) { if (this.down > 0) { this.emNext = { id, at: performance.now() }; return; } this.emNext = null; this.emote.start(id); }      // (on the floor: they do it as they get up. An emote's never refused: the owner, 2027-01-02)
   // a new game in the same room (newGame: the host changes the game, PLAY AGAIN): nothing the last game did to this body
   // carries over. Shot dead in Search & Destroy (down for the round: 1e6), an Imposter body, ghost or red IMPOSTER tag,
   // flat at the bomb, hidden, no tag: the owner's room went from a game to THE WHOLE SQUAD with people lying on the floor
