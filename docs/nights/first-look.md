@@ -35,3 +35,15 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 8. Losing named the body, not who it was: old Lewis said "Lewis". Right now.
 9. The cameras stopped dead as soon as anybody had left the bar (my own mistake in round one). Mended.
 10. Films were made by acting the jumps out on a bench. They're now the game itself, buttons and sound and all (`play.mjs`).
+
+## Round three (2 January 2027)
+1. With the mask on, its nose cut whoever was in front of you clean in half. The eyeholes meet at the top: you can look them in the eye.
+2. The mask hid the PAUSE button. It's on top now, and a test says so.
+3. The screams ran out before the faces did: over half a second of somebody mouthing. A jump's as long as its scream.
+4. "Somebody's near" and the rumble under the week were too low for a phone's own speaker. They've something higher in them as well.
+5. The cellar, the gaps, the den, down the bar and the conservatory were rough pictures. All at full quality.
+6. Three sounds from the first game's rules were still being made every time and never played (the door, the bangs, the pots). Gone.
+7. The camera pictures were of the first version's four. One sheet of all twelve, this year's and last year's (`cams.jpg`).
+8. The dreams and the quiz machine had nothing checking them. `PART=between`.
+
+**Still not the same, or not known:** nobody's listened to it. The toys on the table for doing the custom night's set challenges aren't there. The timings nobody publishes are ours (docs/nights.md). Which face they jump with is the owner's to pick.

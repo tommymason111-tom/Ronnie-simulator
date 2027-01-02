@@ -12,8 +12,8 @@ export const FACE = {
 import { DEN } from './plan.js';
 import { ARMS } from './folk.js';
 const { PI, sin, cos, min, max, abs, floor, pow } = Math, D = PI / 180;
-// how long each goes on; STILL: stood there first, not a sound (the scream's at the end of it)
-export const STILL = 0.55, LASTS = { lewis: 2.0, aidan: 2.0, ben: 1.9, ronnie: 2.2, gold: 2.3 };
+// how long each goes on; STILL: stood there first, not a sound (then the scream, and it's as long as the scream is)
+export const STILL = 0.55, LASTS = { lewis: 1.35, aidan: 1.35, ben: 1.3, ronnie: 1.45, gold: 2.0 };
 const at01 = (x) => max(0, min(1, x)), snap = (t, a, d = 0.05) => { const k = at01((t - a) / d); return k * k * (3 - 2 * k); };
 const h1 = (n) => { const x = sin(n * 127.1) * 43758.5; return x - floor(x); }, jit = (t, k) => h1(floor(t * 24) + k * 31) * 2 - 1;
 // how it goes for you: still, then three jerks and a stop after each, like something with cogs in. [when, how far off]

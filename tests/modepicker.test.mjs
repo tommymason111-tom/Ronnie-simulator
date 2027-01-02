@@ -36,7 +36,7 @@ export default async function () {
       const ids = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].map(c => c.dataset.id));
       C.ok(ids.includes('runpub') && ids.includes('eatoff') && ids.includes('roam') && new Set(ids).size === ids.length, `one card a game: ${ids}`);
       C.ok(!(await bare(p)).length, `cards still carry chips that belong in STEP 2: ${await bare(p)}`);
-      const md = await p.evaluate(inked, '#mode-grid canvas'); C.ok(md.every(n => n > 20), `the game cards' pictures aren't drawn: ${md}`);
+      let md; for (let i = 0; i < 12; i++) { md = await p.evaluate(inked, '#mode-grid canvas'); if (md.every(n => n > 20)) break; await sleep(400); } /* (5 NIGHTS' is a picture, and it has to come) */ C.ok(md.every(n => n > 20), `the game cards' pictures aren't drawn: ${md}`);
       // the place and game screens fit an upright phone: no scrolling, no card or choice under NEXT
       const fitsPhone = async (scr) => p.evaluate((scr) => { const sc = document.querySelector(`.screen[data-s="${scr}"]`), nx = sc.querySelector('.stick').getBoundingClientRect();
         const under = [...sc.querySelectorAll('.mp-hero, .mp-signrow, .mp-strip, #place-info, .mp-cards, .mp-step, .mp-step button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > nx.top + 1 && r.top < nx.bottom; }).map(e => e.className || e.id);

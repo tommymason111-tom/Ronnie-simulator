@@ -8,7 +8,7 @@ const JS = {
   // his face, much too near, and the room behind him
   card: `A.set({ dt: 0.03, power: 1, telly: 1 }); const f = F.ronnie.pose({ ...FK.POSES.stand('ronnie'), at: [e[0], e[1] - mid('ronnie') - 0.01, e[2] + 0.62], yaw: 184, hea: [0.05, 0, 0.13], look: eye, eyes: 1, jaw: 0.16, lip: [0.2, 0.5, 0, 0.3] }); await show({ name: 'den', yaw: 0, pitch: 0, fov: 34, folk: [f], props: A, main: 0.5, rest: 0.8, expo: 1.7, add: { at: [e[0] + 0.28, e[1] - 0.3, e[2] + 0.1], c: [0.3, 0.25, 0.2] } }, { cctv: 0, bow: 0.05, snow: 0.02 });`,
   door: `A.set({ dt: 0.03, power: 1, telly: 1, light: [1, 0], tube: [1, 0] }); const s = PL.ATDOOR.lewis, yaw = Math.atan2(-(s[0] - e[0]), s[1] - e[2]) * 180 / Math.PI; await show({ name: 'den', yaw: yaw + 11, pitch: 1, fov: 52, folk: [at('lewis')], props: A, left: 1, expo: 1.7 }, { cctv: 0, bow: 0.05, snow: 0.01 });`,
-  cams: `await show({ name: 'garden', yaw: 0, pitch: 0, fov: 46, folk: [at('aidan', 'garden')], expo: 1.7 }, { cctv: 1, snow: 0.06, bow: 0.1 });`,
+  cams: `await show({ name: 'garden', yaw: 0, pitch: 0, fov: 46, folk: [at('ronnie', 'garden')], expo: 1.7 }, { cctv: 1, snow: 0.06, bow: 0.1 });`,
   // down the pub with the torch on him
   dark: `A.set({ dt: 0.03, power: 1, telly: 1 }); F.ben.u.old.value = 1; const s = PL.HALLAT.oldben, P = { ...FK.POSES[s[3]]('ben'), at: [s[0], 0, s[1]], yaw: s[2], look: eye, eyes: 1 }; await show({ name: 'den', yaw: 4, pitch: 0, fov: 34, folk: [F.ben.pose(P)], props: A, torch: 1, expo: 1.7 }, { cctv: 0, bow: 0.05, snow: 0.01 });`,
 };

@@ -345,7 +345,8 @@ function saladPic(g, W, H, page, device) {
 // 5 NIGHTS (js/nights/index.js): pictures of the game itself (tools/nights/cards.mjs), as nothing drawn's half as worrying. card, door, cams, dark
 const N5 = {}; function nightsPic(g, W, H, page, again) {
   const q = N5[page] || (N5[page] = { im: new Image(), ok: false, then: [] }); g.fillStyle = '#07080d'; g.fillRect(0, 0, W, H); if (!q.im.src) { q.im.onload = () => { q.ok = true; for (const f of q.then.splice(0)) f(); }; q.im.onerror = () => { delete N5[page]; }; q.im.src = './assets/nights/' + page + '.webp?v=' + (window.GAME_BUILD || ''); }
-  if (!q.ok) { if (again) q.then.push(again); return; } const w = q.im.naturalWidth, h = q.im.naturalHeight, s = Math.max(W / w, H / h); g.drawImage(q.im, (W - w * s) / 2, (H - h * s) / 2, w * s, h * s);
+  if (!q.ok) { const m = g.getTransform(); q.then.push(again || (() => { g.save(); g.setTransform(m); nightsPic(g, W, H, page); g.restore(); })); return; }      // (a game's card has nobody to draw it again: it does it itself when the picture's come)
+  const w = q.im.naturalWidth, h = q.im.naturalHeight, s = Math.max(W / w, H / h); g.drawImage(q.im, (W - w * s) / 2, (H - h * s) / 2, w * s, h * s);
 }
 // RACE A MATE (js/trolley/index.js): three cars down an aisle, the buttons, a tight bend with a slide on, the food. Drawn here, like the rest
 function trolleyPic(g, W, H, page, device) {

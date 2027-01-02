@@ -12,7 +12,7 @@ Five nights alone in the pub, twelve till six. Mechanical bar staff wander, this
 
 **Files** (`js/nights/`)
 - `sim.js`: the rules alone, no three.js. `hand.js`: a steady player for tests. `plan.js`: every place, camera, stand and light. `index.js`: the match and its screens' order. `hud.js`, `words.js`: what's on the glass.
-- `view.js`: each view is one baked picture with its depth, and only the people and moving things are drawn over it: about 3 draws. `folk.js`: the four (bones, soft mouth, eyes, `lip` and `warp` for faces going wrong). `scare.js`: each jump. `props.js`, `sound.js`, `synth.js`.
+- `view.js`: each view is one baked picture with its depth, and only the people and moving things are drawn over it: about 3 draws. `folk.js`: the four (bones, soft mouth, eyes, `lip` and `warp` for faces going wrong). `scare.js`: each jump (`HOW` each comes, `FACES` what they wear). `bits.js`: the old game in the quiz machine. `props.js`, `sound.js`, `synth.js`.
 - Made beforehand (`tools/nights/`): `build.py [who]` makes `assets/nights/<who>.bin`; `bake.mjs <views>` the pictures, from `set.js` (what's added to the pub); `play.mjs` films of the real match with its sound (`scare oldlew`, `night 2 night2 11 0-5,92-118`); `plan.mjs` the plan; `look.mjs` a page for trying a pose.
 
 **Traps**
@@ -22,4 +22,4 @@ Five nights alone in the pub, twelve till six. Mechanical bar staff wander, this
 - The camera id `stage` is the one behind the bar.
 - There are four bodies. Everybody else is a `twin()` of one (same shape and pictures, own pose). `CAST` in `sim.js` has who's whose.
 
-**Quickest tests.** `nightsim` (the rules, no browser; `N=60`). `nights` with `PART=ui`, `night`, `touch` or `scares` (`WHO=lewis` for one). Not with a bake running: they time out.
+**Quickest tests.** `nightsim` (the rules, no browser; `N=60`). `nights` with `PART=ui`, `night`, `touch`, `between` (the dreams, the quiz machine) or `scares` (`WHO=lewis` for one). Not with a bake running: they time out.

@@ -1,4 +1,4 @@
-// 5 NIGHTS: WHAT YOU HEAR (docs/modes/nights.md): plays what synth.js makes. Most of the game's in the ears: who's moved, which side, the pots going in the kitchen
+// 5 NIGHTS: WHAT YOU HEAR (docs/modes/nights.md): plays what synth.js makes. Most of the game's in the ears: who's moved, which side, how near
 //   s = makeSounds(); while (s.step()) ...; s.play('step', { pan: -1, far: 0.5, vol }); s.loop('fan', level); s.quiet(); s.dispose()
 import { audioCtx, fxOut } from '../audio.js';
 import { MAKE } from './synth.js';
