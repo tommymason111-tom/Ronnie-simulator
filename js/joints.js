@@ -160,7 +160,9 @@ function cost(A) { swing(A); shoulder(A); const ph = N.at, up = N.up; let c = (A
 // the way round that's least wrong, from where it was (a new arm looks all the way round first): a look either side, and on to the
 // bottom of the dip the three make. How far apart they are is kept from picture to picture: wide while it's on the move,
 // close once it's settled. `free`: it's the hand's turn that's looked for, the elbow at N.ph
-function look(A, free) { const x = N.g0; if (free) (N.g0 = N.ph, N.g1 = x, turned(A)); else { N.at = x; cost(A); } }
+// (`same`: the elbow's place judged by all that `wide` judges it by. By less, it slid off where `wide` had just sent it and was sent back, four times a second: a can held still twitched 3 cm, tests/sippath.mjs)
+let same = false;
+function look(A, free) { const x = N.g0; if (free) (N.g0 = N.ph, N.g1 = x, turned(A)); else { N.at = x; if (same) N.easy = 0.1; cost(A); if (same) { N.easy = 0; N.c += (N.g0 = N.chi0, stray(A), N.r); } } }
 function dip(A, free) { const from = N.g0; let b = from, k = ((N.g0 = b, look(A, free)), N.c), st = free ? A.sc : A.sp;
   for (let n = 0; n < 3; n++) { N.g0 = b - st; look(A, free); const lo = N.c; N.g0 = b + st; look(A, free); const hi = N.c;
     if (lo >= k && hi >= k) { const d = lo + hi - 2 * k; if (d > 1e-9) { const to = b + st * (lo - hi) / (2 * d); if (d < 0.5) b = to; else { N.g0 = to; look(A, free); if (N.c <= k) { b = to; k = N.c; } } } st *= 0.5; break; }      // (near a cliff the bottom's looked at before it's gone to)
@@ -238,7 +240,7 @@ export function solveArm(A, wants, grip, dt) {
       const m = (A.bit ? 10 : 6) * st, c = clamp(A.goC, -m, m), p = clamp(A.goP, -m, m); A.goC -= c; A.goP -= p; if (abs(A.goC) + abs(A.goP) < 0.02) A.goC = A.goP = 0; chi = c; N.g0 = chi; aim(A, free); to = from + p; if (!free && wide(A, false, 6)) { const g = (N.g0 = N.goP - to, wrap(), N.r); A.goP = abs(g) > 150 * DEG && g * p < 0 ? g + (p > 0 ? TAU : -TAU) : g || 1e-9; } }      // (looked round again on the way: a pose that's moving moves where it's best)
     else if (free || (N.at = 0, cost(A), N.c > 0.0004)) { A.goC = A.goP = 0;
       // (one that's free to turn: the hand's turn looked for in one picture, the elbow's place in the next)
-      if (free && (A.odd = !A.odd)) { N.ph = to = from; chi = clamp((N.g0 = 0, dip(A, true), N.r) * (A.flat ? calm : 1), -8 * st, 8 * st); N.g0 = chi; aim(A, true); } else { to = (N.g0 = from, dip(A, false), N.r); if (A.flat) to = from + (to - from) * calm; }
+      if (free && (A.odd = !A.odd)) { N.ph = to = from; chi = clamp((N.g0 = 0, dip(A, true), N.r) * (A.flat ? calm : 1), -8 * st, 8 * st); N.g0 = chi; aim(A, true); } else { same = free && !A.flat; to = (N.g0 = from, dip(A, false), N.r); same = false; if (A.flat) to = from + (to - from) * calm; }
       // (stuck somewhere poor, or only just taken hold of (the arm was still on its way when it was first looked at): looked right round, a bit each picture, and headed for anywhere much better, all the way there)
       if (free) { N.at = to; N.easy = 0.1; cost(A); N.easy = 0; N.best = N.c + (N.g0 = N.chi0 + chi, stray(A), N.r); }
       const young = free && A.age < 0.9; if (N.best > (young ? 0.05 : 0.15) && !(A.flat && (calm < FL.g || N.best < A.least * FL.k + 0.1))) { const was = N.best; if (wide(A, free, young ? 12 : free ? 8 : 6)) { if (N.best < was * 0.8) { A.goC = free ? (N.g0 = N.goC - N.chi0 - chi, wrap(), N.r) : 0; A.goP = (N.g0 = N.goP - to, wrap(), N.r) || 1e-9; if (A.flat) (N.g0 = to, N.g1 = chi, route(A)); } } N.g0 = chi; aim(A, free); } else A.wn = 0; }
