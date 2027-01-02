@@ -13,6 +13,7 @@ const inGame = async (was) => { const g = await newPage(b, { width: 390, height:
     const who = [...s.F.values()].find(f => f.bot), bid = who.id, B = s.bots.get(bid), F = s.F.get(bid), c0 = (s.viewCam && s.viewCam()) || RS.player.camera; c0.updateMatrixWorld(true);
     const me = c0.getWorldPosition(new TH.Vector3()), f = c0.getWorldDirection(new TH.Vector3()); f.y = 0; f.normalize(); B.x = me.x + f.x * 3; B.z = me.z + f.z * 3; B.yaw = Math.atan2(-f.z, f.x); B.pitch = 0; F.alive = true; F.hp = 100; s.mine().hp = 1e6;
     // (Ronnie's own body on them, and stood still: nobody else shooting, nobody walking about)
+    s.bomb = { st: 'none', id: null };      // (never the one carrying the bomb: it's in his left hand)
     if (F.char !== 'ronnie') { F.char = 'ronnie'; const pu = s.puppets.get(bid); if (pu) { s.puppets.delete(bid); pu.dispose && pu.dispose(); } s.makePuppet(F); }
     const P0 = [B.x, B.z, B.yaw], still = async (n) => { for (let i = 0; i < n; i++) { [B.x, B.z, B.yaw] = P0; B.pitch = 0; B.tgt = null; F.shotT = -9; F.alive = true; F.hp = 100; RS.sim(1 / 30); if (i % 10 === 9) await new Promise(r => setTimeout(r, 1)); } };
     const ready = () => { const a = s.avatar(bid); return a && a.c && a.c.rag && a.c.rag.mesh && s.rGuns.has(bid); };

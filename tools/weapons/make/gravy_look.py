@@ -12,6 +12,7 @@ BONES = { 'body': {}, 'trigger': dict(at=(0, 0.0482, -0.0472)), 'safety': dict(a
 for i, (bx, by) in enumerate(BELT): BONES[f'round{i}'] = dict(at=(bx, by, -0.0400))
 W = 0xd6d3c6; Y = 0xd8b23a
 MARKS = [      # (monstor_look.py says what each word means)
+    dict(on=['pack'], face='T', at=(0, 0.1325, 0.1610), h=4.2, text='CANVEY', cut=0.0, ink=0.95, col=W, font='b'), dict(on=['pack'], face='T', at=(0, 0.1325, 0.1695), h=2.9, text='18 PEA-VOLTS', cut=0.0, ink=0.95, col=Y, font='b'),
     dict(on=['tin'], face='L', at=(-0.1560, 0.0560, -0.0300), h=7.5, text='CANVEY ARMS CO.', cut=0.0, ink=0.88, col=Y, font='b'), dict(on=['tin'], face='L', at=(-0.1560, 0.0420, -0.0300), h=11.0, text='200 PEAS', cut=0.0, ink=0.88, col=Y, font='b'), dict(on=['tin'], face='L', at=(-0.1560, 0.0290, -0.0300), h=4.6, text='SERVE HOT   KEEP DRY', cut=0.0, ink=0.86, col=Y), dict(on=['tin'], face='L', at=(-0.1560, 0.0160, -0.0300), h=3.6, text='LOT 6  TIN 12 OF 40', cut=0.0, ink=0.84, col=Y),
     dict(on=['tin'], face='K', at=(-0.1230, 0.0500, 0.0530), h=6.0, text='PEAS', cut=0.0, ink=0.86, col=Y, font='b'),
     dict(on=['plates'], face='L', at=(-0.0550, 0.1398, 0.0730), h=2.6, text='KEEP YOUR TIE CLEAR', cut=0.0, ink=0.86, col=Y, font='b'), dict(on=['plates'], face='L', at=(-0.0550, 0.0930, 0.0750), h=3.6, text='CANVEY ARMS CO.', cut=0.14, ink=0.55, col=W, font='b'), dict(on=['plates'], face='R', at=(0.0550, 0.0930, 0.1020), h=3.4, text='CA-6', cut=0.14, ink=0.55, col=W, font='b'),
@@ -28,6 +29,8 @@ def paint(c, S):
     FLAT = c.piece('block', 'plates', 'pack', 'motorcap', 'collar', 'drum', 'gearcase', 'discs', 'lid', 'cheeks'); worn.steady(c, S, FLAT, 0.85); worn.blasted(c, S, c.piece('block', 'plates', 'motorcap', 'lid', 'cheeks')); worn.lens(c, S, np.isin(c.mat, ['glassF', 'glassB']))
     # the block's top: a cover plate let into the front of it, six screws; the join of the back cap. The battery's two halves
     up = c.piece('block') * (nh[:, 1] > 0.8); worn.groove(c, S, up, worn.box2(x, z, -0.0370, 0.0370, -0.1330, -0.0690), 1.0, 0.5, 0.45); worn.screws(c, S, up, x, z, [(sx * 0.0315, q) for sx in (-1, 1) for q in (-0.1275, -0.1010, -0.0745)]); worn.groove(c, S, c.piece('block'), np.abs(z - 0.1060), np.abs(nh[:, 2]) < 0.5, 0.5, 0.4)
+    # (the battery's top, the nearest thing to your eye: a panel let into it with its name on, ribs across behind for a thumb to push it home)
+    pk = c.piece('pack') * (nh[:, 1] > 0.8); pb = worn.box2(x, z, -0.0270, 0.0270, 0.1535, 0.1755, 0.003); worn.groove(c, S, pk, pb, 1.0, 0.8, 0.45); rz = ((z - 0.1785) / 0.0026) % 1; rib = ss(0.0, 0.25, rz) * ss(0.70, 0.45, rz); rk = pk * (np.abs(x) < 0.0250) * (z > 0.1785) * (z < 0.1863); S.hgt += rk * rib * 0.35 * mm; S.col *= (1 - rk * (1 - rib) * 0.3)[:, None]
     worn.screws(c, S, c.piece('pack') * (nh[:, 2] > 0.8), x, y, [(sx * 0.0300, q) for sx in (-1, 1) for q in (0.0690, 0.1225)], 2.1, 1)
     worn.handled(c, S, c.piece('block', 'plates', 'pack', 'lid'), 1.0, 140); worn.handled(c, S, TN, 0.8, 150, 0.03)
     # the grips: stippled, smoother in the palm; the join of the mould down the middle
