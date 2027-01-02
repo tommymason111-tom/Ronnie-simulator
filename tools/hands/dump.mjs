@@ -1,7 +1,7 @@
 // THE HANDS AND THE GUNS, AS NUMBERS, for tools/hands/solve.mjs: everybody's two hands (skin, joints) and every gun's near shape, out of the running game.
-//   node tools/hands/dump.mjs <out folder>      (NEWBODY=1: the new bodies' hands)
+//   node tools/hands/dump.mjs <out folder>      (the new bodies' hands; NEWBODY=0: the old ones')
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = process.argv[2], NB = process.env.NEWBODY === '1' ? '1' : '0';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = process.argv[2], NB = process.env.NEWBODY === '0' ? '0' : '1';
 const { launch, newPage, startGame } = await import(path.join(ROOT, 'tests/lib/game.mjs')); fs.mkdirSync(OUT, { recursive: true });
 const WHO = (process.env.WHO || 'ronnie,tommy,ethan,ben,lewis,chloe,aidanw,aidan,dylan,ian,oliver,noah,harry,alfie,connor,joe').split(','), b = await launch();
 try { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.addInitScript(nb => sessionStorage.setItem('rs_newbody', nb), NB);
