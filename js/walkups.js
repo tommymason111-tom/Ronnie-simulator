@@ -18,22 +18,31 @@ const D = Math.PI / 180, { sin, cos, min, max, abs, sqrt, PI } = Math, clamp = (
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 };
 const turnBy = (q, p, y, r) => q.premultiply(_q.setFromEuler(_e.set(p * D, y * D, r * D, 'YXZ')));
 const ARM4 = ['uArmL', 'lArmL', 'uArmR', 'lArmR'], _arm = {};
-const HZ = 15, ROUND = 0.42, STILL = 0.22, EASE = 0.3;      // (stood with their back to you before anything moves; and how long the recording takes to get going)
+const HZ = 15, ROUND = 0.42, STILL = 0.07, EASE = 0.16, FACE = 0.6;      // (stood with their back to you before anything moves; how long the recording takes to get going; and how long till they're facing you)
 // a channel of a move at a moment (pictures, HZ a second), smooth through its numbers
 function read(c, f) { const n = c.length, i = clamp(Math.floor(f), 0, n - 1), u = clamp(f - i, 0, 1), a = c[max(0, i - 1)], b = c[i], d = c[min(n - 1, i + 1)], e = c[min(n - 1, i + 2)]; return b + 0.5 * u * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a))); }
+
+// Only the turn itself of a recording, from just before they start round to both feet down, and as quick as has them facing you in `turn` seconds (made once)
+const cuts = new Map();
+function trim(act) {
+  const k = act.move + (act.cut || '') + (act.turn || ''); if (cuts.has(k)) return cuts.get(k); const m = MOVES[act.move], y0 = abs(m.py[0]), when = (q) => m.py.findIndex(v => abs(v) < y0 * q) / HZ, a = act.cut ? act.cut[0] : max(0, when(0.95) - 0.1), faced = when(0.08);
+  const land = max(...['L', 'R'].map(o => (m.feet[o].find(p => p[0] > faced - 0.45 || p[1] > faced + 0.45) || m.feet[o].at(-1))[0]), faced), v = act.speed || (faced - a) / (act.turn || FACE), b = act.cut ? act.cut[1] : min((m.n - 1) / HZ, land + 0.2 * v), n = Math.floor((b - a) * HZ) + 1, o = { n, feet: {}, v };
+  for (const c in m) if (Array.isArray(m[c])) o[c] = Array.from({ length: n }, (_, i) => read(m[c], a * HZ + i)); for (const q of 'LR') o.feet[q] = m.feet[q].filter(p => p[1] > a + 0.04 && p[0] < b - 0.02).map(p => [max(0, p[0] - a), p[1] - a, ...p.slice(2)]); cuts.set(k, o); return o;
+}
 
 // where this person's feet and hips go: worked out once, as it starts. act: move, flip (the other way round), z and x (how far back and to the side they start, metres), speed
 class Plan {
   constructor(c, act, yaw) {
-    const g = this.g = c.gait, m = this.m = MOVES[act.move], f = act.flip ? -1 : 1, L = g.Lg, v = act.speed || 1, k0 = m.py[0] / 10; this.f = f; this.L = L; this.v = v; this.round = 180 / abs(k0); this.dir = Math.sign(k0) * f; this.at0 = act.still ?? STILL;
+    const g = this.g = c.gait, m = this.m = trim(act), f = act.flip ? -1 : 1, L = g.Lg, v = m.v, k0 = m.py[0] / 10; this.f = f; this.L = L; this.v = v; this.round = 180 / abs(k0); this.dir = Math.sign(k0) * f; this.at0 = act.still ?? STILL;
     const Bk = this.brake = act.brake || 0, N1 = this.len = (m.n - 1) / HZ / v; this.T = this.at0 + EASE / 2 + N1 + Bk;
+    const q0 = this.q = clamp(this.T / 2.2, 0.42, 1);      // (a quick one's everything-else is quicker alike)
     const tOf = (s) => this.at0 + (s / v < EASE / 2 ? sqrt(2 * EASE * s / v) : s / v > N1 - Bk ? N1 + Bk + EASE / 2 - 2 * sqrt(Bk * max(0, N1 - s / v)) : s / v + EASE / 2), X0 = act.x || 0, Z0 = -(act.z ?? 0.55), S = Math.sin(-yaw), C = cos(-yaw);
     // how they stand: each foot's ankle and the ball of it, in their own frame, faced front; and the same stood back there with their back to us
     const ball = (ax, az, y, b) => [ax + b * sin(y), az + b * cos(y)]; this.feet = [0, 1].map((i) => {
       const ft = g.feet[i], lg = g.leg[i], bz = lg.ball.z, lx = ft.px * C + ft.pz * S, lz = -ft.px * S + ft.pz * C, y = Math.atan2(sin(ft.pyaw - yaw), cos(ft.pyaw - yaw)), end = ball(lx, lz, y, bz), beg = [X0 - end[0], Z0 - end[1]], o = (i === 0) === (f > 0) ? 'L' : 'R', A = m.feet[o].map(p => ({ on: tOf(p[0]), off: tOf(p[1]), x: p[2] * L * f, z: p[3] * L, y: [p[4], p[5], p[6]].map(a => a * f * this.round * D) })), B = this.dir * PI;
-      if (A[0].on > this.at0 + 0.3) A.unshift({ x: A[0].x, z: A[0].z, y: [B, B, B], off: max(this.at0 + 0.1, A[0].on - 0.36 / v), made: true }); 
+      if (A[0].on > this.at0 + 0.3 * q0) A.unshift({ x: A[0].x, z: A[0].z, y: [B, B, B], off: max(this.at0 + 0.1, A[0].on - 0.3 / v), made: true }); 
       // (walking when the recording stops: one foot's still a step behind, and is brought up beside the other)
-      { const l = A[A.length - 1], z = m.feet[o === 'L' ? 'R' : 'L'].at(-1)[3] * L; if (l.z < z - 0.4 * L) { const on = min(this.T - 0.12, l.off + 0.36 / sqrt(v)); A.push({ x: l.x, z: 0, y: [0, 0, 0], on, off: 99 }); } }
+      { const l = A[A.length - 1], z = m.feet[o === 'L' ? 'R' : 'L'].at(-1)[3] * L; if (l.z < z - 0.4 * L) { const on = min(this.T - 0.12 * q0, max(l.off, this.at0) + 0.36 / v); A.push({ x: l.x, z: 0, y: [0, 0, 0], on, off: 99 }); } }
       const a = A[0], e = A[A.length - 1]; if (A.length < 2) throw new Error('walkups: a foot that never lifts: ' + act.move);
       a.on = -9; e.off = 99; a.rec = [a.x, a.z]; e.rec = [e.x, e.z]; [a.x, a.z] = beg; [e.x, e.z] = end; const r0 = a.y[2]; a.y = [B + y, B + y, B + y + clamp(r0 - B, -65 * D, 65 * D)]; e.y = [e.y[0], lerp(e.y[0], y, 0.6), y]; e.settle = true; return { A, bz, lg, py: ft.py, y }; });
     // (what's between is moved by what the first and the last are, more and more of the last's as it goes)
@@ -41,24 +50,24 @@ class Plan {
     // (walked a good way in the recording: every step's shortened alike, not just the last)
     const from = this.feet.reduce((s, q) => s + q.A[0].rec[1] / 2, 0), far = this.feet.reduce((s, q) => s + q.A[q.A.length - 1].rec[1] / 2, 0) - from;
     for (const q of this.feet) for (const p of q.A.slice(1, -1)) { const k = abs(far) > 0.8 * L ? clamp((p.z - from) / far, 0, 1) : this.gone((p.on + p.off) / 2); p.was = [p.x, p.z]; p.x += lerp(this.d0[0], this.d1[0], k); p.z += lerp(this.d0[1], this.d1[1], k); const q = Math.hypot(p.x, p.z), most = ROUND * g.kH; if (q > most) { p.x *= most / q; p.z *= most / q; } }      // (and never off the round thing they're stood on)
-    for (const q of this.feet) for (let i = 1; i < q.A.length; i++) { const p = q.A[i], o = q.A[i - 1]; if (p.on - o.off < 0.2) { const h = (0.2 - p.on + o.off) / 2; o.off = max(o.off - h, (o.on < 0 ? this.at0 : o.on) + 0.06); p.on += h; } p.far = Math.hypot(p.x - o.x, p.z - o.z); p.fw = ((p.x - o.x) * sin(p.y[0]) + (p.z - o.z) * cos(p.y[0])); o.next = p; }
+    for (const q of this.feet) for (let i = 1; i < q.A.length; i++) { const p = q.A[i], o = q.A[i - 1]; if (p.on - o.off < 0.17) { const h = (0.17 - p.on + o.off) / 2; o.off = max(o.off - h, (o.on < 0 ? this.at0 : o.on) + 0.06); p.on += h; } p.far = Math.hypot(p.x - o.x, p.z - o.z); p.fw = ((p.x - o.x) * sin(p.y[0]) + (p.z - o.z) * cos(p.y[0])); o.next = p; }
     // (the hips moved by what the feet under them are, as the weight goes from one to the other: 60 a second, smoothed over a sixth of one)
     const N = Math.ceil(this.T * 60) + 2, raw = [0, 1].map(j => Array.from({ length: N }, (_, i) => { const t = i / 60; return this.feet.reduce((s, q) => { let p = q.A[0]; for (const a of q.A) if (t >= a.on) p = a; const a = p.rec || p.was, v = (j ? p.z : p.x) - a[j]; if (t <= p.off || !p.next) return s + v / 2; const n = p.next, b = n.rec || n.was; return s + lerp(v, (j ? n.z : n.x) - b[j], ease((t - p.off) / (n.on - p.off))) / 2; }, 0); }));
-    const SM = 9; this.dh = raw.map(c => c.map((_, i) => { let v = 0, w = 0; for (let j = -SM; j <= SM; j++) { const k = 1 + cos(PI * j / (SM + 1)); v += k * c[clamp(i + j, 0, N - 1)]; w += k; } return v / w; }));
+    const SM = Math.round(9 * max(0.6, q0)); this.dh = raw.map(c => c.map((_, i) => { let v = 0, w = 0; for (let j = -SM; j <= SM; j++) { const k = 1 + cos(PI * j / (SM + 1)); v += k * c[clamp(i + j, 0, N - 1)]; w += k; } return v / w; }));
     const h = [read(m.x, 0) / 1000 * L * f, read(m.z, 0) / 1000 * L], h1 = [m.x[m.n - 1] / 1000 * L * f, m.z[m.n - 1] / 1000 * L]; this.h0 = [X0 - h[0] - this.d0[0], Z0 - h[1] - this.d0[1]]; this.h1 = [-h1[0] - this.d1[0], -h1[1] - this.d1[1]];
   }
   gone(t) { return Math.pow(ramp(t, this.g0, this.g1), this.late); }
   // (brake: somebody still walking as the recording ends slows to a stop over the last of it)
   pic(t) { const s = t - this.at0, B = this.brake, l = this.T - t; return (s <= 0 ? 0 : s < EASE ? s * s / (2 * EASE) : B && l < 2 * B ? this.len - max(0, l) ** 2 / (4 * B) : s - EASE / 2) * this.v * HZ; }
   // the middle of the hips (x, z), how high (y, off how they stand) and how far round they still are (radians)
-  hips(t, o) { const m = this.m, f = this.pic(t), a = 1 - ramp(t, this.at0, this.at0 + 0.55), b = ramp(t, this.T - 0.55, this.T - 0.05), w = this.on(t);
+  hips(t, o) { const m = this.m, f = this.pic(t), q = this.q, a = 1 - ramp(t, this.at0, this.at0 + 0.55 * q), b = ramp(t, this.T - 0.55 * q, this.T - 0.05 * q), w = this.on(t);
     o.x = read(m.x, f) / 1000 * this.L * this.f + read(this.dh[0], t * 60) + this.h0[0] * a + this.h1[0] * b; o.z = read(m.z, f) / 1000 * this.L + read(this.dh[1], t * 60) + this.h0[1] * a + this.h1[1] * b; o.y = read(m.y, f) / 1000 * this.L * 0.8 * w;
-    o.yaw = read(m.py, f) / 10 * this.f * this.round * D * (1 - ramp(t, this.T - 0.3, this.T)); if (t >= this.T) o.x = o.z = o.y = o.yaw = 0; return o; }
+    o.yaw = read(m.py, f) / 10 * this.f * this.round * D * (1 - ramp(t, this.T - 0.3 * q, this.T)); if (t >= this.T) o.x = o.z = o.y = o.yaw = 0; return o; }
   // how much of the recorded person's leaning and swinging there is: none stood at either end
-  on(t) { return ramp(t, this.at0, this.at0 + 0.35) * (1 - ramp(t, this.T - 0.45, this.T)); }
+  on(t) { return ramp(t, this.at0, this.at0 + 0.35 * this.q) * (1 - ramp(t, this.T - 0.6 * this.q, this.T + 0.12)); }
   // a foot on the floor: turned about the ball of it. pitch: its toes down (+)
-  down(q, p, t, o) { const len = p.off - p.on, u = p.on < 0 ? ramp(t, max(this.at0, p.off - 0.3), p.off) * 2 : p.settle ? ramp(t, p.on + 0.02, max(p.on + 0.35, this.T)) * 2 : (t - p.on) / len * 2, y = u < 1 ? lerp(p.y[0], p.y[1], ease(u)) : lerp(p.y[1], p.y[2], ease(u - 1)); o.yaw = y; o.px = p.x - q.bz * sin(y); o.pz = p.z - q.bz * cos(y);
-    const far = p.next ? p.next.far : 0, big = p.next ? 10 + 20 * min(1, far / 0.5) : 0, tw = abs(p.y[2] - p.y[0]) > 20 * D ? 7 * sin(PI * clamp(u / 2, 0, 1)) : 0, off = p.next ? ramp(t, p.off - 0.16, p.off + 0.02) : 0, hit = p.on < 0 ? 0 : this.hit(p) * (1 - ramp(t, p.on - 0.01, p.on + 0.1)); o.pitch = (max(big * off, tw) + hit) * D; return o; }
+  down(q, p, t, o) { const len = p.off - p.on, u = p.on < 0 ? ramp(t, max(this.at0, p.off - 0.3 * this.q), p.off) * 2 : p.settle ? ramp(t, p.on + 0.02, max(p.on + 0.22, this.T)) * 2 : (t - p.on) / len * 2, y = u < 1 ? lerp(p.y[0], p.y[1], ease(u)) : lerp(p.y[1], p.y[2], ease(u - 1)); o.yaw = y; o.px = p.x - q.bz * sin(y); o.pz = p.z - q.bz * cos(y);
+    const far = p.next ? p.next.far : 0, big = p.next ? 10 + 20 * min(1, far / 0.5) : 0, tw = abs(p.y[2] - p.y[0]) > 20 * D ? 7 * sin(PI * clamp(u / 2, 0, 1)) : 0, off = p.next ? ramp(t, p.off - 0.16 * this.q, p.off + 0.02) : 0, hit = p.on < 0 ? 0 : this.hit(p) * (1 - ramp(t, p.on - 0.01, p.on + 0.08)); o.pitch = (max(big * off, tw) + hit) * D; return o; }
   // (how it's tipped as it lands: a real step forward on its heel, one round or to the side on the ball)
   hit(p) { return p.fw > 0.22 ? -9 * min(1, p.fw / 0.5) : 7; }
   foot(i, yaw, x0, z0, ft) { const q = this.feet[i], t = this.t, A = q.A, g = this.g; let p = A[0], o = _f; for (const a of A) if (t >= a.on) p = a;
@@ -83,10 +92,10 @@ function play(em, t, act) {
   const bob = g.bob0, H = I.v3 && { hand: {}, along: {}, back: {} }, h = pl.hips(t, _h), w = pl.on(t), f = pl.pic(t), m = pl.m, fl = pl.f, A = act.arms ?? 0.9; pl.t = t;
   const ch = (k) => read(m[k], f) / 10 * w;
   // the eyes first: over the shoulder they're turning by, then on you while the rest of them comes round under it
-  const ld = act.lead || {}, go = ramp(t, ld.at ?? 0.06, (ld.at ?? 0.06) + (ld.s ?? 0.42)), cy = ch('cy') * fl, body = h.yaw / D + cy, most = ld.deg ?? 62, want = -clamp(body, -999, 999), held = most * Math.tanh(want / most), hy = held * go * (act.look ? act.look(t) : 1);
+  const ld = act.lead || {}, go = ramp(t, ld.at ?? 0.01, (ld.at ?? 0.01) + (ld.s ?? 0.26)), cy = ch('cy') * fl, body = h.yaw / D + cy, most = ld.deg ?? 62, want = -clamp(body, -999, 999), held = most * Math.tanh(want / most), hy = held * go * (act.look ? act.look(t) : 1);
   turnBy(P.pelvis, ch('pp'), 0, ch('pr') * fl); turnBy(P.chest, ch('cp') * 0.9 * (act.lean ?? 1), cy + hy * 0.12, ch('cr') * fl * (act.lean ?? 1)); turnBy(P.head, ch('hp') * 0.5, cy + hy, ch('hr') * fl * 0.5 - hy * 0.05);
   // (round a bit too far, and back: over, degrees)
-  if (act.over) { const k = pl.dir * act.over * ramp(t, pl.T - 0.8, pl.T - 0.35) * (1 - ramp(t, pl.T - 0.25, pl.T + 0.5)) * -1; turnBy(P.pelvis, 0, k * 0.5, 0); turnBy(P.chest, 0, k, k * 0.12); turnBy(P.head, 0, k * 0.6, 0); }
+  if (act.over) { const k = pl.dir * act.over * ramp(t, pl.T - 0.45, pl.T - 0.15) * (1 - ramp(t, pl.T - 0.12, pl.T + 0.35)) * -1; turnBy(P.pelvis, 0, k * 0.5, 0); turnBy(P.chest, 0, k, k * 0.12); turnBy(P.head, 0, k * 0.6, 0); }
   for (const [S, q] of I.SIDES) { const k = 'a' + (fl > 0 ? S : S === 'L' ? 'R' : 'L'), fw = ch(k + 'f') * A, ou = max(-4, ch(k + 'o') * A), el = max(-6, ch(k + 'e') * A), cr = ch(k + 'c') * A * 0.6; _q2.setFromEuler(_e.set(-fw * D, cy * D, q * ou * D, 'YXZ')); P['uArm' + S].premultiply(_q2); P['lArm' + S].premultiply(_q.setFromEuler(_e.set(-el * D, 0, -q * cr * D, 'XYZ'))).premultiply(_q2); }
   // where they are, and which way round: the body's own place and turn (js/lobby3d.js puts them back to the middle, faced as your finger has them, every picture)
   const C = cos(yaw), S = sin(yaw), x0 = r.root.x, z0 = r.root.z; r.root.x = x0 + h.x * C + h.z * S; r.root.z = z0 - h.x * S + h.z * C; r.yaw = yaw + h.yaw;

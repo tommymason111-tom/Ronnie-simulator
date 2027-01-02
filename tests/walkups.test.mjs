@@ -2,16 +2,16 @@
 //   1. played for a pick, the page opening and a tap on whoever's up; not for anything else on the page; not at all on a phone that asks for less movement
 //   2. cut short by an emote or somebody else, there and then, with nothing jumping; a finger still turns them
 //   3. measured, every picture: a foot that's down stays down and where it is, nobody's off what they stand on, hands and arms aren't in their body, and the end is how they stand
-// WHO=ronnie,tommy or all: whose (two of them otherwise). NEW=1: the new bodies. ONLY=numbers: just 3
+// WHO=ronnie,tommy or all: whose (two of them otherwise). OLD=1: the bodies before the new ones. ONLY=numbers: just 3
 import { launch, checker, sleep } from './lib/game.mjs';
 import { lockerPage, pick } from './lib/walkups.mjs';
 const MOST = { slide: 1.5, sink: 1.2, dip: 12.5, end: 0.6, snap: 3, edge: 0.72 }, DEEP = 5;
 export default async function () {
-  const C = checker('walkups'), b = await launch(), E = process.env, nw = E.NEW === '1';
+  const C = checker('walkups'), b = await launch(), E = process.env, nw = E.OLD !== '1';
   try {
     const p = await lockerPage(b, { nw }), ev = (f, a) => p.evaluate(f, a), all = await ev(async () => Object.keys((await import('./js/walkups/acts.js')).ACTS)), SQ = await ev(async () => [...document.querySelectorAll("[data-a^=\"who:\"]")].map(e => e.dataset.a.slice(4)));
     C.ok(all.length === 16 && SQ.every(id => all.includes(id)), 'not everybody has one: ' + SQ.filter(id => !all.includes(id)));
-    const A = await ev(async () => Object.values((await import('./js/walkups/acts.js')).ACTS).map(a => [a.move, a.dur])); C.ok(new Set(A.map(a => a[0])).size === 16, 'two of them turn round the same way'); C.ok(A.every(a => a[1] >= 3 && a[1] <= 4.5), 'one is too long or too short: ' + A.map(a => a[1]));
+    const A = await ev(async () => Object.values((await import('./js/walkups/acts.js')).ACTS).map(a => [a.move, a.dur])); C.ok(new Set(A.map(a => a[0])).size === 16, 'two of them turn round the same way'); C.ok(A.every(a => a[1] >= 2.2 && a[1] <= 2.8), 'one is too long or too short: ' + A.map(a => a[1]));
     const now = () => ev(() => { const m = LobbyUI.three() && LobbyUI.three().men.get('lock'); return m ? { ch: m.ch, id: m.em && m.em.active ? m.em.id : '', due: !!m.due, up: !!m.up, yaw: m.c && m.c.rag ? Math.cos(m.c.rag.yaw) : 9 } : null; });
     if (E.ONLY !== 'numbers') {
       // ---- 1
@@ -25,7 +25,7 @@ export default async function () {
       // (a tap on them)
       await p.waitForFunction(() => LobbyUI.three().ready('lock')); await ev(() => { const e = document.querySelector('.spin'), r = e.getBoundingClientRect(), o = { bubbles: true, pointerId: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); }); await sleep(250); q = await now(); C.ok(q.due || /^w_/.test(q.id), 'a tap on them and they didn\'t walk up again');
       // ---- 2
-      await pick(p, 'ronnie'); const cut = await ev(async () => { const T = LobbyUI.three(), m = T.men.get('lock'), c = m.c, on = (n) => { for (let i = 0; i < n; i++) __step(1); }; WU.blind(1); on(50); T.turn('lock', 0.6); on(1); const spun = m.em.active && m.yaw === 0.6; T.turn('lock', 0); on(8); const L = [], take = () => { const r = c.rag; L.push({ x: r.root.x, z: r.root.z, yaw: r.yaw, a: WU.at(c) }); }; take(); on(1); take(); const was = m.em.id; LobbyUI.act.act(0); for (let i = 0; i < 40; i++) { on(1); take(); } const ids = m.em.id; m.em.stop(); WU.blind(0);
+      await pick(p, 'ronnie'); const cut = await ev(async () => { const T = LobbyUI.three(), m = T.men.get('lock'), c = m.c, on = (n) => { for (let i = 0; i < n; i++) __step(1); }; WU.blind(1); on(24); T.turn('lock', 0.6); on(1); const spun = m.em.active && m.yaw === 0.6; T.turn('lock', 0); on(8); const L = [], take = () => { const r = c.rag; L.push({ x: r.root.x, z: r.root.z, yaw: r.yaw, a: WU.at(c) }); }; take(); on(1); take(); const was = m.em.id; LobbyUI.act.act(0); for (let i = 0; i < 40; i++) { on(1); take(); } const ids = m.em.id; m.em.stop(); WU.blind(0);
         const step = (k, f) => f(L[k], L[k - 1]), d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), worst = (f) => Math.max(...L.slice(2).map((_, k) => step(k + 2, f))); return { spun, was, ids, hips: worst((a, b) => d3(a.a.hips, b.a.hips)), yaw: worst((a, b) => Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw)))) * 57.3, foot: worst((a, b) => Math.max(...a.a.feet.map((f, i) => d3(f.ball, b.a.feet[i].ball)))), end: Math.hypot(L.at(-1).x, L.at(-1).z) }; });
       console.log('  cut short: ' + JSON.stringify(cut, (k, v) => (typeof v === 'number' ? +v.toFixed(3) : v))); C.ok(cut.spun, 'a finger stopped it, or couldn\'t turn them'); C.ok(cut.was === 'w_ronnie' && cut.ids && !/^w_/.test(cut.ids), 'an emote didn\'t take over from it: ' + cut.ids); C.ok(cut.hips < 0.05 && cut.yaw < 24 && cut.foot < 0.12 && cut.end < 0.02, 'cut short by an emote, they jumped: ' + JSON.stringify(cut));
       await ev(() => { window.__hold = false; __free(); LobbyUI.act.who('ben'); }); q = await now(); C.ok(q && q.ch === 'ben' && (q.due || q.id === 'w_ben'), 'somebody else picked in the middle of it, and they\'re not walking up: ' + JSON.stringify(q)); C.ok(/w_ben/.test(await ev(() => document.querySelector('.spin img').getAttribute('src'))), 'and not their back on the stage meanwhile');
