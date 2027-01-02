@@ -38,6 +38,7 @@ def coat(O, cloth, sh, el, wr, hipY, chin, white, g=1.0, long=True, ga=1.0):    
         k = (round(float(x), 4), round(float(y), 4))
         if k not in memo: d = f(np.stack([np.full(181, k[0]), np.full(181, k[1]), zz], 1)); i = int(np.argmax(d < 0)); memo[k] = float(zz[i - 1] + (zz[i] - zz[i - 1]) * d[i - 1] / (d[i - 1] - d[i])) if i > 0 else -0.05
         return memo[k]
+    front.f, front.cloth = f, cloth
     return P, lambda y: [np.interp(y, ys, T[:, k]) for k in range(3)], front
 def trousers(O, cloth, hipY, kneeY, kz, ankX, az, col):
     top = hipY - 0.045; an, kn, hp = [ankX, 0.118, az + 0.004], [ankX * 0.95, kneeY, kz - 0.004], [0.100, hipY - 0.03, 0.0]
@@ -186,6 +187,32 @@ def tuck(O, chin, naz, ang, top, rin):      # the coat's own top, down inside th
         if not len(O.P[i]) or int(O.B[i][0][1]) != 16: continue
         P = O.P[i]; a = np.arctan2(P[:, 0], P[:, 2] - naz); r = np.hypot(P[:, 0], P[:, 2] - naz); t = np.interp(a, ang, top); R = np.interp(a, ang, rin); k = sm(t - 0.066, t - 0.046, P[:, 1]) * (1 - sm(0.105, 0.135, r)); want = np.minimum(r, R); f = (r + (want - r) * k) / np.maximum(r, 1e-6); O.P[i] = np.stack([P[:, 0] * f, np.where(k > 0.5, np.minimum(P[:, 1], t - 0.006), P[:, 1]), naz + (P[:, 2] - naz) * f], 1)
 
+def towel(O, front, sh, chin, hipY, x0=-0.145, half=0.042, gap=0.0070):      # LEWIS'S BAR TOWEL, over his shoulder: laid on the jumper itself (not on a guess at it), hanging straight down off his chest and his back, and every bit of it goes wherever the cloth under it goes, so it stays on top of his shoulder when the arm comes down
+    f, cloth = front.f, front.cloth; U = [-1.0, -0.90, -0.80, -0.68, -0.56, -0.28, 0.0, 0.28, 0.56, 0.68, 0.80, 0.90, 1.0]; red = lambda j: 0.555 < abs((U[j] + U[j + 1]) / 2) < 0.805
+    def hit(o, d, far=0.30, n=240):      # (the outside of him, coming in along a line)
+        t = np.linspace(far, 0, n); v = f(np.asarray(o)[None] + np.asarray(d)[None] * t[:, None]); i = int(np.argmax(v < 0)); return t[i - 1] + (t[i] - t[i - 1]) * v[i - 1] / (v[i - 1] - v[i]) if v[i] < 0 and i else 0.06
+    cy, cz = sh[1] - 0.055, sh[2] + 0.004; F, B_ = np.arange(sh[1] - 0.285, cy, 0.0135), np.arange(cy - 0.0135, sh[1] - 0.245, -0.0135); an = np.linspace(0, math.pi, 19)[1:-1]; G = []
+    for u in U:
+        x = x0 + u * half; fr = [hit([x, y, cz], [0, 0, 1]) for y in F]; bk = [hit([x, y, cz], [0, 0, -1]) for y in B_]
+        for L in (fr[::-1], bk): pass
+        for i in range(len(fr) - 2, -1, -1): fr[i] = max(fr[i], fr[i + 1] - 0.0012)
+        for i in range(1, len(bk)): bk[i] = max(bk[i], bk[i - 1] - 0.0012)
+        G.append([(x, y, cz + z) for y, z in zip(F, fr)] + [(x, cy + math.sin(a) * hit([x, cy, cz], [0, math.sin(a), math.cos(a)]), cz + math.cos(a) * hit([x, cy, cz], [0, math.sin(a), math.cos(a)])) for a in an] + [(x, y, cz - z) for y, z in zip(B_, bk)])
+    G = np.array(G); nu, nv = G.shape[:2]; gr = lambda P: (lambda g: g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9))(np.stack([f(P + e) - f(P - e) for e in np.eye(3) * 2e-3], 1)); v_ = np.linspace(0, 1, nv); up = gap + 0.0022 * (1 - sm(0.50, 0.60, np.abs(np.array(U))))[:, None] + 0.0030 * np.sin(np.array(U) * 4.2 + 0.6)[:, None] * (np.abs(v_ - 0.5) * 2)[None] ** 2
+    X_, Y_, Zf = G[..., 0], G[..., 1], G[..., 2] > cz; yt = sh[1] - 0.14; t_ = np.clip((Y_ - yt) / (chin - 0.055 - yt), 0, 1); up = up + Zf * (0.0150 * np.exp(-((np.abs(X_) - 0.1 + 0.034 * t_ ** 2) / 0.017) ** 2) * sm(yt - 0.02, yt, Y_) + 0.0270 * sm(yt + 0.030, yt - 0.004, Y_) * sm(0.034, 0.012, np.abs(X_) - 0.105 - 0.10 * np.clip((yt - Y_) / (yt - hipY - 0.085), 0, 1) ** 1.5)) + 0.004 * sm(0.145, 0.170, np.abs(X_))      # (over the strap of his apron, and the top of it)
+    for k in range(5):      # (drawn tight over the lumps, and never into him)
+        H = G.copy(); H[:, 1:-1] = (G[:, 1:-1] * 2 + G[:, 2:] + G[:, :-2]) / 4; H[1:-1] = (H[1:-1] * 2 + H[2:] + H[:-2]) / 4; P = H.reshape(-1, 3); d = f(P); n = gr(P); P = P + n * np.maximum(0, up.reshape(-1) * (1 if k == 4 else 0.9) - d)[:, None]; G = P.reshape(nu, nv, 3)
+    fn = np.cross(np.gradient(G, axis=1), np.gradient(G, axis=0) + 1e-9)
+    fn /= np.linalg.norm(fn, axis=2, keepdims=True) + 1e-9; fn *= np.sign((fn.reshape(-1, 3) * gr(G.reshape(-1, 3))).sum()); PP, NN, CC, II = [], [], [], []; cream, rd = np.array((212, 205, 188)), np.array((170, 44, 40)); band = lambda i: 0.045 < min(v_[i], 1 - v_[i]) < 0.105 or 0.125 < min(v_[i], 1 - v_[i]) < 0.145
+    def quad(a, b, c, d, na, nb, nc, nd, col): k = len(PP); PP.extend([a, b, c, d]); NN.extend([na, nb, nc, nd]); CC.extend([col] * 4); II.extend([(k, k + 1, k + 2), (k + 1, k + 3, k + 2)])
+    for j in range(nu - 1):
+        for i in range(nv - 1): m = (v_[i] + v_[i + 1]) / 2; col = (rd if red(j) or 0.050 < min(m, 1 - m) < 0.110 else cream) * (0.97 + 0.05 * ((i * 7 + j * 3) % 5) / 4); quad(G[j, i], G[j + 1, i], G[j, i + 1], G[j + 1, i + 1], fn[j, i], fn[j + 1, i], fn[j, i + 1], fn[j + 1, i + 1], col)
+    low = G - fn * (gap + 0.001)      # (its edges, turned under: it's as thick as a folded towel)
+    for j, s in ((0, -1), (nu - 1, 1)):
+        for i in range(nv - 1): e = np.array([s, 0, 0.]); quad(G[j, i], low[j, i], G[j, i + 1], low[j, i + 1], e * 0.8 + fn[j, i] * 0.6, e, e * 0.8 + fn[j, i + 1] * 0.6, e, cream * 0.86)
+    for i in (0, nv - 1):
+        for j in range(nu - 1): e = np.array([0, -1, 0.]); quad(G[j, i], low[j, i], G[j + 1, i], low[j + 1, i], e * 0.8 + fn[j, i] * 0.6, e, e * 0.8 + fn[j + 1, i] * 0.6, e, cream * 0.86)
+    PP = np.array(PP); b, w = cloth(PP); w = np.where(b == CHE, w, 1 - (1 - w) * 0.62); O.add(PP, NN, None, II, b, 4, np.array(CC), gloss=0.05, W=w); print('towel', len(II), 'nearest', round(float(f(G.reshape(-1, 3)).min()) * 1000, 1), 'mm off him')
 def over(O, i, gap=0.007):      # a thing laid on the coat, kept outside it everywhere: part i of him, pushed out till it's clear
     C = [(O.P[k], O.N[k]) for k in range(len(O.P)) if len(O.P[k]) and int(O.B[k][0][1]) == 16]; P = np.concatenate([p for p, _ in C]); N = np.concatenate([n for _, n in C]); Q = O.P[i]; out = Q.copy()
     for _ in range(4):

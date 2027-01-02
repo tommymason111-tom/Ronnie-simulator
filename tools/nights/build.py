@@ -4,7 +4,7 @@
 #   python3 tools/nights/build.py [ronnie lewis aidan ben]
 # The file: gzip of a header (json: counts, where the joints are) then the arrays. Read by js/nights/folk.js
 import sys, os, io, json, gzip, struct, math, numpy as np
-import cook      # (tools/nights/cook.py: what Ben wears)
+import card, cook      # (tools/nights/cook.py: what Ben wears)
 sys.path.insert(0, os.path.dirname(__file__)); import glb
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 OUT = 'assets/nights'; np.random.seed(4)
@@ -299,13 +299,16 @@ def make(who):
         if not hk:
             if who in ('lewis', 'aidan'):
                 hv = hand.T.reshape(-1, 8); hA = A0[np.clip((hv[:, 7] * A0.shape[0]).astype(int), 0, A0.shape[0] - 1), np.clip((hv[:, 6] * A0.shape[1]).astype(int), 0, A0.shape[1] - 1)] * 255; fa2 = (hv[:, 0] * s_ > wr[0] + 0.045) & (hA @ [0.3, 0.59, 0.11] > 60) & ((hA.max(1) - hA.min(1)) / (hA.max(1) + 1) > 0.16); CP, CN, CCo = cast(0.5 * ((hand.T[:, :, 0] * s_).max() - wr[0]) + 0.098, wr, s_, np.median(hA[fa2], 0)); _, f_, i_ = np.unique(np.round(CP.reshape(-1, 3) * 20000).astype(np.int64), axis=0, return_index=True, return_inverse=True); O.add(CP.reshape(-1, 3)[f_], CN.reshape(-1, 3)[f_], None, i_.reshape(-1, 3), HA, 15, CCo.reshape(-1, 3)[f_], gloss=0.34); hand = Soup(np.concatenate([CP, CN, np.zeros((len(CP), 3, 2))], 2)); print(who, 'hand: cast,', len(CP), 'triangles, skin', np.median(hA[fa2], 0).round())
-            else: hand, nc_, nf_ = mend(hand.T, s_, wr[0]); print(who, 'hand: holes closed', nc_); hand = Soup(hand); hands.append((hand.T, s_)); O.soup(hand.T, HA, near((ax, wr[0])))
+            else: hand, nc_, nf_ = mend(hand.T, s_, wr[0]); print(who, 'hand: holes closed', nc_); hand = Soup(hand); hands.append((hand.T, s_)); hand = Soup(card.hand(hand.T)) if who == 'ronnie' and s_ < 0 else hand; O.soup(hand.T, HA, card.edge(near((ax, wr[0]))) if who == 'ronnie' and s_ < 0 else near((ax, wr[0])))
 
             hp_ = hand.T[:, :, :3].reshape(-1, 3); cu_ = []      # (a cuff: straight, where the scan's sleeve was torn off)
             for dx, gr_ in ((-0.004, 0.94), (-0.002, 1.04), (0.010, 1.05), (0.030, 1.05), (0.0345, 1.055), (0.036, 1.03), (0.034, 0.97)): k = np.abs(hp_[:, 0] * s_ - wr[0] - np.clip(dx, 0.008, 0.032)) < 0.010; q = hp_[k]; lo3, hi3 = np.percentile(q[:, 1:], 1, 0), np.percentile(q[:, 1:], 99, 0); cu_.append((dx, (lo3 + hi3) / 2, (hi3 - lo3) / 2 * gr_ + 0.0030))
+            cuffed = None
+            if who == 'ronnie':      # (shut round something, the heel of his hand comes out further than a round cuff, and the other's ragged there: so his cuffs go round that)
+                c_, r_ = cu_[3][1:]; q = hp_[(np.abs(hp_[:, 0]) > wr[0] + 0.004) & (np.abs(hp_[:, 0]) < wr[0] + 0.040)][:, 1:] - c_; qa, qr = np.arctan2(q[:, 1] / r_[1], q[:, 0] / r_[0]), np.hypot(q[:, 0] / r_[0], q[:, 1] / r_[1]); cuffed = np.array([max(1.0, 0.07 + qr[np.abs((qa - j / 32 * 2 * math.pi + math.pi) % (2 * math.pi) - math.pi) < 0.22].max(initial=1)) for j in range(32)]); cuffed = np.maximum(cuffed, (np.roll(cuffed, 1) + cuffed + np.roll(cuffed, -1)) / 3); print('cuff', cuffed.max().round(2))
             PP, NN, II = [], [], []
             for i, (dx, c_, r_) in enumerate(cu_):
-                for j in range(33): a = j / 32 * 2 * math.pi; PP.append([(wr[0] + dx) * s_, c_[0] + math.cos(a) * r_[0], c_[1] + math.sin(a) * r_[1]]); NN.append([(0.9 if i > 4 else 0) * s_, math.cos(a) / r_[0], math.sin(a) / r_[1]] if i < 5 else [s_, math.cos(a) * 0.5, math.sin(a) * 0.5])
+                for j in range(33): a = j / 32 * 2 * math.pi; k_ = cuffed[j % 32] if cuffed is not None and i < 6 else 1; PP.append([(wr[0] + dx) * s_, c_[0] + math.cos(a) * r_[0] * k_, c_[1] + math.sin(a) * r_[1] * k_]); NN.append([(0.9 if i > 4 else 0) * s_, math.cos(a) / r_[0], math.sin(a) / r_[1]] if i < 5 else [s_, math.cos(a) * 0.5, math.sin(a) * 0.5])
             NN = np.array(NN, float); NN /= np.linalg.norm(NN, axis=1, keepdims=True); II = [q for i in range(len(cu_) - 1) for j in range(32) for q in ((i * 33 + j, i * 33 + j + 1, i * 33 + j + 33), (i * 33 + j + 1, i * 33 + j + 34, i * 33 + j + 33))]; O.add(PP, NN, None, II, HA, 4, np.array((24, 24, 27)) * WH, gloss=0.2)
         O.ball(M(wr), 0.023, HA); O.lathe(M(wr) + [-0.05 * s_, 0, 0], M(wr) + [0.03 * s_, 0, 0], [(0, 0.012), (1, 0.012)], FA, 2, (110, 112, 116), 10)
         if hk: cook.spatula(O, M(wr), s_)      # (Ben's right hand's been off for repair since 2019: something out of the kitchen drawer)
@@ -528,7 +531,7 @@ def make(who):
         for s_ in (-1, 1): O.ball([s_ * 0.034, ty, tz], 0.03, CHE, 4, tr if who == 'ronnie' else (150, 30, 40), 12, 0.3, (1, 0.62, 0.36))
         O.ball([0, ty, tz + 0.005], 0.0125, CHE, 4, [c * 0.8 for c in (tr if who == 'ronnie' else (150, 30, 40))], 10)
     w = np.array([wr[0], wr[1], wr[2]])
-    if who == 'ronnie': c = w * [-1, 1, 1] + [-0.078, 0.004, 0.030]; O.lathe(c + [0, -0.10, 0.006], c + [0, 0.085, -0.005], [(0, 0.0), (0, 0.012), (1, 0.017)], HAR, 4, (30, 30, 32), 14, 0.6); O.ball(c + [0, 0.11, -0.0066], 0.031, HAR, 2, (120, 122, 128), 16)
+    if who == 'ronnie': card.machine(O, HAR)
     if who == 'aidan':      # (what he carries is drawn by stout.js. Here: the bib, tied round his neck over the lot: what 9, so the spare can go without)
         nu, nv = 30, 22; PP, UU, II = [], [], []; bt, bh = sh[1] + 0.045, 0.225; q_, cr, az, nt_ = cq_, cr_t, caz, 40; cf = float(q_[nt_ // 2]); zs = lambda x, y: zc(x, min(y, 1.48))
         for i in range(nv + 1):
@@ -545,17 +548,7 @@ def make(who):
             a0 = math.atan2(g_[0, nu if s_ > 0 else 0][0], g_[0, nu if s_ > 0 else 0][2] - az); Ls = [g_[0, nu if s_ > 0 else 0]]
             for t in np.linspace(0.08, 1, 14): a = a0 + (s_ * math.pi - a0) * t; rr2 = float(np.interp((a + math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[q_, q_[0]])) + 0.0125; y0 = float(np.interp((a + math.pi) / (2 * math.pi) * nt_, np.arange(nt_ + 1), np.r_[cr[:, 1], cr[0, 1]])) - 0.024; Ls.append(np.array([math.sin(a) * rr2, Ls[0][1] * (1 - t) ** 3 + y0 * (1 - (1 - t) ** 3), az + math.cos(a) * rr2]))
             O.tape(Ls, 0.0042, CHE, 9, (214, 209, 198))
-    if who == 'lewis':      # (a bar towel over his shoulder)
-        pth = [(-0.150, sh[1] - 0.26), (-0.145, sh[1] - 0.12), (-0.136, sh[1] + 0.0)]; PP, NN, II, CC = [], [], [], []
-        L = [np.array([x, y, zc(x, y) + 0.016]) for x, y in pth]; L += [np.array([-0.132, sh[1] + 0.068, sh[2] + 0.03]), np.array([-0.134, sh[1] + 0.055, sh[2] - 0.05]), np.array([-0.14, sh[1] - 0.06, sh[2] - 0.135])]; L = [L[0]] + [L[i] * (1 - t) + L[i + 1] * t for i in range(len(L) - 1) for t in (0.25, 0.5, 0.75, 1)]
-        L0 = list(L)
-        for i, q in enumerate(L0):
-            d = L0[min(len(L) - 1, i + 1)] - L0[max(0, i - 1)]; nn = np.cross(d, [1, 0, 0]); nn /= np.linalg.norm(nn) + 1e-9; nn = nn if nn[2] + nn[1] * 1.5 > 0 or i > len(L) * 0.7 else -nn
-            L[i] = (q, nn, i)
-        ac = (-1, -0.86, -0.62, 0, 0.62, 0.86, 1); at_ = lambda e, s_: e[0] + [s_ * 0.047, 0, 0.0] + e[1] * 0.004 * math.sin(s_ * 4 + e[2])
-        for i in range(len(L) - 1):      # (each stripe its own, so its edge is sharp)
-            for j in range(6): f = len(PP); PP += [at_(L[i], ac[j]), at_(L[i], ac[j + 1]), at_(L[i + 1], ac[j]), at_(L[i + 1], ac[j + 1])]; NN += [L[i][1]] * 2 + [L[i + 1][1]] * 2; CC += [(176, 48, 42) if j in (1, 4) or i in (1, 3) else (206, 198, 180)] * 4; II += [(f, f + 1, f + 2), (f + 1, f + 3, f + 2)]
-        O.add(PP, NN, None, II, CHE, 4, CC, gloss=0.05); cook.over(O, len(O.P) - 1, 0.009)
+    if who == 'lewis': cook.towel(O, front_, sh, chin, hipY)      # (a bar towel over his shoulder)
     if chef:      # (THE COOK: the flap of his jacket with two rows of buttons, a red scarf knotted at the neck, and the hat)
         y0_, y1_ = yw + 0.012, chin - 0.118; nu, nv = 20, 26; PP, UU = [], []; fl = lambda v: (-0.118 + 0.022 * v, 0.085 - 0.020 * v)
         for i in range(nv + 1):
@@ -633,7 +626,7 @@ def make(who):
         for t_, y_, px_, tl in (("LET'S", 128, 92, 5), ('DRINK!!!', 236, 80, -3)):
             fo = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', px_ * BS); wd = e_.textlength(t_, font=fo); k_ = min(1, (Bw - 62) * BS / wd); fo = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(px_ * BS * k_)); wd = e_.textlength(t_, font=fo); ly = Image.new('RGBA', (Bw * BS, 160 * BS), (0, 0, 0, 0)); el2 = ImageDraw.Draw(ly); el2.text(((Bw * BS - wd) / 2, 30 * BS), t_, font=fo, fill=(250, 206, 40), stroke_width=int(6.5 * BS), stroke_fill=(98, 42, 150)); el2.text(((Bw * BS - wd) / 2, 30 * BS), t_, font=fo, fill=(252, 212, 48), stroke_width=int(1.2 * BS), stroke_fill=(252, 212, 48)); ly = ly.rotate(tl, Image.BICUBIC); bi.paste(ly, (0, (y_ - 36) * BS), ly)
         pr.paste(bi.resize((Bw, Bh), Image.LANCZOS), (Bx, By)); d = ImageDraw.Draw(pr)
-    d.rectangle((676, 205, 983, 471), fill=(206, 176, 120)); d.ellipse((690, 214, 970, 462), outline=(150, 30, 34), width=12); mid('BEST', 262, F(56), (150, 30, 34), 830); mid('BITTER', 322, F(56), (150, 30, 34), 830); pr.resize((1024, 1024) if who == 'aidan' else (768, 768), Image.LANCZOS).save(f'{OUT}/{who}_p.webp', quality=84)
+    d.rectangle((676, 205, 983, 471), fill=(206, 176, 120)); d.ellipse((690, 214, 970, 462), outline=(150, 30, 34), width=12); mid('BEST', 262, F(56), (150, 30, 34), 830); mid('BITTER', 322, F(56), (150, 30, 34), 830); card.prints(pr, F) if who == 'ronnie' else None; pr.resize((1024, 1024) if who == 'aidan' else (768, 768), Image.LANCZOS).save(f'{OUT}/{who}_p.webp', quality=84)
     # ---- out
     if who == 'dylan': O, jd, dy_ = dylan.body(O, Out, dict(chin=chin, cx=at['head'][0], naz=naz, skin=sk)); dylan.prints(f'{OUT}/{who}_p.webp')
     PP = np.concatenate(O.P); NN = np.concatenate(O.N); NN /= np.linalg.norm(NN, axis=1, keepdims=True) + 1e-9; UU = np.concatenate(O.U); BB = np.concatenate(O.B); CC = np.concatenate(O.C); II = np.concatenate(O.I); nv = len(PP)

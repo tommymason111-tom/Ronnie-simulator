@@ -15,7 +15,7 @@ export const VIEWS = {
   gents: { n: '02', name: 'THE TOILETS', eye: [-4.75, 2.4, -9.15], to: [-5.35, 1.15, -12.2], swing: 13, lamp: { at: [-5.15, 2.5, -10.9], to: [-5.2, 0, -11.3], cone: 62, soft: 0.1, c: [0.72, 0.95, 1], i: 20 },
     stand: { aidan: [-5.2, -11.0, 8, 'close'], spare: [-5.25, -11.4, 8, 'hung'], oldaid: [-5.3, -11.6, 12, 'still'] } },
   front: { n: '03', name: 'RECEPTION', eye: [0.95, 2.4, -8.35], to: [3.0, 1.0, -11.8], swing: 16, lamp: { at: [3.2, 2.45, -9.9], to: [3.3, 0, -11.0], cone: 60, soft: 0.1, c: [0.75, 0.86, 1], i: 26 },
-    stand: { aidan: [2.72, -10.62, 318, 'tray'], oldron: [2.7, -10.9, 322, 'mic'] } },
+    stand: { aidan: [2.72, -10.62, 318, 'tray'], oldron: [2.7, -10.9, 322, 'card'] } },
   booths: { n: '04', name: 'THE BOOTHS', eye: [-4.9, 2.5, -0.6], to: [-7.2, 0.75, -4.6], swing: 16, lamp: { at: [-5.7, 2.65, -2.4], to: [-6.5, 0, -3.7], cone: 60, soft: 0.1, c: [1, 0.66, 0.36], i: 30 },
     stand: { aidan: [-6.5, -3.4, 40, 'stand'], lewis: [-7.3, -5.6, 35, 'still'], oldaid: [-6.0, -2.6, 40, 'close'] } },
   // (the two that watch the gaps by your elbows, from outside)
@@ -29,9 +29,9 @@ export const VIEWS = {
     stand: { oldron: [7.95, 4.55, 8, 'still'], oldlew: [8.6, 5.2, 345, 'slump'], oldaid: [8.0, 5.85, 24, 'slump'], oldben: [8.65, 4.2, 0, 'hook'] } },
   // (`stage` is only what the rules call where they start. There's no stage: they're bar staff, they start behind the bar. The owner, 2027-01-01)
   stage: { n: '09', name: 'BEHIND THE BAR', eye: [2.75, 2.0, 4.1], to: [5.6, 1.32, 4.1], swing: 13, lamp: { at: [3.6, 2.7, 4.1], to: [5.7, 1.1, 4.1], cone: 64, soft: 0.14, c: [1, 0.78, 0.5], i: 24 },
-    stand: { ronnie: [5.55, 4.1, 270, 'mic'], lewis: [5.6, 3.3, 282, 'stand'], aidan: [5.6, 4.92, 258, 'tray'] } },
+    stand: { ronnie: [5.55, 4.1, 270, 'card'], lewis: [5.6, 3.3, 282, 'stand'], aidan: [5.6, 4.92, 258, 'tray'] } },
   rest: { n: '10', name: 'THE RESTAURANT', eye: [-15.7, 2.6, 4.5], to: [-20.9, 0.7, -0.3], swing: 15, lamp: { at: [-18.3, 3.6, 2.1], to: [-18.9, 0, 1.8], cone: 66, soft: 0.1, c: [1, 0.74, 0.44], i: 50 },
-    stand: { ronnie: [-18.3, 2.4, 50, 'mic'], spare: [-19.3, 1.9, 54, 'hung'] } },
+    stand: { ronnie: [-18.3, 2.4, 50, 'card'], spare: [-19.3, 1.9, 54, 'hung'] } },
   kitchen: { n: '11', name: 'BEN\'S KITCHEN', eye: [-10.92, 2.3, -5.0], to: [-11.42, 1.24, -8.7], swing: 15, lamp: { at: [-11.5, 2.72, -6.4], to: [-11.55, 0.8, -8.6], cone: 62, soft: 0.14, c: [1, 0.86, 0.66], i: 22 },
     stand: { ben: [-11.3, -8.1, 8, 'hook'] } },
   games: { n: '12', name: 'THE GAMBLING ROOM', eye: [5.25, 2.45, 8.5], to: [7.3, 0.9, 14.2], swing: 14, lamp: { at: [6.9, 2.7, 11.2], to: [6.9, 0, 12.0], cone: 62, soft: 0.1, c: [0.86, 0.72, 1], i: 24 },
@@ -39,7 +39,7 @@ export const VIEWS = {
 };
 // by your elbows: what the gaps' lights show. HALLAT: straight ahead, down the pub, in the torch. FACE: in with you, the other side of nothing (how far from you; the mask's for this)
 export const ATDOOR = { lewis: [0.30, -7.15, 238, 'close'], half: [0.26, -7.23, 239, 'stand'], aidan: [-2.72, -7.13, 122, 'close'], spare: [-2.78, -7.13, 122, 'hung'], gold: [-1.2, -6.23, 180, 'sat'] };
-export const HALLAT = { ronnie: [-1.05, -4.30, 180, 'close'], oldron: [-1.05, -4.35, 180, 'mic'], oldlew: [-1.0, -4.15, 180, 'look'], oldben: [-1.62, -3.15, 176, 'lunge'], gold: [-1.15, -4.35, 180, 'close'] }, FACE = 1.02;
+export const HALLAT = { ronnie: [-1.05, -4.30, 180, 'close'], oldron: [-1.05, -4.35, 180, 'card'], oldlew: [-1.0, -4.15, 180, 'look'], oldben: [-1.62, -3.15, 176, 'lunge'], gold: [-1.15, -4.35, 180, 'close'] }, FACE = 1.02;
 // BEN'S KITCHEN (peep: where he stands to look out between the curtains): what's put in the real one (tools/nights/set.js): his curtain over the far doorway [x from, x to, z, how high], the order rail [x, y, z, tickets]. RUN: his way to you when his tune's run out: out of the kitchen door on your right, and straight at you [x, z] (he's only heard)
 export const KITCHEN = { curtain: [-12.16, -10.93, -8.70, 2.08], rail: [-10.72, 1.62, -8.66, 5], peep: [-11.66, -9.02] }, RUN = [[-10.4, 0.4], [-7.4, 0.7], [-3.6, -2.2], [-1.6, -6.6]];
 // the button for each gap's light, on a post by it (the middle of it, half its height; how big the button is)
