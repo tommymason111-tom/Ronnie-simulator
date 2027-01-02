@@ -28,7 +28,7 @@ const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 4
 import { setHold, heldPlaced, holdReady } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
 import { weaponWarmProbe, wpnMaterial } from './weapons/mat.js';
 import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
-import { fpArms, fpHole, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
+import { fpArms, fpHole, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, trigQ, FP_OFF } from './fparms.js';
 import { defineGrip } from './grips.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -67,7 +67,10 @@ const toHold = (id) => { const g = newGun(id); if (isBaked(id)) setLod(g, 1); re
 // THE HOLDS WORKED OUT BEFOREHAND (2 January 2027; the owner's three photographs: a rifle's front hand right under it, a pistol cupped in both hands, an SMG): the whole hand and every joint
 // solved together for each person's own hands (tools/hands/solve.mjs; what each should look like: tools/hands/goals.mjs) and kept in assets/squad/fpfits. The number's the goals'
 // version: a file made to another isn't used. What's fitted here instead, if a file's missing, is the plainer hold below. The same ones in your own view and on everybody else
-const SOLVED = 1;
+const SOLVED = 2;
+// A PISTOL IS HELD IN BOTH HANDS (the 9mm, the revolver; the machine pistol has its own front handle): the other one cupped round the firing one from underneath, for you and everybody
+// else. The one switch: false (or sessionStorage rs_pistol1 = '1') and it's held in one, the other hand by their side, and up only to reload
+const PISTOL_BOTH = true; export const pistolBoth = () => { try { const v = sessionStorage.getItem('rs_pistol1'); return v == null ? PISTOL_BOTH : v !== '1'; } catch (e) { return PISTOL_BOTH; } };
 function fpGrips(id, under = false, back = 0, tp = false) {
   const tw = window.__fpgrip || null, fk = id + ':r' + (under ? ':u' : '') + (back ? ':b' + Math.round(back * 100) : '') + (tp ? ':t' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
@@ -709,7 +712,8 @@ export const GUNSYS = {
       return;
     }
     if (!g.visible || !vm.visible || !this.fpReady()) return;
-    fpArms.hold('R', { obj: g, grip: gq.R }); if (gq.one) { const { st, off } = this.fpStance(gq, k); fpArms.stance(st); fpArms.shift(off.x, off.y, off.z); return; }      // (one hand: the bat. The other's down by your side)
+    { const my = this.my, on = !my.rl && (my.firing || this.clock - my.lastShot < 0.12); U.trigK = clamp((U.trigK || 0) + (on ? dt / 0.05 : -dt / 0.22), 0, 1); }      // (the first finger: along the gun, onto the trigger as it fires: fparms.js trigQ)
+    fpArms.hold('R', { obj: g, grip: gq.R, trig: smooth(U.trigK) }); if (gq.one) { const { st, off } = this.fpStance(gq, k); fpArms.stance(st); fpArms.shift(off.x, off.y, off.z); return; }      // (one hand: the bat. The other's down by your side)
     // (the reload's hand: where the gun's own animation has it this frame (poseParts' hand). Once a rocket or a bolt is
     // in, the hand's back on the gun's front, not left in the air while the reload ends)
     const M = g.userData.model, HM = U.heldMag, back = !!(HM && pp && pp.on === 'shell' && !pp.shell), free = !!(pp && pp.hand && pp.on !== 'pump') && !back;
@@ -733,8 +737,8 @@ export const GUNSYS = {
     const { st, off } = this.fpStance(gq, k); fpArms.stance(st); fpArms.shift(off.x, off.y, off.z);
     // (working a pump: the hand as it holds it, slid with it)
     const pump = !!(gq.long && pp && pp.on === 'pump' && pp.hand), onG = pump ? { obj: g, grip: gq.L, slide: [lp.x - M.fore.x, lp.y - M.fore.y, lp.z - M.fore.z] } : base;
-    const away = kf;
-    if (!(away > 0)) { fpArms.hold('L', onG); return; }
+    const away = kf, one = !gq.long && !pistolBoth();
+    if (!(away > 0)) { if (one) return; fpArms.hold('L', onG); return; }
     // (a spot out of reach (a magazine fetched from under the gun): as far as the arm goes, fparms.js)
     let at = { pos: cp(lp.x, lp.y - 0.025, lp.z + 0.01), along: cd(0, 0.15, -1), palm: cd(0.1, 1, 0.1), curl: 0.55 };
     // (a round being loaded is in that hand: a shotgun's tin on the fingers; a launcher's rocket or a crossbow's bolt
@@ -747,7 +751,7 @@ export const GUNSYS = {
     if (it) { if (!iat) iat = new THREE.Matrix4().makeTranslation(lp.x, lp.y, lp.z - 0.03);
       const rl = this.my.rl, u = rl && rl.k === 'shell' && rl.per > 0 ? ((this.clock - rl.t0 - rl.pre) % rl.per) / rl.per : 0;
       fpArms.carry('L', it, at, iat.premultiply(gm), HM ? smooth((u - 0.5) / 0.22) : 0); }
-    fpArms.hold('L', away >= 1 ? at : { mix: { a: onG, b: at, k: away } });
+    fpArms.hold('L', away >= 1 || one ? at : { mix: { a: onG, b: at, k: away } });
   },
   // the headset: the gun on the right controller; the left hand on its front (holding grip) aims it with both
   poseVR(dt, G, h) {
@@ -794,7 +798,7 @@ export const GUNSYS = {
       // first frame, and every bone above them jolted with it as they crouched or stood)
       if (av.c) { const c = av.c, to = (f.bot && f.acting) || f.cr ? 1 : 0, W2 = 9; c.crouchV = (c.crouchV || 0) + (W2 * W2 * (to - (c.crouchK || 0)) - 2 * W2 * (c.crouchV || 0)) * st;
         c.crouchK = (c.crouchK || 0) + c.crouchV * st; if (c.crouchK < 0 || c.crouchK > 1) { c.crouchK = Math.min(1, Math.max(0, c.crouchK)); c.crouchV = 0; } }
-      live.add(id); av.gunArm = true; const G = GUN[gm.userData.gun], base = (gm.userData.model && gm.userData.model.hold) || (G.id === 'gravy' ? 'hip' : G.id === 'mustard' ? 'one' : G.id === 'rpg' ? 'shoulder' : G.slot === 'S' || G.id === 'brown' ? 'pistol' : 'rifle');      // (a model's own `hold` when it names one)
+      live.add(id); av.gunArm = true; const G = GUN[gm.userData.gun], base = G.id === 'mustard' || G.id === 'ketchup' ? (pistolBoth() ? 'pistol' : 'one') : (gm.userData.model && gm.userData.model.hold) || (G.id === 'gravy' ? 'hip' : G.id === 'rpg' ? 'shoulder' : G.slot === 'S' || G.id === 'brown' ? 'pistol' : 'rifle');      // (a model's own `hold` when it names one)
       // (and not while their body's getting up off the floor, a new round started where they fell: the gun hung in the air
       // at the spawn while the body rose and walked over to it, 2.31.294)
       gm.visible = !(av.emote && av.emote.active) && !f.acting && !(av.c && av.c.rag && av.c.rag.mode !== 'anim');
@@ -814,7 +818,8 @@ export const GUNSYS = {
       // (hands made again as one skin (Tommy's, behind his switch): the left hand's hold fitted to the gun's own mesh, as
       // first person's is (fpGrips: from underneath, or round a front grip), `back` metres behind the gun's own spot for it)
       { const DL = av.c && av.c.rag && av.c.rag.digits && av.c.rag.digits.lArmL; if (!(DL && DL.half)) f.ufit = f.ufitR = null;
-        else if (!f.ufit || f.ufitG !== gm) { f.ufitG = gm; const gid = gm.userData.gun; const who = av.charId; f.ufit = (back) => { if (back) return undefined; const q = fpGrips(gid, true), g = q.L || q.C; return g ? { fit: fitOther(av.c.rag, 'L', g, who), frame: g.frame } : undefined; }; f.ufitR = () => { const g = fpGrips(gid, true).R; return { fit: fitOther(av.c.rag, 'R', g, who), frame: g.frame }; }; } }
+        else if (!f.ufit || f.ufitG !== gm) { f.ufitG = gm; const gid = gm.userData.gun; const who = av.charId; f.ufit = (back) => { if (back) return undefined; const q = fpGrips(gid, true), g = q.L || q.C; return g ? { fit: fitOther(av.c.rag, 'L', g, who), frame: g.frame } : undefined; }; f.ufitR = () => { const g = fpGrips(gid, true).R, fit = fitOther(av.c.rag, 'R', g, who); return { fit, frame: g.frame, dig: fit ? trigQ(fit, smooth(f.trigK || 0)) : null }; }; } }
+      f.trigK = clamp((f.trigK || 0) + (this.clock - (f.shotT ?? -9) < 0.2 ? dt / 0.05 : -dt / 0.22), 0, 1);      // (their first finger, on the trigger as they fire)
       setHold(av, { gm, kind: base, run: rk, kick: k, left: carrying ? null : fh, leftFore: !pp.hand, ufit: f.ufit, ufitR: f.ufitR, sw: f.swT != null && !G.hand ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0, swing: f.sw0 != null ? clamp((this.clock - f.sw0) / 0.45, 0, 1) : 0 });
       // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
       if (!heldPlaced(av) && !(gm.visible && holdReady(av, gm))) place(rk, k);

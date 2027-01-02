@@ -375,7 +375,7 @@ export function holdHands(av, w, dt) {
   const H = av.tpHold, dk = H ? smooth(Math.min(1, (H.de ?? 1) * 4)) : 1;      // (closing on the grip as the gun shows in the hand, not in one frame)
   for (const S of ['R', 'L']) { const p = hp['lArm' + S]; if (!p) continue; const k = S === 'R' ? w * dk : w * (H ? H.lk || 0 : 0), on = H && PATH.path ? S === 'R' ? w : w * H.on : k; if (on <= 0) continue;
     p.q.slerp(_q.identity(), on); p.curl += ((S === 'R' ? 0.92 : 0.7) - p.curl) * k; p.mid += ((S === 'R' ? 0.92 : 0.7) - p.mid) * k; p.netF = r.frameNo;
-    const u = H && av.gunHold && (S === 'L' ? av.gunHold.under : fitRight(H, r)); if (S === 'R' && H) { if (u) { p.grip = H.fqR = u.fit.q; (p.gw && p.gw.length === 5 ? p.gw : (p.gw = new Float32Array(5))).fill(k); p.open = 0; } else dropRight(H, p); }
+    const u = H && av.gunHold && (S === 'L' ? av.gunHold.under : fitRight(H, r)); if (S === 'R' && H) { if (u) { p.grip = H.fqR = u.dig || u.fit.q; (p.gw && p.gw.length === 5 ? p.gw : (p.gw = new Float32Array(5))).fill(k); p.open = 0; } else dropRight(H, p); }
     if (u && u.fit) askFit(r, S, u, on); else if (H && !u) turnTo(H, r, S, S === 'R' ? H.R : H.L, on, dt); }
 }
 // a hand fitted to the gun (underFit, fitRight): exactly where the fit has its palm, and exactly that way round, for js/joints.js to bring the arm to (till 2.31.545 that pass wasn't told,
@@ -385,7 +385,7 @@ function askFit(r, S, u, w) { const n = 'lArm' + S, D = r.digits && r.digits[n],
 // the firing hand, as it's fitted to this gun's grip (js/sndguns.js ufitR: { fit, frame }): where its wrist is and which way round, on the gun as it's drawn. Null till the fit's made
 const _fr = { fit: null, q: new THREE.Quaternion(), wrist: new THREE.Vector3() }, _f2 = new THREE.Matrix4();
 function fitRight(H, r) { const D = r.digits && r.digits.lArmR, F = D && D.h && D.h.frame, x = F && H.ufitR && H.gm && Math.abs((H.gm.scale.x || 1) - 1) < 0.02 && H.ufitR(); if (!x || !x.fit) return null;
-  _f2.compose(H.dX, H.dq, _fs.set(1, 1, 1)).multiply(x.frame); _f2.decompose(_fw, _uq, _fs); _f2.compose(_fw, _uq, _fs.set(1, 1, 1)).multiply(x.fit.Ti); _f2.decompose(_fw, _fr.q, _fs); _fr.wrist.set(F.wrist[0], F.wrist[1], F.wrist[2]).applyMatrix4(_f2); _fr.fit = x.fit; return _fr; }
+  _f2.compose(H.dX, H.dq, _fs.set(1, 1, 1)).multiply(x.frame); _f2.decompose(_fw, _uq, _fs); _f2.compose(_fw, _uq, _fs.set(1, 1, 1)).multiply(x.fit.Ti); _f2.decompose(_fw, _fr.q, _fs); _fr.wrist.set(F.wrist[0], F.wrist[1], F.wrist[2]).applyMatrix4(_f2); _fr.fit = x.fit; _fr.dig = x.dig; return _fr; }
 function dropRight(H, hp) { if (H && H.fqR && hp && hp.grip === H.fqR) { hp.grip = null; hp.gw = null; } if (H) H.fqR = null; }
 
 // the arms off the grips (the gun put away, an emote starting): from where they held it to where they'd be now, over a

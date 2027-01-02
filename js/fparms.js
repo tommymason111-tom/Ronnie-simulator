@@ -233,9 +233,14 @@ function ship(ch) {
   if (!/^[a-z]+$/.test(ch) || ss('rs_fpship') === '0') return null; if (SHIP.has(ch)) return SHIP.get(ch).got; const s = { d: null, on: true }; SHIP.set(ch, s);
   return s.got = fetch('./assets/squad/fpfits/' + handsKey(ch) + '.json' + VER).then(r => r.ok ? r.json() : null).then(d => { if (d && d.fmt === 1 && d.fits) s.d = d; }).catch(() => {}).then(() => { s.on = false; for (const x of QUEUE) if (x.ch === ch) x.hard = false; });      // (come in the middle of a round: looked at again)
 }
+// (a hold as it's kept: how deep, where the gun is, each finger joint's turn (77 numbers); and for a gun whose first finger lies along it till it fires, twelve more: that finger's
+// three joints on the trigger, trigQ)
+const isHold = f => Array.isArray(f) && (f.length === 77 || f.length === 89), holdOf = f => ({ pen: f[0], T: new THREE.Matrix4().fromArray(f, 1), q: Float32Array.from(f.slice(17, 77)), p: f.length === 89 ? Float32Array.from(f.slice(77)) : null });
+export function trigQ(fit, k) { if (!fit.p || !(k > 0)) return fit.q; const o = fit.tq || (fit.tq = Float32Array.from(fit.q)), a = fit.q, b = fit.p;
+  for (let i = 0; i < 12; i += 4) { const n = 12 + i, s = a[n] * b[i] + a[n + 1] * b[i + 1] + a[n + 2] * b[i + 2] + a[n + 3] * b[i + 3] < 0 ? -k : k; let l = 0; for (let j = 0; j < 4; j++) { const v = a[n + j] * (1 - k) + b[i + j] * s; o[n + j] = v; l += v * v; } l = Math.sqrt(l) || 1; for (let j = 0; j < 4; j++) o[n + j] /= l; } return o; }
 function shipped(body, S, g, spec, t) {
   const s = SHIP.get(body.ch), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (s && s.on) fitStats.late++; if (!e) return null;
-  if (d.url === body.url && near(d.hands, body.nums, 2.5e-4) && e.s === spec && e.t[0] === t[0] && near(e.t, t, 1e-3) && Array.isArray(e.f) && e.f.length === 77) return e.f;
+  if (d.url === body.url && near(d.hands, body.nums, 2.5e-4) && e.s === spec && e.t[0] === t[0] && near(e.t, t, 1e-3) && isHold(e.f)) return e.f;
   fitStats.not++; return null;
 }
 // (yours, asked for as the page opens and the moment you pick somebody (menu.js pickChar), before the game's own files: it's a few KB, and nothing
@@ -246,13 +251,13 @@ function fitFor(body, S, g, ready = false) {
   const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
   if (g.wait && g.wait()) return undefined;      // (a rebuilt gun whose shape isn't here yet: asked again, never fitted to another and kept)
   const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
-  if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = own && own.length === 77 ? own : shipped(body, S, g, spec, t);
+  if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = isHold(own) ? own : shipped(body, S, g, spec, t);
     how = !kept ? 'made' : kept === own ? 'kept' : 'file'; if (!kept && ready) return undefined;
-    if (kept) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
-    else { const X = globalThis.__HOLDS && globalThis.__HOLDS[body.ch + '|' + S + '|' + g.key]; if (X) b = { pen: X[0], T: new THREE.Matrix4().fromArray(X, 1).multiply(g.frame || new THREE.Matrix4()), q: Float32Array.from(X.slice(17)) };      // (solved beforehand: tools/hands/solve.mjs, by way of fpfits.mjs)
+    if (kept) { b = holdOf(kept); b.kept = true; }
+    else { const X = globalThis.__HOLDS && globalThis.__HOLDS[body.ch + '|' + S + '|' + g.key]; if (X) { b = holdOf(X); b.T.multiply(g.frame || new THREE.Matrix4()); }      // (solved beforehand: tools/hands/solve.mjs, by way of fpfits.mjs)
       const Sf = b ? null : surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1); if (/^food:/.test(g.key)) surfaceDone('fp|' + g.key);
       if (b && !b.T.elements.every(Number.isFinite)) b = null;
-      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); if (globalThis.__FPFITS) globalThis.__FPFITS.push({ ch: body.ch, url: body.url, hands: body.nums, k: S + '|' + g.key, s: spec, t, f: STORE[sk] }); } }
+      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4), ...(b.p ? Array.from(b.p, r4) : [])]; saveSoon(); if (globalThis.__FPFITS) globalThis.__FPFITS.push({ ch: body.ch, url: body.url, hands: body.nums, k: S + '|' + g.key, s: spec, t, f: STORE[sk] }); } }
     if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; }
     fitStats[how]++; if (fitStats.log.length < 400) fitStats.log.push([key, how, Math.round(t0), Math.round(performance.now() - t0)]); }
   FITS.set(key, b); return b;
@@ -262,9 +267,9 @@ function fitFor(body, S, g, ready = false) {
 // and whoever asked holds it some plainer way till then. undefined: it can't be fitted
 const OFITS = new WeakMap(), OQ = [];
 // (the same holds as their own eyes see, from their file: who: whose hands these are)
-function shippedOther(D, rag, S, g, who) { const s = who && SHIP.get(who), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (!who) return null; if (!s) { ship(who); return undefined; } if (s.on) return undefined; if (!e || !Array.isArray(e.f) || e.f.length !== 77) return null;
+function shippedOther(D, rag, S, g, who) { const s = who && SHIP.get(who), d = s && s.d, e = d && d.fits[S + '|' + g.key]; if (!who) return null; if (!s) { ship(who); return undefined; } if (s.on) return undefined; if (!e || !isHold(e.f)) return null;
   const o = S === 'L' ? 2 : 11, w = D.h.frame.wrist, c = rag.handC && rag.handC[SIDE[S]], H = d.hands; if (!c || !near([...w, c.x, c.y, c.z, D.HL || 0], H.slice(o, o + 7), 1e-3) || e.s !== hashStr(JSON.stringify(g.spec))) return null;
-  const b = { pen: e.f[0], T: new THREE.Matrix4().fromArray(e.f, 1), q: Float32Array.from(e.f.slice(17)) }; b.Ti = b.T.clone().invert(); return b; }
+  const b = holdOf(e.f); b.Ti = b.T.clone().invert(); return b; }
 export function fitOther(rag, S, g, who = null) {
   const D = rag && rag.digits && rag.digits[SIDE[S]]; if (!D || !g) return undefined;
   let m = OFITS.get(D); if (!m) OFITS.set(D, (m = new Map())); if (m.has(g.key)) return m.get(g.key);
@@ -483,7 +488,7 @@ export class FPArms {
     hp.q.copy(wq);
     // the fingers: the fitted grip's, or a curl
     const gw = w.gw ?? 1;
-    if (w.fit && gw > 0) { hp.grip = w.fit.q; hp.gw = hp.gw && hp.gw.length === 5 ? hp.gw.fill(gw) : new Float32Array(5).fill(gw); hp.open = 0; }
+    if (w.fit && gw > 0) { hp.grip = trigQ(w.fit, w.trig); hp.gw = hp.gw && hp.gw.length === 5 ? hp.gw.fill(gw) : new Float32Array(5).fill(gw); hp.open = 0; }
     else { hp.grip = null; hp.gw = null; hp.open = 0; }
     // (w.shape: one of the hand shapes every character makes (js/anatomy.js HAND_SHAPES: 'point', 'grip'...), through
     // anatomy's poseHand, so a shape's fixed once for everyone, first person too; its wrist turn is the arm's, above)
