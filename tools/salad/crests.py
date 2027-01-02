@@ -22,11 +22,11 @@ for k in ['chelsea', 'westham', 'manutd', 'norwich', 'real']:
         e = ~m & (n > 0); c[e] = t[e] / n[e][:, None]; m = m | e
     A[..., :3] = c; new.paste(Image.fromarray(A.round().astype('uint8'), 'RGBA'), (x, 0)); out[k] = [x, 0, w, h]; x += w + 6
 assert x <= W + 6, x
-# Spurs', in white, in the gap under them (where it's see-through a car's own paint shows: logos.mjs onflat())
-for k, x, c in (('spurswhite', 4, (246, 245, 241)),):
-    a = L['spurs']['tall']; h = 202; w = round(h / a); p = 3; im = Image.new('L', (w * Q, h * Q), 0); d = ImageDraw.Draw(im); s = (w - 2 * p) * Q
-    for q in L['spurs']['hi']:
+# Spurs', in white, and Liverpool's, in gold and in white, in the gaps under them (where it's see-through a car's own paint shows: logos.mjs onflat(), badgepic.mjs)
+for k, club, x, most, c in (('spurswhite', 'spurs', 4, 210, (246, 245, 241)), ('lfcgold', 'lfc', 283, 394, (248, 203, 101)), ('lfcwhite', 'lfc', 395, 506, (246, 245, 241))):
+    a = L[club]['tall']; h = 202; w = round(h / a); p = 3; im = Image.new('L', (w * Q, h * Q), 0); d = ImageDraw.Draw(im); s = (w - 2 * p) * Q
+    for q in L[club]['hi']:
         P = [(w * Q / 2 + u * s, h * Q / 2 - v * s) for u, v in q['p']]
         for i in range(0, len(q['t']), 3): T = [P[j] for j in q['t'][i:i + 3]]; d.polygon(T, fill=255, outline=255)
-    assert x + w <= 210; new.paste(c + (0,), (x - 3, 213, x + w + 1, 421)); t = Image.new('RGBA', (w, h), c + (0,)); t.putalpha(im.resize((w, h), Image.LANCZOS)); new.paste(t, (x, 216)); out[k] = [x, 216, w, h]      # (its colour goes on past it, seen through: no dark edge far off)
+    assert x + w <= most; new.paste(c + (0,), (x - 3, 213, x + w + 1, 421)); t = Image.new('RGBA', (w, h), c + (0,)); t.putalpha(im.resize((w, h), Image.LANCZOS)); new.paste(t, (x, 216)); out[k] = [x, 216, w, h]      # (its colour goes on past it, seen through: no dark edge far off)
 new.save(F, quality=92, method=6, exact=True); open(R + 'decals2.json', 'w').write(json.dumps(out)); print(os.path.getsize(F), out)
