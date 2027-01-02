@@ -13,8 +13,8 @@ jobs:
         include:
           - { n: nights-all-1, t: "nights nightsim", b: chromium, ref: "", PART: "ui,intro,reel,night,touch,between,scares" }
           - { n: nights-all-2, t: "nights nightsim", b: chromium, ref: "", PART: "ui,intro,reel,night,touch,between,scares" }
-          - { n: nights-touch-1, t: "nights nightsim", b: chromium, ref: "", PART: "touch,scares" }
-          - { n: nights-touch-2, t: "nights nightsim", b: chromium, ref: "", PART: "touch,scares" }
+          - { n: nights-wk, t: "nights", b: webkit, ref: "", PART: "ui,intro" }
+          - { n: nights-picker, t: "modepicker howto", b: chromium, ref: "", PART: "" }
     defaults:
       run:
         working-directory: tests
