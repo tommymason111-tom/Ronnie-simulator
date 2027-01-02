@@ -18,3 +18,4 @@
 - If it fails on your branch, run the same test on the old code before saying who broke it. After two failed fixes, measure.
 - Results are simulated: say so, with numbers and how they were measured. Say plainly what isn't done.
 - Don't wait on background work or hand work on. Report ONCE, at the end, in under 12 lines: what's done, commits, tests and results, what's left, screenshots' full paths, the update note.
+- **Use the scripts in `tools/quick/`** (its `README.md`): `look.py` for code, `t.py` for tests, `versus.py` before saying who broke it, `sheet.py` for pictures. Each prints only what matters.
