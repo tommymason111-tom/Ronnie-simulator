@@ -15,7 +15,7 @@
 - People go down differently depending on where they're hit, and how fast (the owner's pick, floppy falls). How long they're down, and your own view as you fall, stay as they were.
 - Outfits: nothing's made until the owner's picked from the list (`docs/wiki/requests-2026-12-28-ideas.md`).
 
-- Big bellies are ROUND (2 January 2027, "Yes round off"): full, fullest a bit under half way, resting on the legs, never a point. As wide and within 5% as far out as before; sizes 1 to 3 hardly change.
+- Big bellies are ROUND (2 January 2027, "Yes round off"): full, fullest a bit under half way, resting on the legs, never a point. As wide (within 3%) and as far out (within 6%) as before; sizes 1 to 3 hardly change.
 
 **Dylan in his workshop** (DYLAN'S DINGERS): `js/dingers/dylan.js`, 26 acts and his talking, on the game's own body; a new act is one entry in its `MOVES` and one name in `js/dingers/acts.js`, then `PART=acts,cuts` of `tests/dingersdylan.test.mjs`.
 
