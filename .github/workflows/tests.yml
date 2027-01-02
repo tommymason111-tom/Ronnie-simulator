@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: kit-page-and, t: "fiveskit.", b: chromium, ONLY: "page" }
-          - { n: kit-page-ios, t: "fiveskit.", b: webkit, ONLY: "page" }
-          - { n: kit-match-and, t: "fiveskit.", b: chromium, ONLY: "match" }
-          - { n: kit-match-ios, t: "fiveskit.", b: webkit, ONLY: "match" }
-          - { n: kit-names-and, t: "fiveskit.", b: chromium, ONLY: "names" }
-          - { n: kit-names-ios, t: "fiveskit.", b: webkit, ONLY: "names" }
-          - { n: kit-letters-and, t: "fiveskit.", b: chromium, ONLY: "letters" }
-          - { n: kit-letters-ios, t: "fiveskit.", b: webkit, ONLY: "letters" }
-          - { n: kit-room-and, t: "fiveskit.", b: chromium, ONLY: "room" }
-          - { n: kit-room-ios, t: "fiveskit.", b: webkit, ONLY: "room" }
+          - { n: soak-back-and, t: "fivessoak.", b: chromium, SK: "back" }
+          - { n: soak-twice-and, t: "fivessoak.", b: chromium, SK: "twice" }
+          - { n: fivescam-and, t: "fivescam.", b: chromium }
+          - { n: fivescam-ios, t: "fivescam.", b: webkit }
+          - { n: fivescorner-and, t: "fivescorner.", b: chromium }
+          - { n: fivescorner-ios, t: "fivescorner.", b: webkit }
+          - { n: fivescup-and, t: "fivescup.", b: chromium }
+          - { n: fivescup-ios, t: "fivescup.", b: webkit }
+          - { n: fivesdraft-and, t: "fivesdraft.", b: chromium }
+          - { n: fivesdraft-ios, t: "fivesdraft.", b: webkit }
     defaults:
       run:
         working-directory: tests
@@ -33,4 +33,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          ONLY: ${{ matrix.ONLY }}
+          SK: ${{ matrix.SK }}
