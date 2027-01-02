@@ -324,7 +324,7 @@ export class Gait {
       }
     }
   }
-  lift(ft, phf) { ft.stance = false; ft.phL = clamp(phf - Math.min(this.dph || 0, 0.06), 0, 0.97); ft.w = clamp((phf - ft.phL) / (1 - ft.phL), 0, 0.5); ft.x0 = ft.ax; ft.y0 = ft.ay; ft.z0 = ft.az; ft.pitch0 = ft.pitch; ft.toe0 = ft.toe || 0; ft.ank0 = ft.ankRel; this.target(ft, phf, this.f, this.duty / Math.max(0.3, this.f)); ft.sdA = this.swingAng(ft); ft.dyw = wrap(ft.tyaw - ft.pyaw);
+  lift(ft, phf) { ft.stance = false; ft.phL = clamp(phf - Math.min(this.dph || 0, 0.06), 0, 0.97); ft.w = clamp((phf - ft.phL) / (1 - ft.phL), 0, 0.5); ft.x0 = ft.ax; ft.y0 = ft.ay; ft.z0 = ft.az; ft.pitch0 = ft.pitch; ft.toe0 = ft.toe || 0; ft.ank0 = ft.ankRel; ft.aS = null; this.target(ft, phf, this.f, this.duty / Math.max(0.3, this.f)); ft.sdA = this.swingAng(ft); ft.dyw = wrap(ft.tyaw - ft.pyaw);
     // (it came up during this picture, not at the start of the next one: held where it was for a picture, the whole leg jolted every step. So it starts from where
     // it was, from its own hip, the last time they were drawn, going as fast as it was going: o0 and ov, what that is over the swing's own start)
     const i = ft.side > 0 ? 0 : 1, sx = this._s[0], o = ft.was, e = 0.03, Ts = (1 - ft.phL) / Math.max(0.3, this.f) * e; this.swingPoint(ft, i, e, _P); const hp = this._hip, x1 = _P.x, y1 = _P.y, z1 = _P.z; this.swingPoint(ft, i, 0, _P);
@@ -333,7 +333,7 @@ export class Gait {
   // which way a foot swings (an angle: sin, cos = x, z): towards where it'll land stepping on the spot, the way they're
   // going once they're moving, blended between the two by speed (it switched at 0.25 m/s)
   swingAng(ft) {
-    const ex = ft.tx - ft.x0, ez = ft.tz - ft.z0, l = Math.hypot(ex, ez), aS = l > 0.05 * this.kH ? Math.atan2(ex, ez) : this.r.yaw;
+    const ex = ft.tx - ft.x0, ez = ft.tz - ft.z0, l = Math.hypot(ex, ez), aS = ft.aS != null ? ft.aS : (ft.aS = l > 0.05 * this.kH ? Math.atan2(ex, ez) : this.r.yaw);      // (chosen as it comes up and kept: a step of 5 cm that grew to 6 in the air, going back into a crouch, turned half way round and threw the shin 12 cm sideways)
     const kv = sstep(0.1, 0.4, this.vb); if (kv <= 0 || Math.hypot(this.vx, this.vz) < 1e-6) return aS;
     return aS + wrap(Math.atan2(this.vx, this.vz) - aS) * kv;
   }
