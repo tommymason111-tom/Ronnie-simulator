@@ -1,4 +1,4 @@
-NOT YET: last GitHub run still going (1f993be0a)
+READY: b3183af0d
 
 KICK ABOUT: six a side at The Astro, Waterside Farm. Not live: it waits for the owner's yes.
 
