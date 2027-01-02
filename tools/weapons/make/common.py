@@ -14,19 +14,19 @@ def apart_of(gun):
 BARE = {'anodised': ((0.50, 0.51, 0.53), 0.36), 'satin': ((0.48, 0.49, 0.51), 0.34), 'phosphate': ((0.40, 0.40, 0.41), 0.34), 'blued': ((0.42, 0.42, 0.43), 0.28), 'paint': ((0.34, 0.34, 0.35), 0.4)}
 def base(c, S, table):
     """every piece its finish: colour, how shiny, its own unevenness, and its edges gone through to the metal"""
-    p, e = c.p, c.edge; big = c.fbm(38, 3, 1); mid = c.fbm(210, 3, 2); tiny = c.noise(2600, 3); S.kind = np.empty(len(p), object)
+    p, e = c.p, c.edge; big = c.fbm(38, 3, 1); mid = c.fbm(210, 3, 2); tiny = c.noise(2600, 3); gr = c.noise(min(5200, c.perM * 0.45), 81); S.kind = np.empty(len(p), object)
     scr = c.scratches(2600 if c.TIER == 0 else 500, 2, 34, 0.10, 11) if c.TIER == 0 else np.zeros(len(p), np.float32); scr2 = c.scratches(520, 5, 60, 0.20, 12, 0.05) if c.TIER == 0 else scr; S.scr, S.scr2 = scr, scr2
     for m, (kind, hexc) in table.items():
         k = c.mat == m
         if not k.any(): continue
-        S.kind[k] = kind; C = c.lin(hexc); b, md, tn, ed = big[k], mid[k], tiny[k], e[k]; v = (1 + (b - 0.5) * 0.36 + (md - 0.5) * 0.20)[:, None]
+        S.kind[k] = kind; C = c.lin(hexc); b, md, tn, ed = big[k], mid[k], tiny[k], e[k]; v = (1 + (b - 0.5) * 0.16 + (md - 0.5) * 0.08 + (gr[k] - 0.5) * 0.10)[:, None]      # (even, as a maker leaves it, with a grain as fine as the picture shows: broad soft patches read as smears)
         if kind in ('anodised', 'satin'):
-            col = C * v; r = (0.45 if kind == 'anodised' else 0.34) + (b - 0.5) * 0.26 + (md - 0.5) * 0.16; met = 0.0; h = 0; lo, hi = 0.42, 0.86
+            col = C * v; r = (0.45 if kind == 'anodised' else 0.34) + (b - 0.5) * 0.11 + (md - 0.5) * 0.06 + (gr[k] - 0.5) * 0.10; met = 0.0; h = (gr[k] - 0.5) * 0.010 * mm; lo, hi = 0.42, 0.86
         elif kind == 'blued':      # (a dark oiled blue-black, with a fine brushed line along it)
-            br = 0.5 + (c.noise((3000, 3000, 30), 8)[k] - 0.5) * getattr(c, 'brushed', 1.0); col = C * v * (1 + (br - 0.5) * 0.14)[:, None]; r = 0.37 + (b - 0.5) * 0.22 + (md - 0.5) * 0.14 + (br - 0.5) * 0.10; met = 0.35; h = (br - 0.5) * 0.004 * mm; lo, hi = 0.44, 0.88
+            br = 0.5 + (c.noise((3000, 3000, 30), 8)[k] - 0.5) * getattr(c, 'brushed', 1.0); col = C * v * (1 + (br - 0.5) * 0.14)[:, None]; r = 0.37 + (b - 0.5) * 0.09 + (md - 0.5) * 0.05 + (br - 0.5) * 0.06 + (gr[k] - 0.5) * 0.08; met = 0.35; h = (br - 0.5) * 0.002 * mm + (gr[k] - 0.5) * 0.007 * mm; lo, hi = 0.44, 0.88
         elif kind == 'paint': col = C * (1 + (md - 0.5) * 0.12)[:, None]; r = 0.42 + (md - 0.5) * 0.15; met = 0.0; h = 0; lo, hi = 0.62, 0.95
         elif kind == 'phosphate':
-            col = C * v * np.array([1.0, 1.0, 0.985], np.float32); r = 0.60 + (md - 0.5) * 0.18 + (b - 0.5) * 0.1; met = 0.15; h = 0; lo, hi = 0.45, 0.88
+            col = C * v * np.array([1.0, 1.0, 0.985], np.float32); r = 0.60 + (md - 0.5) * 0.09 + (b - 0.5) * 0.06 + (gr[k] - 0.5) * 0.10; met = 0.15; h = (gr[k] - 0.5) * 0.014 * mm; lo, hi = 0.45, 0.88
         elif kind == 'moulded':
             col = C * v; r = 0.58 + (b - 0.5) * 0.24 + (md - 0.5) * 0.14; met = 0.0; h = 0; lo = hi = None
         elif kind == 'wood':      # (oiled walnut: long figure down the grain, dark pores, a soft sheen that's gone dull in patches)

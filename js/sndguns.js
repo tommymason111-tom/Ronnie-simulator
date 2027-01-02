@@ -47,7 +47,8 @@ const FP_TYPE = [1, 6, 3, 0, 5, 2, 7], FP_LEAN = [0.6, 2];      // (planting: th
 const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.14] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06, shrug: { R: [0, 0, 0.14] } };      // (first person's stances: fpStance)
 // (the firing hand tipped 20 degrees, its fingers up the grip a little: with the forearm's roll measured from the palm
 // down (fparms.js, 2.31.425), square on the grip it had every right arm rolled 80 degrees, the wrist bent 55-70)
-const GRIP_R_O = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20 }, GRIP_R = defineGrip('fp_sd_R', 'trigger', GRIP_R_O);
+// (the thumb laid forward along the gun's side: wrapped round the back of the grip it was swung further than a thumb goes, and the skin at its root tore open on all sixteen)
+const GRIP_R_O = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20, dig: ['side', 'trigger', 'close', 'close', 'close'], tp: [0.017, 0.045, -0.03] }, GRIP_R = defineGrip('fp_sd_R', 'trigger', GRIP_R_O);
 // (the firing hand, the hands made again (2.31.447): a real pistol grip. Till then the hand was laid flat on the gun's
 // right side, its fingers straight along it: shut from straight, their tips met the magazine or the trigger guard in
 // front of the grip and stopped there, the grip itself bare. Now the palm's set on the grip's right side a finger's
@@ -97,7 +98,7 @@ function fpGrips(id, under = false, back = 0, tp = false) {
     // the left and behind (Tommy's forearm rolled 80 degrees, his wrist bent 38-48, on every long gun). Everyone else's
     // hold is as it was, till the owner's seen this one)
     const sp = under && !v ? { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['-z', 'w'], m2: ['-y', '-n'], spread: UNDER_SPREAD, dig: ['wrap', 'close', 'close', 'close', 'close'], tilt: 35, slide: -0.1, pads: true }
-      : { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
+      : { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: [near ? 'rest' : 'top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
     // (under: the hold's own frame rolled round the barrel (UNDER_ROLL), so the palm faces up and a little across: the gun's
     // near bottom edge lies in the palm's hollow with the ball of the thumb up its near side. Square under it the gun stood
     // on the ball of the thumb, the palm 10mm clear of it)
