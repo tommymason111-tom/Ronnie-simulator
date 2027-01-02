@@ -111,8 +111,9 @@ export function addNodes(g, m) {
 // ---- level of detail, chosen as it's drawn: how far it is, for how wide the camera sees (a scope zoomed in counts
 // as close). Your own gun (userData.fp) and the shop's (lodLock) stay on the full model
 const LOD_D = [2.6, 9.5], _wp = new THREE.Vector3(), _cp = new THREE.Vector3();
+const toSmall = (o) => setLod(o, 1);      // (out here, not in lodWatch: made in there it held on to the gun, and no gun drawn all match was ever let go of)
 export function lodWatch(g, body) {
-  if (g.userData.bones) gunOut(g, (o) => setLod(o, 1));
+  if (g.userData.bones) gunOut(g, toSmall);
   body.onBeforeRender = (renderer, scene, cam) => {
     const U = g.userData; if (U.bones && (U.own || U.fp || U.lodLock === 0)) { const s = pack(U.gun, 0); if (s) s.seen = performance.now(); else wantBig(U.gun); }      // (wanted big: asked for if it isn't here, and on the small one till it is)
     if (U.fp || U.lodLock != null) { if ((U.lodLock ?? 0) !== U.lod) setLod(g, U.lodLock ?? 0); return; }

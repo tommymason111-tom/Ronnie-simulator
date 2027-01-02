@@ -405,8 +405,9 @@ async function guns(b, C) {
     // the hands) over what you're aiming at or anywhere above it but the sight's own housing; a red dot or a prism sight
     // is looked through (nothing drawn inside its tube: fparms.js fpHole, which these rays don't know about: left out here)
     // (your own arms' holds worked out first: off the page a bit at a time, which a busy machine takes its time over)
-    const armed = await ev(p, async (ids) => { const s = T.s(), left = new Set(ids); for (let i = 0; i < 300 && left.size; i++) { for (const g of left) { s.loadGun(g); s.my.drawEnd = 0; T.step(0.1); if (s.vm && s.vm.userData.fpOn) left.delete(g); } await new Promise(r => setTimeout(r, 60)); } return [...left]; }, GUN_IDS);
+    const armed = await ev(p, async (ids) => { const s = T.s(), left = new Set(ids); window.__white = 0; for (let i = 0; i < 300 && left.size; i++) { for (const g of left) { s.loadGun(g); s.my.drawEnd = 0; T.step(0.1); const U = s.vm && s.vm.userData; if (U && s.vm.visible && (U.rH.visible || U.lH.visible)) window.__white++; if (U && U.fpOn) left.delete(g); } await new Promise(r => setTimeout(r, 60)); } return [...left]; }, GUN_IDS);
     C.ok(!armed.length, `guns: your own arms never came up holding: ${armed.join(', ')}`);
+    { const n = await ev(p, () => window.__white); C.ok(n === 0, `guns: the plain stand-in hands showed ${n} times as a gun came up (it waits under the screen for your own: sndguns.js poseVM)`); }
     const sights = await ev(p, (ids) => { const s = T.s(), Th = RS.THREE, cam = RS.player.camera, rc = new Th.Raycaster(), bad = []; s.mine().alive = true;
       for (const g of ids) { s.loadGun(g); s.my.drawEnd = 0; s.my.ads = true; T.step(0.7); if (!s.vm) { bad.push([g, 'no view model']); continue; } s.vm.updateMatrixWorld(true); cam.updateMatrixWorld(true);
         const H = s.holePx, tube = ['monstor', 'gravy', 'scotch', 'cheese', 'baguette', 'rpg', 'xbow'].includes(g), asp = cam.aspect; if (tube !== !!H || (H && !(H[2] > 0.03 && Math.hypot(H[0], H[1]) < H[2] * 0.5))) bad.push([g, 'looked through', H]);

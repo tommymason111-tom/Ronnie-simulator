@@ -28,6 +28,9 @@ const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quate
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _sR = new THREE.Vector3(), _sL = new THREE.Vector3(), _mid = new THREE.Vector3(), _Xa = new THREE.Vector3(), _Xc = new THREE.Vector3(), _g = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
 const _qd = new THREE.Quaternion(), _Xd = new THREE.Vector3();
+// how steeply a gun's held for a look this steep: with it nearly all the way, then easing to a stop 43 degrees down, 53 up. Straight down it was
+// flat against their stomach with the left hand let go of it, up to half a metre off (every long gun, big people and small)
+const steep = (p) => { const a = Math.abs(p), k = p < 0 ? 0.55 : 0.7, r = p < 0 ? 0.2 : 0.22; return a <= k ? p : Math.sign(p) * (k + r * (1 - Math.exp(-(a - k) / r))); };
 const AX = ['x', 'y', 'z'];
 const GRIP_R = new THREE.Vector3(0, -0.03, 0.02);      // (the right hand's place on a gun with no grip_R: its model's origin is the grip)
 
@@ -128,11 +131,11 @@ export function holdPlace(av, fk, dt) {
   const s = gm.scale.x || 1, gR = gunNode(gm, 'grip_R', _g) || _g.copy(H.grip || GRIP_R);      // (grip: the mode's own, for a gun with no grip_R)
   // aimed: along the upper body's aim (its yaw on the spring above), the look's pitch
   // (one that's not in the shoulder, the flamethrower (`loose`, below), isn't tipped down as steeply as they look, as the minigun isn't)
-  const K = H.kind, pitch = H.pitch || 0;
+  const K = H.kind, look = H.pitch || 0, pitch = steep(look);
   // (and less again for somebody whose stomach keeps it so far out that the left hand's still short: eased in while it is, and
   // given back only as they look up, so it can't rock between the two)
-  if (H.loose) { const d = clamp(dt || 0, 0, 0.1); H.tip = clamp((H.tip || 0) + (pitch > -0.35 ? -d * 3 : H.short > 0.012 ? d * 1.5 : 0), 0, 1); } else H.tip = 0;
-  _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : H.loose && pitch < 0 ? pitch * (0.6 - 0.35 * smooth(H.tip)) : pitch, H.up + Math.PI, 0, 'YXZ'));
+  if (H.loose) { const d = clamp(dt || 0, 0, 0.1); H.tip = clamp((H.tip || 0) + (look > -0.35 ? -d * 3 : H.short > 0.012 ? d * 1.5 : 0), 0, 1); } else H.tip = 0;
+  _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : H.loose && look < 0 ? Math.max(pitch, look * (0.6 - 0.35 * smooth(H.tip))) : pitch, H.up + Math.PI, 0, 'YXZ'));
   if (K === 'shoulder') {      // a launcher's tube on the right shoulder (its bore line over the joint, a little behind the grip)
     const M = gm.userData.model || {}, my = M.muzzle ? (M.muzzle.y ?? M.muzzle[1] ?? 0.05) : 0.05;
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);

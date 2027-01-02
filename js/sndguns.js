@@ -165,14 +165,18 @@ let flashMat = null, fGeo = null, pliers = null, bombG = null;
 const _hs = new THREE.Vector3(), _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004], FP_CUP_U = { pos: [-0.03, -0.068, 0.002], along: [0.3, -0.25, -0.92], palm: [0.85, 0.5, 0.1], curl: 0.8 };      // (a pistol's other hand round the firing hand, gun space)
 // (your own arms, fparms.js) the gun's own shape as points in its space: every part's corners and the middles of its
 // edges (once per gun model)
+// (one to each 2mm of it, and kept for the gun, not for each one made: a rebuilt gun's every corner was 3 MB, again each time it was got out)
+const PTS = new Map();
 function gunPts(g) {
-  if (g.userData.fpPts) return g.userData.fpPts;
-  const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), M = new THREE.Matrix4();
+  const U = g.userData; if (U.fpPts) return U.fpPts; let key = U.gun + '|' + (U.lod || 0);
+  const L = [], a = new THREE.Vector3(), b = new THREE.Vector3(), M = new THREE.Matrix4();
   g.traverse(m => { const pa = m.isMesh && m !== g && m.name !== 'flash' && m.name !== 'addon' && m.geometry && m.geometry.attributes.position; if (!pa) return;
-    M.identity(); let o = m; while (o && o !== g) { if (!o.visible) return; o.updateMatrix(); M.premultiply(o.matrix); o = o.parent; } if (o !== g) return;
-    const I = m.geometry.index, n = I ? I.count : pa.count, at = (t) => I ? I.getX(t) : t;
-    for (let t = 0; t + 2 < n; t += 3) for (let k = 0; k < 3; k++) { a.fromBufferAttribute(pa, at(t + k)).applyMatrix4(M); b.fromBufferAttribute(pa, at(t + (k + 1) % 3)).applyMatrix4(M); out.push(a.x, a.y, a.z, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); } });
-  return (g.userData.fpPts = new Float32Array(out));
+    M.identity(); let o = m; while (o && o !== g) { if (!o.visible) return; o.updateMatrix(); M.premultiply(o.matrix); o = o.parent; } if (o === g) { L.push([m, M.clone()]); key += '|' + pa.count; } });
+  const was = PTS.get(key); if (was) return (U.fpPts = was);
+  const out = [], seen = new Set(), put = (x, y, z) => { const k = Math.round(x * 500 + 2048) * 16777216 + Math.round(y * 500 + 2048) * 4096 + Math.round(z * 500 + 2048); if (seen.has(k)) return; seen.add(k); out.push(x, y, z); };
+  for (const [m, W] of L) { const pa = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : pa.count, at = (t) => I ? I.getX(t) : t;
+    for (let t = 0; t + 2 < n; t += 3) for (let k = 0; k < 3; k++) { a.fromBufferAttribute(pa, at(t + k)).applyMatrix4(W); b.fromBufferAttribute(pa, at(t + (k + 1) % 3)).applyMatrix4(W); put(a.x, a.y, a.z); put((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); } }
+  const P = new Float32Array(out); PTS.set(key, P); return (U.fpPts = P);
 }
 // how far to tip the gun's front down (radians) at the hip so none of it is over the crosshair: the middle 16% of the
 // view, across and up, stays clear (tv, th: the lens's half-height and half-width at 1m)
@@ -670,6 +674,10 @@ export const GUNSYS = {
       U.bomb.visible = true; U.bomb.position.set(0, a.k === 'plant' ? -0.04 - pk * 0.12 : -0.16, 0); U.bomb.rotation.set(-0.4, 0, 0);      // (its screen and keypad towards you)
       U.pl.visible = a.k === 'defuse'; U.pl.position.set(0.06, 0.02, 0.18); U.pl.rotation.set(-0.9, 0, Math.sin(t * 14) * 0.25);
       U.aH.visible = !fpOn; if (a.k === 'plant') U.aH.position.set(0.02 + Math.sin(t * 7) * 0.02, 0.07 + Math.abs(Math.sin(t * 9)) * 0.03 - pk * 0.12, 0.16); else U.aH.position.set(0.07, 0.03, 0.3); U.aH.rotation.set(-1.1, 0.2, 0); }
+    // (your own arms not ready for it yet: it waits under the screen and comes up in your hands, never in the stand-in ones. Only if your arms
+    // can't be had at all (their files never came) does it come up in those)
+    const wait = U.fpWant && !fpOn && !(fpArms.body && fpArms.body.failed); if (!fpOn) U.rH.visible = U.lH.visible = !wait; if (wait) { U.aH.visible = false; U.rise = 0; }
+    if (U.rise != null && U.rise < 1) { if (!wait) U.rise = Math.min(1, U.rise + dt / 0.22); const d = (1 - smooth(U.rise)) * 0.7; g.position.y -= d; A.position.y -= d; }
     if (fpOn) this.fpHands(U, g, gq, A, k, pp, dt);
   },
   // your stance with a gun (fparms.js): the chest turned well round for a long gun (its front further out, the firing arm back along it: a straight wrist), and your body a little
