@@ -450,13 +450,13 @@
         coming.set(i, p); const over = () => coming.delete(i); p.then(over, over); return p; };
       const all = (i, S = new Set()) => { const st = [i]; while (st.length) { const a = st.pop(); if (S.has(a)) continue; S.add(a); for (const b of N.n[a] || []) st.push(b); } return S; };
       const in_ = new Map(), full = (n) => new URL(addr(n), location.href).href;
-      // (a private tab on an iPhone keeps nothing, so each file would be downloaded twice: seen from the first small one, and from then on it's a plain import there. Dropped in one of those, the newest page is put on,
-      // straight back into the room)
+      // (a private tab on an iPhone keeps nothing, so each file would be downloaded twice: seen from the first small one, and from then on it's a plain import there. The game itself
+      // dropped in one of those, and the page is put on afresh, straight back into the room. Anything smaller does without)
       const kept = (n) => { try { const E = performance.getEntriesByName(full(n)), e = E[E.length - 1]; if (store && E.length > 1 && e.transferSize > 1000) { store = false; LOG.store = false; } } catch (e) { /* (no such numbers: it's taken to keep them) */ } };
       const stuck = () => { if (store || window.__gameOn || !window.__mayReload || !window.__mayReload('dropped')) return; fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => window.__freshPage((j && j.v) || window.GAME_BUILD, 'dropped')).catch(() => {}); };
       const get = (f) => { const n = './js/' + f; if (in_.has(n)) return in_.get(n); const i = at.get(n), go = () => import(n);
         const p = (async () => { const first = store; if (i !== undefined && store) await Promise.all([...all(i)].map(one)); for (let k = 0; ; k++) try { const m = await go(); if (first) kept(n); return m; } catch (e) { if (window.__mixed) window.__mixed(e && e.message);
-          if (k >= 2 || !/import|fetch|load/i.test(String(e && e.message))) { if (/import|fetch|load/i.test(String(e && e.message))) stuck(); throw e; } await nap(600 * (k + 1)); } })();
+          if (k >= 2 || !/import|fetch|load/i.test(String(e && e.message))) { if (f === 'main.js') stuck(); throw e; } await nap(600 * (k + 1)); } })();
         in_.set(n, p); p.catch(() => { if (in_.get(n) === p) in_.delete(n); }); return p; };
       // (three.js, the biggest of them and wanted by everything, asked for as the page opens)
       for (const n of ['three', 'three/addons/loaders/GLTFLoader.js']) if (at.has(n)) { const p = one(at.get(n)); if (p) p.catch(() => {}); }
