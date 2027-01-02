@@ -526,7 +526,8 @@ function crossbow(k) {
 function boltParts(k, yb, zl, zo) {
   const at = [0, yb, zo];
   k.cyl(0.0045, 0.39, { at: [0, yb, -0.249 + zo], s: 'plastic', n: 12, ch: 0 });
-  k.fine(k => k.lathe([[0, zl + 0.001], [0.004, zl + 0.001, 0.001], [0.0049, zl - 0.005], [0.0049, zl - 0.014], [0.0045, zl - 0.016]], { at, s: 'yellow', n: 12 }), 1);
+  k.fine(k => k.lathe([[0, zl + 0.001], [0.004, zl + 0.001, 0.001], [0.0049, zl - 0.005], [0.0049, zl - 0.014], [0.0045, zl - 0.016]], { at, s: 'orange', n: 12 }), 1);      // (the same bolt as the one on the crossbow: tools/weapons/make/xbow.py)
+  for (const [z, w, c] of [[-0.168, 0.006, 'white'], [-0.176, 0.003, 'yellow']]) k.fine(k => k.cyl(0.0047, w, { at: [0, yb, z + zo], s: c, n: 12, ch: 0 }), 1);
   for (const [a, c] of [[Math.PI, 'white'], [Math.PI / 3, 'yellow'], [-Math.PI / 3, 'yellow']]) k.fine(k => k.ext([[-0.072, 0.0042], [-0.084, 0.0145, 0.004], [-0.14, 0.012, 0.01], [-0.156, 0.0042]], 0.0009,
     { s: c, b: 0.0003, rr: 0.001, rot: [0, 0, a], at }), a === Math.PI ? 0 : 1);
   k.lathe([[0.0045, -0.442], [0.0052, -0.446, 0.001], [0.0052, -0.458, 0.001], [0.0028, -0.468], [0, -0.478]], { at, s: 'steel', n: 12 });
