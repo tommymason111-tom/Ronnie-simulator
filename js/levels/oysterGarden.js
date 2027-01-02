@@ -341,7 +341,7 @@ export async function buildLake(k, scene) {
 // phormium. Nobody can go on it: the gate from the pub's deck is shut, and there's a sign that says why.
 export async function restaurantDeck(k, scene, { blk }) {
   const P = (g, c, kd, gl, x, y, z, rot = [0, 0, 0], grain = null) => k.parts.push(sp(g, c, kd, [x, y, z], rot, { gloss: gl, grain }));
-  { const f = k.floor(DECK_X, 5.3, -9.9, DECK_Z, deckTex(), -0.012, 1.4); f.name = 'restaurant deck'; }
+  { const f = k.floor(DECK_X, 5.0, -9.7, DECK_Z, deckTex(), -0.012, 1.4); f.name = 'restaurant deck'; }
   const R = railings(k); R.rail(true, DECK_X, WALL_X - 0.02, DECK_Z - 0.06, 1.05, 0, -0.15); R.rail(false, 6.95, DECK_Z - 0.115, DECK_X + 0.05, 1.05, 0, -0.15); R.rail(true, DECK_X + 0.1, -29.34, 6.99, 1.05);
   // (and round the west side of the pub's own deck: the gate, then railing above the water)
   R.rail(false, DECK_Z - 0.12, 20.46, WALL_X, 1.05); if (late()) await breath();

@@ -2697,7 +2697,7 @@ export async function buildPub(scene) {
       for (const ex of [-1, 1]) Pt(bev(0.07, 0.035, 0.6, 0.008), PD, KW, 0.35, x + ex * 0.435, 0.5, z, [0, 0, 0], ZA);
       Pt(bev(0.84, 0.02, 0.54, 0.004), 0x3a2a1a, KS, 0.05, x, 0.46, z, [0, 0, 0], XA);                                          // the soil
       k.colliders.push({ min: new THREE.Vector3(x - 0.45, 0, z - 0.3), max: new THREE.Vector3(x + 0.45, 0.5, z + 0.3) }); blk(x - 0.45, z - 0.3, x + 0.45, z + 0.3, 0.5);
-      for (const dx of [-0.25, 0.0, 0.25]) leafyBall(k, x + dx, 0.68, z, 0.24, { n: 26, r: 0.07 });
+      for (const [dx, dz, r, y] of [[-0.29, -0.06, 0.2, 0.6], [-0.1, 0.07, 0.24, 0.64], [0.13, -0.05, 0.23, 0.66], [0.3, 0.05, 0.19, 0.58]]) leafyBall(k, x + dx, y, z + dz, r, { n: 30, r: 0.075, core: 0 });
       for (let i = 0; i < 14; i++) { const fx = x - 0.38 + (i % 7) * 0.12, fz = z - 0.18 + Math.floor(i / 7) * 0.3, fy = 0.82 + (i % 3) * 0.05, col = [0xc8202a, 0xffd400, 0xf4f4f4, 0xe0508a][i % 4];
         Pt(new THREE.CylinderGeometry(0.004, 0.005, fy - 0.47, 4), 0x3a6a2a, KF, 0.1, fx, (fy + 0.47) / 2, fz);                // the stem
         Pt(lathe([[0, 0], [0.012, 0.004], [0.034, 0.016], [0.04, 0.026], [0.03, 0.022], [0.01, 0.012], [0, 0.012]], 10), col, KF, 0.25, fx, fy - 0.012, fz);   // the petals
