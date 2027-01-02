@@ -1,3 +1,5 @@
+**PLANT MENDED 88f086bc for Ronnie (207 mm down to 28, 4 runs of 4), and with it his gun in a quick turn and the shake at a walk. NOT YET: Aidan W's left arm still checks 74 mm as the gun goes away (60 at most; live gives 42 to 66). `tphold` as a whole doesn't pass yet.**
+
 # The guns, joined with everything else: where it is
 
 **Joined, on `claude/guns`. NOT READY TO GO LIVE (2 January 2027): on your own screen the left wrist bends too far on the long guns, and some camo add-ons cut into a hand.** Both are mine and come next.
