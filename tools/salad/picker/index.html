@@ -80,7 +80,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin:0}
 </style>
 </head>
 <body>
-<header><div class="in"><h1>Which cars stay?</h1><p>Tap a name to see everything in their garage, or a picture to turn that car round. Mark each one and write what needs changing. Under the cars are 10 new ideas for each person. It saves as you go.</p><p id="state" role="status">Getting your marks…</p></div></header>
+<header><div class="in"><h1>Which cars stay?</h1><p>Tap a name to see everything in their garage, or a picture to turn that car round. Mark each one and write what needs changing. Under the cars are new ideas for each person. It saves as you go.</p><p id="state" role="status">Getting your marks…</p></div></header>
 <nav aria-label="Find a car"><div class="in"><div class="row" id="show"></div><div class="row" id="who" style="padding-top:0"></div></div></nav>
 <main class="in" id="list"></main>
 <footer class="in">When you're done, tell Claude "I've marked the cars" and it reads everything here. The ideas you pick get drawn first.</footer>
@@ -93,7 +93,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin:0}
 <div class="ways" id="ways"></div>
 <div class="marks" id="lmarks"></div>
 <textarea id="lnote" maxlength="1500" placeholder="What needs changing?" aria-label="Comment on this car"></textarea>
-<button id="toideas">See their 10 new ideas</button>
+<button id="toideas">See their new ideas</button>
 <div class="ends"><button id="prev">Previous person</button><button id="next">Next person</button></div>
 </div></dialog>
 <script src="cars.js"></script>
