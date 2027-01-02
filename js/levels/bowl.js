@@ -28,7 +28,7 @@ import { AIR, SKYS, LU, light, moving, fixed, dropLight } from './bowlsky.js';
 import { skyOf } from '../skyroll.js';
 import { SAMPLERS } from '../sunlight.js';
 
-const MADE = { shell: '0ebc00f521', salad: '4566bbaf34', oyster: 'ccff30c765', waterside: 'd5f5702903' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
+const MADE = { shell: '0ebc00f521', salad: '4566bbaf34', oyster: 'ccff30c765', waterside: 'd4d65600a4' };      // (tools/salad/bowl.mjs writes them: an arena's files go together)
 const { W, L, H, GW, GH, GD, BR } = BOWL, HB = 4.02, FILES = { salad: ['bowl.bin', 'bowl.webp', 'grass.webp'], oyster: ['oyster.bin', 'oyster.webp', 'tarmac.webp'], waterside: ['waterside.bin', 'waterside.webp', 'turf.webp'] }, num = (v) => v.toFixed(3);
 export const ARENAS = [['salad', 'THE SALAD BOWL'], ['oyster', 'THE OYSTERFLEET'], ['waterside', 'WATERSIDE']].map(([id, name]) => ({ id, name, pic: `./assets/salad/pic_${id}.webp?v=${MADE[id]}` }));      // (tools/salad/look.mjs pics)
 export const SIDES = [0xff7a0a, 0x12a5ff];      // (side 0's orange and its half's +z; side 1's blue)
@@ -138,6 +138,18 @@ const SH = { bits: BITS,
   void main() { if (uGone > 0.0 && vP.y > -2.9 && distance(cameraPosition, vP) < uGone) discard; vec3 b = vC.rgb; if (vM.w > 0.2) b *= texture2D(uAtlas, vU).rgb; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Hh = normalize(uSunD + V); float sh = shade(vP, N), glim = mix(0.35, 1.0, uWx.w);
     vec3 li = lit(N, sh * smoothstep(0.1, 0.5, vC.a), vC.a) + vec3(0.5, 0.62, 0.42) * (0.25 + 0.5 * uWx.w) * max(0.0, -N.x * sign(vP.x) * 0.5 - N.z * sign(vP.z) * 0.3) * vC.a, c = b * li + pow(max(0.0, dot(N, Hh)), 8.0 + 90.0 * vM.x) * vM.x * vM.x * uSun * 0.7 * sh * vC.a; c += b * vec3(0.9, 1.0, 0.7) * uSun * 0.16 * pow(max(0.0, dot(-V, uSunD)), 2.0) * max(0.0, -dot(N, uSunD)) * vC.a; c *= 1.0 - 0.18 * uWx.x; c += air(reflect(-V, N)) * (0.04 + 0.3 * uWx.x * max(0.0, N.y)) * pow(1.0 - max(0.0, dot(N, V)), 3.0) * vC.a; gl_FragColor = vec4(mix(c, b * 2.0 * glim, vM.z), 1.0);` + OUT],
 
+  // everybody watching (tools/salad/folk.mjs): each sort of person once, stood wherever aI says (x, y, z, which way) in their own colours. aJ: how big, their own beat (0: not bothered), which side; aN.w: how far that bit
+  // of arm goes up at a goal, about the shoulder. They shift about, hop now and then, and when it goes in their lot jump with their arms up
+  folk: [`uniform float uT, uLift; uniform vec2 uHop; uniform vec3 uOr, uBl; attribute vec4 aN, aC, aM, aI; attribute vec3 aJ, aA, aB, aD, aE; varying vec4 vC; varying vec3 vP, vN; varying vec2 vM;
+  void main() { float k = (aI.z > 0.0 ? uHop.x : uHop.y) * step(0.05, aJ.y), b = aJ.y * 40.0, sl = floor(aM.y * 6.375 + 0.5); k = smoothstep(0.0, 1.0, k * 1.5 - 0.5 * fract(b * 0.37)); vec3 p = position, n = aN.xyz; float an = -aN.w * k * (2.55 + 0.22 * sin(uT * 9.0 + b)), c = cos(an), s = sin(an);
+    if (aN.w > 0.01) { p.yz -= vec2(1.385, 0.0); p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z) + vec2(1.385, 0.0); n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z); }
+    float up = max(0.0, p.y - 0.9); p.x += up * 0.045 * sin(uT * (0.7 + 0.5 * aJ.y) + b); p.z += up * 0.03 * sin(uT * (0.9 + 0.3 * aJ.y) + b * 1.7); float u = fract(uT * (0.05 + 0.05 * aJ.y) + b) * (8.0 + 6.0 * aJ.y); p.y += uLift * ((u < 1.0 ? abs(sin(u * 6.2832)) * (0.07 - 0.04 * u) * (1.0 - k) * step(0.05, aJ.y) : 0.0) + abs(sin(uT * (4.7 + 2.0 * aJ.y) + b)) * 0.36 * k);
+    c = cos(aI.w); s = sin(aI.w); p *= aJ.x; vec4 w = vec4(c * p.x + s * p.z + aI.x, p.y + aI.y, c * p.z - s * p.x + aI.z, 1.0); vP = w.xyz; vN = vec3(c * n.x + s * n.z, n.y, c * n.z - s * n.x);
+    vec3 o = aC.rgb * aC.rgb; vC = vec4(sl < 0.5 ? o : o * (sl < 1.5 ? aA : sl < 2.5 ? aB : sl < 3.5 ? aD : sl < 4.5 ? aE : mix(uOr, uBl, aJ.z)), aC.a); vM = aM.xz; gl_Position = projectionMatrix * viewMatrix * w; }`.replaceAll('position, n', 'position * uSize, n').replace('uniform float uT, uLift;', 'uniform float uT, uLift, uSize;'),
+  AIR + `uniform float uGone; varying vec4 vC; varying vec3 vP, vN; varying vec2 vM;
+  void main() { if (uGone > 0.0 && distance(cameraPosition, vP) < uGone) discard; vec3 N = normalize(vN), V = normalize(cameraPosition - vP), Hh = normalize(uSunD + V); float sh = shade(vP, N), AO = vC.a; vec3 li = lit(N, sh, AO) + vec3(1.0, 0.92, 0.80) * (0.06 + 0.5 * uWx.w) * max(0.0, -N.x * sign(vP.x) * 0.5 - N.z * sign(vP.z) * 0.4) * AO;
+    vec3 c = vC.rgb * li * (1.0 - 0.15 * uWx.x) + pow(max(0.0, dot(N, Hh)), 8.0 + 60.0 * vM.x) * vM.x * vM.x * uSun * 0.5 * sh + uHor * (0.05 + 0.10 * uWx.x) * pow(1.0 - max(0.0, dot(N, V)), 3.0) * AO; gl_FragColor = vec4(mix(c, vC.rgb * 2.0, vM.y), 1.0);` + OUT],
+
   // the boost: aP: x, z, how much of it's there, its own beat
   pad: [`uniform float uT; attribute vec4 aP, aC, aM; attribute vec3 aN; attribute vec2 aU; varying vec4 vC, vM; varying vec3 vP, vN; varying vec2 vU;
   void main() { float k = aP.z, t = uT * uSpin + aP.w, c = cos(t), s = sin(t); vec3 p = position * uSize; p *= k; p = vec3(c * p.x + s * p.z, p.y + uLift * k + 0.07 * sin(uT * 2.4 + aP.w * 3.0), c * p.z - s * p.x); vN = vec3(c * aN.x + s * aN.z, aN.y, c * aN.z - s * aN.x); vec4 w = vec4(p + vec3(aP.x, 0.0, aP.y), 1.0); vP = w.xyz; vC = vec4(aC.rgb * aC.rgb, aC.a); vM = aM; vU = aU; gl_Position = k > 0.01 ? projectionMatrix * viewMatrix * w : vec4(2.0, 2.0, 2.0, 1.0); }`.replace('uniform float uT;', 'uniform float uT, uSpin, uSize, uLift;'),
@@ -176,10 +188,12 @@ const SH = { bits: BITS,
 const LOOKS = { salad: { name: 'The Salad Bowl', sh: {}, u: {}, bg: 0x0a0c1a }, ...looks({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }) };
 const known = (id) => (LOOKS[id] ? id : 'salad'), CLEAR = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, LIGHT = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };      // (CLEAR: how bright and how solid are told apart)
 const picture = (im, wrap) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = wrap; t.anisotropy = 8; t.needsUpdate = true; return t; };
-const mat = (T, k, o = {}, more = {}) => { const [vertexShader, fragmentShader] = T.look.sh[k] || SH[k], uniforms = { ...more }; for (const u in T.U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = T.U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader: (['pitch', 'base', 'world', 'goals', 'pad', 'board'].includes(k) && fragmentShader.includes('vec3 haze(') ? '#define HAZE\n' : '') + fragmentShader, uniforms, ...o }); m.name = 'bowl ' + k; return m; };
+const mat = (T, k, o = {}, more = {}) => { const [vertexShader, fragmentShader] = T.look.sh[k] || SH[k], uniforms = { ...more }; for (const u in T.U) if ((vertexShader + fragmentShader).includes(u)) uniforms[u] = T.U[u]; const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader: (['pitch', 'base', 'world', 'goals', 'folk', 'pad', 'board'].includes(k) && fragmentShader.includes('vec3 haze(') ? '#define HAZE\n' : '') + fragmentShader, uniforms, ...o }); m.name = 'bowl ' + k; return m; };
 // (the shape itself, whatever memory.js has done with our copy of it: js/memory.js dispose leaves a level's alone once that's gone)
 const letGo = (m) => { const d = THREE.BufferGeometry.prototype.dispose; m.removeFromParent(); (d.__orig || d).call(m.geometry); m.material.dispose(); }, letPic = (t) => { if (!t) return; t.dispose(); const im = t.image; if (im && im.close) im.close(); };
 function mesh(T, k, g, o, order = 0, scale = 1, more, name = k) { const m = new THREE.Mesh(g, mat(T, k, o, more)); m.name = 'bowl ' + name; m.renderOrder = order; m.scale.setScalar(scale); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.raycast = () => {}; T.scene.add(m); T.all.push(m); return m; }
+// (a goal's net: solid in the salad's, something you see through where it's a real one. LOOKS net)
+const nets = (T) => { const q = T.skin.find(s => s[1] === 'goals'); if (!q) return; const on = !!T.look.net, m = q[0].material; q[0].renderOrder = on ? 4.5 : 1; Object.assign(m, on ? { ...CLEAR, side: THREE.DoubleSide } : {}); };
 // an arena's pictures, its light and what its shaders are told
 function wear(T, id, atlas, floor) {
   const K = LOOKS[id], { U, scene, hemi, key } = T; T.look = K; U.uAtlas.value = picture(atlas, THREE.ClampToEdgeWrapping); U.uGrass.value = picture(floor, THREE.RepeatWrapping); if (K.raw) U.uGrass.value.colorSpace = THREE.NoColorSpace; 
@@ -189,15 +203,24 @@ function wear(T, id, atlas, floor) {
 async function round(T, buf, stop = () => false) {
   const head = open(buf); for (const [k, o, order, name] of [['world', {}, 2], ['world', {}, 2, 'crowd'], ['sky', { depthWrite: false, side: THREE.DoubleSide }, 3], ['glow', LIGHT, 4]]) { if (!head.meshes[name || k]) continue; if (stop()) return false;
     step('shape ' + (name || k), () => { const [g, s] = geometry(head, name || k), m = mesh(T, k, g, o, order, s, undefined, name); if (k === 'sky' || k === 'glow') m.frustumCulled = false; T.own.push(m); }); if (late()) await breath(); }
+  for (const [i, { lift, at }] of (head.folk || []).entries()) { if (stop()) return false; step('shape folk', () => T.own.push(folk(T, head, i, lift, at))); if (late()) await breath(); }
   if (!head.meshes.glow) step('shape lamps', () => { const m = mesh(T, 'glow', lampsOf(), LIGHT, 4); m.frustumCulled = false; T.own.push(m); });      // (Waterside was only ever seen in the morning: its floodlights have light in them now)
   return !stop();
+}
+// one sort of person, everywhere there is one. at: [x, y, z (in 50ths of a metre), which way, how big, their beat (in 250ths), which skin, hair, legs, top, side]
+function folk(T, head, i, lift, at) {
+  const [g0, s] = geometry(head, 'folk' + i), g = new THREE.InstancedBufferGeometry(), n = at.length, c = new THREE.Color(), put = (k, w, f) => { const a = new Float32Array(n * w); at.forEach((l, j) => a.set(f(l), j * w)); g.setAttribute(k, new THREE.InstancedBufferAttribute(a, w)); }, pot = (q, j) => { c.set(head.pots[q][j]); return [c.r, c.g, c.b]; };
+  g.index = g0.index; for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); put('aI', 4, l => [l[0] / 50, l[1] / 50, l[2] / 50, l[3] / 250]); put('aJ', 3, l => [l[4] / 250, l[5] / 250, l[10]]); put('aA', 3, l => pot(0, l[6])); put('aE', 3, l => pot(1, l[7])); put('aD', 3, l => pot(2, l[8])); put('aB', 3, l => pot(3, l[9]));
+  g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 120); const m = mesh(T, 'folk', g, {}, 2, 1, { uSize: { value: s }, uLift: { value: lift } }); m.frustumCulled = false; return m;
 }
 // put on the chip, every shader made, before it's seen: one thing a turn
 async function send(T, renderer, camera, list, pics, stop = () => false) {
   const { U, scene } = T; for (const k of pics) { await breath(); if (stop()) return; step('send ' + k, () => renderer.initTexture(U[k].value)); }
   for (const m of list) { await breath(); if (stop()) return; step('ask ' + m.name, () => renderer.compile(m, camera, scene)); }
   const t0 = performance.now(), P = () => list.every(m => { const p = renderer.properties.get(m.material).currentProgram; return !p || !p.isReady || p.isReady(); }); while (!P() && performance.now() - t0 < 4000) await new Promise(r => setTimeout(r, 4));
-  for (const m of list.slice().sort((x, y) => (x.name === 'bowl glow' ? -1 : 0) - (y.name === 'bowl glow' ? -1 : 0))) { await breath(); if (stop()) return; const t = performance.now(); await drawInTurns(renderer, scene, camera, { only: new Set([m]), all: true, every: true, dot: true, meshes: 1 }); steps.push({ k: 'draw ' + m.name, ms: +(performance.now() - t).toFixed(1) }); }
+  // (the people round the side are one look and small: they go five at a time, or ten sorts of them are ten waits)
+  const goes = [], folk = list.filter(m => m.name === 'bowl folk'); for (const m of list.slice().sort((x, y) => (x.name === 'bowl glow' ? -1 : 0) - (y.name === 'bowl glow' ? -1 : 0))) if (m.name !== 'bowl folk') goes.push([m]); for (let i = 0; i < folk.length; i += 5) goes.push(folk.slice(i, i + 5));
+  for (const g of goes) { await breath(); if (stop()) return; const t = performance.now(); await drawInTurns(renderer, scene, camera, { only: new Set(g), all: true, every: true, dot: true, meshes: g.length }); steps.push({ k: 'draw ' + g[0].name, ms: +(performance.now() - t).toFixed(1) }); }
 }
 
 const NOW = () => { const w = typeof window !== 'undefined' && window.__weather; return skyOf((w && w.skyName) || (window.RSSky && window.RSSky.coming())); };      // (the sky that's on: js/weather.js rolled it, or heard it from the host)
@@ -211,7 +234,7 @@ export async function buildBowl(scene, id = 'salad') {
   const px = new Uint8Array(64 * 32), dots = U.uDots.value = new THREE.DataTexture(px, 64, 32, THREE.RedFormat); dots.magFilter = dots.minFilter = THREE.LinearFilter; dots.userData.keepCPU = true; dots.needsUpdate = true;
   const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), key = new THREE.DirectionalLight(0xffffff, 1), all = [], T = { id, scene, U, all, own: [], skin: [], look: null, hemi, key }, up = (...a) => mesh(T, ...a), clear = CLEAR; wear(T, id, atlas, floor);
   // (skin: the shell's own shapes that look different in each arena)
-  for (const [k, o, order] of [['pitch', {}, 1], ['base', {}, 1], ['goals', {}, 1], ['glass', clear, 5]]) { step('shape ' + k, () => { const [g, s] = geometry(head, k), m = up(k, g, o, order, s); if (k !== 'goals') T.skin.push([m, k, o]); }); if (late()) await breath(); }
+  for (const [k, o, order] of [['pitch', {}, 1], ['base', {}, 1], ['goals', {}, 1], ['glass', clear, 5]]) { step('shape ' + k, () => { const [g, s] = geometry(head, k), m = up(k, g, o, order, s); T.skin.push([m, k, o]); nets(T); }); if (late()) await breath(); }
   await round(T, around);
   // the boost: every can, every tray, every ring they stand in, a draw each. (keepCPU: changed as it goes, so js/memory.js mustn't clear our copy)
   const P = PADS.map(([x, z, big], i) => ({ x, z, big, i, v: 1, to: 1 })), sets = step('boost', () => [1, 0].map(big => {
@@ -262,7 +285,7 @@ async function change(T) {
     try { F = await files(to, false); } catch (e) { console.warn('arena', e && e.message); if (S === T && want === to) { want = T.id || (to !== was && was) || to; if (++tries > 3) break; } continue; }
     const [, around, atlas, floor] = F, shut = () => { for (const im of [atlas, floor]) if (im.close) im.close(); }; if (T.warming) await T.warming; if (stop()) { if (S !== T) shut(); continue; } got.clear(); was = to;
     T.id = null; for (const m of T.own.splice(0)) { T.all.splice(T.all.indexOf(m), 1); letGo(m); } letPic(T.U.uAtlas.value); letPic(T.U.uGrass.value); wear(T, to, atlas, floor);
-    for (const [m, k, o] of T.skin) { const old = m.material; m.material = mat(T, k, o); old.dispose(); } await breath(); if (stop() || !await round(T, around, stop)) continue;
+    for (const [m, k, o] of T.skin) { const old = m.material; m.material = mat(T, k, o); old.dispose(); } nets(T); await breath(); if (stop() || !await round(T, around, stop)) continue;
     if (T.on) { await send(T, ...T.on, [...T.skin.map(q => q[0]), ...T.own], ['uAtlas', 'uGrass'], stop); if (stop()) continue; for (const m of T.own) spare(m.geometry); for (const k of ['uAtlas', 'uGrass']) { const t = T.U[k].value, im = t.image; if (im.close) { t.source.data = { width: im.width, height: im.height }; im.close(); } } }
     T.id = to; light(T, T.sky, T.on && T.on[0]);
   }

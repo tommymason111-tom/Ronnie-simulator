@@ -5,6 +5,10 @@
 - OYSTERFLEET: "not so empty around it and more like the actual oysterfleet. I want the goals here to be like two cones for either post." "I want pub goers to watch rather than salad".
 - SALAD BOWL: "renamed to the Food Bowl and there should be silver knife and forks as the posts and a spoon as the crossbar." "all kinds of food like kfc, McDonald's chips, Pepsi max. Food like this."
 
-**Done:** nothing yet. **Yes from the owner (ready to go live):** nothing yet. **Left:** all of it.
+**Done:** WATERSIDE, first draft (not looked at by the owner yet): the astro floor, white goals with a see-through net, green fence on the bottom half of the wall, football people watching, dugouts and trees on the left, skatepark / motorbike training / sports centre / cafe on the right and behind, car park behind one goal, ditch and fields behind the other, the green camera on its pole on the right at half way. Picture: waterside_before_now.jpg. What the ball and cars bounce off hasn't changed. Checks passed: lint, saladsim, saladarena, saladsky.
+
+**Know before it goes live:** Waterside gets ready about 0.2 to 0.3 s slower than before on the test machine (1.8 s against 1.5 to 1.6), which draws with no graphics chip; not tried on a phone. saladarena's limit went from 250,000 triangles to 400,000 and no longer says "no more than the salad bowl's", because the people are real ones now (Waterside: 349,000; the brief allows a million).
+
+**Yes from the owner (ready to go live):** nothing yet. **Left:** Waterside's loading picture and menu picture; Oysterfleet; Food Bowl.
 
 Sheets of today: `node tools/salad/sheet.mjs <folder>`, then `python3 tools/salad/sheet.py <folder> <out folder>`.

@@ -61,23 +61,16 @@ def waterside():
     s = clean(T); BLUE, TEAL = (18, 78, 150), (20, 150, 160)
     im = gradient(512, 128, (24, 96, 176), (14, 60, 126)); d = ImageDraw.Draw(im)
     for k, c in ((0, (60, 176, 214)), (9, (150, 222, 236))): d.line([(x * S, (108 + k + 5 * math.sin(x / 17 + k)) * S) for x in range(0, 516, 4)], fill=c, width=5 * S)
-    say(d, 'WATERSIDE FARM', 'black', 20, 14, 492, 66, (255, 255, 255), shadow=(8, 34, 80)); say(d, 'LEISURE CENTRE & SPORTS FIELD', 'bold', 40, 76, 472, 94, (206, 238, 255)); s.put('sign', im, 0, 1216)
-    # the burger van's side
-    im = gradient(384, 128, (255, 206, 40), (246, 168, 20)); d = ImageDraw.Draw(im); [d.rectangle((x * S, 0, (x + 16) * S, 22 * S), fill=(206, 32, 36) if x // 16 % 2 else (255, 250, 240)) for x in range(0, 384, 16)]; burger(d, 46, 74, 30); burger(d, 338, 74, 30); say(d, 'BURGERS', 'black', 92, 32, 292, 78, (186, 22, 30), shadow=(255, 236, 170)); say(d, 'SOLD OUT. RONNIE GOT HERE FIRST.', 'bold', 62, 92, 322, 110, (70, 26, 14)); s.put('burger', im, 256, 1024)
-    # what's on, on the centre's wall: 128 by 128 each
-    def poster(k, x, y, bg, a, b, f):
-        im = new(128, 128, bg); d = ImageDraw.Draw(im); f(d); say(d, a, 'black', 8, 78, 120, 102, (255, 255, 255)); say(d, b, 'bold', 8, 106, 120, 120, (255, 255, 255)); s.put(k, im, x, y)
-    poster('swim', 640, 1024, TEAL, 'SWIM', 'pasties off', lambda d: ([d.line([(x * S, (52 + j * 12 + 4 * math.sin(x / 8)) * S) for x in range(8, 121, 3)], fill=(220, 248, 250), width=5 * S) for j in range(2)], d.ellipse((50 * S, 14 * S, 78 * S, 42 * S), fill=(255, 206, 160)), d.pieslice((49 * S, 12 * S, 79 * S, 42 * S), 180, 360, fill=(230, 60, 50))))
-    poster('gym', 768, 1024, (206, 60, 40), 'GYM', 'ask for Lewis', lambda d: (d.rectangle((22 * S, 40 * S, 106 * S, 47 * S), fill=(240, 240, 240)), [d.rounded_rectangle((x * S, (43 - h) * S, (x + 9) * S, (44 + h) * S), 2 * S, fill=(30, 30, 36)) for x, h in ((24, 18), (35, 26), (84, 26), (95, 18))]))
-    poster('squash', 896, 1024, (86, 52, 150), 'SQUASH', 'the drink', lambda d: (d.polygon([(46 * S, 16 * S), (82 * S, 16 * S), (76 * S, 70 * S), (52 * S, 70 * S)], fill=(255, 160, 40)), d.line((70 * S, 6 * S, 62 * S, 66 * S), fill=(255, 255, 255), width=4 * S)))
-    # 256 by 64s and 128 by 64s
-    im = new(256, 64, (250, 250, 246)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=(24, 110, 60), width=3 * S); say(d, 'SUNDAY LEAGUE', 'black', 10, 8, 246, 38, (24, 110, 60)); say(d, 'DIVISION NINE. THERE ISN\'T A TEN.', 'bold', 12, 43, 244, 56, (40, 40, 40)); s.put('league', im, 640, 1152)
-    im = new(128, 64, (26, 110, 62)); d = ImageDraw.Draw(im); say(d, 'CHANGING', 'black', 8, 8, 120, 30, (255, 255, 255)); say(d, 'mind the smell', 'boldi', 10, 38, 118, 56, (190, 240, 190)); s.put('changing', im, 896, 1152)
+    say(d, 'WATERSIDE FARM', 'black', 20, 14, 492, 66, (255, 255, 255), shadow=(8, 34, 80)); say(d, 'SPORTS CENTRE', 'bold', 40, 76, 472, 94, (206, 238, 255)); s.put('sign', im, 0, 1216)
+    # the astro's own board, the skatepark's, the cafe's, the training's, the centre's
+    im = gradient(384, 128, (26, 104, 62), (14, 70, 42)); d = ImageDraw.Draw(im); d.rectangle((6 * S, 6 * S, 378 * S, 122 * S), outline=(240, 246, 240), width=3 * S); say(d, 'THE ASTRO', 'black', 24, 20, 360, 82, (255, 255, 255), shadow=(6, 36, 20)); say(d, 'FLOODLIT. WIPE YOUR FEET.', 'bold', 40, 92, 344, 110, (196, 236, 204)); s.put('astro', im, 256, 1024)
+    im = new(256, 128, (34, 38, 46)); d = ImageDraw.Draw(im); [d.polygon([(x * S, 0), ((x + 26) * S, 0), ((x - 30) * S, 128 * S), ((x - 56) * S, 128 * S)], fill=c) for x, c in ((60, (232, 76, 60)), (118, (244, 186, 44)), (176, (46, 168, 190)), (234, (122, 82, 190)))]; d.rectangle((0, 30 * S, 256 * S, 98 * S), fill=(34, 38, 46)); say(d, 'SKATEPARK', 'black', 10, 34, 246, 80, (255, 255, 255)); say(d, 'MIND YOUR SHINS', 'bold', 60, 82, 196, 95, (244, 186, 44)); s.put('skate', im, 640, 1024)
+    im = gradient(128, 64, (250, 246, 236), (238, 230, 212)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 125 * S, 61 * S), outline=(150, 52, 40), width=3 * S); say(d, 'CAFE', 'black', 12, 8, 116, 42, (150, 52, 40)); say(d, 'tea, and that\'s it', 'boldi', 14, 44, 114, 57, (70, 60, 50)); s.put('cafe', im, 896, 1024)
+    im = new(256, 64, (255, 206, 30)); d = ImageDraw.Draw(im); d.rectangle((3 * S, 3 * S, 253 * S, 61 * S), outline=(24, 24, 26), width=3 * S); say(d, 'MOTORBIKE TRAINING', 'black', 10, 10, 246, 36, (24, 24, 26)); say(d, 'PLEASE DON\'T LAUGH AT THEM', 'bold', 20, 42, 236, 55, (60, 50, 20)); s.put('bikes', im, 640, 1152)
+    im = gradient(256, 96, (232, 236, 238), (214, 220, 224)); d = ImageDraw.Draw(im); say(d, 'SPORTS', 'black', 14, 6, 242, 48, (24, 88, 160)); say(d, 'CENTRE', 'black', 14, 50, 242, 90, (24, 88, 160)); s.put('sports', im, 768, 1216)
     im = new(128, 64, (252, 250, 244)); d = ImageDraw.Draw(im); [d.rectangle((x * S, 0, (x + 8) * S, 64 * S), fill=(226, 48, 60)) for x in range(0, 128, 16)]; s.put('stripes', im, 256, 1152); motors(s, 384, 1152, 512, 1152)
     im = new(128, 64, (236, 238, 240)); d = ImageDraw.Draw(im); d.ellipse((6 * S, 6 * S, 58 * S, 58 * S), outline=(210, 30, 36), width=6 * S); d.ellipse((20 * S, 30 * S, 42 * S, 42 * S), fill=(30, 30, 30)); d.ellipse((36 * S, 22 * S, 50 * S, 34 * S), fill=(30, 30, 30)); d.line((14 * S, 14 * S, 50 * S, 50 * S), fill=(210, 30, 36), width=6 * S); say(d, 'NO DOGS', 'black', 62, 10, 122, 30, (30, 30, 30)); say(d, 'except No. 4', 'bold', 62, 38, 122, 52, (210, 30, 36)); s.put('dogs', im, 512, 1280)
-    im = gradient(256, 128, (240, 244, 248), (206, 214, 224)); d = ImageDraw.Draw(im); d.rectangle((0, 0, 256 * S, 26 * S), fill=(24, 96, 176)); say(d, 'TEAMSHEET', 'black', 12, 5, 244, 22, (255, 255, 255))
-    for i, t in enumerate(('1. WHOEVER TURNS UP', '2. HIS MATE', '3. HIS MATE\'S DAD', '4. A DOG')): say(d, t, 'bold', 14, 34 + i * 22, 242, 50 + i * 22, (30, 40, 70), align='l')
-    s.put('team', im, 768, 1216); s.save('waterside', 84)
+    s.save('waterside', 84)
 
 # ---------------------------------------------------------------- the floors
 def floor(name, y, cloud, bits, q):

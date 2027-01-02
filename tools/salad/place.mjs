@@ -1,7 +1,7 @@
 // What ROCKET LEAGUE's two other arenas are built out of (tools/salad/oyster.mjs, waterside.mjs; docs/salad.md ARENAS): walls and roofs that know what they're made of,
 // parked cars, trees, folk, the sky. An arena's `dress()` gives bowl.mjs { world, sky, glow }. Metres; the ground outside's at G, so there's something to see over the
 // boards; twice life size, near enough, as the salad's croutons are: a car's as long as a crouton stand's wide. A thing's own front is +z
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { Pile, drawn, join, sphere, egg, col, clamp, lerp, sub, cross, norm } from './solid.mjs'; import { Rays, frame } from '../cage/shapes.mjs'; import { BOWL } from '../../js/salad/sim.js'; import { folks, putter, face, rnd, loop, M } from './dress.mjs';
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { Pile, drawn, join, sphere, egg, col, clamp, lerp, sub, cross, norm } from './solid.mjs'; import { Rays, frame } from '../cage/shapes.mjs'; import { BOWL } from '../../js/salad/sim.js'; import { putter, face, rnd, loop, M } from './dress.mjs'; import { WHO, POTS, person } from './folk.mjs';
 const { PI, sin, cos, abs, min, max, hypot, ceil, floor, round, sqrt } = Math, HERE = path.dirname(fileURLToPath(import.meta.url)), W = BOWL.W, L = BOWL.L + 7.5;
 export { rnd, loop, M, face, col, W, L }; export const G = 2;
 // what things are made of: js/levels/arenas.js draws each of these on whatever's got it
@@ -10,9 +10,9 @@ export const of = (kind, c, gloss = 0.1, o = {}) => ({ c: col(c), gloss, t: 10 +
 const PLAIN = { c: [0.5, 0.5, 0.5] }, vert = (p, n, mt, uv) => ({ p, n, c: mt.c, m: [mt.gloss ?? 0.3, mt.metal ?? 0, mt.em ?? 0], t: mt.t || 0, uv: uv || [0, 0], part: 0, w: 1 });
 
 export class Place {
-  constructor(name) { this.sheet = JSON.parse(fs.readFileSync(`${HERE}/${name}.json`, 'utf8')); this.world = new Pile(); this.crowd = new Pile(); this.glow = []; this.put = putter(this.world); this.seen = 0; this.folk = folks(); }
+  constructor(name, who = 'football') { this.sheet = JSON.parse(fs.readFileSync(`${HERE}/${name}.json`, 'utf8')); this.world = new Pile(); this.glow = []; this.put = putter(this.world); this.seen = 0; this.who = who; this.folk = WHO[who].map(w => ({ ...w, list: [] })); }
   // how much of it that was, for keeping an eye on (TALLY=1)
-  tally(name) { const t = this.world.i.length / 3, c = this.world.v.length, q = this.crowd.i.length / 3, l = this.last || [0, 0, 0]; if (process.env.TALLY) console.log(`   ${name.padEnd(16)} ${t - l[0]} triangles ${c - l[1]} corners, crowd ${q - l[2]}`); this.last = [t, c, q]; }
+  tally(name) { const t = this.world.i.length / 3, c = this.world.v.length, q = this.seen, l = this.last || [0, 0, 0]; if (process.env.TALLY) console.log(`   ${name.padEnd(16)} ${t - l[0]} triangles ${c - l[1]} corners, people ${q - l[2]}`); this.last = [t, c, q]; }
   // where a picture is on the arena's sheet
   at(n, e = 1.5) { const r = this.sheet[n], [w, h] = this.sheet.size; return [(r[0] + e) / w, (r[1] + e) / h, (r[0] + r[2] - e) / w, (r[1] + r[3] - e) / h]; }
   // built where it stands, then moved and turned: f(this)
@@ -51,16 +51,10 @@ export class Place {
     for (let i = 0; i + 1 < at.length; i++) { const p = at[i], q = at[i + 1]; if (p.end && q.end && min(abs(p.a[0]), abs(q.a[0])) < 9.4) continue; this.quad(...up(p.a, q.a, q.b, p.b), mt, { step: 12 }); if (p.end !== q.end) this.tri(...up(p.b, q.b, [Math.sign(p.a[0]) * X, y, Math.sign(p.a[2]) * Z]), mt); } return this;
   }
 
-  // somebody watching. i: who (their own number); gear: what they might have with them
-  one(x, y, z, nx, nz, { gear = [], k = 1, hop = true } = {}) {
-    const i = ++this.seen + 300, s = (0.95 + 0.3 * rnd(i, 41)) * k, ry = face(nx, nz) + (rnd(i, 43) - 0.5) * 0.5, rz = (rnd(i, 44) - 0.5) * 0.2, beat = hop ? 0.12 + 0.86 * rnd(i, 45) : 0, put = putter(this.crowd), p = this.folk[floor(rnd(i, 42) * this.folk.length)], g = gear[floor(rnd(i, 46) * gear.length)]; put(p, x, y + 0.9 * s, z, 0, ry, rz, s, 1, beat); if (!g) return;
-    const q = new Pile(), team = (z > 0) !== (rnd(i, 47) < 0.25) ? [1, 0.20, 0.004] : [0.006, 0.376, 1];
-    if (g === 'flag') { q.sheet((u, v) => [1.05 + 0.10 * (u - 0.5), v * 2.6 - 0.6, 0.55], 1, 1, { mat: M([0.8, 0.75, 0.6]), n: () => [0, 0, 1] }); q.sheet((u, v) => [1.1 + u * 1.5, 1.45 + (v - 0.5) * 1.05 * (1 - u) + 0.28, 0.55 + 0.16 * sin(u * 5)], 3, 1, { mat: M(team, 0.2, { em: 0.12 }) }); }
-    else if (g === 'pint') { q.turned([[0.16, 0], [0.24, 0.52]], 1.12, 0.05, 0.62, 1, 7, { mat: M([0.95, 0.42, 0.03], 0.8, { em: 0.12 }) }); q.turned([[0.25, 0.52], [0.25, 0.66], [0, 0.68]], 1.12, 0.05, 0.62, 1, 7, { mat: M([0.95, 0.92, 0.84]) }); }
-    else if (g === 'tea') { q.turned([[0.15, 0], [0.22, 0.4], [0, 0.4]], 1.12, 0.0, 0.62, 1, 7, { mat: M([0.93, 0.93, 0.92], 0.3) }); }
-    else if (g === 'scarf') { const P = []; for (let j = 0; j <= 9; j++) { const a = j / 9 * 2 * PI; P.push([cos(a) * 1.02, -0.36 + 0.05 * sin(a * 2), sin(a) * 1.02]); } let n = 0; q.tube(P, 0.19, 4, { caps: false, mat: () => M(floor(n++ / 5) % 2 ? team : [0.95, 0.95, 0.92], 0.2) }); }
-    else if (g === 'hat') { q.turned([[0.86, 0.55], [0.80, 0.82], [0.44, 1.22], [0, 1.36]], 0, 0, 0, 1, 8, { mats: [M([0.95, 0.95, 0.92]), M(team), M(team)] }); q.turned([[0, 1.3], [0.2, 1.45], [0, 1.62]], 0, 0, 0, 1, 6, { mat: M([0.95, 0.95, 0.92]) }); }
-    put(q, x, y + 0.9 * s, z, 0, ry, rz, s, 1, beat);
+  // somebody watching (folk.mjs), their feet at y; sit: on something, and y's the top of it. gear: one of these in their hands, if it's asked for; k: how big; hop: 0 for somebody who doesn't get excited
+  one(x, y, z, nx, nz, { gear = null, k = 1, hop = true, sit = false } = {}) {
+    const i = ++this.seen + 300, s = 1.95 * (0.93 + 0.13 * rnd(i, 41)) * k, L = this.folk.filter(w => !!w.sit === !!sit && (!gear || sit || w.gear === gear)), T = L.reduce((a, w) => a + (w.n || 1), 0); let q = rnd(i, 42) * T, w = L[0]; for (const e of L) { q -= e.n || 1; if (q <= 0) { w = e; break; } }
+    const pick = (l, j) => floor(rnd(i, j) * l.length * 0.9999), ry = face(nx, nz) + (rnd(i, 43) - 0.5) * 0.45; w.list.push([x, y - (sit ? 0.83 * s : 0), z, ry, s, hop ? 0.12 + 0.86 * rnd(i, 45) : 0, pick(POTS.skin, 46), pick(POTS.hair, 47), pick(POTS.leg, 48), pick(POTS[this.who], 49), (z > 0) !== (rnd(i, 50) < 0.14) ? 0 : 1]); return this;
   }
   // round the pitch, d metres off the glass, one every `gap`, some of them missing
   row(d, y, gap, miss, gear, skip = () => false) { const o = loop(d), n = round(o.T / gap); for (let i = 0; i < n; i++) { if (rnd(i, d * 3 + 7) < miss) continue; const [x, z, nx, nz] = o.at((i + (rnd(i, d + 1) - 0.5) * 0.7) / n); if (!skip(x, z)) this.one(x, y, z, nx, nz, { gear }); } }
@@ -77,11 +71,11 @@ export class Place {
 
   // the sun on it all, and how much of the sky each corner sees
   light(sun, { far = 14, reach = 90 } = {}) {
-    const all = { v: [...this.world.v, ...this.crowd.v], i: [...this.world.i, ...this.crowd.i.map(i => i + this.world.v.length)] }, R = new Rays([all]), [x, y] = frame(sun), D = [[0, 0], [0.03, 0], [-0.015, 0.026], [-0.015, -0.026]].map(([a, b]) => norm([0, 1, 2].map(k => sun[k] + x[k] * a + y[k] * b))), S = new Map();
-    for (const P of [this.world, this.crowd]) P.shade({ floor: G - 0.2, n: 28, far, solid: P === this.crowd ? all : null, under: 0.45 }); for (const v of all.v) { const n = v.n; if (n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2] <= 0.02) { v.sun = 1; continue; } const k = v.p.map(q => round(q * 50)).join() + n.map(q => round(q * 9)).join(); let s = S.get(k); if (s === undefined) { s = 0; const o = v.p.map((q, j) => q + n[j] * 0.06); for (const d of D) if (!R.hit(o, d, reach)) s += 0.25; S.set(k, s); } v.sun = s; }
+    const all = this.world, R = new Rays([all]), [x, y] = frame(sun), D = [[0, 0], [0.03, 0], [-0.015, 0.026], [-0.015, -0.026]].map(([a, b]) => norm([0, 1, 2].map(k => sun[k] + x[k] * a + y[k] * b))), S = new Map();
+    all.shade({ floor: G - 0.2, n: 28, far, under: 0.45 }); for (const v of all.v) { const n = v.n; if (n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2] <= 0.02) { v.sun = 1; continue; } const k = v.p.map(q => round(q * 50)).join() + n.map(q => round(q * 9)).join(); let s = S.get(k); if (s === undefined) { s = 0; const o = v.p.map((q, j) => q + n[j] * 0.06); for (const d of D) if (!R.hit(o, d, reach)) s += 0.25; S.set(k, s); } v.sun = s; }
   }
-  // (one mesh, everybody and everything: they hop by a number of their own, aM's second)
-  done(extra = {}) { const n = this.world.v.length; for (const v of this.crowd.v) this.world.v.push(v); for (const i of this.crowd.i) this.world.i.push(n + i); return { world: this.world, glow: this.glow, ...extra }; }
+  // (the people: each sort once, and a list of where they all are: js/levels/bowl.js folk())
+  done(extra = {}) { const folk = this.folk.filter(w => w.list.length).map(w => ({ pile: person(w.o), list: w.list, lift: w.o.sit ? 0.5 : 1 })); if (process.env.TALLY) console.log('   people', this.seen, folk.reduce((a, f) => a + f.pile.tris * f.list.length, 0), 'triangles,', folk.length, 'sorts'); return { world: this.world, glow: this.glow, folk, pots: [POTS.skin, POTS.hair, POTS.leg, POTS[this.who]].map(l => l.map(c => parseInt(c.slice(1), 16))), ...extra }; }
 }
 
 // ---------------------------------------------------------------- parked cars: life size, their paint white till they're put somewhere (car())

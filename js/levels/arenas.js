@@ -5,7 +5,7 @@
 const THREE_ = `vec3 three(vec2 q) { vec3 t = texture2D(uGrass, q).rgb; float y = dot(t, vec3(0.299, 0.587, 0.114)); return vec3(y, (t.r - y) * 2.377 + 0.5, (t.b - y) * 1.88 + 0.5); }`;
 import { AIR, SKYS } from './bowlsky.js';
 export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }) => {
-  const L = 51.2, GW = 8.92755, FLOOR = NOISE + LINE + HALF + BURST + AIR + POOLS + `
+  const L = 51.2, GW = 8.92755, FENCE = 11.0, FLOOR = NOISE + LINE + HALF + BURST + AIR + POOLS + `
   uniform sampler2D uGrass, uAtlas; varying vec3 vP; varying float vE;
   ${THREE_}
   float ink(float d, float f) { return clamp(0.5 - d / f, 0.0, 1.0); }
@@ -59,51 +59,54 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
     if (h < 0.62) { float x = s / 1.3, k = step(0.5, fract(x * 0.5)), e = min(fract(x), 1.0 - fract(x)) * 1.3; vec3 kb = mix(vec3(0.74, 0.73, 0.70), side * 1.05 + 0.04, k); kb = mix(kb, vec3(0.25, 0.24, 0.23), smoothstep(0.60, 0.85, n2 * 0.6 + n * 0.5)); c = kb * (0.62 + 0.50 * smoothstep(0.1, 0.55, h)) * mix(1.0, 0.35, ink2(e - 0.02, fs)); c += (side * 0.5 + 0.12) * k * smoothstep(0.42, 0.56, h); c *= 1.0 - 0.6 * smoothstep(0.12, 0.0, h) - 0.55 * smoothstep(0.57, 0.62, h); }
     float fre = pow(1.0 - max(0.0, dot(N, V)), 4.0); c = c * LT + (uHor * 0.14 + side * 0.06) * fre; gl_FragColor = vec4(c, 1.0);` + OUT;
 
-  // ---------------------------------------------------------------- WATERSIDE: a Sunday morning's grass
+  // ---------------------------------------------------------------- WATERSIDE: the astro. Short flat plastic grass, rolled out in strips, brushed one way; black crumb in it where it's worn; no mud, no stripes
   const turf = FLOOR + `
   void main() { vec2 p = vP.xz, a = abs(p), f = max(fwidth(p), 1e-4); float fc = max(f.x, f.y), away = length(cameraPosition - vP), close = smoothstep(11.0, 2.0, away), r = length(p); vec3 side = half2(p.y, 0.05);
-    vec3 t = three(p / 2.7), u = three(vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 10.9), w = three(vec2(p.x + 0.21 * p.y, p.y - 0.21 * p.x) / 37.0), g = close > 0.0 ? three(vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 0.88) : vec3(0.5); float lum = t.x * 2.0; lum = mix(lum, lum * 0.42 + g.x * 1.16, close * 0.85);
-    // mown up and down, not very straight; yellow where it's dry, clover where it isn't
-    float st = p.x / 10.24 + 0.25 + (w.y - 0.5) * 0.14, sw = fwidth(p.x) / 10.24 + 0.014, sf = fract(st), band = smoothstep(0.5 - sw, 0.5 + sw, sf) - smoothstep(1.0 - sw, 1.0, sf), dry = smoothstep(0.42, 0.72, w.y * 0.6 + u.y * 0.4);
-    vec3 c = mix(mix(vec3(0.105, 0.225, 0.028), vec3(0.185, 0.345, 0.050), band), vec3(0.245, 0.275, 0.060), 0.42 * dry) * (0.16 + 0.86 * lum) * (0.78 + 0.44 * u.y); c = mix(c, vec3(0.045, 0.165, 0.040) * (0.24 + 0.86 * lum), 0.5 * smoothstep(0.60, 0.70, 1.0 - w.y * 0.5 - u.y * 0.5 + 0.06 * lum));
-    c = mix(c, side * (0.06 + 0.34 * lum) * 0.8, 0.03 + 0.14 * smoothstep(24.0, 51.0, a.y));
-    // daisies, close to
-    if (close > 0.0) { vec2 k = floor(p / 0.47), e = fract(p / 0.47) - 0.5; float h = h2(k + 17.0); if (h > 0.90) { e -= (vec2(h2(k), h2(k + 5.0)) - 0.5) * 0.6; float d = length(e) * 0.47, an = atan(e.y, e.x); c = mix(c, h > 0.985 ? vec3(0.95, 0.62, 0.02) : vec3(0.95, 0.95, 0.90), ink(d - 0.036 - 0.008 * cos(an * 9.0), fc) * close); c = mix(c, vec3(0.90, 0.55, 0.02), ink(d - 0.014, fc) * close); } }
-    // mud: the goalmouths, the middle, down each line, and wherever it's had enough. Blades stand up through its edges
-    float n = u.y * 0.55 + w.y * 0.30 + t.y * 0.15, bare = 1.24 - length(vec2(p.x / 13.5, (a.y - ${num(L - 1.5)}) / 12.0)); bare = max(bare, 1.02 - r / 7.8); bare = max(bare, 0.42 - abs(a.x - 36.2) * 0.30); bare = max(bare, 0.52 - length(vec2(p.x, a.y - 40.0)) * 0.24); bare = max(bare, (n - 0.60) * 2.2); float mud = smoothstep(0.34, 0.56, bare + (n - 0.5) * 1.5 - (lum - 0.95) * 0.16), deep = smoothstep(0.55, 1.05, bare + (n - 0.5) * 0.9);
-    float clod = mix(t.z, t.z * 0.5 + g.z * 0.5, close); vec3 m = mix(vec3(0.062, 0.032, 0.014), vec3(0.265, 0.160, 0.080), clamp(clod * 1.25 - 0.12, 0.0, 1.0)) * (0.80 + 0.35 * u.y); m = mix(m, m * 0.62, deep); vec2 sl = vec2(dFdx(clod), dFdy(clod));
-    c = mix(c, m, mud * 0.96);
-    // the lines: whitewash, a wobble in it, thin where it's muddy
-    vec2 wob = (vec2(u.y, w.y) - 0.5) * vec2(0.26, 0.40); float lw = 0.13 + (lum - 0.9) * 0.045 * close + (t.y - 0.5) * 0.03, l = marks(p + wob, abs(p + wob), f, lw); c = mix(c, vec3(0.86, 0.88, 0.84) * (0.86 + 0.16 * lum), l * mix(0.93, 0.42 + 0.3 * smoothstep(0.35, 0.6, clod), mud));
-    vec3 V = (cameraPosition - vP) / away, sh = vec3(shade(vP, vec3(0.0, 1.0, 0.0))), col = c * 0.98 * (lit(vec3(0.0, 1.0, 0.0), sh.x, 1.0) + pools(p)); vec3 R = reflect(-V, normalize(vec3((clod - 0.5) * 0.10, 1.0, (t.y - 0.5) * 0.10))); float fre = 0.04 + 0.96 * pow(1.0 - max(V.y, 0.0), 5.0), wet = mud * smoothstep(0.80, 0.86, deep * 0.62 + (1.0 - clod) * 0.12 + n * 0.42);
-    col = mix(col, col * 0.45, wet) + air(R) * fre * (0.75 * wet + 0.05 * mud) + (uHor * 0.09 * pow(1.0 - max(V.y, 0.0), 5.0) * lum + c * uSun * 0.45 * pow(max(0.0, dot(-V, uSunD)), 3.0) * sh.x) * (1.0 - mud);
-    col = soaked(col, p, V, lum, mix(w.y * 0.5 + u.y * 0.3, 0.50 + 0.28 * deep, mud), 0.30);
+    vec3 t = three(vec2(p.x, p.y * 0.72) / 1.9), u = three(vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 10.9), w = three(vec2(p.x + 0.21 * p.y, p.y - 0.21 * p.x) / 37.0), g = close > 0.0 ? three(vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 0.61) : vec3(0.5); float lum = t.x * 2.0; lum = mix(lum, lum * 0.42 + g.x * 1.16, close * 0.85); float blade = mix(1.0, lum, mix(0.34, 0.62, close));
+    // each strip's a shade off the next, and there's a seam; the brush has been along it; a bit paler where everybody stands
+    float sx = p.x / 7.45 + 0.5, k = floor(sx), e = (0.5 - abs(fract(sx) - 0.5)) * 7.45, brush = vn(vec2(p.x * 1.1 + 0.3 * sin(p.y * 0.05), p.y * 0.035)) * 0.6 + vn(vec2(p.x * 3.3, p.y * 0.06 + 7.0)) * 0.4, worn = smoothstep(1.15, 0.2, length(vec2(p.x / 15.0, (a.y - 47.0) / 11.0))) + 0.8 * smoothstep(1.0, 0.1, r / 9.0);
+    vec3 c = vec3(0.058, 0.218, 0.050) * (0.94 + 0.12 * h2(vec2(k, 3.0))) * (0.84 + 0.30 * brush) * (0.90 + 0.20 * w.y); c = mix(c, vec3(0.118, 0.248, 0.082), 0.30 * clamp(worn * (0.5 + u.y), 0.0, 1.0)); c *= blade;
+    c *= 1.0 - 0.34 * mark(e, 0.022, f.x) * smoothstep(0.25, 0.03, fc);
+    c = mix(c, vec3(0.012, 0.013, 0.014), (0.16 + 0.34 * clamp(worn, 0.0, 1.0)) * smoothstep(0.56, 0.74, t.z * 0.5 + g.z * 0.5) * close);      // (the black crumb)
+    c = mix(c, side * (0.10 + 0.24 * blade) * 0.8, 0.03 + 0.15 * smoothstep(22.0, 51.0, a.y));
+    float lw = 0.13 + (lum - 0.9) * 0.018 * close, l = marks(p, a, f, lw); c = mix(c, vec3(0.84, 0.86, 0.84) * (0.80 + 0.20 * blade), l * 0.95);
+    vec3 V = (cameraPosition - vP) / away, sh = vec3(shade(vP, vec3(0.0, 1.0, 0.0))), col = c * 1.06 * (lit(vec3(0.0, 1.0, 0.0), sh.x, 1.0) + pools(p)); col += (uHor * 0.10 + uSun * 0.06 * sh.x) * pow(1.0 - max(V.y, 0.0), 5.0) * blade + c * uSun * 0.35 * pow(max(0.0, dot(-V, uSunD)), 3.0) * sh.x;      // (plastic: it shines a bit, along it)
+    col = soaked(col, p, V, lum, w.y * 0.5 + u.y * 0.3, 0.30);
 ` + END;
-  // round its foot: long grass nobody's strimmed, the boards on white planks, and a rail
+  // round its foot: dark green kickboards, the boards on them, a green rail
   const rail = NOISE + LINE + HALF + AIR + `uniform sampler2D uAtlas, uGrass; uniform float uLen, uT, uAds; uniform vec3 uEye; varying vec3 vP, vN; varying vec2 vW;
   void main() { float h = vW.y, s = vW.x, fh = max(fwidth(h), 1e-4), fs = max(fwidth(s), 1e-4); vec3 side = half2(vP.z, 0.05), N = normalize(vN), V = normalize(cameraPosition - vP); vec3 LT = lit(N, shade(vP, N), 1.0) + uWx.w * 0.28; float li = 0.62 + 0.30 * N.y + 0.14 * vP.y / 2.56, n = vn(vec2(s * 0.5, h * 6.0)), pl = fract(h / 0.62), k0 = floor(h / 0.62);
-    vec3 c = vec3(0.80, 0.80, 0.76) * (0.82 + 0.16 * vn(vec2(s * 0.35 + k0 * 7.0, h * 9.0)) + 0.08 * h2(vec2(k0, floor(s / 5.38)))) * li * mix(1.0, 0.45, ink2(min(pl, 1.0 - pl) * 0.62 - 0.02, fh)); c = mix(c, vec3(0.34, 0.36, 0.22) * li, 0.55 * smoothstep(1.2, 0.3, h) * smoothstep(0.35, 0.65, n));      // (planks, green at the bottom)
+    vec3 c = vec3(0.030, 0.105, 0.062) * (0.86 + 0.16 * vn(vec2(s * 0.35 + k0 * 7.0, h * 9.0)) + 0.10 * h2(vec2(k0, floor(s / 5.38)))) * li * 1.5 * mix(1.0, 0.45, ink2(min(pl, 1.0 - pl) * 0.62 - 0.02, fh)); c = mix(c, vec3(0.16, 0.18, 0.15) * li, 0.35 * smoothstep(1.0, 0.2, h) * smoothstep(0.35, 0.65, n));      // (green planks, scuffed at the bottom by every ball there's been)
     float wd = uAds, hf = uLen * 0.5, t = mod(s, hf), q = t < hf * 0.5 ? t / wd : 14.0 - (hf - t) / wd, i = floor(q) + 14.0 * floor(s / hf), u = fract(q) * wd / 10.0 - (wd / 10.0 - 1.0) * 0.5, v = (h - 0.86) / 2.5;
     vec2 du = vec2(dFdx(s) / 10.0, dFdx(h) / 2.5), dv = vec2(dFdy(s) / 10.0, dFdy(h) / 2.5);
     if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) { float k = mod(i * 5.0, 16.0); vec2 at = vec2(mod(k, 2.0), floor(k * 0.5)), sz = vec2(0.5, 0.0952381); vec2 uv = (at + vec2(0.004 + 0.992 * u, 0.012 + 0.976 * (1.0 - v))) * sz; c = textureGrad(uAtlas, uv, du * sz, vec2(dv.x, -dv.y) * sz).rgb * (0.70 + 0.3 * N.y + 0.14 * vP.y / 2.56) * 1.28; }
-    // the rail: a white pipe, bands of its side's colour round it
-    if (h > 3.44) { float y = (h - 3.44) / ${num(HB - 3.44)}, b = smoothstep(0.5 - fs * 0.3, 0.5 + fs * 0.3, abs(fract(s / 5.6) - 0.5) * 2.0); vec3 p2 = mix(vec3(0.90, 0.90, 0.88), side * 1.25 + 0.05, b); c = p2 * (0.42 + 0.72 * sin(clamp(y, 0.0, 1.0) * 2.6 + 0.25)) + vec3(0.35) * smoothstep(0.62, 0.72, y) * smoothstep(0.86, 0.76, y) + side * 0.35 * b; c *= 1.0 - 0.5 * smoothstep(0.08, 0.0, y); }
-    // tufts
-    { float x = s * 5.5, top = 0.34 + 0.24 * vn(vec2(s * 0.8, 3.0)) + 0.42 * (abs(fract(x + 0.2 * sin(h * 6.0)) - 0.5)) * (0.5 + h2(vec2(floor(x), 2.0))), e = ink2(h - top, fh + 0.03); vec3 g = texture2D(uGrass, vec2(s, -h) / 2.2).rgb; float y = dot(g, vec3(0.299, 0.587, 0.114)) * 2.0; c = mix(c, mix(vec3(0.05, 0.13, 0.015), vec3(0.30, 0.48, 0.09), clamp(h / 0.7, 0.0, 1.0)) * (0.35 + 0.75 * y) * 1.7, e); }
+    // the rail: a green pipe, a band of its side's colour round it at each post; a line of the same along the foot
+    if (h > 3.44) { float y = (h - 3.44) / ${num(HB - 3.44)}, b = smoothstep(0.30 - fs * 0.3, 0.30 + fs * 0.3, abs(fract(s / 5.644) - 0.5) * 2.0); vec3 p2 = mix(side * 1.25 + 0.05, vec3(0.045, 0.17, 0.10), b); c = p2 * (0.42 + 0.72 * sin(clamp(y, 0.0, 1.0) * 2.6 + 0.25)) + vec3(0.22) * smoothstep(0.62, 0.72, y) * smoothstep(0.86, 0.76, y) + side * 0.35 * (1.0 - b); c *= 1.0 - 0.5 * smoothstep(0.08, 0.0, y); }
+    c = mix(c, side * 1.35 + 0.06, ink2(abs(h - 0.50) - 0.11, fh)); c *= 1.0 - 0.6 * smoothstep(0.14, 0.0, h);
     float fre = pow(1.0 - max(0.0, dot(N, V)), 4.0); c = c * LT + (uHor * 0.14 + side * 0.05) * fre; gl_FragColor = vec4(c, 1.0);` + OUT;
 
+  // a real goal's net: white string you see through, in front of whatever's behind it; the ground running up into the bottom of it; a little of its side's colour in it, so there's no mistaking whose it is. And what a goal going in does to it, as the salad's does
+  const net = (ground, tint) => [SH.goals[0], NOISE + LINE + HALF + BURST + AIR + `uniform float uT; varying vec3 vP, vN; varying vec2 vU; varying float vE, vF;
+  void main() { vec3 side = vE > 0.0 ? uOr : uBl, won = vE > 0.0 ? uBl : uOr, k = burst(vP, vE), N = normalize(vN), LT = uUp * 0.85 + uSun * 0.30 + uWx.w * 0.30; vec2 q = vU / 0.46 + k.z * vec2(0.55, 0.75); float wire = max(bars(q.x + 0.05, 0.11), bars(q.y + 0.05, 0.11)), low = smoothstep(0.60, 0.90, N.y) * step(vP.y, 2.2), deep = clamp((abs(vP.z) - ${num(L)}) / 8.8, 0.0, 1.0);
+    vec3 c = mix(vec3(0.84, 0.86, 0.88), side, ${num(tint)}) * LT * wire * 0.92 + side * 0.055 * (1.0 + uWx.w); float a = wire * 0.92 + 0.10; c = mix(c, ${ground} * lit(vec3(0.0, 1.0, 0.0), shade(vP, vec3(0.0, 1.0, 0.0)), 0.85) * (0.9 + 0.3 * vn(vP.xz * 6.0)) + side * 0.03, low * (1.0 - wire * 0.5)); a = mix(a, 1.0, low);
+    float rim = smoothstep(0.30, 0.0, abs(vP.z) - ${num(L)}); rim *= 0.55 * (1.0 - 0.6 * step(0.5, vF)); c += side * 1.1 * rim; a = max(a, rim * 0.8);
+    if (k.x > 0.0) { c = mix(c, won * 0.05 * a, smoothstep(0.0, 0.22, k.x)) + won * k.x * (0.30 + 2.3 * wire) + vec3(1.0, 0.95, 0.86) * k.y * (0.55 + 1.3 * wire); a = clamp(a + k.x * 0.45 + k.y * 0.3, 0.0, 1.0); }
+    gl_FragColor = vec4(c, a);` + OUT];
   // ---------------------------------------------------------------- both of them
-  // the glass: thinner bones than the bowl's, every other one, and something strung across the top: bulbs at the pub (uTop 0), bunting at the field (1)
+  // the glass: thinner bones than the bowl's, every other one, and something of its own: bulbs strung across the top at the pub (uTop 0); at the astro (1) its fence, green mesh on green posts, up the bottom half of it
   const glass = [SH.glass[0], NOISE + LINE + HALF + AIR + `uniform float uLen, uRibs, uCut, uTop, uT; uniform vec3 uBone; varying vec3 vP, vN; varying vec2 vW;
   // (along a wire: x, and how far below it, y: a bulb in its glow, or a little flag)
   vec4 strung(vec2 q, float n, float f) { float z = uTop < 0.5 ? 2.048 : 1.28, k = floor(q.x / z), x = (fract(q.x / z) - 0.5) * z; if (uTop < 0.5) { float d = length(vec2(x, q.y - 0.14)), b = ink2(d - 0.12, f), g = exp(-d * d * 14.0), m = mod(k + n, 4.0); vec3 w = m < 0.5 ? vec3(1.0, 0.20, 0.06) : m < 2.5 ? vec3(1.0, 0.56, 0.16) : vec3(1.0, 0.70, 0.36); return vec4(w * (b * (0.5 + 1.4 * uWx.w) + g * 0.40 * uWx.w), max(b, g * 0.3)); }
-    float y = q.y, e = max(abs(x) * 0.88 + y * 0.42 - 0.50, -y), b = ink2(e, f); float m = mod(k + n, 3.0); vec3 w = m < 0.5 ? vec3(1.15, 1.12, 1.05) : m < 1.5 ? uOr * 1.1 : uBl * 1.1; return vec4(w * b * (uUp + uSun * 0.35 + 0.1), b); }
+    return vec4(0.0); }
   void main() { float roof = step(28.0, vW.y), h = vW.y, far = length(cameraPosition - vP); vec3 N = normalize(vN), V = (cameraPosition - vP) / max(far, 1e-3), R = reflect(-V, N), side = half2(vP.z, 6.0);
     float rn = uRibs * 0.5, q = vW.x / uLen * rn, wd = rn / uLen, rib = (1.0 - roof) * mark(abs(fract(q) - 0.5) / wd, 0.15, max(fwidth(q) / wd, 1e-4)); vec2 c = roof > 0.5 ? vP.xz : vec2(vW.x, h); float fine = max(bars(c.x * 0.5 + 0.49, 0.02), bars(c.y * 0.5 + 0.49, 0.02)) * smoothstep(40.0, 6.0, far);
     float fre = 0.03 + 0.6 * pow(1.0 - max(0.0, dot(N, V)), 4.0), sheen = smoothstep(0.72, 0.98, sin(R.x * 3.1 + R.y * 5.0 + R.z * 2.2)) * 0.05; vec3 col = air(R) * fre * 0.24 + (uHor * 0.5 + 0.06) * sheen * mix(1.4, 0.7, uTop); float a = fre * 0.45 + sheen * 0.4 + 0.025;
     float up = (1.0 - roof) * smoothstep(8.2, ${num(HB)}, h); col += side * up * mix(0.09, 0.04, uTop); a += up * 0.03; float ln = fine * 0.15; col += (uHor * 0.4 + 0.25) * ln; a += ln;
     if (abs(vP.z) > ${num(L - 0.05)} && abs(vP.x) < 7.7 && abs(h - ${num(HB + 11.4 - 2.56)}) < 3.9) rib = 0.0;      // (not across the scoreboard)
-    if (roof > 0.5) { vec2 g = vP.xz / 20.48; float fz = max(max(fwidth(vP.x), fwidth(vP.z)), 1e-4); rib = max(mark(abs(fract(g.x) - 0.5) * 20.48, 0.05, fwidth(vP.x)), mark(abs(fract(g.y) - 0.5) * 20.48, 0.05, fwidth(vP.z))) * 0.8; vec2 y = (fract(g) - 0.5) * 20.48; vec4 s = vec4(0.0); if (abs(y.x) < 1.6) s = strung(vec2(vP.z, y.x), floor(g.x), fz); if (abs(y.y) < 1.6) s = max(s, strung(vec2(vP.x, y.y), floor(g.y) + 5.0, fz)); col = mix(col, vec3(0.0), s.a) + s.rgb; a = max(a, s.a); }
+    if (roof > 0.5) { vec2 g = vP.xz / 20.48; float fz = max(max(fwidth(vP.x), fwidth(vP.z)), 1e-4); rib = max(mark(abs(fract(g.x) - 0.5) * 20.48, 0.05, fwidth(vP.x)), mark(abs(fract(g.y) - 0.5) * 20.48, 0.05, fwidth(vP.z))) * 0.8; vec2 y = (fract(g) - 0.5) * 20.48; vec4 s = vec4(0.0); if (uTop < 0.5 && abs(y.x) < 1.6) s = strung(vec2(vP.z, y.x), floor(g.x), fz); if (uTop < 0.5 && abs(y.y) < 1.6) s = max(s, strung(vec2(vP.x, y.y), floor(g.y) + 5.0, fz)); col = mix(col, vec3(0.0), s.a) + s.rgb; a = max(a, s.a); }
+    if (uTop > 0.5 && roof < 0.5) { bool clear = abs(vP.z) > ${num(L - 0.05)} && abs(vP.x) < 7.9 && abs(h - ${num(HB + 11.4 - 2.56)}) < 4.1; float top = ${num(FENCE)}, fh = max(fwidth(h), 1e-4), fx = max(fwidth(vW.x), 1e-4), on = clear ? 0.0 : clamp((top - h) / fh + 0.5, 0.0, 1.0), pq = (fract(vW.x / 5.644) - 0.5) * 5.644;
+      float wire = max(bars(vW.x / 0.24, 0.15), bars(h / 0.72, 0.06)), post = mark(abs(pq), 0.085, fx), bar = max(mark(abs(h - top + 0.07), 0.08, fh), 0.8 * mark(abs(h - 7.6), 0.045, fh)), k = max(wire * 0.72, max(post, bar)) * on; vec3 gr = mix(vec3(0.020, 0.150, 0.070), vec3(0.030, 0.120, 0.070), max(post, bar)) * (0.75 * uUp + uSun * 0.40 * (0.35 + 0.65 * max(0.0, dot(N, uSunD))) + uWx.w * 0.25);
+      if (clear) k = 0.0; rib *= 1.0 - on; col = mix(col, gr, k); a = mix(a, 1.0, k); col += gr * 0.10 * on; a += 0.045 * on; }
     vec3 fc = mix(uBone, side, 0.22) * (0.6 * (uUp + uSun * 0.35) + 0.2 * fre); col = mix(col, fc, rib * 0.92); a = mix(a, 1.0, rib * mix(0.92, 0.6, roof));
     float near = smoothstep(1.2, 5.0, far) * (1.0 - 0.6 * uCut * smoothstep(14.0, 3.0, far)); gl_FragColor = vec4(col * near, a * near);` + OUT];
   // everything outside. aN.w: what it's made of, ten apiece, and in eighths how much of the sun it gets
@@ -146,7 +149,7 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
   return {
     oyster: { name: 'The Oysterfleet car park', raw: true, bg: 0x2a2440, sh: { ...both, pitch: [SH.pitch[0], tarmac.replace('WORD_A', at(256, 1152, 512, 64)).replace('WORD_B', at(256, 1088, 384, 64))], base: put([SH.base[0], kerb]) },
       u: { uEve: 1, uTop: 0, uBone: [0.42, 0.44, 0.48] } },
-    waterside: { name: 'Waterside', raw: true, bg: 0x8fc0ea, sh: { ...both, pitch: [SH.pitch[0], turf], base: put([SH.base[0], rail]) },
+    waterside: { name: 'Waterside', raw: true, net: true, bg: 0x8fc0ea, sh: { ...both, goals: net('vec3(0.058, 0.205, 0.050)', 0.12), pitch: [SH.pitch[0], turf], base: put([SH.base[0], rail]) },
       u: { uEve: 0, uTop: 1, uBone: [0.86, 0.88, 0.90] } },
   };
 };

@@ -38,6 +38,8 @@ const MAKE = {
 // the other two (tools/salad/place.mjs): each corner knows what it's made of (t: 10 and up, what js/levels/arenas.js draws on it) and how much sun gets to it, both in aN's fourth
 function arena(from) { return async (F, put) => { const D = (await import(from)).dress({ S }), n4 = (v) => [...v.n.map(x => x * 127), (v.t > 9 ? v.t - 10 : 0) * 10 + round(clamp(v.sun ?? 1) * 8)], l = loose(F, put);
   l('world', D.world, D.steps || 160, n4); put('sky', D.sky.v, D.sky.i, { position: ['i16', 4, v => [...v.p.map(x => x * 64), 0], 1], aC: ['u8', 4, v => [...v.c.map(q8), (v.k || 0) * 255]] }, 64);
+  // (who's watching: folk.mjs. x, y, z, turn, size, beat, then which skin, hair, legs, top, side)
+  if (D.folk) { F.head.pots = D.pots; F.head.folk = D.folk.map(({ pile, list, lift }, i) => { const [V, I] = weld(pile, (v) => key(8192)(v) + [v.slot, round(v.arm * 50)]); put('folk' + i, V, I, { position: ['i16', 4, v => [...v.p.map(x => x * 8192), 0], 1], aN: ['i8', 4, v => [...v.n.map(x => x * 127), v.arm * 127]], aC: ['u8', 4, v => [...v.c.map(q8), v.a * 255]], aM: ['u8', 4, v => [v.m[0] * 255, v.slot * 40, v.m[2] * 255, 0]] }, 8192); return { lift, at: list.map(l => l.map((q, j) => round(q * (j < 3 ? 50 : j < 6 ? 250 : 1)))) }; }); }
   if (D.glow && D.glow.length) put('glow', D.glow, D.glow.flatMap((v, i) => i % 4 ? [] : [0, 1, 2, 0, 2, 3].map(q => i + q)), glows(1), 64); }; }
 
 for (const id of asked.length ? asked : Object.keys(MAKE)) {

@@ -68,6 +68,7 @@ const PROJ = 'uniform vec4 uP[3]; void put(vec4 w) { gl_Position = vec4(vec3(dot
 let MAT = null; const mats = () => MAT || (MAT = {      // (kept: no pictures in them)
   // (chain link lets the light through: aN.w's what it's made of, in the two arenas that have it. The dark sheet under everything doesn't count)
   still: [0, 1].map(k => new THREE.ShaderMaterial({ ...BIAS, uniforms: { uP: { value: LU.uSa.value } }, vertexShader: (k ? 'attribute vec4 aN;' : '') + PROJ + `void main() { vec4 w = modelMatrix * vec4(position, 1.0); put(w); ${k ? 'float n = aN.w * 127.0; if (n > 99.0 && n < 109.9) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' : ''} }`, fragmentShader: WHITE })),
+  folk: new THREE.ShaderMaterial({ ...BIAS, uniforms: { uP: { value: LU.uSa.value } }, vertexShader: 'attribute vec4 aI; attribute vec3 aJ;' + PROJ + 'void main() { vec3 p = position / 8192.0 * aJ.x; float c = cos(aI.w), s = sin(aI.w); put(vec4(c * p.x + s * p.z + aI.x, p.y + aI.y, c * p.z - s * p.x + aI.z, 1.0)); }', fragmentShader: WHITE }),
   lumps: new THREE.ShaderMaterial({ ...BIAS, uniforms: { uP: { value: LU.uSb.value } }, vertexShader: PROJ + 'void main() { bool ball = instanceMatrix[3][3] > 1.5; vec3 p = ball ? normalize(position) : position; mat4 m = instanceMatrix; m[3][3] = 1.0; put(m * vec4(p, 1.0)); }', fragmentShader: WHITE }),
   car: new THREE.ShaderMaterial({ ...BIAS, uniforms: { uP: { value: LU.uSb.value } }, vertexShader: PROJ + 'void main() { put(modelMatrix * vec4(position / 8192.0, 1.0)); }', fragmentShader: WHITE }),
 });
@@ -83,8 +84,8 @@ export function light(T, name, R) {
 }
 // what stands still, from the sun: once
 export function fixed(R, T) {
-  if (T.drawn) return; const L = T.own.filter(m => m.name === 'bowl world' || m.name === 'bowl crowd'); if (!L.length) return; T.drawn = true; view(LU.uSa.value, C.set(0, 0, 0), BOX, 330); const two = mats().still;
-  aside(R, maps()[0], () => only(R, L.map(m => [m, two[m.geometry.attributes.aN.itemSize === 4 && T.id !== 'salad' ? 1 : 0]]))); LU.uSh.value.w = 1; LU.uSunM.value = maps()[0].depthTexture;      // (not before there's something in it: a picture that's never been drawn in can't be read)
+  if (T.drawn) return; const L = T.own.filter(m => m.name === 'bowl world' || m.name === 'bowl folk'); if (!L.length) return; T.drawn = true; view(LU.uSa.value, C.set(0, 0, 0), BOX, 330); const two = mats().still;
+  aside(R, maps()[0], () => only(R, L.map(m => [m, m.name === 'bowl folk' ? mats().folk : two[m.geometry.attributes.aN.itemSize === 4 && T.id !== 'salad' ? 1 : 0]]))); LU.uSh.value.w = 1; LU.uSunM.value = maps()[0].depthTexture;      // (not before there's something in it: a picture that's never been drawn in can't be read)
 }
 // (a block with its corners rounded: a car's body and what's on it. The ball's the same one, blown up round)
 let LUMP = null; /* (kept: a shape, never in a scene that's let go of) */ const lumps = () => { if (LUMP) return LUMP; const g = new THREE.BoxGeometry(2, 2, 2, 4, 3, 4); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.pow(Math.pow(Math.abs(x), 6) + Math.pow(Math.abs(y), 6) + Math.pow(Math.abs(z), 6), 1 / 6); p.setXYZ(i, x / k, y / k, z / k); } LUMP = new THREE.InstancedMesh(g, mats().lumps, 24); LUMP.frustumCulled = false; LUMP.name = 'car shadows'; LUMP.matrixAutoUpdate = false; LUMP.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return LUMP; };
