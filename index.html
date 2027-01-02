@@ -478,7 +478,7 @@
       // dropped in one of those, and the page is put on afresh, straight back into the room. Anything smaller does without)
       const kept = (n) => { try { const E = performance.getEntriesByName(full(n)), e = E[E.length - 1]; if (store && E.length > 1 && e.transferSize > 1000) { store = false; LOG.store = false; } } catch (e) { /* (no such numbers: it's taken to keep them) */ } };
       const stuck = () => { if (store || window.__gameOn || !window.__mayReload || !window.__mayReload('dropped')) return; fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => window.__freshPage((j && j.v) || window.GAME_BUILD, 'dropped')).catch(() => {}); };
-      // A FILE THE BROWSER REMEMBERS AS DROPPED (every iPhone, and Chrome till 2026 or so: import() of it fails from then on without it even being asked for) is asked for by another name
+      // A FILE THE BROWSER REMEMBERS AS DROPPED (iPhones, and by every sign Chrome 153; 159 asks again: import() of it fails from then on without it even being asked for) is asked for by another name
       // (again=1, 2, 3, and on to twelve if it's wanted that often), and whoever else names it is told that one (a second import map, for them alone), so there's one of it, not two. If it's one it needs that was dropped, that one
       // first, and then everything between, all by new names: a file's needs are only looked up once by each name it has. (An older browser takes no second map: there it's
       // only the file itself that can be had again.) tests/dingersopen.test.mjs PART=dropped
