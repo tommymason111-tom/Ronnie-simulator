@@ -87,7 +87,8 @@ export function fpify(obj) {
 // each twin a first-person thing will draw, with the kind of thing it's on (its program's key here)
 function twins(obj, fn) {
   const walk = (o) => { if (o.userData && o.userData.fpSkip) return;
-    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material && !o.isSkinnedMesh) for (const m of [].concat(o.material)) { const t = fpMat(m); if (t) fn(t.id + (o.isInstancedMesh ? 'i' : o.isSprite ? 's' : o.isPoints ? 'p' : o.isLine ? 'l' : ''), t, o); }
+    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material) for (const m of [].concat(o.material)) { const wk = m.customProgramCacheKey(), gun = /(^|\|)weapon-/.test(wk); if (o.isSkinnedMesh && !gun) continue;      // (the rebuilt guns' pictures are each their own material but one program between them: built once, for a jointed one and for a plain one)
+      const t = fpMat(m); if (t) fn((gun ? wk.replace('rsfp|', '') + JSON.stringify(t.defines || 0) : t.id) + (o.isSkinnedMesh ? 'k' : o.isInstancedMesh ? 'i' : o.isSprite ? 's' : o.isPoints ? 'p' : o.isLine ? 'l' : ''), t, o); }
     for (const c of o.children) walk(c); };
   walk(obj);
 }
@@ -241,6 +242,7 @@ window.__fpShip = ship; try { ship((localStorage.getItem('rs_mp_char') || 'ronni
 // (ready: only if it's worked out already, by this device or in the file; if not, undefined, and nothing's kept)
 function fitFor(body, S, g, ready = false) {
   const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
+  if (g.wait && g.wait()) return undefined;      // (a rebuilt gun whose shape isn't here yet: asked again, never fitted to another and kept)
   const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
   if (D) { const t0 = performance.now(); let how = 'made'; try { const obj = g.surf(), spec = hashStr(JSON.stringify(g.spec)), t = shapeNums(obj), sk = body.sig + '|' + S + '|' + g.key + '|' + spec + '|' + shapeSig(t), own = store()[sk], kept = own && own.length === 77 ? own : shipped(body, S, g, spec, t);
     how = !kept ? 'made' : kept === own ? 'kept' : 'file'; if (!kept && ready) return undefined;
@@ -262,7 +264,7 @@ export function fitOther(rag, S, g) {
   m.set(g.key, null); OQ.push({ D, m, g }); if (OQ.length === 1) setTimeout(pumpOther, 0); return null;
 }
 function pumpOther() {
-  const x = OQ[0]; if (!x) return; let b;
+  const x = OQ[0]; if (!x) return; let b; if (x.g.wait && x.g.wait()) { OQ.push(OQ.shift()); setTimeout(pumpOther, 120); return; }
   try { const Sf = surfaceOf('fp|' + x.g.key, x.g.surf(), x.g.spec.abs ? new THREE.Vector3(...x.g.spec.abs) : null); if (Sf) b = fitGrip(x.D, Sf, x.g.spec, 1);
     if (b && b.T.elements.every(Number.isFinite)) b.Ti = b.T.clone().invert(); else b = undefined; } catch (e) { console.warn('fparms grip (other)', x.g.key, e); b = undefined; }
   x.m.set(x.g.key, b); OQ.shift(); if (OQ.length) setTimeout(pumpOther, 30);
@@ -274,7 +276,7 @@ function pump() {
   // (never worked out while a round's being played (fpArms.hush, js/sndguns.js: half a second to a second each on a slow phone): only what's
   // ready is taken then, and the rest (hard) wait for the shop or the round's end, the hands drawn the old way till they're done, as ever)
   const go = () => { qOn = false; const quiet = !!(fpArms.hush && fpArms.hush()), i = quiet ? QUEUE.findIndex(x => !x.hard) : 0; if (i < 0) { qOn = true; setTimeout(() => { qOn = false; pump(); }, 500); return; }
-    const x = QUEUE.splice(i, 1)[0]; if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && fitFor(b, x.S, x.grip, quiet) === undefined) { x.hard = true; QUEUE.splice(i, 0, x); } } pump(); };
+    const x = QUEUE.splice(i, 1)[0]; if (x && x.grip.wait && x.grip.wait()) { QUEUE.push(x); qOn = true; setTimeout(() => { qOn = false; pump(); }, 150); return; } if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready && fitFor(b, x.S, x.grip, quiet) === undefined) { x.hard = true; QUEUE.splice(i, 0, x); } } pump(); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: QUEUE[0].soon && fpArms.hush ? 300 : 2000 }); else setTimeout(go, 80);      // (soon: the gun in your hands, in S&D: done in the shop you bought it in, before the round)
 }
 
@@ -313,8 +315,8 @@ export class FPArms {
   warmFor(obj) {
     if (!obj || !this.renderer) return true; let ok = true; const list = [];
     twins(obj, (k, t, o) => { if (WARMED.has(k)) return; ok = false; if (WARMING.has(k)) return; WARMING.add(k);
-      const s = o.isSprite ? new THREE.Sprite(t) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, t, 1) : o.isPoints ? new THREE.Points(o.geometry, t) : o.isLine ? new THREE.Line(o.geometry, t) : new THREE.Mesh(o.geometry, t);
-      s.userData.wk = k; s.frustumCulled = false; list.push(s); });
+      const s = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, t) : o.isSprite ? new THREE.Sprite(t) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, t, 1) : o.isPoints ? new THREE.Points(o.geometry, t) : o.isLine ? new THREE.Line(o.geometry, t) : new THREE.Mesh(o.geometry, t);
+      if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix); s.userData.wk = k; s.frustumCulled = false; list.push(s); });
     if (list.length) this.gently(list).then(() => { for (const s of list) { WARMED.add(s.userData.wk); WARMING.delete(s.userData.wk); } });
     return ok;
   }

@@ -28,6 +28,9 @@ const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quate
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _sR = new THREE.Vector3(), _sL = new THREE.Vector3(), _mid = new THREE.Vector3(), _Xa = new THREE.Vector3(), _Xc = new THREE.Vector3(), _g = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
 const _qd = new THREE.Quaternion(), _Xd = new THREE.Vector3();
+// how steeply a gun's held for a look this steep: with it nearly all the way, then easing to a stop 43 degrees down, 53 up. Straight down it was
+// flat against their stomach with the left hand let go of it, up to half a metre off (every long gun, big people and small)
+const steep = (p) => { const a = Math.abs(p), k = p < 0 ? 0.55 : 0.7, r = p < 0 ? 0.2 : 0.22; return a <= k ? p : Math.sign(p) * (k + r * (1 - Math.exp(-(a - k) / r))); };
 const AX = ['x', 'y', 'z'];
 const GRIP_R = new THREE.Vector3(0, -0.03, 0.02);      // (the right hand's place on a gun with no grip_R: its model's origin is the grip)
 
@@ -63,6 +66,14 @@ function buttOf(gm) {
   gm.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.fp || o.name === 'flash' || /flash/i.test(o.name)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(_m.multiplyMatrices(_m2, o.matrixWorld)); box.union(b); });
   const M = U.model || {}, my = M.muzzle ? (M.muzzle.y ?? M.muzzle[1]) : 0.04;
   return (U.__butt = new THREE.Vector3(0, my * 0.6, box.isEmpty() ? 0.22 : box.max.z - 0.01));
+}
+
+// how far out in front of the shoulder's joint a stock goes: onto their own chest, as it is there (a slim one 10cm in front of the joint, a coat or a
+// bust 20), a little way into what they're wearing. It was 3cm for everybody till 2.31.545: every stock was inside them, and a thin one came out again lower down
+function pocketOf(r, kH, st) {
+  if (r.__pocket) return r.__pocket; const g = r.mesh && r.mesh.geometry, P = g && g.attributes.position, a = r.parts.uArmR.def.a, deep = 0.03 * kH + (st ? st[2] : 0); if (!P) return deep;
+  const X = a.x - Math.sign(a.x) * (0.055 * kH - (st ? st[0] : 0)), Y = a.y - 0.035 * kH + (st ? st[1] : 0); let z = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - X) < 0.022 && Math.abs(P.getY(i) - Y) < 0.05) z = Math.max(z, P.getZ(i));
+  return (r.__pocket = z < -1 ? deep : clamp((z - a.z) * 0.6 + 0.015, deep, 0.155));
 }
 
 // the mode says what's in their hands this frame. o: { gm: the gun's mesh, kind: 'rifle' | 'pistol' | 'hip' | 'one',
@@ -127,14 +138,15 @@ export function holdPlace(av, fk, dt) {
   _mid.copy(_sR).add(_sL).multiplyScalar(0.5);
   const s = gm.scale.x || 1, gR = gunNode(gm, 'grip_R', _g) || _g.copy(H.grip || GRIP_R);      // (grip: the mode's own, for a gun with no grip_R)
   // aimed: along the upper body's aim (its yaw on the spring above), the look's pitch
-  const K = H.kind, pitch = H.pitch || 0;
+  const K = H.kind, pitch = steep(H.pitch || 0);
   _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : pitch, H.up + Math.PI, 0, 'YXZ'));
   if (K === 'shoulder') {      // a launcher's tube on the right shoulder (its bore line over the joint, a little behind the grip)
     const M = gm.userData.model || {}, my = M.muzzle ? (M.muzzle.y ?? M.muzzle[1] ?? 0.05) : 0.05;
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
     _Xa.set(gR.x, my, gR.z + (0.28 * kH - (H.near || 0)) / s).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
   } else if (K === 'rifle') {      // the butt in the right shoulder's pocket (a little in from the joint, under the collarbone)
-    const st = r.rig && r.rig.stock; _v.set(0.055 * kH - (st ? st[0] : 0), -0.035 * kH + (st ? st[1] : 0), 0.03 * kH + (st ? st[2] : 0)).applyQuaternion(C.q).add(_sR);      // (stock: a new body's shoulder isn't quite where it was, and its chest is: tools/rig/newbody)
+    const st = r.rig && r.rig.stock, deep = 0.03 * kH + (st ? st[2] : 0), out = pocketOf(r, kH, st);      // (looking steeply up or down it goes back in, or the far hand doesn't reach. stock: a new body's shoulder isn't quite where it was, and its chest is: tools/rig/newbody)
+    _v.set(0.055 * kH - (st ? st[0] : 0), -0.035 * kH + (st ? st[1] : 0), out + (deep - out) * smooth(clamp(Math.abs(pitch) / 0.7, 0, 1))).applyQuaternion(C.q).add(_sR);
     _Xa.copy(buttOf(gm)).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
     // (one whose grip's right by its butt (the flamer's): out in front by as much as the firing arm's elbow needs, folded as far as one goes)
     { const near = 0.3 * kH - _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(_sR).length(); if (near > 0) _Xa.add(_v.set(0, 0, -near).applyQuaternion(_qa)); }

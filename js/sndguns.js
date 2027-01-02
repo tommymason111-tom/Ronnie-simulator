@@ -15,7 +15,8 @@ import { SQUAD } from './squad.js';
 import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, handGeos, gunHere, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 import { poseGun, swingAt } from './weapons/anim.js';
-import { flashSize, wpnRound } from './weapons/asset.js';
+import { flashSize, wpnRound, isBaked, setLod, skinOf } from './weapons/asset.js';
+import { holdBig } from './weapons/baked.js';
 import { gunReady, firstGuns } from './gunsahead.js';
 import { myCamo, wearCamo, gunsGone } from './camos.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
@@ -25,7 +26,7 @@ const OPTIC = { monstor: [0.0122, -0.03], gravy: [0.0122, -0.03, 0.34], scotch: 
 const POST = { mustard: 0.009, flamer: 0.006 };      // (open sights whose front post stands over the line from the back one: held this much lower, so its tip's on what you're aiming at, not over it)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced, holdReady } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
-import { wpnMaterial } from './weapons/mat.js';
+import { weaponWarmProbe, wpnMaterial } from './weapons/mat.js';
 import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
 import { fpArms, fpHole, fpify, fpMat, fpLens, fpApparent, makeGrip, fitOther, FP_OFF } from './fparms.js';
 import { defineGrip } from './grips.js';
@@ -46,7 +47,8 @@ const FP_TYPE = [1, 6, 3, 0, 5, 2, 7], FP_LEAN = [0.6, 2];      // (planting: th
 const FP_ST_LONG = { blade: 0.65, lean: 0.12, shrug: { R: [0.04, 0.1, 0.14] } }, FP_ST_PIS = { blade: 0.1, lean: 0.06, shrug: { R: [0, 0, 0.14] } };      // (first person's stances: fpStance)
 // (the firing hand tipped 20 degrees, its fingers up the grip a little: with the forearm's roll measured from the palm
 // down (fparms.js, 2.31.425), square on the grip it had every right arm rolled 80 degrees, the wrist bent 55-70)
-const GRIP_R_O = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20 }, GRIP_R = defineGrip('fp_sd_R', 'trigger', GRIP_R_O);
+// (the thumb laid forward along the gun's side: wrapped round the back of the grip it was swung further than a thumb goes, and the skin at its root tore open on all sixteen)
+const GRIP_R_O = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2], tilt: 20, dig: ['side', 'trigger', 'close', 'close', 'close'], tp: [0.017, 0.045, -0.03] }, GRIP_R = defineGrip('fp_sd_R', 'trigger', GRIP_R_O);
 // (the firing hand, the hands made again (2.31.447): a real pistol grip. Till then the hand was laid flat on the gun's
 // right side, its fingers straight along it: shut from straight, their tips met the magazine or the trigger guard in
 // front of the grip and stopped there, the grip itself bare. Now the palm's set on the grip's right side a finger's
@@ -60,6 +62,8 @@ const UNDER_ROLL = 20;      // (degrees)
 // (the fingers drawn together up the gun's far side (2.31.445): as the scan has them they fan out, a finger's width between
 // their tips, and the hand read as a cradle under the gun, not closed on it)
 const UNDER_SPREAD = [10, 0, -8, -20];
+// (what a hand's fitted to: a rebuilt gun's near version, a sixth of the triangles and the same shape to a fraction of a millimetre: 45,000 of them took a phone seconds)
+const toHold = (id) => { const g = newGun(id); if (isBaked(id)) setLod(g, 1); return g; }, late = (g, id) => { if (isBaked(id)) g.wait = () => !skinOf(id, 1); return g; };      // (late: not till its near shape's here)
 function fpGrips(id, under = false, back = 0, tp = false) {
   const tw = window.__fpgrip || null, fk = id + ':r' + (under ? ':u' : '') + (back ? ':b' + Math.round(back * 100) : '') + (tp ? ':t' : '') + (tw ? JSON.stringify(tw) : ''); if (FPG[fk]) return FPG[fk];      // (__fpgrip: { L, R } spec changes, for tuning)
   const M = gunModel(id), g0 = newGun(id), N = g0.userData.nodes || {}, nL = N.grip_L, kind = nL && nL.userData.kind;
@@ -68,12 +72,12 @@ function fpGrips(id, under = false, back = 0, tp = false) {
   // (the gun as seen from the grip's frame: what the fit's done against)
   // (for the other hand, without the magazine: the minigun's ammo box beside its front grip had the hand fitted to the
   // box's far side, 17cm off the grip, the arm bent double)
-  const surf = (F, noMag) => () => { const w = new THREE.Group(), g = newGun(id), pm = noMag && g.userData.parts && g.userData.parts.mag; if (pm) pm.removeFromParent();
+  const surf = (F, noMag) => () => { const w = new THREE.Group(), g = toHold(id), pm = noMag && g.userData.parts && g.userData.parts.mag; if (pm) pm.removeFromParent();
     F.clone().invert().decompose(g.position, g.quaternion, g.scale); w.add(g); w.updateMatrixWorld(true); return w; };
   const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), oR = under ? GRIP_R2_O : GRIP_R_O;
   // (GUN GAME's bat: a fist round its handle, the thumb over the fingers. Held as a pistol's grip is, the first finger was hooked on a trigger that isn't there)
   if (GUN[id] && GUN[id].hand) return (FPG[fk] = { R: makeGrip('sd:' + fk + ':R', defineGrip('fp_sd_bat' + (tw && tw.R ? '_' + fk : ''), 'wrap', { ...GRIP_BAT_O, ...(tw && tw.R) }), surf(fR), fR), L: null, long: false, one: true });
-  const R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...oR, ...tw.R }) : under ? GRIP_R2 : GRIP_R, surf(fR), fR);
+  const R = late(makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...oR, ...tw.R }) : under ? GRIP_R2 : GRIP_R, surf(fR), fR), id);
   let L = null;
   if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18; if (back && !v) fL.elements[14] += back;
     // (tp: on somebody else's body (js/tphold.js): the arm comes from the side, the palm on a front grip's left. back: the
@@ -94,12 +98,12 @@ function fpGrips(id, under = false, back = 0, tp = false) {
     // the left and behind (Tommy's forearm rolled 80 degrees, his wrist bent 38-48, on every long gun). Everyone else's
     // hold is as it was, till the owner's seen this one)
     const sp = under && !v ? { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['-z', 'w'], m2: ['-y', '-n'], spread: UNDER_SPREAD, dig: ['wrap', 'close', 'close', 'close', 'close'], tilt: 35, slide: -0.1, pads: true }
-      : { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
+      : { abs: [0, 0, kind === 'pump' ? 0.03 : 0], m1: ['+y', 'w'], m2: [near ? '-z' : '-x', '-n'], spread: [0, 0, 1, 2], dig: [near ? 'rest' : 'top', 'close', 'close', 'close', 'close'], tilt: near ? 20 : v ? 30 : kind === 'pump' ? 55 : 62 };
     // (under: the hold's own frame rolled round the barrel (UNDER_ROLL), so the palm faces up and a little across: the gun's
     // near bottom edge lies in the palm's hollow with the ball of the thumb up its near side. Square under it the gun stood
     // on the ball of the thumb, the palm 10mm clear of it)
     const roll = under && !v ? (tw && tw.roll != null ? tw.roll : UNDER_ROLL) : 0, fU = roll ? fL.clone().multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)) : fL;
-    L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fU, true), fU); }
+    L = late(makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fU, true), fU), id); }
   return (FPG[fk] = { R, L, long });
 }
 // (a pistol's other hand, the hands made again: a normal two-handed hold, fitted round the pistol's grip WITH THE FIRING
@@ -139,14 +143,14 @@ function cupGrip(id, who, rag, g, gq) {
   // lie differently on the grip)
   const at = new THREE.Vector3(...(tw && tw.at || CUP_AT));
   const roll = tw && tw.roll != null ? tw.roll : CUP_ROLL, yaw = tw && tw.yaw != null ? tw.yaw : CUP_YAW, R = new THREE.Matrix4().makeRotationY(yaw * Math.PI / 180).multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)), fU = F.clone().multiply(R), Ri = R.clone().invert();
-  const surf = () => { const w = new THREE.Group(), gun = newGun(id); fU.clone().invert().decompose(gun.position, gun.quaternion, gun.scale); w.add(gun);
+  const surf = () => { const w = new THREE.Group(), gun = toHold(id); fU.clone().invert().decompose(gun.position, gun.quaternion, gun.scale); w.add(gun);
     for (const c of caps) { const a = _ca.copy(c.a).applyMatrix4(Ri), b = _cb.copy(c.b).applyMatrix4(Ri), L = a.distanceTo(b), m = new THREE.Mesh(new THREE.CapsuleGeometry(c.r, L, 3, 8));
       m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(_up, b.clone().sub(a).normalize()); w.add(m); }
     w.updateMatrixWorld(true); return w; };
   at.applyMatrix4(Ri);
   const sp = { abs: [at.x, at.y, at.z], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'over', 'over', 'over', 'over'], tp: CUP_THUMB, fixed: true, tilt: 0, pads: true, ...(tw && tw.L) };
   if (sp.tp) sp.tp = new THREE.Vector3(...sp.tp).applyMatrix4(Ri).toArray();      // (where the thumb goes: given on the gun, as the hold's spot is)
-  const c = makeGrip('sd:' + key + ':L', defineGrip('fp_sd_cup_' + key, (tw && tw.L && tw.L.fam) || 'wrap', sp), surf, fU); c.caps = caps; CUPS.set(key, c); return c;
+  const c = late(makeGrip('sd:' + key + ':L', defineGrip('fp_sd_cup_' + key, (tw && tw.L && tw.L.fam) || 'wrap', sp), surf, fU), id); c.caps = caps; CUPS.set(key, c); return c;
 }
 // (THE BOMB in your left hand, planting: held by its own side hold (the palm on its left side, the fingers round the front), fitted to its own mesh as the guns' grips are, at
 // the size it's drawn (actG's 0.9), in its own frame. The planting hand used to go to a spot beside it, 33mm off on Chloe)
@@ -158,14 +162,18 @@ let flashMat = null, fGeo = null, pliers = null, bombG = null;
 const _hs = new THREE.Vector3(), _fpOff = new THREE.Vector3(), FP_CUP = [-0.032, -0.052, 0.004], FP_CUP_U = { pos: [-0.03, -0.068, 0.002], along: [0.3, -0.25, -0.92], palm: [0.85, 0.5, 0.1], curl: 0.8 };      // (a pistol's other hand round the firing hand, gun space)
 // (your own arms, fparms.js) the gun's own shape as points in its space: every part's corners and the middles of its
 // edges (once per gun model)
+// (one to each 2mm of it, and kept for the gun, not for each one made: a rebuilt gun's every corner was 3 MB, again each time it was got out)
+const PTS = new Map();
 function gunPts(g) {
-  if (g.userData.fpPts) return g.userData.fpPts;
-  const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), M = new THREE.Matrix4();
+  const U = g.userData; if (U.fpPts) return U.fpPts; let key = U.gun + '|' + (U.lod || 0);
+  const L = [], a = new THREE.Vector3(), b = new THREE.Vector3(), M = new THREE.Matrix4();
   g.traverse(m => { const pa = m.isMesh && m !== g && m.name !== 'flash' && m.name !== 'addon' && m.geometry && m.geometry.attributes.position; if (!pa) return;
-    M.identity(); let o = m; while (o && o !== g) { if (!o.visible) return; o.updateMatrix(); M.premultiply(o.matrix); o = o.parent; } if (o !== g) return;
-    const I = m.geometry.index, n = I ? I.count : pa.count, at = (t) => I ? I.getX(t) : t;
-    for (let t = 0; t + 2 < n; t += 3) for (let k = 0; k < 3; k++) { a.fromBufferAttribute(pa, at(t + k)).applyMatrix4(M); b.fromBufferAttribute(pa, at(t + (k + 1) % 3)).applyMatrix4(M); out.push(a.x, a.y, a.z, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); } });
-  return (g.userData.fpPts = new Float32Array(out));
+    M.identity(); let o = m; while (o && o !== g) { if (!o.visible) return; o.updateMatrix(); M.premultiply(o.matrix); o = o.parent; } if (o === g) { L.push([m, M.clone()]); key += '|' + pa.count; } });
+  const was = PTS.get(key); if (was) return (U.fpPts = was);
+  const out = [], seen = new Set(), put = (x, y, z) => { const k = Math.round(x * 500 + 2048) * 16777216 + Math.round(y * 500 + 2048) * 4096 + Math.round(z * 500 + 2048); if (seen.has(k)) return; seen.add(k); out.push(x, y, z); };
+  for (const [m, W] of L) { const pa = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : pa.count, at = (t) => I ? I.getX(t) : t;
+    for (let t = 0; t + 2 < n; t += 3) for (let k = 0; k < 3; k++) { a.fromBufferAttribute(pa, at(t + k)).applyMatrix4(W); b.fromBufferAttribute(pa, at(t + (k + 1) % 3)).applyMatrix4(W); put(a.x, a.y, a.z); put((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); } }
+  const P = new Float32Array(out); PTS.set(key, P); return (U.fpPts = P);
 }
 // how far to tip the gun's front down (radians) at the hip so none of it is over the crosshair: the middle 16% of the
 // view, across and up, stays clear (tv, th: the lens's half-height and half-width at 1m)
@@ -524,7 +532,7 @@ export const GUNSYS = {
   // your hands and the gun: built for this gun, your skin and your team's sleeves
   buildVM(me) {
     const P = this.g.player; if (this.vm && this.vm.parent) this.vm.parent.remove(this.vm);
-    const vm = new THREE.Group(); vm.name = 'sd view model'; const g = newGun(this.my.gun, myCamo(this.my.gun)), ch = SQUAD[this.net.char || 'ronnie'], skin = (ch && ch.look && ch.look.skin) || 0xf1c3a5, hg = handGeos(skin, SLEEVE[me ? me.team : 'R'] || 0xff5a3d);
+    const vm = new THREE.Group(); vm.name = 'sd view model'; const g = newGun(this.my.gun, myCamo(this.my.gun)); g.userData.own = true; holdBig([this.my.gun, ...Object.values(this.my.slots).map(x => x && x.g).filter(Boolean)]); const ch = SQUAD[this.net.char || 'ronnie'], skin = (ch && ch.look && ch.look.skin) || 0xf1c3a5, hg = handGeos(skin, SLEEVE[me ? me.team : 'R'] || 0xff5a3d);
     const rH = new THREE.Mesh(hg.r, vcLambert), lH = new THREE.Mesh(hg.l, vcLambert), lHold = new THREE.Group(); rH.name = 'right hand'; lH.name = 'left hand'; rH.userData.fpSkip = lH.userData.fpSkip = true;      /* (never in your own arms' view: fparms.js fpify) */ g.add(rH); g.add(lHold); lHold.add(lH);
     const shell = new THREE.Mesh(beanShellGeo(), vcPhong); shell.visible = false; shell.position.set(0.0, 0.0, -0.03); lHold.add(shell);
     // (a launcher's rocket or a crossbow's bolt in the hand that loads it, not a shotgun shell: the gun's own one, its
@@ -559,7 +567,7 @@ export const GUNSYS = {
   fpPrefit(ids = [this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)]) { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
     if (!this.gg) fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
-    const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
+    const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial())); fpArms.warmFor(weaponWarmProbe());      // (and a rebuilt gun's, jointed)
     if (this.vm) fpArms.warmFor(this.vm);
     // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
     const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf);
@@ -631,7 +639,7 @@ export const GUNSYS = {
     U.kick = KS.x; const kz = KS.x * (0.024 + G.kick * 0.55) * (1 - k * 0.45), kr = KS.r * (0.05 + G.kick * 2.4) * (1 - k * 0.6), ks = KS.r * KS.s * (0.02 + G.kick * 0.5) * (1 - k * 0.7);
     // getting it out, the reload's tilt, the inspect, a plant or defuse (the gun's put away)
     const draw = my.drawEnd > t ? smooth((my.drawEnd - t) / Math.max(0.1, G.draw)) : 0;
-    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 };
+    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, trig: my.firing, ads: my.adsK, mode: this.fireMode(), spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 };
     const pp = this.poseParts(g, G, st);
     const ins = my.insp ? clamp((t - my.insp) / 2.6, 0, 1) : 0; if (ins >= 1) my.insp = 0; const iy = bump(ins, 0, 1), ir = Math.sin(ins * Math.PI * 2) * bump(ins, 0, 1);
     const run = P.sprint && mv > 0.2 ? 1 : 0; this.vmRun = (this.vmRun || 0) + (run - (this.vmRun || 0)) * (1 - Math.exp(-dt * 8));
@@ -663,6 +671,10 @@ export const GUNSYS = {
       U.bomb.visible = true; U.bomb.position.set(0, a.k === 'plant' ? -0.04 - pk * 0.12 : -0.16, 0); U.bomb.rotation.set(-0.4, 0, 0);      // (its screen and keypad towards you)
       U.pl.visible = a.k === 'defuse'; U.pl.position.set(0.06, 0.02, 0.18); U.pl.rotation.set(-0.9, 0, Math.sin(t * 14) * 0.25);
       U.aH.visible = !fpOn; if (a.k === 'plant') U.aH.position.set(0.02 + Math.sin(t * 7) * 0.02, 0.07 + Math.abs(Math.sin(t * 9)) * 0.03 - pk * 0.12, 0.16); else U.aH.position.set(0.07, 0.03, 0.3); U.aH.rotation.set(-1.1, 0.2, 0); }
+    // (your own arms not ready for it yet: it waits under the screen and comes up in your hands, never in the stand-in ones. Only if your arms
+    // can't be had at all (their files never came) does it come up in those)
+    const wait = U.fpWant && !fpOn && !(fpArms.body && fpArms.body.failed); if (!fpOn) U.rH.visible = U.lH.visible = !wait; if (wait) { U.aH.visible = false; U.rise = 0; }
+    if (U.rise != null && U.rise < 1) { if (!wait) U.rise = Math.min(1, U.rise + dt / 0.22); const d = (1 - smooth(U.rise)) * 0.7; g.position.y -= d; A.position.y -= d; }
     if (fpOn) this.fpHands(U, g, gq, A, k, pp, dt);
   },
   // your stance with a gun (fparms.js): the chest turned well round for a long gun (its front further out, the firing arm back along it: a straight wrist), and your body a little
@@ -784,7 +796,7 @@ export const GUNSYS = {
   // the headset: the gun on the right controller; the left hand on its front (holding grip) aims it with both
   poseVR(dt, G, h) {
     const gun = this.vrGun, my = this.my, U = gun.userData, M = U.model, k = this.kick[this.me] || 0, P = this.g.player;
-    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 }, pp = this.poseParts(gun, G, st);
+    const st = { rl: my.rl, cyc: my.cyc, lastShot: my.lastShot, mag: my.mag, trig: my.firing, ads: my.adsK, mode: this.fireMode(), spinK: G.spin ? my.spin / G.spin * dt * 60 : 0 }, pp = this.poseParts(gun, G, st);
     gun.position.set(0, -0.03, 0.05 + k * 0.04); gun.rotation.set(k * 0.3 - pp.tilt * 0.6, 0, pp.roll * 0.8);
     const L = (P.hands || []).find(x => x.source && x.handedness === 'left' && x.ctrl), gp = L && L.source && L.source.gamepad, grip = !!(gp && gp.buttons[1] && gp.buttons[1].pressed);
     this.twoHand = false;

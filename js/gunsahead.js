@@ -7,8 +7,8 @@
 //   firstGuns(): the pistol everyone starts with and the one the shop opens on
 //   gunReady(id): a promise, kept once newGun(id) is next to nothing (sndkit.js gunHere: is it now?)
 //   artReady(id): the same for its card's picture
-import { GUNS, GUN, FREE_GUN, gunModel, gunHere, gunArtHere, gunArtSteps } from './sndkit.js';
-import { hasGeos, hasWpn, wpnGeos, wpnRound } from './weapons/asset.js';
+import { GUNS, GUN, FREE_GUN, gunModel, gunHere, gunCached, gunArtHere, gunArtSteps } from './sndkit.js';
+import { hasGeos, hasWpn, isBaked, packReady, wpnGeos, wpnRound } from './weapons/asset.js';
 import { camoAhead, myCamo } from './camos.js';
 
 export const ART_W = 288, ART_H = 102;      // (a card's picture: sndui.js openPicker)
@@ -17,7 +17,8 @@ const asked = new Map(), pics = new Map(), name = (id) => id, breath = (ms = 30)
 let line = Promise.resolve();
 const timed = (f) => { const t = performance.now(); f(); aheadStats.worst = Math.max(aheadStats.worst, performance.now() - t); };
 const here = (f) => (line = line.then(() => breath()).then(() => { aheadStats.made++; timed(f); }).catch((e) => console.warn('guns ahead', e)));      // (one thing at a time)
-export function gunReady(id) {
+export function gunReady(id, big = false) {      // (big: a rebuilt gun's big pictures too, for one that's about to be looked at close up: js/weapons/baked.js)
+  if (isBaked(id)) return Promise.all([packReady(id, 1), big && packReady(id, 0)]).then(() => gunHere(id) && gunCached(id) ? null : here(() => gunModel(id)));
   const k = name(id); let p = asked.get(k); if (p) return p;
   p = gunHere(id) ? Promise.resolve() : here(() => { if (hasWpn(id)) wpnGeos(id, 0); else gunModel(id); }); asked.set(k, p); return p;
 }

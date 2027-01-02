@@ -62,7 +62,7 @@ async function round(b, ship) {
     const phaseAt = (t) => { let ph = 'wait'; for (const x of T) { if (x[2] > t) break; ph = x[0]; } return ph; };
     for (const ph of ['buy', 'live']) { const g = T.filter(x => x[0] === ph).map(x => x[1]), z = g.slice().sort((a, b) => a - b), L = F.log.filter(x => x[2] >= at && phaseAt(x[2]) === ph), made = L.filter(x => x[1] === 'made');
       out[ph] = { ticks: g.length, usual: z[z.length >> 1] || 0, over300: g.filter(x => x > 300).length, longest: z[z.length - 1] || 0, holds: L.length, workedOut: made.length, longestHold: L.reduce((m, x) => Math.max(m, x[3]), 0) }; }
-    return { ...out, all: { file: F.file, made: F.made, late: F.late, notForIt: F.not }, left: RS.fpArms.pending, phases: T.map(x => x[0]).filter((x, i, a) => x !== a[i - 1]).join('>') }; }, at);
+    return { ...out, all: { file: F.file, made: F.made, late: F.late, notForIt: F.not, who: F.log.filter(x => x[1] === 'made').map(x => x[0]).slice(0, 4) }, left: RS.fpArms.pending, phases: T.map(x => x[0]).filter((x, i, a) => x !== a[i - 1]).join('>') }; }, at);
   const errs = p.errors.slice(0, 3); await p.context().close(); return { r, errs };
 }
 export default async function () {
@@ -98,7 +98,7 @@ export default async function () {
       C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`); await p.context().close(); }
     if (PARTS.includes('round') && BROWSER === 'chromium') {
       for (const ship of process.env.FITS_BOTH === '1' ? [false, true] : [true]) { const { r, errs } = await round(b, ship); console.log(`  fpfits: first round ${ship ? 'WITH' : 'WITHOUT'} the file:`, JSON.stringify(r));
-        C.ok(r.live.ticks > 100, `the round was hardly played: ${JSON.stringify(r)}`); C.ok(!r.live.workedOut, `${r.live.workedOut} holds worked out in the middle of the round`); if (ship) C.ok(!r.all.made && r.all.file === 25, `a first-ever game worked out ${r.all.made} holds itself (${r.all.file} from the file, ${r.all.late} late)`); C.ok(!errs.length, `page errors: ${errs.join(' | ')}`); } }
+        C.ok(r.live.ticks > 100, `the round was hardly played: ${JSON.stringify(r)}`); C.ok(!r.live.workedOut, `${r.live.workedOut} holds worked out in the middle of the round`); if (ship) C.ok(!r.all.made && r.all.file === 25, `a first-ever game worked out ${r.all.made} holds itself (${r.all.file} from the file, ${r.all.late} late): ${r.all.who.join(', ')}`); C.ok(!errs.length, `page errors: ${errs.join(' | ')}`); } }
   } catch (e) { C.ok(false, 'crashed: ' + (e.stack || e).toString().slice(0, 400)); }
   finally { await b.close(); }
   return C.fails;
