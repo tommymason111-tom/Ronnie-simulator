@@ -59,7 +59,7 @@ if __name__ == '__main__':
             e = np.unique(b.F[(b.part == i)]); e = e[(b.P[e, 1] < lo[i, 1] + .06) & (np.abs(b.P[e, 0]) < SH[0] + .15)]; c = [0, lo[i, 1], (b.P[e, 2].min() + b.P[e, 2].max()) / 2]
             do('hem', np.flatnonzero((b.part == i) & (m[:, 1] < lo[i, 1] + .12) & (np.abs(m[:, 0]) < SH[0] + .2)), c, [0, -1, 0], 14, push=.4)
         for i in low:
-            if lo[i, 1] < .16 * h: continue
+            if lo[i, 1] < .16 * h and '--long' not in sys.argv: continue      # (trousers: only when asked)
             for s in (1, -1):
                 rings = [j for j in range(len(n)) if j != i and 20 <= n[j] <= 400 and lo[j, 1] > lo[i, 1] - .01 and lo[j, 1] < lo[i, 1] + .1 and (lo[j, 0] + hi[j, 0]) * s > .05 and (hi - lo)[j, 0] > .09]; q = (b.part == i) & (m[:, 0] * s > 0) & (m[:, 1] < lo[i, 1] + .13); e = np.unique(b.F[q & (m[:, 1] < lo[i, 1] + .03)]); c = [(b.P[e, 0].min() + b.P[e, 0].max()) / 2, lo[i, 1], (b.P[e, 2].min() + b.P[e, 2].max()) / 2]
                 do(f"leg {'lr'[s < 0]} ({len(rings)} rings)", np.flatnonzero(q), c, [0, -1, 0], 22, rings=np.flatnonzero(mine(rings) & (m[:, 0] * s > 0)))
