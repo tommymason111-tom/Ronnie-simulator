@@ -1,0 +1,25 @@
+# 5 NIGHTS, played beside notes of the second game
+
+Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody's ears have been on it yet: the sounds are checked by length, loudness and silence only.)
+
+## Round one (2 January 2027)
+1. Every jump came the same way. Now each has its own: Lewis leans in from one side; Ronnie comes up from under the table; Aidan O is stood with his back to you and his head goes right round; the spare comes off the ceiling upside down; old Ben and Ben are stood down the pub, and then they aren't (`HOW` in `scare.js`).
+2. The face landed and then stopped dead. It knocks from side to side, and its jaw snaps to and drops with each knock.
+3. The scream started as soon as he did. Now there's half a second of nothing first.
+4. They wore the same pleasant face wherever they were. The nearer they've come, the further the jaw's dropped, the wider the eyes, the smaller the pupils.
+5. In the dark, on a camera, there was nothing of them. Two eyes now, before you put the torch on.
+6. Nothing between the nights. There's a dream after each of the first four: your own head's one of theirs, and there they are, a bit nearer every night.
+7. When Ben's up, the tune only slowed down. It changes to another one and gets nearer.
+8. Night five sounded like night one. There's something under it all that gets louder through the week.
+9. The title only ever had the one face. For a blink it's somebody else's, last year's included.
+10. Somebody in a gap was at the very edge of an upright phone. They're nearer the middle.
+11. The torch didn't show anybody properly down the pub: the fan was in the way. Moved, and the light's tighter.
+12. Ben's collar was torn bits of cream. Black.
+13. The custom night's buttons ran into each other on a small phone, and off a phone on its side.
+14. Half Pint made no noise. He laughs on the move, and keeps on when he's in.
+15. The spare couldn't be heard coming. Two radio stations at once.
+16. The mask made no noise and you couldn't hear yourself in it. Cloth, a knock, and breathing.
+17. The winder had no sound. A ratchet, and a spring.
+18. Somebody in front of you went when the lights came back, all at once. They go in the dark.
+19. Losing said the same whoever did it. Each has a line, last year's too.
+20. The calls were about doors and electric. Rewritten for six nights, and they say what the mask, the torch and the tune are for.

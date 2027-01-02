@@ -1,6 +1,6 @@
 // 5 NIGHTS: PEOPLE TO PLAY IT (for the tests, and for a night played by itself: tools/nights). Each only does what a person could, a thing at a time, and only knows what they'd see or hear
 import { HALL, CELLAR, OBEN, HALF, BEN, FLIP, MASK, rng } from './sim.js';
-export const HANDS = { new: { see: 0.55, tap: 0.4, react: 0.75, slip: 0.05, idle: 1.3 }, good: { see: 0.3, tap: 0.2, react: 0.45, slip: 0.006, idle: 0.35 }, best: { see: 0.18, tap: 0.12, react: 0.3, slip: 0.001, idle: 0.05 } };
+export const HANDS = { film: { see: 0.8, tap: 0.35, react: 0.5, slip: 0, idle: 0.6, turn: 0.45 }, new: { see: 0.55, tap: 0.4, react: 0.75, slip: 0.05, idle: 1.3 }, good: { see: 0.3, tap: 0.2, react: 0.45, slip: 0.006, idle: 0.35 }, best: { see: 0.18, tap: 0.12, react: 0.3, slip: 0.001, idle: 0.05 } };
 // a generator of how long the next bit takes them. The round: the tune, down, both gaps, a flash down the pub, and up again
 export function* hands(s, kind, seed = 0) {
   if (kind === 'asleep') while (true) yield 1;
@@ -12,8 +12,8 @@ export function* hands(s, kind, seed = 0) {
   while (true) {
     if (s.look_) { yield* scared(); continue; } if (s.golden === 'sat' && !s.cam) { yield H.react; if (!s.cam) { s.setMask(true); yield MASK + 0.4; s.setMask(false); yield MASK; } }
     // the two gaps
-    for (const g of [0, 1]) { if (s.look_ || s.dead) break; s.setGap(g, true); yield H.see; const w = s.gap(g); s.setGap(g, false); if (w >= 0 && !miss()) { yield H.tap; yield* hide(() => s.gap(g) >= 0); } yield H.tap * 0.5; }
-    if (s.look_) continue;
+    for (const g of [0, 1]) { if (s.look_ || s.dead) break; if (H.turn) { s.want = g; yield H.turn; if (s.look_) break; } s.setGap(g, true); yield H.see; const w = s.gap(g); s.setGap(g, false); if (w >= 0 && !miss()) { yield H.tap; yield* hide(() => s.gap(g) >= 0); } yield H.tap * 0.5; }
+    s.want = -1; if (s.look_) continue; if (H.turn) yield H.turn;
     // down the pub. Him: till he goes. (The golden one isn't to have a light on him: you don't see him without, so that's luck)
     if (!s.dead && s.batt > 0 && s.golden !== 'hall') { s.setTorch(true); yield 0.08 + H.see * 0.3; let n = 0; while (!s.look_ && s.pos[OBEN] === HALL && s.batt > 0 && n++ < 60 && !s.over && !miss()) { s.setTorch(false); yield H.tap * 0.6; s.setTorch(true); yield 0.12; } s.setTorch(false); yield H.tap * 0.5; }
     if (s.look_) continue;

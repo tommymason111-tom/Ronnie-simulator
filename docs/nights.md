@@ -5,7 +5,25 @@
 ## What "exactly the same" means here
 How it plays is copied as closely as it can be: the shape of a night, the clock, the power, what each of the four does and how fast, what you can do about it, how the nights get harder, what happens when you lose and when you win, the order of the screens. **Everything you see and hear is ours:** the real Oysterfleet after closing, our four friends, our own pictures, sounds, words and jokes. Nothing of theirs goes in: no name, logo, character, picture, sound, font, line of speech or file, and nothing ripped or traced. Say "THE OYSTERFLEET", never Freddy's.
 
-## How the original plays (researched 1 January 2027)
+## It plays as the SECOND game does (the owner, 1 January 2027: "Should play like fnaf 2")
+The first build followed the first game (doors, power). That's gone; its research is kept lower down because the screens, the camera and the clock's shape come from it. What's below is what `js/nights/sim.js` does now.
+
+**How it was found:** web searches only (the guide sites themselves were refused here), so it's what the search read out of each page. They're fan pages and they don't always agree. Where nobody says, it's ours, and marked so.
+
+- **The night:** 70 s an hour, 7 minutes ([Clock](https://fnafremakes.fandom.com/wiki/Clock), [Clock, history](https://freddy-fazbears-pizza.fandom.com/wiki/Clock/History)). Ours on a phone: 0.64 of that, 4 min 29 s. FULL SHIFT is the whole length.
+- **No doors.** You've a mask, a torch down the middle, a light at each gap, twelve cameras, and a tune to keep wound.
+- **They move on a roll** of 1 to 20 against their level, every 5 s. Levels by night and hour ([AI levels](https://technicalfnaf.fandom.com/wiki/AI_Levels_(Fnaf_2)), [Night 2](https://fnaf-coop.fandom.com/wiki/FNAF_2/Night_2), [Night 5](https://freddy-fazbears-pizza.fandom.com/wiki/Night_5_(FNaF2))): `LEVELS` in `sim.js`.
+- **The tune** (Ben, down the cellar): 2000 units, running down at 40, 40, 60, 80, 100, 120, 120 a second on nights 1 to 7, not at all on night 1 till 2 AM. Winding it under 300 puts it straight to 300. Run out, he gets up in stages and nothing stops him ([the Puppet](https://technicalfnaf.fandom.com/wiki/Puppet_(Fnaf_2))).
+- **The torch:** 117 s of being held on night 1 down to 50 s on nights 5 and 6; only the time it's held counts; it does the middle and the cameras, not the gaps ([Flashlight mechanics](https://technicalfnaf.fandom.com/wiki/(Fnaf_2)_Flashlight_Mechanics.)). The steps between, on nights 2 to 4, are ours.
+- **Old Ben** isn't fooled by the mask. Torch on him till he goes, or he comes ([Withered Foxy](https://technicalfnaf.fandom.com/wiki/Withered_Foxy_(Fnaf_2)), [guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3617358813)).
+- **The roads they take:** [guide 1](https://steamcommunity.com/sharedfiles/filedetails/?id=2401252577), [2](https://steamcommunity.com/sharedfiles/filedetails/?id=505340576), [3](https://steamcommunity.com/sharedfiles/filedetails/?id=348158635), [Toy Bonnie](https://fnafapedia.fandom.com/wiki/Toy_Bonnie), [Withered Bonnie](https://freddy-fazbears-pizza.fandom.com/wiki/User_blog:FlameyTheFlamey/Withered_Bonnie).
+- **Ours, for want of a number:** how long you have to get the mask on (2.3 s on night 1 to 1.15 s from night 6; guides say about a second), how long they look at you (4.2 s), the spare's and the half pint's details, and that somebody at a gap leans in once as a last chance.
+
+**Who's who:** RONNIE (down the middle), AIDAN O (right gap) and LEWIS (left gap) are this year's, behind the bar. THE SPARE is bits of everybody, hung up, heard by its radio. HALF PINT is a Ronnie somebody ordered too small: he takes your batteries. OLD RONNIE, OLD LEWIS, OLD AIDAN O and OLD BEN are last year's, in the back room. BEN's down the cellar with his tune. A golden Ronnie turns up when he likes.
+
+**How hard it is** (`nightsim`, 4,200 nights): a careful player gets through nights 1 to 5 on a phone 100, 100, 100, 97 and 87 times in a hundred, night 6 10, all at 20 never; our best player does night 6 35 times. Asleep, or sat in the mask all night, always loses.
+
+## The first game, for the screens and the history (researched 1 January 2027; its doors and power aren't used now)
 
 **How it was found:** web searches only. This machine isn't allowed to open the guide sites themselves (every one was refused), so what follows is what the search read out of each page, checked against the others, and nobody's word alone where two could be had. **[A]** = two or more pages agree, or one that read the game's own code. **[B]** = one page. **[C]** = no page found that says it: known from playing and from general knowledge of the game, or our own guess, and to be put right if somebody can open the pages.
 
@@ -37,9 +55,6 @@ How it plays is copied as closely as it can be: the shape of a night, the clock,
 ### The screens, in order
 - A warning; the title (new game, continue, later 6th night, custom night) with his face twitching; a newspaper (new game only); "12:00 AM, 1st Night"; a moment's loading; the office and the phone ringing, MUTE CALL top left **[C]**; the night; the clock turning 5 to 6, chimes, children cheering **[C]**. After the fifth a cheque for $120; the sixth, $120.50 with overtime; the custom night, the sack **[A: 16]**. A star each for the fifth, the sixth and all at 20 **[A: 16]**. Losing: the scare, static, a still of the back room with GAME OVER, the title **[C]**.
 - The view slides when you point near the sides; the cameras come up when you go over the bar at the bottom; each camera but the kitchen pans slowly from side to side by itself **[C]**. Somebody moving out of or into the camera you're on blanks it for a few seconds **[C]**. Turning a light on somebody brings a stab of sound, once a visit **[A: the "window scare" sound, 12]**.
-
-### What we do where the phone version's numbers can't be had
-The night's 270 s, half the computer's, so everything that's a share of a night (power, its extra) goes 1.98 times as fast and a careful player finishes with the same as on a computer. Their rolls come 0.72 of the computer's time apart: busier by the minute, a bit fewer in a night, because twice as fast can't be answered with a thumb on a narrow screen. The runner's last dash stays 1.7 s. **FULL SHIFT** in the night's settings is the computer's length and numbers exactly.
 
 ## Ours
 - **Who:** RONNIE is the main one. LEWIS the left one. AIDAN O the right one. BEN the runner. The rare fifth: a golden Ronnie.
