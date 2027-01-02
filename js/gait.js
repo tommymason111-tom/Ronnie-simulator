@@ -27,25 +27,13 @@
 //  - Everybody has the same walk underneath, on their own bones. A broad body's feet are a touch further apart; nobody waddles,
 //    bounces or wobbles. Backwards is the walk run backwards; sideways the feet step apart and together and never cross.
 //
-// Where the numbers come from (all turned into the tables below; nothing copied from any animation file)
-//  - Walking joint angles over the gait cycle: D. A. Winter, "The Biomechanics and Motor Control of Human Gait" (1991)
-//    and J. Perry & J. Burnfield, "Gait Analysis" (2010): hip ~30 deg flexed at heel strike, ~10 deg extended at
-//    toe-off (~62% of the cycle), peak swing flexion ~33 deg at ~85%; knee ~15-20 deg loading flexion, ~40 deg at
-//    toe-off, peak ~60-65 deg at ~73%; foot ~15-20 deg toe-up at heel strike, flat from ~15% to ~45% of stance.
-//  - Running and sprinting: T. F. Novacheck, "The biomechanics of running", Gait & Posture 7 (1998); R. A. Mann &
-//    J. Hagy, "Biomechanics of walking, running, and sprinting", Am J Sports Med 8 (1980) (swing hip flexion ~40 deg
-//    jogging, ~60 running, ~80 sprinting; swing knee flexion ~90 jogging rising to ~125-130 sprinting; stance shrinking
-//    from ~40% of the stride when jogging to under ~30% sprinting).
-//  - Walk-run transition near Froude number 0.5 (~2.1 m/s for a 0.9 m leg) and ~135-140 steps/min (R. McN. Alexander;
-//    Tudor-Locke et al. 2020); cadence ~100-120 steps/min walking, ~160-170 jogging, ~180-200 fast running.
-//  - Vertical movement of the centre of mass: ~2% of body height walking (highest at mid-stance, the inverted
-//    pendulum); 6-10 cm running (lowest at mid-stance, the spring); pelvis rotation ~4-5 deg and obliquity ~4-5 deg each
-//    way walking, more running; thorax counter-rotating; arm swing ~20 deg each way walking with ~20-30 deg of elbow
-//    bend, ~90 deg elbows running (Pontzer et al., "Control and function of arm swing in human walking and running",
-//    J Exp Biol 2009).
-//  - Procedural ideas: D. Rosen, "An Indie Approach to Procedural Animation" (GDC 2014, Overgrowth): few key poses,
-//    stride driven by real ground speed, springs for weight; foot locking with two-bone IK and planned footholds as in
-//    most procedural locomotion write-ups.
+// Where the numbers come from
+//  - The body's and the legs' movement: recordings of a real person walking, jogging and running (the CMU motion capture
+//    library, free to use), turned into the numbers of js/strides.js by tools/studio/gamewalk/make.py.
+//  - How long and how quick the steps are (the tables below): walk-run transition near Froude number 0.5 (~2.1 m/s for a
+//    0.9 m leg) and ~135-140 steps/min (R. McN. Alexander; Tudor-Locke et al. 2020); ~100-120 steps/min walking, ~160-170
+//    jogging, ~180-200 fast running; stance from ~60% of a stride walking to ~40% jogging and under 30% sprinting (Novacheck,
+//    Gait & Posture 7, 1998).
 import * as THREE from 'three';
 import { FLOOR } from './ragdoll.js';
 import { WALK, JOG, RUN } from './strides.js';
@@ -656,7 +644,7 @@ export class Gait {
       }
       ft.ankRel = ft.pitch - rigid;
       const fp = r.footPose && r.footPose['lLeg' + S];
-      if (fp) { let wasQ = null; fp.toe = ft.toe || 0; fp.toeF = leg.foot && !ft.free ? r.frameNo : -9;      // (how the toes are tipped: js/rig.js syncRig)
+      if (fp) { let wasQ = null; fp.toe = ft.toe || 0; fp.toeF = leg.foot && !ft.free && dropOk ? r.frameNo : -9;      // (how the toes are tipped: js/rig.js syncRig. A tackle's or a fall's feet, put down by js/fives/anim.js, have them flat)
         // (Tommy coming out of a fall: eased from how the foot lay, once a frame (the legs are solved twice a frame), by the
         // frame's own time, never the 0.1s gap the gait saw across the fall)
         if (r.anim2 && r.mode !== 'anim') { if (fp.f !== r.frameNo) { fp.f = r.frameNo; (fp.q0 || (fp.q0 = new THREE.Quaternion())).copy(fp.q); } wasQ = _qb.copy(fp.q0); } _F.setFromAxisAngle(_Y, fy).multiply(_q.setFromAxisAngle(_X, ft.pitch));

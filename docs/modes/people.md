@@ -11,6 +11,7 @@
 - They're real friends: the joke's never cruel, nothing private, clothes stay on.
 - No bobbing up and down while standing. Feet on the ground.
 - Nothing from another game: no animation files, no copied dances' data. No Mixamo.
+- Walking is a recorded person's, for everybody, and clothes stay still on the body as they move (1 January 2027: "stop the clothes/body shaking when they move", "weird side to side still when walking"). A big lad may stand a touch wider, never waddle. `js/gait.js`; `locomotion` and `rigdetail` check it.
 - People go down differently depending on where they're hit, and how fast (the owner's pick, floppy falls). How long they're down, and your own view as you fall, stay as they were.
 - Outfits: nothing's made until the owner's picked from the list (`docs/wiki/requests-2026-12-28-ideas.md`).
 
