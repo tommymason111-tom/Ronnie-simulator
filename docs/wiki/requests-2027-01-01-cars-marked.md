@@ -69,5 +69,5 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] ben THE HAIR TRANSPLANT: "Hair should move as he drives"
 - [x] oliver6, oliver7: "The e bike and walk should be combined into one, for this car you should be able to change the full body kit from e bike to walk in game so that everyone has 4 cars still"
 - [x] tommy8: "C2c should look more train like, the wheels make it look like a van and it should be longer"; "Multiple wheels if needed ... and the things going across the wheels too"; "it needs to point down at the back too like the front does"; then "train looks much better now"
-- [x] tommy6: "Smaller gaps in between panels and more hairs"; "Number plate for ball should be LAST 1"
+- [x] tommy6: "Smaller gaps in between panels and more hairs"; "Number plate for ball should be LAST 1"; "Hairs should be a little bit shorter and smaller gaps between panels again"
 - Everybody at the wheel was made again from their new body (2.31.547) the same day, all but Alfie face down on the tattoo table: the new body's arms and shirt are separate skins and his bare back tore, so `alfieflat.man` is still from the old one.
