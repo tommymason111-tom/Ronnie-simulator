@@ -13,7 +13,7 @@ import { grid, sweep, round, board, pad, outward } from '../chairs.js';
 import { whole } from './standin.js';
 
 const XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), ZA = new THREE.Vector3(0, 0, 1);
-export const LILAC = 0x98959c, GLOSSCREAM = 0xf4e9c6, OAKPOST = 0x4e3b2d, DARKOAK = 0x3c1e10, TOPOAK = 0x52280f;
+export const LILAC = 0x90969c, GLOSSCREAM = 0xf4e9c6, OAKPOST = 0x4e3b2d, DARKOAK = 0x3c1e10, TOPOAK = 0x52280f;
 
 // a little workbench stood at (x, y, z) and turned by ry: each piece in its own place on it. rot turns the piece first
 const _b = new THREE.Vector3(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
