@@ -152,7 +152,7 @@ window.__memNet = (room, place) => {
   const left = new Promise(r => { GAME.left = r; }); window.__crashGame = ++GAME.n; MEMNET.games++; MEMNET.places.add(SEL.place); GAME.busy = true;      // (busy: from its loading to its end)
   hurry(true);      // (nobody's touching anything till it's in: hideLoading ends it)
   try { await runGame(SEL); }
-  catch (e) { hurry(false); letOff(); { const n = window.ronnieMP && window.ronnieMP.net; if (n && n.release) n.release(); } if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
+  catch (e) { hurry(false); letOff(); { const fv = window.__first !== undefined && document.getElementById('fv'); if (fv) { fv.remove(); document.body.classList.remove('fives', 'trolley', 'fives-scr'); } } { const n = window.ronnieMP && window.ronnieMP.net; if (n && n.release) n.release(); } if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
     // (it broke while it was being built: the loading screen's still up, so the page starts again behind it, into the same game. Never again and again)
     let again = false; try { again = sessionStorage.getItem('rs_buildfail') === SEL.place + '/' + SEL.mode; sessionStorage.setItem('rs_buildfail', SEL.place + '/' + SEL.mode); } catch (er) {}
     // (in a room, back into the room and its game, not on your own: the owner's iPhone, in a room of two, was put out of it
