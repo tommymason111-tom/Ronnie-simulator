@@ -3,7 +3,7 @@
 // made ahead (tools/salad/oyster.mjs, waterside.mjs); its bricks, tiles, boards, windows, leaves and water are drawn here, so they're sharp from anywhere and cost no picture.
 // Their floors' pictures (tools/salad/arenas.py) hold three things each: how light a stone or a blade is, a cloudy pattern, and cracks or clods (three()).
 const THREE_ = `vec3 three(vec2 q) { vec3 t = texture2D(uGrass, q).rgb; float y = dot(t, vec3(0.299, 0.587, 0.114)); return vec3(y, (t.r - y) * 2.377 + 0.5, (t.b - y) * 1.88 + 0.5); }`;
-import { AIR, SKYS } from './bowlsky.js';
+import { AIR, SKYS } from './bowlsky.js'; import { bladeLook } from './bowlbits.js';
 export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }) => {
   const L = 51.2, GW = 8.92755, FENCE = 11.0, FLOOR = NOISE + LINE + HALF + BURST + AIR + POOLS + `
   uniform sampler2D uGrass, uAtlas; varying vec3 vP; varying float vE;
@@ -65,7 +65,8 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
   // ---------------------------------------------------------------- WATERSIDE: the astro. Short flat plastic grass, rolled out in strips, brushed one way; black crumb in it where it's worn; no mud, no stripes
   const turf = FLOOR + `
   void main() { vec2 p = vP.xz, a = abs(p), f = max(fwidth(p), 1e-4); float fc = max(f.x, f.y), away = length(cameraPosition - vP), close = smoothstep(11.0, 2.0, away), r = length(p); vec3 side = half2(p.y, 0.05);
-    vec3 t = three(vec2(p.x, p.y * 0.72) / 1.9), u = three(vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 10.9), w = three(vec2(p.x + 0.21 * p.y, p.y - 0.21 * p.x) / 37.0), g = close > 0.0 ? three(vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 0.61) : vec3(0.5); float lum = t.x * 2.0; lum = mix(lum, lum * 0.42 + g.x * 1.16, close * 0.85); float blade = mix(1.0, lum, mix(0.34, 0.62, close));
+    vec3 t = three(vec2(p.x, p.y * 0.72) / 1.9), u = three(vec2(p.y - 0.31 * p.x, p.x + 0.31 * p.y) / 10.9), w = three(vec2(p.x + 0.21 * p.y, p.y - 0.21 * p.x) / 37.0), g = close > 0.0 ? three(vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 0.61) : vec3(0.5); float lum = t.x * 2.0; lum = mix(lum, lum * 0.42 + g.x * 1.16, close * 0.85); float mid = three(vec2(p.x * 0.96 - p.y * 0.28, p.y * 0.96 + p.x * 0.28) / 4.9).x * 2.0, far2 = three(vec2(p.y, p.x) / 13.0).x * 2.0, blade = mix(1.0, lum, mix(0.55, 0.70, close)) * mix(1.0, mid, 0.62 * (1.0 - close * 0.6)) * mix(1.0, far2, 0.45 * smoothstep(8.0, 30.0, away));      // (the same blades three sizes, each where the one before has gone too small to see)
+   
     // each strip's a shade off the next, and there's a seam; the brush has been along it; a bit paler where everybody stands
     float sx = p.x / 7.45 + 0.5, k = floor(sx), e = (0.5 - abs(fract(sx) - 0.5)) * 7.45, brush = vn(vec2(p.x * 1.1 + 0.3 * sin(p.y * 0.05), p.y * 0.035)) * 0.6 + vn(vec2(p.x * 3.3, p.y * 0.06 + 7.0)) * 0.4, worn = smoothstep(1.15, 0.2, length(vec2(p.x / 15.0, (a.y - 47.0) / 11.0))) + 0.8 * smoothstep(1.0, 0.1, r / 9.0);
     vec3 c = vec3(0.058, 0.218, 0.050) * (0.94 + 0.12 * h2(vec2(k, 3.0))) * (0.84 + 0.30 * brush) * (0.90 + 0.20 * w.y); c = mix(c, vec3(0.118, 0.248, 0.082), 0.30 * clamp(worn * (0.5 + u.y), 0.0, 1.0)); c *= blade;
@@ -91,7 +92,7 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
   // a real goal's net: white string you see through, in front of whatever's behind it; the ground running up into the bottom of it; a little of its side's colour in it, so there's no mistaking whose it is. And what a goal going in does to it, as the salad's does
   const net = (ground, tint, thick = 0.11) => [SH.goals[0], NOISE + LINE + HALF + BURST + AIR + `uniform float uT; varying vec3 vP, vN; varying vec2 vU; varying float vE, vF;
   void main() { vec3 side = vE > 0.0 ? uOr : uBl, won = vE > 0.0 ? uBl : uOr, k = burst(vP, vE), N = normalize(vN), LT = uUp * 0.85 + uSun * 0.30 + uWx.w * 0.30; vec2 q = vU / 0.46 + k.z * vec2(0.55, 0.75); float wire = max(bars(q.x + 0.05, ${num(thick)}), bars(q.y + 0.05, ${num(thick)})), low = smoothstep(0.60, 0.90, N.y) * step(vP.y, 2.2), deep = clamp((abs(vP.z) - ${num(L)}) / 8.8, 0.0, 1.0);
-    vec3 c = mix(vec3(0.84, 0.86, 0.88), side, ${num(tint)}) * LT * wire * 0.92 * mix(0.80, 0.24, deep) + side * 0.055 * (1.0 + uWx.w); float dim = mix(0.80, 0.94, deep), a = mix(dim, 0.96, wire); c += side * 0.035 * (1.0 - wire); c = mix(c, ${ground} * lit(vec3(0.0, 1.0, 0.0), shade(vP, vec3(0.0, 1.0, 0.0)), 0.85) * (0.9 + 0.3 * vn(vP.xz * 6.0)) * mix(0.62, 0.34, deep) + side * 0.03, low * (1.0 - wire * 0.5)); a = mix(a, 1.0, low);
+    vec3 c = mix(vec3(0.84, 0.86, 0.88), side, ${num(tint)}) * LT * wire * 0.92 * mix(0.80, 0.24, deep) + side * mix(0.15, 0.085, deep) * (1.0 - 0.35 * uWx.w); float dim = mix(0.80, 0.94, deep), a = mix(dim, 0.96, wire); c += side * 0.035 * (1.0 - wire); c = mix(c, ${ground} * lit(vec3(0.0, 1.0, 0.0), shade(vP, vec3(0.0, 1.0, 0.0)), 0.85) * (0.9 + 0.3 * vn(vP.xz * 6.0)) * mix(0.62, 0.34, deep) + side * 0.03, low * (1.0 - wire * 0.5)); a = mix(a, 1.0, low);
     float rim = smoothstep(0.30, 0.0, abs(vP.z) - ${num(L)}); rim *= 0.55 * (1.0 - 0.6 * step(0.5, vF)); c += side * 1.1 * rim; a = max(a, rim * 0.8);
     if (k.x > 0.0) { c = mix(c, won * 0.05 * a, smoothstep(0.0, 0.22, k.x)) + won * k.x * (0.30 + 2.3 * wire) + vec3(1.0, 0.95, 0.86) * k.y * (0.55 + 1.3 * wire); a = clamp(a + k.x * 0.45 + k.y * 0.3, 0.0, 1.0); }
     gl_FragColor = vec4(c, a);` + OUT];
@@ -150,9 +151,9 @@ export const looks = ({ NOISE, LINE, HALF, BURST, OUT, num, SH, HB, POOLS, FAR }
   const at = (x, y, w, h) => `vec4(${[x / 1024, y / 512, (x + w) / 1024, (y + h) / 512].map(v => v.toFixed(6)).join(', ')})`;
   const both = { glass: put(glass), world, sky };
   return {
-    oyster: { name: 'The Oysterfleet car park', raw: true, net: true, bg: 0x2a2440, sh: { ...both, goals: net('vec3(0.085, 0.083, 0.090)', 0.45, 0.07), pitch: [SH.pitch[0], tarmac.replace('WORD_A', at(256, 128, 512, 64)).replace('WORD_B', at(256, 64, 384, 64))], base: put([SH.base[0], kerb]) },
+    oyster: { name: 'The Oysterfleet car park', raw: true, net: true, bg: 0x2a2440, sh: { ...both, goals: net('vec3(0.085, 0.083, 0.090)', 0.58, 0.07), pitch: [SH.pitch[0], tarmac.replace('WORD_A', at(256, 128, 512, 64)).replace('WORD_B', at(256, 64, 384, 64))], base: put([SH.base[0], kerb]) },
       u: { uEve: 1, uTop: 0, uBone: [0.42, 0.44, 0.48] } },
-    waterside: { name: 'Waterside', raw: true, net: true, bg: 0x8fc0ea, sh: { ...both, goals: net('vec3(0.058, 0.205, 0.050)', 0.12), pitch: [SH.pitch[0], turf], base: put([SH.base[0], rail]) },
+    waterside: { name: 'Waterside', raw: true, net: true, bg: 0x8fc0ea, sh: { ...both, goals: net('vec3(0.058, 0.205, 0.050)', 0.55), pitch: [SH.pitch[0], turf], base: put([SH.base[0], rail]), blade: bladeLook({ NOISE, HALF, AIR, POOLS, OUT, num, W: 40.96, L, K: 80.64 }) }, blades: true,
       u: { uEve: 0, uTop: 1, uBone: [0.86, 0.88, 0.90] } },
   };
 };

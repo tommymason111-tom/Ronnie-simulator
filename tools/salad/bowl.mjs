@@ -5,7 +5,7 @@
 import zlib from 'zlib'; import fs from 'fs'; import crypto from 'crypto';
 import { ROOT, File, Pile, weld, clamp } from './solid.mjs';
 import { shell, check } from './shell.mjs';
-import { boost, BOARDS } from './dress.mjs';
+import { BOARDS } from './dress.mjs';
 import { backdrop } from '../cage/dress.mjs';
 const { round, sqrt } = Math, OUT = ROOT + '/assets/salad/', q8 = (x) => 255 * sqrt(clamp(x)), asked = process.argv.slice(2), JS = ROOT + '/js/levels/bowl.js';
 const P4 = (v) => [...v.p.map(x => x * 512), 0], N4 = (v) => [...v.n.map(x => x * 127), 0], RIBS = 52, S = shell({ ribs: RIBS });
@@ -25,16 +25,16 @@ const MAKE = {
     const side = { position: ['i16', 4, P4, 1], aN: ['i8', 4, N4], aW: ['u16', 2, v => [v.s / S.LEN * 65535, v.h / 32 * 65535]] };
     put('base', S.wall.v, low, side, 512); { const k = S.wall.v.length, V = [...S.wall.v, ...S.roof.v.map(v => ({ ...v, s: 0, h: 31 }))]; put('glass', V, [...high, ...S.roof.i.map(i => i + k)], side, 512); }
     put('goals', S.goals.v, S.goals.i, { position: ['i16', 4, P4, 1], aN: ['i8', 4, v => [...v.n.map(x => x * 127), v.e * 127]], aW: ['u16', 2, v => [v.u[0] / 24 * 65535, v.u[1] / 24 * 65535]], aK: ['u8', 4, v => [v.f, 0, 0, 0], 1] }, 512);
-    const D = boost(), l = loose(F, put); for (const n of ['orb', 'dot']) l(n, D[n], 8192);
+    
   } },
-  salad: { file: 'bowl.bin', with: ['bowl.webp', 'grass.webp'], async make(F, put) {
+  salad: { file: 'bowl.bin', with: ['bowl.webp', 'grass.webp', 'board_salad.webp'], async make(F, put) {
     const D = (await import('./dress.mjs')).dress({ S }); loose(F, put)('world', D.world, 256); crowd(F, put, D);
     // the sky, the estuary, the town: THE CAGE's own, three times as far off and three times as big
     const { sky, glow } = backdrop({ TOW: [], extra: { bulbs: [], warm: [] } }), K = 3; put('sky', sky.v, sky.i, { position: ['i16', 4, v => [...v.p.map(x => x * K * 64), 0], 1], aC: ['u8', 4, v => [...v.c.map(q8), (v.water || 0) * 255]], aD: ['u8', 4, v => [...v.d.map(q8), (v.em || 0) * 255]] }, 64);
     put('glow', [...glow.v, ...D.glow.map(v => ({ ...v, p: v.p.map(x => x / K), s: v.s.map(x => x / K) }))], [...glow.i, ...D.glow.flatMap((v, i) => i % 4 ? [] : [0, 1, 2, 0, 2, 3].map(q => glow.v.length + i + q))], glows(K), 64);
   } },
-  oyster: { file: 'oyster.bin', with: ['oyster.webp', 'tarmac.webp'], make: arena('./oyster.mjs') },
-  waterside: { file: 'waterside.bin', with: ['waterside.webp', 'turf.webp'], make: arena('./waterside.mjs') },
+  oyster: { file: 'oyster.bin', with: ['oyster.webp', 'tarmac.webp', 'board_oyster.webp'], make: arena('./oyster.mjs') },
+  waterside: { file: 'waterside.bin', with: ['waterside.webp', 'turf.webp', 'board_waterside.webp'], make: arena('./waterside.mjs') },
 };
 // the other two (tools/salad/place.mjs): each corner knows what it's made of (t: 10 and up, what js/levels/arenas.js draws on it) and how much sun gets to it, both in aN's fourth
 function arena(from) { return async (F, put) => { const D = (await import(from)).dress({ S }), n4 = (v) => [...v.n.map(x => x * 127), (v.t > 9 ? v.t - 10 : 0) * 10 + round(clamp(v.sun ?? 1) * 8)], l = loose(F, put);
