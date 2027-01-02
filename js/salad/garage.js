@@ -44,7 +44,7 @@ export const MORE = {
   connor5: { name: 'THE LIVERBIRD', c: ['#a00611', '#e8b040'], joke: 'Never walks alone. Never walks.', horn: 'whistle', trail: 'gold', bang: 'stout' },
   ethan2: { name: 'THE BARGAIN BUCKET', c: ['#a3080c', '#ffffff'], joke: 'Fourteen pieces. One seat.', horn: 'burp', trail: 'flames', bang: 'fireworks' },
   ethan3: { name: 'THE CONTROLLER', c: ['#eef0f4', '#2b6be0'], joke: 'It\'s not drift. It\'s him.', horn: 'boost', trail: 'sparks', bang: 'fireworks' },
-  ethan4: { name: 'THE JET', c: ['#f6f8fb', '#5b3fa0'], joke: 'The nose comes down for landing.', horn: 'boost', trail: 'smoke', bang: 'fireworks' },
+  ethan4: { name: 'THE NOSE MOBILE', c: ['#e8a98c', '#2f9fd8'], joke: 'It gets there ten minutes before he does.', horn: 'foghorn', trail: 'fizz', bang: 'fireworks' },
   ian2: { name: 'THE BARBECUE', c: ['#c8141c', '#3a3d42'], joke: 'It\'s not burnt. It\'s healthy.', horn: 'bell', trail: 'smoke', bang: 'fish' },
   ian3: { name: 'THE BIG CATCH', c: ['#a8691e', '#f4e2b4'], joke: 'It was THIS big. Not to scale.', horn: 'squelch', trail: 'bubbles', bang: 'fish' },
   ian5: { name: 'THE RICE COOKER', c: ['#eceae4', '#8d9096'], joke: 'Says twenty minutes. Been in there since Tuesday.', horn: 'ping', trail: 'froth', bang: 'fish' },
