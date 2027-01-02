@@ -64,7 +64,7 @@ const DW = 1.0;                                                         // the d
 const B = { x0: REST_BOUNDS.x0, x1: PARK_BOUNDS.x1, z0: REST_BOUNDS.z0 - Math.ceil((REST_BOUNDS.z0 - PARK_BOUNDS.z0) / 0.3 - 1e-6) * 0.3, z1: GZ1 + DW };
 // the walkable rooms on the plan (pixels); everything else inside the bounds is solid
 const INSIDE = [
-  [[175, 305], [415, 305], [415, 465], [175, 465]],                                    // men's
+  [[175, 345], [415, 345], [415, 465], [175, 465]],                                    // men's
   [[215, 465], [355, 465], [355, 605], [215, 605]],                                    // disabled
   [[355, 465], [415, 465], [415, 605], [355, 605]],                                    // corridor to the toilets
   [[415, 345], [615, 345], [615, 605], [415, 605]],                                    // women's
@@ -232,7 +232,7 @@ export async function buildPub(scene) {
   k.floor(X(795), Z(1305), X(975), Z(1620), carpetTex('#2a3a5a', '#1a2440', '#c9a24a'), 0.003, 1.2);   // gambling room
   // (the kitchen's floor is its remodel's red quarry tiles, laid with the kitchen: a second floor under them flickered through)
   k.floor(X(0), Z(1060), X(195), Z(1190), tiles, 0.003, 1.0);                          // restaurant entrance
-  if (late()) await breath(); k.floor(X(175), Z(305), X(415), Z(605), tileTex('#d8d8d8', '#cfcfcf', '#9a9a9a', 40), 0.003, 0.6);   // men's, disabled, corridor
+  if (late()) await breath(); k.floor(X(175), Z(345), X(415), Z(605), tileTex('#d8d8d8', '#cfcfcf', '#9a9a9a', 40), 0.003, 0.6);   // men's, disabled, corridor
   k.floor(X(415), Z(345), X(615), Z(605), tileTex('#e8dfe4', '#ddd3d8', '#b0a4aa', 40), 0.003, 0.6);   // women's
   const ROOF = [[B.x0, REST_BOUNDS.z0], [-16.7, REST_BOUNDS.z0], [-16.7, -14.45], [-10.2, -14.45], [-10.2, -16.08], [-4.44, -16.08], [-4.44, -15.12], [0.36, -15.12], [0.36, -12.24], [2.28, -14.16], [4.2, -14.16], [5.64, -13.2], [5.64, -11.28], [3.72, -8.88], [6.12, -8.88], [6.12, -6.84], [X(1045), -6.84], [X(1045), GZ], [B.x0, GZ]];   // (the building: out the front is open sky)
   // (west of the pub the outline above takes in the whole width out to the restaurant: the restaurant's rooms have their
@@ -270,7 +270,7 @@ export async function buildPub(scene) {
 
   // ================================================================ walls (straight from the plan)
   // men's toilets
-  WX(305, 175, 415, [], WALL); WZ(175, 305, 465, [], WALL); WZ(415, 305, 605);
+  WX(345, 175, 415, [], WALL); WZ(175, 345, 465, [], WALL); WZ(415, 345, 605);      // (its front's in line with the brick beside it, under a black canopy: the owner's picture)
   if (late()) await breath(); WX(465, 175, 415, [[365, 410]]);                                   // men's door (into the corridor)
   // disabled toilet
   if (late()) await breath(); WZ(215, 465, 605); WZ(355, 465, 605, [[475, 525]]);                // its door off the corridor
@@ -2222,13 +2222,13 @@ export async function buildPub(scene) {
     for (const i of n > 3 ? [0.5, n - 1.5] : [0.5]) PO.tinSign(k, ax + ux * step * (i + 0.5), 1.86, az + uz * step * (i + 0.5), nx, nz, PO.TINS[(n + Math.round(i) * 3 + (nx ? 2 : 0) + (nz < 0 ? 4 : 0)) % PO.TINS.length], 0.42);      // something to read
   };
   // Men's: urinals on three walls (no cubicles), the sinks and a hand dryer on the right-hand wall, a frosted window up high
-  { const x0 = X(175), x1 = X(415), z0 = Z(305), z1 = Z(465), wi = 0.08, dz0 = Z(465) - 0.08, doorX = X(365);
+  { const x0 = X(175), x1 = X(415), z0 = Z(345), z1 = Z(465), wi = 0.08, dz0 = Z(465) - 0.08, doorX = X(365);
     wcTiles('green', [[x0 + wi, z0 + wi, x1 - wi, z0 + 0.1, 0, 1], [x0 + wi, z0 + wi, x0 + 0.1, z1 - wi, 1, 0], [x0 + wi, z1 - 0.1, doorX - 0.1, z1 - wi, 0, -1], [x1 - 0.1, z0 + wi, x1 - wi, z1 - wi, -1, 0]]);
     if (late()) await breath(); urinalRow(x0 + 0.55, z0 + 0.1, x1 - 0.5, z0 + 0.1, 0, 1);                       // the back wall
     if (late()) await breath(); urinalRow(x0 + 0.1, z0 + 0.65, x0 + 0.1, z1 - 0.5, 1, 0);                      // the left wall
     if (late()) await breath(); urinalRow(x0 + 0.65, dz0 - 0.02, doorX - 0.35, dz0 - 0.02, 0, -1);             // the wall with the door
-    if (late()) await breath(); sinks(x1 - 0.1, z1 - 2.85, z1 - 1.1, -1, 'green'); dryer(x1 - 0.19, z1 - 0.55, -Math.PI / 2); standing(scene, [[PR.urinalGeo(), surfMat]], urAt); standing(scene, [[PR.screenGeo(), surfMat]], scrAt); PR.wetFloor(PO.at(k.parts, x1 - 1.15, 0, z1 - 3.05, 0.5)); k.blockers.push({ x0: x1 - 1.3, x1: x1 - 1.0, z0: z1 - 3.2, z1: z1 - 2.9, y1: 0.58 });
-    PR.soapPump(PO.at(k.parts, x1 - 0.1, 1.2, z1 - 2.98, -Math.PI / 2));
+    if (late()) await breath(); sinks(x1 - 0.1, z1 - 2.4, z1 - 0.95, -1, 'green'); dryer(x1 - 0.19, z1 - 0.55, -Math.PI / 2); standing(scene, [[PR.urinalGeo(), surfMat]], urAt); standing(scene, [[PR.screenGeo(), surfMat]], scrAt); PR.wetFloor(PO.at(k.parts, x1 - 1.15, 0, z1 - 2.2, 0.5)); k.blockers.push({ x0: x1 - 1.3, x1: x1 - 1.0, z0: z1 - 2.35, z1: z1 - 2.05, y1: 0.58 });
+    PR.soapPump(PO.at(k.parts, x1 - 0.1, 1.2, z1 - 2.53, -Math.PI / 2));
     k.blockers.push({ x0: x1 - 0.45, x1: x1 - 0.11, z0: z1 - 0.67, z1: z1 - 0.33, y1: 0.55 });                   // paper towel bin: brushed steel, a rolled rim, a swing lid
     Pt(lathe([[0.0, 0], [0.14, 0], [0.145, 0.01], [0.17, 0.53], [0.175, 0.55], [0.16, 0.55]], 24), 0x9aa4ac, KM, 0.6, x1 - 0.28, 0, z1 - 0.5, [0, 0, 0], YA);
     Pt(lathe([[0.17, 0], [0.12, 0.04], [0.06, 0.06], [0, 0.065]], 24), 0x9aa4ac, KM, 0.6, x1 - 0.28, 0.55, z1 - 0.5, [0, 0, 0], YA); Pt(bev(0.12, 0.004, 0.06, 0.002), 0x222222, KP, 0.3, x1 - 0.28, 0.6, z1 - 0.5);
@@ -2238,7 +2238,7 @@ export async function buildPub(scene) {
       R(wx - 0.44, wz + 0.07, wx + 0.44, wz + 0.09, 0.03, wy + 0.02, 0xf4f4f2); R(wx - 0.5, wz, wx + 0.5, wz + 0.12, 0.03, wy - 0.215, 0xf4f4f2);
       k.box(0.1, 0.02, 0.03, wx, wy + 0.1, wz + 0.1, 0xc0c0c0); }
     k.label('MEN', 0.7, 0.25, [(X(365) + X(410)) / 2, 2.4, z1 + 0.09], [0, 0, 0], { bg: '#1f4fbf', fg: '#fff', border: null, size: 90 });
-    k.label('NOW WASH YOUR HANDS (RONNIE: THAT INCLUDES THE GRAVY)', 0.6, 0.4, [x1 - 0.105, 1.6, z1 - 3.35], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#111', border: '#1f4fbf', size: 36 });
+    k.label('NOW WASH YOUR HANDS (RONNIE: THAT INCLUDES THE GRAVY)', 0.6, 0.4, [x1 - 0.105, 2.2, z1 - 2.45], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#111', border: '#1f4fbf', size: 36 });
     k.lamp((x0 + x1) / 2, H - 0.01, (z0 + z1) / 2, 0xffffff, 0.12);
   }
   // ...and someone didn't flush (in the accessible toilet). Don't eat it, Ronnie.
