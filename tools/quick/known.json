@@ -6,6 +6,13 @@
    "v": "2.31.549"
   }
  ],
+ "gpumem": [
+  {
+   "ex": "too many textures / geometries on the chip (peak 261MB at \"playing classic\": textures 159MB, buffers 102MB; three: {\"ge…",
+   "n": "too many textures / geometries on the chip (peak #MB at \"playing classic\": textures #MB, buffers #MB; three: {\"geometries\":#,\"textures\":#})",
+   "v": "2.31.549"
+  }
+ ],
  "joints": [
   {
    "ex": "guns: arms past what a real arm does 1 times (no more than 0; 36 for connor alone with js/joints.js off)",

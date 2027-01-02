@@ -81,6 +81,9 @@ function shape(M, H, raw, at) {
 
 // the body as a mesh whose small parts move (the trigger, the catches, the bolt behind the port, its cover): one draw, a bone each.
 // Returns the mesh and its bones by name; a bone rests at the point it turns about
+// (a whole gun taken down: its moving parts' little tables of places go with it. Only the thing taken down is told, not what's in it, so each
+// gun looked at in the locker left one on the chip)
+export const partsOff = (gun) => gun && gun.traverse(m => { if (m.isSkinnedMesh) m.skeleton.dispose(); });
 export function bakedBody(pk, geo, mat) {
   const ms = new THREE.SkinnedMesh(geo, mat), by = {}, list = [], inv = []; for (const b of pk.bones) { const o = new THREE.Bone(); o.name = 'bone_' + b.name; by[b.name] = o; list.push(o); inv.push(new THREE.Matrix4().makeTranslation(-b.at[0], -b.at[1], -b.at[2])); }
   for (const b of pk.bones) { const on = b.on ? pk.bones.find(x => x.name === b.on) : null, o = by[b.name]; o.position.set(b.at[0] - (on ? on.at[0] : 0), b.at[1] - (on ? on.at[1] : 0), b.at[2] - (on ? on.at[2] : 0)); o.userData.rest = o.position.clone(); (on ? by[b.on] : ms).add(o); }
