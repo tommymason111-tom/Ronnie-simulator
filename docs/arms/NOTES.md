@@ -34,12 +34,7 @@ The brief: the arms and hands you see in first person look poor beside the rebui
 - **What it costs** (phone-size page, new bodies): 2 draw calls (98 to 100), 23,000 triangles, 4.1 to 4.5 MB held. The body's
   getting-fatter shape (1.2 to 1.5 MB a person), held for these arms and never used, isn't now: 2.5 to 3.1 MB more than before.
 - **With the guns** (`with_guns.jpg`): `claude/guns`' holds, merged 2027-01-02. Ronnie, Tommy, Chloe and Ben; standing, aiming, reloading.
-- **Chloe's two dark lines** (right forearm) are off, the owner's word (`chloe_forearm.jpg`): out of her new body's own picture, so first person,
-  the car, the trolley, 5-A-SIDE and her portrait all have it: `tools/rig/newbody/clear.py chloe`. Today's old body still has them.
-  Made from `claude/newbodies-2`'s newest Chloe (1d194230). **Joining the two branches: for every `chloe_body` file git can't join, and her
-  lines in both `made.js` and `portraits/body/sources.json`, take THIS branch's; her gun holds (`fpfits`) here are `claude/guns`'.**
-  If anybody else's file changes, run `tools/trolley/made.mjs` and `tools/stamp.py` again after.
-- **Still open**:
+- **Still open**: two thin dark lines on Chloe's right forearm are in both her bodies' pictures, so they're taken for her own and left alone. Most likely a tattoo: never paint them out.
   Failing the same on `claude/guns` without this work: `fpfits` (the gun isn't in the old hands while it waits; 2 or 3 crushed-can
   holds worked out live) and `fphand` (Prop Hunt's gun; a can picked up jumps 28 mm, some runs).
 - **The minigun** (the owner, with a picture, 2027-01-02): hairy, veined forearms, thick rolled cuffs, right hand round the back grip, left
