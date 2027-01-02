@@ -13,9 +13,10 @@
 // Everything here is outside the building or above its ceiling, so the inside is just as it was.
 import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { part } from '../geo.js';
-import { mergeGeometries } from './three.js';
 import { canvasTex } from './kit.js';
-import { bev, turned } from './surface.js';
+import { bev } from './surface.js';
+import { shell, WHITE } from './oysterShell.js';
+import { REST_WIN } from './oysterRestaurant.js';
 import { late, breath } from '../breath.js';
 
 let sd = 11; onReseed(() => { sd = 11; hs = 7; }); const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -43,8 +44,8 @@ let hs = 7; const hr = () => (hs = (hs * 16807) % 2147483647) / 2147483647;     
 export function photoBrickTex() {      // (one per level: buildExterior hands it back for the pub's and the restaurant's own brick faces)
   const [hc, hg] = hCanvas(512, 512, 0.12);
   const t = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#cdbfae'; g.fillRect(0, 0, w, h);                    // the mortar: pale, a bit grey
-    const ch = 32, bw = 92, cols = ['#c0683a', '#b65c33', '#cc7445', '#a9532f', '#c97b4e', '#b9643c', '#d08655', '#9e4b2b', '#c4a074', '#bf6d41'];
+    g.fillStyle = '#b3a794'; g.fillRect(0, 0, w, h);                    // the mortar: pale, a bit grey
+    const ch = 32, bw = 92, cols = ['#a2744f', '#aa7d57', '#96683f', '#b38a62', '#8c5a3c', '#a67a52', '#b5956e', '#85523a', '#a98058', '#9d6c48'];      // (a sandy brown stock brick, as the photos have it in daylight)
     for (let r = 0; r < h / ch; r++) for (let x = -((r % 2) * bw / 2); x < w; x += bw) {
       const c = cols[Math.floor(rnd() * cols.length)]; g.fillStyle = c; g.fillRect(x + 2, r * ch + 2, bw - 4, ch - 4);
       for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '60,25,10' : '235,190,150'},${0.08 + rnd() * 0.12})`; g.fillRect(x + 2 + rnd() * (bw - 6), r * ch + 2 + rnd() * (ch - 6), 2 + rnd() * 5, 1 + rnd() * 3); }
@@ -62,29 +63,29 @@ export function boardTex() {
   const [hc, hg] = hCanvas(256, 256, 0.3);
   const t = canvasTex(256, 256, (g, w, h) => {
     const n = 8, bh = h / n;
-    for (let i = 0; i < n; i++) { const y = i * bh, base = 50 + Math.floor(rnd() * 11);      // (black stain gone thin and grey in the weather: the sun shows every board. Any darker and it's a hole)
+    for (let i = 0; i < n; i++) { const y = i * bh, base = 76 + Math.floor(rnd() * 16);      // (black stain gone thin and grey in the weather: the sun shows every board. Any darker and it's a hole)
      
       g.fillStyle = `rgb(${base},${base + 1},${base + 3})`; g.fillRect(0, y, w, bh);
       // a feather-edged board: thin where it tucks under the one above, thick at its foot, which stands proud of the next
       for (let yy = 0; yy < bh; yy++) { hg.fillStyle = grey(0.18 + 0.62 * Math.pow(yy / (bh - 1), 0.9)); hg.fillRect(0, y + yy, w, 1); }
-      for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '104,100,94' : '24,23,24'},${0.15 + rnd() * 0.2})`; g.fillRect(rnd() * w, y + 3 + rnd() * (bh - 8), 20 + rnd() * 60, 1); }   // grain
+      for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '142,138,132' : '40,39,40'},${0.15 + rnd() * 0.2})`; g.fillRect(rnd() * w, y + 3 + rnd() * (bh - 8), 20 + rnd() * 60, 1); }   // grain
       for (let k = 0; k < 26; k++) { hg.fillStyle = `rgba(0,0,0,${0.05 + hr() * 0.08})`; hg.fillRect(hr() * w, y + 3 + hr() * (bh - 8), 20 + hr() * 70, 1); }       // (the grain, raised by the weather)
-      g.fillStyle = 'rgba(112,110,108,0.55)'; g.fillRect(0, y, w, 2);               // the top edge catching the light
+      g.fillStyle = 'rgba(158,156,152,0.6)'; g.fillRect(0, y, w, 2);               // the top edge catching the light
       g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(0, y + bh - 4, w, 4);        // the shadow under the overlap
       if (rnd() < 0.5) { const jx = rnd() * w; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(jx, y, 2, bh); hg.fillStyle = grey(0.1); hg.fillRect(jx, y, 2, bh); }   // a butt joint now and then
     }
   });
   t.userData.nrm = nrmFrom(hc, 1.6); return t;
 }
-export function tileTex() {
+export function tileTex(dull = null) {
   const [hc, hg] = hCanvas(256, 256, 0.1);
   const t = canvasTex(256, 256, (g, w, h) => {
-    const rows = 12, rh = h / rows, tw = 34, cols = ['#b5552f', '#c0623a', '#a84a2a', '#c96d42', '#9f4426', '#b85d36', '#a3502e'];
-    g.fillStyle = '#5a2414'; g.fillRect(0, 0, w, h);
+    const rows = 12, rh = h / rows, tw = 34, cols = dull || ['#9a5a40', '#a5664a', '#8c5038', '#ab7052', '#7f4836', '#9e6046', '#8e563e', '#96664e'];
+    g.fillStyle = '#4a2c20'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < rows; r++) for (let x = -((r % 2) * tw / 2); x < w; x += tw) {
       g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.fillRect(x + 1, r * rh, tw - 2, rh - 1);
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, r * rh + rh - 4, tw - 2, 3);                  // the shadow at the bottom of each tile
-      if (rnd() < 0.18) { g.fillStyle = 'rgba(150,140,80,0.35)'; g.beginPath(); g.arc(x + rnd() * tw, r * rh + rnd() * rh, 2 + rnd() * 4, 0, 7); g.fill(); }   // a bit of lichen
+      if (rnd() < 0.24) { g.fillStyle = rnd() < 0.5 ? 'rgba(140,136,96,0.34)' : 'rgba(50,40,34,0.3)'; g.beginPath(); g.arc(x + rnd() * tw, r * rh + rnd() * rh, 2 + rnd() * 4, 0, 7); g.fill(); }   // a bit of lichen
       // the tile in relief: rising down the course to its lapped foot, cambered across, a little twist of its own
       const tilt = (hr() - 0.5) * 0.08, y0 = Math.floor(r * rh);
       for (let yy = 0; yy < Math.ceil(rh) - 1; yy++) for (let c = 0; c < tw - 2; c += 2) { const a = c / (tw - 3); hg.fillStyle = grey(0.25 + 0.5 * yy / rh + 0.12 * Math.sin(Math.PI * a) + tilt * (a - 0.5)); hg.fillRect(x + 1 + c, y0 + yy, 2, 1); }
@@ -109,220 +110,156 @@ function leadedTex() {
 function oLogo(g, cx, cy, r, col = '#fff') { g.strokeStyle = col; g.lineWidth = r * 0.22; g.beginPath(); g.ellipse(cx, cy, r * 0.78, r, 0, 0, Math.PI * 2); g.stroke();
   g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(cx - r * 0.2, cy - r * 0.55); g.quadraticCurveTo(cx + r * 0.35, cy - r * 0.2, cx - r * 0.05, cy + r * 0.55); g.stroke(); }
 
-export async function buildExterior(k, scene, { blk, ceiled = () => false }) {      // (ceiled(x, z): a room with a ceiling there, pub.js)
-  if (late()) await breath(); const BRICK = photoBrickTex(), BOARD = boardTex(), TILE = tileTex();
-  // geometry batched by what it's made of (one mesh each in the end): coloured bits go to the kit's merge
-  const tex = { brick: [], board: [], tile: [] };
-  const col = (geo, c) => k.parts.push(part(geo, c));
-  const B = (w, h, d, x, y, z, c, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); col(g, c); };
-  const BV = (w, h, d, x, y, z, c, ry = 0, r = 0.012) => { const g = bev(w, h, d, r); if (ry) g.rotateY(ry); g.translate(x, y, z); col(g, c); };      // (the same with rounded edges)
-  // a textured box (UVs in metres, so the bricks / boards / tiles keep their real size), optionally turned
-  const TB = (kind, w, h, d, x, y, z, ry = 0, rep = 1.2) => { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const n = f * 4 + i; uv.setXY(n, uv.getX(n) * dims[f][0] / rep, uv.getY(n) * dims[f][1] / rep); }
-    if (ry) g.rotateY(ry); g.translate(x, y, z); tex[kind].push(g.toNonIndexed()); };
-  // a flat polygon (three points or four) with UVs from two axes (metres)
-  const poly = (kind, pts, uvOf) => { const P = [], U = []; const tri = (a, b, c) => { for (const p of [a, b, c]) { P.push(...p); U.push(...uvOf(p)); } };
-    tri(pts[0], pts[1], pts[2]); if (pts[3]) tri(pts[0], pts[2], pts[3]);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); tex[kind].push(g); };
-  const WHITE = 0xf4f4f0, BLACK = 0x161616, GLASS = 0x26323c, SKY = 0x8ea6ba;
+// ---- WHERE IT ALL STANDS (metres, the pub's own coordinates; worked out from the owner's five pictures from the air, each corner found in two or more of them: true to about
+// half a metre. What's indoors is as it was, 6 m longer to the front than the real one, so everything from the front door to the road is that much further out)
+export const HOTEL = { x: [7.4, -4.2, -15.8, -27.4], n: -44, s: -27.6, arch: [-13.2, -8.8] };      // its three blocks' sides, the front wall, the back one; the way through under the middle one
+export const ANNEX = { x0: -34.4, x1: -27.4, z0: -42, z1: -31 };
+const Y0 = 2.95;
 
-  // Every roof is noted first (VOL: its footprint and the height of its slopes over it) and built once they all are
-  // (later), so where one roof's eaves, gables or ridge would run on into another block (the bar's front eave into the
-  // tall block, the walkway's ends into the walls it dies into, a dormer's back into the hotel's slope) they stop at it.
-  // (Below the first floor a block counts 13cm wider: the pub's brick faces stand out from its walls.)
-  const VOL = [], later = [];
-  const solidAt = (x, y, z, me) => VOL.some(v => { if (v === me || y < v.y0) return false; const p = y < Y0 + 0.05 ? 0.13 : 0.01;
-    return x > v.x0 - p && x < v.x1 + p && z > v.z0 - p && z < v.z1 + p && y < v.top(Math.min(v.x1, Math.max(v.x0, x)), Math.min(v.z1, Math.max(v.z0, z))); });
-  // the stretches of a line (a from a0 to a1) that are clear of every other block
-  const clear = (a0, a1, ok) => { const R = []; let s = null; const st = 0.04;
-    for (let a = a0; a <= a1 + 1e-6; a += st) { const c = ok(Math.min(a, a1)); if (c && s === null) s = a; if (!c && s !== null) { if (a - st - s > 0.15) R.push([s, a - st]); s = null; } }
-    if (s !== null && a1 - s > 0.15) R.push([s, a1]); return R; };
-  // a half-round, open or closed, along local x, its round side up (+1) or down (-1)
-  const halfRound = (r, L, side, open = true, seg = 8) => { const g = new THREE.CylinderGeometry(r, r, L, seg, 1, open, 0, Math.PI); g.rotateZ(side > 0 ? Math.PI / 2 : -Math.PI / 2); return g; };
-  const RY = new THREE.Matrix4().makeRotationY(-Math.PI / 2);      // (local (a, y, c) of a roof whose ridge runs along z -> the world: x = -c, z = a)
-  const FINIAL = [[0.034, -0.3], [0.034, -0.02], [0.05, 0], [0.05, 0.03], [0.03, 0.05], [0.042, 0.11], [0.03, 0.17], [0.012, 0.2], [0.001, 0.23]];
-  // a gutter along local a (a0..a1) on the eave at c = cs (side: which way is out), its rim at yr: a half-round with a
-  // beaded front edge, stop-ends where it stops, and brackets every 0.8m screwed to the fascia
-  function eave(put, a0, a1, cs, side, yr, len0 = true, len1 = true) {
-    const L = a1 - a0, am = (a0 + a1) / 2, cg = cs + side * 0.09;
-    put(new THREE.BoxGeometry(L, 0.22, 0.05).translate(am, yr - 0.1, cs), WHITE);                                       // the fascia
-    put(halfRound(0.065, L, -1).translate(am, yr - 0.05, cg), BLACK);                                                   // the gutter
-    put(new THREE.CylinderGeometry(0.011, 0.011, L, 6).rotateZ(Math.PI / 2).translate(am, yr - 0.05, cg + side * 0.066), BLACK);   // its beaded edge
-    for (const [a, on] of [[a0 + 0.004, len0], [a1 - 0.004, len1]]) if (on) put(halfRound(0.07, 0.008, -1, false).translate(a, yr - 0.05, cg), BLACK);   // stop-ends
-    const n = Math.max(2, Math.round(L / 0.8));
-    for (let i = 0; i <= n; i++) { const a = a0 + 0.12 + (L - 0.24) * i / n;
-      put(halfRound(0.072, 0.028, -1).translate(a, yr - 0.05, cg), BLACK);                                               // the bracket's strap under it
-      put(new THREE.BoxGeometry(0.028, 0.07, 0.008).translate(a, yr - 0.1, cs + side * 0.029), BLACK); }                  // and its back plate on the fascia
-  }
-  // a pitched roof over a rectangle: two tiled slopes, boarded gables, white bargeboards with a bead and a finial at
-  // the top, white fascias and soffits, black half-round gutters, half-round ridge tiles lapped every 45cm
-  function roof(x0, x1, z0, z1, ye, ridge, pitchDeg, o = 0.32, oe = o, y0 = -1) {      // (o: out past the eaves; oe: out past the gables; y0: where it stands, for a dormer)
-    const t = Math.tan(pitchDeg * Math.PI / 180), X = ridge === 'x', hs0 = (X ? z1 - z0 : x1 - x0) / 2, m0 = X ? (z0 + z1) / 2 : (x0 + x1) / 2;
-    const v = { x0, x1, z0, z1, y0, top: (x, z) => ye + (hs0 - Math.abs((X ? z : x) - m0)) * t };
-    VOL.push(v); later.push(() => roofBuild(v, x0, x1, z0, z1, ye, X, pitchDeg, o, oe));
-  }
-  function roofBuild(v, x0, x1, z0, z1, ye, X, pitchDeg, o, oe) {
-    const p = pitchDeg * Math.PI / 180, t = Math.tan(p);
-    const A0 = X ? x0 : z0, A1 = X ? x1 : z1, C0 = X ? z0 : -x1, C1 = X ? z1 : -x0;      // (local: a along the ridge, c across it)
-    const W = (a, y, c) => (X ? [a, y, c] : [-c, y, a]), L2 = (q) => (X ? [q[0], q[2]] : [q[2], -q[0]]);
-    const sol = (a, y, c) => { const [x, , z] = W(a, y, c); return solidAt(x, y, z, v); };
-    const put = (g, c) => { if (!X) g.applyMatrix4(RY); col(g, c); };
-    const hs = (C1 - C0) / 2, cm = (C0 + C1) / 2, yr = ye + hs * t, yo = ye - o * t, sl = (hs + o) / Math.cos(p), aL = A0 - oe, aR = A1 + oe;
-    // the slopes (tile UVs: along the ridge, and down the slope)
-    poly('tile', [W(aL, yo, C0 - o), W(aR, yo, C0 - o), W(aR, yr, cm), W(aL, yr, cm)], (q) => { const [a, c] = L2(q); return [a / 1.2, Math.hypot(c - (C0 - o), q[1] - yo) / 1.2]; });
-    poly('tile', [W(aR, yo, C1 + o), W(aL, yo, C1 + o), W(aL, yr, cm), W(aR, yr, cm)], (q) => { const [a, c] = L2(q); return [a / 1.2, Math.hypot(c - (C1 + o), q[1] - yo) / 1.2]; });
-    for (const a of [A0, A1]) poly('board', [W(a, ye, C0), W(a, ye, C1), W(a, yr, cm)], (q) => [L2(q)[1] / 1.2, q[1] / 1.2]);          // the gables
-    // bargeboards up both rakes at both ends (where the gable's out in the open), a bead along their foot, a finial at the top
-    for (const [a, sa] of [[aL, -1], [aR, 1]]) { let any = false;
-      for (const [cs, s2] of [[C0 - o, -1], [C1 + o, 1]]) {
-        const ym = (yo + yr) / 2 - 0.08, cmid = (cs + cm) / 2; if (sol(a, ym, cmid) || sol(a - sa * 0.1, ym, cmid)) continue; any = true;
-        const bb = (g, dy) => { g.translate(0, dy, 0); g.rotateX(s2 < 0 ? -p : p); g.translate(a + sa * 0.02, ym, cmid); put(g, WHITE); };
-        bb(new THREE.BoxGeometry(0.05, 0.24, sl), 0); bb(bev(0.075, 0.035, sl, 0.012), -0.1); }
-      if (any) { const f = turned(FINIAL, 8); f.translate(a + sa * 0.035, yr + 0.06, cm); put(f, WHITE); } }
-    // the eaves both sides: fascia, gutter, soffit back to the wall (only where they're out in the open)
-    for (const [cs, side, cw] of [[C0 - o, -1, C0], [C1 + o, 1, C1]]) {
-      for (const [ra, rb] of clear(aL, aR, (a) => !sol(a, yo - 0.08, cs) && !sol(a, yo - 0.08, cs + side * 0.12) && !sol(a, yo - 0.2, cw + side * 0.02))) {
-        eave(put, ra, rb, cs, side, yo, true, true);
-        const sw = Math.abs(cw - cs) - 0.025; if (ye > Y0 + 0.5) put(new THREE.BoxGeometry(rb - ra, 0.02, sw).translate((ra + rb) / 2, yo - 0.18, cw - side * 0.001 + side * sw / 2), WHITE);   // the soffit
-      }
-    }
-    // the ridge: half-round tiles lapped every 45cm, along whatever of it is out in the open
-    for (const [ra, rb] of clear(aL, aR, (a) => !sol(a, yr - 0.06, cm))) {
-      put(halfRound(0.09, rb - ra, 1, false).translate((ra + rb) / 2, yr - 0.02, cm), 0x8a3a20);
-      for (let a = ra + 0.45; a < rb - 0.1; a += 0.45) put(halfRound(0.096, 0.035, 1).translate(a, yr - 0.02, cm), 0x7e341c);
-    }
-  }
-  // a lean-to: one tiled slope from the low side up to the high side ('x+': rising towards +x); no overhang where it
-  // meets the pub's wall at its far end (oz1)
-  function leanTo(x0, x1, z0, z1, ylo, yhi, o = 0, oz1 = 0) {      // (its low side's against the restaurant's taller wall: flashed in, no eave)
-    VOL.push({ x0, x1, z0, z1, y0: -1, top: (x) => ylo + (yhi - ylo) * (x - x0) / (x1 - x0) });
-    poly('tile', [[x0 - o, ylo, z1 + oz1], [x0 - o, ylo, z0 - o], [x1, yhi, z0 - o], [x1, yhi, z1 + oz1]], ([x, y, z]) => [z / 1.2, Math.hypot(x - (x0 - o), y - ylo) / 1.2]);
-    for (const z of [z0, z1]) poly('board', [[x0, Y0, z], [x1, Y0, z], [x1, yhi, z], [x0, ylo, z]], ([x, y]) => [x / 1.2, y / 1.2]);
-  }
+export async function buildExterior(k, scene, { blk, brick = null }) {
+  if (late()) await breath(); const BRICK = brick || photoBrickTex(), BOARD = boardTex(), TILE = tileTex();
+  const sh = shell(k, scene, { brick: BRICK, board: BOARD, tile: TILE, dark: () => tileTex(['#6a5244', '#735a4a', '#604a3e', '#7a6252', '#584438']) }), { col, B, BV, TB, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, face, beam, tube } = sh;
+  const BLACK = 0x161616, BK = 0x1a1b1d, air = (x0, x1, y0, y1, z0, z1) => k.colliders.push({ min: new THREE.Vector3(x0, y0, z0), max: new THREE.Vector3(x1, y1, z1) });
+  const wallUV = (q) => [(q[0] + q[2]) / 1.2, q[1] / 1.2];
+  const wallX = (kind, x0, x1, y0, y1, z, nz) => face(kind, [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], wallUV, [0, 0, nz]), wallZ = (kind, z0, z1, y0, y1, x, nx) => face(kind, [[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], wallUV, [nx, 0, 0]);
+  // (where the boards stop and the brick starts: a black board along the foot of them, standing off the brick)
+  const foot = (x0, z0, x1, z1, y = 3.0) => { const X = Math.abs(x1 - x0) > Math.abs(z1 - z0); B(X ? Math.abs(x1 - x0) + 0.06 : 0.06, 0.16, X ? 0.06 : Math.abs(z1 - z0) + 0.06, (x0 + x1) / 2, y, (z0 + z1) / 2, 0x141518); };
 
-  // ---------------------------------------------------------------- the upper storeys and roofs
-  // Seen from the car park, left to right (as in the photos): the two-storey wing with the gold name on the tall
-  // block's side, the porch, the tall three-storey block over the entrance with its gable to the front, the long
-  // first-floor glazed walkway, and the hotel at the end of it: a separate two-storey block with gabled dormers, its
-  // ridge along the road. Every eave of the pub and the hotel is at one height (5.6m), the walkway's lower (5.0m), the
-  // tall block's 8.3m; the hotel's back slope and the bar's front slope meet in a valley; the walkway dies into the
-  // walls at either end. (The upper floors only: the ground floor, inside, is just as it was.)
-  const HX0 = -13.4, HX1 = -4.44, HZ0 = -16.2, WZ0 = -15.75;      // the hotel's west and east ends, its front; the walkway's front
-  // a block: its footprint, where the boarding starts and stops, which way the ridge runs, how steep
-  const blocks = [
-    { x0: 1.4, x1: 6.12, z0: -14.24, z1: -7.2, y1: 8.3, ridge: 'z', pitch: 52 },           // the tall block over the entrance
-    { x0: 6.12, x1: 10.68, z0: -6.84, z1: 7.92, y1: 5.6, ridge: 'z', pitch: 40 },          // right wing (staff room, keg room, back room)
-    { x0: -9.72, x1: 6.12, z0: -8.88, z1: 0.36, y1: 5.6, ridge: 'x', pitch: 32 },          // the bar and the pub floor, front half
-    { x0: -9.72, x1: 6.12, z0: 0.36, z1: 7.92, y1: 5.6, ridge: 'x', pitch: 32 },           // ...back half
-    { x0: HX0, x1: HX1, z0: HZ0, z1: -8.88, y1: 5.6, ridge: 'x', pitch: 40 },              // the hotel (over the men's toilets and the restaurant's kitchen)
-  ];
-  // (the ground floor's ceiling is at 3m (pub.js H), and nothing of the floors above comes down past it: the boarding
-  // starts just over it and the band only runs round the outside. They were solid slabs down to 2.93m, so from inside
-  // the pub its ceiling was their underside: 250m2 of plain board with the ceiling's lamps buried in it, and the Ladies'
-  // ceiling black (map audit 'lid', 2.31.225))
-  const Y0 = 2.95, FL = 3.006;
-  for (const b of blocks) {
-    const W = b.x1 - b.x0, D = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-    if (late()) await breath(); TB('board', W, b.y1 - FL, D, cx, (FL + b.y1) / 2, cz);
-    roof(b.x0, b.x1, b.z0, b.z1, b.y1, b.ridge, b.pitch); b.vol = VOL[VOL.length - 1];
-    // a white band where the brick stops and the boarding starts: along each side that has the open air on one side of it
-    // (not across a room: where there are rooms both sides it's indoors), 3cm proud, its inner half in the wall's top
-    // (10cm deep: 3 proud, 7 in, over the wall it stands on)
-    const open = (x, z) => !ceiled(x, z);
-    for (const [z, s] of [[b.z0, -1], [b.z1, 1]]) for (const [a0, a1] of clear(b.x0 - 0.03, b.x1 + 0.03, (x) => open(x, z + s * 0.15) || open(x, z - s * 0.15))) band(a1 - a0, 0.1, (a0 + a1) / 2, z - s * 0.02);
-    for (const [x, s] of [[b.x0, -1], [b.x1, 1]]) for (const [a0, a1] of clear(b.z0 - 0.03, b.z1 + 0.03, (z) => open(x + s * 0.15, z) || open(x - s * 0.15, z))) band(0.1, a1 - a0, x - s * 0.02, (a0 + a1) / 2);
-  }
-  function band(w, d, x, z) { B(w, 0.08, d, x, Y0 + 0.02, z, 0xe8e4dc); }
-  // black corner boards up every corner of the boarding that stands out in the open (not where a block meets another)
-  later.push(() => { for (const b of blocks) for (const [x, sx] of [[b.x0, -1], [b.x1, 1]]) for (const [z, sz] of [[b.z0, -1], [b.z1, 1]]) {
-    const ym = (Y0 + b.y1) / 2; if (solidAt(x + sx * 0.2, ym, z - sz * 0.1, b.vol) || solidAt(x - sx * 0.1, ym, z + sz * 0.2, b.vol) || solidAt(x + sx * 0.2, ym, z + sz * 0.2, b.vol)) continue;
-    B(0.1, b.y1 - Y0 - 0.07, 0.1, x + sx * 0.02, (Y0 + 0.06 + b.y1 - 0.01) / 2, z + sz * 0.02, 0x141414); } });
-  // the hotel's ground floor: brick, out in front of the restaurant's kitchen (the men's toilets' own front wall carries
-  // on along the same line); solid, and food bounces off it
-  TB('brick', -10.2 - HX0, 3.0, -14.57 - HZ0, (HX0 - 10.2) / 2, 1.5, (HZ0 - 14.57) / 2);      // (up to the band's middle, as the pub's walls go: its top isn't level with the brick faces' (2.95), and the band hides the 6mm under the boarding)
-  k.colliders.push({ min: new THREE.Vector3(HX0, 0, HZ0), max: new THREE.Vector3(-10.2, 8.8, -14.5) }, { min: new THREE.Vector3(-10.2, 0, HZ0), max: new THREE.Vector3(HX1, 8.8, HZ0 + 0.06) });
-  // the walkway: black boarding on the first floor with a band of windows along the front, its own tiled roof, its
-  // floor out past the brick below on black posts (a covered way under it); behind it, a flat roof over the ground floor
-  { const z0 = WZ0, z1 = -12.2, x0 = HX1, x1 = 1.4;
-    TB('board', x1 - x0, 5.0 - FL, z1 - z0, (x0 + x1) / 2, (FL + 5.0) / 2, (z0 + z1) / 2); roof(x0, x1, z0, z1, 5.0, 'x', 30, 0.28, 0.12);
-    B(x1 - x0 - 0.12, 0.1, -15.24 - z0, (x0 + 0.12 + x1) / 2, 2.93, (z0 - 15.24) / 2, 0x1c1c1c); B(x1 - x0 - 0.1, 0.12, 0.05, (x0 + 0.12 + x1 + 0.02) / 2, 3.0, z0 - 0.02, 0xe8e4dc);      // (from the hotel wall's brick face)
-    for (const x of [x0 + 0.2, -1.55, 1.0]) { B(0.16, 2.9, 0.16, x, 1.45, z0 + 0.1, 0x1a1a1a); blk(x - 0.12, z0 - 0.02, x + 0.12, z0 + 0.22, 2.9); }
-    k.colliders.push({ min: new THREE.Vector3(x0, 2.9, z0), max: new THREE.Vector3(x1, 6.0, -15.12) });
-    const fr = new THREE.BoxGeometry(x1 - x0, 0.12, -8.88 - z1); fr.translate((x0 + x1) / 2, FL + 0.06, (z1 - 8.88) / 2); col(fr, 0x45484e);       // (the flat roof: over the Ladies' ceiling)
-    B(x1 - x0, 0.16, 0.1, (x0 + x1) / 2, 3.1, z1 + 0.05, 0xe8e4dc); }
-  // the restaurant kitchen's corner past the hotel's end gets a flat roof too (like the restaurant's own)
-  { const P = [[-16.88, -14.45], [HX0, -14.45], [HX0, -8.88], [-14.4, -8.88], [-13.8, -9.78]], sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(sh);
-    g.rotateX(-Math.PI / 2); g.translate(0, 3.1, 0); col(g, 0x45484e); B(HX0 + 16.74, 0.14, 0.26, (HX0 - 16.74) / 2, 3.1, -14.45 - 0.04, 0xe8e4dc); }
-  // the tall block's upper floors overhang the angled wall by the side door: a black post carries the corner, and the
-  // short wall at the back of the recess is brick like the rest
-  B(0.18, FL, 0.18, 6.02, FL / 2, -9.05, 0x1a1a1a); blk(5.88, -9.19, 6.16, -8.91, 2.95);
-  // (and its white soffit, where the band's slab used to show from under the overhang: out to the walls' middles, so none
-  // of it's over the entrance inside)
-  { const P = [[4.2, -14.24], [6.12, -14.24], [6.12, -8.88], [3.72, -8.88], [5.64, -11.28], [5.64, -13.2], [4.2, -14.16]];
-    const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2); g.translate(0, Y0 - 0.02, 0); col(g, 0xe8e4dc); }
-  TB('brick', 6.12 - 3.72, Y0, 0.04, (3.72 + 6.12) / 2, Y0 / 2, -8.88 - 0.12);
-  // single-storey bits get lean-to roofs: the kitchen against the pub; the gambling room a little gable of its own
-  leanTo(-13.8, -9.72, -8.88, 2.04, 3.0, 4.6);
-  roof(4.68, 9.0, 7.92, 15.48, 3.0, 'z', 35);
+  // ---------------------------------------------------------------- THE PUB: two tall blocks side by side, three floors under two steep roofs (an M from the front and the back)
+  const NE = { x0: -1.8, x1: 6.28, z0: -14.34, z1: 8.04 }, NW = { x0: -9.88, x1: -1.8, z0: -16.24, z1: 8.04 };
+  const rNE = roof({ ax: 'z', a0: NE.z0, a1: NE.z1, c0: NE.x0, c1: NE.x1, e0: 9, ry: 12.2, walls: 2.98, sides: [0, 1], eaves: [0, 1] });
+  const rNW = roof({ ax: 'z', a0: NW.z0, a1: NW.z1, c0: NW.x0, c1: NW.x1, e0: 9, ry: 12.2, walls: 2.98, sides: [1, [[NW.z0, NE.z0]]], eaves: [1, [[NW.z0 - 0.3, NE.z0 - 0.2]]] });
+  if (late()) await breath(); solar(rNE, 1, -13.4, 1.15, 5, 2); solar(rNE, 1, 2.9, 1.15, 4, 2); solar(rNW, 1, -15.2, 1.3, 10, 2); solar(rNW, 1, -3.4, 1.3, 10, 2);
+  for (const [x, z] of [[NE.x1, NE.z0], [NW.x0, NW.z0], [NW.x0, NW.z1], [NE.x1, NE.z1], [NW.x1, NW.z0]]) B(0.1, 6.0, 0.1, x + (x > 0 ? 0.01 : x < -5 ? -0.01 : 0.01), 6.0, z + (z > 0 ? 0.01 : -0.01), 0x141414);      // (the corner boards)
+  foot(NW.x0, NW.z0, NW.x1, NW.z0); foot(NE.x0, NE.z0, NE.x1, NE.z0); foot(NE.x1, NE.z0, NE.x1, -6.98); foot(NW.x0, -16.2, NW.x0, -8.9);
+  // (the left block's corner hangs out over the ground floor's: its white underside, and the post it stands on)
+  B(NW.x1 + 4.44, 0.05, 1.1, (NW.x1 - 4.44) / 2, 2.96, -15.68, 0xe8e4dc); B(0.16, 2.95, 0.16, -1.92, 1.475, -16.1, BK); blk(-2.04, -16.22, -1.8, -15.98, 2.95);
+  // the front: two wide windows at the top of the left block and two under them, one in the right one's gable; round the corner over the porch, one above the other
+  for (const x of [-7.75, -3.95]) { win(x, NW.z0, 0, -1, 7.65, 1.9, 1.05, 3, { open: x < -5 ? [0] : [2] }); win(x, NW.z0, 0, -1, 4.6, 1.05, 1.05, 2, { open: [1] }); }
+  win(2.24, NE.z0, 0, -1, 7.55, 1.0, 1.1, 1, { open: [0] }); win(NE.x1, -10.5, 1, 0, 7.45, 1.5, 1.1, 2, { open: [1] }); win(NE.x1, -10.5, 1, 0, 4.45, 1.5, 1.1, 2, { open: [0] }); win(NW.x1, -15.3, 1, 0, 7.6, 0.8, 1.0, 1);
+  win(NW.x0, -12.6, -1, 0, 7.6, 0.9, 1.05, 1); win(NW.x0, 6.4, -1, 0, 7.6, 0.9, 1.05, 1, { open: [0] }); win(NW.x0, 7.0, -1, 0, 4.7, 0.6, 0.6, 1);
+  if (late()) await breath();      // the back, over the flat roofs
+  win(-6.5, NW.z1, 0, 1, 7.55, 2.0, 1.0, 3, { open: [1] }); win(-3.9, NW.z1, 0, 1, 7.55, 0.9, 1.0, 1); win(-8.7, NW.z1, 0, 1, 4.5, 0.9, 1.15, 1, { open: [0] }); win(-6.9, NW.z1, 0, 1, 4.5, 0.9, 1.15, 1);
+  win(3.9, NE.z1, 0, 1, 7.55, 1.8, 1.0, 2, { open: [0] }); win(1.4, NE.z1, 0, 1, 7.55, 0.9, 1.0, 1); win(4.4, NE.z1, 0, 1, 4.5, 1.2, 1.15, 2);
+  // (the steakhouse's board on the brick by the door, under the bridge)
+  BV(1.75, 0.95, 0.05, -2.05, 1.75, -15.27, 0x101011, 0, 0.015); k.label("Angela's\nSTEAKHOUSE RESTAURANT", 1.68, 0.88, [-2.05, 1.75, -15.3], [0, Math.PI, 0], { bg: '#101011', fg: '#d8b25a', border: '#8a6a2c', size: 90 });
+  // the ground floor at the front: the toilets' frosted ones
+  for (const x of [-9.2, -7.3, -5.4]) win(x, -16.2, 0, -1, 2.0, 0.85, 0.62, 1, { open: x < -9 ? [0] : [] }); for (const x of [-3.5, -0.6]) win(x, -15.24, 0, -1, 2.0, 0.85, 0.62, 1);
+  air(NW.x0, NE.x1, 3.4, 12, NE.z0, NE.z1); air(NW.x0, NW.x1, 3.4, 12, NW.z0, NE.z0);
 
-  // ---------------------------------------------------------------- windows: white uPVC casements with top openers
-  // on a wall facing (nx, nz) at the point (x, z): w x h, its middle at height y. Panes: how many side by side
-  const win = (x, z, nx, nz, y, w, h, panes = 2, frosted = false) => {
-    const ux = -nz, uz = nx, ry = Math.atan2(-uz, ux), at = (s, d) => [x + ux * s + nx * (d - 0.03), z + uz * s + nz * (d - 0.03)];      // (d - 0.03: the glass's back on the wall)
-    (k.wxWindows = k.wxWindows || []).push({ x: x + nx * 0.032, z: z + nz * 0.032, nx, nz, y, w, h });      // (weather.js: lit up at night)
-    { const [px, pz] = at(0, 0.031); B(w, h, 0.04, px, y, pz, frosted ? 0xdfe8ec : GLASS, ry); }
-    if (!frosted) { const [px, pz] = at(0, 0.045); B(w * 0.94, h * 0.3, 0.02, px, y + h * 0.3, pz, SKY, ry); }            // the sky in the top half
-    const fr = (ww, hh, s, yy) => { const [px, pz] = at(s, 0.07); BV(ww, hh, 0.07, px, yy, pz, WHITE, ry); };
-    fr(w + 0.1, 0.07, 0, y + h / 2); fr(w + 0.1, 0.07, 0, y - h / 2); fr(0.07, h + 0.1, -w / 2, y); fr(0.07, h + 0.1, w / 2, y);
-    for (let i = 1; i < panes; i++) fr(0.06, h, -w / 2 + i * w / panes, y);
-    fr(w, 0.06, 0, y + h * 0.22);                                                                           // the transom: the top openers above it
-    for (let i = 0; i < panes; i++) { const sc = -w / 2 + (i + 0.5) * w / panes, [px, pz] = at(sc, 0.11); BV(0.08, 0.018, 0.018, px, y + h * 0.22 - 0.035, pz, 0xe8e8e4, ry, 0.006); }   // the openers' handles, on the transom
-    { const [px, pz] = at(0, 0.11); BV(w * 0.6, 0.022, 0.012, px, y + h / 2, pz, 0xe8e8e4, ry, 0.005); }        // the trickle vent in the head
-    { const [px, pz] = at(0, 0.1); BV(w + 0.2, 0.05, 0.14, px, y - h / 2 - 0.06, pz, WHITE, ry, 0.01); const [qx, qz] = at(0, 0.16); B(w + 0.2, 0.014, 0.016, qx, y - h / 2 - 0.09, qz, WHITE, ry); }        // the sill and its drip
-  };
-  // the tall block: two up the middle floor, one at the top (centred under the gable), and its sides: the top floor
-  // both sides, the floor below only where nothing's against it (the name's on the car park side, the walkway's on the other)
-  for (const x of [2.55, 4.95]) win(x, -14.24 - 0.02, 0, -1, 4.35, 0.95, 1.1);
-  win(3.75, -14.24 - 0.02, 0, -1, 6.95, 0.9, 1.0);
-  if (late()) await breath(); for (const z of [-12.6, -9.4]) { win(6.12 + 0.02, z, 1, 0, 6.95, 0.9, 1.0); win(1.4 - 0.02, z, -1, 0, 6.95, 0.9, 1.0); }
-  win(1.4 - 0.02, -9.9, -1, 0, 4.35, 0.95, 1.1);
-  // the hotel: four bays, the same columns on both floors, gabled dormers over the middle two; a window in each gable
-  const HC = [0, 1, 2, 3].map(i => HX0 + (HX1 - HX0) * (i + 0.5) / 4);
-  if (late()) await breath(); for (const x of HC) win(x, HZ0 - 0.02, 0, -1, 4.3, 1.0, 1.15);
-  if (late()) await breath(); for (const x of HC.slice(0, 3)) win(x, HZ0 - 0.02, 0, -1, 1.55, 1.0, 1.15);
-  for (const x of [HC[1], HC[2]]) { TB('board', 1.5, 1.4, 2.4, x, 6.55, HZ0 + 2.0); roof(x - 0.75, x + 0.75, HZ0 + 0.8, HZ0 + 3.2, 7.25, 'z', 45, 0.14, 0.14, 5.85); win(x, HZ0 + 0.8 - 0.02, 0, -1, 6.72, 0.85, 0.72); }
-  if (late()) await breath(); for (const z of [-14.2, -10.9]) win(HX0 - 0.02, z, -1, 0, 4.3, 1.0, 1.15);
-  win(HX0 - 0.02, (HZ0 - 8.88) / 2, -1, 0, 6.9, 0.6, 0.75, 1); win(HX1 + 0.02, -11.3, 1, 0, 6.9, 0.6, 0.75, 1);
-  // the hotel's front door, in the last bay: a maroon door with a fanlight, a little canopy, the board over it
-  { const x = HC[3], z = HZ0 - 0.02; B(1.06, 2.3, 0.08, x, 1.15, z - 0.02, WHITE); B(0.9, 2.05, 0.06, x, 1.03, z - 0.05, 0x7a1a2e); B(0.84, 0.28, 0.04, x, 2.15, z - 0.07, SKY);
-    B(0.04, 0.04, 0.1, x + 0.32, 1.05, z - 0.1, 0xc9a24a); B(1.5, 0.08, 0.7, x, 2.55, z - 0.35, WHITE); B(1.5, 0.04, 0.66, x, 2.5, z - 0.35, BLACK);
-    if (late()) await breath(); k.label('THE OYSTERFLEET HOTEL', 1.5, 0.24, [x, 2.73, z - 0.03], [0, Math.PI, 0], { bg: '#7a1a2e', fg: '#f4f0e6', border: null, size: 70 }); k.halo(x, 2.4, z - 0.4, 0.7, 0xffd890); }
-  // the right wing: the big windows at the front (like the photo's), then all down its side and on the back
-  if (late()) await breath(); for (const x of [7.25, 9.55]) win(x, -6.84 - 0.02, 0, -1, 4.3, 1.5, 1.35, 3);
-  if (late()) await breath(); for (const z of [-4.2, -0.8, 2.6, 6.0]) win(10.68 + 0.02, z, 1, 0, 4.3, 1.3, 1.25, 2);
-  win(8.4, 7.92 + 0.02, 0, 1, 4.3, 1.3, 1.25, 2);
-  // the back of the pub (seen over the conservatory from the garden)
-  if (late()) await breath(); for (const x of [-8.2, -5.4, -2.6, 0.2, 3.0]) win(x, 7.92 + 0.02, 0, 1, 4.3, 1.1, 1.15, 2);
-  // the ground floor under the walkway: the frosted toilet windows in white frames (the hotel has its own, above)
-  if (late()) await breath(); for (const x of [-3.2, -1.6]) win(x, -15.12 - 0.12, 0, -1, 2.0, 0.75, 0.6, 2, true);
-  // the walkway's band of windows: wide white frames, narrow black piers between, all along the front
-  if (late()) await breath(); for (let i = 0; i < 5; i++) win(HX1 + (1.4 - HX1) * (i + 0.5) / 5, WZ0 - 0.02, 0, -1, 4.12, 1.0, 0.95, 2);
+  // ---------------------------------------------------------------- THE WING ON THE CAR PARK: its end wall's the one you drive past, a clipped gable with a gutter along the top of it;
+  // the eave's high at the front, where the gold name is, and comes right down to the ground floor at the back
+  if (late()) await breath(); const EW = { x0: 6.28, x1: 10.84, z0: -6.98, z1: 8.24 };
+  const rE = roof({ ax: 'x', a0: 3.3, a1: EW.x1, c0: EW.z0, c1: EW.z1, e0: 5.6, e1: 3.35, rc: -1.55, ry: 11.35, hip1: 9.0, end0: false, walls: 2.98, sides: [[[EW.x0, EW.x1]], [[EW.x0, EW.x1]]], eaves: [[[EW.x0 + 0.05, EW.x1 + 0.3]], [[EW.x0 + 0.05, EW.x1 + 0.3]]] });
+  solar(rE, 0, 6.75, 1.0, 4, 2); foot(EW.x1, EW.z0, EW.x1, EW.z1); foot(EW.x0, EW.z0, EW.x1, EW.z0);
+  for (const [z, w, h] of [[-2.9, 0.62, 0.95], [0.05, 0.62, 0.95], [1.05, 0.5, 0.85]]) win(EW.x1, z, 1, 0, 8.25, w, h, 1, { open: z < -2 ? [0] : [], top: 0.4 });
+  { const r = roof({ ax: 'z', a0: 0.6, a1: 4.3, c0: 6.7, c1: 8.3, e0: 8.2, ry: 9.05, end0: false, o: 0.18, og: 0.24, walls: 6.3 }); void r; win(7.5, 4.3, 0, 1, 7.55, 1.1, 1.05, 2, { open: [0] }); }      // (the dormer on its back slope)
+  air(EW.x0, EW.x1, 3.4, 9, EW.z0, EW.z1);
+  // what's on that wall: the black cable tray along the top of the brick with its loops, the downpipe from the gutter in the middle of the gable, the doors, the notices, the bins' picket pen
+  { const X = EW.x1 + 0.02, G = 0x2a2c30; B(0.05, 0.1, 13.4, X + 0.02, 2.86, 0.9, 0x1c1d20); for (let z = -5.4; z < 7.6; z += 0.9) B(0.02, 0.16, 0.05, X + 0.05, 2.87, z, 0x101113);
+    for (const [z0, z1, y] of [[3.2, 7.5, 2.6], [-1.9, 3.1, 2.74], [-4.6, -3.1, 2.3]]) { let p = null; for (let i = 0; i <= 10; i++) { const t = i / 10, q = [X + 0.02, y - Math.sin(t * Math.PI) * 0.09, z0 + (z1 - z0) * t]; if (p) tube(p, q, 0.014, i % 2 ? 0x8d9096 : 0x85888e, 5); p = q; } }
+    pipe(X - 0.02, -1.15, 0, 8.9, 1, 0); pipe(X - 0.02, EW.z0 + 0.25, 0, 5.3, 1, 0);
+    door(X, 5.3, 1, 0, { w: 0.95, h: 2.1, c: 0x241f1d, plank: 7 }); door(X, -0.35, 1, 0, { w: 0.8, h: 2.05, c: 0x1f1c1b, plank: 6 }); door(X, -2.75, 1, 0, { w: 0.78, h: 2.05, c: 0x2a2422, leaves: 2, plank: 6 }); door(X, 7.25, 1, 0, { w: 0.5, h: 1.5, c: 0x2a2624, plank: 3, step: 0.2 });
+    if (late()) await breath(); const note = (t, w, h, y, z, o) => k.label(t, w, h, [X + 0.04 + (o.off || 0), y, z], [0, Math.PI / 2, 0], { border: null, size: 54, ...o });
+    note('DANGER\nHIGH VOLTAGE', 0.24, 0.24, 1.72, 5.3, { bg: '#ffd21a', fg: '#111', border: '#111', off: 0.06 }); note('FIRE DOOR\nKEEP SHUT', 0.2, 0.13, 1.45, 5.3, { bg: '#1f5fb0', fg: '#fff', off: 0.06, size: 70 });
+    note('POLITE NOTICE\nPARKING IS FOR PATRONS\nOF THE OYSTERFLEET ONLY', 0.5, 0.56, 2.15, 2.15, { bg: '#f6c9d6', fg: '#8c1034', border: '#fff' }); note('CCTV IN\nOPERATION', 0.2, 0.26, 1.72, 2.15, { bg: '#fff', fg: '#222' });
+    note('DELIVERIES\nRING BELL', 0.34, 0.42, 1.6, -3.1, { bg: '#f4f4f0', fg: '#333', off: 0.06 }); note('KITCHEN\nNO ENTRY', 0.3, 0.34, 1.75, -6.2, { bg: '#b3202c', fg: '#fff' });
+    // the electric car's charger, its lead coiled on a hook
+    BV(0.14, 0.42, 0.26, X + 0.08, 1.35, 6.62, 0x16181b, 0, 0.03); B(0.01, 0.1, 0.14, X + 0.155, 1.44, 6.62, 0x2a6a4a); { const g = new THREE.TorusGeometry(0.13, 0.016, 6, 18); g.rotateY(Math.PI / 2); g.translate(X + 0.09, 1.02, 6.62); col(g, 0x101214); } note('EV CHARGING', 0.24, 0.12, 1.72, 6.62, { bg: '#f4f4f0', fg: '#1b6a3a', size: 70 });
+    // two bulkhead lamps over the doors, and a floodlight up by the gutter
+    for (const z of [-0.35, 5.3]) { BV(0.1, 0.1, 0.26, X + 0.06, 2.42, z, 0xe8e6dc, 0, 0.03); k.halo(X + 0.14, 2.42, z, 0.5, 0xfff0cc); }
+    // the bins' pen: black palings on rails, leaning a bit, a bin behind them
+    for (let i = 0; i < 11; i++) { const z = -5.95 + i * 0.16; B(0.02, 1.35 + (i * 0.37 % 1) * 0.07, 0.11, X + 0.95, 0.72, z, i % 3 ? 0x1a1a1c : 0x222225); } for (let i = 0; i < 6; i++) for (const z of [-6.02, -4.2]) B(0.11, 1.38, 0.02, X + 0.08 + i * 0.16, 0.71, z, 0x1b1b1d);
+    for (const y of [0.35, 1.1]) B(0.04, 0.07, 1.8, X + 0.92, y, -5.11, 0x141416); BV(0.6, 1.02, 0.56, X + 0.42, 0.55, -5.5, 0x3a3d42, 0, 0.04); BV(0.64, 0.07, 0.6, X + 0.42, 1.09, -5.5, 0x2a2c30, 0, 0.02); BV(0.56, 1.0, 0.56, X + 0.42, 0.54, -4.72, 0x4a2c1c, 0, 0.04); BV(0.6, 0.07, 0.6, X + 0.42, 1.08, -4.72, 0x3a2216, 0, 0.02);
+    blk(10.6, -6.08, X + 0.98, -4.14, 1.45); void G; }
 
-  // ---------------------------------------------------------------- downpipes, the name, the plaque
-  const pipe = (x, z, yTop, ox = 0, oz = -1) => { const g = new THREE.CylinderGeometry(0.04, 0.04, yTop, 10); g.translate(x, yTop / 2, z); col(g, BLACK);
-    for (let y = 0.6; y < yTop; y += 1.2) { { const br = new THREE.CylinderGeometry(0.05, 0.05, 0.035, 12); br.translate(x, y, z); col(br, BLACK); } const sk = new THREE.CylinderGeometry(0.046, 0.046, 0.05, 10); sk.translate(x, y + 0.08, z); col(sk, BLACK); }   // a collar bracket, a socket at each joint
-    { const hd = new THREE.CylinderGeometry(0.09, 0.05, 0.16, 10); hd.translate(x, yTop - 0.25, z); col(hd, BLACK); }   // the hopper head at the top
-    const sh = new THREE.CylinderGeometry(0.05, 0.04, 0.2, 8); sh.translate(x + ox * 0.02, 0.1, z + oz * 0.02); col(sh, BLACK); };   // (the shoe: off the wall, the pipes are set right against it)
-  if (late()) await breath(); for (const [x, z, yt, ox = 0, oz = -1] of [[HX0 + 0.16, HZ0 - 0.1, 5.25], [HX1 - 0.16, HZ0 - 0.1, 5.25], [6.29, -7.01, 5.25], [10.5, -6.97, 5.25], [10.81, 7.86, 5.25, 1, 0], [-9.9, 7.98, 5.25, 0, 1]]) pipe(x, z, yt, ox, oz);
-  // OYSTERFLEET / HOTEL / PUB & RESTAURANT in gold serif capitals on the tall block's side, the first floor facing the car park (left of the porch, as in the photos)
+  // ---------------------------------------------------------------- over the kitchens: the low wing to the restaurant (clipped the same, its tiles coming down nearly to your head at the back), and the
+  // flat-topped bit in front of it
+  if (late()) await breath(); roof({ ax: 'x', a0: -14.4, a1: -8.1, c0: -8.9, c1: 5.3, e0: 5.6, e1: 3.3, rc: -1.9, ry: 10.3, hip0: 8.3, end1: false, walls: 2.98, sides: [[[-14.4, -9.88]], [[-14.4, -9.88]]], eaves: [[[-14.7, -9.95]], [[-14.7, -9.95]]] });
+  for (const z of [-3.1, -0.9]) win(-14.4, z, -1, 0, 7.6, 0.85, 1.0, 1, { open: z < -2 ? [0] : [] }); win(-14.4, -5.6, -1, 0, 5.3, 0.6, 0.6, 1);
+  roof({ ax: 'z', a0: -1.4, a1: 1.5, c0: -12.95, c1: -11.35, e0: 8.15, ry: 9.0, end0: false, o: 0.18, og: 0.24, walls: 6.4 }); win(-12.15, 1.5, 0, 1, 7.5, 1.1, 0.95, 2, { open: [1] });
+  wallX('board', -13.5, NW.x0, 3.0, 6.3, -14.62, -1); wallZ('board', -14.62, -8.9, 3.0, 6.3, -13.5, -1); flat([[-13.5, -14.62], [NW.x0, -14.62], [NW.x0, -8.9], [-13.5, -8.9]], 6.3, { edges: [0, 3] }); foot(-13.5, -14.62, NW.x0, -14.62); win(-11.7, -14.62, 0, -1, 4.7, 1.0, 1.05, 2, { open: [0] });
+  flat([[-16.88, -14.58], [-13.5, -14.58], [-13.5, -8.88], [-14.4, -8.88], [-13.9, -9.7]], 3.12, { edges: [0] });
+  air(-14.4, NW.x0, 3.4, 9, -14.6, 5.3);
+
+  // ---------------------------------------------------------------- the back: flat roofs over the conservatory and the gambling room, and the eight-sided tower up on them, its windows all round
+  flat([[-9.95, 8.04], [4.72, 8.04], [4.72, 16.32], [-9.95, 16.32]], 3.14, { edges: [2, 3] }); flat([[4.72, 8.04], [9.14, 8.04], [9.14, 15.62], [4.72, 15.62]], 3.12, { edges: [1, 2] });
+  if (late()) await breath(); { const cx = -1.6, cz = 10.9, R = 3.5, P = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; P.push([cx + Math.cos(a) * R, cz + Math.sin(a) * R]); }
+    for (let i = 0; i < 8; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % 8], mx = (ax + bx) / 2, mz = (az + bz) / 2, nx = (mx - cx) / Math.hypot(mx - cx, mz - cz), nz = (mz - cz) / Math.hypot(mx - cx, mz - cz); if (mz < 8.3) continue;
+      face('board', [[ax, 3.1, az], [bx, 3.1, bz], [bx, 6.5, bz], [ax, 6.5, az]], (q) => [Math.hypot(q[0] - ax, q[2] - az) / 1.2, q[1] / 1.2], [nx, 0, nz]); const u = [bx - ax, bz - az], L = Math.hypot(...u);
+      if (nz > 0.9) { for (const s of [-0.62, 0.62]) win(mx + u[0] / L * s, mz + u[1] / L * s, nx, nz, 4.95, 1.0, 1.2, 1, { open: s > 0 ? [0] : [] }); } else if (nz > -0.1) win(mx, mz, nx, nz, 4.95, Math.abs(nx) > 0.9 ? 0.95 : 1.35, 1.2, Math.abs(nx) > 0.9 ? 1 : 2, { open: nx > 0 ? [0] : [] });
+      B(0.1, 3.4, 0.1, ax, 4.8, az, 0x141414, Math.atan2(nx, nz)); }
+    hipped({ pts: P, ye: 6.5, top0: [cx, cz - 0.3], yt: 9.05, o: 0.4, kind: 'tile', rd: [0x93452a, 0x7c3820] }); air(cx - 3.2, cx + 3.2, 3.2, 8, 8, cz + 3.2); }
+  // (the plant on the flat roof: two air conditioners on rubber feet, vents)
+  for (const [x, z] of [[6.0, 9.4], [7.5, 9.4]]) { BV(0.95, 0.72, 0.36, x, 3.55, z, 0xd4d4cc, 0, 0.03); { const g = new THREE.CylinderGeometry(0.28, 0.28, 0.03, 20); g.rotateX(Math.PI / 2); g.translate(x - 0.15, 3.55, z + 0.19); col(g, 0x2a2c2e); } for (const d of [-0.35, 0.35]) B(0.12, 0.08, 0.5, x + d, 3.16, z, 0x1a1a1a); }
+  for (const [x, z] of [[-7.5, 9.6], [3.6, 10.4], [6.6, 13.2]]) { const g = new THREE.CylinderGeometry(0.11, 0.11, 0.5, 12); g.translate(x, 3.38, z); col(g, 0x8a8e92); const h = new THREE.ConeGeometry(0.2, 0.14, 12); h.translate(x, 3.7, z); col(h, 0x7a7e82); }
+
+  // ---------------------------------------------------------------- THE RESTAURANT'S ROOFS: grey slate, hipped, one over the dining room and one over the side room, white eaves over the pointed windows
+  if (late()) await breath(); hipped({ pts: [[-26.26, -14.5], [-16.88, -14.5], [-14.2, -9.7], [-14.2, 5.16], [-17.6, 10.34], [-27.42, 10.34], [-29.3, 6.76], [-29.3, -10.92]], ye: 3.22, top0: [-21.8, -7.1], top1: [-21.8, 2.9], yt: 7.9, o: 0.36 });
+  hipped({ pts: [[-39.1, -8.62], [-29.2, -8.62], [-29.2, 3.34], [-39.1, 3.34]], ye: 3.16, top0: [-34.2, -3.5], top1: [-34.2, -1.8], yt: 6.5, o: 0.36 });
+  for (const [x, z, nx, nz, w, y0, y1, kind] of REST_WIN) { const X = x + nx * 0.13, Z = z + nz * 0.13; if (kind === 'frost') win(X, Z, nx, nz, (y0 + y1) / 2, w + 0.1, y1 - y0 + 0.1, w > 1 ? 3 : 1, { top: 0 }); else if (kind === 'exit') door(X, Z, nx, nz, { w: w + 0.05, h: y1, c: 0xf0f0ec, frame: 0xf4f4f0, plank: 1, glass: true }); else gothic(X, Z, nx, nz, y0, w, y1 - y0, Math.max(2, Math.round(w / 0.62))); }
+
+  // ---------------------------------------------------------------- THE HOTEL: three blocks in a row facing the road, black boards over brick, orange roofs with the sun panels on, the first and the last clipped
+  // at both ends; the way through to the back under the middle one
+  const H = HOTEL, HE = 5.6, HR = 10.6, rH = [];
+  for (let i = 0; i < 3; i++) { if (late()) await breath(); const hip = i === 1 ? null : 8.75; rH.push(roof({ ax: 'z', a0: H.n, a1: H.s, c0: H.x[i + 1], c1: H.x[i], e0: HE, ry: HR, hip0: hip, hip1: hip, walls: 2.9, sides: [i === 2 ? 1 : 0, i === 0 ? 1 : 0], eaves: [i === 2 ? 1 : 0, i === 0 ? 1 : 0] })); }
+  if (late()) await breath(); solar(rH[0], 1, -42.6, 2.0, 12, 3); for (const i of [1, 2]) { solar(rH[i], 1, -43.2, 2.3, 5, 2); solar(rH[i], 1, -33.0, 2.3, 4, 2); }
+  for (const vx of [H.x[1], H.x[2]]) { roof({ ax: 'x', a0: vx - 3.4, a1: vx + 3.4, c0: -37.6, c1: -34.0, e0: 6.7, ry: 8.5, end0: false, end1: false, o: 0.05, eaves: [0, 0] }); const g = new THREE.CylinderGeometry(0.2, 0.24, 1.1, 12); g.translate(vx + 0.5, 8.6, -34.6); col(g, 0xe8e8e4); const c = new THREE.ConeGeometry(0.32, 0.22, 12); c.translate(vx + 0.5, 9.25, -34.6); col(c, 0xd8d8d4); }      // (the little roofs across the valleys, and their white vents)
+  for (const x of [H.x[1], H.x[2]]) for (const [z, n] of [[H.n, -1], [H.s, 1]]) pipe(x, z, 0, HE - 0.1, 0, n); for (const [x, z, nx, nz] of [[7.4, -43.7, 1, 0], [7.4, -32.1, 1, 0], [7.4, -27.9, 1, 0], [-27.4, -43.7, -1, 0]]) pipe(x, z, 0, HE - 0.25, nx, nz);
+  // the brick under them: the front and the back, the way through left open; the end by the drive brick by the corner, then boards right down to the ground
+  const [A0, A1] = H.arch, bi = 0.06; for (const [x0, x1] of [[H.x[3], A0], [A1, H.x[0]]]) { wallX('board', x0, x1, 0.5, 2.95, H.n, -1); wallX('brick', x0 - 0.02, x1 + 0.02, 0, 0.5, H.n - 0.03, -1); B(x1 - x0 + 0.06, 0.05, 0.1, (x0 + x1) / 2, 0.52, H.n - 0.03, 0x141414); }
+  for (const [z, n] of [[H.s - bi, 1]]) { wallX('brick', H.x[3] + bi, A0, 0, 2.95, z, n); wallX('brick', A1, H.x[0] - bi, 0, 2.95, z, n); foot(H.x[3], z - n * -0.05, H.x[0], z - n * -0.05, 2.92); }
+  wallZ('brick', -32.1, H.s - bi, 0, 2.95, H.x[0] - bi, 1); wallZ('board', H.n + bi, -32.1, 0.12, 2.95, H.x[0] - 0.01, 1); wallZ('brick', H.n + bi, -32.1, 0, 0.2, H.x[0] + 0.02, 1); wallZ('brick', H.n + bi, H.s - bi, 0, 2.95, H.x[3] + bi, -1); foot(H.x[0], -32.1, H.x[0], H.s, 2.92); foot(H.x[3], H.n, H.x[3], H.s, 2.92);
+  // the way through: brick either side, a timber ceiling, a lamp each end, the hotel's own door in it
+  for (const [x, n] of [[A0, 1], [A1, -1]]) wallZ('brick', H.n + bi, H.s - bi, 0, 2.95, x, n); for (let x = A0 + 0.1; x < A1; x += 0.2) B(0.19, 0.03, H.s - H.n - 0.1, x, 2.78, (H.n + H.s) / 2, Math.round(x * 5) % 2 ? 0x4a2c20 : 0x54331f); for (const z of [H.n + 0.03, H.s - 0.03]) B(A1 - A0, 0.26, 0.14, (A0 + A1) / 2, 2.84, z, 0x1a1a1c);
+  for (const z of [-41.5, -35.8, -30.0]) { BV(0.7, 0.07, 0.14, (A0 + A1) / 2, 2.73, z, 0xf4f2e6, 0, 0.02); k.halo((A0 + A1) / 2, 2.62, z, 0.8, 0xfff0cc); }
+  door(A1, -36.6, -1, 0, { w: 0.9, h: 2.1, c: 0x7a1a2e, frame: 0xf2f2ee, leaves: 2, plank: 1, glass: true, step: 0.06 }); if (late()) await breath(); k.label('THE OYSTERFLEET HOTEL\nRECEPTION', 1.7, 0.34, [A1 - 0.03, 2.46, -36.6], [0, -Math.PI / 2, 0], { bg: '#7a1a2e', fg: '#f4f0e6', border: null, size: 60 }); door(A0, -32.0, 1, 0, { w: 0.9, h: 2.05, c: 0x23201f });
+  // its windows: pairs of casements along the first floor, a pair high in each gable, the oriels under their little tiled gables
+  const pr = (L, z, n, y, w, h, p = 1) => { for (const [x, o] of L) win(x, z, 0, n, y, w, h, p, { open: o ? [p - 1] : [] }); };
+  if (late()) await breath(); for (const x of [5.3, -10, -21.6]) oriel(x, H.n, 0, -1, 4.35); for (const x of [-10, -21.6]) oriel(x, H.s, 0, 1, 4.35); oriel(H.x[0], -35.2, 1, 0, 4.35); if (late()) await breath();
+  pr([[2.5, 1], [1.0, 0], [-1.6, 1], [-3.0, 0], [-17.1, 0], [-18.5, 1], [-25.6, 0]], H.n, -1, 4.35, 0.85, 1.2); pr([[-6.5, 1], [-13.6, 0]], H.n, -1, 4.35, 1.5, 1.2, 2); pr([[2.35, 0], [0.85, 1], [-9.25, 0], [-10.75, 1], [-20.85, 1], [-22.35, 0]], H.n, -1, 7.75, 0.85, 1.2);
+  if (late()) await breath(); pr([[5.6, 1], [-2.6, 1], [-17.2, 0], [-18.7, 1], [-25.4, 1]], H.s, 1, 4.35, 0.85, 1.2); pr([[-6.6, 0], [-13.5, 1]], H.s, 1, 4.35, 1.5, 1.2, 2); pr([[2.35, 1], [0.85, 0], [-9.25, 1], [-10.75, 0], [-20.85, 0], [-22.35, 1]], H.s, 1, 7.75, 0.85, 1.2);
+  if (late()) await breath(); pr([[5.4, 0], [1.2, 0], [-2.4, 1], [-6.5, 0], [-15.0, 0], [-18.2, 1], [-21.6, 0], [-25.0, 0]], H.n, -1, 1.55, 1.25, 1.25, 2); pr([[5.6, 1], [3.4, 0], [-2.0, 1], [-4.9, 0], [-7.4, 1], [-15.0, 1], [-17.6, 0], [-20.2, 1], [-23.4, 0], [-25.9, 0]], H.s - bi, 1, 1.55, 0.95, 1.25);
+  for (const z of [-40.5, -36.6, -32.0]) win(H.x[3], z, -1, 0, 4.35, 0.85, 1.2, 1);
+  // the end by the drive: the black door with its step, the lamp over it, the notices, a satellite dish and a floodlight by the corner
+  { const X = H.x[0]; door(X, -32.85, 1, 0, { w: 0.92, h: 2.08, c: 0x18181a, step: 0.16 }); BV(0.1, 0.1, 0.28, X + 0.07, 2.52, -32.85, 0xe8e6dc, 0, 0.03); k.halo(X + 0.15, 2.5, -32.85, 0.5, 0xfff0cc); if (late()) await breath();
+    k.label('FIRE EXIT\nKEEP CLEAR', 0.24, 0.24, [X + 0.11, 1.95, -32.85], [0, Math.PI / 2, 0], { bg: '#ffd21a', fg: '#111', border: '#111', size: 60 }); k.label('POLITE NOTICE\nPARKING FOR PATRONS\nOF THE OYSTERFLEET ONLY', 0.62, 0.66, [X + 0.03, 1.75, -35.4], [0, Math.PI / 2, 0], { bg: '#f6c9d6', fg: '#8c1034', border: '#fff', size: 50 });
+    { const g = new THREE.SphereGeometry(0.34, 18, 8, 0, Math.PI * 2, 0, 0.75); g.scale(1, 0.55, 1); g.rotateZ(-Math.PI / 2 - 0.35); g.rotateY(0.5); g.translate(X + 0.18, 3.5, -28.6); col(g, 0x3a3d42); tube([X, 3.3, -28.6], [X + 0.3, 3.42, -28.6], 0.02, 0x2a2c30); tube([X + 0.25, 3.25, -28.6], [X + 0.52, 3.5, -28.45], 0.012, 0x2a2c30); BV(0.06, 0.06, 0.06, X + 0.53, 3.52, -28.44, 0x2a2c30); }
+    BV(0.12, 0.2, 0.3, X + 0.2, 3.2, -29.9, 0x1c1e22, 0, 0.02); B(0.01, 0.15, 0.25, X + 0.265, 3.19, -29.9, 0xfff3d0); tube([X, 3.2, -29.9], [X + 0.16, 3.2, -29.9], 0.02, 0x1c1e22); k.halo(X + 0.34, 3.15, -29.9, 1.1, 0xfff0cc); }
+  for (const [x0, x1] of [[H.x[3], A0], [A1, H.x[0]]]) { blk(x0, H.n, x1, H.s, 9); air(x0, x1, 0, 9, H.n, H.s); } air(H.x[3], H.x[0], 2.75, 9, H.n, H.s);
+  // the annex on its far end: one floor of brick under a big hipped roof with its top cut off flat
+  if (late()) await breath(); { const a = ANNEX, b = 0.02; wallX('brick', a.x0, a.x1, 0, 3.3, a.z0, -1); wallX('brick', a.x0, a.x1, 0, 3.3, a.z1, 1); wallZ('brick', a.z0, a.z1, 0, 3.3, a.x0, -1); void b; hipped({ pts: [[a.x0, a.z0], [a.x1, a.z0], [a.x1, a.z1], [a.x0, a.z1]], ye: 3.3, top0: [-30.9, -36.5], yt: 6.5, o: 0.4, kind: 'tile', rd: [0x93452a, 0x7c3820], flatTop: 2.3 });
+    win(-32.6, a.z0, 0, -1, 1.6, 1.3, 1.2, 2); win(-29.4, a.z0, 0, -1, 1.6, 1.3, 1.2, 2, { open: [0] }); for (const x of [-32.8, -30.9, -29.0]) win(x, a.z1, 0, 1, 1.7, 1.0, 1.1, 1); for (const z of [-39.6, -36.5, -33.4]) win(a.x0, z, -1, 0, 1.6, 1.3, 1.2, 2); blk(a.x0, a.z0, a.x1, a.z1, 6); air(a.x0, a.x1, 0, 6, a.z0, a.z1); }
+
+  // ---------------------------------------------------------------- THE BRIDGE between them over the back yard: black boards, six double windows each side, orange tiles; its height on a white plate
+  if (late()) await breath(); const BX0 = -0.72, BX1 = 1.78; { const z0 = H.s, z1 = NE.z0, m = (z0 + z1) / 2, L = z1 - z0;
+    roof({ ax: 'z', a0: z0, a1: z1, c0: BX0, c1: BX1, e0: 5.42, ry: 6.45, end0: false, end1: false, walls: 2.9, o: 0.24 }); B(BX1 - BX0, 0.08, L, (BX0 + BX1) / 2, 2.88, m, 0x1d1b1a); for (const x of [BX0, BX1]) B(0.14, 0.2, L, x, 2.92, m, 0x141416);
+    for (let z = z0 + 1; z < z1; z += 1.1) B(BX1 - BX0, 0.1, 0.08, (BX0 + BX1) / 2, 2.8, z, 0x191817);
+    for (const [x, n] of [[BX1, 1], [BX0, -1]]) for (let i = 0; i < 6; i++) { const z = z0 + 1.0 + (L - 2.0) * (i + 0.5) / 6; win(x, z, n, 0, 4.74, 1.72, 1.0, 2, { top: 0 }); B(0.05, 2.3, 0.05, x + n * 0.03, 4.1, z - (L - 2) / 12, 0x141416); }
+    k.label('HEADROOM 2.7 m', 0.9, 0.42, [BX1 + 0.05, 3.5, m], [0, Math.PI / 2, 0], { bg: '#f4f4f2', fg: '#222', border: '#999', size: 64 }); k.label('HEADROOM 2.7 m', 0.9, 0.42, [BX0 - 0.05, 3.5, m], [0, -Math.PI / 2, 0], { bg: '#f4f4f2', fg: '#222', border: '#999', size: 64 });
+    for (const z of [-25, -19.5]) { BV(0.5, 0.07, 0.14, 0.53, 2.82, z, 0xf4f2e6, 0, 0.02); k.halo(0.53, 2.7, z, 0.9, 0xfff0cc); } air(BX0, BX1, 2.8, 6, z0, z1); }
+
+  // ---------------------------------------------------------------- the gold name on the boards over the porch's roof, and the blue plaque on the brick under it
   if (late()) await breath(); { const t = canvasTex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowOffsetY = 4; g.shadowBlur = 4;
       const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#f2d27a'); gold.addColorStop(0.5, '#c9a24a'); gold.addColorStop(1, '#e8c46a'); g.fillStyle = gold;
       let fs = 150; do { g.font = `700 ${fs}px Georgia, "Times New Roman", serif`; fs -= 4; } while (g.measureText('OYSTERFLEET').width > w - 40); g.fillText('OYSTERFLEET', w / 2, 130); g.font = '700 92px Georgia, serif'; g.fillText('HOTEL', w / 2, 290); g.font = '700 86px Georgia, serif'; g.fillText('PUB & RESTAURANT', w / 2, 420); });
-    if (late()) await breath(); const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.0), new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(6.12 + 0.07, 4.25, -11.0); m.rotation.y = Math.PI / 2; scene.add(m); }
-  // the blue plaque, on the brick under the name
+    if (late()) await breath(); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 1.75), new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(8.5, 4.3, EW.z0 - 0.05); m.rotation.y = Math.PI; scene.add(m); }
   { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#1d4f9c'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 22px Georgia, serif'; ['THE OYSTERFLEET', '—', 'A HOUSE OF', 'GOOD CHEER', 'SINCE 1820'].forEach((s, i) => g.fillText(s, 128, 72 + i * 28)); });
-    const m = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32), new THREE.MeshLambertMaterial({ map: t })); m.position.set(5.64 + 0.15, 2.1, -11.75); m.rotation.y = Math.PI / 2; scene.add(m); }
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.26, 32), new THREE.MeshLambertMaterial({ map: t })); m.position.set(7.3, 2.15, -6.84 - 0.15); m.rotation.y = Math.PI; scene.add(m); }
+  for (const [x, z, y1, nx, nz] of [[6.5, EW.z0, 5.3, 0, -1], [NE.x1, NE.z0 + 0.2, 8.7, 1, 0], [NW.x0, NW.z0 + 0.25, 8.7, -1, 0], [NW.x0, 7.8, 8.7, -1, 0]]) pipe(x, z, nx < 0 && z > 0 ? 3.2 : 0, y1, nx, nz);
+  // the tall block hangs over the angled wall by the side door: a black post carries the corner; its white underside; the short wall at the back of the recess is brick like the rest
+  B(0.18, 3.0, 0.18, 6.02, 1.5, -9.05, 0x1a1a1a); blk(5.88, -9.19, 6.16, -8.91, 2.95);
+  { const P = [[4.2, -14.3], [6.2, -14.3], [6.2, -8.88], [3.72, -8.88], [5.64, -11.28], [5.64, -13.2], [4.2, -14.16]];
+    const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2); g.translate(0, Y0 - 0.02, 0); col(g, 0xe8e4dc); }
+  TB('brick', 6.12 - 3.72, Y0, 0.04, (3.72 + 6.12) / 2, Y0 / 2, -8.88 - 0.12);
+
+  // (for the porch: what's solid behind it, and the pieces of its own little roof)
+  const solidAt = (x, y, z) => y > Y0 && x > NE.x0 - 0.01 && x < NE.x1 + 0.01 && z > NE.z0 - 0.01 && z < NE.z1 && y < 9;
+  const clear = (a0, a1, ok) => { const R = []; let s = null; const st = 0.04; for (let a = a0; a <= a1 + 1e-6; a += st) { const c = ok(Math.min(a, a1)); if (c && s === null) s = a; if (!c && s !== null) { if (a - st - s > 0.15) R.push([s, a - st]); s = null; } } if (s !== null && a1 - s > 0.15) R.push([s, a1]); return R; };
+  const halfRound = (r, L, side, open = true, seg = 8) => { const g = new THREE.CylinderGeometry(r, r, L, seg, 1, open, 0, Math.PI); g.rotateZ(side > 0 ? Math.PI / 2 : -Math.PI / 2); return g; };
+  const poly = (kind, pts, uvOf) => { const P = [], U = []; for (const [a, b, c] of pts[3] ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 2]]) for (const i of [a, b, c]) { P.push(...pts[i]); U.push(...uvOf(pts[i])); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); sh.bag(kind).push(g); };
+  function eave(put, a0, a1, cs, side, yr) { const L = a1 - a0, am = (a0 + a1) / 2, cg = cs + side * 0.09; put(new THREE.BoxGeometry(L, 0.22, 0.05).translate(am, yr - 0.1, cs), WHITE); put(halfRound(0.065, L, -1).translate(am, yr - 0.05, cg), BLACK); for (const a of [a0 + 0.004, a1 - 0.004]) put(halfRound(0.07, 0.008, -1, false).translate(a, yr - 0.05, cg), BLACK); }
 
   // ---------------------------------------------------------------- the entrance porch
   // built out from the door (on the angled corner), facing the car park. s: across the porch; d: out from the door
@@ -334,7 +271,7 @@ export async function buildExterior(k, scene, { blk, ceiled = () => false }) {  
     const SW = 1.12, DP = 1.95, OAK = 0x3a2416, MAROON = 0x7a1a2e;
     // a piece in porch space (s across, y up, d out), turned and placed: g built round its own middle
     const pg = (g, s, y, d, c) => { g.translate(s, y, -d); g.applyMatrix4(M); col(g, c); };
-    const ye = 2.62, yr = 3.72, ov = 0.28, half = SW + 0.3, d0 = -0.1, d1 = DP + ov, k2 = (yr - ye) / half, th = Math.atan(k2);
+    const ye = 2.62, yr = 3.82, ov = 0.12, half = SW + 0.3, d0 = -0.1, d1 = DP + ov, k2 = (yr - ye) / half, th = Math.atan(k2);
     // the floor: red quarry tiles on a slab, a step down to the pavement in front
     pb(2 * SW + 0.22, 0.06, DP + 0.02, 0, 0.03, (DP + 0.02) / 2, 0x7a3326); pb(2 * SW + 0.3, 0.03, 0.28, 0, 0.015, DP + 0.16, 0x8a8680);
     // brick dwarf walls on the slab, down both sides and across the front either side of the doorway, under a rounded coping
@@ -386,18 +323,18 @@ export async function buildExterior(k, scene, { blk, ceiled = () => false }) {  
     // finial, gutters both sides, half-round ridge tiles; the big maroon "Hotel & Pub" sign filling the front
     const toW = (s, y, d) => { const v = new THREE.Vector3(s, y, -d).applyMatrix4(M); return [v.x, v.y, v.z]; };
     for (const sg of [-1, 1]) poly('tile', [toW(sg * half, ye, d0), toW(sg * half, ye, d1), toW(0, yr, d1), toW(0, yr, d0)].map((p, i) => p), (p) => { const v = new THREE.Vector3(...p).sub(new THREE.Vector3(cx, 0, cz)); return [v.dot(new THREE.Vector3(nx, 0, nz)) / 1.2, (p[1] - ye) / 0.7 / 1.2 * 1.6]; });
-    const sl = Math.hypot(half, yr - ye);
-    for (const sg of [-1, 1]) for (const [hh, dd, yo2, c] of [[0.26, 0.06, -0.1, WHITE], [0.035, 0.085, -0.26, WHITE]]) { const g = hh > 0.1 ? new THREE.BoxGeometry(sl + 0.08, hh, dd) : bev(sl + 0.08, hh, dd, 0.012); g.rotateZ(sg * -th); pg(g, sg * half / 2, (ye + yr) / 2 + yo2, d1 + 0.01, c); }
-    pg(turned(FINIAL, 8), 0, yr + 0.08, d1 + 0.03, WHITE);
     { const RZ = new THREE.Matrix4().makeRotationY(Math.PI / 2), put = (g, c) => { g.applyMatrix4(RZ); g.applyMatrix4(M); col(g, c); };      // (the eave frame's a = d, c = s)
       for (const sg of [-1, 1]) eave(put, 0.04, d1, sg * half, sg, ye, true, true);
       const r0 = (clear(0.02, d1, (d) => !inTall(0, yr - 0.03, d))[0] || [0.02, d1])[0], rg = halfRound(0.07, d1 - r0, 1, false); rg.translate((d1 + r0) / 2, yr - 0.01, 0); put(rg, 0x8a3a20);
       for (let d = r0 + 0.45; d < d1 - 0.1; d += 0.45) { const c2 = halfRound(0.076, 0.03, 1); c2.translate(d, yr - 0.01, 0); put(c2, 0x7e341c); } }
-    // the sign: a maroon triangle with a white edge, the O, "Hotel & Pub"
-    { const t = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#7a1a2e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f0e6'; g.lineWidth = 10; g.beginPath(); g.moveTo(14, h - 8); g.lineTo(w / 2, 10); g.lineTo(w - 14, h - 8); g.closePath(); g.stroke();
-        oLogo(g, w / 2, 130, 44); g.fillStyle = '#f4f0e6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 52px "Trebuchet MS", Arial, sans-serif'; g.fillText('Hotel & Pub', w / 2, 212); });
-      const sw2 = half - 0.08, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-sw2, ye + 0.02, 0, sw2, ye + 0.02, 0, 0, yr - 0.08, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2)); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); const [x, z] = P(0, DP + 0.14); m.position.set(x, 0, z); m.rotation.y = out; scene.add(m); }
+    // the maroon awning over the front of it, in place of a gable: a big triangle leaning back to the ridge, a cheek each side and a valance along the bottom; the O, "Hotel & Pub"
+    { const t = canvasTex(512, 320, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#8a2036'); q.addColorStop(1, '#6e1528'); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(255,220,220,0.03)' : 'rgba(0,0,0,0.05)'; g.fillRect(0, i * 1.25, w, 1); }
+        oLogo(g, w / 2, 138, 50, '#f4e9e6'); g.fillStyle = '#f4f0e6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '400 54px "Trebuchet MS", Arial, sans-serif'; g.fillText('Hotel & Pub', w / 2, 248); });
+      const W2 = half - 0.02, yb = ye - 0.1, A = [-W2, yb, DP + 0.78], C = [W2, yb, DP + 0.78], T = [0, yr + 0.02, DP + 0.26], A1 = [-W2, yb, DP], C1 = [W2, yb, DP], v = 0.17, dn = (q) => [q[0], q[1] - v, q[2]], P = [], U = [];
+      const tri = (...q) => { for (const [p, uv] of q) { P.push(...toW(...p)); U.push(...uv); } }, flat2 = (a, b, c) => tri([a, [0.02, 0.05]], [b, [0.1, 0.05]], [c, [0.05, 0.12]]);
+      tri([A, [1, 0.1]], [C, [0, 0.1]], [T, [0.5, 1]]); flat2(A1, A, T); flat2(C, C1, T); for (const [a, b] of [[A, C], [A1, A], [C, C1]]) { flat2(dn(a), dn(b), b); flat2(dn(a), b, a); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })));
+      for (const sg of [-1, 1]) { const p = toW(sg * (half - 0.04), ye - 0.24, DP + 0.02), q = toW(sg * (half - 0.04), ye - 0.24, DP + 0.76); tube(p, q, 0.014, 0x2a2c30); } }
     // you walk round it and through it, not into its walls
     const wallBlk = (s0, d0b, s1, d1b) => { for (let f = 0; f <= 1.0001; f += 0.1) { const [x, z] = P(s0 + (s1 - s0) * f, d0b + (d1b - d0b) * f); blk(x - 0.13, z - 0.13, x + 0.13, z + 0.13, 2.4); } };
     wallBlk(-SW, 0.05, -SW, DP); wallBlk(SW, 0.05, SW, DP); wallBlk(-SW, DP - 0.09, -0.68, DP - 0.09); wallBlk(0.68, DP - 0.09, SW, DP - 0.09);      // (the doorway clear of them: the bots path through it)
@@ -423,11 +360,5 @@ export async function buildExterior(k, scene, { blk, ceiled = () => false }) {  
       for (let i = 0; i < 22; i++) { const g = new THREE.IcosahedronGeometry(0.045, 0); g.rotateY(rnd() * 6); g.translate(bx + 0.25 + (rnd() - 0.5) * 0.3, 1.97 + rnd() * 0.08, bz + (rnd() - 0.5) * 0.35); col(g, [0xe8457a, 0xf4f4f4, 0x9b4fd1, 0x2e6b2a, 0x3f8a32][Math.floor(rnd() * 5)]); } }
   }
 
-  if (late()) await breath(); for (const f of later) { if (late()) await breath(); f(); }      // (the roofs, now every block's known)
-
-  // ---------------------------------------------------------------- finish: one mesh per material
-  for (const [kind, map] of [['brick', BRICK], ['board', BOARD], ['tile', TILE]]) { if (!tex[kind].length) continue;
-    map.wrapS = map.wrapT = THREE.RepeatWrapping; const g = mergeGeometries(tex[kind].map(x => x.index ? x.toNonIndexed() : x), false);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: kind === 'board' || kind === 'tile' ? THREE.DoubleSide : THREE.FrontSide })); scene.add(m); }
-  return { BRICK };
+  return { BRICK, sh };
 }

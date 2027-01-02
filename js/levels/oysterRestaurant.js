@@ -57,7 +57,7 @@ export const REST_WIN = WINS.map(([room, i, s, n, y0, y1, kind = 'gothic']) => {
 // over REST_SLOPE metres to flat at REST_H; along the walls shared with the kitchen and the way in it's REST_H right up to them
 export const REST_EAVE = 2.95, REST_SLOPE = 2.4;
 export const REST_OUT = [0, 5, 6, 7, 8, 9];      // (the main room's edges that the slope comes down to)
-export const REST_WALL = REST_H;      // how high the outside walls' own boxes go (they stand 8cm either side of the line): a lower roof outside: bring this down with it, never under REST_EAVE
+export const REST_WALL = 3.16;      // how high the outside walls' own boxes go (they stand 8cm either side of the line): a lower roof outside: bring this down with it, never under REST_EAVE
 const SLOPES = REST_OUT.map(i => edgeOf(REST.main, i));
 export const restCeil = (x, z) => { let d = REST_SLOPE; for (const e of SLOPES) d = Math.min(d, (x - e.ax) * e.nx + (z - e.az) * e.nz - 0.08); return REST_EAVE + (REST_H - REST_EAVE) * Math.max(0, d) / REST_SLOPE; };
 

@@ -22,7 +22,7 @@ function slateTex() { return canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#
     if (rnd() < 0.13) { g.fillStyle = 'rgba(160,164,120,0.3)'; g.beginPath(); g.arc(x + rnd() * tw, r * rh + rnd() * rh, 1 + rnd() * 4, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(x + 1, r * rh + rh - 3, tw - 2, 2.5); } }); }
 function solarTex() { return canvasTex(256, 512, (g, w, h) => {      // (one panel: 1.0 x 1.7 m, six cells by ten, silver busbars, its alloy frame)
-  const b = g.createLinearGradient(0, 0, w, h); b.addColorStop(0, '#1b2a47'); b.addColorStop(0.5, '#111c33'); b.addColorStop(1, '#1e2f50'); g.fillStyle = b; g.fillRect(0, 0, w, h);
+  const b = g.createLinearGradient(0, 0, w, h); b.addColorStop(0, '#34425a'); b.addColorStop(0.5, '#273349'); b.addColorStop(1, '#3a4962'); g.fillStyle = b; g.fillRect(0, 0, w, h);
   const cw = (w - 20) / 6, ch = (h - 20) / 10; for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { g.strokeStyle = 'rgba(150,170,200,0.34)'; g.lineWidth = 1.5; g.strokeRect(10 + i * cw, 10 + j * ch, cw, ch); g.fillStyle = 'rgba(170,186,210,0.2)'; for (const q of [0.33, 0.66]) g.fillRect(10 + (i + q) * cw, 10 + j * ch, 1.5, ch); }
   g.strokeStyle = '#9aa2ac'; g.lineWidth = 9; g.strokeRect(4, 4, w - 8, h - 8); }); }
 function glassTex() { return canvasTex(512, 256, (g, w, h) => {      // (what a window in the daytime shows: the sky in the top of it, a dark room, a net or a blind. Four of them along the picture)
@@ -30,12 +30,14 @@ function glassTex() { return canvasTex(512, 256, (g, w, h) => {      // (what a 
     if (i % 2 === 0) { g.fillStyle = 'rgba(238,236,228,0.5)'; for (let c = 0; c < 2; c++) { const X = x + (c ? 128 - 34 : 0); g.fillRect(X, 0, 34, h); for (let q = 0; q < 5; q++) { g.fillStyle = `rgba(120,118,112,${0.1 + rnd() * 0.16})`; g.fillRect(X + q * 7, 0, 3, h); g.fillStyle = 'rgba(238,236,228,0.5)'; } } }
     else if (i === 1) { g.fillStyle = 'rgba(232,230,224,0.42)'; g.fillRect(x, 0, 128, h * 0.42); for (let y = 0; y < h * 0.42; y += 7) { g.fillStyle = 'rgba(70,74,78,0.35)'; g.fillRect(x, y, 128, 2); } }
     g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.moveTo(x + 20, 0); g.lineTo(x + 62, 0); g.lineTo(x + 14, h); g.lineTo(x, h); g.lineTo(x, h * 0.3); g.closePath(); g.fill(); } }); }
-function redBrickTex() { return canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a89a8c'; g.fillRect(0, 0, w, h); const ch = 16, bw = 46, C = ['#84402c', '#8f4a34', '#7a3826', '#95503a', '#6f3324', '#8a4632'];      // (next door's: a darker, redder brick)
+function redBrickTex(C = ['#84503e', '#8c5844', '#7a4838', '#925f4a', '#704234', '#885442'], joint = '#a89a8c') { return canvasTex(256, 256, (g, w, h) => { g.fillStyle = joint; g.fillRect(0, 0, w, h); const ch = 16, bw = 46;      // (next door's: a darker, redder brick)
   for (let r = 0; r < h / ch; r++) for (let x = -((r % 2) * bw / 2); x < w; x += bw) { g.fillStyle = C[Math.floor(rnd() * C.length)]; g.fillRect(x + 1, r * ch + 1, bw - 2, ch - 2); for (let i = 0; i < 6; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(40,16,10,0.16)' : 'rgba(220,170,140,0.12)'; g.fillRect(x + 2 + rnd() * (bw - 8), r * ch + 2 + rnd() * (ch - 5), 3 + rnd() * 5, 1.5); } } }); }
 
-export function shell(k, scene, { brick, board, tile, redBrick = null }) {
-  const MAPS = { brick, board, tile, slate: slateTex(), solar: solarTex(), glass: glassTex(), red: redBrick || redBrickTex(), dark: tile }, bags = {};
-  const bag = (kind) => bags[kind] || (bags[kind] = []);
+function renderTex(base = [236, 231, 219]) { return canvasTex(128, 128, (g, w, h) => { g.fillStyle = `rgb(${base})`; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { const v = (rnd() - 0.5) * 26; g.fillStyle = `rgb(${base.map(c => c + v | 0)})`; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); } }); }      // (pebbledash, painted)
+
+export function shell(k, scene, { brick, board, tile, redBrick = null, dark = null }) {
+  const MAPS = { brick, board, tile, slate: slateTex(), solar: solarTex(), glass: glassTex(), red: redBrick || redBrickTex() }, bags = {}, MADE = { dark: () => dark ? dark() : tile, buff: () => redBrickTex(['#b89a70', '#c2a67c', '#ae8f66', '#c8ae86', '#a88a64', '#bb9e76'], '#cfc4ae'), brown: () => redBrickTex(['#6a4634', '#75503c', '#5f3e2e', '#7c5844', '#694a3a', '#70493a'], '#9a8c7e'), render: () => renderTex(), pink: () => renderTex([214, 168, 160]) };      // (the neighbours' walls: only made if there's any)
+  const bag = (kind) => { if (!MAPS[kind] && MADE[kind]) MAPS[kind] = MADE[kind](); return bags[kind] || (bags[kind] = []); };
   const col = (g, c) => k.parts.push(part(g, c)), V = (p) => new THREE.Vector3(...p);
   const B = (w, h, d, x, y, z, c, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); col(g, c); };
   const BV = (w, h, d, x, y, z, c, ry = 0, r = 0.012) => { const g = bev(w, h, d, r); if (ry) g.rotateY(ry); g.translate(x, y, z); col(g, c); };
@@ -131,6 +133,6 @@ export function shell(k, scene, { brick, board, tile, redBrick = null }) {
 
   // everything of one material, one mesh
   function flush() { const made = []; for (const kind in bags) { const L = bags[kind]; if (!L.length) continue; const map = MAPS[kind]; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = Math.max(map.anisotropy || 1, 4); const g = mergeGeometries(L.map(x => x.index ? x.toNonIndexed() : x), false);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: ['board', 'tile', 'slate', 'dark'].includes(kind) ? THREE.DoubleSide : THREE.FrontSide, ...(kind === 'dark' ? { color: 0x8a7a74 } : {}) })); m.name = 'outside: ' + kind; scene.add(m); made.push(m); bags[kind] = []; } return made; }
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: ['board', 'tile', 'slate', 'dark'].includes(kind) ? THREE.DoubleSide : THREE.FrontSide })); m.name = 'outside: ' + kind; scene.add(m); made.push(m); bags[kind] = []; } return made; }
   return { MAPS, bag, col, B, BV, TB, face, beam, tube, ridge, eave, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, pane, flush, fr };
 }
