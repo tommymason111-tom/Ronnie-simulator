@@ -34,7 +34,7 @@ export const VIEWS = {
     stand: { spare: [7.55, -3.1, 210, 'heap'] } },
 };
 // by your elbows: what the gaps' lights show. HALLAT: straight ahead, down the pub, in the torch. FACE: in with you, the other side of nothing (how far from you; the mask's for this)
-export const ATDOOR = { lewis: [1.08, 1.72, 243, 'close'], half: [0.92, 1.62, 243, 'stand'], aidan: [-3.46, 1.74, 117, 'tray'], spare: [-3.5, 1.74, 117, 'hung'], gold: [-1.2, 1.9, 180, 'sat'] };
+export const ATDOOR = { lewis: [0.30, 1.50, 238, 'close'], half: [0.26, 1.42, 239, 'stand'], aidan: [-2.72, 1.52, 122, 'close'], spare: [-2.78, 1.52, 122, 'hung'], gold: [-1.2, 1.9, 180, 'sat'] };
 export const HALLAT = { ronnie: [-1.05, 4.35, 180, 'close'], oldron: [-1.05, 4.3, 180, 'mic'], oldlew: [-1.0, 4.5, 180, 'look'], oldben: [-1.62, 5.5, 176, 'lunge'], gold: [-1.15, 4.3, 180, 'close'] }, FACE = 1.02;
 // BEN'S WAY, when his tune's run out: up out of the cellar and straight at you [x, z] (he's only heard)
 export const RUN = [[3.4, 7.6], [1.9, 5.6], [-0.4, 4.6], [-1.2, 2.0]];
