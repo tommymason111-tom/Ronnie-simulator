@@ -160,6 +160,7 @@ html.lob #fr-bell { display: none !important; }      /* (the lobby has its own) 
 #lob #lob-more { position:absolute;left:50%;translate:-50% 0;z-index:7;min-height:44px;font:700 13.5px/1 var(--tx);white-space:nowrap;padding:0 14px;animation:lobFade .3s both }
 #lob #lob-more:not([hidden]) { display:flex;align-items:center;gap:8px }
 #lob #lob-more::before { content:"";position:absolute;inset:6px 0;z-index:-1;border-radius:16px;border:1.5px solid transparent;background:linear-gradient(#141f66,#0d1548) padding-box,var(--edge) border-box;box-shadow:0 0 0 1px var(--ink),0 3px 8px rgba(3,4,22,.4) }
+#lob #lob-more.off { visibility:hidden }
 #lob #lob-more span { color:#ffd27a }
 #lob #lob-pg { position:absolute;inset:0;background:#130304 }
 #lob .pg.iris { animation:lobIris .78s cubic-bezier(.4,.1,.3,1) both }

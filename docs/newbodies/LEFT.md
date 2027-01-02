@@ -1,11 +1,19 @@
 # The new bodies: what's still wrong, worst first
 
+## For claude/newbodies-2: TAKE THIS BEFORE GOING LIVE (2027-01-02; joined here to 71cd8c67, the 2.31.547 that was packed up without this, switch on and all, so it merges straight in)
+- **Everybody's shoulders slope** (`girdle: 10`, `js/bodies.js`; Chloe as she was): the owner's yes, 2 January, off `shoulders.jpg` and `shoulders_everyone.jpg`. Arms hanging only: your today's shoulders with the arms up are untouched. `sessionStorage rs_slope` = degrees, to look at more or less.
+- **Under the arms:** bright slivers with an arm held forward (Noah, Ethan, a small one on Alfie) were big triangles folding over backwards: `folds.py`. Behind Aidan's arm the jacket came apart by 3 cm: `seams.py`. Those four `*_body.glb` are changed, their portraits' stamp with them. **If `lift.py`, `raised.py` or `pits.py` goes on a body again: `view.mjs` with `BONES=` afresh, then `folds.py`.**
+- Passing on this with the slope: `newbody` (all sixteen), `armpath` (the thirteen, Lewis before), `foodholds`, `tphold`, `sndgunhold`, `portraits`, `lint`. `joints.` passes for ten of the thirteen; not Noah and Dylan reloading brown sauce (7 and 3 degrees past, 9 and 6 without the slope), Tommy's burger (16 off level, 20 without), and now and then "an arm leaves 2.7 KB behind it" for anybody, gone on the next run. `grips`: celery as before.
+- **`tommyanim` will stop the release:** new Tommy's sleeve goes up to 7.1 cm into his shirt walking and turning, 6.5 allowed (7.3 and 7.5 without the slope, so it isn't that). `fivesview`: hands under the grass in some tackles, today's bodies too. `readymade`'s shop failed once in five runs, with the machine busy.
+
+**Joined again at 06:30, 2027-01-02:** `claude/newbodies-2` to d2d92c7d (everybody's clothes mended, holds and far-off bodies made again, the walk to cbe9f80b) is in here with Lewis's and Ian's sloping shoulders. `newbody` passes for all sixteen on it, and `foodholds`; `armpath` for Lewis. Noah's and Ethan's shirts folded inside out under the arm with it lifted in front (sharp bright patches: `pits.py` had given neighbouring corners different amounts of the arm); mended here with the new `folds.py` (`--mend`, Noah's `--back`), arms up still as good. **Keep these two `*_body.glb`, or run `folds.py` again after `pits.py`.** By its count Ronnie, Dylan, Connor, Alfie, Aidan W and Joe fold about twice as much as before `pits.py` too, but it's out of sight in the armpit: looked at, all clean. Still to do, and being done there: the longer checks on the mended bodies, and films 1 to 4 of them.
+
 All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 2027-01-01 in plain daylight, front, back and side, sat, arms forward and arms straight up, today's body beside the new one. Pictures: `all.jpg` (everybody), `portraits.jpg` (the head-and-shoulders, today's above, new below).
 
 ## Somebody would notice on a phone
 
-1. **Noah:** the inside of his sleeve's end shows pale and uneven with an arm forward. Sat down, his T-shirt hangs lower at the back than today's.
-2. **Ronnie:** sat, a few dark scraps show inside the far edge of his shorts.
+1. **Noah:** the inside of his sleeve's end shows pale with an arm forward (it's white cloth; only close to).
+2. **Ronnie:** sat, a pale chip or two at the far edge inside one leg of his shorts (the insides are dark now, as today's).
 
 Mended since this list was first written: Joe's pale slivers behind the armhole and his jacket's points (holes in the seam, sewn up; a few smaller ones on Ethan, Aidan, Aidan W, Ronnie, Alfie and Ben too); Ronnie's finger on the bomb's keys in first person; everybody's ragged edges (sleeves, shorts, hems, trouser ends: `edges.py`); a white patch under Ethan's arm, Joe's pale ring and Lewis's gleams and points (the cloth under the arms was lit wrongly on all sixteen: `lit.py`); speckles on Chloe's sleeves and Connor's shorts (`grain.py`); Ethan's collar, open at the front again (`collar.py`); Joe's torn armholes; Dylan's shorts at the back.
 
@@ -25,7 +33,7 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 
 ## Everybody's
 
-- Flat, puffed shoulders. Today's bodies have them too; the owner's to choose (`docs/modes/people.md`, OPEN).
+- **Shoulders that slope: everybody but Chloe has it** (10 degrees, the owner's yes, 2 January 2027; `girdle` in `js/bodies.js`). Level again with the arms up or forward. Its checks: below the list at the top.
 - Sat down, you can see up inside the legs of loose shorts to a second layer of cloth. Cleaner now than it was, and the white holes today's bodies show there are gone.
 - Close up, the folds in cloth are slightly blotchier than today's.
 - A wavy pale line of light round dark clothes. Today's has it too.
@@ -44,6 +52,32 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 - `handpose`: fewer faults than today's hands for everybody. `forearm`: fails on both for most; more than today's for Oliver (9 v 2, 13 to 14 degrees of bend in an upper arm's skin where 12's allowed), Noah, Connor, Ethan, Aidan W, Joe.
 - `fpfits`: fails on both for everybody (a first game works out 3 or 4 holds itself): the file of holds wants making again since the last merge, and that's not the bodies'.
 - On today's bodies the arms' own `tphold` and `sndgunhold` each fail (a hand 30.6 mm in a frame where 30's allowed, a forearm 80 where 60 is, a computer player's hand 66 mm off its gun once).
+
+**The third checks** (`ci-newbodies3`, run 53222234856, all sixteen, arms to d17810a9, before the last arm commits and the new walk): `newbody`, `armpath` and `foodholds` pass for everybody. New-only, all of it the arms' or the holds', not the bodies':
+- `joints.`, taking hold of a burger, the right forearm rolls past what one does: Tommy 11 degrees (0.57 s), Harry 9, Alfie 8, Ronnie 7, Ethan 7, Ian 6 (0.3 s), Aidan W 6, Noah 6, Oliver 5; the rest 0.13 to 0.2 s. Reloading brown sauce, the left: Aidan W 9 (0.1 s), Dylan 6 (0.43 s), Alfie 3; Noah's left shoulder 7 (0.27 s).
+- `fparms`: one fault, the same in everybody's run (the test's own part is as Ronnie): on the beans and the sausage the left wrist's bent 41 degrees, 40 allowed. As Chloe and as Joe 42 to 44, on the baguette and the monstor too.
+- `tphold`: down to plant and up to the gun, the left forearm's thrown 64 to 67 mm in a frame (60 allowed): Tommy, Noah, Dylan, Oliver. Up off the floor to the gun, the hand jumps 43 mm (30): Joe, Connor. The arms were mended again after this.
+- `grips`: celery, the palm or a finger 3 to 5 mm off it: Ronnie, Dylan, Ben, Oliver. Tommy's burger's 20 degrees off level at his mouth (15 allowed).
+- `sndgunhold`: a computer player's hand off its gun once, 50 to 98 mm (45): Ronnie's, Alfie's, Aidan's and Tommy's runs; Ronnie's and Alfie's do on today's bodies too.
+
+**Arms as they walk, with the new walk in** (2027-01-02, `tools/rig/newbody/swing.mjs`, all sixteen, how far an upper arm is out from the side): 8 or 9 degrees stood, 16 to 18 at the most walking. Tommy's was 32 and went up to 60 (his own old pass, `js/tommyanim.js clearArms`); mended on `claude/walk`, today's body and the new. **For the walk to settle:** `tommyanim` (today's body) fails since that: an arm is 5.9 cm inside the edge of him it's measured against, 3 allowed; it's let in 8 on purpose, to rest against his shirt. Left: Joe's goes 24 out round his stomach and drops 6 degrees in one picture coming back (`js/armpath.js keepOut`, the arms' own). `film_1.mp4` is made again with the new walk.
+
+**Memory and loading, all sixteen on** (2027-01-02, the new walk in, the pub's free roam, `quickmem`, today's and new side by side on one machine): no worse, mostly better.
+
+| | today's | new |
+|---|---|---|
+| loading, the tab at its most | 837 MB | 775 MB |
+| loading, everything counted at its most | 767 | 732 |
+| settled, 15 people | 695 | 652 |
+| 22 people | 843 | 835 |
+| each one more | 7.2 | 6.1 |
+| the tab, 22 people | 769 | 788 (25 either way is the browser's own sweeping) |
+| their files | 60.7 | 51.4 |
+
+**How the cloth moves as they walk** (`tools/rig/newbody/flap.mjs`, all sixteen, each point beside today's, the springs held still; `walk.jpg`, today's on the left of each pair):
+- Noah was the only one: the bottom 6 cm of his T-shirt went with his legs (half to nine tenths; today's hardly at all), so it dipped to a point with each step and hung low when he sat. Mended (`hems.py`).
+- Everybody else's hems, sleeve ends, shorts' ends and Tommy's open shirt go as today's do, half of all points within a millimetre. What's left is between the thighs, where today's has gaps and the new ones are closed.
+- Orange-red skin in the garden, and Ronnie's dark side of the face: the same on today's bodies in the same light (Chloe, Tommy, Ronnie within 0.02 in colour; Lewis's forearm 0.68 v 0.67, his upper arms without today's pale patches). Left.
 
 **The films** (`film_1.mp4` to `film_4.mp4`, `tools/rig/newbody/reel.mjs`): looked at ten pictures a second.
 

@@ -15,13 +15,14 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { settled } from './drawturns.js';
+import { aside } from './breath.js';
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms)), never = () => false;
 export async function shadersIn(r, scene, cam, gone = never, into = null) { const L = started(r, scene, cam, into); await built(r, L, gone); }
 export async function onChip(r, scene, cam, gone = never, into = null, by = (f) => f(), turn = null) {
-  await by(() => shadersIn(r, scene, cam, gone, into)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
+  await aside(); if (gone()) return; await by(() => shadersIn(r, scene, cam, gone, into)); const T = new Set(), add = (t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.image) T.add(t); };
   scene.traverse(o => { for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) add(v); for (const u of Object.values(r.properties.get(m).uniforms || {})) add(u && u.value); } });
-  for (const t of T) { const p = r.properties.get(t); if (p.__webglTexture && p.__version === t.version) T.delete(t); } const open = (t) => t.image.decode ? t.image.decode().catch(() => {}) : null; if (turn) await Promise.all([...T].map(open));      // (each opened takes a picture of the page's own: together, where that's a quarter of a second)
+  for (const t of T) { const p = r.properties.get(t); if (p.__webglTexture && p.__version === t.version) T.delete(t); } const open = (t) => t.image.decode ? Promise.race([t.image.decode().catch(() => {}), wait(3000)]) : null; if (turn) await Promise.all([...T].map(open));      // (each opened takes a picture of the page's own: together, where that's a quarter of a second)
   for (const t of T) { if (!turn) await open(t); await (turn ? turn() : wait(0)); if (gone()) return; by(() => r.initTexture(t)); }
 }
 // (drawn on as if it was the page's own canvas, so with the very same shaders)
@@ -35,7 +36,7 @@ async function built(r, L, gone) { if (!L.length) return;
 }
 
 export async function roomLight(r, gone = never) {
-  const room = new RoomEnvironment(), pm = new THREE.PMREMGenerator(r), extra = [], tone = r.toneMapping; await settled(r, 8000);
+  const room = new RoomEnvironment(), pm = new THREE.PMREMGenerator(r), extra = [], tone = r.toneMapping; await settled(r, 8000); await aside();
   try {      // (the shaders it's made with, ahead: the same ones, so drawn into the same kind of picture. The one that softens it is three.js's own, made ready the way fromScene does)
     const eye = new THREE.PerspectiveCamera(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), wall = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ side: THREE.BackSide })), soft = new THREE.Scene(); extra.push(rt, wall.geometry, wall.material);
     if (pm._setSize && pm._allocateTargets) { pm._setSize(256); extra.push(pm._allocateTargets()); if (pm._blurMaterial && pm._lodPlanes) soft.add(new THREE.Mesh(pm._lodPlanes[0], pm._blurMaterial)); }

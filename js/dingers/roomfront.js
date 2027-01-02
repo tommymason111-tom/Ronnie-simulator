@@ -1,5 +1,6 @@
 // DYLAN'S DINGERS FROM THE STREET (the owner, 2026-12-30: it "opens up"; "The cars should also each drive in like gta"): a brick front at dusk, his name in neon over a painted roller shutter, a wet pavement
 // with the neon in it. And how the whole of it goes: one shot, OPEN seconds of it, every figure of it worked out here from the time (js/garage3d.js draws it, one of these a frame)
+//   pace(name)      which of the two it's to be: 'long', the first time it's opened, or 'short', every time after that the same visit. times(): that one's own times
 //   FRONT           its shapes, in pieces (js/garageroom.js), everything in the street: k.out
 //   scene(t)        { rise, shake, lit: [3], in: 0 to 1 how far the camera's come in, car: { x, z, a, v, brake } or null: not here yet, turn: 0 to 1 how far the turntable's swung it round }
 //   flick(t)        [blue, claret]: the neon's never quite still, and the claret line has a bad connection
@@ -27,19 +28,27 @@ export const FRONT = [
 ];
 
 // ---------------------------------------------------------------- how it goes
-// OPEN: all of it, seconds. LEAD: the front stood there first, long enough to read. RISE: the shutter's up. IN_AT: the car sets off, from behind you. STOP: it's stopped, and Dylan's palm's up for it
-export const OPEN = 2.8, LEAD = 0.12, RISE = 0.80, IN_AT = 0.72, STOP = 1.92;
+// THE FIRST TIME (the owner, 2027-01-02: "slightly longer with zoom into the garage door and Dylan also should already be in there"): the front stands there long enough to read, with the light on under the shutter; up it goes, and
+// he's in there wiping his hands, and looks up as it clears him; all the while you're going in, one steady walk from the street through the doorway to where you stand, and the car comes past you to its plate. After that it's the
+// same in the time it always took
+// OPEN: all of it, seconds. LEAD: the front stood there first. RISE: the shutter's up, that long after. GO, IN: you set off, and you're there. IN_AT: the car sets off, from behind you. STOP: it's stopped, and Dylan's palm's up for it
+const PACE = { long: { OPEN: 4.3, LEAD: 0.55, RISE: 0.85, GO: 0.42, IN: 4.05, IN_AT: 1.88, STOP: 3.32 }, short: { OPEN: 2.8, LEAD: 0.12, RISE: 0.80, GO: 0.06, IN: 2.66, IN_AT: 0.72, STOP: 1.92 } };
+let P = PACE.long; export const pace = (n) => { P = PACE[n] || P; return P; }, times = () => P;
 const soft = (t, a, b) => { const k = max(0, min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); }, softer = (t, a, b) => { const k = max(0, min(1, (t - a) / (b - a))); return k * k * k * (k * (k * 6 - 15) + 10); };
+// (a walk in: up to its speed over the first A of it, steady, and a long B of it slowing down. Nothing in it jolts: its speed goes up and comes down by a curve as well)
+const A = 0.30, B = 0.52, ramp = (u) => u * u * u * (1 - u / 2), walk = (t, a, b) => { const x = max(0, min(1, (t - a) / (b - a))), u = max(0, (x - 1 + B) / B); return (A * ramp(min(1, x / A)) + max(0, min(x, 1 - B) - A) + B * (u - ramp(u))) / (1 - (A + B) / 2); };
 // up with a jerk, a heave, quicker and quicker, and a bump as it meets the top
-export const rise = (at) => { const t = at - LEAD; if (t <= 0) return 0; if (t < 0.10) return 0.035 * sin(t / 0.10 * PI / 2); const k = min(1, (t - 0.10) / (RISE - 0.10)), y = 0.035 + (DH + 0.09 - 0.035) * k * k * (1.9 - 0.9 * k); return t < RISE ? y : DH + 0.09 - 0.030 * exp(-(t - RISE) * 14) * abs(sin((t - RISE) * 26)); };
-// each strip has a go or two before it catches
-const ON = [[0.44, 0.50, 0.58, 0.61, 0.70], [0.36, 0.41, 0.53], [0.52, 0.55, 0.66, 0.72, 0.80]], catches = (n, t) => { let k = 0; for (const q of ON[n]) if (t >= q) k ^= 1; const last = ON[n][ON[n].length - 1]; return t >= last ? 1 - 0.25 * exp(-(t - last) * 9) : k ? 0.65 : 0.03; };
+export const rise = (at) => { const t = at - P.LEAD, RISE = P.RISE; if (t <= 0) return 0; if (t < 0.10) return 0.035 * sin(t / 0.10 * PI / 2); const k = min(1, (t - 0.10) / (RISE - 0.10)), y = 0.035 + (DH + 0.09 - 0.035) * k * k * (1.9 - 0.9 * k); return t < RISE ? y : DH + 0.09 - 0.030 * exp(-(t - RISE) * 14) * abs(sin((t - RISE) * 26)); };
+// the lights are on, he's working: all but the strip over on the left, which has a go or two before it catches
+const ON = [0.44, 0.50, 0.58, 0.61, 0.66, 0.72, 0.80], catches = (t) => { let k = 0; for (const q of ON) if (t >= q) k ^= 1; const last = ON[ON.length - 1]; return t >= last ? 1 - 0.25 * exp(-(t - last) * 9) : k ? 0.65 : 0.03; };
 // the car's way in: from behind you, past your left shoulder, in at the door and dead straight on to the plate: flat out, then hard on the brakes
-const Z0 = 9.0, X0 = -0.98, BR = 0.46, V0 = Z0 / (STOP - IN_AT - BR / 2), way = (s) => { const z = Z0 - s, k = max(0, min(1, (z - 2.3) / 5.0)); return [X0 * k * k * (3 - 2 * k), z]; };
-export function drive(t) { if (t < IN_AT) return null; const u = min(t, STOP) - IN_AT, b = STOP - IN_AT - BR, s = u < b ? V0 * u : V0 * b + V0 * (u - b) - V0 / BR * (u - b) ** 2 / 2, v = t >= STOP ? 0 : u < b ? V0 : V0 * (1 - (u - b) / BR), [x, z] = way(s), [x2, z2] = way(s + 0.03); return { x, z, a: s < Z0 - 0.05 ? atan2(x2 - x, z2 - z) : PI, v, brake: u >= b && t < STOP }; }
-export const scene = (t) => ({ rise: rise(t), shake: t > LEAD && t < LEAD + RISE ? 1 : 0, lit: [catches(0, t - LEAD), catches(1, t - LEAD), catches(2, t - LEAD)], in: softer(t, 1.0, 2.66), car: drive(t), turn: softer(t, STOP + 0.04, OPEN - 0.02) });
+const Z0 = 9.0, X0 = -0.98, BR = 0.46, way = (s) => { const z = Z0 - s, k = max(0, min(1, (z - 2.3) / 5.0)); return [X0 * k * k * (3 - 2 * k), z]; };
+export function drive(t) { const { IN_AT, STOP } = P, V0 = Z0 / (STOP - IN_AT - BR / 2); if (t < IN_AT) return null; const u = min(t, STOP) - IN_AT, b = STOP - IN_AT - BR, s = u < b ? V0 * u : V0 * b + V0 * (u - b) - V0 / BR * (u - b) ** 2 / 2, v = t >= STOP ? 0 : u < b ? V0 : V0 * (1 - (u - b) / BR), [x, z] = way(s), [x2, z2] = way(s + 0.03); return { x, z, a: s < Z0 - 0.05 ? atan2(x2 - x, z2 - z) : PI, v, brake: u >= b && t < STOP }; }
+export const scene = (t) => ({ rise: rise(t), shake: t > P.LEAD && t < P.LEAD + P.RISE ? 1 : 0, lit: [1, catches(t - P.LEAD), 1], in: walk(t, P.GO, P.IN), car: drive(t), turn: softer(t, P.STOP + 0.04, P.OPEN - 0.02) });
 export const flick = (t) => { const c = t % 5.3, s = c < 1.1 ? 1 : c < 1.15 ? 0.35 : c < 1.21 ? 1 : c < 1.27 ? 0.12 : c < 1.32 ? 0.9 : c < 1.40 ? 0.25 : c > 3.6 && c < 3.65 ? 0.5 : 1; return [t % 7.9 > 7.84 ? 0.6 : 1, s]; };
 
 // the camera for the closed front: straight on, this far off, this high up; and how much of the front's in its picture, metres
 export const EYE2 = [0, 1.36, FACE + 3.5], PIC = { w: 9.6, y0: -1.95, y1: 4.70 };
 export const shot = (W, H) => min(W / 2.94, H / 3.10) * 3.5;
+// (the gap under the shutter, where the light gets out: from here to there, its left end and its right)
+export const GAP = [[-DW + 0.03, 0.008, ZF + 0.06], [DW - 0.03, 0.008, ZF + 0.06]];

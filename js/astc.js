@@ -17,7 +17,7 @@
 // can't do (no ASTC, an old browser, a shader that won't build, a chip that draws the test card wrong): null, and the picture's
 // held as it always was. A lost 3D context starts the page again (main.js), which makes them again.
 import * as THREE from 'three';
-import { breath, dear } from './breath.js';
+import { breath, dear, asideHere } from './breath.js';
 import { settled } from './drawturns.js';
 import { keeping, keptSheet, keepSheet, spare } from './keptsheets.js';
 
@@ -265,7 +265,7 @@ const MAKING = new WeakMap();
 function makeKit(renderer, kind) { const M = MAKING.get(renderer) || MAKING.set(renderer, new Map()).get(renderer), F = KINDS[kind].frag; if (!M.has(F)) M.set(F, tryKit(renderer, kind).finally(() => M.delete(F))); return M.get(F); }
 async function tryKit(renderer, kind) {
   const K = KINDS[kind], gl = renderer.getContext(); let base, k = false; if (!(gl instanceof WebGL2RenderingContext) || gl.isContextLost()) return false;
-  base = baseOf(renderer); if (base.by.has(K.frag)) return base.by.get(K.frag); const under = K.over ? await makeKit(renderer, K.over) : null; if (under === false) return false;
+  base = baseOf(renderer); if (base.by.has(K.frag)) return base.by.get(K.frag); const under = K.over ? await makeKit(renderer, K.over) : null; if (under === false) return false; await asideHere(); if (base.by.has(K.frag)) return base.by.get(K.frag);
   try { if (K.frag !== FRAG_RG) { const x = gl.getExtension('WEBGL_compressed_texture_astc'); if (x && (!x.getSupportedProfiles || x.getSupportedProfiles().includes('ldr'))) k = build(gl, base, K.frag); }
     else { const x = gl.getExtension('WEBGL_compressed_texture_etc'); if (x && canRG()) { gl.COMPRESSED_RG11_EAC = x.COMPRESSED_RG11_EAC; k = build(gl, base, FRAG_RG); } } } catch (e) { console.warn('astc', e); }      // (three.js r170 doesn't know EAC RG11: it looks a format it doesn't know up on the context by name)
   if (k) k.under = under;
@@ -432,7 +432,7 @@ async function work(renderer, jobs, { alive = () => true, ms = globalThis.__sque
   const t0 = performance.now(); let most = 4096, n = 0; const on = () => allowed() && alive();
   if (!on() || !jobs.length) return 0; let last = '';
   for (const [ts, kind, done] of jobs) { if (!on() || performance.now() - t0 > ms) break;
-    try { if (kind !== last) { await early(renderer, [last = kind], jobs.map(j => j[1]).concat(next)); await makeKit(renderer, kind); if (!on()) break; }
+    try { if (kind !== last) { await asideHere(); await early(renderer, [last = kind], jobs.map(j => j[1]).concat(next)); await asideHere(); await makeKit(renderer, kind); if (!on()) break; }
       const g = inPlace(renderer, ts, kind, () => most); for (;;) { const a = performance.now(), r = g.next(), d = performance.now() - a; if (r.done) { note(kind, 0, d); if (r.value) { MADE.by[kind].n++; n++; if (done) done(); } break; }
       note(kind, r.value, d); most = nextLot(most, d); await breath(); if (!on()) { g.return(); break; } } } catch (e) { console.warn('astc', e); }
   }

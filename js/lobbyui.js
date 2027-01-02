@@ -164,7 +164,7 @@
       // (the ones either side: their pictures, further back and in the dark. A wide screen has room for two each way)
       const side = (d) => { const q = SQ[(at + d + SQ.length) % SQ.length], n = Math.abs(d), k = n > 1 ? 0.62 : 0.76, H = h * k, W = H * 470 / 900, x = S.low ? cx + d * p * 0.88 : S.wide ? cx + Math.sign(d) * (n > 1 ? 1.62 : 1) * Math.min(S.w * 0.24, p * 1.35) : d < 0 ? 15 : S.w - 15; return `<button type="button" class="nb n${n} ${d < 0 ? 'l' : 'r'}" data-a="who:${q.id}" aria-label="${q.n}" style="left:${(x - W / 2).toFixed(1)}px;top:${(y - 16 * n - H + 0.045 * p * k).toFixed(1)}px;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px"><img src="${u('s_' + q.id)}" alt="" draggable="false"></button>`; };
       return `<div class="pg wall lock"><div class="rm" style="--cx:${cx}px;--cy:${Math.round(y - h * 0.52)}px"></div>${hd('THE LOCKER')}${(S.wide && !S.low ? [-2, 2, -1, 1] : [-1, 1]).map(side).join('')}
-      <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 135}px;top:${y - 21}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n}, ${s.t}, in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${y - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"></div>
+      <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 135}px;top:${y - 21}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n}, ${s.t}, in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${y - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${pose1(s.id)}" draggable="false"></div>
       <div class="nmb" style="${S.low ? '' : `bottom:${nm}px`}"><h2>${s.n}</h2>${S.low ? `<p>${s.t}</p>` : ''}</div>${S.spun ? '' : '<div class="hint">Drag to turn. Tap to hear them.</div>'}
       <div class="bs" style="height:${S.low ? bh * 2 + 7 : bh}px;${S.low ? '' : `bottom:${bt}px`}">${bk(ic('speaker'), 'speak', 'HEAR', 'Hear ' + s.n)}${bk(ic('hudEmote'), 'emo', 'EMOTES', 'Emotes')}${bk(ic('gun'), 'go:camo', 'CAMOS', 'Guns and their camos', badge(fresh(1)))}${bk(`<span class="ico" aria-hidden="true">${window.Icons.svg('car')}</span>`, 'go:cars', 'CARS', 'Rocket League cars')}</div>
       <div class="ln" style="bottom:${ln}px;height:${lh}px">${S.emo ? `<div class="mv"><button type="button" class="bk" data-a="emo" aria-label="Back to the squad">${ic('back')}</button>${moves(s, 'act')}</div>` : `<div class="heads">${heads('who', S.who)}</div>`}</div>
@@ -280,12 +280,15 @@
   // name, a button or a speech bubble, and off everybody altogether if it can be
   let toastT = 0; const nots = () => $$('.toast', lob);
   // (a long name in it ends in dots where it would run out of the box, css .toast span, like the ones over their heads)
-  function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2650); }
+  function toast(t) { if (!t || !S.on) return; nots().forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = esc(t).replace(/[^\s<>]{11,}/g, '<span>$&</span>'); lob.append(e); seatToast(); clearTimeout(toastT); toastT = setTimeout(() => { e.remove(); moreUp(); }, 2650); }
+  const moreUp = () => { const m = $('#lob-more', pgs); if (m) m.classList.remove('off'); };
   function seatToast() {
-    const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
-    const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], w = who3(), B = talkers(w.heads);
+    moreUp(); const e = nots()[0]; if (!e) return; e.style.cssText = ''; if (S.pg !== 'home' || S.ov || !spots) return; const shapes = [S.w - 24, 250, 190, 140].map(m => { e.style.maxWidth = m + 'px'; return { m, w: e.offsetWidth, h: e.offsetHeight }; }).filter((q, i, A) => !i || q.w < A[i - 1].w);
+    let B; const seat = () => { const put = [...fixed(), ...spots.slots, ...spots.faces.map(f => f.b), ...spots.tags], w = who3(); B = talkers(w.heads);
     // (along the top's better than over people: whoever's talking up there moves over, but only if everybody still gets their say)
-    const { at: q, said: got } = FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, B.list.map(q => q.was));
+    return FIT.call({ shapes, walls: put, bodies: spots.bodies, W: S.w, H: S.h, top: 4, flat: S.low && S.wide }, B.list, { bodies: spots.bodies, W: S.w, H: S.h, walls: w.stuck }, B.list.map(q => q.was)); };
+    // (more than ten in on a small phone and a few of them talking: '+10 MORE' gives up its place while the notice is up)
+    let r = seat(); const m = $('#lob-more', pgs); if ((!r.at || r.full) && m && !m.hidden) { m.classList.add('off'); r = seat(); } const { at: q, said: got } = r;
     if (!q) { e.style.visibility = 'hidden'; return; } e.style.cssText = `left:${q.x}px;top:${q.y}px;translate:none;max-width:${shapes[q.s].m}px`; if (got) B.move(got); else if (said.size) follow3(1);
   }
 
@@ -335,7 +338,7 @@
   let spots = null;
   const at = (e) => { let x = 0, y = 0; for (let q = e; q && q !== lob; q = q.offsetParent) { x += q.offsetLeft; y += q.offsetTop; } return { x, y, w: e.offsetWidth, h: e.offsetHeight }; };
   const fixed = () => { const L = []; for (const e of $$('.hd > button, .side .rc, .deck, .nav', pgs)) if (e.offsetWidth) L.push(at(e)); for (const l of $$('.lgo > span', pgs)) { const A = [...l.children].map(at); if (A.length) L.push({ x: A[0].x, y: A[0].y, w: A[A.length - 1].x + A[A.length - 1].w - A[0].x, h: A[0].h * (l.className === 'l2' ? 1.34 : 1) }); }      // (the last line's letters stand on 8px of brass, below their own box)
-    const m = $('#lob-more', pgs); if (m && !m.hidden) { const b = at(m); L.push({ x: (S.w - b.w) / 2, y: b.y + 6, w: b.w, h: b.h - 12 }); } return L; };      // (6: it's a bit bigger to press than it's drawn)
+    const m = $('#lob-more', pgs); if (m && !m.hidden && !m.classList.contains('off')) { const b = at(m); L.push({ x: (S.w - b.w) / 2, y: b.y + 6, w: b.w, h: b.h - 12 }); } return L; };      // (6: it's a bit bigger to press than it's drawn)
   const faceBox = (x, y, k) => ({ x: x - 10.5 * k, y: y - 14.5 * k, w: 21 * k, h: 26.5 * k });      // (x, y: the middle of a head; k: pixels a centimetre)
   const headAt = (p, s) => ({ x: S.w / 2 + s.x, y: S.h - s.y - (tall(p) - 14) * s.k * (s.r || 1) });
   function slotsAt(P, L, capn) {
@@ -386,11 +389,11 @@
     for (const b of said.values()) { const h = heads.get(b.id); if (!h) continue; const m = { x: h.x, y: h.y + h.b.h * 0.2 }, walls = [...stuck, ...[...said.values()].filter(q => q !== b && q.at).map(q => q.at)];
       let q = b.at && b.off ? { ...b.at, x: m.x + b.off.x, y: m.y + b.off.y } : null; if (q) { const T = FIT.tail(q, m, walls); if (q.x < 4 || q.y < 4 || q.x + q.w > S.w - 4 || q.y + q.h > S.h - 4 || T.n < 5 || walls.some(k => FIT.hit(q, k, 1))) q = null; else { q.tip = T.tip; q.base = T.base; } }
       if (!q && !late) continue; if (!q) { moved = 1; const o = { bodies: spots.bodies, W: S.w, H: S.h }; q = FIT.bubble({ m, shapes: b.shapes, walls, faces: [...heads].filter(([k]) => k !== b.id).map(([, f]) => f.b), ...o, was: b.at });
-        if (!q && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
+        if ((!q || q.d > 150) && !b.shy && said.size > 1) { b.shy = 1; return budge(heads, stuck, o); } if (q) b.off = { x: q.x - m.x, y: q.y - m.y }; }
       b.at = q; show(b, q); }
     if (moved) bubT = performance.now();
   }
-  // (somebody can't get a word in: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
+  // (somebody can't get a word in, or only a long way off: everybody's bubble finds a place again, them first. Once a bubble, so two never take turns shoving)
   function budge(heads, stuck, o) { const B = talkers(heads); B.move(FIT.talk(B.list, { ...o, walls: stuck })); }
   function show(b, q) {
     b.e.style.visibility = q ? 'visible' : 'hidden'; if (!q) return; b.e.style.maxWidth = b.shapes[q.s].m + 'px'; b.e.style.transform = `translate(${(q.x - S.w / 2).toFixed(1)}px,${(q.y - S.h).toFixed(1)}px)`;
@@ -488,30 +491,30 @@
   // sounds (js/lobby3d.js), on one see-through canvas among the people here or on the locker's stand. The picture of somebody
   // stands in till their model's ready. T3: the stage. It's made when it's first needed, and gone while a game's on
   let cv = document.createElement('canvas'), T3 = null, M3 = null, making = 0, losses = 0, whirling = false; const pend = new Map();
-  const mod3 = () => (M3 ? Promise.resolve(M3) : import('./lobby3d.js').then(M => (M3 = M)));
+  const mod3 = () => (M3 ? Promise.resolve(M3) : window.getJs('lobby3d.js').then(M => (M3 = M)));
   // (behind a page's own loading screen (back into a room's game: index.html __seamless) nobody sees the lobby: its 3D people
   // aren't made just to be thrown away as the game loads; made if the lobby shows after all, menu.js lsOff)
   const covered = () => !!window.__seamless && !!document.querySelector('#loadscreen.on');
   // THEIR GARAGE, got ready while you're looking at them, so it's stood there as CARS is tapped (js/garage3d.js ahead): a few ms of it a frame, and it leaves the chip to them till they're up themselves
-  let garT = 0; const garage = () => { clearTimeout(garT); garT = setTimeout(() => { if (S.on && !S.away && S.pg === 'squad' && T3 && MOD.cars) MOD.cars.stand(S.who, { chip: chip3, lend: lend3, keep: true, z: S.z }); }, 250); };
-  const drop3 = () => { clearTimeout(garT); if (MOD.cars) MOD.cars.off3(); making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
+  let garT = 0; const garage = () => { clearTimeout(garT); garT = setTimeout(() => { if (T3 && S.pg === 'squad' && (whirling || T3.turning('lock'))) { garage(); return; } /* (not while they walk up: nobody's drawn for a moment as it's got ready) */ if (S.on && !S.away && S.pg === 'squad' && T3 && MOD.cars) MOD.cars.stand(S.who, { chip: chip3, lend: lend3, keep: true, z: S.z }); }, 250); };
+  const drop3 = (back = false) => { clearTimeout(garT); if (MOD.cars) MOD.cars.off3(back); making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
   function make3() {
     if (T3 || making < 0 || losses > 5) return; const k = making = Math.abs(making) + 1; making = -k;
     Promise.all([mod3(), Promise.race([window.__swept, new Promise(r => setTimeout(r, 2500))])]).then(([M]) => { if (making !== -k) return; making = k; if (!S.on || S.away || covered() || T3 || !/^(home|squad|camo|cars)$/.test(S.pg)) return; cv.remove(); cv = document.createElement('canvas'); cv.id = 'lob3'; cv.setAttribute('aria-hidden', 'true');
-      T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
-      T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses = 9; console.warn('lobby3d', e); for (const q of pend.values()) if (q.btn) q.btn.classList.remove('on', 'wait'); pend.clear(); });
+      T3 = M.makeStage(cv, { pic: (ch) => u('s_' + ch), word: (id, w) => { const t = String(w || '').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200D|\uFE0F|\u20E3|\*/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return; if (id === 'lock') say(t); else speak(id, t); }, lost: () => { losses++; drop3(true); setTimeout(() => stage3(), 700); } });      // (a phone away from the browser can take the graphics away: made again)
+      T3.onReady(up3); T3.onFrame(() => follow3()); if (spots) T3.behind(spots.slots.filter(q => q.under)); stage3(); }).catch((e) => { making = Math.abs(making); losses++; console.warn('lobby3d', e); if (losses < 6) setTimeout(() => { if (!T3) stage3(); }, 1200 * losses); });      // (a dropped download or a busy chip: tried again by itself, and again at a tap. It was one go, then no emotes till the page was opened again)
   }
   // (the GUN LOCKER draws its guns with the people's renderer, and the CARS page its garage, made if it isn't there yet: js/camopage.js, js/garage3d.js. null: there's none to be had)
   const px3 = () => Math.min((devicePixelRatio || 1) * S.z, 2 * S.z, Math.sqrt(4.2e6 / (S.w * S.h)));
   const lend3 = (taken, now) => (now ? (T3 && cv._k ? T3.lend(taken, true) : null) : lent3(taken)), chip3 = () => (T3 ? T3.chip() : null);      // (now: there and then, for what's been got ready on it already)
-  async function lent3(taken) {
-    if (!T3) { make3(); for (const t0 = performance.now(); !T3 && making < 0 && performance.now() - t0 < 20000;) await new Promise(r => setTimeout(r, 40)); }
+  let asked3 = -1e5; async function lent3(taken) {      // (lost too many times, or never come at all: once more for whoever asks, but not over and over on a phone that can't)
+    if (!T3) { if (losses > 5 && performance.now() - asked3 > 8000) { asked3 = performance.now(); losses = 5; } make3(); for (const t0 = performance.now(); !T3 && making < 0 && performance.now() - t0 < 20000;) await new Promise(r => setTimeout(r, 40)); }
     const t = T3; if (!t) return null; if (!cv._k && !cv._z) { cv._z = 1; t.size(S.w, S.h, px3()); } return t.lend(taken);
   }
   function up3(id) {
     if (id === 'plates') { plates3(); return; }
-    if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); plates3(1); return; }
-    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); if (whirling && !calm) T3.spin('lock'); whirling = false; } else { const o = ppl.get(id); if (!o) return; if (o.from && o.t.classList.contains('hold')) walkTag(o); o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
+    if (!T3 || !T3.ready(id)) { if (id === 'lock' && T3 && T3.failed(id)) faced(); const o = ppl.get(id); if (o) o.e.classList.remove('hold'); plates3(1); return; }
+    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); clearTimeout(backT); S.back = ''; } else { const o = ppl.get(id); if (!o) return; if (o.from && o.t.classList.contains('hold')) walkTag(o); o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
     plates3(1); const q = pend.get(id); if (q) { pend.delete(id); if (performance.now() - q.at < 9000) jig(id, q.i, q.btn); }
   }
   // (their name comes in off the side with them, not on its own to a spot with nobody in it)
@@ -526,14 +529,19 @@
     if (S.pg === 'squad') { const { sh, p, cx } = geo(); L.push({ id: 'lock', ch: S.who, x: cx, y: sh - FLR, k: p, z: 9 }); } if (!T3) { if (L.length) make3(); return; }
     T3.recall(); if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = px3(), k = [S.w, S.h, px, box].join();
     if (cv._k !== k) { cv._k = k; cv.style.cssText = box + `width:${S.w}px;height:${S.h}px`; T3.size(S.w, S.h, px); }
-    T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); plates3(ms); const e = $('.spin', pgs); if (e) { e.classList.toggle('on3', T3.ready('lock')); garage(); }
+    T3.set(L, ms); if (S.pg === 'squad') whirl3(); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); plates3(ms); const e = $('.spin', pgs); if (e) { e.classList.toggle('on3', T3.ready('lock')); garage(); }
   }
-  // an emote: 'me' or a mate's id in the lobby, 'lock' on the locker's stand
+  // an emote: 'me' or a mate's id in the lobby, 'lock' on the locker's stand. NEVER REFUSED (the owner, 2027-01-02: "just posts emote no matter what"):
+  // if their 3D model isn't there a second and a bit after the tap, their picture does it (flatJig), and the model as soon as it's up
+  function flatJig(id, i, off) { if (id === 'lock') faced();
+    const o = ppl.get(id), lock = id === 'lock', h = lock ? $('.spin img', pgs) : o && $('.ht', o.e), t = (SO[lock ? S.who : o ? o.f : ''] || { e: [] }).e[i]; if (!h || !t) { off(); return; } if (lock) say(t); else speak(id, t); C.blip(620, 0.05); setTimeout(() => C.blip(830, 0.05), 170); setTimeout(off, 1900);
+    if (!calm && h.animate) { h.style.transformOrigin = '50% 100%'; const k = lock ? 1 : 0.7, at = (y, r, sx = 1, sy = 1) => ({ transform: `translateY(${-y * k}px) rotate(${r * k}deg) scale(${sx},${sy})`, easing: 'ease-in-out' }); h.animate([at(0, 0), at(0, 0, 1.04, 0.95), at(20, -7), at(0, -4, 1.04, 0.96), at(20, 7), at(0, 4, 1.04, 0.96), at(26, -9), at(0, 0, 1.05, 0.95), at(0, 0)], { duration: 1800 }); }
+  }
   function jig(id, i, btn) {
     const o = ppl.get(id), ch = id === 'lock' ? S.who : o && o.f; if (!ch) return; if (btn) { $$('.mv button', lob).forEach(b => b.classList.remove('on', 'wait')); btn.classList.add('on'); }
-    const pg = $('.pg', pgs), off = () => { if (btn) btn.classList.remove('on', 'wait'); if (id === 'lock') pg.classList.remove('busy'); }; if (losses > 5) { off(); if (btn) toast('That one did not load. Try again.'); return; }
-    if (!T3 || !T3.ready(id)) { if (btn) btn.classList.add('wait'); pend.set(id, { i, btn, at: performance.now() }); return; }
-    if (id === 'lock') { $$('.say', lob).forEach(x => x.remove()); pg.classList.add('busy'); T3.front('lock'); } if (!T3.play(id, M3.emoteOf(ch, i), { vol: id === 'me' || id === 'lock' ? 1 : 0.55, done: off })) off();
+    const pg = $('.pg', pgs), off = () => { if (btn) btn.classList.remove('on', 'wait'); if (id === 'lock') pg.classList.remove('busy'); };
+    if (!T3 || !T3.ready(id)) { const q = { i, btn, at: performance.now() }; if (btn) btn.classList.add('wait'); pend.set(id, q); if (losses > 5) losses = 5; if (T3 && T3.failed(id)) T3.again(id); if (!T3 || !T3.men.has(id)) stage3(); setTimeout(() => { if (pend.get(id) === q) flatJig(id, i, off); }, 1300); return; }
+    if (id === 'lock') { $$('.say', lob).forEach(x => x.remove()); pg.classList.add('busy'); T3.front('lock'); } if (!T3.play(id, M3.emoteOf(ch, i), { vol: id === 'me' || id === 'lock' ? 1 : 0.55, done: off })) flatJig(id, i, off);
   }
   addEventListener('rs-jig', (e) => { const { id, k } = e.detail || {}; if (S.on && S.pg === 'home' && k >= 0 && !calm) jig(String(id), k); });
   // a tap on somebody: a little knock away from your finger, and straight back
@@ -541,13 +549,20 @@
     h.animate([{ transform: 'none' }, { transform: `translateX(${d * 7}px) rotate(${d * 2.4}deg)`, offset: 0.22, easing: 'ease-out' }, { transform: `translateX(${-d * 2}px) rotate(${-d * 0.8}deg)`, offset: 0.6 }, { transform: 'none' }], { duration: 300, easing: 'ease-in-out' }); }
 
   // ---------------------------------------------------------------- the locker's person: turned by a finger, and once round when picked
-  function whirl() { if (T3 && T3.ready('lock')) { if (!calm) T3.spin('lock'); } else whirling = true; }
+  // (the owner, 2 January 2027: "each person to have their own turn around walk up when you select them": js/walkups.js. Asked for here the moment they're picked, and had
+  // by the stage as soon as they're on it (stage3). Their picture stands in with its back to you as well, till then: S.back. Six seconds and still no model: they're just stood there)
+  function whirl() { if (calm) return; whirling = true; clearTimeout(backT); if (!(T3 && T3.ready('lock'))) { S.back = S.who; stand1(); backT = setTimeout(faced, 6000); } whirl3(); }
+  let backT = 0; const whirl3 = () => { const m = whirling && T3 && T3.men.get('lock'); if (m && m.ch === S.who) { whirling = false; T3.walkup('lock'); } };
+  const stand1 = () => { const e = $('.spin img', pgs), w = e && S.pg === 'squad' && pose1(S.who); if (!w || e.getAttribute('src') === w) return; if (S.back || !e.naturalWidth) { e.src = w; return; }
+    const i = new Image(), on = () => { if (e.isConnected && !S.back && pose1(S.who) === w) e.src = w; }; i.onload = on; i.src = w; /* (their back stays till the front of them's here: on a slow line there was nobody there for two seconds) */ }, pose1 = (id) => u((S.back === id ? 'w_' : 's_') + id);
+  // (faced: nobody's owed one any more, their picture's the front of them)
+  function faced() { clearTimeout(backT); whirling = false; if (S.back) { S.back = ''; stand1(); } if (T3 && !T3.ready('lock')) T3.stood('lock'); }
   // what they say, beside their head: their name is under their feet, where this never covers it
-  function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') return; const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
+  function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') return; { const h = $('.hint', pgs); if (h) h.remove(); } const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
     const { sh, p, cx } = geo(), hy = sh - FLR - (HT[S.who] - 0.13) * p, top = Math.max(56 + S.st, Math.min(62 + S.st, hy - 20)), h = e.offsetHeight; if (S.wide) { e.style.left = 'auto'; e.style.right = S.w - cx + 0.36 * p + 'px'; e.style.maxWidth = '210px'; } e.style.top = top + 'px'; e.style.setProperty('--ty', Math.max(8, Math.min(h - 30, hy - top - 8)) + 'px'); setTimeout(() => e.remove(), 3200); }
   lob.addEventListener('pointerdown', (ev) => { const e = ev.target.closest('.spin'); if (!e) return; const x = ev.clientX, y0 = T3 ? T3.yaw('lock') : 0; let mv = 0, lx = x, lt = ev.timeStamp, v = 0; try { e.setPointerCapture(ev.pointerId); } catch (er) {}
     const at = (cx) => y0 + (cx - x) / S.z * 0.0145, m = (q) => { if (Math.abs(q.clientX - x) / S.z > 4) mv = 1; if (!mv || !T3) return; const dt = Math.max(1, q.timeStamp - lt) / 1000; v = 0.6 * v + 0.4 * ((q.clientX - lx) / S.z * 0.0145 / dt); lx = q.clientX; lt = q.timeStamp; T3.turn('lock', at(q.clientX)); S.spun = true; const h = $('.hint', pgs); if (h) h.remove(); };
-    const off = () => e.removeEventListener('pointermove', m), up = (q) => { off(); if (!mv) say(SO[e.dataset.spin].l); else if (T3) T3.turn('lock', T3.yaw('lock'), q.timeStamp - lt > 90 || calm ? 0 : Math.max(-9, Math.min(9, v))); };
+    const off = () => e.removeEventListener('pointermove', m), up = (q) => { off(); if (!mv) { say(SO[e.dataset.spin].l); whirl(); } else if (T3) T3.turn('lock', T3.yaw('lock'), q.timeStamp - lt > 90 || calm ? 0 : Math.max(-9, Math.min(9, v))); };
     e.addEventListener('pointermove', m); e.addEventListener('pointerup', up, { once: true }); e.addEventListener('pointercancel', off, { once: true }); });
 
   // (a swipe on what's round them, or on whoever's either side: the next one along. On the person it's them that turns)
@@ -558,7 +573,7 @@
   // ---------------------------------------------------------------- getting about. base(): the old screen the lobby sits on
   const base = () => (mp.net && mp.net.connected ? 'room' : 'players');
   let own = null;
-  function go(pg) { const s = C.screen(); S.ov = null; S.trail = []; S.dance = S.emo = false; S.sure = ''; if (pg === 'squad') S.who = C.char(); if (S.pg === 'cars' && MOD.cars) MOD.cars.fresh(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
+  function go(pg) { const s = C.screen(); S.ov = null; S.trail = []; S.dance = S.emo = false; S.sure = ''; if (S.pg === 'squad' && pg !== 'squad') { faced(); if (T3) T3.stood('lock'); } if (pg === 'squad') { S.who = C.char(); if (!/^(squad|camo|cars)$/.test(S.pg)) whirl(); } if (S.pg === 'cars' && MOD.cars) MOD.cars.fresh(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
   const open = (t) => { S.sure = ''; S.ov = { t, nw: 1 }; drawOv(); }, shut = () => { S.ov = null; S.sure = ''; drawOv(); };
   const redraw = () => { const o = S.ov; draw(); if (o) { S.ov = o; } };
   const PAGE = { players: 'home', ready: 'home', room: 'home', place: 'games', mode: 'games', squad: 'squad', mp: 'room', mpchar: 'home' };
@@ -570,7 +585,7 @@
     if (!on || own) return;
     if (!moved && S.pg) return;
     C.fixPick(); const keepOv = S.ov && /^(invite|lobby)$/.test(S.ov.t) && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
-    if (s === 'squad') S.who = C.char(); if (s === 'mpchar') S.ov = { t: 'chr', nw: 1 };
+    if (s === 'squad') { S.who = C.char(); whirl(); } if (s === 'mpchar') S.ov = { t: 'chr', nw: 1 };
     if (s === 'room') { S.asked = new Set(); if (boss()) { if (S.want) { const w = S.want; S.want = null; if (C.setPick(w.place, w.mode)) S.nw = true; } if (mp.sayPick) mp.sayPick(); } }
     sig = ''; draw(1);
   }
@@ -600,7 +615,7 @@
   // THE SIGN'S EDIBLE (the owner, 2026-12-24): a tap anywhere on it takes a bite out of some letter or other (two for RONNIE's, one
   // for SIMULATOR's: 21 to finish it). All gone, and only then: a burp, it pops back, and it can't be done again for 3 s. Left alone half eaten for six and a half seconds, it grows back
   let signRest = 0, growT = 0;
-  const eatSnd = (n) => import('./audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
+  const eatSnd = (n) => window.getJs('audio.js').then(A => { try { A.initAudio(); A.sfx(n, null, 0.8); } catch (e) {} }).catch(() => {});
   function nibble() {
     const letters = $$('.lgo i', pgs), left = EAT.map((n, q) => q).filter(q => EAT[q] < full(q)); if (letters.length !== 15 || !left.length || performance.now() < signRest) return;
     const q = left[Math.floor(Math.random() * left.length)], i = letters[q], big = q < 6, r = i.getBoundingClientRect(), gone = ++EAT[q] >= full(q), last = gone && left.length === 1;
@@ -692,11 +707,11 @@
   // a page's picture is then only a matter of putting it up. A game starting lets go of them (away, below); back from it, they come out of the browser's own store.
   // A new page's pictures go in this list, or in its own module's ahead()
   const HELD = new Map(), holdPic = (src) => { let e = HELD.get(src); if (!e) { const im = new Image(); e = { im }; HELD.set(src, e); e.p = new Promise(r => { im.onload = () => r(true); im.onerror = () => { HELD.delete(src); r(false); }; im.src = src; }); } return e.p; };
-  let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => import('./salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : import('./camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : import('./trophypage.js').then(M => (MOD.trophies = M)));
+  let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => window.getJs('salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : window.getJs('camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : window.getJs('trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
-    return [...str(pls[0]), u('plates'), u('s_' + c), u('b_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
-      ...ids.map(face), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('b_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
+    return [...str(pls[0]), u('plates'), u('s_' + c), ...(calm ? [] : [u('w_' + c)]), u('b_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
+      ...ids.map(face), ...(calm ? [] : ids.slice(1).map(q => u('w_' + q))), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('b_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
   }
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
   const fetchPages = () => getting || (getting = (async () => {
@@ -704,7 +719,7 @@
     await many(picList(), 10); if (off()) return; carsMod().then(M => M.ahead().then(() => M.quiet(C.char(), off))).catch(() => {});      // (ROCKET LEAGUE's cars, trails and balls: one file. Then, in the quiet, what Dylan's workshop is made of)
     // (then whoever you are in 3D, for the lobby, the camos' sheets, the one it opens on first, and everybody's face for FRIENDS. Meanwhile, once he's in and moving: the trophies' pictures
     // are drawn, and the first pages' unpacked, and everything that's a background (an <img> says for itself that it's to be unpacked with its page), one at a time)
-    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await import('./breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
+    const three = mod3().then(M => M.ahead(C.char())).catch(() => {}), made = (async () => { const { after } = await window.getJs('breath.js'); await after('ronnie', 'his food'); const Y = await T; if (Y && !off()) await Y.ahead(off);
       const L = picList(), backs = L.filter(k => typeof k === 'string' && /home\/(icons|plates|wall2|rail|chalk|brush|pubsign|chain2|life_|t_)/.test(k)); for (const k of new Set([...L.slice(0, 28), ...backs])) { if (off()) return; const e = HELD.get(k); if (e && e.im.decode) await e.im.decode().catch(() => {}); } })().catch(() => {});
     const K = await M; if (K && !off()) await many(K.files(), 6); await many(f && f.faces ? f.faces().map(x => () => holdPic(x)) : [], 6); if (K && !off()) await K.near(3); await made; if (!off() && window.gameNotes) window.gameNotes();
   })().catch((e) => console.warn('pages', e)).then(() => { getting = null; if (off()) letGo(); }));
