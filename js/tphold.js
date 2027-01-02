@@ -127,8 +127,9 @@ export function holdPlace(av, fk, dt) {
   _mid.copy(_sR).add(_sL).multiplyScalar(0.5);
   const s = gm.scale.x || 1, gR = gunNode(gm, 'grip_R', _g) || _g.copy(H.grip || GRIP_R);      // (grip: the mode's own, for a gun with no grip_R)
   // aimed: along the upper body's aim (its yaw on the spring above), the look's pitch
+  // (one that's not in the shoulder, the flamethrower (`loose`, below), isn't tipped down as steeply as they look, as the minigun isn't)
   const K = H.kind, pitch = H.pitch || 0;
-  _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : pitch, H.up + Math.PI, 0, 'YXZ'));
+  _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : H.loose && pitch < 0 ? pitch * 0.6 : pitch, H.up + Math.PI, 0, 'YXZ'));
   if (K === 'shoulder') {      // a launcher's tube on the right shoulder (its bore line over the joint, a little behind the grip)
     const M = gm.userData.model || {}, my = M.muzzle ? (M.muzzle.y ?? M.muzzle[1] ?? 0.05) : 0.05;
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
@@ -137,7 +138,14 @@ export function holdPlace(av, fk, dt) {
     _v.set(0.055 * kH, -0.035 * kH, 0.03 * kH).applyQuaternion(C.q).add(_sR);
     _Xa.copy(buttOf(gm)).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
     // (one whose grip's right by its butt (the flamer's): out in front by as much as the firing arm's elbow needs, folded as far as one goes)
-    { const near = 0.3 * kH - _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(_sR).length(); if (near > 0) _Xa.add(_v.set(0, 0, -near).applyQuaternion(_qa)); }
+    { const near = 0.3 * kH - _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa).sub(_sR).length(); H.loose = near > 0; if (near > 0) _Xa.add(_v.set(0, 0, -near).applyQuaternion(_qa)); }
+    // (and its butt's not in the shoulder, so it's free to come across to the left arm when that can't reach its front
+    // handle: looking steeply down, that hand came 10 to 17cm off it. As near as the left arm needs, and never nearer the
+    // right shoulder than that elbow folds: the nearest spot that's both, a few steps between the two)
+    const nl = H.loose && H.left && H.leftFore ? gunNode(gm, 'grip_L', _v3) : null;
+    if (nl) { const Rl = leftReach(r, kH) * 0.985, Rr = 0.285 * kH, G = _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa), F = _v3.copy(nl).multiplyScalar(s).applyQuaternion(_qa);
+      for (let i = 0; i < 40; i++) { _v2.copy(F).add(_Xa).sub(_sL); const a = _v2.length() - Rl; if (a > 0) _Xa.addScaledVector(_v2.normalize(), -a);
+        _v2.copy(G).add(_Xa).sub(_sR); const l = _v2.length(); if (l < Rr) _Xa.addScaledVector(_v2.normalize(), Rr - l); else if (a <= 0.0005) break; } }
   } else {
     // (a pistol with a grip under its front, in hands that take it (underFit): held closer in, as far as the left arm
     // needs to reach it, both elbows bent. At arm's length the front grip's 10cm past the left hand)
@@ -188,7 +196,7 @@ export function holdPlace(av, fk, dt) {
   if (H.wL > 0 && H.lS) { H.L.copy(H.lS).multiplyScalar(s).applyQuaternion(_qa).add(_Xa);
     // (resting on the front: slid back along it, towards the grip, to where this arm reaches. A shorter body's left hand
     // was 12cm short of a sniper's fore-end (Chloe), the arm out straight with the hand in the air, 2.31.348)
-    if (H.leftFore && K !== 'one') { const U = r.parts.uArmL.def, Lw = r.parts.lArmL.def, R = (U.a.distanceTo(U.b) + Math.max(0.12, Lw.a.distanceTo(Lw.b) - 0.085 * kH)) * 0.96;
+    if (H.leftFore && K !== 'one') { const R = leftReach(r, kH);
       _v.copy(H.L).sub(_sL); const d2 = _v.lengthSq();
       if (d2 > R * R) { _v2.set(0, 0, 1).applyQuaternion(_qa); const bd = _v.dot(_v2), disc = bd * bd - d2 + R * R;
         const tMax = Math.max(0, (gR.z - H.lS.z) * s - 0.1 * kH) * (K === 'shoulder' ? run : 1), t = clamp(disc >= 0 ? -bd - Math.sqrt(disc) : -bd, 0, tMax);
@@ -215,6 +223,9 @@ export function holdPlace(av, fk, dt) {
   H.on = out.wL; av.gunHold = { R: H.R, L: out.L, under: out.under };      // (as before: where the hands go)
   return out;
 }
+
+// (how far the left palm reaches from its shoulder)
+function leftReach(r, kH) { const U = r.parts.uArmL.def, Lw = r.parts.lArmL.def; return (U.a.distanceTo(U.b) + Math.max(0.12, Lw.a.distanceTo(Lw.b) - 0.085 * kH)) * 0.96; }
 
 // THE LEFT HAND UNDER THE GUN (the owner, 2.31.441; for now only hands made again as one skin: Tommy's, behind his
 // switch; everyone else's left hand is as it was, a fist put on the gun's middle line whichever way the arm's rolled).
