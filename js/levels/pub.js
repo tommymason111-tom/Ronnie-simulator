@@ -1277,7 +1277,7 @@ export async function buildPub(scene) {
     Pt(new THREE.CylinderGeometry(0.012, 0.02, 0.07, 8).rotateZ(1.0), 0xeeeeee, KG, 0.75, x0 + 0.415, 1.07, z0 + 0.3); Pt(bev(0.02, 0.03, 0.006, 0.003), 0x5ab0ff, KG, 0.9, x0 + 0.5, 0.99, z0 + 0.38);
     for (const [mx, mc] of [[0.85, 0xd32f2f], [1.0, 0xffffff], [1.12, 0x1e4ea8]]) { Pt(lathe([[0, 0], [0.038, 0], [0.04, 0.095], [0.036, 0.095], [0.034, 0.008], [0, 0.008]], 16), mc, KG, 0.8, x0 + mx, 0.92, z0 + 0.32); Pt(new THREE.TorusGeometry(0.025, 0.007, 6, 12, Math.PI).rotateZ(-Math.PI / 2), mc, KG, 0.8, x0 + mx + 0.04, 0.968, z0 + 0.32); }
     Pt(lathe([[0, 0], [0.05, 0], [0.05, 0.14], [0.045, 0.15], [0.045, 0.16], [0, 0.16]], 16), 0x3a2414, KG, 0.85, x0 + 1.27, 0.92, z0 + 0.3); Pt(lathe([[0.05, 0], [0.05, 0.03], [0, 0.035]], 16), 0xc9a24a, KM, 0.7, x0 + 1.27, 1.075, z0 + 0.3);
-    k.spawns.push(new THREE.Vector3(x0 + 0.72, 1.0, z0 + 0.42));
+    k.spawns.push(new THREE.Vector3(x0 + 0.74, 1.0, z0 + 0.5));
     { const sx = (x1 - 2.4 + x1 - 0.6) / 2, L = 1.8;      // the battered sofa: a plinth, three saggy seat cushions, back cushions, rolled arms, stubby feet
       k.blockers.push({ x0: x1 - 2.4, x1: x1 - 0.6, z0: z1 - 0.9, z1: z1 - 0.1, y1: 0.45 });
       Pt(bev(L - 0.3, 0.2, 0.75, 0.03, 2), 0x2e3c44, KF, 0.1, sx, 0.2, z1 - 0.5); Pt(bev(L, 0.62, 0.2, 0.05, 2), 0x37474f, KF, 0.1, sx, 0.47, z1 - 0.2);
@@ -2288,9 +2288,10 @@ export async function buildPub(scene) {
       // hanging baskets between the windows, on chains from the ceiling
       standing(scene, [[PO.basketGeo(), surfMat]], [-5.47, -2.72, 0.03].map((x, i) => [x, H, z1 - 0.34, i * 1.9]));
       // two chestnut tub chairs and a low round table in the sun by the right-hand window
-      { const tx = 1.2, tz = 14.55; PO.lowTable(PO.at(k.parts, tx, 0, tz)); k.colliders.push({ min: new THREE.Vector3(tx - 0.33, 0.58, tz - 0.33), max: new THREE.Vector3(tx + 0.33, 0.62, tz + 0.33) }); k.blockers.push({ x0: tx - 0.34, x1: tx + 0.34, z0: tz - 0.34, z1: tz + 0.34, y1: 0.64 });
-        k.spawns.push(new THREE.Vector3(tx, 0.7, tz)); standing(scene, [[barChairGeo(2), surfMat]], [-1, 1].map(sd => [tx + sd * 0.85, 0, tz, sd * Math.PI / 2 - sd * 0.12]));
-        for (const sd of [-1, 1]) { const cx = tx + sd * 0.85; k.blockers.push({ x0: cx - 0.33, x1: cx + 0.33, z0: tz - 0.33, z1: tz + 0.33, y1: 0.45 }); k.seats.push({ x: cx, z: tz, yaw: sd > 0 ? -Math.PI / 2 : Math.PI / 2, h: 0.46 }); } }
+      { const tx = 1.5, tz = 14.55, tr = 0.78;      // (close in by the wall: any further left and nobody can get round behind the next table)
+        PO.lowTable(PO.at(k.parts, tx, 0, tz)); k.colliders.push({ min: new THREE.Vector3(tx - 0.33, 0.58, tz - 0.33), max: new THREE.Vector3(tx + 0.33, 0.62, tz + 0.33) }); k.blockers.push({ x0: tx - 0.34, x1: tx + 0.34, z0: tz - 0.34, z1: tz + 0.34, y1: 0.64 });
+        k.spawns.push(new THREE.Vector3(tx, 0.7, tz)); standing(scene, [[barChairGeo(2), surfMat]], [-1, 1].map(sd => [tx + sd * tr, 0, tz, sd * Math.PI / 2 - sd * 0.12]));
+        for (const sd of [-1, 1]) { const cx = tx + sd * tr; k.blockers.push({ x0: cx - 0.33, x1: cx + 0.33, z0: tz - 0.33, z1: tz + 0.33, y1: 0.45, pad: 0.2 }); k.seats.push({ x: cx, z: tz, yaw: sd > 0 ? -Math.PI / 2 : Math.PI / 2, h: 0.46 }); } }
     }
     k.label('THE CONSERVATORY — PLEASE DO NOT TAP ON THE GLASS (RONNIE: OR LICK IT)', 2.2, 0.4, [x0 + 0.12, 2.35, z1 - 1.8], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#2e7d32', border: '#2e7d32', size: 36 });
     // weeping figs in the corners
