@@ -662,7 +662,8 @@ export const GUNSYS = {
     // (90 degrees) would show them past 28cm, a wide screen's shorter one (58) not till ~46cm; there it comes 42cm
     // forward, so your arms hold a long gun further out, and it's smaller on the screen, as it is on a phone)
     const tv = Math.tan(THREE.MathUtils.degToRad(fpLens(this.g.camera).fov) / 2), z0 = -0.28 - 0.14 * THREE.MathUtils.clamp((1 - tv) / 0.446, 0, 1);
-    const o = window.__fpsh || [0, -0.05, z0], a = [0, -0.02, -0.12]; return { st: s, off: _fpOff.set(o[0] + (a[0] - o[0]) * k, o[1] + (a[1] - o[1]) * k, o[2] + (a[2] - o[2]) * k) };
+    const o = window.__fpsh || [0, -0.05, z0], a = gq.long ? [0, -0.02, -0.12] : [0, -0.02, Math.min(z0, -0.28)]; return { st: s,      // (a pistol aimed is at arm's length: your body stays as far forward as it was, or a shorter arm's hands came off it, up to 7cm)
+      off: _fpOff.set(o[0] + (a[0] - o[0]) * k, o[1] + (a[1] - o[1]) * k, o[2] + (a[2] - o[2]) * k) };
   },
   // the hip spot's distance out (along the line through the sight's spot on the screen: u, v), in both hands' reach;
   // and the gun tipped down just enough that none of it is over the crosshair (a long barrel heads for the middle of

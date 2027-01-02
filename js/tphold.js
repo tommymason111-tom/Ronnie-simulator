@@ -114,7 +114,7 @@ export function holdAim(av, dt) {
   // twist and swing softened (the gun's on it). On the sprint carry it runs as it would
   // (the left hand under the gun (underOf, below) and short of its fore-end: the left shoulder further forward, as far as
   // 41 degrees, as anyone with short arms stands to a rifle. H.ub: how short it was, eased, holdPlace)
-  const blade = ((H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.5 : H.kind === 'one' ? 0.18 : 0) + (H.kind === 'rifle' ? 0.3 * (H.ub || 0) + 0.4 * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0) : 0)) * (1 - run), keep = 0.35 + 0.65 * run;
+  const blade = ((H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.5 : H.kind === 'one' ? 0.18 : 0) + (H.kind === 'rifle' ? 0.3 * (H.ub || 0) + (H.gm.userData.model && H.gm.userData.model.act === 'pump' ? 0.65 : 0.4) * (H.ub2 && (r.frameNo || 0) - H.ub2F <= 2 ? H.ub2 : 0) : 0)) * (1 - run), keep = 0.35 + 0.65 * run;
   _q2.identity().slerp(P.chest, keep);
   _q3.setFromAxisAngle(_Y, wrap(tw - blade)).multiply(_q.setFromAxisAngle(_X, -H.pt * 0.22 * (1 - run))).multiply(_q2);
   if (w >= 0.999) P.chest.copy(_q3); else P.chest.slerp(_q3, w);
@@ -147,7 +147,7 @@ export function holdPlace(av, fk, dt) {
   _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : pitch, H.up + Math.PI, 0, 'YXZ'));
   if (K === 'shoulder') {      // a launcher's tube on the right shoulder (its bore line over the joint, a little behind the grip)
     const M = gm.userData.model || {}, my = M.muzzle ? (M.muzzle.y ?? M.muzzle[1] ?? 0.05) : 0.05;
-    _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
+    _v.set(-0.02 * kH, 0.09 * kH, 0).applyQuaternion(C.q).add(_sR);
     _Xa.set(gR.x, my, gR.z + (0.28 * kH - (H.near || 0)) / s).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v);
   } else if (K === 'rifle') {      // the butt in the right shoulder's pocket (a little in from the joint, under the collarbone)
     const st = r.rig && r.rig.stock, deep = 0.03 * kH + (st ? st[2] : 0), out = pocketOf(r, kH);      // (stock: a new body's shoulder isn't quite where it was, and its chest is: tools/rig/newbody. Looking steeply up or down it goes back in, or the far hand doesn't reach)
@@ -225,7 +225,7 @@ export function holdPlace(av, fk, dt) {
   // (not a gun with a grip standing under its front: that's held in the fist, as before. pin: main.js tells his own pass,
   // that keeps his arms out of his torso, that these hands are holding on)
   { const DL = r.digits && r.digits.lArmL, nL = gm.userData.nodes && gm.userData.nodes.grip_L, nk = nL && nL.userData && nL.userData.kind; out.pin = !!(DL && DL.half);
-    const can = out.pin && out.L && H.leftFore && (K === 'rifle' || K === 'pistol');
+    const can = out.pin && out.L && H.leftFore && K !== 'one';      // (the launcher on a shoulder and the one at the hip too: till 2 January 2027 those had a plain fist, near their front grips)
     out.under = can ? underFit(H, gm, s, DL, r, dt) || (nk !== 'vgrip' ? underOf(H, gm, s, K, DL, r, av, out.oL) : null) : null; if (!out.under || !out.under.fit) dropFit(av);
     // (the fit's made between frames, a moment after the gun first shows (2.31.445): the hand goes from the plain hold to
     // the fitted one over a quarter of a second, not in one frame)
@@ -301,6 +301,10 @@ function underFit(H, gm, s, DL, r, dt) {
   // (still short of it, as far back as it goes: the left shoulder further forward (holdAim's blade), till the arm reaches)
   H.ub2 = clamp((H.ub2 || 0) + clamp((c.d - (Rm - 0.004)) * 40, -1, 1) * clamp(dt || 0, 0, 0.1) * 1.5, 0, 1); H.ub2F = r.frameNo || 0;
   H.ubk = bk; const q = new THREE.Quaternion(); _fm.decompose(_fw, q, _fs); const wrist = new THREE.Vector3(F.wrist[0], F.wrist[1], F.wrist[2]).applyMatrix4(_fm);
+  // (and with that shoulder as far forward as it goes: the same hold slid back along the fore-end, to where the arm does reach and never off it. Till 2 January 2027 it was left where it
+  // was and the hand stopped short, up to 11cm off the gun for Tommy)
+  const nk = gm.userData.nodes && gm.userData.nodes.grip_L && gm.userData.nodes.grip_L.userData.kind; if (H.kind === 'rifle' && nk !== 'vgrip' && c.d > Rm && max - bk > 0) {
+    const z = _v2.set(0, 0, 1).applyQuaternion(gm.getWorldQuaternion(_uq)), e = _v.copy(wrist).sub(off).sub(_sL), b = e.dot(z), disc = b * b - e.lengthSq() + Rm * Rm; wrist.addScaledVector(z, clamp(disc >= 0 ? -b - Math.sqrt(disc) : -b, 0, (max - bk) * 0.02)); }
   return { wrist, aim: wrist.clone().sub(off), q, l2, kind: 'fit', fit: c.fit };
 }
 // (how far back a hand under the gun's front goes before it meets the magazine, in 2cm steps)
@@ -308,7 +312,8 @@ function backMax(gm) {
   const U = gm.userData; if (U.__bmax != null) return U.__bmax; const N = U.nodes || {}, nL = N.grip_L, pm = U.parts && U.parts.mag; let front = N.grip_R ? N.grip_R.position.z - 0.07 : 0;
   if (pm && nL) { gm.updateMatrixWorld(true); const inv = _um.copy(gm.matrixWorld).invert(), b = new THREE.Box3(), bb = new THREE.Box3(); pm.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(_um0.multiplyMatrices(inv, o.matrixWorld)); bb.union(b); });
     if (!bb.isEmpty() && bb.min.z > nL.position.z) front = Math.min(front, bb.min.z); }
-  return (U.__bmax = nL ? clamp(Math.floor((front - 0.048 - nL.position.z) / 0.02), 0, 8) : 0);
+  // (a pump's only so long, and the hand works it: never off the back of it. An arm still too short, and that shoulder comes forward: underFit)
+  return (U.__bmax = nL ? clamp(Math.floor((front - 0.048 - nL.position.z) / 0.02), 0, U.model && U.model.act === 'pump' ? 3 : 8) : 0);
 }
 // (the wrist's not on the forearm's own line: Tommy's is 17mm off it. The arm's reached to where that line ends (main.js
 // reachArm), so that's aimed this much off the wrist's spot: the offset as the forearm had it turned last frame, kept in
