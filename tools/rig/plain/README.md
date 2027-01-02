@@ -17,6 +17,10 @@ What's in it: `full/<who>.glb` (full quality), `game/<who>.glb` + `.json` (game-
 
 Parts of the body (`REGIONS` in `base.py`): head neck chest back belly hips, and `_l` / `_r` of shoulder upperarm forearm hand thigh shin foot. They're in every file, `extras.rig.regions = {part: [first index, how many]}`, the triangles sorted by them.
 
+## Who's heavy, who's thin
+
+`tools/rig/body/plain_builds.py` (the owner, 2027-01-02: Ian, Connor, Oliver, Aidan W, Aidan, Ethan bigger, Noah bigger still, Harry skinny). `fat` is how much they carry, laid on where it really sits; `gut` the belly's share. Change a number, run the two lines below for that person, then dress them again. These eight are meant to differ from their finished bodies in the game: `check.py` marks their forearms, necks and calves.
+
 ## Make the bodies again
 
 MakeHuman's plain body (CC0) and the targets come from its GitHub (`tools/rig/body/README.md`). Python: numpy scipy pillow opencv-python-headless scikit-image bpy. `MESHOPT=` the meshoptimizer npm package. `cd tests && npm ci` for the viewer.
@@ -31,6 +35,9 @@ MakeHuman's plain body (CC0) and the targets come from its GitHub (`tools/rig/bo
 ## What went wrong, so it doesn't again
 
 - **Nicks all along the shoulders with the arms up** (clothes used to hide them): points side by side went by different patches of skin. `base.py` `shares` works out each point's shares so it goes where a smooth shoulder would; `raised` then smooths the fold.
+- **Massive shoulders with the arms up** (the owner, with photographs): an armpit's skin swings out in an arc with the arm. `base.py` `slim` keeps everything inside a line from ribs to arm; it's in the file (`p.up`), no game code. Look at `over`, `half`, `out`.
+- **A flap under a big man's arm:** fat added inside the armpit. `layer` leaves the crease alone.
+- **A heavy body like a bodybuilder's, or with a ball for a belly:** that's MakeHuman's own weight and belly shapes turned up. Muscle near none, and our own layer instead.
 - **A body pinker than its own neck:** the game's hands are; the trunk takes a fifth of the neck's colour, and it runs in over 11 cm.
 - **A spike between touching thighs:** tell whose leg a point is by its bones, not by which side of the middle it's on.
 - **A garment with a second surface inside it** is pushed out through itself: keep one layer.

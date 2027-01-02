@@ -68,7 +68,9 @@ def owned(a, b, P):
     arm = lambda s: [f'upperarm_{s}', f'forearm_{s}', f'hand_{s}']; leg = lambda s: [f'thigh_{s}', f'shin_{s}', f'foot_{s}']; r = np.array(R)[a.reg[np.flatnonzero(~a.on('head'))[near(a, P)[2]]]]; own = np.zeros(len(P), int); sh = np.isin(r, ['shoulder_l', 'shoulder_r'])
     for i, s in ((1, 'l'), (2, 'r')): own[np.isin(r, arm(s))] = i; own[np.isin(r, leg(s))] = i + 2
     skip = [arm('l') + arm('r'), ['chest', 'back', 'belly', 'hips'] + arm('r') + leg('l') + leg('r'), ['chest', 'back', 'belly', 'hips'] + arm('l') + leg('l') + leg('r'), arm('l') + arm('r') + leg('r'), arm('l') + arm('r') + leg('l')]
-    T = [b.bvh(np.flatnonzero(~b.on(*k))) for k in skip]
+    real = b.P; b.P = real.copy()      # (big thighs overlap in the pose this is done in: fitted to thighs that only touch, or each pushes the cloth into the other)
+    for s, m in (('l', 1), ('r', -1)): v = np.unique(b.F[b.on(f'thigh_{s}')]); b.P[v, 0] = m * np.maximum(real[v, 0] * m, .004)
+    T = [b.bvh(np.flatnonzero(~b.on(*k))) for k in skip]; b.P = real
     def go(c, o):
         q, n = np.zeros((len(c), 3)), np.zeros((len(c), 3))
         for i in np.unique(o): k = o == i; q[k], n[k], _ = near(b, c[k], T[i])
@@ -98,6 +100,10 @@ def load(path):
 def fit(G, a, b, f, log):
     """one garment from Ronnie to them, no nearer the skin anywhere than on him (4 mm at least, 7 over more than half)"""
     X = f(G['P']) if b.who != a.who else G['P'].copy(); u, w = np.unique(np.round(G['P'] * 1e5).astype(int), axis=0, return_inverse=True); w = w.ravel(); first = np.unique(w, return_index=True)[1]; Y = X[first]; F = w[G['F']]; L, d = graph(F, len(Y)); P0 = G['P'][first]; q, n, _ = near(a, P0); gap = np.clip(np.linalg.norm(P0 - q, axis=1), .005, .018); fa = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])]; most = 0; own, go, pit = owned(a, b, P0); oc = np.concatenate([own, own[fa[:, 0]], own[fa[:, 0]], own[fa[:, 1]], own[fa[:, 2]]]); pc = np.concatenate([pit, *[pit[fa[:, list(k)]].any(1) for k in ((0, 1, 2), (0, 1), (1, 2), (2, 0))]])
+    if b.who != a.who and not G['name'].startswith('shoe'):      # (how far each bit of cloth has moved, evened out with those round it: it hangs over a belly, and doesn't follow the skin in under it)
+        m_ = Y - P0
+        for _ in range(60): m_ = .4 * m_ + .6 * (L @ m_) / d[:, None]
+        Y = P0 + m_
     for _ in range(20 if b.who != a.who else 0): Y = np.where(pit[:, None], .5 * Y + .5 * (L @ Y) / d[:, None], Y)
     for it in range(14):
         c = np.concatenate([Y, Y[fa].mean(1), .5 * (Y[fa[:, 0]] + Y[fa[:, 1]]), .5 * (Y[fa[:, 1]] + Y[fa[:, 2]]), .5 * (Y[fa[:, 2]] + Y[fa[:, 0]])]); g = np.concatenate([gap, gap[fa].min(1), gap[fa[:, :2]].min(1), gap[fa[:, 1:]].min(1), gap[fa[:, [2, 0]]].min(1)]); q, n = go(c, oc); s = ((c - q) * n).sum(1); far = np.linalg.norm(c - q, axis=1); s = np.where(s < -.6 * far, -far, far); push = np.maximum(g - s, 0); push[(s < 0) & (far > .05)] = 0; push[pc] = 0; V = n * push[:, None]; most = max(most, push.max()) if it == 0 else most; now = push.max()
