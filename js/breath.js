@@ -21,12 +21,17 @@ const port = typeof MessageChannel !== 'undefined' ? (() => { const c = new Mess
 // (how long there is to work between two turns, once turns are dear: 0 while they're cheap. For whoever cuts its own work up: astc.js)
 export const dear = () => slice > SLICE * 1.7 ? slice : 0;
 export const late = () => performance.now() - since > slice;
+// SOMEBODY'S WALKING UP on the squad page (js/lobby3d.js says goFirst('a walk-up')): what's being got ready behind it, a place or their garage, waits till they've done. Two and a half
+// seconds (eight at the most, on a machine that slow); another pick, leaving the page and PLAY all end it there and then. null: nobody is
+export const aside = (mine = true) => (mine && !quick && FIRST[WALK]) || null;
+export const asideHere = () => aside(half);
 // (holdFor: PLAY's been tapped with a place half made behind it. Nothing more of it till what the tap's for is on the screen: RACE A MATE's first page, js/menu.js go. A second and a half at most)
 let held = null; export const holdFor = (p) => { const q = held = Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, 1500))]).then(() => { if (held === q) held = null; }); return q; };
 export function breath() {
   if (typeof window !== 'undefined') window.__turns = (window.__turns || 0) + 1;      // (work being got on with: menu.js, the watch on a load after the phone closed it)
   if (typeof window !== 'undefined' && window.__noBreath) return Promise.resolve();      // (a test comparing the build with itself: nothing else gets in between)
-  const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { const cost = performance.now() - t; return held ? held.then(() => cost) : cost; }).then((cost) => { since = performance.now(); const most = Math.max(MOST, Math.min(1000, cost)); if (quick) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost * 3)); else if (half) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost)); });
+  const t = performance.now(); const q = aside(half); if (q) return q.then(() => { since = performance.now(); });
+  return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { const cost = performance.now() - t; return held ? held.then(() => cost) : cost; }).then((cost) => { since = performance.now(); const most = Math.max(MOST, Math.min(1000, cost)); if (quick) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost * 3)); else if (half) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost)); });
 }
 // something long made with turns of its own in between: const turn = turns(); then await turn() between its steps (turn(true): one now, late or not; the first of all is).
 // A turn can take a slow machine longer than the work it came after: so, twice what the last one cost, never under 50 ms, never over 120
@@ -39,7 +44,7 @@ export async function each(list, f) { for (let i = 0; i < list.length; i++) { if
 // goFirst(who, most) says so and gives what to call when it's over (it's over after `most` ms anyway); await after(who, ...) waits for that.
 // Before them comes who has the line, one lot after another: 'the title', 'the pages' (js/ahead.js).
 // nobodyFirst(): a game's begun (main.js runGame), and nobody waits for him any more, him half made or not
-const FIRST = {};
+const FIRST = {}, WALK = 'a walk-up';
 export function goFirst(who, most = 4000) { let end; const p = new Promise(r => { end = () => { if (FIRST[who] === p) delete FIRST[who]; r(); }; }); p.end = end; if (FIRST[who]) FIRST[who].end(); FIRST[who] = p; setTimeout(end, most); return end; }
 export const isFirst = (who) => !!FIRST[who];
 export const isIn = (who) => { if (FIRST[who]) FIRST[who].end(); };      // (said from somewhere else than where it was begun)

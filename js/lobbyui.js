@@ -164,7 +164,7 @@
       // (the ones either side: their pictures, further back and in the dark. A wide screen has room for two each way)
       const side = (d) => { const q = SQ[(at + d + SQ.length) % SQ.length], n = Math.abs(d), k = n > 1 ? 0.62 : 0.76, H = h * k, W = H * 470 / 900, x = S.low ? cx + d * p * 0.88 : S.wide ? cx + Math.sign(d) * (n > 1 ? 1.62 : 1) * Math.min(S.w * 0.24, p * 1.35) : d < 0 ? 15 : S.w - 15; return `<button type="button" class="nb n${n} ${d < 0 ? 'l' : 'r'}" data-a="who:${q.id}" aria-label="${q.n}" style="left:${(x - W / 2).toFixed(1)}px;top:${(y - 16 * n - H + 0.045 * p * k).toFixed(1)}px;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px"><img src="${u('s_' + q.id)}" alt="" draggable="false"></button>`; };
       return `<div class="pg wall lock"><div class="rm" style="--cx:${cx}px;--cy:${Math.round(y - h * 0.52)}px"></div>${hd('THE LOCKER')}${(S.wide && !S.low ? [-2, 2, -1, 1] : [-1, 1]).map(side).join('')}
-      <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 135}px;top:${y - 21}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n}, ${s.t}, in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${y - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${u('s_' + s.id)}" draggable="false"></div>
+      <img class="pod" src="${u('podium')}" alt="" style="left:${cx - 135}px;top:${y - 21}px"><div class="spin" data-spin="${s.id}" tabindex="0" role="img" aria-label="${s.n}, ${s.t}, in 3D. Drag, or press left and right, to turn them round. Tap to hear them" style="left:${cx - w / 2}px;top:${y - h + 0.045 * p}px;width:${w}px;height:${h}px"><img alt="" src="${pose1(s.id)}" draggable="false"></div>
       <div class="nmb" style="${S.low ? '' : `bottom:${nm}px`}"><h2>${s.n}</h2>${S.low ? `<p>${s.t}</p>` : ''}</div>${S.spun ? '' : '<div class="hint">Drag to turn. Tap to hear them.</div>'}
       <div class="bs" style="height:${S.low ? bh * 2 + 7 : bh}px;${S.low ? '' : `bottom:${bt}px`}">${bk(ic('speaker'), 'speak', 'HEAR', 'Hear ' + s.n)}${bk(ic('hudEmote'), 'emo', 'EMOTES', 'Emotes')}${bk(ic('gun'), 'go:camo', 'CAMOS', 'Guns and their camos', badge(fresh(1)))}${bk(`<span class="ico" aria-hidden="true">${window.Icons.svg('car')}</span>`, 'go:cars', 'CARS', 'Rocket League cars')}</div>
       <div class="ln" style="bottom:${ln}px;height:${lh}px">${S.emo ? `<div class="mv"><button type="button" class="bk" data-a="emo" aria-label="Back to the squad">${ic('back')}</button>${moves(s, 'act')}</div>` : `<div class="heads">${heads('who', S.who)}</div>`}</div>
@@ -496,7 +496,7 @@
   // aren't made just to be thrown away as the game loads; made if the lobby shows after all, menu.js lsOff)
   const covered = () => !!window.__seamless && !!document.querySelector('#loadscreen.on');
   // THEIR GARAGE, got ready while you're looking at them, so it's stood there as CARS is tapped (js/garage3d.js ahead): a few ms of it a frame, and it leaves the chip to them till they're up themselves
-  let garT = 0; const garage = () => { clearTimeout(garT); garT = setTimeout(() => { if (S.on && !S.away && S.pg === 'squad' && T3 && MOD.cars) MOD.cars.stand(S.who, { chip: chip3, lend: lend3, keep: true, z: S.z }); }, 250); };
+  let garT = 0; const garage = () => { clearTimeout(garT); garT = setTimeout(() => { if (T3 && S.pg === 'squad' && (whirling || T3.turning('lock'))) { garage(); return; } /* (not while they walk up: nobody's drawn for a moment as it's got ready) */ if (S.on && !S.away && S.pg === 'squad' && T3 && MOD.cars) MOD.cars.stand(S.who, { chip: chip3, lend: lend3, keep: true, z: S.z }); }, 250); };
   const drop3 = (back = false) => { clearTimeout(garT); if (MOD.cars) MOD.cars.off3(back); making = Math.abs(making) + 1; if (T3) { const t = T3; T3 = null; try { t.dispose(); } catch (e) { console.warn('lobby3d', e); } } cv.remove(); pend.clear(); $$('.on3, .hold', lob).forEach(e => e.classList.remove('on3', 'hold')); };
   function make3() {
     if (T3 || making < 0 || losses > 5) return; const k = making = Math.abs(making) + 1; making = -k;
@@ -513,8 +513,8 @@
   }
   function up3(id) {
     if (id === 'plates') { plates3(); return; }
-    if (!T3 || !T3.ready(id)) { const o = ppl.get(id); if (o) o.e.classList.remove('hold'); plates3(1); return; }
-    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); if (whirling && !calm) T3.spin('lock'); whirling = false; } else { const o = ppl.get(id); if (!o) return; if (o.from && o.t.classList.contains('hold')) walkTag(o); o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
+    if (!T3 || !T3.ready(id)) { if (id === 'lock' && T3 && T3.failed(id)) faced(); const o = ppl.get(id); if (o) o.e.classList.remove('hold'); plates3(1); return; }
+    if (id === 'lock') { const e = $('.spin', pgs); if (e) e.classList.add('on3'); clearTimeout(backT); S.back = ''; } else { const o = ppl.get(id); if (!o) return; if (o.from && o.t.classList.contains('hold')) walkTag(o); o.from = 0; o.e.classList.remove('hold'); o.e.classList.add('on3'); }
     plates3(1); const q = pend.get(id); if (q) { pend.delete(id); if (performance.now() - q.at < 9000) jig(id, q.i, q.btn); }
   }
   // (their name comes in off the side with them, not on its own to a spot with nobody in it)
@@ -529,11 +529,11 @@
     if (S.pg === 'squad') { const { sh, p, cx } = geo(); L.push({ id: 'lock', ch: S.who, x: cx, y: sh - FLR, k: p, z: 9 }); } if (!T3) { if (L.length) make3(); return; }
     T3.recall(); if (cv.parentNode !== here) here.append(cv); const box = S.pg === 'home' ? `left:${-S.w / 2}px;bottom:0;z-index:7;` : 'left:0;top:0;z-index:3;', px = px3(), k = [S.w, S.h, px, box].join();
     if (cv._k !== k) { cv._k = k; cv.style.cssText = box + `width:${S.w}px;height:${S.h}px`; T3.size(S.w, S.h, px); }
-    T3.set(L, ms); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); plates3(ms); const e = $('.spin', pgs); if (e) { e.classList.toggle('on3', T3.ready('lock')); garage(); }
+    T3.set(L, ms); if (S.pg === 'squad') whirl3(); T3.resume(); for (const [id, o] of ppl) if (T3.ready(id)) o.e.classList.add('on3'); plates3(ms); const e = $('.spin', pgs); if (e) { e.classList.toggle('on3', T3.ready('lock')); garage(); }
   }
   // an emote: 'me' or a mate's id in the lobby, 'lock' on the locker's stand. NEVER REFUSED (the owner, 2027-01-02: "just posts emote no matter what"):
   // if their 3D model isn't there a second and a bit after the tap, their picture does it (flatJig), and the model as soon as it's up
-  function flatJig(id, i, off) {
+  function flatJig(id, i, off) { if (id === 'lock') faced();
     const o = ppl.get(id), lock = id === 'lock', h = lock ? $('.spin img', pgs) : o && $('.ht', o.e), t = (SO[lock ? S.who : o ? o.f : ''] || { e: [] }).e[i]; if (!h || !t) { off(); return; } if (lock) say(t); else speak(id, t); C.blip(620, 0.05); setTimeout(() => C.blip(830, 0.05), 170); setTimeout(off, 1900);
     if (!calm && h.animate) { h.style.transformOrigin = '50% 100%'; const k = lock ? 1 : 0.7, at = (y, r, sx = 1, sy = 1) => ({ transform: `translateY(${-y * k}px) rotate(${r * k}deg) scale(${sx},${sy})`, easing: 'ease-in-out' }); h.animate([at(0, 0), at(0, 0, 1.04, 0.95), at(20, -7), at(0, -4, 1.04, 0.96), at(20, 7), at(0, 4, 1.04, 0.96), at(26, -9), at(0, 0, 1.05, 0.95), at(0, 0)], { duration: 1800 }); }
   }
@@ -549,13 +549,20 @@
     h.animate([{ transform: 'none' }, { transform: `translateX(${d * 7}px) rotate(${d * 2.4}deg)`, offset: 0.22, easing: 'ease-out' }, { transform: `translateX(${-d * 2}px) rotate(${-d * 0.8}deg)`, offset: 0.6 }, { transform: 'none' }], { duration: 300, easing: 'ease-in-out' }); }
 
   // ---------------------------------------------------------------- the locker's person: turned by a finger, and once round when picked
-  function whirl() { if (T3 && T3.ready('lock')) { if (!calm) T3.spin('lock'); } else whirling = true; }
+  // (the owner, 2 January 2027: "each person to have their own turn around walk up when you select them": js/walkups.js. Asked for here the moment they're picked, and had
+  // by the stage as soon as they're on it (stage3). Their picture stands in with its back to you as well, till then: S.back. Six seconds and still no model: they're just stood there)
+  function whirl() { if (calm) return; whirling = true; clearTimeout(backT); if (!(T3 && T3.ready('lock'))) { S.back = S.who; stand1(); backT = setTimeout(faced, 6000); } whirl3(); }
+  let backT = 0; const whirl3 = () => { const m = whirling && T3 && T3.men.get('lock'); if (m && m.ch === S.who) { whirling = false; T3.walkup('lock'); } };
+  const stand1 = () => { const e = $('.spin img', pgs), w = e && S.pg === 'squad' && pose1(S.who); if (!w || e.getAttribute('src') === w) return; if (S.back || !e.naturalWidth) { e.src = w; return; }
+    const i = new Image(), on = () => { if (e.isConnected && !S.back && pose1(S.who) === w) e.src = w; }; i.onload = on; i.src = w; /* (their back stays till the front of them's here: on a slow line there was nobody there for two seconds) */ }, pose1 = (id) => u((S.back === id ? 'w_' : 's_') + id);
+  // (faced: nobody's owed one any more, their picture's the front of them)
+  function faced() { clearTimeout(backT); whirling = false; if (S.back) { S.back = ''; stand1(); } if (T3 && !T3.ready('lock')) T3.stood('lock'); }
   // what they say, beside their head: their name is under their feet, where this never covers it
   function say(t) { $$('.say', lob).forEach(e => e.remove()); if (S.pg !== 'squad') return; { const h = $('.hint', pgs); if (h) h.remove(); } const e = document.createElement('div'); e.className = 'say'; e.setAttribute('role', 'status'); e.textContent = t; lob.append(e);
     const { sh, p, cx } = geo(), hy = sh - FLR - (HT[S.who] - 0.13) * p, top = Math.max(56 + S.st, Math.min(62 + S.st, hy - 20)), h = e.offsetHeight; if (S.wide) { e.style.left = 'auto'; e.style.right = S.w - cx + 0.36 * p + 'px'; e.style.maxWidth = '210px'; } e.style.top = top + 'px'; e.style.setProperty('--ty', Math.max(8, Math.min(h - 30, hy - top - 8)) + 'px'); setTimeout(() => e.remove(), 3200); }
   lob.addEventListener('pointerdown', (ev) => { const e = ev.target.closest('.spin'); if (!e) return; const x = ev.clientX, y0 = T3 ? T3.yaw('lock') : 0; let mv = 0, lx = x, lt = ev.timeStamp, v = 0; try { e.setPointerCapture(ev.pointerId); } catch (er) {}
     const at = (cx) => y0 + (cx - x) / S.z * 0.0145, m = (q) => { if (Math.abs(q.clientX - x) / S.z > 4) mv = 1; if (!mv || !T3) return; const dt = Math.max(1, q.timeStamp - lt) / 1000; v = 0.6 * v + 0.4 * ((q.clientX - lx) / S.z * 0.0145 / dt); lx = q.clientX; lt = q.timeStamp; T3.turn('lock', at(q.clientX)); S.spun = true; const h = $('.hint', pgs); if (h) h.remove(); };
-    const off = () => e.removeEventListener('pointermove', m), up = (q) => { off(); if (!mv) say(SO[e.dataset.spin].l); else if (T3) T3.turn('lock', T3.yaw('lock'), q.timeStamp - lt > 90 || calm ? 0 : Math.max(-9, Math.min(9, v))); };
+    const off = () => e.removeEventListener('pointermove', m), up = (q) => { off(); if (!mv) { say(SO[e.dataset.spin].l); whirl(); } else if (T3) T3.turn('lock', T3.yaw('lock'), q.timeStamp - lt > 90 || calm ? 0 : Math.max(-9, Math.min(9, v))); };
     e.addEventListener('pointermove', m); e.addEventListener('pointerup', up, { once: true }); e.addEventListener('pointercancel', off, { once: true }); });
 
   // (a swipe on what's round them, or on whoever's either side: the next one along. On the person it's them that turns)
@@ -566,7 +573,7 @@
   // ---------------------------------------------------------------- getting about. base(): the old screen the lobby sits on
   const base = () => (mp.net && mp.net.connected ? 'room' : 'players');
   let own = null;
-  function go(pg) { const s = C.screen(); S.ov = null; S.trail = []; S.dance = S.emo = false; S.sure = ''; if (pg === 'squad') S.who = C.char(); if (S.pg === 'cars' && MOD.cars) MOD.cars.fresh(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
+  function go(pg) { const s = C.screen(); S.ov = null; S.trail = []; S.dance = S.emo = false; S.sure = ''; if (S.pg === 'squad' && pg !== 'squad') { faced(); if (T3) T3.stood('lock'); } if (pg === 'squad') { S.who = C.char(); if (!/^(squad|camo|cars)$/.test(S.pg)) whirl(); } if (S.pg === 'cars' && MOD.cars) MOD.cars.fresh(); S.pg = pg; if (s !== base() && s !== 'players' && s !== 'room' && s !== 'ready') { own = pg; C.show(base(), -1); own = null; } draw(1); }
   const open = (t) => { S.sure = ''; S.ov = { t, nw: 1 }; drawOv(); }, shut = () => { S.ov = null; S.sure = ''; drawOv(); };
   const redraw = () => { const o = S.ov; draw(); if (o) { S.ov = o; } };
   const PAGE = { players: 'home', ready: 'home', room: 'home', place: 'games', mode: 'games', squad: 'squad', mp: 'room', mpchar: 'home' };
@@ -578,7 +585,7 @@
     if (!on || own) return;
     if (!moved && S.pg) return;
     C.fixPick(); const keepOv = S.ov && /^(invite|lobby)$/.test(S.ov.t) && s === 'room' ? S.ov : null; S.pg = want; S.ov = keepOv; S.dance = S.emo = false;
-    if (s === 'squad') S.who = C.char(); if (s === 'mpchar') S.ov = { t: 'chr', nw: 1 };
+    if (s === 'squad') { S.who = C.char(); whirl(); } if (s === 'mpchar') S.ov = { t: 'chr', nw: 1 };
     if (s === 'room') { S.asked = new Set(); if (boss()) { if (S.want) { const w = S.want; S.want = null; if (C.setPick(w.place, w.mode)) S.nw = true; } if (mp.sayPick) mp.sayPick(); } }
     sig = ''; draw(1);
   }
@@ -703,8 +710,8 @@
   let getting = null, got = false; const off = () => C.gone() || C.going(), carsMod = () => window.getJs('salad/locker.js').then(M => (MOD.cars = M)), camoMod = () => (MOD.camo ? Promise.resolve(MOD.camo) : window.getJs('camopage.js').then(M => (MOD.camo = M))), trophyMod = () => (MOD.trophies ? Promise.resolve(MOD.trophies) : window.getJs('trophypage.js').then(M => (MOD.trophies = M)));
   function picList() {
     const c = C.char(), ids = [c, ...SQ.map(q => q.id).filter(q => q !== c)], pls = [streetPl(), ...C.places().map(p => p.id).filter(p => p !== streetPl())], str = (p) => [u('sk_' + p), u((S.wide ? 'wd_' : 'st_') + p)], now = 'm_' + C.cardOf(C.pick().mode), f = F();
-    return [...str(pls[0]), u('plates'), u('s_' + c), u('b_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
-      ...ids.map(face), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('b_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
+    return [...str(pls[0]), u('plates'), u('s_' + c), ...(calm ? [] : [u('w_' + c)]), u('b_' + c), u(now), face(c), u('icons'), u('wall2'), ...SQ.map(q => wide(q.id)), ...Object.keys(D.GAMES).map(k => u('m_' + k)), ...['stage', 'podium', 'rail', 'set_bar', 'chalk'].map(u), u('t_' + c), ...(f && f.faces ? [f.faces()[0]] : []),
+      ...ids.map(face), ...(calm ? [] : ids.slice(1).map(q => u('w_' + q))), () => camoMod().then(M => M.near(1)), ...pls.map(p => u('tn_' + p)), () => window.__howto.smallCards(), ...['cup1', 'cup2', 'cup3', 'pubsign', 'chain2', 'brush', 'life_dogs'].map(u), ...ids.map(q => u('s_' + q)), ...ids.map(q => u('b_' + q)), ...ids.map(q => u('t_' + q)), ...pls.slice(1).flatMap(str)];
   }
   const many = async (L, n) => { let i = 0; const one = async () => { while (i < L.length && !off()) { const k = L[i++]; await (typeof k === 'string' ? holdPic(k) : Promise.resolve(k()).catch(() => {})); } }; await Promise.all(Array.from({ length: n }, one)); };
   const fetchPages = () => getting || (getting = (async () => {

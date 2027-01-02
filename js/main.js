@@ -227,7 +227,7 @@ function upTick() {
   const R = haveReady(p.place, true); if (R && R.whole) upAhead(p.place, race).catch(e => console.warn('ahead', e));
 }
 async function upAhead(place, race = false) {
-  let end = null, W = null, cam = null; const up = UP = { place, race, off: false, wanted: false, done: new Promise(r => { end = r; }), stop() { up.off = true; if (cam) warmGone(W.scene, cam); }, want() { up.wanted = true; if (cam) warmGone(W.scene, cam); } }, off = () => up.off || document.hidden, enough = () => off() || up.wanted && !race, t0 = performance.now(), step = window.__crashStep, mark = (k) => performance.mark('up: ' + k); mark('begun');
+  let end = null, W = null, cam = null; const up = UP = { place, race, off: false, wanted: false, done: new Promise(r => { end = r; }), stop() { up.off = true; isIn('a walk-up'); if (cam) warmGone(W.scene, cam); }, want() { up.wanted = true; isIn('a walk-up'); if (cam) warmGone(W.scene, cam); } }, off = () => up.off || document.hidden, enough = () => off() || up.wanted && !race, t0 = performance.now(), step = window.__crashStep, mark = (k) => performance.mark('up: ' + k); mark('begun');
   UPS.n++; behind(true); try { sessionStorage.setItem('rs_upping', place); } catch (e) {}
   try {
     if (KEPT) dropPlace('somewhere else picked'); await GAME.clear; if (enough()) return; window.__crashStep = 'lobby: putting up the ' + place;
