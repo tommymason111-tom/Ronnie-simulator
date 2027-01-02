@@ -129,7 +129,10 @@ export function holdPlace(av, fk, dt) {
   // aimed: along the upper body's aim (its yaw on the spring above), the look's pitch
   // (one that's not in the shoulder, the flamethrower (`loose`, below), isn't tipped down as steeply as they look, as the minigun isn't)
   const K = H.kind, pitch = H.pitch || 0;
-  _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : H.loose && pitch < 0 ? pitch * 0.6 : pitch, H.up + Math.PI, 0, 'YXZ'));
+  // (and less again for somebody whose stomach keeps it so far out that the left hand's still short: eased in while it is, and
+  // given back only as they look up, so it can't rock between the two)
+  if (H.loose) { const d = clamp(dt || 0, 0, 0.1); H.tip = clamp((H.tip || 0) + (pitch > -0.35 ? -d * 3 : H.short > 0.012 ? d * 1.5 : 0), 0, 1); } else H.tip = 0;
+  _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : H.loose && pitch < 0 ? pitch * (0.6 - 0.35 * smooth(H.tip)) : pitch, H.up + Math.PI, 0, 'YXZ'));
   if (K === 'shoulder') {      // a launcher's tube on the right shoulder (its bore line over the joint, a little behind the grip)
     const M = gm.userData.model || {}, my = M.muzzle ? (M.muzzle.y ?? M.muzzle[1] ?? 0.05) : 0.05;
     _v.set(0.01 * kH, 0.11 * kH, 0).applyQuaternion(C.q).add(_sR);
