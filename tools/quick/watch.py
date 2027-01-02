@@ -5,7 +5,7 @@ from q import *
 import news
 MINE = [x for x in sys.argv[1:] if x.startswith('ci-')]; sys.argv = [x for x in sys.argv if x not in MINE]
 ALL = 'all' in sys.argv; sys.argv = [x for x in sys.argv if x != 'all']
-say = lambda t: t if ALL or re.match(r'\W*(READY|STUCK|TPHOLD PASSES)', t or '') else ''      # (a push or a WORKING: line wakes nobody: each time it's woken, a long chat is read again)
+say = lambda t: t if ALL or re.match(r'(\S+READY\.md: )?\W*(READY|STUCK|TPHOLD PASSES)', t or '') else ''      # (a push or a WORKING: line wakes nobody: each time it's woken, a long chat is read again)
 def sig(): n = news.look(); return [n['live'], {k: say(v) for k, v in n['note'].items()}, n['v'] if ALL else {}, {b: s for b, s in (news.checks() if MINE else {}).items() if s.startswith('completed') and b[7:] in MINE}]
 end = time.time() + 60 * float(sys.argv[1] if len(sys.argv) > 1 else 115); a = sig()
 while time.time() < end:
