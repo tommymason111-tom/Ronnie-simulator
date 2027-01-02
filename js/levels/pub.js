@@ -10,9 +10,11 @@
 //   left:   the Kitchen and the restaurant's own entrance
 //   bottom: the Conservatory (booths and tables), a passage out to the beer garden, and
 //           the Gambling room full of fruit machines
-// Look kept from the old pub: cream tongue-and-groove bulkheads, red-brick pillar with up/down lights,
-// dark wood posts and beams, burgundy carpet, honey-oak bar with brass rails and burgundy stools,
-// wheelback chairs, iron chandeliers, amber pendants, street-view windows with curtains.
+// The look is the real pub's, from the owner's photos (2027-01-01): glossy cream ceiling and boarded bulkheads over dark oak
+// posts and beams, reclaimed brick, book wallpaper, plum carpet and slate, grey-lilac boarded half walls, pine kitchen chairs,
+// broad tan bar chairs and cube stools, antler chandeliers; the bar in boarded oak with its rails, and a cream arched back bar.
+// The things in it: pubObjects.js (walls, furniture, lights), pubBar.js (the bar), pubRooms.js (staff room, cellar, toilets,
+// reception, shelter), ../chairs.js (every chair and stool), pubDress.js (how it's lived in)
 import * as THREE from './three.js';
 import { mergeGeometries, cyl as CYL } from './three.js';
 import { part, merge, vcLambert, sealSolid } from '../geo.js';
