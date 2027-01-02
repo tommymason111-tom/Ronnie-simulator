@@ -69,6 +69,8 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 5. Skin went like clay as it stretched. Pores and stubble are worked out where the face is before it moves, so they stay as fine.
 6. 3.6 seconds of static after a jump. 1.9 now, with the face in it sooner. (Nobody publishes how long the real one's is.)
 7. On a wide screen the one that drops in upside down had his mouth off the top. All of his face shows. All ten jumps looked at from the left, the middle and the right, on 320x568 and 1280x720.
-8. One menu line still said "two doors". There aren't any.
+8. At its closest the nose went past the lamp and one side of it turned a speckled red-brown, which looked like blood. The lamp stays back.
+9. As the head dropped over you saw what the scan has for a neck: torn edges, and bits of shirt. Each has a whole neck in their own skin.
+10. One menu line still said "two doors". There aren't any.
 
 **Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).
