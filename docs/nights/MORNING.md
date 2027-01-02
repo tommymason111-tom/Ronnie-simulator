@@ -2,7 +2,7 @@
 
 Choices made overnight, each one line to change.
 
-- **The intro** (`docs/nights/intro.mp4`, just under two minutes, plays after the warning, INTRO on the title plays it again, SKIP stops it). Mine to choose, yours to change, all in `js/nights/intro.js`: the words (`SAY`), the four hellos (each in a different room), the five customers (made-up people: Trev, who pesters Aidan and gets dragged off for it, Linda, Kev, Yas and Sid). The voices are ElevenLabs library ones, not copies of anyone: change the words in `tools/nights/intro_voice.py` and run it for new ones.
+- **The intro** (`docs/nights/intro.mp4`, two minutes, plays after the warning, INTRO on the title plays it again, SKIP stops it). Mine to choose, yours to change, all in `js/nights/intro.js`: the words (`SAY`), the four hellos (each in a different room), the eleven customers and three children (made-up people: Trev, who pesters Aidan and gets dragged off for it, Linda, Kev, Yas, Sid, Dot, Mo, Priya, Glen, Jade and Hass; Mia, Theo and Ade, who play with Balloon Dylan), what each of them's doing (`DO`), and the clips of a busy night. No camera's used twice. The customers move like people and the staff like machines, both off recordings of real people moving (Carnegie Mellon's, free to use). The voices are ElevenLabs library ones, not copies of anyone: change the words in `tools/nights/intro_voice.py` and run it for new ones.
 - **The story, to match it:** the paper and Dave's first call said the staff were brand new. Now they're the ones off the advert, switched back on. `js/nights/words.js`.
 - **Where you sit.** Where the DJ booth is, as you said, in place of it: bar on your left, toilets on your right, the rest ahead. His decks and sign are shoved to one side. Only this mode: the pub itself isn't touched. `SEAT` in `js/nights/plan.js`.
 - **Two cameras changed rooms** so the ones you named are all there: the garden door is THE RESTAURANT, the staff room is THE GAMBLING ROOM. The rest keep their numbers. `VIEWS` in `js/nights/plan.js`.
@@ -11,8 +11,12 @@ Choices made overnight, each one line to change.
 - **The gold one's eyes** are his real ones, not black: gold round a live eye was the worse of the two to look at, and black ones can't roll up.
 - **Ben's kitchen** is the pub's own kitchen, his curtain across the doorway at the far end. `KITCHEN` in `js/nights/plan.js`.
 - **Aidan's pint** is one Guinness with a face, on a plate on his open hand, drawn live in `js/nights/stout.js`. Its eyes follow you and it shuts them out of time with his. Last year's Aidan has a chipped plate, a flat pint and one dead eye. THE SPARE hasn't got one. You hear glass chinking when he moves. At your right gap he stops a step back, so it's never off the edge of the picture.
+- **Ronnie's card machine**, not a microphone: in his right hand everywhere, fingers one side and thumb the other, screen lit (£5.60, ADD A TIP?), a receipt coming out of the top. He holds it out over your table, and shoves it at you in his jump. It's on the poster, and the prize on your table's a little one of it. Its shape and his grip: `tools/nights/card.py`.
+- **Lewis's towel** lies on his jumper, over the shoulder and straight down front and back, and goes with the arm. `towel` in `tools/nights/cook.py`.
+- **The drag** is off a phone, round a corner: they creep out, duck back in when the man kicks off, creep out again, Aidan looks round and they're gone in a tenth of a second. You can hear them breathing (made up in `js/nights/synth.js`, no voice). Nobody else is in it. The man's on the floor the whole way, one leg up in Aidan's hand. `else if (T < 82.2)` in `js/nights/intro.js`.
+- **The one pestering Aidan** stops at his sleeve, then his cheek: the end of his finger's put on the spot (`touch`, `js/nights/guest.js`).
 - **Ben's in chef's whites** cut to fit him: hat, neckerchief, double row of buttons, apron. A spatula for a right hand, no eye patch. Last year's Ben's are torn. All of it is `tools/nights/cook.py`.
-- **The gold one** is worn and dull now, not polished. Side by side in `gold.jpg`.
+- **The gold one** is worn and dull now, not polished. See `gold.mp4`.
 - **Balloon Dylan** has HALF PINT's place, the same way in and the same rules (`half` in `js/nights/sim.js`). He laughs instead of talking; no new voices. `tools/nights/dylan.py` makes his clothes, balloon and sign.
 - **The conservatory** has its flat ceiling, off `claude/oysterfleet-map`.
 - **Nearer at the gaps.** Whoever's at your left or right fills it now. `ATDOOR` in `js/nights/plan.js`.
@@ -21,8 +25,8 @@ Choices made overnight, each one line to change.
 - **The static after a jump** is 1.9 seconds, down from 3.6. `this.st > 1.9` in `js/nights/index.js`.
 - **The kitchen camera** is lighter than the other eleven, because it's the one you have to keep looking at. `low ?` in `js/nights/index.js`.
 
-Look at, with the sound on: `near.mp4` (them coming up to you: left, right, straight ahead, through the mask), `gold.mp4`, `aidan.mp4`, `dylan.mp4`, then `scares_all.mp4` (all ten jumps). Pictures: `plan.jpg` (who comes which way), `cams.jpg` (the twelve cameras), `kitchen.jpg`, `gold.jpg`, `aidan.jpg`, `ben.jpg`, `dylan.jpg`, `close_all.jpg`. `night4.mp4` is from before the seat moved.
+Look at, with the sound on: `near.mp4` (them coming up to you: left, right, straight ahead, through the mask), `gold.mp4`, `aidan.mp4`, `dylan.mp4`, then `scares_all.mp4` (all ten jumps). Pictures: `plan.jpg` (who comes which way), `cams.jpg` (the twelve cameras), `close_all.jpg` (the four, front and back), `withered.jpg` (the four withered). `night4.mp4` is from before the seat moved.
 
-**Measured (2 January):** loading peak 448 MB, and about 535 MB while you play (plain free roam in the same pub: 743 and 780, measured the same way). A careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
+**Measured (2 January):** loading peak 368 MB, 626 MB while the film's on, and about 535 MB while you play (that one from before the new bodies; plain free roam in the same pub: 743 and 780, measured the same way). A careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
 
 **Not done:** nobody has listened to it or tried it on a real phone, and the whole game's test suite hasn't been run on this branch (this mode's own tests, lint and the game picker pass). It isn't live.
