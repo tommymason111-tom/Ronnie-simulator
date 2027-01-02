@@ -30,7 +30,7 @@ window.LobbyData = {
     boss: ['Bring down a giant mate.', 'One of the squad is enormous. Throw everything at him.'],
     fives: ['Pick your five. Mind the pies.', 'Five a side in the cage. Pass it, shoot it, eat it.'],
     salad: ['Car football. Boost, jump, score.', 'Boost, jump, and stick a giant ball in their goal.'],
-    nights: ['Watch the cameras. Shut the doors.', 'Last till six with four animatronic barmen about.'],
+    nights: ['Watch the cameras. Keep the tune wound.', 'Last till six with four animatronic barmen about.'],
     trolley: ['Twice round town, sat in a trolley.', 'Sat in a trolley: the lane, the wood, the front, then through Lidl. Twice.'],
     prophunt: ['Hide as a keg, a bin, a gnome.', 'Turn into something boring and keep very still.'],
     snd: ['Plant or defuse THE BOMB.', 'One side plants it, the other side stops it.'],

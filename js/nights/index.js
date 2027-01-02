@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { initAudio } from '../audio.js';
 import { readPad, onPad, padMenu, padDir, rumble } from '../fives/pad.js';
 import { Night, CAST, ROADS, RON, LEW, AID, SPARE, HALF, OBEN, BEN, GOLD, CAMS, allTwenty, SETS, setOf, IN } from './sim.js';
+import { rest } from '../ragdoll.js';
 import { DEN, DOORS, VIEWS, ATDOOR, HALLAT, FACE, PANEL, PIN } from './plan.js';
 import { loadFolk, POSES, ARMS, LIT } from './folk.js';
 import { View, fovFor } from './view.js';
@@ -21,7 +22,7 @@ const BODIES = ['ronnie', 'lewis', 'aidan', 'ben'], LAST = new Set(['oldron', 'o
 let F = null, FP = null;      // (everybody, by CAST's ids, for as long as the mode's on: four models, and twins of them)
 const folks = () => FP || (FP = Promise.all(BODIES.map(loadFolk)).then(a => { F = {}; for (const c of CAST) { const b = a[BODIES.indexOf(c.body)], f = F[c.id] = c.id === c.body ? b : b.twin(); f.u.old.value = LAST.has(c.id) ? 1 : c.id === 'spare' ? 0.55 : 0; f.u.plain.value = c.id === 'gold' ? 1 : 0; } return F; }).catch(e => { FP = null; throw e; }));
 let bored = 0; const letGo = () => { const f = F; F = FP = null; if (f) for (const w in f) f[w].dispose(); };      // (got ready for from the menus, and then something else was played)
-export async function ready() { clearTimeout(bored); bored = setTimeout(() => { if (!window.__n5) letGo(); }, 90000); makeSounds().dispose(); await Promise.all([loadCss(), folks().catch(() => {})]); return { start }; }
+export async function ready() { rest(true); clearTimeout(bored); bored = setTimeout(() => { if (!window.__n5) { letGo(); rest(false); } }, 90000); makeSounds().dispose(); await Promise.all([loadCss(), folks().catch(() => {})]); return { start }; }
 export const start = (g) => new Den(g);
 
 class Den {
@@ -173,5 +174,5 @@ class Den {
   benAt(N) { const s = VIEWS.cellar.stand.ben, f = this.put('ben', s, VIEWS.cellar.eye); if (N.ben === 1) f.pose({ ...POSES.hook('ben'), at: [s[0] + 0.34, 0, s[1]], yaw: s[2], look: this.l_.ben, eyes: 1, track: 1 }); return f; }
   scaring() { const w = this.by, t = this.st, f = F[this.byId]; this.tab.style.display = 'none'; if (t >= LASTS[w] + STILL) { this.go('static'); this.screen({ snow: 1 }); return; } if (this.hitT && t >= STILL) { this.hitT = 0; this.buzz([300, 40, 500]); rumble(1, 1, 900); } const o = scare(w, t, this.y0, this.byId); this.faced(f, o); this.view.frame({ name: 'den', yaw: o.cam.yaw, pitch: o.cam.pitch, roll: o.cam.roll, fov: this.fov, folk: [f], props: this.lever(this.N, 0.016), main: o.main, rest: o.rest, add: o.add, expo: 1.6 }); this.screen({ bow: 0.05 }); }
 
-  dispose() { this.gone = true; this.bits?.dispose(); for (const f of this.offs) f(); this.snd.dispose(); this.view.dispose(); this.props.dispose(); this.hud.dispose(); clearTimeout(bored); letGo(); const g = this.g; document.body.classList.remove('fives', 'nights', 'padnav', 'fives-scr'); if (g.touch) g.touch.show(true); g.player.rig.visible = true; if (window.__n5 === this) window.__n5 = null; }
+  dispose() { this.gone = true; this.bits?.dispose(); for (const f of this.offs) f(); this.snd.dispose(); this.view.dispose(); this.props.dispose(); this.hud.dispose(); clearTimeout(bored); letGo(); rest(false); const g = this.g; document.body.classList.remove('fives', 'nights', 'padnav', 'fives-scr'); if (g.touch) g.touch.show(true); g.player.rig.visible = true; if (window.__n5 === this) window.__n5 = null; }
 }

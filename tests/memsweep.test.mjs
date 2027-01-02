@@ -30,7 +30,7 @@ const PL = process.env.PLACES ? process.env.PLACES.split(',') : null, MO = proce
 const PLAY_S = +(process.env.PLAY_S || 12);
 const want = (place, mode) => (!PL || PL.includes(place)) && (!MO || MO.includes(mode));
 // every solo game each place has (main.js PLACE_GAMES less the room-only ones), and the developer's test grid
-const SOLO = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'boss', 'snd', 'gungame', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'gungame', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], grid: ['roam'] };
+const SOLO = { pub: ['everyone', 'nights', 'runpub1', 'runpub', 'runpub3', 'boss', 'snd', 'gungame', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'gungame', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'gungame', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'], grid: ['roam'] };
 // the whole squad in each place (the game with everyone in it)
 const SQUAD = { pub: 'everyone', shop: 'roam', garden: 'roam', restaurant: 'date' };      // (through the menus: the bedroom's off the picker since 2.31.186, so it's only in the solo parts, by ?go link)
 // every game a room can play in each place (menu.js gameChoices with a room on)
