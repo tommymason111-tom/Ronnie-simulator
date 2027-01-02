@@ -489,7 +489,7 @@ export async function buildParkedCars(k, scene, list) {
   const who = kinds.flatMap(kd => pool[kd].mine.map((c, i) => ({ c, i, p: pool[kd], kd, d: 0, was: 0 }))), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(); let asked = null;
   for (const kd of kinds) for (const im of [pool[kd].near, pool[kd].far]) im.onBeforeRender = (r, s, cam) => { im.count = cam === asked ? im.userData.view : im.userData.all; };
   const sort = (cam) => { asked = cam; let T = fixed, D = 2 + notes; const near = []; for (const p of Object.values(pool)) p.seen = p.full = 0;
-    if (cam) { const e = cam.matrixWorld.elements; fr.setFromProjectionMatrix(pv.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix)); for (const w of who) { const { c, p } = w; ball.center.set(c.x, c.y + 0.8, c.z); ball.radius = R2(w.kd); w.was = p.on[w.i]; w.d = hypot(c.x - e[12], c.z - e[14]); w.on = fr.intersectsSphere(ball) ? 1 : 0; if (!w.on) continue; T += tris[w.kd][1]; if (!p.seen++) D++; if (w.d < (w.was === 2 ? AGAIN : NEAR)) near.push(w); } } else for (const w of who) { w.was = w.p.on[w.i]; w.on = 1; }
+    if (cam) { const e = cam.matrixWorld.elements; fr.setFromProjectionMatrix(pv.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix)); for (const w of who) { const { c, p } = w; ball.center.set(c.x, c.y + 0.8, c.z); ball.radius = R2(w.kd); w.was = p.on[w.i]; w.d = hypot(c.x - e[12], c.z - e[14]); w.on = fr.intersectsSphere(ball) && !(R.unseen && R.unseen(c.x, c.z, ball.radius, 2.2)) ? 1 : 0; if (!w.on) continue; T += tris[w.kd][1]; if (!p.seen++) D++; if (w.d < (w.was === 2 ? AGAIN : NEAR)) near.push(w); } } else for (const w of who) { w.was = w.p.on[w.i]; w.on = 1; }
     near.sort((a, b) => a.d * (a.was === 2 ? 0.9 : 1) - b.d * (b.was === 2 ? 0.9 : 1)); for (const w of near) { const more = tris[w.kd][0] - tris[w.kd][1], d = w.p.full ? 0 : 1; if (T + more > TRIS) break; if (D + d > DRAWS) continue; T += more; D += d; w.p.full++; w.on = 2; }
     for (const w of who) if (w.on !== w.was) { w.p.on[w.i] = w.on; w.p.first = true; }
     for (const kd of kinds) { const p = pool[kd]; if (!p.first) continue; p.first = false; let a = 0, b = 0, v = 0; const lay = (im, j, i) => { const M = im.instanceMatrix.array, Q = im.instanceColor.array; for (let e = 0; e < 16; e++) M[j * 16 + e] = p.M[i * 16 + e]; for (let e = 0; e < 3; e++) Q[j * 3 + e] = p.C[i * 3 + e]; };
@@ -497,8 +497,8 @@ export async function buildParkedCars(k, scene, list) {
       p.near.count = p.near.userData.view = p.near.userData.all = a; p.far.count = p.far.userData.view = v; p.far.userData.all = b;      // (none to draw costs nothing, and they stay showing so that sunlight.js knows both as things that cast a shadow)
       for (const im of [p.near, p.far]) im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true; } };
   // (till it's first asked, they're all the simple ones: no car's ever drawn twice)
-  sort(null); MADE.clear(); ms += performance.now() - t;
-  const R = { meshes, sizes: SIZES, ms, n: cars.length, tick: sort }; return R;
+  const R = { meshes, sizes: SIZES, ms, n: cars.length, tick: sort, unseen: null }; sort(null); MADE.clear(); R.ms += performance.now() - t;      // (unseen(x, z, r, height): the level knows something's in the way of one)
+  return R;
 }
 
 // ---------------------------------------------------------------- a mobility scooter, four wheels: into k.parts, so it's drawn with the rest of the furniture. Its front along +z at ry 0

@@ -32,6 +32,7 @@ import { buildCarPark, inCarPark, PARK_BOUNDS } from './carpark.js';
 import { buildSite } from './oysterSite.js';
 import { groundPatch } from './ground.js';
 import { buildExterior, photoBrickTex } from './oysterExterior.js'; import { askFleetLook, fleetLook, outdoors } from './fleetlook.js';
+import { gardenFurniture, outdoorBar, railings, mixedHedge, brickEdge, trough, litterBin, pavingTex, deckTex, gravelTex, beamZ, lath, upright, buildLake, restaurantDeck, beyond, lakeD } from './oysterGarden.js';
 import { sightlines } from './sightlines.js';
 import { walkersBag } from '../brands.js';
 import { seeded, dressTable, stockShelf, fridgeMood, FRIDGE_THEMES, fridgeGlass, barTopWear, floorWear, poster, socket, lightSwitch, radiator, extinguisher, callPoint, dartboard, framedShirt, fontBadge, pumpClipFace, barRunner, RUNNER_BRANDS } from './pubDress.js';
@@ -2533,8 +2534,7 @@ export async function buildPub(scene) {
   // garden with the octagonal shingle-roofed outdoor bar in the middle, picnic benches and yellow Bulmers
   // parasols everywhere, barrels, planters, lamp posts; a raised deck with round tables along the river on the
   // right (reeds and water beyond), a smoking shelter on the left, hedges and the houses beyond.
-  { const DECK = woodTex('#4a3a30'), PAVE = tileTex('#9a948c', '#8e8880', '#6e6a64', 48), SLATE = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#7a7c86'; g.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { g.fillStyle = ['#5a5c66', '#9a9ca8', '#6e6a78', '#8a8494'][i % 4]; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 1.5 + Math.random() * 2, Math.random() * 3, 0, 7); g.fill(); } });
-    const LEAFT = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#4a7a2a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = ['#3a6a22', '#6a9a3a', '#2e5a1e', '#8ab04a', '#c8d050'][i % 5]; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 3, 1.6, Math.random() * 3, 0, 7); g.fill(); } }, { repeat: [1, 14.3] });      // (laid along the 31.5m bank in squares: one picture down the length of it was stretched 14 times)
+  { const DECK = deckTex(), PAVE = pavingTex(), SLATE = gravelTex();
     const DKW = 0x2e2420, FENCE = 0x3a2e28, GREENW = 0x6ab84a;
     const flr = (x0, z0, x1, z1, tex, rep2, y = 0.004) => { const m = k.floor(x0, z0, x1, z1, tex, y, rep2); return m; };
     // ---- the back of the pub from outside: black weatherboard with white windows, a brick wing, a tiled roof
@@ -2560,119 +2560,14 @@ export async function buildPub(scene) {
     const mark = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, l: (k.lights || []).length, o: scene.children.length, r: (k.boxRec || []).length,
       fo: (k.foliage || []).length, lamps: new Map([...(k.lamps || new Map())].map(([c, l]) => [c, l.length])), halos: k.halos ? k.halos.list.length : 0, pools: k.pools ? k.pools.list.length : 0, cd: leafCards(k).length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
     // ---- the deck along the back of the pub, its railing, picnic benches and the colourful cube seats
-    flr(GX0, GZ, GX1, 19.4 + DW, DECK, 0.6);
-    // the railings (2.31.187): a handrail with a rounded top, a bottom rail, square balusters between them, posts with a
-    // chamfered cap and a ball about 1.8m apart and one at each end, inset so its face is the run's end; where a run
-    // starts or ends at a post another run already put there (a corner), it shares that post and its rails stop at its face
-    const POSTS = [];
-    const railPart = (alongX, a0, a1, c, h, y0) => { const W2 = (s) => alongX ? [s, c] : [c, s];
-      const P = (g, col, gl, s, y, gr) => Pt(g, col, KW, gl, alongX ? s : c, y0 + y, alongX ? c : s, [0, alongX ? 0 : Math.PI / 2, 0], gr);
-      const shared = (e, dir) => POSTS.find(([x, z]) => { const lat = alongX ? z - c : x - c, sp = (alongX ? x : z) - e; return Math.abs(lat) < 0.1 && sp * dir > -0.06 && sp * dir < 0.25; });
-      let r0 = a0, r1 = a1; const posts = [];
-      for (const [e, dir] of [[a0, 1], [a1, -1]]) { const n = shared(e, dir); if (n) { const sn = alongX ? n[0] : n[1]; if (dir > 0) r0 = sn + 0.05; else r1 = sn - 0.05; } else posts.push(e + dir * 0.05); }
-      const inner = a1 - a0 - 0.1, nn = Math.max(1, Math.round(inner / 1.8)); for (let i = 1; i < nn; i++) posts.push(a0 + 0.05 + inner * i / nn);
-      const L = r1 - r0, m = (r0 + r1) / 2;
-      P(bev(L, 0.06, 0.09, 0.022, 2), FENCE, 0.4, m, h - 0.03, XA); P(bev(L, 0.05, 0.065, 0.008), FENCE, 0.35, m, 0.15, XA);   // the rails
-      for (let s = r0 + 0.06; s <= r1 - 0.03; s += 0.12) if (!posts.some(p => Math.abs(p - s) < 0.075)) P(bev(0.045, h - 0.2, 0.024, 0.006), FENCE, 0.35, s, (h + 0.115) / 2, YA);   // balusters
-      for (const s of posts) { POSTS.push(W2(s)); P(bev(0.1, h + 0.04 + y0, 0.1, 0.01), DKW, 0.35, s, (h + 0.04 + y0) / 2 - y0, YA);   // posts (down to the ground)...
-        P(lathe([[0, 0], [0.072, 0], [0.072, 0.02], [0.03, 0.05], [0, 0.052]], 4).rotateY(Math.PI / 4), DKW, 0.4, s, h + 0.04, YA);   // ...a chamfered cap
-        P(new THREE.SphereGeometry(0.035, 10, 8), DKW, 0.45, s, h + 0.115, YA); } };
-    const railX = (x0, x1, z, h = 1.0) => { railPart(true, x0, x1, z, h, 0); blk(x0, z - 0.06, x1, z + 0.06, h); };
-    const railZ = (x, z0, z1, h = 1.0, y0 = 0) => { railPart(false, z0, z1, x, h, y0); blk(x - 0.06, z0, x + 0.06, z1, h + y0); };
+    flr(GX0, GZ, GX1, 19.4 + DW, DECK, 1.4);
+    // the railings (oysterGarden.js): a run that starts or ends at a post another run already put there (a corner) shares it
+    const { POSTS, rail } = railings(k);
+    const railX = (x0, x1, z, h = 1.0) => { rail(true, x0, x1, z, h); blk(x0, z - 0.06, x1, z + 0.06, h); };
+    const railZ = (x, z0, z1, h = 1.0, y0 = 0) => { rail(false, z0, z1, x, h, y0, 0); blk(x - 0.06, z0, x + 0.06, z1, h + y0); };
     if (late()) await breath(); railX(GX0, -6.4, 19.4); railX(-4.8, 5.4, 19.4); railX(7.0, GX1, 19.4); railZ(GX0, GZ + 0.11, 19.28);
-    // picnic bench: top of five planks, two seats, A-frame legs, cross braces (local x along the table)
-    // (the parasols: Thatchers Gold, as in a real pub's garden (real brands: the owner's call): gold, an apple with its leaf and stalk, the name up each panel)
-    if (late()) await breath(); const UMB = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#e8b923'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 4, h);
-      const ay = h * 0.34; g.fillStyle = '#9a1a22'; g.beginPath(); g.arc(w / 2 - 8, ay, 16, 0, 6.3); g.arc(w / 2 + 8, ay, 16, 0, 6.3); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.ellipse(w / 2 - 12, ay - 6, 4, 7, 0.5, 0, 6.3); g.fill();
-      g.strokeStyle = '#4a2a10'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, ay - 12); g.quadraticCurveTo(w / 2 + 1, ay - 20, w / 2 + 4, ay - 25); g.stroke();
-      g.fillStyle = '#2e6a1a'; g.beginPath(); g.ellipse(w / 2 + 11, ay - 22, 9, 4, -0.5, 0, 6.3); g.fill();
-      g.fillStyle = '#1a1208'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(w / 2, h * 0.73); g.rotate(-Math.PI / 2);
-      for (const [t, y, f0] of [['THATCHERS', -4, 26], ['GOLD', 24, 22]]) { let f = f0; do { g.font = `900 ${f}px Georgia, serif`; f--; } while (g.measureText(t).width > h * 0.48 && f > 9); g.fillText(t, 0, y); }
-      g.restore(); });
-    UMB.wrapS = THREE.RepeatWrapping; const umbM = new THREE.MeshLambertMaterial({ map: UMB, side: THREE.DoubleSide });      // (two-sided: the canopy is seen from under it)
-    umbM.userData.sway = 0.1;      // (weather.js: parasols flap in the wind)
-    const poleM = new THREE.MeshLambertMaterial({ color: 0xd8d8d8 });
-    const closedG = mergeGeometries([new THREE.LatheGeometry([[0.002, 0], [0.05, 0.05], [0.13, 0.35], [0.11, 0.9], [0.05, 1.15], [0.02, 1.25], [0, 1.25]].map(([a, b]) => new THREE.Vector2(a, b)), 10),
-      new THREE.TorusGeometry(0.124, 0.009, 5, 16).rotateX(Math.PI / 2).translate(0, 0.62, 0),      // a furled one's tie strap, its finial, the rib tips at the bottom
-      new THREE.LatheGeometry([[0, 0], [0.03, 0], [0.03, 0.02], [0.015, 0.04], [0.022, 0.07], [0, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)), 10).translate(0, 1.24, 0),
-      ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.CylinderGeometry(0.007, 0.005, 0.04, 5).translate(0.06, 0.06, 0).rotateY(i * Math.PI / 4))]);
-    { const uv = closedG.attributes.uv, n0 = 11 * 7; for (let j = n0; j < uv.count; j++) uv.setXY(j, 0.1, 0.52); }
-    // the open canopy: eight panels that sag between the ribs, a scalloped valance round the edge, a finial on top
-    const openG = (() => { const c = new THREE.ConeGeometry(1.25, 0.42, 32, 4, true); c.translate(0, 0.21, 0); const P = c.attributes.position;
-      for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), th = Math.atan2(z, x), sag = Math.sin(th * 4) ** 2; P.setY(i, P.getY(i) - 0.05 * (r / 1.25) * sag); }
-      c.computeVertexNormals(); { const u = c.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * 8); }      // (the cloth's picture once on each of the eight panels: once round the whole canopy it was stretched eightfold)
-      const v = new THREE.CylinderGeometry(1.25, 1.25, 0.12, 32, 1, true); const V = v.attributes.position;
-      for (let i = 0; i < V.count; i++) { const th = Math.atan2(V.getZ(i), V.getX(i)); if (V.getY(i) < 0) V.setY(i, V.getY(i) + 0.05 * Math.abs(Math.sin(th * 16))); } v.translate(0, -0.06, 0); v.computeVertexNormals(); { const u = v.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 8, u.getY(i) * 0.06); }      // (a strip off the bottom of it, panel by panel)
-      const f = new THREE.LatheGeometry([[0.0, 0], [0.04, 0.0], [0.04, 0.03], [0.02, 0.05], [0.03, 0.09], [0.0, 0.12]].map(([a, b]) => new THREE.Vector2(a, b)), 12); f.translate(0, 0.41, 0);
-      const hub = new THREE.CylinderGeometry(0.06, 0.04, 0.08, 12), run = new THREE.CylinderGeometry(0.03, 0.04, 0.1, 10).translate(0, -0.2, 0);   // the top hub, the runner below it
-      const ribs = [];      // the ribs under the canopy, the stretchers up to them from the runner, the tips (2.31.192)
-      for (let i = 0; i < 8; i++) { const th = i * Math.PI / 4;
-        ribs.push(new THREE.CylinderGeometry(0.006, 0.006, 1.25, 5).rotateZ(-1.879).translate(0.625, 0.198, 0).rotateY(-th));
-        ribs.push(new THREE.CylinderGeometry(0.005, 0.005, 0.7, 5).rotateZ(-0.952).translate(0.315, 0.003, 0).rotateY(-th));
-        ribs.push(new THREE.CylinderGeometry(0.009, 0.006, 0.03, 6).translate(1.235, -0.012, 0).rotateY(-th)); }
-      for (const g of [f, hub, run, ...ribs]) { const uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, 0.1, 0.52); }   // (the plain colour of the cloth)
-      return mergeGeometries([c, v, f, hub, run, ...ribs]); })();
-    // the pole: tapered, the crank just above the table (below a furled canopy); an open one's runner and top hub are
-    // part of its canopy
-    const poleG = mergeGeometries([[new THREE.CylinderGeometry(0.019, 0.023, 2.36, 10), 1.18], [new THREE.CylinderGeometry(0.035, 0.035, 0.08, 10), 1.0],
-      [new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6).rotateZ(Math.PI / 2).translate(0.06, 0, 0), 1.0]].map(([g, y]) => g.translate(0, y, 0)));
-    const MM = new THREE.Matrix4(), QQ = new THREE.Quaternion(), V3 = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
-    const parasol = (x, z, y0, open) => { MM.compose(V3.set(x, y0, z), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone());
-      if (open) { MM.compose(V3.set(x, y0 + 2.05, z), QQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 8), S1); k.instance(openG, umbM, MM.clone()); k.halo(x, y0 + 1.9, z, 0.01, 0xffffff); }
-      else { MM.compose(V3.set(x, y0 + 1.05, z), QQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (x * 7 + z * 3) % 6), S1); k.instance(closedG, umbM, MM.clone()); } };
-    const WOODP = 0x5a3e2e, WOODL = 0x6e4a34;
-    // weathered, stained timber: every plank a slightly different shade, rounded edges, gaps between the boards,
-    // galvanised coach bolts at the joints, a little cracking/greying at the plank ends
-    const TIMBER = [0x7a5638, 0x6e4c30, 0x83603e, 0x705034, 0x664628, 0x7e5a3a, 0x5e422a];
-    let tn = 0; const tcol = () => TIMBER[(tn++ * 5 + 3) % TIMBER.length];
-    const plank = (len, wd, th) => new RoundedBoxGeometry(len, th, wd, 1, Math.min(0.009, th / 2 - 0.001));
-    const BOLT = 0x9aa0a4;
-    const WOODS = new Set([...TIMBER, 0x5a3e28, 0x4a3424, 0x4a3020, WOODP, WOODL]);
-    const put = (geo, c, ...a) => { const [kd, gl] = c === BOLT ? [KM, 0.6] : WOODS.has(c) ? [KW, 0.12] : guessKind(c, KNOWN); putS(geo, c, kd, gl, ...a); };   // (shadows the plain put in here)
-    const bench = (x, z, ry, y0 = 0, umb = null) => {
-      // the top: five boards with gaps, two cleats underneath
-      for (let i = -2; i <= 2; i++) { const L = 1.8 + ((i * 7 + 9) % 3) * 0.008, c = tcol(); put(plank(L, 0.132, 0.044), c, x, z, ry, 0, 0.748 + y0, i * 0.145);
-        for (const e of [-1, 1]) put(new THREE.BoxGeometry(0.012, 0.045, 0.13), 0x4a3424, x, z, ry, e * (L / 2 - 0.004), 0.748 + y0, i * 0.145); }   // end grain
-      for (const lx of [-0.62, 0.62]) put(new THREE.BoxGeometry(0.045, 0.06, 0.74), 0x5a3e28, x, z, ry, lx, 0.697 + y0, 0);
-      // the seats: two boards each side, on long bearers
-      for (const s2 of [-1, 1]) for (const o of [-0.072, 0.072]) { const c = tcol(); put(plank(1.8, 0.132, 0.042), c, x, z, ry, 0, 0.452 + y0, s2 * 0.6 + o);
-        for (const e of [-1, 1]) put(new THREE.BoxGeometry(0.012, 0.043, 0.128), 0x4a3424, x, z, ry, e * 0.896, 0.452 + y0, s2 * 0.6 + o); }
-      // the A-frames: a seat bearer right across, two splayed legs crossing it, bolted through
-      for (const lx of [-0.62, 0.62]) {
-        put(new THREE.BoxGeometry(0.048, 0.085, 1.5), 0x5a3e28, x, z, ry, lx, 0.39 + y0, 0);
-        for (const s2 of [-1, 1]) { put(new THREE.BoxGeometry(0.05, 0.86, 0.095), tcol(), x, z, ry, lx + (lx > 0 ? 0.05 : -0.05), 0.37 + y0, s2 * 0.25, s2 * 0.47);
-          for (const [yy, zz] of [[0.39, s2 * 0.25], [0.7, s2 * 0.1]]) put(CYL(0.014, 0.014, 0.012, 8), BOLT, x, z, ry, lx + (lx > 0 ? 0.081 : -0.081), yy + y0, zz, 0, Math.PI / 2); }
-        put(CYL(0.014, 0.014, 0.012, 8), BOLT, x, z, ry, lx + (lx > 0 ? 0.031 : -0.031), 0.39 + y0, 0.62, 0, Math.PI / 2); put(CYL(0.014, 0.014, 0.012, 8), BOLT, x, z, ry, lx + (lx > 0 ? 0.031 : -0.031), 0.39 + y0, -0.62, 0, Math.PI / 2);
-      }
-      // a stretcher between the frames and two diagonal braces up to the top
-      put(new THREE.BoxGeometry(1.24, 0.07, 0.05), 0x5a3e28, x, z, ry, 0, 0.313 + y0, 0);
-      for (const sx of [-1, 1]) put(new THREE.BoxGeometry(0.62, 0.05, 0.045), 0x5a3e28, x, z, ry, sx * 0.3, 0.5 + y0, 0, 0, sx * 0.62);
-      // what's on it: sometimes a tin ashtray, a half-drunk pint, a condiment caddy
-      const r = ((x * 13 + z * 7) % 1 + 1) % 1;
-      if (r < 0.35) { put(CYL(0.055, 0.045, 0.03, 12), 0x9aa0a6, x, z, ry, 0.35, 0.785 + y0, 0.1); put(CYL(0.006, 0.006, 0.05, 6), 0xf0e8d8, x, z, ry, 0.36, 0.8 + y0, 0.12, 0, 1.4); }
-      if (r > 0.25 && r < 0.7) { put(CYL(0.04, 0.032, 0.15, 12), 0xd8eef2, x, z, ry, -0.3, 0.845 + y0, -0.12); put(CYL(0.037, 0.031, 0.08, 12), 0xc87a1a, x, z, ry, -0.3, 0.812 + y0, -0.12); put(CYL(0.038, 0.038, 0.02, 12), 0xf4ecd8, x, z, ry, -0.3, 0.86 + y0, -0.12); }
-      if (r > 0.6) { put(new THREE.BoxGeometry(0.16, 0.07, 0.1), 0x2a2a2a, x, z, ry, 0.0, 0.805 + y0, 0.0); for (const [dx, c] of [[-0.05, 0xc8202a], [0, 0xf4c020], [0.05, 0x6a3a1a]]) put(CYL(0.018, 0.02, 0.13, 8), c, x, z, ry, dx, 0.875 + y0, 0.0); }
-      const c = Math.abs(Math.cos(ry)), sx = c > 0.5 ? 0.95 : 0.8, sz = c > 0.5 ? 0.8 : 0.95;
-      k.colliders.push({ min: new THREE.Vector3(x - (c > 0.5 ? 0.9 : 0.36), 0.72 + y0, z - (c > 0.5 ? 0.36 : 0.9)), max: new THREE.Vector3(x + (c > 0.5 ? 0.9 : 0.36), 0.77 + y0, z + (c > 0.5 ? 0.36 : 0.9)) });      // (its far edge had the long and short sides swapped: half the top took no food, or food sat on thin air past it)
-      blk(x - sx, z - sz, x + sx, z + sz, 0.77 + y0); k.spawns.push(new THREE.Vector3(x + (c > 0.5 ? 0.3 : 0.05), 0.85 + y0, z + (c > 0.5 ? 0.05 : 0.3)), new THREE.Vector3(x - (c > 0.5 ? 0.45 : 0.0), 0.85 + y0, z - (c > 0.5 ? 0.0 : 0.45)));
-      if (umb !== null) parasol(x, z, y0, umb);
-    };
-    // a round picnic table: a planked top cut to a circle, a ring of four curved two-board seats, a cross frame
-    const arcSeat = (r0, r1, a0, a1, th) => { const sh = new THREE.Shape(); sh.absarc(0, 0, r1, a0, a1, false); sh.absarc(0, 0, r0, a1, a0, true); const g = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, curveSegments: 10 }); g.rotateX(Math.PI / 2); return g; };
-    const roundT = (x, z, y0 = 0, umb = null) => {
-      const RT = 0.62;
-      for (let i = -4; i <= 4; i++) { const zz = i * 0.138; if (Math.abs(zz) > RT - 0.04) continue; const L = 2 * Math.sqrt(RT * RT - zz * zz); put(plank(L, 0.128, 0.042), tcol(), x, z, 0.3, 0, 0.75 + y0, zz); }
-      for (const a of [0.3, 0.3 + Math.PI / 2]) put(new THREE.BoxGeometry(1.1, 0.05, 0.05), 0x5a3e28, x, z, a, 0, 0.705 + y0, 0);
-      for (let i = 0; i < 4; i++) { const a0 = i * Math.PI / 2 + 0.25, a1 = a0 + Math.PI / 2 - 0.5;
-        for (const [r0, r1] of [[0.86, 0.99], [1.005, 1.135]]) put(arcSeat(r0, r1, a0, a1, 0.038), tcol(), x, z, 0, 0, 0.47 + y0, 0);
-        const am = (a0 + a1) / 2; put(new THREE.BoxGeometry(1.2, 0.07, 0.05), 0x5a3e28, x, z, -am, 0.55, 0.4 + y0, 0);              // the arm out to each seat
-        put(new THREE.BoxGeometry(0.06, 0.42, 0.06), 0x4a3020, x, z, -am, 1.0, 0.21 + y0, 0); put(CYL(0.014, 0.014, 0.012, 8), BOLT, x, z, -am, 1.0, 0.4 + y0, 0.035, Math.PI / 2); }
-      put(CYL(0.06, 0.06, 0.72, 10), 0x4a3020, x, z, 0, 0, 0.36 + y0, 0); for (const a of [0.3, 0.3 + Math.PI / 2]) put(new THREE.BoxGeometry(1.4, 0.06, 0.08), 0x4a3020, x, z, a, 0, 0.03 + y0, 0);
-      for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(0.5, 0.05, 0.045), 0x5a3e28, x, z, i * Math.PI / 2 + 0.3, 0.2, 0.5 + y0, 0, 0, 0.75);
-      k.colliders.push({ min: new THREE.Vector3(x - 0.42, 0.72 + y0, z - 0.42), max: new THREE.Vector3(x + 0.42, 0.77 + y0, z + 0.42) }); blk(x - 1.0, z - 1.0, x + 1.0, z + 1.0, 0.77 + y0); k.spawns.push(new THREE.Vector3(x + 0.25, 0.85 + y0, z), new THREE.Vector3(x - 0.22, 0.85 + y0, z + 0.15));      // (the landing box: a square inside the round top, so no food sits on thin air past its edge)
-      if (umb !== null) parasol(x, z, y0, umb);
-    };
+    // the picnic tables and the parasols (oysterGarden.js)
+    if (late()) await breath(); const { bench, roundT } = gardenFurniture(k, { blk });
     // a barrel table: twenty oak staves with a hair of a gap between them (each its own shade), four iron hoops riding the
     // bulge with rivets, and a thick round top with a rounded edge on it
     const BRL = [[0.26, 0], [0.31, 0.25], [0.32, 0.45], [0.31, 0.65], [0.26, 0.9]], brR = (y) => { for (let i = 1; i < BRL.length; i++) if (y <= BRL[i][1]) { const [r0, y0] = BRL[i - 1], [r1, y1] = BRL[i], t = (y - y0) / (y1 - y0); return r0 + (r1 - r0) * t; } return 0.26; };
@@ -2683,7 +2578,7 @@ export async function buildPub(scene) {
         for (let i = 0; i < 6; i++) { const a2 = i / 6 * Math.PI * 2 + y * 3; Pt(new THREE.SphereGeometry(0.006, 6, 4), 0x3a3a3a, KM, 0.5, x + Math.cos(a2) * (r + 0.004), y, z + Math.sin(a2) * (r + 0.004)); } }
       Pt(lathe([[0, 0], [0.34, 0], [0.355, 0.006], [0.36, 0.02], [0.355, 0.034], [0.34, 0.04], [0, 0.04]], 32), 0x5a3a20, KW, 0.4, x, 0.9, z, [0, 0, 0], XA);
       k.colliders.push({ min: new THREE.Vector3(x - 0.25, 0.88, z - 0.25), max: new THREE.Vector3(x + 0.25, 0.94, z + 0.25) }); blk(x - 0.33, z - 0.33, x + 0.33, z + 0.33, 0.94); k.spawns.push(new THREE.Vector3(x, 1.0, z)); };
-    if (late()) await breath(); const HEDGE = hedgeTex(), hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: HEDGE });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
+    const hedge = (x0, z0, x1, z1, h, kinds) => mixedHedge(k, x0, z0, x1, z1, h, kinds);
     // a low trellis under the hedges (2.31.192): posts with pyramid caps about 1.8m apart, a capping rail, a bottom rail,
     // and diamond laths both ways between them in two layers, each lath cut off square at the rails and the posts
     const lattice = (x0, x1, z) => { const yb = 0.08, yt = 0.52, nn = Math.max(1, Math.round((x1 - x0) / 1.8)), ps = [];
@@ -2715,45 +2610,42 @@ export async function buildPub(scene) {
     // (these straddle the line the garden is widened at, z 19.3: they stay where they are, whole; without keepZ the
     // far end of each, its legs and end grain, was moved 1m away from the rest: tests/mapaudit)
     const keepZ = (f) => { const m0 = k.parts.length, s0 = k.spawns.length; f(); for (let i = m0; i < k.parts.length; i++) k.parts[i].userData.keepZ = true; for (let i = s0; i < k.spawns.length; i++) k.spawns[i].keepZ = true; };      // (its food spots too: one was moved off the round table into thin air by the railing)
-    if (late()) await breath(); keepZ(() => { for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.75, Math.PI / 2, 0, x === 0.4 ? true : false); });   // (and room to get by behind them, along the rail: the stream's Imposter job is fished from there; at 18.95 the gap was too tight to stand in)   // longways, out from the building: a clear walkway in front of them (none in front of the door)
-    for (const [x, c] of []) { R(x - 0.3, 19.68, x + 0.3, 20.28, 0.42, 0.21, c, { collide: true, block: true }); R(x - 0.3, 19.68, x + 0.3, 20.28, 0.05, 0.445, 0xffffff); }
-    if (late()) await breath(); { const px = 8.85, pz = 19.3; keepZ(() => roundT(px, pz)); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a, side: THREE.DoubleSide }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
+    if (late()) await breath(); keepZ(() => { for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.75, Math.PI / 2, 0, x === 0.4 || x === -8.6 ? 'pinkOpen' : 'pink'); roundT(8.85, 19.3, 0, 0, 'pinkOpen', true); });   // (and room to get by behind them, along the rail: the stream's Imposter job is fished from there; at 18.95 the gap was too tight to stand in)   // longways, out from the building: a clear walkway in front of them (none in front of the door)
     if (late()) await breath(); lampPost(7.4, 19.0);
     // ---- the stream: slate chippings, sleeper edges, bright green water, mooring posts, reeds; the bridge over it
-    flr(GX0, 19.4, GX1, 20.02, SLATE, 0.6, 0.003); flr(GX0, 21.98, GX1, 22.9, SLATE, 0.6, 0.003);   // slate chippings either side of the water
-    for (const z of [19.95, 22.05]) R(GX0, z - 0.06, GX1 + 7, z + 0.06, 0.25, -0.12, 0x3a3a34);   // the stream's sides
-    { const wt = canvasTex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5ab83a'); gr.addColorStop(1, '#3a9a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '200,240,140' : '30,90,20'},0.25)`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 2, 0, 0, 7); g.fill(); } }); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(10, 1);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0 + 7, 1.7), waterMaterial({ deep: 0x16300e, shallow: 0x4e8028, flow: 0.22, scale: 2.1, ripple: 2.6, sky: 1.35 })); m.rotation.x = -Math.PI / 2; m.position.set((GX0 + GX1 + 7) / 2, -0.12, 21.0); scene.add(m); }
-    for (const z of [20.12, 21.88]) { R(GX0, z - 0.1, GX1 + 7, z + 0.1, 0.22, -0.02, 0x3a2a20); for (let x = GX0 + 0.5; x < GX1 + 7; x += 1.6) if (!BRIDGES.some(b => x > b - 0.1 && x < b + 1.7)) k.cyl(0.07, 0.08, 0.5, x, 0.1, z + (z < 21 ? -0.05 : 0.05), 0x1a1a1a, 8); }
+    flr(GX0, 19.4, GX1, 20.02, SLATE, 0.9, 0.003); flr(GX0, 21.98, GX1, 22.9, SLATE, 0.9, 0.003);   // gravel either side of the water
+    for (const z of [19.95, 22.05]) R(GX0, z - 0.06, GX1 + 0.1, z + 0.06, 0.25, -0.12, 0x3a3a34);   // the stream's sides
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0 + 0.16, 1.7), waterMaterial({ deep: 0x1e2414, shallow: 0x4c5a30, flow: 0.22, scale: 2.1, ripple: 1.8, sky: 1.1 })); m.rotation.x = -Math.PI / 2; m.position.set((GX0 + GX1 + 0.16) / 2, -0.12, 21.0); scene.add(m); }
+    for (const z of [20.12, 21.88]) { R(GX0, z - 0.1, GX1 + 0.1, z + 0.1, 0.22, -0.02, 0x3a2a20); for (let x = GX0 + 0.5; x < GX1 + 0.1; x += 1.6) if (!BRIDGES.some(b => x > b - 0.1 && x < b + 1.7)) k.cyl(0.07, 0.08, 0.5, x, 0.1, z + (z < 21 ? -0.05 : 0.05), 0x4a3a30, 8); }
     blk(GX0, 19.5, -6.4, 22.8, 1.0); blk(-4.8, 19.5, 5.4, 22.8, 1.0); blk(7.0, 19.5, GX1, 22.8, 1.0);
-    for (let i = 0; i < 18; i++) { const x = GX0 + 0.6 + i * 1.15 + ((i * 7) % 3) * 0.2, z = i % 2 ? 20.25 : 21.75; if (BRIDGES.some(b => x > b - 0.4 && x < b + 2.0)) continue; for (let j = 0; j < 7; j++) k.box(0.02, 0.6 + ((i + j) % 3) * 0.2, 0.05, x + (j - 3) * 0.04, 0.3, z, 0x6a9a3a, { rot: [((j * 3) % 5 - 2) * 0.1, j, ((j * 7) % 5 - 2) * 0.12] }); }
     // the bridge: a timber deck arching over the water, railings either side, a low lattice gate post at each end
     // (2.31.192) boards across the arch on three stringers, two piles a side on a cross bearer in the water, and a railing
     // each side: posts with chamfered caps and balls, a rounded handrail, a bottom rail, square balusters between them
     for (const bx0 of BRIDGES) { if (late()) await breath(); const bx1 = bx0 + 1.6, bz0 = 19.4, bz1 = 22.9, N = 14, D = (bz1 - bz0) / N, bm = (bx0 + bx1) / 2, Y = (z) => 0.2 * Math.sin(Math.PI * (z - bz0) / (bz1 - bz0));
       const seg = (za, zb, f) => { const ya = Y(za), yb = Y(zb); f((za + zb) / 2, (ya + yb) / 2, Math.hypot(zb - za, yb - ya), Math.atan2(yb - ya, zb - za), ya, yb); };
       for (let i = 0; i < N; i++) seg(bz0 + i * D, bz0 + (i + 1) * D, (z, y, L, an) => {
-        Pt(bev(bx1 - bx0, 0.045, L - 0.016, 0.008), [0x5a4636, 0x4e3e30, 0x564232][i % 3], KW, 0.3, bm, y + 0.0075, z, [-an, 0, 0], XA);   // the boards
-        for (const x of [bx0 + 0.15, bm, bx1 - 0.15]) Pt(bev(0.08, 0.16, L + 0.003, 0.006), DKW, KW, 0.3, x, y - 0.095, z, [-an, 0, 0], ZA); });   // the stringers
-      for (const z of [20.35, 21.65]) { const yb = Y(z) - 0.175; Pt(bev(1.5, 0.1, 0.12, 0.008), DKW, KW, 0.3, bm, yb - 0.05, z, [0, 0, 0], XA);   // the bearer, its piles
+        Pt(lath(bx1 - bx0, 0.045, L - 0.016, 0.008), [0x7a6456, 0x6e5a4e, 0x745f52][i % 3], KW, 0.3, bm, y + 0.0075, z, [-an, 0, 0], XA);   // the boards
+        for (const x of [bx0 + 0.15, bm, bx1 - 0.15]) Pt(beamZ(L + 0.003, 0.08, 0.16, 0.006), 0x564038, KW, 0.3, x, y - 0.095, z, [-an, 0, 0], ZA); });   // the stringers
+      for (const z of [20.35, 21.65]) { const yb = Y(z) - 0.175; Pt(bev(1.5, 0.1, 0.12, 0.008), 0x564038, KW, 0.3, bm, yb - 0.05, z, [0, 0, 0], XA);   // the bearer, its piles
         for (const x of [bx0 + 0.2, bx1 - 0.2]) Pt(bev(0.12, yb - 0.1 + 0.5, 0.12, 0.01), 0x2a2018, KW, 0.3, x, (yb - 0.1 - 0.5) / 2, z, [0, 0, 0], YA); }
       for (const x of [bx0 + 0.05, bx1 - 0.05]) { const posts = [];
         for (let i = 0; i <= N; i += 2) posts.push(Math.min(bz1 - 0.05, Math.max(bz0 + 0.05, bz0 + i * D)));
-        for (const z of posts) { if (late()) await breath(); const y = Y(z) + 0.03; Pt(bev(0.08, 1.02, 0.08, 0.008), DKW, KW, 0.35, x, y + 0.51, z, [0, 0, 0], YA);
-          Pt(lathe([[0, 0], [0.06, 0], [0.06, 0.016], [0.025, 0.042], [0, 0.044]], 4).rotateY(Math.PI / 4), DKW, KW, 0.4, x, y + 1.02, z, [0, 0, 0], YA); Pt(new THREE.SphereGeometry(0.03, 10, 8), DKW, KW, 0.45, x, y + 1.09, z); }
+        for (const z of posts) { if (late()) await breath(); const y = Y(z) + 0.03; Pt(upright(0.08, 1.02, 0.08, 0.008), 0x564038, KW, 0.35, x, y + 0.51, z, [0, 0, 0], YA);
+          Pt(lathe([[0, 0], [0.06, 0], [0.06, 0.016], [0.025, 0.042], [0, 0.044]], 4).rotateY(Math.PI / 4), 0x564038, KW, 0.4, x, y + 1.02, z, [0, 0, 0], YA); Pt(new THREE.SphereGeometry(0.03, 8, 6), 0x564038, KW, 0.45, x, y + 1.09, z); }
         for (let i = 0; i < N; i++) { if (late()) await breath(); const za = bz0 + i * D, zb = za + D;      // the rails stop at the posts' faces (a post every other board)
           seg(i % 2 ? za : Math.max(za, bz0 + 0.05) + 0.04, i % 2 ? Math.min(zb, bz1 - 0.05) - 0.04 : zb, (z, y, L, an) => {
-            Pt(bev(0.065, 0.05, L, 0.02, 2), FENCE, KW, 0.4, x, y + 0.03 + 0.98, z, [-an, 0, 0], ZA); Pt(bev(0.05, 0.045, L, 0.008), FENCE, KW, 0.35, x, y + 0.03 + 0.15, z, [-an, 0, 0], ZA); });   // handrail, bottom rail
+            Pt(beamZ(L, 0.065, 0.05, 0.016), 0x6a4c42, KW, 0.4, x, y + 0.03 + 0.98, z, [-an, 0, 0], ZA); Pt(beamZ(L, 0.05, 0.045, 0.008), 0x6a4c42, KW, 0.35, x, y + 0.03 + 0.15, z, [-an, 0, 0], ZA); });   // handrail, bottom rail
           for (const f of [0.25, 0.75]) { const zz = za + f * D, yy = Y(za) + (Y(zb) - Y(za)) * f + 0.03;
-            Pt(new THREE.BoxGeometry(0.03, 0.785, 0.03), FENCE, KW, 0.35, x, yy + 0.1725 + 0.3925, zz); } }
+            Pt(new THREE.BoxGeometry(0.03, 0.785, 0.03), 0x6a4c42, KW, 0.35, x, yy + 0.1725 + 0.3925, zz); } }
         blk(x - 0.05, bz0, x + 0.05, bz1, 1.1); }
       k.colliders.push({ min: new THREE.Vector3(bx0, -0.2, bz0), max: new THREE.Vector3(bx1, 0.2, bz1) });
     }
     // ---- the garden's near side: lattice under hedges, a gap for the bridge
-    if (late()) await breath(); lattice(GX0 + 0.06, -6.5, 23.0); lattice(-4.7, 5.3, 23.0); lattice(7.0, 7.3, 23.0); hedge(GX0, 23.0, -6.5, 23.7, 1.25); hedge(-4.7, 23.0, 5.3, 23.7, 1.25); hedge(7.1, 23.0, 7.6, 23.7, 1.25);
+    if (late()) await breath(); lattice(GX0 + 0.06, -6.5, 23.0); lattice(-4.7, 5.3, 23.0); lattice(7.0, 7.3, 23.0); await hedge(GX0, 23.0, -6.5, 23.7, 1.15, ['green', 'red']); await hedge(-4.7, 23.0, 5.3, 23.7, 1.15, ['gold', 'green', 'red', 'green', 'gold']); await hedge(7.1, 23.0, 7.6, 23.7, 1.15, ['green']);
     // ---- the patio: block paving, rows of picnic benches, the outdoor bar in the middle
-    if (late()) await breath(); flr(GX0, 22.9, 7.6, GZ1, PAVE, 0.9, 0.005); flr(7.6, GZ1 - 2, GX1, GZ1, PAVE, 0.9, 0.005);      // (and on past the end of the raised deck, out to the back fence: no floor there showed the low land 33cm down)
-    if (late()) await breath(); railZ(GX0, 22.9, GZ1); hedge(GX0 + 0.08, 27.0, GX0 + 0.8, GZ1 - 0.1, 1.6);
+    if (late()) await breath(); flr(GX0, 22.9, 7.6, GZ1, PAVE, 1.6, 0.005); flr(7.6, GZ1 - 2, GX1, GZ1, PAVE, 1.6, 0.005);      // (and on past the end of the raised deck, out to the back fence: no floor there showed the low land 33cm down)
+    brickEdge(k, 7.06, 23.75, 7.28, GZ1 - 2); brickEdge(k, GX0 + 0.1, 23.72, 7.06, 23.94); brickEdge(k, GX0 + 0.66, GZ1 - 1.16, 7.06, GZ1 - 0.94);
+    if (late()) await breath(); railZ(GX0, 22.9, GZ1); await hedge(GX0 + 0.08, 27.0, GX0 + 0.66, GZ1 - 0.1, 1.45, ['green', 'gold', 'red', 'gold', 'green', 'red', 'green']);
     // the smoking shelter on the left (2.31.192): a timber frame (posts, beams, sloping side rails, a purlin), shiplap boarding
     // inside it on three sides, a corrugated roof falling to the front with a fascia, a box gutter and its downpipe; three
     // stools (turned seats, splayed legs, foot rings, backs), a poseur table with an ashtray, a steel cigarette bin on the
@@ -2793,20 +2685,22 @@ export async function buildPub(scene) {
     // (the patio's furniture, from here to the planters, is kept as its own piece: the Boss Fight in the beer garden stacks
     // it all away for a clear arena, and puts it back after. See patioMark / room.patio below)
     const patioMark = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
-    if (late()) await breath(); for (const x of [-3.4, -0.6, 2.2]) { if (late()) await breath(); bench(x, 24.8, 0, 0, x === -3.4 ? true : false); }
-    if (late()) await breath(); for (const x of [-6.3, -3.6]) bench(x, 27.4, 0, 0, false);      // (the first clear of the smoking shelter)
-    if (late()) await breath(); for (const z of [29.6, 32.4, 35.2]) { if (late()) await breath(); bench(-7.6, z, Math.PI / 2, 0, z === 32.4 ? false : null); }
-    if (late()) await breath(); for (const [x, z, u] of [[4.6, 27.0, false], [4.6, 29.8, true], [4.6, 32.6, false], [4.6, 35.4, false]]) { if (late()) await breath(); bench(x, z, 0, 0, u); }
-    if (late()) await breath(); for (const x of [-6.0, -3.0, 0.0, 3.0]) { if (late()) await breath(); roundT(x, 38.6, 0, x === 0 ? true : false); }
+    litterBin(k, 4.98, 23.95); blk(4.77, 23.74, 5.19, 24.16, 1.1);
+    // (most of them round, a few long; nearly every parasol folded and strapped, as they are)
+    if (late()) await breath(); bench(-3.4, 24.8, 0, 0, 'gold'); roundT(-0.6, 24.8, 0, 0, 'gold'); bench(2.2, 24.8, 0, 0, 'gold');
+    if (late()) await breath(); bench(-6.3, 27.4, 0, 0, 'gold'); roundT(-3.6, 27.4, 0, 0, 'gold');      // (the first clear of the smoking shelter)
+    if (late()) await breath(); roundT(-7.6, 29.6, Math.PI / 2); bench(-7.6, 32.4, Math.PI / 2, 0, 'gold'); roundT(-7.6, 35.2, Math.PI / 2, 0, 'gold');
+    if (late()) await breath(); roundT(4.6, 27.0, 0, 0, 'gold'); roundT(4.6, 29.8, 0, 0, 'gold'); roundT(4.6, 32.6, 0, 0, 'gold'); bench(4.6, 35.4, 0, 0, 'white');
+    if (late()) await breath(); for (const x of [-6.0, -3.0, 0.0, 3.0]) { if (late()) await breath(); roundT(x, 38.6, 0, 0, x === 0 ? 'goldOpen' : 'gold', true); }
     if (late()) await breath(); barrel(-5.4, 30.9); barrel(2.6, 26.9); barrel(2.8, 37.0); barrel(-5.6, 35.6);
     // planters, full of flowers (2.31.187): a timber planter (corner posts with ball finials, boards on every side, a
     // capping rail, the soil), leafy plants and flowers on stems (a cup of petals, a seed head)
-    const planter = (x, z) => { const PW = 0x5a3a20, PD = 0x4a2e18;
+    const planter = (x, z) => { const PW = 0x54382e, PD = 0x3a2a24;
       for (const ex of [-1, 1]) for (const ez of [-1, 1]) { Pt(bev(0.08, 0.5, 0.08, 0.008), PD, KW, 0.3, x + ex * 0.41, 0.25, z + ez * 0.26, [0, 0, 0], YA);
         Pt(lathe([[0, 0], [0.025, 0], [0.018, 0.012], [0.032, 0.035], [0.02, 0.06], [0, 0.062]], 10), PD, KW, 0.35, x + ex * 0.41, 0.5, z + ez * 0.26); }
       for (let r = 0; r < 4; r++) { const y = 0.065 + r * 0.115;
-        for (const ez of [-1, 1]) Pt(bev(0.76, 0.11, 0.03, 0.006), r % 2 ? PW : 0x62402a, KW, 0.3, x, y, z + ez * 0.285, [0, 0, 0], XA);
-        for (const ex of [-1, 1]) Pt(bev(0.03, 0.11, 0.46, 0.006), r % 2 ? PW : 0x62402a, KW, 0.3, x + ex * 0.435, y, z, [0, 0, 0], ZA); }
+        for (const ez of [-1, 1]) Pt(bev(0.76, 0.11, 0.03, 0.006), r % 2 ? PW : 0x4a3028, KW, 0.3, x, y, z + ez * 0.285, [0, 0, 0], XA);
+        for (const ex of [-1, 1]) Pt(bev(0.03, 0.11, 0.46, 0.006), r % 2 ? PW : 0x4a3028, KW, 0.3, x + ex * 0.435, y, z, [0, 0, 0], ZA); }
       for (const ez of [-1, 1]) Pt(bev(0.92, 0.035, 0.07, 0.008), PD, KW, 0.35, x, 0.5, z + ez * 0.285, [0, 0, 0], XA);       // the capping
       for (const ex of [-1, 1]) Pt(bev(0.07, 0.035, 0.6, 0.008), PD, KW, 0.35, x + ex * 0.435, 0.5, z, [0, 0, 0], ZA);
       Pt(bev(0.84, 0.02, 0.54, 0.004), 0x3a2a1a, KS, 0.05, x, 0.46, z, [0, 0, 0], XA);                                          // the soil
@@ -2818,125 +2712,23 @@ export async function buildPub(scene) {
         Pt(new THREE.SphereGeometry(0.011, 8, 6), i % 4 === 1 ? 0xc87a10 : 0xffd23a, KF, 0.2, fx, fy + 0.004, fz); } };
     if (late()) await breath(); for (const [x, z] of [[1.6, 26.9], [-4.6, 37.0]]) planter(x, z);
     if (late()) await breath(); patioMark.end = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
-    // ---- the outdoor bar (2.31.187, the remodel): an octagon on a low boarded platform with a nosed edge; chamfered
-    // posts on plinth blocks with capitals and knee braces up to a moulded ring beam; a balustrade either side of the
-    // open front (handrail, bottom rail, square balusters, newels with ball caps); panelled counters (stiles, rails,
-    // raised panels, a thick rounded top, a drip shelf inside), roller-shutter boxes over them, beer fonts; the back
-    // counter in the middle with bottles on it; a shingle roof over it all
-    // (its fonts' badges, real ones like the bar inside: put up after the garden is turned round, below, so they read the right way)
+    // ---- the outdoor bar (oysterGarden.js): its fonts' badges, real ones like the bar inside, are put up after the garden is turned round, below, so they read the right way
     const barFonts = [], GBRANDS = [['carling', 'thatchers', 'coors'], ['strongbow', 'madri', 'stella'], ['guinness', 'peroni', 'amstel']];
-    const outdoorBar = () => { const gx = -1.2, gz = 31.4, RR = 3.2, top = 2.65, ang = (i) => i / 8 * Math.PI * 2 + Math.PI / 8;
-      const OK1 = 0x7e5836, OK2 = 0x9a6a40, OK3 = 0xb8844e, OKD = 0x5a3e26, OKT = 0x6a4628;
-      const W = (g, c, kd, gl, x, y, z, ry = 0, grain = XA) => k.parts.push(sp(g, c, kd, [x, y, z], [0, ry, 0], { gloss: gl, grain }));
-      { const plat = new THREE.CylinderGeometry(RR + 0.25, RR + 0.3, 0.15, 8); plat.rotateY(Math.PI / 8); W(plat, 0x4a3a30, KW, 0.3, gx, 0.075, gz); }   // the platform
-      for (let i = 0; i < 8; i++) { const a0 = ang(i), a1 = ang(i + 1), R2 = (RR + 0.25) * Math.cos(Math.PI / 8) + 0.02, am = (a0 + a1) / 2, L = 2 * (RR + 0.27) * Math.sin(Math.PI / 8);
-        W(bev(L, 0.03, 0.06, 0.012, 2), 0x5a4636, KW, 0.35, gx + Math.cos(am) * R2, 0.14, gz + Math.sin(am) * R2, -am + Math.PI / 2); }   // its nosing
-      for (let i = 0; i < 8; i++) { const a = ang(i), px = gx + Math.cos(a) * RR, pz = gz + Math.sin(a) * RR, ry = -a;
-        W(bev(0.24, 0.2, 0.24, 0.02, 2), OKD, KW, 0.35, px, 0.25, pz, ry, YA);                                                     // plinth block
-        W(bev(0.18, top - 0.5, 0.18, 0.03, 2), OK1, KW, 0.35, px, 0.35 + (top - 0.5) / 2, pz, ry, YA);                             // the chamfered post
-        W(bev(0.24, 0.12, 0.24, 0.02, 2), OKD, KW, 0.35, px, top - 0.2, pz, ry, YA);                                              // its capital, under the ring beam
-        for (const s of [-1, 1]) { const b = a + s * 0.42, bx = gx + Math.cos(b) * (RR - 0.05), bz = gz + Math.sin(b) * (RR - 0.05);   // knee braces along the ring beam
-          const g = new THREE.BoxGeometry(0.07, 0.55, 0.07); g.rotateZ(-0.7); W(g, OK1, KW, 0.35, (px + bx) / 2, top - 0.38, (pz + bz) / 2, Math.atan2(-(bz - pz), bx - px), YA); }
-        k.blockers.push({ x0: px - 0.12, x1: px + 0.12, z0: pz - 0.12, z1: pz + 0.12, y1: top }); }
-      for (let i = 0; i < 8; i++) {
-        const a0 = ang(i), a1 = ang(i + 1), x0 = gx + Math.cos(a0) * RR, z0 = gz + Math.sin(a0) * RR, x1 = gx + Math.cos(a1) * RR, z1 = gz + Math.sin(a1) * RR, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0);
-        const am = (a0 + a1) / 2, ox = Math.cos(am), oz = Math.sin(am), Li = L - 0.18;                                             // (out from the middle; the length between the posts)
-        W(bev(L - 0.1, 0.25, 0.08, 0.01, 2), OKD, KW, 0.35, mx, top - 0.18, mz, ry);                                                // the ring beam...
-        W(rodX(0.02, L - 0.1, 10), OK3, KW, 0.45, mx + ox * 0.04, top - 0.315, mz + oz * 0.04, ry);                                 // ...a bead under it
-        if (i === 0) {   // the open side, facing the river: newel posts with ball caps either side of the way in
-          for (const t of [0.15, 0.85]) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
-            W(bev(0.11, 1.0, 0.11, 0.015, 2), 0x2a1e18, KW, 0.35, px, 0.65, pz, ry, YA); W(bev(0.15, 0.05, 0.15, 0.012, 2), 0x2a1e18, KW, 0.35, px, 1.17, pz, ry); blk(px - 0.08, pz - 0.08, px + 0.08, pz + 0.08, 1.3);
-            W(lathe([[0, 0], [0.03, 0], [0.02, 0.02], [0.045, 0.06], [0.03, 0.1], [0, 0.105]], 12), 0x2a1e18, KW, 0.4, px, 1.195, pz, 0, YA); }
-          continue; }
-        if (i === 7 || i === 1) {   // balustrade sides: a handrail with a rounded top, a bottom rail, square balusters
-          W(bev(Li, 0.07, 0.1, 0.025, 2), OK3, KW, 0.45, mx, 1.05, mz, ry); W(bev(Li, 0.05, 0.07, 0.01, 2), OK3, KW, 0.4, mx, 0.25, mz, ry);
-          for (let t = 0.1; t < 0.95; t += 0.08) W(bev(0.04, 0.77, 0.04, 0.008, 1), OK3, KW, 0.4, x0 + (x1 - x0) * t, 0.65, z0 + (z1 - z0) * t, ry, YA);
-          for (let t = 0; t <= 1; t += 0.1) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; blk(px - 0.1, pz - 0.1, px + 0.1, pz + 0.1, 1.1); } continue; }
-        // a counter: stiles and rails, raised panels, a thick top with a rounded edge, a drip shelf inside
-        W(bev(Li, 0.95, 0.1, 0.008), OK2, KW, 0.35, mx, 0.15 + 0.475, mz, ry);                                                     // the carcass
-        for (let p = 0; p < 3; p++) { const t = (p + 0.5) / 3, px = x0 + (x1 - x0) * (0.06 + t * 0.88) + ox * 0.06, pz = z0 + (z1 - z0) * (0.06 + t * 0.88) + oz * 0.06, pw = Li / 3 - 0.08;
-          W(bev(pw, 0.62, 0.025, 0.006), OK3, KW, 0.4, px, 0.64, pz, ry);                                                            // raised panels...
-          W(bev(pw - 0.08, 0.54, 0.02, 0.004), 0xc08e56, KW, 0.45, px + ox * 0.008, 0.64, pz + oz * 0.008, ry); }                    // ...their fields
-        W(bev(Li, 0.06, 0.12, 0.006), OKD, KW, 0.35, mx + ox * 0.03, 0.18, mz + oz * 0.03, ry);                                   // the kick rail
-        const ix = mx - ox * 0.25, iz = mz - oz * 0.25;
-        W(bev(L, 0.06, 0.6, 0.02, 2), OKT, KW, 0.55, ix + ox * 0.05, 1.14, iz + oz * 0.05, ry);                                    // the top
-        W(rodX(0.03, L, 12), OKT, KW, 0.6, mx + ox * 0.1, 1.14, mz + oz * 0.1, ry);                                                 // its rounded front edge
-        W(bev(Li, 0.03, 0.25, 0.006), OKD, KW, 0.35, mx - ox * 0.2, 0.85, mz - oz * 0.2, ry);                                       // the drip shelf inside
-        // the roller shutter, rolled up in its box under the beam, its guides down the posts
-        W(bev(Li, 0.2, 0.16, 0.01, 2), 0x4a4e52, KM, 0.45, mx - ox * 0.04, top - 0.4, mz - oz * 0.04, ry);
-        for (const t of [0.04, 0.96]) W(bev(0.04, top - 0.5 - 1.17, 0.05, 0.005), 0x4a4e52, KM, 0.45, x0 + (x1 - x0) * t - ox * 0.04, 1.17 + (top - 0.5 - 1.17) / 2, z0 + (z1 - z0) * t - oz * 0.04, ry, YA);
-        { const ux = (x1 - x0) / L, uz = (z1 - z0) / L, cx = ix + ox * 0.05, cz = iz + oz * 0.05, half = Li / 2 - 0.05, sq = Math.abs(ux) < 1e-6 || Math.abs(uz) < 1e-6;      // the top, for food to land on
-          if (sq) { const hx = Math.abs(ux) * half + Math.abs(ox) * 0.28, hz = Math.abs(uz) * half + Math.abs(oz) * 0.28; k.colliders.push({ min: new THREE.Vector3(cx - hx, 1.11, cz - hz), max: new THREE.Vector3(cx + hx, 1.17, cz + hz) }); }
-          else { const h = 0.28 / (Math.abs(ux) + Math.abs(uz)), span = half - 0.28, n = Math.max(1, Math.ceil(2 * span / (h * 0.4)) + 1);      // (an angled side: a row of squares inside it, not one square poking out past it)
-            for (let q = 0; q < n; q++) { const t = n === 1 ? 0 : -span + 2 * span * q / (n - 1); k.colliders.push({ min: new THREE.Vector3(cx + ux * t - h, 1.11, cz + uz * t - h), max: new THREE.Vector3(cx + ux * t + h, 1.17, cz + uz * t + h) }); } } }
-        k.spawns.push(new THREE.Vector3(ix + (x1 - x0) * 0.125, 1.24, iz + (z1 - z0) * 0.125));      // (between two beer fonts, not in the middle one)
-        for (let t = 0; t <= 1; t += 0.1) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; blk(px - 0.15, pz - 0.15, px + 0.15, pz + 0.15, 1.2); }
-        if (i % 2 === 0) for (let j = 0; j < 3; j++) { const tx = ix + (x1 - x0) * (j - 1) * 0.25, tz = iz + (z1 - z0) * (j - 1) * 0.25;   // a beer font: flange, column, a lit badge, the tap and handle
-          W(lathe([[0, 0], [0.03, 0], [0.03, 0.008], [0.016, 0.014], [0.015, 0.3], [0.02, 0.31], [0.02, 0.33], [0, 0.34]], 12), 0xd4af37, KM, 0.8, tx, 1.17, tz, 0, YA);
-          W(bev(0.07, 0.1, 0.02, 0.01), 0x1a1a1a, KG, 0.8, tx + ox * 0.022, 1.42, tz + oz * 0.022, ry); barFonts.push([tx + ox * 0.0335, tz + oz * 0.0335, ry + Math.PI, GBRANDS[i / 2 - 1][j]]);   // (its badge facing out, to the drinkers)
-          W(rodX(0.008, 0.06, 8), 0xd4af37, KM, 0.8, tx + ox * 0.04, 1.36, tz + oz * 0.04, ry + Math.PI / 2);
-          W(lathe([[0, 0], [0.012, 0], [0.014, 0.1], [0.01, 0.12], [0, 0.12]], 8), 0x111111, KP, 0.5, tx + ox * 0.06, 1.37, tz + oz * 0.06, 0, YA); }
-      }
-      // inside: the back counter (panelled, a top), bottles on it, lights under the roof
-      { const cg = new THREE.CylinderGeometry(0.9, 0.9, 1.0, 8); cg.rotateY(Math.PI / 8); W(cg, 0x6a4a30, KW, 0.35, gx, 0.65, gz, 0, YA);
-        const kg = new THREE.CylinderGeometry(0.86, 0.86, 0.08, 8); kg.rotateY(Math.PI / 8); W(kg, 0x3a2818, KW, 0.3, gx, 0.19, gz, 0, YA);
-        const tg = new THREE.CylinderGeometry(0.95, 0.95, 0.05, 8); tg.rotateY(Math.PI / 8); W(tg, 0x4a3424, KW, 0.6, gx, 1.175, gz);
-        const BT = lathe([[0, 0], [0.03, 0], [0.032, 0.006], [0.032, 0.16], [0.024, 0.19], [0.012, 0.22], [0.012, 0.26], [0.014, 0.265], [0, 0.27]], 10);
-        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; W(BT.clone(), [0x2e5a2a, 0x8a4a1a, 0xd4a017, 0xe8e8e8][i % 4], KG, 0.85, gx + Math.cos(a) * 0.75, 1.2, gz + Math.sin(a) * 0.75, 0, YA); }
-        blk(gx - 0.95, gz - 0.95, gx + 0.95, gz + 0.95, 1.2); for (let i = 0; i < 8; i++) { const a = ang(i) + Math.PI / 8; k.lamp(gx + Math.cos(a) * (RR - 0.4), top - 0.05, gz + Math.sin(a) * (RR - 0.4), 0xffe2a8, 0.05); } }
-    };
-    if (late()) await breath(); outdoorBar();
-    { const gx = -1.2, gz = 31.4, RR = 3.2, top = 2.65, ang = (i) => i / 8 * Math.PI * 2 + Math.PI / 8;
-      // the roof: an octagonal cone of dark shingles, a ring beam, a finial
-      if (late()) await breath(); const sh = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a5446'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) for (let x = (y / 14 % 2) * 10; x < w; x += 20) { g.fillStyle = ['#8a6c54', '#9c7c60', '#7e624c', '#a48466'][(x * 3 + y * 7) % 4]; g.fillRect(x + 1, y + 1, 18, 12); g.fillStyle = 'rgba(255,235,200,0.18)'; g.fillRect(x + 1, y + 1, 18, 2); g.fillStyle = 'rgba(30,18,10,0.4)'; g.fillRect(x, y + 12, 20, 2); } }); sh.wrapS = sh.wrapT = THREE.RepeatWrapping; sh.repeat.set(6, 3);
-      const roof = new THREE.ConeGeometry(RR + 0.75, 2.3, 8, 1, false); roof.rotateY(Math.PI / 8);
-      const rm = new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ map: sh, emissive: 0x3a4048, emissiveMap: sh })); rm.position.set(gx, top + 1.15, gz); scene.add(rm);      // (a sky-tinted fill: the cone's steep north side only sees the sky, never a black silhouette)
-      { const oct = (r) => Array.from({ length: 8 }, (_, i) => new THREE.Vector2(r * Math.cos(ang(i)), -r * Math.sin(ang(i)))), sh2 = new THREE.Shape(oct(RR + 0.1)); sh2.holes.push(new THREE.Path(oct(RR - 0.1).reverse()));      // (the hole wound the other way round: ExtrudeGeometry only fixes that when it flips the outline, so the inside faced out)   // the ring beam: a solid octagonal frame on the capitals
-        const ring = new THREE.ExtrudeGeometry(sh2, { depth: 0.18, bevelEnabled: false }); ring.deleteAttribute('uv'); ring.rotateX(-Math.PI / 2); k.parts.push(part(ring, 0xa8784a, [gx, top - 0.14, gz])); }
-      { const fa = new THREE.CylinderGeometry(RR + 0.77, RR + 0.77, 0.16, 8, 1, true); fa.rotateY(Math.PI / 8); k.parts.push(part(fa, 0xc89a62, [gx, top - 0.06, gz]));
-        const fi = new THREE.CylinderGeometry(RR + 0.755, RR + 0.755, 0.16, 8, 1, true); fi.rotateY(Math.PI / 8); const ix = fi.index.array, nm = fi.attributes.normal.array;      // (and its back, seen from under the eaves)
-        for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } for (let i = 0; i < nm.length; i++) nm[i] = -nm[i]; k.parts.push(part(fi, 0xc89a62, [gx, top - 0.06, gz]));
-        const fb = new THREE.RingGeometry(RR + 0.755, RR + 0.77, 8, 1, Math.PI / 8); fb.rotateX(Math.PI / 2); k.parts.push(part(fb, 0xc89a62, [gx, top - 0.14, gz])); }      // the eave fascia: a warm wood band round the roof's edge (its back and bottom edge too)
-      // the boarded ceiling under the shingles (pale pine, facing down: lit by the bar's own lamps, never a black hole)
-      { const cg = new THREE.ConeGeometry(RR + 0.7, 2.2, 8, 4, true); cg.rotateY(Math.PI / 8);
-        const bt = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#e0bc86'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) { g.fillStyle = ['#d8b07a', '#e6c08a', '#dcb680'][(y / 10) % 3]; g.fillRect(0, y, w, 9); g.fillStyle = 'rgba(90,55,25,0.45)'; g.fillRect(0, y + 9, w, 1); } g.fillStyle = '#8a5a32'; g.fillRect(0, 0, 10, h); g.fillRect(w - 4, 0, 4, h); });   // pine boards, a rafter at each corner
-        bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set(8, 3);
-        const um = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: bt, side: THREE.BackSide, emissive: 0xe0b47c, emissiveMap: bt })); um.position.set(gx, top + 1.1, gz); scene.add(um);   // (lit by the bar's own lamps and festoons: never a black hole)
-        k.pool(gx, 0.16, gz, 6.5, 0xffd8a0); (k.bakeLamps = k.bakeLamps || []).push([GX0 + GX1 - gx, top - 0.4, gz + DW, 1.6, 4.6]); }   // (baked after the garden is shifted and mirrored: where the bar ends up)
-      k.cyl(0.05, 0.12, 0.4, gx, top + 2.45, gz, 0x5a5048, 8);
-      // festoon lights: a sagging string of warm bulbs round the eaves, post to post (bulbs batched with the level's lamps)
-      for (let i = 0; i < 8; i++) { const a0 = ang(i), a1 = ang(i + 1), R2 = RR + 0.16, y0 = top - 0.1, sag = 0.28;
-        const P = (t) => [gx + (Math.cos(a0) * (1 - t) + Math.cos(a1) * t) * R2, y0 - sag * 4 * t * (1 - t), gz + (Math.sin(a0) * (1 - t) + Math.sin(a1) * t) * R2];
-        for (let j = 0; j < 6; j++) { const p0 = P(j / 6), p1 = P((j + 1) / 6), dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], L = Math.hypot(dx, dz);
-          k.box(Math.hypot(L, dy), 0.008, 0.008, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2, 0x151515, { rot: [0, Math.atan2(-dz, dx), Math.atan2(dy, L)] }); }
-        for (const t of [0.17, 0.39, 0.61, 0.83]) { const [bx, by, bz] = P(t); k.box(0.012, 0.05, 0.012, bx, by - 0.02, bz, 0x151515); k.lamp(bx, by - 0.07, bz, 0xffcf7a, 0.032, true); } }
-      k.light(gx, 2.3, gz, 0xffd8a0, 3.6, 7); k.halo(gx, top - 0.3, gz, 2.4, 0xffc070);
-    }
+    if (late()) await breath(); await outdoorBar(k, scene, { gx: -1.2, gz: 31.4, blk, barFonts, brands: GBRANDS }); (k.bakeLamps = k.bakeLamps || []).push([GX0 + GX1 + 1.2, 2.25, 31.4 + DW, 1.6, 4.6]);      // (baked after the garden is shifted and mirrored: where the bar ends up)
     // ---- the raised deck along the river: a step up, round tables with open parasols, planters, lamps, the railing
-    flr(7.6, 22.6, GX1, GZ1 - 2, DECK, 0.6, 0.304); R(7.6, 22.6, GX1, GZ1 - 2, 0.3, 0.15, 0x3a2e28, { collide: true });
+    { const DECKZ = DECK.clone(); DECKZ.rotation = Math.PI / 2; flr(7.6, 22.6, GX1, GZ1 - 2, DECKZ, 1.4, 0.304); } R(7.6, 22.6, GX1, GZ1 - 2, 0.3, 0.15, 0x3a2e28, { collide: true });
     { const za = 22.6, zb = GZ1 - 2, L = zb - za, zc = (za + zb) / 2;      // the step up (2.31.192): a bearer, a riser, two tread boards; the deck's fascia and nosing
       solid(7.3, za, 7.6, zb, 0, 0.15, false); Pt(bev(0.25, 0.122, L, 0.006), 0x2a2018, KW, 0.3, 7.45, 0.061, zc, [0, 0, 0], ZA); Pt(bev(0.022, 0.125, L, 0.004), 0x4a3a30, KW, 0.3, 7.311, 0.0625, zc, [0, 0, 0], ZA);
       for (const x of [7.38, 7.53]) Pt(bev(0.14, 0.028, L, 0.006), 0x4e3e30, KW, 0.3, x, 0.136, zc, [0, 0, 0], ZA);
       Pt(bev(0.024, 0.15, L, 0.004), 0x3a2e28, KW, 0.3, 7.588, 0.225, zc, [0, 0, 0], ZA); Pt(bev(0.05, 0.03, L, 0.012, 2), 0x4e3e30, KW, 0.35, 7.575, 0.315, zc, [0, 0, 0], ZA);
       Pt(bev(GX1 - 7.6, 0.3, 0.024, 0.004), 0x3a2e28, KW, 0.3, (7.6 + GX1) / 2, 0.15, za - 0.012, [0, 0, 0], XA); }
     if (late()) await breath(); railZ(GX1 - 0.05, 19.4, GZ1 - 2, 1.0, 0.3); railX(7.6, GX1, GZ1 - 2, 1.0);
-    if (late()) await breath(); for (const z of [24.4, 27.4, 30.4, 33.4, 36.4]) { if (late()) await breath(); roundT(9.2, z, 0.3, true); }
-    for (const z of [25.9, 31.9]) { R(10.05, z - 0.5, 10.6, z + 0.5, 0.55, 0.575, 0x5a3a20, { block: true }); for (const dz of [-0.3, 0.05, 0.38]) leafyBall(k, 10.32, 0.98, z + dz, 0.26, { n: 28, r: 0.075 }); }
+    if (late()) await breath(); for (const z of [24.4, 27.4, 30.4, 33.4, 36.4]) { if (late()) await breath(); roundT(9.2, z, 0, 0.3, z === 24.4 ? 'goldOpen' : 'gold', true); }
+    trough(k, 9.15, 23.1, 2.5, 0.42, 0.45, 0.3); blk(7.85, 22.85, 10.45, 23.35, 0.75);      // (and one across the end of it, by the stream)
+    for (const z of [25.9, 31.9]) { trough(k, 10.32, z, 0.46, 1.0, 0.5, 0.3); blk(10.05, z - 0.5, 10.6, z + 0.5, 0.85); }
     for (const z of [23.0, 29.0, 35.0]) lampPost(10.55, z, 0.3);
-    // ---- the river beyond the railing: reeds on the bank, the water, the far bank
-    { const wt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5a8a8a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '220,240,240' : '30,60,60'},0.18)`; g.fillRect(Math.random() * w, Math.random() * h, 8 + Math.random() * 20, 1.5); } }); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(3, 10);
-      const bank = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 31.5), new THREE.MeshLambertMaterial({ map: LEAFT })); bank.rotation.x = -Math.PI / 2; bank.position.set(GX1 + 1.1, 0.0, 32.25); scene.add(bank);
-      { let sd = 7; const rr = () => (sd = sd * 16807 % 2147483647) / 2147483647;      // (the same reeds every time; each pushed a little into the bank so a lean never lifts a corner)
-        for (let i = 0; i < 160; i++) { const x = GX1 + 0.2 + rr() * 1.9, z = 16.6 + rr() * 30, h = 0.8 + rr() * 0.9, rx = (rr() - 0.5) * 0.4, ry = rr() * 3, rz = (rr() - 0.5) * 0.4; if (z > 19.75 && z < 22.25) continue;   // (none in the stream)
-          k.box(0.025, h, 0.06, x, h / 2 - 0.035, z, [0x6a9a3a, 0x8aa84a, 0x5a8a2a, 0xa8b860][i % 4], { rot: [rx, ry, rz] }); } }
-    }
-    // ---- the far end: hedges and a fence, the houses beyond, trees
-    if (late()) await breath(); hedge(GX0 + 0.1, GZ1 - 0.9, 7.6, GZ1 - 0.1, 1.7); railX(GX0, GX1, GZ1 - 0.05, 1.8);
-    // the houses round the garden: a terrace across the end (their back gardens run up to the pub's fence), another down the left
-    if (late()) await breath(); terrace(k, scene, { ox: -18.4, oz: GZ1 + 8.5, ry: 0, n: 6, w: 4.9, D: 7.6, garden: 8.3, brick: brickO, seed: 2 });
-    if (late()) await breath(); terrace(k, scene, { ox: -27.0, oz: 30.0, ry: -Math.PI / 2, n: 4, w: 4.6, D: 7.4, garden: 8.8, brick: brickO, seed: 5 });      // (well back from the car park: there's a stand of trees between, and a lane)
-    if (late()) await breath(); for (const [x, z, r] of [[-11.5, 30, 2.4], [-12, 40, 2.8], [6, GZ1 + 2.0, 1.8], [12, GZ1 + 4, 2.6], [-6, GZ1 + 2.5, 1.6]]) { if (late()) await breath(); Pt(lathe([[0, 0], [0.42, 0], [0.32, 0.06], [0.26, 0.25], [0.22, 1.5], [0.18, 3.4], [0, 3.42]], 10), 0x5a4030, KW, 0.15, x, 0, z, [0, 0, 0], YA);
-      for (let i = 0; i < 3; i++) { if (late()) await breath(); const a = i * 2.1, g = new THREE.CylinderGeometry(0.06, 0.11, 1.35, 6); g.rotateZ(-0.6); g.rotateY(-a); Pt(g, 0x5a4030, KW, 0.15, x + Math.cos(a) * 0.36, 3.35, z + Math.sin(a) * 0.36, [0, 0, 0], YA); } leafyBall(k, x, 3.9, z, r); leafyBall(k, x + r * 0.45, 3.5, z - r * 0.3, r * 0.65); leafyBall(k, x - r * 0.4, 3.7, z + r * 0.35, r * 0.6); }
+    // ---- the far end: a low hedge and the railing, the lake and its reeds over them (oysterGarden.js)
+    if (late()) await breath(); await hedge(GX0 + 0.72, GZ1 - 0.9, 7.6, GZ1 - 0.1, 1.05, ['green', 'gold', 'green', 'red', 'green', 'gold']); railX(GX0, GX1, GZ1 - 0.05, 1.25);
     // ---- sunshine
     k.light(-2, 9, 28, 0xfff4e0, 3.2, 26); k.light(6, 8, 21, 0xfff4e0, 2.4, 16); k.light(9, 7, 34, 0xfff4e0, 2.2, 16);
     for (const [x, z] of [[-2, 28], [6, 22], [9, 33], [-6, 36]]) k.pool(x, 0, z, 8, 0xfff8e0);
@@ -2947,7 +2739,9 @@ export async function buildPub(scene) {
       k.label('SMOKING SHELTER', 0.95, 0.18, [x - 0.14, 1.64, zm - 0.62], [0, W, 0], { bg: '#1b3a2a', fg: '#f0e0b0', border: '#d4af37', size: 60 }); k.label('PLEASE USE THE BIN. NOT THE HEDGE. NOT RONNIE.', 0.5, 0.3, [x - 0.14, 1.3, zm - 0.62], [0, W, 0], { bg: '#fff', fg: '#111', border: '#c0392b', size: 44 });
       for (const e of [-0.8, 0, 0.8]) k.seats.push({ x: x - 0.37, z: zm + e, yaw: W, h: 0.46 }); }
     if (late()) await breath(); patio = takePatio(k, scene, patioMark);
-    if (late()) await breath(); buildLake(k, scene); await k.putAway(KIND);
+    // the houses down the lane (in the place's own metres, now it's turned round: their lawns were left behind, out on the lake)
+    if (late()) await breath(); terrace(k, scene, { ox: GX0 + GX1 + 27.0, oz: 30.0 + DW + 4 * 4.6, ry: Math.PI / 2, n: 4, w: 4.6, D: 7.4, garden: 8.8, brick: brickO, seed: 5, lawn: { kind: 'rough', tile: 1.6, tint: 0xffdcd8 } });
+    if (late()) await breath(); await restaurantDeck(k, scene, { blk }); await buildLake(k, scene); await beyond(k, scene); await k.putAway(KIND);
   }
   // ---------------- the walls: dark wood skirting, embossed burgundy anaglypta to the dado, a dark dado rail,
   // cream damask paper above, a moulded cornice, and old framed pictures here and there (never on top of a sign)
@@ -3141,7 +2935,7 @@ export async function buildPub(scene) {
         ...BACK_HOLES.map(([a, b, y0, y1]) => v(a, GZ, b, GZ, y0, y1)),                              // the conservatory's windows, the corridor's back door
         v(REST.main[0][0] + REST_DOOR[0], REST.main[0][1], REST.main[0][0] + REST_DOOR[1], REST.main[0][1], 0, REST_DOOR[2]),      // the restaurant's doors to the yard
         v(X(722), GZ, X(788), GZ, 0, 2.2)] }); })();   // the passage's garden door
-  k.cellKey = (bb, c, def, w) => bb.max.z < -16.5 && c.z < -24.5 || bb.min.x > 11 && c.z < 21 ? 'Xp' + Math.floor(c.x / 26) + ',' + Math.floor((c.z + 16.5) / 26) : w ? def : SL.cellKey(bb, c, def);      // (the car park and what's round it: big patches, you see right across it)      // (the restaurant's own patches as they were: it has its doorway wedge, below)
+  k.cellKey = (bb, c, def, w) => bb.max.z < -16.5 && c.z < -24.5 || bb.min.x > 11 && c.z < 21 ? 'Xp' + Math.floor(c.x / 26) + ',' + Math.floor((c.z + 16.5) / 26) : w ? (c.z > 10.5 || c.x < -29.3 && c.z > 6 ? 'WL' + Math.floor((c.z - 10) / 45) : def) : bb.min.z > 20.6 ? 'Xg' + Math.floor((c.x + 14) / 30) + ',' + Math.floor((c.z - 20) / 27) : SL.cellKey(bb, c, def);      // (WL, Xg: the lake and its far bank, the garden: in big pieces too)      // (the car park and what's round it: big patches, you see right across it)      // (the restaurant's own patches as they were: it has its doorway wedge, below)
   if (late()) await breath(); shiftChairs();      // (before the chairs are drawn and the squad's paths are worked out)
   if (late()) await breath(); dorm.build(scene);
   flushMachines(); for (const v of [0, 1]) if (figsAt[v].length) standing(scene, [[PO.ficusGeo(v), surfMat]], figsAt[v]);
@@ -3149,8 +2943,9 @@ export async function buildPub(scene) {
   if (late()) await breath(); const sky = skyDome(scene);
   if (late()) await breath(); scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
   // the land all round (ground.js: long gentle swells, rough grass), flat under the lake and the land behind the restaurant
-  groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'field', tile: 1.6,
-    flat: [{ x0: -60, z0: 14, x1: -8, z1: 64, pad: 4 }, { x0: REST_BOUNDS.x0, z0: 2.5, x1: GX0 + 0.05, z1: 34, pad: 3 }] });
+  const DRY = new THREE.Color(), sm01 = THREE.MathUtils.smoothstep;      // (the rough down by the lake is drier and browner than the verges out the front)
+  groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'rough', tile: 1.6,
+    flat: [{ x0: -62, z0: 0, x1: 18, z1: 92, pad: 4 }], keep: (x, z) => lakeD(x, z) > 2.4, tint: (x, z) => DRY.setRGB(1, 1 - 0.43 * sm01(z, 2, 14), 1 - 0.34 * sm01(z, 2, 14)).getHex() });      // (none under the lake: its own bank comes up to it, oysterGarden.js)
   if (late()) await breath(); backLand(k, scene);
   if (late()) await breath(); await tagAll(k, KIND);      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   if (late()) await breath(); const room = await k.finish({
@@ -3163,7 +2958,7 @@ export async function buildPub(scene) {
   });
   room.floorAt = pubFloorAt;
   // (how far you can see: right across the road from the car park, as it was everywhere else. main.js sets the eye by it, weather.js the haze)
-  room.viewFar = (x, z) => !inside(x, z) && (inCarPark(x, z) || z < -15.2 || (x > GX1 && z < 21)) ? FAR[1] : 40;
+  room.viewFar = (x, z) => !inside(x, z) && (inCarPark(x, z) || z < -15.2 || (x > GX1 && z < 21)) ? FAR[1] : z > GZ || x < GX0 && z > 10.4 && !inside(x, z) ? 100 : 40;      // (and right down the lake from the garden)
   scene.userData.signPack = 'skyline';      // (its ~200 signs and pictures packed round the gaps on their sheets: perf.js)
   room.foodKeepOut = k.keepOut || [];      // (where the fridges' cans stand: no extra food spots in among them, foods.js densify)
   room.sunWindows = CONS_WIN.map(x => ({ x, y: (WIN_Y0 + WIN_Y1) / 2, z: Z(1645), nx: 0, nz: 1, w: 2.2, h: WIN_Y1 - WIN_Y0 }));      // (sunlight.js: shafts of sun in the conservatory)
@@ -3186,7 +2981,7 @@ export async function buildPub(scene) {
   // anything of the restaurant's outside that line of sight is behind walls, so it isn't drawn.
   { const west = [], bx = new THREE.Box3(), DX = X(195), DZ0 = Z(1090), DZ1 = Z(1145), cam = new THREE.Vector3();
     if (late()) await breath(); const all = scene.children.slice(sceneStart);      // (asked: the boxes of a place that's saved ready made come with it, standin.js)
-    west.push(...asked(() => { const L = []; all.forEach((o, i) => { if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6 && bx.min.z > -24.4) L.push([i, bx.min.x, bx.max.x, bx.min.z, bx.max.z]); } }); return L; }).map(([i, x0, x1, z0, z1]) => ({ o: all[i], x0, x1, z0, z1 })));
+    west.push(...asked(() => { const L = []; all.forEach((o, i) => { if (o.isMesh && !o.isInstancedMesh && o.geometry) { o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.max.x < -13.6 && bx.min.z > -24.4 && !(bx.max.z > 16)) L.push([i, bx.min.x, bx.max.x, bx.min.z, bx.max.z]); } }); return L; }).map(([i, x0, x1, z0, z1]) => ({ o: all[i], x0, x1, z0, z1 })));
     // The restaurant from outside, all the way round (it's the same building as the pub): brick walls with white
     // windows, slate over it (it's a single-storey extension). Built once and always
     // there; every face points outwards, so from inside none of it is seen. Edges that join another room or the pub get
@@ -3234,9 +3029,9 @@ export async function buildPub(scene) {
           fine: (o) => o.name === 'bulbs' || !!o.userData.static }); }
     // (and both put back straight after each draw: between draws every piece of the level is showing, so a ray, a test or
     // another camera never finds the restaurant hidden because of where the last draw looked from)
-    room.sightlines = SL; scene.onAfterRender = () => { SL.restore(); for (const w of west) w.o.visible = true; };
+    room.sightlines = SL; const back = behindPub(room, scene, sceneStart); park.parked.unseen = back.behind; scene.onAfterRender = () => { SL.restore(); back.restore(); for (const w of west) w.o.visible = true; };
     scene.onBeforeRender = (r, sc, camera) => {
-      park.parked.tick(camera); SL.update(camera);      // (the near cars in full, the far ones plainer: parkedcars.js)
+      SL.roomReach = camera.matrixWorld.elements[14] > GZ ? 40 : 0; back.from(camera); park.parked.tick(camera); SL.update(camera); back.update();      // (the near cars in full, the far ones plainer: parkedcars.js)
       cam.setFromMatrixPosition(camera.matrixWorld);
       const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2 || (cam.x > GX1 && cam.z < 21)),      // (in any of the restaurant's rooms you're inside)
       outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? outFront ? FAR[0] : 27 : 1e4; scene.fog.far = outside ? outFront ? FAR[1] : 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)
@@ -3270,6 +3065,21 @@ export async function buildPub(scene) {
   };
   return room;
 }
+
+// FROM THE GARDEN YOU SEE RIGHT DOWN THE LAKE (room.viewFar), but not through the building: what's round the front of it, or deep in its rooms, over 40 m off and behind its back wall, is left out of the
+// picture (the eye only ever saw 40 m out there before the lake did: nothing that showed then is missing now). What's seen past either end of it, or over the top of it, is drawn
+function behindPub(room, scene, from) { const list = [], hid = [], E = [10.7, 16.1], W = [-28.4, 10.3], box = new THREE.Box3(), sph = new THREE.Sphere(); let all = null, at = 0;
+  const sort = () => { if (!all) all = scene.children.slice(from).filter(o => o.isMesh && !o.matrixAutoUpdate && o.frustumCulled && o.geometry && o.geometry.attributes.position);      // (sorted a few a picture: it's a second's walk to where it's wanted)
+    for (const end = Math.min(all.length, at + 90); at < end; at++) { const o = all[at], g = o.geometry; if (o.isInstancedMesh) { if (o.userData.static || o.name === 'bulbs' || !o.count) continue; o.computeBoundingBox(); box.copy(o.boundingBox); } else { if (!g.boundingBox) g.computeBoundingBox(); box.copy(g.boundingBox); }
+      box.applyMatrix4(o.matrixWorld).getBoundingSphere(sph); const { x, y, z } = sph.center, r = sph.radius, m = o.matrixWorld.elements; if (z + r < 6 && r < 30) list.push({ o, x, y, z, r, top: box.max.y, room: room.indoors(x, z), mx: m[12], mz: m[14] }); } };
+  const c = new THREE.Vector3(), side = ([a, b], x, z) => { const dx = a - c.x, dz = b - c.z; return ((x - c.x) * dz - (z - c.z) * dx) / Math.hypot(dx, dz); }; let on = false, up = 0;      // (side: how far off a line from the eye a spot is)
+  // (behind the back wall, over 3 m high from one end to the other, or for what's far off, under the roofs' line over it)
+  const behind = (x, z, r, top) => on && z + r < 6 && side(E, x, z) > r && side(W, x, z) < -r && top < c.y + Math.max(up, c.z - z - r > 60 ? 0.085 : 0) * (c.z - z - r);
+  return { list, behind, restore() { for (const o of hid) o.visible = true; hid.length = 0; },
+    from(camera) { c.setFromMatrixPosition(camera.matrixWorld); on = camera.isPerspectiveCamera && c.z > GZ + 0.3 && c.z < 60 && c.x > GX0 - 0.5 && c.x < GX1 + 0.5 && c.y < 3; if (!on) return; if (!all || at < all.length) sort(); up = (3.1 - c.y) / (c.z - 5); },
+    update() { if (!on) return;
+      for (const b of list) { const o = b.o, m = o.matrixWorld.elements; if (!o.visible || m[12] !== b.mx || m[14] !== b.mz || Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < 40) continue;
+        if (b.room || behind(b.x, b.z, b.r, b.top)) { o.visible = false; hid.push(o); } } } }; }
 
 // soft cones of light above and below a pillar wall light
 const GLOW = { mat: null, geo: null }; onReseed(() => { GLOW.geo = null; });
@@ -3524,50 +3334,6 @@ function paintingTex(i) {
 }
 
 // mirror everything added since `mark` across x = c2 / 2 (geometry, meshes, instances, colliders, blockers, spawns, lights)
-// The lake on the right as you walk out of the garden door (beyond the raised deck): a wide sheet of moving water
-// with a curving shore, a muddy beach line, reed beds, lily pads with flowers, a wooden jetty with a rowing boat
-// tied up, ducks and a pair of swans, and trees and bushes round the far shore fading into the haze.
-function buildLake(k, scene) {
-  const cx = -34, cz = 39, pts = [];
-  for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, x = cx + 23 * Math.cos(t) * (1 + 0.08 * Math.sin(3 * t + 1)), z = cz + 22 * Math.sin(t) * (1 + 0.07 * Math.cos(5 * t)); pts.push([Math.min(x, -11.35), z]); }
-  const shape = (scale, y, mat) => { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * scale, -(cz + (z - cz) * scale)))); const g = new THREE.ShapeGeometry(sh, 4); g.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(g, mat); m.position.y = y; scene.add(m); return m; };
-  shape(1.035, -0.3, new THREE.MeshLambertMaterial({ color: 0x7a6a4e }));                                                   // the muddy shore
-  shape(1.0, -0.25, waterMaterial({ deep: 0x14302c, shallow: 0x46706a, flow: 0.02, scale: 0.35 }));                       // the water
-  let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const P = (geo, col, pos, rot = [0, 0, 0]) => k.parts.push(part(geo, col, pos, rot));
-  // reed beds round the shore (not along the deck side, which has its own)
-  for (let i = 0; i < pts.length; i += 2) { const [x, z] = pts[i]; if (x > -12) continue; if (r() < 0.35) continue;
-    for (let j = 0; j < 14; j++) { const h = 0.7 + r() * 0.9, px = x + (r() - 0.5) * 1.6, pz = z + (r() - 0.5) * 1.6; P(new THREE.BoxGeometry(0.02, h, 0.05), [0x6a9a3a, 0x8aa84a, 0x5a8a2a, 0xa8b860][j % 4], [px, h / 2 - 0.25, pz], [(r() - 0.5) * 0.4, r() * 3, (r() - 0.5) * 0.4]);
-      if (j % 5 === 0) P(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 6), 0x5a3a20, [px, h - 0.2, pz]); } }                       // bulrush heads
-  // lily pads with flowers
-  for (let i = 0; i < 70; i++) { const a = r() * 6.28, d = 0.35 + r() * 0.55, x = cx + Math.cos(a) * 21 * d, z = cz + Math.sin(a) * 20 * d; if (x > -13) continue;
-    for (let j = 0; j < 4; j++) { const g = new THREE.CircleGeometry(0.22 + r() * 0.15, 12, 0.4, Math.PI * 2 - 0.4); g.rotateX(-Math.PI / 2); P(g, [0x2e6a26, 0x3a7a2e, 0x4a8a34][j % 3], [x + (r() - 0.5) * 1.2, -0.24, z + (r() - 0.5) * 1.2], [0, r() * 6, 0]); }
-    if (r() < 0.4) { const fx = x + 0.2, fz = z; for (let p2 = 0; p2 < 6; p2++) P(new THREE.SphereGeometry(0.05, 6, 4), p2 % 2 ? 0xf4f0f4 : 0xf2b8d0, [fx + Math.cos(p2) * 0.05, -0.2, fz + Math.sin(p2) * 0.05], [0, 0, 0]); P(new THREE.SphereGeometry(0.03, 6, 4), 0xffd400, [fx, -0.17, fz]); } }
-  // the jetty out from the bottom of the raised deck, a rowing boat tied up beside it
-  { const z0 = 32.0, x0 = -11.4, x1 = -17.5;
-    for (let x = x0; x > x1; x -= 0.16) P(new THREE.BoxGeometry(0.14, 0.05, 1.4), x * 7 % 2 > 1 ? 0x6a5040 : 0x5e4636, [x, -0.02, z0]);
-    for (let x = x0 - 0.2; x > x1; x -= 1.5) for (const dz of [-0.65, 0.65]) P(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 8), 0x3a2a1e, [x, -0.4, z0 + dz]);
-    for (const dz of [-0.66, 0.66]) { P(new THREE.BoxGeometry(x0 - x1, 0.06, 0.06), 0x4a3a2e, [(x0 + x1) / 2, 0.9, z0 + dz]); for (let x = x0; x > x1; x -= 1.2) P(new THREE.BoxGeometry(0.07, 0.95, 0.07), 0x3a2a1e, [x, 0.45, z0 + dz]); }
-    const bx = x1 + 1.2, bz = z0 + 1.6, hull = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); hull.scale(1.5, 0.45, 0.55);   // the rowing boat
-    P(hull, 0x2a5a8a, [bx, -0.05, bz], [Math.PI, 0.1, 0]); const inner = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); inner.scale(1.42, 0.38, 0.5); P(inner, 0x8a6a48, [bx, -0.0, bz], [Math.PI, 0.1, 0]);
-    for (const dx of [-0.6, 0.4]) P(new THREE.BoxGeometry(0.2, 0.04, 0.95), 0x8a6a48, [bx + dx, 0.08, bz], [0, 0.1, 0]);
-    for (const sd2 of [-1, 1]) P(new THREE.BoxGeometry(1.6, 0.03, 0.06), 0xb8986a, [bx + 0.1, 0.12, bz + sd2 * 0.45], [0, 0.1 + sd2 * 0.3, -0.15]);   // oars
-    P(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 4), 0xd8c8a0, [bx + 0.8, 0.0, bz - 0.8], [0, 0, 1.2]);
-    { const m = k.label('CANVEY LAKE — NO SWIMMING (RONNIE, THAT MEANS YOU)', 0.9, 0.36, [-11.3, 1.25, z0 + 1.0], [0, -Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#fff', border: '#d4af37', size: 34 }), [bw, bh] = m.userData.size;
-      k.box(0.018, bh + 0.03, bw + 0.03, -11.3 + 0.011, 1.25, z0 + 1.0, 0x2a2420); k.cyl(0.035, 0.04, 1.25 + bh / 2, -11.3 + 0.055, (1.25 + bh / 2) / 2, z0 + 1.0, 0x4a3a2a, 10, { block: true }); }   // (a board on a post, not a sign hanging in the air)
-    P(new THREE.BoxGeometry(0.08, 1.5, 0.08), 0x3a2a1e, [-11.25, 0.5, z0 + 1.0]); }
-  // ducks and a pair of swans
-  const bird = (x, z, s2, body, head, beak, ry) => { const g = new THREE.SphereGeometry(0.16 * s2, 10, 6); g.scale(1.3, 0.7, 0.8); P(g, body, [x, -0.2 + 0.06 * s2, z], [0, ry, 0]);
-    const nx = x + Math.cos(-ry) * 0.18 * s2, nz = z + Math.sin(-ry) * 0.18 * s2; P(new THREE.CylinderGeometry(0.03 * s2, 0.04 * s2, (s2 > 1.5 ? 0.35 : 0.12) * s2, 6), body, [nx, -0.1 + (s2 > 1.5 ? 0.18 : 0.08) * s2, nz]);
-    const hx = nx + Math.cos(-ry) * 0.04 * s2, hz = nz + Math.sin(-ry) * 0.04 * s2, hy = -0.08 + (s2 > 1.5 ? 0.38 : 0.16) * s2; P(new THREE.SphereGeometry(0.06 * s2, 8, 6), head, [hx, hy, hz]);
-    P(new THREE.ConeGeometry(0.02 * s2, 0.07 * s2, 6), beak, [hx + Math.cos(-ry) * 0.07 * s2, hy - 0.01, hz + Math.sin(-ry) * 0.07 * s2], [0, 0, -Math.PI / 2 + 0], ); };
-  for (const [x, z, ry] of [[-16, 26, 0.5], [-16.8, 26.6, 0.8], [-17.4, 25.8, 0.2], [-15.2, 40, 2.4], [-15.9, 40.5, 2.0]]) bird(x, z, 1, [0x6a4a2a, 0x8a6a4a, 0x5a4a3a][Math.floor(Math.abs(x)) % 3], x > -16 ? 0x1e6a3a : 0x6a4a2a, 0xe8a020, ry);
-  bird(-21, 34, 2.0, 0xf8f8f6, 0xf8f8f6, 0xe86a1a, 1.2); bird(-22.2, 34.8, 2.0, 0xf8f8f6, 0xf8f8f6, 0xe86a1a, 1.0);
-  // trees and bushes round the far shore
-  for (let i = 0; i < pts.length; i += 3) { const [x, z] = pts[i]; if (x > -14 && z < 45) continue; const ox = x + (x - cx) * 0.12, oz = z + (z - cz) * 0.12;
-    if (i % 2) leafyBall(k, ox, 0.3, oz, 1.0 + r() * 0.6); else { k.cyl(0.2, 0.3, 3.4, ox, 1.5, oz, 0x5a4030, 8); leafyBall(k, ox, 4.0, oz, 2.0 + r() * 0.8); } }
-}
 // THE PATIO'S FURNITURE as its own piece (the picnic benches, round tables, their parasols, the barrels and planters
 // round the outdoor bar): one mesh, its own parasols, and a note of its blocks, table tops and food spots, so a mode
 // can clear the patio (the Boss Fight's beer-garden arena) and put it all back afterwards
@@ -3728,35 +3494,12 @@ function barSnacks(k, R, W, zs, zt, zr) {
   }
 }
 
-// Behind the restaurant and down the side of the pub: open land at the pub's own ground level (the "land all round" is
-// lower), from the restaurant's back walls to the deck, the end of the stream and the lake, a grass bank sloping down
-// under the lake's muddy shore. Shrubs along the walls, a hedge along the deck's open side, a couple of trees, long grass.
-// Nobody walks here (it's outside the rooms: solid on the plan), so the hedge is the visible edge of the deck.
+// Round the far side of the restaurant, past the end of its deck: rough ground at the pub's own level, falling away to the lake's bank (oysterGarden.js). Shrubs along the walls, long grass. Nobody walks here.
 function backLand(k, scene) {
-  const X0 = REST_BOUNDS.x0, X1 = GX0 + 0.05, Z0 = 2.5, Z1 = 34, NX = 40, NZ = 42;
-  const lakeR = (x, z) => Math.hypot((x + 34) / 23, (z - 39) / 22);       // (buildLake's shore, without its wobble)
-  const inStream = (x, z) => x > GX0 - 7.15 && z > 20.8 && z < 23.2;      // (the stream's channel past the deck: shifted 1m by the wider deck)
-  const ht = (x, z, edge) => { if (edge) return -0.33; if (inStream(x, z)) return -0.35; if (x > -12.25 && z > 17.4) return -0.06;   // (under the reedy bank strip)
-    const r = lakeR(x, z); return r < 1 ? -0.45 : r < 1.12 ? -0.45 + 0.44 * (r - 1) / 0.12 : -0.01; };
-  // (ground.js: the bank's shape with gentle bumps of a few cm on top, flat at the edges, the stream, the lake's shore, the
-  // reedy bank, under the restaurant and the pub)
-  const flat = [{ x0: X(195) - 0.3, z0: Z0 - 1, x1: X1 + 1, z1: GZ, pad: 0.6 }, { x0: X(0) - 0.3, z0: Z(1060) - 0.3, x1: X(195), z1: Z(1190) + 0.3, pad: 0.8 },      // (and the restaurant's way in: a bump came up through its tiles) { x0: -12.25, z0: 17.4, x1: X1 + 1, z1: Z1 + 1, pad: 0.6 }, { x0: GX0 - 7.15, z0: 20.8, x1: X1 + 1, z1: 23.2, pad: 0.6 },
-    ...Object.values(REST).map(P2 => ({ x0: Math.min(...P2.map(q => q[0])), z0: Math.min(...P2.map(q => q[1])), x1: Math.max(...P2.map(q => q[0])), z1: Math.max(...P2.map(q => q[1])), pad: 0.5 }))];
-  const bl = groundPatch(k, { x0: X0, z0: Z0, x1: X1, z1: Z1, nx: NX, nz: NZ, y: (x, z) => ht(x, z, Math.abs(x - X0) < 1e-3 || Math.abs(z - Z1) < 1e-3), amp: 0.05, bias: 0.3, seed: 43, edge: { x0: 0.8, x1: 0.6, z1: 0.8 },
-    mask: (x, z) => THREE.MathUtils.smoothstep(lakeR(x, z), 1.14, 1.3), flat, kind: 'rough', tile: 1.6 });
+  const X0 = REST_BOUNDS.x0, X1 = -28.6, Z0 = 2.5, Z1 = 22, sm = THREE.MathUtils.smoothstep;
+  const bl = groundPatch(k, { x0: X0, z0: Z0, x1: X1, z1: Z1, nx: 18, nz: 30, y: (x, z) => Math.abs(x - X0) < 1e-3 || Math.abs(z - Z1) < 1e-3 ? -0.36 : -0.01 - 0.33 * Math.max(sm(z, 9, 16.5), sm(-x, 36.5, 39.4)), amp: 0.05, bias: 0.3, seed: 43, edge: { x0: 0.8, z1: 0.8 }, tint: 0xffc8d4, keep: (x, z) => lakeD(x, z) > 0.7 && !(x > -30.5 && z > 7.2),
+    flat: Object.values(REST).map(P2 => ({ x0: Math.min(...P2.map(q => q[0])), z0: Math.min(...P2.map(q => q[1])), x1: Math.max(...P2.map(q => q[0])), z1: Math.max(...P2.map(q => q[1])), pad: 0.5 })), kind: 'rough', tile: 1.6 });
   let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const RESTP = Object.values(REST), restIn = (x, z) => { for (let i = 0; i < RESTP.length; i++) if (inPoly(RESTP[i], x, z)) return true; return false; };
-  // shrubs along the restaurant's back walls and down the side of the pub, kept under the windows
-  const along = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let t = 0.4; t < L - 0.4; t += 0.9 + r() * 1.1) { const R = 0.3 + r() * 0.25, x = x0 + (x1 - x0) * t / L + nx * (R + 0.5), z = z0 + (z1 - z0) * t / L + nz * (R + 0.5); const e = R + 0.2; if (![[-e, -e], [e, -e], [-e, e], [e, e], [0, 0]].some(([a, b]) => restIn(x + a, z + b) || (z + b < GZ && inside(x + a, z + b)))) leafyBall(k, x, R * 0.8, z, R, { n: 18, r: R * 0.4 }); } };   // (never through a wall: tests/foliagewalls)
-  along(-17.6, 10.24, -27.38, 10.24, 0, 1); along(-14.4, 5.16, -17.6, 10.24, 0.85, 0.53); along(-27.38, 10.24, -29.2, 6.74, -0.89, 0.46); along(-29.2, 3.24, -39.0, 3.24, 0, 1);
-  along(X(195) - 0.1, 5.4, X(195) - 0.1, GZ - 0.3, -1, 0);
-  // the deck's open side: a clipped hedge (the edge you can see is the edge you can't walk past)
-  leafyHedge(k, GX0 - 0.75, GZ + 0.25, GX0 - 0.05, 20.35, 1.15, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: hedgeTex() });
-  // the stream ends in a sleeper wall, with bushes over it
-  k.box(0.14, 0.32, 2.3, GX0 - 7.1, -0.12, 22.0, 0x3a2a20); leafyBall(k, GX0 - 7.6, 0.45, 21.2, 0.55, { n: 22, r: 0.2 }); leafyBall(k, GX0 - 7.5, 0.4, 23.6, 0.5, { n: 20, r: 0.18 });
-  // trees
-  for (const [x, z, R] of [[-21.5, 14.5, 2.0], [-33.5, 9.0, 2.3], [-13.2, 13.2, 1.5]]) { k.cyl(0.16, 0.24, 3.0, x, 1.5, z, 0x5a4030, 8); leafyBall(k, x, 3.6, z, R); leafyBall(k, x + R * 0.4, 3.2, z - R * 0.3, R * 0.6); }
-  // long grass over it (never in the water, or in any building: the restaurant, its entrance corridor, the pub; 25cm clear of their walls)
-  const inBuilding = (x, z) => [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].some(([u, w]) => restIn(x + u, z + w) || inside(x + u, z + w));
-  grassTufts(k, X0 + 1, Z0, X1 - 0.8, 26, 520, { y: (x, z) => -0.01 + bl.at(x, z), col: 0x6a9a3a, keep: (x, z) => !inBuilding(x, z) && !inStream(x, z) && lakeR(x, z) > 1.14 && !(x > -12.25 && z > 17.4) && !(x > X(195) - 0.3 && z < GZ) });
+  for (let x = -38.4; x < -30.4; x += 0.9 + r() * 1.1) { const R = 0.3 + r() * 0.25; leafyBall(k, x, R * 0.8, 3.24 + R + 0.5, R, { n: 18, r: R * 0.4 }); }      // (kept under the windows, and never through a wall: tests/foliagewalls)
+  grassTufts(k, X0 + 1, 4.2, -30.9, 20, 190, { y: (x, z) => -0.01 - 0.33 * Math.max(sm(z, 9, 16.5), sm(-x, 36.5, 39.4)) + bl.at(x, z), col: 0x6a7a42, keep: (x, z) => lakeD(x, z) > 2.2 });
 }
