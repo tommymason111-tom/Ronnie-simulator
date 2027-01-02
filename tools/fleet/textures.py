@@ -87,9 +87,9 @@ def tiles():      # 2 m x 2 m: ten tiles across, eight courses, in straight line
             col[sel] = c[None, None, :] * lit[..., None]; hgt[sel] = hh + 0.03 * np.clip(ga, -1.5, 1.5)
     dirt = np.clip(noise(H, W, 30, 14) * 0.5 + 0.16 * noise(H, W, 2, 15), 0, 1)[..., None]; col = col * (1 - 0.34 * dirt) + col.mean(2, keepdims=True) * S(250, 232, 218) * 0.34 * dirt; lich = np.clip(noise(H, W, 3.2, 16) - 1.9, 0, 1)[..., None]; col = col * (1 - 0.7 * lich) + S(176, 168, 132) * 0.7 * lich; save('tiles', col, hgt, 3.4, (512, 512))
 def concrete():      # 2 m x 2 m: the yard's old concrete, worn till its stones show
-    g, a = scan('gravel_embedded_concrete'); p, b = scan('pebble_cemented_floor'); W = H = 1024; f = np.clip(0.62 * g + 0.62 * p + 0.25 * noise(H, W, 1.2, 44), -2, 2.4); c = S(163, 151, 138) * (1 + 0.3 * f + 0.022 * noise(H, W, 9, 42))[..., None]
+    g, a = scan('gravel_embedded_concrete'); p, b = scan('pebble_cemented_floor'); W = H = 1024; f = np.clip(0.62 * g + 0.62 * p + 0.25 * noise(H, W, 1.2, 44), -2, 2.4); c = S(166, 152, 136) * (1 + 0.23 * f + 0.022 * noise(H, W, 9, 42))[..., None]
     tint = b - b.mean(2, keepdims=True); tint -= tint.mean((0, 1)); save('concrete', c + 0.9 * tint * np.array([1.0, 0.95, 0.9], np.float32), 0.5 + 0.2 * f, 1.6, (512, 512), 82)
 def tarmac():      # 2 m x 2 m: grey and open, bleached by the weather
-    g, a = scan('asphalt_01'); p, b = scan('gravel_embedded_concrete'); W = H = 1024; f = np.clip(0.5 * g + 0.7 * p + 0.3 * noise(H, W, 1.1, 52), -2, 2.4); c = S(146, 142, 138) * (1 + 0.28 * f + 0.015 * noise(H, W, 12, 51))[..., None]; save('tarmac', c, 0.5 + 0.16 * f, 1.4, (512, 512), 80)
+    g, a = scan('asphalt_01'); p, b = scan('gravel_embedded_concrete'); W = H = 1024; f = np.clip(0.5 * g + 0.7 * p + 0.3 * noise(H, W, 1.1, 52), -2, 2.4); c = S(146, 142, 137) * (1 + 0.21 * f + 0.015 * noise(H, W, 12, 51))[..., None]; save('tarmac', c, 0.5 + 0.16 * f, 1.4, (512, 512), 80)
 for f in (brick, porch, boards, tiles, concrete, tarmac):
     if not ONLY or f.__name__ in ONLY: f()
