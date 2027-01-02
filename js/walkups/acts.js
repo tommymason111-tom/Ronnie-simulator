@@ -28,10 +28,10 @@ function tommy(em, H, s, n) {
 // CHLOE: a hand on her hip, a finger under her own eye, and then at you: she's watching what you eat
 // (one finger, and from the side: two of them with the back of her hand to you is something else)
 function chloe(em, H, s, n) {
-  const hip = span(s, 0, 0.6, n - 0.72, n - 0.04), on = span(s, 0, 0.72, n - 0.85, n - 0.04), you = ramp(s, 1.02, 1.5), lean = span(s, 1.05, 1.5, n - 0.8, n - 0.2), tap = beat(s, 0.72, 0.98), p = onHead(em, -0.05 - 0.008 * (1 - tap), -0.012, 0.1 + 0.01 * (1 - tap), v3()).lerp(at(em, -0.13, 1.3, 0.5), you);
+  const hip = span(s, 0, 0.6, n - 0.72, n - 0.04), on = span(s, 0, 0.72, n - 0.85, n - 0.04), you = ramp(s, 1.02, 1.5), lean = span(s, 1.05, 1.5, n - 0.8, n - 0.2), tap = beat(s, 0.72, 0.98), p = onHead(em, -0.05 - 0.008 * (1 - tap), -0.012, 0.1 + 0.01 * (1 - tap), v3()).lerp(at(em, -0.15, 1.33, 0.48), you);
   nod(em, 'chest', 0.05 * lean, 0.1 * lean, 0.02 * hip); nod(em, 'head', 0.07 * lean, -0.08 * lean, 0.06 * span(s, 0.4, 0.7, 1, 1.3) - 0.05 * lean);
   go(em, H, 'L', hip, onBody(em, 'pelvis', wide(em) + 0.005, 0.12, 0.03, v3()), PALM, [-0.42, -0.42, 0.8], [0.88, 0.1, 0.45], [1, 0.05, -0.55], ONTO);
-  go(em, H, 'R', on, p, INDEX('R'), [lerp(0.8, 0.06, you), lerp(0.42, 0.06, you), lerp(-0.42, 1, you)], [lerp(-0.45, 0.05, you), lerp(0.75, 1, you), lerp(0.5, 0, you)], [-0.85, -0.9, 0.1], POINT); return hands(s, n);
+  go(em, H, 'R', on, p, INDEX('R'), [lerp(0.8, 0.06, you), lerp(0.42, 0.34, you), lerp(-0.42, 1, you)], [lerp(-0.45, 0.05, you), lerp(0.75, 1, you), lerp(0.5, 0, you)], [-0.85, -0.9, 0.1], POINT); return hands(s, n);
 }
 // LEWIS: jumps round, lands it, and both fists pulled in: come on!
 function lewis(em, H, s, n) {
@@ -66,7 +66,7 @@ function oliver(em, H, s, n) {
   nod(em, 'chest', 0.03 * open * off, 0.1 * pt * off); nod(em, 'head', 0.07 * bump, -0.06 * pt * off, 0.07 * pt * off);
   go(em, H, 'L', l, v3().copy(c).add(at(em, 0, -0.012 * bump, 0).sub(at(em, 0, 0, 0))), PALM, [-0.75, 0.05, 0.66], [0.05, -1, 0.02], [0.9, -0.7, 0], OPEN);
   const up = v3().copy(c).add(at(em, 0, lerp(0.2, 0.012, shut), 0).sub(at(em, 0, 0, 0)));
-  go(em, H, 'R', open * off, up.lerp(at(em, -0.1, 1.33, 0.5), pt), PALM, [lerp(0.75, 0.06, pt), lerp(lerp(0.35, 0, shut), 0.16, pt), lerp(0.66, 1, pt)], [lerp(-0.1, -0.5, pt), 1, lerp(lerp(-0.3, 0, shut), 0, pt)], [-0.9, -0.5, 0], curls(OPEN, { thumb: 0.2, index: 0, middle: 0.88, ring: 0.94, pinky: 0.98 }, pt)); return hands(s, n);
+  go(em, H, 'R', open * off, up.lerp(at(em, -0.17, 1.36, 0.5), pt), PALM, [lerp(0.75, 0.06, pt), lerp(lerp(0.35, 0, shut), 0.34, pt), lerp(0.66, 1, pt)], [lerp(-0.1, -0.5, pt), 1, lerp(lerp(-0.3, 0, shut), 0, pt)], [-0.9, -0.5, 0], curls(OPEN, { thumb: 0.2, index: 0, middle: 0.88, ring: 0.94, pinky: 0.98 }, pt)); return hands(s, n);
 }
 // DYLAN: arms out low, chin up, lets them have a look at him: the front man
 function dylan(em, H, s, n) {
@@ -120,13 +120,13 @@ function joe(em, H, s, n) {
 export const ACTS = {
   ronnie: { move: 'cool', z: 0.36, at: 1.45, dur: 4.4, lead: { at: 0.05, s: 0.4, deg: 64 }, f: ronnie, face: (s) => ({ smile: 0.55 * span(s, 1.1, 1.6, 2.5, 2.95), brow: 0.35 * span(s, 1.35, 1.6, 2, 2.4) }) },
   tommy: { move: 'slow', speed: 1.35, z: 0.36, at: 1.9, dur: 4.5, f: tommy, face: (s) => ({ shut: 0.22 * span(s, 0.5, 0.9, 1.3, 1.6), brow: -0.25 * span(s, 0.4, 0.8, 1.2, 1.5) + 0.35 * span(s, 1.4, 1.7, 2.1, 2.5), angry: 0, smile: 0.45 * span(s, 1.4, 1.75, 2.1, 2.6) }) },
-  chloe: { move: 'swagger', z: 0.36, at: 1.75, dur: 4.4, f: chloe, face: (s) => ({ shut: 0.2 * span(s, 0.9, 1.3, 1.8, 2.3), brow: -0.3 * span(s, 0.6, 0.9, 1.3, 1.5) + 0.4 * span(s, 1.4, 1.7, 2, 2.4), angry: 0, smile: 0.4 * span(s, 1.35, 1.7, 2.1, 2.6) }) },
+  chloe: { move: 'swagger', arms: 0.62, z: 0.36, at: 1.75, dur: 4.4, f: chloe, face: (s) => ({ shut: 0.2 * span(s, 0.9, 1.3, 1.8, 2.3), brow: -0.3 * span(s, 0.6, 0.9, 1.3, 1.5) + 0.4 * span(s, 1.4, 1.7, 2, 2.4), angry: 0, smile: 0.4 * span(s, 1.35, 1.7, 2.1, 2.6) }) },
   lewis: { move: 'jump', z: 0.36, at: 1.75, dur: 4.1, f: lewis, face: (s) => ({ brow: -0.4 * span(s, 0.1, 0.5, 1.2, 1.5), angry: 0.2 * span(s, 0.1, 0.5, 1.1, 1.4), smile: 0.6 * span(s, 1.2, 1.5, 1.9, 2.3) }) },
   harry: { move: 'swivel', speed: 1.1, brake: 0.3, z: 0.36, at: 2.2, dur: 4.5, f: harry, face: (s) => ({ brow: 0.7 * span(s, 1.3, 1.5, 2, 2.4), smile: 0.45 * span(s, 1.25, 1.6, 2.1, 2.5) }) },
   aidan: { move: 'casual', z: 0.25, at: 1.7, dur: 4.3, over: 16, f: aidan, face: (s) => ({ surprise: 0.3 * span(s, 0, 0.2, 0.5, 0.9), shut: 0.25 * span(s, 0.9, 1.3, 2, 2.5), smile: 0.5 * span(s, 0.8, 1.2, 2, 2.5) }) },
   noah: { move: 'macho', lean: 0.55, z: 0.08, at: 1.85, dur: 4.5, f: noah, face: (s) => ({ brow: -0.45 * span(s, 0.3, 0.8, 1.7, 2.2), angry: 0.15 * span(s, 0.3, 0.8, 1.7, 2.2), shut: 0.12 * span(s, 0.8, 1.2, 1.7, 2.2) }) },
   oliver: { move: 'normal', flip: true, z: 0.36, at: 1.8, dur: 4.4, look: (t) => 1 - 0.55 * span(t, 0.62, 0.82, 0.92, 1.1), f: oliver, face: (s, t) => ({ surprise: 0.5 * span(t, 0.95, 1.1, 1.5, 1.9), smile: 0.65 * span(s, 0.7, 1, 2, 2.5), brow: 0.5 * span(s, 1, 1.3, 1.8, 2.3) }) },
-  dylan: { move: 'lavish', z: 0.25, at: 1.5, dur: 4.3, f: dylan, face: (s) => ({ shut: 0.2 * span(s, 0.5, 1, 1.9, 2.4), smile: 0.2 * span(s, 0.9, 1.4, 1.9, 2.4) }) },
+  dylan: { move: 'lavish', arms: 0.66, z: 0.25, at: 1.5, dur: 4.3, f: dylan, face: (s) => ({ shut: 0.2 * span(s, 0.5, 1, 1.9, 2.4), smile: 0.2 * span(s, 0.9, 1.4, 1.9, 2.4) }) },
   connor: { move: 'brisk', brake: 0.3, z: 0.36, at: 1.95, dur: 4.5, f: connor, face: (s) => ({ shut: 0.85 * span(s, 0.45, 0.62, 0.78, 0.95), smile: 0.7 * span(s, 1.2, 1.6, 2, 2.5), brow: 0.4 * span(s, 1.5, 1.8, 2.1, 2.5) }) },
   ethan: { move: 'sad', z: 0.12, at: 1.75, dur: 4.3, f: ethan, face: (s) => ({ brow: 0.4 * span(s, 1.3, 1.6, 2, 2.4), smile: 0.4 * span(s, 1.3, 1.65, 2, 2.5) }) },
   ian: { move: 'backin', speed: 1.4, z: 0.36, at: 2.1, dur: 4.4, f: ian, face: (s) => ({ brow: -0.5 * span(s, 0.2, 0.6, 1.5, 2), angry: 0.25 * span(s, 0.2, 0.6, 1.4, 1.9), smile: 0.3 * span(s, 1.2, 1.5, 1.8, 2.2) }) },
