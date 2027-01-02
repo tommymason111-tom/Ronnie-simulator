@@ -10,8 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: fives, t: "fives.", b: chromium }
-          - { n: kit, t: "fiveskit.", b: chromium }
+          - { n: m1, t: "fivesmoves. fivesview.", b: chromium }
+          - { n: m2, t: "fivesmoves. fivesview.", b: chromium }
+          - { n: m3, t: "fivesmoves. fivesview.", b: chromium }
     defaults:
       run:
         working-directory: tests
