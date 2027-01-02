@@ -136,7 +136,7 @@ const Y0 = PUB.yb;
 
 export async function buildExterior(k, scene, { blk, brick = null, back = null }) {
   if (late()) await breath(); const LOOK = await fleetLook() || {}, BRICK = brick || LOOK.brick || photoBrickTex(), BOARD = LOOK.boards || boardTex(), TILE = LOOK.tiles || tileTex();
-  const sh = shell(k, scene, { brick: BRICK, board: BOARD, tile: TILE, porch: LOOK.porch || BRICK, dark: () => tileTex(['#6a5244', '#735a4a', '#604a3e', '#7a6252', '#584438']) }), { col, B, BV, TB, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, face, beam, tube, ridge, eave } = sh;
+  const sh = shell(k, scene, { brick: BRICK, board: BOARD, tile: TILE, porch: LOOK.porch || BRICK, low: LOOK.yardwall || BRICK, dark: () => tileTex(['#6a5244', '#735a4a', '#604a3e', '#7a6252', '#584438']) }), { col, B, BV, TB, roof, hipped, flat, win, gothic, oriel, door, pipe, solar, face, beam, tube, ridge, eave } = sh;
   const BLACK = 0x222327, BK = 0x1b1c1f, CORNER = 0x2b2c30, air = (x0, x1, y0, y1, z0, z1) => k.colliders.push({ min: new THREE.Vector3(x0, y0, z0), max: new THREE.Vector3(x1, y1, z1) });
   const wallUV = (q) => [(q[0] + q[2]) / 1.2, q[1] / 1.2];
   const wallX = (kind, x0, x1, y0, y1, z, nz) => face(kind, [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], wallUV, [0, 0, nz]), wallZ = (kind, z0, z1, y0, y1, x, nx) => face(kind, [[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], wallUV, [nx, 0, 0]);

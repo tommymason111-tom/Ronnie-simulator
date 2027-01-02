@@ -45,6 +45,10 @@ def brick():      # 2.25 m x 2.4 m: ten bricks along, thirty-two courses; buff g
     cols = [S(186, 150, 106), S(178, 144, 98), S(190, 154, 116), S(170, 140, 96), S(182, 142, 104), S(190, 136, 104), S(194, 122, 92), S(184, 108, 82), S(198, 130, 94), S(152, 132, 100), S(192, 162, 128)]; w = np.array([17, 15, 13, 11, 11, 7, 8, 6, 3, 5, 3])
     mid = S(182, 142, 102); cols = [mid + (c - mid) * 0.8 for c in cols]
     c, h = faces(W, H, rc, S(184, 152, 114), cols, w / w.sum(), clay(61), 5, gap=3.0, tone=0.03, rough=0.7); L = c.mean(2, keepdims=True); c = c * (L.mean() + (L - L.mean()) * 0.68) / L; L = c.mean(2, keepdims=True); k = c - L; k = k.mean((0, 1)) + (k - k.mean((0, 1))) * 0.74; c = L + k; st = 1 + 0.03 * noise(H, W, 60, 9); pale = np.clip(noise(H, W, 34, 17) - 1.2, 0, 1)[..., None] * 0.14; c = c * st[..., None] * (1 - pale) + S(206, 198, 190) * pale; save('brick', c, h, 0.62, (512, 512))
+def yardwall():      # 1.125 m x 1.2 m: five bricks along, sixteen courses; the low wall by the road: tan going pink, a few redder, the joints raked out and dark, sooty in patches
+    W = H = 512; bw, ch = W / 5, H / 16; rc = [((i + (0.5 if j % 2 else 0)) * bw, j * ch, (i + 1 + (0.5 if j % 2 else 0)) * bw, (j + 1) * ch) for j in range(16) for i in range(5)]
+    cols = [S(178, 142, 108), S(184, 146, 114), S(170, 134, 104), S(186, 138, 110), S(176, 130, 102), S(190, 152, 116), S(160, 128, 100), S(180, 124, 96), S(168, 140, 104)]; w = np.array([18, 16, 14, 13, 11, 9, 8, 5, 6])
+    c, h = faces(W, H, rc, S(112, 90, 70), cols, w / w.sum(), clay(71), 15, gap=4.0, tone=0.045, rough=0.9); soot = np.clip(noise(H, W, 22, 41) - 0.5, 0, 1)[..., None]; c = c * (1 - 0.14 * soot); save('yardwall', c, h, 1.1, (512, 512))
 def porch():      # 1.35 m x 1.05 m: old reds in blocks, three laid flat then three stood on end, a pale stub let in here and there
     W, H = 768, 600; m = W / 1.35; L, T = 0.225 * m, 0.075 * m; rc = []; sq = []
     for j in range(5):
@@ -91,5 +95,5 @@ def concrete():      # 2 m x 2 m: the yard's old concrete, worn till its stones 
     tint = b - b.mean(2, keepdims=True); tint -= tint.mean((0, 1)); save('concrete', c + 0.9 * tint * np.array([1.0, 0.95, 0.9], np.float32), 0.5 + 0.2 * f, 1.6, (512, 512), 82)
 def tarmac():      # 2 m x 2 m: grey and open, bleached by the weather
     g, a = scan('asphalt_01'); p, b = scan('gravel_embedded_concrete'); W = H = 1024; f = np.clip(0.5 * g + 0.7 * p + 0.3 * noise(H, W, 1.1, 52), -2, 2.4); c = S(146, 142, 137) * (1 + 0.21 * f + 0.015 * noise(H, W, 12, 51))[..., None]; save('tarmac', c, 0.5 + 0.16 * f, 1.4, (512, 512), 80)
-for f in (brick, porch, boards, tiles, concrete, tarmac):
+for f in (brick, yardwall, porch, boards, tiles, concrete, tarmac):
     if not ONLY or f.__name__ in ONLY: f()
