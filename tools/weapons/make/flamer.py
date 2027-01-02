@@ -210,6 +210,7 @@ def bottle_far(): return lathe([(0, TZ1), (0.0220, TZ1 + 0.0040), (RT, TZ1 + 0.0
 @far
 def tube__far(): return lathe([(0, 0.1310), (R, 0.1290), (R, -0.3000), (0.0200, -0.3190), (0, -0.3190)], (0, YB, 0), n=9)
 
+DENSITY = {'endcap': 1.25, 'capdisc': 1.6}      # (its back end's the nearest thing to your eye: sharper)
 PIECES = [
     ('tube', lambda: tube_(), 'od', 'body', 2), ('bands', bands, 'phos', 'body', 1), ('bandbolts', bandbolts, 'bolt', 'body', 0), ('endcap', endcap, 'rubber', 'body', 1), ('capdisc', capdisc, 'phos', 'body', 1), ('saddle', saddle, 'od', 'body', 2), ('rail_top', lambda: rail_top(), 'anod', 'body', 2), ('railbolts', railbolts, 'bolt', 'body', 0),
     ('sightbases', lambda: sightbases(), 'anod', 'body', 2), ('sightbolts', sightbolts, 'bright', 'body', 0), ('sight_r', sight_r, 'blued', 'sight_r', 1), ('sight_f', sight_f, 'blued', 'sight_f', 1),

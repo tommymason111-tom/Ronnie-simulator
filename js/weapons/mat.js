@@ -54,6 +54,7 @@ export const SURF = {
   glowRed:   [0xff2a1a, 0.4, 0.0, T.GLOW],          // reticles and sight dots (they light up)
   glowGrn:   [0x5cff6a, 0.4, 0.0, T.GLOW],
   glowAmb:   [0xffb030, 0.4, 0.0, T.GLOW],
+  orange:    [0xd8490f, 0.5, 0.0, T.SMOOTH],
 };
 
 // ---- the detail layers: N x N, tiling, made once (about 20ms)

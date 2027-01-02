@@ -1,6 +1,6 @@
 # THE CROSSBOW'S SURFACE: what each piece is made of, what's written on it, where it's been held, knocked and shot (paint.py has the tools)
 import numpy as np, math
-import common
+import common, worn
 SEED = 141; mm = 1e-3
 PIECES = common.pieces_of('xbow')
 TABLE = {
@@ -22,7 +22,7 @@ MARKS = [      # (monstor_look.py says what each word means)
     dict(on=['deck'], face='L', at=(-0.0155, 0.0565, -0.1180), h=2.0, text='FINGERS BELOW THIS LINE', cut=0.0, ink=0.85, col=0xd8b23a), dict(on=['deck'], face='R', at=(0.0155, 0.0565, -0.1180), h=2.0, text='FINGERS BELOW THIS LINE', cut=0.0, ink=0.85, col=0xd8b23a),
     dict(on=['scopetube'], face='L', at=(-0.0200, 0.1210, -0.0950), h=2.6, text='4-16 x 32', cut=0.0, ink=0.85), dict(on=['scopetube'], face='R', at=(0.0200, 0.1210, -0.0950), h=2.4, text='CANVEY', cut=0.0, ink=0.85),
     dict(on=['shaft'], face='L', at=(-0.0044, 0.0680, -0.2600), h=3.0, text='CANVEY  20 in', cut=0.0, ink=0.9), dict(on=['shaft'], face='R', at=(0.0044, 0.0680, -0.2600), h=3.0, text='MIND YOUR EYES', cut=0.0, ink=0.9),
-    dict(on=['stock'], face='L', at=(-0.0172, 0.0630, 0.0860), h=3.0, text='CA', cut=0.25, ink=0.0, font='b'), dict(on=['stock'], face='R', at=(0.0172, 0.0630, 0.0860), h=3.0, text='CA', cut=0.25, ink=0.0, font='b'),
+    
 ]
 for sx in (-1, 1): MARKS += [dict(on=['riser'], face='K', at=(sx * 0.0312, 0.0905 - i * 0.0030, -0.4110), h=1.7, text=t, cut=0.0, ink=0.9, col=0xd8b23a) for i, t in enumerate(('MIND YOUR', 'THUMBS'))]
 for s_, sx in (('L', -1), ('R', 1)):      # (the limbs' own printing, along the outside of the top one)
@@ -37,8 +37,21 @@ def paint(c, S):
     f = 1 / (1.5 * mm); q = np.where(np.abs(nh[:, 0]) > 0.62, gz, x); cu, cv = (gy + q) * f * 0.72, (gy - q) * f * 0.72; stud = ss(0.42, 0.20, np.hypot(cu - np.round(cu), cv - np.round(cv))); k = G * ss(0.0, 0.0012, np.minimum(0.014 - gy, gy + 0.060))
     S.hgt += k * (stud * 0.34 - 0.24) * mm * (1 - 0.4 * palm); S.col *= (1 - k * (1 - stud) * 0.24)[:, None]; S.rough += G * 0.10 - palm * k * 0.08; gr = G * palm * (0.5 + 0.5 * c.fbm(190, 3, 16)); S.col *= (1 - gr * 0.25)[:, None]
     PL = c.piece('stock', 'grip', 'foreend', 'wings'); common.seam(c, S, c.piece('grip', 'foreend', 'stock'), np.abs(x), np.abs(nh[:, 0]) < 0.5); S.hgt += PL * (c.noise(2100, 44) - 0.5) * 0.045 * mm; S.rough += PL * (c.fbm(1500, 2, 45) - 0.5) * 0.12
-    ST = c.piece('stock', 'foreend'); rub = ST * ss(0.45, 0.8, c.fbm((90, 90, 50), 4, 46)); S.col += (rub * 0.008)[:, None] * np.array([1.1, 1.0, 0.8], np.float32); S.rough -= rub * 0.05; knock = ST * ss(0.70, 0.82, c.fbm((300, 300, 220), 2, 47)) * ss(0.45, 0.65, c.fbm(40, 2, 48)); S.hgt -= knock * 0.09 * mm; S.col += (knock * 0.03)[:, None]
+    ST = c.piece('stock', 'foreend'); rub = ST * ss(0.45, 0.8, c.fbm((90, 90, 50), 4, 46)); S.col += (rub * 0.008)[:, None] * np.array([1.1, 1.0, 0.8], np.float32); S.rough -= rub * 0.05; knock = ST * ss(0.70, 0.82, c.fbm((300, 300, 220), 2, 47)) * ss(0.45, 0.65, c.fbm(40, 2, 48)); S.hgt -= knock * 0.03 * mm; S.col += (knock * 0.03)[:, None]
     pn = c.piece('stock') * (np.abs(nh[:, 0]) > 0.8) * ss(0.0, 0.0015, np.minimum(np.minimum(z - 0.0975, 0.1480 - z), np.minimum(0.0868 - y, y - (0.0755)))); u5 = (y + z) / (1.7 * mm), (y - z) / (1.7 * mm); dm = ss(0.5, 0.15, np.maximum(np.abs(u5[0] - np.round(u5[0])), np.abs(u5[1] - np.round(u5[1])))); S.hgt += pn * (dm * 0.30 - 0.22) * mm; S.col *= (1 - pn * (1 - dm) * 0.2)[:, None]
+    # the stock: one colour all through, so it's handling that marks it: bare corners gone pale, black off the hands round the frame, long scrapes; the cheek's pad a fine leather grain, shiny where a cheek's been
+    SK = c.piece('stock', 'foreend'); worn.steady(c, S, c.piece('stock', 'foreend', 'comb', 'boxbody', 'panels', 'deck', 'riser', 'wings'), 0.85); worn.blasted(c, S, c.piece('boxbody', 'panels', 'deck', 'riser')); worn.lens(c, S, np.isin(c.mat, ['glassF', 'glassB']))
+    worn.handled(c, S, SK, 1.3, 141, 0.05); worn.handled(c, S, c.piece('boxbody', 'riser', 'deck', 'comb'), 1.0, 151)
+    bare = SK * ss(0.42, 0.80, edge + (c.fbm((500, 500, 260), 3, 142) - 0.5) * 0.7) * ss(0.40, 0.62, c.fbm(46, 2, 143)); S.col[:] = c.mix(S.col, c.lin(0x77755a), bare * 0.55); S.rough += bare * 0.08
+    hnd = SK * np.clip(near((0, 0.04, 0.100), 0.045) + near((0, 0.075, 0.285), 0.05) * 0.7 + c.piece('foreend') * 0.5, 0, 1) * (0.35 + 0.65 * c.fbm((120, 120, 90), 3, 144)); S.col *= (1 - hnd * 0.34)[:, None]; S.rough -= hnd * 0.10
+    # (what you look down on in play. The cheek's pad: a panel moulded into its top, its grain finer and deeper inside a cut line; the stock's top: a grained strip with plain borders;
+    # a stack of finger ribs in the stock's two hollows)
+    CB = c.piece('comb'); worn.steady(c, S, c.piece('comb', 'pad'), 0.9); pb = worn.box2(x, z, -0.0150, 0.0150, 0.1790, 0.2760, 0.006); ins = CB * (nh[:, 1] > 0.75) * (np.abs(x) < 0.0150) * (z > 0.1790) * (z < 0.2760) * ss(0.0004, 0.0012, pb)
+    worn.groove(c, S, CB, pb, nh[:, 1] > 0.75, 1.0, 0.45); w5 = [(z + k * x) / (4.2 * mm) for k in (1, -1)]; dia = ss(0.08, 0.26, np.minimum(*[np.abs(u - np.round(u)) for u in w5])); S.hgt += ins * (dia - 1) * 0.34 * mm; S.col *= (1 - ins * (1 - dia) * 0.35)[:, None]; S.rough += ins * (0.5 - dia) * 0.10
+    tb = worn.box2(x, z, -0.0125, 0.0125, 0.0800, 0.1500, 0.004); tp = c.piece('stock') * (nh[:, 1] > 0.8) * (y > 0.085); tin = tp * (np.abs(x) < 0.0125) * (z > 0.0800) * (z < 0.1500) * ss(0.0003, 0.0010, tb); worn.groove(c, S, tp, tb, 1.0, 0.8, 0.35)
+    rb = (z / (2.4 * mm)) % 1; rib = ss(0.0, 0.22, rb) * ss(0.62, 0.40, rb); S.hgt += tin * (rib - 1) * 0.30 * mm; S.col *= (1 - tin * (1 - rib) * 0.28)[:, None]
+    rc = c.piece('stock') * (np.abs(nh[:, 0]) > 0.8) * (np.abs(x) < 0.0188) * ss(0.0, 0.001, np.minimum(np.minimum(z - 0.0800, 0.0920 - z), np.minimum(0.0830 - y, y - 0.0430))); ry = (y / (3.3 * mm)) % 1; rr = ss(0.0, 0.25, ry) * ss(0.75, 0.50, ry); S.hgt += rc * (rr - 1) * 0.35 * mm; S.col *= (1 - rc * (1 - rr) * 0.30)[:, None]
+    chk = c.piece('comb') * np.clip(nh[:, 1], 0, 1); S.hgt += c.piece('comb') * (c.noise(1500, 146) - 0.5) * 0.10 * mm; S.rough -= chk * near((0, 0.10, 0.215), 0.05) * 0.12
     # the limbs: pressed in layers. Carbon cloth showing through the lacquer on the broad faces, pale glass in lines on the thin ones
     d = np.hypot(np.abs(x) - 0.034, z + 0.458); yl = np.abs(np.abs(y - YB) - 0.0165); wv = 1 / (1.5 * mm); wu, wy = d * wv, y * wv; tw = ((np.floor(wu) + np.floor(wy)) % 2) * 2 - 1; fib = 0.5 + 0.5 * np.sin(np.where(tw > 0, wu, wy) * 2 * math.pi * 5); flat = np.abs(nh[:, 1]) < 0.5
     w = LI * flat; S.col *= (1 + w * tw * 0.34 + w * (fib - 0.5) * 0.28)[:, None]; S.rough += w * (0.02 + tw * 0.07 - 0.05); S.hgt += w * tw * 0.004 * mm

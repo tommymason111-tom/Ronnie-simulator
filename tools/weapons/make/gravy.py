@@ -196,6 +196,7 @@ def pack_far(): return box(0.0800, 0.0750, 0.0720, (0, 0.0950, 0.1550))
 @far
 def dottube_far(): return join(box(0.0300, 0.0330, 0.0520, (0, TOP + 0.0390, 0.0300)), box(0.0200, 0.0250, 0.0300, (0, TOP + 0.0110, 0.0300)))
 
+DENSITY = {'pack': 1.5, 'block': 1.1, 'lights': 1.3}      # (the battery's the nearest thing to your eye: sharper)
 PIECES = [
     ('block', lambda: block(), 'dark', 'body', 2), ('plates', plates, 'park', 'body', 1), ('platebolts', platebolts, 'bright', 'body', 0), ('ribs', ribs, 'dark', 'body', 0), ('topstrip', topstrip, 'park', 'body', 1), ('rail_top', lambda: rail_top(), 'anod', 'body', 2), ('railbolts', railbolts, 'bolt', 'body', 0), ('guardlugs', guardlugs, 'phos', 'body', 1), ('guard', lambda: guard(), 'phos', 'body', 2), ('grip', M.grip, 'poly', 'body', 2), ('gripcap', M.gripcap, 'poly', 'body', 0), ('trigger', lambda: place(M.trigger(), (0, 0.0090, 0)), 'bolt', 'trigger', 1), ('safety', safety, 'phos', 'safety', 1), ('dataplate', dataplate, 'plate', 'body', 1),
     ('motor', motor, 'alu', 'body', 2), ('motorcap', motorcap, 'dark', 'body', 1), ('brushes', brushes, 'brass', 'body', 0), ('capbolts', capbolts, 'bright', 'body', 0), ('gearcase', gearcase, 'park', 'body', 2), ('gearbolts', gearbolts, 'bright', 'body', 0), ('gearcap', gearcap, 'phos', 'body', 1), ('straps', straps, 'phos', 'body', 1), ('strapbolts', strapbolts, 'bolt', 'body', 0),

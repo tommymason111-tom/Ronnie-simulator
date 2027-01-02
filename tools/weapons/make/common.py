@@ -65,7 +65,7 @@ def mark(c, S, m):
     a = c.decal(m); 
     if not a.any(): return
     S.hgt -= a * m.get('cut', 0) * mm
-    if m.get('ink'): chip = c.ss(0.16, 0.34, c.fbm(900, 3, 51)) ; k = a * m['ink'] * (0.25 + 0.75 * chip); S.col[:] = c.mix(S.col, c.lin(m.get('col', 0xd9d6cc)), k); S.rough += (0.6 - S.rough) * k; S.metal *= 1 - k
+    if m.get('ink'): chip = c.ss(0.16, 0.34, c.fbm(900, 3, 51)) ; k = a * m['ink'] * (1 if m.get('fresh') else 0.25 + 0.75 * chip); S.col[:] = c.mix(S.col, c.lin(m.get('col', 0xd9d6cc)), k); S.rough += (0.6 - S.rough) * k; S.metal *= 1 - k
     elif m.get('cut', 0) > 0: S.col *= (1 - a * 0.35)[:, None]
     else: S.col *= (1 + a * 0.25)[:, None]
 def finish(c, S):

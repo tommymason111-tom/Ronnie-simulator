@@ -15,12 +15,12 @@ For each: `<id>_new.webp` (before on the left, now on the right: alone, in Ronni
 | 9MM PISTOL (`ketchup`) | 16,710 / 3,745 / 766 | 2 | 307 KB | 3.5 MB |
 | SMG (`cheese`) | 28,493 / 6,777 / 848 | 2 | 436 KB | 7.2 MB |
 | MACHINE PISTOL (`brown`) | 24,144 / 5,255 / 865 | 2 | 346 KB | 3.5 MB |
-| BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 562 KB | 7.2 MB |
-| CROSSBOW (`xbow`) | 44,347 / 5,964 / 738 | 2 | 561 KB | 7.2 MB |
-| MINIGUN (`gravy`) | 42,207 / 5,782 / 523 | 2 | 485 KB | 7.2 MB |
-| GRENADE LAUNCHER (`scotch`) | 44,447 / 6,757 / 851 | 2 | 533 KB | 7.2 MB |
-| ROCKET LAUNCHER (`rpg`) | 40,000 / 6,771 / 855 | 2 | 426 KB | 7.2 MB |
-| FLAMETHROWER (`flamer`) | 33,841 / 5,955 / 693 | 2 | 514 KB | 7.2 MB |
+| BATTLE RIFLE (`baguette`) | 44,969 / 6,770 / 850 | 2 | 600 KB | 7.2 MB |
+| CROSSBOW (`xbow`) | 44,347 / 5,964 / 738 | 2 | 520 KB | 7.2 MB |
+| MINIGUN (`gravy`) | 42,207 / 5,782 / 523 | 2 | 450 KB | 7.2 MB |
+| GRENADE LAUNCHER (`scotch`) | 44,447 / 6,757 / 851 | 2 | 531 KB | 7.2 MB |
+| ROCKET LAUNCHER (`rpg`) | 40,000 / 6,771 / 855 | 2 | 425 KB | 7.2 MB |
+| FLAMETHROWER (`flamer`) | 33,841 / 5,955 / 693 | 2 | 471 KB | 7.2 MB |
 
 The PING PONG BAT (`bat`, GUN GAME's last step, `js/gunbat.js`) is made the same way: about 3,900 triangles, 109 KB.
 
@@ -38,7 +38,7 @@ One command makes a gun again, both files (2 minutes for a pistol, 5 for a rifle
 
     BL=bl/bin/python tools/weapons/make/make.sh monstor /tmp/guns
 
-`PAINT=1` only paints it again (40 s). `DRAFT=1` makes a quick one in the work folder. A third word, `0` or `1`, makes just that file.
+`PAINT=1` only paints it again (40 s). `DRAFT=1` makes a quick one in the work folder. A third word, `0` or `1`, makes just that file. `lean.py` takes the small bevels and the extra sides off a gun's near and far versions by itself (`lean.tools()` at the top, `lean.all(globals())` at the end: see `xbow.py`). `GUNS=xbow,gravy node run.mjs weapons` tests only those.
 
 1. **`<gun>.py`**: its real parts, each its own shape in metres (`shape.py` has the tools), what each is made of, and what it moves with. Made at four qualities: in full (200,000 triangles, never kept), your own, near, far. Every cut is checked for faces turned inside out.
 2. **`bake.py`**: throws away what nobody could see, lays the rest out flat (`fit.py`), and casts the full one's shape, edges and corners onto it.
@@ -47,7 +47,7 @@ One command makes a gun again, both files (2 minutes for a pistol, 5 for a rifle
 
 In the game: `js/weapons/baked.js` reads the file, `mat.js` draws it (the same one material as every gun, camos and all), `asset.js` picks the quality, `moves.js` moves the small parts and `anim.js` the magazine and the action.
 
-**Packed tighter:** `python tools/weapons/make/squeeze.py <gun file> 36 30 28` packs a finished file again without its maker's work folder (the five from the other two computers; about one step in 255 off on average). All thirteen together: 6,127 KB of the 6,144 allowed.
+**Packed tighter:** `python tools/weapons/make/squeeze.py <gun file> 36 30 28` packs a finished file again without its maker's work folder (the five from the other two computers; about one step in 255 off on average). All together: 5,951 KB of the 6,144 allowed.
 
 **All thirteen in one film:** `node tools/weapons/all.mjs <work folder> docs/weapons/all.mp4`, cut from each one's own film.
 
@@ -56,7 +56,7 @@ In the game: `js/weapons/baked.js` reads the file, `mat.js` draws it (the same o
 ## Looking at one
 
 - `node tools/weapons/look.mjs <gun> out.png "az,el,wide,x,y,z" ...`: close up (`--old` the one it replaced, `--lod 1` other people's, `--bones '{"bolt":[0,0,0.05,0,0,0]}'`).
-- `node tools/weapons/beside.mjs <gun> docs/weapons/<gun>_new.webp`: before and now, in Ronnie's hands and your own. `SKY='&sky=golden'` picks the light.
+- `node tools/weapons/beside.mjs <gun> docs/weapons/<gun>_new.webp`: before and now, in Ronnie's hands and your own. Plain daylight unless `SKY='&sky=...'` says.
 - `APART=1 .../make.sh <gun> /tmp/guns 0`, then `node tools/weapons/moves.mjs <gun> /tmp/guns/<gun>_apart/<gun>_0.gun docs/weapons/<gun>_moves.webp`: the moving-parts page (what goes where: `tools/weapons/apart/<gun>.json`).
 - `node tools/weapons/film.mjs <gun> /tmp/film turn` (then `moves`, `mine`, `ronnie`, and `join docs/weapons/<gun>.mp4`): the film.
 
