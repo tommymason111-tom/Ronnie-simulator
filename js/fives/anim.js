@@ -328,6 +328,7 @@ export class Body {
     if (m.stun > 0) this.stunned(dt, m, ctx); else this.stunMax = 0;
     if (this.before) this.before(this, m, ctx); this.atEase();
     // (Tommy's own easing, js/tommyanim.js, holds his top half back from a sudden turn: in a roll it's left behind his hips, his arm 15 cm in the grass. Not while he's rolling, or his hand's to be on his shin: what he's posed as now is what it takes him to have been)
+    if (name && /^(fall|slide)/.test(name)) r.poseF = r.frameNo;      // (going down: their hands are put out on the grass, and there's no time for them to be late: js/armpath.js)
     const E2 = r.anim2 && name && (CL.free || feet || name.startsWith('fallR')) ? r._a2 : null; if (E2 && E2.raw) for (const n in E2.raw) { E2.raw[n].copy(r.pose[n]); if (E2.vel[n]) E2.vel[n].identity(); E2.t[n] = 1; } r.animate(dt); r.sync(); if (this.emoting) this.p.emote.place(); if (this.after) this.after(this, m, ctx);
     if (dt > 0) { this.bv = (r.bob - (this.lb || 0)) / dt; this.lb = r.bob; } const fx = c.fx; if (fx) fx.position.set(this.x, 0, this.z);
   }
