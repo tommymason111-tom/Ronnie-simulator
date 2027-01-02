@@ -2312,26 +2312,15 @@ export async function buildPub(scene) {
       k.bakeLamps = (k.bakeLamps || []).concat(CONS_WIN.map(x => [x + 0.5, 0.3, z1 - 1.6, 0.9, 3.2])); }      // (and the floor and furniture there a touch warmer and brighter, baked)
     { // (a flat ceiling, like the rest of the pub: the owner, 2027-01-02. It was a glass lantern)
       // hanging baskets between the windows, on chains from the ceiling
-      for (const x of [-5.47, -2.72, 0.03]) { const z = z1 - 0.3;
-        k.cyl(0.006, 0.006, 0.5, x, H - 0.25, z, 0x333333, 4); k.cyl(0.2, 0.13, 0.16, x, H - 0.58, z, 0x8a6a3a, 12);
-        leafyBall(k, x, H - 0.5, z, 0.22, { n: 40, r: 0.07 });
-        for (let i = 0; i < 9; i++) { const a = i * 2.4, rr = 0.15 + (i % 3) * 0.02; k.box(0.05, 0.05, 0.05, x + Math.cos(a) * rr, H - 0.62 + (i % 4) * 0.08, z + Math.sin(a) * rr, [0xe0407a, 0xb050d0, 0xffffff, 0xff8a30][i % 4]); }
-        for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; k.box(0.025, 0.35 + (i % 3) * 0.1, 0.025, x + Math.cos(a) * 0.2, H - 0.82 - (i % 3) * 0.05, z + Math.sin(a) * 0.2, 0x3e7030); } }
-      // a wicker table and two wicker armchairs by the right-hand window
-      { const wk = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#b48a52'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.fillStyle = ((x + y) / 8) % 2 ? '#d2aa6e' : '#9a7444'; g.fillRect(x + 1, y + 1, 6, 6); } });
-        const tx = 1.2, tz = 14.55;
-        k.cyl(0.36, 0.36, 0.04, tx, 0.62, tz, 0xe6dcc6, 18, { collide: true, block: true }); k.cyl(0.2, 0.28, 0.6, tx, 0.3, tz, 0xb48a52, 12);
-        k.spawns.push(new THREE.Vector3(tx, 0.7, tz));
-        for (const sd of [-1, 1]) { const cx = tx + sd * 0.85;
-          k.texBox(0.62, 0.38, 0.62, cx, 0.19, tz, wk, { tile: 0.2, block: true });                      // the seat
-          k.box(0.56, 0.08, 0.56, cx, 0.42, tz, 0x4a7a5a);                                               // a green cushion
-          k.texBox(0.1, 0.55, 0.66, cx + sd * 0.31, 0.62, tz, wk, { tile: 0.2 });                        // the back
-          for (const ez of [-0.31, 0.31]) k.texBox(0.6, 0.22, 0.08, cx, 0.5, tz + ez, wk, { tile: 0.2 });   // the arms
-          k.seats.push({ x: cx, z: tz, yaw: sd > 0 ? -Math.PI / 2 : Math.PI / 2, h: 0.46 }); } }
+      standing(scene, [[PO.basketGeo(), surfMat]], [-5.47, -2.72, 0.03].map((x, i) => [x, H, z1 - 0.34, i * 1.9]));
+      // two chestnut tub chairs and a low round table in the sun by the right-hand window
+      { const tx = 1.2, tz = 14.55; PO.lowTable(PO.at(k.parts, tx, 0, tz)); k.colliders.push({ min: new THREE.Vector3(tx - 0.33, 0.58, tz - 0.33), max: new THREE.Vector3(tx + 0.33, 0.62, tz + 0.33) }); k.blockers.push({ x0: tx - 0.34, x1: tx + 0.34, z0: tz - 0.34, z1: tz + 0.34, y1: 0.64 });
+        k.spawns.push(new THREE.Vector3(tx, 0.7, tz)); standing(scene, [[barChairGeo(2), surfMat]], [-1, 1].map(sd => [tx + sd * 0.85, 0, tz, sd * Math.PI / 2 - sd * 0.12]));
+        for (const sd of [-1, 1]) { const cx = tx + sd * 0.85; k.blockers.push({ x0: cx - 0.33, x1: cx + 0.33, z0: tz - 0.33, z1: tz + 0.33, y1: 0.45 }); k.seats.push({ x: cx, z: tz, yaw: sd > 0 ? -Math.PI / 2 : Math.PI / 2, h: 0.46 }); } }
     }
     k.label('THE CONSERVATORY — PLEASE DO NOT TAP ON THE GLASS (RONNIE: OR LICK IT)', 2.2, 0.4, [x0 + 0.12, 2.35, z1 - 1.8], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#2e7d32', border: '#2e7d32', size: 36 });
-    // plants in the corners
-    if (late()) await breath(); for (const [x, z] of [[x1 - 0.55, z1 - 0.55], [COR_X1 + 0.48, z1 - 0.5]]) { if (late()) await breath(); pottedPlant(k, x, z, { s: 1.0, pot: 0xb05a32 }); }
+    // weeping figs in the corners
+    if (late()) await breath(); for (const [x, z] of [[x1 - 0.55, z1 - 0.55], [COR_X1 + 0.48, z1 - 0.5]]) { if (late()) await breath(); ficus(x, z, x, x > 0 ? 1 : 0); }
   }
 
   // ================================================================ lights, beams, cladding, telly, signs
@@ -2997,10 +2986,10 @@ export async function buildPub(scene) {
   // ---------------- the walls: dark wood skirting, embossed burgundy anaglypta to the dado, a dark dado rail,
   // cream damask paper above, a moulded cornice, and old framed pictures here and there (never on top of a sign)
   // the ceiling's downlights, each one moved (or left out) where its trim would run into a wall's cornice, a bulkhead or a canopy
-  const deepIn = (x, z, m) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => inside(x + a, z + b) && !inNewArea(x + a, z + b)) && !(k.colliders || []).some(c => c.max.y > H - 0.3 && x > c.min.x - m && x < c.max.x + m && z > c.min.z - m && z < c.max.z + m);
+  const deepIn = (x, z, m) => [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]) => inside(x + a, z + b) && !inNewArea(x + a, z + b)) && !(k.colliders || []).some(c => c.max.y > H - 0.3 && c.min.y < H - 0.01 && x > c.min.x - m && x < c.max.x + m && z > c.min.z - m && z < c.max.z + m);
   if (late()) await breath(); for (const [x0, z0] of downAt) { const clear = (x, z) => ![...(k.boxRec || []), ...overhead].some(r => r.max[1] > H - 0.06 && (r.min[1] < 0.05 || r.min[1] > 1.9) && x > r.min[0] - 0.19 && x < r.max[0] + 0.19 && z > r.min[2] - 0.19 && z < r.max[2] + 0.19);
     const spot = [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]].map(([dx, dz]) => [x0 + dx, z0 + dz]).find(([x, z]) => clear(x, z) && deepIn(x, z, 0.2));
-    if (spot) { k.lamp(spot[0], H - 0.004, spot[1], 0xfffdf4, 0.037, true, 'down'); PO.downRing(PO.at(k.parts, spot[0], H, spot[1])); } }
+    if (spot) { k.lamp(spot[0], H - 0.001, spot[1], 0xfffdf4, 0.037, true, 'down'); } }
   // on the ceiling, clear of the lights and anything up there: smoke alarms (a domed body, vent slots, a test button,
   // a red light), air-conditioning cassettes over the big rooms (a panel, four louvred slots, a grille), a loft hatch
   { const lampsNear = (x, z, d) => [...(k.lamps || new Map()).values()].some(L => L.some(([lx, ly, lz]) => ly > 2.2 && Math.hypot(lx - x, lz - z) < d));

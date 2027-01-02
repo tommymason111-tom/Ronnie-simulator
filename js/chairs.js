@@ -42,7 +42,7 @@ export const pad = (w, d, prof, { n = 4, seg = 24, shape = null } = {}) => { con
 const Y = new THREE.Vector3(0, 1, 0), XX = new THREE.Vector3(1, 0, 0), ZZ = new THREE.Vector3(0, 0, 1);
 
 // ---------------------------------------------------------------- the chairs (stood on y = -0.3, facing -z: the item's a ball 0.3 across for physics)
-const PINE = [0xcf9a5a, 0xc68f50, 0xd6a468], OAKD = 0x4e2b19;
+const PINE = [0xc88c4a, 0xbf8242, 0xd09856], OAKD = 0x4e2b19;
 export const CHAIRS = 6;      // 0 spindles, 1 fiddle splat, 2 a carver with arms, 3 the low horseshoe back, 4 dark wheel-back, 5 a dark captain's chair (a model: newitems.js)
 // turned sections: the ring-and-vase legs, the stretchers swelling to a double ring, the baluster spindles
 const LEG = [[0.014, 0], [0.0175, 0.02], [0.021, 0.1], [0.0175, 0.15], [0.0245, 0.165], [0.019, 0.182], [0.0265, 0.235], [0.0255, 0.31], [0.018, 0.345], [0.0245, 0.36], [0.02, 0.38], [0.017, 0.445]];
@@ -127,10 +127,11 @@ export const stoolGeo = whole((v = 0) => {
 
 // ---------------------------------------------------------------- the tan leather bar chair (its foot at y = 0, facing -z)
 // one curved back that wraps round into low wings running down to the seat, buttoned inside in diamonds, plain hide
-// outside, the top edge rolled over; a deep sprung seat, piped; four dark raked legs in a hooped foot ring
-const barChairs = [], TAN = [0xd3a061, 0xcf9a5c];
+// outside, the top edge rolled over; a deep sprung seat, piped; four dark raked legs in a hooped foot ring.
+// (2: the same made low and wide, a tub chair in chestnut hide, its seat at 0.45)
+const barChairs = [], TAN = [0xcf9650, 0xc98d48, 0x8a4a34];
 export const barChairGeo = whole((v = 0) => {
-  v = v ? 1 : 0; if (barChairs[v]) return barChairs[v];
+  v %= 3; if (barChairs[v]) return barChairs[v]; const low = v === 2;
   const make = (far) => { const L = [], C = TAN[v], D = new THREE.Color(C).multiplyScalar(0.74).getHex(), K = 0x38221a, P = (g, c, kd, gloss, pos = [0, 0, 0], rot = [0, 0, 0], grain = null) => L.push(sp(g, c, kd, pos, rot, { gloss, grain }));
     const SEAT = 0.8, RX = 0.235, RZ = 0.215, AM = 1.92;      // (AM: how far round each wing comes, from the middle of the back)
     // how high the back stands at an angle a round from its middle: level across the back, then down in a curve into the wing
@@ -150,14 +151,15 @@ export const barChairGeo = whole((v = 0) => {
     P(pad(0.47, 0.49, far ? [[0, -0.1], [0.96, -0.1], [1, 0], [0.9, 0.04], [0, 0.056]] : [[0, -0.105], [0.93, -0.105], [0.985, -0.095], [1, -0.05], [1, -0.005], [0.985, 0.018], [0.94, 0.035], [0.8, 0.047], [0.45, 0.056], [0, 0.058]], SP({ shape: (x, y, z) => [x, y - (z < -0.17 ? (z + 0.17) * -0.12 : 0), z] })), C, LEATHER, 0.58, [0, SEAT - 0.03, -0.035], [0, 0, 0], XX);
     if (!far) for (const y of [SEAT - 0.022, SEAT - 0.128]) P(sweep((u) => { const a = u * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), q = 1 / Math.pow(Math.pow(Math.abs(c), 4.2) + Math.pow(Math.abs(s), 4.2), 1 / 4.2); return [c * q * 0.236, y, s * q * 0.246 - 0.035]; }, round(0.0045, 4), 30, { close: false }), D, LEATHER, 0.5);
     if (!far) P(sweep((u) => { const a = (u - 0.5) * 2 * AM * 0.94, y = top(a) - 0.034, [x, z] = plan(a, TH / 2 + 0.0055, (y - SEAT) / 0.5); return [x, y, z - 0.005]; }, round(0.0042, 4), 36), D, LEATHER, 0.5);      // (the seam piped all round the outside of the roll)
-    const B3 = [], hide = L[0]; if (!far) { for (const [a, t] of BT) { const y = y0 + (top(a) - y0 - 0.02) * t, [x, z] = plan(a, -TH / 2 + 0.01, (y - SEAT) / 0.5); P(new THREE.SphereGeometry(0.0095, 7, 5), D, LEATHER, 0.6, [x, y, z - 0.006]); } }
+    const B3 = [], hide = L[0]; if (!far) { for (const [a, t] of BT) { const y = y0 + (top(a) - y0 - 0.02) * t, [x, z] = plan(a, -TH / 2 + 0.01, (y - SEAT) / 0.5); B3.push([x, y, z - 0.006]); P(new THREE.SphereGeometry(0.0095, 7, 5), D, LEATHER, 0.6, [x, y, z - 0.006]); } }
     // (the shade in the folds round each button)
     if (!far) { const q = hide.attributes.position, c = hide.attributes.color; for (let i = 0; i < q.count; i++) { let d = 9; for (const [x, y, z] of B3) d = Math.min(d, Math.hypot(q.getX(i) - x, q.getY(i) - y, q.getZ(i) - z)); const k = 1 - 0.62 * Math.exp(-d / 0.02); if (k < 0.99) c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * 0.97, c.getZ(i) * k * 0.94); } }
     // the frame under it, and the legs: square at the top, tapering, raked out behind
     P(bev(0.4, 0.035, 0.4, 0.006), K, WOOD, 0.4, [0, SEAT - 0.15, -0.03], [0, 0, 0], XX);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const b = sz > 0, g = bev(0.046, 0.655, 0.046, 0.007, 1), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const t = (0.3275 - q.getY(i)) / 0.655, s = 1 - 0.36 * t; q.setX(i, q.getX(i) * s + sx * 0.045 * t); q.setZ(i, q.getZ(i) * s + sz * (b ? 0.075 * t * t + 0.01 * t : 0.04 * t)); } g.computeVertexNormals(); P(g, K, WOOD, 0.5, [sx * 0.17, 0.3275, b ? 0.14 : -0.2], [0, 0, 0], Y); }
-    P(sweep((u) => { const a = u * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), q = 1 / Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), 1 / 5); return [c * q * 0.206, 0.29, s * q * 0.2 - 0.02]; }, board(0.02, 0.026, 0.008, far ? 1 : 2), far ? 12 : 32, { close: false }), K, WOOD, 0.5);
-    if (!far) P(sweep((u) => { const x = (u - 0.5) * 0.36; return [x, 0.304, -0.222 + 0.05 * Math.max(0, Math.abs(x) / 0.18 - 0.75) ]; }, board(0.022, 0.005, 0.002, 1), 8), 0xc9a24a, METAL, 0.7);      // (the brass strip where the boots go)
-    return mergeTagged(L); };
+    if (!low) P(sweep((u) => { const a = u * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a), q = 1 / Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), 1 / 5); return [c * q * 0.206, 0.29, s * q * 0.2 - 0.02]; }, board(0.02, 0.026, 0.008, far ? 1 : 2), far ? 12 : 32, { close: false }), K, WOOD, 0.5);
+    if (!far && !low) P(sweep((u) => { const x = (u - 0.5) * 0.36; return [x, 0.304, -0.222 + 0.05 * Math.max(0, Math.abs(x) / 0.18 - 0.75) ]; }, board(0.022, 0.005, 0.002, 1), 8), 0xc9a24a, METAL, 0.7);      // (the brass strip where the boots go)
+    const g = mergeTagged(L); if (low) { const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); q.setXYZ(i, q.getX(i) * 1.32, y < 0.64 ? y * 0.4 : y < 0.82 ? 0.256 + (y - 0.64) * 1.05 : 0.445 + (y - 0.82) * 0.96, q.getZ(i) * 1.3); } }
+    return g; };
   const g = make(false); g.userData.distant = make(true); g.userData.keepCPU = g.userData.distant.userData.keepCPU = true; return (barChairs[v] = g);
 });
