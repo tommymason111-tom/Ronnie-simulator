@@ -9,7 +9,7 @@ TABLE = {
 BONES = { 'body': {}, 'mag': {}, 'act': dict(at=(-0.0090, 0.0205, -0.0300)), 'drum': dict(at=(0, YC, -0.0300), on='act'), 'rod': dict(at=(0, YC, -0.0300), on='drum'), 'cases': dict(at=(0, YC, -0.0300), on='drum'), 'hammer': dict(at=(0, 0.0340, 0.0215)), 'trigger': dict(at=(0, 0.0177, -0.0222)), 'latch': {} }
 MARKS = [      # (monstor_look.py says what each word means)
     dict(on=['lug'], face='L', at=(-0.0094, 0.0496, -0.2000), h=4.0, text='CANVEY ARMS CO.', cut=0.24, ink=1.0, col=0x050506, font='b'), dict(on=['lug'], face='R', at=(0.0094, 0.0496, -0.2000), h=4.0, text='THE COLMAN .44', cut=0.24, ink=1.0, col=0x050506, font='b'),
-    dict(on=['barrel'], face='L', at=(-0.0112, 0.0590, -0.1150), h=2.4, text='ESSEX', cut=0.10, ink=0.7, col=0x17171a), dict(on=['frame'], face='R', at=(0.0110, 0.0165, -0.0356), h=2.2, text='No 44 0071', cut=0.10, ink=0.7, col=0x17171a, font='b'),
+    dict(on=['barrel'], face='L', at=(-0.0112, 0.0590, -0.1150), h=2.9, text='.44  OYSTERFLEET  ESSEX', cut=0.14, ink=1.0, col=0x0a0a0b, font='b'), dict(on=['frame'], face='R', at=(0.0110, 0.0165, -0.0356), h=2.2, text='No 44 0071', cut=0.12, ink=1.0, col=0x0a0a0b, font='b'),
     dict(on=['drum'], face='R', at=(0.0225, 0.0445, -0.0180), h=2.0, text='6', cut=0.05, ink=0.0),
 ]
 
@@ -20,7 +20,7 @@ def paint(c, S):
     edge *= 1 - c.piece('rear', 'front', 'latch', 'hammer', 'trigger') * (0.15 + 0.5 * c.ss(0.62, 0.36, c.fbm((180, 180, 180), 2, 31))); c.brushed = 0.35; common.base(c, S, TABLE)
     # brushed along its length, duller in the hollows, hazed by hands; fine scratches; the edges rubbed bright
     F = c.piece('frame', 'sideplate', 'barrel', 'lug', 'rib', 'guard', 'crane'); D = c.piece('drum'); hz = c.fbm((70, 70, 40), 4, 40); ln = c.noise((1900, 1900, 18), 41)
-    S.col *= (1 - F * (0.02 + 0.16 * (1 - c.ss(0.35, 0.7, hz)) + 0.10 * (ln - 0.5)))[:, None]; S.rough[:] = blend(S.rough, np.clip(0.34 + 0.16 * (hz - 0.5) + 0.12 * (ln - 0.5), 0.2, 0.7), F * 0.8); S.hgt += F * (ln - 0.5) * 0.006 * mm
+    S.col *= (1 - F * (0.02 + 0.07 * (1 - c.ss(0.35, 0.7, hz)) + 0.12 * (ln - 0.5)))[:, None]; S.rough[:] = blend(S.rough, np.clip(0.33 + 0.07 * (hz - 0.5) + 0.14 * (ln - 0.5), 0.2, 0.7), F * 0.8); S.hgt += F * (ln - 0.5) * 0.006 * mm
     top = c.piece('frame', 'rib') * c.ss(0.7, 0.9, nh[:, 1]) * (y > 0.072); S.col *= (1 - top * 0.35)[:, None]; S.rough += top * 0.22      # (blasted dull on top, so it doesn't dazzle)
     th = np.arctan2(y - YC, x); S.rough[:] = blend(S.rough, np.clip(0.22 + 0.2 * (c.fbm((90, 90, 90), 3, 42) - 0.5), 0.18, 0.5), D * 0.85)
     dr = D * c.ss(0.0012, 0.0006, np.abs(z + 0.0125)) * (np.hypot(x, y - YC) > 0.0222); S.col *= (1 - dr * 0.35)[:, None]; S.rough += dr * 0.10      # (the line its stop rubs all the way round)

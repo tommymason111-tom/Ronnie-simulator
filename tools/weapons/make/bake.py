@@ -9,10 +9,12 @@ from mathutils.bvhtree import BVHTree
 GUN, OUT, TIER, SIZE, SPP = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 16
 os.makedirs(OUT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; G = importlib.import_module(GUN); t00 = time.time()
 say = lambda *a: print(f'[{time.time() - t00:5.0f}s]', *a, flush=True)
-QS = [0] if TIER == 0 else [1, 2]
+QS = [0] if TIER == 0 else [1, 2]; S.ERR[0] = getattr(G, 'ROUND', S.ERR[0])      # (a gun with room to spare can have its curves rounder)
 import common
 if os.environ.get('APART'): A_ = common.apart_of(GUN); G.PIECES = [(n, f, m, A_.get(n, b), w) for n, f, m, b, w in G.PIECES]; G.BONES = {b: dict(G.BONES.get(b, {}), alone=True, apart=True) for b in dict.fromkeys(x[3] for x in G.PIECES)}
 
+def alone_(o, was):      # (a piece made together with another leaves that one behind: it'd shade the gun from where nothing is)
+    for x in set(bpy.data.objects) - was - {o}: bpy.data.objects.remove(x)
 def tri(o):
     import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method='BEAUTY', ngon_method='BEAUTY'); bm.to_mesh(o.data); bm.free()
 def shade(o, ang=0.6):
@@ -24,7 +26,7 @@ for q in QS:
     S.Q = q
     for i, (name, fn, mat, bone, worst) in enumerate(G.PIECES):
         if q > worst: continue
-        o = fn(); o.name = f'L{q}_{name}'
+        was = set(bpy.data.objects); o = fn(); alone_(o, was); o.name = f'L{q}_{name}'
         import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=2e-6); bm.to_mesh(o.data); bm.free(); tri(o); low.append((o, i, bone, q))
 say('made for the game:', {q: sum(len(o.data.polygons) for o, _, _, k in low if k == q) for q in QS})
 
@@ -123,7 +125,7 @@ if os.environ.get('NOBAKE'): sys.exit()
 # ---- the full-detail ones, and the casting
 S.Q = -1; high = {}
 for i, (name, fn, mat, bone, worst) in enumerate(G.PIECES):
-    o = fn(); o.name = 'H_' + name; tri(o); shade(o, 0.5); high[i] = o
+    was = set(bpy.data.objects); o = fn(); alone_(o, was); o.name = 'H_' + name; tri(o); shade(o, 0.5); high[i] = o
 say('in full:', sum(len(o.data.polygons) for o in high.values()), 'triangles')
 def material(kind):
     m = bpy.data.materials.new(kind); m.use_nodes = True; N = m.node_tree.nodes; K = m.node_tree.links; N.clear(); out = N.new('ShaderNodeOutputMaterial')

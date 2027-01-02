@@ -34,9 +34,9 @@ def wear(c, S):      # (everything the MACHINE PISTOL's has too)
     # the moulding's own grain, as it's left where nobody's gripped it
     F = c.piece('frame', 'backstrap', 'magfoot', 'magbutton'); S.hgt += F * (c.noise(2100, 44) - 0.5) * 0.035 * mm
     # the slide: drawn from a holster a thousand times: its nose and its sides rubbed pale along their length, its back where it's pulled, thumbed smooth
-    dr = SL * c.ss(0.55, 0.85, c.noise((900, 1300, 16), 14)) * (np.abs(nh[:, 0]) > 0.5) * c.ss(-0.060, -0.135, z); S.col += (dr * 0.012)[:, None]; S.rough -= dr * 0.05; S.worn = np.maximum(S.worn, dr * 0.12)
+    dr = SL * c.ss(0.55, 0.85, c.noise((900, 1300, 16), 14)) * (np.abs(nh[:, 0]) > 0.5) * c.ss(-0.060, -0.135, z); S.col += (dr * 0.005)[:, None]; S.rough -= dr * 0.02; S.worn = np.maximum(S.worn, dr * 0.05)
     common.polish(c, S, SL * (c.ss(-0.126, -0.143, z) * 0.34 + near((0.012, 0.056, 0.031), 0.03) * 0.30 + near((-0.012, 0.056, 0.031), 0.03) * 0.30 + near((0.008, 0.066, -0.014), 0.026) * 0.3))
-    wipe = SL * c.ss(0.48, 0.80, c.fbm((300, 160, 50), 4, 37)); S.col += (wipe * 0.012)[:, None] * np.array([1.05, 1.0, 0.92], np.float32); S.rough += wipe * 0.09 - SL * c.ss(0.55, 0.85, c.fbm((90, 90, 40), 3, 38)) * 0.08
+    wipe = SL * c.ss(0.48, 0.80, c.fbm((300, 160, 50), 4, 37)); S.col += (wipe * 0.003)[:, None] * np.array([1.05, 1.0, 0.92], np.float32); S.rough += wipe * 0.02
     for who, k in (('slidestop', 0.16), ('takedown', 0.12), ('hammer', 0.22), ('trigger', 0.16), ('rearsight', 0.04), ('frontsight', 0.08), ('extractor', 0.08), ('mag', 0.20)): common.polish(c, S, c.piece(who) * k)
     M = c.piece('mag'); rub = M * c.noise((1400, 12, 1400), 9) ** 3; S.col += (rub * 0.045)[:, None]; S.rough -= rub * 0.12
     # the frame, scuffed at the corners it's put down on: the guard's front, the foot, the rail
