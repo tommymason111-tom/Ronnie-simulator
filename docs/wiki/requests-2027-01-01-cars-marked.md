@@ -43,3 +43,14 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] alfie3: "Alfie should be laying on his front with his back out": face down, shirt off, back half tattooed
 - [x] joe THE WORM: "should be more simple actually like this" (a cartoon worm: smooth pink, darker rings, big round eyes, happy mouth)
 - [x] dylan7 THE JACK DANIEL'S: "Dylan should have the Jack Daniel car" (a photo of the 1 litre bottle). Then "Keep proportions of bottle more", "Dylan should be up a bit higher too": a real one's shape, measured off the photo
+
+**More marks on the page, and "then push these live into game" (2027-01-02):**
+- [x] harry: "Remove going to a date spot on side and make girl much more realistic like same level as harry"
+- [ ] noah: "Change this to the wrecking ball car"; noah2 "More detailed"; noah3 out; THE ONE BITE for Noah "Like Ronnie's car" (noah6)
+- [ ] joe5: "Just a Liverpool themed car similar to Alfie's"
+- [ ] connor2: "Make this more detailed with the team in the bus too same level of detail as connor"
+- [ ] ethan3: "Make controller less stretched and less stains on it"; ethan4: "Change this to the nose mobile, based on Ethan's big nose"
+- [x] alfie4 out
+- [ ] ronnie7: "Doors up both sides"; dylan6: "Make this a ford focus"
+- [x] ben6: "Make the accessories fit him better"; oliver8: "Call this Turkish on wheels"
+- [ ] all of it live
