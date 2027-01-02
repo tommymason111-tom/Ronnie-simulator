@@ -11,7 +11,7 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - { n: nights, t: "nights nightsim", b: chromium, PART: "ui,intro,night,touch,between" }
+          - { n: nights, t: "nights nightsim", b: chromium, PART: "ui,intro,night,touch,between,scares" }
           - { n: nights-wk, t: "nights", b: webkit, PART: "ui,intro" }
           - { n: menus, t: "modepicker menus lobby modeui", b: chromium }
           - { n: menus2, t: "howto modemenus hudlayout sizes", b: chromium }
