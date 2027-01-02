@@ -297,7 +297,7 @@ got('cleared'); if (quality.PHONE) await squeezeFolk(renderer, folkPictures()); 
 goFirst('the place', 60000);      // (whoever's file comes from here on is unpacked when it's made: ragdoll.js)
 if (quality.PHONE) FOLK.small = () => squeezeFolk(renderer, folkPictures());      // (and made small as they come, till this game ends)
 let picMs = performance.now(); if (quality.PHONE && NEW_ITEMS) await squeezePics(renderer, newPictures().map(t => [[t], 'level'])); picMs = performance.now() - picMs;      // (and the new objects' pictures: newitems.js)
-window.__life.begin();      // (from here on, whatever this game hooks onto the page is noted, and taken off when it ends)
+{ const B = document.body.classList, on = ['fives', 'trolley', 'fives-scr'].filter(c => B.contains(c)); B.remove(...on); window.__life.begin(); B.add(...on); }      // (RACE A MATE's first page may be up already: how the page looks with that on it isn't how it's put back.)  (from here on, whatever this game hooks onto the page is noted, and taken off when it ends)
 GAME.xr = xrSnap(renderer);      // (and on the renderer's VR parts, which outlast it too: xrRestore when it ends)
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 40);
