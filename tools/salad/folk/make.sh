@@ -7,11 +7,11 @@ glb() { [ -f "$W/glb/$1.glb" ] || npx -y ara3d@0.34.0 export --params "$HERE/$1.
 R='"RightArm|RightForeArm|Right"'; L='"LeftArm|LeftForeArm|Left"'
 job() { case $1 in
   girl) echo '{"id":"harrysgirl","clip":"Sit (passenger)","over":"Wave","flip":1,"bones":'$L',"t":[0.4,0.2,0.6],"head":1.25,"brows":0,"warm":[1,0.95,0.9],"shirt":[246,150,186],"turn":{"LeftLeg":[1.15,0,0],"RightLeg":[1.15,0,0]}}';;
-  p1) echo '{"id":"p1","clip":"Idle","t":[0.5,0.5,0.5],"at":0.5,"legs":0,"reach":{"Left":[0.265,0.40,0.425],"Right":[-0.223,0.40,0.425]}}';;      # (a hand on each ear of the cup: tools/salad/cars/connor2.mjs CUP)
-  p2|p5) echo '{"id":"'$1'","clip":"Cheer","t":[0.35,0.15,0.55],"legs":0}';;
-  p3) echo '{"id":"p3","clip":"Idle","over":"Wave","bones":'$R',"t":[0.4,0.2,0.6],"legs":0}';;
-  p4) echo '{"id":"p4","clip":"Clap","t":[0.3,0.1,0.5],"legs":0}';;
-  p6) echo '{"id":"p6","clip":"Idle","over":"Wave","flip":1,"bones":'$L',"t":[0.4,0.2,0.6],"legs":0}';; esac; }
+  p1) echo '{"id":"p1","shut":1,"hair":0.3,"clip":"Idle","t":[0.5,0.5,0.5],"at":0.5,"legs":0,"reach":{"Left":[0.265,0.40,0.425],"Right":[-0.223,0.40,0.425]}}';;      # (a hand on each ear of the cup: tools/salad/cars/connor2.mjs CUP)
+  p2|p5) echo '{"id":"'$1'","hair":0.3,"clip":"Cheer","t":[0.35,0.15,0.55],"legs":0}';;
+  p3) echo '{"id":"p3","shut":1,"hair":0.3,"clip":"Idle","over":"Wave","bones":'$R',"t":[0.4,0.2,0.6],"legs":0}';;
+  p4) echo '{"id":"p4","shut":1,"hair":0.3,"clip":"Clap","t":[0.3,0.1,0.5],"legs":0}';;
+  p6) echo '{"id":"p6","shut":1,"hair":0.3,"clip":"Idle","over":"Wave","flip":1,"bones":'$L',"t":[0.4,0.2,0.6],"legs":0}';; esac; }
 one() { glb $1; node tools/salad/folk_raw.mjs "$(job $1)" | cut -c1-90; OUT="$W/men" TRIS=1700 FAR=430 SIZE=512 SMALL=256 node tools/salad/men.mjs $1 | tail -1 | cut -c1-200; }
 # (where each of them stands: connor2.mjs TEAM, as it is once the car's been fitted, and sunk till the sides of the bus are at their hips: they've no legs)
 join() { IN="$W/men" node tools/salad/folk_join.mjs theteam "$(W="$W" python3 -c '
