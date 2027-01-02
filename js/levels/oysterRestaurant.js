@@ -3,15 +3,14 @@
 // that slopes down to white gothic windows with dark wood blinds all round it; the bar down its right-hand side with split
 // slate under a pale stone top and a wall of wine behind it up to the ceiling; white-clothed tables laid for dinner,
 // buttoned velvet benches along the windows and back to back down the middle, a candle chandelier here and there. Through
-// the wide opening a side room in olive damask and panelling with the long table and the big gilt mirror; a hall to the
-// Ladies and the Gents; the kitchen extended up so the restaurant has its own kitchen door next to the bar.
+// the wide opening a side room in olive damask and panelling with the long table and the big gilt mirror; a pair of
+// glazed doors out to the yard; the kitchen extended up so the restaurant has its own kitchen door next to the bar.
 import * as THREE from './three.js';
 import { part } from '../geo.js';
 import { canvasTex, tileTex, floorWear } from './kit.js';
 import { made } from './standin.js';
 import { bev, turned, moulding, surfMat, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { seeded, extinguisher, callPoint, lightSwitch, socket } from './pubDress.js';
-import { looRoll } from './gardenfit.js';
 import { pottedPlant } from './outdoor.js';
 import { late, breath } from '../breath.js';
 import * as O from './restObjects.js';
@@ -24,14 +23,11 @@ const RH = REST_H;
 export const REST = {
   main: [[-26.26, -14.45], [-16.88, -14.45], [-13.8, -9.78], [-14.4, -8.88], [-14.4, 2.04], [-14.4, 5.16], [-17.6, 10.24], [-27.38, 10.24], [-29.2, 6.74], [-29.2, -10.9]],
   side: [[-39.0, -8.52], [-29.2, -8.52], [-29.2, 3.24], [-39.0, 3.24]],
-  hall: [[-20.38, -14.45], [-16.74, -14.45], [-16.74, -19.72], [-23.94, -19.72], [-20.38, -16.22]],
-  ladies: [[-23.94, -21.8], [-20.38, -21.8], [-20.38, -19.72], [-23.94, -19.72]],
-  gents: [[-20.38, -23.8], [-16.74, -23.8], [-16.74, -19.72], [-20.38, -19.72]],
   kitchen: [[-16.88, -14.45], [-10.2, -14.45], [-10.2, -8.88], [-14.4, -8.88], [-13.8, -9.78]],
 };
-export const REST_BOUNDS = { x0: -39.4, z0: -24.2 };
+export const REST_BOUNDS = { x0: -39.4, z0: -14.9 };      // (a whole number of 30 cm squares from where it was, -24.2: every path indoors is where it was)
 const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const pi = poly[i], pj = poly[j], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-const REST_IN = ['main', 'side', 'hall', 'ladies', 'gents'];
+const REST_IN = ['main', 'side'];
 export const inRestaurant = (x, z) => { for (let i = 0; i < REST_IN.length; i++) if (inPoly(REST[REST_IN[i]], x, z)) return true; return false; };      // (nothing made per point)
 export const inNewArea = (x, z) => inRestaurant(x, z) || inPoly(REST.kitchen, x, z);
 
@@ -41,7 +37,7 @@ const edgeOf = (poly, i) => { const a = poly[i], b = poly[(i + 1) % poly.length]
   return { ax: a[0], az: a[1], len, ux, uz, nx, nz, ry: Math.atan2(-uz, ux), at: (s, d = 0) => [a[0] + ux * s + nx * d, a[1] + uz * s + nz * d] }; };
 // ---- THE WINDOWS, one list for the inside and the outside: [room, edge, how far along it, lights across (62cm each), sill, head, kind]
 // gothic: a white frame, the lights' bars crossing in pointed arches in the top half; exit: the glazed fire door (the same
-// arches, a push bar inside); frost: the toilets' high obscured ones
+// arches, a push bar inside)
 const LIGHT = 0.62, WINS = [
   ['main', 0, 1.45, 3, 1.0, 2.6], ['main', 0, 4.35, 3, 1.0, 2.6],                                     // the front
   ['main', 9, 2.3, 4, 1.0, 2.6], ['main', 8, 16.45, 3, 1.0, 2.6],                                     // the front's corner, and round it
@@ -49,11 +45,11 @@ const LIGHT = 0.62, WINS = [
   ['main', 6, 8.08, 4, 1.0, 2.6], ['main', 6, 4.89, 4, 1.0, 2.6], ['main', 6, 1.7, 4, 1.0, 2.6],      // the back
   ['main', 5, 3.5, 4, 1.0, 2.6],                                                                     // the corner by the way in
   ['side', 0, 1.75, 3, 1.0, 2.5], ['side', 0, 8.05, 3, 1.0, 2.5], ['side', 2, 3.05, 3, 1.0, 2.5], ['side', 2, 6.75, 3, 1.0, 2.5],
-  ['hall', 3, 2.5, 2, 1.0, 2.4],
-  ['ladies', 0, 0.56, 0.6, 1.75, 2.35, 'frost'], ['ladies', 0, 1.52, 0.6, 1.75, 2.35, 'frost'], ['gents', 0, 2.23, 1.8, 1.85, 2.4, 'frost'],
 ];
 // every window as it's seen inside: [x, z, nx, nz, width, sillY, headY, kind]: on the wall's line (its middle), n pointing outdoors, the glass's own size
 export const REST_WIN = WINS.map(([room, i, s, n, y0, y1, kind = 'gothic']) => { const e = edgeOf(REST[room], i), [x, z] = e.at(s); return [x, z, -e.nx, -e.nz, kind === 'gothic' ? n * LIGHT : kind === 'exit' ? 1.0 : n, y0, y1, kind]; });
+// the glazed doors out to the yard, in the front wall (the main room's edge 0): how far along it from and to, and how high. pub.js leaves the brick out there
+export const REST_DOOR = [7.3, 8.8, 2.45];
 // ---- the dining room's ceiling: the underside of the pavilion's roof. From REST_EAVE at the outside walls it slopes up
 // over REST_SLOPE metres to flat at REST_H; along the kitchen's wall and the bar's it comes down a little too (SLOPES)
 export const REST_EAVE = 2.95, REST_SLOPE = 2.4;
@@ -95,8 +91,6 @@ const exitTex = () => canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#0b7a45';
   g.beginPath(); g.arc(84, 24, 7, 0, 7); g.fill(); for (const p of [[[80, 36], [72, 54]], [[72, 54], [84, 64], [80, 80]], [[72, 54], [58, 66], [48, 62]], [[80, 37], [92, 46], [100, 40]], [[78, 37], [66, 42], [62, 52]]]) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
   g.beginPath(); g.moveTo(122, 48); g.lineTo(146, 26); g.lineTo(146, 40); g.lineTo(164, 40); g.lineTo(164, 56); g.lineTo(146, 56); g.lineTo(146, 70); g.fill(); g.font = '700 26px Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText('Fire', 176, 36); g.fillText('exit', 176, 62); });
 
-// the toilets' tiles: cream glazed bricks, each with a bevel
-const metroTex = () => canvasTex(256, 256, (g, w, h) => { const r = seeded(4, 4), tw = 64, th = 32; g.fillStyle = '#b9b3a4'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += th) for (let x = -tw; x < w; x += tw) { const ox = x + (y / th % 2) * tw / 2, v = Math.round(236 + r() * 12); g.fillStyle = `rgb(${v},${v - 5},${v - 20})`; g.fillRect(ox + 1, y + 1, tw - 2, th - 2); g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(ox + 1, y + 1, tw - 2, 2.5); g.fillRect(ox + 1, y + 1, 2.5, th - 2); g.fillStyle = 'rgba(70,60,40,0.16)'; g.fillRect(ox + 1, y + th - 3.5, tw - 2, 2.5); g.fillRect(ox + tw - 3.5, y + 1, 2.5, th - 2); } });
 
 export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   let curT = null;      // (the dining table being laid: its chairs are its seats. Run the Pub numbers the tables from these, one number each)
@@ -113,7 +107,7 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   const SHINE = { gloss: 0.9 }, SATIN = { gloss: 0.4 };
 
   // ---------------------------------------------------------------- textures and colours
-  const BOARD = boardTex(), CARPET = scrollTex(), DAMASK = damaskTex(), METRO = metroTex(), LOOFLOOR = tileTex('#d9d3c6', '#cfc8ba', '#a39c8e', 64), KTILE = tileTex('#ffffff', '#f2f2f2', '#c0c0c0', 32), QUARRY = tileTex('#a04a32', '#94442e', '#6a2e1e', 48);
+  const BOARD = boardTex(), CARPET = scrollTex(), DAMASK = damaskTex(), KTILE = tileTex('#ffffff', '#f2f2f2', '#c0c0c0', 32), QUARRY = tileTex('#a04a32', '#94442e', '#6a2e1e', 48);
   const RW = 0xf1e6cf, PAPERED = 0xfff0c6;
 
   // ---------------------------------------------------------------- floors: cut to any outline, in squares small enough for the lamps' light to fall off across them
@@ -123,14 +117,13 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
       const q = new THREE.BufferGeometry(), n = V.length / 3, N = new Float32Array(V.length), C = new Float32Array(V.length).fill(1); for (let i = 0; i < n; i++) N[i * 3 + 2] = 1; q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setAttribute('color', new THREE.BufferAttribute(C, 3)); q.setIndex(I); return q; });
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; const A = polys.flat(), m = new THREE.Mesh(g, floorWear(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), Math.min(...A.map(p => p[0])), Math.min(...A.map(p => p[1])), Math.max(...A.map(p => p[0])), Math.max(...A.map(p => p[1]))));
     m.rotation.x = -Math.PI / 2; m.position.y = y; (k.bakeMeshes = k.bakeMeshes || []).push(m); scene.add(m); return m; };
-  const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], WALK = -19.5, WEND = 5.7;      // (the boards: the walkway down the bar, from the way in to the toilets' door; the carpet: the rest)
+  const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], WALK = -19.5, WEND = 5.7;      // (the boards: the walkway down the bar, from the way in to the doors on the yard; the carpet: the rest)
   const east = clip(REST.main, WALK, 0, 1, 0);
-  floorOf([clip(east, 0, WEND, 0, -1), rect(-39.1, -8.62, -29.1, 3.34), rect(-24.0, -19.8, -16.7, -14.4)], BOARD, 0.003, 1.28, true);      // (boards in the side room and the hall too)
+  floorOf([clip(east, 0, WEND, 0, -1), rect(-39.1, -8.62, -29.1, 3.34)], BOARD, 0.003, 1.28, true);      // (boards in the side room too)
   floorOf([clip(REST.main, WALK, 0, -1, 0), clip(east, 0, WEND, 0, 1)], CARPET, 0.004, 1.5);
-  floorOf([rect(-37.9, -7.45, -30.3, -4.45), rect(-37.9, -0.8, -30.3, 2.2), rect(-19.95, -19.1, -17.15, -14.9)], CARPET, 0.007, 1.5);      // (rugs under the side tables, a runner in the hall)
-  for (const [x0, z0, x1, z1] of [[-37.9, -7.45, -30.3, -4.45], [-37.9, -0.8, -30.3, 2.2], [-19.95, -19.1, -17.15, -14.9]]) for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) S(new THREE.BoxGeometry(Math.abs(c - a) + 0.03, 0.007, Math.abs(d - b) + 0.03), 0x1f1214, FABRIC, [(a + c) / 2, 0.0045, (b + d) / 2]);      // (their bound edges)
+  floorOf([rect(-37.9, -7.45, -30.3, -4.45), rect(-37.9, -0.8, -30.3, 2.2)], CARPET, 0.007, 1.5);      // (rugs under the side tables)
+  for (const [x0, z0, x1, z1] of [[-37.9, -7.45, -30.3, -4.45], [-37.9, -0.8, -30.3, 2.2]]) for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) S(new THREE.BoxGeometry(Math.abs(c - a) + 0.03, 0.007, Math.abs(d - b) + 0.03), 0x1f1214, FABRIC, [(a + c) / 2, 0.0045, (b + d) / 2]);      // (their bound edges)
   S(bev(0.045, 0.012, 20.0, 0.004), 0x9c8450, METAL, [WALK, 0.006, -4.3], null, { gloss: 0.6 }); S(bev(4.9, 0.012, 0.045, 0.004), 0x9c8450, METAL, [-17.05, 0.006, WEND], null, { gloss: 0.6 });      // (the strip where they meet)
-  floorOf([rect(-24.0, -21.9, -20.3, -19.7), rect(-20.45, -23.9, -16.7, -19.7)], LOOFLOOR, 0.006, 1.2);      // Ladies + Gents
   floorOf([REST.kitchen], QUARRY, 0.004, 0.5);                                   // kitchen extension (red quarry tiles, like the kitchen)
 
   // ---------------------------------------------------------------- walls: an edge of a room, and its dressing
@@ -173,13 +166,12 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   const upTo = (e, s, d) => { const [x, z] = e.at(s, d + 0.03); return Math.min(RH, restCeil(x, z)); };
   const papered = (e, a, b, y0, d, dd, color, tex, tile, high) => { if (!high) return; if (high !== 'ceil') return slab(e, a, b, y0, high - y0, d, dd, color, tex, tile);
     let s = a; while (s < b - 1e-4) { const flat = upTo(e, s + 0.001, d) > RH - 1e-3; let t = s + 0.28; if (flat) while (t < b && upTo(e, t, d) > RH - 1e-3) t += 0.28; t = Math.min(b, b - t < 0.1 ? b : t); slab(e, s, t, y0, Math.max(upTo(e, s, d), upTo(e, t, d)) + (flat ? 0 : 0.012) - y0, d, dd, color, tex, tile); s = t; } };
-  // dress a wall face: 'olive' (the damask over olive panels), 'cream' (plain plaster over cream panels), 'tile' (the toilets), 'kitchen'. top: where its ceiling is
+  // dress a wall face: 'olive' (the damask over olive panels), 'cream' (plain plaster over cream panels), 'kitchen'. top: where its ceiling is
   const dress = (e, style, gaps = [], { from = 0, to = e.len, top = H, d = T, corn = [from, to], rail = true } = {}) => {
     const runs = []; let s = from;
     for (const [g0, g1] of gaps.filter(g => g[1] > from && g[0] < to).sort((p, q) => p[0] - q[0])) { if (g0 > s) runs.push([s, g0]); s = Math.max(s, g1); }
     if (to > s) runs.push([s, to]);
     for (const [a, b] of runs) {
-      if (style === 'tile') { slab(e, a, b, 0, 1.98, T, 0.012, 0, METRO, 0.6); slab(e, a, b, 1.98, 0.05, T, 0.016, OLIVED); slab(e, a, b, 2.03, top - 2.03, T, 0.006, PAPERED); run(e, a, b, 0, [[0, 0], [0.026, 0], [0.02, 0.012], [0.016, 0.09], [0.013, 0.1], [0, 0.1]], 0xe7e2d4, T + 0.01, 0.8); run(e, a, b, top - 0.1, CORN, WHITE); continue; }
       if (style === 'kitchen') { slab(e, a, b, 0, 1.8, T, 0.012, 0, KTILE, 0.3); slab(e, a + 0.002, b - 0.002, 0, 0.1, T, 0.03, 0x9aa0a8); slab(e, a, b, 1.8, H - 1.8, T, 0.004, 0xf4f4f0); continue; }
       const ol = style === 'olive', pc = ol ? OLIVE : CREAM;
       if (ol) { slab(e, a, b, 0, 0.95, d, 0.01, pc); papered(e, a, b, 0.95, d, 0.004, 0, DAMASK, 0.44, top); } else if (d === T) slab(e, a, b, 0, top, d, 0.006, PAPERED);
@@ -197,8 +189,7 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   const lining = (e, wins, from, to, hh) => { let s = from; const O0 = 0.03; for (const w of wins) { const a = w.s - w.w / 2 - O0, b = w.s + w.w / 2 + O0; slab(e, s, a, 0, hh, T, LIN, PAPERED); if (w.y0 > 0) slab(e, a, b, 0, w.y0 - O0, T, LIN, PAPERED); slab(e, a, b, w.y1 + O0, hh - w.y1 - O0, T, LIN, PAPERED); s = b; } slab(e, s, to, 0, hh, T, LIN, PAPERED); solidAlong(e, from, to, 0, D, 0, H, true, false); };
   // (how each blind's been left: how far down, how far shut. Most of them down with the slats open, a few shut, a few pulled up)
   const BLINDS = [[0, 0], [1, 0.3], [1, 1.2], [0, 0], [1, 0.25], [1, 1.25], null, [1, 0.3], [0, 0], [1, 1.2], [0, 0], [1, 0.3], [0, 0], [0, 0], [1, 1.2], [0, 0]];
-  const winIn = (e, w) => { const put = e.on(T + 0.006), x = e.X(w.s), h = w.y1 - w.y0, [px, pz] = e.at(w.s, T + 0.008), frost = w.kind === 'frost'; panes.add(w.w + 0.02, h + 0.02, [px, w.y0 + h / 2, pz], e.rz, w.j + 1, frost);
-    if (frost) { put(O.mitre(w.w + 0.06, h + 0.06, [[0, 0], [0, 0.03], [0.01, 0.036], [0.04, 0.036], [0.046, 0.026], [0.046, 0]]), WHITE, PAINT, [x, w.y0 + h / 2, 0], null, SATIN); const n = Math.round(w.w / 0.6); for (let i = 1; i < n; i++) put(O.cham(0.04, h, 0.034, 0.006), WHITE, PAINT, [x - w.w / 2 + i * w.w / n, w.y0 + h / 2, 0.017], null, SATIN); put(bev(w.w + 0.12, 0.028, 0.07, 0.006), WHITE, PAINT, [x, w.y0 - 0.035, 0.03], null, SATIN); return; }
+  const winIn = (e, w) => { const put = e.on(T + 0.006), x = e.X(w.s), h = w.y1 - w.y0, [px, pz] = e.at(w.s, T + 0.008); panes.add(w.w + 0.02, h + 0.02, [px, w.y0 + h / 2, pz], e.rz, w.j + 1);
     O.gothicFrame(put, Math.round(w.w / LIGHT), LIGHT, h, x, w.y0); put(bev(w.w + 0.16, 0.036, 0.15, 0.01), WHITE, PAINT, [x, w.y0 - 0.048, 0.068], null, SATIN); const B = BLINDS[w.j]; if (B) O.blind(put, w.w + 0.03, h + 0.02, B[0], B[1], x, w.y0 - 0.01, 0.078); const [lx, lz] = e.at(w.s, 1.3); lit(lx, 1.9, lz, B && B[0] === 1 && B[1] > 1 ? 0.35 : 0.75, 4.2); };
   // a brass light on a wall, its two shades lit
   const SC = O.sconce(), sconce = (e, s, d = T, y = 1.95) => { const [x, z] = e.at(s, d); inst(SC, surfMat, x, y, z, e.rz); for (const sd of [-1, 1]) { const [lx, lz] = e.at(s + sd * O.SCONCE.x, d + O.SCONCE.z); O.addShade(glow, [lx, y + 0.052, lz]); k.halo(lx, y + 0.1, lz, 0.34, 0xffc476); } const [lx, lz] = e.at(s, d + 0.3); lit(lx, y + 0.15, lz, 0.7, 2.6); };
@@ -207,14 +198,14 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
 
   // ---- the main dining room
   const M = REST.main, me = M.map((_, i) => edge(M, i));
-  // 0 top (the front: windows, the door to the toilets), 1 angled (kitchen door), 2 short wall by the kitchen, 3 behind the bar (the kitchen's own wall),
+  // 0 top (the front: windows, the doors to the yard), 1 angled (kitchen door), 2 short wall by the kitchen, 3 behind the bar (the kitchen's own wall),
   // 4 open to the entrance corridor, 5 angled (a window), 6 bottom (windows), 7 angled (the fire door), 8 left (opening to the side room, a window each end), 9 angled (a window)
-  const HALLDOOR = [7.6, 9.1, 2.45], KDOOR = [2.86, 3.86, 2.2], SIDEOPEN = [6.44, 11.48, 2.6];
-  if (late()) await breath(); for (const [i, g] of [[0, [HALLDOOR]], [1, [KDOOR]], [2, []], [5, []], [6, []], [7, []], [8, [SIDEOPEN]], [9, []]]) wall(me[i], g, RW, 0, me[i].len, REST_WALL);
+  const KDOOR = [2.86, 3.86, 2.2], SIDEOPEN = [6.44, 11.48, 2.6];
+  if (late()) await breath(); for (const [i, g] of [[0, [REST_DOOR]], [1, [KDOOR]], [2, []], [5, []], [6, []], [7, []], [8, [SIDEOPEN]], [9, []]]) wall(me[i], g, RW, 0, me[i].len, REST_WALL);
   // the pub's walls only go to 3m: carry the kitchen wall behind the bar, and the wall over the way in, up to the high ceiling
   if (late()) await breath(); R(-14.48, -8.88, -14.32, 0.44, 1.0, 3.5, RW); for (let z = 0.44; z < 5.1; z += 0.4) { const b = Math.min(5.2, z + 0.4), y = Math.max(restCeil(-14.55, z), restCeil(-14.55, b)) + 0.012, e = z < 2 ? -14.48 : -14.55; if (y > H + 0.01) R(e, z, e === -14.48 ? -14.32 : -14.25, b, y - H, (H + y) / 2, RW); }      // (stepped down with the slope at the way-in end)
   const over = edge([[-14.5, 5.16], [-14.5, 2.04], [-15.5, 2.04], [-15.5, 5.16]], 0);      // (edge 3: the nook by the kitchen door, then behind the bar)
-  if (late()) await breath(); dress(me[0], 'olive', [HALLDOOR], { from: 5.96, top: REST_EAVE }); dress(me[1], 'olive', [KDOOR], { top: 'ceil', corn: [1.72, 9] }); dress(me[2], 'olive', [], { top: 'ceil', corn: [0, 0] }); dress(me[3], 'olive', [], { to: 1.26, top: 'ceil' });
+  if (late()) await breath(); dress(me[0], 'olive', [REST_DOOR], { from: 5.96, top: REST_EAVE }); dress(me[1], 'olive', [KDOOR], { top: 'ceil', corn: [1.72, 9] }); dress(me[2], 'olive', [], { top: 'ceil', corn: [0, 0] }); dress(me[3], 'olive', [], { to: 1.26, top: 'ceil' });
   if (late()) await breath(); dress(me[8], 'cream', [SIDEOPEN], { from: 3.44, to: 15.3, top: REST_EAVE }); papered(over, 0, 3.12, 2.43, 0.065, 0.004, 0, DAMASK, 0.44, 'ceil');
   for (const [i, o] of [[0, { to: 5.96 }], [5, { from: 0.16 }], [6, {}], [7, {}], [9, {}], [8, { to: 3.44 }], [8, { from: 15.3 }]]) { if (late()) await breath(); const e = me[i], a = o.from || 0, b = o.to ?? e.len, ws = winsOf('main', i).filter(w => w.s > a && w.s < b); lining(e, ws, a, b, REST_EAVE + 0.06); dress(e, 'cream', ws.filter(w => w.y0 < 0.5).map(w => [w.s - w.w / 2 - 0.03, w.s + w.w / 2 + 0.03]), { from: a, to: b, top: REST_EAVE, d: D, rail: false }); for (const w of ws) { if (late()) await breath(); if (w.kind !== 'exit') winIn(e, w); } }
   { const x = -14.4, z = -8.88; R(x - 0.13, z - 0.11, x + 0.05, z + 0.12, 0.95, 0.475, OLIVE); k.texBox(0.178, 3.99 - 0.95, 0.226, x - 0.04, (3.99 + 0.95) / 2, z + 0.005, DAMASK, { tile: 0.44 }); R(x - 0.145, z - 0.125, x + 0.05, z + 0.12, 0.05, 0.95, 0x99966e); R(x - 0.145, z - 0.125, x + 0.05, z + 0.12, 0.13, 0.065, OLIVED); }
@@ -248,18 +239,6 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   // the opening between them: a white case, panelled inside
   for (const [e, a, b] of [[me[8], SIDEOPEN[0], SIDEOPEN[1]], [se[1], OPENS[0][0], OPENS[0][1]]]) for (const s of [a, b]) { const put = e.on(T + 0.006), out = s === a ? -1 : 1, x = e.X(s + out * 0.13); put(bev(0.2, 2.72, 0.03, 0.006), WHITE, PAINT, [x, 1.36, 0.013], null, SATIN); put(bev(0.23, 0.2, 0.045, 0.006), WHITE, PAINT, [x, 0.1, 0.02], null, SATIN); put(bev(0.24, 0.06, 0.06, 0.008), WHITE, PAINT, [x, 2.68, 0.026], null, SATIN); const pn = O.panel(0.12, 2.2); pn.translate(-0.06, 0, 0); put(pn, WHITE, PAINT, [x, 0.34, 0.028], null, SATIN); }
   for (const [e, a, b] of [[me[8], ...SIDEOPEN], [se[1], ...OPENS[0]]]) { e.on(T + 0.006)(moulding([[0, 0], [0.03, 0], [0.036, 0.02], [0.03, 0.05], [0.03, 0.15], [0.045, 0.17], [0.07, 0.2], [0.07, 0.22], [0, 0.22]], b - a + 0.56), WHITE, PAINT, [(e.X(a) + e.X(b)) / 2, 2.6, 0], null, { gloss: 0.4, grain: X1 }); }
-
-  // ---- the hall, the Ladies and the Gents
-  const HL = REST.hall, he = HL.map((_, i) => edge(HL, i));
-  const GENTSDOOR = [0.72, 1.62, 2.15], LADIESDOOR = [4.2, 5.1, 2.15];
-  wall(he[1]); wall(he[2], [GENTSDOOR, LADIESDOOR]); wall(he[3]); wall(he[4]);
-  if (late()) await breath(); dress(he[0], 'olive', [[1.72, 3.22, 2.45]]); dress(he[1], 'olive'); dress(he[2], 'olive', [GENTSDOOR, LADIESDOOR]); cased(he[3], 'hall', 3); dress(he[4], 'olive');
-  k.box(0.09, 0.95, 0.16, -23.6, 0.475, -19.625, OLIVE); k.texBox(0.085, H - 0.95, 0.155, -23.6, (H + 0.95) / 2, -19.625, DAMASK, { tile: 0.44 });      // (the sharp corner by the Ladies, boxed in)
-  const LD = REST.ladies, le = LD.map((_, i) => edge(LD, i)), GT = REST.gents, ge = GT.map((_, i) => edge(GT, i));
-  wall(le[0]); wall(le[3]); wall(ge[0]); wall(ge[1]); wall(ge[3]);
-  if (late()) await breath(); dress(le[0], 'tile'); dress(le[1], 'tile'); dress(le[2], 'tile', [[0.56, 1.46, 2.15]]); dress(le[3], 'tile');
-  if (late()) await breath(); dress(ge[0], 'tile'); dress(ge[1], 'tile'); dress(ge[2], 'tile', [[0.72, 1.62, 2.15]]); dress(ge[3], 'tile');
-  for (const w of winsOf('ladies', 0)) winIn(le[0], w); for (const w of winsOf('gents', 0)) winIn(ge[0], w);
 
   // ---- the kitchen extension
   const KX = REST.kitchen, ke = KX.map((_, i) => edge(KX, i));
@@ -347,9 +326,9 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
   if (late()) await breath(); for (const [x, z] of CH) chandelier(x, z, RH, 2.86);
   for (const x of [-36.1, -32.1]) chandelier(x, -2.64, H, 2.16);
   if (late()) await breath(); for (const [e, ss] of [[me[0], [0.38, 2.9, 5.66]], [me[5], [1.95, 5.3]], [me[6], [0.28, 3.3, 6.48, 9.5]], [me[8], [0.5, 3.05]], [me[9], [0.72, 3.9]]]) for (const s of ss) sconce(e, s, D);
-  for (const s of [4.9, 5.95, 12.0, 13.45, 14.9]) sconce(me[8], s, T + 0.006); for (const [e, s] of [[me[1], 0.5], [me[1], 4.55], [se[0], 3.3], [se[0], 6.5], [se[2], 1.35], [se[2], 4.9], [se[2], 8.45], [he[1], 1.2], [he[1], 4.1], [he[2], 2.9]]) sconce(e, s, T + 0.004);
+  for (const s of [4.9, 5.95, 12.0, 13.45, 14.9]) sconce(me[8], s, T + 0.006); for (const [e, s] of [[me[1], 0.5], [me[1], 4.55], [se[0], 3.3], [se[0], 6.5], [se[2], 1.35], [se[2], 4.9], [se[2], 8.45]]) sconce(e, s, T + 0.004);
   // (and what light there is all over: in the baking only)
-  for (let x = -28; x < -18; x += 3.1) for (let z = -13; z < 10; z += 3.1) if (inPoly(M, x, z)) lit(x, 2.9, z, 0.7, 5.2); for (const x of [-37.5, -34.1, -30.7]) for (const z of [-7.0, -2.6, 1.7]) lit(x, 2.5, z, 0.6, 4.8); for (const [x, z, w] of [[-18.5, -15.5, 0.6], [-18.5, -17.8, 0.6], [-21.0, -18.6, 0.6], [-23.3, -20.4, 1.1], [-21.4, -20.6, 1.1], [-19.6, -23.0, 1.1], [-17.6, -22.6, 1.1], [-18.5, -20.7, 1.1], [-13.0, -11.0, 0.6]]) lit(x, 2.6, z, w, 4.2);      // (bright and white in the toilets)
+  for (let x = -28; x < -18; x += 3.1) for (let z = -13; z < 10; z += 3.1) if (inPoly(M, x, z)) lit(x, 2.9, z, 0.7, 5.2); for (const x of [-37.5, -34.1, -30.7]) for (const z of [-7.0, -2.6, 1.7]) lit(x, 2.5, z, 0.6, 4.8); lit(-13.0, 2.6, -11.0, 0.6, 4.2);
   k.light(-23.0, 3.3, -2.0, 0xffd8a8, 3.6, 16); k.light(-34.1, 2.6, -4.0, 0xffd8a8, 2.6, 11);
 
   // ---------------------------------------------------------------- the bar: a pale stone top over split slate, lit from under its edge; the wine wall
@@ -413,9 +392,9 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
     plates(q, -0.36, -0.02, 14); plates(q, -0.1, 0.0, 9); q(turned([[0, 0], [0.045, 0], [0.07, 0.05], [0.075, 0.11], [0.05, 0.19], [0.028, 0.26], [0.026, 0.34], [0.036, 0.37], [0.03, 0.37], [0.022, 0.34], [0, 0.33]], 20), 0xf6f3ea, GLAZE, [0.15, 0, -0.06], null, SHINE); { const [x, z] = at(0.15, -0.06); inst(WHITES, surfMat, x, h + 0.25, z, 1, 1.35, 1.1, 1.35); inst(WHITES, surfMat, x, h + 0.28, z, 2.6, 1.2, 1.35, 1.2); }
     q(bev(0.2, 0.014, 0.22, 0.004), 0x8b5a2c, WOOD, [-0.66, 0.007, 0.06]); for (const [x, z, c] of [[-0.7, -0.1, 0x3a5a24], [-0.62, -0.1, 0xb9862c], [-0.66, -0.02, 0x2a1a12]]) { q(turned([[0, 0], [0.026, 0], [0.028, 0.01], [0.028, 0.13], [0.012, 0.17], [0.011, 0.21], [0, 0.212]], 12), c, GLAZE, [x, 0.0, z], null, SHINE); q(turned([[0, 0.212], [0.013, 0.212], [0.013, 0.23], [0, 0.232]], 10), 0xc8a050, METAL, [x, 0, z]); }
     const [ax, az] = at(0.5, 0), [bx, bz] = at(-0.36, 0); col(ax - 0.22, h, az - 0.2, ax + 0.22, h + 0.55, az + 0.2); col(bx - 0.13, h, bz - 0.13, bx + 0.13, h + 0.12, bz + 0.13); k.spawns.push(new THREE.Vector3(...(([x, z]) => [x, h + 0.08, z])(at(-0.62, 0.12)))); }
-  // the waiters' station by the toilets' door: cutlery, napkins and side plates ready for the next table
-  if (late()) await breath(); { const e = me[0], q = dresser(e, 5.96, 7.36, 0.42, 0.95, T + 0.01), x0 = 0; plates(q, x0 + 0.5, -0.04, 12, 0.085); plates(q, x0 + 0.31, -0.05, 8, 0.085); for (let i = 0; i < 7; i++) q(O.cham(0.15, 0.009, 0.15, 0.003), i % 2 ? 0x1c2440 : 0x27304f, FABRIC, [x0 + 0.42, 0.006 + i * 0.0095, 0.11]);
-    q(bev(0.3, 0.05, 0.24, 0.006), OAKD, WOOD, [x0 - 0.5, 0.025, -0.04]); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const g = O.flat([[-0.005, 0], [0.005, 0], [0.006, 0.17], [-0.006, 0.17]], 0.003); q(g, STEEL, METAL, [x0 - 0.6 + i * 0.1 + j * 0.011, 0.05 + j * 0.003, 0.05], [-Math.PI / 2, 0.05 * (j - 1.5), 0], SHINE); } }
+  // the waiters' station by the doors to the yard: cutlery, napkins and side plates ready for the next table
+  if (late()) await breath(); { const e = me[0], q = dresser(e, 5.98, 7.08, 0.42, 0.95, T + 0.01), x0 = 0; plates(q, x0 + 0.42, -0.04, 12, 0.085); plates(q, x0 + 0.23, -0.05, 8, 0.085); for (let i = 0; i < 7; i++) q(O.cham(0.15, 0.009, 0.15, 0.003), i % 2 ? 0x1c2440 : 0x27304f, FABRIC, [x0 + 0.33, 0.006 + i * 0.0095, 0.11]);
+    q(bev(0.3, 0.05, 0.24, 0.006), OAKD, WOOD, [x0 - 0.35, 0.025, -0.04]); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const g = O.flat([[-0.005, 0], [0.005, 0], [0.006, 0.17], [-0.006, 0.17]], 0.003); q(g, STEEL, METAL, [x0 - 0.45 + i * 0.1 + j * 0.011, 0.05 + j * 0.003, 0.05], [-Math.PI / 2, 0.05 * (j - 1.5), 0], SHINE); } }
 
   // ---------------------------------------------------------------- the far corner: the fire door, glazed like the windows, its bar across it, a taupe curtain drawn back beside it
   if (late()) await breath(); { const e = me[7], w = winsOf('main', 7).find(q => q.kind === 'exit'), put = e.on(T + 0.006), x = e.X(w.s), W = w.w, dh = 2.02; put(O.mitre(W + 0.06, w.y1 + 0.06, [[0, 0], [0, 0.06], [0.01, 0.068], [0.05, 0.068], [0.056, 0.06], [0.056, 0]]), WHITE, PAINT, [x, w.y1 / 2, 0], null, SATIN);
@@ -448,7 +427,7 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
     for (let i = 0; i < 6; i++) q(O.cham(0.17, 0.01, 0.17, 0.003), i % 2 ? 0xf3f0e6 : 0xfbf9f2, FABRIC, [-0.6, 0.006 + i * 0.0105, 0.06]);
     col(cx + 0.29, h, cz - 0.19, cx + 0.71, h + 0.19, cz + 0.13); col(cx + 0.99, h, cz - 0.11, cx + 1.21, h + 0.3, cz + 0.11); col(cx - 1.27, h, cz - 0.12, cx - 0.76, h + 0.12, cz + 0.12); k.spawns.push(new THREE.Vector3(cx - 0.12, 0.95, cz)); }
 
-  // ---------------------------------------------------------------- doors: the kitchen's swing doors (propped open), the toilets
+  // ---------------------------------------------------------------- doors: the kitchen's swing doors (propped open), the glazed pair to the yard
   const leaf = (e, s, sd, w, kitchen, out = -1, flip = 1) => {        // a door leaf hinged at s on edge e, folded back against the wall (out = which side)
     const [hx, hz] = e.at(s, out * T), a = Math.atan2(-e.nz * out, e.nx * out), q = O.placer(k.parts, hx, hz, a), DH = 2.06, c = kitchen ? 0xe9e4d6 : WHITE;      // (its own space: x out from the hinge, z through it)
     q(bev(w, DH, 0.042, 0.004), c, PAINT, [w / 2, DH / 2 + 0.015, 0], null, SATIN);
@@ -460,54 +439,26 @@ export async function buildRestaurant(k, scene, { chairsAt = [], tables = [] } =
     for (const y of [0.22, 1.05, 1.86]) q(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), kitchen ? 0xbcc0c4 : BRASS, METAL, [0.004, y, -sd * 0.026 * flip], null, SHINE); };
   if (late()) await breath(); leaf(me[1], KDOOR[0] + 0.02, 1, 0.48, true); leaf(me[1], KDOOR[1] - 0.02, -1, 0.48, true);
   const plaque = (e, s, y, text, w, h, size) => { const [x, z] = e.at(s, T + 0.032); k.label(text, w, h, [x, y, z], [0, e.rz, 0], { bg: '#4a4930', fg: '#ead9a4', border: '#c9a75a', size }); e.on(T + 0.008)(bev(w + 0.03, h + 0.03, 0.02, 0.005), GILT, METAL, [e.X(s), y, 0.011], null, { gloss: 0.6 }); };
-  plaque(me[1], (KDOOR[0] + KDOOR[1]) / 2, 2.44, 'KITCHEN — STAFF ONLY', 0.8, 0.15, 50); plaque(me[0], (HALLDOOR[0] + HALLDOOR[1]) / 2, 2.67, 'TOILETS', 0.56, 0.15, 52);
-  for (const [g, nm] of [[GENTSDOOR, 'GENTLEMEN'], [LADIESDOOR, 'LADIES']]) { leaf(he[2], g[0] + 0.02, 1, 0.86, false); plaque(he[2], (g[0] + g[1]) / 2, 2.38, nm, 0.62, 0.14, 52); }
-
-  // ---------------------------------------------------------------- the hall: a console table with flowers under a small gilt mirror, prints, an extinguisher
-  if (late()) await breath(); { const x = -20.15, z = -15.35, q = O.placer(k.parts, x, z, Math.PI / 2); blk(x - 0.15, z - 0.55, x + 0.15, z + 0.55, 0.84); col(x - 0.15, 0.7, z - 0.55, x + 0.15, 0.84, z + 0.55); q(bev(1.12, 0.03, 0.31, 0.01, 2), OAK, WOOD, [0, 0.825, 0], null, { gloss: 0.5, grain: X1 }); q(bev(1.0, 0.13, 0.25, 0.004), OAKD, WOOD, [0, 0.745, 0], null, { gloss: 0.4, grain: X1 }); for (const s of [-1, 1]) O.front(shift(q, s * 0.25, 0.745, 0.118), 0.46, 0.1, [0, 0, 0], 0, { drawer: true }); q(bev(0.98, 0.022, 0.22, 0.006), OAK, WOOD, [0, 0.17, 0], null, { gloss: 0.4, grain: X1 });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) q(turned([[0, 0], [0.016, 0], [0.02, 0.05], [0.014, 0.1], [0.024, 0.14], [0.024, 0.2], [0.014, 0.24], [0.021, 0.46], [0.014, 0.58], [0.024, 0.62], [0.024, 0.7], [0, 0.7]], 10), OAKD, WOOD, [sx * 0.47, 0, sz * 0.095], null, { gloss: 0.45, grain: Y1 });
-    q(turned([[0, 0], [0.05, 0], [0.066, 0.05], [0.06, 0.12], [0.034, 0.18], [0.04, 0.21], [0.034, 0.21], [0.028, 0.18], [0, 0.16]], 18), 0x8aa3ad, GLAZE, [0.26, 0.84, 0], null, SHINE); inst(WHITES, surfMat, x, 0.95, z - 0.26, 1, 1.3, 1.1, 1.3); for (let i = 0; i < 5; i++) q(new THREE.BoxGeometry(0.1, 0.0015, 0.21), i % 2 ? 0xd9e2d6 : 0x9fae8c, PAINT, [-0.2 + i * 0.002, 0.842 + i * 0.0016, 0.0], [0, 0.06 * i - 0.1, 0]);
-    const e = he[4], [mx, mz] = e.at(e.len / 2, T + 0.02); O.giltFrame(shift(e.on(T + 0.006), e.X(e.len / 2), 1.62, 0), 0.72, 0.59, 0.08); pics.add(O.SHEET.loo, 0.73, 0.6, [mx, 1.62, mz], e.rz); }
-  picture(he[1], 2.65, 1.62, 'boats', 0.66, 0.48, 0.055); picture(he[1], 4.85, 1.62, 'shells', 0.3, 0.3, 0.045); picture(me[1], 1.8, 3.22, 'oyster', 0.4, 0.4, 0.055); picture(me[3], 0.63, 1.7, 'shells', 0.42, 0.42, 0.055);
-  { const [x, z] = he[1].at(0.45, T + 0.014); extinguisher(k, x, z, he[1].rz, 'H2O'); const [x2, z2] = he[0].at(1.4, T + 0.006); lightSwitch(k, x2, 1.25, z2, he[0].rz, 2); }
-
-  // ---------------------------------------------------------------- the Ladies: two cubicles, a marble-topped vanity under a mirror; the Gents: three urinals, a cubicle, two basins
-  const CHROME = 0xd3d7db, WHT = 0xfbfbf8, LAM = 0xcfc6a0, LAMD = 0xbfb58c;
-  const PAN = O.thing(p => { const g = turned([[0, 0], [0.105, 0], [0.11, 0.012], [0.098, 0.05], [0.1, 0.14], [0.15, 0.27], [0.178, 0.355], [0.182, 0.385], [0.174, 0.396], [0.13, 0.396], [0.122, 0.37], [0.08, 0.25], [0.0, 0.22]], 26); g.scale(1, 1, 1.28); p(g, WHT, GLAZE, [0, 0, 0.44], null, SHINE); p(bev(0.2, 0.38, 0.3, 0.03, 3), WHT, GLAZE, [0, 0.2, 0.17], null, SHINE);
-    p(bev(0.38, 0.36, 0.17, 0.02, 3), WHT, GLAZE, [0, 0.57, 0.1], null, SHINE); p(bev(0.395, 0.03, 0.185, 0.01, 2), WHT, GLAZE, [0, 0.765, 0.1], null, SHINE); p(turned([[0, 0], [0.021, 0], [0.021, 0.006], [0, 0.008]], 14), CHROME, METAL, [0, 0.78, 0.1], null, SHINE);
-    const st = turned([[0.108, 0], [0.184, 0], [0.19, 0.008], [0.184, 0.018], [0.116, 0.018], [0.108, 0.01], [0.108, 0]], 26); st.scale(1, 1, 1.26); p(st, WHT, PAINT, [0, 0.4, 0.44], null, { gloss: 0.6 }); const ld = turned([[0, 0], [0.184, 0], [0.19, 0.008], [0.18, 0.018], [0, 0.021]], 26); ld.scale(1, 1, 1.24); ld.rotateX(Math.PI / 2 + 0.12); p(ld, WHT, PAINT, [0, 0.645, 0.215], [0, Math.PI, 0], { gloss: 0.6 });
-    for (const s of [-1, 1]) p(new THREE.CylinderGeometry(0.01, 0.01, 0.05, 8), CHROME, METAL, [s * 0.075, 0.412, 0.212], [0, 0, Math.PI / 2], SHINE); });
-  const cubicle = (x0, x1, zBack, zFront) => { const d0 = Math.sign(zFront - zBack), zb = zBack + d0 * 0.026, mid = (zb + zFront) / 2, len = Math.abs(zFront - zb), tx = (x0 + x1) / 2;
-    for (const x of [x0, x1]) { blk(x - 0.02, Math.min(zb, zFront), x + 0.02, Math.max(zb, zFront), 2.05); col(x - 0.02, 0.1, Math.min(zb, zFront), x + 0.02, 2.05, Math.max(zb, zFront)); S(bev(0.03, 1.87, len, 0.003), LAM, PAINT, [x, 1.085, mid], null, SATIN); S(bev(0.036, 0.03, len + 0.03, 0.004), CHROME, METAL, [x, 2.035, mid], null, SHINE);
-      S(turned([[0, 0], [0.032, 0], [0.034, 0.006], [0.014, 0.014], [0.012, 0.15], [0, 0.15]], 12), CHROME, METAL, [x, 0, zFront - d0 * 0.12], null, SHINE); S(bev(0.02, 1.95, 0.034, 0.003), CHROME, METAL, [x, 1.08, zBack + d0 * 0.016], null, SHINE); }
-    S(bev(x1 - x0 + 0.04, 0.045, 0.04, 0.008), CHROME, METAL, [tx, 2.04, zFront], null, SHINE); blk(x0, zFront - 0.02, x0 + 0.12, zFront + 0.02, 2.05); S(bev(0.12, 1.87, 0.03, 0.003), LAM, PAINT, [x0 + 0.06, 1.085, zFront], null, SATIN);
-    const dw = x1 - x0 - 0.14, a = -d0 * 0.9, q = O.placer(k.parts, x0 + 0.12, zFront, a); q(bev(dw, 1.84, 0.03, 0.003), LAMD, PAINT, [dw / 2, 1.07, 0], null, SATIN); for (const f of [-1, 1]) { q(turned([[0, 0], [0.024, 0], [0.024, 0.008], [0.012, 0.012], [0.012, 0.022], [0, 0.024]], 14).rotateX(Math.PI / 2), CHROME, METAL, [dw - 0.07, 1.0, f * 0.0152], [0, f < 0 ? Math.PI : 0, 0], SHINE); q(new THREE.BoxGeometry(0.022, 0.011, 0.002), 0x2f9e4f, PAINT, [dw - 0.07, 1.045, f * 0.0165]); } for (const y of [0.3, 1.8]) q(bev(0.05, 0.07, 0.04, 0.006), CHROME, METAL, [0.0, y, 0], null, SHINE); q(O.rod([[dw / 2, 1.74, 0.016 * d0], [dw / 2, 1.73, 0.05 * d0], [dw / 2, 1.765, 0.06 * d0]], 0.006, 6, 6), CHROME, METAL, null, null, SHINE);
-    for (let t = 0; t <= 4; t++) { const bx = x0 + 0.12 + Math.cos(0.9) * dw * t / 4, bz = zFront + Math.sin(0.9) * dw * t / 4 * d0; k.blockers.push({ x0: bx - 0.03, x1: bx + 0.03, z0: bz - 0.03, z1: bz + 0.03, y1: 1.95, pad: 0.15 }); }   // (the door's footprint: a row of posts)
-    inst(PAN, surfMat, tx, 0, zBack + d0 * 0.005, d0 > 0 ? 0 : Math.PI); blk(tx - 0.2, Math.min(zBack, zBack + d0 * 0.7), tx + 0.2, Math.max(zBack, zBack + d0 * 0.7), 0.45); col(tx - 0.19, 0, Math.min(zBack, zBack + d0 * 0.66), tx + 0.19, 0.41, Math.max(zBack, zBack + d0 * 0.66)); col(tx - 0.19, 0, Math.min(zBack, zBack + d0 * 0.19), tx + 0.19, 0.78, Math.max(zBack, zBack + d0 * 0.19));
-    { const rx = x1 - 0.016, rz = zBack + d0 * 0.66; S(bev(0.012, 0.05, 0.05, 0.006), CHROME, METAL, [rx - 0.006, 0.76, rz], null, SHINE); S(O.rod([[rx - 0.01, 0.76, rz], [rx - 0.062, 0.757, rz], [rx - 0.066, 0.75, rz + d0 * 0.03], [rx - 0.066, 0.75, rz + d0 * 0.15]], 0.005, 9, 6), CHROME, METAL, null, null, SHINE); looRoll(k, rx - 0.066, 0.697, rz + d0 * 0.085, Math.PI / 2, true); }
-    { const g = turned([[0, 0], [0.045, 0], [0.05, 0.01], [0.052, 0.1], [0.03, 0.12], [0.008, 0.13], [0.008, 0.36], [0.014, 0.38], [0, 0.39]], 14); S(g, CHROME, METAL, [x0 + 0.12, 0, zBack + d0 * 0.12], null, SHINE); } };
-  if (late()) await breath(); cubicle(-23.86, -22.9, -21.72, -20.5); cubicle(-22.9, -21.94, -21.72, -20.5); if (late()) await breath(); cubicle(-20.3, -19.3, -23.72, -22.4);
-  for (const x of [-23.02, -22.06]) { S(bev(0.16, 0.5, 0.34, 0.02, 2), 0xf1f0ea, PAINT, [x - 0.02, 0.26, -21.5], null, SATIN); S(bev(0.15, 0.03, 0.2, 0.01), 0xd9d8d0, PAINT, [x - 0.02, 0.515, -21.46], null, SATIN); }      // (a sanitary bin in each)
-  const vanity = (x, z0, z1, n) => { const m = (z0 + z1) / 2, w = z1 - z0; blk(x - 0.48, z0, x, z1, 0.86); col(x - 0.5, 0.8, z0, x, 0.86, z1); S(bev(0.52, 0.045, w + 0.04, 0.01, 2), 0xe9e4d8, STONE, [x - 0.26, 0.8375, m], null, { gloss: 0.75 }); S(bev(0.018, 0.1, w + 0.04, 0.005), 0xe9e4d8, STONE, [x - 0.01, 0.91, m], null, { gloss: 0.75 }); R(x - 0.44, z0 + 0.02, x, z1 - 0.02, 0.68, 0.475, OLIVED); R(x - 0.4, z0 + 0.03, x, z1 - 0.03, 0.135, 0.0675, 0x2b2a22);
-    const nd = Math.max(2, Math.round(w / 0.42)), fw = (w - 0.06) / nd; for (let i = 0; i < nd; i++) { const g = O.panel(fw - 0.03, 0.62); g.translate(-(fw - 0.03) / 2, 0, 0); S(bev(0.016, 0.65, fw - 0.012, 0.004), OLIVE, PAINT, [x - 0.447, 0.485, z0 + 0.03 + (i + 0.5) * fw], null, SATIN); S(g, OLIVE, PAINT, [x - 0.4555, 0.175, z0 + 0.03 + (i + 0.5) * fw], [0, -Math.PI / 2, 0], SATIN); S(new THREE.SphereGeometry(0.013, 10, 7), BRASS, METAL, [x - 0.475, 0.72, z0 + 0.03 + (i + 0.5 + (i % 2 ? -0.38 : 0.38)) * fw], null, SHINE); }
-    for (let i = 0; i < n; i++) { const z = z0 + (i + 0.5) * w / n; S(turned([[0, 0.0], [0.07, 0], [0.12, 0.02], [0.165, 0.075], [0.172, 0.11], [0.166, 0.114], [0.158, 0.106], [0.11, 0.036], [0.02, 0.022], [0, 0.022]], 28), WHT, GLAZE, [x - 0.27, 0.86, z], null, SHINE); S(turned([[0, 0.0225], [0.018, 0.0235], [0.016, 0.026], [0, 0.027]], 12), CHROME, METAL, [x - 0.27, 0.86, z], null, SHINE); col(x - 0.44, 0.86, z - 0.17, x - 0.1, 0.975, z + 0.17);
-      S(turned([[0, 0], [0.024, 0], [0.024, 0.008], [0.014, 0.014], [0.013, 0.16], [0, 0.17]], 12), CHROME, METAL, [x - 0.065, 0.86, z], null, SHINE); S(O.rod([[x - 0.065, 1.0, z], [x - 0.068, 1.06, z], [x - 0.12, 1.085, z], [x - 0.18, 1.06, z], [x - 0.19, 1.02, z]], 0.0095, 12, 8), CHROME, METAL, null, null, SHINE); S(bev(0.012, 0.012, 0.075, 0.004), CHROME, METAL, [x - 0.065, 1.03, z + 0.035], null, SHINE); }
-    const sz = n > 1 ? m : z1 - 0.12; for (const [dz, c] of [[-0.045, 0x6a4a24], [0.045, 0xe9e6da]]) { S(turned([[0, 0], [0.03, 0], [0.032, 0.006], [0.032, 0.11], [0.012, 0.13], [0.01, 0.14], [0, 0.14]], 14), c, GLAZE, [x - 0.12, 0.86, sz + dz], null, SHINE); S(O.rod([[x - 0.12, 0.99, sz + dz], [x - 0.12, 1.025, sz + dz], [x - 0.155, 1.028, sz + dz], [x - 0.162, 1.018, sz + dz]], 0.004, 8, 6), 0x1b1b1e, PAINT, null, null, SATIN); }      // soap and hand cream
-    const mw = w - 0.06, mh = 0.8, my = 1.52; O.giltFrame((g, c, kd, at, rot, o) => { if (rot) { if (rot[2]) g.rotateZ(rot[2]); if (rot[0]) g.rotateX(rot[0]); } if (at) g.translate(...at); S(g, c, kd, [x - 0.014, my, m], [0, -Math.PI / 2, 0], o); }, mw - 0.1, mh - 0.1, 0.06, { beads: true, carve: false }); pics.add(O.SHEET.loo, mw - 0.09, mh - 0.09, [x - 0.03, my, m], -Math.PI / 2);
-    S(bev(0.05, 0.05, mw * 0.72, 0.012), BRASS, METAL, [x - 0.03, 2.045, m], null, SHINE); glow.add(() => new THREE.CylinderGeometry(0.02, 0.02, mw * 0.68, 12).rotateX(Math.PI / 2), () => [1, 0.97, 0.88], [x - 0.085, 2.03, m]); for (const s of [-1, 1]) S(bev(0.07, 0.03, 0.02, 0.005), BRASS, METAL, [x - 0.06, 2.035, m + s * mw * 0.34], null, SHINE); k.halo(x - 0.1, 2.03, m, 0.5, 0xffeecb); lit(x - 0.5, 2.0, m, 0.9, 3.0); };
-  if (late()) await breath(); vanity(-20.472, -21.62, -20.7, 1); if (late()) await breath(); vanity(-16.832, -22.1, -20.55, 2);
-  // the urinals: a slab of porcelain with its bowl, a flush pipe up to the long one under the window, a screen between each
-  if (late()) await breath(); { const z = -23.72 + 0.012, URN = O.thing(p => { const pts = []; for (let i = 0; i <= 20; i++) { const a = i / 20 * Math.PI; pts.push([-0.17 * Math.cos(a), 0.44 + 0.17 * Math.sin(a) * 0.55]); } for (let i = 0; i <= 20; i++) { const a = i / 20 * Math.PI; pts.push([0.17 * Math.cos(a), 0.17 - 0.17 * Math.sin(a)]); } p(O.flat(pts, 0.05), WHT, GLAZE, [0, 0, 0], null, SHINE);
-      p(O.relief(0.33, 0.58, 16, 16, (x, y) => { const u = (x - 0.165) / 0.165, v = y / 0.58, hw = Math.sqrt(Math.max(0, 1 - u * u)); return hw * (0.05 + 0.2 * Math.exp(-((v - 0.14) ** 2) / 0.02) * (v < 0.14 ? 1 : 1) + 0.05 * v); }).translate(-0.165, 0, 0), WHT, GLAZE, [0, 0.0, 0.03], null, SHINE);
-      const b = turned([[0, 0.0], [0.05, 0.0], [0.11, 0.05], [0.145, 0.13], [0.152, 0.18], [0.144, 0.184], [0.132, 0.17], [0.09, 0.08], [0, 0.05]], 24); b.scale(1, 1, 0.95); p(b, WHT, GLAZE, [0, 0.0, 0.17], null, SHINE); p(new THREE.CylinderGeometry(0.016, 0.016, 0.006, 10), CHROME, METAL, [0, 0.055, 0.17], null, SHINE); p(bev(0.05, 0.02, 0.05, 0.006), 0x3f8fd8, PAINT, [0.03, 0.068, 0.19], null, SATIN);
-      p(turned([[0, 0], [0.03, 0], [0.034, -0.02], [0.02, -0.05], [0.02, -0.16], [0, -0.16]].reverse(), 12), CHROME, METAL, [0, 0.0, 0.13], null, SHINE); p(new THREE.CylinderGeometry(0.009, 0.009, 0.42, 8), CHROME, METAL, [0, 0.72, 0.035], null, SHINE); p(turned([[0, 0], [0.02, 0], [0.02, 0.03], [0, 0.034]], 12), CHROME, METAL, [0, 0.52, 0.035], null, SHINE); }, false);
-    for (let i = 0; i < 3; i++) { const ux = -18.9 + i * 0.75; inst(URN, surfMat, ux, 0.56, z, 0); blk(ux - 0.22, -23.72, ux + 0.22, -23.32, 1.1); col(ux - 0.17, 0.5, -23.72, ux + 0.17, 1.1, -23.38); if (i < 2) { S(bev(0.022, 0.86, 0.42, 0.006), LAM, PAINT, [ux + 0.375, 1.02, -23.5], null, SATIN); for (const y of [0.72, 1.32]) S(bev(0.05, 0.05, 0.05, 0.006), CHROME, METAL, [ux + 0.375, y, -23.695], null, SHINE); } }
-    S(new THREE.CylinderGeometry(0.012, 0.012, 1.56, 10), CHROME, METAL, [-18.15, 1.5, z + 0.035], [0, 0, Math.PI / 2], SHINE); S(O.rod([[-17.37, 1.5, z + 0.035], [-17.33, 1.49, z + 0.035], [-17.325, 1.4, z + 0.035], [-17.325, 0.04, z + 0.035]], 0.012, 12, 8), CHROME, METAL, null, null, SHINE); }
-  for (const [x, z] of [[-23.3, -20.25], [-21.2, -20.5], [-19.6, -22.0], [-17.9, -22.9], [-18.4, -20.7]]) { S(turned([[0.07, 0], [0.085, -0.004], [0.088, 0]].reverse(), 20), 0xf3f1ea, PAINT, [x, H, z]); glow.add(() => { const g = new THREE.CircleGeometry(0.071, 18); g.rotateX(Math.PI / 2); return g; }, () => [1, 0.98, 0.93], [x, H - 0.003, z]); k.halo(x, H - 0.05, z, 0.5, 0xfff2da); }
-  // hand dryers, bins, a cloakroom picture, the switches by the doors
-  const dryer = (e, s) => { const q = e.on(T + 0.012), x = e.X(s), y = 1.2; q(bev(0.26, 0.3, 0.16, 0.05, 4), CHROME, METAL, [x, y, 0.08], null, { gloss: 0.95 }); q(turned([[0, 0], [0.03, 0], [0.034, -0.02], [0.034, -0.05], [0.026, -0.05], [0.024, -0.01]].reverse(), 14), 0x2b2c30, PAINT, [x, y - 0.14, 0.09]); q(new THREE.CylinderGeometry(0.011, 0.011, 0.004, 12), 0x1e62c8, GLAZE, [x + 0.07, y - 0.09, 0.1605], [Math.PI / 2, 0, 0], SHINE); };
-  dryer(le[2], 0.3); dryer(ge[2], 2.25); for (const [x, z] of [[-20.62, -20.2], [-17.0, -20.1]]) { S(turned([[0, 0], [0.11, 0], [0.115, 0.01], [0.115, 0.4], [0.12, 0.41], [0.118, 0.43], [0.06, 0.46], [0, 0.465]], 20), CHROME, METAL, [x, 0, z], null, SHINE); blk(x - 0.12, z - 0.12, x + 0.12, z + 0.12, 0.45); }
-  picture(ge[3], 2.0, 1.55, 'boats', 0.5, 0.36, 0.045, T + 0.012); picture(le[2], 2.7, 1.55, 'oyster', 0.34, 0.34, 0.045, T + 0.012);
+  plaque(me[1], (KDOOR[0] + KDOOR[1]) / 2, 2.44, 'KITCHEN — STAFF ONLY', 0.8, 0.15, 50);
+  // the way out to the yard: a pair of glazed doors in a dark frame right through the wall, a light over them, standing open into the room. Flat all the way:
+  // the metal sill and the mat have nothing solid to them
+  if (late()) await breath(); { const e = me[0], [a, b, top] = REST_DOOR, mid = (a + b) / 2, put = e.on(0), DK = 0x2a211e, DKL = 0x3a2f2a, J = 0.07, Z0 = -0.175, Z1 = 0.105, dep = Z1 - Z0, zm = (Z0 + Z1) / 2, TR = 2.1, g = { gloss: 0.45, grain: Y1 }, PANE = new THREE.BoxGeometry(1, 1, 0.006); PANE.deleteAttribute('uv');
+    const pane = (x, y, z, w, h, ry) => inst(PANE, O.glassMat, x, y, z, ry, w, h, 1);
+    for (const s of [a, b]) put(bev(J, top, dep, 0.006), DK, WOOD, [e.X(s + (s === a ? 1 : -1) * (J / 2 - 0.03)), top / 2, zm], null, g);      // (from just outside the brick to just inside the plaster)
+    put(bev(b - a + 0.06, J, dep, 0.006), DK, WOOD, [e.X(mid), top - J / 2 + 0.03, zm], null, { gloss: 0.45, grain: X1 }); put(bev(b - a - 0.05, 0.07, 0.1, 0.006), DK, WOOD, [e.X(mid), TR + 0.035, 0], null, { gloss: 0.45, grain: X1 });
+    { const [x, z] = e.at(mid, 0); pane(x, (TR + 0.07 + top - 0.04) / 2, z, b - a - 0.08, top - TR - 0.11, e.rz); put(bev(0.035, top - TR - 0.1, 0.05, 0.004), DK, WOOD, [e.X(mid), (TR + 0.07 + top - 0.04) / 2, 0], null, g); }
+    put(bev(b - a - 0.04, 0.012, dep + 0.03, 0.004), 0x8d8a80, METAL, [e.X(mid), 0.006, zm], null, { gloss: 0.6 });      // the sill, over the joint between the boards and the yard
+    for (const sd of [-1, 1]) { const s = sd < 0 ? a + J - 0.03 : b - J + 0.03, w = (b - a) / 2 - J + 0.025, DH = TR - 0.03, [hx, hz] = e.at(s, T + 0.02), q = O.placer(k.parts, hx, hz, Math.atan2(-e.nz, e.nx)), y = (v) => v + 0.02;      // (each leaf's own space: x from its hinge into the room)
+      for (const x of [0.045, w - 0.045]) q(bev(0.09, DH, 0.045, 0.005), DK, WOOD, [x, y(DH / 2), 0], null, g); q(bev(w - 0.17, 0.1, 0.045, 0.005), DK, WOOD, [w / 2, y(DH - 0.05), 0], null, { gloss: 0.45, grain: X1 }); q(bev(w - 0.17, 0.26, 0.045, 0.005), DK, WOOD, [w / 2, y(0.13), 0], null, { gloss: 0.45, grain: X1 });
+      for (const f of [-1, 1]) { for (const [cx, cy, W2, H2] of [[w / 2, y(0.27), w - 0.18, 0.02], [w / 2, y(DH - 0.11), w - 0.18, 0.02]]) q(bev(W2, H2, 0.014, 0.004), DKL, WOOD, [cx, cy, f * 0.012], null, SATIN); q(new THREE.BoxGeometry(w - 0.02, 0.16, 0.003), 0xb9a06a, METAL, [w / 2, y(0.1), f * 0.0235], null, { gloss: 0.7 });
+        q(new THREE.CylinderGeometry(0.011, 0.011, 0.5, 12), BRASS, METAL, [w - 0.05, 1.08, f * 0.068], null, SHINE); for (const v of [-0.2, 0.2]) q(new THREE.CylinderGeometry(0.008, 0.008, 0.045, 8), BRASS, METAL, [w - 0.05, 1.08 + v, f * 0.045], [Math.PI / 2, 0, 0], SHINE); }      // (a brass pull each side, a plate along the bottom for feet)
+      for (const v of [0.25, 1.05, 1.85]) q(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 8), BRASS, METAL, [0.0, v, sd * 0.027], null, SHINE); q(bev(0.2, 0.055, 0.05, 0.008), 0x8f9297, METAL, [0.16, y(DH - 0.05), sd * 0.047], null, SATIN);      // hinges; the closer
+      const [px, pz] = e.at(s, T + 0.02 + w / 2); pane(px, y((0.26 + DH - 0.1) / 2), pz, w - 0.17, DH - 0.35, Math.atan2(-e.nz, e.nx));
+      for (let t = 0; t <= 4; t++) { const [x, z] = e.at(s, T + 0.02 + w * t / 4); k.blockers.push({ x0: x - 0.03, x1: x + 0.03, z0: z - 0.03, z1: z + 0.03, y1: 2.1, pad: 0.15 }); } const [cx0, cz0] = e.at(s, T), [cx1, cz1] = e.at(s, T + 0.02 + w); col(Math.min(cx0, cx1) - 0.025, 0, Math.min(cz0, cz1), Math.max(cx0, cx1) + 0.025, DH, Math.max(cz0, cz1)); }      // (an open leaf is solid: a row of posts)
+    { const [x, z] = e.at(mid, 0.62); S(bev(1.18, 0.012, 0.74, 0.004), 0x1d1a18, FABRIC, [x, 0.006, z]); k.label('THE\nOYSTERFLEET', 1.14, 0.7, [x, 0.0135, z], [-Math.PI / 2, 0, e.rz + Math.PI], { bg: '#3a342c', fg: '#b3a27a', border: '#1d1a18', size: 62 }); }      // the mat, to be read as you come in
+    { const [x, z] = e.at(mid, T + 0.036); k.label('EXIT', 0.36, 0.135, [x, 2.7, z], [0, e.rz, 0], { tex: exitTex() }); e.on(T + 0.008)(bev(0.38, 0.155, 0.025, 0.006), 0xf2f0e8, PAINT, [e.X(mid), 2.7, 0.0125], null, SATIN); } }
+  picture(me[1], 1.8, 3.22, 'oyster', 0.4, 0.4, 0.055); picture(me[3], 0.63, 1.7, 'shells', 0.42, 0.42, 0.055);
+  { const [x, z] = me[0].at(9.14, T + 0.006); lightSwitch(k, x, 1.25, z, me[0].rz, 2); }
 
   // ---------------------------------------------------------------- the kitchen extension: dry stores, the walk-in cold room, pastry, the prep island
   { const SS = 0xc8ccd2, SSL = 0xdfe2e6, SSD = 0x9aa0a8;

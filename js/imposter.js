@@ -1076,7 +1076,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     for (const zz of [-21.9, -19.4, -16.9, -14.4, -11.9, -9.4, -6.9]) { const [a1, b1] = P(12.0, zz), [a2, b2] = P(16.4, zz); x.strokeStyle = '#ddd'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); }
     { const pts = [[7.3, -10.0], [9.4, -10.0], [9.4, -11.8], [7.3, -11.8]]; poly(pts, '#c8102e', '', 10, '#111'); }
     // the restaurant
-    poly(REST.main, '#5a2a1e', 'RESTAURANT', 17); poly(REST.kitchen, '#e0e0e0', 'R. KITCHEN', 11); poly(REST.hall, '#b49a7a', '', 10);
+    poly(REST.main, '#5a2a1e', 'RESTAURANT', 17); poly(REST.kitchen, '#e0e0e0', 'R. KITCHEN', 11);
     // the pub
     room(-9.72, 6.12, -8.88, 7.92, '#7a3b3b', '');
     room(-9.72, -3.48, -8.88, -0.24, '#8d5a3a', 'RAISED BOOTHS', 13);
