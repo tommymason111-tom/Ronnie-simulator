@@ -32,9 +32,14 @@ function draw(rnd) {
   cell('fill', (w, h) => { let on = true; wander(w, h, 0, (a, b) => { seg(a, b, 20, [120, 106, 88], 0.1); if (rnd() < 0.04) on = !on; seg(a, b, 3, [66, 58, 48], 0.75); if (on) seg([a[0], a[1] + R(-3, 3)], [b[0], b[1] + R(-3, 3)], R(5, 13), [[190, 168, 132], [176, 154, 120], [204, 184, 148]][Math.floor(rnd() * 3)], 0.8); }); });
   cell('kerb', (w, h) => { for (let i = 0; i < 2; i++) { const x = i * w / 2; g.fillStyle = rgb([[152, 142, 128], [144, 135, 122]][i], 0.94); g.fillRect(x, 10, w / 2, h - 20); for (let j = 0; j < 30; j++) blot(x + R(10, w / 2 - 10), R(16, h - 16), R(8, 34), R(5, 20), j % 2 ? [172, 162, 146] : [122, 112, 98], 0.16); g.fillStyle = rgb([78, 68, 58], 0.85); g.fillRect(x, 10, 5, h - 20); } specks(1500, 0, 12, w, h - 12, [[96, 86, 74], [196, 186, 170]], 0.5); for (const y of [9, h - 12]) for (let x = 0; x < w; x += 6) { g.fillStyle = rgb([72, 62, 52], R(0.35, 0.85)); g.fillRect(x, y + R(-1, 1), 7, R(2, 5)); } });
   inFilm(g, W, H); // (what's clear keeps the colour of what's next to it, not black, or every mark would have a dark rim from further off)
+  return clearTex(g, W, H, AT);
+}
+// a picture that's mostly clear, as a texture: what's clear keeps the colour of what's next to it
+export function clearTex(g, W, H, AT) {
   const d = g.getImageData(0, 0, W, H).data, out = new Uint8Array(d.length); for (const n in AT) { const [x, y, w, h] = AT[n]; let r = 0, v = 0, b = 0, s = 0; for (let j = y; j < y + h; j += 2) for (let i = x; i < x + w; i += 2) { const q = (j * W + i) * 4, a = d[q + 3]; r += d[q] * a; v += d[q + 1] * a; b += d[q + 2] * a; s += a; } r /= s || 1; v /= s || 1; b /= s || 1; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const q = (j * W + i) * 4, a = d[q + 3], k = Math.min(1, a / 40); out[q] = r + (d[q] - r) * k; out[q + 1] = v + (d[q + 1] - v) * k; out[q + 2] = b + (d[q + 2] - b) * k; out[q + 3] = a; } }
   const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
+
 
 export function yardMarks(scene, rnd) {
   const P = [], U = [], N = [], quad = (q, n) => { for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...q[i].slice(0, 3)); U.push(q[i][3], q[i][4]); N.push(...n); } };
