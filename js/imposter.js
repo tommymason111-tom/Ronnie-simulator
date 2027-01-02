@@ -60,7 +60,7 @@ export const TASKS = [
   { id: 'barrel', name: 'Change the barrel', room: 'CELLAR HATCH', at: [4.5, -7.6], kind: 'coupler', o: { title: 'CHANGE THE BARREL' } },
   { id: 'till', name: 'Take a card payment', room: 'THE BAR', at: [1.7, -4.2], kit: [2.5, 1.08, -4.2, -Math.PI / 2], kind: 'swipe', o: { title: 'TAKE A CARD PAYMENT', need: 2 } },
   { id: 'jukebox', name: 'Fix the DJ decks wiring', room: 'DJ BOOTH', at: [-1.0, -7.6], kit: [-1.26, 0, -8.45, 0, 'none'], kind: 'wires', o: { title: 'FIX THE DJ DECKS WIRING', n: 6 } },      // (the pub's own DJ booth)
-  { id: 'fruit', name: 'Empty the fruit machine', room: 'PUB FLOOR', at: [0.0, -3.48], kit: [-0.63, 0, -3.48, Math.PI / 2, 'none'], kind: 'reels', o: { title: 'EMPTY THE FRUIT MACHINE' } },
+  { id: 'fruit', name: 'Empty the fruit machine', room: 'PUB FLOOR', at: [0.41, -1.97], kit: [-0.22, 0, -1.97, Math.PI / 2, 'none'], kind: 'reels', o: { title: 'EMPTY THE FRUIT MACHINE' } },
   { id: 'toilet', name: 'Unblock the toilet', room: 'MEN\'S TOILETS', at: [-7.97, -11.8], kind: 'plunge' },
   { id: 'looroll', name: 'Restock the loo roll', room: 'WOMEN\'S TOILETS', at: [-2.5, -12.5], kind: 'catch', o: { title: 'RESTOCK THE LOO ROLL', icon: '\uE083' } },
   { id: 'bookings', name: 'Sort the bookings', room: 'RECEPTION', at: [1.75, -11.65], kit: [2.27, 0.795, -11.6, -Math.PI / 2], kind: 'order' },      // (behind the desk, on the staff worktop)
