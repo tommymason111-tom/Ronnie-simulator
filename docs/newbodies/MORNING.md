@@ -19,3 +19,6 @@
 ## For the walk (`js/gait.js`), 2027-01-02
 - One small guard added there, because it would have gone live broken: `sd` (how much of a step is sideways) came out a rounding hair over 1 stepping dead sideways, the square root below it had no answer, and that person's whole body vanished for good (garden boss fight, four seconds in; also the garden chaos run, seed 607). It's `Math.min(1, ...)` now. `tests/bossnan.test.mjs`. Keep it when you next join.
 - Joined the same morning: everybody's sloping shoulders (the owner's yes, 08:01), the mended armpits, and thumbs up that stand up (`js/rig.js`, from the walk-ups).
+
+## Under raised sleeves, 2027-01-02
+- The stripes and blue or white scraps are gone (`even.py`). **First to mend next:** the edge of Chloe's short sleeve crumples with her arm right up; a small dark gap under Dylan's sleeve with his.
