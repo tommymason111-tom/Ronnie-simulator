@@ -1,27 +1,31 @@
-// 5 NIGHTS: THE JUMP SCARES (docs/modes/nights.md). scare(who, t, yaw) -> what's put up t seconds in: the pose (folk.js), where you're looking, the light on them, how torn the picture is. No blood, no flashing: it's all in the face.
-// (The owner, 2027-01-01: LESS DISTORTION AND NO COLOUR CHANGES. It's his own face in its own colours, nothing greyed or blackened, no glow and no colours pulled apart at the edges: staring, small pupils, the lips drawn off the teeth, the
-// jaw down a bit too far. LESS is how much of the bending's left. folk.js warp: [long, wrung, eyes, shaking], lip: [snarl, corners pulled, gone off, pupils])
-// They come at wherever you're facing (Ben leans in round the left door, and you're turned to see him). All of it from a clock, so a film of one's the same every time
-import { DEN, DOORS } from './plan.js';
+// 5 NIGHTS: THE JUMP SCARES (docs/modes/nights.md). scare(body, t, yaw) -> what's put up t seconds in: the pose (folk.js), where you're looking, the light on them. No blood, no flashing, no colour changes: it's all in the face, and the face is theirs.
+// WHOSE FACE DOES WHAT: [stood there, as it goes for you]. The names are FACE's, below, and docs/nights/faces.jpg has all five on all four. THE OWNER'S TO PICK: this is a stand-in till they do, and it's this one line to change
+export const FACES = { ronnie: ['stare', 'jaw'], lewis: ['stare', 'jaw'], aidan: ['stare', 'jaw'], ben: ['stare', 'jaw'] };
+// (warp: [long, wrung, eyes, shaking], lip: [snarl, corners pulled, gone off, pupils]: folk.js. light: where from, off your own eyes)
+export const FACE = {
+  stare: { hea: [0.30, 0, 0.10], jaw: 0, lid: -1.15, lip: [0, 0.15, 0, 1], warp: [0, 0, 0.16, 0], light: [0, 0.42, 0.18] },
+  grin: { hea: [0.16, 0, -0.20], jaw: 0.07, lid: -1.15, lip: [0.75, 0.72, 0, 1], warp: [0, 0, 0.20, 0], light: [-0.3, -0.25, 0.1] },
+  jaw: { hea: [-0.16, 0, 0.14], neck: [0, 0.07, 0.05], jaw: 0.62, lid: -1.15, lip: [0.35, -0.1, 0, 1], warp: [0.26, 0, 0.30, 0], light: [0, -0.3, 0.12] },
+  nobody: { hea: [0.02, 0.10, 0.45], jaw: 0.34, skew: 0.16, lid: [-1.1, -0.25], eye: [[-0.62, 0.25], [0.25, -0.45]], lip: [0.2, -0.4, 0, 0.4], warp: [0.12, 0.05, 0.10, 0], blind: 1, light: [0.35, 0.1, 0.1] },
+  snarl: { hea: [0.34, 0, -0.08], neck: [0, 0.05, 0.05], jaw: 0.30, lid: -0.80, lip: [1.25, 0.35, 0, 1], warp: [0.06, 0, 0.12, 0], light: [0, -0.35, 0.15] },
+};
+import { DEN } from './plan.js';
 import { ARMS } from './folk.js';
-const { PI, sin, cos, min, max, abs, floor, exp } = Math, D = PI / 180;
-const LESS = { warp: [0.18, 0.28, 0.45, 0.25], lip: [0.65, 0.5, 0, 0.6], wob: 0.3 };
-export const LASTS = { lewis: 1.35, aidan: 1.35, ronnie: 1.45, ben: 1.3, gold: 2.0 };
-const ease = (x) => 1 - (1 - min(1, max(0, x))) ** 3, sm = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, back = (x) => { const t = min(1, max(0, x)) - 1; return 1 + 2.6 * t * t * t + 1.6 * t * t; };
-// a shudder: a new place every 24th of a second, as a worn motor does it
-const jit = (t, k) => { const q = floor(t * 24) * 127.1 + k * 311.7; const s = sin(q) * 43758.5453; return (s - floor(s)) * 2 - 1; };
-// (a machine, so it gets there in jerks: a snap, held, a snap, held. The first lunge is straight at you)
-const snap = (t) => { if (t < 0.24) return t; const q = (t - 0.24) / 0.27, i = floor(q), u = min(1, (q - i) / 0.24); return 0.24 + (i + u * u * (3 - 2 * u)) * 0.27; };
-export function scare(who, real, yaw = 0, heads = {}) {
-  const t = snap(real), beat = floor(max(0, real - 0.24) / 0.27);
-  const e = DEN.eye, a = yaw * D, f = [-sin(a), 0, cos(a)], r = [-cos(a), 0, -sin(a)], H = heads[who === 'gold' ? 'ronnie' : who] || 1.6, face = -yaw + 180;
-  // at: how far in front, how far to your right, how far its head's above your eyes
-  const put = (d, x, y) => [e[0] + f[0] * d + r[0] * x, e[1] - H + y, e[2] + f[2] * d + r[2] * x], n = (k, a_) => jit(real, k) * a_ * (real - 0.24 - beat * 0.27 < 0.09 ? 1.5 : 0.55), cam = { yaw, pitch: 0, roll: n(9, 0.02), zoom: 1 }, jawing = 0.5 + 0.5 * abs(sin(real * 21)), light = (k) => ({ at: [e[0] - r[0] * 0.25, e[1] - 0.10, e[2] - r[2] * 0.25], c: [0.95 * k, 0.86 * k, 0.72 * k] }), look = { x: e[0], y: e[1], z: e[2] }, gone = sm(0.06, 0.32, t);
-  const o = { cam, main: 0.8 + n(5, 0.08), rest: 1, add: light(0.55), hot: 0.5 + 0.5 * abs(n(6, 1)), wob: 0, dark: 0 };
-  if (who === 'lewis') { const k = back(t / 0.2), s = sm(0.05, 0.75, t), z = 1.05 - 0.38 * ease(t / 0.28) - 0.06 * sm(0.3, 1.2, t); o.P = { at: put(z, -0.75 * (1 - k) + n(1, 0.012), -0.02 - 0.10 * (1 - k) + 0.03 * s + n(2, 0.01)), yaw: face + 24 * (1 - k), neck: [0, 0.03, 0.05 + 0.10 * s], che: [0.10, 0, n(3, 0.03)], hea: [-0.06 + n(4, 0.05), n(7, 0.07), 1.15 * (1 - ease(t / 0.34)) - 0.12 + n(8, 0.07)], jaw: 0.30 + 0.45 * ease(t / 0.22) * jawing * (1 - 0.5 * s), L: ARMS.UP, R: ARMS.UP, eyes: 0.2, look, lid: -1.1, warp: [1.55 * s + 0.12 * n(10, 1), 0.10 * sin(t * 9), 0.42 * s, 0.26 * s], lip: [1.1 * gone, 0.35 * s, gone, gone] }; o.wob = 0.4 * s; }
-  else if (who === 'aidan') { const k = back(t / 0.24), s = sm(0.12, 0.9, t); o.P = { at: put(0.98 - 0.34 * ease(t / 0.3) - 0.05 * s, n(1, 0.014), -0.85 * (1 - k) + 0.01 + n(2, 0.012)), yaw: face, neck: [0, 0.02, 0.04 + 0.08 * s], che: [0.10, n(3, 0.03), 0], hea: [0.5 * (1 - k) - 0.05 + n(4, 0.05), n(7, 0.08), 0.16 * sin(t * 25)], jaw: 0.30 + 0.62 * ease(t / 0.25) * jawing, L: { ...ARMS.TRAY, u: [0.5, -0.5, 0.3] }, R: ARMS.UP, eye: [[n(11, 0.5), n(12, 0.5)], [n(13, 0.5), n(14, 0.5)]], lid: -1.1, warp: [0.55 * s, 0.95 * s * sin(0.6 + t * 3.4), 0.75 * s, 0.30 * s], lip: [0.8 * gone, 1.5 * s, gone, 0.2 * gone] }; o.wob = 0.3 * s; }
-  else if (who === 'ben') { const k = ease(t / 0.26), dz = DOORS[0], turn = ease(t / 0.14), s = sm(0.1, 0.6, t), x = dz.x - 0.15 - 1.08 * k, z = 1.55 - 0.42 * k, dx = e[0] - x, dzz = e[2] - z, yw = Math.atan2(x - e[0], z - e[2]) / D; cam.yaw = yaw + (-yw - yaw) * turn; cam.pitch = 2; o.P = { at: [x + n(1, 0.012), e[1] - H + 0.02 - 0.05 * (1 - k) + n(2, 0.01), z], yaw: Math.atan2(dx, dzz) / D, neck: [0, 0.02, 0.05 + 0.06 * s], che: [0.24, 0.06, 0.30 * (1 - k)], hea: [-0.25 + n(4, 0.06), n(7, 0.08), -0.5 * (1 - k) + 0.16 + n(8, 0.05)], jaw: 0.25 + 0.75 * jawing * k, R: { ...ARMS.HOOK, u: [0.7, 0.2 + 0.4 * sin(t * 9), 0.6], f: [0.1, 0.8, 0.7 + 0.5 * sin(t * 9)] }, L: ARMS.REACH, lid: -1.1, look, eyes: 0.5, warp: [0.8 * s, 0.14 * n(10, 1), 0.9 * s, 0.35 * s], lip: [1.3 * gone, 0.9 * s, gone, gone] }; o.left = 0.8; }
-  else if (who === 'ronnie') { const k = ease(t / 0.18), s = sm(0.1, 1.15, t); o.main = 0.10; o.rest = 0.5; o.add = { ...light(0.40), at: [e[0] - r[0] * 0.2, e[1] - 0.12, e[2] - r[2] * 0.2] }; o.P = { at: put(1.25 - 0.55 * k - 0.07 * s, n(1, 0.016), 0.01 + 0.055 * s + n(2, 0.012)), yaw: face, neck: [0, 0.03, 0.05 + 0.11 * s], che: [0.10, 0, 0], hea: [0.10 - 0.1 * k + n(4, 0.05), n(7, 0.06), n(8, 0.08)], jaw: 0.3 + 0.4 * ease(t / 0.3) * (0.75 + 0.25 * jawing) * (1 - 0.4 * s), R: ARMS.REACH, L: ARMS.REACH, lid: -1.15, eyes: 0.15, look, glow: 0.35, warp: [0.15 + 1.5 * s, 0.22 * sin(t * 13) * s, 0.10 + 0.5 * s, 0.45 * s], lip: [1.2 * gone, 1.6 * sm(0, 0.35, t) * (1 - 0.5 * s), gone, 0.6 * gone] }; o.wob = 0.8 * s; o.hot = 1; }
-  else { const s = sm(0, 1.9, t); o.main = 0.0; o.rest = 0.1; o.add = { at: [e[0] + f[0] * 0.1, e[1] + 0.3, e[2] + f[2] * 0.1], c: [0.30, 0.26, 0.2] }; o.P = { at: put(0.60 - 0.13 * s, 0, 0.01), yaw: face, neck: [0, 0.01, 0.05 + 0.05 * s], hea: [0.03, 0, 0.05], jaw: 0.5 + 0.35 * s, lid: -1.1, eye: [0, 0], glow: 0.0, warp: [0.1 + 0.9 * s, 0, 0.12, 0.05], lip: [0.5 * s, 0.3 + 1.2 * s, 1, 1] }; o.gold = 1; o.hot = 0.3; }
-  if (who !== 'gold' && real > 0.24) o.P.hea = [o.P.hea[0], o.P.hea[1], o.P.hea[2] + [0.10, -0.13, 0.17, -0.08][beat % 4]];      // (its head over to one side, then the other)
-  for (const k of ['warp', 'lip']) o.P[k] = o.P[k].map((v, i) => v * LESS[k][i]); o.P.glow = 0; o.hot = 0; o.wob *= LESS.wob; void cos; void exp; return o; }
+const { PI, sin, cos, min, max, abs, floor } = Math, D = PI / 180;
+// how long each goes on; STILL: stood there first, not a sound (the scream's at the end of it)
+export const STILL = 0.55, LASTS = { lewis: 2.0, aidan: 2.0, ben: 1.9, ronnie: 2.2, gold: 2.3 };
+const at01 = (x) => max(0, min(1, x)), snap = (t, a, d = 0.05) => { const k = at01((t - a) / d); return k * k * (3 - 2 * k); };
+const h1 = (n) => { const x = sin(n * 127.1) * 43758.5; return x - floor(x); }, jit = (t, k) => h1(floor(t * 24) + k * 31) * 2 - 1;
+// how it goes for you: still, then three jerks and a stop after each, like something with cogs in. [when, how far off]
+const GO = [[0, 1.16], [STILL, 0.84], [STILL + 0.17, 0.66], [STILL + 0.52, 0.52]];
+export function scare(who, t, yaw) {
+  const e = DEN.eye, a = yaw * D, f = [-sin(a), 0, cos(a)], r = [-cos(a), 0, -sin(a)], gold = who === 'gold', put = (d, x, y) => [e[0] + f[0] * d + r[0] * x, e[1] + y, e[2] + f[2] * d + r[2] * x];
+  let d = GO[0][1]; for (let i = 1; i < GO.length; i++) d += (GO[i][1] - GO[i - 1][1]) * snap(t, GO[i][0]); const u = t - STILL, on = snap(t, STILL, 0.04), [n0, n1] = gold ? ['stare', 'grin'] : FACES[who], A = FACE[n0], B = FACE[n1], F = u > 0 ? B : A, mix = (k, z) => { const p = A[k] || z, q = B[k] || z; return z.map((_, i) => p[i] + (q[i] - p[i]) * on); };
+  // (after it's landed: its head knocks from one side to the other in steps, its jaw chattering)
+  const beat = u > 0.52 ? 1 + floor((u - 0.52) / 0.24) : 0, sh = u > 0 ? (u < 0.7 ? 1 : 0.45) : 0, k = gold ? 0.25 : 1, tilt = beat ? [0.13, -0.16, 0.20, -0.10][beat % 4] * k : 0, hea = mix('hea', [0, 0, 0]), chat = u > 0 && !gold ? 0.10 * abs(sin(u * 23)) : 0;
+  const o = { cam: { yaw, pitch: 0, roll: jit(t, 9) * 0.02 * sh, zoom: 1 }, main: 0.14 + 0.5 * (1 - on) * 0.5, rest: 0.3, hot: 0, wob: 0, dark: 0, gold }; let x = 0, y = 0, roll = 0, L = ARMS.HANG, R = ARMS.HANG;
+  // each comes in their own way, before the face is in yours
+  const inn = snap(t, STILL - 0.02, 0.10); if (who === 'lewis') { x = -0.34 * (1 - inn); roll = 0.62 * (1 - inn); L = u > 0 ? ARMS.UP : ARMS.HANG; } else if (who === 'aidan') { y = 0.16 * (1 - inn); roll = -0.30 * (1 - inn); L = R = u > 0 ? ARMS.UP : ARMS.HANG; } else if (who === 'ben') { x = 0.24 * (1 - inn); R = ARMS.HOOK; L = u > 0 ? ARMS.REACH : ARMS.HANG; } else if (who === 'ronnie') { y = -0.30 * (1 - snap(t, 0.02, 0.35)); L = R = u > 0 ? ARMS.REACH : ARMS.HANG; }
+  const l = F.light, q = 0.42; o.add = { at: [e[0] + r[0] * l[0] + f[0] * l[2], e[1] + l[1], e[2] + r[2] * l[0] + f[2] * l[2]], c: [0.95 * q, 0.88 * q, 0.76 * q] };
+  o.face = put(d, x + jit(t, 1) * 0.008 * sh, y + jit(t, 2) * 0.008 * sh);      // (where the middle of its head goes: index.js puts it there, whichever way it's leaning)
+  o.P = { at: [o.face[0], 0, o.face[2]], yaw: -yaw + 180, che: [0.07, 0, 0], neck: mix('neck', [0, 0, 0]), hea: [hea[0] + jit(t, 4) * 0.03 * sh, hea[1] + jit(t, 7) * 0.04 * sh, hea[2] + tilt + roll], jaw: (A.jaw + (B.jaw - A.jaw) * on) + chat, skew: F.skew || 0, lid: F.lid, eye: F.eye, look: F.blind ? null : { x: e[0], y: e[1], z: e[2] }, eyes: 1, lip: mix('lip', [0, 0, 0, 0]), warp: mix('warp', [0, 0, 0, 0]), L, R, glow: 0 }; return o; }

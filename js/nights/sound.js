@@ -3,7 +3,7 @@
 import { audioCtx, fxOut } from '../audio.js';
 import { MAKE } from './synth.js';
 const R = 22050, { max, min, abs } = Math, NAMES = Object.keys(MAKE);
-export const LOOPS = ['fan', 'hum', 'buzz', 'tape', 'fuzz', 'sailor'];
+export const LOOPS = ['fan', 'hum', 'buzz', 'tape', 'fuzz', 'sailor', 'wind', 'radio', 'breath'];
 let D = {}, B = {}, of = null, work = null, asked = false;
 export function makeSounds() { const L = {}, one = new Map(); let dead = false; // (made off to one side; on a phone that can't, here, one a frame)
   const ask = () => { if (asked) return; asked = true; const go = NAMES.filter(k => !D[k]); if (!go.length) return; try { work = new Worker(new URL('./synth.js', import.meta.url), { type: 'module' }); work.onmessage = (e) => { D[e.data.k] = e.data.d || 1; if (NAMES.every(k => D[k])) { work.terminate(); work = null; } }; work.onerror = () => { work?.terminate(); work = null; }; for (const k of go) work.postMessage(k); } catch (e) { work = null; } };

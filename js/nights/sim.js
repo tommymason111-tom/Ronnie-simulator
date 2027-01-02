@@ -58,7 +58,8 @@ export class Night {
   // ---------------------------------------------------------------- a bit of the night
   step(dt) {
     if (this.over) return; const P = this.P; this.t += dt; const h = min(6, floor(this.t / (HOUR * P))); if (h !== this.hour) { this.hour = h; if (h === 6) { this.over = 'six'; this.say('six', {}); return; } this.say('hour', { h }); const L = !this.set && LEVELS[min(6, this.night)][h]; if (L) this.lv = L.slice(); }
-    this.camT = max(0, min(1, this.camT + (this.cam ? dt : -dt) / FLIP)); this.maskT = max(0, min(1, this.maskT + (this.mask ? dt : -dt) / MASK));
+    const was = this.up; this.camT = max(0, min(1, this.camT + (this.cam ? dt : -dt) / FLIP)); this.maskT = max(0, min(1, this.maskT + (this.mask ? dt : -dt) / MASK));
+    if (this.up && !was) this.say('up', {});
     if (this.torch) { this.batt -= dt / P; if (this.batt <= 0) { this.batt = 0; this.torch = false; this.say('flat', {}); } else if (!this.cam && this.pos[OBEN] === HALL) this.flash += dt * 0.5; }
     // Ben's tune
     if (this.ben < 3) { const was = this.tune; if (this.winding) this.tune = min(2000, max(300, this.tune) + dt * 320 / P); else if (this.night > 1 || this.hour >= 2) this.tune = max(0, this.tune - dt * TUNE[this.night] / P); if (was > 0 && this.tune <= 0) { this.say('stopped', {}); this.benN = EVERY * P; }
