@@ -17,6 +17,7 @@ import * as K from './common.js';
 import * as KC from './kitc.js';
 import { anyHit, floorAt } from './space.js';
 import { anatomy } from '../anatomy.js';
+import { backRules } from '../jointrules.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const SIDES = [['L', 1], ['R', -1]], RAD = Math.PI / 180;
@@ -45,27 +46,30 @@ function plan(em, key, make) {
 // ======================================================================= HIS OWN SHAPE, AND THE FLOOR
 // the outside of each part of him, off his own scan: the points of it furthest out each way (what can touch the floor
 // first, however he's turned), in the bind pose. Feet on their own (they turn at the ankle), and how deep each palm is
+// (what's worked out for a body is noted by its shape's own tag (js/handmesh.js bodyCopy), which is the same thing seen through the read-only stand-in
+// the emotes are made ahead on (js/emotes.js readOnly); a shape without one, a lighter copy, by its list of places)
+const bodyKey = (r) => { const g = r.mesh && r.mesh.geometry, P = g && g.attributes.position; return P && P.array ? g.tag || P.array : null; };
 const SHAPES = new WeakMap(), TRUNK = ['pelvis', 'spine', 'chest', 'head', 'arms'], PARTS = ['pelvis', 'spine', 'chest', 'head', 'uLegL', 'uLegR', 'lLegL', 'lLegR', 'footL', 'footR'];
 function shape(r) {
   const geo = r.mesh && r.mesh.geometry, pos = geo && geo.attributes.position && geo.attributes.position.array; if (!pos) return null;
-  let s = SHAPES.get(pos); if (s) return s;
+  const key = bodyKey(r); let s = SHAPES.get(key); if (s) return s;
   const si = geo.attributes.skinIndex.array, sw = geo.attributes.skinWeight.array, n = pos.length / 3, D = {}; for (const d of r.defs) D[d.name] = d;
   const names = r.bones.map(b => b.name || ''), coarse = r.rig && r.rig.coarse, of = names.map((_, i) => { const c = coarse ? coarse[i] : i, nm = names[c] || '', d = r.defs[c];
     if (/^(foot|toe)_/.test(nm)) return nm.endsWith('l') ? 'footL' : 'footR'; if (/^neck/.test(nm)) return 'head'; if (/^spine/.test(nm)) return 'spine'; if (/^thigh/.test(nm)) return nm.endsWith('l') ? 'uLegL' : 'uLegR';
     if (/^(hand|fingers|middle|thumb|index|ring|pinky)/.test(nm)) return 'hand' + (/_l|l$/.test(nm) ? 'L' : 'R'); return d ? d.name : ''; });
-  const dirs = []; for (const x of [-0.7, 0, 0.7]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, c = Math.sqrt(1 - x * x); dirs.push([x, Math.sin(a) * c, Math.cos(a) * c]); }
-  const best = {}, hands = { L: 0, R: 0 }, A = anatomy(r), knee = { L: 0, R: 0 }, arm = { L: 0, R: 0 };
+  const SN = new Float64Array(16), CS = new Float64Array(16), KN = {}; for (let k = 0; k < 16; k++) { SN[k] = Math.sin(k * Math.PI / 8); CS[k] = Math.cos(k * Math.PI / 8); } for (const S of ['L', 'R']) { const a = D['lLeg' + S].a; KN['uLeg' + S] = KN['lLeg' + S] = { S, y: a.y, z: a.z }; }
+  const best = {}, hands = { L: 0, R: 0 }, A = anatomy(r), knee = { L: 0, R: 0 }, arm = { L: 0, R: 0 }, cp = (v) => new THREE.Vector3().copy(v), HN = {}, UA = {}; for (const S of ['L', 'R']) { const H = A && A.hands[S], u = D['uArm' + S]; HN[S] = H ? { wrist: cp(H.wrist), along: cp(H.along), palm: cp(H.palm) } : null; UA[S] = { a: cp(u.a), dir: cp(u.dir) }; }      // (read once: this goes over every point of him)
   for (let i = 0; i < n; i++) {
     let w = 0, j = 0; for (let k = 0; k < 4; k++) if (sw[i * 4 + k] > w) { w = sw[i * 4 + k]; j = si[i * 4 + k]; }
     let p = of[j]; const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (!p) continue;
-    if (p === 'handL' || p === 'handR' || p === 'lArmL' || p === 'lArmR') { const S = p.slice(-1), H = A && A.hands[S]; if (H) { _v.set(x, y, z).sub(H.wrist); if (_v.dot(H.along) > 0) hands[S] = Math.max(hands[S], _v.dot(H.palm)); } continue; }
-    if (p === 'uArmL' || p === 'uArmR') { const u = D[p], S = p.slice(-1); _v.set(x, y, z).sub(u.a); const l = _v.dot(u.dir); if (l > 0.02 && l < 0.12) arm[S] = Math.max(arm[S], Math.sqrt(Math.max(0, _v.lengthSq() - l * l))); continue; }
+    if (p === 'handL' || p === 'handR' || p === 'lArmL' || p === 'lArmR') { const S = p.slice(-1), H = HN[S]; if (H) { _v.set(x, y, z).sub(H.wrist); if (_v.dot(H.along) > 0) hands[S] = Math.max(hands[S], _v.dot(H.palm)); } continue; }
+    if (p === 'uArmL' || p === 'uArmR') { const S = p.slice(-1), u = UA[S]; _v.set(x, y, z).sub(u.a); const l = _v.dot(u.dir); if (l > 0.02 && l < 0.12) arm[S] = Math.max(arm[S], Math.sqrt(Math.max(0, _v.lengthSq() - l * l))); continue; }
     if (PARTS.indexOf(p) < 0) continue;
-    const S = p.slice(-1); if (/Leg/.test(p) && Math.abs(y - D['lLeg' + S].a.y) < 0.04) knee[S] = Math.max(knee[S], z - D['lLeg' + S].a.z);
-    const b = best[p] || (best[p] = dirs.map(() => [-Infinity, -1])); for (let k = 0; k < dirs.length; k++) { const d = dirs[k], v = d[0] * x + d[1] * y + d[2] * z; if (v > b[k][0]) { b[k][0] = v; b[k][1] = i; } }
+    const K = KN[p]; if (K && Math.abs(y - K.y) < 0.04) knee[K.S] = Math.max(knee[K.S], z - K.z);
+    const b = best[p] || (best[p] = { v: new Float64Array(48).fill(-Infinity), i: new Int32Array(48).fill(-1) }), V = b.v, I = b.i; for (let k = 0; k < 16; k++) { const u = SN[k] * y + CS[k] * z, c = u * 0.7141428428542850, l = c - 0.7 * x, m = c + 0.7 * x; if (l > V[k]) { V[k] = l; I[k] = i; } if (u > V[k + 16]) { V[k + 16] = u; I[k + 16] = i; } if (m > V[k + 32]) { V[k + 32] = m; I[k + 32] = i; } }      // (the 48 ways out: 16 round, tipped to each side)
   }
-  s = { hull: {}, palm: hands, knee, D, arm }; for (const p of PARTS) { const u = new Set((best[p] || []).map(b => b[1])); s.hull[p] = [...u].filter(i => i >= 0).map(i => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])); }
-  SHAPES.set(pos, s); return s;
+  s = { hull: {}, palm: hands, knee, D, arm }; for (const p of PARTS) { const u = new Set(best[p] ? best[p].i : []); s.hull[p] = [...u].filter(i => i >= 0).map(i => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])); }
+  SHAPES.set(key, s); return s;
 }
 // his pose worked out this frame (ragdoll.js computeFK's own sums, the whole body turned round by `spin` as emotes.js does
 // out.spin after): every part's place and turn, bob: his hips up or down
@@ -188,6 +192,7 @@ export function worm(em, t) {
   const bounce = bump(t, 0.02, 0.1, 1.2, 1.35) * Math.abs(Math.sin(t * 8.5));
   tip(P.pelvis, PEL(t) * RAD, wob * 0.5 + 0.1 * look * sL); tip(P.chest, (CHE(t) + puffed) * RAD, wob + 0.38 * look * sL + 0.12 * Math.sin(t * 8.5) * clearIt);
   tip(P.head, (HEA(t) + nod) * RAD, wob * 1.4 + 1.12 * look * sL + 0.35 * Math.sin(t * 4.6) * clearIt + 0.3 * Math.sin((t - KNEEL - 1.0) * 5.2) * bump(t, KNEEL + 1.0, KNEEL + 1.15, STAND - 0.35, STAND - 0.15));
+  backRules(r);      // (as far as a back goes, before he's laid on the floor and his hands are put on it)
   // ---- his legs, and how high his hips are. Stood: feet planted (turning side-on they step round). On the floor: the lowest
   // of his trunk is on it, then each knee is laid on it, then each foot. Getting up: his knees stay where they are
   const kneeling = t >= UP && t < STAND, stood = t < OFF || t >= STAND, H = { along: {}, back: {} }, h0 = D.pelvis.a.y;
@@ -202,7 +207,7 @@ export function worm(em, t) {
     // (in the air and on the floor: from the hips' height off the floor)
     const fold = ramp(t, OFF, OFF + 0.24), kick = bump(t, OFF + 0.16, FLOP - 0.04, FLOP + 0.06, FLOP + 0.3), star = bump(t, GO + 0.05, GO + 0.22, SPLAT + 0.12, UP), slap = bump(t, SPLAT - 0.12, SPLAT + 0.02, SPLAT + 0.04, SPLAT + 0.22);
     for (const S of ['L', 'R']) footTo(r, S, lerp(0.2, 1.12, fold));
-    solve(em, spin, 0); const lie = fy + 0.019 * kH - low(r, hull, TRUNK); bob = lie;
+    solve(em, spin, 0); const lie = fy + (0.019 + 0.004 * bump(t, 3.8, 3.94, 4, 4.14) + 0.006 * bump(t, 4.6, 4.76, 4.84, 5)) * kH - low(r, hull, TRUNK); bob = lie;      // (a hair higher as two of the shoves end: his elbow's lowest then, and his sleeve would go in the floor)
     if (t < FLOP) { const u = clamp01((t - OFF) / (FLOP - OFF)), b0 = -0.19 * kH, T = FLOP - OFF; bob = Math.max(lie, b0 + (lie - b0) * u + 4.9 * T * T * u * (1 - u)); }      // (thrown: up a touch and down under gravity)
     else if (t > GO && t < SPLAT) bob = lie + arc(t, GO, SPLAT, 4.9 * (SPLAT - GO) ** 2 / 4);
     else bob += 0.022 * kH * (arc(t, FLOP + 0.03, FLOP + 0.2, 1) + arc(t, SPLAT + 0.03, SPLAT + 0.24, 1.2));      // (a bounce off his belly)
@@ -253,7 +258,7 @@ export function worm(em, t) {
       if (t > a1) { if (nx && nx[0] - a1 < 0.5) { const hop = nx[0] - a1, g = ramp(t, a1 + 0.2 * hop, nx[0] - 0.2 * hop), s2 = spot(nx[2], _v3);      // (up off the floor first, then along, then straight down: it never drags)
         x = lerp(x, s2.x, g); z = lerp(z, s2.z, g); a = lerp(a, s2.y, g); up = 0.045 * kH * Math.sin(Math.PI * clamp01((t - a1) / (nx[0] - a1))); } else k = nx ? Math.max(1 - ramp(t, a1, a1 + 0.12), ramp(t, nx[0] - 0.2, nx[0])) : 1 - ramp(t, a1, a1 + 0.2); }
       if (nx && k < 1 && t > nx[0] - 0.2) { const s2 = spot(nx[2], _v3); x = s2.x; z = s2.z; a = s2.y; }
-      const w = a + -sx * 0.16; _al.set(Math.sin(w), 0, Math.cos(w)); const sp = r.yaw + spin; _pole.set(Math.cos(sp) * sx * 0.75 - Math.sin(sp) * 0.5, 0.75, -Math.sin(sp) * sx * 0.75 - Math.cos(sp) * 0.5).normalize();
+      const w = a + -sx * 0.16; _al.set(Math.sin(w), 0, Math.cos(w)); const sp = r.yaw + spin; _pole.set(Math.cos(sp) * sx * 0.75 - Math.sin(sp) * 0.5, 0.95, -Math.sin(sp) * sx * 0.75 - Math.cos(sp) * 0.5).normalize();      // (elbows well up: his arms' own limits lower them a little, and his sleeve would go in the floor)
       handDown(em, S, spin, bob, x, z, fy, up, _al, _pole, k, H); }
   }
   letBack(em);
@@ -300,7 +305,7 @@ function stand(em, drop, hop = 0, o = {}) {
 // quarter turn his left], smoothed over the dips. Out past `far` is a shoulder, not a neck
 const RINGS = new WeakMap();
 function ringAt(r, y0, y1, far = 0.2) {
-  const P = r.mesh && r.mesh.geometry.attributes.position; if (!P) return null; let m = RINGS.get(P.array); if (!m) RINGS.set(P.array, m = new Map()); const key = y0.toFixed(3) + '|' + y1.toFixed(3); let g = m.get(key); if (g) return g;
+  const P = r.mesh && r.mesh.geometry.attributes.position; if (!P) return null; const body = bodyKey(r); let m = RINGS.get(body); if (!m) RINGS.set(body, m = new Map()); const key = y0.toFixed(3) + '|' + y1.toFixed(3); let g = m.get(key); if (g) return g;
   const N = 48, R = new Float64Array(N); let x0 = 9, x1 = -9, z0 = 9, z1 = -9, n = 0; const pts = [], hx = r.parts.head.def.a.x, hz = r.parts.head.def.a.z;
   for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < y0 || y > y1) continue; const x = P.getX(i), z = P.getZ(i); if (Math.hypot(x - hx, z - hz) > far) continue; pts.push(x, z); n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; for (let i = 0; i < n; i++) { const x = pts[i * 2] - cx, z = pts[i * 2 + 1] - cz, a = Math.atan2(x, z), k = (Math.round(a / (2 * Math.PI) * N) + N) % N; R[k] = Math.max(R[k], Math.hypot(x, z)); }
@@ -321,7 +326,7 @@ function collar(r) {
 // the skin of his neck, shoulders and chest in little boxes (bind pose), with what moves each point of it
 const NEAR = new WeakMap(), BOX = 0.02;
 function near(r) {
-  const G = r.mesh.geometry, P = G.attributes.position; let o = NEAR.get(P.array); if (o) return o; const k = r.height / 1.68, y1 = r.parts.head.def.a.y + 0.05 * k, y0 = y1 - 0.52 * k, m = new Map(), id = (a, b, c) => (a + 64) * 65536 + (b + 64) * 256 + c + 64, fl = Math.floor;
+  const G = r.mesh.geometry, P = G.attributes.position, body = bodyKey(r); let o = NEAR.get(body); if (o) return o; const k = r.height / 1.68, y1 = r.parts.head.def.a.y + 0.05 * k, y0 = y1 - 0.52 * k, m = new Map(), id = (a, b, c) => (a + 64) * 65536 + (b + 64) * 256 + c + 64, fl = Math.floor;
   for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < y0 || y > y1) continue; const x = P.getX(i); if (Math.abs(x) > 0.3 * k) continue; const key = id(fl(x / BOX), fl(y / BOX), fl(P.getZ(i) / BOX)); const l = m.get(key); if (l) l.push(i); else m.set(key, [i]); }
   const each = (x, y, z, n, f) => { const a = fl(x / BOX), b = fl(y / BOX), c = fl(z / BOX); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let q = -n; q <= n; q++) { const l = m.get(id(a + i, b + j, c + q)); if (l) for (const v of l) f(v); } };
   const SI = G.attributes.skinIndex, SW = G.attributes.skinWeight;
@@ -331,7 +336,7 @@ function near(r) {
     // what moves the clothes round p: [[bone, share], ...], the biggest `top`
     by(p, top) { for (let n = 2; n < 6; n++) { const w = new Map(), R = n * BOX; each(p.x, p.y, p.z, n, (v) => { const e = 1 - Math.hypot(P.getX(v) - p.x, P.getY(v) - p.y, P.getZ(v) - p.z) / R; if (e <= 0) return; for (let c = 0; c < 4; c++) { const q = SW.getComponent(v, c); if (q > 0) { const b = SI.getComponent(v, c); w.set(b, (w.get(b) || 0) + q * e); } } });
       if (w.size) { const L = [...w].sort((a, b) => b[1] - a[1]).slice(0, top), t = L.reduce((a, b) => a + b[1], 0); return L.map(([b, q]) => [b, q / t]); } } return [[r.list.indexOf(r.parts.chest), 1]]; } };
-  NEAR.set(P.array, o); return o;
+  NEAR.set(body, o); return o;
 }
 // a point of his clothes (bind pose) where they are now, the way they're moved there (out: a new place, in the world)
 const _bv = new THREE.Vector3(), _bs = new THREE.Vector3();
@@ -406,7 +411,7 @@ const _A = pts(SN), _AN = pts(SN), _BB = pts(SN), _BN = pts(SN), _CC = pts(SN), 
 const NECKS = new WeakMap();
 const wideA = (s, hang, L, k) => lerp(0.15, 0.075, ss(clamp01((s - hang + 0.16 * k) / (0.14 * k))) * (1 - ss(clamp01((s - (L - hang) + 0.02 * k) / (0.14 * k)))));      // (how wide it is as it hangs, s along it)
 function neckPath(r) {
-  const arr = r.mesh && r.mesh.geometry.attributes.position.array; if (!arr) return null; let o = NECKS.get(arr); if (o) return o;
+  const body = bodyKey(r); if (!body) return null; let o = NECKS.get(body); if (o) return o;
   const k = r.height / 1.68, co = collar(r), p = [], n = [], a0 = 38 * RAD, L = SCL * k;
   for (let a = -a0; a >= -2 * Math.PI + a0 - 1e-6; a -= (2 * Math.PI - 2 * a0) / 40) { const q = co.on(a, new THREE.Vector3()), m = co.nor(a, new THREE.Vector3()); p.push(q.addScaledVector(m, near(r).clear(q, m, 0.004 * k))); n.push(m); }
   let round = 0; for (let i = 1; i < p.length; i++) round += p[i].distanceTo(p[i - 1]); const hang = (L - round) / 2;
@@ -429,7 +434,7 @@ function neckPath(r) {
   const onRing = (a, v, E, o) => { const [i, j, q] = ringI(a), m = (SM >> 1) * 3, g = (c) => lerp(RW[i * SM * 3 + c], RW[j * SM * 3 + c], q); v.set(g(m), g(m + 1), g(m + 2)); for (let c = 0; c < SM * 3; c++) E[o + c] = g(c) - v.getComponent(c % 3); tight(E, o, 0.1 * k); return v; };      // (the same, a round his neck: after nowRing)
   const ringI = (a) => { const x = ((a / (2 * Math.PI) * RN2) % RN2 + RN2) % RN2, i = Math.floor(x) % RN2; return [i, (i + 1) % RN2, x - Math.floor(x)]; }, rR = (a) => { const [i, j] = ringI(a); return rP[i].distanceTo(rP[j]) * RN2 / (2 * Math.PI); };      // (how far on for each radian round, there)
   const get = (s, out, no) => { s += off; let i = 0; while (i < u.length - 2 && u[i + 1] < s) i++; const q = clamp01((s - u[i]) / (u[i + 1] - u[i])); out.lerpVectors(p[i], p[i + 1], q); no.lerpVectors(n[i], n[i + 1], q).normalize(); return out; };
-  o = { get, now, nowRing, onAt, onRing, rR, hang, L, co }; NECKS.set(arr, o); return o;
+  o = { get, now, nowRing, onAt, onRing, rR, hang, L, co }; NECKS.set(body, o); return o;
 }
 const T_GRAB = 0.42, T_UP = 0.95, T_FACE = 2.95, T_WIND = 3.06, T_WOUND = 3.42, T_PULL = 4.02;
 export function reds(em, t) {
@@ -528,7 +533,7 @@ function rope(n, rad) {
 }
 // how thick his wrist (and his cuff) is, just above the hand
 const WRISTS = new WeakMap();
-function wristR(r) { const P = r.mesh.geometry.attributes.position, m = WRISTS.get(P.array); if (m) return m; const A = anatomy(r), o = {}; for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, w = A.hands[S].wrist, L = []; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).sub(w); const l = _v.dot(d.dir); if (l > -0.05 && l < -0.015) { const q = Math.sqrt(Math.max(0, _v.lengthSq() - l * l)); if (q < 0.09) L.push(q); } } L.sort((a, b) => a - b); o[S] = L.length ? L[Math.floor(L.length * 0.72)] : 0.035; } WRISTS.set(P.array, o); return o; }
+function wristR(r) { const P = r.mesh.geometry.attributes.position, body = bodyKey(r), m = WRISTS.get(body); if (m) return m; const A = anatomy(r), o = {}; for (const S of ['L', 'R']) { const d = r.parts['lArm' + S].def, w = A.hands[S].wrist, L = []; for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).sub(w); const l = _v.dot(d.dir); if (l > -0.05 && l < -0.015) { const q = Math.sqrt(Math.max(0, _v.lengthSq() - l * l)); if (q < 0.09) L.push(q); } } L.sort((a, b) => a - b); o[S] = L.length ? L[Math.floor(L.length * 0.72)] : 0.035; } WRISTS.set(body, o); return o; }
 const RN = 150, _R1 = pts(RN), _R2 = pts(RN), _R3 = pts(RN), SAL = { thumb: 0.8, index: 0, middle: 0, ring: 0.02, pinky: 0.85 };
 // the knot itself: a tangle about its middle (u 0..1), `s` across
 const tangle = (u, s, X1, Y1, Z1, c, out) => { const a = u * Math.PI * 2; return out.copy(c).addScaledVector(X1, (u - 0.5) * s * 1.1 + 0.42 * s * Math.sin(a * 2)).addScaledVector(Y1, 0.42 * s * Math.sin(a * 3 + 0.4)).addScaledVector(Z1, 0.34 * s * Math.cos(a * 4)); };

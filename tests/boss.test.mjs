@@ -80,7 +80,7 @@ async function fight(p, opts, maxSecs) {
 }
 const summary = (p) => p.evaluate(() => { const B = RS.director.boss, s = window.__bs, lines = RS.director.lastLines || [];
   return { id: B && B.id, over: B && B.over, hp: B && B.hp, mx: B && B.mx, phases: [...s.phases], seen: s.seen, tele: s.tele, unhit: s.hpDropsUnhit, dmgCalls: s.dmgCalls, knocks: s.knocks, kd: B && B.stats.kd, throws: s.throws, hits: B && B.stats.hits, crits: B && B.stats.crits, minions: B && B.stats.minions, healed: B && B.stats.healed,
-    running: RS.director.running, receipt: !!(RS.director.receipt && RS.director.receipt.visible), lines: lines.map(l => l.join(': ')), gameover: document.body.classList.contains('gameover'), progs: RS.renderer.info.programs.length, t: Math.round(B ? B.t : 0) }; });
+    running: RS.director.running, receipt: !!(RS.director.receipt && RS.director.receipt.visible), lines: lines.map(l => l.join(': ')), gameover: document.body.classList.contains('gameover'), progs: RS.renderer.info.programs.filter(q => !q.cacheKey.includes('rsfp|')).length, t: Math.round(B ? B.t : 0) }; });
 
 const ONLY = process.env.BOSS_ONLY ? process.env.BOSS_ONLY.split(',') : null, part = (k) => !ONLY || ONLY.includes(k);      // (BOSS_ONLY=solo,defeat,arenas,phone,mp: just those)
 export default async function () {
@@ -120,10 +120,10 @@ export default async function () {
       try {
         await startGame(p, { place: 'garden', mode: 'boss', extra: '&boss=lewis' });
         await p.evaluate(BOT);
-        // (no first-time stutters: once the shaders are warmed, the whole fight builds no new ones)
+        // (no first-time stutters: once the shaders are warmed, the whole fight builds no new ones. Not counted: a food in your own hand (rsfp), whose shader is built in the background while it's drawn the ordinary way: fparms.js warmFor)
         await p.waitForFunction(() => window.__shaderWarm && RS.director.boss.c && RS.director.boss.c.rag.mesh, null, { timeout: 240000 }).catch(() => {});
         await p.waitForTimeout(1500); await p.waitForFunction(() => window.__shaderWarm, null, { timeout: 240000 }).catch(() => {});
-        const n0 = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); RS.renderer.render(RS.scene, RS.player.camera); return RS.renderer.info.programs.length; });
+        const n0 = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); RS.renderer.render(RS.scene, RS.player.camera); return RS.renderer.info.programs.filter(q => !q.cacheKey.includes('rsfp|')).length; });
         await fight(p, { idle: true }, 400);
         const s = await summary(p);
         C.ok(s.progs === n0, `defeat: ${s.progs - n0} shaders built during the fight (a stutter each): add them to shaderwarm.js SIGS`);

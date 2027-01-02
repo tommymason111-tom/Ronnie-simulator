@@ -14,7 +14,7 @@
 // EMOTESC=harry,ian (default: the ones overhauled so far, DONE)
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const CH = { harry: ['date', 'spike', 'swipe', 'van'], ian: ['abuse', 'cast', 'flip', 'boot'], noah: ['bellybounce', 'conversion', 'scrum', 'tryline'],
+const CH = { harry: ['date', 'spike', 'swipe', 'van'], ian: ['abuse', 'cast', 'flip', 'boot'], noah: ['bellybounce', 'onebite', 'reddevil', 'tryline'],
   alfie: ['sugar', 'topbins', 'signing', 'tattoo'], connor: ['ynwa', 'round', 'jig', 'slip'] };
 const DONE = ['harry', 'ian', 'connor', 'noah', 'alfie'];
 const ONLY = (process.env.EMOTESC || DONE.join(',')).split(',').filter(c => CH[c]);
@@ -53,7 +53,7 @@ export default async function () {
         const E = av.emote;      // (his own hands make the gestures: js/anatomy.js; nothing to load)
         step(20);
         const rag = av.c.rag, kH = rag.height / 1.68;
-        const look = () => JSON.stringify({ face: rag.emoteFace || null, hide: rag.handHide, paint: rag.paint ? ['uOrange', 'uHair', 'uCoat'].map(k => +rag.paint[k].value.toFixed(3)) : null,
+        const look = () => JSON.stringify({ face: rag.emoteFace || null, head: rag.headBig || 1, hide: rag.handHide, paint: rag.paint ? ['uOrange', 'uHair', 'uCoat'].map(k => +rag.paint[k].value.toFixed(3)) : null,
           stretch: rag.stretchS || null, scale: rag.group ? rag.group.scale.toArray().map(x => +x.toFixed(3)) : null, prop: av.c.prop ? av.c.prop.visible : null, hands: ['L', 'R'].map(S => { const hp = rag.handPose['lArm' + S]; return [!!hp.fc, !!hp.thumbAt, +Math.abs(hp.q.w).toFixed(4)]; }), handsPre: !!rag.handsPre, glasses: !!E.glasses, post: !!E.post });
         const base = look(), n0 = count();
         const clean = (how) => { const bad = []; if (Object.keys(E.props).length) bad.push('props kept: ' + Object.keys(E.props).join(','));
@@ -68,6 +68,8 @@ export default async function () {
           av.doEmote(id); const ref = new Map(); let t = 0, fr = 0; const half = Math.round(E.dur * 0.45 * 30);
           while (E.active && t < 30) { step(1); t += 1 / 30; fr++;
             if (fr === half) snapA = snap();
+            // (ONE BITE: both his hands on the one burger, and his head swelling)
+            if (id === 'onebite') { const a = E.props.gripL, b = E.props.gripR; e.big = Math.max(e.big || 0, rag.headBig || 1); if (a && b && E.t > 0.6 && E.t < 3.1) e.apart = Math.max(e.apart || 0, a.position.distanceTo(b.position)); }
             // (the date: out at 2.5s, back at 4.4s: where she is from his hips, the way they face; the gap between their hands)
             if (id === 'date' && (fr === 75 || fr === 132)) { const KC = await import('./js/emotekit/kitc.js'), HK = await import('./js/emotekit/harry.js'), g = E.props.girl, F = g && g.userData.folk;
               if (!F) e.date.push({ t, none: true }); else { const pp = rag.pos('pelvis', new T.Vector3()), fw = new T.Vector3(0, 0, 1).applyQuaternion(rag.partQuat('pelvis', new T.Quaternion())); fw.y = 0; fw.normalize();
@@ -118,6 +120,7 @@ export default async function () {
       C.ok(e.wall < 0.04, `${ch} ${id}: ${(e.wall * 100).toFixed(0)}% of a big prop is in a wall or out of the room (${e.wallAt})`);
       C.ok(e.same < 0.03, `${ch} ${id}: the same moment is ${(e.same * 100).toFixed(1)}cm different from one go to the next (${e.sameAt})`);
       C.ok(!e.rnd, `${ch} ${id}: uses Math.random (everyone in a room must see the same thing)`);
+      if (id === 'onebite') { console.log(`  noah onebite: his two hands' burgers ${(e.apart * 1000).toFixed(0)}mm apart at worst, his head x${e.big.toFixed(2)}`); C.ok(e.apart < 0.02, `noah onebite: his hands hold the burger ${(e.apart * 1000).toFixed(0)}mm apart`); C.ok(e.big > 1.6, `noah onebite: his head only swells to ${e.big.toFixed(2)}`); }
       for (const m of e.bad) C.ok(false, `${ch} ${id}: ${m}`);
       if (id === 'date') { C.ok(e.date.length === 2, `harry date: only ${e.date.length} of 2 walking moments looked at`);
         for (const o of e.date) { console.log(`  harry date @${o.t}s: her ${o.side}m to his side, ${o.ahead}m ahead, hands ${(o.gap * 100).toFixed(1)}cm apart`);

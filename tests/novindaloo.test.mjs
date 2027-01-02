@@ -6,7 +6,7 @@ import { ROOT, checker } from './lib/game.mjs';
 
 export default async function () {
   const C = checker('novindaloo');
-  const files = ['index.html', 'README.md', ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f),
+  const files = ['index.html', 'README.md', ...['js', 'js/weapons', 'js/levels', 'js/emotekit', 'js/fives'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f)),
     ...fs.readdirSync(path.join(ROOT, 'tools/voice_lines')).filter(f => f.endsWith('.json')).map(f => 'tools/voice_lines/' + f)];
   for (const f of files) {
     const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');

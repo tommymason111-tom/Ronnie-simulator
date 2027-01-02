@@ -10,6 +10,10 @@ const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a));       // 0 before a, 1 after b, eased between
 const bump = (f, a, b) => f <= a || f >= b ? 0 : Math.sin((f - a) / (b - a) * Math.PI);      // 0 -> 1 -> 0 between a and b
 
+// A SWING (the ping pong bat, js/gungame.js), k 0..1 through it: back over the shoulder, round and down across the middle, and
+// back to where it was. How far it's turned, about the grip, and moved, in its holder's own way of looking
+export function swingAt(k) { const w = span(k, 0, 0.2) * (1 - span(k, 0.2, 0.42)), s = span(k, 0.22, 0.44) * (1 - span(k, 0.6, 1)); return { rx: 0.75 * w - 1.2 * s, ry: -0.7 * w + 0.8 * s, rz: -0.3 * w + 0.55 * s, x: 0.05 * w - 0.2 * s, y: 0.05 * w + 0.05 * s, z: 0.05 * w - 0.2 * s }; }
+
 export function poseGun(gun, G, st, t) {
   const U = gun.userData, M = U.model, P = U.parts, out = { tilt: 0, roll: 0, lift: 0, hand: null, shell: false, magOff: 0, on: 'grip' };
   // (a launcher's rocket, a crossbow's bolt: the round itself sits on the gun, so it's gone once it's fired, back as the next goes in)

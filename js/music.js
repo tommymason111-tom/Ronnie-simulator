@@ -8,7 +8,9 @@
 // (ADD SONGS) and they're kept on that device. The library below names them; any other song can be added too.
 import * as THREE from 'three';
 import { initAudio, musicBus, put } from './audio.js';
-import { sp, bev, meshOf, PLAIN, FABRIC, LEATHER, METAL, PAINT } from './levels/surface.js';
+import { whole } from './levels/standin.js';
+import { sp, bev as bevel, meshOf, PLAIN, FABRIC, LEATHER, METAL, PAINT } from './levels/surface.js';
+const bev = whole(bevel);
 
 export const LIBRARY = [
   { key: 'supersonic', title: 'Supersonic (Remastered)', artist: 'Oasis', c: '#e53935' },
@@ -146,7 +148,7 @@ export class Music {
     this.button.position.set(...S.button); scene.add(this.button); this.drawButton();
     this.srcPos = new THREE.Vector3(...(S.source || S.button));
   }
-  drawButton() {
+  drawButton() { if (!this.btnCv) return;      // (a place with no music button: the cage)
     const g = this.btnCv.getContext('2d'), st = this.state, on = st.playing && st.key, inf = on ? this.info(st.key) : null, sig = on ? 'p' + st.key : 'idle';
     if (sig === this.btnSig) return; this.btnSig = sig;
     g.clearRect(0, 0, 320, 128);

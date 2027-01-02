@@ -1,0 +1,11 @@
+import sys; R=__import__('os').environ['WORK']; sys.path.insert(0,R+'/sal/tools/studio')
+from PIL import Image, ImageDraw; import numpy as np, sheet as Sh
+F,INK,text,BLUE=Sh.F,Sh.INK,Sh.text,Sh.BLUE; k=1.4; X=R+'/studio/photo/fit/'; ph=Image.open(__import__('os').environ['PHOTO']).convert('RGB'); W0,H0=round(1012*k),round(1888*k); ph=ph.resize((W0,H0),3); mo=Image.open(X+'s12_white.png').resize((W0,H0),1)
+al=np.asarray(Image.open(X+'s12.png').resize((W0,H0),1).getchannel('A'))>128; ed=np.zeros_like(al)
+for d in (1,2): ed|=al&~(np.roll(al,d,0)&np.roll(al,-d,0)&np.roll(al,d,1)&np.roll(al,-d,1))
+l=np.asarray(ph).copy(); l[ed]=[0,255,70]; l=Image.fromarray(l); b=(0,round(50*k),round(590*k),round(1880*k)); w,h=b[2],b[3]-b[1]; g=30; W=3*w+4*g; top=190; im=Image.new('RGB',(W,top+h+130+40+760+120),'white'); d=ImageDraw.Draw(im); text(d,W//2,40,'TOMMY, POSED LIKE THE PHOTO',F(110))
+for i,(p,t) in enumerate(((ph,'THE PHOTO'),(mo,'THE 3D MODEL'),(l,"MODEL'S EDGE ON THE PHOTO"))): x=g+i*(w+g); im.paste(p.crop(b),(x,top)); text(d,x+w//2,top+h+26,t,F(62 if i<2 else 50),INK if i<2 else BLUE)
+y=top+h+130; hb=(80,600,440,810); hw=(W-3*g)//2; hh=round(hw*(hb[3]-hb[1])/(hb[2]-hb[0]))
+im2=Image.new('RGB',(W,y+hh+110),'white'); im2.paste(im,(0,0)); d=ImageDraw.Draw(im2)
+for i,(p,t) in enumerate(((ph,'HAND IN THE PHOTO'),(mo,'HAND ON THE MODEL'))): x=g+i*(hw+g); im2.paste(p.crop(tuple(round(v*k) for v in hb)).resize((hw,hh),3),(x,y)); text(d,x+hw//2,y+hh+22,t,F(62))
+im2.save(R+'/studio/photo/tommy_posed.jpg',quality=90); print(im2.size)

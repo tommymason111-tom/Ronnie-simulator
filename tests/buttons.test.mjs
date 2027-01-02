@@ -72,13 +72,13 @@ export default async function () {
           await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(600);
           await check(p, `${sz} pause`, '#pause');
           { const st = await strays(p, '#pause'); C.ok(!st.length, `${sz} pause: buttons still showing round it: ${st.slice(0, 5).join(', ')}`); }
-          for (const [open, cls, back] of [['#pause-settings', 'show-set', null], ['#pause-mix', 'show-mix', '#pause-mix-back'], ['#pause-controls', 'show-ctrls', '#pause-ctrls-back'], ['#pause-set-back', null, null], ['#pause-wx', 'show-wx', '#wx-back'], ['#pause-mode', 'show-modes', '#pause-modes-back']]) {
+          for (const [open, cls, back] of [['#pause-settings', 'show-set', null], ['#pause-mix', 'show-mix', '#pause-mix-back'], ['#pause-controls', 'show-ctrls', '#pause-ctrls-back'], ['#pause-set-back', null, null], ['#pause-mode', 'show-modes', '#pause-modes-back']]) {
             await p.evaluate((s) => document.querySelector(s).click(), open); await sleep(600);
             if (cls) { C.ok(await p.evaluate((c) => document.getElementById('pause').classList.contains(c), cls), `${sz}: ${open} didn't open its page`); await check(p, `${sz} pause ${cls}`, '#pause'); }
             if (back) { await p.evaluate((s) => document.querySelector(s).click(), back); await sleep(500); }
           }
-          // the end of the game arriving with WEATHER & TIME open (multiplayer carries on while you're in a menu)
-          await p.evaluate(() => document.getElementById('pause-wx').click()); await sleep(500);
+          // the end of the game arriving with one of its pages open (multiplayer carries on while you're in a menu)
+          await p.evaluate(() => document.getElementById('pause-settings').click()); await sleep(500);
           await p.evaluate(() => RS.director.end());
           await p.waitForFunction(() => document.body.classList.contains('gameover'), null, { timeout: 20000 }).catch(() => {}); await sleep(1500);
           C.ok(await p.evaluate(() => !document.getElementById('pause').classList.contains('on')), `${sz}: the pause menu stayed open over the end of the game`);
@@ -124,8 +124,8 @@ export default async function () {
           await p.evaluate(() => document.getElementById('pause-char').click()); await sleep(700);
           await check(p, `${sz} room pause: characters`, '#pause');
           await p.evaluate(() => document.getElementById('pause-chars-back').click()); await sleep(400);
-          // (the owner's screenshot: WEATHER & TIME open when the game ended: PLAY AGAIN / RETURN TO LOBBY were over its BACK)
-          await p.evaluate(() => document.getElementById('pause-wx').click()); await sleep(500);
+          // (the owner's screenshot: a page of it (WEATHER & TIME, then) open when the game ended: PLAY AGAIN / RETURN TO LOBBY were over its BACK)
+          await p.evaluate(() => document.getElementById('pause-settings').click()); await sleep(500);
           await p.evaluate(() => RS.director.end());
           await p.waitForFunction(() => document.body.classList.contains('gameover'), null, { timeout: 20000 }).catch(() => {}); await sleep(1500);
           C.ok(await p.evaluate(() => !document.getElementById('pause').classList.contains('on')), `${sz} room: the pause menu stayed open over the end of the game`);

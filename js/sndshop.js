@@ -9,8 +9,10 @@
 // again makes nothing new. Drag to turn it (the turning stops while you do and comes back gently after), pinch or the
 // mouse wheel to zoom, RESET to put it back.
 import * as THREE from 'three';
-import { gunPreview, foodGuns, falloff, GUNS, HP, BLAST, blastKind } from './sndkit.js';
+import { gunPreview, GUNS } from './sndkit.js';
 import { envMaps } from './quality.js';
+import { gunReady, firstGuns } from './gunsahead.js';
+import { wearCamo, myCamo } from './camos.js';
 
 // THE ONE PREVIEW HOOK: the model the shop shows for a gun: the weapons' own asset system's preview (sndkit.js gunPreview:
 // the gun's full-detail model, its level of detail held at the best). Whatever this returns is measured, framed, lit and
@@ -91,16 +93,16 @@ function held() {
   see(S.scene); see(S.bgScene); for (const M of S.models.values()) see(M.wrap); return { geos: g.size, texs: t.size };
 }
 function prep(id) {
-  const k = (foodGuns() ? 'f:' : 'r:') + id; let M = S.models.get(k); if (M) return M;
-  const g = shopModel(id); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
+  const k = id; let M = S.models.get(k); if (M) { wearCamo(M.gun, myCamo(id)); return M; }
+  const g = shopModel(id), gun = g.children[0]; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const box = new THREE.Box3(), shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
-  g.traverse(o => { if (!o.isMesh || !o.geometry || !shown(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(_b);
+  g.traverse(o => { if (!o.isMesh || !o.geometry || o.name === 'addon' || !shown(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); box.union(_b);
     o.material = Array.isArray(o.material) ? o.material.map(shopMat) : shopMat(o.material); o.castShadow = o.receiveShadow = false; });
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.1, -0.1, -0.1), new THREE.Vector3(0.1, 0.1, 0.1));
   const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), h = size.clone().multiplyScalar(0.5);
   g.position.copy(ctr).negate(); const wrap = new THREE.Group(); wrap.name = 'shop ' + id; wrap.add(g);
   const corners = []; for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? h.x : -h.x, i & 2 ? h.y : -h.y, i & 4 ? h.z : -h.z));
-  M = { k, id, wrap, size, corners, fits: new Map(), best: new Map() }; S.models.set(k, M); S.made++; return M;
+  M = { k, id, wrap, gun, size, corners, fits: new Map(), best: new Map() }; S.models.set(k, M); S.made++; return M;
 }
 // how big a gun can be drawn in a box of this shape, tipped over by roll: every corner of it, turned all the way round,
 // inside the box (with the camera a little above, through its real perspective: the near end of a long gun turned
@@ -211,10 +213,12 @@ export const SHOP = {
   // Every gun's model is made here too (each kind of material it has gets its shader, in the studio's light: the
   // remodelled guns' own material and the others' shop copy), so browsing never waits on one either
   warm(r) {
-    studio(); if (!r || S.warmed) return; S.warmed = true; const W = new THREE.Scene();
-    for (const G of GUNS) { const M = prep(G.id); if (!M.wrap.parent) W.add(M.wrap); }      // (in a scene of their own, lit by the studio's: never drawn)
-    const done = () => { for (const o of [...W.children]) W.remove(o); };      // (one the shop shows meanwhile has moved to the turntable already)
-    try { const p = r.compileAsync ? Promise.all([r.compileAsync(W, S.cam, S.scene), r.compileAsync(S.scene, S.cam), r.compileAsync(S.bgScene, S.cam)]) : (r.compile(W, S.cam, S.scene), r.compile(S.scene, S.cam), r.compile(S.bgScene, S.cam), Promise.resolve()); p.then(done, done); } catch (e) { done(); }
+    studio(); if (!r || S.warmed) return; S.warmed = true;
+    const build = (W) => { const done = () => { for (const o of [...W.children]) W.remove(o); };      // (one the shop shows meanwhile has moved to the turntable already)
+      try { (r.compileAsync ? r.compileAsync(W, S.cam, S.scene) : (r.compile(W, S.cam, S.scene), Promise.resolve())).then(done, done); } catch (e) { done(); } };
+    try { if (r.compileAsync) { r.compileAsync(S.scene, S.cam).catch(() => {}); r.compileAsync(S.bgScene, S.cam).catch(() => {}); } else { r.compile(S.scene, S.cam); r.compile(S.bgScene, S.cam); } } catch (e) {}
+    // (a gun at a time, each once it's been made (gunsahead.js), in a scene of its own lit by the studio's: never drawn)
+    (async () => { for (const id of [...new Set([...firstGuns(), ...GUNS.map(G => G.id)])]) { await gunReady(id); await new Promise(f => setTimeout(f, 30)); const M = prep(id); if (!M.wrap.parent) { const W = new THREE.Scene(); W.add(M.wrap); build(W); } } })().catch((e) => console.warn('shop warm', e));
   },
   // (the tests and the developer's numbers)
   stats() { return S ? { vis: +S.vis.toFixed(3), want: S.want, id: S.id, frames: S.frames, models: S.models.size, made: S.made, mats: S.mats.size, ...held(), yaw: +S.yaw.toFixed(3), pitch: +S.pitch.toFixed(3), zoom: +S.zoom.toFixed(3), tZoom: S.tZoom, idle: +S.idle.toFixed(2), drag: S.drag, vel: +S.vel.toFixed(3), roll: +S.roll.toFixed(3), pop: S.pop, rect: S.rect, fit: S.fit } : null; },
@@ -227,39 +231,4 @@ export const SHOP = {
   HERO, PITCH,
 };
 
-// ------------------------------------------------------------------ a gun's numbers, for the shop
-// Straight from its stats (sndkit.js GUNS) and the game's own damage-over-distance (falloff): nothing made up, nothing
-// copied. Every bar is on the same scale for every gun (full = the best of any gun at it).
-//   DAMAGE: one shot close up (a shotgun's pellets together; a launcher's blast)
-//   FIRE RATE: rounds a minute
-//   RANGE: how far it still does at least half its damage (a launcher or a bow: as far as it reaches; nothing drops off)
-//   MOBILITY: how fast you walk with it out, against walking with nothing
-//   MAGAZINE: rounds in it, and spare
-export function gunRange(G) {
-  if (G.proj) return G.range; let r = 0; for (let d = 0; d <= G.range; d += 0.5) { if (falloff(G, d) >= 0.5) r = d; else break; } return Math.round(r);
-}
-const dmgOf = (G) => blastKind(G) ? HP : G.dmg * G.pellets;      // (a rocket or a grenade on you: a kill, sndkit BLAST)
-let TOP = null;
-const tops = () => TOP || (TOP = { dmg: Math.max(...GUNS.map(dmgOf)), rpm: Math.max(...GUNS.map(G => 60 / G.rate)), rng: Math.max(...GUNS.map(gunRange)), mag: Math.max(...GUNS.map(G => G.mag)), mv0: Math.min(...GUNS.map(G => G.move)), mv1: Math.max(...GUNS.map(G => G.move)) });
-export function gunSheet(G) {
-  const T = tops(), rpm = Math.round(60 / G.rate), rng = gunRange(G), d = dmgOf(G);
-  return [
-    { k: 'dmg', n: 'DAMAGE', v: d / T.dmg, t: G.pellets > 1 ? `${G.dmg}×${G.pellets}` : String(d) },
-    { k: 'rate', n: 'FIRE RATE', v: rpm / T.rpm, t: `${rpm} RPM` },
-    { k: 'range', n: 'RANGE', v: rng / T.rng, t: `${rng} m` },
-    { k: 'move', n: 'MOBILITY', v: 0.12 + 0.88 * (G.move - T.mv0) / Math.max(0.01, T.mv1 - T.mv0), t: `${Math.round(G.move * 100)}%` },
-    { k: 'mag', n: 'MAGAZINE', v: Math.max(0.03, G.mag / T.mag), t: `${G.mag} / ${G.reserve}` },
-  ];
-}
-// what sets it apart, in a few words: only what its stats say AND the game does with them (its kind if that's more than
-// its type, its fire modes, a blast, a bolt on an arc, a flame, a scope, its reload: a shell at a time, EACH). (Not its
-// pen: nothing goes through walls in the game, whatever GUNS says)
-export function gunTraits(G) {
-  const t = [];
-  if (G.kind && G.kind !== G.type) t.push(G.kind);
-  if (G.modes && G.modes.length) t.push(G.modes.map(m => m.toUpperCase()).join(' / '));
-  const B = BLAST[blastKind(G)]; if (B) t.push(`KILLS WITHIN ${B.kill} m`, `BLAST ${B.r} m`); if (G.proj && G.proj.bolt) t.push('BOLT ON AN ARC');
-  if (G.flame) t.push('FLAME SPRAY'); if (G.scope) t.push('SCOPE');
-  t.push(`RELOAD ${G.reload}s${G.rtype === 'shell' && G.mag > 1 ? ' EACH' : ''}`);
-  return t;
-}
+export { gunRange, gunSheet, gunTraits } from './gunsheet.js';      // (a gun's numbers, for the shop)

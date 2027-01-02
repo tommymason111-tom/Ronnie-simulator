@@ -1,30 +1,29 @@
 // Level-building kit: furniture made of coloured boxes merged into one mesh,
 // walls, textured floors, signs, food spots and lights. Every level returns the
 // same "room" object the game uses (bounds, colliders, blockers, spawns...).
-import * as THREE from 'three';
-import { part, merge, vcLambert, box, cyl } from '../geo.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './three.js';
+import { PlaneGeometry } from 'three';
+import { part, merge, vcLambert } from '../geo.js';
+import { mergeGeometries, box, cyl } from './three.js';
 import { canvasTex, canvasGone, signTex, signFits, fitText, FONT } from '../textures.js';
 import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
-import { meshOf, sp, cushion, guessKind, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { flushGround } from './ground.js';
+import { sp, cushion, guessKind, surfMat, tagOne, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
+import { putAway, isPut, boxOf, layOut, putAwayDone } from './crate.js';
+import { RoundedBoxGeometry } from './roundbox.js';
+import { flushGround, groundReady } from './ground.js';
+import '../fastbounds.js';
 import { quality } from '../quality.js';
+import { CORE, crewNow, PACKED } from '../crew.js';
+import { late, breath } from '../breath.js';
+import { MODE, StandIn, track } from './standin.js';
 
-// MEMORY WHILE A LEVEL'S MADE: a big level's ~46,000 pieces (the pub) and their merged copies were all held at once at
-// the end of the build, +~250MB at the very peak of loading (what an iPhone closes a page for). Each patch's pieces
-// let go of their arrays the moment the patch is merged: ArrayBuffer.transfer(0) frees one there and then (the
-// collector doesn't get a look in during a build). Only arrays no piece still to be merged shares; nothing else holds
-// a piece once it's merged. No transfer (Safari before 17.4): left to the collector, as before (2.31.225)
-const CAN_FREE = typeof ArrayBuffer !== 'undefined' && typeof ArrayBuffer.prototype.transfer === 'function';
-const bigBufs = (g) => { const out = []; for (const a of [...Object.values(g.attributes), g.index]) { const t = a && !a.isInterleavedBufferAttribute && a.array; if (t && t.byteLength > 64) out.push(t.buffer); } return out; };
-function freeOnceMerged(lists) {
-  if (!CAN_FREE) return (list) => { list.length = 0; };
-  const uses = new Map(); for (const list of lists) for (const g of list) for (const b of bigBufs(g)) uses.set(b, (uses.get(b) || 0) + 1);
-  return (list) => { for (const g of list) for (const b of bigBufs(g)) { const n = uses.get(b); if (n === undefined) continue; if (n > 1) { uses.set(b, n - 1); continue; } uses.delete(b); if (!b.detached) try { b.transfer(0); } catch (e) {} } list.length = 0; };
-}
+// something kept only while one level's made (carpark.js: the picture all its number plates share): let go of as the level's
+// finished. (Not 'at the end of this turn': a level's made over many of them now, breath.js)
+const ENDS = [];
+export const atFinish = (f) => { ENDS.push(f); };
 
+const GONE = {};      // (a stand-in that's been put away: standin.js)
 export class Kit {
   constructor(scene, bounds) {
     this.scene = scene;
@@ -37,6 +36,15 @@ export class Kit {
     this.seats = [];                 // every seat someone can sit on: { x, z, yaw (the way a sitter faces), h (seat top above the floor) }
     this.geoCache = new Map();
   }
+  // MEMORY WHILE A LEVEL'S MADE (crate.js): every piece made so far put away small. Only where nothing will move, cut or
+  // paint any of them again (finish does whatever's left). All but the plain boxes, which finish may yet nudge apart
+  // (separateCoplanar). pick: what the untagged ones are made of, by their colour (surface.js tagAll)
+  async putAway(pick = null, all = false) {
+    const boxes = all ? null : new Set((this.boxRec || []).map(r => r.g));
+    for (let i = 0; i < this.parts.length; i++) { const g = this.parts[i]; if (isPut(g) || (boxes && boxes.has(g))) continue; if (g.isStandIn) { this.parts[i] = GONE; continue; } if (late()) await breath(); if (pick) tagOne(g, pick); this.parts[i] = putAway(g); }
+    // (and the leaf cards so far are one shape, as finish makes them anyway: 31,000 little ones in a pub were 45MB while the rest was built)
+    for (const l of (this.cards || new Map()).values()) if (l.length > 1) { if (late()) await breath(); l.push(merge(l.splice(0))); }
+  }
   // a coloured box; collide = food can sit on it, block = people/Ronnie can't walk through
   box(w, h, d, x, y, z, color, { collide = false, block = false, rot = null } = {}) {
     const S = (!rot || (!rot[0] && !rot[1] && !rot[2])) && this.segs(w, h, d, x, z);
@@ -45,6 +53,7 @@ export class Kit {
     if (!rot || (!rot[0] && !rot[1] && !rot[2])) (this.boxRec = this.boxRec || []).push({ g, color, off: [0, 0, 0], min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
     if (collide) this.colliders.push({ min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2), max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2) });
     if (block) this.blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: y + h / 2 });
+    if (rot && !rot[0] && !rot[2] && rot[1] && h > 2.4 && y - h / 2 < 0.3) (this.tallTurned = this.tallTurned || []).push([w, h, d, x, y, z, rot[1]]);
     if (rot && !rot[0] && !rot[2] && rot[1] && h > 1.4 && Math.min(w, d) < 0.6) { const L = Math.max(w, d), c = Math.cos(rot[1]), sn = Math.sin(rot[1]), along = w >= d ? [c, -sn] : [sn, c], n = Math.max(1, Math.ceil(L / 0.25)), t = Math.min(w, d) / 2 + 0.06;
       for (let i = 0; i < n; i++) { const k2 = (i + 0.5) / n - 0.5, px = x + along[0] * L * k2, pz = z + along[1] * L * k2, r = L / n / 2 + t; this.shotWalls.push({ min: new THREE.Vector3(px - r, y - h / 2, pz - r), max: new THREE.Vector3(px + r, y + h / 2, pz + r) }); } }
   }
@@ -192,7 +201,7 @@ export class Kit {
       if (!opts.title) font = { W, H: px(h), size, minPx };      // (how its words were laid out, for tests/signread.test.mjs)
     }
     const key = w + 'x' + h;
-    if (!this.geoCache.has(key)) this.geoCache.set(key, new THREE.PlaneGeometry(w, h));
+    if (!this.geoCache.has(key)) this.geoCache.set(key, new PlaneGeometry(w, h));      // (always a real one: how tall it came out went by this device's own letters. standin.js)
     const PO = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
     if (opts.see || /^transparent$|^rgba\([^)]*,\s*0\)$/.test(opts.bg || '')) PO.transparent = true;      // (a see-through background, a marking painted on the ground: drawn solid it came out a black box)
     const mat = opts.glow ? new THREE.MeshBasicMaterial({ map: tex, ...PO }) : new THREE.MeshLambertMaterial({ map: tex, ...PO });
@@ -334,16 +343,19 @@ export class Kit {
     this.box(t, h, b.z1 - b.z0, b.x0 + t / 2, h / 2, (b.z0 + b.z1) / 2, color);
     this.box(t, h, b.z1 - b.z0, b.x1 - t / 2, h / 2, (b.z0 + b.z1) / 2, color);
   }
-  finish({ sky = 0xffe6c4, ground = 0x5a3a22, hemiI = 1.6, sun = 0xffe0b0, sunI = 1.6, sunPos = [5, 9, 4], start, board, startFood, spotCount = 30, name, ambient = 0.55, skirt = null } = {}) {
+  async finish({ sky = 0xffe6c4, ground = 0x5a3a22, hemiI = 1.6, sun = 0xffe0b0, sunI = 1.6, sunPos = [5, 9, 4], start, board, startFood, spotCount = 30, name, ambient = 0.55, skirt = null } = {}) {
     // skirting boards along the foot of every bare wall (skirt: { color, inside }): a board and a small bevelled lip on top
     if (skirt) for (const f of this.wallFaces({ colors: { has: () => true }, minH: 2.2, inside: skirt.inside || (() => true) })) {
       const L = f.a1 - f.a0, m = (f.a0 + f.a1) / 2;
       for (const [h, t, y] of [[0.1, 0.016, 0.05], [0.014, 0.009, 0.107]]) { const c = f.c + f.dir * t / 2; if (f.axis === 'x') this.box(t, h, L, c, y, m, skirt.color); else this.box(L, h, t, m, y, c, skirt.color); }
     }
-    flushGround(this);      // (the level's lawns and verges, one mesh each kind: ground.js)
-    this.flushInstances();
+    for (const f of ENDS.splice(0)) f();
+    await groundReady(this); flushGround(this);      // (the level's lawns and verges, one mesh each kind: ground.js)
+    if (late()) await breath(); this.flushInstances();
     this.mergeTexBoxes();
-    this.zfixed = this.separateCoplanar();
+    if (late()) await breath(); this.zfixed = this.separateCoplanar();
+    // (its full-height boxes: walls that may hide what's behind them, once they've been tried: walls.js)
+    const tall = (this.boxRec || []).filter(r => r.max[1] - r.min[1] > 2.4 && r.min[1] < 0.3 && r.max[0] > r.min[0] && r.max[2] > r.min[2]).map(r => [0, 1, 2].map(a => r.max[a] - r.min[a]).concat([0, 1, 2].map(a => (r.max[a] + r.min[a]) / 2), 0)).concat(this.tallTurned || []);
     for (const r of this.boxRec || []) r.g = null;      // (only needed to fix the flicker above; kept the shapes alive)
     // contact shadows on the floor under the low furniture people walk round (tables, sofas, counters, bins)
     for (const b of this.blockers) { const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 ?? 2;
@@ -357,16 +369,22 @@ export class Kit {
     // (a level can sort its parts its own way instead, cellKey(box, centre, the patch it would go in, west of splitX): the pub
     // keeps what's inside its rooms, what's outside and what's in between in patches of their own, so a patch never mixes
     // them (pub.js, sightlines.js: what can be seen from where))
-    const cells = new Map(), c = new THREE.Vector3();
-    for (const p of this.parts) { p.computeBoundingBox(); p.boundingBox.getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, def = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs), key = this.cellKey ? this.cellKey(p.boundingBox, c, def, w) : def; (cells.get(key) || cells.set(key, []).get(key)).push(p); }
-    bakeAO(this.parts, this.boxRec || []);
-    if (this.bakeIn) { const L = [];
+    await this.putAway(null, true);
+    const cells = new Map(), c = new THREE.Vector3(), box = new THREE.Box3(), ready = MODE.on === 2;      // (ready: a place that's saved: which patches there are, in order, comes with it: standin.js)
+    if (!ready) for (const p of this.parts) { if (late()) await breath();
+      boxOf(p, box).getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, def = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs), key = this.cellKey ? this.cellKey(box, c, def, w) : def; (cells.get(key) || cells.set(key, []).get(key)).push(p); }
+    let L = null;
+    if (this.bakeIn && !ready) { L = [];
       for (const [, list] of this.lamps || []) for (const [x, y, z, sz, fy] of list) L.push([x, y, z, fy ? 0.5 : THREE.MathUtils.clamp(sz * 8, 0.35, 1.2), 4.5]);
       L.push(...(this.bakeLamps || []));
-      for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]);
-      bakeLight(this.parts.map(g => ({ g })).concat((this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }))), L, this.bakeIn); }
-    const keys = [...cells.keys()], lists = [...cells.values()], done = freeOnceMerged(lists); this.parts = []; cells.clear();
-    for (let i = 0; i < lists.length; i++) { const m = meshOf(lists[i]); if (this.cellKey) m.userData.cell = keys[i]; this.scene.add(m); done(lists[i]); }      // (the surface material if anything in the patch says what it's made of: surface.js)
+      for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]); }
+    const bake = ready ? { finish() {} } : await bakePatches(this.boxRec || [], L, this.bakeIn, this.bakeSpec);
+    this.parts = [];
+    if (ready) for (const [key, surf] of MODE.cells) { const g = new StandIn(surf ? ['position', 'normal', 'color', 'surf'] : ['position', 'normal', 'color'], true), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); }
+    for (const [key, list] of cells) { if (late()) await breath();
+      const { g, surf, m: made } = layOut(list), m = new THREE.Mesh(g, surf ? surfMat : vcLambert); if (this.cellKey) m.userData.cell = key; this.scene.add(m); bake.patch(g, made); cells.delete(key); if (MODE.on) { track(g); MODE.cells.push([key, surf]); } }      // (the surface material if anything in the patch says what it's made of: surface.js. The shape's lists come with the baking, below)
+    putAwayDone();
+    const tiled = (this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }));
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
     for (const [mat, list] of this.cards || []) { if (!list.length) continue;
       { const m = new THREE.Mesh(merge(list), mat); m.customDepthMaterial = mat.userData.depth; m.castShadow = true; m.receiveShadow = true; m.userData.foliage = true; if (mat.userData.tick) m.onBeforeRender = mat.userData.tick; this.scene.add(m); } }
@@ -379,7 +397,7 @@ export class Kit {
     const room = {
       name, big: true,
       colliders: this.colliders, shotWalls: this.shotWalls, blockers: this.blockers, spawns: this.spawns, bounds: this.bounds, seats: this.seats,
-      hemi, sun: dl, start, board, startFood,
+      hemi, sun: dl, start, board, startFood, tall,
       update(dt) {          // flickering lights (fires, candles)
         this.t = (this.t || 0) + dt;
         for (const L of lights) if (L.flicker) L.l.intensity = L.base * (1 - L.flicker * 0.5 + L.flicker * 0.5 * (Math.sin(this.t * 13) * 0.3 + Math.sin(this.t * 7.3) * 0.4 + Math.sin(this.t * 23) * 0.3));
@@ -414,9 +432,10 @@ export class Kit {
     room.foliage = this.foliage || [];      // (every hedge / bush / tree crown footprint [x0, z0, x1, z1]: tests/foliagewalls)
     room.npools = this.npools;
     room.kitLights = { lamps: this.lamps, halos: this.halos, lights, windows: this.wxWindows };      // (weather.js: a warm pool under the outdoor lamps at night)
-    room.nav = new NavGrid(room);
-    room.tommySpots = room.nav.sampleSpots(spotCount);
+    if (late()) await breath(); room.nav = new NavGrid(room);
+    if (late()) await breath(); room.tommySpots = room.nav.sampleSpots(spotCount);
     room.zfixed = this.zfixed;
+    await bake.finish(tiled);
     return room;
   }
 }
@@ -613,93 +632,71 @@ function streetViewTex0(seed, day) {
     g.fillStyle = '#111'; g.beginPath(); g.arc(290 - seed * 40, h * 0.88, 13, 0, 7); g.arc(360 - seed * 40, h * 0.88, 13, 0, 7); g.fill();
     g.fillStyle = '#222'; g.fillRect(80, h * 0.3, 6, h * 0.5);
     if (!day) { const gl = g.createRadialGradient(83, h * 0.3, 2, 83, h * 0.3, 90); gl.addColorStop(0, 'rgba(255,210,120,0.9)'); gl.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = gl; g.fillRect(0, 0, 200, h); }
-  });
+  }, { read: true });      // (weather.js reads its sky back: read from the graphics chip, the page stood still 2.6 s for it, 2026-12-25)
 }
 
 // BAKED AMBIENT OCCLUSION: corners, the bottoms of walls and counters, the undersides of tables and the insides of
 // shelves darkened in the furniture's own vertex colours, once, while the level is built (no texture, no shader, nothing
 // per frame). Each corner of every piece looks out over its face a few ways; whatever solid box (or the ground) those
-// looks run into darkens it a little.
-const AO_DIRS = (() => { const d = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; d.push([Math.cos(a) * 0.82, 0.57, Math.sin(a) * 0.82]); } d.push([0, 1, 0]); return d; })();
-export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 } = {}) {
-  if (!boxes.length) return;
-  const G = 1, grid = new Map(), key = (x, z) => x * 73856093 ^ z * 19349663;
-  const BX = new Float32Array(boxes.length * 6); boxes.forEach((b, i) => { BX.set(b.min, i * 6); BX.set(b.max, i * 6 + 3); });
-  boxes.forEach((b, i) => { if (b.max[0] - b.min[0] > 40 || b.max[2] - b.min[2] > 40) return;
-    for (let x = Math.floor((b.min[0] - reach) / G); x <= Math.floor((b.max[0] + reach) / G); x++) for (let z = Math.floor((b.min[2] - reach) / G); z <= Math.floor((b.max[2] + reach) / G); z++) {
-      const k = key(x, z); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); } });
-  let near = new Int32Array(64), nn = 0;      // (the boxes a point's looks can reach: usually none or one or two of the square's dozens, picked out once instead of all being tried 14 times)
-  const solid = (x, y, z) => { if (y < floor - 0.002) return true; for (let j = 0; j < nn; j++) { const o = near[j];
-    if (x > BX[o] && x < BX[o + 3] && y > BX[o + 1] && y < BX[o + 4] && z > BX[o + 2] && z < BX[o + 5]) return true; } return false; };
-  const t1 = [0, 0, 0], t2 = [0, 0, 0], NONE = [];
-  for (const g of parts) {
-    const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (!P || !N || !C) continue;
-    if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < 0.06) continue;      // (a bottle cap, a fork: too small to see it)
-    const pa = P.array, na = N.array, ca = C.array;
-    for (let i = 0; i < P.count; i++) {
-      const px = pa[i * 3], py = pa[i * 3 + 1], pz = pa[i * 3 + 2], nx = na[i * 3], ny = na[i * 3 + 1], nz = na[i * 3 + 2];
-      const l = grid.get(key(Math.floor(px / G), Math.floor(pz / G))) || NONE; if (!l.length && py > reach + floor) continue;
-      // (how far a look can get, and some over: the frame isn't square to a leaning face)
-      const nl = Math.sqrt(nx * nx + ny * ny + nz * nz), far = 0.02 * nl + reach * 1.5 * Math.max(1, nl); nn = 0; if (near.length < l.length) near = new Int32Array(l.length * 2);
-      for (let j = 0; j < l.length; j++) { const o = l[j] * 6; if (px + far > BX[o] && px - far < BX[o + 3] && py + far > BX[o + 1] && py - far < BX[o + 4] && pz + far > BX[o + 2] && pz - far < BX[o + 5]) near[nn++] = o; }
-      if (!nn && py - far >= floor) continue;
-      // a frame round the normal: the looks fan out over the face
-      if (Math.abs(ny) < 0.9) { t1[0] = -nz; t1[1] = 0; t1[2] = nx; } else { t1[0] = 1; t1[1] = 0; t1[2] = 0; }
-      let m = Math.hypot(t1[0], t1[1], t1[2]) || 1; t1[0] /= m; t1[1] /= m; t1[2] /= m;
-      t2[0] = ny * t1[2] - nz * t1[1]; t2[1] = nz * t1[0] - nx * t1[2]; t2[2] = nx * t1[1] - ny * t1[0];
-      let hit = 0;
-      for (let di = 0; di < AO_DIRS.length; di++) { const ad = AO_DIRS[di], a = ad[0], b = ad[1], c = ad[2];
-        const dx = t1[0] * a + nx * b + t2[0] * c, dy = t1[1] * a + ny * b + t2[1] * c, dz = t1[2] * a + nz * b + t2[2] * c;
-        const ox = px + nx * 0.015, oy = py + ny * 0.015, oz = pz + nz * 0.015;
-        if (solid(ox + dx * reach * 0.45, oy + dy * reach * 0.45, oz + dz * reach * 0.45) || solid(ox + dx * reach, oy + dy * reach, oz + dz * reach)) hit++;
-      }
-      if (!hit) continue;
-      const k = 1 - strength * Math.pow(hit / AO_DIRS.length, 0.75);
-      ca[i * 3] *= k; ca[i * 3 + 1] *= k; ca[i * 3 + 2] *= k;
-    }
-  }
+// looks run into darkens it a little. (The sums: bakecore.js. A whole level's are done by the crew: bakePatches, below)
+const boxList = (boxes) => { const B = new Float64Array(boxes.length * 6); boxes.forEach((b, i) => { B.set(b.min, i * 6); B.set(b.max, i * 6 + 3); }); return B; };
+export function bakeAO(parts, boxes, o = {}) {
+  if (!boxes.length || parts.every(g => g.isStandIn)) return;
+  const B = CORE.baker({ ...o, boxes: boxList(boxes) });
+  for (const g of parts) { const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (P && N && C) B.ao(P.array, N.array, C.array, [P.count]); }
 }
 
 // BAKED LIGHT FALLOFF: the room's lamps (and real lights) brighten the corners of walls, floors and furniture near them
 // and the rest falls off into shade, in the vertex colours, once while the level is built (no textures, nothing per frame).
 // items: [{ g: geometry with position/normal/color, M: its world matrix (none: already in the world) }]; lamps: [x, y, z, weight, reach]
 // Each point is lit only by the lamps that can reach its square metre of floor, not tried against every lamp there is (the
-// restaurant: 3.7 million points by 222 lamps, 3 seconds of its load). The same lamps in the same order, so the same sums
-// to the last bit.
+// restaurant: 3.7 million points by 222 lamps, 3 seconds of its load).
 const plain = (a) => a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && a.itemSize === 3;
-export function bakeLight(items, lamps, inside, { base = 0.62, gain = 0.85, cap = 1.0 } = {}) {
+// a shape's points and normals as plain lists, in the world
+function inWorld(g, M) {
+  const P = g.attributes.position, N = g.attributes.normal; if (!M && plain(P) && plain(N)) return [P.array, N.array];
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), NM = M && new THREE.Matrix3().getNormalMatrix(M), pa = new Float64Array(P.count * 3), na = new Float64Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (M) { p.applyMatrix4(M); n.applyMatrix3(NM).normalize(); } p.toArray(pa, i * 3); n.toArray(na, i * 3); }
+  return [pa, na];
+}
+function relight(B, C, LA, norm) {
+  if (plain(C)) B.lit(C.array, LA, norm);
+  else for (let i = 0; i < LA.length; i++) if (LA[i] >= 0) { const k = Math.min(1.4, LA[i] * norm); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); }
+  C.needsUpdate = true;
+}
+const litAttrs = (g) => g.attributes.position && g.attributes.normal && g.attributes.color;
+export function bakeLight(items, lamps, inside, o = {}) {
   if (!lamps.length) return;
-  const p = new THREE.Vector3(), n = new THREE.Vector3(), NM = new THREE.Matrix3(), Ls = [];
-  let sum = 0, cnt = 0;
-  // (which lamps reach a square: worked out the first time a point's in it. A hair over their reach, so rounding never drops one)
-  const near = new Map(), NONE = new Float64Array(0);
-  const nearOf = (cx, cz) => { const k = cx * 131072 + cz; let l = near.get(k); if (l) return l; const o = [];
-    for (const [x, y, z, w, R] of lamps) { const dx = Math.max(cx - x, x - cx - 1, 0), dz = Math.max(cz - z, z - cz - 1, 0), r = R + 1e-3; if (dx * dx + dz * dz <= r * r) o.push(x, y, z, w, R); }
-    near.set(k, l = o.length ? Float64Array.from(o) : NONE); return l; };
-  let lx = NaN, lz = NaN, lin = false, ccx = NaN, ccz = NaN, cl = NONE;      // (the last point's place, and whether it was inside; the last square's lamps: a box's corners come in runs)
-  for (const { g, M } of items) {
-    const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (!P || !N || !C) { Ls.push(null); continue; }
-    if (M) NM.getNormalMatrix(M);
-    const LA = new Float32Array(P.count).fill(-1), fast = !M && plain(P) && plain(N), pa = P.array, na = N.array; Ls.push(LA);
-    for (let i = 0, i3 = 0; i < P.count; i++, i3 += 3) {
-      let px, py, pz, nx, ny, nz;
-      if (fast) { px = pa[i3]; py = pa[i3 + 1]; pz = pa[i3 + 2]; nx = na[i3]; ny = na[i3 + 1]; nz = na[i3 + 2]; }
-      else { p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (M) { p.applyMatrix4(M); n.applyMatrix3(NM).normalize(); } px = p.x; py = p.y; pz = p.z; nx = n.x; ny = n.y; nz = n.z; }
-      if (px !== lx || pz !== lz) { lx = px; lz = pz; lin = inside(px, pz); }
-      if (!lin) continue;
-      const cx = Math.floor(px), cz = Math.floor(pz); if (cx !== ccx || cz !== ccz) { ccx = cx; ccz = cz; cl = nearOf(cx, cz); }
-      let L = 0;
-      for (let q = 0; q < cl.length; q += 5) { const R = cl[q + 4], dx = cl[q] - px, dz = cl[q + 2] - pz; if (dx > R || dx < -R || dz > R || dz < -R) continue;
-        const dy = cl[q + 1] - py, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= R) continue;
-        const f = 1 - d / R, face = (dx * nx + dy * ny + dz * nz) / (d || 1);
-        L += cl[q + 3] * f * f * (0.3 + 0.7 * Math.max(0, face)); }
-      LA[i] = base + gain * Math.min(L, cap); sum += LA[i]; cnt++;
-    }
-  }
-  // (light moved about, not added: the room keeps its overall brightness, so only the falloff shows)
+  const B = CORE.baker({ ...o, lamps: lamps.flat(), inside }); let sum = 0, cnt = 0;
+  const Ls = items.map(({ g, M }) => { if (!litAttrs(g)) return null; const L = B.light(...inWorld(g, M)); sum += L.sum; cnt += L.cnt; return L.LA; });
   const norm = cnt ? cnt / sum : 1;
-  items.forEach(({ g }, j) => { const LA = Ls[j]; if (!LA) return; const C = g.attributes.color, ca = C.array, fast = plain(C);
-    for (let i = 0; i < LA.length; i++) if (LA[i] >= 0) { const k = Math.min(1.4, LA[i] * norm);
-      if (fast) { ca[i * 3] *= k; ca[i * 3 + 1] *= k; ca[i * 3 + 2] *= k; } else C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); }
-    C.needsUpdate = true; if (CAN_FREE && LA.byteLength > 64) try { LA.buffer.transfer(0); } catch (e) {} });      // (each piece's light let go there and then: see freeOnceMerged)
+  items.forEach(({ g }, j) => { if (Ls[j]) relight(B, g.attributes.color, Ls[j], norm); });
+}
+
+// A WHOLE LEVEL'S SHADING AND LIGHT, once its pieces are laid out in patches (crate.js): each patch handed to the crew as
+// it's made (its arrays go over, and come back made ready for the chip: bakecore.js start / seal), the signs and tiled
+// walls (few points, each with its own place) done here. The light needs the average over the whole level, so it's put
+// on at the end, when everyone's said how lit theirs is.
+// patch(its shape, its points: crate.js layOut); then await finish(tiled: [{ g, M }])
+async function bakePatches(boxes, lamps, inside, spec) {
+  const crew = crewNow(), o = { boxes: boxList(boxes), lamps: lamps && lamps.length ? Float64Array.from(lamps.flat()) : null }, light = !!o.lamps;
+  const B = CORE.baker({ ...o, boxes: crew ? null : o.boxes, inside: spec || inside }), jobs = [];
+  if (crew) await crew.all({ do: 'setup', o: { ...o, inside: spec || true } });
+  const useCrew = crew && (!light || spec);      // (a level that can only say where it's lit with a function of its own: done here)
+  if (crew && !useCrew) B.ao = CORE.baker(o).ao;
+  const back = (g, { A, index }) => { for (const { k, v, s, norm } of A) g.setAttribute(k, new THREE.BufferAttribute(v, s, !!norm)); if (index) g.setIndex(new THREE.BufferAttribute(index, 1)); PACKED.add(g); };
+  return {
+    patch(g, m) { jobs.push(useCrew ? { g, r: crew.ask(-1, { do: 'patch', ...m, light }, [m.p, m.n, m.c, m.s, m.ix].filter(Boolean).map(a => a.buffer), m.p.length) } : { g, m, r: B.start(m, light) }); },
+    async finish(tiled) {
+      let sum = 0, cnt = 0; const done = [];
+      if (light) for (const { g, M } of tiled) { if (late()) await breath(); if (!litAttrs(g)) continue; const L = B.light(...inWorld(g, M)); sum += L.sum; cnt += L.cnt; done.push([g, L.LA]); }
+      const R = await Promise.all(jobs.map(j => j.r));
+      if (!light && useCrew) { jobs.forEach((j, i) => back(j.g, R[i])); return; }
+      if (light) for (const r of R) { sum += r.sum; cnt += r.cnt; }
+      const norm = cnt ? cnt / sum : 1;
+      for (const [g, LA] of done) relight(B, g.attributes.color, LA, norm);
+      if (!useCrew) { for (let i = 0; i < jobs.length; i++) { if (late()) await breath(); const { g, m } = jobs[i]; back(g, B.seal(m, R[i] && R[i].LA, norm)); jobs[i] = R[i] = null; } return; }
+      await Promise.all(jobs.map((j, i) => crew.ask(R[i].on, { do: 'seal', id: R[i].id, norm }).then(r => back(j.g, r))));
+    },
+  };
 }

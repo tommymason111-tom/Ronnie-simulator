@@ -4,7 +4,7 @@
 //      checked by type and size, a few an hour), a stranger's status never shown, invites only to friends who are online
 //      (and not spammed), "accepted" notifications, blocking, rate limits, nothing ever throws
 //   2. real games through the real (local) room server, on upright phones: the username prompt (first open: LATER; needed
-//      for FRIENDS and multiplayer; taken names refused live), search and add, the BELL (request -> ACCEPT in its list ->
+//      for FRIENDS and multiplayer; a name that's there is welcomed back), search and add, the BELL (request -> ACCEPT in its list ->
 //      "accepted" on theirs), pictures (a face, an uploaded photo seen by a friend), see each other online, an INVITE while
 //      playing (the bell's count, no pop-up, the bell sits on nothing on the HUD; JOIN from its list), JOIN a friend's
 //      room, ADD FRIEND from the lobby (with pictures on the cards), RECENT PLAYERS, block; no friends server: SOON
@@ -63,6 +63,9 @@ async function serverPart(C) {
   C.ok(f1.length === 5 && f1.every(f => /^big/i.test(f.u)), 'prefix search: ' + JSON.stringify(f1.map(f => f.u)));
   C.ok(f2.length === 1 && f2[0].u === 'xray' && f2[0].id === x.id && !('kh' in f2[0]) && !('fr' in f2[0]), 'exact search: ' + JSON.stringify(f2));
   C.ok(!(await raw({ a: 'find', k: B, q: 'ch' })).j.found.length && !(await raw({ a: 'find', k: B, q: 'chloe_b' })).j.found.length, 'search: 2 letters, or finding yourself');
+  // the 5-A-SIDE kit: the newest change is the one that's kept, whichever phone it's from; rubbish isn't
+  { const kit = ['PIE & MASH FC', 2, 14, 15, 1, 0, 2], go = (q) => raw({ a: 'kit', k: A, ...q }), t = Date.now() - 5000, n = (r) => r.j && r.j.kit && r.j.kit[0]; C.ok((await hb(A)).j.kit === 1 && !(await go({})).j.kit, 'a kit from nowhere'); C.ok(n(await go({ kit, at: t })) === kit[0] && n(await go({ kit: ['OLD', 0, 0, 0, 0, 0, 0], at: t - 1000 })) === kit[0] && n(await go({})) === kit[0], 'the kit: the newest isn\'t kept');
+    for (const v of [null, 'x', [], {}, kit.slice(1), ['<b>', 1, 1, 1, 1, 1, 1], ['A'.repeat(17), 1, 1, 1, 1, 1, 1], ['A', 1, 1, 1, 1, 1, 64], ['A', 1.5, 1, 1, 1, 1, 1], ['A', '1', 1, 1, 1, 1, 1], [{}, 1, 1, 1, 1, 1, 1]]) C.ok((await go({ kit: v, at: Date.now() })).st === 400, 'taken for a kit: ' + JSON.stringify(v)); C.ok(n(await go({ kit: ['NEW', 0, 0, 0, 0, 0, 0], at: 9e15 })) === 'NEW' && (await go({})).j.at <= Date.now() && n(await go({ kit, at: Date.now() + 50 })) !== undefined, 'a kit from next year is the last there\'ll ever be'); }
   // pictures
   C.ok((await raw({ a: 'face', k: A, f: 'lewis' })).j.pic === 'ink:lewis', 'face not set'); C.ok((await raw({ a: 'face', k: A, f: '../x' })).st === 400, 'a made-up face');
   const webp = (n) => 'data:image/webp;base64,' + Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(n)]).toString('base64');
@@ -174,11 +177,11 @@ async function gamesPart(C, b) {
     const pf = await ev(A, FIT, '#fr-uname button, #fr-uname input, #fr-uname h2, #fr-uname p'); C.ok(!pf.length, 'the username prompt on a phone: ' + pf.join(' | '));
     await A.click('#fr-uname [data-save]'); await A.waitForFunction(() => !document.getElementById('fr-uname'));
     C.ok(await ev(A, () => RSFriends.state.me.u === 'Alfa_Lad'), 'A has no username after saving');
-    // B: LATER, then needs one for FRIENDS (and "ALFA_LAD" is taken whatever the case)
+    // B: LATER, then needs one for FRIENDS (and "ALFA_LAD" is known whatever the case: tests/username.test.mjs signs in as him)
     await B.waitForSelector('#fr-uname', { timeout: 20000 }); await B.click('#fr-uname [data-later]'); await sleep(300);
     await ev(B, () => document.getElementById('fr-open').click()); await sleep(400);
     C.ok(await ev(B, () => !!document.getElementById('fr-uname') && !document.getElementById('fr-modal')), 'FRIENDS opened without a username');
-    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(400); await answered(B); C.ok(/taken/i.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a taken name (other case) wasn\'t refused');
+    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(400); await answered(B); C.ok(/^Welcome back, Alfa_Lad/.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a name that\'s there (other case) isn\'t welcomed back');
     await pickName(B, 'bravo_b'); await B.waitForSelector('#fr-modal');
     // B searches "alf" and adds
     await B.fill('#fr-find', 'alf'); await B.waitForSelector('#fr-modal .found [data-addid]', { timeout: 10000 });

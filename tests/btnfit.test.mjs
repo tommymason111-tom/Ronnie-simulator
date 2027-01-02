@@ -2,7 +2,7 @@
 // SPRINT pill. The in-game buttons (SPRINT on and off, EAT and THROW usable and not, EMOTE, ZOOM on and off, the
 // corner's PAUSE / CHAT / VOICE, voice on and muted) and every button of the pause menu: each line of words and each
 // icon inside the button's box, nothing scrolled. And a button with a drawn icon of its own ([data-ic]) has no second
-// icon in its words (RESTART ROUND showed two), and VOICE CHAT says just ON or OFF (it wrapped "· TAP TO JOIN").
+// icon in its words (START AGAIN showed two), and VOICE CHAT says just ON or OFF (it wrapped "· TAP TO JOIN").
 // A phone upright, then on its side.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 

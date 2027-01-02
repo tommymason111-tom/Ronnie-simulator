@@ -10,13 +10,13 @@
 //            its own tone, a cracked one, a replaced one), doorBar() (the strips where one floor meets another)
 //   doors:   frontDoorIn() (the front door from the hall: frame and rebates, the leaf with its fielded panels, the
 //            fanlight's glazing and bars, the letterbox's brush cowl, the lever and thumb-turn, hinges, the chain)
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT } from './surface.js';
 import { put, onWall, ring, shade } from './gardenfit.js';
 import { recolour, noise2, arris } from './gardenfit5.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0);
-let _sd = 61; const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;      // (its own dice: the garden's own draws stay in order)
+let _sd = 61; onReseed(() => { _sd = 61; }); const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;      // (its own dice: the garden's own draws stay in order)
 export const reseed6 = (s) => { _sd = s; };
 const cutsOf = (lo, hi, st, extra = []) => { const v = new Set([lo, hi]); for (let t = lo + st; t < hi - st * 0.3; t += st) v.add(+t.toFixed(4)); for (const e of extra) if (e > lo + 1e-4 && e < hi - 1e-4) v.add(+e.toFixed(4)); return [...v].sort((p, q) => p - q); };
 
@@ -109,7 +109,7 @@ export function boardFloor(k, x0, z0, x1, z1, tex, { y = 0.004, repeat = 1.4, bw
     c.setScalar(boardTone(j, b) * (0.95 + n * 0.08));
     const w = wear(x, z); if (w > 0) c.lerp(PATINA, w * 0.32).multiplyScalar(1 + w * 0.06);
     const d = dust(x, z); if (d > 0) c.multiplyScalar(1 - d * 0.18);
-  } });
+  } }); m.material.userData.shine = 0.55;
   // the butt joints (a dark hairline, a touch sunk) and their nail heads
   const pos = [], nails = [];
   joints.forEach((list, j) => { const zc = z1 - (j + 0.5) * bw;
@@ -129,7 +129,7 @@ export function tileFloor(k, x0, z0, x1, z1, tex, { y = 0.004, repeat = 0.8, sz 
     if (odd && i === odd[0] && j === odd[1]) c.multiply(ODD);
     const w = wear(x, z); if (w > 0) c.lerp(DULL, w * 0.3);
     const d = dust(x, z); if (d > 0) c.multiplyScalar(1 - d * 0.14);
-  } });
+  } }); m.material.userData.shine = 0.75;
   if (cracked) { const [i, j] = cracked, ax = x0 + i * sz, az = z1 - j * sz;      // (corner to corner, wandering, with a chip out at the start)
     const pts = [[ax + 0.012, az - 0.02], [ax + 0.06, az - 0.07], [ax + 0.085, az - 0.083], [ax + 0.13, az - 0.14], [ax + 0.19, az - 0.188]];
     for (let q = 1; q < pts.length; q++) { const [px, pz] = pts[q - 1], [qx, qz] = pts[q], L = Math.hypot(qx - px, qz - pz);

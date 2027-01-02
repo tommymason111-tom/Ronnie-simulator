@@ -9,8 +9,9 @@
 // detail, chosen by how near its nearest product is: full detail close to (rolled tin ribs, crimped bag seals,
 // bottle necks and caps), simpler shapes from a few metres, and from further still a box, a tube or a bottle each
 // (the same size, the same picture: products a few pixels high).
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { onReseed, whole } from './standin.js';
+import * as THREE from './three.js';
+import { mergeGeometries } from './three.js';
 import { canvasTex } from '../textures.js';
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
 import { CATS, BY_KEY, FAMS, FRONT, TICKET, TRAYS, productAtlas, forgetAtlas } from './packaging.js';
@@ -164,7 +165,7 @@ const PROF = {
 let GEO = null;
 // MONSTER's can (energycan.js) at one size, as the shapes here are: a design's dims make it 66 x 168mm again
 const unitCan = (g) => { const c = g.clone().scale(1 / (2 * CAN_R), 1 / CAN_H, 1 / (2 * CAN_R)); c.computeBoundingBox(); c.computeBoundingSphere(); return c; };
-function geometries() {
+const geometries = whole(() => {      // (always real ones, whoever's asking: they're kept from game to game. standin.js)
   if (GEO) return GEO;      // (kept: every one's keepCPU)
   const ring = new THREE.BoxGeometry(0.18, 0.012, 0.3).translate(0, 1.004, 0.08), handle = new THREE.TorusGeometry(0.13, 0.04, 5, 8, Math.PI).rotateZ(-Math.PI / 2).translate(0.47, 0.66, 0);
   const handle1 = new THREE.BoxGeometry(0.06, 0.26, 0.1).translate(0.53, 0.66, 0);
@@ -179,7 +180,7 @@ function geometries() {
     nrg0: unitCan(canGeo(true, 16, 1)), nrg1: unitCan(canGeo(true, 8, 2)),
   };
   return GEO;
-}
+});
 // each shape at its three distances: [near, middle, far] shapes, its surface; how its far box sits (the meat tray's
 // picture on top; the cardboard tray only its front lip high)
 const FAMILY = {
@@ -225,7 +226,7 @@ const TRAY = { cereal: [0, 1, 0], spread: [2, 0], tin: [1, 0, 0], pasta: [0, 1],
 const PILE = { tube: 2, tray: 2, box: 4 };      // (lying things pile up: biscuit packs, meat trays, pizzas)
 const GAP = { box: 0.006, bag: 0.008, bar: 0.004, pillow: 0.006, loaf: 0.01, tray: 0.006, tin: 0.002, can: 0.002, jar: 0.004, pot: 0.003, tube: 0.004, bottle: 0.004, wine: 0.006, milk: 0.006, toil: 0.006 };
 const CELL = 4, NEAR = 3.0, MID = 9.0;      // (the shop in 4m squares; full detail while the nearest product's under 3m off, the simplest past 9m)
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let seed = 7; onReseed(() => { seed = 7; }); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _s = new THREE.Matrix4(), _t = new THREE.Matrix4(), _p = new THREE.Vector3(), _bb = new THREE.Box3();
 // a product's own size on the shelf: [across, up, deep] as it stands (lying: its front faces up; a tube lies along the shelf)
 function standing(d, lie) {

@@ -32,6 +32,7 @@ import { STAGES } from './config.js';
 import { FONT } from './textures.js';
 import { narrator } from './narrator.js';      // (the narrator: Date Night's narration and GET READY)
 import { lineParts } from './narration.js';
+import { Band } from './band.js';
 import { cramGame, signalGame, conveyorGame, napkinGame, raidGame, reactGame, viewfinderGame, shellGame, whackGame, kickGame, wrestleGame, birthdayGame, excuseGame, choiceGame, emo, rr2, txt } from './dngames.js';      // (the games themselves)
 
 const T = DATE_TABLE, RON = { x: T.x, z: T.z + 0.78 }, CHL = { x: T.x, z: T.z - 0.75 }, SEAT = { x: T.x, z: T.z + 1.05 };
@@ -169,18 +170,9 @@ const CSS = `
 #dn .dn-ready em { font: 900 11px Arial, sans-serif; font-style: normal; letter-spacing: 3px; color: #1a0614; background: #e879f9; padding: 2px 10px; border-radius: 4px; }
 #dn .dn-ready span { font: 700 clamp(15px, 4.4vw, 20px)/1.25 Arial, sans-serif; color: #fff; }
 body.dn-seated #stick, body.dn-seated #btn-sprint { display: none !important; }
-#dn .dn-title { position: absolute; left: 0; right: 0; top: calc(var(--bt) + 6vh); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 16px; opacity: 0; transform: scale(.7); transition: opacity .3s, transform .35s cubic-bezier(.2,1.4,.4,1); text-align: center; }
-#dn .dn-title.on { opacity: 1; transform: none; }
-#dn .dn-title { padding: 14px 16px 16px; margin: 0 auto; left: 50%; right: auto; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; translate: -50% 0;
+body:has(#dn .dn-title.on) #rs-notes { visibility: hidden; }      /* (a note never on a film's title: it's up for three seconds) */
   background: linear-gradient(#000 0 0) top / 100% 18px no-repeat, linear-gradient(#000 0 0) bottom / 100% 18px no-repeat, radial-gradient(ellipse at 50% 30%, rgba(232,121,249,0.28), rgba(20,4,12,0.92) 70%);
   border-radius: 4px; box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
-#dn .dn-title::before, #dn .dn-title::after { content: ''; position: absolute; left: 6px; right: 6px; height: 8px; background: repeating-linear-gradient(90deg, #f6e9f2 0 12px, transparent 12px 24px); border-radius: 2px; opacity: .85; }
-#dn .dn-title::before { top: 5px; } #dn .dn-title::after { bottom: 5px; }
-#dn .dn-title i { font-style: normal; display: grid; place-items: center; width: clamp(48px, 13vw, 64px); height: clamp(48px, 13vw, 64px); margin-top: 8px; border-radius: 50%; background: #f0b440; color: #1a0614; box-shadow: 0 4px 0 #111; }
-#dn .dn-title i .ic { width: 62%; height: 62%; }
-#dn .dn-title b { font-family: Georgia, "Times New Roman", serif; font-weight: 900; letter-spacing: 1px; }
-#dn .dn-title b { font-size: clamp(24px, 7.4vw, 44px); line-height: 1.05; -webkit-text-stroke: 1.5px #111; text-shadow: 0 4px 0 #111; color: #f0b440; }
-#dn .dn-title span { font: italic 700 clamp(13px, 3.8vw, 18px) Arial, sans-serif; text-shadow: 0 2px 0 #111; background: rgba(0,0,0,0.55); padding: 3px 10px; border-radius: 8px; }
 #dn .dn-stamp { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(34px, 11vw, 70px); -webkit-text-stroke: 2px #111; text-shadow: 0 5px 0 #111; opacity: 0; transform: scale(2) rotate(-8deg); transition: opacity .2s, transform .3s cubic-bezier(.2,1.5,.4,1); }
 #dn .dn-stamp.on { opacity: 1; transform: scale(1) rotate(-6deg); }
 #dn .dn-flash { position: absolute; inset: 0; box-shadow: inset 0 0 0 6px #ff2a2a, inset 0 0 70px rgba(255,30,30,0.85); opacity: 0; }
@@ -203,8 +195,6 @@ body.dn-cine #touch, body.dn-cine #chat-log, body.dn-cine #warm-bar, body.dn-cin
   #dn .dn-stage { width: 42%; flex: none; height: var(--bh); }
   #dn .dn-btns { flex: 1 1 0; }
   #dn .dn-cap { top: 5px; font-size: 13px; }
-  #dn .dn-title { top: calc(var(--bt) + 10px); }
-  #dn .dn-title i { font-size: 36px; } #dn .dn-title b { font-size: 26px; }
   #dn .dn-stamp { top: 22%; font-size: 46px; }
   #dn .dn-res { top: 50%; } #dn .dn-res b { font-size: 36px; } #dn .dn-res span { font-size: 16px; }
 }
@@ -215,10 +205,10 @@ class DateUI {
     if (!document.getElementById('dn-css')) { const st = document.createElement('style'); st.id = 'dn-css'; st.textContent = CSS; document.head.appendChild(st); }
     let el = document.getElementById('dn'); if (el) el.remove();
     el = this.el = document.createElement('div'); el.id = 'dn';
-    el.innerHTML = '<div class="dn-dim"></div><div class="dn-flash"></div><div class="dn-res"><b></b><span></span></div><div class="dn-fade"></div><div class="dn-ready"></div><div class="dn-bar t"><div class="dn-slate"></div></div><div class="dn-title"><i></i><b></b><span></span></div><div class="dn-stamp"></div><div class="dn-game"><canvas class="dn-stage"></canvas><div class="dn-btns"></div></div><div class="dn-bar b"><div class="dn-cap"></div></div>';
-    document.body.appendChild(el);
+    el.innerHTML = '<div class="dn-dim"></div><div class="dn-flash"></div><div class="dn-res"><b></b><span></span></div><div class="dn-fade"></div><div class="dn-ready"></div><div class="dn-bar t"><div class="dn-slate"></div></div><div class="dn-stamp"></div><div class="dn-game"><canvas class="dn-stage"></canvas><div class="dn-btns"></div></div><div class="dn-bar b"><div class="dn-cap"></div></div>';
+    document.body.appendChild(el); this.band = new Band({ cls: 'dn-title', parent: el });
     const q = (s) => el.querySelector(s);
-    this.q = { ready: q('.dn-ready'), fade: q('.dn-fade'), dim: q('.dn-dim'), res: q('.dn-res'), flash: q('.dn-flash'), slate: q('.dn-slate'), title: q('.dn-title'), stamp: q('.dn-stamp'), game: q('.dn-game'), stage: q('.dn-stage'), btns: q('.dn-btns'), cap: q('.dn-cap') };
+    this.q = { ready: q('.dn-ready'), fade: q('.dn-fade'), dim: q('.dn-dim'), res: q('.dn-res'), flash: q('.dn-flash'), slate: q('.dn-slate'), stamp: q('.dn-stamp'), game: q('.dn-game'), stage: q('.dn-stage'), btns: q('.dn-btns'), cap: q('.dn-cap') };
     this.onPress = null; this.onRelease = null; this.btnKey = ''; this.btnEls = [];
     // (taps on the film itself do nothing: no skipping, it plays at its own pace. They don't reach the game behind it either)
     const stop = (e) => { e.stopPropagation(); };
@@ -252,12 +242,18 @@ class DateUI {
     const lp = lineParts(text), s = document.createElement('div'); s.textContent = lp.has ? lp.say : text; c.appendChild(s);
     if (lp.has) { const i = document.createElement('i'); i.className = 'dn-dir'; i.textContent = lp.dir; i.style.cssText = 'display:block;font-style:italic;font-weight:600;font-size:0.92em;color:#c8d0e0;margin-top:2px'; if (lp.narratorFirst) c.insertBefore(i, s); else c.appendChild(i); }      // (a *stage direction*: the narrator's words, in italics)
   }
+  // the film's title: THE WORDS (js/band.js), the same band that opens every other game, under the film's top bar
   title(icon, big, small) {
-    const t = this.q.title, P = this.P;      // (the eat meter steps out while the film's title card is up: the card covers that corner, and nothing on the HUD may overlap)
-    if (!big) { t.classList.remove('on'); if (this.titleHid) { this.titleHid = false; if (P && P.wrist && !document.body.classList.contains('gameover')) P.wrist.visible = true; } return; }
+    const P = this.P;      // (the eat meter steps out while the film's title is up: it's on that corner, and nothing on the HUD may overlap)
+    if (!big) { this.band.hide(); if (this.band.el) this.band.el.classList.remove('on'); if (this.titleHid) { this.titleHid = false; if (P && P.wrist && !document.body.classList.contains('gameover')) P.wrist.visible = true; } return; }
     if (P && P.wrist && P.wrist.visible && !this.titleHid) { this.titleHid = true; P.wrist.visible = false; }
-    t.children[0].innerHTML = svg('film'); t.children[1].textContent = big;      // (a drawn clapper, not the film's emoji: menuart.js) t.children[2].textContent = small || ''; t.children[2].style.display = small ? '' : 'none';
-    t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+    this.band.show({ t: big, l: small || '', secs: 1e9 }); this.band.el.classList.add('on');
+  }
+  tick(dt) {
+    const B = this.band; if (!B.on) return;
+    if (B.open) { const L = []; for (const e of [this.el.querySelector('.dn-bar.t'), this.q.ready, this.q.game, ...['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'tl-hud', 'nextAttack', 'rs-notes'].map(i => document.getElementById(i))]) { if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.1) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) L.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+      B.place(L); }
+    B.tick(dt);
   }
   stamp(s, col) { const st = this.q.stamp; if (!s) { st.classList.remove('on'); return; } st.textContent = s; st.style.color = col || '#f0b440'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); }
   // GET READY: the game's instructions, big, before it starts
@@ -462,7 +458,7 @@ export class DateNight {
       if (this.inBeat) this.d.timeLeft += dt;      // (the clock waits while the film talks; it runs while you play)
       P.effect('noEat', 0.3); P.effect('frozen', 0.3);
       if (P.flatMode && !this.vr && P.flatMove) P.flatMove = { x: 0, z: 0 };
-      if (this.titleT > 0 && (this.titleT -= dt) <= 0) this.ui.title(null);
+      if (this.titleT > 0 && (this.titleT -= dt) <= 0) this.ui.title(null); this.ui.tick(dt);
       if (this.stampT > 0 && (this.stampT -= dt) <= 0) { this.ui.stamp(null); this.stampS = null; }
       if (this.readyT > 0) { this.readyT -= dt; if (this.readyT <= 0) { this.ui.ready(null); if (this.game) sfx('ding', null, 0.5); } }
       else if (this.game && !this.game.result) { this.game.update(dt); }
@@ -1138,7 +1134,7 @@ export class DateNight {
   // ============================================================ THE NIGHT BEGINS: arriving, being seated, ordering
   *openFilm() {
     const c = this.chloe, r = this.ron, w = this.waiterChar(), g = this.g;
-    this.titleCard('\uE08B', 'DATE NIGHT', 'La Grande Portion. Table for two. Ronnie\'s on a diet'); yield 2.0;
+    this.titleCard('\uE08B', 'DATE NIGHT', 'Table for two. Eat when she’s not looking'); yield 2.0;
     // in at the door: the maître d' at his podium, the two of them in the foyer
     if (w) { const grp = (this.d.dinerGroups || []).find(gp => gp.includes(w)); if (grp) { grp.splice(grp.indexOf(w), 1); w.dnGroup = grp; } this.visitor = w; w.seated = false; w.state = 'idle'; w.rag.placeAt(9.5, 7.2, Math.PI); w.faceYaw = Math.PI; this.wrapPose(w); w.dnPose = 'bow'; }
     if (c) { c.seated = false; c.state = 'idle'; c.rag.placeAt(9.15, 5.75, 0); c.faceYaw = 0; c.dnPose = 'wave'; }

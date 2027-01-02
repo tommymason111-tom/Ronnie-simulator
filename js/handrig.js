@@ -163,11 +163,13 @@ export function analyseHand(M, S, over = {}) {
   const inThumb = new Uint8Array(NW); for (const v of order) if ((thumbSad >= 0 && branchOf(v) === thumbLab && g[v] >= g[thumbSad] - 0.01 * HL) || dTip[v] < freeLen * 0.92) inThumb[v] = 1;
   // its axis (proximal end to the tip), and the joints: MCP a little below the web, IP about halfway to the tip
   const thPts = []; for (const v of order) if (inThumb[v]) thPts.push(wp[v]);
-  const tipP = wp[thumbTip], thAx = axisOf(thPts.length > 4 ? thPts : [tipP, Wr], sub(tipP, Wr));
-  let dth = thAx.d; { const toTip = nrm(sub(tipP, thAx.c)); if (dot(dth, toTip) < 0) dth = mul(dth, -1); }
+  // (over.thumbLine: its knuckle and its tip given, in the hand's own lengths along, across and out of the palm, where the skin's too short a stump to
+  // say which way it runs: Aidan's left, whose joints came out 3cm off his thumb, towards the fingers)
+  const TL = over.thumbLine, inHand = (p) => add(Wr, add(mul(a, p[0] * HL), add(mul(w, p[1] * HL), mul(n, p[2] * HL)))), tipP = TL ? inHand(TL[1]) : wp[thumbTip], thAx = axisOf(thPts.length > 4 ? thPts : [tipP, Wr], sub(tipP, Wr));
+  let dth = TL ? nrm(sub(tipP, inHand(TL[0]))) : thAx.d; if (!TL) { const toTip = nrm(sub(tipP, thAx.c)); if (dot(dth, toTip) < 0) dth = mul(dth, -1); }
   let lo = Infinity; for (const p of thPts) lo = Math.min(lo, dot(sub(p, tipP), dth));
   // (the MCP joint: about a third of the hand's length back from the tip (P1 + P2 + the pad), a little past the web)
-  const thMCP = add(tipP, mul(dth, -clamp(-lo + 0.03 * HL, 0.27 * HL, 0.36 * HL))), thLen = len(sub(tipP, thMCP));
+  const thMCP = TL ? inHand(TL[0]) : add(tipP, mul(dth, -clamp(-lo + 0.03 * HL, 0.27 * HL, 0.36 * HL))), thLen = len(sub(tipP, thMCP));
   // (the CMC joint deep in the base of the thumb, near the wrist on the thumb side)
   let thCMC = add(thMCP, mul(dth, -THUMB.meta * HL)); { const c = tuv(thCMC); const cc = [clamp(c[0], 0.04, 0.3), clamp(c[1], -0.05, 0.3), clamp(c[2], -0.1, 0.12)]; thCMC = add(Wr, add(mul(a, cc[0] * HL), add(mul(w, cc[1] * HL), mul(n, cc[2] * HL)))); }
   const thIP = add(thMCP, mul(nrm(sub(tipP, thMCP)), thLen * 0.53));

@@ -132,7 +132,7 @@ export default async function () {
       // the host's KICK: out, and out again when they come back with the code
       if (!await ev(G, () => !!(ronnieMP.net && ronnieMP.net.status === 'on'))) await inAgain();
       await ev(H, (id) => MenuCore.kick(id), gid); await G.waitForFunction(() => !ronnieMP.net, null, { timeout: 20000, polling: 200 }).catch(() => {}); C.ok(await ev(G, () => !ronnieMP.net), 'mates: the kick didn\'t reach them'); await sleep(1000);
-      for (const n of [1, 2]) { await again(); const g = await ev(G, () => ({ out: !ronnieMP.net, msg: document.querySelector('#mp-status2').textContent })), h = await ev(H, (id) => ronnieMP.net.players.has(id), gid); C.ok(g.out && /locked/i.test(g.msg) && !h, `mates: kicked, and back in the locked room on try ${n}: ${JSON.stringify({ g, h })}`); }
+      for (const n of [1, 2]) { await again(); const g = await ev(G, () => ({ out: !ronnieMP.net, msg: document.querySelector('#mp-status2').textContent })), t0 = Date.now(), gone = await H.waitForFunction((id) => !ronnieMP.net.players.has(id), gid, { timeout: 30000, polling: 100 }).then(() => true, () => false), h = !gone; console.log(`  kicked, and back, try ${n}: off the host's list ${gone ? 'after ' + (4 + (Date.now() - t0) / 1000).toFixed(1) + 's' : 'never'}`); C.ok(g.out && /locked/i.test(g.msg) && !h, `mates: kicked, and back in the locked room on try ${n}: ${JSON.stringify({ g, h })}`); }
       await done();
     }
     if (ONLY.includes('spoof')) {
@@ -183,14 +183,14 @@ export default async function () {
     }
     if (ONLY.includes('slow')) {
       const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis');
-      const S = await newPage(b, PHONE); S.pname = 'SLOW'; pages.push(S); await openMenu(S, host.url + '/net/9000/0');      // (nine seconds each way: past the eight the join waits)
+      const S = await newPage(b, PHONE); S.pname = 'SLOW'; pages.push(S); await openMenu(S, host.url + '/net/90000/0');      // (a minute and a half each way: past the eight seconds the join waits, counted only while the page can hear: 30 s of a very busy machine's. It was nine seconds, and a busy page really did get in, on the live game too)
       await ev(S, () => document.querySelector('.playbtn').click()); await sleep(300); await ev(S, () => document.querySelector('#pick-multi').click()); await sleep(300);
       await ev(S, () => { localStorage.setItem('rs_uname', 'SLOWCOACH'); document.querySelector('#char-next').click(); }); await sleep(300);
-      await ev(S, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
-      await sleep(30000);
+      await ev(S, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); const t0 = Date.now();
+      await S.waitForFunction(() => /\w/.test(document.querySelector('#mp-status2').textContent.replace(/(Joining|Connecting).*/, '')) && !document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 85000, polling: 500 }).catch(() => {}); const gave = await ev(S, () => document.querySelector('#mp-status2').textContent); await sleep(Math.max(0, t0 + 95000 - Date.now()));      // (its line would be answered by now)
       const s = await ev(S, () => ({ msg: document.querySelector('#mp-status2').textContent, inRoom: !!document.querySelector('.screen.on[data-s="room"]') }));
       const n = await ev(H, () => [...ronnieMP.net.players.values()].map(p => p.name));
-      C.ok(!s.inRoom && !n.length, `a join that gave up got into the room anyway: the slow page says ${JSON.stringify(s)}, the host has ${JSON.stringify(n)}`);
+      console.log('  gave up:', gave); C.ok(!!gave && !/Joining|Connecting/.test(gave), `the slow join never gave up: ${gave}`); C.ok(!s.inRoom && !n.length, `a join that gave up got into the room anyway: the slow page says ${JSON.stringify(s)}, the host has ${JSON.stringify(n)}`);
       await done();
     }
   } finally { for (const x of bots) x.stop(); await b.close(); await host.close(); }

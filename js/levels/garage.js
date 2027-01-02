@@ -4,7 +4,7 @@
 // protein tubs, a Ronaldo poster. Ian: fishing rods on a rack, a tackle box, waders, a landing
 // net, a folding chair, a photo of a fish he swears he caught at Canvey Lake.
 // Remodelled in detail (2.31.168, docs/remodel/garden.md): every thing has its real parts (joints, hardware, wear).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { canvasTex } from '../textures.js';
 import { sp, bev, turned, WOOD as W, METAL as M, PAINT as PT, FABRIC as F, LEATHER as LE, GLAZE as GL, STONE as ST, PLAIN as PL } from './surface.js';
 import { put, rodG, shade, insideOf } from './gardenfit.js';

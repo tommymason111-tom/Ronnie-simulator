@@ -50,22 +50,28 @@ export class EjectFilm {
   // ---------------------------------------------------------------- the set and the cast (made now, shown at start())
   build() {
     const imp = this.imp, set = this.set = imp.filmSet || (imp.filmSet = makeSet(imp.grp)); set.grp.visible = false; set.pint.visible = false;
-    const mk = (id, char, name) => { const av = imp.net.makeAvatar && imp.net.makeAvatar({ id, name, char }); if (!av) return null; av.noTag = true; av.impVis(false); return av; };
+    const mk = (id, char, name) => { const av = imp.net.makeAvatar && imp.net.makeAvatar({ id, name, char }); if (!av) return null; av.noTag = true; if (av.emote) av.emote.never = true; av.impVis(false); return av; };      // (never: no emote props made for a body that's here for 8 seconds, emotes.js)
+    // THE CAST IS THE BODIES ALREADY IN THE MATCH, borrowed for the film (from start() to stop()). Four new ones made at the
+    // vote was the biggest jump in memory in the game, on phones already near their limit. New only for you (your own body
+    // has no head) and for a bouncer nobody's playing
+    this.lent = new Map(); const borrow = (pid) => { const np = pid !== imp.me && imp.net.players.get(pid), av = np && np.avatar;
+      if (!av || !av.fresh || !av.c || !av.c.rag || !av.c.rag.mesh || av.film || [...this.lent.values()].includes(np)) return null; this.lent.set(av, np); return av; };
     const vChar = this.p ? this.p.char : null;
-    this.bouncer = mk('film-bouncer', vChar === 'tommy' ? 'ronnie' : 'tommy', 'TOMMY');
-    this.victim = this.p ? mk('film-victim', vChar || 'ronnie', this.p.name) : null;
+    this.victim = this.p ? borrow(this.p.id) || mk('film-victim', vChar || 'ronnie', this.p.name) : null;
     if (this.victim) { const np = imp.net.players.get(this.p.id), sz = np && np.pose; this.vSize = sz ? { s: sz.s || 1, st: sz.st || 0 } : { s: 1, st: 0 }; }
     // the onlookers: two of the others still in, gawping in the doorway
-    this.look = [...imp.players.values()].filter(q => q.alive && !q.left && q.id !== (this.p && this.p.id)).slice(0, this.p ? 2 : 0).map((q, i) => mk('film-look' + i, q.char || 'ronnie', q.name)).filter(Boolean);
+    this.look = [...imp.players.values()].filter(q => q.alive && !q.left && q.id !== (this.p && this.p.id)).slice(0, this.p ? 2 : 0).map((q, i) => borrow(q.id) || mk('film-look' + i, q.char || 'ronnie', q.name)).filter(Boolean);
+    { const bc = vChar === 'tommy' ? 'ronnie' : 'tommy'; let b = null; for (const q of imp.players.values()) if (!b && !q.left && (q.char || 'ronnie') === bc && !(this.p && q.id === this.p.id)) b = borrow(q.id); this.bouncer = b || mk('film-bouncer', bc, 'TOMMY'); }
     this.cam = null; this.cam0 = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 120);
     // their programs built now, while the votes show (shaderwarm.js's way: renderer.compile on each), not mid-film
-    const r = this.g.renderer, sc = this.g.scene, cast = this.actors(); set.grp.visible = set.pint.visible = true; for (const av of cast) av.impVis(true);
+    const r = this.g.renderer, sc = this.g.scene, cast = this.actors().filter(av => !this.lent.has(av)); set.grp.visible = set.pint.visible = true; for (const av of cast) av.impVis(true);
     const vr = r.xr.isPresenting, xr = r.xr.enabled, prev = r.getRenderTarget();      // (in VR they're only ever drawn into the screen's target: built for that)
     try { if (vr) { r.xr.enabled = false; r.setRenderTarget(this.target()); } for (const o of [set.grp, set.pint, ...cast.map(av => av.c.rag.group)]) if (o) r.compile(o, vr ? this.cam0 : this.g.camera, sc); } catch (e) { console.warn('eject film warm', e); }
     finally { if (vr) { r.setRenderTarget(prev); r.xr.enabled = xr; } set.grp.visible = set.pint.visible = false; for (const av of cast) av.impVis(false); }
   }
   start() {
     const g = this.g; this.t = 0; this.set.grp.visible = true; this.shake = 0; this.typed = 0;
+    for (const [av, np] of this.lent) if (np.avatar !== av) this.lose(av); else { av.fresh(); av.film = this; av.noTag = true; av.first = true; if (av.emote.active) av.emote.stop(); }      // (theirs again at stop())
     for (const av of this.actors()) av.impVis(true);
     this.set.doors(0); this.set.pint.visible = !!this.victim; this.pintV = null; this.pintDone = false;
     if (g.weather && g.weather.hold) g.weather.hold(0.84);      // (closing time: always night out the front)
@@ -76,10 +82,13 @@ export class EjectFilm {
     { const r = g.renderer; this.expo0 = r.toneMappingExposure; r.toneMappingExposure = this.expo0 * FILM_LIFT; }      // (the car park at night is too dark to see the body: a stop and a bit more light, no new shader)
     sfx('rumble', null, 0.5);
   }
+  // someone in it left the room (or changed character) and their body went with them
+  lose(av) { this.lent.delete(av); if (av === this.bouncer) this.bouncer = null; if (av === this.victim) this.victim = null; this.look = this.look.filter(a => a !== av); }
   actors() { return [this.bouncer, this.victim, ...this.look].filter(Boolean); }
   // every frame (imposter.js update)
   update(dt) {
-    if (this.t < 0) return; const T = this.T, t = (this.t += dt), g = this.g, sc = g.scene;
+    if (this.t < 0) return; for (const [av, np] of [...this.lent]) if (np.avatar !== av) { const v = av === this.victim; this.lose(av); if (v) return this.stop(); }
+    const T = this.T, t = (this.t += dt), g = this.g, sc = g.scene;
     if (sc.fog) { sc.fog.near = 40; sc.fog.far = 90; }      // (Imposter's close fog is for the game, not the film)
     // the doors: shut, then BURST open (just before the throw), then SLAM
     const dOpen = t < T.open ? 0 : t < T.slam ? Math.min(1, (t - T.open) / 0.18) * (1 + 0.12 * Math.sin((t - T.open) * 22) * Math.exp(-(t - T.open) * 5)) : Math.max(0, 1 - (t - T.slam) / 0.16);
@@ -215,7 +224,8 @@ export class EjectFilm {
   }
   stop() {
     if (this.t === -2) return; this.t = -2; const g = this.g, imp = this.imp;
-    for (const av of this.actors()) { try { av.dispose(); } catch (e) {} }
+    for (const av of this.actors()) { const np = this.lent.get(av); try { if (!np) av.dispose(); else if (av.film === this) { av.film = null; if (np.avatar === av) av.fresh(); } } catch (e) { console.warn('eject film', e); } }
+    if (this.lent.size) { this.lent.clear(); imp.syncPuppets(); for (const np of imp.net.players.values()) { const av = np.avatar; if (av && av.impHidden && !av.impOff && av.impVis) { av.impOff = true; av.impVis(false); } } }      // (back where they are in the pub; whoever went is hidden at once)
     this.set.grp.visible = false; this.set.swing = 0;
     if (g.weather && g.weather.hold) g.weather.hold(null);
     if (this.expo0 !== undefined) { g.renderer.toneMappingExposure = this.expo0; this.expo0 = undefined; }

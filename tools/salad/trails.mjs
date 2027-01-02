@@ -1,0 +1,4 @@
+// ROCKET LEAGUE's trails' flat bits, drawn: node tools/salad/trails.mjs     (trails.py does the drawing) -> assets/salad/trails.webp. Then their pictures for the menus: node tools/salad/trailpics.mjs pics
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), js = HERE + '/../../js/salad/made.js'; console.log(String(execFileSync('python3', [HERE + '/trails.py'])).trim());
+const m = crypto.createHash('sha1').update(fs.readFileSync(HERE + '/../../assets/salad/trails.webp')).digest('hex').slice(0, 8), s = fs.readFileSync(js, 'utf8'); fs.writeFileSync(js, s.replace(/ trails: '[^']*',/, '').replace(/(tommy: '[^']*')( \};)/, `$1$2`).replace(/ tommy: '/, ` trails: '${m}', tommy: '`));

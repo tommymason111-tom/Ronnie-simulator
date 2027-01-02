@@ -8,7 +8,7 @@
 //               knobs or bar handles, a cornice if it's tall
 //   table()     a moulded top on an apron with beads and turned legs, or round on a turned pedestal
 // and the rest, one builder per thing (kitchen, living room, hall, patio, garden, garage, loo, shed, cabin).
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { asked } from './standin.js';
 import { sp, tag, bev, moulding, turned, cushion, guessKind, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE, PLAIN } from './surface.js';
 export { WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE };
 
@@ -84,7 +84,7 @@ const _hsl = { h: 0, s: 0, l: 0 };
 export function tagAll(k, i0 = 0, known = KNOWN) {
   const c = new THREE.Color();
   for (let i = i0; i < k.parts.length; i++) { const g = k.parts[i]; if (g.attributes.surf) continue; const a = g.attributes.color; if (!a) continue;
-    const hex = c.setRGB(a.getX(0), a.getY(0), a.getZ(0)).getHex(); let r = guessKind(hex, known); if (r == null) continue;
+    const hex = (g.isStandIn ? c.setHex(g.hex) : c.setRGB(a.getX(0), a.getY(0), a.getZ(0))).getHex(); let r = guessKind(hex, known); if (r == null) continue;
     if (!known.has(hex) && (Array.isArray(r) ? r[0] : r) === WOOD && c.getHSL(_hsl, THREE.SRGBColorSpace).l > 0.66) r = [PAINT, 0.2];   // (a pale cream is paint, not pine)
     const [kind, gloss] = Array.isArray(r) ? r : [r, undefined]; tag(g, kind, gloss); }
 }
@@ -239,7 +239,7 @@ export function curtain(k, axis, c, a0, a1, d, col, { top = 2.3, bottom = 0.015,
     const g = sheet(24, 16, (u, v) => { const y = top - 0.03 - v * (top - 0.03 - bottom), gather = 1 - 0.55 * Math.exp(-(((y - ty) / 0.35) ** 2)), xx = (u - 0.5) * W * gather;
       return [cx0 + xx + (y < ty ? s * 0.02 * (ty - y) : 0), y, -0.12 - 0.025 * Math.sin(u * n * Math.PI * 2) * (0.6 + 0.4 * gather) - 0.01]; });
     P(g, col, FABRIC, 0, 0, 0, [0, 0, 0], { gloss: 0.06, grain: UP });
-    if (bottom < 0.5) { g.computeBoundingBox(); const b = g.boundingBox; k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round it, not through it. P put the cloth in place)
+    if (bottom < 0.5) { const b = asked(() => { g.computeBoundingBox(); return g.boundingBox; }); k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round it, not through it. P put the cloth in place)
     for (let i = 0; i <= n * 2; i++) P(ring(0.022, 0.003, 10, 4).rotateY(Math.PI / 2), POLE, WOOD, cx0 - W / 2 + i * W / (n * 2), top + 0.01, -0.12, [0, 0, 0], { gloss: 0.5 });
     P(ring(0.06, 0.012, 14, 6), dk, FABRIC, cx0, ty, -0.12, [Math.PI / 2, 0, 0], { gloss: 0.08 });
     P(lath([[0, 0], [0.018, 0], [0.012, 0.02], [0.016, 0.03], [0, 0.034]], 10).rotateX(-Math.PI / 2), 0xc9a24a, METAL, a + s * 0.3, ty, 0, [0, 0, 0], { gloss: 0.8 });
@@ -526,9 +526,9 @@ export function banister(k, { bx, za, zc, rail, stepTop, ceil, col, spCol }) {
 // a back bowed to fit you (a curved top rail and four curved slats between two uprights), arms that sweep forward off
 // the uprights and roll down into the front legs, splayed legs with scuffed feet; the plastic gone a touch grey and
 // chalky where the sun gets it (the arm tops, the top rail), dusty low down
-export function plasticChair(k, x, z, ry, col = 0x1e1e1e) {
-  const P = put(k, x, z, ry), o = { gloss: 0.45 }, FADE = shade(col, 1.35), DUST = 0x34322e;
-  const Q = (g, c = col, oo = o) => P(g, c, PAINT, 0, 0, 0, [0, 0, 0], oo);
+export function plasticChair(k, x, z, ry, col = 0x5c6068, timber = 0x5e5148) {      // (a powder-coated metal frame with slats of old grey wood: all black, it was a hole in the picture whatever the light)
+  const P = put(k, x, z, ry), o = { gloss: 0.45 }, FADE = timber, DUST = 0x34322e;
+  const Q = (g, c = col, oo = o) => P(g, c, c === timber ? WOOD : PAINT, 0, 0, 0, [0, 0, 0], c === timber ? { ...oo, grain: V3(1, 0, 0) } : oo);
   const tube = (pts, r, c = col) => Q(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), pts.length * 6, r, 8, false), c);
   const bent = (w, h, d, bow, seg = 12) => { const g = bev(w, h, d, Math.min(h, d) * 0.45, 2), q = g.attributes.position;      // (a bar bowed round toward +z)
     for (let i = 0; i < q.count; i++) { const u = q.getX(i) / (w / 2); q.setZ(i, q.getZ(i) + bow * (1 - u * u)); } g.computeVertexNormals(); return g; };
@@ -536,7 +536,7 @@ export function plasticChair(k, x, z, ry, col = 0x1e1e1e) {
   const seat = new THREE.BoxGeometry(0.47, 0.026, 0.43, 14, 1, 12), q = seat.attributes.position;
   for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.235, v = q.getZ(i) / 0.215, e = Math.max(Math.abs(u), v > 0 ? v : 0);
     q.setY(i, q.getY(i) - 0.014 * (1 - u * u) * (1 - v * v) + 0.012 * Math.max(0, (e - 0.88) / 0.12)); }
-  seat.computeVertexNormals(); seat.translate(0, 0.42, 0.005); Q(seat);
+  seat.computeVertexNormals(); seat.translate(0, 0.42, 0.005); Q(seat, timber, { gloss: 0.35 });
   Q(new THREE.CylinderGeometry(0.019, 0.019, 0.47, 12).rotateZ(Math.PI / 2).translate(0, 0.418, -0.212));
   Q(new THREE.CylinderGeometry(0.012, 0.012, 0.43, 8).rotateZ(Math.PI / 2).translate(0, 0.395, -0.205));      // (the stiffening rib under it)
   for (const sx of [-1, 1]) Q(new THREE.CylinderGeometry(0.01, 0.01, 0.42, 8).rotateX(Math.PI / 2).translate(sx * 0.2, 0.398, 0.0));

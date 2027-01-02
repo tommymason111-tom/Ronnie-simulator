@@ -54,7 +54,7 @@ export default async function () {
         const overlaps = async (when) => { await p.evaluate(CHECK); const probs = (await p.evaluate(() => window.__textCheck())).filter(o => o.kind === 'text on text' || o.kind === 'off the side of the screen'); C.ok(!probs.length, `${tag} ${when}: ${JSON.stringify(probs.slice(0, 3))}`); };
         // 1) Ian at the grill, cooking: smoke, food on the grill, his spatula, the countdown to his next go
         const cook = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); RS.sim(4); const m = RS.director.bbqm, ian = RS.cast.find(c => c.id === 'ian');
-          return { m: !!m, phase: m && m.phase, grill: m && m.grill.length, spat: m && m.spat.visible, smoke: RS.attackFx.parts.length, nearGrill: ian ? Math.hypot(ian.pos.x + 4.8, ian.pos.z - 1.2) : 99, pill: (document.getElementById('nextAttack') || {}).textContent || '', box: JSON.stringify(RS.hudExtras()) }; });
+          return { m: !!m, phase: m && m.phase, grill: m && m.grill.length, spat: m && m.spat.visible, smoke: RS.attackFx.parts.length, nearGrill: ian ? Math.hypot(ian.pos.x + 4.8, ian.pos.z - 1.2) : 99, pill: (document.getElementById('nextAttack') || document.body).getAttribute('aria-label') || '', box: JSON.stringify(RS.hudExtras()) }; });
         C.ok(cook.m && cook.phase === 'cook' && cook.nearGrill < 0.6, `${tag}: Ian isn't cooking at the grill: ${JSON.stringify(cook)}`);
         C.ok(cook.grill > 0 && cook.spat && cook.smoke > 0, `${tag}: no food / spatula / smoke at the grill: ${JSON.stringify(cook)}`);
         C.ok(/IAN'S COMING IN \d+/.test(cook.pill), `${tag}: no countdown to Ian's next go: "${cook.pill}"`);
@@ -65,7 +65,7 @@ export default async function () {
         // 2) off he goes: asks, insists, then forces it and catches you (the cut scene starts)
         const chase = await p.evaluate(() => { const m = RS.director.bbqm, ian = RS.cast.find(c => c.id === 'ian'), P = RS.player; m.nextT = 0.05; RS.sim(0.3);
           const d0 = Math.hypot(ian.pos.x - P.head.x, ian.pos.z - P.head.z), phases = new Set([m.phase]); let t = 0, d3 = null, spoke = 0;
-          while (!m.feed && t < 30) { RS.sim(0.1); t += 0.1; phases.add(m.phase); if (ian.speakT > 0 || ian.voicePending) spoke++; if (d3 === null && t > 3) d3 = Math.hypot(ian.pos.x - P.head.x, ian.pos.z - P.head.z); if (t > 2 && t < 2.15) window.__chasePill = (document.getElementById('nextAttack') || {}).textContent; }
+          while (!m.feed && t < 30) { RS.sim(0.1); t += 0.1; phases.add(m.phase); if (ian.speakT > 0 || ian.voicePending) spoke++; if (d3 === null && t > 3) d3 = Math.hypot(ian.pos.x - P.head.x, ian.pos.z - P.head.z); if (t > 2 && t < 2.15) window.__chasePill = (document.getElementById('nextAttack') || document.body).getAttribute('aria-label'); }
           return { d0, d3, phases: [...phases], feed: !!m.feed, t, pill: window.__chasePill, spoke }; });
         C.ok(chase.phases.includes('ask') && chase.phases.includes('insist') && chase.phases.includes('force'), `${tag}: Ian didn't ask, insist then force: ${JSON.stringify(chase)}`);
         C.ok(chase.d3 !== null && chase.d3 < chase.d0, `${tag}: Ian didn't come towards you: ${JSON.stringify(chase)}`);
@@ -106,7 +106,7 @@ export default async function () {
           m.stats.ko = 4; m.hits = m.need - 3; const end0 = RS.director.end; window.__ended = 0; RS.director.end = () => { window.__ended++; };
           open();
           for (let i = 0; i < 40 && !ian.down; i++) { const ex = ian.pos.x - P.head.x, ez = ian.pos.z - P.head.z, l = Math.hypot(ex, ez) || 1; P.rig.position.x += ex / l * 0.1; P.rig.position.z += ez / l * 0.1; RS.sim(1 / 30); }
-          out.barge = ian.down; out.ko3 = m.stats.ko; RS.sim(3); out.gaveUp = m.gaveUp; out.box = JSON.stringify(RS.hudExtras()); out.pill = (document.getElementById('nextAttack') || {}).textContent;
+          out.barge = ian.down; out.ko3 = m.stats.ko; RS.sim(3); out.gaveUp = m.gaveUp; out.box = JSON.stringify(RS.hudExtras()); out.pill = (document.getElementById('nextAttack') || document.body).getAttribute('aria-label');
           out.receipt = m.summary().map(l => l.join(' ')).join(' | ');
           window.__end0 = end0; return out; });
         await sleep(7000); const endWin = await p.evaluate(() => { const n = window.__ended, m = RS.director.bbqm; m.over = false; m.won = undefined; if (m.fedBy) m.fedBy.clear(); m.fedOne('me'); m.fedOne('me'); m.fedOne('me'); return { n, won: true }; });
@@ -132,7 +132,7 @@ export default async function () {
       const j = await q.evaluate(() => { RS.renderer.setAnimationLoop(null); const m = RS.director.bbqm, sent = []; m.host = false;
         const net = RS.net, send0 = net.send.bind(net); net.send = (x) => { sent.push(x); send0(x); };
         Object.defineProperty(m, 'mpOn', { get: () => true });
-        m.onState({ ph: 'force', n: 0, ko: 1, gu: 0, tg: 'x', tn: 'BETH' }); RS.sim(0.2); const pill = (document.getElementById('nextAttack') || {}).textContent;
+        m.onState({ ph: 'force', n: 0, ko: 1, gu: 0, tg: 'x', tn: 'BETH' }); RS.sim(0.2); const pill = (document.getElementById('nextAttack') || document.body).getAttribute('aria-label');
         m.onFeedMsg({ f: 'hotdog' }); const began = !!m.feed; const cv = RS.renderer.domElement;
         for (let i = 0; i < 80 && m.feed && !m.feed.done; i++) { cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); RS.sim(1 / 10); }
         m.onState({ ph: 'cook', n: 'bad', ko: 99, gu: 0, tg: 5, tn: {} });      // (rubbish from the room: ignored, nothing breaks)

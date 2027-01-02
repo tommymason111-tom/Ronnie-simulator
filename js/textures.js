@@ -2,6 +2,10 @@
 // Drawing them at load time means no image files and very little memory.
 import * as THREE from 'three';
 
+// (a material's copy() writes its userData out as text and reads it in again, and a picture kept in there was packed up whole as a PNG for it:
+// 2.6 s with the page stopped for one patch of grass in Lewis's garden. Nothing here ever wants a picture as text: its name's enough)
+THREE.Texture.prototype.toJSON = function () { return { uuid: this.uuid }; };
+
 // SIGNS DRAWN WHEN THEY'RE NEEDED: while a level's made (main.js drawLater), a sign's picture waits to be drawn: the pub's
 // ~85MB of signs were all held through the very peak of loading (what an iPhone closes a page for). The ones packed onto
 // sheets (perf.js atlasSigns) are drawn one at a time into one spare canvas and copied on, so their own are never drawn;
@@ -29,11 +33,11 @@ export function drawnCanvas(c) {
 // (or its stand-in, memory.js goNow: __gone. A picture can share its canvas with the one that went (the cache's own, and the copies of it that
 // were on the walls), and not have gone itself)
 export const canvasGone = (t) => { const im = t && t.image; return !!(t && t.__gone) || !!(im && (im.__gone || (im.__once && !im.width))) || !!im && Object.getPrototypeOf(im) === Object.prototype && Object.keys(im).every(k => k === 'width' || k === 'height'); };
-export function canvasTex(w, h, draw, { repeat = null, mips = true, later = false } = {}) {
+export function canvasTex(w, h, draw, { repeat = null, mips = true, later = false, read = false } = {}) {      // (read: its colours are read back by whoever asked for it, so it's drawn off the graphics chip: read from the chip, the whole page stops till that's caught up)
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   if (later && LATER) { c.__draw = (g) => draw(g, w, h); c.getContext = (...a) => { drawNow(c); return c.getContext(...a); }; LATER.add(c); }
-  else draw(c.getContext('2d'), w, h);
+  else draw(read ? c.getContext('2d', { willReadFrequently: true }) : c.getContext('2d'), w, h);
   c.__once = true;      // (drawn once, here: only its texture holds it, so once that's on the chip the canvas itself can go at once (memory.js), not whenever the browser cleans up)
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

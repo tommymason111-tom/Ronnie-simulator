@@ -205,5 +205,6 @@
   function crew(S, q) { const at = (dx, dz = 0) => S.unview(q.a[0] + dx, q.a[1] + dz), S2 = Object.assign({}, S), base = S.plane;      // (people are drawn square on to the screen, so the trolleys run square on to it too)
     S2.plane = (o, a, b, f) => { const w0 = at(o[0], o[2]), w1 = at(a[0], a[2]); return base([w0[0], o[1], w0[1]], [w1[0], a[1], w1[1]], [w0[0], b[1], w0[1]], f); }; S2.shadow = (x, zz, rx, rz, a) => { const w = at(x, zz); S.shadow(w[0], w[1], rx, rz, a); };
 trolley(S2, GX, 0, q.n, { load: load(S2), k: 0.93 }); }
+  window.SHOP = { logo, trolley, load, shelf: aisle };      // (the shop from the inside uses them too: shopkit.js)
   window.PLACES.shop = { icon: 'trolley', title: 'LIDL \u00b7 WITH THE SQUAD', hint: { day: 'Aidan has opinions about the chips.', dusk: 'Aidan forgot his wallet. Again.' }, draw, high: (g, W, H, mood) => draw(g, W, H, mood, 1), people, cast };
 })();

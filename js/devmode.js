@@ -10,6 +10,7 @@
 //   MULTIPLAYER  a test room: you host a real room with as many fake players (fakeplayers.js) as you pick, 1 to 19,
 //             who join, ready up and play along in every mode, so any mode can be tried with a crowd on your own
 // Nothing here changes the game itself: the random attacks are switched off while it's open, that's all.
+import { getJs } from './getjs.js';
 import * as THREE from 'three';
 import { EMOTES, CHAR_EMOTES, emoteInfo } from './emotes.js';
 import { TASKS, makeCamFeeds } from './imposter.js';
@@ -99,14 +100,14 @@ export function startDev(RS) {
   let nextQ = 0;
 
   // ---- ATTACKS: the character comes in a couple of metres in front of you and does it
-  const attack = (who, key) => {
+  let atkT = null; const attack = (who, key, n = 0) => { clearTimeout(atkT);
     const c = RS.cast.find(x => x.id === who) || (who === 'tommy' ? RS.tommy : null); if (!c) return toast('THEY\'RE NOT IN THIS GAME');
     if (pup) { try { pup.dispose(); } catch (e) {} pup = null; pupChar = null; queue = []; }      // (the emote stand-in would be in their way)
     for (const o of RS.cast) if (o.state === 'act') o.state = 'idle';
     const fx = D.g.fx; fx && fx.endCutscene && fx.endCutscene(); fx && fx.hideCard && fx.hideCard(); P.clearEffects && P.clearEffects(); D.pending = null;
     const f = new THREE.Vector3(P.fwd.x, 0, P.fwd.z).normalize(); 
     if (c === RS.tommy) { c.attacks = true; c.devTrip = true; c.directed = true; }
-    const ok = D.launch({ c, attack: { key } }); if (!ok) return toast('THEY\'RE BUSY: TRY AGAIN IN A SECOND');
+    const ok = D.launch({ c, attack: { key } }); if (!ok) { open(false); if (n < 40) atkT = setTimeout(() => attack(who, key, n + 1), 250); return; }      // (they're in the middle of something: it goes as soon as they're free, ten seconds at most)
     open(false); };
 
   // ---- IMPOSTER JOBS: the job's own game, straight away
@@ -230,7 +231,7 @@ export function startDev(RS) {
         body += `<h5>TOMMY IN LAYERS (TEST)</h5><div class="dv-grid"><button class="dv-act dv-wide${on ? ' on' : ''}" data-tlay="1">${on ? '\uE005 TOMMY IN LAYERS: ON' : '\uE004 TOMMY IN LAYERS: OFF'}</button></div><div class="dv-note">Tommy's slim body, T-shirt and overshirt as three layers on one skeleton, arms hanging down at rest. This tab only (it reloads the page).</div>`; }
       { const on = (() => { try { return sessionStorage.getItem('rs_tommyhands') === '1'; } catch (e) { return false; } })();      // (Tommy's hands made again as a glove on his own scan, js/hands2.js: a test, off by default; works with or without the layers)
         body += `<h5>TOMMY'S NEW HANDS (TEST)</h5><div class="dv-grid"><button class="dv-act dv-wide${on ? ' on' : ''}" data-thand="1">${on ? '\uE005 TOMMY\'S NEW HANDS: ON' : '\uE004 TOMMY\'S NEW HANDS: OFF'}</button></div><div class="dv-note">Tommy's hands made again from his own scan: a palm, knuckles, a thumb from the wrist and fingers that bend at real joints, on the live Tommy and the layered one. This tab only (it reloads the page).</div>`; }
-      { const on = (() => { try { return sessionStorage.getItem('rs_newitems') === '1'; } catch (e) { return false; } })();      // (the owner's new item models, js/newitems.js: a test, off by default)
+      { const on = (() => { try { return sessionStorage.getItem('rs_newitems') !== '0'; } catch (e) { return true; } })();      // (the owner's new item models, js/newitems.js: on unless switched off here)
         body += `<h5>NEW ITEM MODELS (TEST)</h5><div class="dv-grid"><button class="dv-act dv-wide${on ? ' on' : ''}" data-nitems="1">${on ? '\uE005 NEW ITEM MODELS: ON' : '\uE004 NEW ITEM MODELS: OFF'}</button></div><div class="dv-note">The new burger, pizza slice, sausage roll, cans, bottles, beer mats and pint glasses (their labels drawn by the game). This tab only (it reloads the page).</div>`; }
     } else if (tab === 'locks') {
       const L = window.RSLocks, cur = L ? L.global() : [], cards = (L && L.cards) || [];
@@ -274,10 +275,10 @@ export function startDev(RS) {
     if (d.mcam) { if (M.cam) camBack(); else { if (!M.view) mShow('one'); camOn(); } render(); return; }
     if (d.mclear) { mClear(); render(); return; }
     // (the CHARACTER ANIMATION VIEWER: one character, one animation, frame by frame: js/animviewer.js)
-    if (d.viewer) { mClear(); open(false); import('./animviewer.js').then(m => m.openViewer(RS, { ch: mChars.includes(M.ch) && !M.ch.startsWith('punter:') ? M.ch : 'ronnie', chars: mChars.filter(c => !c.startsWith('punter:')), name: NAME, onClose: () => open(true) })).catch(er => { console.warn('viewer', er); toast('VIEWER FAILED'); }); return; }
+    if (d.viewer) { mClear(); open(false); getJs('animviewer.js').then(m => m.openViewer(RS, { ch: mChars.includes(M.ch) && !M.ch.startsWith('punter:') ? M.ch : 'ronnie', chars: mChars.filter(c => !c.startsWith('punter:')), name: NAME, onClose: () => open(true) })).catch(er => { console.warn('viewer', er); toast('VIEWER FAILED'); }); return; }
     if (d.fk || d.fkn) { nFake = Math.max(1, Math.min(19, d.fkn ? +d.fkn : nFake + +d.fk)); try { localStorage.setItem('rs_dev_nfake', nFake); } catch (er) {} render(); return; }
     if (d.thand) { try { if (sessionStorage.getItem('rs_tommyhands') === '1') sessionStorage.removeItem('rs_tommyhands'); else sessionStorage.setItem('rs_tommyhands', '1'); } catch (er) {} setTimeout(() => location.reload(), 60); return; }
-    if (d.nitems) { try { if (sessionStorage.getItem('rs_newitems') === '1') sessionStorage.removeItem('rs_newitems'); else sessionStorage.setItem('rs_newitems', '1'); } catch (er) {} setTimeout(() => location.reload(), 60); return; }
+    if (d.nitems) { try { if (sessionStorage.getItem('rs_newitems') === '0') sessionStorage.removeItem('rs_newitems'); else sessionStorage.setItem('rs_newitems', '0'); } catch (er) {} setTimeout(() => location.reload(), 60); return; }
     if (d.tlay) { try { if (sessionStorage.getItem('rs_tommylayers') === '1') sessionStorage.removeItem('rs_tommylayers'); else sessionStorage.setItem('rs_tommylayers', '1'); } catch (er) {} setTimeout(() => location.reload(), 60); return; }
     if (d.vr) { try { if (sessionStorage.getItem('rs_vr') === '1') sessionStorage.removeItem('rs_vr'); else sessionStorage.setItem('rs_vr', '1'); } catch (er) {} setTimeout(() => location.reload(), 60); return; }
     if (d.fksame) { try { if (sessionStorage.getItem('rs_fakesame')) sessionStorage.removeItem('rs_fakesame'); else sessionStorage.setItem('rs_fakesame', '1'); } catch (er) {} render(); return; }      // (every fake plays your character: a room of twelve the same)

@@ -20,7 +20,7 @@
 // 0.25s: loading, a tab switch), the first seconds of play, and anything that isn't play (paused, a cut scene, the
 // receipt, the loading screen). The target is the screen's own refresh rate: 72 on the Quest (the headset's frame rate
 // in VR), the owner's 72 on fast screens, and on a 60Hz screen (most phones and laptops, which can never show more than
-// 60) it only steps down when it falls clearly under 60. One step down at a time, at most every 10s, never back up mid-game.
+// 60) it only steps down when it falls clearly under 60. One step down at a time, at most every 10s, and back up only if it was no quicker.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -73,6 +73,7 @@ const SPEC = {
 export const spec = (t = S.live) => SPEC[t] || SPEC.high;
 // the pictures are made once per model when it loads: at the page's own tier
 export const skinCaps = () => ({ skin: SPEC[S.build].skin, normal: SPEC[S.build].normal, aniso: SPEC[S.build].aniso });
+export const buildTier = () => S.build;
 export const antialias = () => SPEC[S.build].aa;
 export function pixelRatio(t = S.live) { const [lo, hi] = spec(t).pr, d = (typeof window !== 'undefined' && window.devicePixelRatio) || 1; return Math.min(hi, Math.max(lo, d)); }
 
@@ -85,7 +86,7 @@ export function charGeo(rag, geo) {
   const q = rag.qlod = { base: geo, sub: null, dec: new Map(), levels: null, cur: 0, tier: null, coarse: rag.rig && rag.rig.coarse };
   if (S.build === 'ultra') { const t0 = performance.now(); try { q.sub = subdividePN(geo); } catch (e) { console.warn('quality: smoothing', e); } TIMES.sub += performance.now() - t0; }
   setLevels(rag, geoTier());
-  RAGS.add(rag);
+  if (!rag.gone) RAGS.add(rag);      // (gone while its model was still coming: it'd never come off the list, forgetBody)
   return q.levels[0].geo;
 }
 // the model shells (shoes, a uniform) are made from the near model as it is (never a far one, never the smoothed one)
@@ -109,6 +110,12 @@ const _cp = new THREE.Vector3();
 // The level is picked by how big the person is on the screen, not how far away they are: a camera zoomed in (a scope or
 // aimed sights in Search & Destroy: a narrower view) makes them bigger, so they get the near model, on the frame it
 // zooms (this runs just before the picture's drawn). A normal or wide view (60 degrees or more, every headset) is as before.
+// (a body let go of, off the list there and then (ragdoll.js dispose). It waited for a game's next look at everyone, below, so whoever stood in the
+// lobby, and their whole stage with them, was held all through the next place's build, when an iPhone has least to spare: tests/lobbyheld.test.mjs)
+export function forgetBody(rag) {
+  if (!RAGS.delete(rag)) return; const q = rag.qlod, i = relevel.indexOf(rag); if (i >= 0) relevel.splice(i, 1);
+  if (q) for (const g of [q.base, q.sub, ...q.dec.values()]) if (g) { g.userData.keep = false; g.dispose(); }
+}
 const FOV_REF = Math.tan(THREE.MathUtils.degToRad(60) / 2);
 export const zoomK = (cam) => (cam && cam.isPerspectiveCamera ? Math.min(1, Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / FOV_REF) / (cam.zoom || 1) : 1);
 function updateLods(camPos, cam) {
@@ -347,9 +354,12 @@ function makeDetail(renderer) {
 // ================================================================= THE PICTURE: resolution, shadows, contact shadows
 let R = null;      // { renderer, scene, camera, room }
 // a game ending (2.31.261: one page plays game after game): let go of its world (its renderer is kept: the next game's)
+export const bodies = () => [...RAGS];      // (everyone's body in the world: tests/bodyshare.test.mjs)
 export function detach() { R = null; BLOB = null; relevel = []; RAGS.clear(); }
-export function attach(o) {
+// (again: a place that's been kept from the last game (main.js keepPlace): it has all of its own already, and this only picks it up)
+export function attach(o, again = false) {
   R = o; S.t0 = now(); S.grace = 8;
+  if (again) { o.scene.traverse(x => { if (x.name === 'contact shadows' && x.isInstancedMesh) BLOB = x; }); o.renderer.toneMapping = THREE.CustomToneMapping; vignette(); applyLive(true); try { window.__quality = API; } catch (e) {} return; }
   makeDetail(o.renderer);
   if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
   try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }
@@ -599,10 +609,19 @@ export function frame(simDt, busy, cam) {
   W.list.push(dt); W.sum += dt; while (W.sum > WINDOW && W.list.length > 1) W.sum -= W.list.shift();
   if (W.sum < WINDOW * 0.95 || W.cool > 0) return;
   const fps = W.list.length / W.sum; W.fps = fps;
+  // (did the last step down speed it up? If not, the picture wasn't what was slow, and it's put back: an iPhone 15 Pro Max busy with ten
+  // people in Search & Destroy went down to LOW, a third of its screen's sharpness, and was no quicker for it. The owner, 2026-12-23.
+  // It doesn't try again unless it gets a good deal slower still)
+  if (W.before) { const b = W.before; W.before = 0; if (fps < b * 1.08) { stepBack(fps); return; } }
+  if (W.stuck && fps > W.stuck * 0.75) return;
   if (fps < dropBelow(targetHz())) stepDown(fps);
 }
+function stepBack(fps) {
+  S.dropped = W.prev.dropped; S.live = W.prev.live; W.stuck = fps; W.cool = COOLDOWN; W.list.length = 0; W.sum = 0; S.backs = (S.backs || 0) + 1;
+  applyLive(); refreshUI(); console.log('quality: back to', S.live, '(lower was no quicker:', Math.round(fps), 'fps)');
+}
 function stepDown(fps) {
-  const i = TIERS.indexOf(S.live); if (i < 0 || i >= TIERS.length - 1) return;
+  const i = TIERS.indexOf(S.live); if (i < 0 || i >= TIERS.length - 1) return; W.before = fps; W.prev = { dropped: S.dropped, live: S.live };
   S.dropped = TIERS[i + 1]; S.live = S.dropped; W.cool = COOLDOWN; W.list.length = 0; W.sum = 0; S.drops = (S.drops || 0) + 1;
   applyLive(); refreshUI();
   S.lastToast = `Quality lowered to ${NAMES[S.live]} to keep it smooth`;      // (silently: no message over the game, the owner's call)
@@ -612,26 +631,20 @@ function stepDown(fps) {
 // ================================================================= SETTINGS
 export function setChoice(c) {
   if (c !== 'auto' && !TIERS.includes(c)) return;
-  S.choice = c; S.dropped = null; try { localStorage.setItem(KEY, c); } catch (e) {}
+  S.choice = c; S.dropped = null; W.before = W.stuck = 0; try { localStorage.setItem(KEY, c); } catch (e) {}
   const was = S.live; S.live = want();
   if (was !== S.live) applyLive();
   refreshUI();
   return { tier: S.live, nextGame: needsReload() };
 }
 const needsReload = () => S.live !== S.build && (S.live === 'ultra' || S.build === 'ultra' || spec(S.live).skin !== spec(S.build).skin);
+const cap = (s) => s[0] + s.slice(1).toLowerCase();
 const ORDER = ['auto', 'ultra', 'high', 'medium', 'low'];
 const label = () => `QUALITY: ${S.choice === 'auto' ? 'AUTO · ' + NAMES[S.live] : NAMES[S.choice]}`;
 function refreshUI() {
   if (typeof document === 'undefined') return;
-  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) { if (b.classList.contains('set-chips')) chips(b); else b.textContent = label(); } }
-  const nt = document.getElementById('set-quality-note'); if (nt) nt.textContent = noteText();
+  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) { const v = b.querySelector('.set-val'); if (v) v.textContent = S.choice === 'auto' ? `Auto (${cap(NAMES[S.live])})` : cap(NAMES[S.choice]); else b.textContent = label(); } }
 }
-// (the title's SETTINGS, 2.31.360: a chip for each choice, the one you picked lit, instead of a button that steps through them)
-function chips(el) {
-  if (!el.querySelector('[data-q]')) el.innerHTML = ORDER.map(c => `<button type="button" role="radio" data-q="${c}">${NAMES[c]}</button>`).join('');
-  for (const b of el.querySelectorAll('[data-q]')) { const on = b.dataset.q === S.choice; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
-}
-const noteText = () => (needsReload() && R ? `Characters switch to ${NAMES[S.live]} detail at the next game` : S.choice === 'auto' ? `AUTO picked ${NAMES[DETECTED]} for this device (steps down if it can't keep up)` : `Kept at ${NAMES[S.choice]} (AUTO picks for this device)`);
 function pick(c) {
   const r = setChoice(c);
   if (R && r) toast(r.nextGame ? `Quality: ${NAMES[c]}. Characters change at the next game` : `Quality: ${NAMES[c]}`);
@@ -639,8 +652,7 @@ function pick(c) {
 function cycle() { pick(ORDER[(ORDER.indexOf(S.choice) + 1) % ORDER.length]); }
 function wire() {
   for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (!b || b.__q) continue; b.__q = true;
-    if (b.classList.contains('set-chips')) b.addEventListener('click', (e) => { const c = e.target.closest('[data-q]'); if (c && c.dataset.q !== S.choice) pick(c.dataset.q); });
-    else b.addEventListener('click', cycle); }
+    b.addEventListener('click', cycle); }
   refreshUI();
 }
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire(); }
@@ -660,11 +672,11 @@ function toast(msg) {
 // for tests and the developer: what's going on
 const API = {
   get times() { return { sub: Math.round(TIMES.sub), dec: Math.round(TIMES.dec), detail: Math.round(TIMES.detail) }; },
-  get state() { return { choice: S.choice, tier: S.live, build: S.build, detected: DETECTED, dropped: S.dropped, drops: S.drops || 0, hz: HZ.value, fps: W.fps || 0, toast: S.lastToast || '' }; },
+  get state() { return { choice: S.choice, tier: S.live, build: S.build, detected: DETECTED, dropped: S.dropped, drops: S.drops || 0, backs: S.backs || 0, hz: HZ.value, fps: W.fps || 0, toast: S.lastToast || '' }; },
   setChoice, detectTier, dropBelow, estimateHz, frame, spec,
   setClock(f) { now = f || (() => performance.now()); W.last = 0; },
   setHz(h) { HZ.value = h; },
-  resetWatch() { S.grace = 0; W.grace = 0; W.cool = 0; W.list.length = 0; W.sum = 0; W.last = 0; },
+  resetWatch() { S.grace = 0; W.grace = 0; W.cool = 0; W.before = W.stuck = 0; W.list.length = 0; W.sum = 0; W.last = 0; },
   // every character's triangles (the level showing now, and each level)
   chars() { return [...RAGS].filter(r => r.qlod && r.mesh).map(r => ({ id: r.qlodId || '', tris: r.mesh.geometry.index.count / 3, levels: r.qlod.levels.map(l => ({ kind: l.kind, far: l.far, tris: l.geo.index.count / 3 })), cur: r.qlod.cur, base: r.qlod.base.index.count / 3 })); },
   detail: () => (DETAIL.value ? DETAIL.value.image.width || DETAIL.rt.width : 0),

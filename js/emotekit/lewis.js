@@ -287,7 +287,7 @@ function partUV(geo, color, pos, rot, uvf = null) { const g = geo.index ? geo.to
   for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; if (uvf && src) { const o = uvf(src.getX(i), src.getY(i)); uv[i * 2] = o[0]; uv[i * 2 + 1] = o[1]; } else { uv[i * 2] = 0.97; uv[i * 2 + 1] = 0.03; } }
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }
-const BAR = { y: 0.176, z: -0.158, grip: 0.42 };      // (on his traps: the chest's frame, per 1.68m; his hands either side)
+const BAR = { y: 0.176, z: -0.158, grip: 0.5 };      // (on his traps: the chest's frame, per 1.68m; his hands either side)
 const barTex = () => K.tex('lw_bar', 512, 512, (g) => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 512);
   // the bar (the top strip, along it): smooth chrome; the knurled grips darker and cross-hatched; the ring marks
@@ -341,10 +341,10 @@ export function legday(em, t) {
     r.aim('uLeg' + S, sx * 0.1, -1, 0); r.aim('lLeg' + S, sx * 0.08, -1, 0);
     K.legTo(em, S, K.at(em, x, ar.y / s + 0.045 * Math.sin(Math.PI * st), ar.z / s + 0.03 * ss(st), _v), K.dirW(em, sx * 0.55, 0.15, 1, _v2), bob, 1); K.flatFoot(em, S, sx * 0.32 * ss(st), w); }
   // hands: the chalk clap, then up onto the bar: palms forward, wrists under it, elbows down and back
-  const clap = ramp(t, 0.03, 0.15) * (1 - ramp(t, 0.36, 0.5)), apart = 1 - ss(lin(t, 0.05, 0.19)) + ramp(t, 0.34, 0.46), AL = rotX([0, 1, -0.15], lean), BK = rotX([0, 0.1, -1], lean);
+  const clap = ramp(t, 0.03, 0.15) * (1 - ramp(t, 0.36, 0.5)), apart = 1 - ss(lin(t, 0.05, 0.19)) + ramp(t, 0.34, 0.46), AL = rotX([0, 1, -0.15], lean), BK = rotX([0, 0.1, -1], lean), UP = { L: [0.9, AL[1], AL[2]], R: [-0.9, AL[1], AL[2]] };      // (the hands lean out with the forearms: straight up, the wrists were bent over sideways)
   for (const [S, sx] of LR) { em.standArms(S, sx, [0.16, -1, 0.05], [0.1, -1, 0.2]);
     if (clap > 0) K.reach(em, S, K.at(em, sx * (0.015 + 0.12 * Math.min(1, apart)), 1.16 + 0.02 * Math.sin(t * 40) * ramp(t, 0.19, 0.22) * (1 - ramp(t, 0.32, 0.36)), 0.2, _v), PALM, [0, 0.45, 1], [sx, 0, 0], K.dirW(em, sx * 0.7, -1, -0.2, _v2), clap, bob);
-    K.reach(em, S, K.onBody(em, 'chest', sx * BAR.grip, BAR.y, BAR.z, _v, bob), FIST, AL, BK, K.dirW(em, sx * 0.4, -1, -0.45, _v2), on, bob); }
+    K.reach(em, S, K.onBody(em, 'chest', sx * BAR.grip, BAR.y, BAR.z, _v, bob), FIST, UP[S], BK, K.dirW(em, sx * 0.8, -1, -0.2, _v2), on, bob); }
   bar.visible = t < D - 0.1; bar.userData.k = Math.max(0.01, outBack(lin(t, 0.28, 0.5)) * (1 - lin(t, D - 0.4, D - 0.12)));
   K.wear(em, bar, 'chest', 0, BAR.y, BAR.z, 0, 0, 0.012 * shake);
   C.puffAt(chalk, K.at(em, 0, 1.16, 0.22, _v3), 0.32 * s, lin(t, 0.19, 0.8));
@@ -354,7 +354,7 @@ export function legday(em, t) {
   tops.forEach((tp, j) => em.at(t, tp, 'n' + j, () => em.say(`${j + 1}...`, null, 'tick')));
   em.at(t, 0.19, 'cl', () => em.say('', null, 'clap')); em.at(t, LD.reps[3] + LD.down + 0.14, 'gr', () => em.say('', null, 'grunt')); em.at(t, LD.line, 'z', () => em.say('LEG DAY, RON. EVERY DAY.'));
   const onBar = on > 0.5;
-  return { hand: { L: onBar ? K.GRIP.pole : K.GRIP.flat, R: onBar ? K.GRIP.pole : K.GRIP.flat }, along: { L: onBar ? AL : [0, 0.45, 1], R: onBar ? AL : [0, 0.45, 1] }, back: { L: onBar ? BK : [1, 0, 0], R: onBar ? BK : [-1, 0, 0] }, bob };
+  return { hand: { L: onBar ? K.GRIP.pole : K.GRIP.flat, R: onBar ? K.GRIP.pole : K.GRIP.flat }, along: { L: onBar ? UP.L : [0, 0.45, 1], R: onBar ? UP.R : [0, 0.45, 1] }, back: { L: onBar ? BK : [1, 0, 0], R: onBar ? BK : [-1, 0, 0] }, bob };
 }
 
 // ================================================================ GLAD ALL OVER

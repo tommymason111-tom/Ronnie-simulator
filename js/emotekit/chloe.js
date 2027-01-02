@@ -32,7 +32,7 @@ const earGeo = () => K.geo('chl_ear', () => {
   g.rotateY(Math.PI / 2); return g; });
 const earMat = (em) => { const c = skinOf(em); return K.lamb('chl_ear' + c.getHexString(), { color: c, vertexColors: true }); };
 const E_ROOT = [0.073, 0.004, -0.008], E_LEN = 0.051;
-const HIP_AL = (sx) => [-sx * 0.2, -0.45, 0.85], HIP_BK = (sx) => [sx * 0.95, 0.1, 0.25], CUP_AL = (sx) => [sx * 0.12, 0.95, -0.25], CUP_BK = (sx) => [sx * 0.3, 0.15, -0.94];
+const HIP_AL = (sx) => [-sx * 0.2, -0.45, 0.85], HIP_BK = (sx) => [sx * 0.95, 0.1, 0.25], CUP_AL = (sx) => [-sx * 0.2, 0.4, -0.9], CUP_BK = (sx) => [sx, 0.1, -0.15];
 export function ears(em, t) {
   const r = em.c.rag, P = r.pose, D = em.dur || 5.0;
   // 0.1 her hands cupped round the backs of her ears; 0.5-2.6 they grow (boing), her hands pulling them out, standing
@@ -43,7 +43,7 @@ export function ears(em, t) {
   em.legsStand(0.11); P.chest.setFromAxisAngle(Z, 0.04 * wig); P.head.setFromAxisAngle(Z, Math.sin(t * 2) * 0.1 * (1 - hips) + 0.16 * wig).multiply(_q.setFromAxisAngle(X, -0.05 * g));
   for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, [0.35, -0.85, 0.1], [0.25, -0.8, 0.35]);
   for (const [S, sx] of [['L', 1], ['R', -1]]) {      // (cupped round the back edge of the ear: it opens out and grows, the hand going with it)
-    if (cup > 0) K.reach(em, S, K.onHead(em, sx * (E_ROOT[0] + so * l + 0.012), E_ROOT[1] + 0.006 * grow - 0.012, E_ROOT[2] - co * l - 0.022, _v), PALM, CUP_AL(sx), CUP_BK(sx), K.dirW(em, sx, -0.2, -0.3, _v4), cup);
+    if (cup > 0) K.reach(em, S, K.onHead(em, sx * (E_ROOT[0] + so * l + 0.012), E_ROOT[1] + 0.006 * grow - 0.012, E_ROOT[2] - co * l + 0.01, _v), [0, -0.02, -0.14], CUP_AL(sx), CUP_BK(sx), K.dirW(em, sx * 0.5, -1, 0.2, _v4), cup);
     if (hips > 0) K.reach(em, S, K.onBody(em, 'pelvis', sx * 0.185, 0.1, 0.0, _v), PALM, HIP_AL(sx), HIP_BK(sx), K.dirW(em, sx, 0, -0.45, _v4), hips); }
   for (const [S, sx] of [['L', 1], ['R', -1]]) { const e = em.prop('ear' + S, () => K.mesh(earGeo(), earMat(em)));
     e.visible = g > 0.002; K.wear(em, e, 'head', sx * E_ROOT[0], E_ROOT[1], E_ROOT[2], 0, -sx * out, 0, grow); if (sx < 0) K.late(em, () => { e.scale.x = -Math.abs(e.scale.x); }); }

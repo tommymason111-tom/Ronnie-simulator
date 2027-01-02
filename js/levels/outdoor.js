@@ -1,11 +1,12 @@
 // Outdoor pieces that need to look real: a sky dome (blue gradient, soft drifting clouds, a bright sun),
 // moving water (ripples, sky reflections that get stronger at a glancing angle, sun glints), and leafy
 // foliage (hedges and trees covered in hundreds of overlapping leaf clumps, not smooth shapes).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { part } from '../geo.js';
 import { canvasGone } from '../textures.js';
 import { tag, GLAZE, STONE } from './surface.js';
 import { groundPatch } from './ground.js';
+import { MODE, made, track, onReseed } from './standin.js';
 
 // ---- the sky: a big sphere that follows the camera, drawn behind everything
 const SKY_VS = `varying vec3 vDir; void main() { vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * 0.99999; }`;
@@ -15,6 +16,8 @@ const NOISE = `
     return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y); }
   float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
   float fbm3(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }`;
+// (the skyline's painted 1024 rows high, 0.38 of a radian, and nothing's more than 278 up: only the bottom 288 are held, 5MB on the chip, not 17)
+const PANO_H = 288;
 const SKY_FS = `uniform float uTime; uniform vec3 uSun; uniform sampler2D uPano; varying vec3 vDir;` + NOISE + `
   void main() {
     vec3 d = normalize(vDir); float h = max(d.y, 0.0);
@@ -31,7 +34,7 @@ const SKY_FS = `uniform float uTime; uniform vec3 uSun; uniform sampler2D uPano;
       col = mix(col, cloud, cov * smoothstep(0.0, 0.18, d.y) * 0.92);
     }
     // the distant world painted all the way round: hills, the town, trees, the estuary (hazed by distance)
-    float az = atan(d.x, d.z) / 6.2831853 + 0.5, el = asin(clamp(d.y, -1.0, 1.0)), pv = (el + 0.08) / 0.38;
+    float az = atan(d.x, d.z) / 6.2831853 + 0.5, el = asin(clamp(d.y, -1.0, 1.0)), pv = (el + 0.08) / 0.38 * ${(1024 / PANO_H).toFixed(8)};
     if (pv >= 0.0 && pv <= 1.0) { vec4 pc = texture2D(uPano, vec2(az, pv)); col = mix(col, pc.rgb, pc.a); }
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
@@ -92,9 +95,9 @@ export function updateOutdoor(t) { for (const m of waters) m.uniforms.uTime.valu
 // Every card in every level comes from ONE small picture (four leaf clusters, painted pale so each card's colour tints
 // it), all drawn in one material that sways a little in the wind (Kit.finish merges them into a few meshes)
 const GREENS = [0x2e5a1e, 0x3a6a24, 0x4a7a2c, 0x56883a, 0x3e7030, 0x6a9a42, 0x2a4e1c], CLEAN = [0x467a2c, 0x4a7e30, 0x52863a];
-let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let seed = 1; onReseed(() => { seed = 1; }); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
-let LEAF_MAT = null;
+let LEAF_MAT = null, CARD0 = null;
 const WIND = { value: 0 };
 function leafMat() {
   if (LEAF_MAT && !canvasGone(LEAF_MAT.map)) return LEAF_MAT;      // (canvasGone: gone with an earlier game on this page: drawn again. The same for each picture below)
@@ -134,19 +137,21 @@ function leafMat() {
   return (LEAF_MAT = m);
 }
 const _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cm = new THREE.Matrix4();
+const _cc = new THREE.Color(), CARD = new THREE.BufferAttribute(Uint16Array.of(0, 2, 1, 2, 3, 1), 1);      // (every card's two triangles: the one list, only ever read)
 // one leaf card at (x,y,z), size s, facing a random way, lit as if its normal were n (out of the crown, a bit up)
+// (its four corners written straight in, as three.js's plane has them: there are 31,000 in a pub, and each was several shapes and lists thrown away)
 function card(k, x, y, z, s, col, nx, ny, nz, tip = 0) {
-  const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5;
-  const g = new THREE.PlaneGeometry(s, s); g.deleteAttribute('normal');
+  if (MODE.on === 2) { rnd(); rnd(); rnd(); rnd(); if (CARD0) MODE.n++; else CARD0 = made(['position', 'uv', 'normal', 'color'], true); const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(CARD0); return; }      // (a place that's saved ready made: one stand-in for them all, standin.js) (kept: it's empty)
+  const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5, h = s / 2, g = new THREE.BufferGeometry(), P = Float32Array.of(-h, h, 0, s - h, h, 0, -h, -(s - h), 0, s - h, -(s - h), 0);
+  g.index = CARD; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.of(u0, v0 + 0.5, u0 + 0.5, v0 + 0.5, u0, v0, u0 + 0.5, v0), 2));
   _cm.compose(_cv.set(x, y, z), _cq.setFromEuler(_ce.set((rnd() - 0.5) * 1.2, rnd() * 6.283, (rnd() - 0.5) * 1.2)), _cn.set(1, 1, 1)); g.applyMatrix4(_cm);
-  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * 0.5, v0 + uv.getY(i) * 0.5);
-  const n = g.attributes.position.count, N = new Float32Array(n * 3), C = new Float32Array(n * 3), cc = new THREE.Color(col);
-  _cn.set(nx, ny + 0.45, nz).normalize(); const P = g.attributes.position;
-  for (let i = 0; i < n; i++) { N.set([_cn.x, _cn.y, _cn.z], i * 3);
-    const t = tip ? THREE.MathUtils.clamp(((P.getX(i) - x) * nx + (P.getY(i) - y) * ny + (P.getZ(i) - z) * nz) / (s * 0.5), -1, 1) : 0, f = 1 + tip * t;   // (tip: the corner out of the clump lighter, the one into it darker)
-    C.set([cc.r * f, cc.g * f, cc.b * f], i * 3); }
+  const N = new Float32Array(12), C = new Float32Array(12), { r, g: gr, b } = _cc.set(col);
+  _cn.set(nx, ny + 0.45, nz).normalize();
+  for (let i = 0; i < 12; i += 3) { N[i] = _cn.x; N[i + 1] = _cn.y; N[i + 2] = _cn.z;
+    const t = tip ? THREE.MathUtils.clamp(((P[i] - x) * nx + (P[i + 1] - y) * ny + (P[i + 2] - z) * nz) / (s * 0.5), -1, 1) : 0, f = 1 + tip * t;   // (tip: the corner out of the clump lighter, the one into it darker)
+    C[i] = r * f; C[i + 1] = gr * f; C[i + 2] = b * f; }
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(g);
+  if (MODE.on) track(g); const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(g);
 }
 function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z, jit = 0.4, tone = 1, tip = 0) {
   const col = shade(greens[Math.floor(rnd() * greens.length)], (1.35 + rnd() * jit) * tone);      // (the picture's leaves are pale and gappy: a brighter tint gives the old clumps' green)
@@ -190,7 +195,7 @@ export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
 // a round bush / tree crown: a ball of leaf cards round a dark core
 export function leafyBall(k, x, y, z, R, opts = {}) {
   const n = Math.round((opts.n || Math.round(R > 1.2 ? 34 * R * R + 12 : 60 * R * R + 12)) * 0.75), r = opts.r || Math.max(0.12, R > 1.2 ? R * 0.27 : R * 0.22);   // (big crowns: fewer, larger clumps)
-  k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
+  if (opts.core !== 0) k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
   for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u), rr = R * (0.82 + rnd() * 0.22);
     clump(k, x + Math.cos(a) * s * rr, y + u * rr * 0.85, z + Math.sin(a) * s * rr, r * (0.7 + rnd() * 0.6), GREENS, x, y, z); }
 }
@@ -264,7 +269,7 @@ export function pottedPlant(k, x, z, { s = 1, pot = 0x2a2420, rim = null, fronds
 // ---- the painted distance (sampled by the sky): u = compass bearing (+z at the middle, -x at a quarter: the river),
 // v = height above the horizon, -0.08 to +0.30 radians. Layers from far (very hazy) to near (less hazy).
 function panoramaTex() {
-  const W = 4096, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const W = 4096, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = PANO_H; const g = c.getContext('2d'); g.translate(0, PANO_H - H);
   const E0 = -0.08, E1 = 0.30, PXR = H / (E1 - E0), HZ = (1 - (0 - E0) / (E1 - E0)) * H;      // pixels per radian, the horizon line
   let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const hz = [223, 239, 251];
@@ -304,6 +309,7 @@ function panoramaTex() {
   for (let x = 0; x < W; x += 6) { const u = x / W, rw = riverW(u), h = (1 - rw) * Math.max(0, 22 + bump(x, [[0.013, 14, 0], [0.041, 7, 2], [0.11, 3, 1]])) ;
     if (h > 4) { g.fillStyle = mixc(['#2e4a26', '#36542c', '#2a4422'][Math.floor(x / 6) % 3], 0.3); g.beginPath(); g.arc(x + 3, HZ - h + 4, 6 + (h % 5), 0, 7); g.fill(); g.fillRect(x, HZ - h + 4, 6, h - 4); }
     if (rw > 0.3) { g.fillStyle = mixc('#8a8a5a', 0.4); g.fillRect(x, HZ - 2 - R() * 3, 6, 5); } }
+  c.__once = true;      // (drawn once, a new one for every world: its 5MB let go of as soon as it's on the chip, main.js uploadShaderPics)
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
   return t;
 }

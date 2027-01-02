@@ -1,4 +1,5 @@
 import { hapticFor } from './haptics.js';
+import { after } from './breath.js';
 // Procedural sound effects with the Web Audio API — no audio files to download.
 // Every sound is synthesised from oscillators and a shared noise buffer, so the
 // game loads instantly and costs almost nothing on the Quest.
@@ -106,12 +107,14 @@ export function setMuffle(k) { muffleK = Math.max(0, Math.min(1, +k || 0)); if (
 const MEDIA = new Set(), HELD = new Set(); let away = false;
 if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.play.__rs) {
   const play0 = HTMLMediaElement.prototype.play;
-  const play = function () { MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
+  const play = function () { forget(); MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
   play.__rs = true; HTMLMediaElement.prototype.play = play;
 }
+// (stopped, and not on the page: nothing to silence. It's known again if it ever plays again. Each game's music player stayed on the list for the rest of the visit)
+function forget() { for (const el of MEDIA) if (el.paused && !el.isConnected && !el.srcObject && !HELD.has(el)) MEDIA.delete(el); }
 function goAway() { if (away) return; away = true;
   try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {}
-  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } else if (!el.isConnected && el.paused && !el.srcObject) MEDIA.delete(el); } }
+  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } } forget(); }
 function comeBack() { if (!away) return; away = false;
   try { if (ctx && ctx.state === 'closed') rebuild(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) {}
   for (const el of HELD) { try { const r = el.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -648,6 +651,13 @@ const SOUNDS = {
     for (let i = 0; i < 4; i++) tone(d, t + 0.1 + i * 0.08 + Math.random() * 0.04, 'sine', 700 + Math.random() * 400, 1500 + Math.random() * 600, 0.025, 0.14, 0.002);
   },
   ratchet(d, t) { for (let i = 0; i < 3; i++) { click(d, t + i * 0.025, 2300 - i * 200, 1.0 - i * 0.2); bell(d, t + i * 0.025, 1200 + i * 150, 0.03, 0.14); } },      // a valve wheel cranked round: clack clack clack
+  // DYLAN'S workshop (js/dingers/dylan.js): what he's got in his hands, all of them quiet
+  dd_mug(d, t) { bell(d, t, 1850, 0.07, 0.16); click(d, t, 900, 0.5); }, dd_sip(d, t) { const f = noise(d, t, 0.46, 'bandpass', 2300, 5, 0.3, 0.16); f.frequency.setValueAtTime(2300, t); f.frequency.exponentialRampToValueAtTime(5200, t + 0.44); for (let i = 0; i < 5; i++) tone(d, t + 0.12 + i * 0.066, 'sine', 620 + i * 90, 980 + i * 120, 0.022, 0.07, 0.002); }, dd_ahh(d, t) { noise(d, t, 0.42, 'bandpass', 900, 0.9, 0.1, 0.06); }, dd_teeth(d, t) { const f = noise(d, t, 1.0, 'bandpass', 4200, 2.2, 0.16, 0.35); f.frequency.setValueAtTime(3300, t); f.frequency.exponentialRampToValueAtTime(5600, t + 1.1); },
+  dd_spanner(d, t) { bell(d, t, 1310, 0.35, 0.16); bell(d, t + 0.012, 2090, 0.2, 0.08); click(d, t, 1600, 0.4); }, dd_strum(d, t) { [147, 220, 294, 370].forEach((f, i) => { tone(d, t + i * 0.018, 'triangle', f, f * 0.997, 0.75, 0.13, 0.003); bell(d, t + i * 0.018, f * 4.1, 0.28, 0.045); }); click(d, t, 2100, 0.5); },
+  dd_rag(d, t) { noise(d, t, 0.16, 'bandpass', 1900, 0.8, 0.12, 0.05); }, dd_board(d, t) { noise(d, t, 0.05, 'bandpass', 1150, 1.6, 0.5, 0.002); tone(d, t, 'triangle', 430, 330, 0.05, 0.22, 0.001); noise(d, t + 0.085, 0.03, 'bandpass', 3100, 4, 0.55, 0.001); bell(d, t + 0.085, 2250, 0.04, 0.09); }, dd_tick(d, t) { noise(d, t, 0.05, 'bandpass', 3600, 2, 0.22, 0.006); noise(d, t + 0.14, 0.12, 'bandpass', 4300, 2, 0.26, 0.012); }, dd_bench(d, t) { tone(d, t, 'sine', 120, 85, 0.08, 0.22, 0.003); noise(d, t, 0.06, 'lowpass', 500, 1, 0.2, 0.004); },
+  dd_knee(d, t) { click(d, t, 1250, 1.3); click(d, t + 0.022, 620, 1.2); tone(d, t, 'sine', 330, 150, 0.03, 0.3, 0.001); click(d, t + 0.06, 1900, 0.4); }, dd_pop(d, t) { tone(d, t, 'sine', 620, 1500, 0.03, 0.26, 0.001); noise(d, t, 0.03, 'highpass', 4000, 1, 0.12, 0.001); },
+  dd_tin(d, t) { click(d, t, 1500, 0.6); bell(d, t, 980, 0.06, 0.12); }, dd_rattle(d, t) { for (let i = 0; i < 6; i++) { const u = t + i * 0.052 + Math.random() * 0.008; click(d, u, i % 2 ? 2500 : 1900, 0.75); bell(d, u, i % 2 ? 2350 : 1780, 0.03, 0.09); } }, dd_spray(d, t) { noise(d, t, 0.44, 'highpass', 3600, 0.7, 0.13, 0.03); }, dd_knock(d, t) { tone(d, t, 'sine', 270, 205, 0.06, 0.34, 0.001); bell(d, t, 690, 0.16, 0.13); click(d, t, 1500, 0.8); },
+  dd_ratchet(d, t) { for (let i = 0; i < 5; i++) { click(d, t + i * 0.034, 2500 + i * 60, 0.7); bell(d, t + i * 0.034, 1700, 0.02, 0.06); } }, dd_thud(d, t) { tone(d, t, 'sine', 165, 74, 0.12, 0.5, 0.002); noise(d, t, 0.05, 'bandpass', 1300, 1.2, 0.4, 0.002); bell(d, t, 410, 0.2, 0.09); tone(d, t + 0.17, 'sine', 150, 80, 0.07, 0.2, 0.002); }, dd_kiss(d, t) { noise(d, t, 0.035, 'bandpass', 2600, 3, 0.4, 0.003); tone(d, t, 'sine', 700, 1300, 0.03, 0.12, 0.002); },
   gas_hiss(d, t) {     // gas let out of a keg: a valve thunk and a falling hiss
     tone(d, t, 'sine', 160, 80, 0.07, 0.4, 0.002); click(d, t, 1400, 0.4);
     const f = noise(d, t + 0.02, 0.6, 'bandpass', 2800, 1.2, 0.55, 0.01); f.frequency.setValueAtTime(2800, t + 0.02); f.frequency.exponentialRampToValueAtTime(1100, t + 0.62);
@@ -859,6 +869,7 @@ const SOUNDS = {
   sd_win(d, t) { [523, 659, 784, 1047].forEach((f, i) => tone(d, t + i * 0.09, 'triangle', f, f, i === 3 ? 0.5 : 0.1, 0.3, 0.003)); bell(d, t + 0.27, 2093, 0.6, 0.25); },      // a round won: a quick fanfare
   sd_lose(d, t) { const o = tone(d, t, 'triangle', 220, 196, 0.3, 0.35, 0.01); wobble(o, t, 0.3, 5, 6); const o2 = tone(d, t + 0.32, 'triangle', 185, 147, 0.6, 0.35, 0.01); wobble(o2, t + 0.32, 0.6, 5, 9); const f = filt(d, 'lowpass', 900, 3); tone(f, t, 'square', 110, 74, 0.9, 0.12, 0.02); },      // a round lost: wah-waaah
   sd_heartbeat(d, t) { tone(d, t, 'sine', 62, 45, 0.09, 0.9, 0.004); tone(d, t + 0.19, 'sine', 55, 40, 0.08, 0.7, 0.004); noise(d, t, 0.05, 'lowpass', 200, 1, 0.3, 0.004); },      // low health: lub-dub
+  sd_snap(d, t) { noise(d, t, 0.018, 'highpass', 3200, 0.8, 1.0, 0.0004); noise(d, t + 0.006, 0.11, 'bandpass', 2600 + Math.random() * 900, 1.6, 0.45, 0.002); },      // (a shot going past your head)
   sd_glass(d, t) { noise(d, t, 0.06, 'highpass', 3000, 0.7, 1.0, 0.0005); for (let i = 0; i < 9; i++) bell(d, t + 0.03 + Math.random() * 0.35, 2500 + Math.random() * 4500, 0.12 + Math.random() * 0.15, 0.12); noise(d, t + 0.05, 0.4, 'bandpass', 6000, 1.5, 0.25, 0.01); },      // a window shot out: a crack and the glass coming down
   sd_egg(d, t) { tone(d, t, 'sine', 180, 60, 0.18, 0.9, 0.002); noise(d, t, 0.12, 'lowpass', 700, 1, 0.6, 0.002); tone(d, t + 0.02, 'triangle', 520, 300, 0.12, 0.25, 0.005); },      // the scotch egg launcher: a hollow FWUMP
   sd_eggboom(d, t) { noise(d, t, 0.7, 'lowpass', 1400, 0.8, 1.0, 0.002); tone(d, t, 'sine', 90, 30, 0.6, 1.0, 0.002); noise(d, t + 0.05, 0.9, 'bandpass', 350, 0.8, 0.35, 0.08); for (let i = 0; i < 5; i++) click(d, t + 0.15 + Math.random() * 0.4, 600 + Math.random() * 900, 0.5); },      // a scotch egg going off
@@ -954,17 +965,17 @@ let _comboN = 0, _comboT = -9;      // (the combo run: how far up it's climbed, 
 // (decoded recordings are mono, ~180 KB a second: smpTrim below drops the longest-unused one-off ones past a cap)
 // (SMP_GAIN: a recording peaks near full scale; this sits it level with the synthesised sounds. A line's own `gain` in
 // tools/sfx_lines.json goes on top: gunshots, the bomb)
-const SMP = {}, smpWant = new Set(['eat']), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
+const SMP = {}, smpWant = new Set(['eat']), smpOff = new Set(), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
 export function loadSfx(...names) { let fresh = false; for (const n of names) if (!smpWant.has(n)) { smpWant.add(n); fresh = true; } if (fresh) smpPump(true); }
 export const sfxReady = (id) => !!(SMP[id] && SMP[id].left === 0);      // (the tests: every recording of it is in, or failed)
 function smpPump(scan) {
-  if (smpMan === null) { smpMan = false; fetch('./assets/sfx/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
+  if (smpMan === null) { smpMan = false; after('the title').then(() => fetch('./assets/sfx/manifest.json')).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
   if (!smpMan) return;      // (no sound context needed: they download and decode from page load, ready for the first tap: decodeClip)
-  if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
-    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
-  while (smpBusy < 3 && smpQ.length) { const [id, k] = smpQ.shift(); smpBusy++;
-    fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) SMP[id].bufs[k] = b; }).catch(() => {})
-      .then(() => { if (SMP[id]) SMP[id].left--; smpBusy--; smpTrim(); smpPump(); }); }
+  if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || smpOff.has(e.grp) || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
+    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k, SMP[id]]); }
+  while (smpBusy < 3 && smpQ.length) { const [id, k, S] = smpQ.shift(); if (SMP[id] !== S) continue; smpBusy++;      // (S: let go of since it was asked for (sfxOff): not fetched)
+    fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) S.bufs[k] = b; }).catch(() => {})
+      .then(() => { S.left--; smpBusy--; smpTrim(); smpPump(); }); }
 }
 // a cap on what stays decoded (SMP_CAP bytes): over it, the recordings played longest ago go, but only ones nobody asked
 // for as a group (a mode's own `loadSfx('guns')` is wanted for the whole game; a one-off sound fetched on first play isn't)
@@ -990,6 +1001,12 @@ function smpTrim() {
 // is over its cap, longest-unused first: a long session kept every game's it had played, ~10MB a game (2.31.225)
 const SMP_KEEP = new Set(['power']);      // (main.js: the power-ups', fetched once for every game)
 export function sfxNewGame() { for (const n of [...smpWant]) if (!SMP_KEEP.has(n)) smpWant.delete(n); }
+// WHAT A GAME CAN'T PLAY: Search & Destroy has nothing to eat and no power-ups, but the place it's in fills with food as
+// it's built (150 things, cleared as the match starts), and every one asked for its own bites: 100-odd files fetched ahead
+// of the guns' own, ~10MB decoded and kept all match. These groups aren't fetched, and what's in goes, until the next game
+// says otherwise (main.js as a game's built, modes.js as one starts): then all that's been asked for since comes back
+export function sfxOff(...grps) { smpOff.clear(); for (const g of grps) smpOff.add(g); for (const id in SMP) if (smpOff.has(SMP[id].grp)) delete SMP[id]; smpPump(true); }
+export const sfxGroups = () => Object.values(SMP).reduce((o, S) => { o[S.grp] = (o[S.grp] || 0) + smpBytes(S); return o; }, {});      // (the tests)
 export const sfxCount = () => ({ clips: Object.keys(SMP).length, bytes: Object.keys(SMP).reduce((n, id) => n + smpBytes(SMP[id]), 0), cap: SMP_CAP });      // (the tests)
 // which recording this time: any that's in, but not the one played last
 function smpPick(S) { let n = 0, pick = -1; S.used = S.played = ctx ? ctx.currentTime : 0; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }
@@ -1038,7 +1055,7 @@ export const hasSound = (name) => !!(SOUNDS[name] || SOUNDS[ALIAS[name]]);
 export const SOUND_GROUPS = [
   ['GAME & STINGS', ['combo', 'combo_fire', 'throw_ding', 'stageup', 'meterpop', 'countdown', 'go', 'gamestart', 'timeup', 'award', 'drumroll', 'victory', 'loadwhoosh', 'airhorn', 'whistle_ref', 'fanfare', 'sadviolin', 'trumpet', 'bwoomp', 'powerup', 'powerdown']],
   ['BOSS FIGHT', ['slam', 'roar', 'rumble', 'boss_win', 'defeat', 'boss_step', 'boss_stagger', 'boss_hitme', 'boss_charge', 'boss_summon', 'fight_bell', 'boss_warn', 'boss_throw', 'boss_food_land', 'crit', 'blocked', 'heart_up']],
-  ['SEARCH & DESTROY', ['sd_pistol', 'sd_shotgun', 'sd_sniper', 'sd_smg', 'sd_rifle', 'sd_lmg', 'sd_spinup', 'sd_empty', 'sd_reload', 'sd_rack', 'sd_scope', 'sd_hitmark', 'sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'sd_headshot', 'sd_kill', 'sd_hurt', 'sd_dead', 'sd_down', 'sd_heal', 'sd_ammo', 'sd_pickup', 'sd_planting', 'sd_defusing', 'sd_planted', 'sd_defused', 'sd_beep', 'sd_boom', 'sd_go', 'sd_round', 'sd_win', 'sd_lose', 'sd_heartbeat', 'sd_mpistol', 'sd_magnum', 'sd_dmr', 'sd_magout', 'sd_magin', 'sd_shell', 'sd_pump', 'sd_bolt', 'sd_swap', 'sd_mode', 'sd_buy', 'sd_nocash', 'sd_grab', 'sd_tick', 'sd_multi', 'sd_mvp', 'sd_impact', 'sd_casing', 'sd_step', 'sd_glass', 'sd_egg', 'sd_eggboom', 'sd_rpg', 'sd_rpgboom', 'sd_rl_rpg', 'sd_dry_rpg', 'sd_flame', 'sd_xbow', 'sd_thunk', 'sd_rl_ketchup', 'sd_rl_brown', 'sd_rl_mustard', 'sd_rl_cheese', 'sd_rl_beans', 'sd_rl_monstor', 'sd_rl_baguette', 'sd_rl_sausage', 'sd_rl_gravy', 'sd_rl_scotch', 'sd_rl_flamer', 'sd_rl_xbow', 'sd_dry_ketchup', 'sd_dry_brown', 'sd_dry_mustard', 'sd_dry_cheese', 'sd_dry_beans', 'sd_dry_monstor', 'sd_dry_baguette', 'sd_dry_sausage', 'sd_dry_gravy', 'sd_dry_scotch', 'sd_dry_flamer', 'sd_dry_xbow']],
+  ['SEARCH & DESTROY', ['sd_pistol', 'sd_shotgun', 'sd_sniper', 'sd_smg', 'sd_rifle', 'sd_lmg', 'sd_spinup', 'sd_empty', 'sd_reload', 'sd_rack', 'sd_scope', 'sd_snap', 'sd_hitmark', 'sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'sd_headshot', 'sd_kill', 'sd_hurt', 'sd_dead', 'sd_down', 'sd_heal', 'sd_ammo', 'sd_pickup', 'sd_planting', 'sd_defusing', 'sd_planted', 'sd_defused', 'sd_beep', 'sd_boom', 'sd_go', 'sd_round', 'sd_win', 'sd_lose', 'sd_heartbeat', 'sd_mpistol', 'sd_magnum', 'sd_dmr', 'sd_magout', 'sd_magin', 'sd_shell', 'sd_pump', 'sd_bolt', 'sd_swap', 'sd_mode', 'sd_buy', 'sd_nocash', 'sd_grab', 'sd_tick', 'sd_multi', 'sd_mvp', 'sd_impact', 'sd_casing', 'sd_step', 'sd_glass', 'sd_egg', 'sd_eggboom', 'sd_rpg', 'sd_rpgboom', 'sd_rl_rpg', 'sd_dry_rpg', 'sd_flame', 'sd_xbow', 'sd_thunk', 'sd_rl_ketchup', 'sd_rl_brown', 'sd_rl_mustard', 'sd_rl_cheese', 'sd_rl_beans', 'sd_rl_monstor', 'sd_rl_baguette', 'sd_rl_sausage', 'sd_rl_gravy', 'sd_rl_scotch', 'sd_rl_flamer', 'sd_rl_xbow', 'sd_dry_ketchup', 'sd_dry_brown', 'sd_dry_mustard', 'sd_dry_cheese', 'sd_dry_beans', 'sd_dry_monstor', 'sd_dry_baguette', 'sd_dry_sausage', 'sd_dry_gravy', 'sd_dry_scotch', 'sd_dry_flamer', 'sd_dry_xbow']],
   ['LOBBY & CHAT', ['ready', 'join', 'leave', 'kick', 'mic_on', 'mic_off', 'tap', 'toggle', 'notify', 'error', 'tick', 'beep']],
   ['IMPACTS', ['hit_wood', 'hit_metal', 'hit_glass', 'hit_soft', 'hit_plastic', 'hit_ceramic', 'hit_cardboard', 'shatter', 'smash', 'slosh', 'tipjar', 'land', 'thud', 'body_fall', 'bonk', 'ko', 'tackle', 'punch', 'slap', 'thwack', 'splat']],
   ['CROWDS', ['crowd_ooh', 'crowd_laugh', 'cheer', 'aww', 'brawl', 'oneeighty', 'anthem', 'siu']],
@@ -1260,6 +1277,11 @@ function titleRender() {
     .catch(() => null).then(b => { if (titleJob === job) titleJob = null; return b; });
   return job;
 }
+// (only the menus play it, and it's ~4.5MB: Search & Destroy lets go of it (snd.js), and it's made again the moment a game's
+// left (main.js exitGame), before the menus are back up to play it)
+let titleLead = 0.8; export function titleRest() { titleBuf = null; titleLead = 4; }      // (till the loop's made again its notes are set 4 s ahead, not 0.8: the menus are being built, and a freeze mustn't leave a gap)
+export function titleAhead() { titleRender(); }
+export const titleKept = () => !!titleBuf;      // (the tests)
 // on, or off: a short fade (fade seconds: 0.8 into the game's own sound), and it carries on from where it was if it's
 // put back on this visit. The very first time, until the loop's made (a moment), it plays note by note, and the loop takes
 // over on the next beat
@@ -1276,7 +1298,7 @@ export function titleMusic(on, fade = 0.6) {
     titleTimer = null; if (titleOut !== g || ctx !== c) return;
     if (t < c.currentTime) t = c.currentTime + 0.05;      // (back from a hidden tab: carry on, don't play the missed bit all at once)
     if (titleBuf) { titleLoop(g, t, beat * 0.5); return; }
-    while (t < c.currentTime + 0.8) { titleBeat(g, t, beat % 48); t += 0.5; beat++; }
+    while (t < c.currentTime + titleLead) { titleBeat(g, t, beat % 48); t += 0.5; beat++; }
     titleTimer = setTimeout(sched, 300);
   };
   sched(); titleRender();
@@ -1361,7 +1383,68 @@ export function setMuted(on) {
   master.gain.setTargetAtTime(on ? 0 : 0.8 * MIX.master, ctx.currentTime, 0.05);      // (back to the mix's master volume, not full)
 }
 
-// ---- WEATHER SOUND: gone (owner 2026-12-07: no wind, rain, hail or thunder). weather.js still calls these; they do nothing.
-let wx = null;
-export function weatherSound() {}
-export function thunder() {}
+// ---- RAIN AND THUNDER (weather.js drives it): rain hissing and pattering (drumming on the roof when you're in), thunder rolling in
+// after the flash. Gone on 2026-12-07 with the weather; back with the skies (the owner, 2027-01-01). No wind: they found it too loud. All of it
+// goes through one low-pass filter that closes right down indoors, so through the walls it's a muffled rumble. All made from noise
+let wx = null, rainK = 1;
+export function rainUnder(k = 1) { rainK = k; }      // (a game you listen out in turns the rain down under the footsteps: SEARCH & DESTROY, GUN GAME. 1: as it is)
+function wxSetup() {
+  if (wx || !ctx || !master) return wx;
+  const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const filt = (type, f, q) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const gain = (v = 0) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const bus = gain(0), lp = filt('lowpass', 16000, 0.4); bus.connect(lp); lp.connect(ambienceOut() || master);
+  const voice = (rate, ...nodes) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; let a = s; for (const n of nodes) { a.connect(n); a = n; } const g = gain(0); a.connect(g); g.connect(bus); s.start(ctx.currentTime, Math.random() * 2.5); return g; };
+  wx = { buf, bus, lp, next: 0, last: {},
+    rain: voice(1, filt('bandpass', 1900, 0.45)), sizzle: voice(1.13, filt('highpass', 5200, 0.6)), body: voice(0.71, filt('lowpass', 380, 0.7)) };
+  return wx;
+}
+// a single tick: a rain drop splatting close by
+function wxTick(t, f, peak, dur) {
+  const s = ctx.createBufferSource(); s.buffer = wx.buf; s.playbackRate.value = 1.3 + Math.random();
+  const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 2.5;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(b); b.connect(g); g.connect(wx.bus); s.start(t, Math.random() * 2.5); s.stop(t + dur + 0.02);
+  s.onended = () => { try { s.disconnect(); b.disconnect(); g.disconnect(); } catch (e) {} };
+}
+// how much of each there is (0..1), and how far indoors you are (0 out in it .. 1 inside)
+export function weatherSound({ rain = 0, heavy = 0, indoor = 0 } = {}) {
+  if (!ctx || ctx.state !== 'running') return; if (!wx && rain < 0.02) return;
+  const w = wxSetup(); if (!w) return;
+  const now = ctx.currentTime, set = (k, node, v, tc = 0.4) => { if (Math.abs((w.last[k] ?? -1) - v) < 0.004) return; w.last[k] = v; node.setTargetAtTime(v, now, tc); };
+  const out = 1 - indoor;
+  set('bus', w.bus.gain, hush ? 0 : (1 - indoor * 0.3) * rainK, 0.15);
+  set('lp', w.lp.frequency, 16000 * Math.pow(650 / 16000, indoor), 0.25);
+  set('rain', w.rain.gain, rain * 0.16 * (0.6 + 0.4 * out));
+  set('sizzle', w.sizzle.gain, rain * 0.07 * out);
+  set('body', w.body.gain, (heavy * 0.32 + rain * 0.06) * (1 + indoor * 0.8));
+  if (hush || indoor > 0.97) { w.next = now; return; }
+  // close drops, one at a time
+  if (w.next < now) w.next = now;
+  const rate = rain * 16 * out;
+  while (rate > 0.3 && w.next < now + 0.2) { const t = w.next; w.next += -Math.log(1 - Math.random() * 0.999) / rate;
+    wxTick(t, 3500 + Math.random() * 5000, (0.02 + Math.random() * 0.05) * out, 0.015 + Math.random() * 0.02); }
+}
+// thunder: dist 0 (right overhead: a crack, then a long roll) .. 1 (miles off: a low grumble)
+export function thunder(dist = 0.5, indoor = 0, vol = 1) {
+  if (!ctx || ctx.state !== 'running' || hush) return; const w = wxSetup(); if (!w) return;
+  const t = ctx.currentTime + 0.02, near = 1 - dist, nodes = [], dur = 4 + dist * 3.5;
+  const out = ctx.createGain(); out.gain.value = vol * (1 - indoor * 0.2); out.connect(w.bus); nodes.push(out);
+  if (near > 0.45) { const s = ctx.createBufferSource(); s.buffer = w.buf; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1400; const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55 * near, t + 0.004); g.gain.exponentialRampToValueAtTime(0.05 * near, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + 0.5); nodes.push(s, f, g); }
+  // the roll: low noise swelling and falling a few times as it echoes round
+  { const s = ctx.createBufferSource(); s.buffer = w.buf; s.loop = true; s.playbackRate.value = 0.32 + Math.random() * 0.08;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 150 + near * 260; f.Q.value = 0.8; f.frequency.setTargetAtTime(90, t + 1, dur / 3);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); let k = t + 0.06 + dist * 0.25, pk = (0.5 + near * 0.6) * vol;
+    g.gain.exponentialRampToValueAtTime(pk, k);
+    while (k < t + dur - 0.5) { k += 0.35 + Math.random() * 0.9; pk *= 0.55 + Math.random() * 0.5; g.gain.exponentialRampToValueAtTime(Math.max(0.002, pk * (0.4 + Math.random() * 0.6)), k); }
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 2); s.stop(t + dur + 0.1); nodes.push(s, f, g); }
+  // the thump you feel more than hear
+  { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.6);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.45 * near * vol + 0.02, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.9); nodes.push(o, g); }
+  setTimeout(() => { for (const n of nodes) try { n.disconnect(); } catch (e) {} }, (dur + 0.6) * 1000);
+}

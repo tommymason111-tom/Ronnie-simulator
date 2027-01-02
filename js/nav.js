@@ -9,12 +9,11 @@ export class NavGrid {
     this.cell = cell; this.x0 = b.x0; this.z0 = b.z0;
     this.nx = Math.ceil((b.x1 - b.x0) / cell); this.nz = Math.ceil((b.z1 - b.z0) / cell);
     this.free = new Uint8Array(this.nx * this.nz);
-    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
-      const x = this.x0 + (i + 0.5) * cell, z = this.z0 + (j + 0.5) * cell;
-      let ok = x > b.x0 + pad && x < b.x1 - pad && z > b.z0 + pad && z < b.z1 - pad;
-      if (ok) for (const k of room.blockers) { const p = k.pad ?? pad; if (x > k.x0 - p && x < k.x1 + p && z > k.z0 - p && z < k.z1 + p) { ok = false; break; } }      // (a door leaf's thin posts keep only a slim margin: k.pad, so a doorway stays open)
-      this.free[j * this.nx + i] = ok ? 1 : 0;
-    }
+    const X = Array.from({ length: this.nx }, (_, i) => this.x0 + (i + 0.5) * cell), Z = Array.from({ length: this.nz }, (_, j) => this.z0 + (j + 0.5) * cell);
+    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) this.free[j * this.nx + i] = X[i] > b.x0 + pad && X[i] < b.x1 - pad && Z[j] > b.z0 + pad && Z[j] < b.z1 - pad ? 1 : 0;
+    // (each blocker marks the few cells it covers. It was every cell against every blocker: a third of a second in the pub)
+    for (const k of room.blockers) { const p = k.pad ?? pad, i0 = Math.max(0, Math.floor((k.x0 - p - this.x0) / cell) - 1), i1 = Math.min(this.nx - 1, Math.ceil((k.x1 + p - this.x0) / cell) + 1), j0 = Math.max(0, Math.floor((k.z0 - p - this.z0) / cell) - 1), j1 = Math.min(this.nz - 1, Math.ceil((k.z1 + p - this.z0) / cell) + 1);      // (a door leaf's thin posts keep only a slim margin: k.pad, so a doorway stays open)
+      for (let j = j0; j <= j1; j++) if (Z[j] > k.z0 - p && Z[j] < k.z1 + p) for (let i = i0; i <= i1; i++) if (X[i] > k.x0 - p && X[i] < k.x1 + p) this.free[j * this.nx + i] = 0; }
   }
   idx(x, z) {
     const i = Math.floor((x - this.x0) / this.cell), j = Math.floor((z - this.z0) / this.cell);

@@ -11,7 +11,7 @@ export default async function () {
     const r = await p.evaluate(async () => {
       // (the game lets go of the level's shapes once they're on the graphics chip, so the pub is built again here to look at)
       const { THREE, room } = RS, ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), out = [], sc = new THREE.Scene();
-      (await import('./js/levels/pub.js')).buildPub(sc); sc.updateMatrixWorld(true);
+      await (await import('./js/levels/pub.js')).buildPub(sc); sc.updateMatrixWorld(true);
       const solid = []; sc.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && o.visible && o.geometry && o.geometry.attributes.position) solid.push(o); });
       for (const cx of [-5.52, 6.28]) {      // (the bridges' middles: x = 0.68 - (left edge + 0.8), the garden being mirrored)
         const o = { cx, poke: [], floor: [], path: null, blocked: [] };

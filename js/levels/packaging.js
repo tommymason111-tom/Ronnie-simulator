@@ -16,7 +16,7 @@
 //     height of the pack up the patch (the label exactly where it is on the pack).
 // Every patch sits on a 16-pixel grid with an 8-pixel margin of its own edge colour round it, so even far off (the
 // picture's smaller copies) no product picks up its neighbour's colours (and the shader clamps inside its patch).
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { FONT } from '../textures.js';
 import { shared } from '../memory.js';
 
@@ -246,8 +246,10 @@ const unitPrice = (d) => { const m = /^([\d.]+)\s*(kg|g|ml|L|cl)$/.exec(d.size |
 export const FITLOG = [];      // every bit of text on a pack or a ticket: did it fit its space at a size you can read? (tests/shopsigns)
 const NAME_PX = 10;      // (a pack's name: the size it's started at, at least, when there's room: tests/shopsigns wants 9 or more)
 const SANS = '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif', NARROW = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
+// (how far down it has to come, near enough, in one go: a word's as wide as it's tall. Then half a pixel at a time from just above that, as ever: a step at a time all the way was most of the half a second all this takes)
+const down = (px, k, min) => { const n = k < 1 ? Math.floor(px * (1 - k) / 0.5) - 2 : 0; return n > 0 && px - n * 0.5 > min ? px - n * 0.5 : px; };
 function T(g, s, cx, cy, maxW, size, col, { w = 900, f = SANS, rot = 0, min = 5, al = 'center', where = '' } = {}) {
-  let px = size; g.font = `${w} ${px}px ${f}`;
+  let px = size; g.font = `${w} ${px}px ${f}`; { const m = g.measureText(s).width, to = down(px, maxW / m, min); if (to !== px) { px = to; g.font = `${w} ${px}px ${f}`; } }
   while (g.measureText(s).width > maxW && px > min) { px -= 0.5; g.font = `${w} ${px}px ${f}`; }
   const fits = g.measureText(s).width <= maxW + 0.5; FITLOG.push({ text: s, where, fits, px });
   g.save(); g.translate(cx, cy); g.rotate(rot); g.fillStyle = col; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore();
@@ -256,8 +258,8 @@ function T(g, s, cx, cy, maxW, size, col, { w = 900, f = SANS, rot = 0, min = 5,
 // words on up to `lines` lines, only ever broken between words, as big as fits (never cut off: it says so in FITLOG if not)
 // (floor: start at least this big when the space is tall enough for a line of it; the fit still shrinks it if it must)
 function TW(g, s, x, y, maxW, maxH, size, col, { w = 900, f = SANS, lines = 2, min = 5, al = 'left', where = '', gap = 1.08, floor = 0 } = {}) {
-  const words = s.split(' '); size = Math.max(size, Math.min(floor, maxH / gap));
-  for (let px = size; px >= min; px -= 0.5) {
+  const words = s.split(' '); size = Math.max(size, Math.min(floor, maxH / gap)); g.font = `${w} ${size}px ${f}`; const from = down(size, Math.min(maxW / Math.max(...words.map(q => g.measureText(q).width)), maxW * lines / g.measureText(words.join('')).width), min);
+  for (let px = from; px >= min; px -= 0.5) {
     g.font = `${w} ${px}px ${f}`; const out = []; let line = '';
     for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; }
     out.push(line);
@@ -276,7 +278,7 @@ const ell = (g, c, x, y, rx, ry, a = 0) => { g.fillStyle = c; g.beginPath(); g.e
 const shade = (hex, k) => { const c = new THREE.Color(hex); if (k < 0) c.multiplyScalar(1 + k); else c.lerp(new THREE.Color(1, 1, 1), k); return '#' + c.getHexString(); };
 const lum = (hex) => { const c = new THREE.Color(hex); return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b; };
 const ink = (bg) => lum(bg) > 0.6 ? '#1a1a1a' : '#ffffff';
-let _s = 1; const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
+let _s = 1; onReseed(() => { _s = 1; }); const rnd = () => (_s = (_s * 16807) % 2147483647) / 2147483647;
 function barcode(g, x, y, w, h) {
   g.fillStyle = '#fff'; g.fillRect(x - 1.5, y - 1.5, w + 3, h + 5);
   g.fillStyle = '#111'; for (let p = x; p < x + w - 1;) { const bw = rnd() < 0.6 ? 0.7 : 1.4; g.fillRect(p, y, bw, h); p += bw + (rnd() < 0.5 ? 0.7 : 1.4); }
@@ -591,8 +593,10 @@ function patchSize(d) {
 export const FAM_UP = { tray: true };      // (shapes built with their picture on top)
 let ATLAS = null;
 // paint every design (and its ticket, and the trays) onto one canvas; returns { tex, cell(key), ticket(key), tray(i) }
-export function productAtlas() {
-  if (ATLAS) return ATLAS;      // (kept: shared(), till forgetAtlas)
+export function productAtlas() { if (ATLAS) return ATLAS; const w = painting(); while (!w.next().done); return ATLAS; }      // (kept: shared(), till forgetAtlas)
+// (the same, ahead of the shop being made and a few designs at a time, the page free in between: it's 400 ms in one go. RACE A MATE asks for it)
+export async function atlasAhead(late, breath) { if (ATLAS) return; const w = painting(); while (!w.next().done) if (late()) await breath(); }      // (kept: only asks if it's been painted, hands out nothing)
+function* painting() {
   _s = 4242;
   const items = [];
   for (const d of DESIGNS) { if (d.nrg !== undefined) continue; const [W, H, fw] = patchSize(d); items.push({ id: d.key, W, H, fw, paint: (g) => paintOf(d)(g, d, W, H, fw) }); }
@@ -613,7 +617,7 @@ export function productAtlas() {
     tmp.width = it.W; tmp.height = it.H; tg.clearRect(0, 0, it.W, it.H); tg.save(); it.paint(tg); tg.restore();
     G.drawImage(tmp, it.x - PAD, it.y - PAD, it.W + PAD * 2, it.H + PAD * 2);      // (stretched underneath: its own edge colours run on into the margin)
     G.drawImage(tmp, it.x, it.y);
-    cells.set(it.id, [it.x / PW, 1 - (it.y + it.H) / PH, it.W / PW, it.H / PH]);
+    cells.set(it.id, [it.x / PW, 1 - (it.y + it.H) / PH, it.W / PW, it.H / PH]); { const mine = _s; yield; _s = mine; }      // (whoever else throws these dice meanwhile: the same pictures come out)
   }
   tmp.width = tmp.height = 1;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.flipY = true;

@@ -642,10 +642,15 @@ export class Player {
     // back up after a knock-down: a quick springy bounce of the view (juice.js; flat only, like the shake)
     if (this.bounceT > 0) { this.bounceT -= dt; const u = 1 - this.bounceT / 0.45; if (haptics.shake) this.camera.position.y += 0.06 * Math.sin(u * Math.PI * 2.5) * (1 - u); }
     if (this.zoomLean > 0.001) { const f = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation); this.camera.position.addScaledVector(f, this.zoomLean); }
-    const mx = this.flatMove.x, mz = this.flatMove.z, moving = Math.abs(mx) > 0.05 || Math.abs(mz) > 0.05;
-    this.viewBob(dt, moving ? TUNING.moveSpeed * 0.9 * Math.min(1, Math.hypot(mx, mz)) * (this.speedMul || 1) * (this.puSpeed || 1) * (this.sprint ? 2.1 : 1) / (this.scale || 1) : 0);
+    // (moveEase, the shooting games: your own weight. You're up to speed in about a seventh of a second and stopped in a
+    // tenth, and a sprint builds; everywhere else the stick's your speed, as it was)
+    let mx = this.flatMove.x, mz = this.flatMove.z, spr = this.sprint ? 2.1 : 1;
+    if (this.moveEase) { const E = this.eased || (this.eased = { x: 0, z: 0, s: 1 }), dx = mx - E.x, dz = mz - E.z, L = Math.hypot(dx, dz), up = Math.hypot(mx, mz) > Math.hypot(E.x, E.z), q = Math.min(1, dt * (up ? 7 : 9.5) / Math.max(1e-4, L)); E.x += dx * q; E.z += dz * q; if (L * (1 - q) < 1e-3) { E.x = mx; E.z = mz; }
+      E.s += Math.max(-dt * 6, Math.min(dt * 3.6, spr - E.s)); mx = E.x; mz = E.z; spr = E.s; } else this.eased = null;
+    const moving = Math.abs(mx) > 0.05 || Math.abs(mz) > 0.05;
+    this.viewBob(dt, moving ? TUNING.moveSpeed * 0.9 * Math.min(1, Math.hypot(mx, mz)) * (this.speedMul || 1) * (this.puSpeed || 1) * spr / (this.scale || 1) : 0);
     if (moving) {
-      const sp = TUNING.moveSpeed * dt * 0.9 * (this.speedMul || 1) * (this.puSpeed || 1) * (this.sprint ? 2.1 : 1) * (this.ghost ? 1.25 : 1);
+      const sp = TUNING.moveSpeed * dt * 0.9 * (this.speedMul || 1) * (this.puSpeed || 1) * spr * (this.ghost ? 1.25 : 1);
       const yw = this.flatYaw + this.rig.rotation.y, sy = Math.sin(yw), cy = Math.cos(yw);
       this.rig.position.x += (-sy * -mz + cy * mx) * sp;
       this.rig.position.z += (-cy * -mz - sy * mx) * sp;
@@ -746,8 +751,10 @@ export class Player {
     this.wKickV = (this.wKickV || 0) + (-(this.wKick || 0) * 260 - (this.wKickV || 0) * 16) * Math.min(dt, 0.05); this.wKick = (this.wKick || 0) + this.wKickV * Math.min(dt, 0.05);
     this.wWob = (this.wWob || 0) * Math.exp(-dt * 7);
     if (Math.abs(this.wKick) < 1e-4 && Math.abs(this.wKickV) < 1e-3 && Math.abs(this.wWob) < 1e-4) { this.wKick = this.wKickV = this.wWob = 0; }
-    this.wrist.scale.setScalar(base * (1 + Math.max(-0.2, this.wKick)));
-    this.wrist.rotation.z = (this.wristRotZ || 0) + this.wWob * Math.sin(performance.now() / 45);
+    // (the round clock's right beside it (wristPin, main.js layout()): a smaller punch, and it grows away from the clock, not on to it. wristPin: how far right it may come, in pixels)
+    let m = 1 + Math.max(-0.2, this.wKick); const pin = this.wristPin && this.wristParent === this.camera; if (pin) m = Math.min(1.18, m); this.wrist.scale.setScalar(base * m);
+    if (pin) { const F = this.wristFlat(), u = this.wristUsed || [1, 1], over = this.wrist.position.x + 0.1 * base * m * (u[0] - 0.5) - (-F.hw + this.wristPin / F.px); if (over > 0) this.wrist.position.x -= over; }      // (its place is set again every frame: updateWristParent)
+    this.wrist.rotation.z = (this.wristRotZ || 0) + this.wWob * (pin ? 0.3 : 1) * Math.sin(performance.now() / 45);
     this.wristDomSync();
   }
   // on a screen: the meter's canvas over the game, where the 3D box is; hidden whenever the box isn't drawn (hidden by a

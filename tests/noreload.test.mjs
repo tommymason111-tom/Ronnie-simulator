@@ -14,8 +14,11 @@
 //   net      the safety net (main.js __memNet, menu.js updateNow), forced (rs_memcap=1): picking a second game starts
 //            the page again, hidden, behind the loading screen, which never goes away, and lands in that same game
 //   netroom  the same for a host and a guest in a real room of two pages: each comes back into the room and the game
+//   iphone   an iPhone gives no memory reading: the same place over and over plays 4 games on one page, straight back in, and starts
+//            fresh before the fifth; another place starts it fresh at once (as it always has). BROWSER=webkit too
 //   vr       the headset (VR=1): ENTER VR on the title, a game from the menus in the headset, MAIN MENU, and again
 // Default (no NR): flow, mem, net. VR: vr.test.mjs (into a game from the headset and out again).
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 import { launch, newPage, sleep, checker, vrSkip } from './lib/game.mjs';
 import { soloMenus, testRoom, phonePage, problems, mark } from './lib/memsweep.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -40,6 +43,7 @@ const leftOver = (p) => p.evaluate(() => ({ live: window.__life.stats().live, sc
 async function gc(p) { const c = await p.context().newCDPSession(p); for (let i = 0; i < 3; i++) { await c.send('HeapProfiler.collectGarbage'); await sleep(250); } await c.detach(); }
 // the numbers after a collection (main.js __memNet also lets go of what the last game left and nothing holds)
 async function memNow(p) {
+  await p.evaluate(() => { window.__memNet(false); });      // (the place kept for the next game there, let go of first: main.js keepPlace. What's left is what mustn't grow)
   await gc(p); await sleep(300);
   return p.evaluate(() => { const n = window.__memNet(false); return { heap: Math.round(performance.memory.usedJSHeapSize / 1e6), geo: n.geo, tex: n.tex, prog: n.prog, limbo: n.limbo, blank: n.blank,
     small: (() => { const s = [...new Set((window.__small || []).map(w => w.deref()).filter(Boolean))]; return { n: s.length, twice: s.length - new Set(s.map(i => i.src)).size, mb: +(s.reduce((t, i) => t + i.naturalWidth * i.naturalHeight * 4, 0) / 1e6).toFixed(2) }; })(),
@@ -149,10 +153,14 @@ function judgeMem(C, label, rows) {
   for (const k of Object.keys(LIM)) C.ok(d[k] <= LIM[k], `${label}: ${k} grew by ${d[k]} from game ${ai + 1} to game ${rows.length} (limit ${LIM[k]}): ${rows.map(r => r[k]).join(' > ')}`);
   console.log(`  noreload ${label}: heap ${rows.map(r => r.heap).join('>')}MB, shapes ${rows.map(r => r.geo).join('>')}, pictures ${rows.map(r => r.tex).join('>')}, shaders ${rows.map(r => r.prog).join('>')}, elements ${rows.map(r => r.dom).join('>')}, the loading pictures' small copies ${rows.map(r => r.small ? r.small.mb : 0).join('>')}MB`);
 }
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 async function mem(C) {
   const b = await launch();
   try {
     const p = await phonePage(b); await counted(p);
+    // (the same three weathers both times round, not rolled: each new one builds its own shaders, on any version, so six different skies climbed from 83 to 188 with nothing wrong, 2.31.548)
+    const SKY3 = ['sunny', 'rain', 'night'], skyNext = (i) => p.evaluate((s) => { window.__skyWant = s; }, SKY3[i % 3]); await p.addInitScript((s) => { window.__skyWant = s; }, SKY3[0]);
+    await p.route(/js\/skyroll\.js/, r => { const was = fs.readFileSync(path.join(ROOT, 'js/skyroll.js'), 'utf8'), now = was.replace(/export function rollSky\([^)]*\) \{/, '$& if (window.__skyWant) return window.__skyWant;'); C.ok(now !== was, 'mem: js/skyroll.js has changed: the weathers are not fixed'); return r.fulfill({ contentType: 'application/javascript', body: now }); });
     await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(1500);
     const rows = [], seq = ['pub/everyone', 'shop/roam', 'restaurant/roam', 'pub/everyone', 'shop/roam', 'restaurant/roam'];      // (three places: a fourth would start a fresh page, main.js __memNet)
@@ -165,7 +173,7 @@ async function mem(C) {
       await p.evaluate(() => { if (window.ronnieHero && window.ronnieHero.canvas) window.__oldPics.push(new WeakRef(window.ronnieHero.canvas)); });
       await soloMenus(p, pl, md); await p.evaluate(() => { for (let i = 0; i < 90; i++) RS.sim(1 / 30); }).catch(() => {}); await sleep(1500);
       C.ok(await place(p) === pl, `mem ${i + 1}: the menus started ${await place(p)}, not ${pl}`);
-      await p.evaluate(() => window.__gameExit('title')); await toTitle(p).catch(() => {}); await sleep(1500);
+      await skyNext(i + 1); await p.evaluate(() => window.__gameExit('title')); await toTitle(p).catch(() => {}); await sleep(1500);
       rows.push({ ...(await memNow(p)), pl }); }
     judgeMem(C, 'mem (on your own)', rows); await noNav(C, p, 'mem: 6 games');
     const bad = problems(p); C.ok(!bad.length, 'mem: ' + bad.join(' | '));
@@ -213,6 +221,23 @@ async function net(C) {
     const tr = await lsTrace(p, 2); C.ok(tr.length > 2 && !/[02]/.test(tr), `net: the loading screen wasn't up the whole time the page started again (${tr.slice(0, 80)}: 1 up, 0 down, 2 the first-load screen)`);
     C.ok(await p.evaluate(() => !sessionStorage.getItem('rs_seamless') && !window.__seamless), 'net: the hidden reload\'s note was never cleared');
     const bad = problems(p); C.ok(!bad.length, 'net: ' + bad.join(' | '));
+  } finally { await b.close(); }
+}
+async function iphone(C) {
+  const b = await launch();
+  try {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true }); await counted(p);
+    await p.addInitScript(() => { Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5, configurable: true }); Object.defineProperty(performance, 'memory', { get: () => undefined, configurable: true }); });
+    await p.goto('http://game.local/index.html', { timeout: 180000, waitUntil: 'domcontentloaded' });
+    const T = [], out = async () => { await p.evaluate(() => window.__gameExit('title')); await toTitle(p); await sleep(1200); };
+    for (let g = 1; g <= 6; g++) {
+      await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(800);
+      const pl = g === 6 ? 'shop' : 'pub', t0 = Date.now(); await soloMenus(p, pl, 'roam'); const n = await navs(p), k = await p.evaluate(() => window.__placeKept || 0); T.push(`${pl} ${Date.now() - t0}ms, page ${n.loads}, kept ${k}`);
+      C.ok(await place(p) === pl, `iphone: game ${g} is ${await place(p)}, not ${pl}`);
+      C.ok(n.loads === (g < 5 ? 1 : g === 5 ? 2 : 3), `iphone: game ${g} (${pl}) is on the page's load ${n.loads} (${n.why})`); if (g > 1 && g < 5) C.ok(k === g - 1, `iphone: game ${g} didn't walk back into the kept pub (${k})`);
+      if (g < 6) await out();
+    }
+    console.log('noreload iphone: ' + T.join(' | ')); const bad = problems(p); C.ok(!bad.length, 'iphone: ' + bad.join(' | '));
   } finally { await b.close(); }
 }
 // ...and in a real room of two pages: the guest's page starts again (back into the room, then the game), then the host's
@@ -304,8 +329,9 @@ export default async function () {
         else if (part === 'memroom') await memRoom(C, host);
         else if (part === 'net') await net(C);
         else if (part === 'netroom') await netRoom(C, host);
+        else if (part === 'iphone') await iphone(C);
         else if (part === 'vr') { if (!vrSkip('noreload vr')) await vr(C); }
-        else C.ok(false, `NR=${part}: no such part (flow, room, mem, memroom, net, netroom, vr)`);
+        else C.ok(false, `NR=${part}: no such part (flow, room, mem, memroom, net, netroom, iphone, vr)`);
       } catch (e) { C.ok(false, `${part}: ${String(e.stack || e.message).slice(0, 400)}`); }
     }
   } finally { if (host) await host.close(); }

@@ -1,0 +1,5 @@
+import json,sys; from fit import *
+J=json.load(open(sys.argv[1])); r=Rig('dressed.glb',*J['size']); v=np.array([J['v'][k] for k in r.names]); d=lambda k: int(round(np.degrees(J['v'][k]))); G=r.moved(v); c=r.cam(v); m=r.m; at=lambda n:m.at(G,n); tp=lambda f:(G[m.ix[r.tips[f'{f}_tip_l'][0]]]@np.r_[r.tips[f'{f}_tip_l'][1],1])[:3]; e=errors(v,r,full=True)
+print(sys.argv[1],'cost',round(float(sum((np.ravel(x)**2).sum() for x in e.values())),1),{k:d(k) for k in J['v'] if k[:2] in('in','mi','ri','li') or k in('t1x','t1y','t1z','t2','t3','wbl','wsl','rol','ell')})
+for f in('index','middle','ring','little'): P=[at(f'{f}_0{i}_l') for i in(1,2,3)]+[tp(f)]; print(' ',f,'depth',[round(float(p[2]*1000)) for p in P],'seen',[see(c,p)[0].round().astype(int).tolist() for p in P])
+print('  hand',round(float(at('hand_l')[2]*1000)),'off px',{n:[round(float(e[n][i]*T['points'][n][2+i])) for i in(0,1)] for n in T['points'] if n.endswith('_l') and n.split('_')[0] in('index','middle','ring','little','hand','forearm','upperarm')})

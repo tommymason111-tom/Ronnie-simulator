@@ -4,6 +4,11 @@
 import { getMix, setMix, sfx, initAudio, MIX_DEFAULTS } from './audio.js';
 import { haptics } from './haptics.js';
 
+// a kind of sound switched off and on again: off is its slider at nothing, on puts it back where it was (rs_mixwas). Settings' SOUND and VOICES, and the pause menu's SOUND
+const was = () => { try { return JSON.parse(localStorage.getItem('rs_mixwas') || '{}') || {}; } catch (e) { return {}; } };
+export const sndOn = (k) => getMix()[k] > 0;
+export function setSnd(k, on) { const v = getMix()[k], w = was(); if (on === v > 0) return; if (on) setMix(k, w[k] > 0 && w[k] <= 1 ? w[k] : MIX_DEFAULTS[k]); else { try { localStorage.setItem('rs_mixwas', JSON.stringify({ ...w, [k]: v })); } catch (e) {} setMix(k, 0); } }
+
 const ROWS = [
   ['master', '', 'Everything'],
   ['music', '', 'Music'],

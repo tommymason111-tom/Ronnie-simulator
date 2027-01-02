@@ -49,7 +49,7 @@ const SC = { L: 1.42, W: 0.19, n: 46, fr: 0.085 };      // (metres on a 1.68m bo
 // every stitch a little V. The back's the same in reverse (white with red words), mirrored as you'd see it
 function scarfTex(back) {
   const t = K.tex('con_scarf' + (back ? 'B' : 'F'), 512, 64, (g, w, h) => {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#000'; x.fillRect(0, 0, 256, 32); x.fillStyle = '#fff'; x.fillRect(0, 2, 256, 2); x.fillRect(0, 28, 256, 2);
     for (const x0 of [0, 243]) { x.fillStyle = '#fff'; x.fillRect(x0, 0, 13, 32); x.fillStyle = '#000'; for (let y = 6; y < 27; y += 7) x.fillRect(x0 + 3, y, 7, 3); }
     x.fillStyle = '#fff'; x.font = 'bold 18px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText("YOU'LL NEVER WALK ALONE", 128, 16.5, 138);

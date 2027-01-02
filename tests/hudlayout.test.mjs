@@ -11,7 +11,7 @@ const CHECK = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'u
 // World markers (A/B, the bomb, name tags), the crosshair and its hit marks, and whole-screen tints don't count
 // (#sd-pick, the S&D buy picker, is a whole screen of its own, not a HUD on the game: exempt, like in lib/hudoverlap.js)
 const CENTRE = () => { const W = innerWidth, H = innerHeight, bx = [W * 0.3, H * 0.3, W * 0.7, H * 0.7], out = [];
-  const skip = '#sd-pick, #sd-teams, #sd-cross, #sd-dir, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
+  const skip = '#sd-pick, #sd-teams, #sd-cross, #sd-dir, #sd-dn, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
   for (const el of document.body.querySelectorAll('*')) { if (el.closest(skip) || !el.checkVisibility || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.width * r.height > 0.8 * W * H) continue;
     if (!(r.left < bx[2] && r.right > bx[0] && r.top < bx[3] && r.bottom > bx[1])) continue;
@@ -38,6 +38,7 @@ export default async function () {
         await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
         if (/^bulkoff/.test(mode)) await ev((m) => RS.newGame(m), mode);      // (the eat-off's variants are behind its card's STEP 2: straight into the ranked one)
         if (mode === 'boss') await p.waitForFunction(() => document.querySelector('#boss-hud.on') && !document.body.classList.contains('boss-cine'), null, { timeout: 120000 }).catch(() => {});
+        await p.waitForFunction(() => { const l = document.getElementById('loadscreen'); return !l || !l.getBoundingClientRect().width || getComputedStyle(l).visibility === 'hidden'; }, null, { timeout: 60000 }).catch(() => C.ok(false, `${W}x${H} ${mode}: the loading screen never went`));      // (a slow machine: its pictures were taken for the match's)
         await sleep(+(process.env.WAITS || 6000));
         // a chat line or two, so the log shows
         await ev(() => { const c = window.__fakes && window.__fakes.bots[0]; if (c) c.send({ t: 'chat', s: 'come on lads' }); });
@@ -50,6 +51,9 @@ export default async function () {
         // SPEECH BUBBLES: someone right in front of you says a long line: their bubble shows at its own spot just over their
         // head, as the owner drew it (2.31.262: its bottom about its own height over their hair), never moved or hidden for
         // the HUD or a banner (they're drawn over it). (It used to rise out of the middle of the screen, 200px up on a long tail)
+        // (the opening words are the exception, 2026-12-29: a bubble that would be on the band waits, its time stopped, until the
+        // band's shut (tests/ingame.test.mjs). The band goes by the game's clock, slow on a slow machine: so let it finish first)
+        if (W < H) await p.waitForFunction(() => !window.RS.opening || !window.RS.opening.on, null, { timeout: 60000 }).catch(() => C.ok(false, `${W}x${H} ${mode}: the opening words never closed`));
         if (W < H) { const sb = await ev(async () => { const P = RS.player, c = RS.cast.find(c => c.bubble && c.rag && c.rag.mesh && c.rag.group.visible && !c.benched && !c.netDriven && !c.down && c.showLine); if (!c) return null;
           const e = P.head, f = P.fwd; c.rag.placeAt(e.x + f.x * 2.2, e.z + f.z * 2.2, Math.atan2(-f.x, -f.z)); c.showLine('Ronnie, put the pie down. PUT. IT. DOWN. I am not asking twice, big man.', 5, 0); const f0 = RS.renderer.info.render.frame;
           for (let i = 0; i < 30 && !(c.bubble.visible && c.bubble.material.opacity > 0.95); i++) await new Promise(r => setTimeout(r, 100));
@@ -74,7 +78,11 @@ export default async function () {
           // (into the round: the shop shut and the clock run on to LIVE)
           await p.waitForFunction(() => { const s = RS.director.snd; return s && s.phase !== 'wait'; }, null, { timeout: 60000 }).catch(() => {});
           await ev(() => { const s = RS.director.snd; s.closePicker(); if (s.H && s.phase === 'buy') s.H.ends = s.clock; });
-          await p.waitForFunction(() => RS.director.snd.phase === 'live', null, { timeout: 60000 }).catch(() => {}); await ev(() => RS.director.snd.closePicker()); await sleep(1500); await ev(() => window.__layoutHud && window.__layoutHud()); await sleep(400);
+          await p.waitForFunction(() => RS.director.snd.phase === 'live', null, { timeout: 60000 }).catch(() => {}); await ev(() => RS.director.snd.closePicker());
+          // (GO: the band's right under the scoreboard, not down in the middle, and the room's chat log isn't under it; then it's shut, and the notes and the map are back)
+          { let g = null; for (let i = 0; i < 40 && !g; i++) { g = await ev(() => { const O = RS.opening, b = O.on && !O.wait && O.box(), l = document.getElementById('chat-log'), r = l && l.children.length && getComputedStyle(l).visibility !== 'hidden' && l.getBoundingClientRect(); return b && { said: O.said, y0: Math.round(b.y0), y1: Math.round(b.y1), log: !!r && r.left < b.x1 && r.right > b.x0 && r.top < b.y1 && r.bottom > b.y0 }; }); if (!g) await sleep(100); }
+            C.ok(g && (W > H || g.y1 < H * 0.34) && !g.log, `${W}x${H} snd: the words as it goes live: ${JSON.stringify(g)}`); }
+          await p.waitForFunction(() => !RS.opening.on, null, { timeout: 30000 }).catch(() => C.ok(false, `${W}x${H} snd: its words never closed`)); await sleep(1500); await ev(() => window.__layoutHud && window.__layoutHud()); await sleep(400);
           if (SHOTS) await p.screenshot({ path: `${SHOTS}/hud_live_${W}.png` }).catch(() => {});
           if (W < H) { const c2 = await ev(CENTRE); C.ok(!c2.length, `${W}x${H} snd live: the middle of the screen isn't clear: ${c2.join(' | ')}`); }
           { await ev(CHECK); const pr = (await ev(() => window.__textCheck())).filter(o => o.kind === 'text on text' || o.kind === 'off the side of the screen'); for (const o of pr) C.ok(false, `${W}x${H} snd live: ${o.kind}: ${o.text} × ${o.by || ''} (${o.where})`); }

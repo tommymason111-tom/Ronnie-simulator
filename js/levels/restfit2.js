@@ -6,7 +6,7 @@
 // herringbone parquet, the foyer's marble, quarry tiles and white tiles in the kitchen, the dining room's claret carpet.
 // Everything is surface.js parts merged into the level's furniture (no new materials); restaurant.js says where.
 // Local frames as gardenfit's put(): x along, y up, -z the front (toward the room), turned by ry.
-import * as THREE from 'three';
+import * as THREE from './three.js'; import { onReseed } from './standin.js';
 import { sp, bev, turned, cushion, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE, LEATHER } from './surface.js';
 import { put, rodG, ring, shade, framedFront } from './gardenfit.js';
 import { RC, ghost, rectSweep, keepOut } from './restfit.js';
@@ -15,7 +15,7 @@ import { canvasTex, canvasGone } from '../textures.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), X1 = V3(1, 0, 0), Z1 = V3(0, 0, 1);
 const SS = 0xc4c8ce, SS2 = 0xd6dade, SSD = 0x8c9198, BL = 0x18181a;      // (stainless: panels, tops, the darker trim; black)
 const o5 = { gloss: 0.55, grain: UP }, oT = { gloss: 0.7, grain: X1 };
-let R = 11; const rnd = () => (R = (R * 16807) % 2147483647) / 2147483647;
+let R = 11; onReseed(() => { R = 11; }); const rnd = () => (R = (R * 16807) % 2147483647) / 2147483647;
 const once = (f) => { let t = null; return () => (t && !canvasGone(t)) ? t : (t = f()); };      // (canvasGone: let go of in an earlier game on this page: drawn again, 2.31.277)
 
 // ---------------------------------------------------------------------------------------------------- floors and finishes

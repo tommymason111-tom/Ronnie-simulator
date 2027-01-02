@@ -49,7 +49,9 @@ def delivery(text):
 
 # a character with settings here is always made with them (no --emphasis, no audio tags): Ronnie's and Tommy's are the owner's pick (decisions.md 2026-12-04)
 CHARS = {'tommy': {'voice_id': 'aAMpOb3QMsx7SxE7WkuG', 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.6, 'similarity_boost': 1.0, 'style': 0.0, 'use_speaker_boost': True}},
-         'ronnie': {'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.6, 'similarity_boost': 1.0, 'style': 0.0, 'use_speaker_boost': True}}}
+         'ronnie': {'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.6, 'similarity_boost': 1.0, 'style': 0.0, 'use_speaker_boost': True}},
+         # Dylan in his workshop: a library voice (used straight from the library), v3 with each line's own delivery tag (the owner, 2026-12-30)
+         'dylan': {'voice_id': 'IodXj5ztV6BBsLM59iBW', 'tags': True, 'model_id': 'eleven_v3', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.9}}}
 
 NAMES = ['Ronnie', 'Ron', 'Tommy', 'Chloe', 'Lewis', 'Harry', 'Aidan', 'Noah', 'Oliver', 'Dylan', 'Connor', 'Ethan', 'Ian', 'Alfie', 'Ben', 'Lidl', 'Oysterfleet', 'Ronaldo', 'Oasis', 'Pepsi', 'Max', 'Irish', 'Turkey', 'Lewy', 'Liam', 'Gallagher', 'Chester', 'Guinness']
 
@@ -73,7 +75,8 @@ def main():
         for v in voices(): print(v['voice_id'], '|', v['name'], '|', v.get('category'))
         return
     char, name = a[0], a[1]; only = int(a[a.index('--only') + 1]) if '--only' in a else None
-    match = [v for v in voices() if v['name'].strip().lower() == name.strip().lower() or v['voice_id'] == name.strip()]
+    own = CHARS.get(char, {}).get('voice_id')
+    match = [{'voice_id': own}] if own == name.strip() else [v for v in voices() if v['name'].strip().lower() == name.strip().lower() or v['voice_id'] == name.strip()]
     if not match: sys.exit(f'no voice called "{name}" on the account (try --list)')
     vid = match[0]['voice_id']
     lines = json.load(open(os.path.join(ROOT, 'tools/voice_lines', char + '.json')))
@@ -91,7 +94,8 @@ def main():
     print(f'{char}: voice {name} ({vid}), {len(todo)} to make, {sum(len(l["t"]) for l in todo)} characters, {cfg["model_id"] if cfg else "eleven_v3 (--emphasis)" if "--emphasis" in a else "multilingual v2 (old)"}')
     lock = threading.Lock(); st = {'n': 0, 'failed': 0}
     def make(l):
-        if cfg: body = {'text': api_text(l['t']), **{k: v for k, v in cfg.items() if k != 'voice_id'}}      # (this character's own settings: no audio tags)
+        if cfg and cfg.get('tags'): body = {'text': (l['tag'] + ' ' if l.get('tag') else '') + l['t'], 'model_id': cfg['model_id'], 'voice_settings': cfg['voice_settings']}
+        elif cfg: body = {'text': api_text(l['t']), **{k: v for k, v in cfg.items() if k != 'voice_id'}}      # (this character's own settings: no audio tags)
         elif '--emphasis' in a:      # (ElevenLabs v3 with a delivery tag per line: more acted, stresses CAPITALS)
             tag = (l['tag'] + ' ' if l['tag'] else '') if 'tag' in l else delivery(l['t'])
             body = {'text': tag + l['t'], 'model_id': 'eleven_v3', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.8}}

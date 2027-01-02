@@ -2,6 +2,7 @@
 // shooting gallery at night. A striped tent along the top, a gilt frame with bulbs chasing round it, the wooden counter
 // at the bottom. The round's scores are prize tickets, the final scores a prize stand with the awards as rosettes.
 // Drawn with menuart.js; the hit boxes stay where prophunt.js says.
+import { draw as sigDraw } from './signal.js';
 import { icon, rr, say, grain, layer, tent, bulbs, ribbon, ticket, rosette, button, face } from './menuart.js';
 
 const GOLD = '#e9b649', CREAM = '#fff3dc', RED = '#d62828', INK = '#2a1458';
@@ -31,8 +32,8 @@ export function roundCard(g, d, t) {
   // (a room of more than ten: two columns of tickets, half as many rows, so twenty still read (one column of twenty was
   // 7px writing on a phone); ten or fewer: one column, as it always was)
   const n = d.rows.length, two = n > 10, per = two ? Math.ceil(n / 2) : n, rh = Math.min(30, 266 / Math.max(1, per));
-  const L = two ? { w: 228, fx: 14, div: 0, nm: 20, dot: 24, ddx: 11, nmW: 116, nmK: 0.6, ic: 10, icK: 0.5, icM: 14, rd: 186, rdW: 30, rdM: 12, tot: 213, cM: 10.5 }
-    : { w: 464, fx: 20, div: 316, nm: 26, dot: 31, ddx: 13, nmW: 230, nmK: 0.56, ic: 13, icK: 0.62, icM: 18, rd: 356, rdW: 60, rdM: 17, tot: 432, cM: 13 };
+  const L = two ? { w: 228, fx: 14, div: 0, nm: 20, dot: 24, ddx: 11, nmW: 106, sig: 154, nmK: 0.6, ic: 10, icK: 0.5, icM: 14, rd: 186, rdW: 30, rdM: 12, tot: 213, cM: 10.5 }
+    : { w: 464, fx: 20, div: 316, nm: 26, dot: 31, ddx: 13, nmW: 230, sig: 296, nmK: 0.56, ic: 13, icK: 0.62, icM: 18, rd: 356, rdW: 60, rdM: 17, tot: 432, cM: 13 };
   for (let c = 0; c < (two ? 2 : 1); c++) { const x0 = 24 + c * 236;
     say(g, 'PLAYER', x0 + L.fx, 158, { size: 11, col: GOLD, align: 'left', maxW: 100 }); say(g, two ? 'RND' : 'ROUND', x0 + L.rd, 158, { size: two ? 9 : 11, col: GOLD, maxW: two ? 24 : 60 }); say(g, two ? 'ALL' : 'TOTAL', x0 + L.tot, 158, { size: two ? 9 : 11, col: GOLD, maxW: two ? 24 : 60 }); }
   d.rows.forEach((r, i) => { const k = Math.min(1, t * 2.2 - i * 0.12); if (k <= 0) return; const c = two ? Math.floor(i / per) : 0, x0 = 24 + c * 236, y = 176 + (i - c * per) * rh;
@@ -42,6 +43,7 @@ export function roundCard(g, d, t) {
     const fr = rh / 2 - 4, fx = x0 + L.fx; face(g, r.img, fx, y - 1, fr, { ring: INK, lw: 1.5, grey: r.role === 'ghost' }); roleIcon(g, r.role, fx + fr + L.ic, y - 1, Math.min(L.icM, rh * L.icK));
     const dx = r.col ? L.ddx : 0; if (r.col) { g.beginPath(); g.arc(fx + fr + L.dot, y - 1, two ? 4 : 5, 0, Math.PI * 2); g.fillStyle = r.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke(); }      // (their own colour, pcolors.js)
     say(g, r.name + (r.me ? ' (YOU)' : ''), fx + fr + L.nm + dx, y - 1, { size: Math.min(16, rh * L.nmK), col: INK, align: 'left', maxW: L.nmW - dx });
+    sigDraw(g, r.sig, x0 + L.sig, y - 1, Math.min(10, rh * 0.45));
     say(g, (r.round > 0 ? '+' : '') + r.round, x0 + L.rd, y - 1, { size: Math.min(L.rdM, rh * 0.6), col: r.round > 0 ? '#1d7a2c' : r.round < 0 ? '#c4161c' : '#8a7fa8', maxW: L.rdW });
     coin(g, x0 + L.tot, y - 1, Math.min(L.cM, rh * 0.44), String(r.total));
     g.restore(); });
@@ -68,7 +70,10 @@ export function finalCard(g, d, t) {
   else d.ranked.slice(3, 9).forEach((r, i) => { const x = i % 2 ? 270 : 26, y = 288 + Math.floor(i / 2) * 18; ticket(g, x, y, 216, 15, { col: r.me ? '#ffe9a8' : CREAM, edge: 'rgba(122,15,15,0.4)' });
     say(g, `${i + 4}. ${r.name}`, x + 12, y + 8, { size: 11, col: INK, align: 'left', maxW: 150 }); say(g, String(r.pts), x + 206, y + 8, { size: 11, col: '#7a0f0f', align: 'right', maxW: 50 }); });
   // the awards: a rosette each
-  const top = many ? 391 : d.ranked.length > 3 ? 364 : 330, ah = many ? 30 : 36; d.aw.slice(0, 4).forEach((a, i) => { const x = i % 2 ? 380 : 136, y = top + Math.floor(i / 2) * (many ? 32 : 40), y0 = y - (many ? 15 : 17);
+  const top = many ? 391 : d.ranked.length > 3 ? 364 : 330, ah = many ? 30 : 36;
+  // (rivals.js: its line, the width of both, where the second pair of awards would be)
+  if (d.rival) { const y0 = top + (many ? 32 : 40) - (many ? 15 : 17); g.fillStyle = 'rgba(20,10,44,0.7)'; rr(g, 20, y0, 472, ah, 8); g.fill(); g.strokeStyle = 'rgba(233,182,73,0.6)'; g.lineWidth = 1.5; rr(g, 20, y0, 472, ah, 8); g.stroke(); rosette(g, 40, y0 + ah / 2 - 3, many ? 10 : 11, RED); say(g, d.rival, 266, y0 + ah / 2 + 1, { size: 15, col: GOLD, maxW: 424 }); }
+  d.aw.slice(0, d.rival ? 2 : 4).forEach((a, i) => { const x = i % 2 ? 380 : 136, y = top + Math.floor(i / 2) * (many ? 32 : 40), y0 = y - (many ? 15 : 17);
     g.fillStyle = 'rgba(20,10,44,0.7)'; rr(g, x - 116, y0, 232, ah, 8); g.fill(); g.strokeStyle = 'rgba(233,182,73,0.6)'; g.lineWidth = 1.5; rr(g, x - 116, y0, 232, ah, 8); g.stroke();
     rosette(g, x - 96, y - (many ? 1 : 3), many ? 10 : 11, [RED, '#1e4ea8', '#1d9a58', '#c8901a'][i % 4]);
     say(g, a[0], x - 78, y - (many ? 5 : 6), { size: many ? 11 : 12, col: GOLD, align: 'left', maxW: 186 }); say(g, `${a[1]} · ${a[2]}`, x - 78, y + (many ? 7 : 9), { size: many ? 10 : 11, col: '#fff', align: 'left', maxW: 186 }); });

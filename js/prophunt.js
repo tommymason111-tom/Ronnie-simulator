@@ -20,18 +20,23 @@
 import * as THREE from 'three';
 import { heightOf } from './config.js';
 import { sfx, deafen, loadSfx } from './audio.js';
+import { count, flush, sync } from './progress.js';      // (the trophies)
 import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
+import { sceneryParts } from './newitems.js';
 import { wheelieBin } from './levels/furniture.js';
 import { pottedPlant } from './levels/outdoor.js';
+import { whole } from './levels/standin.js';
 import { FONT } from './textures.js';
 import { MapView } from './minimap.js';
 import { PhBots, FILL } from './phbots.js';
 import { TASKS } from './imposter.js';
 import { gallery, roundCard, finalCard } from './phscreens.js';      // (the round's and the game's scores: the shooting gallery look)
 import { svg, ribbon } from './menuart.js';
+import { barsOf } from './signal.js';
+import { record as rival, endLine } from './rivals.js';
 import { pcolOf } from './pcolors.js';      // (each player's own colour on the scoreboards)
 import { setHold, heldPlaced } from './tphold.js';      // (the seekers' guns, held by their bodies)
 import { fpGun } from './fphand.js';      // (yours, held by your own arms on a phone or a computer)
@@ -60,7 +65,8 @@ const T = (ps, R, tube, c, x, y, z, r, arc = Math.PI * 2) => ps.push(part(new TH
 const one = (ps) => [[merge(ps.map(g => { g.deleteAttribute('surf'); return g; })), vcLambert]];      // (vcLambert has no use for the level's surface tags, and a mix of tagged and untagged parts won't merge)
 const kitParts = (f) => { const k = { parts: [], blockers: [], colliders: [] }; f(k); return one(k.parts); };      // (the level's own builders, e.g. the wheelie bin)
 const BUILD = {
-  stool() { const p = []; C(p, 0.19, 0.18, 0.07, 0x7a1f24, 0, 0.77, 0, null, 20); T(p, 0.18, 0.02, 0x5a1218, 0, 0.75, 0, [Math.PI / 2, 0, 0]); C(p, 0.05, 0.05, 0.05, 0xc0c4c8, 0, 0.71, 0);
+  stool() { const d = sceneryParts('wooden_stool'); if (d) return d;      // (the new one, when the pub has it: newitems.js)
+    const p = []; C(p, 0.19, 0.18, 0.07, 0x7a1f24, 0, 0.77, 0, null, 20); T(p, 0.18, 0.02, 0x5a1218, 0, 0.75, 0, [Math.PI / 2, 0, 0]); C(p, 0.05, 0.05, 0.05, 0xc0c4c8, 0, 0.71, 0);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; C(p, 0.014, 0.018, 0.74, 0xc0c4c8, Math.cos(a) * 0.14, 0.37, Math.sin(a) * 0.14, [Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12], 8); }
     T(p, 0.155, 0.012, 0xc0c4c8, 0, 0.27, 0, [Math.PI / 2, 0, 0]); return one(p); },
   keg() { const p = []; C(p, 0.2, 0.2, 0.56, 0xb8bcc2, 0, 0.3, 0, null, 22); for (const y of [0.03, 0.57]) T(p, 0.2, 0.02, 0x9aa0a6, 0, y, 0, [Math.PI / 2, 0, 0]);
@@ -72,10 +78,10 @@ const BUILD = {
     B(p, 0.08, 0.03, 0.022, 0x111111, -0.2, 0.2, 0, [0, Math.PI / 2, 0]); B(p, 0.08, 0.03, 0.022, 0x111111, 0.2, 0.2, 0, [0, Math.PI / 2, 0]);
     for (let i = 0; i < 12; i++) { const x = -0.15 + (i % 4) * 0.1, z = -0.09 + Math.floor(i / 4) * 0.09; C(p, 0.03, 0.03, 0.2, 0x5a3a14, x, 0.12, z, null, 8); C(p, 0.012, 0.022, 0.06, 0x5a3a14, x, 0.25, z, null, 8); C(p, 0.013, 0.013, 0.012, 0xd4af37, x, 0.285, z, null, 8); }
     return one(p); },
-  bin(col = 0x1a1a1a) { return kitParts(k => wheelieBin(k, { x: 0, z: 0, col })); },
+  bin(col = 0x1a1a1a) { return kitParts(whole(k => wheelieBin(k, { x: 0, z: 0, col }))); },
   greenbin() { return BUILD.bin(0x2e6b30); },
   greybin() { return BUILD.bin(0x5a6068); },
-  plant() { return kitParts(k => pottedPlant(k, 0, 0, { s: 1, fronds: 12 })); },
+  plant() { return kitParts(whole(k => pottedPlant(k, 0, 0, { s: 1, fronds: 12 }))); },
   aboard() { const p = [], wood = 0x5a3a20; for (const s of [-1, 1]) { const r = [s * 0.22, 0, 0], z = s * 0.11;
       B(p, 0.6, 0.92, 0.03, wood, 0, 0.47, z, r); B(p, 0.5, 0.78, 0.01, 0x1c211d, 0, 0.49, z + s * 0.02, r);
       for (let i = 0; i < 6; i++) B(p, 0.22 + (i * 37 % 5) * 0.04, 0.025, 0.006, i === 0 ? 0xffd400 : i === 3 ? 0xff7aa8 : 0xf4f4f0, 0, 0.78 - i * 0.1, z + s * 0.032, r); }
@@ -144,7 +150,7 @@ const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const portraits = {};
-const portrait = (c) => { const id = c || 'ronnie'; if (!portraits[id]) { const im = new Image(); im.src = `./assets/portraits/${id}.webp${window.FACE_V || ''}`; portraits[id] = im; } return portraits[id]; };
+const portrait = (c) => { const id = c || 'ronnie'; if (!portraits[id]) { const im = new Image(); im.src = `./assets/portraits/${window.FACE_D || ''}${id}.webp${window.FACE_V || ''}`; portraits[id] = im; } return portraits[id]; };
 const yawOfQ = (q) => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); return Math.atan2(-f.x, -f.z); };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s1 = new THREE.Vector3(1, 1, 1), _box = new THREE.Box3(), _hit = new THREE.Vector3();
 
@@ -163,7 +169,7 @@ export class PropHunt {
     const mp = g.mp; mp.noPunch = true; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
     mp.chatGate = () => { const me = this.mine(); if (!me || !this.playing()) return { ok: true }; if (me.found) return { ok: true, ghost: true }; if (me.role === 'hider') return { ok: false, why: 'SHH! PROPS DON\'T TALK' }; return { ok: true }; };
     mp.chatRecvGate = (m) => { const me = this.mine(); return !m.g || !me || me.found || me.role === 'spec' || !this.playing(); };
-    mp.emoteGate = () => { const me = this.mine(); if (me && this.playing() && me.role === 'hider' && !me.found) { this.toast('NO EMOTES: YOU\'RE ' + (me.kind ? KIND[me.kind].name : 'HIDING')); return false; } return true; };
+    mp.emoteGate = () => { const me = this.mine(); if (me && this.playing() && me.role === 'hider' && !me.found) { this.doTaunt(); return false; } return true; };
     // the messages
     this.handlers = {};
     const on = (k, f) => { this.handlers[k] = f; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('prophunt', k, e); } }; };
@@ -518,14 +524,14 @@ export class PropHunt {
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('READY OR NOT', me && me.role === 'seeker' ? 'GO GET \'EM!' : 'HERE THEY COME!');
   }
   found(m) {
-    const vic = this.players.get(m.v); if (!vic) return; vic.found = true; const S = this.players.get(m.by); if (S && m.hp != null) S.hp = Number(m.hp);
+    const vic = this.players.get(m.v); if (!vic) return; vic.found = true; if (m.by === this.me) rival(this.net, m.v, 'phc'); else if (m.v === this.me) rival(this.net, m.by, 'phd'); const S = this.players.get(m.by); if (S && m.hp != null) S.hp = Number(m.hp);
     const pr = this.props.get(m.v), at = pr ? pr.pos.clone() : (Array.isArray(m.p) ? new THREE.Vector3(m.p[0], this.floor(m.p[0], m.p[2]), m.p[2]) : null);
     if (pr) { pr.foundT = 0.001; pr.gone = true; } if (at) { this.burst(at.clone().add({ x: 0, y: 0.6, z: 0 }), [0xffd400, 0xff3b3b, 0x39ff14, 0x4fc3ff, 0xffffff], 40, 3.2); this.puff(at, 10); }
     sfx('ph_found', at, 1.2); if (at) this.g.words && this.g.words.show('FOUND!', at.clone().add({ x: 0, y: 1.6, z: 0 }), '#ff3b3b', 0.4, 1.8);
     const kn = m.k && this.K[m.k] ? this.K[m.k].name : 'SOMETHING';
     this.feed(`\uE01D <b>${esc(this.nameOf(m.by))}</b> FOUND <b>${esc(this.nameOf(m.v))}</b> (${esc(kn)})`);
     this.foundToast(vic, S, kn);
-    if (m.v === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.splash('#ff5252', `<p>BUSTED!</p><h1>${svg('eye')} YOU'VE BEEN FOUND</h1><div class="imgs"><img src="./assets/portraits/${esc(S ? S.char : 'ronnie')}.webp${window.FACE_V || ''}"></div><p>by <b>${esc(this.nameOf(m.by).toUpperCase())}</b>. You were ${esc(kn.toLowerCase())}.</p><p class="sm">${svg('ghost')} You're a ghost now. Float about and WATCH the others.</p>`, 4200); sfx('sadviolin', null, 0.8);
+    if (m.v === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.splash('#ff5252', `<p>BUSTED!</p><h1>${svg('eye')} YOU'VE BEEN FOUND</h1><div class="imgs"><img src="./assets/portraits/${window.FACE_D || ''}${esc(S ? S.char : 'ronnie')}.webp${window.FACE_V || ''}"></div><p>by <b>${esc(this.nameOf(m.by).toUpperCase())}</b>. You were ${esc(kn.toLowerCase())}.</p><p class="sm">${svg('ghost')} You're a ghost now. Float about and WATCH the others.</p>`, 4200); sfx('sadviolin', null, 0.8);
       if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND BY ' + this.nameOf(m.by).toUpperCase(), 'YOU\'RE A GHOST'); }
     if (m.by === this.me) { this.pop('FOUND ' + this.nameOf(m.v).toUpperCase() + '! +\uE028', '#a8d08d'); if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND!', this.nameOf(m.v).toUpperCase()); }
     this.syncPuppets();
@@ -578,6 +584,7 @@ export class PropHunt {
     if (!m || typeof m !== 'object') return; this.phase = 'over'; this.overM = m; if (m.tot && typeof m.tot === 'object') this.tot = { ...m.tot }; if (m.stats && typeof m.stats === 'object') this.stats = m.stats;
     for (const id of [...this.props.keys()]) this.dropProp(id); this.g.player.ghost = false; this.blind(false); this.syncPuppets();
     const ranked = this.ranked(), me = ranked.findIndex(r => r.id === this.me); sfx(me === 0 ? 'fanfare' : 'cheer', null, 1);
+    { const s = this.stats && this.stats[this.me]; if (s) { count('finds', s.finds); count('hid', s.survived); } if (me === 0 && ranked[0].pts > 0 && ranked.length > 1) count('phw'); flush(true); sync(); }      // (the trophies)
     this.panel.show(this.resultsScreen(m), { canClose: false });
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GAME OVER', ranked[0] ? ranked[0].name.toUpperCase() + ' WINS' : '');
   }
@@ -1084,10 +1091,10 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   pop(s, col) { const e = this.popEl; e.textContent = s; e.style.color = col || '#fff'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   feed(html) { const d = document.createElement('div'); d.innerHTML = html; this.feedEl.prepend(d); while (this.feedEl.children.length > 4) this.feedEl.lastChild.remove(); setTimeout(() => d.classList.add('old'), 6000); setTimeout(() => d.remove(), 7200); }
   splash(col, html, ms) { const sp = this.splashEl; sp.style.color = col; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="rays"></i><div>${html}</div>`; sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), ms || 3000); }
-  foundToast(T, S, kn) { const e = this.foundEl; e.innerHTML = `<img src="./assets/portraits/${esc(T.char || 'ronnie')}.webp${window.FACE_V || ''}"><div><b>FOUND! ${esc(T.name.toUpperCase())}</b><small>was ${esc(kn.toLowerCase())} · spotted by ${esc(S ? S.name : 'a seeker')}</small></div>`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
+  foundToast(T, S, kn) { const e = this.foundEl; e.innerHTML = `<img src="./assets/portraits/${window.FACE_D || ''}${esc(T.char || 'ronnie')}.webp${window.FACE_V || ''}"><div><b>FOUND! ${esc(T.name.toUpperCase())}</b><small>was ${esc(kn.toLowerCase())} · spotted by ${esc(S ? S.name : 'a seeker')}</small></div>`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   lockFx(on) { const e = this.lockEl; e.textContent = on ? '\uE05D' : '\uE05E'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   showRole() {
-    const me = this.mine(); if (!me) return; const hiders = this.hiders(), seekers = this.seekers(), imgs = (l) => l.map(p => `<img src="./assets/portraits/${esc(p.char || 'ronnie')}.webp${window.FACE_V || ''}" title="${esc(p.name)}">`).join('');
+    const me = this.mine(); if (!me) return; const hiders = this.hiders(), seekers = this.seekers(), imgs = (l) => l.map(p => `<img src="./assets/portraits/${window.FACE_D || ''}${esc(p.char || 'ronnie')}.webp${window.FACE_V || ''}" title="${esc(p.name)}">`).join('');
     if (me.role === 'seeker') { this.splash('#ff9f1c', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('target')} SEEKING</h1><p>${hiders.length} hider${hiders.length === 1 ? '' : 's'} turning into stuff. Count to ${PH.HIDE_T}, no peeking.</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_seekrole', null, 0.8); }
     else if (me.role === 'hider') { this.splash('#a8d08d', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('hide')} HIDING</h1><p>You're about to be dealt something to turn into (2 SWAPS if you don't fancy it). LOCK in. Taunt for points. The seekers have guns. Get shot? RUN: you get a burst of speed, and you heal if they lose you.</p><p class="sm">${seekers.map(p => esc(p.name)).join(' & ')} ${seekers.length > 1 ? 'are' : 'is'} counting to ${PH.HIDE_T}...</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_hiderole', null, 0.8); }
     else this.splash('#9fb3d9', '<h1>SIT THIS ONE OUT</h1><p>You\'ll be in next round. Watch the fun.</p>', 3000);
@@ -1121,7 +1128,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const t0 = performance.now();      // (the rows come in on the clock, not the frame count: a slow phone still gets them all)
     return { draw: (g) => { const t = (performance.now() - t0) / 1000, left = Math.max(0, Math.ceil(this.endsAt - now()));
         roundCard(g, { r: m.r, of: m.of, seekersWin: m.win === 'seekers', why: m.why, footer: m.last ? `FINAL SCORES IN ${left}s...` : `TEAMS SWAP · NEXT ROUND IN ${left}s`,
-          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^\uE027 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), col: p && p.bot ? null : pcolOf(this.net, id === this.me ? 'me' : id), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me }; }) }, t); },
+          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^\uE027 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), col: p && p.bot ? null : pcolOf(this.net, id === this.me ? 'me' : id), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me, sig: p && p.bot ? null : barsOf(this.net, id === this.me ? 'me' : id) }; }) }, t); },
       down: () => {}, update: () => {} };
   }
   // the end of the game: the podium, everyone's points, the awards
@@ -1130,7 +1137,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const t0 = performance.now();
     const aw = (Array.isArray(m.aw) ? m.aw.slice(0, 4) : []).filter(Array.isArray).map(a => [String(a[1] || ''), this.nameOf(a[2]).replace(/^\uE027 /, '').toUpperCase(), String(a[3] || '')]);
     return { draw: (g) => { const t = (performance.now() - t0) / 1000;
-        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^\uE027 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, host: this.host, playB, lobbyB }, t); },
+        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^\uE027 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, rival: endLine(), host: this.host, playB, lobbyB }, t); },
       down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.doStart(); } else if (In(lobbyB)) this.g.leave && this.g.leave(); }, update: () => {} };
   }
 
@@ -1252,7 +1259,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     else if (this.phase === 'over') h = '<div class="clock"><small>PROP HUNT</small><b style="font-size:16px">GAME OVER</b></div>';
     else { const left = Math.max(0, this.endsAt - t), lab = this.phase === 'hide' ? 'HIDING' : this.phase === 'seek' ? 'SEEKING' : 'ROUND OVER';
       const clk = `<div class="clock${this.phase === 'seek' && left < 30 ? ' hurry' : ''}"><small>R${this.round}/${this.of} · ${lab}</small><b>${fmt(left)}</b></div>`;
-      const hs = this.hiders(), lf = `<div class="left"><span>${this.left().length}/${hs.length} HIDDEN</span>${hs.map(p => `<img class="${p.found || p.gone ? 'gone' : ''}" src="./assets/portraits/${esc(p.char || 'ronnie')}.webp${window.FACE_V || ''}">`).join('')}</div>`;
+      const hs = this.hiders(), lf = `<div class="left"><span>${this.left().length}/${hs.length} HIDDEN</span>${hs.map(p => `<img class="${p.found || p.gone ? 'gone' : ''}" src="./assets/portraits/${window.FACE_D || ''}${esc(p.char || 'ronnie')}.webp${window.FACE_V || ''}">`).join('')}</div>`;
       let card = '';
       if (me) { const I = (k) => `<span class="pi">${k}</span>`;
         if (me.found) card = `<div class="card ghost">${I('\uE07F')}<div class="tx"><span class="l">FOUND</span><span class="h">SPECTATING</span><span class="s">WAIT FOR THE NEXT ROUND</span></div></div>`;

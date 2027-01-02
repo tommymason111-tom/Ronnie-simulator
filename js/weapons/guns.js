@@ -767,7 +767,7 @@ function grenadeRound(k) {
 // in each (the bullets' noses at the front, the case heads at the back), a flute between each pair, the ejector rod out
 // front. The magazine is the speedloader: six rounds round a knurled knob (only seen in a reload)
 function revolver(k) {
-  const yb = 0.058, yc = 0.0445, cz = -0.03, rc = 0.0135, s = 'bare', q2 = k.q === 2, W = 0x48301e;
+  const yb = 0.058, yc = 0.0445, cz = -0.03, rc = 0.0135, q2 = k.q === 2, W = 0x48301e; let s = 'bareWr';
   k.part('body');
   // the frame: the cylinder's window, the top strap, the backstrap down into the grip; the hammer's slot
   k.ext([[-0.076, 0.074], [0.012, 0.074, 0.002], [0.024, 0.071, 0.006], [0.037, 0.05, 0.012], [0.0365, 0.02], [0.0345, 0.004], [0, 0.004], [-0.004, 0.012],
@@ -801,7 +801,7 @@ function revolver(k) {
   k.fine(k => k.ext([[0.01, -0.008, 0.005], [0.021, -0.058, 0.005], [0.039, -0.062, 0.005], [0.032, -0.008, 0.005]], 0.0342, { s: 'wood', c: W, t: T.KNURL, b: 0.0006, rr: 0.002 }), 1);
   k.fine(k => { k.cyl(0.0034, 0.0346, { at: [0, -0.035, 0.027], rot: ACROSS, s, n: 12, ch: 0.0004 }); for (const sx of [-1, 1]) k.blk(0.0004, 0.0052, 0.0007, { at: [sx * 0.0173, -0.035, 0.027], s: 'steelDk' }); });
   // ---- the cylinder (it swings out to reload): six chambers, a round in each, a flute between each pair; the ejector rod
-  k.part('act');
+  k.part('act'); s = 'bare';
   const ch = [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 2 + i * Math.PI / 3; return [Math.cos(a) * rc, yc + Math.sin(a) * rc]; });
   if (q2) k.cyl(0.0225, 0.046, { at: [0, yc, cz], s, n: 24 });
   else {

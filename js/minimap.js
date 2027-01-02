@@ -8,6 +8,8 @@
 // Modes put their own marks on it (you, your team, the bomb sites...) and show it two ways: a small map that turns with
 // you (under the top-left box: tap it for the big one) and the big map, north up, with a CLOSE button.
 import * as THREE from 'three';
+import { late, breath } from './breath.js';
+import { readBack, settled } from './drawturns.js';
 
 const CUT = 2.25;      // (how far above the floor the level's cut off: under the ceilings, over the furniture)
 
@@ -18,8 +20,20 @@ function texAvg(t, cache) {
   cache.set(t, c); return c;
 }
 
+// ...all of them at once: drawn tiny, side by side, and read back in one go when the graphics have caught up. Read one at a time as
+// each thing was drawn, every one stopped the page till the chip had answered: about a second for a level
+async function avgAll(renderer, list, cache) {
+  const L = [...new Set(list)].filter(t => { const im = t && t.image; return im && (im.width || im.videoWidth) && !im.data && !cache.has(t); }); if (!L.length) return;
+  await settled(renderer); const N = 64, cv = document.createElement('canvas'); cv.width = 4 * Math.min(N, L.length); cv.height = 4 * Math.ceil(L.length / N); const g = cv.getContext('2d'), bad = new Set(); if (!g) return;
+  for (let i = 0; i < L.length; i++) { if (late()) await breath(); try { g.drawImage(L[i].image, i % N * 4, Math.floor(i / N) * 4, 4, 4); } catch (e) { bad.add(i); } }
+  await settled(renderer); let D; try { D = g.getImageData(0, 0, cv.width, cv.height).data; } catch (e) { return; }      // (chip: the pictures are on it; asked once, after it's settled)
+  L.forEach((t, i) => { let r = 0, gg = 0, b = 0, a = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const o = ((Math.floor(i / N) * 4 + y) * cv.width + i % N * 4 + x) * 4, w = D[o + 3] / 255; r += D[o] * w; gg += D[o + 1] * w; b += D[o + 2] * w; a += w; }
+    cache.set(t, bad.has(i) || a <= 0.5 ? null : new THREE.Color(r / a / 255, gg / a / 255, b / a / 255).convertSRGBToLinear()); });
+  cv.width = cv.height = 1;
+}
+
 // the plan: { cv (a canvas, north up: x across, z down), x0, z0, w, d (metres), ppm (pixels a metre) }
-export function buildPlan(renderer, scene, room, opts = {}) {
+export async function buildPlan(renderer, scene, room, opts = {}) {
   const B = room.bounds || { x0: -10, x1: 10, z0: -10, z1: 10 }, pad = opts.pad ?? 2;
   const x0 = B.x0 - pad, x1 = B.x1 + pad, z0 = B.z0 - pad, z1 = B.z1 + pad, W = x1 - x0, D = z1 - z0;
   const ppm = Math.min(28, 1024 / Math.max(W, D)), RW = Math.max(16, Math.round(W * ppm)), RH = Math.max(16, Math.round(D * ppm));
@@ -46,16 +60,19 @@ export function buildPlan(renderer, scene, room, opts = {}) {
   // each thing in its own colour: set just before it's drawn
   const colOf = (m) => { col.setRGB(1, 1, 1); if (!m) return col; if (m.color) col.copy(m.color); const t = m.map && texAvg(m.map, cache); if (t) col.multiply(t); if (m.emissive && m.emissiveIntensity > 0.5 && !m.map) col.add(m.emissive); return col; };
   const before = function (r, sc, c2, geo, m2, group) { const ms = this.material, m = Array.isArray(ms) ? ms[(group && group.materialIndex) || 0] : ms; mat.uniforms.uCol.value.copy(colOf(m)); mat.uniforms.uVC.value = geo && geo.attributes.color && m && m.vertexColors ? 1 : 0; if (geo && !geo.boundingBox) geo.computeBoundingBox(); const bb = geo && geo.boundingBox; mat.uniforms.uY.value.set(bb ? bb.min.y : 0, bb ? bb.max.y : 0); mat.uniformsNeedUpdate = true; };
+  const skips = (o, ms) => { let skip = o.isSprite || o.isPoints || o.isLine || !!o.userData.foliage || (o.renderOrder && Math.abs(o.renderOrder) >= 90);
+    if (!skip && o.isMesh) for (const m of ms) if (!m || m.isShaderMaterial || m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.4) || m.colorWrite === false) skip = true; return skip; };
+  { const maps = []; scene.traverseVisible(o => { if (!o.isMesh || !o.material) return; const ms = [].concat(o.material); if (!skips(o, ms)) for (const m of ms) if (m.map) maps.push(m.map); }); await avgAll(renderer, maps, cache); }
   scene.traverse(o => { if (!o.visible) return; const ms = o.material ? [].concat(o.material) : [];
-    let skip = o.isSprite || o.isPoints || o.isLine || !!o.userData.foliage || (o.renderOrder && Math.abs(o.renderOrder) >= 90);
-    if (!skip && o.isMesh) for (const m of ms) if (!m || m.isShaderMaterial || m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.4) || m.colorWrite === false) skip = true;
+    const skip = skips(o, ms);
     if (skip && (o.isMesh || o.isSprite || o.isPoints || o.isLine)) { o.visible = false; hidden.push(o); return; }
     if (o.isMesh) { hooked.push([o, o.onBeforeRender]); o.onBeforeRender = before; } });
   const rt = new THREE.WebGLRenderTarget(RW, RH), buf = new Uint8Array(RW * RH * 4);
   const was = { bg: scene.background, fog: scene.fog, ov: scene.overrideMaterial, obr: scene.onBeforeRender, rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new THREE.Color()), ca: renderer.getClearAlpha(), sh: renderer.shadowMap.autoUpdate, xr: renderer.xr.enabled };
   let ok = false;
   try { scene.background = null; scene.fog = null; scene.overrideMaterial = mat; scene.onBeforeRender = () => {}; renderer.shadowMap.autoUpdate = false; renderer.xr.enabled = false;
-    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam); renderer.readRenderTargetPixels(rt, 0, 0, RW, RH, buf); ok = true;
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);      // (in one go: the weather's map, made just before, already sent every shape to the chip, in turns)
+    await readBack(renderer, rt, RW, RH, buf); ok = true;
   } catch (e) { console.warn('map', e); }
   finally { scene.background = was.bg; scene.fog = was.fog; scene.overrideMaterial = was.ov; scene.onBeforeRender = was.obr; renderer.setRenderTarget(was.rt); renderer.setClearColor(was.cc, was.ca); renderer.shadowMap.autoUpdate = was.sh; renderer.xr.enabled = was.xr;
     for (const o of hidden) o.visible = true; for (const [o, f] of hooked) o.onBeforeRender = f; rt.dispose(); mat.dispose(); }
@@ -64,13 +81,13 @@ export function buildPlan(renderer, scene, room, opts = {}) {
   const cv = document.createElement('canvas'); cv.width = RW; cv.height = RH; const g = cv.getContext('2d'), img = g.createImageData(RW, RH), o = img.data;
   const H = new Float32Array(RW * RH), S = (v) => Math.round(255 * Math.pow(Math.min(1, v / 255), 1 / 2.2));
   for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) { const p = ((RH - 1 - j) * RW + i) * 4; H[j * RW + i] = buf[p + 3] ? buf[p + 3] / 255 * 4 - 1 : -9; }
-  for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
+  for (let j = 0; j < RH; j++) { if (late()) await breath(); for (let i = 0; i < RW; i++) {
     const p = ((RH - 1 - j) * RW + i) * 4, q = (j * RW + i) * 4, h = H[j * RW + i];
     if (h < -5) { o[q] = 34; o[q + 1] = 44; o[q + 2] = 40; o[q + 3] = 255; continue; }      // (nothing there: off the edge)
-    const hl = i > 1 && j > 1 ? H[(j - 2) * RW + i - 2] : h, hn = Math.max(...[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => { const ii = i + a, jj = j + b; return ii >= 0 && jj >= 0 && ii < RW && jj < RH ? Math.abs(H[jj * RW + ii] - h) : 0; }));
+    const hl = i > 1 && j > 1 ? H[(j - 2) * RW + i - 2] : h, hn = Math.max(i > 0 ? Math.abs(H[j * RW + i - 1] - h) : 0, i + 1 < RW ? Math.abs(H[j * RW + i + 1] - h) : 0, j > 0 ? Math.abs(H[(j - 1) * RW + i] - h) : 0, j + 1 < RH ? Math.abs(H[(j + 1) * RW + i] - h) : 0);
     let k = 1 + Math.max(-0.35, Math.min(0.2, (h - hl) * 0.9)); if (hl - h > 0.15) k *= 0.72; if (hn > 0.22) k *= 0.62;      // (lit from the top left, a shadow below anything taller, an outline round the edges)
     k *= 0.9 + Math.min(0.25, Math.max(0, h - base) * 0.12);      // (the higher, the lighter)
-    o[q] = Math.min(255, S(buf[p]) * k); o[q + 1] = Math.min(255, S(buf[p + 1]) * k); o[q + 2] = Math.min(255, S(buf[p + 2]) * k); o[q + 3] = 255; }
+    o[q] = Math.min(255, S(buf[p]) * k); o[q + 1] = Math.min(255, S(buf[p + 1]) * k); o[q + 2] = Math.min(255, S(buf[p + 2]) * k); o[q + 3] = 255; } }
   g.putImageData(img, 0, 0);
   // the walls: the level's tall collision boxes, dark with a light edge
   const P = (x, z) => [(x - x0) * ppm, (z - z0) * ppm];
@@ -85,13 +102,13 @@ export function buildPlan(renderer, scene, room, opts = {}) {
 // ---------------------------------------------------------------- the small map and the big one
 const CSS = `
 #mm-mini { position: fixed; left: 10px; top: 120px; width: 112px; height: 112px; z-index: 30; border-radius: 16px; border: 3px solid #f0b440; background: #222c28; box-shadow: 0 3px 10px rgba(0,0,0,0.5); overflow: hidden; display: none; pointer-events: auto; cursor: pointer; touch-action: none; padding: 0; }
-#mm-mini.on { display: block; } #mm-mini canvas { width: 100%; height: 100%; display: block; } #mm-mini b { position: absolute; right: 3px; bottom: 2px; font: 900 10px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+#mm-mini.on { display: block; } #mm-mini canvas { width: 100%; height: 100%; display: block; } #mm-mini b { position: absolute; right: 3px; bottom: 2px; font: 900 10px var(--g-hd); color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
 #mm-full { position: fixed; inset: 0; z-index: 72; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 6px; background: rgba(6,8,14,0.72); padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); box-sizing: border-box; pointer-events: auto; }
 #mm-full.on { display: flex; } #mm-full .wrap { position: relative; max-width: 100%; display: flex; flex: 0 1 auto; min-height: 0; }
 #mm-full canvas { display: block; max-width: calc(100vw - 16px); max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); width: auto; height: auto; border-radius: 14px; border: 4px solid #f0b440; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
 #mm-full .x { position: absolute; top: 6px; right: 6px; font: 900 15px system-ui, sans-serif; color: #111; background: #f0b440; border: 3px solid #111; border-radius: 12px; padding: 6px 12px; box-shadow: 0 3px 0 #111; cursor: pointer; }
-#mm-full .ttl { font: 900 17px "Arial Black", Arial, sans-serif; color: #f0b440; text-shadow: 0 2px 3px #000; text-align: center; max-width: calc(100vw - 20px); }
-#mm-full .key { font: 900 11px "Arial Black", Arial, sans-serif; color: #fff; text-align: center; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 6px 10px; border-radius: 12px; background: #121620; border: 3px solid #f0b440; }
+#mm-full .ttl { font: 900 17px var(--g-hd); color: #f0b440; text-shadow: 0 2px 3px #000; text-align: center; max-width: calc(100vw - 20px); }
+#mm-full .key { font: 900 11px var(--g-hd); color: #fff; text-align: center; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 6px 10px; border-radius: 12px; background: #121620; border: 3px solid #f0b440; }
 #mm-full .ttl { padding: 5px 12px; border-radius: 12px; background: #121620; border: 3px solid #f0b440; box-sizing: border-box; }
 @media (min-width: 760px) and (min-height: 500px) { #mm-mini { width: 150px; height: 150px; } }
 `;
@@ -113,7 +130,7 @@ export class MapView {
   toggle(on) { const want = on === undefined ? !this.open : !!on; if (want && !this.allowed) return; this.full.classList.toggle('on', want); if (want) { this.drawFull(); } }
   // show: the small map wanted now (the mode says: in play, not in a menu); yaw: which way you face
   update(show, P, yaw) {
-    this.allowed = !!show; this.mini.classList.toggle('on', !!show); if (!show) { if (this.open) this.toggle(false); return; }
+    this.allowed = !!show; this.mini.classList.toggle('on', !!show); { const M = this.mini, v = show && M.style.left === '' && (this.unplaced = (this.unplaced || 0) + 1) < 30 ? 'hidden' : ''; if (M.style.visibility !== v) M.style.visibility = v; }      /* (not seen till the HUD's put it in its place: it was drawn once over the top-left box first) */ if (!show) { if (this.open) this.toggle(false); return; }
     const now = performance.now(); if (now - (this.last || 0) < 90) return; this.last = now; const marks = this.marksFn() || []; this.drawMini(P, yaw, marks); if (this.open) this.drawFull(marks);
   }
   drawMini(P, yaw, marks) {

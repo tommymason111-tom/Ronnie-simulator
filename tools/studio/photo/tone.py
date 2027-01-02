@@ -1,0 +1,3 @@
+import sys, numpy as np; from PIL import Image
+A=np.asarray(Image.open(__import__('os').environ['PHOTO']).convert('RGB')).astype(float); B=np.asarray(Image.open(sys.argv[1]).convert('RGB').resize((1012,1888))).astype(float)
+for nm,b in dict(tee=(150,560,220,610),forearm=(330,705,430,740),hand=(220,715,260,745),finger=(150,730,190,745),shin_r=(190,1450,245,1560),shin_l=(360,1450,420,1560),cheek=(145,235,170,265),forehead=(200,170,220,200),neck=(200,370,240,395),shirt=(300,520,370,640),sleeve=(420,480,480,620),shorts=(130,1100,220,1200)).items(): f=lambda M: M[b[1]:b[3],b[0]:b[2]].reshape(-1,3).mean(0).round().astype(int).tolist(); print(nm,'photo',f(A),'model',f(B))

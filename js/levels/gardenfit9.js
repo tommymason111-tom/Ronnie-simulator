@@ -14,8 +14,8 @@
 //     hands it the normal map, as everywhere else: not on the low build tier)
 //   trimM(k, axis, c, a0, a1, d, col, ceil, ends): skirting + coving along a wall face, each end mitred round an outer
 //     corner (+1), cut back for an inner one (-1) or square (0)
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './three.js';
+import { mergeGeometries } from './three.js';
 import { sp, bev, WOOD, METAL, PAINT } from './surface.js';
 import { frame } from './gardenfit.js';
 import { recolour } from './gardenfit5.js';

@@ -13,6 +13,7 @@
 // palm facing the glass and on it, every digit on it, none of the hand inside it. On an upright phone (390x844).
 // SHOTS=dir: close-ups of every item in Ronnie's hand (two angles each, 390x844) and a contact sheet of them all (GRIP_SHOT=who: someone else's).
 // GRIP_WHO=ronnie,ethan / GRIP_ITEMS=pint,mug: some of them. GRIP_V=1: every hold's numbers. GRIP_PUB=0: skip the pub.
+// GRIP_FIT=1: every hold fitted here, none taken off the files (js/grips.js foodHolds, holdsFile).
 // GRIP_WALK=0: skip the walks with two things held (two pints; a phone, food, a tool).
 import fs from 'fs';
 import path from 'path';
@@ -27,7 +28,7 @@ const MAX_IN = 3, MAX_GAP = 3, TUCKED = 6, SHUT = 270, FACES = 0, SD_MAX = 22000
 // (in the page) an item's mesh, for measuring: the exact distance from a point to its nearest triangle, signed (- inside)
 // by a flood fill of a 3mm grid from outside (a cup's open top is outside; a wall's thickness is inside), the nearest
 // triangle's facing deciding only right at the surface. Cached by key, in the item's own space.
-function surfaceTools() {
+export function surfaceTools() {
   const T = RS.THREE, cache = new Map(), tr = new T.Triangle(), cp = new T.Vector3(), nn = new T.Vector3();
   const build = (obj) => {
     obj.updateMatrixWorld(true); const inv = obj.matrixWorld.clone().invert(), m = new T.Matrix4(), v = new T.Vector3(), A = [];
@@ -100,10 +101,11 @@ export default async function () {
   const grips = fs.readFileSync(path.join(ROOT, 'js/grips.js'), 'utf8'), config = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
   const foods = [...config.slice(config.indexOf('export const FOODS')).split('\n};')[0].matchAll(/^\s{2}(\w+):\s*\{/gm)].map(m => m[1]);
   const holds = [...grips.slice(grips.indexOf('export const GRIPS')).split('\n};')[0].matchAll(/^\s{2}(\w+): H\(/gm)].map(m => m[1]);
+  const EATS = (grips.match(/export const EATEN = \{(.*)\};/) || ['', ''])[1].split('}, ').join(', ').match(/\b\w+(?=: (?:\{|UNDER|ABOUT))/g) || []; C.ok(EATS.length > 8, `only ${EATS.length} foods held their own way to be eaten (js/grips.js EATEN)`);
   const missing = foods.concat(Object.keys(PROPS)).filter(t => !holds.includes(t)), spare = holds.filter(t => !foods.includes(t) && !PROPS[t]);
   C.ok(foods.length > 50 && !missing.length, `no hold for ${missing.join(', ') || 'the foods (none found in js/config.js)'} (js/grips.js GRIPS)`);
   C.ok(!spare.length, `holds for nothing in the game: ${spare.join(', ')} (add them to PROPS here)`);
-  const WHO = process.env.GRIP_WHO ? process.env.GRIP_WHO.split(',') : RIGGED, ITEMS = process.env.GRIP_ITEMS ? process.env.GRIP_ITEMS.split(',') : foods.concat(Object.keys(PROPS));
+  const WHO = process.env.GRIP_WHO ? process.env.GRIP_WHO.split(',') : RIGGED, ITEMS = process.env.GRIP_ITEMS ? process.env.GRIP_ITEMS.split(',') : foods.concat(Object.keys(PROPS), EATS.map(t => t + '~'));
   const LEFTS = LEFT.filter(t => ITEMS.includes(t));
   C.ok(RIGGED.length >= 10, `only ${RIGGED.length} rigged characters found`);
 
@@ -111,6 +113,7 @@ export default async function () {
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
+    if (process.env.GRIP_FIT) await p.addInitScript(() => { try { sessionStorage.setItem('rs_holdfile', '0'); } catch (e) {} });
     if (process.env.GRIP_FORE) await p.addInitScript((v) => { try { sessionStorage.setItem('rs_foreroll', v); } catch (e) {} }, process.env.GRIP_FORE);
     if (process.env.GRIP_THUMBMAX) await p.addInitScript((v) => { try { sessionStorage.setItem('rs_thumbmax', v); } catch (e) {} }, process.env.GRIP_THUMBMAX);
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
@@ -125,6 +128,7 @@ export default async function () {
         const make = (type) => { const k = PROPS[type];
           return k === 'squad' ? SQ.makeProp(type, 1) : k === 'attack' ? SQ.attackProp(type) : k === 'snd' ? IT.itemMesh(type) : k === 'punter' ? PL.handProp(type === 'phoneb' ? 'phone' : 'note')
             : type === 'spatula' ? BB.spatula() : type === 'plate' ? BB.healthyBurger() : new F.Item(type).obj; };
+        { const L = Object.keys(G.GRIPS).filter(t => !PROPS[t] && !['spatula', 'plate'].includes(t)).map(t => { try { return new F.Item(t); } catch (e) { return {}; } }); for (let i = 0; i < 600 && L.some(it => it.waiting); i++) await new Promise(r => setTimeout(r, 20)); }      // (their models in first: a thing isn't drawn, nor held (js/mpsync.js), till its is)
         const at = P.head.clone().add(new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize().multiplyScalar(3)); at.y = 0;
         const av = RS.net.makeAvatar({ id: 'gt_' + who, name: who, char: who });
         const pose = { t: 'p', c: who, h: [at.x, 1.62, at.z], q: [0, 0, 0, 1], l: [at.x, 1, at.z], rh: [at.x - 0.3, 0.9, at.z], s: 1, st: 0, flat: 1 };
@@ -132,6 +136,7 @@ export default async function () {
         for (let i = 0; i < 200 && !(av.c && av.c.rag && av.c.rag.mesh && av.c.rag.rig && av.c.rag.clips); i++) { await new Promise(r => setTimeout(r, 100)); RS.sim(1 / 30); av.update(1 / 30, pose); }
         const rag = av.c && av.c.rag;
         if (!rag || !rag.digits || !rag.digits.lArmR || !rag.digits.lArmL) { try { av.dispose && av.dispose(); } catch (e) {} return { err: 'no fingers worked out for ' + who + "'s hands (rag.digits)" }; }
+        for (let i = 0; i < 300 && !G.foodHolds(who); i++) await new Promise(r => setTimeout(r, 10));      // (as they'd be held in play: off the file where there's one, tests/foodholds.test.mjs)
         const mesh = rag.mesh, base = rag.qlod ? rag.qlod.base : mesh.geometry;
         // (one hand's measures: its skin's points, each one's part (0 the hand, 1-5 a digit) and bone, from its fitted model)
         const handOf = (side) => { const D = rag.digits[side], H = D.h.skin, M = D.h.model;
@@ -159,14 +164,14 @@ export default async function () {
         const stopClip = () => { const cl = rag.clips; if (cl && cl.cur) { cl.acts[cl.cur].stop(); cl.cur = null; cl.curW = 0; } };
         for (const [side, list] of [['lArmR', ITEMS], ['lArmL', LEFTS]]) {
           const hd = handOf(side), L = side === 'lArmL', sx = L ? -1 : 1;
-          for (const type of list) {
+          for (const typ of list) { const type = typ.replace('~', '');      // (~: as it's held to be eaten, js/grips.js EATEN)
             const spec = G.gripOf(type); if (!spec) { out.push({ type, side, err: 'no hold' }); continue; }
             const obj = make(type); RS.scene.add(obj); obj.scale.setScalar(1); obj.traverse(o => { o.visible = true; });
-            const opts = KEYS[type] ? { key: KEYS[type] } : {};
-            const res = { type, side, spec: { site: spec.site, bears: spec.site === 'palm' && !spec.off, need: G.gripNeeds(spec), eats: !!(spec.drink || spec.bite) } };
+            const opts = KEYS[type] ? { key: KEYS[type] } : {}; if (typ !== type) opts.level = true;
+            const res = { type: typ, side, spec: { site: spec.site, bears: spec.site === 'palm' && !spec.off, need: G.gripNeeds(spec), eats: !!(spec.drink || spec.bite) } };
             for (const ph of ['hold', 'eat']) {
               // hold: the forearm out in front; eat: the eat clip lifting it to the mouth (right hand), measured at the top
-              if (ph === 'hold') for (let i = 0; i < 14; i++) { rag.aim(L ? 'uArmL' : 'uArmR', -0.15 * sx, -1, 0.3); rag.aim(side, -0.05 * sx, 0.1, 1); G.holdItem(rag, side, obj, type, opts); rag.animate(1 / 30); rag.sync(); }
+              if (ph === 'hold') for (let i = 0; i < 40; i++) { rag.aim(L ? 'uArmL' : 'uArmR', -0.15 * sx, -1, 0.3); rag.aim(side, -0.05 * sx, 0.1, 1); G.holdItem(rag, side, obj, type, opts); rag.animate(1 / 30); rag.sync(); }
               else { if (!res.spec.eats || L) break; stopClip(); let top = 0;
                 for (let i = 0; i < 90; i++) { G.holdItem(rag, side, obj, type, opts); av.update(1 / 30, eatPose); top = rag.clips.reach(); if (top > 0.97 || (i > 20 && !rag.clips.busy())) break; }
                 if (top < 0.9) { res[ph] = { err: 'never got it to the mouth (' + top.toFixed(2) + ')' }; continue; } }
@@ -226,7 +231,7 @@ export default async function () {
           const at0 = P.head.clone().addScaledVector(fw, 3); at0.y = 0; const pos = at0.clone(); let t = 0;
           for (const [v, secs] of [[0, 0.5], [1.4, 2.5], [3.5, 1.5]]) for (let f = 0; f < secs * 60; f++) {
             const dt = 1 / 60; t += dt; pos.addScaledVector(fw, -v * dt); RS.sim(dt, dt);
-            for (const a of arms) G.holdItem(rag, a.side, a.o, a.type, KEYS[a.type] ? { key: KEYS[a.type] } : undefined);
+            for (const a of arms) G.holdItem(rag, a.side, a.o, a.type, KEYS[a.type] ? { key: KEYS[a.type] } : a.type === 'burger' ? { level: true } : undefined);      // (food as the others in a room are seen with it, js/mpsync.js)
             const hh = pos.clone(); hh.y = 1.62;
             av.update(dt, { t: 'p', c: who, h: hh.toArray(), q: q.toArray(), l: hh.clone().add(new T.Vector3(-0.2, -0.55, 0.1)).toArray(), rh: hh.clone().add(new T.Vector3(0.2, -0.55, 0.1)).toArray(), s: 1, st: v > 2 ? 1 : 0, flat: 1 });
             if (f % 2 || (v === 0 && f < 20)) continue;
@@ -299,7 +304,7 @@ export default async function () {
     // (a fit's worked out on the spot the first time a body takes a thing: a moment, not a dropped frame. Counted in the
     // surface distances it measures (its time's nearly all in them), not milliseconds: the same on a busy test machine
     // (four cores at a load of 40 took 2-10 times as long over the same work) as on a quiet one)
-    C.ok(slow <= Math.max(2, Math.ceil(nf * 0.03)), `${slow} of ${nf} fits measured over ${SD_MAX / 1000}k distances (about 150ms on a laptop's core)`);
+    C.ok(slow <= Math.max(2, Math.ceil(nf * 0.03)), `${slow} of ${nf} holds worked out as they're asked for, and measured over ${SD_MAX / 1000}k distances (about 150ms on a laptop's core)`);
     // ---- a contact sheet of every hold (SHOTS)
     if (SHOTS && sheet.length) {
       const imgs = sheet.map(k => 'data:image/png;base64,' + fs.readFileSync(path.join(SHOTS, `grip_${k}.png`)).toString('base64'));

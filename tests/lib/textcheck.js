@@ -13,11 +13,14 @@ window.__textCheck = function (scope) {
   const tw = document.createTreeWalker(scope || document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.nodeValue.trim().length > 1 ? 1 : 3 });
   for (let n; (n = tw.nextNode());) { const el = n.parentElement; if (!el || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TEXTAREA)$/.test(el.tagName)) continue; if (!visible(el)) continue;
     const r = document.createRange(); r.selectNodeContents(n); let rects = [...r.getClientRects()].filter(q => q.width > 1 && q.height > 1);
-    // (scrolled out of sight inside a box that scrolls: not on the screen at all)
+    // (scrolled out of sight inside a box that scrolls: not on the screen at all. Half out: only the half you can see can be on top of anything)
+    const see = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
     for (let e = el; e && e !== document.body && rects.length; e = e.parentElement) { const c = getComputedStyle(e); if (!/(auto|scroll|hidden|clip)/.test(c.overflowY + c.overflowX)) continue; const bx = e.getBoundingClientRect();
+      see.left = Math.max(see.left, bx.left); see.top = Math.max(see.top, bx.top); see.right = Math.min(see.right, bx.right); see.bottom = Math.min(see.bottom, bx.bottom);
       rects = rects.filter(q => !(q.bottom <= bx.top + 1 || q.top >= bx.bottom - 1 || q.right <= bx.left + 1 || q.left >= bx.right - 1)); }
     if (!rects.length) continue;
-    texts.push({ n, el, rects, text: n.nodeValue.trim().slice(0, 40) }); }
+    const q0 = rects[0], seen = { left: Math.max(q0.left, see.left), top: Math.max(q0.top, see.top), right: Math.min(q0.right, see.right), bottom: Math.min(q0.bottom, see.bottom) };
+    texts.push({ n, el, rects, seen, text: n.nodeValue.trim().slice(0, 40) }); }
   for (const t of texts) {
     // cut by the screen's edge (not inside something that scrolls sideways)
     let scrollX = false; for (let e = t.el; e; e = e.parentElement) { const c = getComputedStyle(e); if (/(auto|scroll)/.test(c.overflowX) && e.scrollWidth > e.clientWidth + 2) { scrollX = true; break; } }
@@ -37,7 +40,7 @@ window.__textCheck = function (scope) {
     const c = getComputedStyle(t.el); if (c.textOverflow === 'ellipsis' && t.el.scrollWidth > t.el.clientWidth + 1) out.push({ kind: 'shortened with ...', text: t.text, where: path(t.el) });
   }
   // text on top of other text (two different boxes on screen at once)
-  const boxes = texts.map(t => ({ t, r: t.rects[0] }));
+  const boxes = texts.map(t => ({ t, r: t.seen }));
   const solid = (c) => { const bg = c.backgroundColor.match(/[\d.]+/g); return (bg && (bg.length < 4 || +bg[3] > 0.85)) || c.backgroundImage !== 'none'; };
   // (so is text under a page's own solid footer or header, fixed the whole width of the screen's edge (WHO ARE YOU?'s NEXT), when it's
   // drawn on top and the page scrolls the text out from under it)

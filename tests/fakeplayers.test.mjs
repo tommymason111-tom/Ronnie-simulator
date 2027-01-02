@@ -34,7 +34,7 @@ export default async function () {
     // they walk about (their Ronnies move)
     const where = () => ev(() => [...RS.net.players.values()].map(q => q.avatar ? [+q.avatar.pos.x.toFixed(2), +q.avatar.pos.z.toFixed(2)] : null));
     await sleep(3000); const w1 = await where(); let w2 = w1; const far = w1.map(() => 0);
-    for (let k = 0; k < 4; k++) { await sleep(4000); w2 = await where(); w2.forEach((b, i) => { const a = w1[i]; if (a && b) far[i] = Math.max(far[i], Math.hypot(a[0] - b[0], a[1] - b[1])); }); }
+    for (let k = 0; k < 4; k++) { await sleep(4000); w2 = await where(); w2.forEach((b, i) => { const a = w1[i] || (w1[i] = b);      /* (one who turns up after the first look is measured from where they turned up) */ if (a && b) far[i] = Math.max(far[i], Math.hypot(a[0] - b[0], a[1] - b[1])); }); }
     const moved = far.filter(d => d > 0.5).length;
     C.ok(w2.filter(Boolean).length === N && moved >= Math.ceil(N / 2), `the fake players aren't walking about: ${moved} of ${N} moved (${JSON.stringify(w1)} -> ${JSON.stringify(w2)})`);
     // the host's ready card for a new game: they all tap I'M READY

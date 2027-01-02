@@ -5,8 +5,9 @@
 // the page's own (#atk-mini: words and icon drawn sharp, not a picture scaled down), under the eat meter on the left; just
 // the attack's line, with no "GONE VIRAL!" and no "OLIVER -> BETH" chip; their name in red, outlined; a long name wraps
 // or shrinks inside the card; it overlaps nothing on the HUD (the meter, the buttons, the pills, the timers, the chat),
-// keeps out of the clear middle of the screen, and is all on screen. Your own card (YOU) is the big one, as before.
-// SHOTS=dir saves each.
+// keeps out of the clear middle of the screen, and is all on screen. Your own card (YOU) is the big one
+// (the page's own too: tests/attackcards).
+// SHOTS=dir saves each. AT=phone,pc,side for some of the sizes.
 import fs from 'fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 const SHOTS = process.env.SHOTS || '';
@@ -32,7 +33,7 @@ const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 export default async function () {
   const C = checker('atkcardsmall'), b = await launch();
   try {
-    for (const [tag, vp] of [['phone', { width: 390, height: 844, mobile: true, dsf: 3 }], ['pc', { width: 1280, height: 720 }], ['side', { width: 844, height: 390, mobile: true }]]) {
+    for (const [tag, vp] of [['phone', { width: 390, height: 844, mobile: true, dsf: 3 }], ['pc', { width: 1280, height: 720 }], ['side', { width: 844, height: 390, mobile: true }]].filter(([t]) => !process.env.AT || process.env.AT.split(',').includes(t))) {
       const p = await newPage(b, vp);
       await startGame(p, { place: 'pub', mode: 'everyone' });
       for (const vs of ['BETH', 'Bartholomew-Fitzgerald-Smythe']) {
@@ -59,8 +60,8 @@ export default async function () {
         }
       }
       // your own card: the big one, as before
-      const y = await p.evaluate(`(() => { const HUD_IDS = []; return (${card})('YOU'); })()`);
-      C.ok(!y.small && y.meshOn && !y.mini && y.c && (y.c.x1 - y.c.x0) > 300, `${tag}: your own card changed ${JSON.stringify(y.c)}`);
+      await p.evaluate(() => RS.attackFx.page.warm('flash')); const y = await p.evaluate(`(() => { const HUD_IDS = []; return (${card})('YOU'); })()`);
+      C.ok(!y.small && !y.meshOn && !y.mini && y.c && y.c.dom === 'atk-card' && (y.c.x1 - y.c.x0) > 300, `${tag}: your own card changed ${JSON.stringify(y.c)}`);
       if (SHOTS && tag === 'phone') { await p.evaluate(() => RS.renderer.render(RS.scene, RS.player.camera)); await p.screenshot({ path: `${SHOTS}/card-you-${tag}.png` }); }
       C.ok(!p.errors.length, `${tag}: page errors: ` + p.errors.slice(0, 3).join(' | '));
       await p.context().close();

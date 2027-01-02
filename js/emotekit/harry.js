@@ -77,7 +77,7 @@ const liveryTex = () => once('t|livery', () => canvasTex(1024, 512, (c, w, h) =>
   const word = (txt, y, px, fill) => { c.font = `900 ${px}px "Arial Black", Arial, sans-serif`; let s = 1; const m = c.measureText(txt).width; if (m > w - 330) s = (w - 330) / m;
     c.save(); c.translate(w / 2, y); c.scale(s, 1); c.lineWidth = 24; c.strokeStyle = '#7a1f3d'; c.strokeText(txt, 0, 0); c.lineWidth = 8; c.strokeStyle = '#fff'; c.strokeText(txt, 0, -3); c.fillStyle = fill; c.fillText(txt, 0, 0); c.restore(); };
   word("HARRY'S", 160, 132, '#ff4fa3'); word('CANDY', 285, 116, '#ffd400');
-  c.font = '800 34px Arial, sans-serif'; c.fillStyle = '#7a1f3d'; c.fillText('SWEETS • PICK ’N’ MIX • TREATS', w / 2, 372); c.font = '900 40px Arial, sans-serif'; c.fillText('☎ 07700 900123', w / 2, 446);
+  c.font = '800 34px Arial, sans-serif'; c.fillStyle = '#7a1f3d'; c.fillText('SWEETS • PICK ’N’ MIX • TREATS', w / 2, 372); c.font = '900 40px Arial, sans-serif'; c.fillText('TEL 07700 900123', w / 2, 446);
   for (const [x, col] of [[74, '#2ec4ff'], [w - 74, '#7cff6a']]) { c.fillStyle = '#f2f2f2'; c.fillRect(x - 7, 200, 14, 190); c.strokeStyle = '#bbb'; c.lineWidth = 2; c.strokeRect(x - 7, 200, 14, 190);
     c.fillStyle = col; c.beginPath(); c.arc(x, 165, 58, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 9; c.beginPath(); for (let a = 0; a < 18; a += 0.2) { const rr = a * 3.1; c.lineTo(x + Math.cos(a) * rr, 165 + Math.sin(a) * rr); } c.stroke(); }
   c.lineWidth = 14; c.strokeStyle = '#7a1f3d'; roundRect(c, 10, 10, w - 20, h - 20, R); c.stroke(); }));
@@ -87,7 +87,7 @@ const plateTex = (yellow) => once('t|plate' + yellow, () => canvasTex(256, 64, (
 const stickerTex = () => once('t|sticker', () => canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#ffd400'; c.beginPath(); c.moveTo(w / 2, 4); c.lineTo(w - 4, h / 2); c.lineTo(w / 2, h - 4); c.lineTo(4, h / 2); c.closePath(); c.fill();
   c.strokeStyle = '#111'; c.lineWidth = 5; c.stroke(); c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 22px Arial, sans-serif'; c.fillText('KIDS', w / 2, h / 2 - 12); c.fillText('ON BOARD', w / 2, h / 2 + 14); }));
 const rearTex = () => once('t|rear', () => canvasTex(512, 96, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#7a1f3d'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = '900 30px Arial, sans-serif'; c.fillText("HOW'S MY DRIVING?", w / 2, 30); c.font = '800 30px Arial, sans-serif'; c.fillText('☎ 07700 900123', w / 2, 70); }));
+  c.font = '900 30px Arial, sans-serif'; c.fillText("HOW'S MY DRIVING?", w / 2, 30); c.font = '800 30px Arial, sans-serif'; c.fillText('TEL 07700 900123', w / 2, 70); }));
 // tyre: tread blocks across the middle of the profile, plain sidewalls with a rim line
 const tyreTex = () => once('t|tyre', () => canvasTex(512, 64, (c, w, h) => { c.fillStyle = '#26272a'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1b1d'; c.fillRect(0, h * 0.36, w, h * 0.28);
   for (let i = 0; i < 48; i++) { const x = i * w / 48; c.fillStyle = '#101112'; c.fillRect(x, h * 0.36, 2.5, h * 0.28); c.fillRect(x + 5, h * 0.48, w / 48 - 6, 1.5); }

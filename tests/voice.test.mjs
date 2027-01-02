@@ -98,11 +98,13 @@ export default async function () {
     await H.evaluate(() => document.getElementById('vc-btn').click());
     let lit = null; for (let i = 0; i < 40; i++) { await sleep(300); lit = await H.evaluate(() => { const p = [...RS.net.players.values()].find(q => q.avatar); return { on: __voice.on, peers: __voice.peers.size, tag: p && p.avatar ? p.avatar.speaking : null, row: !!document.querySelector('#vc-list div.talk:not([data-v="me"])'), npc: (window.__A2 || null) }; }); if (lit.tag > 0 && lit.row) break; }
     const npc = await H.evaluate(async () => (await import('./js/audio.js')).npcMuted());
+    // (the pause menu's: our own mic, green with "on", red with a line through it with "off": the owner, 2026-12-29)
+    const pv = () => H.evaluate(() => { const e = document.getElementById('pause-voice'); return `${e.dataset.ic} ${e.textContent.trim()} ${e.getAttribute('aria-pressed')}`; }); C.ok(await pv() === 'micon Voice chat on true', `in the game, talking, the pause menu's voice button: ${await pv()}`);
     console.log('  in the game: ' + JSON.stringify(lit) + ' squad muted ' + npc);
     C.ok(lit.on && lit.peers >= 1, `the game didn't join voice chat: ${JSON.stringify(lit)}`);
     C.ok(lit.tag > 0 && lit.row, `a player talking didn't light up their name tag and row: ${JSON.stringify(lit)}`);
     C.ok(npc, "the squad weren't silenced with voice chat on");
-    await H.evaluate(() => document.getElementById('vc-btn').click()); for (const p of [A, B, X]) await p.evaluate(() => __vc.stop()); await sleep(1500);
+    await H.evaluate(() => document.getElementById('vc-btn').click()); C.ok(/^micoff Voice chat (off|muted) false$/.test(await pv()), `voice off (or muted), the pause menu's voice button: ${await pv()}`); for (const p of [A, B, X]) await p.evaluate(() => __vc.stop()); await sleep(1500);
     const npc2 = await H.evaluate(async () => (await import('./js/audio.js')).npcMuted());
     C.ok(!npc2, 'the squad stayed silent after everyone left voice chat');
     for (const [n, p] of [['A', A], ['B', B], ['X', X], ['game', H]]) C.ok(!p.errors.length, `${n} page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));

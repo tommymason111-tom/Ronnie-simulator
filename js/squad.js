@@ -6,6 +6,7 @@
 // the doc — their own line banks, and their signature "intervention".
 // To swap in a real 3D model later, give them a GLB like Tommy's.
 import * as THREE from 'three';
+import { isLent } from './letgo.js';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Character, ballistic } from './character.js';
@@ -111,7 +112,7 @@ export const SQUAD = {
   },
   aidan: {
     name: 'Aidan O', color: '#2E7D32', voicePitch: 0.8,
-    model: './assets/squad/aidan.glb', modelBody: { h: 1.78, remakeFingers: true, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
+    model: './assets/squad/aidan.glb', modelBody: { h: 1.78, remakeFingers: { L: ['index', 'middle', 'ring', 'little'], R: ['index', 'middle', 'ring', 'little'], ownThumb: 'L', plug: true, thumbLine: { L: [[0.15, 0.4, 0.02], [0.25, 0.655, -0.015]] } }, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/aidan_rig.glb', bind: { sh: [0.218, 1.384, 0.01], el: [0.514, 1.379, -0.011], ha: [0.89, 1.419, -0.009], wr: [0.692, 1.408, -0.011], hipX: 0.1, hipY: 0.89, kneeY: 0.49, kneeZ: -0.002, kneeX: 0.108, ankX: 0.141, neckY: 1.52, topY: 1.78, headZ: 0.032, zOff: 0.036, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     body: { h: 1.78, sw: 1.0, girth: 1.0, limb: 1.0 },
@@ -405,7 +406,7 @@ export const SQUAD = {
 const CAN_FREE = typeof ArrayBuffer !== 'undefined' && typeof ArrayBuffer.prototype.transfer === 'function';
 function freeShape(g) {
   if (CAN_FREE && g) for (const a of [...Object.values(g.attributes), g.index]) { const t = a && !a.isInterleavedBufferAttribute && a.array;
-    if (t && t.byteLength > 64 && t.byteLength === t.buffer.byteLength) try { t.buffer.transfer(0); } catch (e) {} }
+    if (t && t.byteLength > 64 && t.byteLength === t.buffer.byteLength && !isLent(t)) try { t.buffer.transfer(0); } catch (e) {} }
 }
 function prep(geo, color, boneIndex, matrix, colorFn = null) {
   let g = geo.index ? geo.toNonIndexed() : geo; if (g !== geo) freeShape(geo);
@@ -705,9 +706,10 @@ const SAT_ACTS = new Set(['phone', 'drink', 'chat', 'watch', 'waiter']);
 // A squad member
 // ---------------------------------------------------------------------------
 export class SquadMember extends Character {
-  constructor(scene, room, physics, id, spawn, game) {
+  // (own: this body's alone, over its bind (rig.bind): Dylan's girdle in his workshop, js/dingers/dylan.js)
+  constructor(scene, room, physics, id, spawn, game, own = null) {
     const def = SQUAD[id];
-    const mf = def.model ? modelFor(def) : null;
+    const mf = def.model ? modelFor(def) : null; if (mf && own && def.rig && mf.url !== def.model) mf.body = { ...mf.body, bind: { ...mf.body.bind, ...own, alone: true } };
     super(scene, room, physics, { id, name: def.name, color: def.color, body: mf ? mf.body : def.body, banks: def.banks, spawn, voicePitch: def.voicePitch, koMul: def.koMul || 1, chatterEvery: 20 + Math.random() * 10, enterDelay: Math.random() * 1.5 });
     this.def = def;
     this.game = game;
@@ -740,7 +742,7 @@ export class SquadMember extends Character {
     // punter's stylised body, buildBody) let go now, not whenever the browser next tidies up, or a game change builds the
     // next crowd on top of the last one's (~1.2MB a body: the Cup Final's 38 on a Friday's 32 was ~40MB at once)
     const q = this.rag.qlod, own = q ? [q.base, q.sub, ...q.dec.values()] : [this.rag.mesh && this.rag.mesh.geometry];
-    // (each body's own: js/handmesh.js hands every body, the first too, a copy of the shape it keeps for the model, 2.31.420)
+    // (never the lists js/handmesh.js keeps for the model, which its bodies all read: those are lent, js/letgo.js, and freeShape leaves them be)
     for (const g of new Set(own)) if (g) { g.dispose(); freeShape(g); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } }
     if (this.extra) this.extra.forEach(o => this.scene.remove(o));
     if (this._wormEm) { this._wormEm.dispose(); this._wormEm = null; }
@@ -1247,8 +1249,7 @@ export class SquadMember extends Character {
         r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), 0.45);
         if (d < 0.55) {
           g.tackled(this);
-          this.knockOut('bounced');
-          this.rag.shove(-_v2.x * 3.5, 2.2, -_v2.z * 3.5);
+          this.floored('bounced', { part: 'chest', x: -_v2.x, z: -_v2.z, k: 1.5 });      // (off his feet: js/falls.js)
           this.onEvent && this.onEvent('acted', this);
         } else if (this.stateT > 5) done();
         break;

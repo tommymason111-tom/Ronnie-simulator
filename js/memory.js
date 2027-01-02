@@ -10,6 +10,9 @@
 //    things that never change and are never let go of.
 import * as THREE from 'three';
 import { letGo, sweepNow } from './letgo.js';
+import { squeeze, squeezePics, canSqueeze } from './astc.js';
+import { CORE, crewNow, PACKED } from './crew.js';
+import { late, breath } from './breath.js';
 
 const SEEN = { geo: new Set(), mat: new Set(), tex: new Set() };
 const KEEP = new WeakSet();
@@ -22,6 +25,9 @@ const KEEP = new WeakSet();
       // draws on it still has it; if nobody does, nothing can have changed, and the chip's copy stays as it is)
       if (v && this.__cvRef) { const c = this.__cvRef.deref(); if (!c || !c.width) return; this.source.data = c; this.__cvRef = null; }      // (gone, or freed by freeCanvas: the chip's copy stays as it is)
       if (v && this.__onRedraw) { const f = this.__onRedraw; this.__onRedraw = null; try { f(); } catch (e) {} }      // (a sign packed onto a shared sheet (perf.js) being drawn on: it comes back out as its own sign)
+      // (a swell on the chip (three.js makes each body's belly swell into a picture of its own, and lets it go with the body's shape): its spare
+      // copy's dropped once it's sent. The sweeper leaves it be: let go of every few seconds as something not in the world, it was sent again each time)
+      if (v && this.isDataArrayTexture && this.type === THREE.FloatType) { d.set.call(this, v); this.onUpdate = () => { this.onUpdate = null; this.image.data = null; }; return; }
       d.set.call(this, v); if (v) SEEN.tex.add(this); } }); } }           // let go of the spare copy: never dispose these (they couldn't be sent again)
 // a level shape whose spare copy is gone can't be sent to the chip again, so it must never be let go of (by anything)
 // (and nothing at all is let go of while the 3D context is lost, or back but the page not started again yet (main.js
@@ -53,44 +59,38 @@ export function sweep(scene, extra) {
 // a shape whose copy is let go of (nothing can read it back, so nothing sees the change): its normals and colours sent to
 // the chip as 16-bit numbers instead of 32-bit ones (the level's colours and normals are a third of its ~125MB of shapes
 // on the chip; 16 bits is finer than the screen can show either: the picture's identical)
-function compact(g) {
-  for (const [k, T, lo, n] of [['normal', Int16Array, -1, 3], ['color', Uint16Array, 0, 3], ['surf', Int16Array, -1, 4]]) { const a = g.attributes[k];
-    if (!a || a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.itemSize !== n) continue;
-    const s = a.array, max = T === Int16Array ? 32767 : 65535; let ok = true; for (let i = 0; i < s.length; i++) if (!(s[i] >= lo && s[i] <= 1)) { ok = false; break; }
-    if (!ok) continue;      // (a colour over 1, a normal that isn't one: kept as it is)
-    const d = new T(s.length); for (let i = 0; i < s.length; i++) d[i] = Math.round(s[i] * max);
-    const na = new THREE.BufferAttribute(d, n, true); na.name = a.name; g.setAttribute(k, na); }
-  share(g);
-}
 // ...and every corner that's exactly the same as one before it (same place, normal, colour, uv) sent once, with a list of
 // which corners each triangle uses: the level's boxes and cylinders repeat ~40% of their corners (~20MB less on the
-// chip at the pub; the same triangles in the same order: the picture's identical)
+// chip at the pub; the same triangles in the same order: the picture's identical). (The sums: levels/bakecore.js pack)
 const SHARE = ['position', 'normal', 'color', 'uv', 'uv1', 'surf'];      // (surf: what a part is made of, levels/surface.js)
-// (its working space, kept and reused: a new lookup table and list for every shape was ~110MB thrown away loading the pub,
-// all in the one long step a phone is most likely to close the page in; tests/memsweep, 2.31.224)
-let SH_TABLE = new Int32Array(0), SH_REMAP = new Uint32Array(0);
-function share(g) {
-  const keys = Object.keys(g.attributes), A = keys.map(k => g.attributes[k]), P = g.attributes.position;
-  if (g.index || !P || !keys.every(k => SHARE.includes(k)) || A.some(a => !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) || (g.morphAttributes && Object.keys(g.morphAttributes).length)) return;
-  const n = P.count; if (n < 6) return;
-  const raw = A.map(a => ({ v: a.array, s: a.itemSize }));
-  const same = (i, j) => { for (const { v, s } of raw) for (let c = 0; c < s; c++) if (v[i * s + c] !== v[j * s + c]) return false; return true; };
-  const pb = new Uint32Array(P.array.buffer, P.array.byteOffset, n * 3);
-  let size = 1; while (size < n * 2) size <<= 1;
-  if (SH_TABLE.length < size) SH_TABLE = new Int32Array(size);
-  if (SH_REMAP.length < n) SH_REMAP = new Uint32Array(n);
-  const table = SH_TABLE.fill(-1, 0, size), remap = SH_REMAP, first = [];
-  for (let i = 0; i < n; i++) {
-    let h = (Math.imul(pb[i * 3] ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(pb[i * 3 + 1], 0xc2b2ae35) ^ Math.imul(pb[i * 3 + 2], 0x27d4eb2f)) >>> 0;
-    for (const { v, s } of raw) if (v !== P.array) for (let c = 0; c < s; c++) h = Math.imul(h ^ (v[i * s + c] * 4099 | 0), 0x01000193) >>> 0;
-    let k = h & (size - 1);
-    for (;;) { const e = table[k]; if (e < 0) { table[k] = first.length; remap[i] = first.length; first.push(i); break; } if (same(first[e], i)) { remap[i] = e; break; } k = (k + 1) & (size - 1); }
-  }
-  const u = first.length; if (u > n * 0.85) return;      // (hardly any repeats: the list would cost more than it saves)
-  for (let ai = 0; ai < A.length; ai++) { const a = A[ai], s = a.itemSize, src = a.array, d = new src.constructor(u * s);
-    for (let j = 0; j < u; j++) for (let c = 0; c < s; c++) d[j * s + c] = src[first[j] * s + c];
-    const na = new THREE.BufferAttribute(d, s, a.normalized); na.name = a.name; g.setAttribute(keys[ai], na); }
-  g.setIndex(new THREE.BufferAttribute(u < 65536 ? Uint16Array.from(remap.subarray(0, n)) : remap.slice(0, n), 1));
+// what pack() is given of a shape: its lists of numbers, and whether its corners can be shared
+function partsOf(g) {
+  const keys = Object.keys(g.attributes), at = keys.map(k => g.attributes[k]);
+  const share = !g.index && !!g.attributes.position && keys.every(k => SHARE.includes(k)) && !at.some(a => !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) && !(g.morphAttributes && Object.keys(g.morphAttributes).length);
+  const A = []; keys.forEach((k, i) => { const a = at[i]; if (a.array && !a.isInterleavedBufferAttribute && (share || ['normal', 'color', 'surf'].includes(k))) A.push({ k, v: a.array, s: a.itemSize, norm: a.normalized }); });
+  return { A, share };
+}
+// ...and what comes back, put on it
+function putParts(g, A, index) {
+  for (const { k, v, s, norm, made } of A) { const a = g.attributes[k]; if (!made) { a.array = v; continue; } const na = new THREE.BufferAttribute(v, s, norm); na.name = a.name; g.setAttribute(k, na); }
+  if (index) g.setIndex(new THREE.BufferAttribute(index, 1));
+}
+function compact(g) { const { A, share } = partsOf(g), index = CORE.pack(A, share); putParts(g, A, index); }
+const canPack = (o) => { const g = o.geometry; return !(!g || KEEP.has(g) || (g.userData && g.userData.keepCPU) || o.isSkinnedMesh || (g.morphAttributes && Object.keys(g.morphAttributes).length)); };
+// THE WHOLE LEVEL PACKED BEFORE IT'S FIRST DRAWN (main.js), by the crew (crew.js), with the screen free meanwhile: every
+// shape made small, then marked to be let go of the moment it's sent (releaseLevelGeometry, below, finds it done). The
+// small ones go over in bundles, and a level's patches were made ready as they were baked (kit.js bakePatches). A list two shapes share is copied, not handed over: the other still needs it
+export async function packLevel(meshes) {
+  const crew = crewNow(), uses = new Map(), G = [];
+  for (const o of meshes) { if (late()) await breath(); const g = o.geometry; if (!canPack(o) || PACKED.has(g)) continue; PACKED.add(g);
+    if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();      // (worked out first: they need the shape)
+    const P = partsOf(g); G.push([g, P]); for (const b of new Set(P.A.map(a => a.v.buffer))) uses.set(b, (uses.get(b) || 0) + 1); }
+  if (!crew) { for (const [g, { A, share }] of G) { if (late()) await breath(); const index = CORE.pack(A, share); putParts(g, A, index); } return; }
+  const size = (P) => P.A.reduce((n, a) => n + a.v.length, 0), jobs = []; let bag = [], n = 0;
+  const send = () => { if (!bag.length) return; const list = bag, w = n; bag = []; n = 0; const T = new Set(); for (const [, { A }] of list) for (const a of A) if (uses.get(a.v.buffer) === 1) T.add(a.v.buffer);
+    jobs.push(crew.ask(-1, { do: 'pack', shapes: list.map(([, P]) => P) }, [...T], w).then(({ shapes }) => { list.forEach(([g], i) => putParts(g, shapes[i].A, shapes[i].index)); })); };
+  for (const q of G.sort((a, b) => size(b[1]) - size(a[1]))) { if (late()) await breath(); bag.push(q); n += size(q[1]); if (n > 400000 || bag.length >= 60) send(); }
+  send(); await Promise.all(jobs);
 }
 // throw away the ordinary-memory copy of the level's shapes, once they're on the graphics chip
 export function releaseLevelGeometry(meshes, max = 120) {
@@ -98,9 +98,9 @@ export function releaseLevelGeometry(meshes, max = 120) {
   let n = 0, bytes = 0;
   for (const o of meshes) { if (n >= max) break; const g = o.geometry; if (!g || KEEP.has(g) || (g.userData && g.userData.keepCPU) || o.isSkinnedMesh || (g.morphAttributes && Object.keys(g.morphAttributes).length)) continue;
     if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();      // (worked out first: they need the shape)
-    KEEP.add(g); g.__cpuFreed = true; o.userData.cpuFreed = true; n++; compact(g);
+    KEEP.add(g); g.__cpuFreed = true; o.userData.cpuFreed = true; n++; if (!PACKED.has(g)) compact(g);
     for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && a.onUpload) { bytes += a.array.byteLength; a.onUpload(function () { this.array = null; }); a.needsUpdate = true; } }
-  if (n) { SH_TABLE = new Int32Array(0); SH_REMAP = new Uint32Array(0); }      // (share()'s working space, ~22MB at the pub, let go once the level's done: it was kept for the whole game, 2.31.225)
+  if (n) CORE.rest();      // (pack()'s working space, ~22MB at the pub, let go once the level's done: it was kept for the whole game, 2.31.225)
   return n;
 }
 // ...and of the photos inside models (characters, hands, food): only once they're actually on the chip. (Pictures the
@@ -136,8 +136,7 @@ export function releaseLevelCanvases(renderer, uploadMax = 24) {
     let p = props.get(t);
     if ((!p || !p.__webglTexture) && up < uploadMax) { try { renderer.initTexture(t); up++; } catch (e) { LEVELTEX.splice(i, 1); continue; } p = props.get(t); }
     if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) continue;      // (not on the chip yet, or due an update)
-    KEEP.add(t); if (t.source) KEEP.add(t.source);
-    thumbOf(t, im); t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; LEVELTEX.splice(i, 1); n++; freeCanvas(t, im);
+    letCanvasGo(t, im); LEVELTEX.splice(i, 1); n++;
   }
   return n;
 }
@@ -149,6 +148,34 @@ export function uploadNow(renderer, t) {
   const p = renderer.properties.get(t); if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) return false;
   KEEP.add(t); if (t.source) KEEP.add(t.source);
   t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im);
+}
+// (the same, a quarter of the size on the chip where it can be: astc.js. The picture to use in its place, or null: then it's uploadNow's)
+export async function uploadSmall(renderer, t) {
+  const im = t && t.image; if (!im || !isCanvas(im) || typeof WeakRef === 'undefined' || (t.userData && t.userData.keepCPU)) return null;
+  const z = await squeeze(renderer, t); if (!z) return null;
+  KEEP.add(z); KEEP.add(z.source); z.__cvRef = new WeakRef(im); LEVELSRC.add(z.source); freeCanvas(t, im); return z;
+}
+// THE LEVEL'S OTHER PICTURES the same (walls, floors, window views, the cans' labels), before any of them's been sent or drawn, one after another behind
+// the loading screen, each canvas freed as its picture's done: what's held only goes down. Only what's drawn once and never again (__once): not the
+// tellies, the fruit machines' screens or a scoreboard. A sheet of see-through signs too, last, if it's a big one (CLEAR pixels: fine lettering comes out
+// rough in a small one's little copies). Left: a cut-out (its edge is where its see-through passes half), and a picture a shader reads, unless it's marked
+// solid. Whatever can't be is sent as it was (releaseLevelCanvases). alive: this game's still on
+const CLEAR = 1024 * 512, sized = (t) => !!t.image && t.image.width * t.image.height;
+// (a sheet that's one of those: not sent yet, its canvas kept till then. Said by whoever makes it: main.js, atlasSigns)
+export const waitsForBlocks = (t) => canSqueeze() && isCanvas(t.image) && !t.userData.solid && sized(t) >= CLEAR;
+export async function squeezeLevel(renderer, meshes, alive) {
+  if (typeof WeakRef === 'undefined') return 0; const by = new Map(), add = (t, see, cut) => { const im = t && t.isTexture && !t.isRenderTargetTexture && t.image; if (!im || !isCanvas(im) || !im.__once || im.__draw || !im.width) return; let g = by.get(t.source); if (!g) by.set(t.source, g = { ts: new Set(), im, size: sized(t), see: false, cut: false }); g.ts.add(t); g.see = g.see || see; g.cut = g.cut || (cut && !t.userData.solid); };
+  for (const o of meshes) for (const m of [].concat(o.material || [])) if (m) { const see = !!m.transparent, cut = m.alphaTest > 0 || !!m.alphaHash || !!m.uniforms; for (const k of texKeys) add(m[k], see, cut); if (m.uniforms) for (const u of Object.values(m.uniforms)) add(u && u.value, see, cut); }
+  const l = [...by.values()].filter(g => !g.cut && (!g.see || g.size >= CLEAR)).sort((a, b) => a.see - b.see || b.size - a.size);      // (the biggest first: a slow phone only gets through some)
+  return squeezePics(renderer, l.map(({ ts: s, im, see }) => { const ts = [...s]; return [ts, see ? 'clear' : 'level', () => { if (ts.some(x => x.userData.keepCPU)) return; for (const x of ts) KEEP.add(x); letCanvasGo(ts[0], im); }]; }), alive);
+}
+const letCanvasGo = (t, im) => { KEEP.add(t); if (t.source) KEEP.add(t.source); thumbOf(t, im); t.__cvRef = new WeakRef(im); LEVELSRC.add(t.source); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im); };
+// ...and one a level's own shader is handed (the skyline all round the pub and Lidl, 4096 x 288: 5MB): noteLevelTextures looks at a
+// material's ordinary pictures only, so it was kept all game. Only what's drawn once (__once) and never again. A lost 3D context that
+// comes back starts the page again (main.js), which draws it again, exactly the same (tests/skyline.test.mjs)
+export function uploadShaderPics(renderer, meshes) {
+  let n = 0; for (const o of meshes) for (const m of [].concat(o.material || [])) if (m.uniforms) for (const u of Object.values(m.uniforms)) { const t = u && u.value; if (t && t.isTexture && t.image && t.image.__once && t.image.width && uploadNow(renderer, t)) n++; }
+  return n;
 }
 // A canvas drawn once and held by nothing but its texture (textures.js canvasTex, perf.js's sign sheets: marked __once),
 // whose texture has let go of it: its pixels freed now (a canvas sized 0 x 0 keeps no picture), not whenever the browser
@@ -258,9 +285,13 @@ const blank = (what) => { REVIVED.blank++; REVIVED.last = what; if (REVIVED.name
 // new. Not for one with a stand-in (REVIVED.soft): a soft picture for one game beats a restart, and we're told either way. Nor for
 // a relief (bumps, shine): the wall's left flat
 const RELIEF = new Set(['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'specularMap', 'displacementMap']);
+// (not lost either: on the chip under another of the same picture. three.js keeps one there for every texture with the same picture and settings, how often it repeats aside, and one nobody's
+// looked at yet (a far fence) finds it as it's first drawn. Counted as lost, an iPhone's pub kept for the next game was thrown away: tests/keptroom.test.mjs on WebKit)
+const chipKey = (t) => [t.source.id, t.wrapS, t.wrapT, t.wrapR || 0, t.magFilter, t.minFilter, t.anisotropy, t.internalFormat, t.format, t.type, t.generateMipmaps, t.premultiplyAlpha, t.flipY, t.unpackAlignment, t.colorSpace].join();
 export function revive(renderer, root) {
-  const props = renderer.properties, met = new Map(); let n = 0, all = 0;
-  const lost = (kind, t) => { if (t.__gone || (kind === 'tex' && t.image && t.image.__gone)) return true; if (kind !== 'tex' || !stub(t)) return false; const p = props.get(t); return !(p && p.__webglTexture); };
+  const props = renderer.properties, met = new Map(), chip = new Set(); let n = 0, all = 0;
+  each(root, (kind, t) => { if (kind !== 'tex' || t.__gone || !t.source) return; const p = props.get(t), q = props.get(t.source); if (p.__webglTexture && q.__version === t.source.version) chip.add(chipKey(t)); });
+  const lost = (kind, t) => { if (t.__gone || (kind === 'tex' && t.image && t.image.__gone)) return true; if (kind !== 'tex' || !stub(t)) return false; const p = props.get(t); return !(p && p.__webglTexture) && !chip.has(chipKey(t)); };
   each(root, (kind, t, o) => { if (!met.has(t)) { const l = lost(kind, t); met.set(t, l); if (l) { all++; blank(whose(t, o)); t.onUpdate = null; } } if (!met.get(t)) return;
     if (kind === 'tex' && (met.get(t) === 2 || softly(t))) { if (met.get(t) !== 2) { met.set(t, 2); REVIVED.soft++; } return; }
     if (kind === 'tex') { const M = [].concat(o.material || []).filter(m => texKeys.some(k => m[k] === t)); if (M.length && M.every(m => texKeys.every(k => m[k] !== t || RELIEF.has(k)))) { for (const m of M) for (const k of RELIEF) if (m[k] === t) { m[k] = null; m.needsUpdate = true; } if (met.get(t) !== 4) { met.set(t, 4); REVIVED.soft++; } return; } }
@@ -268,20 +299,27 @@ export function revive(renderer, root) {
   if (all) console.warn('memory: ' + all + ' picture(s) or shape(s) from an earlier game had nothing to send: ' + REVIVED.last);
   return n;
 }
-export function freeGame(roots, targets = [], renderer = null) {
+// (stays(kind, x): whether it's the place's, when the place is kept for the next game (main.js keepPlace): left exactly as it is, and still on the list of what's been seen,
+// for when the place goes too. place(kind, x): whether it was made with the place that's going, when that was before this game. only: the place by itself, with no game on: nothing
+// but what's in it and what was made with it. The lobby's people had been made since, and lost their skins with it)
+export function freeGame(roots, targets = [], renderer = null, { stays = null, place = null, only = false } = {}) {
+  const left = { geo: [], mat: [], tex: [] };
   const U = { geo: new Set(), mat: new Set(), tex: new Set() };
   for (const r of roots) if (r && r.traverse) each(r, (kind, x) => U[kind].add(x));
-  for (const kind of ['geo', 'mat', 'tex']) for (const x of SEEN[kind]) U[kind].add(x);
+  for (const kind of ['geo', 'mat', 'tex']) for (const x of SEEN[kind]) if (only && !U[kind].has(x) && !place(kind, x)) left[kind].push(x); else U[kind].add(x);
+  const its = (kind, x) => (!only && x.id >= MARK[kind]) || (!!place && place(kind, x));
   const out = { geo: 0, mat: 0, tex: 0, kept: 0, limbo: 0, rt: 0, now: 0 };
   // (each batch of copies has a list of places of its own, and each body its bones, on the chip too: gone with it. Both can be sent again)
   for (const r of roots) if (r && r.traverse) r.traverse(o => { try { if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); } catch (e) {} });
   // (a list of corners a shape that's staying uses as well: that shape waits with it, never half gone)
-  const staying = new Set(), own = (kind, x) => !SHARED.has(x) && x.id >= MARK[kind] && !(x.userData && x.userData.keep) && goesNow(kind, x);
-  for (const x of U.geo) if (!own('geo', x)) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
+  const staying = new Set(), own = (kind, x) => !SHARED.has(x) && its(kind, x) && !(x.userData && x.userData.keep) && goesNow(kind, x);
+  for (const x of U.geo) if (!own('geo', x) || (stays && stays('geo', x))) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
+  for (const x of left.geo) for (const a of [x.index, ...Object.values(x.attributes)]) if (a) staying.add(a);
   const alone = (x) => ![x.index, ...Object.values(x.attributes)].some(a => a && staying.has(a));
   for (const kind of ['geo', 'mat', 'tex']) for (const x of U[kind]) {
+    if (stays && stays(kind, x)) { left[kind].push(x); out.kept++; continue; }
     if (kind === 'tex' && (x.__onRedraw || x.__packedSigns)) { x.__onRedraw = null; x.__packedSigns = null; x.__packedN = 0; }      // (perf.js's packed signs: that game's own, held by a picture that can outlive it)
-    const mine = x.id >= MARK[kind], keepFlag = !!(x.userData && x.userData.keep);
+    const mine = its(kind, x), keepFlag = !!(x.userData && x.userData.keep);
     // (a body's skin already on the chip has let go of its spare copy the same way (ragdoll.js skinOf, phoneNormal): somebody whose model came
     // DURING this game had theirs thrown away here, with nothing left to send again, and stood in the next one as a solid black shape)
     const freed = KEEP.has(x) || (kind === 'tex' && x.isDataTexture && !!x.image && x.image.data === null) || !!x.__cpuFreed || !!x.__cvRef || !!(x.source && KEEP.has(x.source)) || stub(x);
@@ -291,9 +329,10 @@ export function freeGame(roots, targets = [], renderer = null) {
     try { x.dispose(); out[kind]++; } catch (e) {}
   }
   for (const rt of targets) { if (!rt || rt.__keep || (rt.texture && rt.texture.userData && rt.texture.userData.keep)) continue; try { rt.dispose(); out.rt++; } catch (e) {} }
-  for (const kind of ['geo', 'mat', 'tex']) SEEN[kind].clear();      // (nothing of that game held here any more: the next one's noted as it's seen)
-  LEVELTEX.length = 0; SH_TABLE = new Int32Array(0); SH_REMAP = new Uint32Array(0);
+  for (const kind of ['geo', 'mat', 'tex']) { SEEN[kind].clear(); for (const x of left[kind]) SEEN[kind].add(x); }      // (nothing of that game held here any more: the next one's noted as it's seen)
+  if (stays) { for (let i = LEVELTEX.length - 1; i >= 0; i--) if (!stays('tex', LEVELTEX[i])) LEVELTEX.splice(i, 1); } else LEVELTEX.length = 0; CORE.rest();
   return out;
 }
 // (a game starting: what's made from here on is that game's (a cache made before it is kept as it is, above))
 export function markGame() { MARK = ids(); TOLD = 0; return MARK; }
+export const idsNow = ids;

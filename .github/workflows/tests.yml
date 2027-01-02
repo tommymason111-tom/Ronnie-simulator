@@ -10,8 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: sg4, t: "demo4g", b: chromium, DEMO: "match", DEMO_MODE: "snd", DEMO_NET: "g4", DEMO_PLACE: "pub", DEMO_SOFT: "7" }
-          - { n: drop, t: "demo4g", b: chromium, DEMO: "drop", DEMO_NET: "g4" }
+          - { n: dingersopen, t: "dingersopen", b: chromium }
+          - { n: dingersopen1, t: "dingersopen", b: chromium, X: "2" }
     defaults:
       run:
         working-directory: tests
@@ -25,8 +25,4 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          DEMO: ${{ matrix.DEMO }}
-          DEMO_MODE: ${{ matrix.DEMO_MODE }}
-          DEMO_NET: ${{ matrix.DEMO_NET }}
-          DEMO_PLACE: ${{ matrix.DEMO_PLACE }}
-          DEMO_SOFT: ${{ matrix.DEMO_SOFT }}
+          X: ${{ matrix.X }}

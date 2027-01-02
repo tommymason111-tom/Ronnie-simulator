@@ -1,0 +1,4 @@
+const R = new URL('../../', import.meta.url).pathname; const { launch, newPage, startGame, sleep } = await import(R + 'tests/lib/game.mjs');
+const b = await launch(), p = await newPage(b, { width: 390, height: 844, mobile: true, dsf: 2 }); await startGame(p, { place: 'pub', mode: process.argv[2] }); await sleep(6000); await p.evaluate(() => RS.scene.traverse(o => { if (o.isSprite && o.renderOrder === 15) o.layers.mask = 0; })); await sleep(1500);
+const pic = (n) => p.screenshot({ path: (process.env.OUT || '/tmp/menus') + '/' + n + '.png' }); await pic('clean_hud');
+await p.evaluate(() => { const keep = new Set(); for (const c of document.querySelectorAll('canvas')) if (c.width > 300) for (let e = c; e; e = e.parentElement) keep.add(e); for (const e of document.querySelectorAll('body *')) if (!keep.has(e)) e.style.setProperty('visibility', 'hidden', 'important'); }); await sleep(300); await pic('clean_bare'); await b.close(); console.log('ok'); process.exit(0);

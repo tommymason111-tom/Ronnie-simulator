@@ -12,9 +12,11 @@ A comedy eating game in plain HTML and JavaScript (three.js r170 and cannon-es f
 Every update bumps the version (`2.23.x` from the merge on).
 
 - **To bump:**
-  1. Edit `GAME_VERSION` in `js/menu.js` (and add a line to the update notes under it).
+  1. `python3 tools/release/bump.py . <version> "note" ["note"...]` (`GAME_VERSION` in `js/menu.js`, the notes in `js/updates.js`).
   2. Run `python3 tools/stamp.py`. This writes `version.json` and the `?v=` cache-busters in `index.html`.
 - Every page load checks `version.json` and reloads itself into a newer version, so players are moved onto it as soon as they open the game.
+
+- **One bigger update a day** (owner, 2026-12-28), with one set of checks for everything in it, not one for each change. Straight away only for: a crash or something broken in the live game, or when the owner asks for it now. How to put one out: `tools/release/README.md`.
 
 ## Rules from the owner
 
@@ -28,13 +30,13 @@ Every update bumps the version (`2.23.x` from the merge on).
   - It has a map picker, including a blank test grid (`js/levels/grid.js`).
   - Its 👥 MULTIPLAYER page opens a test room (`?devmp=N` or `sessionStorage rs_devmp_req`, allowed by `sessionStorage rs_devmp_ok`): you host a real room and N fake players (1 to 19, `js/fakeplayers.js`) join it. They ready up, walk the map on real paths and play along (Prop Hunt, Imposter, Boss Fight, the ready card). They come back after each game (`sessionStorage rs_fakes`); the lobby's green bar adds or removes them. `tests/fakeplayers.test.mjs` (`FAKES=`).
 - **Server (Cloudflare Worker):** `ronnie-mp12.ronnie-sim.workers.dev` (20 players a room, rooms in Western Europe, a 60 s silence limit, saved player IDs, host handover, grab ownership, `/locks` for the dev menu's mode locks; deployed 2026-12-07). `server/worker.js` is its code (deploy steps in `server/README.md`). The old 6-player `ronnie-mp` server isn't used by the game any more. Ask the owner before deploying a server. Test a relay from a browser (Playwright): Node's own WebSocket skips the session's proxy.
-- **Real voices (ElevenLabs):** `js/voices.js`. Characters in `VOICED` (Tommy, Ronnie and the narrator) speak their lines from pre-made clips only (`assets/voices/<char>/<hash>.mp3`, made with `python3 tools/voices.py <char> "<ElevenLabs voice name or id>" --emphasis` from `tools/voice_lines/<char>.json`; `--emphasis` is eleven_v3, the model for every new clip, with an audio tag per line: a line's own `tag` in the json wins; **Ronnie and Tommy** are the exceptions: `tools/voices.py` `CHARS` always makes them with the owner's pick, eleven_multilingual_v2 stability 0.6, similarity 1.0, style 0, no audio tags (Tommy = the cloned voice "Tommy", `aAMpOb3QMsx7SxE7WkuG`; mostly-ALL-CAPS lines are sent in sentence case, the game's text and the clip hash don't change); `--regen` remakes every clip). Nothing is made live: typed chat is never spoken (the owner's call) and a line with no clip is shown silently, so the game never calls the server's `/tts`. A *stage direction* in anyone's line is said by the narrator (`js/narration.js` `DIRECTIONS`/`lineParts`; the character's clip is their words alone; bubbles and captions show it in italics). The narrator (`js/narrator.js`, ElevenLabs' premade Brian, `nPczCjzI2devNBz1zQrb`) reads Date Night's narration, directions, attack cards, banners with fixed words, power-ups and each mode's calls; its own slider in the sound mix (0 = off), quiet during voice chat, never over a character (it waits, or is turned down). `node tools/narrator_lines.mjs` / `node tools/ronnie_lines.mjs` write the lines files; `tests/narrator.test.mjs`, `tests/ronnie.test.mjs`.
+- **Real voices (ElevenLabs):** made beforehand, never live; typed chat is never spoken. Who, which voice, how: `docs/modes/voices.md`. More than a few clips needs the owner's OK.
 
 ## Where things are
 
 **Characters or animation** (emotes, hands, grips, rig, skin, clothing): load `CHARACTER_ANIMATION_STANDARDS.md` first.
 
-`docs/WHERE.md` is the map of the code (one entry per system, with its files and tests). Don't read it all: grep it for the feature you're touching. When you add a system, add its entry there, not here.
+**Start with the short page for the mode or area: `docs/modes/README.md`.** For anything it doesn't answer, `python3 tools/where.py <word>` lists the map entries, scripts and tests about it, one short line each, and `-n <number>` prints an entry. `docs/WHERE.md` is the full map (one entry per system): never print it or grep it bare. When you add a system, add its entry there, not here.
 
 ## Working cheaply (the owner's rule: use as few tokens as possible)
 
@@ -42,11 +44,23 @@ Every update bumps the version (`2.23.x` from the merge on).
 - **At most 3 agents at once**, one per area of the game. Queue the rest. More than that starves the test machine (crashed tests, reruns) and burns the usage limit.
 - **Group requests by area** into one agent's brief; send a follow-up to the agent already in that area instead of starting a new one.
 - **Agents:** read only the lines you need (grep first); run browser tests one at a time, in the foreground, piped through `tail -15`; report once, at the end, in under 12 lines. Don't stop to wait on background work.
+- **Which helper:** `builder` (design-heavy or risky) and `quick` (small, clear jobs, a cheaper model) are in `.claude/agents/`: they load only the file and shell tools, not every connector. Use them, not the general one. Their rules are `docs/modes/RULES.md`, so a brief is only the goal, the worktree, the page to read and what's been ruled out.
+- **A new chat for each big job:** everything it needs is in the repo (`docs/modes/`, `docs/wiki/`, `DEVELOPMENT_STATUS.md`, `tools/release/`), never only in a chat's own folder.
 - **Models:** routine work (small fixes, test runs, renames, mechanical edits) goes to an agent on a cheaper model (`sonnet`, or `haiku` for lookups). Keep the strongest model for design-heavy or risky work.
 - **Screenshots:** look at one or two key shots per change, not every one.
 - **Merging:** merge and test agents' work in a scratch worktree, and move the live branch only when it's ready to push (the stop hook nags about anything unpushed or uncommitted in the main checkout). Don't `cd` into an agent's worktree.
-- **Printing:** never print whole long lines (`js/menu.js` line 4, `GAME_WHEN`, is huge): use `cut -c1-200`.
+- **Printing:** never print whole long lines: use `cut -c1-200`. Never open `js/updates.js` (276 KB of old notes).
 - **Sound effects:** CC0 / public-domain recordings are allowed (the owner's call, 2.31.69 on), listed with their source in `assets/sfx/CREDITS.md`.
+
+## Testing rules (the owner's, 2026-12-23: they come before anything below)
+
+- First write one line: what you think is wrong, and the smallest test that proves it.
+- One test, one map, one mode, on your own machine, under 90 seconds. Example: `MEM=solo1 PLACES=pub MODES=snd PLAY_S=6 node tests/run.mjs memsweep`
+- Stop at the first failure, fix it, rerun only that test. Compare old and new code before claiming a cause or a fix.
+- After two failed fixes, stop guessing and measure what holds the memory.
+- Don't judge FPS on cloud machines. Count draw calls, triangles and MB.
+- Don't use GitHub Actions to investigate. Put `[skip ci]` on work in progress. Run the full suite once per release and let it finish before pushing again.
+- **The quick check** (`tests/quickmem.test.mjs`, the pub's free roam unless `PLACES=` / `MODES=` say): `QM=load` (each loading step's peak, 2 players), `QM=players FAKES=2,20` (MB per player; up to 50 in the test's own room only), `QM=repeat` (the same game three times), `QM=frame` (draws and triangles at WebGL itself; `TOP=1` lists the biggest), `QM=meter` (the meter itself, 6 s). Its limits are the numbers reached: they only ever go down.
 
 ## Testing
 
