@@ -21,10 +21,12 @@ const port = typeof MessageChannel !== 'undefined' ? (() => { const c = new Mess
 // (how long there is to work between two turns, once turns are dear: 0 while they're cheap. For whoever cuts its own work up: astc.js)
 export const dear = () => slice > SLICE * 1.7 ? slice : 0;
 export const late = () => performance.now() - since > slice;
+// (holdFor: PLAY's been tapped with a place half made behind it. Nothing more of it till what the tap's for is on the screen: RACE A MATE's first page, js/menu.js go. A second and a half at most)
+let held = null; export const holdFor = (p) => { const q = held = Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, 1500))]).then(() => { if (held === q) held = null; }); return q; };
 export function breath() {
   if (typeof window !== 'undefined') window.__turns = (window.__turns || 0) + 1;      // (work being got on with: menu.js, the watch on a load after the phone closed it)
   if (typeof window !== 'undefined' && window.__noBreath) return Promise.resolve();      // (a test comparing the build with itself: nothing else gets in between)
-  const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { since = performance.now(); const cost = since - t, most = Math.max(MOST, Math.min(1000, cost)); if (quick) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost * 3)); else if (half) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost)); });
+  const t = performance.now(); return new Promise(r => { if (!port || ++n % 8 === 0) setTimeout(r, 0); else if (wait) wait.push(r); else { wait = [r]; port.postMessage(0); } }).then(() => { const cost = performance.now() - t; return held ? held.then(() => cost) : cost; }).then((cost) => { since = performance.now(); const most = Math.max(MOST, Math.min(1000, cost)); if (quick) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost * 3)); else if (half) slice = Math.min(most, Math.max(SLICE, slice * 0.8, cost)); });
 }
 // something long made with turns of its own in between: const turn = turns(); then await turn() between its steps (turn(true): one now, late or not; the first of all is).
 // A turn can take a slow machine longer than the work it came after: so, twice what the last one cost, never under 50 ms, never over 120

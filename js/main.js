@@ -43,7 +43,7 @@ import { SQUAD } from './squad.js';
 import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
-import { late, breath, hurry, behind, nobodyFirst, goFirst, isIn, isFirst, after } from './breath.js';
+import { late, breath, hurry, behind, nobodyFirst, goFirst, isIn, isFirst, after, holdFor } from './breath.js'; window.__holdFor = holdFor;
 import { takeOn, letOff } from './crew.js';
 import { haveReady, putUp, isReady } from './readymade.js';
 import { UNWANTED } from './levels/standin.js';
@@ -168,16 +168,18 @@ function sweepUp(ms = 0) { return (window.__swept = (ms ? new Promise(r => setTi
 // WHILE THEY'RE ON THE MENUS (the owner, 25 Dec: "everything spawns in before you even look at it"): what the game that's picked needs first comes before everybody else's
 // models and the voices, straight after the menus' own pictures (js/ahead.js): the place's own things, its food, then its people, in the order runGame asks for them (and the place itself, when it's saved ready made: readymade.js, upAhead below). Somewhere else
 // picked: that one's, once it's stayed picked for a second. (tests/firstgame.test.mjs, the 'menus' part)
+// (what to get ready: what's picked. Or RACE A MATE, for somebody who played that last and hasn't picked anything since the page opened: the menus always open on the pub, and by the time they've found the race it's up. In a room it's whatever the host picks)
+let RACED = (() => { try { return JSON.parse(localStorage.getItem('rs_menu') || '{}').mode === 'trolley'; } catch (e) { return false; } })(); const wanted = () => { const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(), N = window.ronnieMP && window.ronnieMP.net; if (!p || !p.place) return null; if (RACED && (p.place !== 'pub' || p.mode !== 'everyone' || N && N.connected)) RACED = false; return RACED ? { place: 'shop', mode: 'trolley' } : p; };
 let aheadOf = '', aheadSeen = ''; const menuFirst = window.__straight === false && !GAME.busy ? goFirst('this game', 30000) : null; async function gameAhead(now) {
-  const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place || !p.mode) return;
-  const k = p.place + ' ' + p.mode; if (k !== aheadSeen && !now) { aheadSeen = k; return; } if (k === aheadOf) return; aheadOf = aheadSeen = k;
+  const p = wanted(); if (!p || !p.mode) return;
+  const k = p.place + ' ' + p.mode; if (k !== aheadSeen && !now && !isRace(p.mode)) { aheadSeen = k; return; } if (k === aheadOf) return; aheadOf = aheadSeen = k;
   const M = window.ronnieMP, N = M && M.net, salad = p.mode === 'salad' || p.place === 'bowl', trolley = p.mode === 'trolley', fives = salad || trolley || p.mode === 'fives' || p.place === 'cage', folk = whoFor(salad ? 'salad' : fives && !trolley ? 'fives' : p.mode, p.place, { me: (N && N.char) || (M && M.char && M.char().id) || 'ronnie', room: N && N.connected ? [...N.players.values()].map(q => q.char).filter(Boolean) : [] });
   const first = goFirst('this game', 45000), quiet = goFirst('the people', 90000), theirs = [...folk.now, ...folk.then.slice(0, fives ? 10 : folk.some)]; sooner([...folk.now, ...folk.then].map(urlOf));
-  try { if (trolley) { const F = await import('./trolley/index.js').then(m => m.ready(!!(KEPT && KEPT.kit))).catch(() => null); if (NEW_ITEMS) await preloadItems(p.place); const R = haveReady(p.place, true); if (R) await Promise.race([R.here, new Promise(r => setTimeout(r, 25000))]); if (F) await F.rest; return; }      // (all the race is made of, so it can be put up behind the lobby: upAhead)
+  try { if (trolley) { const R = haveReady(p.place, true), [F] = await Promise.all([import('./trolley/index.js').then(m => m.ready(!!(KEPT && KEPT.kit))).catch(() => null), NEW_ITEMS && preloadItems(p.place), R && Promise.race([R.here, new Promise(r => setTimeout(r, 25000))])]); if (F) await F.rest; return; }      // (all the race is made of, side by side, so it can be put up behind the lobby: upAhead)
     if (fives) { await import(salad ? './salad/index.js' : './fives/index.js').then(m => m.ready()).catch(() => {}); return; } if (!NEW_ITEMS) return;  await preloadItems(p.place); { const R = KEEPS.has(p.place) && haveReady(p.place, true); if (R) await Promise.race([R.here, new Promise(r => setTimeout(r, 25000))]); } if (!sdMode(p.mode)) await preloadItems(p.place, [...JUNK_TYPES, ...FIRST_FOOD]); }
   finally { first(); bring(theirs); const t0 = performance.now(); (async () => { while (performance.now() - t0 < 50000 && !GAME.busy && aheadOf === k && !theirs.every(folkHere)) await new Promise(r => setTimeout(r, 200)); quiet(); })(); }
 }
-after('the title', 'the pages').then(() => { const go = (now) => gameAhead(now).catch(e => console.warn('ahead', e)); go(true); if (menuFirst && !aheadOf) menuFirst(); setInterval(() => { go(); upTick(); }, 1000, false); });
+after('the title', 'the pages').then(() => { const go = (now) => gameAhead(now).catch(e => console.warn('ahead', e)); go(true); if (menuFirst && !aheadOf) menuFirst(); let n = 0; setInterval(() => { const p = wanted(); if (++n % 4 && !(p && isRace(p.mode))) return; go(); upTick(); }, 250, false); });      // (RACE A MATE's begun on as it's picked; anything else once it's stayed picked for a second)
 const FIRST_FOOD = ['burger', 'pizza', 'doughnut', 'can', 'burger', 'doughnut', 'hotdog', 'fries', 'chicken', 'kebab', 'cookie', 'taco', 'pizza', 'burger'];      // (what a small place starts with)
 // THE PLACE IS KEPT FROM ONE GAME TO THE NEXT (the owner, 25 Dec: "everything to happen instantly within 2.5 seconds"). Leaving a game ends it exactly as ever: its people, food, modes, sound,
 // timers and hooks all go, and what it left in the place comes out again (js/madeplace.js putBack: the place is put back piece by piece as it was the moment it was made). The place itself stays,
@@ -188,7 +190,7 @@ const isMatch = (m) => m === 'fives' || m === 'salad' || m === 'trolley';      /
 const isRace = (m) => m === 'trolley';
 const KEEPS = new Set(['pub', 'shop', 'garden', 'bedroom', 'restaurant']), KEEP_MS = 240000; let KEPT = null, keptT = 0, heapT = 0, awayAt = 0;
 const developing = () => { try { return !!window.__fakes || !!sessionStorage.getItem('rs_fakes') || (sessionStorage.getItem('rs_dev') === '1' && window.__keepPlace !== true); } catch (e) { return false; } };
-const canKeep = () => window.__keepPlace !== false && !window.__glLost && !window.__needReload && !vrOn() && !(renderer && renderer.xr.isPresenting) && !developing(), keepable = (W) => !!(W.P || W.kit) && canKeep();      // (kit: RACE A MATE's Lidl with the whole race got ready in it, js/trolley/index.js ahead: played once, never kept from one game to the next)
+const canKeep = () => window.__keepPlace !== false && !window.__glLost && !window.__needReload && !vrOn() && !(renderer && renderer.xr.isPresenting) && !developing(), keepable = (W) => !!(W.race ? W.kit : W.P) && canKeep();      // (kit: RACE A MATE's Lidl with the whole race got ready in it, js/trolley/index.js ahead. It's put by again as a game of it ends: park)
 // (short of memory: what the page holds once the game that's just ended has been swept up, as the safety net reads it (__memNet, above))
 function keepPlace(W) { dropPlace(); KEPT = W; clearTimeout(keptT); keptT = setTimeout(() => dropPlace('kept long enough'), KEEP_MS);
   clearTimeout(heapT); heapT = setTimeout(() => { const h = heapNow(); if (KEPT && h && Math.min(h, ...MEMNET.heaps.slice(-3)) > 520) dropPlace('memory ' + Math.round(h) + 'MB'); }, 15000); }
@@ -200,9 +202,9 @@ function takePlace(SEL) {
   KEPT = null; clearTimeout(keptT); clearTimeout(heapT); window.__placeKept = (window.__placeKept || 0) + 1; return W;
 }
 // (what's the place's, on the graphics chip: noted, made while it was being made, or in it now)
-function placeOwn({ P, since, top, scene }) {
+function placeOwn({ P, since, top, scene, also = [] }) {
   const now = new Set(); scene.traverse(o => { if (o.geometry) now.add(o.geometry); for (const m of [].concat(o.material || [])) if (m) { now.add(m); for (const k in m) if (m[k] && m[k].isTexture) now.add(m[k]); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) now.add(v); } } });
-  return (kind, x) => (x.id >= since[kind] && x.id < top[kind]) || now.has(x) || P.geos.has(x) || P.mats.has(x) || P.texs.has(x);
+  return (kind, x) => (x.id >= since[kind] && x.id < top[kind]) || now.has(x) || P.geos.has(x) || P.mats.has(x) || P.texs.has(x) || also.some(([a, b]) => x.id >= a[kind] && x.id < b[kind]);
 }
 // (gone: just as a game's own world goes when it ends)
 function dropPlace(why) {
@@ -218,8 +220,8 @@ const UPS = window.__upStats = { n: 0, done: 0, off: 0, ms: 0, rest: '', bad: ne
 try { if (sessionStorage.getItem('rs_upping')) { sessionStorage.removeItem('rs_upping'); sessionStorage.setItem('rs_noup', '1'); } } catch (e) {}
 document.addEventListener('pointerdown', () => { if (UPS.rest && !/memory/.test(UPS.rest)) UPS.rest = ''; }, { capture: true, passive: true });
 function upTick() {
-  const C = window.MenuCore, p = C && C.pick && !GAME.busy && !C.going() && !C.gone() && C.pick(); if (!p || !p.place || document.querySelector('#loadscreen.on') || isFirst('their car')) return; const race = isRace(p.mode); if (UP && (UP.place !== p.place || UP.race !== race)) UP.stop();      // (behind the loading screen and no game going: the phone closed one, and it's on its way back in. Nothing else gets in the way of that. Nor of somebody stood waiting for their car, js/garage3d.js)
-  const k = p.place + (race ? ' race' : ''); if (k !== upSaw) { upSaw = k; upN = 0; return; } if (++upN < 2 || UP || UPS.rest || UPS.bad.has(k) || document.hidden || isMatch(p.mode) && !race || !KEEPS.has(p.place) || !isReady(p.place) || KEPT && KEPT.place === p.place && !!KEPT.race === race || !canKeep() || !inAlready(p.place)) return;
+  const p = wanted(); if (!p || document.querySelector('#loadscreen.on') || isFirst('their car')) return; const race = isRace(p.mode); if (UP && (UP.place !== p.place || UP.race !== race)) UP.stop();      // (behind the loading screen and no game going: the phone closed one, and it's on its way back in. Nothing else gets in the way of that. Nor of somebody stood waiting for their car, js/garage3d.js)
+  const k = p.place + (race ? ' race' : ''); if (k !== upSaw) { upSaw = k; upN = 0; if (!race) return; } if (++upN < 2 && !race || UP || UPS.rest || UPS.bad.has(k) || document.hidden || isMatch(p.mode) && !race || !KEEPS.has(p.place) || !isReady(p.place) || KEPT && KEPT.place === p.place && !!KEPT.race === race || !canKeep() || !inAlready(p.place)) return;
   if (!heapNow() && MEMNET.games && !MEMNET.places.has(p.place)) return; try { if (sessionStorage.getItem('rs_noup')) return; } catch (e) {}
   const R = haveReady(p.place, true); if (R && R.whole) upAhead(p.place, race).catch(e => console.warn('ahead', e));
 }
@@ -234,7 +236,7 @@ async function upAhead(place, race = false) {
     quality.attach({ renderer, scene, camera: cam, room }); quality.detach(); hideBehindWalls(renderer, scene, room, levelMeshes); letGoWalls(); if (race) W.rts = new Set([...renderer.__rtUsed].filter(rt => !W.rts0.has(rt))); else await noted(W); mark('noted');
     // (what's left, in the game's own order, and no further than PLAY: runGame goes on from wherever this got to)
     if (!enough() && quality.PHONE) { await squeezeLevel(renderer, levelMeshes, () => !enough()); if (!enough()) W.squeezed = true; mark('pictures small'); }
-    if (race) { const F = await import('./trolley/index.js').then(m => m.ready()); if (enough()) return; W.kit = await F.ahead({ scene, room, weather: W.weather, renderer, send: (how) => sendFresh(W, cam, off, how) }, off); mark('the race'); if (W.kit) { W.rts = new Set([...renderer.__rtUsed].filter(rt => !W.rts0.has(rt))); UPS.done++; } else if (!off()) throw new Error('the race'); return; }      // (the country, everybody's cars and the lot: PLAY goes straight to it. Wanted in the middle, it's finished off first)
+    if (race) { const F = await import('./trolley/index.js').then(m => m.ready()); if (enough()) return; W.weather.begin(false, 'sunny', true); await W.weather.shaded; if (enough()) return; W.kit = await F.ahead({ scene, room, weather: W.weather, renderer, send: (how) => sendFresh(W, cam, off, how) }, off); mark('the race'); if (W.kit) { await noted(W); UPS.done++; } else if (!off()) throw new Error('the race'); return; }      // (the country, everybody's cars and the lot: PLAY goes straight to it. Wanted in the middle, it's finished off first)
     if (!enough()) await sendFresh(W, cam, enough); mark('sent'); if (!enough()) { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); await foodsReady(foodFor(room)); if (!sdMode(window.MenuCore.pick().mode)) await foodPictures(enough); }      // (Search & Destroy clears it all away)
     mark('food');
     if (!enough()) await warmFirst(renderer, scene, cam); mark('shaders'); if (!enough()) UPS.done++;
@@ -242,7 +244,7 @@ async function upAhead(place, race = false) {
   finally { behind(false); if (cam) warmGone(W.scene, cam); UPS.ms = performance.now() - t0; if (off()) UPS.off++; if (W) { keepPlace(W); if (off()) dropPlace('not wanted any more'); } if (window.__crashStep === 'lobby: putting up the ' + place) window.__crashStep = step; try { sessionStorage.removeItem('rs_upping'); } catch (e) {} UP = null; end(); }
 }
 // (how a place is now, with nobody in it yet: how it's put back)
-async function noted(W) { W.P = noteMade(W.scene, W.room); W.rts = new Set([...renderer.__rtUsed].filter(rt => !W.rts0.has(rt))); if (!W.top) W.top = idsNow(); if (late()) await breath(); }
+async function noted(W) { W.P = noteMade(W.scene, W.room); W.rts = new Set([...renderer.__rtUsed].filter(rt => !W.rts0.has(rt))); if (!W.top || W.race) W.top = idsNow(); if (late()) await breath(); }
 // (the food's pictures: small and sent, as runGame has them by the time any of it's put out. What they've got to is on the pictures themselves)
 async function foodPictures(stop) {
   const L = newPictures(); if (quality.PHONE) await squeezePics(renderer, L.map(t => [[t], 'level']), () => !stop());
@@ -258,7 +260,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { awa
 async function runGame(SEL) {
 const got = (k) => performance.mark('run: ' + k);      // (how far a load had got, for a test or a trace that finds it slow)
 // (RACE A MATE on your own: its own first page is there as PLAY's pressed, and everything below goes on behind it: menu.js go, js/trolley/index.js front)
-let FRONT = null; const tapped = !!(navigator.userActivation && navigator.userActivation.hasBeenActive), frontIn = window.__first ? window.__first.then(f => { FRONT = f; }) : null; window.__first = null;
+RACED = false; let FRONT = null; const tapped = !!(navigator.userActivation && navigator.userActivation.hasBeenActive), frontIn = window.__first ? window.__first.then(f => { FRONT = f; }) : null; window.__first = null;
 if (UP) { if (UP.place === SEL.place && UP.race === isRace(SEL.mode) && (UP.race || !isMatch(SEL.mode))) UP.want(); else UP.stop(); await UP.done; }      // (being put up already: it's finished off, or stopped)
 const kept = takePlace(SEL), saved = !kept && readyFor(SEL) ? haveReady(SEL.place) : null;
 nobodyFirst();      // (the title's Ronnie, half made: nothing of the game's waits for him, breath.js)
@@ -316,7 +318,7 @@ if (window.__onMade) window.__onMade(scene, room);      // (the place is made, a
 weather.begin(!!(heldNet && heldNet.connected && !heldNet.host), trolleyOn ? 'sunny' : null);      // (this game's sky: rolled here, or the host's: weather.js)
 await weather.shaded;      // (and its sun's shadows drawn, before anybody's in it: sunlight.js)
 // (RACE A MATE, and it wasn't got ready behind the lobby: all of it now, in one go)
-let KIT = W.kit || null; W.kit = null; if (trolleyOn && !KIT) { await fivesIn; if (quality.PHONE && !W.squeezed) { await squeezeLevel(renderer, levelMeshes, () => true); W.squeezed = true; } got('the race'); if (FIVES) KIT = await FIVES.ahead({ scene, room, weather, renderer, send: (how) => sendFresh(W, camera, () => false, how) }).catch(e => { console.warn('the race ahead', e); return null; }); }
+let KIT = W.kit || null; W.kit = null; if (trolleyOn && !KIT) { await fivesIn; if (quality.PHONE && !W.squeezed) { await squeezeLevel(renderer, levelMeshes, () => true); W.squeezed = true; } got('the race'); if (FIVES) KIT = await FIVES.ahead({ scene, room, weather, renderer, send: (how) => sendFresh(W, camera, () => false, how) }).catch(e => { console.warn('the race ahead', e); return null; }); if (KIT) await noted(W); }
 room.camera = camera;              // (the level's light pool follows whoever's looking)
 if (late()) await breath();
 got('place'); const player = new Player(renderer, scene, camera); if (late()) await breath();
@@ -1266,7 +1268,7 @@ const director = new Director({
   // SEARCH AND DESTROY (solo with bots, or a room): the whole game lives in snd.js; its bots are drawn like other players
   makeSnd: () => new (director.gg ? GunGame : SearchDestroy)({ scene, room, player, net, mp, words, renderer, camera, items, crumbs, director, banner, selfBody: () => selfBody, showBanner: (a, b, o) => showBanner(a, b, o), makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null }),
   // 5-A-SIDE (the cage, solo with bots or a room): the whole game lives in js/fives/index.js, which is only fetched for it
-  makeFives: () => { const front = FRONT; FRONT = null; if (FIVES) return FIVES.start({ kit: KIT, front, scene, room, player, net, mp, renderer, items, director, touch, weather, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
+  makeFives: () => { const front = FRONT; FRONT = null; if (FIVES) return FIVES.start({ kit: KIT, front, scene, room, player, net, mp, renderer, items, director, touch, weather, makePuppet: (p) => net.makeAvatar ? net.makeAvatar(p) : null, send: warmUpload, leave: () => leaveGame(), ids: idsNow, ours: (a, b) => W.also.push([a, b]), again: () => hostNewGame(saladOn ? 'salad' : trolleyOn ? 'trolley' : 'fives'), pause: () => setPaused(true) });
     import(MATCH).then(m => m.ready()).then(m => { FIVES = m; if (!gone && isMatch(director.mode) && !director.fives) director.start(director.mode); }).catch(e => console.error('fives', e)); return null; },
   hint: (t) => touch.hint(t),
   stageName: () => stageNameOf(G.stage), stageNo: () => G.stage,
@@ -3144,7 +3146,7 @@ window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle
 // level on the chip, its sounds, its people, its listeners and timers: js/lifetime.js) goes.
 let gone = false;
 function exitGame(to = 'title', o = {}) {
-  if (gone) return false; gone = true; const stays = keepable(W);      // (the place is kept for the next game: keepPlace)
+  if (gone) return false; gone = true; let race = null; if (W.race && W.P && canKeep()) try { const f = director.fives; race = f && f.park ? f.park() : null; } catch (e) { console.warn('the race put by', e); } const stays = W.race ? !!race : keepable(W);      // (the place is kept for the next game: keepPlace. And the race in it)
   window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
   const took = window.__lastExit = {}, step = (k, f) => { const t0 = performance.now(); try { f(); took[k] = Math.round(performance.now() - t0); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
   step('loop', () => { renderer.setAnimationLoop(null); FRAMES.on = false; while (FRAMES.q.length) FRAMES.next(); }); step('tune', titleAhead);      // (the menus' tune, if the game let go of it: audio.js)
@@ -3166,13 +3168,13 @@ function exitGame(to = 'title', o = {}) {
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)
   step('graphics', () => { const mine = [banner, director.receipt, menuCam, thirdCam];
-    if (stays) { weather.end(); const out = putBack(W.P, W.from), place = placeOwn(W); window.__lastScene = new WeakRef(player.rig); window.__lastFree = freeGame([...out, camera, ...mine], [...renderer.__rtUsed].filter(rt => !W.rts.has(rt)), renderer, { stays: place }); takeApart([...out, camera, ...mine]); renderer.renderLists.dispose(); }
+    if (stays) { weather.end(); const out = putBack(W.P, W.from); if (race) { race.forget(out); for (const t of race.rts()) W.rts.add(t); } const place = placeOwn(W); window.__lastScene = new WeakRef(player.rig); window.__lastFree = freeGame([...out, camera, ...mine], [...renderer.__rtUsed].filter(rt => !W.rts.has(rt)), renderer, { stays: place }); takeApart([...out, camera, ...mine]); renderer.renderLists.dispose(); }
     else letPlaceGo(W, [camera, ...mine], [...renderer.__rtUsed]);
     renderer.__rtUsed.clear(); if (stays) for (const rt of W.rts) renderer.__rtUsed.add(rt); });
   step('canvas', () => { renderer.domElement.style.display = 'none'; });
   step('place', () => { if (!stays && room.drop) room.drop(); });
   step('page', () => { window.__lastLife = window.__life.end(); });
-  GAME.exit = null; GAME.busy = false; hurry(false); window.__gameOn = false; if (stays) keepPlace(W);
+  GAME.exit = null; GAME.busy = false; hurry(false); window.__gameOn = false; if (stays) { W.kit = race; keepPlace(W); }
   step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });
   if (GAME.left) GAME.left();
   GAME.clear = sweepUp(300);      // (once this one's really over: nothing above still has hold of it)
@@ -3247,7 +3249,7 @@ performance.mark('place: map'); go(scene); room.placeId = BUILD[place] ? place :
 room.start = room.start || { x: 0.05, z: 0.45, yaw: 0 };
 // Tommy turns up a few metres from where you start
 if (room.big) room.tommySpots.sort((a, b) => Math.abs(Math.hypot(a.x - room.start.x, a.y - room.start.z) - 3) - Math.abs(Math.hypot(b.x - room.start.x, b.y - room.start.z) - 3));
-const W = { place, race, kit: null, scene, room, tvShows, weather, learnShader, levelMeshes, since, from, rts0, tier: quality.buildTier(), P: null, rts: null, top: off ? NONE : null, squeezed: false, uploaded: new WeakSet(), sentPic: new WeakMap() }; W.ms = performance.now() - t0; return W;
+const W = { place, race, kit: null, also: [], scene, room, tvShows, weather, learnShader, levelMeshes, since, from, rts0, tier: quality.buildTier(), P: null, rts: null, top: off ? NONE : null, squeezed: false, uploaded: new WeakSet(), sentPic: new WeakMap() }; W.ms = performance.now() - t0; return W;
 }
 
 // the renderer's VR parts (the session's events, the controllers and hands) outlast a game: what one hangs on them

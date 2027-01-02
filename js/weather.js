@@ -823,11 +823,12 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
 
   // A GAME STARTING HERE (main.js). guest: somebody else is hosting, so it's what they said with 'we're starting', or the plain one till they do.
   // The place, with all this in it, can be kept from the last game. only: this game has the one sky, whoever's hosting and however often it's played (RACE A MATE: dry, in the middle of the day)
-  function begin(guest = false, only = null) {
-    net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; window.__weather = api;
+  // (early: behind the lobby, for its sun's shadows, which everything drawn there is drawn by. No game's begun: the next one's sky is still to come)
+  function begin(guest = false, only = null, early = false) {
+    net = null; lastSend = 0; sentKey = ''; S.t = 0; delete S.hold; if (!early) window.__weather = api;
     Object.assign(acc, { fall: 0, flash: 0, flashT: -1, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 }); acc.drift.set(0, 0); acc.cloudDrift.set(seed0, seed0 * 0.7); seed0 = (seed0 + 3.1) % 20;
     setMask(map.tex); if (ao) setAO(ao); drawn.key = ''; Object.assign(U.wxBox, { x: map.box.x0, y: map.box.z0, z: 1 / map.box.w, w: 1 / map.box.d });
-    S.only = only; { const next = NEXT_SKY.take(); wear(only || skyOf(next || (guest ? 'sunny' : rollSky()))); } puddlesAtStart(); snap();
+    S.only = only; { const next = early ? null : NEXT_SKY.take(); wear(only || skyOf(next || (guest ? 'sunny' : rollSky()))); } puddlesAtStart(); snap();
   }
 
   const api = { begin, end() { net = null; onSky = null; },      // (the game that was here is over, the place kept: nothing of it held)
