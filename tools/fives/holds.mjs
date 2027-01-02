@@ -1,4 +1,4 @@
-// 5-A-SIDE'S SCRAN AND PHONES IN EVERYBODY'S HAND, WORKED OUT BEFOREHAND: node tools/fives/holds.mjs   (as tools/hands/holds.mjs does S&D's bomb)
+// KICK ABOUT'S SCRAN AND PHONES IN EVERYBODY'S HAND, WORKED OUT BEFOREHAND: node tools/fives/holds.mjs   (as tools/hands/holds.mjs does S&D's bomb)
 // Runs the game in a browser, has js/grips.js fit each thing (made just as js/fives/bits.js makes it) to each hand that ever holds it, and writes one file a
 // thing: assets/squad/<thing>_holds.prep (js/bodyprep.js's format, gzipped), and fives_holds.json (what they were made from). Fitted as they were wanted,
 // ten people's food was 0.7 s behind the line-up. Run it again when a model or its hands, js/grips.js's fit, a hold or one of these shapes changes
@@ -18,4 +18,4 @@ try {
 } finally { await b.close(); }
 const want = people.length * 2 + 6; if (out.n !== want || !out.ok) { console.log(out.n, 'of', want, out.ok ? '' : 'NOT THE SAME READ BACK', ': not written'); process.exit(1); }
 for (const k in out.f) { const gz = zlib.gzipSync(Buffer.from(out.f[k], 'base64'), { level: 9 }); fs.writeFileSync(path.join(DIR, k + '_holds.prep'), gz); console.log('assets/squad/' + k + '_holds.prep', Math.round(gz.length / 1024) + ' KB'); }
-fs.writeFileSync(path.join(DIR, 'fives_holds.json'), JSON.stringify({ note: 'tools/fives/holds.mjs: how everybody holds 5-A-SIDE\'s food and phones, as js/grips.js fits it. Run it again when js/grips.js\'s fit changes', fit: crypto.createHash('sha1').update(fitCode(ROOT)).digest('hex').slice(0, 12), holds: out.n }, null, 1) + '\n'); console.log(out.n, 'holds, were', out.ms, 'ms to fit');
+fs.writeFileSync(path.join(DIR, 'fives_holds.json'), JSON.stringify({ note: 'tools/fives/holds.mjs: how everybody holds KICK ABOUT\'s food and phones, as js/grips.js fits it. Run it again when js/grips.js\'s fit changes', fit: crypto.createHash('sha1').update(fitCode(ROOT)).digest('hex').slice(0, 12), holds: out.n }, null, 1) + '\n'); console.log(out.n, 'holds, were', out.ms, 'ms to fit');

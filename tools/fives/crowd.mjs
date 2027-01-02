@@ -1,4 +1,4 @@
-// 5-A-SIDE: the squad as a crowd (js/fives/crowd.js reads them). Whoever isn't playing watches from behind the fence, 10 m off and more: their own model
+// KICK ABOUT: the squad as a crowd (js/fives/crowd.js reads them). Whoever isn't playing watches from behind the fence, 10 m off and more: their own model
 // at its lightest (made from the list in assets/fives/<id>.lod), stood in seven poses worked out here (js/fives/anim.js poses them), and their own picture at 512.
 // The game goes between the poses on the chip: the whole crowd's one draw, no bones and nothing worked out for them in play.
 // And the ref (--ref): the same, in 17 poses (arms folded, six of a walk, six of a jog, the whistle, a card up, pointing, waving it on), a black bib on.

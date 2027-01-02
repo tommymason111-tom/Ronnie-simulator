@@ -22,7 +22,7 @@
     { k: 'sweep', n: 'SUPERMARKET SWEEP', s: 'SWEEP', st: 'sweep', b: [['sweep', '', 'Biggest trolley', (v) => num(v) + ' kcal']], p: [['@sweep', 'BIGGEST TROLLEY, KCAL'], ['g', 'GAMES IN A ROOM']] },
     { k: 'runpub', n: 'RUN THE PUB', st: 'runpub', b: [['runpub', 'FRIDAY NIGHT', 'Most taken on a Friday', quid], ['runpub1', 'QUIET NIGHT', 'Most taken on a quiet night', quid], ['runpub3', 'CUP FINAL', 'Most taken on cup final day', quid]],
       p: [['@runpub', 'FRIDAY NIGHT'], ['@runpub1', 'QUIET NIGHT'], ['@runpub3', 'CUP FINAL'], ['g', 'NIGHTS IN A ROOM']] },
-    { k: 'fives', n: '5-A-SIDE', st: 'fives', own: 1, b: [['fv_gl', 'GOALS', 'Most goals', of('goal')], ['fv_w', 'WINS', 'Most wins', wins], ['fv_mg', 'MEGS', 'Most megs', of('meg')]],
+    { k: 'fives', n: 'KICK ABOUT', st: 'fives', own: 1, b: [['fv_gl', 'GOALS', 'Most goals', of('goal')], ['fv_w', 'WINS', 'Most wins', wins], ['fv_mg', 'MEGS', 'Most megs', of('meg')]],
       p: [['gl', 'GOALS', 'fv_gl'], ['as', 'ASSISTS'], ['mg', 'MEGS', 'fv_mg'], ['sv', 'SAVES'], ['w', 'WINS', 'fv_w'], ['g', 'GAMES'], ['mvp', 'MAN OF THE MATCH']] },
     { k: 'salad', n: 'ROCKET LEAGUE', st: 'salad', own: 1, b: [['sb_gl', 'GOALS', 'Most goals', of('goal')], ['sb_w', 'WINS', 'Most wins', wins], ['sb_sv', 'SAVES', 'Most saves', of('save')], ['sb_dm', 'DEMOS', 'Most demos', of('demo')], ['sb_b', 'BEST MATCH', 'Most points in a match', of('point')]],
       p: [['gl', 'GOALS', 'sb_gl'], ['as', 'ASSISTS'], ['sv', 'SAVES', 'sb_sv'], ['dm', 'DEMOS', 'sb_dm'], ['w', 'WINS', 'sb_w'], ['g', 'GAMES'], ['b', 'BEST MATCH, POINTS', 'sb_b'], ['mvp', 'DRIVER OF THE MATCH']] },

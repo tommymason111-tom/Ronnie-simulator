@@ -4,7 +4,7 @@
 //   SKIES[name]      { type: a kind of weather (js/weather.js WEATHERS), tod: the time of day it stays at (0 midnight, 0.5 midday), odds }
 //   SKY              the one for the game that's coming: coming() rolls it (whoever's hosting), word() is what to tell somebody who turns up part way, hear(name) is what the host said with 'we're starting' (menu.js, 'setup'), take() hands it to the
 //                    game as it starts (js/weather.js begin), null if nobody's said
-//   pitchSky(name)   the same sky as 5-A-SIDE's cage has it: dusk or night, wet or dry
+//   pitchSky(name)   a sky in two words: dusk or night, wet or dry
 // A place with its own way of doing light (the football ground, the arenas, the race track) reads the same name and does its own version of it.
 // No golden hour and no sunset (the owner, 2027-01-01: "Don't want that golden hour lighting on everything, the original was fine"): plain daylight's the usual one, and what anything unknown comes out as.
 export const SKIES = {

@@ -1,4 +1,4 @@
-/* ROCKET LEAGUE (js/salad/hud.js): what isn't already 5-a-side's (css/fives.css, the same #fv). Fetched with the mode (loadCss) */
+/* ROCKET LEAGUE (js/salad/hud.js): what isn't already Kick About's (css/fives.css, the same #fv). Fetched with the mode (loadCss) */
 /* the score: a square of each side's colour, their name, and the clock in the middle */
 #fv.sb .fv-top { --ts: min(calc(100vw - 88px), 330px); grid-template-columns: 1fr auto 56px auto 1fr; } #fv.sb.wide .fv-top { --ts: min(44vw, 380px); } #fv.sb .fv-top time { width: 54px; } #fv.sb .fv-top em { min-width: 22px; padding: 0 1px; } #fv.sb .fv-top .nm { gap: 5px; padding: 0 2px 0 7px; } #fv.sb .fv-top .nm.b { padding: 0 7px 0 2px; } #fv.sb .fv-top i { width: 20px; height: 20px; border-radius: 6px; } #fv.sb .fv-top .nm b { font-size: min(13px, calc((var(--ts) - 180px) / 11)); white-space: nowrap; overflow-wrap: normal; }
 @media (max-width: 359px) { #fv.sb:not(.wide) .fv-top i { width: 5px; border: 0; border-radius: 3px; } #fv.sb:not(.wide) .fv-top .nm b { font-size: min(11px, calc((var(--ts) - 146px) / 11)); } #fv.sb:not(.wide) .fv-top em { font-size: 23px; min-width: 18px; } }

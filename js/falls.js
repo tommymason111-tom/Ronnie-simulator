@@ -1,5 +1,5 @@
 // HOW SOMEBODY GOES DOWN (the owner's pick: "people go down differently depending on where they're hit, and how fast").
-// ONE place turns a hit into a fall, for every game that knocks people over (5-A-SIDE's own falls, js/fives/sim.js, apart):
+// ONE place turns a hit into a fall, for every game that knocks people over (KICK ABOUT's own falls, js/fives/sim.js, apart):
 //   the head      snaps back and they go over stiff, like a plank, from the feet
 //   the chest     folds them up and shoves them back onto their backside
 //   a shoulder    spins them round on the way down

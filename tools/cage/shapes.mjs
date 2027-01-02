@@ -60,6 +60,23 @@ export class Rays {
     return 0;
   }
 }
+// the same, in plain lists of numbers: ten times as quick, for the Astro's (build.mjs)
+export class Beams {
+  constructor(piles) {
+    const T = []; for (const P of piles) for (let i = 0; i < P.i.length; i += 3) { const a = P.v[P.i[i]].p, b = P.v[P.i[i + 1]].p, c = P.v[P.i[i + 2]].p; if (!P.v[P.i[i]].noshade) T.push([a, b, c, [0, 1, 2].map(k => min(a[k], b[k], c[k])), [0, 1, 2].map(k => max(a[k], b[k], c[k]))]); }
+    const box = [], kid = [], out = [], build = (l) => { const n = kid.length / 2, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of l) for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], T[i][3][k]); hi[k] = max(hi[k], T[i][4][k]); } box.push(...lo.map(v => v - 1e-5), ...hi.map(v => v + 1e-5)); kid.push(0, 0);
+      if (l.length <= 6) { kid[n * 2] = -1 - out.length; kid[n * 2 + 1] = l.length; out.push(...l); return n; } const s = sub(hi, lo), k = s[0] > s[1] ? (s[0] > s[2] ? 0 : 2) : s[1] > s[2] ? 1 : 2; l.sort((p, q) => T[p][3][k] + T[p][4][k] - T[q][3][k] - T[q][4][k]); const m = l.length >> 1, x = build(l.slice(0, m)), y = build(l.slice(m)); kid[n * 2] = x; kid[n * 2 + 1] = y; return n; };
+    if (T.length) build(T.map((_, i) => i)); this.none = !T.length; this.box = Float64Array.from(box); this.kid = Int32Array.from(kid); this.tri = new Float64Array(out.length * 9); out.forEach((t, j) => { const [a, b, c] = T[t]; this.tri.set([...a, ...sub(b, a), ...sub(c, a)], j * 9); }); this.st = new Int32Array(128);
+  }
+  // is anything in the way, going d (one metre long) from o, up to far? -> how far along something is (not always the nearest), or 0. thin: count them all instead, each letting `thin` of the light through -> what's left of it
+  hit(o, d, far, thin = 0) {
+    if (this.none) return thin ? 1 : 0; const { box, kid, tri, st } = this, ox = o[0], oy = o[1], oz = o[2], dx = d[0], dy = d[1], dz = d[2], ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; let n = 1, left = 1; st[0] = 0;
+    while (n) { const q = st[--n], k = q * 6; let t0 = 0.004, t1 = far, a = (box[k] - ox) * ix, b = (box[k + 3] - ox) * ix, c; if (a > b) { c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; a = (box[k + 1] - oy) * iy; b = (box[k + 4] - oy) * iy; if (a > b) { c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; a = (box[k + 2] - oz) * iz; b = (box[k + 5] - oz) * iz; if (a > b) { c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (!(t0 <= t1)) continue;
+      const x = kid[q * 2], y = kid[q * 2 + 1]; if (x >= 0) { st[n++] = x; st[n++] = y; continue; }
+      for (let j = (-1 - x) * 9, e = j + y * 9; j < e; j += 9) { const ax = tri[j + 3], ay = tri[j + 4], az = tri[j + 5], bx = tri[j + 6], by = tri[j + 7], bz = tri[j + 8], px = dy * bz - dz * by, py = dz * bx - dx * bz, pz = dx * by - dy * bx, det = ax * px + ay * py + az * pz; if (det < 1e-10 && det > -1e-10) continue; const f = 1 / det, sx = ox - tri[j], sy = oy - tri[j + 1], sz = oz - tri[j + 2], u = (sx * px + sy * py + sz * pz) * f; if (u < -1e-6 || u > 1 + 1e-6) continue; const qx = sy * az - sz * ay, qy = sz * ax - sx * az, qz = sx * ay - sy * ax, v = (dx * qx + dy * qy + dz * qz) * f; if (v < -1e-6 || u + v > 1 + 1e-6) continue; const t = (bx * qx + by * qy + bz * qz) * f; if (t > 0.004 && t < far - 0.004) { if (!thin) return t; left *= thin; if (left < 0.03) return 0; } } }
+    return thin ? left : 0;
+  }
+}
 // the same scatter of directions for everybody: over the half ball a surface faces, more of them straight out
 export const hemi = (n) => Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n, a = i * 2.399963, r = sqrt(u); return [r * cos(a), r * sin(a), sqrt(1 - u)]; });
 export const frame = (n) => { const x = norm(cross(abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n)); return [x, cross(n, x), n]; };
