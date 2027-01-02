@@ -4,7 +4,7 @@
 //   at: when they start to do their own thing, dur: all of it, f(em, H, s, n): the thing, s seconds in, n long (H: js/idles/kit.js), face(s, t): what their face does
 import * as THREE from 'three';
 import * as K from '../idles/kit.js';
-const { ramp, span, go, both, front, onBody, onHead, mouth, at, wide, v3, lerp, curls, SIDES, FIST, POINT, OPEN, THUMB, CUP, PINCH, ONTO, PALM, INDEX } = K, NIP = [0, -0.02, -0.125], _q = new THREE.Quaternion();
+const { ramp, span, go, both, front, onBody, onHead, mouth, at, wide, v3, lerp, curls, SIDES, FIST, POINT, OPEN, CUP, PINCH, ONTO, PALM, INDEX } = K, NIP = [0, -0.02, -0.125], { THUMB } = K, _q = new THREE.Quaternion();
 const nod = (em, part, p, y = 0, r = 0) => em.c.rag.pose[part].premultiply(_q.setFromEuler(new THREE.Euler(p, y, r, 'YXZ')));
 // how much of the hands is this (the rest is how they hang): in as it starts, out as it ends
 const hands = (s, n) => ({ hw: span(s, 0, 0.22, n - 0.24, n) }), beat = (s, a, b) => Math.sin(Math.PI * ramp(s, a, b));
@@ -15,7 +15,7 @@ function ronnie(em, H, s, n) {
   nod(em, 'chest', -0.05 * chin, 0.05 * down - 0.05 * chin); nod(em, 'head', 0.08 * down - 0.1 * chin + 0.09 * beat(s, 1.52, 1.92), 0.08 * down * (1 - 2 * wp), 0.05 * chin);
   const m = mouth(em, 0.012, 0.014, v3()).add(at(em, lerp(0.05, -0.03, wp), 0, 0).sub(at(em, 0, 0, 0)));
   go(em, H, 'R', up * (1 - ramp(s, 1.0, 1.6)), m, [0, -0.02, -0.105], [0.82, 0.52, -0.22], [-0.2, 0.35, 0.9], [-0.9, -0.8, 0.2], CUP);
-  go(em, H, 'L', me * off, front(em, 0.13, 0.36, 0.1 + tap), [0, 0, -0.03], [-0.2, 0.85, 0.48], [0.45, 0.48, -0.72], [1, -0.8, 0], THUMB);
+  go(em, H, 'L', me * off, front(em, 0.14, 0.36, 0.11 + tap), [0, 0, -0.03], [-0.62, 0.5, 0.58], [0.4, 0.6, -0.68], [1, -0.8, 0], THUMB);
   return hands(s, n);
 }
 // TOMMY: weighs you up. A hand to his chin, a stroke of it, and a slow nod: you'll do
@@ -31,7 +31,7 @@ function chloe(em, H, s, n) {
   const hip = span(s, 0, 0.6, n - 0.72, n - 0.04), on = span(s, 0, 0.72, n - 0.85, n - 0.04), you = ramp(s, 1.02, 1.5), lean = span(s, 1.05, 1.5, n - 0.8, n - 0.2), tap = beat(s, 0.72, 0.98), p = onHead(em, -0.05 - 0.008 * (1 - tap), -0.012, 0.1 + 0.01 * (1 - tap), v3()).lerp(at(em, -0.15, 1.33, 0.48), you);
   nod(em, 'chest', 0.05 * lean, 0.1 * lean, 0.02 * hip); nod(em, 'head', 0.07 * lean, -0.08 * lean, 0.06 * span(s, 0.4, 0.7, 1, 1.3) - 0.05 * lean);
   go(em, H, 'L', hip, onBody(em, 'pelvis', wide(em) + 0.005, 0.12, 0.03, v3()), PALM, [-0.42, -0.42, 0.8], [0.88, 0.1, 0.45], [1, 0.05, -0.55], ONTO);
-  go(em, H, 'R', on, p, INDEX('R'), [lerp(0.8, 0.06, you), lerp(0.42, 0.34, you), lerp(-0.42, 1, you)], [lerp(-0.45, 0.05, you), lerp(0.75, 1, you), lerp(0.5, 0, you)], [-0.85, -0.9, 0.1], POINT); return hands(s, n);
+  go(em, H, 'R', on, p, INDEX('R'), [lerp(0.62, 0.06, you), lerp(0.68, 0.34, you), lerp(-0.4, 1, you)], [lerp(-0.45, 0.05, you), lerp(0.75, 1, you), lerp(0.5, 0, you)], [lerp(-0.45, -0.85, you), -1, lerp(0.35, 0.1, you)], POINT); return hands(s, n);
 }
 // LEWIS: jumps round, lands it, and both fists pulled in: come on!
 function lewis(em, H, s, n) {
@@ -102,12 +102,12 @@ function alfie(em, H, s, n) {
 function aidanw(em, H, s, n) {
   const on = span(s, 0, 0.68, n - 0.8, n - 0.04), p = beat(s, 0.7, 1.05), w = span(s, 0.5, 0.9, n - 0.8, n - 0.1);
   nod(em, 'chest', 0.03 * w); nod(em, 'head', 0.05 * w + 0.07 * beat(s, 0.95, 1.4), 0, -0.1 * w);
-  both(em, H, on, [0.2, 1.17 + 0.03 * p, 0.37], PALM, [-0.45, 0.05, 0.9], [0.88, 0, 0.45], [0.9, -1, 0], THUMB); return hands(s, n);
+  both(em, H, on, [0.19, 1.22 + 0.03 * p, 0.37], PALM, [-0.45, 0.05, 0.9], [0.88, 0, 0.45], [0.9, -1, 0], THUMB); return hands(s, n);
 }
 // BEN: round he comes, slow, the head last of all; hands on his hips, a big breath in, everything held in... and out
 function ben(em, H, s, n) {
-  const on = span(s, 0, 0.75, n - 0.85, n - 0.04), big = span(s, 0.65, 1.15, 1.6, 2.05), so = beat(s, 1.65, 2.15);
-  nod(em, 'chest', -0.1 * big + 0.04 * so); nod(em, 'head', -0.03 * big + 0.1 * so, 0, 0.04 * big);
+  const on = span(s, 0, 0.6, 1.5, 2.15), big = span(s, 0.5, 1.1, 1.5, 1.8), so = span(s, 1.5, 1.85, 1.95, 2.55);      // (in: his chest up and out, his chin in. Out: all of it goes at once)
+  nod(em, 'pelvis', -0.05 * big); nod(em, 'chest', -0.17 * big + 0.24 * so); nod(em, 'head', 0.13 * big + 0.1 * so, 0, 0.05 * so);
   for (const [S, q] of SIDES) go(em, H, S, on, onBody(em, 'pelvis', q * (wide(em) + 0.005), 0.12, 0.03, v3()), PALM, [-q * 0.42, -0.42, 0.8], [q * 0.88, 0.1, 0.45], [q, 0.05, -0.55], ONTO); return hands(s, n);
 }
 // JOE: three smart paces, heels together, and a bow: how can he help?
@@ -132,6 +132,6 @@ export const ACTS = {
   ian: { move: 'backin', speed: 1.4, z: 0.36, at: 2.1, dur: 4.4, f: ian, face: (s) => ({ brow: -0.5 * span(s, 0.2, 0.6, 1.5, 2), angry: 0.25 * span(s, 0.2, 0.6, 1.4, 1.9), smile: 0.3 * span(s, 1.2, 1.5, 1.8, 2.2) }) },
   alfie: { move: 'quick', z: 0.36, at: 1.35, dur: 4.1, f: alfie, face: (s) => ({ jaw: 0.28 * span(s, 0.45, 0.6, 0.8, 0.95), surprise: 0.2 * span(s, 0.45, 0.6, 0.8, 0.95), brow: 0.5 * span(s, 1.2, 1.5, 2, 2.5), smile: 0.55 * span(s, 1.2, 1.5, 2.1, 2.6) }) },
   aidanw: { move: 'careful', z: 0.25, at: 1.75, dur: 4.2, f: aidanw, face: (s) => ({ brow: 0.5 * span(s, 0.4, 0.8, 1.6, 2.1), sad: 0.25 * span(s, 0.4, 0.8, 1.6, 2.1), smile: 0.5 * span(s, 0.5, 0.9, 1.7, 2.2) }) },
-  ben: { move: 'shy', z: 0.1, at: 1.8, dur: 4.5, lead: { at: 0.45, s: 0.8, deg: 45 }, f: ben, face: (s) => ({ shut: 0.3 * span(s, 0.6, 1, 1.5, 1.8), jaw: 0.25 * span(s, 1.65, 1.8, 1.95, 2.2), smile: 0.4 * span(s, 0.7, 1.1, 1.6, 2), brow: 0.3 * span(s, 0.7, 1.1, 1.5, 1.9) }) },
+  ben: { move: 'shy', z: 0.1, at: 1.8, dur: 4.5, lead: { at: 0.45, s: 0.8, deg: 45 }, f: ben, face: (s) => ({ shut: 0.3 * span(s, 0.6, 1, 1.5, 1.8), jaw: 0.5 * span(s, 1.5, 1.65, 1.9, 2.2), smile: 0.4 * span(s, 0.7, 1.1, 1.6, 2), brow: 0.55 * span(s, 0.5, 1, 1.5, 1.8) }) },
   joe: { move: 'stepup', speed: 1.5, z: 0.36, at: 2.15, dur: 4.5, f: joe, face: (s) => ({ shut: 0.5 * span(s, 0.6, 1, 1.25, 1.6), smile: 0.5 * span(s, 0.2, 0.6, 1.9, 2.3) }) },
 };
