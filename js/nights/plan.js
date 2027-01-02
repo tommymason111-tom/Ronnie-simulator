@@ -59,3 +59,17 @@ export const GAIN = 0.5, SKY = [0.085, 0.13, 0.24], DENLIT = {
 export const FACELIT = [L_({ at: [-0.50, 1.00, 1.60], to: [-1.2, 1.35, 1.9], cone: 100, inner: 0.9, c: [1, 0.60, 0.30], i: 1.15 }), L_({ at: [-1.76, 1.00, 1.50], to: [-1.1, 1.3, 1.7], cone: 95, inner: 0.9, c: [0.36, 0.58, 1], i: 0.85 }), L_({ at: [1.3, 2.7, 4.6], to: [-1.0, 1.4, 1.9], cone: 60, inner: 0.9, c: [1, 0.66, 0.36], i: 11 })];
 // (the torch, as it falls on somebody: from your hand. The picture's own is from past the table, so that the table's not all you see)
 export const TORCHLIVE = L_({ at: [-1.42, 1.12, 0.80], to: [-1.1, 1.25, 7], cone: 30, inner: 0.35, c: [1, 0.94, 0.8], i: 17 });
+// THE INTRO's own cameras (intro.js; baked with the sun out, every light on and the chairs down: `day` in tools/nights/set.js). extra: lamps that are only in the picture; more: the other lamps, baked in and shining on people as well
+const WARM = [1, 0.84, 0.62], DAYL = [1, 0.96, 0.90], dl = (at, to, i, c = DAYL, cone = 78) => ({ at, to, cone, soft: 0.5, c, i });
+// (day: what comes in at the windows, and what comes back up off the floor onto the ceiling. PANES are the windows themselves, white with it: [x0, y0, z0, x1, y1, z1])
+const DAYC = [0.86, 0.95, 1.0], up = (x, z, i) => ({ at: [x, 0.5, z], to: [x, 2.8, z + 0.01], cone: 84, soft: 0.5, c: [1, 0.93, 0.84], i });
+const WINDOWS = [{ at: [1.0, 2.1, 7.5], to: [1.0, 0.2, 3.0], cone: 74, soft: 0.5, c: DAYC, i: 170 }, { at: [-3.1, 1.9, 6.0], to: [0.5, 0.2, 4.2], cone: 74, soft: 0.5, c: DAYC, i: 120 }];
+export const PANES = [[-0.85, 1.1, 8.06, 2.75, 2.7, 8.08], [-3.72, 1.1, 3.6, -3.70, 2.5, 7.9]];
+export const SUN = [5.5, 4.9, 3.9], DAYSKY = [1.3, 1.55, 1.9], AIR = [1.9, 2.3, 2.8], DAYS = {
+  dbar: { eye: [1.7, 1.60, 4.5], to: [5.6, 1.40, 4.15], sun: [-0.45, 0.75, 0.5], extra: [{ at: [-2.6, 1.9, 4.6], to: [5, 1.3, 4.2], cone: 60, soft: 0.5, c: DAYC, i: 330 }, up(2.6, 4.2, 26), up(6.1, 4.2, 12)], lamp: dl([3.4, 2.7, 4.2], [5.5, 1.0, 4.1], 90), more: [dl([4.7, 2.7, 1.9], [5.9, 0.9, 2.6], 60), dl([4.7, 2.7, 6.3], [5.9, 0.9, 5.6], 60), dl([1.2, 2.7, 4.3], [3.2, 0, 4.2], 46)] },
+  dfloor: { eye: [1.7, 1.42, -3.4], to: [2.8, 1.16, 1.6], sun: [-0.45, 0.75, 0.5], extra: [...WINDOWS, up(1.4, 0.5, 30), up(-1.6, 4.0, 30), up(1.2, 5.4, 26)], lamp: dl([1.8, 2.75, -2.0], [1.9, 0, -1.0], 90), more: [dl([1.2, 2.75, 1.6], [1.0, 0, 2.2], 100), dl([-1.8, 2.75, -1.0], [-1.9, 0, -0.6], 90), dl([3.6, 2.7, 4.1], [5.0, 0.6, 4.1], 80)] },
+  dcons: { eye: [-6.9, 1.6, 13.5], to: [-2.2, 1.15, 10.9], sun: [-0.5, 0.8, 0.35], lamp: dl([-5.3, 2.9, 12.6], [-3.8, 0, 11.4], 46), more: [dl([-1.5, 2.9, 12.4], [-1.5, 0, 11.6], 46)] },
+  drest: { eye: [-16.2, 1.6, 4.2], to: [-20.6, 1.0, -0.2], sun: [0.5, 0.75, 0.45], lamp: dl([-17.9, 3.4, 2.4], [-18.3, 0, 1.9], 190, DAYL, 82), more: [dl([-20.6, 3.4, -0.5], [-20.8, 0, -1.0], 190, DAYL, 82), dl([-22.5, 3.4, 2.5], [-23.0, 0, 2.0], 190, DAYL, 82), dl([-17.5, 3.4, -3.0], [-18.0, 0, -3.5], 170, DAYL, 82)] },
+  // (and the one off somebody's phone, of an evening: the way through to the back, past the end of the bar)
+  dback: { eye: [3.0, 1.52, 8.0], to: [7.2, 0.72, 7.05], lamp: { at: [5.4, 2.7, 7.4], to: [6.0, 0, 7.3], cone: 76, soft: 0.14, c: WARM, i: 60 }, more: [{ at: [8.0, 2.4, 6.6], to: [8.0, 0, 6.2], cone: 76, soft: 0.1, c: [0.85, 0.94, 1], i: 34 }, { at: [3.2, 2.7, 7.0], to: [3.8, 0, 7.4], cone: 76, soft: 0.14, c: WARM, i: 40 }] },
+};
