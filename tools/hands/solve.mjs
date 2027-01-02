@@ -100,7 +100,7 @@ export function solve(H, F, goal, o = {}) {
       const A = [], g = []; for (let a = 0; a < NX; a++) { A.push(new Float64Array(NX)); let s = 0; for (let i = 0; i < m; i++) s += J[a][i] * r0[i]; g.push(s); for (let b = 0; b <= a; b++) { let t = 0; for (let i = 0; i < m; i++) t += J[a][i] * J[b][i]; A[a][b] = t; A[b][a] = t; } }
       let ok = false; const c0 = c; for (let tr = 0; tr < 9; tr++) { const dx = chol(A, g, lam); if (!dx) { lam *= 4; continue; } const l = Math.max(...dx.map(Math.abs)), k = l > 1.2 ? 1.2 / l : 1, xn = x.map((v, i) => v - dx[i] * k), cn = f(xn); if (cn < c) { x.set(xn); c = cn; r0 = Float64Array.from(R); lam = Math.max(1e-4, lam * 0.4); ok = true; break; } lam *= 3; }
       if (!ok || (c0 - c < 3e-4 * c0 && it > 6)) break; } return c; };
-  let best = null, seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1, hard = o.pen || 4;
+  let best = null, seed = o.seed || 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1, hard = o.pen || 4;
   for (const s0 of goal.starts) { const x = Float64Array.from({ length: NX }, (_, i) => s0[i] || 0); for (const w of [0.15, 0.5, 1.5, hard, hard * 2.5]) { PW = w; run(x, 25); } const c = f(x); if (!best || c < best.c) best = { c, x: x.slice() }; }
   for (let k = 0; k < (o.tries ?? 14); k++) { const a = k % 2 ? 0.5 : 1, x = best.x.map((v, i) => v + rnd() * a * (i < 6 ? 0.5 : 1)); for (const w of [k % 3 ? 1 : 0.3, hard, hard * 2.5]) { PW = w; run(x, 25); } const c = f(x); if (c < best.c) best = { c, x: x.slice() }; }
   PW = hard * 2.5; best.c = run(best.x, 60);

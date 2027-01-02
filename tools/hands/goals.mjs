@@ -18,7 +18,7 @@ export function firing(G) {
   const al0 = [Math.sin(ph), F[1] * Math.cos(ph), F[2] * Math.cos(ph)], along = unit(add(al0, U, Math.tan(tip))), palm0 = [-Math.cos(ph), F[1] * Math.sin(ph), F[2] * Math.sin(ph)], palm = unit(add(palm0, along, -dot(palm0, along)));
   return { base: H => baseFrom(H, along, palm, [0.03 + 0.012 * Math.cos(ph), G.tang[1] - 0.05, G.tang[2] - 0.005 + 0.03 * Math.sin(ph)]),
     starts: [0, 0.6].map(k => GRIP0.map((v, i) => i < 6 ? v * (1 - k) : v)),
-    want(K) { const S = K.S, H = K.H; facing(K, 0.12, along, palm);
+    want(K) { const S = K.S, H = K.H; facing(K, G.face ?? 0.3, along, palm);
       // the web: on the gun, and as high as the tang
       K.r(1, K.low(H.web, 3)); let w = [0, 0, 0]; for (const i of H.web) for (let k = 0; k < 3; k++) w[k] += S.P[i * 3 + k] / H.web.length; K.r(0.5, (w[1] - G.tang[1]) * 1000 + 2); K.r(0.5, (w[0] - 0.003) * 1000);
       K.r(0.9, K.low(H.palmPts, 10)); K.r(0.7, K.low(H.heel, 6)); K.r(0.5, K.low(H.ball, 5));
@@ -56,7 +56,7 @@ export function cup(G, o) {
   const along = unit([0.94, G.up ?? 0.12, G.in ?? 0.3]), p0 = [0, 1, 0.05], palm = unit(add(p0, along, -dot(p0, along))), L = o.J[4], ring = o.J[3][0];
   return { base: H => baseFrom(H, along, palm, [G.x ?? -0.01, G.bottom - 0.02, G.z ?? 0.012]),
     starts: [[-1, 1, 1, 5], [2, 2, 2, 5], [-3, 0, 0, 7], [0, 3, 3, 5]].map(([th, c, k, m]) => curl([th, c, 0, 1, 1], [0, k, m, 2], [0, k, m, 2], [0, k, m, 2], [0, k, m, 2])),
-    want(K) { const S = K.S, H = K.H; facing(K, 0.12, along, palm); K.r(1, K.low(H.palmPts, 12)); K.r(0.6, K.low(H.ball, 4)); K.r(0.5, K.low(H.heel, 5));
+    want(K) { const S = K.S, H = K.H; facing(K, G.face ?? 0.3, along, palm); K.r(1, K.low(H.palmPts, 12)); K.r(0.6, K.low(H.ball, 4)); K.r(0.5, K.low(H.heel, 5));
       for (let d = 1; d < 5; d++) { onto(K, 1, d, [1, 2]); K.r(0.5, K.low(K.seg(d, 0), 3)); K.r(0.5, Math.max(0, S.J[d][3][1] - ring[1] - 0.004) * 1000);
         // (beneath it, then up outside it: never up between it and the grip)
         K.r(0.5, Math.max(0, L[0][0] + 0.014 - S.J[d][3][0]) * 1000); K.r(0.5, Math.max(0, L[0][0] + 0.006 - S.J[d][2][0]) * 1000); K.r(0.5, Math.max(0, S.J[d][1][1] - L[0][1] + 0.014) * 1000); K.r(0.5, Math.max(0, S.J[d][0][1] - G.bottom + 0.008) * 1000); K.r(0.15, Math.max(0, ring[1] - 0.012 - S.J[d][3][1]) * 1000); }
