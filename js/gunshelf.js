@@ -4,6 +4,7 @@
 // next to somebody now and then, so an iPhone keeps the close-up shape of the guns round your own step, and of any gun
 // somebody's holding close by. The rest wait in a Blob (kept by the browser, outside the page's own memory), as bytes: back in
 // a millisecond, not built again (20 to 150), and never missing: till it's back a gun wears its across-the-room shape.
+// (A rebuilt gun, js/weapons/baked.js, is never on the shelf: its big shape's only fetched for the ones you carry and goes by itself, and its small one's what everybody else's is drawn with)
 //   put(id): away; back(id): a promise, kept once it's here again; low(id): is it away? stats: how much is here
 import * as THREE from 'three';
 import { gunCached } from './sndkit.js';
