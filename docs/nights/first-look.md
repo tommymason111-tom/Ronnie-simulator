@@ -57,5 +57,8 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 8. On a phone old Ben took more torch than the whole night had in it, if he was keen enough, and they stared as long as on the full shift. Both keep time with the shorter night now.
 9. All twenty couldn't be won. It can, just: 2 goes in 1,500 by our best player on a phone.
 10. The custom night had no set lists and nothing to win. Ten of them, and something for your table for each.
+11. Everybody else's body was fetched and unpacked while you were in a night: 200 MB, and a stutter waiting to happen. They wait till you leave.
+12. Ninety draws failed behind the loading screen (the sun's shadow pictures, empty in here). None now, and the tests say so.
+13. The menu card was still laughing. It grins.
 
 **Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).
