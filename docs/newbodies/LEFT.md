@@ -1,5 +1,12 @@
 # The new bodies: what's still wrong, worst first
 
+## For claude/newbodies-2: what's here that isn't there (06:45, 2027-01-02; newbodies-2 is joined in here to d2d92c7d, so merging this branch is enough)
+- Lewis's and Ian's shoulders slope (`girdle: 10`, `js/bodies.js`): the owner's yes. The other thirteen: asked, no answer yet (`shoulders_everyone.jpg`).
+- `noah_body.glb`, `ethan_body.glb`: shirts no longer fold inside out under a lifted arm. Take these two, or run `folds.py` again after any `pits.py`.
+- New tools: `folds.py`, `slopes.mjs`, `swing.mjs`; `view.mjs` takes `GLB=` (another copy of a body) and `BONES=`.
+- Found, not mended: `tommyanim` fails on today's Tommy since the new walk (arms 6 cm into him, 3 allowed); Ian's `joints.` and Lewis's first-person wrist, both below.
+- Not run since the clothes were mended: the memory table, and everything but `newbody`, `foodholds` and (Lewis) `armpath`. Film 1 is from before the mending.
+
 **Joined again at 06:30, 2027-01-02:** `claude/newbodies-2` to d2d92c7d (everybody's clothes mended, holds and far-off bodies made again, the walk to cbe9f80b) is in here with Lewis's and Ian's sloping shoulders. `newbody` passes for all sixteen on it, and `foodholds`; `armpath` for Lewis. Noah's and Ethan's shirts folded inside out under the arm with it lifted in front (sharp bright patches: `pits.py` had given neighbouring corners different amounts of the arm); mended here with the new `folds.py` (`--mend`, Noah's `--back`), arms up still as good. **Keep these two `*_body.glb`, or run `folds.py` again after `pits.py`.** By its count Ronnie, Dylan, Connor, Alfie, Aidan W and Joe fold about twice as much as before `pits.py` too, but it's out of sight in the armpit: looked at, all clean. Still to do, and being done there: the longer checks on the mended bodies, and films 1 to 4 of them.
 
 All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 2027-01-01 in plain daylight, front, back and side, sat, arms forward and arms straight up, today's body beside the new one. Pictures: `all.jpg` (everybody), `portraits.jpg` (the head-and-shoulders, today's above, new below).
