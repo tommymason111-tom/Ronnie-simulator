@@ -2,22 +2,22 @@
 
 // everybody's own car: its name, its two colours, its joke, its horn (js/salad/sound.js), its boost trail and what a goal of theirs does (js/salad/fx.js). They all drive the same: it's fair
 export const CARS = {
-  ronnie: { name: 'THE KEBAB VAN', c: ['#ffd400', '#c62828'], joke: 'Passed its MOT. The inspector was hungry.', horn: 'jingle', trail: 'chilli', bang: 'kebab' },
-  tommy: { name: 'THE THREE-WHEELER', c: ['#f2c230', '#2a2a2e'], joke: 'It\'s his. You\'re not borrowing it.', horn: 'parp', trail: 'smoke', bang: 'broccoli' },
-  chloe: { name: 'THE SALAD CONVERTIBLE', c: ['#ff7eb6', '#ffffff'], joke: 'Lettuce on the back seat. It\'s got its belt on.', horn: 'toot', trail: 'petals', bang: 'lettuce' },
-  lewis: { name: 'THE BLACKED-OUT 4x4', c: ['#14161a', '#c9a227'], joke: 'Skips leg day. Never skips the lights.', horn: 'airhorn', trail: 'gold', bang: 'protein' },
-  harry: { name: 'THE LOVE WAGON', c: ['#d81b60', '#ffd1dc'], joke: 'Two seats. One\'s had eleven different people in it this month.', horn: 'smooch', trail: 'hearts', bang: 'hearts' },
-  aidan: { name: 'THE BARREL', c: ['#6d3b1a', '#e0a63a'], joke: 'Just the one lap.', horn: 'burp', trail: 'froth', bang: 'pints' },
-  noah: { name: 'THE DEMOLITION TRUCK', c: ['#ff9800', '#1b1b1b'], joke: 'Reverses with a beep. Forwards with a wall.', horn: 'reverse', trail: 'dust', bang: 'bricks' },
-  oliver: { name: 'THE INFLUENCER', c: ['#f4f6f8', '#b388ff'], joke: 'Rented till Tuesday. Filmed till Friday.', horn: 'ping', trail: 'likes', bang: 'flash' },
-  dylan: { name: 'THE WHEELIE BIN', c: ['#2e7d32', '#101410'], joke: 'Collected on Thursdays.', horn: 'riff', trail: 'notes', bang: 'rubbish' },
-  connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'The meter\'s been on since Friday.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
-  ethan: { name: 'THE CAN', c: ['#0b1e4a', '#cfd8e6'], joke: 'Do not shake before driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
-  ian: { name: 'THE BOAT', c: ['#1565c0', '#f5f5f0'], joke: 'Never been on the lake. Never been off the drive.', horn: 'ship', trail: 'bubbles', bang: 'fish' },
-  alfie: { name: 'THE BOY RACER', c: ['#0a3dbd', '#ffffff'], joke: 'The spoiler\'s worth more than the car.', horn: 'boost', trail: 'flames', bang: 'fireworks' },
+  ronnie: { name: 'THE F40', c: ['#d40d12', '#0d0d0f'], joke: 'No radio, no carpets. Still found somewhere for a kebab.', horn: 'airhorn', trail: 'chilli', bang: 'kebab' },      // (ronnie5: garage.js firstOf)
+  tommy: { name: 'THE COUNTRYMAN', c: ['#474644', '#0d0d10'], joke: 'Goes anywhere. Mostly Tesco.', horn: 'toot', trail: 'smoke', bang: 'broccoli' },      // (tommy5: garage.js firstOf)
+  chloe: { name: 'THE DREAM', c: ['#e0a530', '#f4f1e8'], joke: 'Woke up and it was still there. So was the lettuce.', horn: 'toot', trail: 'petals', bang: 'lettuce' },
+  lewis: { name: 'THE BATMOBILE', c: ['#1b1c1f', '#c8ccd2'], joke: 'He\'s Batman. At night. In a vest.', horn: 'boost', trail: 'flames', bang: 'protein' },      // (lewis5: garage.js firstOf)
+  harry: { name: 'GOING TO THE DATE SPOT', c: ['#b3082a', '#ffe3df'], joke: 'Table for two. Booster seat for one.', horn: 'smooch', trail: 'hearts', bang: 'hearts' },
+  aidan: { name: 'THE BARREL', c: ['#9c5a26', '#0d0b0c'], joke: 'Just the one lap.', horn: 'burp', trail: 'froth', bang: 'pints' },
+  noah: { name: 'THE WRECKING BALL', c: ['#3b3f47', '#f2a900'], joke: 'Came in for a quick look. Left through the kitchen.', horn: 'reverse', trail: 'dust', bang: 'bricks' },
+  oliver: { name: 'THE SECURITY BUGGY', c: ['#ffe21a', '#1a3f9e'], joke: 'Seen you on camera four. Posted it.', horn: 'reverse', trail: 'likes', bang: 'flash' },      // (oliver4: garage.js firstOf)
+  dylan: { name: 'CHAMPAGNE SUPERNIBLET', c: ['#17171a', '#d9b25a'], joke: 'Anyway, here\'s Dylan.', horn: 'riff', trail: 'notes', bang: 'rubbish' },      // (dylan2: garage.js firstOf)
+  connor: { name: 'THE ROUND', c: ['#0f6b3f', '#f5f0dc'], joke: 'Just the one. Then just the one more.', horn: 'fiddle', trail: 'clover', bang: 'stout' },
+  ethan: { name: 'THE CAN', c: ['#05070c', '#1a3fa8'], joke: 'Do not shake before driving.', horn: 'psst', trail: 'fizz', bang: 'fizz' },
+  ian: { name: 'THE BOAT', c: ['#0f4fae', '#b5682a'], joke: 'Never been on the lake. Never been off the drive.', horn: 'ship', trail: 'bubbles', bang: 'fish' },
+  alfie: { name: 'THE BOY RACER', c: ['#034694', '#f5f6f8'], joke: 'The celery\'s the aerial. Don\'t ask.', horn: 'airhorn', trail: 'confetti', bang: 'fireworks' },
   aidanw: { name: 'THE MOBILITY SCOOTER', c: ['#b71c1c', '#c8ccd2'], joke: 'The knee\'s fine. The knee\'s not fine.', horn: 'bell', trail: 'sparks', bang: 'crutches' },
-  ben: { name: 'THE HAIR TRANSPLANT', c: ['#5d4037', '#ffcc80'], joke: 'Four thousand grafts. Nought to sixty.', horn: 'snip', trail: 'hair', bang: 'wigs' },
-  joe: { name: 'THE WORM', c: ['#7cb342', '#33691e'], joke: 'Best in Ireland. Won\'t go in the garage.', horn: 'squelch', trail: 'slime', bang: 'worms' },
+  ben: { name: 'THE HAIR TRANSPLANT', c: ['#e3a983', '#54331f'], joke: 'Four thousand grafts. Nought to sixty.', horn: 'snip', trail: 'hair', bang: 'wigs' },
+  joe: { name: 'THE WORM', c: ['#f7a9b4', '#a8364f'], joke: 'Best in Ireland. Won\'t go in the garage.', horn: 'squelch', trail: 'slime', bang: 'worms' },
 };
 const FALL = { name: 'THE HIRE CAR', c: ['#9aa3ad', '#40464d'], joke: 'Excess applies.', horn: 'toot', trail: 'smoke', bang: 'fireworks' };
 export const carOf = (id) => CARS[id] || FALL;

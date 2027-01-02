@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { skyOf } from '../skyroll.js';
 import { LOOK } from '../salad/cars.js';
+import { SRC as MEN } from '../salad/men.js';
 
 // sun: colour and how strong; el: how high, degrees; up, gn: the light from the sky and off the ground; zen, hor: the sky up high and along the horizon; hz: the haze's colour; fog: how thick; lamp: how much the
 // lamps are on; wet; rain; cover: cloud; cl, cd: clouds lit and in shade; star; soft: a shadow's edge, in its picture's dots. Shadows are always cooler than what's lit, and nothing's ever too dark to play in
@@ -89,17 +90,19 @@ export function fixed(R, T) {
 }
 // (a block with its corners rounded: a car's body and what's on it. The ball's the same one, blown up round)
 let LUMP = null; /* (kept: a shape, never in a scene that's let go of) */ const lumps = () => { if (LUMP) return LUMP; const g = new THREE.BoxGeometry(2, 2, 2, 4, 3, 4); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.pow(Math.pow(Math.abs(x), 6) + Math.pow(Math.abs(y), 6) + Math.pow(Math.abs(z), 6), 1 / 6); p.setXYZ(i, x / k, y / k, z / k); } LUMP = new THREE.InstancedMesh(g, mats().lumps, 24); LUMP.frustumCulled = false; LUMP.name = 'car shadows'; LUMP.matrixAutoUpdate = false; LUMP.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return LUMP; };
-const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), near = [];
+const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), near = [];
 // cars: [{ obj, id }], ball: its object or null, at: where the camera is
 export function moving(R, T, cars, ball, c, own = 2) {
   if (!T.S || LU.uSh.value.y < 0.01) return; fixed(R, T); c.getWorldDirection(D); D.y = 0; D.normalize(); C.copy(c.position).addScaledVector(D, NEAR * 0.72); C.y = Math.max(0, Math.min(c.position.y - 1.5, 18));
   // (in whole dots across and down it)
   const d = LU.uSunD.value, dot = 2 * NEAR / DYN; X.set(d.z, 0, -d.x).normalize(); Y.crossVectors(d, X).normalize(); let a = C.dot(X), b = C.dot(Y); C.addScaledVector(X, Math.round(a / dot) * dot - a).addScaledVector(Y, Math.round(b / dot) * dot - b); view(LU.uSb.value, C, NEAR, 120);
   const L = lumps(); let n = 0; near.length = 0; for (const h of cars) if (h && h.obj.visible) { const q = h.obj.position, r = q.distanceToSquared(c.position); if (q.distanceToSquared(C) > 1200) continue; near.push([r, h]); } near.sort((x, y) => x[0] - y[0]);
-  const real = []; near.forEach(([r, h], i) => { h.obj.updateMatrixWorld(true); if (i < own && r < 200) { real.push([h.obj.children[0], null]); return; } M1.compose(h.obj.position, h.obj.quaternion, h.obj.scale); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_BODY)); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_TOP)); });
+  const real = []; near.forEach(([r, h], i) => { h.obj.updateMatrixWorld(true); M1.compose(h.obj.position, h.obj.quaternion, h.obj.scale); if (i < own && r < 200 && !(h.info && (h.info.man || h.info.bare))) { real.push([h.obj.children[0], null]); if (h.neck) L.setMatrixAt(n++, M2.multiplyMatrices(M1, M3.copy(M_HEAD).setPosition(h.neck[0], h.neck[1] + 0.06, h.neck[2]))); return; } L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_BODY)); L.setMatrixAt(n++, M2.multiplyMatrices(M1, M_TOP)); });
   if (ball && ball.visible) { const s = ball.scale.x * 0.93; M2.makeScale(s, s, s).setPosition(ball.position); M2.elements[15] = 2; L.setMatrixAt(n++, M2); }
   L.count = n; L.instanceMatrix.needsUpdate = true; aside(R, maps()[1], () => { if (n) only(R, [[L, mats().lumps]]); only(R, real, mats().car); }); LU.uCarM.value = maps()[1].depthTexture;
 }
+// (whoever's driving: their head and shoulders. Somebody with no car round them's two blocks, as a car further off is)
+const M_HEAD = new THREE.Matrix4().makeScale(0.11, 0.19, 0.12);
 const M_BODY = new THREE.Matrix4().makeScale(0.40, 0.15, 0.58).setPosition(0, 0.02, 0), M_TOP = new THREE.Matrix4().makeScale(0.30, 0.17, 0.30).setPosition(0, 0.27, -0.08);
 
 // ---------------------------------------------------------------- a car or a ball, in this light: its own shader with its own light's numbers swapped for the sky's, as it's put in an arena (js/salad/view.js). In the garage it's in the
@@ -116,6 +119,9 @@ const inArena = (src) => swap(src, [
   ['mix(vec3(0.27, 0.36, 0.24), vec3(0.62, 0.64, 0.84), up)', '(mix(uBelow, uUp, up) * 1.05 + 0.06 + uSh.z)'], ['vec3(1.02, 0.95, 0.84) * nl', 'uSun * 0.72 * cSh * nl'],
   ['#include <tonemapping_fragment>', 'if (gl_FragColor.a > 0.99) gl_FragColor.rgb = haze(gl_FragColor.rgb, vP);\n    #include <tonemapping_fragment>'],
 ]);
-export function outdoors(obj) { obj.traverse(x => { const m = x.isMesh && x.material, f = m && m.isShaderMaterial && m.fragmentShader; if (!f || !f.includes(LOOK)) return; let s = DONE.get(f); if (!s) DONE.set(f, s = inArena(f)); m.fragmentShader = s; for (const k in LU) if (m.uniforms[k] && m.uniforms[k] !== LU[k]) console.error('bowlsky: ' + k + ' is the car\'s own'); Object.assign(m.uniforms, LU);      // (a name of its own already, and each writes over the other's: the ground's light went green)
+// (and whoever's driving it: js/salad/men.js)
+const manned = () => swap(MEN[1], [['const vec3 LK = vec3(-0.412, 0.824, 0.389);', AIR + '\n  #define LK uSunD'], ['sh = smoothstep(0.12, 0.75, ao);', 'sh = smoothstep(0.12, 0.75, ao) * still(vP + vec3(0.0, 0.12, 0.0));'],
+  ['mix(vec3(0.27, 0.28, 0.24), vec3(0.60, 0.61, 0.70), up)', '(mix(uBelow, uUp, up) * 1.05 + 0.04 + uSh.z)'], ['vec3(1.30, 1.18, 1.00) * mix', 'uSun * 0.78 * mix'], ['vec3(0.9, 0.95, 1.0) * (0.05', '(uHor + uZen + 0.1) * (0.05'], ['#include <tonemapping_fragment>', 'gl_FragColor.rgb = haze(gl_FragColor.rgb, vP);\n    #include <tonemapping_fragment>']]);
+export function outdoors(obj) { obj.traverse(x => { const m = x.isMesh && x.material, f = m && m.isShaderMaterial && m.fragmentShader; if (!f || !f.includes(LOOK) && f !== MEN[1]) return; let s = DONE.get(f); if (!s) DONE.set(f, s = f === MEN[1] ? manned() : inArena(f)); m.fragmentShader = s; for (const k in LU) if (m.uniforms[k] && m.uniforms[k] !== LU[k]) console.error('bowlsky: ' + k + ' is the car\'s own'); Object.assign(m.uniforms, LU);      // (a name of its own already, and each writes over the other's: the ground's light went green)
   m.needsUpdate = true; }); return obj; }
 export const dropLight = () => { LU.uSh.value.w = 0; LU.uSunM.value = LU.uCarM.value = BLANK; if (M) { for (const t of M) { t.depthTexture.dispose(); t.dispose(); } M = null; } }; // (kept: asked after here to let go of it)

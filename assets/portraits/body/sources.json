@@ -1,0 +1,70 @@
+{
+ "aidan": {
+  "model": "assets/squad/aidan_body.glb",
+  "hash": "43e5f0ac2e76e4e3"
+ },
+ "aidano": {
+  "model": "assets/squad/aidan_body.glb",
+  "hash": "43e5f0ac2e76e4e3"
+ },
+ "aidanw": {
+  "model": "assets/squad/aidanw_body.glb",
+  "hash": "195dce2a8c96e58e"
+ },
+ "alfie": {
+  "model": "assets/squad/alfie_body.glb",
+  "hash": "ac40f989e707a58d"
+ },
+ "ben": {
+  "model": "assets/squad/ben_body.glb",
+  "hash": "50bd93d01cc0af58"
+ },
+ "chloe": {
+  "model": "assets/squad/chloe_body.glb",
+  "hash": "4614dc910ebbd9d8"
+ },
+ "connor": {
+  "model": "assets/squad/connor_body.glb",
+  "hash": "930b44281b4841db"
+ },
+ "dylan": {
+  "model": "assets/squad/dylan_body.glb",
+  "hash": "16cb291982c11c2d"
+ },
+ "ethan": {
+  "model": "assets/squad/ethan_body.glb",
+  "hash": "00bb4556ac7b0e94"
+ },
+ "harry": {
+  "model": "assets/squad/harry_body.glb",
+  "hash": "398ed7ec410facb6"
+ },
+ "ian": {
+  "model": "assets/squad/ian_body.glb",
+  "hash": "f3e20e0b5eb9227e"
+ },
+ "joe": {
+  "model": "assets/squad/joe_body.glb",
+  "hash": "79b329b0494a01a1"
+ },
+ "lewis": {
+  "model": "assets/squad/lewis_body.glb",
+  "hash": "738875b015d48056"
+ },
+ "noah": {
+  "model": "assets/squad/noah_body.glb",
+  "hash": "2c137df76eac40f0"
+ },
+ "oliver": {
+  "model": "assets/squad/oliver_body.glb",
+  "hash": "206b9f66054092cb"
+ },
+ "ronnie": {
+  "model": "assets/squad/ronnie_body.glb",
+  "hash": "c31e6bb4a4f6a498"
+ },
+ "tommy": {
+  "model": "assets/squad/tommy_body.glb",
+  "hash": "e3d55e68955d0465"
+ }
+}
