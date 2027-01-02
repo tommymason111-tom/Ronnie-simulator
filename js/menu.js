@@ -67,7 +67,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // GUN GAME (js/gungame.js): Search & Destroy's second game. The one of the two you can play on your own, so with nobody else about it's what that card is
   const GG_CARD = { ico: '\uE0B5', name: 'GUN GAME', line: 'Every kill: the next gun', desc: 'Everybody for themselves, on your own against the squad or everyone in the room. Every kill gives you the next gun: thirteen of them, then a ping pong bat. First to get through them all wins. Down? You are back in a couple of seconds, somewhere nobody can see. Get batted and you drop a gun.', who: '1-20 players, the squad fill empty places as bots' };
   const mpOn = () => !!(window.ronnieMP && window.ronnieMP.role);
-  const gameChoices = (p) => PLACE_MODES[p].flatMap(c => c === 'runpub' ? ['runpub1', 'runpub', 'runpub3'] : c === 'eatoff' ? (mpOn() ? ['bulkoff', 'bulkoffr'] : ['bulkoff', 'bulkoff2']) : c === 'imposter' ? (mpOn() ? ['imposter', 'imposter2'] : []) : c === 'prophunt' ? (mpOn() ? ['prophunt'] : []) : c === 'boss' && !mpOn() ? ['boss', 'bossme'] : c === 'roam' ? ['roam', 'roam0'] : c === 'snd' ? ['snd', 'gungame'] : [c]);      // (BE THE BOSS on your own; in a room it's a room option)
+  const gameChoices = (p) => PLACE_MODES[p].flatMap(c => c === 'runpub' ? ['runpub1', 'runpub', 'runpub3'] : c === 'eatoff' ? (mpOn() ? ['bulkoff', 'bulkoffr'] : ['bulkoff', 'bulkoff2']) : c === 'imposter' ? (mpOn() ? ['imposter', 'imposter2'] : []) : c === 'prophunt' ? (mpOn() ? ['prophunt'] : []) : c === 'boss' && !mpOn() ? ['boss', 'bossme'] : c === 'nights' && mpOn() ? [] : c === 'roam' ? ['roam', 'roam0'] : c === 'snd' ? ['snd', 'gungame'] : [c]);      // (BE THE BOSS on your own; in a room it's a room option)
   const SQUAD = [
     { n: 'Tommy', c: '#f0c040', a: '\uE059', t: 'The final ball', l: "I've been alive a WHOLE day longer than you, Ronnie." },
     { n: 'Chloe', c: '#c2185b', a: '\uE00F', t: 'Puts you on a diet', l: 'I made you a salad. You looked at it like it owed you money.' },
@@ -86,7 +86,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { n: 'Joe', c: '#00897b', a: '\uE07A', t: 'Shows you his worm', l: 'I do the best worm in Ireland, Ronnie. Nobody\'s checked. I have.' },
   ];
   const RONNIE_LINES = ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?', 'Go on then. One more.', 'Is that a burger?', 'One more. Just one.', "I'm not hungry. I'm BORED.", 'UNLEASH THE MONSTER!', 'Who ate my pie? ...oh. Me.', 'Five a day? FIVE A DAY.', 'Chelsea, pies and MONSTER.'];
-  const ok = (m, p) => PLACE_MODES[p].includes(m.id) && (!m.mp || mpOn());
+  const ok = (m, p) => PLACE_MODES[p].includes(m.id) && (!m.mp || mpOn()) && !(m.alone && mpOn());
   const PLACE_NAME = { restaurant: 'La Grande Portion', shop: 'Lidl', garden: "Lewis's House", pub: 'the Oysterfleet', bedroom: "Ronnie's bedroom", cage: 'the Cage', bowl: 'the Salad Bowl' };
 
   const q = new URLSearchParams(location.search);

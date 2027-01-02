@@ -46,4 +46,13 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 7. The camera pictures were of the first version's four. One sheet of all twelve, this year's and last year's (`cams.jpg`).
 8. The dreams and the quiz machine had nothing checking them. `PART=between`.
 
-**Still not the same, or not known:** nobody's listened to it. The toys on the table for doing the custom night's set challenges aren't there. The timings nobody publishes are ours (docs/nights.md). Which face they jump with is the owner's to pick.
+## Round four (the night of 2 January 2027)
+1. The new faces only turned up in the jumps. On the cameras, at the gaps, down the pub, in front of the mask and on the title they still had the dropped jaw that was turned down. They grin now, wider the nearer they get.
+2. Somebody at a gap stood two metres off. They're right in it.
+3. Aidan O's nose came through the glass in the last of his jump, and left a hole. Mended.
+4. Shirt collars were sheets stuck to the neck, with bits of shirt on the skin. A proper collar on each of them.
+5. Whoever's in front of you with the mask on had one face. It goes from nothing to a grin, in steps, while you wait.
+6. Nothing checked the gold one. `PART=scares WHO=gold`.
+7. In a room, the pause menu still offered this, which is for one. Not now.
+
+**Still not the same, or not known:** nobody's listened to it. The toys on the table for doing the custom night's set challenges aren't there. The timings nobody publishes are ours (docs/nights.md).
