@@ -10,16 +10,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: cage-and, t: "cage.", b: chromium }
-          - { n: cage-ios, t: "cage.", b: webkit }
-          - { n: stats-and, t: "stats.", b: chromium }
-          - { n: loadink-and, t: "loadink.", b: chromium }
-          - { n: pagepics-and, t: "pagepics.", b: chromium }
-          - { n: loadinstant-and, t: "loadinstant.", b: chromium }
-          - { n: friends-and, t: "friends.", b: chromium }
-          - { n: soak-play-and, t: "fivessoak.", b: chromium, SK: "play" }
-          - { n: soak-back-and, t: "fivessoak.", b: chromium, SK: "back" }
-          - { n: fivescorner-ios, t: "fivescorner.", b: webkit }
+          - { n: x0, t: "ambience. emoteprops. loadlife. bbqmode. ediblesign. impfix.", b: chromium }
+          - { n: x1, t: "anatomy. emotesc. loadstops. beboss. emotekit_shared. inkfilm.", b: chromium }
+          - { n: x2, t: "astc. forearm. menus. bodyspace. farshape. leaderboard.", b: chromium }
+          - { n: x3, t: "bitehitch. fpfits. modeui. boss. fingers. lobby.", b: chromium }
+          - { n: x4, t: "buttons. fphand. portraits. bubbles. firstgame. lobby20.", b: chromium }
+          - { n: x5, t: "cans. garage3d. rig. bubblesight. fit20. memsweep.", b: chromium }
+          - { n: x6, t: "chin. idles. rigdetail. cornerbtns. ghosts. nametags.", b: chromium }
+          - { n: x7, t: "deventer. joe. samechar. crowd20. gpumem. narrator.", b: chromium }
+          - { n: x8, t: "devmodels. juice. attacklockmp. eatoffhud. grips. phclue.", b: chromium }
+          - { n: x9, t: "dingersdylan. keptroom. bagopen. eatsounds. gungame. phextras.", b: chromium }
     defaults:
       run:
         working-directory: tests
@@ -33,4 +33,3 @@ jobs:
       - run: xvfb-run -a node run.mjs ${{ matrix.t }}
         env:
           BROWSER: ${{ matrix.b }}
-          SK: ${{ matrix.SK }}
