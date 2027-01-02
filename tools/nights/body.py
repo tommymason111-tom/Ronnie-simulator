@@ -32,7 +32,7 @@ def fingers(m):
                     w = (m['W'] * (m['J'] == bone)).sum(1); best[:, f] += w; lev[:, f] += w * v
     return best.argmax(1), lev.sum(1)      # (between two fingers: the one it's most on, and by then it's hardly moving)
 def nails(m, side, hT, hf, hl):      # (their picture has none on their fingers, and close to, in a jump, you look for them: a small shape of its own on each, lying on the fingertip as it is) -> points, ways out, colours, triangles, which finger
-    J = joints(m, side); V, F_, LV = hT.reshape(-1, 8), hf.reshape(-1), hl.reshape(-1); h = m['rig']['hands'][side]['made']; out = [[], [], [], [], []]; n0 = 0; NA = 28; RR = (0, 0.35, 0.65, 0.84, 0.94, 1.0, 1.09)
+    J = joints(m, side); V, F_, LV = hT.reshape(-1, 8), hf.reshape(-1), hl.reshape(-1); h = m['rig']['hands'][side]['made']; out = [[], [], [], [], []]; n0 = 0; NA = 20; RR = (0, 0.45, 0.80, 0.93, 1.0, 1.09)
     for f in range(5):
         k = (F_ == f) & (LV > 2.2); tip = np.array((h['thumb'] if f == 4 else h['fingers'][FING[f]])['tip'], float); a = tip - J[f, 2]; a /= np.linalg.norm(a); c = J[f, 3] - a * (J[f, 3] @ a); c /= np.linalg.norm(c); b = -np.cross(c, a); L = lambda q: np.stack([(q - J[f, 2]) @ c, (q - J[f, 2]) @ a, (q - J[f, 2]) @ b], -1)
         T = L(hT[k.reshape(-1, 3).all(1)][:, :, :3]); Q = L(V[k & (LV > 2.6), :3]); end = Q[:, 1].max(); mid = np.median(Q[:, 0]); R = (np.percentile(Q[:, 0], 97) - np.percentile(Q[:, 0], 3)) / 2; hw, ln = R * (0.66 if f < 4 else 0.64), R * (1.42 if f < 4 else 1.30)
