@@ -42,7 +42,7 @@ export const pad = (w, d, prof, { n = 4, seg = 24, shape = null } = {}) => { con
 const Y = new THREE.Vector3(0, 1, 0), XX = new THREE.Vector3(1, 0, 0), ZZ = new THREE.Vector3(0, 0, 1);
 
 // ---------------------------------------------------------------- the chairs (stood on y = -0.3, facing -z: the item's a ball 0.3 across for physics)
-const PINE = [0xc88c4a, 0xbf8242, 0xd09856], OAKD = 0x4e2b19;
+const PINE = [0xc28c54, 0xb9824b, 0xca985f], OAKD = 0x4e2b19;
 export const CHAIRS = 6;      // 0 spindles, 1 fiddle splat, 2 a carver with arms, 3 the low horseshoe back, 4 dark wheel-back, 5 a dark captain's chair (a model: newitems.js)
 // turned sections: the ring-and-vase legs, the stretchers swelling to a double ring, the baluster spindles
 const LEG = [[0.014, 0], [0.0175, 0.02], [0.021, 0.1], [0.0175, 0.15], [0.0245, 0.165], [0.019, 0.182], [0.0265, 0.235], [0.0255, 0.31], [0.018, 0.345], [0.0245, 0.36], [0.02, 0.38], [0.017, 0.445]];
@@ -129,7 +129,7 @@ export const stoolGeo = whole((v = 0) => {
 // one curved back that wraps round into low wings running down to the seat, buttoned inside in diamonds, plain hide
 // outside, the top edge rolled over; a deep sprung seat, piped; four dark raked legs in a hooped foot ring.
 // (2: the same made low and wide, a tub chair in chestnut hide, its seat at 0.45)
-const BROAD = [1.1, 1.03, 1.05], barChairs = [], TAN = [0xc6a274, 0xc09a6c, 0x8a4a34];
+const BROAD = [1.1, 1.03, 1.05], barChairs = [], TAN = [0xc79c68, 0xc0935e, 0x8a4a34];
 export const barChairGeo = whole((v = 0) => {
   v %= 3; if (barChairs[v]) return barChairs[v]; const low = v === 2;
   const make = (far) => { const L = [], C = TAN[v], D = new THREE.Color(C).multiplyScalar(0.74).getHex(), K = 0x38221a, P = (g, c, kd, gloss, pos = [0, 0, 0], rot = [0, 0, 0], grain = null) => L.push(sp(g, c, kd, pos, rot, { gloss, grain }));

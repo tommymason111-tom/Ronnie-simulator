@@ -13,7 +13,7 @@ import { grid, sweep, round, board, pad, outward } from '../chairs.js';
 import { whole } from './standin.js';
 
 const XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), ZA = new THREE.Vector3(0, 0, 1);
-export const LILAC = 0x8c9bb2, GLOSSCREAM = 0xf2e6bc, OAKPOST = 0x3b3029, DARKOAK = 0x40261a, TOPOAK = 0x5e3a24;
+export const LILAC = 0x99a0aa, GLOSSCREAM = 0xf2e6bc, OAKPOST = 0x473b32, DARKOAK = 0x4e2c1e, TOPOAK = 0x683f29;
 
 // a little workbench stood at (x, y, z) and turned by ry: each piece in its own place on it. rot turns the piece first
 const _b = new THREE.Vector3(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
@@ -32,18 +32,18 @@ const over = (w, h, x0, y0, x1, y1, f) => { for (const dx of x0 < 0 ? [0, w] : x
 // corner), a speckled pile. 1.2m across
 export const weaveCarpet = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
   const r = seeded(3, 1, 7), line = (x, y, L, th, up, c) => { g.fillStyle = c; over(w, h, x, y, x + (up ? th : L), y + (up ? L : th), (dx, dy) => { for (let k = 0; k < L; k += 5) if (r() < 0.86) g.fillRect(x + dx + (up ? r() * 0.7 : k), y + dy + (up ? k : r() * 0.7), up ? th : 5, up ? 5 : th); }); };
-  g.fillStyle = '#6f6563'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, q = 30 + r() * 60, v = r() < 0.5 ? '126,98,98' : '86,80,88'; over(w, h, x - q, y - q, x + q, y + q, (dx, dy) => { const a = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); a.addColorStop(0, `rgba(${v},0.2)`); a.addColorStop(1, `rgba(${v},0)`); g.fillStyle = a; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); }); }      // (a shade redder here, greyer there)
-  for (let x = 0; x < w; x += 3) for (let y = 0; y < h; y += 3) { const v = r(); g.fillStyle = v < 0.5 ? `rgba(40,30,32,${0.12 + v * 0.5})` : `rgba(196,180,172,${(v - 0.5) * 0.44})`; g.fillRect(x, y, 1.6, 3); }      // (the pile)
+  g.fillStyle = '#7b665d'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, q = 30 + r() * 60, v = r() < 0.5 ? '140,98,90' : '98,86,84'; over(w, h, x - q, y - q, x + q, y + q, (dx, dy) => { const a = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); a.addColorStop(0, `rgba(${v},0.2)`); a.addColorStop(1, `rgba(${v},0)`); g.fillStyle = a; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); }); }      // (a shade redder here, greyer there)
+  for (let x = 0; x < w; x += 3) for (let y = 0; y < h; y += 3) { const v = r(); g.fillStyle = v < 0.5 ? `rgba(40,30,32,${0.12 + v * 0.5})` : `rgba(188,164,152,${(v - 0.5) * 0.44})`; g.fillRect(x, y, 1.6, 3); }      // (the pile)
   for (let x = 4; x < w; x += 9.5) { let y = r() * 40; while (y < h) { const L = 40 + r() * 190; line(x + r() * 4, y, L, 1.6 + r() * 1.3, true, `rgba(34,24,27,${0.34 + r() * 0.3})`); y += L + 6 + r() * 46; } }      // (dark yarns all one way)
   for (let i = 0; i < 190; i++) line(r() * w, r() * h, 30 + r() * 90, 1.5, false, `rgba(36,26,28,${0.2 + r() * 0.24})`);
-  for (let i = 0; i < 230; i++) { const x = r() * w, y = r() * h, L = 26 + r() * 96, M = 20 + r() * 74, c = `rgba(${r() < 0.3 ? '206,186,160' : '204,194,192'},${0.3 + r() * 0.34})`, up = r() < 0.45; line(x, y, L, 1.5, up, c); if (r() < 0.4) line(up ? x : x + L, up ? y + L : y, M, 1.5, !up, c); }      // (pale ones both ways, a good few turning a corner)
-  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(214,202,196,${0.1 + r() * 0.3})`; g.fillRect(r() * w, r() * h, 1.4 + r() * 2.4, 1.3); }
+  for (let i = 0; i < 230; i++) { const x = r() * w, y = r() * h, L = 26 + r() * 96, M = 20 + r() * 74, c = `rgba(${r() < 0.3 ? '200,176,146' : '192,174,164'},${0.24 + r() * 0.3})`, up = r() < 0.45; line(x, y, L, 1.5, up, c); if (r() < 0.4) line(up ? x : x + L, up ? y + L : y, M, 1.5, !up, c); }      // (pale ones both ways, a good few turning a corner)
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(200,180,168,${0.1 + r() * 0.24})`; g.fillRect(r() * w, r() * h, 1.4 + r() * 2.4, 1.3); }
 }), 'pub carpet'));
 // riven slate along the bar: big slate-brown tiles, each its own shade, split-stone ridges across them. 0.9m: three tiles
 export const slateFloor = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
   const r = seeded(5, 2, 7), n = 3, s = w / n; g.fillStyle = '#47473d'; g.fillRect(0, 0, w, h);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = 0.9 + r() * 0.2, x = i * s + 2.5, y = j * s + 2.5, q = s - 5, c = [[144, 149, 131], [134, 139, 125], [151, 152, 133]][(r() * 3) | 0].map(v => v * k | 0);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = 0.95 + r() * 0.1, x = i * s + 2.5, y = j * s + 2.5, q = s - 5, c = [[148, 133, 116], [143, 128, 111], [152, 136, 117]][(r() * 3) | 0].map(v => v * k | 0);
     g.save(); g.beginPath(); g.rect(x, y, q, q); g.clip(); g.fillStyle = `rgb(${c})`; g.fillRect(x, y, q, q);
     for (let p = 0; p < 34; p++) { g.fillStyle = r() < 0.5 ? 'rgba(72,65,52,0.07)' : 'rgba(173,175,149,0.06)'; g.beginPath(); g.ellipse(x + r() * q, y + r() * q, 10 + r() * 34, 5 + r() * 16, r() * 3, 0, 7); g.fill(); }
     for (let p = 0; p < 9; p++) { const yy = y + r() * q, am = 6 + r() * 16, lt = r() < 0.5; g.strokeStyle = lt ? 'rgba(181,187,166,0.2)' : 'rgba(35,31,25,0.3)'; g.lineWidth = 0.8 + r() * 1.6; g.beginPath(); g.moveTo(x - 4, yy); for (let t = 0; t <= q + 20; t += 16) g.lineTo(x + t, yy + Math.sin(t * 0.03 + p) * am + r() * 5); g.stroke(); }
@@ -53,9 +53,9 @@ export const slateFloor = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
 // reclaimed brick: proper bricks (215 x 65), soft reds and burnt ones, now and then one still wearing its old white
 // paint, edges knocked about, lime mortar. 0.9m across: four bricks by twelve courses
 export const oldBrick = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
-  const r = seeded(7, 3, 7), nx = 4, ny = 12, bw = w / nx, bh = h / ny, M = 5; g.fillStyle = '#c2e9ed'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(74,77,71,0.25)' : 'rgba(238,238,238,0.25)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r()); }
-  const RED = [[168, 132, 113], [183, 155, 133], [153, 119, 104], [195, 174, 149], [162, 141, 126], [174, 130, 113]], ODD = [[111, 105, 100], [126, 116, 107], [97, 94, 97], [202, 190, 162]];
+  const r = seeded(7, 3, 7), nx = 4, ny = 12, bw = w / nx, bh = h / ny, M = 5; g.fillStyle = '#beb3a2'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(70,58,46,0.3)' : 'rgba(214,200,176,0.22)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r()); }
+  const RED = [[187, 128, 100], [199, 143, 112], [167, 112, 89], [208, 161, 125], [178, 128, 105], [195, 123, 93]], ODD = [[114, 95, 87], [134, 108, 93], [102, 88, 89], [218, 185, 148]];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const kind = r(), c0 = kind < 0.74 ? RED[(r() * 6) | 0] : ODD[(r() * 4) | 0], k = 0.9 + r() * 0.2, c = c0.map(v => v * k), x = i * bw + (j % 2 ? bw / 2 : 0) + M / 2 + r(), y = j * bh + M / 2 + r(), W = bw - M - r() * 2, H = bh - M - r();
     over(w, h, x, y, x + W, y + H, (dx, dy) => { const X = x + dx, Y = y + dy, q = seeded(i + 1, j + 1, 3);
       const P = []; for (let t = 0; t < 8; t++) P.push([X + W * t / 8, Y + q() * 1.6]); for (let t = 0; t < 3; t++) P.push([X + W - q() * 1.6, Y + H * t / 3]); for (let t = 0; t < 8; t++) P.push([X + W - W * t / 8, Y + H - q() * 1.6]); for (let t = 0; t < 3; t++) P.push([X + q() * 1.6, Y + H - H * t / 3]);
@@ -68,9 +68,9 @@ export const oldBrick = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
 // the bookshelf wallpaper: old leather and cloth spines shelf over shelf, faded, gilt bands and labels, a few lying flat.
 // 1.25m across: five shelves
 export const bookPaper = once(() => wraps(canvasTex(512, 512, (g, w, h) => {
-  const r = seeded(9, 4, 7), n = 5, sh = h / n; g.fillStyle = '#47372c'; g.fillRect(0, 0, w, h);
-  const C = ['#cf9c6b', '#ebba80', '#b68263', '#eee3aa', '#eeeeda', '#cf6863', '#a55e58', '#e37e70', '#9a9785', '#788683', '#bdb597', '#eeeebe', '#899280', '#eecc9b', '#eeeeee', '#b0735f'];
-  for (let s = 0; s < n; s++) { const y1 = (s + 1) * sh - 8; g.fillStyle = '#513e2a'; g.fillRect(0, y1, w, 8); g.fillStyle = 'rgba(238,238,187,0.35)'; g.fillRect(0, y1, w, 1.5); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, y1 + 8, w, 6);
+  const r = seeded(9, 4, 7), n = 5, sh = h / n; g.fillStyle = '#544334'; g.fillRect(0, 0, w, h);
+  const C = ['#d4955e', '#e7a86d', '#bd815a', '#e5be89', '#eccda0', '#c66e57', '#ac6253', '#d0785c', '#a39074', '#8b8674', '#bda37d', '#eac892', '#958b6d', '#dead7b', '#ecdeaf', '#b1755a'];
+  for (let s = 0; s < n; s++) { const y1 = (s + 1) * sh - 8; g.fillStyle = '#604c32'; g.fillRect(0, y1, w, 8); g.fillStyle = 'rgba(238,238,187,0.35)'; g.fillRect(0, y1, w, 1.5); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, y1 + 8, w, 6);
     let x = 0; while (x < w - 5) { const flat = r() < 0.06 && x < w - 76;
       if (flat) { let y = y1; for (let b = 0; b < 3 + r() * 2; b++) { const t = 9 + r() * 5, L = 50 + r() * 16, c = C[(r() * C.length) | 0]; y -= t; g.fillStyle = c; g.fillRect(x + r() * 4, y, L, t - 1); g.fillStyle = 'rgba(238,238,224,0.5)'; g.fillRect(x + 9, y + 2, 2, t - 5); g.fillRect(x + L - 9, y + 2, 2, t - 5); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, y + t - 2, L + 2, 1.5); } x += 72; continue; }
       let bw = 8 + r() * 13; if (x + bw > w - 6) bw = w - x; const bh = sh * (0.62 + r() * 0.24), c = C[(r() * C.length) | 0], y = y1 - bh; g.fillStyle = c; g.fillRect(x, y, bw - 1, bh);
@@ -167,7 +167,7 @@ const VASE = [[0.03, 0], [0.041, 0.012], [0.041, 0.03], [0.03, 0.042], [0.036, 0
 export function tableLeg(P, x, z, h, { foot = 0.12, head = 0.15, w = 0.09, col = DARKOAK } = {}) { const q = h - foot - head, g = turned(VASE.map(([r, y]) => [r, y / 0.385 * q]), 12);
   P(bev(w, foot, w, 0.008, 1), col, WOOD, 0.45, x, foot / 2, z, null, YA); P(g, col, WOOD, 0.5, x, foot, z, null, YA); P(bev(w, head, w, 0.006, 1), col, WOOD, 0.45, x, h - head / 2, z, null, YA); }
 // the tall square table: a thick plank top on four square legs, a deep apron, a foot rail all round. Its top at y = 1.06
-export function tallSquare(P, s = 0.62, t = s) { const top = 1.06, l = s / 2 - 0.045, m = t / 2 - 0.045, place = (g, c, kd, gl, x, y, z, rot, gr) => P(g, c, kd, gl, x, top + y, z, rot, gr); plankTop(place, s, t, { deep: 0.042, col: 0x4c2110 });
+export function tallSquare(P, s = 0.62, t = s) { const top = 1.06, l = s / 2 - 0.045, m = t / 2 - 0.045, place = (g, c, kd, gl, x, y, z, rot, gr) => P(g, c, kd, gl, x, top + y, z, rot, gr); plankTop(place, s, t, { deep: 0.042, col: 0x6c3a28 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) P(bev(0.07, top - 0.05, 0.07, 0.006, 1), DARKOAK, WOOD, 0.5, sx * l, (top - 0.05) / 2, sz * m, null, YA);
   for (const e of [-1, 1]) for (const a of [0, Math.PI / 2]) { const o = e * ((a ? l : m) + 0.012), X = a ? o : 0, Zz = a ? 0 : o; P(bev((a ? t : s) - 0.16, 0.1, 0.022, 0.004), DARKOAK, WOOD, 0.45, X, top - 0.105, Zz, [0, a, 0], XA); } }
 // the round high table's pedestal: a black turned column, ribbed in the middle, on a stepped scalloped base
@@ -287,7 +287,7 @@ export const slotArtTex = once(() => canvasTex(1024, 512, (g, W, H) => { GAMES.f
   { g.save(); g.translate(320, 0); const q = g.createLinearGradient(0, 0, 0, 176); q.addColorStop(0, '#2a1204'); q.addColorStop(0.5, '#8a3a08'); q.addColorStop(1, '#120602'); g.fillStyle = q; g.fillRect(0, 0, 192, 176); for (let i = 0; i < 40; i++) { const x = r() * 192, y = 80 + r() * 96; g.fillStyle = '#d8961a'; g.beginPath(); g.ellipse(x, y, 11, 6, r(), 0, 7); g.fill(); g.fillStyle = '#ffdc6a'; g.beginPath(); g.ellipse(x - 1, y - 2, 9, 4, 0, 0, 7); g.fill(); } fit('WIN UP TO', 96, 26, 170, 28, '#fff2c8'); fit('£100', 96, 72, 170, 62, gold(72, 62)); fit('(IN PIES)', 96, 118, 150, 25, '#ffffff'); g.restore(); }      // the belly
   { g.save(); g.translate(0, 176); g.fillStyle = '#b01a1a'; g.beginPath(); g.moveTo(8, 74); g.lineTo(2, 26); g.lineTo(60, 16); g.lineTo(120, 2); g.lineTo(200, 2); g.lineTo(262, 14); g.lineTo(318, 24); g.lineTo(312, 74); g.fill(); g.strokeStyle = '#ffd94a'; g.lineWidth = 4; g.stroke(); fit('£100', 92, 42, 130, 50, gold(42, 50)); fit('JACKPOT', 222, 44, 160, 38, gold(44, 38)); g.restore(); } g.restore(); }); }));
 export function slotArt(out, x, z, ry, v) { const ox = (v % 2) / 2, oy = 1 - (v >> 1) / 2, Q = (px, py, pw, ph, w, h, y, zz, t = 0) => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ox + (px + uv.getX(i) * pw) / 1024, oy - (py + (1 - uv.getY(i)) * ph) / 512); g.rotateX(t); g.translate(0, y, zz); g.rotateY(ry); g.translate(x, 0, z); out.push(g); };
-  Q(2, 2, 316, 40, 0.585, 0.09, 1.895, -0.0415); Q(0, 44, 320, 132, 0.55, 0.2, (TOPS[0][1] + TOPS[1][1]) / 2, (TOPS[0][0] + TOPS[1][0]) / 2 + 0.01, -tilt(...TOPS)); Q(322, 2, 188, 172, 0.468, 0.27, 0.455, 0.0145, 0.05); Q(1, 177, 318, 78, 0.64, 0.28, 2.1, -0.15); }
+  Q(2, 2, 316, 40, 0.585, 0.09, 1.895, -0.0415); Q(0, 44, 320, 132, 0.55, 0.2, (TOPS[0][1] + TOPS[1][1]) / 2, (TOPS[0][0] + TOPS[1][0]) / 2 + 0.01, -tilt(...TOPS)); Q(322, 2, 188, 172, 0.468, 0.27, 0.455, 0.0145, 0.05); Q(1, 177, 318, 78, 0.64, 0.33, 2.12, -0.15); }
 // white surrounds standing proud round both its screens (the machine on the pillar's far side)
 export function slotBezels(list, x, z, ry) { const P = at(list, x, 0, z, ry), W = 0xeceef0; for (const [q, h] of [[SCR, 0.62], [TOPS, 0.27]]) { const t = [-tilt(...q), 0, 0], y = (q[0][1] + q[1][1]) / 2, zz = (q[0][0] + q[1][0]) / 2 + 0.008; for (const e of [-1, 1]) P(bev(0.032, h, 0.05, 0.008, 2), W, PAINT, 0.6, e * 0.325, y, zz, t, YA); } }
 
@@ -298,12 +298,12 @@ const leafGeo = (leaves, cols, mid = 0.35) => { const V = THREE.Vector3;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); tag(g, PAINT, 0.35, YA); return g; };
 // ================================================================ the weeping fig in its black pot (photo: by the machine and the windows)
 // a pale twisting stem, whippy branches hanging under little pointed leaves, each folded along its rib. Its foot at y = 0
-const figs = []; export const ficusGeo = whole((v = 0) => { if (figs[v]) return figs[v]; const L = [], P = at(L, 0, 0, 0), r = seeded(v + 2, 5, 33), V = THREE.Vector3, h = 2.05 + v * 0.12, leaves = [];
+const figs = []; export const ficusGeo = whole((v = 0) => { if (figs[v]) return figs[v]; const L = [], P = at(L, 0, 0, 0), r = seeded(v + 2, 5, 33), V = THREE.Vector3, h = v ? 1.82 : 2.05, leaves = [];
   P(turned([[0.13, 0], [0.145, 0.004], [0.158, 0.1], [0.172, 0.26], [0.178, 0.262], [0.18, 0.29], [0.172, 0.292], [0.165, 0.262], [0, 0.25]], 20), 0x17181a, PAINT, 0.45); P(new THREE.CylinderGeometry(0.162, 0.162, 0.01, 16), 0x3c2c1e, STONE, 0.05, 0, 0.25, 0); for (let i = 0; i < 16; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * 0.14; P(new THREE.SphereGeometry(0.014 + r() * 0.01, 5, 3), r() < 0.5 ? 0x5a4630 : 0x7a6a54, STONE, 0.1, Math.cos(a) * q, 0.258, Math.sin(a) * q); }
   const tube = (pts, r0, r1, n, col) => { const cv = new THREE.CatmullRomCurve3(pts); P(sweep((u) => { const q = cv.getPoint(u); return [q.x, q.y, q.z, 1 - u * (1 - r1 / r0)]; }, round(r0, 5), n, { up: [0.31, 0.02, 0.95] }), col, WOOD, 0.15); return cv; };
   const leaf = (p, a, drop, s) => { const d = new V(Math.cos(a) * Math.cos(drop), -Math.sin(drop), Math.sin(a) * Math.cos(drop)), w = new V(-Math.sin(a), 0, Math.cos(a)), up = new V().crossVectors(w, d).multiplyScalar(-1); leaves.push([p, p.clone().addScaledVector(d, s), p.clone().addScaledVector(d, s * 0.4).addScaledVector(w, s * 0.27).addScaledVector(up, s * 0.09), p.clone().addScaledVector(d, s * 0.4).addScaledVector(w, -s * 0.27).addScaledVector(up, s * 0.09), r()]); };
   const trunks = [0, 1].map(t => tube(Array.from({ length: 7 }, (_, i) => { const y = 0.24 + i * (h * 0.58) / 6, a = t * Math.PI + i * 0.95; return new V(Math.cos(a) * 0.022, y, Math.sin(a) * 0.022); }), 0.017, 0.01, 14, 0xb09a76));
-  for (let i = 0; i < 34; i++) { const u = 0.4 + 0.6 * (i / 33), b = trunks[i % 2].getPoint(u), a = i * 2.4 + r() * 0.6, L0 = (0.5 - 0.2 * Math.abs(u - 0.62)) * (0.75 + r() * 0.4), lift = 0.1 + 0.34 * u * r() + (u > 0.9 ? 0.32 : 0), cv = tube([b, new V(b.x + Math.cos(a) * L0 * 0.45, b.y + lift, b.z + Math.sin(a) * L0 * 0.45), new V(b.x + Math.cos(a) * L0 * 0.8, b.y + lift * 0.75, b.z + Math.sin(a) * L0 * 0.8), new V(b.x + Math.cos(a) * L0, b.y + lift * 0.75 - 0.2 - r() * 0.14, b.z + Math.sin(a) * L0)], 0.0055, 0.0018, 5, 0x8a7452);
+  for (let i = 0; i < 34; i++) { const u = 0.4 + 0.6 * (i / 33), b = trunks[i % 2].getPoint(u), a = i * 2.4 + r() * 0.6, L0 = (v ? 0.8 : 1) * (0.5 - 0.2 * Math.abs(u - 0.62)) * (0.75 + r() * 0.4), lift = 0.1 + 0.34 * u * r() + (u > 0.9 ? 0.32 : 0), cv = tube([b, new V(b.x + Math.cos(a) * L0 * 0.45, b.y + lift, b.z + Math.sin(a) * L0 * 0.45), new V(b.x + Math.cos(a) * L0 * 0.8, b.y + lift * 0.75, b.z + Math.sin(a) * L0 * 0.8), new V(b.x + Math.cos(a) * L0, b.y + lift * 0.75 - 0.2 - r() * 0.14, b.z + Math.sin(a) * L0)], 0.0055, 0.0018, 5, 0x8a7452);
     const n = 42; for (let j = 5; j < n; j++) { const q = cv.getPoint(j / (n - 1)), e = j % 2 ? 1 : -1; q.x += (r() - 0.5) * 0.11; q.z += (r() - 0.5) * 0.11; q.y += (r() - 0.5) * 0.09; leaf(q, a + e * (0.7 + r() * 0.8), 0.45 + r() * 0.85, 0.085 + r() * 0.04); } }
   L.push(leafGeo(leaves, [0x3a6230, 0x467438, 0x547f42, 0x30552a, 0x6a8e4e])); return (figs[v] = keep(mergeTagged(L))); });
 
