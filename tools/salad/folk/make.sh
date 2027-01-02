@@ -21,6 +21,6 @@ for (x,y,z,t),w in zip(T,["p1","p3","p2","p4","p6","p5"]):
   h=json.load(open(os.environ["W"]+"/raw/%s.man.json"%w))["info"]["hip"][1]; out.append(dict(who=w,at=[round(x*.9852,4),round(y*.9675+.0145+h*k-.125,4),round(z*.9915+.0078,4)],turn=t,k=k,back=1 if w in("p2","p6") else 0))
 print(json.dumps(out))')" 512 256; }
 case $1 in
-  girl) glb harrysgirl; node tools/salad/folk_raw.mjs "$(job girl)" | cut -c1-90; TRIS=4200 FAR=1400 node tools/salad/men.mjs harrysgirl | tail -1 | cut -c1-200;;
+  girl) glb harrysgirl; node tools/salad/folk_raw.mjs "$(job girl)" | cut -c1-90; TRIS=4200 FAR=1100 node tools/salad/men.mjs harrysgirl | tail -1 | cut -c1-200;;
   team) for q in "p1 p2" "p3 p4" "p5 p6"; do set -- $q; one $1 & one $2 & wait; done; join;;
   join) join;; p*) one $1;; *) sed -n 2,5p "$0";; esac
