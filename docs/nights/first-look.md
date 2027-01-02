@@ -81,4 +81,14 @@ Each round: what isn't the same, or doesn't frighten, and what was done. (Nobody
 
 5. The picture shakes a little as they lunge: most at the scream's first beat, gone in under a second, a bit different for each. Only the picture, never the buttons, and not at all on a phone set to reduce motion. How much is one line each, `SHAKE` in `js/nights/scare.js`.
 
+## Round seven (the owner's list, 2 January 2027)
+1. Up close they looked like a picture stuck on a picture. They walk now (a recorded walk), put a hand round the post before their face, and come over the table with both hands on it. The lamp, the telly and the post are in front of them, they throw a shadow, and your own head moves a little, so near things slide over far ones.
+2. Light came from nowhere. It's the table lamp from below on one side, the telly flickering on the other, the bar behind.
+3. Jumps mixed a stare, a grin and an empty face. All ten scream now, mouth open from the lunge to the end.
+4. Eyes drifted off one each way. Both go straight up.
+5. The grin's for being near you, and it creeps.
+6. Gold was mustard. It reflects, goes dark in the creases, and has worn places.
+7. The cellar's gone: BEN'S KITCHEN is the real one.
+8. The seat's where the DJ booth is, and the map's drawn round it.
+
 **Still not the same, or not known:** nobody's listened to it. The timings nobody publishes are ours (docs/nights.md).

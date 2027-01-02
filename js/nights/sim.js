@@ -1,14 +1,14 @@
 // 5 NIGHTS AT THE OYSTERFLEET: THE RULES, as the second game's (docs/nights.md says where every number came from). No doors: a torch down the pub, a light at each gap, a mask, and Ben's tune to keep wound.
 // No pictures, no sound, no page: it runs in Node (tests/nightsim.test.mjs).   new Night({ night: 1..7, levels: [ten, in the order of CAST] (night 7), full: the computer's length, seed })   step(dt)   what happened is in .ev
-// THE CAST: the three new ones behind the bar, last year's four in the back room, the spare, the half pint, and Ben in the cellar. body: whose model; old: last year's
+// THE CAST: the three new ones behind the bar, last year's four in the back room, the spare, the half pint, and Ben in the kitchen. body: whose model; old: last year's
 export const CAST = [
   { id: 'ronnie', name: 'RONNIE', body: 'ronnie' }, { id: 'aidan', name: 'AIDAN O', body: 'aidan' }, { id: 'lewis', name: 'LEWIS', body: 'lewis' }, { id: 'spare', name: 'THE SPARE', body: 'aidan' }, { id: 'half', name: 'HALF PINT', body: 'ronnie' },
   { id: 'oldron', name: 'OLD RONNIE', body: 'ronnie', old: 1 }, { id: 'oldlew', name: 'OLD LEWIS', body: 'lewis', old: 1 }, { id: 'oldaid', name: 'OLD AIDAN O', body: 'aidan', old: 1 }, { id: 'oldben', name: 'OLD BEN', body: 'ben', old: 1 }, { id: 'ben', name: 'BEN', body: 'ben' }, { id: 'gold', name: '', body: 'ronnie' }];
 export const [RON, AID, LEW, SPARE, HALF, ORON, OLEW, OAID, OBEN, BEN, GOLD] = CAST.map((_, i) => i);
 // THE CAMERAS, 1 to 12. Where each looks is in plan.js. HALL: straight ahead of you, down the pub (no camera: your torch). GAPL, GAPR: at the gaps, by your elbow (no camera: the lights). IN: in with you
-export const BAR = 'bar', GENTS = 'gents', FRONT = 'front', BOOTHS = 'booths', LEFT = 'left', RIGHT = 'right', LOUNGE = 'lounge', BACK = 'back', STAGE = 'stage', GARDEN = 'garden', CELLAR = 'cellar', STAFF = 'staff', HALL = 'hall', GAPL = 'gapl', GAPR = 'gapr', IN = 'in';
-export const CAMS = [BAR, GENTS, FRONT, BOOTHS, LEFT, RIGHT, LOUNGE, BACK, STAGE, GARDEN, CELLAR, STAFF];
-export const ROADS = { [RON]: [STAGE, GARDEN, HALL], [AID]: [STAGE, FRONT, BOOTHS, GENTS, RIGHT, GAPR], [LEW]: [STAGE, LOUNGE, BOOTHS, BAR, LEFT, GAPL], [SPARE]: [STAFF, GARDEN, LOUNGE, BAR, GENTS, RIGHT, GAPR], [HALF]: [GARDEN, LEFT, GAPL],
+export const BAR = 'bar', GENTS = 'gents', FRONT = 'front', BOOTHS = 'booths', LEFT = 'left', RIGHT = 'right', LOUNGE = 'lounge', BACK = 'back', STAGE = 'stage', REST = 'rest', KITCHEN = 'kitchen', GAMES = 'games', HALL = 'hall', GAPL = 'gapl', GAPR = 'gapr', IN = 'in';
+export const CAMS = [BAR, GENTS, FRONT, BOOTHS, LEFT, RIGHT, LOUNGE, BACK, STAGE, REST, KITCHEN, GAMES];
+export const ROADS = { [RON]: [STAGE, REST, HALL], [AID]: [STAGE, FRONT, BOOTHS, GENTS, RIGHT, GAPR], [LEW]: [STAGE, LOUNGE, BOOTHS, BAR, LEFT, GAPL], [SPARE]: [GAMES, LOUNGE, REST, BAR, GENTS, RIGHT, GAPR], [HALF]: [GAMES, LEFT, GAPL],
   [ORON]: [BACK, LOUNGE, FRONT, HALL], [OLEW]: [BACK, LOUNGE, HALL, BAR, LEFT], [OAID]: [BACK, BOOTHS, GENTS, RIGHT], [OBEN]: [BACK, HALL] };
 // how keen each is, by night and the hour it changes:   ron aid lew spare half oron olew oaid oben
 export const LEVELS = [null,
@@ -29,7 +29,7 @@ export class Night {
   constructor({ night = 1, levels = null, full = false, seed = 1, gold } = {}) {
     this.R = rng(seed); this.night = min(7, night); this.full = full; this.P = full ? PACE.full : PACE.phone; this.stare = STARE * (full ? 1 : 0.76); this.t = 0; this.hour = 0; this.ev = []; this.over = null; this.set = levels && night === 7 ? levels.slice(0, 9) : null; this.lv = (this.set || LEVELS[min(6, this.night)][0]).slice();
     this.gold = gold ?? [0, 0, 1e3, 1e3, 100, 100, 10, 10][this.night];      // (one in this many, each time the screen comes down)
-    this.pos = [STAGE, STAGE, STAGE, STAFF, GARDEN, BACK, BACK, BACK, BACK, CELLAR]; this.next = this.pos.map((_, i) => (EVERY + i * 0.37) * this.P);
+    this.pos = [STAGE, STAGE, STAGE, GAMES, GAMES, BACK, BACK, BACK, BACK, KITCHEN]; this.next = this.pos.map((_, i) => (EVERY + i * 0.37) * this.P);
     this.cam = false; this.camT = 0; this.at = STAGE; this.mask = false; this.maskT = 0; this.torch = false; this.side = -1; this.winding = false;      // (torch: down the pub, or the light on the camera you're on. side: whose gap's light's on)
     this.batt = this.cell = BATTERY[this.night]; this.tune = 2000; this.ben = 0; this.benT = 0; this.benN = EVERY * this.P; this.flash = 0; this.hallT = 0; this.dead = false;      // (ben: 0 in, 1 lid up, 2 half out, 3 gone; dead: the half pint's in, and the torch won't)
     this.look_ = null; this.queue = []; this.inT = 0; this.golden = ''; this.goldT = 0; this.steps = 0; this.still = [0, 0]; this.ready = 0; this.sure = -1; this.lean = [0, 0];      // (look_: { who, t, ok } somebody's in front of you with the lights going; queue: in, and waiting for the screen to come down)
@@ -40,7 +40,7 @@ export class Night {
   get on_() { return this.mask && this.maskT >= 1; }
   get power() { return max(0, this.batt / this.cell); }
   get wound() { return max(0, this.tune / 2000); }
-  on(c) { const L = []; for (let w = 0; w < 9; w++) if (this.pos[w] === c) L.push(w); if (c === CELLAR && this.ben < 3) L.push(BEN); return L; }
+  on(c) { const L = []; for (let w = 0; w < 9; w++) if (this.pos[w] === c) L.push(w); if (c === KITCHEN && this.ben < 3) L.push(BEN); return L; }
   gap(s) { const w = this.pos.indexOf(s ? GAPR : GAPL); return w; }
   hall() { return this.on(HALL); }
 
@@ -51,7 +51,7 @@ export class Night {
   // the torch: down the pub, or on the camera you're looking at. It's the time it's on that costs
   setTorch(on) { if (this.over || this.torch === on) return false; if (on && (this.mask || this.look_ || (this.cam && !this.up))) return false; if (on && (this.dead || this.batt <= 0)) { this.say('dud', {}); return false; } this.torch = on; if (on) { this.side = -1; this.say('torch', { on }); if (!this.cam && this.pos[OBEN] === HALL) this.flash += 0.35; if (!this.cam && this.golden === 'hall') this.get(GOLD, 'hall'); } return true; }
   setGap(s, on = this.side !== s) { if (this.over || this.cam || this.look_ || (on && this.mask)) return false; if (on && this.dead) { this.say('dud', { side: s }); return false; } if ((this.side === s) === on) return false; this.side = on ? s : -1; this.torch = false; this.say('light', { side: s, on }); if (on && this.gap(s) >= 0) this.say('stab', { side: s, who: this.gap(s) }); return true; }
-  wind(on) { on = on && this.up && this.at === CELLAR && this.ben < 2; if (this.winding === on) return false; this.winding = on; this.say('wind', { on }); return true; }
+  wind(on) { on = on && this.up && this.at === KITCHEN && this.ben < 2; if (this.winding === on) return false; this.winding = on; this.say('wind', { on }); return true; }
   // the screen comes down: whoever's in is there
   down() { if (this.night > 1 && !this.golden && !this.look_ && !this.queue.length && this.R() < 1 / this.gold) { this.golden = this.R() < 0.5 && !this.hall().length ? 'hall' : 'sat'; this.goldT = 0; this.say('gold', { at: this.golden }); } if (this.queue.length) this.face(this.queue.shift()); }
 
@@ -63,7 +63,7 @@ export class Night {
     if (this.torch) { this.batt -= dt / P; if (this.batt <= 0) { this.batt = 0; this.torch = false; this.say('flat', {}); } else if (!this.cam && this.pos[OBEN] === HALL) this.flash += dt / P; }
     // Ben's tune
     if (this.ben < 3) { const was = this.tune; if (this.winding) this.tune = min(2000, max(300, this.tune) + dt * 320 / P); else if (this.night > 1 || this.hour >= 2) this.tune = max(0, this.tune - dt * TUNE[this.night] / P); if (was > 0 && this.tune <= 0) { this.say('stopped', {}); this.benN = EVERY * P; }
-      if (this.tune > 0 && this.ben) { if (this.winding) { this.ben = 0; this.say('ben', { n: 0 }); } } else if (this.tune <= 0 && !(this.up && this.at === CELLAR && this.torch)) { this.benN -= dt; if (this.benN <= 0) { this.benN = EVERY * P; if (this.R() * 20 < KEEN[this.night] + 5) { this.ben++; this.say('ben', { n: this.ben }); if (this.ben === 3) this.benT = (6 + this.R() * 14) * P; } } } }
+      if (this.tune > 0 && this.ben) { if (this.winding) { this.ben = 0; this.say('ben', { n: 0 }); } } else if (this.tune <= 0 && !(this.up && this.at === KITCHEN && this.torch)) { this.benN -= dt; if (this.benN <= 0) { this.benN = EVERY * P; if (this.R() * 20 < KEEN[this.night] + 5) { this.ben++; this.say('ben', { n: this.ben }); if (this.ben === 3) this.benT = (6 + this.R() * 14) * P; } } } }
     else { this.benT -= dt; if (this.benT <= 0) { this.get(BEN, 'tune'); return; } }
     // (somebody with their face in yours: the lights going, and have you got it on?)
     if (this.look_) { const L = this.look_; L.t += dt; if (!L.ok && this.on_) L.ok = true; if (!L.ok && L.t > REACT[this.night]) { this.get(L.who, 'late'); return; } if (L.ok && !this.mask && L.t < this.stare) { this.get(L.who, 'off'); return; } if (L.ok && L.t >= this.stare) { this.look_ = null; this.home(L.who); this.say('fooled', { who: L.who }); } return; }

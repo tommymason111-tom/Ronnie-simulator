@@ -4,15 +4,16 @@ Five nights alone in the pub, twelve till six. Mechanical bar staff wander, this
 
 **The owner's calls**
 - "Should play like fnaf 2" (2027-01-01, over the first build's FNAF 1 rules): the rules, with where each came from, are `docs/nights.md`.
-- The jumps' faces: a mix of the stare, the grin and nobody home, with eyes, teeth and mouths that match the models (2027-01-01). Not the dropped jaw or the snarl. `FACES` in `scare.js`, one line; `docs/nights/faces2.jpg`.
-- No office: you sit at a table in the open in the real pub, with things put round you. No stage: they start behind the bar (2027-01-01).
+- Every jump is a scream, all ten: mouth wide open throughout, eyes on you and then both straight up, never to the side. The smirk is only for when they're near you, and spreads the longer they stay (2027-01-02, over the mix of three before it). `FACE`, `UPWARD` in `scare.js`, `smirk` in `near.js`.
+- You sit where the DJ booth is, looking down the pub: bar on your left, toilets on your right, kitchen and restaurant ahead on the right, conservatory straight on, gambling room ahead on the left (2027-01-02). In the real pub, no office, no stage: they start behind the bar.
+- CAM 11 is BEN'S KITCHEN, the pub's own. The gold one is real gold. They come as bodies walking, never a picture getting bigger (2027-01-02).
 - Mouths that open at their own lips, eyes like their real ones, then, having seen the jumps: "Less distortion and no colour changes": their own faces in their own colours (2027-01-01).
 - They're real friends: kind jokes, no blood. Never more than three flashes a second. A warning comes first.
 - No new voices without a yes. The calls are words with a mutter: six calls, 29 lines, 2,783 letters (`CALLS` in `words.js`).
 
 **Files** (`js/nights/`)
 - `sim.js`: the rules alone, no three.js. `hand.js`: a steady player for tests. `plan.js`: every place, camera, stand and light. `index.js`: the match and its screens' order. `hud.js`, `words.js`: what's on the glass.
-- `view.js`: each view is one baked picture with its depth, and only the people and moving things are drawn over it: about 3 draws. `folk.js`: the four (bones, soft mouth, eyes, `lip` and `warp` for faces going wrong). `scare.js`: each jump (`HOW` each comes, `FACES` what they wear). `bits.js`: the old game in the quiz machine. `props.js`, `sound.js`, `synth.js`.
+- `view.js`: each view is one baked picture with its depth, and only the people and moving things are drawn over it: about 3 draws. `folk.js`: the four (bones, soft mouth, eyes, `lip` and `warp` for faces going wrong). `near.js`: how they come up to you (a recorded walk in `walk.js`, a hand round the post, both hands on your table) and the smirk. `scare.js`: each jump (`HOW` each comes, `FACE` its scream). `bits.js`: the old game in the quiz machine. `props.js`, `sound.js`, `synth.js`.
 - Made beforehand (`tools/nights/`): `build.py [who]` makes `assets/nights/<who>.bin`; `bake.mjs <views>` the pictures, from `set.js` (what's added to the pub); `play.mjs` films of the real match with its sound (`scare oldlew`, `night 2 night2 11 0-5,92-118`); `plan.mjs` the plan; `look.mjs` a page for trying a pose.
 
 **Traps**
@@ -21,6 +22,8 @@ Five nights alone in the pub, twelve till six. Mechanical bar staff wander, this
 - Eyes, lips and gums take their colours from each one's own picture (`front()`, `eyepic()` in `build.py`; the eye is `<who>_e.webp`). Lit close to from the side, skin shading with a red edge looks like blood: keep the wrap in `folk.js` even.
 - To check a face against the real model: `python3 tools/nights/asis.py`, then `close.js` through `look.mjs`. Keep the head near level in a stare or the lids hide the pupils.
 - `FACE` in `build.py` is each one's lips and eyelids, measured off their own model. A new head means measuring again.
+- Everything round the seat hangs off `SEAT` in `plan.js`: move that, not the numbers.
+- Your head moves a few centimetres (`drift`), and the picture is searched again from where it is (`lean` in `view.js`), so near things slide over far ones. The lamp named by `by` throws the shadows.
 - The camera id `stage` is the one behind the bar.
 - There are four bodies. Everybody else is a `twin()` of one (same shape and pictures, own pose). `CAST` in `sim.js` has who's whose.
 
