@@ -1,6 +1,6 @@
 # The new bodies: what's still wrong, worst first
 
-## For claude/newbodies-2: TAKE THIS BEFORE GOING LIVE (2027-01-02; joined here to 332651fc, switch on and all, so it merges straight in)
+## For claude/newbodies-2: TAKE THIS BEFORE GOING LIVE (2027-01-02; joined here to 71cd8c67, the 2.31.547 that was packed up without this, switch on and all, so it merges straight in)
 - **Everybody's shoulders slope** (`girdle: 10`, `js/bodies.js`; Chloe as she was): the owner's yes, 2 January, off `shoulders.jpg` and `shoulders_everyone.jpg`. Arms hanging only: your today's shoulders with the arms up are untouched. `sessionStorage rs_slope` = degrees, to look at more or less.
 - **Under the arms:** bright slivers with an arm held forward (Noah, Ethan, a small one on Alfie) were big triangles folding over backwards: `folds.py`. Behind Aidan's arm the jacket came apart by 3 cm: `seams.py`. Those four `*_body.glb` are changed, their portraits' stamp with them. **If `lift.py`, `raised.py` or `pits.py` goes on a body again: `view.mjs` with `BONES=` afresh, then `folds.py`.**
 - Passing on this with the slope: `newbody` (all sixteen), `armpath` (the thirteen, Lewis before), `foodholds`, `tphold`, `sndgunhold`, `portraits`, `lint`. `joints.` passes for ten of the thirteen; not Noah and Dylan reloading brown sauce (7 and 3 degrees past, 9 and 6 without the slope), Tommy's burger (16 off level, 20 without), and now and then "an arm leaves 2.7 KB behind it" for anybody, gone on the next run. `grips`: celery as before.

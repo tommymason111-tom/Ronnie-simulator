@@ -11,30 +11,48 @@ jobs:
     timeout-minutes: 170
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 14
       matrix:
         include:
-          - { n: g1, t: "aidanw. attackscene. bodyrules. camoaddons. cutscene. dylansong. emoteplays. fingers. fivespad. friends. herogone. inkarms. knockonce. loadlife. look. mpfirst. notify. placegone. reach. roomchip. saladsky. shaderburst. sndgunhold. stats. tommylayers. voiceoverlap.", b: chromium }
-          - { n: g2, t: "ambience. awards. bodyshare. cans. datenight. dylansongattack. emoteprops. firstgame. fivespos. gamefree. homefun. inkfilm. lastclose. loads. mapaudit. mpname. novindaloo. playheard. readymade. roomchurn. saladspin. shapeshare. sndhud. stopwatch. tommylines. voicewait.", b: chromium }
-          - { n: g3, t: "anatomy. bagopen. bodyspace. castgone. datenightcam. eatmeter. emotesb. firsttime. fivesreplay. gamesound. howto. iosprompt. lastman. loadscreen. matchsound. nametags. oldpage. playposter. readymodes. roomlight. saladui. shopsigns. sndmemory. strayprops. tommystates. walkupright.", b: chromium }
-          - { n: g4, t: "animviewer. barsign. bombhold. ceiling. datequiet. eatoffhud. emotesc. fit20. fivesroom. garage3d. hudlayout. items. leaderboard. loadstep. matespages. narrator. onecopy. portraits. remotearm. roomload. samechar. shoulders. sndpics. sweepmp. touchcluster. walls.", b: chromium }
-          - { n: g5, t: "armpath. bbqmode. boss. charlight. devcode. eatsounds. emoteself. fives. fivessoak. getbackin. hudoverlap. itemsroom. leaveload. loadstops. matviews. netfuzz. pagepics. prepall. replay. roundhitch. sdonline. sightlines. sndreplay. tablenums. tphold. warmup.", b: chromium }
-          - { n: g6, t: "arms. beboss. bosscine. chin. deventer. ediblesign. emotewarm. fivescam. fivesui. getup. idles. joe. leaveonce. loadsums. menurain. netstats. perfsnd. prophunt. restpics. rpflicker. sdrings. signal. sndshop. talk. tripfreeze. weapons.", b: chromium }
-          - { n: g7, t: "armtone. bellhome. bossfood. clash. devmodels. elbows. emptycanvas. fivescorner. fivesview. ghosts. imp4. joeemotes. lewis. loadwalk. menus. newbody. phbots. propsmp. restsigns. runpubstart. seats. signfit. sndsounds. texpad. trolley. weather.", b: chromium }
-          - { n: g8, t: "astc. bgaudio. bosspunch. colourbleed. devreload. emotecam. faceattacker. fivescup. floppy. griddy. impeject. joeink. lidllamps. loadwho. menusalive. newlobby. phclue. puddles. retch. saladarena. seccams. signread. sndstart. throwdist. trophies.", b: chromium }
-          - { n: g9, t: "atkarrow. bitehitch. bridges. comeback. dingersdylan. emotekit_dylan. facetalk. fivesdraft. foliagewalls. grips. impfilmmem. joelook. limbskept. lobby. modelocks. noattackhit. phextras. punters. rig. saladcam. seethrough. sizes. soundload. tipjar. turnloose.", b: chromium }
-          - { n: g10, t: "atkcardsmall. bites. btnfit. cornerbtns. dingersmenu. emotekit_oliver. fakeidle. fivesfakes. foodholds. gungame. impfix. joints. lint. lobby20. modemenus. nocrumbs. phrange. puroom. rigdetail. saladlocker. selglow. skintone. sounds. titlehide. tvs.", b: chromium }
-          - { n: g11, t: "attackcards. blackbody. bubbles. crashback. dingersopen. emotekit_ronnie. fakeplayers. fivesgoal. forearm. handpose. impmeeting. jointslegs. loadbuttons. lobbyfit. modepicker. noemoji. physics. pustuck. rigview. saladmenu. server. skyline. soundstart. titlescreen. uistate.", b: chromium }
-          - { n: g12, t: "attacklock. bodybehind. bubblesight. crashquiet. docpages. emotekit_shared. farseal. fivesim. fparms. headsheet. impnames. juice. loading. lobbyheld. modeui. noidlebob. pickers. putback. rivals. saladpractice. session. snd. spawn12. titleshine. upahead.", b: chromium }
-          - { n: g13, t: "attacklockmp. bodyline. buttons. crashstep. dormantroom. emotekit_tommy. farshape. fiveskick. fpfits. heldfood. impvote4g. jumpon. loadink. lobbyroute. mpcatchup. noselect. picmotion. quality. ronnie. saladroom. settings. sndbots. squadload. tommyanim. username.", b: chromium }
-          - { n: g14, t: "attackrepeat. bodyprep. cage. crowd20. dropped. emoteorbit. feel. fiveskit. fphand. heldpose. ingame. keptroom. loadinstant. locomotion. mpdiff. notes. pint. quickmem. ronniemodel. saladsim. sfxreload. sndfire. squadmp. tommyhands. voice.", b: chromium }
-          - { n: places, t: "places. vr. vroff. vrroom.", b: chromium }
+          - { n: a1, t: "lint. newbody. foodholds. heldpose. docpages. portraits. notes. shoulders.", b: chromium }
+          - { n: a2, t: "armpath.", b: chromium }
+          - { n: a3, t: "fpfits. rig.", b: chromium }
+          - { n: a4, t: "mp. newlobby.", b: chromium }
+          - { n: a5, t: "places.", b: chromium }
+          - { n: a6, t: "snd. prophunt.", b: chromium }
+          - { n: a7, t: "dingersopen. fives. imp4. saladarena. trolley.", b: chromium }
+          - { n: a8, t: "quickmem. locomotion. joints. elbows.", b: chromium }
+          - { n: a9, t: "newlobby. snd.", b: webkit }
+          - { n: a10, t: "loadinstant. letgo.", b: webkit }
           - { n: chaos, t: "chaos. letgo.", b: chromium }
-          - { n: memsweep, t: "memsweep. crashstress. gpumem.", b: chromium }
-          - { n: noreload, t: "noreload. mp. stress20.", b: chromium }
+          - { n: mem, t: "memsweep.", b: chromium }
+          - { n: crash, t: "crashstress. gpumem.", b: chromium }
+          - { n: noreload, t: "noreload.", b: chromium }
+          - { n: stress, t: "stress20.", b: chromium }
           - { n: perf, t: "perf.", b: chromium }
+          - { n: g1, t: "aidanw. bgaudio. cage. deventer. emoteplays. fivescup. gamefree. impfix. lastman. lobby20. nametags. pickers. restsigns. saladsky. signread. stats. trophies.", b: chromium }
+          - { n: g2, t: "ambience. bitehitch. camoaddons. devmodels. emoteprops. fivesdraft. gamesound. impmeeting. leaderboard. lobbyfit. narrator. picmotion. retch. saladspin. sizes. stopwatch. turnloose.", b: chromium }
+          - { n: g3, t: "anatomy. bites. cans. devreload. emotesb. fivesfakes. garage3d. impnames. leaveload. lobbyheld. netfuzz. pint. rigdetail. saladui. skintone. strayprops. tvs.", b: chromium }
+          - { n: g4, t: "animviewer. blackbody. castgone. dingersdylan. emotesc. fivesgoal. getbackin. impvote4g. leaveonce. lobbyroute. netstats. placegone. rigview. samechar. skyline. sweepmp. uistate.", b: chromium }
+          - { n: g5, t: "arms. bodybehind. ceiling. dingersmenu. emoteself. fivesim. getup. ingame. lewis. look. noattackhit. playheard. rivals. sdonline. sndbots. tablenums. upahead.", b: chromium }
+          - { n: g6, t: "armtone. bodyline. charlight. dormantroom. emotewarm. fiveskick. ghosts. inkarms. lidllamps. mapaudit. nocrumbs. playposter. ronnie. sdrings. sndfire. talk. username.", b: chromium }
+          - { n: g7, t: "astc. bodyprep. chin. dropped. emptycanvas. fiveskit. griddy. inkfilm. limbskept. matchsound. noemoji. prepall. ronniemodel. seats. sndgunhold. texpad. voice.", b: chromium }
+          - { n: g8, t: "atkarrow. bodyrules. clash. dylansong. faceattacker. fivespad. grips. iosprompt. loadbuttons. matespages. noidlebob. propsmp. roomchip. seccams. sndhud. throwdist. voiceoverlap.", b: chromium }
+          - { n: g9, t: "atkcardsmall. bodyshare. colourbleed. dylansongattack. facetalk. fivespos. gungame. items. loading. matviews. noselect. puddles. roomchurn. seethrough. sndmemory. tipjar. voicewait.", b: chromium }
+          - { n: g10, t: "attackcards. bodyspace. comeback. eatmeter. fakeidle. fivesreplay. handpose. itemsroom. loadink. menurain. notify. punters. roomlight. selglow. sndpics. titlehide. walkupright.", b: chromium }
+          - { n: g11, t: "attacklock. bombhold. cornerbtns. eatoffhud. fakeplayers. fivesroom. headsheet. joe. loadinstant. menus. novindaloo. puroom. roomload. server. sndreplay. titlescreen. walls.", b: chromium }
+          - { n: g12, t: "attacklockmp. boss. crashback. eatsounds. farseal. fivessoak. heldfood. joeemotes. loadlife. menusalive. oldpage. pustuck. roundhitch. session. sndshop. titleshine. warmup.", b: chromium }
+          - { n: g13, t: "attackrepeat. bosscine. crashquiet. ediblesign. farshape. fivesui. herogone. joeink. loads. modelocks. onecopy. putback. rpflicker. settings. sndsounds. tommyanim. weapons.", b: chromium }
+          - { n: g14, t: "attackscene. bossfood. crashstep. emotecam. feel. fivesview. homefun. joelook. loadscreen. modemenus. pagepics. quality. runpubstart. sfxreload. sndstart. tommyhands. weather.", b: chromium }
+          - { n: g15, t: "awards. bosspunch. crowd20. emotekit_dylan. fingers. floppy. howto. jointslegs. loadstep. modepicker. perfsnd. reach. saladcam. shaderburst. soundload. tommylayers.", b: chromium }
+          - { n: g16, t: "bagopen. bridges. cutscene. emotekit_oliver. firstgame. foliagewalls. hudlayout. juice. loadstops. modeui. phbots. readymade. saladlocker. shapeshare. sounds. tommylines.", b: chromium }
+          - { n: g17, t: "barsign. btnfit. datenight. emotekit_ronnie. firsttime. forearm. hudoverlap. jumpon. loadsums. mpcatchup. phclue. readymodes. saladmenu. shopsigns. soundstart. tommystates.", b: chromium }
+          - { n: g18, t: "bbqmode. bubbles. datenightcam. emotekit_shared. fit20. fparms. idles. keptroom. loadwalk. mpdiff. phextras. remotearm. saladpractice. sightlines. spawn12. touchcluster.", b: chromium }
+          - { n: g19, t: "beboss. bubblesight. datequiet. emotekit_tommy. fivescam. fphand. impeject. knockonce. loadwho. mpfirst. phrange. replay. saladroom. signal. squadload. tphold.", b: chromium }
+          - { n: g20, t: "bellhome. buttons. devcode. emoteorbit. fivescorner. friends. impfilmmem. lastclose. lobby. mpname. physics. restpics. saladsim. signfit. squadmp. tripfreeze.", b: chromium }
+          - { n: vr, t: "vr. vroff. vrroom.", b: chromium }
           - { n: wk-places, t: "places.", b: webkit }
-          - { n: wk-rest, t: "loadinstant. letgo. chaos. newbody. armpath.", b: webkit }
+          - { n: wk-chaos, t: "chaos.", b: webkit }
     defaults:
       run:
         working-directory: tests
