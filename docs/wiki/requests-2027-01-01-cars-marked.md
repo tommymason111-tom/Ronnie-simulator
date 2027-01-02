@@ -58,4 +58,4 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 - [x] ronnie2 THE BURGER out: "Remove Ronnie burger car" (he starts in the F40)
 - [x] Seven clubs' badges (Chelsea, West Ham, Manchester United, Tottenham, Norwich, Real Madrid, Liverpool) "to use a base cars around where needed", then "Badges lost detail keep going": alfie, alfie2, aidan4, harry4, aidanw2, noah5, connor2, connor5, joe5, ethan
 - [x] ronnie6 THE INVISIBLE CAR: "I need the better Ronnie model on invisible car and hands on wheel" (he's the same Ronnie as in his others now)
-- [ ] all of it live
+- [x] all of it live: 2.31.547
