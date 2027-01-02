@@ -46,11 +46,15 @@ Read off the page's own list (`cars`), word for word. The page: "Dingers car pic
 
 **More marks on the page, and "then push these live into game" (2027-01-02):**
 - [x] harry: "Remove going to a date spot on side and make girl much more realistic like same level as harry"
-- [ ] noah: "Change this to the wrecking ball car"; noah2 "More detailed"; noah3 out; THE ONE BITE for Noah "Like Ronnie's car" (noah6)
-- [ ] joe5: "Just a Liverpool themed car similar to Alfie's"
-- [ ] connor2: "Make this more detailed with the team in the bus too same level of detail as connor"
-- [ ] ethan3: "Make controller less stretched and less stains on it"; ethan4: "Change this to the nose mobile, based on Ethan's big nose"
+- [x] noah: "Change this to the wrecking ball car"; noah2 "More detailed"; noah3 out; THE ONE BITE for Noah "Like Ronnie's car" (noah6)
+- [x] joe5: "Just a Liverpool themed car similar to Alfie's"
+- [x] connor2: "Make this more detailed with the team in the bus too same level of detail as connor"
+- [x] ethan3: "Make controller less stretched and less stains on it"; ethan4: "Change this to the nose mobile, based on Ethan's big nose"
 - [x] alfie4 out
-- [ ] ronnie7: "Doors up both sides"; dylan6: "Make this a ford focus"
+- [x] ronnie7: "Doors up both sides"; dylan6: "Make this a ford focus"
 - [x] ben6: "Make the accessories fit him better"; oliver8: "Call this Turkish on wheels"
+- [x] ethan3, two photos of a white DualSense: "Mold Ethan's controller like this"
+- [x] ethan4: "Nose cat should be taller and no glasses", "No moustache on nose car either", then a photo: "Remove plaster on nose, mould it from this a bit more and nostril holes look weird. Tiny bit more red"
+- [x] ronnie2 THE BURGER out: "Remove Ronnie burger car" (he starts in the F40)
+- [ ] Seven clubs' badges (Chelsea, West Ham, Manchester United, Tottenham, Norwich, Real Madrid, Liverpool) "to use a base cars around where needed", then "Badges lost detail keep going": alfie, alfie2, aidan4, harry4, aidanw2, noah5, connor2, connor5, joe5, ethan
 - [ ] all of it live
