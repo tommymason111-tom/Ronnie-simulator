@@ -17,7 +17,7 @@ import { canvasTex } from '../textures.js';
 import { seeded } from './pubDress.js';
 
 const { sin, cos, abs, min, max, PI, hypot, floor, round, sqrt, pow } = Math;
-export const OAK = 0xd29f61, OAKD = 0xbb894c, OAKL = 0xdeb279, WENGE = 0x54291a, WENGEL = 0x643423, OLIVE = 0xb0a67c, OLIVED = 0x9f956b, CREAM = 0xf8edd2, WHITE = 0xfff7e2, GILT = 0xb98a35, GILTL = 0xd9ae55, BRASS = 0xb98f45, BRONZE = 0x8f7150, LINEN = 0xf1eee6, VELVET = 0xa26e33, STEEL = 0xc9cdd1, BLACK = 0x16151a;
+export const OAK = 0xd29f61, OAKD = 0xbb894c, OAKL = 0xdeb279, WENGE = 0x70402a, WENGEL = 0x804b31, OLIVE = 0xb0a67c, OLIVED = 0x9f956b, CREAM = 0xf8edd2, WHITE = 0xfff7e2, GILT = 0xb98a35, GILTL = 0xd9ae55, BRASS = 0xb98f45, BRONZE = 0x8f7150, LINEN = 0xf1eee6, VELVET = 0xa26e33, STEEL = 0xc9cdd1, BLACK = 0x16151a;
 
 // ================================================================ making shapes
 // a shape out of its own numbers: f(s) says its corners. (made: a stand-in, when the place is put up ready made)
@@ -167,12 +167,12 @@ export function gothicFrame(put, n, a, h, x0 = 0, y0 = 0, col = WHITE, spring = 
 }
 // a dark wood venetian blind, hung from its head rail: how far down it comes (0..1), its slats' tip (0 flat and open, 1.3 shut), the slats it isn't using bunched on the rail
 export function blind(put, w, h, down, tip, x0 = 0, y0 = 0, z0 = 0) {
-  const top = y0 + h, DW = 0x8c4c2e, pitch = 0.043, n = floor((h - 0.13) / pitch), used = round(n * down), sl = (y, t, c) => put(shape(s => { const d = 0.025, th = 0.0016, co = cos(t), si = sin(t), P = (a, b) => [a * co - b * si, a * si + b * co]; for (const [p, q, o] of [[[-d, th], [d, th], [0, 1]], [[-d, -th], [d, -th], [0, -1]], [[d, -th], [d, th], [1, 0]]]) { const A = P(...p), B = P(...q), O = P(...o); s.face([[-w / 2, A[1], A[0]], [w / 2, A[1], A[0]], [w / 2, B[1], B[0]], [-w / 2, B[1], B[0]]], [0, O[1], O[0]]); } }), c, WOOD, [x0, y, z0], null, { gloss: 0.5, grain: X1 });
+  const top = y0 + h, DW = 0xa35f3b, pitch = 0.043, n = floor((h - 0.13) / pitch), used = round(n * down), sl = (y, t, c) => put(shape(s => { const d = 0.025, th = 0.0016, co = cos(t), si = sin(t), P = (a, b) => [a * co - b * si, a * si + b * co]; for (const [p, q, o] of [[[-d, th], [d, th], [0, 1]], [[-d, -th], [d, -th], [0, -1]], [[d, -th], [d, th], [1, 0]]]) { const A = P(...p), B = P(...q), O = P(...o); s.face([[-w / 2, A[1], A[0]], [w / 2, A[1], A[0]], [w / 2, B[1], B[0]], [-w / 2, B[1], B[0]]], [0, O[1], O[0]]); } }), c, WOOD, [x0, y, z0], null, { gloss: 0.5, grain: X1 });
   put(bev(w + 0.02, 0.075, 0.062, 0.008), DW, WOOD, [x0, top - 0.036, z0 + 0.004], null, { gloss: 0.5 });
-  for (let i = 1; i <= used; i++) { const y = top - 0.07 - i * pitch; sl(y, tip, [DW, 0x9a5636, 0x824527, 0x935032][(i * 7) % 4]); if (tip > 1) put(new THREE.PlaneGeometry(w, 0.0075), 0x34180e, WOOD, [x0, y - 0.021, z0 + 0.0125]); }      // (shut: the dark line where each lies over the next)
+  for (let i = 1; i <= used; i++) { const y = top - 0.07 - i * pitch; sl(y, tip, [DW, 0xb06a44, 0x965533, 0xa96440][(i * 7) % 4]); if (tip > 1) put(new THREE.PlaneGeometry(w, 0.0075), 0x44200f, WOOD, [x0, y - 0.021, z0 + 0.0125]); }      // (shut: the dark line where each lies over the next)
   const yb = top - 0.07 - used * pitch - 0.014, bunch = n - used; if (bunch > 2) put(bev(w, bunch * 0.0042, 0.05, 0.002), DW, WOOD, [x0, yb - bunch * 0.0021, z0], null, { gloss: 0.5 });
   const yr = yb - max(0, bunch) * 0.0042 - 0.009; put(bev(w, 0.018, 0.05, 0.005), DW, WOOD, [x0, yr, z0], null, { gloss: 0.5 });
-  const m = max(2, round(w / 0.75)); for (let i = 0; i < m; i++) { const x = x0 - w / 2 + 0.14 + (w - 0.28) * i / (m - 1); put(new THREE.PlaneGeometry(0.022, top - 0.07 - yr), 0x95583a, FABRIC, [x, (top - 0.07 + yr) / 2, z0 + 0.0275]); }      // the tapes
+  const m = max(2, round(w / 0.75)); for (let i = 0; i < m; i++) { const x = x0 - w / 2 + 0.14 + (w - 0.28) * i / (m - 1); put(new THREE.PlaneGeometry(0.022, top - 0.07 - yr), 0xac6a47, FABRIC, [x, (top - 0.07 + yr) / 2, z0 + 0.0275]); }      // the tapes
   put(new THREE.CylinderGeometry(0.0022, 0.0022, h * 0.55, 4), 0xd8ccb0, FABRIC, [x0 + w / 2 - 0.07, top - 0.07 - h * 0.275, z0 + 0.034]); put(turned([[0, 0], [0.007, 0.004], [0.008, 0.02], [0.003, 0.034], [0, 0.035]], 8), DW, WOOD, [x0 + w / 2 - 0.07, top - 0.1 - h * 0.55, z0 + 0.034]);      // the cord and its acorn
 }
 // a heavy curtain hung in folds (facing +z, its foot on y0): w across, n folds
