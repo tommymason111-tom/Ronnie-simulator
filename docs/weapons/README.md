@@ -51,6 +51,8 @@ In the game: `js/weapons/baked.js` reads the file, `mat.js` draws it (the same o
 
 **All thirteen in one film:** `node tools/weapons/all.mjs <work folder> docs/weapons/all.mp4`, cut from each one's own film.
 
+**Your own view, the straight wrist:** `fp_wrist.jpg`, before and now. **Front grips:** `hand_front_grips.jpg`.
+
 **Who holds what how:** `hands_everybody.jpg` is all sixteen people (the new bodies) with the ASSAULT RIFLE, the 9MM PISTOL and the SMG: from the left, from the right, and their own view. `hand_under.jpg`, `hand_pistol.jpg` and `hand_smg.jpg` are Ronnie's close up, before and now.
 
 ## Looking at one

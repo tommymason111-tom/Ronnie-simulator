@@ -85,7 +85,7 @@ function fpGrips(id, under = false, back = 0, tp = false) {
   // (GUN GAME's bat: a fist round its handle, the thumb over the fingers. Held as a pistol's grip is, the first finger was hooked on a trigger that isn't there)
   if (GUN[id] && GUN[id].hand) return (FPG[fk] = { R: makeGrip('sd:' + fk + ':R', defineGrip('fp_sd_bat' + (tw && tw.R ? '_' + fk : ''), 'wrap', { ...GRIP_BAT_O, ...(tw && tw.R) }), surf(fR), fR), L: null, long: false, one: true });
   const R = late(makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...oR, ...tw.R }) : under ? defineGrip('fp_sd_R2', 'trigger', oR) : GRIP_R, surf(fR), fR), id);
-  let L = null;
+  let L = null, V = null;
   if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip', near = v && fR.elements[14] - fL.elements[14] < 0.18; if (back && !v) fL.elements[14] += back;
     // (tp: on somebody else's body (js/tphold.js): the arm comes from the side, the palm on a front grip's left. back: the
     // hold that far behind the gun's own spot for it: an arm too short for it)
@@ -113,11 +113,16 @@ function fpGrips(id, under = false, back = 0, tp = false) {
     // near bottom edge lies in the palm's hollow with the ball of the thumb up its near side. Square under it the gun stood
     // on the ball of the thumb, the palm 10mm clear of it)
     const roll = (under || id === 'xbow') && !v ? (tw && tw.roll != null ? tw.roll : id === 'xbow' && !under ? 10 : UNDER_ROLL) : 0, fU = roll ? fL.clone().multiply(new THREE.Matrix4().makeRotationZ(roll * Math.PI / 180)) : fL;
-    L = late(makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...solved, ...(tw && tw.L) }), surf(fU, true), fU), id); }
+    const made = (k) => late(makeGrip('sd:' + fk + ':' + k, defineGrip('fp_sd_' + k + '_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...solved, ...(tw && tw.L) }), surf(fU, true), fU), id); L = made('L');
+    // (V: the same hand in YOUR OWN view: turned further round along the barrel, about where your forearm comes from. In the others' hold, seen from your eye, the wrist had a sharp corner
+    // in it, 49 to 69 degrees (the owner, 2027-01-02: "it should be not bent like that at the wrist"). tools/hands/goals.mjs OWN)
+    if (solved && !v) V = made('V'); }
   // (a pistol's other hand, cupped under the firing one: both solved together, so it's the gun alone it's made against here)
   const C = solved && !long ? late(makeGrip('sd:' + fk + ':C', defineGrip('fp_sd_C', 'wrap', { abs: [-0.012, -0.032, -0.036], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'over', 'over', 'over', 'over'], tp: CUP_THUMB, fixed: true, tilt: 0, pads: true, ...solved }), surf(fR), fR), id) : null;
-  return (FPG[fk] = { R, L, C, long });
+  return (FPG[fk] = { R, L, C, V, long });
 }
+// (the ones your own arms use: fpGrips' `L` is how everybody else sees it)
+const OWN = new Map(); function fpOwn(id, under) { const q = fpGrips(id, under); if (!q.V) return q; let o = OWN.get(q); if (!o) OWN.set(q, o = { ...q, L: q.V }); return o; }
 // (THE BOMB in your left hand, planting: held by its own side hold (the palm on its left side, the fingers round the front), fitted to its own mesh as the guns' grips are, at
 // the size it's drawn (actG's 0.9), in its own frame. The planting hand used to go to a spot beside it, 33mm off on Chloe)
 let BG = null;
@@ -525,11 +530,11 @@ export const GUNSYS = {
     this.fpSwitch();
   },
   // (this gun's grips fitted: if not, first in the queue)
-  fpReady() { const q = fpGrips(this.my.gun, fpArms.under), gl = q.L || q.C, has = (S, g) => fpArms.fitted(S, g) || fpArms.now(S, g), r = has('R', q.R), ok = (!gl || has('L', gl)) && r; if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, gl && { S: 'L', grip: gl }], true); return ok; },
+  fpReady() { const q = fpOwn(this.my.gun, fpArms.under), gl = q.L || q.C, has = (S, g) => fpArms.fitted(S, g) || fpArms.now(S, g), r = has('R', q.R), ok = (!gl || has('L', gl)) && r; if (!ok) fpArms.prefit([{ S: 'R', grip: q.R }, gl && { S: 'L', grip: gl }], true); return ok; },
   // every gun's grips fitted in the background once your arms are built (yours first): never a stutter picking one up. A gun
   // at a time, each once it's been made (js/gunsahead.js), with a breath in between: all thirteen were built here in one go, as PLAY was tapped
   // (every hold it'll ask for: THE BOMB's, every gun's: the files the game comes with are made from this, tools/hands/fpfits.mjs)
-  fpHolds(ids = GUNS.map(g => g.id)) { const L = this.gg ? [] : [{ S: 'L', grip: bombGrip() }]; for (const id of ids) { const q = fpGrips(id, fpArms.under); L.push({ S: 'R', grip: q.R }); if (q.L || q.C) L.push({ S: 'L', grip: q.L || q.C }); } return L; },
+  fpHolds(ids = GUNS.map(g => g.id)) { const L = this.gg ? [] : [{ S: 'L', grip: bombGrip() }]; for (const id of ids) { const q = fpGrips(id, fpArms.under); L.push({ S: 'R', grip: q.R }); for (const grip of [q.V, q.L || q.C]) if (grip) L.push({ S: 'L', grip }); } return L; },
   fpPrefit(ids = [this.my.gun, ...firstGuns(), ...GUNS.map(g => g.id)]) { if (FP_OFF) return; fpArms.hush = () => !this.disposed && this.phase === 'live';      // (none worked out in the middle of a round: js/fparms.js pump)
     if (!this.gg) fpArms.prefit([{ S: 'L', grip: bombGrip() }]);
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
@@ -537,7 +542,7 @@ export const GUNSYS = {
     if (this.vm) fpArms.warmFor(this.vm);
     // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
     const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf);
-    (async () => { for (const id of new Set(ids)) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpGrips(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, (q.L || q.C) && { S: 'L', grip: q.L || q.C }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
+    (async () => { for (const id of new Set(ids)) { await gunReady(id); await new Promise(r => setTimeout(r, 30)); if (this.disposed) return; const q = fpOwn(id, fpArms.under); fpArms.prefit([{ S: 'R', grip: q.R }, (q.L || q.C) && { S: 'L', grip: q.L || q.C }]); fpArms.warmFor(newGun(id)); } })().catch((e) => console.warn('snd arms', e)); },
   // someone's camo on the gun they've just got out (said with it: sdGun c), on the one in their hands if it's there already
   gunCamo(id, g, c) { const f = this.F.get(id); if (!f) return; (f.camo || (f.camo = {}))[g] = c; const gm = this.rGuns && this.rGuns.get(id); if (gm && gm.userData.gun === g) wearCamo(gm, c); },
   // your own arms take over the view model once they're built (fparms.js): the gun's drawn through their lens
@@ -562,7 +567,7 @@ export const GUNSYS = {
     // (in your own hands, fparms.js: through their lens, at its real size: the sight a little right of and below the
     // middle at a forearm's reach, the stock back by your shoulder; aimed, a pistol out at arm's length, a long gun's
     // sight a hand's width from your eye)
-    const gq = fpOn ? fpGrips(my.gun, fpArms.under) : null, tv = fpOn ? Math.tan(THREE.MathUtils.degToRad(L.fov) / 2) : 0, th = tv * asp;
+    const gq = fpOn ? fpOwn(my.gun, fpArms.under) : null, tv = fpOn ? Math.tan(THREE.MathUtils.degToRad(L.fov) / 2) : 0, th = tv * asp;
     // (in your own hands a pistol or a machine pistol is turned in further and canted, so you see its side, not just the
     // back of its slide; a long gun's barrel points at the middle, tipped down off the crosshair: fpHip)
     const pis = fpOn && M.muzzle.z > -0.25, hu = V.hu ?? (por ? (pis ? 0.7 : 0.66) : pis || !fpOn ? 0.72 : 0.68), hv = V.hv ?? (por ? (pis ? 0.64 : 0.68) : 0.72);
