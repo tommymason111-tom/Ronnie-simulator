@@ -334,7 +334,7 @@ const crumbs = new Crumbs(scene);
 const sauce = new Sauce(scene);      // (sauce drops off a bite, splats where they land: fx.js)
 const puffs = new Puffs(scene);      // (dust, hit puffs and sparkles: one pooled draw, fx.js)
 { const _fp = new THREE.Vector3(); Gait.onLand = (x, y, z, k) => puffs.emit('dust', _fp.set(x, y + 0.03, z), k > 1.4 ? 3 : 2); }
-const words = new Words(scene); words.camera = camera;      // (so words can keep out of each other's way on the screen)
+const words = new Words(scene); words.camera = camera; words.under = () => { const f = director.fives; return (f && f.hud && f.hud.head) || 0; };      // (so words can keep out of each other's way on the screen)
 // someone appearing in front of you for an attack: a puff where they were, a puff where they land, a zap
 Character.onBlink = (from, to) => { try { const W = ['#ffffff', '#d8e4ff', '#b8ffb0', '#f0b440']; crumbs.burst(from.clone().setY(1.0), W, 26, 1.4); crumbs.burst(to.clone().setY(1.0), W, 34, 1.6); sfx('blink', to, 0.7);
   words.show('POOF!', to.clone().setY(2.1), '#ffffff', 0.16, 0.7); } catch (e) {} };

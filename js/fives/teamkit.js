@@ -93,10 +93,11 @@ export function apart(k, q) { const a = PATS[k.p][1], b = PATS[q.p][1], D = (i, 
 export const ALIKE = 0.27;
 const SPARE = [['MAYO', 'BURNT TOAST'], ['BURNT TOAST', 'MAYO'], ['MUSTARD', 'MIDNIGHT'], ['SKY', 'MIDNIGHT'], ['KETCHUP', 'MAYO'], ['TANGERINE', 'BURNT TOAST']].map(l => l.map(n => C[n]));
 // (and nobody has sleeves or stripes the other side's shirts are made of: orange arms are one of the orange ones, at a glance across a pitch)
-const mixed = (k, q) => (PATS[k.p][1] > 0 && far(k.c[1], q.c[0]) < 0.09) || (PATS[q.p][1] > 0 && far(q.c[1], k.c[0]) < 0.09);
+// (and two shirts that are both mostly orange are, with black stripes down one of them or not)
+const mixed = (k, q) => far(k.c[0], q.c[0]) < 0.09 || (PATS[k.p][1] > 0 && far(k.c[1], q.c[0]) < 0.09) || (PATS[q.p][1] > 0 && far(q.c[1], k.c[0]) < 0.09);
 export function settle(a, b) {
   let k = copy(b), changed = false; if (apart(a, b) >= ALIKE && PATS[b.p][1] > 0 && far(b.c[1], a.c[0]) < 0.09) { const c = [b.c[2], C.MAYO, C['BURNT TOAST']].find(x => far(x, a.c[0]) >= 0.2 && far(x, b.c[0]) >= 0.2), q = c === undefined ? null : { ...k, c: [b.c[0], c, c] }; if (q && !mixed(a, q) && apart(a, q) >= ALIKE) { k = q; changed = true; } }
-  if (!changed && (apart(a, b) < ALIKE || mixed(a, b))) { const [m, s, t] = b.c, tries = [[s, m, t], [t, m, s], ...SPARE.map(([x, y]) => [x, y, y])]; let best = null, bd = -1;
+  if (!changed && (apart(a, b) < ALIKE || mixed(a, b))) { const [m, s, t] = b.c, tries = [[s, m, t], [t, m, s], [s, t, t], [t, s, s], ...SPARE.map(([x, y]) => [x, y, y])]; let best = null, bd = -1;
     for (const c of tries) { const q = { ...b, c }, d = apart(a, q) - (mixed(a, q) ? 0.2 : 0); if (d > bd) { bd = d; best = c; } if (d >= ALIKE) break; } k.c = best.slice(); changed = true; }
   if (k.n === a.n) k.n = [...k.n].slice(0, NAME_MAX - 2).join('').trim() + ' B'; return { k: [a, k], changed }; }
 // (two teams with one name, both off the same RANDOM: the second lot are the B team)
