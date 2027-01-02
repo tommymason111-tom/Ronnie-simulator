@@ -22,7 +22,7 @@ export default async function () {
   const jigs = (n) => __jigs.length >= n;
   try {
     if (ONLY.includes('lost')) {
-      const p = await lobby(1); C.ok(await until(p, () => LobbyUI.three() && LobbyUI.three().ready('me'), null, 60000), `lost: one dropped download and the 3D people never came (asked ${p.asked()} times)`);
+      const p = await lobby(1); C.ok(await until(p, () => LobbyUI.three() && LobbyUI.three().ready('me'), null, 60000), `lost: one dropped download and the 3D people never came (asked ${p.asked()} times; ${await p.evaluate(() => JSON.stringify({ s: Math.round(performance.now() / 1000), g: window.__getjs, three: !!LobbyUI.three(), l: performance.getEntriesByType('resource').filter(e => /lobby3d/.test(e.name)).map(e => [Math.round(e.startTime), Math.round(e.responseEnd), e.initiatorType, e.transferSize]) }))}; ${p.errors.slice(0, 2).join(' | ').slice(0, 200)})`);
       await p.evaluate(() => document.querySelector('[data-a="dance"]').click()); await sleep(300); await p.evaluate(() => document.querySelector('[data-a="jig:1"]').click());
       C.ok(await until(p, () => LobbyUI.three().playing('me'), null, 20000), 'lost: the emote didn\'t play'); C.ok(!(await p.evaluate(() => __toasts.length)), 'lost: a message came up'); await p.context().close();
     }
