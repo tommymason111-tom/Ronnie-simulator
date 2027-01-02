@@ -147,9 +147,9 @@ export function ahead() { if (!HOLD) { HOLD = []; WHO.forEach(id => hold(carPic(
 export async function quiet(who, off = () => false) { const { after } = await getJs('breath.js'); await new Promise(r => setTimeout(r, 1200)); await after('the title', 'the pages', 'ronnie', 'his food'); await getJs('ahead.js').then(A => A.theGame()).catch(() => {}); await after('this game', 'the people'); if (!off()) (await garage()).quiet(stood(CARS[who] ? who : 'ronnie', '').car); }
 export const stand = (who, kit) => (HOLD ? garage().then(M => M.ahead(stood(CARS[who] ? who : 'ronnie', ''), kit)).catch(() => {}) : 0);      // (whoever's stood in the locker: their garage got ready behind them)
 export function fresh() { LOBBY.reset(); LOBBY.aim(); talk.out(); }      // (left: it opens on their cars next time)
-export function off3() { if (G3) G3.off(); }      // (the renderer it's on is going)
+export function off3(back = false) { if (G3) G3.off(back); }      // (the renderer it's on is going. back: the phone took it, and the page is still up: it's made again)
 export function letGo() { HOLD = null; here = false; talk.out(); off3(); }      // (a game's starting: the pictures' <img>s go, the file they came in stays)
-export function show(box, kit) { if (here) put_(box, kit); else ahead().then(() => { if (box.isConnected) put_(box, kit); }); }
+export function show(box, kit) { if (here) { put_(box, kit); return; } let did = false; const up = () => { if (!did && box.isConnected) { did = true; put_(box, kit); } }; ahead().then(up, up); setTimeout(up, 3000); }      // (a file of pictures that never comes: the page is there without them)
 function put_(box, kit) {
   const who = CARS[kit.who] ? kit.who : 'ronnie'; if (of !== who) { of = who; LOBBY.reset(); } lob = { box, kit }; if (!box.querySelector('.g3b')) { box.className = 'dd'; box.innerHTML = SHELL; wire(box, LOBBY, 'data-lk'); box.addEventListener('gcback', () => LOBBY.back()); box.onclick = (e) => { const b = e.target.closest('[data-lk]'); if (!b) return; const a = b.dataset.lk, i = a.indexOf(':'); LOBBY.act(a.slice(0, i), a.slice(i + 1)); }; }
   draw(); }
