@@ -4,8 +4,8 @@ All sixteen are on `claude/newbodies-all`, behind the switch (off). Looked at 20
 
 ## Somebody would notice on a phone
 
-1. **Noah:** the inside of his sleeve's end shows pale and uneven with an arm forward. Sat down, his T-shirt hangs lower at the back than today's.
-2. **Ronnie:** sat, a few dark scraps show inside the far edge of his shorts.
+1. **Noah:** the inside of his sleeve's end shows pale with an arm forward (it's white cloth; only close to).
+2. **Ronnie:** sat, a pale chip or two at the far edge inside one leg of his shorts (the insides are dark now, as today's).
 
 Mended since this list was first written: Joe's pale slivers behind the armhole and his jacket's points (holes in the seam, sewn up; a few smaller ones on Ethan, Aidan, Aidan W, Ronnie, Alfie and Ben too); Ronnie's finger on the bomb's keys in first person; everybody's ragged edges (sleeves, shorts, hems, trouser ends: `edges.py`); a white patch under Ethan's arm, Joe's pale ring and Lewis's gleams and points (the cloth under the arms was lit wrongly on all sixteen: `lit.py`); speckles on Chloe's sleeves and Connor's shorts (`grain.py`); Ethan's collar, open at the front again (`collar.py`); Joe's torn armholes; Dylan's shorts at the back.
 
@@ -44,6 +44,11 @@ Mended since this list was first written: Joe's pale slivers behind the armhole 
 - `handpose`: fewer faults than today's hands for everybody. `forearm`: fails on both for most; more than today's for Oliver (9 v 2, 13 to 14 degrees of bend in an upper arm's skin where 12's allowed), Noah, Connor, Ethan, Aidan W, Joe.
 - `fpfits`: fails on both for everybody (a first game works out 3 or 4 holds itself): the file of holds wants making again since the last merge, and that's not the bodies'.
 - On today's bodies the arms' own `tphold` and `sndgunhold` each fail (a hand 30.6 mm in a frame where 30's allowed, a forearm 80 where 60 is, a computer player's hand 66 mm off its gun once).
+
+**How the cloth moves as they walk** (`tools/rig/newbody/flap.mjs`, all sixteen, each point beside today's, the springs held still; `walk.jpg`, today's on the left of each pair):
+- Noah was the only one: the bottom 6 cm of his T-shirt went with his legs (half to nine tenths; today's hardly at all), so it dipped to a point with each step and hung low when he sat. Mended (`hems.py`).
+- Everybody else's hems, sleeve ends, shorts' ends and Tommy's open shirt go as today's do, half of all points within a millimetre. What's left is between the thighs, where today's has gaps and the new ones are closed.
+- Orange-red skin in the garden, and Ronnie's dark side of the face: the same on today's bodies in the same light (Chloe, Tommy, Ronnie within 0.02 in colour; Lewis's forearm 0.68 v 0.67, his upper arms without today's pale patches). Left.
 
 **The films** (`film_1.mp4` to `film_4.mp4`, `tools/rig/newbody/reel.mjs`): looked at ten pictures a second.
 
