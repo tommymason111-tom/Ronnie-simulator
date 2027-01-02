@@ -10,9 +10,16 @@ The same spots again: `spots.txt` (number | name | x:y:z:tx:ty:tz), taken with `
 | "The conservatory roof is not actually glass it's just a flat roof like the rest of the oysterfleet" | flat ceiling inside, flat felt roof with the eight-sided tower outside | not yet | |
 | "the whole front of the oysterfleet needs changing, the carpark is currently very small ... keep working on this till it's perfect, show me the side by side comparisons" + 22 street photos, 5 from the air | the building, hotel, bridge, full-size car park, road, neighbours rebuilt to the photos; five side by sides sent; looked at by day, night and in rain; every pub mode loads and plays 20 s (before the last round of changes) | not yet | too heavy: up to 640 draws and 4.2M triangles from the air, 540 and 2.6M from the road (the limit's 200 and 1M) |
 | "Looks like the building sticks out a bit more on the left of the entrance" (in the real picture) | the wing with the gold name comes right up beside the porch and 4 m further out than it | not yet | |
-| 7 photos of the back | | | garden, decking, lake (branch wk-back) |
-| 5 photos "inside main pub area", "I need anything in the oysterfleet like objects chairs etc to be detailed and have a purpose" | | | branch wk-inside |
-| 4 photos "inside restaurant area" | | | branch wk-rest |
+| "some photos of the back" (7) | the garden laid out and furnished as the photos (round and long tables, parasols, bar, decks, lake with its island, ducks and banks), the back wall with its brick posts and dark arched windows, the restaurant's tall white windows, the kitchen's back wall; merged. Three views sent | not yet | the tower stands further back from the garden than the real one (the rooms inside are deeper); too heavy to draw |
+| 5 photos "inside main pub area", "I need anything in the oysterfleet like objects chairs etc to be detailed and have a purpose" | bar, doors, lights, signs, books, furniture and floor rebuilt; round one merged and two sheets sent; round two on branch wk-inside | not yet | each of the five photos lined up with the game |
+| 4 photos "inside restaurant area" | in hand on branch wk-rest | not yet | |
+
+| "Textures need to be updated to be more realistic and match the pictures ... each floor wall, needs to match exactly. Fix the floor and walls so it doesn't have bits coming underneath ... overlayed ... a method to test closeness until 95+%" | new brick, boards, tiles, concrete, tarmac and paving; the camera behind each street photo worked out (`tools/fleet`), so photo and game lie on top of each other and are scored | not yet | the score's below 95 (see the chat's latest numbers) |
+| "on the left of the entrance the building is closer to the entrance and there's also an extended bit of the entrance on the left too" | both built | not yet | |
+| "Lighting and colour looks off still" | every outside colour worked out from the photos under a grey sky (`js/levels/fleetlook.js`); the pub's sun turned down a little (`js/weather.js` sunK) so walls keep their colour | not yet | |
+| "more detailed cars and scooter models etc, more detailed objects like bins lamp posts etc", "drains look not very detailed" | eleven kinds of car and two scooters modelled afresh (`parkedcars.js`), bins, lamp posts, drains, covers, fences, potholes, wear and stains (`yardprops.js`, `yardmarks.js`) | not yet | |
+
+Shared files changed for it, so other places need a look before it goes live: `js/perf.js`, `js/weather.js`, `js/sunlight.js`, `js/levels/kit.js`, `glow.js`, `outdoor.js`, `foods.js`, `newitems.js`, and a line each in `js/prophunt.js` (the stool's shape) and `js/imposter.js` (the hall that's gone).
 
 ## Before it can go live
 - `node tools/ready.mjs` for pub, garden, shop, restaurant (the ready-made place files are out of date: they use carpark.js and outdoor.js), `node tools/walls.mjs pub <seed>` then `write`, `python3 tools/stamp.py`.
