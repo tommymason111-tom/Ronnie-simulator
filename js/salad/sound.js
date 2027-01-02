@@ -44,7 +44,9 @@ export function makeSounds() {
   const C = crowdSounds(); let want = [], E = null;
   const make = (k, f) => { const c = audioCtx(); if (!c) return false; if (of !== c) { of = c; B = {}; } if (B[k]) return false; try { const d = sound(f()), b = c.createBuffer(1, d.length, R); b.copyToChannel(d, 0); B[k] = b; } catch (e) { B[k] = 1; } return true; };
   // your own car: three sounds that never stop, turned up and down (engine, boost, tyres)
-  const run = () => { const q = fxOut(); if (E || !q || !B.slide || B.engine === 1) return; E = { q }; for (const k of ['engine', 'burn', 'slide']) { if (B[k] === 1) continue; const s = q.ctx.createBufferSource(), g = q.ctx.createGain(); s.buffer = B[k]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(q.out); s.start(); E[k] = { s, g, v: 0, r: 1 }; } };
+  // four gears: it climbs through each and drops back into the next. (Changing down later than up, so it never hunts between two.) Foot down, it's brighter; off it, it's muffled
+  const UP = [0.19, 0.4, 0.66], LOW = [0, 0.13, 0.31, 0.55], HIGH = [0.19, 0.4, 0.66, 1.05]; let gear = 0; const revs = (v, gas) => { while (gear < 3 && v > UP[gear]) gear++; while (gear > 0 && v < UP[gear - 1] - 0.05) gear--; const k = max(0, min(1, (v - LOW[gear]) / (HIGH[gear] - LOW[gear]))); return gear ? 0.95 + gear * 0.06 + k * (0.72 - gear * 0.03) + gas * 0.05 : 0.6 + k * 0.85 + gas * 0.1; };
+  const run = () => { const q = fxOut(); if (E || !q || !B.slide || B.engine === 1) return; E = { q }; for (const k of ['engine', 'burn', 'slide']) { if (B[k] === 1) continue; const s = q.ctx.createBufferSource(), g = q.ctx.createGain(); s.buffer = B[k]; s.loop = true; g.gain.value = 0; if (k === 'engine' && q.ctx.createBiquadFilter) { const f = E.f = q.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.8; s.connect(f); f.connect(g); } else s.connect(g); g.connect(q.out); s.start(); E[k] = { s, g, v: 0, r: 1 }; } };
   const turn = (k, v, r) => { const e = E && E[k]; if (!e) return; const t = E.q.ctx.currentTime; if (abs(v - e.v) > 0.01) { e.v = v; e.g.gain.setTargetAtTime(v, t, 0.05); } if (abs(r - e.r) > 0.01) { e.r = r; e.s.playbackRate.setTargetAtTime(r, t, 0.06); } };
   return {
     // the horns of whoever's in it, and everything else: one made a call, true while there are more
@@ -53,7 +55,7 @@ export function makeSounds() {
     play(k, pos = null, vol = 1) { const b = B[k]; if (b && b !== 1) playBuffer(b, pos, vol, null, 'fx'); else if (!MAKE[k]) C.play(k, pos, vol); },
     horn(h, pos, vol = 0.8) { const b = B['h_' + h]; if (b && b !== 1) playBuffer(b, pos, vol, null, 'fx'); },
     // v: how quick it's going (0..1), gas: 0..1, burn, slip: 0..1, on: anything to hear
-    car(on, v = 0, gas = 0, burn = false, slip = 0) { if (!E) { if (!on) return; run(); } turn('engine', on ? 0.16 + 0.12 * gas : 0, 0.62 + v * 1.5 + gas * 0.12); turn('burn', on && burn ? 0.5 : 0, 0.9 + v * 0.35); turn('slide', on ? slip * 0.3 : 0, 0.9 + v * 0.3); },
+    car(on, v = 0, gas = 0, burn = false, slip = 0) { if (!E) { if (!on) return; run(); } { const r = revs(v, gas); turn('engine', on ? 0.15 + 0.14 * gas : 0, r); if (E.f) { const f = 480 + 1900 * gas + 900 * v + 500 * r; if (Math.abs(f - (E.fv || 0)) > 40) { E.fv = f; E.f.frequency.setTargetAtTime(f, E.q.ctx.currentTime, 0.07); } } } turn('burn', on && burn ? 0.5 : 0, 0.9 + v * 0.35); turn('slide', on ? slip * 0.3 : 0, 0.9 + v * 0.3); },
     crowd: (v) => C.crowd(v), beat: (v) => C.beat(v),
     dispose() { if (E) for (const k of ['engine', 'burn', 'slide']) if (E[k]) try { E[k].s.stop(); E[k].s.disconnect(); E[k].g.disconnect(); } catch (e) {} E = null; C.dispose(); } };
 }

@@ -1,4 +1,4 @@
-// TROLLEY RACING: the food that's about the track: the game's own models (assets/items), thinned right down and on one picture, and a little picture each for the button. Made here, once.
+// RACE A MATE: the food that's about the track: the game's own models (assets/items), thinned right down and on one picture, and a little picture each for the button. Made here, once.
 //   node tools/trolley/food.mjs     -> assets/trolley/food.bin (as tools/salad/solid.mjs File), assets/trolley/food.webp.     MESHOPT, tests/ npm ci as tools/trolley/riders.mjs
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { execFileSync } from 'child_process'; import { SIM, File, norm, add, clamp } from '../salad/solid.mjs';
 const OUT = path.dirname(fileURLToPath(import.meta.url)) + '/../../assets/trolley/', TILE = 256, ACROSS = 4;

@@ -19,7 +19,7 @@ try {
   await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); document.querySelectorAll('body > *:not(canvas)').forEach(e => { if (!e.querySelector('canvas')) e.style.visibility = 'hidden'; });
     window.__bodies = (await import('./js/quality.js')).bodies; window.__c = new RS.THREE.PerspectiveCamera(70, 390 / 844, 0.05, 60); RS.sim(0.5); });
   if (!process.env.FILM) for (const [name, [from, to, who]] of Object.entries(spots)) for (const sky of skies.split(',')) {
-    await p.evaluate(async (sky) => { if (__weather.skyName !== sky) __weather.setSky(sky); await __weather.shaded; }, sky);
+    await p.evaluate(async (sky) => { if (__weather.skyName !== sky) __weather.setSky(sky); await __weather.shaded; if (RS.room.cage || RS.room.mood) { const M = await import('./js/skyroll.js'); (RS.room.cage || RS.room).mood(M.pitchSky(sky)); }      /* (5-A-SIDE's: dusk or night, wet or dry, as its match sets it) */ }, sky);
     const r = await p.evaluate(([from, to, who, sky, pic, nobody]) => { const c = __c, W = __weather, R = RS.renderer; 
       const L = __bodies().filter(r => r.mesh && r.parts && r.parts.pelvis && r.group.visible && r.mesh.visible); window.__sky = sky;
       who.forEach(([x, z], i) => { const r = L[i]; if (!r) return; const q = r.parts.pelvis.body.position, dx = x - q.x, dz = z - q.z, seen = new Set(); for (const k in r.parts) { const o = r.parts[k].body; if (o && !seen.has(o)) { seen.add(o); o.position.x += dx; o.position.z += dz; o.velocity.setZero(); if (o.previousPosition) o.previousPosition.copy(o.position); if (o.interpolatedPosition) o.interpolatedPosition.copy(o.position); } } });

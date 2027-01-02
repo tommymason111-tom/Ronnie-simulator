@@ -30,15 +30,14 @@ Two teams, one bomb. Maps: the Oysterfleet (`pub`), Lidl (`shop`), Lewis's house
 - **Kick** is two springs on the view (`U.ks`, `kickTick`): a shot, a hit on you and a blast all go through them. Nothing else moves the view.
 - **By ear:** a shot, a step and a blast are duller and quieter for each wall between (`wallsTo`); a near miss is a snap (`sd_snap`); team-mates' steps are quieter than the other side's.
 - **Smoke knows the room** (`js/sndblast.js` `blastRoom`): it needs the ceiling, and a level's solid boxes don't have one, so each map gives `room.ceilAt(x, z)`. A new map without it: smoke goes up as if outdoors.
-- Your own hits are one number that adds up by the sights (`#sd-dn`), not one each.
+- Your own hits are one number that adds up (`#sd-dn`).
 - `P.moveEase` (`js/player.js`) is this mode's only: cleared on the way out.
-- To see it: `tools/shooters/film.mjs` (films on its own clock), `beside.sh` (before and now, one after the other).
+- To see it: `tools/shooters/film.mjs` (`SKY=night` for any sky), `beside.sh` (before and now).
 
 **Quickest tests.** GUN GAME: `GG_ONLY=game,me,hud,room,hostile,mem,menu PLACES=pub node run.mjs gungame`. The replay: `REP_ONLY=duels,seen,me,why,room,mem node run.mjs sndreplay`. `SND_ONLY=<part> node run.mjs snd.test` (parts are in its first lines; its mp and guns parts are unreliable on GitHub), `sdonline`, `sndmemory`, `bombhold`, `fparms`, `weapons`, `sdrings`. Memory: `QM=load PLACES=pub MODES=snd node run.mjs quickmem`. The scoreboard and pop-ups: `PARTS=board,pops,end,gg node run.mjs sndhud`.
 
 ## The random sky, and these two games (1 January 2027)
-- **Names in the guns' shader** (`js/weapons/mat.js`) share one program with `js/sunlight.js`: both had a `wWear`, so no gun was drawn at all. A new name in either: check the other. `node tools/shooters/film.mjs` prints any shader that won't build.
+- **Names in the guns' shader** (`js/weapons/mat.js`) share one program with `js/sunlight.js`: both had a `wWear`, so no gun was drawn. `node tools/shooters/film.mjs` prints any shader that won't build.
 - **Muzzle flash:** `flashLit` (`js/sndfx.js`) borrows the explosions' lamp (`lampTick`, `js/sndblast.js`; `kit.js` lendLight) for 0.07 s. One lamp for everybody: yours first, else the nearest. Fast guns are softer, so a room never strobes.
 - **Rain:** `rainUnder(0.28)` (`js/audio.js`) turns it down in these two only, and steps are louder on wet ground.
-- **The winning kill's film** puts a rim of light on the two it's about (`rimMat`, `js/sndreplay.js`): a second see-through drawing of their bodies, only during the film.
-- `SKY=night` films any scene in any sky.
+- **The winning kill's film** puts a rim of light on the two it's about (`rimMat`, `js/sndreplay.js`), only during the film.

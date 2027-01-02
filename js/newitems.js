@@ -17,6 +17,7 @@
 //     drink and the glass's print as the photo shows them) inside a see-through glass, the rim a fine bright ring; the
 //     empty tumbler is all glass.
 import * as THREE from 'three';
+import './drysky.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { foodPatch } from './foodmodels.js';

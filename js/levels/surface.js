@@ -146,7 +146,7 @@ const GLSL_ENV = `
     rsSky += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.5 + 0.5 * rsR.y);
   #endif
   #ifdef WX_LIT
-    if (wReal) rsSky = mix(rsSky, mix(wxGnd.rgb * 0.8, wxSkyL.rgb * 1.5, smoothstep(-0.1, 0.35, rsR.y)) * (0.5 + 0.5 * wAO), wOut);      // (outdoors: this sky, sunlight.js)
+    if (wxqReal) rsSky = mix(rsSky, mix(wxGnd.rgb * 0.8, wxSkyL.rgb * 1.5, smoothstep(-0.1, 0.35, rsR.y)) * (0.5 + 0.5 * wxqAO), wxqOut);      // (outdoors: this sky, sunlight.js)
   #endif
     vec3 rsEnv = rsSky * RECIPROCAL_PI * mix(0.35, 1.0, smoothstep(-0.4, 0.8, rsR.y)) * (0.65 + 0.7 * rsNoise(rsR * 2.5));      // (a soft, blotchy room)
     reflectedLight.indirectSpecular += rsEnv * mix(vec3(0.04 + 0.96 * rsF), diffuseColor.rgb, rsMet) * rsGl * rsGl;

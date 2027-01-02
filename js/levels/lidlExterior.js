@@ -13,11 +13,14 @@ import { canvasTex } from './kit.js';
 import { car, wheelchairTex } from './carpark.js';
 import { leafyHedge, leafyBall, skyDome } from './outdoor.js';
 import { groundPatch } from './ground.js';
-import { sp, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { sp, tag, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { frame, FACE, rod, trolley, bev } from './shopfit.js';
 import { BRAND } from './packaging.js';
 import { late, breath } from '../breath.js';
 
+// where the lamps, the bays and the wheel tracks are, for the light and the ground out there (roomlight.js). The same sums as below
+export const lidlYard = (x0) => { const XL = x0 - 0.25, XR = 14.6, ZF = 14.78, R1 = ZF + 4.25, BL = 4.8, posts = []; for (const x of [XL + 6, XL + 21, XR + 3]) for (const z of [R1 + BL + 3.2, R1 + BL * 3 + 9]) posts.push([x, z]);
+  return { posts, head: 7.85, down: { x: XL + 2, x1: XR + 2.9, y: 3.58, z: ZF + 1.4 }, bay: XL, oil: [R1 + 1.5, R1 + BL + 9.8, R1 + BL * 2 + 8.2], tracks: [25.4, 26.6, 27.6, 28.8] }; };
 export async function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   const parts = [], clad = [], panes = [], ek = { parts };      // (panes: the see-through glass of the doors)
   // a part in the shop's surface material (S), a box (SB), a rounded box (SV), a turned shape (TU)
@@ -179,7 +182,7 @@ export async function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   const TAR = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3e4044'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 44 + Math.floor(Math.random() * 46); g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } });
   TAR.wrapS = TAR.wrapT = THREE.RepeatWrapping; TAR.repeat.set(24, 16);
   const PX0 = XL - 14, PX1 = XR + 24, PZ0 = ZB - 4, PZ1 = ZF + 34;
-  { const g = new THREE.PlaneGeometry(PX1 - PX0, PZ1 - PZ0); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: TAR })); m.position.set((PX0 + PX1) / 2, -0.01, (PZ0 + PZ1) / 2); scene.add(m); }
+  { const g = new THREE.PlaneGeometry(PX1 - PX0, PZ1 - PZ0); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: TAR })); m.material.userData.rlKind = 'tar'; m.position.set((PX0 + PX1) / 2, -0.01, (PZ0 + PZ1) / 2); scene.add(m); }
   // the fields round about (ground.js: rough grass in long gentle swells, only rising, flat under the car park's edge)
   if (late()) await breath(); groundPatch(k, { x0: -200, z0: -200, x1: 200, z1: 200, y: -0.04, step: 4, amp: 0.14, bias: 0, wave: 7, seed: 51, edge: 0, kind: 'rough', tile: 1.6, flat: [{ x0: PX0, z0: PZ0, x1: PX1, z1: PZ1, pad: 6 }] });
   // painted lines (the bay lines 4mm thick, the long lines across their ends 6mm, so they don't fight where they cross)
@@ -220,11 +223,13 @@ export async function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   }
   // cars in some of the bays (no plates and nothing solid out here: a stand-in kit and scene for the car builder; the
   // nearest is 6.5m from the glass, so built without the bits too fine to see from there: carpark.js car's far)
-  const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); parts.push(part(geo, col)); }, none = { blockers: [], colliders: [], label() {}, halo() {} }, noScene = { add() {} };
+  let paint = 0;      // (this car's own colour: what's what on it goes by colour, so the paint and glass can have the sky in them)
+  const MADE = { 0x1a2430: [GLAZE, 0.95], 0xc8ccd2: [METAL, 0.85], 0xe0e4e8: [GLAZE, 0.8], 0xe8ecf2: [METAL, 0.9], 0x9aa0a6: [METAL, 0.7], 0xb8bcc2: [METAL, 0.75], 0xc0141c: [GLAZE, 0.8], 0xf0a020: [GLAZE, 0.8] };
+  const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); const g = part(geo, col), w = col === paint ? [PAINT, 0.9] : MADE[col] || [PAINT, 0.2]; parts.push(tag(g, w[0], w[1])); }, none = { blockers: [], colliders: [], label() {}, halo() {} }, noScene = { add() {} };
   const cols = [0xb8bcc2, 0x2a5aa8, 0x1a1a1c, 0xf2f2f0, 0x8a1a24, 0x5a5e64, 0x2e5a3a, 0xc8c8c4];
-  if (late()) await breath(); [[0, 'hatch'], [2, 'saloon'], [3, 'suv'], [6, 'estate'], [9, 'hatch'], [11, 'saloon']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL / 2, ry: 0, col: cols[n], kind, far: true }, P));
-  if (late()) await breath(); [[1, 'saloon'], [4, 'hatch'], [5, 'suv'], [8, 'hatch'], [12, 'estate']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 1.5 + 6.5, ry: Math.PI, col: cols[(n + 3) % 8], kind, far: true }, P));
-  if (late()) await breath(); [[2, 'hatch'], [7, 'saloon'], [10, 'suv']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 2.5 + 6.5, ry: 0, col: cols[(n + 5) % 8], kind, far: true }, P));
+  if (late()) await breath(); [[0, 'hatch'], [2, 'saloon'], [3, 'suv'], [6, 'estate'], [9, 'hatch'], [11, 'saloon']].forEach(([i, kind], n) => { paint = cols[n]; car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL / 2, ry: 0, col: cols[n], kind, far: true }, P); });
+  if (late()) await breath(); [[1, 'saloon'], [4, 'hatch'], [5, 'suv'], [8, 'hatch'], [12, 'estate']].forEach(([i, kind], n) => { paint = cols[(n + 3) % 8]; car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 1.5 + 6.5, ry: Math.PI, col: cols[(n + 3) % 8], kind, far: true }, P); });
+  if (late()) await breath(); [[2, 'hatch'], [7, 'saloon'], [10, 'suv']].forEach(([i, kind], n) => { paint = cols[(n + 5) % 8]; car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 2.5 + 6.5, ry: 0, col: cols[(n + 5) % 8], kind, far: true }, P); });
   // a hedge and trees round the edge (trees staked and tied), a green weldmesh fence beyond
   if (late()) await breath(); leafyHedge(k, PX0 + 1, PZ1 - 2.2, PX1 - 1, PZ1 - 1, 1.6);
   const tree = (x, z, ht) => { TU([[0.24, 0], [0.19, 0.06], [0.15, 0.25], [0.13, 1.6], [0.11, ht - 1.0], [0.06, ht], [0, ht + 0.1]], 10, x, 0, z, 0x4a3524, WOOD, 0.15);
@@ -250,7 +255,7 @@ export async function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
       if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getCenter(c); const key = Math.floor(c.x / 12) + ',' + Math.floor(c.z / 12); (cells.get(key) || cells.set(key, []).get(key)).push(g); }
     const n = asked(() => cells.size); if (ready) for (let i = 0; i < n; i++) cells.set(i, [parts.find(g => g.isStandIn && (!any || g.attributes.surf))]);
     if (late()) await breath(); for (const list of cells.values()) { if (late()) await breath(); scene.add(meshOf(list)); } }
-  { const m = new THREE.Mesh(mergeGeometries(panes, false), new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3; scene.add(m); }
+  { const m = new THREE.Mesh(mergeGeometries(panes, false), new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); m.material.userData.rlKind = 'glass'; m.renderOrder = 3; scene.add(m); }
   const CLAD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e6e9eb'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 4; r++) { g.fillStyle = r % 2 ? '#e0e3e6' : '#eceef0'; g.fillRect(0, r * 64 + 2, w, 60); g.fillStyle = 'rgba(120,128,136,0.55)'; g.fillRect(0, r * 64, w, 2); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, r * 64 + 2, w, 3);
       g.fillStyle = 'rgba(120,128,136,0.4)'; for (let x = (r % 2) * 64; x < w; x += 128) g.fillRect(x, r * 64, 2, 64); } });

@@ -114,7 +114,7 @@ export function makeHud(o) {
     // which way the ball is when it isn't on the screen: an arrow at the edge, on the side it's on. (a: -1 left, 1 right, 0 it's in sight)
     arrow(a) { set('ar', a, (v) => { E.at.className = 'sb-at' + (v ? v < 0 ? ' on l' : ' on r' : ''); }); },
     // 'play' the buttons, 'watch' none (a tap skips), '' nothing at all
-    mode(m, hint = '') { set('mode', m, (v) => { el.dataset.m = v; hits = null; if (!v) { E.msg.classList.remove('on'); H.hush(); qclear(); } if (v !== 'play') drop(); else again(); }); set('hint', hint, (v) => { E.hint.innerHTML = v; }); },
+    mode(m, hint = '') { set('mode', m, (v) => { el.dataset.m = v; hits = null; if (!v) { E.msg.classList.remove('on'); H.hush(); qclear(); } if (v !== 'play') drop(); else again(); }); set('hint', hint, (v) => { E.hint.innerHTML = v; el.classList.toggle('rep', v === 'TAP TO SKIP'); }); },
     pad(kind) { set('pad', kind || '', (v) => { el.classList.toggle('pad', !!v); for (const k in BT) { const n = BT[k].lastChild; n.textContent = v ? glyph(PADK[k], v) : KEYS[k]; n.className = v ? 'p-' + PADK[k] : ''; } }); },
     // (mum: practice has one place for words, the strip at the top, and they go there instead: practicepage.js)
     mum: null, screen: show, clear() { H.hush(); E.msg.classList.remove('on'); E.cap.classList.remove('on'); },

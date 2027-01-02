@@ -1,4 +1,4 @@
-// TROLLEY RACING: everybody sat in their trolley, for the page they're picked on and the results: sixteen on one sheet, four by four, drawn from what's in the game. Made here, once.
+// RACE A MATE: everybody sat in their trolley, for the page they're picked on and the results: sixteen on one sheet, four by four, drawn from what's in the game. Made here, once.
 //   node tools/trolley/pics.mjs     -> assets/trolley/pics.webp     (then node tools/trolley/made.mjs)
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { execFileSync } from 'child_process';
 const OUT = path.dirname(fileURLToPath(import.meta.url)) + '/../../assets/trolley/', PX = 232, { launch, newPage } = await import('../../tests/lib/game.mjs'), b = await launch(); let s; try { const p = await newPage(b, { width: 390, height: 844, mobile: true }); await p.goto('http://game.local/index.html', { timeout: 60000 }); s = await p.evaluate(async (PX) => {

@@ -27,6 +27,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Quick tests (static checks, server, VR, hostile messages, sound effects)
         run: node run.mjs lint docpages notes server crashquiet vr netfuzz talk cutscene sounds
+      - name: No two things in a shader with the same name (the shared light in every kind of material)
+        if: ${{ !cancelled() }}
+        run: node run.mjs clash
       - name: Two games playing together
         if: ${{ !cancelled() }}
         run: node run.mjs mp

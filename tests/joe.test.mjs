@@ -62,7 +62,7 @@ export default async function () {
     await ev(() => RSFriends.open('profile')); await sleep(700);
     f = await m.evaluate(FIT, '#fr-modal .faces button'); C.ok(f.n === 16 && !f.bad.length, `the profile's faces: ${f.n}, ${f.bad.slice(0, 4).join(' | ')}`);
     const pic = () => ev(() => ({ on: (document.querySelector('#fr-modal .faces .on') || { dataset: {} }).dataset.face, saved: localStorage.getItem('rs_mypic'), want: localStorage.getItem('rs_facewant') }));
-    await ev(() => document.querySelector('#fr-modal [data-face="joe"]').click()); await sleep(900); if (dir) await m.screenshot({ path: `${dir}/profile.png` });
+    await ev(() => document.querySelector('#fr-modal [data-face="joe"]').click()); for (let i = 0; i < 40 && !(asked.length && (await pic()).want); i++) await sleep(250); /* (a slow machine takes its time to hear back) */ if (dir) await m.screenshot({ path: `${dir}/profile.png` });
     let q = await pic(); C.ok(q.on === 'joe' && q.saved === 'ink:joe' && q.want === 'joe' && asked.length === 1, 'an old server lost his face: ' + JSON.stringify({ q, asked }));
     await ev(() => RSFriends.hb()); await sleep(500); q = await pic(); C.ok(q.on === 'joe' && q.saved === 'ink:joe' && asked.length === 1, 'the next heartbeat put the old face back, or asked again: ' + JSON.stringify({ q, asked }));
     await ev(() => document.querySelector('#fr-modal [data-face="lewis"]').click()); await sleep(700); q = await pic(); C.ok(q.on === 'lewis' && !q.want, 'another face after his: ' + JSON.stringify(q));

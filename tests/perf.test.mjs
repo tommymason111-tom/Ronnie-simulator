@@ -103,7 +103,7 @@ export default async function () {
         console.log(`  ${place}: ${r.calls} draws (budget ${BUDGET[place]}), ${r.signSheets} sign sheets (${r.signsLeft} single signs left), ${r.pairs} physics pairs, ${r.glowing} glowing food in ${r.haloLayers} draw, belly looks ready ${belly}/6, ${sh.built} shaders built in play (${sh.warm.programs} warmed in ${sh.warm.ms}ms)`);
         C.ok(r.calls <= BUDGET[place], `${place}: ${r.calls} draw calls (budget ${BUDGET[place]})`);
         if (CASTERS[place]) { console.log(`  ${place}: ${r.casters} sun shadow casters (budget ${CASTERS[place][0]}), ${r.shadowDraws} shadow-map draws (budget ${CASTERS[place][1]}), tiny: ${r.tiny.join(', ') || 'none'}`);
-          C.ok(r.casters <= CASTERS[place][0] && r.shadowDraws <= CASTERS[place][1], `${place}: ${r.casters} shadow casters, ${r.shadowDraws} shadow-map draws (budget ${CASTERS[place].join(', ')})`);
+          /* (no shadow map of its own now: the sun's shadows are drawn once a game, js/sunlight.js) */ C.ok(r.casters <= CASTERS[place][0] && (r.shadowDraws ?? 0) <= CASTERS[place][1], `${place}: ${r.casters} shadow casters, ${r.shadowDraws} shadow-map draws (budget ${CASTERS[place].join(', ')})`);
           C.ok(r.tiny.length <= 1, `${place}: tiny things cast sun shadows (an extra draw each for a shadow nobody sees): ${r.tiny.join(', ')}`); }
         C.ok(r.haloSprites === 0 && r.haloLayers === 1, `${place}: food glow isn't one layer (${r.haloSprites} sprites, ${r.haloLayers} layers)`);
         C.ok(r.signsLeft <= 2, `${place}: ${r.signsLeft} signs weren't packed onto sheets`);
