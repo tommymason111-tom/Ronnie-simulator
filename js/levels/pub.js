@@ -2882,7 +2882,7 @@ export async function buildPub(scene) {
   const diningTables = []; boarded = false; await buildRestaurant(k, scene, { chairsAt, tables: diningTables }); await k.putAway(KIND);
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
-  const daylit = outdoors(k), { BRICK: BR, sh } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick, back: { z: GZ, holes: BACK_HOLES, x0: X(195) - 0.16, x1: GX1, zs: Z(1190) } }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
+  const daylit = outdoors(k), { BRICK: BR, sh, garden: GARDENSIDE } = await buildExterior(k, scene, { blk, brick: OUTSIDE.brick, back: { z: GZ, holes: BACK_HOLES, x0: X(195) - 0.16, x1: GX1, zs: Z(1190) } }); await k.putAway(KIND);      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
   if (late()) await breath(); const park = await buildCarPark(k, scene, { brick: BR, sh }); await k.putAway(KIND); await buildSite(k, scene, { sh, ...park }); daylit(); await k.putAway(KIND); 
   { const EH = 2.95, UP = 3.19, slant = [];      // (UP: the wing's, right up to the foot of its black boards)
     const face = (x0, z0, x1, z1, nx, nz, H = EH) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;
@@ -3063,7 +3063,7 @@ export async function buildPub(scene) {
     // another camera never finds the restaurant hidden because of where the last draw looked from)
     room.sightlines = SL; const back = behindPub(room, scene, sceneStart); park.parked.unseen = back.behind; scene.onAfterRender = () => { SL.restore(); back.restore(); for (const w of west) w.o.visible = true; };
     scene.onBeforeRender = (r, sc, camera) => {
-      SL.roomReach = camera.matrixWorld.elements[14] > GZ ? 40 : 0; back.from(camera); park.parked.tick(camera); SL.update(camera); back.update();      // (the near cars in full, the far ones plainer: parkedcars.js)
+      SL.roomReach = camera.matrixWorld.elements[14] > GZ ? 40 : 0; back.from(camera); if (GARDENSIDE) GARDENSIDE.visible = camera.matrixWorld.elements[14] > GZ - 0.2; park.parked.tick(camera); SL.update(camera); back.update();      // (the near cars in full, the far ones plainer: parkedcars.js)
       cam.setFromMatrixPosition(camera.matrixWorld);
       const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2 || (cam.x > GX1 && cam.z < 21)),      // (in any of the restaurant's rooms you're inside)
       outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? outFront ? FAR[0] : 27 : 1e4; scene.fog.far = outside ? outFront ? FAR[1] : 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)
@@ -3103,14 +3103,15 @@ export async function buildPub(scene) {
 function behindPub(room, scene, from) { const list = [], hid = [], E = [10.7, 16.1], W = [-28.4, 10.3], box = new THREE.Box3(), sph = new THREE.Sphere(); let all = null, at = 0;
   const sort = () => { if (!all) all = scene.children.slice(from).filter(o => o.isMesh && !o.matrixAutoUpdate && o.frustumCulled && o.geometry && o.geometry.attributes.position);      // (sorted a few a picture: it's a second's walk to where it's wanted)
     for (const end = Math.min(all.length, at + 90); at < end; at++) { const o = all[at], g = o.geometry; if (o.isInstancedMesh) { if (o.userData.static || o.name === 'bulbs' || !o.count) continue; o.computeBoundingBox(); box.copy(o.boundingBox); } else { if (!g.boundingBox) g.computeBoundingBox(); box.copy(g.boundingBox); }
-      box.applyMatrix4(o.matrixWorld).getBoundingSphere(sph); const { x, y, z } = sph.center, r = sph.radius, m = o.matrixWorld.elements; if (z + r < 6 && r < 30) list.push({ o, x, y, z, r, top: box.max.y, room: room.indoors(x, z), mx: m[12], mz: m[14] }); } };
+      box.applyMatrix4(o.matrixWorld).getBoundingSphere(sph); const { x, y, z } = sph.center, r = sph.radius, m = o.matrixWorld.elements; if (z + r < 6 && r < 30) list.push({ o, x, y, z, r, top: box.max.y, room: room.indoors(x, z), mx: m[12], mz: m[14] }); else if (box.max.z < -20) list.push({ o, q: [box.min.x, box.max.x, box.min.z, box.max.z], top: box.max.y, mx: m[12], mz: m[14] }); } };      // (q: a long one, the road and what's along it: by its corners, as a ball round it takes in the garden too)
   const c = new THREE.Vector3(), side = ([a, b], x, z) => { const dx = a - c.x, dz = b - c.z; return ((x - c.x) * dz - (z - c.z) * dx) / Math.hypot(dx, dz); }; let on = false, up = 0;      // (side: how far off a line from the eye a spot is)
   // (behind the back wall, over 3 m high from one end to the other, or for what's far off, under the roofs' line over it)
   const behind = (x, z, r, top) => on && z + r < 6 && side(E, x, z) > r && side(W, x, z) < -r && top < c.y + Math.max(up, c.z - z - r > 60 ? 0.085 : 0) * (c.z - z - r);
+  const past = ([x0, x1, z0, z1], top) => c.z - z1 > 40 && top < c.y + up * (c.z - z1) && [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].every(([x, z]) => side(E, x, z) > 0 && side(W, x, z) < 0);
   return { list, behind, restore() { for (const o of hid) o.visible = true; hid.length = 0; },
     from(camera) { c.setFromMatrixPosition(camera.matrixWorld); on = camera.isPerspectiveCamera && c.z > GZ + 0.3 && c.z < 60 && c.x > GX0 - 0.5 && c.x < GX1 + 0.5 && c.y < 3; if (!on) return; if (!all || at < all.length) sort(); up = (3.1 - c.y) / (c.z - 5); },
     update() { if (!on) return;
-      for (const b of list) { const o = b.o, m = o.matrixWorld.elements; if (!o.visible || m[12] !== b.mx || m[14] !== b.mz || Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < 40) continue;
+      for (const b of list) { const o = b.o, m = o.matrixWorld.elements; if (!o.visible || m[12] !== b.mx || m[14] !== b.mz) continue; if (b.q) { if (past(b.q, b.top)) { o.visible = false; hid.push(o); } continue; } if ( Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) - b.r < 40) continue;
         if (b.room || behind(b.x, b.z, b.r, b.top)) { o.visible = false; hid.push(o); } } } }; }
 
 // soft cones of light above and below a pillar wall light

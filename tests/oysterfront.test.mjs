@@ -28,6 +28,9 @@ export default async function () {
       RS.scene.overrideMaterial = null; RS.scene.background = bg; R.setClearColor(cc, ca); for (const o of hid) o.visible = true; for (const o of cars) o.layers.set(0); out.cars = cars.length;
       // (the walls' pictures, asked for again once an earlier game's were let go of: got again, or the walls are blank)
       const F = await import('./js/levels/fleetlook.js'), A = await F.fleetLook(), B2 = await F.fleetLook(); A.brick.__gone = true; const C2 = await F.fleetLook(); out.look = [A === B2, C2 !== A && !!(C2.brick.image && C2.brick.image.width) && !C2.brick.__gone]; F.dropFleetLook();
+      // (upstairs at the back is further from the garden than from the car park: each side sees its own, by day or lit at night, and the walls go on hiding what's behind them)
+      const grp = RS.scene.getObjectByName('from the garden'), WL = RS.room.walls, look = WL.look, cam = new T.PerspectiveCamera(60, 390 / 844, 0.05, 400); let on = null; WL.look = function (n) { look.call(this, n); on = this.on; }; out.apart = {};
+      for (const [n, [x, y, z], t] of [['the car park', [19.2, 2.3, 5.4], [9, 5, 9]], ['the bar', [3, 1.6, -3], [-3, 1.5, -3]], ['the garden', [-4.5, 1.7, 28.5], [-0.6, 4.3, 16]]]) { cam.position.set(x, y, z); cam.lookAt(...t); cam.updateMatrixWorld(true); on = null; R.render(RS.scene, cam); out.apart[n] = [!!grp && grp.visible, on]; } WL.look = look;
       return out;
     }, { REACH, SHUT, WALLS });
     C.ok(r.look[0] && r.look[1], `the walls' pictures: one set, got again once it's been let go of ${r.look}`);
@@ -35,6 +38,7 @@ export default async function () {
     for (const n in r.reach) C.ok(r.reach[n], `you can walk to ${n}`);
     for (const n in r.shut) C.ok(!r.shut[n], `you can't walk into ${n}`);
     for (const n in r.feet) C.ok(r.feet[n].tried > 0.6 && r.feet[n].out <= 0.07, `${n}: nothing pokes out at its foot ${JSON.stringify(r.feet[n])}`);
+    for (const [n, see] of [['the car park', false], ['the bar', false], ['the garden', true]]) { C.ok(r.apart[n][0] === see, `from ${n} the long upstairs is ${see ? 'there' : 'left out'}`); C.ok(r.apart[n][1] === true, `from ${n} the walls hide what's behind them`); }
     C.ok(!p.errors.length, 'no page errors: ' + p.errors.slice(0, 2).join(' | ').slice(0, 300));
   } finally { await b.close(); }
   return C.fails;

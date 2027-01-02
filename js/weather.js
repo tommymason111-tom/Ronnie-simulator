@@ -603,15 +603,15 @@ export async function setupWeather({ renderer, scene, room, camera, place }) {
   // -- the pub's windows seen from outside: lit up warm at night (one draw, added on top of the dark glass; nothing by day)
   const winGlow = { uK: { value: 0 } };
   { const list = (room.kitLights && room.kitLights.windows) || [];
-    if (outdoor && list.length) { const pos = [], col = [], idx = []; let s2 = 77; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
-      for (const w of list) { const ux = -w.nz, uz = w.nx, lit = r2(), c = lit < 0.1 ? [0.12, 0.09, 0.06] : lit < 0.55 ? [0.95, 0.62, 0.3] : lit < 0.8 ? [1.0, 0.76, 0.45] : [0.72, 0.62, 0.46], n = pos.length / 3;
+    if (outdoor) for (const side of new Set(list.map(w => w.apart || null))) { const pos = [], col = [], idx = []; let s2 = 77; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
+      for (const w of list) { if ((w.apart || null) !== side) continue; const ux = -w.nz, uz = w.nx, lit = r2(), c = lit < 0.1 ? [0.12, 0.09, 0.06] : lit < 0.55 ? [0.95, 0.62, 0.3] : lit < 0.8 ? [1.0, 0.76, 0.45] : [0.72, 0.62, 0.46], n = pos.length / 3;
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(w.x + ux * a * w.w / 2, w.y + b * w.h / 2, w.z + uz * a * w.w / 2); const k = b < 0 ? 1 : 0.7; col.push(c[0] * k, c[1] * k, c[2] * k); }
         idx.push(n, n + 1, n + 2, n, n + 2, n + 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: winGlow, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         vertexShader: 'varying vec3 vC; void main() { vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: 'uniform float uK; varying vec3 vC; void main() { gl_FragColor = vec4(vC * uK, 1.0); }' }));
-      m.name = 'weather lit windows'; m.renderOrder = 2; scene.add(m); } }
+      m.name = 'weather lit windows'; m.renderOrder = 2; (side || scene).add(m); }      /* (the ones only the garden sees go with what they're in: oysterShell.js apart) */ }
 
   let dimmed = 0;
   const air = real ? makeAir(scene, [...((room.kitLights && room.kitLights.windows) || []).filter(w => w.y < 3.4), ...(room.sunWindows || [])]) : null; if (air) for (const o of scene.children) if (/^conservatory sun/.test(o.name)) o.visible = false;      // (the drawn ones the real sun's replaced)

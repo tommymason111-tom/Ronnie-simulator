@@ -141,7 +141,7 @@ export class Walls {
   behind(o, m) { if (o.isInstancedMesh || !o.isMesh || !o.frustumCulled || m.polygonOffset || !plain(m)) return false; const b = o.boundingSphere || o.geometry.boundingSphere; return !!b && this.hidesBall(_sp.copy(b).applyMatrix4(o.matrixWorld)); }
   // which wall's in the way, every way round the eye
   look(near) {
-    const ex = this.x, ey = this.y, ez = this.z, B = this.boxes; for (let i = 0; i < this.holders.length; i++) for (let x = this.holders[i]; x; x = x.parent) if (!x.visible) return;      // (part of the level's been hidden: its walls may be in it)
+    const ex = this.x, ey = this.y, ez = this.z, B = this.boxes; for (let i = 0; i < this.holders.length; i++) for (let x = this.holders[i]; x; x = x.parent) if (!x.visible && !x.userData.apart) return;      // (part of the level's been hidden: its walls may be in it. apart: a piece that has none of them, shown from one side only: oysterShell.js)
     for (let i = 0; i < B.length; i += 6) if (ex > B[i] - near && ex < B[i + 2] + near && ez > B[i + 1] - near && ez < B[i + 3] + near && ey > B[i + 4] - near && ey < B[i + 5] + near) return;
     const F = this.F, C = this.C, id = this.id.fill(-1), id2 = this.id2.fill(-1), best = this.best.fill(-Infinity), lf = this.lf, rf = this.rf, li = this.li, ri = this.ri, part = this.part; let np = 0; lf.fill(-1); rf.fill(2);
     for (let f = 0, n = C.length; f < n; f++) { if (this.skip[f]) continue; const q = f * 8, nx = F[q + 4], nz = F[q + 5], ax = F[q] - ex, az = F[q + 1] - ez, bx = F[q + 2] - ex, bz = F[q + 3] - ez, c = nx * ax + nz * az; C[f] = c; if (c <= 1e-4) continue;
