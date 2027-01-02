@@ -13,6 +13,6 @@ Choices made overnight, each one line to change.
 
 Look at, with the sound on: `scares_all.mp4` (all ten jumps, one after another), then `night4.mp4` (two minutes of night 4, twelve to six, with everything you can win on the table). `ronnie_close.jpg` and `others_close.jpg` are your models beside ours.
 
-**Measured (2 January):** loading peak 423 MB (it was 624), twenty goes in a row leave nothing behind, a careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
+**Measured (2 January):** loading peak about 440 MB (it was 624), twenty goes in a row leave nothing behind, a careful player gets through nights 1 to 5 about 93 to 100 times in a hundred, night 6 58, all twenty just possible.
 
 **Not done:** nobody has listened to it or tried it on a real phone, and the whole game's test suite hasn't been run on this branch (this mode's own tests, lint and the game picker pass). It isn't live.
