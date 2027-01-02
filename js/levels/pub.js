@@ -1902,24 +1902,10 @@ export async function buildPub(scene) {
     // the left side, its front to the room and the front doors; staff stand behind it, in front of the red angled wall
     // with the glazed office door under the "Reception" plaque
     const TOP = 1.06, fX = 2.86, bX = 2.42, zT = Z(385) + T2, zB = -11.3;
-    const OAKF = woodTex('#9a5e28'), OAKP = woodTex('#b2763a'), OAKD = woodTex('#7e4a1e');
-    const TB = (x0, z0, x1, z1, h, y, tex) => k.texBox(Math.abs(x1 - x0), h, Math.abs(z1 - z0), (x0 + x1) / 2, y, (z0 + z1) / 2, tex);
-    TB(bX, zT, fX, zB, TOP, TOP / 2, OAKF);
+    R(bX, zT, fX - 0.002, zB - 0.002, TOP - 0.03, (TOP - 0.03) / 2, 0x6e4824);
     k.colliders.push(new THREE.Box3(new THREE.Vector3(bX, 0, zT), new THREE.Vector3(fX, TOP, zB)));
-    // raised-and-fielded panels on a front: along z (facing +x) or along x (facing +z)
-    const panels = (alongZ, c, a0, a1) => {
-      const L = a1 - a0, np = Math.max(1, Math.round(L / 0.55)), pw = L / np;
-      const BX = (p0, p1, d0, d1, y0, y1, tex, color) => { if (alongZ) { if (tex) TB(c + d0, p0, c + d1, p1, y1 - y0, (y0 + y1) / 2, tex); else R(c + d0, p0, c + d1, p1, y1 - y0, (y0 + y1) / 2, color); } else { if (tex) TB(p0, c + d0, p1, c + d1, y1 - y0, (y0 + y1) / 2, tex); else R(p0, c + d0, p1, c + d1, y1 - y0, (y0 + y1) / 2, color); } };
-      BX(a0, a1, 0, 0.025, 0, 0.1, null, 0x5a3416);                                                   // kick plinth
-      for (let i = 0; i <= np; i++) BX(a0 + i * pw - 0.045, a0 + i * pw + 0.045, 0, 0.03, 0.1, TOP - 0.06, OAKF);      // stiles
-      BX(a0, a1, 0, 0.03, 0.1, 0.21, OAKF); BX(a0, a1, 0, 0.03, TOP - 0.15, TOP - 0.06, OAKF); BX(a0 - 0.01, a1 + 0.01, 0.02, 0.045, TOP - 0.035, TOP, null, 0x6e4018);
-      for (let i = 0; i < np; i++) { const p0 = a0 + i * pw + 0.045, p1 = a0 + (i + 1) * pw - 0.045, y0 = 0.21, y1 = TOP - 0.15;
-        BX(p0, p1, 0.005, 0.012, y0, y1, OAKD); BX(p0 + 0.035, p1 - 0.035, 0.012, 0.03, y0 + 0.035, y1 - 0.035, OAKP);
-        BX(p0 + 0.035, p0 + 0.047, 0.03, 0.034, y0 + 0.035, y1 - 0.035, null, 0xc48a4a); BX(p1 - 0.047, p1 - 0.035, 0.03, 0.034, y0 + 0.035, y1 - 0.035, null, 0xc48a4a);
-        BX(p0 + 0.035, p1 - 0.035, 0.03, 0.034, y1 - 0.047, y1 - 0.035, null, 0xc48a4a); BX(p0 + 0.035, p1 - 0.035, 0.03, 0.034, y0 + 0.035, y0 + 0.047, null, 0x6e4018); }
-    };
-    panels(true, fX, zT + 0.02, zB);                     // the long front, facing the room and the doors
-    panels(false, zB, bX, fX);                           // the end, facing down the room
+    // its fronts are the bar's own oak (pubBar.js): framed bays of tongue and groove, a moulding under the top, a dark kick plinth
+    for (const [x, z, ry, L] of [[fX, zB, Math.PI / 2, zB - zT - 0.02], [bX, zB, 0, fX - bX]]) { PB.barFront(k.parts, x, z, ry, L); const P = PO.at(k.parts, x, 0, z, ry); P(bev(L, 0.03, 0.045, 0.008, 2), PB.OAKS, KW, 0.5, L / 2, TOP - 0.016, 0.02, null, XA); P(bev(L, 0.09, 0.02, 0.004), 0x2a1c12, KW, 0.3, L / 2, 0.045, 0.006, null, XA); }
     // the cream solid-surface top, overhanging the fronts, with rounded front edges
     R(bX - 0.02, zT, fX + 0.07, zB + 0.07, 0.035, TOP + 0.0175, 0xf1e9d4, { collide: true });
     k.parts.push(part(new THREE.CylinderGeometry(0.0175, 0.0175, zB + 0.07 - zT, 10), 0xf1e9d4, [fX + 0.07, TOP + 0.0175, (zT + zB + 0.07) / 2], [Math.PI / 2, 0, 0]));
@@ -1942,17 +1928,14 @@ export async function buildPub(scene) {
     { const px = bX + 0.1, pz = zB - 0.17; k.cyl(0.065, 0.05, 0.11, px, TOP + 0.09, pz, 0xf6f2e8, 14);
       for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.02 + (i % 4) * 0.018; k.parts.push(part(new THREE.SphereGeometry(0.022, 6, 4), i % 2 ? 0xffd21a : 0xffe56a, [px + Math.cos(a) * r, TOP + 0.163 + (i % 3) * 0.004, pz + Math.sin(a) * r])); }
       for (let i = 0; i < 8; i++) { const lf = new THREE.SphereGeometry(0.03, 6, 4); lf.scale(0.4, 1.4, 0.12); lf.rotateY(i * 0.8); k.parts.push(part(lf, 0x3a7a24, [px + Math.cos(i * 0.8) * 0.03, TOP + 0.17, pz + Math.sin(i * 0.8) * 0.03])); } }
-    R(fX - 0.25, -11.55, fX - 0.1, -11.4, 0.05, TOP + 0.06, 0x222222); k.box(0.1, 0.02, 0.06, fX - 0.17, TOP + 0.09, -11.47, 0x111111, { rot: [0, 0, 0.3] });   // card machine
-    R(bX + 0.02, -12.02, bX + 0.3, -11.72, 0.01, TOP + 0.04, 0x1b2a1b); for (let i = 0; i < 5; i++) R(bX + 0.03, -12.01, bX + 0.29, -11.73, 0.008, TOP + 0.05 + i * 0.009, i % 2 ? 0x1b2a1b : 0x162216);   // menus
+    PR.cardMachine(PO.at(k.parts, fX - 0.17, TOP + 0.035, -11.47, Math.PI / 2 - 0.3)); PR.menuStack(PO.at(k.parts, bX + 0.16, TOP + 0.035, -11.87, 1.4));
     k.spawns.push(new THREE.Vector3(fX - 0.25, TOP + 0.15, -12.9));
     // behind the desk: a lower work top on cupboards (the booking screen, the phone, the till drawer), a swivel chair
     { const zC = -13.87;      // (where its back corner clears the angled wall)
       R(bX - 0.3, zC, bX, zB, 0.03, 0.78, 0xe8dfc8); R(bX - 0.28, zC, bX, zB, 0.76, 0.38, 0xd8cdb4);
       for (let z = zC + 0.05; z < zB - 0.4; z += 0.5) { R(bX - 0.29, z, bX - 0.28, z + 0.46, 0.66, 0.4, 0xe2d8c0); k.box(0.012, 0.012, 0.1, bX - 0.3, 0.66, z + 0.23, 0xb8bcc2); }
-      k.box(0.03, 0.28, 0.44, bX - 0.12, 1.0, -12.9, 0x111111, { rot: [0, 0, -0.15] }); k.box(0.005, 0.24, 0.4, bX - 0.136, 1.0, -12.9, 0x2a6ad8, { rot: [0, 0, -0.15] }); k.box(0.04, 0.16, 0.04, bX - 0.06, 0.86, -12.9, 0x222222);
-      R(bX - 0.27, -13.1, bX - 0.15, -12.75, 0.02, 0.805, 0x222222); R(bX - 0.25, -12.3, bX - 0.05, -12.1, 0.05, 0.82, 0x222222); R(bX - 0.22, -11.95, bX - 0.05, -11.85, 0.06, 0.825, 0x111111);
-      const sx = bX - 0.45, sz = -12.45; k.cyl(0.25, 0.25, 0.06, sx, 0.47, sz, 0x1a1a1a, 14); k.box(0.06, 0.45, 0.42, sx - 0.24, 0.75, sz, 0x1a1a1a); k.cyl(0.025, 0.025, 0.4, sx, 0.25, sz, 0x555555, 8);
-      for (let i = 0; i < 5; i++) { const a = i * 1.2566; k.box(0.26, 0.025, 0.03, sx + Math.cos(a) * 0.13, 0.04, sz + Math.sin(a) * 0.13, 0x333333, { rot: [0, -a, 0] }); }
+      PR.deskScreen(PO.at(k.parts, bX - 0.07, 0.795, -12.9, -Math.PI / 2)); PR.deskPhone(PO.at(k.parts, bX - 0.15, 0.795, -12.2, -Math.PI / 2 + 0.2)); PR.menuStack(PO.at(k.parts, bX - 0.14, 0.795, -11.6, 1.5), 3);
+      const sx = bX - 0.52, sz = -12.45; PR.officeChair(PO.at(k.parts, sx, 0, sz, Math.PI / 2 - 0.35));
       blk(sx - 0.28, sz - 0.22, sx + 0.2, sz + 0.22, 0.9); blk(bX - 0.3, zT, bX, zB, 0.8); }
     // the angled wall behind: painted deep red with a dado, the office door with frosted glass, the "Reception" plaque,
     // a key cabinet, a round clock, a framed licence
@@ -1976,7 +1959,7 @@ export async function buildPub(scene) {
         for (const y of [0.25, 1.1, 1.95]) { const [qx, qz] = at(ds - 0.475, d0 + 0.08); Pt(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), 0xd4af37, KM, 0.75, qx, y, qz); } }
       { const [x, z] = at(ds, d0 + 0.106); k.label('PRIVATE', 0.22, 0.07, [x, 1.38, z], [0, lry, 0], { bg: '#f5f0e6', fg: '#7a1f24', border: '#7a1f24', size: 84 }); }
       piece(ds - 0.62, ds + 0.62, 2.34, 2.66, d0, d0 + 0.03, 0x5a1214); { const [x, z] = at(ds, d0 + 0.031); k.label('Reception', 1.1, 0.26, [x, 2.5, z], [0, lry, 0], { bg: '#7a1a1e', fg: '#f3e2c0', border: '#c9a24a', size: 70 }); }
-      piece(0.25, 0.68, 1.3, 1.85, d0, d0 + 0.12, 0x6a3a1a); piece(0.28, 0.65, 1.33, 1.82, d0 + 0.12, d0 + 0.13, 0x7a4a26); { const [x, z] = at(0.6, d0 + 0.14); k.box(0.02, 0.06, 0.02, x, 1.58, z, 0xd4af37); }   // key cabinet
+      { const [x, z] = at(0.5, d0 + 0.006); PR.keyCabinet(PO.at(k.parts, x, 1.5, z, lry)); }      // the key cabinet
       const clk = canvasTex(128, 128, (g) => { g.fillStyle = '#f5f0e6'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#2a1a10'; g.stroke(); g.fillStyle = '#111'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillRect(62 + Math.sin(a) * 50, 62 - Math.cos(a) * 50, 4, 4); } g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 28); g.moveTo(64, 64); g.lineTo(92, 70); g.stroke(); });
       { const [x, z] = at(0.46, d0 + 0.012); k.label('clock', 0.3, 0.3, [x, 2.15, z], [0, lry, 0], { tex: clk }); }
       { const [x, z] = at(LW - 0.35, d0 + 0.02); piece(LW - 0.55, LW - 0.15, 1.45, 1.95, d0, d0 + 0.025, 0xb8923a); k.label('PREMISES LICENCE\nTHE OYSTERFLEET, CANVEY ISLAND', 0.34, 0.38, [x + nx * 0.008, 1.7, z + nz * 0.008], [0, lry, 0], { bg: '#faf6ea', fg: '#2a1a0a', border: null, size: 54 }); }
@@ -2794,7 +2777,7 @@ export async function buildPub(scene) {
     // stools (turned seats, splayed legs, foot rings, backs), a poseur table with an ashtray, a steel cigarette bin on the
     // wall and a bulkhead light
     { const sx0 = GX0 + 0.1, sx1 = GX0 + 2.6, sz0 = 23.9, sz1 = 26.8, SL = Math.tan(0.08), yR = (x) => 2.42 - (x - sx0) * SL;   // the roof sheet's underside
-      const POST = 0x2a2420, BOARD = [0x3a2e26, 0x342a22, 0x3e3228], STEEL = 0x9aa0a6, xb = sx0 + 0.05, xf = sx1 - 0.06, zm = (sz0 + sz1) / 2;   // (the front posts 1cm back: a bench end stops at them)
+      const POST = 0x4a3a2e, BOARD = [0x8a6444, 0x7e5b3e, 0x946c4a], STEEL = 0x9aa0a6, xb = sx0 + 0.05, xf = sx1 - 0.06, zm = (sz0 + sz1) / 2;   // (the front posts 1cm back: a bench end stops at them)
       if (late()) await breath(); for (const x of [xb, xf]) { for (const z of [sz0 + 0.05, sz1 - 0.05, ...(x === xb ? [zm] : [])]) { Pt(bev(0.1, yR(x) - 0.15, 0.1, 0.008), POST, KW, 0.3, x, (yR(x) - 0.15) / 2, z, [0, 0, 0], YA);
           Pt(bev(0.13, 0.006, 0.13, 0.002), 0x222222, KM, 0.5, x, 0.003, z); }      // the posts on steel shoes
         Pt(bev(0.1, 0.15, sz1 - sz0, 0.008), POST, KW, 0.3, x, yR(x) - 0.075, zm, [0, 0, 0], ZA); }   // the beams
@@ -2812,18 +2795,15 @@ export async function buildPub(scene) {
         Pt(bev(0.022, 0.15, sz1 - sz0 - 0.244, 0.004), c, KW, 0.3, sx0 + 0.111, y, zm, [0, 0, 0], ZA);
         for (const z of [sz0 + 0.111, sz1 - 0.111]) Pt(bev(sx1 - sx0 - 0.142, 0.15, 0.022, 0.004), c, KW, 0.3, (sx0 + 0.122 + sx1 - 0.02) / 2, y, z, [0, 0, 0], XA); }
       solid(sx0, sz0, sx0 + 0.13, sz1, 0, 2.3); solid(sx0, sz0, sx1, sz0 + 0.13, 0, 2.3); solid(sx0, sz1 - 0.13, sx1, sz1, 0, 2.3);
-      for (const z of [24.6, 25.4, 26.1]) { const x = sx0 + 0.9;      // the stools
-        Pt(lathe([[0, 0], [0.19, 0], [0.2, 0.01], [0.2, 0.035], [0.185, 0.05], [0, 0.055]], 18), 0x1e1e1e, KP, 0.35, x, 0.44, z);
-        for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) Pt(new THREE.CylinderGeometry(0.012, 0.014, 0.445, 8), STEEL, KM, 0.6, x + dx * 0.14, 0.22, z + dz * 0.14, [-dz * 0.09, 0, dx * 0.09]);
-        Pt(new THREE.TorusGeometry(0.2, 0.008, 6, 24).rotateX(Math.PI / 2), STEEL, KM, 0.6, x, 0.2, z);
-        for (const d of [-1, 1]) Pt(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 6), STEEL, KM, 0.6, x - 0.165, 0.6, z + d * 0.08);
-        Pt(bev(0.03, 0.2, 0.34, 0.01), 0x1e1e1e, KP, 0.35, x - 0.165, 0.81, z); blk(sx0 + 0.65, z - 0.22, sx0 + 1.15, z + 0.22, 0.6); }
+      { const bx = sx0 + 0.13, L = 2.5, P = PO.at(k.parts, bx, 0, zm, Math.PI / 2); PR.slatBench(P, L); solid(bx, zm - L / 2, bx + 0.46, zm + L / 2, 0, 0.46);      // a cedar bench down the back, the heater over it
+        PR.wallHeater(PO.at(k.parts, sx0 + 0.122, 2.02, zm + 0.78, Math.PI / 2)); k.halo(sx0 + 0.34, 2.0, zm + 0.78, 0.5, 0xff7a30); k.pool(sx0 + 0.7, 0.01, zm + 0.3, 2.6, 0xffb070);
+        }
       { const x = sx0 + 1.8, z = 25.3;      // the poseur table and its ashtray
         Pt(lathe([[0, 0], [0.2, 0], [0.2, 0.012], [0.06, 0.04], [0, 0.045]], 18), STEEL, KM, 0.55, x, 0, z); Pt(new THREE.CylinderGeometry(0.02, 0.02, 0.69, 10), STEEL, KM, 0.6, x, 0.385, z);
         Pt(lathe([[0, 0], [0.17, 0], [0.18, 0.008], [0.18, 0.022], [0.17, 0.03], [0, 0.03]], 20), 0x2a2a2a, KP, 0.4, x, 0.73, z);
         Pt(lathe([[0, 0], [0.05, 0], [0.056, 0.01], [0.06, 0.03], [0.052, 0.032], [0.046, 0.01], [0, 0.01]], 14), 0xb8c0c4, KG, 0.85, x, 0.76, z); blk(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0.8); }
       { const bx = sx0 + 0.45, bz = sz0 + 0.122 + 0.06;      // the cigarette bin on the side wall: a steel box, its snuffer top, the slot
-        Pt(bev(0.24, 0.42, 0.12, 0.012), 0x5a6066, KM, 0.6, bx, 1.15, bz); Pt(bev(0.22, 0.012, 0.1, 0.004), 0x2a2e32, KM, 0.5, bx, 1.366, bz); Pt(bev(0.16, 0.004, 0.02, 0.002), 0x111111, KP, 0.3, bx, 1.374, bz);
+        Pt(bev(0.24, 0.42, 0.12, 0.012), 0xa8adb3, KM, 0.6, bx, 1.15, bz); Pt(bev(0.22, 0.012, 0.1, 0.004), 0x2a2e32, KM, 0.5, bx, 1.366, bz); Pt(bev(0.16, 0.004, 0.02, 0.002), 0x111111, KP, 0.3, bx, 1.374, bz);
         for (let i = 0; i < 5; i++) Pt(bev(0.012, 0.004, 0.07, 0.001), 0x9aa0a6, KM, 0.6, bx - 0.08 + i * 0.04, 1.374, bz); }
       { const ly = 2.0, lx = sx0 + 0.122;      // the bulkhead light on the back wall
         if (late()) await breath(); Pt(bev(0.06, 0.14, 0.26, 0.02, 2), 0x1a1a1a, KP, 0.4, lx + 0.03, ly, zm); Pt(bev(0.012, 0.1, 0.22, 0.012, 2), 0xfff4d8, KG, 0.9, lx + 0.064, ly, zm); k.lamp(lx + 0.08, ly, zm, 0xfff0d0, 0.05); } }
@@ -2981,6 +2961,9 @@ export async function buildPub(scene) {
     if (late()) await breath(); shiftGarden(k, scene, mark, 19.3, DW); for (const p of POSTS) { if (late()) await breath(); if (p[1] > 19.3) p[1] += DW; } railZ(GX0, 19.28, 19.4 + DW);
     if (late()) await breath(); mirrorGarden(k, scene, mark, GX0 + GX1);
     if (late()) await breath(); for (const [x, z, a, brand] of barFonts) fontBadge(k, [GX0 + GX1 - x, 1.42, z + DW], -a, brand);      // (where the garden's turning and moving back took the bar)
+    { const x = GX0 + GX1 - (GX0 + 0.1), zm = (23.9 + 26.8) / 2 + DW, W = -Math.PI / 2;      // (the smoking shelter's signs and its bench's seats, where it ended up)
+      k.label('SMOKING SHELTER', 0.95, 0.18, [x - 0.14, 1.64, zm - 0.62], [0, W, 0], { bg: '#1b3a2a', fg: '#f0e0b0', border: '#d4af37', size: 60 }); k.label('PLEASE USE THE BIN. NOT THE HEDGE. NOT RONNIE.', 0.5, 0.3, [x - 0.14, 1.3, zm - 0.62], [0, W, 0], { bg: '#fff', fg: '#111', border: '#c0392b', size: 44 });
+      for (const e of [-0.8, 0, 0.8]) k.seats.push({ x: x - 0.37, z: zm + e, yaw: W, h: 0.46 }); }
     if (late()) await breath(); patio = takePatio(k, scene, patioMark);
     if (late()) await breath(); buildLake(k, scene); await k.putAway(KIND);
   }
@@ -3049,6 +3032,8 @@ export async function buildPub(scene) {
       { const x0 = X(695) - T2, x1 = X(755) + 0.02, c = Z(605) - T2, L = x1 - x0, cx = (x0 + x1) / 2;
         if (late()) await breath(); k.texBox(L, 0.75, 0.006, cx, 0.15 + 0.375, c - 0.003, lower, { tile: 0.5 }); k.texBox(L, H - 1.1, 0.005, cx, 0.95 + (H - 1.1) / 2, c - 0.0025, upper, { tile: 0.52 });
         dressSeg(x0, c, x1, c, 0, -1, 0); }
+      // (a bead up each corner where the angled walls meet the square ones: the papers stop short of each other there)
+      for (const [x, z, lo, hi] of [[5.555, -11.315, 0x4a141a, 0xe6ddc8], [3.68, -8.965, 0x4a141a, 0xe6ddc8], [0.445, -12.195, 0x9e1f26, 0x9e1f26], [2.318, -14.075, 0x9e1f26, 0x9e1f26]]) { Pt(new THREE.CylinderGeometry(0.024, 0.024, 0.78, 10), lo, KP, 0.25, x, 0.51, z); Pt(new THREE.CylinderGeometry(0.024, 0.024, H - 1.08, 10), hi, KP, 0.15, x, 0.94 + (H - 1.08) / 2, z); }
       for (const s2 of [0.45, LW - 0.45]) { const [lx, lz] = at(s2, t0 + 0.006); wallLamp(lx, 1.95, lz, nx, nz); }
     }
     if (late()) await breath(); const art = [0, 1, 2, 3, 4, 5].map(paintingTex);
