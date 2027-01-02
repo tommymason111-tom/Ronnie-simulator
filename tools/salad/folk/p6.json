@@ -1,0 +1,48 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "p6",
+  "gender": 1,
+  "ageYears": 25,
+  "muscle": 0.62,
+  "weight": 0.45,
+  "height": 0.55,
+  "top": "football_shirt",
+  "bottom": "cargo_shorts",
+  "outfit": "none",
+  "shoes": "sneakers",
+  "accessories": [
+   "sport_socks"
+  ],
+  "garmentStyles": {
+   "football_shirt": {
+    "color": "#1f8a4c",
+    "color2": "#f2f2ee",
+    "number": 1
+   },
+   "cargo_shorts": {
+    "color": "#1b7a43"
+   }
+  },
+  "expression": "neutral",
+  "detail": "medium",
+  "rig": "game",
+  "hat": "none",
+  "weapon": "none",
+  "carry": "none",
+  "tattoos": [],
+  "seed": 66,
+  "caucasian": 1,
+  "african": 0,
+  "asian": 0,
+  "hair": "short02",
+  "facialHair": "none",
+  "hairColor": "#6b3a1c",
+  "beardColor": "#7a4020",
+  "modifiers": {
+   "mouth/mouth-angles": 0.5
+  },
+  "hairTint": "#a5602f"
+ }
+}

@@ -1,4 +1,4 @@
-"""The trails' pictures (js/salad/trail.js): 32 of 64 px, assets/salad/trails.webp, in KIND's order; and each one's picture for the menus.   node tools/salad/trails.mjs   runs it"""
+"""The trails' pictures (js/salad/trail.js): 32 of 64 px, assets/salad/trails.webp, the first 32 of KIND, in order (the flat bits; the real things are js/salad/bits.js, and the menus' pictures tools/salad/trailpics.mjs pics).   node tools/salad/trails.mjs   runs it"""
 from pics import *
 O = 255
 def heart(d, x, y, r, c): d.polygon([(x * S + 16 * math.sin(t) ** 3 * r * S / 16, y * S - (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * r * S / 16) for t in np.linspace(0, 2 * math.pi, 60)], fill=c)
@@ -58,15 +58,7 @@ def t_skull(d, im): d.rounded_rectangle((20 * S, 38 * S, 44 * S, 58 * S), 5 * S,
 def t_pizza(d, im): poly(d, [(6, 14), (58, 14), (32, 61)], (255, 206, 84), (190, 116, 30), 3); d.line((8 * S, 13 * S, 56 * S, 13 * S), fill=(206, 134, 50, O), width=10 * S); [dot(d, x, y, 5.5, (214, 40, 30), o=(150, 20, 14)) for x, y in ((22, 25), (42, 24), (32, 40))]; [dot(d, x, y, 2, (60, 140, 40)) for x, y in ((32, 28), (27, 35), (38, 33))]
 def t_crown(d, im): poly(d, [(8, 50), (5, 18), (20, 32), (32, 10), (44, 32), (59, 18), (56, 50)], (255, 206, 50), (186, 120, 10), 3); d.rectangle((9 * S, 47 * S, 55 * S, 55 * S), fill=(240, 170, 30, O)); [dot(d, x, y, 4, (255, 236, 150)) for x, y in ((5, 17), (32, 9), (59, 17))]; [dot(d, x, 51, 3, c) for x, c in ((18, (230, 40, 60)), (32, (60, 150, 255)), (46, (230, 40, 60)))]
 ONE = (t_smoke, t_chilli, t_petal, t_gold, t_heart, t_froth, t_dust, t_like, t_note, t_clover, t_fizz, t_bubble, t_flame, t_spark, t_hair, t_slime); TWO = (t_confetti, t_chips, t_popcorn, t_feather, t_snow, t_star, t_leaf, t_ghost, t_duck, t_bolt, t_cash, t_lettuce, t_doughnut, t_skull, t_pizza, t_crown)
-# a menu's picture of one: a few of them blowing back from a pipe, small and new by it, and one close to, so it's plain what it is at 40 px
-def menu(im, k):
-    W = 192; out = Image.new('RGBA', (W * S, W * S), (0, 0, 0, 0)); r = random.Random(k * 7 + 3); L = [(166, 160, 0.34), (140, 134, 0.5), (158, 88, 0.62), (100, 158, 0.66), (128, 36, 0.62), (36, 142, 0.72), (74, 76, 1.62)]
-    for x, y, s in L: q = im.resize((int(64 * S * s * 1.2),) * 2, Image.LANCZOS); q = q if k in UP else q.rotate(r.uniform(-60, 60), Image.BICUBIC, expand=True); out.alpha_composite(q, (max(0, int(x * S - q.width / 2)), max(0, int(y * S - q.height / 2))))
-    return out.resize((W, W), Image.LANCZOS)
-UP = {4, 7, 8, 11, 23, 24, 25, 29, 31}
 if __name__ == '__main__':
-    import io, base64, sys
-    T = Sheet(1024, 128, 'RGBA', (0, 0, 0, 0)); P = {}; names = sys.argv[1].split(',')
-    for i, f in enumerate(ONE + TWO):
-        im = new(64, 64, (0, 0, 0, 0), 'RGBA'); f(ImageDraw.Draw(im), im); T.put('t%d' % i, im, i % 16 * 64, i // 16 * 64); b = io.BytesIO(); menu(im, i).save(b, 'webp', quality=84, method=6, alpha_quality=84); P['t_' + names[i]] = base64.b64encode(b.getvalue()).decode()
-    im = T.im.resize((T.w, T.h), Image.LANCZOS); p = os.path.join(OUT, 'trails.webp'); im.save(p, quality=90, method=6, alpha_quality=90); json.dump(P, open(sys.argv[2], 'w')); print(os.path.getsize(p) // 1024, 'KB')
+    T = Sheet(1024, 128, 'RGBA', (0, 0, 0, 0))
+    for i, f in enumerate(ONE + TWO): im = new(64, 64, (0, 0, 0, 0), 'RGBA'); f(ImageDraw.Draw(im), im); T.put('t%d' % i, im, i % 16 * 64, i // 16 * 64)
+    im = T.im.resize((T.w, T.h), Image.LANCZOS); p = os.path.join(OUT, 'trails.webp'); im.save(p, quality=90, method=6, alpha_quality=90); print(os.path.getsize(p) // 1024, 'KB')
