@@ -27,6 +27,7 @@ import * as PO from './pubObjects.js'; import * as PB from './pubBar.js'; import
 import { canGeo, canMat, CAN_R, CAN_H } from '../energycan.js';
 import { meshOf, surfMat, sp, tag, tagAll, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, HAZE, grassTufts } from './outdoor.js';
+import * as RESTO from './restObjects.js';
 import { REST, REST_BOUNDS, REST_DOOR, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark, PARK_BOUNDS } from './carpark.js';
 import { buildSite } from './oysterSite.js';
@@ -3004,7 +3005,8 @@ export async function buildPub(scene) {
   room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (brick, tiles, carpet, boards get a relief from their own pictures: surface.js)
   chairsAt.forEach((s, i) => { s.n = i; }); room.chairsAt = chairsAt;      // (n: where each is in the list, so one that's been picked up goes back in its own place: pubChair's onBack)
   room.diningTables = diningTables; room.dormant = dorm; room.tvs = tvs; k.room = room;
-  room.barSpots = barSpots.concat([-6.4, -4.6, -2.8, -1.0, 0.8].map(z => ({ x: -18.1, z, yaw: Math.PI / 2 })));   // (the pub bar, and the restaurant's)
+  room.barSpots = barSpots.concat([-4.9, -4.0, -2.9, -1.85, -1.0].map(z => ({ x: -16.84, z, yaw: Math.PI / 2 })));   // (the pub bar, and the restaurant's)
+  for (const o of scene.children.slice(sceneStart)) if (o.isMesh && /^W-/.test(o.userData.cell || '')) o.material = o.material === surfMat ? RESTO.SURF : o.material === vcLambert ? RESTO.PLAINS : o.material;      // (the restaurant's own patches: in its own surfaces, which go down with its lights of an evening)
   // From the pub you can only see the restaurant down the corridor, through its doorway in the pub's left wall:
   // anything of the restaurant's outside that line of sight is behind walls, so it isn't drawn.
   { const west = [], bx = new THREE.Box3(), DX = X(195), DZ0 = Z(1090), DZ1 = Z(1145), cam = new THREE.Vector3();
