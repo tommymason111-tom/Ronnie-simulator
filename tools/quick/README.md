@@ -29,5 +29,6 @@ Made 2 January 2027, when the owner asked for scripts to save on usage. Each pri
 | `asks.py` | What the owner's been asked, and what they've asked for that isn't live |
 | `handover.py` | Writes `docs/wiki/now.md`, so a new chat carries on from one page |
 | `usage.py` | Where this chat's usage goes |
+| `hint.py` | The automatic reminder (owner's yes, 2 January): `.claude/settings.json` runs it before each command, and it says in one line which script does that job. Never stops a command; each line once an hour at most. A new script: add its line to `RULES` |
 
 `q.py` is what they share; `computers.json`, `known.json` and `times.json` are theirs to keep. **The biggest saving is a shorter chat:** every step pays again for everything said before it. Over 150k (`usage.py` says), run `handover.py` and start the next big job in a new one.
