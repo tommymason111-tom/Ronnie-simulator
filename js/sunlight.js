@@ -98,7 +98,8 @@ const ROUND = `
       float wxqOff = smoothstep(0.25, -0.75, wxqNL) * clamp(max(wxqSunC.r, wxqSunC.b) * 0.3 - 0.35, 0.0, 1.0); irradiance *= mix(1.0, 0.5, wxqOff * wxqOut); totalEmissiveRadiance *= mix(1.0, 0.3, wxqOff * wxqOut);      // (the side of them that's turned from the sun is in their own shade)
       float wxqNV = clamp(dot(normal, geometryViewDir), 0.0, 1.0), wxqBack = clamp(0.35 - dot(geometryViewDir, wxqSunD), 0.0, 1.0);
       float wxqFlesh = smoothstep(0.03, 0.16, diffuseColor.r - diffuseColor.g) * smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.b + 0.02);      // (skin, by its colour)
-      irradiance += wxqLit * wxqFlesh * vec3(0.5, 0.16, 0.08) * smoothstep(-0.45, 0.1, wxqNL) * (1.0 - smoothstep(0.1, 0.6, wxqNL));      // (light gets into skin: the edge of a shadow on it is warm)
+vec3 wxqIn3 = vec3(0.22, 0.08, 0.045);      // (light gets into skin and comes out a few millimetres on: each colour goes a little past the edge of its own shade, red the furthest. How far, as a share of an arm's roundness)
+      irradiance += wxqLit * wxqFlesh * (0.5 * (wxqNL + sqrt(wxqNL * wxqNL + wxqIn3 * wxqIn3)) - max(wxqNL, 0.0));      // (never more than the sun there gives: till 2.31.545 it was a flat red twice as bright as the sky, a glow along every edge, docs/arms/NOTES.md)
       reflectedLight.directDiffuse += wxqLit * (0.35 + 0.65 * diffuseColor.rgb) * pow(1.0 - wxqNV, 3.0) * smoothstep(-0.5, 0.35, wxqNL + wxqBack * 0.5) * wxqBack * wxL.w;      // (a low sun behind them: a rim of it)
       totalEmissiveRadiance *= mix(vec3(1.0), min((wxSkyL.rgb + wxGnd.rgb) * 0.4, vec3(1.0)), wxqOut);      // (and their model's own faint glow never brighter than the night they're in)
     }
